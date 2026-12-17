@@ -286,6 +286,12 @@ export function useDeckController() {
   // it reflects the live deck (deck = truth), and snapshot the deck so キャンセル can
   // discard whatever the modal's live edits did. Guarded so re-opening mid-edit is safe.
   const handleEnterImport = useCallback(() => {
+    // #774: this tab is the deck shared with the AI (locked) → never rewrite it; start the draft in a NEW local tab
+    // (same template, so the Markdown parses the same way). App unlocks it there (it mirrors no host doc).
+    if (editLockedRef.current) {
+      createDoc({ subMode: "import", templateData, templateName, title: i18n.t("controller.untitledDoc") });
+      return;
+    }
     if (subMode === "edit") {
       setInitSnapshot(deck);
       // Deck-level readout through the binding authority (ADR-0030 stage B, #155) — the catalog-free
@@ -293,7 +299,7 @@ export function useDeckController() {
       if (deck) setMdText(deckMarkdown(deck, catalog, templateData));
     }
     setSubMode("import");
-  }, [subMode, deck, catalog, templateData, setMdText, setSubMode, setInitSnapshot]);
+  }, [subMode, deck, catalog, templateData, templateName, createDoc, setMdText, setSubMode, setInitSnapshot]);
 
   // Cancel Initialize: kill any pending parse (so a trailing debounce can't re-apply
   // the discarded edits), restore the deck AND mdText to the pre-open snapshot, → Edit.

@@ -13,6 +13,7 @@ import AiPanel from "./components/AiPanel";
 import CollabPanel from "./components/CollabPanel";
 import CollabApprovalDialog from "./components/CollabApprovalDialog";
 import { collabEditLocked } from "./components/collab-lock";
+import { useCollabTabs } from "./components/useCollabTabs";
 import InitializeModal from "./components/InitializeModal";
 import RefineProposal from "./components/RefineProposal";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
@@ -233,9 +234,14 @@ export default function App() {
   // 'commit' (undoable). Desktop-only.
   // #407: follow the AI's edits (jump to + flash the changed slides); a user setting in the 協働 panel.
   const follow = useFollowAi((i) => { setActiveSlide(i); setSelected(new Set([i])); });
+  // #774: useCollabTabs (below) needs the collab hook, and the collab hook's applyDeck needs it back → the latest handler via a ref.
+  const hostDeckAppliedRef = useRef<(docId: string, isInitial: boolean) => void>(() => {});
   const collab = useCollab({
     onFollow: follow.onFollow,
-    applyDeck: (d, isInitial) => setDeck(d, isInitial ? "silent" : "commit"),
+    applyDeck: (d, isInitial, docId) => {
+      setDeck(d, isInitial ? "silent" : "commit");
+      hostDeckAppliedRef.current(docId, isInitial); // #774: an adopted host doc → link the tab showing it (stays locked)
+    },
     deck, templateData, templateName, masters, getMasterBytes, // seeded (deck + master registry) when an allowed AI arrives (#727)
     onSeedDoc: (docId) => linkHostDoc(activeId, docId), // the tab active at that moment mirrors the seed's host doc
     applyHostTemplate: setHostDocTemplate, // #616: an AI template swap reaches the tab mirroring that host doc
@@ -254,19 +260,15 @@ export default function App() {
 
   // The ONE place editLocked is computed; ref-gated handlers, button disables, and UI locks all
   // derive from it so they can never diverge again. Synced into the ref read by useDeckController.
-  const editLocked = collabEditLocked(collab); // #727: an allowed AI is calling — not merely "the host runs"
+  const collaborating = collabEditLocked(collab); // #727: an allowed AI is calling — not merely "the host runs"
+  // #774: the lock is per tab — only the tab mirroring a host doc (the deck shared with the AI); local tabs stay editable.
+  const collabTabs = useCollabTabs({ collaborating, seedPending: collab.seedPending, docs, activeId, closeDoc, linkHostDoc,
+    setActiveHostDoc: collab.setActiveHostDoc, notify });
+  const editLocked = collabTabs.locked;
+  useEffect(() => { hostDeckAppliedRef.current = collabTabs.onHostDeckApplied; }, [collabTabs.onHostDeckApplied]);
   const pendingApprovals = collab.approvals?.pending.length ?? 0; // #689: the band, the dialog and the 協働 status line
   // 📝 原稿 gate — shared by the toolbar button and the AI dock's no-slide hint (#690) so they never diverge.
-  const draftGate = editLocked ? "locked" : adjust.session ? "busy" : undefined;
-
-  // Switch tabs; if the target tab mirrors a host doc, re-point the collab projection at it so the
-  // GUI live-mirrors THAT doc (the seed and each AI-created deck are separate host docs).
-  const handleSwitchDoc = useCallback((id: string) => {
-    switchDoc(id);
-    const target = docs.find((d) => d.id === id);
-    // host tab → mirror it; local tab (no hostDocId) → pause the projection so it isn't clobbered.
-    collab.setActiveHostDoc(target?.hostDocId ?? null);
-  }, [switchDoc, docs, collab]);
+  const draftGate = adjust.session ? "busy" : editLocked ? "newTab" : undefined; // #774: locked → the draft opens a new tab
 
   // P2.5 collaboration bridge: while connected, per-slide edits and Undo/Redo are routed to the host
   // (single truth); stale/empty results surface a never-silent toast (via `notify`, declared above).
@@ -419,10 +421,10 @@ export default function App() {
           onGenerate={handleGenerate}
           onExportHtml={handleExportHtml}
           onSaveProject={handleSaveProject}
-          onOpenProject={editLocked ? undefined : handleOpenProject}
+          onOpenProject={handleOpenProject /* #774: opens a NEW tab — never the host doc */}
           onAiAssist={() => setShowAiPanel((v) => !v)}
           aiRunning={ai.tasks.filter((t) => t.status === "running").length}
-          aiCollabActive={editLocked}
+          aiCollabActive={collaborating}
           generating={generating}
           hasSpec={hasContent}
           onUndo={editLocked ? handleCollabUndo : undoDeck}
@@ -465,8 +467,8 @@ export default function App() {
       {/* ── Edit (home): the visual editing surface is always the main; deck = truth ── */}
       <div className="flex-1 flex flex-col min-h-0" inert={bgInert}>
         {/* Multi-document tabs — only rendered when >1 project is open */}
-        {/* While connected, switching/closing tabs would repoint the projection onto another doc → pinned. */}
-        <DocTabs docs={docs} activeId={activeId} onSwitch={handleSwitchDoc} onClose={editLocked ? () => {} : closeDoc} />
+        {/* #774: switching re-points the projection (useCollabTabs); closing a host-doc tab while collaborating says why. */}
+        <DocTabs docs={docs} activeId={activeId} onSwitch={switchDoc} onClose={collabTabs.handleCloseDoc} />
         {/* Non-destructive review, where you work — fix in deck (undoable) */}
         <ReviewBar
           warnIssues={warn(editIssues)}
@@ -582,7 +584,7 @@ export default function App() {
             seed={aiSeed}
             openSettingsTs={aiSettingsTs} onSettingsOpened={() => setAiSettingsTs(undefined)}
             ai={ai}
-            collabConnected={editLocked}
+            collabConnected={collaborating}
             onOpenDraft={handleEnterImport} draftGate={draftGate}
             collabTab={
               <CollabPanel
@@ -672,7 +674,7 @@ export default function App() {
       {refine.proposal && (
         <RefineProposal
           proposal={refine.proposal}
-          onAccept={editLocked ? () => {} : refine.acceptProposal}
+          onAccept={collabTabs.guardAccept(refine.acceptProposal)}
           onCancel={refine.cancelProposal}
         />
       )}

@@ -142,7 +142,7 @@
     "imagePasted": "Image pasted",
     "imageInserted": "Image inserted",
     "imageLoadFailed": "Failed to load image",
-    "draftGateLocked": "The draft can't be opened while collaborating (stop collaborating to use it)",
+    "draftGateNewTab": "This deck is shared with the AI, so the draft opens in a new tab (this deck stays as it is)",
     "draftGateBusy": "The draft can't be opened while adjusting a template (apply or cancel the adjustment to use it)",
     "draftButtonTitle": "Write, import or AI-generate the deck's draft text (\"Make slides\" replaces the current deck)",
     "viewForm": "Form",
@@ -183,7 +183,9 @@
     "desktopOnly": "The built-in model is only available in the desktop app."
   },
   "collab": {
-    "notConnected": "Not connected"
+    "notConnected": "Not connected",
+    "hostTabCloseBlocked": "This tab is the deck shared with the AI, so it can't be closed (stop collaborating to close it)",
+    "acceptBlocked": "This deck is shared with the AI, so suggestions can't be accepted in bulk (stop collaborating to accept them)"
   },
   "collabPanel": {
     "copy": "Copy",
@@ -261,7 +263,7 @@
     "statusSeparator": " · ",
     "pendingCount": "{{count}} waiting for permission",
     "setupSummary": "Connection setup",
-    "lockedNotice": "Collaborating: adding, deleting, duplicating and reordering slides, closing tabs, opening files, templates, the draft, and AI bulk edits and accepting AI suggestions are paused (the AI edits the same deck; until you Stop).",
+    "lockedNotice": "Collaborating: on this deck (shared with the AI), adding, deleting, duplicating and reordering slides, templates, AI bulk edits, accepting AI suggestions and closing its tab are paused until you Stop. The draft and Open work in a new tab.",
     "handshakeLabel": "handshake: {{path}}"
   },
   "controller": {

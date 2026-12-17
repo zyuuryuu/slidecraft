@@ -55,7 +55,7 @@ interface AiPanelProps {
   /** Whether a collab session is live (drives the 協働 tab's pulse + the initial tab). */
   collabConnected?: boolean;
   /** No slide selected → the hint links to 📝 原稿 (#690): the toolbar's handler and its draftGate. */
-  onOpenDraft?: () => void; draftGate?: "locked" | "busy";
+  onOpenDraft?: () => void; draftGate?: "newTab" | "busy";
 }
 
 export default function AiPanel({
