@@ -93,3 +93,4 @@ Option A（単発リテイク）でも弱モデルは複雑な構造編集で取
 - 開発メモリ：`backlog_ai_edit_efficiency`（部分生成を先に＝drift を源で断つ）・`product_philosophy_harness`・`editing_two_stage`
 
 - **Addendum（#764・2026-11-24）**：全文フォールバック（P2/P3 の不正配列・#631 の MCP 経路）の例外 — 配列として parse でき、かつ op の**系統が混在**する（図／setField／DATA／design intent のうち 2 つ以上）配列は全文に落とさず**拒否**する（route `rejected`・スライド不変・告知に混在した系統名・MCP は `invalid-argument`）。判定は `slide-edit-route.ts` の `mixedOpsNotice` 1 か所（GUI・refine/batch・MCP 共通）。parse できない文字列と 1 系統内の不正配列は従来どおり。
+- **Addendum（#776・2026-12-17）**：#764 の例外を広げる — 配列として parse でき、要素に `op` キーを持つが、どの ops 経路も受け付けなかった配列（1 系統の中でのキーの欠け・値の範囲外・不明な op）も全文に落とさず**拒否**する（route `rejected`・スライド不変・告知に何番目の op の何が不正か・MCP は `invalid-argument`）。判定は `slide-edit-route.ts` の `malformedOpsNotice` 1 か所で、全 ops 経路が断ったあとにだけ呼ぶ（受け付けられる返答は変わらない）。これで P2/P3 の「不正配列は全文フォールバック＋告知」は、要素がすべて正しい op なのに経路が断った場合だけに狭まる。parse できない文字列と `op` を持たない配列（`[1,2]` 等）は従来どおり Markdown。オーナー判断（2026-12-17）。
