@@ -154,7 +154,7 @@ describe("#631: 編集経路（route／skipped）の記録 — optional・METRIC
       ["markdown", 0, "ok"],
       ["field-ops", 0, "ok"],
       ["field-ops", 1, "ok"],
-      ["fallback", 0, "ok"],
+      ["rejected", 0, "reject"], // #776: a malformed ops array is rejected (was ["fallback", 0, "ok"])
       [undefined, undefined, "reject"],
     ]);
     for (const l of rec.lines) expect(l).not.toContain(SECRET);

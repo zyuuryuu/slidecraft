@@ -585,9 +585,9 @@ describe("#106 P4 agreement: routeSlideEdit ≡ the pre-P4 GUI branch (apply + p
     ["diagram ops (skip + delete intent)", FIG, JSON.stringify([{ op: "removeNode", id: "b" }, { op: "nodeUpdate", id: "zz", label: "X" }]), "受付を窓口に"],
     ["setField (clean)", TEXT, JSON.stringify([{ op: "setField", idx: body, text: "一だけ" }])],
     ["setField (skip)", TEXT, JSON.stringify([{ op: "setField", idx: "99", text: "x" }])],
-    ["setField (malformed → fallback)", TEXT, JSON.stringify([{ op: "setField", idx: body }])],
+    // #776: a malformed ops array is now rejected (slide unchanged) instead of the legacy full-text fallback —
+    // a deliberate departure from legacyApply, pinned in tests/malformed-ops-reject-776.test.ts.
     ["setCell", TABLE, JSON.stringify([{ op: "setCell", row: 1, col: 1, text: "120" }])],
-    ["setCell (malformed → fallback)", TABLE, JSON.stringify([{ op: "setCell", row: -1, col: 1, text: "x" }])],
     ["design intent", FIG, JSON.stringify([{ op: "relayout", direction: "LR" }])],
     ["Markdown edit", TEXT, "# 中身\n\n- 一\n- 二"],
     ["Markdown on a figure slide that drifts (retry nudge)", FIG, "# 図\n\n- 説明 999", "直して"],
@@ -675,14 +675,13 @@ describe("#631 agreement: MCP set_slide_markdown(ops) ≡ the GUI's routeSlideEd
     expect(E.applySlideEdit(s, 1, raw)).toMatchObject({ ok: true, changed: true, route: "field-ops" });
     expect(s.deck!.slides[1]).toEqual(routeSlideEdit(old, raw).slide);
   });
-  it("malformed ops array → full-text fallback through the MCP Markdown path, with the notice (never silent)", async () => {
+  it("malformed ops array → rejected through the MCP door with the GUI's notice, deck untouched (#776; was full-text fallback)", async () => {
     const [s, md] = await twin();
     const raw = JSON.stringify([{ op: "setField", idx: bodyOf(s.deck!.slides[1]) }]);
     const gui = routeSlideEdit(s.deck!.slides[1], raw);
-    expect(gui.route).toBe("fallback");
-    const r = E.applySlideEdit(s, 1, raw);
-    expect(r).toEqual({ ...S.applySlideMarkdown(md, 1, raw), route: "fallback", notices: gui.notices });
+    expect(gui.route).toBe("rejected");
     expect(gui.notices.length).toBe(1);
+    expect(() => E.applySlideEdit(s, 1, raw)).toThrow(gui.notices[0]);
     expect(s.deck).toEqual(md.deck);
   });
   it("Markdown (and a bare array no ops route claims) keeps the pre-#631 path byte-identical (result + deck)", async () => {
