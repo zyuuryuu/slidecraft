@@ -22,6 +22,7 @@
 
 ### Changed
 
+- **macOS 版の動作要件を macOS 12（Monterey）以降に** — Mermaid 12 は WebKit 17.4 相当の WebView が要り、macOS ではそれが Safari 17.4（Monterey 以降に提供）にあたる。アプリの `minimumSystemVersion`（Tauri 既定は 10.13）を 12.0 に上げ、Homebrew cask も `depends_on macos: ">= :monterey"` で揃えた。図の描画には Safari 17.4 以上が要ることをインストールガイドと README に記載（[#800](https://github.com/zyuuryuu/slidecraft/issues/800) B5・[#642](https://github.com/zyuuryuu/slidecraft/issues/642)）
 - **既定テンプレートが「技術報告 スタンダード水色」に変わり、内蔵テンプレートは 3 本に** — 開発用だった Midnight Executive（canonical 30 レイアウト）は同梱をやめ、入力サンプル `samples/templates/` に移した（MasterPicker「＋取込」で従来どおり使える）。起動時の読み込みはマスターレジストリ経由の 1 本にまとめ、読み込みに失敗したら黙らずにトーストで知らせる（以前は失敗すると通知なしでテンプレの無い白いプレビューになっていた）。テンプレが無いときのレイアウト選択欄は「自動」だけを出し、Markdown の `<!-- slide: -->` 補完は読み込み中テンプレのレイアウト名を出す。自分のテンプレートを使う場合の出力は従来と同一（[#117](https://github.com/zyuuryuu/slidecraft/issues/117)）
 
 ### Fixed
