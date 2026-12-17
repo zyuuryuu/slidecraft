@@ -12,7 +12,7 @@
  */
 import { useCallback, useEffect, useRef } from "react";
 import i18n from "../i18n";
-import { docLocked } from "./collab-lock";
+import { docLocked } from "./collab-tab-lock";
 import type { DocState } from "./useDocumentStore";
 
 export interface CollabTabsArgs {

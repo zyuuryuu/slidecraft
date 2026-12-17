@@ -19,7 +19,7 @@ import { createRoot, type Root } from "react-dom/client";
 import "../src/i18n";
 import ja from "../src/i18n/locales/ja.json";
 import en from "../src/i18n/locales/en.json";
-import { docLocked } from "../src/components/collab-lock";
+import { docLocked } from "../src/components/collab-tab-lock";
 import { useCollabTabs, type CollabTabs } from "../src/components/useCollabTabs";
 import { useDeckController } from "../src/components/useDeckController";
 import { makeDoc, type DocState } from "../src/components/useDocumentStore";
