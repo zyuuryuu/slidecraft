@@ -42,7 +42,7 @@ Tauri v2 + React + TypeScript で構築。**Apache-2.0**。
   brew install --cask zyuuryuu/slidecraft/slidecraft
   ```
 
-  直接 `.dmg` を落とした場合は初回のみ Finder で右クリック →「開く」、または `xattr -dr com.apple.quarantine /Applications/SlideCraft.app`。公式ビルドは **Apple Silicon（arm64）のみ**対応です。Intel Mac は下記「開発（ソースから）」の手順でソースからビルドしてください。
+  直接 `.dmg` を落とした場合は初回のみ Finder で右クリック →「開く」、または `xattr -dr com.apple.quarantine /Applications/SlideCraft.app`。公式ビルドは **Apple Silicon（arm64）のみ**・**macOS 12（Monterey）以降**が対象です（Mermaid の図は Safari 17.4 以上が必要）。Intel Mac は下記「開発（ソースから）」の手順でソースからビルドしてください。
 - **Windows / Linux** — [Releases](https://github.com/zyuuryuu/slidecraft/releases) から `.msi` / `.exe`（Windows）・`.AppImage` / `.deb` / `.rpm`（Linux）を取得。
 
 詳しくは [インストールガイド](https://zyuuryuu.github.io/slidecraft/guide/installation.html)。

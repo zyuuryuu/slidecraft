@@ -45,6 +45,9 @@
     "licenseFile": "../LICENSE",
     "copyright": "Copyright © 2026 The SlideCraft Authors — Apache-2.0",
     "publisher": "The SlideCraft Authors",
+    "macOS": {
+      "minimumSystemVersion": "12.0"
+    },
     "fileAssociations": [
       {
         "ext": ["scft"],
