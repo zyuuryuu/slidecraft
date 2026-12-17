@@ -11,7 +11,9 @@
  * Contract kept from P1–P3: a skipped op is announced (never silent); a malformed ops array falls back
  * to the Markdown path with a notice ("fallback"); when nothing applied, ops routes return the ORIGINAL
  * slide object. Exception (#764): an array that parses but MIXES op families is "rejected" — no slide,
- * the notice names the families — instead of becoming the body as the array's text. Pure logic (R2).
+ * the notice names the families — instead of becoming the body as the array's text. #776 widens it: an
+ * array whose elements carry `op` but that no ops route accepted (a missing key, a bad value, an unknown
+ * op) is "rejected" too, the notice naming the first bad element. Pure logic (R2).
  */
 import type { SlideIR } from "./slide-schema";
 import type { LayoutCatalog } from "./template-catalog";
@@ -23,8 +25,9 @@ import { routeDataEdit, DataEditOpsSchema } from "./chart-edit-ops";
 import { parseDesignIntent, applyDesignIntentReport, DesignIntentSchema } from "./design-intent";
 import { applyFigureYaml, figureFence, reconcileSlideEdit, figureFallbackTag, type FigureLayoutCtx } from "./ai-apply";
 
-/** Which route a reply took. "fallback" = a malformed ops array handled as full Markdown (with notice).
- *  "rejected" (#764) = an ops array mixing op families — not applied at all (slide null, notice). */
+/** Which route a reply took. "fallback" = a malformed ops array handled as full Markdown (with notice) —
+ *  since #776 only an array whose every element is a well-formed op yet a route still declined it.
+ *  "rejected" = an ops array mixing op families (#764) or malformed (#776) — not applied (slide null, notice). */
 export type SlideEditRoute = "figure-yaml" | "diagram-ops" | "field-ops" | "data-ops" | "design" | "markdown" | "fallback" | "rejected";
 
 /** The routes that merge a partial edit into the existing slide (as opposed to a whole-slide rewrite). */
@@ -59,15 +62,21 @@ const opsResult = (route: SlideEditRoute, slide: SlideIR, notices: string[], ski
 
 // ── #764: the op families, read off each route's own schema (R8: no second vocabulary list) ──
 type OpSchema = { element: unknown };
-function opNames(arr: OpSchema): Set<string> {
-  const el = arr.element as { options?: Array<{ shape: { op: { value: unknown } } }>; shape?: { op: { value: unknown } } };
-  const objs = el.options ?? (el.shape ? [el as { shape: { op: { value: unknown } } }] : []);
-  return new Set(objs.map((o) => String(o.shape.op.value)));
+type OpMember = { shape: { op: { value: unknown } }; safeParse: (v: unknown) => { success: boolean; error?: { issues: Array<{ path: PropertyKey[]; message: string }> } } };
+/** Each op name of a route's array schema → the element schema for that op (read off the schema, R8). */
+function opMembers(arr: OpSchema): Map<string, OpMember> {
+  const el = arr.element as { options?: OpMember[]; shape?: OpMember["shape"] };
+  const objs = el.options ?? (el.shape ? [el as OpMember] : []);
+  return new Map(objs.map((o) => [String(o.shape.op.value), o]));
 }
-const OP_FAMILIES: ReadonlyArray<readonly [family: string, ops: ReadonlySet<string>]> = [
-  ["diagram", opNames(DiagramEditOpsSchema)], ["field", opNames(FieldEditOpsSchema)],
-  ["data", opNames(DataEditOpsSchema)], ["design", opNames(DesignIntentSchema)],
+const OP_FAMILIES: ReadonlyArray<readonly [family: string, ops: ReadonlyMap<string, OpMember>]> = [
+  ["diagram", opMembers(DiagramEditOpsSchema)], ["field", opMembers(FieldEditOpsSchema)],
+  ["data", opMembers(DataEditOpsSchema)], ["design", opMembers(DesignIntentSchema)],
 ];
+const opOf = (o: unknown): string | undefined => {
+  const op = typeof o === "object" && o !== null ? (o as { op?: unknown }).op : undefined;
+  return typeof op === "string" ? op : undefined;
+};
 
 /**
  * #764 — the ONE judge of "this ops array mixes op families" (GUI, refine/batch and MCP all reach it
@@ -80,8 +89,8 @@ export function mixedOpsNotice(raw: string): string | null {
   if (!arr) return null;
   const seen = new Map<string, string>(); // family → its first op, in order of appearance
   for (const o of arr) {
-    const op = typeof o === "object" && o !== null ? (o as { op?: unknown }).op : undefined;
-    if (typeof op !== "string") continue;
+    const op = opOf(o);
+    if (op === undefined) continue;
     const family = OP_FAMILIES.find(([, ops]) => ops.has(op))?.[0];
     if (family && !seen.has(family)) seen.set(family, op);
   }
@@ -89,6 +98,33 @@ export function mixedOpsNotice(raw: string): string | null {
   const named = [...seen].map(([family, op]) => `${op}（${family}）`).join("と ");
   return `[ops拒否] op の系統が混在: ${named}。1 回の返答の op は 1 系統だけにしてください（スライドは変更していません）。`;
 }
+
+/**
+ * #776 — the ONE judge of "this ops array is malformed" (one family, but a missing key, a bad value or an
+ * unknown op name). Called only after every ops route has declined the reply, so a reply any route
+ * accepts never reaches it. A whole-reply array (bareArray) in which some element carries a string `op`
+ * → the notice, naming the first bad element by position and what is wrong; otherwise null (not an
+ * array, no element names an op — e.g. [1, 2] stays Markdown — or every element is a well-formed op).
+ */
+export function malformedOpsNotice(raw: string): string | null {
+  const arr = bareArray(raw);
+  if (!arr || !arr.some((o) => opOf(o) !== undefined)) return null;
+  for (let i = 0; i < arr.length; i++) {
+    const op = opOf(arr[i]);
+    if (op === undefined) return reject(`[${i}] に op がありません`);
+    const member = OP_FAMILIES.map(([, ops]) => ops.get(op)).find((m) => m !== undefined);
+    if (!member) return reject(`[${i}] の op「${op}」は不明です`);
+    const r = member.safeParse(arr[i]);
+    if (!r.success) {
+      const issue = r.error!.issues[0];
+      const where = issue.path.length > 0 ? `.${issue.path.map(String).join(".")}` : "";
+      return reject(`[${i}] ${op}${where}: ${issue.message}`);
+    }
+  }
+  return null; // every element is a well-formed op of its family: not this judge's call
+}
+const reject = (why: string) =>
+  `[ops拒否] op の配列の形が不正: ${why}。op の語彙と必須のキーを確かめてください（スライドは変更していません）。`;
 
 /** Route one reply for `old` to the slide it becomes. See the module comment for the order. */
 export function routeSlideEdit(old: SlideIR, raw: string, opts: RouteSlideEditOpts = {}): RoutedSlideEdit {
@@ -121,6 +157,9 @@ export function routeSlideEdit(old: SlideIR, raw: string, opts: RouteSlideEditOp
     const { slide, skipped } = applyDesignIntentReport(old, intent);
     return opsResult("design", slide, skipped.map((sk) => sk.message), skipped.length);
   }
+
+  const malformed = malformedOpsNotice(raw);
+  if (malformed) return { route: "rejected", slide: null, notices: [malformed], warnings: [malformed], skipped: 0 };
 
   const route: SlideEditRoute = fallback.length > 0 ? "fallback" : "markdown";
   const rec = reconcileSlideEdit(old, raw, opts.tpl);

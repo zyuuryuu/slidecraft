@@ -76,16 +76,16 @@ describe("(a) batchEditDeck applies ops replies through routeSlideEdit", () => {
     expect((r.changes[0].warnings ?? []).some((w) => w.includes("zz"))).toBe(true);
   });
 
-  it("a malformed setField array falls back to the Markdown path and the fallback is announced", async () => {
+  it("a malformed setField array is rejected (not applied) and the rejection is announced (#776; was full-text fallback)", async () => {
     const deck = parseMd(TEXT_DECK);
     const r = await batchEditDeck(deck, catalog, {
       indices: [1], instruction: "x",
       aiFix: fixed(JSON.stringify([{ op: "setField", idx: bodyIdx(deck.slides[1]) }])), // text missing
     });
-    const warnings = r.changes.flatMap((c) => c.warnings ?? []);
     const recorded = r.routes ?? [];
-    expect(recorded.map((x) => x.route)).toContain("fallback");
-    expect([...warnings, ...recorded.flatMap((x) => x.notices ?? [])].some((w) => w.includes("[opsフォールバック]"))).toBe(true);
+    expect(r.changes).toEqual([]);
+    expect(recorded.map((x) => x.route)).toEqual(["rejected"]);
+    expect(recorded.flatMap((x) => x.notices ?? []).some((w) => w.includes("[ops拒否]") && w.includes("text"))).toBe(true);
   });
 
   it("an ops reply whose ops all miss leaves the slide unchanged and still reports the skips", async () => {

@@ -110,21 +110,23 @@ describe("#764 invariant: only a PARSEABLE mixed array is rejected; everything e
       expect(routeSlideEdit(TEXT, raw).route, raw).toBe("markdown");
     }
   });
-  it("a single-family malformed array keeps the pre-#764 fallback (Markdown + notice), not reject", () => {
+  it("a single-family malformed array is not a MIXED array: #764's judge stays silent (#776 rejects it with its own notice)", () => {
     for (const raw of [
       JSON.stringify([{ op: "setField", idx: body }]),
       JSON.stringify([{ op: "setCell", row: -1, col: 1, text: "x" }]),
       JSON.stringify([{ op: "setField", idx: body }, { op: "notAnOp" }]), // an unknown op name is no family
     ]) {
       expect(mixedOpsNotice(raw), raw).toBeNull();
-      expect(routeSlideEdit(TEXT, raw).route, raw).toBe("fallback");
+      const r = routeSlideEdit(TEXT, raw);
+      expect(r.route, raw).toBe("rejected");
+      expect(r.notices[0], raw).not.toContain("op の系統が混在");
     }
   });
   it("a bare array no family claims keeps the Markdown path", () => {
     expect(mixedOpsNotice("[1, 2]")).toBeNull();
     expect(routeSlideEdit(TEXT, "[1, 2]").route).toBe("markdown");
   });
-  it("'fallback' arises only from a parseable single-family malformed array — a mixed one is never fallback", () => {
+  it("a malformed AND mixed array gets the #764 (mixed) notice — mixed is judged first", () => {
     const mixed = JSON.stringify([{ op: "setField", idx: body }, { op: "setCell", row: 1, col: 1, text: "x" }]); // malformed AND mixed
     expect(routeSlideEdit(TEXT, mixed).route).toBe("rejected");
   });
