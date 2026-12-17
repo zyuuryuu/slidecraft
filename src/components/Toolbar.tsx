@@ -134,6 +134,14 @@ export default function Toolbar({
       {/* #741: the 🎨 picker sits in a size container that takes the bar's free space (it was a spacer after it). The picker
           reads its width (container query `/master`) to hide the template name when less than one character + ellipsis fits.
           The width cannot be a viewport breakpoint: the room left depends on the language and the AI button's state. */}
+      {/* #750: 🎨 and the AI button share a second size container `/tail` (= the bar's free space plus the AI button). While
+          co-editing, the AI button reads toolbar.aiCollabLabel + ● (about 162px, measured); when `/tail` is too narrow for that,
+          「🎨 ▾」 and a margin, it shows toolbar.aiLabel + ● instead. The full words stay in its name (aria-label) and its
+          description (BarTip). Not a viewport breakpoint for the same reason as `/master`: the room depends on the language and
+          the other buttons. Below 760px it stays short
+          too: there the wordmark makes way and would give the long words back (measured: ja 726–759px), but narrowing should
+          only ever drop words, never return them (as for the template name, #741). */}
+      <div className="@container/tail flex min-w-0 flex-1 items-center gap-2">
       <div className="@container/master flex min-w-0 flex-1">{master}</div>
 
       {onAiAssist && (
@@ -146,13 +154,19 @@ export default function Toolbar({
         >
         <Button
           onClick={onAiAssist}
+          aria-label={aiCollabActive ? t("toolbar.aiCollabLabel") : undefined}
           className={`px-3 font-normal ${
             aiCollabActive
               ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/25"
               : "bg-brand hover:bg-brand text-on-accent"
           }`}
         >
-          {aiCollabActive ? t("toolbar.aiCollabLabel") : t("toolbar.aiLabel")}
+          {aiCollabActive ? (
+            <>
+              <span className="max-[760px]:hidden @max-[230px]/tail:hidden">{t("toolbar.aiCollabLabel")}</span>
+              <span className="hidden max-[760px]:inline @max-[230px]/tail:inline" aria-hidden>{t("toolbar.aiLabel")}</span>
+            </>
+          ) : t("toolbar.aiLabel")}
           {aiCollabActive && <span className="text-emerald-400 leading-none animate-pulse">●</span>}
           {aiRunning > 0 && (
             <span className="inline-flex items-center justify-center min-w-[1rem] h-4 px-1 rounded-full bg-fg/25 text-[10px] leading-none animate-pulse">
@@ -162,6 +176,7 @@ export default function Toolbar({
         </Button>
         </BarTip>
       )}
+      </div>
 
       <SettingsMenu onHelp={onHelp} onAiSettings={onAiSettings} />
     </div>
