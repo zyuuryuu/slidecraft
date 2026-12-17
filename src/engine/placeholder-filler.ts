@@ -29,6 +29,7 @@ import { notesSlideXml, notesSlideRels, notesMasterXml, notesMasterRels, NOTES_S
 import { materializeDerivedSlides, sectionFooterFor } from "./deck-sections";
 import { midnightExecutive } from "./theme";
 import { diagramFontsFor, withLatinFonts, type DiagramFonts } from "./diagram-fonts";
+import { captionScrims, captionScrimXml } from "./caption-scrim";
 
 /**
  * Rasterizes an SVG string to PNG bytes. Injected by the caller (the UI layer)
@@ -118,6 +119,8 @@ async function buildSlideXml(
   let id = 2;
   // Backmost: the behind backdrop paints FIRST — before the placeholder shapes — never as <p:bg>.
   if (fig.behind) { shapes += imagePicXml(id, fig.behind.image, fig.behind.box, fig.behind.rId); id++; }
+  // #715: a translucent band right above the backdrop, under its caption (image-structure layouts only).
+  for (const s of captionScrims(layout, !!fig.behind, (idx) => contentFor.has(idx))) { shapes += captionScrimXml(id, s); id++; }
 
   for (const ph of layout.placeholders) {
     const occ = fig.occupied.get(ph.idx)?.figure;

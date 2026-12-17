@@ -35,6 +35,7 @@ import { useSlideImageLayer } from "./SlideImageLayer";
 import { orderedNumbers } from "../engine/list-markers";
 import { titleFontPt } from "../engine/title-fit";
 import { nestedLevelIndentPt } from "../engine/nested-level-font";
+import { captionScrims } from "../engine/caption-scrim";
 
 // ── Mermaid initialization (shared with the PPTX export for WYSIWYG parity) ──
 mermaid.initialize(MERMAID_CONFIG);
@@ -383,6 +384,10 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
           BEFORE the placeholder shapes, so existing title/body/figures stay on top (never the slide bg,
           never full-bleed — it rides its placeholder box). */}
       {behindRect && renderImageBox(behindRect)}
+      {/* #715: the export's same translucent band under an image-structure caption (captionScrims, R8). */}
+      {layout && captionScrims(layout, !!behindRect, (idx) => contentFor.has(idx)).map((s, i) => (
+        <div key={`scrim-${i}`} data-caption-scrim="" style={{ position: "absolute", left: `${(s.box.x / SLIDE_W) * 100}%`, top: `${(s.box.y / SLIDE_H) * 100}%`, width: `${(s.box.w / SLIDE_W) * 100}%`, height: `${(s.box.h / SLIDE_H) * 100}%`, background: `#${s.color}`, opacity: s.alpha, pointerEvents: "none" }} />
+      ))}
 
       {/* SOLO diagram on a layout with NO body region: it is full-slide by design and needs no
           placeholder, but the loop below can only draw a diagram anchored on one — so without this it
