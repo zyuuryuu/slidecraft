@@ -134,6 +134,12 @@ describe("MCP CLI bundling — the bundled server actually runs standalone", () 
 const MAX_NODE_BUNDLE_BYTES = 13_500_000;
 // A string only elkjs contains (its Java-transpiled package names); 362 occurrences when elkjs is inlined.
 const ELK_MARKER = "org.eclipse.elk";
+// mermaid 12.4 added two more lazily imported layouts, "grid" and "layered", as internal chunks
+// (`./grid-<hash>.mjs`, `./render-<hash>.mjs`, ~460KB together). They are unreachable for the same reason
+// as elkjs (layout pinned to "dagre", no diagram is laid out in the MCP server), so both bundles keep
+// them --external. The markers are class/function names that exist only in those two chunks.
+const MERMAID_LAZY_LAYOUT_EXTERNALS = ["--external:./grid-*.mjs", "--external:./render-*.mjs"];
+const MERMAID_LAZY_LAYOUT_MARKERS = ["GridEdgeRoutingSession", "applyLayeredLineJumps"];
 
 describe("MCP node bundles — elkjs stays external and the size is capped (#642)", () => {
   const bundles = [
@@ -153,6 +159,16 @@ describe("MCP node bundles — elkjs stays external and the size is capped (#642
 
     it(`${b.file} does not inline elkjs`, () => {
       expect(read(b.file).split(ELK_MARKER).length - 1).toBe(0);
+    });
+
+    it(`${b.script} externalizes mermaid's lazy grid/layered layouts`, () => {
+      const pkg = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
+      for (const flag of MERMAID_LAZY_LAYOUT_EXTERNALS) expect(pkg.scripts[b.script]).toContain(flag);
+    });
+
+    it(`${b.file} does not inline mermaid's grid/layered layouts`, () => {
+      const src = read(b.file);
+      for (const marker of MERMAID_LAZY_LAYOUT_MARKERS) expect(src.split(marker).length - 1, marker).toBe(0);
     });
 
     it(`${b.file} stays under ${MAX_NODE_BUNDLE_BYTES} bytes`, () => {
