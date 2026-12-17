@@ -34,8 +34,9 @@ interface ToolbarProps {
   onAiSettings?: () => void;
   /** 📝 原稿 (Draft) → the draft modal. Omit → no draft button. */
   onDraft?: () => void;
-  /** Draft is gated (collab-locked → `"locked"`, a template adjust open → `"busy"`). */
-  draftGate?: "locked" | "busy";
+  /** Draft gate: `"busy"` = a template adjust is open (disabled); `"newTab"` = this deck is shared with the AI, so the
+   *  draft opens in a NEW tab (#774 — enabled, the tooltip says so). */
+  draftGate?: "newTab" | "busy";
   /** The template menu (🎨) — App owns its many handlers, so it is passed in as a slot. */
   master?: ReactNode;
 }
@@ -124,8 +125,8 @@ export default function Toolbar({
       {/* 📝 原稿 (Draft) = secondary action. Gated while collab-locked or while a template adjust is open; the tooltip says why
           with the same words as the AI dock's guidance (#713: one key per reason). */}
       {onDraft && (
-        <BarTip label={draftGate === "locked" ? t("app.draftGateLocked") : draftGate === "busy" ? t("app.draftGateBusy") : t("app.draftButtonTitle")}>
-          <Button variant="secondary" onClick={onDraft} disabled={!!draftGate} className={`${sec} disabled:opacity-40`}>
+        <BarTip label={draftGate === "newTab" ? t("app.draftGateNewTab") : draftGate === "busy" ? t("app.draftGateBusy") : t("app.draftButtonTitle")}>
+          <Button variant="secondary" onClick={onDraft} disabled={draftGate === "busy"} className={`${sec} disabled:opacity-40`}>
             {t("toolbar.draft")}
           </Button>
         </BarTip>

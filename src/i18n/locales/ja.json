@@ -142,7 +142,7 @@
     "imagePasted": "画像を貼り付けました",
     "imageInserted": "画像を挿入しました",
     "imageLoadFailed": "画像の読み込みに失敗しました",
-    "draftGateLocked": "協働中は原稿を開けません（協働を停止すると使えます）",
+    "draftGateNewTab": "このデッキは AI と共有中なので、原稿は新しいタブで開きます（このデッキはそのまま）",
     "draftGateBusy": "テンプレート調整中は原稿を開けません（調整を適用するか取り消すと使えます）",
     "draftButtonTitle": "スライドの原稿（文章）を書く・取り込む・AI で作る（「スライドにする」で今のデッキを置き換えます）",
     "viewForm": "フォーム",
@@ -183,7 +183,9 @@
     "desktopOnly": "組み込みモデルはデスクトップ版でのみ利用できます。"
   },
   "collab": {
-    "notConnected": "未接続"
+    "notConnected": "未接続",
+    "hostTabCloseBlocked": "このタブは AI と共有中のデッキなので閉じられません（協働を停止すると閉じられます）",
+    "acceptBlocked": "このデッキは AI と共有中なので、提案をまとめて採用できません（協働を停止すると採用できます）"
   },
   "collabPanel": {
     "copy": "コピー",
@@ -261,7 +263,7 @@
     "statusSeparator": " · ",
     "pendingCount": "承認待ち {{count}} 件",
     "setupSummary": "接続の設定",
-    "lockedNotice": "協働中のため、スライドの追加・削除・複製・並べ替え、タブを閉じる、開く、テンプレート、原稿入力、AI の一括編集と提案の採用は止まっています（AI と同じデッキを編集中・停止まで続きます）。",
+    "lockedNotice": "協働中のため、AI と共有しているこのデッキでは、スライドの追加・削除・複製・並べ替え、テンプレート、AI の一括編集と提案の採用、このタブを閉じることは止まっています（停止まで続きます）。原稿入力と開くは新しいタブで使えます。",
     "handshakeLabel": "handshake: {{path}}"
   },
   "controller": {

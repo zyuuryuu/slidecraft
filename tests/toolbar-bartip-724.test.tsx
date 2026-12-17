@@ -84,9 +84,9 @@ describe("#724 要修正 2: 説明（以前の title=）が aria-describedby で
     expect(described(btn(t("toolbar.file")))).toBeNull();
   });
 
-  it("状態で変わる説明（ロック中の 📝・AI 実行中・協働中・押せない ↶）も届く", async () => {
-    await mount(bar({ draftGate: "locked", aiRunning: 2, canUndo: false }));
-    expect(described(btn(t("toolbar.draft")))).toBe(t("app.draftGateLocked"));
+  it("状態で変わる説明（協働中の 📝 は新しいタブ〔#774〕・AI 実行中・協働中・押せない ↶）も届く", async () => {
+    await mount(bar({ draftGate: "newTab", aiRunning: 2, canUndo: false }));
+    expect(described(btn(t("toolbar.draft")))).toBe(t("app.draftGateNewTab"));
     expect(described(btn(t("toolbar.aiLabel")))).toBe(t("toolbar.aiRunningTitle", { n: 2 }));
     expect(described(btn("↶"))).toBe(t("toolbar.undo"));
     await rerender(bar({ aiCollabActive: true }));

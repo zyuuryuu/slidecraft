@@ -40,7 +40,7 @@ export interface UseCollabArgs {
   /** Apply a host deck into the active document. App wires this to setDeck(deck, isInitial ?
    *  'silent' : 'commit') — a freshly-adopted/seeded doc replaces the view WITHOUT an undo step;
    *  subsequent AI edits are undoable. */
-  applyDeck: (deck: DeckIR | null, isInitial: boolean) => void;
+  applyDeck: (deck: DeckIR | null, isInitial: boolean, docId: string) => void;
   /** The current local deck + its template — seeded (as exact .scft bytes) to the host on
    *  開始 so an AI has something to edit, without a lossy markdown round-trip. */
   deck: DeckIR | null;
@@ -71,6 +71,8 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
   const [docCount, setDocCount] = useState(0);
   // #727: an allowed AI has started calling (= collaborating; App's edit lock) + the approval snapshot.
   const [aiActive, setAiActive] = useState(false);
+  // #774: the seed is being loaded (aiActive on, its host doc not yet linked to a tab) — App keeps the active tab locked.
+  const [seedPending, setSeedPending] = useState(false);
   const [approvals, setApprovals] = useState<ApprovalSnapshot | undefined>(undefined);
   // #689 (review a): the allowed clients as known AFTER the keychain grants were handed to the host — undefined until
   // then (the channel's first snapshot comes before loadGrants, with grants [] — not "none allowed"). Kept across
@@ -125,7 +127,7 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
         guiToken: ci.guiToken,
         fetch,
         // pollMs defaults on → the reliable floor if the SSE push stream doesn't deliver over plugin-http.
-        onDeck: (p) => applyRef.current(p.deck, p.isInitial),
+        onDeck: (p) => applyRef.current(p.deck, p.isInitial, p.docId),
         onFollow: (f) => onFollowRef.current?.(f),
         // #616: an AI template swap (augment/adjust_template) → that host doc's tab gets the new template.
         onTemplate: (t) => applyTemplateRef.current?.(t.docId, t.template, t.templateName),
@@ -139,6 +141,7 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
             void releaseCollab(projRef, chanRef);
             setApprovals(undefined); // no channel to answer through → no stale dialog / band
             setAiActive(false);
+            setSeedPending(false);
           }
         },
         onDocs: (docs: DocSummary[]) => {
@@ -175,6 +178,7 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
         },
         onAiActive: () => {
           setAiActive(true);
+          setSeedPending(true);
           void (async () => {
             const r = await seedHost({ callTool: (n, a) => proj.callTool(n, a), masters: mastersRef.current, getMasterBytes: getBytesRef.current, deck: deckRef.current, template: templateRef.current, templateName: nameRef.current });
             // Link the tab that was active when the AI arrived to the seed's host doc, so switching back to it
@@ -184,6 +188,7 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
               onSeedDocRef.current?.(r.docId);
             }
             seedReadyRef.current = true; // seed resolved (or none) → onDocs may now surface AI docs as tabs
+            setSeedPending(false);
             await chan.reportSeed(r.error ? "failed" : "done", r.error).catch(() => {});
           })();
         },
@@ -208,6 +213,7 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
       await releaseCollab(projRef, chanRef);
       setApprovals(undefined);
       setAiActive(false);
+      setSeedPending(false);
     }
   }, [available]);
 
@@ -224,6 +230,7 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
     setInfo(undefined);
     setDocCount(0);
     setAiActive(false);
+    setSeedPending(false);
     setApprovals(undefined);
     knownDocsRef.current.clear();
     seedDocIdRef.current = undefined;
@@ -283,6 +290,7 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
     start,
     stop,
     aiActive,
+    seedPending,
     approvals,
     grants,
     grantsRead: grants !== undefined,

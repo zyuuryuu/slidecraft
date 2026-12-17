@@ -14,8 +14,9 @@ import { useTranslation } from "react-i18next";
 interface AiDeckGuidanceProps {
   /** Open the 原稿 (Initialize) screen — the toolbar's 📝 原稿 handler. Omit → the link is not offered. */
   onOpenDraft?: () => void;
-  /** The toolbar's draftGate: "locked" = collab session live, "busy" = a template adjust is open. */
-  draftGate?: "locked" | "busy";
+  /** The toolbar's draftGate: "newTab" = this deck is shared with the AI (the draft opens a new tab, #774),
+   *  "busy" = a template adjust is open (disabled). */
+  draftGate?: "newTab" | "busy";
 }
 
 export default function AiDeckGuidance({ onOpenDraft, draftGate }: AiDeckGuidanceProps) {
@@ -29,7 +30,7 @@ export default function AiDeckGuidance({ onOpenDraft, draftGate }: AiDeckGuidanc
           type="button"
           data-testid="ai-deck-guidance-open-draft"
           onClick={onOpenDraft}
-          disabled={!!draftGate}
+          disabled={draftGate === "busy"}
           className="text-accent-soft underline underline-offset-2 hover:text-fg disabled:no-underline disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {target}
@@ -39,7 +40,7 @@ export default function AiDeckGuidance({ onOpenDraft, draftGate }: AiDeckGuidanc
       )}
       {draftGate && (
         <span className="ml-1 text-faint">
-          {draftGate === "locked" ? t("app.draftGateLocked") : t("app.draftGateBusy")}
+          {draftGate === "newTab" ? t("app.draftGateNewTab") : t("app.draftGateBusy")}
         </span>
       )}
     </div>

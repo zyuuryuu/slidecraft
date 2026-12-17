@@ -197,14 +197,15 @@ describe("#689 通知枠: 協働中は止まっているものと理由を 1 行
     expect(ja.noticeSlot.kind).toHaveProperty("collab");
   });
 
-  // 統括レビュー 要修正 c: 帯は「1 か所で告げる」役なので、editLocked が止める 8 か所をすべて言う
-  // （開く・原稿入力・テンプレート〔マスターのメニュー〕・タブを閉じる・スライドの追加〔便利スライドの生成〕・
-  // 削除／複製／並べ替え・複数スライドの一括 AI 編集・AI の提案の採用）。
-  it("帯の文言は止まっている 8 か所をすべて言う（ja・en）", () => {
-    for (const w of ["追加", "削除", "複製", "並べ替え", "タブ", "開く", "テンプレート", "原稿", "一括", "提案", "停止まで"]) {
+  // 統括レビュー 要修正 c: 帯は「1 か所で告げる」役なので、editLocked が止めるものをすべて言う。#774（裁定 A）で
+  // 止めるのはホストの doc（AI と共有中のデッキ）だけになった: テンプレート〔マスターのメニュー〕・このタブを閉じる・
+  // スライドの追加〔便利スライドの生成〕・削除／複製／並べ替え・複数スライドの一括 AI 編集・AI の提案の採用。
+  // 開く・原稿入力は新しいタブで使える（その旨も帯で言う。詳細は tests/collab-other-decks-774.test.tsx）。
+  it("帯の文言は止まっているものをすべて言う（ja・en）", () => {
+    for (const w of ["追加", "削除", "複製", "並べ替え", "タブ", "テンプレート", "一括", "提案", "停止まで"]) {
       expect(ja.collabPanel.lockedNotice, w).toContain(w);
     }
-    for (const w of ["adding", "deleting", "duplicating", "reordering", "tabs", "opening", "templates", "draft", "bulk", "suggestions", "until you Stop"]) {
+    for (const w of ["adding", "deleting", "duplicating", "reordering", "tab", "templates", "bulk", "suggestions", "until you Stop"]) {
       expect(en.collabPanel.lockedNotice, w).toContain(w);
     }
   });

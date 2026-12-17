@@ -64,7 +64,7 @@ const panel = (p: PanelProps = {}) =>
 
 const guidance = (html: string) => html.match(/<div[^>]*data-testid="ai-deck-guidance"[^>]*>([\s\S]*?)<\/div>/);
 const link = (html: string) => html.match(/<button[^>]*data-testid="ai-deck-guidance-open-draft"[^>]*>[\s\S]*?<\/button>/)?.[0];
-const LOCKED = "協働中は原稿を開けません（協働を停止すると使えます）";
+const NEW_TAB = ja.app.draftGateNewTab; // #774: 協働中は原稿を新しいタブで開く（押せる）
 
 describe("#690-1 スライド未選択: 入力欄の代わりに 1 行の案内", () => {
   it("入力欄（textarea）と「生成」ボタンを出さない", () => {
@@ -123,10 +123,10 @@ describe("#690-2 選択中・一括は今までどおり", () => {
 });
 
 describe("#690-3 原稿が開けないとき（📝 原稿ボタンの draftGate と同じ）", () => {
-  it("協働中（locked）: リンクは無効で、理由を同じ 1 行に出す", () => {
-    const html = panel({ currentSlideMd: undefined, draftGate: "locked" });
-    expect(link(html)).toContain(`disabled=""`);
-    expect(guidance(html)![1].replace(/<[^>]+>/g, "")).toContain(LOCKED);
+  it("協働中（newTab・#774）: リンクは押せて、新しいタブで開くことを同じ 1 行に出す", () => {
+    const html = panel({ currentSlideMd: undefined, draftGate: "newTab" });
+    expect(link(html)).not.toContain(`disabled=""`);
+    expect(guidance(html)![1].replace(/<[^>]+>/g, "")).toContain(NEW_TAB);
   });
 
   it("テンプレ調整中（busy）: リンクは無効で、理由を同じ 1 行に出す", () => {
@@ -137,6 +137,6 @@ describe("#690-3 原稿が開けないとき（📝 原稿ボタンの draftGate
 
   it("開けるときは理由を出さない", () => {
     const text = guidance(panel({ currentSlideMd: undefined }))![1].replace(/<[^>]+>/g, "");
-    expect(text).not.toContain(LOCKED);
+    expect(text).not.toContain(NEW_TAB);
   });
 });

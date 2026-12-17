@@ -72,8 +72,8 @@ const draftTip = (html: string) => {
 const buttons = (html: string) => [...html.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => text(m[1]).trim());
 
 describe("#713-1 原稿が開けない理由は 1 つの辞書キー（ボタンの説明とドックの案内が同じ文）", () => {
-  for (const gate of ["locked", "busy"] as const) {
-    const key = gate === "locked" ? "app.draftGateLocked" : "app.draftGateBusy";
+  for (const gate of ["newTab", "busy"] as const) {
+    const key = gate === "newTab" ? "app.draftGateNewTab" : "app.draftGateBusy";
     it(`${gate}: 📝 原稿入力の説明 ＝ ドックの案内の理由 ＝ ${key}`, () => {
       const reason = t(key);
       expect(reason).not.toBe(key); // 辞書にある
