@@ -23,6 +23,9 @@ cask "slidecraft" do
 
   # v0.1.0 は Apple Silicon (arm64) のみ配布。Intel Mac 版は未生成なので明示的に拒否する。
   depends_on arch: :arm64
+  # macOS 12 (Monterey) 未満は起動しない（tauri.conf.json の minimumSystemVersion と一致させる）。
+  # Mermaid 12 は WebKit 17.4 相当が要り、Safari 17.4 が入るのは Monterey 以降のため（#800 B5）。
+  depends_on macos: ">= :monterey"
 
   # Track the latest GitHub release tag so `brew livecheck` / autobump can flag new versions.
   livecheck do

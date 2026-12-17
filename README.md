@@ -41,7 +41,7 @@ Plenty of tools let you "write slides in Markdown." What makes SlideCraft differ
   brew install --cask zyuuryuu/slidecraft/slidecraft
   ```
 
-  If you downloaded the `.dmg` directly, on first launch right-click in Finder → "Open", or run `xattr -dr com.apple.quarantine /Applications/SlideCraft.app`. Official builds target **Apple Silicon (arm64) only**; on an Intel Mac, build from source instead (see [Development](#development-from-source) below).
+  If you downloaded the `.dmg` directly, on first launch right-click in Finder → "Open", or run `xattr -dr com.apple.quarantine /Applications/SlideCraft.app`. Official builds target **Apple Silicon (arm64) only** and need **macOS 12 (Monterey) or later** (Safari 17.4+ for Mermaid diagrams); on an Intel Mac, build from source instead (see [Development](#development-from-source) below).
 - **Windows / Linux** — Grab `.msi` / `.exe` (Windows) or `.AppImage` / `.deb` / `.rpm` (Linux) from [Releases](https://github.com/zyuuryuu/slidecraft/releases).
 
 See the [installation guide](https://zyuuryuu.github.io/slidecraft/en/guide/installation.html) for details.
