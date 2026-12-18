@@ -25,6 +25,12 @@ export function collabSetupDecidable(s: { available: boolean; locked: boolean; g
   return !s.available || s.locked || s.grantsRead;
 }
 
+/** 許可したクライアントを読み終えたか（collabSetupDecidable の grantsRead）。#775 所見 5: host が一度も起動
+ *  できず（status=error）許可を読めていないときは、許可 0 として決める（初回ユーザに「接続の設定」を自動で開く）。 */
+export function collabGrantsRead(s: { status: CollabStatus; grants: readonly unknown[] | undefined }): boolean {
+  return s.grants !== undefined || s.status === "error";
+}
+
 /** 規則は ai-settings-fold.ts だけが持つ（R8）。「つないだ」＝resolved、「まだつないでいない」＝pending に当てる。 */
 export function initialSetupOpen(everConnected: boolean, folded: boolean): boolean {
   return foldOpenAtStart(!everConnected, folded);
