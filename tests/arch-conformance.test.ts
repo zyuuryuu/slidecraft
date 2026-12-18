@@ -102,7 +102,7 @@ describe("R1: 1 ファイル 400 行以下", () => {
     "components/SlidePreview.tsx", // 734
     "components/useDeckController.ts", // 674
     "engine/template-catalog.ts", // 649（#129 補足で認知済み）
-    "App.tsx", // 611
+    "App.tsx", // 694（2026-12-18・#775。減量候補: collab* の配線を useCollab 側の hook に寄せる）
     "components/AiPanel.tsx", // 517
     "components/SlideEditor.tsx", // 450
     "engine/placeholder-filler.ts", // 449

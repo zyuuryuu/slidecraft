@@ -22,7 +22,6 @@ const base = {
   onClose: () => {},
   available: true,
   status: "idle" as const,
-  docCount: 0,
   onStart: () => {},
   onStop: () => {},
 };

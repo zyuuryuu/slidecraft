@@ -95,7 +95,7 @@ claude mcp add slidecraft -- slidecraft-mcp
 
 **Claude Desktop** は、リリースの Assets にある `.mcpb`（macOS: `slidecraft-darwin-arm64.mcpb`、Windows: `slidecraft-win32-x64.mcpb`）を、Claude Desktop の **設定 → 拡張機能** から入れると導入できます（設定画面へのドラッグでも可・JSON 編集不要・Node 同梱）。GUI の 協働 パネルからもダウンロードできます。`.mcpb` が無い版や Cursor では、次の JSON を登録します。
 
-Pitch・Executive・Campaign は GUI につながなくても組み込みテンプレとして使えます（`list_templates` → `use_template`）。それ以外の GUI のテンプレ（技術報告・公文書・マガジンや、取り込んだテンプレ）を Claude Desktop から使うには、SlideCraft の GUI を起動します。**起動の順番は問いません。** Claude Desktop を先に起動していても、GUI を後から起動すれば、次のツール呼び出しで自動的につながります（Claude Desktop の再起動は要りません）。協働のホストは GUI と一緒に自動で起動するので、押すボタンはありません（止めたいときは 協働 パネルの「停止」、戻すときは「再開」）。
+Pitch・Executive・Campaign は GUI につながなくても組み込みテンプレとして使えます（`list_templates` → `use_template`）。それ以外の GUI のテンプレ（技術報告・公文書・マガジンや、取り込んだテンプレ）を Claude Desktop から使うには、SlideCraft の GUI を起動します。**起動の順番は問いません。** Claude Desktop を先に起動していても、GUI を後から起動すれば、次のツール呼び出しで自動的につながります（Claude Desktop の再起動は要りません）。協働のホストは GUI と一緒に自動で起動するので、押すボタンはありません（止めたいときは 協働 パネルの「停止」、戻すときは「再開」）。AI がデッキを操作している間は、ツールバーの下の帯に協働の帯が出ます。帯は 1 本だけなので、新しいバージョンのお知らせなど他の帯はその間は隠れ、協働が終わると表示されます。
 
 - **初めてつなぐときだけ、GUI で許可します。** GUI に「〈Claude Desktop〉が SlideCraft への接続を求めています」というダイアログが出るので、心当たりがあれば［許可］を押します。閉じたり［拒否］を押したりすると拒否になります（既定は拒否）。許可を待つあいだ、AI には `authorization-pending`（GUI で許可してから呼び直す）が返ります。許可は覚えておくので、Claude Desktop や GUI を起動し直してもダイアログは出ません（Claude Desktop がサーバを 2 本起動しても、ダイアログは 1 回です）。許可したクライアントは 協働 パネルの「接続を許可したクライアント」に並び、［取り消し］で取り消せます。取り消した後の呼び出しには `authorization-revoked` が返り、サーバが自動で申し込み直すので、もう一度ダイアログが出ます。［拒否］した場合、その AI アプリは GUI を起動し直すまで単独のまま動きます。
 - **単独で deck を開いているときは、自動では乗り換えません。** GUI が見つかると、結果の `note` に「今の deck を保存してから `close_document` で閉じてください」と出ます（単独の deck を黙って捨てないため）。閉じた後の呼び出しから GUI につながります。GUI を終了すると、次の呼び出しで単独（deck なし）に戻り、`note` で知らせます。
