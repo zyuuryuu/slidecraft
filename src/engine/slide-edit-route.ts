@@ -185,8 +185,9 @@ export function editNoticeOf(r: RoutedSlideEdit): string | null | undefined {
   return r.notices.length > 0 ? r.notices.join(" ｜ ") : null;
 }
 
-/** The review-time view of a routed edit (the AI panel's 変更プレビュー). */
-export interface SlideEditPreview { afterMd: string; warnings: string[]; beforeMd?: string; shouldRetry?: boolean; retryInstruction?: string }
+/** The review-time view of a routed edit (the AI panel's 変更プレビュー). rejected (#777) = the reply was
+ *  refused (#764/#776): the preview is the slide as it is, nothing would be applied. */
+export interface SlideEditPreview { afterMd: string; warnings: string[]; beforeMd?: string; shouldRetry?: boolean; retryInstruction?: string; rejected?: true }
 
 /**
  * Figure routes diff the figure SOURCE (YAML-vs-YAML); text/data ops and Markdown diff the slide's
@@ -208,6 +209,28 @@ export function previewRoutedEdit(
     afterMd, warnings: r.warnings,
     ...(r.shouldRetry ? { shouldRetry: true, ...(r.retryInstruction ? { retryInstruction: r.retryInstruction } : {}) } : {}),
   };
+}
+
+/** #777 — the AI panel's review preview: previewRoutedEdit + `rejected` when the router refused the reply,
+ *  so Best-of-N can rank a candidate that changes nothing below the ones that apply. */
+export function reviewPreviewOf(
+  old: SlideIR, raw: string, r: RoutedSlideEdit,
+  ctx: { index: number; total: number; catalog?: LayoutCatalog; tpl?: SerializeTemplate },
+): SlideEditPreview | null {
+  const p = previewRoutedEdit(old, raw, r, ctx);
+  return p && r.route === "rejected" ? { ...p, rejected: true } : p;
+}
+
+/** A refused reply ranks below a full-Markdown drift (shouldRetry, +100) whatever its warning count. */
+const REJECTED_PENALTY = 1000;
+
+/**
+ * #777 — Best-of-N candidate score (lower = better): warnings count 1 each, a full-Markdown drift +100,
+ * a refused reply +1000, and no preview (design intent / unparseable) is worst (+∞), as before.
+ */
+export function scoreEditCandidate(p: SlideEditPreview | null): number {
+  if (!p) return Number.POSITIVE_INFINITY;
+  return (p.rejected ? REJECTED_PENALTY : 0) + (p.shouldRetry ? 100 : 0) + p.warnings.length;
 }
 
 /**

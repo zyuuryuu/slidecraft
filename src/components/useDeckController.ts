@@ -10,7 +10,7 @@ import { type HistoryMode } from "./useHistoryState";
 import { useDocumentStore } from "./useDocumentStore";
 import { buildCatalog, deckCapabilities, assessTemplateHealth } from "../engine/template-catalog";
 import { distillDeck } from "../engine/distill";
-import { routeSlideEdit, previewRoutedEdit, editNoticeOf, type SlideEditPreview } from "../engine/slide-edit-route";
+import { routeSlideEdit, reviewPreviewOf, editNoticeOf, type SlideEditPreview } from "../engine/slide-edit-route";
 import { describeEditableFields } from "../engine/field-edit-ops";
 import { describeEditableData } from "../engine/chart-edit-ops";
 import { addBlankSlide, deleteSlideAt, duplicateSlideAt, moveSlideTo, slideHasContent } from "../engine/deck-structure";
@@ -512,7 +512,7 @@ export function useDeckController() {
       const total = deck!.slides.length;
       const tpl = serializeTpl(catalog, templateData);
       const routed = routeSlideEdit(s, raw, { instruction, tpl, figureCtx: catalog && { index: activeSlide, total, catalog } });
-      return previewRoutedEdit(s, raw, routed, { index: activeSlide, total, catalog, tpl });
+      return reviewPreviewOf(s, raw, routed, { index: activeSlide, total, catalog, tpl });
     },
     [deck, activeSlide, catalog, templateData],
   );

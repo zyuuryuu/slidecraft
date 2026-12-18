@@ -41,7 +41,8 @@ export type DataEditOps = z.infer<typeof DataEditOpsSchema>;
 export type DataEditOp = DataEditOps[number];
 type CellOp = z.infer<typeof SetCellOp>;
 type FigureOp = Exclude<DataEditOp, CellOp>;
-const DATA_OPS = new Set(["setCell", "setSeriesValue", "setTask", "setCard"]);
+// The DATA op names, read off the schema (R8: no second vocabulary list, #777).
+const DATA_OPS: ReadonlySet<string> = new Set(DataEditOpsSchema.element.options.map((o) => o.shape.op.value));
 
 /** A DATA op that didn't take effect — surfaced never-silently (mirrors SkippedFieldOp). */
 export interface SkippedDataOp {
