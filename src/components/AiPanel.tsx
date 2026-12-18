@@ -16,6 +16,7 @@ import DiffView from "./DiffView";
 import AiTasksPanel from "./AiTasksPanel";
 import AiDeckGuidance from "./AiDeckGuidance";
 import { slideEditUserPrompt } from "../engine/deck-plan-prompts";
+import { scoreEditCandidate, type SlideEditPreview } from "../engine/slide-edit-route";
 
 const AIPANEL_HEIGHT_KEY = "slidecraft_aipanel_h";
 
@@ -31,11 +32,9 @@ interface AiPanelProps {
   onApplySlide?: (markdown: string, instruction?: string) => void;
   /** Reconcile+validate an edit AS IT WILL APPLY, for the review (diff = real result + warnings).
    *  `beforeMd` overrides the diff's LEFT side (a figure edit diffs the figure source, not the slide).
-   *  `shouldRetry`/`retryInstruction` drive Option A's single ops-bias auto-retry (ADR-0019 ①). */
-  onPreviewSlideEdit?: (
-    raw: string,
-    instruction?: string,
-  ) => { afterMd: string; warnings: string[]; beforeMd?: string; shouldRetry?: boolean; retryInstruction?: string } | null;
+   *  `shouldRetry`/`retryInstruction` drive Option A's single ops-bias auto-retry (ADR-0019 ①).
+   *  `rejected` (#777) = a refused reply; Best-of-N ranks it below every candidate that applies. */
+  onPreviewSlideEdit?: (raw: string, instruction?: string) => SlideEditPreview | null;
   /** Focused slide number (1-based) + how many are selected, for the scope indicator. */
   activeSlideNum?: number;
   selectedCount?: number;
@@ -167,10 +166,9 @@ export default function AiPanel({
     () => (slideScope && currentSlideMd && !busy
       ? cands.map((c) => {
           const p = onPreviewSlideEdit?.(c, userRequest) ?? null;
-          // A null preview = not a previewable content edit (design-intent/deck-gen) → score it WORST so
-          // it never beats a clean content candidate; a full-Markdown drift is next-worst.
-          const score = p ? (p.shouldRetry ? 100 : 0) + p.warnings.length : Number.POSITIVE_INFINITY;
-          return { preview: p, score };
+          // Lower = better (scoreEditCandidate): no preview (design-intent/deck-gen) is WORST, then a refused
+          // reply (#777: changes nothing), then a full-Markdown drift; otherwise 1 point per warning.
+          return { preview: p, score: scoreEditCandidate(p) };
         })
       : []),
     [cands, slideScope, currentSlideMd, busy, userRequest, onPreviewSlideEdit],
