@@ -1,6 +1,7 @@
 // Guards the "bundle the MCP CLI into the app" contract (ADR-0022): an upstream agent must be able to
 // drive a PACKAGED SlideCraft install with no source build and no system Node. That requires (1) a
-// SELF-CONTAINED cli.cjs (all deps inlined — unlike the dev `build:mcp` which externalizes
+// SELF-CONTAINED cli.cjs (all deps inlined except mermaid's lazily reached layouts — elkjs and the 12.4
+// grid/layered chunks, see the #642 ratchet below — unlike the dev `build:mcp` which externalizes
 // node_modules), (2) it shipped as a bundle resource, (3) wired into beforeBuildCommand, and (4) a
 // PATH launcher that finds the bundled node + cli.cjs through Homebrew's symlink.
 import { describe, it, expect, beforeAll } from "vitest";
@@ -177,9 +178,10 @@ describe("MCP node bundles — elkjs stays external and the size is capped (#642
   }
 });
 
-// Spawn `node <cliCjs>` in a scratch cwd (proving it does NOT lean on the repo's node_modules), send one
+// Spawn `node <cliCjs>` with its own directory as cwd, send one
 // JSON-RPC request over stdio (an initialize by default), and resolve with the first JSON reply +
-// collected stderr.
+// collected stderr. The cwd does not isolate it from the repo's node_modules (Node resolves require()
+// from the file's location); the #642 isolated-dir test copies cli.cjs out of the repo for that.
 function runInitialize(cliCjs: string, request?: Record<string, unknown>): Promise<{ stderr: string; response: InitResponse | null }> {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [cliCjs], { cwd: dirname(cliCjs), stdio: ["pipe", "pipe", "pipe"] });
