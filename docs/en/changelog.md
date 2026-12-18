@@ -12,6 +12,36 @@ and versioning follows [Semantic Versioning](https://semver.org/) (**the 0.x lin
 
 - **Transparent master intake** — when you import a template, a progress bar shows while it runs and a result summary appears after (how many layouts, whether it's healthy, whether AI was used). Expand "Details" to see which source layout AI mapped to which canonical layout (with the reason), plus the extracted fonts and colors.
 
+## [0.6.0] — 2026-12-18
+
+A minor release centered on **multiple visuals per slide, purpose-built preset templates, template augmentation and adjustment, partial AI edits, and an always-on collaboration (MCP) host**.
+
+> **macOS 12 (Monterey) or later is now required.** Mermaid diagrams need Safari 17.4 or later (macOS 14.4+, or macOS 12.7 / 13.6 with Safari updated). On macOS 11 or earlier, keep using v0.5.0 (see the [installation guide](guide/installation.md)).
+>
+> Decks with multiple visuals on a slide are saved in a new `.scft` format (version 2). Do not open them with v0.5.0 or earlier.
+
+### Added
+
+- **Multiple visuals per slide** — write two or more diagrams, tables, code blocks or images and each goes into its own box. Reorder or remove them from the visual list in the slide editor.
+- **Three preset templates** — "Pitch" (sales), "Executive", and "Campaign" (marketing, with full-bleed images and image grids), with sample manuscripts.
+- **Statement, quote and closing markers** — `<!-- statement -->` / `<!-- quote -->` place a one-line message or a quote on dedicated layouts.
+- **Augment and adjust templates** — add missing column, comparison, card and KPI layouts, and scale fonts and sizes in one step (the original template is left untouched).
+- **Partial AI edits** — the AI rewrites only the fields, table cells or chart values it changed.
+- **Always-on collaboration host with client approval** — the app starts the host on launch and asks you to approve each new AI client. Register with Claude Code in one click from the collaboration panel.
+- **New diagnostics** — long titles shrink to fit, and you are told when a diagram shrinks below a readable size, a diagram is malformed, or a KPI value does not fit.
+
+### Changed
+
+- **Simpler top bar** — seven buttons; language, theme, help and AI settings live under ⚙.
+- **Other decks stay usable during collaboration** — only the deck shared with the AI is locked.
+- **Malformed AI edits are rejected without touching the slide**, and text-only edits keep the existing image.
+- **Moved to Mermaid 12** (existing diagram layouts are unchanged).
+
+### Fixed
+
+- The MCP server could fail to connect from recent Claude Code versions.
+- Exported diagrams now carry a Japanese typeface; shipped templates no longer risk PowerPoint's repair dialog; KPI tiles no longer show stray bullets.
+
 ## [0.3.0] — 2026-07-08
 
 A minor release adding an **AI "remake" import** for slide masters.

@@ -5,10 +5,8 @@
 CLAUDE.md「課題・記録の置き場」参照）。実装済みの履歴は [shipped.md](shipped.md)、決定は
 [docs/adr/](adr/)、設計仕様は [docs/design/](design/)。
 
-**現在地（2026-10-06）**：**v0.5.0 タグ直前**（version:set 済み・タグ push と publish は RELEASING 手順 4 以降＝手動）。
-目玉＝Markdown 語彙の拡張（インライン書式 #393/#395・番号付きリスト #394・フィールド行 `Takeaway:`/`Source:`/`Kicker:`
-#397/#398/#404/#447・compare/Before-After #396/#402）・never-silent 診断の面展開・WYSIWYG 底上げ・
-MCP の `bootstrap` 1 発読み＋プロファイル別登録（ADR-0037・#464/#465）。詳細は
+**現在地（2026-12-18）**：**v0.6.0 タグ直前**（version:set 済み・タグ push と publish は RELEASING 手順 4 以降＝手動）。
+目玉＝1 スライドに複数ビジュアル（#392）・プリセット テンプレ Pitch／Executive／Campaign（#595/#596/#598）・テンプレの強化と調整（#568/#570）・AI 編集の部分適用（#106）・協働ホストの常時起動とクライアント承認（ADR-0040）・上部バーの整理（ADR-0039）。macOS の動作要件は 12 以降（#800 B5）。詳細は
 [shipped.md](shipped.md) / [CHANGELOG](../CHANGELOG.md)。
 
 ---

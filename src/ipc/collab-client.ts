@@ -57,7 +57,7 @@ export class CollabClient {
       requestInit: { headers: { Authorization: `Bearer ${opts.token}` } },
       fetch: opts.fetch,
     });
-    this.client = new Client({ name: "slidecraft-gui", version: "0.5.0" });
+    this.client = new Client({ name: "slidecraft-gui", version: "0.6.0" });
     this.client.fallbackNotificationHandler = async (n) => this.dispatch(n.method, (n.params ?? {}) as Record<string, unknown>);
   }
 
