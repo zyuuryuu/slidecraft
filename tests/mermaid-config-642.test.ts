@@ -29,10 +29,6 @@ describe("MERMAID_CONFIG (#642)", () => {
     expect(MERMAID_CONFIG.theme).toBe("dark");
   });
 
-  it("#797: sets htmlLabels:false at the root, where mermaid 12 reads it first (flowchart.htmlLabels is deprecated)", () => {
-    expect(MERMAID_CONFIG.htmlLabels).toBe(false);
-  });
-
   it("every mermaid initialize() in src/ passes MERMAID_CONFIG (preview, PPTX export, HTML export)", () => {
     const calls = sourceFiles(join(root, "src")).flatMap((f) =>
       [...readFileSync(f, "utf8").matchAll(/\b(\w+)\.initialize\(([^)]*)\)/g)]

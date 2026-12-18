@@ -27,10 +27,6 @@ export const MERMAID_CONFIG: MermaidConfig = {
   //    over the new per-diagram defaults (state.layout:"elk", <diagram>.look:"neo").
   //  - flowchart/state minNodeWidth 120 (new; 11 had none = 0) and wrappingWidth 120 (11: flowchart 200,
   //    and state labels fell back to flowchart's 200).
-  // mermaid 12 reads the root htmlLabels first (config.htmlLabels ?? flowchart.htmlLabels ?? true) and
-  // deprecates flowchart.htmlLabels. Pin it at the root so HTML labels stay off under "strict" even if
-  // upstream drops the per-diagram key (#797); the flowchart key stays for older readers.
-  htmlLabels: false,
   flowchart: { htmlLabels: false, minNodeWidth: 0, wrappingWidth: 200 },
   state: { minNodeWidth: 0, wrappingWidth: 200 },
   layout: "dagre",
