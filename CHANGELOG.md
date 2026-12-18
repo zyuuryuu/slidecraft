@@ -74,6 +74,8 @@
 - **テンプレート無しで保存し直すと、2 列スライドの `<!-- col -->` が消える問題**（[#747](https://github.com/zyuuryuu/slidecraft/issues/747)）
 - **ビジュアルが 1 つのスライドで置き場が無いと、描かれないのに何も知らせない問題** — `figure-dropped` を出す（[#666](https://github.com/zyuuryuu/slidecraft/issues/666)）
 - **協働中、GUI 側の保存処理がホストのデッキの「未保存」表示を消してしまう問題**（[#633](https://github.com/zyuuryuu/slidecraft/issues/633)）
+- **AI 編集の候補比較（Best-of-N）で、拒否された返答が上位に並ぶ問題** — 本文を変えずに拒否された候補は最下位近くに並べる（[#777](https://github.com/zyuuryuu/slidecraft/issues/777)）
+- **協働ホストが一度も起動できなかったとき、協働パネルの「接続の設定」が自動で開かない問題**（[#775](https://github.com/zyuuryuu/slidecraft/issues/775)）
 
 ### Security
 
