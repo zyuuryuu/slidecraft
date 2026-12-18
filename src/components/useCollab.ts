@@ -18,6 +18,7 @@ import { loadClientGrants, addClientGrant, removeClientGrant } from "../ipc/clie
 import type { Decision, GrantView } from "../mcp/host-approval";
 import { seedHost } from "./collab-seed";
 import { releaseCollab } from "./collab-release";
+import { collabGrantsRead } from "./collab-panel-view";
 import type { DeckIR } from "../engine/slide-schema";
 import type { TemplateData } from "../engine/template-loader";
 import type { MasterEntry } from "./useMasterRegistry";
@@ -68,7 +69,6 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
   const [status, setStatus] = useState<CollabStatus>("idle");
   const [info, setInfo] = useState<CollabInfo | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
-  const [docCount, setDocCount] = useState(0);
   // #727: an allowed AI has started calling (= collaborating; App's edit lock) + the approval snapshot.
   const [aiActive, setAiActive] = useState(false);
   // #774: the seed is being loaded (aiActive on, its host doc not yet linked to a tab) — App keeps the active tab locked.
@@ -145,7 +145,6 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
           }
         },
         onDocs: (docs: DocSummary[]) => {
-          setDocCount(docs.length);
           // Surface AI-created docs as tabs (mode b: background — no view switch). Wait until the
           // seed is resolved so the seeded doc isn't mistaken for a new one. Mark known BEFORE the
           // async save_project so a burst of onDocs doesn't open the same doc twice.
@@ -205,7 +204,9 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
       await chan.loadGrants(await loadClientGrants().catch(() => [])).catch(() => {});
       if (chanRef.current !== chan) return; // released while loading → keep the grants we knew
       grantsLoadedRef.current = true;
-      await chan.refresh().catch(() => {}); // the host does not announce loaded grants → pull them now
+      // loadGrants does announce the loaded grants (ApprovalBook.loadGrants → onChange → clientApprovalsChanged),
+      // but that push may arrive before grantsLoadedRef is set and be dropped → pull them once more now.
+      await chan.refresh().catch(() => {});
     } catch (e) {
       setStatus("error");
       setError(e instanceof Error ? e.message : String(e));
@@ -228,7 +229,6 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
     }
     setStatus("idle");
     setInfo(undefined);
-    setDocCount(0);
     setAiActive(false);
     setSeedPending(false);
     setApprovals(undefined);
@@ -286,14 +286,13 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
     token: info?.token,
     hostJsonPath: info?.hostJsonPath,
     error,
-    docCount,
     start,
     stop,
     aiActive,
     seedPending,
     approvals,
     grants,
-    grantsRead: grants !== undefined,
+    grantsRead: collabGrantsRead({ status, grants }),
     grantsUnsaved,
     dismissGrantsUnsaved,
     decide,

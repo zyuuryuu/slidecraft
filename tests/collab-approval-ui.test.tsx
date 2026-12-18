@@ -91,7 +91,7 @@ describe("CollabApprovalDialog (D3-2)", () => {
 });
 
 describe("協働 panel: 停止 / 再開 and the allowed-clients list (D1 / D3-5)", () => {
-  const base = { onClose: noop, available: true, docCount: 0, onStart: noop, onStop: noop };
+  const base = { onClose: noop, available: true, onStart: noop, onStop: noop };
 
   it("running and waiting for an AI: says so, offers 停止 only", () => {
     const html = renderToStaticMarkup(<CollabPanel {...base} status="connected" aiActive={false} url="http://127.0.0.1:1/mcp" token="t" />);

@@ -25,7 +25,6 @@ const connectedProps = {
   url: URL,
   token: TOKEN,
   hostJsonPath: "/Users/x/.slidecraft/host.json",
-  docCount: 2,
   onStart: () => {},
   onStop: () => {},
 };
