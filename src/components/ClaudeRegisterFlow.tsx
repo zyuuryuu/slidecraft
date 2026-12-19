@@ -1,7 +1,7 @@
 /**
  * ClaudeRegisterFlow.tsx — the confirm dialog and the result block of the one-click "Claude Code に登録" (#530).
  * Presentational only: what to show (and whether to fall back to copying) is decided by the pure
- * claude-register-view.ts; CollabRegistration.tsx owns the state and the IPC calls.
+ * claude-register-view.ts; ClaudeCodeRegister.tsx owns the state and the IPC calls (#823).
  */
 import { useTranslation } from "react-i18next";
 import type { OutcomeView } from "./claude-register-view";

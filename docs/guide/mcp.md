@@ -83,7 +83,18 @@ node dist/mcp/cli.js     # stdio で MCP サーバとして待機（通常はエ
 
 ## エージェントからの接続
 
-**パッケージ版（A・推奨）**の登録例です。macOS で brew 導入済みなら `slidecraft-mcp` がそのまま使えます。
+**いちばん簡単なのは GUI から登録する方法です。** ✨ AI の「協働」を開き、「どの AI アプリから使いますか」で接続先（Claude／GitHub Copilot／VS Code + Copilot／Cursor〔Grok Build〕）を選んで、主ボタンを 1 つ押します。
+
+| 接続先 | 主ボタン | 何が起きるか |
+| --- | --- | --- |
+| Claude | Claude Code に登録／Claude Desktop の `.mcpb` | Claude Code は実行するコマンドを見せてから `claude mcp add` を実行（`claude` が無ければコマンドをコピー）。Claude Desktop は `.mcpb` をダウンロード。`claude` が見つかれば Claude Code、無ければ Claude Desktop（macOS・Windows）が既定です |
+| GitHub Copilot | 登録コマンドをコピー | `copilot mcp add …` をターミナルで実行します |
+| VS Code + Copilot | 設定をコピー | `~/.copilot/mcp-config.json` に貼ります（VS Code の Copilot と Copilot CLI が同じファイルを読みます） |
+| Cursor（Grok Build） | Cursor に追加 | Cursor の追加リンクが開き、Cursor 側で確認して登録します。開けないときは `mcp.json` をコピーできます |
+
+登録できたかは「接続を確認」で確かめられます。手で貼る文字列（コマンド・JSON）、HTTP 直結、接続を許可したクライアントの一覧は「詳細」に畳んであります。
+
+以下は手で登録するときの例です（**パッケージ版（A・推奨）**）。macOS で brew 導入済みなら `slidecraft-mcp` がそのまま使えます。
 
 ### Claude Code
 
@@ -91,17 +102,17 @@ node dist/mcp/cli.js     # stdio で MCP サーバとして待機（通常はエ
 claude mcp add slidecraft -- slidecraft-mcp
 ```
 
-### Claude Desktop / Cursor
+### Claude Desktop / Cursor（Grok Build）
 
 **Claude Desktop** は、リリースの Assets にある `.mcpb`（macOS: `slidecraft-darwin-arm64.mcpb`、Windows: `slidecraft-win32-x64.mcpb`）を、Claude Desktop の **設定 → 拡張機能** から入れると導入できます（設定画面へのドラッグでも可・JSON 編集不要・Node 同梱）。GUI の 協働 パネルからもダウンロードできます。`.mcpb` が無い版や Cursor では、次の JSON を登録します。
 
 Pitch・Executive・Campaign は GUI につながなくても組み込みテンプレとして使えます（`list_templates` → `use_template`）。それ以外の GUI のテンプレ（技術報告・公文書・マガジンや、取り込んだテンプレ）を Claude Desktop から使うには、SlideCraft の GUI を起動します。**起動の順番は問いません。** Claude Desktop を先に起動していても、GUI を後から起動すれば、次のツール呼び出しで自動的につながります（Claude Desktop の再起動は要りません）。協働のホストは GUI と一緒に自動で起動するので、押すボタンはありません（止めたいときは 協働 パネルの「停止」、戻すときは「再開」）。AI がデッキを操作している間は、ツールバーの下の帯に協働の帯が出ます。帯は 1 本だけなので、新しいバージョンのお知らせなど他の帯はその間は隠れ、協働が終わると表示されます。
 
-- **初めてつなぐときだけ、GUI で許可します。** GUI に「〈Claude Desktop〉が SlideCraft への接続を求めています」というダイアログが出るので、心当たりがあれば［許可］を押します。閉じたり［拒否］を押したりすると拒否になります（既定は拒否）。許可を待つあいだ、AI には `authorization-pending`（GUI で許可してから呼び直す）が返ります。許可は覚えておくので、Claude Desktop や GUI を起動し直してもダイアログは出ません（Claude Desktop がサーバを 2 本起動しても、ダイアログは 1 回です）。許可したクライアントは 協働 パネルの「接続を許可したクライアント」に並び、［取り消し］で取り消せます。取り消した後の呼び出しには `authorization-revoked` が返り、サーバが自動で申し込み直すので、もう一度ダイアログが出ます。［拒否］した場合、その AI アプリは GUI を起動し直すまで単独のまま動きます。
+- **初めてつなぐときだけ、GUI で許可します。** GUI に「〈Claude Desktop〉が SlideCraft への接続を求めています」というダイアログが出るので、心当たりがあれば［許可］を押します。閉じたり［拒否］を押したりすると拒否になります（既定は拒否）。許可を待つあいだ、AI には `authorization-pending`（GUI で許可してから呼び直す）が返ります。許可は覚えておくので、Claude Desktop や GUI を起動し直してもダイアログは出ません（Claude Desktop がサーバを 2 本起動しても、ダイアログは 1 回です）。許可したクライアントは 協働 パネルの「詳細」の中の「接続を許可したクライアント」に並び、［取り消し］で取り消せます。取り消した後の呼び出しには `authorization-revoked` が返り、サーバが自動で申し込み直すので、もう一度ダイアログが出ます。［拒否］した場合、その AI アプリは GUI を起動し直すまで単独のまま動きます。
 - **単独で deck を開いているときは、自動では乗り換えません。** GUI が見つかると、結果の `note` に「今の deck を保存してから `close_document` で閉じてください」と出ます（単独の deck を黙って捨てないため）。閉じた後の呼び出しから GUI につながります。GUI を終了すると、次の呼び出しで単独（deck なし）に戻り、`note` で知らせます。
-- **許可済みのクライアントが急に拒否される（`authorization-denied`・理由 `proof-failed`）とき**: そのクライアントが許可の証明に使う秘密を失った（または、別のプログラムが同じ名前を名乗った）ときに起きます。心当たりのある正規のクライアントなら、協働 パネルの「接続を許可したクライアント」で該当するクライアントを［取り消し］てから、AI アプリ（または GUI）を起動し直してつなぎ直してください。もう一度ダイアログが出て、［許可］すると新しい秘密が保存されます（AI アプリ側の資格情報ファイルを手で消す必要はありません。拒否された後のアダプタは、その GUI の起動中は申し込み直さないため、起動し直しが要ります）。
+- **許可済みのクライアントが急に拒否される（`authorization-denied`・理由 `proof-failed`）とき**: そのクライアントが許可の証明に使う秘密を失った（または、別のプログラムが同じ名前を名乗った）ときに起きます。心当たりのある正規のクライアントなら、協働 パネルの「詳細」の中の「接続を許可したクライアント」で該当するクライアントを［取り消し］てから、AI アプリ（または GUI）を起動し直してつなぎ直してください。もう一度ダイアログが出て、［許可］すると新しい秘密が保存されます（AI アプリ側の資格情報ファイルを手で消す必要はありません。拒否された後のアダプタは、その GUI の起動中は申し込み直さないため、起動し直しが要ります）。
 
-`claude_desktop_config.json`（Cursor は `~/.cursor/mcp.json` またはプロジェクト直下 `.cursor/mcp.json`）の `mcpServers` に登録します。
+`claude_desktop_config.json`（Cursor〔2026-12 から Grok Build〕は `~/.cursor/mcp.json` またはプロジェクト直下 `.cursor/mcp.json`）の `mcpServers` に登録します。
 
 ```json
 {
@@ -113,24 +124,31 @@ Pitch・Executive・Campaign は GUI につながなくても組み込みテン�
 }
 ```
 
-> **つながらないとき**：`slidecraft-mcp --doctor` を実行すると、サーバを実際に起動して応答・版・tools の本数・`--root` を 1 画面で確認できます（GUI の 協働 パネルの「接続テスト」も同じ診断です）。詳細は [MCP サーバ仕様](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md) を参照。
+> **つながらないとき**：`slidecraft-mcp --doctor` を実行すると、サーバを実際に起動して応答・版・tools の本数・`--root` を 1 画面で確認できます（GUI の 協働 パネルの「接続を確認」も同じ診断です）。詳細は [MCP サーバ仕様](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md) を参照。
 
-### GitHub Copilot（VS Code）
+### GitHub Copilot（VS Code・CLI）
 
-Copilot だけ**設定スキーマが違います**。キーは `mcpServers` ではなく **`servers`**、そして各サーバに **`"type": "stdio"`** が要ります。ワークスペースなら `.vscode/mcp.json` に:
+VS Code の Copilot と GitHub Copilot CLI は、同じユーザ設定 `~/.copilot/mcp-config.json`（`COPILOT_HOME` を設定していればその下）を読みます。Copilot CLI があれば、次の 1 行で登録できます。
+
+```bash
+copilot mcp add slidecraft -- slidecraft-mcp
+```
+
+ファイルに直接書く場合は `mcpServers` の下に足します（各サーバに `"type": "stdio"`）:
 
 ```json
 {
-  "servers": {
+  "mcpServers": {
     "slidecraft": {
       "type": "stdio",
-      "command": "slidecraft-mcp"
+      "command": "slidecraft-mcp",
+      "tools": ["*"]
     }
   }
 }
 ```
 
-ユーザ全体に入れる場合は VS Code の `settings.json` の `"mcp": { "servers": { ... } }` 配下でも同じ形です。
+VS Code の `.vscode/mcp.json` やプロファイルの `mcp.json`（キーが `servers` の形式）は、VS Code が 2027-02 に廃止予定とする Local ハーネス用です。新しく登録するときは上の `~/.copilot/mcp-config.json` を使います（[VS Code の MCP 設定](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)・[Copilot CLI の MCP](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers)）。
 
 ::: details Windows で `.cmd` を直接起動できないクライアント、v0.5.0 以前、AppImage、ソース版（B）で登録する
 - **Windows**: v0.5.1 以降は `slidecraft-mcp`（実体は `slidecraft-mcp.cmd`）が PATH にあります。クライアントが `.cmd` を直接 spawn できない場合は `command` を `cmd`、`args` を `["/c", "slidecraft-mcp"]` に（Claude Code: `claude mcp add slidecraft -- cmd /c slidecraft-mcp`）。
@@ -138,7 +156,7 @@ Copilot だけ**設定スキーマが違います**。キーは `mcpServers` で
 - **AppImage**: `./SlideCraft_<ver>_amd64.AppImage --appimage-extract` で展開し、`squashfs-root/usr/bin/slidecraft-mcp` の絶対パスを `command` に。
 - **ソース版（B）**: `command` を `node`、`args` を `["/absolute/path/to/slidecraft/dist/mcp/cli.js"]`（絶対パス）に。Claude Code では `claude mcp add slidecraft -- node /absolute/path/to/slidecraft/dist/mcp/cli.js`。
 
-Copilot は上記いずれの場合も `"type": "stdio"` を併記します。OS 別の仕組みと注意点は [MCP サーバ仕様](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md) を参照してください。
+Copilot は上記いずれの場合も `"type": "stdio"` を併記します（Copilot CLI では `copilot mcp add slidecraft -- <command> <args>`）。OS 別の仕組みと注意点は [MCP サーバ仕様](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md) を参照してください。
 :::
 
 登録後、エージェントから SlideCraft のツール群（後述）が見えるようになります。
