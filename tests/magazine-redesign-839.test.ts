@@ -85,10 +85,10 @@ describe("#836 (c) 画像 1 枚＋箇条書きは本文＋画像のレイアウ�
       expect(getDiagnostics(s).issues.filter((i) => i.id === "body-box-overflow")).toEqual([]);
     });
   }
-  it("旧版では同じスライドが 10_画像３連 に入っていた（再現の固定）", async () => {
+  it("旧版でも同じスライドはもう 10_画像３連（グループ用）に入らない（選択側の修正は image-pick-group-836）", async () => {
     const md = readFileSync(resolve(ROOT, "samples/manuscript-07-campaign.md"), "utf8");
     const s = await open(LEGACY, md);
     const d = getDeck(s);
-    expect(autoSelectLayout(d.slides[4], 4, d.slides.length, getCatalog(s).entries)).toBe("10_画像３連");
+    expect(autoSelectLayout(d.slides[4], 4, d.slides.length, getCatalog(s).entries)).toBe("13_本文（1カラム）");
   });
 });
