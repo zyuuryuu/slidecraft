@@ -39,7 +39,8 @@ const ROOT = resolve(__dirname, "..");
 const SHIPPED = resolve(ROOT, "public/templates/slide/マーケ_Campaign_TemplateOnly.pptx");
 const SHOWCASE = resolve(ROOT, "tests/fixtures/templates/マーケ_Campaign_全レイアウト見本.pptx");
 const DECK = resolve(ROOT, "samples/manuscript-07-campaign.md");
-const PITCH = resolve(ROOT, "public/templates/slide/セールスピッチ_Pitch_TemplateOnly.pptx");
+// #838 で Pitch に Gallery／Image が入ったため、退化の確認は Gallery／Image の無い Executive で行う。
+const EXECUTIVE = resolve(ROOT, "public/templates/slide/エグゼクティブ_Executive_TemplateOnly.pptx");
 
 const CAMPAIGN_LAYOUTS = [
   "Title.1Title.Single",
@@ -316,20 +317,20 @@ describe("(d) 選択の規則と退化（既存テンプレの選択は不変）
     expect(autoSelectLayout(three, 1, 3, catalog)).not.toMatch(/^Gallery\./);
   });
 
-  it("Gallery／Image レイアウトの無いテンプレ（Pitch）では、このデッキの選択は従来どおり", async () => {
-    const m = await measureTemplate(readFileSync(DECK, "utf8"), "pitch", new Uint8Array(readFileSync(PITCH)));
-    // #598 以前の main で実測した選択（全面画像は Media・画像だけのスライドは列レイアウト）
+  it("Gallery／Image レイアウトの無いテンプレ（Executive）では、このデッキの選択は従来どおり", async () => {
+    const m = await measureTemplate(readFileSync(DECK, "utf8"), "executive", new Uint8Array(readFileSync(EXECUTIVE)));
+    // #838 時点の main で実測（Executive は #835〜#838 で不変）: 全面画像・画像だけのスライドは本文／列レイアウトに退化
     expect(m.perSlide.map((p) => p.layout)).toEqual([
       "Title.1Title.Single",
       "Statement.1Message.Single",
-      "Media.1Body+1Image",
       "Content.1Body.Single",
-      "Media.1Body+1Image",
+      "Section.1Title.Single",
+      "Content.1Body.Single",
       "Column.3Body.Equal",
-      "Column.2Body.Equal", // #822: Pitch に 2 列を追加（画像 2 枚。以前は 3 列枠で 1 列が空いていた）
-      "KPI.3Value.Equal", // #719: KPI 3 つは 3 列（以前は 4 マスの格子で右下が空いていた）
-      "Process.4Step.Sequential",
-      "Closing.1CTA+1Contact",
+      "Column.2Body.Equal",
+      "KPI.3Value.Equal",
+      "Process.3Step.Sequential",
+      "Closing.1Ask+1Decision",
     ]);
   });
 });
