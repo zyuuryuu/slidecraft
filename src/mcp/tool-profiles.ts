@@ -107,6 +107,9 @@ export const TOOL_PROFILES: Record<string, readonly McpProfile[]> = {
   remove_request_memo: GUI,
   list_request_memos: COLLAB,
   resolve_request_memo: COLLAB, // AI は完了にできるが本文は変えられない
+  list_ai_changes: GUI, // ADR-0042 D4: AI の変更の一覧と 1 件ずつの取り消しは利用者の採否 — GUI だけ
+  get_ai_change: GUI,
+  revert_ai_change: GUI,
   // テンプレ派生（#568 段 3 / #570 段 3）— doc のテンプレを派生に差し替える。collab では GUI へ同期する（#616）。
   augment_template: ALL,
   adjust_template: ALL,
