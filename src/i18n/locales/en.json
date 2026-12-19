@@ -15,12 +15,8 @@
   },
   "aiPanel": {
     "resizeHint": "Drag to resize (double-click to reset)",
-    "assistTab": "Assist",
-    "collabTab": "Collaborate",
     "settingsPillTitle": "{{label}}{{hint}} (click for {{settings}})",
     "close": "Close",
-    "assistDescription": "🖊️ Ask the AI to create and fix slides right inside this app.",
-    "collabDescription": "🤝 Connect another AI you use (e.g. Claude Code) to this screen and edit the same deck together. (Advanced)",
     "genEditTab": "Generate / Edit",
     "tasksTab": "Tasks",
     "runningCount": "{{count}} running",
@@ -773,5 +769,63 @@
     "bandWaiting": "AI clients are waiting for permission to connect ({{count}}).",
     "kindName": "connection requests",
     "grantsUnsaved": "Could not save the permission in the OS credential store. You will be asked again next launch."
+  },
+  "aiHub": {
+    "title": "AI",
+    "lead": {
+      "unavailable": "Connecting an AI app needs the desktop app",
+      "connect": "Connect the AI app you already use (Claude, Copilot, …) to build decks by chatting",
+      "ready": "Talk to your AI app and it builds or fixes the deck on this screen",
+      "changes": "Review the AI's changes and undo the ones you don't want"
+    },
+    "changesTitle": "AI changes",
+    "changesHint": "Click a row to jump to the slide; ▸ shows before and after. Undo restores that slide only — later changes stay.",
+    "followAi": "Follow AI edits",
+    "batchTitle": "Work at {{time}} · {{count}}",
+    "revertBatch": "Undo this work",
+    "revert": "Undo",
+    "showDiff": "Show before and after",
+    "slideRef": "slide {{num}} “{{title}}”",
+    "untitled": "Untitled",
+    "change": {
+      "edit": "Rewrote {{slide}}",
+      "insert": "Added {{slide}}",
+      "delete": "Deleted {{slide}}",
+      "move": "Moved {{slide}}",
+      "replace": "Rewrote the whole deck"
+    },
+    "status": {
+      "reverted": "Undone",
+      "changedLater": "Changed later",
+      "changedLaterHint": "This slide was changed afterwards, so this change alone can't be undone"
+    },
+    "revertFailed": {
+      "changedLater": "Not undone: a slide was changed afterwards",
+      "other": "Couldn't undo ({{reason}})"
+    },
+    "asksTitle": "What to ask your AI app",
+    "ask": {
+      "makeDeck": "In SlideCraft, make a ~10-slide progress report on the CRM migration. Show me the outline first",
+      "fixSelected": "In SlideCraft, make the slides I've selected shorter",
+      "reviewDeck": "In SlideCraft, review the whole deck and fix what you can"
+    },
+    "asksHint": "Some AI apps also offer these asks in a menu or as slash commands (make_deck, fix_selected_slides, review_deck).",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Can't copy",
+    "focus": {
+      "one": "Your AI app knows you've selected slide {{num}}",
+      "many": "Your AI app knows you've selected {{count}} slides, focused on slide {{num}}",
+      "local": "This deck isn't shared with your AI app yet. Talk to the AI app and the open deck gets shared"
+    },
+    "memosTitle": "Requests for the AI ({{count}} open)",
+    "memoPlaceholder": "A note for the AI on slide {{num}} (e.g. turn this into a diagram)",
+    "memoAdd": "Add note",
+    "memoLost": " (its slide “{{title}}” is gone)",
+    "memoResolved": " — done: {{note}}",
+    "memoRemove": "Remove note",
+    "listError": "Couldn't read AI changes and requests ({{reason}})",
+    "noAppTitle": "Use without an AI app",
+    "noAppHint": "— fix slides inside this app with an API key or the built-in offline AI"
   }
 }
