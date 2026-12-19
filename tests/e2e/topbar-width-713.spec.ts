@@ -1,6 +1,6 @@
 /**
  * #713（所見 6・7 の幅確認）: 狭い窓（760px 未満）でも上部バーが崩れない — 実ブラウザの寸法で測る。
- *  - 7 つのボタンが互いに重ならず、窓の中に収まる（「開く・保存・書き出し」で 1 つ目のボタンが長くなった）。
+ *  - 7 つのボタンが互いに重ならず、窓の中に収まる（「開く・保存・書き出し」で 1 つ目のボタンが長くなった。#821 で「📁 ファイル」に戻した）。
  *  - 🎨 テンプレートの前置き「テンプレート：」は、出すなら丸ごと（端数で「…」が付かない）。丸ごと入らない 860px 未満では
  *    出さず、名前に幅を回す（Issue の直し方「幅が足りないときは前置きを落として名前だけに」）。
  * #741（B 案・ユーザ裁定）: 690px 未満でも 7 つのボタンが重ならない。🎨 の名前は 1 文字＋省略記号ぶんの幅が無いときは
@@ -32,7 +32,7 @@ for (const width of [640, 700, 740, 861, 1280]) {
         await page.getByRole("button", { name: "EN", exact: true }).click();
         await page.keyboard.press("Escape");
       }
-      await expect(bar.getByRole("button", { name: lang === "ja" ? /^開く・保存・書き出し/ : /^Open · Save · Export/ })).toBeVisible();
+      await expect(bar.getByRole("button", { name: lang === "ja" ? /^📁 ファイル/ : /^📁 File/ })).toBeVisible();
 
       const boxes = (await barBoxes(page)).sort((a, b) => a.left - b.left);
       expect(boxes).toHaveLength(7);

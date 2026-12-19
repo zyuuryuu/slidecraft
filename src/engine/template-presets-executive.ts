@@ -19,7 +19,7 @@ export const EXECUTIVE_PRESET: StylePreset = Object.freeze({
     titleText: "FFFFFF",
     bodyText: "E8E6E1", // 温かみのある明るいグレー
     subtle: "B9B5AC",
-    muted: "8C887F",
+    muted: "A39E95", // カードの明るい側（2F2F36）でも 4.5:1 以上
     accent: "E3A63A", // 金（高彩度の 1 色）
     accent2: "9C978C", // 比較の 2 つ目（彩度を落とし、accent を 1 色に保つ）
     emphasis: "E3A63A", // 大数字・Takeaway は accent と同じ色

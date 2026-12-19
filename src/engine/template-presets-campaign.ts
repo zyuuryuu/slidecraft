@@ -3,7 +3,7 @@
  *
  * 画像が主役で文字は少なく、余白を大きく取る（芸術／ポートフォリオの観点を吸収・#580 段 3）。
  * #822 の方向性「案 1 エディトリアル」。
- *  - 配色（2026-12-19 オーナー指摘「濃い青の背景が多い」を受けて用途で決めた）: 地は生成り F6F3EE（紙の質感）、
+ *  - 配色（2026-12-19 オーナー指摘「濃い青の背景が多い」を受けて用途で決めた）: 地は生成り FBF9F5→F2ECE3 の斜めのグラデーション（紙の質感）、
  *    アクセントはトープ 806650 の 1 色（罫線・カテゴリ・色面の章扉）、本文はグレー、見出し・大数字は墨色。
  *  - 型: chrome "editorial"（帯なし。見出しの下に短いトープの罫線、下端に細いフッター罫線）。
  *  - 書体: 見出しは明朝／セリフ（Georgia ＋ 游明朝）、本文は細めのゴシック（Segoe UI Light ＋ 游ゴシック Light）。
@@ -18,14 +18,14 @@ import { MASTER_BODY_PT } from "./template-writer";
 export const CAMPAIGN_PRESET: StylePreset = Object.freeze({
   name: "マーケ Campaign",
   palette: Object.freeze({
-    background: "F6F3EE", // 生成り（全スライドの地）
-    canvas: "F6F3EE",
+    background: "FBF9F5", // 生成り（全スライドの地。面のグラデーションの明るい側＝読み戻しの地の色）
+    canvas: "FBF9F5",
     titleText: "1F1E1C", // 墨
     bodyText: "4A4846",
     subtle: "66625D",
-    muted: "8F8A84",
+    muted: "6E6963", // 紙のグラデーションの濃い側（F2ECE3）でも 4.5:1 以上
     accent: "806650", // トープ（罫線・カテゴリ・色面の章扉の地）。割り当て案 8A6F55 を地に対し 4.5:1 以上へ一段暗く（4.82:1）
-    accent2: "7E8C86", // 比較の 2 つ目（灰緑）
+    accent2: "5F6E68", // 比較の 2 つ目（灰緑。紙の上で 4.5:1 以上）
     emphasis: "1F1E1C", // 大数字は墨色
   }),
   fonts: Object.freeze({ major: "Georgia", minor: "Segoe UI Light", majorEa: "Yu Mincho", minorEa: "Yu Gothic Light" }),
@@ -70,20 +70,20 @@ export const CAMPAIGN_PRESET: StylePreset = Object.freeze({
   chrome: "editorial",
   // 面のグラデーション（2026-12-19 オーナー依頼）。紙のような生成りの濃淡と、トープの面の上から下への沈み。
   surfaces: Object.freeze({
-    light: { angle: 60, stops: [{ pos: 0, color: "FBF9F5" }, { pos: 100, color: "EEE7DC" }] },
-    dark: { angle: 60, stops: [{ pos: 0, color: "FBF9F5" }, { pos: 100, color: "EEE7DC" }] },
-    accent: { angle: 90, stops: [{ pos: 0, color: "957A5F" }, { pos: 100, color: "6A5340" }] },
+    light: { angle: 60, stops: [{ pos: 0, color: "canvas" }, { pos: 100, color: "F2ECE3" }] },
+    dark: { angle: 60, stops: [{ pos: 0, color: "canvas" }, { pos: 100, color: "F2ECE3" }] },
+    accent: { angle: 90, stops: [{ pos: 0, color: "accent" }, { pos: 100, color: "6A5340" }] },
   }),
   decos: Object.freeze({
     // 表紙: 右にトープの縦長の面（写真を置く場所の示唆）と細い罫線
     "Title.1Title.Single": [
-      { x: 9.6, y: 0, w: 3.733, h: 7.5, color: "accent", gradient: { angle: 90, stops: [{ pos: 0, color: "957A5F" }, { pos: 100, color: "6A5340" }] } },
+      { x: 9.6, y: 0, w: 3.733, h: 7.5, color: "accent", gradient: { angle: 90, stops: [{ pos: 0, color: "accent" }, { pos: 100, color: "6A5340" }] } },
       { x: 1.2, y: 1.2, w: 0.55, h: 0.06, color: "accent" },
     ],
     "Title.1Title.Single+1Meta": [{ x: 1.2, y: 1.0, w: 0.55, h: 0.06, color: "accent" }],
     "Statement.1Message.Single": [{ x: 1.2, y: 1.2, w: 0.55, h: 0.06, color: "accent" }],
     "Quote.1Message.Single+1Attribution": [{ x: 1.2, y: 1.75, w: 0.06, h: 2.6, color: "accent" }],
-    "SectionNav.1TitleList.Single": [{ x: 9.6, y: 0, w: 3.733, h: 7.5, color: "accent", gradient: { angle: 90, stops: [{ pos: 0, color: "957A5F" }, { pos: 100, color: "6A5340" }] } }],
+    "SectionNav.1TitleList.Single": [{ x: 9.6, y: 0, w: 3.733, h: 7.5, color: "accent", gradient: { angle: 90, stops: [{ pos: 0, color: "accent" }, { pos: 100, color: "6A5340" }] } }],
   }),
   overrides: Object.freeze({
     "Title.1Title.Single": {
