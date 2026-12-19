@@ -13,7 +13,9 @@ import {
   type LayoutDef,
   type LayoutPhDef,
   type PaletteKey,
+  type GradientDef,
 } from "./template-layout-library";
+import { gradFillXml } from "./template-gradient";
 import { BUILTIN_ROLE_DESCR_PREFIX } from "./template-catalog";
 import { nestedLevelFontSize, nestedLevelIndentPt } from "./nested-level-font";
 import { DEFAULT_EA_FONT } from "./font-stack";
@@ -136,6 +138,7 @@ function themeXml(spec: TemplateSpec): string {
 
 const bgXml = (hex: string) =>
   `<p:bg><p:bgPr><a:solidFill><a:srgbClr val="${hex}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>`;
+const bgGradXml = (g: GradientDef, spec: TemplateSpec) => `<p:bg><p:bgPr>${gradFillXml(g, spec.palette)}<a:effectLst/></p:bgPr></p:bg>`;
 
 const emptySpTreeHeader =
   `<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>` +
@@ -258,7 +261,7 @@ function phShapeXml(ph: LayoutPhDef, spec: TemplateSpec, shapeId: number): strin
 }
 
 function decoShapeXml(
-  d: { x: number; y: number; w: number; h: number; color: PaletteKey; radius?: number; shape?: string },
+  d: { x: number; y: number; w: number; h: number; color: PaletteKey; radius?: number; shape?: string; gradient?: GradientDef },
   spec: TemplateSpec,
   shapeId: number,
 ): string {
@@ -266,8 +269,8 @@ function decoShapeXml(
   return `<p:sp><p:nvSpPr><p:cNvPr id="${shapeId}" name="Deco${shapeId}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>` +
     `<p:spPr><a:xfrm><a:off x="${EMU(d.x)}" y="${EMU(d.y)}"/><a:ext cx="${EMU(d.w)}" cy="${EMU(d.h)}"/></a:xfrm>` +
     `<a:prstGeom prst="${prst}"><a:avLst/></a:prstGeom>` +
-    `<a:solidFill><a:srgbClr val="${spec.palette[d.color]}"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr>` +
-    `<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr/></a:p></p:txBody></p:sp>`;
+    (d.gradient ? gradFillXml(d.gradient, spec.palette) : `<a:solidFill><a:srgbClr val="${spec.palette[d.color]}"/></a:solidFill>`) +
+    `<a:ln><a:noFill/></a:ln></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr/></a:p></p:txBody></p:sp>`;
 }
 
 function layoutXml(def: LayoutDef, spec: TemplateSpec): string {
@@ -287,7 +290,7 @@ function layoutXml(def: LayoutDef, spec: TemplateSpec): string {
     def.placeholders.map((ph) => phShapeXml(flat ? { ...ph, color: remap(ph.color) } : ph, spec, shapeId++)).join("") +
     (layoutHasLogo(def, spec) ? logoPicXml(spec, shapeId++) : ""); // logo on top (last shape)
   return `${XML_DECL}<p:sldLayout ${NS_A} ${NS_P} ${NS_R} preserve="1">` +
-    `<p:cSld name="${escXml(def.name)}">${bgXml(bg)}<p:spTree>${emptySpTreeHeader}${shapes}</p:spTree></p:cSld>` +
+    `<p:cSld name="${escXml(def.name)}">${def.bgGradient ? bgGradXml(def.bgGradient, spec) : bgXml(bg)}<p:spTree>${emptySpTreeHeader}${shapes}</p:spTree></p:cSld>` +
     `<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`;
 }
 

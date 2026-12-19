@@ -19,6 +19,7 @@ import { writeTemplate, MIDNIGHT_PALETTE, MASTER_BODY_PT, SLIDE_W, type Template
 import { adjustTemplate, PRESET_BODY_MAX_PT, type TemplateAdjustRecipe } from "./template-adjust";
 import { withStyleDensityMeta, hasDensityTargets, type StyleDensity } from "./style-meta";
 import { applyChrome, type Chrome } from "./template-chrome";
+import { applySurfaces, type PresetSurfaces } from "./template-surfaces";
 import type { LayoutDecoDef, LayoutPhDef } from "./template-layout-library";
 
 export type { StyleDensity } from "./style-meta";
@@ -40,10 +41,13 @@ export interface StylePreset {
   // #838: レイアウト名ごとの上書き（背景色・枠の位置や色）。装飾と文字が重ならないよう枠を狭める等に使う。
   // 枠は名前で引き、位置・大きさ・色・書体サイズだけを変える（名前・idx・type・役割は変えない）。
   overrides?: Readonly<Record<string, LayoutOverride>>;
+  // 面のグラデーション（地・色帯・カード）。全レイアウトに同じ規則で掛ける（template-surfaces.ts）。
+  surfaces?: PresetSurfaces;
 }
 
 export interface LayoutOverride {
   bg?: LayoutDef["bg"];
+  bgGradient?: LayoutDef["bgGradient"];
   placeholders?: Readonly<Record<string, Partial<Pick<LayoutPhDef, "x" | "y" | "w" | "h" | "fontSize" | "color" | "align">>>>;
 }
 
@@ -52,7 +56,7 @@ function withOverride(def: LayoutDef, o: LayoutOverride | undefined): LayoutDef 
   if (!o) return def;
   const phs = o.placeholders ?? {};
   for (const n of Object.keys(phs)) if (!def.placeholders.some((p) => p.name === n)) throw new Error(`override: "${def.name}" has no placeholder "${n}"`);
-  return { ...def, ...(o.bg ? { bg: o.bg } : {}), placeholders: def.placeholders.map((p) => (phs[p.name] ? { ...p, ...phs[p.name] } : p)) };
+  return { ...def, ...(o.bg ? { bg: o.bg } : {}), ...(o.bgGradient ? { bgGradient: o.bgGradient } : {}), placeholders: def.placeholders.map((p) => (phs[p.name] ? { ...p, ...phs[p.name] } : p)) };
 }
 
 /** プリセットが名前で引けるレイアウト全体: 内蔵（BUILTIN_LAYOUTS）＋プリセット専用（PRESET_LAYOUTS・#595〜）。 */
@@ -73,45 +77,6 @@ export const REPORT_PRESET: StylePreset = Object.freeze({
   density: BASE_DENSITY,
 }) as StylePreset;
 
-/**
- * エグゼクティブ（インパクト重視・#596）。ダークの navy に高彩度の accent 1 色（大数字も同色）、本文は明るい
- * グレー。見出しは太いゴシック（Arial Black ＋ 游ゴシック）、本文は同系（Arial ＋ 游ゴシック）。
- * 1 枚 1 メッセージ: 結論先出しの表紙・ステートメント・要約（箇条＋ Takeaway）・巨大 KPI・3 点要約・Ask 締め。
- * 密度は本文 20pt・左右 1.0in・本文 3 行／1 行 45 字（超えたら get_deck_issues が density-target を出す）。
- */
-export const EXECUTIVE_PRESET: StylePreset = Object.freeze({
-  name: "Executive",
-  palette: Object.freeze({
-    background: "0A1430", // 表紙・章扉・締めの地／本文スライドのヘッダーバー
-    canvas: "111C3D", // 本文スライドの地（ダーク）
-    titleText: "FFFFFF",
-    bodyText: "DCE2EC", // 明るいグレー
-    subtle: "A9B4C8",
-    muted: "7D89A3",
-    accent: "FFB020", // 高彩度の 1 色
-    accent2: "8FA6CC", // 比較の 2 つ目（彩度を落とし、accent を 1 色に保つ）
-    emphasis: "FFB020", // 大数字・Takeaway は accent と同じ色
-  }),
-  fonts: Object.freeze({ major: "Arial Black", minor: "Arial", majorEa: "Yu Gothic", minorEa: "Yu Gothic" }),
-  layouts: Object.freeze([
-    "Title.1Title.Single", // 結論先出しの表紙（タイトル＋サブタイトルに 1 文の結論）
-    "Statement.1Message.Single",
-    "Content.1Body.Single",
-    "Content.1Body.Single+1Callout", // 要約 1 枚（箇条 3 つ＋ Takeaway）
-    "KPI.1Value.Single", // 巨大 KPI
-    "KPI.3Value.Equal",
-    "Compare.2Option.Versus",
-    "Process.3Step.Sequential",
-    "Column.2Body.Equal", // 2 列の本文（無いと 3 列枠に入り 1 列が空く）
-    "Column.3Body.Equal", // 3 点要約（カード 3）
-    "Section.1Title.Single", // タイトルだけのスライド（マーカー無しの章扉）
-    // `<!-- section -->` の章扉: 書き出し時に materializeDerivedSlides が章一覧付きでこの名前に固定する
-    // （deck-sections.ts）。無いと本文レイアウトに落ちる。
-    "SectionNav.1TitleList.Single",
-    "Closing.1Ask+1Decision", // Ask 締め（プリセット専用）
-  ]),
-  density: Object.freeze({ bodyPt: 20, marginIn: 1.0, maxBodyLines: 3, maxLineChars: 45 }),
-}) as StylePreset;
 
 /**
  * 左右の余白を `marginIn` にする。枠（placeholder）の x/w をスライド中心まわりに一様に縮める（広げる）:
@@ -136,7 +101,7 @@ export function presetToSpec(preset: StylePreset, library: readonly LayoutDef[] 
     if (!def) throw new Error(`StylePreset "${preset.name}": unknown layout "${name}"`);
     const shaped = withOverride(applyChrome(withHorizontalMargin(def, preset.density.marginIn), preset.chrome ?? "band"), preset.overrides?.[name]);
     const extra = preset.decos?.[name];
-    return extra?.length ? { ...shaped, decos: [...(shaped.decos ?? []), ...extra] } : shaped;
+    return applySurfaces(extra?.length ? { ...shaped, decos: [...(shaped.decos ?? []), ...extra] } : shaped, preset.surfaces);
   });
   return { name: preset.name, fonts: { ...preset.fonts }, palette: { ...preset.palette }, layouts, ...(preset.flatContent ? { flatContent: true } : {}) };
 }
@@ -162,47 +127,6 @@ export async function writePresetTemplate(preset: StylePreset, library?: readonl
 // セールスピッチ「Pitch」（#595・#838 で作り直し）は template-presets-pitch.ts。
 export { PITCH_PRESET } from "./template-presets-pitch";
 export { MAGAZINE_PRESET } from "./template-presets-magazine";
+export { EXECUTIVE_PRESET } from "./template-presets-executive";
 
-/**
- * マーケ「Campaign」（#598・#580 段 3。芸術／ポートフォリオの観点を吸収）。画像が主役で文字は少なく、余白を大きく取る。
- *  - 配色: canvas も background もオフホワイト（表紙・ステートメント・締めも同じ地＝タイポ中心）。accent は低彩度の
- *    1 色（色面の章扉の地・カテゴリ）、本文はグレー、見出し・大数字は墨色。
- *  - 書体: 見出しは明朝／セリフ（Georgia ＋ 游明朝）、本文は細めのゴシック（Segoe UI Light ＋ 游ゴシック Light）。
- *  - 密度: 本文 14pt（基準どおり＝倍率なし）・左右 1.2in・ヘッダ帯なし（flatContent）。
- *  - レイアウト 13: 画像構造 4（全面画像＋キャプション・左キャプション｜右画像・並置 2 枚・2×2 グリッド）、
- *    色面の章扉、下寄せ小文字の締め（以上プリセット専用）＋表紙・ステートメント・本文・2 列・KPI 3・ステップ 3・
- *    `<!-- section -->` の章扉（SectionNav・書き出し時に固定される名前。無いと本文レイアウトに落ちる）。
- *    色面の章扉は SectionNav より前に置く（タイトルだけのスライドは同点で先に並ぶ方が選ばれる）。
- */
-export const CAMPAIGN_PRESET: StylePreset = Object.freeze({
-  name: "マーケ Campaign",
-  palette: Object.freeze({
-    background: "F6F3EE",
-    canvas: "F6F3EE",
-    titleText: "1F1E1C",
-    bodyText: "4A4846",
-    subtle: "66625D",
-    muted: "8F8A84",
-    accent: "6F604F",
-    accent2: "7E8C86",
-    emphasis: "1F1E1C",
-  }),
-  fonts: Object.freeze({ major: "Georgia", minor: "Segoe UI Light", majorEa: "Yu Mincho", minorEa: "Yu Gothic Light" }),
-  layouts: Object.freeze([
-    "Title.1Title.Single",
-    "Statement.1Message.Single",
-    "Content.1Body.Single",
-    "Column.2Body.Equal",
-    "Image.FullBleed+1Caption",
-    "Media.1Caption+1Image",
-    "Gallery.2Image.Equal",
-    "Gallery.4Image.Grid",
-    "KPI.3Value.Equal",
-    "Process.3Step.Sequential",
-    "Section.1Title.ColorField",
-    "SectionNav.1TitleList.Single",
-    "Closing.1Notes.Bottom",
-  ]),
-  density: Object.freeze({ ...BASE_DENSITY, marginIn: 1.2 }),
-  flatContent: true,
-}) as StylePreset;
+export { CAMPAIGN_PRESET } from "./template-presets-campaign";

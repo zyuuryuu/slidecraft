@@ -44,15 +44,32 @@ function mapContent(p: LayoutPhDef, l: number, top: number, bottom: number, left
 /** 左右の余白（見出し枠の x。プリセットの marginIn が掛かった後の値）。 */
 const marginOf = (def: LayoutDef) => def.placeholders.find((p) => p.name === "SlideTitle.Header")?.x ?? 0.8;
 
+/**
+ * 見出しの上に枠がある型（Content.1Body.Single+1Kicker: キッカー y=0.06・見出し y=0.36）では、帯の型の見出し
+ * 位置 0.1 からのずれ（offset）だけ見出しを下げ、見出しより上の枠は見出しとの間隔を保って一緒に動かす。
+ * そうしないと、見出しを y=0.26〜0.3 に置く editorial / card でキッカーと見出しが重なる（#837 で実測）。
+ */
+const BAND_TITLE_Y = 0.1;
+const titleOffset = (def: LayoutDef) => Math.max(0, (def.placeholders.find((p) => p.name === "SlideTitle.Header")?.y ?? BAND_TITLE_Y) - BAND_TITLE_Y);
+const isAboveTitle = (p: LayoutPhDef) => !isHeader(p) && p.type !== "sldNum" && p.y < CONTENT_MIN_Y;
+
+function headerPlaced(def: LayoutDef, titleY: number, subY: number, extra: (p: LayoutPhDef) => Partial<LayoutPhDef>): (p: LayoutPhDef) => LayoutPhDef | null {
+  const off = titleOffset(def);
+  return (p) => {
+    if (p.name === "SlideTitle.Header") return { ...p, y: titleY + off, h: 0.56, ...extra(p) };
+    if (p.name === "SlideSubtitle.Header") return { ...p, y: subY + off, h: 0.3, ...extra(p) };
+    if (isAboveTitle(p)) return { ...p, y: p.y + (titleY - BAND_TITLE_Y) };
+    return null;
+  };
+}
+
 function editorial(def: LayoutDef): LayoutDef {
   const l = marginOf(def);
-  const placeholders = def.placeholders.map((p): LayoutPhDef => {
-    if (p.name === "SlideTitle.Header") return { ...p, y: 0.3, h: 0.56, color: "bodyText" };
-    if (p.name === "SlideSubtitle.Header") return { ...p, y: 0.86, h: 0.3, color: "muted" };
-    return isContent(p) ? mapContent(p, l, 1.62, 6.82, l, SLIDE_W - l) : p;
-  });
+  const off = titleOffset(def);
+  const head = headerPlaced(def, 0.3, 0.86, (p) => ({ color: p.name === "SlideTitle.Header" ? "bodyText" : "muted" }));
+  const placeholders = def.placeholders.map((p): LayoutPhDef => head(p) ?? (isContent(p) ? mapContent(p, l, 1.62 + off, 6.82, l, SLIDE_W - l) : p));
   const decos: LayoutDecoDef[] = [
-    { x: l, y: 1.28, w: 0.55, h: 0.06, color: "accent" }, // 見出し下のアクセント罫線
+    { x: l, y: 1.28 + off, w: 0.55, h: 0.06, color: "accent" }, // 見出し下のアクセント罫線
     { x: l, y: 6.96, w: SLIDE_W - 2 * l, h: 0.012, color: "subtle" }, // フッター罫線
     ...(def.decos ?? []),
   ];
@@ -68,7 +85,7 @@ function sidebar(def: LayoutDef): LayoutDef {
     return isContent(p) ? mapContent(p, l, 1.0, 6.95, PANEL_W + 0.45, SLIDE_W - 0.45) : p;
   });
   const decos: LayoutDecoDef[] = [
-    { x: 0, y: 0, w: PANEL_W, h: SLIDE_H, color: "background" }, // 左の色帯
+    { x: 0, y: 0, w: PANEL_W, h: SLIDE_H, color: "background", kind: "panel" }, // 左の色帯
     { x: 0.45, y: 2.6, w: 0.6, h: 0.08, color: "accent" }, // 見出しの上のアクセント
     ...(def.decos ?? []),
   ];
@@ -92,11 +109,8 @@ export function contentColumns(phs: readonly LayoutPhDef[]): Array<{ x: number; 
 
 function card(def: LayoutDef): LayoutDef {
   const l = marginOf(def);
-  const placeholders = def.placeholders.map((p): LayoutPhDef => {
-    if (p.name === "SlideTitle.Header") return { ...p, y: 0.26, h: 0.56 };
-    if (p.name === "SlideSubtitle.Header") return { ...p, y: 0.82, h: 0.3 };
-    return isContent(p) ? mapContent(p, l, 1.72, 6.85, l, SLIDE_W - l) : p;
-  });
+  const head = headerPlaced(def, 0.26, 0.82, () => ({}));
+  const placeholders = def.placeholders.map((p): LayoutPhDef => head(p) ?? (isContent(p) ? mapContent(p, l, 1.72 + titleOffset(def), 6.85, l, SLIDE_W - l) : p));
   // 本文域の幅の 6 割を超える枠（結論帯・出典・全幅の本文）は列をまたぐので、列のまとまりとは別の 1 枚にする。
   const content = placeholders.filter(isContent);
   const wide = (p: LayoutPhDef) => p.w > 0.6 * (SLIDE_W - 2 * l);
@@ -107,7 +121,7 @@ function card(def: LayoutDef): LayoutDef {
   const cards = boxes.map((c): LayoutDecoDef => {
     const x = Math.max(0.1, c.x - CARD_PAD);
     const y = Math.max(0.1, c.y - CARD_PAD);
-    return { x, y, w: Math.min(SLIDE_W - 0.1, c.x + c.w + CARD_PAD) - x, h: Math.min(SLIDE_H - 0.1, c.y + c.h + CARD_PAD) - y, color: "canvas", radius: 0.12 };
+    return { x, y, w: Math.min(SLIDE_W - 0.1, c.x + c.w + CARD_PAD) - x, h: Math.min(SLIDE_H - 0.1, c.y + c.h + CARD_PAD) - y, color: "canvas", radius: 0.12, kind: "card" };
   });
   return { ...def, noBand: true, bg: "background", placeholders, decos: [...cards, ...(def.decos ?? [])] };
 }
