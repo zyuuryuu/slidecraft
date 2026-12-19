@@ -13,7 +13,7 @@ import { renderDiagramToSvg } from "../engine/svg-writer";
 import type { DiagramFonts } from "../engine/diagram-fonts";
 import { DiagramSpecSchema, EdgeStyleSchema } from "../engine/schema";
 import { computeLayout, detectCp, cpCoords, SLIDE_W as DIAGRAM_W, SLIDE_H as DIAGRAM_H, type NodePosition } from "../engine/layout-engine";
-import { fitTransform } from "../engine/draw-target";
+import { overlayBaseTransform, overlaySvgOptions } from "./diagram-overlay-transform";
 import SequenceDragOverlay from "./SequenceDragOverlay";
 
 type OverlayProps = {
@@ -96,30 +96,12 @@ function FlowDiagramOverlay({ diagramYaml, editable = false, onChange, region, f
 
   // Region→pixels transform, computed from the COMMITTED spec so it stays fixed
   // while a node is dragged (no rescale jank). Identity when there's no region.
-  const baseTf = useMemo(() => {
-    if (!region || !spec) return { scale: 1, offsetX: 0, offsetY: 0 };
-    const ps = computeLayout(spec);
-    if (ps.length === 0) return { scale: 1, offsetX: 0, offsetY: 0 };
-    const bbox = {
-      minX: Math.min(...ps.map((p) => p.x)),
-      minY: Math.min(...ps.map((p) => p.y)),
-      maxX: Math.max(...ps.map((p) => p.x + p.w)),
-      maxY: Math.max(...ps.map((p) => p.y + p.h)),
-    };
-    return fitTransform(bbox, region);
-  }, [spec, region]);
+  // A node-less diagram (kpi / pie / radar …) is fitted by the painter itself, like the export (#885).
+  const baseTf = useMemo(() => (spec ? overlayBaseTransform(spec, region) : { scale: 1, offsetX: 0, offsetY: 0 }), [spec, region]);
 
   const svg = useMemo(
-    () =>
-      draftSpec
-        ? renderDiagramToSvg(draftSpec, {
-            transparent: true,
-            omitTitle: true,
-            transform: region ? baseTf : undefined,
-            fonts,
-          })
-        : "",
-    [draftSpec, region, baseTf, fonts],
+    () => (draftSpec && spec ? renderDiagramToSvg(draftSpec, overlaySvgOptions(draftSpec, region, fonts, spec)) : ""),
+    [draftSpec, spec, region, fonts],
   );
 
   // Live positions (incl. draft) used to place selection handles.
