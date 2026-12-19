@@ -8,8 +8,8 @@
  * No DOM, no regex-HTML-sanitizer: a tiny tokenizer that only knows the allowed tags. Pure logic (R2).
  */
 
-/** A colour as written: a theme token, optionally mixed toward white/black/another token (`color-mix`). */
-export interface ColorRef { token: string; mix?: { pct: number; with: string } }
+import { parseColor, type ColorRef } from "./layout-block-color";
+export { parseColor, type ColorRef };
 
 export type FontStep = "small" | "medium" | "large" | "x-large" | "xx-large";
 export type Align = "start" | "center" | "end" | "stretch";
@@ -34,14 +34,20 @@ export interface LStyle {
   size?: FontStep;
   textAlign?: "left" | "center" | "right";
   bold?: boolean;
+  /** #856: `<img>` object-fit; `border-radius: 50%` = circle crop. */
+  fit?: "cover" | "contain";
+  circle?: boolean;
 }
 
 export type LNode =
   | { t: "box"; style: LStyle; children: LNode[] }
   | { t: "text"; tag: "h1" | "h2" | "h3" | "p"; text: string; style: LStyle }
-  | { t: "icon"; name: string; style: LStyle };
+  | { t: "icon"; name: string; style: LStyle }
+  | MediaNode;
 
 export interface LIssue { code: "parse" | "tag" | "css" | "color" | "icon" | "overflow" | "min-font" | "contrast"; message: string }
+
+import { imgNode, svgNode, svgShape, SVG_SHAPE_TAGS, type MediaNode } from "./layout-block-media";
 
 export const LAYOUT_LANG = "layout";
 /** A code figure whose fence is ```layout is drawn as a layout block, not as monospace text (the spike's
@@ -56,20 +62,6 @@ const decode = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").repl
 function parseLength(v: string): number | undefined {
   const m = v.trim().match(/^(-?\d+(?:\.\d+)?)(px)?$/);
   return m ? Number(m[1]) * PX : undefined;
-}
-
-/** `var(--accent1)` or `color-mix(in srgb, var(--accent1) 15%, white)`. Literal colours are refused so a
- *  block can never leave the template's palette. */
-export function parseColor(v: string): ColorRef | undefined {
-  const tok = (s: string) => s.trim().match(/^var\(--([a-z0-9]+)\)$/i)?.[1]?.toLowerCase();
-  const plain = tok(v);
-  if (plain) return { token: plain };
-  const m = v.trim().match(/^color-mix\(\s*in\s+srgb\s*,\s*(var\(--[a-z0-9]+\))\s+(\d+(?:\.\d+)?)%\s*,\s*([^)]*\)?)\s*\)$/i);
-  if (!m) return undefined;
-  const base = tok(m[1]);
-  const other = m[3].trim().toLowerCase();
-  const withTok = other === "white" || other === "black" ? other : tok(other);
-  return base && withTok ? { token: base, mix: { pct: Math.min(100, Math.max(0, Number(m[2]))), with: withTok } } : undefined;
 }
 
 function parseBox4(v: string): [number, number, number, number] | undefined {
@@ -116,7 +108,11 @@ export function parseStyle(src: string, issues: LIssue[]): LStyle {
         const c = m && parseColor(m[2]);
         ok = !!c; if (m && c) s.border = { pt: Number(m[1]) * 0.75, color: c }; break;
       }
-      case "border-radius": { const r = parseLength(lower); ok = r !== undefined; if (ok) s.radius = r; break; }
+      case "border-radius": {
+        if (lower === "50%") { s.circle = true; ok = true; break; }
+        const r = parseLength(lower); ok = r !== undefined; if (ok) s.radius = r; break;
+      }
+      case "object-fit": ok = lower === "cover" || lower === "contain"; if (ok) s.fit = lower as LStyle["fit"]; break;
       case "font-size": ok = (STEPS as readonly string[]).includes(lower); if (ok) s.size = lower as FontStep; break;
       case "text-align": ok = lower === "left" || lower === "center" || lower === "right"; if (ok) s.textAlign = lower as LStyle["textAlign"]; break;
       case "font-weight": ok = lower === "bold" || lower === "normal" || lower === "700" || lower === "400"; if (ok) s.bold = lower === "bold" || lower === "700"; break;
@@ -136,7 +132,7 @@ type Tok = { k: "open"; tag: string; attrs: Record<string, string>; self: boolea
 
 function tokenize(src: string, issues: LIssue[]): Tok[] {
   const out: Tok[] = [];
-  const re = /<\/?([a-zA-Z][a-zA-Z0-9-]*)((?:\s+[a-zA-Z-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|<!--[\s\S]*?-->|([^<]+)|(<)/g;
+  const re = /<\/?([a-zA-Z][a-zA-Z0-9-]*)((?:\s+[a-zA-Z][a-zA-Z0-9-]*\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|<!--[\s\S]*?-->|([^<]+)|(<)/g;
   for (let m = re.exec(src); m; m = re.exec(src)) {
     if (m[4] !== undefined) { const t = m[4]; if (t.trim()) out.push({ k: "text", text: decode(t.replace(/\s+/g, " ").trim()) }); continue; }
     if (m[5] !== undefined) { issues.push({ code: "parse", message: "閉じていない < があります" }); continue; }
@@ -144,8 +140,8 @@ function tokenize(src: string, issues: LIssue[]): Tok[] {
     const tag = m[1].toLowerCase();
     if (m[0].startsWith("</")) { out.push({ k: "close", tag }); continue; }
     const attrs: Record<string, string> = {};
-    for (const a of (m[2] ?? "").matchAll(/([a-zA-Z-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) attrs[a[1].toLowerCase()] = decode(a[2] ?? a[3] ?? "");
-    out.push({ k: "open", tag, attrs, self: m[3] === "/" || tag === "icon" });
+    for (const a of (m[2] ?? "").matchAll(/([a-zA-Z][a-zA-Z0-9-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) attrs[a[1].toLowerCase()] = decode(a[2] ?? a[3] ?? "");
+    out.push({ k: "open", tag, attrs, self: m[3] === "/" || tag === "icon" || tag === "img" });
   }
   return out;
 }
@@ -154,18 +150,19 @@ function tokenize(src: string, issues: LIssue[]): Tok[] {
 export function parseLayoutBlock(src: string): { root: LNode & { t: "box" }; issues: LIssue[] } {
   const issues: LIssue[] = [];
   const root: LNode & { t: "box" } = { t: "box", style: { display: "flex", dir: "column", align: "stretch" }, children: [] };
-  const stack: Array<{ tag: string; node: (LNode & { t: "box" }) | (LNode & { t: "text" }) | null }> = [{ tag: "#root", node: root }];
+  const stack: Array<{ tag: string; node: (LNode & { t: "box" }) | (LNode & { t: "text" }) | (LNode & { t: "svg" }) | null }> = [{ tag: "#root", node: root }];
   const top = () => stack[stack.length - 1];
   const addChild = (n: LNode) => {
     const p = top().node;
     if (p === null) return; // inside an ignored tag (already reported)
     if (p.t === "box") p.children.push(n);
-    else issues.push({ code: "tag", message: "見出し・段落の中には要素を置けません（div の中に並べてください）" });
+    else issues.push({ code: "tag", message: p.t === "svg" ? "<svg> の中には図形（rect・circle・path など）だけ置けます" : "見出し・段落の中には要素を置けません（div の中に並べてください）" });
   };
   for (const tk of tokenize(src, issues)) {
     if (tk.k === "text") {
       const p = top().node;
       if (p && p.t === "text") p.text = p.text ? `${p.text} ${tk.text}` : tk.text;
+      else if (p && p.t === "svg") issues.push({ code: "tag", message: "<svg> の中の文字は描きません（p や h3 を使ってください）" });
       else if (p && p.t === "box") p.children.push({ t: "text", tag: "p", text: tk.text, style: {} });
       continue;
     }
@@ -176,7 +173,21 @@ export function parseLayoutBlock(src: string): { root: LNode & { t: "box" }; iss
       stack.length = at;
       continue;
     }
+    const parent = top().node;
+    if (parent?.t === "svg") { // #856: inside a drawing only shapes are allowed
+      const shape = SVG_SHAPE_TAGS.has(tk.tag) ? svgShape(tk.tag, tk.attrs, issues) : (issues.push({ code: "tag", message: `<svg> の中では使えないタグです（無視しました）: <${tk.tag}>` }), undefined);
+      if (shape) parent.shapes.push(shape);
+      if (!tk.self) stack.push({ tag: tk.tag, node: null });
+      continue;
+    }
     const style = parseStyle(tk.attrs.style ?? "", issues);
+    if (tk.tag === "img") { const n = imgNode(tk.attrs, style, issues); if (n) addChild(n); continue; }
+    if (tk.tag === "svg") {
+      const n = svgNode(tk.attrs, style, issues);
+      if (n) addChild(n);
+      if (!tk.self) stack.push({ tag: "svg", node: n ?? null });
+      continue;
+    }
     for (const a of Object.keys(tk.attrs)) if (a !== "style" && !(tk.tag === "icon" && a === "name")) issues.push({ code: "tag", message: `使えない属性です（無視しました）: <${tk.tag} ${a}>` });
     if (tk.tag === "div") {
       const node: LNode & { t: "box" } = { t: "box", style, children: [] };

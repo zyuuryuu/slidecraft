@@ -89,6 +89,18 @@ export interface DrawTarget {
    * existing recorders need not implement it; a painter checks for it before use.
    */
   path?(segs: PathSeg[], opts: { fill: string | null; line?: LineSpec; round?: boolean }): void;
+  /**
+   * #856: an embedded picture (a safe data:image URI) drawn in `box`. `srcRect` crops it (OOXML 1/1000 %,
+   * visual-placement.fitImageInBox); `geom` clips it to a rounded rectangle (`radius`, inches) or an ellipse.
+   */
+  image?(src: string, box: Box, opts: ImageOpts): void;
+}
+
+export interface ImageOpts {
+  srcRect?: { l: number; t: number; r: number; b: number };
+  geom?: "rect" | "roundRect" | "ellipse";
+  radius?: number;
+  alt?: string;
 }
 
 export interface PaintOptions {
@@ -173,6 +185,9 @@ export class TransformedTarget implements DrawTarget {
   }
   path(segs: PathSeg[], opts: { fill: string | null; line?: LineSpec; round?: boolean }): void {
     this.t.path?.(scaleSegs(segs, this.s, this.ox, this.oy), { ...opts, line: opts.line ? { ...opts.line, width: opts.line.width * this.s } : undefined });
+  }
+  image(src: string, box: Box, opts: ImageOpts): void {
+    this.t.image?.(src, this.box(box), { ...opts, radius: opts.radius !== undefined ? opts.radius * this.s : undefined });
   }
   wedge(cx: number, cy: number, r: number, startDeg: number, endDeg: number, opts: { fill: string; line?: LineSpec }): void {
     this.t.wedge(cx * this.s + this.ox, cy * this.s + this.oy, r * this.s, startDeg, endDeg, {

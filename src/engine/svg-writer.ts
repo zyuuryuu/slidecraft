@@ -26,6 +26,7 @@ import {
 } from "./diagram-painter";
 import { shrinkScale, wrapToWidth } from "./draw-target";
 import type { PathSeg } from "./svg-path-geom";
+import type { ImageOpts } from "./draw-target";
 
 // Re-export so existing consumers/tests keep their import path (moved to draw-target in #228).
 export { wrapToWidth } from "./draw-target";
@@ -300,6 +301,23 @@ class SvgDrawTarget implements DrawTarget {
       if (opts.round) stroke += ` stroke-linecap="round" stroke-linejoin="round"`;
     }
     this.parts.push(`<path d="${d}" fill="${opts.fill === null ? "none" : col(opts.fill)}"${stroke}/>`);
+  }
+
+  /** #856: `<image>` (cover = slice, else the box is already letterboxed), clipped for roundRect/ellipse. The
+   *  clip id is derived from its geometry, so it is deterministic and identical boxes share an identical clip. */
+  image(src: string, box: Box, opts: ImageOpts): void {
+    const x = px(box.x), y = px(box.y), w = px(box.w), h = px(box.h);
+    let clip = "";
+    if (opts.geom === "ellipse" || (opts.geom === "roundRect" && opts.radius)) {
+      const id = `lbclip-${opts.geom}-${x}-${y}-${w}-${h}-${px(opts.radius ?? 0)}`.replace(/\./g, "_");
+      const shape = opts.geom === "ellipse"
+        ? `<ellipse cx="${x + w / 2}" cy="${y + h / 2}" rx="${w / 2}" ry="${h / 2}"/>`
+        : `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${px(opts.radius!)}"/>`;
+      this.parts.push(`<clipPath id="${id}">${shape}</clipPath>`);
+      clip = ` clip-path="url(#${id})"`;
+    }
+    const par = opts.srcRect ? "xMidYMid slice" : "none";
+    this.parts.push(`<image href="${esc(src)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="${par}"${clip}/>`);
   }
 
   toSvg(): string {
