@@ -1,25 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3B6CF6"/><stop offset="1" stop-color="#1E3FB8"/>
+      <stop offset="0" stop-color="#4FE0C6"/><stop offset="1" stop-color="#1FA88F"/>
     </linearGradient>
-    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity="0.28"/></filter>
   </defs>
   <g transform="translate(-124.272 -124.272) scale(1.24272)">
   <rect x="100" y="100" width="824" height="824" rx="150" fill="url(#bg)"/>
-  <!-- manuscript lines flowing in -->
-  <rect x="168" y="452" width="96" height="36" rx="18" fill="#fff" opacity="0.55"/>
-  <rect x="168" y="532" width="64" height="36" rx="18" fill="#fff" opacity="0.4"/>
-  <rect x="168" y="612" width="80" height="36" rx="18" fill="#fff" opacity="0.28"/>
-  <!-- slide card -->
-  <g filter="url(#sh)">
-    <rect x="300" y="332" width="560" height="360" rx="34" fill="#fff"/>
+  <g fill="none" stroke="#13303A" stroke-width="44" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M290 330 C230 330 236 380 236 440 C236 486 220 512 186 512 C220 512 236 538 236 584 C236 644 230 694 290 694"/>
+    <path d="M734 330 C794 330 788 380 788 440 C788 486 804 512 838 512 C804 512 788 538 788 584 C788 644 794 694 734 694"/>
   </g>
-  <rect x="348" y="380" width="300" height="48" rx="14" fill="#1E3FB8"/>
-  <rect x="348" y="460" width="210" height="28" rx="14" fill="#9DB4F5"/>
-  <rect x="348" y="516" width="180" height="28" rx="14" fill="#9DB4F5"/>
-  <rect x="348" y="572" width="200" height="28" rx="14" fill="#9DB4F5"/>
-  <rect x="600" y="460" width="212" height="184" rx="18" fill="#FFB547"/>
+  <rect x="330" y="384" width="364" height="256" rx="26" fill="#fff"/>
+  <rect x="362" y="414" width="190" height="36" rx="10" fill="#22303F"/>
+  <rect x="362" y="474" width="140" height="20" rx="10" fill="#9AA9B8"/>
+  <rect x="362" y="510" width="120" height="20" rx="10" fill="#9AA9B8"/>
+  <rect x="362" y="546" width="132" height="20" rx="10" fill="#9AA9B8"/>
+  <rect x="528" y="474" width="134" height="134" rx="14" fill="#13303A"/>
 
   </g>
 </svg>
