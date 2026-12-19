@@ -232,7 +232,7 @@ PPTX では PowerPoint のネイティブなノートペインに入り、HTML �
 - 簡単な図：`<svg viewBox="0 0 300 60">` の中に `rect`・`circle`・`ellipse`・`line`・`polyline`・`polygon`・`path` を書けます。`fill`・`stroke` はテーマ色か `none`、`stroke-width` は viewBox の単位です。PowerPoint では図形 1 つずつになり、編集できます。
 - 一部だけ強調：見出しや段落の中で `<strong>`（太字）・`<em>`（斜体）・`<span style="color:var(--accent2)">`（色）を使えます。例：`<p>本文の<strong>一部</strong>だけ</p>`。PowerPoint では同じ段落の中の書式違いの文字になります。
 - 使える CSS：`display`（flex / grid / block）・`flex-direction`・`flex`・`grid-template-columns`・`gap`・`padding`・`align-items`・`justify-content`・`width`・`height`・`background`・`border`・`border-radius`・`color`・`font-size`（small〜xx-large）・`font-weight`・`text-align`・`object-fit`。長さは 1280×720 のスライドに対する px です。
-- 色はテンプレのテーマ色だけです：`var(--accent1)`〜`var(--accent6)`・`var(--tx1)`・`var(--tx2)`・`var(--bg1)`・`var(--bg2)`。淡い色は `color-mix(in srgb, var(--accent1) 12%, white)` で作ります。`#ff0000` のような色は使えません。
+- 色はテンプレのテーマ色だけです：`var(--accent1)`〜`var(--accent6)`・`var(--tx1)`・`var(--tx2)`・`var(--bg1)`・`var(--bg2)`。淡い色は `color-mix(in srgb, var(--accent1) 12%, white)`、濃い色は `… 70%, black)` で作ります。PowerPoint にはテーマ色（淡い色・濃い色は明るさの調整つき）として入るので、PowerPoint で配色を替えると一緒に変わります。`#ff0000` のような色や、テーマ色どうしを混ぜた色は使えません。
 - 使えないものは無視され、診断に「layout ブロック: …」と出ます。枠からのはみ出し・10pt 未満の文字・読みにくい配色も診断に出ます。
 
 ---
