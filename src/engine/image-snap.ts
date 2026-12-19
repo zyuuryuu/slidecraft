@@ -20,8 +20,10 @@
  * `x% y% w% h%`, so rendering never depends on pixels.
  */
 
-export interface Pixels { w: number; h: number; data: Uint8ClampedArray } // RGBA, row-major
-export interface PxBox { x: number; y: number; w: number; h: number }
+import { COLOR_TOL, rgb, near, contentCluster, modeAround, blendOf, type Pixels, type PxBox, type Rgb } from "./image-snap-text";
+
+export type { Pixels, PxBox } from "./image-snap-text";
+
 /** What to choose when the point is on text / an icon inside a part: the part ("part": the button, the row)
  *  or the text itself ("text"). Unset = decide by size (meantAlone). */
 export type SnapPrefer = "part" | "text";
@@ -33,7 +35,6 @@ export type SnapResult =
  *  gradients and anti-aliasing; a tight one separates a low-contrast part (a selected menu row, a white card
  *  on an off-white page) or seals a rounded corner whose anti-aliased pixels leak a loose fill. */
 const TOLERANCES = [24, 12, 5, 3];
-const COLOR_TOL = TOLERANCES[0];
 /** Tried before TOLERANCES: neighbor-to-neighbor steps of at most GRADIENT.step (and GRADIENT.tol from the
  *  seed) follow a gradient fill to its edge while still stopping at a 1-step color change, so it also
  *  separates a slightly different row / menu item from its neighbor. */
@@ -42,9 +43,6 @@ const MAX_REGION = 0.35; // a region larger than this share of the image is page
 const SOLID = 0.55; // region area / bbox area at or above this = a solid part (holes for its text allowed)
 const MIN_PART = { w: 14, h: 10 }; // smaller than this is a glyph / stroke, not a part (px)
 const PAD = 3; // px of room between the part and the mark's outline
-const CONTENT_TOL = 12; // a pixel farther than this from the background color is content (text, icon)
-const MAX_CLUSTER_LINES = 4; // a "content" cluster taller than this many glyph heights is not one item
-const NEAR_RADIUS = 12; // px: a point this close to text / an icon still means it
 const MAX_BORDER = 3; // px: thickest border absorbed into a part
 const HOLE_MAX = 40; // px: a hole in a stroke (icon ring, letter) is at most this big
 /** Content (an icon, a word) under the point is meant on its own instead of the plain part it sits in when
@@ -53,27 +51,20 @@ const TINY_INSIDE = 0.015;
 const SMALL_IN_BAR = 0.05;
 const BAR_SPAN = 0.8;
 const PANEL_LINES = 4;
+const ICON_OTHER = 0.03; // share of an icon's box that may be neither its color, its host's, nor a blend
+const HOST_RADIUS = 16; // px searched for the part a glyph / icon is drawn on
+const IN_LINE_RADIUS = 6; // px: a point between the glyphs of a line still means that line
 const TINY_FRAGMENT = 30; // px²: a fill smaller than this under the point is a piece of an anti-aliased glyph
 const EXACT_TOL = 2; // a pixel this close to the fill color is the fill itself, not anti-aliasing
 const CLEAR_SEED_RADIUS = 8; // px searched for a fill's start pixel clear of glyphs (dense text on a button)
 const HOLE_TOL = 4; // a hole's color reappears EXACTLY beyond its stroke (an off-white page around a white button does not)
 const HOLE_GAP = 4; // px beyond the hole's edge where the same color reappears for a thin stroke
 
-type Rgb = [number, number, number];
-
-/** The pixel's color composited over white (transparent screenshot areas read as white). */
-function rgb(p: Pixels, i: number): Rgb {
-  const a = p.data[i * 4 + 3] / 255;
-  const c = (k: number) => Math.round(p.data[i * 4 + k] * a + 255 * (1 - a));
-  return [c(0), c(1), c(2)];
-}
-const diff = (a: Rgb, b: Rgb) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
-const near = (a: Rgb, b: Rgb, tol = COLOR_TOL) => diff(a, b) <= tol;
 
 interface Region { box: PxBox; area: number; huge: boolean }
 
 /** 4-connected flood fill of pixels near `color`, from (sx, sy). Stops early once it is "huge". */
-export function fill(p: Pixels, sx: number, sy: number, color: Rgb, tol = COLOR_TOL, step = 255): Region {
+function fill(p: Pixels, sx: number, sy: number, color: Rgb, tol = COLOR_TOL, step = 255): Region {
   const seen = new Uint8Array(p.w * p.h);
   const limit = MAX_REGION * p.w * p.h;
   const stack = [sy * p.w + sx];
@@ -145,60 +136,6 @@ function surrounding(p: Pixels, b: PxBox): { color: Rgb; at: [number, number] } 
   return best && { color: best.color, at: best.at };
 }
 
-/** Content pixels (not the background color) around the point, joined across letter / word gaps on the
- *  same line: the box of the cluster the point belongs to (or is nearest to, within the join distance). */
-function contentCluster(p: Pixels, px: number, py: number, bg: Rgb, glyphH = 14, radius = NEAR_RADIUS): PxBox | undefined {
-  const joinX = Math.max(3, Math.min(6, Math.round(glyphH * 0.45))); // letter + word gaps of body text
-  const joinY = 2; // joins the parts of one CJK glyph (日 over 取 in 最), never two text lines
-  const win = { x0: Math.max(0, px - 400), x1: Math.min(p.w - 1, px + 400), y0: Math.max(0, py - 150), y1: Math.min(p.h - 1, py + 150) };
-  const W = win.x1 - win.x0 + 1;
-  const H = win.y1 - win.y0 + 1;
-  const content = new Uint8Array(W * H);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) content[y * W + x] = near(rgb(p, (y + win.y0) * p.w + x + win.x0), bg, CONTENT_TOL) ? 0 : 1;
-  // dilate: a pixel joins if content lies within joinX horizontally / joinY vertically
-  const joined = new Uint8Array(W * H);
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      if (!content[y * W + x]) continue;
-      // one-sided: content pixels at most joinX apart (joinY lines apart) end up in one joined run
-      for (let dy = 0; dy <= joinY; dy++) for (let dx = 0; dx <= joinX; dx++) {
-        const xx = x + dx, yy = y + dy;
-        if (xx >= 0 && yy >= 0 && xx < W && yy < H) joined[yy * W + xx] = 1;
-      }
-    }
-  }
-  // The point may sit in the white space beside the text it means: start from the nearest joined pixel.
-  const start = nearestSet(content, W, H, px - win.x0, py - win.y0, radius);
-  if (start === undefined) return undefined;
-  const seen = new Uint8Array(W * H);
-  const stack = [start];
-  seen[start] = 1;
-  let x0 = Infinity, x1 = -1, y0 = Infinity, y1 = -1;
-  while (stack.length) {
-    const i = stack.pop()!;
-    const x = i % W, y = (i - x) / W;
-    if (content[i]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    for (const n of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1]) {
-      if (n >= 0 && !seen[n] && joined[n]) { seen[n] = 1; stack.push(n); }
-    }
-  }
-  if (x1 < 0 || y1 - y0 + 1 > MAX_CLUSTER_LINES * Math.max(glyphH, 14)) return undefined; // ran into other parts
-  return { x: x0 + win.x0, y: y0 + win.y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
-}
-
-/** Index of the set cell nearest to (sx, sy) within `radius` (square rings outward), if any. */
-function nearestSet(a: Uint8Array, W: number, H: number, sx: number, sy: number, radius: number): number | undefined {
-  for (let r = 0; r <= radius; r++) {
-    for (let y = sy - r; y <= sy + r; y++) {
-      for (let x = sx - r; x <= sx + r; x++) {
-        if (Math.max(Math.abs(x - sx), Math.abs(y - sy)) !== r || x < 0 || y < 0 || x >= W || y >= H) continue;
-        if (a[y * W + x]) return y * W + x;
-      }
-    }
-  }
-  return undefined;
-}
-
 /** The ring of pixels at distance `d` outside `b` (inside the image). */
 function ringColors(p: Pixels, b: PxBox, d: number): Rgb[] {
   const out: Rgb[] = [];
@@ -235,7 +172,7 @@ function isHole(p: Pixels, b: PxBox, fillColor: Rgb): boolean {
 }
 
 /** Flood fills from the point with each tolerance, loosest first; the first one that is a part wins. */
-export function partAt(p: Pixels, x: number, y: number, c: Rgb): { region: Region; tol: number } | { page: boolean; first: Region } {
+function partAt(p: Pixels, x: number, y: number, c: Rgb): { region: Region; tol: number } | { page: boolean; first: Region } {
   let first: Region | undefined;
   // A fill only takes pixels clear of other colors (clearAround), so start from a clear pixel of this
   // color next to the point when the point itself touches a glyph.
@@ -263,22 +200,8 @@ function meantAlone(p: Pixels, c: PxBox | undefined, part: PxBox): c is PxBox {
   if (!c) return false;
   const share = (c.w * c.h) / (part.w * part.h);
   const bar = part.w >= BAR_SPAN * p.w || part.h >= BAR_SPAN * p.h;
-  const lineInPanel = part.h >= PANEL_LINES * c.h && part.w >= 1.5 * c.w; // a heading / sentence in a dialog
+  const lineInPanel = part.h >= PANEL_LINES * c.h; // a heading / sentence / menu item in a dialog or panel
   return share < TINY_INSIDE || (bar && share < SMALL_IN_BAR) || lineInPanel;
-}
-
-/** The most common (quantized) color in the (2r+1)² window around a pixel. */
-function modeAround(p: Pixels, x: number, y: number, r = 2): Rgb {
-  const counts = new Map<string, { n: number; c: Rgb }>();
-  for (let yy = y - r; yy <= y + r; yy++) for (let xx = x - r; xx <= x + r; xx++) {
-    if (xx < 0 || yy < 0 || xx >= p.w || yy >= p.h) continue;
-    const c = rgb(p, yy * p.w + xx);
-    const k = c.map((v) => v >> 3).join(",");
-    const e = counts.get(k) ?? { n: 0, c };
-    e.n++;
-    counts.set(k, e);
-  }
-  return [...counts.values()].sort((a, b) => b.n - a.n)[0].c;
 }
 
 const pad = (b: PxBox, p: Pixels): PxBox => {
@@ -286,15 +209,39 @@ const pad = (b: PxBox, p: Pixels): PxBox => {
   return { x, y, w: Math.min(p.w, b.x + b.w + PAD) - x, h: Math.min(p.h, b.y + b.h + PAD) - y };
 };
 
-/** The pixel nearest (x, y) within 7 px whose color is near `c`. */
-function nearestOfColor(p: Pixels, x: number, y: number, c: Rgb): [number, number] | undefined {
-  for (let r = 0; r <= 7; r++) {
+/** A solid glyph / icon drawn ON a part (a gear on a button) is "a part" to the fill, but pointing at it
+ *  means the part it sits on. It is told from a part that holds content of its own (a selected "JA" chip
+ *  with its white label) by its box holding only its own color, the host's color and blends of the two. */
+function iconHost(p: Pixels, b: PxBox, color: Rgb): { box: PxBox; color: Rgb } | undefined {
+  const around = surrounding(p, b);
+  if (!around || near(around.color, color, 12)) return undefined;
+  const host = partAt(p, around.at[0], around.at[1], around.color);
+  if (!("region" in host)) return undefined;
+  const h = host.region.box;
+  if (h.x > b.x || h.y > b.y || h.x + h.w < b.x + b.w || h.y + h.h < b.y + b.h || h.w * h.h <= b.w * b.h * 1.5) return undefined;
+  let other = 0;
+  for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) {
+    if (!blendOf(rgb(p, y * p.w + x), color, around.color)) other++;
+  }
+  return other <= ICON_OTHER * b.w * b.h ? { box: h, color: around.color } : undefined;
+}
+
+/** The part of color `c` that holds (x, y), started from pixels of that color around it, nearest first
+ *  (the nearest may be a closed hole inside the icon, e.g. a gear's middle; that is skipped). */
+function hostOfColor(p: Pixels, x: number, y: number, c: Rgb, fallback: Region, inner?: PxBox): ReturnType<typeof partAt> {
+  const tried: PxBox[] = [];
+  const isIn = (b: PxBox, xx: number, yy: number) => xx >= b.x && xx < b.x + b.w && yy >= b.y && yy < b.y + b.h;
+  for (let r = 0; r <= HOST_RADIUS && tried.length < 6; r++) {
     for (let yy = y - r; yy <= y + r; yy++) for (let xx = x - r; xx <= x + r; xx++) {
       if (Math.max(Math.abs(xx - x), Math.abs(yy - y)) !== r || xx < 0 || yy < 0 || xx >= p.w || yy >= p.h) continue;
-      if (near(rgb(p, yy * p.w + xx), c, 5)) return [xx, yy];
+      if (!near(rgb(p, yy * p.w + xx), c, 5) || tried.some((b) => isIn(b, xx, yy))) continue;
+      const got = partAt(p, xx, yy, c);
+      const bigger = !inner || ("region" in got && got.region.box.w * got.region.box.h > 1.5 * inner.w * inner.h);
+      if ("region" in got && isIn(got.region.box, x, y) && bigger) return got;
+      tried.push("region" in got ? got.region.box : got.first.box);
     }
   }
-  return undefined;
+  return { page: false, first: fallback };
 }
 
 const NO_PART = "点の近くに部品も文字もありません。強調したい部品の上の点を指してください";
@@ -308,12 +255,14 @@ export function snapAt(p: Pixels, px: number, py: number, prefer?: SnapPrefer): 
   if ("region" in seed && !isHole(p, seed.region.box, seedColor)) {
     // A small icon / word INSIDE a big plain part (an icon in a header bar) is what a point in its gaps
     // means; a button's own label is not small next to the button, so the button still wins.
-    const c = contentCluster(p, x, y, seedColor, 14, 2);
+    const c = contentCluster(p, x, y, seedColor, 14, IN_LINE_RADIUS);
     let c2: PxBox | undefined;
     const b = seed.region.box;
     if (prefer === "text" ? c ?? (c2 = contentCluster(p, x, y, seedColor)) : prefer !== "part" && meantAlone(p, c, b)) {
       return { box: pad((c ?? c2)!, p), how: "content" };
     }
+    const host = prefer === "text" ? undefined : iconHost(p, b, seedColor);
+    if (host && (prefer === "part" || !meantAlone(p, b, host.box))) return { box: pad(withBorder(p, host.box, host.color), p), how: "element-behind-text" };
     return { box: pad(withBorder(p, b, seedColor), p), how: "element" };
   }
   const glyph = "region" in seed ? seed.region : seed.first;
@@ -336,8 +285,10 @@ export function snapAt(p: Pixels, px: number, py: number, prefer?: SnapPrefer): 
   const around = tiny ? { color: modeAround(p, x, y, 7), at: undefined } : surrounding(p, glyph.box);
   if (!around) return { error: "点の周りの色を読めません" };
   const inside = (b: PxBox) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h;
-  const at = around.at ?? nearestOfColor(p, x, y, around.color);
-  const bg = at ? partAt(p, at[0], at[1], around.color) : { page: false, first: glyph };
+  const atBg = around.at && partAt(p, around.at[0], around.at[1], around.color);
+  let bg = atBg && "region" in atBg && inside(atBg.region.box) ? atBg : hostOfColor(p, x, y, around.color, glyph);
+  // From a hole (an icon's hollow middle) the part the icon sits on is the hole's own color beyond the stroke.
+  if (!("region" in bg) && "region" in seed) bg = hostOfColor(p, x, y, seedColor, glyph, glyph.box);
   if ("region" in bg && inside(bg.region.box)) {
     // From inside a hole (an icon's hollow middle) the stroke around it is up to half the hole away.
     const reach = "region" in seed ? Math.ceil(Math.max(glyph.box.w, glyph.box.h) / 2) + 2 : 2;

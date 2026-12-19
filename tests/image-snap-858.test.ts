@@ -45,7 +45,7 @@ function word(p: Pixels, x: number, y: number, n: number, c: Rgb): PxBox {
 }
 const PAD = 3;
 const padded = (b: PxBox): PxBox => ({ x: b.x - PAD, y: b.y - PAD, w: b.w + 2 * PAD, h: b.h + 2 * PAD });
-const WHITE: Rgb = [255, 255, 255], PAGE: Rgb = [248, 250, 252], BLUE: Rgb = [37, 99, 235];
+const WHITE: Rgb = [255, 255, 255], PAGE: Rgb = [248, 250, 252], BLUE: Rgb = [37, 99, 235], INK: Rgb = [15, 23, 42];
 
 describe("snapAt — the UI part under a rough point", () => {
   const ui = canvas(400, 300, PAGE);
@@ -97,6 +97,38 @@ describe("snapAt — the UI part under a rough point", () => {
     outline(p, icon, [71, 85, 105], 2);
     const r = snapAt(p, 512, 30); // the icon's hollow middle
     expect(r).toEqual({ box: padded(icon), how: "content" });
+  });
+});
+
+describe("snapAt — cases found on real screenshots (SlideCraft's own UI, 1× and 2×)", () => {
+  it("a stroked icon ON a button (a gear) = the button, even pointing at the icon's hollow middle", () => {
+    const p = canvas(300, 120, [38, 44, 55]);
+    const btn = { x: 100, y: 20, w: 60, h: 60 };
+    rect(p, btn, [53, 61, 73]);
+    outline(p, { x: 120, y: 40, w: 20, h: 20 }, [242, 244, 250], 3);
+    expect(snapAt(p, 130, 50)).toEqual({ box: padded(btn), how: "element-behind-text" });
+    expect(snapAt(p, 121, 45)).toEqual({ box: padded(btn), how: "element-behind-text" });
+  });
+  it("a line of text in a tall panel = the line, not the panel", () => {
+    const p = canvas(500, 300, PAGE);
+    const panel = { x: 50, y: 40, w: 400, h: 220 };
+    rect(p, panel, [17, 24, 39]);
+    const line = word(p, 80, 200, 8, WHITE);
+    expect(snapAt(p, line.x + 13, line.y + 2)).toEqual({ box: padded(line), how: "content" });
+  });
+  it("large text: a word gap wider than body text's still joins (scaled to the line height)", () => {
+    const p = canvas(600, 120, PAGE);
+    // two 28 px tall words with a 12 px space (a 2× screenshot): letters 16 px wide, 3 px apart
+    const glyph = (x: number) => { rect(p, { x, y: 40, w: 3, h: 28 }, INK); rect(p, { x, y: 52, w: 16, h: 3 }, INK); rect(p, { x: x + 13, y: 40, w: 3, h: 28 }, INK); };
+    [100, 119, 138].forEach(glyph);
+    [166, 185].forEach(glyph);
+    expect(snapAt(p, 120, 45)).toEqual({ box: padded({ x: 100, y: 40, w: 101, h: 28 }), how: "content" });
+  });
+  it("a picture next to text is not joined with it (only text-line heights get wide joins)", () => {
+    const p = canvas(500, 300, WHITE);
+    rect(p, { x: 40, y: 40, w: 180, h: 110 }, (x, y) => ((x + y) % 12 < 6 ? [124, 58, 237] : [219, 39, 119]));
+    word(p, 240, 130, 5, BLUE);
+    expect(snapAt(p, 130, 95)).toEqual({ box: padded({ x: 40, y: 40, w: 180, h: 110 }), how: "content" });
   });
 });
 
