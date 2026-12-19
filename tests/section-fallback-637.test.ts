@@ -55,10 +55,11 @@ describe("#637 受け入れ基準: 出荷 3 本の章扉は書き出しでも章
   for (const file of [
     "技術報告_スタンダード水色_TemplateOnly.pptx",
     "配布資料_公文書高密度_TemplateOnly.pptx",
-    "ビジュアルデッキ_マガジン_TemplateOnly.pptx",
+    // #839: 出荷版マガジンは生成テンプレ（SectionNav あり）に作り直した。SectionNav の無い手作り版の受け皿は fixture で確認を続ける。
+    "ビジュアルデッキ_マガジン_旧手作り_TemplateOnly.pptx",
   ]) {
     it(file, async () => {
-      const tpl = await load(resolve(SHIPPED_DIR, file));
+      const tpl = await load(resolve(file.includes("_旧手作り_") ? FIXTURE_DIR : SHIPPED_DIR, file));
       const catalog = buildCatalog(tpl);
       const { layout, xml } = await exportedSlide(await generatePptx(parseMd(REPRO), tpl), 2);
       expect(catalog.find((e) => e.name === layout)?.role).toBe("section");

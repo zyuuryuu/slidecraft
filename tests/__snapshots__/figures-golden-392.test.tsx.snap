@@ -2,56 +2,56 @@
 
 exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnly.pptx > HTML (SlideCard SSR = the preview): sha256, and every visual is drawn 1`] = `
 {
-  "1 図が 2 つ": "f5645a9b24a5a3abe79e2502d43bdc4510d9fe4c753ecdf65e3e0d0f8cc902f9",
-  "2 表と図": "1bf46117812c77b35c101e3d605ca7804289296d3867636c23d0a9609e960494",
-  "3 col 本文｜図": "7b617591e643817ed1ffb2a6e9e8a68fc82693c45fcd56f833af32b48fc3db83",
+  "1 図が 2 つ": "ad580bd2357ba9070a5d993cc120ead431048f8b76cce32a25dc2c5512ecc89d",
+  "2 表と図": "46de42697cc6b60ac9ffb27a885ae06ba1d157b788619f3311e6a9cdfe1f22c4",
+  "3 col 本文｜図": "7f2aa1d895026c830ea605267b4287fa2b39a3db95d80150e882b3fd61139f60",
 }
 `;
 
 exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnly.pptx > PPTX: slide XML / rels sha256, and every visual is drawn > structure 1`] = `
 "deck 13.33x7.5in, 4 slides
-s2 layout="03_本文（2カラム）"
-  shape #2[title] "Title 1" @0.6,0.4 12.13x0.95 "図が 2 つ"
-  figure #3 "g7003" @0.72,3.79 5.61x0.82
-  shape #6 "Text 1" @0.72,3.79 2.34x0.82 12.86pt "左の図"
-  shape #9 "Text 3" @3.99,3.79 2.34x0.82 12.86pt "左の図の次"
-  figure #12 "g7003" @6.97,3.79 5.61x0.82
-  shape #15 "Text 1" @6.97,3.79 2.34x0.82 12.86pt "右の図"
-  shape #18 "Text 3" @10.24,3.79 2.34x0.82 12.86pt "右の図の次"
+s2 layout="Chart.2Chart.Equal"
+  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "図が 2 つ"
+  figure #3 "g7003" @3.57,3.45 4.02x0.59
+  shape #6 "Text 1" @3.57,3.45 1.68x0.59 9.21pt "左の図"
+  shape #9 "Text 3" @5.92,3.45 1.68x0.59 9.21pt "左の図の次"
+  figure #12 "g7003" @8.55,3.45 4.02x0.59
+  shape #15 "Text 1" @8.55,3.45 1.68x0.59 9.21pt "右の図"
+  shape #18 "Text 3" @10.9,3.45 1.68x0.59 9.21pt "右の図の次"
   (+6 untexted group parts)
-s3 layout="03_本文（2カラム）"
-  shape #2[title] "Title 1" @0.6,0.4 12.13x0.95 "表と図"
-  figure #3 "g7003" @6.97,3.79 5.61x0.82
-  shape #6 "Text 1" @6.97,3.79 2.34x0.82 12.86pt "図のノード"
-  shape #9 "Text 3" @10.24,3.79 2.34x0.82 12.86pt "図のノードの次"
-  table #12 "Table" @0.6,1.7 5.85x5 11pt "指標 | 値 | 売上 | 120 | 利益 | 30"
+s3 layout="Column.2Body.Equal"
+  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "表と図"
+  figure #3 "g7003" @8.39,3.48 4.34x0.63
+  shape #6 "Text 1" @8.39,3.48 1.81x0.63 9.95pt "図のノード"
+  shape #9 "Text 3" @10.93,3.48 1.81x0.63 9.95pt "図のノードの次"
+  table #12 "Table" @3.45,1.05 4.42x5.49 11pt "指標 | 値 | 売上 | 120 | 利益 | 30"
   (+3 untexted group parts)
-s4 layout="03_本文（2カラム）"
-  shape #2[title] "Title 1" @0.6,0.4 12.13x0.95 "col 本文｜図"
-  shape #3[body#1] "Content Placeholder 2" @0.6,1.7 5.85x5 "左カラムの本文⏎二行目"
-  figure #4 "g7003" @6.97,3.79 5.61x0.82
-  shape #7 "Text 1" @6.97,3.79 2.34x0.82 12.86pt "右カラムの図"
-  shape #10 "Text 3" @10.24,3.79 2.34x0.82 12.86pt "右カラムの図の次"
+s4 layout="Column.2Body.Equal"
+  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "col 本文｜図"
+  shape #3[body#1] "Body1.Left" @3.45,1.05 4.42x5.49 "左カラムの本文⏎二行目"
+  figure #4 "g7003" @8.39,3.48 4.34x0.63
+  shape #7 "Text 1" @8.39,3.48 1.81x0.63 9.95pt "右カラムの図"
+  shape #10 "Text 3" @10.93,3.48 1.81x0.63 9.95pt "右カラムの図の次"
   (+3 untexted group parts)"
 `;
 
 exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnly.pptx > PPTX: slide XML / rels sha256, and every visual is drawn 1`] = `
 {
-  "slide2.xml 図が 2 つ": "3f941befc78a85dcae5eae346adad910ffba6ad94b6f5f8831073a7f9f43bc9f",
-  "slide2.xml.rels 図が 2 つ": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide3.xml 表と図": "6332a40cf3ef314934008b0e1df45b07eb192a88efbe037e971ab3db44aed096",
+  "slide2.xml 図が 2 つ": "b6c6bf608427c0aeb0f8574ba2142516b8fe695e5df87c54cd702b037cb4c89c",
+  "slide2.xml.rels 図が 2 つ": "7ef7c81eae30f98ff1b957a25ef96582c15738236b768397c3aa0cb0d1fb3d54",
+  "slide3.xml 表と図": "f2dcd1735c10acd53aa30e3d4af20ec9ffe0dafbbfea9cdfd7288aadf7e9b44b",
   "slide3.xml.rels 表と図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide4.xml col 本文｜図": "4d9320e3d59b246f4b763811a9e3b9f353a82b8f4c645e04b76a3b7fbc423e61",
+  "slide4.xml col 本文｜図": "b60c9934d816ff074c81a0337da3e6c5eb5c71e86a2f36b4c7d28bd73f87a10a",
   "slide4.xml.rels col 本文｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
 }
 `;
 
 exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnly.pptx > painter: each diagram painted into its own region (regions are disjoint), sha256 1`] = `
 {
-  "1 図が 2 つ #1": "301e1a6db2cb672fef07e41dacc42514eee71f04f58a1659488cb4af500966e4",
-  "1 図が 2 つ #2": "0828e22ad1a845e454e5887f95eae32fa575cc5986357a6c31df3ab1d2912b74",
-  "2 表と図 #2": "d6e897e3fce3e12bd66a06d8ae5b1b93cce42fbabfec9962ed5eba6d3c7cc223",
-  "3 col 本文｜図 #1": "29a2e8071cb6afa52bde6217bc8590d6d23bf26a97f78a488d2451831e75fe2e",
+  "1 図が 2 つ #1": "bbc6c784a39a39202bff6f2ae8c522d40ccfff3f291702a5b512b68859b7f57d",
+  "1 図が 2 つ #2": "a5ed06173ef8026a2c2376ed4e48f42ab02be29e3e45be36159736d1634154cd",
+  "2 表と図 #2": "6bce5f2f95ad99c27bfbc4dd6fdbe79d1ce3d1d36cd1911eb91f751d6aea1e26",
+  "3 col 本文｜図 #1": "0b74b410f33f1de9fd90438d415f326f032bbfb695b3c30a0fd68fff1c1d2e62",
 }
 `;
 

@@ -90,6 +90,8 @@ export const MAGAZINE_PRESET: StylePreset = Object.freeze({
     },
     "Section.1Title.Single": { placeholders: { "Title.Center": { w: 6.6 }, "Description.Bottom": { w: 6.6 } } },
     "SectionNav.1TitleList.Single": { placeholders: { "ChapterList.Bottom": { w: 9.0 } } },
+    // 全面画像: 内蔵定義の地＝titleText（白）では白地に白文字になるので、地を墨・文字を白に（Pitch と同じ・#838）
+    "Image.FullBleed+1Caption": { bg: "background", placeholders: { "Caption.BottomLeft": { color: "titleText" } } },
     "Closing.1CTA+1Contact": { placeholders: { "CTA.Center": { w: 9.0 }, "Contact.Bottom": { w: 9.0 } } },
   }),
 }) as StylePreset;
