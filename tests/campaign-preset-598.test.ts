@@ -21,7 +21,7 @@ import { createHash } from "crypto";
 import JSZip from "jszip";
 import { BUILTIN_LAYOUTS } from "../src/engine/template-layout-library";
 import { PRESET_LAYOUTS } from "../src/engine/template-layout-library-style";
-import { CAMPAIGN_PRESET, writePresetTemplate, presetToSpec, PRESET_LIBRARY } from "../src/engine/template-presets";
+import { CAMPAIGN_PRESET, EXECUTIVE_PRESET, writePresetTemplate, presetToSpec, PRESET_LIBRARY, type StylePreset } from "../src/engine/template-presets";
 import { loadTemplate, autoSelectLayout, type TemplateData } from "../src/engine/template-loader";
 import { buildCatalog, assessTemplateHealth, placeholderRole } from "../src/engine/template-catalog";
 import { bindContentByRole, buildFieldMap } from "../src/engine/placeholder-binding";
@@ -39,8 +39,9 @@ const ROOT = resolve(__dirname, "..");
 const SHIPPED = resolve(ROOT, "public/templates/slide/マーケ_Campaign_TemplateOnly.pptx");
 const SHOWCASE = resolve(ROOT, "tests/fixtures/templates/マーケ_Campaign_全レイアウト見本.pptx");
 const DECK = resolve(ROOT, "samples/manuscript-07-campaign.md");
-// #838 で Pitch に Gallery／Image が入ったため、退化の確認は Gallery／Image の無い Executive で行う。
-const EXECUTIVE = resolve(ROOT, "public/templates/slide/エグゼクティブ_Executive_TemplateOnly.pptx");
+// #838 で Pitch に、#837 で Executive に画像系レイアウトが入ったため、退化の確認は #596 当時の Executive 13 枚
+// （Gallery／Image の無い構成・帯の型）から生成したテンプレで行う。
+const OLD_EXECUTIVE = { ...EXECUTIVE_PRESET, layouts: EXECUTIVE_PRESET.layouts.slice(0, 13), chrome: undefined, decos: undefined, overrides: undefined } as StylePreset;
 
 const CAMPAIGN_LAYOUTS = [
   "Title.1Title.Single",
@@ -317,8 +318,8 @@ describe("(d) 選択の規則と退化（既存テンプレの選択は不変）
     expect(autoSelectLayout(three, 1, 3, catalog)).not.toMatch(/^Gallery\./);
   });
 
-  it("Gallery／Image レイアウトの無いテンプレ（Executive）では、このデッキの選択は従来どおり", async () => {
-    const m = await measureTemplate(readFileSync(DECK, "utf8"), "executive", new Uint8Array(readFileSync(EXECUTIVE)));
+  it("Gallery／Image レイアウトの無いテンプレ（#596 当時の Executive 13 枚）では、このデッキの選択は従来どおり", async () => {
+    const m = await measureTemplate(readFileSync(DECK, "utf8"), "executive", await writePresetTemplate(OLD_EXECUTIVE));
     // #838 時点の main で実測（Executive は #835〜#838 で不変）: 全面画像・画像だけのスライドは本文／列レイアウトに退化
     expect(m.perSlide.map((p) => p.layout)).toEqual([
       "Title.1Title.Single",

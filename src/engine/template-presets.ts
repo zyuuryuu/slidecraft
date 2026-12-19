@@ -73,45 +73,6 @@ export const REPORT_PRESET: StylePreset = Object.freeze({
   density: BASE_DENSITY,
 }) as StylePreset;
 
-/**
- * エグゼクティブ（インパクト重視・#596）。ダークの navy に高彩度の accent 1 色（大数字も同色）、本文は明るい
- * グレー。見出しは太いゴシック（Arial Black ＋ 游ゴシック）、本文は同系（Arial ＋ 游ゴシック）。
- * 1 枚 1 メッセージ: 結論先出しの表紙・ステートメント・要約（箇条＋ Takeaway）・巨大 KPI・3 点要約・Ask 締め。
- * 密度は本文 20pt・左右 1.0in・本文 3 行／1 行 45 字（超えたら get_deck_issues が density-target を出す）。
- */
-export const EXECUTIVE_PRESET: StylePreset = Object.freeze({
-  name: "Executive",
-  palette: Object.freeze({
-    background: "0A1430", // 表紙・章扉・締めの地／本文スライドのヘッダーバー
-    canvas: "111C3D", // 本文スライドの地（ダーク）
-    titleText: "FFFFFF",
-    bodyText: "DCE2EC", // 明るいグレー
-    subtle: "A9B4C8",
-    muted: "7D89A3",
-    accent: "FFB020", // 高彩度の 1 色
-    accent2: "8FA6CC", // 比較の 2 つ目（彩度を落とし、accent を 1 色に保つ）
-    emphasis: "FFB020", // 大数字・Takeaway は accent と同じ色
-  }),
-  fonts: Object.freeze({ major: "Arial Black", minor: "Arial", majorEa: "Yu Gothic", minorEa: "Yu Gothic" }),
-  layouts: Object.freeze([
-    "Title.1Title.Single", // 結論先出しの表紙（タイトル＋サブタイトルに 1 文の結論）
-    "Statement.1Message.Single",
-    "Content.1Body.Single",
-    "Content.1Body.Single+1Callout", // 要約 1 枚（箇条 3 つ＋ Takeaway）
-    "KPI.1Value.Single", // 巨大 KPI
-    "KPI.3Value.Equal",
-    "Compare.2Option.Versus",
-    "Process.3Step.Sequential",
-    "Column.2Body.Equal", // 2 列の本文（無いと 3 列枠に入り 1 列が空く）
-    "Column.3Body.Equal", // 3 点要約（カード 3）
-    "Section.1Title.Single", // タイトルだけのスライド（マーカー無しの章扉）
-    // `<!-- section -->` の章扉: 書き出し時に materializeDerivedSlides が章一覧付きでこの名前に固定する
-    // （deck-sections.ts）。無いと本文レイアウトに落ちる。
-    "SectionNav.1TitleList.Single",
-    "Closing.1Ask+1Decision", // Ask 締め（プリセット専用）
-  ]),
-  density: Object.freeze({ bodyPt: 20, marginIn: 1.0, maxBodyLines: 3, maxLineChars: 45 }),
-}) as StylePreset;
 
 /**
  * 左右の余白を `marginIn` にする。枠（placeholder）の x/w をスライド中心まわりに一様に縮める（広げる）:
@@ -161,6 +122,7 @@ export async function writePresetTemplate(preset: StylePreset, library?: readonl
 
 // セールスピッチ「Pitch」（#595・#838 で作り直し）は template-presets-pitch.ts。
 export { PITCH_PRESET } from "./template-presets-pitch";
+export { EXECUTIVE_PRESET } from "./template-presets-executive";
 
 /**
  * マーケ「Campaign」（#598・#580 段 3。芸術／ポートフォリオの観点を吸収）。画像が主役で文字は少なく、余白を大きく取る。
