@@ -70,6 +70,7 @@
 
 ## 内蔵AI（llamafile）
 
+- **AI 接続設定を簡素化（上級者向けは「詳細」1 つに）** — 候補数・Base URL の手入力・ローカル限定を LocalOnlyToggle の折りたたみにまとめ、Base URL は Custom とモデル一覧の取得失敗時だけ見せる。新しい設定は足さない（ADR-0042 D1） （#823・PR #882・2026-12-19）
 - **内蔵オフライン AI ランタイム＋環境適応モデルティア** — llamafile サイドカー（local_ai.rs：free-port spawn＋/health poll＋crash-fast＋async）を desktop 既定 provider に、重みは pinned-URL＋SHA256 自動DL（一致時のみ atomic rename）、model_tier.rs が RAM/コアを probe し phi-3.5-mini / granite-4.1-8b を選択、`stage-llamafile.mjs` で env-free 配布 （ADR-0017・2026-07）
 - **編集出力サニタイザ floor ＋ tier 既定モデル配線** — 小モデル向け出力 floor と環境適応モデル選択ポリシー（core）を tier 既定に配線 （PR #68・2026-07-05）
 - **起動タイムアウト修正＋ローカルモデル限定トグル退避** — オフライン AI 起動タイムアウトを修正、ローカルモデル限定トグルを上級設定へ退避 （PR #67・2026-07-05）
@@ -193,6 +194,7 @@
 
 ## 協働・MCP
 
+- **協働の接続を「接続先を選んで主ボタン 1 つ」に（部品 ConnectTargetPicker）** — Claude（Code／Desktop を claude の有無と OS で出し分け）・GitHub Copilot（`copilot mcp add`）・VS Code + Copilot（共通の `~/.copilot/mcp-config.json`・Local ハーネスの `servers` 形式は使わない）・Cursor（Grok Build の install link・opener の許可リストに追加）。登録内容はどれも `serverArgv` の同じ起動を指す（R8）。手で貼る文字列・HTTP 直結・許可の一覧は「詳細」へ。ADR-0042 の未接続の顔でも同じ部品を使う （#823・PR #879・2026-12-19）
 - **MCP／GUI の AI 編集で、op の系統を混ぜた JSON 配列を拒否する（本文の全文差し替えにしない）** — `set_slide_markdown` と GUI の AI 編集に、op の系統を 2 つ以上混ぜた配列（例: setField と図 ops）を渡すと、`route:"fallback"` で配列の文字列がそのままスライド本文に入っていた。`src/engine/slide-edit-route.ts` の `mixedOpsNotice` 1 か所で判定し、`outcome:"reject"`・`code:"invalid-argument"` で本文を変えずに理由を返す（MCP と GUI の一致テスト）。1 系統の中で形式が不正な配列は従来どおり全文フォールバック（拒否へ広げるかは #776）。ADR-0019 に Addendum （#764・PR #771・2026-11-25）
 - **協働パネルを「状態＋停止」と「接続の設定（初回だけ）」の 2 層に・協働中に止まっているものを通知枠に 1 行** — 上の層は状態 1 行（協働中／AI 待ち・許可したクライアント・承認待ち N 件）と停止だけ。登録の手順・`.mcpb`・接続テスト・HTTP 直結・許可の一覧は shadcn/ui の Collapsible に畳み、一度もつないでいなければ開く（記憶は `ai-settings-fold` と同じ規則）。協働中は NoticeSlot に「止まっているもの・理由・停止まで解けない」の 1 行と［停止］（承認待ちの帯とは同じ枠で切り替え）。ロックの範囲は不変。UX 予算の i18n 凍結 CollabPanel 2 → 1。ロックの範囲の見直しは #774 （#689・PR #773・2026-12-15）
 - **MCP 第 4 バッチの残所見 5 件** — ops 語彙（setField／setCell／図 ops／design intent）を MCP エージェントへ案内する経路は bootstrap の `toolNotes.slideEdit`（#513 で決めた `TOOL_NOTES` の置き場。`set_slide_markdown` の説明文が既に「書式は bootstrap」を指す）に 1 本、engine の 4 スキーマの全 op 名を含む一致テストで固定（R8）。`marker-layout-missing` の説明を statement／quote／section の 3 役に。`docs/mcp-server.md` に `skipped` は数（`apply_design_intent` は配列）・```json フェンス受理・`route:"markdown"`＋`outcome:"reject"` の意味を追記。ツール説明文・スキーマ・ratchet は不変。op の系統を混ぜた配列が fallback で本文を差し替える件は #764 （#714・PR #763・2026-11-24）
