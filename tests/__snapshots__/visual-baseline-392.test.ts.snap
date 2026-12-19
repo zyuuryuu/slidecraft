@@ -1,5 +1,84 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped template > エグゼクティブ_Executive_TemplateOnly.pptx > structure 1`] = `
+"deck 13.33x7.5in, 16 slides
+s1 layout="Title.1Title.Single"
+  shape #2[ctrTitle#0] "Title.Center" @1.39,2.1 10.14x1.5 "ビジュアル基準デッキ"
+  shape #3[subTitle#1] "Subtitle.Center" @1.39,3.85 8.69x0.7 "#392 段 0 の固定用"
+s2 layout="Content.1Body.Single"
+  shape #2[body#15] "SlideTitle.Header" @1,0.1 9.66x0.52 "図だけ"
+  figure #3 "g7003" @4.27,3.65 4.8x0.7
+  shape #6 "Text 1" @4.27,3.65 2x0.7 11pt "受付"
+  shape #9 "Text 3" @7.07,3.65 2x0.7 11pt "審査"
+  (+3 untexted group parts)
+s3 layout="Content.1Body.Single"
+  shape #2[body#15] "SlideTitle.Header" @1,0.1 9.66x0.52 "表だけ"
+  table #3 "Table" @1,1.45 11.3x5.4 11pt "項目 | 値 | 売上 | 100 | 利益 | 20"
+s4 layout="Content.1Body.Single"
+  shape #2[body#15] "SlideTitle.Header" @1,0.1 9.66x0.52 "コードだけ"
+  shape #3[body#1] "Body.Center" @1,1.45 11.3x5.4 "const answer = 42;⏎console.info(answer);"
+s5 layout="Content.1Body.Single"
+  shape #2[body#15] "SlideTitle.Header" @1,0.1 9.66x0.52 "画像だけ"
+  pic #3 "Image" @3.95,1.45 5.4x5.4
+  shape #4 "ImageCaption" @1,6.85 11.3x0.3 11pt "ロゴ"
+s6 layout="Content.1Body.Single"
+  shape #2[body#15] "SlideTitle.Header" @1,0.1 9.66x0.52 "画像の属性つき"
+  pic #3 "Image" @1.5,2 4x3
+  shape #4 "ImageCaption" @1.5,5 4x0.3 11pt "配置画像"
+s7 layout="Content.1Body.Single"
+  pic #2 "Image" @3.95,1.45 5.4x5.4
+  shape #3[body#15] "SlideTitle.Header" @1,0.1 9.66x0.52 "背面画像"
+  shape #4[body#1] "Body.Center" @1,1.45 11.3x5.4 "前面の本文"
+s8 layout="Column.2Body.Equal"
+  shape #2[body#15] "SlideTitle.Header" @1,0.1 9.66x0.52 "本文と図"
+  shape #3[body#1] "Body1.Left" @1,1.45 5.31x5.4 "左の説明⏎もう一行"
+  figure #4 "g7003" @7.2,1.57 4.69x5.16
+  shape #7 "Text 1" @7.2,1.57 4.69x1.64 25.8pt "X"
+  shape #10 "Text 3" @7.2,5.09 4.69x1.64 25.8pt "Y"
+  (+3 untexted group parts)
+s9 layout="Column.2Body.Equal"
+  shape #2[body#15] "SlideTitle.Header" @1,0.1 9.66x0.52 "本文と表"
+  shape #3[body#1] "Body1.Left" @1,1.45 5.31x5.4 "表の説明"
+  table #4 "Table" @6.8,1.45 5.51x5.4 11pt "列A | 列B | 1 | 2"
+s10 layout="Column.2Body.Equal"
+  shape #2[body#15] "SlideTitle.Header" @1,0.1 9.66x0.52 "本文とコード"
+  shape #3[body#1] "Body1.Left" @1,1.45 5.31x5.4 "コードの説明"
+  shape #4[body#2] "Body2.Right" @6.8,1.45 5.51x5.4 "print("hi")"
+s11 layout="Column.2Body.Equal"
+  shape #2[body#15] "SlideTitle.Header" @1,0.1 9.66x0.52 "表と図（現状は重なる）"
+  figure #3 "g7003" @7.2,1.57 4.69x5.16
+  shape #6 "Text 1" @7.2,1.57 4.69x1.64 25.8pt "P"
+  shape #9 "Text 3" @7.2,5.09 4.69x1.64 25.8pt "Q"
+  table #12 "Table" @1,1.45 5.31x5.4 11pt "指標 | 値 | A | 1"
+  (+3 untexted group parts)
+s12 layout="Column.2Body.Equal"
+  shape #2[body#15] "SlideTitle.Header" @1,0.1 9.66x0.52 "col 本文｜図"
+  shape #3[body#1] "Body1.Left" @1,1.45 5.31x5.4 "左カラムの本文⏎二行目"
+  figure #4 "g7003" @7.2,1.57 4.69x5.16
+  shape #7 "Text 1" @7.2,1.57 4.69x1.64 25.8pt "M"
+  shape #10 "Text 3" @7.2,5.09 4.69x1.64 25.8pt "N"
+  (+3 untexted group parts)
+s13 layout="Column.2Body.Equal"
+  shape #2[body#15] "SlideTitle.Header" @1,0.1 9.66x0.52 "col 表｜図"
+  figure #3 "g7001" @6.92,3.23 5.27x1.84
+  shape #6 "Text 1" @6.92,3.23 5.27x1.84 28.96pt "S"
+  table #7 "Table" @1,1.45 5.31x5.4 11pt "k | v | a | 1"
+  (+1 untexted group parts)
+s14 layout="Content.1Body.Single"
+  shape #2[body#15] "SlideTitle.Header" @1,0.1 9.66x0.52 "col 本文｜画像"
+  pic #3 "Image" @3.95,1.45 5.4x5.4
+  shape #4 "ImageCaption" @1,6.85 11.3x0.3 11pt "右の画像"
+s15 layout="Column.2Body.Equal"
+  shape #2[body#15] "SlideTitle.Header" @1,0.1 9.66x0.52 "図が 2 つ（現状は先の図が落ちる）"
+  figure #3 "g7001" @1.12,3.26 5.07x1.78
+  shape #6 "Text 1" @1.12,3.26 5.07x1.78 27.9pt "一つ目"
+  figure #7 "g7001" @6.92,3.23 5.27x1.84
+  shape #10 "Text 1" @6.92,3.23 5.27x1.84 28.96pt "二つ目"
+  (+2 untexted group parts)
+s16 layout="Content.1Body.Single"
+  shape #2[body#15] "SlideTitle.Header" @1,0.1 9.66x0.52 "Mermaid""
+`;
+
 exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped template > エグゼクティブ_Executive_TemplateOnly.pptx 1`] = `
 {
   "slide1.xml ビジュアル基準デッキ": "7407dbec7247ff03440ac7b66c09781e3db07fe7bc8bd456ab0ccb2a574374ac",
@@ -35,6 +114,87 @@ exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped templat
   "slide9.xml 本文と表": "e4bf7064c8a0fccfc557c5029817914fe273a98d022b0e1b7cb2e0ab2ff9ca20",
   "slide9.xml.rels 本文と表": "32ea3d7e3a838d506caa5a4e304f5575a41c41f8a65177a799c776e8eee0396c",
 }
+`;
+
+exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped template > セールスピッチ_Pitch_TemplateOnly.pptx > structure 1`] = `
+"deck 13.33x7.5in, 16 slides
+s1 layout="Title.1Title.Single"
+  shape #2[ctrTitle#0] "Title.Center" @1.2,2.1 10.5x1.5 "ビジュアル基準デッキ"
+  shape #3[subTitle#1] "Subtitle.Center" @1.2,3.85 9x0.7 "#392 段 0 の固定用"
+s2 layout="Content.1Body.Single"
+  shape #2[body#15] "SlideTitle.Header" @0.8,0.1 10x0.52 "図だけ"
+  figure #3 "g7003" @4.27,3.65 4.8x0.7
+  shape #6 "Text 1" @4.27,3.65 2x0.7 11pt "受付"
+  shape #9 "Text 3" @7.07,3.65 2x0.7 11pt "審査"
+  (+3 untexted group parts)
+s3 layout="Content.1Body.Single"
+  shape #2[body#15] "SlideTitle.Header" @0.8,0.1 10x0.52 "表だけ"
+  table #3 "Table" @0.8,1.45 11.7x5.4 11pt "項目 | 値 | 売上 | 100 | 利益 | 20"
+s4 layout="Content.1Body.Single"
+  shape #2[body#15] "SlideTitle.Header" @0.8,0.1 10x0.52 "コードだけ"
+  shape #3[body#1] "Body.Center" @0.8,1.45 11.7x5.4 "const answer = 42;⏎console.info(answer);"
+s5 layout="Media.1Body+1Image"
+  shape #2[body#15] "SlideTitle.Header" @0.8,0.1 10x0.52 "画像だけ"
+  pic #3 "Image" @6.8,1.6 5.2x5.2
+  shape #4 "ImageCaption" @6.3,6.8 6.2x0.3 11pt "ロゴ"
+s6 layout="Media.1Body+1Image"
+  shape #2[body#15] "SlideTitle.Header" @0.8,0.1 10x0.52 "画像の属性つき"
+  shape #3[body#1] "Body.Left" @0.8,1.6 5x5.2 "本文の箇条"
+  pic #4 "Image" @1.5,2 4x3
+  shape #5 "ImageCaption" @1.5,5 4x0.3 11pt "配置画像"
+s7 layout="Media.1Body+1Image"
+  pic #2 "Image" @6.8,1.6 5.2x5.2
+  shape #3[body#15] "SlideTitle.Header" @0.8,0.1 10x0.52 "背面画像"
+  shape #4[body#1] "Body.Left" @0.8,1.6 5x5.2 "前面の本文"
+s8 layout="Column.2Body.Equal"
+  shape #2[body#15] "SlideTitle.Header" @0.8,0.1 10x0.52 "本文と図"
+  shape #3[body#1] "Body1.Left" @0.8,1.45 5.5x5.4 "左の説明⏎もう一行"
+  figure #4 "g7003" @7.3,1.57 4.69x5.16
+  shape #7 "Text 1" @7.3,1.57 4.69x1.64 25.8pt "X"
+  shape #10 "Text 3" @7.3,5.09 4.69x1.64 25.8pt "Y"
+  (+3 untexted group parts)
+s9 layout="Column.2Body.Equal"
+  shape #2[body#15] "SlideTitle.Header" @0.8,0.1 10x0.52 "本文と表"
+  shape #3[body#1] "Body1.Left" @0.8,1.45 5.5x5.4 "表の説明"
+  table #4 "Table" @6.8,1.45 5.7x5.4 11pt "列A | 列B | 1 | 2"
+s10 layout="Column.2Body.Equal"
+  shape #2[body#15] "SlideTitle.Header" @0.8,0.1 10x0.52 "本文とコード"
+  shape #3[body#1] "Body1.Left" @0.8,1.45 5.5x5.4 "コードの説明"
+  shape #4[body#2] "Body2.Right" @6.8,1.45 5.7x5.4 "print("hi")"
+s11 layout="Column.2Body.Equal"
+  shape #2[body#15] "SlideTitle.Header" @0.8,0.1 10x0.52 "表と図（現状は重なる）"
+  figure #3 "g7003" @7.3,1.57 4.69x5.16
+  shape #6 "Text 1" @7.3,1.57 4.69x1.64 25.8pt "P"
+  shape #9 "Text 3" @7.3,5.09 4.69x1.64 25.8pt "Q"
+  table #12 "Table" @0.8,1.45 5.5x5.4 11pt "指標 | 値 | A | 1"
+  (+3 untexted group parts)
+s12 layout="Column.2Body.Equal"
+  shape #2[body#15] "SlideTitle.Header" @0.8,0.1 10x0.52 "col 本文｜図"
+  shape #3[body#1] "Body1.Left" @0.8,1.45 5.5x5.4 "左カラムの本文⏎二行目"
+  figure #4 "g7003" @7.3,1.57 4.69x5.16
+  shape #7 "Text 1" @7.3,1.57 4.69x1.64 25.8pt "M"
+  shape #10 "Text 3" @7.3,5.09 4.69x1.64 25.8pt "N"
+  (+3 untexted group parts)
+s13 layout="Column.2Body.Equal"
+  shape #2[body#15] "SlideTitle.Header" @0.8,0.1 10x0.52 "col 表｜図"
+  figure #3 "g7001" @6.92,3.19 5.46x1.91
+  shape #6 "Text 1" @6.92,3.19 5.46x1.91 30.03pt "S"
+  table #7 "Table" @0.8,1.45 5.5x5.4 11pt "k | v | a | 1"
+  (+1 untexted group parts)
+s14 layout="Media.1Body+1Image"
+  shape #2[body#15] "SlideTitle.Header" @0.8,0.1 10x0.52 "col 本文｜画像"
+  shape #3[body#1] "Body.Left" @0.8,1.6 5x5.2 "画像の説明"
+  pic #4 "Image" @6.8,1.6 5.2x5.2
+  shape #5 "ImageCaption" @6.3,6.8 6.2x0.3 11pt "右の画像"
+s15 layout="Column.2Body.Equal"
+  shape #2[body#15] "SlideTitle.Header" @0.8,0.1 10x0.52 "図が 2 つ（現状は先の図が落ちる）"
+  figure #3 "g7001" @0.92,3.23 5.26x1.84
+  shape #6 "Text 1" @0.92,3.23 5.26x1.84 28.93pt "一つ目"
+  figure #7 "g7001" @6.92,3.19 5.46x1.91
+  shape #10 "Text 1" @6.92,3.19 5.46x1.91 30.03pt "二つ目"
+  (+2 untexted group parts)
+s16 layout="Content.1Body.Single"
+  shape #2[body#15] "SlideTitle.Header" @0.8,0.1 10x0.52 "Mermaid""
 `;
 
 exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped template > セールスピッチ_Pitch_TemplateOnly.pptx 1`] = `
@@ -74,6 +234,87 @@ exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped templat
 }
 `;
 
+exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped template > ビジュアルデッキ_マガジン_TemplateOnly.pptx > structure 1`] = `
+"deck 13.33x7.5in, 16 slides
+s1 layout="00_表紙"
+  shape #2[ctrTitle] "Title 1" @0.6,3.7 10.6x1.7 "ビジュアル基準デッキ"
+  shape #3[subTitle#1] "Subtitle 2" @0.6,5.45 10.6x0.6 "#392 段 0 の固定用"
+s2 layout="13_本文（1カラム）"
+  shape #2[title] "Title 1" @0.6,0.4 12.13x0.95 "図だけ"
+  figure #3 "g7003" @4.27,3.65 4.8x0.7
+  shape #6 "Text 1" @4.27,3.65 2x0.7 11pt "受付"
+  shape #9 "Text 3" @7.07,3.65 2x0.7 11pt "審査"
+  (+3 untexted group parts)
+s3 layout="13_本文（1カラム）"
+  shape #2[title] "Title 1" @0.6,0.4 12.13x0.95 "表だけ"
+  table #3 "Table" @0.6,1.9 12.13x4.8 11pt "項目 | 値 | 売上 | 100 | 利益 | 20"
+s4 layout="13_本文（1カラム）"
+  shape #2[title] "Title 1" @0.6,0.4 12.13x0.95 "コードだけ"
+  shape #3[body#1] "Content Placeholder 2" @0.6,1.9 12.13x4.8 "const answer = 42;⏎console.info(answer);"
+s5 layout="10_画像３連"
+  shape #2[body#15] "カード説明1" @0.6,5.72 3.78x0.9 "画像だけ"
+  pic #3 "Image" @0.94,1.95 3.1x3.1
+  shape #4 "ImageCaption" @0.6,5.05 3.78x0.3 11pt "ロゴ"
+s6 layout="10_画像３連"
+  shape #2[body#14] "カード見出し1" @0.6,5.2 3.78x0.5 "本文の箇条"
+  shape #3[body#15] "カード説明1" @0.6,5.72 3.78x0.9 "画像の属性つき"
+  pic #4 "Image" @1.5,2 4x3
+  shape #5 "ImageCaption" @1.5,5 4x0.3 11pt "配置画像"
+s7 layout="10_画像３連"
+  pic #2 "Image" @0.94,1.95 3.1x3.1
+  shape #3[body#14] "カード見出し1" @0.6,5.2 3.78x0.5 "前面の本文"
+  shape #4[body#15] "カード説明1" @0.6,5.72 3.78x0.9 "背面画像"
+s8 layout="03_本文（2カラム）"
+  shape #2[title] "Title 1" @0.6,0.4 12.13x0.95 "本文と図"
+  shape #3[body#1] "Content Placeholder 2" @0.6,1.7 5.85x5 "左の説明⏎もう一行"
+  figure #4 "g7003" @7.61,1.82 4.33x4.76
+  shape #7 "Text 1" @7.61,1.82 4.33x1.51 23.8pt "X"
+  shape #10 "Text 3" @7.61,5.07 4.33x1.51 23.8pt "Y"
+  (+3 untexted group parts)
+s9 layout="03_本文（2カラム）"
+  shape #2[title] "Title 1" @0.6,0.4 12.13x0.95 "本文と表"
+  shape #3[body#1] "Content Placeholder 2" @0.6,1.7 5.85x5 "表の説明"
+  table #4 "Table" @6.85,1.7 5.85x5 11pt "列A | 列B | 1 | 2"
+s10 layout="03_本文（2カラム）"
+  shape #2[title] "Title 1" @0.6,0.4 12.13x0.95 "本文とコード"
+  shape #3[body#1] "Content Placeholder 2" @0.6,1.7 5.85x5 "コードの説明"
+  shape #4[body#2] "Content Placeholder 3" @6.85,1.7 5.85x5 "print("hi")"
+s11 layout="03_本文（2カラム）"
+  shape #2[title] "Title 1" @0.6,0.4 12.13x0.95 "表と図（現状は重なる）"
+  figure #3 "g7003" @7.61,1.82 4.33x4.76
+  shape #6 "Text 1" @7.61,1.82 4.33x1.51 23.8pt "P"
+  shape #9 "Text 3" @7.61,5.07 4.33x1.51 23.8pt "Q"
+  table #12 "Table" @0.6,1.7 5.85x5 11pt "指標 | 値 | A | 1"
+  (+3 untexted group parts)
+s12 layout="03_本文（2カラム）"
+  shape #2[title] "Title 1" @0.6,0.4 12.13x0.95 "col 本文｜図"
+  shape #3[body#1] "Content Placeholder 2" @0.6,1.7 5.85x5 "左カラムの本文⏎二行目"
+  figure #4 "g7003" @7.61,1.82 4.33x4.76
+  shape #7 "Text 1" @7.61,1.82 4.33x1.51 23.8pt "M"
+  shape #10 "Text 3" @7.61,5.07 4.33x1.51 23.8pt "N"
+  (+3 untexted group parts)
+s13 layout="03_本文（2カラム）"
+  shape #2[title] "Title 1" @0.6,0.4 12.13x0.95 "col 表｜図"
+  figure #3 "g7001" @6.97,3.22 5.61x1.96
+  shape #6 "Text 1" @6.97,3.22 5.61x1.96 30.85pt "S"
+  table #7 "Table" @0.6,1.7 5.85x5 11pt "k | v | a | 1"
+  (+1 untexted group parts)
+s14 layout="10_画像３連"
+  shape #2[body#14] "カード見出し1" @0.6,5.2 3.78x0.5 "画像の説明"
+  shape #3[body#15] "カード説明1" @0.6,5.72 3.78x0.9 "col 本文｜画像"
+  pic #4 "Image" @0.94,1.95 3.1x3.1
+  shape #5 "ImageCaption" @0.6,5.05 3.78x0.3 11pt "右の画像"
+s15 layout="03_本文（2カラム）"
+  shape #2[title] "Title 1" @0.6,0.4 12.13x0.95 "図が 2 つ（現状は先の図が落ちる）"
+  figure #3 "g7001" @0.72,3.22 5.61x1.96
+  shape #6 "Text 1" @0.72,3.22 5.61x1.96 30.85pt "一つ目"
+  figure #7 "g7001" @6.97,3.22 5.61x1.96
+  shape #10 "Text 1" @6.97,3.22 5.61x1.96 30.85pt "二つ目"
+  (+2 untexted group parts)
+s16 layout="13_本文（1カラム）"
+  shape #2[title] "Title 1" @0.6,0.4 12.13x0.95 "Mermaid""
+`;
+
 exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped template > ビジュアルデッキ_マガジン_TemplateOnly.pptx 1`] = `
 {
   "slide1.xml ビジュアル基準デッキ": "905f286834705f517ef16c46f09f5530d68279ac03055d55e3491266f00c5995",
@@ -109,6 +350,87 @@ exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped templat
   "slide9.xml 本文と表": "39b872a846bf56cc2d18166a657dcf748f46e04d6d72f6ce7ade84dedd74fabb",
   "slide9.xml.rels 本文と表": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
 }
+`;
+
+exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped template > マーケ_Campaign_TemplateOnly.pptx > structure 1`] = `
+"deck 13.33x7.5in, 16 slides
+s1 layout="Title.1Title.Single"
+  shape #2[ctrTitle#0] "Title.Center" @1.57,2.1 9.78x1.5 "ビジュアル基準デッキ"
+  shape #3[subTitle#1] "Subtitle.Center" @1.57,3.85 8.39x0.7 "#392 段 0 の固定用"
+s2 layout="Content.1Body.Single"
+  shape #2[body#15] "SlideTitle.Header" @1.2,0.1 9.32x0.52 "図だけ"
+  figure #3 "g7003" @4.27,3.65 4.8x0.7
+  shape #6 "Text 1" @4.27,3.65 2x0.7 11pt "受付"
+  shape #9 "Text 3" @7.07,3.65 2x0.7 11pt "審査"
+  (+3 untexted group parts)
+s3 layout="Content.1Body.Single"
+  shape #2[body#15] "SlideTitle.Header" @1.2,0.1 9.32x0.52 "表だけ"
+  table #3 "Table" @1.2,1.45 10.9x5.4 11pt "項目 | 値 | 売上 | 100 | 利益 | 20"
+s4 layout="Content.1Body.Single"
+  shape #2[body#15] "SlideTitle.Header" @1.2,0.1 9.32x0.52 "コードだけ"
+  shape #3[body#1] "Body.Center" @1.2,1.45 10.9x5.4 "const answer = 42;⏎console.info(answer);"
+s5 layout="Media.1Caption+1Image"
+  shape #2[body#15] "SlideTitle.Header" @1.2,0.1 9.32x0.52 "画像だけ"
+  pic #3 "Image" @5.59,1.4 5.6x5.6
+  shape #4 "ImageCaption" @4.65,7 7.49x0.3 11pt "ロゴ"
+s6 layout="Media.1Caption+1Image"
+  shape #2[body#15] "SlideTitle.Header" @1.2,0.1 9.32x0.52 "画像の属性つき"
+  shape #3[body#1] "Caption.Left" @1.2,1.6 3.07x5.2 "本文の箇条"
+  pic #4 "Image" @1.5,2 4x3
+  shape #5 "ImageCaption" @1.5,5 4x0.3 11pt "配置画像"
+s7 layout="Media.1Caption+1Image"
+  pic #2 "Image" @5.59,1.4 5.6x5.6
+  shape #3[body#15] "SlideTitle.Header" @1.2,0.1 9.32x0.52 "背面画像"
+  shape #4[body#1] "Caption.Left" @1.2,1.6 3.07x5.2 "前面の本文"
+s8 layout="Column.2Body.Equal"
+  shape #2[body#15] "SlideTitle.Header" @1.2,0.1 9.32x0.52 "本文と図"
+  shape #3[body#1] "Body1.Left" @1.2,1.45 5.12x5.4 "左の説明⏎もう一行"
+  figure #4 "g7003" @7.1,1.57 4.69x5.16
+  shape #7 "Text 1" @7.1,1.57 4.69x1.64 25.8pt "X"
+  shape #10 "Text 3" @7.1,5.09 4.69x1.64 25.8pt "Y"
+  (+3 untexted group parts)
+s9 layout="Column.2Body.Equal"
+  shape #2[body#15] "SlideTitle.Header" @1.2,0.1 9.32x0.52 "本文と表"
+  shape #3[body#1] "Body1.Left" @1.2,1.45 5.12x5.4 "表の説明"
+  table #4 "Table" @6.79,1.45 5.31x5.4 11pt "列A | 列B | 1 | 2"
+s10 layout="Column.2Body.Equal"
+  shape #2[body#15] "SlideTitle.Header" @1.2,0.1 9.32x0.52 "本文とコード"
+  shape #3[body#1] "Body1.Left" @1.2,1.45 5.12x5.4 "コードの説明"
+  shape #4[body#2] "Body2.Right" @6.79,1.45 5.31x5.4 "print("hi")"
+s11 layout="Column.2Body.Equal"
+  shape #2[body#15] "SlideTitle.Header" @1.2,0.1 9.32x0.52 "表と図（現状は重なる）"
+  figure #3 "g7003" @7.1,1.57 4.69x5.16
+  shape #6 "Text 1" @7.1,1.57 4.69x1.64 25.8pt "P"
+  shape #9 "Text 3" @7.1,5.09 4.69x1.64 25.8pt "Q"
+  table #12 "Table" @1.2,1.45 5.12x5.4 11pt "指標 | 値 | A | 1"
+  (+3 untexted group parts)
+s12 layout="Column.2Body.Equal"
+  shape #2[body#15] "SlideTitle.Header" @1.2,0.1 9.32x0.52 "col 本文｜図"
+  shape #3[body#1] "Body1.Left" @1.2,1.45 5.12x5.4 "左カラムの本文⏎二行目"
+  figure #4 "g7003" @7.1,1.57 4.69x5.16
+  shape #7 "Text 1" @7.1,1.57 4.69x1.64 25.8pt "M"
+  shape #10 "Text 3" @7.1,5.09 4.69x1.64 25.8pt "N"
+  (+3 untexted group parts)
+s13 layout="Column.2Body.Equal"
+  shape #2[body#15] "SlideTitle.Header" @1.2,0.1 9.32x0.52 "col 表｜図"
+  figure #3 "g7001" @6.91,3.26 5.07x1.77
+  shape #6 "Text 1" @6.91,3.26 5.07x1.77 27.89pt "S"
+  table #7 "Table" @1.2,1.45 5.12x5.4 11pt "k | v | a | 1"
+  (+1 untexted group parts)
+s14 layout="Media.1Caption+1Image"
+  shape #2[body#15] "SlideTitle.Header" @1.2,0.1 9.32x0.52 "col 本文｜画像"
+  shape #3[body#1] "Caption.Left" @1.2,1.6 3.07x5.2 "画像の説明"
+  pic #4 "Image" @5.59,1.4 5.6x5.6
+  shape #5 "ImageCaption" @4.65,7 7.49x0.3 11pt "右の画像"
+s15 layout="Column.2Body.Equal"
+  shape #2[body#15] "SlideTitle.Header" @1.2,0.1 9.32x0.52 "図が 2 つ（現状は先の図が落ちる）"
+  figure #3 "g7001" @1.32,3.3 4.88x1.71
+  shape #6 "Text 1" @1.32,3.3 4.88x1.71 26.87pt "一つ目"
+  figure #7 "g7001" @6.91,3.26 5.07x1.77
+  shape #10 "Text 1" @6.91,3.26 5.07x1.77 27.89pt "二つ目"
+  (+2 untexted group parts)
+s16 layout="Content.1Body.Single"
+  shape #2[body#15] "SlideTitle.Header" @1.2,0.1 9.32x0.52 "Mermaid""
 `;
 
 exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped template > マーケ_Campaign_TemplateOnly.pptx 1`] = `
@@ -148,6 +470,85 @@ exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped templat
 }
 `;
 
+exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped template > 技術報告_スタンダード水色_TemplateOnly.pptx > structure 1`] = `
+"deck 13.33x7.5in, 16 slides
+s1 layout="00_表紙"
+  shape #2[ctrTitle] "Title 1" @0.6,2.6 11x1.6 "ビジュアル基準デッキ"
+  shape #3[subTitle#1] "Subtitle 2" @0.6,4.25 11x0.8 "#392 段 0 の固定用"
+s2 layout="02_本文（1カラム）"
+  shape #2[title] "Title 1" @0.6,0.42 12.13x0.9 "図だけ"
+  figure #3 "g7003" @4.27,3.65 4.8x0.7
+  shape #6 "Text 1" @4.27,3.65 2x0.7 11pt "受付"
+  shape #9 "Text 3" @7.07,3.65 2x0.7 11pt "審査"
+  (+3 untexted group parts)
+s3 layout="02_本文（1カラム）"
+  shape #2[title] "Title 1" @0.6,0.42 12.13x0.9 "表だけ"
+  table #3 "Table" @0.6,1.7 12.13x5 11pt "項目 | 値 | 売上 | 100 | 利益 | 20"
+s4 layout="07_コード／ログ"
+  shape #2[title] "Title 1" @0.6,0.42 12.13x0.9 "コードだけ"
+  shape #3[body#13] "コード本文" @0.85,1.9 11.63x4.1 "const answer = 42;⏎console.info(answer);"
+s5 layout="02_本文（1カラム）"
+  shape #2[title] "Title 1" @0.6,0.42 12.13x0.9 "画像だけ"
+  pic #3 "Image" @4.17,1.7 5x5
+  shape #4 "ImageCaption" @0.6,6.7 12.13x0.3 11pt "ロゴ"
+s6 layout="02_本文（1カラム）"
+  shape #2[title] "Title 1" @0.6,0.42 12.13x0.9 "画像の属性つき"
+  pic #3 "Image" @1.5,2 4x3
+  shape #4 "ImageCaption" @1.5,5 4x0.3 11pt "配置画像"
+s7 layout="02_本文（1カラム）"
+  pic #2 "Image" @4.17,1.7 5x5
+  shape #3[title] "Title 1" @0.6,0.42 12.13x0.9 "背面画像"
+  shape #4[body#1] "Content Placeholder 2" @0.6,1.7 12.13x5 "前面の本文"
+s8 layout="03_本文（2カラム）"
+  shape #2[title] "Title 1" @0.6,0.42 12.13x0.9 "本文と図"
+  shape #3[body#1] "Content Placeholder 2" @0.6,1.7 5.85x5 "左の説明⏎もう一行"
+  figure #4 "g7003" @7.61,1.82 4.33x4.76
+  shape #7 "Text 1" @7.61,1.82 4.33x1.51 23.8pt "X"
+  shape #10 "Text 3" @7.61,5.07 4.33x1.51 23.8pt "Y"
+  (+3 untexted group parts)
+s9 layout="03_本文（2カラム）"
+  shape #2[title] "Title 1" @0.6,0.42 12.13x0.9 "本文と表"
+  shape #3[body#1] "Content Placeholder 2" @0.6,1.7 5.85x5 "表の説明"
+  table #4 "Table" @6.85,1.7 5.85x5 11pt "列A | 列B | 1 | 2"
+s10 layout="03_本文（2カラム）"
+  shape #2[title] "Title 1" @0.6,0.42 12.13x0.9 "本文とコード"
+  shape #3[body#1] "Content Placeholder 2" @0.6,1.7 5.85x5 "コードの説明"
+  shape #4[body#2] "Content Placeholder 3" @6.85,1.7 5.85x5 "print("hi")"
+s11 layout="03_本文（2カラム）"
+  shape #2[title] "Title 1" @0.6,0.42 12.13x0.9 "表と図（現状は重なる）"
+  figure #3 "g7003" @7.61,1.82 4.33x4.76
+  shape #6 "Text 1" @7.61,1.82 4.33x1.51 23.8pt "P"
+  shape #9 "Text 3" @7.61,5.07 4.33x1.51 23.8pt "Q"
+  table #12 "Table" @0.6,1.7 5.85x5 11pt "指標 | 値 | A | 1"
+  (+3 untexted group parts)
+s12 layout="03_本文（2カラム）"
+  shape #2[title] "Title 1" @0.6,0.42 12.13x0.9 "col 本文｜図"
+  shape #3[body#1] "Content Placeholder 2" @0.6,1.7 5.85x5 "左カラムの本文⏎二行目"
+  figure #4 "g7003" @7.61,1.82 4.33x4.76
+  shape #7 "Text 1" @7.61,1.82 4.33x1.51 23.8pt "M"
+  shape #10 "Text 3" @7.61,5.07 4.33x1.51 23.8pt "N"
+  (+3 untexted group parts)
+s13 layout="03_本文（2カラム）"
+  shape #2[title] "Title 1" @0.6,0.42 12.13x0.9 "col 表｜図"
+  figure #3 "g7001" @6.97,3.22 5.61x1.96
+  shape #6 "Text 1" @6.97,3.22 5.61x1.96 30.85pt "S"
+  table #7 "Table" @0.6,1.7 5.85x5 11pt "k | v | a | 1"
+  (+1 untexted group parts)
+s14 layout="02_本文（1カラム）"
+  shape #2[title] "Title 1" @0.6,0.42 12.13x0.9 "col 本文｜画像"
+  pic #3 "Image" @4.17,1.7 5x5
+  shape #4 "ImageCaption" @0.6,6.7 12.13x0.3 11pt "右の画像"
+s15 layout="03_本文（2カラム）"
+  shape #2[title] "Title 1" @0.6,0.42 12.13x0.9 "図が 2 つ（現状は先の図が落ちる）"
+  figure #3 "g7001" @0.72,3.22 5.61x1.96
+  shape #6 "Text 1" @0.72,3.22 5.61x1.96 30.85pt "一つ目"
+  figure #7 "g7001" @6.97,3.22 5.61x1.96
+  shape #10 "Text 1" @6.97,3.22 5.61x1.96 30.85pt "二つ目"
+  (+2 untexted group parts)
+s16 layout="02_本文（1カラム）"
+  shape #2[title] "Title 1" @0.6,0.42 12.13x0.9 "Mermaid""
+`;
+
 exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped template > 技術報告_スタンダード水色_TemplateOnly.pptx 1`] = `
 {
   "slide1.xml ビジュアル基準デッキ": "4b2338c726d020219cde30f431b81cb5a1f20ac3c30e34acdfe3ced2d60595f5",
@@ -183,6 +584,85 @@ exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped templat
   "slide9.xml 本文と表": "ca08a8928a3ffed27309326620aa3f4e7299118b99046ed8b9c174bed977405b",
   "slide9.xml.rels 本文と表": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
 }
+`;
+
+exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped template > 配布資料_公文書高密度_TemplateOnly.pptx > structure 1`] = `
+"deck 13.33x7.5in, 16 slides
+s1 layout="00_表紙"
+  shape #2[subTitle#1] "Subtitle 2" @2,4.55 9.33x0.6 "#392 段 0 の固定用"
+  shape #3[body#15] "会議名" @0.5,0.45 7x0.5 "ビジュアル基準デッキ"
+s2 layout="08_目次"
+  shape #2[title] "Title 1" @0.5,0.28 12.33x0.62 "図だけ"
+  figure #3 "g7003" @4.27,3.65 4.8x0.7
+  shape #6 "Text 1" @4.27,3.65 2x0.7 11pt "受付"
+  shape #9 "Text 3" @7.07,3.65 2x0.7 11pt "審査"
+  (+3 untexted group parts)
+s3 layout="08_目次"
+  shape #2[title] "Title 1" @0.5,0.28 12.33x0.62 "表だけ"
+  table #3 "Table" @0.5,1.3 12.33x5.5 11pt "項目 | 値 | 売上 | 100 | 利益 | 20"
+s4 layout="07_コード／ログ"
+  shape #2[title] "Title 1" @0.5,0.28 12.33x0.62 "コードだけ"
+  shape #3[body#13] "コード本文" @0.7,1.4 11.93x4.6 "const answer = 42;⏎console.info(answer);"
+s5 layout="08_目次"
+  shape #2[title] "Title 1" @0.5,0.28 12.33x0.62 "画像だけ"
+  pic #3 "Image" @3.92,1.3 5.5x5.5
+  shape #4 "ImageCaption" @0.5,6.8 12.33x0.3 11pt "ロゴ"
+s6 layout="08_目次"
+  shape #2[title] "Title 1" @0.5,0.28 12.33x0.62 "画像の属性つき"
+  pic #3 "Image" @1.5,2 4x3
+  shape #4 "ImageCaption" @1.5,5 4x0.3 11pt "配置画像"
+s7 layout="08_目次"
+  pic #2 "Image" @3.92,1.3 5.5x5.5
+  shape #3[title] "Title 1" @0.5,0.28 12.33x0.62 "背面画像"
+  shape #4[body#1] "Content Placeholder 2" @0.5,1.3 12.33x5.5 "前面の本文"
+s8 layout="04_図＋説明"
+  shape #2[title] "Title 1" @0.5,0.28 12.33x0.62 "本文と図"
+  shape #3[body#1] "Content Placeholder 2" @0.5,1.2 7.8x5.6 "左の説明⏎もう一行"
+  figure #4 "g7003" @8.67,1.77 4.06x4.47
+  shape #7 "Text 1" @8.67,1.77 4.06x1.42 22.33pt "X"
+  shape #10 "Text 3" @8.67,4.81 4.06x1.42 22.33pt "Y"
+  (+3 untexted group parts)
+s9 layout="04_図＋説明"
+  shape #2[title] "Title 1" @0.5,0.28 12.33x0.62 "本文と表"
+  shape #3[body#1] "Content Placeholder 2" @0.5,1.2 7.8x5.6 "表の説明"
+  table #4 "Table" @8.55,1.2 4.3x5.6 11pt "列A | 列B | 1 | 2"
+s10 layout="04_図＋説明"
+  shape #2[title] "Title 1" @0.5,0.28 12.33x0.62 "本文とコード"
+  shape #3[body#1] "Content Placeholder 2" @0.5,1.2 7.8x5.6 "コードの説明"
+  shape #4[body#2] "Text Placeholder 3" @8.55,1.2 4.3x5.6 "print("hi")"
+s11 layout="04_図＋説明"
+  shape #2[title] "Title 1" @0.5,0.28 12.33x0.62 "表と図（現状は重なる）"
+  figure #3 "g7003" @8.67,1.77 4.06x4.47
+  shape #6 "Text 1" @8.67,1.77 4.06x1.42 22.33pt "P"
+  shape #9 "Text 3" @8.67,4.81 4.06x1.42 22.33pt "Q"
+  table #12 "Table" @0.5,1.2 7.8x5.6 11pt "指標 | 値 | A | 1"
+  (+3 untexted group parts)
+s12 layout="04_図＋説明"
+  shape #2[title] "Title 1" @0.5,0.28 12.33x0.62 "col 本文｜図"
+  shape #3[body#1] "Content Placeholder 2" @0.5,1.2 7.8x5.6 "左カラムの本文⏎二行目"
+  figure #4 "g7003" @8.67,1.77 4.06x4.47
+  shape #7 "Text 1" @8.67,1.77 4.06x1.42 22.33pt "M"
+  shape #10 "Text 3" @8.67,4.81 4.06x1.42 22.33pt "N"
+  (+3 untexted group parts)
+s13 layout="04_図＋説明"
+  shape #2[title] "Title 1" @0.5,0.28 12.33x0.62 "col 表｜図"
+  figure #3 "g7001" @8.67,3.29 4.06x1.42
+  shape #6 "Text 1" @8.67,3.29 4.06x1.42 22.33pt "S"
+  table #7 "Table" @0.5,1.2 7.8x5.6 11pt "k | v | a | 1"
+  (+1 untexted group parts)
+s14 layout="08_目次"
+  shape #2[title] "Title 1" @0.5,0.28 12.33x0.62 "col 本文｜画像"
+  pic #3 "Image" @3.92,1.3 5.5x5.5
+  shape #4 "ImageCaption" @0.5,6.8 12.33x0.3 11pt "右の画像"
+s15 layout="04_図＋説明"
+  shape #2[title] "Title 1" @0.5,0.28 12.33x0.62 "図が 2 つ（現状は先の図が落ちる）"
+  figure #3 "g7001" @0.62,2.68 7.56x2.65
+  shape #6 "Text 1" @0.62,2.68 7.56x2.65 41.58pt "一つ目"
+  figure #7 "g7001" @8.67,3.29 4.06x1.42
+  shape #10 "Text 1" @8.67,3.29 4.06x1.42 22.33pt "二つ目"
+  (+2 untexted group parts)
+s16 layout="08_目次"
+  shape #2[title] "Title 1" @0.5,0.28 12.33x0.62 "Mermaid""
 `;
 
 exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped template > 配布資料_公文書高密度_TemplateOnly.pptx 1`] = `

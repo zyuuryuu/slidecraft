@@ -100,13 +100,15 @@ export default function Toolbar({
         </div>
       )}
 
-      {/* #614: the bar holds only the DOCUMENT's operations — ↶ ↷ ｜ 開く・保存・書き出し 📝原稿入力 🎨テンプレート ｜ ✨AI ⚙ (#692 wording).
+      {/* #614: the bar holds only the DOCUMENT's operations — ↶ ↷ ｜ 📁ファイル 📝原稿入力 🎨テンプレート ｜ ✨AI ⚙ (#692 wording, #821).
           App settings (language / theme / help / AI connection) live in the ⚙ menu at the right end. */}
       <div className="w-px h-6 bg-edge mx-1" aria-hidden />
 
       {/* File menu — project save/open (.scft = editable) + export (PPTX / Markdown). #724: shadcn DropdownMenu (Base UI) —
           an item closes the menu itself; the HTML transition row is not an item (arrow keys skip it, Tab reaches it). */}
+      {/* #821: the label is 「📁 ファイル」 again; what the menu holds is in its description (BarTip), as #692 first proposed. */}
       <DropdownMenu open={exportOpen} onOpenChange={setExportOpen}>
+        <BarTip label={t("toolbar.fileTitle")}>
         <DropdownMenuTrigger
           render={<Button className="px-4 hover:bg-accent-hi" />}
           aria-expanded={exportOpen}
@@ -114,6 +116,7 @@ export default function Toolbar({
           {generating ? t("toolbar.exporting") : t("toolbar.file")}
           <span className="text-[10px] opacity-80">▾</span>
         </DropdownMenuTrigger>
+        </BarTip>
         <BarMenuContent className="w-80">
           <FileMenuPanel
             onSave={onSave} onGenerate={onGenerate} onExportHtml={onExportHtml} onSaveProject={onSaveProject} onOpenProject={onOpenProject}
