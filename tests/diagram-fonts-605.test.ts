@@ -26,7 +26,7 @@ import { buildCatalog } from "../src/engine/template-catalog";
 import { autoSelectLayout, findLayout } from "../src/engine/template-loader";
 
 const TPL = (f: string) => resolve(__dirname, "fixtures/templates", f);
-const MAGAZINE = TPL("ビジュアルデッキ_マガジン_全レイアウト見本.pptx");
+const MAGAZINE = TPL("ビジュアルデッキ_マガジン_旧手作り_全レイアウト見本.pptx");
 const MIDNIGHT = TPL("Midnight_Executive_30_TemplateOnly.pptx");
 
 const FLOW = "type: flowchart\nnodes:\n  - id: a\n    label: 入力\n    shape: rounded_rect\n  - id: b\n    label: 処理\n  - id: c\n    label: 出力\nedges:\n  - from: a\n    to: b\n    label: 送る\n  - from: b\n    to: c";

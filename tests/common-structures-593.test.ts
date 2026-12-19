@@ -23,8 +23,8 @@ import { LAYOUT_NAMES, type SlideIR, type PlaceholderContent } from "../src/engi
 import { parseMd } from "../src/engine/md-parser";
 
 const MIDNIGHT = resolve(__dirname, "../samples/templates/Midnight_Executive_30_TemplateOnly.pptx");
-const MAGAZINE = resolve(__dirname, "../public/templates/slide/ビジュアルデッキ_マガジン_TemplateOnly.pptx");
-const MAGAZINE_FIXTURE = resolve(__dirname, "fixtures/templates/ビジュアルデッキ_マガジン_全レイアウト見本.pptx");
+const MAGAZINE = resolve(__dirname, "fixtures/templates/ビジュアルデッキ_マガジン_旧手作り_TemplateOnly.pptx");
+const MAGAZINE_FIXTURE = resolve(__dirname, "fixtures/templates/ビジュアルデッキ_マガジン_旧手作り_全レイアウト見本.pptx");
 
 const NEW_LAYOUTS = ["Statement.1Message.Single", "Quote.1Message.Single+1Attribution", "Closing.1CTA+1Contact"] as const;
 const spec = (layouts?: TemplateSpec["layouts"]): TemplateSpec => ({

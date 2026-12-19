@@ -53,12 +53,14 @@ async function contentDigest(bytes: Uint8Array): Promise<string> {
 
 describe("#637 受け入れ基準: 出荷 3 本の章扉は書き出しでも章扉レイアウト（section 役）に入る", () => {
   for (const file of [
-    "技術報告_スタンダード水色_TemplateOnly.pptx",
+    // #841: 出荷版の技術報告も生成テンプレ（SectionNav あり）に作り直した。手作り版の受け皿は fixture で確認を続ける。
+    "技術報告_スタンダード水色_旧手作り_TemplateOnly.pptx",
     "配布資料_公文書高密度_TemplateOnly.pptx",
-    "ビジュアルデッキ_マガジン_TemplateOnly.pptx",
+    // #839: 出荷版マガジンは生成テンプレ（SectionNav あり）に作り直した。SectionNav の無い手作り版の受け皿は fixture で確認を続ける。
+    "ビジュアルデッキ_マガジン_旧手作り_TemplateOnly.pptx",
   ]) {
     it(file, async () => {
-      const tpl = await load(resolve(SHIPPED_DIR, file));
+      const tpl = await load(resolve(file.includes("_旧手作り_") ? FIXTURE_DIR : SHIPPED_DIR, file));
       const catalog = buildCatalog(tpl);
       const { layout, xml } = await exportedSlide(await generatePptx(parseMd(REPRO), tpl), 2);
       expect(catalog.find((e) => e.name === layout)?.role).toBe("section");
@@ -73,7 +75,7 @@ describe("#637 受け入れ基準: 出荷 3 本の章扉は書き出しでも章
 describe("#637 不変条件: SectionNav.1TitleList.Single を持つテンプレの出力は byte-identical（golden）", () => {
   const GOLDEN: Record<string, string> = {
     [resolve(SHIPPED_DIR, "エグゼクティブ_Executive_TemplateOnly.pptx")]:
-      "7e0583f8f2c42069e82edc927022af5c115feca03cc6233c8be71bfd0b0ae48e", // #837 で Executive を作り直したため再記録（章扉が SectionNav になる不変条件は下の 2 つ目の expect で引き続き検査）
+      "2613ef917922ddfb4daad067ea45798446c6b01e01e2103b4605cff603b02c63", // #837 の作り直し＋面のグラデーション（2026-12-19）で再記録（章扉が SectionNav になる不変条件は下の 2 つ目の expect で引き続き検査）
     [resolve(FIXTURE_DIR, "Midnight_Executive_30_TemplateOnly.pptx")]:
       "5221b4d2fb0be57d37b29966a9fc06a5696c458f754dbf75be8253995e9e35b6",
   };

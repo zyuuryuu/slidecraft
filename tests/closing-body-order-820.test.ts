@@ -13,7 +13,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "fs";
-import { resolve } from "path";
+import { basename, resolve } from "path";
 import JSZip from "jszip";
 import { loadTemplate, autoSelectLayout, type TemplateData } from "../src/engine/template-loader";
 import { buildCatalog } from "../src/engine/template-catalog";
@@ -26,9 +26,12 @@ import { PATHS, LAYOUT_NAME, fixPackage, placeholderIdxByName } from "../scripts
 
 const ROOT = resolve(__dirname, "..");
 const SHIPPED_DIR = resolve(ROOT, "public/templates/slide");
+const LEGACY_TECH = resolve(ROOT, "tests/fixtures/templates/技術報告_スタンダード水色_旧手作り_TemplateOnly.pptx");
 const AFFECTED = [
-  "技術報告_スタンダード水色_TemplateOnly.pptx",
-  "ビジュアルデッキ_マガジン_TemplateOnly.pptx",
+  // #841 で同梱の技術報告も生成テンプレに作り直した（06_まとめ は無い）。手作り版は fixture に残る
+  resolve(ROOT, "tests/fixtures/templates/技術報告_スタンダード水色_旧手作り_TemplateOnly.pptx"),
+  // #839 で同梱のマガジンは生成テンプレに作り直した。手作り版は fixture に残る（絶対パスは resolve がそのまま返す）
+  resolve(ROOT, "tests/fixtures/templates/ビジュアルデッキ_マガジン_旧手作り_TemplateOnly.pptx"),
   "配布資料_公文書高密度_TemplateOnly.pptx",
 ];
 /** Issue の再現原稿（UAT 2026-12-19）。 */
@@ -52,7 +55,7 @@ async function preFix(file: string): Promise<TemplateData> {
 
 describe("#820 受け入れ基準: 締めの箇条書き 2 行が 06_まとめ の本文枠に収まる", () => {
   for (const file of AFFECTED) {
-    it(file, async () => {
+    it(basename(file), async () => {
       const tpl = await load(file);
       const catalog = buildCatalog(tpl);
       const slide = parseMd(REPRO).slides[0];
@@ -77,7 +80,7 @@ describe("#820 never-silent: 本文が実際に入る枠に収まらなければ
   });
 
   for (const file of AFFECTED) {
-    it(`修正前の 06_まとめ（${file}）では UAT の原稿で warn が出る（1 行の見出し枠に 2 行）`, async () => {
+    it(`修正前の 06_まとめ（${basename(file)}）では UAT の原稿で warn が出る（1 行の見出し枠に 2 行）`, async () => {
       const found = await boxOverflows(REPRO, await preFix(file));
       expect(found.map((i) => [i.slideIndex, i.level])).toEqual([[0, "warn"]]);
       expect(found[0].message).toContain(LAYOUT_NAME);
@@ -88,7 +91,7 @@ describe("#820 never-silent: 本文が実際に入る枠に収まらなければ
   }
 
   it("修正後も、Next Action 枠（2 つ目の本文）に入りきらない量なら warn が出る", async () => {
-    const tpl = await load("技術報告_スタンダード水色_TemplateOnly.pptx");
+    const tpl = await load(LEGACY_TECH);
     const md = `<!-- slide: ${LAYOUT_NAME} -->\n# まとめ\n\n<!-- col -->\n- 要点\n\n<!-- col -->\n${Array.from({ length: 6 }, (_, k) => `- 次の行動 ${k + 1}`).join("\n")}`;
     const found = await boxOverflows(md, tpl);
     expect(found).toHaveLength(1);
@@ -96,7 +99,7 @@ describe("#820 never-silent: 本文が実際に入る枠に収まらなければ
   });
 
   it("テンプレ全体の枠で body-overflow が出たスライドには重ねて出さない", async () => {
-    const tpl = await preFix("技術報告_スタンダード水色_TemplateOnly.pptx");
+    const tpl = await preFix(LEGACY_TECH);
     const md = `# 次のステップ\n\n${Array.from({ length: 30 }, (_, k) => `- 行動 ${k + 1}`).join("\n")}`;
     const ids = diagnoseDeck(parseMd(md), buildCatalog(tpl), tpl.layouts).map((i) => i.id);
     expect(ids).toContain("body-overflow");
@@ -104,7 +107,7 @@ describe("#820 never-silent: 本文が実際に入る枠に収まらなければ
   });
 
   it("テンプレ無し・layouts 無し（GUI の 2 引数呼び出し）では出さない", async () => {
-    const tpl = await preFix("技術報告_スタンダード水色_TemplateOnly.pptx");
+    const tpl = await preFix(LEGACY_TECH);
     expect(diagnoseDeck(parseMd(REPRO)).some((i) => i.id === "body-box-overflow")).toBe(false);
     expect(diagnoseDeck(parseMd(REPRO), buildCatalog(tpl)).some((i) => i.id === "body-box-overflow")).toBe(false);
   });
@@ -115,11 +118,7 @@ describe("#820 誤検知の歯止め: 同梱サンプル × 出荷テンプレ�
   // kpi-value-overflow が幅で測る）。この表に載っているのは実際に欠けて描かれる既知の不具合（別 Issue）で、
   // それが直ればここから消す（#836）。
   const KNOWN: Record<string, string[]> = {
-    "ビジュアルデッキ_マガジン_TemplateOnly.pptx": [
-      "manuscript-05-sales-pitch.md#4 10_画像３連",
-      "manuscript-05-sales-pitch.md#10 10_画像３連",
-      "manuscript-07-campaign.md#4 10_画像３連",
-    ],
+    // マガジンの 10_画像３連（#836）は #839 の作り直しで同梱版から無くなった（生成版の画像 3 枚は本文が入る枠を持つ）
   };
   const samples = readdirSync(resolve(ROOT, "samples")).filter((f) => f.endsWith(".md") && f !== "README.md").sort();
   for (const file of readdirSync(SHIPPED_DIR).filter((f) => f.endsWith(".pptx")).sort()) {
@@ -145,7 +144,7 @@ describe("#820 scripts/fix-closing-body-order.ts", () => {
   }
 
   it("見本 fixture の締めスライドは付け替え後も同じ枠に同じ文が入る（見出し→見出し枠・要点→本文枠）", async () => {
-    const zip = await JSZip.loadAsync(readFileSync(resolve(ROOT, "tests/fixtures/templates/技術報告_スタンダード水色_全レイアウト見本.pptx")));
+    const zip = await JSZip.loadAsync(readFileSync(resolve(ROOT, "tests/fixtures/templates/技術報告_スタンダード水色_旧手作り_全レイアウト見本.pptx")));
     const slide = await zip.file("ppt/slides/slide9.xml")!.async("string");
     const layout = await zip.file("ppt/slideLayouts/slideLayout5.xml")!.async("string");
     expect(layout).toContain(`<p:cSld name="${LAYOUT_NAME}"`);
