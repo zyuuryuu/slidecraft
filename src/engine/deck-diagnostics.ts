@@ -32,6 +32,8 @@ import { rescueMessage } from "./field-rescue";
 import { FIGURE_KIND_LABEL } from "./slide-figures";
 import { markerLayoutMissingHint } from "./slide-marker-hint";
 import { RULE_LEVEL, type ReviewRuleId } from "./review-rules";
+import { isLayoutBlock } from "./layout-block-parse";
+import { planLayoutBlock, issueRule } from "./layout-block-paint";
 
 export type Lever = "split" | "condense" | "visualize" | "title" | "polish";
 
@@ -74,7 +76,7 @@ function isCleanKeyValue(text: string): boolean {
   return !/[（(]/.test(value) && [...value].length <= 16;
 }
 
-export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: readonly LayoutInfo[]): DeckIssue[] {
+export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: readonly LayoutInfo[], themeColors?: Record<string, string>): DeckIssue[] {
   const box = catalog ? contentBodyBox(catalog) : undefined;
   const issues: DeckIssue[] = [];
 
@@ -240,6 +242,17 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
         const shrink = spec && diagramNodeShrink(spec, r.ph.style);
         if (shrink) {
           issues.push({ slideIndex: i, title: slideTitle(slide), id: "diagram-node-shrink", level: RULE_LEVEL["diagram-node-shrink"], message: diagramNodeShrinkMessage(shrink, "枠"), levers: ["split"] });
+        }
+      }
+
+      // #854: a ```layout block's own diagnostics, from the SAME plan its painter draws (planLayoutBlock,
+      // R8) in the SAME region. Contrast needs the template's colours (themeColors); without them it is skipped.
+      for (const r of regions) {
+        if (r.figure.kind !== "code" || !isLayoutBlock(r.figure) || !r.ph) continue;
+        const plan = planLayoutBlock(r.figure.content, r.ph.style, { basePt: r.ph.style.fontSize, themeColors, pageBg: layout.background ?? themeColors?.bg1, checkContrast: !!themeColors });
+        for (const it of plan.issues) {
+          const id = issueRule(it);
+          issues.push({ slideIndex: i, title: slideTitle(slide), id, level: RULE_LEVEL[id], message: `layout ブロック: ${it.message}`, levers: id === "layout-block-fit" ? ["condense", "split"] : [] });
         }
       }
 
