@@ -10,6 +10,7 @@
  * 更新手順: 意図して出力を変えたときだけ `npx vitest run tests/figures-golden-392.test.tsx -u`。差分は書き出した
  * XML／HTML を開いて読んでから更新すること。
  */
+import { pptxStructureView } from "./pptx-structure-view";
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync } from "fs";
 import { resolve } from "path";
@@ -71,7 +72,10 @@ const html = (tpl: TemplateData, i: number) =>
 for (const f of TEMPLATES) {
   describe(`#392 段 2 golden — ${f}`, () => {
     it("PPTX: slide XML / rels sha256, and every visual is drawn", async () => {
-      const zip = await JSZip.loadAsync(await generatePptx(deck, loaded[f]));
+      const bytes = await generatePptx(deck, loaded[f]);
+      const zip = await JSZip.loadAsync(bytes);
+      // #830: readable companion of the sha golden below (same slides) — a change reads as "which shape moved"
+      expect(pptxStructureView(bytes, [2, 3, 4])).toMatchSnapshot("structure");
       const out: Record<string, string> = {};
       for (const i of [1, 2, 3]) {
         const xml = await zip.file(`ppt/slides/slide${i + 1}.xml`)!.async("string");

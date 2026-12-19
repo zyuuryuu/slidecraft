@@ -26,6 +26,7 @@ import { GuardError } from "./guard-errors";
 import { createSession } from "./session";
 import { buildServer } from "./server";
 import { DocRegistry, MemTemplateStore, deckChangedPayload, type HostContext } from "./host-core";
+import { FocusStore } from "./host-focus";
 import { mintToken, admitRequest, TAURI_WEBVIEW_ORIGINS, DEV_BROWSER_ORIGINS, type SecurityConfig, type ClientRole } from "./host-security";
 import { writeHostJson, clearHostJson, type HostHandshake } from "./host-json";
 import { createFileMetricsRecorder } from "./metrics-sink";
@@ -91,6 +92,8 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
   // ONE template store shared across connections: the gui-role client uploads the master registry
   // (register_templates), AI-role clients read it (list_templates / use_template). S2 増分2.
   const templates = new MemTemplateStore();
+  // #847 (ADR-0042 D3): ONE selection store — the GUI connection reports into it, AI connections read it.
+  const focus = new FocusStore();
   const conns = new Map<string, Conn>(); // mcpSessionId → connection
   const activeByConn = new Map<string, string>(); // mcpSessionId → active docId
 
@@ -134,6 +137,7 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
     admitCall: aiClient ? admitCall : undefined,
     approvals: aiClient ? undefined : approvals,
     templates,
+    focus,
     onMutated: (entry, _tool, opId, changedIndices) => broadcast("deckChanged", deckChangedPayload(entry, opId, aiClient ? "ai" : "gui", changedIndices)),
     // #616: deck unchanged, template replaced → the SAME deckChanged with templateChanged:true (案 A: no new notification).
     onTemplateChanged: (entry) => broadcast("deckChanged", deckChangedPayload(entry, undefined, aiClient ? "ai" : "gui", undefined, { templateName: entry.session.meta.templateName })),

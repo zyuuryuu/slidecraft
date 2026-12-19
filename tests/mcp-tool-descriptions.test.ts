@@ -68,7 +68,10 @@ const HOT_CHAR_LIMIT = 7999;
 // #727（ADR-0040 D1/D3: AI クライアントの承認と seed の受け渡し）で GUI 専用ツール 5 本を追加・意図したツール面の拡張。
 // collab-gui だけに出す（AI・solo の tools/list は不変＝LLM の固定費は増えない）。説明文は 1 句に抑え、
 // 増分 +1,561 字はほぼ SDK の inputSchema 固定部分。全体 19,068 → 20,629 字。宣言して上限を実測値に更新。
-const ALL_CHAR_LIMIT = 20629;
+// #847（ADR-0042 D3「選択の共有」）: GUI 専用 report_focus と協働の get_user_focus を追加・意図したツール面の拡張。
+// AI の tools/list に増えるのは get_user_focus 1 本（引数なし・説明文 1 文）。全体 20,629 → 21,178 字（+549、うち
+// report_focus の inputSchema が約 250 字）。宣言して上限を実測値に更新。
+const ALL_CHAR_LIMIT = 21178;
 
 type Tool = { name: string; description?: string; inputSchema: Record<string, unknown> };
 type CallRes = { content: Array<{ text?: string }>; isError?: boolean };
