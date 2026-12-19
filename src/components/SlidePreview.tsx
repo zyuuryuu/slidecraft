@@ -238,6 +238,11 @@ function renderDeco(d: DecoRect, key: string, scale: number): React.ReactNode {
       </svg>
     );
   }
+  if (d.prst && DECO_POLYGONS[d.prst] && d.gradient && !d.border) {
+    // グラデーションの多角形: SVG の単色に落とさず、同じ頂点の clip-path で CSS グラデーションを塗る（PPTX と同じ見た目）。
+    const clipPath = `polygon(${DECO_POLYGONS[d.prst].trim().split(/\s+/).map((pt) => pt.split(",").map((v) => `${v}%`).join(" ")).join(", ")})`;
+    return <div key={key} style={{ ...pos, transform: flipTransform, clipPath, backgroundImage: d.gradient }} />;
+  }
   if (d.prst && DECO_POLYGONS[d.prst]) {
     return (
       <svg key={key} style={{ ...pos, transform: flipTransform }} viewBox="0 0 100 100" preserveAspectRatio="none">

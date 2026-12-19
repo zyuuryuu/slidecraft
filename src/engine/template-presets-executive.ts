@@ -67,22 +67,29 @@ export const EXECUTIVE_PRESET: StylePreset = Object.freeze({
   ]),
   density: Object.freeze({ bodyPt: 20, marginIn: 1.0, maxBodyLines: 3, maxLineChars: 45 }),
   chrome: "card",
+  // 面のグラデーション（2026-12-19 オーナー依頼）。表紙・章扉は右下に光だまりのある放射、本文の地は上から沈む線形、
+  // カードは上辺をわずかに明るく（光が上から当たる）。
+  surfaces: Object.freeze({
+    dark: { radial: { cx: 0.78, cy: 0.72 }, stops: [{ pos: 0, color: "34343C" }, { pos: 45, color: "1B1B20" }, { pos: 100, color: "0D0D10" }] },
+    content: { angle: 90, stops: [{ pos: 0, color: "1B1B20" }, { pos: 100, color: "0F0F12" }] },
+    card: { angle: 90, stops: [{ pos: 0, color: "2F2F36" }, { pos: 100, color: "232328" }] },
+  }),
   decos: Object.freeze({
     // 表紙: 左に金の縦線、右下に大きな円（カード色）と小さな金の円
     "Title.1Title.Single": [
-      { x: 1.0, y: 1.5, w: 0.08, h: 4.0, color: "accent" },
-      { x: 9.3, y: 3.6, w: 5.6, h: 5.6, color: "canvas", shape: "ellipse" },
-      { x: 11.6, y: 2.9, w: 0.7, h: 0.7, color: "accent", shape: "ellipse" },
+      { x: 1.0, y: 1.5, w: 0.08, h: 4.0, color: "accent", gradient: { angle: 90, stops: [{ pos: 0, color: "F4C770" }, { pos: 100, color: "C98A26" }] } },
+      { x: 9.3, y: 3.6, w: 5.6, h: 5.6, color: "canvas", shape: "ellipse", gradient: { radial: { cx: 0.35, cy: 0.3 }, stops: [{ pos: 0, color: "3A3A42" }, { pos: 100, color: "1E1E23" }] } },
+      { x: 11.6, y: 2.9, w: 0.7, h: 0.7, color: "accent", shape: "ellipse", gradient: { radial: { cx: 0.35, cy: 0.3 }, stops: [{ pos: 0, color: "F4C770" }, { pos: 100, color: "C98A26" }] } },
     ],
     "Title.1Title.Single+1Meta": [{ x: 1.0, y: 1.2, w: 0.08, h: 4.0, color: "accent" }],
     "Title.1Title.Single+1Summary": [{ x: 1.0, y: 1.15, w: 0.08, h: 4.4, color: "accent" }],
     "Statement.1Message.Single": [{ x: 1.0, y: 1.2, w: 1.0, h: 0.08, color: "accent" }],
     // 章扉: 右に大きなカード色の円＋金の円
     "Section.1Title.Single": [
-      { x: 8.9, y: -1.4, w: 6.2, h: 6.2, color: "canvas", shape: "ellipse" },
-      { x: 9.4, y: 4.6, w: 1.1, h: 1.1, color: "accent", shape: "ellipse" },
+      { x: 8.9, y: -1.4, w: 6.2, h: 6.2, color: "canvas", shape: "ellipse", gradient: { radial: { cx: 0.35, cy: 0.7 }, stops: [{ pos: 0, color: "3A3A42" }, { pos: 100, color: "1E1E23" }] } },
+      { x: 9.4, y: 4.6, w: 1.1, h: 1.1, color: "accent", shape: "ellipse", gradient: { radial: { cx: 0.35, cy: 0.3 }, stops: [{ pos: 0, color: "F4C770" }, { pos: 100, color: "C98A26" }] } },
     ],
-    "SectionNav.1TitleList.Single": [{ x: 11.1, y: 4.9, w: 3.6, h: 3.6, color: "canvas", shape: "ellipse" }],
+    "SectionNav.1TitleList.Single": [{ x: 11.1, y: 4.9, w: 3.6, h: 3.6, color: "canvas", shape: "ellipse", gradient: { radial: { cx: 0.35, cy: 0.3 }, stops: [{ pos: 0, color: "3A3A42" }, { pos: 100, color: "1E1E23" }] } }],
     "Closing.1Ask+1Decision": [{ x: 1.0, y: 0.75, w: 1.0, h: 0.08, color: "accent" }], // 見出し（y=1.0）の上
     "Closing.1Steps.Single+1Notes": [{ x: 1.0, y: 1.05, w: 1.0, h: 0.08, color: "accent" }],
   }),
