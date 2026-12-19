@@ -70,7 +70,7 @@
 
 ## 内蔵AI（llamafile）
 
-- **AI 接続設定を簡素化（上級者向けは「詳細」1 つに）** — 候補数・Base URL の手入力・ローカル限定を LocalOnlyToggle の折りたたみにまとめ、Base URL は Custom とモデル一覧の取得失敗時だけ見せる。新しい設定は足さない（ADR-0042 D1） （#823・2026-12-19）
+- **AI 接続設定を簡素化（上級者向けは「詳細」1 つに）** — 候補数・Base URL の手入力・ローカル限定を LocalOnlyToggle の折りたたみにまとめ、Base URL は Custom とモデル一覧の取得失敗時だけ見せる。新しい設定は足さない（ADR-0042 D1） （#823・PR #882・2026-12-19）
 - **内蔵オフライン AI ランタイム＋環境適応モデルティア** — llamafile サイドカー（local_ai.rs：free-port spawn＋/health poll＋crash-fast＋async）を desktop 既定 provider に、重みは pinned-URL＋SHA256 自動DL（一致時のみ atomic rename）、model_tier.rs が RAM/コアを probe し phi-3.5-mini / granite-4.1-8b を選択、`stage-llamafile.mjs` で env-free 配布 （ADR-0017・2026-07）
 - **編集出力サニタイザ floor ＋ tier 既定モデル配線** — 小モデル向け出力 floor と環境適応モデル選択ポリシー（core）を tier 既定に配線 （PR #68・2026-07-05）
 - **起動タイムアウト修正＋ローカルモデル限定トグル退避** — オフライン AI 起動タイムアウトを修正、ローカルモデル限定トグルを上級設定へ退避 （PR #67・2026-07-05）
