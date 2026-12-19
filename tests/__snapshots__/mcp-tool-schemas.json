@@ -335,6 +335,26 @@
     "type": "object",
     "properties": {}
   },
+  "get_image_grid": {
+    "type": "object",
+    "properties": {
+      "index": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      },
+      "image": {
+        "type": "number"
+      },
+      "docId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "index"
+    ],
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  },
   "get_project_info": {
     "type": "object",
     "properties": {
@@ -827,6 +847,51 @@
     "required": [
       "index",
       "markdown"
+    ],
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "snap_mark": {
+    "type": "object",
+    "properties": {
+      "index": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      },
+      "image": {
+        "type": "number"
+      },
+      "x": {
+        "type": "number"
+      },
+      "y": {
+        "type": "number"
+      },
+      "shape": {
+        "type": "string",
+        "enum": [
+          "rect",
+          "circle"
+        ]
+      },
+      "label": {
+        "type": "string"
+      },
+      "prefer": {
+        "type": "string",
+        "enum": [
+          "part",
+          "text"
+        ]
+      },
+      "docId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "index",
+      "x",
+      "y"
     ],
     "$schema": "http://json-schema.org/draft-07/schema#"
   },

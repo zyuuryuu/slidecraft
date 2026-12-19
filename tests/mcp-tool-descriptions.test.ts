@@ -71,7 +71,10 @@ const HOT_CHAR_LIMIT = 7999;
 // #847（ADR-0042 D3「選択の共有」）: GUI 専用 report_focus と協働の get_user_focus を追加・意図したツール面の拡張。
 // AI の tools/list に増えるのは get_user_focus 1 本（引数なし・説明文 1 文）。全体 20,629 → 21,178 字（+549、うち
 // report_focus の inputSchema が約 250 字）。宣言して上限を実測値に更新。
-const ALL_CHAR_LIMIT = 21178;
+// #858 段 3（get_image_grid / snap_mark 追加・意図したツール面の拡張。説明文は 1 句、引数の説明は prefer だけに
+// 絞り、使い方は docs/mcp-server.md と執筆ガイドへ）で全体 21,178 → 22,290 字（+1,112 字・うち約 400 字は SDK の固定部分）。
+// ホット 16 本は不変。宣言して上限を実測値に更新。
+const ALL_CHAR_LIMIT = 22290;
 
 type Tool = { name: string; description?: string; inputSchema: Record<string, unknown> };
 type CallRes = { content: Array<{ text?: string }>; isError?: boolean };
