@@ -8,17 +8,47 @@
 import { computeColumnWidthsEmu, computeNumericColumns, TABLE_CELL } from "./table-layout";
 import { parseInline } from "./md-inline";
 import { segmentToRun, type LinkResolver } from "./md-to-ooxml";
+import { luminance } from "./ooxml-resolve";
 
 const EMU = (inches: number) => Math.round(inches * 914400);
 
-// Hex colours (no #). Header = navy fill / white bold; body = white or banded / dark text.
-const HEADER_FILL = "1E2761";
+// Hex colours (no #). Header = the theme's accent1 / readable lt1 or dk1, bold (#869); body = white or banded / dark text.
+const HEADER_FILL = "1E2761"; // テーマ色が読めない入力の従来色
 const HEADER_TEXT = "FFFFFF";
 const BODY_TEXT = "1E293B";
 const BAND_FILL = "F1F4F9";
 const BORDER = "C8D0DC";
 // Cell font size in 1/100 pt — from TABLE_CELL, the metrics the overflow estimate also reads (#436).
 const SZ = TABLE_CELL.fontPt * 100;
+
+/** 表のヘッダの色（#869）。PPTX はテーマ参照（fillScheme / textScheme があれば schemeClr）で書き、プレビューは
+ *  fill / text の解決済みの色で描く（同じ関数・R8）。 */
+export interface TableHeaderColors {
+  fill: string;
+  text: string;
+  fillScheme?: "accent1";
+  textScheme?: "lt1" | "dk1";
+}
+
+const contrast = (a: string, b: string): number => {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+};
+
+/** 塗り＝テーマの accent1。文字＝lt1 が塗りに対し 4.5:1 以上なら lt1、そうでなければ lt1 と dk1 の比の高い方。
+ *  accent1 が無い（テーマを読めない）ときは従来の紺／白。 */
+export function tableHeaderColors(theme: Readonly<Record<string, string>> | undefined): TableHeaderColors {
+  const fill = theme?.accent1;
+  if (!fill) return { fill: HEADER_FILL, text: HEADER_TEXT };
+  const lt1 = theme.lt1 ?? "FFFFFF";
+  const dk1 = theme.dk1 ?? "000000";
+  const useLt = contrast(fill, lt1) >= 4.5 || contrast(fill, lt1) >= contrast(fill, dk1);
+  return { fill, text: useLt ? lt1 : dk1, fillScheme: "accent1", textScheme: useLt ? "lt1" : "dk1" };
+}
+
+const LEGACY_HEADER: TableHeaderColors = { fill: HEADER_FILL, text: HEADER_TEXT };
+const solid = (hex: string, scheme?: string) =>
+  `<a:solidFill>${scheme ? `<a:schemeClr val="${scheme}"/>` : `<a:srgbClr val="${hex}"/>`}</a:solidFill>`;
 
 function border(tag: string): string {
   return `<a:${tag} w="6350" cap="flat"><a:solidFill><a:srgbClr val="${BORDER}"/></a:solidFill></a:${tag}>`;
@@ -27,14 +57,14 @@ function border(tag: string): string {
 /** A cell's text runs through the shared inline parser (#395, R8 — md-inline.ts): `rows` keep the
  *  markdown source, formatting is applied here at render time, so no schema change and a trivially
  *  stable round-trip. A markup-free cell yields ONE plain segment → the same single run as before. */
-function cellXml(text: string, isHeader: boolean, band: boolean, rightAlign: boolean, link?: LinkResolver): string {
-  const color = isHeader ? HEADER_TEXT : BODY_TEXT;
-  const fill = isHeader ? HEADER_FILL : band ? BAND_FILL : "FFFFFF";
+function cellXml(text: string, isHeader: boolean, band: boolean, rightAlign: boolean, head: TableHeaderColors, link?: LinkResolver): string {
+  const colorXml = isHeader ? solid(head.text, head.textScheme) : solid(BODY_TEXT);
+  const fillXml = isHeader ? solid(head.fill, head.fillScheme) : solid(band ? BAND_FILL : "FFFFFF");
   const pPr = rightAlign ? `<a:pPr algn="r"/>` : "";
   const style = {
     baseAttrs: [`lang="en-US"`, `sz="${SZ}"`],
     bold: isHeader,
-    fillXml: `<a:solidFill><a:srgbClr val="${color}"/></a:solidFill>`,
+    fillXml: colorXml,
     link,
   };
   const run = text
@@ -44,7 +74,7 @@ function cellXml(text: string, isHeader: boolean, band: boolean, rightAlign: boo
     `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p>${pPr}${run}</a:p></a:txBody>` +
     `<a:tcPr marL="${TABLE_CELL.marLREmu}" marR="${TABLE_CELL.marLREmu}" marT="${TABLE_CELL.marTBEmu}" marB="${TABLE_CELL.marTBEmu}" anchor="ctr">` +
     border("lnL") + border("lnR") + border("lnT") + border("lnB") +
-    `<a:solidFill><a:srgbClr val="${fill}"/></a:solidFill></a:tcPr></a:tc>`
+    `${fillXml}</a:tcPr></a:tc>`
   );
 }
 
@@ -56,6 +86,7 @@ export function tableGraphicFrameXml(
   box: { x: number; y: number; w: number; h: number },
   id: number,
   link?: LinkResolver,
+  head: TableHeaderColors = LEGACY_HEADER, // #869: tableHeaderColors(template.themeColors)
 ): string {
   const ncol = Math.max(1, ...rows.map((r) => r.length));
   const colWidths = computeColumnWidthsEmu(rows, box.w);
@@ -66,7 +97,7 @@ export function tableGraphicFrameXml(
     .map((r, ri) => {
       const isHeader = header && ri === 0;
       const cells = Array.from({ length: ncol }, (_, ci) =>
-        cellXml(r[ci] ?? "", isHeader, !isHeader && ri % 2 === 0, numericCols[ci], link),
+        cellXml(r[ci] ?? "", isHeader, !isHeader && ri % 2 === 0, numericCols[ci], head, link),
       ).join("");
       return `<a:tr h="${rowH}">${cells}</a:tr>`;
     })

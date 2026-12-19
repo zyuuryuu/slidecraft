@@ -18,6 +18,7 @@ import { bindContentByRole } from "../engine/placeholder-binding";
 import { planFieldRescue, applyFieldRescue } from "../engine/field-rescue";
 import { FieldNoteLayer } from "./FieldNoteLayer";
 import { computeColumnWidthsEmu, computeNumericColumns, TABLE_CELL, TABLE_CELL_IN } from "../engine/table-layout";
+import { tableHeaderColors } from "../engine/table-ooxml";
 import { imagePlaceholder, imageRect, figureAt, figureRegions } from "../engine/visual-placement";
 import { isGroupedLayout, expandGroups, groupCellOverlay } from "../engine/group-binding";
 import { isGroupedSlide } from "../engine/slide-markers";
@@ -478,6 +479,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
           const colWidthsEmu = computeColumnWidthsEmu(t.rows, s.w);
           const totalEmu = colWidthsEmu.reduce((a, b) => a + b, 0);
           const numericCols = computeNumericColumns(t.rows, t.header);
+          const head = tableHeaderColors(themeColors); // #869: PPTX と同じ色（R8）
           return (
             <div
               key={`table-${ph.idx}`}
@@ -519,8 +521,8 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
                             style={{
                               border: "1px solid #C8D0DC",
                               padding: `${TABLE_CELL_IN.padTB * scale}px ${TABLE_CELL_IN.padLR * scale}px`,
-                              background: isHeader ? "#1E2761" : band ? "#F1F4F9" : "#FFFFFF",
-                              color: isHeader ? "#FFFFFF" : "#1E293B",
+                              background: isHeader ? `#${head.fill}` : band ? "#F1F4F9" : "#FFFFFF",
+                              color: isHeader ? `#${head.text}` : "#1E293B",
                               fontWeight: isHeader ? 700 : 400,
                               textAlign: numericCols[ci] ? "right" : "left",
                               wordBreak: "break-word",
