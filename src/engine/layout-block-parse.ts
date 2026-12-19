@@ -124,7 +124,7 @@ export function parseStyle(src: string, issues: LIssue[]): LStyle {
     if (!ok) {
       const colorish = /color|background|border/.test(prop) && /#|rgb|hsl/.test(lower);
       issues.push(colorish
-        ? { code: "color", message: `色はテーマの値（var(--accent1) など）だけ使えます: ${prop}: ${val}` }
+        ? { code: "color", message: `色はテーマの値（var(--accent1) など）と、それを white・black に寄せた color-mix だけ使えます: ${prop}: ${val}` }
         : { code: "css", message: `使えない CSS です（無視しました）: ${prop}: ${val}` });
     }
   }
