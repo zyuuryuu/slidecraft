@@ -519,10 +519,10 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
                           <td
                             key={ci}
                             style={{
-                              border: "1px solid #C8D0DC",
+                              border: `1px solid #${head.body?.border ?? "C8D0DC"}`,
                               padding: `${TABLE_CELL_IN.padTB * scale}px ${TABLE_CELL_IN.padLR * scale}px`,
-                              background: isHeader ? `#${head.fill}` : band ? "#F1F4F9" : "#FFFFFF",
-                              color: isHeader ? `#${head.text}` : "#1E293B",
+                              background: `#${isHeader ? head.fill : band ? head.body?.band ?? "F1F4F9" : head.body?.fill ?? "FFFFFF"}`,
+                              color: `#${isHeader ? head.text : head.body?.text ?? "1E293B"}`,
                               fontWeight: isHeader ? 700 : 400,
                               textAlign: numericCols[ci] ? "right" : "left",
                               wordBreak: "break-word",
