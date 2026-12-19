@@ -46,10 +46,15 @@ export interface LayoutPhDef {
   role?: PlaceholderRole;
 }
 
+/** #835: 装飾に使える図形（OOXML の prstGeom 名）。どれもプレビュー（SlidePreview の楕円・DECO_POLYGONS）が描ける形だけ。 */
+export const DECO_SHAPES = ["ellipse", "triangle", "rtTriangle", "parallelogram", "diamond", "chevron", "homePlate"] as const;
+export type DecoShape = (typeof DECO_SHAPES)[number];
+
 export interface LayoutDecoDef {
   x: number; y: number; w: number; h: number; // inches
   color: PaletteKey;
   radius?: number; // corner radius (inches)
+  shape?: DecoShape; // #835: 楕円・三角形など。省略時は四角（radius があれば角丸）
 }
 
 export interface LayoutDef {
@@ -57,6 +62,7 @@ export interface LayoutDef {
   family: "dark" | "light"; // dark=background 塗り / light=canvas 塗り＋ヘッダーバー
   bg?: PaletteKey; // 背景色の上書き（色面の章扉・ダーク表紙。#594）。省略時は family 由来
   decos?: LayoutDecoDef[]; // family 由来の自動装飾に追加する固有装飾
+  noBand?: boolean; // #835: light 系でもヘッダーバーを描かない（デザインの型 editorial/sidebar/card が自前で体裁を持つ）
   placeholders: LayoutPhDef[];
 }
 

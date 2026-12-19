@@ -100,6 +100,9 @@ export const TOOL_PROFILES: Record<string, readonly McpProfile[]> = {
   load_client_grants: GUI,
   revoke_client_approval: GUI,
   report_seed: GUI,
+  // #847（ADR-0042 D3）: GUI が選択を報告し（GUI 専用）、AI が読む（協働のみ — solo には GUI が無い）
+  report_focus: GUI,
+  get_user_focus: COLLAB,
   // テンプレ派生（#568 段 3 / #570 段 3）— doc のテンプレを派生に差し替える。collab では GUI へ同期する（#616）。
   augment_template: ALL,
   adjust_template: ALL,

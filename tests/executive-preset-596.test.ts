@@ -104,6 +104,12 @@ describe("EXECUTIVE_PRESET — 構成（ダーク・accent 1 色・本文 20pt�
       "Title.1Title.Single", "Statement.1Message.Single", "Content.1Body.Single", "Content.1Body.Single+1Callout",
       "KPI.1Value.Single", "KPI.3Value.Equal", "Compare.2Option.Versus", "Process.3Step.Sequential",
       "Column.2Body.Equal", "Column.3Body.Equal", "Section.1Title.Single", "SectionNav.1TitleList.Single", "Closing.1Ask+1Decision",
+      // #837 で追加（旧 13 枚の後ろ＝同点時の選択は旧と同じ）
+      "Title.1Title.Single+1Meta", "Title.1Title.Single+1Summary", "Summary.1Agenda.Single",
+      "Content.1Body.Single+1Notes", "Content.1Body.Single+1Source", "Content.1Body.Single+1Kicker",
+      "Column.2Body.MainSub", "Summary.2Block.Equal", "KPI.2Value.Equal", "KPI.4Value.Grid", "Process.4Step.Sequential",
+      "Table.1Table.Single+1Source", "Table.1Table.Single+1Notes", "Chart.1Chart.Single", "Chart.1Chart.Single+1Analysis",
+      "Chart.2Chart.Equal", "Media.1Body+1Image", "Closing.1Steps.Single+1Notes",
     ]);
     expect(BUILTIN_LAYOUTS.map((d) => d.name)).not.toContain("Closing.1Ask+1Decision");
     expect(PRESET_LIBRARY.map((d) => d.name)).toContain("Closing.1Ask+1Decision");
