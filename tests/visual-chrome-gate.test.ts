@@ -24,9 +24,10 @@ import { bodyPlaceholders, nthBody, imagePlaceholder, unboundVisuals } from "../
 import { generatePptx } from "../src/engine/placeholder-filler";
 import type { SlideIR, DeckIR } from "../src/engine/slide-schema";
 
-const pub = (p: string) => resolve(__dirname, "../public/templates/slide", p);
-const KOUBUN = pub("配布資料_公文書高密度_TemplateOnly.pptx");
-const MAGAZINE = pub("ビジュアルデッキ_マガジン_TemplateOnly.pptx");
+// #842 で出荷版は生成テンプレに作り直した。#124 の確認は旧手作り版（fixture）で行う。
+const KOUBUN = resolve(__dirname, "fixtures/templates/配布資料_公文書高密度_旧手作り_TemplateOnly.pptx");
+// #839 で出荷版は生成テンプレに作り直した。#124 の確認は旧手作り版（fixture）で行う。
+const MAGAZINE = resolve(__dirname, "fixtures/templates/ビジュアルデッキ_マガジン_旧手作り_TemplateOnly.pptx");
 
 const st = (o: Partial<{ x: number; y: number; w: number; h: number; fontSize: number }> = {}) =>
   ({ x: 0, y: 0, w: 5, h: 3, fontSize: 14, fontColor: "000000", fontName: "", bold: false, align: "l", bulletChar: "", ...o }) as never;

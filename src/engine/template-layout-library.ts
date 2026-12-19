@@ -50,11 +50,25 @@ export interface LayoutPhDef {
 export const DECO_SHAPES = ["ellipse", "triangle", "rtTriangle", "parallelogram", "diamond", "chevron", "homePlate"] as const;
 export type DecoShape = (typeof DECO_SHAPES)[number];
 
+/**
+ * グラデーション塗り（PowerPoint の <a:gradFill>。2026-12-19 オーナー依頼「背景をもっとプロっぽく」）。
+ * 色はパレットのキーか 6 桁の 16 進。停止位置 pos は 0〜100（%）。angle は線形の向き（度・OOXML と同じく
+ * 3 時の方向から時計回り。90＝上→下）。radial があれば放射（中心 cx, cy は 0〜1）で、angle は使わない。
+ * 書き出しは template-gradient.ts、プレビュー用の読み戻しは ooxml-fill.ts の gradFillCss（R8）。
+ */
+export interface GradientDef {
+  stops: ReadonlyArray<{ pos: number; color: PaletteKey | string }>;
+  angle?: number;
+  radial?: { cx: number; cy: number };
+}
+
 export interface LayoutDecoDef {
   x: number; y: number; w: number; h: number; // inches
-  color: PaletteKey;
+  color: PaletteKey; // 単色の塗り。gradient があればそちらで塗る（読み戻しの単色の代わり＝最初の停止色）
   radius?: number; // corner radius (inches)
   shape?: DecoShape; // #835: 楕円・三角形など。省略時は四角（radius があれば角丸）
+  gradient?: GradientDef;
+  kind?: "panel" | "card"; // デザインの型（template-chrome）が置いた面。プリセットの面のグラデーションの対象
 }
 
 export interface LayoutDef {
@@ -63,6 +77,7 @@ export interface LayoutDef {
   bg?: PaletteKey; // 背景色の上書き（色面の章扉・ダーク表紙。#594）。省略時は family 由来
   decos?: LayoutDecoDef[]; // family 由来の自動装飾に追加する固有装飾
   noBand?: boolean; // #835: light 系でもヘッダーバーを描かない（デザインの型 editorial/sidebar/card が自前で体裁を持つ）
+  bgGradient?: GradientDef; // 地のグラデーション（<p:bg> の gradFill）。bg（単色）より優先
   placeholders: LayoutPhDef[];
 }
 

@@ -26,8 +26,8 @@ import { generatePptx } from "../src/engine/placeholder-filler";
 import type { DeckIR } from "../src/engine/slide-schema";
 
 const NEW_LAYOUT = "13_本文（1カラム）";
-const SHIPPED = resolve(__dirname, "../public/templates/slide/ビジュアルデッキ_マガジン_TemplateOnly.pptx");
-const FIXTURE = resolve(__dirname, "fixtures/templates/ビジュアルデッキ_マガジン_全レイアウト見本.pptx");
+const SHIPPED = resolve(__dirname, "fixtures/templates/ビジュアルデッキ_マガジン_旧手作り_TemplateOnly.pptx");
+const FIXTURE = resolve(__dirname, "fixtures/templates/ビジュアルデッキ_マガジン_旧手作り_全レイアウト見本.pptx");
 
 const FIVE_BULLETS = "# 表紙\n\n---\n\n# 提案の要点\n\n- 現状の課題を整理する\n- 解決策の全体像を示す\n- 導入の段取りを決める\n- 費用対効果を見積もる\n- 次の打ち手を合意する\n";
 const DIAGRAM =

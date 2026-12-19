@@ -24,7 +24,7 @@ import { titleFontPt } from "./title-fit";
 import { paintToShapeXml, renumberShapeIds } from "./pptx-writer";
 import type { ChartsMode } from "./pptx-native-chart";
 import { nativeChartPartsForYaml, writeNativeChart, maxChartNumber, XLSX_CT, CHART_REL_ID, type NativeChartParts } from "./pptx-native-chart-parts";
-import { tableGraphicFrameXml } from "./table-ooxml";
+import { tableGraphicFrameXml, tableHeaderColors, type TableHeaderColors } from "./table-ooxml";
 import { notesSlideXml, notesSlideRels, notesMasterXml, notesMasterRels, NOTES_SLIDE_CT, NOTES_MASTER_CT, NOTES_FIRST_LINK_RID } from "./notes-ooxml";
 import { materializeDerivedSlides, sectionFooterFor } from "./deck-sections";
 import { midnightExecutive } from "./theme";
@@ -91,6 +91,7 @@ async function buildSlideXml(
   sectionFooterText: string | null = null,
   charts: ChartsMode = "shapes", // #554: "native" → pie/xychart/radar as a native chart (else shapes)
   fonts?: DiagramFonts, // #605: the template's diagram typefaces (diagramFontsFor) — else Midnight's
+  tableHead?: TableHeaderColors, // #869: table header colors from the template theme (tableHeaderColors)
 ): Promise<{ xml: string; media: SlideMedia[]; linkRels: string; charts: { parts: NativeChartParts; relId: string }[]; figures: ("native" | "shapes")[] }> {
   // Bind content to placeholders BY ROLE (not idx) via the SHARED binding — the SAME function the
   // live preview uses, so export and preview can't diverge (WYSIWYG), and any template's idx
@@ -190,7 +191,7 @@ async function buildSlideXml(
 
   // Native tables (each fills its body region; editable in PowerPoint).
   for (const t of fig.tables) {
-    shapes += tableGraphicFrameXml(t.table.rows, t.table.header, t.box, id, links.rIdFor);
+    shapes += tableGraphicFrameXml(t.table.rows, t.table.header, t.box, id, links.rIdFor, tableHead);
     id++;
   }
 
@@ -344,7 +345,7 @@ export async function generatePptx(
     }
 
     // Build slide XML
-    const built = await buildSlideXml(layout, slide, sectionFooterFor(deck, i), opts.charts, diagramFontsFor(template.themeFonts));
+    const built = await buildSlideXml(layout, slide, sectionFooterFor(deck, i), opts.charts, diagramFontsFor(template.themeFonts), tableHeaderColors(template.themeColors));
     const slideXml = built.xml;
     for (const f of built.figures) opts.onFigure?.(f);
     let linkRels = built.linkRels;

@@ -19,6 +19,7 @@ import { writeTemplate, MIDNIGHT_PALETTE, MASTER_BODY_PT, SLIDE_W, type Template
 import { adjustTemplate, PRESET_BODY_MAX_PT, type TemplateAdjustRecipe } from "./template-adjust";
 import { withStyleDensityMeta, hasDensityTargets, type StyleDensity } from "./style-meta";
 import { applyChrome, type Chrome } from "./template-chrome";
+import { applySurfaces, type PresetSurfaces } from "./template-surfaces";
 import type { LayoutDecoDef, LayoutPhDef } from "./template-layout-library";
 
 export type { StyleDensity } from "./style-meta";
@@ -40,10 +41,13 @@ export interface StylePreset {
   // #838: レイアウト名ごとの上書き（背景色・枠の位置や色）。装飾と文字が重ならないよう枠を狭める等に使う。
   // 枠は名前で引き、位置・大きさ・色・書体サイズだけを変える（名前・idx・type・役割は変えない）。
   overrides?: Readonly<Record<string, LayoutOverride>>;
+  // 面のグラデーション（地・色帯・カード）。全レイアウトに同じ規則で掛ける（template-surfaces.ts）。
+  surfaces?: PresetSurfaces;
 }
 
 export interface LayoutOverride {
   bg?: LayoutDef["bg"];
+  bgGradient?: LayoutDef["bgGradient"];
   placeholders?: Readonly<Record<string, Partial<Pick<LayoutPhDef, "x" | "y" | "w" | "h" | "fontSize" | "color" | "align">>>>;
 }
 
@@ -52,7 +56,7 @@ function withOverride(def: LayoutDef, o: LayoutOverride | undefined): LayoutDef 
   if (!o) return def;
   const phs = o.placeholders ?? {};
   for (const n of Object.keys(phs)) if (!def.placeholders.some((p) => p.name === n)) throw new Error(`override: "${def.name}" has no placeholder "${n}"`);
-  return { ...def, ...(o.bg ? { bg: o.bg } : {}), placeholders: def.placeholders.map((p) => (phs[p.name] ? { ...p, ...phs[p.name] } : p)) };
+  return { ...def, ...(o.bg ? { bg: o.bg } : {}), ...(o.bgGradient ? { bgGradient: o.bgGradient } : {}), placeholders: def.placeholders.map((p) => (phs[p.name] ? { ...p, ...phs[p.name] } : p)) };
 }
 
 /** プリセットが名前で引けるレイアウト全体: 内蔵（BUILTIN_LAYOUTS）＋プリセット専用（PRESET_LAYOUTS・#595〜）。 */
@@ -97,7 +101,7 @@ export function presetToSpec(preset: StylePreset, library: readonly LayoutDef[] 
     if (!def) throw new Error(`StylePreset "${preset.name}": unknown layout "${name}"`);
     const shaped = withOverride(applyChrome(withHorizontalMargin(def, preset.density.marginIn), preset.chrome ?? "band"), preset.overrides?.[name]);
     const extra = preset.decos?.[name];
-    return extra?.length ? { ...shaped, decos: [...(shaped.decos ?? []), ...extra] } : shaped;
+    return applySurfaces(extra?.length ? { ...shaped, decos: [...(shaped.decos ?? []), ...extra] } : shaped, preset.surfaces);
   });
   return { name: preset.name, fonts: { ...preset.fonts }, palette: { ...preset.palette }, layouts, ...(preset.flatContent ? { flatContent: true } : {}) };
 }
@@ -122,6 +126,9 @@ export async function writePresetTemplate(preset: StylePreset, library?: readonl
 
 // セールスピッチ「Pitch」（#595・#838 で作り直し）は template-presets-pitch.ts。
 export { PITCH_PRESET } from "./template-presets-pitch";
+export { MAGAZINE_PRESET } from "./template-presets-magazine";
+export { TECHREPORT_PRESET } from "./template-presets-techreport";
+export { HANDOUT_PRESET } from "./template-presets-handout";
 export { EXECUTIVE_PRESET } from "./template-presets-executive";
 
 export { CAMPAIGN_PRESET } from "./template-presets-campaign";

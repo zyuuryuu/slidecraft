@@ -26,16 +26,20 @@ import { bodyPlaceholders } from "../src/engine/visual-placement";
 import type { SlideIR } from "../src/engine/slide-schema";
 
 // #117（統括裁定 C）: Midnight は出荷物でなく入力サンプル（samples/templates/）に移った — 走査対象は縮めずパスだけ追随。
-const pub = (p: string) => resolve(__dirname, p.startsWith("Midnight_") ? "../samples/templates" : "../public/templates/slide", p);
+// #839/#841: 出荷版のマガジン・技術報告は生成テンプレに作り直した。手作り版（「_旧手作り_」）は tests/fixtures に残る。
+const pub = (p: string) =>
+  resolve(__dirname, p.startsWith("Midnight_") ? "../samples/templates" : p.includes("_旧手作り_") ? "fixtures/templates" : "../public/templates/slide", p);
 // The 3 shipped masters + the Midnight input sample (all git-tracked). The invariant is fixed across ALL of them.
 const BUNDLED = [
   "Midnight_Executive_30_TemplateOnly.pptx",
   "技術報告_スタンダード水色_TemplateOnly.pptx",
+  "技術報告_スタンダード水色_旧手作り_TemplateOnly.pptx",
   "ビジュアルデッキ_マガジン_TemplateOnly.pptx",
   "配布資料_公文書高密度_TemplateOnly.pptx",
+  "配布資料_公文書高密度_旧手作り_TemplateOnly.pptx",
 ];
 // Masters that carry NO chrome∧role=body placeholder ⇒ the gate is a no-op ⇒ byte-identical.
-const HEALTHY = ["Midnight_Executive_30_TemplateOnly.pptx", "技術報告_スタンダード水色_TemplateOnly.pptx"];
+const HEALTHY = ["Midnight_Executive_30_TemplateOnly.pptx", "技術報告_スタンダード水色_旧手作り_TemplateOnly.pptx"];
 
 const load = async (name: string): Promise<{ tpl: TemplateData; catalog: LayoutCatalog }> => {
   const tpl = await loadTemplate(readFileSync(pub(name)));
@@ -81,8 +85,8 @@ describe("#127 配布資料_公文書高密度 05_比較表 は 技術報告 版
   let koubun: LayoutCatalog;
   let gihou: LayoutCatalog;
   beforeAll(async () => {
-    koubun = (await load("配布資料_公文書高密度_TemplateOnly.pptx")).catalog;
-    gihou = (await load("技術報告_スタンダード水色_TemplateOnly.pptx")).catalog;
+    koubun = (await load("配布資料_公文書高密度_旧手作り_TemplateOnly.pptx")).catalog;
+    gihou = (await load("技術報告_スタンダード水色_旧手作り_TemplateOnly.pptx")).catalog;
   });
 
   it("公文書 05_比較表: bodyCount 0・role section（chrome 帯だけ＝実 body ゼロ）", () => {
@@ -109,7 +113,7 @@ describe("#127 配布資料_公文書高密度 05_比較表 は 技術報告 版
 describe("#127 レイアウト割り当て golden（配布資料_公文書高密度）", () => {
   let catalog: LayoutCatalog;
   beforeAll(async () => {
-    catalog = (await load("配布資料_公文書高密度_TemplateOnly.pptx")).catalog;
+    catalog = (await load("配布資料_公文書高密度_旧手作り_TemplateOnly.pptx")).catalog;
   });
   const ph = (idx: string, text = "x") => ({ idx, paragraphs: [{ segments: [{ text }] }] });
   const mk = (o: Partial<SlideIR>): SlideIR => ({ layout: "auto", placeholders: [], ...o }) as SlideIR;

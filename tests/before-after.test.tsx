@@ -170,7 +170,7 @@ describe("#402 overlay geometry (engine, shared by export and preview)", () => {
 });
 
 describe("#402 overlay — templates that already draw the direction (report family)", () => {
-  const KOUBUN = resolve(__dirname, "fixtures/templates/配布資料_公文書高密度_全レイアウト見本.pptx");
+  const KOUBUN = resolve(__dirname, "fixtures/templates/配布資料_公文書高密度_旧手作り_全レイアウト見本.pptx");
 
   it("12_課題と対策 bakes its own rightArrow in the gap → ours is not drawn (no double arrow); labels still are", () => {
     const s = parseMd(BA_MD).slides[0];

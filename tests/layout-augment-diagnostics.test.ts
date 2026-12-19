@@ -27,7 +27,7 @@ describe("diagnostic: missing-column-layout (guide only)", () => {
   });
 
   it("技術報告: a 3-column slide on a template without 3 columns → info pointing at 強化, naming the fallback", async () => {
-    const tpl = await loadTemplate(bytes("技術報告_スタンダード水色_全レイアウト見本.pptx"));
+    const tpl = await loadTemplate(bytes("技術報告_スタンダード水色_旧手作り_全レイアウト見本.pptx"));
     const cat = buildCatalog(tpl);
     const deck = parseMd(MD, cat);
     const hits = diagnoseDeck(deck, cat, tpl.layouts).filter((d) => d.id === ID);
@@ -44,7 +44,7 @@ describe("diagnostic: missing-column-layout (guide only)", () => {
   });
 
   it("gone after augmenting; never on a template that already has 3 columns or cannot be augmented", async () => {
-    const aug = await loadTemplate((await augmentAndVerify(bytes("技術報告_スタンダード水色_全レイアウト見本.pptx"))).bytes);
+    const aug = await loadTemplate((await augmentAndVerify(bytes("技術報告_スタンダード水色_旧手作り_全レイアウト見本.pptx"))).bytes);
     for (const tpl of [aug, await loadTemplate(bytes("Midnight_Executive_30_TemplateOnly.pptx")), await loadTemplate(bytes("Dirty_AllBody_TemplateOnly.pptx"))]) {
       const cat = buildCatalog(tpl);
       expect(diagnoseDeck(parseMd(MD, cat), cat, tpl.layouts).some((d) => d.id === ID)).toBe(false);
