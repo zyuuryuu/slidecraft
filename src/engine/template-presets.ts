@@ -161,6 +161,7 @@ export async function writePresetTemplate(preset: StylePreset, library?: readonl
 
 // セールスピッチ「Pitch」（#595・#838 で作り直し）は template-presets-pitch.ts。
 export { PITCH_PRESET } from "./template-presets-pitch";
+export { MAGAZINE_PRESET } from "./template-presets-magazine";
 
 /**
  * マーケ「Campaign」（#598・#580 段 3。芸術／ポートフォリオの観点を吸収）。画像が主役で文字は少なく、余白を大きく取る。
