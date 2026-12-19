@@ -205,6 +205,15 @@ describe("PPTX とプレビューが同じ位置に描く（R8 一致テスト�
     expect(html).toContain("ここを押す");
   });
 
+  it("ラベルの記号は PPTX でもプレビューでもエスケープされる", async () => {
+    const src = `# 記号\n\n![a](${IMG})\n<!-- mark: rect 10% 10% 20% 20% "A&B <c>" -->`;
+    expect(await slideXml(src)).toContain("<a:t>A&amp;B &lt;c&gt;</a:t>");
+    const deck = parseMd(src);
+    const html = renderToStaticMarkup(<SlideCard slide={deck.slides[0]} slideIndex={0} totalSlides={1} layout={layoutOf(deck)} masterBgColor={tpl.masterBgColor} scale={96} exportMode />);
+    expect(html).toContain("A&amp;B &lt;c&gt;");
+    expect(html).not.toContain("<c>");
+  });
+
   it("mark の無いスライドには何も足さない", async () => {
     const plain = `# 操作手順\n\n![管理画面](${IMG})`;
     const xml = await slideXml(plain);
