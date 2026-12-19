@@ -22,6 +22,7 @@ import {
   type EdgeLineOpts,
 } from "./diagram-painter";
 import { PX_PER_PT, shrinkScale, wrapToWidth } from "./draw-target";
+import { segsBounds, type PathSeg } from "./svg-path-geom";
 
 // ── Constants ──
 
@@ -74,6 +75,8 @@ class PptxDrawTarget implements DrawTarget {
   readonly groups: GroupNode[] = [];
   private leafCount = 0;
   private stack: GroupNode[][];
+  /** #824: a round-capped path was drawn — PptxGenJS cannot write `cap="rnd"`, so paintToShapeXml adds it. */
+  roundPaths = false;
 
   constructor(slide: PptxGenJS.Slide) {
     this.slide = slide;
@@ -158,6 +161,25 @@ class PptxDrawTarget implements DrawTarget {
     this.slide.addShape("pie" as keyof typeof PptxGenJS.ShapeType, shapeOpts as PptxGenJS.ShapeProps);
   }
 
+  /** #824 spike: one `<a:custGeom>` per path; points are relative to the shape's frame (inches). */
+  path(segs: PathSeg[], opts: { fill: string | null; line?: LineSpec; round?: boolean }): void {
+    if (segs.length === 0) return;
+    this.addLeaf();
+    if (opts.round) this.roundPaths = true;
+    const b = segsBounds(segs);
+    const x = b.minX, y = b.minY;
+    const points = segs.map((g) =>
+      g.op === "Z" ? { close: true as const }
+        : g.op === "C" ? { x: g.x - x, y: g.y - y, curve: { type: "cubic" as const, x1: g.x1 - x, y1: g.y1 - y, x2: g.x2 - x, y2: g.y2 - y } }
+          : { x: g.x - x, y: g.y - y, ...(g.op === "M" ? { moveTo: true } : {}) });
+    const props: Record<string, unknown> = {
+      x, y, w: Math.max(b.maxX - x, 0.001), h: Math.max(b.maxY - y, 0.001), points,
+      fill: opts.fill === null ? { type: "none" } : { color: hexToRgb(opts.fill) },
+    };
+    if (opts.line) props.line = { width: opts.line.width, ...(opts.line.color !== undefined ? { color: hexToRgb(opts.line.color) } : {}) };
+    this.slide.addShape("custGeom" as keyof typeof PptxGenJS.ShapeType, props as PptxGenJS.ShapeProps);
+  }
+
   text(lines: TextRun[], box: Box, opts: TextOpts): void {
     this.addLeaf();
     const container: PptxGenJS.TextPropsOptions = { x: box.x, y: box.y, w: box.w, h: box.h };
@@ -188,6 +210,22 @@ class PptxDrawTarget implements DrawTarget {
         // default insets → byte-identical.
         container.margin = 0;
       }
+    }
+
+    if (opts.lineHeight !== undefined) {
+      // #824 spike: exact boxes — zero insets and an exact line pitch (draw-target TextOpts.lineHeight).
+      container.margin = 0;
+      const runs = lines.map((r, i) => ({
+        text: r.text,
+        options: {
+          fontSize: r.fontSize, fontFace: r.fontFace, color: hexToRgb(r.color), bold: r.bold,
+          lineSpacing: Math.round(r.fontSize * opts.lineHeight! * 100) / 100,
+          ...(opts.align !== undefined ? { align: opts.align } : {}),
+          ...(i < lines.length - 1 ? { breakLine: true } : {}),
+        },
+      }));
+      this.slide.addText(runs, container);
+      return;
     }
 
     if (lines.length === 1) {
@@ -273,7 +311,7 @@ export async function renderToBufferWithGroups(
 
 /** Run ANY draw commands on a scratch PptxGenJS slide → its flat buffer + group tree. The one
  *  PptxGenJS round trip behind both the embedded diagram and the group-cell overlay (#400/#401). */
-async function paintToBufferWithGroups(paint: (target: DrawTarget) => void): Promise<{ buffer: Uint8Array; groups: GroupNode[] }> {
+async function paintToBufferWithGroups(paint: (target: DrawTarget) => void): Promise<{ buffer: Uint8Array; groups: GroupNode[]; roundPaths: boolean }> {
   const pptx = new PptxGenJS();
   pptx.defineLayout({ name: "WIDE", width: SLIDE_W, height: SLIDE_H });
   pptx.layout = "WIDE";
@@ -281,17 +319,25 @@ async function paintToBufferWithGroups(paint: (target: DrawTarget) => void): Pro
   const target = new PptxDrawTarget(slide);
   paint(target);
   const data = await pptx.write({ outputType: "uint8array" });
-  return { buffer: data as Uint8Array, groups: target.groups };
+  return { buffer: data as Uint8Array, groups: target.groups, roundPaths: target.roundPaths };
+}
+
+/** #824: give every custGeom outline round caps/joins (lucide line icons rely on them — a zero-length
+ *  segment is a dot only with a round cap). Only runs when a round path was drawn. */
+function roundCustGeomLines(xml: string): string {
+  return xml.replace(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*?<a:custGeom>[\s\S]*?<\/p:sp>/g, (sp) =>
+    sp.replace(/<a:ln w="(\d+)">([\s\S]*?)<\/a:ln>/, '<a:ln w="$1" cap="rnd">$2<a:round/></a:ln>'));
 }
 
 /** Draw commands → the shapes' XML, nested into <p:grpSp> per the paint's group tree — what an embedded
  *  figure / overlay contributes to a template slide (placeholder-filler). "" if no slide came out. */
 export async function paintToShapeXml(paint: (target: DrawTarget) => void): Promise<string> {
-  const { buffer, groups } = await paintToBufferWithGroups(paint);
+  const { buffer, groups, roundPaths } = await paintToBufferWithGroups(paint);
   const zip = await JSZip.loadAsync(buffer);
   const slideXml = await zip.file("ppt/slides/slide1.xml")?.async("string");
   if (!slideXml) return "";
-  return nestShapeXml(slideXml, groups);
+  const nested = nestShapeXml(slideXml, groups);
+  return roundPaths ? roundCustGeomLines(nested) : nested;
 }
 
 /** Give every <p:cNvPr> in `xml` a fresh id from `start` up, in document order — one pass, so an id
