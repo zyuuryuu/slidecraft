@@ -92,6 +92,9 @@ export const PITCH_PRESET: StylePreset = Object.freeze({
       placeholders: { "SectionLabel.Top": { w: 6.8, color: "background" }, "Title.Center": { w: 6.8 }, "Description.Bottom": { w: 6.8, color: "titleText" } },
     },
     "SectionNav.1TitleList.Single": { placeholders: { "ChapterList.Bottom": { w: 9.0 } } },
+    // 全面画像: 内蔵定義は地＝titleText・文字＝canvas（titleText が墨の Campaign 向け）。Pitch は titleText が白なので
+    // 白地に白文字になる。地をワイン、文字を白にする（#715 のキャプションの帯も地の色＝ワインになる）。
+    "Image.FullBleed+1Caption": { bg: "background", placeholders: { "Caption.BottomLeft": { color: "titleText" } } },
     "Closing.1CTA+1Contact": { placeholders: { "CTA.Center": { w: 9.0 }, "Contact.Bottom": { w: 9.0 } } },
   }),
 }) as StylePreset;
