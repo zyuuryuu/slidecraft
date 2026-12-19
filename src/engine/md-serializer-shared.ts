@@ -158,12 +158,17 @@ export function singleBodyFigure(slide: SlideIR): boolean {
 
 /** One figure's Markdown block (the parser reads each back into the same kind). */
 export function figureMd(f: FigureBlock): string {
+  const marks = "marks" in f && f.marks?.length ? f.marks : undefined;
+  return marks ? [figureBody(f), ...marks.map(markLine)].join("\n") : figureBody(f); // #858: marks right below
+}
+
+function figureBody(f: FigureBlock): string {
   switch (f.kind) {
     case "table": return tableToMarkdown(f.rows);
     case "diagram": return "```diagram\n" + f.yaml + "\n```";
     case "mermaid": return "```mermaid\n" + f.mermaid + "\n```";
     case "code": return "```" + (f.lang ?? "") + "\n" + f.content + "\n```";
-    case "image": return [imageLine(f), ...(f.marks ?? []).map(markLine)].join("\n"); // #858: marks right below
+    case "image": return imageLine(f);
   }
 }
 

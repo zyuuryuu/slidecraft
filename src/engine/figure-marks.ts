@@ -21,7 +21,10 @@ import type { FigureMark } from "./slide-schema";
 /** A whole trimmed line that is a mark directive (well-formed or not). */
 const MARK_LINE_RE = /^<!--\s*mark:([\s\S]*?)-->$/;
 const PCT_RE = /^(-?\d+(?:\.\d+)?)%$/;
-const LABEL_RE = /^"([^"]*)"$/;
+const QUOTED_RE = /^"([^"]*)"$/;
+const CELL_POS_RE = /^cell=(\d+),(\d+)(?::(\d+),(\d+))?$/;
+const CELL_TEXT_RE = /^cell="([^"]*)"$/;
+const NODE_RE = /^node=([^\s"]+)$/;
 
 export type MarkParse = { mark: FigureMark } | { error: string };
 
@@ -30,11 +33,35 @@ export function isMarkLine(trimmed: string): boolean {
   return MARK_LINE_RE.test(trimmed);
 }
 
-/** Split the payload into tokens: bare words, and one double-quoted label kept whole (spaces inside). */
+/** Split the payload into tokens: bare words, `key="…"`, and a double-quoted label (spaces kept inside). */
 function tokens(payload: string): string[] | null {
-  const re = /"[^"]*"|[^\s"]+/g;
+  const re = /[^\s"]*"[^"]*"|[^\s"]+/g;
   if (payload.replace(re, "").trim() !== "") return null; // a stray `"` (unclosed label) is malformed
   return payload.match(re) ?? [];
+}
+
+const POS_ERROR = "場所は x y 幅 高さ の 4 つを % で書くか、表なら cell=行,列 / cell=\"文字\"、図なら node=ノードid で指します（例: 62% 40% 14% 10%）";
+
+/** The WHERE part: 4 percentages, or one cell target. */
+function parseWhere(toks: string[]): { where: Omit<FigureMark, "shape" | "label">; used: number } | { error: string } {
+  const cellPos = toks[0] ? CELL_POS_RE.exec(toks[0]) : null;
+  if (cellPos) {
+    const [row, col, row2, col2] = cellPos.slice(1).map((v) => (v === undefined ? undefined : Number(v)));
+    if (!row || !col || row2 === 0 || col2 === 0) return { error: "行と列は 1 から数えます（見出しの行が 1 行目）" };
+    return { where: { cell: { row, col, ...(row2 ? { row2, col2 } : {}) } }, used: 1 };
+  }
+  const cellText = toks[0] ? CELL_TEXT_RE.exec(toks[0]) : null;
+  if (cellText) {
+    const text = cellText[1].trim();
+    return text ? { where: { text }, used: 1 } : { error: "cell=\"…\" の文字が空です" };
+  }
+  const node = toks[0] ? NODE_RE.exec(toks[0]) : null;
+  if (node) return { where: { node: node[1] }, used: 1 };
+  const nums = toks.slice(0, 4).map((t) => PCT_RE.exec(t)?.[1]);
+  if (nums.length < 4 || nums.some((n) => n === undefined)) return { error: POS_ERROR };
+  const [x, y, w, h] = nums.map(Number);
+  if (!(w > 0 && h > 0)) return { error: "幅と高さは 0% より大きくします" };
+  return { where: { x, y, w, h }, used: 4 };
 }
 
 /** Parse a mark directive line → the mark, or the reason it is malformed; null when it is not one. */
@@ -45,22 +72,30 @@ export function parseMarkLine(trimmed: string): MarkParse | null {
   if (!toks) return { error: "ラベルの \" が閉じていません" };
   const [shape, ...rest] = toks;
   if (shape !== "circle" && shape !== "rect") return { error: `形「${shape ?? ""}」は使えません（circle か rect）` };
-  const nums = rest.slice(0, 4).map((t) => PCT_RE.exec(t)?.[1]);
-  if (nums.length < 4 || nums.some((n) => n === undefined)) return { error: "位置は x y 幅 高さ の 4 つを % で書きます（例: 62% 40% 14% 10%）" };
-  const [x, y, w, h] = nums.map(Number);
-  if (!(w > 0 && h > 0)) return { error: "幅と高さは 0% より大きくします" };
-  const extra = rest.slice(4);
-  const label = extra.length === 1 ? LABEL_RE.exec(extra[0])?.[1] : undefined;
-  if (extra.length > 1 || (extra.length === 1 && label === undefined)) return { error: "位置の後に書けるのは \"ラベル\" 1 つだけです" };
+  const where = parseWhere(rest);
+  if ("error" in where) return where;
+  const extra = rest.slice(where.used);
+  const label = extra.length === 1 ? QUOTED_RE.exec(extra[0])?.[1] : undefined;
+  if (extra.length > 1 || (extra.length === 1 && label === undefined)) return { error: "場所の後に書けるのは \"ラベル\" 1 つだけです" };
   const text = label?.trim();
-  return { mark: { shape, x, y, w, h, ...(text ? { label: text } : {}) } };
+  return { mark: { shape, ...where.where, ...(text ? { label: text } : {}) } };
 }
+
+const quote = (s: string) => s.replace(/"/g, "'").replace(/-->/g, "->");
 
 /** The directive line for a mark — the parser's inverse. Percentages rounded to 2 decimals. */
 export function markLine(mark: FigureMark): string {
-  const n = (v: number) => `${Math.round(v * 100) / 100}%`;
-  const label = mark.label ? ` "${mark.label.replace(/"/g, "'").replace(/-->/g, "->")}"` : "";
-  return `<!-- mark: ${mark.shape} ${n(mark.x)} ${n(mark.y)} ${n(mark.w)} ${n(mark.h)}${label} -->`;
+  const n = (v: number | undefined) => `${Math.round((v ?? 0) * 100) / 100}%`;
+  const c = mark.cell;
+  const where = c
+    ? `cell=${c.row},${c.col}${c.row2 !== undefined && c.col2 !== undefined ? `:${c.row2},${c.col2}` : ""}`
+    : mark.text !== undefined
+      ? `cell="${quote(mark.text)}"`
+      : mark.node !== undefined
+        ? `node=${mark.node}`
+        : `${n(mark.x)} ${n(mark.y)} ${n(mark.w)} ${n(mark.h)}`;
+  const label = mark.label ? ` "${quote(mark.label)}"` : "";
+  return `<!-- mark: ${mark.shape} ${where}${label} -->`;
 }
 
 /**
@@ -71,8 +106,8 @@ export function markLine(mark: FigureMark): string {
 export function createMarkAttacher(report: (reason: string) => void) {
   let targets: Array<{ marks?: FigureMark[] }> | null = null;
   return {
-    /** A body image line: the marks that follow go to it (every copy of it shares one array). */
-    image(...objs: Array<{ marks?: FigureMark[] }>): void {
+    /** A body image line / table row: the marks that follow go to it (every copy shares one array). */
+    target(...objs: Array<{ marks?: FigureMark[] }>): void {
       targets = objs;
     },
     /** Any other non-blank line: the next mark has nothing above it. */
@@ -84,7 +119,7 @@ export function createMarkAttacher(report: (reason: string) => void) {
       const r = parseMarkLine(trimmed);
       if (!r) return false;
       if ("error" in r) report(r.error);
-      else if (!targets) report("直前に画像がありません（mark は画像の行のすぐ下に書きます）");
+      else if (!targets) report("直前に画像・表・図がありません（mark は画像の行・表・図のすぐ下に書きます）");
       else {
         const list = targets[0].marks ?? [];
         list.push(r.mark);
