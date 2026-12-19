@@ -13,6 +13,8 @@
  * tests/__snapshots__/visual-baseline-392.test.ts.snap を書き直す。sha256 の差分は、書き出した XML を実際に
  * 開いて読んでから更新すること。**#392 段 1 以降で変わってよいのは複数ビジュアルのスライドだけ**
  * （MULTI に列挙したタイトル）。単一ビジュアルのスライドの差分は不変条件（byte-identical）違反。
+ * #830: sha の隣の `structure` スナップショット（tests/pptx-structure-view.ts）が、何が変わったかを図形 1 行ずつで
+ * 示す。sha が落ちたらまずこの行差分を読み、意図した変化だけかを確かめてから -u すること。
  */
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync, readdirSync } from "fs";
@@ -27,6 +29,7 @@ import {
   bodyPlaceholders, nthBody, imagePlaceholder, visualOccupancy, visualCollisions, unboundVisuals,
 } from "../src/engine/visual-placement";
 import type { SlideIR } from "../src/engine/slide-schema";
+import { pptxStructureView } from "./pptx-structure-view";
 
 const ROOT = resolve(__dirname, "..");
 const TPL_DIR = resolve(ROOT, "public/templates/slide");
@@ -114,7 +117,10 @@ describe("#392 段 0: visual placement per shipped template (auto layout · ordi
 describe("#392 段 0: PPTX golden — slide XML / rels sha256 per shipped template", () => {
   for (const f of TEMPLATES) {
     it(f, async () => {
-      const zip = await JSZip.loadAsync(await generatePptx(deck, loaded[f]));
+      const bytes = await generatePptx(deck, loaded[f]);
+      const zip = await JSZip.loadAsync(bytes);
+      // #830: readable companion of the sha golden below — on a change, this diff names the shape that moved
+      expect(pptxStructureView(bytes)).toMatchSnapshot("structure");
       const out: Record<string, string> = {};
       for (let n = 1; n <= deck.slides.length; n++) {
         const title = titleOf(deck.slides[n - 1]);

@@ -55,6 +55,26 @@ const PITCH_LAYOUTS = [
   "Table.1Table.Single+1Source",
   "Closing.1CTA+1Contact",
   "Column.2Body.Equal", // #822（末尾に追加＝既存レイアウトの番号は不変）
+  // #838: 作り直しで役割を足した 20 枚（旧 16 枚の後ろ＝同点時の選択順は旧と同じ）
+  "Title.1Title.Single+1Summary",
+  "Summary.1Agenda.Single",
+  "Section.1Title.Single",
+  "SectionNav.1TitleList.Single",
+  "Content.1Body.Single+1Notes",
+  "Content.1Body.Single+1Source",
+  "Column.2Body.MainSub",
+  "Summary.2Block.Equal",
+  "KPI.2Value.Equal",
+  "Process.3Step.Sequential",
+  "Table.1Table.Single+1Notes",
+  "Chart.1Chart.Single",
+  "Chart.1Chart.Single+1Analysis",
+  "Chart.2Chart.Equal",
+  "Image.FullBleed+1Caption",
+  "Gallery.2Image.Equal",
+  "Gallery.4Image.Grid",
+  "Closing.1Steps.Single+1Notes",
+  "Content.1Body.Single+1Kicker",
 ];
 
 /** 全パートの名前＋内容（zip のエントリ日時は含めない）。 */

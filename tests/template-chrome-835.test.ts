@@ -14,7 +14,7 @@ import JSZip from "jszip";
 import { writeTemplate, SLIDE_W } from "../src/engine/template-writer";
 import { PITCH_PRESET, EXECUTIVE_PRESET, presetToSpec, type StylePreset } from "../src/engine/template-presets";
 import { applyChrome, CHROMES, type Chrome } from "../src/engine/template-chrome";
-import { BUILTIN_LAYOUTS, type LayoutDef } from "../src/engine/template-layout-library";
+import { BUILTIN_LAYOUTS, DECO_SHAPES, type LayoutDef } from "../src/engine/template-layout-library";
 import { loadTemplate } from "../src/engine/template-loader";
 import { buildCatalog, assessTemplateHealth } from "../src/engine/template-catalog";
 import { autoSelectLayout } from "../src/engine/template-loader";
@@ -27,7 +27,13 @@ const SLIDE_H = 7.5;
 const byName = (n: string) => BUILTIN_LAYOUTS.find((d) => d.name === n)!;
 const isHeader = (n: string) => n === "SlideTitle.Header" || n === "SlideSubtitle.Header";
 
-describe("(a) ellipse decoration", () => {
+describe("(a) shaped decorations", () => {
+  it("every DECO_SHAPES entry is written as its prstGeom and read back as the same prst (the preview draws it)", async () => {
+    const def: LayoutDef = { ...byName("Title.1Title.Single"), decos: DECO_SHAPES.map((shape, i) => ({ x: i, y: 6, w: 0.8, h: 0.8, color: "accent" as const, shape })) };
+    const tpl = await loadTemplate(await writeTemplate({ ...presetToSpec(PITCH_PRESET), layouts: [def] }));
+    expect(tpl.layouts[0].decorations.map((d) => d.prst).filter(Boolean)).toEqual([...DECO_SHAPES]);
+  });
+
   it("writes prstGeom ellipse and loadTemplate reads it back as prst ellipse", async () => {
     const def: LayoutDef = { ...byName("Title.1Title.Single"), decos: [{ x: 9, y: -1, w: 5, h: 5, color: "accent", shape: "ellipse" }] };
     const spec = { ...presetToSpec(PITCH_PRESET), layouts: [def] };
@@ -44,7 +50,7 @@ describe("(a) ellipse decoration", () => {
 describe("(b) band (default) is the identity", () => {
   it("applyChrome(def, 'band') returns the input; presetToSpec without chrome is unchanged", () => {
     for (const d of BUILTIN_LAYOUTS) expect(applyChrome(d, "band")).toBe(d);
-    expect(presetToSpec({ ...PITCH_PRESET, chrome: "band" } as StylePreset)).toEqual(presetToSpec(PITCH_PRESET));
+    expect(presetToSpec({ ...EXECUTIVE_PRESET, chrome: "band" } as StylePreset)).toEqual(presetToSpec({ ...EXECUTIVE_PRESET, chrome: undefined } as StylePreset));
   });
 });
 
@@ -117,7 +123,8 @@ describe("(d) acceptance: the sales-pitch sample picks the same layouts with the
   const md = readFileSync(resolve(__dirname, "../samples/manuscript-05-sales-pitch.md"), "utf8");
   async function run(chrome: Chrome) {
     const s = S.createSession();
-    await S.newProject(s, await writePresetTemplate({ ...PITCH_PRESET, chrome } as StylePreset), md);
+    // 型だけを比べる: レイアウトの部分集合は #595 当時の Pitch 16 枚に固定（#838 で増えた分の選択の変化を混ぜない）。
+    await S.newProject(s, await writePresetTemplate({ ...PITCH_PRESET, layouts: PITCH_PRESET.layouts.slice(0, 16), overrides: undefined, decos: undefined, chrome } as StylePreset), md);
     const deck = S.getDeck(s);
     const cat = S.getCatalog(s).entries;
     return {
