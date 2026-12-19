@@ -9,6 +9,7 @@
 
 ### Added
 
+- **layout ブロック** — ` ```layout ` に HTML/CSS の安全な部分集合を書くと、本文の枠の中にカード・アイコンの並び・番号付きの手順を組めます。PowerPoint では角丸の四角・テキストボックス・アイコンの図形になり、そのまま編集できます。色と書体はテンプレのものだけを使い、はみ出しや読みにくい配色は診断に出ます（#854・ADR-0044）。
 - **MCP `get_user_focus`（選択の共有）と定型の依頼（MCP プロンプト 3 本）** — AI アプリから「このスライドを直して」が通じるように、GUI で見ている文書と選んでいるスライドを AI が読めるようにした（協働のみ・AI に共有していない文書の中身は返さない）。あわせて `make_deck`（章立てを先に確認してから作る）・`fix_selected_slides`・`review_deck` を MCP プロンプトとして出す（[#847](https://github.com/zyuuryuu/slidecraft/issues/847)・[ADR-0042](docs/adr/0042-ai-app-first-collaboration.md) 段 1）
 
 ### Changed
