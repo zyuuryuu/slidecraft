@@ -25,6 +25,7 @@ import {
   type PaintOptions,
 } from "./diagram-painter";
 import { shrinkScale, wrapToWidth } from "./draw-target";
+import type { PathSeg } from "./svg-path-geom";
 
 // Re-export so existing consumers/tests keep their import path (moved to draw-target in #228).
 export { wrapToWidth } from "./draw-target";
@@ -220,9 +221,10 @@ class SvgDrawTarget implements DrawTarget {
     const y = px(box.y);
     const w = px(box.w);
     const h = px(box.h);
-    const pad = 1; // matches the old foreignObject padding:1px
-    const LH = 1.15; // line-height (PPTX-parity metric)
-    const ASCENT = 0.875; // baseline below line top; absorbs the half-leading the old flex box added
+    const pad = opts.lineHeight !== undefined ? 0 : 1; // matches the old foreignObject padding:1px (#824: exact boxes have none)
+    const LH = opts.lineHeight ?? 1.15; // line-height (PPTX-parity metric)
+    // baseline below line top; absorbs the half-leading the old flex box added (#824: half-leading of the exact pitch + ascent)
+    const ASCENT = opts.lineHeight !== undefined ? (opts.lineHeight - 1) / 2 + 0.88 : 0.875;
 
     const anchor = opts.align === "left" ? "start" : opts.align === "right" ? "end" : "middle";
     const tx = opts.align === "left" ? x + pad : opts.align === "right" ? x + w - pad : x + w / 2;
@@ -289,6 +291,17 @@ class SvgDrawTarget implements DrawTarget {
     );
   }
 
+  path(segs: PathSeg[], opts: { fill: string | null; line?: LineSpec; round?: boolean }): void {
+    const f = (v: number) => px(v);
+    const d = segs.map((g) => (g.op === "Z" ? "Z" : g.op === "C" ? `C${f(g.x1)} ${f(g.y1)} ${f(g.x2)} ${f(g.y2)} ${f(g.x)} ${f(g.y)}` : `${g.op}${f(g.x)} ${f(g.y)}`)).join("");
+    let stroke = "";
+    if (opts.line && opts.line.width > 0 && opts.line.color !== undefined) {
+      stroke = ` stroke="${col(opts.line.color)}" stroke-width="${Math.max(opts.line.width * PT, 0.5)}"`;
+      if (opts.round) stroke += ` stroke-linecap="round" stroke-linejoin="round"`;
+    }
+    this.parts.push(`<path d="${d}" fill="${opts.fill === null ? "none" : col(opts.fill)}"${stroke}/>`);
+  }
+
   toSvg(): string {
     const W = px(SLIDE_W);
     const H = px(SLIDE_H);
@@ -317,8 +330,8 @@ export interface SvgRenderOptions extends PaintOptions {
 
 /** Run ANY draw commands into a transparent full-slide SVG (preview) — the SVG twin of
  *  pptx-writer.paintToShapeXml, used for the group-cell overlay (#400/#401). */
-export function renderPaintToSvg(paint: (target: DrawTarget) => void): string {
-  const target = new SvgDrawTarget(true);
+export function renderPaintToSvg(paint: (target: DrawTarget) => void, fonts?: DiagramFonts): string {
+  const target = new SvgDrawTarget(true, fonts);
   paint(target);
   return target.toSvg();
 }
