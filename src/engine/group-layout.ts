@@ -16,6 +16,7 @@ import { LAYOUT_NAMES } from "./slide-schema";
 const SLIDE_W = 13.333;
 const TITLE_BAND = 0.9; // y above this = title band (drop page-meta)
 const FOOTER_BAND = 6.4; // y below this = footer strip (drop page-meta)
+const HEADER_NAMES = new Set(["SlideTitle.Header", "SlideSubtitle.Header"]); // #835: generated templates' heading boxes
 
 // "value" (#593): a KPI group's big-number box — see markKpiValue. Only kpi groups carry it.
 export type GroupSlotRole = "chrome" | "picture" | "heading" | "value" | "body";
@@ -132,6 +133,9 @@ export function detectGroups(layout: LayoutInfo): GroupLayoutShape | null {
     if (s.y < TITLE_BAND || s.y > FOOTER_BAND) return false; // 資料名(top) / 出典(bottom)
     if (s.w > 0.8 * SLIDE_W) return false; // full-width bar (出典)
     if (/出典|資料名|注記|source|footer/i.test(p.name)) return false;
+    // #835: SlideCraft の生成テンプレの見出し枠と結論帯（名前で確定）。帯の型では上の title band／全幅の
+    // 判定で落ちるが、デザインの型 sidebar では見出しが本文域の高さに、結論帯が全幅未満になるため名前でも除く。
+    if (HEADER_NAMES.has(p.name) || p.name.startsWith("Callout.")) return false;
     return true;
   });
 
