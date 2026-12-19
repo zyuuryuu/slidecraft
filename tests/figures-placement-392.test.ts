@@ -26,7 +26,7 @@ import type { DeckIR } from "../src/engine/slide-schema";
 
 const ROOT = resolve(__dirname, "..");
 const MIDNIGHT = resolve(ROOT, "tests/fixtures/templates/Midnight_Executive_30_TemplateOnly.pptx"); // Chart.2Chart.Equal を持つ
-const TECH = resolve(ROOT, "public/templates/slide/技術報告_スタンダード水色_TemplateOnly.pptx"); // 2 カラムあり・Chart 無し
+const TECH = resolve(ROOT, "tests/fixtures/templates/技術報告_スタンダード水色_旧手作り_TemplateOnly.pptx"); // 2 カラムあり・Chart 無し
 const PITCH = resolve(ROOT, "public/templates/slide/セールスピッチ_Pitch_TemplateOnly.pptx"); // 2 カラム無し（3 カラムのみ）
 
 const DIAG = (label: string) => "```diagram\ntype: flowchart\nnodes:\n  - id: n\n    label: " + label + "\n```";

@@ -24,7 +24,7 @@ import type { SlideIR, PlaceholderContent } from "../src/engine/slide-schema";
 
 const MIDNIGHT = resolve(__dirname, "../samples/templates/Midnight_Executive_30_TemplateOnly.pptx");
 const MAGAZINE = resolve(__dirname, "fixtures/templates/ビジュアルデッキ_マガジン_旧手作り_TemplateOnly.pptx");
-const TECH = resolve(__dirname, "../public/templates/slide/技術報告_スタンダード水色_TemplateOnly.pptx");
+const TECH = resolve(__dirname, "fixtures/templates/技術報告_スタンダード水色_旧手作り_TemplateOnly.pptx");
 const KOBUNSHO = resolve(__dirname, "../public/templates/slide/配布資料_公文書高密度_TemplateOnly.pptx");
 
 const COVER = "# 表紙\n\nサブタイトル\n\n---\n\n";

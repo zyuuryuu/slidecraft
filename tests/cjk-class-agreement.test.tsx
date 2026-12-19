@@ -30,7 +30,7 @@ const CASES: { file: string; title: CjkClass; body: CjkClass }[] = [
   { file: "Midnight_Executive_30_TemplateOnly.pptx", title: "gothic", body: "gothic" }, // Georgia / Calibri
   { file: "配布資料_公文書高密度_全レイアウト見本.pptx", title: "gothic", body: "gothic" }, // MS PGothic
   { file: "ビジュアルデッキ_マガジン_旧手作り_全レイアウト見本.pptx", title: "mincho", body: "gothic" }, // Yu Mincho / Yu Gothic
-  { file: "技術報告_スタンダード水色_全レイアウト見本.pptx", title: "gothic", body: "gothic" }, // Yu Gothic
+  { file: "技術報告_スタンダード水色_旧手作り_全レイアウト見本.pptx", title: "gothic", body: "gothic" }, // Yu Gothic
 ];
 
 const realFetch = globalThis.fetch;

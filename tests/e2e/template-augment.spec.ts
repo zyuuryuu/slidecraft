@@ -39,7 +39,7 @@ test.describe("テンプレを強化 (#568 / #612 menu entry)", () => {
   });
 
   test("技術報告: the menu item adds the missing 3-column and 4-KPI layouts after confirmation", async ({ page }) => {
-    await importMaster(page, "技術報告_スタンダード水色_全レイアウト見本.pptx", "tech-report.pptx");
+    await importMaster(page, "技術報告_スタンダード水色_旧手作り_全レイアウト見本.pptx", "tech-report.pptx");
     await expect(page.getByText("13 レイアウト")).toBeVisible();
     // the intake bar only points at the menu (no button there any more)
     await expect(page.getByTestId("intake-augment")).toHaveCount(0);
@@ -71,7 +71,7 @@ test.describe("テンプレを強化 (#568 / #612 menu entry)", () => {
   });
 
   test("cancelling the confirmation changes nothing", async ({ page }) => {
-    await importMaster(page, "技術報告_スタンダード水色_全レイアウト見本.pptx", "tech-report.pptx");
+    await importMaster(page, "技術報告_スタンダード水色_旧手作り_全レイアウト見本.pptx", "tech-report.pptx");
     page.once("dialog", (d) => void d.dismiss());
     await (await augmentItem(page)).click();
     await expect(page.getByText("13 レイアウト")).toBeVisible();

@@ -127,6 +127,7 @@ export async function writePresetTemplate(preset: StylePreset, library?: readonl
 // セールスピッチ「Pitch」（#595・#838 で作り直し）は template-presets-pitch.ts。
 export { PITCH_PRESET } from "./template-presets-pitch";
 export { MAGAZINE_PRESET } from "./template-presets-magazine";
+export { TECHREPORT_PRESET } from "./template-presets-techreport";
 export { EXECUTIVE_PRESET } from "./template-presets-executive";
 
 export { CAMPAIGN_PRESET } from "./template-presets-campaign";
