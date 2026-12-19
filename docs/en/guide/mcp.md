@@ -84,7 +84,18 @@ Building from source requires Node.js 20+ (see "Running from source" in [Install
 
 ## Connecting from an Agent
 
-Below are registration examples for the **packaged version (A, recommended)**. On macOS with brew installed, `slidecraft-mcp` works as-is.
+**The easiest way is to register from the GUI.** Open **Collab** in ✨ AI, pick your app under "Which AI app do you use?" (Claude / GitHub Copilot / VS Code + Copilot / Cursor (Grok Build)), and press the one main button.
+
+| App | Main button | What happens |
+| --- | --- | --- |
+| Claude | Register in Claude Code / Claude Desktop `.mcpb` | Claude Code: shows the exact command, then runs `claude mcp add` (copies the command when `claude` is not found). Claude Desktop: downloads the `.mcpb`. The default is Claude Code when `claude` is found, otherwise Claude Desktop (macOS, Windows) |
+| GitHub Copilot | Copy the command | Run `copilot mcp add …` in a terminal |
+| VS Code + Copilot | Copy the settings | Paste into `~/.copilot/mcp-config.json` (Copilot in VS Code and Copilot CLI read the same file) |
+| Cursor (Grok Build) | Add to Cursor | Opens Cursor's install link; Cursor asks you and registers it. If it cannot open, you can copy `mcp.json` |
+
+**Check connection** tells you whether the registration works. The raw strings for manual setup (commands, JSON), direct HTTP, and the list of allowed clients are folded under **Details**.
+
+Below are examples for registering by hand (**packaged version (A, recommended)**). On macOS with brew installed, `slidecraft-mcp` works as-is.
 
 ### Claude Code
 
@@ -92,9 +103,9 @@ Below are registration examples for the **packaged version (A, recommended)**. O
 claude mcp add slidecraft -- slidecraft-mcp
 ```
 
-### Claude Desktop / Cursor
+### Claude Desktop / Cursor (Grok Build)
 
-Register it under `mcpServers` in `claude_desktop_config.json` (Cursor: `~/.cursor/mcp.json`, or `.cursor/mcp.json` in the project root).
+Register it under `mcpServers` in `claude_desktop_config.json` (Cursor, renamed Grok Build in 2026-12: `~/.cursor/mcp.json`, or `.cursor/mcp.json` in the project root).
 
 ```json
 {
@@ -106,22 +117,29 @@ Register it under `mcpServers` in `claude_desktop_config.json` (Cursor: `~/.curs
 }
 ```
 
-### GitHub Copilot (VS Code)
+### GitHub Copilot (VS Code, CLI)
 
-Copilot uses a **different config schema**. The key is **`servers`** (not `mcpServers`), and each server needs **`"type": "stdio"`**. For a workspace, put this in `.vscode/mcp.json`:
+Copilot in VS Code and GitHub Copilot CLI read the same user file, `~/.copilot/mcp-config.json` (under `COPILOT_HOME` if set). With Copilot CLI, one line registers it:
+
+```bash
+copilot mcp add slidecraft -- slidecraft-mcp
+```
+
+To write the file yourself, add it under `mcpServers` (each server with `"type": "stdio"`):
 
 ```json
 {
-  "servers": {
+  "mcpServers": {
     "slidecraft": {
       "type": "stdio",
-      "command": "slidecraft-mcp"
+      "command": "slidecraft-mcp",
+      "tools": ["*"]
     }
   }
 }
 ```
 
-To register it for your whole user profile, use the same shape under `"mcp": { "servers": { ... } }` in VS Code's `settings.json`.
+VS Code's `.vscode/mcp.json` and profile `mcp.json` (the `servers` format) belong to the Local harness, which VS Code plans to remove in 2027-02. For new setups use `~/.copilot/mcp-config.json` above ([VS Code MCP configuration](https://code.visualstudio.com/docs/agents/reference/mcp-configuration), [Copilot CLI MCP](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers)).
 
 ::: details Registering when a Windows client cannot spawn a `.cmd`, on v0.5.0 or older, with an AppImage, or with the source version (B)
 - **Windows**: from v0.5.1 on, `slidecraft-mcp` (really `slidecraft-mcp.cmd`) is on PATH. If your client cannot spawn a `.cmd` directly, set `command` to `cmd` and `args` to `["/c", "slidecraft-mcp"]` (Claude Code: `claude mcp add slidecraft -- cmd /c slidecraft-mcp`).
@@ -129,7 +147,7 @@ To register it for your whole user profile, use the same shape under `"mcp": { "
 - **AppImage**: run `./SlideCraft_<ver>_amd64.AppImage --appimage-extract` and set `command` to the absolute path of `squashfs-root/usr/bin/slidecraft-mcp`.
 - **Source version (B)**: set `command` to `node` and `args` to `["/absolute/path/to/slidecraft/dist/mcp/cli.js"]` (an absolute path). In Claude Code: `claude mcp add slidecraft -- node /absolute/path/to/slidecraft/dist/mcp/cli.js`.
 
-In all of these cases Copilot also needs `"type": "stdio"`. For the per-OS mechanics and caveats, see the [MCP server specification](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md).
+In all of these cases Copilot also needs `"type": "stdio"` (Copilot CLI: `copilot mcp add slidecraft -- <command> <args>`). For the per-OS mechanics and caveats, see the [MCP server specification](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md).
 :::
 
 After registration, SlideCraft's tools (described below) become visible to the agent.
