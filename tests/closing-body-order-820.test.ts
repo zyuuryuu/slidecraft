@@ -32,7 +32,8 @@ const AFFECTED = [
   resolve(ROOT, "tests/fixtures/templates/技術報告_スタンダード水色_旧手作り_TemplateOnly.pptx"),
   // #839 で同梱のマガジンは生成テンプレに作り直した。手作り版は fixture に残る（絶対パスは resolve がそのまま返す）
   resolve(ROOT, "tests/fixtures/templates/ビジュアルデッキ_マガジン_旧手作り_TemplateOnly.pptx"),
-  "配布資料_公文書高密度_TemplateOnly.pptx",
+  // #842 で同梱の配布資料も生成テンプレに作り直した。手作り版は fixture に残る
+  resolve(ROOT, "tests/fixtures/templates/配布資料_公文書高密度_旧手作り_TemplateOnly.pptx"),
 ];
 /** Issue の再現原稿（UAT 2026-12-19）。 */
 const REPRO = "# 次のステップ\n\n- 試用版をインストール\n- お問い合わせ窓口へ連絡";

@@ -36,6 +36,7 @@ const BUNDLED = [
   "技術報告_スタンダード水色_旧手作り_TemplateOnly.pptx",
   "ビジュアルデッキ_マガジン_TemplateOnly.pptx",
   "配布資料_公文書高密度_TemplateOnly.pptx",
+  "配布資料_公文書高密度_旧手作り_TemplateOnly.pptx",
 ];
 // Masters that carry NO chrome∧role=body placeholder ⇒ the gate is a no-op ⇒ byte-identical.
 const HEALTHY = ["Midnight_Executive_30_TemplateOnly.pptx", "技術報告_スタンダード水色_旧手作り_TemplateOnly.pptx"];
@@ -84,7 +85,7 @@ describe("#127 配布資料_公文書高密度 05_比較表 は 技術報告 版
   let koubun: LayoutCatalog;
   let gihou: LayoutCatalog;
   beforeAll(async () => {
-    koubun = (await load("配布資料_公文書高密度_TemplateOnly.pptx")).catalog;
+    koubun = (await load("配布資料_公文書高密度_旧手作り_TemplateOnly.pptx")).catalog;
     gihou = (await load("技術報告_スタンダード水色_旧手作り_TemplateOnly.pptx")).catalog;
   });
 
@@ -112,7 +113,7 @@ describe("#127 配布資料_公文書高密度 05_比較表 は 技術報告 版
 describe("#127 レイアウト割り当て golden（配布資料_公文書高密度）", () => {
   let catalog: LayoutCatalog;
   beforeAll(async () => {
-    catalog = (await load("配布資料_公文書高密度_TemplateOnly.pptx")).catalog;
+    catalog = (await load("配布資料_公文書高密度_旧手作り_TemplateOnly.pptx")).catalog;
   });
   const ph = (idx: string, text = "x") => ({ idx, paragraphs: [{ segments: [{ text }] }] });
   const mk = (o: Partial<SlideIR>): SlideIR => ({ layout: "auto", placeholders: [], ...o }) as SlideIR;

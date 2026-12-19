@@ -22,7 +22,7 @@ const DIR = resolve(__dirname, "fixtures/templates");
 const MASTER_RELS = "048b01228b7c2d4f390260aa2e08ec36dd577da3e22d1c560f61b95458279aa0";
 const DECK_RELS = "fe11b827a409711e106df509505d7f5ddc31830b59e94a032b9fa5322c3c0222";
 const GOLDEN: Record<string, Record<string, string>> = {
-  "配布資料_公文書高密度_全レイアウト見本.pptx": {
+  "配布資料_公文書高密度_旧手作り_全レイアウト見本.pptx": {
     "ppt/slideLayouts/slideLayout18.xml": "e287a2e30244e6b45a4ef74a8b68417f5ed815a62e6ed72e2cb73cda1b2769cc",
     "ppt/slideMasters/slideMaster1.xml": "57288f614a2102276e8a19bd6f149f78ea22e178626e3d2a6be9fa07cda84f64",
     "ppt/slideMasters/_rels/slideMaster1.xml.rels": MASTER_RELS,

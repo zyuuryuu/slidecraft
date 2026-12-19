@@ -128,6 +128,7 @@ export async function writePresetTemplate(preset: StylePreset, library?: readonl
 export { PITCH_PRESET } from "./template-presets-pitch";
 export { MAGAZINE_PRESET } from "./template-presets-magazine";
 export { TECHREPORT_PRESET } from "./template-presets-techreport";
+export { HANDOUT_PRESET } from "./template-presets-handout";
 export { EXECUTIVE_PRESET } from "./template-presets-executive";
 
 export { CAMPAIGN_PRESET } from "./template-presets-campaign";

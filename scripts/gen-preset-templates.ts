@@ -16,7 +16,7 @@ import JSZip from "jszip";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { writePresetTemplate, PITCH_PRESET, EXECUTIVE_PRESET, CAMPAIGN_PRESET, MAGAZINE_PRESET, TECHREPORT_PRESET, type StylePreset } from "../src/engine/template-presets";
+import { writePresetTemplate, PITCH_PRESET, EXECUTIVE_PRESET, CAMPAIGN_PRESET, MAGAZINE_PRESET, TECHREPORT_PRESET, HANDOUT_PRESET, type StylePreset } from "../src/engine/template-presets";
 import * as S from "../src/mcp/session";
 
 export interface PresetArtifact {
@@ -63,6 +63,13 @@ export const PRESET_ARTIFACTS: readonly PresetArtifact[] = [
     templateOnly: "public/templates/slide/技術報告_スタンダード水色_TemplateOnly.pptx",
     showcase: "tests/fixtures/templates/技術報告_スタンダード水色_全レイアウト見本.pptx",
     showcaseMarkdown: "tests/fixtures/templates/技術報告_スタンダード水色_全レイアウト見本.md",
+    zipDate: JAN_1_2026,
+  },
+  {
+    preset: HANDOUT_PRESET, // #842（手作りの .pptx から作り直し）
+    templateOnly: "public/templates/slide/配布資料_公文書高密度_TemplateOnly.pptx",
+    showcase: "tests/fixtures/templates/配布資料_公文書高密度_全レイアウト見本.pptx",
+    showcaseMarkdown: "tests/fixtures/templates/配布資料_公文書高密度_全レイアウト見本.md",
     zipDate: JAN_1_2026,
   },
 ];

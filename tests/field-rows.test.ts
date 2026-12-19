@@ -29,7 +29,7 @@ import { slideSystemPrompt } from "../src/engine/llm-prompts";
 import type { DeckIR, SlideIR } from "../src/engine/slide-schema";
 
 const MIDNIGHT = resolve(__dirname, "fixtures/templates/Midnight_Executive_30_TemplateOnly.pptx");
-const KOUBUNSHO = resolve(__dirname, "../public/templates/slide/配布資料_公文書高密度_TemplateOnly.pptx");
+const KOUBUNSHO = resolve(__dirname, "fixtures/templates/配布資料_公文書高密度_旧手作り_TemplateOnly.pptx");
 const GIJUTSU = resolve(__dirname, "fixtures/templates/技術報告_スタンダード水色_旧手作り_TemplateOnly.pptx");
 
 const TAKEAWAY_MD = "# 売上は回復基調\n\n- 3Q は前年比 +12%\n- 新規顧客が牽引\n\nTakeaway: 結論はこれ";
