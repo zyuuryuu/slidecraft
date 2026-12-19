@@ -455,7 +455,7 @@
     "importToSlideCraft": "SlideCraft に取り込む"
   },
   "localOnly": {
-    "advancedSettings": "上級設定",
+    "advancedSettings": "詳細",
     "cloudBlockedBadge": "クラウド送信ブロック中",
     "toggleTitle": "クラウドのプロバイダ/エンドポイントへの送信をブロックし、ローカル（Ollama / localhost / LAN）のみ許可します",
     "localModelOnly": "ローカルモデル限定"
