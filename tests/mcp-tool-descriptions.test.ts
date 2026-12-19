@@ -68,7 +68,10 @@ const HOT_CHAR_LIMIT = 7999;
 // #727（ADR-0040 D1/D3: AI クライアントの承認と seed の受け渡し）で GUI 専用ツール 5 本を追加・意図したツール面の拡張。
 // collab-gui だけに出す（AI・solo の tools/list は不変＝LLM の固定費は増えない）。説明文は 1 句に抑え、
 // 増分 +1,561 字はほぼ SDK の inputSchema 固定部分。全体 19,068 → 20,629 字。宣言して上限を実測値に更新。
-const ALL_CHAR_LIMIT = 20629;
+// #858 段 3（get_image_grid / snap_mark 追加・意図したツール面の拡張。説明文は 1 句、引数の説明は prefer だけに
+// 絞り、使い方は docs/mcp-server.md と執筆ガイドへ）で全体 20,629 → 21,741 字（+1,112 字・うち約 400 字は SDK の固定部分）。
+// ホット 16 本は不変。宣言して上限を実測値に更新。
+const ALL_CHAR_LIMIT = 21741;
 
 type Tool = { name: string; description?: string; inputSchema: Record<string, unknown> };
 type CallRes = { content: Array<{ text?: string }>; isError?: boolean };

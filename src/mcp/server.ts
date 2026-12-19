@@ -35,6 +35,7 @@ import { gatedToolRegistrar } from "./tool-profiles";
 import type { MetricsRecorder } from "./metrics-sink";
 import { instrumentTool, noteDoc, noteChange } from "./metrics-probe";
 import { registerVisualTools } from "./visual-tools";
+import { registerMarkTools } from "./mark-tools";
 import { persistScopedOrBase64, acquireScopedOrBase64 } from "./fs-scope";
 import { registerApprovalTools } from "./approval-tools";
 // The ONE result envelope (tool-result.ts): ok / fail (GuardError → {ok:false,code}; else isError) / run.
@@ -201,6 +202,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   // Visual reads (#109 get_slide_image / #242 get_slide_html / #522 get_deck_image+html) — one shared
   // rendering, one confined rasterizer; registered here so the profile table's order holds.
   registerVisualTools({ tool, sessionOf, index, doc });
+  registerMarkTools({ tool, sessionOf, index, doc }); // #858: screenshot marks without hand coordinates
 
   // ── authoring contract (self-describing surface; T3/S1) ── the single entry the AI reads BEFORE
   // authoring: how to write this template's slide Markdown, the body budget, and pointers to figures.
