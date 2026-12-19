@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- **MCP `get_user_focus`（選択の共有）と定型の依頼（MCP プロンプト 3 本）** — AI アプリから「このスライドを直して」が通じるように、GUI で見ている文書と選んでいるスライドを AI が読めるようにした（協働のみ・AI に共有していない文書の中身は返さない）。あわせて `make_deck`（章立てを先に確認してから作る）・`fix_selected_slides`・`review_deck` を MCP プロンプトとして出す（[#847](https://github.com/zyuuryuu/slidecraft/issues/847)・[ADR-0042](docs/adr/0042-ai-app-first-collaboration.md) 段 1）
+
 ### Changed
 
 - **上部バーのファイルのボタン名を「📁 ファイル」に戻した**（en「📁 File」）— v0.6.0 の「開く・保存・書き出し」は長く、まとまりが分かりにくかったため。メニューの中身（プロジェクトを開く・保存・書き出す：PPTX／HTML／Markdown）はボタンにポインタを乗せると説明に出る。メニューの中身・ショートカットは変わらない（[#821](https://github.com/zyuuryuu/slidecraft/issues/821)）
