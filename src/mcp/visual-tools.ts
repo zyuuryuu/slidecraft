@@ -9,8 +9,10 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Session } from "./session";
+import { GuardError } from "./guard-errors";
 import { rasterizeSlide, renderSlideHtml, rasterizeDeck, renderDeckHtml, DECK_SHEET } from "./slide-raster";
 import { run, fail } from "./tool-result";
+import { markSeen, rasterizeChangedDeck } from "./visual-delta";
 
 export interface VisualToolDeps {
   /** server.ts's gated registrar (tool-profiles) — registration order is preserved by the call site. */
@@ -29,7 +31,9 @@ export function registerVisualTools({ tool, sessionOf, index, doc }: VisualToolD
     { description: "1スライドの描画 PNG（視覚チェック用・ローカル Chrome/Edge 要、未検出時は SLIDECRAFT_BROWSER）。全枚は get_deck_image", inputSchema: { ...index, ...doc } },
     async (a, extra) => {
       try {
-        const img = await rasterizeSlide(sessionOf(extra, a.docId), a.index);
+        const s = sessionOf(extra, a.docId);
+        const img = await rasterizeSlide(s, a.index);
+        markSeen(s, img.shownBodies);
         return { content: [{ type: "image" as const, data: img.pngBase64, mimeType: img.mimeType }] };
       } catch (e) {
         return fail(e);
@@ -55,12 +59,25 @@ export function registerVisualTools({ tool, sessionOf, index, doc }: VisualToolD
     maxSlides: z.number().int().optional().describe(`この 1 枚に載せる最大枚数（既定 ${DECK_SHEET.maxSlides}・超過分は truncated:true と nextStart で続きを取る）`),
     ...doc,
   };
+  // onlyChanged (visual-delta.ts): the re-check after an edit returns only slides whose drawing this
+  // session has not yet returned as an image — exact (deterministic render, content hash), not a diff.
+  const onlyChanged = { onlyChanged: z.boolean().optional().describe("true=前回返した後に描画が変わったスライドだけ（無変化なら画像なし）") };
   tool(
     "get_deck_image",
-    { description: `deck 全枚（または start からの範囲）の現在の描画を 1 枚の PNG（格子サムネイル・各セル左上に 0-based index）で返す＝仕上がり確認は最後にこれを 1 回。各セルは get_slide_image と同一の共有描画の縮小（既定 ${DECK_SHEET.columns} 列・最大 ${DECK_SHEET.maxSlides} 枚・幅 ${DECK_SHEET.maxWidth}px）。細部を読むなら get_slide_image(index)。ブラウザ要件は get_slide_image と同じ`, inputSchema: sheet },
+    { description: `deck 全枚（または start から）の現在の描画を 1 枚の PNG（格子サムネイル・各セル左上に 0-based index）で返す。仕上がり確認は最後に 1 回、直した後は onlyChanged:true（既定 ${DECK_SHEET.columns} 列・最大 ${DECK_SHEET.maxSlides} 枚・幅 ${DECK_SHEET.maxWidth}px）。細部は get_slide_image(index)。ブラウザ要件も同じ`, inputSchema: { ...sheet, ...onlyChanged } },
     async (a, extra) => {
       try {
-        const img = await rasterizeDeck(sessionOf(extra, a.docId), { start: a.start, columns: a.columns, maxSlides: a.maxSlides });
+        const s = sessionOf(extra, a.docId);
+        if (a.onlyChanged) {
+          if (a.start !== undefined) return fail(new GuardError("onlyChanged と start は同時に指定できません（onlyChanged は deck 全体から変化分を選びます）", "invalid-argument"));
+          const d = await rasterizeChangedDeck(s, { columns: a.columns, maxSlides: a.maxSlides });
+          const { total, changed, unchanged, remaining, columns, width, height, truncated } = d.meta;
+          const meta = { onlyChanged: true, total, changed, unchanged, remaining, columns, width, height, truncated };
+          const text = { type: "text" as const, text: JSON.stringify(d.png ? meta : { ...meta, note: "前回画像で返した後に描画の変わったスライドはありません" }) };
+          return { content: d.png ? [{ type: "image" as const, data: d.png.pngBase64, mimeType: d.png.mimeType }, text] : [text] };
+        }
+        const img = await rasterizeDeck(s, { start: a.start, columns: a.columns, maxSlides: a.maxSlides });
+        markSeen(s, img.shownBodies);
         const { from, count, total, columns, width, height, truncated } = img;
         const meta = { from, count, total, columns, width, height, truncated, ...(truncated ? { nextStart: from + count } : {}) };
         return {
