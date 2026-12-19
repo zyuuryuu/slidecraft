@@ -18,6 +18,8 @@ import { PRESET_LAYOUTS } from "./template-layout-library-style";
 import { writeTemplate, MIDNIGHT_PALETTE, MASTER_BODY_PT, SLIDE_W, type TemplateSpec } from "./template-writer";
 import { adjustTemplate, PRESET_BODY_MAX_PT, type TemplateAdjustRecipe } from "./template-adjust";
 import { withStyleDensityMeta, hasDensityTargets, type StyleDensity } from "./style-meta";
+import { applyChrome, type Chrome } from "./template-chrome";
+import type { LayoutDecoDef } from "./template-layout-library";
 
 export type { StyleDensity } from "./style-meta";
 
@@ -31,6 +33,10 @@ export interface StylePreset {
   density: StyleDensity;
   // ヘッダ帯なし（#598 Campaign）: TemplateSpec.flatContent に渡す（light 系の帯を外し、見出しを暗色へ）。
   flatContent?: boolean;
+  // #835: 本文系レイアウトのデザインの型（template-chrome.ts）。省略＝"band"（現行のヘッダーバー）。
+  chrome?: Chrome;
+  // #835: レイアウト名ごとの固有装飾（表紙の円・章扉の色面など）。そのレイアウトの decos の後ろに足す。
+  decos?: Readonly<Record<string, readonly LayoutDecoDef[]>>;
 }
 
 /** プリセットが名前で引けるレイアウト全体: 内蔵（BUILTIN_LAYOUTS）＋プリセット専用（PRESET_LAYOUTS・#595〜）。 */
@@ -112,7 +118,9 @@ export function presetToSpec(preset: StylePreset, library: readonly LayoutDef[] 
   const layouts = preset.layouts.map((name) => {
     const def = byName.get(name);
     if (!def) throw new Error(`StylePreset "${preset.name}": unknown layout "${name}"`);
-    return withHorizontalMargin(def, preset.density.marginIn);
+    const shaped = applyChrome(withHorizontalMargin(def, preset.density.marginIn), preset.chrome ?? "band");
+    const extra = preset.decos?.[name];
+    return extra?.length ? { ...shaped, decos: [...(shaped.decos ?? []), ...extra] } : shaped;
   });
   return { name: preset.name, fonts: { ...preset.fonts }, palette: { ...preset.palette }, layouts, ...(preset.flatContent ? { flatContent: true } : {}) };
 }
