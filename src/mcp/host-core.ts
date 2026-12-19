@@ -16,6 +16,7 @@ import type { DeckIR } from "../engine/slide-schema";
 import { historyReducer, type HState } from "../shared/history-core";
 import type { ApprovalPort } from "./host-approval";
 import type { FocusStore } from "./host-focus";
+import { reshareSlides } from "../engine/slide-sharing";
 import type { MemoStore } from "./host-memos";
 
 export interface DocEntry {
@@ -291,6 +292,10 @@ export async function commitMutation(entry: DocEntry, mutate: (s: Session) => un
     entry.session.deck = entry.history.present;
     return { result, changed: false, rev: entry.rev };
   }
+  // #862: many handlers commit the zod-parsed (deep-cloned) deck, which gave EVERY slide a new ref even when only one
+  // changed. Re-share content-equal slides with the previous deck so "the same slide" stays the same ref (request
+  // memos, the AI change list, history sharing). Content is untouched — only equal slides get the old ref back.
+  if (entry.session.deck) entry.session.deck = reshareSlides(entry.history.present, entry.session.deck);
   // history.present was the OLD deck (in sync pre-mutation); the handler swapped session.deck to
   // the NEW deck → push OLD onto past, present := NEW. Keeps history.present === session.deck.
   entry.history = historyReducer(entry.history, { type: "set", next: entry.session.deck, mode: "commit", ts: 0, coalesceMs: 0 });

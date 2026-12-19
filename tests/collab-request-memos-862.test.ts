@@ -75,6 +75,16 @@ describe("#862 協働ホスト: 依頼メモ", () => {
     expect(await seen()).toMatchObject({ slideIndex: null, slideTitle: "課題" });
   });
 
+  it("別のスライドの中身を書き換えても（AI・GUI とも）、メモは同じスライドを指したまま", async () => {
+    const { ai, gui, docId } = await setup();
+    await gui.callTool("add_request_memo", { docId, index: 2, text: "ここを図にしたい" });
+    await ai.callTool("set_slide_markdown", { docId, index: 1, markdown: "# 現状（改）\n\n- a2" });
+    await gui.callTool("set_slide_markdown", { docId, index: 3, markdown: "# まとめ（改）\n\n- c2" });
+    await ai.callTool("insert_slide", { docId, index: 0, markdown: "# 新しい章", position: "after" });
+    const m = (await ai.callTool<ListRes>("list_request_memos", { docId })).memos[0];
+    expect(m).toMatchObject({ slideIndex: 3, slideTitle: "課題" });
+  });
+
   it("AI は完了にできる（本文は変わらない）。既定の一覧は open だけ、includeResolved で完了も出る", async () => {
     const { ai, gui, docId } = await setup();
     const { memo } = await gui.callTool<{ memo: Memo }>("add_request_memo", { docId, index: 1, text: "数字を最新に" });
