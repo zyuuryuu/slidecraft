@@ -13,6 +13,7 @@
 
 ### Changed
 
+- **協働の接続を「接続先を選んで主ボタン 1 つ」に** — 「どの AI アプリから使いますか」で Claude／GitHub Copilot／VS Code + Copilot／Cursor（Grok Build）を選び、主ボタン 1 つで登録する（Claude Code は確認してから `claude mcp add` を実行、Claude Desktop は `.mcpb`、GitHub Copilot は `copilot mcp add` をコピー、VS Code + Copilot は Copilot CLI と共通の `~/.copilot/mcp-config.json` の設定をコピー、Cursor は追加リンクを開く）。手で貼るコマンドや JSON・HTTP 直結・許可したクライアントの一覧は「詳細」に畳んだ。「接続テスト」は「接続を確認」に改名（[#823](https://github.com/zyuuryuu/slidecraft/issues/823)）
 - **上部バーのファイルのボタン名を「📁 ファイル」に戻した**（en「📁 File」）— v0.6.0 の「開く・保存・書き出し」は長く、まとまりが分かりにくかったため。メニューの中身（プロジェクトを開く・保存・書き出す：PPTX／HTML／Markdown）はボタンにポインタを乗せると説明に出る。メニューの中身・ショートカットは変わらない（[#821](https://github.com/zyuuryuu/slidecraft/issues/821)）
 - **アプリアイコンを新しくした** — 仮の「S」1 文字のアイコンを、波括弧 `{ }` で囲んだスライドの絵（ティールの地）に替えた。macOS は OS の角丸の枠に合わせた余白つき、Windows は小さいサイズでも読めるよう余白なしの絵から作る。ブラウザ用の favicon（Vite の初期ロゴのままだった）も同じ絵にした。元の SVG と作り直し方は `src-tauri/icons/source/` にある
 
