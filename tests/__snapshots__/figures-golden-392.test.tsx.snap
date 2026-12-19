@@ -2,9 +2,9 @@
 
 exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnly.pptx > HTML (SlideCard SSR = the preview): sha256, and every visual is drawn 1`] = `
 {
-  "1 図が 2 つ": "ad580bd2357ba9070a5d993cc120ead431048f8b76cce32a25dc2c5512ecc89d",
-  "2 表と図": "46de42697cc6b60ac9ffb27a885ae06ba1d157b788619f3311e6a9cdfe1f22c4",
-  "3 col 本文｜図": "7f2aa1d895026c830ea605267b4287fa2b39a3db95d80150e882b3fd61139f60",
+  "1 図が 2 つ": "c371b85e9c44ef693c1535dd5f23fc87e31d5758a2296be61b95dc1b27e56ab6",
+  "2 表と図": "d9ffec071535e599ced803c2f7408c9f8763603f9e7aafd78c9e917dcc5d61a3",
+  "3 col 本文｜図": "5e7933801f5ba05ee3a4d860d2b5bf961162399d745b35a72d733535da8583e7",
 }
 `;
 
