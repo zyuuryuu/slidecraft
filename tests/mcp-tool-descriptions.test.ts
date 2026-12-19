@@ -68,7 +68,10 @@ const HOT_CHAR_LIMIT = 7999;
 // #727（ADR-0040 D1/D3: AI クライアントの承認と seed の受け渡し）で GUI 専用ツール 5 本を追加・意図したツール面の拡張。
 // collab-gui だけに出す（AI・solo の tools/list は不変＝LLM の固定費は増えない）。説明文は 1 句に抑え、
 // 増分 +1,561 字はほぼ SDK の inputSchema 固定部分。全体 19,068 → 20,629 字。宣言して上限を実測値に更新。
-const ALL_CHAR_LIMIT = 20629;
+// get_deck_image の引数 `onlyChanged` 追加（意図した inputSchema の拡張・編集後の再確認で変わったスライドだけ返す。
+// 画像 1 回あたり約 3,600 → 数百トークンの削減に対し、固定費は説明文を詰めて +48 字に抑えた）で全体 20,629 → 20,677 字。
+// 宣言して上限を実測値に更新。
+const ALL_CHAR_LIMIT = 20677;
 
 type Tool = { name: string; description?: string; inputSchema: Record<string, unknown> };
 type CallRes = { content: Array<{ text?: string }>; isError?: boolean };

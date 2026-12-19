@@ -41,10 +41,13 @@ export interface Session {
   // later diagnostics read (getDiagnostics / fitTail) until the affected slide is re-parsed.
   parseNotices: SlideParseNotice[];
   disabledReviewRules: Set<ReviewRuleId>; // #247: off にしたレビュー規則（MCP set_review_rules・deck には保存しない）
+  // get_deck_image onlyChanged: hashes of slide renderings this session has already returned as images
+  // (content-addressed, so moves/undo don't re-send an unchanged drawing). Not saved, not undoable.
+  seenRenders: Set<string>;
 }
 
 export function createSession(root: string | null = null): Session {
-  return { root, deck: null, template: null, catalog: undefined, meta: { templateName: "" }, dirty: false, parseNotices: [], disabledReviewRules: new Set() };
+  return { root, deck: null, template: null, catalog: undefined, meta: { templateName: "" }, dirty: false, parseNotices: [], disabledReviewRules: new Set(), seenRenders: new Set() };
 }
 
 interface Loaded {
