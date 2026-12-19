@@ -120,7 +120,7 @@ describe("svg geometry → M/L/C/Z", () => {
 describe("one painter, two targets (preview SVG ⇔ PPTX)", () => {
   it("draws the same shapes, texts and icon outlines in both", async () => {
     const svg = renderPaintToSvg((t) => { paintLayoutBlock(t, CARDS3, BOX, { basePt: 18 }); });
-    const xml = await layoutBlockShapeXml(CARDS3, BOX, { basePt: 18 });
+    const { xml } = await layoutBlockShapeXml(CARDS3, BOX, { basePt: 18 });
     // 3 cards → 3 rounded rects; 3 icons → 3 paths/custGeoms; 6 text boxes
     expect((svg.match(/<rect /g) ?? []).length).toBe(3);
     expect((xml.match(/prst="roundRect"/g) ?? []).length).toBe(3);

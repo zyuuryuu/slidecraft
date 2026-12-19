@@ -69,6 +69,11 @@ function layIcon(node: LNode & { t: "icon" }, ctx: LayoutCtx, inh: Inh): Laid {
 export function lay(node: LNode, availW: number, ctx: LayoutCtx, inh: Inh = {}, forcedH?: number): Laid {
   if (node.t === "text") { const l = layText(node, availW, ctx, inh); if (forcedH !== undefined) l.h = Math.max(l.h, forcedH); return l; }
   if (node.t === "icon") return layIcon(node, ctx, inh);
+  if (node.t === "img" || node.t === "svg") { // #856: a box of the given width; height from the style, the stretch, or the aspect
+    const aspect = node.t === "svg" ? node.vb[2] / node.vb[3] : node.aspect ?? 16 / 9;
+    const w = node.style.width ?? availW;
+    return { node, x: 0, y: 0, w, h: node.style.height ?? forcedH ?? w / aspect, natW: w, kids: [] };
+  }
   const st = node.style;
   const [pt, pr, pb, pl] = padOf(st);
   const w = st.width ?? availW;
