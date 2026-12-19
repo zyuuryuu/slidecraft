@@ -68,8 +68,7 @@ PPTX の規則（しきい値は `scripts/visual-check/lib/pptx-checks.mjs` の 
   テキストのトークン数は推定値（日本語 1 文字 ≈ 1、その他 4 文字 ≈ 1）、画像は `ceil(幅/28)×ceil(高さ/28)`
   （長辺 2576px・4784 トークンの上限つき）で数えている。
 
-## ほかのプロジェクトで使う
+## 位置づけ
 
-`scripts/visual-check/` をそのまま複製し、このファイルを `.claude/skills/visual-check/SKILL.md` に置く。
-`lib/` は Node 標準と Playwright 以外に依存しない（ZIP と XML の読み取りも自前）。プロジェクトごとに変えるのは
-`recipes/`（画面へのたどり着き方）と、必要なら `RULES` のしきい値だけにする。
+SlideCraft 専用の道具として育てる（2026-12-19 オーナー方針：他プロジェクトとの手順の共通化はしない）。
+SlideCraft の確認に合わせて、しきい値・レシピ・確認対象を自由に変えてよい。
