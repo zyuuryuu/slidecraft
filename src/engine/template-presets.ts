@@ -149,6 +149,7 @@ export async function writePresetTemplate(preset: StylePreset, library?: readonl
  *      Column.3Body.Equal は `<!-- col -->` の受け皿として残す（無いと 2〜3 列の本文が消える）。
  *      KPI.3Value.Equal を追加（#719。KPI 3 つが KPI.4Value.Grid に入り 1 マス空いていた）。
  *    ロゴ壁 Gallery.4Image.Grid は #392（1 枚に複数画像）の後。
+ *    Column.2Body.Equal を末尾に追加（#822。v0.6.0 UAT で 2 列の図｜表が 3 列枠に入り図の文字が約 4.7pt に縮んだ）。
  */
 export const PITCH_PRESET: StylePreset = Object.freeze({
   name: "セールスピッチ Pitch",
@@ -180,6 +181,9 @@ export const PITCH_PRESET: StylePreset = Object.freeze({
     "Quote.1Message.Single+1Attribution",
     "Table.1Table.Single+1Source",
     "Closing.1CTA+1Contact",
+    // #822: 2 列の本文（無いと 2 列＝複数ビジュアルのスライドが 3 列の細い枠に入り、図の文字が 5pt 未満まで縮む）。
+    // 末尾に足す: 既存レイアウトの番号（slideLayoutN）と同点時の選択順を変えない＝2 列以外のスライドは byte-identical。
+    "Column.2Body.Equal",
   ]),
   density: Object.freeze({ ...BASE_DENSITY, bodyPt: 18 }),
 }) as StylePreset;
