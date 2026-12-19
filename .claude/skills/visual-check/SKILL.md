@@ -33,7 +33,20 @@ node scripts/visual-check/vcheck.mjs pptx out/deck.pptx --name deck [--render]
 
 # これまでの確認で使ったトークンと「毎回スクショを見た場合」の比較
 node scripts/visual-check/vcheck.mjs report
+
+# 同梱テンプレ × samples/ の全組み合わせに PPTX の規則をかける（約 6 秒・画像なし）。
+# テンプレや配置を変えた PR の確認に。--templates / --samples で絞る、--json で機械向け
+npx -y tsx scripts/visual-check/sweep.ts [--templates 技術報告] [--samples deck-01] [--out sweep.md]
+
+# プレビュー（get_slide_image と同じ HTML）と書き出した PPTX の文字枠を突き合わせる（全組み合わせで数分）
+npx -y tsx scripts/visual-check/preview-vs-pptx.ts [--templates …] [--samples …] [--tol 0.1] [--dump <スライド番号>]
 ```
+
+- `sweep` の各行の `[diag: …]` は、同じスライドに get_deck_issues の診断が出ているかどうか。
+  `[diag]` が無い指摘は「アプリが黙っている問題」の候補なので、段 4（そこだけ描画して切り出し）で確かめてから Issue にする。
+- `preview-vs-pptx` の判定：`BOX_MISMATCH`（同じ文字の枠がずれている。図の SVG 文字は PPTX の枠の内側にあれば一致）、
+  `ONLY_PREVIEW` / `ONLY_PPTX`（片方にしかない文字）、`OVERFLOW_PREVIEW_ONLY`（プレビューでははみ出し、PPTX の推定では収まる）、
+  `OVERFLOW_PPTX_ONLY`（その逆）。どれも「見え方の食い違い」で、どちらが正しいかは描画して確かめる。
 
 - 状態は `.vcheck/`（`--dir` で変更）に置く：`baseline/`（正解）、`out/<name>/`（切り出し）、`ledger.jsonl`（記録）。
 - 意図した変更のあとは `--update` で baseline を取り直し、新しい baseline を 1 回だけ開いて確かめる。
@@ -56,7 +69,8 @@ node scripts/visual-check/vcheck.mjs report
 PPTX の規則（しきい値は `scripts/visual-check/lib/pptx-checks.mjs` の `RULES`）：
 `OFF_SLIDE`（スライドからはみ出し）、`OVERLAP`（文字と他の要素が小さい方の面積の 5% 以上重なる）、
 `SMALL_FONT`（本文 10pt 未満・図の中 8pt 未満、スライドごとに 1 行）、`TEXT_OVERFLOW_EST`（文字量からの推定で枠の 115% 以上。
-推定なので最終判断は段 4 で）、`EMPTY_PLACEHOLDER`、`NO_TEXT`。
+文字サイズがスライドに無いときはレイアウト→マスターから引き継いだサイズで推定。推定なので最終判断は段 4 で）、
+`LOW_CONTRAST`（文字色と背景のコントラスト比 3:1 未満。背景が単色でないときは判定しない）、`EMPTY_PLACEHOLDER`、`NO_TEXT`。
 
 ## 守ること
 
