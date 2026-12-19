@@ -8,6 +8,9 @@
  */
 import { describe, it, expect } from "vitest";
 import { presetToSpec, PITCH_PRESET, type StylePreset } from "../src/engine/template-presets";
+import { PRESET_ARTIFACTS } from "../scripts/gen-preset-templates";
+
+const PRESETS_WITH_FULLBLEED = () => PRESET_ARTIFACTS.map((a) => a.preset).filter((p) => p.layouts.includes("Image.FullBleed+1Caption"));
 
 const spec = presetToSpec(PITCH_PRESET);
 const layout = (name: string) => {
@@ -50,4 +53,22 @@ describe("#838 Pitch redesign", () => {
       for (const p of l.placeholders.filter((q) => /^Value\d*\./.test(q.name))) expect(p.fontSize, `${l.name} ${p.name}`).toBeGreaterThanOrEqual(40);
     }
   });
+});
+
+describe("#838 全面画像のキャプションが読める（全プリセット）", () => {
+  // Image.FullBleed+1Caption は地＝titleText・文字＝canvas で、Campaign（titleText が墨）向けに作られていた。
+  // titleText が白のプリセット（Pitch 等）では白地に白文字になり、キャプションの帯（#715 の scrim は地の色）も白になる。
+  const lum = (hex: string) => {
+    const c = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  for (const preset of PRESETS_WITH_FULLBLEED()) {
+    it(`${preset.name}: キャプションの文字と地の比が 4.5:1 以上`, () => {
+      const l = presetToSpec(preset).layouts.find((d) => d.name === "Image.FullBleed+1Caption")!;
+      const bg = preset.palette[l.bg ?? "background"];
+      const cap = l.placeholders.find((p) => p.name === "Caption.BottomLeft")!;
+      expect(ratio(preset.palette[cap.color], bg)).toBeGreaterThanOrEqual(4.5);
+    });
+  }
 });
