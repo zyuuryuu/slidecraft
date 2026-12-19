@@ -1,0 +1,88 @@
+/**
+ * template-presets-campaign.ts — マーケ「Campaign」のプリセット（#598 → #840 で作り直し・純粋データ R2）。
+ *
+ * 画像が主役で文字は少なく、余白を大きく取る（芸術／ポートフォリオの観点を吸収・#580 段 3）。
+ * #822 の方向性「案 1 エディトリアル」。
+ *  - 配色（2026-12-19 オーナー指摘「濃い青の背景が多い」を受けて用途で決めた）: 地は生成り F6F3EE（紙の質感）、
+ *    アクセントはトープ 806650 の 1 色（罫線・カテゴリ・色面の章扉）、本文はグレー、見出し・大数字は墨色。
+ *  - 型: chrome "editorial"（帯なし。見出しの下に短いトープの罫線、下端に細いフッター罫線）。
+ *  - 書体: 見出しは明朝／セリフ（Georgia ＋ 游明朝）、本文は細めのゴシック（Segoe UI Light ＋ 游ゴシック Light）。
+ *  - 密度: 本文 14pt（基準どおり＝倍率なし）・左右 1.2in・ヘッダ帯なし（flatContent）。
+ *  - レイアウト: 旧 13 枚を同じ順で先頭に残し（同点時の選択順と既存の受け皿を保つ）、オーナー方針
+ *    （2026-12-19「パターンを盛りに盛れ」）で役割を足す。色面の章扉は SectionNav より前（タイトルだけの
+ *    スライドは同点で先に並ぶ方が選ばれる）。
+ */
+import type { StylePreset } from "./template-presets";
+import { MASTER_BODY_PT } from "./template-writer";
+
+export const CAMPAIGN_PRESET: StylePreset = Object.freeze({
+  name: "マーケ Campaign",
+  palette: Object.freeze({
+    background: "F6F3EE", // 生成り（全スライドの地）
+    canvas: "F6F3EE",
+    titleText: "1F1E1C", // 墨
+    bodyText: "4A4846",
+    subtle: "66625D",
+    muted: "8F8A84",
+    accent: "806650", // トープ（罫線・カテゴリ・色面の章扉の地）。割り当て案 8A6F55 を地に対し 4.5:1 以上へ一段暗く（4.82:1）
+    accent2: "7E8C86", // 比較の 2 つ目（灰緑）
+    emphasis: "1F1E1C", // 大数字は墨色
+  }),
+  fonts: Object.freeze({ major: "Georgia", minor: "Segoe UI Light", majorEa: "Yu Mincho", minorEa: "Yu Gothic Light" }),
+  layouts: Object.freeze([
+    // ── 旧 Campaign（#598〜#822）の 13 枚・同じ順 ──
+    "Title.1Title.Single",
+    "Statement.1Message.Single",
+    "Content.1Body.Single",
+    "Column.2Body.Equal",
+    "Image.FullBleed+1Caption",
+    "Media.1Caption+1Image",
+    "Gallery.2Image.Equal",
+    "Gallery.4Image.Grid",
+    "KPI.3Value.Equal",
+    "Process.3Step.Sequential",
+    "Section.1Title.ColorField",
+    "SectionNav.1TitleList.Single",
+    "Closing.1Notes.Bottom",
+    // ── #840 で追加 ──
+    "Title.1Title.Single+1Meta",
+    "Title.1Title.Single+1Summary",
+    "Summary.1Agenda.Single",
+    "Content.1Body.Single+1Notes",
+    "Content.1Body.Single+1Source",
+    "Content.1Body.Single+1Kicker",
+    "Column.2Body.MainSub",
+    "Column.3Body.Equal",
+    "KPI.1Value.Single",
+    "KPI.2Value.Equal",
+    "KPI.4Value.Grid",
+    "Process.4Step.Sequential",
+    "Compare.2Option.Versus",
+    "Quote.1Message.Single+1Attribution",
+    // Media.1Body+1Image は入れない: キャプション＋画像のスライドの選択が Media.1Caption+1Image から移る（#840 で実測）
+    "Table.1Table.Single+1Source",
+    "Chart.1Chart.Single",
+    "Chart.1Chart.Single+1Analysis",
+    "Chart.2Chart.Equal",
+  ]),
+  density: Object.freeze({ bodyPt: MASTER_BODY_PT, marginIn: 1.2 }),
+  flatContent: true,
+  chrome: "editorial",
+  decos: Object.freeze({
+    // 表紙: 右にトープの縦長の面（写真を置く場所の示唆）と細い罫線
+    "Title.1Title.Single": [
+      { x: 9.6, y: 0, w: 3.733, h: 7.5, color: "accent" },
+      { x: 1.2, y: 1.2, w: 0.55, h: 0.06, color: "accent" },
+    ],
+    "Title.1Title.Single+1Meta": [{ x: 1.2, y: 1.0, w: 0.55, h: 0.06, color: "accent" }],
+    "Statement.1Message.Single": [{ x: 1.2, y: 1.2, w: 0.55, h: 0.06, color: "accent" }],
+    "Quote.1Message.Single+1Attribution": [{ x: 1.2, y: 1.75, w: 0.06, h: 2.6, color: "accent" }],
+    "SectionNav.1TitleList.Single": [{ x: 9.6, y: 0, w: 3.733, h: 7.5, color: "accent" }],
+  }),
+  overrides: Object.freeze({
+    "Title.1Title.Single": {
+      placeholders: { "CategoryLabel.Top": { w: 7.6 }, "Title.Center": { w: 7.8 }, "Subtitle.Center": { w: 7.6 }, "Date.Bottom": { w: 7.6 } },
+    },
+    "SectionNav.1TitleList.Single": { placeholders: { "ChapterList.Bottom": { w: 7.6 } } },
+  }),
+}) as StylePreset;

@@ -18,11 +18,25 @@ const field = "px-2 py-1 bg-field border border-edge rounded text-xs text-fg";
  * #653: `surface="dialog"` is that inline use — the dialog's toggle already shows the title and the
  * connection status, and the candidate count (Best-of-N) only affects single-slide edits in the AI
  * dock, never whole-deck generation, so those are left out there (one settings source, fewer rows).
+ * #823: only the rows a provider needs stay in view (provider → model → key). The expert rows — candidate count
+ * (Best-of-N), a hand-typed Base URL, the local-only switch — sit in the ONE 「詳細」 fold (LocalOnlyToggle). The Base URL
+ * stays in view only for Custom, which has no default and cannot work without it. No new setting (ADR-0042 D1).
  */
 export default function AiSettingsPopover({ ai, surface = "dock" }: { ai: AiGeneration; surface?: "dock" | "dialog" }) {
   const { t } = useTranslation();
   const [showKey, setShowKey] = useState(false);
   const inDock = surface === "dock";
+  // A hand-typed endpoint: not for native providers nor the runtime-managed builtin. In view only for Custom (no default).
+  const hasBaseUrl = !ai.preset.native && ai.provider !== "builtin";
+  const baseUrlInView = hasBaseUrl && ai.provider === "custom";
+  const baseUrlInput = (
+    <input
+      className={`${field} w-56`}
+      placeholder={t("aiSettings.baseUrlPlaceholder")}
+      value={ai.cfg.baseURL}
+      onChange={(e) => ai.setField("baseURL", e.target.value)}
+    />
+  );
   return (
     <div className="flex flex-col gap-2.5 p-3">
       {inDock && <div className="text-[11px] font-medium text-fg2">{t("aiSettings.title")}</div>}
@@ -87,32 +101,8 @@ export default function AiSettingsPopover({ ai, surface = "dock" }: { ai: AiGene
         )}
       </div>
 
-      <LocalOnlyToggle ai={ai} />
-
-      {/* Best-of-N: generate N candidates for a single-slide edit and let the adoption gate pick the
-          best. Capped at MAX_BEST_OF_N so a mistaken huge value can't spawn a runaway fan-out. */}
-      {inDock && <label className="flex items-center gap-2 text-xs text-muted" title={t("aiSettings.bestOfNTitle")}>
-        <span className="text-fg2">{t("aiSettings.bestOfNLabel")}</span>
-        <input
-          type="number"
-          min={1}
-          max={MAX_BEST_OF_N}
-          value={ai.bestOfN}
-          onChange={(e) => ai.setBestOfN(Number(e.target.value))}
-          className={`${field} w-14`}
-        />
-        <span className="text-faint">{t("aiSettings.bestOfNRange", { max: MAX_BEST_OF_N })}</span>
-      </label>}
-
       <div className="flex flex-wrap items-center gap-2">
-        {!ai.preset.native && ai.provider !== "builtin" && (
-          <input
-            className={`${field} w-56`}
-            placeholder={t("aiSettings.baseUrlPlaceholder")}
-            value={ai.cfg.baseURL}
-            onChange={(e) => ai.setField("baseURL", e.target.value)}
-          />
-        )}
+        {baseUrlInView && baseUrlInput}
         {ai.provider === "builtin" && ai.builtinStatus.kind !== "running" ? (
           // The builtin model is capability-selected + auto-adopted, not user-typed — show it
           // read-only (the real tier model, not a stale saved name) until it's actually running.
@@ -176,6 +166,25 @@ export default function AiSettingsPopover({ ai, surface = "dock" }: { ai: AiGene
           {ai.modelsError ? t("aiSettings.modelsFetchError", { error: ai.modelsError }) : t(ai.provider === "ollama" ? "aiSettings.modelsEmpty.ollama" : "aiSettings.modelsEmpty.remote")}
         </span>
       )}
+
+      {/* The model-list error says 「Base URL を確認」 — so a folded Base URL is shown then. */}
+      <LocalOnlyToggle ai={ai} open={hasBaseUrl && !baseUrlInView && !!ai.modelsError}>
+        {/* Best-of-N: generate N candidates for a single-slide edit and let the adoption gate pick the
+            best. Capped at MAX_BEST_OF_N so a mistaken huge value can't spawn a runaway fan-out. */}
+        {inDock && <label className="flex items-center gap-2 text-xs text-muted" title={t("aiSettings.bestOfNTitle")}>
+          <span className="text-fg2">{t("aiSettings.bestOfNLabel")}</span>
+          <input
+            type="number"
+            min={1}
+            max={MAX_BEST_OF_N}
+            value={ai.bestOfN}
+            onChange={(e) => ai.setBestOfN(Number(e.target.value))}
+            className={`${field} w-14`}
+          />
+          <span className="text-faint">{t("aiSettings.bestOfNRange", { max: MAX_BEST_OF_N })}</span>
+        </label>}
+        {hasBaseUrl && !baseUrlInView && baseUrlInput}
+      </LocalOnlyToggle>
     </div>
   );
 }

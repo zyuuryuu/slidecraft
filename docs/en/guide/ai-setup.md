@@ -67,7 +67,7 @@ You can request changes in natural language for a single existing slide, multipl
 
 For editing a single slide, you can **generate multiple candidates at once and pick the best one** (best-of-N).
 
-- The number of candidates is configured in the range **1–5** (`1` = a normal single generation). The value you set is clamped to this range and remembered.
+- The number of candidates is configured under **Details** (`⚙ Details`) in the AI connection settings, in the range **1–5** (`1` = a normal single generation). The value you set is clamped to this range and remembered.
 - Candidates are fanned out and generated in parallel, and each is **scored by the adoption gate**. Candidates without constraint violations (HARD violations such as overflow) are prioritized, the best one is presented, and you can choose from the picker. The degree of parallelism is adjusted automatically based on your machine's RAM.
 
 ::: tip best-of-N is a trade-off against cost
@@ -95,7 +95,7 @@ Only Claude connects via the native Anthropic SDK; everything else connects via 
 
 1. Select the provider in the AI settings (**⚙** on the top bar → "AI connection settings…").
 2. Enter the **API key** (required for Claude / OpenAI / OpenRouter; often not needed for Ollama or local runtimes).
-3. For Custom, enter the **Base URL** and model name. If the endpoint supports it, the list of installed models can be fetched automatically and shown in the dropdown.
+3. For Custom, enter the **Base URL** and model name (OpenAI, OpenRouter, and Ollama work with their default Base URL; to change it, enter it under **Details**). If the endpoint supports it, the list of installed models can be fetched automatically and shown in the dropdown.
 
 ::: warning Non-local destinations require https
 So that the API key is never leaked in plaintext, **`https://` is required for any destination other than local / loopback / LAN**. `http://` cloud endpoints are rejected (because they would send `Authorization: Bearer <key>` in plaintext). Local destinations (`localhost`, `127.0.0.1`, or a private LAN IP) can stay on `http://`.
@@ -109,11 +109,11 @@ The first time you send to an external host other than a preset (a free-form Cus
 
 ## Local-model-only mode
 
-This is a hard switch for situations where you "never want data sent from the GUI to the model to leave this machine / LAN." Turn on **🔒 Local Models Only**, found inside Advanced Settings (`⚙ Advanced Settings`).
+This is a hard switch for situations where you "never want data sent from the GUI to the model to leave this machine / LAN." Turn on **🔒 Local Models Only**, found inside Details (`⚙ Details`) in the AI connection settings.
 
 - While it is on, **cloud providers are hidden** from the provider selector.
 - Sending to cloud providers / endpoints is **hard-blocked** (rejected just before the network call). It is enforced not only on the UI side but also at the final point of the generation path — a double guard — so nothing leaks even through paths that bypass the UI.
-- While it is on, Advanced Settings expands automatically and a "Cloud sending blocked" badge is shown, so you will not fail to notice that it is active.
+- While it is on, Details expands automatically and a "Cloud sending blocked" badge is shown, so you will not fail to notice that it is active.
 
 The only destinations allowed are **local ones**. Specifically: the built-in llamafile, `localhost` / loopback (`127.0.0.1`, `::1`), RFC1918 private IPs (`10.0.0.0/8`, `192.168.0.0/16`, `172.16.0.0/12`), and link-local (`169.254.0.0/16`).
 
@@ -140,7 +140,7 @@ Keychain storage and confirmation dialogs prevent plaintext storage and attacks 
 ## Troubleshooting
 
 ::: details Clicking generate doesn't send to the external provider
-When local-model-only mode is on, cloud destinations are blocked. Check whether the "Cloud sending blocked" badge is showing in Advanced Settings. Turn it off, or use the built-in AI / a local runtime.
+When local-model-only mode is on, cloud destinations are blocked. Check whether the "Cloud sending blocked" badge is showing in Details. Turn it off, or use the built-in AI / a local runtime.
 :::
 
 ::: details "Unsafe Base URL" appears
