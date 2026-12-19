@@ -16,6 +16,7 @@ import type { DeckIR } from "../engine/slide-schema";
 import { historyReducer, type HState } from "../shared/history-core";
 import type { ApprovalPort } from "./host-approval";
 import type { FocusStore } from "./host-focus";
+import type { MemoStore } from "./host-memos";
 
 export interface DocEntry {
   docId: string;
@@ -82,6 +83,8 @@ export interface HostContext {
   approvals?: ApprovalPort;
   /** #847 (ADR-0042 D3): the GUI's last reported selection, shared across connections (focus-tools.ts). Absent in solo. */
   focus?: FocusStore;
+  /** #862 (ADR-0042 D3): request memos on slides, shared across connections (memo-tools.ts). The host re-anchors them in onMutated. Absent in solo. */
+  memos?: MemoStore;
 }
 
 /** Metadata for one registered template, mirrored from the GUI's MasterEntry (bytes kept host-side,
