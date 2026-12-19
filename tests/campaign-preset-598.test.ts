@@ -181,7 +181,8 @@ describe("(a) CAMPAIGN_PRESET — プリセット表", () => {
     const z = await JSZip.loadAsync(generated);
     const i = CAMPAIGN_LAYOUTS.indexOf("Section.1Title.ColorField") + 1;
     const xml = await z.file(`ppt/slideLayouts/slideLayout${i}.xml`)!.async("string");
-    const bg = (x: string) => /<p:bg><p:bgPr><a:solidFill><a:srgbClr val="([0-9A-F]{6})"\/>/.exec(x)?.[1];
+    // 地は単色かグラデーション（2026-12-19）。読み戻しと同じく <p:bg> の最初の色（グラデーションなら最初の停止色）
+    const bg = (x: string) => /<p:bg><p:bgPr>.*?<a:srgbClr val="([0-9A-F]{6})"\/>/.exec(x)?.[1];
     expect(bg(xml)).toBe(CAMPAIGN_PRESET.palette.accent);
     const title = await z.file("ppt/slideLayouts/slideLayout1.xml")!.async("string");
     expect(bg(title)).toBe(CAMPAIGN_PRESET.palette.canvas);
