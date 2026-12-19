@@ -187,6 +187,32 @@
     "hostTabCloseBlocked": "このタブは AI と共有中のデッキなので閉じられません（協働を停止すると閉じられます）",
     "acceptBlocked": "このデッキは AI と共有中なので、提案をまとめて採用できません（協働を停止すると採用できます）"
   },
+  "connectTargets": {
+    "question": "どの AI アプリから使いますか",
+    "groupLabel": "接続先の AI アプリ",
+    "target": {
+      "claude": "Claude",
+      "copilot": "GitHub Copilot",
+      "vscode": "VS Code + Copilot",
+      "cursor": "Cursor（Grok Build）"
+    },
+    "claudeAppLabel": "Claude のアプリ",
+    "claudeApp": {
+      "code": "Claude Code",
+      "desktop": "Claude Desktop"
+    },
+    "copyCommand": "登録コマンドをコピー",
+    "copilotHint": "ターミナルに貼って実行すると、GitHub Copilot CLI に登録されます（~/.copilot/mcp-config.json）。",
+    "copyConfig": "設定をコピー",
+    "vscodeHint": "~/.copilot/mcp-config.json に貼ります（ファイルが既にあるときは mcpServers の中に slidecraft の項目だけを足します）。VS Code の Copilot と GitHub Copilot CLI は同じファイルを読みます。",
+    "copiedNotice": "コピーしました。",
+    "cursorOpen": "Cursor に追加",
+    "cursorHint": "Cursor（Grok Build）が開き、追加してよいかを確認します。",
+    "cursorCopy": "mcp.json をコピー",
+    "cursorOpenFailed": "Cursor を開けませんでした。~/.cursor/mcp.json に貼って登録できます。",
+    "copilotJsonLabel": "GitHub Copilot（VS Code・CLI 共通の ~/.copilot/mcp-config.json）",
+    "detailsSummary": "詳細（手で登録する・HTTP 直結・許可したクライアント）"
+  },
   "collabPanel": {
     "copy": "コピー",
     "copied": "コピー済",
@@ -198,17 +224,17 @@
     "close": "閉じる",
     "unavailableBefore": "協働機能はデスクトップアプリ（",
     "unavailableAfter": " / ビルド版）でのみ動作します。ローカルの MCP サイドカーを起動して、上流 AI と webview を同じデッキへ接続します。",
-    "introBefore": "SlideCraft を起動すると、ローカルに MCP ホスト（サイドカー）が自動で起動します。下の stdio コマンドを一度登録しておけば、初回だけ接続の許可を求めたうえで、AI の編集が ",
+    "introBefore": "AI アプリに SlideCraft を一度登録すると、初回だけ接続の許可を求めたうえで、AI の編集が ",
     "introHighlight": "この画面にライブ反映",
-    "introAfter": " されます（port・token の管理は不要）。止めたいときは「停止」、戻すときは「再開」（この起動中だけ有効）。",
+    "introAfter": " されます。",
     "startButton": "再開",
     "coEditNotice": "協働編集の仕組み：あなたの編集はホスト（単一の真実）へ送られ、AI とライブで共有されます。AI の編集もここに反映されます。取り消し（⌘Z）はホスト側の履歴で実行されます。",
     "followAi": "AI の変更に追随（該当スライドへ移動してハイライト）",
     "endpointLabel": "MCP エンドポイント",
     "tokenLabel": "トークン（per-launch）",
     "addToClaudeCode": "Claude Code に追加（コピペ・一度書けば不変）",
-    "desktopClientsLabel": "Claude Desktop / Cursor（mcp.json に登録）",
-    "otherClientsHint": "GitHub Copilot（VS Code）は servers ＋ \"type\": \"stdio\" で登録します。Windows/Linux でのパス登録やクライアント別の詳細はセットアップガイド（/guide/mcp）を参照してください。",
+    "desktopClientsLabel": "Claude Desktop（mcp.json の項目）",
+    "otherClientsHint": "Windows／Linux でのパス登録やほかの AI アプリはセットアップガイド（/guide/mcp）を参照してください。",
     "registerClaudeCode": "Claude Code に登録（コマンドをコピー）",
     "registerCopiedNotice": "コピーしました。ターミナルに貼り付けて実行してください（実行されるのは下の欄に表示されているコマンドそのままです）。",
     "copyFailedNotice": "クリップボードに書き込めませんでした。下の欄をクリックして選択し、手でコピーしてください。",
@@ -235,7 +261,7 @@
     "revealToken": "表示",
     "hideToken": "隠す",
     "stopButton": "停止",
-    "doctorButton": "接続テスト（slidecraft-mcp --doctor）",
+    "doctorButton": "接続を確認",
     "doctorRunning": "診断中…（同梱サーバを起動して応答を確認しています）",
     "doctorOk": "接続テスト OK — MCP クライアントはこのサーバに接続できます。",
     "doctorNoReport": "サーバは起動しましたが診断結果が返りませんでした。インストール済みの版が --doctor に対応していない可能性があります。",
@@ -455,7 +481,7 @@
     "importToSlideCraft": "SlideCraft に取り込む"
   },
   "localOnly": {
-    "advancedSettings": "上級設定",
+    "advancedSettings": "詳細",
     "cloudBlockedBadge": "クラウド送信ブロック中",
     "toggleTitle": "クラウドのプロバイダ/エンドポイントへの送信をブロックし、ローカル（Ollama / localhost / LAN）のみ許可します",
     "localModelOnly": "ローカルモデル限定"
