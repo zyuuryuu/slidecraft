@@ -12,8 +12,7 @@ import { seedDeck } from "./_seed";
 const PICKER = '[data-testid="connect-targets"]';
 
 async function openCollab(page: Page) {
-  await page.getByRole("button", { name: /✨ AI/ }).click();
-  await page.getByRole("button", { name: /協働/ }).click();
+  await page.getByRole("button", { name: /✨ AI/ }).click(); // ADR-0042 D2: the AI-app section is on top of the one sheet (no 協働 tab)
 }
 
 test("#689: the setup fold starts open when never connected, folds on click, and the fold is remembered", async ({ page }) => {
