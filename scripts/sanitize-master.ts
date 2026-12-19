@@ -7,7 +7,7 @@
  * 会社/製品名）だけを落とす」双子を作れば、機密ゼロで parser を回帰検証できる。
  *
  * 保存（＝ロール分類の信号）: <p:ph type/idx> ・ <a:off>/<a:ext> ・ <a:defRPr sz/b> ・ シェイプ構造 ・
- *   name の分類キーワード（NAME_KEYWORDS/CLOSING/ドット family）・staticText の有無と位置。
+ *   name の分類キーワード（catalog の NAME_KEYWORDS〔CLOSING_RE 含む〕/PH_NAME_ROLE・ドット family）・staticText の有無と位置。
  * 落とす（＝機密）: <a:t> 本文テキスト ・ ppt/media/* 画像 ・ srgbClr ブランド色（輝度保存でグレー化）・
  *   name の非キーワード部分（社名/製品名）・docProps の title/creator。
  *
@@ -18,20 +18,13 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import JSZip from "jszip";
-import { layoutRole } from "../src/engine/template-catalog";
+import { layoutRole, NAME_KEYWORDS, PH_NAME_ROLE } from "../src/engine/template-catalog";
 
-// name 由来のロール信号（catalog の NAME_KEYWORDS/CLOSING の複製）。過剰保存は忠実性を壊さない
-// （余計に残すだけ）ので、catalog とのドリフトは安全側。忠実性テストが最終ゲート。
-const KEYWORD_RES: RegExp[] = [
-  /\b(?:two|three|four|2|3|4|multi)\b[\s\S]*\b(?:column|content|panel|box|option)\b|compar|versus|\bvs\b/i,
-  /\bcolumn\b/i,
-  /\bsection\b|\bdivider\b|\bchapter\b|\bagenda\b|章扉|セクション|区切り|中扉/i,
-  /\bcode\b|\blog\b|\bsource\b|コード|ログ|ソース/i,
-  /\bclos|\bthank|\bwrap.?up\b|\bnext steps?\b|まとめ|結び|おわりに|謝辞|ご清聴|質疑/i,
-  /\bcontent\b|\bbody\b|\bbullet|\btext\b/i,
-  /\btitle\b|\bcover\b|\bopening\b|\bintro\b|\bheader\b|表紙|タイトル|扉絵/i,
-  /\bsubtitle\b|\bsub\b|サブ|副題/i,
-];
+// name 由来のロール信号。catalog の分類表（レイアウト名 NAME_KEYWORDS〔CLOSING_RE を含む〕・
+// プレースホルダ名 PH_NAME_ROLE）をそのまま参照する — 手書きの複製は catalog への語の追加
+// （#593 の statement/quote 等）に追随できず双子が非忠実になった（#817, R8）。
+// 一致は tests/sanitize-master.test.ts の「catalog の名前分類と一致」が CI で検証する。
+const KEYWORD_RES: RegExp[] = [...NAME_KEYWORDS, ...PH_NAME_ROLE].map(([re]) => re);
 
 /** name をロール分類キーワード＋ドット family＋数字/区切りだけ残して仮名化。 */
 export function sanitizeName(name: string): string {
