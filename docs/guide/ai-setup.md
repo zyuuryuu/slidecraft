@@ -6,7 +6,7 @@ SlideCraft の AI は「執筆・編集を手伝う道具」であって、あ�
 - **外部プロバイダ（BYOK）** — 自分の API キーで Anthropic / OpenAI / OpenRouter / Ollama などにつなぐ。
 
 ::: tip おすすめ：ふだん使っている AI アプリから使う
-Claude・GitHub Copilot・Cursor などの AI アプリを持っているなら、上部の **✨ AI** を開き、「どの AI アプリから使いますか」で接続先を選んで主ボタンを押すだけで、その AI アプリから SlideCraft を使えます（API キーもモデルの取得も要りません）。AI アプリには選んでいるスライドが伝わり、スライドに付けた依頼メモも読めます。AI が変えた内容は ✨ AI パネルに一覧で出て、1 件ずつ確かめて戻せます（[ADR-0042](../adr/0042-ai-app-first-collaboration.md)）。このページの内蔵 AI と API キーは、パネルの「AI アプリなしで使う」の中にあります。
+Claude・GitHub Copilot・Cursor などの AI アプリを持っているなら、上部の **✨ AI** を開き、「どの AI アプリから使いますか」で接続先を選んで主ボタンを押すだけで、その AI アプリから SlideCraft を使えます（API キーもモデルの取得も要りません）。AI アプリには選んでいるスライドが伝わり、スライドに付けた依頼メモも読めます。AI が変えた内容は ✨ AI パネルに一覧で出て、1 件ずつ確かめて戻せます（[ADR-0042](https://github.com/zyuuryuu/slidecraft/blob/main/docs/adr/0042-ai-app-first-collaboration.md)）。このページの内蔵 AI と API キーは、パネルの「AI アプリなしで使う」の中にあります。
 :::
 
 このページでは両方の設定方法と、[プライバシー](#プライバシー)まわりの仕組みを説明します。AI が何を手伝えるか（生成・編集の全体像）は [Markdown 記法](/guide/markdown-authoring) と [図](/guide/diagrams) も合わせて参照してください。
