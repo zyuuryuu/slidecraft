@@ -1,6 +1,6 @@
 # ADR-0042: AI 連携の主役を利用者の AI アプリに移す（会話は AI アプリ、配置・検査・採否は SlideCraft）
 
-- Status: Proposed（2026-12-19・オーナーの方針確認待ち。合意後に Accepted とする）
+- Status: Accepted（2026-12-19・オーナー合意。決定カードで A「外部の AI アプリを主役にする」を選択）
 - Date: 2026-12-19
 - 関係: [ADR-0005](0005-harness-over-model.md)（知能はエンジンに置く）は**変えない**。[ADR-0006](0006-ai-integration-architecture.md)（AI 統合の構成）・[ADR-0017](0017-inapp-offline-ai-runtime.md)（内蔵オフライン AI）・[ADR-0033](0033-mcp-single-control-plane.md)（単一管制）・[ADR-0040](0040-collab-always-on-and-client-approval.md)（協働ホストの常時起動）を**補う**。[ADR-0041](0041-decision-criteria-and-delegation.md) D1 の 3 番目（使っている AI アプリが更新されても連携が止まらない）を具体化する。
 - 比較と根拠の詳細: Claude Doc「AI 連携 UX の作り直し — 先行事例の比較と方針案」（2026-12-19）
@@ -72,7 +72,7 @@ MCP Apps でスライドのプレビューを AI アプリの会話に出すこ�
 - 競合との関係: Claude for PowerPoint も会社テンプレへの準拠をうたう。SlideCraft の差は、決定論の配置（同じ原稿なら毎回同じ結果）・黙って欠けない診断・オフラインでも動くこと・PowerPoint が無くても PPTX を出せることにある。この ADR はその強みを AI アプリから使いやすくする方向に寄せる。
 - 同じ画面を触る #823 とは、接続先の選択と主ボタンを共通の部品にして重複を作らない。
 
-## 実装の順序（Issue 化は合意後）
+## 実装の順序
 
 1. MCP: 選択の共有・依頼メモ・MCP プロンプト（新しい依存なし・SDK v1 のまま）。#514 と同じ場所を触るので、ツール名と入出力を先に固める。
 2. GUI: ✨ AI パネルを 3 つの顔の 1 枚に作り直す。アプリ内 AI を「AI アプリなしで使う」に畳む（#823 の部品を使う）。
