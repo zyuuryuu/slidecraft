@@ -54,6 +54,7 @@ const PITCH_LAYOUTS = [
   "Quote.1Message.Single+1Attribution",
   "Table.1Table.Single+1Source",
   "Closing.1CTA+1Contact",
+  "Column.2Body.Equal", // #822（末尾に追加＝既存レイアウトの番号は不変）
 ];
 
 /** 全パートの名前＋内容（zip のエントリ日時は含めない）。 */
