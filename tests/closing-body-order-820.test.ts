@@ -28,7 +28,8 @@ const ROOT = resolve(__dirname, "..");
 const SHIPPED_DIR = resolve(ROOT, "public/templates/slide");
 const AFFECTED = [
   "技術報告_スタンダード水色_TemplateOnly.pptx",
-  "ビジュアルデッキ_マガジン_TemplateOnly.pptx",
+  // #839 で同梱のマガジンは生成テンプレに作り直した。手作り版は fixture に残る（絶対パスは resolve がそのまま返す）
+  resolve(ROOT, "tests/fixtures/templates/ビジュアルデッキ_マガジン_旧手作り_TemplateOnly.pptx"),
   "配布資料_公文書高密度_TemplateOnly.pptx",
 ];
 /** Issue の再現原稿（UAT 2026-12-19）。 */
@@ -115,11 +116,7 @@ describe("#820 誤検知の歯止め: 同梱サンプル × 出荷テンプレ�
   // kpi-value-overflow が幅で測る）。この表に載っているのは実際に欠けて描かれる既知の不具合（別 Issue）で、
   // それが直ればここから消す（#836）。
   const KNOWN: Record<string, string[]> = {
-    "ビジュアルデッキ_マガジン_TemplateOnly.pptx": [
-      "manuscript-05-sales-pitch.md#4 10_画像３連",
-      "manuscript-05-sales-pitch.md#10 10_画像３連",
-      "manuscript-07-campaign.md#4 10_画像３連",
-    ],
+    // マガジンの 10_画像３連（#836）は #839 の作り直しで同梱版から無くなった（生成版の画像 3 枚は本文が入る枠を持つ）
   };
   const samples = readdirSync(resolve(ROOT, "samples")).filter((f) => f.endsWith(".md") && f !== "README.md").sort();
   for (const file of readdirSync(SHIPPED_DIR).filter((f) => f.endsWith(".pptx")).sort()) {
