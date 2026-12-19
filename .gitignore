@@ -72,3 +72,6 @@ minisign.key
 .env
 .env.local
 .env.*.local
+
+# visual-check state (baselines, crops, token ledger) — scripts/visual-check
+.vcheck/
