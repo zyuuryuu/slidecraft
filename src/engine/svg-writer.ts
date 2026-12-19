@@ -32,6 +32,14 @@ import type { ImageOpts } from "./draw-target";
 export { wrapToWidth } from "./draw-target";
 
 const SCALE = 96; // px per inch
+
+/** #857: a line's styled parts as nested <tspan>s (inherit size/face from the line's tspan). */
+function partsSvg(parts: NonNullable<TextRun["parts"]>): string {
+  return parts.map((p) => {
+    const a = `${p.bold !== undefined ? ` font-weight="${p.bold ? "700" : "400"}"` : ""}${p.italic ? ` font-style="italic"` : ""}${p.color ? ` fill="${col(p.color)}"` : ""}`;
+    return a ? `<tspan${a}>${esc(p.text)}</tspan>` : esc(p.text);
+  }).join("");
+}
 const PT = 96 / 72; // pt → px
 
 function px(inches: number): number {
@@ -234,7 +242,7 @@ class SvgDrawTarget implements DrawTarget {
     // Expand runs into visual lines (soft-wrap only when opts.wrap is set), keeping each
     // run's font size/weight/color/family so a bold label over a plain sublabel stays styled.
     // Drop empty pieces so a blank run doesn't consume a phantom line and mis-centre the block.
-    const vlines: Array<{ text: string; fs: number; weight: string; fill: string; face: string }> = [];
+    const vlines: Array<{ text: string; fs: number; weight: string; fill: string; face: string; parts?: TextRun["parts"] }> = [];
     for (const r of lines) {
       const fs = Math.round(r.fontSize * PT * 10) / 10;
       const weight = r.bold ? "700" : "400";
@@ -242,7 +250,7 @@ class SvgDrawTarget implements DrawTarget {
       const { latin, ea } = resolveDiagramFace(r.fontFace, this.fonts);
       const face = esc(cjkFontFamily(latin, ea));
       const pieces = opts.wrap ? wrapToWidth(r.text, maxW, fs) : [r.text];
-      for (const p of pieces) if (p !== "") vlines.push({ text: p, fs, weight, fill, face });
+      for (const p of pieces) if (p !== "") vlines.push({ text: p, fs, weight, fill, face, ...(r.parts && pieces.length === 1 ? { parts: r.parts } : {}) });
     }
     if (vlines.length === 0) return;
 
@@ -264,7 +272,7 @@ class SvgDrawTarget implements DrawTarget {
         cursor += lineHs[i];
         return (
           `<tspan x="${tx}" y="${baseline}" font-size="${l.fs}px" font-weight="${l.weight}" ` +
-          `fill="${l.fill}" font-family="${l.face}">${esc(l.text)}</tspan>`
+          `fill="${l.fill}" font-family="${l.face}">${l.parts ? partsSvg(l.parts) : esc(l.text)}</tspan>`
         );
       })
       .join("");

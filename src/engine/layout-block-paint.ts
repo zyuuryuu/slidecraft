@@ -91,9 +91,10 @@ export function planLayoutBlock(src: string, box: Box, opts: LayoutBlockOpts): L
     const own = l.node.t === "box" && l.node.style.bg ? resolveColor(l.node.style.bg, colors, issues, bg) : bg;
     if (l.node.t === "text" && l.lines?.length && opts.checkContrast !== false) {
       const fg = resolveColor(l.color, colors, issues, hex(colors.tx1));
-      const ratio = contrastRatio(fg, own);
       const large = (l.pt ?? 0) >= 18 || ((l.pt ?? 0) >= 14 && l.bold);
-      if (ratio < (large ? 3 : 4.5)) issues.push({ code: "contrast", message: `文字と背景のコントラストが低すぎます（${ratio.toFixed(1)}:1）: ${l.lines[0].slice(0, 20)}` });
+      const fgs = [fg, ...(l.parts ?? []).flat().filter((p) => p.color).map((p) => resolveColor(p.color, colors, issues, fg))]; // #857: coloured stretches too
+      const worst = Math.min(...fgs.map((c) => contrastRatio(c, own)));
+      if (worst < (large ? 3 : 4.5)) issues.push({ code: "contrast", message: `文字と背景のコントラストが低すぎます（${worst.toFixed(1)}:1）: ${l.lines[0].slice(0, 20)}` });
     }
     if (l.node.t === "icon" && !LUCIDE_ICONS[l.node.name]) issues.push({ code: "icon", message: `使えないアイコン名です: ${l.node.name}` });
     for (const k of l.kids) walk(k, own);
@@ -123,7 +124,10 @@ function paintLaid(dt: DrawTarget, l: Laid, colors: Record<string, string>): voi
     if (!l.lines?.length) return;
     const color = resolveColor(l.color, colors, sink, hex(colors.tx1));
     const face = n.tag === "p" ? MINOR_FONT_REF : MAJOR_FONT_REF;
-    const runs: TextRun[] = l.lines.map((text) => ({ text, fontSize: l.pt!, fontFace: face, color, bold: !!l.bold }));
+    const runs: TextRun[] = l.lines.map((text, i) => ({
+      text, fontSize: l.pt!, fontFace: face, color, bold: !!l.bold,
+      ...(l.parts ? { parts: l.parts[i].map((p) => ({ text: p.text, bold: p.bold, italic: p.italic, color: p.color ? resolveColor(p.color, colors, sink, color) : undefined })) } : {}),
+    }));
     dt.text(runs, { x: l.x, y: l.y, w: l.w, h: l.h }, { align: l.textAlign ?? "left", valign: "top", lineHeight: LAYOUT_LH });
     return;
   }

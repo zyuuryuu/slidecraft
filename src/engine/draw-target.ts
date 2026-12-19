@@ -33,6 +33,9 @@ export interface TextRun {
   fontFace: string;
   color: string;
   bold: boolean;
+  /** #857: the line as styled parts (their texts join to `text`); each part may override weight / colour and
+   *  add italics. Honoured with TextOpts.lineHeight (layout blocks); absent everywhere else. */
+  parts?: Array<{ text: string; bold?: boolean; italic?: boolean; color?: string }>;
 }
 
 export interface TextOpts {
