@@ -258,11 +258,11 @@ function phShapeXml(ph: LayoutPhDef, spec: TemplateSpec, shapeId: number): strin
 }
 
 function decoShapeXml(
-  d: { x: number; y: number; w: number; h: number; color: PaletteKey; radius?: number },
+  d: { x: number; y: number; w: number; h: number; color: PaletteKey; radius?: number; shape?: "ellipse" },
   spec: TemplateSpec,
   shapeId: number,
 ): string {
-  const prst = d.radius ? "roundRect" : "rect";
+  const prst = d.shape ?? (d.radius ? "roundRect" : "rect"); // #835: ellipse
   return `<p:sp><p:nvSpPr><p:cNvPr id="${shapeId}" name="Deco${shapeId}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>` +
     `<p:spPr><a:xfrm><a:off x="${EMU(d.x)}" y="${EMU(d.y)}"/><a:ext cx="${EMU(d.w)}" cy="${EMU(d.h)}"/></a:xfrm>` +
     `<a:prstGeom prst="${prst}"><a:avLst/></a:prstGeom>` +
@@ -276,7 +276,7 @@ function layoutXml(def: LayoutDef, spec: TemplateSpec): string {
   const flat = !!spec.flatContent && def.family === "light";
   const bg = spec.palette[def.bg ?? (def.family === "dark" ? "background" : "canvas")]; // bg: 色面（#594）
   const decos = [
-    ...(def.family === "light" && !flat ? [{ x: 0, y: 0, w: SLIDE_W, h: HEADER_BAR_H, color: "background" as PaletteKey }] : []),
+    ...(def.family === "light" && !flat && !def.noBand ? [{ x: 0, y: 0, w: SLIDE_W, h: HEADER_BAR_H, color: "background" as PaletteKey }] : []),
     ...(def.decos ?? []),
   ];
   // バー上で白/薄色だった見出し・サブ見出しを、白 canvas でも読める暗色へ（title→emphasis, subtitle→muted）。

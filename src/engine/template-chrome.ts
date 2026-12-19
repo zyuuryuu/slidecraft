@@ -1,0 +1,120 @@
+/**
+ * template-chrome.ts — 生成テンプレの「デザインの型」（#835・#822 の土台・純粋ロジック R2）。
+ *
+ * 本文系（family light）のレイアウトの体裁を、LayoutDef → LayoutDef の純粋変換で切り替える。
+ * placeholder の名前・idx・type・役割は変えない（束縛と catalog はそのまま）。変わるのは枠の位置と大きさ、
+ * 見出しの色、装飾（decos）、背景色（bg）、ヘッダーバーの有無（noBand）だけ。
+ *
+ *  - band:      現行（ベタ塗りのヘッダーバー＋白地）。恒等変換＝既存出力は byte-identical。
+ *  - editorial: 帯なし。地の上に濃い色の大見出し、見出しの下にアクセント色の短い罫線、下端に細いフッター罫線。
+ *  - sidebar:   左に全高の色帯（background）を置き、見出しは帯の中。本文は帯の右に入る。
+ *  - card:      地は background、本文は列（x 方向に重なる枠のまとまり）ごとに canvas 色の角丸カードに載る。
+ *
+ * 表紙・章扉・締め（family dark）は型の対象外。それらの装飾はプリセットが decos で持つ。
+ * 色は不透明のみ（プレビューの読み口は半透明を描かない）。
+ */
+import type { LayoutDef, LayoutDecoDef, LayoutPhDef } from "./template-layout-library";
+import { SLIDE_W } from "./template-writer";
+
+export const CHROMES = ["band", "editorial", "sidebar", "card"] as const;
+export type Chrome = (typeof CHROMES)[number];
+
+const SLIDE_H = 7.5;
+// 帯の型（band）での本文域の縦の範囲（内蔵ライブラリの実測: 本文は y=1.40〜7.25 に収まる）。
+const SRC_TOP = 1.4;
+const SRC_BOTTOM = 7.25;
+// これより上にある見出し以外の枠（Content.1Body.Single+1Kicker のキッカー等）は動かさない。
+const CONTENT_MIN_Y = 1.3;
+
+const isHeader = (p: LayoutPhDef) => p.name === "SlideTitle.Header" || p.name === "SlideSubtitle.Header";
+const isContent = (p: LayoutPhDef) => !isHeader(p) && p.type !== "sldNum" && p.y >= CONTENT_MIN_Y;
+
+/** 本文域の線形写像（縦 [SRC_TOP,SRC_BOTTOM] → [top,bottom]、横 [l, SLIDE_W-l] → [left,right]）。 */
+function mapContent(p: LayoutPhDef, l: number, top: number, bottom: number, left: number, right: number): LayoutPhDef {
+  const ky = (bottom - top) / (SRC_BOTTOM - SRC_TOP);
+  const kx = (right - left) / (SLIDE_W - 2 * l);
+  const y = Math.max(top, top + (p.y - SRC_TOP) * ky);
+  const x = Math.max(0, left + (p.x - l) * kx);
+  // 大きな文字（KPI の数値・引用など 24pt 以上）は枠の幅の縮みに合わせて縮める（数値が 1 行に収まるように）。
+  const fontSize = kx < 1 && p.fontSize >= 24 ? Math.round(p.fontSize * kx) : p.fontSize;
+  return { ...p, x, y, w: Math.min(p.w * kx, SLIDE_W - x), h: Math.min(p.h * ky, SLIDE_H - y), fontSize };
+}
+
+/** 左右の余白（見出し枠の x。プリセットの marginIn が掛かった後の値）。 */
+const marginOf = (def: LayoutDef) => def.placeholders.find((p) => p.name === "SlideTitle.Header")?.x ?? 0.8;
+
+function editorial(def: LayoutDef): LayoutDef {
+  const l = marginOf(def);
+  const placeholders = def.placeholders.map((p): LayoutPhDef => {
+    if (p.name === "SlideTitle.Header") return { ...p, y: 0.3, h: 0.56, color: "bodyText" };
+    if (p.name === "SlideSubtitle.Header") return { ...p, y: 0.86, h: 0.3, color: "muted" };
+    return isContent(p) ? mapContent(p, l, 1.62, 6.82, l, SLIDE_W - l) : p;
+  });
+  const decos: LayoutDecoDef[] = [
+    { x: l, y: 1.28, w: 0.55, h: 0.06, color: "accent" }, // 見出し下のアクセント罫線
+    { x: l, y: 6.96, w: SLIDE_W - 2 * l, h: 0.012, color: "subtle" }, // フッター罫線
+    ...(def.decos ?? []),
+  ];
+  return { ...def, noBand: true, placeholders, decos };
+}
+
+const PANEL_W = 3.6;
+function sidebar(def: LayoutDef): LayoutDef {
+  const l = marginOf(def);
+  const placeholders = def.placeholders.map((p): LayoutPhDef => {
+    if (p.name === "SlideTitle.Header") return { ...p, x: 0.45, y: 2.9, w: PANEL_W - 0.85, h: 2.1, fontSize: Math.min(p.fontSize, 26), color: "titleText" };
+    if (p.name === "SlideSubtitle.Header") return { ...p, x: 0.45, y: 5.1, w: PANEL_W - 0.85, h: 0.9, color: "subtle" };
+    return isContent(p) ? mapContent(p, l, 1.0, 6.95, PANEL_W + 0.5, SLIDE_W - 0.5) : p;
+  });
+  const decos: LayoutDecoDef[] = [
+    { x: 0, y: 0, w: PANEL_W, h: SLIDE_H, color: "background" }, // 左の色帯
+    { x: 0.45, y: 2.6, w: 0.6, h: 0.08, color: "accent" }, // 見出しの上のアクセント
+    ...(def.decos ?? []),
+  ];
+  return { ...def, noBand: true, placeholders, decos };
+}
+
+const CARD_PAD = 0.18;
+/** x 方向に重なる枠をひとまとまり（列）にして、列ごとの外接矩形を返す。 */
+export function contentColumns(phs: readonly LayoutPhDef[]): Array<{ x: number; y: number; w: number; h: number }> {
+  const cols: Array<{ x0: number; x1: number; y0: number; y1: number }> = [];
+  for (const p of [...phs].sort((a, b) => a.x - b.x)) {
+    const last = cols[cols.length - 1];
+    if (last && p.x < last.x1 - 0.01) {
+      last.x1 = Math.max(last.x1, p.x + p.w);
+      last.y0 = Math.min(last.y0, p.y);
+      last.y1 = Math.max(last.y1, p.y + p.h);
+    } else cols.push({ x0: p.x, x1: p.x + p.w, y0: p.y, y1: p.y + p.h });
+  }
+  return cols.map((c) => ({ x: c.x0, y: c.y0, w: c.x1 - c.x0, h: c.y1 - c.y0 }));
+}
+
+function card(def: LayoutDef): LayoutDef {
+  const l = marginOf(def);
+  const placeholders = def.placeholders.map((p): LayoutPhDef => {
+    if (p.name === "SlideTitle.Header") return { ...p, y: 0.26, h: 0.56 };
+    if (p.name === "SlideSubtitle.Header") return { ...p, y: 0.82, h: 0.3 };
+    return isContent(p) ? mapContent(p, l, 1.72, 6.85, l, SLIDE_W - l) : p;
+  });
+  // 本文域の幅の 6 割を超える枠（結論帯・出典・全幅の本文）は列をまたぐので、列のまとまりとは別の 1 枚にする。
+  const content = placeholders.filter(isContent);
+  const wide = (p: LayoutPhDef) => p.w > 0.6 * (SLIDE_W - 2 * l);
+  const spanning = content.filter(wide);
+  const boxes = spanning.length && spanning.length < content.length
+    ? [...contentColumns(content.filter((p) => !wide(p))), ...spanning.map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h }))]
+    : contentColumns(content);
+  const cards = boxes.map((c): LayoutDecoDef => {
+    const x = Math.max(0.1, c.x - CARD_PAD);
+    const y = Math.max(0.1, c.y - CARD_PAD);
+    return { x, y, w: Math.min(SLIDE_W - 0.1, c.x + c.w + CARD_PAD) - x, h: Math.min(SLIDE_H - 0.1, c.y + c.h + CARD_PAD) - y, color: "canvas", radius: 0.12 };
+  });
+  return { ...def, noBand: true, bg: "background", placeholders, decos: [...cards, ...(def.decos ?? [])] };
+}
+
+/** レイアウト 1 枚にデザインの型を掛ける。band と family dark は入力をそのまま返す。 */
+export function applyChrome(def: LayoutDef, chrome: Chrome): LayoutDef {
+  if (chrome === "band" || def.family !== "light") return def;
+  if (chrome === "editorial") return editorial(def);
+  if (chrome === "sidebar") return sidebar(def);
+  return card(def);
+}
