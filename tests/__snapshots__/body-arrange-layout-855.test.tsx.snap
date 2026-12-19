@@ -1,0 +1,23 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`プレビューと PPTX の一致（R8）— Pitch > golden: slide XML と SlideCard SSR の sha256 1`] = `
+{
+  "html 1": "7124169e1cbcfba0cff99407aa3204070ab09e88954579f71f9dd17ce39fa5ab",
+  "html 2": "7fd3b4a4728f50cf93fa41612ec08e10f0667dc53b7ba8916503fad1648b7445",
+  "html 3": "6af77d19d94ea0d1f500d02b073a25bf0ee27a9f2009990329f1c940916db343",
+  "pptx slide2": "233e81df180751d796c153c81fa5f7bc6ece046337846f33369488e7806a0e4c",
+  "pptx slide3": "e22de8db480bbdb911423ad33aad35b3c766e859615884624cdc952271d9cf0f",
+  "pptx slide4": "47ee4907cd1e62b115b5dfa82393470ee82bf884e03793fff3057e8a068d849e",
+}
+`;
+
+exports[`プレビューと PPTX の一致（R8）— 技術報告 > golden: slide XML と SlideCard SSR の sha256 1`] = `
+{
+  "html 1": "a55d264744b6f6a52728be00de5589895c165d7745a558226feef931f83f9c60",
+  "html 2": "b1f4509502413319a0cbaef1af591758d265b5f0ba66db51063840ae76a9d8e4",
+  "html 3": "8afe99cde6a6e2aa456ced21373ea2aac904a422e9bdce30bde5071ad880eca2",
+  "pptx slide2": "0e382cd7d03dc12861eec7c92adca25cd720612478ac7ba5de6979c95b508753",
+  "pptx slide3": "c1bfbeec843b62eac014bec542a9e08a9810ac04d642cc651b222c60a8bbe9ce",
+  "pptx slide4": "b0a6937cb762bdc2e163674fd105f3f084526ea494afd01dcd913f8d928dc88f",
+}
+`;

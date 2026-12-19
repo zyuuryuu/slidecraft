@@ -4,6 +4,7 @@
  * AI apply, undo/redo). Extracted from App.tsx so that file stays a thin view
  * within the 400-line rule (R1). App.tsx renders; this hook owns the behaviour.
  */
+import { findSlideLayout } from "../engine/body-arrange-layout";
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import i18n from "../i18n";
 import { type HistoryMode } from "./useHistoryState";
@@ -16,7 +17,7 @@ import { describeEditableData } from "../engine/chart-edit-ops";
 import { addBlankSlide, deleteSlideAt, duplicateSlideAt, moveSlideTo, slideHasContent } from "../engine/deck-structure";
 import { parseMd } from "../engine/md-parser";
 import { deckMarkdown, slideMarkdown, serializeTpl } from "./deck-markdown";
-import { autoSelectLayout, suggestLayouts, findLayout } from "../engine/template-loader";
+import { autoSelectLayout, suggestLayouts } from "../engine/template-loader";
 import type { AugmentOptions } from "../engine/layout-augment-plan";
 import { applyTemplateBytes, applyTemplateBytesWithRepair, applyTemplateBytesAsFaithfulRemake, applyTemplateBytesAsAugmented, applyTemplateBytesAsAdjusted } from "./apply-template";
 import type { TemplateAdjustRecipe } from "../engine/template-adjust";
@@ -565,7 +566,7 @@ export function useDeckController() {
     ? autoSelectLayout(currentSlide, activeSlide, deck!.slides.length, catalog)
     : undefined;
   const currentLayout = currentLayoutName && templateData
-    ? findLayout(templateData, currentLayoutName)
+    ? findSlideLayout(templateData, currentSlide!, currentLayoutName) // #855: arranged
     : undefined;
   // Ranked layout candidates for the editor's "Auto → X, also try:" chips (auto pick first).
   const layoutSuggestions = currentSlide && catalog

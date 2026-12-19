@@ -5,6 +5,7 @@
  * shapes extracted from the template PPTX, ensuring preview matches output.
  */
 
+import { findSlideLayout } from "../engine/body-arrange-layout";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import mermaid from "mermaid";
@@ -12,7 +13,7 @@ import type { DeckIR, SlideIR, Paragraph, InlineSegment, ImageRect } from "../en
 import { parseInline } from "../engine/md-inline";
 import type { TemplateData, LayoutInfo, DecoRect, StaticText, ImageDeco, PlaceholderStyle, ThemeFonts } from "../engine/template-loader";
 import { resolveFontToken } from "../engine/master-remake";
-import { autoSelectLayout, findLayout } from "../engine/template-loader";
+import { autoSelectLayout } from "../engine/template-loader";
 import { buildCatalog, isSectionFooterTarget } from "../engine/template-catalog";
 import { bindContentByRole } from "../engine/placeholder-binding";
 import { planFieldRescue, applyFieldRescue } from "../engine/field-rescue";
@@ -718,7 +719,7 @@ export default function SlidePreview({
     // template lacks (e.g. a canonical "Title.1Title.Single" pin on an alien master) to a real layout
     // — matching the export path. Using slide.layout directly left the cover with no layout = blank.
     const layoutName = autoSelectLayout(slide, i, deck!.slides.length, catalog);
-    const layout = template ? findLayout(template, layoutName) : undefined;
+    const layout = template ? findSlideLayout(template, slide, layoutName) : undefined; // #855: arranged
     return (
       <SlideCard
         key={i}

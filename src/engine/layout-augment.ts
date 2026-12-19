@@ -10,6 +10,7 @@
  * - 検査ゲート（verifyAugmentation）: 合成 bytes を loadTemplate し直し、(a) 既存レイアウトの LayoutInfo と
  *   catalog が同一、(b) 新レイアウトが columns×N、(c) 1:1 全単射。1 つでも落ちたら適用しない。
  */
+import { withShapeXfrm } from "./ooxml-geom";
 import { loadZipSafe, readCappedString, ZIP_LIMITS } from "./zip-safe";
 import { loadTemplate, type LayoutInfo, type TemplateData } from "./template-loader";
 import { buildCatalog } from "./template-catalog";
@@ -48,7 +49,6 @@ type Box = { x: number; y: number; cx: number; cy: number };
  *  `typedBody`: ph に type="body" を明示する（組構造 — detectGroups は body/pic 型の枠だけを組に数える。
  *  type の無い `<p:ph idx="1"/>` は loader では型なしに読まれる）。idx 10 以上は常に明示（段 2 と同じ）。 */
 function cloneSlot(sp: string, c: number, id: number, idx: string, r: Box, typedBody = false): string {
-  const xfrm = `<a:xfrm><a:off x="${r.x}" y="${r.y}"/><a:ext cx="${r.cx}" cy="${r.cy}"/></a:xfrm>`;
   // id and name rewritten independently inside the one <p:cNvPr> tag (attribute order is free).
   let s = sp.replace(/<p:cNvPr\b[^>]*>/, (tag) =>
     tag.replace(/\bid="\d+"/, `id="${id}"`).replace(/\bname="([^"]*)"/, (_m, nm: string) => `name="${c === 0 ? nm : `${nm} ${c + 1}`}"`),
@@ -58,10 +58,7 @@ function cloneSlot(sp: string, c: number, id: number, idx: string, r: Box, typed
     if (typedBody || Number(idx) >= 10) at = at.replace(/\s*\btype="[^"]*"/, "") + ' type="body"';
     return `<p:ph${at} idx="${idx}"${close}>`;
   });
-  // Geometry: replace the own xfrm, or give an inheriting <p:spPr/> an explicit one.
-  if (/<p:spPr\b[^>]*>(?:(?!<\/p:spPr>)[\s\S])*?<a:xfrm\b/.test(s)) return s.replace(/<a:xfrm\b[^>]*>[\s\S]*?<\/a:xfrm>/, xfrm);
-  if (/<p:spPr\s*\/>/.test(s)) return s.replace(/<p:spPr\s*\/>/, `<p:spPr>${xfrm}</p:spPr>`);
-  return s.replace(/(<p:spPr\b[^>]*>)/, `$1${xfrm}`);
+  return withShapeXfrm(s, r); // replace the own xfrm, or give an inheriting <p:spPr/> an explicit one
 }
 
 /** 本文枠の文字: lvl1..4 は計画の値、元の枠が明示する lvl5..9 は同じ規則で縮める。 */

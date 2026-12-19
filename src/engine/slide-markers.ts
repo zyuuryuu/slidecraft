@@ -70,3 +70,34 @@ export function splitQuoteAttribution(lines: string[]): { content: string[]; att
   if (fences % 2 === 1) return { content: lines }; // the line is inside an (unclosed) fence → code
   return { content: lines.slice(0, last), attribution: lines[last].trim() };
 }
+
+/** `<!-- arrange: stack -->` / `<!-- arrange: fill -->` (#855, ADR-0044 D2): how body text and its one
+ *  visual share the body region. A slide attribute like statement/quote, but its own field (SlideIR.arrange)
+ *  since it combines with any role. Unmarked = side by side (today's 2-column placement). */
+const ARRANGE_RE = /^<!--\s*arrange\s*:\s*(stack|fill)\s*-->$/;
+
+export type ArrangeKind = "stack" | "fill";
+
+/** The line the serializer writes back for an arranged slide (the parser's inverse). */
+export function arrangeLine(kind: ArrangeKind): string {
+  return `<!-- arrange: ${kind} -->`;
+}
+
+/** Remove fence-external `<!-- arrange: … -->` lines and report the FIRST one's mode (fence-aware, like
+ *  extractSlideMarker). */
+export function extractArrangeMarker(lines: string[]): { content: string[]; arrange?: ArrangeKind } {
+  let arrange: ArrangeKind | undefined;
+  let inFence = false;
+  const content = lines.filter((ln) => {
+    const t = ln.trim();
+    if (t.startsWith("```")) {
+      inFence = !inFence;
+      return true;
+    }
+    const m = inFence ? null : t.match(ARRANGE_RE);
+    if (!m) return true;
+    arrange ??= m[1] as ArrangeKind;
+    return false;
+  });
+  return { content, arrange };
+}
