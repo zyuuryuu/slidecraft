@@ -15,6 +15,7 @@ import type { Session } from "./session";
 import type { DeckIR } from "../engine/slide-schema";
 import { historyReducer, type HState } from "../shared/history-core";
 import type { ApprovalPort } from "./host-approval";
+import type { FocusStore } from "./host-focus";
 
 export interface DocEntry {
   docId: string;
@@ -79,6 +80,8 @@ export interface HostContext {
   admitCall?(extra: unknown): Promise<string | undefined>;
   /** #727: the GUI's port onto client approval + the seed handshake (GUI-only tools, approval-tools.ts). */
   approvals?: ApprovalPort;
+  /** #847 (ADR-0042 D3): the GUI's last reported selection, shared across connections (focus-tools.ts). Absent in solo. */
+  focus?: FocusStore;
 }
 
 /** Metadata for one registered template, mirrored from the GUI's MasterEntry (bytes kept host-side,

@@ -263,7 +263,7 @@ export default function App() {
   const collaborating = collabEditLocked(collab); // #727: an allowed AI is calling — not merely "the host runs"
   // #774: the lock is per tab — only the tab mirroring a host doc (the deck shared with the AI); local tabs stay editable.
   const collabTabs = useCollabTabs({ collaborating, seedPending: collab.seedPending, docs, activeId, closeDoc, linkHostDoc,
-    setActiveHostDoc: collab.setActiveHostDoc, notify });
+    setActiveHostDoc: collab.setActiveHostDoc, notify, activeSlide, selected, reportFocus: collab.reportFocus }); // #847: "this slide" for the AI
   const editLocked = collabTabs.locked;
   useEffect(() => { hostDeckAppliedRef.current = collabTabs.onHostDeckApplied; }, [collabTabs.onHostDeckApplied]);
   const pendingApprovals = collab.approvals?.pending.length ?? 0; // #689: the band, the dialog and the 協働 status line
