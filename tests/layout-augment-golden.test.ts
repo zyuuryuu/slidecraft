@@ -33,7 +33,7 @@ const GOLDEN: Record<string, Record<string, string>> = {
   // マガジンは #589 で 13_本文（1カラム） が slideLayout18 に入ったため、合成レイアウトは 19 番・master の
   // sldLayoutIdLst／rels・[Content_Types]・書き出した slide2 の rels（layout 参照）が 13 レイアウト fixture と
   // 異なる。slide2.xml 本体（3 列の配置・文字）は #589 の前後で同一（再固定 2026-11-07・統括）。
-  "ビジュアルデッキ_マガジン_全レイアウト見本.pptx": {
+  "ビジュアルデッキ_マガジン_旧手作り_全レイアウト見本.pptx": {
     "ppt/slideLayouts/slideLayout19.xml": "c428bb612fb5489282e426d10a1ca1bd1314b17bb8bc8d0c4aa1cadde51d4614",
     "ppt/slideMasters/slideMaster1.xml": "33aa6884b756121ddd72fa3860e7d62dbca4bdc36be23e6ceb3bcbff634d9516",
     "ppt/slideMasters/_rels/slideMaster1.xml.rels": "0b92822145151e8553afb945a8e06145bd3f303e027b699b5545e3a4fd7b2b20",
@@ -41,7 +41,7 @@ const GOLDEN: Record<string, Record<string, string>> = {
     "deck:ppt/slides/slide2.xml": "d5e3b59611af90cbc84e4666b8f8b0ef2b9a998af1d84f06a7d2b919fb722016",
     "deck:ppt/slides/_rels/slide2.xml.rels": "2ebad57f4acacdd5b85424d8e80e535a3785b00a7805f8eb367b7a406d278df4",
   },
-  "技術報告_スタンダード水色_全レイアウト見本.pptx": {
+  "技術報告_スタンダード水色_旧手作り_全レイアウト見本.pptx": {
     "ppt/slideLayouts/slideLayout18.xml": "89501151cad165521522c37de2a969cbde4fd2a95aa46c5393a43848f9f7b72b",
     "ppt/slideMasters/slideMaster1.xml": "45521210de0889e006e0d69afa38bc882be88fead8d579868f172d26f9d7d6fc",
     "ppt/slideMasters/_rels/slideMaster1.xml.rels": MASTER_RELS,

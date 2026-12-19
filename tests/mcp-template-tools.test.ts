@@ -23,7 +23,7 @@ import { parseMd } from "../src/engine/md-parser";
 import { countOverflows } from "../src/engine/overflow-scale-hint";
 import { DocRegistry, MemTemplateStore, type HostContext } from "../src/mcp/host-core";
 
-const TECH = readFileSync(resolve(__dirname, "fixtures/templates/技術報告_スタンダード水色_全レイアウト見本.pptx"));
+const TECH = readFileSync(resolve(__dirname, "fixtures/templates/技術報告_スタンダード水色_旧手作り_全レイアウト見本.pptx"));
 const GROUPED = readFileSync(resolve(__dirname, "fixtures/templates/Dirty_Grouped_TemplateOnly.pptx"));
 
 type CallRes = { content: Array<{ text?: string }>; isError?: boolean };
