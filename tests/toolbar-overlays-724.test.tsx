@@ -3,7 +3,7 @@
  * toolbar-overlays-724.test.tsx — #724 段 1 PR-B: 上部バーのメニュー・AI 接続設定・2 つのダイアログを shadcn/ui
  * （Base UI）の DropdownMenu／Popover／Dialog に置き換える。部品が担う挙動を、置き換えた画面で確かめる。
  *
- *  1. メニュー（保存・書き出し／🎨 テンプレート／⚙）: 入口を押すと、上部バーの外（Portal）に role="menu" が出る。
+ *  1. メニュー（📁 ファイル／🎨 テンプレート／⚙）: 入口を押すと、上部バーの外（Portal）に role="menu" が出る。
  *     区画（role="group"＋aria-label）と項目の数は置き換え前と同じ（区画名と数を固定）。項目は role="menuitem"。
  *  2. Esc で閉じ、フォーカスが入口に戻る。外側のクリックで閉じる。項目を押すとハンドラを 1 回呼んで閉じる。
  *     項目でない行（言語の切り替え）を押してもメニューは閉じない。
@@ -98,7 +98,7 @@ const itemNamed = (start: string) =>
   [...menu()!.querySelectorAll<HTMLElement>("[role=menuitem]")].find((x) => (x.textContent ?? "").trim().startsWith(start))!;
 
 describe("#724 PR-B 1: メニューは Portal に出て、区画と項目は置き換え前と同じ", () => {
-  it("保存・書き出し: 開く・保存（2）／書き出す（PPTX・HTML・Markdown の 3＋遷移の行）", async () => {
+  it("📁 ファイル: 開く・保存（2）／書き出す（PPTX・HTML・Markdown の 3＋遷移の行）", async () => {
     await mount(bar());
     expect(menu()).toBeNull(); // 閉じているときは描かない
     await press(trigger(t("toolbar.file")));
