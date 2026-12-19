@@ -10,6 +10,11 @@
 ### Added
 
 - **MCP `get_deck_image({onlyChanged:true})`** — 直した後の見た目の再確認で、描画が変わったスライドだけを全枚シートと同じセル寸法で返す（変化が無ければ画像を返さずブラウザも起動しない）。30 枚のデッキで 1 枚直した後の再確認は画像約 3,600 トークンから約 130 トークンに、3 枚なら約 380 トークンになる（画像トークンは公式の計算式による）。描画は決定論なので、変化の判定は描画マークアップのハッシュで厳密に行う（[ADR-0043](docs/adr/0043-visual-check-cost.md)）
+- **MCP `get_user_focus`（選択の共有）と定型の依頼（MCP プロンプト 3 本）** — AI アプリから「このスライドを直して」が通じるように、GUI で見ている文書と選んでいるスライドを AI が読めるようにした（協働のみ・AI に共有していない文書の中身は返さない）。あわせて `make_deck`（章立てを先に確認してから作る）・`fix_selected_slides`・`review_deck` を MCP プロンプトとして出す（[#847](https://github.com/zyuuryuu/slidecraft/issues/847)・[ADR-0042](docs/adr/0042-ai-app-first-collaboration.md) 段 1）
+
+### Changed
+
+- **アプリアイコンを新しくした** — 仮の「S」1 文字のアイコンを、波括弧 `{ }` で囲んだスライドの絵（ティールの地）に替えた。macOS は OS の角丸の枠に合わせた余白つき、Windows は小さいサイズでも読めるよう余白なしの絵から作る。ブラウザ用の favicon（Vite の初期ロゴのままだった）も同じ絵にした。元の SVG と作り直し方は `src-tauri/icons/source/` にある
 
 ### Fixed
 

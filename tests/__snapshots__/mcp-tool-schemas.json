@@ -445,6 +445,10 @@
     "type": "object",
     "properties": {}
   },
+  "get_user_focus": {
+    "type": "object",
+    "properties": {}
+  },
   "insert_slide": {
     "type": "object",
     "properties": {
@@ -627,6 +631,28 @@
     },
     "required": [
       "templates"
+    ],
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "report_focus": {
+    "type": "object",
+    "properties": {
+      "docId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "indices": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        }
+      }
+    },
+    "required": [
+      "docId",
+      "indices"
     ],
     "$schema": "http://json-schema.org/draft-07/schema#"
   },

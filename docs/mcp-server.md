@@ -167,6 +167,7 @@ client ID と、許可後のクライアント別の秘密を持つ。秘密は�
 | 保存 | `save_project(filename?)` | `.scft` を生成。既定 `{dataBase64}`。`--root` scope 起動時は scope 配下へ書き出し `{path}`（下記「scoped fs 出力」） |
 | 出力 | `export_pptx(onUnsupportedMermaid?, charts?, filename?)` | `.pptx` を **native-vector で headless 生成**。既定 `{dataBase64, skipped}`。`--root` scope 起動時は `{path, skipped}`。`charts: "native"` で pie/xychart/radar をネイティブ chart にし `charts: {native, shapes}` を足す（下記） |
 | lifecycle | `list_documents` / `select_document` / `close_document` / `undo` / `redo` | 複数ドキュメント lifecycle＋サーバ側 undo/redo。各ドキュメント行/戻りに `contract` 同梱。**doc 切替 3 本（list/select/close）は collab 専用** — solo（stdio 単独）は常に 1 doc なので登録されない（プロファイル別登録・ADR-0037 D2／#465）。**`undo`/`redo` は solo でも登録され本当に効く**（ADR-0033 D1）。collab では複数 doc を跨ぐ |
+| 選択の共有 | `get_user_focus()` | 協働のみ：利用者が GUI で見ている文書（`docId`・`title`）と選んでいるスライド（0-based `indices`・フォーカス中の `primaryIndex`）。「このスライド」と言われたらまずこれを読み、`docId` を各ツールに渡す。GUI の報告が無い・手元のタブ・閉じた文書・AI に共有していない文書は `focus:null` と `reason`・`hint`（共有していない文書の題名や番号は返さない）。GUI 側は選択が落ち着いたら（約 300 ms）`report_focus`（GUI 専用）で報告する（[#847](https://github.com/zyuuryuu/slidecraft/issues/847)・[ADR-0042](adr/0042-ai-app-first-collaboration.md) D3） |
 | host 専用(GUI) | `register_templates(templates[])` | GUI のみ：webview の master レジストリを host へ投入（`{id,name,builtin,bytesBase64}` の配列・呼ぶ度に全置換）。AI ロール・solo には非公開（solo は GUI が繋がらずレジストリの投入元が無い）。これで AI が `list_templates`/`use_template` で選べる |
 
 ### レビュー規則の on/off（`set_review_rules`・#247）
@@ -235,6 +236,17 @@ deck の状態は **MCP resource** としても公開する。tool を連打せ�
 （空 deck を偽装しない＝never-silent）。
 
 ---
+
+## 定型の依頼（MCP プロンプト・#847）
+
+AI アプリで選べる定型の依頼を MCP の `prompts` として出す（全プロファイル）。本文は利用者の発話として会話に入り、
+手順をツール名で示す。どの AI アプリがどう見せるか（スラッシュコマンド・添付メニューなど）はアプリによる。
+
+| 名前 | 引数 | 中身 |
+| --- | --- | --- |
+| `make_deck` | `request?` | 依頼や原稿からデッキを作る。**作る前に章立てを示して了承を待つ** → `set_deck_markdown` → `get_deck_issues` とレバーで直す → `get_deck_image` で確認 |
+| `fix_selected_slides` | `instruction?` | `get_user_focus` で選択を確かめ（使えなければスライドを聞く）、`get_slide_fix_request` → `set_slide_markdown` → `get_slide_image` |
+| `review_deck` | なし | `get_deck_issues` → 決定論レバー → 残りを書き直す → 直したこと・直せなかったことを報告 |
 
 ## 典型的なループ（エージェント視点）
 
