@@ -158,7 +158,9 @@ export function usesMetaIdxConvention(layouts: ReadonlyArray<{ name: string; pla
  *  on what "closing" means. Word-anchored (\b) English + JA tokens. */
 export const CLOSING_RE = /\bclos|\bthank|\bwrap.?up\b|\bnext steps?\b|まとめ|結び|おわりに|謝辞|ご清聴|質疑|(?:次|今後)の\s*ステップ|お問い?合わ?せ|ご相談/i; // #593: JA CTA close
 
-const NAME_KEYWORDS: Array<[RegExp, LayoutRole]> = [
+/** Layout-name keyword table (first match wins). Exported read-only so the structural-twin sanitizer
+ *  (scripts/sanitize-master.ts) keeps exactly these words — one source, not a hand copy (#817, R8). */
+export const NAME_KEYWORDS: ReadonlyArray<readonly [RegExp, LayoutRole]> = [
   [/\b(?:two|three|four|2|3|4|multi)\b[\s\S]*\b(?:column|content|panel|box|option)\b|compar|versus|\bvs\b/i, "columns"],
   [/\bcolumn\b/i, "columns"],
   [/\bsection\b|\bdivider\b|\bchapter\b|\bagenda\b|章扉|セクション|区切り|中扉/i, "section"],
@@ -170,7 +172,7 @@ const NAME_KEYWORDS: Array<[RegExp, LayoutRole]> = [
   [/\btitle\b|\bcover\b|\bopening\b|\bintro\b|\bheader\b|表紙|タイトル|扉絵/i, "title"],
 ];
 
-function nameKeywordRole(name: string): LayoutRole {
+export function nameKeywordRole(name: string): LayoutRole {
   for (const [re, role] of NAME_KEYWORDS) if (re.test(name)) return role;
   return "other";
 }
@@ -274,7 +276,8 @@ export function geometryRole(
 // #292: a placeholder NAME that reads as "footer" (built-in convention: "Footer.Bottom" etc.) — the
 // ONE definition, shared with isSectionFooterTarget below so the two never drift (R8).
 const FOOTER_NAME_RE = /footer|フッ?ター/i;
-const PH_NAME_ROLE: Array<[RegExp, PlaceholderRole]> = [
+/** Exported read-only for the structural-twin sanitizer, same reason as NAME_KEYWORDS (#817, R8). */
+export const PH_NAME_ROLE: ReadonlyArray<readonly [RegExp, PlaceholderRole]> = [
   [/subtitle|サブ|副題/i, "subtitle"],
   [/title|見出し|タイトル|表題/i, "title"],
   [/category|カテゴリ/i, "category"],
@@ -283,7 +286,7 @@ const PH_NAME_ROLE: Array<[RegExp, PlaceholderRole]> = [
   [/date|日付/i, "date"],
   [/body|content|本文|コンテンツ|箇条/i, "body"],
 ];
-function nameRole(name: string): PlaceholderRole | null {
+export function nameRole(name: string): PlaceholderRole | null {
   for (const [re, r] of PH_NAME_ROLE) if (re.test(name)) return r;
   return null;
 }
