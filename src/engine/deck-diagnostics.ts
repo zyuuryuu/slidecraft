@@ -33,6 +33,7 @@ import { rescueMessage } from "./field-rescue";
 import { FIGURE_KIND_LABEL } from "./slide-figures";
 import { markerLayoutMissingHint } from "./slide-marker-hint";
 import { RULE_LEVEL, type ReviewRuleId } from "./review-rules";
+import { slideMarkLayers, markProblems } from "./figure-marks-layout";
 
 export type Lever = "split" | "condense" | "visualize" | "title" | "polish";
 
@@ -251,6 +252,9 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
         }
       }
 
+      // #858 never-silent: a red circle / box outside its figure, or a label with no room in it (same layers export draws).
+      for (const p of markProblems(slideMarkLayers(slide, layout.placeholders))) issues.push({ slideIndex: i, title: slideTitle(slide), id: p.id, level: RULE_LEVEL[p.id], message: p.message, levers: [] });
+
       // #292: never-silent visibility for the section-footer auto-inject (#168) — the SAME
       // eligibility check (isSectionFooterTarget) and the SAME "did binding leave it empty"
       // signal (plan.unfilled) that placeholder-filler.buildSlideXml / SlideCard actually use, so
@@ -319,6 +323,8 @@ export function parseNoticesToIssues(deck: DeckIR, notices: readonly SlideParseN
         return { ...base, id: "image-dropped" as const, level: RULE_LEVEL["image-dropped"], message: "画像記法（![alt](src)）を含む内容が2つ目以降の表と衝突し変換時に失われました" };
       case "meta-key-dropped":
         return { ...base, id: "meta-key-dropped" as const, level: RULE_LEVEL["meta-key-dropped"], message: `「${n.detail ?? "?"}:」等の認識されないメタキーを含む内容が2つ目以降の表と衝突し変換時に失われました（Category/Date/Footer のみ対応）` };
+      case "mark-dropped":
+        return { ...base, id: "mark-dropped" as const, level: RULE_LEVEL["mark-dropped"], message: `赤丸・赤枠の指定（<!-- mark: … -->）を描けません: ${n.detail ?? "書式が違います"}。書式は <!-- mark: circle 62% 40% 14% 10% "ラベル" --> で、画像の行のすぐ下に置きます` };
       case "pre-separator-dropped": {
         // detail is the parser's SeparatorType — the before/after family's first marker is `<!-- before -->`.
         const marker = `<!-- ${n.detail === "beforeAfter" ? "before" : n.detail ?? "col"} -->`;

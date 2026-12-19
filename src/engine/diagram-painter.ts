@@ -98,6 +98,48 @@ export function resolveNodeStyle(spec: DiagramSpec, node: Node): ResolvedStyle {
   return style;
 }
 
+/** A node-edge diagram's node positions (full-slide inches) and the transform that confines it to a region
+ *  (an explicit `transform` wins over `region` — the fixed transform while dragging). ONE computation that
+ *  paintDiagram draws by and diagramNodeBoxes reads (#858 marks on nodes, R8). */
+export function nodeEdgeLayout(spec: DiagramSpec, contentTop: number, options: PaintOptions): {
+  positions: NodePosition[];
+  laneInfos: LaneInfo[];
+  transform?: { scale: number; offsetX: number; offsetY: number };
+} {
+  const lanes = spec.lanes.length > 0 ? computeLayoutWithLanes(spec, contentTop) : undefined;
+  const positions = lanes ? lanes.positions : computeLayout(spec, contentTop);
+  const laneInfos = lanes ? lanes.laneInfos : [];
+  if (options.transform) return { positions, laneInfos, transform: options.transform };
+  if (!options.region || positions.length === 0) return { positions, laneInfos };
+  const bbox = {
+    minX: Math.min(...positions.map((p) => p.x)),
+    minY: Math.min(...positions.map((p) => p.y)),
+    maxX: Math.max(...positions.map((p) => p.x + p.w)),
+    maxY: Math.max(...positions.map((p) => p.y + p.h)),
+  };
+  return { positions, laneInfos, transform: fitTransform(bbox, options.region) };
+}
+
+/** Where the diagram body starts (inches): below the header bar / plain title, else 0.8. */
+function contentTopOf(spec: DiagramSpec, options: PaintOptions): number {
+  const title = options.omitTitle ? undefined : spec.title;
+  return title && (options.useHeaderBar ?? true) ? 1.35 : 0.8;
+}
+
+/** #858: each node's box (slide inches) exactly as paintDiagram draws it with `options`, or undefined for a
+ *  diagram type that has no node-edge layout (sequence / pie / gantt …). */
+export function diagramNodeBoxes(spec: DiagramSpec, options: PaintOptions = {}): Map<string, { x: number; y: number; w: number; h: number }> | undefined {
+  if (!NODE_EDGE_TYPES.has(spec.type)) return undefined;
+  const { positions, transform: tr } = nodeEdgeLayout(spec, contentTopOf(spec, options), options);
+  const map = (v: number, o: number) => (tr ? v * tr.scale + o : v);
+  return new Map(positions.map((p) => [p.nodeId, { x: map(p.x, tr?.offsetX ?? 0), y: map(p.y, tr?.offsetY ?? 0), w: tr ? p.w * tr.scale : p.w, h: tr ? p.h * tr.scale : p.h }]));
+}
+
+/** The "second engine" types paintDiagram dispatches away before the node-edge engine (its early returns
+ *  below — tests/figure-marks-858 checks the two lists agree). */
+export const SECOND_ENGINE_TYPES: ReadonlySet<string> = new Set(["sequence", "timeline", "quadrant", "pie", "gantt", "journey", "xychart", "radar", "kpi"]);
+const NODE_EDGE_TYPES = { has: (t: string) => !SECOND_ENGINE_TYPES.has(t) };
+
 export function paintDiagram(
   t: DrawTarget,
   spec: DiagramSpec,
@@ -115,10 +157,9 @@ export function paintDiagram(
   // When embedded in a titled slide, the diagram draws no title of its own.
   const title = options.omitTitle ? undefined : spec.title;
 
-  let contentTop = 0.8;
+  const contentTop = contentTopOf(spec, options);
   if (useHeaderBar && title) {
     paintHeaderBar(t, title, theme);
-    contentTop = 1.35;
   } else if (title) {
     t.text(
       [{ text: title, fontSize: ds.title_font_size, fontFace: fonts.heading, color: ds.title_font_color, bold: ds.title_font_bold }],
@@ -177,37 +218,13 @@ export function paintDiagram(
     return;
   }
 
-  let positions: NodePosition[];
-  let laneInfos: LaneInfo[] = [];
-
-  if (spec.lanes.length > 0) {
-    const result = computeLayoutWithLanes(spec, contentTop);
-    positions = result.positions;
-    laneInfos = result.laneInfos;
-  } else {
-    positions = computeLayout(spec, contentTop);
-  }
-
+  const { positions, laneInfos, transform } = nodeEdgeLayout(spec, contentTop, options);
   const posMap = new Map(positions.map((p) => [p.nodeId, p]));
   const layoutScale = positions.length > 0 ? positions[0].scale : 1.0;
 
   // Confine to a region (diagram-beside-text): scale+translate every draw call.
   // Title/background were already drawn (or omitted) on the untransformed target.
-  // An explicit `transform` wins over `region` (fixed transform while dragging).
-  let dt: DrawTarget = t;
-  if (options.transform) {
-    const { scale, offsetX, offsetY } = options.transform;
-    dt = new TransformedTarget(t, scale, offsetX, offsetY);
-  } else if (options.region && positions.length > 0) {
-    const bbox = {
-      minX: Math.min(...positions.map((p) => p.x)),
-      minY: Math.min(...positions.map((p) => p.y)),
-      maxX: Math.max(...positions.map((p) => p.x + p.w)),
-      maxY: Math.max(...positions.map((p) => p.y + p.h)),
-    };
-    const { scale, offsetX, offsetY } = fitTransform(bbox, options.region);
-    dt = new TransformedTarget(t, scale, offsetX, offsetY);
-  }
+  const dt: DrawTarget = transform ? new TransformedTarget(t, transform.scale, transform.offsetX, transform.offsetY) : t;
 
   const nodeShapeMap = new Map<string, string>();
   for (const n of spec.nodes) nodeShapeMap.set(n.id, n.shape);

@@ -178,6 +178,7 @@
 
 ## スライド編集・画像
 
+- **画像・表・図の一部を赤丸・赤枠で示す `<!-- mark -->`** — 表は `cell=行,列`／範囲／`cell="文字"`、図は `node=id` の対象指定（位置は `table-layout.tableCellRects`・`diagram-painter.diagramNodeBoxes` から＝描画と同じ計算）、画像は描かれた範囲に対する %。ラベルは他のセル文字・ノード・印を避けて置く。PowerPoint では動かせる楕円・角丸枠・矢印・ラベル。共有 painter `figure-marks-layout.ts`、診断 `mark-target-missing`／`mark-dropped`／`mark-outside-figure`／`mark-label-outside`（ADR-0044 D3／PR #864／2026-12-19）
 - **テキストだけの編集で画像（1 枚）が告知なしに消えるのを直す（省略＝引き継ぎに画像を加える）** — MCP `set_slide_markdown`／GUI `reconcileSlideEdit` は図・表・コードを「編集側に無ければ旧スライドから引き継ぐ」（#220 B3）が画像だけ対象外で、AI 編集の出力が data URI を省くと画像が黙って消えていた。引き継ぐ種類の一覧を `CARRIED_KINDS`（`slide-figure-edit.ts`）の 1 か所にし（R8。以前は `carryOmittedBlocks` の列挙と `CARRIED` の 2 か所）、`carryOmittedVisuals` がビジュアル 1 つ以下なら単数フィールド、2 つ以上なら `carryFigures` で引き継ぐ。編集側の画像が正・背面画像も同じ規則（編集側の背面画像があれば旧の本文画像は引き継がない）。MCP ≡ GUI の一致テスト 13 件。テキスト編集で画像を消すことはできなくなる（消す経路は GUI の画像削除・図一覧の削除） （#665・PR #753・2026-11-24）
 - **最背面（`behind=1`）画像もプレビュー上で直接ドラッグ／リサイズ** — 編集 chrome（枠線＋角ハンドル）だけを最前面 overlay に描き、画像本体は最背面のまま。枠線の帯で移動・角で拡縮し、前面画像と同じジェスチャ経路（`image-gesture.ts`）と同じ編集幾何（`imageEditGeometry`・フォームの数値入力と一致テスト）を使う（R8）。前面画像の markup は byte-identical。e2e 1 本追加 （#122・PR #571・2026-11-07）
 - **便利スライド生成メニュー＝目次 live/static（ADR-0034）** — GUI から「既存コンテンツから便利スライドを生成」する枠を新設。目次を **live**（`derived:"toc"`・章に自動追随・直接編集不可）か **static**（章から1回焼いた普通の編集可能スライド・「作り直す」で明示再生成）で選んで挿入。導出は `tocPlaceholders`（scanSections/tocParagraphs）の単一経路を両モードが再利用（R8）。schema 非変更（live=既存 derived・static=通常スライド）。ADR-0032 D2 の「生成却下」をモード選択で解消（ADR-0034） （#277・PR #280・2026-07-20）
