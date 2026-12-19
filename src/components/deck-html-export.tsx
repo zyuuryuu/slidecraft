@@ -11,11 +11,12 @@
  * that async fallback to SVG is S2 (mirrors deck-export.ts:18-29). Native diagrams,
  * tables, code and text all render synchronously and are covered now.
  */
+import { findSlideLayout } from "../engine/body-arrange-layout";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SlideCard, SLIDE_W, SLIDE_H } from "./SlidePreview";
 import { MERMAID_CONFIG } from "./mermaid";
 import { buildCatalog } from "../engine/template-catalog";
-import { autoSelectLayout, findLayout, type TemplateData } from "../engine/template-loader";
+import { autoSelectLayout, type TemplateData } from "../engine/template-loader";
 import { mermaidToDiagramSpec } from "../engine/mermaid-to-diagram";
 import { assembleHtmlDeck, type Transition, type EmbeddedFontFace } from "../engine/html-shell";
 import { materializeDerivedSlides, sectionFooterFor } from "../engine/deck-sections";
@@ -126,7 +127,7 @@ export async function renderDeckToHtml(deck: DeckIR, template: TemplateData, opt
   const slideHtmls = prepared.slides.map((slide, i) => {
     // Resolve the layout exactly as SlidePreview does (autoSelectLayout honors/degrades pins),
     // so slide→layout→placeholder binding matches the on-screen preview.
-    const layout = findLayout(template, autoSelectLayout(slide, i, prepared.slides.length, catalog));
+    const layout = findSlideLayout(template, slide, autoSelectLayout(slide, i, prepared.slides.length, catalog));
     return renderToStaticMarkup(
       <SlideCard
         slide={slide}

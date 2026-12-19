@@ -2,11 +2,12 @@
  * SlideList.tsx — Slide thumbnail list using the same SlideCard as the preview.
  */
 
+import { findSlideLayout } from "../engine/body-arrange-layout";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DeckIR } from "../engine/slide-schema";
 import type { TemplateData } from "../engine/template-loader";
-import { autoSelectLayout, findLayout } from "../engine/template-loader";
+import { autoSelectLayout } from "../engine/template-loader";
 import { buildCatalog } from "../engine/template-catalog";
 import { SlideCard, SLIDE_W } from "./SlidePreview";
 
@@ -127,7 +128,7 @@ export default function SlideList({
         // ALWAYS via autoSelectLayout — it honors a valid pinned name but degrades one this template
         // lacks to a real layout (else a canonical-pinned cover on an alien master = blank thumbnail).
         const layoutName = autoSelectLayout(slide, i, deck.slides.length, catalog);
-        const layout = template ? findLayout(template, layoutName) : undefined;
+        const layout = template ? findSlideLayout(template, slide, layoutName) : undefined; // #855: arranged
 
         const showOps = !disabled && (onDuplicate || onDelete);
         return (

@@ -39,7 +39,9 @@ export type ReviewRuleId =
   | "field-row-rescued"
   | "marker-layout-missing"
   | "density-target"
-  | "kpi-value-overflow";
+  | "kpi-value-overflow"
+  | "arrange-not-applied"
+  | "arrange-cramped";
 
 export interface ReviewRule {
   id: ReviewRuleId;
@@ -75,6 +77,8 @@ export const REVIEW_RULES: readonly ReviewRule[] = [
   { id: "marker-layout-missing", level: "info" },
   { id: "density-target", level: "info" }, // #596: テンプレの密度目標（StylePreset.density）超え。get_deck_issues が density-hint.ts で足す
   { id: "kpi-value-overflow", level: "warn" }, // #643: KPI の値が値の枠に 1 行で収まらない（kpi-overflow.ts）
+  { id: "arrange-not-applied", level: "info" }, // #855: `<!-- arrange: … -->` が効かず横並びで描いた（理由つき）
+  { id: "arrange-cramped", level: "warn" }, // #855: 並べた結果、図の余白が小さすぎる／本文が枠に収まらない
 ];
 
 export const RULE_LEVEL: Record<ReviewRuleId, "warn" | "info"> = Object.fromEntries(
