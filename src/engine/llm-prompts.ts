@@ -211,6 +211,18 @@ def greet(name):
 \`\`\`
 \`\`\`\`
 
+## Red Circle / Box Over an Image
+
+To point at a spot in a screenshot, put \`<!-- mark: … -->\` lines right below the image line. Shape is
+\`circle\` or \`rect\`; then left, top, width, height in % of the image; then an optional short "label"
+(drawn in a chip with an arrow). Exported as movable PowerPoint shapes:
+
+\`\`\`
+![管理画面](data:image/png;base64,...)
+<!-- mark: circle 62% 40% 14% 10% "ここを押す" -->
+<!-- mark: rect 5% 70% 40% 18% -->
+\`\`\`
+
 ## Speaker Notes
 
 Put \`<!-- note -->\` on its own line; everything AFTER it (until the next \`---\`) is the slide's

@@ -4,6 +4,7 @@
  * template-less one (md-serializer.ts). Split from md-serializer.ts for R1. Pure logic (R2).
  */
 
+import { markLine } from "./figure-marks";
 import type { SlideIR, PlaceholderContent, Paragraph, FigureBlock } from "./slide-schema";
 import { slideFigures } from "./slide-figures";
 import { serializeInline } from "./md-inline";
@@ -162,7 +163,7 @@ export function figureMd(f: FigureBlock): string {
     case "diagram": return "```diagram\n" + f.yaml + "\n```";
     case "mermaid": return "```mermaid\n" + f.mermaid + "\n```";
     case "code": return "```" + (f.lang ?? "") + "\n" + f.content + "\n```";
-    case "image": return imageLine(f);
+    case "image": return [imageLine(f), ...(f.marks ?? []).map(markLine)].join("\n"); // #858: marks right below
   }
 }
 

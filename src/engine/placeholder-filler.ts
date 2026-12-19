@@ -28,7 +28,8 @@ import { tableGraphicFrameXml } from "./table-ooxml";
 import { notesSlideXml, notesSlideRels, notesMasterXml, notesMasterRels, NOTES_SLIDE_CT, NOTES_MASTER_CT, NOTES_FIRST_LINK_RID } from "./notes-ooxml";
 import { materializeDerivedSlides, sectionFooterFor } from "./deck-sections";
 import { midnightExecutive } from "./theme";
-import { diagramFontsFor, withLatinFonts, type DiagramFonts } from "./diagram-fonts";
+import { diagramFontsFor, withLatinFonts, applyDiagramFonts, type DiagramFonts } from "./diagram-fonts";
+import { slideMarkLayers, paintMarks } from "./figure-marks-layout";
 import { captionScrims, captionScrimXml } from "./caption-scrim";
 
 /**
@@ -196,6 +197,15 @@ async function buildSlideXml(
 
   // #402: a Before/After pair's direction arrow + role labels, frontmost — the SAME geometry the preview
   // draws (before-after.ts). Undefined for every other slide → nothing added.
+  // #858: emphasis marks (red circle / box + label) over their figure — the SAME layers the preview draws.
+  const markLayers = slideMarkLayers(slide, layout.placeholders);
+  if (markLayers.length > 0) {
+    const xml = await paintToShapeXml((t) => paintMarks(t, markLayers));
+    const r = renumberShapeIds(fonts ? applyDiagramFonts(xml, fonts) : xml, id);
+    shapes += r.xml;
+    id = r.next;
+  }
+
   const ba = beforeAfterOverlay(slide, layout);
   if (ba) shapes += beforeAfterShapesXml(id, ba).xml;
 

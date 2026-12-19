@@ -148,6 +148,21 @@ export function isSafeImageSrc(src: string): boolean {
   return /^data:image\//i.test(src) && src.length <= MAX_IMAGE_DATA_URI;
 }
 
+// ── Emphasis marks over a figure (#858, ADR-0044 D3) ──
+
+// A red circle / box drawn OVER a figure, positioned in PERCENT of the box the figure is actually drawn in
+// (an image's fitted rect), so it points at the same spot when the template or box size changes. Written
+// as `<!-- mark: circle 62% 40% 14% 10% "label" -->` right after the figure (figure-marks.ts).
+export const FigureMarkSchema = z.object({
+  shape: z.enum(["circle", "rect"]),
+  x: z.number(), // left, % of the figure's drawn width
+  y: z.number(), // top, % of its drawn height
+  w: z.number().positive(),
+  h: z.number().positive(),
+  label: z.string().optional(), // short note in a chip beside the mark, with an arrow to it
+});
+export type FigureMark = z.infer<typeof FigureMarkSchema>;
+
 export const ImageBlockSchema = z.object({
   // data URI (data:image/…;base64,…) — self-contained so the deck stays portable AND an untrusted
   // string can't inject an active-content src into <img> / exported HTML (M6, ADR-0016 addendum).
@@ -161,6 +176,8 @@ export const ImageBlockSchema = z.object({
   // spTree — NOT the slide background <p:bg>) so existing text/figures stay on top and aren't replaced.
   // Absent/false = a body figure that occupies its placeholder (the default). Defaults to the full slide.
   behind: z.boolean().optional(),
+  // #858: emphasis marks over the (body) image. Absent = none, so existing decks stay byte-identical.
+  marks: z.array(FigureMarkSchema).optional(),
 });
 
 export type ImageBlock = z.infer<typeof ImageBlockSchema>;

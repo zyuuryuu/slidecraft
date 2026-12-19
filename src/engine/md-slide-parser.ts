@@ -10,6 +10,7 @@ import { mermaidToDiagramSpec, diagramSpecToYaml } from "./mermaid-to-diagram";
 import { detectSeparator, splitBySeparator, trimBodyLines, matchSeparator } from "./md-separators";
 import { findTableInLines, extractBodyTables } from "./md-body-table";
 import { figureFields } from "./slide-figures";
+import { createMarkAttacher } from "./figure-marks";
 import { isTitleNamespace, metaFieldIdx, TITLE_NS, CONTENT_NS, type LayoutRoleLookup } from "./slide-roles";
 import type { ParseNotice } from "./parse-notice";
 import { levelFromIndent, measureIndent } from "./paragraph-nesting";
@@ -252,6 +253,8 @@ export function parseSlideBlock(
       if (rows.length) placeholders.push({ idx: kind, paragraphs: rows.map((r) => ({ segments: parseInline(r.value) })) });
     }
   };
+  // #858: `<!-- mark: … -->` lines attach to the body image just above (figure-marks).
+  const marks = createMarkAttacher((reason) => notices?.push({ kind: "mark-dropped", detail: reason }));
   let cursor = 0;
 
   // Skip leading blank lines — a "---" split leaves one at the top of each block,
@@ -295,10 +298,12 @@ export function parseSlideBlock(
     let imagePos = -1; // #392 段 2: the column the body image sat in (source order), -1 = before the 1st
     for (const ln of lines.slice(cursor)) {
       if (ln.trim().startsWith("```")) groupFence = !groupFence;
+      if (!groupFence && marks.take(ln.trim())) continue;
+      if (ln.trim()) marks.other();
       const row = groupFence ? null : matchFieldRow(ln.trim());
       if (row) { fieldRows.push(row); continue; }
       const img = matchImageLine(ln.trim());
-      if (img && !image) { image = img; imagePos = groupContent.filter((l) => matchSeparator(l)?.type === separatorType).length - 1; continue; }
+      if (img && !image) { if (!img.behind) marks.image(img); image = img; imagePos = groupContent.filter((l) => matchSeparator(l)?.type === separatorType).length - 1; continue; }
       groupContent.push(ln);
     }
 
@@ -394,6 +399,10 @@ export function parseSlideBlock(
   for (let i = cursor; i < lines.length; i++) {
     const line = lines[i];
     const trimmed = line.trim();
+    if (!inCodeBlock) {
+      if (marks.take(trimmed)) continue;
+      if (trimmed) marks.other();
+    }
 
     // ``` fenced code block detection
     if (trimmed.startsWith("```")) {
@@ -462,7 +471,11 @@ export function parseSlideBlock(
     const img = matchImageLine(trimmed);
     if (img && (!image || (!image.behind && !img.behind))) {
       image ??= img;
-      if (!img.behind) visuals.push({ f: { kind: "image", ...img }, pos: bodyLines.length - 0.5 });
+      if (!img.behind) {
+        const f = { kind: "image" as const, ...img };
+        visuals.push({ f, pos: bodyLines.length - 0.5 });
+        marks.image(img, f);
+      }
       continue;
     }
 

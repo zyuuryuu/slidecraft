@@ -39,7 +39,10 @@ export type ReviewRuleId =
   | "field-row-rescued"
   | "marker-layout-missing"
   | "density-target"
-  | "kpi-value-overflow";
+  | "kpi-value-overflow"
+  | "mark-dropped"
+  | "mark-outside-figure"
+  | "mark-label-outside";
 
 export interface ReviewRule {
   id: ReviewRuleId;
@@ -75,6 +78,9 @@ export const REVIEW_RULES: readonly ReviewRule[] = [
   { id: "marker-layout-missing", level: "info" },
   { id: "density-target", level: "info" }, // #596: テンプレの密度目標（StylePreset.density）超え。get_deck_issues が density-hint.ts で足す
   { id: "kpi-value-overflow", level: "warn" }, // #643: KPI の値が値の枠に 1 行で収まらない（kpi-overflow.ts）
+  { id: "mark-dropped", level: "warn" }, // #858: `<!-- mark -->` が書式違反か直前に画像が無く、描かれない（parse notice）
+  { id: "mark-outside-figure", level: "warn" }, // #858: 赤丸・赤枠が画像の外にはみ出す（figure-marks-layout.ts）
+  { id: "mark-label-outside", level: "info" }, // #858: 印のラベルが画像の中に収まらない
 ];
 
 export const RULE_LEVEL: Record<ReviewRuleId, "warn" | "info"> = Object.fromEntries(
