@@ -7,7 +7,7 @@
  *  - 型: chrome "sidebar"（左にワインの色帯、見出しは帯の中。本文は帯の右）。
  *  - 表紙は右に橙の平行四辺形、章扉は橙の地に大きな円、締めは右下に円（装飾と文字が重ならないよう枠を狭める）。
  *  - レイアウト: 旧 16 枚を同じ順で先頭に残し（同点時の選択順と既存の受け皿を保つ）、オーナー方針
- *    （2026-12-19「パターンを盛りに盛れ」）で役割を足して 36 枚。足した分は後ろに並べる。
+ *    （2026-12-19「パターンを盛りに盛れ」）で役割を足して 35 枚（本文の枠が無く表が描かれない Compare.1Matrix.Single は入れない）。足した分は後ろに並べる。
  */
 import type { StylePreset } from "./template-presets";
 
@@ -45,7 +45,7 @@ export const PITCH_PRESET: StylePreset = Object.freeze({
     "Table.1Table.Single+1Source",
     "Closing.1CTA+1Contact",
     "Column.2Body.Equal",
-    // ── #838 で追加（20 枚）──
+    // ── #838 で追加（19 枚）──
     "Title.1Title.Single+1Summary", // 表紙 2（右に要約）
     "Summary.1Agenda.Single", // アジェンダ
     "Section.1Title.Single", // 章扉（タイトルだけのスライド）
