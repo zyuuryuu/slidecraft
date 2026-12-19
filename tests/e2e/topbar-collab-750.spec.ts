@@ -27,8 +27,8 @@ async function barBoxes(page: Page) {
 }
 
 const LABEL = {
-  ja: { full: "✨ AI・協働編集中", short: "✨ AI", file: /^開く・保存・書き出し/ },
-  en: { full: "✨ AI · Co-editing", short: "✨ AI", file: /^Open · Save · Export/ },
+  ja: { full: "✨ AI・協働編集中", short: "✨ AI", file: /^📁 ファイル/ },
+  en: { full: "✨ AI · Co-editing", short: "✨ AI", file: /^📁 File/ },
 } as const;
 
 for (const width of [640, 700, 740, 761, 861, 1280]) {
