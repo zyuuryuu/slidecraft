@@ -14,7 +14,7 @@ test.describe("SlideCraft", () => {
 
   test("shell: title + core toolbar buttons", async ({ page }) => {
     await expect(page.getByText("SlideCraft").first()).toBeVisible();
-    await expect(page.getByRole("button", { name: /保存・書き出し/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /📁 ファイル/ })).toBeVisible();
     // The template button is the master picker (🎨 …); its accessible name is 「テンプレート：<name>」 (aria-label, #741).
     await expect(page.getByRole("button", { name: /^テンプレート：/ })).toBeVisible();
   });
@@ -50,8 +50,8 @@ test.describe("SlideCraft", () => {
 
   test("ファイル → PPTX triggers a .pptx download", async ({ page }) => {
     await page.waitForTimeout(2500); // wait for template + deck so PPTX export works
-    await page.getByRole("button", { name: /保存・書き出し/ }).click();
-    await expect(page.getByText(/プロジェクトを開く/)).toBeVisible(); // .slidecraft entry present
+    await page.getByRole("button", { name: /📁 ファイル/ }).click();
+    await expect(page.getByRole("menuitem", { name: /プロジェクトを開く/ })).toBeVisible(); // .slidecraft entry present
     const pptx = page.getByRole("menuitem", { name: /PPTX/ });
     await expect(pptx).toBeEnabled({ timeout: 10000 });
     const download = page.waitForEvent("download", { timeout: 25000 });
@@ -306,11 +306,11 @@ test.describe("SlideCraft", () => {
     const bar = page.getByTestId("top-bar");
     await bar.getByRole("button", { name: "設定", exact: true }).click();
     await page.getByRole("button", { name: "EN", exact: true }).click();
-    await expect(bar.getByRole("button", { name: /^Open · Save · Export/ })).toBeVisible();
+    await expect(bar.getByRole("button", { name: /^📁 File/ })).toBeVisible();
     await expect(bar.getByRole("button", { name: "📝 Write draft", exact: true })).toBeVisible();
     await expect(bar.getByRole("button", { name: "Settings", exact: true })).toBeVisible(); // ⚙ is labelled in English too
     await page.getByRole("button", { name: "JA", exact: true }).click(); // the menu stays open while switching
-    await expect(bar.getByRole("button", { name: /^開く・保存・書き出し/ })).toBeVisible();
+    await expect(bar.getByRole("button", { name: /^📁 ファイル/ })).toBeVisible();
   });
 
   test("⚙ → AI 接続設定 opens the AI dock with its connection settings (#614)", async ({ page }) => {
