@@ -169,7 +169,8 @@ export class ChangeLog {
     const cur = current?.slides ?? [];
     return (this.byDoc.get(docId) ?? []).map((r) => {
       const status: ChangeStatus = isApplied(r, cur) ? "applied" : isReverted(r, cur) ? "reverted" : "changed-later";
-      const shown = r.kind === "replace" ? [] : r.pairs.map((p) => p.after ?? p.before) as SlideIR[];
+      // The slide to point at: the one now in the deck (after a revert that is the "before" slide), else the changed one.
+      const shown = r.kind === "replace" ? [] : (r.pairs.map((p) => (p.after && cur.includes(p.after) ? p.after : p.before && cur.includes(p.before) ? p.before : p.after ?? p.before)) as SlideIR[]);
       const slides = shown.map((s) => {
         const at = cur.indexOf(s);
         return { index: at >= 0 ? at : null, title: titleOf(s) };

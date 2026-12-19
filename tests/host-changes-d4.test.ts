@@ -82,6 +82,7 @@ describe("ChangeLog: 1 件ずつ戻す", () => {
     expect(titles(r.deck)).toEqual(["表紙", "現状", "課題（AI）", "まとめ"]);
     expect(r.deck.slides[1]).toBe(d0.slides[1]); // 変更前のスライドそのもの（図や配置も変更前のまま）
     expect(log.list(DOC, r.deck).map((c) => c.status)).toEqual(["reverted", "applied"]);
+    expect(log.list(DOC, r.deck)[0].slides).toEqual([{ index: 1, title: "現状" }]); // 戻した後は今あるスライド（変更前）を指す
   });
 
   it("そのスライドが後から変えられていれば、上書きせず changed-later で断る", () => {
