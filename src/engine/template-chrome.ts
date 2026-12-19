@@ -35,8 +35,9 @@ function mapContent(p: LayoutPhDef, l: number, top: number, bottom: number, left
   const kx = (right - left) / (SLIDE_W - 2 * l);
   const y = Math.max(top, top + (p.y - SRC_TOP) * ky);
   const x = Math.max(0, left + (p.x - l) * kx);
-  // 大きな文字（KPI の数値・引用など 24pt 以上）は枠の幅の縮みに合わせて縮める（数値が 1 行に収まるように）。
-  const fontSize = kx < 1 && p.fontSize >= 24 ? Math.round(p.fontSize * kx) : p.fontSize;
+  // 特大の文字（KPI の数値など 40pt 超）は枠の幅の縮みに合わせて縮める（数値が 1 行に収まるように）。
+  // 下限は 40pt（#695: KPI の値は 40pt 以上で目立たせる）。40pt 以下の見出し・本文は縮めない。
+  const fontSize = kx < 1 && p.fontSize > 40 ? Math.max(40, Math.round(p.fontSize * kx)) : p.fontSize;
   return { ...p, x, y, w: Math.min(p.w * kx, SLIDE_W - x), h: Math.min(p.h * ky, SLIDE_H - y), fontSize };
 }
 
@@ -58,13 +59,13 @@ function editorial(def: LayoutDef): LayoutDef {
   return { ...def, noBand: true, placeholders, decos };
 }
 
-const PANEL_W = 3.6;
+const PANEL_W = 3.0;
 function sidebar(def: LayoutDef): LayoutDef {
   const l = marginOf(def);
   const placeholders = def.placeholders.map((p): LayoutPhDef => {
-    if (p.name === "SlideTitle.Header") return { ...p, x: 0.45, y: 2.9, w: PANEL_W - 0.85, h: 2.1, fontSize: Math.min(p.fontSize, 26), color: "titleText" };
+    if (p.name === "SlideTitle.Header") return { ...p, x: 0.45, y: 2.9, w: PANEL_W - 0.85, h: 2.1, fontSize: Math.min(p.fontSize, 24), color: "titleText" };
     if (p.name === "SlideSubtitle.Header") return { ...p, x: 0.45, y: 5.1, w: PANEL_W - 0.85, h: 0.9, color: "subtle" };
-    return isContent(p) ? mapContent(p, l, 1.0, 6.95, PANEL_W + 0.5, SLIDE_W - 0.5) : p;
+    return isContent(p) ? mapContent(p, l, 1.0, 6.95, PANEL_W + 0.45, SLIDE_W - 0.45) : p;
   });
   const decos: LayoutDecoDef[] = [
     { x: 0, y: 0, w: PANEL_W, h: SLIDE_H, color: "background" }, // 左の色帯

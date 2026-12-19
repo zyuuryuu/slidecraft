@@ -75,8 +75,9 @@ describe("(d) golden: 他スタイルの目標デッキは不変", () => {
   it("Pitch 目標デッキ: 画像は 1 枚ずつなので値は修正前と同じ・pitch／report の判定は緑のまま", async () => {
     const report = await styleMetrics("manuscript-05", md(PITCH_MD), [{ name: "pitch", bytes: pitch }]);
     const t = report.templates[0];
-    expect(t.imageAreaRatio).toBe(0.025);
-    expect(t.perSlide.map((p) => p.imageArea)).toEqual([0, 0, 0, 0, 0.216, 0, 0, 0, 0, 0, 0.128, 0, 0, 0]);
+    // #838: Pitch をサイドバー型（左に色帯）に作り直し、画像枠が帯の右に入って小さくなった（0.025 → 0.016）。
+    expect(t.imageAreaRatio).toBe(0.016);
+    expect(t.perSlide.map((p) => p.imageArea)).toEqual([0, 0, 0, 0, 0.14, 0, 0, 0, 0, 0, 0.083, 0, 0, 0]);
     expect(evaluateTargets(report, "pitch")).toEqual([{ template: "pitch", misses: [] }]);
     expect(evaluateTargets(report, "report")).toEqual([{ template: "pitch", misses: [] }]);
   });

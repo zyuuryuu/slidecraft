@@ -46,11 +46,15 @@ export interface LayoutPhDef {
   role?: PlaceholderRole;
 }
 
+/** #835: 装飾に使える図形（OOXML の prstGeom 名）。どれもプレビュー（SlidePreview の楕円・DECO_POLYGONS）が描ける形だけ。 */
+export const DECO_SHAPES = ["ellipse", "triangle", "rtTriangle", "parallelogram", "diamond", "chevron", "homePlate"] as const;
+export type DecoShape = (typeof DECO_SHAPES)[number];
+
 export interface LayoutDecoDef {
   x: number; y: number; w: number; h: number; // inches
   color: PaletteKey;
   radius?: number; // corner radius (inches)
-  shape?: "ellipse"; // #835: 楕円（円）。省略時は四角（radius があれば角丸）
+  shape?: DecoShape; // #835: 楕円・三角形など。省略時は四角（radius があれば角丸）
 }
 
 export interface LayoutDef {
