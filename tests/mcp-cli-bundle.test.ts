@@ -10,9 +10,17 @@ import { tmpdir } from "node:os";
 import { execFileSync, spawn } from "node:child_process";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
+
+// The subset of a tools/call reply we assert on.
+interface ToolReply {
+  isError?: boolean;
+  content: Array<{ type: string; text?: string }>;
+}
 
 // The subset of a JSON-RPC `initialize` reply we assert on.
 interface InitResponse {
@@ -126,6 +134,28 @@ describe("MCP CLI bundling — the bundled server actually runs standalone", () 
     const { response } = await runInitialize(out, probe);
     expect(response).toEqual({ jsonrpc: "2.0", id: 1, error: { code: -32601, message: "Method not found" } });
   });
+
+  it("#819: renders a slide (get_slide_html, the SSR that get_slide_image/get_deck_image shoot) — no 'React is not defined'", async () => {
+    // vitest compiles JSX itself (automatic runtime), so only the BUILT bundle shows the classic-JSX crash.
+    // ASCII text on purpose: CJK text embeds a CJK font (~12.8MB reply), over the MCP SDK client's 10MB
+    // stdio read buffer. Font embedding is covered in-process by mcp-slide-html.test.ts.
+    const client = new Client({ name: "vitest-819", version: "0" });
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [out], stderr: "pipe" }));
+    try {
+      const template = readFileSync(join(root, "tests/fixtures/templates/Midnight_Executive_30_TemplateOnly.pptx"));
+      const markdown = "# Quarterly review\n\n---\n\n# Current state\n\n- Revenue grew 120% year over year";
+      const created = (await client.callTool({
+        name: "new_project",
+        arguments: { templateBase64: template.toString("base64"), markdown },
+      })) as ToolReply;
+      expect(created.isError, created.content[0]?.text).toBeFalsy();
+      const res = (await client.callTool({ name: "get_slide_html", arguments: { index: 1 } })) as ToolReply;
+      expect(res.isError, res.content[0]?.text).toBeFalsy();
+      expect(JSON.parse(res.content[0]!.text!) as string).toContain("Revenue grew 120% year over year");
+    } finally {
+      await client.close();
+    }
+  }, 60_000);
 });
 
 // #642 ratchet: mermaid 12 lazily imports elkjs (ELK layout, ~3.5MB). We pin layout:"dagre" and the MCP
@@ -141,6 +171,13 @@ const ELK_MARKER = "org.eclipse.elk";
 // them --external. The markers are class/function names that exist only in those two chunks.
 const MERMAID_LAZY_LAYOUT_EXTERNALS = ["--external:./grid-*.mjs", "--external:./render-*.mjs"];
 const MERMAID_LAZY_LAYOUT_MARKERS = ["GridEdgeRoutingSession", "applyLayeredLineJumps"];
+
+describe("#819 the dev ESM build compiles JSX with the automatic runtime too", () => {
+  it("build:mcp passes --jsx=automatic", () => {
+    const pkg = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
+    expect(pkg.scripts["build:mcp"]).toContain("--jsx=automatic");
+  });
+});
 
 describe("MCP node bundles — elkjs stays external and the size is capped (#642)", () => {
   const bundles = [
@@ -170,6 +207,18 @@ describe("MCP node bundles — elkjs stays external and the size is capped (#642
     it(`${b.file} does not inline mermaid's grid/layered layouts`, () => {
       const src = read(b.file);
       for (const marker of MERMAID_LAZY_LAYOUT_MARKERS) expect(src.split(marker).length - 1, marker).toBe(0);
+    });
+
+    // #819: esbuild reads the root tsconfig.json (no `jsx`), not tsconfig.app.json's "react-jsx", so without
+    // --jsx=automatic it emits classic `React.createElement(` against a React no bundled .tsx imports
+    // (52 sites in cli.cjs before the fix, 0 after).
+    it(`${b.script} compiles JSX with the automatic runtime (#819)`, () => {
+      const pkg = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
+      expect(pkg.scripts[b.script]).toContain("--jsx=automatic");
+    });
+
+    it(`${b.file} has no classic React.createElement calls (#819)`, () => {
+      expect(read(b.file).split("React.createElement(").length - 1).toBe(0);
     });
 
     it(`${b.file} stays under ${MAX_NODE_BUNDLE_BYTES} bytes`, () => {

@@ -76,6 +76,7 @@
 - **協働中、GUI 側の保存処理がホストのデッキの「未保存」表示を消してしまう問題**（[#633](https://github.com/zyuuryuu/slidecraft/issues/633)）
 - **AI 編集の候補比較（Best-of-N）で、拒否された返答が上位に並ぶ問題** — 本文を変えずに拒否された候補は最下位近くに並べる（[#777](https://github.com/zyuuryuu/slidecraft/issues/777)）
 - **協働ホストが一度も起動できなかったとき、協働パネルの「接続の設定」が自動で開かない問題**（[#775](https://github.com/zyuuryuu/slidecraft/issues/775)）
+- **配布版の MCP（アプリ同梱・`.mcpb`）で `get_slide_image`／`get_deck_image`／`get_slide_html`／`get_deck_html` が「React is not defined」で必ず失敗する問題** — MCP の esbuild バンドルが JSX を旧方式（`React.createElement`）で変換していた。3 つのバンドルスクリプトに `--jsx=automatic` を付け、バンドル済み `cli.cjs` を起動して描画するテストを追加。GUI（Vite ビルド）は不変。v0.5.0 の配布版も同じ状態だった可能性が高い（[#819](https://github.com/zyuuryuu/slidecraft/issues/819)）
 
 ### Security
 
