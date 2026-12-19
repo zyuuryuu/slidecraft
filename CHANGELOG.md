@@ -7,6 +7,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- **MCP `get_user_focus`（選択の共有）と定型の依頼（MCP プロンプト 3 本）** — AI アプリから「このスライドを直して」が通じるように、GUI で見ている文書と選んでいるスライドを AI が読めるようにした（協働のみ・AI に共有していない文書の中身は返さない）。あわせて `make_deck`（章立てを先に確認してから作る）・`fix_selected_slides`・`review_deck` を MCP プロンプトとして出す（[#847](https://github.com/zyuuryuu/slidecraft/issues/847)・[ADR-0042](docs/adr/0042-ai-app-first-collaboration.md) 段 1）
+
+### Changed
+
+- **アプリアイコンを新しくした** — 仮の「S」1 文字のアイコンを、波括弧 `{ }` で囲んだスライドの絵（ティールの地）に替えた。macOS は OS の角丸の枠に合わせた余白つき、Windows は小さいサイズでも読めるよう余白なしの絵から作る。ブラウザ用の favicon（Vite の初期ロゴのままだった）も同じ絵にした。元の SVG と作り直し方は `src-tauri/icons/source/` にある
+
 ### Fixed
 
 - **技術報告・マガジン・配布資料の締め（06_まとめ）で箇条書きの 2 行目以降が欠けていたのを直し、本文が実際に入る枠に収まらないときは警告する** — 「次のステップ」＋箇条書きのような締めスライドの本文が、レイアウトの 1 行分の見出し枠に入って 2 行目以降が欠けて描かれ、診断も出ていなかった。3 テンプレの 06_まとめ で本文の枠の番号を「箇条書きの本文枠 → Next Action → 見出し枠」の順に付け替え（枠の位置・書式は不変）、本文が入る枠に収まらないときは新しい診断 `body-box-overflow`（warn）で知らせる（[#820](https://github.com/zyuuryuu/slidecraft/issues/820)）
