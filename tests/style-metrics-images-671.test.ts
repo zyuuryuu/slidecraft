@@ -40,10 +40,11 @@ describe("(a) 回帰: 1 枚目だけを数えていた旧値が再現しない",
     expect(cm.perSlide[6].layout).toBe("Gallery.2Image.Equal");
     expect(cm.perSlide[5].imageArea).not.toBeCloseTo(0.141, 3); // 旧: 1 枚目だけ
     expect(cm.perSlide[6].imageArea).not.toBeCloseTo(0.288, 3);
-    expect(cm.perSlide[5].imageArea).toBeCloseTo(0.565, 3);
-    expect(cm.perSlide[6].imageArea).toBeCloseTo(0.575, 3);
+    // #840: editorial の本文域（y 1.62〜6.82）に合わせて画像枠も縮んだ（旧 0.565 / 0.575 / 平均 0.256）
+    expect(cm.perSlide[5].imageArea).toBeCloseTo(0.502, 3);
+    expect(cm.perSlide[6].imageArea).toBeCloseTo(0.511, 3);
     expect(cm.imageAreaRatio).not.toBeCloseTo(0.185, 3);
-    expect(cm.imageAreaRatio).toBeCloseTo(0.256, 3);
+    expect(cm.imageAreaRatio).toBeCloseTo(0.239, 3);
   });
 });
 
