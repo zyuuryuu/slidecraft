@@ -75,8 +75,6 @@ class PptxDrawTarget implements DrawTarget {
   readonly groups: GroupNode[] = [];
   private leafCount = 0;
   private stack: GroupNode[][];
-  /** #824: a round-capped path was drawn — PptxGenJS cannot write `cap="rnd"`, so paintToShapeXml adds it. */
-  roundPaths = false;
 
   constructor(slide: PptxGenJS.Slide) {
     this.slide = slide;
@@ -161,11 +159,11 @@ class PptxDrawTarget implements DrawTarget {
     this.slide.addShape("pie" as keyof typeof PptxGenJS.ShapeType, shapeOpts as PptxGenJS.ShapeProps);
   }
 
-  /** #824 spike: one `<a:custGeom>` per path; points are relative to the shape's frame (inches). */
+  /** #854: one `<a:custGeom>` per path; points are relative to the shape's frame (inches). PptxGenJS cannot
+   *  write round caps (`opts.round`) — the caller post-processes (layout-block-ooxml.roundCustGeomLines). */
   path(segs: PathSeg[], opts: { fill: string | null; line?: LineSpec; round?: boolean }): void {
     if (segs.length === 0) return;
     this.addLeaf();
-    if (opts.round) this.roundPaths = true;
     const b = segsBounds(segs);
     const x = b.minX, y = b.minY;
     const points = segs.map((g) =>
@@ -311,7 +309,7 @@ export async function renderToBufferWithGroups(
 
 /** Run ANY draw commands on a scratch PptxGenJS slide → its flat buffer + group tree. The one
  *  PptxGenJS round trip behind both the embedded diagram and the group-cell overlay (#400/#401). */
-async function paintToBufferWithGroups(paint: (target: DrawTarget) => void): Promise<{ buffer: Uint8Array; groups: GroupNode[]; roundPaths: boolean }> {
+async function paintToBufferWithGroups(paint: (target: DrawTarget) => void): Promise<{ buffer: Uint8Array; groups: GroupNode[] }> {
   const pptx = new PptxGenJS();
   pptx.defineLayout({ name: "WIDE", width: SLIDE_W, height: SLIDE_H });
   pptx.layout = "WIDE";
@@ -319,25 +317,17 @@ async function paintToBufferWithGroups(paint: (target: DrawTarget) => void): Pro
   const target = new PptxDrawTarget(slide);
   paint(target);
   const data = await pptx.write({ outputType: "uint8array" });
-  return { buffer: data as Uint8Array, groups: target.groups, roundPaths: target.roundPaths };
-}
-
-/** #824: give every custGeom outline round caps/joins (lucide line icons rely on them — a zero-length
- *  segment is a dot only with a round cap). Only runs when a round path was drawn. */
-function roundCustGeomLines(xml: string): string {
-  return xml.replace(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*?<a:custGeom>[\s\S]*?<\/p:sp>/g, (sp) =>
-    sp.replace(/<a:ln w="(\d+)">([\s\S]*?)<\/a:ln>/, '<a:ln w="$1" cap="rnd">$2<a:round/></a:ln>'));
+  return { buffer: data as Uint8Array, groups: target.groups };
 }
 
 /** Draw commands → the shapes' XML, nested into <p:grpSp> per the paint's group tree — what an embedded
  *  figure / overlay contributes to a template slide (placeholder-filler). "" if no slide came out. */
 export async function paintToShapeXml(paint: (target: DrawTarget) => void): Promise<string> {
-  const { buffer, groups, roundPaths } = await paintToBufferWithGroups(paint);
+  const { buffer, groups } = await paintToBufferWithGroups(paint);
   const zip = await JSZip.loadAsync(buffer);
   const slideXml = await zip.file("ppt/slides/slide1.xml")?.async("string");
   if (!slideXml) return "";
-  const nested = nestShapeXml(slideXml, groups);
-  return roundPaths ? roundCustGeomLines(nested) : nested;
+  return nestShapeXml(slideXml, groups);
 }
 
 /** Give every <p:cNvPr> in `xml` a fresh id from `start` up, in document order — one pass, so an id

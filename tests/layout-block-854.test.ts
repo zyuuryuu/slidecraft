@@ -9,6 +9,7 @@ import { planLayoutBlock, paintLayoutBlock, contrastRatio } from "../src/engine/
 import { parsePathD, svgNodeToSegs } from "../src/engine/svg-path-geom";
 import { renderPaintToSvg } from "../src/engine/svg-writer";
 import { paintToShapeXml } from "../src/engine/pptx-writer";
+import { layoutBlockShapeXml } from "../src/engine/layout-block-ooxml";
 
 export const CARDS3 = `<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:24px">
   <div style="background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:12px; padding:20px; display:flex; flex-direction:column; gap:10px">
@@ -119,7 +120,7 @@ describe("svg geometry → M/L/C/Z", () => {
 describe("one painter, two targets (preview SVG ⇔ PPTX)", () => {
   it("draws the same shapes, texts and icon outlines in both", async () => {
     const svg = renderPaintToSvg((t) => { paintLayoutBlock(t, CARDS3, BOX, { basePt: 18 }); });
-    const xml = await paintToShapeXml((t) => { paintLayoutBlock(t, CARDS3, BOX, { basePt: 18 }); });
+    const xml = await layoutBlockShapeXml(CARDS3, BOX, { basePt: 18 });
     // 3 cards → 3 rounded rects; 3 icons → 3 paths/custGeoms; 6 text boxes
     expect((svg.match(/<rect /g) ?? []).length).toBe(3);
     expect((xml.match(/prst="roundRect"/g) ?? []).length).toBe(3);
