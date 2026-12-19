@@ -101,10 +101,13 @@ describe("2. コントラスト（帯の上で 4.5:1 以上）", () => {
   });
 });
 
-describe("3. Campaign 以外の出荷テンプレには描かない", () => {
-  const others = readdirSync(TPL_DIR).filter((f) => f.endsWith(".pptx") && !f.includes("Campaign")).sort();
+// #838: Pitch も全面画像＋キャプション（Image.FullBleed+1Caption）を持つようになったので、対象は「そのレイアウトを
+// 持たない出荷テンプレ」（帯はそのレイアウトのキャプションにだけ描く）。
+describe("3. 全面画像のレイアウトを持たない出荷テンプレには描かない", () => {
+  const others = readdirSync(TPL_DIR).filter((f) => f.endsWith(".pptx") && !f.includes("Campaign") && !f.includes("Pitch")).sort();
   it.each(others)("%s × manuscript-07 / visuals.md: 帯 0", async (file) => {
     const t = await loadTemplate(new Uint8Array(readFileSync(resolve(TPL_DIR, file))));
+    expect(t.layouts.some((l) => l.name === "Image.FullBleed+1Caption")).toBe(false);
     for (const md of [DECK, resolve(ROOT, "tests/fixtures/slideir-baseline/visuals.md")]) {
       const z = await JSZip.loadAsync(await generatePptx(parseMd(readFileSync(md, "utf8")), t));
       const names = Object.keys(z.files).filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n));
