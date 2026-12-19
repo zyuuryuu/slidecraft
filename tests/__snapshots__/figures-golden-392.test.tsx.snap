@@ -8,6 +8,33 @@ exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnl
 }
 `;
 
+exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnly.pptx > PPTX: slide XML / rels sha256, and every visual is drawn > structure 1`] = `
+"deck 13.33x7.5in, 4 slides
+s2 layout="03_本文（2カラム）"
+  shape #2[title] "Title 1" @0.6,0.4 12.13x0.95 "図が 2 つ"
+  figure #3 "g7003" @0.72,3.79 5.61x0.82
+  shape #6 "Text 1" @0.72,3.79 2.34x0.82 12.86pt "左の図"
+  shape #9 "Text 3" @3.99,3.79 2.34x0.82 12.86pt "左の図の次"
+  figure #12 "g7003" @6.97,3.79 5.61x0.82
+  shape #15 "Text 1" @6.97,3.79 2.34x0.82 12.86pt "右の図"
+  shape #18 "Text 3" @10.24,3.79 2.34x0.82 12.86pt "右の図の次"
+  (+6 untexted group parts)
+s3 layout="03_本文（2カラム）"
+  shape #2[title] "Title 1" @0.6,0.4 12.13x0.95 "表と図"
+  figure #3 "g7003" @6.97,3.79 5.61x0.82
+  shape #6 "Text 1" @6.97,3.79 2.34x0.82 12.86pt "図のノード"
+  shape #9 "Text 3" @10.24,3.79 2.34x0.82 12.86pt "図のノードの次"
+  table #12 "Table" @0.6,1.7 5.85x5 11pt "指標 | 値 | 売上 | 120 | 利益 | 30"
+  (+3 untexted group parts)
+s4 layout="03_本文（2カラム）"
+  shape #2[title] "Title 1" @0.6,0.4 12.13x0.95 "col 本文｜図"
+  shape #3[body#1] "Content Placeholder 2" @0.6,1.7 5.85x5 "左カラムの本文⏎二行目"
+  figure #4 "g7003" @6.97,3.79 5.61x0.82
+  shape #7 "Text 1" @6.97,3.79 2.34x0.82 12.86pt "右カラムの図"
+  shape #10 "Text 3" @10.24,3.79 2.34x0.82 12.86pt "右カラムの図の次"
+  (+3 untexted group parts)"
+`;
+
 exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnly.pptx > PPTX: slide XML / rels sha256, and every visual is drawn 1`] = `
 {
   "slide2.xml 図が 2 つ": "3f941befc78a85dcae5eae346adad910ffba6ad94b6f5f8831073a7f9f43bc9f",
@@ -36,6 +63,33 @@ exports[`#392 段 2 golden — 技術報告_スタンダード水色_TemplateOnl
 }
 `;
 
+exports[`#392 段 2 golden — 技術報告_スタンダード水色_TemplateOnly.pptx > PPTX: slide XML / rels sha256, and every visual is drawn > structure 1`] = `
+"deck 13.33x7.5in, 4 slides
+s2 layout="03_本文（2カラム）"
+  shape #2[title] "Title 1" @0.6,0.42 12.13x0.9 "図が 2 つ"
+  figure #3 "g7003" @0.72,3.79 5.61x0.82
+  shape #6 "Text 1" @0.72,3.79 2.34x0.82 12.86pt "左の図"
+  shape #9 "Text 3" @3.99,3.79 2.34x0.82 12.86pt "左の図の次"
+  figure #12 "g7003" @6.97,3.79 5.61x0.82
+  shape #15 "Text 1" @6.97,3.79 2.34x0.82 12.86pt "右の図"
+  shape #18 "Text 3" @10.24,3.79 2.34x0.82 12.86pt "右の図の次"
+  (+6 untexted group parts)
+s3 layout="03_本文（2カラム）"
+  shape #2[title] "Title 1" @0.6,0.42 12.13x0.9 "表と図"
+  figure #3 "g7003" @6.97,3.79 5.61x0.82
+  shape #6 "Text 1" @6.97,3.79 2.34x0.82 12.86pt "図のノード"
+  shape #9 "Text 3" @10.24,3.79 2.34x0.82 12.86pt "図のノードの次"
+  table #12 "Table" @0.6,1.7 5.85x5 11pt "指標 | 値 | 売上 | 120 | 利益 | 30"
+  (+3 untexted group parts)
+s4 layout="03_本文（2カラム）"
+  shape #2[title] "Title 1" @0.6,0.42 12.13x0.9 "col 本文｜図"
+  shape #3[body#1] "Content Placeholder 2" @0.6,1.7 5.85x5 "左カラムの本文⏎二行目"
+  figure #4 "g7003" @6.97,3.79 5.61x0.82
+  shape #7 "Text 1" @6.97,3.79 2.34x0.82 12.86pt "右カラムの図"
+  shape #10 "Text 3" @10.24,3.79 2.34x0.82 12.86pt "右カラムの図の次"
+  (+3 untexted group parts)"
+`;
+
 exports[`#392 段 2 golden — 技術報告_スタンダード水色_TemplateOnly.pptx > PPTX: slide XML / rels sha256, and every visual is drawn 1`] = `
 {
   "slide2.xml 図が 2 つ": "4c6b80d2597b5b3af29f06c38f31d2ee72c0d95be96ac998b80191bb548dc4bf",
@@ -62,6 +116,33 @@ exports[`#392 段 2 golden — 配布資料_公文書高密度_TemplateOnly.pptx
   "2 表と図": "849bf9228eeb7cedc10d32b2ca2fb0f73bf7b33effe39ec1ea146072fc4a0662",
   "3 col 本文｜図": "e2f898c1acac12ddb5052759b0df78767a3fa49a4549b83329f5546d8dffcbbd",
 }
+`;
+
+exports[`#392 段 2 golden — 配布資料_公文書高密度_TemplateOnly.pptx > PPTX: slide XML / rels sha256, and every visual is drawn > structure 1`] = `
+"deck 13.33x7.5in, 4 slides
+s2 layout="04_図＋説明"
+  shape #2[title] "Title 1" @0.5,0.28 12.33x0.62 "図が 2 つ"
+  figure #3 "g7003" @0.62,3.45 7.56x1.1
+  shape #6 "Text 1" @0.62,3.45 3.15x1.1 17.32pt "左の図"
+  shape #9 "Text 3" @5.03,3.45 3.15x1.1 17.32pt "左の図の次"
+  figure #12 "g7003" @8.67,3.7 4.06x0.59
+  shape #15 "Text 1" @8.67,3.7 1.69x0.59 9.3pt "右の図"
+  shape #18 "Text 3" @11.04,3.7 1.69x0.59 9.3pt "右の図の次"
+  (+6 untexted group parts)
+s3 layout="04_図＋説明"
+  shape #2[title] "Title 1" @0.5,0.28 12.33x0.62 "表と図"
+  figure #3 "g7003" @8.67,3.7 4.06x0.59
+  shape #6 "Text 1" @8.67,3.7 1.69x0.59 9.3pt "図のノード"
+  shape #9 "Text 3" @11.04,3.7 1.69x0.59 9.3pt "図のノードの次"
+  table #12 "Table" @0.5,1.2 7.8x5.6 11pt "指標 | 値 | 売上 | 120 | 利益 | 30"
+  (+3 untexted group parts)
+s4 layout="04_図＋説明"
+  shape #2[title] "Title 1" @0.5,0.28 12.33x0.62 "col 本文｜図"
+  shape #3[body#1] "Content Placeholder 2" @0.5,1.2 7.8x5.6 "左カラムの本文⏎二行目"
+  figure #4 "g7003" @8.67,3.7 4.06x0.59
+  shape #7 "Text 1" @8.67,3.7 1.69x0.59 9.3pt "右カラムの図"
+  shape #10 "Text 3" @11.04,3.7 1.69x0.59 9.3pt "右カラムの図の次"
+  (+3 untexted group parts)"
 `;
 
 exports[`#392 段 2 golden — 配布資料_公文書高密度_TemplateOnly.pptx > PPTX: slide XML / rels sha256, and every visual is drawn 1`] = `

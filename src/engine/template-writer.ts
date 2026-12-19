@@ -258,11 +258,11 @@ function phShapeXml(ph: LayoutPhDef, spec: TemplateSpec, shapeId: number): strin
 }
 
 function decoShapeXml(
-  d: { x: number; y: number; w: number; h: number; color: PaletteKey; radius?: number; shape?: "ellipse" },
+  d: { x: number; y: number; w: number; h: number; color: PaletteKey; radius?: number; shape?: string },
   spec: TemplateSpec,
   shapeId: number,
 ): string {
-  const prst = d.shape ?? (d.radius ? "roundRect" : "rect"); // #835: ellipse
+  const prst = d.shape ?? (d.radius ? "roundRect" : "rect"); // #835: 楕円・三角形など（DECO_SHAPES）
   return `<p:sp><p:nvSpPr><p:cNvPr id="${shapeId}" name="Deco${shapeId}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>` +
     `<p:spPr><a:xfrm><a:off x="${EMU(d.x)}" y="${EMU(d.y)}"/><a:ext cx="${EMU(d.w)}" cy="${EMU(d.h)}"/></a:xfrm>` +
     `<a:prstGeom prst="${prst}"><a:avLst/></a:prstGeom>` +
