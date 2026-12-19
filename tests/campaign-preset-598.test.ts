@@ -21,7 +21,7 @@ import { createHash } from "crypto";
 import JSZip from "jszip";
 import { BUILTIN_LAYOUTS } from "../src/engine/template-layout-library";
 import { PRESET_LAYOUTS } from "../src/engine/template-layout-library-style";
-import { CAMPAIGN_PRESET, writePresetTemplate, presetToSpec, PRESET_LIBRARY } from "../src/engine/template-presets";
+import { CAMPAIGN_PRESET, EXECUTIVE_PRESET, writePresetTemplate, presetToSpec, PRESET_LIBRARY, type StylePreset } from "../src/engine/template-presets";
 import { loadTemplate, autoSelectLayout, type TemplateData } from "../src/engine/template-loader";
 import { buildCatalog, assessTemplateHealth, placeholderRole } from "../src/engine/template-catalog";
 import { bindContentByRole, buildFieldMap } from "../src/engine/placeholder-binding";
@@ -39,8 +39,9 @@ const ROOT = resolve(__dirname, "..");
 const SHIPPED = resolve(ROOT, "public/templates/slide/マーケ_Campaign_TemplateOnly.pptx");
 const SHOWCASE = resolve(ROOT, "tests/fixtures/templates/マーケ_Campaign_全レイアウト見本.pptx");
 const DECK = resolve(ROOT, "samples/manuscript-07-campaign.md");
-// #838 で Pitch に Gallery／Image が入ったため、退化の確認は Gallery／Image の無い Executive で行う。
-const EXECUTIVE = resolve(ROOT, "public/templates/slide/エグゼクティブ_Executive_TemplateOnly.pptx");
+// #838 で Pitch に、#837 で Executive に画像系レイアウトが入ったため、退化の確認は #596 当時の Executive 13 枚
+// （Gallery／Image の無い構成・帯の型）から生成したテンプレで行う。
+const OLD_EXECUTIVE = { ...EXECUTIVE_PRESET, layouts: EXECUTIVE_PRESET.layouts.slice(0, 13), chrome: undefined, decos: undefined, overrides: undefined } as StylePreset;
 
 const CAMPAIGN_LAYOUTS = [
   "Title.1Title.Single",
@@ -56,6 +57,25 @@ const CAMPAIGN_LAYOUTS = [
   "Section.1Title.ColorField",
   "SectionNav.1TitleList.Single",
   "Closing.1Notes.Bottom",
+  // #840 で追加（旧 13 枚の後ろ＝同点時の選択は旧と同じ）
+  "Title.1Title.Single+1Meta",
+  "Title.1Title.Single+1Summary",
+  "Summary.1Agenda.Single",
+  "Content.1Body.Single+1Notes",
+  "Content.1Body.Single+1Source",
+  "Content.1Body.Single+1Kicker",
+  "Column.2Body.MainSub",
+  "Column.3Body.Equal",
+  "KPI.1Value.Single",
+  "KPI.2Value.Equal",
+  "KPI.4Value.Grid",
+  "Process.4Step.Sequential",
+  "Compare.2Option.Versus",
+  "Quote.1Message.Single+1Attribution",
+  "Table.1Table.Single+1Source",
+  "Chart.1Chart.Single",
+  "Chart.1Chart.Single+1Analysis",
+  "Chart.2Chart.Equal",
 ];
 
 /** 全パートの名前＋内容（zip のエントリ日時は含めない）。 */
@@ -171,7 +191,13 @@ describe("(a) CAMPAIGN_PRESET — プリセット表", () => {
     const z = await JSZip.loadAsync(generated);
     const i = CAMPAIGN_LAYOUTS.indexOf("Content.1Body.Single") + 1;
     const xml = await z.file(`ppt/slideLayouts/slideLayout${i}.xml`)!.async("string");
-    expect(xml).not.toMatch(/name="Deco\d+"/);
+    // #840 で editorial（見出し下の短い罫線・下端の細いフッター罫線）になったので、飾りはある。帯＝上部の全幅の
+    // 面（y < 1.2in・幅 > スライドの 8 割・高さ 0.3in 以上）が 1 つも無いことを見る。
+    const EMU = 914400;
+    const decos = [...xml.matchAll(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*?name="Deco\d+"[\s\S]*?<a:off x="(\d+)" y="(\d+)"\/><a:ext cx="(\d+)" cy="(\d+)"\/>/g)]
+      .map((m) => ({ y: +m[2] / EMU, w: +m[3] / EMU, h: +m[4] / EMU }));
+    expect(decos.length).toBeGreaterThan(0);
+    expect(decos.filter((d) => d.y < 1.2 && d.w > 0.8 * 13.333 && d.h >= 0.3)).toEqual([]);
   });
 
   it("編集フィールドの写像は全レイアウトで全単射（単射・往復・単独入力）", () => {
@@ -317,8 +343,8 @@ describe("(d) 選択の規則と退化（既存テンプレの選択は不変）
     expect(autoSelectLayout(three, 1, 3, catalog)).not.toMatch(/^Gallery\./);
   });
 
-  it("Gallery／Image レイアウトの無いテンプレ（Executive）では、このデッキの選択は従来どおり", async () => {
-    const m = await measureTemplate(readFileSync(DECK, "utf8"), "executive", new Uint8Array(readFileSync(EXECUTIVE)));
+  it("Gallery／Image レイアウトの無いテンプレ（#596 当時の Executive 13 枚）では、このデッキの選択は従来どおり", async () => {
+    const m = await measureTemplate(readFileSync(DECK, "utf8"), "executive", await writePresetTemplate(OLD_EXECUTIVE));
     // #838 時点の main で実測（Executive は #835〜#838 で不変）: 全面画像・画像だけのスライドは本文／列レイアウトに退化
     expect(m.perSlide.map((p) => p.layout)).toEqual([
       "Title.1Title.Single",
