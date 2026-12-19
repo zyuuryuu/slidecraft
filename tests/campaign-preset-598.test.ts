@@ -326,7 +326,7 @@ describe("(d) 選択の規則と退化（既存テンプレの選択は不変）
       "Content.1Body.Single",
       "Media.1Body+1Image",
       "Column.3Body.Equal",
-      "Column.3Body.Equal",
+      "Column.2Body.Equal", // #822: Pitch に 2 列を追加（画像 2 枚。以前は 3 列枠で 1 列が空いていた）
       "KPI.3Value.Equal", // #719: KPI 3 つは 3 列（以前は 4 マスの格子で右下が空いていた）
       "Process.4Step.Sequential",
       "Closing.1CTA+1Contact",
