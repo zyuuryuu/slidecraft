@@ -17,13 +17,15 @@ import { buildCatalog } from "../src/engine/template-catalog";
 import { materializeDerivedSlides } from "../src/engine/deck-sections";
 import { diagnoseDeck } from "../src/engine/deck-diagnostics";
 import { parseMd } from "../src/engine/md-parser";
+import { PITCH_PRESET, writePresetTemplate, type StylePreset } from "../src/engine/template-presets";
 
 const SHIPPED_DIR = resolve(__dirname, "../public/templates/slide");
-const PITCH = resolve(SHIPPED_DIR, "セールスピッチ_Pitch_TemplateOnly.pptx");
+// #838 で出荷 Pitch に章扉が入ったため、章扉の無いテンプレは #595 当時の Pitch 16 枚から生成する（旧出荷物と同じ部分集合）。
+const NO_SECTION = writePresetTemplate({ ...PITCH_PRESET, layouts: PITCH_PRESET.layouts.slice(0, 16), chrome: undefined, decos: undefined, overrides: undefined } as StylePreset);
 const REPRO = "# 表紙\n\n---\n\n<!-- section -->\n# 第1章\n\n---\n\n# 本文\n\n- a";
 
-async function hits(path: string, md: string, materialize: boolean) {
-  const tpl = await loadTemplate(readFileSync(path));
+async function hits(bytes: Promise<Uint8Array>, md: string, materialize: boolean) {
+  const tpl = await loadTemplate(await bytes);
   const catalog = buildCatalog(tpl);
   const deck = materialize ? materializeDerivedSlides(parseMd(md), catalog) : parseMd(md);
   return diagnoseDeck(deck, catalog, tpl.layouts).filter((i) => i.id === "marker-layout-missing");
@@ -32,7 +34,7 @@ async function hits(path: string, md: string, materialize: boolean) {
 describe("#662 受け入れ基準: section 役レイアウトの無い Pitch で章扉の退化を info で告げる", () => {
   for (const materialize of [false, true]) {
     it(materialize ? "materialized" : "raw", async () => {
-      const found = await hits(PITCH, REPRO, materialize);
+      const found = await hits(NO_SECTION, REPRO, materialize);
       expect(found.map((h) => [h.slideIndex, h.level])).toEqual([[1, "info"]]);
       expect(found[0].message).toContain("章扉");
       expect(found[0].message).toContain("無い");
@@ -41,19 +43,19 @@ describe("#662 受け入れ基準: section 役レイアウトの無い Pitch で
   }
 
   it("GUI 経路（diagnoseDeck(deck, catalog)・layouts 無し）でも出る", async () => {
-    const tpl = await loadTemplate(readFileSync(PITCH));
+    const tpl = await loadTemplate(await NO_SECTION);
     const found = diagnoseDeck(parseMd(REPRO), buildCatalog(tpl)).filter((i) => i.id === "marker-layout-missing");
     expect(found.map((h) => h.slideIndex)).toEqual([1]);
   });
 
   it("章扉が 2 つなら 2 件（章扉ごとに 1 件）", async () => {
     const md = REPRO + "\n\n---\n\n<!-- section -->\n# 第2章";
-    expect((await hits(PITCH, md, false)).map((h) => h.slideIndex)).toEqual([1, 3]);
+    expect((await hits(NO_SECTION, md, false)).map((h) => h.slideIndex)).toEqual([1, 3]);
   });
 
   it("テンプレにある pin を付けた章扉には出さない（pin はマーカーより優先する仕様）", async () => {
     const md = "# 表紙\n\n---\n\n<!-- slide: Content.1Body.Single -->\n<!-- section -->\n# 第1章";
-    expect(await hits(PITCH, md, false)).toEqual([]);
+    expect(await hits(NO_SECTION, md, false)).toEqual([]);
   });
 
   it("テンプレ無し（catalog 無し）では出さない", () => {
@@ -68,10 +70,11 @@ describe("#662 不変条件: section 役レイアウトを持つテンプレで�
     "ビジュアルデッキ_マガジン_TemplateOnly.pptx",
     "エグゼクティブ_Executive_TemplateOnly.pptx",
     "マーケ_Campaign_TemplateOnly.pptx",
+    "セールスピッチ_Pitch_TemplateOnly.pptx", // #838 で章扉が入った
   ]) {
     for (const materialize of [false, true]) {
       it(`${file}（${materialize ? "materialized" : "raw"}）`, async () => {
-        expect(await hits(resolve(SHIPPED_DIR, file), REPRO, materialize)).toEqual([]);
+        expect(await hits(Promise.resolve(new Uint8Array(readFileSync(resolve(SHIPPED_DIR, file)))), REPRO, materialize)).toEqual([]);
       });
     }
   }
@@ -90,8 +93,9 @@ describe("#662 不変条件: section 役を持つテンプレでは、本文つ�
   for (const file of ["技術報告_スタンダード水色_TemplateOnly.pptx", "エグゼクティブ_Executive_TemplateOnly.pptx"]) {
     for (const [label, md] of cases) {
       it(`${file}: ${label}`, async () => {
-        const raw = await hits(resolve(SHIPPED_DIR, file), md, false);
-        const materialized = await hits(resolve(SHIPPED_DIR, file), md, true);
+        const bytes = () => Promise.resolve(new Uint8Array(readFileSync(resolve(SHIPPED_DIR, file))));
+        const raw = await hits(bytes(), md, false);
+        const materialized = await hits(bytes(), md, true);
         expect(raw).toEqual([]);
         expect(materialized).toEqual([]);
         expect(raw.length).toBe(materialized.length);

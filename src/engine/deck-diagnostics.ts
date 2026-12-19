@@ -27,6 +27,7 @@ import { isFieldIdx, fieldRowName, type FieldKind } from "./field-rows";
 import { diagramNodeShrink, diagramNodeShrinkMessage, parseDiagramYaml, diagramInvalidReason } from "./diagram-node-shrink";
 import { fitTitle, slideRoleContent } from "./title-fit";
 import { kpiValueOverflows } from "./kpi-overflow";
+import { bodyBoxOverflows } from "./body-box-fit";
 import { columnAugmentHint } from "./layout-augment-plan";
 import { rescueMessage } from "./field-rescue";
 import { FIGURE_KIND_LABEL } from "./slide-figures";
@@ -195,6 +196,13 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
       // export skips by (visualOccupancy, R8). The parser keeps table/code beside body text at ordinal
       // 2, so this stays silent on parsed Markdown; it guards hand-built / legacy IR and future paths.
       const occupied = visualOccupancy(slide, layout.placeholders);
+      // #820 never-silent: body text bound to a box too small for it (body-box-fit.ts, same plan/occupancy).
+      // Not repeated when body-overflow already flagged this slide against the template-wide box.
+      if (!issues.some((x) => x.slideIndex === i && x.id === "body-overflow")) {
+        for (const o of bodyBoxOverflows(slide, layout, catalog.find((e) => e.name === layout.name), plan, occupied)) {
+          issues.push({ slideIndex: i, title: slideTitle(slide), id: "body-box-overflow", level: RULE_LEVEL["body-box-overflow"], message: `本文がこのレイアウト（${layout.name}）の枠（${o.placeholder.name}）に収まりません（推定 ${o.lines} 行 > 枠 ${o.maxLines} 行）。はみ出した行は欠けて表示されます。短くするか、本文の枠が大きいレイアウトを指定してください`, levers: ["condense"] });
+        }
+      }
       const hidden = plan.assignments.filter((a) => occupied.has(a.placeholder.idx) && !isBlankParagraphs(a.content.content.paragraphs));
       if (hidden.length > 0) {
         const kinds = [...new Set(hidden.map((a) => occupied.get(a.placeholder.idx)))].join("/");
