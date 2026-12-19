@@ -19,7 +19,7 @@ import { writeTemplate, MIDNIGHT_PALETTE, MASTER_BODY_PT, SLIDE_W, type Template
 import { adjustTemplate, PRESET_BODY_MAX_PT, type TemplateAdjustRecipe } from "./template-adjust";
 import { withStyleDensityMeta, hasDensityTargets, type StyleDensity } from "./style-meta";
 import { applyChrome, type Chrome } from "./template-chrome";
-import type { LayoutDecoDef } from "./template-layout-library";
+import type { LayoutDecoDef, LayoutPhDef } from "./template-layout-library";
 
 export type { StyleDensity } from "./style-meta";
 
@@ -37,6 +37,22 @@ export interface StylePreset {
   chrome?: Chrome;
   // #835: レイアウト名ごとの固有装飾（表紙の円・章扉の色面など）。そのレイアウトの decos の後ろに足す。
   decos?: Readonly<Record<string, readonly LayoutDecoDef[]>>;
+  // #838: レイアウト名ごとの上書き（背景色・枠の位置や色）。装飾と文字が重ならないよう枠を狭める等に使う。
+  // 枠は名前で引き、位置・大きさ・色・書体サイズだけを変える（名前・idx・type・役割は変えない）。
+  overrides?: Readonly<Record<string, LayoutOverride>>;
+}
+
+export interface LayoutOverride {
+  bg?: LayoutDef["bg"];
+  placeholders?: Readonly<Record<string, Partial<Pick<LayoutPhDef, "x" | "y" | "w" | "h" | "fontSize" | "color" | "align">>>>;
+}
+
+/** 上書きを 1 枚に掛ける。未知の枠名は throw（プリセットの書き間違いを黙って通さない）。 */
+function withOverride(def: LayoutDef, o: LayoutOverride | undefined): LayoutDef {
+  if (!o) return def;
+  const phs = o.placeholders ?? {};
+  for (const n of Object.keys(phs)) if (!def.placeholders.some((p) => p.name === n)) throw new Error(`override: "${def.name}" has no placeholder "${n}"`);
+  return { ...def, ...(o.bg ? { bg: o.bg } : {}), placeholders: def.placeholders.map((p) => (phs[p.name] ? { ...p, ...phs[p.name] } : p)) };
 }
 
 /** プリセットが名前で引けるレイアウト全体: 内蔵（BUILTIN_LAYOUTS）＋プリセット専用（PRESET_LAYOUTS・#595〜）。 */
@@ -118,7 +134,7 @@ export function presetToSpec(preset: StylePreset, library: readonly LayoutDef[] 
   const layouts = preset.layouts.map((name) => {
     const def = byName.get(name);
     if (!def) throw new Error(`StylePreset "${preset.name}": unknown layout "${name}"`);
-    const shaped = applyChrome(withHorizontalMargin(def, preset.density.marginIn), preset.chrome ?? "band");
+    const shaped = withOverride(applyChrome(withHorizontalMargin(def, preset.density.marginIn), preset.chrome ?? "band"), preset.overrides?.[name]);
     const extra = preset.decos?.[name];
     return extra?.length ? { ...shaped, decos: [...(shaped.decos ?? []), ...extra] } : shaped;
   });
@@ -143,58 +159,8 @@ export async function writePresetTemplate(preset: StylePreset, library?: readonl
   return hasDensityTargets(preset.density) ? withStyleDensityMeta(bytes, preset.density) : bytes;
 }
 
-/**
- * セールスピッチ「Pitch」（#595・#580 段 2-c）。提案・ピッチ用: 1 枚 1 メッセージ（目安 3 行・60 字以下）。
- *  - 配色: canvas 白・background 濃紺・accent は高彩度の 1 色（朱）・emphasis＝accent（数値を目立たせる）。
- *    accent / accent2 は白地で 3:1 以上（大きな太字の数値・ラベルに使う。WCAG の大きい文字の基準）。
- *  - 書体: 見出しも本文も同じゴシック（太さはレイアウトの bold で分ける）。
- *  - 密度: 本文 18pt（#570 の本文倍率 18/14）・左右 0.8in（現行どおり）。
- *  - レイアウト 15: #580 段 1 の構成案 12 から調整（#595「実装時に微調整可」・すべて実測）。
- *      表紙は Title.1Title.Single（+1Meta は Date の枠が無く `Date:` が消える）。
- *      Content.1Body.Single を追加（図や画像の無い本文が全幅に入る。無いと図が Media の画像枠に入る）。
- *      「カード 3（group card）」は Summary.3Block.Equal（新・結論帯つき）。内蔵語彙にカード用が無く、
- *      Column.3Body.Equal に落ちると `:icon:` が文字のまま残り、`Takeaway:` は本文の先頭へ救済される。
- *      Column.3Body.Equal は `<!-- col -->` の受け皿として残す（無いと 2〜3 列の本文が消える）。
- *      KPI.3Value.Equal を追加（#719。KPI 3 つが KPI.4Value.Grid に入り 1 マス空いていた）。
- *    ロゴ壁 Gallery.4Image.Grid は #392（1 枚に複数画像）の後。
- *    Column.2Body.Equal を末尾に追加（#822。v0.6.0 UAT で 2 列の図｜表が 3 列枠に入り図の文字が約 4.7pt に縮んだ）。
- */
-export const PITCH_PRESET: StylePreset = Object.freeze({
-  name: "セールスピッチ Pitch",
-  palette: Object.freeze({
-    background: "14213D",
-    canvas: "FFFFFF",
-    titleText: "FFFFFF",
-    bodyText: "1F2937",
-    subtle: "C7D2E4",
-    muted: "6B7280",
-    accent: "E8501C",
-    accent2: "0284C7",
-    emphasis: "E8501C",
-  }),
-  fonts: Object.freeze({ major: "Yu Gothic", minor: "Yu Gothic" }),
-  layouts: Object.freeze([
-    "Title.1Title.Single",
-    "Statement.1Message.Single",
-    "Content.1Body.Single",
-    "Content.1Body.Single+1Callout",
-    "Column.3Body.Equal",
-    "Summary.3Block.Equal",
-    "KPI.1Value.Single",
-    "KPI.3Value.Equal", // KPI 3 つ（無いと 4 マスの格子に入り右下が空く・#719）
-    "KPI.4Value.Grid",
-    "Compare.2Option.Versus",
-    "Process.4Step.Sequential",
-    "Media.1Body+1Image",
-    "Quote.1Message.Single+1Attribution",
-    "Table.1Table.Single+1Source",
-    "Closing.1CTA+1Contact",
-    // #822: 2 列の本文（無いと 2 列＝複数ビジュアルのスライドが 3 列の細い枠に入り、図の文字が 5pt 未満まで縮む）。
-    // 末尾に足す: 既存レイアウトの番号（slideLayoutN）と同点時の選択順を変えない＝2 列以外のスライドは byte-identical。
-    "Column.2Body.Equal",
-  ]),
-  density: Object.freeze({ ...BASE_DENSITY, bodyPt: 18 }),
-}) as StylePreset;
+// セールスピッチ「Pitch」（#595・#838 で作り直し）は template-presets-pitch.ts。
+export { PITCH_PRESET } from "./template-presets-pitch";
 
 /**
  * マーケ「Campaign」（#598・#580 段 3。芸術／ポートフォリオの観点を吸収）。画像が主役で文字は少なく、余白を大きく取る。
