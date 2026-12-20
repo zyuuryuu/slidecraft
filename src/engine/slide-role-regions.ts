@@ -9,6 +9,7 @@
 import type { SlideIR, LayoutName, TableBlock } from "./slide-schema";
 import { pickLayout, CLOSING_RE, type LayoutCatalog, type LayoutRole, type CatalogEntry } from "./template-catalog";
 import { placedFigures, type PlacedFigure } from "./figure-placement";
+import { LAYOUT_LANG } from "./layout-block-parse";
 
 export interface RolePick { role: LayoutRole; regions: number | undefined; fallback: string; visual?: VisualRole; }
 
@@ -108,7 +109,8 @@ function classifySlide(slide: SlideIR, slideIndex: number, totalSlides: number):
   }
   // A code block beside body text (#390: moved to ordinal 2) needs a 2-region layout, not the 1-body
   // code layout — fall through to the columns classification below, the same way a diagram does.
-  if (placed.length === 1 && placed[0].figure.kind === "code" && placed[0].ordinal === "1") return { role: "code", regions: 1, fallback: CANONICAL_FALLBACK.content };
+  // #824 spike: a ```layout block is content (it lays out its own boxes), not a monospace code box.
+  if (placed.length === 1 && placed[0].figure.kind === "code" && placed[0].figure.lang !== LAYOUT_LANG && placed[0].ordinal === "1") return { role: "code", regions: 1, fallback: CANONICAL_FALLBACK.content };
   // #392 段 2: exactly two figures (diagram / mermaid) written one after another (no body text, both stored
   // at ONE ordinal — figure-placement separated them) → the 2-chart layout (Chart.2Chart.Equal);
   // pickRoleLayout degrades to a 2-column layout where the template has none. Figures the author put in

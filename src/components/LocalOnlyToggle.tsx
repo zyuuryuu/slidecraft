@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { AiGeneration } from "./useAiGeneration";
 
@@ -8,11 +9,14 @@ import type { AiGeneration } from "./useAiGeneration";
  * an enabled block is never hidden. When on, the provider <select>s hide cloud providers and
  * generation is hard-blocked from any non-local target (enforced in useAiGeneration.canGenerate
  * AND ipc/ai.generateWithAI — this checkbox is just the UI).
+ * #823: this disclosure is the settings' ONE 「詳細」 — the other expert rows (candidate count, a hand-typed Base URL)
+ * come in as `children`, so there is a single fold, not two. `open` lets the caller show a folded row the user must
+ * look at now (the Base URL when the model list could not be fetched).
  */
-export default function LocalOnlyToggle({ ai }: { ai: AiGeneration }) {
+export default function LocalOnlyToggle({ ai, children, open = false }: { ai: AiGeneration; children?: ReactNode; open?: boolean }) {
   const { t } = useTranslation();
   return (
-    <details open={ai.localModelOnly} className="text-[11px]">
+    <details open={ai.localModelOnly || open} className="text-[11px]">
       <summary className="cursor-pointer select-none text-faint hover:text-fg2 flex items-center gap-1.5">
         <span>⚙ {t("localOnly.advancedSettings")}</span>
         {ai.localBlocked && (
@@ -33,6 +37,7 @@ export default function LocalOnlyToggle({ ai }: { ai: AiGeneration }) {
         />
         🔒 {t("localOnly.localModelOnly")}
       </label>
+      {children && <div className="mt-2 flex flex-col gap-2">{children}</div>}
     </details>
   );
 }

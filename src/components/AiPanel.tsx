@@ -1,12 +1,12 @@
 /**
- * AiPanel.tsx — In-Edit AI dock.
+ * AiPanel.tsx — the in-app AI (アプリ内 AI): instruct the selected slide(s) → generate (streamed) → review → adopt.
  *
- * An always-at-hand AI surface for Edit mode: instruct the selected slide(s) → generate (streamed) →
- * review → adopt, without leaving the editor. No selection → a hint to 📝 原稿 (#690). Shares all
- * generation logic with the AI dialog via useAiGeneration (no divergence).
+ * ADR-0042 D1/D2: this is no longer the dock itself — the ✨ AI dock is AiHub.tsx (one sheet, the user's AI app
+ * first), and this body sits in its fold 「AI アプリなしで使う」. No selection → a hint to 📝 原稿 (#690). Shares all
+ * generation logic with the AI dialog via useAiGeneration (no divergence). No new features here (ADR-0042 D1).
  */
 
-import { useState, useRef, useEffect, useCallback, useMemo, type ReactNode } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import AiSettingsPopover from "./AiSettingsPopover";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -18,10 +18,7 @@ import AiDeckGuidance from "./AiDeckGuidance";
 import { slideEditUserPrompt } from "../engine/deck-plan-prompts";
 import { scoreEditCandidate, type SlideEditPreview } from "../engine/slide-edit-route";
 
-const AIPANEL_HEIGHT_KEY = "slidecraft_aipanel_h";
-
 interface AiPanelProps {
-  onClose: () => void;
   /** Markdown of the FOCUSED slide — the AI edits this one (scope = slide-list selection). */
   currentSlideMd?: string;
   /** The focused slide's setField idx list (describeEditableFields) — sent with the slide Markdown. */
@@ -49,16 +46,11 @@ interface AiPanelProps {
   onSettingsOpened?: () => void;
   /** Shared AI instance (lifted to App) so config never diverges across surfaces. */
   ai: AiGeneration;
-  /** The 協働 (live-collab) surface, folded into this hub as a second tab. Omit → no 協働 tab. */
-  collabTab?: ReactNode;
-  /** Whether a collab session is live (drives the 協働 tab's pulse + the initial tab). */
-  collabConnected?: boolean;
   /** No slide selected → the hint links to 📝 原稿 (#690): the toolbar's handler and its draftGate. */
   onOpenDraft?: () => void; draftGate?: "newTab" | "busy";
 }
 
 export default function AiPanel({
-  onClose,
   currentSlideMd,
   currentSlideFields = "",
   currentSlideData = "",
@@ -72,8 +64,6 @@ export default function AiPanel({
   openSettingsTs,
   onSettingsOpened,
   ai,
-  collabTab,
-  collabConnected,
   onOpenDraft, draftGate,
 }: AiPanelProps) {
   const { t } = useTranslation();
@@ -83,8 +73,6 @@ export default function AiPanel({
   const [showSettings, setShowSettings] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null); // initial focus = the popover itself, not the provider <select> (↓ would switch it)
   const [tab, setTab] = useState<"gen" | "tasks">("gen");
-  // Hub-level tab: this dock now houses both the AI assistant and the 協働 (live-collab) surface.
-  const [hubTab, setHubTab] = useState<"assist" | "collab">(collabConnected ? "collab" : "assist");
   const runningCount = ai.tasks.filter((t) => t.status === "running").length;
 
   // Pre-fill the instruction when handed off from the ReviewBar ("✨直す"). Keyed on
@@ -98,43 +86,10 @@ export default function AiPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seed?.ts]);
   useEffect(() => {
-    if (openSettingsTs) { setHubTab("assist"); setShowSettings(true); onSettingsOpened?.(); }
+    if (openSettingsTs) { setShowSettings(true); onSettingsOpened?.(); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openSettingsTs]);
   /* eslint-enable react-hooks/set-state-in-effect */
-
-  // Resizable height: drag the top edge to grow the dock upward (persisted). The dock
-  // is bottom-anchored, so height = viewport bottom − pointer Y.
-  const [panelH, setPanelH] = useState(() => {
-    const saved = Number(localStorage.getItem(AIPANEL_HEIGHT_KEY));
-    return Number.isFinite(saved) && saved >= 220 ? saved : 340;
-  });
-  const draggingH = useRef(false);
-  useEffect(() => localStorage.setItem(AIPANEL_HEIGHT_KEY, String(Math.round(panelH))), [panelH]);
-  const onResizeDown = useCallback((e: React.MouseEvent) => {
-    e.preventDefault();
-    draggingH.current = true;
-    document.body.style.cursor = "row-resize";
-    document.body.style.userSelect = "none";
-  }, []);
-  useEffect(() => {
-    const onMove = (e: MouseEvent) => {
-      if (!draggingH.current) return;
-      setPanelH(Math.min(window.innerHeight - 120, Math.max(220, window.innerHeight - e.clientY)));
-    };
-    const onUp = () => {
-      if (!draggingH.current) return;
-      draggingH.current = false;
-      document.body.style.cursor = "";
-      document.body.style.userSelect = "";
-    };
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
-    return () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
-    };
-  }, []);
 
   // Scope = the slide-list selection. 1 selected → edit the FOCUSED slide here (in-panel
   // diff + 採用). >1 selected → apply the instruction to EACH selected slide (batch) →
@@ -268,65 +223,7 @@ export default function AiPanel({
   };
 
   return (
-    <div className="relative border-t border-accent/40 bg-void flex flex-col shrink-0" style={{ height: panelH }}>
-      {/* Drag the top edge to resize the dock (double-click resets) */}
-      <div
-        onMouseDown={onResizeDown}
-        onDoubleClick={() => setPanelH(340)}
-        title={t("aiPanel.resizeHint")}
-        className="h-1.5 shrink-0 cursor-row-resize bg-edge hover:bg-accent transition-colors"
-      />
-      {/* Header — hub tabs (アシスト / 協働); gear (config) shows only on the assist tab */}
-      <div className="flex items-center gap-1.5 px-3 py-1.5 border-b border-edge">
-        <button
-          onClick={() => setHubTab("assist")}
-          className={`px-2 py-0.5 rounded text-sm ${hubTab === "assist" ? "bg-edge text-accent-soft font-medium" : "text-muted hover:text-fg"}`}
-        >
-          ✨ {t("aiPanel.assistTab")}
-        </button>
-        {collabTab && (
-          <button
-            onClick={() => setHubTab("collab")}
-            className={`px-2 py-0.5 rounded text-sm inline-flex items-center gap-1 ${hubTab === "collab" ? "bg-edge text-fg font-medium" : "text-muted hover:text-fg"}`}
-          >
-            🔗 {t("aiPanel.collabTab")}{collabConnected && <span className="text-emerald-400 leading-none animate-pulse">●</span>}
-          </button>
-        )}
-        <div className="flex-1" />
-        {hubTab === "assist" && (
-          // One compact status pill = the only always-visible AI control: readiness + model (or DL%/error) at a glance; it
-          // opens the settings popover (#724: shadcn Popover — Portal, Esc / outside click close, focus returns to the pill).
-          <Popover open={showSettings} onOpenChange={setShowSettings}>
-            <PopoverTrigger
-              title={t("aiPanel.settingsPillTitle", {
-                label: ai.connection.label,
-                hint: ai.connection.hint ? " — " + ai.connection.hint : "", settings: t("aiSettings.title"),
-              })}
-              className={`flex items-center gap-1.5 text-[11px] px-2 py-1 rounded border border-edge hover:bg-edge max-w-[230px] ${showSettings ? "bg-edge text-fg" : "bg-field text-fg2"}`}
-            >
-              <span className={`${toneClass(ai.connection.tone)} leading-none`}>●</span>
-              <span className="truncate">{ai.connection.label}</span>
-              <span className="text-muted leading-none">⚙</span>
-            </PopoverTrigger>
-            <PopoverContent ref={settingsRef} initialFocus={settingsRef} data-testid="ai-settings-popover" align="end" className="w-[min(30rem,92vw)] gap-0 p-0 shadow-xl shadow-black/50">
-              <AiSettingsPopover ai={ai} />
-            </PopoverContent>
-          </Popover>
-        )}
-        <button onClick={onClose} className="text-muted hover:text-fg text-lg leading-none" title={t("aiPanel.close")}>
-          ×
-        </button>
-      </div>
-
-      {/* Plain-language description of the active tab — so it's obvious what each does (non-IT friendly) */}
-      <div className="px-3 py-1.5 text-[11px] text-muted border-b border-edge bg-canvas leading-relaxed shrink-0">
-        {hubTab === "assist"
-          ? t("aiPanel.assistDescription")
-          : t("aiPanel.collabDescription")}
-      </div>
-
-      {hubTab === "collab" ? collabTab : (
-      <>
+    <div className="flex-1 min-h-0 flex flex-col">
       {/* Tabs: generate/edit vs the AI task list (in-flight + history) */}
       <div className="flex items-center gap-1 px-3 py-1 border-b border-edge">
         <button
@@ -342,6 +239,25 @@ export default function AiPanel({
           {t("aiPanel.tasksTab")}{ai.tasks.length > 0 ? ` ${ai.tasks.length}` : ""}
         </button>
         {runningCount > 0 && <span className="text-[10px] text-accent-soft animate-pulse ml-1">● {t("aiPanel.runningCount", { count: runningCount })}</span>}
+        <div className="flex-1" />
+        {/* One compact status pill = the in-app AI's only always-visible control: readiness + model (or DL%/error); it opens
+            the settings popover (#724: shadcn Popover — Portal, Esc / outside click close, focus returns to the pill). */}
+        <Popover open={showSettings} onOpenChange={setShowSettings}>
+          <PopoverTrigger
+            title={t("aiPanel.settingsPillTitle", {
+              label: ai.connection.label,
+              hint: ai.connection.hint ? " — " + ai.connection.hint : "", settings: t("aiSettings.title"),
+            })}
+            className={`flex items-center gap-1.5 text-[11px] px-2 py-0.5 rounded border border-edge hover:bg-edge max-w-[230px] ${showSettings ? "bg-edge text-fg" : "bg-field text-fg2"}`}
+          >
+            <span className={`${toneClass(ai.connection.tone)} leading-none`}>●</span>
+            <span className="truncate">{ai.connection.label}</span>
+            <span className="text-muted leading-none">⚙</span>
+          </PopoverTrigger>
+          <PopoverContent ref={settingsRef} initialFocus={settingsRef} data-testid="ai-settings-popover" align="end" className="w-[min(30rem,92vw)] gap-0 p-0 shadow-xl shadow-black/50">
+            <AiSettingsPopover ai={ai} />
+          </PopoverContent>
+        </Popover>
       </div>
 
       <div className="flex-1 min-h-0 flex flex-col">
@@ -517,8 +433,6 @@ export default function AiPanel({
       </>
       )}
       </div>
-      </>
-      )}
     </div>
   );
 }
