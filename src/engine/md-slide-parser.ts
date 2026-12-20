@@ -4,12 +4,14 @@
  * inline runs (md-inline), and embedded diagram/mermaid figures. Split out
  * of md-parser.ts (R1); md-parser owns front-matter + block-splitting orchestration.
  */
-import type { SlideIR, DiagramBlock, MermaidBlock, ImageBlock, PlaceholderContent, Paragraph, FigureBlock } from "./slide-schema";
+import type { SlideIR, DiagramBlock, MermaidBlock, ImageBlock, PlaceholderContent, Paragraph, FigureBlock, FigureMark } from "./slide-schema";
 import { isSafeImageSrc } from "./slide-schema";
 import { mermaidToDiagramSpec, diagramSpecToYaml } from "./mermaid-to-diagram";
 import { detectSeparator, splitBySeparator, trimBodyLines, matchSeparator } from "./md-separators";
 import { findTableInLines, extractBodyTables } from "./md-body-table";
 import { figureFields } from "./slide-figures";
+import { createMarkAttacher } from "./figure-marks";
+import { isTableRow } from "./md-table";
 import { isTitleNamespace, metaFieldIdx, TITLE_NS, CONTENT_NS, type LayoutRoleLookup } from "./slide-roles";
 import type { ParseNotice } from "./parse-notice";
 import { levelFromIndent, measureIndent } from "./paragraph-nesting";
@@ -18,6 +20,9 @@ import { parseInline } from "./md-inline";
 import { matchListItem } from "./list-markers";
 import { stripCommentOnlyLines } from "./md-comments";
 import { extractSlideMarker, splitQuoteAttribution } from "./slide-markers";
+
+/** #858: the marks written under a body table row (`at` = its bodyLines index), matched to the table later. */
+type TableMarkHolder = { at: number; marks?: FigureMark[] };
 
 // ── Title slide field → placeholder idx mapping ──
 
@@ -252,6 +257,9 @@ export function parseSlideBlock(
       if (rows.length) placeholders.push({ idx: kind, paragraphs: rows.map((r) => ({ segments: parseInline(r.value) })) });
     }
   };
+  // #858: `<!-- mark: … -->` lines attach to the body image just above (figure-marks).
+  const marks = createMarkAttacher((reason) => notices?.push({ kind: "mark-dropped", detail: reason }));
+  const tableMarks: TableMarkHolder[] = []; // marks under a body table row, by its bodyLines index
   let cursor = 0;
 
   // Skip leading blank lines — a "---" split leaves one at the top of each block,
@@ -295,10 +303,12 @@ export function parseSlideBlock(
     let imagePos = -1; // #392 段 2: the column the body image sat in (source order), -1 = before the 1st
     for (const ln of lines.slice(cursor)) {
       if (ln.trim().startsWith("```")) groupFence = !groupFence;
+      if (!groupFence && marks.take(ln.trim())) continue;
+      if (ln.trim()) marks.other();
       const row = groupFence ? null : matchFieldRow(ln.trim());
       if (row) { fieldRows.push(row); continue; }
       const img = matchImageLine(ln.trim());
-      if (img && !image) { image = img; imagePos = groupContent.filter((l) => matchSeparator(l)?.type === separatorType).length - 1; continue; }
+      if (img && !image) { if (!img.behind) marks.target(img); image = img; imagePos = groupContent.filter((l) => matchSeparator(l)?.type === separatorType).length - 1; continue; }
       groupContent.push(ln);
     }
 
@@ -382,9 +392,13 @@ export function parseSlideBlock(
   const commitCodeBlock = () => {
     const pos = bodyLines.length - 0.5;
     if (codeBlockLang === "diagram" || codeBlockLang === "mermaid-shapes") {
-      visuals.push({ f: { kind: "diagram", yaml: codeBlockLines.join("\n"), placeholderIdx: "1" }, pos });
+      const f: DiagramBlock & { kind: "diagram" } = { kind: "diagram", yaml: codeBlockLines.join("\n"), placeholderIdx: "1" };
+      visuals.push({ f, pos });
+      marks.target(f); // #858: `<!-- mark: … node=… -->` lines right after the fence
     } else if (codeBlockLang === "mermaid") {
-      visuals.push({ f: mermaidToFigure(codeBlockLines.join("\n"), "1"), pos });
+      const f = mermaidToFigure(codeBlockLines.join("\n"), "1");
+      visuals.push({ f, pos });
+      if (f.kind !== "code") marks.target(f);
     } else if (codeBlockLines.length > 0) {
       // Any OTHER fence (```yaml / ```python / ```log / ```) is CODE/LOG — a monospace body.
       visuals.push({ f: { kind: "code", content: codeBlockLines.join("\n"), lang: codeBlockLang || undefined, placeholderIdx: "1" }, pos });
@@ -394,6 +408,10 @@ export function parseSlideBlock(
   for (let i = cursor; i < lines.length; i++) {
     const line = lines[i];
     const trimmed = line.trim();
+    if (!inCodeBlock) {
+      if (marks.take(trimmed)) continue;
+      if (trimmed) marks.other();
+    }
 
     // ``` fenced code block detection
     if (trimmed.startsWith("```")) {
@@ -462,11 +480,20 @@ export function parseSlideBlock(
     const img = matchImageLine(trimmed);
     if (img && (!image || (!image.behind && !img.behind))) {
       image ??= img;
-      if (!img.behind) visuals.push({ f: { kind: "image", ...img }, pos: bodyLines.length - 0.5 });
+      if (!img.behind) {
+        const f = { kind: "image" as const, ...img };
+        visuals.push({ f, pos: bodyLines.length - 0.5 });
+        marks.target(img, f);
+      }
       continue;
     }
 
-    // Everything else → body
+    // Everything else → body. A table row may be followed by marks (#858) — matched to its table below.
+    if (isTableRow(trimmed)) {
+      const holder: TableMarkHolder = { at: bodyLines.length };
+      tableMarks.push(holder);
+      marks.target(holder);
+    }
     bodyLines.push(line);
   }
 
@@ -501,7 +528,14 @@ export function parseSlideBlock(
   const trimmedBody = trimBodyLines(bodyLines);
   const { tables, leftover } = extractBodyTables(trimmedBody);
   const lead = bodyLines.findIndex((l) => l.trim() !== ""); // trimBodyLines' offset into bodyLines
-  for (const t of tables) visuals.push({ f: { kind: "table", ...t.table }, pos: lead + t.start });
+  for (const t of tables) {
+    const own = tableMarks.filter((h) => h.marks && h.at >= lead + t.start && h.at < lead + t.end).flatMap((h) => h.marks!);
+    visuals.push({ f: { kind: "table", ...t.table, ...(own.length ? { marks: own } : {}) }, pos: lead + t.start });
+  }
+  // A `|…|` line that was not a table after all: its marks have nothing to sit on (never silent).
+  if (tableMarks.some((h) => h.marks && !tables.some((t) => h.at >= lead + t.start && h.at < lead + t.end))) {
+    notices?.push({ kind: "mark-dropped", detail: "直前の行は表になっていません（mark は表のすぐ下に書きます）" });
+  }
   if (leftover.length > 0) {
     const bodyParas = linesToParagraphs(leftover);
     const existing = placeholders.find((p) => p.idx === "1");

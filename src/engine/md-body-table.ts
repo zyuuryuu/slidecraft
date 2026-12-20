@@ -29,13 +29,13 @@ export function findTableInLines(lines: string[]): { rows: string[][]; start: nu
  * (Before #392 a 2nd table could not survive, so it and the leftover were dropped with a
  * `table-dropped` notice, #148 — the SlideIR now keeps every table in `figures`.)
  */
-export function extractBodyTables(trimmedBody: string[]): { tables: { table: TableBlock; start: number }[]; leftover: string[] } {
-  const tables: { table: TableBlock; start: number }[] = [];
+export function extractBodyTables(trimmedBody: string[]): { tables: { table: TableBlock; start: number; end: number }[]; leftover: string[] } {
+  const tables: { table: TableBlock; start: number; end: number }[] = [];
   const rest: string[] = [];
   for (let i = 0; i < trimmedBody.length; ) {
     const parsed = isTableRow(trimmedBody[i]) ? parseMarkdownTable(trimmedBody.slice(i)) : null;
     if (parsed) {
-      tables.push({ table: { rows: parsed.rows, header: true, placeholderIdx: "1" }, start: i });
+      tables.push({ table: { rows: parsed.rows, header: true, placeholderIdx: "1" }, start: i, end: i + parsed.consumed });
       i += parsed.consumed;
     } else {
       rest.push(trimmedBody[i++]);

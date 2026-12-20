@@ -42,7 +42,11 @@ export type ReviewRuleId =
   | "kpi-value-overflow"
   | "body-box-overflow"
   | "layout-block-fit"
-  | "layout-block-unsupported";
+  | "layout-block-unsupported"
+  | "mark-dropped"
+  | "mark-target-missing"
+  | "mark-outside-figure"
+  | "mark-label-outside";
 
 export interface ReviewRule {
   id: ReviewRuleId;
@@ -81,6 +85,10 @@ export const REVIEW_RULES: readonly ReviewRule[] = [
   { id: "body-box-overflow", level: "warn" }, // #820: 本文が実際に入る枠（レイアウトの本文枠）に収まらない（body-box-fit.ts）
   { id: "layout-block-fit", level: "warn" }, // #854: ```layout ブロックのはみ出し・小さすぎる文字・低コントラスト
   { id: "layout-block-unsupported", level: "warn" }, // #854: ```layout ブロックの部分集合の外（無視したタグ・CSS・色・アイコン）
+  { id: "mark-dropped", level: "warn" }, // #858: `<!-- mark -->` が書式違反か直前に画像が無く、描かれない（parse notice）
+  { id: "mark-target-missing", level: "warn" }, // #858: 指したセル・文字が無く、描かれない
+  { id: "mark-outside-figure", level: "warn" }, // #858: 赤丸・赤枠が図の外にはみ出す（figure-marks-layout.ts）
+  { id: "mark-label-outside", level: "info" }, // #858: 印のラベルが画像の中に収まらない
 ];
 
 export const RULE_LEVEL: Record<ReviewRuleId, "warn" | "info"> = Object.fromEntries(

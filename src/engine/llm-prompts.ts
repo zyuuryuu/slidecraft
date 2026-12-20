@@ -214,6 +214,24 @@ def greet(name):
 \`\`\`
 \`\`\`\`
 
+## Red Circle / Box (emphasis)
+
+To point at something, put \`<!-- mark: … -->\` lines right below the image line, table or diagram fence.
+Shape is \`circle\` or \`rect\`. Point at the TARGET, never guess coordinates when a target exists:
+a table cell \`cell=row,col\` (header = row 1), a range \`cell=2,1:2,3\`, a cell's text \`cell="4.2%"\`, or a
+diagram node \`node=id\`. Only images take left/top/width/height in % of the image. An optional short
+"label" is drawn in a chip with an arrow. Exported as movable PowerPoint shapes:
+
+\`\`\`
+| 項目 | 今期 |
+| --- | --- |
+| 解約率 | 4.2% |
+<!-- mark: circle cell="4.2%" "未達" -->
+
+![管理画面](data:image/png;base64,...)
+<!-- mark: rect 62% 40% 14% 10% "ここを押す" -->
+\`\`\`
+
 ## Speaker Notes
 
 Put \`<!-- note -->\` on its own line; everything AFTER it (until the next \`---\`) is the slide's

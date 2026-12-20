@@ -6,6 +6,7 @@
  */
 
 import { inlinePlainText } from "./md-inline";
+import { estTextWidth } from "./draw-target";
 
 const EMU_PER_INCH = 914400;
 
@@ -121,4 +122,43 @@ export function estimateTableRowHeightsIn(rows: string[][], boxWidthIn: number):
     const lines = perLine.map((cap, c) => Math.max(1, Math.ceil(displayWidth(inlinePlainText(r[c] ?? "")) / cap)));
     return Math.max(1, ...lines) * lineIn + padIn;
   });
+}
+
+/**
+ * #858: each cell's rect (inches) of a table drawn in `box` — columns from computeColumnWidthsEmu (what
+ * table-ooxml writes as <a:gridCol>), rows at their floor (tableRowFloorEmu, <a:tr h>) grown to the row's
+ * estimated text height (estimateTableRowHeightsIn — PowerPoint and the browser grow a row the same way).
+ * The SAME numbers the export and the preview lay the table out with (R8). rects[r][c], 0-based. Pure.
+ */
+export function tableCellRects(rows: string[][], box: { x: number; y: number; w: number; h: number }): { x: number; y: number; w: number; h: number }[][] {
+  const widths = computeColumnWidthsEmu(rows, box.w).map((e) => e / EMU_PER_INCH);
+  const floor = tableRowFloorEmu(rows, box.h) / EMU_PER_INCH;
+  const heights = estimateTableRowHeightsIn(rows, box.w).map((h) => Math.max(floor, h));
+  const xs = widths.map((_, c) => box.x + widths.slice(0, c).reduce((a, b) => a + b, 0));
+  let y = box.y;
+  return heights.map((h) => {
+    const row = widths.map((w, c) => ({ x: xs[c], y, w, h }));
+    y += h;
+    return row;
+  });
+}
+
+/**
+ * #858: where each cell's TEXT sits inside its rect (tableCellRects): the cell's inner box (TABLE_CELL
+ * margins), as wide as the visible text at TABLE_CELL.fontPt (estTextWidth, capped at the inner width),
+ * one line high per estimated line, left- or right-aligned like the export (computeNumericColumns) and
+ * vertically centred (tcPr anchor="ctr"). An empty cell gets a zero-width box. rects[r][c], 0-based. Pure.
+ */
+export function tableCellTextRects(rows: string[][], header: boolean, box: { x: number; y: number; w: number; h: number }): { x: number; y: number; w: number; h: number }[][] {
+  const numeric = computeNumericColumns(rows, header);
+  const lineIn = (TABLE_CELL.fontPt * LINE_SPACING) / PT_PER_INCH;
+  return tableCellRects(rows, box).map((row, r) => row.map((cell, c) => {
+    const innerW = Math.max(0, cell.w - 2 * TABLE_CELL_IN.padLR);
+    const textW = estTextWidth(inlinePlainText(rows[r][c] ?? "").trim(), TABLE_CELL.fontPt) / PT_PER_INCH;
+    const w = Math.min(textW, innerW);
+    const lines = innerW > 0 ? Math.max(1, Math.ceil(textW / innerW)) : 1;
+    const h = Math.min(cell.h - 2 * TABLE_CELL_IN.padTB, lines * lineIn);
+    const x = numeric[c] ? cell.x + cell.w - TABLE_CELL_IN.padLR - w : cell.x + TABLE_CELL_IN.padLR;
+    return { x, y: cell.y + (cell.h - h) / 2, w, h };
+  }));
 }
