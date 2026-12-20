@@ -18,6 +18,7 @@ import { bindContentByRole } from "../engine/placeholder-binding";
 import { planFieldRescue, applyFieldRescue } from "../engine/field-rescue";
 import { FieldNoteLayer } from "./FieldNoteLayer";
 import { computeColumnWidthsEmu, computeNumericColumns, tableRowFloorEmu, TABLE_CELL, TABLE_CELL_IN } from "../engine/table-layout";
+import { tableHeaderColors } from "../engine/table-ooxml";
 import { imagePlaceholder, imageRect, figureAt, figureRegions } from "../engine/visual-placement";
 import { isGroupedLayout, expandGroups, groupCellOverlay } from "../engine/group-binding";
 import { isGroupedSlide } from "../engine/slide-markers";
@@ -480,6 +481,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
           const colWidthsEmu = computeColumnWidthsEmu(t.rows, s.w);
           const totalEmu = colWidthsEmu.reduce((a, b) => a + b, 0);
           const numericCols = computeNumericColumns(t.rows, t.header);
+          const head = tableHeaderColors(themeColors); // #869: PPTX と同じ色（R8）
           const rowFloorPx = (tableRowFloorEmu(t.rows, s.h) / 914400) * scale; // the export's <a:tr h> (R8)
           return (
             <div
@@ -522,10 +524,10 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
                           <td
                             key={ci}
                             style={{
-                              border: "1px solid #C8D0DC",
+                              border: `1px solid #${head.body?.border ?? "C8D0DC"}`,
                               padding: `${TABLE_CELL_IN.padTB * scale}px ${TABLE_CELL_IN.padLR * scale}px`,
-                              background: isHeader ? "#1E2761" : band ? "#F1F4F9" : "#FFFFFF",
-                              color: isHeader ? "#FFFFFF" : "#1E293B",
+                              background: `#${isHeader ? head.fill : band ? head.body?.band ?? "F1F4F9" : head.body?.fill ?? "FFFFFF"}`,
+                              color: `#${isHeader ? head.text : head.body?.text ?? "1E293B"}`,
                               fontWeight: isHeader ? 700 : 400,
                               textAlign: numericCols[ci] ? "right" : "left",
                               wordBreak: "break-word",
