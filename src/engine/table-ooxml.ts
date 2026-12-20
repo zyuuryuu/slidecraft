@@ -5,7 +5,7 @@
  * so it needs no tableStyles part from the template. Pure logic (R2): no DOM/Tauri.
  */
 
-import { computeColumnWidthsEmu, computeNumericColumns, TABLE_CELL } from "./table-layout";
+import { computeColumnWidthsEmu, computeNumericColumns, tableRowFloorEmu, TABLE_CELL } from "./table-layout";
 import { parseInline } from "./md-inline";
 import { segmentToRun, type LinkResolver } from "./md-to-ooxml";
 import { luminance } from "./ooxml-resolve";
@@ -105,7 +105,7 @@ export function tableGraphicFrameXml(
   const ncol = Math.max(1, ...rows.map((r) => r.length));
   const colWidths = computeColumnWidthsEmu(rows, box.w);
   const numericCols = computeNumericColumns(rows, header);
-  const rowH = Math.round(EMU(box.h) / Math.max(1, rows.length));
+  const rowH = tableRowFloorEmu(rows, box.h);
   const grid = colWidths.map((w) => `<a:gridCol w="${w}"/>`).join("");
   const trs = rows
     .map((r, ri) => {

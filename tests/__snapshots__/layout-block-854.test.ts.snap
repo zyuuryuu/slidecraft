@@ -1,0 +1,8 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`wired as a \`\`\`layout fence (no SlideIR change) > exports native shapes (roundRect / custGeom / text) and the preview draws the same texts; golden 1`] = `
+{
+  "previewSvg": "9789ba98ba79b917e7bef84484e9a1f93602de0b29a3bff7efee5555177529d6",
+  "slideXml": "57bb66177d2995ae3ff2169906aec8415674d00d03ec854c4161e03a299da578",
+}
+`;

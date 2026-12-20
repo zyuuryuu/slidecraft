@@ -68,12 +68,11 @@ test.describe("SlideCraft", () => {
     await expect(page.getByPlaceholder(/このスライドへの指示/)).toHaveValue(/要約|キーフレーズ|タイトル|簡潔/);
   });
 
-  test("協働 tab: 接続先を選び、主ボタン 1 つで登録できる（#823）。Claude Code はコマンドを、詳細には同じコマンドがある（#520）", async ({ page, context }) => {
+  test("✨ AI panel: 接続先を選び、主ボタン 1 つで登録できる（#823）。Claude Code はコマンドを、詳細には同じコマンドがある（#520）", async ({ page, context }) => {
     // Browser build → no bundled install, so the generic launcher form is used (desktop generates the real
     // paths via Rust). The register button copies EXACTLY the command shown under 詳細.
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.getByRole("button", { name: /✨ AI/ }).click();
-    await page.getByRole("button", { name: /協働/ }).click();
+    await page.getByRole("button", { name: /✨ AI/ }).click(); // ADR-0042 D2: one sheet — the AI-app section is on top (no 協働 tab)
     await expect(page.getByText("どの AI アプリから使いますか")).toBeVisible();
     const cmd = "claude mcp add slidecraft -- slidecraft-mcp";
     await expect(page.locator(`input[value="${cmd}"]`)).toHaveCount(0); // folded under 詳細
