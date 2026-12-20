@@ -20,7 +20,7 @@ import { buildCatalog } from "../src/engine/template-catalog";
 
 let templateB64: string;
 beforeAll(() => {
-  templateB64 = readFileSync(resolve(__dirname, "fixtures/templates/技術報告_スタンダード水色_全レイアウト見本.pptx")).toString("base64");
+  templateB64 = readFileSync(resolve(__dirname, "fixtures/templates/技術報告_スタンダード水色_旧手作り_全レイアウト見本.pptx")).toString("base64");
 });
 
 let host: CollabHost;

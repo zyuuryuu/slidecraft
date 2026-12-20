@@ -177,8 +177,11 @@ describe("wired as a ```layout fence (no SlideIR change)", () => {
 
   it("picks a plain content layout (not the monospace code layout)", () => {
     const deck = parseMd(MD);
-    const name = autoSelectLayout(deck.slides[1], 1, 2, buildCatalog(tpl));
-    expect(name).toMatch(/本文/);
+    const catalog = buildCatalog(tpl);
+    const name = autoSelectLayout(deck.slides[1], 1, 2, catalog);
+    // #841: the default template's layouts are named by role (Content.1Body.Single), not 本文 — judge by role.
+    expect(catalog.find((e) => e.name === name)?.role).toBe("content");
+    expect(name).toBe("Content.1Body.Single");
   });
 
   it("exports native shapes (roundRect / custGeom / text) and the preview draws the same texts; golden", async () => {
