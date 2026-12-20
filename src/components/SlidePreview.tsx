@@ -34,6 +34,7 @@ import { MERMAID_CONFIG } from "./mermaid";
 import { mermaidToDiagramSpec, diagramSpecToYaml } from "../engine/mermaid-to-diagram";
 import DiagramSvgOverlay from "./DiagramSvgOverlay";
 import BeforeAfterOverlay from "./BeforeAfterOverlay";
+import FigureMarksLayer from "./FigureMarksLayer";
 import { useSlideImageLayer } from "./SlideImageLayer";
 import { orderedNumbers } from "../engine/list-markers";
 import { titleFontPt } from "../engine/title-fit";
@@ -631,6 +632,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
         />
       )}
       {rescue.note && <FieldNoteLayer note={rescue.note} scale={scale} slideW={SLIDE_W} slideH={SLIDE_H} />}
+      <FigureMarksLayer slide={slide} layout={layout} fonts={diagramFonts} />{/* #858 red circle / box over a figure */}
       {/* #402 Before/After arrow + role labels — frontmost, the export's geometry (renders null otherwise) */}
       <BeforeAfterOverlay slide={slide} layout={layout} themeColors={themeColors} scale={scale} slideW={SLIDE_W} slideH={SLIDE_H} />
 

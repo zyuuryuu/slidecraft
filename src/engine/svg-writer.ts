@@ -355,7 +355,8 @@ export interface SvgRenderOptions extends PaintOptions {
 }
 
 /** Run ANY draw commands into a transparent full-slide SVG (preview) — the SVG twin of
- *  pptx-writer.paintToShapeXml, used for the group-cell overlay (#400/#401). */
+ *  pptx-writer.paintToShapeXml, used for the group-cell overlay (#400/#401) and the figure marks (#858).
+ *  `fonts` resolves +mj-lt/+mn-lt references the way the export does (diagram-fonts). */
 export function renderPaintToSvg(paint: (target: DrawTarget) => void, fonts?: DiagramFonts): string {
   const target = new SvgDrawTarget(true, fonts);
   paint(target);
