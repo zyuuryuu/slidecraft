@@ -1,7 +1,7 @@
 /**
  * CollabPanel — stdio-first registration (#297). Locks:
- *  1. the connected panel's PRIMARY line is the stdio snippet (`slidecraft-mcp`), unconditionally —
- *     no url/token required to see it.
+ *  1. the connected panel shows the registration (#823: the connect-target picker; the stdio snippet is under 詳細),
+ *     unconditionally — no url/token required to see it.
  *  2. url / token / the `--transport http` snippet render ONLY inside the collapsed "advanced" block,
  *     and are ABSENT from the default (closed) render — not just visually hidden.
  *  3. the token is masked by default inside the advanced block; a reveal toggle shows the real value.
@@ -53,10 +53,10 @@ describe("httpSnippet / maskToken (pure helpers)", () => {
 describe("CollabPanel: connected — default render", () => {
   const html = renderToStaticMarkup(<CollabPanel {...connectedProps} />);
 
-  it("shows the stdio snippet as the primary, unconditional registration line", () => {
-    expect(html).toContain(STDIO_SNIPPET);
-    // SSR HTML-escapes the quotes in the attribute value, so match the escaped form.
-    expect(html).toContain(DESKTOP_JSON_SNIPPET.replace(/"/g, "&quot;"));
+  it("#823: the default is the connect-target picker; the raw stdio/JSON strings are folded under 詳細", () => {
+    expect(html).toContain('data-testid="connect-targets"');
+    expect(html).not.toContain(STDIO_SNIPPET);
+    expect(html).not.toContain(DESKTOP_JSON_SNIPPET.replace(/"/g, "&quot;"));
   });
 
   it("does NOT render the endpoint url, the raw token, or the HTTP snippet by default", () => {
@@ -65,9 +65,9 @@ describe("CollabPanel: connected — default render", () => {
     expect(html).not.toContain("--transport http");
   });
 
-  it("still renders correctly when url/token are not yet available (stdio line is unconditional)", () => {
+  it("still renders the picker when url/token are not yet available (registration is unconditional)", () => {
     const html2 = renderToStaticMarkup(<CollabPanel {...connectedProps} url={undefined} token={undefined} />);
-    expect(html2).toContain(STDIO_SNIPPET);
+    expect(html2).toContain('data-testid="connect-targets"');
   });
 });
 

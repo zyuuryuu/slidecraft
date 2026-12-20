@@ -168,6 +168,8 @@ client ID と、許可後のクライアント別の秘密を持つ。秘密は�
 | 出力 | `export_pptx(onUnsupportedMermaid?, charts?, filename?)` | `.pptx` を **native-vector で headless 生成**。既定 `{dataBase64, skipped}`。`--root` scope 起動時は `{path, skipped}`。`charts: "native"` で pie/xychart/radar をネイティブ chart にし `charts: {native, shapes}` を足す（下記） |
 | lifecycle | `list_documents` / `select_document` / `close_document` / `undo` / `redo` | 複数ドキュメント lifecycle＋サーバ側 undo/redo。各ドキュメント行/戻りに `contract` 同梱。**doc 切替 3 本（list/select/close）は collab 専用** — solo（stdio 単独）は常に 1 doc なので登録されない（プロファイル別登録・ADR-0037 D2／#465）。**`undo`/`redo` は solo でも登録され本当に効く**（ADR-0033 D1）。collab では複数 doc を跨ぐ |
 | 選択の共有 | `get_user_focus()` | 協働のみ：利用者が GUI で見ている文書（`docId`・`title`）と選んでいるスライド（0-based `indices`・フォーカス中の `primaryIndex`）。「このスライド」と言われたらまずこれを読み、`docId` を各ツールに渡す。GUI の報告が無い・手元のタブ・閉じた文書・AI に共有していない文書は `focus:null` と `reason`・`hint`（共有していない文書の題名や番号は返さない）。GUI 側は選択が落ち着いたら（約 300 ms）`report_focus`（GUI 専用）で報告する（[#847](https://github.com/zyuuryuu/slidecraft/issues/847)・[ADR-0042](adr/0042-ai-app-first-collaboration.md) D3） |
+| 依頼メモ | `list_request_memos(docId?, includeResolved?)` / `resolve_request_memo(memoId, resolution?)` | 協働のみ：利用者がスライドに付けた AI 宛ての依頼メモ（例「ここを図にしたい」）を一覧で読み（既定は open だけ・`slideIndex`・`slideTitle`・`text`・`docTitle`）、片付けたら完了にする（`resolution` に何をしたかを一言・本文は変えられない）。メモは挿入・移動・削除・複製・undo の後も同じスライドを指す。そのスライドが消えた・丸ごと置き換えで決められないときは `slideIndex:null`（`slideTitle` は元のタイトル）。共有していない文書のメモは見えない。付ける・消すのは GUI 専用の `add_request_memo` / `remove_request_memo`。ホストの起動中だけ持つ（PPTX・`.scft` には出さない）（[#862](https://github.com/zyuuryuu/slidecraft/issues/862)・[ADR-0042](adr/0042-ai-app-first-collaboration.md) D3） |
+| AI の変更（GUI 専用） | `list_ai_changes(docId)` / `get_ai_change(changeId)` / `revert_ai_change(changeId? \| batchId?)` | GUI のみ：AI 接続の変更を起きた順に一覧し（`batchId`＝AI の 1 回の作業・今の位置・`status`＝applied / reverted / changed-later・`canRevert`）、変更前後の Markdown を見せ、1 件またはまとまりごとに戻す。戻すのはそのスライドだけで、後の変更は残る。そのスライドが後から変えられていれば `changed-later` で断る。戻しも通常の確定（undo できる）（[ADR-0042](adr/0042-ai-app-first-collaboration.md) D4・[設計メモ](design/ai-change-list.md)） |
 | host 専用(GUI) | `register_templates(templates[])` | GUI のみ：webview の master レジストリを host へ投入（`{id,name,builtin,bytesBase64}` の配列・呼ぶ度に全置換）。AI ロール・solo には非公開（solo は GUI が繋がらずレジストリの投入元が無い）。これで AI が `list_templates`/`use_template` で選べる |
 
 ### レビュー規則の on/off（`set_review_rules`・#247）
@@ -245,8 +247,8 @@ AI アプリで選べる定型の依頼を MCP の `prompts` として出す（�
 | 名前 | 引数 | 中身 |
 | --- | --- | --- |
 | `make_deck` | `request?` | 依頼や原稿からデッキを作る。**作る前に章立てを示して了承を待つ** → `set_deck_markdown` → `get_deck_issues` とレバーで直す → `get_deck_image` で確認 |
-| `fix_selected_slides` | `instruction?` | `get_user_focus` で選択を確かめ（使えなければスライドを聞く）、`get_slide_fix_request` → `set_slide_markdown` → `get_slide_image` |
-| `review_deck` | なし | `get_deck_issues` → 決定論レバー → 残りを書き直す → 直したこと・直せなかったことを報告 |
+| `fix_selected_slides` | `instruction?` | `get_user_focus` で選択を確かめ（使えなければスライドを聞く）、依頼メモを `list_request_memos` で読み、`get_slide_fix_request` → `set_slide_markdown` → `get_slide_image`、片付けたメモを `resolve_request_memo` |
+| `review_deck` | なし | `get_deck_issues` と依頼メモ（`list_request_memos`）→ 決定論レバー → 残りを書き直す → 直したこと・直せなかったことを報告、片付けたメモを `resolve_request_memo` |
 
 ## 典型的なループ（エージェント視点）
 
