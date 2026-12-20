@@ -70,6 +70,7 @@
 
 ## 内蔵AI（llamafile）
 
+- **AI 接続設定を簡素化（上級者向けは「詳細」1 つに）** — 候補数・Base URL の手入力・ローカル限定を LocalOnlyToggle の折りたたみにまとめ、Base URL は Custom とモデル一覧の取得失敗時だけ見せる。新しい設定は足さない（ADR-0042 D1） （#823・PR #882・2026-12-19）
 - **内蔵オフライン AI ランタイム＋環境適応モデルティア** — llamafile サイドカー（local_ai.rs：free-port spawn＋/health poll＋crash-fast＋async）を desktop 既定 provider に、重みは pinned-URL＋SHA256 自動DL（一致時のみ atomic rename）、model_tier.rs が RAM/コアを probe し phi-3.5-mini / granite-4.1-8b を選択、`stage-llamafile.mjs` で env-free 配布 （ADR-0017・2026-07）
 - **編集出力サニタイザ floor ＋ tier 既定モデル配線** — 小モデル向け出力 floor と環境適応モデル選択ポリシー（core）を tier 既定に配線 （PR #68・2026-07-05）
 - **起動タイムアウト修正＋ローカルモデル限定トグル退避** — オフライン AI 起動タイムアウトを修正、ローカルモデル限定トグルを上級設定へ退避 （PR #67・2026-07-05）
@@ -177,6 +178,9 @@
 - **スタンダロン HTML 出力 MVP** — SlideCard を SSR 再利用＋Mermaid 事前 SVG 描画で単体 HTML を出力 （PR #60・2026-07-04）
 
 ## スライド編集・画像
+
+- **画像・表・図の一部を赤丸・赤枠で示す `<!-- mark -->`** — 表は `cell=行,列`／範囲／`cell="文字"`、図は `node=id` の対象指定（位置は `table-layout.tableCellRects`・`diagram-painter.diagramNodeBoxes` から＝描画と同じ計算）、画像は描かれた範囲に対する %。ラベルは他のセル文字・ノード・印を避けて置く。PowerPoint では動かせる楕円・角丸枠・矢印・ラベル。共有 painter `figure-marks-layout.ts`、診断 `mark-target-missing`／`mark-dropped`／`mark-outside-figure`／`mark-label-outside`（ADR-0044 D3／PR #864／2026-12-19）
+- **layout ブロック（` ```layout `）＝本文枠の中に HTML/CSS の安全な部分集合でカード・アイコンの並びを組む** — `div`/`h1-3`/`p`/`icon` と flex・grid などの CSS の部分集合を、自前の小さな solver で決定論的に配置し、共有 painter でプレビュー（SVG）と PPTX（角丸矩形・テキスト・lucide アイコンの custGeom）に同じ箱から描く。色はテーマの値だけ・書体はテーマの見出し/本文。部分集合の外・はみ出し・小さい文字・低コントラストは `get_deck_issues` の `layout-block-unsupported`／`layout-block-fit` で返す。既存フェンス（コード図の `lang`）に相乗りし SlideIR 不変・新しい依存なし。画像（`<img>`＝Markdown 画像と同じ data URI の関門・`fitImageInBox` の切り抜き・円形/角丸、PPTX は slide の media に埋め込み）と簡単な `<svg>`（図形ごとに custGeom）も同じ painter で描く。見出し・段落の中の `<strong>`/`<em>`/`<span style="color…">` は 1 段落内の書式違いの run になる。色はテーマ色の参照（`schemeClr`＋`lumMod`/`lumOff`）で出し、プレビューは PowerPoint の明るさ計算で再現する。段落は PowerPoint の 1 段落（折り返しは PowerPoint、プレビューは見積もりの行） （ADR-0044・#854・#856・#857・#880・#881・2026-12-19）
 
 - **テキストだけの編集で画像（1 枚）が告知なしに消えるのを直す（省略＝引き継ぎに画像を加える）** — MCP `set_slide_markdown`／GUI `reconcileSlideEdit` は図・表・コードを「編集側に無ければ旧スライドから引き継ぐ」（#220 B3）が画像だけ対象外で、AI 編集の出力が data URI を省くと画像が黙って消えていた。引き継ぐ種類の一覧を `CARRIED_KINDS`（`slide-figure-edit.ts`）の 1 か所にし（R8。以前は `carryOmittedBlocks` の列挙と `CARRIED` の 2 か所）、`carryOmittedVisuals` がビジュアル 1 つ以下なら単数フィールド、2 つ以上なら `carryFigures` で引き継ぐ。編集側の画像が正・背面画像も同じ規則（編集側の背面画像があれば旧の本文画像は引き継がない）。MCP ≡ GUI の一致テスト 13 件。テキスト編集で画像を消すことはできなくなる（消す経路は GUI の画像削除・図一覧の削除） （#665・PR #753・2026-11-24）
 - **最背面（`behind=1`）画像もプレビュー上で直接ドラッグ／リサイズ** — 編集 chrome（枠線＋角ハンドル）だけを最前面 overlay に描き、画像本体は最背面のまま。枠線の帯で移動・角で拡縮し、前面画像と同じジェスチャ経路（`image-gesture.ts`）と同じ編集幾何（`imageEditGeometry`・フォームの数値入力と一致テスト）を使う（R8）。前面画像の markup は byte-identical。e2e 1 本追加 （#122・PR #571・2026-11-07）

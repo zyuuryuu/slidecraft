@@ -28,7 +28,9 @@ import { tableGraphicFrameXml, tableHeaderColors, type TableHeaderColors } from 
 import { notesSlideXml, notesSlideRels, notesMasterXml, notesMasterRels, NOTES_SLIDE_CT, NOTES_MASTER_CT, NOTES_FIRST_LINK_RID } from "./notes-ooxml";
 import { materializeDerivedSlides, sectionFooterFor } from "./deck-sections";
 import { midnightExecutive } from "./theme";
-import { diagramFontsFor, withLatinFonts, type DiagramFonts } from "./diagram-fonts";
+import { diagramFontsFor, withLatinFonts, applyDiagramFonts, type DiagramFonts } from "./diagram-fonts";
+import { slideMarkLayers, paintMarks } from "./figure-marks-layout";
+import { isLayoutBlock, layoutBlockShapeXml, imageRidToken } from "./layout-block-ooxml";
 import { captionScrims, captionScrimXml } from "./caption-scrim";
 
 /**
@@ -91,6 +93,7 @@ async function buildSlideXml(
   sectionFooterText: string | null = null,
   charts: ChartsMode = "shapes", // #554: "native" → pie/xychart/radar as a native chart (else shapes)
   fonts?: DiagramFonts, // #605: the template's diagram typefaces (diagramFontsFor) — else Midnight's
+  page?: { themeColors: Record<string, string>; masterBg: string }, // #824 spike: a ```layout block's colours
   tableHead?: TableHeaderColors, // #869: table header colors from the template theme (tableHeaderColors)
 ): Promise<{ xml: string; media: SlideMedia[]; linkRels: string; charts: { parts: NativeChartParts; relId: string }[]; figures: ("native" | "shapes")[] }> {
   // Bind content to placeholders BY ROLE (not idx) via the SHARED binding — the SAME function the
@@ -128,6 +131,19 @@ async function buildSlideXml(
     if (occ && occ.kind !== "code") continue; // replaced by the visual
     // A code/log block FILLS its body placeholder with monospace text (the placeholder's own
     // lstStyle supplies the monospace font / code-box styling — we only swap the text).
+    if (occ?.kind === "code" && isLayoutBlock(occ)) { // #824 spike: a ```layout block → native shapes in this box
+      const lb = await layoutBlockShapeXml(occ.content, ph.style, { basePt: ph.style.fontSize, themeColors: page?.themeColors, pageBg: layout.background ?? page?.masterBg }, fonts);
+      let lbXml = lb.xml;
+      lb.images.forEach((src, k) => { // #856: its pictures become this slide's media (rIdLayoutN — no clash with rId2..)
+        const rId = `rIdLayout${fig.media.length + 1}`;
+        lbXml = lbXml.replace(imageRidToken(k), rId);
+        fig.media.push({ rId, suffix: `_lb${fig.media.length + 1}`, source: { kind: "image", src } });
+      });
+      const r = renumberShapeIds(lbXml, id);
+      shapes += r.xml;
+      id = r.next;
+      continue;
+    }
     if (occ?.kind === "code") {
       let shapeXml = replaceTextInShape(ph.shapeXml, { idx: ph.idx, paragraphs: codeToParagraphs(occ.content) });
       shapeXml = shapeXml.replace(/(<p:cNvPr[^>]*id=")\d+"/, `$1${id}"`);
@@ -197,6 +213,15 @@ async function buildSlideXml(
 
   // #402: a Before/After pair's direction arrow + role labels, frontmost — the SAME geometry the preview
   // draws (before-after.ts). Undefined for every other slide → nothing added.
+  // #858: emphasis marks (red circle / box + label) over their figure — the SAME layers the preview draws.
+  const markLayers = slideMarkLayers(slide, layout.placeholders);
+  if (markLayers.length > 0) {
+    const xml = await paintToShapeXml((t) => paintMarks(t, markLayers));
+    const r = renumberShapeIds(fonts ? applyDiagramFonts(xml, fonts) : xml, id);
+    shapes += r.xml;
+    id = r.next;
+  }
+
   const ba = beforeAfterOverlay(slide, layout);
   if (ba) shapes += beforeAfterShapesXml(id, ba).xml;
 
@@ -345,7 +370,7 @@ export async function generatePptx(
     }
 
     // Build slide XML
-    const built = await buildSlideXml(layout, slide, sectionFooterFor(deck, i), opts.charts, diagramFontsFor(template.themeFonts), tableHeaderColors(template.themeColors));
+    const built = await buildSlideXml(layout, slide, sectionFooterFor(deck, i), opts.charts, diagramFontsFor(template.themeFonts), { themeColors: template.themeColors, masterBg: template.masterBgColor }, tableHeaderColors(template.themeColors));
     const slideXml = built.xml;
     for (const f of built.figures) opts.onFigure?.(f);
     let linkRels = built.linkRels;
