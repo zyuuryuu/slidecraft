@@ -41,9 +41,12 @@ export interface LStyle {
 
 export type LNode =
   | { t: "box"; style: LStyle; children: LNode[] }
-  | { t: "text"; tag: "h1" | "h2" | "h3" | "p"; text: string; style: LStyle }
+  | { t: "text"; tag: "h1" | "h2" | "h3" | "p"; text: string; style: LStyle; runs?: TextPart[] }
   | { t: "icon"; name: string; style: LStyle }
   | MediaNode;
+
+/** #857: one styled stretch of a heading/paragraph (`<strong>` / `<em>` / `<span style>`); texts join to `text`. */
+export interface TextPart { text: string; bold?: boolean; italic?: boolean; color?: ColorRef }
 
 export interface LIssue { code: "parse" | "tag" | "css" | "color" | "icon" | "overflow" | "min-font" | "contrast"; message: string }
 
@@ -121,7 +124,7 @@ export function parseStyle(src: string, issues: LIssue[]): LStyle {
     if (!ok) {
       const colorish = /color|background|border/.test(prop) && /#|rgb|hsl/.test(lower);
       issues.push(colorish
-        ? { code: "color", message: `色はテーマの値（var(--accent1) など）だけ使えます: ${prop}: ${val}` }
+        ? { code: "color", message: `色はテーマの値（var(--accent1) など）と、それを white・black に寄せた color-mix だけ使えます: ${prop}: ${val}` }
         : { code: "css", message: `使えない CSS です（無視しました）: ${prop}: ${val}` });
     }
   }
@@ -134,7 +137,7 @@ function tokenize(src: string, issues: LIssue[]): Tok[] {
   const out: Tok[] = [];
   const re = /<\/?([a-zA-Z][a-zA-Z0-9-]*)((?:\s+[a-zA-Z][a-zA-Z0-9-]*\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|<!--[\s\S]*?-->|([^<]+)|(<)/g;
   for (let m = re.exec(src); m; m = re.exec(src)) {
-    if (m[4] !== undefined) { const t = m[4]; if (t.trim()) out.push({ k: "text", text: decode(t.replace(/\s+/g, " ").trim()) }); continue; }
+    if (m[4] !== undefined) { out.push({ k: "text", text: decode(m[4].replace(/\s+/g, " ")) }); continue; } // spaces kept: they matter between inline tags
     if (m[5] !== undefined) { issues.push({ code: "parse", message: "閉じていない < があります" }); continue; }
     if (!m[1]) continue; // comment
     const tag = m[1].toLowerCase();
@@ -146,11 +149,27 @@ function tokenize(src: string, issues: LIssue[]): Tok[] {
   return out;
 }
 
+const INLINE_TAGS = new Set(["strong", "b", "em", "i", "span"]);
+
+/** Join each heading/paragraph's runs into `text` (trimmed, inner spaces kept); keep `runs` only when some
+ *  stretch is styled, so a plain paragraph is exactly what it was before #857. */
+function normalizeText(n: LNode): void {
+  if (n.t === "box") { n.children.forEach(normalizeText); return; }
+  if (n.t !== "text" || !n.runs) return;
+  const runs = n.runs.map((r) => ({ ...r }));
+  if (runs.length) { runs[0].text = runs[0].text.trimStart(); runs[runs.length - 1].text = runs[runs.length - 1].text.trimEnd(); }
+  const kept = runs.filter((r) => r.text !== "");
+  n.text = kept.map((r) => r.text).join("");
+  if (kept.some((r) => r.bold !== undefined || r.italic || r.color)) n.runs = kept;
+  else delete n.runs;
+}
+
 /** Parse a ```layout source. Root = an implicit column box holding the top-level elements. */
 export function parseLayoutBlock(src: string): { root: LNode & { t: "box" }; issues: LIssue[] } {
   const issues: LIssue[] = [];
   const root: LNode & { t: "box" } = { t: "box", style: { display: "flex", dir: "column", align: "stretch" }, children: [] };
-  const stack: Array<{ tag: string; node: (LNode & { t: "box" }) | (LNode & { t: "text" }) | (LNode & { t: "svg" }) | null }> = [{ tag: "#root", node: root }];
+  type Inline = Omit<TextPart, "text">;
+  const stack: Array<{ tag: string; node: (LNode & { t: "box" }) | (LNode & { t: "text" }) | (LNode & { t: "svg" }) | null; inline?: Inline }> = [{ tag: "#root", node: root }];
   const top = () => stack[stack.length - 1];
   const addChild = (n: LNode) => {
     const p = top().node;
@@ -161,9 +180,10 @@ export function parseLayoutBlock(src: string): { root: LNode & { t: "box" }; iss
   for (const tk of tokenize(src, issues)) {
     if (tk.k === "text") {
       const p = top().node;
-      if (p && p.t === "text") p.text = p.text ? `${p.text} ${tk.text}` : tk.text;
+      if (p && p.t === "text") (p.runs ??= []).push({ text: tk.text, ...top().inline });
+      else if (!tk.text.trim()) continue;
       else if (p && p.t === "svg") issues.push({ code: "tag", message: "<svg> の中の文字は描きません（p や h3 を使ってください）" });
-      else if (p && p.t === "box") p.children.push({ t: "text", tag: "p", text: tk.text, style: {} });
+      else if (p && p.t === "box") p.children.push({ t: "text", tag: "p", text: tk.text.trim(), style: {} });
       continue;
     }
     if (tk.k === "close") {
@@ -178,6 +198,13 @@ export function parseLayoutBlock(src: string): { root: LNode & { t: "box" }; iss
       const shape = SVG_SHAPE_TAGS.has(tk.tag) ? svgShape(tk.tag, tk.attrs, issues) : (issues.push({ code: "tag", message: `<svg> の中では使えないタグです（無視しました）: <${tk.tag}>` }), undefined);
       if (shape) parent.shapes.push(shape);
       if (!tk.self) stack.push({ tag: tk.tag, node: null });
+      continue;
+    }
+    if (parent?.t === "text" && INLINE_TAGS.has(tk.tag)) { // #857: a styled stretch inside a heading/paragraph
+      const st = tk.tag === "span" ? parseStyle(tk.attrs.style ?? "", issues) : {};
+      for (const a of Object.keys(tk.attrs)) if (!(tk.tag === "span" && a === "style")) issues.push({ code: "tag", message: `使えない属性です（無視しました）: <${tk.tag} ${a}>` });
+      const add: Inline = tk.tag === "strong" || tk.tag === "b" ? { bold: true } : tk.tag === "em" || tk.tag === "i" ? { italic: true } : { ...(st.bold !== undefined ? { bold: st.bold } : {}), ...(st.color ? { color: st.color } : {}) };
+      if (!tk.self) stack.push({ tag: tk.tag, node: parent, inline: { ...top().inline, ...add } });
       continue;
     }
     const style = parseStyle(tk.attrs.style ?? "", issues);
@@ -206,5 +233,6 @@ export function parseLayoutBlock(src: string): { root: LNode & { t: "box" }; iss
     }
   }
   if (stack.length > 1) issues.push({ code: "parse", message: `閉じていないタグがあります: <${top().tag}>` });
+  normalizeText(root);
   return { root, issues };
 }

@@ -220,17 +220,17 @@ class PptxDrawTarget implements DrawTarget {
     }
 
     if (opts.lineHeight !== undefined) {
-      // #824 spike: exact boxes — zero insets and an exact line pitch (draw-target TextOpts.lineHeight).
+      // #854/#857: exact boxes — zero insets, an exact line pitch; a line may hold several styled parts.
       container.margin = 0;
-      const runs = lines.map((r, i) => ({
-        text: r.text,
+      const j0 = opts.joins; // #881: one paragraph — the line ends carry the source's join, no break
+      const runs = lines.flatMap((r, i) => (r.parts ?? [{ text: r.text }]).map((p, j, ps) => ({
+        text: j0 && j === ps.length - 1 ? p.text + (j0[i] ?? "") : p.text,
         options: {
-          fontSize: r.fontSize, fontFace: r.fontFace, color: hexToRgb(r.color), bold: r.bold,
-          lineSpacing: Math.round(r.fontSize * opts.lineHeight! * 100) / 100,
-          ...(opts.align !== undefined ? { align: opts.align } : {}),
-          ...(i < lines.length - 1 ? { breakLine: true } : {}),
+          fontSize: r.fontSize, fontFace: r.fontFace, color: hexToRgb(p.color ?? r.color), bold: p.bold ?? r.bold, ...(p.italic ? { italic: true } : {}),
+          lineSpacing: Math.round(r.fontSize * opts.lineHeight! * 100) / 100, ...(opts.align !== undefined ? { align: opts.align } : {}),
+          ...(!j0 && i < lines.length - 1 && j === ps.length - 1 ? { breakLine: true } : {}),
         },
-      }));
+      })));
       this.slide.addText(runs, container);
       return;
     }

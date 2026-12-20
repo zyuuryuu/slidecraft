@@ -17,12 +17,15 @@ body box and exported as native, editable PowerPoint shapes (rounded rectangles,
   \`<img src="data:image/png;base64,…" alt="…"/>\` (PNG/JPEG/GIF/WebP/BMP data URI only; \`object-fit: cover | contain\`,
   \`border-radius\` or \`50%\` for a circle), \`<svg viewBox="0 0 W H">\` with rect / circle / ellipse / line / polyline /
   polygon / path (\`fill\` / \`stroke\` = theme tokens or none, \`stroke-width\` in viewBox units).
+- Inside \`h1\`–\`h3\` / \`p\`: \`<strong>\` / \`<b>\` (bold), \`<em>\` / \`<i>\` (italic) and
+  \`<span style="color:var(--accent2); font-weight:bold">\` for a stretch of one line.
 - CSS (in \`style\` only): display (flex | grid | block), flex-direction, flex, grid-template-columns
   (\`repeat(3, 1fr)\` or \`1fr 2fr\`), gap, padding, align-items, justify-content, width, height, background,
   border (\`2px solid …\`), border-radius, color, font-size (small | medium | large | x-large | xx-large),
   font-weight, text-align, object-fit. Lengths are px on a 1280×720 slide.
 - Colours: THEME TOKENS ONLY — \`var(--accent1)\`…\`var(--accent6)\`, \`var(--tx1)\`, \`var(--tx2)\`,
-  \`var(--bg1)\`, \`var(--bg2)\`; tints via \`color-mix(in srgb, var(--accent1) 12%, white)\`. No #hex / rgb().
+  \`var(--bg1)\`, \`var(--bg2)\`; lighter / darker via \`color-mix(in srgb, var(--accent1) 12%, white)\` or \`… 70%, black)\`
+  (exported as PowerPoint theme colours, so they follow a theme change). No #hex / rgb(), no mix of two tokens.
 - Anything else is ignored and reported by get_deck_issues (layout-block-unsupported); overflow, text under
   10pt and low contrast are reported as layout-block-fit — fix the block when you see them.
 
