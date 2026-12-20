@@ -257,6 +257,18 @@
     },
     "$schema": "http://json-schema.org/draft-07/schema#"
   },
+  "get_ai_change": {
+    "type": "object",
+    "properties": {
+      "changeId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "changeId"
+    ],
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  },
   "get_authoring_guide": {
     "type": "object",
     "properties": {
@@ -504,6 +516,18 @@
     ],
     "$schema": "http://json-schema.org/draft-07/schema#"
   },
+  "list_ai_changes": {
+    "type": "object",
+    "properties": {
+      "docId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "docId"
+    ],
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  },
   "list_client_approvals": {
     "type": "object",
     "properties": {}
@@ -732,6 +756,21 @@
     "required": [
       "memoId"
     ],
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "revert_ai_change": {
+    "type": "object",
+    "properties": {
+      "changeId": {
+        "type": "string"
+      },
+      "batchId": {
+        "type": "string"
+      },
+      "opId": {
+        "type": "string"
+      }
+    },
     "$schema": "http://json-schema.org/draft-07/schema#"
   },
   "revoke_client_approval": {
