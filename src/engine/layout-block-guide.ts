@@ -17,6 +17,8 @@ body box and exported as native, editable PowerPoint shapes (rounded rectangles,
   \`<img src="data:image/png;base64,…" alt="…"/>\` (PNG/JPEG/GIF/WebP/BMP data URI only; \`object-fit: cover | contain\`,
   \`border-radius\` or \`50%\` for a circle), \`<svg viewBox="0 0 W H">\` with rect / circle / ellipse / line / polyline /
   polygon / path (\`fill\` / \`stroke\` = theme tokens or none, \`stroke-width\` in viewBox units).
+- Inside \`h1\`–\`h3\` / \`p\`: \`<strong>\` / \`<b>\` (bold), \`<em>\` / \`<i>\` (italic) and
+  \`<span style="color:var(--accent2); font-weight:bold">\` for a stretch of one line.
 - CSS (in \`style\` only): display (flex | grid | block), flex-direction, flex, grid-template-columns
   (\`repeat(3, 1fr)\` or \`1fr 2fr\`), gap, padding, align-items, justify-content, width, height, background,
   border (\`2px solid …\`), border-radius, color, font-size (small | medium | large | x-large | xx-large),
