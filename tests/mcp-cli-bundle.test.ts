@@ -132,7 +132,10 @@ describe("MCP CLI bundling — the bundled server actually runs standalone", () 
 // server never lays out a diagram, so both node bundles keep elkjs --external. The size cap is the
 // mermaid-12 + external-elkjs size measured in PR #772 (13,289,243 B) plus ~1.6% headroom; raise it only
 // deliberately (and say why in the PR) — it exists so the next silent +4MB shows up as a red test.
-const MAX_NODE_BUNDLE_BYTES = 13_500_000;
+// #858 段 3（PR #878）: スクショへの吸着（image-snap・PNG 読み取り・MCP snap_mark / get_image_grid）で約 +20KB。
+// main の伸びと合わせて 13,510,601 B になり上限を越えたため、意図した機能追加として 13,600,000 へ上げる（elkjs 級の
+// 無言の +4MB は引き続き赤になる）。
+const MAX_NODE_BUNDLE_BYTES = 13_600_000;
 // A string only elkjs contains (its Java-transpiled package names); 362 occurrences when elkjs is inlined.
 const ELK_MARKER = "org.eclipse.elk";
 // mermaid 12.4 added two more lazily imported layouts, "grid" and "layered", as internal chunks
