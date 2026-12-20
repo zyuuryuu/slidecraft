@@ -228,7 +228,9 @@ PPTX では PowerPoint のネイティブなノートペインに入り、HTML �
 ```
 
 - 使えるタグ：`div`・`h1`〜`h3`（見出しの書体）・`p`（本文の書体）・`<icon name="…"/>`（[lucide](https://lucide.dev) のアイコン名。使える名前は AI 向けガイドに一覧があります）。
-- 使える CSS：`display`（flex / grid / block）・`flex-direction`・`flex`・`grid-template-columns`・`gap`・`padding`・`align-items`・`justify-content`・`width`・`height`・`background`・`border`・`border-radius`・`color`・`font-size`（small〜xx-large）・`font-weight`・`text-align`。長さは 1280×720 のスライドに対する px です。
+- 画像：`<img src="data:image/png;base64,…" alt="…" style="width:220px; height:220px; object-fit:cover; border-radius:50%"/>`。PNG・JPEG・GIF・WebP・BMP のデータ URI だけ使えます。`object-fit` は `cover`（枠いっぱいに切り抜き）か `contain`（全体を収める・既定）、`border-radius` で角丸、`50%` で円形に切り抜きます。
+- 簡単な図：`<svg viewBox="0 0 300 60">` の中に `rect`・`circle`・`ellipse`・`line`・`polyline`・`polygon`・`path` を書けます。`fill`・`stroke` はテーマ色か `none`、`stroke-width` は viewBox の単位です。PowerPoint では図形 1 つずつになり、編集できます。
+- 使える CSS：`display`（flex / grid / block）・`flex-direction`・`flex`・`grid-template-columns`・`gap`・`padding`・`align-items`・`justify-content`・`width`・`height`・`background`・`border`・`border-radius`・`color`・`font-size`（small〜xx-large）・`font-weight`・`text-align`・`object-fit`。長さは 1280×720 のスライドに対する px です。
 - 色はテンプレのテーマ色だけです：`var(--accent1)`〜`var(--accent6)`・`var(--tx1)`・`var(--tx2)`・`var(--bg1)`・`var(--bg2)`。淡い色は `color-mix(in srgb, var(--accent1) 12%, white)` で作ります。`#ff0000` のような色は使えません。
 - 使えないものは無視され、診断に「layout ブロック: …」と出ます。枠からのはみ出し・10pt 未満の文字・読みにくい配色も診断に出ます。
 

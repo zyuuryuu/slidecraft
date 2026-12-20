@@ -18,6 +18,7 @@ import { parseLayoutBlock, type ColorRef, type LIssue } from "./layout-block-par
 import { layoutBlock, LAYOUT_LH, type Laid } from "./layout-block-flex";
 import { LUCIDE_ICONS } from "./lucide-icons";
 import { scaleSegs, svgNodeToSegs } from "./svg-path-geom";
+import { fitImageInBox } from "./visual-placement";
 
 type Box = { x: number; y: number; w: number; h: number };
 
@@ -124,6 +125,26 @@ function paintLaid(dt: DrawTarget, l: Laid, colors: Record<string, string>): voi
     const face = n.tag === "p" ? MINOR_FONT_REF : MAJOR_FONT_REF;
     const runs: TextRun[] = l.lines.map((text) => ({ text, fontSize: l.pt!, fontFace: face, color, bold: !!l.bold }));
     dt.text(runs, { x: l.x, y: l.y, w: l.w, h: l.h }, { align: l.textAlign ?? "left", valign: "top", lineHeight: LAYOUT_LH });
+    return;
+  }
+  if (n.t === "img") { // #856: the Markdown image's crop/letterbox rule (fitImageInBox, R8)
+    const fitted = fitImageInBox({ x: l.x, y: l.y, w: l.w, h: l.h }, n.style.fit ?? "contain", n.aspect);
+    const geom = n.style.circle ? "ellipse" : (n.style.radius ?? 0) > 0 ? "roundRect" : "rect";
+    dt.image?.(n.src, fitted.rect, { srcRect: fitted.srcRect, geom, radius: n.style.radius, alt: n.alt });
+    return;
+  }
+  if (n.t === "svg") { // #856: viewBox fitted into the box (meet, centred); one outline per shape
+    const [vx, vy, vw, vh] = n.vb;
+    const s = Math.min(l.w / vw, l.h / vh);
+    const ox = l.x + (l.w - vw * s) / 2 - vx * s, oy = l.y + (l.h - vh * s) / 2 - vy * s;
+    if (!dt.path) return;
+    if (n.shapes.length > 1) dt.beginGroup();
+    for (const sh of n.shapes) {
+      const fill = sh.fill ? resolveColor(sh.fill, colors, sink, hex(colors.accent1)) : null;
+      const line = sh.stroke ? { color: resolveColor(sh.stroke, colors, sink, hex(colors.tx1)), width: sh.sw * s * 72 } : undefined;
+      dt.path(scaleSegs(svgNodeToSegs(sh.node), s, ox, oy), { fill, line });
+    }
+    if (n.shapes.length > 1) dt.endGroup();
     return;
   }
   const icon = LUCIDE_ICONS[n.name];

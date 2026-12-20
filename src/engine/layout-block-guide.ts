@@ -13,11 +13,14 @@ For a designed arrangement inside the body box — icon cards, a grid, numbered 
 \`\`\`layout fence with a SAFE SUBSET of HTML/CSS. It is laid out deterministically inside the template's
 body box and exported as native, editable PowerPoint shapes (rounded rectangles, text boxes, vector icons).
 
-- Tags: \`div\`, \`h1\`–\`h3\` (heading font), \`p\` (body font), \`<icon name="…"/>\`.
+- Tags: \`div\`, \`h1\`–\`h3\` (heading font), \`p\` (body font), \`<icon name="…"/>\`,
+  \`<img src="data:image/png;base64,…" alt="…"/>\` (PNG/JPEG/GIF/WebP/BMP data URI only; \`object-fit: cover | contain\`,
+  \`border-radius\` or \`50%\` for a circle), \`<svg viewBox="0 0 W H">\` with rect / circle / ellipse / line / polyline /
+  polygon / path (\`fill\` / \`stroke\` = theme tokens or none, \`stroke-width\` in viewBox units).
 - CSS (in \`style\` only): display (flex | grid | block), flex-direction, flex, grid-template-columns
   (\`repeat(3, 1fr)\` or \`1fr 2fr\`), gap, padding, align-items, justify-content, width, height, background,
   border (\`2px solid …\`), border-radius, color, font-size (small | medium | large | x-large | xx-large),
-  font-weight, text-align. Lengths are px on a 1280×720 slide.
+  font-weight, text-align, object-fit. Lengths are px on a 1280×720 slide.
 - Colours: THEME TOKENS ONLY — \`var(--accent1)\`…\`var(--accent6)\`, \`var(--tx1)\`, \`var(--tx2)\`,
   \`var(--bg1)\`, \`var(--bg2)\`; tints via \`color-mix(in srgb, var(--accent1) 12%, white)\`. No #hex / rgb().
 - Anything else is ignored and reported by get_deck_issues (layout-block-unsupported); overflow, text under

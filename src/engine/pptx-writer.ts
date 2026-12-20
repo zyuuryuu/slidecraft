@@ -21,7 +21,7 @@ import {
   type TextOpts,
   type EdgeLineOpts,
 } from "./diagram-painter";
-import { PX_PER_PT, shrinkScale, wrapToWidth } from "./draw-target";
+import { PX_PER_PT, shrinkScale, wrapToWidth, type ImageOpts } from "./draw-target";
 import { segsBounds, type PathSeg } from "./svg-path-geom";
 
 // ── Constants ──
@@ -178,6 +178,15 @@ class PptxDrawTarget implements DrawTarget {
     this.slide.addShape("custGeom" as keyof typeof PptxGenJS.ShapeType, props as PptxGenJS.ShapeProps);
   }
 
+  /** #856: a placeholder rect named SlideCraftImage-N (keeps the group tree's leaf order); the caller swaps it
+   *  for a `<p:pic>` whose media it owns (layout-block-ooxml) — the scratch deck's own media never leaves. */
+  readonly images: Array<{ src: string; box: Box } & ImageOpts> = [];
+  image(src: string, box: Box, opts: ImageOpts): void {
+    this.addLeaf();
+    this.slide.addShape("rect", { x: box.x, y: box.y, w: box.w, h: box.h, objectName: `SlideCraftImage-${this.images.length}` });
+    this.images.push({ src, box, ...opts });
+  }
+
   text(lines: TextRun[], box: Box, opts: TextOpts): void {
     this.addLeaf();
     const container: PptxGenJS.TextPropsOptions = { x: box.x, y: box.y, w: box.w, h: box.h };
@@ -303,13 +312,13 @@ export async function renderToBase64(
 export async function renderToBufferWithGroups(
   spec: DiagramSpec,
   options: RenderOptions = {},
-): Promise<{ buffer: Uint8Array; groups: GroupNode[] }> {
+): Promise<{ buffer: Uint8Array; groups: GroupNode[]; images: PptxDrawTarget["images"] }> {
   return paintToBufferWithGroups((target) => paintDiagram(target, spec, options));
 }
 
 /** Run ANY draw commands on a scratch PptxGenJS slide → its flat buffer + group tree. The one
  *  PptxGenJS round trip behind both the embedded diagram and the group-cell overlay (#400/#401). */
-async function paintToBufferWithGroups(paint: (target: DrawTarget) => void): Promise<{ buffer: Uint8Array; groups: GroupNode[] }> {
+async function paintToBufferWithGroups(paint: (target: DrawTarget) => void): Promise<{ buffer: Uint8Array; groups: GroupNode[]; images: PptxDrawTarget["images"] }> {
   const pptx = new PptxGenJS();
   pptx.defineLayout({ name: "WIDE", width: SLIDE_W, height: SLIDE_H });
   pptx.layout = "WIDE";
@@ -317,17 +326,20 @@ async function paintToBufferWithGroups(paint: (target: DrawTarget) => void): Pro
   const target = new PptxDrawTarget(slide);
   paint(target);
   const data = await pptx.write({ outputType: "uint8array" });
-  return { buffer: data as Uint8Array, groups: target.groups };
+  return { buffer: data as Uint8Array, groups: target.groups, images: target.images };
 }
 
 /** Draw commands → the shapes' XML, nested into <p:grpSp> per the paint's group tree — what an embedded
  *  figure / overlay contributes to a template slide (placeholder-filler). "" if no slide came out. */
 export async function paintToShapeXml(paint: (target: DrawTarget) => void): Promise<string> {
-  const { buffer, groups } = await paintToBufferWithGroups(paint);
-  const zip = await JSZip.loadAsync(buffer);
-  const slideXml = await zip.file("ppt/slides/slide1.xml")?.async("string");
-  if (!slideXml) return "";
-  return nestShapeXml(slideXml, groups);
+  return (await paintToShapeXmlWithImages(paint)).xml;
+}
+
+/** paintToShapeXml + the pictures drawn (#856), in SlideCraftImage-N order, for the caller to embed. */
+export async function paintToShapeXmlWithImages(paint: (target: DrawTarget) => void): Promise<{ xml: string; images: PptxDrawTarget["images"] }> {
+  const { buffer, groups, images } = await paintToBufferWithGroups(paint);
+  const slideXml = await (await JSZip.loadAsync(buffer)).file("ppt/slides/slide1.xml")?.async("string");
+  return { xml: slideXml ? nestShapeXml(slideXml, groups) : "", images };
 }
 
 /** Give every <p:cNvPr> in `xml` a fresh id from `start` up, in document order — one pass, so an id
