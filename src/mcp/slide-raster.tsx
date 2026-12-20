@@ -135,7 +135,8 @@ export function preparedDeck(session: Session) {
 
 /** SSR ONE slide's markup (SlideCard, exportMode, 96dpi) — THE single render path (R8): the
  *  single-slide page and the deck contact sheet both wrap exactly this string. */
-function renderSlideBody(p: ReturnType<typeof preparedDeck>, index: number): string {
+export type PreparedDeck = ReturnType<typeof preparedDeck>;
+export function renderSlideBody(p: PreparedDeck, index: number): string {
   const { prepared, template, catalog } = p;
   const slide = prepared.slides[index];
   const layout = findSlideLayout(template, slide, autoSelectLayout(slide, index, prepared.slides.length, catalog));
@@ -163,13 +164,18 @@ function renderSlideBody(p: ReturnType<typeof preparedDeck>, index: number): str
 /** SSR ONE slide to a self-contained, script-free page — the SAME SlideCard + layout resolution +
  *  derived-slide materialization as the preview and the HTML export (WYSIWYG single source). */
 export function renderSlideHtml(session: Session, index: number, env: NodeJS.ProcessEnv = process.env): string {
+  return renderSlidePage(session, index, env).html;
+}
+
+/** renderSlideHtml plus the slide's body markup (the only-changed bookkeeping hashes exactly this). */
+function renderSlidePage(session: Session, index: number, env: NodeJS.ProcessEnv): { html: string; body: string } {
   const p = preparedDeck(session);
   assertIndex(p.prepared, index);
-  return assembleSlidePage(renderSlideBody(p, index), {
-    stageW: SLIDE_W * SCALE,
-    stageH: SLIDE_H * SCALE,
-    embeddedFonts: embeddedFontsFor(p.prepared, p.template, env),
-  });
+  const body = renderSlideBody(p, index);
+  return {
+    html: assembleSlidePage(body, { stageW: SLIDE_W * SCALE, stageH: SLIDE_H * SCALE, embeddedFonts: embeddedFontsFor(p.prepared, p.template, env) }),
+    body,
+  };
 }
 
 // ── Deck contact sheet (#522): every slide as a labeled thumbnail on ONE page, shot ONCE ──
@@ -219,39 +225,56 @@ export function planDeckSheet(total: number, o: DeckSheetOptions): DeckSheetPlan
   if (!Number.isInteger(wantCols) || wantCols < 1) throw new GuardError(`columns は 1 以上の整数で指定してください: ${wantCols}`, "invalid-argument");
   const count = Math.min(maxSlides, total - from);
   const columns = Math.min(wantCols, count);
+  const { pad, gap } = DECK_SHEET;
+  // truncated = slides remain AFTER this window (the caller pages on with start = from + count).
+  return { from, count, total, truncated: from + count < total, ...fitSheet(count, columns, Math.floor((DECK_SHEET.maxWidth - 2 * pad - (columns - 1) * gap) / columns)) };
+}
+
+/** Pure grid geometry shared by the full sheet and the only-changed sheet (R8: ONE sizing meaning):
+ *  `count` cells in `columns` columns starting at `cellW`, shrunk until the sheet fits `pixelBudget`. */
+export function fitSheet(count: number, columns: number, cellW: number): Pick<DeckSheetPlan, "columns" | "rows" | "cellW" | "cellH" | "width" | "height"> {
   const rows = Math.ceil(count / columns);
   const { labelH, gap, pad } = DECK_SHEET;
-  const geometry = (cellW: number) => {
-    const cellH = Math.round((cellW * SLIDE_H) / SLIDE_W);
-    return { cellW, cellH, width: 2 * pad + columns * cellW + (columns - 1) * gap, height: 2 * pad + rows * (labelH + cellH) + (rows - 1) * gap };
+  const geometry = (w: number) => {
+    const cellH = Math.round((w * SLIDE_H) / SLIDE_W);
+    return { cellW: w, cellH, width: 2 * pad + columns * w + (columns - 1) * gap, height: 2 * pad + rows * (labelH + cellH) + (rows - 1) * gap };
   };
-  let g = geometry(Math.floor((DECK_SHEET.maxWidth - 2 * pad - (columns - 1) * gap) / columns));
+  let g = geometry(cellW);
   if (g.width * g.height > DECK_SHEET.pixelBudget) g = geometry(Math.floor(g.cellW * Math.sqrt(DECK_SHEET.pixelBudget / (g.width * g.height))));
   while (g.width * g.height > DECK_SHEET.pixelBudget && g.cellW > 16) g = geometry(g.cellW - 1); // fixed pad/gap make the sqrt step approximate
-  // truncated = slides remain AFTER this window (the caller pages on with start = from + count).
-  return { from, count, total, truncated: from + count < total, columns, rows, ...g };
+  return { columns, rows, ...g };
 }
 
 /** ONE self-contained page with slides [from, from+count) as labeled thumbnails — each cell wraps the
  *  byte-identical markup renderSlideHtml puts in its <body> (R8: no second render path). */
-export function renderDeckHtml(session: Session, o: DeckSheetOptions, env: NodeJS.ProcessEnv = process.env): { html: string; meta: DeckSheetPlan } {
+export function renderDeckHtml(session: Session, o: DeckSheetOptions, env: NodeJS.ProcessEnv = process.env): { html: string; meta: DeckSheetPlan; bodies: string[] } {
   const p = preparedDeck(session);
   const meta = planDeckSheet(p.prepared.slides.length, o);
-  const cells = Array.from({ length: meta.count }, (_, k) => ({ index: meta.from + k, slideHtml: renderSlideBody(p, meta.from + k) }));
+  const indices = Array.from({ length: meta.count }, (_, k) => meta.from + k);
+  return { ...renderCellsPage(p, indices.map((i) => ({ index: i, slideHtml: renderSlideBody(p, i) })), meta, env), meta };
+}
+
+/** The contact-sheet page for ANY list of pre-rendered cells (full window or only-changed subset). */
+export function renderCellsPage(
+  p: PreparedDeck,
+  cells: Array<{ index: number; slideHtml: string }>,
+  g: Pick<DeckSheetPlan, "columns" | "cellW" | "cellH" | "width" | "height">,
+  env: NodeJS.ProcessEnv,
+): { html: string; bodies: string[] } {
   const html = assembleContactSheetPage(cells, {
     stageW: SLIDE_W * SCALE,
     stageH: SLIDE_H * SCALE,
-    columns: meta.columns,
-    cellW: meta.cellW,
-    cellH: meta.cellH,
+    columns: g.columns,
+    cellW: g.cellW,
+    cellH: g.cellH,
     labelH: DECK_SHEET.labelH,
     gap: DECK_SHEET.gap,
     pad: DECK_SHEET.pad,
-    width: meta.width,
-    height: meta.height,
+    width: g.width,
+    height: g.height,
     embeddedFonts: embeddedFontsFor(p.prepared, p.template, env),
   });
-  return { html, meta };
+  return { html, bodies: cells.map((c) => c.slideHtml) };
 }
 
 // ── Headless rasterization (confined) ──
@@ -347,22 +370,22 @@ export function requireBrowser(env: NodeJS.ProcessEnv): string {
 
 /** The full get_slide_image path: resolve doc state → shared-rendering page → confined headless
  *  screenshot. */
-export async function rasterizeSlide(session: Session, index: number, env: NodeJS.ProcessEnv = process.env): Promise<SlideImage> {
+export async function rasterizeSlide(session: Session, index: number, env: NodeJS.ProcessEnv = process.env): Promise<SlideImage & { shownBodies: string[] }> {
   const browserPath = requireBrowser(env);
-  const html = renderSlideHtml(session, index, env);
+  const { html, body } = renderSlidePage(session, index, env);
   const png = await rasterizeHtml(browserPath, html, { env });
-  return { pngBase64: png.toString("base64"), mimeType: "image/png", width: RASTER_W, height: RASTER_H, browserPath };
+  return { pngBase64: png.toString("base64"), mimeType: "image/png", width: RASTER_W, height: RASTER_H, browserPath, shownBodies: [body] };
 }
 
-export type DeckImage = SlideImage & DeckSheetPlan;
+export type DeckImage = SlideImage & DeckSheetPlan & { shownBodies: string[] };
 
 /** The full get_deck_image path (#522): the contact-sheet page, shot ONCE at exactly the planned
  *  width×height by the same confined rasterizer as get_slide_image. */
 export async function rasterizeDeck(session: Session, o: DeckSheetOptions, env: NodeJS.ProcessEnv = process.env): Promise<DeckImage> {
   const browserPath = requireBrowser(env);
-  const { html, meta } = renderDeckHtml(session, o, env);
+  const { html, meta, bodies } = renderDeckHtml(session, o, env);
   // Same 30 s deadline as one slide (measured <1 s for 30 slides) — a longer one would outlive the
   // MCP SDK's default 60 s client timeout and turn a modeled raster-timeout into a transport error.
   const png = await rasterizeHtml(browserPath, html, { env, width: meta.width, height: meta.height });
-  return { pngBase64: png.toString("base64"), mimeType: "image/png", browserPath, ...meta };
+  return { pngBase64: png.toString("base64"), mimeType: "image/png", browserPath, ...meta, shownBodies: bodies };
 }

@@ -78,7 +78,10 @@ const HOT_CHAR_LIMIT = 7999;
 // #858 段 3（get_image_grid / snap_mark 追加・意図したツール面の拡張。説明文は 1 句、引数の説明は prefer だけに
 // 絞り、使い方は docs/mcp-server.md と執筆ガイドへ）で全体 23,341 → 24,453 字（+1,112 字・うち約 400 字は SDK の固定部分）。
 // ホット 16 本は不変。宣言して上限を実測値に更新。
-const ALL_CHAR_LIMIT = 24453;
+// get_deck_image の引数 `onlyChanged` 追加（意図した inputSchema の拡張・編集後の再確認で変わったスライドだけ返す。
+// 画像 1 回あたり約 3,600 → 数百トークンの削減に対し、固定費は説明文を詰めて +48 字に抑えた）で全体 24,453 → 24,501 字（#858 段 3 の後に積算）。
+// 宣言して上限を実測値に更新。
+const ALL_CHAR_LIMIT = 24501;
 
 type Tool = { name: string; description?: string; inputSchema: Record<string, unknown> };
 type CallRes = { content: Array<{ text?: string }>; isError?: boolean };
