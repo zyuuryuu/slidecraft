@@ -68,18 +68,24 @@ test.describe("SlideCraft", () => {
     await expect(page.getByPlaceholder(/このスライドへの指示/)).toHaveValue(/要約|キーフレーズ|タイトル|簡潔/);
   });
 
-  test("協働 tab: MCP registration command is shown and 「Claude Code に登録」 copies it (#520)", async ({ page, context }) => {
-    // Browser build → no bundled install, so the generic launcher form shows (desktop generates the real
-    // paths via Rust). The register button copies EXACTLY the command displayed in the field.
+  test("✨ AI panel: 接続先を選び、主ボタン 1 つで登録できる（#823）。Claude Code はコマンドを、詳細には同じコマンドがある（#520）", async ({ page, context }) => {
+    // Browser build → no bundled install, so the generic launcher form is used (desktop generates the real
+    // paths via Rust). The register button copies EXACTLY the command shown under 詳細.
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.getByRole("button", { name: /✨ AI/ }).click();
-    await page.getByRole("button", { name: /協働/ }).click();
+    await page.getByRole("button", { name: /✨ AI/ }).click(); // ADR-0042 D2: one sheet — the AI-app section is on top (no 協働 tab)
+    await expect(page.getByText("どの AI アプリから使いますか")).toBeVisible();
     const cmd = "claude mcp add slidecraft -- slidecraft-mcp";
-    await expect(page.locator(`input[value="${cmd}"]`)).toBeVisible();
-    await expect(page.getByText(/ブラウザ版のため既定のコマンド名/)).toBeVisible();
+    await expect(page.locator(`input[value="${cmd}"]`)).toHaveCount(0); // folded under 詳細
     await page.getByRole("button", { name: /Claude Code に登録/ }).click();
     await expect(page.getByRole("status")).toContainText("コピーしました");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(cmd);
+    await page.getByTestId("collab-details-toggle").click();
+    await expect(page.locator(`input[value="${cmd}"]`)).toBeVisible();
+    await expect(page.getByText(/ブラウザ版のため既定のコマンド名/)).toBeVisible();
+    // GitHub Copilot: the main button copies `copilot mcp add …`.
+    await page.getByRole("button", { name: "GitHub Copilot", exact: true }).click();
+    await page.getByRole("button", { name: "登録コマンドをコピー" }).click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("copilot mcp add slidecraft -- slidecraft-mcp");
   });
 
   test("AI Assist hosts the task list (タスク tab)", async ({ page }) => {

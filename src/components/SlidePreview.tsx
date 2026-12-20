@@ -26,6 +26,8 @@ import { renderPaintToSvg } from "../engine/svg-writer";
 import { materializeDerivedSlides, sectionFooterFor } from "../engine/deck-sections";
 import { cjkFontFamily } from "../engine/font-stack";
 import { diagramFontsFor } from "../engine/diagram-fonts";
+import { isLayoutBlock } from "../engine/layout-block-parse";
+import { paintLayoutBlock } from "../engine/layout-block-paint";
 import { cjkClassForStyle } from "../engine/cjk-class";
 import { MERMAID_CONFIG } from "./mermaid";
 import { mermaidToDiagramSpec, diagramSpecToYaml } from "../engine/mermaid-to-diagram";
@@ -535,6 +537,12 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
               </table>
             </div>
           );
+        }
+
+        // #824 spike: a ```layout block → the SAME painter as the export, as a full-slide transparent SVG.
+        if (fig?.kind === "code" && isLayoutBlock(fig)) {
+          const svg = renderPaintToSvg((t) => { paintLayoutBlock(t, fig.content, s, { basePt: s.fontSize, themeColors, pageBg: layout!.background ?? masterBgColor }); }, diagramFonts);
+          return <div key={`layout-${ph.idx}`} style={{ position: "absolute", inset: 0, pointerEvents: "none" }} dangerouslySetInnerHTML={{ __html: svg }} />;
         }
 
         // Code/log → monospace text at the code body box (matches the export's code-body fill).

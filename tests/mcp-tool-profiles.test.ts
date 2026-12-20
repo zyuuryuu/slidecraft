@@ -76,13 +76,16 @@ const SHARED_TOOLS = [
 ];
 /** collab 専用（doc 切替系）: solo（常に 1 doc・GUI が一切繋がらない）には見せない。
  *  close_document は #728 で全プロファイルへ移った（SHARED_TOOLS の注記を参照）。
- *  #847（ADR-0042 D3）: get_user_focus（利用者が GUI で選んでいる文書とスライド）を協働に追加。solo には GUI が無いので出さない。 */
-const COLLAB_ONLY_TOOLS = ["list_documents", "select_document", "get_user_focus"];
+ *  #847（ADR-0042 D3）: get_user_focus（利用者が GUI で選んでいる文書とスライド）を協働に追加。solo には GUI が無いので出さない。
+ *  #862（ADR-0042 D3）: list/resolve_request_memo（利用者がスライドに付けた依頼メモを AI が読んで完了にする）を協働に追加。 */
+const COLLAB_ONLY_TOOLS = ["list_documents", "select_document", "get_user_focus", "list_request_memos", "resolve_request_memo"];
 /** GUI 専用: webview が master レジストリを push する口。AI からも solo からも見えない。
  *  #727（ADR-0040 D1/D3）: AI クライアントの承認（一覧・回答・keychain の grant の受け渡し・取り消し）と
  *  deck の seed 状態の口を GUI 専用で追加（AI の tools/list は不変＝AI が自分を承認する経路を作らない）。
- *  #847: report_focus（GUI が選択を報告する口）を GUI 専用で追加（AI が選択を書き換える経路を作らない）。 */
-const GUI_ONLY_TOOLS = ["register_templates", "list_client_approvals", "decide_client_approval", "load_client_grants", "revoke_client_approval", "report_seed", "report_focus"];
+ *  #847: report_focus（GUI が選択を報告する口）を GUI 専用で追加（AI が選択を書き換える経路を作らない）。
+ *  #862: add/remove_request_memo（メモは利用者の言葉 — 付ける・消すのは GUI だけ）を GUI 専用で追加。
+ *  ADR-0042 D4: list/get/revert_ai_change（AI の変更の一覧と取り消しは利用者の採否）を GUI 専用で追加。 */
+const GUI_ONLY_TOOLS = ["register_templates", "list_client_approvals", "decide_client_approval", "load_client_grants", "revoke_client_approval", "report_seed", "report_focus", "add_request_memo", "remove_request_memo", "list_ai_changes", "get_ai_change", "revert_ai_change"];
 
 const sorted = (xs: string[]): string[] => [...xs].sort();
 

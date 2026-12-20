@@ -33,6 +33,8 @@ import { rescueMessage } from "./field-rescue";
 import { FIGURE_KIND_LABEL } from "./slide-figures";
 import { markerLayoutMissingHint } from "./slide-marker-hint";
 import { RULE_LEVEL, type ReviewRuleId } from "./review-rules";
+import { isLayoutBlock } from "./layout-block-parse";
+import { planLayoutBlock, issueRule } from "./layout-block-paint";
 import { slideMarkLayers, markProblems } from "./figure-marks-layout";
 
 export type Lever = "split" | "condense" | "visualize" | "title" | "polish";
@@ -76,7 +78,7 @@ function isCleanKeyValue(text: string): boolean {
   return !/[（(]/.test(value) && [...value].length <= 16;
 }
 
-export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: readonly LayoutInfo[]): DeckIssue[] {
+export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: readonly LayoutInfo[], themeColors?: Record<string, string>): DeckIssue[] {
   const box = catalog ? contentBodyBox(catalog) : undefined;
   const issues: DeckIssue[] = [];
 
@@ -252,6 +254,16 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
         }
       }
 
+      // #854: a ```layout block's own diagnostics, from the SAME plan its painter draws (planLayoutBlock,
+      // R8) in the SAME region. Contrast needs the template's colours (themeColors); without them it is skipped.
+      for (const r of regions) {
+        if (r.figure.kind !== "code" || !isLayoutBlock(r.figure) || !r.ph) continue;
+        const plan = planLayoutBlock(r.figure.content, r.ph.style, { basePt: r.ph.style.fontSize, themeColors, pageBg: layout.background ?? themeColors?.bg1, checkContrast: !!themeColors });
+        for (const it of plan.issues) {
+          const id = issueRule(it);
+          issues.push({ slideIndex: i, title: slideTitle(slide), id, level: RULE_LEVEL[id], message: `layout ブロック: ${it.message}`, levers: id === "layout-block-fit" ? ["condense", "split"] : [] });
+        }
+      }
       // #858 never-silent: a red circle / box outside its figure, or a label with no room in it (same layers export draws).
       for (const p of markProblems(slideMarkLayers(slide, layout.placeholders))) issues.push({ slideIndex: i, title: slideTitle(slide), id: p.id, level: RULE_LEVEL[p.id], message: p.message, levers: [] });
 

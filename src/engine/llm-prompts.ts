@@ -14,6 +14,7 @@ import type { LayoutCatalog, LayoutRole } from "./template-catalog";
 import { fieldSlotOf, type FieldKind } from "./field-rows";
 import { BUILTIN_LAYOUTS } from "./template-layout-library";
 import { ICON_NAMES } from "./icon-catalog";
+import { layoutBlockPrompt } from "./layout-block-guide";
 
 // The diagram prompt surface moved to diagram-type-prompts.ts (two-stage per-type design); re-export so
 // existing importers of these names keep resolving them from here.
@@ -199,6 +200,8 @@ For structured data — comparisons, key-value specs, schedules — use a GFM ta
 | 売上 | ¥1.2M |
 | 前年比 | +12% |
 \`\`\`
+
+${layoutBlockPrompt()}
 
 ## Code / Logs
 
