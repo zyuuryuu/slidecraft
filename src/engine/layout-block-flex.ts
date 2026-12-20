@@ -13,7 +13,7 @@
  * Units: inches; font sizes in pt. Pure logic (R2).
  */
 import { estTextWidth, wrapToWidth } from "./draw-target";
-import type { LNode, LStyle, LIssue, FontStep, ColorRef } from "./layout-block-parse";
+import type { LNode, LStyle, LIssue, FontStep, ColorRef, TextPart } from "./layout-block-parse";
 
 /** Line pitch as a multiple of the font size — handed to the draw targets as TextOpts.lineHeight. */
 export const LAYOUT_LH = 1.25;
@@ -34,6 +34,8 @@ export interface Laid {
   kids: Laid[];
   /** text: the pre-wrapped lines, size and resolved inherited style. */
   lines?: string[];
+  /** #857: per line, its styled parts (only when the text has styled runs). */
+  parts?: TextPart[][];
   pt?: number;
   bold?: boolean;
   color?: ColorRef;
@@ -44,6 +46,26 @@ export interface LayoutCtx { basePt: number; issues: LIssue[] }
 
 const padOf = (s: LStyle) => s.pad ?? [0, 0, 0, 0];
 
+/** #857: cut the styled runs at the wrapped lines' boundaries. Lines are in-order substrings of the text
+ *  (wrapToWidth only drops the spaces it breaks at), so each is found from where the previous one ended. */
+export function splitParts(full: string, lines: readonly string[], runs: readonly TextPart[]): TextPart[][] {
+  const ranges: Array<[number, number, TextPart]> = [];
+  let pos = 0;
+  for (const r of runs) { ranges.push([pos, pos + r.text.length, r]); pos += r.text.length; }
+  let cur = 0;
+  return lines.map((line) => {
+    const at = full.indexOf(line, cur);
+    const s0 = at < 0 ? cur : at, e0 = s0 + line.length;
+    cur = e0;
+    const parts: TextPart[] = [];
+    for (const [a, b, r] of ranges) {
+      const x = Math.max(a, s0), y = Math.min(b, e0);
+      if (x < y) parts.push({ ...r, text: full.slice(x, y) });
+    }
+    return parts;
+  });
+}
+
 function layText(node: LNode & { t: "text" }, availW: number, ctx: LayoutCtx, inh: Inh): Laid {
   const pt = ctx.basePt * STEP_SCALE[node.style.size ?? TAG_STEP[node.tag]];
   const maxPt = Math.max(availW * 72, 1); // wrap width in pt (estTextWidth is unit-agnostic)
@@ -53,7 +75,7 @@ function layText(node: LNode & { t: "text" }, availW: number, ctx: LayoutCtx, in
   const h = node.style.height ?? (lines.length * pt * LAYOUT_LH) / 72;
   if (pt < LAYOUT_MIN_PT) ctx.issues.push({ code: "min-font", message: `文字が小さすぎます（${pt.toFixed(1)}pt < ${LAYOUT_MIN_PT}pt）: ${node.text.slice(0, 20)}` });
   return {
-    node, x: 0, y: 0, w, h, natW: node.style.width ?? natW, kids: [], lines, pt,
+    node, x: 0, y: 0, w, h, natW: node.style.width ?? natW, kids: [], lines, pt, ...(node.runs ? { parts: splitParts(node.text, lines, node.runs) } : {}),
     bold: node.style.bold ?? node.tag !== "p",
     color: node.style.color ?? inh.color, textAlign: node.style.textAlign ?? inh.textAlign,
   };
@@ -69,6 +91,11 @@ function layIcon(node: LNode & { t: "icon" }, ctx: LayoutCtx, inh: Inh): Laid {
 export function lay(node: LNode, availW: number, ctx: LayoutCtx, inh: Inh = {}, forcedH?: number): Laid {
   if (node.t === "text") { const l = layText(node, availW, ctx, inh); if (forcedH !== undefined) l.h = Math.max(l.h, forcedH); return l; }
   if (node.t === "icon") return layIcon(node, ctx, inh);
+  if (node.t === "img" || node.t === "svg") { // #856: a box of the given width; height from the style, the stretch, or the aspect
+    const aspect = node.t === "svg" ? node.vb[2] / node.vb[3] : node.aspect ?? 16 / 9;
+    const w = node.style.width ?? availW;
+    return { node, x: 0, y: 0, w, h: node.style.height ?? forcedH ?? w / aspect, natW: w, kids: [] };
+  }
   const st = node.style;
   const [pt, pr, pb, pl] = padOf(st);
   const w = st.width ?? availW;

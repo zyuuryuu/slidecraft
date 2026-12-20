@@ -26,11 +26,20 @@ import {
 } from "./diagram-painter";
 import { shrinkScale, wrapToWidth } from "./draw-target";
 import type { PathSeg } from "./svg-path-geom";
+import type { ImageOpts } from "./draw-target";
 
 // Re-export so existing consumers/tests keep their import path (moved to draw-target in #228).
 export { wrapToWidth } from "./draw-target";
 
 const SCALE = 96; // px per inch
+
+/** #857: a line's styled parts as nested <tspan>s (inherit size/face from the line's tspan). */
+function partsSvg(parts: NonNullable<TextRun["parts"]>): string {
+  return parts.map((p) => {
+    const a = `${p.bold !== undefined ? ` font-weight="${p.bold ? "700" : "400"}"` : ""}${p.italic ? ` font-style="italic"` : ""}${p.color ? ` fill="${col(p.color)}"` : ""}`;
+    return a ? `<tspan${a}>${esc(p.text)}</tspan>` : esc(p.text);
+  }).join("");
+}
 const PT = 96 / 72; // pt → px
 
 function px(inches: number): number {
@@ -233,7 +242,7 @@ class SvgDrawTarget implements DrawTarget {
     // Expand runs into visual lines (soft-wrap only when opts.wrap is set), keeping each
     // run's font size/weight/color/family so a bold label over a plain sublabel stays styled.
     // Drop empty pieces so a blank run doesn't consume a phantom line and mis-centre the block.
-    const vlines: Array<{ text: string; fs: number; weight: string; fill: string; face: string }> = [];
+    const vlines: Array<{ text: string; fs: number; weight: string; fill: string; face: string; parts?: TextRun["parts"] }> = [];
     for (const r of lines) {
       const fs = Math.round(r.fontSize * PT * 10) / 10;
       const weight = r.bold ? "700" : "400";
@@ -241,7 +250,7 @@ class SvgDrawTarget implements DrawTarget {
       const { latin, ea } = resolveDiagramFace(r.fontFace, this.fonts);
       const face = esc(cjkFontFamily(latin, ea));
       const pieces = opts.wrap ? wrapToWidth(r.text, maxW, fs) : [r.text];
-      for (const p of pieces) if (p !== "") vlines.push({ text: p, fs, weight, fill, face });
+      for (const p of pieces) if (p !== "") vlines.push({ text: p, fs, weight, fill, face, ...(r.parts && pieces.length === 1 ? { parts: r.parts } : {}) });
     }
     if (vlines.length === 0) return;
 
@@ -263,7 +272,7 @@ class SvgDrawTarget implements DrawTarget {
         cursor += lineHs[i];
         return (
           `<tspan x="${tx}" y="${baseline}" font-size="${l.fs}px" font-weight="${l.weight}" ` +
-          `fill="${l.fill}" font-family="${l.face}">${esc(l.text)}</tspan>`
+          `fill="${l.fill}" font-family="${l.face}">${l.parts ? partsSvg(l.parts) : esc(l.text)}</tspan>`
         );
       })
       .join("");
@@ -300,6 +309,23 @@ class SvgDrawTarget implements DrawTarget {
       if (opts.round) stroke += ` stroke-linecap="round" stroke-linejoin="round"`;
     }
     this.parts.push(`<path d="${d}" fill="${opts.fill === null ? "none" : col(opts.fill)}"${stroke}/>`);
+  }
+
+  /** #856: `<image>` (cover = slice, else the box is already letterboxed), clipped for roundRect/ellipse. The
+   *  clip id is derived from its geometry, so it is deterministic and identical boxes share an identical clip. */
+  image(src: string, box: Box, opts: ImageOpts): void {
+    const x = px(box.x), y = px(box.y), w = px(box.w), h = px(box.h);
+    let clip = "";
+    if (opts.geom === "ellipse" || (opts.geom === "roundRect" && opts.radius)) {
+      const id = `lbclip-${opts.geom}-${x}-${y}-${w}-${h}-${px(opts.radius ?? 0)}`.replace(/\./g, "_");
+      const shape = opts.geom === "ellipse"
+        ? `<ellipse cx="${x + w / 2}" cy="${y + h / 2}" rx="${w / 2}" ry="${h / 2}"/>`
+        : `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${px(opts.radius!)}"/>`;
+      this.parts.push(`<clipPath id="${id}">${shape}</clipPath>`);
+      clip = ` clip-path="url(#${id})"`;
+    }
+    const par = opts.srcRect ? "xMidYMid slice" : "none";
+    this.parts.push(`<image href="${esc(src)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="${par}"${clip}/>`);
   }
 
   toSvg(): string {

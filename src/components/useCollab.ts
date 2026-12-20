@@ -258,6 +258,12 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
     lastFocusRef.current = { docId, indices };
     void projRef.current?.callTool("report_focus", { docId, indices }).catch(() => {});
   }, []);
+  // ADR-0042 D2-D4: the ✨ AI panel reads/changes host state over the GUI's own connection (AI change list, request
+  // memos). Rejects when not connected — the caller shows the panel's own empty/failed state (never silent).
+  const callHost = useCallback(<T,>(name: string, args: Record<string, unknown>): Promise<T> => {
+    const proj = projRef.current;
+    return proj ? proj.callTool<T>(name, args) : Promise.reject(new Error(i18n.t("collab.notConnected")));
+  }, []);
 
   // #727 (D3): answer a waiting client. An allowed stdio adapter's grant goes to the keychain (a failure is told:
   // that client is simply asked again next launch). Revoke = the host voids the secret + the keychain forgets it.
@@ -311,5 +317,6 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
     serverRedo,
     setActiveHostDoc,
     reportFocus,
+    callHost,
   };
 }
