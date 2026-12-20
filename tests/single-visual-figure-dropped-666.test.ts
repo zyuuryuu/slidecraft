@@ -19,7 +19,7 @@ import { diagnoseDeck } from "../src/engine/deck-diagnostics";
 import { unboundVisuals, bodyPlaceholders } from "../src/engine/visual-placement";
 import { RULE_LEVEL } from "../src/engine/review-rules";
 
-const KOUBUN = resolve(__dirname, "../public/templates/slide/配布資料_公文書高密度_TemplateOnly.pptx");
+const KOUBUN = resolve(__dirname, "fixtures/templates/配布資料_公文書高密度_旧手作り_TemplateOnly.pptx");
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 const PIN = "<!-- slide: 05_比較表 -->\n";
 const TABLE = "| k | v |\n|---|---|\n| a | 1 |";
