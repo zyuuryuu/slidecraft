@@ -29,7 +29,7 @@ import { notesSlideXml, notesSlideRels, notesMasterXml, notesMasterRels, NOTES_S
 import { materializeDerivedSlides, sectionFooterFor } from "./deck-sections";
 import { midnightExecutive } from "./theme";
 import { diagramFontsFor, withLatinFonts, type DiagramFonts } from "./diagram-fonts";
-import { isLayoutBlock, layoutBlockShapeXml } from "./layout-block-ooxml";
+import { isLayoutBlock, layoutBlockShapeXml, imageRidToken } from "./layout-block-ooxml";
 import { captionScrims, captionScrimXml } from "./caption-scrim";
 
 /**
@@ -130,7 +130,14 @@ async function buildSlideXml(
     // A code/log block FILLS its body placeholder with monospace text (the placeholder's own
     // lstStyle supplies the monospace font / code-box styling — we only swap the text).
     if (occ?.kind === "code" && isLayoutBlock(occ)) { // #824 spike: a ```layout block → native shapes in this box
-      const r = renumberShapeIds(await layoutBlockShapeXml(occ.content, ph.style, { basePt: ph.style.fontSize, themeColors: page?.themeColors, pageBg: layout.background ?? page?.masterBg }, fonts), id);
+      const lb = await layoutBlockShapeXml(occ.content, ph.style, { basePt: ph.style.fontSize, themeColors: page?.themeColors, pageBg: layout.background ?? page?.masterBg }, fonts);
+      let lbXml = lb.xml;
+      lb.images.forEach((src, k) => { // #856: its pictures become this slide's media (rIdLayoutN — no clash with rId2..)
+        const rId = `rIdLayout${fig.media.length + 1}`;
+        lbXml = lbXml.replace(imageRidToken(k), rId);
+        fig.media.push({ rId, suffix: `_lb${fig.media.length + 1}`, source: { kind: "image", src } });
+      });
+      const r = renumberShapeIds(lbXml, id);
       shapes += r.xml;
       id = r.next;
       continue;

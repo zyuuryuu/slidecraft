@@ -36,6 +36,8 @@ export interface CollabTabs {
   handleCloseDoc: (id: string) => void;
   guardAccept: (accept: () => void) => () => void;
   onHostDeckApplied: (hostDocId: string, isInitial: boolean) => void;
+  /** The host doc the active tab mirrors (undefined = a local tab the AI cannot see) — the ✨ AI panel's lists key on it. */
+  activeHostDocId: string | undefined;
 }
 
 export function useCollabTabs({ collaborating, seedPending, docs, activeId, closeDoc, linkHostDoc, setActiveHostDoc, notify, activeSlide, selected, reportFocus }: CollabTabsArgs): CollabTabs {
@@ -73,5 +75,5 @@ export function useCollabTabs({ collaborating, seedPending, docs, activeId, clos
     if (isInitial && activeHostDocId === undefined) linkHostDoc(activeId, hostDocId);
   }, [activeId, activeHostDocId, linkHostDoc]);
 
-  return { locked, handleCloseDoc, guardAccept, onHostDeckApplied };
+  return { locked, handleCloseDoc, guardAccept, onHostDeckApplied, activeHostDocId };
 }

@@ -179,7 +179,7 @@
 
 ## スライド編集・画像
 
-- **layout ブロック（` ```layout `）＝本文枠の中に HTML/CSS の安全な部分集合でカード・アイコンの並びを組む** — `div`/`h1-3`/`p`/`icon` と flex・grid などの CSS の部分集合を、自前の小さな solver で決定論的に配置し、共有 painter でプレビュー（SVG）と PPTX（角丸矩形・テキスト・lucide アイコンの custGeom）に同じ箱から描く。色はテーマの値だけ・書体はテーマの見出し/本文。部分集合の外・はみ出し・小さい文字・低コントラストは `get_deck_issues` の `layout-block-unsupported`／`layout-block-fit` で返す。既存フェンス（コード図の `lang`）に相乗りし SlideIR 不変・新しい依存なし （ADR-0044・#854・2026-12-19）
+- **layout ブロック（` ```layout `）＝本文枠の中に HTML/CSS の安全な部分集合でカード・アイコンの並びを組む** — `div`/`h1-3`/`p`/`icon` と flex・grid などの CSS の部分集合を、自前の小さな solver で決定論的に配置し、共有 painter でプレビュー（SVG）と PPTX（角丸矩形・テキスト・lucide アイコンの custGeom）に同じ箱から描く。色はテーマの値だけ・書体はテーマの見出し/本文。部分集合の外・はみ出し・小さい文字・低コントラストは `get_deck_issues` の `layout-block-unsupported`／`layout-block-fit` で返す。既存フェンス（コード図の `lang`）に相乗りし SlideIR 不変・新しい依存なし。画像（`<img>`＝Markdown 画像と同じ data URI の関門・`fitImageInBox` の切り抜き・円形/角丸、PPTX は slide の media に埋め込み）と簡単な `<svg>`（図形ごとに custGeom）も同じ painter で描く （ADR-0044・#854・#856・2026-12-19）
 
 - **テキストだけの編集で画像（1 枚）が告知なしに消えるのを直す（省略＝引き継ぎに画像を加える）** — MCP `set_slide_markdown`／GUI `reconcileSlideEdit` は図・表・コードを「編集側に無ければ旧スライドから引き継ぐ」（#220 B3）が画像だけ対象外で、AI 編集の出力が data URI を省くと画像が黙って消えていた。引き継ぐ種類の一覧を `CARRIED_KINDS`（`slide-figure-edit.ts`）の 1 か所にし（R8。以前は `carryOmittedBlocks` の列挙と `CARRIED` の 2 か所）、`carryOmittedVisuals` がビジュアル 1 つ以下なら単数フィールド、2 つ以上なら `carryFigures` で引き継ぐ。編集側の画像が正・背面画像も同じ規則（編集側の背面画像があれば旧の本文画像は引き継がない）。MCP ≡ GUI の一致テスト 13 件。テキスト編集で画像を消すことはできなくなる（消す経路は GUI の画像削除・図一覧の削除） （#665・PR #753・2026-11-24）
 - **最背面（`behind=1`）画像もプレビュー上で直接ドラッグ／リサイズ** — 編集 chrome（枠線＋角ハンドル）だけを最前面 overlay に描き、画像本体は最背面のまま。枠線の帯で移動・角で拡縮し、前面画像と同じジェスチャ経路（`image-gesture.ts`）と同じ編集幾何（`imageEditGeometry`・フォームの数値入力と一致テスト）を使う（R8）。前面画像の markup は byte-identical。e2e 1 本追加 （#122・PR #571・2026-11-07）
