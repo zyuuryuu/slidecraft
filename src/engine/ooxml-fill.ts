@@ -80,6 +80,16 @@ export function gradFillCss(
   // OOXML `<a:lin ang>` is 60000ths of a degree, clockwise from 3 o'clock (east). CSS gradient angle
   // is clockwise from 12 o'clock, so east(0°)→CSS 90deg ⇒ cssDeg = oxmlDeg + 90. Absent `<a:lin>`
   // (e.g. a path/radial gradient) → default to top→bottom (CSS 180deg).
+  // 放射（<a:path path="circle">）: 停止 0 が中心（fillToRect の点）、100 が外周（図形の隅まで）→ CSS の
+  // radial-gradient(circle farthest-corner at cx cy)。中心は fillToRect の l と (100%−r) の中点（t / b も同じ）。
+  const path = grad.match(/<a:path\b[^>]*\bpath="circle"[^>]*>([\s\S]*?)<\/a:path>/);
+  if (path) {
+    const ftr = (k: string) => parseInt(path[1].match(new RegExp(`\\b${k}="(-?\\d+)"`))?.[1] ?? "50000") / 1000;
+    const cx = (ftr("l") + (100 - ftr("r"))) / 2;
+    const cy = (ftr("t") + (100 - ftr("b"))) / 2;
+    const css = `radial-gradient(circle farthest-corner at ${round(cx)}% ${round(cy)}%, ${stops.map((s) => `#${s.color} ${round(s.pos)}%`).join(", ")})`;
+    return { css, first: stops[0].color };
+  }
   const angRaw = grad.match(/<a:lin\b[^>]*\bang="(-?\d+)"/)?.[1];
   const oxmlDeg = angRaw ? parseInt(angRaw) / 60000 : 90;
   const cssDeg = (((oxmlDeg + 90) % 360) + 360) % 360;

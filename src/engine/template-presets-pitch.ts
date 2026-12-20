@@ -22,9 +22,9 @@ export const PITCH_PRESET: StylePreset = Object.freeze({
     bodyText: "2A1E24",
     subtle: "EBDCE2", // ワインの上の補助文字
     muted: "6E5F66",
-    accent: "D9531E", // 橙（白地で 3:1 以上）
+    accent: "C4461A", // 焼けた橙。白地の小さな文字も橙の地の白文字も 4.5:1 以上（白 4.96:1）
     accent2: "8A3B5C", // 比較の 2 つ目
-    emphasis: "D9531E",
+    emphasis: "C4461A",
   }),
   fonts: Object.freeze({ major: "Yu Gothic", minor: "Yu Gothic" }),
   layouts: Object.freeze([
@@ -68,13 +68,20 @@ export const PITCH_PRESET: StylePreset = Object.freeze({
   ]),
   density: Object.freeze({ bodyPt: 18, marginIn: 0.8 }),
   chrome: "sidebar",
+  // 面のグラデーション（2026-12-19 オーナー依頼）。ワインは左上を明るく右下へ沈め、橙は光が当たる向きに明るく。
+  surfaces: Object.freeze({
+    dark: { angle: 45, stops: [{ pos: 0, color: "7A2A4E" }, { pos: 55, color: "background" }, { pos: 100, color: "3E1427" }] },
+    panel: { angle: 90, stops: [{ pos: 0, color: "6E2648" }, { pos: 100, color: "48172F" }] },
+    accent: { angle: 45, stops: [{ pos: 0, color: "accent" }, { pos: 100, color: "9E3612" }] }, // 白文字が読める範囲で沈める（最も明るい点＝accent）
+    light: { angle: 90, stops: [{ pos: 0, color: "FFFFFF" }, { pos: 70, color: "FFFFFF" }, { pos: 100, color: "FCF7F9" }] },
+  }),
   decos: Object.freeze({
-    "Title.1Title.Single": [{ x: 7.9, y: 0, w: 5.433, h: 7.5, color: "accent", shape: "parallelogram" }],
+    "Title.1Title.Single": [{ x: 7.9, y: 0, w: 5.433, h: 7.5, color: "accent", shape: "parallelogram", gradient: { angle: 110, stops: [{ pos: 0, color: "F28A40" }, { pos: 100, color: "C9481A" }] } }],
     "Title.1Title.Single+1Summary": [{ x: 1.2, y: 1.15, w: 0.9, h: 0.09, color: "accent" }],
     "Statement.1Message.Single": [{ x: 1.2, y: 1.15, w: 0.9, h: 0.1, color: "accent" }],
-    "Section.1Title.Single": [{ x: 8.4, y: -1.6, w: 6.6, h: 6.6, color: "background", shape: "ellipse" }],
-    "SectionNav.1TitleList.Single": [{ x: 10.6, y: 4.4, w: 4.2, h: 4.2, color: "accent", shape: "ellipse" }],
-    "Closing.1CTA+1Contact": [{ x: 10.4, y: 4.6, w: 4.2, h: 4.2, color: "accent", shape: "ellipse" }],
+    "Section.1Title.Single": [{ x: 8.4, y: -1.6, w: 6.6, h: 6.6, color: "background", shape: "ellipse", gradient: { radial: { cx: 0.3, cy: 0.7 }, stops: [{ pos: 0, color: "7A2A4E" }, { pos: 100, color: "3E1427" }] } }],
+    "SectionNav.1TitleList.Single": [{ x: 10.6, y: 4.4, w: 4.2, h: 4.2, color: "accent", shape: "ellipse", gradient: { radial: { cx: 0.3, cy: 0.3 }, stops: [{ pos: 0, color: "F28A40" }, { pos: 100, color: "C9481A" }] } }],
+    "Closing.1CTA+1Contact": [{ x: 10.4, y: 4.6, w: 4.2, h: 4.2, color: "accent", shape: "ellipse", gradient: { radial: { cx: 0.3, cy: 0.3 }, stops: [{ pos: 0, color: "F28A40" }, { pos: 100, color: "C9481A" }] } }],
     "Closing.1Steps.Single+1Notes": [{ x: 1.2, y: 1.05, w: 0.9, h: 0.09, color: "accent" }],
   }),
   overrides: Object.freeze({
@@ -89,9 +96,11 @@ export const PITCH_PRESET: StylePreset = Object.freeze({
     },
     "Section.1Title.Single": {
       bg: "accent", // 橙の地＋ワインの円
-      placeholders: { "SectionLabel.Top": { w: 6.8, color: "background" }, "Title.Center": { w: 6.8 }, "Description.Bottom": { w: 6.8, color: "titleText" } },
+      placeholders: { "SectionLabel.Top": { w: 6.8, color: "titleText" }, "Title.Center": { w: 6.8 }, "Description.Bottom": { w: 6.8, color: "titleText" } },
     },
     "SectionNav.1TitleList.Single": { placeholders: { "ChapterList.Bottom": { w: 9.0 } } },
+    // 表紙 2: 内蔵定義の要約は本文色（墨）・ラベルは accent で、ワインの地では読めない（比 1.3:1・3.1:1）。薄色に
+    "Title.1Title.Single+1Summary": { placeholders: { "CategoryLabel.Left": { color: "subtle" }, "Summary.Right": { color: "subtle" } } },
     // 全面画像: 内蔵定義は地＝titleText・文字＝canvas（titleText が墨の Campaign 向け）。Pitch は titleText が白なので
     // 白地に白文字になる。地をワイン、文字を白にする（#715 のキャプションの帯も地の色＝ワインになる）。
     "Image.FullBleed+1Caption": { bg: "background", placeholders: { "Caption.BottomLeft": { color: "titleText" } } },

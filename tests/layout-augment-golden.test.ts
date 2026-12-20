@@ -33,7 +33,7 @@ const GOLDEN: Record<string, Record<string, string>> = {
   // マガジンは #589 で 13_本文（1カラム） が slideLayout18 に入ったため、合成レイアウトは 19 番・master の
   // sldLayoutIdLst／rels・[Content_Types]・書き出した slide2 の rels（layout 参照）が 13 レイアウト fixture と
   // 異なる。slide2.xml 本体（3 列の配置・文字）は #589 の前後で同一（再固定 2026-11-07・統括）。
-  "ビジュアルデッキ_マガジン_全レイアウト見本.pptx": {
+  "ビジュアルデッキ_マガジン_旧手作り_全レイアウト見本.pptx": {
     "ppt/slideLayouts/slideLayout19.xml": "c428bb612fb5489282e426d10a1ca1bd1314b17bb8bc8d0c4aa1cadde51d4614",
     "ppt/slideMasters/slideMaster1.xml": "33aa6884b756121ddd72fa3860e7d62dbca4bdc36be23e6ceb3bcbff634d9516",
     "ppt/slideMasters/_rels/slideMaster1.xml.rels": "0b92822145151e8553afb945a8e06145bd3f303e027b699b5545e3a4fd7b2b20",

@@ -25,7 +25,7 @@ import { diagnoseDeck } from "../src/engine/deck-diagnostics";
 import { bodyPlaceholders } from "../src/engine/visual-placement";
 
 const FIXTURES = resolve(__dirname, "fixtures/templates");
-const MAGAZINE = resolve(FIXTURES, "ビジュアルデッキ_マガジン_全レイアウト見本.pptx");
+const MAGAZINE = resolve(FIXTURES, "ビジュアルデッキ_マガジン_旧手作り_全レイアウト見本.pptx");
 
 /** A cover + one table slide of `n` rows INCLUDING the header row. */
 function tableDeck(n: number): string {
@@ -82,7 +82,7 @@ describe("#589 the shipped magazine catalog: a table goes to the generic body la
 // R8 (b): the catalog's per-ordinal body boxes (what the pick reads) must equal the boxes export places
 // a visual in (visual-placement.bodyPlaceholders → nthBody), for every layout of every fixture master.
 describe("#444 agreement — CatalogEntry.bodyBoxes == bodyPlaceholders(layout) geometry", () => {
-  const files = ["Midnight_Executive_30_TemplateOnly.pptx", "ビジュアルデッキ_マガジン_全レイアウト見本.pptx", "配布資料_公文書高密度_全レイアウト見本.pptx", "報告書テンプレート_公文書_白紺_全レイアウト見本.pptx", "lrk-slides-velis_CC0.pptx", "Dirty_Adversarial_TemplateOnly.pptx", "Dirty_AllBody_TemplateOnly.pptx", "Dirty_Grouped_TemplateOnly.pptx", "Dirty_Legacy43_TemplateOnly.pptx"];
+  const files = ["Midnight_Executive_30_TemplateOnly.pptx", "ビジュアルデッキ_マガジン_旧手作り_全レイアウト見本.pptx", "配布資料_公文書高密度_全レイアウト見本.pptx", "報告書テンプレート_公文書_白紺_全レイアウト見本.pptx", "lrk-slides-velis_CC0.pptx", "Dirty_Adversarial_TemplateOnly.pptx", "Dirty_AllBody_TemplateOnly.pptx", "Dirty_Grouped_TemplateOnly.pptx", "Dirty_Legacy43_TemplateOnly.pptx"];
   for (const f of files) {
     it(f, async () => {
       const t = await loadTemplate(readFileSync(resolve(FIXTURES, f)));

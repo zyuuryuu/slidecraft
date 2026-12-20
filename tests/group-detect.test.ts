@@ -71,7 +71,7 @@ describe("detectGroups — real template variance", () => {
   });
 
   it("m1 (ビジュアルデッキ_マガジン): a picture-per-group card has a picture slot", async () => {
-    const tpl = await load("ビジュアルデッキ_マガジン_全レイアウト見本.pptx");
+    const tpl = await load("ビジュアルデッキ_マガジン_旧手作り_全レイアウト見本.pptx");
     const layout = find(tpl, /画像|カード/);
     if (!layout) return; // template may name it differently
     const s = detectGroups(layout);

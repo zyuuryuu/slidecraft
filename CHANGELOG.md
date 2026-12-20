@@ -17,6 +17,8 @@
 
 ### Changed
 
+- ビジュアルデッキ「マガジン」のデザインを作り直しました。墨の縦帯に見出しを置き、表紙は全面コーラルに大きな墨の円、地と面はグラデーションです。レイアウトは 14 種から 35 種に増えました。画像 1 枚＋箇条書きのスライドが画像 3 連の枠に入って本文が欠けることもなくなりました（#839・#836）。旧版のレイアウト名（00_表紙 など）で固定した原稿は、警告を出して自動選択に戻ります。
+- 生成するテンプレート（Pitch・Executive・Campaign）の地と色の面をグラデーションにしました。PowerPoint のグラデーション塗り（線形・放射）で書き出すので PowerPoint 上でそのまま編集でき、アプリのプレビューも同じ見た目で描きます。あわせて、グラデーションの明るい側でも文字が読めるよう配色を見直しました（Pitch の橙を一段深く、Executive・Campaign の補助文字を読みやすく）。
 - **✨ AI パネルを 1 枚に作り直した** — 「アシスト」と「協働」のタブ分けをやめ、ふだん使っている AI アプリ（Claude・Copilot など）を主役にした。つないでいないときは接続先を選んで登録、つないだ後は AI アプリでの頼み方・AI に伝わっている選択・依頼メモ、AI が作業した後は変更の一覧（作業ごと・差分・1 件ずつ戻す）を出す。API キーや内蔵 AI で使うアプリ内の AI は「AI アプリなしで使う」に畳んだ（[ADR-0042](docs/adr/0042-ai-app-first-collaboration.md) D2）
 - **AI 接続設定を簡素化** — 既定で見えるのはプロバイダ・モデル・API キーだけにし、候補数（Best-of-N）・Base URL の手入力・ローカルモデル限定は 1 つの「詳細」に畳んだ（Base URL は既定の値が無い Custom のときと、モデル一覧が取れないときは見える）。「上級設定」は「詳細」に改名。設定の項目は増減なし（[#823](https://github.com/zyuuryuu/slidecraft/issues/823)）
 - **協働の接続を「接続先を選んで主ボタン 1 つ」に** — 「どの AI アプリから使いますか」で Claude／GitHub Copilot／VS Code + Copilot／Cursor（Grok Build）を選び、主ボタン 1 つで登録する（Claude Code は確認してから `claude mcp add` を実行、Claude Desktop は `.mcpb`、GitHub Copilot は `copilot mcp add` をコピー、VS Code + Copilot は Copilot CLI と共通の `~/.copilot/mcp-config.json` の設定をコピー、Cursor は追加リンクを開く）。手で貼るコマンドや JSON・HTTP 直結・許可したクライアントの一覧は「詳細」に畳んだ。「接続テスト」は「接続を確認」に改名（[#823](https://github.com/zyuuryuu/slidecraft/issues/823)）
