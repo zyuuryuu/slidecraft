@@ -8,7 +8,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { seedDeck } from "./_seed";
 
-const CMD = 'input[value="claude mcp add slidecraft -- slidecraft-mcp"]';
+// #823: the default view of the setup is the connect-target picker (the raw command moved under 詳細).
+const PICKER = '[data-testid="connect-targets"]';
 
 async function openCollab(page: Page) {
   await page.getByRole("button", { name: /✨ AI/ }).click();
@@ -22,19 +23,19 @@ test("#689: the setup fold starts open when never connected, folds on click, and
   const toggle = page.getByTestId("collab-setup-toggle");
   await expect(toggle).toHaveText(/[▸▾]\s*接続の設定$/);
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  await expect(page.locator(CMD)).toBeVisible();
-  await expect(page.getByRole("button", { name: /接続テスト/ })).toBeVisible();
+  await expect(page.locator(PICKER)).toBeVisible();
+  await expect(page.getByRole("button", { name: /^接続を確認$/ })).toBeVisible();
 
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await expect(page.locator(CMD)).toHaveCount(0);
+  await expect(page.locator(PICKER)).toHaveCount(0);
 
   await page.reload();
   await openCollab(page);
   await expect(page.getByTestId("collab-setup-toggle")).toHaveAttribute("aria-expanded", "false");
-  await expect(page.locator(CMD)).toHaveCount(0);
+  await expect(page.locator(PICKER)).toHaveCount(0);
 
   await page.getByTestId("collab-setup-toggle").click();
-  await expect(page.locator(CMD)).toBeVisible();
+  await expect(page.locator(PICKER)).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("slidecraft_collab_setup_folded"))).toBeNull();
 });
