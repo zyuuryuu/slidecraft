@@ -4,18 +4,36 @@
  * Rules are heuristics with explicit thresholds; every finding names slide, shape and the numbers.
  */
 
+import { contrast } from "./pptx-color.mjs";
+
 const TOL_IN = 0.02; // geometry tolerance (inches) — below this, a move is rounding noise
 export const RULES = {
   minFontPt: 10, // SMALL_FONT below this for top-level text
   minFigureFontPt: 8, // …and below this inside a group (figure labels: axis ticks, legends)
   overlapMinRatio: 0.05, // OVERLAP when the shared area ≥ 5% of the smaller box
   overflowRatio: 1.15, // TEXT_OVERFLOW_EST when estimated text height ≥ 115% of the box
+  minContrast: 3, // LOW_CONTRAST below this WCAG ratio (3:1 = the large-text / graphics floor)
 };
 
 const isCjk = (ch) => /[\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(ch);
 /** Estimated text height (inches) at size pt in a box of width w — CJK = 1em, others ≈ 0.55em. */
-export function estimateTextHeight(text, pt, w, insetIn = 0.2) {
-  const usable = Math.max(0.1, w - insetIn);
+/** The size a text shape is drawn at for fit checks: its largest own run size, else the inherited level-1 size. */
+export const textPt = (s) => (s.sizes.length ? Math.max(...s.sizes) : s.baseSize ?? null);
+
+/** Estimated height a text shape's text needs, at its drawn size (autofit scale applied); null when the size is
+ *  unknown or PowerPoint resizes the shape itself. The one fit estimate (TEXT_OVERFLOW_EST and preview-vs-pptx). */
+export function estimateFit(s) {
+  if (!s.text || !s.box || s.kind !== "shape" || s.autofit === "shape") return null;
+  const base = textPt(s);
+  if (!base) return null;
+  const pt = base * (s.autofit?.startsWith("norm:") ? parseFloat(s.autofit.slice(5)) / 100 : 1);
+  // Horizontal insets narrow the lines (more wrapping); vertical ones are empty space INSIDE the frame that text
+  // may run into without showing, so the visible-overflow measure is the text's own height against the frame.
+  return { pt, need: estimateTextHeight(s.text, pt, s.wrap === false ? Infinity : s.box.w, s.inset?.x, 0) };
+}
+
+export function estimateTextHeight(text, pt, w, insetIn = 0.2, insetY = 0.1) {
+  const usable = Math.max(0.01, w - insetIn);
   const emIn = pt / 72;
   let lines = 0;
   for (const para of text.split("\n")) {
@@ -23,7 +41,7 @@ export function estimateTextHeight(text, pt, w, insetIn = 0.2) {
     for (const ch of para) width += (isCjk(ch) ? 1 : 0.55) * emIn;
     lines += Math.max(1, Math.ceil(width / usable));
   }
-  return lines * emIn * 1.2 + 0.1;
+  return lines * emIn * 1.2 + insetY;
 }
 
 const area = (b) => b.w * b.h;
@@ -49,19 +67,18 @@ export function checkDeck(deck, rules = RULES) {
       }
       const min = s.group > 0 ? rules.minFigureFontPt : rules.minFontPt;
       if (s.text && s.sizes.some((p) => p < min)) small.push({ s, pt: Math.min(...s.sizes), min });
-      if (s.text && s.kind === "shape" && s.autofit !== "shape") {
-        const pt = s.sizes.length ? Math.max(...s.sizes) : null;
-        const scale = s.autofit?.startsWith("norm:") ? parseFloat(s.autofit.slice(5)) / 100 : 1;
-        if (pt) {
-          const need = estimateTextHeight(s.text, pt * scale, b.w);
-          if (need >= b.h * rules.overflowRatio) add("TEXT_OVERFLOW_EST", `${label(s)} needs ~${need.toFixed(2)}in at ${r1(pt * scale)}pt, box is ${b.h}in tall`);
-        }
-      }
+      const fit = estimateFit(s);
+      if (fit && fit.need >= b.h * rules.overflowRatio) add("TEXT_OVERFLOW_EST", `${label(s)} needs ~${fit.need.toFixed(2)}in at ${r1(fit.pt)}pt, box is ${b.h}in tall`);
     }
     // One line per slide, not per shape: a chart's 12 tick labels are one finding.
     if (small.length) {
       const pts = [...new Set(small.map((x) => x.pt))].sort((a, b) => a - b).join("/");
       add("SMALL_FONT", `${small.length} text shape(s) at ${pts}pt (min ${small[0].min}pt): ${small.slice(0, 3).map((x) => label(x.s)).join(", ")}${small.length > 3 ? " …" : ""}`);
+    }
+    const low = lowContrast(sl, rules);
+    if (low.length) {
+      const worst = low.reduce((a, b) => (b.ratio < a.ratio ? b : a));
+      add("LOW_CONTRAST", `${low.length} text shape(s) below ${rules.minContrast}:1, worst ${label(worst.s)} ${worst.s.color} on ${worst.bg} = ${worst.ratio.toFixed(2)}:1`);
     }
     if (!sl.shapes.some((s) => s.text)) add("NO_TEXT", "slide has no text at all");
     for (const s of sl.shapes) if (s.ph && !s.text && s.kind === "shape") add("EMPTY_PLACEHOLDER", `${label(s)} is an empty placeholder (shows prompt text in PowerPoint edit view)`);
@@ -72,6 +89,7 @@ export function checkDeck(deck, rules = RULES) {
       for (let j = i + 1; j < content.length; j++) {
         const a = content[i], c = content[j];
         if (!a.text && !c.text) continue;
+        if (intendedOverlap(a, c) || intendedOverlap(c, a)) continue;
         const inter = intersect(a.box, c.box);
         if (inter >= Math.min(area(a.box), area(c.box)) * rules.overlapMinRatio) {
           add("OVERLAP", `${label(a)} and ${label(c)} share ${r1((inter / Math.min(area(a.box), area(c.box))) * 100)}% of the smaller box`);
@@ -83,6 +101,18 @@ export function checkDeck(deck, rules = RULES) {
 }
 
 const r1 = (v) => Math.round(v * 10) / 10;
+const contains = (o, i) => i.x >= o.x - TOL_IN && i.y >= o.y - TOL_IN && i.x + i.w <= o.x + o.w + TOL_IN && i.y + i.h <= o.y + o.h + TOL_IN;
+/**
+ * Overlaps that are the design, not a collision: a small figure (icon) drawn inside a text box
+ * (card heading with its icon), and text laid fully on a picture (caption over a photo — legibility
+ * there is LOW_CONTRAST's / the scrim's business, not OVERLAP's).
+ */
+function intendedOverlap(outer, inner) {
+  if (!contains(outer.box, inner.box)) return false;
+  if (outer.text && inner.kind === "figure" && !inner.text && area(inner.box) <= area(outer.box) * 0.25) return true;
+  if (outer.kind === "pic" && inner.text) return true;
+  return false;
+}
 const fmtBox = (b) => `@${b.x},${b.y} ${b.w}x${b.h}`;
 const clip = (t, n) => (t.length > n ? `${t.slice(0, n)}…` : t);
 
@@ -129,5 +159,33 @@ export function diffDecks(base, cur) {
       if (o.kind !== s.kind) out.push(`${p} ${label(s)} kind ${o.kind} → ${s.kind}`);
     }
   }
+  return out;
+}
+
+/**
+ * Text with an explicit colour against what is drawn under its centre: the nearest earlier filled
+ * shape on the slide, else a filled layout/master decoration, else the slide background. Pictures and
+ * non-solid backgrounds are "unknown" → skipped (no finding rather than a guess).
+ */
+export function lowContrast(sl, rules = RULES) {
+  const out = [];
+  const inside = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+  sl.shapes.forEach((s, i) => {
+    if (!s.text || !s.color || !s.box) return;
+    const cx = s.box.x + s.box.w / 2, cy = s.box.y + s.box.h / 2;
+    let bg;
+    if (s.fill) bg = s.fill; // text sits on its own fill
+    for (let j = i - 1; bg === undefined && j >= 0; j--) {
+      const u = sl.shapes[j];
+      if (u.fill && u.box && inside(u.box, cx, cy)) bg = u.fill;
+    }
+    for (let j = sl.decorations.length - 1; bg === undefined && j >= 0; j--) {
+      if (sl.decorations[j].fill && inside(sl.decorations[j].box, cx, cy)) bg = sl.decorations[j].fill;
+    }
+    if (bg === undefined) bg = sl.background;
+    if (!bg || bg === "pic") return;
+    const ratio = contrast(s.color, bg);
+    if (ratio < rules.minContrast) out.push({ s, bg, ratio });
+  });
   return out;
 }
