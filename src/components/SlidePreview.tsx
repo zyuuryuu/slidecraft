@@ -17,7 +17,7 @@ import { buildCatalog, isSectionFooterTarget } from "../engine/template-catalog"
 import { bindContentByRole } from "../engine/placeholder-binding";
 import { planFieldRescue, applyFieldRescue } from "../engine/field-rescue";
 import { FieldNoteLayer } from "./FieldNoteLayer";
-import { computeColumnWidthsEmu, computeNumericColumns, TABLE_CELL, TABLE_CELL_IN } from "../engine/table-layout";
+import { computeColumnWidthsEmu, computeNumericColumns, tableRowFloorEmu, TABLE_CELL, TABLE_CELL_IN } from "../engine/table-layout";
 import { imagePlaceholder, imageRect, figureAt, figureRegions } from "../engine/visual-placement";
 import { isGroupedLayout, expandGroups, groupCellOverlay } from "../engine/group-binding";
 import { isGroupedSlide } from "../engine/slide-markers";
@@ -475,6 +475,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
           const colWidthsEmu = computeColumnWidthsEmu(t.rows, s.w);
           const totalEmu = colWidthsEmu.reduce((a, b) => a + b, 0);
           const numericCols = computeNumericColumns(t.rows, t.header);
+          const rowFloorPx = (tableRowFloorEmu(t.rows, s.h) / 914400) * scale; // the export's <a:tr h> (R8)
           return (
             <div
               key={`table-${ph.idx}`}
@@ -484,7 +485,9 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
                 top: `${(s.y / SLIDE_H) * 100}%`,
                 width: `${(s.w / SLIDE_W) * 100}%`,
                 height: `${(s.h / SLIDE_H) * 100}%`,
-                overflow: "hidden",
+                // Not clipped: PowerPoint grows a row past its floor and the table runs below the box
+                // (table-overflow warns) — the preview shows the same instead of hiding the last rows.
+                overflow: "visible",
               }}
             >
               {/* #443: font size / line height / cell padding all derive from TABLE_CELL (table-layout)
@@ -509,7 +512,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
                     const isHeader = t.header && ri === 0;
                     const band = !isHeader && ri % 2 === 0;
                     return (
-                      <tr key={ri}>
+                      <tr key={ri} style={{ height: `${rowFloorPx}px` }}>
                         {row.map((cell, ci) => (
                           <td
                             key={ci}

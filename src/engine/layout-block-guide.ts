@@ -24,7 +24,8 @@ body box and exported as native, editable PowerPoint shapes (rounded rectangles,
   border (\`2px solid …\`), border-radius, color, font-size (small | medium | large | x-large | xx-large),
   font-weight, text-align, object-fit. Lengths are px on a 1280×720 slide.
 - Colours: THEME TOKENS ONLY — \`var(--accent1)\`…\`var(--accent6)\`, \`var(--tx1)\`, \`var(--tx2)\`,
-  \`var(--bg1)\`, \`var(--bg2)\`; tints via \`color-mix(in srgb, var(--accent1) 12%, white)\`. No #hex / rgb().
+  \`var(--bg1)\`, \`var(--bg2)\`; lighter / darker via \`color-mix(in srgb, var(--accent1) 12%, white)\` or \`… 70%, black)\`
+  (exported as PowerPoint theme colours, so they follow a theme change). No #hex / rgb(), no mix of two tokens.
 - Anything else is ignored and reported by get_deck_issues (layout-block-unsupported); overflow, text under
   10pt and low contrast are reported as layout-block-fit — fix the block when you see them.
 
