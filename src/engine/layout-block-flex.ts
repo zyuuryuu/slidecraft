@@ -1,0 +1,176 @@
+/**
+ * layout-block-flex.ts — #824 spike: a deliberately SMALL, deterministic flex/grid solver for the
+ * ```layout subset (layout-block-parse). No browser, no WASM: the same input gives the same boxes in the
+ * app, the HTML export and the MCP server alone.
+ *
+ * What it implements (and only this): block/column stacks, flex rows with `flex: N` growth and fixed
+ * widths, `align-items` (start/center/end/stretch), `justify-content` (start/center/end/space-between),
+ * equal-or-weighted `grid-template-columns` (fr) with auto row heights, `gap`, `padding`, fixed
+ * `width`/`height`. No wrapping rows, no min/max sizes, no absolute positioning (the point: a block can
+ * never overlap itself). Text is measured with the SAME estimate every other renderer uses
+ * (draw-target.estTextWidth / wrapToWidth, R8) and pre-wrapped, so both draw targets get identical lines.
+ *
+ * Units: inches; font sizes in pt. Pure logic (R2).
+ */
+import { estTextWidth, wrapToWidth } from "./draw-target";
+import type { LNode, LStyle, LIssue, FontStep, ColorRef } from "./layout-block-parse";
+
+/** Line pitch as a multiple of the font size — handed to the draw targets as TextOpts.lineHeight. */
+export const LAYOUT_LH = 1.25;
+/** Smallest readable size; anything below is reported (min-font). */
+export const LAYOUT_MIN_PT = 10;
+
+const STEP_SCALE: Record<FontStep, number> = { small: 0.8, medium: 1, large: 1.25, "x-large": 1.6, "xx-large": 2 };
+const TAG_STEP = { h1: "xx-large", h2: "x-large", h3: "large", p: "medium" } as const;
+
+/** Inherited text properties (CSS inherits color / text-align; size and weight come from the tag). */
+interface Inh { color?: ColorRef; textAlign?: LStyle["textAlign"] }
+
+export interface Laid {
+  node: LNode;
+  x: number; y: number; w: number; h: number; // absolute after place()
+  /** max-content width at the width it was laid at (what a non-stretched parent gives it). */
+  natW: number;
+  kids: Laid[];
+  /** text: the pre-wrapped lines, size and resolved inherited style. */
+  lines?: string[];
+  pt?: number;
+  bold?: boolean;
+  color?: ColorRef;
+  textAlign?: LStyle["textAlign"];
+}
+
+export interface LayoutCtx { basePt: number; issues: LIssue[] }
+
+const padOf = (s: LStyle) => s.pad ?? [0, 0, 0, 0];
+
+function layText(node: LNode & { t: "text" }, availW: number, ctx: LayoutCtx, inh: Inh): Laid {
+  const pt = ctx.basePt * STEP_SCALE[node.style.size ?? TAG_STEP[node.tag]];
+  const maxPt = Math.max(availW * 72, 1); // wrap width in pt (estTextWidth is unit-agnostic)
+  const lines = node.text ? wrapToWidth(node.text, maxPt, pt) : [];
+  const natW = Math.min(availW, Math.max(0, ...lines.map((l) => estTextWidth(l, pt))) / 72);
+  const w = node.style.width ?? availW;
+  const h = node.style.height ?? (lines.length * pt * LAYOUT_LH) / 72;
+  if (pt < LAYOUT_MIN_PT) ctx.issues.push({ code: "min-font", message: `文字が小さすぎます（${pt.toFixed(1)}pt < ${LAYOUT_MIN_PT}pt）: ${node.text.slice(0, 20)}` });
+  return {
+    node, x: 0, y: 0, w, h, natW: node.style.width ?? natW, kids: [], lines, pt,
+    bold: node.style.bold ?? node.tag !== "p",
+    color: node.style.color ?? inh.color, textAlign: node.style.textAlign ?? inh.textAlign,
+  };
+}
+
+function layIcon(node: LNode & { t: "icon" }, ctx: LayoutCtx, inh: Inh): Laid {
+  const s = node.style.width ?? node.style.height ?? (ctx.basePt * 1.8) / 72;
+  return { node, x: 0, y: 0, w: s, h: s, natW: s, kids: [], color: node.style.color ?? inh.color };
+}
+
+/** Lay `node` at width `availW` (and, when given, a forced outer height — stretch / grow). Children are
+ *  positioned relative to this node's top-left; place() makes them absolute. */
+export function lay(node: LNode, availW: number, ctx: LayoutCtx, inh: Inh = {}, forcedH?: number): Laid {
+  if (node.t === "text") { const l = layText(node, availW, ctx, inh); if (forcedH !== undefined) l.h = Math.max(l.h, forcedH); return l; }
+  if (node.t === "icon") return layIcon(node, ctx, inh);
+  const st = node.style;
+  const [pt, pr, pb, pl] = padOf(st);
+  const w = st.width ?? availW;
+  const cw = Math.max(w - pl - pr, 0);
+  const gap = st.gap ?? 0;
+  const childInh: Inh = { color: st.color ?? inh.color, textAlign: st.textAlign ?? inh.textAlign };
+  const outerH = forcedH ?? st.height;
+  const innerH = outerH !== undefined ? Math.max(outerH - pt - pb, 0) : undefined;
+  let kids: Laid[];
+  let contentH: number;
+  let natInner: number;
+
+  if (st.display === "grid") {
+    const cols = st.cols ?? [1];
+    const sum = cols.reduce((a, b) => a + b, 0);
+    const colW = cols.map((f) => ((cw - gap * (cols.length - 1)) * f) / sum);
+    kids = [];
+    let y = 0;
+    for (let r = 0; r * cols.length < node.children.length; r++) {
+      const row = node.children.slice(r * cols.length, (r + 1) * cols.length);
+      const first = row.map((c, i) => lay(c, colW[i], ctx, childInh));
+      const rowH = Math.max(...first.map((k) => k.h));
+      let x = 0;
+      row.forEach((c, i) => {
+        const k = st.align && st.align !== "stretch" ? first[i] : lay(c, colW[i], ctx, childInh, rowH);
+        k.x = x + (st.align === "center" ? (colW[i] - k.w) / 2 : st.align === "end" ? colW[i] - k.w : 0);
+        k.y = y + (st.align === "center" ? (rowH - k.h) / 2 : st.align === "end" ? rowH - k.h : 0);
+        kids.push(k);
+        x += colW[i] + gap;
+      });
+      y += rowH + gap;
+    }
+    contentH = Math.max(0, y - gap);
+    natInner = cw;
+  } else if (st.display === "flex" && (st.dir ?? "row") === "row") {
+    const n = node.children.length;
+    const gaps = gap * Math.max(0, n - 1);
+    const probe = node.children.map((c) => lay(c, cw, ctx, childInh));
+    const fixed = probe.map((p, i) => ((node.children[i].style.grow ?? 0) > 0 ? 0 : node.children[i].style.width ?? p.natW));
+    const growSum = node.children.reduce((a, c) => a + (c.style.grow ?? 0), 0);
+    const free = cw - gaps - fixed.reduce((a, b) => a + b, 0);
+    if (free < -1e-6) ctx.issues.push({ code: "overflow", message: `横並びの要素が枠の幅に収まりません（${(-free).toFixed(2)}in はみ出し）` });
+    const widths = node.children.map((c, i) => (growSum > 0 && (c.style.grow ?? 0) > 0 ? (Math.max(free, 0) * (c.style.grow ?? 0)) / growSum : fixed[i]));
+    const first = node.children.map((c, i) => lay(c, widths[i], ctx, childInh));
+    const lineH = Math.max(innerH ?? 0, ...first.map((k) => k.h), 0);
+    const used = widths.reduce((a, b) => a + b, 0) + gaps;
+    const slack = growSum > 0 ? 0 : Math.max(cw - used, 0);
+    let x = st.justify === "center" ? slack / 2 : st.justify === "end" ? slack : 0;
+    const between = st.justify === "space-between" && n > 1 ? slack / (n - 1) : 0;
+    const align = st.align ?? "stretch";
+    kids = node.children.map((c, i) => {
+      const k = align === "stretch" ? lay(c, widths[i], ctx, childInh, lineH) : first[i];
+      k.x = x;
+      k.y = align === "center" ? (lineH - k.h) / 2 : align === "end" ? lineH - k.h : 0;
+      x += widths[i] + gap + between;
+      return k;
+    });
+    contentH = lineH;
+    natInner = Math.min(cw, used);
+  } else { // column flex / block
+    const align = st.align ?? "stretch";
+    let first = node.children.map((c) => lay(c, cw, ctx, childInh));
+    const gaps = gap * Math.max(0, node.children.length - 1);
+    let sumH = first.reduce((a, k) => a + k.h, 0) + gaps;
+    const growSum = node.children.reduce((a, c) => a + (c.style.grow ?? 0), 0);
+    if (innerH !== undefined && innerH > sumH && growSum > 0) {
+      const extra = innerH - sumH;
+      first = node.children.map((c, i) => ((c.style.grow ?? 0) > 0 ? lay(c, cw, ctx, childInh, first[i].h + (extra * (c.style.grow ?? 0)) / growSum) : first[i]));
+      sumH = innerH;
+    }
+    const slack = innerH !== undefined ? Math.max(innerH - sumH, 0) : 0;
+    const n = node.children.length;
+    let y = st.justify === "center" ? slack / 2 : st.justify === "end" ? slack : 0;
+    const between = st.justify === "space-between" && n > 1 ? slack / (n - 1) : 0;
+    kids = first.map((k, i) => {
+      const fit = align === "stretch" ? k : lay(node.children[i], Math.min(k.natW, cw), ctx, childInh);
+      fit.x = align === "center" ? (cw - fit.w) / 2 : align === "end" ? cw - fit.w : 0;
+      fit.y = y;
+      y += fit.h + gap + between;
+      return fit;
+    });
+    contentH = sumH;
+    natInner = Math.max(0, ...first.map((k) => k.natW));
+  }
+
+  for (const k of kids) { k.x += pl; k.y += pt; }
+  const h = Math.max(outerH ?? 0, contentH + pt + pb);
+  if (innerH !== undefined && contentH > innerH + 1e-6) {
+    ctx.issues.push({ code: "overflow", message: `中身が枠の高さに収まりません（${(contentH - innerH).toFixed(2)}in はみ出し）` });
+  }
+  return { node, x: 0, y: 0, w, h, natW: st.width ?? natInner + pl + pr, kids };
+}
+
+/** Make every box absolute (origin = the bound placeholder's top-left). */
+export function place(l: Laid, ox: number, oy: number): Laid {
+  l.x += ox; l.y += oy;
+  for (const k of l.kids) place(k, l.x, l.y);
+  return l;
+}
+
+/** Lay the whole block into `box` (the bound placeholder rect). Overflow past the box is reported, not scaled. */
+export function layoutBlock(root: LNode & { t: "box" }, box: { x: number; y: number; w: number; h: number }, ctx: LayoutCtx): Laid {
+  const l = lay(root, box.w, ctx, {}, box.h);
+  return place(l, box.x, box.y);
+}

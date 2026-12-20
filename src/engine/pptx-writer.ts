@@ -22,6 +22,7 @@ import {
   type EdgeLineOpts,
 } from "./diagram-painter";
 import { PX_PER_PT, shrinkScale, wrapToWidth } from "./draw-target";
+import { segsBounds, type PathSeg } from "./svg-path-geom";
 
 // ── Constants ──
 
@@ -158,6 +159,25 @@ class PptxDrawTarget implements DrawTarget {
     this.slide.addShape("pie" as keyof typeof PptxGenJS.ShapeType, shapeOpts as PptxGenJS.ShapeProps);
   }
 
+  /** #854: one `<a:custGeom>` per path; points are relative to the shape's frame (inches). PptxGenJS cannot
+   *  write round caps (`opts.round`) — the caller post-processes (layout-block-ooxml.roundCustGeomLines). */
+  path(segs: PathSeg[], opts: { fill: string | null; line?: LineSpec; round?: boolean }): void {
+    if (segs.length === 0) return;
+    this.addLeaf();
+    const b = segsBounds(segs);
+    const x = b.minX, y = b.minY;
+    const points = segs.map((g) =>
+      g.op === "Z" ? { close: true as const }
+        : g.op === "C" ? { x: g.x - x, y: g.y - y, curve: { type: "cubic" as const, x1: g.x1 - x, y1: g.y1 - y, x2: g.x2 - x, y2: g.y2 - y } }
+          : { x: g.x - x, y: g.y - y, ...(g.op === "M" ? { moveTo: true } : {}) });
+    const props: Record<string, unknown> = {
+      x, y, w: Math.max(b.maxX - x, 0.001), h: Math.max(b.maxY - y, 0.001), points,
+      fill: opts.fill === null ? { type: "none" } : { color: hexToRgb(opts.fill) },
+    };
+    if (opts.line) props.line = { width: opts.line.width, ...(opts.line.color !== undefined ? { color: hexToRgb(opts.line.color) } : {}) };
+    this.slide.addShape("custGeom" as keyof typeof PptxGenJS.ShapeType, props as PptxGenJS.ShapeProps);
+  }
+
   text(lines: TextRun[], box: Box, opts: TextOpts): void {
     this.addLeaf();
     const container: PptxGenJS.TextPropsOptions = { x: box.x, y: box.y, w: box.w, h: box.h };
@@ -188,6 +208,22 @@ class PptxDrawTarget implements DrawTarget {
         // default insets → byte-identical.
         container.margin = 0;
       }
+    }
+
+    if (opts.lineHeight !== undefined) {
+      // #824 spike: exact boxes — zero insets and an exact line pitch (draw-target TextOpts.lineHeight).
+      container.margin = 0;
+      const runs = lines.map((r, i) => ({
+        text: r.text,
+        options: {
+          fontSize: r.fontSize, fontFace: r.fontFace, color: hexToRgb(r.color), bold: r.bold,
+          lineSpacing: Math.round(r.fontSize * opts.lineHeight! * 100) / 100,
+          ...(opts.align !== undefined ? { align: opts.align } : {}),
+          ...(i < lines.length - 1 ? { breakLine: true } : {}),
+        },
+      }));
+      this.slide.addText(runs, container);
+      return;
     }
 
     if (lines.length === 1) {

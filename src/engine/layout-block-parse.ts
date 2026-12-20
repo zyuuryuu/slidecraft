@@ -1,0 +1,199 @@
+/**
+ * layout-block-parse.ts — #824 spike: the ```layout fence's source (a SAFE SUBSET of HTML/CSS) → a typed
+ * node tree + issues. The vocabulary is what an LLM already writes well (div / flex / grid / h / p), but
+ * every value is closed: colours are theme tokens only, font sizes are steps, lengths are px of the
+ * 1280×720 slide. Anything outside the subset is REPORTED (never silently dropped, never passed through):
+ * the tree keeps what it understood, the issues say what it ignored.
+ *
+ * No DOM, no regex-HTML-sanitizer: a tiny tokenizer that only knows the allowed tags. Pure logic (R2).
+ */
+
+/** A colour as written: a theme token, optionally mixed toward white/black/another token (`color-mix`). */
+export interface ColorRef { token: string; mix?: { pct: number; with: string } }
+
+export type FontStep = "small" | "medium" | "large" | "x-large" | "xx-large";
+export type Align = "start" | "center" | "end" | "stretch";
+export type Justify = "start" | "center" | "end" | "space-between";
+
+export interface LStyle {
+  display?: "flex" | "grid" | "block";
+  dir?: "row" | "column";
+  /** grid-template-columns as fr weights (`repeat(3, 1fr)` → [1,1,1]). */
+  cols?: number[];
+  gap?: number; // inches
+  pad?: [number, number, number, number]; // inches, t r b l
+  align?: Align;
+  justify?: Justify;
+  grow?: number;
+  width?: number; // inches
+  height?: number; // inches
+  bg?: ColorRef;
+  border?: { pt: number; color: ColorRef };
+  radius?: number; // inches
+  color?: ColorRef;
+  size?: FontStep;
+  textAlign?: "left" | "center" | "right";
+  bold?: boolean;
+}
+
+export type LNode =
+  | { t: "box"; style: LStyle; children: LNode[] }
+  | { t: "text"; tag: "h1" | "h2" | "h3" | "p"; text: string; style: LStyle }
+  | { t: "icon"; name: string; style: LStyle };
+
+export interface LIssue { code: "parse" | "tag" | "css" | "color" | "icon" | "overflow" | "min-font" | "contrast"; message: string }
+
+export const LAYOUT_LANG = "layout";
+/** A code figure whose fence is ```layout is drawn as a layout block, not as monospace text (the spike's
+ *  hook: the md parser already keeps any fenced block as a code figure, so no SlideIR change is needed). */
+export const isLayoutBlock = (c: { lang?: string }): boolean => c.lang === LAYOUT_LANG;
+const PX = 1 / 96; // px → inches (the slide is 1280×720 px)
+const TEXT_TAGS = new Set(["h1", "h2", "h3", "p"]);
+const STEPS: readonly FontStep[] = ["small", "medium", "large", "x-large", "xx-large"];
+
+const decode = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+
+function parseLength(v: string): number | undefined {
+  const m = v.trim().match(/^(-?\d+(?:\.\d+)?)(px)?$/);
+  return m ? Number(m[1]) * PX : undefined;
+}
+
+/** `var(--accent1)` or `color-mix(in srgb, var(--accent1) 15%, white)`. Literal colours are refused so a
+ *  block can never leave the template's palette. */
+export function parseColor(v: string): ColorRef | undefined {
+  const tok = (s: string) => s.trim().match(/^var\(--([a-z0-9]+)\)$/i)?.[1]?.toLowerCase();
+  const plain = tok(v);
+  if (plain) return { token: plain };
+  const m = v.trim().match(/^color-mix\(\s*in\s+srgb\s*,\s*(var\(--[a-z0-9]+\))\s+(\d+(?:\.\d+)?)%\s*,\s*([^)]*\)?)\s*\)$/i);
+  if (!m) return undefined;
+  const base = tok(m[1]);
+  const other = m[3].trim().toLowerCase();
+  const withTok = other === "white" || other === "black" ? other : tok(other);
+  return base && withTok ? { token: base, mix: { pct: Math.min(100, Math.max(0, Number(m[2]))), with: withTok } } : undefined;
+}
+
+function parseBox4(v: string): [number, number, number, number] | undefined {
+  const parts = v.trim().split(/\s+/).map(parseLength);
+  if (parts.some((p) => p === undefined) || parts.length < 1 || parts.length > 4) return undefined;
+  const [a, b = a, c = a, d = b] = parts as number[];
+  return [a, b, c, d];
+}
+
+function parseCols(v: string): number[] | undefined {
+  const rep = v.trim().match(/^repeat\(\s*(\d+)\s*,\s*(\d+(?:\.\d+)?)fr\s*\)$/);
+  if (rep) return Array.from({ length: Math.min(12, Number(rep[1])) }, () => Number(rep[2]));
+  const list = v.trim().split(/\s+/).map((p) => p.match(/^(\d+(?:\.\d+)?)fr$/)?.[1]);
+  return list.every(Boolean) ? list.map(Number) : undefined;
+}
+
+const ALIGN: Record<string, Align> = { start: "start", "flex-start": "start", center: "center", end: "end", "flex-end": "end", stretch: "stretch" };
+const JUSTIFY: Record<string, Justify> = { start: "start", "flex-start": "start", center: "center", end: "end", "flex-end": "end", "space-between": "space-between" };
+
+/** One `style="…"` → LStyle. Each declaration outside the subset adds one issue. */
+export function parseStyle(src: string, issues: LIssue[]): LStyle {
+  const s: LStyle = {};
+  for (const decl of src.split(";")) {
+    const i = decl.indexOf(":");
+    if (i < 0) { if (decl.trim()) issues.push({ code: "css", message: `CSS の書式が読めません: ${decl.trim()}` }); continue; }
+    const prop = decl.slice(0, i).trim().toLowerCase();
+    const val = decl.slice(i + 1).trim();
+    const lower = val.toLowerCase();
+    let ok: boolean;
+    switch (prop) {
+      case "display": ok = lower === "flex" || lower === "grid" || lower === "block"; if (ok) s.display = lower as LStyle["display"]; break;
+      case "flex-direction": ok = lower === "row" || lower === "column"; if (ok) s.dir = lower as LStyle["dir"]; break;
+      case "grid-template-columns": { const c = parseCols(lower); ok = !!c; if (c) s.cols = c; break; }
+      case "gap": { const g = parseLength(lower); ok = g !== undefined; if (ok) s.gap = g; break; }
+      case "padding": { const p = parseBox4(lower); ok = !!p; if (p) s.pad = p; break; }
+      case "align-items": ok = lower in ALIGN; if (ok) s.align = ALIGN[lower]; break;
+      case "justify-content": ok = lower in JUSTIFY; if (ok) s.justify = JUSTIFY[lower]; break;
+      case "flex": { const n = Number(lower.split(/\s+/)[0]); ok = Number.isFinite(n) && n >= 0; if (ok) s.grow = n; break; }
+      case "width": case "height": { const l = parseLength(lower); ok = l !== undefined; if (ok) s[prop] = l; break; }
+      case "background": case "background-color": { const c = parseColor(val); ok = !!c; if (c) s.bg = c; break; }
+      case "color": { const c = parseColor(val); ok = !!c; if (c) s.color = c; break; }
+      case "border": {
+        const m = val.match(/^(\d+(?:\.\d+)?)px\s+solid\s+(.+)$/i);
+        const c = m && parseColor(m[2]);
+        ok = !!c; if (m && c) s.border = { pt: Number(m[1]) * 0.75, color: c }; break;
+      }
+      case "border-radius": { const r = parseLength(lower); ok = r !== undefined; if (ok) s.radius = r; break; }
+      case "font-size": ok = (STEPS as readonly string[]).includes(lower); if (ok) s.size = lower as FontStep; break;
+      case "text-align": ok = lower === "left" || lower === "center" || lower === "right"; if (ok) s.textAlign = lower as LStyle["textAlign"]; break;
+      case "font-weight": ok = lower === "bold" || lower === "normal" || lower === "700" || lower === "400"; if (ok) s.bold = lower === "bold" || lower === "700"; break;
+      default: ok = false;
+    }
+    if (!ok) {
+      const colorish = /color|background|border/.test(prop) && /#|rgb|hsl/.test(lower);
+      issues.push(colorish
+        ? { code: "color", message: `色はテーマの値（var(--accent1) など）だけ使えます: ${prop}: ${val}` }
+        : { code: "css", message: `使えない CSS です（無視しました）: ${prop}: ${val}` });
+    }
+  }
+  return s;
+}
+
+type Tok = { k: "open"; tag: string; attrs: Record<string, string>; self: boolean } | { k: "close"; tag: string } | { k: "text"; text: string };
+
+function tokenize(src: string, issues: LIssue[]): Tok[] {
+  const out: Tok[] = [];
+  const re = /<\/?([a-zA-Z][a-zA-Z0-9-]*)((?:\s+[a-zA-Z-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|<!--[\s\S]*?-->|([^<]+)|(<)/g;
+  for (let m = re.exec(src); m; m = re.exec(src)) {
+    if (m[4] !== undefined) { const t = m[4]; if (t.trim()) out.push({ k: "text", text: decode(t.replace(/\s+/g, " ").trim()) }); continue; }
+    if (m[5] !== undefined) { issues.push({ code: "parse", message: "閉じていない < があります" }); continue; }
+    if (!m[1]) continue; // comment
+    const tag = m[1].toLowerCase();
+    if (m[0].startsWith("</")) { out.push({ k: "close", tag }); continue; }
+    const attrs: Record<string, string> = {};
+    for (const a of (m[2] ?? "").matchAll(/([a-zA-Z-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) attrs[a[1].toLowerCase()] = decode(a[2] ?? a[3] ?? "");
+    out.push({ k: "open", tag, attrs, self: m[3] === "/" || tag === "icon" });
+  }
+  return out;
+}
+
+/** Parse a ```layout source. Root = an implicit column box holding the top-level elements. */
+export function parseLayoutBlock(src: string): { root: LNode & { t: "box" }; issues: LIssue[] } {
+  const issues: LIssue[] = [];
+  const root: LNode & { t: "box" } = { t: "box", style: { display: "flex", dir: "column", align: "stretch" }, children: [] };
+  const stack: Array<{ tag: string; node: (LNode & { t: "box" }) | (LNode & { t: "text" }) | null }> = [{ tag: "#root", node: root }];
+  const top = () => stack[stack.length - 1];
+  const addChild = (n: LNode) => {
+    const p = top().node;
+    if (p === null) return; // inside an ignored tag (already reported)
+    if (p.t === "box") p.children.push(n);
+    else issues.push({ code: "tag", message: "見出し・段落の中には要素を置けません（div の中に並べてください）" });
+  };
+  for (const tk of tokenize(src, issues)) {
+    if (tk.k === "text") {
+      const p = top().node;
+      if (p && p.t === "text") p.text = p.text ? `${p.text} ${tk.text}` : tk.text;
+      else if (p && p.t === "box") p.children.push({ t: "text", tag: "p", text: tk.text, style: {} });
+      continue;
+    }
+    if (tk.k === "close") {
+      const at = stack.map((e) => e.tag).lastIndexOf(tk.tag);
+      if (at <= 0) { issues.push({ code: "parse", message: `対応する開始タグがありません: </${tk.tag}>` }); continue; }
+      if (at !== stack.length - 1) issues.push({ code: "parse", message: `閉じタグの順が違います: </${tk.tag}>` });
+      stack.length = at;
+      continue;
+    }
+    const style = parseStyle(tk.attrs.style ?? "", issues);
+    for (const a of Object.keys(tk.attrs)) if (a !== "style" && !(tk.tag === "icon" && a === "name")) issues.push({ code: "tag", message: `使えない属性です（無視しました）: <${tk.tag} ${a}>` });
+    if (tk.tag === "div") {
+      const node: LNode & { t: "box" } = { t: "box", style, children: [] };
+      addChild(node);
+      if (!tk.self) stack.push({ tag: "div", node });
+    } else if (TEXT_TAGS.has(tk.tag)) {
+      const node: LNode & { t: "text" } = { t: "text", tag: tk.tag as "p", text: "", style };
+      addChild(node);
+      if (!tk.self) stack.push({ tag: tk.tag, node });
+    } else if (tk.tag === "icon") {
+      if (!tk.attrs.name) issues.push({ code: "icon", message: "<icon> には name（lucide のアイコン名）が要ります" });
+      else addChild({ t: "icon", name: tk.attrs.name.toLowerCase(), style });
+    } else {
+      issues.push({ code: "tag", message: `使えないタグです（中身ごと無視しました）: <${tk.tag}>` });
+      if (!tk.self) stack.push({ tag: tk.tag, node: null });
+    }
+  }
+  if (stack.length > 1) issues.push({ code: "parse", message: `閉じていないタグがあります: <${top().tag}>` });
+  return { root, issues };
+}
