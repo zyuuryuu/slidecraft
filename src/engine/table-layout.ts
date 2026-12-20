@@ -79,6 +79,13 @@ export function computeColumnWidthsEmu(rows: string[][], boxWidthIn: number): nu
   return widths;
 }
 
+/** Each row's height FLOOR (EMU) in a table `boxHeightIn` tall: the box split evenly. table-ooxml writes it
+ *  as `<a:tr h>` (PowerPoint grows a row past it to fit its text) and the preview sets it as each <tr>'s
+ *  height (the browser grows it the same way) — one value, so the table fills its box in both (R8). */
+export function tableRowFloorEmu(rows: readonly unknown[], boxHeightIn: number): number {
+  return Math.round(Math.round(boxHeightIn * EMU_PER_INCH) / Math.max(1, rows.length));
+}
+
 /** A native table cell's text metrics — the font size and cell margins table-ooxml WRITES, and the
  *  overflow estimate below READS (#436, R8: one definition, so the estimate can't drift from export). */
 export const TABLE_CELL = { fontPt: 11, marLREmu: 91440, marTBEmu: 45720 } as const;

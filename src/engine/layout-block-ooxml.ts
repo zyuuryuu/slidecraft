@@ -8,6 +8,7 @@ import { paintToShapeXmlWithImages } from "./pptx-writer";
 import type { ImageOpts } from "./draw-target";
 import { applyDiagramFonts, type DiagramFonts } from "./diagram-fonts";
 import { paintLayoutBlock, type LayoutBlockOpts } from "./layout-block-paint";
+import { SchemeRefs } from "./layout-block-color";
 export { isLayoutBlock } from "./layout-block-parse";
 
 /** Give every custGeom outline round caps/joins (lucide line icons rely on them — a zero-length segment
@@ -40,8 +41,9 @@ function picXml(n: number, im: { box: { x: number; y: number; w: number; h: numb
 /** The block's shapes, plus the pictures it embeds (#856): each `<p:pic>` references imageRidToken(i) —
  *  the slide assigns the real relationship id and writes images[i].src as its media. */
 export async function layoutBlockShapeXml(src: string, box: { x: number; y: number; w: number; h: number }, opts: LayoutBlockOpts, fonts?: DiagramFonts): Promise<{ xml: string; images: string[] }> {
-  const r = await paintToShapeXmlWithImages((t) => { paintLayoutBlock(t, src, box, opts); });
-  let xml = roundCustGeomLines(r.xml).replace(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*?name="SlideCraftImage-(\d+)"[\s\S]*?<\/p:sp>/g, (_m, n: string) => picXml(Number(n), r.images[Number(n)]));
+  const refs = new SchemeRefs(); // ADR-0044 D0: colours leave as theme references (#880)
+  const r = await paintToShapeXmlWithImages((t) => { paintLayoutBlock(t, src, box, { ...opts, schemeRefs: refs }); });
+  let xml = roundCustGeomLines(refs.apply(r.xml)).replace(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*?name="SlideCraftImage-(\d+)"[\s\S]*?<\/p:sp>/g, (_m, n: string) => picXml(Number(n), r.images[Number(n)]));
   if (fonts) xml = applyDiagramFonts(xml, fonts);
   return { xml, images: r.images.map((im) => im.src) };
 }
