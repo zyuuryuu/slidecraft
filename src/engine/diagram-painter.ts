@@ -172,7 +172,9 @@ export function paintDiagram(
     return;
   }
   if (spec.type === "kpi") {
-    const kl = computeKpiLayout(spec, contentTop, theme);
+    // like sequence (#388): lay the cards out in the region's size so the fit keeps them near full size
+    const fit = options.layoutFit ?? (options.region ? { w: options.region.w, h: options.region.h } : undefined);
+    const kl = computeKpiLayout(spec, contentTop, theme, fit);
     paintFitted(t, options, kl.bbox, (dt) => paintKpi(dt, kl, theme));
     return;
   }

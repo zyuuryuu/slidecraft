@@ -29,6 +29,7 @@ import { notesSlideXml, notesSlideRels, notesMasterXml, notesMasterRels, NOTES_S
 import { materializeDerivedSlides, sectionFooterFor } from "./deck-sections";
 import { midnightExecutive } from "./theme";
 import { diagramFontsFor, withLatinFonts, type DiagramFonts } from "./diagram-fonts";
+import { isLayoutBlock, layoutBlockShapeXml, imageRidToken } from "./layout-block-ooxml";
 import { captionScrims, captionScrimXml } from "./caption-scrim";
 
 /**
@@ -91,6 +92,7 @@ async function buildSlideXml(
   sectionFooterText: string | null = null,
   charts: ChartsMode = "shapes", // #554: "native" → pie/xychart/radar as a native chart (else shapes)
   fonts?: DiagramFonts, // #605: the template's diagram typefaces (diagramFontsFor) — else Midnight's
+  page?: { themeColors: Record<string, string>; masterBg: string }, // #824 spike: a ```layout block's colours
 ): Promise<{ xml: string; media: SlideMedia[]; linkRels: string; charts: { parts: NativeChartParts; relId: string }[]; figures: ("native" | "shapes")[] }> {
   // Bind content to placeholders BY ROLE (not idx) via the SHARED binding — the SAME function the
   // live preview uses, so export and preview can't diverge (WYSIWYG), and any template's idx
@@ -127,6 +129,19 @@ async function buildSlideXml(
     if (occ && occ.kind !== "code") continue; // replaced by the visual
     // A code/log block FILLS its body placeholder with monospace text (the placeholder's own
     // lstStyle supplies the monospace font / code-box styling — we only swap the text).
+    if (occ?.kind === "code" && isLayoutBlock(occ)) { // #824 spike: a ```layout block → native shapes in this box
+      const lb = await layoutBlockShapeXml(occ.content, ph.style, { basePt: ph.style.fontSize, themeColors: page?.themeColors, pageBg: layout.background ?? page?.masterBg }, fonts);
+      let lbXml = lb.xml;
+      lb.images.forEach((src, k) => { // #856: its pictures become this slide's media (rIdLayoutN — no clash with rId2..)
+        const rId = `rIdLayout${fig.media.length + 1}`;
+        lbXml = lbXml.replace(imageRidToken(k), rId);
+        fig.media.push({ rId, suffix: `_lb${fig.media.length + 1}`, source: { kind: "image", src } });
+      });
+      const r = renumberShapeIds(lbXml, id);
+      shapes += r.xml;
+      id = r.next;
+      continue;
+    }
     if (occ?.kind === "code") {
       let shapeXml = replaceTextInShape(ph.shapeXml, { idx: ph.idx, paragraphs: codeToParagraphs(occ.content) });
       shapeXml = shapeXml.replace(/(<p:cNvPr[^>]*id=")\d+"/, `$1${id}"`);
@@ -344,7 +359,7 @@ export async function generatePptx(
     }
 
     // Build slide XML
-    const built = await buildSlideXml(layout, slide, sectionFooterFor(deck, i), opts.charts, diagramFontsFor(template.themeFonts));
+    const built = await buildSlideXml(layout, slide, sectionFooterFor(deck, i), opts.charts, diagramFontsFor(template.themeFonts), { themeColors: template.themeColors, masterBg: template.masterBgColor });
     const slideXml = built.xml;
     for (const f of built.figures) opts.onFigure?.(f);
     let linkRels = built.linkRels;
