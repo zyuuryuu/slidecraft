@@ -17,7 +17,7 @@ import { buildCatalog, isSectionFooterTarget } from "../engine/template-catalog"
 import { bindContentByRole } from "../engine/placeholder-binding";
 import { planFieldRescue, applyFieldRescue } from "../engine/field-rescue";
 import { FieldNoteLayer } from "./FieldNoteLayer";
-import { computeColumnWidthsEmu, computeNumericColumns, TABLE_CELL, TABLE_CELL_IN } from "../engine/table-layout";
+import { computeColumnWidthsEmu, computeNumericColumns, tableRowFloorEmu, TABLE_CELL, TABLE_CELL_IN } from "../engine/table-layout";
 import { imagePlaceholder, imageRect, figureAt, figureRegions } from "../engine/visual-placement";
 import { isGroupedLayout, expandGroups, groupCellOverlay } from "../engine/group-binding";
 import { isGroupedSlide } from "../engine/slide-markers";
@@ -26,6 +26,8 @@ import { renderPaintToSvg } from "../engine/svg-writer";
 import { materializeDerivedSlides, sectionFooterFor } from "../engine/deck-sections";
 import { cjkFontFamily } from "../engine/font-stack";
 import { diagramFontsFor } from "../engine/diagram-fonts";
+import { isLayoutBlock } from "../engine/layout-block-parse";
+import { paintLayoutBlock } from "../engine/layout-block-paint";
 import { cjkClassForStyle } from "../engine/cjk-class";
 import { MERMAID_CONFIG } from "./mermaid";
 import { mermaidToDiagramSpec, diagramSpecToYaml } from "../engine/mermaid-to-diagram";
@@ -478,6 +480,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
           const colWidthsEmu = computeColumnWidthsEmu(t.rows, s.w);
           const totalEmu = colWidthsEmu.reduce((a, b) => a + b, 0);
           const numericCols = computeNumericColumns(t.rows, t.header);
+          const rowFloorPx = (tableRowFloorEmu(t.rows, s.h) / 914400) * scale; // the export's <a:tr h> (R8)
           return (
             <div
               key={`table-${ph.idx}`}
@@ -487,7 +490,9 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
                 top: `${(s.y / SLIDE_H) * 100}%`,
                 width: `${(s.w / SLIDE_W) * 100}%`,
                 height: `${(s.h / SLIDE_H) * 100}%`,
-                overflow: "hidden",
+                // Not clipped: PowerPoint grows a row past its floor and the table runs below the box
+                // (table-overflow warns) — the preview shows the same instead of hiding the last rows.
+                overflow: "visible",
               }}
             >
               {/* #443: font size / line height / cell padding all derive from TABLE_CELL (table-layout)
@@ -512,7 +517,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
                     const isHeader = t.header && ri === 0;
                     const band = !isHeader && ri % 2 === 0;
                     return (
-                      <tr key={ri}>
+                      <tr key={ri} style={{ height: `${rowFloorPx}px` }}>
                         {row.map((cell, ci) => (
                           <td
                             key={ci}
@@ -536,6 +541,12 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
               </table>
             </div>
           );
+        }
+
+        // #824 spike: a ```layout block → the SAME painter as the export, as a full-slide transparent SVG.
+        if (fig?.kind === "code" && isLayoutBlock(fig)) {
+          const svg = renderPaintToSvg((t) => { paintLayoutBlock(t, fig.content, s, { basePt: s.fontSize, themeColors, pageBg: layout!.background ?? masterBgColor }); }, diagramFonts);
+          return <div key={`layout-${ph.idx}`} style={{ position: "absolute", inset: 0, pointerEvents: "none" }} dangerouslySetInnerHTML={{ __html: svg }} />;
         }
 
         // Code/log → monospace text at the code body box (matches the export's code-body fill).

@@ -3,7 +3,7 @@
 exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnly.pptx > HTML (SlideCard SSR = the preview): sha256, and every visual is drawn 1`] = `
 {
   "1 図が 2 つ": "c371b85e9c44ef693c1535dd5f23fc87e31d5758a2296be61b95dc1b27e56ab6",
-  "2 表と図": "d9ffec071535e599ced803c2f7408c9f8763603f9e7aafd78c9e917dcc5d61a3",
+  "2 表と図": "3ece4e50240ffa98dc0eece8c20de035370d727801c1cdc801f61e5a5377a921",
   "3 col 本文｜図": "5e7933801f5ba05ee3a4d860d2b5bf961162399d745b35a72d733535da8583e7",
 }
 `;
@@ -58,7 +58,7 @@ exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnl
 exports[`#392 段 2 golden — 技術報告_スタンダード水色_TemplateOnly.pptx > HTML (SlideCard SSR = the preview): sha256, and every visual is drawn 1`] = `
 {
   "1 図が 2 つ": "cda06b64fd2d95485958571f6849a11d0c81320c675f5b463f0ee26ad7ac3e03",
-  "2 表と図": "946dba72f94ce63ba343fc9d4babc919a38fa854fa8af52ff84cc75242809b90",
+  "2 表と図": "6d82cd8ae99a8d78640e1cb5b14e145d50306d18af6c094ab830949ef0eea9ec",
   "3 col 本文｜図": "b9d9d39228658705442bf5741c323e731eee375f4c03b8b0d8e0028ff9546ea6",
 }
 `;
@@ -113,7 +113,7 @@ exports[`#392 段 2 golden — 技術報告_スタンダード水色_TemplateOnl
 exports[`#392 段 2 golden — 配布資料_公文書高密度_TemplateOnly.pptx > HTML (SlideCard SSR = the preview): sha256, and every visual is drawn 1`] = `
 {
   "1 図が 2 つ": "10cf6c0540642ab7b005b21f3d007b841941e6911890c6d041efec83ab8550ba",
-  "2 表と図": "849bf9228eeb7cedc10d32b2ca2fb0f73bf7b33effe39ec1ea146072fc4a0662",
+  "2 表と図": "8138684fe12063fee63e2cb95244f0bac3ad240d0928f9ea2045a3668506841b",
   "3 col 本文｜図": "e2f898c1acac12ddb5052759b0df78767a3fa49a4549b83329f5546d8dffcbbd",
 }
 `;
