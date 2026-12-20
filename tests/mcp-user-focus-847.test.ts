@@ -142,6 +142,16 @@ describe("#847 定型の依頼（MCP プロンプト）", () => {
     expect(text).toMatch(/聞/);
   });
 
+  it("#862: fix_selected_slides と review_deck は依頼メモを読み（list_request_memos）、片付けたら完了にする（resolve_request_memo）", async () => {
+    const solo = await connect();
+    for (const name of ["fix_selected_slides", "review_deck"]) {
+      const r = await solo.getPrompt({ name, arguments: {} });
+      const text = r.messages.map((m) => (m.content.type === "text" ? m.content.text : "")).join("\n");
+      expect(text, name).toContain("list_request_memos");
+      expect(text, name).toContain("resolve_request_memo");
+    }
+  });
+
   it("引数を省いても本文が返る（依頼文・指示は任意）", async () => {
     const solo = await connect();
     for (const name of NAMES) {

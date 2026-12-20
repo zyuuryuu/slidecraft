@@ -168,7 +168,8 @@ const card = (tpl: TemplateData, i: number) => {
   const layout = findSlideLayout(tpl, s, autoSelectLayout(s, i, goldenDeck.slides.length, buildCatalog(tpl)));
   return renderToStaticMarkup(
     <SlideCard slide={s} slideIndex={i} totalSlides={goldenDeck.slides.length} layout={layout} masterBgColor={tpl.masterBgColor}
-      masterDecorations={tpl.masterDecorations} masterStaticTexts={tpl.masterStaticTexts} scale={96} exportMode />,
+      masterDecorations={tpl.masterDecorations} masterStaticTexts={tpl.masterStaticTexts} masterBackgroundGradient={tpl.masterBackgroundGradient}
+      themeColors={tpl.themeColors} themeFonts={tpl.themeFonts} scale={96} exportMode />,
   );
 };
 
@@ -213,7 +214,7 @@ describe("診断（never-silent）", () => {
     expect(ids(`<!-- arrange: fill -->\n${SHORT}`)[0]).toEqual(["arrange-not-applied", expect.stringContaining("図・表がありません")]);
   });
   it("2 列のレイアウトに pin されていれば横並びにした旨を出す", () => {
-    expect(ids(`<!-- arrange: stack -->\n${SHORT}\n\n${DIAG}`, tech, "03_本文（2カラム）")[0]).toEqual(["arrange-not-applied", expect.stringContaining("横に並べました")]);
+    expect(ids(`<!-- arrange: stack -->\n${SHORT}\n\n${DIAG}`, tech, "Column.2Body.Equal")[0]).toEqual(["arrange-not-applied", expect.stringContaining("横に並べました")]);
   });
   it("本文が多く図の余白が無い stack は warn（黙って潰さない）", () => {
     const many = Array.from({ length: 14 }, (_, i) => `- 項目${i + 1}：説明の文章が入ります`).join("\n");

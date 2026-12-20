@@ -172,7 +172,7 @@ describe("#125 コーパス: ロール変化ゼロ（byte-identical の直接ゲ
   it("実テンプレ（型を潰した表紙）: ローダー経由で復元が発火し、subtitle が束縛される", async () => {
     // sanitize-twin: 出荷テンプレ 配布資料 の 00_表紙 から subTitle 型だけを剥ぐ（＝報告された病理の実物）。
     // ここがローダー配線（load 時に1回・ロール確定）の唯一の証拠——ユニットは復元関数を直接呼ぶため。
-    const src = readFileSync(resolve(__dirname, "../public/templates/slide/配布資料_公文書高密度_TemplateOnly.pptx"));
+    const src = readFileSync(resolve(__dirname, "fixtures/templates/配布資料_公文書高密度_旧手作り_TemplateOnly.pptx"));
     const zip = await JSZip.loadAsync(src);
     for (const n of Object.keys(zip.files).filter((x) => /ppt\/slideLayouts\/.*\.xml$/.test(x))) {
       const xml = await zip.files[n].async("string");

@@ -127,7 +127,7 @@ function embeddedFontsFor(deck: DeckIR, template: TemplateData, env: NodeJS.Proc
 
 /** The deck as the renderer sees it: derived slides materialized, catalog built — resolved ONCE per
  *  call so a whole-deck sheet doesn't redo it per slide. */
-function preparedDeck(session: Session) {
+export function preparedDeck(session: Session) {
   const { deck, template } = requireLoaded(session);
   const catalog = buildCatalog(template);
   return { prepared: materializeDerivedSlides(deck, catalog), template, catalog };
@@ -334,7 +334,7 @@ export interface SlideImage {
 
 /** Browser absence is a modeled, GUIDING error (screenshots are optional; the server keeps working
  *  without them) — ONE wording for get_slide_image and get_deck_image. */
-function requireBrowser(env: NodeJS.ProcessEnv): string {
+export function requireBrowser(env: NodeJS.ProcessEnv): string {
   const found = findBrowser(env);
   if (!found) {
     throw new GuardError(

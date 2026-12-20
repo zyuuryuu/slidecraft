@@ -13,6 +13,8 @@
  * tests/__snapshots__/visual-baseline-392.test.ts.snap を書き直す。sha256 の差分は、書き出した XML を実際に
  * 開いて読んでから更新すること。**#392 段 1 以降で変わってよいのは複数ビジュアルのスライドだけ**
  * （MULTI に列挙したタイトル）。単一ビジュアルのスライドの差分は不変条件（byte-identical）違反。
+ * #830: sha の隣の `structure` スナップショット（tests/pptx-structure-view.ts）が、何が変わったかを図形 1 行ずつで
+ * 示す。sha が落ちたらまずこの行差分を読み、意図した変化だけかを確かめてから -u すること。
  */
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync, readdirSync } from "fs";
@@ -27,6 +29,7 @@ import {
   bodyPlaceholders, nthBody, imagePlaceholder, visualOccupancy, visualCollisions, unboundVisuals,
 } from "../src/engine/visual-placement";
 import type { SlideIR } from "../src/engine/slide-schema";
+import { pptxStructureView } from "./pptx-structure-view";
 
 const ROOT = resolve(__dirname, "..");
 const TPL_DIR = resolve(ROOT, "public/templates/slide");
@@ -114,7 +117,10 @@ describe("#392 段 0: visual placement per shipped template (auto layout · ordi
 describe("#392 段 0: PPTX golden — slide XML / rels sha256 per shipped template", () => {
   for (const f of TEMPLATES) {
     it(f, async () => {
-      const zip = await JSZip.loadAsync(await generatePptx(deck, loaded[f]));
+      const bytes = await generatePptx(deck, loaded[f]);
+      const zip = await JSZip.loadAsync(bytes);
+      // #830: readable companion of the sha golden below — on a change, this diff names the shape that moved
+      expect(pptxStructureView(bytes)).toMatchSnapshot("structure");
       const out: Record<string, string> = {};
       for (let n = 1; n <= deck.slides.length; n++) {
         const title = titleOf(deck.slides[n - 1]);
@@ -129,7 +135,10 @@ describe("#392 段 0: PPTX golden — slide XML / rels sha256 per shipped templa
   // placeholder を占有するので、本文テキストは PPTX に描かれない（deck-diagnostics の visual-shadowed-content が報告）。
   // 表／図／コードは本文の隣で ordinal 2 に移る（#390）ので本文は残る。この差も固定しておく。
   it("body text beside an image is NOT drawn; beside a table/diagram/code it is (current behavior)", async () => {
-    const zip = await JSZip.loadAsync(await generatePptx(deck, loaded["技術報告_スタンダード水色_TemplateOnly.pptx"])); // 名前で指す（#595 で並びが変わった）
+    // 画像の枠を持たない手作りテンプレでの挙動。#841 で同梱の技術報告は生成テンプレ（Media.1Body+1Image あり）に
+    // 作り直したので、手作り版の fixture で固定し続ける（同梱版で本文が残ることは下の it で固定）。
+    const legacy = await loadTemplate(readFileSync(resolve(__dirname, "fixtures/templates/技術報告_スタンダード水色_旧手作り_TemplateOnly.pptx")));
+    const zip = await JSZip.loadAsync(await generatePptx(deck, legacy));
     const xmlOf = async (title: string) =>
       zip.file(`ppt/slides/slide${deck.slides.findIndex((s) => titleOf(s) === title) + 1}.xml`)!.async("string");
     expect(await xmlOf("画像の属性つき")).not.toContain("本文の箇条");
@@ -139,5 +148,12 @@ describe("#392 段 0: PPTX golden — slide XML / rels sha256 per shipped templa
     expect(await xmlOf("本文と表")).toContain("表の説明");
     expect(await xmlOf("本文とコード")).toContain("コードの説明");
     expect(await xmlOf("col 本文｜図")).toContain("左カラムの本文");
+  });
+
+  it("#841: 画像の枠を持つ同梱の技術報告では、画像の隣の本文も描かれる", async () => {
+    const zip = await JSZip.loadAsync(await generatePptx(deck, loaded["技術報告_スタンダード水色_TemplateOnly.pptx"]));
+    const xmlOf = async (title: string) =>
+      zip.file(`ppt/slides/slide${deck.slides.findIndex((s) => titleOf(s) === title) + 1}.xml`)!.async("string");
+    expect(await xmlOf("画像の属性つき")).toContain("本文の箇条");
   });
 });

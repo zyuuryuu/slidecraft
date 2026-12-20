@@ -71,7 +71,14 @@ const HOT_CHAR_LIMIT = 7999;
 // #847（ADR-0042 D3「選択の共有」）: GUI 専用 report_focus と協働の get_user_focus を追加・意図したツール面の拡張。
 // AI の tools/list に増えるのは get_user_focus 1 本（引数なし・説明文 1 文）。全体 20,629 → 21,178 字（+549、うち
 // report_focus の inputSchema が約 250 字）。宣言して上限を実測値に更新。
-const ALL_CHAR_LIMIT = 21178;
+// #862（ADR-0042 D3「依頼メモ」）: GUI 専用 add/remove_request_memo と協働の list/resolve_request_memo を追加・意図した
+// ツール面の拡張。AI の tools/list に増えるのは list/resolve の 2 本。全体 21,178 → 22,434 字（+1,256）。宣言して更新。
+// ADR-0042 D4（AI の変更の一覧と取り消し）: GUI 専用 list/get/revert_ai_change を追加・意図したツール面の拡張。AI の
+// tools/list は増えない（GUI 専用）。全体 22,434 → 23,341 字（+907）。宣言して更新。
+// #858 段 3（get_image_grid / snap_mark 追加・意図したツール面の拡張。説明文は 1 句、引数の説明は prefer だけに
+// 絞り、使い方は docs/mcp-server.md と執筆ガイドへ）で全体 23,341 → 24,453 字（+1,112 字・うち約 400 字は SDK の固定部分）。
+// ホット 16 本は不変。宣言して上限を実測値に更新。
+const ALL_CHAR_LIMIT = 24453;
 
 type Tool = { name: string; description?: string; inputSchema: Record<string, unknown> };
 type CallRes = { content: Array<{ text?: string }>; isError?: boolean };

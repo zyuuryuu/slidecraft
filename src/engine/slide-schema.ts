@@ -93,6 +93,7 @@ export type PlaceholderContent = z.infer<typeof PlaceholderContentSchema>;
 export const DiagramBlockSchema = z.object({
   yaml: z.string(), // raw YAML for DiagramSpec (type: "diagram")
   placeholderIdx: z.string(), // which placeholder to replace with diagram
+  marks: z.array(z.lazy(() => FigureMarkSchema)).optional(), // #858: red circle / box over nodes; absent = none
 });
 
 export type DiagramBlock = z.infer<typeof DiagramBlockSchema>;
@@ -101,6 +102,7 @@ export const MermaidBlockSchema = z.object({
   mermaid: z.string(), // raw Mermaid syntax
   placeholderIdx: z.string(),
   svgCache: z.string().optional(), // pre-rendered SVG (set by UI before PPTX generation)
+  marks: z.array(z.lazy(() => FigureMarkSchema)).optional(), // #858: over nodes of a native-convertible type
 });
 
 export type MermaidBlock = z.infer<typeof MermaidBlockSchema>;
@@ -111,6 +113,7 @@ export const TableBlockSchema = z.object({
   rows: z.array(z.array(z.string())), // [ [h1,h2], [a,b], ... ] — first row is the header when `header`
   header: z.boolean().default(true),
   placeholderIdx: z.string().default("1"), // which BODY region the table fills
+  marks: z.array(z.lazy(() => FigureMarkSchema)).optional(), // #858: red circle / box over cells; absent = none
 });
 
 export type TableBlock = z.infer<typeof TableBlockSchema>;
@@ -148,6 +151,35 @@ export function isSafeImageSrc(src: string): boolean {
   return /^data:image\//i.test(src) && src.length <= MAX_IMAGE_DATA_URI;
 }
 
+// ── Emphasis marks over a figure (#858, ADR-0044 D3) ──
+
+// A red circle / box drawn OVER a figure, written `<!-- mark: … -->` right after the figure (figure-marks.ts).
+// It says WHERE in one of two ways, never both:
+//  - by TARGET: a table cell (`cell=3,2`, a range `cell=2,1:2,3`, or the cell's text `cell="売上"`), or a
+//    diagram node (`node=db`) — placed from the same geometry the figure is drawn with, so it cannot drift;
+//  - by PERCENT of the box the figure is actually drawn in (an image's fitted rect): x/y/w/h, so it keeps
+//    pointing at the same spot when the template or box size changes.
+export const MarkCellSchema = z.object({
+  row: z.number().int().min(1), // 1-based, the header row is row 1
+  col: z.number().int().min(1),
+  row2: z.number().int().min(1).optional(), // inclusive range end
+  col2: z.number().int().min(1).optional(),
+});
+export const FigureMarkSchema = z.object({
+  shape: z.enum(["circle", "rect"]),
+  x: z.number().optional(), // left, % of the figure's drawn width
+  y: z.number().optional(), // top, % of its drawn height
+  w: z.number().positive().optional(),
+  h: z.number().positive().optional(),
+  cell: MarkCellSchema.optional(), // a table cell / range by position
+  text: z.string().optional(), // a table cell by its text
+  node: z.string().optional(), // a diagram node by its id
+  label: z.string().optional(), // short note in a chip beside the mark, with an arrow to it
+}).refine((m) => [m.x, m.y, m.w, m.h].every((v) => v !== undefined) !== !!(m.cell || m.text !== undefined || m.node), {
+  message: "mark は位置（x/y/w/h の 4 つ）か対象（cell / text / node）のどちらか一方で指定します",
+});
+export type FigureMark = z.infer<typeof FigureMarkSchema>;
+
 export const ImageBlockSchema = z.object({
   // data URI (data:image/…;base64,…) — self-contained so the deck stays portable AND an untrusted
   // string can't inject an active-content src into <img> / exported HTML (M6, ADR-0016 addendum).
@@ -161,6 +193,8 @@ export const ImageBlockSchema = z.object({
   // spTree — NOT the slide background <p:bg>) so existing text/figures stay on top and aren't replaced.
   // Absent/false = a body figure that occupies its placeholder (the default). Defaults to the full slide.
   behind: z.boolean().optional(),
+  // #858: emphasis marks over the (body) image. Absent = none, so existing decks stay byte-identical.
+  marks: z.array(FigureMarkSchema).optional(),
 });
 
 export type ImageBlock = z.infer<typeof ImageBlockSchema>;

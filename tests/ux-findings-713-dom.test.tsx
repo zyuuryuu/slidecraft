@@ -20,7 +20,7 @@ const ai = {
   canGenerate: () => true, generate: noop, generateBest: noop, retry: noop, reset: noop, cancel: noop, cancelTask: noop, clearTasks: noop,
 } as unknown as AiGeneration;
 const panel = (currentSlideMd?: string): ReactElement => (
-  <AiPanel onClose={noop} ai={ai} onApplySlide={noop} onOpenDraft={noop} currentSlideMd={currentSlideMd} activeSlideNum={1} />
+  <AiPanel ai={ai} onApplySlide={noop} onOpenDraft={noop} currentSlideMd={currentSlideMd} activeSlideNum={1} />
 );
 
 beforeAll(async () => {

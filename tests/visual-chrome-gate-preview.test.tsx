@@ -17,7 +17,7 @@ import { loadTemplate, findLayout, type TemplateData } from "../src/engine/templ
 import { bodyPlaceholders } from "../src/engine/visual-placement";
 import type { SlideIR } from "../src/engine/slide-schema";
 
-const KOUBUN = resolve(__dirname, "../public/templates/slide/配布資料_公文書高密度_TemplateOnly.pptx");
+const KOUBUN = resolve(__dirname, "fixtures/templates/配布資料_公文書高密度_旧手作り_TemplateOnly.pptx");
 const DIAG = "type: flowchart\ndirection: TB\nnodes:\n  - id: a\n    label: 入力\n  - id: b\n    label: 出力\nedges:\n  - from: a\n    to: b\n";
 
 describe("#124 プレビュー: chrome ゲート後も export と一致する", () => {

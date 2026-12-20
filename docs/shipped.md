@@ -70,6 +70,7 @@
 
 ## 内蔵AI（llamafile）
 
+- **AI 接続設定を簡素化（上級者向けは「詳細」1 つに）** — 候補数・Base URL の手入力・ローカル限定を LocalOnlyToggle の折りたたみにまとめ、Base URL は Custom とモデル一覧の取得失敗時だけ見せる。新しい設定は足さない（ADR-0042 D1） （#823・PR #882・2026-12-19）
 - **内蔵オフライン AI ランタイム＋環境適応モデルティア** — llamafile サイドカー（local_ai.rs：free-port spawn＋/health poll＋crash-fast＋async）を desktop 既定 provider に、重みは pinned-URL＋SHA256 自動DL（一致時のみ atomic rename）、model_tier.rs が RAM/コアを probe し phi-3.5-mini / granite-4.1-8b を選択、`stage-llamafile.mjs` で env-free 配布 （ADR-0017・2026-07）
 - **編集出力サニタイザ floor ＋ tier 既定モデル配線** — 小モデル向け出力 floor と環境適応モデル選択ポリシー（core）を tier 既定に配線 （PR #68・2026-07-05）
 - **起動タイムアウト修正＋ローカルモデル限定トグル退避** — オフライン AI 起動タイムアウトを修正、ローカルモデル限定トグルを上級設定へ退避 （PR #67・2026-07-05）
@@ -100,6 +101,7 @@
 
 ## テンプレ・マスター
 
+- **`body-box-overflow`（warn）＋締めレイアウト 06_まとめ の本文枠の順序修正: 締めの箇条書きが 1 行の見出し枠で欠けていた** — v0.6.0 UAT で発見。技術報告・マガジン・配布資料の `06_まとめ` は本文枠の idx が「1＝1 行の見出し枠・2＝箇条書きの本文枠・4＝Next Action」で、本文は idx の小さい本文枠から入るため「# 次のステップ」＋箇条書き 2 行の 2 行目が欠けた。`body-overflow` はテンプレ全体で 1 つの本文枠（18 行）で測るので無言だった。(1) `scripts/fix-closing-body-order.ts` で idx を 1＝本文枠・2＝Next Action・4＝見出し枠に付け替え（汎用 `Closing.1Steps.Single+1Notes` と同じ並び・見本 fixture の締めスライドも同じ表で付け替え・冪等）。(2) 新ルール `body-box-overflow`（`body-box-fit.ts`）: 本文が実際に入る枠（export と同じ `slideBindingPlan`・R8）の行数見積り（catalog の charsPerLine/maxLines・`paragraphLines`）を超えたら warn。グループのスライドと 1 行未満と見積もる枠は対象外（同梱サンプル × 出荷テンプレで小さな番号枠・値枠に 60 件の誤検知を実測したため）、`body-overflow` が出たスライドには重ねない。残る 3 件はマガジン 10_画像３連 の実際の欠け（#836） （#820・2026-12-19）
 - **出荷テンプレ 3 種の lstStyle の段の並びを規格順に直す（PowerPoint の修復ダイアログ対策）** — 技術報告・マガジン・公文書の 5 レイアウト 9 枠で `<a:lstStyle>` の子が `lvl2…lvl9, lvl1` の規格外の並びだったのを、in-place パッチ `scripts/fix-lststyle-order.ts`（#449／#599 と同方式・安定ソート・冪等・子の間に空白があれば throw）で `defPPr, lvl1〜9, extLst` に。並べ替え以外は byte-identical（30 part・54 lstStyle）、`loadTemplate` は `shapeXml` の並び以外完全一致、golden（layout-pick／augment／LEGACY_DIGEST）不変、LibreOffice 13 ページ差分画素 0。取り込み試験用の `報告書テンプレート_*` と `p14:creationId` の重複は触らない。PowerPoint での修復ダイアログ確認は次回 Windows 実機確認 （#604・PR #768・2026-11-24）
 - **Pitch に `KPI.3Value.Equal` を採用し、KPI 3 つを 2×2 格子でなく 3 列に置く** — Pitch × manuscript-07 の KPI 3 つが `KPI.4Value.Grid` に置かれ右下が空いていた。原因は採用一覧の欠落（選択経路は枠数一致を既に最優先）。採用一覧に 1 行足して出荷テンプレと全レイアウト見本を再生成（旧レイアウトは番号がずれるだけで byte-identical、Executive／Campaign・内蔵 3 本は不変）。manuscript-06 の 5 枚目（KPI 3 つ）も同じく 3 列に。KPI 4 つ・5 つの選択は不変 （#719・PR #755・2026-11-24）
 - **manuscript-05（Pitch）の締めで連絡先を連絡先の枠に** — 「次のステップ」の連絡先が CTA の箇条書き 3 行目に出ていたのを、原稿を `<!-- col -->` で CTA 側と連絡先側に分けて `Closing.1CTA+1Contact` の `Contact.Bottom` に置く。エンジンは無変更・golden の差分は最終スライドだけ。テンプレ無し round-trip で素の col が落ちる別件は #747 （#693・PR #744・2026-11-24）
@@ -178,6 +180,9 @@
 
 ## スライド編集・画像
 
+- **画像・表・図の一部を赤丸・赤枠で示す `<!-- mark -->`** — 表は `cell=行,列`／範囲／`cell="文字"`、図は `node=id` の対象指定（位置は `table-layout.tableCellRects`・`diagram-painter.diagramNodeBoxes` から＝描画と同じ計算）、画像は描かれた範囲に対する %。ラベルは他のセル文字・ノード・印を避けて置く。PowerPoint では動かせる楕円・角丸枠・矢印・ラベル。共有 painter `figure-marks-layout.ts`、診断 `mark-target-missing`／`mark-dropped`／`mark-outside-figure`／`mark-label-outside`（ADR-0044 D3／PR #864／2026-12-19）
+- **layout ブロック（` ```layout `）＝本文枠の中に HTML/CSS の安全な部分集合でカード・アイコンの並びを組む** — `div`/`h1-3`/`p`/`icon` と flex・grid などの CSS の部分集合を、自前の小さな solver で決定論的に配置し、共有 painter でプレビュー（SVG）と PPTX（角丸矩形・テキスト・lucide アイコンの custGeom）に同じ箱から描く。色はテーマの値だけ・書体はテーマの見出し/本文。部分集合の外・はみ出し・小さい文字・低コントラストは `get_deck_issues` の `layout-block-unsupported`／`layout-block-fit` で返す。既存フェンス（コード図の `lang`）に相乗りし SlideIR 不変・新しい依存なし。画像（`<img>`＝Markdown 画像と同じ data URI の関門・`fitImageInBox` の切り抜き・円形/角丸、PPTX は slide の media に埋め込み）と簡単な `<svg>`（図形ごとに custGeom）も同じ painter で描く。見出し・段落の中の `<strong>`/`<em>`/`<span style="color…">` は 1 段落内の書式違いの run になる。色はテーマ色の参照（`schemeClr`＋`lumMod`/`lumOff`）で出し、プレビューは PowerPoint の明るさ計算で再現する。段落は PowerPoint の 1 段落（折り返しは PowerPoint、プレビューは見積もりの行） （ADR-0044・#854・#856・#857・#880・#881・2026-12-19）
+
 - **テキストだけの編集で画像（1 枚）が告知なしに消えるのを直す（省略＝引き継ぎに画像を加える）** — MCP `set_slide_markdown`／GUI `reconcileSlideEdit` は図・表・コードを「編集側に無ければ旧スライドから引き継ぐ」（#220 B3）が画像だけ対象外で、AI 編集の出力が data URI を省くと画像が黙って消えていた。引き継ぐ種類の一覧を `CARRIED_KINDS`（`slide-figure-edit.ts`）の 1 か所にし（R8。以前は `carryOmittedBlocks` の列挙と `CARRIED` の 2 か所）、`carryOmittedVisuals` がビジュアル 1 つ以下なら単数フィールド、2 つ以上なら `carryFigures` で引き継ぐ。編集側の画像が正・背面画像も同じ規則（編集側の背面画像があれば旧の本文画像は引き継がない）。MCP ≡ GUI の一致テスト 13 件。テキスト編集で画像を消すことはできなくなる（消す経路は GUI の画像削除・図一覧の削除） （#665・PR #753・2026-11-24）
 - **最背面（`behind=1`）画像もプレビュー上で直接ドラッグ／リサイズ** — 編集 chrome（枠線＋角ハンドル）だけを最前面 overlay に描き、画像本体は最背面のまま。枠線の帯で移動・角で拡縮し、前面画像と同じジェスチャ経路（`image-gesture.ts`）と同じ編集幾何（`imageEditGeometry`・フォームの数値入力と一致テスト）を使う（R8）。前面画像の markup は byte-identical。e2e 1 本追加 （#122・PR #571・2026-11-07）
 - **便利スライド生成メニュー＝目次 live/static（ADR-0034）** — GUI から「既存コンテンツから便利スライドを生成」する枠を新設。目次を **live**（`derived:"toc"`・章に自動追随・直接編集不可）か **static**（章から1回焼いた普通の編集可能スライド・「作り直す」で明示再生成）で選んで挿入。導出は `tocPlaceholders`（scanSections/tocParagraphs）の単一経路を両モードが再利用（R8）。schema 非変更（live=既存 derived・static=通常スライド）。ADR-0032 D2 の「生成却下」をモード選択で解消（ADR-0034） （#277・PR #280・2026-07-20）
@@ -193,6 +198,7 @@
 
 ## 協働・MCP
 
+- **協働の接続を「接続先を選んで主ボタン 1 つ」に（部品 ConnectTargetPicker）** — Claude（Code／Desktop を claude の有無と OS で出し分け）・GitHub Copilot（`copilot mcp add`）・VS Code + Copilot（共通の `~/.copilot/mcp-config.json`・Local ハーネスの `servers` 形式は使わない）・Cursor（Grok Build の install link・opener の許可リストに追加）。登録内容はどれも `serverArgv` の同じ起動を指す（R8）。手で貼る文字列・HTTP 直結・許可の一覧は「詳細」へ。ADR-0042 の未接続の顔でも同じ部品を使う （#823・PR #879・2026-12-19）
 - **MCP／GUI の AI 編集で、op の系統を混ぜた JSON 配列を拒否する（本文の全文差し替えにしない）** — `set_slide_markdown` と GUI の AI 編集に、op の系統を 2 つ以上混ぜた配列（例: setField と図 ops）を渡すと、`route:"fallback"` で配列の文字列がそのままスライド本文に入っていた。`src/engine/slide-edit-route.ts` の `mixedOpsNotice` 1 か所で判定し、`outcome:"reject"`・`code:"invalid-argument"` で本文を変えずに理由を返す（MCP と GUI の一致テスト）。1 系統の中で形式が不正な配列は従来どおり全文フォールバック（拒否へ広げるかは #776）。ADR-0019 に Addendum （#764・PR #771・2026-11-25）
 - **協働パネルを「状態＋停止」と「接続の設定（初回だけ）」の 2 層に・協働中に止まっているものを通知枠に 1 行** — 上の層は状態 1 行（協働中／AI 待ち・許可したクライアント・承認待ち N 件）と停止だけ。登録の手順・`.mcpb`・接続テスト・HTTP 直結・許可の一覧は shadcn/ui の Collapsible に畳み、一度もつないでいなければ開く（記憶は `ai-settings-fold` と同じ規則）。協働中は NoticeSlot に「止まっているもの・理由・停止まで解けない」の 1 行と［停止］（承認待ちの帯とは同じ枠で切り替え）。ロックの範囲は不変。UX 予算の i18n 凍結 CollabPanel 2 → 1。ロックの範囲の見直しは #774 （#689・PR #773・2026-12-15）
 - **MCP 第 4 バッチの残所見 5 件** — ops 語彙（setField／setCell／図 ops／design intent）を MCP エージェントへ案内する経路は bootstrap の `toolNotes.slideEdit`（#513 で決めた `TOOL_NOTES` の置き場。`set_slide_markdown` の説明文が既に「書式は bootstrap」を指す）に 1 本、engine の 4 スキーマの全 op 名を含む一致テストで固定（R8）。`marker-layout-missing` の説明を statement／quote／section の 3 役に。`docs/mcp-server.md` に `skipped` は数（`apply_design_intent` は配列）・```json フェンス受理・`route:"markdown"`＋`outcome:"reject"` の意味を追記。ツール説明文・スキーマ・ratchet は不変。op の系統を混ぜた配列が fallback で本文を差し替える件は #764 （#714・PR #763・2026-11-24）
@@ -264,6 +270,7 @@
 
 ## UX・配布
 
+- **上部バーのファイルのボタン名を「📁 ファイル」に戻す** — v0.6.0 の「開く・保存・書き出し」を UAT のユーザ所見で戻し（en「📁 File」）、中身（開く・保存・書き出す）は BarTip の説明に。辞書の値だけ変えキー名・メニュー・常設ボタン数は不変、e2e は `getByRole` の語だけ置換（ユーザ承認） （#821・PR #834・2026-12-19）
 - **UX 予算にセグメント行 1 行の選択肢数 ≤ 4（Hick）を追加・probes の splice ガード** — 言語 2・配色 3・HTML 遷移 4・便利スライドのモード 2 の現在値を上限に固定（上げない）。既存の予算値・凍結リスト・記号許可リストは不変。`docs/design/ux-principles.md` §3・§7 に追記 （#716・PR #761・2026-11-24）
 - **Claude のキー検証の残所見 3 件（失敗結果をキャッシュしない・ローカル限定を明示状態に・hint を辞書経由に）** — 通信不可・5xx・429 の結果もキーごとにキャッシュされ回線復帰後も赤のままだったのを、確定的な結果（2xx・401・403）だけキャッシュ（`cacheKeyAfter`・エラー文の読み取りは `verificationFailure` 1 か所）。ローカルモデル限定は i18n 文字列の番兵でなく `modelsSkipped:"local"` の明示状態で `computeConnection` に渡し、「接続できません」と言わず warn で「クラウドへの接続確認はしません」。Claude 枝の hint は `checkEndpointHint` 経由、重複キー `checkModelName` を削除、枝末尾の複製をヘルパに。確認中は skipped より「確認中」が勝つ。`tests/ai-claude-key-verify-691.test.ts` は無修正で緑 （#712・PR #759・2026-11-24）
 - **上部バーの最小幅 — 狭い窓では 🎨 を「🎨 ▾」だけにし、アクセシブルネームは残す（B 案・ユーザ裁定）** — 約 690px 未満で 🎨 と ✨ AI が重なり、740px（en）で名前が 1 文字だけになっていた。🎨 を size container で包み、残り幅が 96px（1 文字＋省略記号ぶん）未満なら名前を隠す（言語と ✨ AI の状態で残り幅が変わるため viewport でなく container query）。`aria-label`「テンプレート：<名前>」（辞書キー）を全幅に付け、860px 未満で前置きが落ちる件も解消。B 案だけでは 640px に 66〜75px 足りないため 760px 未満ではロゴ文字「SlideCraft」を読み上げ専用に（操作要素でない・隠れる順は前置き → ロゴ文字 → 名前で再出現なし）。Tauri の `minWidth` は採らない。640／700px × ja／en の e2e で固定。協働中の下限は #750 （#741・PR #751・2026-11-24）

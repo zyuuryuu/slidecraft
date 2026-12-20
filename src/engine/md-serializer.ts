@@ -31,7 +31,12 @@ export type { SerializeTemplate } from "./md-serializer-plan";
  *  (e.g. an AI's `new_project`, whose `meta.templateName` is empty), instead of a bare "Untitled". */
 export function deckTitle(deck: DeckIR | null): string | undefined {
   const slide = deck?.slides[0];
-  if (!slide) return undefined;
+  return slide ? slideTitle(slide) : undefined;
+}
+
+/** One slide's display title (same rule as deckTitle — R8: deckTitle is this applied to slide 0). #862: the
+ *  request-memo anchor remembers it so a memo whose slide vanished can still say which slide it was. */
+export function slideTitle(slide: SlideIR): string | undefined {
   const raw = getPlaceholderText(slide, TITLE_NS.title) ?? getPlaceholderText(slide, CONTENT_NS.title);
   return raw?.split("\n").map((l) => l.trim()).find((l) => l.length > 0) || undefined;
 }
