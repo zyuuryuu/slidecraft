@@ -31,8 +31,8 @@ const bytesOf = (f: string) => new Uint8Array(readFileSync(resolve(DIR, f)));
 
 const MIDNIGHT = "Midnight_Executive_30_TemplateOnly.pptx";
 const KOBUN = "配布資料_公文書高密度_全レイアウト見本.pptx";
-const MAGAZINE = "ビジュアルデッキ_マガジン_全レイアウト見本.pptx";
-const TECH = "技術報告_スタンダード水色_全レイアウト見本.pptx";
+const MAGAZINE = "ビジュアルデッキ_マガジン_旧手作り_全レイアウト見本.pptx";
+const TECH = "技術報告_スタンダード水色_旧手作り_全レイアウト見本.pptx";
 
 // Expected per fixture (Issue #568 段 1 の実測表＋推奨 2/3）: base layout and which N get synthesized.
 const CASES: Array<{ file: string; base: string; add: number[] }> = [

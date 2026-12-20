@@ -33,7 +33,7 @@ import { writeTemplate, MIDNIGHT_PALETTE } from "../src/engine/template-writer";
 import type { DeckIR, SlideIR } from "../src/engine/slide-schema";
 
 const MIDNIGHT = resolve(__dirname, "fixtures/templates/Midnight_Executive_30_TemplateOnly.pptx");
-const GIJUTSU = resolve(__dirname, "../public/templates/slide/技術報告_スタンダード水色_TemplateOnly.pptx");
+const GIJUTSU = resolve(__dirname, "fixtures/templates/技術報告_スタンダード水色_旧手作り_TemplateOnly.pptx");
 const GIJUTSU_BODY = "02_本文（1カラム）"; // title at y=0.42in — room above it for a one-line kicker
 
 const KICKER_MD = "# コスト構造の内訳\n\n- 人件費が 6 割\n- 外注費が増加\n\nKicker: SECTION 02 · コスト分析";

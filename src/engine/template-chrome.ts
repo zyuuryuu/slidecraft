@@ -85,7 +85,7 @@ function sidebar(def: LayoutDef): LayoutDef {
     return isContent(p) ? mapContent(p, l, 1.0, 6.95, PANEL_W + 0.45, SLIDE_W - 0.45) : p;
   });
   const decos: LayoutDecoDef[] = [
-    { x: 0, y: 0, w: PANEL_W, h: SLIDE_H, color: "background" }, // 左の色帯
+    { x: 0, y: 0, w: PANEL_W, h: SLIDE_H, color: "background", kind: "panel" }, // 左の色帯
     { x: 0.45, y: 2.6, w: 0.6, h: 0.08, color: "accent" }, // 見出しの上のアクセント
     ...(def.decos ?? []),
   ];
@@ -121,7 +121,7 @@ function card(def: LayoutDef): LayoutDef {
   const cards = boxes.map((c): LayoutDecoDef => {
     const x = Math.max(0.1, c.x - CARD_PAD);
     const y = Math.max(0.1, c.y - CARD_PAD);
-    return { x, y, w: Math.min(SLIDE_W - 0.1, c.x + c.w + CARD_PAD) - x, h: Math.min(SLIDE_H - 0.1, c.y + c.h + CARD_PAD) - y, color: "canvas", radius: 0.12 };
+    return { x, y, w: Math.min(SLIDE_W - 0.1, c.x + c.w + CARD_PAD) - x, h: Math.min(SLIDE_H - 0.1, c.y + c.h + CARD_PAD) - y, color: "canvas", radius: 0.12, kind: "card" };
   });
   return { ...def, noBand: true, bg: "background", placeholders, decos: [...cards, ...(def.decos ?? [])] };
 }
