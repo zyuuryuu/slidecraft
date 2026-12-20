@@ -8,6 +8,7 @@ import JSZip from "jszip";
 import { readZip } from "../scripts/visual-check/lib/zip.mjs";
 import { extractDeck } from "../scripts/visual-check/lib/pptx-structure.mjs";
 import { checkDeck, diffDecks, formatDeck, estimateTextHeight } from "../scripts/visual-check/lib/pptx-checks.mjs";
+import { contrast } from "../scripts/visual-check/lib/pptx-color.mjs";
 import { maskToRegions, cropLayout } from "../scripts/visual-check/lib/regions.mjs";
 import { imageTokens, textTokens } from "../scripts/visual-check/lib/tokens.mjs";
 import { lineDiff } from "../scripts/visual-check/lib/ui-structure.mjs";
@@ -25,13 +26,16 @@ const sp = (id: number, name: string, body: string, opts: { ph?: string; box?: s
   `<p:txBody><a:bodyPr/><a:p>${body ? `<a:r><a:rPr lang="ja-JP"${opts.sz ? ` sz="${opts.sz * 100}"` : ""}/><a:t>${body}</a:t></a:r>` : ""}</a:p></p:txBody></p:sp>`;
 
 /** A 1-slide deck: title inherits its box from the layout; a scaled group holds a 6pt label. */
-async function makeDeck(slideBody: string): Promise<Uint8Array> {
+async function makeDeck(slideBody: string, bg?: string, layoutTitleLst?: string): Promise<Uint8Array> {
   const z = new JSZip();
   z.file("ppt/presentation.xml", `<p:presentation ${NS}><p:sldIdLst><p:sldId id="256" r:id="rId1"/></p:sldIdLst><p:sldSz cx="${13.33 * EMU}" cy="${7.5 * EMU}"/></p:presentation>`);
   z.file("ppt/_rels/presentation.xml.rels", rels(rel("rId1", "slide", "slides/slide1.xml")));
-  z.file("ppt/slides/slide1.xml", `<p:sld ${NS}><p:cSld><p:spTree>${slideBody}</p:spTree></p:cSld></p:sld>`);
+  const bgXml = bg ? `<p:bg><p:bgPr><a:solidFill><a:srgbClr val="${bg}"/></a:solidFill></p:bgPr></p:bg>` : "";
+  z.file("ppt/slides/slide1.xml", `<p:sld ${NS}><p:cSld>${bgXml}<p:spTree>${slideBody}</p:spTree></p:cSld></p:sld>`);
   z.file("ppt/slides/_rels/slide1.xml.rels", rels(rel("rId1", "slideLayout", "../slideLayouts/slideLayout1.xml")));
-  z.file("ppt/slideLayouts/slideLayout1.xml", `<p:sldLayout ${NS}><p:cSld name="Title Only"><p:spTree>${sp(2, "Title", "", { ph: '<p:ph type="title"/>', box: xfrm(0.5, 0.3, 12, 1) })}</p:spTree></p:cSld></p:sldLayout>`);
+  let title = sp(2, "Title", "", { ph: '<p:ph type="title"/>', box: xfrm(0.5, 0.3, 12, 1) });
+  if (layoutTitleLst) title = title.replace("<a:bodyPr/>", `<a:bodyPr/><a:lstStyle>${layoutTitleLst}</a:lstStyle>`);
+  z.file("ppt/slideLayouts/slideLayout1.xml", `<p:sldLayout ${NS}><p:cSld name="Title Only"><p:spTree>${title}</p:spTree></p:cSld></p:sldLayout>`);
   z.file("ppt/slideLayouts/_rels/slideLayout1.xml.rels", rels());
   return z.generateAsync({ type: "uint8array" });
 }
@@ -97,6 +101,62 @@ describe("PPTX structure (tier 1)", () => {
 
   it("estimateTextHeight grows with wrapped lines", () => {
     expect(estimateTextHeight("あ".repeat(10), 18, 6)).toBeLessThan(estimateTextHeight("あ".repeat(100), 18, 6));
+  });
+});
+
+describe("PPTX rules added by the template × sample sweep (#830)", () => {
+  const colored = (id: number, name: string, text: string, color: string, box: string, extra = "") =>
+    `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${name}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${box}${extra}</p:spPr>` +
+    `<p:txBody><a:bodyPr/><a:p><a:r><a:rPr sz="1400"><a:solidFill><a:srgbClr val="${color}"/></a:solidFill></a:rPr><a:t>${text}</a:t></a:r></a:p></p:txBody></p:sp>`;
+
+  it("WCAG contrast: black/white 21:1, same colour 1:1", () => {
+    expect(contrast("000000", "FFFFFF")).toBeCloseTo(21, 0);
+    expect(contrast("1E293B", "1E293B")).toBeCloseTo(1, 5);
+  });
+
+  it("LOW_CONTRAST: dark text on a dark slide background is flagged; on its own light fill it is not", async () => {
+    const deck = extractDeck(await makeDeck(
+      colored(3, "edge label", "取込", "1E293B", xfrm(1, 1, 1, 0.3)) +
+      colored(4, "node", "処理", "1E293B", xfrm(3, 1, 2, 1), '<a:solidFill><a:srgbClr val="F1F5F9"/></a:solidFill>'),
+      "111C3D",
+    ));
+    const f = checkDeck(deck).filter((x: { rule: string }) => x.rule === "LOW_CONTRAST");
+    expect(f).toHaveLength(1);
+    expect(f[0].msg).toContain('1 text shape(s) below 3:1, worst #3 "edge label" 1E293B on 111C3D');
+  });
+
+  it("LOW_CONTRAST stays silent when the background is not a solid colour", async () => {
+    const deck = extractDeck(await makeDeck(colored(3, "t", "x", "1E293B", xfrm(1, 1, 1, 0.3))));
+    deck.slides[0].background = null; // e.g. a gradient / picture background
+    expect(checkDeck(deck).some((x: { rule: string }) => x.rule === "LOW_CONTRAST")).toBe(false);
+  });
+
+  it("TEXT_OVERFLOW_EST uses the shape's own text insets", async () => {
+    const box = (ins: string) =>
+      `<p:sp><p:nvSpPr><p:cNvPr id="3" name="label"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${xfrm(1, 1, 0.4, 0.22)}</p:spPr>` +
+      `<p:txBody><a:bodyPr wrap="square"${ins}/><a:p><a:r><a:rPr sz="900"/><a:t>HTTPS</a:t></a:r></a:p></p:txBody></p:sp>`;
+    const rules = async (ins: string) => checkDeck(extractDeck(await makeDeck(box(ins)))).map((x: { rule: string }) => x.rule);
+    expect(await rules("")).toContain("TEXT_OVERFLOW_EST"); // default insets leave 0.2in for 5 chars → wraps
+    expect(await rules(' lIns="0" rIns="0" tIns="0" bIns="0"')).not.toContain("TEXT_OVERFLOW_EST");
+  });
+
+  it("a placeholder without its own size takes the layout's size (baseSize) for TEXT_OVERFLOW_EST", async () => {
+    // 3 lines at the layout's 40pt cannot fit 0.5in; the slide XML carries no sz at all
+    const body = sp(3, "Title", "一行目</a:t></a:r></a:p><a:p><a:r><a:t>二行目</a:t></a:r></a:p><a:p><a:r><a:t>三行目", { ph: '<p:ph type="title"/>', box: xfrm(0.5, 0.3, 12, 0.5) });
+    const deck = extractDeck(await makeDeck(body, undefined, '<a:lvl1pPr><a:defRPr sz="4000"/></a:lvl1pPr>'));
+    expect(deck.slides[0].shapes[0]).toMatchObject({ sizes: [], baseSize: 40 });
+    expect(checkDeck(deck).map((x: { rule: string }) => x.rule)).toContain("TEXT_OVERFLOW_EST");
+    // defPPr (all levels) counts too — the bundled templates' footers declare their size this way
+    const small = extractDeck(await makeDeck(body, undefined, '<a:defPPr><a:defRPr sz="1100"/></a:defPPr>'));
+    expect(small.slides[0].shapes[0].baseSize).toBe(11);
+    // without a known size the rule stays silent (no guess)
+    expect(checkDeck(extractDeck(await makeDeck(body))).map((x: { rule: string }) => x.rule)).not.toContain("TEXT_OVERFLOW_EST");
+  });
+
+  it("OVERLAP ignores an icon drawn inside its heading box", async () => {
+    const icon = `<p:grpSp><p:nvGrpSpPr><p:cNvPr id="10" name="icon"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr>${xfrm(1, 1, 0.3, 0.3)}</p:grpSpPr></p:grpSp>`;
+    const deck = extractDeck(await makeDeck(sp(3, "Heading", "散在", { box: xfrm(1, 1, 3, 0.5), sz: 18 }) + icon));
+    expect(checkDeck(deck).some((x: { rule: string }) => x.rule === "OVERLAP")).toBe(false);
   });
 });
 

@@ -4,7 +4,8 @@
  * 利用者の一人称で書き、手順はツール名で示す（名指しするツールの実在は tests/mcp-user-focus-847.test.ts が検査）。
  *
  * 全プロファイルに出す（solo の Claude Desktop でも使える）。fix_selected_slides の get_user_focus は協働のみの
- * ツールなので、使えないときはスライドを聞くよう本文に書いておく。
+ * ツールなので、使えないときはスライドを聞くよう本文に書いておく。依頼メモ（#862・list/resolve_request_memo）も協働のみなので
+ * 「使えなければ飛ばす」と添える。
  */
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -36,8 +37,9 @@ export function registerPrompts(server: McpServer): void {
         `SlideCraft で私が選んでいるスライドを直してください。指示：${orAsk(a.instruction, "（読みやすく整える。迷ったら私に聞く）")}`,
         "手順：",
         "1. get_user_focus で、私が見ている文書（docId）と選んでいるスライド（indices）を確かめる。使えない・focus が null のときは、どのスライドか私に聞く。",
-        "2. スライドごとに get_slide_fix_request で今の内容と制約を読み、set_slide_markdown で直す（docId を渡す）。",
-        "3. get_slide_image で見た目を確かめ、変えたことを短く報告する。",
+        "2. list_request_memos で、そのスライドに私が付けた依頼メモがあれば読み、指示と合わせて直す（使えなければ飛ばす）。",
+        "3. スライドごとに get_slide_fix_request で今の内容と制約を読み、set_slide_markdown で直す（docId を渡す）。",
+        "4. get_slide_image で見た目を確かめ、変えたことを短く報告する。片付けた依頼メモは resolve_request_memo で完了にする。",
       ]),
   );
   server.registerPrompt(
@@ -47,10 +49,10 @@ export function registerPrompts(server: McpServer): void {
       say([
         "SlideCraft で開いているデッキ全体を見直して、直してください。",
         "手順：",
-        "1. get_deck_issues で課題を一覧にする。",
+        "1. get_deck_issues で課題を一覧にする。list_request_memos で私の依頼メモも読み、課題と一緒に片付ける（使えなければ飛ばす）。",
         "2. split_overflowing_slides と convert_bullets_to_table で直せるものを先に直す。",
         "3. 残った課題は get_slide_fix_request を読んで set_slide_markdown で直す。事実や数字は削らない。",
-        "4. get_deck_image で全体を確かめ、直したこと・直せなかったことをスライドごとに報告する。",
+        "4. get_deck_image で全体を確かめ、直したこと・直せなかったことをスライドごとに報告する。片付けた依頼メモは resolve_request_memo で完了にする。",
       ]),
   );
 }
