@@ -477,7 +477,7 @@
     "importToSlideCraft": "Import to SlideCraft"
   },
   "localOnly": {
-    "advancedSettings": "Advanced Settings",
+    "advancedSettings": "Details",
     "cloudBlockedBadge": "Cloud Sending Blocked",
     "toggleTitle": "Block sending to cloud providers/endpoints and allow only local targets (Ollama / localhost / LAN)",
     "localModelOnly": "Local Models Only"
