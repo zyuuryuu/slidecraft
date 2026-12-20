@@ -18,7 +18,7 @@ import type { PlaceholderInfo } from "../src/engine/template-loader";
 
 const fx = (p: string) => resolve(__dirname, "fixtures/templates", p);
 // #117（統括裁定 C）: Midnight は出荷物でなく入力サンプル（samples/templates/）に移った — 走査対象は縮めずパスだけ追随。
-const pub = (p: string) => resolve(__dirname, p.startsWith("Midnight_") ? "../samples/templates" : "../public/templates/slide", p);
+const pub = (p: string) => resolve(__dirname, p.startsWith("Midnight_") ? "../samples/templates" : p.includes("_旧手作り_") ? "fixtures/templates" : "../public/templates/slide", p);
 
 describe("シグナル矛盾 — Dirty_AllBody（type が全部嘘のテンプレ）", () => {
   it("全 4 レイアウトの body 型見出しが矛盾として検出される（≥4）", async () => {
@@ -53,7 +53,8 @@ describe("シグナル矛盾 — クリーンな同梱マスターで過検出�
     "Midnight_Executive_30_TemplateOnly.pptx",
     "技術報告_スタンダード水色_TemplateOnly.pptx",
     "配布資料_公文書高密度_TemplateOnly.pptx",
-    "ビジュアルデッキ_マガジン_TemplateOnly.pptx",
+    // #839: 出荷版マガジンは生成テンプレに作り直した。手作りマスターの過検出の確認は旧手作り版（fixture）で続ける。
+    "ビジュアルデッキ_マガジン_旧手作り_TemplateOnly.pptx",
   ]) {
     it(`${name}: 矛盾 0`, async () => {
       const tpl = await loadTemplate(readFileSync(pub(name)));

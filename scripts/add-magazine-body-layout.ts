@@ -23,8 +23,8 @@ import { readFileSync, writeFileSync } from "fs";
 import { resolve } from "path";
 
 const PATHS = [
-  "public/templates/slide/ビジュアルデッキ_マガジン_TemplateOnly.pptx",
-  "tests/fixtures/templates/ビジュアルデッキ_マガジン_全レイアウト見本.pptx",
+  "tests/fixtures/templates/ビジュアルデッキ_マガジン_旧手作り_TemplateOnly.pptx", // #839: 出荷版は生成テンプレに作り直し、手作り版は fixture に残した
+  "tests/fixtures/templates/ビジュアルデッキ_マガジン_旧手作り_全レイアウト見本.pptx",
 ];
 const SRC = "ppt/slideLayouts/slideLayout13.xml"; // 08_目次
 const SRC_RELS = "ppt/slideLayouts/_rels/slideLayout13.xml.rels";

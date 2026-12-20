@@ -14,7 +14,7 @@ test.describe("SlideCraft", () => {
 
   test("shell: title + core toolbar buttons", async ({ page }) => {
     await expect(page.getByText("SlideCraft").first()).toBeVisible();
-    await expect(page.getByRole("button", { name: /保存・書き出し/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /📁 ファイル/ })).toBeVisible();
     // The template button is the master picker (🎨 …); its accessible name is 「テンプレート：<name>」 (aria-label, #741).
     await expect(page.getByRole("button", { name: /^テンプレート：/ })).toBeVisible();
   });
@@ -50,8 +50,8 @@ test.describe("SlideCraft", () => {
 
   test("ファイル → PPTX triggers a .pptx download", async ({ page }) => {
     await page.waitForTimeout(2500); // wait for template + deck so PPTX export works
-    await page.getByRole("button", { name: /保存・書き出し/ }).click();
-    await expect(page.getByText(/プロジェクトを開く/)).toBeVisible(); // .slidecraft entry present
+    await page.getByRole("button", { name: /📁 ファイル/ }).click();
+    await expect(page.getByRole("menuitem", { name: /プロジェクトを開く/ })).toBeVisible(); // .slidecraft entry present
     const pptx = page.getByRole("menuitem", { name: /PPTX/ });
     await expect(pptx).toBeEnabled({ timeout: 10000 });
     const download = page.waitForEvent("download", { timeout: 25000 });
@@ -68,18 +68,24 @@ test.describe("SlideCraft", () => {
     await expect(page.getByPlaceholder(/このスライドへの指示/)).toHaveValue(/要約|キーフレーズ|タイトル|簡潔/);
   });
 
-  test("協働 tab: MCP registration command is shown and 「Claude Code に登録」 copies it (#520)", async ({ page, context }) => {
-    // Browser build → no bundled install, so the generic launcher form shows (desktop generates the real
-    // paths via Rust). The register button copies EXACTLY the command displayed in the field.
+  test("✨ AI panel: 接続先を選び、主ボタン 1 つで登録できる（#823）。Claude Code はコマンドを、詳細には同じコマンドがある（#520）", async ({ page, context }) => {
+    // Browser build → no bundled install, so the generic launcher form is used (desktop generates the real
+    // paths via Rust). The register button copies EXACTLY the command shown under 詳細.
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.getByRole("button", { name: /✨ AI/ }).click();
-    await page.getByRole("button", { name: /協働/ }).click();
+    await page.getByRole("button", { name: /✨ AI/ }).click(); // ADR-0042 D2: one sheet — the AI-app section is on top (no 協働 tab)
+    await expect(page.getByText("どの AI アプリから使いますか")).toBeVisible();
     const cmd = "claude mcp add slidecraft -- slidecraft-mcp";
-    await expect(page.locator(`input[value="${cmd}"]`)).toBeVisible();
-    await expect(page.getByText(/ブラウザ版のため既定のコマンド名/)).toBeVisible();
+    await expect(page.locator(`input[value="${cmd}"]`)).toHaveCount(0); // folded under 詳細
     await page.getByRole("button", { name: /Claude Code に登録/ }).click();
     await expect(page.getByRole("status")).toContainText("コピーしました");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(cmd);
+    await page.getByTestId("collab-details-toggle").click();
+    await expect(page.locator(`input[value="${cmd}"]`)).toBeVisible();
+    await expect(page.getByText(/ブラウザ版のため既定のコマンド名/)).toBeVisible();
+    // GitHub Copilot: the main button copies `copilot mcp add …`.
+    await page.getByRole("button", { name: "GitHub Copilot", exact: true }).click();
+    await page.getByRole("button", { name: "登録コマンドをコピー" }).click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("copilot mcp add slidecraft -- slidecraft-mcp");
   });
 
   test("AI Assist hosts the task list (タスク tab)", async ({ page }) => {
@@ -306,11 +312,11 @@ test.describe("SlideCraft", () => {
     const bar = page.getByTestId("top-bar");
     await bar.getByRole("button", { name: "設定", exact: true }).click();
     await page.getByRole("button", { name: "EN", exact: true }).click();
-    await expect(bar.getByRole("button", { name: /^Open · Save · Export/ })).toBeVisible();
+    await expect(bar.getByRole("button", { name: /^📁 File/ })).toBeVisible();
     await expect(bar.getByRole("button", { name: "📝 Write draft", exact: true })).toBeVisible();
     await expect(bar.getByRole("button", { name: "Settings", exact: true })).toBeVisible(); // ⚙ is labelled in English too
     await page.getByRole("button", { name: "JA", exact: true }).click(); // the menu stays open while switching
-    await expect(bar.getByRole("button", { name: /^開く・保存・書き出し/ })).toBeVisible();
+    await expect(bar.getByRole("button", { name: /^📁 ファイル/ })).toBeVisible();
   });
 
   test("⚙ → AI 接続設定 opens the AI dock with its connection settings (#614)", async ({ page }) => {

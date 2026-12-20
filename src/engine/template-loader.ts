@@ -881,6 +881,14 @@ export function autoSelectLayout(
   const { role, regions, fallback, visual } = slideRoleRegions(slide, slideIndex, totalSlides);
 
   if (catalog && catalog.length > 0) {
+    // #836: a GROUP layout (card/step/kpi/compare) whose role reads as plain content/columns (a hand-made
+    // name like マガジン 10_画像３連 / 11_プロセス) has per-group text cells, so a non-grouped slide on it
+    // crams its body into the 1st cell (1 image + bullets → 10_画像３連, body-box-overflow). Group slides
+    // were routed above; exclude these from the content/columns picks — same rule as twoBodyContent
+    // (#593). Group layouts with their OWN role (KPI.* / Process.* / Gallery.*) are reached only when the
+    // slide asks for that role, so they stay. Never empties the catalog.
+    const plain = catalog.filter((e) => !(e.groupKind && (e.role === "content" || e.role === "columns")));
+    if (plain.length > 0) catalog = plain;
     // Degrade gracefully if THIS template lacks the ideal role (e.g. no columns):
     // ideal role → content → any layout. Never returns a name not in the template.
     const hasImage = !!slide.image; // an image slide prefers a layout with a real picture frame

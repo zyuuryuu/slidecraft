@@ -8,7 +8,8 @@
  * rendered markup (`renderSlideBody`, the same string the full sheet and get_slide_image draw), so
  * "changed" ⟺ "that markup's hash was never returned as an image in this session". Content-addressed:
  * a moved slide is not re-sent, a slide whose drawing changed because something else changed (derived
- * agenda, template adjust) is. The bookkeeping lives on the Session (not the deck: not saved, not undoable).
+ * agenda, template adjust) is. The bookkeeping is keyed by the Session object here (a WeakMap: gone with the
+ * session; not in the deck, so not saved and not undoable; session.ts stays untouched — it is on R1's freeze list).
  */
 import { createHash } from "node:crypto";
 import type { Session } from "./session";
@@ -29,14 +30,23 @@ import { GuardError } from "./guard-errors";
  *  is hit the memory is reset, which only means the next onlyChanged call re-sends — never hides). */
 export const SEEN_CAP = 4096;
 
+const seenBySession = new WeakMap<Session, Set<string>>();
+/** The drawings this session has already returned as images (created on first use). */
+export function seenRenders(s: Session): Set<string> {
+  let seen = seenBySession.get(s);
+  if (!seen) seenBySession.set(s, (seen = new Set()));
+  return seen;
+}
+
 export function renderHash(body: string): string {
   return createHash("sha256").update(body).digest("hex");
 }
 
 /** Record drawings the AI has just been shown as an image (call only after a successful rasterization). */
 export function markSeen(s: Session, bodies: string[]): void {
-  if (s.seenRenders.size + bodies.length > SEEN_CAP) s.seenRenders.clear();
-  for (const b of bodies) s.seenRenders.add(renderHash(b));
+  const seen = seenRenders(s);
+  if (seen.size + bodies.length > SEEN_CAP) seen.clear();
+  for (const b of bodies) seen.add(renderHash(b));
 }
 
 export type ChangedSheetMeta = Omit<DeckSheetPlan, "from"> & {
@@ -62,7 +72,8 @@ export function renderChangedDeckHtml(
   const wantCols = o.columns ?? DECK_SHEET.columns;
   if (!Number.isInteger(wantCols) || wantCols < 1) throw new GuardError(`columns は 1 以上の整数で指定してください: ${wantCols}`, "invalid-argument");
   const all = Array.from({ length: total }, (_, i) => ({ index: i, slideHtml: renderSlideBody(p, i) }));
-  const changedAll = all.filter((c) => !session.seenRenders.has(renderHash(c.slideHtml)));
+  const seen = seenRenders(session);
+  const changedAll = all.filter((c) => !seen.has(renderHash(c.slideHtml)));
   const cells = changedAll.slice(0, maxSlides);
   const base = { total, changed: cells.map((c) => c.index), unchanged: total - changedAll.length, remaining: changedAll.length - cells.length };
   if (cells.length === 0) {

@@ -10,6 +10,7 @@
 import type { ShapeType } from "./schema";
 import type { ThemeConfig } from "./theme";
 import type { ConnectionPoint } from "./layout-engine";
+import { scaleSegs, type PathSeg } from "./svg-path-geom";
 
 export interface Box {
   x: number;
@@ -32,6 +33,9 @@ export interface TextRun {
   fontFace: string;
   color: string;
   bold: boolean;
+  /** #857: the line as styled parts (their texts join to `text`); each part may override weight / colour and
+   *  add italics. Honoured with TextOpts.lineHeight (layout blocks); absent everywhere else. */
+  parts?: Array<{ text: string; bold?: boolean; italic?: boolean; color?: string }>;
 }
 
 export interface TextOpts {
@@ -39,6 +43,19 @@ export interface TextOpts {
   valign?: "top" | "middle";
   shrink?: boolean;
   wrap?: boolean;
+  /**
+   * #824 spike (layout block): exact line pitch as a multiple of the font size, with zero text insets.
+   * The SVG target stacks lines at this pitch with no side pad; the PPTX target writes the same pitch as
+   * `<a:spcPts>` and margin 0 — so a box measured by the layout engine holds the same lines in both.
+   * Absent → each target's historical metrics (every existing caller stays byte-identical).
+   */
+  lineHeight?: number;
+  /**
+   * #881 (with lineHeight): the runs are the estimated visual lines of ONE paragraph, and joins[i] is the
+   * source text between line i and i+1 (a dropped break space, or ""). The SVG target draws the lines; the
+   * PPTX target writes one paragraph (lines + joins) and lets PowerPoint wrap it, so editing reflows.
+   */
+  joins?: string[];
 }
 
 export interface EdgeLineOpts {
@@ -75,6 +92,24 @@ export interface DrawTarget {
    * For pie charts. Optional outline separates adjacent slices.
    */
   wedge(cx: number, cy: number, r: number, startDeg: number, endDeg: number, opts: { fill: string; line?: LineSpec }): void;
+  /**
+   * #824 spike: a free-form vector outline in absolute inches (M/L/C/Z, svg-path-geom). PPTX: one
+   * `<a:custGeom>` shape; SVG: one `<path>`. `round` = round caps/joins (line icons). Optional so the
+   * existing recorders need not implement it; a painter checks for it before use.
+   */
+  path?(segs: PathSeg[], opts: { fill: string | null; line?: LineSpec; round?: boolean }): void;
+  /**
+   * #856: an embedded picture (a safe data:image URI) drawn in `box`. `srcRect` crops it (OOXML 1/1000 %,
+   * visual-placement.fitImageInBox); `geom` clips it to a rounded rectangle (`radius`, inches) or an ellipse.
+   */
+  image?(src: string, box: Box, opts: ImageOpts): void;
+}
+
+export interface ImageOpts {
+  srcRect?: { l: number; t: number; r: number; b: number };
+  geom?: "rect" | "roundRect" | "ellipse";
+  radius?: number;
+  alt?: string;
 }
 
 export interface PaintOptions {
@@ -156,6 +191,12 @@ export class TransformedTarget implements DrawTarget {
   }
   endGroup(): void {
     this.t.endGroup();
+  }
+  path(segs: PathSeg[], opts: { fill: string | null; line?: LineSpec; round?: boolean }): void {
+    this.t.path?.(scaleSegs(segs, this.s, this.ox, this.oy), { ...opts, line: opts.line ? { ...opts.line, width: opts.line.width * this.s } : undefined });
+  }
+  image(src: string, box: Box, opts: ImageOpts): void {
+    this.t.image?.(src, this.box(box), { ...opts, radius: opts.radius !== undefined ? opts.radius * this.s : undefined });
   }
   wedge(cx: number, cy: number, r: number, startDeg: number, endDeg: number, opts: { fill: string; line?: LineSpec }): void {
     this.t.wedge(cx * this.s + this.ox, cy * this.s + this.oy, r * this.s, startDeg, endDeg, {

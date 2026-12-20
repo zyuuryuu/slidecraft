@@ -21,7 +21,7 @@ import { buildServer } from "../src/mcp/server";
 import { applySlideEdit } from "../src/mcp/slide-edit";
 import { insertSlide, moveSlide } from "../src/mcp/structure";
 import { findBrowser, renderDeckHtml, planDeckSheet, DECK_SHEET } from "../src/mcp/slide-raster";
-import { renderChangedDeckHtml, markSeen, SEEN_CAP } from "../src/mcp/visual-delta";
+import { renderChangedDeckHtml, markSeen, seenRenders, SEEN_CAP } from "../src/mcp/visual-delta";
 
 const TEMPLATE = resolve(__dirname, "fixtures/templates/Midnight_Executive_30_TemplateOnly.pptx");
 const MD3 = "# 四半期経営レビュー\n> 経営企画部\n\n---\n\n# 現状分析\n\n- 売上高は前年比120%で推移\n- 新規顧客が32社増加\n\n---\n\n# 来期の重点施策\n\n- 既存顧客の深耕\n- 新チャネル開拓";
@@ -132,7 +132,7 @@ describe("renderChangedDeckHtml (pure plan)", () => {
     const s = await loadedSession();
     markSeen(s, Array.from({ length: SEEN_CAP }, (_, i) => `x${i}`));
     seeAll(s);
-    expect(s.seenRenders.size).toBe(3);
+    expect(seenRenders(s).size).toBe(3);
     expect(renderChangedDeckHtml(s, {}).meta.changed).toEqual([]);
   });
 });

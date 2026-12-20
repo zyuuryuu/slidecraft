@@ -25,8 +25,8 @@ import { expandGroups } from "../src/engine/group-binding";
 import { writePresetTemplate, REPORT_PRESET } from "../src/engine/template-presets";
 import { writeTemplate, MIDNIGHT_PALETTE } from "../src/engine/template-writer";
 
-const REPORT = resolve(__dirname, "../public/templates/slide/技術報告_スタンダード水色_TemplateOnly.pptx");
-const MAGAZINE = resolve(__dirname, "../public/templates/slide/ビジュアルデッキ_マガジン_TemplateOnly.pptx");
+const REPORT = resolve(__dirname, "fixtures/templates/技術報告_スタンダード水色_旧手作り_TemplateOnly.pptx");
+const MAGAZINE = resolve(__dirname, "fixtures/templates/ビジュアルデッキ_マガジン_旧手作り_TemplateOnly.pptx");
 
 const COVER = "# 表紙\n\nサブ\n\n---\n\n";
 const KPI1 = COVER + "# 削減効果\n\n<!-- kpi -->\n### 年間コスト削減\n- **4.2 億円**\n- 平年度ベース";

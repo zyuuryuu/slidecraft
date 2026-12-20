@@ -8,7 +8,8 @@
  *  4. ダイアログを開く項目の「…」は包みキー menu.opensDialog だけが付ける（辞書値に焼き込まない・Nielsen 4）。
  *  5. 畳んだ記憶は「利用者の操作が要る（needsUserAction）とき」に畳んだ場合だけ残す。API キー未設定のヒントは
  *     「⚙ AI 接続設定で…」（畳まれた「下の設定」を指さない・Nielsen 3／1）。
- *  6. 上部バーのファイルのボタン名は「開く・保存・書き出し」（en「Open · Save · Export」）。ユーザ裁定（#713 コメント）。
+ *  6. 上部バーのファイルのボタン名は「📁 ファイル」（en「📁 File」）。#713 の「開く・保存・書き出し」を #821 で戻した（ユーザ決定 2026-12-19）。
+ *     中身（開く・保存・書き出す）はボタンの説明（BarTip）に出す。
  *  7. 🎨 テンプレートのボタンの前置きは、切れるときに省略記号（truncate）を出し、丸ごと入らない狭い窓（860px 未満）
  *     では出さない（Nielsen 8）。寸法は e2e（tests/e2e/topbar-width-713.spec.ts）で測る。
  * DOM 環境は無いので react-dom/server で描画して確かめる（先例 tests/ai-dock-deck-guidance-690.test.tsx）。
@@ -54,7 +55,7 @@ function fakeAi(): AiGeneration {
 }
 type PanelProps = Partial<Parameters<typeof AiPanel>[0]>;
 const panel = (p: PanelProps = {}) =>
-  renderToStaticMarkup(<AiPanel onClose={noop} ai={fakeAi()} onApplySlide={noop} onOpenDraft={noop} {...p} />);
+  renderToStaticMarkup(<AiPanel ai={fakeAi()} onApplySlide={noop} onOpenDraft={noop} {...p} />);
 const guidance = (html: string) => text(html.match(/<div[^>]*data-testid="ai-deck-guidance"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? "");
 
 type BarProps = Partial<Parameters<typeof Toolbar>[0]>;
@@ -210,11 +211,13 @@ describe("#713-5 畳んだ記憶の条件とヒント文", () => {
   });
 });
 
-describe("#713-6 ファイルのボタン名（ユーザ裁定）", () => {
-  it("ja「開く・保存・書き出し」／en「Open · Save · Export」", async () => {
-    expect(ja.toolbar.file).toBe("開く・保存・書き出し");
-    expect(en.toolbar.file).toBe("Open · Save · Export");
-    expect(buttons(topBar())).toContain("開く・保存・書き出し▾");
+describe("#713-6 → #821 ファイルのボタン名（ユーザ決定）", () => {
+  it("ja「📁 ファイル」／en「📁 File」、中身は説明に", async () => {
+    expect(ja.toolbar.file).toBe("📁 ファイル");
+    expect(en.toolbar.file).toBe("📁 File");
+    expect(ja.toolbar.fileTitle).toBe("プロジェクトを開く・保存・書き出す（PPTX／HTML／Markdown）");
+    expect(en.toolbar.fileTitle).toBe("Open or save a project, export (PPTX / HTML / Markdown)");
+    expect(buttons(topBar())).toContain("📁 ファイル▾");
   });
 });
 
@@ -228,7 +231,7 @@ describe("#713-7 テンプレートのボタンの前置き", () => {
   it("上部バーのボタンの包み（BarTip）は縮まない。縮むのは 🎨 だけ（狭い窓で隣のボタンに重ならない）", () => {
     const wraps = [...topBar().matchAll(/<span class="(inline-flex[^"]*)"[^>]*>\s*<button[^>]*>([\s\S]*?)<\/button>/g)]
       .map((m) => ({ cls: m[1], label: text(m[2]).trim() }));
-    expect(wraps.length).toBe(6); // ファイルは説明なし（BarTip で包まない）
+    expect(wraps.length).toBe(7); // #821: 📁 ファイルも説明を持つ（7 ボタンすべて BarTip で包む）
     for (const w of wraps) expect(w.cls, w.label).toContain(w.label.startsWith("🎨") ? "min-w-0" : "shrink-0");
   });
 });

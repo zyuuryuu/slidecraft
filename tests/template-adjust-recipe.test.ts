@@ -25,7 +25,7 @@ describe("themeFontSlots", () => {
     expect(s.minor).toEqual({ latin: "Calibri", ea: "", jpan: "ＭＳ Ｐゴシック" });
   });
   it("magazine: Yu Mincho heading, Yu Gothic body (latin + Jpan)", async () => {
-    const s = themeFontSlots(await themeOf("ビジュアルデッキ_マガジン_全レイアウト見本.pptx"));
+    const s = themeFontSlots(await themeOf("ビジュアルデッキ_マガジン_旧手作り_全レイアウト見本.pptx"));
     expect(s.major).toEqual({ latin: "Yu Mincho", ea: "", jpan: "Yu Mincho" });
     expect(s.minor).toEqual({ latin: "Yu Gothic", ea: "", jpan: "Yu Gothic" });
   });
@@ -63,7 +63,7 @@ describe("recipeFor", () => {
   });
 
   it("magazine end-to-end: heading → Meiryo changes the theme major + inline Yu Mincho, body Yu Gothic stays", async () => {
-    const src = fx("ビジュアルデッキ_マガジン_全レイアウト見本.pptx");
+    const src = fx("ビジュアルデッキ_マガジン_旧手作り_全レイアウト見本.pptx");
     const out = await adjustTemplate(src, recipeFor(MAG, { heading: "Meiryo", body: "", scope: "theme+inline", scale: { title: 1, body: 1, other: 1 } }));
     const t = await loadTemplate(out);
     expect(t.themeFonts.majorLatin).toBe("Meiryo");

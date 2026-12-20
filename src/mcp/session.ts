@@ -41,13 +41,10 @@ export interface Session {
   // later diagnostics read (getDiagnostics / fitTail) until the affected slide is re-parsed.
   parseNotices: SlideParseNotice[];
   disabledReviewRules: Set<ReviewRuleId>; // #247: off にしたレビュー規則（MCP set_review_rules・deck には保存しない）
-  // get_deck_image onlyChanged: hashes of slide renderings this session has already returned as images
-  // (content-addressed, so moves/undo don't re-send an unchanged drawing). Not saved, not undoable.
-  seenRenders: Set<string>;
 }
 
 export function createSession(root: string | null = null): Session {
-  return { root, deck: null, template: null, catalog: undefined, meta: { templateName: "" }, dirty: false, parseNotices: [], disabledReviewRules: new Set(), seenRenders: new Set() };
+  return { root, deck: null, template: null, catalog: undefined, meta: { templateName: "" }, dirty: false, parseNotices: [], disabledReviewRules: new Set() };
 }
 
 interface Loaded {
@@ -104,7 +101,7 @@ export async function openProjectBytes(s: Session, bytes: Uint8Array) {
   s.meta = { templateName: meta.templateName, savedAt: meta.savedAt };
   s.dirty = false;
   s.parseNotices = []; // an opened .pptx isn't Markdown-parsed — no parse-time notices apply
-  return { slideCount: deck.slides.length, diagnostics: rulesOn(diagnoseDeck(deck, s.catalog, template.layouts), s.disabledReviewRules) };
+  return { slideCount: deck.slides.length, diagnostics: rulesOn(diagnoseDeck(deck, s.catalog, template.layouts, template.themeColors), s.disabledReviewRules) };
 }
 
 /** Start a FRESH project from the agent's own .pptx template + optional Markdown. Reuses the exact
@@ -126,7 +123,7 @@ export async function newProject(s: Session, templateBytes: Uint8Array, markdown
   s.meta = { templateName: "", savedAt: undefined };
   s.dirty = true; // a fresh, unsaved project
   s.parseNotices = notices.map((n) => ({ ...n, slideIndex: offsets[n.slideIndex] ?? n.slideIndex }));
-  const diagnostics = rulesOn([...diagnoseDeck(deck, catalog, template.layouts), ...parseNoticesToIssues(deck, s.parseNotices), ...splitInfoIssues(deck, offsets)], s.disabledReviewRules);
+  const diagnostics = rulesOn([...diagnoseDeck(deck, catalog, template.layouts, template.themeColors), ...parseNoticesToIssues(deck, s.parseNotices), ...splitInfoIssues(deck, offsets)], s.disabledReviewRules);
   return { slideCount: deck.slides.length, diagnostics };
 }
 
@@ -159,7 +156,7 @@ export function getDiagnostics(s: Session): { budget: { maxBullets: number; char
   // #148: parseNotices (e.g. a dropped 2nd table) live on the session — deck-diagnostics can't
   // reconstruct them from `deck` alone, so every read merges the persisted notices back in.
   // #247: off の規則は落とし、何が off かを添える（未指定＝空なら key ごと無し → payload は従来と byte-identical）。
-  const issues = rulesOn([...diagnoseDeck(deck, catalog, template.layouts), ...parseNoticesToIssues(deck, s.parseNotices), ...densityIssues(deck, template.styleDensity)], s.disabledReviewRules);
+  const issues = rulesOn([...diagnoseDeck(deck, catalog, template.layouts, template.themeColors), ...parseNoticesToIssues(deck, s.parseNotices), ...densityIssues(deck, template.styleDensity)], s.disabledReviewRules);
   return s.disabledReviewRules.size ? { budget: budgetOf(catalog), issues, disabledReviewRules: disabledRuleIds(s.disabledReviewRules) } : { budget: budgetOf(catalog), issues };
 }
 export function getCatalog(s: Session) {
@@ -216,7 +213,7 @@ export function fitTail(s: Session, deck: DeckIR, catalog: LayoutCatalog, layout
   // ADR-0030 stage A: pass the raw layouts so every mutation's tail surfaces unbound content too — the
   // new_project → edit → get_deck_issues loop must not have a blind spot vs get_deck_issues (#97 ②a / #135).
   // #148: same for the session's persisted parse notices (a dropped 2nd table etc.).
-  const diagnostics = rulesOn([...diagnoseDeck(deck, catalog, layouts), ...parseNoticesToIssues(deck, s.parseNotices)], s.disabledReviewRules);
+  const diagnostics = rulesOn([...diagnoseDeck(deck, catalog, layouts, s.template?.themeColors), ...parseNoticesToIssues(deck, s.parseNotices)], s.disabledReviewRules);
   return { diagnostics, budget: budgetOf(catalog) };
 }
 
@@ -378,7 +375,7 @@ export function applyDesignIntent(s: Session, i: number, intentRaw: string) {
 export function getSlideFix(s: Session, i: number) {
   const { deck, catalog, template } = requireLoaded(s);
   assertIndex(deck, i);
-  const issues = rulesOn(diagnoseDeck(deck, catalog, template.layouts), s.disabledReviewRules).filter((d) => d.slideIndex === i);
+  const issues = rulesOn(diagnoseDeck(deck, catalog, template.layouts, template.themeColors), s.disabledReviewRules).filter((d) => d.slideIndex === i);
   const fix = buildSlideFix(slideToMarkdown(deck, i, catalog, template.layouts), issues, contentBodyBox(catalog));
   return { requestText: slideFixRequest(fix), currentMarkdown: fix.currentMarkdown, issues, budget: fix.budget };
 }

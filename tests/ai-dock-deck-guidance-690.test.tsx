@@ -60,7 +60,7 @@ function fakeAi(): AiGeneration {
 
 type PanelProps = Partial<Parameters<typeof AiPanel>[0]>;
 const panel = (p: PanelProps = {}) =>
-  renderToStaticMarkup(<AiPanel onClose={noop} ai={fakeAi()} onApplySlide={noop} onOpenDraft={noop} {...p} />);
+  renderToStaticMarkup(<AiPanel ai={fakeAi()} onApplySlide={noop} onOpenDraft={noop} {...p} />);
 
 const guidance = (html: string) => html.match(/<div[^>]*data-testid="ai-deck-guidance"[^>]*>([\s\S]*?)<\/div>/);
 const link = (html: string) => html.match(/<button[^>]*data-testid="ai-deck-guidance-open-draft"[^>]*>[\s\S]*?<\/button>/)?.[0];

@@ -55,7 +55,7 @@ test("#613: three simultaneous notices → one band, the body drops by one band,
   await (await chooser).setFiles({
     name: "tech-report.pptx",
     mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-    buffer: readFileSync(resolve(FIX, "技術報告_スタンダード水色_全レイアウト見本.pptx")),
+    buffer: readFileSync(resolve(FIX, "技術報告_スタンダード水色_旧手作り_全レイアウト見本.pptx")),
   });
   await expect(page.getByTestId("notice-slot").getByText("取り込み結果")).toBeVisible({ timeout: 15000 });
   await expect(slot).toHaveAttribute("data-notice", "intake");

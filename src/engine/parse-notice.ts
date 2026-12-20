@@ -37,16 +37,23 @@
  * (splitBySeparator's `leading`), hence a notice. The drop itself is unchanged (treating that text
  * as section 1 is a separate oversight call, #451 案 2).
  */
+/*
+ * `mark-dropped` (#858): a `<!-- mark: … -->` line that is malformed, or has no body image directly above
+ * it (blank lines aside), so no mark is drawn. The parser consumes the line (it is a directive comment,
+ * never body text), so only it can report the loss. detail = the reason, in words.
+ */
 export type ParseNoticeKind =
   | "table-dropped"
   | "image-dropped"
   | "meta-key-dropped"
-  | "pre-separator-dropped";
+  | "pre-separator-dropped"
+  | "mark-dropped";
 
 export interface ParseNotice {
   kind: ParseNoticeKind;
   /** meta-key-dropped: the unrecognized key (e.g. "Meta").
-   *  pre-separator-dropped: the slide's SeparatorType (e.g. "col", "beforeAfter"). */
+   *  pre-separator-dropped: the slide's SeparatorType (e.g. "col", "beforeAfter").
+   *  mark-dropped: why the mark line was not used. */
   detail?: string;
 }
 

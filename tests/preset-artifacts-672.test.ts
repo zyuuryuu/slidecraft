@@ -13,7 +13,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync } from "fs";
 import { resolve } from "path";
-import { CAMPAIGN_PRESET, EXECUTIVE_PRESET, PITCH_PRESET, writePresetTemplate } from "../src/engine/template-presets";
+import { CAMPAIGN_PRESET, EXECUTIVE_PRESET, PITCH_PRESET, MAGAZINE_PRESET, TECHREPORT_PRESET, HANDOUT_PRESET, writePresetTemplate } from "../src/engine/template-presets";
 import { loadTemplate, autoSelectLayout, suggestLayouts, type TemplateData } from "../src/engine/template-loader";
 import { buildCatalog, placeholderRole, type LayoutCatalog } from "../src/engine/template-catalog";
 import { parseMd } from "../src/engine/md-parser";
@@ -71,7 +71,9 @@ describe("2. suggestLayouts: 画像だけのスライドの候補上位に Galle
     const got = suggestLayouts(s, 1, 3, catalog);
     expect(got[0]).not.toMatch(/^Gallery\./); // 自動選択は従来どおり（#598 (d)）
     expect(got[1]).toBe("Gallery.4Image.Grid");
-    expect(got.indexOf("Gallery.2Image.Equal")).toBeGreaterThan(got.indexOf("Gallery.4Image.Grid"));
+    // Gallery.2 は候補に出ない（#840 で Campaign の候補が増え上位 4 件から外れた）か、出ても Gallery.4 より後ろ。
+    const g2 = got.indexOf("Gallery.2Image.Equal");
+    expect(g2 === -1 || g2 > got.indexOf("Gallery.4Image.Grid")).toBe(true);
     expect(frames("Gallery.2Image.Equal")).toBeLessThan(3);
   });
 
@@ -88,8 +90,8 @@ describe("2. suggestLayouts: 画像だけのスライドの候補上位に Galle
 });
 
 describe("3. PRESET_ARTIFACTS 1 表で全プリセットの出荷物を生成", () => {
-  it("Pitch／Executive／Campaign を 1 回ずつ持つ", () => {
-    expect(PRESET_ARTIFACTS.map((a) => a.preset)).toEqual([PITCH_PRESET, EXECUTIVE_PRESET, CAMPAIGN_PRESET]);
+  it("Pitch／Executive／Campaign／マガジン（#839）／技術報告（#841）／配布資料（#842）を 1 回ずつ持つ", () => {
+    expect(PRESET_ARTIFACTS.map((a) => a.preset)).toEqual([PITCH_PRESET, EXECUTIVE_PRESET, CAMPAIGN_PRESET, MAGAZINE_PRESET, TECHREPORT_PRESET, HANDOUT_PRESET]);
     const exec = PRESET_ARTIFACTS.find((a) => a.preset === EXECUTIVE_PRESET)!;
     expect(exec.templateOnly).toBe("public/templates/slide/エグゼクティブ_Executive_TemplateOnly.pptx");
     expect(exec.showcase).toBe("tests/fixtures/templates/エグゼクティブ_Executive_全レイアウト見本.pptx");

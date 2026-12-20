@@ -1,4 +1,26 @@
 {
+  "add_request_memo": {
+    "type": "object",
+    "properties": {
+      "docId": {
+        "type": "string"
+      },
+      "index": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      },
+      "text": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "docId",
+      "index",
+      "text"
+    ],
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  },
   "adjust_template": {
     "type": "object",
     "properties": {
@@ -235,6 +257,18 @@
     },
     "$schema": "http://json-schema.org/draft-07/schema#"
   },
+  "get_ai_change": {
+    "type": "object",
+    "properties": {
+      "changeId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "changeId"
+    ],
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  },
   "get_authoring_guide": {
     "type": "object",
     "properties": {
@@ -337,6 +371,26 @@
   "get_diagram_types": {
     "type": "object",
     "properties": {}
+  },
+  "get_image_grid": {
+    "type": "object",
+    "properties": {
+      "index": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      },
+      "image": {
+        "type": "number"
+      },
+      "docId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "index"
+    ],
+    "$schema": "http://json-schema.org/draft-07/schema#"
   },
   "get_project_info": {
     "type": "object",
@@ -485,6 +539,18 @@
     ],
     "$schema": "http://json-schema.org/draft-07/schema#"
   },
+  "list_ai_changes": {
+    "type": "object",
+    "properties": {
+      "docId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "docId"
+    ],
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  },
   "list_client_approvals": {
     "type": "object",
     "properties": {}
@@ -492,6 +558,18 @@
   "list_documents": {
     "type": "object",
     "properties": {}
+  },
+  "list_request_memos": {
+    "type": "object",
+    "properties": {
+      "docId": {
+        "type": "string"
+      },
+      "includeResolved": {
+        "type": "boolean"
+      }
+    },
+    "$schema": "http://json-schema.org/draft-07/schema#"
   },
   "list_templates": {
     "type": "object",
@@ -634,6 +712,18 @@
     ],
     "$schema": "http://json-schema.org/draft-07/schema#"
   },
+  "remove_request_memo": {
+    "type": "object",
+    "properties": {
+      "memoId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "memoId"
+    ],
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  },
   "report_focus": {
     "type": "object",
     "properties": {
@@ -674,6 +764,36 @@
     "required": [
       "state"
     ],
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "resolve_request_memo": {
+    "type": "object",
+    "properties": {
+      "memoId": {
+        "type": "string"
+      },
+      "resolution": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "memoId"
+    ],
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "revert_ai_change": {
+    "type": "object",
+    "properties": {
+      "changeId": {
+        "type": "string"
+      },
+      "batchId": {
+        "type": "string"
+      },
+      "opId": {
+        "type": "string"
+      }
+    },
     "$schema": "http://json-schema.org/draft-07/schema#"
   },
   "revoke_client_approval": {
@@ -830,6 +950,51 @@
     "required": [
       "index",
       "markdown"
+    ],
+    "$schema": "http://json-schema.org/draft-07/schema#"
+  },
+  "snap_mark": {
+    "type": "object",
+    "properties": {
+      "index": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      },
+      "image": {
+        "type": "number"
+      },
+      "x": {
+        "type": "number"
+      },
+      "y": {
+        "type": "number"
+      },
+      "shape": {
+        "type": "string",
+        "enum": [
+          "rect",
+          "circle"
+        ]
+      },
+      "label": {
+        "type": "string"
+      },
+      "prefer": {
+        "type": "string",
+        "enum": [
+          "part",
+          "text"
+        ]
+      },
+      "docId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "index",
+      "x",
+      "y"
     ],
     "$schema": "http://json-schema.org/draft-07/schema#"
   },

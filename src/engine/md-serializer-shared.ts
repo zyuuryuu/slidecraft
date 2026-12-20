@@ -4,6 +4,7 @@
  * template-less one (md-serializer.ts). Split from md-serializer.ts for R1. Pure logic (R2).
  */
 
+import { markLine } from "./figure-marks";
 import type { SlideIR, PlaceholderContent, Paragraph, FigureBlock } from "./slide-schema";
 import { slideFigures } from "./slide-figures";
 import { serializeInline } from "./md-inline";
@@ -157,6 +158,11 @@ export function singleBodyFigure(slide: SlideIR): boolean {
 
 /** One figure's Markdown block (the parser reads each back into the same kind). */
 export function figureMd(f: FigureBlock): string {
+  const marks = "marks" in f && f.marks?.length ? f.marks : undefined;
+  return marks ? [figureBody(f), ...marks.map(markLine)].join("\n") : figureBody(f); // #858: marks right below
+}
+
+function figureBody(f: FigureBlock): string {
   switch (f.kind) {
     case "table": return tableToMarkdown(f.rows);
     case "diagram": return "```diagram\n" + f.yaml + "\n```";

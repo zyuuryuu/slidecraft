@@ -22,7 +22,7 @@ describe("applyTemplateBytesAsAugmented", () => {
   it("技術報告: applies the augmented template, returns its bytes + the added layout", async () => {
     await i18n.changeLanguage("ja");
     const s = setters();
-    const r = await applyTemplateBytesAsAugmented(bytes("技術報告_スタンダード水色_全レイアウト見本.pptx"), "技術報告", s);
+    const r = await applyTemplateBytesAsAugmented(bytes("技術報告_スタンダード水色_旧手作り_全レイアウト見本.pptx"), "技術報告", s);
     expect(r.ok).toBe(true);
     expect(r.augmentedBytes).toBeInstanceOf(Uint8Array);
     expect(r.summary?.added).toEqual(["02_本文（1カラム） +3Body"]);
@@ -46,7 +46,7 @@ describe("applyTemplateBytesAsAugmented", () => {
 describe("describeAugmentPlan", () => {
   it("names what is added, the base layout and the size change", async () => {
     await i18n.changeLanguage("ja");
-    const tpl = await loadTemplate(bytes("技術報告_スタンダード水色_全レイアウト見本.pptx"));
+    const tpl = await loadTemplate(bytes("技術報告_スタンダード水色_旧手作り_全レイアウト見本.pptx"));
     const text = describeAugmentPlan(planAugmentation(tpl, buildCatalog(tpl)));
     expect(text).toContain("3 列");
     expect(text).toContain("02_本文（1カラム）");

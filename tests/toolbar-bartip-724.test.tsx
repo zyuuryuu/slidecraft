@@ -9,7 +9,7 @@
  *  4. フォーカスリングは --ring（＝--fg）の不透明な色。主ボタン（bg-primary＝--accent）の上でも地と分かれる。
  *  5. disabled の切替で Button が作り直されない（要素構造が同じ＝フォーカスや参照が保たれる）。
  *  6. TooltipProvider はアプリ全体に 1 つ（main.tsx）＝原稿入力ダイアログの 🎨 も同じ遅延。
- * 「ファイル」ボタンは main でも title= を持たない（説明なし）ので、説明を持つのは 7 ボタンのうち 6 つ。
+ * 「📁 ファイル」ボタンも #821 で説明（メニューの中身）を持つので、7 ボタンすべてが説明を持つ。
  */
 import { describe, it, expect, beforeAll, afterEach } from "vitest";
 import { act, type ReactElement } from "react";
@@ -73,7 +73,7 @@ const tooltipText = () => document.querySelector("[data-slot=tooltip-content]")?
 const openTip = (b: HTMLElement) => act(async () => { b.focus(); b.dispatchEvent(new FocusEvent("focusin", { bubbles: true })); });
 
 describe("#724 要修正 2: 説明（以前の title=）が aria-describedby で支援技術に届く", () => {
-  it("6 ボタンの説明が辞書の文言と一致し、ファイルは説明なし（main でも title= なし）", async () => {
+  it("7 ボタンの説明が辞書の文言と一致する（📁 ファイルは中身の説明・#821）", async () => {
     await mount(bar());
     expect(described(btn("↶"))).toBe(t("toolbar.undo"));
     expect(described(btn("↷"))).toBe(t("toolbar.redo"));
@@ -81,7 +81,7 @@ describe("#724 要修正 2: 説明（以前の title=）が aria-describedby で
     expect(described(btn("🎨"))).toBe(t("masterPicker.buttonTitle"));
     expect(described(btn(t("toolbar.aiLabel")))).toBe(t("toolbar.aiTitle"));
     expect(described(btn("⚙"))).toBe(t("settings.buttonTitle"));
-    expect(described(btn(t("toolbar.file")))).toBeNull();
+    expect(described(btn(t("toolbar.file")))).toBe(t("toolbar.fileTitle"));
   });
 
   it("状態で変わる説明（協働中の 📝 は新しいタブ〔#774〕・AI 実行中・協働中・押せない ↶）も届く", async () => {
