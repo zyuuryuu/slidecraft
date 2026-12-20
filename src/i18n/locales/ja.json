@@ -15,12 +15,8 @@
   },
   "aiPanel": {
     "resizeHint": "ドラッグで高さ変更（ダブルクリックでリセット）",
-    "assistTab": "アシスト",
-    "collabTab": "協働",
     "settingsPillTitle": "{{label}}{{hint}}（クリックで {{settings}}）",
     "close": "閉じる",
-    "assistDescription": "🖊️ AI にお願いして、このアプリの中でスライドを作る・直します。",
-    "collabDescription": "🤝 あなたが使っている別の AI（例：Claude Code）をこの画面につなぎ、同じ資料を一緒に編集します。（上級者向け）",
     "genEditTab": "生成・編集",
     "tasksTab": "タスク",
     "runningCount": "{{count}} 実行中",
@@ -773,5 +769,63 @@
     "bandWaiting": "AI クライアントが接続の許可を待っています（{{count}} 件）。",
     "kindName": "接続の許可待ち",
     "grantsUnsaved": "許可を OS の資格情報ストアに保存できませんでした。次回の起動では、もう一度許可を求めます。"
+  },
+  "aiHub": {
+    "title": "AI",
+    "lead": {
+      "unavailable": "AI アプリとつなぐにはデスクトップ版を使います",
+      "connect": "ふだん使っている AI アプリ（Claude・Copilot など）をつなぐと、会話で資料を作れます",
+      "ready": "AI アプリで話しかけると、この画面の資料を作ったり直したりします",
+      "changes": "AI の変更を確かめて、要らないものは戻せます"
+    },
+    "changesTitle": "AI の変更",
+    "changesHint": "行を押すとそのスライドへ移動し、▸ で変更前後を表示します。戻すのはそのスライドだけで、後の変更は残ります。",
+    "followAi": "AI の変更に追随",
+    "batchTitle": "{{time}} の作業・{{count}} 件",
+    "revertBatch": "この作業をまとめて戻す",
+    "revert": "戻す",
+    "showDiff": "変更前後を表示",
+    "slideRef": "{{num}} 枚目「{{title}}」",
+    "untitled": "無題",
+    "change": {
+      "edit": "{{slide}}を書き換え",
+      "insert": "{{slide}}を追加",
+      "delete": "{{slide}}を削除",
+      "move": "{{slide}}を移動",
+      "replace": "デッキ全体を書き換え"
+    },
+    "status": {
+      "reverted": "戻しました",
+      "changedLater": "後から変更あり",
+      "changedLaterHint": "このスライドは後から変更されたため、この変更だけを戻すことはできません"
+    },
+    "revertFailed": {
+      "changedLater": "後から変更されたスライドがあるため、戻しませんでした",
+      "other": "戻せませんでした（{{reason}}）"
+    },
+    "asksTitle": "AI アプリでの頼み方",
+    "ask": {
+      "makeDeck": "SlideCraft で、CRM 移行の進捗報告を 10 枚くらいで作って。先に章立てを見せて",
+      "fixSelected": "SlideCraft で選んでいるスライドを、もっと短くして",
+      "reviewDeck": "SlideCraft のデッキ全体を見直して、直せるところを直して"
+    },
+    "asksHint": "AI アプリによっては、同じ依頼をメニューやスラッシュコマンド（make_deck・fix_selected_slides・review_deck）から選べます。",
+    "copy": "コピー",
+    "copied": "コピーしました",
+    "copyFailed": "コピーできません",
+    "focus": {
+      "one": "AI アプリには「{{num}} 枚目を選んでいる」と伝わっています",
+      "many": "AI アプリには「{{num}} 枚目を中心に {{count}} 枚を選んでいる」と伝わっています",
+      "local": "この資料はまだ AI アプリと共有していません。AI アプリから話しかけると、開いている資料が共有されます"
+    },
+    "memosTitle": "依頼メモ（未完了 {{count}} 件）",
+    "memoPlaceholder": "{{num}} 枚目への AI 宛てのメモ（例: ここを図にしたい）",
+    "memoAdd": "メモを付ける",
+    "memoLost": "（元のスライド「{{title}}」が見つかりません）",
+    "memoResolved": " — 完了: {{note}}",
+    "memoRemove": "メモを消す",
+    "listError": "AI の変更と依頼メモを読めませんでした（{{reason}}）",
+    "noAppTitle": "AI アプリなしで使う",
+    "noAppHint": "— API キーか内蔵のオフライン AI で、このアプリの中で直す"
   }
 }
