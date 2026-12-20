@@ -71,7 +71,9 @@ describe("2. suggestLayouts: 画像だけのスライドの候補上位に Galle
     const got = suggestLayouts(s, 1, 3, catalog);
     expect(got[0]).not.toMatch(/^Gallery\./); // 自動選択は従来どおり（#598 (d)）
     expect(got[1]).toBe("Gallery.4Image.Grid");
-    expect(got.indexOf("Gallery.2Image.Equal")).toBeGreaterThan(got.indexOf("Gallery.4Image.Grid"));
+    // Gallery.2 は候補に出ない（#840 で Campaign の候補が増え上位 4 件から外れた）か、出ても Gallery.4 より後ろ。
+    const g2 = got.indexOf("Gallery.2Image.Equal");
+    expect(g2 === -1 || g2 > got.indexOf("Gallery.4Image.Grid")).toBe(true);
     expect(frames("Gallery.2Image.Equal")).toBeLessThan(3);
   });
 

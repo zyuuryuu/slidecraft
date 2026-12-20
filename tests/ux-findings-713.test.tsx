@@ -55,7 +55,7 @@ function fakeAi(): AiGeneration {
 }
 type PanelProps = Partial<Parameters<typeof AiPanel>[0]>;
 const panel = (p: PanelProps = {}) =>
-  renderToStaticMarkup(<AiPanel onClose={noop} ai={fakeAi()} onApplySlide={noop} onOpenDraft={noop} {...p} />);
+  renderToStaticMarkup(<AiPanel ai={fakeAi()} onApplySlide={noop} onOpenDraft={noop} {...p} />);
 const guidance = (html: string) => text(html.match(/<div[^>]*data-testid="ai-deck-guidance"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? "");
 
 type BarProps = Partial<Parameters<typeof Toolbar>[0]>;

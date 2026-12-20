@@ -127,17 +127,22 @@ describe("#689 上の層: 協働を開始した後の最初の画面は「状態
 });
 
 describe("#689 下の層: 一度もつないでいなければ「接続の設定」が開いている", () => {
-  it("許可したクライアント 0・協働中でない → 登録の手順と接続テストが見える", () => {
+  it("許可したクライアント 0・協働中でない → 接続先の選択・主ボタン・接続を確認が見える（#823）", () => {
     const html = renderToStaticMarkup(<CollabPanel {...base} aiActive={false} grants={[]} />);
     expect(html).toContain(SETUP);
-    expect(html).toContain(STDIO_SNIPPET);
+    expect(html).toContain(ja.connectTargets.question);
+    for (const v of ["claude", "copilot", "vscode", "cursor"] as const) expect(html).toContain(ja.connectTargets.target[v]);
+    expect(html).toContain(ja.collabPanel.registerClaudeCode);
     expect(html).toContain(ja.collabPanel.doctorButton);
-    expect(html).toContain(ja.collabPanel.mcpbLabel);
+    // #823: 手で貼る文字列は「詳細」に畳まれる
+    expect(html).toContain(ja.connectTargets.detailsSummary);
+    expect(html).not.toContain(STDIO_SNIPPET);
   });
 
   it("ブラウザ版（協働が使えない）でも登録の手順は開いている", () => {
     const html = renderToStaticMarkup(<CollabPanel {...base} available={false} status="idle" />);
-    expect(html).toContain(STDIO_SNIPPET);
+    expect(html).toContain(ja.connectTargets.question);
+    expect(html).toContain(ja.collabPanel.registerClaudeCode);
     expect(stopButtons(html)).toBe(0);
   });
 
@@ -211,7 +216,7 @@ describe("#689 通知枠: 協働中は止まっているものと理由を 1 行
   });
 });
 
-describe("#689 裁定: 見出しは「接続の設定」、中身は 登録 → 接続テスト → HTTP 直結 → 許可 → 追随 の順", () => {
+describe("#689 裁定 → #823: 見出しは「接続の設定」、中身は 接続先 → 接続を確認 → 追随 → 詳細 の順", () => {
   it("見出しに「初回だけ」を付けない（中に日々の設定も入っているため）", () => {
     expect(ja.collabPanel.setupSummary).toBe("接続の設定");
     expect(en.collabPanel.setupSummary).toBe("Connection setup");
@@ -220,10 +225,13 @@ describe("#689 裁定: 見出しは「接続の設定」、中身は 登録 → 
   it("開いたときの並び", () => {
     localStorage.clear();
     const html = renderToStaticMarkup(<CollabPanel {...base} aiActive={false} grants={[]} />);
-    const order = [STDIO_SNIPPET, ja.collabPanel.doctorButton, ja.collabPanel.advancedHttpSummary,
-      ja.collabPanel.grantsSummary.replace("{{count}}", "0"), ja.collabPanel.followAi].map((s) => html.indexOf(s));
+    const order = [ja.connectTargets.question, ja.collabPanel.doctorButton, ja.collabPanel.followAi, ja.connectTargets.detailsSummary]
+      .map((s) => html.indexOf(s));
     expect(order.every((i) => i >= 0), String(order)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
+    // #823: HTTP 直結・許可の一覧は「詳細」の中（既定では描かない）
+    expect(html).not.toContain(ja.collabPanel.advancedHttpSummary);
+    expect(html).not.toContain(ja.collabPanel.grantsSummary.replace("{{count}}", "0"));
   });
 });
 
