@@ -50,6 +50,12 @@ export interface TextOpts {
    * Absent → each target's historical metrics (every existing caller stays byte-identical).
    */
   lineHeight?: number;
+  /**
+   * #881 (with lineHeight): the runs are the estimated visual lines of ONE paragraph, and joins[i] is the
+   * source text between line i and i+1 (a dropped break space, or ""). The SVG target draws the lines; the
+   * PPTX target writes one paragraph (lines + joins) and lets PowerPoint wrap it, so editing reflows.
+   */
+  joins?: string[];
 }
 
 export interface EdgeLineOpts {
