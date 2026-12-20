@@ -25,7 +25,7 @@ import { loadTemplate, type TemplateData } from "../src/engine/template-loader";
 import type { AugmentPlan } from "../src/engine/layout-augment-plan";
 import type { MasterEntry } from "../src/components/useMasterRegistry";
 
-const BUILTIN_GIJUTSU = resolve(__dirname, "../public/templates/slide/技術報告_スタンダード水色_TemplateOnly.pptx");
+const BUILTIN_GIJUTSU = resolve(__dirname, "fixtures/templates/技術報告_スタンダード水色_旧手作り_TemplateOnly.pptx");
 const ALL_BODY = resolve(__dirname, "fixtures/templates/Dirty_AllBody_TemplateOnly.pptx"); // タイトル＋本文 1 枠のレイアウトが無い
 
 const masters: MasterEntry[] = [

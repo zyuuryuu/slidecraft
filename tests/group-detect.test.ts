@@ -64,14 +64,14 @@ describe("detectGroups — real template variance", () => {
   });
 
   it("m9 (配布資料_公文書高密度): compare survives idx-dup page-meta pollution → 2 groups, not null", async () => {
-    const tpl = await load("配布資料_公文書高密度_全レイアウト見本.pptx");
+    const tpl = await load("配布資料_公文書高密度_旧手作り_全レイアウト見本.pptx");
     const s = detectGroups(find(tpl, /課題|論点/)!)!;
     expect(s).toBeTruthy();
     expect(s.groups.length).toBe(2); // 出典/資料名スロット excluded
   });
 
   it("m1 (ビジュアルデッキ_マガジン): a picture-per-group card has a picture slot", async () => {
-    const tpl = await load("ビジュアルデッキ_マガジン_全レイアウト見本.pptx");
+    const tpl = await load("ビジュアルデッキ_マガジン_旧手作り_全レイアウト見本.pptx");
     const layout = find(tpl, /画像|カード/);
     if (!layout) return; // template may name it differently
     const s = detectGroups(layout);
@@ -99,7 +99,7 @@ describe("detectGroups — chrome position independence (公文書 number-below-
   });
 
   it("配布資料_公文書高密度 10_カード3列 → card (same number-below-heading geometry)", async () => {
-    const tpl = await load("配布資料_公文書高密度_全レイアウト見本.pptx");
+    const tpl = await load("配布資料_公文書高密度_旧手作り_全レイアウト見本.pptx");
     const s = detectGroups(find(tpl, /^10_カード/)!)!;
     expect(s).toBeTruthy();
     expect(s.kind).toBe("card");

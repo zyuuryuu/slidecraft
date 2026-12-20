@@ -17,7 +17,8 @@ import { parseMd } from "../src/engine/md-parser";
 import { distillDeck } from "../src/engine/distill";
 
 const DIRS = [resolve(__dirname, "fixtures/templates"), resolve(__dirname, "../public/templates/slide")];
-const EXCLUDED = /ビジュアルデッキ_マガジン/;
+// #839: 生成テンプレに作り直したマガジンは対象に入れる。手作り版（旧手作り）は #589 以来の除外を続ける。
+const EXCLUDED = /ビジュアルデッキ_マガジン_旧手作り/;
 
 const COVER = "# 表紙\n\nサブタイトル\n\n---\n\n";
 const SLIDES: Record<string, string> = {

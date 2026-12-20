@@ -27,11 +27,15 @@ import { isFieldIdx, fieldRowName, type FieldKind } from "./field-rows";
 import { diagramNodeShrink, diagramNodeShrinkMessage, parseDiagramYaml, diagramInvalidReason } from "./diagram-node-shrink";
 import { fitTitle, slideRoleContent } from "./title-fit";
 import { kpiValueOverflows } from "./kpi-overflow";
+import { bodyBoxOverflows } from "./body-box-fit";
 import { columnAugmentHint } from "./layout-augment-plan";
 import { rescueMessage } from "./field-rescue";
 import { FIGURE_KIND_LABEL } from "./slide-figures";
 import { markerLayoutMissingHint } from "./slide-marker-hint";
 import { RULE_LEVEL, type ReviewRuleId } from "./review-rules";
+import { isLayoutBlock } from "./layout-block-parse";
+import { planLayoutBlock, issueRule } from "./layout-block-paint";
+import { slideMarkLayers, markProblems } from "./figure-marks-layout";
 
 export type Lever = "split" | "condense" | "visualize" | "title" | "polish";
 
@@ -74,7 +78,7 @@ function isCleanKeyValue(text: string): boolean {
   return !/[（(]/.test(value) && [...value].length <= 16;
 }
 
-export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: readonly LayoutInfo[]): DeckIssue[] {
+export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: readonly LayoutInfo[], themeColors?: Record<string, string>): DeckIssue[] {
   const box = catalog ? contentBodyBox(catalog) : undefined;
   const issues: DeckIssue[] = [];
 
@@ -194,6 +198,13 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
       // export skips by (visualOccupancy, R8). The parser keeps table/code beside body text at ordinal
       // 2, so this stays silent on parsed Markdown; it guards hand-built / legacy IR and future paths.
       const occupied = visualOccupancy(slide, layout.placeholders);
+      // #820 never-silent: body text bound to a box too small for it (body-box-fit.ts, same plan/occupancy).
+      // Not repeated when body-overflow already flagged this slide against the template-wide box.
+      if (!issues.some((x) => x.slideIndex === i && x.id === "body-overflow")) {
+        for (const o of bodyBoxOverflows(slide, layout, catalog.find((e) => e.name === layout.name), plan, occupied)) {
+          issues.push({ slideIndex: i, title: slideTitle(slide), id: "body-box-overflow", level: RULE_LEVEL["body-box-overflow"], message: `本文がこのレイアウト（${layout.name}）の枠（${o.placeholder.name}）に収まりません（推定 ${o.lines} 行 > 枠 ${o.maxLines} 行）。はみ出した行は欠けて表示されます。短くするか、本文の枠が大きいレイアウトを指定してください`, levers: ["condense"] });
+        }
+      }
       const hidden = plan.assignments.filter((a) => occupied.has(a.placeholder.idx) && !isBlankParagraphs(a.content.content.paragraphs));
       if (hidden.length > 0) {
         const kinds = [...new Set(hidden.map((a) => occupied.get(a.placeholder.idx)))].join("/");
@@ -242,6 +253,19 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
           issues.push({ slideIndex: i, title: slideTitle(slide), id: "diagram-node-shrink", level: RULE_LEVEL["diagram-node-shrink"], message: diagramNodeShrinkMessage(shrink, "枠"), levers: ["split"] });
         }
       }
+
+      // #854: a ```layout block's own diagnostics, from the SAME plan its painter draws (planLayoutBlock,
+      // R8) in the SAME region. Contrast needs the template's colours (themeColors); without them it is skipped.
+      for (const r of regions) {
+        if (r.figure.kind !== "code" || !isLayoutBlock(r.figure) || !r.ph) continue;
+        const plan = planLayoutBlock(r.figure.content, r.ph.style, { basePt: r.ph.style.fontSize, themeColors, pageBg: layout.background ?? themeColors?.bg1, checkContrast: !!themeColors });
+        for (const it of plan.issues) {
+          const id = issueRule(it);
+          issues.push({ slideIndex: i, title: slideTitle(slide), id, level: RULE_LEVEL[id], message: `layout ブロック: ${it.message}`, levers: id === "layout-block-fit" ? ["condense", "split"] : [] });
+        }
+      }
+      // #858 never-silent: a red circle / box outside its figure, or a label with no room in it (same layers export draws).
+      for (const p of markProblems(slideMarkLayers(slide, layout.placeholders))) issues.push({ slideIndex: i, title: slideTitle(slide), id: p.id, level: RULE_LEVEL[p.id], message: p.message, levers: [] });
 
       // #292: never-silent visibility for the section-footer auto-inject (#168) — the SAME
       // eligibility check (isSectionFooterTarget) and the SAME "did binding leave it empty"
@@ -311,6 +335,8 @@ export function parseNoticesToIssues(deck: DeckIR, notices: readonly SlideParseN
         return { ...base, id: "image-dropped" as const, level: RULE_LEVEL["image-dropped"], message: "画像記法（![alt](src)）を含む内容が2つ目以降の表と衝突し変換時に失われました" };
       case "meta-key-dropped":
         return { ...base, id: "meta-key-dropped" as const, level: RULE_LEVEL["meta-key-dropped"], message: `「${n.detail ?? "?"}:」等の認識されないメタキーを含む内容が2つ目以降の表と衝突し変換時に失われました（Category/Date/Footer のみ対応）` };
+      case "mark-dropped":
+        return { ...base, id: "mark-dropped" as const, level: RULE_LEVEL["mark-dropped"], message: `赤丸・赤枠の指定（<!-- mark: … -->）を描けません: ${n.detail ?? "書式が違います"}。書式は <!-- mark: circle 62% 40% 14% 10% "ラベル" --> で、画像の行のすぐ下に置きます` };
       case "pre-separator-dropped": {
         // detail is the parser's SeparatorType — the before/after family's first marker is `<!-- before -->`.
         const marker = `<!-- ${n.detail === "beforeAfter" ? "before" : n.detail ?? "col"} -->`;

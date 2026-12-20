@@ -14,7 +14,7 @@ import { ALL_AUGMENT_STRUCTURES } from "../src/engine/layout-augment-structures"
 
 const DIR = resolve(__dirname, "fixtures/templates");
 const bytes = (f: string) => new Uint8Array(readFileSync(resolve(DIR, f)));
-const TECH = "技術報告_スタンダード水色_全レイアウト見本.pptx";
+const TECH = "技術報告_スタンダード水色_旧手作り_全レイアウト見本.pptx";
 
 describe("describeAugmentPlan — all structures", () => {
   it("技術報告 (ja): lists 3 列 and KPI 4 個 with sizes (KPI heading pt too) and the structures not added because present", async () => {

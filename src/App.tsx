@@ -10,7 +10,7 @@ import DocTabs from "./components/DocTabs";
 import StatusBar from "./components/StatusBar";
 import LlmAssist from "./components/LlmAssist";
 import AiPanel from "./components/AiPanel";
-import CollabPanel from "./components/CollabPanel";
+import AiHub from "./components/AiHub";
 import CollabApprovalDialog from "./components/CollabApprovalDialog";
 import { collabEditLocked } from "./components/collab-lock";
 import { useCollabTabs } from "./components/useCollabTabs";
@@ -263,7 +263,7 @@ export default function App() {
   const collaborating = collabEditLocked(collab); // #727: an allowed AI is calling — not merely "the host runs"
   // #774: the lock is per tab — only the tab mirroring a host doc (the deck shared with the AI); local tabs stay editable.
   const collabTabs = useCollabTabs({ collaborating, seedPending: collab.seedPending, docs, activeId, closeDoc, linkHostDoc,
-    setActiveHostDoc: collab.setActiveHostDoc, notify });
+    setActiveHostDoc: collab.setActiveHostDoc, notify, activeSlide, selected, reportFocus: collab.reportFocus }); // #847: "this slide" for the AI
   const editLocked = collabTabs.locked;
   useEffect(() => { hostDeckAppliedRef.current = collabTabs.onHostDeckApplied; }, [collabTabs.onHostDeckApplied]);
   const pendingApprovals = collab.approvals?.pending.length ?? 0; // #689: the band, the dialog and the 協働 status line
@@ -570,8 +570,10 @@ export default function App() {
           />
         </div>
         {showAiPanel && (
+          <AiHub onClose={() => setShowAiPanel(false)} collab={collab} follow={follow} pendingApprovals={pendingApprovals} hostDocId={collabTabs.activeHostDocId}
+            activeSlide={activeSlide} selected={selected ?? new Set([activeSlide])} refreshKey={deck} onJump={(i) => { setActiveSlide(i); setSelected(new Set([i])); }}
+            assistKey={`${aiSeed?.ts ?? ""}/${aiSettingsTs ?? ""}`}>
           <AiPanel
-            onClose={() => setShowAiPanel(false)}
             currentSlideMd={currentSlideMd}
             currentSlideFields={currentSlideFields}
             currentSlideData={currentSlideData}
@@ -584,26 +586,9 @@ export default function App() {
             seed={aiSeed}
             openSettingsTs={aiSettingsTs} onSettingsOpened={() => setAiSettingsTs(undefined)}
             ai={ai}
-            collabConnected={collaborating}
             onOpenDraft={handleEnterImport} draftGate={draftGate}
-            collabTab={
-              <CollabPanel
-                embedded
-                onClose={() => setShowAiPanel(false)}
-                available={collab.available}
-                status={collab.status}
-                url={collab.url}
-                token={collab.token}
-                hostJsonPath={collab.hostJsonPath}
-                error={collab.error}
-                onStart={collab.start}
-                onStop={collab.stop}
-                aiActive={collab.aiActive} grants={collab.grants} grantsRead={collab.grantsRead} onRevoke={(k) => void collab.revoke(k)} pendingCount={pendingApprovals}
-                followAi={follow.enabled}
-                onFollowAiChange={follow.setEnabled}
-              />
-            }
           />
+          </AiHub>
         )}
       </div>
 

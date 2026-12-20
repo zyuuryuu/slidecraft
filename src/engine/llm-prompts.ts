@@ -14,6 +14,7 @@ import type { LayoutCatalog, LayoutRole } from "./template-catalog";
 import { fieldSlotOf, type FieldKind } from "./field-rows";
 import { BUILTIN_LAYOUTS } from "./template-layout-library";
 import { ICON_NAMES } from "./icon-catalog";
+import { layoutBlockPrompt } from "./layout-block-guide";
 
 // The diagram prompt surface moved to diagram-type-prompts.ts (two-stage per-type design); re-export so
 // existing importers of these names keep resolving them from here.
@@ -200,6 +201,8 @@ For structured data — comparisons, key-value specs, schedules — use a GFM ta
 | 前年比 | +12% |
 \`\`\`
 
+${layoutBlockPrompt()}
+
 ## Code / Logs
 
 For code or log output, use a fenced code block with a language (rendered monospace):
@@ -210,6 +213,27 @@ def greet(name):
     return f"Hello, {name}"
 \`\`\`
 \`\`\`\`
+
+## Red Circle / Box (emphasis)
+
+To point at something, put \`<!-- mark: … -->\` lines right below the image line, table or diagram fence.
+Shape is \`circle\` or \`rect\`. Point at the TARGET, never guess coordinates when a target exists:
+a table cell \`cell=row,col\` (header = row 1), a range \`cell=2,1:2,3\`, a cell's text \`cell="4.2%"\`, or a
+diagram node \`node=id\`. Only images take left/top/width/height in % of the image. An optional short
+"label" is drawn in a chip with an arrow. Exported as movable PowerPoint shapes.
+For a part of a SCREENSHOT, do not estimate the box: read a rough point off \`get_image_grid\` (10% grid)
+and call \`snap_mark\` with it; it returns the mark line fitted to the button / field / row / link under
+the point (pointing at a button's text means the button; \`prefer: "text"\` boxes the text only):
+
+\`\`\`
+| 項目 | 今期 |
+| --- | --- |
+| 解約率 | 4.2% |
+<!-- mark: circle cell="4.2%" "未達" -->
+
+![管理画面](data:image/png;base64,...)
+<!-- mark: rect 62% 40% 14% 10% "ここを押す" -->
+\`\`\`
 
 ## Speaker Notes
 

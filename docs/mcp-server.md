@@ -138,14 +138,14 @@ client ID と、許可後のクライアント別の秘密を持つ。秘密は�
 | テンプレ派生 | `adjust_template(recipe)` | `recipe`（JSON 文字列 `{fonts?,scale?}`・書式は `bootstrap.toolNotes.templateDerive`）で書体置換・文字サイズ倍率を掛けた派生テンプレに差し替える（#570 段 3）。毎回「元テンプレ＋レシピ」から 書体置換→倍率→合成 の固定順で作り直すので倍率は重ならない。不正は `{ok:false, code:"invalid-argument"}`。`get_deck_issues` の `overflow-scale-hint` は渡すべき recipe を hints に載せる。実効レシピが今と同じ（`{}` 等）なら `changed:false`＋reason |
 | 調達 | `list_templates()` | テンプレ一覧 `{templates:[{id,name,builtin}], note?}`。host（GUI が `register_templates` で投入した master レジストリ）が接続済みならそれを、**単独（GUI 未接続の stdio）は組み込みプリセット**（`builtin:true`。`midnight`（#298）と、GUI と同じ id・表示名の `builtin-pitch`・`builtin-executive`・`builtin-campaign`（#694）の 4 件）を返す。**`--root` 起動時は `<root>/templates/*.{pptx,potx}` も反映**（`builtin:false`・`id` は `file:` 始まり・`path` にベア名。下記「scope テンプレ discovery」#332）。builtin のみに見える単独では `note` で回避策を案内。id を `use_template` へ |
 | 調達 | `use_template(id, markdown?)` | テンプレ（`list_templates` の id）から**新規プロジェクトを mint**（bytes 不要・GUI の Draft と同じ整形）。単独の組み込み id は、`midnight` が `create_template` と同じハーネス、Pitch・Executive・Campaign が GUI の出荷テンプレと同じ生成関数 `writePresetTemplate` で生成（R8。書き出す PPTX は GUI 経路と byte-identical・#694）、**`file:` 始まりの id は `--root` 配下 `templates/` のファイルから起票**（#332）。未知 id は never-silent `{ok:false, code:"unknown-template"}`、`file:` で scope 未設定は `scope-not-configured`・不在は `scope-file-not-found`。既存 doc のテンプレ入替ではない |
-| 契約 | `get_authoring_guide()` | **著作の入口**：このテンプレのレイアウト名に解決した Markdown 書式・`<!-- col/kpi/step -->`・表/コード・`<!-- note -->` スピーカーノート・本文 budget・`activeReviewRules:[{id,level}]`（`get_deck_issues` と同一レジストリ由来のレビュー規則一覧・#244）＋図/spec ガイドへのポインタ |
+| 契約 | `get_authoring_guide()` | **著作の入口**：このテンプレのレイアウト名に解決した Markdown 書式・`<!-- col/kpi/step -->`・表/コード・` ```layout ` ブロック（HTML/CSS の安全な部分集合・テーマ色トークン・lucide アイコン名の一覧・#854）・`<!-- note -->` スピーカーノート・本文 budget・`activeReviewRules:[{id,level}]`（`get_deck_issues` と同一レジストリ由来のレビュー規則一覧・#244）＋図/spec ガイドへのポインタ |
 | 契約 | `set_review_rules(rules)` | レビュー規則の on/off（lint トグル・#247）。`rules` は `{規則id: "on"|"off"}`（例 `{"touten-used":"off","kuten-used":"off"}`・書かない id は現状維持）。下記「レビュー規則の on/off」 |
 | 契約 | `get_diagram_types()` | 図の種類メニュー（authorable な12種＝type/label/hint） |
 | 契約 | `get_diagram_guide(type)` | 選んだ図タイプの構文＋JSON例（`` ```diagram `` に書く DiagramSpec。他は `` ```mermaid `` で） |
 | 読む | `get_deck` / `get_deck_markdown` | deck（DeckIR JSON）/ deck 全体の round-trip Markdown |
 | 読む | `get_slide_markdown(index)` | 1スライドの素の Markdown（auto レイアウト解決済み） |
 | 読む | `get_slide(index)` | 1スライドの**構造化 read**：resolvedLayout・hasFigure/figureKind・bulletCount・budget・overBudget・**capacity**（`{usedLines, maxLines}`＝本文容量の実測、残容量% = usedLines/maxLines。図/複数本文スライドは null）・**predictedSplit**（`{chunks, boundaries}`＝`split_overflowing_slides` を実行せず何枚に割れるかの dry-run。溢れなければ undefined。予測は distill.ts の実装関数そのものを呼ぶので実行結果と必ず一致・#149）・当該 issues・notes（`<!-- note -->` スピーカーノート本文、無ければ null）・sectionBreak（章扉宣言）・derived（`"toc"`=導出専用の目次スライド、markdown はマーカー 1 行）・markdown（1呼び出しで編集計画） |
-| 読む | `get_deck_issues` | 診断＝CONTENT レバー（split/condense/visualize/title）＋本文 `budget`＋次の一手 `hints`。`set_review_rules` で off にした規則があるときだけ `disabledReviewRules`（off の id 一覧）が付く。※ export 可否は `validate_deck` |
+| 読む | `get_deck_issues` | 診断＝CONTENT レバー（split/condense/visualize/title）＋本文 `budget`＋次の一手 `hints`。` ```layout ` ブロックは `layout-block-fit`（はみ出し・10pt 未満・低コントラスト）と `layout-block-unsupported`（部分集合の外を無視した）で返る。`set_review_rules` で off にした規則があるときだけ `disabledReviewRules`（off の id 一覧）が付く。※ export 可否は `validate_deck` |
 | 読む | `get_template_capabilities` | テンプレ能力サマリ＋レイアウト一覧＋deck budget |
 | 読む | `get_project_info` | テンプレ名・スライド数・dirty 等 |
 | 読む | `get_slide_fix_request(index)` | 修正リクエスト packet（**エージェントが LLM として埋める**） |
@@ -153,6 +153,8 @@ client ID と、許可後のクライアント別の秘密を持つ。秘密は�
 | 視覚 | `get_slide_html(index)` | 1スライドの**現在の描画を自己完結 HTML 文字列**で返す＝`get_slide_image` と同一の共有 HTML（script ゼロ・CSP・フォント埋め込み済）。ローカル Chrome/Edge が無い環境向け＝呼び出し側の任意の手段でラスタ化できる。`slide://{index}/html` リソースにも同じ内容がある |
 | 視覚 | `get_deck_image(start?, columns?, maxSlides?)` | deck **全枚（または `start` からの範囲）のサムネイルを 1 枚の PNG**（image content＋`{from,count,total,columns,width,height,truncated,nextStart?}` の text 1 行）で返す＝**仕上がり確認は最後にこれを 1 回**（#522・1 枚ずつ `get_slide_image` を呼ぶ 29 往復を 1 往復に）。各セルは `get_slide_image` と**同一の共有描画**を CSS で縮小したもの（第 2 の描画経路なし・R8）で、左上に 0-based index を描く。既定 5 列・最大 30 枚・幅 1920px（30 枚で約 180KB・画素予算 3.2Mpx を超える列数指定は幅を自動縮小）。超過分は `truncated:true`＋`nextStart` で続きを取る。ブラウザ要件・未検出時の案内は `get_slide_image` と同じ。細部を読むなら `get_slide_image(index)` |
 | 視覚 | `get_deck_html(start?, columns?, maxSlides?)` | `get_deck_image` と同一のコンタクトシートを**自己完結 HTML 文字列**で返す（`{html, from, count, total, columns, width, height, truncated, nextStart?}`・script ゼロ・CSP・フォント埋め込み済）。ブラウザ無し環境向け |
+| 視覚 | `get_image_grid(index, image?)` | スライドの画像（描かれている範囲・`cover` なら見えている切り抜き）に **10% 刻みの目盛り**を重ねた PNG（#858）。スクショの中の部品を赤丸・赤枠で示すとき、だいたいの点（x%, y%）をここで読み取って `snap_mark` に渡す。`image` はスライド内の何枚目の画像か（1 から・既定 1）。ブラウザ要件は `get_slide_image` と同じ |
+| 視覚 | `snap_mark(index, x, y, image?, shape?, label?, prefer?)` | だいたいの点（描かれた画像の x%, y%）→ その下の **UI 部品の外形にぴったりの `<!-- mark: … -->` 行**（`{line, box, snappedTo, next}`・#858）。画素から決める: 部品の塗り（ボタン・入力欄・行・カード。枠線も含む）／ボタンの文字を指したらボタン／ページ上のリンク・ラベル・アイコンはその文字・アイコンの範囲。`prefer:"text"` で部品の中の文字だけ、`"part"` で部品全体。返った `line` を画像の行の直後に足して `set_slide_markdown`。PNG はブラウザ不要、他の形式は `get_slide_image` と同じブラウザで一度描いて読む。部品も文字も無い所は `mark-snap-failed`、画像が無い／枚数外は `mark-no-image` |
 | 編集(内容) | `set_slide_markdown(index, markdown)` | 1スライドを差し替え（図/mermaid 自動保持・zod 検証・不正は never-silent 拒否）。`markdown` が ops の JSON 配列（`setField`／`setCell`／図の `nodeUpdate` 等）なら GUI と同じ `routeSlideEdit` で差分適用し、応答に `route`・`skipped`・`notices` を足す（op の系統を混ぜた配列は `{ok:false, code:"invalid-argument"}` で拒否しスライドは変えない・error に混在した系統名・#764。1 系統の中で形式が不正な配列〔キーの欠け・値の範囲外・不明な op〕も同じく拒否し、error に何番目の op の何が不正か・#776）。配列全体を ` ```json ` 等のフェンス 1 つで囲んでも ops として受ける。`skipped` は効かなかった op の**数**（number。`apply_design_intent` の `skipped` は理由つきの配列で、同名だが型が違う）。op の語彙は `bootstrap` の `toolNotes.slideEdit`（#714） |
 | 編集(内容) | `set_deck_markdown(markdown)` | ⚠ deck 全体を置換（図は保持されない・1枚だけなら set_slide_markdown / insert_slide） |
 | 編集(内容) | `split_overflowing_slides()` | 決定論レバー：溢れた本文をフォント縮小なしで分割。`changedSlides`（新 index）を返す |
@@ -167,6 +169,9 @@ client ID と、許可後のクライアント別の秘密を持つ。秘密は�
 | 保存 | `save_project(filename?)` | `.scft` を生成。既定 `{dataBase64}`。`--root` scope 起動時は scope 配下へ書き出し `{path}`（下記「scoped fs 出力」） |
 | 出力 | `export_pptx(onUnsupportedMermaid?, charts?, filename?)` | `.pptx` を **native-vector で headless 生成**。既定 `{dataBase64, skipped}`。`--root` scope 起動時は `{path, skipped}`。`charts: "native"` で pie/xychart/radar をネイティブ chart にし `charts: {native, shapes}` を足す（下記） |
 | lifecycle | `list_documents` / `select_document` / `close_document` / `undo` / `redo` | 複数ドキュメント lifecycle＋サーバ側 undo/redo。各ドキュメント行/戻りに `contract` 同梱。**doc 切替 3 本（list/select/close）は collab 専用** — solo（stdio 単独）は常に 1 doc なので登録されない（プロファイル別登録・ADR-0037 D2／#465）。**`undo`/`redo` は solo でも登録され本当に効く**（ADR-0033 D1）。collab では複数 doc を跨ぐ |
+| 選択の共有 | `get_user_focus()` | 協働のみ：利用者が GUI で見ている文書（`docId`・`title`）と選んでいるスライド（0-based `indices`・フォーカス中の `primaryIndex`）。「このスライド」と言われたらまずこれを読み、`docId` を各ツールに渡す。GUI の報告が無い・手元のタブ・閉じた文書・AI に共有していない文書は `focus:null` と `reason`・`hint`（共有していない文書の題名や番号は返さない）。GUI 側は選択が落ち着いたら（約 300 ms）`report_focus`（GUI 専用）で報告する（[#847](https://github.com/zyuuryuu/slidecraft/issues/847)・[ADR-0042](adr/0042-ai-app-first-collaboration.md) D3） |
+| 依頼メモ | `list_request_memos(docId?, includeResolved?)` / `resolve_request_memo(memoId, resolution?)` | 協働のみ：利用者がスライドに付けた AI 宛ての依頼メモ（例「ここを図にしたい」）を一覧で読み（既定は open だけ・`slideIndex`・`slideTitle`・`text`・`docTitle`）、片付けたら完了にする（`resolution` に何をしたかを一言・本文は変えられない）。メモは挿入・移動・削除・複製・undo の後も同じスライドを指す。そのスライドが消えた・丸ごと置き換えで決められないときは `slideIndex:null`（`slideTitle` は元のタイトル）。共有していない文書のメモは見えない。付ける・消すのは GUI 専用の `add_request_memo` / `remove_request_memo`。ホストの起動中だけ持つ（PPTX・`.scft` には出さない）（[#862](https://github.com/zyuuryuu/slidecraft/issues/862)・[ADR-0042](adr/0042-ai-app-first-collaboration.md) D3） |
+| AI の変更（GUI 専用） | `list_ai_changes(docId)` / `get_ai_change(changeId)` / `revert_ai_change(changeId? \| batchId?)` | GUI のみ：AI 接続の変更を起きた順に一覧し（`batchId`＝AI の 1 回の作業・今の位置・`status`＝applied / reverted / changed-later・`canRevert`）、変更前後の Markdown を見せ、1 件またはまとまりごとに戻す。戻すのはそのスライドだけで、後の変更は残る。そのスライドが後から変えられていれば `changed-later` で断る。戻しも通常の確定（undo できる）（[ADR-0042](adr/0042-ai-app-first-collaboration.md) D4・[設計メモ](design/ai-change-list.md)） |
 | host 専用(GUI) | `register_templates(templates[])` | GUI のみ：webview の master レジストリを host へ投入（`{id,name,builtin,bytesBase64}` の配列・呼ぶ度に全置換）。AI ロール・solo には非公開（solo は GUI が繋がらずレジストリの投入元が無い）。これで AI が `list_templates`/`use_template` で選べる |
 
 ### レビュー規則の on/off（`set_review_rules`・#247）
@@ -235,6 +240,17 @@ deck の状態は **MCP resource** としても公開する。tool を連打せ�
 （空 deck を偽装しない＝never-silent）。
 
 ---
+
+## 定型の依頼（MCP プロンプト・#847）
+
+AI アプリで選べる定型の依頼を MCP の `prompts` として出す（全プロファイル）。本文は利用者の発話として会話に入り、
+手順をツール名で示す。どの AI アプリがどう見せるか（スラッシュコマンド・添付メニューなど）はアプリによる。
+
+| 名前 | 引数 | 中身 |
+| --- | --- | --- |
+| `make_deck` | `request?` | 依頼や原稿からデッキを作る。**作る前に章立てを示して了承を待つ** → `set_deck_markdown` → `get_deck_issues` とレバーで直す → `get_deck_image` で確認 |
+| `fix_selected_slides` | `instruction?` | `get_user_focus` で選択を確かめ（使えなければスライドを聞く）、依頼メモを `list_request_memos` で読み、`get_slide_fix_request` → `set_slide_markdown` → `get_slide_image`、片付けたメモを `resolve_request_memo` |
+| `review_deck` | なし | `get_deck_issues` と依頼メモ（`list_request_memos`）→ 決定論レバー → 残りを書き直す → 直したこと・直せなかったことを報告、片付けたメモを `resolve_request_memo` |
 
 ## 典型的なループ（エージェント視点）
 

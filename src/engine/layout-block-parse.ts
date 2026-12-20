@@ -1,0 +1,238 @@
+/**
+ * layout-block-parse.ts — #824 spike: the ```layout fence's source (a SAFE SUBSET of HTML/CSS) → a typed
+ * node tree + issues. The vocabulary is what an LLM already writes well (div / flex / grid / h / p), but
+ * every value is closed: colours are theme tokens only, font sizes are steps, lengths are px of the
+ * 1280×720 slide. Anything outside the subset is REPORTED (never silently dropped, never passed through):
+ * the tree keeps what it understood, the issues say what it ignored.
+ *
+ * No DOM, no regex-HTML-sanitizer: a tiny tokenizer that only knows the allowed tags. Pure logic (R2).
+ */
+
+import { parseColor, type ColorRef } from "./layout-block-color";
+export { parseColor, type ColorRef };
+
+export type FontStep = "small" | "medium" | "large" | "x-large" | "xx-large";
+export type Align = "start" | "center" | "end" | "stretch";
+export type Justify = "start" | "center" | "end" | "space-between";
+
+export interface LStyle {
+  display?: "flex" | "grid" | "block";
+  dir?: "row" | "column";
+  /** grid-template-columns as fr weights (`repeat(3, 1fr)` → [1,1,1]). */
+  cols?: number[];
+  gap?: number; // inches
+  pad?: [number, number, number, number]; // inches, t r b l
+  align?: Align;
+  justify?: Justify;
+  grow?: number;
+  width?: number; // inches
+  height?: number; // inches
+  bg?: ColorRef;
+  border?: { pt: number; color: ColorRef };
+  radius?: number; // inches
+  color?: ColorRef;
+  size?: FontStep;
+  textAlign?: "left" | "center" | "right";
+  bold?: boolean;
+  /** #856: `<img>` object-fit; `border-radius: 50%` = circle crop. */
+  fit?: "cover" | "contain";
+  circle?: boolean;
+}
+
+export type LNode =
+  | { t: "box"; style: LStyle; children: LNode[] }
+  | { t: "text"; tag: "h1" | "h2" | "h3" | "p"; text: string; style: LStyle; runs?: TextPart[] }
+  | { t: "icon"; name: string; style: LStyle }
+  | MediaNode;
+
+/** #857: one styled stretch of a heading/paragraph (`<strong>` / `<em>` / `<span style>`); texts join to `text`. */
+export interface TextPart { text: string; bold?: boolean; italic?: boolean; color?: ColorRef }
+
+export interface LIssue { code: "parse" | "tag" | "css" | "color" | "icon" | "overflow" | "min-font" | "contrast"; message: string }
+
+import { imgNode, svgNode, svgShape, SVG_SHAPE_TAGS, type MediaNode } from "./layout-block-media";
+
+export const LAYOUT_LANG = "layout";
+/** A code figure whose fence is ```layout is drawn as a layout block, not as monospace text (the spike's
+ *  hook: the md parser already keeps any fenced block as a code figure, so no SlideIR change is needed). */
+export const isLayoutBlock = (c: { lang?: string }): boolean => c.lang === LAYOUT_LANG;
+const PX = 1 / 96; // px → inches (the slide is 1280×720 px)
+const TEXT_TAGS = new Set(["h1", "h2", "h3", "p"]);
+const STEPS: readonly FontStep[] = ["small", "medium", "large", "x-large", "xx-large"];
+
+const decode = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+
+function parseLength(v: string): number | undefined {
+  const m = v.trim().match(/^(-?\d+(?:\.\d+)?)(px)?$/);
+  return m ? Number(m[1]) * PX : undefined;
+}
+
+function parseBox4(v: string): [number, number, number, number] | undefined {
+  const parts = v.trim().split(/\s+/).map(parseLength);
+  if (parts.some((p) => p === undefined) || parts.length < 1 || parts.length > 4) return undefined;
+  const [a, b = a, c = a, d = b] = parts as number[];
+  return [a, b, c, d];
+}
+
+function parseCols(v: string): number[] | undefined {
+  const rep = v.trim().match(/^repeat\(\s*(\d+)\s*,\s*(\d+(?:\.\d+)?)fr\s*\)$/);
+  if (rep) return Array.from({ length: Math.min(12, Number(rep[1])) }, () => Number(rep[2]));
+  const list = v.trim().split(/\s+/).map((p) => p.match(/^(\d+(?:\.\d+)?)fr$/)?.[1]);
+  return list.every(Boolean) ? list.map(Number) : undefined;
+}
+
+const ALIGN: Record<string, Align> = { start: "start", "flex-start": "start", center: "center", end: "end", "flex-end": "end", stretch: "stretch" };
+const JUSTIFY: Record<string, Justify> = { start: "start", "flex-start": "start", center: "center", end: "end", "flex-end": "end", "space-between": "space-between" };
+
+/** One `style="…"` → LStyle. Each declaration outside the subset adds one issue. */
+export function parseStyle(src: string, issues: LIssue[]): LStyle {
+  const s: LStyle = {};
+  for (const decl of src.split(";")) {
+    const i = decl.indexOf(":");
+    if (i < 0) { if (decl.trim()) issues.push({ code: "css", message: `CSS の書式が読めません: ${decl.trim()}` }); continue; }
+    const prop = decl.slice(0, i).trim().toLowerCase();
+    const val = decl.slice(i + 1).trim();
+    const lower = val.toLowerCase();
+    let ok: boolean;
+    switch (prop) {
+      case "display": ok = lower === "flex" || lower === "grid" || lower === "block"; if (ok) s.display = lower as LStyle["display"]; break;
+      case "flex-direction": ok = lower === "row" || lower === "column"; if (ok) s.dir = lower as LStyle["dir"]; break;
+      case "grid-template-columns": { const c = parseCols(lower); ok = !!c; if (c) s.cols = c; break; }
+      case "gap": { const g = parseLength(lower); ok = g !== undefined; if (ok) s.gap = g; break; }
+      case "padding": { const p = parseBox4(lower); ok = !!p; if (p) s.pad = p; break; }
+      case "align-items": ok = lower in ALIGN; if (ok) s.align = ALIGN[lower]; break;
+      case "justify-content": ok = lower in JUSTIFY; if (ok) s.justify = JUSTIFY[lower]; break;
+      case "flex": { const n = Number(lower.split(/\s+/)[0]); ok = Number.isFinite(n) && n >= 0; if (ok) s.grow = n; break; }
+      case "width": case "height": { const l = parseLength(lower); ok = l !== undefined; if (ok) s[prop] = l; break; }
+      case "background": case "background-color": { const c = parseColor(val); ok = !!c; if (c) s.bg = c; break; }
+      case "color": { const c = parseColor(val); ok = !!c; if (c) s.color = c; break; }
+      case "border": {
+        const m = val.match(/^(\d+(?:\.\d+)?)px\s+solid\s+(.+)$/i);
+        const c = m && parseColor(m[2]);
+        ok = !!c; if (m && c) s.border = { pt: Number(m[1]) * 0.75, color: c }; break;
+      }
+      case "border-radius": {
+        if (lower === "50%") { s.circle = true; ok = true; break; }
+        const r = parseLength(lower); ok = r !== undefined; if (ok) s.radius = r; break;
+      }
+      case "object-fit": ok = lower === "cover" || lower === "contain"; if (ok) s.fit = lower as LStyle["fit"]; break;
+      case "font-size": ok = (STEPS as readonly string[]).includes(lower); if (ok) s.size = lower as FontStep; break;
+      case "text-align": ok = lower === "left" || lower === "center" || lower === "right"; if (ok) s.textAlign = lower as LStyle["textAlign"]; break;
+      case "font-weight": ok = lower === "bold" || lower === "normal" || lower === "700" || lower === "400"; if (ok) s.bold = lower === "bold" || lower === "700"; break;
+      default: ok = false;
+    }
+    if (!ok) {
+      const colorish = /color|background|border/.test(prop) && /#|rgb|hsl/.test(lower);
+      issues.push(colorish
+        ? { code: "color", message: `色はテーマの値（var(--accent1) など）と、それを white・black に寄せた color-mix だけ使えます: ${prop}: ${val}` }
+        : { code: "css", message: `使えない CSS です（無視しました）: ${prop}: ${val}` });
+    }
+  }
+  return s;
+}
+
+type Tok = { k: "open"; tag: string; attrs: Record<string, string>; self: boolean } | { k: "close"; tag: string } | { k: "text"; text: string };
+
+function tokenize(src: string, issues: LIssue[]): Tok[] {
+  const out: Tok[] = [];
+  const re = /<\/?([a-zA-Z][a-zA-Z0-9-]*)((?:\s+[a-zA-Z][a-zA-Z0-9-]*\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|<!--[\s\S]*?-->|([^<]+)|(<)/g;
+  for (let m = re.exec(src); m; m = re.exec(src)) {
+    if (m[4] !== undefined) { out.push({ k: "text", text: decode(m[4].replace(/\s+/g, " ")) }); continue; } // spaces kept: they matter between inline tags
+    if (m[5] !== undefined) { issues.push({ code: "parse", message: "閉じていない < があります" }); continue; }
+    if (!m[1]) continue; // comment
+    const tag = m[1].toLowerCase();
+    if (m[0].startsWith("</")) { out.push({ k: "close", tag }); continue; }
+    const attrs: Record<string, string> = {};
+    for (const a of (m[2] ?? "").matchAll(/([a-zA-Z][a-zA-Z0-9-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) attrs[a[1].toLowerCase()] = decode(a[2] ?? a[3] ?? "");
+    out.push({ k: "open", tag, attrs, self: m[3] === "/" || tag === "icon" || tag === "img" });
+  }
+  return out;
+}
+
+const INLINE_TAGS = new Set(["strong", "b", "em", "i", "span"]);
+
+/** Join each heading/paragraph's runs into `text` (trimmed, inner spaces kept); keep `runs` only when some
+ *  stretch is styled, so a plain paragraph is exactly what it was before #857. */
+function normalizeText(n: LNode): void {
+  if (n.t === "box") { n.children.forEach(normalizeText); return; }
+  if (n.t !== "text" || !n.runs) return;
+  const runs = n.runs.map((r) => ({ ...r }));
+  if (runs.length) { runs[0].text = runs[0].text.trimStart(); runs[runs.length - 1].text = runs[runs.length - 1].text.trimEnd(); }
+  const kept = runs.filter((r) => r.text !== "");
+  n.text = kept.map((r) => r.text).join("");
+  if (kept.some((r) => r.bold !== undefined || r.italic || r.color)) n.runs = kept;
+  else delete n.runs;
+}
+
+/** Parse a ```layout source. Root = an implicit column box holding the top-level elements. */
+export function parseLayoutBlock(src: string): { root: LNode & { t: "box" }; issues: LIssue[] } {
+  const issues: LIssue[] = [];
+  const root: LNode & { t: "box" } = { t: "box", style: { display: "flex", dir: "column", align: "stretch" }, children: [] };
+  type Inline = Omit<TextPart, "text">;
+  const stack: Array<{ tag: string; node: (LNode & { t: "box" }) | (LNode & { t: "text" }) | (LNode & { t: "svg" }) | null; inline?: Inline }> = [{ tag: "#root", node: root }];
+  const top = () => stack[stack.length - 1];
+  const addChild = (n: LNode) => {
+    const p = top().node;
+    if (p === null) return; // inside an ignored tag (already reported)
+    if (p.t === "box") p.children.push(n);
+    else issues.push({ code: "tag", message: p.t === "svg" ? "<svg> の中には図形（rect・circle・path など）だけ置けます" : "見出し・段落の中には要素を置けません（div の中に並べてください）" });
+  };
+  for (const tk of tokenize(src, issues)) {
+    if (tk.k === "text") {
+      const p = top().node;
+      if (p && p.t === "text") (p.runs ??= []).push({ text: tk.text, ...top().inline });
+      else if (!tk.text.trim()) continue;
+      else if (p && p.t === "svg") issues.push({ code: "tag", message: "<svg> の中の文字は描きません（p や h3 を使ってください）" });
+      else if (p && p.t === "box") p.children.push({ t: "text", tag: "p", text: tk.text.trim(), style: {} });
+      continue;
+    }
+    if (tk.k === "close") {
+      const at = stack.map((e) => e.tag).lastIndexOf(tk.tag);
+      if (at <= 0) { issues.push({ code: "parse", message: `対応する開始タグがありません: </${tk.tag}>` }); continue; }
+      if (at !== stack.length - 1) issues.push({ code: "parse", message: `閉じタグの順が違います: </${tk.tag}>` });
+      stack.length = at;
+      continue;
+    }
+    const parent = top().node;
+    if (parent?.t === "svg") { // #856: inside a drawing only shapes are allowed
+      const shape = SVG_SHAPE_TAGS.has(tk.tag) ? svgShape(tk.tag, tk.attrs, issues) : (issues.push({ code: "tag", message: `<svg> の中では使えないタグです（無視しました）: <${tk.tag}>` }), undefined);
+      if (shape) parent.shapes.push(shape);
+      if (!tk.self) stack.push({ tag: tk.tag, node: null });
+      continue;
+    }
+    if (parent?.t === "text" && INLINE_TAGS.has(tk.tag)) { // #857: a styled stretch inside a heading/paragraph
+      const st = tk.tag === "span" ? parseStyle(tk.attrs.style ?? "", issues) : {};
+      for (const a of Object.keys(tk.attrs)) if (!(tk.tag === "span" && a === "style")) issues.push({ code: "tag", message: `使えない属性です（無視しました）: <${tk.tag} ${a}>` });
+      const add: Inline = tk.tag === "strong" || tk.tag === "b" ? { bold: true } : tk.tag === "em" || tk.tag === "i" ? { italic: true } : { ...(st.bold !== undefined ? { bold: st.bold } : {}), ...(st.color ? { color: st.color } : {}) };
+      if (!tk.self) stack.push({ tag: tk.tag, node: parent, inline: { ...top().inline, ...add } });
+      continue;
+    }
+    const style = parseStyle(tk.attrs.style ?? "", issues);
+    if (tk.tag === "img") { const n = imgNode(tk.attrs, style, issues); if (n) addChild(n); continue; }
+    if (tk.tag === "svg") {
+      const n = svgNode(tk.attrs, style, issues);
+      if (n) addChild(n);
+      if (!tk.self) stack.push({ tag: "svg", node: n ?? null });
+      continue;
+    }
+    for (const a of Object.keys(tk.attrs)) if (a !== "style" && !(tk.tag === "icon" && a === "name")) issues.push({ code: "tag", message: `使えない属性です（無視しました）: <${tk.tag} ${a}>` });
+    if (tk.tag === "div") {
+      const node: LNode & { t: "box" } = { t: "box", style, children: [] };
+      addChild(node);
+      if (!tk.self) stack.push({ tag: "div", node });
+    } else if (TEXT_TAGS.has(tk.tag)) {
+      const node: LNode & { t: "text" } = { t: "text", tag: tk.tag as "p", text: "", style };
+      addChild(node);
+      if (!tk.self) stack.push({ tag: tk.tag, node });
+    } else if (tk.tag === "icon") {
+      if (!tk.attrs.name) issues.push({ code: "icon", message: "<icon> には name（lucide のアイコン名）が要ります" });
+      else addChild({ t: "icon", name: tk.attrs.name.toLowerCase(), style });
+    } else {
+      issues.push({ code: "tag", message: `使えないタグです（中身ごと無視しました）: <${tk.tag}>` });
+      if (!tk.self) stack.push({ tag: tk.tag, node: null });
+    }
+  }
+  if (stack.length > 1) issues.push({ code: "parse", message: `閉じていないタグがあります: <${top().tag}>` });
+  normalizeText(root);
+  return { root, issues };
+}

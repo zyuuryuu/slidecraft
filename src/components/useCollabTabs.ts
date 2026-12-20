@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import i18n from "../i18n";
 import { docLocked } from "./collab-tab-lock";
+import { FOCUS_REPORT_DEBOUNCE_MS, focusIndices } from "./collab-focus";
 import type { DocState } from "./useDocumentStore";
 
 export interface CollabTabsArgs {
@@ -24,6 +25,10 @@ export interface CollabTabsArgs {
   linkHostDoc: (id: string, hostDocId: string) => void;
   setActiveHostDoc: (hostDocId: string | null) => void;
   notify: (message: string) => void;
+  /** #847: the focused slide + the selection, reported to the host for the AI's get_user_focus. */
+  activeSlide: number;
+  selected: ReadonlySet<number>;
+  reportFocus: (hostDocId: string | null, indices: number[]) => void;
 }
 
 export interface CollabTabs {
@@ -31,9 +36,11 @@ export interface CollabTabs {
   handleCloseDoc: (id: string) => void;
   guardAccept: (accept: () => void) => () => void;
   onHostDeckApplied: (hostDocId: string, isInitial: boolean) => void;
+  /** The host doc the active tab mirrors (undefined = a local tab the AI cannot see) — the ✨ AI panel's lists key on it. */
+  activeHostDocId: string | undefined;
 }
 
-export function useCollabTabs({ collaborating, seedPending, docs, activeId, closeDoc, linkHostDoc, setActiveHostDoc, notify }: CollabTabsArgs): CollabTabs {
+export function useCollabTabs({ collaborating, seedPending, docs, activeId, closeDoc, linkHostDoc, setActiveHostDoc, notify, activeSlide, selected, reportFocus }: CollabTabsArgs): CollabTabs {
   const active = docs.find((d) => d.id === activeId);
   const state = { collaborating, seedPending };
   const locked = docLocked(state, active, true);
@@ -45,6 +52,13 @@ export function useCollabTabs({ collaborating, seedPending, docs, activeId, clos
     prevActiveRef.current = activeId;
     setActiveHostDoc(activeHostDocId ?? null);
   }, [activeId, activeHostDocId, setActiveHostDoc]);
+
+  // #847 (ADR-0042 D3): report what the human is looking at (host doc + slides; a local tab = docId null) once the
+  // selection settles, so a burst of clicks / arrow keys sends one report.
+  useEffect(() => {
+    const id = setTimeout(() => reportFocus(activeHostDocId ?? null, focusIndices(activeSlide, selected)), FOCUS_REPORT_DEBOUNCE_MS);
+    return () => clearTimeout(id);
+  }, [activeHostDocId, activeSlide, selected, reportFocus]);
 
   const handleCloseDoc = useCallback((id: string) => {
     const d = docs.find((x) => x.id === id);
@@ -61,5 +75,5 @@ export function useCollabTabs({ collaborating, seedPending, docs, activeId, clos
     if (isInitial && activeHostDocId === undefined) linkHostDoc(activeId, hostDocId);
   }, [activeId, activeHostDocId, linkHostDoc]);
 
-  return { locked, handleCloseDoc, guardAccept, onHostDeckApplied };
+  return { locked, handleCloseDoc, guardAccept, onHostDeckApplied, activeHostDocId };
 }

@@ -17,7 +17,8 @@ import { buildCatalog, isSectionFooterTarget } from "../engine/template-catalog"
 import { bindContentByRole } from "../engine/placeholder-binding";
 import { planFieldRescue, applyFieldRescue } from "../engine/field-rescue";
 import { FieldNoteLayer } from "./FieldNoteLayer";
-import { computeColumnWidthsEmu, computeNumericColumns, TABLE_CELL, TABLE_CELL_IN } from "../engine/table-layout";
+import { computeColumnWidthsEmu, computeNumericColumns, tableRowFloorEmu, TABLE_CELL, TABLE_CELL_IN } from "../engine/table-layout";
+import { tableHeaderColors } from "../engine/table-ooxml";
 import { imagePlaceholder, imageRect, figureAt, figureRegions } from "../engine/visual-placement";
 import { isGroupedLayout, expandGroups, groupCellOverlay } from "../engine/group-binding";
 import { isGroupedSlide } from "../engine/slide-markers";
@@ -26,11 +27,14 @@ import { renderPaintToSvg } from "../engine/svg-writer";
 import { materializeDerivedSlides, sectionFooterFor } from "../engine/deck-sections";
 import { cjkFontFamily } from "../engine/font-stack";
 import { diagramFontsFor } from "../engine/diagram-fonts";
+import { isLayoutBlock } from "../engine/layout-block-parse";
+import { paintLayoutBlock } from "../engine/layout-block-paint";
 import { cjkClassForStyle } from "../engine/cjk-class";
 import { MERMAID_CONFIG } from "./mermaid";
 import { mermaidToDiagramSpec, diagramSpecToYaml } from "../engine/mermaid-to-diagram";
 import DiagramSvgOverlay from "./DiagramSvgOverlay";
 import BeforeAfterOverlay from "./BeforeAfterOverlay";
+import FigureMarksLayer from "./FigureMarksLayer";
 import { useSlideImageLayer } from "./SlideImageLayer";
 import { orderedNumbers } from "../engine/list-markers";
 import { titleFontPt } from "../engine/title-fit";
@@ -237,6 +241,11 @@ function renderDeco(d: DecoRect, key: string, scale: number): React.ReactNode {
         <path d={d.path} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />
       </svg>
     );
+  }
+  if (d.prst && DECO_POLYGONS[d.prst] && d.gradient && !d.border) {
+    // グラデーションの多角形: SVG の単色に落とさず、同じ頂点の clip-path で CSS グラデーションを塗る（PPTX と同じ見た目）。
+    const clipPath = `polygon(${DECO_POLYGONS[d.prst].trim().split(/\s+/).map((pt) => pt.split(",").map((v) => `${v}%`).join(" ")).join(", ")})`;
+    return <div key={key} style={{ ...pos, transform: flipTransform, clipPath, backgroundImage: d.gradient }} />;
   }
   if (d.prst && DECO_POLYGONS[d.prst]) {
     return (
@@ -473,6 +482,8 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
           const colWidthsEmu = computeColumnWidthsEmu(t.rows, s.w);
           const totalEmu = colWidthsEmu.reduce((a, b) => a + b, 0);
           const numericCols = computeNumericColumns(t.rows, t.header);
+          const head = tableHeaderColors(themeColors); // #869: PPTX と同じ色（R8）
+          const rowFloorPx = (tableRowFloorEmu(t.rows, s.h) / 914400) * scale; // the export's <a:tr h> (R8)
           return (
             <div
               key={`table-${ph.idx}`}
@@ -482,7 +493,9 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
                 top: `${(s.y / SLIDE_H) * 100}%`,
                 width: `${(s.w / SLIDE_W) * 100}%`,
                 height: `${(s.h / SLIDE_H) * 100}%`,
-                overflow: "hidden",
+                // Not clipped: PowerPoint grows a row past its floor and the table runs below the box
+                // (table-overflow warns) — the preview shows the same instead of hiding the last rows.
+                overflow: "visible",
               }}
             >
               {/* #443: font size / line height / cell padding all derive from TABLE_CELL (table-layout)
@@ -507,15 +520,15 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
                     const isHeader = t.header && ri === 0;
                     const band = !isHeader && ri % 2 === 0;
                     return (
-                      <tr key={ri}>
+                      <tr key={ri} style={{ height: `${rowFloorPx}px` }}>
                         {row.map((cell, ci) => (
                           <td
                             key={ci}
                             style={{
-                              border: "1px solid #C8D0DC",
+                              border: `1px solid #${head.body?.border ?? "C8D0DC"}`,
                               padding: `${TABLE_CELL_IN.padTB * scale}px ${TABLE_CELL_IN.padLR * scale}px`,
-                              background: isHeader ? "#1E2761" : band ? "#F1F4F9" : "#FFFFFF",
-                              color: isHeader ? "#FFFFFF" : "#1E293B",
+                              background: `#${isHeader ? head.fill : band ? head.body?.band ?? "F1F4F9" : head.body?.fill ?? "FFFFFF"}`,
+                              color: `#${isHeader ? head.text : head.body?.text ?? "1E293B"}`,
                               fontWeight: isHeader ? 700 : 400,
                               textAlign: numericCols[ci] ? "right" : "left",
                               wordBreak: "break-word",
@@ -531,6 +544,12 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
               </table>
             </div>
           );
+        }
+
+        // #824 spike: a ```layout block → the SAME painter as the export, as a full-slide transparent SVG.
+        if (fig?.kind === "code" && isLayoutBlock(fig)) {
+          const svg = renderPaintToSvg((t) => { paintLayoutBlock(t, fig.content, s, { basePt: s.fontSize, themeColors, pageBg: layout!.background ?? masterBgColor }); }, diagramFonts);
+          return <div key={`layout-${ph.idx}`} style={{ position: "absolute", inset: 0, pointerEvents: "none" }} dangerouslySetInnerHTML={{ __html: svg }} />;
         }
 
         // Code/log → monospace text at the code body box (matches the export's code-body fill).
@@ -613,6 +632,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
         />
       )}
       {rescue.note && <FieldNoteLayer note={rescue.note} scale={scale} slideW={SLIDE_W} slideH={SLIDE_H} />}
+      <FigureMarksLayer slide={slide} layout={layout} fonts={diagramFonts} />{/* #858 red circle / box over a figure */}
       {/* #402 Before/After arrow + role labels — frontmost, the export's geometry (renders null otherwise) */}
       <BeforeAfterOverlay slide={slide} layout={layout} themeColors={themeColors} scale={scale} slideW={SLIDE_W} slideH={SLIDE_H} />
 

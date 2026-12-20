@@ -26,6 +26,9 @@ import { GuardError } from "./guard-errors";
 import { createSession } from "./session";
 import { buildServer } from "./server";
 import { DocRegistry, MemTemplateStore, deckChangedPayload, type HostContext } from "./host-core";
+import { FocusStore } from "./host-focus";
+import { MemoStore } from "./host-memos";
+import { ChangeLog } from "./host-changes";
 import { mintToken, admitRequest, TAURI_WEBVIEW_ORIGINS, DEV_BROWSER_ORIGINS, type SecurityConfig, type ClientRole } from "./host-security";
 import { writeHostJson, clearHostJson, type HostHandshake } from "./host-json";
 import { createFileMetricsRecorder } from "./metrics-sink";
@@ -91,6 +94,12 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
   // ONE template store shared across connections: the gui-role client uploads the master registry
   // (register_templates), AI-role clients read it (list_templates / use_template). S2 増分2.
   const templates = new MemTemplateStore();
+  // #847 (ADR-0042 D3): ONE selection store — the GUI connection reports into it, AI connections read it.
+  const focus = new FocusStore();
+  // #862: ONE request-memo store — the GUI adds memos, AI connections list/resolve them; re-anchored on every deck change below.
+  const memos = new MemoStore();
+  // ADR-0042 D4: ONE change log — every committed deck change is recorded (AI ones are listed, human ones split batches).
+  const changes = new ChangeLog();
   const conns = new Map<string, Conn>(); // mcpSessionId → connection
   const activeByConn = new Map<string, string>(); // mcpSessionId → active docId
 
@@ -134,11 +143,25 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
     admitCall: aiClient ? admitCall : undefined,
     approvals: aiClient ? undefined : approvals,
     templates,
-    onMutated: (entry, _tool, opId, changedIndices) => broadcast("deckChanged", deckChangedPayload(entry, opId, aiClient ? "ai" : "gui", changedIndices)),
+    focus,
+    memos,
+    changes,
+    onMutated: (entry, tool, opId, changedIndices) => {
+      memos.sync(entry.docId, entry.session.deck?.slides ?? [], changedIndices); // #862: keep memos on their slides
+      // D4: the pre-change deck is the top of the undo past (commitMutation just pushed it). undo/redo are no new change
+      // (their "before" is not past.at(-1)); a human undo still splits the AI's batch.
+      if (tool !== "undo" && tool !== "redo") changes.record(entry.docId, aiClient ? "ai" : "gui", tool, entry.history.past.at(-1) ?? null, entry.session.deck, changedIndices);
+      else if (!aiClient) changes.record(entry.docId, "gui", tool, null, null, undefined);
+      broadcast("deckChanged", deckChangedPayload(entry, opId, aiClient ? "ai" : "gui", changedIndices));
+    },
     // #616: deck unchanged, template replaced → the SAME deckChanged with templateChanged:true (案 A: no new notification).
     onTemplateChanged: (entry) => broadcast("deckChanged", deckChangedPayload(entry, undefined, aiClient ? "ai" : "gui", undefined, { templateName: entry.session.meta.templateName })),
     notifyOpened: (entry) => broadcast("documentOpened", { docId: entry.docId, title: entry.title, slideCount: entry.session.deck?.slides.length ?? 0 }),
-    notifyClosed: (docId) => broadcast("documentClosed", { docId }),
+    notifyClosed: (docId) => {
+      memos.dropDoc(docId);
+      changes.dropDoc(docId);
+      broadcast("documentClosed", { docId });
+    },
   });
 
   const readBody = (req: IncomingMessage): Promise<unknown> =>

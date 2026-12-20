@@ -55,6 +55,8 @@ export const TOOL_PROFILES: Record<string, readonly McpProfile[]> = {
   get_slide_html: ALL,
   get_deck_image: ALL, // #522: 全枚コンタクトシート（ホット往復 29→1・ADR-0037 D3）
   get_deck_html: ALL,
+  get_image_grid: ALL, // #858: 画像に 10% 目盛り（赤丸・赤枠のだいたいの点を読む）
+  snap_mark: ALL, // #858: だいたいの点 → 部品にぴったりの mark 行
   // 契約・ガイド
   get_authoring_guide: ALL,
   set_review_rules: ALL, // #247: レビュー規則の on/off（診断の見え方の設定・全プロファイル）
@@ -100,6 +102,16 @@ export const TOOL_PROFILES: Record<string, readonly McpProfile[]> = {
   load_client_grants: GUI,
   revoke_client_approval: GUI,
   report_seed: GUI,
+  // #847（ADR-0042 D3）: GUI が選択を報告し（GUI 専用）、AI が読む（協働のみ — solo には GUI が無い）
+  report_focus: GUI,
+  get_user_focus: COLLAB,
+  add_request_memo: GUI, // #862 (ADR-0042 D3): 依頼メモは利用者の言葉 — 付ける・消すのは GUI だけ
+  remove_request_memo: GUI,
+  list_request_memos: COLLAB,
+  resolve_request_memo: COLLAB, // AI は完了にできるが本文は変えられない
+  list_ai_changes: GUI, // ADR-0042 D4: AI の変更の一覧と 1 件ずつの取り消しは利用者の採否 — GUI だけ
+  get_ai_change: GUI,
+  revert_ai_change: GUI,
   // テンプレ派生（#568 段 3 / #570 段 3）— doc のテンプレを派生に差し替える。collab では GUI へ同期する（#616）。
   augment_template: ALL,
   adjust_template: ALL,

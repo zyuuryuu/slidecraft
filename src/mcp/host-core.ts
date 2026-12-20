@@ -15,6 +15,10 @@ import type { Session } from "./session";
 import type { DeckIR } from "../engine/slide-schema";
 import { historyReducer, type HState } from "../shared/history-core";
 import type { ApprovalPort } from "./host-approval";
+import type { FocusStore } from "./host-focus";
+import { reshareSlides } from "../engine/slide-sharing";
+import type { MemoStore } from "./host-memos";
+import type { ChangeLog } from "./host-changes";
 
 export interface DocEntry {
   docId: string;
@@ -79,6 +83,12 @@ export interface HostContext {
   admitCall?(extra: unknown): Promise<string | undefined>;
   /** #727: the GUI's port onto client approval + the seed handshake (GUI-only tools, approval-tools.ts). */
   approvals?: ApprovalPort;
+  /** #847 (ADR-0042 D3): the GUI's last reported selection, shared across connections (focus-tools.ts). Absent in solo. */
+  focus?: FocusStore;
+  /** #862 (ADR-0042 D3): request memos on slides, shared across connections (memo-tools.ts). The host re-anchors them in onMutated. Absent in solo. */
+  memos?: MemoStore;
+  /** ADR-0042 D4: the AI change list, recorded by the host in onMutated and read/reverted by the GUI (change-tools.ts). Absent in solo. */
+  changes?: ChangeLog;
 }
 
 /** Metadata for one registered template, mirrored from the GUI's MasterEntry (bytes kept host-side,
@@ -285,6 +295,10 @@ export async function commitMutation(entry: DocEntry, mutate: (s: Session) => un
     entry.session.deck = entry.history.present;
     return { result, changed: false, rev: entry.rev };
   }
+  // #862: many handlers commit the zod-parsed (deep-cloned) deck, which gave EVERY slide a new ref even when only one
+  // changed. Re-share content-equal slides with the previous deck so "the same slide" stays the same ref (request
+  // memos, the AI change list, history sharing). Content is untouched — only equal slides get the old ref back.
+  if (entry.session.deck) entry.session.deck = reshareSlides(entry.history.present, entry.session.deck);
   // history.present was the OLD deck (in sync pre-mutation); the handler swapped session.deck to
   // the NEW deck → push OLD onto past, present := NEW. Keeps history.present === session.deck.
   entry.history = historyReducer(entry.history, { type: "set", next: entry.session.deck, mode: "commit", ts: 0, coalesceMs: 0 });

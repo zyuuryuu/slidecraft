@@ -22,7 +22,7 @@ const DIR = resolve(__dirname, "fixtures/templates");
 const MASTER_RELS = "048b01228b7c2d4f390260aa2e08ec36dd577da3e22d1c560f61b95458279aa0";
 const DECK_RELS = "fe11b827a409711e106df509505d7f5ddc31830b59e94a032b9fa5322c3c0222";
 const GOLDEN: Record<string, Record<string, string>> = {
-  "配布資料_公文書高密度_全レイアウト見本.pptx": {
+  "配布資料_公文書高密度_旧手作り_全レイアウト見本.pptx": {
     "ppt/slideLayouts/slideLayout18.xml": "e287a2e30244e6b45a4ef74a8b68417f5ed815a62e6ed72e2cb73cda1b2769cc",
     "ppt/slideMasters/slideMaster1.xml": "57288f614a2102276e8a19bd6f149f78ea22e178626e3d2a6be9fa07cda84f64",
     "ppt/slideMasters/_rels/slideMaster1.xml.rels": MASTER_RELS,
@@ -33,7 +33,7 @@ const GOLDEN: Record<string, Record<string, string>> = {
   // マガジンは #589 で 13_本文（1カラム） が slideLayout18 に入ったため、合成レイアウトは 19 番・master の
   // sldLayoutIdLst／rels・[Content_Types]・書き出した slide2 の rels（layout 参照）が 13 レイアウト fixture と
   // 異なる。slide2.xml 本体（3 列の配置・文字）は #589 の前後で同一（再固定 2026-11-07・統括）。
-  "ビジュアルデッキ_マガジン_全レイアウト見本.pptx": {
+  "ビジュアルデッキ_マガジン_旧手作り_全レイアウト見本.pptx": {
     "ppt/slideLayouts/slideLayout19.xml": "c428bb612fb5489282e426d10a1ca1bd1314b17bb8bc8d0c4aa1cadde51d4614",
     "ppt/slideMasters/slideMaster1.xml": "33aa6884b756121ddd72fa3860e7d62dbca4bdc36be23e6ceb3bcbff634d9516",
     "ppt/slideMasters/_rels/slideMaster1.xml.rels": "0b92822145151e8553afb945a8e06145bd3f303e027b699b5545e3a4fd7b2b20",
@@ -41,7 +41,7 @@ const GOLDEN: Record<string, Record<string, string>> = {
     "deck:ppt/slides/slide2.xml": "d5e3b59611af90cbc84e4666b8f8b0ef2b9a998af1d84f06a7d2b919fb722016",
     "deck:ppt/slides/_rels/slide2.xml.rels": "2ebad57f4acacdd5b85424d8e80e535a3785b00a7805f8eb367b7a406d278df4",
   },
-  "技術報告_スタンダード水色_全レイアウト見本.pptx": {
+  "技術報告_スタンダード水色_旧手作り_全レイアウト見本.pptx": {
     "ppt/slideLayouts/slideLayout18.xml": "89501151cad165521522c37de2a969cbde4fd2a95aa46c5393a43848f9f7b72b",
     "ppt/slideMasters/slideMaster1.xml": "45521210de0889e006e0d69afa38bc882be88fead8d579868f172d26f9d7d6fc",
     "ppt/slideMasters/_rels/slideMaster1.xml.rels": MASTER_RELS,

@@ -5,7 +5,7 @@
  * DeckIR として開ける**ことを固定する（#121 の version gate → migrateProjectDeck → zod 検査の経路）。
  *
  * fixture `tests/fixtures/projects/visuals-v1.scft` は 2026-11-08 の main（PROJECT_VERSION = 1）で
- * `bundleProject(parseMd(tests/fixtures/slideir-baseline/visuals.md), 技術報告_スタンダード水色_TemplateOnly)` を
+ * `bundleProject(parseMd(tests/fixtures/slideir-baseline/visuals.md), 技術報告_スタンダード水色_旧手作り_TemplateOnly（tests/fixtures・#841 で同梱版は生成テンプレに）)` を
  * 保存したもの。**fixture は再生成しない**（古い形式の見本であることが目的。形式を変えたら新しい fixture を足す）。
  * スナップショットは使わない（期待値は fixture 自身の deck.json）。
  *
@@ -31,7 +31,7 @@ import type { DeckIR } from "../src/engine/slide-schema";
 
 const ROOT = resolve(__dirname, "..");
 const FIXTURE = resolve(ROOT, "tests/fixtures/projects/visuals-v1.scft");
-const TEMPLATE = resolve(ROOT, "public/templates/slide/技術報告_スタンダード水色_TemplateOnly.pptx");
+const TEMPLATE = resolve(ROOT, "tests/fixtures/templates/技術報告_スタンダード水色_旧手作り_TemplateOnly.pptx");
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
 let bytes: Buffer;

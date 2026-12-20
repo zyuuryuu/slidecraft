@@ -98,6 +98,7 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
   const knownDocsRef = useRef<Set<string>>(new Set());
   const seedDocIdRef = useRef<string | undefined>(undefined);
   const seedReadyRef = useRef(false);
+  const lastFocusRef = useRef<{ docId: string | null; indices: number[] } | null>(null); // #847: re-sent once connected
   // Sync the latest values into the refs from an EFFECT (not during render → satisfies
   // react-hooks/refs). start()/seed/onDeck all run after commit, so an effect is timely enough.
   useEffect(() => {
@@ -166,6 +167,8 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
       // The initial reconcile can fail WITHOUT throwing (onStatus "error" already released everything) → stop here,
       // or the channel below would be orphaned (projRef is empty, so nothing would ever stop it).
       if (projRef.current !== proj) return;
+      const focus = lastFocusRef.current; // #847: a selection made before the host was up
+      if (focus) void proj.callTool("report_focus", focus).catch(() => {});
       // #727: the approval channel. Seed on the first ALLOWED AI call (the host holds that call until report_seed).
       const chan = new CollabApprovals({
         url: ci.url,
@@ -249,6 +252,18 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
   // GUI live-mirrors THAT doc. `null` = the active tab is local (no host doc) → the projection pauses
   // (never clobbers the local tab). No-op when disconnected (projRef is null).
   const setActiveHostDoc = useCallback((docId: string | null) => projRef.current?.setTargetDoc(docId), []);
+  // #847 (ADR-0042 D3): tell the host what the human is looking at, so the AI app can resolve "this slide".
+  // Best-effort (a lost report only means the AI asks which slide); the last one is re-sent once connected.
+  const reportFocus = useCallback((docId: string | null, indices: number[]) => {
+    lastFocusRef.current = { docId, indices };
+    void projRef.current?.callTool("report_focus", { docId, indices }).catch(() => {});
+  }, []);
+  // ADR-0042 D2-D4: the ✨ AI panel reads/changes host state over the GUI's own connection (AI change list, request
+  // memos). Rejects when not connected — the caller shows the panel's own empty/failed state (never silent).
+  const callHost = useCallback(<T,>(name: string, args: Record<string, unknown>): Promise<T> => {
+    const proj = projRef.current;
+    return proj ? proj.callTool<T>(name, args) : Promise.reject(new Error(i18n.t("collab.notConnected")));
+  }, []);
 
   // #727 (D3): answer a waiting client. An allowed stdio adapter's grant goes to the keychain (a failure is told:
   // that client is simply asked again next launch). Revoke = the host voids the secret + the keychain forgets it.
@@ -301,5 +316,7 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
     serverUndo,
     serverRedo,
     setActiveHostDoc,
+    reportFocus,
+    callHost,
   };
 }
