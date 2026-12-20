@@ -376,6 +376,29 @@ For the figure notation itself, see [Diagrams](/en/guide/diagrams).
 
 ---
 
+## Arranging body text and a figure `<!-- arrange: stack -->` / `<!-- arrange: fill -->`
+
+A slide with body text and one figure (a table, diagram, Mermaid chart or image) is placed side by side on a 2-column layout by default. Put a marker on any line of the slide (outside a code fence) to arrange both inside the single body region of a 1-body layout instead.
+
+- `<!-- arrange: stack -->`: the text on top, at the height it needs, and the figure below it. A table takes only the height its rows need.
+- `<!-- arrange: fill -->`: the text is the main content and the figure goes where the most space is left: below short text, or beside a narrowed text column when the text is long (a wide table tends to go below, a tall diagram beside).
+
+```markdown
+# Sales trend
+
+<!-- arrange: stack -->
+- Sales up 12% year on year
+- Driven by new customers
+
+| Metric | 2025 | 2026 |
+|---|---|---|
+| Sales | 100 | 112 |
+```
+
+- No layout is added to the template: the body region is split on the fly, and the preview, the PPTX and the diagnostics use the same split. In the PPTX, the body placeholder gets the split position and size.
+- When too little room is left for the figure, or the text does not fit its box, `get_deck_issues` reports the warning `arrange-cramped`. A table that does not fit the space below reports `table-overflow`.
+- The marker has no effect, and the slide is placed side by side as before, when: there is no figure or more than one; the figure is a code block (it fills the body text box); the body is split into several regions (`<!-- col -->` and so on); a `<!-- slide: … -->` pin selects a layout with 2 or more body regions; or an image goes on a layout with a picture frame. The info `arrange-not-applied` says which.
+
 ## Statements and quotes `<!-- statement -->` / `<!-- quote -->`
 
 Put one of these on a line of its own anywhere in the slide (outside a code fence). It sets the shape of the whole slide; it does not split the body into regions.

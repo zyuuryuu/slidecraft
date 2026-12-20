@@ -120,3 +120,13 @@ export function arcToSvg(
   const end = { x: round(ex), y: round(ey) };
   return { seg: `A${round(wR)} ${round(hR)} 0 ${large} ${sweep} ${end.x} ${end.y} `, end };
 }
+
+/** Give a shape its own geometry (EMU): replace its `<a:xfrm>`, or give an inheriting `<p:spPr/>` /
+ *  xfrm-less `<p:spPr>` an explicit one. Shared by layout-augment (cloned body slots) and
+ *  body-arrange-layout (#855: the body text's narrowed box). */
+export function withShapeXfrm(sp: string, r: { x: number; y: number; cx: number; cy: number }): string {
+  const xfrm = `<a:xfrm><a:off x="${r.x}" y="${r.y}"/><a:ext cx="${r.cx}" cy="${r.cy}"/></a:xfrm>`;
+  if (/<p:spPr\b[^>]*>(?:(?!<\/p:spPr>)[\s\S])*?<a:xfrm\b/.test(sp)) return sp.replace(/<a:xfrm\b[^>]*>[\s\S]*?<\/a:xfrm>/, xfrm);
+  if (/<p:spPr\s*\/>/.test(sp)) return sp.replace(/<p:spPr\s*\/>/, `<p:spPr>${xfrm}</p:spPr>`);
+  return sp.replace(/(<p:spPr\b[^>]*>)/, `$1${xfrm}`);
+}

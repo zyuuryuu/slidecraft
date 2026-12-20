@@ -236,6 +236,9 @@ export const SlideIRSchema = z.object({
   currentSteps: z.array(z.number().int().min(1)).optional(),
   notes: z.array(ParagraphSchema).optional(), // `<!-- note -->` 以降のスピーカーノート（ADR-0032 D1、R4 承認済み）
   sectionBreak: z.boolean().optional(), // `<!-- section -->` 章境界の宣言（ADR-0032 D2、R4 承認済み）— 章一覧は毎回スキャン導出（R8）
+  // `<!-- arrange: stack|fill -->`（#855・ADR-0044 D2）: 本文と図・表 1 つを 1 枠に上下（stack）／空いた場所（fill）で
+  // 並べる。無印＝横並び（side）で欠落＝byte-identical。適用の判定は figure-placement.slideArrange（R8）
+  arrange: z.enum(["stack", "fill"]).optional(),
   derived: z.literal("toc").optional(), // `<!-- toc -->` 派生スライド。内容は常に再導出し md へはマーカー 1 行のみ書き戻す
   sourceLineStart: z.number().optional(), // for editor↔preview linking
   sourceLineEnd: z.number().optional(),

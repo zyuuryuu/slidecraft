@@ -19,6 +19,7 @@ import { readStyleDensity, type StyleDensity } from "./style-meta";
 import { type Xf, IDENTITY_XF, parseGroupXf, composeXf, transformRect, topLevelBlocks, groupChildren, arcToSvg, propBlock } from "./ooxml-geom";
 import { layoutPinHonored } from "./layout-pin";
 import { slideRoleRegions, CANONICAL_FALLBACK, pickRoleLayout, tableForPick, roleCountMismatch } from "./slide-role-regions";
+import { slideArrange } from "./figure-placement";
 
 // ── Types ──
 
@@ -891,7 +892,8 @@ export function autoSelectLayout(
     if (plain.length > 0) catalog = plain;
     // Degrade gracefully if THIS template lacks the ideal role (e.g. no columns):
     // ideal role → content → any layout. Never returns a name not in the template.
-    const hasImage = !!slide.image; // an image slide prefers a layout with a real picture frame
+    // An image slide prefers a layout with a real picture frame — unless it is arranged inside the body (#855).
+    const hasImage = !!slide.image && !slideArrange(slide);
     const table = tableForPick(slide); // the 1st table at its placed ordinal (#444 overflow demotion)
     const picked =
       pickRoleLayout(catalog, role, regions, hasImage, table, visual) ?? // pickLayout(role); chart → columns (#392), visual (#598)
@@ -937,7 +939,7 @@ export function suggestLayouts(
   const usableBody = (e: LayoutCatalog[number]) =>
     e.placeholders.some((p) => p.role === "body" && p.charsPerLine > 0 && p.maxLines > 0);
   const hasPictureFrame = (e: LayoutCatalog[number]) => e.placeholders.some((p) => p.role === "picture");
-  const hasImage = !!slide.image;
+  const hasImage = !!slide.image && !slideArrange(slide); // #855: same as autoSelectLayout
   const fit = (e: LayoutCatalog[number]): number => {
     let s = roleCountMismatch(e, role, regions, visual); // same role first, then region/picture-frame count fit
     s += e.name.match(/\+/g)?.length ?? 0; // prefer the simpler variant

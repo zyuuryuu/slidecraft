@@ -8,7 +8,7 @@
  */
 import type { SlideIR, LayoutName, TableBlock } from "./slide-schema";
 import { pickLayout, CLOSING_RE, type LayoutCatalog, type LayoutRole, type CatalogEntry } from "./template-catalog";
-import { placedFigures, type PlacedFigure } from "./figure-placement";
+import { placedFigures, slideArrange, type PlacedFigure } from "./figure-placement";
 import { LAYOUT_LANG } from "./layout-block-parse";
 
 export interface RolePick { role: LayoutRole; regions: number | undefined; fallback: string; visual?: VisualRole; }
@@ -107,6 +107,9 @@ function classifySlide(slide: SlideIR, slideIndex: number, totalSlides: number):
       ? { role: "closing", regions: 1, fallback: CANONICAL_FALLBACK.closingWithBody }
       : { role: "closing", regions: undefined, fallback: CANONICAL_FALLBACK.closing };
   }
+  // #855: `<!-- arrange: stack|fill -->` shares ONE body region between the text and its visual
+  // (body-arrange-layout splits it) → a 1-body content layout, not the 2-column one.
+  if (slideArrange(slide) && (hasTitle || hasCtrTitle)) return { role: "content", regions: 1, fallback: CANONICAL_FALLBACK.content };
   // A code block beside body text (#390: moved to ordinal 2) needs a 2-region layout, not the 1-body
   // code layout — fall through to the columns classification below, the same way a diagram does.
   // #824 spike: a ```layout block is content (it lays out its own boxes), not a monospace code box.

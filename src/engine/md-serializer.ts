@@ -20,7 +20,7 @@ import { autoSelectLayout } from "./template-loader";
 import { META_FIELDS, META_IDXS, TITLE_NS, CONTENT_NS } from "./slide-roles";
 import { serializeParagraphs, getPlaceholderText, figureBlock, figureMd, imageLine, notesLines, fieldRowLines, slideSeparatorType, columnFigures, singleBodyFigure, separatorLine, maxCurrentStepCol } from "./md-serializer-shared";
 import { serializeByPlan, type SerializeTemplate } from "./md-serializer-plan";
-import { slideMarker, markerLine, isGroupedSlide } from "./slide-markers";
+import { slideMarker, markerLine, arrangeLine, isGroupedSlide } from "./slide-markers";
 import { SECTION_NAV_LIST_LAYOUT, scanSections, sectionNavParagraphs, type SectionEntry } from "./deck-sections";
 
 export type { SerializeTemplate } from "./md-serializer-plan";
@@ -92,6 +92,7 @@ function serializeSlide(
   // wherever it sits, so writing it here (before the pin) round-trips.
   const marker = slideMarker(slide);
   if (marker) lines.push(markerLine(marker));
+  if (slide.arrange) lines.push(arrangeLine(slide.arrange)); // #855 — a slide attribute, stripped wherever it sits
 
   // Emit the layout directive only when it was explicitly set. "auto" slides stay
   // directive-free so they round-trip as "auto" (re-resolved deterministically on
