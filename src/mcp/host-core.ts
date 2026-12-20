@@ -18,6 +18,7 @@ import type { ApprovalPort } from "./host-approval";
 import type { FocusStore } from "./host-focus";
 import { reshareSlides } from "../engine/slide-sharing";
 import type { MemoStore } from "./host-memos";
+import type { ChangeLog } from "./host-changes";
 
 export interface DocEntry {
   docId: string;
@@ -86,6 +87,8 @@ export interface HostContext {
   focus?: FocusStore;
   /** #862 (ADR-0042 D3): request memos on slides, shared across connections (memo-tools.ts). The host re-anchors them in onMutated. Absent in solo. */
   memos?: MemoStore;
+  /** ADR-0042 D4: the AI change list, recorded by the host in onMutated and read/reverted by the GUI (change-tools.ts). Absent in solo. */
+  changes?: ChangeLog;
 }
 
 /** Metadata for one registered template, mirrored from the GUI's MasterEntry (bytes kept host-side,
