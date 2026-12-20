@@ -8,10 +8,14 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { DocRegistry } from "./host-core";
 import { describeFocus, type FocusStore } from "./host-focus";
+import { registerMemoTools } from "./memo-tools";
+import { registerChangeTools } from "./change-tools";
+import type { HostContext } from "./host-core";
 import { GuardError } from "./guard-errors";
 import { run } from "./tool-result";
 
-export function registerFocusTools(tool: McpServer["registerTool"], host: { focus?: FocusStore; registry?: DocRegistry; sharedOnly?: boolean }): void {
+/** ADR-0042 D3/D4 の口をまとめて登録する（選択の共有 #847・依頼メモ #862・AI の変更一覧 D4 — server.ts を 400 行に収めるため 1 行で呼ぶ）。 */
+export function registerFocusTools(tool: McpServer["registerTool"], host: HostContext): void {
   const store = (): FocusStore => {
     if (!host.focus || !host.registry) throw new GuardError("この接続には選択の共有がありません（協働ホストでのみ使えます）。", "host-mode-required");
     return host.focus;
@@ -30,4 +34,6 @@ export function registerFocusTools(tool: McpServer["registerTool"], host: { focu
     { description: "利用者が GUI で見ている文書と選んでいるスライド（0-based indices・primaryIndex）。「このスライド」と言われたらまずこれ。docId を各ツールに渡す" },
     () => run(() => describeFocus(store().get(), host.registry as DocRegistry, !!host.sharedOnly)),
   );
+  registerMemoTools(tool, host);
+  registerChangeTools(tool, host);
 }

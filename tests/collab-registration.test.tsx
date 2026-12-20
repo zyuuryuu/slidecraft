@@ -1,9 +1,8 @@
 /**
  * CollabRegistration / CollabPanel (#520). Locks:
- *  1. the registration block renders in EVERY panel state — browser (unavailable), desktop idle, connected —
+ *  1. the connect-target picker (#823) renders in EVERY panel state — browser (unavailable), desktop idle, connected —
  *     because registering is independent of the connection (ADR-0033); the e2e reaches it in the browser.
- *  2. the primary "Claude Code に登録" action exists and the command it copies is the one shown in the field
- *     (never-silent: nothing is hidden, nothing is executed).
+ *  2. the primary "Claude Code に登録" action exists (Claude is the default target); the raw strings are under 詳細.
  *  3. before the install lookup resolves (SSR / first paint) the launcher form is shown — never a half path.
  *  4. the browser-mode lookup reports `browser` (no fake paths), so the panel can say why it is generic.
  *  5. ja/en both carry the new collabPanel keys (parity is locked in collab-panel-stdio-front.test.tsx).
@@ -28,30 +27,33 @@ const base = {
 
 const esc = (s: string) => s.replace(/"/g, "&quot;");
 
-describe("CollabPanel: the registration block is reachable in every state", () => {
-  it("browser / unavailable: still shows the registration command + register button", () => {
-    const html = renderToStaticMarkup(<CollabPanel {...base} available={false} />);
-    expect(html).toContain(STDIO_SNIPPET);
-    expect(html).toContain(esc(DESKTOP_JSON_SNIPPET));
+describe("CollabPanel: the connect-target picker is reachable in every state (#823)", () => {
+  // Default view = target choice + main button + 接続を確認; the raw strings are folded under 詳細.
+  const picker = (html: string) => {
+    expect(html).toContain(ja.connectTargets.question);
     expect(html).toContain(ja.collabPanel.registerClaudeCode);
-  });
+    expect(html).toContain(ja.collabPanel.doctorButton);
+    expect(html).toContain(ja.connectTargets.detailsSummary);
+    expect(html).not.toContain(STDIO_SNIPPET);
+  };
 
-  it("desktop idle (before 開始): shows the registration block next to the start button", () => {
+  it("browser / unavailable", () => picker(renderToStaticMarkup(<CollabPanel {...base} available={false} />)));
+
+  it("desktop idle (before 開始): next to the start button", () => {
     const html = renderToStaticMarkup(<CollabPanel {...base} />);
     expect(html).toContain(ja.collabPanel.startButton);
-    expect(html).toContain(STDIO_SNIPPET);
-    expect(html).toContain(ja.collabPanel.registerClaudeCode);
+    picker(html);
   });
 
-  it("connected: registration block + the stop button, and the HTTP block stays folded", () => {
+  it("connected: picker + the stop button, and the HTTP block is not drawn", () => {
     const html = renderToStaticMarkup(<CollabPanel {...base} status="connected" url="http://127.0.0.1:1/mcp" token="tok" />);
-    expect(html).toContain(STDIO_SNIPPET);
     expect(html).toContain(ja.collabPanel.stopButton);
+    picker(html);
     expect(html).not.toContain("--transport http");
   });
 });
 
-describe("CollabRegistration: first paint (lookup unresolved)", () => {
+describe("CollabRegistration (= 詳細の手で貼る文字列): first paint (lookup unresolved)", () => {
   const html = renderToStaticMarkup(<CollabRegistration />);
 
   it("shows the launcher form — never a partially-built path — and no source hint yet", () => {
@@ -61,9 +63,10 @@ describe("CollabRegistration: first paint (lookup unresolved)", () => {
     expect(html).not.toContain("node.exe");
   });
 
-  it("the mcp.json fragment is folded by default and labelled", () => {
+  it("the Copilot (~/.copilot/mcp-config.json) and mcp.json fragments are labelled", () => {
+    expect(html).toContain(ja.connectTargets.copilotJsonLabel);
     expect(html).toContain(ja.collabPanel.mcpJsonLabel);
-    expect(html).not.toContain("mcpServers");
+    expect(html).toContain("mcpServers");
   });
 
   it("no copied/failed notice before the user acts", () => {

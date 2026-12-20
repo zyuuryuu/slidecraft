@@ -305,7 +305,8 @@ describe("UX 予算（ADR-0039）", () => {
   describe("シグニファイア: 記号 → 意味の 1 対 1（#614）", () => {
     // ✨ の使用箇所の許可リスト。AI の機能（AI ドック・✨直す・AI で生成・テンプレ作成の AI 欄）だけ。
     // ここに足す変更は「その機能は AI か」をレビューで問う（AI でない機能に ✨ を戻さない）。
-    const ALLOWED_SRC = new Set(["components/AiPanel.tsx", "components/SettingsMenu.tsx"]);
+    // ADR-0042 D2: AI ドックの見出しの ✨ は AiPanel.tsx から AiHub.tsx（1 枚の ✨ AI パネル）へ移った（AiPanel はその中の「AI アプリなしで使う」）。
+    const ALLOWED_SRC = new Set(["components/AiHub.tsx", "components/SettingsMenu.tsx"]);
     const ALLOWED_KEYS = new Set([
       "initModal.generateAi",
       "llmAssist.title",
