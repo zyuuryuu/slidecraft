@@ -28,7 +28,7 @@ const FIXTURES = {
   midnight: "Midnight_Executive_30_TemplateOnly.pptx",
   koubun: "配布資料_公文書高密度_全レイアウト見本.pptx",
   magazine: "ビジュアルデッキ_マガジン_旧手作り_全レイアウト見本.pptx",
-  tech: "技術報告_スタンダード水色_全レイアウト見本.pptx",
+  tech: "技術報告_スタンダード水色_旧手作り_全レイアウト見本.pptx",
 } as const;
 const ALL = Object.entries(FIXTURES) as [keyof typeof FIXTURES, string][];
 

@@ -41,7 +41,7 @@ const GOLDEN: Record<string, Record<string, string>> = {
     "deck:ppt/slides/slide2.xml": "d5e3b59611af90cbc84e4666b8f8b0ef2b9a998af1d84f06a7d2b919fb722016",
     "deck:ppt/slides/_rels/slide2.xml.rels": "2ebad57f4acacdd5b85424d8e80e535a3785b00a7805f8eb367b7a406d278df4",
   },
-  "技術報告_スタンダード水色_全レイアウト見本.pptx": {
+  "技術報告_スタンダード水色_旧手作り_全レイアウト見本.pptx": {
     "ppt/slideLayouts/slideLayout18.xml": "89501151cad165521522c37de2a969cbde4fd2a95aa46c5393a43848f9f7b72b",
     "ppt/slideMasters/slideMaster1.xml": "45521210de0889e006e0d69afa38bc882be88fead8d579868f172d26f9d7d6fc",
     "ppt/slideMasters/_rels/slideMaster1.xml.rels": MASTER_RELS,

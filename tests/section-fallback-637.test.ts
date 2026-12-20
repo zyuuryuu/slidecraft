@@ -53,7 +53,8 @@ async function contentDigest(bytes: Uint8Array): Promise<string> {
 
 describe("#637 受け入れ基準: 出荷 3 本の章扉は書き出しでも章扉レイアウト（section 役）に入る", () => {
   for (const file of [
-    "技術報告_スタンダード水色_TemplateOnly.pptx",
+    // #841: 出荷版の技術報告も生成テンプレ（SectionNav あり）に作り直した。手作り版の受け皿は fixture で確認を続ける。
+    "技術報告_スタンダード水色_旧手作り_TemplateOnly.pptx",
     "配布資料_公文書高密度_TemplateOnly.pptx",
     // #839: 出荷版マガジンは生成テンプレ（SectionNav あり）に作り直した。SectionNav の無い手作り版の受け皿は fixture で確認を続ける。
     "ビジュアルデッキ_マガジン_旧手作り_TemplateOnly.pptx",

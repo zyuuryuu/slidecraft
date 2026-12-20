@@ -13,7 +13,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync } from "fs";
 import { resolve } from "path";
-import { CAMPAIGN_PRESET, EXECUTIVE_PRESET, PITCH_PRESET, MAGAZINE_PRESET, writePresetTemplate } from "../src/engine/template-presets";
+import { CAMPAIGN_PRESET, EXECUTIVE_PRESET, PITCH_PRESET, MAGAZINE_PRESET, TECHREPORT_PRESET, writePresetTemplate } from "../src/engine/template-presets";
 import { loadTemplate, autoSelectLayout, suggestLayouts, type TemplateData } from "../src/engine/template-loader";
 import { buildCatalog, placeholderRole, type LayoutCatalog } from "../src/engine/template-catalog";
 import { parseMd } from "../src/engine/md-parser";
@@ -90,8 +90,8 @@ describe("2. suggestLayouts: 画像だけのスライドの候補上位に Galle
 });
 
 describe("3. PRESET_ARTIFACTS 1 表で全プリセットの出荷物を生成", () => {
-  it("Pitch／Executive／Campaign／マガジン（#839）を 1 回ずつ持つ", () => {
-    expect(PRESET_ARTIFACTS.map((a) => a.preset)).toEqual([PITCH_PRESET, EXECUTIVE_PRESET, CAMPAIGN_PRESET, MAGAZINE_PRESET]);
+  it("Pitch／Executive／Campaign／マガジン（#839）／技術報告（#841）を 1 回ずつ持つ", () => {
+    expect(PRESET_ARTIFACTS.map((a) => a.preset)).toEqual([PITCH_PRESET, EXECUTIVE_PRESET, CAMPAIGN_PRESET, MAGAZINE_PRESET, TECHREPORT_PRESET]);
     const exec = PRESET_ARTIFACTS.find((a) => a.preset === EXECUTIVE_PRESET)!;
     expect(exec.templateOnly).toBe("public/templates/slide/エグゼクティブ_Executive_TemplateOnly.pptx");
     expect(exec.showcase).toBe("tests/fixtures/templates/エグゼクティブ_Executive_全レイアウト見本.pptx");

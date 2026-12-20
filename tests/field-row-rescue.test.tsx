@@ -26,7 +26,7 @@ import { generatePptx } from "../src/engine/placeholder-filler";
 import { SlideCard } from "../src/components/SlidePreview";
 import type { DeckIR } from "../src/engine/slide-schema";
 
-const GIJUTSU = resolve(__dirname, "../public/templates/slide/技術報告_スタンダード水色_TemplateOnly.pptx");
+const GIJUTSU = resolve(__dirname, "fixtures/templates/技術報告_スタンダード水色_旧手作り_TemplateOnly.pptx");
 const KOUBUNSHO = resolve(__dirname, "../public/templates/slide/配布資料_公文書高密度_TemplateOnly.pptx");
 const MIDNIGHT = resolve(__dirname, "fixtures/templates/Midnight_Executive_30_TemplateOnly.pptx");
 
