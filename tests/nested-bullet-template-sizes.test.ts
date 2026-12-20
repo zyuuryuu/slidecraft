@@ -27,7 +27,7 @@ const BUNDLED: Array<[string, string]> = [
   // 上記テンプレの fixtures 対応物（同じマスター/レイアウトの全レイアウト見本）
   [FIXTURE_DIR, "Midnight_Executive_30_TemplateOnly.pptx"],
   [FIXTURE_DIR, "技術報告_スタンダード水色_全レイアウト見本.pptx"],
-  [FIXTURE_DIR, "ビジュアルデッキ_マガジン_全レイアウト見本.pptx"],
+  [FIXTURE_DIR, "ビジュアルデッキ_マガジン_旧手作り_全レイアウト見本.pptx"],
   [FIXTURE_DIR, "配布資料_公文書高密度_全レイアウト見本.pptx"],
 ];
 

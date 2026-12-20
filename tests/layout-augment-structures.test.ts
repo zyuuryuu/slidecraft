@@ -34,7 +34,7 @@ const bytesOf = (f: string) => new Uint8Array(readFileSync(resolve(DIR, f)));
 
 const MIDNIGHT = "Midnight_Executive_30_TemplateOnly.pptx";
 const KOBUN = "配布資料_公文書高密度_全レイアウト見本.pptx";
-const MAGAZINE = "ビジュアルデッキ_マガジン_全レイアウト見本.pptx";
+const MAGAZINE = "ビジュアルデッキ_マガジン_旧手作り_全レイアウト見本.pptx";
 const TECH = "技術報告_スタンダード水色_全レイアウト見本.pptx";
 const DIRTY = "Dirty_AllBody_TemplateOnly.pptx";
 // The 4 fixtures of stage 1/2 already carry compare / card / KPI×3 layouts (only KPI×4 is new there), so
