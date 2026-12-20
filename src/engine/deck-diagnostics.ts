@@ -19,6 +19,7 @@ import { slideBindingPlan } from "./group-binding";
 import { contentBodyBox, packParagraphs, paragraphLines } from "./distill";
 import { IMAGE_MARKDOWN_RE, unrecognizedMetaKey, type SlideParseNotice } from "./parse-notice";
 import { sectionFooterFor } from "./deck-sections";
+import { arrangedLayout, arrangeIssues } from "./body-arrange-layout";
 import { visualOccupancy, visualCollisions, figureRegions, unboundVisuals, type VisualKind } from "./visual-placement";
 import { placedFigures } from "./figure-placement";
 import { tableOverflow } from "./table-fit"; // #436/#444: the SAME judgment the auto pick uses (R8)
@@ -178,8 +179,14 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
   if (layouts && layouts.length > 0 && catalog && catalog.length > 0) {
     const layoutByName = new Map(layouts.map((l) => [l.name, l] as const));
     deck.slides.forEach((slide, i) => {
-      const layout = layoutByName.get(autoSelectLayout(slide, i, deck.slides.length, catalog));
-      if (!layout) return;
+      const resolved = layoutByName.get(autoSelectLayout(slide, i, deck.slides.length, catalog));
+      if (!resolved) return;
+      // #855: the layout as the slide draws it (an arranged slide splits its body) — export / preview read the same.
+      const layout = arrangedLayout(slide, resolved);
+      for (const a of arrangeIssues(slide, resolved)) {
+        const id = a.kind === "cramped" ? "arrange-cramped" : "arrange-not-applied";
+        issues.push({ slideIndex: i, title: slideTitle(slide), id, level: RULE_LEVEL[id], message: `並べ方（arrange: ${slide.arrange}）: ${a.message}（${layout.name}）`, levers: a.kind === "cramped" ? ["condense", "split"] : [] });
+      }
       const plan = slideBindingPlan(slide, layout);
       // #397/#398: a field row with no slot gets its own message naming the row. #597: a row drawn at its
       // fixed fallback (plan.rescued, the SAME plan export draws from) is an info instead of a warn.

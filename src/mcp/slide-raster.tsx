@@ -24,6 +24,7 @@
  * MCP layer (fs/child_process allowed; R2 engine purity untouched). Doc state comes from the
  * host's existing resolution — this module takes a Session and holds nothing (ADR-0033 D1).
  */
+import { findSlideLayout } from "../engine/body-arrange-layout";
 import { spawn } from "node:child_process";
 import { mkdtempSync, writeFileSync, rmSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -32,7 +33,7 @@ import { pathToFileURL } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SlideCard, SLIDE_W, SLIDE_H } from "../components/SlidePreview";
 import { buildCatalog } from "../engine/template-catalog";
-import { autoSelectLayout, findLayout, type TemplateData } from "../engine/template-loader";
+import { autoSelectLayout, type TemplateData } from "../engine/template-loader";
 import { materializeDerivedSlides, sectionFooterFor } from "../engine/deck-sections";
 import { assembleSlidePage, assembleContactSheetPage, type EmbeddedFontFace } from "../engine/html-shell";
 import { embedFallbackFamily, type CjkClass } from "../engine/font-stack";
@@ -138,7 +139,7 @@ export type PreparedDeck = ReturnType<typeof preparedDeck>;
 export function renderSlideBody(p: PreparedDeck, index: number): string {
   const { prepared, template, catalog } = p;
   const slide = prepared.slides[index];
-  const layout = findLayout(template, autoSelectLayout(slide, index, prepared.slides.length, catalog));
+  const layout = findSlideLayout(template, slide, autoSelectLayout(slide, index, prepared.slides.length, catalog));
   return renderToStaticMarkup(
     <SlideCard
       slide={slide}

@@ -100,7 +100,7 @@ export function contractDigest(s: Session) {
     budget,
     capacity: "容量は get_slide(i) で実測できる（capacity.usedLines/maxLines・overBudget・predictedSplit）",
     separators:
-      "多領域レイアウト（columns/kpi/process）は各リージョンの前に `<!-- col -->` / `<!-- kpi -->` / `<!-- step -->` を1つずつ置く（先頭より前の内容は無視される）。2 案の対比は `<!-- compare -->` を 2 つ、変化の前後（As-is→To-be）は `<!-- before -->` → `<!-- after -->` の順に 1 つずつ（比較レイアウト＋矢印＋Before/After ラベル）。スライド全体の形は `<!-- statement -->`（大きな 1 文＝`# 見出し`・本文は補足行）／`<!-- quote -->`（引用文＝本文・`—` で始まる最終行が帰属）を単独行で（statement／quote と章扉の `<!-- section -->` は、該当レイアウトが無いテンプレでは本文レイアウトに退化し marker-layout-missing）",
+      "多領域レイアウト（columns/kpi/process）は各リージョンの前に `<!-- col -->` / `<!-- kpi -->` / `<!-- step -->` を1つずつ置く（先頭より前の内容は無視される）。2 案の対比は `<!-- compare -->` を 2 つ、変化の前後（As-is→To-be）は `<!-- before -->` → `<!-- after -->` の順に 1 つずつ（比較レイアウト＋矢印＋Before/After ラベル）。スライド全体の形は `<!-- statement -->`（大きな 1 文＝`# 見出し`・本文は補足行）／`<!-- quote -->`（引用文＝本文・`—` で始まる最終行が帰属）を単独行で（statement／quote と章扉の `<!-- section -->` は、該当レイアウトが無いテンプレでは本文レイアウトに退化し marker-layout-missing）。本文＋図・表 1 つは既定で 2 列に横並び。`<!-- arrange: stack -->` で本文の下に、`<!-- arrange: fill -->` で本文を主にして空いた場所（下か横）に置く（1 枠の本文レイアウトの中で分ける。窮屈なら arrange-cramped、効かないときは理由つきで arrange-not-applied）",
     notes:
       "スピーカーノートは `<!-- note -->` を単独行で置き、以降スライド末尾（次の `---`）までが素の Markdown のノート本文（#150）。スライドは疎に・詳細はノートへ",
     sections:

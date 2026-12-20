@@ -15,6 +15,10 @@
  *   regions instead of painting one over the other (#434). Nothing is solo: a full-slide figure would
  *   cover the others.
  *
+ * - #855 `<!-- arrange: stack|fill -->`: body text + ONE visual sharing ONE body region. The visual goes to
+ *   ordinal 2 (never solo), which body-arrange-layout carves out of the single body box of a 1-body layout;
+ *   on a layout with 2+ bodies (a pin) it is simply the 2nd column, as without the marker.
+ *
  * A behind image is a backmost layer, not a body visual (slideFigures leaves it out). Pure (R2).
  */
 import type { SlideIR, FigureBlock } from "./slide-schema";
@@ -32,8 +36,24 @@ export interface PlacedFigure {
 
 const ordinalOf = (idx: string) => parseInt(idx) || 1;
 
+export type ArrangeMarker = NonNullable<SlideIR["arrange"]>;
+
+/** #855: the slide's `<!-- arrange: … -->` mode when it APPLIES — body text only in the 1st body (idx "1")
+ *  and exactly one body visual that is not code (a code block fills a text placeholder, it has no box of
+ *  its own). Otherwise undefined: the slide is placed as without the marker (side by side), and
+ *  deck-diagnostics says why. The ONE eligibility test placement, classification and the arranged layout
+ *  read (R8). */
+export function slideArrange(slide: SlideIR): ArrangeMarker | undefined {
+  if (!slide.arrange) return undefined;
+  const body = slide.placeholders.filter((p) => /^[1-9]$/.test(p.idx));
+  if (body.length !== 1 || body[0].idx !== "1") return undefined;
+  const figs = slideFigures(slide);
+  return figs.length === 1 && figs[0].kind !== "code" ? slide.arrange : undefined;
+}
+
 export function placedFigures(slide: SlideIR): PlacedFigure[] {
   const figs = slideFigures(slide);
+  if (slideArrange(slide)) return [{ figure: figs[0], ordinal: "2", solo: false, primary: true }];
   if (figs.length === 1) {
     const f = figs[0];
     return [{ figure: f, ordinal: f.placeholderIdx, solo: (f.kind === "diagram" || f.kind === "mermaid") && ordinalOf(f.placeholderIdx) === 1, primary: true }];

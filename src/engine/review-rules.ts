@@ -46,7 +46,9 @@ export type ReviewRuleId =
   | "mark-dropped"
   | "mark-target-missing"
   | "mark-outside-figure"
-  | "mark-label-outside";
+  | "mark-label-outside"
+  | "arrange-not-applied"
+  | "arrange-cramped";
 
 export interface ReviewRule {
   id: ReviewRuleId;
@@ -89,6 +91,8 @@ export const REVIEW_RULES: readonly ReviewRule[] = [
   { id: "mark-target-missing", level: "warn" }, // #858: 指したセル・文字が無く、描かれない
   { id: "mark-outside-figure", level: "warn" }, // #858: 赤丸・赤枠が図の外にはみ出す（figure-marks-layout.ts）
   { id: "mark-label-outside", level: "info" }, // #858: 印のラベルが画像の中に収まらない
+  { id: "arrange-not-applied", level: "info" }, // #855: `<!-- arrange: … -->` が効かず横並びで描いた（理由つき）
+  { id: "arrange-cramped", level: "warn" }, // #855: 並べた結果、図の余白が小さすぎる／本文が枠に収まらない
 ];
 
 export const RULE_LEVEL: Record<ReviewRuleId, "warn" | "info"> = Object.fromEntries(

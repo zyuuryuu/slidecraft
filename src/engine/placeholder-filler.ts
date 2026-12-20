@@ -6,10 +6,11 @@
  * replace text content while preserving lstStyle/spPr from the layout.
  */
 
+import { findSlideLayout } from "./body-arrange-layout";
 import JSZip from "jszip";
 import type { DeckIR, SlideIR, PlaceholderContent } from "./slide-schema";
 import type { TemplateData, LayoutInfo } from "./template-loader";
-import { autoSelectLayout, findLayout } from "./template-loader";
+import { autoSelectLayout } from "./template-loader";
 import { buildCatalog, isSectionFooterTarget } from "./template-catalog";
 import { bindContentByRole } from "./placeholder-binding";
 import { planSlideFigures, dataUriToImage, imagePicXml, mermaidPicXml, imageWithCaptionXml, extractDiagramShapes, type SlideMedia } from "./slide-figure-ooxml";
@@ -362,7 +363,7 @@ export async function generatePptx(
       deck.slides.length,
       catalog,
     );
-    const layout = findLayout(template, layoutName);
+    const layout = findSlideLayout(template, slide, layoutName); // #855: arranged for the slide
     if (!layout) {
       throw new Error(
         `Layout not found: "${layoutName}". Available: ${template.layouts.map((l) => l.name).join(", ")}`,

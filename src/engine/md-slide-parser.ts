@@ -19,7 +19,7 @@ import { FIELD_ROWS, matchFieldRow, type FieldKind } from "./field-rows";
 import { parseInline } from "./md-inline";
 import { matchListItem } from "./list-markers";
 import { stripCommentOnlyLines } from "./md-comments";
-import { extractSlideMarker, splitQuoteAttribution } from "./slide-markers";
+import { extractSlideMarker, extractArrangeMarker, splitQuoteAttribution } from "./slide-markers";
 
 /** #858: the marks written under a body table row (`at` = its bodyLines index), matched to the table later. */
 type TableMarkHolder = { at: number; marks?: FigureMark[] };
@@ -235,7 +235,9 @@ export function parseSlideBlock(
   const sectionSplit = extractSectionFlag(noteSplit.content);
   // `<!-- statement -->` / `<!-- quote -->` も同じくスライド属性（#593）— 本文から取り除き groupKind へ。
   const markerSplit = extractSlideMarker(sectionSplit.content);
-  lines = markerSplit.content;
+  // `<!-- arrange: stack|fill -->`（#855）: 本文と図・表の並べ方 — スライド属性として取り除き arrange へ。
+  const arrangeSplit = extractArrangeMarker(markerSplit.content);
+  lines = arrangeSplit.content;
   const sectionBreak = sectionSplit.sectionBreak;
   let layout = "auto";
   const placeholders: PlaceholderContent[] = [];
@@ -571,6 +573,7 @@ export function parseSlideBlock(
     ...(notes?.length ? { notes } : {}),
     ...(sectionBreak ? { sectionBreak: true } : {}),
     ...(markerSplit.marker ? { groupKind: markerSplit.marker } : {}),
+    ...(arrangeSplit.arrange ? { arrange: arrangeSplit.arrange } : {}),
     sourceLineStart: startLine,
     sourceLineEnd: startLine + sourceLen - 1,
   };
