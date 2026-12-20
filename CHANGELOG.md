@@ -34,6 +34,7 @@
 
 ### Fixed
 
+- 配布版の MCP（アプリ同梱・`.mcpb`）で、スライドの画像と HTML を返すツール（`get_slide_image`・`get_deck_image`・`get_slide_html`・`get_deck_html`）が「React is not defined」で必ず失敗していたのを直しました。MCP のビルドが JSX を古い方式で変換していたためで、v0.5.0 の配布版も同じ状態だった可能性が高いです。ビルドした `cli.cjs` を実際に起動して描画させるテストを足しました（[#819](https://github.com/zyuuryuu/slidecraft/issues/819)）
 - 表のヘッダー行が、どのテンプレートでも紺で塗られていたのを直しました。テンプレートのテーマのアクセント色で塗り、文字は読みやすい方（白か本文色）を選びます。PowerPoint ではテーマの色として書くので、テーマを替えると追従します（#869）。
 - プレビューの表が、PowerPoint の出力より縦に小さく描かれていたのを直しました。PowerPoint では表が枠の高さいっぱいに広がるのに、プレビューでは文字の高さだけの小さな表になっていました。行の高さの下限を出力と同じ値（枠の高さ÷行数）にし、行が枠からはみ出すときもプレビューで隠さず表示します。
 - **技術報告・マガジン・配布資料の締め（06_まとめ）で箇条書きの 2 行目以降が欠けていたのを直し、本文が実際に入る枠に収まらないときは警告する** — 「次のステップ」＋箇条書きのような締めスライドの本文が、レイアウトの 1 行分の見出し枠に入って 2 行目以降が欠けて描かれ、診断も出ていなかった。3 テンプレの 06_まとめ で本文の枠の番号を「箇条書きの本文枠 → Next Action → 見出し枠」の順に付け替え（枠の位置・書式は不変）、本文が入る枠に収まらないときは新しい診断 `body-box-overflow`（warn）で知らせる（[#820](https://github.com/zyuuryuu/slidecraft/issues/820)）
@@ -108,7 +109,6 @@
 - **協働中、GUI 側の保存処理がホストのデッキの「未保存」表示を消してしまう問題**（[#633](https://github.com/zyuuryuu/slidecraft/issues/633)）
 - **AI 編集の候補比較（Best-of-N）で、拒否された返答が上位に並ぶ問題** — 本文を変えずに拒否された候補は最下位近くに並べる（[#777](https://github.com/zyuuryuu/slidecraft/issues/777)）
 - **協働ホストが一度も起動できなかったとき、協働パネルの「接続の設定」が自動で開かない問題**（[#775](https://github.com/zyuuryuu/slidecraft/issues/775)）
-- **配布版の MCP（アプリ同梱・`.mcpb`）で `get_slide_image`／`get_deck_image`／`get_slide_html`／`get_deck_html` が「React is not defined」で必ず失敗する問題** — MCP の esbuild バンドルが JSX を旧方式（`React.createElement`）で変換していた。3 つのバンドルスクリプトに `--jsx=automatic` を付け、バンドル済み `cli.cjs` を起動して描画するテストを追加。GUI（Vite ビルド）は不変。v0.5.0 の配布版も同じ状態だった可能性が高い（[#819](https://github.com/zyuuryuu/slidecraft/issues/819)）
 
 ### Security
 
