@@ -74,7 +74,7 @@ Windows の注意点：
 slidecraft-mcp --doctor              # --root <dir> を付ければその scope で起動して確認
 ```
 
-サーバが**自分自身を stdio で起動**し、クライアントと同じ手順（`server/discover` → `initialize` → `tools/list`）で話しかけて、応答・版・tools の本数・モード（solo / 起動中の GUI への forward）・`--root` の設定・協働ホスト（GUI の `host.json` の有無と ping 応答・URL・startedAt。ping だけなので GUI に承認ダイアログは出ません。#736）を 1 画面に出します。GUI が起動中でもモードは solo と出ます（GUI へは最初のツール呼び出しで乗り換えるため・#728）。最終行が `結果: OK` なら終了コード 0、どこかで失敗すれば理由（子プロセスの stderr を含む）を出して終了コード 1 です。`--metrics` は診断では無効化されます（診断の呼び出しを記録しないため）。GUI の 協働 パネルの「接続テスト」ボタンは、同梱 node ＋ `cli.cjs` でこの `--doctor` を実行して結果をそのまま表示します。
+サーバが**自分自身を stdio で起動**し、クライアントと同じ手順（`server/discover`〔2026-07-28 版の対応を確認〕→ `initialize` → `tools/list`）で話しかけて、応答・版・tools の本数・モード（solo / 起動中の GUI への forward）・`--root` の設定・協働ホスト（GUI の `host.json` の有無と ping 応答・URL・startedAt。ping だけなので GUI に承認ダイアログは出ません。#736）を 1 画面に出します。GUI が起動中でもモードは solo と出ます（GUI へは最初のツール呼び出しで乗り換えるため・#728）。最終行が `結果: OK` なら終了コード 0、どこかで失敗すれば理由（子プロセスの stderr を含む）を出して終了コード 1 です。`--metrics` は診断では無効化されます（診断の呼び出しを記録しないため）。GUI の 協働 パネルの「接続テスト」ボタンは、同梱 node ＋ `cli.cjs` でこの `--doctor` を実行して結果をそのまま表示します。
 
 > **v0.5.0 以前**のインストーラにはランチャが入っていません（`.deb` に `/usr/bin/slidecraft-mcp` は無い）。その場合は上の直接パス指定（Linux: `/usr/bin/node` ＋ `/usr/lib/SlideCraft/cli.cjs`）か、**ソースからの起動（B）**を使ってください。
 >
@@ -103,18 +103,25 @@ MCP 設定を複数」書く必要はない（ADR-0033 D2）。このコマン�
 デスクトップ GUI が協働ホストを稼働中か discover（`host.json` を読む。ping は中身が変わったときだけ）し、
 状況で振る舞いを変える（ADR-0040 D2・#728。状態遷移は `src/mcp/front-decide.ts`）：
 
-- **GUI 稼働中・solo に deck なし → forward**：サーバ自身がホストと `initialize`（AI の `clientInfo` を再送）と承認
-  （ADR-0040 D3）を行い、その呼び出しから GUI の HTTP ホストへ**状態ゼロで中継**する。AI には
-  `notifications/tools/list_changed` を送る。deck の真実と
-  undo 履歴は GUI 側の管制（`DocRegistry`）にだけ在り、人は編集をライブで見る。doc は `select_document`
-  （または sole doc 自動解決）で選ぶ。
+- **GUI 稼働中・solo に deck なし → forward**：サーバ自身がホストへ申し込み（`POST /auth/apply` で AI の
+  `clientInfo` を渡し、接続ごとの印 `attachId` を受け取る）と承認（ADR-0040 D3）を行い、その呼び出しから GUI の
+  HTTP ホストへ**状態ゼロで中継**する（1 リクエスト＝MCP 2026-07-28 の POST 1 本・ADR-0045 D3）。AI には
+  `notifications/tools/list_changed` を送る。deck の真実と undo 履歴は GUI 側の管制（`DocRegistry`）にだけ在り、
+  人は編集をライブで見る。`docId` を省いたツールは **GUI で人が見ている文書**（AI に共有済みのもの）に効く。
+  forward 中は `select_document` は出ない（2026-07-28 は接続ごとの状態を持たないため・ADR-0045 D2）。
 - **GUI 稼働中・solo に deck あり → solo のまま**：結果の `note` で「保存してから `close_document` で閉じる」よう
   告げる（solo の deck を持ったまま乗り換えない＝黙って捨てない）。`close_document` は solo にもある（未保存は `force`）。
 - **GUI 無し / stale → solo**：同じコマンドが**自前の単一ドキュメント管制**を建てる。著作一式に加えサーバ側
   `undo`/`redo` も効く（ADR-0033 D1）。forward 中にホストが応答しなくなったら `host.json` を読み直し、新しい
   ホストがあればつなぎ直し、無ければ solo（deck なし）に戻って `note` で知らせる。
 
-どちらでも**管制（deck 権威＋undo）は常に1つ**で、モードは利用者が選ばない。`--no-fs` 方針の**狭い意図的例外**は
+どちらでも**管制（deck 権威＋undo）は常に1つ**で、モードは利用者が選ばない。
+
+**プロトコルの版（#908・ADR-0045 D3）**：stdio の口は MCP の 2025 版（`initialize` で始まる）と 2026-07-28 版
+（`initialize` が無く、各リクエストに版と `clientInfo` を載せる）の両方を受け、AI アプリが話す版でそのまま答える
+（`server/discover` には `supportedVersions` を返す）。新しい版で問題が出たときの退避口として、環境変数
+`SLIDECRAFT_MCP_PROTOCOL=legacy` を付けて起動すると 2025 版だけを受ける（`server/discover` には -32601 を返し、
+AI アプリは `initialize` に戻る）。`--doctor` の `server/discover` 行でどちらで動いているか分かる。`--no-fs` 方針の**狭い意図的例外**は
 2 つだけで、どちらも deck 内容には触れない：(1) discovery のための `host.json`（0600）の読取、(2) **資格情報ファイル**
 の読み書き — `host.json` と同じフォルダの `mcp-client-<AI アプリ名>-<hash>.json`（0600・AI アプリ名ごとに 1 つ。
 client ID と、許可後のクライアント別の秘密を持つ。秘密は送らず nonce への HMAC で示す・ADR-0040 D3）。

@@ -17,13 +17,13 @@
 import { describe, it, expect } from "vitest";
 import { PassThrough } from "node:stream";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
-import { InMemoryTransport } from "@modelcontextprotocol/client";
-import type { JSONRPCMessage } from "@modelcontextprotocol/client";
+import { InMemoryTransport, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { createMcpHandler, type McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { buildServer } from "../src/mcp/server";
 import { createSession } from "../src/mcp/session";
 import { createSoloHostContext } from "../src/mcp/host-core";
 import { AdaptiveFront, type Attachment, type FrontWire } from "../src/mcp/adaptive-front";
-import { handshake, type InitParams } from "../src/mcp/host-attach";
 import type { HostHandshake } from "../src/mcp/host-json";
 import { createProbeAwareStdio, parseDiscoverProbe } from "../src/mcp/discover-probe";
 
@@ -75,8 +75,8 @@ const METHOD_NOT_FOUND = (id: string | number) => ({ jsonrpc: "2.0", id, error: 
 
 describe("parseDiscoverProbe — recognises only a server/discover REQUEST line", () => {
   it("accepts Claude Code's top-level-_meta probe and the spec's params._meta form, returning the id", () => {
-    expect(parseDiscoverProbe(JSON.stringify(PROBE_TOP_META))).toEqual({ id: 1 });
-    expect(parseDiscoverProbe(JSON.stringify(PROBE_PARAMS_META))).toEqual({ id: "discover-1" });
+    expect(parseDiscoverProbe(JSON.stringify(PROBE_TOP_META))).toEqual({ id: 1, parseable: false });
+    expect(parseDiscoverProbe(JSON.stringify(PROBE_PARAMS_META))).toEqual({ id: "discover-1", parseable: true });
   });
   it("passes everything else through: other methods, notifications (no id), non-JSON, non-objects", () => {
     expect(parseDiscoverProbe(JSON.stringify(INITIALIZE))).toBeNull();
@@ -177,39 +177,32 @@ describe("forward front — the probe is answered locally and never reaches the 
   // Since #728 forwarding is the adaptive front's (adaptive-front.ts; the old runRelay is gone). Wired as cli.ts
   // wires it: the probe-aware stdio is the local wire, a real solo server answers `initialize`, and the first
   // tool call attaches to the host (the adapter's own `initialize`, host-attach.handshake) and is forwarded.
-  it("forward: -32601 within 100ms locally (before and after the switch); the host never sees server/discover", async () => {
+  it("forward: an unparseable probe gets -32601 locally, a well-formed one the solo DiscoverResult; the host never sees server/discover (#908)", async () => {
     const H: HostHandshake = { url: "http://127.0.0.1:5999/mcp", token: "t", pid: process.pid, startedAt: new Date().toISOString() };
     const forwarded: string[] = [];
-    const remoteServer = buildServer(createSession(null), { registerResources: false });
-    const attach = async (host: HostHandshake, init: InitParams): Promise<Attachment> => {
-      const [c, srv] = InMemoryTransport.createLinkedPair();
-      await remoteServer.connect(srv);
-      const wire: FrontWire = {
-        start: () => c.start(),
-        close: () => c.close(),
-        send: (m: JSONRPCMessage) => {
-          forwarded.push((m as { method?: string }).method ?? "<response>");
-          return c.send(m);
-        },
-        set onmessage(h: ((m: JSONRPCMessage) => void) | undefined) { c.onmessage = h; },
-        get onmessage() { return c.onmessage; },
-      };
+    const handler = createMcpHandler(() => buildServer(createSession(null), { registerResources: false }), { legacy: "reject" });
+    const attach = async (host: HostHandshake): Promise<Attachment> => {
+      const doFetch = (async (url: string | URL | Request, req?: RequestInit) => {
+        if (typeof req?.body === "string") forwarded.push((JSON.parse(req.body) as { method?: string }).method ?? "<response>");
+        return handler.fetch(new Request(url, req));
+      }) as typeof fetch;
+      const wire: FrontWire = new StreamableHTTPClientTransport(new URL(host.url), { fetch: doFetch });
       await wire.start();
-      await handshake(wire, init, 2000);
       return { host, wire, afterAdmitted: async () => {}, forgetSecret: () => {}, close: () => wire.close() };
     };
     const session = createSession(null);
-    const soloServer = buildServer(session, { host: createSoloHostContext(session), registerResources: true });
     const [soloFront, soloEnd] = InMemoryTransport.createLinkedPair();
-    await soloServer.connect(soloEnd);
+    let pinned: McpServer | undefined;
+    const solo = serveStdio(() => (pinned = buildServer(session, { host: createSoloHostContext(session), registerResources: true })), { transport: soloEnd });
     const io = makeStdio();
     const front = new AdaptiveFront({
-      local: createProbeAwareStdio(io.stdin, io.stdout),
+      local: createProbeAwareStdio(io.stdin, io.stdout, "unparseable"),
       solo: soloFront,
       soloDeckDocId: () => null,
       watch: { live: async () => H, markDead: () => {} },
       attach,
       log: () => {},
+      listChanged: () => pinned?.sendToolListChanged(),
     });
     await front.start();
 
@@ -224,14 +217,41 @@ describe("forward front — the probe is answered locally and never reaches the 
     io.stdin.write(line({ jsonrpc: "2.0", id: 12, method: "tools/call", params: { name: "get_project_info", arguments: {} } }));
     await io.waitFor(12, 2000);
     expect(front.mode).toBe("forward");
-    expect(forwarded).toEqual(expect.arrayContaining(["initialize", "tools/call"]));
+    expect(forwarded).toEqual(["tools/call"]); // one POST per request — no initialize replay
 
     io.stdin.write(line({ ...PROBE_TOP_META, id: 2 }));
     expect(await io.waitFor(2, 100)).toEqual(METHOD_NOT_FOUND(2));
+    io.stdin.write(line({ ...PROBE_PARAMS_META, id: "discover-2", params: { _meta: { ...PROBE_PARAMS_META.params._meta, "io.modelcontextprotocol/clientInfo": { name: "vitest", version: "0" } } } }));
+    // This connection is pinned to 2025 by its initialize: solo (its owner) answers — never the host.
+    expect(await io.waitFor("discover-2", 1000)).toHaveProperty("id", "discover-2");
     expect(forwarded).not.toContain("server/discover");
 
     await front.close();
-    await remoteServer.close();
-    await soloServer.close();
+    await solo.close();
+    await handler.close();
+  });
+
+  it("dual-era front: a well-formed probe sent FIRST is answered by solo with a 2026-07-28 DiscoverResult (#908)", async () => {
+    const session = createSession(null);
+    const [soloFront, soloEnd] = InMemoryTransport.createLinkedPair();
+    const solo = serveStdio(() => buildServer(session, { host: createSoloHostContext(session), registerResources: true }), { transport: soloEnd });
+    const io = makeStdio();
+    const front = new AdaptiveFront({
+      local: createProbeAwareStdio(io.stdin, io.stdout, "unparseable"),
+      solo: soloFront,
+      soloDeckDocId: () => null,
+      watch: { live: async () => null, markDead: () => {} },
+      attach: async () => { throw new Error("no host"); },
+      log: () => {},
+      listChanged: () => {},
+    });
+    await front.start();
+    const probe = { ...PROBE_PARAMS_META, params: { _meta: { ...PROBE_PARAMS_META.params._meta, "io.modelcontextprotocol/clientInfo": { name: "vitest", version: "0" } } } };
+    io.stdin.write(line(probe));
+    const r = (await io.waitFor("discover-1", 1000)) as { result?: { supportedVersions?: string[]; _meta?: Record<string, { name?: string }> } };
+    expect(r.result?.supportedVersions).toEqual(["2026-07-28"]);
+    expect(r.result?._meta?.["io.modelcontextprotocol/serverInfo"]?.name).toBe("slidecraft");
+    await front.close();
+    await solo.close();
   });
 });

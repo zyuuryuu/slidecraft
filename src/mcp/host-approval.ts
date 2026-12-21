@@ -18,6 +18,9 @@
 import { createHash, createHmac, randomBytes } from "crypto";
 import { safeEqual } from "./host-security";
 
+
+/** #907 (ADR-0045 D1): the header a 2026-07-28 AI request names its attach handle in (issued by POST /auth/apply). */
+export const ATTACH_HEADER = "x-slidecraft-attach";
 export interface ClientInfo {
   name: string;
   version: string;

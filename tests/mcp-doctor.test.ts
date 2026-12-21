@@ -14,7 +14,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
+import { StdioServerTransport, serveStdio } from "@modelcontextprotocol/server/stdio";
 import { Client } from "@modelcontextprotocol/client";
 import { InMemoryTransport } from "@modelcontextprotocol/client";
 import { buildServer } from "../src/mcp/server";
@@ -43,10 +43,21 @@ async function independentToolCount(): Promise<number> {
 }
 
 describe("probeServer — discover, initialize, tools/list over one stdio channel", () => {
-  it("a healthy server: discover answered -32601 (legacy-only, as designed), initialize OK, every tool counted", async () => {
+  it("#908: the dual-era front (serveStdio + the unparseable-only probe filter): discover lists 2026-07-28, then the legacy initialize still works", async () => {
+    const p = pipes();
+    const served = await serveStdio(() => buildServer(createSession(null), { registerResources: true }), { transport: createProbeAwareStdio(p.toServer, p.fromServer, "unparseable") });
+    const r = await probeServer(createLineChannel(p.toServer, p.fromServer), { timeoutMs: 3000 });
+    await served.close();
+
+    expect(r.discover).toMatchObject({ ok: true, value: { kind: "modern", versions: expect.arrayContaining(["2026-07-28"]) } });
+    expect(r.initialize).toMatchObject({ ok: true, value: { name: "slidecraft" } });
+    expect(r.tools).toEqual({ ok: true, ms: expect.any(Number), value: { count: await independentToolCount() } });
+  });
+
+  it("the 2025-only front (SLIDECRAFT_MCP_PROTOCOL=legacy: probe filter answers every probe): discover -32601 (legacy-only), initialize OK, every tool counted", async () => {
     const p = pipes();
     const server = buildServer(createSession(null), { registerResources: true });
-    await server.connect(createProbeAwareStdio(p.toServer, p.fromServer));
+    await server.connect(createProbeAwareStdio(p.toServer, p.fromServer, "all"));
     const r = await probeServer(createLineChannel(p.toServer, p.fromServer), { timeoutMs: 3000 });
     await server.close();
 
@@ -57,10 +68,23 @@ describe("probeServer — discover, initialize, tools/list over one stdio channe
     expect(r.tools).toEqual({ ok: true, ms: expect.any(Number), value: { count: await independentToolCount() } });
   });
 
-  it("the pre-#518 front (no probe filter): discover gets NO reply → reported as a failure, the rest still runs", async () => {
+  it("a front that drops the discover line (the #518 symptom: no reply at all) → reported as a failure, the rest still runs", async () => {
     const p = pipes();
+    // The v2 SDK answers a well-formed probe itself, so the pre-#518 silence is reproduced by a line filter that
+    // swallows discover before the server sees it (byte-for-byte for every other line).
+    const filtered = new PassThrough();
+    let buf = "";
+    p.toServer.on("data", (d: Buffer) => {
+      buf += d.toString("utf8");
+      let nl: number;
+      while ((nl = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, nl + 1);
+        buf = buf.slice(nl + 1);
+        if (!line.includes('"server/discover"')) filtered.write(line);
+      }
+    });
     const server = buildServer(createSession(null), { registerResources: true });
-    await server.connect(new StdioServerTransport(p.toServer, p.fromServer));
+    await server.connect(new StdioServerTransport(filtered, p.fromServer));
     const r = await probeServer(createLineChannel(p.toServer, p.fromServer), { timeoutMs: 400 });
     await server.close();
 
@@ -103,7 +127,7 @@ describe("formatDoctorReport — one screen, verdict last", () => {
   const base: DoctorReport = {
     launch: { node: "/n/node", nodeVersion: "v20.0.0", script: "/c/cli.cjs", args: [], dropped: [] },
     mode: { kind: "solo", root: null },
-    discover: { ok: true, ms: 3, value: { kind: "legacy-only" } },
+    discover: { ok: true, ms: 3, value: { kind: "modern", versions: ["2026-07-28"] } },
     initialize: { ok: true, ms: 40, value: { name: "slidecraft", version: "0.5.0", protocolVersion: "2025-06-18" } },
     tools: { ok: true, ms: 5, value: { count: 35 } },
     host: { path: "/d/host.json", file: "none" },
@@ -113,7 +137,8 @@ describe("formatDoctorReport — one screen, verdict last", () => {
   };
   it("OK report names every fact the Issue asks for", () => {
     const t = formatDoctorReport(base);
-    expect(t).toMatch(/server\/discover.*-32601/);
+    expect(t).toMatch(/server\/discover.*DiscoverResult.*2026-07-28/);
+    expect(formatDoctorReport({ ...base, discover: { ok: true, ms: 3, value: { kind: "legacy-only" } } })).toMatch(/server\/discover.*-32601.*SLIDECRAFT_MCP_PROTOCOL=legacy/);
     expect(t).toMatch(/initialize.*slidecraft 0\.5\.0.*2025-06-18/);
     expect(t).toMatch(/tools\/list.*35/);
     expect(t).toMatch(/--root.*未指定/);
@@ -228,9 +253,9 @@ beforeAll(() => {
   expect(existsSync(cliJs)).toBe(true);
 }, 60_000);
 
-function runDoctorCli(args: string[], hostJson = join(tmpdir(), `slidecraft-doctor-none-${process.pid}.json`)): Promise<{ code: number | null; stdout: string; stderr: string }> {
+function runDoctorCli(args: string[], hostJson = join(tmpdir(), `slidecraft-doctor-none-${process.pid}.json`), extraEnv: Record<string, string> = {}): Promise<{ code: number | null; stdout: string; stderr: string }> {
   // By default a fresh host.json location: no live GUI host can be discovered, so the child runs solo.
-  const env = { ...process.env, SLIDECRAFT_HOST_JSON: hostJson };
+  const env = { ...process.env, SLIDECRAFT_HOST_JSON: hostJson, ...extraEnv };
   return new Promise((resolve) => {
     const child = spawn(process.execPath, [cliJs, "--doctor", ...args], { env, stdio: ["ignore", "pipe", "pipe"] });
     let stdout = "";
@@ -250,11 +275,18 @@ describe("slidecraft-mcp --doctor (real CLI)", () => {
 
   it("healthy solo server: exit 0, one screen with discover / initialize / tools and the --no-fs mode", IT, async () => {
     const { code, stdout } = await runDoctorCli([]);
-    expect(stdout).toMatch(/server\/discover.*-32601/);
+    expect(stdout).toMatch(/server\/discover.*DiscoverResult.*2026-07-28/);
     expect(stdout).toMatch(/initialize.*slidecraft \d+\.\d+\.\d+/);
     expect(stdout).toMatch(new RegExp(`tools/list.*${await independentToolCount()} 本`));
     expect(stdout).toMatch(/モード.*solo/);
     expect(stdout).toMatch(/--root.*未指定/);
+    expect(stdout.trimEnd().split("\n").at(-1)).toMatch(/^結果: OK/);
+    expect(code).toBe(0);
+  });
+
+  it("#908: SLIDECRAFT_MCP_PROTOCOL=legacy reaches the child — discover -32601, the rest still OK", IT, async () => {
+    const { code, stdout } = await runDoctorCli([], undefined, { SLIDECRAFT_MCP_PROTOCOL: "legacy" });
+    expect(stdout).toMatch(/server\/discover.*-32601/);
     expect(stdout.trimEnd().split("\n").at(-1)).toMatch(/^結果: OK/);
     expect(code).toBe(0);
   });

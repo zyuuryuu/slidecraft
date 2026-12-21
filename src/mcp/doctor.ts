@@ -1,8 +1,9 @@
 /**
  * doctor.ts — `slidecraft-mcp --doctor` (#517 子 4): spawn THIS server over stdio, exactly as an MCP client
  * would, and report on one screen what that client sees:
- *  - `server/discover` (the 2026-07-28 version probe Claude Code sends first): answered with -32601 by the
- *    probe filter (#518 / PR #525, discover-probe.ts) — silence here is the bug that filter fixed;
+ *  - `server/discover` (the 2026-07-28 version probe a dual-era client sends first): since #908 the front serves
+ *    2026-07-28, so a well-formed probe gets a DiscoverResult listing the supported versions; -32601 means the
+ *    2025-only front (SLIDECRAFT_MCP_PROTOCOL=legacy, or a pre-#908 build). Silence is the #518 bug (no reply);
  *  - the legacy `initialize`: server name + version + negotiated protocol;
  *  - `tools/list`: how many tools a client gets (all pages);
  *  - the mode and `--root` scope the child ANNOUNCED on stderr (cli-banner.ts — format and parse in one place);
@@ -25,7 +26,7 @@ import { readHostJson, type HostHandshake } from "./host-json";
 
 export type Step<T> = { ok: true; ms: number; value: T } | { ok: false; ms: number; error: string };
 
-export type DiscoverOutcome = { kind: "legacy-only" } | { kind: "modern" };
+export type DiscoverOutcome = { kind: "legacy-only" } | { kind: "modern"; versions: string[] };
 
 /** What host.json says and whether its host answers the ping (#736). */
 export type HostCheck =
@@ -130,12 +131,16 @@ async function timed<T>(fn: () => Promise<T>): Promise<Step<T>> {
 export async function probeServer(ch: LineChannel, opts: { timeoutMs: number }): Promise<Pick<DoctorReport, "discover" | "initialize" | "tools">> {
   const { timeoutMs } = opts;
   const discover = await timed<DiscoverOutcome>(async () => {
-    // Shaped like Claude Code's real probe (top-level _meta — the shape #518 was about).
-    ch.send({ id: "doctor-discover", method: DISCOVER_METHOD, params: {}, _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28" } });
+    // A well-formed 2026-07-28 probe (claim in params._meta). The #518 top-level-_meta shape is answered -32601 by
+    // the probe filter and pinned by tests/mcp-cli-bundle.test.ts; a discover does not pin the front's era, so the
+    // legacy initialize below still works.
+    const claim = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": { name: "slidecraft-doctor", version: "1" }, "io.modelcontextprotocol/clientCapabilities": {} };
+    ch.send({ id: "doctor-discover", method: DISCOVER_METHOD, params: { _meta: claim } });
     const r = await ch.reply("doctor-discover", timeoutMs);
     if (r.error?.code === -32601) return { kind: "legacy-only" };
     if (r.error) throw new Error(rpcError(r));
-    return { kind: "modern" };
+    const versions = (r.result as { supportedVersions?: unknown } | undefined)?.supportedVersions;
+    return { kind: "modern", versions: Array.isArray(versions) ? versions.map(String) : [] };
   });
 
   const initialize = await timed(async () => {
@@ -234,7 +239,7 @@ export function formatDoctorReport(r: DoctorReport): string {
   ];
   if (l.dropped.length) lines.push(`  診断では無効    : ${l.dropped.join(", ")}（診断の呼び出しを記録しないため）`);
   lines.push(
-    stepLine("server/discover", r.discover, (v) => (v.kind === "legacy-only" ? "-32601（legacy 版のみ — 期待どおり・#518）" : "DiscoverResult（modern）"), "（起動を含む）"),
+    stepLine("server/discover", r.discover, (v) => (v.kind === "legacy-only" ? "-32601（2025 版のみ — SLIDECRAFT_MCP_PROTOCOL=legacy か #908 より前の版）" : `DiscoverResult（新版 ${v.versions.join(", ")} にも対応）`), "（起動を含む）"),
     stepLine("initialize", r.initialize, (v) => `${v.name} ${v.version} / protocol ${v.protocolVersion}`),
     stepLine("tools/list", r.tools, (v) => `${v.count} 本`),
   );
