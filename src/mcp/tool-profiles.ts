@@ -23,7 +23,7 @@
  *  - undo/redo は隠さない: solo でもサーバ側履歴は実動する（tests/mcp-server.test.ts の
  *    solo undo→redo round-trip が実測）。Issue #465 の基準「迷ったら見せる側へ倒す」。
  */
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { fail, withNote, type ToolResult } from "./tool-result";
 
 export type McpProfile = "solo" | "collab-gui" | "collab-ai";

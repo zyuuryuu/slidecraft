@@ -6,7 +6,7 @@
  * undo できる）、rev が進み、deckChanged が全接続に届く（単一管制・ADR-0033）。記録と戻し方は host-changes.ts。
  */
 import { z } from "zod";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { commitMutation, type HostContext } from "./host-core";
 import type { ChangeLog } from "./host-changes";
 import type { DeckIR, SlideIR } from "../engine/slide-schema";

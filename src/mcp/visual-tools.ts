@@ -6,7 +6,7 @@
  * Tool-only (no deck:// mirror for the images): ADR-0008's dual-read rule serves STATE reads;
  * tools/call is the one universally supported channel and binary resources have patchier support.
  */
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { Session } from "./session";
 import { GuardError } from "./guard-errors";

@@ -18,7 +18,7 @@
  * Known limit: a call already delivered to a host that dies before answering is not answered here (the AI's own
  * request timeout applies); the NEXT call notices and switches. The host-start/stop e2e is #728's follow-up (c).
  */
-import { isJSONRPCNotification, isJSONRPCRequest, type JSONRPCMessage, type RequestId } from "@modelcontextprotocol/sdk/types.js";
+import { isJSONRPCNotification, isJSONRPCRequest, type JSONRPCMessage, type RequestId } from "@modelcontextprotocol/server";
 import { forwardBanner } from "./cli-banner";
 import { decideHostLost, decideSoloCall, frontNoteText, hostKey, type FrontNote } from "./front-decide";
 import { initParamsOf, type Attachment, type FrontWire, type InitParams } from "./host-attach";

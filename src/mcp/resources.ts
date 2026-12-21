@@ -10,7 +10,7 @@
  * Pure wiring: depends only on the session handlers (src/engine via session.ts) + host-core's
  * registry accessor.
  */
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
 import type { Session } from "./session";
 import * as S from "./session";
 import type { HostContext } from "./host-core";

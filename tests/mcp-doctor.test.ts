@@ -14,9 +14,9 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
+import { Client } from "@modelcontextprotocol/client";
+import { InMemoryTransport } from "@modelcontextprotocol/client";
 import { buildServer } from "../src/mcp/server";
 import { createSession } from "../src/mcp/session";
 import { createProbeAwareStdio } from "../src/mcp/discover-probe";
@@ -24,7 +24,7 @@ import { createLineChannel, probeServer, doctorChildArgs, formatDoctorReport, ch
 import { HostWatch, isHandshake } from "../src/mcp/front-decide";
 import { soloReadyBanner, forwardBanner, parseModeBanner } from "../src/mcp/cli-banner";
 import { createCollabHost, type CollabHost } from "../src/mcp/host";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
 /** client→server and server→client pipes, as a spawned child's stdin/stdout would be. */
 function pipes() {

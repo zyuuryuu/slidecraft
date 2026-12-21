@@ -6,7 +6,7 @@
  * skipped it) refuses never-silently with host-mode-required, like register_templates without a registry.
  */
 import { z } from "zod";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import type { ApprovalPort } from "./host-approval";
 import { GuardError } from "./guard-errors";
 import { run } from "./tool-result";

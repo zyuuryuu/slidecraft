@@ -7,8 +7,8 @@ import { readFileSync, mkdtempSync, rmSync, existsSync, symlinkSync } from "node
 import { tmpdir } from "node:os";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { Client } from "@modelcontextprotocol/client";
+import { InMemoryTransport } from "@modelcontextprotocol/client";
 import { loadTemplate } from "../src/engine/template-loader";
 import { bundleProject } from "../src/engine/project-io";
 import { parseMd } from "../src/engine/md-parser";

@@ -11,8 +11,8 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync, existsSync, mkdtempSync, rmSync, readdirSync } from "fs";
 import { tmpdir } from "os";
 import { join, resolve } from "path";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { Client } from "@modelcontextprotocol/client";
+import { InMemoryTransport } from "@modelcontextprotocol/client";
 import { loadTemplate } from "../src/engine/template-loader";
 import { bundleProject } from "../src/engine/project-io";
 import { parseMd } from "../src/engine/md-parser";
@@ -224,7 +224,7 @@ describe("差し込み点: 実サーバの全ツール呼出が 1 行ずつ記�
 describe("collab host: metricsPath で全接続が 1 ファイルに profile 付きで記録される", () => {
   it("GUI ロールと AI ロールの呼出がそれぞれ collab-gui / collab-ai で残る", async () => {
     const { createCollabHost } = await import("../src/mcp/host");
-    const { StreamableHTTPClientTransport } = await import("@modelcontextprotocol/sdk/client/streamableHttp.js");
+    const { StreamableHTTPClientTransport } = await import("@modelcontextprotocol/client");
     const dir = mkdtempSync(join(tmpdir(), "slidecraft-metrics-host-"));
     const path = join(dir, "host.jsonl");
     const host = await createCollabHost({ port: 0, hostJsonPath: null, metricsPath: path, requireClientApproval: false });

@@ -7,8 +7,8 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";
 import { resolve } from "path";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { Client } from "@modelcontextprotocol/client";
+import { InMemoryTransport } from "@modelcontextprotocol/client";
 import { createSession } from "../src/mcp/session";
 import { buildServer } from "../src/mcp/server";
 import { createSoloHostContext, openDeckDocId } from "../src/mcp/host-core";

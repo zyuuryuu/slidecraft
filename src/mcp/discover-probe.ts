@@ -26,8 +26,8 @@
  * answered here and never forwarded to the host.
  */
 import { Transform, type Readable, type Writable } from "node:stream";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { ErrorCode, type JSONRPCMessage, type RequestId } from "@modelcontextprotocol/sdk/types.js";
+import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
+import { ProtocolErrorCode, type JSONRPCMessage, type RequestId } from "@modelcontextprotocol/server";
 
 export const DISCOVER_METHOD = "server/discover";
 
@@ -49,7 +49,7 @@ export function parseDiscoverProbe(line: string): { id: RequestId } | null {
 
 /** The reply: the SDK's own envelope for an unknown method (see header for why not a DiscoverResult). */
 export function discoverProbeReply(id: RequestId): JSONRPCMessage {
-  return { jsonrpc: "2.0", id, error: { code: ErrorCode.MethodNotFound, message: "Method not found" } };
+  return { jsonrpc: "2.0", id, error: { code: ProtocolErrorCode.MethodNotFound, message: "Method not found" } };
 }
 
 /** Splits the incoming byte stream into NDJSON lines (same `\n` rule as the SDK's ReadBuffer, which

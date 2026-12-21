@@ -12,8 +12,8 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync } from "fs";
 import { resolve } from "path";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { Client } from "@modelcontextprotocol/client";
+import { InMemoryTransport } from "@modelcontextprotocol/client";
 import { loadTemplate } from "../src/engine/template-loader";
 import { bundleProject } from "../src/engine/project-io";
 import { parseMd } from "../src/engine/md-parser";

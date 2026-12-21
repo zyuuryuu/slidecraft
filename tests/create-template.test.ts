@@ -6,8 +6,8 @@
  * new_project, and non-JSON is rejected never-silently. See docs/design/mcp-brushup.md §G.
  */
 import { describe, it, expect } from "vitest";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { Client } from "@modelcontextprotocol/client";
+import { InMemoryTransport } from "@modelcontextprotocol/client";
 import { createTemplate, getTemplateSpecGuide } from "../src/mcp/templates";
 import { PALETTE_KEYS } from "../src/engine/template-layout-library";
 import * as S from "../src/mcp/session";

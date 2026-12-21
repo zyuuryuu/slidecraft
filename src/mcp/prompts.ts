@@ -8,7 +8,7 @@
  * 「使えなければ飛ばす」と添える。
  */
 import { z } from "zod";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 
 type Msg = { messages: Array<{ role: "user"; content: { type: "text"; text: string } }> };
 const say = (lines: string[]): Msg => ({ messages: [{ role: "user", content: { type: "text", text: lines.join("\n") } }] });

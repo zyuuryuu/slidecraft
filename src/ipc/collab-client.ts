@@ -14,8 +14,8 @@
  * webview by Rust from the READY line) makes this a GUI connection; the shared host.json token an AI one.
  * There is no role header any more (a self-declared role is refused without the GUI token).
  */
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
 const NOTIFY = "notifications/slidecraft/";
 

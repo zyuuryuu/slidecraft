@@ -11,7 +11,7 @@
  * Pixels: a PNG image is decoded directly (no browser); another format is drawn once by the same
  * confined headless browser get_slide_image uses. Pure placement math lives in engine/image-mark-snap (R2).
  */
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { Session } from "./session";
 import { assertIndex } from "./session";

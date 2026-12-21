@@ -13,7 +13,7 @@
  * Read-only deck state is ALSO exposed as MCP resources (deck://…) — a per-transport config flag
  * (`registerResources`), on by default (stdio), opt-out in collab (the GUI is the read surface there).
  */
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { Session } from "./session";
 import * as S from "./session";

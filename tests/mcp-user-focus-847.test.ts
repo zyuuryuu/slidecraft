@@ -6,8 +6,8 @@
  * 2 つの buildServer で再現する（host.ts が接続ごとに HostContext を作るのと同じ形）。
  */
 import { describe, it, expect } from "vitest";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { Client } from "@modelcontextprotocol/client";
+import { InMemoryTransport } from "@modelcontextprotocol/client";
 import { parseMd } from "../src/engine/md-parser";
 import { createSession } from "../src/mcp/session";
 import { buildServer } from "../src/mcp/server";
