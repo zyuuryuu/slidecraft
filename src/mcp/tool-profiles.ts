@@ -11,6 +11,8 @@
  *  - solo       … stdio 単独（host.solo）。GUI が一切繋がらず、doc は常に 1 つ。
  *  - collab-gui … 協働ホストへの GUI ロール接続（sharedOnly:false）。
  *  - collab-ai  … 協働ホストへの AI クライアント接続（sharedOnly:true）。
+ *  - collab-ai-modern … 同じ AI の MCP 新版（2026-07-28）の口（host.stateless）。接続ごとの状態を持てないので、
+ *    接続ごとの active doc を切り替える select_document だけを出さない（ADR-0038 D1 / ADR-0045 D2・#907）。
  *
  * solo から隠すもの（collab 専用）とその理由:
  *  - list/select_document … 多 doc 切替系。solo は soleDocId() で常に一意解決される。
@@ -26,15 +28,15 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { fail, withNote, type ToolResult } from "./tool-result";
 
-export type McpProfile = "solo" | "collab-gui" | "collab-ai";
+export type McpProfile = "solo" | "collab-gui" | "collab-ai" | "collab-ai-modern";
 
 /** HostContext の既存マーカーからプロファイルを 1 箇所で導出（solo マーカーが最優先）。 */
-export function profileOf(host: { solo?: boolean; sharedOnly: boolean }): McpProfile {
-  return host.solo ? "solo" : host.sharedOnly ? "collab-ai" : "collab-gui";
+export function profileOf(host: { solo?: boolean; sharedOnly: boolean; stateless?: boolean }): McpProfile {
+  return host.solo ? "solo" : host.sharedOnly ? (host.stateless ? "collab-ai-modern" : "collab-ai") : "collab-gui";
 }
 
-const ALL: readonly McpProfile[] = ["solo", "collab-gui", "collab-ai"];
-const COLLAB: readonly McpProfile[] = ["collab-gui", "collab-ai"];
+const ALL: readonly McpProfile[] = ["solo", "collab-gui", "collab-ai", "collab-ai-modern"];
+const COLLAB: readonly McpProfile[] = ["collab-gui", "collab-ai", "collab-ai-modern"];
 const GUI: readonly McpProfile[] = ["collab-gui"];
 
 /** ツール名 → 登録先プロファイル。server.ts の登録順と同じ並びで列挙する。 */
@@ -85,7 +87,7 @@ export const TOOL_PROFILES: Record<string, readonly McpProfile[]> = {
   export_pptx: ALL,
   // 多 doc ライフサイクル（collab 専用 — solo は常に 1 doc）
   list_documents: COLLAB,
-  select_document: COLLAB,
+  select_document: ["collab-gui", "collab-ai"], // 接続ごとの active doc — 新版の口には出さない（ADR-0045 D2）
   // #728（ADR-0040 D2）: solo でも deck を閉じられる — 閉じれば GUI の協働ホストへ乗り換えられる（未保存は force）
   close_document: ALL,
   // サーバ側 undo/redo（solo でも実動 — ヘッダ注記の実測参照）
@@ -151,7 +153,7 @@ function gateCall(admitCall: (extra: unknown) => Promise<string | undefined>, cb
  *  承認ゲートを一番外側に巻く（承認の判定はこの 1 か所 — R8）。 */
 export function gatedToolRegistrar(
   server: McpServer,
-  host: { solo?: boolean; sharedOnly: boolean; admitCall?: (extra: unknown) => Promise<string | undefined> },
+  host: { solo?: boolean; sharedOnly: boolean; stateless?: boolean; admitCall?: (extra: unknown) => Promise<string | undefined> },
   wrap?: HandlerWrap,
 ): McpServer["registerTool"] {
   const profile = profileOf(host);

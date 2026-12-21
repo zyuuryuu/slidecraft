@@ -10,11 +10,14 @@
  * APPLY (at `initialize`, keyed by clientInfo + client id); its tool calls pass the ONE call gate (admitCall →
  * tool-profiles) only after the human allowed it in the GUI (host-approval.ts), and an allowed AI's first call
  * waits for the GUI's deck seed (host-seed.ts). Loopback only (host-options.ts).
+ * #907 (ADR-0045 D1/D2): a POST carrying the MCP 2026-07-28 per-request claim (no session) is served by the modern
+ * leg (host-modern.ts) with a fresh collab-ai-modern server per request. Its approval key is the attach handle an
+ * adapter got from POST /auth/apply (not a session id — there is none); its default doc is the front doc.
  *
  * Node-only (http, crypto). NOT used by the stdio baseline (cli.ts), which stays listener-less.
  */
 import { createServer, type IncomingMessage, type Server } from "http";
-import { randomUUID } from "crypto";
+import { randomBytes, randomUUID } from "crypto";
 import type { AddressInfo } from "net";
 import { McpServer, isInitializeRequest } from "@modelcontextprotocol/server";
 import { NodeStreamableHTTPServerTransport } from "@modelcontextprotocol/node";
@@ -25,7 +28,8 @@ import { GuardError } from "./guard-errors";
 import { createSession } from "./session";
 import { buildServer } from "./server";
 import { DocRegistry, MemTemplateStore, deckChangedPayload, type HostContext } from "./host-core";
-import { FocusStore } from "./host-focus";
+import { FocusStore, frontDocOf } from "./host-focus";
+import { createModernLeg } from "./host-modern";
 import { MemoStore } from "./host-memos";
 import { ChangeLog } from "./host-changes";
 import { mintToken, admitRequest, TAURI_WEBVIEW_ORIGINS, DEV_BROWSER_ORIGINS, type SecurityConfig, type ClientRole } from "./host-security";
@@ -101,6 +105,10 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
   const changes = new ChangeLog();
   const conns = new Map<string, Conn>(); // mcpSessionId → connection
   const activeByConn = new Map<string, string>(); // mcpSessionId → active docId
+  // #907 (ADR-0045 D1): attach handles of the modern leg — the approval key there. One live handle per client id:
+  // a new application from the same adapter replaces the old one (an adapter's exit never reaches the host).
+  const attachOwner = new Map<string, string>(); // attachId → clientId
+  const attachOf = new Map<string, string>(); // clientId → attachId
 
   const broadcast = (method: string, params: Record<string, unknown>): void => {
     for (const c of conns.values()) void c.server.server.notification({ method: `${NOTIFY}${method}`, params }).catch(() => {});
@@ -120,26 +128,34 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
     reportSeed: (st, err) => seed.report(st, err),
   };
   // The ONE approval decision for a call (R8): every AI tool call reaches it through tool-profiles' gate.
-  const admitCall = async (extra: unknown): Promise<string | undefined> => {
+  // The key is the session id (2025 era) or the attach handle (modern leg, #907) — the book does not care which.
+  const admitCallBy = (keyOf: (extra: unknown) => string | undefined, modern: boolean) => async (extra: unknown): Promise<string | undefined> => {
     if (requireApproval) {
-      const sid = sidOf(extra);
-      let st: ConnStatus | undefined = sid ? book.status(sid) : undefined;
-      if (st === "pending" && sid) st = await book.waitSettled(sid, approvalWaitMs);
-      if (st !== "approved") throw refusal(st, sid ? book.deniedReason(sid) : undefined);
+      const key = keyOf(extra);
+      if (modern && (!key || !attachOwner.has(key))) throw NO_ATTACH;
+      let st: ConnStatus | undefined = key ? book.status(key) : undefined;
+      if (st === "pending" && key) st = await book.waitSettled(key, approvalWaitMs);
+      if (st !== "approved") throw refusal(st, key ? book.deniedReason(key) : undefined);
     }
     return seed.admit(seedWaitMs);
   };
+  const admitCall = admitCallBy(sidOf, false);
 
   // A HostContext per connection: shared registry/conns/broadcast, but sharedOnly reflects THIS
   // connection's role (AI = shared docs only; GUI = all). The role comes from WHICH bearer the
   // connection presented (admitRequest: GUI token → gui, shared token → ai) — never from a header (#730).
-  const makeHostCtx = (aiClient: boolean): HostContext => ({
+  // `modern` (#907): ONE request of the 2026-07-28 leg, keyed on its attach handle — no per-connection active doc,
+  // the default doc is the front doc (ADR-0038 D1), and the profile is collab-ai-modern (no select_document).
+  const makeHostCtx = (aiClient: boolean, modern?: { attachId: string | undefined }): HostContext => ({
     registry,
-    active: (extra) => { const s = sidOf(extra); return s ? activeByConn.get(s) : undefined; },
-    setActive: (extra, docId) => { const s = sidOf(extra); if (s) activeByConn.set(s, docId); },
+    active: modern
+      ? () => frontDocOf(focus.get(), registry, aiClient)
+      : (extra) => { const s = sidOf(extra); return s ? activeByConn.get(s) : undefined; },
+    setActive: modern ? () => {} : (extra, docId) => { const s = sidOf(extra); if (s) activeByConn.set(s, docId); },
     sharedOnly: aiClient,
+    stateless: modern ? true : undefined,
     guiClient: !aiClient,
-    admitCall: aiClient ? admitCall : undefined,
+    admitCall: aiClient ? (modern ? admitCallBy(() => modern.attachId, true) : admitCall) : undefined,
     approvals: aiClient ? undefined : approvals,
     templates,
     focus,
@@ -171,6 +187,9 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
       req.on("error", () => resolve(undefined));
     });
 
+  // #907: the modern leg serves AI clients only — the GUI token never reaches it (the GUI stays on its session).
+  const modernLeg = createModernLeg((attachId) => buildServer(createSession(null), { host: makeHostCtx(true, { attachId }), registerResources: false, metrics }));
+
   const httpServer: Server = createServer(async (req, res) => {
     try {
       const roleHeader = req.headers["x-slidecraft-role"];
@@ -182,7 +201,7 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
       const role = adm.role;
       const aiClient = role === "ai";
       const path = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
-      if (req.method === "POST" && (path === "/auth/nonce" || path === "/auth/claim")) { await handleAuth(path, req, res); return; }
+      if (req.method === "POST" && (path === "/auth/nonce" || path === "/auth/claim" || path === "/auth/apply")) { await handleAuth(path, req, res); return; }
       const existing = req.headers["mcp-session-id"] as string | undefined;
       const conn = existing ? conns.get(existing) : undefined;
       // A session opened by the GUI stays the GUI's: the shared token cannot ride its session id (#730).
@@ -190,6 +209,11 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
 
       if (req.method === "POST") {
         const body = await readBody(req);
+        if (!conn && (await modernLeg.isModernPost(req, body))) {
+          if (!aiClient) { res.writeHead(403, { "content-type": "text/plain" }).end("the GUI uses its session"); return; }
+          await modernLeg.serve(req, res, body);
+          return;
+        }
         let transport = conn?.transport;
         if (!transport) {
           if (!isInitializeRequest(body)) { res.writeHead(400, { "content-type": "text/plain" }).end("no session"); return; }
@@ -225,6 +249,21 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
   async function handleAuth(path: string, req: IncomingMessage, res: import("http").ServerResponse): Promise<void> {
     const json = (status: number, v: unknown): void => { res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(v)); };
     if (path === "/auth/nonce") return json(200, { nonce: book.issueNonce() });
+    if (path === "/auth/apply") {
+      // #907 (ADR-0045 D1): the modern adapter's application — the SAME headers and clientInfo rule as an
+      // initialize-time application (applicationOf, R8), answered with the attach handle its requests then carry.
+      const b = (await readBody(req)) as { clientInfo?: unknown } | undefined;
+      const applyAs = applicationOf(b?.clientInfo, req);
+      if (applyAs?.via?.kind !== "adapter") return json(400, { error: "an adapter client id is required" });
+      const clientId = applyAs.via.clientId;
+      const old = attachOf.get(clientId);
+      if (old) { attachOwner.delete(old); book.forget(old); }
+      const attachId = randomBytes(24).toString("base64url");
+      attachOwner.set(attachId, clientId);
+      attachOf.set(clientId, attachId);
+      book.apply(attachId, applyAs.info, applyAs.via);
+      return json(200, { attachId });
+    }
     const b = (await readBody(req)) as { clientId?: unknown; claim?: unknown } | undefined;
     const secret = typeof b?.clientId === "string" && typeof b.claim === "string" ? book.redeemClaim(b.clientId, b.claim) : undefined;
     return secret ? json(200, { secret }) : json(404, { error: "not-granted" });
@@ -241,6 +280,7 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
 
   const close = async (): Promise<void> => {
     for (const c of conns.values()) { try { await c.transport.close(); } catch { /* ignore */ } }
+    await modernLeg.close().catch(() => {});
     conns.clear();
     activeByConn.clear();
     await new Promise<void>((resolve) => httpServer.close(() => resolve()));
@@ -266,6 +306,9 @@ function applicationOf(clientInfo: unknown, req: IncomingMessage): { info: Clien
   if (!CLIENT_ID.test(clientId)) return null;
   return { info, via: { kind: "adapter", clientId, claim: header(req, "x-slidecraft-client-claim"), nonce: header(req, "x-slidecraft-client-nonce"), proof: header(req, "x-slidecraft-client-proof") } };
 }
+
+/** #907: a modern AI request without a live attach handle — it did not apply through the adapter. */
+const NO_ATTACH = new GuardError("この接続は MCP 2026-07-28 で、SlideCraft への申し込みがありません。AI アプリには `slidecraft-mcp`（stdio）を登録してください。協働ホストへ HTTP で直接つなぐ場合は 2025 系の版でつないでください。", "authorization-denied");
 
 /** The never-silent refusal for an AI call that is not (or no longer) allowed. */
 function refusal(st: ConnStatus | undefined, reason?: DenyReason): GuardError {
