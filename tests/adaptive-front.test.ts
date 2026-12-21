@@ -7,19 +7,23 @@
  *  - the AI hears notifications/tools/list_changed on every switch;
  *  - authorization-denied keeps the adapter solo against that host launch; -revoked drops the secret and re-applies;
  *  - the first admitted call redeems the one-time claim.
+ * #908 (ADR-0045 D3): every case runs for a 2025-era AI (initialize) AND a 2026-07-28 AI (pinned, `_meta` claims) —
+ * the solo side is served by serveStdio, and the fake hosts are 2026-07-28 handlers (createMcpHandler) reached
+ * through the SDK's HTTP client transport with an injected fetch, exactly as attachHost builds its wire.
  */
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import { Client } from "@modelcontextprotocol/client";
-import { InMemoryTransport } from "@modelcontextprotocol/client";
-import type { JSONRPCMessage } from "@modelcontextprotocol/client";
+import { InMemoryTransport, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { createMcpHandler, type McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { createSession } from "../src/mcp/session";
 import { buildServer } from "../src/mcp/server";
 import { createSoloHostContext, openDeckDocId, DocRegistry, MemTemplateStore, type HostContext } from "../src/mcp/host-core";
 import { GuardError, type GuardCode } from "../src/mcp/guard-errors";
 import { AdaptiveFront, type Attachment, type FrontWire } from "../src/mcp/adaptive-front";
-import { handshake, type InitParams } from "../src/mcp/host-attach";
+import type { InitParams } from "../src/mcp/host-attach";
 import type { HostHandshake } from "../src/mcp/host-json";
 
 const templateB64 = readFileSync(resolve(__dirname, "fixtures/templates/Midnight_Executive_30_TemplateOnly.pptx")).toString("base64");
@@ -45,6 +49,9 @@ function fakeHost(title: string) {
   return { ctx, state };
 }
 
+type Era = "2025" | "2026-07-28";
+let era: Era = "2025";
+
 function setup(opts: { hosts?: Record<string, ReturnType<typeof fakeHost>> } = {}) {
   const hosts = opts.hosts ?? { [H1.url]: fakeHost("H1") };
   let live: HostHandshake | null = null;
@@ -52,50 +59,47 @@ function setup(opts: { hosts?: Record<string, ReturnType<typeof fakeHost>> } = {
   const redeemed: string[] = [];
   const forgot: string[] = [];
   const attachInits: InitParams[] = [];
-  const hostServers: ReturnType<typeof buildServer>[] = [];
+  const forwardedBodies: Record<string, unknown>[] = [];
   const attach = vi.fn(async (h: HostHandshake, init: InitParams): Promise<Attachment> => {
     attachInits.push(init);
     const fh = hosts[h.url];
     if (!fh || fh.state.dead) throw new Error("connection refused");
-    const server = buildServer(createSession(null), { host: fh.ctx, registerResources: false });
-    hostServers.push(server);
-    const [c, s] = InMemoryTransport.createLinkedPair();
-    await server.connect(s);
-    const wire: FrontWire = {
-      start: () => c.start(),
-      send: async (m: JSONRPCMessage) => {
-        if (fh.state.dead) throw new Error("fetch failed: connection refused");
-        return c.send(m);
-      },
-      close: () => c.close(),
-      // handlers set on the wire are the transport's handlers
-      set onmessage(h) { c.onmessage = h; },
-      get onmessage() { return c.onmessage; },
-    };
+    // A 2026-07-28 host leg (createMcpHandler, as host-modern.ts) reached over the SDK's HTTP client transport.
+    const handler = createMcpHandler(() => buildServer(createSession(null), { host: fh.ctx, registerResources: false }), { legacy: "reject" });
+    const doFetch = (async (url: string | URL | Request, req?: RequestInit) => {
+      if (fh.state.dead) throw new Error("fetch failed: connection refused");
+      if (typeof req?.body === "string") forwardedBodies.push(JSON.parse(req.body) as Record<string, unknown>);
+      return handler.fetch(new Request(url, req));
+    }) as typeof fetch;
+    const wire: FrontWire = new StreamableHTTPClientTransport(new URL(h.url), { fetch: doFetch });
     await wire.start();
-    await handshake(wire, init, 2000);
     return { host: h, wire, afterAdmitted: async () => void redeemed.push(h.url), forgetSecret: () => void forgot.push(h.url), close: () => wire.close() };
   });
 
   const session = createSession(null);
   const soloCtx = createSoloHostContext(session);
-  const soloServer = buildServer(session, { host: soloCtx, registerResources: true });
   const [soloFront, soloServerEnd] = InMemoryTransport.createLinkedPair();
+  let pinned: McpServer | undefined;
   const [aiEnd, localEnd] = InMemoryTransport.createLinkedPair();
-  const front = new AdaptiveFront({ local: localEnd, solo: soloFront, soloDeckDocId: () => openDeckDocId(soloCtx.registry), watch, attach, log: () => {} });
-  const ai = new Client({ name: "Claude Desktop", version: "0.9.0" });
+  const front = new AdaptiveFront({
+    local: localEnd, solo: soloFront, soloDeckDocId: () => openDeckDocId(soloCtx.registry), watch, attach, log: () => {},
+    listChanged: () => pinned?.sendToolListChanged(),
+  });
+  const ai = era === "2025" ? new Client({ name: "Claude Desktop", version: "0.9.0" }) : new Client({ name: "Claude Desktop", version: "0.9.0" }, { versionNegotiation: { mode: { pin: "2026-07-28" } } });
   let listChanged = 0;
   ai.setNotificationHandler("notifications/tools/list_changed", async () => void listChanged++);
 
   const call = async (name: string, args: Record<string, unknown> = {}) =>
     JSON.parse(((await ai.callTool({ name, arguments: args })) as { content: { text: string }[] }).content[0].text) as Record<string, unknown>;
   const start = async () => {
-    await soloServer.connect(soloServerEnd);
+    serveStdio(() => (pinned = buildServer(session, { host: soloCtx, registerResources: true })), { transport: soloServerEnd });
     await front.start();
     await ai.connect(aiEnd);
+    // A 2026-07-28 client hears list_changed only on an open subscription (the spec's server→client channel).
+    if (era !== "2025") await ai.listen({ toolsListChanged: true });
   };
   return {
-    start, call, ai, front, attach, watch, attachInits, redeemed, forgot, hosts, hostServers,
+    start, call, ai, front, attach, watch, attachInits, redeemed, forgot, hosts, forwardedBodies,
     setLive: (h: HostHandshake | null) => void (live = h),
     listChanged: () => listChanged,
     soloCtx,
@@ -104,6 +108,9 @@ function setup(opts: { hosts?: Record<string, ReturnType<typeof fakeHost>> } = {
 
 const titles = (r: Record<string, unknown>) => (r.documents as { title: string }[] | undefined)?.map((d) => d.title);
 const flush = () => new Promise((r) => setTimeout(r, 10));
+
+describe.each(["2025", "2026-07-28"] as const)("AI on MCP %s", (e) => {
+beforeEach(() => void (era = e));
 
 describe("no host: solo answers, unchanged (no note)", () => {
   it("a tool call goes to the solo server; nothing is attached", async () => {
@@ -142,17 +149,16 @@ describe("solo without a deck + a live host → that very call is forwarded", ()
   });
 });
 
-describe("while forwarding, the host's own messages reach the AI (the pass-through the old runRelay pinned — #736)", () => {
-  it("a host notification (deckChanged) is delivered to the AI as is", async () => {
+describe("while forwarding: one POST per request, replies in the AI's era (#908; replaces the #736 pass-through)", () => {
+  it("each forwarded request is one 2026-07-28 POST naming the AI; the reply reaches the AI in its own era's shape (#908)", async () => {
     const t = setup();
-    const seen: { method: string; params?: unknown }[] = [];
-    t.ai.fallbackNotificationHandler = async (n) => void seen.push(n);
     await t.start();
     t.setLive(H1);
-    await t.call("list_documents"); // attached
-    await t.hostServers[0].server.notification({ method: "notifications/slidecraft/deckChanged", params: { docId: "d1", rev: 2 } });
-    for (let i = 0; i < 100 && !seen.some((n) => n.method.endsWith("deckChanged")); i++) await flush();
-    expect(seen).toContainEqual({ jsonrpc: "2.0", method: "notifications/slidecraft/deckChanged", params: { docId: "d1", rev: 2 } });
+    const raw = await t.ai.callTool({ name: "list_documents", arguments: {} });
+    const body = t.forwardedBodies.find((b) => b.method === "tools/call") as { params: { _meta: Record<string, unknown> } };
+    expect(body.params._meta).toMatchObject({ "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": { name: "Claude Desktop", version: "0.9.0" } });
+    if (era === "2025") expect(raw).not.toHaveProperty("resultType"); // the shape the session leg used to send
+    expect(t.forwardedBodies.map((b) => b.method)).not.toContain("server/discover"); // the AI's connection stays solo
   });
 
   it("the forwarding modules hold no deck state: adaptive-front.ts / host-attach.ts never import host-core or session (ADR-0033)", () => {
@@ -285,4 +291,5 @@ describe("authorization outcomes (ADR-0040 D3-3/D3-5)", () => {
     expect(t.forgot).toEqual([H1.url]);
     expect(t.attach).toHaveBeenCalledTimes(2);
   });
+});
 });

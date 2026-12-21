@@ -8,12 +8,19 @@
  * The transitions themselves are pure (front-decide.ts). This file only applies them:
  *  - a tool call while solo → decideSoloCall → attach + forward THIS call, or answer solo (maybe with a `note`);
  *  - a forward that fails → decideHostLost → re-attach to a new host, or back to solo (deck-less) + `note`;
- *  - each switch tells the AI `notifications/tools/list_changed` (solo and collab lists differ slightly);
+ *  - each switch tells the AI `notifications/tools/list_changed` (solo and collab lists differ slightly) — through the
+ *    solo server (deps.listChanged), whose SDK entry frames it for the AI's era (#908);
  *  - a forwarded result's code: authorization-denied → solo against that launch; -revoked → drop the secret and
  *    apply again; a result that passed the host's call gate → redeem the one-time claim (verdictOf; an SDK-level
  *    refusal such as an unknown tool proves nothing and never spends it);
  *  - a host that answered the ping but refused the attach → solo answers with a `note` (never silent).
  * Holds no deck state while forwarding (ADR-0033: the host is the only control plane then).
+ *
+ * #908 (ADR-0045 D3): BOTH eras. The AI's era is read off its traffic — `initialize` (2025) or a `_meta` claim
+ * (2026-07-28) — and the solo server (serveStdio in cli.ts) answers either. Forwarding is one POST per REQUEST to
+ * the host's 2026-07-28 leg: a 2025-era AI's request gets the claim added (withModernClaim) and its reply loses the
+ * 2026-only keys (toLegacyReply). `server/discover` and `subscriptions/listen` belong to the AI's connection, so
+ * they always stay with solo; notifications and responses are not forwarded (a 2026-07-28 host sends no requests).
  *
  * Known limit: a call already delivered to a host that dies before answering is not answered here (the AI's own
  * request timeout applies); the NEXT call notices and switches. The host-start/stop e2e is #728's follow-up (c).
@@ -21,7 +28,7 @@
 import { isJSONRPCNotification, isJSONRPCRequest, type JSONRPCMessage, type RequestId } from "@modelcontextprotocol/server";
 import { forwardBanner } from "./cli-banner";
 import { decideHostLost, decideSoloCall, frontNoteText, hostKey, type FrontNote } from "./front-decide";
-import { initParamsOf, type Attachment, type FrontWire, type InitParams } from "./host-attach";
+import { initParamsOf, initParamsOfMeta, modernClaimOf, toLegacyReply, withModernClaim, type Attachment, type FrontWire, type InitParams } from "./host-attach";
 import type { HostHandshake } from "./host-json";
 import { withNote, type ToolResult } from "./tool-result";
 
@@ -34,11 +41,14 @@ export interface AdaptiveFrontDeps {
   soloDeckDocId(): string | null;
   watch: { live(): Promise<HostHandshake | null>; markDead(h: HostHandshake): void };
   attach(host: HostHandshake, init: InitParams): Promise<Attachment>;
+  /** tell the AI its tool list changed — through the solo server, so the frame fits the AI's era (#908) */
+  listChanged(): Promise<void> | void;
   /** one stderr line (banners, switches) */
   log(line: string): void;
 }
 
-const LIST_CHANGED: JSONRPCMessage = { jsonrpc: "2.0", method: "notifications/tools/list_changed" };
+/** Methods that belong to the AI's own connection (its era, its subscriptions) — always answered by solo (#908). */
+const CONNECTION_METHODS = new Set(["server/discover", "subscriptions/listen"]);
 const isResponse = (m: JSONRPCMessage): m is JSONRPCMessage & { id: RequestId } => !("method" in m) && "id" in m;
 
 /** What a forwarded tools/call reply says about this client's approval.
@@ -65,6 +75,8 @@ export function verdictOf(reply: unknown): { code: string } | "admitted" | "unkn
 export class AdaptiveFront {
   private att: Attachment | undefined;
   private init: InitParams = initParamsOf(undefined);
+  /** the AI's protocol era, read off its traffic (#908); undefined until its first request */
+  private era: "legacy" | "modern" | undefined;
   private deniedKey: string | undefined;
   /** the next solo tool-call result carries this note (set when forwarding ended because the host was lost) */
   private pendingNote: FrontNote | undefined;
@@ -72,8 +84,6 @@ export class AdaptiveFront {
   private readonly soloNotes = new Map<RequestId, string>();
   /** tool calls forwarded to the host: request id → the attachment they went to */
   private readonly forwarded = new Map<RequestId, Attachment>();
-  /** requests the host sent to the AI (their responses go back to the host) */
-  private readonly hostRequests = new Set<RequestId>();
   private queue: Promise<void> = Promise.resolve();
   private closed = false;
   private resolveDone: () => void = () => {};
@@ -108,14 +118,20 @@ export class AdaptiveFront {
   private async fromLocal(m: JSONRPCMessage): Promise<void> {
     if (isJSONRPCRequest(m)) {
       if (m.method === "initialize") {
+        this.era = "legacy";
         this.init = initParamsOf(m.params); // the ONE place clientInfo is remembered (ADR-0040 D2 / ADR-0038)
         return this.toSolo(m);
       }
+      const claim = modernClaimOf(m.params);
+      if (claim) {
+        this.era = "modern";
+        this.init = initParamsOfMeta(claim.meta); // 2026-07-28: every request carries the client's identity
+      }
+      if (CONNECTION_METHODS.has(m.method)) return this.toSolo(m);
       if (m.method === "tools/call" && !this.att) return this.soloCall(m);
       return this.route(m);
     }
     if (isJSONRPCNotification(m) && m.method === "notifications/initialized") return this.toSolo(m); // the AI↔solo handshake
-    if (isResponse(m) && this.att && this.hostRequests.delete(m.id)) return this.forward(m);
     return this.route(m);
   }
 
@@ -185,7 +201,7 @@ export class AdaptiveFront {
     this.att = att;
     this.pendingNote = undefined;
     this.d.log(forwardBanner(host.url)); // the same line --doctor parses (cli-banner.ts, R8)
-    await this.send(LIST_CHANGED);
+    await this.notifyListChanged();
     return undefined;
   }
 
@@ -195,9 +211,16 @@ export class AdaptiveFront {
     await att.close().catch(() => {});
   }
 
+  private async notifyListChanged(): Promise<void> {
+    if (this.closed) return;
+    await Promise.resolve(this.d.listChanged()).catch((e: unknown) => this.d.log(`slidecraft mcp: list_changed failed — ${e instanceof Error ? e.message : String(e)}\n`));
+  }
+
   private async forward(m: JSONRPCMessage): Promise<void> {
     const att = this.att!;
-    if (isJSONRPCRequest(m) && m.method === "tools/call") this.forwarded.set(m.id, att);
+    if (!isJSONRPCRequest(m)) return; // one POST per request; notifications/responses have no 2026-07-28 leg here
+    if (m.method === "tools/call") this.forwarded.set(m.id, att);
+    if (this.era !== "modern") m = withModernClaim(m, this.init);
     // Not awaited inside the queue beyond the send itself: a failure re-enters the queue as "host lost".
     att.wire.send(m).catch((e: unknown) => this.serial(() => this.hostLost(att, m, e)));
   }
@@ -213,22 +236,23 @@ export class AdaptiveFront {
       if (!(step.kind === "attach" && (await this.tryAttach(step.host)) === undefined)) {
         this.pendingNote = "host-lost";
         this.d.log("slidecraft mcp: back to solo (no deck)\n");
-        await this.send(LIST_CHANGED);
+        await this.notifyListChanged();
       }
     }
     return this.route(m); // this very message, under the new mode
   }
 
   private async fromHost(att: Attachment, m: JSONRPCMessage): Promise<void> {
-    if (isJSONRPCRequest(m)) {
-      if (this.att !== att) return; // a stale host asks nothing of the AI
-      this.hostRequests.add(m.id);
-      return this.send(m);
-    }
+    if (isJSONRPCRequest(m)) return; // a 2026-07-28 host asks nothing of the client (input_required instead)
     if (!isResponse(m)) return this.att === att ? this.send(m) : undefined; // notifications of a stale host are dropped
-    const via = this.forwarded.get(m.id);
+    return this.fromHostReply(att, this.era !== "modern" ? toLegacyReply(m) : m);
+  }
+
+  private async fromHostReply(att: Attachment, reply: JSONRPCMessage & { id: RequestId }): Promise<void> {
+    let m: JSONRPCMessage = reply;
+    const via = this.forwarded.get(reply.id);
     if (via === att) {
-      this.forwarded.delete(m.id);
+      this.forwarded.delete(reply.id);
       const note = await this.afterForwardedCall(att, verdictOf(m));
       if (note) {
         const r = m as { result?: ToolResult };
@@ -252,7 +276,7 @@ export class AdaptiveFront {
       if (this.att === att) {
         await this.detach(att);
         this.d.log("slidecraft mcp: the GUI denied this client — staying solo\n");
-        await this.send(LIST_CHANGED);
+        await this.notifyListChanged();
       }
       return "denied-stay-solo";
     }
@@ -261,7 +285,7 @@ export class AdaptiveFront {
       if (this.att === att) {
         await this.detach(att);
         this.serial(async () => {
-          if (!this.att && (await this.tryAttach(att.host)) !== undefined) await this.send(LIST_CHANGED);
+          if (!this.att && (await this.tryAttach(att.host)) !== undefined) await this.notifyListChanged();
         });
       }
       return "reapplied";

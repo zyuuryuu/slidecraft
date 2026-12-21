@@ -12,8 +12,7 @@ import type { IncomingMessage, ServerResponse } from "http";
 import { createMcpHandler, isLegacyRequest, type McpServer } from "@modelcontextprotocol/server";
 import { toNodeHandler } from "@modelcontextprotocol/node";
 
-/** The header a modern AI request names its attach handle in (issued by POST /auth/apply — ADR-0045 D1). */
-export const ATTACH_HEADER = "x-slidecraft-attach";
+import { ATTACH_HEADER } from "./host-approval";
 
 export interface ModernLeg {
   /** Is this POST (body already parsed) a modern request? A request on an existing session never is. */

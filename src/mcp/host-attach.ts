@@ -1,19 +1,22 @@
 /**
- * host-attach.ts — #728 (ADR-0040 D2/D3-4): the adapter's OWN handshake with a GUI host when it switches from solo
- * to forward mid-session. The AI's `initialize` was answered by the solo server long ago, so the host never saw
- * it: the adapter replays the remembered clientInfo in its own `initialize`, and applies for approval with it.
+ * host-attach.ts — #728 (ADR-0040 D2/D3-4) + #908 (ADR-0045 D1/D3): the adapter's OWN application to a GUI host when
+ * it switches from solo to forward mid-session. The AI never talked to the host, so the adapter applies on its
+ * behalf with the clientInfo it remembered (from the AI's `initialize`, or from a 2026-07-28 request's `_meta`).
  *
- * What travels (the contract of #727's host side — host.ts applicationOf / handleAuth, tests/host-approval-http):
- *  - always: `x-slidecraft-client-id` (credential file) + `x-slidecraft-client-claim` (a one-time value kept in
- *    memory only — after [許可], only this process can exchange it for the secret: D3-4 "渡す相手");
- *  - if a secret is kept for this clientInfo version: a fresh nonce (POST /auth/nonce) and the HMAC proof
- *    (host-approval.proofFor — the SAME function the host checks with, R8). The secret itself is never sent.
- * These headers ride the `initialize` POST only (the host reads them there), not every later request.
+ * What travels (the contract of the host side — host.ts handleAuth `/auth/apply`, tests/host-modern-http):
+ *  - `POST /auth/apply` with `{ clientInfo }` and the application headers: `x-slidecraft-client-id` (credential
+ *    file) + `x-slidecraft-client-claim` (a one-time value kept in memory only — after [許可], only this process
+ *    can exchange it for the secret: D3-4 "渡す相手"); if a secret is kept for this clientInfo version, a fresh
+ *    nonce (POST /auth/nonce) and the HMAC proof (host-approval.proofFor — the SAME function the host checks
+ *    with, R8). The secret itself is never sent. The host answers with an attach handle (`attachId`).
+ *  - then every forwarded request is ONE MCP 2026-07-28 POST carrying `x-slidecraft-attach`. The SDK's HTTP
+ *    transport derives the per-request headers (Mcp-Method / Mcp-Name) from the request's `_meta` claim, which
+ *    the front guarantees (adaptive-front.ts adds it for a 2025-era AI). No session, no `initialize` replay.
  */
 import { randomBytes } from "crypto";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
-import { LATEST_PROTOCOL_VERSION, type JSONRPCMessage } from "@modelcontextprotocol/client";
-import { clientInfoOf, proofFor, type ClientInfo } from "./host-approval";
+import { CLIENT_CAPABILITIES_META_KEY, CLIENT_INFO_META_KEY, PROTOCOL_VERSION_META_KEY, type JSONRPCMessage } from "@modelcontextprotocol/client";
+import { ATTACH_HEADER, clientInfoOf, proofFor, type ClientInfo } from "./host-approval";
 import type { CredentialFile } from "./client-credentials";
 import type { HostHandshake } from "./host-json";
 
@@ -28,9 +31,9 @@ export interface FrontWire {
   setProtocolVersion?: (version: string) => void;
 }
 
-/** What the adapter remembers from the AI's `initialize` — the ONE place clientInfo is taken from (ADR-0038:
- *  when `initialize` goes away, only this extraction changes). Normalized by host-approval.clientInfoOf — the
- *  host's own rule (R8) — so the pair the adapter proves is the pair the host keyed. Missing → "不明なクライアント". */
+/** What the adapter remembers about the AI — the ONE place clientInfo is taken from: the `initialize` params (2025
+ *  era) or a request's `_meta` claim (2026-07-28, initParamsOfMeta). Normalized by host-approval.clientInfoOf —
+ *  the host's own rule (R8) — so the pair the adapter proves is the pair the host keyed. Missing → "不明なクライアント". */
 export interface InitParams {
   protocolVersion?: string;
   capabilities?: unknown;
@@ -42,9 +45,53 @@ export function initParamsOf(params: unknown): InitParams {
   return { protocolVersion: typeof p.protocolVersion === "string" ? p.protocolVersion : undefined, capabilities: p.capabilities, clientInfo: clientInfoOf(p.clientInfo) };
 }
 
+/** #908: the MCP 2026-07-28 per-request claim of a request's params, or undefined when it carries none (2025 era). */
+export function modernClaimOf(params: unknown): { protocolVersion: string; meta: Record<string, unknown> } | undefined {
+  const meta = (params as { _meta?: unknown } | undefined)?._meta;
+  if (!meta || typeof meta !== "object") return undefined;
+  const v = (meta as Record<string, unknown>)[PROTOCOL_VERSION_META_KEY];
+  return typeof v === "string" ? { protocolVersion: v, meta: meta as Record<string, unknown> } : undefined;
+}
+
+/** #908: the same InitParams, read from a 2026-07-28 request's `_meta` claim. */
+export function initParamsOfMeta(meta: Record<string, unknown>): InitParams {
+  return initParamsOf({ protocolVersion: meta[PROTOCOL_VERSION_META_KEY], capabilities: meta[CLIENT_CAPABILITIES_META_KEY], clientInfo: meta[CLIENT_INFO_META_KEY] });
+}
+
+/** The revision the adapter speaks to a host (ADR-0045 D3). */
+export const MODERN_REVISION = "2026-07-28";
+
+/** #908: a 2025-era AI's request, given the claim a 2026-07-28 host needs (the remembered clientInfo/capabilities).
+ *  Any `_meta` the AI already set (progressToken…) is kept. */
+export function withModernClaim(m: JSONRPCMessage, init: InitParams): JSONRPCMessage {
+  const r = m as { params?: { _meta?: Record<string, unknown> } & Record<string, unknown> };
+  const params = r.params ?? {};
+  return { ...m, params: { ...params, _meta: { ...params._meta, [PROTOCOL_VERSION_META_KEY]: MODERN_REVISION, [CLIENT_INFO_META_KEY]: init.clientInfo, [CLIENT_CAPABILITIES_META_KEY]: init.capabilities ?? {} } } } as JSONRPCMessage;
+}
+
+const MODERN_ONLY_RESULT_KEYS = ["resultType", "ttlMs", "cacheScope"] as const;
+const SERVER_INFO_META_KEY = "io.modelcontextprotocol/serverInfo";
+
+/** #908: a 2026-07-28 reply, back in the 2025 shape a 2025-era AI got before (the host's session leg never sent
+ *  these keys): drops resultType / ttlMs / cacheScope and the serverInfo `_meta` key (and `_meta` if then empty). */
+export function toLegacyReply<T extends JSONRPCMessage>(m: T): T {
+  const r = m as { result?: Record<string, unknown> };
+  if (!r.result || typeof r.result !== "object") return m;
+  const result: Record<string, unknown> = { ...r.result };
+  for (const k of MODERN_ONLY_RESULT_KEYS) delete result[k];
+  const meta = result._meta as Record<string, unknown> | undefined;
+  if (meta && typeof meta === "object" && SERVER_INFO_META_KEY in meta) {
+    const rest = { ...meta };
+    delete rest[SERVER_INFO_META_KEY];
+    if (Object.keys(rest).length) result._meta = rest;
+    else delete result._meta;
+  }
+  return { ...m, result } as T;
+}
+
 export interface Attachment {
   host: HostHandshake;
-  /** started and initialized; the router sets onmessage */
+  /** started; each send is one 2026-07-28 POST to the host. The router sets onmessage */
   wire: FrontWire;
   /** Call ONLY after a call the host admitted (adaptive-front.admittedBy): exchange the one-time claim for the
    *  secret and keep it. Done for good once the host hands the secret over (200); a 404 leaves it retryable. */
@@ -54,38 +101,8 @@ export interface Attachment {
   close(): Promise<void>;
 }
 
-const HANDSHAKE_ID = "slidecraft-adapter-initialize";
-
-/** `initialize` → result → `notifications/initialized` over a started wire. Rejects on an error reply or timeout. */
-export async function handshake(wire: FrontWire, init: InitParams, timeoutMs: number): Promise<void> {
-  const prev = wire.onmessage;
-  try {
-    const reply = new Promise<JSONRPCMessage>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error(`initialize timed out after ${timeoutMs} ms`)), timeoutMs);
-      wire.onmessage = (m) => {
-        if ("id" in m && m.id === HANDSHAKE_ID) {
-          clearTimeout(timer);
-          resolve(m);
-        }
-      };
-    });
-    await wire.send({
-      jsonrpc: "2.0",
-      id: HANDSHAKE_ID,
-      method: "initialize",
-      params: { protocolVersion: init.protocolVersion ?? LATEST_PROTOCOL_VERSION, capabilities: init.capabilities ?? {}, clientInfo: init.clientInfo },
-    });
-    const m = (await reply) as { result?: { protocolVersion?: string }; error?: { message?: string } };
-    if (m.error || !m.result) throw new Error(`host refused initialize: ${m.error?.message ?? "no result"}`);
-    if (m.result.protocolVersion) wire.setProtocolVersion?.(m.result.protocolVersion);
-    await wire.send({ jsonrpc: "2.0", method: "notifications/initialized" });
-  } finally {
-    wire.onmessage = prev;
-  }
-}
-
 export interface AttachOptions {
-  /** bound for each step (nonce, initialize); default 5 s */
+  /** bound for each step of the application (nonce, apply); default 5 s */
   timeoutMs?: number;
   fetchImpl?: typeof fetch;
 }
@@ -96,8 +113,8 @@ export async function attachHost(host: HostHandshake, init: InitParams, creds: C
   const timeoutMs = opts.timeoutMs ?? 5000;
   const doFetch = opts.fetchImpl ?? fetch;
   const auth = { authorization: `Bearer ${host.token}` };
-  const post = (path: string, body: unknown): Promise<Response> =>
-    doFetch(new URL(path, host.url), { method: "POST", headers: { ...auth, "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs) });
+  const post = (path: string, body: unknown, headers: Record<string, string> = {}): Promise<Response> =>
+    doFetch(new URL(path, host.url), { method: "POST", headers: { ...auth, "content-type": "application/json", ...headers }, body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs) });
 
   const cred = creds.ensure();
   const info = clientInfoOf(init.clientInfo); // idempotent; guards callers that pass raw clientInfo (R8)
@@ -111,22 +128,13 @@ export async function attachHost(host: HostHandshake, init: InitParams, creds: C
     apply["x-slidecraft-client-proof"] = proofFor(cred.secret, nonce, cred.clientId, info);
   }
 
-  // The application headers ride the FIRST POST — the initialize — only.
-  let applied = false;
-  const fetchWithApply: typeof fetch = (url, req) => {
-    if (applied || req?.method !== "POST") return doFetch(url, req);
-    applied = true;
-    return doFetch(url, { ...req, headers: { ...Object.fromEntries(new Headers(req.headers).entries()), ...apply } });
-  };
-  const transport = new StreamableHTTPClientTransport(new URL(host.url), { requestInit: { headers: auth }, fetch: fetchWithApply });
+  const r = await post("/auth/apply", { clientInfo: info }, apply);
+  if (!r.ok) throw new Error(`host refused the application (HTTP ${r.status})`);
+  const { attachId } = (await r.json()) as { attachId?: unknown };
+  if (typeof attachId !== "string" || !attachId) throw new Error("host answered the application without an attach handle");
+  const transport = new StreamableHTTPClientTransport(new URL(host.url), { requestInit: { headers: { ...auth, [ATTACH_HEADER]: attachId } }, fetch: doFetch });
   const wire: FrontWire = transport;
-  try {
-    await wire.start();
-    await handshake(wire, { ...init, clientInfo: info }, timeoutMs);
-  } catch (e) {
-    await transport.close().catch(() => {});
-    throw e;
-  }
+  await wire.start();
 
   // Settled for good only when the host handed the secret over (200), or when this attach PROVED a kept secret and
   // an admitted call then finds nothing to claim (approved by that proof). Any other 404 stays retryable: a claim

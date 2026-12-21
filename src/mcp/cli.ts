@@ -28,7 +28,8 @@
 import { resolve as resolvePath } from "path";
 import { createSession } from "./session";
 import { buildServer } from "./server";
-import { InMemoryTransport } from "@modelcontextprotocol/server";
+import { InMemoryTransport, type McpServer } from "@modelcontextprotocol/server";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { createSoloHostContext, openDeckDocId } from "./host-core";
 import { resolveHostJsonPath, pingAlive } from "./host-discovery";
 import { readHostJson } from "./host-json";
@@ -42,22 +43,34 @@ import { HostWatch } from "./front-decide";
 import { attachHost } from "./host-attach";
 import { CredentialFile, credentialPath } from "./client-credentials";
 
+/** #908: the escape hatch back to the 2025-only front (ADR-0045 D3), e.g. if a client misbehaves on 2026-07-28. */
+function legacyOnly(): boolean {
+  return process.env.SLIDECRAFT_MCP_PROTOCOL === "legacy";
+}
+
 async function runAdaptive(root: string | null, metricsPath: string | undefined): Promise<void> {
   const session = createSession(root); // root===null: --no-fs, bytes flow as base64; else scoped fs (ADR-0035)
   const host = createSoloHostContext(session); // solo control plane: one doc, sole-doc resolution, no token
   // #512: --metrics <path> opts into a LOCAL JSONL call log (no egress — ADR-0016). Absent = OFF:
   // no recorder, handlers unwrapped, nothing written anywhere.
   const metrics = metricsPath ? createFileMetricsRecorder(resolvePath(metricsPath)) : undefined;
-  const server = buildServer(session, { host, registerResources: true, metrics });
-  // The solo server stays alive the whole session (the AI's initialize is always its); the front routes each
+  // The solo server stays alive the whole session (the AI's connection is always its); the front routes each
   // message to it or — after a switch — to the GUI host. In memory: same JSON-RPC objects, same bytes on stdout.
+  // #908 (ADR-0045 D3): served through serveStdio, so ONE solo answers a 2026-07-28 client (server/discover,
+  // per-request _meta, subscriptions/listen) and a 2025 one (initialize) alike. The factory shares the session and
+  // control plane; the instance pinned to the AI's connection is the one that frames list_changed for its era.
   const [soloFront, soloServerEnd] = InMemoryTransport.createLinkedPair();
-  await server.connect(soloServerEnd);
+  let pinned: McpServer | undefined;
+  serveStdio(() => (pinned = buildServer(session, { host, registerResources: true, metrics })), {
+    transport: soloServerEnd,
+    onerror: (e) => process.stderr.write(`slidecraft mcp: solo error — ${e.message}\n`),
+  });
   const hostJsonPath = resolveHostJsonPath();
   let told = false;
   const front = new AdaptiveFront({
-    // #518: the 2026-07-28 `server/discover` probe is answered in front of everything (discover-probe.ts).
-    local: createProbeAwareStdio(),
+    // #518/#908: the probe filter answers only the probes the SDK cannot parse (or all of them with the 2025-only
+    // escape hatch SLIDECRAFT_MCP_PROTOCOL=legacy) — every other probe reaches serveStdio (discover-probe.ts).
+    local: createProbeAwareStdio(process.stdin, process.stdout, legacyOnly() ? "all" : "unparseable"),
     solo: soloFront,
     soloDeckDocId: () => openDeckDocId(host.registry),
     watch: new HostWatch(() => readHostJson(hostJsonPath), (h) => pingAlive(h.url, h.token, 1500)),
@@ -72,6 +85,7 @@ async function runAdaptive(root: string | null, metricsPath: string | undefined)
       return attachHost(h, init, new CredentialFile(credentialPath(hostJsonPath, init.clientInfo.name)));
     },
     log: (line) => process.stderr.write(line),
+    listChanged: () => pinned?.sendToolListChanged(),
   });
   await front.start();
   // The client stops a stdio server by closing stdin; the SDK's stdio transport does not report that, so the

@@ -135,6 +135,31 @@ describe("MCP CLI bundling — the bundled server actually runs standalone", () 
     expect(response).toEqual({ jsonrpc: "2.0", id: 1, error: { code: -32601, message: "Method not found" } });
   });
 
+  it("#908: a 2026-07-28 client (probe first, as the SDK's 'auto' does) is served as modern; tools list and a call work", async () => {
+    const client = new Client({ name: "vitest-908", version: "0" }, { versionNegotiation: { mode: "auto" } });
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [out], stderr: "pipe" }));
+    try {
+      expect(client.getProtocolEra()).toBe("modern");
+      const names = (await client.listTools()).tools.map((t) => t.name);
+      expect(names).toContain("bootstrap");
+      const info = (await client.callTool({ name: "get_project_info", arguments: {} })) as ToolReply;
+      expect(info.content[0]?.type).toBe("text");
+    } finally {
+      await client.close();
+    }
+  }, 60_000);
+
+  it("#908: SLIDECRAFT_MCP_PROTOCOL=legacy keeps the 2025-only front (the escape hatch) — the same client falls back to initialize", async () => {
+    const client = new Client({ name: "vitest-908-legacy", version: "0" }, { versionNegotiation: { mode: "auto" } });
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [out], stderr: "pipe", env: { ...process.env, SLIDECRAFT_MCP_PROTOCOL: "legacy" } as Record<string, string> }));
+    try {
+      expect(client.getProtocolEra()).toBe("legacy");
+      expect((await client.listTools()).tools.map((t) => t.name)).toContain("bootstrap");
+    } finally {
+      await client.close();
+    }
+  }, 60_000);
+
   it("#819: renders a slide (get_slide_html, the SSR that get_slide_image/get_deck_image shoot) — no 'React is not defined'", async () => {
     // vitest compiles JSX itself (automatic runtime), so only the BUILT bundle shows the classic-JSX crash.
     // ASCII text: no CJK font is embedded at all. The Japanese case (#833, subset font) is the next test.
@@ -195,7 +220,9 @@ const MAX_CJK_SLIDE_HTML_CHARS = 1_048_576;
 // #858 赤丸・赤枠（PR #864・#878）: 図への強調（figure-marks*）とスクショへの吸着（image-snap・PNG 読み取り・
 // MCP snap_mark / get_image_grid）で約 +20KB。main の伸びと合わせて 13,505,362 B になり上限を越えたため、意図した
 // 機能追加として 13,600,000 へ上げる（elkjs 級の無言の +4MB は引き続き赤になる）。
-const MAX_NODE_BUNDLE_BYTES = 13_600_000;
+// #908（ADR-0045 D3）: 入口が MCP 2026-07-28 も受ける（serveStdio・subscriptions/listen の配送・新版の HTTP 転送）
+// ことで cli.cjs が約 +27KB（13,577,842 → 13,605,172 B）になり上限を越えたため、意図した機能追加として 13,700,000 へ上げる。
+const MAX_NODE_BUNDLE_BYTES = 13_700_000;
 // A string only elkjs contains (its Java-transpiled package names); 362 occurrences when elkjs is inlined.
 const ELK_MARKER = "org.eclipse.elk";
 // mermaid 12.4 added two more lazily imported layouts, "grid" and "layered", as internal chunks

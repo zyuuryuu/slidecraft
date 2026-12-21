@@ -3,6 +3,7 @@
  * is what #727's approval API accepts. First launch: apply with a client id + one-time claim → the human allows →
  * the first admitted call redeems the secret into the credential file. Next launch: prove the secret with an HMAC
  * over a fresh nonce → approved without a dialog. The secret never travels after the claim.
+ * #908: the application is POST /auth/apply and calls ride the host's 2026-07-28 leg with the attach handle.
  */
 import { describe, it, expect, afterEach, beforeAll, afterAll } from "vitest";
 import { mkdtempSync, rmSync, readFileSync } from "node:fs";
@@ -13,7 +14,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import type { JSONRPCMessage } from "@modelcontextprotocol/client";
 import { createCollabHost, type CollabHost } from "../src/mcp/host";
 import type { ApprovalView } from "../src/mcp/host-approval";
-import { attachHost, type Attachment } from "../src/mcp/host-attach";
+import { attachHost, initParamsOf, withModernClaim, type Attachment } from "../src/mcp/host-attach";
 import { CredentialFile } from "../src/mcp/client-credentials";
 
 let dir: string;
@@ -40,14 +41,14 @@ async function gui(): Promise<Client> {
 const guiCall = async (c: Client, name: string, args: Record<string, unknown> = {}) =>
   JSON.parse(((await c.callTool({ name, arguments: args })) as { content: { text: string }[] }).content[0].text) as Record<string, unknown>;
 
-/** One tools/call over an attachment's raw wire. */
+/** One tools/call over an attachment's raw wire — with the 2026-07-28 claim the front adds (#908: one POST per request). */
 async function wireCall(att: Attachment, name: string, id: number): Promise<Record<string, unknown>> {
   const reply = new Promise<JSONRPCMessage>((res) => {
     att.wire.onmessage = (m) => {
       if ("id" in m && m.id === id) res(m);
     };
   });
-  await att.wire.send({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: {} } });
+  await att.wire.send(withModernClaim({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: {} } }, initParamsOf(INIT)));
   const m = (await reply) as { result: { content: { text: string }[] } };
   return JSON.parse(m.result.content[0].text) as Record<string, unknown>;
 }
