@@ -57,9 +57,13 @@
 ### D4. GUI の通知はリソース購読へ（GUI は自前のクライアントなので後から移す）
 
 - GUI は ADR-0038 D3 の `/gui` の口（GUI 専用の token で守る・バスも別）へ新版でつなぐ。
-- `deckChanged` は `deck://{docId}` の更新通知にし、`rev`・`opId`・`origin`・`changedIndices`・`templateChanged`・`templateName` は
-  通知の `_meta` の `io.slidecraft/*` に載せる。文書の開閉・承認待ちの数・AI の動き出しは `slidecraft://host/documents`・
-  `slidecraft://host/approvals` の更新通知に載せる。これらは `/gui` のバスにだけ流す（AI の口から購読しても届かない）。
+- ホストの出来事は 3 つの固定リソースの更新通知（`notifications/resources/updated`）にする：deck の変更は
+  `slidecraft://host/decks`、文書の開閉は `slidecraft://host/documents`、承認待ちの数と AI の動き出しは
+  `slidecraft://host/approvals`。出来事の名前と中身（2025 系のセッションへ送るのと同じオブジェクト）は通知の `_meta` の
+  `io.slidecraft/event`・`io.slidecraft/params` に載せる（`src/mcp/gui-events.ts` の 1 か所で組み立て・読み戻す）。
+  当初案の文書ごとの `deck://{docId}` はやめた：SDK 2.6 の購読の絞り込みは URI の完全一致なので、文書が開くたびに
+  GUI が購読を張り直すことになり、その間の変更を取りこぼす（#909 で確認）。これらは `/gui` のバスにだけ流す
+  （AI の口から購読しても届かない）。購読が切れたら GUI は張り直し、その間の変化を読み直す。
 - GUI が移り終えたら、セッション付きの経路は 2025 系で直接つなぐ AI のためだけに残る。2025 系の打ち切りは
   ADR-0038 D5 のとおり、Claude 製品側の期日が出てから別 ADR で決める。
 
