@@ -73,7 +73,9 @@ ADR-0040 の承認の意味は変えないこと。
 
 - 単独サーバを `serveStdio(factory, { transport })` でつなぐ。factory は同じ session・host context で `buildServer` を返し、
   最後に作ったインスタンスを覚える（乗り換え時の `sendToolListChanged()` 用）。
-- `discover-probe.ts` は退避口（`SLIDECRAFT_MCP_PROTOCOL=legacy`）のときだけ使う。
+- `discover-probe.ts` は残す。既定は「解釈できない probe（最上位 `_meta`）だけに -32601」、退避口
+  （`SLIDECRAFT_MCP_PROTOCOL=legacy`）では「すべての probe に -32601」。v2 SDK の stdio も最上位 `_meta` の行を黙って捨てる（実測）。
+- 転送する AI は 2025 系でも新版の口（`collab-ai-modern`）を通るので、転送中は `select_document` が出ない。
 - `initParamsOf` を「`initialize` の params か、最初のリクエストの `_meta`」から取るようにする。
 - 乗り換え（`host-attach.ts`）は `initialize` の送り直しをやめ、`/auth/apply` で `attachId` を得る。転送は 1 リクエストを
   1 回の POST にし、応答（JSON か SSE）の各メッセージを AI へ返す。2025 系の AI へは新版だけの項目を除く（ADR-0045 D3）。

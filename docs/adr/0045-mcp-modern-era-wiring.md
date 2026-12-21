@@ -42,15 +42,17 @@
 
 ### D3. 入口（`slidecraft-mcp`）は両時代を受け、転送は 1 リクエスト＝1 POST
 
-- 単独（solo）のサーバは `serveStdio(factory, { transport: メモリ上の線 })` でつなぐ。`server/discover` は SDK が答えるので、
-  前置きのフィルタ（`discover-probe.ts`・#518）は外す。
+- 単独（solo）のサーバは `serveStdio(factory, { transport: メモリ上の線 })` でつなぐ。正しい形の `server/discover`
+  （版の宣言が `params._meta` にある）は SDK が答える。前置きのフィルタ（`discover-probe.ts`・#518）は残し、
+  **解釈できない probe（最上位に `_meta` を置いた #518 の形）にだけ** -32601 を返す。v2 SDK の stdio もこの行を
+  黙って捨てる（SDK 2.6.0 で実測・#908）ため、外すと #518 の無応答が戻る。
 - ツール一覧の変化は、入口が自分で通知を組み立てず、単独のサーバの `sendToolListChanged()` で出す（時代の違いは SDK が吸収する）。
 - クライアント情報は、2025 系は `initialize` から、新版は最初のリクエストの `_meta` から取る（取り出しは `initParamsOf` の 1 か所）。
 - 転送中は、`server/discover` と `subscriptions/listen` は単独のサーバ（AI の時代に合わせた接続の持ち主）に残し、
   それ以外のリクエストを 1 件ずつホストの新版の口へ POST する。新版の AI のリクエストはそのまま、2025 系の AI のリクエストには
   覚えておいた版・クライアント情報の `_meta` を足す。2025 系の AI への応答からは新版だけの項目（`resultType`・`ttlMs`・
   `cacheScope`・`_meta` のサーバ情報）を除き、今と同じ形で返す。
-- 退避口として、環境変数 `SLIDECRAFT_MCP_PROTOCOL=legacy` のときは今のフィルタで `server/discover` に -32601 を返し、2025 系だけで受ける。
+- 退避口として、環境変数 `SLIDECRAFT_MCP_PROTOCOL=legacy` のときはフィルタがすべての `server/discover` に -32601 を返し、2025 系だけで受ける。
 
 ### D4. GUI の通知はリソース購読へ（GUI は自前のクライアントなので後から移す）
 
@@ -66,7 +68,8 @@
 - AI アプリ側の設定は変わらない（ADR-0038 D5）。新版を話すクライアントは新版で、そうでないクライアントは今のままで動く。
 - ADR-0040 の承認の意味（誰を・いつ・どう取り消すか）は変わらない。鍵がセッション ID から `attachId` に変わるだけで、
   2025 系の経路ではこれまでどおりセッション ID が鍵になる。両経路の承認の振る舞いは同じテスト表で確かめる（R8）。
-- `select_document` は新版の collab-ai の口には出さない（ADR-0038 D1）。2025 系の経路では残し、#512 の計測で
+- `select_document` は新版の collab-ai の口には出さない（ADR-0038 D1）。入口が転送する AI は 2025 系でも新版の口を通るので、
+  転送中は `select_document` が出ない（`docId` 省略時は front doc）。GUI に直接 2025 系でつなぐ AI の経路では残し、#512 の計測で
   使われていないと分かってから外す（ADR-0037「消すのは証拠が出てから」）。
 - 入口が新版を名乗ると、Claude Code は新版でつなぐ。実機での振る舞いはリリース時の実機確認（ADR-0041 D3）で見る。
   問題が出たら D3 の退避口で戻せる。
