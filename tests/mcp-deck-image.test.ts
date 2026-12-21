@@ -16,8 +16,8 @@
 import { describe, it, expect, beforeAll, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { Client } from "@modelcontextprotocol/client";
+import { InMemoryTransport } from "@modelcontextprotocol/client";
 import { createSession, newProject, type Session } from "../src/mcp/session";
 import { buildServer } from "../src/mcp/server";
 import { GuardError } from "../src/mcp/guard-errors";

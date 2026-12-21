@@ -16,9 +16,9 @@
  */
 import { describe, it, expect } from "vitest";
 import { PassThrough } from "node:stream";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import type { JSONRPCMessage } from "@modelcontextprotocol/sdk/types.js";
+import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
+import { InMemoryTransport } from "@modelcontextprotocol/client";
+import type { JSONRPCMessage } from "@modelcontextprotocol/client";
 import { buildServer } from "../src/mcp/server";
 import { createSession } from "../src/mcp/session";
 import { createSoloHostContext } from "../src/mcp/host-core";

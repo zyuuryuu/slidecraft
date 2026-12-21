@@ -11,8 +11,8 @@
  * These headers ride the `initialize` POST only (the host reads them there), not every later request.
  */
 import { randomBytes } from "crypto";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { LATEST_PROTOCOL_VERSION, type JSONRPCMessage } from "@modelcontextprotocol/sdk/types.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { LATEST_PROTOCOL_VERSION, type JSONRPCMessage } from "@modelcontextprotocol/client";
 import { clientInfoOf, proofFor, type ClientInfo } from "./host-approval";
 import type { CredentialFile } from "./client-credentials";
 import type { HostHandshake } from "./host-json";

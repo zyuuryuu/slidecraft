@@ -7,8 +7,8 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
 import { readFileSync } from "fs";
 import { resolve } from "path";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { createCollabHost, type CollabHost } from "../src/mcp/host";
 import { changedIndicesOf, deckChangedPayload, type DocEntry } from "../src/mcp/host-core";
 

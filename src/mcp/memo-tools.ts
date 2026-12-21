@@ -7,7 +7,7 @@
  * （存在を漏らさない）。状態と位置の写し直しは host-memos.ts（純粋）、写し直しの呼び出しは host.ts の onMutated。
  */
 import { z } from "zod";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import type { DocRegistry } from "./host-core";
 import type { MemoStore, RequestMemo } from "./host-memos";
 import { GuardError } from "./guard-errors";

@@ -8,8 +8,8 @@
 import { describe, it, expect, beforeEach, afterEach, beforeAll } from "vitest";
 import { readFileSync } from "fs";
 import { resolve } from "path";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { createCollabHost, type CollabHost } from "../src/mcp/host";
 
 let templateB64: string;

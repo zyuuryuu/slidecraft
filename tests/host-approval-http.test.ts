@@ -6,8 +6,8 @@
  * `host-not-ready`; a failed seed passes with a `note`), and the loopback-only bind.
  */
 import { describe, it, expect, afterEach } from "vitest";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { createCollabHost, type CollabHost, type CollabHostOptions } from "../src/mcp/host";
 import { proofFor, type ApprovalView } from "../src/mcp/host-approval";
 import { hostOptionsFromEnv, resolveBindHost } from "../src/mcp/host-options";

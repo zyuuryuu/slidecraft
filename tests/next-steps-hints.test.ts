@@ -7,8 +7,8 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync } from "fs";
 import { resolve } from "path";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { Client } from "@modelcontextprotocol/client";
+import { InMemoryTransport } from "@modelcontextprotocol/client";
 import { nextStepHints } from "../src/mcp/next-steps";
 import type { DeckIssue } from "../src/engine/deck-diagnostics";
 import * as S from "../src/mcp/session";

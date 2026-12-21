@@ -16,9 +16,8 @@
 import { createServer, type IncomingMessage, type Server } from "http";
 import { randomUUID } from "crypto";
 import type { AddressInfo } from "net";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
+import { McpServer, isInitializeRequest } from "@modelcontextprotocol/server";
+import { NodeStreamableHTTPServerTransport } from "@modelcontextprotocol/node";
 import { ApprovalBook, clientInfoOf, type ApplyVia, type ApprovalPort, type ClientInfo, type ConnStatus, type DenyReason } from "./host-approval";
 import { SeedGate } from "./host-seed";
 import { resolveBindHost } from "./host-options";
@@ -67,7 +66,7 @@ export interface CollabHost {
 
 interface Conn {
   server: McpServer;
-  transport: StreamableHTTPServerTransport;
+  transport: NodeStreamableHTTPServerTransport;
   /** the role the session was opened with; every later request on it must present the same bearer kind (#730) */
   role: ClientRole;
 }
@@ -197,7 +196,7 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
           const applyAs = aiClient ? applicationOf(body.params.clientInfo, req) : undefined;
           if (applyAs === null) { res.writeHead(400, { "content-type": "text/plain" }).end("bad client id"); return; }
           const server = buildServer(createSession(null), { host: makeHostCtx(aiClient), registerResources: false, metrics });
-          const t = new StreamableHTTPServerTransport({
+          const t = new NodeStreamableHTTPServerTransport({
             sessionIdGenerator: () => randomUUID(),
             onsessioninitialized: (id) => {
               conns.set(id, { server, transport: t, role });

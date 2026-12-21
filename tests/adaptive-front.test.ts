@@ -11,9 +11,9 @@
 import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "fs";
 import { resolve } from "path";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { ToolListChangedNotificationSchema, type JSONRPCMessage } from "@modelcontextprotocol/sdk/types.js";
+import { Client } from "@modelcontextprotocol/client";
+import { InMemoryTransport } from "@modelcontextprotocol/client";
+import type { JSONRPCMessage } from "@modelcontextprotocol/client";
 import { createSession } from "../src/mcp/session";
 import { buildServer } from "../src/mcp/server";
 import { createSoloHostContext, openDeckDocId, DocRegistry, MemTemplateStore, type HostContext } from "../src/mcp/host-core";
@@ -85,7 +85,7 @@ function setup(opts: { hosts?: Record<string, ReturnType<typeof fakeHost>> } = {
   const front = new AdaptiveFront({ local: localEnd, solo: soloFront, soloDeckDocId: () => openDeckDocId(soloCtx.registry), watch, attach, log: () => {} });
   const ai = new Client({ name: "Claude Desktop", version: "0.9.0" });
   let listChanged = 0;
-  ai.setNotificationHandler(ToolListChangedNotificationSchema, async () => void listChanged++);
+  ai.setNotificationHandler("notifications/tools/list_changed", async () => void listChanged++);
 
   const call = async (name: string, args: Record<string, unknown> = {}) =>
     JSON.parse(((await ai.callTool({ name, arguments: args })) as { content: { text: string }[] }).content[0].text) as Record<string, unknown>;
@@ -244,9 +244,10 @@ describe("authorization outcomes (ADR-0040 D3-3/D3-5)", () => {
     await t.start();
     t.setLive(H1);
     // The SDK answers these itself, before the tool's handler (so before admitCall): an isError result with plain
-    // text, or a JSON-RPC error — neither proves the host admitted this client.
+    // text, or a JSON-RPC error — neither proves the host admitted this client. SDK v2 answers an unknown tool with
+    // the spec's JSON-RPC error -32602 (Invalid params; v1 returned an isError result instead — #514 stage 3).
     const unknown = await t.ai.callTool({ name: "no_such_tool", arguments: {} }).catch((e: unknown) => e);
-    expect(unknown).toMatchObject({ isError: true });
+    expect(unknown).toMatchObject({ code: -32602 });
     const bad = await t.ai.callTool({ name: "open_document", arguments: { docId: 42 } }).catch((e: unknown) => e);
     expect(bad).not.toHaveProperty("content.0.text", expect.stringContaining("documents"));
     await flush();

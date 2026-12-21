@@ -19,7 +19,7 @@
       "index",
       "text"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "adjust_template": {
     "type": "object",
@@ -34,7 +34,7 @@
     "required": [
       "recipe"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "apply_design_intent": {
     "type": "object",
@@ -63,7 +63,7 @@
       "index",
       "intent"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "augment_template": {
     "type": "object",
@@ -93,7 +93,7 @@
         "type": "string"
       }
     },
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "bootstrap": {
     "type": "object",
@@ -102,7 +102,7 @@
         "type": "string"
       }
     },
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "close_document": {
     "type": "object",
@@ -117,7 +117,7 @@
     "required": [
       "docId"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "convert_bullets_to_table": {
     "type": "object",
@@ -142,7 +142,7 @@
     "required": [
       "index"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "create_template": {
     "type": "object",
@@ -151,7 +151,7 @@
         "type": "string"
       }
     },
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "decide_client_approval": {
     "type": "object",
@@ -172,7 +172,7 @@
       "requestId",
       "decision"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "delete_slide": {
     "type": "object",
@@ -197,7 +197,7 @@
     "required": [
       "index"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "duplicate_slide": {
     "type": "object",
@@ -229,7 +229,7 @@
     "required": [
       "index"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "export_pptx": {
     "type": "object",
@@ -255,7 +255,7 @@
         "type": "string"
       }
     },
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "get_ai_change": {
     "type": "object",
@@ -267,7 +267,7 @@
     "required": [
       "changeId"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "get_authoring_guide": {
     "type": "object",
@@ -276,7 +276,7 @@
         "type": "string"
       }
     },
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "get_deck": {
     "type": "object",
@@ -285,7 +285,7 @@
         "type": "string"
       }
     },
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "get_deck_html": {
     "type": "object",
@@ -309,7 +309,7 @@
         "type": "string"
       }
     },
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "get_deck_image": {
     "type": "object",
@@ -336,7 +336,7 @@
         "type": "boolean"
       }
     },
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "get_deck_issues": {
     "type": "object",
@@ -345,7 +345,7 @@
         "type": "string"
       }
     },
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "get_deck_markdown": {
     "type": "object",
@@ -354,7 +354,7 @@
         "type": "string"
       }
     },
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "get_diagram_guide": {
     "type": "object",
@@ -366,7 +366,7 @@
     "required": [
       "type"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "get_diagram_types": {
     "type": "object",
@@ -390,7 +390,7 @@
     "required": [
       "index"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "get_project_info": {
     "type": "object",
@@ -399,7 +399,7 @@
         "type": "string"
       }
     },
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "get_slide": {
     "type": "object",
@@ -416,7 +416,7 @@
     "required": [
       "index"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "get_slide_fix_request": {
     "type": "object",
@@ -433,7 +433,7 @@
     "required": [
       "index"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "get_slide_html": {
     "type": "object",
@@ -450,7 +450,7 @@
     "required": [
       "index"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "get_slide_image": {
     "type": "object",
@@ -467,7 +467,7 @@
     "required": [
       "index"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "get_slide_markdown": {
     "type": "object",
@@ -484,7 +484,7 @@
     "required": [
       "index"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "get_template_capabilities": {
     "type": "object",
@@ -493,7 +493,7 @@
         "type": "string"
       }
     },
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "get_template_spec_guide": {
     "type": "object",
@@ -537,7 +537,7 @@
       "index",
       "markdown"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "list_ai_changes": {
     "type": "object",
@@ -549,7 +549,7 @@
     "required": [
       "docId"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "list_client_approvals": {
     "type": "object",
@@ -569,7 +569,7 @@
         "type": "boolean"
       }
     },
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "list_templates": {
     "type": "object",
@@ -608,7 +608,7 @@
     "required": [
       "grants"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "move_slide": {
     "type": "object",
@@ -639,7 +639,7 @@
       "fromIndex",
       "toIndex"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "new_project": {
     "type": "object",
@@ -654,7 +654,7 @@
         "type": "string"
       }
     },
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "open_project": {
     "type": "object",
@@ -666,7 +666,7 @@
         "type": "string"
       }
     },
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "redo": {
     "type": "object",
@@ -675,7 +675,7 @@
         "type": "string"
       }
     },
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "register_templates": {
     "type": "object",
@@ -710,7 +710,7 @@
     "required": [
       "templates"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "remove_request_memo": {
     "type": "object",
@@ -722,7 +722,7 @@
     "required": [
       "memoId"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "report_focus": {
     "type": "object",
@@ -744,7 +744,7 @@
       "docId",
       "indices"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "report_seed": {
     "type": "object",
@@ -764,7 +764,7 @@
     "required": [
       "state"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "resolve_request_memo": {
     "type": "object",
@@ -779,7 +779,7 @@
     "required": [
       "memoId"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "revert_ai_change": {
     "type": "object",
@@ -794,7 +794,7 @@
         "type": "string"
       }
     },
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "revoke_client_approval": {
     "type": "object",
@@ -806,7 +806,7 @@
     "required": [
       "key"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "save_project": {
     "type": "object",
@@ -818,7 +818,7 @@
         "type": "string"
       }
     },
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "select_document": {
     "type": "object",
@@ -830,7 +830,7 @@
     "required": [
       "docId"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "set_deck_markdown": {
     "type": "object",
@@ -853,7 +853,7 @@
     "required": [
       "markdown"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "set_review_rules": {
     "type": "object",
@@ -878,7 +878,7 @@
     "required": [
       "rules"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "set_slide_diagram": {
     "type": "object",
@@ -922,7 +922,7 @@
       "source",
       "format"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "set_slide_markdown": {
     "type": "object",
@@ -951,7 +951,7 @@
       "index",
       "markdown"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "snap_mark": {
     "type": "object",
@@ -996,7 +996,7 @@
       "x",
       "y"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "split_overflowing_slides": {
     "type": "object",
@@ -1013,7 +1013,7 @@
         "maximum": 9007199254740991
       }
     },
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "undo": {
     "type": "object",
@@ -1022,7 +1022,7 @@
         "type": "string"
       }
     },
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "use_template": {
     "type": "object",
@@ -1037,7 +1037,7 @@
     "required": [
       "id"
     ],
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "validate_deck": {
     "type": "object",
@@ -1046,6 +1046,6 @@
         "type": "string"
       }
     },
-    "$schema": "http://json-schema.org/draft-07/schema#"
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   }
 }

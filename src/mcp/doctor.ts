@@ -16,7 +16,7 @@
  */
 import { spawn } from "node:child_process";
 import type { Readable, Writable } from "node:stream";
-import { LATEST_PROTOCOL_VERSION } from "@modelcontextprotocol/sdk/types.js";
+import { LATEST_PROTOCOL_VERSION } from "@modelcontextprotocol/server";
 import { DISCOVER_METHOD } from "./discover-probe";
 import { parseModeBanner, type ModeBanner } from "./cli-banner";
 import { HostWatch, isHandshake } from "./front-decide";

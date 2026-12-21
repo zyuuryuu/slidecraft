@@ -5,7 +5,7 @@
  * host-mode-required で断る（register_templates のレジストリ無しと同じ流儀）。
  */
 import { z } from "zod";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import type { DocRegistry } from "./host-core";
 import { describeFocus, type FocusStore } from "./host-focus";
 import { registerMemoTools } from "./memo-tools";

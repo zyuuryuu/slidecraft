@@ -28,7 +28,7 @@
 import { resolve as resolvePath } from "path";
 import { createSession } from "./session";
 import { buildServer } from "./server";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { InMemoryTransport } from "@modelcontextprotocol/server";
 import { createSoloHostContext, openDeckDocId } from "./host-core";
 import { resolveHostJsonPath, pingAlive } from "./host-discovery";
 import { readHostJson } from "./host-json";

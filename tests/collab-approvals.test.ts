@@ -5,8 +5,8 @@
  * calling (aiActive → the GUI seeds its deck and locks its edits).
  */
 import { describe, it, expect, afterEach } from "vitest";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { Client } from "@modelcontextprotocol/client";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { createCollabHost, type CollabHost } from "../src/mcp/host";
 import { CollabApprovals, type ApprovalSnapshot } from "../src/ipc/collab-approvals";
 
