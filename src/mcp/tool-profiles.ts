@@ -13,6 +13,7 @@
  *  - collab-ai  … 協働ホストへの AI クライアント接続（sharedOnly:true）。
  *  - collab-ai-modern … 同じ AI の MCP 新版（2026-07-28）の口（host.stateless）。接続ごとの状態を持てないので、
  *    接続ごとの active doc を切り替える select_document だけを出さない（ADR-0038 D1 / ADR-0045 D2・#907）。
+ *  - collab-gui-modern … GUI の新版の口（`/gui`・#909）。同じ理由で collab-gui から select_document だけを抜く。
  *
  * solo から隠すもの（collab 専用）とその理由:
  *  - list/select_document … 多 doc 切替系。solo は soleDocId() で常に一意解決される。
@@ -28,16 +29,18 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { fail, withNote, type ToolResult } from "./tool-result";
 
-export type McpProfile = "solo" | "collab-gui" | "collab-ai" | "collab-ai-modern";
+export type McpProfile = "solo" | "collab-gui" | "collab-gui-modern" | "collab-ai" | "collab-ai-modern";
 
 /** HostContext の既存マーカーからプロファイルを 1 箇所で導出（solo マーカーが最優先）。 */
 export function profileOf(host: { solo?: boolean; sharedOnly: boolean; stateless?: boolean }): McpProfile {
-  return host.solo ? "solo" : host.sharedOnly ? (host.stateless ? "collab-ai-modern" : "collab-ai") : "collab-gui";
+  if (host.solo) return "solo";
+  if (host.sharedOnly) return host.stateless ? "collab-ai-modern" : "collab-ai";
+  return host.stateless ? "collab-gui-modern" : "collab-gui";
 }
 
-const ALL: readonly McpProfile[] = ["solo", "collab-gui", "collab-ai", "collab-ai-modern"];
-const COLLAB: readonly McpProfile[] = ["collab-gui", "collab-ai", "collab-ai-modern"];
-const GUI: readonly McpProfile[] = ["collab-gui"];
+const ALL: readonly McpProfile[] = ["solo", "collab-gui", "collab-gui-modern", "collab-ai", "collab-ai-modern"];
+const COLLAB: readonly McpProfile[] = ["collab-gui", "collab-gui-modern", "collab-ai", "collab-ai-modern"];
+const GUI: readonly McpProfile[] = ["collab-gui", "collab-gui-modern"];
 
 /** ツール名 → 登録先プロファイル。server.ts の登録順と同じ並びで列挙する。 */
 export const TOOL_PROFILES: Record<string, readonly McpProfile[]> = {

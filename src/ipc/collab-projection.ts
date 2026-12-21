@@ -141,7 +141,7 @@ export class CollabProjection {
       events: {
         onDeckChanged: (e) => this.onRemoteDeckChanged(e),
         onDocumentOpened: () => this.scheduleTick(),
-        onDocumentClosed: () => this.scheduleTick(),
+        onDocumentClosed: () => this.scheduleTick(), onResync: () => this.scheduleTick(), // #909 onResync: stream re-opened
       },
     });
   }

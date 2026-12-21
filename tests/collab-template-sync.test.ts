@@ -54,7 +54,7 @@ const layoutNamesOfHost = async (c: CollabClient, docId: string): Promise<string
   (await c.callTool<{ entries: Array<{ name: string }> }>("get_template_capabilities", { docId })).entries.map((e) => e.name);
 
 async function aiDoc(): Promise<string> {
-  ai = new CollabClient({ url: host.url, token: host.token });
+  ai = new CollabClient({ url: host.url, token: host.token, as: "direct-ai" });
   await ai.connect();
   const made = await ai.callTool<{ docId: string }>("new_project", { templateBase64: templateB64, markdown: "# 表紙\n\n---\n\n# 本文\n\n- a" });
   return made.docId;

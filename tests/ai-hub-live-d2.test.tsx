@@ -25,7 +25,7 @@ let docId: string;
 beforeAll(async () => {
   await i18n.changeLanguage("ja");
   host = await createCollabHost({ port: 0, hostJsonPath: null, requireClientApproval: false });
-  ai = new CollabClient({ url: host.url, token: host.token });
+  ai = new CollabClient({ url: host.url, token: host.token, as: "direct-ai" });
   gui = new CollabClient({ url: host.url, token: host.guiToken });
   await ai.connect();
   await gui.connect();

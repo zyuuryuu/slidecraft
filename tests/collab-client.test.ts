@@ -74,7 +74,7 @@ describe("CollabClient", () => {
   });
 
   it("set_slide_markdown honours expectedRev (stale → never-silent) and echoes opId (P2.5 round-trip)", async () => {
-    client = new CollabClient({ url: host.url, token: host.token });
+    client = new CollabClient({ url: host.url, token: host.token, as: "direct-ai" });
     await client.connect();
     const made = await client.callTool<{ docId: string }>("new_project", { templateBase64: templateB64, markdown: "# A\n\n- x\n\n---\n\n# B" });
 

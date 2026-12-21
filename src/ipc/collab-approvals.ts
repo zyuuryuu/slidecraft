@@ -37,6 +37,7 @@ export class CollabApprovals {
       fetch: opts.fetch,
       events: {
         onClientApprovalsChanged: () => void this.refresh().catch(() => {}),
+        onResync: () => void this.refresh().catch(() => {}), // #909: the event stream was re-opened — re-read approvals
         onAiActive: () => {
           this.markActive();
           void this.refresh().catch(() => {});

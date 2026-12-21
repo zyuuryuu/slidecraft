@@ -34,7 +34,7 @@ afterEach(async () => {
 });
 
 async function client(token: string): Promise<CollabClient> {
-  const c = new CollabClient({ url: host.url, token });
+  const c = new CollabClient({ url: host.url, token, as: token === host.guiToken ? "gui" : "direct-ai" });
   await c.connect();
   clients.push(c);
   return c;
