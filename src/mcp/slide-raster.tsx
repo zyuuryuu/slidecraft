@@ -8,9 +8,11 @@
  *    SSRs (WYSIWYG single source — #105's drawing fixes apply here automatically), wrapped by
  *    html-shell's assembleSlidePage (zero <script>, CSP forbids script + all network).
  *  - Fonts: the bundled Noto variable fonts (the exact sources the HTML export subsets from,
- *    #115/#193/#194) are embedded UNSUBSETTED — the temp page never ships, so size is irrelevant
- *    and glyph shapes are identical to the export's subsets. Best-effort (do-no-harm): a missing
- *    font asset skips embedding and the CSS fallback stack takes over.
+ *    #115/#193/#194) are embedded SUBSET to the characters the page's markup contains (#833 —
+ *    unsubsetted, a Japanese page was ≈ 12.8MB and get_slide_html's reply broke the MCP SDK client's
+ *    10MB stdio buffer). Variable axes are kept, so one face still covers every weight and glyph
+ *    shapes stay identical to the export's subsets. Best-effort (do-no-harm): a missing font asset or
+ *    harfbuzz wasm skips embedding and the CSS fallback stack takes over.
  *  - Browser: ONLY what the machine already has (env override → system Chrome/Edge). No auto
  *    download, no bundling — an app-pinned browser rots into a known-vulnerable one; browser
  *    security lifetime belongs to the OS/vendor auto-update (#109's security decision;
@@ -28,21 +30,17 @@ import { findSlideLayout } from "../engine/body-arrange-layout";
 import { spawn } from "node:child_process";
 import { mkdtempSync, writeFileSync, rmSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, basename } from "node:path";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SlideCard, SLIDE_W, SLIDE_H } from "../components/SlidePreview";
 import { buildCatalog } from "../engine/template-catalog";
-import { autoSelectLayout, type TemplateData } from "../engine/template-loader";
+import { autoSelectLayout } from "../engine/template-loader";
 import { materializeDerivedSlides, sectionFooterFor } from "../engine/deck-sections";
-import { assembleSlidePage, assembleContactSheetPage, type EmbeddedFontFace } from "../engine/html-shell";
-import { embedFallbackFamily, type CjkClass } from "../engine/font-stack";
-import { cjkClassesForTemplate } from "../engine/cjk-class";
-import { resolveFontSubsetSource } from "../engine/font-subset-plan";
-import { collectDeckText, deckHasCjkText } from "../engine/deck-text-collect";
-import type { DeckIR } from "../engine/slide-schema";
+import { assembleSlidePage, assembleContactSheetPage } from "../engine/html-shell";
 import { type Session, requireLoaded, assertIndex } from "./session";
 import { GuardError } from "./guard-errors";
+import { embeddedFontsFor } from "./font-subset-node";
 
 /** px-per-inch, same reference scale as the HTML export (deck-html-export). */
 const SCALE = 96;
@@ -94,37 +92,6 @@ export function findBrowser(env: NodeJS.ProcessEnv = process.env): { path: strin
 
 // ── Single-slide page (shared rendering) ──
 
-/** The bundled variable-font sources, read from disk (the Node sidecar has no fetch()-able asset
- *  server). SLIDECRAFT_FONT_DIR overrides; default is the repo/app `public/fonts`. Best-effort. */
-function loadFontFace(cjkClass: CjkClass, env: NodeJS.ProcessEnv): EmbeddedFontFace | null {
-  const { assetPath } = resolveFontSubsetSource(cjkClass, false);
-  const dirs = [env["SLIDECRAFT_FONT_DIR"], join(process.cwd(), "public", "fonts")].filter((d): d is string => !!d);
-  for (const dir of dirs) {
-    const p = join(dir, basename(assetPath));
-    try {
-      const bytes = readFileSync(p);
-      // Unsubsetted variable font as ONE face covering all weights (weightRange) — same glyphs the
-      // export's subsets are cut from, so the raster can't diverge from the export typographically.
-      return { family: embedFallbackFamily(cjkClass), weight: 400, weightRange: "100 900", ttfBase64: bytes.toString("base64") };
-    } catch {
-      // try the next candidate dir
-    }
-  }
-  return null;
-}
-
-function embeddedFontsFor(deck: DeckIR, template: TemplateData, env: NodeJS.ProcessEnv): EmbeddedFontFace[] {
-  if (!deckHasCjkText(collectDeckText(deck))) return [];
-  // #573: the ONE resolve→classify entry (R8) — the same class the painter's font-family asks for.
-  const classes = cjkClassesForTemplate(template);
-  const faces: EmbeddedFontFace[] = [];
-  for (const c of classes) {
-    const f = loadFontFace(c, env);
-    if (f) faces.push(f);
-  }
-  return faces;
-}
-
 /** The deck as the renderer sees it: derived slides materialized, catalog built — resolved ONCE per
  *  call so a whole-deck sheet doesn't redo it per slide. */
 export function preparedDeck(session: Session) {
@@ -173,7 +140,7 @@ function renderSlidePage(session: Session, index: number, env: NodeJS.ProcessEnv
   assertIndex(p.prepared, index);
   const body = renderSlideBody(p, index);
   return {
-    html: assembleSlidePage(body, { stageW: SLIDE_W * SCALE, stageH: SLIDE_H * SCALE, embeddedFonts: embeddedFontsFor(p.prepared, p.template, env) }),
+    html: assembleSlidePage(body, { stageW: SLIDE_W * SCALE, stageH: SLIDE_H * SCALE, embeddedFonts: embeddedFontsFor([body], p.template, env) }),
     body,
   };
 }
@@ -272,7 +239,7 @@ export function renderCellsPage(
     pad: DECK_SHEET.pad,
     width: g.width,
     height: g.height,
-    embeddedFonts: embeddedFontsFor(p.prepared, p.template, env),
+    embeddedFonts: embeddedFontsFor(cells.map((c) => c.slideHtml), p.template, env),
   });
   return { html, bodies: cells.map((c) => c.slideHtml) };
 }
