@@ -60,6 +60,9 @@ export interface HostContext {
    *  the registry so `soleDocId()` keeps resolving and resources/undo stay pinned to one doc. Absent
    *  (falsy) for the real collab host, where multiple docs coexist by design. */
   solo?: boolean;
+  /** #907 (ADR-0045 D2): this context serves ONE request of the host's MCP 2026-07-28 leg — no connection state,
+   *  so `active()` is the front doc (the doc the human is looking at) and the profile is collab-ai-modern. */
+  stateless?: boolean;
   /** The template registry the AI can pick from (list_templates / use_template, S2 増分2). The
    *  registry actually LIVES in the webview (useMasterRegistry / master-store, Tauri fs); the sidecar
    *  is Node with no fs plugin, so the GUI PUSHES it over the protocol (register_templates) into this

@@ -61,3 +61,11 @@ export function describeFocus(report: UserFocusReport | null, registry: DocRegis
     focus: { docId: entry.docId, title: entry.title, indices, primaryIndex: valid[0] ?? null, slideCount, updatedAt: new Date(report.at).toISOString() },
   };
 }
+
+/** ADR-0038 D1 / #907: the "front doc" — the doc the human is looking at in the GUI, as the default for a call that
+ *  omits `docId` on a stateless (MCP 2026-07-28) connection. The SAME visibility rule as get_user_focus (R8): a doc
+ *  the caller may not see, a closed doc or a local tab is never the default (undefined → the usual sole-doc rule). */
+export function frontDocOf(report: UserFocusReport | null, registry: DocRegistry, sharedOnly: boolean): string | undefined {
+  const v = describeFocus(report, registry, sharedOnly);
+  return v.focus ? v.focus.docId : undefined;
+}
