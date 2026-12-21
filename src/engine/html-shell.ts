@@ -62,10 +62,10 @@ export interface EmbeddedFontFace {
   weight: 400 | 700;
   /** Base64-encoded raw sfnt (TTF) bytes — no `data:` prefix, this function adds it. */
   ttfBase64: string;
-  /** Optional font-weight RANGE descriptor (e.g. "100 900") for embedding an UNSUBSETTED variable
-   *  font as one face covering every weight — used by the slide rasterizer (#109), whose temp page
-   *  never ships, so size doesn't matter and no wght pinning is needed. Absent → the single static
-   *  `weight` is emitted, so every existing export stays byte-identical (do-no-harm). */
+  /** Optional font-weight RANGE descriptor (e.g. "100 900") for embedding a VARIABLE font (subset
+   *  without wght pinning, #833) as one face covering every weight — used by the MCP slide pages
+   *  (#109 raster / get_slide_html). Absent → the single static `weight` is emitted, so every
+   *  existing export stays byte-identical (do-no-harm). */
   weightRange?: string;
 }
 

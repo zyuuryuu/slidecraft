@@ -137,8 +137,7 @@ describe("MCP CLI bundling — the bundled server actually runs standalone", () 
 
   it("#819: renders a slide (get_slide_html, the SSR that get_slide_image/get_deck_image shoot) — no 'React is not defined'", async () => {
     // vitest compiles JSX itself (automatic runtime), so only the BUILT bundle shows the classic-JSX crash.
-    // ASCII text on purpose: CJK text embeds a CJK font (~12.8MB reply), over the MCP SDK client's 10MB
-    // stdio read buffer. Font embedding is covered in-process by mcp-slide-html.test.ts.
+    // ASCII text: no CJK font is embedded at all. The Japanese case (#833, subset font) is the next test.
     const client = new Client({ name: "vitest-819", version: "0" });
     await client.connect(new StdioClientTransport({ command: process.execPath, args: [out], stderr: "pipe" }));
     try {
@@ -156,7 +155,38 @@ describe("MCP CLI bundling — the bundled server actually runs standalone", () 
       await client.close();
     }
   }, 60_000);
+
+  it("#833: a Japanese slide's get_slide_html stays far under the MCP SDK client's 10MB stdio buffer, fonts still embedded", async () => {
+    // Before #833 the page embedded the WHOLE Noto Sans JP variable font (~9.6MB → ~12.8MB of base64 on
+    // one JSON-RPC line) and the SDK client closed the connection (`ReadBuffer exceeded maximum size`).
+    // Now the embedded face is subset to the characters the page draws. cwd = repo root, so public/fonts
+    // and the harfbuzz wasm resolve as in a dev checkout (the shipped bundle carries neither).
+    const client = new Client({ name: "vitest-833", version: "0" });
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [out], cwd: root, stderr: "pipe" }));
+    try {
+      const template = readFileSync(join(root, "tests/fixtures/templates/Midnight_Executive_30_TemplateOnly.pptx"));
+      const markdown = "# 四半期レビュー\n\n---\n\n# 現状\n\n- 売上は前年比 120% に成長した\n- **重点施策**は新規顧客の獲得";
+      const created = (await client.callTool({
+        name: "new_project",
+        arguments: { templateBase64: template.toString("base64"), markdown },
+      })) as ToolReply;
+      expect(created.isError, created.content[0]?.text).toBeFalsy();
+      const res = (await client.callTool({ name: "get_slide_html", arguments: { index: 1 } })) as ToolReply;
+      expect(res.isError, res.content[0]?.text).toBeFalsy();
+      const text = res.content[0]!.text!;
+      expect(text.length).toBeLessThan(MAX_CJK_SLIDE_HTML_CHARS);
+      const html = JSON.parse(text) as string;
+      expect(html).toContain("売上は前年比 120% に成長した");
+      expect(html).toMatch(/@font-face\{font-family:"[^"]+";font-weight:100 900;/); // still self-contained
+    } finally {
+      await client.close();
+    }
+  }, 60_000);
 });
+
+/** #833 ceiling for one Japanese slide's get_slide_html reply: 1/10 of the SDK client's 10,485,760-byte
+ *  stdio read buffer, so a text-heavy slide keeps a wide margin (the measured size is in the PR). */
+const MAX_CJK_SLIDE_HTML_CHARS = 1_048_576;
 
 // #642 ratchet: mermaid 12 lazily imports elkjs (ELK layout, ~3.5MB). We pin layout:"dagre" and the MCP
 // server never lays out a diagram, so both node bundles keep elkjs --external. The size cap is the
