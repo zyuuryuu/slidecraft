@@ -94,6 +94,8 @@ const EXPECTED = {
   "collab-gui": sorted([...SHARED_TOOLS, ...COLLAB_ONLY_TOOLS, ...GUI_ONLY_TOOLS]),
   "collab-ai": sorted([...SHARED_TOOLS, ...COLLAB_ONLY_TOOLS]),
   /** #907（ADR-0045 D2）: 新版（2026-07-28）の AI の口。接続ごとの active doc を持てないので select_document だけが無い。 */
+  /** #909（ADR-0045 D4）: GUI の新版の口（/gui）。同じ理由で select_document だけが無い。 */
+  "collab-gui-modern": sorted([...SHARED_TOOLS, ...COLLAB_ONLY_TOOLS.filter((t) => t !== "select_document"), ...GUI_ONLY_TOOLS]),
   "collab-ai-modern": sorted([...SHARED_TOOLS, ...COLLAB_ONLY_TOOLS.filter((t) => t !== "select_document")]),
 } as const;
 
@@ -134,6 +136,10 @@ describe("プロファイル別登録のスナップショット（ADR-0037 D2 /
     expect(await listToolNames(collabHost(true, true))).toEqual(EXPECTED["collab-ai-modern"]);
   });
 
+  it("GUI の新版の口（stateless）: collab GUI から select_document だけが抜ける（#909）", async () => {
+    expect(await listToolNames(collabHost(false, true))).toEqual(EXPECTED["collab-gui-modern"]);
+  });
+
   it("solo にも undo/redo は残る（サーバ側履歴が solo で実動 — mcp-server.test.ts round-trip が実測）", async () => {
     const names = await listToolNames();
     expect(names).toContain("undo");
@@ -156,5 +162,6 @@ describe("tool-profiles の表はツール面と 1:1（R8: 表を第 2 の真実
     expect(profileOf({ sharedOnly: true })).toBe("collab-ai");
     expect(profileOf({ sharedOnly: false })).toBe("collab-gui");
     expect(profileOf({ sharedOnly: true, stateless: true })).toBe("collab-ai-modern");
+    expect(profileOf({ sharedOnly: false, stateless: true })).toBe("collab-gui-modern");
   });
 });

@@ -29,7 +29,8 @@ import { createSession } from "./session";
 import { buildServer } from "./server";
 import { DocRegistry, MemTemplateStore, deckChangedPayload, type HostContext } from "./host-core";
 import { FocusStore, frontDocOf } from "./host-focus";
-import { createModernLeg } from "./host-modern";
+import { createGuiLeg, createModernLeg } from "./host-modern";
+import { GUI_PATH, type GuiEvent } from "./gui-events";
 import { MemoStore } from "./host-memos";
 import { ChangeLog } from "./host-changes";
 import { mintToken, admitRequest, TAURI_WEBVIEW_ORIGINS, DEV_BROWSER_ORIGINS, type SecurityConfig, type ClientRole } from "./host-security";
@@ -110,13 +111,18 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
   const attachOwner = new Map<string, string>(); // attachId → clientId
   const attachOf = new Map<string, string>(); // clientId → attachId
 
-  const broadcast = (method: string, params: Record<string, unknown>): void => {
+  // #909: an event goes out ONCE as one payload — to the 2025-era sessions as `notifications/slidecraft/*`, and to the
+  // GUI's 2026-07-28 subscriptions as a host resource update (gui-events.ts). The GUI leg is built below.
+  const toGuiLeg = (method: GuiEvent, params: Record<string, unknown>): void => guiLeg.publish(method, params);
+  const broadcast = (method: GuiEvent, params: Record<string, unknown>): void => {
     for (const c of conns.values()) void c.server.server.notification({ method: `${NOTIFY}${method}`, params }).catch(() => {});
+    toGuiLeg(method, params);
   };
   const sidOf = (extra: unknown): string | undefined => (extra as { sessionId?: string } | undefined)?.sessionId;
   // #727: approval + seed state live here (one per launch) and are told ONLY to GUI connections.
-  const broadcastGui = (method: string, params: Record<string, unknown>): void => {
+  const broadcastGui = (method: GuiEvent, params: Record<string, unknown>): void => {
     for (const c of conns.values()) if (c.role === "gui") void c.server.server.notification({ method: `${NOTIFY}${method}`, params }).catch(() => {});
+    toGuiLeg(method, params);
   };
   const book = new ApprovalBook({ onChange: () => broadcastGui("clientApprovalsChanged", { pending: book.view().pending.length }) });
   const seed = new SeedGate((seedRequested) => broadcastGui("aiActive", { seedRequested }));
@@ -144,13 +150,15 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
   // A HostContext per connection: shared registry/conns/broadcast, but sharedOnly reflects THIS
   // connection's role (AI = shared docs only; GUI = all). The role comes from WHICH bearer the
   // connection presented (admitRequest: GUI token → gui, shared token → ai) — never from a header (#730).
-  // `modern` (#907): ONE request of the 2026-07-28 leg, keyed on its attach handle — no per-connection active doc,
-  // the default doc is the front doc (ADR-0038 D1), and the profile is collab-ai-modern (no select_document).
+  // `modern` (#907/#909): ONE request of a 2026-07-28 leg (the AI's, keyed on its attach handle, or the GUI's) — no
+  // per-connection active doc and no select_document. The default doc is the front doc (ADR-0038 D1) on EVERY path:
+  // a 2025-era session's select_document only overrides it for that connection (design doc §6, #909).
+  const frontDoc = (aiClient: boolean): string | undefined => frontDocOf(focus.get(), registry, aiClient);
   const makeHostCtx = (aiClient: boolean, modern?: { attachId: string | undefined }): HostContext => ({
     registry,
     active: modern
-      ? () => frontDocOf(focus.get(), registry, aiClient)
-      : (extra) => { const s = sidOf(extra); return s ? activeByConn.get(s) : undefined; },
+      ? () => frontDoc(aiClient)
+      : (extra) => { const s = sidOf(extra); return (s ? activeByConn.get(s) : undefined) ?? frontDoc(aiClient); },
     setActive: modern ? () => {} : (extra, docId) => { const s = sidOf(extra); if (s) activeByConn.set(s, docId); },
     sharedOnly: aiClient,
     stateless: modern ? true : undefined,
@@ -189,6 +197,8 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
 
   // #907: the modern leg serves AI clients only — the GUI token never reaches it (the GUI stays on its session).
   const modernLeg = createModernLeg((attachId) => buildServer(createSession(null), { host: makeHostCtx(true, { attachId }), registerResources: false, metrics }));
+  // #909 (ADR-0045 D4): the GUI's 2026-07-28 endpoint — GUI token only, its own event bus.
+  const guiLeg = createGuiLeg(() => buildServer(createSession(null), { host: makeHostCtx(false, { attachId: undefined }), registerResources: false, metrics }));
 
   const httpServer: Server = createServer(async (req, res) => {
     try {
@@ -202,6 +212,11 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
       const aiClient = role === "ai";
       const path = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
       if (req.method === "POST" && (path === "/auth/nonce" || path === "/auth/claim" || path === "/auth/apply")) { await handleAuth(path, req, res); return; }
+      if (path === GUI_PATH) {
+        if (aiClient) { res.writeHead(403, { "content-type": "text/plain" }).end("the GUI endpoint needs the GUI token"); return; }
+        await guiLeg.serve(req, res, req.method === "POST" ? await readBody(req) : undefined);
+        return;
+      }
       const existing = req.headers["mcp-session-id"] as string | undefined;
       const conn = existing ? conns.get(existing) : undefined;
       // A session opened by the GUI stays the GUI's: the shared token cannot ride its session id (#730).
@@ -281,6 +296,7 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
   const close = async (): Promise<void> => {
     for (const c of conns.values()) { try { await c.transport.close(); } catch { /* ignore */ } }
     await modernLeg.close().catch(() => {});
+    await guiLeg.close().catch(() => {});
     conns.clear();
     activeByConn.clear();
     await new Promise<void>((resolve) => httpServer.close(() => resolve()));

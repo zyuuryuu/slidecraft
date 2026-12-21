@@ -55,7 +55,7 @@ const listedDirty = async (docId: string): Promise<boolean> =>
 
 /** AI が doc を作って編集する（dirty=true の前提）。 */
 async function aiEditedDoc(): Promise<string> {
-  ai = new CollabClient({ url: host.url, token: host.token });
+  ai = new CollabClient({ url: host.url, token: host.token, as: "direct-ai" });
   await ai.connect();
   const { docId } = await ai.callTool<{ docId: string }>("new_project", { templateBase64: templateB64, markdown: "# 表紙\n\n---\n\n# 本文\n\n- a" });
   await ai.callTool("set_slide_markdown", { index: 1, markdown: "# 本文\n\n- b", docId });

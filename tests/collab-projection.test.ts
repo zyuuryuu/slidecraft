@@ -47,7 +47,7 @@ describe("CollabProjection", () => {
     expect(applied.length).toBe(0); // nothing open yet → nothing mirrored
 
     // A SEPARATE ai-role connection opens a doc + edits it (exactly what an upstream AI does).
-    ai = new CollabClient({ url: host.url, token: host.token });
+    ai = new CollabClient({ url: host.url, token: host.token, as: "direct-ai" });
     await ai.connect();
     const made = await ai.callTool<{ docId: string; slideCount: number }>("new_project", {
       templateBase64: templateB64,
@@ -96,7 +96,7 @@ describe("CollabProjection", () => {
     const applied: ProjectedDeck[] = [];
     proj = new CollabProjection({ url: host.url, guiToken: host.guiToken, pollMs: 0, onDeck: (p) => applied.push(p) });
     await proj.start();
-    ai = new CollabClient({ url: host.url, token: host.token });
+    ai = new CollabClient({ url: host.url, token: host.token, as: "direct-ai" });
     await ai.connect();
     const made = await ai.callTool<{ docId: string }>("new_project", { templateBase64: templateB64, markdown: "# Hello\n\n- one\n\n---\n\n# Two\n\n- a" });
     await waitFor(() => applied.some((p) => p.rev === 0)); // adopt
@@ -119,7 +119,7 @@ describe("CollabProjection", () => {
     const applied: ProjectedDeck[] = [];
     proj = new CollabProjection({ url: host.url, guiToken: host.guiToken, pollMs: 0, onDeck: (p) => applied.push(p) });
     await proj.start();
-    ai = new CollabClient({ url: host.url, token: host.token });
+    ai = new CollabClient({ url: host.url, token: host.token, as: "direct-ai" });
     await ai.connect();
     const made = await ai.callTool<{ docId: string }>("new_project", { templateBase64: templateB64, markdown: "# 元のタイトル\n\n- a" });
     await waitFor(() => applied.some((p) => p.rev === 0));
@@ -140,7 +140,7 @@ describe("CollabProjection", () => {
     const applied: ProjectedDeck[] = [];
     proj = new CollabProjection({ url: host.url, guiToken: host.guiToken, pollMs: 0, onDeck: (p) => applied.push(p) });
     await proj.start();
-    ai = new CollabClient({ url: host.url, token: host.token });
+    ai = new CollabClient({ url: host.url, token: host.token, as: "direct-ai" });
     await ai.connect();
     const a = await ai.callTool<{ docId: string }>("new_project", { templateBase64: templateB64, markdown: "# Doc A\n\n- a" });
     const b = await ai.callTool<{ docId: string }>("new_project", { templateBase64: templateB64, markdown: "# Doc B\n\n- b" });
@@ -179,7 +179,7 @@ describe("CollabProjection", () => {
       });
       expect(reg).toEqual({ ok: true, count: 1 });
 
-      ai = new CollabClient({ url: host.url, token: host.token });
+      ai = new CollabClient({ url: host.url, token: host.token, as: "direct-ai" });
       await ai.connect();
       const list = await ai.callTool<{ templates: { id: string; name: string; builtin: boolean }[] }>("list_templates");
       expect(list.templates).toEqual([{ id: "m1", name: "社内テンプレ", builtin: false }]);
