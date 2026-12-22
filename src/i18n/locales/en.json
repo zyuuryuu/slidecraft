@@ -629,7 +629,11 @@
     "dragToReorder": "Drag to reorder",
     "duplicateSlide": "Duplicate this slide",
     "deleteSlide": "Delete this slide",
-    "memoBadge": "Notes for the AI: {{count}}"
+    "memoBadge": "Notes for the AI: {{count}}",
+    "memoWrite": "Add a note for the AI",
+    "memoCancel": "Cancel",
+    "memoSlideGone": "The slide “{{title}}” disappeared while you were writing. Press 💬 on another slide to carry this text over.",
+    "memoFailed": "Couldn't add the note. Please try again."
   },
   "slideMdEditor": {
     "placeholder": "# Heading\n> Subtitle\n\n- Bullet\n- Bullet"

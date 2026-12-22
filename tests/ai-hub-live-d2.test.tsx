@@ -63,7 +63,8 @@ function Wired({ refreshKey, tabDocId, panel }: { refreshKey: unknown; tabDocId:
   const lists = useAiHostLists(collab.callHost, tabDocId, true, refreshKey);
   return (
     <>
-      <SlideList deck={thumbs} template={null} activeIndex={0} onSelect={noop} memos={memoBadges(lists.memos)} onOpenMemo={(i) => memoOpened.push(i)} />
+      <SlideList deck={thumbs} template={null} activeIndex={0} onSelect={noop} memos={memoBadges(lists.memos)} onOpenMemo={(i) => memoOpened.push(i)}
+        memoDocId={tabDocId} onAddMemo={lists.addMemo} />
       {panel && (
         <AiHub onClose={noop} collab={collab} follow={{ enabled: true, setEnabled: noop }} pendingApprovals={0} hostDocId={tabDocId}
           activeSlide={2} selected={new Set([2])} lists={lists} onJump={noop}>
@@ -173,4 +174,25 @@ describe("ADR-0042 D2: 本物の協働ホストにつないだ ✨ AI パネル"
     expect(badges()).toEqual([]);
     await act(async () => root.unmount());
   }, 15000);
+
+  it("サムネイルの 💬 から付けたメモが、印に出て AI の一覧でも読める", async () => {
+    const el = document.createElement("div");
+    document.body.appendChild(el);
+    const root = createRoot(el);
+    await mount(0, root, { panel: false });
+    await settle();
+    await act(async () => document.querySelectorAll<HTMLButtonElement>('[data-testid="slide-memo-write"]')[2].click());
+    const area = document.querySelector<HTMLTextAreaElement>('[data-testid="slide-memo-composer"] textarea')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(area, "出典を足して");
+      area.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => buttons("メモを付ける")[0].click());
+    await settle();
+    expect(byTestId("slide-memo-composer")).toBeNull();
+    expect(badges()).toEqual([[2, "AI への依頼メモ 1 件"]]);
+    const { memos } = await ai.callTool<{ memos: Array<{ text: string; slideIndex: number }> }>("list_request_memos", { docId });
+    expect(memos).toMatchObject([{ text: "出典を足して", slideIndex: 2 }]);
+    await act(async () => root.unmount());
+  });
 });
