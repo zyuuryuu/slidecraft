@@ -11,7 +11,7 @@
  * Pure (R2).
  */
 import type { DiagramSpec } from "./schema";
-import type { Box } from "./draw-target";
+import { FIT_PAD, type Box } from "./draw-target";
 import type { FigureRegion } from "./visual-placement";
 import { nodeEdgeLayout } from "./diagram-painter";
 import { parseDiagramYaml } from "./diagram-node-shrink";
@@ -30,7 +30,6 @@ import { DEFAULT_THEME } from "./theme";
 type Bounds = { minX: number; minY: number; maxX: number; maxY: number };
 
 const CONTENT_TOP = 0.8; // paintDiagram's start line for an embedded figure (omitTitle)
-const FIT_PAD = 0.12; // fitTransform's default padding on each side
 const TOLERANCE = 0.05; // inches: a figure this close to the frame's edge is not worth moving
 
 const ENGINE_LAYOUTS: Record<string, (spec: DiagramSpec) => { bbox: Bounds }> = {

@@ -135,7 +135,7 @@ export interface PaintOptions {
   transform?: { scale: number; offsetX: number; offsetY: number };
   /**
    * The region SIZE the layout may compact itself toward before the uniform fit
-   * (#388 — sequence diagrams tighten gaps/column spread so fonts stay legible).
+   * (#388 — sequence diagrams tighten gaps/column spread so fonts stay legible; kpi, xychart and radar likewise).
    * Derived automatically from `region`; pass it explicitly when using a fixed
    * `transform` for a region-fitted diagram (the drag overlays), or the painter
    * would lay out full-slide while the transform expects the compacted layout.
@@ -206,11 +206,14 @@ export class TransformedTarget implements DrawTarget {
   }
 }
 
+/** fitTransform's default padding on each side of the region (inches). */
+export const FIT_PAD = 0.12;
+
 /** Fit a content bounding box into a region (preserve aspect, centered, padded). */
 export function fitTransform(
   bbox: { minX: number; minY: number; maxX: number; maxY: number },
   region: Box,
-  pad = 0.12,
+  pad = FIT_PAD,
 ): { scale: number; offsetX: number; offsetY: number } {
   const bw = Math.max(bbox.maxX - bbox.minX, 0.01);
   const bh = Math.max(bbox.maxY - bbox.minY, 0.01);
@@ -220,6 +223,25 @@ export function fitTransform(
   const offsetX = region.x + pad + (availW - bw * scale) / 2 - bbox.minX * scale;
   const offsetY = region.y + pad + (availH - bh * scale) / 2 - bbox.minY * scale;
   return { scale, offsetX, offsetY };
+}
+
+/**
+ * #918: the size (inches) a chart is laid out in so that fitTransform then draws it at ~1:1 in a region of size
+ * `fit`. When the region is smaller than the chart needs (`min`: labels side by side, a readable plot), the size
+ * grows with the region's aspect, so the fit shrinks only as far as needed — and never further than it would shrink
+ * the full-slide layout, whose bounds are `full`. Never taller than the full-slide layout at the same scale.
+ */
+export function chartLayoutSize(
+  fit: { w: number; h: number },
+  min: { w: number; h: number },
+  full: { minX: number; minY: number; maxX: number; maxY: number },
+): { w: number; h: number } {
+  const w = Math.max(fit.w - 2 * FIT_PAD, 0.1);
+  const h = Math.max(fit.h - 2 * FIT_PAD, 0.1);
+  const fullH = full.maxY - full.minY;
+  const need = Math.max(1, min.w / w, min.h / h);
+  const k = Math.min(need, Math.max(1, (full.maxX - full.minX) / w, fullH / h));
+  return { w: w * k, h: Math.min(h, fullH) * k };
 }
 
 /** Resolved node style after merging classDefs + inline style onto defaults. */

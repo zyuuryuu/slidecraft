@@ -28,6 +28,8 @@ const text = (zip: JSZip, f: string) => zip.file(f)!.async("string");
 // Jpan font (ＭＳ Ｐゴシック); every other byte — latin/cs typefaces included — is unchanged (part diff in the PR).
 // #917 re-pinned slide1-3.xml: these charts are larger than the body frame and are now fitted into it; only
 // positions, sizes, line widths and font sizes moved (part diff in the PR). slide4 did not move.
+// #918 re-pinned slide2-3.xml: xychart / radar are laid out in the frame's size instead of scaled down; again only
+// numbers moved (same shapes, texts and order). slide1 (pie) and slide4 did not move.
 const DEFAULT_GOLDEN: Record<string, string> = {
   "[Content_Types].xml": "dfacf6b5137abeab2d9fbb6a8de0f0a1f41f175e38850fa368c76c28d6af571a",
   "ppt/slides/_rels/slide1.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
@@ -35,8 +37,8 @@ const DEFAULT_GOLDEN: Record<string, string> = {
   "ppt/slides/_rels/slide3.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide4.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/slide1.xml": "04adbf471a5002e92eb19928fd2c19db03601efad4d734fcdc0f3d22af051a71",
-  "ppt/slides/slide2.xml": "f7f2e9181bcf458c8d888ca880d6a8e5141967e545dc57471ad5ad6a4f4b2d65",
-  "ppt/slides/slide3.xml": "60da2b82a491457fe32a1565622a3bcc61936d368d882e94a4885757c3a73d4e",
+  "ppt/slides/slide2.xml": "e6ff27250a7d97290deae792d16c2a060444fd87547bf131d689c3d7118b7c12",
+  "ppt/slides/slide3.xml": "3ec0dade2f185143b45319610fcd28fe62f45446f6b893371aaa184086b7ba3c",
   "ppt/slides/slide4.xml": "5047c30a431c112d1e3901231265bcc4e97f879d2b185075ffc7c4f52c8fdcf5",
 };
 
