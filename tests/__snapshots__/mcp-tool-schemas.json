@@ -231,6 +231,25 @@
     ],
     "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
+  "export_pdf": {
+    "type": "object",
+    "properties": {
+      "onUnsupportedMermaid": {
+        "type": "string",
+        "enum": [
+          "reject",
+          "skip"
+        ]
+      },
+      "filename": {
+        "type": "string"
+      },
+      "docId": {
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
+  },
   "export_pptx": {
     "type": "object",
     "properties": {

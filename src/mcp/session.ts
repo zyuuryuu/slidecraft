@@ -8,7 +8,7 @@
  * Pure logic: imports only src/engine/* (never src/ipc or src/components), so it runs in
  * plain Node and stays out of the Vite/R5 golden surface.
  */
-import { DeckIRSchema, type DeckIR, type SlideIR } from "../engine/slide-schema";
+import { DeckIRSchema, type DeckIR } from "../engine/slide-schema";
 import { invalidDiagrams } from "../engine/diagram-node-shrink";
 import { type TemplateData, autoSelectLayout, loadTemplate } from "../engine/template-loader";
 import { buildCatalog, deckCapabilities, assessTemplateHealth, type LayoutCatalog } from "../engine/template-catalog";
@@ -405,10 +405,17 @@ export async function saveProjectBytes(s: Session, markSaved = true): Promise<Ui
   return bytes;
 }
 
-function stripMermaid(sl: SlideIR): SlideIR {
-  const rest: SlideIR = { ...sl };
-  delete rest.mermaidBlock;
-  return rest;
+/** The headless-export gate for Mermaid with no native renderer (export_pptx / export_pdf): reject, or drop and report. */
+export function withoutUnconvertibleMermaid(deck: DeckIR, mode: "reject" | "skip"): { deck: DeckIR; skipped: number[] } {
+  const skipped = unconvertibleMermaidSlides(deck);
+  if (!skipped.length) return { deck, skipped };
+  if (mode === "reject") {
+    throw new Error(
+      `変換不能な Mermaid 図があり headless export では消失します（slide ${skipped.map((i) => i + 1).join(", ")}）。` +
+        `set_diagram で native 図に変換するか、GUI クライアントでラスタライズしてください。`,
+    );
+  }
+  return { deck: { ...deck, slides: deck.slides.map((sl, i) => (skipped.includes(i) ? { ...sl, mermaidBlock: undefined } : sl)) }, skipped };
 }
 
 /** Native-vector-only headless export (no SVG rasterizer → all native DiagramSpec/tables
@@ -421,16 +428,7 @@ export async function exportPptxBytes(
   charts: ChartsMode = "shapes",
 ): Promise<{ bytes: Uint8Array; skipped: number[]; charts?: { native: number; shapes: number } }> {
   const { deck, template } = requireLoaded(s);
-  const blocked = unconvertibleMermaidSlides(deck);
-  if (blocked.length && onUnsupportedMermaid === "reject") {
-    throw new Error(
-      `変換不能な Mermaid 図があり headless export では消失します（slide ${blocked.map((i) => i + 1).join(", ")}）。` +
-        `set_diagram で native 図に変換するか、GUI クライアントでラスタライズしてください。`,
-    );
-  }
-  const exportDeck = blocked.length
-    ? { ...deck, slides: deck.slides.map((sl, i) => (blocked.includes(i) ? stripMermaid(sl) : sl)) }
-    : deck;
+  const { deck: exportDeck, skipped: blocked } = withoutUnconvertibleMermaid(deck, onUnsupportedMermaid);
   if (charts === "shapes") return { bytes: await generatePptx(exportDeck, template), skipped: blocked }; // native-vector only
   const counts = { native: 0, shapes: 0 };
   const bytes = await generatePptx(exportDeck, template, undefined, { charts, onFigure: (f) => counts[f]++ });

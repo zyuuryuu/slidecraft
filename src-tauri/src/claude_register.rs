@@ -11,7 +11,7 @@
 //! launched it from — registering there would land in a project the user never meant.
 
 use std::ffi::OsString;
-use std::io::Read;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
@@ -221,7 +221,7 @@ fn run(exe: &Path, program: String, args: Vec<String>, path: Option<OsString>) -
     }
 }
 
-/// A finished (or timed-out) child: exit code + both streams, each capped by `cap_output`.
+/// A finished (or timed-out) child: exit code + both streams.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Captured {
     /// `None` = killed by a signal or by the timeout.
@@ -231,14 +231,26 @@ pub(crate) struct Captured {
     pub timed_out: bool,
 }
 
-/// Run `cmd` with no stdin and both streams captured, killing it after `timeout`. No console window on
+/// Run `cmd` with no stdin and both streams captured and capped, killing it after `timeout`. No console window on
 /// Windows. `Err` = it could not be spawned or waited on (the OS error text). Shared by the one-click register
 /// and the 接続テスト (mcp_doctor.rs, #517) so both report a child the same way.
-pub(crate) fn run_captured(mut cmd: Command, timeout: Duration) -> Result<Captured, String> {
-    cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+pub(crate) fn run_captured(cmd: Command, timeout: Duration) -> Result<Captured, String> {
+    let c = run_piped(cmd, timeout, None)?;
+    Ok(Captured { stdout: cap_output(&c.stdout), stderr: cap_output(&c.stderr), ..c })
+}
+
+/// `run_captured` without the cap, optionally feeding `input` to stdin (print_pdf.rs moves whole documents through it).
+pub(crate) fn run_piped(mut cmd: Command, timeout: Duration, input: Option<Vec<u8>>) -> Result<Captured, String> {
+    cmd.stdin(if input.is_some() { Stdio::piped() } else { Stdio::null() }).stdout(Stdio::piped()).stderr(Stdio::piped());
     #[cfg(windows)]
     cmd.creation_flags(CREATE_NO_WINDOW);
     let mut child = cmd.spawn().map_err(|e| e.to_string())?;
+    if let (Some(mut stdin), Some(bytes)) = (child.stdin.take(), input) {
+        // On its own thread (a full pipe must never block the wait below); a child that stops reading is not an error.
+        std::thread::spawn(move || {
+            let _ = stdin.write_all(&bytes);
+        });
+    }
     let out = child.stdout.take().map(drain);
     let err = child.stderr.take().map(drain);
     let deadline = Instant::now() + timeout;
@@ -271,7 +283,7 @@ fn drain<R: Read + Send + 'static>(mut r: R) -> std::thread::JoinHandle<String> 
     std::thread::spawn(move || {
         let mut buf = Vec::new();
         let _ = r.read_to_end(&mut buf);
-        cap_output(&String::from_utf8_lossy(&buf))
+        String::from_utf8_lossy(&buf).into_owned()
     })
 }
 

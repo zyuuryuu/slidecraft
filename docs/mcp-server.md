@@ -175,6 +175,7 @@ client ID と、許可後のクライアント別の秘密を持つ。秘密は�
 | 検証 | `validate_deck` | deck 検証＋`exportReadiness`（変換不能 mermaid スキャン） |
 | 保存 | `save_project(filename?)` | `.scft` を生成。既定 `{dataBase64}`。`--root` scope 起動時は scope 配下へ書き出し `{path}`（下記「scoped fs 出力」） |
 | 出力 | `export_pptx(onUnsupportedMermaid?, charts?, filename?)` | `.pptx` を **native-vector で headless 生成**。既定 `{dataBase64, skipped}`。`--root` scope 起動時は `{path, skipped}`。`charts: "native"` で pie/xychart/radar をネイティブ chart にし `charts: {native, shapes}` を足す（下記） |
+| 出力 | `export_pdf(onUnsupportedMermaid?, filename?)` | deck を **PDF** に書き出す（1 スライド 1 ページ・13.33×7.5in・文字は選択／検索可・ノートは入らない）。既定 `{dataBase64, pages, skipped}`。`--root` scope 起動時は `{path, pages, skipped}`。描くのは `get_slide_image` と同じ共有描画で、ローカルの Chrome/Edge が要る（下記「スクショの前提」。未検出は `browser-not-found`） |
 | lifecycle | `list_documents` / `select_document` / `close_document` / `undo` / `redo` | 複数ドキュメント lifecycle＋サーバ側 undo/redo。各ドキュメント行/戻りに `contract` 同梱。**doc 切替 3 本（list/select/close）は collab 専用** — `docId` を省いたときの既定は GUI で人が見ている文書（AI に共有済みのもの）で、`select_document` は HTTP で直接つないだ 2025 版の接続でだけ出て、その接続の既定を上書きする（GUI の表示は動かさない・#909）。solo（stdio 単独）は常に 1 doc なので登録されない（プロファイル別登録・ADR-0037 D2／#465）。**`undo`/`redo` は solo でも登録され本当に効く**（ADR-0033 D1）。collab では複数 doc を跨ぐ |
 | 選択の共有 | `get_user_focus()` | 協働のみ：利用者が GUI で見ている文書（`docId`・`title`）と選んでいるスライド（0-based `indices`・フォーカス中の `primaryIndex`）。「このスライド」と言われたらまずこれを読み、`docId` を各ツールに渡す。GUI の報告が無い・手元のタブ・閉じた文書・AI に共有していない文書は `focus:null` と `reason`・`hint`（共有していない文書の題名や番号は返さない）。GUI 側は選択が落ち着いたら（約 300 ms）`report_focus`（GUI 専用）で報告する（[#847](https://github.com/zyuuryuu/slidecraft/issues/847)・[ADR-0042](adr/0042-ai-app-first-collaboration.md) D3） |
 | 依頼メモ | `list_request_memos(docId?, includeResolved?)` / `resolve_request_memo(memoId, resolution?)` | 協働のみ：利用者がスライドに付けた AI 宛ての依頼メモ（例「ここを図にしたい」）を一覧で読み（既定は open だけ・`slideIndex`・`slideTitle`・`text`・`docTitle`）、片付けたら完了にする（`resolution` に何をしたかを一言・本文は変えられない）。メモは挿入・移動・削除・複製・undo の後も同じスライドを指す。そのスライドが消えた・丸ごと置き換えで決められないときは `slideIndex:null`（`slideTitle` は元のタイトル）。共有していない文書のメモは見えない。付ける・消すのは GUI 専用の `add_request_memo` / `remove_request_memo`。ホストの起動中だけ持つ（PPTX・`.scft` には出さない）（[#862](https://github.com/zyuuryuu/slidecraft/issues/862)・[ADR-0042](adr/0042-ai-app-first-collaboration.md) D3） |
@@ -393,6 +394,9 @@ use_template({id:"file:tech-report.potx"})    → {slideCount, diagnostics, cont
 - **閉じ込め**：使い捨てプロファイル・拡張/sync オフ・**ネット遮断**（外部リクエストが飛ばないことをテストで担保）。
   サンドボックス既定 ON（root コンテナ向けに `SLIDECRAFT_BROWSER_NO_SANDBOX=1` の明示 opt-out）。ページ側 CSP で
   JS ゼロ（`script-src 'none'`）。
+- **PDF（`export_pdf`・GUI の「📕 PDF」）も同じブラウザ・同じ閉じ込めで作る**（`src/mcp/pdf-print.ts`）。印刷する HTML は
+  `about:blank` に流し込むので `file://` の権限を持たず、手元のファイルを PDF に取り込めない。ページのスクリプトも動かさない。
+  GUI は「🌐 HTML」と同じ HTML を同梱の `cli.cjs --print-pdf` に渡す（印刷の実装は 1 つ）。
 - 埋め込みフォントのおかげで **CJK デッキでも文字化けしない**。返りは image content（PNG base64）＝tool-only
   （バイナリ resource はクライアント互換が薄いため `deck://` ミラーは持たない・ADR-0008）。
 

@@ -296,7 +296,9 @@
     "cannotDeleteLastSlide": "最後の1枚は削除できません（スライドは最低1枚必要です）。"
   },
   "deckIo": {
-    "projectOpenFailed": "プロジェクトを開けません: {{error}}"
+    "projectOpenFailed": "プロジェクトを開けません: {{error}}",
+    "pdfNoBrowser": "PDF の書き出しには Google Chrome か Microsoft Edge が必要です。どちらかを入れてから、もう一度書き出してください。すぐに必要なときは「🌐 HTML」で書き出し、ブラウザの印刷で PDF に保存できます。",
+    "pdfFailed": "PDF を書き出せません: {{error}}"
   },
   "diagramEditor": {
     "mermaidIncompatibleHint": "この図はアイコンや kpi/radar 等を含むため Mermaid に変換できません。YAML / JSON で編集してください。",
@@ -714,12 +716,14 @@
     "aiLabel": "✨ AI",
     "exporting": "書き出し中…",
     "file": "📁 ファイル",
-    "fileTitle": "プロジェクトを開く・保存・書き出す（PPTX／HTML／Markdown）",
+    "fileTitle": "プロジェクトを開く・保存・書き出す（PPTX／PDF／HTML／Markdown）",
     "draft": "📝 原稿入力",
     "openProject": "プロジェクトを開く",
     "saveProject": "プロジェクトを保存",
     "projectSection": "開く・保存",
     "exportSection": "書き出す",
+    "exportPdf": "📕 PDF",
+    "exportPdfExt": ".pdf",
     "transition": "遷移",
     "transitionGroup": "HTML の遷移",
     "transitionSlide": "スライド",

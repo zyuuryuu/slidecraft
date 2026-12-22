@@ -66,4 +66,19 @@ test.describe("HTML export: real print output", () => {
     // Pagination produced exactly one page per slide (not the all-on-one-sheet clip bug).
     expect(countPdfPages(pdf)).toBe(slideCount);
   });
+
+  test("📕 PDF opens the print dialog on the same document (browser; the desktop app saves a file instead)", async ({ page }) => {
+    // Runs in every frame: record which document asked to print instead of opening the real dialog.
+    await page.addInitScript(() => {
+      window.print = () => window.top!.document.body.setAttribute("data-printed", `${document.title}|${document.querySelectorAll(".slide").length}`);
+    });
+    await page.goto("/");
+    await seedDeck(page);
+    await page.waitForTimeout(1500);
+    await page.getByRole("button", { name: /📁 ファイル/ }).click();
+    const item = page.getByRole("menuitem", { name: /📕 PDF/ });
+    await expect(item).toBeEnabled({ timeout: 10000 });
+    await item.click();
+    await expect(page.locator("body")).toHaveAttribute("data-printed", /^slides\|([3-9]|\d{2,})$/, { timeout: 25000 });
+  });
 });

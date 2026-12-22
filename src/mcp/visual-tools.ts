@@ -12,6 +12,7 @@ import type { Session } from "./session";
 import { GuardError } from "./guard-errors";
 import { rasterizeSlide, renderSlideHtml, rasterizeDeck, renderDeckHtml, DECK_SHEET } from "./slide-raster";
 import { run, fail } from "./tool-result";
+import { registerPdfTool } from "./pdf-export";
 import { markSeen, rasterizeChangedDeck } from "./visual-delta";
 
 export interface VisualToolDeps {
@@ -101,4 +102,5 @@ export function registerVisualTools({ tool, sessionOf, index, doc }: VisualToolD
         return { html, from, count, total, columns, width, height, truncated, ...(truncated ? { nextStart: from + count } : {}) };
       }),
   );
+  registerPdfTool(tool, sessionOf, doc); // the same drawing, printed: one slide per page
 }
