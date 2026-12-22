@@ -13,7 +13,7 @@ import CollabPanel from "./CollabPanel";
 import AiChangeList from "./AiChangeList";
 import AiAppAsks from "./AiAppAsks";
 import { hubFace } from "./ai-hub-view";
-import { useAiHostLists } from "./useAiHostLists";
+import type { AiHostLists } from "./useAiHostLists";
 import type { useCollab } from "./useCollab";
 
 const HEIGHT_KEY = "slidecraft_aipanel_h";
@@ -36,8 +36,8 @@ export interface AiHubProps {
   hostDocId: string | undefined;
   activeSlide: number;
   selected: ReadonlySet<number>;
-  /** Re-read the host lists when this changes (the app's deck — host edits land in it). */
-  refreshKey: unknown;
+  /** The host lists (App reads them once — the thumbnail list shares the memos). */
+  lists: AiHostLists;
   onJump: (index: number) => void;
   /** Changes when something asks for the in-app AI (ReviewBar「✨直す」・AI 接続設定) → open its fold. */
   assistKey?: string;
@@ -45,9 +45,8 @@ export interface AiHubProps {
   children: ReactNode;
 }
 
-export default function AiHub({ onClose, collab, follow, pendingApprovals, hostDocId, activeSlide, selected, refreshKey, onJump, assistKey, children }: AiHubProps) {
+export default function AiHub({ onClose, collab, follow, pendingApprovals, hostDocId, activeSlide, selected, lists, onJump, assistKey, children }: AiHubProps) {
   const { t } = useTranslation();
-  const lists = useAiHostLists(collab.callHost, hostDocId, collab.status === "connected", refreshKey);
   const face = hubFace({ available: collab.available, aiConnected: !!collab.aiActive, everAllowed: (collab.grants?.length ?? 0) > 0, changes: lists.changes });
   const [noAppOpen, setNoAppOpenState] = useState<boolean>(() => readFlag(NOAPP_KEY) ?? !collab.available);
   const setNoAppOpen = useCallback((v: boolean) => {
