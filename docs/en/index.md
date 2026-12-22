@@ -44,7 +44,7 @@ features:
 
 - **Write** — Markdown ([Authoring Guide](/en/guide/markdown-authoring) · [Diagrams](/en/guide/diagrams))
 - **See / Refine** — a preview that reflects the template's colors and fonts, where you adjust content and design separately ([Two-Stage Editing](/en/guide/editing-and-export))
-- **Ship** — a `.pptx` made of editable shapes, or a standalone HTML deck with transitions
+- **Ship** — a `.pptx` made of editable shapes, a PDF, or a standalone HTML deck with transitions
 
 Start with [Install](/en/guide/installation) → [Starter Guide](/en/guide/getting-started).
 

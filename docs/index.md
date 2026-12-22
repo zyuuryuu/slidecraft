@@ -45,7 +45,7 @@ features:
 
 - **書く** — Markdown（[執筆ガイド](/guide/markdown-authoring)・[図](/guide/diagrams)）
 - **見る／直す** — テンプレートの色・フォントを反映したプレビューで、内容とデザインを分けて手直し（[二段階編集](/guide/editing-and-export)）
-- **出す** — 編集可能な図形で構成された `.pptx`、または遷移つきスタンダロン HTML
+- **出す** — 編集可能な図形で構成された `.pptx`、PDF、または遷移つきスタンダロン HTML
 
 まずは [インストール](/guide/installation) → [スターターガイド](/guide/getting-started) へ。
 

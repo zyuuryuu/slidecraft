@@ -38,6 +38,7 @@ import { createProbeAwareStdio } from "./discover-probe";
 import { createFileMetricsRecorder } from "./metrics-sink";
 import { soloReadyBanner } from "./cli-banner";
 import { runDoctor } from "./doctor";
+import { printPdfFromStdin } from "./pdf-export";
 import { AdaptiveFront } from "./adaptive-front";
 import { HostWatch } from "./front-decide";
 import { attachHost } from "./host-attach";
@@ -115,6 +116,12 @@ async function main(): Promise<void> {
     const { report, text } = await runDoctor(argv);
     process.stdout.write(text);
     process.exitCode = report.ok ? 0 : 1; // not process.exit(): a pipe write is async on Windows and would be cut
+    return;
+  }
+  // The desktop app's 📕 PDF: HTML on stdin → one JSON line with the PDF (or why not) on stdout. No server starts.
+  if (argv.includes("--print-pdf")) {
+    process.stdout.write(`${JSON.stringify(await printPdfFromStdin(process.stdin))}\n`);
+    process.stdin.destroy(); // a browser-not-found reply leaves stdin unread; do not wait for it
     return;
   }
   let root: string | null = null;

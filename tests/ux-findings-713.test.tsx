@@ -215,8 +215,8 @@ describe("#713-6 → #821 ファイルのボタン名（ユーザ決定）", () 
   it("ja「📁 ファイル」／en「📁 File」、中身は説明に", async () => {
     expect(ja.toolbar.file).toBe("📁 ファイル");
     expect(en.toolbar.file).toBe("📁 File");
-    expect(ja.toolbar.fileTitle).toBe("プロジェクトを開く・保存・書き出す（PPTX／HTML／Markdown）");
-    expect(en.toolbar.fileTitle).toBe("Open or save a project, export (PPTX / HTML / Markdown)");
+    expect(ja.toolbar.fileTitle).toBe("プロジェクトを開く・保存・書き出す（PPTX／PDF／HTML／Markdown）");
+    expect(en.toolbar.fileTitle).toBe("Open or save a project, export (PPTX / PDF / HTML / Markdown)");
     expect(buttons(topBar())).toContain("📁 ファイル▾");
   });
 });

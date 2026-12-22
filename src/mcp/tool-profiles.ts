@@ -88,6 +88,7 @@ export const TOOL_PROFILES: Record<string, readonly McpProfile[]> = {
   validate_deck: ALL,
   save_project: ALL,
   export_pptx: ALL,
+  export_pdf: ALL,
   // 多 doc ライフサイクル（collab 専用 — solo は常に 1 doc）
   list_documents: COLLAB,
   select_document: ["collab-gui", "collab-ai"], // 接続ごとの active doc — 新版の口には出さない（ADR-0045 D2）

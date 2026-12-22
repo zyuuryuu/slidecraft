@@ -14,6 +14,8 @@ interface ToolbarProps {
   onGenerate: () => void;
   /** Export a self-contained standalone HTML presentation (.html) with the chosen transition. */
   onExportHtml?: (transition?: Transition) => void;
+  /** Export a PDF (one slide per page). */
+  onExportPdf?: () => void;
   /** Save / open the editable PROJECT (.scft = deck + template). */
   onSaveProject?: () => void;
   onOpenProject?: () => void;
@@ -45,6 +47,7 @@ export default function Toolbar({
   onSave,
   onGenerate,
   onExportHtml,
+  onExportPdf,
   onSaveProject,
   onOpenProject,
   onAiAssist,
@@ -119,7 +122,7 @@ export default function Toolbar({
         </BarTip>
         <BarMenuContent className="w-80">
           <FileMenuPanel
-            onSave={onSave} onGenerate={onGenerate} onExportHtml={onExportHtml} onSaveProject={onSaveProject} onOpenProject={onOpenProject}
+            onSave={onSave} onGenerate={onGenerate} onExportHtml={onExportHtml} onExportPdf={onExportPdf} onSaveProject={onSaveProject} onOpenProject={onOpenProject}
             generating={generating} hasSpec={hasSpec} htmlTransition={htmlTransition} onHtmlTransition={setHtmlTransition}
           />
         </BarMenuContent>
@@ -187,14 +190,14 @@ export default function Toolbar({
   );
 }
 
-type FileMenuProps = Pick<ToolbarProps, "onSave" | "onGenerate" | "onExportHtml" | "onSaveProject" | "onOpenProject" | "generating" | "hasSpec"> & {
+type FileMenuProps = Pick<ToolbarProps, "onSave" | "onGenerate" | "onExportHtml" | "onExportPdf" | "onSaveProject" | "onOpenProject" | "generating" | "hasSpec"> & {
   htmlTransition: Transition;
   onHtmlTransition: (v: Transition) => void;
 };
 
 /** The File menu's body (rendered inside the DropdownMenu; on its own it needs a `DropdownMenu` root around it). */
 export function FileMenuPanel({
-  onSave, onGenerate, onExportHtml, onSaveProject, onOpenProject, generating, hasSpec, htmlTransition, onHtmlTransition,
+  onSave, onGenerate, onExportHtml, onExportPdf, onSaveProject, onOpenProject, generating, hasSpec, htmlTransition, onHtmlTransition,
 }: FileMenuProps) {
   const { t } = useTranslation();
   return (
@@ -220,6 +223,12 @@ export function FileMenuPanel({
           <span>📊 PPTX</span>
           <span className="text-faint text-xs">.pptx</span>
         </BarMenuItem>
+        {onExportPdf && (
+          <BarMenuItem onClick={() => onExportPdf()} disabled={!hasSpec || generating} className="justify-between">
+            <span>{t("toolbar.exportPdf")}</span>
+            <span className="text-faint text-xs">{t("toolbar.exportPdfExt")}</span>
+          </BarMenuItem>
+        )}
         {onExportHtml && (
           <>
             {/* #650: the transition is picked in the row below (no flyout → nesting stays ≤ 2); click exports with it. */}
