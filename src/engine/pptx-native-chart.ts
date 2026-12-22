@@ -210,8 +210,8 @@ export function nativeChartRect(spec: DiagramSpec, region?: Box): Box | null {
   const pie = spec.type === "pie" ? computePieLayout(spec, contentTop) : null;
   const bbox =
     pie ? pie.bbox
-    : spec.type === "xychart" ? computeXychartLayout(spec, contentTop).bbox
-    : spec.type === "radar" ? computeRadarLayout(spec, contentTop).bbox
+    : spec.type === "xychart" ? computeXychartLayout(spec, contentTop, region).bbox
+    : spec.type === "radar" ? computeRadarLayout(spec, contentTop, region).bbox
     : null;
   if (!bbox) return null;
   const t = region ? fitTransform(bbox, region) : { scale: 1, offsetX: 0, offsetY: 0 };

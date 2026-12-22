@@ -11,7 +11,7 @@
 
 import type { DiagramSpec } from "./schema";
 import type { ThemeConfig } from "./theme";
-import { estTextWidth, type DrawTarget } from "./draw-target";
+import { FIT_PAD, estTextWidth, type DrawTarget } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 
 export interface KpiCardBox {
@@ -36,8 +36,6 @@ const VALUE_PT = 30;
 /** Card width the widest value needs on one line: its estimated width + the value box's 0.2in + text insets. */
 const valueCardW = (cards: { value: string }[]) =>
   Math.max(MIN_CARD_W, ...cards.map((c) => estTextWidth(c.value, VALUE_PT) / 72 + 0.45));
-/** fitTransform's padding (draw-target.ts): the grid is laid out this much narrower so the fit lands at ~1:1. */
-const FIT_PAD = 0.12;
 
 /** Columns for a region grid: the widest that fits (maxCols), unless it leaves a short last row and fewer columns
  *  that divide the cards evenly still fit the height with roomy cards (3 cards in 2 columns → 1 column). Below

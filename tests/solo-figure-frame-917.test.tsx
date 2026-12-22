@@ -115,8 +115,8 @@ describe("#917 diagramExtent is what the painter fits (R8)", () => {
     for (const t of ["sequence", "timeline", "quadrant", "pie", "gantt", "journey", "xychart", "radar", "kpi"]) expect(types).toContain(t);
   });
 
-  it.each(all.filter(([, s]) => s.type !== "sequence" && s.type !== "kpi"))("%s", (_n, s) => {
-    // sequence / kpi re-lay themselves out for a region (layoutFit), so their fitted bounds differ by design.
+  it.each(all.filter(([, s]) => !["sequence", "kpi", "xychart", "radar"].includes(s.type)))("%s", (_n, s) => {
+    // sequence / kpi / xychart / radar (#918) re-lay themselves out for a region (layoutFit), so their fitted bounds differ by design.
     const byRegion = renderDiagramToSvg(s, { transparent: true, omitTitle: true, region: REGION });
     expect(renderDiagramToSvg(s, { transparent: true, omitTitle: true, transform: fitTransform(diagramExtent(s)!, REGION) })).toBe(byRegion);
   });

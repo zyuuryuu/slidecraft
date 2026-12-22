@@ -170,9 +170,10 @@ export function paintDiagram(
 
   // "Second engines": non node-edge layouts (temporal / chart / matrix). Each
   // computes its own layout + bbox, then paints inside a single fitted group.
+  // The region size, for the layouts that arrange themselves in it so the fit keeps their text near full size
+  // (sequence #388, kpi #893, xychart / radar #918).
+  const fit = options.layoutFit ?? (options.region ? { w: options.region.w, h: options.region.h } : undefined);
   if (spec.type === "sequence") {
-    // #388: hand the layout the region size so it compacts itself (fonts scale with the fit).
-    const fit = options.layoutFit ?? (options.region ? { w: options.region.w, h: options.region.h } : undefined);
     const seq = computeSequenceLayout(spec, contentTop, fit);
     paintFitted(t, options, seq.bbox, (dt) => paintSequence(dt, seq, theme));
     return;
@@ -203,18 +204,16 @@ export function paintDiagram(
     return;
   }
   if (spec.type === "xychart") {
-    const xl = computeXychartLayout(spec, contentTop);
+    const xl = computeXychartLayout(spec, contentTop, fit);
     paintFitted(t, options, xl.bbox, (dt) => paintXychart(dt, xl, theme));
     return;
   }
   if (spec.type === "radar") {
-    const rl = computeRadarLayout(spec, contentTop);
+    const rl = computeRadarLayout(spec, contentTop, fit);
     paintFitted(t, options, rl.bbox, (dt) => paintRadar(dt, rl, theme));
     return;
   }
   if (spec.type === "kpi") {
-    // like sequence (#388): lay the cards out in the region's size so the fit keeps them near full size
-    const fit = options.layoutFit ?? (options.region ? { w: options.region.w, h: options.region.h } : undefined);
     const kl = computeKpiLayout(spec, contentTop, theme, fit);
     paintFitted(t, options, kl.bbox, (dt) => paintKpi(dt, kl, theme));
     return;
