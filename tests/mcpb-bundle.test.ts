@@ -59,10 +59,16 @@ describe("buildMcpbManifest — a valid MCPB manifest per target", () => {
 });
 
 describe("mcpbFiles — what goes into the zip", () => {
-  it("darwin-arm64: manifest, icon, cli.cjs and the staged node", () => {
+  it("darwin-arm64: manifest, icon, cli.cjs, its fonts (#904) and the staged node", () => {
     expect(mcpbFiles("darwin-arm64")).toEqual([
       { from: "src-tauri/icons/icon.png", to: "icon.png" },
       { from: "dist/mcp/cli.cjs", to: "server/cli.cjs" },
+      { from: "public/fonts/NotoSansJP-Variable.ttf", to: "server/fonts/NotoSansJP-Variable.ttf" },
+      { from: "public/fonts/NotoSerifJP-Variable.ttf", to: "server/fonts/NotoSerifJP-Variable.ttf" },
+      { from: "public/fonts/OFL-NotoSansJP.txt", to: "server/fonts/OFL-NotoSansJP.txt" },
+      { from: "public/fonts/OFL-NotoSerifJP.txt", to: "server/fonts/OFL-NotoSerifJP.txt" },
+      { from: "node_modules/harfbuzzjs/dist/harfbuzz-subset.wasm", to: "server/fonts/harfbuzz-subset.wasm" },
+      { from: "node_modules/harfbuzzjs/LICENSE", to: "server/fonts/LICENSE-harfbuzzjs.txt" },
       { from: "src-tauri/binaries/node-aarch64-apple-darwin", to: "server/node" },
     ]);
   });
@@ -70,6 +76,12 @@ describe("mcpbFiles — what goes into the zip", () => {
     expect(mcpbFiles("win32-x64")).toEqual([
       { from: "src-tauri/icons/icon.png", to: "icon.png" },
       { from: "dist/mcp/cli.cjs", to: "server/cli.cjs" },
+      { from: "public/fonts/NotoSansJP-Variable.ttf", to: "server/fonts/NotoSansJP-Variable.ttf" },
+      { from: "public/fonts/NotoSerifJP-Variable.ttf", to: "server/fonts/NotoSerifJP-Variable.ttf" },
+      { from: "public/fonts/OFL-NotoSansJP.txt", to: "server/fonts/OFL-NotoSansJP.txt" },
+      { from: "public/fonts/OFL-NotoSerifJP.txt", to: "server/fonts/OFL-NotoSerifJP.txt" },
+      { from: "node_modules/harfbuzzjs/dist/harfbuzz-subset.wasm", to: "server/fonts/harfbuzz-subset.wasm" },
+      { from: "node_modules/harfbuzzjs/LICENSE", to: "server/fonts/LICENSE-harfbuzzjs.txt" },
       { from: "src-tauri/binaries/node-x86_64-pc-windows-msvc.exe", to: "server/node.exe" },
     ]);
   });

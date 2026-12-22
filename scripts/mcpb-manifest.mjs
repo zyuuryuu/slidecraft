@@ -19,6 +19,7 @@
 // No `--root` arg: --no-fs (base64) stays the default (#517 invariant). A user_config for the scope directory
 // would need an always-present arg, so it is left out rather than shipping an empty `--root`.
 
+import { MCP_FONT_ASSETS } from "./mcp-font-assets.mjs";
 import { nodeSidecarName } from "./node-sidecar.mjs";
 
 export const MCPB_MANIFEST_VERSION = "0.3";
@@ -59,6 +60,7 @@ export function mcpbFiles(target) {
   return [
     { from: "src-tauri/icons/icon.png", to: "icon.png" },
     { from: "dist/mcp/cli.cjs", to: "server/cli.cjs" },
+    ...MCP_FONT_ASSETS.map(({ from, to }) => ({ from, to: `server/${to}` })), // #904: beside cli.cjs
     { from: stagedNodePath(target), to: platform === "win32" ? "server/node.exe" : "server/node" },
   ];
 }
