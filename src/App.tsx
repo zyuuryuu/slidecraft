@@ -519,7 +519,8 @@ export default function App() {
                 <div className="flex-1 min-h-0 bg-void">
                   <SlideList deck={displayDeck} template={templateData} activeIndex={activeSlide} selected={selected} onSelect={selectSlide}
                     onDelete={handleDeleteSlide} onDuplicate={handleDuplicateSlide} onMove={handleMoveSlide} disabled={editLocked} flash={follow.flash}
-                    memos={slideMemos} onOpenMemo={(i) => { selectSlide(i); setShowAiPanel(true); }} />
+                    memos={slideMemos} onOpenMemo={(i) => { selectSlide(i); setShowAiPanel(true); }}
+                    memoDocId={collab.status === "connected" ? collabTabs.activeHostDocId : undefined} onAddMemo={aiLists.addMemo} />
                 </div>
               </>
             }

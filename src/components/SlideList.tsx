@@ -10,6 +10,8 @@ import type { TemplateData } from "../engine/template-loader";
 import { autoSelectLayout } from "../engine/template-loader";
 import { buildCatalog } from "../engine/template-catalog";
 import { SlideCard, SLIDE_W } from "./SlidePreview";
+import SlideMemoComposer from "./SlideMemoComposer";
+import { useMemoDraft } from "./useMemoDraft";
 
 const THUMB_SCALE = 15;
 const CARD_W = SLIDE_W * THUMB_SCALE; // thumbnail px width — sizes the insertion indicator to match
@@ -37,6 +39,10 @@ interface SlideListProps {
   memos?: ReadonlyMap<number, string[]>;
   /** The memo badge was clicked (App: select the slide + open the ✨ AI panel, where memos are read and removed). */
   onOpenMemo?: (index: number) => void;
+  /** #862: the host doc this list mirrors — a memo can be written from a thumbnail. undefined = a local / unconnected
+   *  deck the AI can't see → no memo button. Independent of `disabled`: the edit lock is about the slides, not memos. */
+  memoDocId?: string;
+  onAddMemo?: (index: number, text: string) => Promise<boolean>;
 }
 
 export default function SlideList({
@@ -52,9 +58,12 @@ export default function SlideList({
   flash,
   memos,
   onOpenMemo,
+  memoDocId,
+  onAddMemo,
 }: SlideListProps) {
   const { t } = useTranslation();
   const catalog = useMemo(() => (template ? buildCatalog(template) : undefined), [template]);
+  const memoDraft = useMemoDraft(memoDocId, deck);
   // Drag-reorder via POINTER events (NOT native HTML5 DnD — unreliable in the Tauri webviews: WebKitGTK
   // on Linux, WKWebView on macOS). `insIdx` = the 0..N INSERTION gap (PowerPoint-style: an indicator line
   // shows exactly where the slide lands, above/below the hovered slide's midpoint). The live drag lives
@@ -118,6 +127,17 @@ export default function SlideList({
     </div>
   );
 
+  const canMemo = !!memoDocId && !!onAddMemo;
+  const draft = canMemo ? memoDraft.draft : null;
+  const composer = draft && (
+    <SlideMemoComposer key="memo" draft={draft} width={CARD_W} onText={memoDraft.setText} onClose={memoDraft.close}
+      onSubmit={async (index, text) => {
+        const ok = await onAddMemo!(index, text);
+        if (ok) memoDraft.close(draft.id);
+        return ok;
+      }} />
+  );
+
   if (!deck || deck.slides.length === 0) {
     return (
       <div className="h-full flex items-center justify-center text-faint text-xs p-2">
@@ -130,7 +150,7 @@ export default function SlideList({
     // select-none: thumbnails aren't selectable text, so Shift/⌘-click multi-select
     // doesn't drag a blue text-selection highlight along with it.
     <div ref={listRef} className={`h-full overflow-auto p-2 flex flex-col gap-2 items-center select-none ${dragIdx !== null ? "cursor-grabbing" : ""}`}>
-      {deck.slides.map((slide, i) => {
+      {[...(draft?.index === null ? [composer] : []), ...deck.slides.flatMap((slide, i) => {
         // ALWAYS via autoSelectLayout — it honors a valid pinned name but degrades one this template
         // lacks to a real layout (else a canonical-pinned cover on an alien master = blank thumbnail).
         const layoutName = autoSelectLayout(slide, i, deck.slides.length, catalog);
@@ -138,7 +158,8 @@ export default function SlideList({
 
         const memo = memos?.get(i);
         const showOps = !disabled && (onDuplicate || onDelete);
-        return (
+        const hoverButton = "w-5 h-5 flex items-center justify-center rounded bg-surface/90 border border-edge text-fg2 hover:text-on-accent text-[11px] leading-none";
+        return [
           <Fragment key={i}>
             {showBar(i) && insertionBar}
             <div
@@ -166,25 +187,37 @@ export default function SlideList({
                 selected={selected?.has(i)}
                 onClick={(e) => onSelect(i, { shift: e.shiftKey, meta: e.metaKey || e.ctrlKey })}
               />
-              {showOps && (
+              {(showOps || canMemo) && (
                 // Per-slide hover controls — stopPropagation so a control click doesn't also select.
-                <div className="absolute top-1 right-1 flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                  {onDuplicate && (
+                <div className="absolute top-1 right-1 flex gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                  {canMemo && (
+                    <button
+                      type="button"
+                      data-testid="slide-memo-write"
+                      onClick={(e) => { e.stopPropagation(); memoDraft.open(i); }}
+                      title={t("slideList.memoWrite")}
+                      aria-label={t("slideList.memoWrite")}
+                      className={`${hoverButton} hover:bg-accent`}
+                    >
+                      💬
+                    </button>
+                  )}
+                  {showOps && onDuplicate && (
                     <button
                       type="button"
                       onClick={(e) => { e.stopPropagation(); onDuplicate(i); }}
                       title={t("slideList.duplicateSlide")}
-                      className="w-5 h-5 flex items-center justify-center rounded bg-surface/90 border border-edge text-fg2 hover:bg-accent hover:text-on-accent text-[11px] leading-none"
+                      className={`${hoverButton} hover:bg-accent`}
                     >
                       ⧉
                     </button>
                   )}
-                  {onDelete && (
+                  {showOps && onDelete && (
                     <button
                       type="button"
                       onClick={(e) => { e.stopPropagation(); onDelete(i); }}
                       title={t("slideList.deleteSlide")}
-                      className="w-5 h-5 flex items-center justify-center rounded bg-surface/90 border border-edge text-fg2 hover:bg-danger hover:text-on-accent text-[11px] leading-none"
+                      className={`${hoverButton} hover:bg-danger`}
                     >
                       🗑
                     </button>
@@ -209,9 +242,12 @@ export default function SlideList({
                 )}
               </div>
             </div>
-          </Fragment>
-        );
-      })}
+          </Fragment>,
+          // Outside the draggable card (selecting text must not start a slide drag), and a keyed sibling of the slides:
+          // when the AI inserts a slide the same field moves — a remount would steal the focus and lose the caret.
+          ...(draft?.index === i ? [composer] : []),
+        ];
+      })]}
       {showBar(slideCount) && insertionBar}
     </div>
   );

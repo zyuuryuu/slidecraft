@@ -629,7 +629,11 @@
     "dragToReorder": "ドラッグで並べ替え",
     "duplicateSlide": "このスライドを複製",
     "deleteSlide": "このスライドを削除",
-    "memoBadge": "AI への依頼メモ {{count}} 件"
+    "memoBadge": "AI への依頼メモ {{count}} 件",
+    "memoWrite": "AI への依頼メモを付ける",
+    "memoCancel": "やめる",
+    "memoSlideGone": "書いている間に元のスライド「{{title}}」が見つからなくなりました。付け直すスライドの 💬 を押すと、この文を引き継ぎます。",
+    "memoFailed": "メモを付けられませんでした。もう一度お試しください。"
   },
   "slideMdEditor": {
     "placeholder": "# 見出し\n> サブタイトル\n\n- 箇条書き\n- 箇条書き"
