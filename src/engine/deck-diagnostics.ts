@@ -21,6 +21,7 @@ import { IMAGE_MARKDOWN_RE, unrecognizedMetaKey, type SlideParseNotice } from ".
 import { sectionFooterFor } from "./deck-sections";
 import { arrangedLayout, arrangeIssues } from "./body-arrange-layout";
 import { visualOccupancy, visualCollisions, figureRegions, unboundVisuals, type VisualKind } from "./visual-placement";
+import { figureDrawRegion } from "./figure-draw-region";
 import { placedFigures } from "./figure-placement";
 import { tableOverflow } from "./table-fit"; // #436/#444: the SAME judgment the auto pick uses (R8)
 import { isBlankParagraphs, contentHead } from "./placeholder-binding";
@@ -253,10 +254,14 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
       // (diagramNodeShrink, R8). An unresolved region means export drops the figure — reported as
       // unbound / figure-dropped, not here.
       for (const r of regions) {
-        if (r.figure.kind !== "diagram" || r.solo || !r.ph) continue;
+        const region = r.figure.kind === "diagram" ? figureDrawRegion(r) : undefined;
+        if (r.figure.kind !== "diagram" || !region) continue;
         const spec = parseDiagramYaml(r.figure.yaml);
-        const shrink = spec && diagramNodeShrink(spec, r.ph.style);
+        const shrink = spec && diagramNodeShrink(spec, region);
         if (shrink) {
+          // #917: a solo figure moved into its frame — this is the size drawn, so it replaces the full-slide reading.
+          const full = r.solo ? issues.findIndex((x) => x.slideIndex === i && x.id === "diagram-node-shrink") : -1;
+          if (full >= 0) issues.splice(full, 1);
           issues.push({ slideIndex: i, title: slideTitle(slide), id: "diagram-node-shrink", level: RULE_LEVEL["diagram-node-shrink"], message: diagramNodeShrinkMessage(shrink, "枠"), levers: ["split"] });
         }
       }

@@ -11,9 +11,12 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import JSZip from "jszip";
 import { createHash } from "crypto";
-import { loadTemplate, type TemplateData } from "../src/engine/template-loader";
+import { autoSelectLayout, findLayout, loadTemplate, type TemplateData } from "../src/engine/template-loader";
 import { generatePptx } from "../src/engine/placeholder-filler";
 import { EMU_PER_INCH, nativeChartRect } from "../src/engine/pptx-native-chart";
+import { figureDrawRegion } from "../src/engine/figure-draw-region";
+import { buildCatalog } from "../src/engine/template-catalog";
+import { figureRegions } from "../src/engine/visual-placement";
 import { parseDiagramYaml } from "../src/engine/diagram-node-shrink";
 import { chartDeck, templateBytes } from "./native-chart-fixtures";
 
@@ -23,15 +26,17 @@ const text = (zip: JSZip, f: string) => zip.file(f)!.async("string");
 // Captured on main a6dd400 BEFORE #554 (the default path must not move by a byte).
 // #605 re-pinned slide1-4.xml: the diagram runs' <a:ea> moved from Calibri/Georgia to the template theme's
 // Jpan font (ＭＳ Ｐゴシック); every other byte — latin/cs typefaces included — is unchanged (part diff in the PR).
+// #917 re-pinned slide1-3.xml: these charts are larger than the body frame and are now fitted into it; only
+// positions, sizes, line widths and font sizes moved (part diff in the PR). slide4 did not move.
 const DEFAULT_GOLDEN: Record<string, string> = {
   "[Content_Types].xml": "dfacf6b5137abeab2d9fbb6a8de0f0a1f41f175e38850fa368c76c28d6af571a",
   "ppt/slides/_rels/slide1.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide2.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide3.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide4.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
-  "ppt/slides/slide1.xml": "81c66fd8668b171fadd75c6c6578b2ef294595fd396b91b00ac6aad06521d0b2",
-  "ppt/slides/slide2.xml": "8a70b8a5bbe6b6b6e8877c1970808104afd87d5af08a4d0afc93d837aee45caf",
-  "ppt/slides/slide3.xml": "faaeaf95626f24e2b34eae6e47f6af05a987b6f11b03df81d18ab910215e34dc",
+  "ppt/slides/slide1.xml": "04adbf471a5002e92eb19928fd2c19db03601efad4d734fcdc0f3d22af051a71",
+  "ppt/slides/slide2.xml": "f7f2e9181bcf458c8d888ca880d6a8e5141967e545dc57471ad5ad6a4f4b2d65",
+  "ppt/slides/slide3.xml": "60da2b82a491457fe32a1565622a3bcc61936d368d882e94a4885757c3a73d4e",
   "ppt/slides/slide4.xml": "5047c30a431c112d1e3901231265bcc4e97f879d2b185075ffc7c4f52c8fdcf5",
 };
 
@@ -123,7 +128,9 @@ describe("charts: \"native\" — pie / xychart / radar become native chart objec
     const slide = await text(zip, "ppt/slides/slide2.xml");
     const m = slide.match(/<p:graphicFrame>[\s\S]*?<a:off x="(\d+)" y="(\d+)"\/><a:ext cx="(\d+)" cy="(\d+)"\/>/)!;
     const yaml = chartDeck().slides[1].diagram!.yaml;
-    const r = nativeChartRect(parseDiagramYaml(yaml)!)!;
+    // #917: this chart is wider than the layout's body frame, so both forms are drawn inside the frame.
+    const [placed] = figureRegions(chartDeck().slides[1], findLayout(tpl, autoSelectLayout(chartDeck().slides[1], 1, chartDeck().slides.length, buildCatalog(tpl)))!.placeholders);
+    const r = nativeChartRect(parseDiagramYaml(yaml)!, figureDrawRegion(placed))!;
     expect([+m[1], +m[2], +m[3], +m[4]]).toEqual([r.x, r.y, r.w, r.h].map((v) => Math.round(v * EMU_PER_INCH)));
   });
 

@@ -30,6 +30,7 @@ import type { FigureMark, SlideIR, TableBlock } from "./slide-schema";
 import { tableCellRects, tableCellTextRects } from "./table-layout";
 import { inlinePlainText } from "./md-inline";
 import type { PlaceholderInfo } from "./template-loader";
+import { figureDrawRegion } from "./figure-draw-region";
 import { figureRegions, imageRect, drawnImage, SLIDE_IN } from "./visual-placement";
 import { MINOR_FONT_REF } from "./diagram-fonts";
 import { markLine } from "./figure-marks";
@@ -170,7 +171,7 @@ export function slideMarkLayers(slide: SlideIR, layoutPlaceholders: readonly Pla
     if (f.kind === "code" || !f.marks?.length) continue;
     if (f.kind === "diagram" || f.kind === "mermaid") {
       if (!r.solo && !r.ph) continue; // not drawn (figure-dropped reports it)
-      const d = diagramResolver(f, r.solo ? undefined : r.ph?.style);
+      const d = diagramResolver(f, figureDrawRegion(r));
       const slideBox = { x: 0, y: 0, ...SLIDE_IN };
       if ("missing" in d) {
         layers.push({ figureBox: slideBox, marks: f.marks.map((mark) => ({ mark, missing: d.missing, insideFigure: false })) });

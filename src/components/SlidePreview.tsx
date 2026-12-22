@@ -20,6 +20,7 @@ import { planFieldRescue, applyFieldRescue } from "../engine/field-rescue";
 import { FieldNoteLayer } from "./FieldNoteLayer";
 import { computeColumnWidthsEmu, computeNumericColumns, tableRowFloorEmu, TABLE_CELL, TABLE_CELL_IN } from "../engine/table-layout";
 import { tableHeaderColors } from "../engine/table-ooxml";
+import { figureDrawRegion } from "../engine/figure-draw-region";
 import { imagePlaceholder, imageRect, figureAt, figureRegions } from "../engine/visual-placement";
 import { isGroupedLayout, expandGroups, groupCellOverlay } from "../engine/group-binding";
 import { isGroupedSlide } from "../engine/slide-markers";
@@ -291,6 +292,11 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
   // it doesn't suppress any placeholder's content. Editing (diagram drag, image drag) stays on the
   // PRIMARY visual of its kind = the singular field the editors write (2nd+ = 段 3).
   const figAt = figureAt(slide, layoutPhs);
+  // The box each diagram is drawn in (the export's same judgment, #917); memoized so the overlays' own memos hold.
+  const figRegions = useMemo(
+    () => new Map([...figureAt(slide, layout?.placeholders ?? [])].map(([idx, r]) => [idx, figureDrawRegion(r)] as const)),
+    [slide, layout],
+  );
   const soloDiagram = figureRegions(slide, layoutPhs).find((r) => r.figure.kind === "diagram" && r.solo && !r.ph);
   const pxW = SLIDE_W * scale;
   const pxH = SLIDE_H * scale;
@@ -423,14 +429,14 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
         // Diagram: full-slide transparent SVG overlay (matches how the export
         // embeds diagram shapes at absolute slide coordinates).
         if (fig?.kind === "diagram") {
-          // Solo diagram (a lone one at ordinal 1) = full-slide; any other is confined to its
-          // placeholder box. The primary one is drag-editable (the overlay inverse-maps the region
+          // Solo diagram (a lone one at ordinal 1) = full-slide while that fits its body frame (#917); any
+          // other is confined to its placeholder box. The primary one is drag-editable (the overlay inverse-maps the region
           // transform for hit-testing).
           return (
             <DiagramSvgOverlay
               key={`diagram-${ph.idx}`}
               diagramYaml={fig.yaml} fonts={diagramFonts}
-              region={at!.solo ? undefined : { x: s.x, y: s.y, w: s.w, h: s.h }}
+              region={figRegions.get(ph.idx)}
               editable={at!.primary && !!onDiagramChange}
               onChange={at!.primary ? onDiagramChange : undefined}
             />
@@ -447,7 +453,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
               <DiagramSvgOverlay
                 key={`mmd-native-${ph.idx}`}
                 diagramYaml={diagramSpecToYaml(nativeSpec)} fonts={diagramFonts}
-                region={at!.solo ? undefined : { x: s.x, y: s.y, w: s.w, h: s.h }}
+                region={figRegions.get(ph.idx)}
                 editable={false}
               />
             );
