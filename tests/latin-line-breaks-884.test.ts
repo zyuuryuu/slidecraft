@@ -86,8 +86,8 @@ describe("a ```layout paragraph's lines", () => {
 
   it("breaks after a hyphen inside a word, not after a minus sign", () => {
     const em = faceAdvance("Arial")!;
-    expect(wrapToWidth("a very high-quality deck", 80, 10, em)).toEqual(["a very high-", "quality deck"]);
-    expect(wrapToWidth("the value is -5 now", 65, 10, em).join(" ")).toBe("the value is -5 now");
+    expect(wrapToWidth("a very high-quality deck", 80, 10, { em })).toEqual(["a very high-", "quality deck"]);
+    expect(wrapToWidth("the value is -5 now", 65, 10, { em }).join(" ")).toBe("the value is -5 now");
   });
 
   it("Japanese lines do not move, and an unknown typeface keeps the shared estimate", () => {

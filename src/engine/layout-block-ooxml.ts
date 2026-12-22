@@ -19,6 +19,12 @@ export function roundCustGeomLines(xml: string): string {
     sp.replace(/<a:ln w="(\d+)">([\s\S]*?)<\/a:ln>/, '<a:ln w="$1" cap="rnd">$2<a:round/></a:ln>'));
 }
 
+/** #928: state the paragraph settings the lines were estimated by, so an inherited default (a company template's
+ *  `hangingPunct="1"`) cannot wrap the text another way: Japanese line-break rules on, no break inside an English
+ *  word, punctuation not hung past the edge. */
+export const withLineBreakRules = (xml: string): string =>
+  xml.replace(/<a:pPr\b(?![^>]*\bhangingPunct=)([^>]*?)(\/?)>/g, '<a:pPr$1 eaLnBrk="1" latinLnBrk="0" hangingPunct="0"$2>');
+
 const EMU = (inches: number) => Math.round(inches * 914400);
 const escAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -44,6 +50,7 @@ export async function layoutBlockShapeXml(src: string, box: { x: number; y: numb
   const refs = new SchemeRefs(); // ADR-0044 D0: colours leave as theme references (#880)
   const r = await paintToShapeXmlWithImages((t) => { paintLayoutBlock(t, src, box, { ...opts, fonts, schemeRefs: refs }); });
   let xml = roundCustGeomLines(refs.apply(r.xml)).replace(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*?name="SlideCraftImage-(\d+)"[\s\S]*?<\/p:sp>/g, (_m, n: string) => picXml(Number(n), r.images[Number(n)]));
+  xml = withLineBreakRules(xml);
   if (fonts) xml = applyDiagramFonts(xml, fonts);
   return { xml, images: r.images.map((im) => im.src) };
 }
