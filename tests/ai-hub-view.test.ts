@@ -2,7 +2,7 @@
  * ai-hub-view.test.ts — ADR-0042 D2: ✨ AI パネル（1 枚・接続の状態で 3 つの顔）の見せ方の純粋な部分。
  */
 import { describe, it, expect } from "vitest";
-import { hubFace, groupChangeBatches, changeSummaryKey, cannedAsks, focusLine, type HubChange } from "../src/components/ai-hub-view";
+import { hubFace, groupChangeBatches, changeSummaryKey, cannedAsks, focusLine, memoBadges, type HubChange, type HubMemo } from "../src/components/ai-hub-view";
 
 const ch = (over: Partial<HubChange>): HubChange => ({
   changeId: "c", batchId: "b", tool: "set_slide_markdown", kind: "edit", at: "2026-12-19T06:00:00.000Z",
@@ -71,5 +71,16 @@ describe("focusLine（AI アプリに伝わっている選択）", () => {
   });
   it("AI と共有していない（手元の）資料なら、そう言う", () => {
     expect(focusLine({ hostDocId: undefined, activeSlide: 0, selected: new Set([0]) })).toEqual({ key: "aiHub.focus.local" });
+  });
+});
+
+describe("memoBadges（#862: サムネイルの印）", () => {
+  const memo = (o: Partial<HubMemo>): HubMemo => ({ memoId: "m", slideIndex: 0, slideTitle: "", text: "t", status: "open", ...o });
+  it("未完了のメモだけを、スライドごとに付けた順でまとめる。位置不明のメモはどのサムネイルにも付けない", () => {
+    const b = memoBadges([
+      memo({ slideIndex: 2, text: "a" }), memo({ slideIndex: 0, text: "b", status: "resolved" }),
+      memo({ slideIndex: null, text: "c" }), memo({ slideIndex: 2, text: "d" }),
+    ]);
+    expect([...b]).toEqual([[2, ["a", "d"]]]);
   });
 });

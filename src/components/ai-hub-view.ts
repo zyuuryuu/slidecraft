@@ -25,6 +25,16 @@ export interface HubMemo {
   resolution?: string;
 }
 
+/** サムネイル一覧の印（#862）: スライドの index → 未完了の依頼メモの本文（付けた順）。位置不明のメモは指す先が無いので含めない。 */
+export function memoBadges(memos: readonly HubMemo[]): Map<number, string[]> {
+  const map = new Map<number, string[]>();
+  for (const m of memos) {
+    if (m.status !== "open" || m.slideIndex === null) continue;
+    map.set(m.slideIndex, [...(map.get(m.slideIndex) ?? []), m.text]);
+  }
+  return map;
+}
+
 export type HubFace = "unavailable" | "connect" | "ready" | "changes";
 
 /** 3 つの顔（＋ブラウザ版）: 未接続 → 接続先を選ぶ、接続済みで変更なし → 頼み方、AI の変更あり → 変更の一覧。 */

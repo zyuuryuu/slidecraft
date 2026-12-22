@@ -11,6 +11,8 @@ import StatusBar from "./components/StatusBar";
 import LlmAssist from "./components/LlmAssist";
 import AiPanel from "./components/AiPanel";
 import AiHub from "./components/AiHub";
+import { useAiHostLists } from "./components/useAiHostLists";
+import { memoBadges } from "./components/ai-hub-view";
 import CollabApprovalDialog from "./components/CollabApprovalDialog";
 import { collabEditLocked } from "./components/collab-lock";
 import { useCollabTabs } from "./components/useCollabTabs";
@@ -265,6 +267,9 @@ export default function App() {
   const collabTabs = useCollabTabs({ collaborating, seedPending: collab.seedPending, docs, activeId, closeDoc, linkHostDoc,
     setActiveHostDoc: collab.setActiveHostDoc, notify, activeSlide, selected, reportFocus: collab.reportFocus }); // #847: "this slide" for the AI
   const editLocked = collabTabs.locked;
+  // ADR-0042 D2-D4 / #862: read once here — the ✨ AI panel and the thumbnail badges show the same lists.
+  const aiLists = useAiHostLists(collab.callHost, collabTabs.activeHostDocId, collab.status === "connected", deck);
+  const slideMemos = useMemo(() => memoBadges(aiLists.memos), [aiLists.memos]);
   useEffect(() => { hostDeckAppliedRef.current = collabTabs.onHostDeckApplied; }, [collabTabs.onHostDeckApplied]);
   const pendingApprovals = collab.approvals?.pending.length ?? 0; // #689: the band, the dialog and the 協働 status line
   // 📝 原稿 gate — shared by the toolbar button and the AI dock's no-slide hint (#690) so they never diverge.
@@ -513,7 +518,8 @@ export default function App() {
                 </div>
                 <div className="flex-1 min-h-0 bg-void">
                   <SlideList deck={displayDeck} template={templateData} activeIndex={activeSlide} selected={selected} onSelect={selectSlide}
-                    onDelete={handleDeleteSlide} onDuplicate={handleDuplicateSlide} onMove={handleMoveSlide} disabled={editLocked} flash={follow.flash} />
+                    onDelete={handleDeleteSlide} onDuplicate={handleDuplicateSlide} onMove={handleMoveSlide} disabled={editLocked} flash={follow.flash}
+                    memos={slideMemos} onOpenMemo={(i) => { selectSlide(i); setShowAiPanel(true); }} />
                 </div>
               </>
             }
@@ -571,7 +577,7 @@ export default function App() {
         </div>
         {showAiPanel && (
           <AiHub onClose={() => setShowAiPanel(false)} collab={collab} follow={follow} pendingApprovals={pendingApprovals} hostDocId={collabTabs.activeHostDocId}
-            activeSlide={activeSlide} selected={selected ?? new Set([activeSlide])} refreshKey={deck} onJump={(i) => { setActiveSlide(i); setSelected(new Set([i])); }}
+            activeSlide={activeSlide} selected={selected ?? new Set([activeSlide])} lists={aiLists} onJump={(i) => { setActiveSlide(i); setSelected(new Set([i])); }}
             assistKey={`${aiSeed?.ts ?? ""}/${aiSettingsTs ?? ""}`}>
           <AiPanel
             currentSlideMd={currentSlideMd}
