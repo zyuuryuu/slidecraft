@@ -60,8 +60,9 @@ SlideCraft（Apache-2.0）は以下の第三者コンポーネントを利用・
 ## 6. 同梱フォント（実行時 CJK サブセット化の元フォント）
 
 HTML export の実行時フォントサブセット化（#193／#115-b）向けに、`public/fonts/` へ以下の可変フォントを
-同梱する。デックの実使用文字だけを都度切り出して埋め込むための**元フォント**であり、アプリ本体はこの
-フルセットを直接配布しない（`public/fonts/CREDITS.md` に詳細）：
+同梱する。デックの実使用文字だけを都度切り出して埋め込むための**元フォント**であり、書き出した HTML に
+フルセットは入らない（`public/fonts/CREDITS.md` に詳細）。同梱の MCP サーバ用に、同じファイルを
+ライセンス全文と `harfbuzzjs` の wasm（MIT）とともに `cli.cjs` の隣の `fonts/` にも置く（#904）：
 
 - **NotoSansJP-Variable.ttf**（Noto Sans JP、`wght` 100–900 の可変フォント）— © Google / Adobe
   （Source Han Sans 系譜）— **SIL Open Font License 1.1**。ライセンス全文は

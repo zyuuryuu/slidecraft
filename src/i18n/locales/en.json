@@ -628,7 +628,8 @@
   "slideList": {
     "dragToReorder": "Drag to reorder",
     "duplicateSlide": "Duplicate this slide",
-    "deleteSlide": "Delete this slide"
+    "deleteSlide": "Delete this slide",
+    "memoBadge": "Notes for the AI: {{count}}"
   },
   "slideMdEditor": {
     "placeholder": "# Heading\n> Subtitle\n\n- Bullet\n- Bullet"

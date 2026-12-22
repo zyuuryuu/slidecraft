@@ -628,7 +628,8 @@
   "slideList": {
     "dragToReorder": "ドラッグで並べ替え",
     "duplicateSlide": "このスライドを複製",
-    "deleteSlide": "このスライドを削除"
+    "deleteSlide": "このスライドを削除",
+    "memoBadge": "AI への依頼メモ {{count}} 件"
   },
   "slideMdEditor": {
     "placeholder": "# 見出し\n> サブタイトル\n\n- 箇条書き\n- 箇条書き"

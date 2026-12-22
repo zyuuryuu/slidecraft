@@ -62,7 +62,9 @@ See `public/templates/slide/CREDITS.md` (e.g., `lrk-slides-velis_CC0.pptx` = "lr
 
 For runtime CJK font subsetting in HTML export (#193 / #115-b), the following variable fonts are
 bundled under `public/fonts/`. They are the **source** fonts a deck's actually-used glyphs are cut
-from — the app never distributes the full font sets directly (see `public/fonts/CREDITS.md`):
+from — an exported HTML never contains the full sets (see `public/fonts/CREDITS.md`). For the bundled
+MCP server the same files, with their license texts and the `harfbuzzjs` wasm (MIT), also ship in
+`fonts/` beside `cli.cjs` (#904):
 
 - **NotoSansJP-Variable.ttf** (Noto Sans JP, a variable font spanning `wght` 100–900) — © Google /
   Adobe (Source Han Sans lineage) — **SIL Open Font License 1.1**. Full license text in

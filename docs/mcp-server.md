@@ -397,7 +397,9 @@ use_template({id:"file:tech-report.potx"})    → {slideCount, diagnostics, cont
 - **PDF（`export_pdf`・GUI の「📕 PDF」）も同じブラウザ・同じ閉じ込めで作る**（`src/mcp/pdf-print.ts`）。印刷する HTML は
   `about:blank` に流し込むので `file://` の権限を持たず、手元のファイルを PDF に取り込めない。ページのスクリプトも動かさない。
   GUI は「🌐 HTML」と同じ HTML を同梱の `cli.cjs --print-pdf` に渡す（印刷の実装は 1 つ）。
-- 埋め込みフォントのおかげで **CJK デッキでも文字化けしない**。返りは image content（PNG base64）＝tool-only
+- 埋め込みフォントのおかげで **CJK デッキでも文字化けしない**。フォントは配布版（アプリ同梱・`.mcpb`）では
+  `cli.cjs`／`host.cjs` の隣の `fonts/`、リポジトリから起動したときは `public/fonts` を使う（#904。別の場所の
+  フォントを使うときは環境変数 `SLIDECRAFT_FONT_DIR`）。返りは image content（PNG base64）＝tool-only
   （バイナリ resource はクライアント互換が薄いため `deck://` ミラーは持たない・ADR-0008）。
 
 ---

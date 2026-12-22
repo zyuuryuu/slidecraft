@@ -18,6 +18,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { join, dirname, basename } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { MCP_FONT_ASSETS } from "../scripts/mcp-font-assets.mjs";
 import { nodeSidecarName, bundleConfigArgs, BUNDLE_OVERLAY, LINUX_BUNDLE_OVERLAY } from "../scripts/node-sidecar.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -221,6 +222,8 @@ describe.skipIf(skipPosix || !hasDpkg)("verify-deb-launcher.mjs — rejects /usr
     writeFileSync(join(pkg, "DEBIAN/control"), "Package: slide-craft\nVersion: 0.0.0\nArchitecture: amd64\nMaintainer: t\nDescription: t\n");
     mkdirSync(join(pkg, `usr/lib/${productName}`), { recursive: true });
     copyFileSync(cliCjs, join(pkg, `usr/lib/${productName}/cli.cjs`));
+    mkdirSync(join(pkg, `usr/lib/${productName}/fonts`));
+    for (const a of MCP_FONT_ASSETS) writeFileSync(join(pkg, `usr/lib/${productName}`, a.to), "font"); // #904
     for (const s of sidecars) writeFakeNode(join(pkg, "usr/bin", s));
     installLauncher(join(pkg, "usr/bin/slidecraft-mcp"));
     const deb = join(tmp, `${name}.deb`);

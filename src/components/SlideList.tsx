@@ -33,6 +33,10 @@ interface SlideListProps {
   disabled?: boolean;
   /** #407: slides the AI just changed — briefly ringed, and the first is scrolled into view. */
   flash?: ReadonlySet<number>;
+  /** #862: slides with open request memos for the AI → their texts (ai-hub-view.ts memoBadges). */
+  memos?: ReadonlyMap<number, string[]>;
+  /** The memo badge was clicked (App: select the slide + open the ✨ AI panel, where memos are read and removed). */
+  onOpenMemo?: (index: number) => void;
 }
 
 export default function SlideList({
@@ -46,6 +50,8 @@ export default function SlideList({
   onMove,
   disabled,
   flash,
+  memos,
+  onOpenMemo,
 }: SlideListProps) {
   const { t } = useTranslation();
   const catalog = useMemo(() => (template ? buildCatalog(template) : undefined), [template]);
@@ -130,6 +136,7 @@ export default function SlideList({
         const layoutName = autoSelectLayout(slide, i, deck.slides.length, catalog);
         const layout = template ? findSlideLayout(template, slide, layoutName) : undefined; // #855: arranged
 
+        const memo = memos?.get(i);
         const showOps = !disabled && (onDuplicate || onDelete);
         return (
           <Fragment key={i}>
@@ -185,7 +192,22 @@ export default function SlideList({
                 </div>
               )}
               </div>
-              <span className="text-[10px] text-faint mt-0.5">{i + 1}</span>
+              <div className="relative mt-0.5 flex">
+                <span className="text-[10px] text-faint">{i + 1}</span>
+                {memo && (
+                  // Beside the number, not on the thumbnail: a corner badge hides the start of the title.
+                  <button
+                    type="button"
+                    data-testid="slide-memo-badge"
+                    onClick={(e) => { e.stopPropagation(); onOpenMemo?.(i); }}
+                    title={memo.map((m) => `・${m}`).join("\n")}
+                    aria-label={t("slideList.memoBadge", { count: memo.length })}
+                    className="absolute left-full top-1/2 -translate-y-1/2 ml-1.5 h-4 px-1 flex items-center gap-0.5 rounded bg-surface border border-accent text-fg2 hover:bg-accent hover:text-on-accent text-[10px] leading-none"
+                  >
+                    💬{memo.length > 1 && <span className="tabular-nums">{memo.length}</span>}
+                  </button>
+                )}
+              </div>
             </div>
           </Fragment>
         );

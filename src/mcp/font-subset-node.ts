@@ -9,14 +9,18 @@
  *
  * How: the SAME harfbuzz calls as the HTML export (font-subset-core, R8). Only the wasm loading differs:
  * the esbuild bundle has no Vite `?init`, and the page assembly is synchronous, so the wasm file is read
- * from disk and instantiated synchronously (it has no imports). It is resolved like the font sources —
- * from the working directory's node_modules, then from this module's own location — and is NOT inlined
- * into cli.cjs/host.cjs (≈ 0.9MB of base64 against a ~40KB bundle-size headroom). Anywhere it can't be
- * found the caller embeds no font at all (never the unsubsetted one), and the CSS fallback stack renders.
+ * from disk and instantiated synchronously (it has no imports), NOT inlined into cli.cjs/host.cjs
+ * (≈ 0.9MB of base64 against the bundle-size cap).
+ *
+ * Where (#904): a shipped server (app resources / .mcpb) carries the fonts and the wasm in `fonts/` beside
+ * cli.cjs/host.cjs (scripts/mcp-font-assets.mjs), so that directory is looked at first and the working
+ * directory never matters there. In a dev checkout it does not exist: the repo's public/fonts and
+ * node_modules are used. Anywhere they can't be found the caller embeds no font at all (never the
+ * unsubsetted one), and the CSS fallback stack renders.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { subsetWithHarfbuzz, type HbExports } from "../components/font-subset-core";
 import { embedFallbackFamily, type CjkClass } from "../engine/font-stack";
 import { cjkClassesForTemplate } from "../engine/cjk-class";
@@ -27,10 +31,18 @@ import type { TemplateData } from "../engine/template-loader";
 
 const WASM_SPECIFIER = "harfbuzzjs/dist/harfbuzz-subset.wasm";
 
+/** `fonts/` beside the running bundle (#904). null in the ESM dev build, which has no __filename. */
+function shippedFontsDir(): string | null {
+  return typeof __filename === "string" ? join(dirname(__filename), "fonts") : null;
+}
+
 /** undefined = not tried yet; null = tried and unavailable (cached so a missing wasm costs one lookup). */
 let hb: HbExports | null | undefined;
 
 function resolveWasmPath(): string | null {
+  const shippedDir = shippedFontsDir();
+  const shipped = shippedDir && join(shippedDir, basename(WASM_SPECIFIER));
+  if (shipped && existsSync(shipped)) return shipped;
   const bases = [join(process.cwd(), "noop.js")];
   if (typeof __filename === "string") bases.push(__filename);
   for (const base of bases) {
@@ -89,10 +101,11 @@ function subsetFontForText(fontPath: string, sourceFont: () => Uint8Array, text:
 // ── The page's @font-face faces (slide-raster's single-slide page and contact sheet) ──
 
 /** The bundled variable-font source's path on disk (the Node sidecar has no fetch()-able asset server).
- *  SLIDECRAFT_FONT_DIR overrides; default is the repo/app `public/fonts`. null = not found. */
+ *  SLIDECRAFT_FONT_DIR overrides; then the shipped `fonts/` beside the bundle, then the repo's
+ *  `public/fonts`. null = not found. */
 function fontSourcePath(cjkClass: CjkClass, env: NodeJS.ProcessEnv): string | null {
   const { assetPath } = resolveFontSubsetSource(cjkClass, false);
-  const dirs = [env["SLIDECRAFT_FONT_DIR"], join(process.cwd(), "public", "fonts")].filter((d): d is string => !!d);
+  const dirs = [env["SLIDECRAFT_FONT_DIR"], shippedFontsDir(), join(process.cwd(), "public", "fonts")].filter((d): d is string => !!d);
   for (const dir of dirs) {
     const p = join(dir, basename(assetPath));
     if (existsSync(p)) return p;

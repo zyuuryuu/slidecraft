@@ -28,6 +28,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { join, dirname, basename } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { MCP_FONT_ASSETS } from "../scripts/mcp-font-assets.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
@@ -435,13 +436,15 @@ describe.skipIf(skipPosix || !hasDpkg)("verify-deb-launcher.mjs — inspects a .
   });
 
   /** Build a minimal .deb with the Tauri Linux layout (real cli.cjs, a `node` that is this Node). */
-  function buildDeb(name: string, opts: { launcher: boolean }): string {
+  function buildDeb(name: string, opts: { launcher: boolean; dropFont?: string }): string {
     const pkg = join(tmp, name);
     mkdirSync(join(pkg, "DEBIAN"), { recursive: true });
     writeFileSync(join(pkg, "DEBIAN/control"), "Package: slide-craft\nVersion: 0.0.0\nArchitecture: amd64\nMaintainer: t\nDescription: t\n");
     mkdirSync(join(pkg, "usr/bin"), { recursive: true });
     mkdirSync(join(pkg, `usr/lib/${productName}`), { recursive: true });
     copyFileSync(cliCjs, join(pkg, `usr/lib/${productName}/cli.cjs`));
+    mkdirSync(join(pkg, `usr/lib/${productName}/fonts`));
+    for (const a of MCP_FONT_ASSETS.filter((f) => f.to !== opts.dropFont)) writeFileSync(join(pkg, `usr/lib/${productName}`, a.to), "font"); // #904
     writeFakeNode(join(pkg, "usr/bin/slidecraft-node")); // #527: never usr/bin/node
     if (opts.launcher) installLauncher(join(pkg, "usr/bin/slidecraft-mcp"));
     const deb = join(tmp, `${name}.deb`);
@@ -463,6 +466,13 @@ describe.skipIf(skipPosix || !hasDpkg)("verify-deb-launcher.mjs — inspects a .
     const r = spawnSync(process.execPath, [verifier, deb], { encoding: "utf8" });
     expect(r.status).not.toBe(0);
     expect(r.stderr).toMatch(/usr\/bin\/slidecraft-mcp/);
+  });
+
+  it("#904: fails loudly on a .deb that lacks a font asset beside cli.cjs", () => {
+    const deb = buildDeb("no-wasm", { launcher: true, dropFont: "fonts/harfbuzz-subset.wasm" });
+    const r = spawnSync(process.execPath, [verifier, deb], { encoding: "utf8" });
+    expect(r.status).not.toBe(0);
+    expect(r.stderr).toMatch(/fonts\/harfbuzz-subset\.wasm missing/);
   });
 });
 
