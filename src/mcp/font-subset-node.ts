@@ -77,11 +77,11 @@ const CACHE_MAX = 8;
 /** `sourceFont` (read from `fontPath`) cut down to the glyphs of `text`, variable axes kept (one face
  *  covers every weight, as the unsubsetted embed did). null when harfbuzz is unavailable or fails —
  *  the caller then embeds nothing (do-no-harm; never the multi-MB source). */
-function subsetFontForText(fontPath: string, sourceFont: () => Uint8Array, text: string): Uint8Array | null {
+function subsetFontForText(fontPath: string, sourceFont: () => Uint8Array, text: string, wght?: number): Uint8Array | null {
   const h = loadHarfbuzzSync();
   if (!h) return null;
   const chars = [...new Set(text)].sort().join("");
-  const key = `${fontPath}\u0000${chars}`;
+  const key = `${fontPath}\u0000${wght ?? "variable"}\u0000${chars}`;
   const hit = cache.get(key);
   if (hit) {
     cache.delete(key); // refresh LRU order
@@ -89,7 +89,7 @@ function subsetFontForText(fontPath: string, sourceFont: () => Uint8Array, text:
     return hit;
   }
   try {
-    const subset = subsetWithHarfbuzz(h, sourceFont(), chars);
+    const subset = subsetWithHarfbuzz(h, sourceFont(), chars, { wght });
     cache.set(key, subset);
     if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value as string);
     return subset;
@@ -114,30 +114,36 @@ function fontSourcePath(cjkClass: CjkClass, env: NodeJS.ProcessEnv): string | nu
 }
 
 /** #833: the variable font subset to `text`, ONE face covering all weights (weightRange), same glyphs as
- *  the export's subsets. No source / no harfbuzz / unreadable → null (the fallback stack renders). */
-function loadFontFace(cjkClass: CjkClass, text: string, env: NodeJS.ProcessEnv): EmbeddedFontFace | null {
+ *  the export's subsets. With `wght`: that one weight, static. No source / no harfbuzz / unreadable → null (the fallback stack renders). */
+function loadFontFace(cjkClass: CjkClass, text: string, env: NodeJS.ProcessEnv, wght?: 400 | 700): EmbeddedFontFace | null {
   const path = fontSourcePath(cjkClass, env);
   if (!path) return null;
   try {
-    const subset = subsetFontForText(path, () => readFileSync(path), text);
+    const subset = subsetFontForText(path, () => readFileSync(path), text, wght);
     if (!subset) return null;
-    return { family: embedFallbackFamily(cjkClass), weight: 400, weightRange: "100 900", ttfBase64: Buffer.from(subset).toString("base64") };
+    const ttfBase64 = Buffer.from(subset).toString("base64");
+    const family = embedFallbackFamily(cjkClass);
+    return wght ? { family, weight: wght, ttfBase64 } : { family, weight: 400, weightRange: "100 900", ttfBase64 };
   } catch {
     return null; // unreadable source
   }
 }
 
 /** Faces for a page whose slide markup is `bodies`. The subset text is the markup itself: every character
- *  the page draws (runs, SVG labels, master texts, footers) is in it. No CJK in it → nothing to embed. */
-export function embeddedFontsFor(bodies: string[], template: TemplateData, env: NodeJS.ProcessEnv): EmbeddedFontFace[] {
+ *  the page draws (runs, SVG labels, master texts, footers) is in it. No CJK in it → nothing to embed.
+ *  `staticWeights`: Regular and Bold as separate static faces, like the HTML export's — for the PDF, where Chrome turns a
+ *  variable font into Type 3 (glyph drawings) but keeps a static one as a real TrueType font. */
+export function embeddedFontsFor(bodies: string[], template: TemplateData, env: NodeJS.ProcessEnv, staticWeights = false): EmbeddedFontFace[] {
   const text = bodies.join("");
   if (!deckHasCjkText(text)) return [];
   // #573: the ONE resolve→classify entry (R8) — the same class the painter's font-family asks for.
   const classes = cjkClassesForTemplate(template);
   const faces: EmbeddedFontFace[] = [];
   for (const c of classes) {
-    const f = loadFontFace(c, text, env);
-    if (f) faces.push(f);
+    for (const wght of staticWeights ? ([400, 700] as const) : [undefined]) {
+      const f = loadFontFace(c, text, env, wght);
+      if (f) faces.push(f);
+    }
   }
   return faces;
 }

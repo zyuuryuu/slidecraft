@@ -71,12 +71,13 @@ Your working state can be saved as a `.slidecraft` project file and resumed late
 
 ## Export
 
-A finished deck can be written out in two formats. Choose based on your use case.
+A finished deck can be written out in three formats. Choose based on your use case.
 
 | Format | Best suited for |
 |---|---|
 | **PPTX** | Opening and touching up in PowerPoint / internal distribution or submission |
-| **Standalone HTML** | Presenting straight from the browser / sharing via a single link / print handouts |
+| **PDF** | Sending by mail or chat / printing / looking the same on every device |
+| **Standalone HTML** | Presenting straight from the browser / sharing via a single link |
 
 ### PPTX (PowerPoint)
 
@@ -86,6 +87,12 @@ Exports as `.pptx`. The key point is that **diagrams and tables are exported as 
 - The 12 `diagram` types, plus convertible `mermaid` (class / state / ER / mindmap), become native shapes.
 - Images (data URIs) are decoded and embedded as media.
 - [Speaker notes](/en/guide/markdown-authoring#speaker-notes-note) written with `<!-- note -->` land in PowerPoint's **native notes pane**. Slides without notes get no notes part at all, so a deck without notes exports exactly as before.
+
+### PDF
+
+**📁 File → 📕 PDF** saves a `.pdf`. **One slide is one page**, and it looks the same as the preview. The text is not an image, so it can be selected, searched and copied. [Speaker notes](/en/guide/markdown-authoring#speaker-notes-note) are not included.
+
+The PDF is made in the background by the **Google Chrome or Microsoft Edge** already on your computer (SlideCraft neither bundles nor downloads a browser, and nothing goes out to the network). Windows comes with Edge. If a Mac has neither, SlideCraft tells you so; in that case export the HTML and save it as a PDF from your browser's print dialog.
 
 ### Standalone HTML
 

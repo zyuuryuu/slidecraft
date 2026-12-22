@@ -40,10 +40,11 @@ import { materializeDerivedSlides, sectionFooterFor } from "../engine/deck-secti
 import { assembleSlidePage, assembleContactSheetPage } from "../engine/html-shell";
 import { type Session, requireLoaded, assertIndex } from "./session";
 import { GuardError } from "./guard-errors";
+import { confinedBrowserArgs } from "./browser-confine";
 import { embeddedFontsFor } from "./font-subset-node";
 
 /** px-per-inch, same reference scale as the HTML export (deck-html-export). */
-const SCALE = 96;
+export const SCALE = 96;
 /** Screenshot viewport: the 13.33×7.5in slide at 96dpi, rounded up to whole pixels. */
 export const RASTER_W = 1280;
 export const RASTER_H = 720;
@@ -261,29 +262,14 @@ export async function rasterizeHtml(
   const pngPath = join(work, "slide.png");
   writeFileSync(pagePath, html, "utf8");
   const args = [
-    "--headless",
+    ...confinedBrowserArgs(join(work, "profile"), env),
     `--screenshot=${pngPath}`,
     `--window-size=${opts.width ?? RASTER_W},${opts.height ?? RASTER_H}`,
-    "--hide-scrollbars",
-    "--disable-gpu",
-    "--disable-dev-shm-usage",
-    "--disable-extensions",
-    "--disable-sync",
-    "--disable-background-networking",
-    "--no-first-run",
-    "--no-default-browser-check",
-    `--user-data-dir=${join(work, "profile")}`,
-    // Network kill-switch: every HTTP(S)/WS request is forced through a proxy on a closed local
-    // port (covers direct-IP URLs), and DNS resolves nothing (belt & suspenders). file:// and
-    // data: — all the page needs — bypass proxies by definition.
-    "--proxy-server=http://127.0.0.1:9",
-    "--host-resolver-rules=MAP * ~NOTFOUND",
     // Deterministic settle for the data:-URI fonts/images before the shot, and force every
     // compositor stage so the screenshot can never capture a partially painted frame (CI's
     // chrome produced a text-less shot without it).
     "--virtual-time-budget=10000",
     "--run-all-compositor-stages-before-draw",
-    ...(env["SLIDECRAFT_BROWSER_NO_SANDBOX"] === "1" ? ["--no-sandbox"] : []),
     pathToFileURL(pagePath).href,
   ];
   try {
@@ -323,12 +309,12 @@ export interface SlideImage {
 }
 
 /** Browser absence is a modeled, GUIDING error (screenshots are optional; the server keeps working
- *  without them) — ONE wording for get_slide_image and get_deck_image. */
+ *  without them) — ONE wording for get_slide_image, get_deck_image and export_pdf. */
 export function requireBrowser(env: NodeJS.ProcessEnv): string {
   const found = findBrowser(env);
   if (!found) {
     throw new GuardError(
-      "スクリーンショット用の Chromium 系ブラウザが見つかりません。Google Chrome / Microsoft Edge をインストールするか、環境変数 SLIDECRAFT_BROWSER に実行ファイルのパスを指定してください（このツールは任意機能です — 他のツールはブラウザなしで動作します）。",
+      "画像と PDF を作るための Chromium 系ブラウザが見つかりません。Google Chrome / Microsoft Edge をインストールするか、環境変数 SLIDECRAFT_BROWSER に実行ファイルのパスを指定してください（このツールは任意機能です — 他のツールはブラウザなしで動作します）。",
       "browser-not-found",
     );
   }

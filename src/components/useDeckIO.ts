@@ -9,6 +9,7 @@ import { useState, useCallback } from "react";
 import i18n from "../i18n";
 import { pickTextFile, pickBinaryFile, saveBinaryFile, saveTextFile } from "../ipc/commands";
 import { renderDeckToPptxBytes } from "./deck-export";
+import { printHtmlAsPdf } from "../ipc/print-pdf";
 import { renderDeckToHtml } from "./deck-html-export";
 import type { Transition } from "../engine/html-shell";
 import { deckMarkdown, deckMarkdownForTemplate } from "./deck-markdown";
@@ -76,6 +77,22 @@ export function useDeckIO({ mdText, deck, templateData, catalog, parseMdText, se
     await saveTextFile(html, `${base}.html`, ["html"], "HTML");
   }, [deck, templateData, filePath]);
 
+  // Export a PDF: the 🌐 HTML document (its print CSS = one slide per page), printed by the user's own Chrome/Edge.
+  const handleExportPdf = useCallback(async () => {
+    if (!deck || !templateData) return;
+    setGenerating(true);
+    try {
+      const base = (filePath ?? "slides").replace(/\.[^./\\]+$/, "");
+      const result = await printHtmlAsPdf(await renderDeckToHtml(deck, templateData, { title: base }));
+      if (result.kind === "pdf") await saveBinaryFile(result.bytes, `${base}.pdf`, ["pdf"], "PDF");
+      else if (result.kind === "noBrowser") setParseError(i18n.t("deckIo.pdfNoBrowser"));
+    } catch (e) {
+      setParseError(i18n.t("deckIo.pdfFailed", { error: e instanceof Error ? e.message : String(e) }));
+    } finally {
+      setGenerating(false);
+    }
+  }, [deck, templateData, filePath, setParseError]);
+
   // Save the PROJECT — deck + template in one self-contained .scft (reopen losslessly).
   const handleSaveProject = useCallback(async () => {
     if (!deck || !templateData) return;
@@ -121,5 +138,5 @@ export function useDeckIO({ mdText, deck, templateData, catalog, parseMdText, se
     }
   }, [openProjectBytes, setParseError]);
 
-  return { generating, handleOpen, handleSave, handleGenerate, handleExportHtml, handleSaveProject, handleOpenProject, handleOpenProjectFile };
+  return { generating, handleOpen, handleSave, handleGenerate, handleExportHtml, handleExportPdf, handleSaveProject, handleOpenProject, handleOpenProjectFile };
 }
