@@ -5,7 +5,13 @@
     "resources": {
       "../dist/mcp/host.cjs": "host.cjs",
       "../dist/mcp/cli.cjs": "cli.cjs",
-      "../scripts/slidecraft-mcp.cmd": "slidecraft-mcp.cmd"
+      "../scripts/slidecraft-mcp.cmd": "slidecraft-mcp.cmd",
+      "../public/fonts/NotoSansJP-Variable.ttf": "fonts/NotoSansJP-Variable.ttf",
+      "../public/fonts/NotoSerifJP-Variable.ttf": "fonts/NotoSerifJP-Variable.ttf",
+      "../public/fonts/OFL-NotoSansJP.txt": "fonts/OFL-NotoSansJP.txt",
+      "../public/fonts/OFL-NotoSerifJP.txt": "fonts/OFL-NotoSerifJP.txt",
+      "../node_modules/harfbuzzjs/dist/harfbuzz-subset.wasm": "fonts/harfbuzz-subset.wasm",
+      "../node_modules/harfbuzzjs/LICENSE": "fonts/LICENSE-harfbuzzjs.txt"
     },
     "macOS": {
       "signingIdentity": "-",

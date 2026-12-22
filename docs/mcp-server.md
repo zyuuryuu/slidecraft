@@ -393,7 +393,9 @@ use_template({id:"file:tech-report.potx"})    → {slideCount, diagnostics, cont
 - **閉じ込め**：使い捨てプロファイル・拡張/sync オフ・**ネット遮断**（外部リクエストが飛ばないことをテストで担保）。
   サンドボックス既定 ON（root コンテナ向けに `SLIDECRAFT_BROWSER_NO_SANDBOX=1` の明示 opt-out）。ページ側 CSP で
   JS ゼロ（`script-src 'none'`）。
-- 埋め込みフォントのおかげで **CJK デッキでも文字化けしない**。返りは image content（PNG base64）＝tool-only
+- 埋め込みフォントのおかげで **CJK デッキでも文字化けしない**。フォントは配布版（アプリ同梱・`.mcpb`）では
+  `cli.cjs`／`host.cjs` の隣の `fonts/`、リポジトリから起動したときは `public/fonts` を使う（#904。別の場所の
+  フォントを使うときは環境変数 `SLIDECRAFT_FONT_DIR`）。返りは image content（PNG base64）＝tool-only
   （バイナリ resource はクライアント互換が薄いため `deck://` ミラーは持たない・ADR-0008）。
 
 ---

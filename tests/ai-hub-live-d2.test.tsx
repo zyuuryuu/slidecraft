@@ -12,6 +12,10 @@ import { readFileSync } from "fs";
 import { resolve } from "path";
 import i18n from "../src/i18n";
 import AiHub from "../src/components/AiHub";
+import SlideList from "../src/components/SlideList";
+import { memoBadges } from "../src/components/ai-hub-view";
+import { useAiHostLists } from "../src/components/useAiHostLists";
+import { parseMd } from "../src/engine/md-parser";
 import { createCollabHost, type CollabHost } from "../src/mcp/host";
 import { CollabClient } from "../src/ipc/collab-client";
 import type { useCollab } from "../src/components/useCollab";
@@ -50,16 +54,37 @@ async function settle() {
   for (let i = 0; i < 20; i++) await act(async () => new Promise((r) => setTimeout(r, 25)));
 }
 
-function mount(refreshKey: unknown, root: Root) {
-  return act(async () =>
-    root.render(
-      <AiHub onClose={noop} collab={fakeCollab()} follow={{ enabled: true, setEnabled: noop }} pendingApprovals={0} hostDocId={docId}
-        activeSlide={2} selected={new Set([2])} refreshKey={refreshKey} onJump={noop}>
-        <div data-testid="in-app-ai" />
-      </AiHub>,
-    ),
+const collab = fakeCollab();
+const thumbs = parseMd("# 表紙\n\n---\n\n# 現状\n\n- a\n\n---\n\n# 課題\n\n- b");
+const memoOpened: number[] = [];
+
+/** App と同じ配線: 一覧は 1 つだけ読み、✨ AI パネルとサムネイル一覧の両方に渡す。 */
+function Wired({ refreshKey, tabDocId, panel }: { refreshKey: unknown; tabDocId: string | undefined; panel: boolean }) {
+  const lists = useAiHostLists(collab.callHost, tabDocId, true, refreshKey);
+  return (
+    <>
+      <SlideList deck={thumbs} template={null} activeIndex={0} onSelect={noop} memos={memoBadges(lists.memos)} onOpenMemo={(i) => memoOpened.push(i)} />
+      {panel && (
+        <AiHub onClose={noop} collab={collab} follow={{ enabled: true, setEnabled: noop }} pendingApprovals={0} hostDocId={tabDocId}
+          activeSlide={2} selected={new Set([2])} lists={lists} onJump={noop}>
+          <div data-testid="in-app-ai" />
+        </AiHub>
+      )}
+    </>
   );
 }
+
+function mount(refreshKey: unknown, root: Root, opts: { tabDocId?: string | undefined; panel?: boolean } = {}) {
+  const tabDocId = "tabDocId" in opts ? opts.tabDocId : docId;
+  return act(async () => root.render(<Wired refreshKey={refreshKey} tabDocId={tabDocId} panel={opts.panel ?? true} />));
+}
+
+/** 印の付いたサムネイル: [スライドの index, 読み上げの文言]。 */
+const badges = () =>
+  [...document.querySelectorAll<HTMLButtonElement>('[data-testid="slide-memo-badge"]')].map((b) => [
+    Number(b.closest<HTMLElement>("[data-slide-idx]")?.dataset.slideIdx),
+    b.getAttribute("aria-label"),
+  ]);
 
 const byTestId = (id: string) => document.querySelector(`[data-testid="${id}"]`);
 const buttons = (label: string) => [...document.querySelectorAll("button")].filter((b) => b.textContent?.trim() === label);
@@ -115,4 +140,37 @@ describe("ADR-0042 D2: 本物の協働ホストにつないだ ✨ AI パネル"
     if (process.env.AIHUB_DUMP) (await import("fs")).writeFileSync(process.env.AIHUB_DUMP, el.innerHTML);
     await act(async () => root.unmount());
   });
+
+  it("依頼メモのあるスライドのサムネイルに印が出る（パネルを閉じていても）→ 押すと開く合図 → AI が完了にすると消える", async () => {
+    const { memos: before } = await gui.callTool<{ memos: Array<{ memoId: string }> }>("list_request_memos", { docId, includeResolved: true });
+    for (const m of before) await gui.callTool("remove_request_memo", { memoId: m.memoId });
+    await gui.callTool("add_request_memo", { docId, index: 1, text: "数字を大きく" });
+    await gui.callTool("add_request_memo", { docId, index: 1, text: "表にしたい" });
+    const el = document.createElement("div");
+    document.body.appendChild(el);
+    const root = createRoot(el);
+    await mount(0, root, { panel: false });
+    await settle();
+    expect(badges()).toEqual([[1, "AI への依頼メモ 2 件"]]);
+    const badge = byTestId("slide-memo-badge") as HTMLButtonElement;
+    expect(badge.title).toContain("数字を大きく");
+    expect(badge.title).toContain("表にしたい");
+    await act(async () => badge.click());
+    expect(memoOpened).toEqual([1]);
+
+    // AI に共有していない手元のタブへ切り替えた描画で、前の文書の印を 1 度も見せない。戻れば出る。
+    await mount(0, root, { panel: false, tabDocId: undefined });
+    expect(badges()).toEqual([]);
+    await mount(0, root, { panel: false });
+    await settle();
+    expect(badges()).toHaveLength(1);
+
+    // deck は変わらない（refreshKey 同じ）完了でも、表示中の読み直しで消える
+    const { memos } = await ai.callTool<{ memos: Array<{ memoId: string }> }>("list_request_memos", { docId });
+    for (const m of memos) await ai.callTool("resolve_request_memo", { memoId: m.memoId });
+    await act(async () => new Promise((r) => setTimeout(r, 5200)));
+    await settle();
+    expect(badges()).toEqual([]);
+    await act(async () => root.unmount());
+  }, 15000);
 });

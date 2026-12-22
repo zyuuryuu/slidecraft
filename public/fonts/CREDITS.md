@@ -8,6 +8,10 @@ gothic/mincho-classified CJK font a template names in `<a:ea>` (font-stack.ts / 
 named font itself is never reproduced (its own EULA may forbid that); these are the substitute
 SlideCraft has redistribution rights to.
 
+The app installers and the `.mcpb` also carry these files, with the license texts, in `fonts/` beside the
+bundled MCP server, which subsets them the same way for the slide pages it returns (#904,
+`scripts/mcp-font-assets.mjs`).
+
 - **NotoSansJP-Variable.ttf** — Noto Sans JP, a variable font (`wght` axis 100–900). Gothic
   (sans-serif) design. © Google / Adobe (Source Han Sans lineage). **SIL Open Font License 1.1** —
   full text in `OFL-NotoSansJP.txt`.
