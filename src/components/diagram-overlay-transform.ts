@@ -12,6 +12,7 @@ import { computeLayout } from "../engine/layout-engine";
 import { fitTransform } from "../engine/draw-target";
 import type { SvgRenderOptions } from "../engine/svg-writer";
 import type { DiagramFonts } from "../engine/diagram-fonts";
+import { figureTheme } from "../engine/figure-backdrop";
 
 type Box = { x: number; y: number; w: number; h: number };
 export type Transform = { scale: number; offsetX: number; offsetY: number };
@@ -33,9 +34,9 @@ export function overlayBaseTransform(spec: DiagramSpec, region: Box | undefined)
 }
 
 /** SVG options for the overlay. `committed` is the spec the fixed transform is taken from (the spec before the live
- *  drag draft); it defaults to `spec`. */
-export function overlaySvgOptions(spec: DiagramSpec, region: Box | undefined, fonts?: DiagramFonts, committed: DiagramSpec = spec): SvgRenderOptions {
-  const base = { transparent: true, omitTitle: true, fonts };
+ *  drag draft); it defaults to `spec`. `backdrop`: the colour behind the figure (figureBackdrop, #874). */
+export function overlaySvgOptions(spec: DiagramSpec, region: Box | undefined, fonts?: DiagramFonts, committed: DiagramSpec = spec, backdrop?: string): SvgRenderOptions {
+  const base = { transparent: true, omitTitle: true, fonts, theme: figureTheme(backdrop) };
   if (!region) return base;
   if (computeLayout(committed).length === 0) return { ...base, region }; // nothing to drag: fit like the export
   return { ...base, transform: overlayBaseTransform(committed, region) };
