@@ -250,8 +250,8 @@ export function figureRegions(slide: SlideIR, layoutPlaceholders: readonly Place
  *
  * It OBSERVES the same resolution the renderers use (figureRegions), so it cannot disagree with what
  * export/preview actually draw. Two deliberate non-drops:
- *   - a SOLO diagram (a lone one at ordinal 1) fills the whole slide by design — it needs no region,
- *     so a region-less layout is not a drop for it;
+ *   - a SOLO diagram (a lone one at ordinal 1) is drawn on the whole slide when there is no body frame to
+ *     keep it in (figure-draw-region.ts, #917) — it needs no region, so a region-less layout is not a drop for it;
  *   - a BEHIND image is a backmost layer with its own fallback box, not a bound region.
  * Scope is BINDING: a visual that fails to render for another reason (e.g. a mermaid block with no
  * rasterized svgCache) is not a binding drop and isn't reported here. Pure (R2).

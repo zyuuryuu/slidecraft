@@ -18,6 +18,7 @@ import type { SlideIR, ImageBlock, ImageRect, TableBlock } from "./slide-schema"
 import { DiagramSpecSchema, type DiagramSpec } from "./schema";
 import type { PlaceholderInfo } from "./template-loader";
 import { figureRegions, figureAt, imagePlaceholder, imageRect, drawnImage, type FigureRegion } from "./visual-placement";
+import { figureDrawRegion } from "./figure-draw-region";
 import { imageCaption, imageCaptionShapeXml, imageDescrAttr } from "./image-caption";
 import { paintToShapeXml } from "./pptx-writer";
 import { paintDiagram } from "./diagram-painter";
@@ -37,7 +38,8 @@ export interface SlideMedia {
 }
 
 /** A diagram to paint as shapes / a native chart: a ```diagram, or a ```mermaid whose type has a native
- *  DiagramSpec form (exported as editable shapes, matching the preview). `region` undefined = solo. */
+ *  DiagramSpec form (exported as editable shapes, matching the preview). `region` undefined = drawn at its full-slide
+ *  coordinates (figureDrawRegion). */
 export interface DiagramDraw { yaml: string; region?: Box }
 
 export interface SlideFigurePlan {
@@ -79,7 +81,7 @@ export function planSlideFigures(slide: SlideIR, layoutPhs: readonly Placeholder
 
   for (const r of regions) {
     const f = r.figure;
-    const region = r.solo ? undefined : r.ph?.style;
+    const region = figureDrawRegion(r); // undefined = full slide (#917: a solo figure that fits its frame)
     const drawn = r.solo || !!r.ph; // a region-bound visual without a region is not drawn (unboundVisuals)
     if (f.kind === "diagram") {
       if (drawn) plan.diagrams.push({ yaml: f.yaml, region });

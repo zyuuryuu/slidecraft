@@ -186,7 +186,8 @@ async function buildSlideXml(
     id = r.next;
   }
 
-  // Diagram shapes: a solo diagram (a lone one at ordinal 1) fills the slide; any other is confined to its
+  // Diagram shapes: a solo diagram (a lone one at ordinal 1) fills the slide unless it leaves its body
+  // frame (figureDrawRegion, #917); any other is confined to its
   // placeholder region so it doesn't cover the bullets or the other figures. A region-bound figure whose
   // region does NOT resolve is not in the plan (DROPPED and reported by unboundVisuals / figure-dropped)
   // rather than falling through to the solo/full-slide path: silently re-homing it would paint the figure
