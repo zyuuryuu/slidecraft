@@ -29,6 +29,7 @@ import { renderPaintToSvg } from "../engine/svg-writer";
 import { materializeDerivedSlides, sectionFooterFor } from "../engine/deck-sections";
 import { cjkFontFamily } from "../engine/font-stack";
 import { diagramFontsFor } from "../engine/diagram-fonts";
+import { figureBackdrop } from "../engine/figure-backdrop";
 import { isLayoutBlock } from "../engine/layout-block-parse";
 import { paintLayoutBlock } from "../engine/layout-block-paint";
 import { cjkClassForStyle } from "../engine/cjk-class";
@@ -307,6 +308,9 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
   });
   const behindRect = slide.image?.behind ? imageRect(slide.image, imagePlaceholder(layoutPhs, slide.image.placeholderIdx)) : undefined;
 
+  const backdropOf = (frame?: ImageRect) => // #874: the colour behind a figure, by the export's rule
+    figureBackdrop({ masterBgColor, masterBackgroundImage, masterBackgroundGradient, masterDecorations }, layout, frame, behindRect);
+
   // Background = the LAYOUT's own <p:bg> fill if it declares one (a full-bleed cover panel — solid
   // color, brand IMAGE, or GRADIENT), else the master's. A <p:bg> is exactly one fill, so a layout
   // that declares ANY background overrides the master's entirely (native slide→layout inheritance).
@@ -412,7 +416,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
       {soloDiagram?.figure.kind === "diagram" && (
         <DiagramSvgOverlay
           key="diagram-solo"
-          diagramYaml={soloDiagram.figure.yaml} fonts={diagramFonts}
+          diagramYaml={soloDiagram.figure.yaml} fonts={diagramFonts} backdrop={backdropOf()}
           editable={!!onDiagramChange}
           onChange={onDiagramChange}
         />
@@ -436,7 +440,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
             <DiagramSvgOverlay
               key={`diagram-${ph.idx}`}
               diagramYaml={fig.yaml} fonts={diagramFonts}
-              region={figRegions.get(ph.idx)}
+              region={figRegions.get(ph.idx)} backdrop={backdropOf(s)}
               editable={at!.primary && !!onDiagramChange}
               onChange={at!.primary ? onDiagramChange : undefined}
             />
@@ -453,7 +457,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
               <DiagramSvgOverlay
                 key={`mmd-native-${ph.idx}`}
                 diagramYaml={diagramSpecToYaml(nativeSpec)} fonts={diagramFonts}
-                region={figRegions.get(ph.idx)}
+                region={figRegions.get(ph.idx)} backdrop={backdropOf(s)}
                 editable={false}
               />
             );

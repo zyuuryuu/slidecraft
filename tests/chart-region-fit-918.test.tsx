@@ -7,6 +7,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SlideCard } from "../src/components/SlidePreview";
+import { figureBackdrop } from "../src/engine/figure-backdrop";
 import { overlaySvgOptions } from "../src/components/diagram-overlay-transform";
 import { DiagramSpecSchema, type DiagramSpec } from "../src/engine/schema";
 import { loadYaml } from "../src/engine/yaml-io";
@@ -123,7 +124,7 @@ describe("#918 deck-03's charts on every bundled template, preview and PPTX alik
       const spec = DiagramSpecSchema.parse(loadYaml(fig.yaml));
       expect(["xychart", "radar"]).toContain(spec.type);
       expect(minPt(draw(spec, fig.region).texts)).toBeGreaterThanOrEqual(LEGIBLE_LABEL_PT);
-      const svg = renderDiagramToSvg(spec, overlaySvgOptions(spec, fig.region));
+      const svg = renderDiagramToSvg(spec, overlaySvgOptions(spec, fig.region, undefined, spec, figureBackdrop(tpl, layout, fig.frame)));
       const html = renderToStaticMarkup(
         <SlideCard slide={slide} slideIndex={0} totalSlides={1} layout={layout} masterBgColor={tpl.masterBgColor}
           masterDecorations={tpl.masterDecorations} masterStaticTexts={tpl.masterStaticTexts} scale={96} exportMode />);

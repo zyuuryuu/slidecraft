@@ -28,7 +28,7 @@ import { nativeChartPartsForYaml, writeNativeChart, maxChartNumber, XLSX_CT, CHA
 import { tableGraphicFrameXml, tableHeaderColors, type TableHeaderColors } from "./table-ooxml";
 import { notesSlideXml, notesSlideRels, notesMasterXml, notesMasterRels, NOTES_SLIDE_CT, NOTES_MASTER_CT, NOTES_FIRST_LINK_RID } from "./notes-ooxml";
 import { materializeDerivedSlides, sectionFooterFor } from "./deck-sections";
-import { midnightExecutive } from "./theme";
+import { figureBackdrop, figureTheme, type MasterPage } from "./figure-backdrop";
 import { diagramFontsFor, withLatinFonts, applyDiagramFonts, type DiagramFonts } from "./diagram-fonts";
 import { slideMarkLayers, paintMarks } from "./figure-marks-layout";
 import { isLayoutBlock, layoutBlockShapeXml, imageRidToken } from "./layout-block-ooxml";
@@ -94,7 +94,7 @@ async function buildSlideXml(
   sectionFooterText: string | null = null,
   charts: ChartsMode = "shapes", // #554: "native" → pie/xychart/radar as a native chart (else shapes)
   fonts?: DiagramFonts, // #605: the template's diagram typefaces (diagramFontsFor) — else Midnight's
-  page?: { themeColors: Record<string, string>; masterBg: string }, // #824 spike: a ```layout block's colours
+  page?: MasterPage & { themeColors: Record<string, string> }, // the template: a ```layout block's colours (#824), what lies behind a figure (#874)
   tableHead?: TableHeaderColors, // #869: table header colors from the template theme (tableHeaderColors)
 ): Promise<{ xml: string; media: SlideMedia[]; linkRels: string; charts: { parts: NativeChartParts; relId: string }[]; figures: ("native" | "shapes")[] }> {
   // Bind content to placeholders BY ROLE (not idx) via the SHARED binding — the SAME function the
@@ -133,7 +133,7 @@ async function buildSlideXml(
     // A code/log block FILLS its body placeholder with monospace text (the placeholder's own
     // lstStyle supplies the monospace font / code-box styling — we only swap the text).
     if (occ?.kind === "code" && isLayoutBlock(occ)) { // #824 spike: a ```layout block → native shapes in this box
-      const lb = await layoutBlockShapeXml(occ.content, ph.style, { basePt: ph.style.fontSize, themeColors: page?.themeColors, pageBg: layout.background ?? page?.masterBg }, fonts);
+      const lb = await layoutBlockShapeXml(occ.content, ph.style, { basePt: ph.style.fontSize, themeColors: page?.themeColors, pageBg: layout.background ?? page?.masterBgColor }, fonts);
       let lbXml = lb.xml;
       lb.images.forEach((src, k) => { // #856: its pictures become this slide's media (rIdLayoutN — no clash with rId2..)
         const rId = `rIdLayout${fig.media.length + 1}`;
@@ -195,9 +195,10 @@ async function buildSlideXml(
   const chartParts: { parts: NativeChartParts; relId: string }[] = [];
   const figures: ("native" | "shapes")[] = [];
   for (const d of fig.diagrams) {
-    const chart = charts === "native" ? await nativeChartPartsForYaml(d.yaml, fonts ? withLatinFonts(midnightExecutive(), fonts) : midnightExecutive(), d.region) : null;
+    const theme = figureTheme(page && figureBackdrop(page, layout, d.frame, fig.behind?.box));
+    const chart = charts === "native" ? await nativeChartPartsForYaml(d.yaml, fonts ? withLatinFonts(theme, fonts) : theme, d.region) : null;
     const relId = chartParts.length === 0 ? CHART_REL_ID : `${CHART_REL_ID}${chartParts.length + 1}`;
-    const diagramShapes = chart ? chart.frameXml.replace(`r:id="${CHART_REL_ID}"`, `r:id="${relId}"`) : await extractDiagramShapes(d.yaml, d.region, fonts);
+    const diagramShapes = chart ? chart.frameXml.replace(`r:id="${CHART_REL_ID}"`, `r:id="${relId}"`) : await extractDiagramShapes(d.yaml, d.region, fonts, theme);
     if (chart) chartParts.push({ parts: chart, relId });
     figures.push(chart ? "native" : "shapes");
     // Re-number shape IDs (incl. nestShapeXml's <p:grpSp> 7000-range ids) in ONE document-order pass.
@@ -372,7 +373,7 @@ export async function generatePptx(
     }
 
     // Build slide XML
-    const built = await buildSlideXml(layout, slide, sectionFooterFor(deck, i), opts.charts, diagramFontsFor(template.themeFonts), { themeColors: template.themeColors, masterBg: template.masterBgColor }, tableHeaderColors(template.themeColors));
+    const built = await buildSlideXml(layout, slide, sectionFooterFor(deck, i), opts.charts, diagramFontsFor(template.themeFonts), template, tableHeaderColors(template.themeColors));
     const slideXml = built.xml;
     for (const f of built.figures) opts.onFigure?.(f);
     let linkRels = built.linkRels;

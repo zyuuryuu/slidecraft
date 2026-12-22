@@ -23,6 +23,8 @@ type OverlayProps = {
   region?: { x: number; y: number; w: number; h: number };
   /** #605: the template's diagram typefaces (diagramFontsFor) — the same rule as the PPTX export. */
   fonts?: DiagramFonts;
+  /** #874: the colour behind the figure (figureBackdrop) — the same rule as the PPTX export. */
+  backdrop?: string;
 };
 
 /**
@@ -48,7 +50,7 @@ export default function DiagramSvgOverlay(props: OverlayProps) {
 // the export embeds them. No more divergent Mermaid layout for diagrams.
 type Override = { x?: number; y?: number; w?: number; h?: number };
 
-function FlowDiagramOverlay({ diagramYaml, editable = false, onChange, region, fonts }: OverlayProps) {
+function FlowDiagramOverlay({ diagramYaml, editable = false, onChange, region, fonts, backdrop }: OverlayProps) {
   const { t } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
   const moveRef = useRef<{ id: string; offX: number; offY: number } | null>(null);
@@ -100,8 +102,8 @@ function FlowDiagramOverlay({ diagramYaml, editable = false, onChange, region, f
   const baseTf = useMemo(() => (spec ? overlayBaseTransform(spec, region) : { scale: 1, offsetX: 0, offsetY: 0 }), [spec, region]);
 
   const svg = useMemo(
-    () => (draftSpec && spec ? renderDiagramToSvg(draftSpec, overlaySvgOptions(draftSpec, region, fonts, spec)) : ""),
-    [draftSpec, spec, region, fonts],
+    () => (draftSpec && spec ? renderDiagramToSvg(draftSpec, overlaySvgOptions(draftSpec, region, fonts, spec, backdrop)) : ""),
+    [draftSpec, spec, region, fonts, backdrop],
   );
 
   // Live positions (incl. draft) used to place selection handles.

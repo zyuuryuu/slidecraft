@@ -23,7 +23,7 @@ import { imageCaption, imageCaptionShapeXml, imageDescrAttr } from "./image-capt
 import { paintToShapeXml } from "./pptx-writer";
 import { paintDiagram } from "./diagram-painter";
 import { mermaidToDiagramSpec, diagramSpecToYaml } from "./mermaid-to-diagram";
-import { midnightExecutive } from "./theme";
+import type { ThemeConfig } from "./theme";
 import { applyDiagramFonts, withFontRefs, type DiagramFonts } from "./diagram-fonts";
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -39,8 +39,8 @@ export interface SlideMedia {
 
 /** A diagram to paint as shapes / a native chart: a ```diagram, or a ```mermaid whose type has a native
  *  DiagramSpec form (exported as editable shapes, matching the preview). `region` undefined = drawn at its full-slide
- *  coordinates (figureDrawRegion). */
-export interface DiagramDraw { yaml: string; region?: Box }
+ *  coordinates (figureDrawRegion). `frame` = the placeholder it stands for (what lies behind it, #874). */
+export interface DiagramDraw { yaml: string; region?: Box; frame?: Box }
 
 export interface SlideFigurePlan {
   /** placeholder idx → the visual drawn there (the placeholder shape is skipped, or filled for code). */
@@ -84,11 +84,11 @@ export function planSlideFigures(slide: SlideIR, layoutPhs: readonly Placeholder
     const region = figureDrawRegion(r); // undefined = full slide (#917: a solo figure that fits its frame)
     const drawn = r.solo || !!r.ph; // a region-bound visual without a region is not drawn (unboundVisuals)
     if (f.kind === "diagram") {
-      if (drawn) plan.diagrams.push({ yaml: f.yaml, region });
+      if (drawn) plan.diagrams.push({ yaml: f.yaml, region, frame: r.ph?.style });
     } else if (f.kind === "mermaid") {
       const native = mermaidToDiagramSpec(f.mermaid);
       if (native) {
-        if (drawn) plan.diagrams.push({ yaml: diagramSpecToYaml(native), region });
+        if (drawn) plan.diagrams.push({ yaml: diagramSpecToYaml(native), region, frame: r.ph?.style });
       } else if (f.svgCache && r.ph) {
         const k = plan.mermaidPics.length;
         plan.mermaidPics.push({ box: r.ph.style, rId: mermaidRId(k) });
@@ -155,15 +155,16 @@ export function imageWithCaptionXml(shapeId: number, img: SlideFigurePlan["image
  *  bar so it doesn't duplicate / overlap the slide's title placeholder. When `region` is given (a diagram
  *  beside body text or another figure), the shapes are confined to that placeholder box. The shapes are
  *  nested into PowerPoint sub-groups (figure = one object; node/edge = grabbable parts). `fonts` (#605): the
- *  template's typefaces — painted as theme references, then written as latin / ea names (diagram-fonts.ts). */
-export async function extractDiagramShapes(diagramYaml: string, region?: Box, fonts?: DiagramFonts): Promise<string> {
+ *  template's typefaces — painted as theme references, then written as latin / ea names (diagram-fonts.ts).
+ *  `base`: the theme for the colour behind the figure (figureTheme, #874). */
+export async function extractDiagramShapes(diagramYaml: string, region: Box | undefined, fonts: DiagramFonts | undefined, base: ThemeConfig): Promise<string> {
   const data = loadYaml(diagramYaml);
   const result = DiagramSpecSchema.safeParse(data);
   if (!result.success) {
     throw new Error("Invalid diagram YAML: " + result.error.issues[0]?.message);
   }
   const spec: DiagramSpec = result.data;
-  if (!fonts) return paintToShapeXml((t) => paintDiagram(t, spec, { theme: midnightExecutive(), omitTitle: true, region }));
-  const theme = withFontRefs(midnightExecutive());
+  if (!fonts) return paintToShapeXml((t) => paintDiagram(t, spec, { theme: base, omitTitle: true, region }));
+  const theme = withFontRefs(base);
   return applyDiagramFonts(await paintToShapeXml((t) => paintDiagram(t, spec, { theme, omitTitle: true, region })), fonts);
 }
