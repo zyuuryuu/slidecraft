@@ -9,7 +9,7 @@
 
 import { DiagramSpecSchema, type DiagramSpec } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
-import type { DrawTarget } from "./draw-target";
+import { chartLayoutSize, estTextWidth, type DrawTarget } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 
 // Distinct series colours (bars + lines share the palette by series index).
@@ -103,13 +103,45 @@ export interface XychartLayout {
   bars: { x: number; y: number; w: number; h: number; color: string }[];
   polylines: { pts: { x: number; y: number }[]; color: string }[];
   xlabels: { x: number; label: string }[];
-  legend: { color: string; label: string; kind: "bar" | "line" }[];
+  legend: { x: number; y: number; color: string; label: string; kind: "bar" | "line" }[];
   title?: string;
+  titleY: number;
   ylabel: string;
   bbox: { minX: number; minY: number; maxX: number; maxY: number };
 }
 
-export function computeXychartLayout(spec: DiagramSpec, contentTop: number): XychartLayout {
+/** Bounds around the plot (inches): tick labels on the left, a margin on the right. */
+const LEFT = 0.85;
+const RIGHT = 0.25;
+const LEGEND_PITCH = 1.7;
+const LEGEND_ROW = 0.3;
+/** Smallest plot height a region chart is laid out with: up to 6 tick labels stay apart. */
+const MIN_PLOT_H = 1.0;
+
+/** #918: the frame of a chart laid out in a region of size `fit`: as wide as the region, wider only when the category
+ *  names would run into each other. The axis name gets a row of its own under the title (a narrow chart's centred
+ *  title would reach it), and the legend wraps into rows. */
+function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h: number }) {
+  const cats = spec.xychart?.categories ?? [];
+  const items = (spec.xychart?.series.length ?? 0) > 1 ? spec.xychart!.series.length : 0;
+  const perRow = (w: number) => Math.max(1, Math.floor((w - LEFT - RIGHT) / LEGEND_PITCH));
+  const bottom = (w: number) => (items ? 0.32 + Math.ceil(items / perRow(w)) * LEGEND_ROW : 0.35);
+  const titleH = (spec.title ? 0.4 : 0.08) + (spec.xychart?.ylabel ? 0.22 : 0);
+  const slot = Math.max(0, ...cats.map((c) => Math.min(1.4, estTextWidth(c, 9) / 72))) + 0.08;
+  const minW = Math.max(LEFT + RIGHT + slot * Math.max(1, cats.length), LEFT + RIGHT + LEGEND_PITCH);
+  const min = { w: minW, h: 0.05 + titleH + MIN_PLOT_H + bottom(Math.max(minW, fit.w)) };
+  const { w, h } = chartLayoutSize(fit, min, computeXychartLayout(spec, contentTop).bbox);
+  const minX = 0.1;
+  return {
+    x0: minX + LEFT, x1: minX + w - RIGHT, yTop: contentTop + titleH, yBot: contentTop - 0.05 + h - bottom(w),
+    titleY: contentTop - 0.02, perRow: perRow(w),
+    bbox: { minX, minY: contentTop - 0.05, maxX: minX + w, maxY: contentTop - 0.05 + h },
+  };
+}
+
+/** @param fit the region the chart will be fitted into (inches). Given → laid out in that size, so the text stays
+ *    near full size (#918). Omitted → the full-slide layout, unchanged. */
+export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?: { w: number; h: number }): XychartLayout {
   const x = spec.xychart;
   const cats = x?.categories ?? [];
   const series = x?.series ?? [];
@@ -127,10 +159,11 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number): Xyc
   const blockH = Math.min(avail, 5.0);
   const top = contentTop + Math.max(0, (avail - blockH) / 2);
 
-  const x0 = 0.95;
-  const x1 = SLIDE_W - 0.45;
-  const yTop = top + titleH;
-  const yBot = top + blockH - 0.42 - legendH; // leave room for x labels + legend
+  const frame = fit && regionFrame(spec, contentTop, fit);
+  const x0 = frame?.x0 ?? 0.95;
+  const x1 = frame?.x1 ?? SLIDE_W - 0.45;
+  const yTop = frame?.yTop ?? top + titleH;
+  const yBot = frame?.yBot ?? top + blockH - 0.42 - legendH; // leave room for x labels + legend
   const yToPix = (v: number) => yBot - ((v - ymin) / (ymax - ymin)) * (yBot - yTop);
 
   // y ticks
@@ -163,14 +196,15 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number): Xyc
       pts: o.s.values.map((val, i) => ({ x: x0 + (i + 0.5) * slotW, y: yToPix(Math.max(ymin, Math.min(ymax, val))) })),
     }));
 
-  const legend: XychartLayout["legend"] = series.length > 1
-    ? series.map((s, gi) => ({ color: SERIES_COLORS[gi % SERIES_COLORS.length], label: s.name || `${s.kind} ${gi + 1}`, kind: s.kind }))
-    : [];
   const legendY = yBot + 0.32;
+  const perRow = frame?.perRow ?? Infinity;
+  const legend: XychartLayout["legend"] = series.length > 1
+    ? series.map((s, gi) => ({ x: x0 + (gi % perRow) * LEGEND_PITCH, y: legendY + Math.floor(gi / perRow) * LEGEND_ROW, color: SERIES_COLORS[gi % SERIES_COLORS.length], label: s.name || `${s.kind} ${gi + 1}`, kind: s.kind }))
+    : [];
 
   return {
-    x0, x1, yTop, yBot, yticks, bars, polylines, xlabels, legend, title: spec.title, ylabel: x?.ylabel ?? "",
-    bbox: { minX: 0.1, minY: top - 0.05, maxX: SLIDE_W - 0.2, maxY: (legend.length ? legendY + 0.3 : yBot + 0.35) },
+    x0, x1, yTop, yBot, yticks, bars, polylines, xlabels, legend, title: spec.title, titleY: frame?.titleY ?? yTop - 0.42, ylabel: x?.ylabel ?? "",
+    bbox: frame?.bbox ?? { minX: 0.1, minY: top - 0.05, maxX: SLIDE_W - 0.2, maxY: (legend.length ? legendY + 0.3 : yBot + 0.35) },
   };
 }
 
@@ -181,7 +215,7 @@ export function paintXychart(dt: DrawTarget, lay: XychartLayout, theme: ThemeCon
 
   if (lay.title) {
     dt.text([{ text: lay.title, fontSize: 13, fontFace: fonts.heading, color: ink, bold: true }],
-      { x: lay.x0 - 0.4, y: lay.yTop - 0.42, w: lay.x1 - lay.x0 + 0.4, h: 0.36 }, { align: "center", valign: "middle", shrink: true });
+      { x: lay.x0 - 0.4, y: lay.titleY, w: lay.x1 - lay.x0 + 0.4, h: 0.36 }, { align: "center", valign: "middle", shrink: true });
   }
 
   // y gridlines + labels
@@ -221,9 +255,8 @@ export function paintXychart(dt: DrawTarget, lay: XychartLayout, theme: ThemeCon
   }
 
   // legend (multi-series only)
-  lay.legend.forEach((lg, i) => {
-    const lx = lay.x0 + i * 1.7;
-    const ly = lay.yBot + 0.32;
+  lay.legend.forEach((lg) => {
+    const { x: lx, y: ly } = lg;
     dt.beginGroup();
     if (lg.kind === "bar") {
       dt.shape("rect", { x: lx, y: ly + 0.04, w: 0.2, h: 0.16 }, { fill: lg.color, line: { color: lg.color, width: 0 } });
