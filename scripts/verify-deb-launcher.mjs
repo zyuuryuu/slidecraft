@@ -9,7 +9,8 @@
 //   1. usr/bin/slidecraft-mcp exists and is executable (the PATH launcher),
 //   2. usr/bin/slidecraft-node (bundled Node sidecar) and usr/lib/<productName>/cli.cjs (bundled MCP
 //      server) exist, and usr/bin/node does NOT (#527: that path belongs to the distro `nodejs` package —
-//      shipping it makes dpkg/rpm refuse the install next to a system Node),
+//      shipping it makes dpkg/rpm refuse the install next to a system Node), and the fonts + wasm the
+//      server embeds in slide pages sit in fonts/ beside cli.cjs (#904),
 //   3. the launcher, run from the extracted tree with NO system Node, answers an MCP `initialize`
 //      request over stdio with serverInfo.name === "slidecraft" — i.e. the relative path resolution in
 //      scripts/slidecraft-mcp holds for the layout Tauri actually produced.
@@ -20,6 +21,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { join, resolve, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { MCP_FONT_ASSETS } from "./mcp-font-assets.mjs";
 import { nodeSidecarName } from "./node-sidecar.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -131,6 +133,8 @@ for (const arg of args) {
       ["PATH launcher", launcher, true],
       ["bundled node sidecar", node, true],
       ["bundled MCP server", cli, false],
+      // #904: the fonts + wasm the server embeds in slide pages, beside cli.cjs.
+      ...MCP_FONT_ASSETS.map((f) => [`MCP font asset ${f.to}`, join(dirname(cli), f.to), false]),
     ]) {
       if (!existsSync(p)) {
         fail(`${label} missing: ${p.replace(root, "")}`);

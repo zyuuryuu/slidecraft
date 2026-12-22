@@ -185,7 +185,7 @@ describe("MCP CLI bundling — the bundled server actually runs standalone", () 
     // Before #833 the page embedded the WHOLE Noto Sans JP variable font (~9.6MB → ~12.8MB of base64 on
     // one JSON-RPC line) and the SDK client closed the connection (`ReadBuffer exceeded maximum size`).
     // Now the embedded face is subset to the characters the page draws. cwd = repo root, so public/fonts
-    // and the harfbuzz wasm resolve as in a dev checkout (the shipped bundle carries neither).
+    // and the harfbuzz wasm resolve as in a dev checkout (the shipped layout: tests/mcp-font-assets.test.ts).
     const client = new Client({ name: "vitest-833", version: "0" });
     await client.connect(new StdioClientTransport({ command: process.execPath, args: [out], cwd: root, stderr: "pipe" }));
     try {
