@@ -17,6 +17,7 @@
 import type { DiagramSpec } from "./schema";
 import type { ThemeConfig } from "./theme";
 import type { DrawTarget } from "./draw-target";
+import { pageLabelInk } from "./diagram-label-ink";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 
 export interface SeqLayout {
@@ -195,6 +196,7 @@ export function paintSequence(dt: DrawTarget, lay: SeqLayout, theme: ThemeConfig
   const ds = theme.diagram_style;
   const fonts = theme.fonts;
   const lineColor = ds.edge_color;
+  const labelColor = pageLabelInk(theme); // the line grey is too light for text (#925)
   const fill = theme.palette.navy;
   const border = theme.palette.accent;
   const textColor = "#FFFFFF";
@@ -229,14 +231,14 @@ export function paintSequence(dt: DrawTarget, lay: SeqLayout, theme: ThemeConfig
     dt.text([{ text: fr.kind, fontSize: 9, fontFace: fonts.heading, color: textColor, bold: true }],
       { x: fr.x + 0.05, y: fr.y, w: tabW - 0.1, h: tabH }, { align: "left", valign: "middle", shrink: true });
     if (fr.label) {
-      dt.text([{ text: fr.label, fontSize: 9, fontFace: fonts.body, color: lineColor, bold: false }],
+      dt.text([{ text: fr.label, fontSize: 9, fontFace: fonts.body, color: labelColor, bold: false }],
         { x: fr.x + tabW + 0.1, y: fr.y, w: fr.w - tabW - 0.2, h: tabH }, { align: "left", valign: "middle", shrink: true });
     }
     // alt `else` / par `and` branch dividers: a dashed line across + branch label
     for (const d of fr.dividers) {
       dt.line({ x: fr.x, y: d.y }, { x: fr.x + fr.w, y: d.y }, { color: border, width: 0.75, dash: true, arrow: false });
       if (d.label) {
-        dt.text([{ text: d.label, fontSize: 9, fontFace: fonts.body, color: lineColor, bold: false }],
+        dt.text([{ text: d.label, fontSize: 9, fontFace: fonts.body, color: labelColor, bold: false }],
           { x: fr.x + 0.12, y: d.y, w: fr.w - 0.24, h: 0.22 }, { align: "left", valign: "middle", shrink: true });
       }
     }
@@ -265,14 +267,14 @@ export function paintSequence(dt: DrawTarget, lay: SeqLayout, theme: ThemeConfig
       dt.line({ x: m.fromX + lw, y: m.y }, { x: m.fromX + lw, y: m.y + lh }, { color: lineColor, width: w, dash: m.dash, arrow: false });
       dt.line({ x: m.fromX + lw, y: m.y + lh }, { x: m.fromX, y: m.y + lh }, { color: lineColor, width: w, dash: m.dash, arrow: true, openArrow: m.async });
       if (m.label) {
-        dt.text([{ text: m.label, fontSize: ds.edge_label_font_size, fontFace: fonts.body, color: lineColor, bold: false }],
+        dt.text([{ text: m.label, fontSize: ds.edge_label_font_size, fontFace: fonts.body, color: labelColor, bold: false }],
           { x: m.fromX + lw + 0.08, y: m.y, w: 1.8, h: 0.3 }, { align: "left", valign: "middle", shrink: true });
       }
     } else {
       dt.line({ x: m.fromX, y: m.y }, { x: m.toX, y: m.y }, { color: lineColor, width: w, dash: m.dash, arrow: true, openArrow: m.async });
       if (m.label) {
         const x1 = Math.min(m.fromX, m.toX);
-        dt.text([{ text: m.label, fontSize: ds.edge_label_font_size, fontFace: fonts.body, color: lineColor, bold: false }],
+        dt.text([{ text: m.label, fontSize: ds.edge_label_font_size, fontFace: fonts.body, color: labelColor, bold: false }],
           { x: x1, y: m.y - 0.28, w: Math.abs(m.toX - m.fromX), h: 0.25 }, { align: "center", valign: "middle", shrink: true });
       }
     }

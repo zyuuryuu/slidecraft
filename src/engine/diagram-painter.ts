@@ -15,7 +15,7 @@
 
 import type { DiagramSpec, EdgeStyle, Node } from "./schema";
 import { DEFAULT_THEME } from "./theme";
-import { luminance } from "./ooxml-resolve";
+import { labelInk } from "./diagram-label-ink";
 import {
   computeLayout,
   computeLayoutWithLanes,
@@ -302,13 +302,10 @@ export function paintDiagram(
   }
 
   const portOffsets = computePortOffsets(spec, posMap, layers, backEdges);
-
-  // #874: on a dark page an edge label takes light ink, except over a light swimlane band or a light group fill.
-  const darkPage = luminance((ds.slide_bg ?? "#FFFFFF").replace(/^#/, "")) < 0.5;
-  const onLightFill = (at: { x: number; y: number }) => laneInfos.length > 0 || spec.groups.some((g) => {
-    const b = groupBboxes.get(g.id);
-    return !!b && !!g.style?.fill && luminance(g.style.fill.replace(/^#/, "")) >= 0.5 && at.x >= b[0] && at.x <= b[2] && at.y >= b[1] && at.y <= b[3];
-  });
+  const drawn = { spec, groups: groupBboxes, nodes: positions.flatMap((p) => {
+    const n = nodeMap.get(p.nodeId);
+    return n && (n.shape === "rect" || n.shape === "rounded_rect") ? [{ x: p.x, y: p.y, w: p.w, h: p.h, fill: resolveNodeStyle(spec, n).fill ?? theme.palette.navy }] : [];
+  }) };
 
   for (const edge of spec.edges) {
     const edgeKey = `${edge.from}->${edge.to}`;
@@ -321,10 +318,6 @@ export function paintDiagram(
     const es: Partial<EdgeStyle> = edge.style ?? {};
     const color = es.color ?? ds.edge_color;
     const width = es.width ?? ds.edge_width;
-    // Edge LABEL color: readable on the SLIDE background. The line's subtle gray (edge_color) was too
-    // light for text on a light slide (M11 — ~2.4:1). Contrast-adaptive so it also stays readable on a
-    // dark-bg diagram; a per-edge custom `color` still applies to its own label.
-    const labelColor = (at: { x: number; y: number }) => es.color ?? (darkPage && !onLightFill(at) ? "#F1F5F9" : "#1E293B");
     const arrow = isFlowchart ? (es.arrow ?? true) : false;
     const dash = es.dash ?? false;
 
@@ -376,9 +369,10 @@ export function paintDiagram(
         if (Math.abs(seg.dy) >= Math.abs(seg.dx)) labelPos.x += labelPos.w / 2 + 0.14; // vertical line → shift right
         else labelPos.y -= labelPos.h + 0.05; // horizontal line → shift above
       }
+      const labelCenter = { x: labelPos.x + labelPos.w / 2, y: labelPos.y + labelPos.h / 2 };
       const edgeFs = scaledFontSize(ds.edge_label_font_size, layoutScale);
       dt.text(
-        [{ text: edge.label, fontSize: edgeFs, fontFace: fonts.body, color: labelColor({ x: labelPos.x + labelPos.w / 2, y: labelPos.y + labelPos.h / 2 }), bold: true }],
+        [{ text: edge.label, fontSize: edgeFs, fontFace: fonts.body, color: labelInk(es.color, labelCenter, drawn, theme), bold: true }],
         labelPos,
         {},
       );
