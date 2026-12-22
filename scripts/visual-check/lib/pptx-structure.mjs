@@ -39,7 +39,7 @@ function xfrmBox(xfrm) {
   return { x: +off.attrs.x, y: +off.attrs.y, w: +ext.attrs.cx, h: +ext.attrs.cy };
 }
 
-/** A layout/master part: placeholder boxes keyed "idx:N" / "type:T", static shapes (solid fill and/or fixed text), background. */
+/** A layout/master part: placeholder boxes keyed "idx:N" / "type:T", static shapes (fill and/or fixed text), background. */
 function partInfo(files, part, theme) {
   const map = new Map();
   const pt = new Map(); // same keys → the placeholder's level-1 default size (lstStyle), when it declares one
@@ -186,7 +186,7 @@ export function extractDeck(bytes) {
     const shapes = [];
     walk(tree, (b) => b, { lookupPh, lookupPt, theme }, shapes);
     const own = backgroundOf(path(root, "p:sld"), theme);
-    // first declared background wins (slide → layout → master); null = not a solid colour (unknown)
+    // first declared background wins (slide → layout → master); null = unknown (picture …)
     const declared = [own, layI.bg, masI.bg].find((b) => b !== undefined);
     const background = declared === undefined ? (theme.lt1 ?? "FFFFFF") : declared;
     const decorations = [...masI.deco, ...layI.deco]; // drawn under the slide's shapes, master first

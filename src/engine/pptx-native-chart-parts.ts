@@ -38,6 +38,18 @@ export interface NativeChartParts {
 
 const WORKBOOK_TOKEN = "__SC_WORKBOOK__";
 
+/** #923: データラベルの文字色を点（扇）ごとに書き換える。PptxGenJS は全ラベル 1 色しか受け取らないが、XML には
+ *  扇ごとの `<c:dLbl>` を出すので、その文字色だけを `<c:idx>` に対応する色へ替える。 */
+function paintPointLabels(chartXml: string, colors: readonly string[]): string {
+  let painted = 0;
+  const xml = chartXml.replace(/<c:dLbl>[\s\S]*?<\/c:dLbl>/g, (label) => {
+    const color = colors[Number(label.match(/<c:idx val="(\d+)"/)?.[1])];
+    return color ? label.replace(/(<a:solidFill><a:srgbClr val=")[0-9A-Fa-f]{6}(?=")/, (_, head: string) => (painted++, head + color)) : label;
+  });
+  if (painted !== colors.length) throw new Error(`native chart: coloured ${painted} of ${colors.length} data labels`);
+  return xml;
+}
+
 /** NativeChart を矩形（inch）に置いた scratch PptxGenJS を書き出し、chart 1 個分のパーツを取り出す。 */
 export async function buildNativeChartParts(nc: NativeChart, rect: Box): Promise<NativeChartParts> {
   const pptx = new PptxGenJS();
@@ -70,9 +82,10 @@ export async function buildNativeChartParts(nc: NativeChart, rect: Box): Promise
   const rels = await read(`ppt/charts/_rels/${chartPath.slice("charts/".length)}.rels`).async("string");
   const wb = rels.match(/Target="\.\.\/embeddings\/([^"]+)"/)?.[1];
   if (!wb) throw new Error("native chart: chart rels lack the embedded workbook");
+  const chartXml = await read(`ppt/${chartPath}`).async("string");
   return {
     frameXml: frame.replace(`r:id="${rid}"`, `r:id="${CHART_REL_ID}"`),
-    chartXml: await read(`ppt/${chartPath}`).async("string"),
+    chartXml: nc.pointLabelColors ? paintPointLabels(chartXml, nc.pointLabelColors) : chartXml,
     chartRelsXml: rels.replace(`../embeddings/${wb}`, `../embeddings/${WORKBOOK_TOKEN}`),
     workbook: await read(`ppt/embeddings/${wb}`).async("uint8array"),
   };

@@ -14,6 +14,8 @@ import { createHash } from "crypto";
 import { autoSelectLayout, findLayout, loadTemplate, type TemplateData } from "../src/engine/template-loader";
 import { generatePptx } from "../src/engine/placeholder-filler";
 import { EMU_PER_INCH, nativeChartRect } from "../src/engine/pptx-native-chart";
+import { PIE_COLORS, pieLabelInk } from "../src/engine/diagram-pie";
+import { midnightExecutive } from "../src/engine/theme";
 import { figureDrawRegion } from "../src/engine/figure-draw-region";
 import { buildCatalog } from "../src/engine/template-catalog";
 import { figureRegions } from "../src/engine/visual-placement";
@@ -30,13 +32,14 @@ const text = (zip: JSZip, f: string) => zip.file(f)!.async("string");
 // positions, sizes, line widths and font sizes moved (part diff in the PR). slide4 did not move.
 // #918 re-pinned slide2-3.xml: xychart / radar are laid out in the frame's size instead of scaled down; again only
 // numbers moved (same shapes, texts and order). slide1 (pie) and slide4 did not move.
+// #923 re-pinned slide1.xml (pie): the three % labels' colour, FFFFFF → 1E293B; nothing else moved.
 const DEFAULT_GOLDEN: Record<string, string> = {
   "[Content_Types].xml": "dfacf6b5137abeab2d9fbb6a8de0f0a1f41f175e38850fa368c76c28d6af571a",
   "ppt/slides/_rels/slide1.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide2.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide3.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide4.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
-  "ppt/slides/slide1.xml": "04adbf471a5002e92eb19928fd2c19db03601efad4d734fcdc0f3d22af051a71",
+  "ppt/slides/slide1.xml": "c512735518ca486d0919ecfa0d2c56270c08b43b635864d1245ea02a14a0c2ac",
   "ppt/slides/slide2.xml": "e6ff27250a7d97290deae792d16c2a060444fd87547bf131d689c3d7118b7c12",
   "ppt/slides/slide3.xml": "3ec0dade2f185143b45319610fcd28fe62f45446f6b893371aaa184086b7ba3c",
   "ppt/slides/slide4.xml": "5047c30a431c112d1e3901231265bcc4e97f879d2b185075ffc7c4f52c8fdcf5",
@@ -46,8 +49,9 @@ const DEFAULT_GOLDEN: Record<string, string> = {
 // LibreOffice render of the deck (2026-11-07); deterministic across runs. #566 re-pinned chart1 (pie data labels
 // now value + %: showVal 1) and chart3 (radar <c:majorUnit val="1.5"/> = 4 rings, value labels tickLblPos none)
 // after a re-read of the XML and a LibreOffice render; chart2 did not move.
+// #923 re-pinned chart1: the three slice labels' colour, FFFFFF → 1E293B; nothing else moved.
 const NATIVE_CHART_GOLDEN: Record<string, string> = {
-  "ppt/charts/chart1.xml": "48e6edd67a2a22fd3549651ad8e7e0b8efa4731e9c222b31ba9b2c24e72e59a7",
+  "ppt/charts/chart1.xml": "2d861409fa15ef31d3e16ca580c7ad25a0991c84742422812c38226c0a645ec8",
   "ppt/charts/chart2.xml": "1006fc30f00d694691e1516ad56fb89473bea697cda5decad1cb3b2a9fb0e068",
   "ppt/charts/chart3.xml": "5788b1358836de9ac54c6dc9baeafcc10c78758229c8c658b50e5f90fc8cfd82",
 };
@@ -106,6 +110,12 @@ describe("charts: \"native\" — pie / xychart / radar become native chart objec
     for (const s of ["売上", "原価", "利益率", "Q4", "<c:v>210</c:v>"]) expect(xy).toContain(s);
     const radar = await text(zip, "ppt/charts/chart3.xml");
     for (const s of ["設計", "文書", "現状", "目標"]) expect(radar).toContain(s);
+  });
+
+  it("#923: each pie slice's data label has the ink the shapes pie uses on that slice", async () => {
+    const pie = await text(zip, "ppt/charts/chart1.xml");
+    const inks = [...pie.matchAll(/<c:dLbl>[\s\S]*?<c:idx val="(\d+)"\/>[\s\S]*?<a:srgbClr val="(\w{6})"\/>[\s\S]*?<\/c:dLbl>/g)].map((m) => [+m[1], m[2]]);
+    expect(inks).toEqual([0, 1, 2].map((i) => [i, pieLabelInk(PIE_COLORS[i], midnightExecutive()).slice(1)]));
   });
 
   it("each chart slide references its chart via a graphicFrame + chart rel; content types declared", async () => {

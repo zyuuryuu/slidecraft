@@ -30,7 +30,8 @@ async function makeDeck(slideBody: string, bg?: string, layoutTitleLst?: string)
   const z = new JSZip();
   z.file("ppt/presentation.xml", `<p:presentation ${NS}><p:sldIdLst><p:sldId id="256" r:id="rId1"/></p:sldIdLst><p:sldSz cx="${13.33 * EMU}" cy="${7.5 * EMU}"/></p:presentation>`);
   z.file("ppt/_rels/presentation.xml.rels", rels(rel("rId1", "slide", "slides/slide1.xml")));
-  const bgXml = bg ? `<p:bg><p:bgPr><a:solidFill><a:srgbClr val="${bg}"/></a:solidFill></p:bgPr></p:bg>` : "";
+  const bgFill = bg?.startsWith("<") ? bg : `<a:solidFill><a:srgbClr val="${bg}"/></a:solidFill>`; // "RRGGBB" or a fill element
+  const bgXml = bg ? `<p:bg><p:bgPr>${bgFill}</p:bgPr></p:bg>` : "";
   z.file("ppt/slides/slide1.xml", `<p:sld ${NS}><p:cSld>${bgXml}<p:spTree>${slideBody}</p:spTree></p:cSld></p:sld>`);
   z.file("ppt/slides/_rels/slide1.xml.rels", rels(rel("rId1", "slideLayout", "../slideLayouts/slideLayout1.xml")));
   let title = sp(2, "Title", "", { ph: '<p:ph type="title"/>', box: xfrm(0.5, 0.3, 12, 1) });
@@ -125,10 +126,40 @@ describe("PPTX rules added by the template × sample sweep (#830)", () => {
     expect(f[0].msg).toContain('1 text shape(s) below 3:1, worst #3 "edge label" 1E293B on 111C3D');
   });
 
-  it("LOW_CONTRAST stays silent when the background is not a solid colour", async () => {
+  it("LOW_CONTRAST stays silent when the background colour is unknown", async () => {
     const deck = extractDeck(await makeDeck(colored(3, "t", "x", "1E293B", xfrm(1, 1, 1, 0.3))));
-    deck.slides[0].background = null; // e.g. a gradient / picture background
+    deck.slides[0].background = null; // e.g. a picture background
     expect(checkDeck(deck).some((x: { rule: string }) => x.rule === "LOW_CONTRAST")).toBe(false);
+  });
+
+  const gradFill = (...stops: string[]) =>
+    `<a:gradFill><a:gsLst>${stops.map((s, i) => `<a:gs pos="${i * 50000}">${s}</a:gs>`).join("")}</a:gsLst><a:lin ang="5400000"/></a:gradFill>`;
+  const rgb = (v: string, mods = "") => `<a:srgbClr val="${v}">${mods}</a:srgbClr>`;
+  const low = async (body: string, bgFill?: string) =>
+    checkDeck(extractDeck(await makeDeck(body, bgFill))).filter((x: { rule: string }) => x.rule === "LOW_CONTRAST").map((x: { msg: string }) => x.msg);
+  const DARK = gradFill(rgb("2F2F36"), rgb("232328"));
+
+  it("#924 LOW_CONTRAST: dark text on a dark gradient page is flagged against the stop it reads worst on", async () => {
+    const [msg, ...more] = await low(colored(3, "axis", "売上", "1E293B", xfrm(1, 1, 1, 0.3)), DARK);
+    expect(more).toEqual([]);
+    expect(msg).toContain('worst #3 "axis" 1E293B on 232328 (gradient) = 1.07:1');
+    // readable at one end only: still a finding
+    expect(await low(colored(3, "t", "x", "1E293B", xfrm(1, 1, 1, 0.3)), gradFill(rgb("FFFFFF"), rgb("232328")))).toHaveLength(1);
+    expect(await low(colored(3, "t", "x", "FFFFFF", xfrm(1, 1, 1, 0.3)), DARK)).toEqual([]);
+  });
+
+  it("#924 LOW_CONTRAST: a gradient panel is what its text is judged on, not the page below", async () => {
+    const panel = (fill: string) => `<p:sp><p:nvSpPr><p:cNvPr id="3" name="panel"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${xfrm(1, 1, 6, 4)}${fill}</p:spPr></p:sp>`;
+    const on = (fill: string, color: string) => low(panel(fill) + colored(4, "t", "x", color, xfrm(2, 2, 1, 0.3)), "FFFFFF");
+    expect(await on(DARK, "1E293B")).toHaveLength(1);
+    expect(await on(DARK, "FFFFFF")).toEqual([]); // white on the white page would be 1:1
+    // a see-through stop, a picture: the colour is unknown, so no finding
+    expect(await on(gradFill(rgb("000000"), rgb("000000", '<a:alpha val="0"/>')), "FFFFFF")).toEqual([]);
+    expect(await on('<a:blipFill><a:blip r:embed="rId9"/></a:blipFill>', "FFFFFF")).toEqual([]);
+  });
+
+  it("#924 LOW_CONTRAST stays silent on a picture background", async () => {
+    expect(await low(colored(3, "t", "x", "1E293B", xfrm(1, 1, 1, 0.3)), '<a:blipFill><a:blip r:embed="rId9"/></a:blipFill>')).toEqual([]);
   });
 
   it("TEXT_OVERFLOW_EST uses the shape's own text insets", async () => {
