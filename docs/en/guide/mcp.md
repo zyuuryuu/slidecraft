@@ -268,6 +268,7 @@ tofu-ing. It is an **optional** feature — authoring and export work fine witho
 | `save_project()` | Generates a `.slidecraft` and returns `{dataBase64}` |
 | `export_pptx(onUnsupportedMermaid?)` | Generates a `.pptx` headlessly as native vectors and returns `{dataBase64, skipped}` |
 | `export_pdf(onUnsupportedMermaid?)` | Prints the deck to PDF and returns `{dataBase64, pages, skipped}` (one slide per page, selectable text; needs a local Chrome/Edge) |
+| `export_png(onUnsupportedMermaid?)` | Turns every slide into a PNG (1920×1080) in one ZIP, numbered in order, and returns `{dataBase64, slides, width, height, skipped}` (needs a local Chrome/Edge; for a long deck, start with `--root` to write a file instead) |
 
 ::: tip Handling un-convertible Mermaid
 The 12 native diagram types and tables come out as editable PPTX shapes. Convertible Mermaid also becomes native diagrams automatically.

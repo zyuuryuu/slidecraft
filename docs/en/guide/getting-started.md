@@ -38,7 +38,7 @@ SlideCraft's basic cycle has four steps.
 
 Markdown (the input) and the deck (the source of truth) hold the same content and can be moved back and forth. Day to day, the visual editor is the main surface, and Markdown is always available for input and export.
 
-The top bar holds only the document's operations: **↶ ↷** (undo / redo) | **📁 File**, **📝 Write draft**, **🎨 Template: &lt;name&gt;** | **✨ AI**, **⚙**. The **📁 File** menu has two sections: "Open / Save" (open or save a `.scft` project) and "Export" (PPTX / PDF / HTML / Markdown). Writing the draft and working with templates live on their own buttons (**📝 Write draft** and **🎨 Template**), not in the 📁 File menu. Language (日本語 / English), theme (Dark / Light / Modern), help (this documentation) and the AI connection settings open from **⚙** at the right end.
+The top bar holds only the document's operations: **↶ ↷** (undo / redo) | **📁 File**, **📝 Write draft**, **🎨 Template: &lt;name&gt;** | **✨ AI**, **⚙**. The **📁 File** menu has two sections: "Open / Save" (open or save a `.scft` project) and "Export" (PPTX / PDF / PNG / HTML / Markdown). Writing the draft and working with templates live on their own buttons (**📝 Write draft** and **🎨 Template**), not in the 📁 File menu. Language (日本語 / English), theme (Dark / Light / Modern), help (this documentation) and the AI connection settings open from **⚙** at the right end.
 
 ## ① Write draft — Write Markdown
 
@@ -132,6 +132,7 @@ When you're satisfied, export. There are two output targets.
 
 - **`.pptx` (PowerPoint)** — Figures and tables are output as **editable native shapes**, so you can tweak them directly in PowerPoint (they are not pasted as images). The template's colors, fonts, and layouts are preserved.
 - **PDF** — One slide per page, with selectable and searchable text (needs Google Chrome or Microsoft Edge).
+- **PNG** — Every slide as an image, in one ZIP (desktop app only; needs Google Chrome or Microsoft Edge).
 - **Standalone HTML** — A single file with no external dependencies. It supports rich slide transitions and an overview grid, and printing produces one page per slide.
 
 You can save and resume your working state as a `.scft` project file (the deck plus the template bundled into one file). In the installed version, this extension is associated with the app, so **double-clicking** a `.scft` opens it directly in SlideCraft (or as a new tab if the app is already running).

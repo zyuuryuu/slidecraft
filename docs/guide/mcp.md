@@ -274,6 +274,7 @@ MCP 接続で渡るのは**ツール**（エンジンの操作）です。加え
 | `save_project()` | `.slidecraft` を生成して `{dataBase64}` を返す |
 | `export_pptx(onUnsupportedMermaid?)` | `.pptx` を native-vector で headless 生成して `{dataBase64, skipped}` を返す |
 | `export_pdf(onUnsupportedMermaid?)` | デッキを PDF にして `{dataBase64, pages, skipped}` を返す（1 スライド 1 ページ・文字は選択可・ローカルの Chrome/Edge が必要） |
+| `export_png(onUnsupportedMermaid?)` | 全スライドを 1 枚ずつ PNG（1920×1080）にし、連番の ZIP 1 つにして `{dataBase64, slides, width, height, skipped}` を返す（ローカルの Chrome/Edge が必要。枚数が多いときは `--root` を付けてファイルに書き出す） |
 
 ::: tip 変換不能な Mermaid の扱い
 12 種のネイティブ図と表は編集可能な PPTX シェイプとして出ます。変換可能な Mermaid も自動でネイティブ図になります。

@@ -96,7 +96,7 @@ describe("never-silent failures", () => {
   it("empty input is refused, and any other failure reaches the app with its reason", async () => {
     const reply = await printPdfFromStdin(Readable.from([Buffer.from(" ")]), { SLIDECRAFT_BROWSER: process.execPath } as NodeJS.ProcessEnv);
     expect(reply).toMatchObject({ ok: false, code: "missing-input" });
-    expect(() => readPrintReply(JSON.stringify(reply))).toThrow("PDF にする HTML が空です");
+    expect(() => readPrintReply(JSON.stringify(reply))).toThrow("書き出す HTML が空です");
   });
 });
 
