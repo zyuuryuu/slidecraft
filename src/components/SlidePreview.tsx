@@ -18,7 +18,8 @@ import { buildCatalog, isSectionFooterTarget } from "../engine/template-catalog"
 import { bindContentByRole } from "../engine/placeholder-binding";
 import { planFieldRescue, applyFieldRescue } from "../engine/field-rescue";
 import { FieldNoteLayer } from "./FieldNoteLayer";
-import { computeColumnWidthsEmu, computeNumericColumns, tableRowFloorEmu, TABLE_CELL, TABLE_CELL_IN } from "../engine/table-layout";
+import { cellAlign, computeColumnWidthsEmu, computeNumericColumns, tableRowHeightsEmu, TABLE_CELL, TABLE_CELL_IN } from "../engine/table-layout";
+import { isAnchor, isBandRow, tableGrid } from "../engine/table-merge";
 import { tableHeaderColors } from "../engine/table-ooxml";
 import { figureDrawRegion } from "../engine/figure-draw-region";
 import { imagePlaceholder, imageRect, figureAt, figureRegions } from "../engine/visual-placement";
@@ -494,7 +495,8 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
           const totalEmu = colWidthsEmu.reduce((a, b) => a + b, 0);
           const numericCols = computeNumericColumns(t.rows, t.header);
           const head = tableHeaderColors(themeColors); // #869: PPTX と同じ色（R8）
-          const rowFloorPx = (tableRowFloorEmu(t.rows, s.h) / 914400) * scale; // the export's <a:tr h> (R8)
+          const grid = tableGrid(t.rows, t.header); // ADR-0046: `<<` / `^^` = merged cells
+          const rowPx = tableRowHeightsEmu(t.rows, s).map((h) => (h / 914400) * scale); // the export's <a:tr h> (R8)
           return (
             <div
               key={`table-${ph.idx}`}
@@ -527,25 +529,27 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
                   ))}
                 </colgroup>
                 <tbody>
-                  {t.rows.map((row, ri) => {
-                    const isHeader = t.header && ri === 0;
-                    const band = !isHeader && ri % 2 === 0;
+                  {grid.at.map((row, ri) => {
+                    const isHeader = ri < grid.headerRows;
+                    const band = isBandRow(grid, ri);
                     return (
-                      <tr key={ri} style={{ height: `${rowFloorPx}px` }}>
-                        {row.map((cell, ci) => (
+                      <tr key={ri} style={{ height: `${rowPx[ri]}px` }}>
+                        {row.map((cell, ci) => isAnchor(cell, ri, ci) && (
                           <td
                             key={ci}
+                            colSpan={cell.colSpan > 1 ? cell.colSpan : undefined}
+                            rowSpan={cell.rowSpan > 1 ? cell.rowSpan : undefined}
                             style={{
                               border: `1px solid #${head.body?.border ?? "C8D0DC"}`,
                               padding: `${TABLE_CELL_IN.padTB * scale}px ${TABLE_CELL_IN.padLR * scale}px`,
                               background: `#${isHeader ? head.fill : band ? head.body?.band ?? "F1F4F9" : head.body?.fill ?? "FFFFFF"}`,
                               color: `#${isHeader ? head.text : head.body?.text ?? "1E293B"}`,
                               fontWeight: isHeader ? 700 : 400,
-                              textAlign: numericCols[ci] ? "right" : "left",
+                              textAlign: cellAlign(grid, cell, numericCols),
                               wordBreak: "break-word",
                             }}
                           >
-                            {renderCell(cell)}
+                            {renderCell(cell.text)}
                           </td>
                         ))}
                       </tr>

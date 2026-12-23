@@ -188,6 +188,25 @@ A standard GFM (GitHub Flavored Markdown) table becomes a **native PPTX table** 
 - Wherever it appears in the body, only the first table becomes a native table.
 - Because the table is not rasterized, you can edit its cells directly in the resulting PPTX.
 
+### Merged cells `<<` / `^^`
+
+To merge cells, write only `<<` (join the cell on the left) or `^^` (join the cell above) in the cell being absorbed. They become real merged cells in PowerPoint, where "Split Cells" undoes them.
+
+```markdown
+# Sales by region
+
+| Region | 2025 | << | Notes |
+|--------|------|----|-------|
+| ^^     | H1   | H2 | ^^    |
+| East   | 120  | 135 | 2 new stores |
+| West   | 98   | In preparation | << |
+```
+
+- To join both ways, start each further row of the merged area with `^^` and fill the rest with `<<` (or `^^`).
+- A header cell joined downwards extends the header colors to the rows it covers (a two-tier header). A header joined across columns is centered.
+- When the joined area is not a rectangle, or there is no cell to join, `<<` / `^^` is drawn as text and the review reports `table-merge-invalid`.
+- To show `<<` or `^^` as text, write it as code: `` `<<` ``.
+
 ---
 
 ## Images `![alt](data:image...)`

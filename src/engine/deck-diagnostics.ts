@@ -24,6 +24,7 @@ import { visualOccupancy, visualCollisions, figureRegions, unboundVisuals, type 
 import { figureDrawRegion } from "./figure-draw-region";
 import { placedFigures } from "./figure-placement";
 import { tableOverflow } from "./table-fit"; // #436/#444: the SAME judgment the auto pick uses (R8)
+import { strayMergeMessage } from "./table-merge";
 import { isBlankParagraphs, contentHead } from "./placeholder-binding";
 import { isFieldIdx, fieldRowName, type FieldKind } from "./field-rows";
 import { diagramNodeShrink, diagramNodeShrinkMessage, parseDiagramYaml, diagramInvalidReason } from "./diagram-node-shrink";
@@ -248,6 +249,12 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
         if (over && r.figure.kind === "table") {
           issues.push({ slideIndex: i, title: slideTitle(slide), id: "table-overflow", level: RULE_LEVEL["table-overflow"], message: `表 ${r.figure.rows.length} 行（見出し含む）はこのレイアウト（${layout.name}）の枠に収まりません（推定 ${over.fit} 行まで）。出力（PPTX）では行が文字に合わせて伸び枠の下へはみ出します。スライドの分割を検討してください`, levers: ["split"] });
         }
+      }
+
+      // ADR-0046 never-silent: a `<<` / `^^` that joins nothing is drawn as text.
+      for (const r of regions) {
+        const stray = r.figure.kind === "table" ? strayMergeMessage(r.figure.rows, r.figure.header) : undefined;
+        if (stray) issues.push({ slideIndex: i, title: slideTitle(slide), id: "table-merge-invalid", level: RULE_LEVEL["table-merge-invalid"], message: stray, levers: [] });
       }
 
       // #473 never-silent: a region-bound figure is confined to its body placeholder (placeholder-filler

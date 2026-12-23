@@ -189,6 +189,7 @@
 
 ## スライド編集・画像
 
+- **表のセル結合（`<<`＝左・`^^`＝上）** — 記号はセルの文字のまま持ち（スキーマ変更なし）、解釈は `table-merge.tableGrid` の 1 か所。PPTX は `gridSpan`／`rowSpan`／`hMerge`／`vMerge` のネイティブ結合、プレビューは `colspan`／`rowspan`。列幅・行高の見積もり・`<!-- mark: cell= -->`・2 段見出しの色も同じ格子から決める。結合できない記号は `table-merge-invalid`（#940・ADR-0046／2026-12-23）
 - **画像・表・図の一部を赤丸・赤枠で示す `<!-- mark -->`** — 表は `cell=行,列`／範囲／`cell="文字"`、図は `node=id` の対象指定（位置は `table-layout.tableCellRects`・`diagram-painter.diagramNodeBoxes` から＝描画と同じ計算）、画像は描かれた範囲に対する %。ラベルは他のセル文字・ノード・印を避けて置く。PowerPoint では動かせる楕円・角丸枠・矢印・ラベル。共有 painter `figure-marks-layout.ts`、診断 `mark-target-missing`／`mark-dropped`／`mark-outside-figure`／`mark-label-outside`（ADR-0044 D3／PR #864／2026-12-19）
 - **layout ブロック（` ```layout `）＝本文枠の中に HTML/CSS の安全な部分集合でカード・アイコンの並びを組む** — `div`/`h1-3`/`p`/`icon` と flex・grid などの CSS の部分集合を、自前の小さな solver で決定論的に配置し、共有 painter でプレビュー（SVG）と PPTX（角丸矩形・テキスト・lucide アイコンの custGeom）に同じ箱から描く。色はテーマの値だけ・書体はテーマの見出し/本文。部分集合の外・はみ出し・小さい文字・低コントラストは `get_deck_issues` の `layout-block-unsupported`／`layout-block-fit` で返す。既存フェンス（コード図の `lang`）に相乗りし SlideIR 不変・新しい依存なし。画像（`<img>`＝Markdown 画像と同じ data URI の関門・`fitImageInBox` の切り抜き・円形/角丸、PPTX は slide の media に埋め込み）と簡単な `<svg>`（図形ごとに custGeom）も同じ painter で描く。見出し・段落の中の `<strong>`/`<em>`/`<span style="color…">` は 1 段落内の書式違いの run になる。色はテーマ色の参照（`schemeClr`＋`lumMod`/`lumOff`）で出し、プレビューは PowerPoint の明るさ計算で再現する。段落は PowerPoint の 1 段落（折り返しは PowerPoint、プレビューは見積もりの行） （ADR-0044・#854・#856・#857・#880・#881・2026-12-19）
 
