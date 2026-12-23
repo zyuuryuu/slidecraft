@@ -101,6 +101,7 @@
 
 ## テンプレ・マスター
 
+- **layout ブロックの段落設定 `<a:pPr>` を 1 段落に 1 つだけ書く** — PptxGenJS が文字の区切りごとに繰り返し、規格に合わない XML になっていた（PowerPoint が修復を求めるおそれ）。Open XML SDK の検証で、確認用 6 本・同梱テンプレ 6 本・サンプル総当たり 72 本が指摘 0 件 （v0.6.0 リリース PR・2026-12-23）
 - **`body-box-overflow`（warn）＋締めレイアウト 06_まとめ の本文枠の順序修正: 締めの箇条書きが 1 行の見出し枠で欠けていた** — v0.6.0 UAT で発見。技術報告・マガジン・配布資料の `06_まとめ` は本文枠の idx が「1＝1 行の見出し枠・2＝箇条書きの本文枠・4＝Next Action」で、本文は idx の小さい本文枠から入るため「# 次のステップ」＋箇条書き 2 行の 2 行目が欠けた。`body-overflow` はテンプレ全体で 1 つの本文枠（18 行）で測るので無言だった。(1) `scripts/fix-closing-body-order.ts` で idx を 1＝本文枠・2＝Next Action・4＝見出し枠に付け替え（汎用 `Closing.1Steps.Single+1Notes` と同じ並び・見本 fixture の締めスライドも同じ表で付け替え・冪等）。(2) 新ルール `body-box-overflow`（`body-box-fit.ts`）: 本文が実際に入る枠（export と同じ `slideBindingPlan`・R8）の行数見積り（catalog の charsPerLine/maxLines・`paragraphLines`）を超えたら warn。グループのスライドと 1 行未満と見積もる枠は対象外（同梱サンプル × 出荷テンプレで小さな番号枠・値枠に 60 件の誤検知を実測したため）、`body-overflow` が出たスライドには重ねない。残る 3 件はマガジン 10_画像３連 の実際の欠け（#836） （#820・2026-12-19）
 - **出荷テンプレ 3 種の lstStyle の段の並びを規格順に直す（PowerPoint の修復ダイアログ対策）** — 技術報告・マガジン・公文書の 5 レイアウト 9 枠で `<a:lstStyle>` の子が `lvl2…lvl9, lvl1` の規格外の並びだったのを、in-place パッチ `scripts/fix-lststyle-order.ts`（#449／#599 と同方式・安定ソート・冪等・子の間に空白があれば throw）で `defPPr, lvl1〜9, extLst` に。並べ替え以外は byte-identical（30 part・54 lstStyle）、`loadTemplate` は `shapeXml` の並び以外完全一致、golden（layout-pick／augment／LEGACY_DIGEST）不変、LibreOffice 13 ページ差分画素 0。取り込み試験用の `報告書テンプレート_*` と `p14:creationId` の重複は触らない。PowerPoint での修復ダイアログ確認は次回 Windows 実機確認 （#604・PR #768・2026-11-24）
 - **Pitch に `KPI.3Value.Equal` を採用し、KPI 3 つを 2×2 格子でなく 3 列に置く** — Pitch × manuscript-07 の KPI 3 つが `KPI.4Value.Grid` に置かれ右下が空いていた。原因は採用一覧の欠落（選択経路は枠数一致を既に最優先）。採用一覧に 1 行足して出荷テンプレと全レイアウト見本を再生成（旧レイアウトは番号がずれるだけで byte-identical、Executive／Campaign・内蔵 3 本は不変）。manuscript-06 の 5 枚目（KPI 3 つ）も同じく 3 列に。KPI 4 つ・5 つの選択は不変 （#719・PR #755・2026-11-24）
@@ -282,6 +283,9 @@
 
 ## UX・配布
 
+- **原稿入力の「✨ AIで生成」を原稿入力の上に重ねて開く** — 原稿入力が Base UI の Dialog になって以来（#724）、素の div の生成ダイアログが裏に隠れて操作できなかった。`LlmAssistDialog`（入れ子の Dialog）に載せ、Esc は手前の 1 枚だけを閉じる。書きかけの依頼文は閉じても残る （#832・v0.6.0 リリース PR・2026-12-23）
+- **日本語変換を確定する Enter で送信しない（macOS）** — WebKit はその Enter を `isComposing=false`・`keyCode=229` で届けるため、依頼メモの入力欄 2 か所とテンプレート作成の AI 欄で判定を `ime.ts` の `isImeKey` に一本化 （v0.6.0 リリース PR・2026-12-23）
+- **「サンプルを見る」の見本を 2 枚に** — 区切り `---` の抜けで 1 枚になり「# 次のステップ」が文字のまま出ていた （#826・v0.6.0 リリース PR・2026-12-23）
 - **上部バーのファイルのボタン名を「📁 ファイル」に戻す** — v0.6.0 の「開く・保存・書き出し」を UAT のユーザ所見で戻し（en「📁 File」）、中身（開く・保存・書き出す）は BarTip の説明に。辞書の値だけ変えキー名・メニュー・常設ボタン数は不変、e2e は `getByRole` の語だけ置換（ユーザ承認） （#821・PR #834・2026-12-19）
 - **UX 予算にセグメント行 1 行の選択肢数 ≤ 4（Hick）を追加・probes の splice ガード** — 言語 2・配色 3・HTML 遷移 4・便利スライドのモード 2 の現在値を上限に固定（上げない）。既存の予算値・凍結リスト・記号許可リストは不変。`docs/design/ux-principles.md` §3・§7 に追記 （#716・PR #761・2026-11-24）
 - **Claude のキー検証の残所見 3 件（失敗結果をキャッシュしない・ローカル限定を明示状態に・hint を辞書経由に）** — 通信不可・5xx・429 の結果もキーごとにキャッシュされ回線復帰後も赤のままだったのを、確定的な結果（2xx・401・403）だけキャッシュ（`cacheKeyAfter`・エラー文の読み取りは `verificationFailure` 1 か所）。ローカルモデル限定は i18n 文字列の番兵でなく `modelsSkipped:"local"` の明示状態で `computeConnection` に渡し、「接続できません」と言わず warn で「クラウドへの接続確認はしません」。Claude 枝の hint は `checkEndpointHint` 経由、重複キー `checkModelName` を削除、枝末尾の複製をヘルパに。確認中は skipped より「確認中」が勝つ。`tests/ai-claude-key-verify-691.test.ts` は無修正で緑 （#712・PR #759・2026-11-24）
