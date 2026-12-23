@@ -5,7 +5,7 @@
 // let a compromised webview read/write anywhere. That arbitrary-fs hole is now closed.
 mod claude_register; // #530: one-click `claude mcp add --scope user` (fixed args, confirm first)
 mod mcp_doctor; // #517: 接続テスト — runs the bundled server's own `--doctor`
-mod print_pdf; // 📕 PDF: runs the bundled server's own `--print-pdf`
+mod print_pdf; // 📕 PDF / 🖼 PNG: runs the bundled server's own `--print-pdf` / `--print-png`
 mod collab; // P2.3: spawn / supervise / reap the Node collab sidecar (start_collab/stop_collab)
 mod local_ai; // roadmap #2: spawn / supervise / reap the bundled llamafile in-app AI runtime
 mod secret_store; // ADR-0016 F3: OS keychain for the BYOK API key (secret_set/get/delete)
@@ -45,6 +45,7 @@ pub fn run() {
             claude_register::register_claude_code,
             mcp_doctor::mcp_doctor,
             print_pdf::print_pdf,
+            print_pdf::print_png,
             local_ai::start_local_ai,
             local_ai::stop_local_ai,
             local_ai::local_ai_status,
