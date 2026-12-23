@@ -120,7 +120,7 @@ const topBarEl = (withMaster = true) => (
     <Toolbar
       onSave={noop}
       onGenerate={noop}
-      onExportHtml={noop}
+      onExportHtml={noop} onExportPdf={noop} onExportPng={noop}
       onSaveProject={noop}
       onOpenProject={noop}
       onAiAssist={noop}

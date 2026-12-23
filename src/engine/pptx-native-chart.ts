@@ -16,7 +16,7 @@ import type PptxGenJS from "pptxgenjs";
 import type { DiagramSpec } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { estTextWidth, fitTransform, type Box } from "./draw-target";
-import { PIE_COLORS, computePieLayout } from "./diagram-pie";
+import { PIE_COLORS, computePieLayout, pieLabelInk } from "./diagram-pie";
 import { SERIES_COLORS as XY_COLORS, computeXychartLayout } from "./diagram-xychart";
 import { SERIES_COLORS as RADAR_COLORS, RINGS as RADAR_RINGS, computeRadarLayout } from "./diagram-radar";
 
@@ -49,6 +49,9 @@ export interface NativeChart {
   data: NativeChartSeries[];
   options: PptxGenJS.IChartOpts;
   parts?: NativeChartPart[];
+  /** pie: data-label colour per slice ("RRGGBB"). PptxGenJS takes one colour for all labels, so
+   *  buildNativeChartParts writes these into the chart XML (#923). */
+  pointLabelColors?: string[];
 }
 
 const hex = (c: string) => c.replace(/^#/, "");
@@ -95,19 +98,21 @@ function pieChart(spec: DiagramSpec, theme: ThemeConfig): NativeChart | null {
   // painter と同じ規則（value > 0 のみ）で slice を取る — 同じ配色を index で巡回
   const slices = spec.nodes.filter((n) => (n.value ?? 0) > 0);
   if (slices.length === 0) return null;
+  const colors = slices.map((_, i) => PIE_COLORS[i % PIE_COLORS.length]);
   return {
     type: "pie",
     data: [{ name: spec.title ?? "", labels: slices.map((n) => n.label), values: slices.map((n) => n.value!) }],
+    pointLabelColors: colors.map((c) => hex(pieLabelInk(c, theme))),
     options: {
       // painter の pie は自前のタイトルを描かない（凡例＋% ラベル）— それに合わせる
       ...baseOptions(theme, undefined, "r"),
-      chartColors: slices.map((_, i) => hex(PIE_COLORS[i % PIE_COLORS.length])),
+      chartColors: colors.map(hex),
       dataBorder: { pt: 1.25, color: hex(theme.diagram_style.slide_bg ?? "#0A0E27") },
       // the native legend shows category names only (the painter's legend reads "製品A  42"), so the value
       // rides on the slice label with the % instead (#566 (a)); the workbook's category names stay untouched
       showPercent: true,
       showValue: true,
-      dataLabelColor: "FFFFFF",
+      dataLabelColor: "FFFFFF", // replaced per slice by pointLabelColors
       dataLabelFontSize: 10,
       dataLabelFontBold: true,
       dataLabelFontFace: theme.fonts.body,

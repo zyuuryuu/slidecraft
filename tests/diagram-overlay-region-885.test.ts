@@ -25,6 +25,11 @@ for (const f of readdirSync(SAMPLES).filter((n) => n.endsWith(".md"))) {
     if (r.success && r.data.type !== "sequence") specs.push({ name: `${f}#${++i} ${r.data.type}`, spec: r.data }); // sequence: own overlay
   }
 }
+// #930: types whose content IS a list of nodes, yet are not box-and-arrow diagrams (the samples write them as ```mermaid).
+const withNodes = ["pie", "timeline", "journey"].map((type) => {
+  const nodes = [30, 50, 20].map((value, i) => ({ id: `n${i}`, label: `項目${i}`, value }));
+  return { name: `${type} with nodes (#930)`, spec: DiagramSpecSchema.parse({ type, nodes }) };
+});
 const REGION = { x: 6.9, y: 1.7, w: 5.85, h: 5.0 }; // the right column of a text+figure slide
 
 describe("#885 preview overlay draws a region diagram where the export does", () => {
@@ -34,7 +39,7 @@ describe("#885 preview overlay draws a region diagram where the export does", ()
     expect(specs.some((s) => s.spec.nodes.length > 0)).toBe(true);
   });
 
-  it.each(specs.map((s) => [s.name, s.spec] as const))("%s", (_name, spec) => {
+  it.each([...specs, ...withNodes].map((s) => [s.name, s.spec] as const))("%s", (_name, spec) => {
     const exported = renderDiagramToSvg(spec, { transparent: true, omitTitle: true, region: REGION });
     expect(renderDiagramToSvg(spec, overlaySvgOptions(spec, REGION))).toBe(exported);
   });
