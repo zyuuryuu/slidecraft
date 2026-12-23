@@ -17,6 +17,7 @@ import SlidePreview from "./SlidePreview";
 import LayoutEditor from "./LayoutEditor";
 import { combineLayouts, useTemplatePreview } from "./template-preview";
 import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
+import { isImeKey } from "./ime";
 
 interface TemplateCreatorProps {
   isOpen: boolean;
@@ -134,7 +135,7 @@ export default function TemplateCreator({ isOpen, onCancel, onCreate, onProposeS
                 <input
                   value={aiDesc}
                   onChange={(e) => setAiDesc(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === "Enter") void propose(); }}
+                  onKeyDown={(e) => { if (e.key === "Enter" && !isImeKey(e.nativeEvent)) void propose(); }}
                   className={inputCls}
                   placeholder={t("templateCreator.aiPlaceholder")}
                 />

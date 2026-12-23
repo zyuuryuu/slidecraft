@@ -8,30 +8,36 @@ and versioning follows [Semantic Versioning](https://semver.org/) (**the 0.x lin
 
 ## [Unreleased]
 
-### Added
+## [0.6.0] — 2026-12-24
 
-- **Transparent master intake** — when you import a template, a progress bar shows while it runs and a result summary appears after (how many layouts, whether it's healthy, whether AI was used). Expand "Details" to see which source layout AI mapped to which canonical layout (with the reason), plus the extracted fonts and colors.
-
-## [0.6.0] — 2026-12-18
-
-A minor release centered on **multiple visuals per slide, purpose-built preset templates, template augmentation and adjustment, partial AI edits, and an always-on collaboration (MCP) host**.
+A minor release centered on **multiple visuals per slide, PDF and PNG export, six built-in templates (three new, three redesigned), cards and callouts inside the body, and working with your own AI app**.
 
 > **macOS 12 (Monterey) or later is now required.** Mermaid diagrams need Safari 17.4 or later (macOS 14.4+, or macOS 12.7 / 13.6 with Safari updated). On macOS 11 or earlier, keep using v0.5.0 (see the [installation guide](guide/installation.md)).
 >
 > Decks with multiple visuals on a slide are saved in a new `.scft` format (version 2). Do not open them with v0.5.0 or earlier.
+>
+> The built-in Tech Report, Magazine and Handout templates were redesigned, and their layout names changed. Manuscripts that pin an old layout name fall back to automatic selection with a warning.
 
 ### Added
 
 - **Multiple visuals per slide** — write two or more diagrams, tables, code blocks or images and each goes into its own box. Reorder or remove them from the visual list in the slide editor.
-- **Three preset templates** — "Pitch" (sales), "Executive", and "Campaign" (marketing, with full-bleed images and image grids), with sample manuscripts.
+- **PDF and PNG export** — save the deck as a PDF (text stays selectable) or as a ZIP with one image per slide, from the 📁 File menu. Uses your installed Chrome or Edge.
+- **Three preset templates** — "Pitch" (sales), "Executive", and "Campaign" (marketing, with full-bleed images and image grids), with sample manuscripts. Their gradients are native PowerPoint fills.
+- **Layout blocks** — write a safe subset of HTML/CSS in a ` ```layout ` block to build cards, icon rows and numbered steps inside the body. They become editable PowerPoint shapes in the template's colors and fonts.
+- **Red circles and boxes** — point at a table cell, a diagram node or part of an image and overlay a mark with a labeled arrow. Marks are movable shapes in PowerPoint.
+- **Arranging text and visuals** — `<!-- arrange: stack -->` / `<!-- arrange: fill -->` place a diagram or table below the text or in the free space.
 - **Statement, quote and closing markers** — `<!-- statement -->` / `<!-- quote -->` place a one-line message or a quote on dedicated layouts.
 - **Augment and adjust templates** — add missing column, comparison, card and KPI layouts, and scale fonts and sizes in one step (the original template is left untouched).
 - **Partial AI edits** — the AI rewrites only the fields, table cells or chart values it changed.
-- **Always-on collaboration host with client approval** — the app starts the host on launch and asks you to approve each new AI client. Register with Claude Code in one click from the collaboration panel.
+- **Always-on collaboration host with client approval** — the app starts the host on launch and asks you to approve each new AI client. Register with Claude Code in one click from the ✨ AI panel.
+- **Notes to the AI, and undo per AI change** — attach a request to a slide for your AI app to pick up, then review its changes in a list and revert them one by one.
 - **New diagnostics** — long titles shrink to fit, and you are told when a diagram shrinks below a readable size, a diagram is malformed, or a KPI value does not fit.
 
 ### Changed
 
+- **Redesigned Tech Report, Magazine and Handout templates** — from 13 to 31–35 layouts each.
+- **One ✨ AI panel** — centered on connecting the AI app you already use, with a single button per app.
+- **New app icon.**
 - **Simpler top bar** — seven buttons; language, theme, help and AI settings live under ⚙.
 - **Other decks stay usable during collaboration** — only the deck shared with the AI is locked.
 - **Malformed AI edits are rejected without touching the slide**, and text-only edits keep the existing image.
@@ -41,6 +47,12 @@ A minor release centered on **multiple visuals per slide, purpose-built preset t
 
 - The MCP server could fail to connect from recent Claude Code versions.
 - Exported diagrams now carry a Japanese typeface; shipped templates no longer risk PowerPoint's repair dialog; KPI tiles no longer show stray bullets.
+- Figure text stays readable on dark or tinted backgrounds, edge labels no longer cover boxes or lines, and the preview matches PowerPoint for the position and size of charts, tables and KPI cards.
+- The packaged MCP server no longer fails on every slide-image tool.
+
+## [0.4.0] — 2026-07-20
+
+- **Transparent template import** — a progress bar while a template is imported, then a result summary (layout count, health); expand "Details" for layout previews and the extracted fonts and colors.
 
 ## [0.3.0] — 2026-07-08
 

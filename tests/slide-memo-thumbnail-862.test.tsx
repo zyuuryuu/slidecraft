@@ -61,6 +61,7 @@ describe("#862 サムネイルから依頼メモを付ける", () => {
     await type("ここを図にしたい");
     await key({ key: "Enter", shiftKey: true });
     await key({ key: "Enter", isComposing: true });
+    await key({ key: "Enter", keyCode: 229 }); // macOS（WebKit）: 変換を確定する Enter は isComposing が false で届く
     expect(onAddMemo).not.toHaveBeenCalled();
     await key({ key: "Enter" });
     expect(onAddMemo.mock.calls).toEqual([[1, "ここを図にしたい"]]);
