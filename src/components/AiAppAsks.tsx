@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cannedAsks, focusLine } from "./ai-hub-view";
+import { isImeKey } from "./ime";
 import type { AiHostLists } from "./useAiHostLists";
 
 function CopyAsk({ text }: { text: string }) {
@@ -78,7 +79,7 @@ export default function AiAppAsks({ lists, hostDocId, activeSlide, selected, com
               value={memo}
               onChange={(e) => setMemo(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.nativeEvent.isComposing && memo.trim()) void add();
+                if (e.key === "Enter" && !isImeKey(e.nativeEvent) && memo.trim()) void add();
               }}
               placeholder={t("aiHub.memoPlaceholder", { num: activeSlide + 1 })}
               className="flex-1 min-w-0 px-2 py-1 bg-field border border-edge rounded text-xs text-fg"
