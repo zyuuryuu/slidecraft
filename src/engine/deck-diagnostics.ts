@@ -13,7 +13,7 @@
 import type { DeckIR, SlideIR, Paragraph } from "./slide-schema";
 import type { LayoutCatalog } from "./template-catalog";
 import { isSectionFooterTarget } from "./template-catalog";
-import type { LayoutInfo } from "./template-loader";
+import type { LayoutInfo, ThemeFonts } from "./template-loader";
 import { autoSelectLayout, suggestLayouts } from "./template-loader";
 import { slideBindingPlan } from "./group-binding";
 import { contentBodyBox, packParagraphs, paragraphLines } from "./distill";
@@ -37,6 +37,7 @@ import { markerLayoutMissingHint } from "./slide-marker-hint";
 import { RULE_LEVEL, type ReviewRuleId } from "./review-rules";
 import { isLayoutBlock } from "./layout-block-parse";
 import { planLayoutBlock, issueRule } from "./layout-block-paint";
+import { diagramFontsFor } from "./diagram-fonts";
 import { slideMarkLayers, markProblems } from "./figure-marks-layout";
 
 export type Lever = "split" | "condense" | "visualize" | "title" | "polish";
@@ -80,7 +81,7 @@ function isCleanKeyValue(text: string): boolean {
   return !/[（(]/.test(value) && [...value].length <= 16;
 }
 
-export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: readonly LayoutInfo[], themeColors?: Record<string, string>): DeckIssue[] {
+export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: readonly LayoutInfo[], themeColors?: Record<string, string>, themeFonts?: ThemeFonts): DeckIssue[] {
   const box = catalog ? contentBodyBox(catalog) : undefined;
   const issues: DeckIssue[] = [];
 
@@ -270,7 +271,7 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
       // R8) in the SAME region. Contrast needs the template's colours (themeColors); without them it is skipped.
       for (const r of regions) {
         if (r.figure.kind !== "code" || !isLayoutBlock(r.figure) || !r.ph) continue;
-        const plan = planLayoutBlock(r.figure.content, r.ph.style, { basePt: r.ph.style.fontSize, themeColors, pageBg: layout.background ?? themeColors?.bg1, checkContrast: !!themeColors });
+        const plan = planLayoutBlock(r.figure.content, r.ph.style, { basePt: r.ph.style.fontSize, themeColors, pageBg: layout.background ?? themeColors?.bg1, checkContrast: !!themeColors, fonts: themeFonts && diagramFontsFor(themeFonts) });
         for (const it of plan.issues) {
           const id = issueRule(it);
           issues.push({ slideIndex: i, title: slideTitle(slide), id, level: RULE_LEVEL[id], message: `layout ブロック: ${it.message}`, levers: id === "layout-block-fit" ? ["condense", "split"] : [] });
