@@ -15,6 +15,7 @@ import {
   type LaneInfo,
 } from "./layout-engine";
 import { scaledFontSize, type DrawTarget } from "./draw-target";
+import { labelInk } from "./diagram-label-ink";
 
 export function paintGroupZones(
   t: DrawTarget,
@@ -130,9 +131,12 @@ export function paintGroupZones(
     );
     const labelW = Math.min(maxX - minX - 0.1, 3.0);
 
+    const labelBox = { x: minX + 0.08, y: minY + 0.04, w: Math.max(labelW, 0.3), h: LABEL_HEIGHT };
+    const labelColor = labelInk(gs.border, { x: labelBox.x + labelBox.w / 2, y: labelBox.y + labelBox.h / 2 }, { spec, groups: groupBboxes }, theme);
+
     t.text(
-      [{ text: grp.label, fontSize: labelFs, fontFace: fonts.body, color: gs.border, bold: true }],
-      { x: minX + 0.08, y: minY + 0.04, w: Math.max(labelW, 0.3), h: LABEL_HEIGHT },
+      [{ text: grp.label, fontSize: labelFs, fontFace: fonts.body, color: labelColor, bold: true }],
+      labelBox,
       { shrink: true },
     );
   }
