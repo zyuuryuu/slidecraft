@@ -62,7 +62,7 @@ export default function App() {
     slideEditView, setSlideEditView, mdText, deck, templateData, parseError, editNotice, setEditNotice, generating,
     filePath, activeSlide, setActiveSlide, selected, setSelected, selectSlide, gotoLine, templateName,
     undoDeck, redoDeck, canUndo, canRedo, handleEditorChange, applyMasterBytes, applyMasterBytesWithRepair, applyMasterBytesAsRemake, applyMasterBytesAsAugmented, applyMasterBytesAsAdjusted,
-    handleOpen, handleSave, handleGenerate, handleExportHtml, handleExportPdf, handleSaveProject, handleOpenProject, handleOpenProjectFile, hasContent,
+    handleOpen, handleSave, handleGenerate, handleExportHtml, handleExportPdf, handleExportPng, handleSaveProject, handleOpenProject, handleOpenProjectFile, hasContent,
     handleLlmImport, handleStartEditing, handleEnterImport, handleCancelInitialize,
     handleStructureManuscript, handleSlideUpdate, handleDiagramChange, handleInsertImage, handleImageRectChange, handleApplySlide, previewSlideEdit, deckHint,
     handleAddSlide, handleDeleteSlide, handleDuplicateSlide, handleMoveSlide,
@@ -424,7 +424,7 @@ export default function App() {
         <Toolbar
           onSave={handleSave}
           onGenerate={handleGenerate}
-          onExportHtml={handleExportHtml} onExportPdf={handleExportPdf}
+          onExportHtml={handleExportHtml} onExportPdf={handleExportPdf} onExportPng={handleExportPng}
           onSaveProject={handleSaveProject}
           onOpenProject={handleOpenProject /* #774: opens a NEW tab — never the host doc */}
           onAiAssist={() => setShowAiPanel((v) => !v)}
