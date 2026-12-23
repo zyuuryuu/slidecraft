@@ -16,6 +16,7 @@
 import type { DiagramSpec, EdgeStyle, Node } from "./schema";
 import { DEFAULT_THEME } from "./theme";
 import { labelInk } from "./diagram-label-ink";
+import { placeEdgeLabels, type Segment } from "./edge-label-place";
 import {
   computeLayout,
   computeLayoutWithLanes,
@@ -37,7 +38,7 @@ import {
   type PaintOptions,
   type ResolvedStyle,
 } from "./draw-target";
-import { paintShape, paintPath, paintHeaderBar, placeEdgeLabel, umlEdgeStyle, paintUmlMarker, paintCrowFoot } from "./diagram-draw";
+import { paintShape, paintPath, paintHeaderBar, umlEdgeStyle, paintUmlMarker, paintCrowFoot, endMarkBox, CROW_FOOT_REACH, UML_MARKER_REACH } from "./diagram-draw";
 import { computeSequenceLayout, paintSequence } from "./diagram-sequence";
 import { computeTimelineLayout, paintTimeline } from "./diagram-timeline";
 import { computeQuadrantLayout, paintQuadrant } from "./diagram-quadrant";
@@ -164,7 +165,7 @@ export function paintDiagram(
     t.text(
       [{ text: title, fontSize: ds.title_font_size, fontFace: fonts.heading, color: ds.title_font_color, bold: ds.title_font_bold }],
       { x: 0.5, y: 0.15, w: 10, h: 0.45 },
-      {},
+      { align: "left" },
     );
   }
 
@@ -234,14 +235,9 @@ export function paintDiagram(
   // single PowerPoint object; each node/edge/bus below is a grabbable sub-group.
   dt.beginGroup();
 
-  if (laneInfos.length > 0) {
-    paintSwimlanes(dt, laneInfos, spec.direction, contentTop, theme);
-  }
+  const laneMarks = paintSwimlanes(dt, laneInfos, spec.direction, contentTop, theme);
 
-  let groupBboxes = new Map<string, [number, number, number, number]>();
-  if (spec.groups.length > 0) {
-    groupBboxes = paintGroupZones(dt, spec, posMap, theme, layoutScale);
-  }
+  const { boxes: groupBboxes, names: groupNames } = paintGroupZones(dt, spec, posMap, theme, layoutScale);
 
   const nodeMap = new Map(spec.nodes.map((n) => [n.id, n]));
 
@@ -265,6 +261,7 @@ export function paintDiagram(
   const nodeToGroup = new Map<string, string | undefined>();
   for (const n of spec.nodes) nodeToGroup.set(n.id, n.group);
 
+  const drawnLines: Segment[] = [];
   const busHandled = new Set<string>();
   const fanoutCandidates = new Map<string, typeof spec.edges>();
   const faninCandidates = new Map<string, typeof spec.edges>();
@@ -287,7 +284,7 @@ export function paintDiagram(
     if (!isAutoMergeable(edges)) continue;
     if (edges.some((e) => busHandled.has(`${e.from}->${e.to}`))) continue;
     dt.beginGroup();
-    const h = paintFanOutBus(dt, srcId, edges, posMap, nodeShapeMap, direction, isFlowchart, theme);
+    const h = paintFanOutBus(dt, srcId, edges, posMap, nodeShapeMap, direction, isFlowchart, theme, drawnLines);
     dt.endGroup();
     for (const k of h) busHandled.add(k);
   }
@@ -296,7 +293,7 @@ export function paintDiagram(
     const remaining = edges.filter((e) => !busHandled.has(`${e.from}->${e.to}`));
     if (!isAutoMergeable(remaining)) continue;
     dt.beginGroup();
-    const h = paintFanInBus(dt, tgtId, remaining, posMap, nodeShapeMap, direction, isFlowchart, theme);
+    const h = paintFanInBus(dt, tgtId, remaining, posMap, nodeShapeMap, direction, isFlowchart, theme, drawnLines);
     dt.endGroup();
     for (const k of h) busHandled.add(k);
   }
@@ -307,36 +304,46 @@ export function paintDiagram(
     return n && (n.shape === "rect" || n.shape === "rounded_rect") ? [{ x: p.x, y: p.y, w: p.w, h: p.h, fill: resolveNodeStyle(spec, n).fill ?? theme.palette.navy }] : [];
   }) };
 
-  for (const edge of spec.edges) {
+  // Route every edge first: a label has to keep clear of the lines drawn after it too (#875).
+  const routed = spec.edges.flatMap((edge) => {
     const edgeKey = `${edge.from}->${edge.to}`;
-    if (busHandled.has(edgeKey)) continue;
-
     const fromPos = posMap.get(edge.from);
     const toPos = posMap.get(edge.to);
-    if (!fromPos || !toPos) continue;
+    if (busHandled.has(edgeKey) || !fromPos || !toPos) return [];
+    const routeType = classifyEdgeRoute(edge.from, edge.to, posMap, layers, nodeToGroup, groupBboxes, direction, backEdges);
+    const [autoSrc, autoTgt] = portOffsets.get(edgeKey) ?? [0, 0];
+    // A manual srcPort/tgtPort overrides the auto port spread (move the start/end).
+    const points = planEdgeRoute(
+      fromPos, toPos,
+      nodeShapeMap.get(edge.from) ?? "rect",
+      nodeShapeMap.get(edge.to) ?? "rect",
+      direction, routeType, edge.style?.srcPort ?? autoSrc, edge.style?.tgtPort ?? autoTgt,
+    );
+    drawnLines.push(...points.slice(1).map((p, i): Segment => [points[i], p]));
+    return [{ edge, routeType, points }];
+  });
+  const edgeFs = scaledFontSize(ds.edge_label_font_size, layoutScale);
+  const marks = routed.flatMap(({ edge, points }) => {
+    if (points.length < 2) return [];
+    const uml = edge.relation ? umlEdgeStyle(edge.relation) : null;
+    return [
+      ...(edge.srcCard ? [endMarkBox(points, false, CROW_FOOT_REACH[edge.srcCard])] : []),
+      ...(edge.tgtCard ? [endMarkBox(points, true, CROW_FOOT_REACH[edge.tgtCard])] : []),
+      ...(uml?.marker ? [endMarkBox(points, uml.end === "to", UML_MARKER_REACH)] : []),
+    ];
+  });
+  const labelled = routed.filter((r) => r.edge.label);
+  const labels = new Map(placeEdgeLabels(
+    labelled.map((r) => ({ text: r.edge.label ?? "", points: r.points, fontSize: edgeFs })),
+    { nodes: positions, lines: drawnLines, marks: [...laneMarks, ...groupNames, ...marks], frames: [...groupBboxes.values()].map(([x, y, x1, y1]) => ({ x, y, w: x1 - x, h: y1 - y })) },
+  ).map((l, i) => [labelled[i].edge, l]));
 
+  for (const { edge, routeType, points } of routed) {
     const es: Partial<EdgeStyle> = edge.style ?? {};
     const color = es.color ?? ds.edge_color;
     const width = es.width ?? ds.edge_width;
     const arrow = isFlowchart ? (es.arrow ?? true) : false;
     const dash = es.dash ?? false;
-
-    const routeType = classifyEdgeRoute(
-      edge.from, edge.to, posMap, layers,
-      nodeToGroup, groupBboxes, direction, backEdges,
-    );
-
-    const [autoSrc, autoTgt] = portOffsets.get(edgeKey) ?? [0, 0];
-    // A manual srcPort/tgtPort overrides the auto port spread (move the start/end).
-    const srcPortOff = es.srcPort ?? autoSrc;
-    const tgtPortOff = es.tgtPort ?? autoTgt;
-
-    const points = planEdgeRoute(
-      fromPos, toPos,
-      nodeShapeMap.get(edge.from) ?? "rect",
-      nodeShapeMap.get(edge.to) ?? "rect",
-      direction, routeType, srcPortOff, tgtPortOff,
-    );
 
     // A UML relation (class diagrams) swaps the plain arrow for a triangle/diamond
     // end-marker; an ER relation (srcCard/tgtCard) draws crow's-foot ends and no
@@ -360,22 +367,11 @@ export function paintDiagram(
       paintUmlMarker(dt, points, uml.end, uml.marker, uml.filled, color, width);
     }
 
-    if (edge.label) {
-      const labelPos = placeEdgeLabel(points, edge.label);
-      // ER labels sit BESIDE the relationship line (not on top of it) for clarity.
-      if (er && points.length >= 2) {
-        const mi = Math.max(1, Math.floor(points.length / 2));
-        const seg = { dx: points[mi].x - points[mi - 1].x, dy: points[mi].y - points[mi - 1].y };
-        if (Math.abs(seg.dy) >= Math.abs(seg.dx)) labelPos.x += labelPos.w / 2 + 0.14; // vertical line → shift right
-        else labelPos.y -= labelPos.h + 0.05; // horizontal line → shift above
-      }
-      const labelCenter = { x: labelPos.x + labelPos.w / 2, y: labelPos.y + labelPos.h / 2 };
-      const edgeFs = scaledFontSize(ds.edge_label_font_size, layoutScale);
-      dt.text(
-        [{ text: edge.label, fontSize: edgeFs, fontFace: fonts.body, color: labelInk(es.color, labelCenter, drawn, theme), bold: true }],
-        labelPos,
-        {},
-      );
+    const label = labels.get(edge);
+    if (label) {
+      const { box } = label;
+      const ink = labelInk(es.color, { x: box.x + box.w / 2, y: box.y + box.h / 2 }, drawn, theme);
+      dt.text(label.lines.map((text) => ({ text, fontSize: edgeFs, fontFace: fonts.body, color: ink, bold: true })), box, { align: "center", tight: true });
     }
     dt.endGroup();
   }
