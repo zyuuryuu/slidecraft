@@ -559,7 +559,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
 
         // #824 spike: a ```layout block → the SAME painter as the export, as a full-slide transparent SVG.
         if (fig?.kind === "code" && isLayoutBlock(fig)) {
-          const svg = renderPaintToSvg((t) => { paintLayoutBlock(t, fig.content, s, { basePt: s.fontSize, themeColors, pageBg: layout!.background ?? masterBgColor }); }, diagramFonts);
+          const svg = renderPaintToSvg((t) => { paintLayoutBlock(t, fig.content, s, { basePt: s.fontSize, themeColors, pageBg: layout!.background ?? masterBgColor, fonts: diagramFonts }); }, diagramFonts);
           return <div key={`layout-${ph.idx}`} style={{ position: "absolute", inset: 0, pointerEvents: "none" }} dangerouslySetInnerHTML={{ __html: svg }} />;
         }
 

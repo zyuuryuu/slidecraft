@@ -290,10 +290,18 @@ export function estTextWidth(s: string, fs: number): number {
  * swimlane headers, journey steps). Approximates the browser: break on spaces, hard-break
  * over-long tokens. Moved here from svg-writer so the PPTX shrink pre-computation measures the
  * same wrapped lines the preview draws (#228).
+ *
+ * `em` (#884) measures by the real typeface instead of the shared estimate: the width in em of the character
+ * at an index of `text`. Such a wrap follows PowerPoint, which also breaks after a hyphen inside a word.
  */
-export function wrapToWidth(text: string, maxW: number, fs: number): string[] {
-  if (estTextWidth(text, fs) <= maxW) return [text];
-  const cw = (c: string) => fs * (isCjkCode(c.charCodeAt(0)) ? 1.0 : 0.55);
+export function wrapToWidth(text: string, maxW: number, fs: number, em?: (ch: string, index: number) => number): string[] {
+  const widthAt = (s: string, at: number): number => {
+    if (!em) return estTextWidth(s, fs);
+    let w = 0;
+    for (const c of s) { w += fs * em(c, at); at += c.length; }
+    return w;
+  };
+  if (widthAt(text, 0) <= maxW) return [text];
 
   // Tokenize into words, spaces, and individual CJK chars (which may break anywhere).
   const tokens: string[] = [];
@@ -301,24 +309,31 @@ export function wrapToWidth(text: string, maxW: number, fs: number): string[] {
   for (const c of [...text]) {
     if (c === " ") { if (buf) { tokens.push(buf); buf = ""; } tokens.push(" "); }
     else if (isCjkCode(c.charCodeAt(0))) { if (buf) { tokens.push(buf); buf = ""; } tokens.push(c); }
-    else buf += c;
+    else {
+      if (em && buf.length > 1 && buf.endsWith("-") && /[A-Za-z]/.test(c)) { tokens.push(buf); buf = ""; }
+      buf += c;
+    }
   }
   if (buf) tokens.push(buf);
 
   const lines: string[] = [];
   let cur = "";
+  let at = 0; // index of `tok` in the text (the tokens are contiguous; `cur` ends where `tok` starts)
   for (let tok of tokens) {
-    while (estTextWidth(tok, fs) > maxW) { // hard-break a single token wider than the line
+    while (widthAt(tok, at) > maxW) { // hard-break a single token wider than the line
       const chars = [...tok];
-      let i = 0, acc = 0;
-      for (; i < chars.length; i++) { acc += cw(chars[i]); if (acc > maxW) break; }
+      let i = 0, acc = 0, acc0 = 0;
+      for (; i < chars.length; i++) { acc += widthAt(chars[i], at + acc0); acc0 += chars[i].length; if (acc > maxW) break; }
       i = Math.max(1, i);
       if (cur.trim()) { lines.push(cur.trim()); cur = ""; }
-      lines.push(chars.slice(0, i).join(""));
+      const head = chars.slice(0, i).join("");
+      lines.push(head);
+      at += head.length;
       tok = chars.slice(i).join("");
     }
-    if (cur !== "" && estTextWidth(cur + tok, fs) > maxW) { lines.push(cur.trim()); cur = tok === " " ? "" : tok; }
+    if (cur !== "" && widthAt(cur + tok, at - cur.length) > maxW) { lines.push(cur.trim()); cur = tok === " " ? "" : tok; }
     else cur += tok;
+    at += tok.length;
   }
   if (cur.trim()) lines.push(cur.trim());
   return lines.length > 0 ? lines : [text];

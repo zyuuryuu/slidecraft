@@ -7,12 +7,15 @@
  * widths, `align-items` (start/center/end/stretch), `justify-content` (start/center/end/space-between),
  * equal-or-weighted `grid-template-columns` (fr) with auto row heights, `gap`, `padding`, fixed
  * `width`/`height`. No wrapping rows, no min/max sizes, no absolute positioning (the point: a block can
- * never overlap itself). Text is measured with the SAME estimate every other renderer uses
- * (draw-target.estTextWidth / wrapToWidth, R8) and pre-wrapped, so both draw targets get identical lines.
+ * never overlap itself). Text is pre-wrapped by the ONE wrapper (draw-target.wrapToWidth, R8), measured by the
+ * theme typeface's own widths (#884, text-measure) so the preview breaks lines where PowerPoint does; a
+ * typeface whose widths are not known keeps the shared estimate (estTextWidth).
  *
  * Units: inches; font sizes in pt. Pure logic (R2).
  */
-import { estTextWidth, wrapToWidth } from "./draw-target";
+import { estTextWidth, isCjkCode, wrapToWidth } from "./draw-target";
+import { faceAdvance } from "./text-measure";
+import type { DiagramFonts } from "./diagram-fonts";
 import type { LNode, LStyle, LIssue, FontStep, ColorRef, TextPart } from "./layout-block-parse";
 
 /** Line pitch as a multiple of the font size — handed to the draw targets as TextOpts.lineHeight. */
@@ -44,7 +47,13 @@ export interface Laid {
   textAlign?: LStyle["textAlign"];
 }
 
-export interface LayoutCtx { basePt: number; issues: LIssue[] }
+export interface LayoutCtx { basePt: number; issues: LIssue[]; /** #884: the theme's typefaces (heading for h1–h3, body for p). */ fonts?: DiagramFonts }
+
+/** Room a shrink-to-fit text box keeps past its measured text, so PowerPoint's rounding cannot wrap it. */
+const HUG_SLACK = 1.02;
+/** Latin widths are known to 1/1000 em, so a full line can be off by about 0.2%. A line that close to the edge
+ *  is broken: a preview with one line too many still leaves the text its room, one too few would not. */
+const WIDTH_TOLERANCE = 1.002;
 
 const padOf = (s: LStyle) => s.pad ?? [0, 0, 0, 0];
 
@@ -84,17 +93,36 @@ export function splitParts(full: string, lines: readonly string[], runs: readonl
   });
 }
 
+/** #884: the width (em) of the character at an index of a text node, by its typeface and weight there. */
+function nodeEm(node: LNode & { t: "text" }, bold: boolean, fonts: DiagramFonts | undefined) {
+  const face = node.tag === "p" ? fonts?.body : fonts?.heading;
+  const regular = faceAdvance(face), heavy = faceAdvance(face, true);
+  if (!regular || !heavy) return undefined;
+  const ends: Array<[number, boolean]> = [];
+  let pos = 0;
+  for (const r of node.runs ?? []) ends.push([(pos += r.text.length), r.bold ?? bold]);
+  return (ch: string, index: number) => {
+    const em = ((ends.find(([end]) => index < end)?.[1] ?? bold) ? heavy : regular)(ch);
+    return isCjkCode(ch.charCodeAt(0)) ? em : em * WIDTH_TOLERANCE;
+  };
+}
+
 function layText(node: LNode & { t: "text" }, availW: number, ctx: LayoutCtx, inh: Inh): Laid {
   const pt = ctx.basePt * STEP_SCALE[node.style.size ?? TAG_STEP[node.tag]];
   const w = node.style.width ?? availW; // the box the text is drawn (and PowerPoint wraps) in
   const maxPt = Math.max(w * 72, 1); // wrap width in pt (estTextWidth is unit-agnostic)
-  const lines = node.text ? wrapToWidth(node.text, maxPt, pt) : [];
-  const natW = Math.min(w, Math.max(0, ...lines.map((l) => estTextWidth(l, pt))) / 72);
+  const bold = node.style.bold ?? node.tag !== "p";
+  const em = nodeEm(node, bold, ctx.fonts);
+  const lines = node.text ? wrapToWidth(node.text, maxPt, pt, em) : [];
+  const starts = em ? lineStarts(node.text, lines) : [];
+  // The box a non-stretched parent gives the text: never narrower than the shared estimate, nor than the real text.
+  const lineW = (l: string, i: number) => Math.max(estTextWidth(l, pt), em ? HUG_SLACK * pt * [...l].reduce((a, c, k) => a + em(c, starts[i] + k), 0) : 0);
+  const natW = Math.min(w, Math.max(0, ...lines.map(lineW)) / 72);
   const h = node.style.height ?? (lines.length * pt * LAYOUT_LH) / 72;
   if (pt < LAYOUT_MIN_PT) ctx.issues.push({ code: "min-font", message: `文字が小さすぎます（${pt.toFixed(1)}pt < ${LAYOUT_MIN_PT}pt）: ${node.text.slice(0, 20)}` });
   return {
     node, x: 0, y: 0, w, h, natW: node.style.width ?? natW, kids: [], lines, pt, joins: lineJoins(node.text, lines), ...(node.runs ? { parts: splitParts(node.text, lines, node.runs) } : {}),
-    bold: node.style.bold ?? node.tag !== "p",
+    bold,
     color: node.style.color ?? inh.color, textAlign: node.style.textAlign ?? inh.textAlign,
   };
 }
