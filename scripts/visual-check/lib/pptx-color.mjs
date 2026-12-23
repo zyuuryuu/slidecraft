@@ -1,8 +1,8 @@
 /**
  * pptx-color.mjs — colours for the LOW_CONTRAST rule: theme colour resolution, slide background
  * (slide → layout → master <p:bg>), filled decoration rectangles of layout/master, and WCAG contrast.
- * Anything not a plain solid colour (gradient, picture, bgRef style) resolves to null = "unknown",
- * and the rule stays silent for it (never guess a background).
+ * A gradient resolves to the list of its stop colours (#924). A picture, a bgRef style or a gradient with a
+ * stop we cannot resolve is "unknown", and the rule stays silent for it (never guess a background).
  */
 import { child, findAll, path } from "./xml.mjs";
 
@@ -32,19 +32,32 @@ export function colorOf(node, theme, clrMap = CLRMAP_DEFAULT) {
   return null;
 }
 
-/** Solid background of a sld/sldLayout/sldMaster root element, or undefined when it declares none. */
+/** Stop colours of an a:gradFill, or null when one is see-through, modified (alpha, lumMod …) or not in the theme. */
+function gradientStops(grad, theme) {
+  const stops = findAll(grad, "a:gs").map((gs) => (gs.children.some((c) => c.children.length) ? null : colorOf(gs, theme)));
+  return stops.length && stops.every(Boolean) ? stops : null;
+}
+
+/** Background of a sld/sldLayout/sldMaster root element: a colour, a gradient's stop colours, null = unknown,
+ *  or undefined when it declares none. */
 export function backgroundOf(rootEl, theme) {
   const bg = path(rootEl, "p:cSld", "p:bg");
   if (!bg) return undefined;
   const fill = path(bg, "p:bgPr", "a:solidFill");
-  return fill ? colorOf(fill, theme) : null; // gradient / picture / bgRef → unknown
+  if (fill) return colorOf(fill, theme);
+  const grad = path(bg, "p:bgPr", "a:gradFill");
+  return grad ? gradientStops(grad, theme) : null; // picture / bgRef → unknown
 }
 
-/** Solid fill of a shape's spPr ("noFill" → null, absent → undefined). */
+/** Fill of a shape's spPr: a colour, a gradient's stop colours, or "unknown" (picture, unresolved gradient) —
+ *  noFill → null, absent → undefined. */
 export function shapeFill(sp, theme) {
   const spPr = child(sp, "p:spPr");
   if (!spPr) return undefined;
   if (child(spPr, "a:noFill")) return null;
+  if (child(spPr, "a:blipFill")) return "unknown";
+  const grad = child(spPr, "a:gradFill");
+  if (grad) return gradientStops(grad, theme) ?? "unknown";
   const f = child(spPr, "a:solidFill");
   return f ? colorOf(f, theme) : undefined;
 }

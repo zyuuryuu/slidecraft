@@ -10,6 +10,7 @@
 import type { DiagramSpec } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import type { DrawTarget } from "./draw-target";
+import { contrastRatio } from "./layout-block-paint";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 
 // Distinct, dark-theme-friendly slice colours (cycled).
@@ -17,6 +18,13 @@ export const PIE_COLORS = [
   "#3B82F6", "#06B6D4", "#10B981", "#F59E0B", "#EF4444",
   "#8B5CF6", "#EC4899", "#F97316", "#14B8A6", "#A3A3A3",
 ];
+
+/** #923: ink for the text ON a slice — white or the theme's dark ink, whichever contrasts more with that slice.
+ *  Shared by the painter (PPTX shapes + preview) and the native chart's data labels. */
+export function pieLabelInk(sliceColor: string, theme: ThemeConfig): string {
+  const dark = `#${theme.palette.dark_text.replace(/^#/, "")}`;
+  return contrastRatio(dark, sliceColor) > contrastRatio("#FFFFFF", sliceColor) ? dark : "#FFFFFF";
+}
 
 export interface PieLayout {
   cx: number;
@@ -63,7 +71,6 @@ export function computePieLayout(spec: DiagramSpec, contentTop: number): PieLayo
 export function paintPie(dt: DrawTarget, lay: PieLayout, theme: ThemeConfig): void {
   const fonts = theme.fonts;
   const sep = theme.diagram_style.slide_bg ?? "#0A0E27"; // thin separator between slices
-  const onSlice = "#FFFFFF"; // text drawn ON a coloured slice
   const ink = bareTextColor(theme); // bare text on the slide bg (contrast-derived)
   const { cx, cy, r } = lay;
 
@@ -76,7 +83,7 @@ export function paintPie(dt: DrawTarget, lay: PieLayout, theme: ThemeConfig): vo
       const lx = cx + r * 0.62 * Math.cos(rad);
       const ly = cy + r * 0.62 * Math.sin(rad);
       dt.text(
-        [{ text: `${Math.round(s.pct)}%`, fontSize: 10, fontFace: fonts.body, color: onSlice, bold: true }],
+        [{ text: `${Math.round(s.pct)}%`, fontSize: 10, fontFace: fonts.body, color: pieLabelInk(s.color, theme), bold: true }],
         { x: lx - 0.4, y: ly - 0.14, w: 0.8, h: 0.28 },
         { align: "center", valign: "middle", shrink: true },
       );
