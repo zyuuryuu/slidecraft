@@ -40,10 +40,13 @@ export interface TextRun {
 }
 
 export interface TextOpts {
-  align?: "left" | "center" | "right";
+  /** Required (#931): left out, each target fell back to its own default (preview centre, PowerPoint left). */
+  align: "left" | "center" | "right";
   valign?: "top" | "middle";
   shrink?: boolean;
   wrap?: boolean;
+  /** #875: the box was measured from these lines — zero insets, and PowerPoint must not wrap them again. */
+  tight?: boolean;
   /**
    * #824 spike (layout block): exact line pitch as a multiple of the font size, with zero text insets.
    * The SVG target stacks lines at this pitch with no side pad; the PPTX target writes the same pitch as

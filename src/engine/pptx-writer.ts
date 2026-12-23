@@ -190,10 +190,11 @@ class PptxDrawTarget implements DrawTarget {
   text(lines: TextRun[], box: Box, opts: TextOpts): void {
     this.addLeaf();
     const container: PptxGenJS.TextPropsOptions = { x: box.x, y: box.y, w: box.w, h: box.h };
-    if (opts.align !== undefined) container.align = opts.align;
+    container.align = opts.align;
     if (opts.valign !== undefined) container.valign = opts.valign;
     if (opts.shrink) container.fit = "shrink";
     if (opts.wrap) container.wrap = true;
+    if (opts.tight) Object.assign(container, { margin: 0, wrap: false });
 
     // #228 (R7): PowerPoint does NOT apply fit:"shrink" until the text is next edited — PptxGenJS
     // writes a bare <a:normAutofit/> — so an overflowing label rendered full-size and wrapped while
@@ -227,7 +228,7 @@ class PptxDrawTarget implements DrawTarget {
         text: j0 && j === ps.length - 1 ? p.text + (j0[i] ?? "") : p.text,
         options: {
           fontSize: r.fontSize, fontFace: r.fontFace, color: hexToRgb(p.color ?? r.color), bold: p.bold ?? r.bold, ...(p.italic ? { italic: true } : {}),
-          lineSpacing: Math.round(r.fontSize * opts.lineHeight! * 100) / 100, ...(opts.align !== undefined ? { align: opts.align } : {}),
+          lineSpacing: Math.round(r.fontSize * opts.lineHeight! * 100) / 100, align: opts.align,
           ...(!j0 && i < lines.length - 1 && j === ps.length - 1 ? { breakLine: true } : {}),
         },
       })));
@@ -245,14 +246,15 @@ class PptxDrawTarget implements DrawTarget {
         bold: r.bold,
       });
     } else {
-      const runs = lines.map((r) => ({
+      const runs = lines.map((r, i) => ({ // one TextRun = one line, as in the preview
         text: r.text,
         options: {
           fontSize: r.fontSize,
           fontFace: r.fontFace,
           color: hexToRgb(r.color),
           bold: r.bold,
-          ...(opts.align !== undefined ? { align: opts.align } : {}),
+          align: opts.align,
+          breakLine: i < lines.length - 1,
         },
       }));
       this.slide.addText(runs, container);

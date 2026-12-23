@@ -8,6 +8,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { renderDiagramToSvg } from "../src/engine/svg-writer";
 import { DiagramSpecSchema } from "../src/engine/schema";
+import { labelInk } from "../src/engine/diagram-label-ink";
 import { figureTheme } from "../src/engine/figure-backdrop";
 import { generatePptx } from "../src/engine/placeholder-filler";
 import { loadTemplate, findLayout } from "../src/engine/template-loader";
@@ -60,9 +61,12 @@ describe.each(["#FFFFFF", "#F2ECE3", "#232328"])("#925 on a %s page", (page) => 
   });
 
   it("a label that reaches onto a node box is judged on the box", () => {
-    // the 0.2in gap between grouped nodes is shorter than the label, so its centre lies on the upper (navy) node
-    const svg = draw({ ...flow({ dash: true }), direction: "TB" }, page);
-    expect(contrastRatio(ink(svg, "EDGE"), "#1E2761")).toBeGreaterThanOrEqual(4.5);
+    // labels are placed clear of the boxes since #875, so the rule itself is asked for a point on the (navy) node
+    const drawn = { spec: DiagramSpecSchema.parse(flow({ dash: true })), groups: new Map(), nodes: [{ x: 1, y: 1, w: 2, h: 1, fill: "#1E2761" }] };
+    expect(contrastRatio(labelInk(undefined, { x: 2, y: 1.5 }, drawn, figureTheme(page)), "#1E2761")).toBeGreaterThanOrEqual(4.5);
+    // the 0.2in gap between grouped nodes: the label sits beside the line, on the page
+    const tight = draw({ ...flow({ dash: true }), direction: "TB" }, page);
+    expect(contrastRatio(ink(tight, "EDGE"), page)).toBeGreaterThanOrEqual(4.5);
     // room enough: the label sits on the page
     const wide = draw({ ...flow({ dash: true }), direction: "TB", nodes: [node("a"), node("b")], groups: [], layout: { v_gap: 1.5 } }, page);
     expect(contrastRatio(ink(wide, "EDGE"), page)).toBeGreaterThanOrEqual(4.5);
