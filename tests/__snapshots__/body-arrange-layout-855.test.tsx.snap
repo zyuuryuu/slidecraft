@@ -7,7 +7,7 @@ exports[`プレビューと PPTX の一致（R8）— Pitch > golden: slide XML 
   "html 3": "9e1a63d64c5d35402a62eb8a38d1f525042df57191017802f635b81f86f3b670",
   "pptx slide2": "8cea7f8133a9ba4c9d514a34de75bd710df7eca6f4686b3728cc8ddebefcae0c",
   "pptx slide3": "bdd90765b14318f6ee17282051dc23c69003fdcce6835852cc1db5e0d5edc1f6",
-  "pptx slide4": "8fc139feacce235d4d271a094e8bc66a3f026aad06c9872ff57189bfc27a5562",
+  "pptx slide4": "78e50084564173b760fbc56f0a0b45854be97a81c904000d68c3d60a119d2743",
 }
 `;
 
@@ -18,6 +18,6 @@ exports[`プレビューと PPTX の一致（R8）— 技術報告 > golden: sli
   "html 3": "c222973ccebcedcaa94772d034c5c24e123e2022abd644fc793f77ff06d3d5bd",
   "pptx slide2": "f0bf31984c04bcebec78b26573128df11d6af01bf8176460977181b18b7133b3",
   "pptx slide3": "0116f3878954102e87fec265702cec4e1ff407fb36ab2c9b3a2cd34e72c07eec",
-  "pptx slide4": "5b4c9767e7d2b9f9c5a69192fff2cf360a40e9c244c793d5f9e1a072676d8b40",
+  "pptx slide4": "ff65c38d4b3af4be592ac8c4eca586e7c7aa20a8f5a4b7c1f3565656ef70d46f",
 }
 `;

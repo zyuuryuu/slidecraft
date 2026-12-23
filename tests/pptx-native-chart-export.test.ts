@@ -33,16 +33,18 @@ const text = (zip: JSZip, f: string) => zip.file(f)!.async("string");
 // #918 re-pinned slide2-3.xml: xychart / radar are laid out in the frame's size instead of scaled down; again only
 // numbers moved (same shapes, texts and order). slide1 (pie) and slide4 did not move.
 // #923 re-pinned slide1.xml (pie): the three % labels' colour, FFFFFF → 1E293B; nothing else moved.
+// #938 re-pinned slide1-4.xml: diagram texts gained zero insets (lIns/tIns/rIns/bIns="0"); with those four
+// attributes stripped, every slide hashes to the previous value.
 const DEFAULT_GOLDEN: Record<string, string> = {
   "[Content_Types].xml": "dfacf6b5137abeab2d9fbb6a8de0f0a1f41f175e38850fa368c76c28d6af571a",
   "ppt/slides/_rels/slide1.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide2.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide3.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide4.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
-  "ppt/slides/slide1.xml": "c512735518ca486d0919ecfa0d2c56270c08b43b635864d1245ea02a14a0c2ac",
-  "ppt/slides/slide2.xml": "e6ff27250a7d97290deae792d16c2a060444fd87547bf131d689c3d7118b7c12",
-  "ppt/slides/slide3.xml": "3ec0dade2f185143b45319610fcd28fe62f45446f6b893371aaa184086b7ba3c",
-  "ppt/slides/slide4.xml": "5047c30a431c112d1e3901231265bcc4e97f879d2b185075ffc7c4f52c8fdcf5",
+  "ppt/slides/slide1.xml": "6b0915cfeb334ffb3eb744e7a6747fb3f8e8ef15b0b80e03146acea0dc314f15",
+  "ppt/slides/slide2.xml": "412d97d6073aead86f492941ab3896b2185680f86b4fb4e8a2f12e908ef537a5",
+  "ppt/slides/slide3.xml": "21934ab3a9e44d88cee7ee6ab5ad83481ce6cc25e4c505de15954caca57c0f2d",
+  "ppt/slides/slide4.xml": "2b711b828f7e049c7501fb6710808802549315e0866ef1e44bcfb98b0ba8b567",
 };
 
 // native chart XML golden (pie / combo bar+line / radar) — pinned after a by-hand read of the XML and a
