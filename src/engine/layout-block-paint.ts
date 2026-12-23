@@ -13,7 +13,7 @@
  * painter reads. Pure logic (R2).
  */
 import type { DrawTarget, TextRun } from "./draw-target";
-import { MAJOR_FONT_REF, MINOR_FONT_REF } from "./diagram-fonts";
+import { MAJOR_FONT_REF, MINOR_FONT_REF, type DiagramFonts } from "./diagram-fonts";
 import { parseLayoutBlock, type ColorRef, type LIssue } from "./layout-block-parse";
 import { applyLum, toScheme, type SchemeRefs } from "./layout-block-color";
 import { layoutBlock, LAYOUT_LH, type Laid } from "./layout-block-flex";
@@ -39,6 +39,9 @@ export interface LayoutBlockOpts {
   /** false → skip the contrast check (the caller has no template colours, so the fallback palette would
    *  judge colours the export never uses). Default true. */
   checkContrast?: boolean;
+  /** The template's typefaces (diagramFontsFor): the lines are measured by their widths (#884). Preview, export
+   *  and diagnostics must pass the same ones; absent → the shared estimate. */
+  fonts?: DiagramFonts;
   /** PPTX export only (layout-block-ooxml): colours are emitted as theme references through this. */
   schemeRefs?: SchemeRefs;
 }
@@ -97,7 +100,7 @@ export const issueRule = (i: LIssue): "layout-block-fit" | "layout-block-unsuppo
 export function planLayoutBlock(src: string, box: Box, opts: LayoutBlockOpts): LayoutBlockPlan {
   const { root, issues } = parseLayoutBlock(src);
   const colors = { ...FALLBACK_THEME, ...(opts.themeColors ?? {}) };
-  const laid = layoutBlock(root, box, { basePt: opts.basePt, issues });
+  const laid = layoutBlock(root, box, { basePt: opts.basePt, issues, fonts: opts.fonts });
   // Contrast + icon checks walk the laid tree with the nearest filled ancestor as the background.
   const walk = (l: Laid, bg: string) => {
     const own = l.node.t === "box" && l.node.style.bg ? resolveColor(l.node.style.bg, colors, issues, WHITE) : bg;
