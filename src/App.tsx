@@ -8,7 +8,7 @@ import ResizableSplit from "./components/ResizableSplit";
 import Toolbar from "./components/Toolbar";
 import DocTabs from "./components/DocTabs";
 import StatusBar from "./components/StatusBar";
-import LlmAssist from "./components/LlmAssist";
+import LlmAssistDialog from "./components/LlmAssistDialog";
 import AiPanel from "./components/AiPanel";
 import AiHub from "./components/AiHub";
 import { useAiHostLists } from "./components/useAiHostLists";
@@ -630,7 +630,16 @@ export default function App() {
         onFixDeterministic={handleFixIssue}
         onCursorLine={handleCursorLine}
         gotoLine={gotoLine}
-      />
+      >
+        <LlmAssistDialog
+          isOpen={showLlmAssist}
+          onClose={() => setShowLlmAssist(false)}
+          onImportResult={handleLlmImport}
+          templateHint={deckHint}
+          catalog={catalog}
+          ai={ai}
+        />
+      </InitializeModal>
 
       <TemplateCreator
         isOpen={showTemplateCreator}
@@ -650,15 +659,6 @@ export default function App() {
         onOpenPptx={handleImportMaster}
         onViewSample={() => { handleEnterImport(); handleEditorChange(ONBOARDING_SAMPLE_MD); }}
         onOpenDocs={handleHelp}
-      />
-
-      <LlmAssist
-        isOpen={showLlmAssist}
-        onClose={() => setShowLlmAssist(false)}
-        onImportResult={handleLlmImport}
-        templateHint={deckHint}
-        catalog={catalog}
-        ai={ai}
       />
 
       <CollabApprovalDialog request={collab.approvals?.pending[0] ?? null} waiting={pendingApprovals} onDecide={(id, d) => void collab.decide(id, d)} />
