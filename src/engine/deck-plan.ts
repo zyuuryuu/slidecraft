@@ -11,6 +11,7 @@
 
 import { z } from "zod";
 import type { DeckIR, SlideIR, PlaceholderContent, Paragraph } from "./slide-schema";
+import { bodyRowTexts } from "./table-merge";
 import { parseJsonLoose } from "./json-salvage";
 import { mermaidToDiagramSpec, diagramSpecToYaml } from "./mermaid-to-diagram";
 import { templateKinds, type LayoutCatalog } from "./template-catalog";
@@ -173,7 +174,7 @@ function rectangularize(rows: string[][]): string[][] {
 function degradeForCatalog(s: SlidePlan, kinds: Set<string>): SlidePlan {
   if (s.kind === "table" && !kinds.has("table")) {
     return { kind: "content", title: s.title, ...(s.subtitle ? { subtitle: s.subtitle } : {}),
-      bullets: s.rows.map((row) => row.join("：")) };
+      bullets: bodyRowTexts(rectangularize([s.headers, ...s.rows]), true).map((row) => row.join("：")) };
   }
   if (s.kind === "columns" && !kinds.has("columns")) {
     return { kind: "content", title: s.title, ...(s.subtitle ? { subtitle: s.subtitle } : {}),

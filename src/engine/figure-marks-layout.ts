@@ -28,6 +28,7 @@ import type { DrawTarget, Box } from "./draw-target";
 import { estTextWidth } from "./draw-target";
 import type { FigureMark, SlideIR, TableBlock } from "./slide-schema";
 import { tableCellRects, tableCellTextRects } from "./table-layout";
+import { tableGrid } from "./table-merge";
 import { inlinePlainText } from "./md-inline";
 import type { PlaceholderInfo } from "./template-loader";
 import { figureDrawRegion } from "./figure-draw-region";
@@ -106,7 +107,7 @@ export function tableResolver(table: TableBlock, box: Box): { resolve: MarkResol
   const last = rects[rects.length - 1]?.[0];
   const figure = last ? { ...box, h: Math.max(box.h, last.y + last.h - box.y) } : box; // grown rows run below the box
   const find = (text: string): [number, number] | undefined => {
-    const cells = table.rows.flatMap((row, r) => row.map((v, c) => ({ v: inlinePlainText(v).trim(), r: r + 1, c: c + 1 })));
+    const cells = tableGrid(table.rows, table.header).at.flat().map((cell) => ({ v: inlinePlainText(cell.text).trim(), r: cell.r + 1, c: cell.c + 1 }));
     const hit = cells.find((x) => x.v === text) ?? cells.find((x) => x.v.includes(text));
     return hit && [hit.r, hit.c];
   };

@@ -5,7 +5,8 @@
  * so it needs no tableStyles part from the template. Pure logic (R2): no DOM/Tauri.
  */
 
-import { computeColumnWidthsEmu, computeNumericColumns, tableRowFloorEmu, TABLE_CELL } from "./table-layout";
+import { cellAlign, computeColumnWidthsEmu, computeNumericColumns, tableRowHeightsEmu, TABLE_CELL, type CellAlign } from "./table-layout";
+import { isAnchor, isBandRow, tableGrid, type TableCell } from "./table-merge";
 import { parseInline } from "./md-inline";
 import { segmentToRun, type LinkResolver } from "./md-to-ooxml";
 import { luminance } from "./ooxml-resolve";
@@ -65,16 +66,27 @@ function border(tag: string, color: string): string {
   return `<a:${tag} w="6350" cap="flat"><a:solidFill><a:srgbClr val="${color}"/></a:solidFill></a:${tag}>`;
 }
 
+const ALIGN_PPR: Record<CellAlign, string> = { left: "", center: `<a:pPr algn="ctr"/>`, right: `<a:pPr algn="r"/>` };
+
+/** The merge attributes of position (r, c), as PowerPoint writes them (ECMA-376 §21.1.3.16): spans on the
+ *  first cell, hMerge / vMerge on the covered ones (which repeat the span of the other direction). */
+function mergeAttrs(cell: TableCell, r: number, c: number): string {
+  const left = c === cell.c;
+  const top = r === cell.r;
+  return (top && cell.rowSpan > 1 ? ` rowSpan="${cell.rowSpan}"` : "") + (left && cell.colSpan > 1 ? ` gridSpan="${cell.colSpan}"` : "") +
+    (left ? "" : ` hMerge="1"`) + (top ? "" : ` vMerge="1"`);
+}
+
 /** A cell's text runs through the shared inline parser (#395, R8 — md-inline.ts): `rows` keep the
  *  markdown source, formatting is applied here at render time, so no schema change and a trivially
  *  stable round-trip. A markup-free cell yields ONE plain segment → the same single run as before. */
-function cellXml(text: string, isHeader: boolean, band: boolean, rightAlign: boolean, head: TableHeaderColors, link?: LinkResolver): string {
+function cellXml(text: string, isHeader: boolean, band: boolean, align: CellAlign, head: TableHeaderColors, link?: LinkResolver, merge = ""): string {
   const b = head.body;
   const colorXml = isHeader ? solid(head.text, head.textScheme) : b ? solid(b.text, b.textScheme) : solid(BODY_TEXT);
   const fillXml = isHeader ? solid(head.fill, head.fillScheme)
     : b ? (band ? solid(b.band) : solid(b.fill, b.fillScheme)) : solid(band ? BAND_FILL : "FFFFFF");
   const line = b ? b.border : BORDER;
-  const pPr = rightAlign ? `<a:pPr algn="r"/>` : "";
+  const pPr = ALIGN_PPR[align];
   const style = {
     baseAttrs: [`lang="en-US"`, `sz="${SZ}"`],
     bold: isHeader,
@@ -85,7 +97,7 @@ function cellXml(text: string, isHeader: boolean, band: boolean, rightAlign: boo
     ? parseInline(text).map((seg) => segmentToRun(seg, style)).join("")
     : `<a:endParaRPr lang="en-US" sz="${SZ}"/>`;
   return (
-    `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p>${pPr}${run}</a:p></a:txBody>` +
+    `<a:tc${merge}><a:txBody><a:bodyPr/><a:lstStyle/><a:p>${pPr}${run}</a:p></a:txBody>` +
     `<a:tcPr marL="${TABLE_CELL.marLREmu}" marR="${TABLE_CELL.marLREmu}" marT="${TABLE_CELL.marTBEmu}" marB="${TABLE_CELL.marTBEmu}" anchor="ctr">` +
     border("lnL", line) + border("lnR", line) + border("lnT", line) + border("lnB", line) +
     `${fillXml}</a:tcPr></a:tc>`
@@ -102,18 +114,20 @@ export function tableGraphicFrameXml(
   link?: LinkResolver,
   head: TableHeaderColors = LEGACY_HEADER, // #869: tableHeaderColors(template.themeColors)
 ): string {
-  const ncol = Math.max(1, ...rows.map((r) => r.length));
   const colWidths = computeColumnWidthsEmu(rows, box.w);
   const numericCols = computeNumericColumns(rows, header);
-  const rowH = tableRowFloorEmu(rows, box.h);
+  const rowH = tableRowHeightsEmu(rows, box);
+  const cellGrid = tableGrid(rows, header);
   const grid = colWidths.map((w) => `<a:gridCol w="${w}"/>`).join("");
-  const trs = rows
-    .map((r, ri) => {
-      const isHeader = header && ri === 0;
-      const cells = Array.from({ length: ncol }, (_, ci) =>
-        cellXml(r[ci] ?? "", isHeader, !isHeader && ri % 2 === 0, numericCols[ci], head, link),
+  const trs = cellGrid.at
+    .map((row, ri) => {
+      // A covered position carries no text but the merged cell's own fill and borders (PowerPoint takes the
+      // outer edges from them, and un-merging leaves matching cells).
+      const cells = row.map((cell, ci) =>
+        cellXml(isAnchor(cell, ri, ci) ? cell.text : "", cell.r < cellGrid.headerRows, isBandRow(cellGrid, cell.r),
+          cellAlign(cellGrid, cell, numericCols), head, link, mergeAttrs(cell, ri, ci)),
       ).join("");
-      return `<a:tr h="${rowH}">${cells}</a:tr>`;
+      return `<a:tr h="${rowH[ri]}">${cells}</a:tr>`;
     })
     .join("");
   return (

@@ -35,7 +35,7 @@ Rules:
   note omits it — present that content as "content" bullets instead).
 - When the template offers them, PREFER a "table" over bullets for structured data (prices, metric comparisons, schedules), and a "diagram" for a PROCESS / flow / architecture / roadmap / sequence. Include at least one "table" or "diagram" when the topic warrants it AND the template provides that layout — don't make every slide bullets.
 - A "diagram"'s "mermaid" is a SMALL Mermaid diagram (≤ ~8 nodes), using a real newline (JSON \\n) between lines. Pick the fitting type: \`flowchart LR\`/\`flowchart TD\` (process/architecture), \`sequenceDiagram\` (interactions), \`timeline\` (history/roadmap), \`gantt\` (schedule), \`pie\` (proportions). Keep node labels short.
-- A "table" has a short "headers" row + concise cells (a few words each); 2-5 columns, 2-6 rows.
+- A "table" has a short "headers" row + concise cells (a few words each); 2-5 columns, 2-6 rows. A cell "<<" merges into the cell on its left, "^^" into the one above; use them only for grouped headings.
 - Each bullet is a SHORT key phrase, not a full sentence: aim for ≤ ~20 full-width
   characters (~6-8 words). Drop filler words and any trailing "。"/".". 3-5 bullets per slide.
   Bad: "情報共有の遅れによるプロジェクトの遅延が発生しています。"  Good: "情報共有の遅れ→遅延"
