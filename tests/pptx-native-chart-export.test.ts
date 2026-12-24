@@ -52,10 +52,12 @@ const DEFAULT_GOLDEN: Record<string, string> = {
 // now value + %: showVal 1) and chart3 (radar <c:majorUnit val="1.5"/> = 4 rings, value labels tickLblPos none)
 // after a re-read of the XML and a LibreOffice render; chart2 did not move.
 // #923 re-pinned chart1: the three slice labels' colour, FFFFFF → 1E293B; nothing else moved.
+// #942 re-pinned chart2 and chart3 (Open XML schema): third <c:axId> gone, line <c:grouping val="standard"/> added,
+// <c:invertIfNegative> gone from line / radar series, <c:marker> moved before <c:dLbls>. chart1 (pie) did not move.
 const NATIVE_CHART_GOLDEN: Record<string, string> = {
   "ppt/charts/chart1.xml": "2d861409fa15ef31d3e16ca580c7ad25a0991c84742422812c38226c0a645ec8",
-  "ppt/charts/chart2.xml": "1006fc30f00d694691e1516ad56fb89473bea697cda5decad1cb3b2a9fb0e068",
-  "ppt/charts/chart3.xml": "5788b1358836de9ac54c6dc9baeafcc10c78758229c8c658b50e5f90fc8cfd82",
+  "ppt/charts/chart2.xml": "b15a3c5b9339371d1315ab33310ba6a21743b33fd310f8ca546db00c01dcca6e",
+  "ppt/charts/chart3.xml": "5b8283b1c2698baf42ae76caeba7a824e29961050173a9fd0029decc12099329",
 };
 
 let tpl: TemplateData;

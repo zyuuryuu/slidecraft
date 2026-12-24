@@ -50,6 +50,23 @@ function paintPointLabels(chartXml: string, colors: readonly string[]): string {
   return xml;
 }
 
+/** #942: PptxGenJS 4.0.1 の棒・折れ線・レーダーの XML を Open XML の規格（dml-chart.xsd）どおりに直す。
+ *  - 軸の参照 `c:axId` は 2 個まで。3 個目は、存在しない系列軸（3D 棒用）を指しているので外す。
+ *  - 折れ線は `c:grouping` が必須。無いので、積み上げなし（standard＝今の描かれ方）を足す。
+ *  - 折れ線・レーダーの系列に `c:invertIfNegative`（棒専用）は置けない。`c:marker` は `c:dLbls` より前。
+ *  円は規格どおりなので触らない。文字列はエスケープ済みなので、タグの一致が本文に当たることはない。 */
+function conformToSchema(chartXml: string): string {
+  return chartXml.replace(/<c:(bar|line|radar)Chart>[\s\S]*?<\/c:\1Chart>/g, (group, kind: string) => {
+    const twoAxes = group.replace(/((?:<c:axId val="\d+"\/>\s*){2})(?:<c:axId val="\d+"\/>\s*)+(?=<\/c:)/, "$1");
+    if (kind === "bar") return twoAxes;
+    const series = twoAxes.replace(/<c:ser>[\s\S]*?<\/c:ser>/g, (ser) =>
+      ser
+        .replace(/\s*<c:invertIfNegative val="\d"\/>/g, "")
+        .replace(/(<c:dLbls>[\s\S]*?<\/c:dLbls>)(\s*)(<c:marker>[\s\S]*?<\/c:marker>)/, "$3$2$1"));
+    return kind === "line" && !series.includes("<c:grouping ") ? series.replace("<c:lineChart>", '<c:lineChart><c:grouping val="standard"/>') : series;
+  });
+}
+
 /** NativeChart を矩形（inch）に置いた scratch PptxGenJS を書き出し、chart 1 個分のパーツを取り出す。 */
 export async function buildNativeChartParts(nc: NativeChart, rect: Box): Promise<NativeChartParts> {
   const pptx = new PptxGenJS();
@@ -82,7 +99,7 @@ export async function buildNativeChartParts(nc: NativeChart, rect: Box): Promise
   const rels = await read(`ppt/charts/_rels/${chartPath.slice("charts/".length)}.rels`).async("string");
   const wb = rels.match(/Target="\.\.\/embeddings\/([^"]+)"/)?.[1];
   if (!wb) throw new Error("native chart: chart rels lack the embedded workbook");
-  const chartXml = await read(`ppt/${chartPath}`).async("string");
+  const chartXml = conformToSchema(await read(`ppt/${chartPath}`).async("string"));
   return {
     frameXml: frame.replace(`r:id="${rid}"`, `r:id="${CHART_REL_ID}"`),
     chartXml: nc.pointLabelColors ? paintPointLabels(chartXml, nc.pointLabelColors) : chartXml,
