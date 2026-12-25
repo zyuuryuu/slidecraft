@@ -2,22 +2,22 @@
 
 exports[`プレビューと PPTX の一致（R8）— Pitch > golden: slide XML と SlideCard SSR の sha256 1`] = `
 {
-  "html 1": "f20b35503a3d4f0b6d7e2c3053f175903cf17b835af6e522880fde06fcf6a766",
-  "html 2": "b7b80d24ba9e3f7a5e2d060c389404713eb21ca43ebeef5e732fcf4417fee011",
-  "html 3": "9e1a63d64c5d35402a62eb8a38d1f525042df57191017802f635b81f86f3b670",
-  "pptx slide2": "8cea7f8133a9ba4c9d514a34de75bd710df7eca6f4686b3728cc8ddebefcae0c",
-  "pptx slide3": "bdd90765b14318f6ee17282051dc23c69003fdcce6835852cc1db5e0d5edc1f6",
-  "pptx slide4": "78e50084564173b760fbc56f0a0b45854be97a81c904000d68c3d60a119d2743",
+  "html 1": "c08617a3b21d671985abd5644572711390e8e5bbcbe4809bd1d9c545deafd36d",
+  "html 2": "40e14d8ce5e40bd0b1418d2d5075a9c347d3ecd8bb53e0ed3b418dd4c161006f",
+  "html 3": "134afeb3f65b232f414e69ba2ac0533fb7659dc12617a385baf31ddd78d6b254",
+  "pptx slide2": "b226542cb5b69a6f5c815c6a308c121c85d96a03f466418d83c5c37a6480e563",
+  "pptx slide3": "7a49e33f5f2efb0aa68b966e94076c561e86517ff5f909f294ca6c7fc7c863fc",
+  "pptx slide4": "8c2ba57fd2fa10b06e5af403097f8644ade30be4633296066e3bf5a3445e9727",
 }
 `;
 
 exports[`プレビューと PPTX の一致（R8）— 技術報告 > golden: slide XML と SlideCard SSR の sha256 1`] = `
 {
-  "html 1": "0d8060c1e0cf1edb8aa1e85d7587140d387805bd53fe3c3ef52c18b464809c84",
-  "html 2": "cff05714e4d8a558e6681a446563ed1284bb554597bf35221fc42ab056905bb3",
-  "html 3": "c222973ccebcedcaa94772d034c5c24e123e2022abd644fc793f77ff06d3d5bd",
-  "pptx slide2": "f0bf31984c04bcebec78b26573128df11d6af01bf8176460977181b18b7133b3",
-  "pptx slide3": "0116f3878954102e87fec265702cec4e1ff407fb36ab2c9b3a2cd34e72c07eec",
-  "pptx slide4": "ff65c38d4b3af4be592ac8c4eca586e7c7aa20a8f5a4b7c1f3565656ef70d46f",
+  "html 1": "f1fd9e7bddd794a30a86bf9644752a25b377ad801ca683a16e7e049825d0c2b0",
+  "html 2": "7e0ee9345c784763934983808912be8a885787e406aba737fd9c84451af5ef1b",
+  "html 3": "9897de9c52baeff72fef166129ff1ebdd1fc78a152416f1540ffcf582295c580",
+  "pptx slide2": "7cfe966e9a807e4768ca47460cac4a280dbf5d2b819958826fbd75de28d808cd",
+  "pptx slide3": "345707a6fb765b07a375ffcb57f8901ccc9f19d9dd96dd6b51a9d2f649d28db6",
+  "pptx slide4": "0a4af16408890e0c00c97a483ca7aeabe421ffe8c13aaad95785694123fe0a44",
 }
 `;

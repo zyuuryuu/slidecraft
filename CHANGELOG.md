@@ -14,6 +14,7 @@
 ### Fixed
 
 - MCP `export_pptx` の `charts: "native"`（編集できるグラフ）で書き出した棒・折れ線・レーダーのグラフの XML が、Open XML の規格どおりになりました。これまでは規格の検証で指摘が出ていました。見た目とデータ、既定の図形での書き出しは変わりません（[#942](https://github.com/zyuuryuu/slidecraft/issues/942)）。
+- 箇条書きが、プレビューでは収まるのに PowerPoint の書き出しで枠からはみ出す問題を直しました。プレビュー・HTML・PDF・PNG の字下げと段落の間隔を、テンプレートの値（PowerPoint と同じ）で描きます。溢れの指摘・自動分割・AI に伝える「入る項目数」も同じ数え方になり、箇条書きの多いスライドは以前より早く分割されます。テンプレートが字下げを決めていないときは、PowerPoint の書き出しで箇条書きに字下げを書き込みます（[#954](https://github.com/zyuuryuu/slidecraft/issues/954)）。
 
 ## [0.6.0] - 2026-12-24
 

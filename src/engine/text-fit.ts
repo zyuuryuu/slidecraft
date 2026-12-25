@@ -1,0 +1,30 @@
+/**
+ * text-fit.ts — 本文が枠に収まるかの、ただ 1 つの見積もり（#954）。
+ *
+ * 溢れの診断（body-overflow / body-box-overflow）・自動分割（distill）・AI へ渡す容量が同じ関数を読む。
+ * 別々に数えると「分割しても消えない警告」や「警告の出ないはみ出し」になる（R8）。
+ *
+ * 折り返しは title-fit.measureLines（全角 1em・半角 約 0.55em）、字下げと段落の間隔は list-indent
+ * （プレビューと PPTX が描くのと同じ値）。行の高さと枠の内側の余白は placeholderFitBox に合わせる。純粋（R2）。
+ */
+import type { Paragraph } from "./slide-schema";
+import type { PlaceholderStyle } from "./template-loader";
+import { gapAbovePt, paragraphIndent } from "./list-indent";
+import { measureLines } from "./title-fit";
+
+/** 見積もりに要る枠の情報。 */
+export type FitStyle = Pick<PlaceholderStyle, "w" | "h" | "fontSize" | "levelFontSizes" | "levelSpacing">;
+
+const LINE_EM = 1.2; // placeholderFitBox の行の高さ
+const INSET_Y_PT = 2 * 0.1 * 72; // placeholderFitBox の上下の余白
+
+/** 本文に要る行数（段落の間隔も lvl1 の行数に直して足す）と、枠に入る行数。どちらも端数つき。 */
+export function bodyTextFit(paragraphs: readonly Paragraph[], style: FitStyle): { lines: number; maxLines: number } {
+  const linePt = style.fontSize * LINE_EM;
+  const height = paragraphs.reduce((sum, p, i) => {
+    const pt = (p.bullet && p.level ? style.levelFontSizes?.[p.level - 1] : undefined) ?? style.fontSize;
+    const w = style.w - paragraphIndent(p, style.levelSpacing).marL / 72;
+    return sum + measureLines([p], { w, h: 0 }, pt).lines * pt * LINE_EM + gapAbovePt(paragraphs, i, style.levelSpacing, style.fontSize);
+  }, 0);
+  return { lines: height / linePt, maxLines: Math.max(style.h * 72 - INSET_Y_PT, 0) / linePt };
+}

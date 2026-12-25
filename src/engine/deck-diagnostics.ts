@@ -16,7 +16,7 @@ import { isSectionFooterTarget } from "./template-catalog";
 import type { LayoutInfo, ThemeFonts } from "./template-loader";
 import { autoSelectLayout, suggestLayouts } from "./template-loader";
 import { slideBindingPlan } from "./group-binding";
-import { contentBodyBox, packParagraphs, paragraphLines } from "./distill";
+import { boxFit, contentBodyBox, packParagraphs } from "./distill";
 import { IMAGE_MARKDOWN_RE, unrecognizedMetaKey, type SlideParseNotice } from "./parse-notice";
 import { sectionFooterFor } from "./deck-sections";
 import { arrangedLayout, arrangeIssues } from "./body-arrange-layout";
@@ -152,9 +152,9 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
 
     // Overflow: the body needs more than one box, or a single bullet is taller than the box.
     if (box) {
-      const chunks = packParagraphs(body.paragraphs, box).length;
-      const tallest = body.paragraphs.reduce((m, p) => Math.max(m, paragraphLines(p, box.charsPerLine)), 0);
-      if (chunks > 1 || tallest > box.maxLines) {
+      const chunks = packParagraphs(body.paragraphs, box);
+      const only = boxFit(chunks[0], box);
+      if (chunks.length > 1 || only.lines > only.maxLines) {
         add("body-overflow", `本文がテンプレート容量を超過（最大${box.maxLines}行）`, ["split", "condense", "visualize"]);
       }
     }

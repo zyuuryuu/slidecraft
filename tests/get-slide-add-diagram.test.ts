@@ -98,7 +98,9 @@ describe("get_slide — predictedSplit / capacity dry-run (#149)", () => {
     expect(r.predictedSplit).toBeUndefined();
     expect(r.capacity).toBeTruthy();
     expect(r.capacity!.usedLines).toBeLessThanOrEqual(r.capacity!.maxLines);
-    expect(r.capacity!.maxLines).toBe(r.budget!.maxBullets); // same box the shared `budget` field reports
+    // #954: the item budget counts the gap above each bullet, so it is below the plain line count of the same box.
+    expect(r.capacity!.maxLines).toBeGreaterThan(r.budget!.maxBullets);
+    expect(r.budget!.maxBullets).toBeGreaterThan(0);
   });
 
   it("capacity is null for a figure slide (no measurable single text body)", async () => {

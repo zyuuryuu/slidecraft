@@ -10,7 +10,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "fs";
 import { resolve } from "path";
 import * as S from "../src/mcp/session";
-import { paragraphLines } from "../src/engine/distill";
+import { bodyTextFit } from "../src/engine/text-fit";
 import { slideBindingPlan } from "../src/engine/group-binding";
 import { arrangedLayout } from "../src/engine/body-arrange-layout";
 import { autoSelectLayout } from "../src/engine/template-loader";
@@ -60,7 +60,10 @@ describe("samples/full の満杯原稿", () => {
           .filter((a) => a.placeholder.role === "body" && !occupied.has(a.placeholder.idx))
           .map((a) => ({ box: boxes.find((b) => b.idx === a.placeholder.idx)!, paragraphs: a.content.content.paragraphs }))
           .filter(({ box }) => box.maxLines >= 5) // 小さい枠（ラベル・数値）は見積もりが粗いので除く
-          .map(({ box, paragraphs }) => paragraphs.reduce((n, p) => n + paragraphLines(p, box.charsPerLine), 0) / box.maxLines);
+          .map(({ box, paragraphs }) => {
+            const fit = bodyTextFit(paragraphs, box.style!);
+            return fit.lines / fit.maxLines;
+          });
       });
       expect(Math.max(...fill), `最も詰まった本文 ${Math.max(...fill).toFixed(2)}`).toBeGreaterThanOrEqual(0.8);
     });

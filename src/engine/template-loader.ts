@@ -14,6 +14,7 @@ import { preferFieldVariant } from "./field-variant";
 import { slideMarker, type SlideMarkerKind } from "./slide-markers";
 import { parseColorRef, resolveColor } from "./ooxml-resolve";
 import { nestedLevelFontSize } from "./nested-level-font";
+import { parseLevelSpacing, type LevelSpacing } from "./list-indent";
 import { buildRelMap, resolveBlipFillSrc, gradFillCss, backgroundImageSrc, backgroundGradientCss } from "./ooxml-fill";
 import { readStyleDensity, type StyleDensity } from "./style-meta";
 import { type Xf, IDENTITY_XF, parseGroupXf, composeXf, transformRect, topLevelBlocks, groupChildren, arcToSvg, propBlock } from "./ooxml-geom";
@@ -39,6 +40,7 @@ export interface PlaceholderStyle {
   // lstStyle wins, else the master bodyStyle's, else undefined (the SSR preview computes a
   // step-down fallback — "master の lvl2-4 スタイル継承に任せ、無ければ段階縮小").
   levelFontSizes?: (number | undefined)[];
+  levelSpacing?: LevelSpacing[]; // #954: lvl1-4 の字下げと段落間隔（list-indent.ts）
 }
 
 export interface PlaceholderInfo {
@@ -139,6 +141,7 @@ export interface MasterStyle {
   // only — the PPTX export never pins these, PowerPoint resolves lvl="1..3" from the master itself,
   // same as lvl1/master-font-inherit). undefined entry ⇒ the master doesn't style that level.
   levelFontSizes?: (number | undefined)[];
+  levelSpacing?: LevelSpacing[]; // #954
 }
 
 export interface TemplateData {
@@ -338,6 +341,7 @@ function parseMasterStyle(xml: string | undefined, fallback: MasterStyle, theme:
     align: alignMatch ? alignMatch[1] : fallback.align,
     bulletChar: buChar ?? (/<a:buNone\/>/.test(lvl1) ? "" : fallback.bulletChar),
     levelFontSizes: parseLevelFontSizes(xml),
+    levelSpacing: parseLevelSpacing(xml),
   };
 }
 
@@ -439,6 +443,7 @@ function extractStyle(sp: string, masterTitle: MasterStyle, masterBody: MasterSt
     align: alignMatch ? alignMatch[1] : master.align,
     bulletChar,
     levelFontSizes,
+    levelSpacing: parseLevelSpacing(sp, master.levelSpacing),
   };
 }
 

@@ -1,0 +1,91 @@
+/**
+ * list-indent.ts — 段落の字下げと間隔（#954）。プレビュー・書き出し・溢れの見積もりが同じ値を読む（R8）。
+ *
+ * PowerPoint では本文の段落が master / layout の `<a:lvlNpPr>` から marL（本文の左端）・indent（1 行目の
+ * ずれ。負＝記号を左へ吊り下げる）・spcBef / spcAft（段落の前後のあき）を受け継ぐ。プレビューがこれを
+ * 読まないと 1 行に入る字数と全体の高さが変わり、「プレビューでは収まるのに PPTX でははみ出す」になる。
+ *
+ * テンプレが marL / indent を書いていない段（内蔵テンプレの lvl1 など）は、省略時の扱いがソフトによって違う
+ * おそれがある。そこで箇条書きには DEFAULT_MARL_PT の吊り下げを、書き出しで段落に明示する。
+ *
+ * 純粋（R2）。
+ */
+import type { Paragraph } from "./slide-schema";
+import { nestedLevelIndentPt } from "./nested-level-font";
+
+const EMU_PER_PT = 12700;
+/** 省略時の吊り下げ幅（27pt = 342900 EMU）。Office の旧来の既定・OOXML 仕様の既定値と同じ幅。 */
+export const DEFAULT_MARL_PT = 27;
+/** `<a:spcPct>` の基準にする 1 行の高さ（em）。template-catalog.placeholderFitBox と同じ。 */
+const LINE_EM = 1.2;
+
+/** 1 つの段（lvl1〜4）の、テンプレが明示した値。undefined ＝ 書いていない。 */
+export interface LevelSpacing {
+  marL?: number; // pt
+  indent?: number; // pt（負＝吊り下げ）
+  before?: { pt: number } | { lines: number };
+  after?: { pt: number } | { lines: number };
+}
+
+/** 描画に使う、1 段落ぶんの確定値（pt）。 */
+export interface ParagraphIndent {
+  marL: number;
+  indent: number;
+}
+
+function gap(block: string, tag: "spcBef" | "spcAft"): LevelSpacing["before"] {
+  const inner = block.match(new RegExp(`<a:${tag}>([\\s\\S]*?)</a:${tag}>`))?.[1];
+  const pts = inner?.match(/<a:spcPts\b[^>]*\bval="(\d+)"/)?.[1];
+  if (pts) return { pt: Number(pts) / 100 };
+  const pct = inner?.match(/<a:spcPct\b[^>]*\bval="(\d+)%?"/)?.[1];
+  return pct ? { lines: Number(pct) / 100000 } : undefined;
+}
+
+/** lstStyle の形の XML（master の bodyStyle・枠の lstStyle）から lvl1〜4 の値を読む。`base` ＝ 継承元。 */
+export function parseLevelSpacing(xml: string, base?: readonly LevelSpacing[]): LevelSpacing[] {
+  return [1, 2, 3, 4].map((n, i) => {
+    const block = xml.match(new RegExp(`<a:lvl${n}pPr\\b[^>]*/>|<a:lvl${n}pPr\\b[\\s\\S]*?</a:lvl${n}pPr>`))?.[0] ?? "";
+    const open = block.match(/^<[^>]*>/)?.[0] ?? "";
+    const attr = (name: string) => {
+      const v = open.match(new RegExp(`\\b${name}="(-?\\d+)"`))?.[1];
+      return v === undefined ? undefined : Number(v) / EMU_PER_PT;
+    };
+    return {
+      marL: attr("marL") ?? base?.[i]?.marL,
+      indent: attr("indent") ?? base?.[i]?.indent,
+      before: gap(block, "spcBef") ?? base?.[i]?.before,
+      after: gap(block, "spcAft") ?? base?.[i]?.after,
+    };
+  });
+}
+
+const levelOf = (p: Paragraph) => (p.bullet ? (p.level ?? 0) : 0);
+
+/** 段落の左端と 1 行目のずれ（pt）。記号の無い段落は常に 0（書き出しも 0 を明示する）。 */
+export function paragraphIndent(p: Paragraph, levels: readonly LevelSpacing[] | undefined): ParagraphIndent {
+  if (!p.bullet) return { marL: 0, indent: 0 };
+  const level = levelOf(p);
+  const own = levels?.[level];
+  const base = levels?.[0]?.marL ?? DEFAULT_MARL_PT;
+  // 吊り下げが本文の左端を超えると記号が枠の外へ出るので、marL までに抑える。
+  const marL = own?.marL ?? base + nestedLevelIndentPt(level);
+  return { marL, indent: own?.indent ?? -Math.min(marL, DEFAULT_MARL_PT) };
+}
+
+/** 書き出す `<a:pPr>` の字下げ属性。テンプレから正しく受け継げるときは空（段落に固定しない・R7）。 */
+export function indentAttrs(p: Paragraph, levels: readonly LevelSpacing[] | undefined): string {
+  if (!levels) return "";
+  const own = levels[levelOf(p)];
+  if (!p.bullet) return own?.marL || own?.indent ? ` marL="0" indent="0"` : "";
+  if (own?.marL !== undefined && own.indent !== undefined) return "";
+  const { marL, indent } = paragraphIndent(p, levels);
+  return ` marL="${Math.round(marL * EMU_PER_PT)}" indent="${Math.round(indent * EMU_PER_PT)}"`;
+}
+
+const gapPt = (g: LevelSpacing["before"], fontPt: number) => (!g ? 0 : "pt" in g ? g.pt : g.lines * fontPt * LINE_EM);
+
+/** 段落 `i` の上のあき（pt）＝前の段落の spcAft ＋ この段落の spcBef。枠の先頭の段落は 0（PowerPoint と同じ）。 */
+export function gapAbovePt(paragraphs: readonly Paragraph[], i: number, levels: readonly LevelSpacing[] | undefined, fontPt: number): number {
+  if (i === 0) return 0;
+  return gapPt(levels?.[levelOf(paragraphs[i - 1])]?.after, fontPt) + gapPt(levels?.[levelOf(paragraphs[i])]?.before, fontPt);
+}

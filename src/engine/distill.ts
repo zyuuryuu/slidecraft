@@ -11,12 +11,35 @@
  */
 
 import type { DeckIR, SlideIR, Paragraph } from "./slide-schema";
-import type { LayoutCatalog } from "./template-catalog";
+import type { CatalogPlaceholder, LayoutCatalog } from "./template-catalog";
+import { bodyTextFit, type FitStyle } from "./text-fit";
 import { pickLayout, slideIdxRole } from "./template-catalog";
 
 export interface FitBox {
   charsPerLine: number;
   maxLines: number;
+  /** The box's text style (#954): with it, fit is measured as drawn (text-fit). Without it — a bare
+   *  budget — lines are counted from charsPerLine alone. */
+  style?: FitStyle;
+}
+
+/** Lines `paragraphs` need in `box` and the lines it holds — the ONE fit judgment behind the split, the
+ *  body-overflow warn and get_slide's capacity (R8). */
+export function boxFit(paragraphs: readonly Paragraph[], box: FitBox): { lines: number; maxLines: number } {
+  if (box.style) return bodyTextFit(paragraphs, box.style);
+  return { lines: paragraphs.reduce((n, p) => n + paragraphLines(p, box.charsPerLine), 0), maxLines: box.maxLines };
+}
+
+/** One-line bullets the box holds, paragraph gaps included — the item budget handed to the AI. */
+export function maxBullets(box: FitBox): number {
+  let n = 1;
+  const item: Paragraph = { bullet: true, segments: [{ text: "あ" }] };
+  while (n < box.maxLines) {
+    const fit = boxFit(Array.from({ length: n + 1 }, () => item), box);
+    if (fit.lines > fit.maxLines) break;
+    n++;
+  }
+  return n;
 }
 
 /** Lines a paragraph occupies in a box `charsPerLine` wide (≥1). */
@@ -36,16 +59,13 @@ export function packParagraphs(paragraphs: Paragraph[], box: FitBox): Paragraph[
   if (box.maxLines <= 0 || box.charsPerLine <= 0) return [paragraphs];
   const chunks: Paragraph[][] = [];
   let cur: Paragraph[] = [];
-  let used = 0;
   for (const p of paragraphs) {
-    const need = paragraphLines(p, box.charsPerLine);
-    if (cur.length > 0 && used + need > box.maxLines) {
+    const fit = boxFit([...cur, p], box);
+    if (cur.length > 0 && fit.lines > fit.maxLines) {
       chunks.push(cur);
       cur = [];
-      used = 0;
     }
     cur.push(p);
-    used += need;
   }
   if (cur.length > 0) chunks.push(cur);
   return chunks.length > 0 ? chunks : [paragraphs];
@@ -121,8 +141,8 @@ function appendTitleMarker(paragraphs: Paragraph[], marker: string): Paragraph[]
 
 /** The content-body fit box for the loaded template, if it has a content layout. */
 export function contentBodyBox(catalog: LayoutCatalog): FitBox | undefined {
-  const box = (p?: { charsPerLine: number; maxLines: number }) =>
-    p && p.charsPerLine > 0 && p.maxLines > 0 ? { charsPerLine: p.charsPerLine, maxLines: p.maxLines } : undefined;
+  const box = (p?: CatalogPlaceholder): FitBox | undefined =>
+    p && p.charsPerLine > 0 && p.maxLines > 0 ? { charsPerLine: p.charsPerLine, maxLines: p.maxLines, ...(p.style ? { style: p.style } : {}) } : undefined;
   const best = box(pickLayout(catalog, "content", 1)?.placeholders.find((p) => p.role === "body"));
   if (best) return best;
   // Fallback: ANY content layout with a usable text body (robust on alien templates

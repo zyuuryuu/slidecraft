@@ -11,6 +11,7 @@
  * Read-only: no schema change, no mutation of the template.
  */
 
+import type { FitStyle } from "./text-fit";
 import type { LayoutInfo, PlaceholderInfo, TemplateData } from "./template-loader";
 import { detectGroups } from "./group-layout";
 import { isChromeBand } from "./master-scorer";
@@ -70,6 +71,7 @@ export interface CatalogPlaceholder {
   capacity: number;
   charsPerLine: number; // full-width chars per line at the template's font
   maxLines: number; // lines that fit the box height
+  style?: FitStyle; // #954: a body box's text style, for the as-drawn fit (text-fit) — not sent to MCP clients
 }
 
 export interface CatalogEntry {
@@ -578,6 +580,7 @@ function catalogEntry(layout: LayoutInfo): CatalogEntry {
         capacity: Math.max(0, charsPerLine * maxLines),
         charsPerLine,
         maxLines,
+        ...(role === "body" ? { style: ph.style } : {}),
       };
     })
     .sort((a, b) => (a.idx.length - b.idx.length) || a.idx.localeCompare(b.idx));

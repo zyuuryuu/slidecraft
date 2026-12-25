@@ -80,7 +80,7 @@ nodes:
 ",
     "budget": {
       "charsPerBullet": 59,
-      "maxBullets": 22,
+      "maxBullets": 16,
     },
     "changed": true,
     "created": false,
@@ -167,7 +167,7 @@ nodes:
 ",
     "budget": {
       "charsPerBullet": 59,
-      "maxBullets": 22,
+      "maxBullets": 16,
     },
     "changed": true,
     "created": false,
@@ -234,7 +234,7 @@ nodes:
 ",
     "budget": {
       "charsPerBullet": 59,
-      "maxBullets": 22,
+      "maxBullets": 16,
     },
     "changed": true,
     "created": false,
@@ -296,7 +296,7 @@ nodes:
 ",
     "budget": {
       "charsPerBullet": 59,
-      "maxBullets": 22,
+      "maxBullets": 16,
     },
     "changed": true,
     "created": true,
@@ -377,7 +377,7 @@ nodes:
 ",
     "budget": {
       "charsPerBullet": 59,
-      "maxBullets": 22,
+      "maxBullets": 16,
     },
     "changed": true,
     "created": true,
@@ -453,7 +453,7 @@ nodes:
 ",
     "budget": {
       "charsPerBullet": 59,
-      "maxBullets": 22,
+      "maxBullets": 16,
     },
     "changed": true,
     "created": true,
@@ -508,7 +508,7 @@ nodes:
 ",
     "budget": {
       "charsPerBullet": 59,
-      "maxBullets": 22,
+      "maxBullets": 16,
     },
     "changed": true,
     "diagnostics": [],
@@ -572,7 +572,7 @@ nodes:
 ",
     "budget": {
       "charsPerBullet": 59,
-      "maxBullets": 22,
+      "maxBullets": 16,
     },
     "changed": true,
     "diagnostics": [],
@@ -639,7 +639,7 @@ nodes:
 ",
     "budget": {
       "charsPerBullet": 59,
-      "maxBullets": 22,
+      "maxBullets": 16,
     },
     "changed": true,
     "diagnostics": [],
@@ -704,7 +704,7 @@ exports[`#392 段 0: set_slide_markdown (MCP) — the applied slide and the tool
 ",
     "budget": {
       "charsPerBullet": 59,
-      "maxBullets": 22,
+      "maxBullets": 16,
     },
     "changed": true,
     "diagnostics": [],
@@ -762,7 +762,7 @@ nodes:
 ",
     "budget": {
       "charsPerBullet": 59,
-      "maxBullets": 22,
+      "maxBullets": 16,
     },
     "changed": true,
     "diagnostics": [],

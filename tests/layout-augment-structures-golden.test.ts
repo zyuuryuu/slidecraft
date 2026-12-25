@@ -40,8 +40,8 @@ const GOLDEN: Record<string, Record<string, string>> = {
     "layout:card-3": "d187da51de0ce398e0216546938e3374ebcc0008633d4a1a055572b6f6c33375",
     "layout:kpi-3": "3274f1e17dbeafaa8cdf2ea1737dc0ba1771768456451735173f06b734a8ceb1",
     "layout:kpi-4": "b25918054a58c8103b055d5b8906bd6322321785461adc142decac4c5127121d",
-    "deck:ppt/slides/slide2.xml": "3b65229456d2597312cda798449ed884d3e8152b3e4729521da05e7b387bf2a9",
-    "deck:ppt/slides/slide3.xml": "6934f904713969860a2856306289a7da5df9080add4f5ce876e8cc20166175a9",
+    "deck:ppt/slides/slide2.xml": "94d03f0f651138f87529da9543a487e24624321fdb9d243333473955d45ec982",
+    "deck:ppt/slides/slide3.xml": "305e49391e73df6ce37bad5bf74efc20984cfbf6fb11b4d4dda49a5a0ccb6c6b",
     "deck:ppt/slides/slide4.xml": "3a06204175daf851435444f17a3494c7c865587fc0a34c5481182df9e828da1b",
     "deck:ppt/slides/slide5.xml": "6fc4532984d1562e841d16fe8e3fc48d0a4ddfbe9fec2099b37ff987107ec0ab",
   },
@@ -50,7 +50,7 @@ const GOLDEN: Record<string, Record<string, string>> = {
   },
   "Midnight_Executive_30_TemplateOnly.pptx": {
     "layout:card-3": "fdef7d111dec22a2865f9a25bb2dff379e89b2c7c8d6fbaf50039ede3d51b280",
-    "deck:ppt/slides/slide3.xml": "254d31b68e8f0e2bf9d7a00b4dc0d28b41689c885db41c015084ef6188fdb3de",
+    "deck:ppt/slides/slide3.xml": "ead4e98904ab65fe91e97591d8331dec77582fc98aaac8314f84c151e7095e29",
   },
 };
 
