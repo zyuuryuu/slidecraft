@@ -35,9 +35,9 @@ export function overlayBaseTransform(spec: DiagramSpec, region: Box | undefined)
 }
 
 /** SVG options for the overlay. `committed` is the spec the fixed transform is taken from (the spec before the live
- *  drag draft); it defaults to `spec`. `backdrop`: the colour behind the figure (figureBackdrop, #874). */
-export function overlaySvgOptions(spec: DiagramSpec, region: Box | undefined, fonts?: DiagramFonts, committed: DiagramSpec = spec, backdrop?: string): SvgRenderOptions {
-  const base = { transparent: true, omitTitle: true, fonts, theme: figureTheme(backdrop) };
+ *  drag draft); it defaults to `spec`. `backdrop`: the colour behind the figure (figureBackdrop, #874); `themeColors`: the template's (#945). */
+export function overlaySvgOptions(spec: DiagramSpec, region: Box | undefined, fonts?: DiagramFonts, committed: DiagramSpec = spec, backdrop?: string, themeColors?: Record<string, string>): SvgRenderOptions {
+  const base = { transparent: true, omitTitle: true, fonts, theme: figureTheme(backdrop, themeColors) };
   if (!region) return base;
   // Not a box-and-arrow diagram (pie and timeline have nodes too, #930), or nothing to drag: fit like the export.
   if (SECOND_ENGINE_TYPES.has(committed.type) || computeLayout(committed).length === 0) return { ...base, region };

@@ -2,9 +2,9 @@
 
 exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnly.pptx > HTML (SlideCard SSR = the preview): sha256, and every visual is drawn 1`] = `
 {
-  "1 図が 2 つ": "c371b85e9c44ef693c1535dd5f23fc87e31d5758a2296be61b95dc1b27e56ab6",
-  "2 表と図": "3ece4e50240ffa98dc0eece8c20de035370d727801c1cdc801f61e5a5377a921",
-  "3 col 本文｜図": "5e7933801f5ba05ee3a4d860d2b5bf961162399d745b35a72d733535da8583e7",
+  "1 図が 2 つ": "7a5fca18e0fd6f850cf13d60a75d9f57acf075feb4234402478667bf0956a05b",
+  "2 表と図": "5cccfd2dfc7a27308f69897a39819e8ff1026f13d8784f33d194d0575e34f9c6",
+  "3 col 本文｜図": "dfafe8ccd74cb71c97a8e0b7aa5346ec126d9604a2ff5d3781f04414872a2145",
 }
 `;
 
@@ -24,7 +24,7 @@ s3 layout="Column.2Body.Equal"
   figure #3 "g7003" @8.39,3.48 4.34x0.63
   shape #6 "Text 1" @8.39,3.48 1.81x0.63 9.95pt "図のノード"
   shape #9 "Text 3" @10.93,3.48 1.81x0.63 9.95pt "図のノードの次"
-  table #12 "Table" @3.45,1.05 4.42x5.49 11pt "指標 | 値 | 売上 | 120 | 利益 | 30"
+  table #12 "Table" @3.45,1.05 4.42x2.55 18pt "指標 | 値 | 売上 | 120 | 利益 | 30"
   (+3 untexted group parts)
 s4 layout="Column.2Body.Equal"
   shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "col 本文｜図"
@@ -37,11 +37,11 @@ s4 layout="Column.2Body.Equal"
 
 exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnly.pptx > PPTX: slide XML / rels sha256, and every visual is drawn 1`] = `
 {
-  "slide2.xml 図が 2 つ": "a956724fb9c9c4b506613855a8eaf469d5715a108fdf6979a7ce46c7fdafc5ab",
+  "slide2.xml 図が 2 つ": "27a595576905d084c7312b88ed12ea7f36bac8ffda329745b160cd3b23b5f118",
   "slide2.xml.rels 図が 2 つ": "7ef7c81eae30f98ff1b957a25ef96582c15738236b768397c3aa0cb0d1fb3d54",
-  "slide3.xml 表と図": "b3bfa542452a37652e8c6329b4e6ebdceda266e66d09ca329b0fc00821c8835f",
+  "slide3.xml 表と図": "6dd05f00dd128182bfab5c43fa158ea109452ea5fa35004ed21dfb1e99d68a36",
   "slide3.xml.rels 表と図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide4.xml col 本文｜図": "5c353d18c8dce25f4888fa37a675c82d85f8b047cfe002c7d7953be32ee6ee6d",
+  "slide4.xml col 本文｜図": "3d1f8be77be75610e0dd3fb15ae9a36a32adcf066c32094e276d240587c7a8a6",
   "slide4.xml.rels col 本文｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
 }
 `;
@@ -57,9 +57,9 @@ exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnl
 
 exports[`#392 段 2 golden — 技術報告_スタンダード水色_TemplateOnly.pptx > HTML (SlideCard SSR = the preview): sha256, and every visual is drawn 1`] = `
 {
-  "1 図が 2 つ": "0f1ce1ef4f3c84cdda2a500d8b821e53ba71100acdef6641bacb82cf7311c98e",
-  "2 表と図": "b6ca17417e992aa692e64f9191f1f6dc2010b5eed32d6a5e6a5a94200fca9266",
-  "3 col 本文｜図": "ba2c61f634efde6a8cf76ec3f53e795a797427e5bdf28a28f5b79773fda0275e",
+  "1 図が 2 つ": "9e90f7d580ef9d96ee90170505361d4b1c0accf75395a9b35e15d4a8c1622ebd",
+  "2 表と図": "cd59911bfa4484ec2fc419a8bd99f8a59390a744eafa4a9f81e9ba3b6063e5d9",
+  "3 col 本文｜図": "4d09529e9774f8b44c39084e87848dc31ad56bb08e16d83ddce169ee63391911",
 }
 `;
 
@@ -79,7 +79,7 @@ s3 layout="Column.2Body.Equal"
   figure #3 "g7003" @6.92,3.67 5.46x0.8
   shape #6 "Text 1" @6.92,3.67 2.28x0.8 12.51pt "図のノード"
   shape #9 "Text 3" @10.11,3.67 2.28x0.8 12.51pt "図のノードの次"
-  table #12 "Table" @0.8,1.66 5.5x4.8 11pt "指標 | 値 | 売上 | 120 | 利益 | 30"
+  table #12 "Table" @0.8,1.66 5.5x2.05 14pt "指標 | 値 | 売上 | 120 | 利益 | 30"
   (+3 untexted group parts)
 s4 layout="Column.2Body.Equal"
   shape #2[body#15] "SlideTitle.Header" @0.8,0.3 10x0.56 "col 本文｜図"
@@ -92,11 +92,11 @@ s4 layout="Column.2Body.Equal"
 
 exports[`#392 段 2 golden — 技術報告_スタンダード水色_TemplateOnly.pptx > PPTX: slide XML / rels sha256, and every visual is drawn 1`] = `
 {
-  "slide2.xml 図が 2 つ": "463db9f70b0dac171442c4dd57b93a5848c7430c204eb08b0bde7a77d9e1e764",
+  "slide2.xml 図が 2 つ": "087be20a0677eba793b1994bbc38f580a0c560c4f47c8879cf6c04576a31f317",
   "slide2.xml.rels 図が 2 つ": "699d45d3e7b2c5669604aa925e68e6fcb822c313861200edf95ea43de3780052",
-  "slide3.xml 表と図": "4d65a805a4b4dc15fadefbdb6de6af1f743009729fc4840342f6cd7f0c97abab",
+  "slide3.xml 表と図": "df6ed1ba0e66936ceb0eca2687471dcf3cf634c3527d1c49175e243ed4b19c32",
   "slide3.xml.rels 表と図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide4.xml col 本文｜図": "5874e43662e65b153be302e35fee72348f7a6038bea0c21f953a44b5dc66f336",
+  "slide4.xml col 本文｜図": "e6ce87c821ca3c07eae111a80b7478e89acad5ad229b87515864ff0a76103809",
   "slide4.xml.rels col 本文｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
 }
 `;
@@ -112,9 +112,9 @@ exports[`#392 段 2 golden — 技術報告_スタンダード水色_TemplateOnl
 
 exports[`#392 段 2 golden — 配布資料_公文書高密度_TemplateOnly.pptx > HTML (SlideCard SSR = the preview): sha256, and every visual is drawn 1`] = `
 {
-  "1 図が 2 つ": "a9ae21f74c93ce07fc1d06a657c55fe8161ced00c723b46bd32c7a2ae92a7fad",
-  "2 表と図": "55db9237a69a81145b855ac3566fab5a07e23fdb3eac402fd53eb27833710102",
-  "3 col 本文｜図": "77ad8be345a6fd0c3ca096683de14dd25ed53cd315e2e39213d764ae388e1f5c",
+  "1 図が 2 つ": "347c1fca447f50e8b7aaac8aceb42d3ba7a23ab2e206469b04bd5948b1b33664",
+  "2 表と図": "c6a1698c36919189c46e2767fe1b4d13e165e8ebc0feda79b67fb7d50de98318",
+  "3 col 本文｜図": "5132d3b578eaa30f7753004345982c2d34e4c03f3e37157107e827a635e1fae1",
 }
 `;
 
@@ -134,7 +134,7 @@ s3 layout="Column.2Body.MainSub"
   figure #3 "g7003" @8.99,3.75 3.69x0.54
   shape #6 "Text 1" @8.99,3.75 1.54x0.54 8.46pt "図のノード"
   shape #9 "Text 3" @11.14,3.75 1.54x0.54 8.46pt "図のノードの次"
-  table #12 "Table" @0.6,1.66 7.65x4.8 11pt "指標 | 値 | 売上 | 120 | 利益 | 30"
+  table #12 "Table" @0.6,1.66 7.65x1.8 12pt "指標 | 値 | 売上 | 120 | 利益 | 30"
   (+3 untexted group parts)
 s4 layout="Column.2Body.MainSub"
   shape #2[body#15] "SlideTitle.Header" @0.6,0.3 10.34x0.56 "col 本文｜図"
@@ -147,11 +147,11 @@ s4 layout="Column.2Body.MainSub"
 
 exports[`#392 段 2 golden — 配布資料_公文書高密度_TemplateOnly.pptx > PPTX: slide XML / rels sha256, and every visual is drawn 1`] = `
 {
-  "slide2.xml 図が 2 つ": "ef753f7301ebd028bf169b6b4829eb2c491994d2a8ec6ddcec32ecbc54af8ecf",
+  "slide2.xml 図が 2 つ": "55612fb77aa78b7e48718e757aa43d603a271e61cb90f53803c8adbc90feff9b",
   "slide2.xml.rels 図が 2 つ": "e7760e018f752f7c557328ce2191332e7edcfd60bccad66a8d7f00f97641a250",
-  "slide3.xml 表と図": "7ceac3c531e8da6967882f617dc91b973a1f3c26020f1e275735e90aa9f02db6",
+  "slide3.xml 表と図": "a97c8bfb9f5b3be1ffb420365416f40dacb74cd411d7330ec25911171a8f5e1d",
   "slide3.xml.rels 表と図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide4.xml col 本文｜図": "2cb3ea2ab4519e802894c6cf9e7986c14ba2191938a633fb9df137b95500b833",
+  "slide4.xml col 本文｜図": "4cf77d923af87fe6e4e6cb0751bccf8ae97b0f5ed94fd4d2c2136b5879aa9aa1",
   "slide4.xml.rels col 本文｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
 }
 `;

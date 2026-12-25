@@ -8,12 +8,13 @@
 import JSZip from "jszip";
 import { loadZipSafe, readCappedString, readEntryString, ZIP_LIMITS } from "./zip-safe";
 import type { SlideIR } from "./slide-schema";
-import { pickLayout, bestBodyBearing, usesMetaIdxConvention, recoverLayoutTitle, recoverLayoutSubtitle, placeholderRole, BUILTIN_ROLE_DESCR_PREFIX, type LayoutCatalog, type PlaceholderRole } from "./template-catalog";
+import { pickLayout, bestBodyBearing, bodiesReadInOrder, usesMetaIdxConvention, recoverLayoutTitle, recoverLayoutSubtitle, placeholderRole, BUILTIN_ROLE_DESCR_PREFIX, type LayoutCatalog, type PlaceholderRole } from "./template-catalog";
 import { inferFunction, type ElementFunction } from "./master-scorer";
 import { preferFieldVariant } from "./field-variant";
 import { slideMarker, type SlideMarkerKind } from "./slide-markers";
 import { parseColorRef, resolveColor } from "./ooxml-resolve";
 import { nestedLevelFontSize } from "./nested-level-font";
+import { parseLevelSpacing, type LevelSpacing } from "./list-indent";
 import { buildRelMap, resolveBlipFillSrc, gradFillCss, backgroundImageSrc, backgroundGradientCss } from "./ooxml-fill";
 import { readStyleDensity, type StyleDensity } from "./style-meta";
 import { type Xf, IDENTITY_XF, parseGroupXf, composeXf, transformRect, topLevelBlocks, groupChildren, arcToSvg, propBlock } from "./ooxml-geom";
@@ -39,6 +40,7 @@ export interface PlaceholderStyle {
   // lstStyle wins, else the master bodyStyle's, else undefined (the SSR preview computes a
   // step-down fallback — "master の lvl2-4 スタイル継承に任せ、無ければ段階縮小").
   levelFontSizes?: (number | undefined)[];
+  levelSpacing?: LevelSpacing[]; // #954: lvl1-4 の字下げと段落間隔（list-indent.ts）
 }
 
 export interface PlaceholderInfo {
@@ -139,6 +141,7 @@ export interface MasterStyle {
   // only — the PPTX export never pins these, PowerPoint resolves lvl="1..3" from the master itself,
   // same as lvl1/master-font-inherit). undefined entry ⇒ the master doesn't style that level.
   levelFontSizes?: (number | undefined)[];
+  levelSpacing?: LevelSpacing[]; // #954
 }
 
 export interface TemplateData {
@@ -338,6 +341,7 @@ function parseMasterStyle(xml: string | undefined, fallback: MasterStyle, theme:
     align: alignMatch ? alignMatch[1] : fallback.align,
     bulletChar: buChar ?? (/<a:buNone\/>/.test(lvl1) ? "" : fallback.bulletChar),
     levelFontSizes: parseLevelFontSizes(xml),
+    levelSpacing: parseLevelSpacing(xml),
   };
 }
 
@@ -439,6 +443,7 @@ function extractStyle(sp: string, masterTitle: MasterStyle, masterBody: MasterSt
     align: alignMatch ? alignMatch[1] : master.align,
     bulletChar,
     levelFontSizes,
+    levelSpacing: parseLevelSpacing(sp, master.levelSpacing),
   };
 }
 
@@ -857,12 +862,20 @@ export function autoSelectLayout(
   // マガジン 02_ステートメント, Quote.* / 07_引用 — no unmarked slide role targets these). Only fires on the
   // marker, so unmarked selection is byte-identical. A template without one degrades (never-silent:
   // deck-diagnostics `marker-layout-missing`): a quote prefers a 2-body CONTENT layout (quote in the body,
-  // attribution in the 2nd box, no drop); otherwise both fall through to the normal selection below.
+  // attribution in the 2nd box, no drop); otherwise both fall through to the normal selection below. #947: a
+  // quote never degrades onto a layout whose 2nd box reads before the 1st (Callout.Top above the body): the
+  // attribution would come first. With no box after the quote it follows it in the body (placeholder-binding).
   const marker = slideMarker(slide);
   if (marker) {
     if (!catalog || catalog.length === 0) return CANONICAL_FALLBACK[marker];
-    const hit = pickLayout(catalog, marker) ?? (marker === "quote" ? twoBodyContent(catalog) : undefined);
-    if (hit) return hit.name;
+    const own = pickLayout(catalog, marker);
+    if (own) return own.name;
+    if (marker === "quote") {
+      const ordered = catalog.filter(bodiesReadInOrder);
+      if (ordered.length > 0) catalog = ordered;
+      const hit = twoBodyContent(catalog);
+      if (hit) return hit.name;
+    }
   }
 
   // Group-aware: a `slide.groupKind` slide routes to the matching GROUP layout (card→card, step→step,

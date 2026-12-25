@@ -303,19 +303,19 @@ describe("generatePptx — nested bullets (#103)", () => {
     const buf = await generatePptx(parseMd(md), tpl);
     const zip = await JSZip.loadAsync(buf);
     const slideXml = await zip.file("ppt/slides/slide1.xml")!.async("string");
-    const lvls = [...slideXml.matchAll(/<a:pPr lvl="(\d)"\/>/g)].map((m) => m[1]);
+    const lvls = [...slideXml.matchAll(/<a:pPr[^>]* lvl="(\d)"\/>/g)].map((m) => m[1]);
     expect(lvls).toEqual(["1", "2", "3"]);
     expect(slideXml).toContain("ルート");
     expect(slideXml).toContain("レベル3");
   });
 
-  it("a flat (unindented) bullet deck's slide XML is byte-identical whether or not #103 shipped", async () => {
+  it("a flat (unindented) bullet deck's slide XML carries no lvl", async () => {
     const flatMd = "# タイトル\n\n- 項目A\n- 項目B\n- 項目C";
     const buf = await generatePptx(parseMd(flatMd), tpl);
     const zip = await JSZip.loadAsync(buf);
     const slideXml = await zip.file("ppt/slides/slide1.xml")!.async("string");
-    expect(slideXml).not.toContain("<a:pPr lvl=");
-    // Each bullet paragraph is the plain, glyph-inheriting form (no <a:pPr> element at all).
-    expect(slideXml).toContain("<a:p><a:r><a:t>項目A</a:t></a:r></a:p>");
+    expect(slideXml).not.toMatch(/<a:pPr[^>]* lvl=/);
+    // The glyph is inherited; only the hanging indent this template leaves out is written (#954).
+    expect(slideXml).toContain('<a:p><a:pPr marL="342900" indent="-342900"/><a:r><a:t>項目A</a:t></a:r></a:p>');
   });
 });

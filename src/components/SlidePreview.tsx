@@ -18,7 +18,7 @@ import { buildCatalog, isSectionFooterTarget } from "../engine/template-catalog"
 import { bindContentByRole } from "../engine/placeholder-binding";
 import { planFieldRescue, applyFieldRescue } from "../engine/field-rescue";
 import { FieldNoteLayer } from "./FieldNoteLayer";
-import { cellAlign, computeColumnWidthsEmu, computeNumericColumns, tableRowHeightsEmu, TABLE_CELL, TABLE_CELL_IN } from "../engine/table-layout";
+import { cellAlign, computeColumnWidthsEmu, computeNumericColumns, tableFit, tableRowHeightsEmu, TABLE_CELL_IN } from "../engine/table-layout";
 import { isAnchor, isBandRow, tableGrid } from "../engine/table-merge";
 import { tableHeaderColors } from "../engine/table-ooxml";
 import { figureDrawRegion } from "../engine/figure-draw-region";
@@ -42,7 +42,7 @@ import FigureMarksLayer from "./FigureMarksLayer";
 import { useSlideImageLayer } from "./SlideImageLayer";
 import { orderedNumbers } from "../engine/list-markers";
 import { titleFontPt } from "../engine/title-fit";
-import { nestedLevelIndentPt } from "../engine/nested-level-font";
+import { gapAbovePt, paragraphIndent } from "../engine/list-indent";
 import { captionScrims } from "../engine/caption-scrim";
 
 // ── Mermaid initialization (shared with the PPTX export for WYSIWYG parity) ──
@@ -129,32 +129,39 @@ function renderCell(cell: string) {
   return segs.length === 1 && Object.keys(segs[0]).length === 1 ? cell : renderSegments(segs);
 }
 
-// Nested-bullet indent (#103), in points — engine rule nested-level-font.nestedLevelIndentPt, shared with
-// the generated template's master marL (#577, R8); scaled like font sizes (pt × scale/72).
-
 /** `num` — the item's number when it is an ordered (#394) bullet (list-markers.orderedNumbers, the same
  *  count the serializer writes), else 0. A numbered item shows `N.` even when the master has no glyph,
  *  matching the export's buAutoNum, which overrides the master's bullet (or its absence). */
-function renderParagraph(para: Paragraph, idx: number, s: PlaceholderStyle, scale: number, num = 0) {
+function renderParagraph(paras: Paragraph[], idx: number, s: PlaceholderStyle, scale: number, num = 0) {
+  const para = paras[idx];
   const level = para.bullet ? (para.level ?? 0) : 0;
   // Font size for a nested level: the layout/master's own lvl2-4 style when extractStyle found one,
   // else its computed step-down fallback (nested-level-font.nestedLevelFontSize) — level 0 is
   // untouched (no override), keeping a flat deck's preview byte-identical to before #103.
   const nestedSize = level > 0 ? s.levelFontSizes?.[level - 1] : undefined;
+  // #954: the template's own indent and paragraph gap (list-indent — the values the PPTX has).
+  const { marL, indent } = paragraphIndent(para, s.levelSpacing);
+  const gap = gapAbovePt(paras, idx, s.levelSpacing, s.fontSize);
+  const px = (pt: number) => `${pt * (scale / 72)}px`;
+  // The marker fills the hanging indent; a wider one ("10.") pushes the text right, as PowerPoint does.
+  const marker = indent < 0
+    ? { display: "inline-block", minWidth: px(-indent), textIndent: 0, textAlign: "left" as const }
+    : { marginRight: "0.4em" };
   return (
     <div
       key={idx}
       style={{
-        marginBottom: "0.15em",
-        ...(level > 0 ? { marginLeft: `${nestedLevelIndentPt(level) * (scale / 72)}px` } : {}),
+        ...(gap > 0 ? { marginTop: px(gap) } : {}),
+        ...(marL ? { paddingLeft: px(marL) } : {}),
+        ...(indent ? { textIndent: px(indent) } : {}),
         ...(nestedSize ? { fontSize: nestedSize * (scale / 72) } : {}),
         ...(para.heading ? { fontWeight: "bold" } : {}),
       }}
     >
       {num > 0 ? (
-        <span style={{ marginRight: "0.4em" }}>{num}.</span>
+        <span style={marker}>{num}.</span>
       ) : (
-        para.bullet && s.bulletChar && <span style={{ marginRight: "0.4em" }}>{s.bulletChar}</span>
+        para.bullet && s.bulletChar && <span style={marker}>{s.bulletChar}</span>
       )}
       {renderSegments(para.segments)}
     </div>
@@ -417,7 +424,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
       {soloDiagram?.figure.kind === "diagram" && (
         <DiagramSvgOverlay
           key="diagram-solo"
-          diagramYaml={soloDiagram.figure.yaml} fonts={diagramFonts} backdrop={backdropOf()}
+          diagramYaml={soloDiagram.figure.yaml} fonts={diagramFonts} themeColors={themeColors} backdrop={backdropOf()}
           editable={!!onDiagramChange}
           onChange={onDiagramChange}
         />
@@ -440,7 +447,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
           return (
             <DiagramSvgOverlay
               key={`diagram-${ph.idx}`}
-              diagramYaml={fig.yaml} fonts={diagramFonts}
+              diagramYaml={fig.yaml} fonts={diagramFonts} themeColors={themeColors}
               region={figRegions.get(ph.idx)} backdrop={backdropOf(s)}
               editable={at!.primary && !!onDiagramChange}
               onChange={at!.primary ? onDiagramChange : undefined}
@@ -457,7 +464,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
             return (
               <DiagramSvgOverlay
                 key={`mmd-native-${ph.idx}`}
-                diagramYaml={diagramSpecToYaml(nativeSpec)} fonts={diagramFonts}
+                diagramYaml={diagramSpecToYaml(nativeSpec)} fonts={diagramFonts} themeColors={themeColors}
                 region={figRegions.get(ph.idx)} backdrop={backdropOf(s)}
                 editable={false}
               />
@@ -496,7 +503,8 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
           const numericCols = computeNumericColumns(t.rows, t.header);
           const head = tableHeaderColors(themeColors); // #869: PPTX と同じ色（R8）
           const grid = tableGrid(t.rows, t.header); // ADR-0046: `<<` / `^^` = merged cells
-          const rowPx = tableRowHeightsEmu(t.rows, s).map((h) => (h / 914400) * scale); // the export's <a:tr h> (R8)
+          const tFit = tableFit(t.rows, s); // #949: the text size and row floor, shared with the export (R8)
+          const rowPx = tableRowHeightsEmu(t.rows, s, tFit).map((h) => (h / 914400) * scale); // the export's <a:tr h> (R8)
           return (
             <div
               key={`table-${ph.idx}`}
@@ -511,14 +519,14 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
                 overflow: "visible",
               }}
             >
-              {/* #443: font size / line height / cell padding all derive from TABLE_CELL (table-layout)
+              {/* #443: font size / line height / cell padding all derive from table-layout (tableFit, TABLE_CELL)
                   so a row is the same height here and in the export's overflow estimate (R8).
-                  pt → px is pt × scale/72 (nestedLevelIndentPt's convention); in → px is in × scale. */}
+                  pt → px is pt × scale/72 (like font sizes); in → px is in × scale. */}
               <table
                 style={{
                   width: "100%",
                   borderCollapse: "collapse",
-                  fontSize: TABLE_CELL.fontPt * (scale / 72),
+                  fontSize: tFit.fontPt * (scale / 72),
                   lineHeight: TABLE_CELL_IN.lineSpacing,
                   tableLayout: "fixed",
                 }}
@@ -595,7 +603,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
         // A BEHIND image is NOT rendered here (it is in no placeholder) — it's drawn as a backmost layer
         // BEFORE this map so existing content stays on top. A 2nd+ image is drawn the same, not draggable.
         if (fig?.kind === "image") {
-          const resolved = imageRect(fig, ph) ?? s;
+          const resolved = imageRect(fig, at!.ph) ?? s; // the region, not the raw placeholder (#955)
           return at!.primary
             ? [renderImageBox(resolved), renderImageCaption(resolved, s.fontColor)]
             : renderStaticImage(fig, resolved, s.fontColor, `image-${ph.idx}`);
@@ -635,7 +643,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
               ...(overlay?.insets.has(ph.idx) ? { paddingLeft: overlay.insets.get(ph.idx)! * scale, boxSizing: "border-box" as const } : {}),
             }}
           >
-            {content.paragraphs.map((p, i) => renderParagraph(p, i, s, scale, nums[i]))}
+            {content.paragraphs.map((_, i) => renderParagraph(content.paragraphs, i, s, scale, nums[i]))}
           </div>
         );
       })}

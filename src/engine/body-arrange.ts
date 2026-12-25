@@ -103,7 +103,12 @@ export function arrangeBody(i: ArrangeInput, mode: ArrangeMode): Arranged {
   const issues: string[] = [];
   if (!c.textFits) issues.push(TEXT_OVERFLOW);
   // A natural-height figure that does not fit is the table's own diagnostic (table-overflow on its box).
+  // #946: a figure drawn across the region's full width cannot get any larger there, however flat it is —
+  // less text would not help and side by side would halve it. (A figure as wide as a COLUMN still counts:
+  // the text took the rest.) Whether its labels are readable is diagram-node-shrink's judgment.
   const minSide = Math.min(i.box.w, i.box.h) * MIN_FIGURE_SHARE;
-  if (!i.naturalHeight && Math.min(c.drawn.w, c.drawn.h) < minSide) issues.push(FIGURE_CRAMPED);
+  // Only a figure of known shape, in space that exists, is really drawn at `drawn` (otherwise it is the bare space).
+  const fullWidth = !!i.aspect && c.drawn.h > 0 && c.drawn.w >= i.box.w - 1e-6;
+  if (!i.naturalHeight && !fullWidth && Math.min(c.drawn.w, c.drawn.h) < minSide) issues.push(FIGURE_CRAMPED);
   return { mode: mode === "fill" ? "fill" : c.mode, text: c.text, figure: c.figure, drawn: c.drawn, issues };
 }

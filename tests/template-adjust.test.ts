@@ -275,7 +275,7 @@ describe("(f) golden: a deck exported with an adjusted template", () => {
     "ppt/theme/theme1.xml": "702e27fcd49cadb32d67b995ba9ef11c15a6d849b9001012bd073d6d1b28ff87",
     "ppt/slideMasters/slideMaster1.xml": "4dd5bb10e4451c3af370bba8e81779beba716ab5349e712a7a7e565509e2820b",
     "ppt/slides/slide1.xml": "54d186c3500ab00e9fab457929a1778fac8d0386b2e87838bf54d8782d00e044",
-    "ppt/slides/slide2.xml": "059e46d4b1e7a97af29a9e8c3fa2126a3dfc71cfd9b0560add137f375fa40bad",
+    "ppt/slides/slide2.xml": "b5d7a22a0506b25444656229de0a1982c8dedca26f9882df5ef52097590695ae",
   };
   it("midnight: theme / master / slide XML == golden", async () => {
     const tpl = await loadTemplate(await adjustTemplate(fx(FIXTURES.midnight), RECIPE));

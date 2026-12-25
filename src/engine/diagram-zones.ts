@@ -5,8 +5,8 @@
  * Node/edge/label drawing lives in diagram-draw.ts.
  */
 
-import type { DiagramSpec, GroupStyle, EdgeStyle } from "./schema";
-import type { ThemeConfig } from "./theme";
+import { LaneStyleSchema, type DiagramSpec, type GroupStyle, type EdgeStyle, type LaneStyle } from "./schema";
+import { figureColorsOf, type ThemeConfig } from "./theme";
 import {
   cpCoords,
   SLIDE_W,
@@ -16,7 +16,7 @@ import {
 } from "./layout-engine";
 import { estTextWidth, scaledFontSize, type Box, type DrawTarget } from "./draw-target";
 import type { Segment } from "./edge-label-place";
-import { labelInk } from "./diagram-label-ink";
+import { chosenColor, labelInk } from "./diagram-label-ink";
 
 export function paintGroupZones(
   t: DrawTarget,
@@ -121,7 +121,7 @@ export function paintGroupZones(
       { x: minX, y: minY, w: maxX - minX, h: maxY - minY },
       {
         fill: gs.fill ?? null,
-        line: { color: gs.border, width: ds.group_border_width, dash: gs.border_dash },
+        line: { color: chosenColor(gs.border) ?? ds.edge_color, width: ds.group_border_width, dash: gs.border_dash },
         rectRadius: 0.1,
       },
     );
@@ -147,6 +147,19 @@ export function paintGroupZones(
   return { boxes: groupBboxes, names };
 }
 
+const LANE_DEFAULTS = LaneStyleSchema.parse({});
+
+/** A lane's style, with the template's colours where it still has the schema's (= not chosen, #945). */
+function laneColors(style: LaneStyle, theme: ThemeConfig): LaneStyle {
+  const { figure } = theme;
+  if (!figure) return style;
+  const isDefault = (key: "header_fill" | "header_font_color" | "border") => style[key].toUpperCase() === LANE_DEFAULTS[key].toUpperCase();
+  const header = isDefault("header_fill")
+    ? { header_fill: figure.box.fill, header_font_color: isDefault("header_font_color") ? figure.box.ink : style.header_font_color }
+    : {};
+  return { ...style, ...header, border: isDefault("border") ? figure.lane.border : style.border };
+}
+
 /** Returns what an edge label keeps clear of (#875): each lane's header and the page-coloured gap between two bands. */
 export function paintSwimlanes(
   t: DrawTarget,
@@ -159,14 +172,14 @@ export function paintSwimlanes(
   const isHorizontal = direction === "LR" || direction === "RL";
   const fonts = theme.fonts;
   const laneHeaderSize = 0.6;
-  const bandColors = ["F8FAFC", "EFF3F8"];
+  const { lane } = figureColorsOf(theme);
 
   for (let i = 0; i < laneInfos.length; i++) {
     const li = laneInfos[i];
     if (li.laneId === "__default__") continue;
 
-    const ls = li.style;
-    const bandFill = ls.band_fill ?? bandColors[i % 2];
+    const ls = laneColors(li.style, theme);
+    const bandFill = ls.band_fill ?? lane.bands[i % 2];
     const end = li.crossOrigin + li.crossSize;
     const gap = i < laneInfos.length - 1 ? laneInfos[i + 1].crossOrigin - end : 0;
     marks.push(...(isHorizontal
@@ -242,7 +255,7 @@ export function paintFanInBus(
       const srcCp = cpCoords(fp, 2, nodeShapeMap.get(edge.from) ?? "rect");
       const es: Partial<EdgeStyle> = edge.style ?? {};
       line(srcCp, { x: srcCp.x, y: busY }, {
-        color: es.color ?? edgeColor,
+        color: chosenColor(es.color) ?? edgeColor,
         width: es.width ?? edgeWidth,
         dash: es.dash ?? false,
       });
@@ -296,7 +309,7 @@ export function paintFanOutBus(
       const tgtCp = cpCoords(tp, 0, nodeShapeMap.get(edge.to) ?? "rect");
       const es: Partial<EdgeStyle> = edge.style ?? {};
       line({ x: tgtCp.x, y: busY }, tgtCp, {
-        color: es.color ?? edgeColor,
+        color: chosenColor(es.color) ?? edgeColor,
         width: es.width ?? edgeWidth,
         arrow: isFlowchart,
         dash: es.dash ?? false,

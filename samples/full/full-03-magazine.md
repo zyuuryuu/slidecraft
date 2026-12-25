@@ -1,0 +1,218 @@
+<!-- 満杯原稿 3/6: 内蔵テンプレート「ビジュアルデッキ マガジン」用。店名・人名・数値はすべて架空 -->
+
+# 町の本屋は、なぜ閉まらなかったのか
+> 特集：人口 4 万人の町で続く書店の 10 年
+
+Category: 季刊「まちの商い」第 27 号 巻頭特集
+Date: 2026 冬
+Footer: まちの商い編集部
+
+---
+
+<!-- toc -->
+
+---
+
+<!-- section -->
+# 本が売れない町で
+> 10 年前、町には本屋が 6 軒あった
+
+---
+
+<!-- statement -->
+# 本を売るのをやめた日から、本が売れ始めた。
+
+店主が棚の 3 割を空けて、机と椅子と小さな台所を置いたのは 2017 年の春だった。常連は驚き、問屋は心配し、銀行は反対した
+
+---
+
+![棚のある風景](data:image/png;base64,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){fit=cover,behind=1}
+
+# 2026 年 11 月、夕方 5 時の店内。学校帰りの子どもと仕事帰りの人が同じ机を使う
+
+---
+
+# 閉店を決めた夜のこと
+> 店主・水野さんの話
+
+- 2016 年の暮れ、水野さんは閉店の貼り紙を書き終えていた。売上は 10 年前の 4 割、返品の箱を開ける日が続いていた
+- 貼り紙を出す前の晩、近所の中学生が 3 人で来て、閉店まで参考書を立ち読みして帰った。家に机がないのだという
+- 「うちに足りないのは客ではなく、**居る理由**だと思ったんです」。翌朝、貼り紙は引き出しにしまわれた
+- 最初に置いたのは、廃校になった小学校からもらった机 4 台。飲み物は紙コップで 1 杯 100 円、時間の制限はなし
+- 3 か月後、机は毎日埋まり、参考書の棚の売上は前の年の 2.3 倍になった。子どもを迎えに来た親が雑誌を買って帰る
+- 半年後には、机を使う人たちが棚の並べ方に口を出し始めた。水野さんは棚を 1 段ずつ、町の人に貸すことにした
+- 今、店の棚の 4 分の 1 は町の人が選んだ本で埋まっている
+- 問屋も変わった。売れ筋の一覧ではなく、この町で読まれそうな本を月に 20 冊、手書きの理由を添えて送ってくる
+
+---
+
+# 三つの顔を持つ店
+
+<!-- col -->
+### 朝は台所
+- 7 時に開き、パンと汁物を 380 円で出す
+- 客の多くは一人で暮らす高齢の人たち
+- 新聞 5 紙を読み比べ、欠席が続けば誰かが電話をかける
+- 作ってみた感想が棚の札に増えていく
+- 朝の客の 6 割は週に 3 日以上来る
+
+<!-- col -->
+### 昼は仕事場
+- 10 時から 16 時は静かに過ごす時間
+- 席は 14、1 日 800 円で電源と印刷が使える
+- 町へ移り住んだ人の最初の知り合いは、隣の席の人になる
+- 仕事の本は月替わりで利用者が選ぶ
+- 平日の売上の 3 割をこの時間が支える
+
+<!-- col -->
+### 夜は教室
+- 17 時からは中学生と高校生の机になる
+- 教えるのは元教員と大学生の 11 人
+- 参加費は無料、代わりに本を 1 冊選んで短い紹介文を書く
+- 紹介文の付いた本は付かない本の 4 倍売れる
+- 卒業した子が、今は教える側で週に一度戻ってくる
+
+---
+
+<!-- section -->
+# 棚を町にひらく
+> 売上の数字の裏側にあったもの
+
+---
+
+# 数字で見る 10 年
+> 売上の内訳は大きく入れ替わった
+
+```diagram
+type: xychart
+nodes: []
+xychart:
+  xlabel: 年
+  ylabel: 売上（百万円）
+  categories: ["2016", "2018", "2020", "2022", "2024", "2026"]
+  series:
+    - { kind: bar, name: 本, values: [31, 34, 36, 41, 45, 48] }
+    - { kind: bar, name: 本以外, values: [1, 7, 6, 14, 19, 23] }
+```
+
+- 本だけで見ても 2016 年の 1.5 倍になった
+- 本以外は台所、席の利用料、棚の貸し出しの 3 つでほぼ同じ額
+- 2020 年は席を閉じたが、電話の注文が落ち込みを補った
+- 仕入れは月 2 回から毎日少しずつに変え、返品率は 38% から 11% へ
+- 働く人は 2 人から 7 人に増えた
+- 営業は 14 時間、一人の勤務は週 38 時間のまま
+- 借入金は 2024 年に返し終えた
+- 最も売れたのは町の昔の写真集で、4 年に 2,600 部
+
+---
+
+# 棚を貸すという発明
+
+<!-- kpi -->
+### 貸している棚
+- 96
+- 1 段が月 1,500 円。空きを待つ人が 41 人いる。借り手は小学生から 90 歳まで、農家も医師もいる。契約は半年ごとに更新し、9 割が続けている。毎月の寄り合いで隣の棚とも知り合う
+
+<!-- kpi -->
+### 棚の本が売れる割合
+- 64%
+- 置いた本のうち半年以内に売れた割合。店が選んだ棚の 37% を大きく上回った。選んだ人の顔が見えるからだという。売れ残りは借り手が持ち帰り、次の本に替える
+
+<!-- kpi -->
+### 1 日に来る人
+- 210
+- 10 年前は 55 人だった。このうち本を買う人は 3 人に 1 人だが、買わない人も次の日にまた来てくれる。滞在は平均 52 分で、10 年前の 9 分から大きく延びた
+
+---
+
+<!-- quote -->
+# 棚を借りている人の声
+
+「売れた日は、店から短い手紙が届くんです。買った人がどんな顔をしていたか、一行だけ書いてある。それが楽しみで、次に置く本を一週間かけて選んでいます。誰かに本を手渡すことが、こんなにうれしいとは知りませんでした。」
+
+— 58 番の棚を借りる佐伯さん（71 歳）
+
+---
+
+# 変えたこと、変えなかったこと
+
+<!-- before -->
+### 2016 年まで
+- 棚は問屋から届いた順に並べ、売れ残りは月末にまとめて返す
+- 立ち読みは 15 分まで、鞄は入口で預かる決まりだった
+- 店の仕事は仕入れとレジ、客と話すのは会計のときだけ
+- 新刊は大きな町の店より 3 日遅れて届き、欲しい本はたいてい置いていなかった
+- 閉店後の 2 時間は、毎日ほとんど返品の箱詰めに消えていた。灯りが消えるのは 22 時だった
+
+<!-- after -->
+### 2017 年から
+- 棚は読む人の一日に合わせて並べ、朝・昼・夜で入口の台を入れ替える
+- 時間も鞄も自由、汚した本は店が引き取って閲覧用に回す
+- 店の仕事の半分は人の話を聞くこと。聞いた話は翌週の棚に出る
+- 遅れて届くことは変わらない。代わりに、届くまでに読む 1 冊を店が必ず薦める
+
+---
+
+<!-- section -->
+# あなたの町でも
+> 小さく始めて、長く続けるために
+
+---
+
+# 真似をするなら、この順番で
+
+<!-- step -->
+### 机を置く
+- 新品はいらない
+- 棚を 1 本だけ減らして場所を作る
+- 時間の制限を付けない
+- まず 3 か月続けて、誰が来るかを書き留める
+
+<!-- step -->
+### 話を聞く
+- 売ろうとしない
+- 困りごとを 1 日 1 つ書き留める
+- 翌週の棚で答えを返す
+- 答えがない日は、一緒に探す
+
+<!-- step -->
+### 棚を渡す
+- 最初は 5 段だけ
+- 選ぶ本に口を出さない
+- 売れた日は必ず知らせる
+- 売れない棚も半年は待つ
+
+<!-- step -->
+### 夜を開ける
+- 教える人を先に探す
+- 参加費は取らない
+- 親の迎えの時間に合わせる
+- 続けられる曜日だけ開く
+
+---
+
+# 店の一日を歩く
+> 図解：棚と机の配置
+
+- 入口の台は 1 日に 3 回入れ替える。朝は料理と健康、昼は仕事、夜は参考書
+- 奥の机からは、どの棚も 6 歩以内で手が届く
+- 台所の横は絵本の棚。待つ子どもが自然に座る
+- 借りた棚は窓側に集め、外からも背表紙が読める
+- レジは中央に置き、店の人が全体を見渡せる
+- 車いすで通れるよう、通路の幅は 120 センチにそろえた
+
+![入口から見た売り場の見取り図](data:image/png;base64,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)
+
+---
+
+# 次の 10 年へ
+
+- 2027 年の春、隣の空き店舗に 2 号店を開く
+- 本は置かず、町の人が書いた文章を刷って綴じる工房にする
+- 最初の 1 冊は、この 10 年に届いた手紙 1,300 通から選ぶ
+- 水野さんは 64 歳。店を継ぐのは、2016 年のあの夜に立ち読みをしていた中学生の一人だ
+- 「閉店の貼り紙は、まだ引き出しにあります。使わずに済むよう、毎朝見るんです」
+- 継ぐのは高橋さん、26 歳。都市部の出版社で 4 年働き、今年の春に戻ってきた。最初の仕事は、棚を借りる 96 人全員に会うことだった
+- 二人は毎晩、閉店後の 30 分を同じ机で過ごす。その日に来た人の話を一つずつ出し合い、翌朝の台に置く 5 冊を決める
+- 町の人口は次の 10 年で 6,000 人減ると見込まれている。それでも高橋さんは、客の数を目標にしないと言う
+- 「一日に 210 人来る店より、210 人の顔が分かる店でいたい」

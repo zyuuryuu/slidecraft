@@ -13,9 +13,9 @@
  * diagram-zones.ts (groups/lanes/buses). Coordinates are inches.
  */
 
-import type { DiagramSpec, EdgeStyle, Node } from "./schema";
-import { DEFAULT_THEME } from "./theme";
-import { labelInk } from "./diagram-label-ink";
+import { NodeStyleSchema, type DiagramSpec, type EdgeStyle, type Node } from "./schema";
+import { DEFAULT_THEME, figureColorsOf, type ThemeConfig } from "./theme";
+import { chosenColor, labelInk } from "./diagram-label-ink";
 import { placeEdgeLabels, type Segment } from "./edge-label-place";
 import {
   computeLayout,
@@ -82,9 +82,13 @@ function paintFitted(
   dt.endGroup();
 }
 
+const UNCHOSEN_INK = NodeStyleSchema.parse({}).font_color.toUpperCase();
+
 /** The style a node is painted with: defaults ← its classDef ← its inline `style`. ONE resolution
- *  shared by the painter and by the shrink diagnostic (#473) that reads the painted label font (R8). */
-export function resolveNodeStyle(spec: DiagramSpec, node: Node): ResolvedStyle {
+ *  shared by the painter and by the shrink diagnostic (#473) that reads the painted label font (R8). A node with no
+ *  fill of its own takes `theme`'s box colour, with that box's ink unless its text has a colour too (#945; the schema
+ *  fills white in, so white there means "not chosen"). */
+export function resolveNodeStyle(spec: DiagramSpec, node: Node, theme: ThemeConfig = DEFAULT_THEME): ResolvedStyle {
   const style: ResolvedStyle = {
     fill: undefined,
     border: undefined,
@@ -96,6 +100,11 @@ export function resolveNodeStyle(spec: DiagramSpec, node: Node): ResolvedStyle {
   };
   if (node.class && spec.classDefs[node.class]) Object.assign(style, spec.classDefs[node.class]);
   if (node.style) Object.assign(style, node.style);
+  if (!style.fill) {
+    const { box } = figureColorsOf(theme);
+    style.fill = box.fill;
+    if (style.font_color.toUpperCase() === UNCHOSEN_INK) style.font_color = box.ink;
+  }
   return style;
 }
 
@@ -172,7 +181,7 @@ export function paintDiagram(
   // "Second engines": non node-edge layouts (temporal / chart / matrix). Each
   // computes its own layout + bbox, then paints inside a single fitted group.
   // The region size, for the layouts that arrange themselves in it so the fit keeps their text near full size
-  // (sequence #388, kpi #893, xychart / radar #918).
+  // (sequence #388, kpi #893, xychart / radar #918, pie #957).
   const fit = options.layoutFit ?? (options.region ? { w: options.region.w, h: options.region.h } : undefined);
   if (spec.type === "sequence") {
     const seq = computeSequenceLayout(spec, contentTop, fit);
@@ -190,7 +199,7 @@ export function paintDiagram(
     return;
   }
   if (spec.type === "pie") {
-    const pl = computePieLayout(spec, contentTop);
+    const pl = computePieLayout(spec, contentTop, fit);
     paintFitted(t, options, pl.bbox, (dt) => paintPie(dt, pl, theme));
     return;
   }
@@ -247,7 +256,7 @@ export function paintDiagram(
 
     // A node = its box + label (+ class compartments) as one sub-group.
     dt.beginGroup();
-    paintShape(dt, node, pos, resolveNodeStyle(spec, node), theme, layoutScale);
+    paintShape(dt, node, pos, resolveNodeStyle(spec, node, theme), theme, layoutScale);
     dt.endGroup();
   }
 
@@ -301,7 +310,7 @@ export function paintDiagram(
   const portOffsets = computePortOffsets(spec, posMap, layers, backEdges);
   const drawn = { spec, groups: groupBboxes, nodes: positions.flatMap((p) => {
     const n = nodeMap.get(p.nodeId);
-    return n && (n.shape === "rect" || n.shape === "rounded_rect") ? [{ x: p.x, y: p.y, w: p.w, h: p.h, fill: resolveNodeStyle(spec, n).fill ?? theme.palette.navy }] : [];
+    return n && (n.shape === "rect" || n.shape === "rounded_rect") ? [{ x: p.x, y: p.y, w: p.w, h: p.h, fill: resolveNodeStyle(spec, n, theme).fill ?? theme.palette.navy }] : [];
   }) };
 
   // Route every edge first: a label has to keep clear of the lines drawn after it too (#875).
@@ -340,7 +349,7 @@ export function paintDiagram(
 
   for (const { edge, routeType, points } of routed) {
     const es: Partial<EdgeStyle> = edge.style ?? {};
-    const color = es.color ?? ds.edge_color;
+    const color = chosenColor(es.color) ?? ds.edge_color;
     const width = es.width ?? ds.edge_width;
     const arrow = isFlowchart ? (es.arrow ?? true) : false;
     const dash = es.dash ?? false;

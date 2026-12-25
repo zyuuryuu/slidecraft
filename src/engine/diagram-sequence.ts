@@ -15,7 +15,7 @@
  */
 
 import type { DiagramSpec } from "./schema";
-import type { ThemeConfig } from "./theme";
+import { figureColorsOf, type ThemeConfig } from "./theme";
 import type { DrawTarget } from "./draw-target";
 import { pageLabelInk } from "./diagram-label-ink";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
@@ -199,7 +199,8 @@ export function paintSequence(dt: DrawTarget, lay: SeqLayout, theme: ThemeConfig
   const labelColor = pageLabelInk(theme); // the line grey is too light for text (#925)
   const fill = theme.palette.navy;
   const border = theme.palette.accent;
-  const textColor = "#FFFFFF";
+  const { box, surface } = figureColorsOf(theme);
+  const textColor = box.ink;
   const w = ds.edge_width;
 
   // Each participant = its dashed lifeline + header box + label, as ONE sub-group
@@ -246,9 +247,9 @@ export function paintSequence(dt: DrawTarget, lay: SeqLayout, theme: ThemeConfig
   }
 
   // Each note (Note over/left of/right of) = a filled box + centred text, its own group.
-  const noteFill = theme.palette.amber;
-  const noteBorder = theme.palette.accent_dark;
-  const noteTextColor = theme.palette.dark_text;
+  const noteFill = theme.figure ? surface.fill : theme.palette.amber;
+  const noteBorder = theme.figure ? border : theme.palette.accent_dark;
+  const noteTextColor = theme.figure ? surface.ink : theme.palette.dark_text;
   for (const nt of lay.notes) {
     dt.beginGroup();
     dt.shape("rect", { x: nt.x, y: nt.y, w: nt.w, h: nt.h }, { fill: noteFill, line: { color: noteBorder, width: 1 } });

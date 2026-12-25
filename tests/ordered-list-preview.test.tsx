@@ -37,7 +37,7 @@ describe("#394 SlidePreview: numbered list rendering (SSR)", () => {
         exportMode
       />,
     );
-    return [...html.matchAll(/<span style="margin-right:0\.4em">([^<]*)<\/span><span>([^<]*)<\/span>/g)]
+    return [...html.matchAll(/<span style="display:inline-block[^"]*">([^<]*)<\/span><span>([^<]*)<\/span>/g)]
       .map((m) => ({ marker: m[1], text: m[2] }));
   }
 
