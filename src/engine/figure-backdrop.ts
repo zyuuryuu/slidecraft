@@ -11,6 +11,7 @@ import type { DecoRect, LayoutInfo } from "./template-loader";
 import type { Box } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 import { contrastRatio } from "./layout-block-paint";
+import { figureColors, withFigureColors } from "./figure-colors";
 import { midnightExecutive, type ThemeConfig } from "./theme";
 
 /** The master's part of the page, under every layout (TemplateData / SlideCard props). */
@@ -56,9 +57,10 @@ export function figureBackdrop(page: MasterPage, layout: LayoutPage | undefined,
 }
 
 /** The theme a figure is painted with on `backdrop`: the default one (light page), told the real colour when white
- *  reads better there than the dark ink. A light or unknown backdrop keeps the default theme as is. */
-export function figureTheme(backdrop: string | undefined): ThemeConfig {
+ *  reads better there than the dark ink. A light or unknown backdrop keeps the default page colour. `themeColors`
+ *  (TemplateData.themeColors): what the author gave no colour is painted in the template's (#945). */
+export function figureTheme(backdrop: string | undefined, themeColors?: Readonly<Record<string, string>>): ThemeConfig {
   const theme = midnightExecutive();
   if (backdrop && contrastRatio("#FFFFFF", backdrop) > contrastRatio(`#${theme.palette.dark_text}`, backdrop)) theme.diagram_style.slide_bg = backdrop;
-  return theme;
+  return withFigureColors(theme, figureColors(themeColors, backdrop));
 }
