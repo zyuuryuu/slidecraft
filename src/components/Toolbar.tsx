@@ -34,8 +34,6 @@ interface ToolbarProps {
   canRedo?: boolean;
   /** Help → docs site (issue #114). Lives in the ⚙ menu (#614). */
   onHelp?: () => void;
-  /** ⚙ → open the AI dock with its connection settings (#614). */
-  onAiSettings?: () => void;
   /** 📝 原稿 (Draft) → the draft modal. Omit → no draft button. */
   onDraft?: () => void;
   /** Draft gate: `"busy"` = a template adjust is open (disabled); `"newTab"` = this deck is shared with the AI, so the
@@ -63,7 +61,6 @@ export default function Toolbar({
   canUndo,
   canRedo,
   onHelp,
-  onAiSettings,
   onDraft,
   draftGate,
   master,
@@ -107,7 +104,7 @@ export default function Toolbar({
       )}
 
       {/* #614: the bar holds only the DOCUMENT's operations — ↶ ↷ ｜ 📁ファイル 📝原稿入力 🎨テンプレート ｜ ✨AI ⚙ (#692 wording, #821).
-          App settings (language / theme / help / AI connection) live in the ⚙ menu at the right end. */}
+          App settings (language / theme / help) live in the ⚙ menu at the right end. */}
       <div className="w-px h-6 bg-edge mx-1" aria-hidden />
 
       {/* File menu — project save/open (.scft = editable) + export (PPTX / Markdown). #724: shadcn DropdownMenu (Base UI) —
@@ -188,7 +185,7 @@ export default function Toolbar({
       )}
       </div>
 
-      <SettingsMenu onHelp={onHelp} onAiSettings={onAiSettings} />
+      <SettingsMenu onHelp={onHelp} />
     </div>
   );
 }

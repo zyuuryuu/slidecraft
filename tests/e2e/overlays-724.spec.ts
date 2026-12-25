@@ -52,7 +52,7 @@ test.describe("#724 overlays (Base UI)", () => {
       await page.keyboard.press("ArrowDown");
       items.add(await focused(page));
     }
-    expect([...items].sort()).toEqual(["? ヘルプ（ドキュメント）", "✨ AI 接続設定…"].sort()); // JA/EN/🌙… never visited
+    expect([...items].sort()).toEqual(["? ヘルプ（ドキュメント）"]); // JA/EN/🌙… never visited
     await page.keyboard.press("Tab");
     expect(await focused(page)).not.toBe("");
     await expect(page.getByRole("menu")).toBeVisible();
@@ -60,9 +60,9 @@ test.describe("#724 overlays (Base UI)", () => {
     await expect(page.getByRole("menu")).toHaveCount(0);
   });
 
-  test("AI settings: ↓ right after ⚙ →「AI 接続設定…」opens it does not change the provider", async ({ page }) => {
-    await page.getByTestId("top-bar").getByRole("button", { name: "設定", exact: true }).click();
-    await page.getByRole("menuitem", { name: /AI 接続設定/ }).click();
+  test("AI settings: ↓ right after the status pill opens it does not change the provider", async ({ page }) => {
+    await page.getByRole("button", { name: /✨ AI/ }).click();
+    await page.getByTitle(/AI 接続設定/).click();
     const popover = page.getByTestId("ai-settings-popover");
     await expect(popover).toBeVisible();
     const provider = popover.locator("select").first();

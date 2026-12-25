@@ -40,10 +40,6 @@ interface AiPanelProps {
   batchRunning?: boolean;
   /** Pre-fill the instruction box (ReviewBar "✨直す" handoff). `ts` re-seeds on repeat. */
   seed?: { prompt: string; ts: number };
-  /** ⚙ → 「AI 接続設定」 (#614): a value opens the settings popover on the assist tab; the panel then
-   *  calls onSettingsOpened so the request is consumed (a later plain open of the dock doesn't re-pop it). */
-  openSettingsTs?: number;
-  onSettingsOpened?: () => void;
   /** Shared AI instance (lifted to App) so config never diverges across surfaces. */
   ai: AiGeneration;
   /** No slide selected → the hint links to 📝 原稿 (#690): the toolbar's handler and its draftGate. */
@@ -61,8 +57,6 @@ export default function AiPanel({
   onBatchEdit,
   batchRunning,
   seed,
-  openSettingsTs,
-  onSettingsOpened,
   ai,
   onOpenDraft, draftGate,
 }: AiPanelProps) {
@@ -77,7 +71,7 @@ export default function AiPanel({
 
   // Pre-fill the instruction when handed off from the ReviewBar ("✨直す"). Keyed on
   // seed.ts so re-clicking the same issue re-seeds; switches to the gen tab.
-  /* eslint-disable react-hooks/set-state-in-effect -- intentional: sync the ReviewBar handoff (seed) / the ⚙ settings request into the instruction + tab + popover */
+  /* eslint-disable react-hooks/set-state-in-effect -- intentional: sync the ReviewBar handoff (seed) into the instruction + tab */
   useEffect(() => {
     if (seed) {
       setUserRequest(seed.prompt);
@@ -85,10 +79,6 @@ export default function AiPanel({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seed?.ts]);
-  useEffect(() => {
-    if (openSettingsTs) { setShowSettings(true); onSettingsOpened?.(); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openSettingsTs]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   // Scope = the slide-list selection. 1 selected → edit the FOCUSED slide here (in-panel

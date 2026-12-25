@@ -83,16 +83,16 @@ node dist/mcp/cli.js     # stdio で MCP サーバとして待機（通常はエ
 
 ## エージェントからの接続
 
-**いちばん簡単なのは GUI から登録する方法です。** ✨ AI の「協働」を開き、「どの AI アプリから使いますか」で接続先（Claude／GitHub Copilot／VS Code + Copilot／Cursor〔Grok Build〕）を選んで、主ボタンを 1 つ押します。
+**いちばん簡単なのは GUI から登録する方法です。** ✨ AI を開き、「どの AI アプリから使いますか」で接続先（Claude／GitHub Copilot／VS Code + Copilot／Cursor〔Grok Build〕）を選んで、「〜とつなぐ」を押します。
 
-| 接続先 | 主ボタン | 何が起きるか |
+| 接続先 | ボタン | 何が起きるか |
 | --- | --- | --- |
-| Claude | Claude Code に登録／Claude Desktop の `.mcpb` | Claude Code は実行するコマンドを見せてから `claude mcp add` を実行（`claude` が無ければコマンドをコピー）。Claude Desktop は `.mcpb` をダウンロード。`claude` が見つかれば Claude Code、無ければ Claude Desktop（macOS・Windows）が既定です |
-| GitHub Copilot | 登録コマンドをコピー | `copilot mcp add …` をターミナルで実行します |
-| VS Code + Copilot | 設定をコピー | `~/.copilot/mcp-config.json` に貼ります（VS Code の Copilot と Copilot CLI が同じファイルを読みます） |
-| Cursor（Grok Build） | Cursor に追加 | Cursor の追加リンクが開き、Cursor 側で確認して登録します。開けないときは `mcp.json` をコピーできます |
+| Claude | Claude Code とつなぐ／Claude Desktop とつなぐ | Claude Code は実行するコマンドを見せてから `claude mcp add` を実行（`claude` が無ければコマンドをコピー）。Claude Desktop は `.mcpb` をダウンロード。`claude` が見つかれば Claude Code、無ければ Claude Desktop（macOS・Windows）が既定で、ボタンを押した後にもう片方へ切り替えられます |
+| GitHub Copilot | GitHub Copilot とつなぐ | 登録コマンドをコピーします。`copilot mcp add …` をターミナルで実行します |
+| VS Code + Copilot | VS Code + Copilot とつなぐ | 設定をコピーします。`~/.copilot/mcp-config.json` に貼ります（VS Code の Copilot と Copilot CLI が同じファイルを読みます） |
+| Cursor（Grok Build） | Cursor（Grok Build） とつなぐ | Cursor の追加リンクが開き、Cursor 側で確認して登録します。開けないときは `mcp.json` をコピーできます |
 
-登録できたかは「接続を確認」で確かめられます。手で貼る文字列（コマンド・JSON）、HTTP 直結、接続を許可したクライアントの一覧は「詳細」に畳んであります。
+登録できたかは、ボタンを押した後に出る「接続を確認」で確かめられます。手で貼る文字列（コマンド・JSON）、HTTP 直結、接続を許可したクライアントの一覧は「詳細」に畳んであります。つないだ後は、接続の状態の右の「…」から「接続の設定」と「停止」を選べます。
 
 以下は手で登録するときの例です（**パッケージ版（A・推奨）**）。macOS で brew 導入済みなら `slidecraft-mcp` がそのまま使えます。
 

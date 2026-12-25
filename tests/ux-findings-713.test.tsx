@@ -62,7 +62,7 @@ type BarProps = Partial<Parameters<typeof Toolbar>[0]>;
 const topBar = (p: BarProps = {}) =>
   renderToStaticMarkup(
     <Toolbar onSave={noop} onGenerate={noop} onExportHtml={noop} onSaveProject={noop} onOpenProject={noop} onAiAssist={noop}
-      generating={false} hasSpec onUndo={noop} onRedo={noop} canUndo canRedo onHelp={noop} onAiSettings={noop} onDraft={noop}
+      generating={false} hasSpec onUndo={noop} onRedo={noop} canUndo canRedo onHelp={noop} onDraft={noop}
       master={<MasterPicker masters={masters} activeId="builtin-gijutsu" onSelect={noop} onImport={noop} />} {...p} />,
   );
 /** BarTip の説明要素（hidden span）のうち、📝 原稿入力ボタンに付いたもの。 */
@@ -194,16 +194,18 @@ describe("#713-5 畳んだ記憶の条件とヒント文", () => {
     expect(s).not.toMatch(/needsUserAction\s*[:=](?!=)/);
   });
 
-  it("API キー未設定のヒントは「⚙ AI 接続設定」を指す（「下の設定」と言わない）", async () => {
+  it("API キー未設定のヒントは「AI 接続設定」を指す（「下の設定」とも、#950 で無くなった ⚙ の項目とも言わない）", async () => {
     const conn = () => computeConnection({
       provider: "claude", preset: { native: true, keyRequired: true }, cfg: { baseURL: "", model: "claude-opus-4-8", apiKey: "" },
       builtinStatus: { kind: "idle" }, weightsPresent: null, builtinModel: null, modelsLoading: false, modelsError: null, models: [],
     });
-    expect(conn().hint).toContain(`⚙ ${t("aiSettings.title")}`);
+    expect(conn().hint).toContain(t("aiSettings.title"));
+    expect(conn().hint).not.toContain("⚙");
     expect(conn().hint).not.toContain("下の設定");
     await i18n.changeLanguage("en");
     try {
-      expect(conn().hint).toContain(`⚙ ${t("aiSettings.title")}`);
+      expect(conn().hint).toContain(t("aiSettings.title"));
+      expect(conn().hint).not.toContain("⚙");
       expect(conn().hint).not.toMatch(/below/i);
     } finally {
       await i18n.changeLanguage("ja");

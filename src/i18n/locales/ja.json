@@ -84,7 +84,7 @@
   "aiStatus": {
     "noValidEdit": "有効な編集が生成できませんでした。具体的な指示（例: 要約 / 箇条書きに整形 / 図を追加 / 英語に翻訳）でお試しください。",
     "apiKeyMissing": "APIキー未設定",
-    "apiKeyMissingHint": "⚙ {{settings}}で Anthropic の API キーを入力",
+    "apiKeyMissingHint": "{{settings}}で Anthropic の API キーを入力",
     "modelNotSelected": "モデル未選択",
     "usingModel": "{{model}} を使用",
     "downloadingModel": "{{model}} をダウンロード中… {{pct}}%",
@@ -192,22 +192,26 @@
       "vscode": "VS Code + Copilot",
       "cursor": "Cursor（Grok Build）"
     },
-    "claudeAppLabel": "Claude のアプリ",
     "claudeApp": {
       "code": "Claude Code",
       "desktop": "Claude Desktop"
     },
-    "copyCommand": "登録コマンドをコピー",
-    "copilotHint": "ターミナルに貼って実行すると、GitHub Copilot CLI に登録されます（~/.copilot/mcp-config.json）。",
-    "copyConfig": "設定をコピー",
-    "vscodeHint": "~/.copilot/mcp-config.json に貼ります（ファイルが既にあるときは mcpServers の中に slidecraft の項目だけを足します）。VS Code の Copilot と GitHub Copilot CLI は同じファイルを読みます。",
+    "copilotHint": "GitHub Copilot CLI への登録コマンドをコピーします。",
+    "vscodeHint": "設定をコピーします。貼る先は ~/.copilot/mcp-config.json です。",
     "copiedNotice": "コピーしました。",
-    "cursorOpen": "Cursor に追加",
     "cursorHint": "Cursor（Grok Build）が開き、追加してよいかを確認します。",
     "cursorCopy": "mcp.json をコピー",
     "cursorOpenFailed": "Cursor を開けませんでした。~/.cursor/mcp.json に貼って登録できます。",
     "copilotJsonLabel": "GitHub Copilot（VS Code・CLI 共通の ~/.copilot/mcp-config.json）",
-    "detailsSummary": "詳細（手で登録する・HTTP 直結・許可したクライアント）"
+    "detailsSummary": "詳細（手で登録する・HTTP 直結・許可したクライアント）",
+    "connect": "{{app}} とつなぐ",
+    "claudeCodeRunHint": "実行するコマンドを見せて、確認してから登録します。",
+    "claudeCodeCopyHint": "登録コマンドをコピーします。ターミナルに貼って実行してください。",
+    "claudeDesktopHint": "ブラウザでダウンロードします。Claude Desktop の「設定 → 拡張機能」で、このファイルを入れてください。",
+    "switchClaude": "{{app}} を使う",
+    "switchClaudeHint": "{{app}} への切り替えは、押した後に選べます。",
+    "copilotNext": "ターミナルに貼って実行してください（~/.copilot/mcp-config.json に登録されます）。",
+    "vscodeNext": "~/.copilot/mcp-config.json に貼ってください（ファイルが既にあるときは mcpServers の中に slidecraft の項目だけを足します）。GitHub Copilot CLI も同じファイルを読みます。"
   },
   "collabPanel": {
     "copy": "コピー",
@@ -220,9 +224,6 @@
     "close": "閉じる",
     "unavailableBefore": "協働機能はデスクトップアプリ（",
     "unavailableAfter": " / ビルド版）でのみ動作します。ローカルの MCP サイドカーを起動して、上流 AI と webview を同じデッキへ接続します。",
-    "introBefore": "AI アプリに SlideCraft を一度登録すると、初回だけ接続の許可を求めたうえで、AI の編集が ",
-    "introHighlight": "この画面にライブ反映",
-    "introAfter": " されます。",
     "startButton": "再開",
     "coEditNotice": "協働編集の仕組み：あなたの編集はホスト（単一の真実）へ送られ、AI とライブで共有されます。AI の編集もここに反映されます。取り消し（⌘Z）はホスト側の履歴で実行されます。",
     "followAi": "AI の変更に追随（該当スライドへ移動してハイライト）",
@@ -231,10 +232,8 @@
     "addToClaudeCode": "Claude Code に追加（コピペ・一度書けば不変）",
     "desktopClientsLabel": "Claude Desktop（mcp.json の項目）",
     "otherClientsHint": "Windows／Linux でのパス登録やほかの AI アプリはセットアップガイド（/guide/mcp）を参照してください。",
-    "registerClaudeCode": "Claude Code に登録（コマンドをコピー）",
-    "registerCopiedNotice": "コピーしました。ターミナルに貼り付けて実行してください（実行されるのは下の欄に表示されているコマンドそのままです）。",
-    "copyFailedNotice": "クリップボードに書き込めませんでした。下の欄をクリックして選択し、手でコピーしてください。",
-    "registerClaudeCodeRun": "Claude Code に登録（claude mcp add を実行）",
+    "registerCopiedNotice": "コピーしました。ターミナルに貼り付けて実行してください（コマンドは下の「詳細」でも確かめられます）。",
+    "copyFailedNotice": "クリップボードに書き込めませんでした。下の「詳細」を開き、欄をクリックして選択し、手でコピーしてください。",
     "registerConfirmTitle": "次のコマンドを実行して Claude Code に登録します。ユーザ単位の設定（--scope user・どのプロジェクトからも使える）に書き込みます。",
     "registerConfirmRun": "実行する",
     "registerConfirmCancel": "キャンセル",
@@ -266,13 +265,12 @@
     "doctorSpawnFailed": "同梱の Node を起動できませんでした（{{error}}）。",
     "doctorIpcError": "接続テストを開始できませんでした（{{error}}）。",
     "doctorBrowser": "接続テストはデスクトップ版でのみ実行できます（ブラウザ版には同梱サーバがありません）。",
-    "mcpbLabel": "Claude Desktop（設定 → 拡張機能 から .mcpb を導入）",
     "mcpbLoading": "最新リリースの .mcpb を確認しています…",
     "mcpbBrowser": "デスクトップ版では、この OS 用の .mcpb をここからダウンロードできます（GitHub Releases にも掲載）。",
     "mcpbDownload": ".mcpb をダウンロード（{{tag}} · {{name}}）",
-    "mcpbMissing": "最新リリース {{tag}} には {{name}} がありません。上の JSON を Claude Desktop の設定に登録してください。",
-    "mcpbUnsupported": "この OS には Claude Desktop が無いため .mcpb はありません。上のコマンド / JSON で登録してください。",
-    "mcpbError": "最新リリースを確認できませんでした（{{error}}）。上の JSON で登録できます。",
+    "mcpbMissing": "最新リリース {{tag}} には {{name}} がありません。下の「詳細」の JSON を Claude Desktop の設定に登録してください。",
+    "mcpbUnsupported": "この OS には Claude Desktop が無いため .mcpb はありません。下の「詳細」のコマンド / JSON で登録してください。",
+    "mcpbError": "最新リリースを確認できませんでした（{{error}}）。下の「詳細」の JSON で登録できます。",
     "mcpbOpenFailed": "ブラウザを開けませんでした。次の URL からダウンロードしてください: {{url}}",
     "waitingForAi": "AI の接続待ち（あなたの編集は止まりません）",
     "grantsSummary": "接続を許可したクライアント（{{count}}）",
@@ -286,7 +284,9 @@
     "pendingCount": "承認待ち {{count}} 件",
     "setupSummary": "接続の設定",
     "lockedNotice": "協働中のため、AI と共有しているこのデッキでは、スライドの追加・削除・複製・並べ替え、テンプレート、AI の一括編集と提案の採用、このタブを閉じることは止まっています（停止まで続きます）。原稿入力と開くは新しいタブで使えます。",
-    "handshakeLabel": "handshake: {{path}}"
+    "handshakeLabel": "handshake: {{path}}",
+    "moreLabel": "接続の操作",
+    "setupClose": "接続の設定を閉じる"
   },
   "controller": {
     "untitledDoc": "無題",
@@ -700,12 +700,12 @@
   },
   "settings": {
     "title": "設定",
-    "buttonTitle": "設定（言語・配色・ヘルプ・AI の接続）",
+    "buttonTitle": "設定（言語・配色・ヘルプ）",
     "language": "言語",
     "theme": "配色",
     "displaySection": "表示",
-    "aiHelpSection": "AI とヘルプ",
-    "help": "ヘルプ（ドキュメント）"
+    "help": "ヘルプ（ドキュメント）",
+    "helpSection": "ヘルプ"
   },
   "dialog": {
     "close": "閉じる"
@@ -839,6 +839,7 @@
     "memoRemove": "メモを消す",
     "listError": "AI の変更と依頼メモを読めませんでした（{{reason}}）",
     "noAppTitle": "AI アプリなしで使う",
-    "noAppHint": "— API キーか内蔵のオフライン AI で、このアプリの中で直す"
+    "noAppHint": "— API キーか内蔵のオフライン AI で、このアプリの中で直す",
+    "noAppBack": "— 畳むと、AI アプリの画面に戻ります"
   }
 }

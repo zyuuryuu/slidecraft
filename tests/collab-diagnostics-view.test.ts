@@ -71,7 +71,7 @@ describe("ipc", () => {
 describe("i18n", () => {
   const keys = [
     "doctorButton", "doctorRunning", "doctorOk", "doctorNoReport", "doctorNg", "doctorTimedOut", "doctorSpawnFailed", "doctorIpcError", "doctorBrowser",
-    "mcpbLabel", "mcpbLoading", "mcpbBrowser", "mcpbDownload", "mcpbMissing", "mcpbUnsupported", "mcpbError", "mcpbOpenFailed",
+    "mcpbLoading", "mcpbBrowser", "mcpbDownload", "mcpbMissing", "mcpbUnsupported", "mcpbError", "mcpbOpenFailed",
   ];
   it.each(keys)("ja and en both define collabPanel.%s", (k) => {
     expect(typeof (ja.collabPanel as Record<string, unknown>)[k]).toBe("string");
