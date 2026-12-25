@@ -33,6 +33,11 @@ export function isGroupedSlide(slide: Pick<SlideIR, "groupKind">): boolean {
   return !!slide.groupKind && !slideMarker(slide);
 }
 
+/** Does the slide have a quote text of its own (idx 1), rather than only a title and a speaker line? (#970) */
+export function hasQuoteText(slide: Pick<SlideIR, "placeholders">): boolean {
+  return slide.placeholders.some((c) => c.idx === "1" && c.paragraphs.some((p) => p.segments.some((s) => s.text.trim())));
+}
+
 /** The line the serializer writes back for a marker slide (the parser's inverse). */
 export function markerLine(kind: SlideMarkerKind): string {
   return `<!-- ${kind} -->`;

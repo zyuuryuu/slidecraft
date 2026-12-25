@@ -33,7 +33,7 @@ import { diagramFontsFor } from "../engine/diagram-fonts";
 import { figureBackdrop } from "../engine/figure-backdrop";
 import { isLayoutBlock } from "../engine/layout-block-parse";
 import { paintLayoutBlock } from "../engine/layout-block-paint";
-import { cjkClassForStyle } from "../engine/cjk-class";
+import { cjkClassForStyle, tableFontFamily } from "../engine/cjk-class";
 import { MERMAID_CONFIG } from "./mermaid";
 import { mermaidToDiagramSpec, diagramSpecToYaml } from "../engine/mermaid-to-diagram";
 import DiagramSvgOverlay from "./DiagramSvgOverlay";
@@ -526,6 +526,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
                 style={{
                   width: "100%",
                   borderCollapse: "collapse",
+                  fontFamily: tableFontFamily(s, themeFonts), // #969: the page's font otherwise
                   fontSize: tFit.fontPt * (scale / 72),
                   lineHeight: TABLE_CELL_IN.lineSpacing,
                   tableLayout: "fixed",

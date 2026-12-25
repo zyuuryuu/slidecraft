@@ -82,6 +82,7 @@
 ### Fixed
 
 - 箇条書きが、プレビューでは収まるのに PowerPoint の書き出しで枠からはみ出す問題を直しました。プレビュー・HTML・PDF・PNG の字下げと段落の間隔を、テンプレートの値（PowerPoint と同じ）で描きます。溢れの指摘・自動分割・AI に伝える「入る項目数」も同じ数え方になります。テンプレートが字下げを決めていないときは、PowerPoint の書き出しで箇条書きに字下げを書き込みます（[#954](https://github.com/zyuuryuu/slidecraft/issues/954)）。
+- 表の文字が、プレビュー・HTML・PDF・PNG・AI の確認用画像でテンプレートの書体になっていなかったのを直しました。PowerPoint の出力は変わりません（[#969](https://github.com/zyuuryuu/slidecraft/issues/969)）。
 - 長い文の行が混ざった表が、枠に収まる文字の量でも下へはみ出し、出典の行に重なることがあったのを直しました。長い行に必要な高さを先に取り、残りを短い行に配ります（[#956](https://github.com/zyuuryuu/slidecraft/issues/956)）。
 - 画像を 2×2 に並べたとき、上の段の説明文が下の段の画像に隠れていたのを直しました。隠れる場合だけ、画像を枠の中で少し縮めて説明文の場所を空けます（[#955](https://github.com/zyuuryuu/slidecraft/issues/955)）。
 - 本文の横などの狭い枠に置いた円グラフの凡例と割合の文字が、約 4pt まで縮んでいたのを直しました。枠に合わせて凡例を円の下か右に組み直し、文字を読める大きさに保ちます（[#957](https://github.com/zyuuryuu/slidecraft/issues/957)）。
