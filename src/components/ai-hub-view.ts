@@ -44,6 +44,28 @@ export function hubFace(s: { available: boolean; aiConnected: boolean; everAllow
   return s.aiConnected || s.everAllowed ? "ready" : "connect";
 }
 
+/**
+ * ✨ AI を開いたとき、どの形で出すか（#978）:
+ *  - drawer: つなぐ窓（右から・全高・背景をぼかす）。まだつないでいないとき、または「…」→ 接続の設定。
+ *  - column: 右の細い列（ぼかさない）。つないだ後の、頼み方・変更の一覧・依頼メモ。
+ *  - inApp: 下のパネル。「AI アプリなしで使う」。
+ * 許可したクライアントを読み終えるまで（decided=false）はつなぐ窓を出さず、列に状態だけを出す（起動直後のちらつき防止・#689）。
+ */
+export type HubShape = "closed" | "drawer" | "column" | "inApp";
+
+export function hubShape(s: { open: boolean; face: HubFace; decided: boolean; noAppOpen: boolean; setupOpen: boolean }): HubShape {
+  if (!s.open) return "closed";
+  if (s.noAppOpen) return "inApp";
+  if (s.setupOpen) return "drawer";
+  if (s.face === "ready" || s.face === "changes") return "column";
+  return s.decided ? "drawer" : "column";
+}
+
+/** 今あらたに許可されたアプリの名前（つながった瞬間）。before=null は読み終える前なので「あらた」ではない。 */
+export function newlyAllowed(before: ReadonlySet<string> | null, grants: ReadonlyArray<{ key: string; name: string }>): string | null {
+  return before ? (grants.find((g) => !before.has(g.key))?.name ?? null) : null;
+}
+
 export interface ChangeBatch {
   batchId: string;
   startedAt: string;

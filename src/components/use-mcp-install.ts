@@ -1,10 +1,10 @@
 /**
- * use-mcp-install.ts — one-shot reads shared by the registration UI (#520/#530, #823): this install's facts
- * (Rust `mcp_install_info`) and the read-only `claude mcp add` plan. `null` = still resolving.
+ * use-mcp-install.ts — one-shot reads shared by the registration UI (#520, #823, #979): this install's facts
+ * (Rust `mcp_install_info`) and the AI apps on this PC (`ai_app_plans`). `null` = still resolving.
  */
 import { useEffect, useState } from "react";
 import { lookupMcpInstall, type McpInstallLookup } from "../ipc/mcp-install";
-import { planClaudeRegister, type RegisterPlanLookup } from "../ipc/claude-register";
+import { lookupAiApps, type AiAppsLookup } from "../ipc/ai-apps";
 
 function useOnce<T>(read: () => Promise<T>): T | null {
   const [v, setV] = useState<T | null>(null);
@@ -20,7 +20,7 @@ export function useMcpInstall(): McpInstallLookup | null {
   return useOnce(lookupMcpInstall);
 }
 
-/** Read-only plan lookup at mount — only to label the button and pick the Claude default (a click re-plans). */
-export function useRegisterPlan(): RegisterPlanLookup | null {
-  return useOnce(planClaudeRegister);
+/** Which AI apps are here and what つなぐ would do (read at each opening of the connect drawer). */
+export function useAiApps(): AiAppsLookup | null {
+  return useOnce(lookupAiApps);
 }

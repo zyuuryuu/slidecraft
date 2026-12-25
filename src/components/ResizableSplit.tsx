@@ -14,6 +14,8 @@ interface ResizableSplitProps {
   initialLeftPct?: number;
   minPct?: number;
   maxPct?: number;
+  /** The left pane is never drawn narrower than this (the chosen % is kept). */
+  minLeftPx?: number;
   /** When set, the chosen split is remembered across sessions. */
   storageKey?: string;
 }
@@ -24,6 +26,7 @@ export default function ResizableSplit({
   initialLeftPct = 50,
   minPct = 20,
   maxPct = 80,
+  minLeftPx,
   storageKey,
 }: ResizableSplitProps) {
   const { t } = useTranslation();
@@ -73,7 +76,7 @@ export default function ResizableSplit({
 
   return (
     <div ref={containerRef} className="flex-1 flex min-h-0">
-      <div style={{ width: `${pct}%` }} className="shrink-0 flex flex-col min-h-0 overflow-hidden">
+      <div style={{ width: `${pct}%`, minWidth: minLeftPx }} className="shrink-0 flex flex-col min-h-0 overflow-hidden">
         {left}
       </div>
       <div

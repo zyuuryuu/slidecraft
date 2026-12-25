@@ -1,5 +1,5 @@
 /**
- * onboarding-sample.ts — the Markdown loaded by Onboarding's "サンプルを見る" action (Issue #259).
+ * onboarding-sample.ts — the Markdown loaded by the start screen's 「サンプルを見る」 (Issue #259・#980).
  * Plain data only, no engine involvement: App feeds it through the exact same handleEditorChange
  * pipeline normal typing uses, so it's just an ordinary Draft that the user can tweak or discard.
  */

@@ -7,23 +7,15 @@
  *    one-screen report verbatim.
  * Presentational + local state only; what to show is decided by collab-diagnostics-view.ts.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { InstallOs } from "../ipc/mcp-install";
 import { lookupMcpbDownload, openMcpbDownload, type McpbDownload as McpbLookup } from "../ipc/mcpb-asset";
 import { runMcpDoctor } from "../ipc/mcp-doctor";
-import { primaryBtn } from "./ClaudeCodeRegister";
 import { doctorView, mcpbView, type DoctorView } from "./collab-diagnostics-view";
 
 /** `os` null = no desktop install known (browser build / install lookup failed) → no release request. */
-export function McpbDownload({ os, label, onPress, onStuck }: {
-  os: InstallOs | null;
-  /** The main button's label (the picker's 「Claude Desktop とつなぐ」). */
-  label: string;
-  onPress?: () => void;
-  /** No download for this install (missing / unsupported / lookup failed) → the picker shows the manual way. */
-  onStuck?: () => void;
-}) {
+export function McpbDownload({ os }: { os: InstallOs | null }) {
   const { t } = useTranslation();
   const [lookup, setLookup] = useState<McpbLookup | null>(null);
   const [openFailed, setOpenFailed] = useState(false);
@@ -37,9 +29,6 @@ export function McpbDownload({ os, label, onPress, onStuck }: {
   const text = t(`collabPanel.${view.message.key}` as const, view.message.params);
   const loading = !!os && lookup === null;
   const stuck = !view.url && !loading;
-  const stuckRef = useRef(onStuck);
-  useEffect(() => { stuckRef.current = onStuck; });
-  useEffect(() => { if (stuck) stuckRef.current?.(); }, [stuck]);
 
   return (
     <div className="space-y-1.5">
@@ -47,12 +36,11 @@ export function McpbDownload({ os, label, onPress, onStuck }: {
         <button
           disabled={loading}
           onClick={async () => {
-            onPress?.();
             setOpenFailed(!(await openMcpbDownload(view.url as string)));
           }}
-          className={primaryBtn}
+          className="px-3 py-1 rounded border border-edge hover:bg-surface disabled:opacity-50 text-fg2 text-xs"
         >
-          {label}
+          {t("connectTargets.mcpbButton")}
         </button>
       )}
       <p className="text-[11px] text-muted leading-relaxed break-words">{text}</p>

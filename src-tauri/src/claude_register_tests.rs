@@ -1,6 +1,5 @@
 //! Unit tests for claude_register.rs (#530). Pure pieces only — argv building, the `claude` search, the
-//! child PATH and the output cap — so every OS branch runs on any host. Plus `run()` against a real tiny
-//! program on POSIX (exit code + both streams are reported, never swallowed).
+//! child PATH and the output cap — so every OS branch runs on any host.
 
 use super::*;
 use std::collections::HashSet;
@@ -53,14 +52,14 @@ fn claude_candidates_per_os() {
 
 #[test]
 fn extra_dirs_windows_cover_native_and_npm_installs() {
-    let d = claude_extra_dirs(true, Some(Path::new(r"C:\Users\a")), Some(Path::new(r"C:\Users\a\AppData\Roaming")));
-    assert_eq!(d, [Path::new(r"C:\Users\a").join(".local").join("bin"), Path::new(r"C:\Users\a\AppData\Roaming").join("npm")]);
-    assert!(claude_extra_dirs(true, None, None).is_empty());
+    let d = cli_extra_dirs(true, Some(Path::new(r"C:\Users\a")), Some(Path::new(r"C:\Users\a\AppData\Roaming")), Some(Path::new(r"C:\L")));
+    assert_eq!(d, [Path::new(r"C:\Users\a").join(".local").join("bin"), Path::new(r"C:\Users\a\AppData\Roaming").join("npm"), Path::new(r"C:\L").join("Microsoft").join("WinGet").join("Links")]);
+    assert!(cli_extra_dirs(true, None, None, None).is_empty());
 }
 
 #[test]
 fn extra_dirs_posix_cover_native_legacy_and_package_manager_dirs() {
-    let d = claude_extra_dirs(false, Some(Path::new("/Users/a")), None);
+    let d = cli_extra_dirs(false, Some(Path::new("/Users/a")), None, None);
     assert_eq!(
         d,
         [
@@ -72,7 +71,7 @@ fn extra_dirs_posix_cover_native_legacy_and_package_manager_dirs() {
         ]
     );
     // No HOME → still the system dirs, never a relative ".local/bin".
-    assert_eq!(claude_extra_dirs(false, None, None).len(), 3);
+    assert_eq!(cli_extra_dirs(false, None, None, None).len(), 3);
 }
 
 #[test]
@@ -96,46 +95,6 @@ fn child_path_keeps_the_inherited_order_then_adds_claude_dir_and_extras_once() {
 }
 
 #[test]
-fn plan_of_reports_the_exact_program_and_args_or_the_searched_dirs() {
-    let r = Resolved {
-        claude: Some(PathBuf::from("/opt/homebrew/bin/claude")),
-        searched: vec![PathBuf::from("/usr/bin")],
-        extra: vec![],
-        inherited: vec![],
-        args: register_args(&server_argv(true, "", "")),
-    };
-    assert_eq!(
-        plan_of(&r),
-        RegisterPlan::Ready { program: "/opt/homebrew/bin/claude".into(), args: r.args.clone() }
-    );
-    let none = Resolved { claude: None, ..r };
-    assert_eq!(plan_of(&none), RegisterPlan::ClaudeNotFound { searched: vec!["/usr/bin".into()] });
-}
-
-#[test]
-fn plan_and_outcome_serialize_with_the_kind_tag_the_webview_reads() {
-    let plan = serde_json::to_value(RegisterPlan::Ready { program: "claude".into(), args: vec!["mcp".into()] }).unwrap();
-    assert_eq!(plan, serde_json::json!({"kind": "ready", "program": "claude", "args": ["mcp"]}));
-    let nf = serde_json::to_value(RegisterOutcome::ClaudeNotFound { searched: vec!["/x".into()] }).unwrap();
-    assert_eq!(nf, serde_json::json!({"kind": "claudeNotFound", "searched": ["/x"]}));
-    let ran = serde_json::to_value(RegisterOutcome::Ran {
-        program: "claude".into(),
-        args: vec![],
-        exit_code: Some(1),
-        stdout: "o".into(),
-        stderr: "e".into(),
-        timed_out: false,
-    })
-    .unwrap();
-    assert_eq!(
-        ran,
-        serde_json::json!({"kind": "ran", "program": "claude", "args": [], "exitCode": 1, "stdout": "o", "stderr": "e", "timedOut": false})
-    );
-    let sf = serde_json::to_value(RegisterOutcome::SpawnFailed { program: "p".into(), args: vec![], error: "x".into() }).unwrap();
-    assert_eq!(sf, serde_json::json!({"kind": "spawnFailed", "program": "p", "args": [], "error": "x"}));
-}
-
-#[test]
 fn cap_output_says_how_much_was_cut_and_keeps_utf8_intact() {
     assert_eq!(cap_output("short"), "short");
     let long = "あ".repeat(OUTPUT_CAP); // 3 bytes each → well over the cap
@@ -143,21 +102,4 @@ fn cap_output_says_how_much_was_cut_and_keeps_utf8_intact() {
     assert!(capped.len() < long.len());
     assert!(capped.contains("バイト省略"));
     assert!(capped.starts_with("あ"));
-}
-
-#[cfg(unix)]
-#[test]
-fn run_reports_exit_code_and_both_streams() {
-    let args = vec!["-c".to_string(), "echo out; echo err >&2; exit 3".to_string()];
-    let o = run(Path::new("/bin/sh"), "/bin/sh".into(), args.clone(), None);
-    assert_eq!(
-        o,
-        RegisterOutcome::Ran { program: "/bin/sh".into(), args, exit_code: Some(3), stdout: "out\n".into(), stderr: "err\n".into(), timed_out: false }
-    );
-}
-
-#[test]
-fn run_reports_a_missing_program_as_spawn_failed() {
-    let o = run(Path::new("/definitely/not/here/claude"), "claude".into(), vec![], None);
-    assert!(matches!(o, RegisterOutcome::SpawnFailed { .. }), "{o:?}");
 }

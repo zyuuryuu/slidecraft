@@ -7,7 +7,7 @@
 
 import { useState, useCallback } from "react";
 import i18n from "../i18n";
-import { pickTextFile, pickBinaryFile, runningInTauri, saveBinaryFile, saveTextFile } from "../ipc/commands";
+import { pickTextFile, pickBinaryFile, runningInTauri, saveBinaryFile, saveTextFile, type PickedBytes } from "../ipc/commands";
 import { renderDeckToPptxBytes } from "./deck-export";
 import { printHtmlAsPdf, printHtmlAsPngZip } from "../ipc/print-pdf";
 import { renderDeckToHtml } from "./deck-html-export";
@@ -144,6 +144,14 @@ export function useDeckIO({ mdText, deck, templateData, catalog, parseMdText, se
     if (picked) await openProjectBytes(picked.bytes, picked.name);
   }, [openProjectBytes]);
 
+  // #980 (start screen): one picker for both kinds — a project opens as usual, a .pptx goes to the template import.
+  const handleOpenAny = useCallback(async (onPptx: (picked: PickedBytes) => Promise<void>) => {
+    const picked = await pickBinaryFile([PROJECT_EXT, "pptx"], "SlideCraft / PowerPoint");
+    if (!picked) return;
+    if (/\.pptx$/i.test(picked.name)) await onPptx(picked);
+    else await openProjectBytes(picked.bytes, picked.name);
+  }, [openProjectBytes]);
+
   // Open a .scft handed to us by the OS (double-click / "open with") at a concrete path.
   // The launch path was granted to the fs scope by the Rust side, so readFile is allowed.
   const handleOpenProjectFile = useCallback(async (path: string) => {
@@ -154,5 +162,5 @@ export function useDeckIO({ mdText, deck, templateData, catalog, parseMdText, se
     }
   }, [openProjectBytes, setParseError]);
 
-  return { generating, handleOpen, handleSave, handleGenerate, handleExportHtml, handleExportPdf, handleExportPng: runningInTauri() ? handleExportPng : undefined, handleSaveProject, handleOpenProject, handleOpenProjectFile };
+  return { generating, handleOpen, handleSave, handleGenerate, handleExportHtml, handleExportPdf, handleExportPng: runningInTauri() ? handleExportPng : undefined, handleSaveProject, handleOpenProject, handleOpenAny, handleOpenProjectFile };
 }

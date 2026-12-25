@@ -68,24 +68,27 @@ test.describe("SlideCraft", () => {
     await expect(page.getByPlaceholder(/このスライドへの指示/)).toHaveValue(/要約|キーフレーズ|タイトル|簡潔/);
   });
 
-  test("✨ AI panel: 接続先を選び、主ボタン 1 つで登録できる（#823）。Claude Code はコマンドを、詳細には同じコマンドがある（#520）", async ({ page, context }) => {
-    // Browser build → no bundled install, so the generic launcher form is used (desktop generates the real
-    // paths via Rust). The register button copies EXACTLY the command shown under 詳細.
+  test("✨ AI: 登録できない環境では、手で貼る内容をコピーして貼り先を示す（#823・#979）。詳細には同じコマンドがある（#520）", async ({ page, context }) => {
+    // Browser build → nothing can be registered from here, and no bundled install, so the generic launcher form is used
+    // (desktop registers by itself). The button copies EXACTLY the command shown under つながらないとき → 詳細.
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.getByRole("button", { name: /✨ AI/ }).click(); // browser build: opens on the in-app AI…
-    await page.getByTestId("ai-noapp-toggle").click(); // …folding it shows the AI-app section (#952: one at a time)
-    await expect(page.getByText("どの AI アプリから使いますか")).toBeVisible();
+    await page.getByTestId("ai-noapp-toggle").click(); // …「AI アプリを使う」 opens the connect drawer
+    const drawer = page.getByRole("dialog", { name: "AI アプリとつなぐ" });
     const cmd = "claude mcp add slidecraft -- slidecraft-mcp";
-    await expect(page.locator(`input[value="${cmd}"]`)).toHaveCount(0); // folded under 詳細
-    await page.getByRole("button", { name: "Claude Code とつなぐ" }).click();
-    await expect(page.getByRole("status")).toContainText("コピーしました");
+    await drawer.getByRole("button", { name: "登録内容をコピー" }).click();
+    await expect(drawer.getByRole("status")).toContainText("コピーしました");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(cmd);
+    await drawer.getByRole("button", { name: "つながらないとき" }).click();
+    await expect(page.locator(`input[value="${cmd}"]`)).toHaveCount(0); // folded under 詳細
     await page.getByTestId("collab-details-toggle").click();
     await expect(page.locator(`input[value="${cmd}"]`)).toBeVisible();
     await expect(page.getByText(/ブラウザ版のため既定のコマンド名/)).toBeVisible();
     // GitHub Copilot: the main button copies `copilot mcp add …`.
-    await page.getByRole("button", { name: "GitHub Copilot", exact: true }).click();
-    await page.getByRole("button", { name: "GitHub Copilot とつなぐ" }).click();
+    await drawer.getByRole("button", { name: "ほかのアプリを選ぶ" }).click();
+    await drawer.getByRole("button", { name: "GitHub Copilot", exact: true }).click();
+    await drawer.getByRole("button", { name: "登録内容をコピー" }).click();
+    await expect(drawer.getByRole("status")).toContainText("コピーしました");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("copilot mcp add slidecraft -- slidecraft-mcp");
   });
 

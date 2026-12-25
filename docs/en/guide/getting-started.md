@@ -42,7 +42,13 @@ The top bar holds only the document's operations: **↶ ↷** (undo / redo) | **
 
 ## ① Write draft — Write Markdown
 
-When you launch SlideCraft, the first thing you do is prepare a draft in Markdown. For a new deck, start from the Initialize modal; you can also load an existing `.md` file.
+When you launch SlideCraft, it offers three ways to start.
+
+- **Create with AI** — ask the AI app you already use. If it isn't connected yet, the connection panel opens ([AI setup](/en/guide/ai-setup)).
+- **Paste a manuscript** — turn a Markdown manuscript into slides.
+- **Open a file** — a PowerPoint file (used as a template) or a SlideCraft project (`.scft`).
+
+This page continues with "Paste a manuscript". It opens the same screen as the **📝 Write draft** button on the top bar, where you can also load an existing `.md` file.
 
 Markdown is interpreted as blocks, one per slide. At a minimum, learning the following is enough to get started.
 
