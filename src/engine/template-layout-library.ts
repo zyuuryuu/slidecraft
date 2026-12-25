@@ -44,6 +44,13 @@ export interface LayoutPhDef {
   // generated shape and placeholderRole() (template-catalog.ts) can use it as ground truth instead of
   // guessing from idx. Undefined ⇒ the slot resolves unambiguously via type/idx already (no override).
   role?: PlaceholderRole;
+  // #977: 本文の行間（倍率）と段落の前のあき（1 行の高さに対する割合）。省略＝マスターの既定（100%・6pt）。
+  spacing?: BodySpacing;
+}
+
+export interface BodySpacing {
+  line: number;
+  paragraph: number;
 }
 
 /** #835: 装飾に使える図形（OOXML の prstGeom 名）。どれもプレビュー（SlidePreview の楕円・DECO_POLYGONS）が描ける形だけ。 */

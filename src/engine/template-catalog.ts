@@ -17,6 +17,7 @@ import { detectGroups } from "./group-layout";
 import { isChromeBand } from "./master-scorer";
 import { isTitleLayout } from "./slide-roles";
 import { fieldSlotOf, isFieldIdx, type FieldKind } from "./field-rows";
+import { baseLineFactor, type LevelSpacing } from "./list-indent";
 import { tableOverflow } from "./table-fit";
 import { bodyOrdinalIndex } from "./body-ordinal";
 import type { TableBlock } from "./slide-schema";
@@ -522,7 +523,7 @@ export function recoverLayoutSubtitle(placeholders: PlaceholderInfo[]): void {
  * NOT for shrinking. Half-width (latin) text fits more, so this errs toward early
  * splitting rather than overflow.
  */
-export function placeholderFitBox(style: { w: number; h: number; fontSize: number }): {
+export function placeholderFitBox(style: { w: number; h: number; fontSize: number; levelSpacing?: readonly LevelSpacing[] }): {
   charsPerLine: number;
   maxLines: number;
 } {
@@ -530,7 +531,7 @@ export function placeholderFitBox(style: { w: number; h: number; fontSize: numbe
   if (fontIn <= 0) return { charsPerLine: 0, maxLines: 0 };
   const pad = 0.1;
   const charsPerLine = Math.floor(Math.max(style.w - 2 * pad, 0) / fontIn);
-  const maxLines = Math.floor(Math.max(style.h - 2 * pad, 0) / (fontIn * 1.2));
+  const maxLines = Math.floor(Math.max(style.h - 2 * pad, 0) / (fontIn * 1.2 * baseLineFactor(style.levelSpacing)));
   return { charsPerLine, maxLines };
 }
 

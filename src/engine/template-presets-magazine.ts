@@ -66,6 +66,7 @@ export const MAGAZINE_PRESET: StylePreset = Object.freeze({
     "Closing.1CTA+1Contact",
   ]),
   density: Object.freeze({ bodyPt: 18, marginIn: 0.8 }),
+  roomyBody: true,
   chrome: "sidebar",
   // 面のグラデーション（2026-12-19 オーナー依頼「背景をもっとプロっぽく」）。墨は左上に光、コーラルは右下へ深く、
   // 生成りは下へわずかに温かく。文字との比は tests/template-gradient-contrast.test.ts が全停止色で検査する。

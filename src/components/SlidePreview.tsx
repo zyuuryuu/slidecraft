@@ -42,7 +42,7 @@ import FigureMarksLayer from "./FigureMarksLayer";
 import { useSlideImageLayer } from "./SlideImageLayer";
 import { orderedNumbers } from "../engine/list-markers";
 import { titleFontPt } from "../engine/title-fit";
-import { gapAbovePt, paragraphIndent } from "../engine/list-indent";
+import { gapAbovePt, lineFactor, paragraphIndent } from "../engine/list-indent";
 import { captionScrims } from "../engine/caption-scrim";
 
 // ── Mermaid initialization (shared with the PPTX export for WYSIWYG parity) ──
@@ -103,6 +103,9 @@ function MermaidDirect({ mermaidSyntax, width, height, instanceId, svgCache }: {
 export const SLIDE_W = 13.33;
 export const SLIDE_H = 7.5;
 
+/** Line height (em) of placeholder text at 100% line spacing. */
+const PREVIEW_LINE_HEIGHT = 1.3;
+
 // ── Render inline segments ──
 
 function renderSegments(segments: InlineSegment[]) {
@@ -142,6 +145,7 @@ function renderParagraph(paras: Paragraph[], idx: number, s: PlaceholderStyle, s
   // #954: the template's own indent and paragraph gap (list-indent — the values the PPTX has).
   const { marL, indent } = paragraphIndent(para, s.levelSpacing);
   const gap = gapAbovePt(paras, idx, s.levelSpacing, s.fontSize);
+  const line = lineFactor(para, s.levelSpacing); // #977: the template's own line spacing
   const px = (pt: number) => `${pt * (scale / 72)}px`;
   // The marker fills the hanging indent; a wider one ("10.") pushes the text right, as PowerPoint does.
   const marker = indent < 0
@@ -151,6 +155,7 @@ function renderParagraph(paras: Paragraph[], idx: number, s: PlaceholderStyle, s
     <div
       key={idx}
       style={{
+        ...(line !== 1 ? { lineHeight: PREVIEW_LINE_HEIGHT * line } : {}),
         ...(gap > 0 ? { marginTop: px(gap) } : {}),
         ...(marL ? { paddingLeft: px(marL) } : {}),
         ...(indent ? { textIndent: px(indent) } : {}),
@@ -640,7 +645,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
                   ? "right"
                   : "left",
               overflow: "hidden",
-              lineHeight: 1.3,
+              lineHeight: PREVIEW_LINE_HEIGHT,
               // #400: an icon cell's text starts past the icon (the export's lIns, in px = in × scale)
               ...(overlay?.insets.has(ph.idx) ? { paddingLeft: overlay.insets.get(ph.idx)! * scale, boxSizing: "border-box" as const } : {}),
             }}

@@ -22,10 +22,11 @@ import { arrangeBody, type Arranged } from "./body-arrange";
 import { bodyPlaceholders, resolvedImageAspect } from "./visual-placement";
 import { placeholderRole } from "./template-catalog";
 import { measureLines } from "./title-fit";
-import { DEFAULT_MARL_PT } from "./list-indent";
+import { baseLineFactor, DEFAULT_MARL_PT, gapAbovePt } from "./list-indent";
 import { estimateTableRowHeightsIn } from "./table-layout";
 import { parseDiagramYaml } from "./diagram-node-shrink";
 import { computeLayout } from "./layout-engine";
+import { balancedLayout } from "./body-balance";
 import { withShapeXfrm } from "./ooxml-geom";
 import { withTakeawayBand } from "./takeaway-band";
 
@@ -92,8 +93,11 @@ export function slideArrangement(slide: SlideIR, layout: Pick<LayoutInfo, "place
   // the line, and each paragraph has space before it (bundled masters: 6pt or 20% of a line). Errs tall —
   // a gap under the text is harmless, text running into the figure is not.
   const indent = paragraphs.some((p) => p.bullet) ? BULLET_INDENT_IN : 0;
-  const paraGap = (paragraphs.length * Math.max(6, pt * 0.2)) / 72;
-  const textHeight = (w: number) => measureLines(paragraphs, { w: w - indent, h: 0 }, pt).lines * (pt / 72) * LINE_HEIGHT + paraGap + 2 * INSET_IN;
+  // A template that states wider spacing (#977) is taken at its word.
+  const lineEm = LINE_HEIGHT * baseLineFactor(st.levelSpacing);
+  const ownGap = Math.max(0, ...paragraphs.map((_, i) => gapAbovePt(paragraphs, i, st.levelSpacing, pt)));
+  const paraGap = (paragraphs.length * Math.max(6, pt * 0.2, ownGap)) / 72;
+  const textHeight = (w: number) => measureLines(paragraphs, { w: w - indent, h: 0 }, pt).lines * (pt / 72) * lineEm + paraGap + 2 * INSET_IN;
   const box = { x: st.x, y: st.y, w: st.w, h: st.h };
   const fig = slideFigures(slide)[0];
   // A table takes its estimated rows' height (table-layout, the estimate table-overflow reads) plus one cell
@@ -117,7 +121,8 @@ export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "take
 export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">>(slide: SlideIR, layout: L | undefined): L | undefined {
   const a = layout && slideArrangement(slide, layout);
   if (!layout) return layout;
-  if (!a) return withTakeawayBand(slide, layout); // #973: a visual-only slide's Takeaway
+  // #973: a visual-only slide's Takeaway / #977: 文字だけのスライドの本文を中央寄りに（図の有無で分かれ、両方は掛からない）
+  if (!a) return balancedLayout(slide, withTakeawayBand(slide, layout));
   const text: PlaceholderInfo = { ...a.body, style: { ...a.body.style, ...a.text }, shapeXml: withShapeXfrm(a.body.shapeXml, emu(a.text)) };
   // A longer idx sorts after the body (sortByIdx: length first), so the visual's ordinal 2 lands here.
   const taken = new Set(layout.placeholders.map((p) => p.idx));

@@ -85,7 +85,7 @@ exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped templat
 {
   "slide1.xml ビジュアル基準デッキ": "ee8b31183c6aade27912c146403b3a0d00696a394c81cb214d7c42a7031b33ae",
   "slide1.xml.rels ビジュアル基準デッキ": "b0ff42826d877c8160189529b299cae0cada618096465eb407e16cef501e21c9",
-  "slide10.xml 本文とコード": "fa92f21a7934b55c3e84f501c177d943d079ec094e0ddf06ea40b15603f22374",
+  "slide10.xml 本文とコード": "30e526d77159718504eee6d4856a452f58f9c63d436a5f30a4fdcce0c9a8bb91",
   "slide10.xml.rels 本文とコード": "32ea3d7e3a838d506caa5a4e304f5575a41c41f8a65177a799c776e8eee0396c",
   "slide11.xml 表と図（現状は重なる）": "5f311c0dd1df4cfdad0950035cdbf857fbceac72bbd42dd9481e7844bd282f5f",
   "slide11.xml.rels 表と図（現状は重なる）": "32ea3d7e3a838d506caa5a4e304f5575a41c41f8a65177a799c776e8eee0396c",
@@ -103,7 +103,7 @@ exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped templat
   "slide2.xml.rels 図だけ": "0af72e5bb287f4900823317d1a3eaf7192dc15532ead71acae6b000a4fe44418",
   "slide3.xml 表だけ": "39b9f802030ad0e9354aba0b635a459a4b15107967a508d4063bd419a73b04d1",
   "slide3.xml.rels 表だけ": "0af72e5bb287f4900823317d1a3eaf7192dc15532ead71acae6b000a4fe44418",
-  "slide4.xml コードだけ": "9dd7ca01031444156ceb3cad83798e4ccd88cb92dcc5c9bb3bbd5871e99b9bc7",
+  "slide4.xml コードだけ": "6f58028deb9e2dab38f48817865aee29632ec8e232ee84d54cfc04680b554884",
   "slide4.xml.rels コードだけ": "0af72e5bb287f4900823317d1a3eaf7192dc15532ead71acae6b000a4fe44418",
   "slide5.xml 画像だけ": "a2347ef09b8bac0230e1708fbd31b1bfefbf83fdc2cfd0093fd889b3a092d399",
   "slide5.xml.rels 画像だけ": "0f26d86a951b6c518ab75865ce2059315ffeaafa4c7c8f7f6d281196f3ba517a",
@@ -203,7 +203,7 @@ exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped templat
 {
   "slide1.xml ビジュアル基準デッキ": "3129441f2fe4723efa2d5e849d908e04a5d1f6f93d3a90246bf1e1d336a78d40",
   "slide1.xml.rels ビジュアル基準デッキ": "b0ff42826d877c8160189529b299cae0cada618096465eb407e16cef501e21c9",
-  "slide10.xml 本文とコード": "9488f354733bdfd52907fb152d73477b5718d0f41aa5f340fcd9eebe105a5deb",
+  "slide10.xml 本文とコード": "a91afecbc7b0aa6c5853a2ef2c1121b1273802e534afc3d64536529c52854d41",
   "slide10.xml.rels 本文とコード": "5757617bcb02c4164ea64819b1efb03ddc0f77e69397d754a1a16a6162bbd3a0",
   "slide11.xml 表と図（現状は重なる）": "182f3c4104bd34e8bf1f1ab5367c0877b2f2b7dfca09e566674efbeeeedfad48",
   "slide11.xml.rels 表と図（現状は重なる）": "5757617bcb02c4164ea64819b1efb03ddc0f77e69397d754a1a16a6162bbd3a0",
@@ -221,7 +221,7 @@ exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped templat
   "slide2.xml.rels 図だけ": "0af72e5bb287f4900823317d1a3eaf7192dc15532ead71acae6b000a4fe44418",
   "slide3.xml 表だけ": "664a1c9ed942b6a2de7d1bb2b131cd6445d71d48a488ed5b3099d1aef50992ae",
   "slide3.xml.rels 表だけ": "0af72e5bb287f4900823317d1a3eaf7192dc15532ead71acae6b000a4fe44418",
-  "slide4.xml コードだけ": "d77d7d1e5d4c4b108db3a4e79580f64aa4dfcc62345486d0f3e640e9a59c856e",
+  "slide4.xml コードだけ": "5fab0186ba65e98fa689fbc49917e7086d3f28b41cc432a573b790097c8bbf38",
   "slide4.xml.rels コードだけ": "0af72e5bb287f4900823317d1a3eaf7192dc15532ead71acae6b000a4fe44418",
   "slide5.xml 画像だけ": "2a94bfade33ecf638d5603e3580b2c79b042acc350de631591868bb603b25ec4",
   "slide5.xml.rels 画像だけ": "717a137c1c7c7dc651f6aa059214a9938f6da555553d860c6304e176cb949ec6",
@@ -321,7 +321,7 @@ exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped templat
 {
   "slide1.xml ビジュアル基準デッキ": "9907cfb48ca56bf12e3616fd7959d00907a0092427294cc9580b6b7f52790590",
   "slide1.xml.rels ビジュアル基準デッキ": "b0ff42826d877c8160189529b299cae0cada618096465eb407e16cef501e21c9",
-  "slide10.xml 本文とコード": "9488f354733bdfd52907fb152d73477b5718d0f41aa5f340fcd9eebe105a5deb",
+  "slide10.xml 本文とコード": "a91afecbc7b0aa6c5853a2ef2c1121b1273802e534afc3d64536529c52854d41",
   "slide10.xml.rels 本文とコード": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
   "slide11.xml 表と図（現状は重なる）": "37d0c3d35d43141b0e5e6130d89252686a6b882e9a7696fedccef2e8a7e1a6bd",
   "slide11.xml.rels 表と図（現状は重なる）": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
@@ -339,7 +339,7 @@ exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped templat
   "slide2.xml.rels 図だけ": "a50182352bf04b5e3d71550006f05b6b4d3d18997979e545347cfd27d5c84bee",
   "slide3.xml 表だけ": "5436abf82b12887ad45f106ebcb9740d9434a0f87f38838aff9137b52e659a8e",
   "slide3.xml.rels 表だけ": "a50182352bf04b5e3d71550006f05b6b4d3d18997979e545347cfd27d5c84bee",
-  "slide4.xml コードだけ": "d77d7d1e5d4c4b108db3a4e79580f64aa4dfcc62345486d0f3e640e9a59c856e",
+  "slide4.xml コードだけ": "5fab0186ba65e98fa689fbc49917e7086d3f28b41cc432a573b790097c8bbf38",
   "slide4.xml.rels コードだけ": "a50182352bf04b5e3d71550006f05b6b4d3d18997979e545347cfd27d5c84bee",
   "slide5.xml 画像だけ": "0a058b8a48749e5d7fa9a004caaac8eb81c85a4c0a1f62d9e6201bf6ac016915",
   "slide5.xml.rels 画像だけ": "028cfe7a141a79bd2637af2a4f1979cc66b6afe8b659d2736b63e44bea1dc025",
@@ -367,7 +367,7 @@ s2 layout="Content.1Body.Single"
   (+3 untexted group parts)
 s3 layout="Content.1Body.Single"
   shape #2[body#15] "SlideTitle.Header" @1.2,0.3 9.32x0.56 "表だけ"
-  table #3 "Table" @1.2,1.66 10.9x2.05 14pt "項目 | 値 | 売上 | 100 | 利益 | 20"
+  table #3 "Table" @1.2,1.66 10.9x2.3 16pt "項目 | 値 | 売上 | 100 | 利益 | 20"
 s4 layout="Content.1Body.Single"
   shape #2[body#15] "SlideTitle.Header" @1.2,0.3 9.32x0.56 "コードだけ"
   shape #3[body#1] "Body.Center" @1.2,1.66 10.9x4.8 "const answer = 42;⏎console.info(answer);"
@@ -394,7 +394,7 @@ s8 layout="Column.2Body.Equal"
 s9 layout="Column.2Body.Equal"
   shape #2[body#15] "SlideTitle.Header" @1.2,0.3 9.32x0.56 "本文と表"
   shape #3[body#1] "Body1.Left" @1.2,1.66 5.12x4.8 "表の説明"
-  table #4 "Table" @6.79,1.66 5.31x1.37 14pt "列A | 列B | 1 | 2"
+  table #4 "Table" @6.79,1.66 5.31x1.53 16pt "列A | 列B | 1 | 2"
 s10 layout="Column.2Body.Equal"
   shape #2[body#15] "SlideTitle.Header" @1.2,0.3 9.32x0.56 "本文とコード"
   shape #3[body#1] "Body1.Left" @1.2,1.66 5.12x4.8 "コードの説明"
@@ -404,7 +404,7 @@ s11 layout="Column.2Body.Equal"
   figure #3 "g7003" @7.37,1.78 4.15x4.56
   shape #6 "Text 1" @7.37,1.78 4.15x1.45 22.8pt "P"
   shape #9 "Text 3" @7.37,4.89 4.15x1.45 22.8pt "Q"
-  table #12 "Table" @1.2,1.66 5.12x1.37 14pt "指標 | 値 | A | 1"
+  table #12 "Table" @1.2,1.66 5.12x1.53 16pt "指標 | 値 | A | 1"
   (+3 untexted group parts)
 s12 layout="Column.2Body.Equal"
   shape #2[body#15] "SlideTitle.Header" @1.2,0.3 9.32x0.56 "col 本文｜図"
@@ -417,7 +417,7 @@ s13 layout="Column.2Body.Equal"
   shape #2[body#15] "SlideTitle.Header" @1.2,0.3 9.32x0.56 "col 表｜図"
   figure #3 "g7001" @6.91,3.18 5.07x1.77
   shape #6 "Text 1" @6.91,3.18 5.07x1.77 27.89pt "S"
-  table #7 "Table" @1.2,1.66 5.12x1.37 14pt "k | v | a | 1"
+  table #7 "Table" @1.2,1.66 5.12x1.53 16pt "k | v | a | 1"
   (+1 untexted group parts)
 s14 layout="Media.1Caption+1Image"
   shape #2[body#15] "SlideTitle.Header" @1.2,0.3 9.32x0.56 "col 本文｜画像"
@@ -439,13 +439,13 @@ exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped templat
 {
   "slide1.xml ビジュアル基準デッキ": "1241b16c98a0948928cab4c8dc6b93f2a0732b9fb7b005991dec43e34ebe3dde",
   "slide1.xml.rels ビジュアル基準デッキ": "b0ff42826d877c8160189529b299cae0cada618096465eb407e16cef501e21c9",
-  "slide10.xml 本文とコード": "349557313fecbb2108ef3f60368f255102d13f63fabeab09b41e6e4d709126e4",
+  "slide10.xml 本文とコード": "86dcff65a1bb983ad6df8516d694985b74ed59521b891c2c0fad880d50c8cd7e",
   "slide10.xml.rels 本文とコード": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide11.xml 表と図（現状は重なる）": "bfaaa811e49438af76983c47b0af3b8ca6f823b648427888fb5771a3504fefe9",
+  "slide11.xml 表と図（現状は重なる）": "a8a06aae60ef022dd4bce15c66c5260ad7955d828757cda980e06a12c3c3ca0c",
   "slide11.xml.rels 表と図（現状は重なる）": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
   "slide12.xml col 本文｜図": "c184c525da2fea83137e03df3205177207159bb1d3577b55cc9d03b3d9c90d94",
   "slide12.xml.rels col 本文｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide13.xml col 表｜図": "72f774154fa81612d51fd8b47d72dd5ba01a6d5f6a2bccd634f019fef4dd8081",
+  "slide13.xml col 表｜図": "c8d0b5c1d90ff44c85c0f75827626b2e47a21363c8cd191e426cf491a2d519b6",
   "slide13.xml.rels col 表｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
   "slide14.xml col 本文｜画像": "a1e7e81894e73ae52c00e9a4c9e94f4227de81402e441db8edb10068627b3c48",
   "slide14.xml.rels col 本文｜画像": "a785de23edefaa62a20c1bdfd822bad99fe1747e52685122fe6fe9ca5d241021",
@@ -455,9 +455,9 @@ exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped templat
   "slide16.xml.rels Mermaid": "0af72e5bb287f4900823317d1a3eaf7192dc15532ead71acae6b000a4fe44418",
   "slide2.xml 図だけ": "50a23d3bae219ba63c419e5ee7b6dfe06e84b6e5338a923137d3fee00a33ea23",
   "slide2.xml.rels 図だけ": "0af72e5bb287f4900823317d1a3eaf7192dc15532ead71acae6b000a4fe44418",
-  "slide3.xml 表だけ": "dd309aac9f144f308a50a89ebec79c3748b015c7b95800295c63708444effefe",
+  "slide3.xml 表だけ": "da428346acc3e76d6299975a30b67eb40984d44924ddcf4714177951b4e62943",
   "slide3.xml.rels 表だけ": "0af72e5bb287f4900823317d1a3eaf7192dc15532ead71acae6b000a4fe44418",
-  "slide4.xml コードだけ": "e42fe115f653b3e591b656acd1c528377ee824104673bb0d32c34730687c02f5",
+  "slide4.xml コードだけ": "4ad9fcbf8dbdcdfbbca5e7ae98c533b8d7d15f5f26195b5498abcdeb44c6c6fb",
   "slide4.xml.rels コードだけ": "0af72e5bb287f4900823317d1a3eaf7192dc15532ead71acae6b000a4fe44418",
   "slide5.xml 画像だけ": "afd2bba458508a4cdc2af1b686f49fea243d866e3079be8147d38083d15d12b8",
   "slide5.xml.rels 画像だけ": "82bebee373098bda7cb81fa824cb12f2c025430e2e9c2c87f97829f70883cea2",
@@ -467,7 +467,7 @@ exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped templat
   "slide7.xml.rels 背面画像": "96ecaa642876f711dedebd90319d301ae61d2f0e4683e501785317a4576b0f07",
   "slide8.xml 本文と図": "be40834aac3df8ef41656a9858836bc3a83cacf50faa432d45117650baa9668d",
   "slide8.xml.rels 本文と図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide9.xml 本文と表": "dccd54cfca1bc58f8059fc91e79c849cd69bd29ae25321c9c1838638c9be18c7",
+  "slide9.xml 本文と表": "35872af4a80f1a15e3dabb4b1aa5f259bbf968d908da0815b5ad175e0db22c5a",
   "slide9.xml.rels 本文と表": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
 }
 `;
@@ -485,7 +485,7 @@ s2 layout="Content.1Body.Single"
   (+3 untexted group parts)
 s3 layout="Content.1Body.Single"
   shape #2[body#15] "SlideTitle.Header" @0.8,0.3 10x0.56 "表だけ"
-  table #3 "Table" @0.8,1.66 11.7x2.05 14pt "項目 | 値 | 売上 | 100 | 利益 | 20"
+  table #3 "Table" @0.8,1.66 11.7x2.3 16pt "項目 | 値 | 売上 | 100 | 利益 | 20"
 s4 layout="Content.1Body.Single"
   shape #2[body#15] "SlideTitle.Header" @0.8,0.3 10x0.56 "コードだけ"
   shape #3[body#1] "Body.Center" @0.8,1.66 11.7x4.8 "const answer = 42;⏎console.info(answer);"
@@ -512,7 +512,7 @@ s8 layout="Column.2Body.Equal"
 s9 layout="Column.2Body.Equal"
   shape #2[body#15] "SlideTitle.Header" @0.8,0.3 10x0.56 "本文と表"
   shape #3[body#1] "Body1.Left" @0.8,1.66 5.5x4.8 "表の説明"
-  table #4 "Table" @6.8,1.66 5.7x1.37 14pt "列A | 列B | 1 | 2"
+  table #4 "Table" @6.8,1.66 5.7x1.53 16pt "列A | 列B | 1 | 2"
 s10 layout="Column.2Body.Equal"
   shape #2[body#15] "SlideTitle.Header" @0.8,0.3 10x0.56 "本文とコード"
   shape #3[body#1] "Body1.Left" @0.8,1.66 5.5x4.8 "コードの説明"
@@ -522,7 +522,7 @@ s11 layout="Column.2Body.Equal"
   figure #3 "g7003" @7.58,1.78 4.15x4.56
   shape #6 "Text 1" @7.58,1.78 4.15x1.45 22.8pt "P"
   shape #9 "Text 3" @7.58,4.89 4.15x1.45 22.8pt "Q"
-  table #12 "Table" @0.8,1.66 5.5x1.37 14pt "指標 | 値 | A | 1"
+  table #12 "Table" @0.8,1.66 5.5x1.53 16pt "指標 | 値 | A | 1"
   (+3 untexted group parts)
 s12 layout="Column.2Body.Equal"
   shape #2[body#15] "SlideTitle.Header" @0.8,0.3 10x0.56 "col 本文｜図"
@@ -535,7 +535,7 @@ s13 layout="Column.2Body.Equal"
   shape #2[body#15] "SlideTitle.Header" @0.8,0.3 10x0.56 "col 表｜図"
   figure #3 "g7001" @6.92,3.11 5.46x1.91
   shape #6 "Text 1" @6.92,3.11 5.46x1.91 30.03pt "S"
-  table #7 "Table" @0.8,1.66 5.5x1.37 14pt "k | v | a | 1"
+  table #7 "Table" @0.8,1.66 5.5x1.53 16pt "k | v | a | 1"
   (+1 untexted group parts)
 s14 layout="Media.1Body+1Image"
   shape #2[body#15] "SlideTitle.Header" @0.8,0.3 10x0.56 "col 本文｜画像"
@@ -557,13 +557,13 @@ exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped templat
 {
   "slide1.xml ビジュアル基準デッキ": "c0c73a07c26e846fbabda62fc43b0af0e6fb52b4694bb022b0bcc0451a38f311",
   "slide1.xml.rels ビジュアル基準デッキ": "b0ff42826d877c8160189529b299cae0cada618096465eb407e16cef501e21c9",
-  "slide10.xml 本文とコード": "f09e5074d0e80ace4f35c7410dd1d1448db376ae4c14dc62e5f807e92eddd252",
+  "slide10.xml 本文とコード": "aab60777f9daaf813f435be928a879d10062e767654d7283bea20bb964494ed6",
   "slide10.xml.rels 本文とコード": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide11.xml 表と図（現状は重なる）": "32a2079cc6857c1ec9cc6267f1ff22ee7c85e6de490227fb52e7f6ca4a9e857d",
+  "slide11.xml 表と図（現状は重なる）": "5b43ee3759db91b7d6af6447fd33e3cdbb49d37d64d29d9d57f3f298a9d5a89d",
   "slide11.xml.rels 表と図（現状は重なる）": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
   "slide12.xml col 本文｜図": "71f31d4c9126bee0b5cb79634164854ac48967ddfd353f990d953b733f9fcae2",
   "slide12.xml.rels col 本文｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide13.xml col 表｜図": "073e7b1f1ed4b713a1fe5e813c6a8f45c6ff2d0e04fb9549350ba7792b85b55d",
+  "slide13.xml col 表｜図": "975ca7eebceb0ea6b1ff991dd5d325f0c7c1e8cda9b7b65e8216cd25632046e4",
   "slide13.xml.rels col 表｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
   "slide14.xml col 本文｜画像": "7c7b982b363c824240157032a61e055797ee59f02a31c843040cdeab2ea82c1a",
   "slide14.xml.rels col 本文｜画像": "bfd16871e686f0a52fd301e2685df3e8a9b376439cd8b5dd97739b1f6cdbaa01",
@@ -573,9 +573,9 @@ exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped templat
   "slide16.xml.rels Mermaid": "0c8caeaab7345420f9d119c7f8561db9ff0ad27fb7a02dba73e164c5e96c09c7",
   "slide2.xml 図だけ": "824b14e7b88b0731e28d99069a6676fc5fdf15a685b2f2d44166ec97401897d8",
   "slide2.xml.rels 図だけ": "0c8caeaab7345420f9d119c7f8561db9ff0ad27fb7a02dba73e164c5e96c09c7",
-  "slide3.xml 表だけ": "dbc9073d740a7039c7861aeb695236304ad0af051a3b63e04941b7737610be4f",
+  "slide3.xml 表だけ": "23e7f38b920618afb0702ea3b96f4ce253c639680c1bdb89b1ccb04703a7b3ac",
   "slide3.xml.rels 表だけ": "0c8caeaab7345420f9d119c7f8561db9ff0ad27fb7a02dba73e164c5e96c09c7",
-  "slide4.xml コードだけ": "c6aac84d82c908d9dec7bb1b878c9efe3b4d0315eb88fb417a69f4b6106f9454",
+  "slide4.xml コードだけ": "75ac379fd6846ece282e9aaedfbbcf3041c1456dcd012fa41bc830c4158ae928",
   "slide4.xml.rels コードだけ": "0c8caeaab7345420f9d119c7f8561db9ff0ad27fb7a02dba73e164c5e96c09c7",
   "slide5.xml 画像だけ": "7dbaff3301f581e9b48ae2679f4dcf249429b2c72027de6355c97a1ad8f48d33",
   "slide5.xml.rels 画像だけ": "50faf1b814e9bdd57328b293aea15ac757392124412fd5f3ff2e505f9d77cae0",
@@ -585,7 +585,7 @@ exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped templat
   "slide7.xml.rels 背面画像": "ac95711569269a549f0b7e46d547836ac413029e537f396f1d9db6948dbca916",
   "slide8.xml 本文と図": "acaff8d7f4c246b915fe56c860753a87823d32494d9e5b45ec50f549a3ac9fc3",
   "slide8.xml.rels 本文と図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide9.xml 本文と表": "3e64612ed616037d1af98bc5df490915325770ed666b5e11ee204e05c6e11516",
+  "slide9.xml 本文と表": "1d3c3644d7902e9be8a3c309c6814d9df94a9327c1dcbe858491fdc48e49732b",
   "slide9.xml.rels 本文と表": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
 }
 `;
