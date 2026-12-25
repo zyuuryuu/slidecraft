@@ -191,6 +191,7 @@
 ## スライド編集・画像
 
 - **色を指定していない図をテンプレのテーマ色で描く** — 箱と文字は表の見出しと同じ取り方（`table-ooxml.tableHeaderColors`）、線は地と文字の中間色、KPI カードと四象限は淡い地。判断は `figure-colors.ts` の 1 か所で、書き出しとプレビューが `figureTheme` 経由で共有する。`schema.ts` は変えず、schema が埋める既定色を「指定なし」とみなす。テーマ色が読めないときは従来の紺 （#945・2026-12-25）
+- **文字が枠に収まる表を、枠の中に描く** — 行の下限を「枠 ÷ 行数」に固定していたため、折り返す行がその上に伸び、短い行が広がったぶんだけ下の出典に重なっていた。折り返す行に必要な高さを先に取り、残りを短い行に配る（`table-layout.tableFit`）。これで `table-overflow` の判定と描画が一致する （#956・2026-12-25）
 - **枠に余裕のある表の文字を本文サイズまで大きくする** — 1 行だったセルが折り返さず、見積もりが枠に収まる範囲で大きくし、行の高さに上限を付けて枠の上に寄せる。`table-layout.tableFit` の 1 か所を書き出し・プレビュー・印の位置が読む。枠が埋まっている表は byte-identical （#949・2026-12-25）
 - **表のセル結合（`<<`＝左・`^^`＝上）** — 記号はセルの文字のまま持ち（スキーマ変更なし）、解釈は `table-merge.tableGrid` の 1 か所。PPTX は `gridSpan`／`rowSpan`／`hMerge`／`vMerge` のネイティブ結合、プレビューは `colspan`／`rowspan`。列幅・行高の見積もり・`<!-- mark: cell= -->`・2 段見出しの色も同じ格子から決める。結合できない記号は `table-merge-invalid`（#940・ADR-0046／2026-12-23）
 - **画像・表・図の一部を赤丸・赤枠で示す `<!-- mark -->`** — 表は `cell=行,列`／範囲／`cell="文字"`、図は `node=id` の対象指定（位置は `table-layout.tableCellRects`・`diagram-painter.diagramNodeBoxes` から＝描画と同じ計算）、画像は描かれた範囲に対する %。ラベルは他のセル文字・ノード・印を避けて置く。PowerPoint では動かせる楕円・角丸枠・矢印・ラベル。共有 painter `figure-marks-layout.ts`、診断 `mark-target-missing`／`mark-dropped`／`mark-outside-figure`／`mark-label-outside`（ADR-0044 D3／PR #864／2026-12-19）

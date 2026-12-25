@@ -104,9 +104,8 @@ export function computeColumnWidthsEmu(rows: string[][], boxWidthIn: number): nu
   return widths;
 }
 
-/** Each row's height FLOOR (EMU) in a table `boxHeightIn` tall: the box split evenly. table-ooxml writes it
- *  as `<a:tr h>` (PowerPoint grows a row past it to fit its text) and the preview sets it as each <tr>'s
- *  height (the browser grows it the same way) — one value, so the table fills its box in both (R8). */
+/** Each row's height (EMU) in a table `boxHeightIn` tall whose rows all fit an even share of it: the box split evenly
+ *  (tableFit says when that is so). */
 export function tableRowFloorEmu(rows: readonly unknown[], boxHeightIn: number): number {
   return Math.round(Math.round(boxHeightIn * EMU_PER_INCH) / Math.max(1, rows.length));
 }
@@ -126,10 +125,16 @@ const WRAP_MARGIN = 1.1; // the width estimate may be this much short before a o
  * #949: a table with room to spare gets larger text (up to the body size, never below TABLE_CELL.fontPt), as long as
  * the estimated text still fits the box and no cell that was one line starts to wrap. Rows then share the box evenly
  * up to ROW_LINES, so a short table sits at the top of its box instead of stretching. A table that fills its box
- * at the base size keeps that size and the even split.
+ * keeps the base size and shares the whole box.
+ *
+ * #956: rows whose text needs more than an even share take it first and the rest share what is left, so a table whose
+ * text fits its box (tableOverflow, table-fit.ts) is drawn inside it.
  */
 export function tableFit(rows: string[][], box: TableBox): TableFit {
-  const base: TableFit = { fontPt: TABLE_CELL.fontPt, floorEmu: tableRowFloorEmu(rows, box.h), roomy: false };
+  const baseNeed = estimateTableRowHeightsIn(rows, box.w);
+  const even = tableRowFloorEmu(rows, box.h);
+  const floorEmu = Math.max(...baseNeed) * EMU_PER_INCH <= even ? even : Math.floor(evenFloor(baseNeed, box.h) * EMU_PER_INCH);
+  const base: TableFit = { fontPt: TABLE_CELL.fontPt, floorEmu, roomy: false };
   const fits = (pt: number) => sum(estimateTableRowHeightsIn(rows, box.w, 0, pt)) <= box.h * ROOMY;
   if (!box.fontSize || !fits(base.fontPt)) return base;
 
@@ -162,11 +167,10 @@ function evenFloor(need: number[], total: number): number {
 
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 
-/** The row heights (EMU) both table-ooxml (<a:tr h>) and the preview (<tr> height) write (R8): the floor for
- *  every row. In a roomy table (#949) or with a cell merged DOWN rows, the estimated heights instead: which of its rows grows to fit a
- *  long merged text differs between PowerPoint and a browser, so the space is given explicitly. */
+/** The row heights (EMU) both table-ooxml (<a:tr h>) and the preview (<tr> height) write (R8): the floor, or the
+ *  estimated text height where that is more. They are written out rather than left to grow, so the rows add up to the
+ *  box, and so a long text merged down rows gets its space in the same row in PowerPoint and in a browser. */
 export function tableRowHeightsEmu(rows: string[][], box: TableBox, fit: TableFit = tableFit(rows, box)): number[] {
-  if (!fit.roomy && !tableGrid(rows, false).rowMerged) return rows.map(() => fit.floorEmu);
   return estimateTableRowHeightsIn(rows, box.w, fit.floorEmu / EMU_PER_INCH, fit.fontPt).map((h) => Math.round(h * EMU_PER_INCH));
 }
 

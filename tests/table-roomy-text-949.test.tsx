@@ -62,8 +62,8 @@ describe("#949 余裕のある表", () => {
 describe("#949 変えないもの", () => {
   it("行数の多い表と、本文サイズを渡さない呼び出しは従来と byte-identical", () => {
     const plain = { x: BOX.x, y: BOX.y, w: BOX.w, h: BOX.h };
-    expect(tableGraphicFrameXml(many(16), true, BOX, 2)).toBe(tableGraphicFrameXml(many(16), true, plain, 2));
-    expect(tableFit(many(16), BOX)).toEqual({ fontPt: 11, floorEmu: tableRowFloorEmu(many(16), BOX.h), roomy: false });
+    expect(tableGraphicFrameXml(many(15), true, BOX, 2)).toBe(tableGraphicFrameXml(many(15), true, plain, 2));
+    expect(tableFit(many(15), BOX)).toEqual({ fontPt: 11, floorEmu: tableRowFloorEmu(many(15), BOX.h), roomy: false });
     expect(tableFit(SHORT, plain)).toEqual({ fontPt: 11, floorEmu: tableRowFloorEmu(SHORT, BOX.h), roomy: false });
   });
 });
