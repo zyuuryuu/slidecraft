@@ -50,9 +50,9 @@ export interface StylePreset {
 /** ゆったり組む本文の行間と段落の間（#977・同梱 5 本で共通）。 */
 export const ROOMY_SPACING: BodySpacing = Object.freeze({ line: 1.15, paragraph: 0.5 });
 
-/** 文章を読ませる本文の枠か（KPI のラベル・手順・図の枠・注記・出典・見出しは対象外）。寸法は型を掛ける前の値。 */
+/** 文章を読ませる本文の枠か（KPI のラベル・図の枠・注記・出典・見出しは対象外）。寸法は型を掛ける前の値。 */
 const isReadingBody = (def: LayoutDef, p: LayoutPhDef) =>
-  !def.name.startsWith("Process.") && p.type === "body" && p.font === "minor" && !p.bold && p.align === "l" && p.h >= 1 && p.fontSize >= 13 && p.fontSize <= PRESET_BODY_MAX_PT
+  p.type === "body" && p.font === "minor" && !p.bold && p.align === "l" && p.h >= 1 && p.fontSize >= 13 && p.fontSize <= PRESET_BODY_MAX_PT
   && (def.family === "light" || p.name === "ActionSteps.Left" || p.name === "AgendaItems.Right");
 
 /** 本文の枠に行間を付け、基準より小さい枠（13pt）を基準の大きさにそろえる（倍率を掛けると density.bodyPt になる）。 */

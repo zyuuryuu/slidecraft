@@ -9,6 +9,7 @@
  */
 
 import type { PlaceholderRole } from "./template-catalog";
+import { processLayout } from "./template-layout-library-process";
 import { STYLE_LAYOUTS } from "./template-layout-library-style";
 
 /** 生成テンプレの配色スロット（hex・# なし）。canonical の 14 色パレットから実使用分を昇格。 */
@@ -46,6 +47,9 @@ export interface LayoutPhDef {
   role?: PlaceholderRole;
   // #977: 本文の行間（倍率）と段落の前のあき（1 行の高さに対する割合）。省略＝マスターの既定（100%・6pt）。
   spacing?: BodySpacing;
+  // #975: 手順の番号の枠（文字は上下中央）。値はレイアウトに焼く番号で、束縛が番号の枠と判定する目印。
+  // 矢印の形と塗りはスライド側に書く（step-badge.ts）。
+  badge?: string;
 }
 
 export interface BodySpacing {
@@ -293,24 +297,9 @@ export const BUILTIN_LAYOUTS: LayoutDef[] = [
     { name: "SlideSubtitle.Header", type: "body", idx: 16, x: 0.8, y: 0.72, w: 10, h: 0.3, fontSize: 12, font: "minor", color: "subtle", bold: false, align: "l" },
     { name: "SlideNum.Footer", type: "sldNum", idx: 50, x: 12.0, y: 7.05, w: 1.2, h: 0.3, fontSize: 10, font: "minor", color: "muted", bold: false, align: "r" },
   ]},
-  // 24-25: Process layouts
-  { name: "Process.4Step.Sequential", family: "light", placeholders: [
-    { name: "SlideTitle.Header", type: "body", idx: 15, x: 0.8, y: 0.1, w: 10, h: 0.52, fontSize: 28, font: "major", color: "titleText", bold: true, align: "l" },
-    { name: "SlideSubtitle.Header", type: "body", idx: 16, x: 0.8, y: 0.72, w: 10, h: 0.3, fontSize: 12, font: "minor", color: "subtle", bold: false, align: "l" },
-    { name: "Step1", type: "body", idx: 1, x: 0.5, y: 3.6, w: 2.8, h: 3.0, fontSize: 13, font: "minor", color: "bodyText", bold: false, align: "ctr" },
-    { name: "Step2", type: "body", idx: 2, x: 3.7, y: 3.6, w: 2.8, h: 3.0, fontSize: 13, font: "minor", color: "bodyText", bold: false, align: "ctr" },
-    { name: "Step3", type: "body", idx: 3, x: 6.9, y: 3.6, w: 2.8, h: 3.0, fontSize: 13, font: "minor", color: "bodyText", bold: false, align: "ctr" },
-    { name: "Step4", type: "body", idx: 4, x: 10.0, y: 3.6, w: 2.8, h: 3.0, fontSize: 13, font: "minor", color: "bodyText", bold: false, align: "ctr" },
-    { name: "SlideNum.Footer", type: "sldNum", idx: 50, x: 12.0, y: 7.05, w: 1.2, h: 0.3, fontSize: 10, font: "minor", color: "muted", bold: false, align: "r" },
-  ]},
-  { name: "Process.3Step.Sequential", family: "light", placeholders: [
-    { name: "SlideTitle.Header", type: "body", idx: 15, x: 0.8, y: 0.1, w: 10, h: 0.52, fontSize: 28, font: "major", color: "titleText", bold: true, align: "l" },
-    { name: "SlideSubtitle.Header", type: "body", idx: 16, x: 0.8, y: 0.72, w: 10, h: 0.3, fontSize: 12, font: "minor", color: "subtle", bold: false, align: "l" },
-    { name: "Step1.Top", type: "body", idx: 1, x: 2.8, y: 1.7, w: 9.5, h: 1.2, fontSize: 14, font: "minor", color: "bodyText", bold: false, align: "l" },
-    { name: "Step2.Center", type: "body", idx: 2, x: 2.8, y: 3.3, w: 9.5, h: 1.2, fontSize: 14, font: "minor", color: "bodyText", bold: false, align: "l" },
-    { name: "Step3.Bottom", type: "body", idx: 3, x: 2.8, y: 4.9, w: 9.5, h: 1.2, fontSize: 14, font: "minor", color: "bodyText", bold: false, align: "l" },
-    { name: "SlideNum.Footer", type: "sldNum", idx: 50, x: 12.0, y: 7.05, w: 1.2, h: 0.3, fontSize: 10, font: "minor", color: "muted", bold: false, align: "r" },
-  ]},
+  // 24-25: Process layouts（番号つき矢印＋手順名＋本文の列。#975）
+  processLayout(4),
+  processLayout(3),
   // 26-27: Summary layouts
   { name: "Summary.1Agenda.Single", family: "dark", decos: [{ x: 4.7, y: 0.5, w: 8.13, h: 6.5, color: "canvas", radius: 0.08 }], placeholders: [
     { name: "Title.Left", type: "body", idx: 15, x: 0.6, y: 1.0, w: 3.5, h: 1.5, fontSize: 36, font: "major", color: "titleText", bold: true, align: "l" },

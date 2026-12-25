@@ -69,8 +69,17 @@ describe("#136 canonical create_template() output survives group detection", () 
     expect(e.groupCount).toBe(2);
   });
 
-  it("single-slot group (Process.3Step) keeps BOTH heading and body text — no silent content drop", () => {
+  it("Process.3Step: 1 手順＝番号・手順名・本文の 3 枠で、見出しと本文がそれぞれの枠に入る（#975）", () => {
     const layout = findLayout(tpl, "Process.3Step.Sequential");
+    const shape = detectGroups(layout)!;
+    expect(shape.kind).toBe("step");
+    expect(shape.groups.map((g) => g.map((s) => `${s.role}:${s.phIdx}`))).toEqual([1, 2, 3].map((n) => [`chrome:3${n}`, `heading:2${n}`, `body:${n}`]));
+  });
+
+  // 1 手順 1 枠の旧レイアウトは、保存済みの .scft に埋め込まれたテンプレートに残る（#975 で内蔵の定義は 3 枠になった）。
+  it("single-slot group (Process.3Step) keeps BOTH heading and body text — no silent content drop", () => {
+    const current = findLayout(tpl, "Process.3Step.Sequential");
+    const layout = { ...current, placeholders: current.placeholders.filter((p) => !/^Step(Number|Name)/.test(p.name)) };
     const shape = detectGroups(layout)!;
     expect(shape.groups.every((g) => g.length === 1)).toBe(true); // one placeholder per step
     const slide: SlideIR = {

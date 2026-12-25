@@ -224,11 +224,18 @@ const DECO_POLYGONS: Record<string, string> = {
   leftArrow: "100,30 40,30 40,10 0,50 40,90 40,70 100,70",
   upArrow: "30,100 30,40 10,40 50,0 90,40 70,40 70,100",
   downArrow: "30,0 70,0 70,60 90,60 50,100 10,60 30,60",
-  chevron: "0,0 75,0 100,50 75,100 0,100 25,50",
-  homePlate: "0,0 70,0 100,50 70,100 0,100",
   parallelogram: "25,0 100,0 75,100 0,100",
   trapezoid: "25,0 75,0 100,100 0,100",
 };
+
+/** The shape's polygon in its 0–100 box. An arrow plate's tip is half of the SHORT side in PowerPoint
+ *  (adj 50%), not a share of the width, so a wide one keeps a short tip (#975). */
+function decoPolygon(d: DecoRect): string | undefined {
+  if (!d.prst) return undefined;
+  if (d.prst !== "homePlate" && d.prst !== "chevron") return DECO_POLYGONS[d.prst];
+  const tip = d.w > 0 ? (Math.min(d.w, d.h) * 50) / d.w : 0;
+  return `0,0 ${100 - tip},0 100,50 ${100 - tip},100 0,100${d.prst === "chevron" ? ` ${tip},50` : ""}`;
+}
 
 /** Render one decorative shape. custGeom → SVG path; preset polygon → SVG polygon; ellipse → a true
  *  ellipse (border-radius 50%); rect/round-rect (and unknown presets) → a div. Shared by preview +
@@ -258,15 +265,16 @@ function renderDeco(d: DecoRect, key: string, scale: number): React.ReactNode {
       </svg>
     );
   }
-  if (d.prst && DECO_POLYGONS[d.prst] && d.gradient && !d.border) {
+  const polygon = decoPolygon(d);
+  if (polygon && d.gradient && !d.border) {
     // グラデーションの多角形: SVG の単色に落とさず、同じ頂点の clip-path で CSS グラデーションを塗る（PPTX と同じ見た目）。
-    const clipPath = `polygon(${DECO_POLYGONS[d.prst].trim().split(/\s+/).map((pt) => pt.split(",").map((v) => `${v}%`).join(" ")).join(", ")})`;
+    const clipPath = `polygon(${polygon.trim().split(/\s+/).map((pt) => pt.split(",").map((v) => `${v}%`).join(" ")).join(", ")})`;
     return <div key={key} style={{ ...pos, transform: flipTransform, clipPath, backgroundImage: d.gradient }} />;
   }
-  if (d.prst && DECO_POLYGONS[d.prst]) {
+  if (polygon) {
     return (
       <svg key={key} style={{ ...pos, transform: flipTransform }} viewBox="0 0 100 100" preserveAspectRatio="none">
-        <polygon points={DECO_POLYGONS[d.prst]} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />
+        <polygon points={polygon} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />
       </svg>
     );
   }
@@ -625,7 +633,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
         const nums = orderedNumbers(content.paragraphs); // `1.` items (#394)
         const titlePt = titleFontPt(slide, content, s); // #437: the export's shrunk title size (R8)
 
-        return (
+        const box = (
           <div
             key={ph.idx}
             style={{
@@ -635,7 +643,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
               width: `${(s.w / SLIDE_W) * 100}%`,
               height: `${(s.h / SLIDE_H) * 100}%`,
               fontSize: (titlePt ?? s.fontSize) * (scale / 72),
-              color: `#${s.fontColor}`,
+              color: `#${ph.badge?.text ?? s.fontColor}`,
               fontWeight: s.bold ? "bold" : "normal",
               fontFamily: cjkFontFamily(resolveFontToken(s.fontName, themeFonts), s.eaFontName, cjkClassForStyle(s, themeFonts)),
               textAlign: s.align === "ctr"
@@ -645,6 +653,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
                   : "left",
               overflow: "hidden",
               lineHeight: PREVIEW_LINE_HEIGHT,
+              ...(ph.badge ? { display: "flex", flexDirection: "column" as const, justifyContent: "center" } : {}), // #975: anchor="ctr"
               // #400: an icon cell's text starts past the icon (the export's lIns, in px = in × scale)
               ...(overlay?.insets.has(ph.idx) ? { paddingLeft: overlay.insets.get(ph.idx)! * scale, boxSizing: "border-box" as const } : {}),
             }}
@@ -652,6 +661,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
             {content.paragraphs.map((_, i) => renderParagraph(content.paragraphs, i, s, scale, nums[i]))}
           </div>
         );
+        return ph.badge ? [renderDeco({ x: s.x, y: s.y, w: s.w, h: s.h, prst: ph.badge.prst, color: ph.badge.fill }, `badge-${ph.idx}`, scale), box] : box;
       })}
 
       {overlay && !isEmptyOverlay(overlay) && (
