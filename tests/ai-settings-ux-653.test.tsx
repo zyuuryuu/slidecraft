@@ -103,8 +103,8 @@ describe("#653-1 同じ設定は 1 つの呼び名（aiSettings.title）", () =>
     expect(hits).toEqual([]);
   });
 
-  it("3 か所（ダイアログ・設定ポップオーバー・⚙ メニュー）が同じキーを引く", () => {
-    for (const f of ["components/LlmAssist.tsx", "components/AiSettingsPopover.tsx", "components/SettingsMenu.tsx"]) {
+  it("2 か所（ダイアログ・設定ポップオーバー。⚙ メニューの項目は #950 で外した）が同じキーを引く", () => {
+    for (const f of ["components/LlmAssist.tsx", "components/AiSettingsPopover.tsx"]) {
       expect(src(f), f).toContain('t("aiSettings.title")');
     }
     const btn = toggle(dialog(fakeAi({ connection: OK })));
