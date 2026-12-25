@@ -20,6 +20,9 @@
 
 ### Fixed
 
+- 画像を 2×2 に並べたとき、上の段の説明文が下の段の画像に隠れていたのを直しました。隠れる場合だけ、画像を枠の中で少し縮めて説明文の場所を空けます（[#955](https://github.com/zyuuryuu/slidecraft/issues/955)）。
+- 本文の横などの狭い枠に置いた円グラフの凡例と割合の文字が、約 4pt まで縮んでいたのを直しました。枠に合わせて凡例を円の下か右に組み直し、文字を読める大きさに保ちます（[#957](https://github.com/zyuuryuu/slidecraft/issues/957)）。
+- 内蔵テンプレート「マガジン」の `<!-- statement -->` で、補足の文が飾りの円に重なっていたのを直しました（[#958](https://github.com/zyuuryuu/slidecraft/issues/958)）。
 - 長い文の行が混ざった表が、枠に収まる文字の量でも下へはみ出し、出典の行に重なることがあったのを直しました。長い行に必要な高さを先に取り、残りを短い行に配ります（[#956](https://github.com/zyuuryuu/slidecraft/issues/956)）。
 - 本文と図を上下に並べる `<!-- arrange: stack -->`（と `fill`）で、横長の図が枠の幅いっぱいに描けているのに「図に使える余白が小さすぎます」と警告していたのを直しました。本文が多くて図が縮む場合の警告は残ります（[#946](https://github.com/zyuuryuu/slidecraft/issues/946)）。
 - 引用のレイアウトが無いテンプレート（内蔵の Executive など）で、`<!-- quote -->` の「— 誰」が引用文より上に出ていたのを直しました。引用文の下か右の枠に入り、置ける枠が無ければ引用文の最後の行に続きます（[#947](https://github.com/zyuuryuu/slidecraft/issues/947)）。

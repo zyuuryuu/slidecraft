@@ -603,7 +603,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
         // A BEHIND image is NOT rendered here (it is in no placeholder) — it's drawn as a backmost layer
         // BEFORE this map so existing content stays on top. A 2nd+ image is drawn the same, not draggable.
         if (fig?.kind === "image") {
-          const resolved = imageRect(fig, ph) ?? s;
+          const resolved = imageRect(fig, at!.ph) ?? s; // the region, not the raw placeholder (#955)
           return at!.primary
             ? [renderImageBox(resolved), renderImageCaption(resolved, s.fontColor)]
             : renderStaticImage(fig, resolved, s.fontColor, `image-${ph.idx}`);

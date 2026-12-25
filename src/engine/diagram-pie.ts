@@ -9,7 +9,7 @@
 
 import type { DiagramSpec } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
-import type { DrawTarget } from "./draw-target";
+import { chartLayoutSize, estTextWidth, type DrawTarget } from "./draw-target";
 import { contrastRatio } from "./layout-block-paint";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 
@@ -34,10 +34,62 @@ export interface PieLayout {
   legendX: number;
   legendY: number;
   legendStep: number;
+  /** One legend row's box per slice (swatch + text), in slice order. */
+  legend: { x: number; y: number; w: number }[];
+  /** #957: the legend sits under the pie (a narrow region), not to its right. */
+  legendBelow: boolean;
   bbox: { minX: number; minY: number; maxX: number; maxY: number };
 }
 
-export function computePieLayout(spec: DiagramSpec, contentTop: number): PieLayout {
+/** #957: a region at least this wide for its height keeps the full-slide arrangement (pie left, legend right).
+ *  Every bundled two-box layout is narrower (up to 1.61) and every full-width body, solo pies included, wider. */
+const WIDE_REGION = 1.7;
+const TEXT_PT = 10;
+const SWATCH_W = 0.28; // swatch + the gap before its text
+const LEGEND_ROW = 0.3;
+const LEGEND_GAP = 0.3; // pie → legend, and between legend columns
+const RIM = 0.1; // room around the circle
+const MIN_R = 0.9; // the smallest pie worth drawing before the whole figure is shrunk instead
+
+const legendText = (s: { label: string; value: number }) => `${s.label}  ${s.value}`;
+
+/** #957: the pie and its legend arranged for a region of size `fit`, so the fit keeps the text near full size (as
+ *  KPI #893, xychart / radar #918). The legend goes under the pie in one or two columns, or to its right when that
+ *  leaves the pie larger. */
+function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h: number }, texts: string[]) {
+  const n = Math.max(1, texts.length);
+  const colW = SWATCH_W + 0.05 + Math.max(0, ...texts.map((t) => (estTextWidth(t, TEXT_PT) / 72) * 1.05));
+  const colsIn = (w: number) => (n > 1 && 2 * colW + LEGEND_GAP <= w ? 2 : 1);
+  const below = (w: number) => ({ w: 0, h: LEGEND_GAP / 2 + Math.ceil(n / colsIn(w)) * LEGEND_ROW });
+  const right = { w: LEGEND_GAP + colW, h: 0 };
+  const pie = 2 * (MIN_R + RIM);
+  const full = computePieLayout(spec, contentTop).bbox;
+  const sizes = [
+    chartLayoutSize(fit, { w: Math.max(pie, colW), h: pie + below(fit.w).h }, full),
+    chartLayoutSize(fit, { w: pie + right.w, h: Math.max(pie, n * LEGEND_ROW) }, full),
+  ];
+  const { w, h } = sizes[1].w < sizes[0].w ? sizes[1] : sizes[0];
+  const radius = (l: { w: number; h: number }) => Math.min((w - l.w) / 2 - RIM, (h - l.h) / 2 - RIM, 2.4);
+  const beside = n * LEGEND_ROW <= h && radius(right) > radius(below(w));
+  const r = Math.max(0.3, radius(beside ? right : below(w)));
+  const cols = beside ? 1 : colsIn(w);
+  const textW = Math.min(colW, beside ? w - 2 * (r + RIM) - LEGEND_GAP : w);
+  const blockW = cols * textW + (cols - 1) * LEGEND_GAP;
+  const cx = beside ? (w - blockW - LEGEND_GAP) / 2 : w / 2; // pie + legend centred as one block
+  const cy = contentTop + (beside ? Math.max(r + RIM, (n * LEGEND_ROW) / 2) : r + RIM);
+  const legendX = beside ? cx + r + RIM + LEGEND_GAP : (w - blockW) / 2;
+  const legendY = beside ? cy - (n * LEGEND_ROW) / 2 : cy + r + RIM + LEGEND_GAP / 2;
+  const maxY = beside ? 2 * cy - contentTop : cy + r + RIM + below(w).h;
+  return {
+    cx, cy, r, legendX, legendY, legendStep: LEGEND_ROW, legendBelow: !beside,
+    legend: texts.map((_, i) => ({ x: legendX + (i % cols) * (textW + LEGEND_GAP), y: legendY + Math.floor(i / cols) * LEGEND_ROW, w: textW })),
+    bbox: { minX: 0, minY: contentTop, maxX: w, maxY },
+  };
+}
+
+/** @param fit the region the pie will be fitted into (inches). A region that is not wide (WIDE_REGION) gets its own
+ *    arrangement (#957); a wide one, and none, the full-slide layout, unchanged. */
+export function computePieLayout(spec: DiagramSpec, contentTop: number, fit?: { w: number; h: number }): PieLayout {
   const raw = spec.nodes.filter((n) => (n.value ?? 0) > 0).map((n) => ({ label: n.label, value: n.value! }));
   const total = raw.reduce((s, x) => s + x.value, 0) || 1;
   const availH = SLIDE_H - contentTop - 0.4;
@@ -59,11 +111,14 @@ export function computePieLayout(spec: DiagramSpec, contentTop: number): PieLayo
     };
   });
 
+  if (fit && fit.w < WIDE_REGION * fit.h) return { slices, ...regionFrame(spec, contentTop, fit, slices.map(legendText)) };
+
   const legendStep = Math.min(0.42, Math.max(0.3, (2 * r) / Math.max(slices.length, 1)));
   const legendX = cx + r + 0.5;
   const legendY = cy - (slices.length * legendStep) / 2;
   return {
-    cx, cy, r, slices, legendX, legendY, legendStep,
+    cx, cy, r, slices, legendX, legendY, legendStep, legendBelow: false,
+    legend: slices.map((_, i) => ({ x: legendX, y: legendY + i * legendStep, w: SWATCH_W + SLIDE_W - legendX - 0.5 })),
     bbox: { minX: cx - r - 0.1, minY: cy - r - 0.1, maxX: SLIDE_W - 0.4, maxY: cy + r + 0.1 },
   };
 }
@@ -73,17 +128,18 @@ export function paintPie(dt: DrawTarget, lay: PieLayout, theme: ThemeConfig): vo
   const sep = theme.diagram_style.slide_bg ?? "#0A0E27"; // thin separator between slices
   const ink = bareTextColor(theme); // bare text on the slide bg (contrast-derived)
   const { cx, cy, r } = lay;
+  const minPct = Math.max(4, 6.6 / r); // a slice too thin for its label at this radius gets none (4% on a full-size pie)
 
   // slices: each wedge + its % label, grouped
   for (const s of lay.slices) {
     dt.beginGroup();
     dt.wedge(cx, cy, r, s.startDeg, s.endDeg, { fill: s.color, line: { color: sep, width: 1.25 } });
-    if (s.pct >= 4) {
+    if (s.pct >= minPct) {
       const rad = (s.midDeg * Math.PI) / 180;
       const lx = cx + r * 0.62 * Math.cos(rad);
       const ly = cy + r * 0.62 * Math.sin(rad);
       dt.text(
-        [{ text: `${Math.round(s.pct)}%`, fontSize: 10, fontFace: fonts.body, color: pieLabelInk(s.color, theme), bold: true }],
+        [{ text: `${Math.round(s.pct)}%`, fontSize: TEXT_PT, fontFace: fonts.body, color: pieLabelInk(s.color, theme), bold: true }],
         { x: lx - 0.4, y: ly - 0.14, w: 0.8, h: 0.28 },
         { align: "center", valign: "middle", shrink: true },
       );
@@ -93,12 +149,12 @@ export function paintPie(dt: DrawTarget, lay: PieLayout, theme: ThemeConfig): vo
 
   // legend: colour swatch + "label  value", one row per slice
   lay.slices.forEach((s, i) => {
-    const y = lay.legendY + i * lay.legendStep;
+    const { x, y, w } = lay.legend[i];
     dt.beginGroup();
-    dt.shape("rect", { x: lay.legendX, y: y + lay.legendStep / 2 - 0.09, w: 0.18, h: 0.18 }, { fill: s.color, line: { color: s.color, width: 0 } });
+    dt.shape("rect", { x, y: y + lay.legendStep / 2 - 0.09, w: 0.18, h: 0.18 }, { fill: s.color, line: { color: s.color, width: 0 } });
     dt.text(
-      [{ text: `${s.label}  ${s.value}`, fontSize: 10, fontFace: fonts.body, color: ink, bold: false }],
-      { x: lay.legendX + 0.28, y, w: SLIDE_W - lay.legendX - 0.5, h: lay.legendStep },
+      [{ text: legendText(s), fontSize: TEXT_PT, fontFace: fonts.body, color: ink, bold: false }],
+      { x: x + SWATCH_W, y, w: w - SWATCH_W, h: lay.legendStep },
       { align: "left", valign: "middle", shrink: true },
     );
     dt.endGroup();
