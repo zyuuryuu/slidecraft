@@ -113,7 +113,7 @@ export async function buildNativeChartParts(nc: NativeChart, rect: Box): Promise
 export async function nativeChartPartsForYaml(yaml: string, theme: ThemeConfig, region?: Box): Promise<NativeChartParts | null> {
   const spec = parseDiagramYaml(yaml);
   if (!spec) return null;
-  const nc = chartSpecToNativeChart(spec, theme);
+  const nc = chartSpecToNativeChart(spec, theme, region);
   const rect = nativeChartRect(spec, region);
   return nc && rect ? buildNativeChartParts(nc, rect) : null;
 }

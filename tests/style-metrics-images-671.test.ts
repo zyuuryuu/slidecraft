@@ -41,10 +41,11 @@ describe("(a) 回帰: 1 枚目だけを数えていた旧値が再現しない",
     expect(cm.perSlide[5].imageArea).not.toBeCloseTo(0.141, 3); // 旧: 1 枚目だけ
     expect(cm.perSlide[6].imageArea).not.toBeCloseTo(0.288, 3);
     // #840: editorial の本文域（y 1.62〜6.82）に合わせて画像枠も縮んだ（旧 0.565 / 0.575 / 平均 0.256）
-    expect(cm.perSlide[5].imageArea).toBeCloseTo(0.502, 3);
+    // #955: 上段の 2 枚は説明文の高さ（0.3in）を枠の中で譲る（旧 0.502。差 0.032 ＝ 幅 5.33 × 0.3 × 2 枚 ÷ スライド面積）
+    expect(cm.perSlide[5].imageArea).toBeCloseTo(0.47, 3);
     expect(cm.perSlide[6].imageArea).toBeCloseTo(0.511, 3);
     expect(cm.imageAreaRatio).not.toBeCloseTo(0.185, 3);
-    expect(cm.imageAreaRatio).toBeCloseTo(0.239, 3);
+    expect(cm.imageAreaRatio).toBeCloseTo(0.235, 3); // #955: 旧 0.239（上の 0.032 をスライド数で割った分）
   });
 });
 

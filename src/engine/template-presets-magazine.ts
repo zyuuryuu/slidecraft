@@ -96,6 +96,7 @@ export const MAGAZINE_PRESET: StylePreset = Object.freeze({
         "Footer.Bottom": { color: "titleText" },
       },
     },
+    "Statement.1Message.Single": { placeholders: { "Supporting.Bottom": { w: 9.0, h: 1.6 } } }, // 円（x≥10.6）の手前で折り返し、3 行入る高さに（#958）
     "Section.1Title.Single": { placeholders: { "SectionLabel.Top": { color: "subtle" }, "Title.Center": { w: 6.6 }, "Description.Bottom": { w: 6.6 } } },
     // 表紙 2: 内蔵定義の要約は本文色（墨）・ラベルは accent で、墨の地では読めない（比 1.2:1・3.7:1）。薄色に
     "Title.1Title.Single+1Summary": { placeholders: { "CategoryLabel.Left": { color: "subtle" }, "Summary.Right": { color: "subtle" } } },

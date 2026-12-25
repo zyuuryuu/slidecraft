@@ -13,6 +13,9 @@
 
 ### Fixed
 
+- 画像を 2×2 に並べたとき、上の段の説明文が下の段の画像に隠れていたのを直しました。隠れる場合だけ、画像を枠の中で少し縮めて説明文の場所を空けます（[#955](https://github.com/zyuuryuu/slidecraft/issues/955)）。
+- 本文の横などの狭い枠に置いた円グラフの凡例と割合の文字が、約 4pt まで縮んでいたのを直しました。枠に合わせて凡例を円の下か右に組み直し、文字を読める大きさに保ちます（[#957](https://github.com/zyuuryuu/slidecraft/issues/957)）。
+- 内蔵テンプレート「マガジン」の `<!-- statement -->` で、補足の文が飾りの円に重なっていたのを直しました（[#958](https://github.com/zyuuryuu/slidecraft/issues/958)）。
 - MCP `export_pptx` の `charts: "native"`（編集できるグラフ）で書き出した棒・折れ線・レーダーのグラフの XML が、Open XML の規格どおりになりました。これまでは規格の検証で指摘が出ていました。見た目とデータ、既定の図形での書き出しは変わりません（[#942](https://github.com/zyuuryuu/slidecraft/issues/942)）。
 
 ## [0.6.0] - 2026-12-24
