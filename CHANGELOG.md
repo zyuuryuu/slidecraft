@@ -21,6 +21,9 @@
 ### Fixed
 
 - 長い文の行が混ざった表が、枠に収まる文字の量でも下へはみ出し、出典の行に重なることがあったのを直しました。長い行に必要な高さを先に取り、残りを短い行に配ります（[#956](https://github.com/zyuuryuu/slidecraft/issues/956)）。
+- 本文と図を上下に並べる `<!-- arrange: stack -->`（と `fill`）で、横長の図が枠の幅いっぱいに描けているのに「図に使える余白が小さすぎます」と警告していたのを直しました。本文が多くて図が縮む場合の警告は残ります（[#946](https://github.com/zyuuryuu/slidecraft/issues/946)）。
+- 引用のレイアウトが無いテンプレート（内蔵の Executive など）で、`<!-- quote -->` の「— 誰」が引用文より上に出ていたのを直しました。引用文の下か右の枠に入り、置ける枠が無ければ引用文の最後の行に続きます（[#947](https://github.com/zyuuryuu/slidecraft/issues/947)）。
+- `layout` ブロックで、色を書いていない文字が、暗いテンプレートの明るいカードの上などで読めなくなっていたのを直しました。テーマの文字色と背景色のうち、塗りの上で読める方を使います（[#948](https://github.com/zyuuryuu/slidecraft/issues/948)）。
 - MCP `export_pptx` の `charts: "native"`（編集できるグラフ）で書き出した棒・折れ線・レーダーのグラフの XML が、Open XML の規格どおりになりました。これまでは規格の検証で指摘が出ていました。見た目とデータ、既定の図形での書き出しは変わりません（[#942](https://github.com/zyuuryuu/slidecraft/issues/942)）。
 
 ## [0.6.0] - 2026-12-24

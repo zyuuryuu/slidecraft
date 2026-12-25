@@ -443,7 +443,7 @@ A **quote** takes `<!-- quote -->`. Write the quotation as the body. A **last li
 ```
 
 - The layouts picked are `Statement.1Message.Single` / `Quote.1Message.Single+1Attribution` in generated templates, and `02_ステートメント` / `07_引用` in the Magazine template. A slide without the marker never lands on these.
-- On a template without such a layout, a statement falls back to a section divider (heading only) or a body layout (with body text), and a quote falls back to a body layout (the attribution goes in the second body box when there is one). `get_deck_issues` then reports the info `marker-layout-missing`.
+- On a template without such a layout, a statement falls back to a section divider (heading only) or a body layout (with body text), and a quote falls back to a body layout (the attribution goes in a second body box below or to the right of the quote, or else becomes the last line of the quote's own box). `get_deck_issues` then reports the info `marker-layout-missing`.
 - A `<!-- slide: … -->` pin that the template has wins over the marker.
 - If the same slide also has region separators such as `<!-- col -->`, the separator kind wins and the marker is ignored.
 
