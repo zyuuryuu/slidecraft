@@ -8,7 +8,7 @@
 import JSZip from "jszip";
 import { loadZipSafe, readCappedString, readEntryString, ZIP_LIMITS } from "./zip-safe";
 import type { SlideIR } from "./slide-schema";
-import { pickLayout, bestBodyBearing, usesMetaIdxConvention, recoverLayoutTitle, recoverLayoutSubtitle, placeholderRole, BUILTIN_ROLE_DESCR_PREFIX, type LayoutCatalog, type PlaceholderRole } from "./template-catalog";
+import { pickLayout, bestBodyBearing, bodiesReadInOrder, usesMetaIdxConvention, recoverLayoutTitle, recoverLayoutSubtitle, placeholderRole, BUILTIN_ROLE_DESCR_PREFIX, type LayoutCatalog, type PlaceholderRole } from "./template-catalog";
 import { inferFunction, type ElementFunction } from "./master-scorer";
 import { preferFieldVariant } from "./field-variant";
 import { slideMarker, type SlideMarkerKind } from "./slide-markers";
@@ -857,12 +857,20 @@ export function autoSelectLayout(
   // マガジン 02_ステートメント, Quote.* / 07_引用 — no unmarked slide role targets these). Only fires on the
   // marker, so unmarked selection is byte-identical. A template without one degrades (never-silent:
   // deck-diagnostics `marker-layout-missing`): a quote prefers a 2-body CONTENT layout (quote in the body,
-  // attribution in the 2nd box, no drop); otherwise both fall through to the normal selection below.
+  // attribution in the 2nd box, no drop); otherwise both fall through to the normal selection below. #947: a
+  // quote never degrades onto a layout whose 2nd box reads before the 1st (Callout.Top above the body): the
+  // attribution would come first. With no box after the quote it follows it in the body (placeholder-binding).
   const marker = slideMarker(slide);
   if (marker) {
     if (!catalog || catalog.length === 0) return CANONICAL_FALLBACK[marker];
-    const hit = pickLayout(catalog, marker) ?? (marker === "quote" ? twoBodyContent(catalog) : undefined);
-    if (hit) return hit.name;
+    const own = pickLayout(catalog, marker);
+    if (own) return own.name;
+    if (marker === "quote") {
+      const ordered = catalog.filter(bodiesReadInOrder);
+      if (ordered.length > 0) catalog = ordered;
+      const hit = twoBodyContent(catalog);
+      if (hit) return hit.name;
+    }
   }
 
   // Group-aware: a `slide.groupKind` slide routes to the matching GROUP layout (card→card, step→step,

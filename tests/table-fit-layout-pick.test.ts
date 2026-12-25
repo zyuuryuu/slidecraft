@@ -88,7 +88,7 @@ describe("#444 agreement — CatalogEntry.bodyBoxes == bodyPlaceholders(layout) 
       const t = await loadTemplate(readFileSync(resolve(FIXTURES, f)));
       const cat = buildCatalog(t);
       t.layouts.forEach((l, i) => {
-        expect(cat[i].bodyBoxes, l.name).toEqual(bodyPlaceholders(l.placeholders).map((p) => ({ w: p.style.w, h: p.style.h })));
+        expect(cat[i].bodyBoxes, l.name).toEqual(bodyPlaceholders(l.placeholders).map((p) => ({ x: p.style.x, y: p.style.y, w: p.style.w, h: p.style.h })));
       });
     });
   }
