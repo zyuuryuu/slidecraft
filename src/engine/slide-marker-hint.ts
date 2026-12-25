@@ -31,5 +31,7 @@ export function markerLayoutMissingHint(slide: SlideIR, slideIndex: number, tota
     const kind = role === "content" ? "本文レイアウト" : "レイアウト";
     return `章扉（<!-- section -->）のレイアウト（役割 section）がこのテンプレートに無いので、${kind}「${resolved}」に置きました`;
   }
+  const own = catalog.find((e) => e.role === marker); // #970: レイアウトはあるが、引用文の枠が無い
+  if (own) return `引用のレイアウト「${own.name}」には引用文の枠がないので、「${resolved}」で代替しました。引用文を題名（# の行）に書くと、このレイアウトを使えます`;
   return `<!-- ${marker} --> に対応するレイアウト（役割 ${marker}）がこのテンプレートにありません。「${resolved}」で代替しました`;
 }

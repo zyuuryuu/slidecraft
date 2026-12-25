@@ -13,7 +13,7 @@
  * master-remake import graph; import direction is components/mcp → engine/cjk-class → font-stack,
  * master-remake.
  */
-import { classifyCjkFont, type CjkClass } from "./font-stack";
+import { cjkFontFamily, classifyCjkFont, type CjkClass } from "./font-stack";
 import { resolveFontToken } from "./master-remake";
 import type { TemplateData, ThemeFonts } from "./template-loader";
 
@@ -21,6 +21,13 @@ import type { TemplateData, ThemeFonts } from "./template-loader";
  *  token there), else the theme-resolved Latin typeface. */
 export function cjkClassForStyle(style: { fontName: string; eaFontName?: string }, themeFonts: ThemeFonts | undefined): CjkClass {
   return classifyCjkFont(style.eaFontName ?? resolveFontToken(style.fontName, themeFonts));
+}
+
+/** The CSS font-family of a table's cells (#969): the theme's body fonts, which PowerPoint gives a table that
+ *  names no typeface (table-ooxml writes none). `box` is the fallback when no theme is loaded. */
+export function tableFontFamily(box: { fontName: string; eaFontName?: string }, themeFonts: ThemeFonts | undefined): string {
+  const style = themeFonts ? { fontName: "+mn-lt", eaFontName: themeFonts.minorEa } : box;
+  return cjkFontFamily(resolveFontToken(style.fontName, themeFonts), style.eaFontName, cjkClassForStyle(style, themeFonts));
 }
 
 /** The CJK classes a template's master title + body text need (what an export must embed). */

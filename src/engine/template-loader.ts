@@ -8,10 +8,10 @@
 import JSZip from "jszip";
 import { loadZipSafe, readCappedString, readEntryString, ZIP_LIMITS } from "./zip-safe";
 import type { SlideIR } from "./slide-schema";
-import { pickLayout, bestBodyBearing, bodiesReadInOrder, usesMetaIdxConvention, recoverLayoutTitle, recoverLayoutSubtitle, placeholderRole, BUILTIN_ROLE_DESCR_PREFIX, type LayoutCatalog, type PlaceholderRole } from "./template-catalog";
+import { pickLayout, bestBodyBearing, bodiesReadInOrder, quoteTextHasBox, usesMetaIdxConvention, recoverLayoutTitle, recoverLayoutSubtitle, placeholderRole, BUILTIN_ROLE_DESCR_PREFIX, type LayoutCatalog, type PlaceholderRole } from "./template-catalog";
 import { inferFunction, type ElementFunction } from "./master-scorer";
 import { preferFieldVariant } from "./field-variant";
-import { slideMarker, type SlideMarkerKind } from "./slide-markers";
+import { hasQuoteText, slideMarker, type SlideMarkerKind } from "./slide-markers";
 import { parseColorRef, resolveColor } from "./ooxml-resolve";
 import { nestedLevelFontSize } from "./nested-level-font";
 import { parseLevelSpacing, type LevelSpacing } from "./list-indent";
@@ -865,13 +865,16 @@ export function autoSelectLayout(
   // attribution in the 2nd box, no drop); otherwise both fall through to the normal selection below. #947: a
   // quote never degrades onto a layout whose 2nd box reads before the 1st (Callout.Top above the body): the
   // attribution would come first. With no box after the quote it follows it in the body (placeholder-binding).
+  // #970: a quote layout with no box for the quote text (its title box IS the quote) degrades the same way when
+  // the slide has a quote text; written as the title (`# 「…」`), the quote does use that layout.
   const marker = slideMarker(slide);
   if (marker) {
     if (!catalog || catalog.length === 0) return CANONICAL_FALLBACK[marker];
-    const own = pickLayout(catalog, marker);
+    const boxless = (e: LayoutCatalog[number]) => marker === "quote" && e.role === "quote" && hasQuoteText(slide) && !quoteTextHasBox(e);
+    const own = pickLayout(catalog.filter((e) => !boxless(e)), marker);
     if (own) return own.name;
     if (marker === "quote") {
-      const ordered = catalog.filter(bodiesReadInOrder);
+      const ordered = catalog.filter((e) => bodiesReadInOrder(e) && !boxless(e));
       if (ordered.length > 0) catalog = ordered;
       const hit = twoBodyContent(catalog);
       if (hit) return hit.name;

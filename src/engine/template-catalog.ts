@@ -80,6 +80,7 @@ export interface CatalogEntry {
   bodyCount: number; // number of "body" content regions
   hasTitle: boolean;
   hasSubtitle: boolean;
+  hasCtrTitle?: true; // the title box is a ctrTitle, so content idx 1 reads as a subtitle (slideIdxRole; #970)
   placeholders: CatalogPlaceholder[];
   // Repeated-GROUP layout (card/step/kpi/compare) — for routing a slide.groupKind slide. Additive:
   // does NOT affect role/bodyCount/placeholders, so buildFieldMap / the 1:1 bijection are untouched.
@@ -613,6 +614,7 @@ function catalogEntry(layout: LayoutInfo): CatalogEntry {
     bodyCount,
     hasTitle,
     hasSubtitle,
+    ...(layout.placeholders.some((p) => p.type.toLowerCase().includes("ctrtitle")) ? { hasCtrTitle: true as const } : {}),
     placeholders,
     ...(shape ? { groupKind: shape.kind, groupCount: shape.groups.length } : {}),
     ...(fieldSlots.length > 0 ? { fieldSlots } : {}),
@@ -626,6 +628,13 @@ export function bodiesReadInOrder(e: Pick<CatalogEntry, "bodyBoxes">): boolean {
   const [a, b] = e.bodyBoxes;
   const SLACK_IN = 0.1; // boxes that touch or overlap by a hair
   return !a || !b || b.y >= a.y + a.h - SLACK_IN || b.x >= a.x + a.w - SLACK_IN;
+}
+
+/** #970: does a quote's TEXT (content idx 1) have a box here? Not on a quote layout whose ctrTitle IS the quote
+ *  and whose only body is the speaker line (common in company templates): idx 1 reads as a subtitle there and
+ *  nothing takes it. Agrees with unboundContent (locked in quote-title-layout-970.test, R8). */
+export function quoteTextHasBox(e: Pick<CatalogEntry, "hasCtrTitle" | "hasSubtitle" | "bodyCount">): boolean {
+  return e.hasCtrTitle ? e.hasSubtitle : e.bodyCount > 0;
 }
 
 /** Build the semantic catalog for a loaded template (one entry per layout). */
