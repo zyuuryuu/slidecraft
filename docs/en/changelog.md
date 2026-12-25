@@ -8,7 +8,7 @@ and versioning follows [Semantic Versioning](https://semver.org/) (**the 0.x lin
 
 ## [Unreleased]
 
-## [0.6.0] — 2026-12-24
+## [0.6.0] — 2026-12-25
 
 A minor release centered on **multiple visuals per slide, PDF and PNG export, six built-in templates (three new, three redesigned), cards and callouts inside the body, and working with your own AI app**.
 
@@ -26,6 +26,7 @@ A minor release centered on **multiple visuals per slide, PDF and PNG export, si
 - **Layout blocks** — write a safe subset of HTML/CSS in a ` ```layout ` block to build cards, icon rows and numbered steps inside the body. They become editable PowerPoint shapes in the template's colors and fonts.
 - **Red circles and boxes** — point at a table cell, a diagram node or part of an image and overlay a mark with a labeled arrow. Marks are movable shapes in PowerPoint.
 - **Arranging text and visuals** — `<!-- arrange: stack -->` / `<!-- arrange: fill -->` place a diagram or table below the text or in the free space.
+- **Merged table cells** — in a Markdown table, write `<<` to merge a cell with the one on its left, or `^^` with the one above. They stay editable merged cells in PowerPoint.
 - **Statement, quote and closing markers** — `<!-- statement -->` / `<!-- quote -->` place a one-line message or a quote on dedicated layouts.
 - **Augment and adjust templates** — add missing column, comparison, card and KPI layouts, and scale fonts and sizes in one step (the original template is left untouched).
 - **Partial AI edits** — the AI rewrites only the fields, table cells or chart values it changed.
@@ -36,9 +37,11 @@ A minor release centered on **multiple visuals per slide, PDF and PNG export, si
 ### Changed
 
 - **Redesigned Tech Report, Magazine and Handout templates** — from 13 to 31–35 layouts each.
+- **Figure colors and table text** — figures without explicit colors use the template's theme colors instead of navy, and tables with few rows use body-size text.
+- **Bullet-heavy slides split earlier** — the fit estimate now follows PowerPoint's indents and spacing.
 - **One ✨ AI panel** — centered on connecting the AI app you already use, with a single button per app.
 - **New app icon.**
-- **Simpler top bar** — seven buttons; language, theme, help and AI settings live under ⚙.
+- **Simpler top bar** — seven buttons; language, theme and help live under ⚙. AI settings open from "Use without an AI app" in the ✨ AI panel.
 - **Other decks stay usable during collaboration** — only the deck shared with the AI is locked.
 - **Malformed AI edits are rejected without touching the slide**, and text-only edits keep the existing image.
 - **Moved to Mermaid 12** (existing diagram layouts are unchanged).
@@ -48,6 +51,7 @@ A minor release centered on **multiple visuals per slide, PDF and PNG export, si
 - The MCP server could fail to connect from recent Claude Code versions.
 - Exported diagrams now carry a Japanese typeface; shipped templates no longer risk PowerPoint's repair dialog; KPI tiles no longer show stray bullets.
 - Figure text stays readable on dark or tinted backgrounds, edge labels no longer cover boxes or lines, and the preview matches PowerPoint for the position and size of charts, tables and KPI cards.
+- Bullets, and tables that mix in long rows, no longer spill out of their box in PowerPoint. Captions in a 2×2 image grid are no longer hidden, and pie chart text stays readable in narrow boxes.
 - The packaged MCP server no longer fails on every slide-image tool.
 
 ## [0.4.0] — 2026-07-20
