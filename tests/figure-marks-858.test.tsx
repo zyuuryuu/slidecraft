@@ -245,6 +245,16 @@ describe("診断（never-silent）", () => {
     expect(run("<!-- mark: rect 10% 10% 20% 20% -->")).toEqual([]);
     expect(run(`<!-- mark: rect 0% 0% 100% 100% "全体" -->`)).toEqual(["mark-label-outside"]);
   });
+
+  it("対象（セル・ノード）で指した印は、端にあって少しはみ出しても警告しない", () => {
+    const run = (body: string) =>
+      diagnoseDeck(parseMd(`# 図\n\n${body}`), buildCatalog(tpl), tpl.layouts).map((i) => i.id).filter((id) => id === "mark-outside-figure");
+    const table = `| 項目 | 目標 |\n| --- | --- |\n${Array.from({ length: 9 }, (_, i) => `| 行${i} | ${i} 億円 |`).join("\n")}`;
+    const diagram = "```diagram\ntype: flowchart\nnodes:\n  - { id: a, label: 受付 }\n  - { id: b, label: 完了 }\nedges:\n  - { from: a, to: b }\n```";
+    expect(run(`${table}\n<!-- mark: circle cell="8 億円" -->`)).toEqual([]);
+    expect(run(`${diagram}\n<!-- mark: rect node=b -->`)).toEqual([]);
+    expect(run(`${table}\n<!-- mark: rect 90% 10% 20% 20% -->`)).toEqual(["mark-outside-figure"]); // % は従来どおり
+  });
 });
 
 describe("表のセルを対象で指す（第 2 段）", () => {

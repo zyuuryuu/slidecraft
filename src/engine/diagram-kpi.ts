@@ -10,7 +10,7 @@
  */
 
 import type { DiagramSpec } from "./schema";
-import type { ThemeConfig } from "./theme";
+import { figureColorsOf, type ThemeConfig } from "./theme";
 import { FIT_PAD, estTextWidth, type DrawTarget } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 
@@ -25,9 +25,9 @@ export interface KpiLayout {
 
 function deltaColor(trend: string, theme: ThemeConfig): string {
   const t = trend.toLowerCase();
-  if (t === "up" || t === "+" || t === "good") return "#10B981";
-  if (t === "down" || t === "-" || t === "bad") return "#EF4444";
-  return theme.palette.accent;
+  if (t === "up" || t === "+" || t === "good") return figureColorsOf(theme).surface.up;
+  if (t === "down" || t === "-" || t === "bad") return figureColorsOf(theme).surface.down;
+  return figureColorsOf(theme).surface.accent;
 }
 
 /** Narrowest card (inches), and the value font the painter draws (pt). */
@@ -88,17 +88,16 @@ export function computeKpiLayout(spec: DiagramSpec, contentTop: number, theme: T
 
 export function paintKpi(dt: DrawTarget, lay: KpiLayout, theme: ThemeConfig): void {
   const fonts = theme.fonts;
-  const navy = theme.palette.navy;
-  const accent = theme.palette.accent;
+  const { fill, ink, sub, accent } = figureColorsOf(theme).surface;
 
   for (const c of lay.cards) {
     dt.beginGroup();
     // panel + a thin accent bar along the top edge
-    dt.shape("rounded_rect", { x: c.x, y: c.y, w: c.w, h: c.h }, { fill: navy, line: { color: navy, width: 0 }, rectRadius: 0.1 });
+    dt.shape("rounded_rect", { x: c.x, y: c.y, w: c.w, h: c.h }, { fill, line: { color: fill, width: 0 }, rectRadius: 0.1 });
     dt.shape("rect", { x: c.x, y: c.y, w: c.w, h: 0.08 }, { fill: accent, line: { color: accent, width: 0 } });
 
     // big value
-    dt.text([{ text: c.value, fontSize: VALUE_PT, fontFace: fonts.heading, color: "#FFFFFF", bold: true }],
+    dt.text([{ text: c.value, fontSize: VALUE_PT, fontFace: fonts.heading, color: ink, bold: true }],
       { x: c.x + 0.1, y: c.y + c.h * 0.14, w: c.w - 0.2, h: c.h * 0.42 }, { align: "center", valign: "middle", shrink: true });
     // delta (trend-tinted)
     if (c.delta) {
@@ -106,7 +105,7 @@ export function paintKpi(dt: DrawTarget, lay: KpiLayout, theme: ThemeConfig): vo
         { x: c.x + 0.1, y: c.y + c.h * 0.55, w: c.w - 0.2, h: c.h * 0.2 }, { align: "center", valign: "middle", shrink: true });
     }
     // caption
-    dt.text([{ text: c.label, fontSize: 11, fontFace: fonts.body, color: "#CBD5E1", bold: false }],
+    dt.text([{ text: c.label, fontSize: 11, fontFace: fonts.body, color: sub, bold: false }],
       { x: c.x + 0.1, y: c.y + c.h * (c.delta ? 0.74 : 0.6), w: c.w - 0.2, h: c.h * 0.22 }, { align: "center", valign: "middle", shrink: true });
     dt.endGroup();
   }

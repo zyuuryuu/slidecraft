@@ -35,6 +35,8 @@ const text = (zip: JSZip, f: string) => zip.file(f)!.async("string");
 // #923 re-pinned slide1.xml (pie): the three % labels' colour, FFFFFF → 1E293B; nothing else moved.
 // #938 re-pinned slide1-4.xml: diagram texts gained zero insets (lIns/tIns/rIns/bIns="0"); with those four
 // attributes stripped, every slide hashes to the previous value.
+// #945 re-pinned slide2-4.xml: uncoloured figures take the template's colours. slide2-3 (charts): only the grid lines,
+// 94A3B8 → 808080. slide4 (flowchart): those lines, the boxes 1E2761 → 4F81BD (accent1) and their text FFFFFF → 000000.
 const DEFAULT_GOLDEN: Record<string, string> = {
   "[Content_Types].xml": "dfacf6b5137abeab2d9fbb6a8de0f0a1f41f175e38850fa368c76c28d6af571a",
   "ppt/slides/_rels/slide1.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
@@ -42,9 +44,9 @@ const DEFAULT_GOLDEN: Record<string, string> = {
   "ppt/slides/_rels/slide3.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide4.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/slide1.xml": "6b0915cfeb334ffb3eb744e7a6747fb3f8e8ef15b0b80e03146acea0dc314f15",
-  "ppt/slides/slide2.xml": "412d97d6073aead86f492941ab3896b2185680f86b4fb4e8a2f12e908ef537a5",
-  "ppt/slides/slide3.xml": "21934ab3a9e44d88cee7ee6ab5ad83481ce6cc25e4c505de15954caca57c0f2d",
-  "ppt/slides/slide4.xml": "2b711b828f7e049c7501fb6710808802549315e0866ef1e44bcfb98b0ba8b567",
+  "ppt/slides/slide2.xml": "8f65c9b6fe9f6366cbeffd392b15226019069d36ad706a26d2d84c6ab9a1dc0b",
+  "ppt/slides/slide3.xml": "e2705ef3de4d429901015b24608e668996f4d037d3817f56fc1cecd23c29e1c9",
+  "ppt/slides/slide4.xml": "ff34994ed78efcff0f945122d05b2629816c13afa933591bd78380c1c90729bd",
 };
 
 // native chart XML golden (pie / combo bar+line / radar) — pinned after a by-hand read of the XML and a
@@ -54,10 +56,11 @@ const DEFAULT_GOLDEN: Record<string, string> = {
 // #923 re-pinned chart1: the three slice labels' colour, FFFFFF → 1E293B; nothing else moved.
 // #942 re-pinned chart2 and chart3 (Open XML schema): third <c:axId> gone, line <c:grouping val="standard"/> added,
 // <c:invertIfNegative> gone from line / radar series, <c:marker> moved before <c:dLbls>. chart1 (pie) did not move.
+// #945 re-pinned chart2 and chart3: the grid lines' colour, 94A3B8 → 808080; nothing else moved.
 const NATIVE_CHART_GOLDEN: Record<string, string> = {
   "ppt/charts/chart1.xml": "2d861409fa15ef31d3e16ca580c7ad25a0991c84742422812c38226c0a645ec8",
-  "ppt/charts/chart2.xml": "b15a3c5b9339371d1315ab33310ba6a21743b33fd310f8ca546db00c01dcca6e",
-  "ppt/charts/chart3.xml": "5b8283b1c2698baf42ae76caeba7a824e29961050173a9fd0029decc12099329",
+  "ppt/charts/chart2.xml": "732899f873fe1508eb670cbac0956cde337cf2c31def5201cb54beb6fbe1a6e1",
+  "ppt/charts/chart3.xml": "a9c67d0f5bb53b834c4fe0d28c14302410957647cb27a5e5060b45819d40464b",
 };
 
 let tpl: TemplateData;

@@ -11,7 +11,7 @@
  */
 
 import { DiagramSpecSchema, type DiagramSpec } from "./schema";
-import { type ThemeConfig, bareTextColor } from "./theme";
+import { type ThemeConfig, bareTextColor, figureColorsOf } from "./theme";
 import type { DrawTarget } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 
@@ -133,15 +133,15 @@ export function computeJourneyLayout(spec: DiagramSpec, contentTop: number): Jou
 export function paintJourney(dt: DrawTarget, lay: JourneyLayout, theme: ThemeConfig): void {
   const fonts = theme.fonts;
   const accent = theme.palette.accent;
-  const navy = theme.palette.navy;
+  const { box } = figureColorsOf(theme);
   const grid = theme.diagram_style.edge_color;
   const ink = bareTextColor(theme);
 
   // section bands
   for (const s of lay.sections) {
     dt.beginGroup();
-    dt.shape("rounded_rect", { x: s.x, y: s.y, w: s.w, h: s.h }, { fill: navy, line: { color: accent, width: 1 } });
-    dt.text([{ text: s.label, fontSize: 11, fontFace: fonts.heading, color: accent, bold: true }],
+    dt.shape("rounded_rect", { x: s.x, y: s.y, w: s.w, h: s.h }, { fill: box.fill, line: { color: accent, width: 1 } });
+    dt.text([{ text: s.label, fontSize: 11, fontFace: fonts.heading, color: box.accent, bold: true }],
       { x: s.x + 0.1, y: s.y, w: s.w - 0.2, h: s.h }, { align: "center", valign: "middle", shrink: true });
     dt.endGroup();
   }

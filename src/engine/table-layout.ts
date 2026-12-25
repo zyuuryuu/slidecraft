@@ -104,23 +104,77 @@ export function computeColumnWidthsEmu(rows: string[][], boxWidthIn: number): nu
   return widths;
 }
 
-/** Each row's height FLOOR (EMU) in a table `boxHeightIn` tall: the box split evenly. table-ooxml writes it
- *  as `<a:tr h>` (PowerPoint grows a row past it to fit its text) and the preview sets it as each <tr>'s
- *  height (the browser grows it the same way) — one value, so the table fills its box in both (R8). */
+/** Each row's height (EMU) in a table `boxHeightIn` tall whose rows all fit an even share of it: the box split evenly
+ *  (tableFit says when that is so). */
 export function tableRowFloorEmu(rows: readonly unknown[], boxHeightIn: number): number {
   return Math.round(Math.round(boxHeightIn * EMU_PER_INCH) / Math.max(1, rows.length));
 }
 
-/** The row heights (EMU) both table-ooxml (<a:tr h>) and the preview (<tr> height) write (R8): the floor for
- *  every row. With a cell merged DOWN rows, the estimated heights instead: which of its rows grows to fit a
- *  long merged text differs between PowerPoint and a browser, so the space is given explicitly. */
-export function tableRowHeightsEmu(rows: string[][], box: { w: number; h: number }): number[] {
-  const floor = tableRowFloorEmu(rows, box.h);
-  if (!tableGrid(rows, false).rowMerged) return rows.map(() => floor);
-  return estimateTableRowHeightsIn(rows, box.w, floor / EMU_PER_INCH).map((h) => Math.round(h * EMU_PER_INCH));
+/** A table's box (inches). `fontSize` = the placeholder's body size (pt), the largest a roomy table's text may get;
+ *  without it the table keeps the base size and fills its box. */
+export interface TableBox { w: number; h: number; fontSize?: number }
+
+/** The text size and row floor a table is drawn with. The export, the preview and the mark targets read this (R8). */
+export interface TableFit { fontPt: number; floorEmu: number; roomy: boolean }
+
+const ROOMY = 0.9; // the text at the base size leaves at least a tenth of the box free
+const ROW_LINES = 2.5; // a roomy table's one-line row is at most this many lines tall, plus the cell margins
+const WRAP_MARGIN = 1.1; // the width estimate may be this much short before a one-line cell would wrap
+
+/**
+ * #949: a table with room to spare gets larger text (up to the body size, never below TABLE_CELL.fontPt), as long as
+ * the estimated text still fits the box and no cell that was one line starts to wrap. Rows then share the box evenly
+ * up to ROW_LINES, so a short table sits at the top of its box instead of stretching. A table that fills its box
+ * keeps the base size and shares the whole box.
+ *
+ * #956: rows whose text needs more than an even share take it first and the rest share what is left, so a table whose
+ * text fits its box (tableOverflow, table-fit.ts) is drawn inside it.
+ */
+export function tableFit(rows: string[][], box: TableBox): TableFit {
+  const baseNeed = estimateTableRowHeightsIn(rows, box.w);
+  const even = tableRowFloorEmu(rows, box.h);
+  const floorEmu = Math.max(...baseNeed) * EMU_PER_INCH <= even ? even : Math.floor(evenFloor(baseNeed, box.h) * EMU_PER_INCH);
+  const base: TableFit = { fontPt: TABLE_CELL.fontPt, floorEmu, roomy: false };
+  const fits = (pt: number) => sum(estimateTableRowHeightsIn(rows, box.w, 0, pt)) <= box.h * ROOMY;
+  if (!box.fontSize || !fits(base.fontPt)) return base;
+
+  const widths = computeColumnWidthsEmu(rows, box.w);
+  const oneLiners = tableGrid(rows, false).at.flat().flatMap((cell) => {
+    const em = displayWidth(inlinePlainText(cell.text)) / 2;
+    const innerPt = cellInnerIn(widths, cell) * PT_PER_INCH;
+    return em * base.fontPt <= innerPt ? [{ em, innerPt }] : [];
+  });
+  const keepsLines = (pt: number) => oneLiners.every((c) => c.em * pt * WRAP_MARGIN <= c.innerPt);
+  let fontPt: number = base.fontPt;
+  while (fontPt + 1 <= box.fontSize && fits(fontPt + 1) && keepsLines(fontPt + 1)) fontPt++;
+
+  const cap = (ROW_LINES * fontPt * LINE_SPACING) / PT_PER_INCH + 2 * TABLE_CELL_IN.padTB;
+  const need = estimateTableRowHeightsIn(rows, box.w, 0, fontPt);
+  return { fontPt, floorEmu: Math.round(Math.min(cap, evenFloor(need, box.h)) * EMU_PER_INCH), roomy: true };
 }
 
-/** A native table cell's text metrics — the font size and cell margins table-ooxml WRITES, and the
+/** The tallest floor that keeps the rows inside `total`: rows whose text needs more take it, the rest share evenly. */
+function evenFloor(need: number[], total: number): number {
+  let left = total;
+  let n = need.length;
+  for (const h of [...need].sort((a, b) => b - a)) {
+    if (h <= left / n) break;
+    left -= h;
+    n--;
+  }
+  return n > 0 ? left / n : 0;
+}
+
+const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+
+/** The row heights (EMU) both table-ooxml (<a:tr h>) and the preview (<tr> height) write (R8): the floor, or the
+ *  estimated text height where that is more. They are written out rather than left to grow, so the rows add up to the
+ *  box, and so a long text merged down rows gets its space in the same row in PowerPoint and in a browser. */
+export function tableRowHeightsEmu(rows: string[][], box: TableBox, fit: TableFit = tableFit(rows, box)): number[] {
+  return estimateTableRowHeightsIn(rows, box.w, fit.floorEmu / EMU_PER_INCH, fit.fontPt).map((h) => Math.round(h * EMU_PER_INCH));
+}
+
+/** A native table cell's text metrics — the base font size (tableFit may enlarge it) and cell margins table-ooxml WRITES, and the
  *  overflow estimate below READS (#436, R8: one definition, so the estimate can't drift from export). */
 export const TABLE_CELL = { fontPt: 11, marLREmu: 91440, marTBEmu: 45720 } as const;
 
@@ -137,6 +191,10 @@ export const TABLE_CELL_IN = {
   lineSpacing: LINE_SPACING,
 } as const;
 
+/** The width (inches) a cell's text wraps in: its columns less the side margins. */
+const cellInnerIn = (widthsEmu: number[], cell: TableCell): number =>
+  (sum(widthsEmu.slice(cell.c, cell.c + cell.colSpan)) - 2 * TABLE_CELL.marLREmu) / EMU_PER_INCH;
+
 /**
  * #436: each row's ESTIMATED rendered height (inches) in a table `boxWidthIn` wide. PowerPoint grows a
  * row to fit its text (table-ooxml's nominal `box.h / rows` is only a floor), so the real height is the
@@ -145,17 +203,16 @@ export const TABLE_CELL_IN = {
  * on the VISIBLE text (R8 — no second width calculation). An estimate, not a layout: glyph widths are
  * averaged (CJK = 1 em, else ½ em) and word-boundary wrapping is ignored. A cell merged across columns
  * wraps in their combined width; one merged down rows adds what its rows lack to the last of them.
- * `floorIn` = the least height of a row (tableRowFloorEmu; 0 = text only). Pure (R2).
+ * `floorIn` = the least height of a row (0 = text only). Pure (R2).
  */
-export function estimateTableRowHeightsIn(rows: string[][], boxWidthIn: number, floorIn = 0): number[] {
+export function estimateTableRowHeightsIn(rows: string[][], boxWidthIn: number, floorIn = 0, fontPt: number = TABLE_CELL.fontPt): number[] {
   const widths = computeColumnWidthsEmu(rows, boxWidthIn);
-  const colPt = TABLE_CELL.fontPt / 2;
-  const lineIn = (TABLE_CELL.fontPt * LINE_SPACING) / PT_PER_INCH;
+  const colPt = fontPt / 2;
+  const lineIn = (fontPt * LINE_SPACING) / PT_PER_INCH;
   const padIn = (2 * TABLE_CELL.marTBEmu) / EMU_PER_INCH;
   const { at } = tableGrid(rows, false);
   const need = (cell: TableCell): number => {
-    const w = widths.slice(cell.c, cell.c + cell.colSpan).reduce((a, b) => a + b, 0);
-    const perLine = Math.max(1, Math.floor((((w - 2 * TABLE_CELL.marLREmu) / EMU_PER_INCH) * PT_PER_INCH) / colPt));
+    const perLine = Math.max(1, Math.floor((cellInnerIn(widths, cell) * PT_PER_INCH) / colPt));
     return Math.max(1, Math.ceil(displayWidth(inlinePlainText(cell.text)) / perLine)) * lineIn + padIn;
   };
   const heights = at.map((row) => Math.max(floorIn, lineIn + padIn, ...row.filter((cell) => cell.rowSpan === 1).map(need)));
@@ -169,15 +226,15 @@ export function estimateTableRowHeightsIn(rows: string[][], boxWidthIn: number, 
 
 /**
  * #858: each cell's rect (inches) of a table drawn in `box` — columns from computeColumnWidthsEmu (what
- * table-ooxml writes as <a:gridCol>), rows at their floor (tableRowFloorEmu, <a:tr h>) grown to the row's
+ * table-ooxml writes as <a:gridCol>), rows at their floor (tableFit, <a:tr h>) grown to the row's
  * estimated text height (estimateTableRowHeightsIn — PowerPoint and the browser grow a row the same way).
  * The SAME numbers the export and the preview lay the table out with (R8). rects[r][c], 0-based; every
  * position of a merged cell has the whole merged rect. Pure.
  */
-export function tableCellRects(rows: string[][], box: { x: number; y: number; w: number; h: number }): { x: number; y: number; w: number; h: number }[][] {
+export function tableCellRects(rows: string[][], box: TableBox & { x: number; y: number }): { x: number; y: number; w: number; h: number }[][] {
   const widths = computeColumnWidthsEmu(rows, box.w).map((e) => e / EMU_PER_INCH);
-  const floor = tableRowFloorEmu(rows, box.h) / EMU_PER_INCH;
-  const heights = estimateTableRowHeightsIn(rows, box.w, floor);
+  const fit = tableFit(rows, box);
+  const heights = estimateTableRowHeightsIn(rows, box.w, fit.floorEmu / EMU_PER_INCH, fit.fontPt);
   const xs = widths.map((_, c) => box.x + widths.slice(0, c).reduce((a, b) => a + b, 0));
   const ys = heights.map((_, r) => box.y + heights.slice(0, r).reduce((a, b) => a + b, 0));
   const sum = (list: number[], from: number, n: number) => list.slice(from, from + n).reduce((a, b) => a + b, 0);
@@ -188,17 +245,18 @@ export function tableCellRects(rows: string[][], box: { x: number; y: number; w:
 
 /**
  * #858: where each cell's TEXT sits inside its rect (tableCellRects): the cell's inner box (TABLE_CELL
- * margins), as wide as the visible text at TABLE_CELL.fontPt (estTextWidth, capped at the inner width),
+ * margins), as wide as the visible text at the drawn size (estTextWidth, capped at the inner width),
  * one line high per estimated line, aligned like the export (cellAlign) and
  * vertically centred (tcPr anchor="ctr"). An empty cell gets a zero-width box. rects[r][c], 0-based. Pure.
  */
-export function tableCellTextRects(rows: string[][], header: boolean, box: { x: number; y: number; w: number; h: number }): { x: number; y: number; w: number; h: number }[][] {
+export function tableCellTextRects(rows: string[][], header: boolean, box: TableBox & { x: number; y: number }): { x: number; y: number; w: number; h: number }[][] {
   const numeric = computeNumericColumns(rows, header);
   const grid = tableGrid(rows, header);
-  const lineIn = (TABLE_CELL.fontPt * LINE_SPACING) / PT_PER_INCH;
+  const { fontPt } = tableFit(rows, box);
+  const lineIn = (fontPt * LINE_SPACING) / PT_PER_INCH;
   return tableCellRects(rows, box).map((row, r) => row.map((cell, c) => {
     const innerW = Math.max(0, cell.w - 2 * TABLE_CELL_IN.padLR);
-    const textW = estTextWidth(inlinePlainText(grid.at[r][c].text).trim(), TABLE_CELL.fontPt) / PT_PER_INCH;
+    const textW = estTextWidth(inlinePlainText(grid.at[r][c].text).trim(), fontPt) / PT_PER_INCH;
     const w = Math.min(textW, innerW);
     const lines = innerW > 0 ? Math.max(1, Math.ceil(textW / innerW)) : 1;
     const h = Math.min(cell.h - 2 * TABLE_CELL_IN.padTB, lines * lineIn);

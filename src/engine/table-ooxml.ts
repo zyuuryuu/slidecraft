@@ -5,7 +5,7 @@
  * so it needs no tableStyles part from the template. Pure logic (R2): no DOM/Tauri.
  */
 
-import { cellAlign, computeColumnWidthsEmu, computeNumericColumns, tableRowHeightsEmu, TABLE_CELL, type CellAlign } from "./table-layout";
+import { cellAlign, computeColumnWidthsEmu, computeNumericColumns, tableFit, tableRowHeightsEmu, TABLE_CELL, type CellAlign, type TableBox } from "./table-layout";
 import { isAnchor, isBandRow, tableGrid, type TableCell } from "./table-merge";
 import { parseInline } from "./md-inline";
 import { segmentToRun, type LinkResolver } from "./md-to-ooxml";
@@ -19,8 +19,6 @@ const HEADER_TEXT = "FFFFFF";
 const BODY_TEXT = "1E293B";
 const BAND_FILL = "F1F4F9";
 const BORDER = "C8D0DC";
-// Cell font size in 1/100 pt — from TABLE_CELL, the metrics the overflow estimate also reads (#436).
-const SZ = TABLE_CELL.fontPt * 100;
 
 /** 表のヘッダの色（#869）。PPTX はテーマ参照（fillScheme / textScheme があれば schemeClr）で書き、プレビューは
  *  fill / text の解決済みの色で描く（同じ関数・R8）。 */
@@ -34,7 +32,7 @@ export interface TableHeaderColors {
 }
 
 /** a に b を t（0〜1）だけ混ぜた色。 */
-function mix(a: string, b: string, t: number): string {
+export function mix(a: string, b: string, t: number): string {
   const ch = (h: string, i: number) => parseInt(h.slice(i, i + 2), 16);
   return [0, 2, 4].map((i) => Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * t).toString(16).padStart(2, "0")).join("").toUpperCase();
 }
@@ -80,7 +78,7 @@ function mergeAttrs(cell: TableCell, r: number, c: number): string {
 /** A cell's text runs through the shared inline parser (#395, R8 — md-inline.ts): `rows` keep the
  *  markdown source, formatting is applied here at render time, so no schema change and a trivially
  *  stable round-trip. A markup-free cell yields ONE plain segment → the same single run as before. */
-function cellXml(text: string, isHeader: boolean, band: boolean, align: CellAlign, head: TableHeaderColors, link?: LinkResolver, merge = ""): string {
+function cellXml(text: string, isHeader: boolean, band: boolean, align: CellAlign, head: TableHeaderColors, sz: number, link?: LinkResolver, merge = ""): string {
   const b = head.body;
   const colorXml = isHeader ? solid(head.text, head.textScheme) : b ? solid(b.text, b.textScheme) : solid(BODY_TEXT);
   const fillXml = isHeader ? solid(head.fill, head.fillScheme)
@@ -88,14 +86,14 @@ function cellXml(text: string, isHeader: boolean, band: boolean, align: CellAlig
   const line = b ? b.border : BORDER;
   const pPr = ALIGN_PPR[align];
   const style = {
-    baseAttrs: [`lang="en-US"`, `sz="${SZ}"`],
+    baseAttrs: [`lang="en-US"`, `sz="${sz}"`],
     bold: isHeader,
     fillXml: colorXml,
     link,
   };
   const run = text
     ? parseInline(text).map((seg) => segmentToRun(seg, style)).join("")
-    : `<a:endParaRPr lang="en-US" sz="${SZ}"/>`;
+    : `<a:endParaRPr lang="en-US" sz="${sz}"/>`;
   return (
     `<a:tc${merge}><a:txBody><a:bodyPr/><a:lstStyle/><a:p>${pPr}${run}</a:p></a:txBody>` +
     `<a:tcPr marL="${TABLE_CELL.marLREmu}" marR="${TABLE_CELL.marLREmu}" marT="${TABLE_CELL.marTBEmu}" marB="${TABLE_CELL.marTBEmu}" anchor="ctr">` +
@@ -109,14 +107,16 @@ function cellXml(text: string, isHeader: boolean, band: boolean, align: CellAlig
 export function tableGraphicFrameXml(
   rows: string[][],
   header: boolean,
-  box: { x: number; y: number; w: number; h: number },
+  box: TableBox & { x: number; y: number },
   id: number,
   link?: LinkResolver,
   head: TableHeaderColors = LEGACY_HEADER, // #869: tableHeaderColors(template.themeColors)
 ): string {
   const colWidths = computeColumnWidthsEmu(rows, box.w);
   const numericCols = computeNumericColumns(rows, header);
-  const rowH = tableRowHeightsEmu(rows, box);
+  const fit = tableFit(rows, box);
+  const rowH = tableRowHeightsEmu(rows, box, fit);
+  const height = fit.roomy ? rowH.reduce((a, b) => a + b, 0) : EMU(box.h);
   const cellGrid = tableGrid(rows, header);
   const grid = colWidths.map((w) => `<a:gridCol w="${w}"/>`).join("");
   const trs = cellGrid.at
@@ -125,7 +125,7 @@ export function tableGraphicFrameXml(
       // outer edges from them, and un-merging leaves matching cells).
       const cells = row.map((cell, ci) =>
         cellXml(isAnchor(cell, ri, ci) ? cell.text : "", cell.r < cellGrid.headerRows, isBandRow(cellGrid, cell.r),
-          cellAlign(cellGrid, cell, numericCols), head, link, mergeAttrs(cell, ri, ci)),
+          cellAlign(cellGrid, cell, numericCols), head, Math.round(fit.fontPt * 100), link, mergeAttrs(cell, ri, ci)),
       ).join("");
       return `<a:tr h="${rowH[ri]}">${cells}</a:tr>`;
     })
@@ -133,7 +133,7 @@ export function tableGraphicFrameXml(
   return (
     `<p:graphicFrame>` +
     `<p:nvGraphicFramePr><p:cNvPr id="${id}" name="Table"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>` +
-    `<p:xfrm><a:off x="${EMU(box.x)}" y="${EMU(box.y)}"/><a:ext cx="${EMU(box.w)}" cy="${EMU(box.h)}"/></p:xfrm>` +
+    `<p:xfrm><a:off x="${EMU(box.x)}" y="${EMU(box.y)}"/><a:ext cx="${EMU(box.w)}" cy="${height}"/></p:xfrm>` +
     `<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table">` +
     `<a:tbl><a:tblPr firstRow="${header ? 1 : 0}"/><a:tblGrid>${grid}</a:tblGrid>${trs}</a:tbl>` +
     `</a:graphicData></a:graphic></p:graphicFrame>`

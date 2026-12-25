@@ -18,7 +18,7 @@ import { buildCatalog, isSectionFooterTarget } from "../engine/template-catalog"
 import { bindContentByRole } from "../engine/placeholder-binding";
 import { planFieldRescue, applyFieldRescue } from "../engine/field-rescue";
 import { FieldNoteLayer } from "./FieldNoteLayer";
-import { cellAlign, computeColumnWidthsEmu, computeNumericColumns, tableRowHeightsEmu, TABLE_CELL, TABLE_CELL_IN } from "../engine/table-layout";
+import { cellAlign, computeColumnWidthsEmu, computeNumericColumns, tableFit, tableRowHeightsEmu, TABLE_CELL_IN } from "../engine/table-layout";
 import { isAnchor, isBandRow, tableGrid } from "../engine/table-merge";
 import { tableHeaderColors } from "../engine/table-ooxml";
 import { figureDrawRegion } from "../engine/figure-draw-region";
@@ -424,7 +424,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
       {soloDiagram?.figure.kind === "diagram" && (
         <DiagramSvgOverlay
           key="diagram-solo"
-          diagramYaml={soloDiagram.figure.yaml} fonts={diagramFonts} backdrop={backdropOf()}
+          diagramYaml={soloDiagram.figure.yaml} fonts={diagramFonts} themeColors={themeColors} backdrop={backdropOf()}
           editable={!!onDiagramChange}
           onChange={onDiagramChange}
         />
@@ -447,7 +447,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
           return (
             <DiagramSvgOverlay
               key={`diagram-${ph.idx}`}
-              diagramYaml={fig.yaml} fonts={diagramFonts}
+              diagramYaml={fig.yaml} fonts={diagramFonts} themeColors={themeColors}
               region={figRegions.get(ph.idx)} backdrop={backdropOf(s)}
               editable={at!.primary && !!onDiagramChange}
               onChange={at!.primary ? onDiagramChange : undefined}
@@ -464,7 +464,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
             return (
               <DiagramSvgOverlay
                 key={`mmd-native-${ph.idx}`}
-                diagramYaml={diagramSpecToYaml(nativeSpec)} fonts={diagramFonts}
+                diagramYaml={diagramSpecToYaml(nativeSpec)} fonts={diagramFonts} themeColors={themeColors}
                 region={figRegions.get(ph.idx)} backdrop={backdropOf(s)}
                 editable={false}
               />
@@ -503,7 +503,8 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
           const numericCols = computeNumericColumns(t.rows, t.header);
           const head = tableHeaderColors(themeColors); // #869: PPTX と同じ色（R8）
           const grid = tableGrid(t.rows, t.header); // ADR-0046: `<<` / `^^` = merged cells
-          const rowPx = tableRowHeightsEmu(t.rows, s).map((h) => (h / 914400) * scale); // the export's <a:tr h> (R8)
+          const tFit = tableFit(t.rows, s); // #949: the text size and row floor, shared with the export (R8)
+          const rowPx = tableRowHeightsEmu(t.rows, s, tFit).map((h) => (h / 914400) * scale); // the export's <a:tr h> (R8)
           return (
             <div
               key={`table-${ph.idx}`}
@@ -518,14 +519,14 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
                 overflow: "visible",
               }}
             >
-              {/* #443: font size / line height / cell padding all derive from TABLE_CELL (table-layout)
+              {/* #443: font size / line height / cell padding all derive from table-layout (tableFit, TABLE_CELL)
                   so a row is the same height here and in the export's overflow estimate (R8).
                   pt → px is pt × scale/72 (like font sizes); in → px is in × scale. */}
               <table
                 style={{
                   width: "100%",
                   borderCollapse: "collapse",
-                  fontSize: TABLE_CELL.fontPt * (scale / 72),
+                  fontSize: tFit.fontPt * (scale / 72),
                   lineHeight: TABLE_CELL_IN.lineSpacing,
                   tableLayout: "fixed",
                 }}
