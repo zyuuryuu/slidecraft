@@ -54,7 +54,6 @@ const topBar = () =>
       canUndo
       canRedo
       onHelp={noop}
-      onAiSettings={noop}
       onDraft={noop}
       master={<MasterPicker masters={masters} activeId="builtin-gijutsu" onSelect={noop} onImport={noop} />}
     />,

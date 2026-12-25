@@ -93,10 +93,10 @@ describe("CollabApprovalDialog (D3-2)", () => {
 describe("協働 panel: 停止 / 再開 and the allowed-clients list (D1 / D3-5)", () => {
   const base = { onClose: noop, available: true, onStart: noop, onStop: noop };
 
-  it("running and waiting for an AI: says so, offers 停止 only", () => {
+  it("running and waiting for an AI: says so; no 停止 / 再開 button in the way (停止 is in 「…」 after つなぐ・#952)", () => {
     const html = renderToStaticMarkup(<CollabPanel {...base} status="connected" aiActive={false} url="http://127.0.0.1:1/mcp" token="t" />);
     expect(html).toContain(ja.collabPanel.waitingForAi);
-    expect(html).toContain(ja.collabPanel.stopButton);
+    expect(html).not.toContain(`>${ja.collabPanel.stopButton}<`);
     expect(html).not.toMatch(new RegExp(`>${ja.collabPanel.startButton}</button>`)); // no 再開 button (the intro may mention it)
   });
 

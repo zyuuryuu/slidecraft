@@ -38,6 +38,9 @@ import { i18nLeaks, menuDepth, groupItems, segmentRows, removeAt } from "./ux-bu
 import { openDepth, openedGroups, openedSegments, openPaths } from "./ux-budget-dom";
 import DeepMenu from "./fixtures/ux-budget/DeepMenu";
 import WideSegmentMenu from "./fixtures/ux-budget/WideSegmentMenu";
+import AiHub from "../src/components/AiHub";
+import type { AiHostLists } from "../src/components/useAiHostLists";
+import type { useCollab } from "../src/components/useCollab";
 import GenerateSlideMenu from "../src/components/GenerateSlideMenu";
 
 /** 予算（上限）。§7 の初期値＝現在値。 */
@@ -54,6 +57,11 @@ const BUDGET = {
   menuDepth: 2,
   /** Hick: セグメント行 1 行の選択肢（#716。現在値＝HTML の遷移 4・配色 3・言語 2 の最大）。 */
   segmentOptions: 4,
+  /** Hick: ✨ AI パネルの顔ごとに押せるもの（#952。閉じる ×・「AI アプリなしで使う」を含む。入力欄・チェックも数える）。
+   *  未接続＝接続先 4・つなぐ・× ・AI アプリなし。待機・作業後は、依頼メモ 0 件・AI の変更 1 件のとき。 */
+  aiPanel: { connect: 7, ready: 8, changes: 11 },
+  /** シグニファイア: 未接続の ✨ AI パネルで塗りのボタン（次に押すもの）。 */
+  aiPanelFilled: 1,
 } as const;
 /** 予算を超えたセグメント行（自己検査と本番で同じ判定を使う）。 */
 const overSegments = (rows: Array<{ label: string; options: number }>) => rows.filter((r) => r.options > BUDGET.segmentOptions);
@@ -131,7 +139,6 @@ const topBarEl = (withMaster = true) => (
       canUndo
       canRedo
       onHelp={noop}
-      onAiSettings={noop}
       onDraft={noop}
       master={withMaster && (
         <MasterPicker masters={masters} activeId="builtin-gijutsu" onSelect={noop} onImport={noop} onRemake={noop}
@@ -266,14 +273,14 @@ describe("UX 予算（ADR-0039）", () => {
     // 入口を 1 つずつ開いた上部バー（🎨 を除く）＝ファイル ▾ と ⚙ のメニューの中身。セグメント行（HTML の遷移・
     // 言語・配色）は 1 項目で、区画としては現れない（§3）。区画名の一覧を固定するのは数え漏れの防止。
     const files = [t("toolbar.projectSection"), t("toolbar.exportSection")];
-    const settings = [t("settings.displaySection"), t("settings.aiHelpSection")];
+    const settings = [t("settings.displaySection"), t("settings.helpSection")];
     const groups = await openedGroups(topBarEl(false));
     expect(groups.map((g) => g.label)).toEqual([...files, ...settings]);
     expect(files.length).toBeLessThanOrEqual(BUDGET.menuSections);
     expect(settings.length).toBeLessThanOrEqual(BUDGET.menuSections);
     for (const g of groups) expect(g.items, g.label).toBeLessThanOrEqual(BUDGET.itemsPerSection);
     // ⚙ の中身を単独で描いても同じ区画になる（SettingsMenu の開閉に依らない）。
-    expect(groupItems(renderToStaticMarkup(<DropdownMenu><SettingsPanel onHelp={noop} onAiSettings={noop} /></DropdownMenu>)).map((g) => g.label))
+    expect(groupItems(renderToStaticMarkup(<DropdownMenu><SettingsPanel onHelp={noop} /></DropdownMenu>)).map((g) => g.label))
       .toEqual(settings);
   });
 
@@ -302,11 +309,40 @@ describe("UX 予算（ADR-0039）", () => {
     expect(tooDeep(BUDGET.menuDepth + 1)).toEqual([]);
   });
 
+  describe("Hick: ✨ AI パネルの 3 つの顔（#952）", () => {
+    const hub = (connected: boolean, changed: boolean) => {
+      const collab = {
+        available: true, status: "connected", aiActive: connected, grantsRead: true, start: noop, stop: noop, revoke: noop,
+        grants: connected ? [{ key: "k", name: "Claude Code", version: "1", fingerprint: "f", kind: "adapter" }] : [],
+      } as unknown as ReturnType<typeof useCollab>;
+      const change = { changeId: "c", batchId: "b", tool: "x", kind: "edit", at: "2026-12-25T00:00:00Z", slides: [{ index: 0, title: "a" }], status: "applied", canRevert: true };
+      const lists = { changes: changed ? [change] : [], memos: [], error: null } as unknown as AiHostLists;
+      const host = document.createElement("div");
+      host.innerHTML = renderToStaticMarkup(
+        <AiHub onClose={noop} collab={collab} follow={{ enabled: true, setEnabled: noop }} pendingApprovals={0} hostDocId={connected ? "d" : undefined}
+          activeSlide={0} selected={new Set([0])} lists={lists} onJump={noop}>{null}</AiHub>,
+      );
+      return { face: host.querySelector("[data-face]")?.getAttribute("data-face"), pressable: [...host.querySelectorAll<HTMLElement>("button, input, select, textarea, a[href]")] };
+    };
+
+    it.each([["connect", false, false], ["ready", true, false], ["changes", true, true]] as const)("%s: 押せるものは予算以下", (face, connected, changed) => {
+      const r = hub(connected, changed);
+      expect(r.face).toBe(face);
+      expect(r.pressable.map((x) => x.textContent || x.getAttribute("placeholder") || x.tagName).length).toBeLessThanOrEqual(BUDGET.aiPanel[face]);
+    });
+
+    it("未接続: 塗りのボタンは主ボタン 1 つだけ", () => {
+      const filled = hub(false, false).pressable.filter((x) => /(^| )bg-accent( |$)/.test(x.className));
+      expect(filled.length).toBeLessThanOrEqual(BUDGET.aiPanelFilled);
+      expect(filled.map((x) => x.textContent)).toEqual(["Claude Code とつなぐ"]);
+    });
+  });
+
   describe("シグニファイア: 記号 → 意味の 1 対 1（#614）", () => {
     // ✨ の使用箇所の許可リスト。AI の機能（AI ドック・✨直す・AI で生成・テンプレ作成の AI 欄）だけ。
     // ここに足す変更は「その機能は AI か」をレビューで問う（AI でない機能に ✨ を戻さない）。
     // ADR-0042 D2: AI ドックの見出しの ✨ は AiPanel.tsx から AiHub.tsx（1 枚の ✨ AI パネル）へ移った（AiPanel はその中の「AI アプリなしで使う」）。
-    const ALLOWED_SRC = new Set(["components/AiHub.tsx", "components/SettingsMenu.tsx"]);
+    const ALLOWED_SRC = new Set(["components/AiHub.tsx"]);
     const ALLOWED_KEYS = new Set([
       "initModal.generateAi",
       "llmAssist.title",
