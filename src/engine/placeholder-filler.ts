@@ -195,7 +195,7 @@ async function buildSlideXml(
   const chartParts: { parts: NativeChartParts; relId: string }[] = [];
   const figures: ("native" | "shapes")[] = [];
   for (const d of fig.diagrams) {
-    const theme = figureTheme(page && figureBackdrop(page, layout, d.frame, fig.behind?.box));
+    const theme = figureTheme(page && figureBackdrop(page, layout, d.frame, fig.behind?.box), page?.themeColors);
     const chart = charts === "native" ? await nativeChartPartsForYaml(d.yaml, fonts ? withLatinFonts(theme, fonts) : theme, d.region) : null;
     const relId = chartParts.length === 0 ? CHART_REL_ID : `${CHART_REL_ID}${chartParts.length + 1}`;
     const diagramShapes = chart ? chart.frameXml.replace(`r:id="${CHART_REL_ID}"`, `r:id="${relId}"`) : await extractDiagramShapes(d.yaml, d.region, fonts, theme);

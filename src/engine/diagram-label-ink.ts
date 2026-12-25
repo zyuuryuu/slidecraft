@@ -8,7 +8,7 @@
  * Pure (R2).
  */
 import { EdgeStyleSchema, GroupStyleSchema, type DiagramSpec } from "./schema";
-import type { ThemeConfig } from "./theme";
+import { figureColorsOf, type ThemeConfig } from "./theme";
 import { contrastRatio } from "./layout-block-paint";
 
 /** What a node-edge figure has drawn under its labels. `nodes` = the boxes that fill their whole rectangle. */
@@ -22,13 +22,12 @@ export type GroupBoxes = ReadonlyMap<string, readonly [number, number, number, n
 
 const DARK_INK = "#1E293B";
 const LIGHT_INK = "#F1F5F9";
-const LANE_BAND = "#F8FAFC"; // the default swimlane bands are light
 
 /** The schema fills these greys in when a style names no colour, so they mean "not chosen". */
 const UNCHOSEN = new Set([EdgeStyleSchema.parse({}).color, GroupStyleSchema.parse({}).border].map((c) => c.toUpperCase()));
 
 /** The colour the user chose for a line / frame, or undefined for none (the schema's default included). */
-const chosenColor = (color: string | undefined): string | undefined => (color && !UNCHOSEN.has(color.toUpperCase()) ? color : undefined);
+export const chosenColor = (color: string | undefined): string | undefined => (color && !UNCHOSEN.has(color.toUpperCase()) ? color : undefined);
 
 const pageColor = (theme: ThemeConfig): string => theme.diagram_style.slide_bg ?? "#FFFFFF";
 
@@ -42,7 +41,7 @@ function surfaceAt(at: { x: number; y: number }, { spec, groups: boxes, nodes = 
   const [inner] = spec.groups
     .filter((g) => { const b = boxes.get(g.id); return !!g.style?.fill && !!b && at.x >= b[0] && at.x <= b[2] && at.y >= b[1] && at.y <= b[3]; })
     .sort((a, b) => area(a.id) - area(b.id)); // a nested group's box lies inside its parent's
-  return inner?.style?.fill ?? (spec.lanes.length > 0 ? LANE_BAND : pageColor(theme));
+  return inner?.style?.fill ?? (spec.lanes.length > 0 ? figureColorsOf(theme).lane.bands[0] : pageColor(theme));
 }
 
 /** Ink for a label centred on `at`: the chosen colour of its line / frame, else dark or light, whichever reads better there. */

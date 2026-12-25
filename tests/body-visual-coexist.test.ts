@@ -80,7 +80,11 @@ describe("Midnight export — body text AND the table/code both render (#390)", 
     expect(xml).toContain("<a:tbl>");
     expect(xml).toContain("応答時間");
     const s = region!.style;
-    expect(xml).toContain(`<p:xfrm><a:off x="${EMU(s.x)}" y="${EMU(s.y)}"/><a:ext cx="${EMU(s.w)}" cy="${EMU(s.h)}"/></p:xfrm>`);
+    const frame = xml.match(/<p:graphicFrame>[\s\S]*?<p:xfrm><a:off x="(\d+)" y="(\d+)"\/><a:ext cx="(\d+)" cy="(\d+)"\/><\/p:xfrm>/)!.slice(1).map(Number);
+    expect(frame.slice(0, 3)).toEqual([EMU(s.x), EMU(s.y), EMU(s.w)]);
+    const rowSum = [...xml.matchAll(/<a:tr h="(\d+)">/g)].reduce((sum, m) => sum + Number(m[1]), 0);
+    expect(frame[3]).toBe(rowSum); // a table with room to spare is as tall as its rows, at the top of the region (#949)
+    expect(frame[3]).toBeLessThanOrEqual(EMU(s.h));
   });
 
   it("code: bullets AND the code text are in the slide XML; the code fills the 2nd body placeholder", async () => {
