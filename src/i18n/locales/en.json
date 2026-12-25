@@ -84,7 +84,7 @@
   "aiStatus": {
     "noValidEdit": "Couldn't generate a valid edit. Try a specific instruction (e.g. summarize / format as bullets / add a diagram / translate to English).",
     "apiKeyMissing": "API key not set",
-    "apiKeyMissingHint": "Enter your Anthropic API key in ⚙ {{settings}}",
+    "apiKeyMissingHint": "Enter your Anthropic API key in {{settings}}",
     "modelNotSelected": "No model selected",
     "usingModel": "Using {{model}}",
     "downloadingModel": "Downloading {{model}}… {{pct}}%",
@@ -192,22 +192,26 @@
       "vscode": "VS Code + Copilot",
       "cursor": "Cursor (Grok Build)"
     },
-    "claudeAppLabel": "Claude app",
     "claudeApp": {
       "code": "Claude Code",
       "desktop": "Claude Desktop"
     },
-    "copyCommand": "Copy the command",
-    "copilotHint": "Paste it into a terminal and run it to register in GitHub Copilot CLI (~/.copilot/mcp-config.json).",
-    "copyConfig": "Copy the settings",
-    "vscodeHint": "Paste into ~/.copilot/mcp-config.json (if the file exists, add only the slidecraft entry under mcpServers). Copilot in VS Code and GitHub Copilot CLI read the same file.",
+    "copilotHint": "Copies the registration command for GitHub Copilot CLI.",
+    "vscodeHint": "Copies the configuration. It goes into ~/.copilot/mcp-config.json.",
     "copiedNotice": "Copied.",
-    "cursorOpen": "Add to Cursor",
     "cursorHint": "Cursor (Grok Build) opens and asks whether to add it.",
     "cursorCopy": "Copy mcp.json",
     "cursorOpenFailed": "Could not open Cursor. You can register by pasting into ~/.cursor/mcp.json.",
     "copilotJsonLabel": "GitHub Copilot (~/.copilot/mcp-config.json, shared by VS Code and CLI)",
-    "detailsSummary": "Details (manual setup, direct HTTP, allowed clients)"
+    "detailsSummary": "Details (manual setup, direct HTTP, allowed clients)",
+    "connect": "Connect {{app}}",
+    "claudeCodeRunHint": "Shows you the command, and registers once you confirm.",
+    "claudeCodeCopyHint": "Copies the registration command. Paste it into a terminal and run it.",
+    "claudeDesktopHint": "Downloads the file in your browser. Install it in Claude Desktop under Settings → Extensions.",
+    "switchClaude": "Use {{app}} instead",
+    "switchClaudeHint": "You can switch to {{app}} after pressing this.",
+    "copilotNext": "Paste it into a terminal and run it (it registers in ~/.copilot/mcp-config.json).",
+    "vscodeNext": "Paste it into ~/.copilot/mcp-config.json (if the file exists, add only the slidecraft entry under mcpServers). GitHub Copilot CLI reads the same file."
   },
   "collabPanel": {
     "copy": "Copy",
@@ -220,9 +224,6 @@
     "close": "Close",
     "unavailableBefore": "Collaboration works only in the desktop app (",
     "unavailableAfter": " / built version). It starts a local MCP sidecar and connects the upstream AI and the webview to the same deck.",
-    "introBefore": "Register SlideCraft in your AI app once; after you allow the connection the first time, the AI's edits ",
-    "introHighlight": "appear live on this screen",
-    "introAfter": ".",
     "startButton": "Resume",
     "coEditNotice": "How co-editing works: your edits go to the host (the single source of truth) and are shared live with the AI; the AI's edits show up here too. Undo (⌘Z) runs on the host's history.",
     "followAi": "Follow the AI's edits (jump to and highlight changed slides)",
@@ -231,10 +232,8 @@
     "addToClaudeCode": "Add to Claude Code (copy & paste — write once, never changes)",
     "desktopClientsLabel": "Claude Desktop (mcp.json entry)",
     "otherClientsHint": "For Windows/Linux paths and other AI apps, see the setup guide (/guide/mcp).",
-    "registerClaudeCode": "Register in Claude Code (copies the command)",
-    "registerCopiedNotice": "Copied. Paste it into a terminal and run it (what runs is exactly the command shown in the field below).",
-    "copyFailedNotice": "Couldn't write to the clipboard. Click the field below to select it and copy by hand.",
-    "registerClaudeCodeRun": "Register in Claude Code (runs claude mcp add)",
+    "registerCopiedNotice": "Copied. Paste it into a terminal and run it (the command is also under Details below).",
+    "copyFailedNotice": "Could not write to the clipboard. Open Details below, click the field to select it, and copy it by hand.",
     "registerConfirmTitle": "This runs the command below to register with Claude Code. It writes your user-level settings (--scope user, available from every project).",
     "registerConfirmRun": "Run",
     "registerConfirmCancel": "Cancel",
@@ -266,13 +265,12 @@
     "doctorSpawnFailed": "Could not start the bundled Node ({{error}}).",
     "doctorIpcError": "Could not start the connection test ({{error}}).",
     "doctorBrowser": "The connection test runs only in the desktop app (the browser build has no bundled server).",
-    "mcpbLabel": "Claude Desktop (install the .mcpb from Settings → Extensions)",
     "mcpbLoading": "Checking the latest release for a .mcpb…",
     "mcpbBrowser": "In the desktop app you can download this OS's .mcpb here (it is also on GitHub Releases).",
     "mcpbDownload": "Download the .mcpb ({{tag}} · {{name}})",
-    "mcpbMissing": "The latest release {{tag}} has no {{name}}. Register the JSON above in Claude Desktop's settings instead.",
-    "mcpbUnsupported": "There is no Claude Desktop for this OS, so there is no .mcpb. Register with the command / JSON above.",
-    "mcpbError": "Could not check the latest release ({{error}}). You can register with the JSON above.",
+    "mcpbMissing": "The latest release {{tag}} has no {{name}}. Register the JSON under Details below in Claude Desktop's settings instead.",
+    "mcpbUnsupported": "There is no Claude Desktop for this OS, so there is no .mcpb. Register with the command / JSON under Details below.",
+    "mcpbError": "Could not check the latest release ({{error}}). You can register with the JSON under Details below.",
     "mcpbOpenFailed": "Could not open the browser. Download from: {{url}}",
     "waitingForAi": "Waiting for an AI (your editing is not paused)",
     "grantsSummary": "Allowed clients ({{count}})",
@@ -286,7 +284,9 @@
     "pendingCount": "{{count}} waiting for permission",
     "setupSummary": "Connection setup",
     "lockedNotice": "Collaborating: on this deck (shared with the AI), adding, deleting, duplicating and reordering slides, templates, AI bulk edits, accepting AI suggestions and closing its tab are paused until you Stop. The draft and Open work in a new tab.",
-    "handshakeLabel": "handshake: {{path}}"
+    "handshakeLabel": "handshake: {{path}}",
+    "moreLabel": "Connection actions",
+    "setupClose": "Close connection setup"
   },
   "controller": {
     "untitledDoc": "Untitled",
@@ -700,12 +700,12 @@
   },
   "settings": {
     "title": "Settings",
-    "buttonTitle": "Settings (language, theme, help, AI connection)",
+    "buttonTitle": "Settings (language, theme, help)",
     "language": "Language",
     "theme": "Theme",
     "displaySection": "Display",
-    "aiHelpSection": "AI & help",
-    "help": "Help (documentation)"
+    "help": "Help (documentation)",
+    "helpSection": "Help"
   },
   "dialog": {
     "close": "Close"
@@ -839,6 +839,7 @@
     "memoRemove": "Remove note",
     "listError": "Couldn't read AI changes and requests ({{reason}})",
     "noAppTitle": "Use without an AI app",
-    "noAppHint": "— fix slides inside this app with an API key or the built-in offline AI"
+    "noAppHint": "— fix slides inside this app with an API key or the built-in offline AI",
+    "noAppBack": "— fold this to go back to the AI app section"
   }
 }

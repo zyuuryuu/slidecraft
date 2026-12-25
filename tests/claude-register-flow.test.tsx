@@ -92,7 +92,7 @@ describe("RegisterResult", () => {
 
 describe("i18n: the #530 keys exist in both locales with matching placeholders", () => {
   const keys = [
-    "registerClaudeCodeRun", "registerConfirmTitle", "registerConfirmRun", "registerConfirmCancel", "registerRunning",
+    "registerConfirmTitle", "registerConfirmRun", "registerConfirmCancel", "registerRunning",
     "registerRanOk", "registerRanFailed", "registerTimedOut", "registerClaudeNotFound", "registerSpawnFailed",
     "registerIpcError", "registerExitCodeLabel",
   ] as const;

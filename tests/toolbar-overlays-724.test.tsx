@@ -67,7 +67,7 @@ const focusLands = (check: () => void) => act(async () => { await vi.waitFor(che
 const bar = (p: Partial<Parameters<typeof Toolbar>[0]> = {}) => (
   <Toolbar
     onSave={noop} onGenerate={noop} onExportHtml={noop} onSaveProject={noop} onOpenProject={noop} onAiAssist={noop}
-    generating={false} hasSpec onUndo={noop} onRedo={noop} canUndo canRedo onHelp={noop} onAiSettings={noop} onDraft={noop}
+    generating={false} hasSpec onUndo={noop} onRedo={noop} canUndo canRedo onHelp={noop} onDraft={noop}
     master={<MasterPicker masters={masters} activeId="builtin-gijutsu" onSelect={noop} onImport={noop} onRemake={noop}
       onAdjust={noop} onShowInfo={noop} onCreate={noop} onRemove={noop} />}
     {...p}
@@ -123,13 +123,13 @@ describe("#724 PR-B 1: メニューは Portal に出て、区画と項目は置�
     ]);
   });
 
-  it("⚙: 表示（言語・配色の行。項目でない）／AI・ヘルプ（2）", async () => {
+  it("⚙: 表示（言語・配色の行。項目でない）／ヘルプ（1・#950 で AI 接続設定を外した）", async () => {
     await mount(bar());
     await press(trigger("⚙"));
     expect(topBar().contains(menu())).toBe(false);
     expect(sections()).toEqual([
       { label: t("settings.displaySection"), items: 0 },
-      { label: t("settings.aiHelpSection"), items: 2 },
+      { label: t("settings.helpSection"), items: 1 },
     ]);
     expect(menu()!.querySelector(`[aria-label="${t("lang.aria")}"]`)).not.toBeNull();
     expect(menu()!.querySelector(`[aria-label="${t("themeToggle.groupLabel")}"]`)).not.toBeNull();
@@ -260,12 +260,6 @@ describe("#724 PR-B 3: AI 接続設定（状態ピル → Popover）", () => {
     expect(p.getAttribute("role")).toBe("dialog");
     await focusLands(() => expect(document.activeElement).toBe(p));
     expect(document.activeElement!.tagName).not.toBe("SELECT");
-  });
-
-  it("⚙ →「AI 接続設定…」の要求（openSettingsTs）で開く", async () => {
-    await mount(<AiPanel onClose={noop} ai={fakeAi()} onApplySlide={noop} onOpenDraft={noop} openSettingsTs={1} />);
-    await settle();
-    expect(popover()).not.toBeNull();
   });
 });
 

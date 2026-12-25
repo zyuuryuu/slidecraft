@@ -16,9 +16,13 @@ type Flow =
   | { step: "confirm"; command: string; busy: boolean }
   | { step: "done"; view: OutcomeView; copy: "copied" | "failed" | null };
 
-export const primaryBtn = "w-full py-1.5 rounded bg-accent hover:bg-accent-hi text-on-accent text-xs font-medium";
+export const primaryBtn = "w-full py-2 rounded-md bg-accent hover:bg-accent-hi disabled:opacity-60 text-on-accent text-sm font-medium";
 
-export default function ClaudeCodeRegister({ command, os, mountPlan }: { command: string; os: InstallOs; mountPlan: RegisterPlanLookup | null }) {
+export default function ClaudeCodeRegister({ command, os, mountPlan, label, onPress }: {
+  command: string; os: InstallOs; mountPlan: RegisterPlanLookup | null; label: string;
+  /** The button was pressed (#952: only then the picker shows 接続を確認 and 詳細). */
+  onPress?: () => void;
+}) {
   const { t } = useTranslation();
   const [flow, setFlow] = useState<Flow>({ step: "idle" });
 
@@ -38,6 +42,7 @@ export default function ClaudeCodeRegister({ command, os, mountPlan }: { command
 
   /** Click: re-plan (fresh `claude` lookup) → confirm dialog, or straight to the copy fallback with the reason. */
   const start = async () => {
+    onPress?.();
     const action = planAction(await planClaudeRegister(), os);
     if (action.kind === "confirm") setFlow({ step: "confirm", command: action.command, busy: false });
     else await finish(action.view);
@@ -51,13 +56,16 @@ export default function ClaudeCodeRegister({ command, os, mountPlan }: { command
   };
 
   return (
-    <div className="space-y-1">
+    <div className="space-y-1.5">
       {flow.step === "confirm" ? (
         <RegisterConfirm command={flow.command} busy={flow.busy} onCancel={() => setFlow({ step: "idle" })} onRun={run} />
       ) : (
-        <button onClick={start} className={primaryBtn}>
-          {mountPlan?.kind === "ready" ? t("collabPanel.registerClaudeCodeRun") : t("collabPanel.registerClaudeCode")}
-        </button>
+        <>
+          <button onClick={start} className={primaryBtn}>{label}</button>
+          {flow.step === "idle" && <p className="text-[11px] text-muted leading-relaxed">
+            {mountPlan?.kind === "ready" ? t("connectTargets.claudeCodeRunHint") : t("connectTargets.claudeCodeCopyHint")}
+          </p>}
+        </>
       )}
       {flow.step === "done" && <RegisterResult view={flow.view} copy={flow.copy} />}
     </div>
