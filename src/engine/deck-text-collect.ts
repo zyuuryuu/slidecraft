@@ -10,6 +10,7 @@
  */
 import type { DeckIR, Paragraph } from "./slide-schema";
 import { slideFigures } from "./slide-figures";
+import { SOURCE_LABEL } from "./field-rescue";
 
 function paragraphText(p: Paragraph): string {
   return p.segments.map((s) => s.text).join("");
@@ -21,6 +22,7 @@ export function collectDeckText(deck: DeckIR): string {
   const parts: string[] = [];
   for (const slide of deck.slides) {
     for (const ph of slide.placeholders) {
+      if (ph.idx === "source") parts.push(SOURCE_LABEL); // drawn before a slot-less Source row (field-rescue)
       for (const p of ph.paragraphs) parts.push(paragraphText(p));
     }
     // Every drawn table / code / image (#392 段 2: a 2nd+ one too — slideFigures, R8), then a behind image.

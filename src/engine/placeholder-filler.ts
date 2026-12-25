@@ -189,7 +189,7 @@ async function buildSlideXml(
     shapes += r.xml;
     id = r.next;
   }
-  if (rescue.note) { shapes += fieldNoteShapeXml(id, rescue.note); id++; }
+  for (const n of [rescue.band, rescue.note]) if (n) { shapes += fieldNoteShapeXml(id, n); id++; }
 
   if (overlay && !isEmptyOverlay(overlay)) {
     const r = renumberShapeIds(await paintToShapeXml((t) => paintGroupOverlay(t, overlay)), id);

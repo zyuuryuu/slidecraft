@@ -68,7 +68,7 @@ describe("#945 利用者が書いた色は変えない", () => {
 });
 
 describe("#945 テーマ色が読めないときは従来の色", () => {
-  it.each([["なし", undefined], ["accent1 が無い", { lt1: "FFFFFF", dk1: "000000" }], ["lt1 と dk1 が近い", { accent1: "C4461A", lt1: "888888", dk1: "777777" }]])("%s", (_n, colors) => {
+  it.each([["なし", undefined], ["accent1 が無い", { lt1: "FFFFFF", dk1: "000000" }], ["dk1 が無い", { accent1: "C4461A", lt1: "FFFFFF" }]])("%s", (_n, colors) => {
     expect(figureColors(colors)).toBeUndefined();
     expect(svgOf(FLOW, colors)).toBe(svgOf(FLOW));
     expect(svgOf(FLOW)).toContain("1E2761");
@@ -102,4 +102,22 @@ describe.each([["明るい地", THEME, "#FFFFFF"], ["暗い地", { accent1: "E3A
 it("#945 プレビューの重ね描きは書き出しと同じテーマで塗る（R8）", () => {
   const spec = DiagramSpecSchema.parse(FLOW);
   expect(overlaySvgOptions(spec, undefined, undefined, spec, "#FFFFFF", THEME).theme).toEqual(figureTheme("#FFFFFF", THEME));
+});
+
+describe("#974 lt1 と dk1 が読めないほど近いテーマ（両方暗い）でも、図の箱は accent1", () => {
+  const DARK = { accent1: "00BCEB", dk1: "282828", lt1: "0D274D" };
+  it.each([["明るい地", "#FFFFFF"], ["暗い地", "#0D274D"], ["地の色が分からない", undefined]])("%s", (_n, page) => {
+    const c = figureColors(DARK, page)!;
+    expect(c.box.fill).toBe("#00BCEB");
+    expect(contrastRatio(c.box.ink, c.box.fill)).toBeGreaterThanOrEqual(4.5);
+    for (const ink of [c.surface.ink, c.surface.accent, c.surface.up, c.surface.down]) expect(contrastRatio(ink, c.surface.fill)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(c.line, page ?? "#FFFFFF")).toBeGreaterThanOrEqual(3);
+    const svg = svgOf(FLOW, DARK, page);
+    expect(svg).toContain("00BCEB");
+    for (const hex of LEGACY) expect(svg).not.toContain(hex);
+  });
+  it("accent1 も暗いときは、箱の文字を白か黒の読める方にする", () => {
+    const c = figureColors({ ...DARK, accent1: "1A2E4A" }, "#FFFFFF")!;
+    expect(c.box.ink).toBe("#FFFFFF");
+  });
 });

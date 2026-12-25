@@ -11,8 +11,9 @@
  * - 列幅: 等分。ガター比率は LayoutDef（template-layout-library.ts）の Column.NBody.Equal から導く（R8）。
  * - 文字サイズ: column-font-shrink.ts の規則を、loader が読む実効サイズ（lvl1〜lvl4）に掛ける。
  */
-import { slideRoleRegions, type LayoutInfo, type PlaceholderInfo, type TemplateData } from "./template-loader";
+import { GROUP_MATCH, slideRoleRegions, type LayoutInfo, type PlaceholderInfo, type TemplateData } from "./template-loader";
 import type { SlideIR } from "./slide-schema";
+import { slideMarker } from "./slide-markers";
 import { isContentBody, placeholderRole, layoutRole, type LayoutCatalog } from "./template-catalog";
 import { columnFontSize, DEFAULT_SHRINK_RULE, type ColumnCount, type ShrinkRule } from "./column-font-shrink";
 import { AUGMENT_GROUP_SUFFIX } from "./group-layout";
@@ -192,6 +193,40 @@ export function planAugmentation(tpl: Pick<TemplateData, "layouts">, catalog: La
 
 // One plan per loaded catalog (diagnostics run per slide; the plan only depends on the template).
 const planCache = new WeakMap<LayoutCatalog, AugmentPlan>();
+const fullPlanCache = new WeakMap<LayoutCatalog, AugmentPlan>();
+
+function fullPlan(catalog: LayoutCatalog, layouts: readonly LayoutInfo[]): AugmentPlan {
+  let plan = fullPlanCache.get(catalog);
+  if (!plan) fullPlanCache.set(catalog, (plan = planAugmentation({ layouts: [...layouts] }, catalog, { structures: ALL_AUGMENT_STRUCTURES })));
+  return plan;
+}
+
+/** #972: AI 向けの能力サマリに足す一文（無い構造と、書く前に augment_template で足せること）。足すものが無ければ空。 */
+export function augmentCapabilityNote(catalog: LayoutCatalog, layouts: readonly LayoutInfo[]): string {
+  const { add } = fullPlan(catalog, layouts);
+  if (add.length === 0) return "";
+  return ` It has no layout for: ${add.map((a) => a.structure).join(", ")}. Before writing those (or 3 steps), add them with augment_template — items beyond the layout's boxes are DROPPED from the output.`;
+}
+
+/** #972: 「テンプレを強化」（全構造・augment-offer / augment_template と同じ計画）で足せるレイアウトのうち、このスライドの
+ *  組・列を全部入れられるものがあれば、その構造の表示名。本文の枠が足りずに消える内容が、強化で残るときだけ値を返す。
+ *  レイアウトを名指ししたスライドは強化しても選び直されないので対象外。選び方は autoSelectLayout と同じ:
+ *  組は GROUP_MATCH と組の数、足りなければ slideRoleRegions の列数（R8・tests/augment-unbound-hint-972 が実際の強化と照合）。 */
+export function augmentFixFor(slide: SlideIR, slideIndex: number, totalSlides: number, catalog: LayoutCatalog, layouts: readonly LayoutInfo[]): string | undefined {
+  if (slide.layout !== "auto" || slideMarker(slide)) return undefined;
+  const plan = fullPlan(catalog, layouts);
+  const label = (a: AugmentAddition | undefined) => a && STRUCTURE_LABEL[a.structure];
+  const cells = slide.placeholders.filter((p) => /^[1-9]$/.test(p.idx)).map((p) => Number(p.idx));
+  if (slide.groupKind) {
+    const want: readonly string[] = GROUP_MATCH[slide.groupKind as keyof typeof GROUP_MATCH];
+    if (catalog.some((e) => e.groupKind && want.includes(e.groupKind) && (e.groupCount ?? 0) >= cells.length)) return undefined;
+    const fits = plan.add.filter((a) => a.group && want.includes(a.group.kind) && a.columns >= cells.length);
+    if (fits.length > 0) return label(fits.sort((a, b) => a.columns - b.columns)[0]);
+  }
+  const { role, regions } = slideRoleRegions(slide, slideIndex, totalSlides);
+  if (role !== "columns" || Math.max(...cells) > (regions ?? 0)) return undefined;
+  return label(plan.add.find((a) => !a.group && a.columns === regions));
+}
 
 /**
  * 診断の案内文（#568・規則 `missing-column-layout`）: このスライドが N 列（auto 選択・グループ型でない）で、
