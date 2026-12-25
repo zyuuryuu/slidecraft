@@ -20,6 +20,7 @@ import { isGroupedSlide } from "./slide-markers";
 import { isEmptyOverlay, paintGroupOverlay, withLeftInset } from "./group-overlay";
 import { beforeAfterOverlay, beforeAfterShapesXml } from "./before-after";
 import { paragraphsToOoxml, type LinkResolver } from "./md-to-ooxml";
+import type { LevelSpacing } from "./list-indent";
 import { createLinkRegistry } from "./hyperlink-rels";
 import { titleFontPt } from "./title-fit";
 import { paintToShapeXml, renumberShapeIds } from "./pptx-writer";
@@ -53,8 +54,9 @@ function replaceTextInShape(
   content: PlaceholderContent,
   link?: LinkResolver,
   szPt?: number, // #437: pre-computed title size (title-fit) baked into the runs; absent → inherit
+  levels?: readonly LevelSpacing[], // #954: indents the template leaves out are written per paragraph
 ): string {
-  const newParagraphs = paragraphsToOoxml(content.paragraphs, link, szPt);
+  const newParagraphs = paragraphsToOoxml(content.paragraphs, link, szPt, levels);
 
   const txStart = shapeXml.indexOf("<p:txBody>");
   const txEnd = shapeXml.indexOf("</p:txBody>");
@@ -146,7 +148,7 @@ async function buildSlideXml(
       continue;
     }
     if (occ?.kind === "code") {
-      let shapeXml = replaceTextInShape(ph.shapeXml, { idx: ph.idx, paragraphs: codeToParagraphs(occ.content) });
+      let shapeXml = replaceTextInShape(ph.shapeXml, { idx: ph.idx, paragraphs: codeToParagraphs(occ.content) }, undefined, undefined, ph.style.levelSpacing);
       shapeXml = shapeXml.replace(/(<p:cNvPr[^>]*id=")\d+"/, `$1${id}"`);
       shapes += shapeXml;
       id++;
@@ -160,7 +162,7 @@ async function buildSlideXml(
     if (!content) continue;
 
     // #437 (R7): an over-long title is shrunk to its box here — the SAME fitTitle preview and review read.
-    let shapeXml = replaceTextInShape(ph.shapeXml, content, links.rIdFor, titleFontPt(slide, content, ph.style));
+    let shapeXml = replaceTextInShape(ph.shapeXml, content, links.rIdFor, titleFontPt(slide, content, ph.style), ph.style.levelSpacing);
     const inset = overlay?.insets.get(ph.idx);
     if (inset !== undefined) shapeXml = withLeftInset(shapeXml, inset); // room for the #400 icon
     // Update shape ID to be unique within the slide

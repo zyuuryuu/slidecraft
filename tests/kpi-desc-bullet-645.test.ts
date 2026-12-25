@@ -152,9 +152,9 @@ describe("#645 裁定 A: ラベル枠へ流れる kpi の説明行も buNone", (
  */
 const NON_KPI_DIGEST: Record<string, string> = {
   // writer と REPORT_PRESET は slide XML が同じ（配色・フォントは theme/master 側）なので digest も同じ。
-  writerDefault: "1c070b9ff905d628cf2bf35ecebdb65756b1a8660a1369852b8c0e4e9aaac25a",
-  reportPreset: "1c070b9ff905d628cf2bf35ecebdb65756b1a8660a1369852b8c0e4e9aaac25a",
-  report: "b43e856f80e2c3728873a6774add7bb48f66e9acf02cddf216ffbfd018898c20",
+  writerDefault: "9ce2b90c2521023657c7d2f7fec3faa946691f8a65ccee57d4e60a4b03e2fa21",
+  reportPreset: "9ce2b90c2521023657c7d2f7fec3faa946691f8a65ccee57d4e60a4b03e2fa21",
+  report: "e28599777d019c42c78c5f326562b4fcf3fa2002021eabf3c306acdde331eaa3",
 };
 
 describe("#645 kpi 以外のスライドの slide XML は byte-identical", () => {

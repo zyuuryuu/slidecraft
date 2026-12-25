@@ -6,6 +6,7 @@
 
 import type { Paragraph, InlineSegment } from "./slide-schema";
 import { isSafeHref } from "./md-inline";
+import { indentAttrs, type LevelSpacing } from "./list-indent";
 
 /** XML text/attribute escape (& < > ") — shared by every OOXML writer that inlines user text. */
 export function escXml(s: string): string {
@@ -44,8 +45,9 @@ export function segmentToRun(seg: InlineSegment, style: RunStyle = {}): string {
   return `<a:r>${rPr}<a:t>${escXml(seg.text)}</a:t></a:r>`;
 }
 
-/** `szPt` (#437): a pre-computed run size (title-fit) — absent → no sz attribute (master inherits). */
-export function paragraphToOoxml(para: Paragraph, link?: LinkResolver, szPt?: number): string {
+/** `szPt` (#437): a pre-computed run size (title-fit) — absent → no sz attribute (master inherits).
+ *  `levels` (#954): the box's inherited indents — written on the paragraph only where the template leaves them out. */
+export function paragraphToOoxml(para: Paragraph, link?: LinkResolver, szPt?: number, levels?: readonly LevelSpacing[]): string {
   const baseAttrs = szPt !== undefined ? [`sz="${Math.round(szPt * 100)}"`] : undefined;
   const runs = para.segments.map((seg) => segmentToRun(seg, { link, baseAttrs })).join("");
   // Follow the slide master's bullet style — never force a glyph. Bullet lines
@@ -58,14 +60,15 @@ export function paragraphToOoxml(para: Paragraph, link?: LinkResolver, szPt?: nu
   // number inherits the master's bullet font (lstStyle buFont), which a template may set to a symbol
   // font such as Wingdings for its `•` glyph.
   const lvl = para.level ? ` lvl="${para.level}"` : "";
+  const ind = indentAttrs(para, levels);
   const pPr = !para.bullet
-    ? "<a:pPr><a:buNone/></a:pPr>"
+    ? `<a:pPr${ind}><a:buNone/></a:pPr>`
     : para.ordered
-      ? `<a:pPr${lvl}><a:buFontTx/><a:buAutoNum type="arabicPeriod"/></a:pPr>`
-      : lvl ? `<a:pPr${lvl}/>` : "";
+      ? `<a:pPr${ind}${lvl}><a:buFontTx/><a:buAutoNum type="arabicPeriod"/></a:pPr>`
+      : ind || lvl ? `<a:pPr${ind}${lvl}/>` : "";
   return `<a:p>${pPr}${runs}</a:p>`;
 }
 
-export function paragraphsToOoxml(paragraphs: Paragraph[], link?: LinkResolver, szPt?: number): string {
-  return paragraphs.map((p) => paragraphToOoxml(p, link, szPt)).join("");
+export function paragraphsToOoxml(paragraphs: Paragraph[], link?: LinkResolver, szPt?: number, levels?: readonly LevelSpacing[]): string {
+  return paragraphs.map((p) => paragraphToOoxml(p, link, szPt, levels)).join("");
 }

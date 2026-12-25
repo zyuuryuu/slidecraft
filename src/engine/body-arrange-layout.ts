@@ -22,6 +22,7 @@ import { arrangeBody, type Arranged } from "./body-arrange";
 import { bodyPlaceholders, resolvedImageAspect } from "./visual-placement";
 import { placeholderRole } from "./template-catalog";
 import { measureLines } from "./title-fit";
+import { DEFAULT_MARL_PT } from "./list-indent";
 import { estimateTableRowHeightsIn } from "./table-layout";
 import { parseDiagramYaml } from "./diagram-node-shrink";
 import { computeLayout } from "./layout-engine";
@@ -31,7 +32,7 @@ const EMU_PER_IN = 914400;
 const INSET_IN = 0.1; // measureLines' box inset (top + bottom)
 const LINE_HEIGHT = 1.2; // measureLines' line height
 const DEFAULT_PT = 18;
-const BULLET_INDENT_IN = 0.375; // bundled masters' lvl1 marL (342900 EMU)
+const BULLET_INDENT_IN = DEFAULT_MARL_PT / 72; // the hanging indent of a template that states none (#954)
 const BORDER_IN = 1 / 96; // one 1px cell border at the preview's 96 px/in
 
 export interface SlideArrangement extends Arranged {
