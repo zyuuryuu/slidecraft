@@ -140,6 +140,10 @@ export function tableResolver(table: TableBlock, box: Box & TableBox): { resolve
   return { resolve, figure, obstacles: texts.flat().filter((b) => b.w > 0) };
 }
 
+/** Pointed at a cell / text / node: the box follows the target and pads it, so at the figure's edge it may
+ *  reach slightly past the figure — it still points at the target, unlike a stray percent box. */
+const byTarget = (m: FigureMark) => !!m.cell || m.text !== undefined || m.node !== undefined;
+
 /** Place `marks` over a figure drawn in `figure` (inches). `resolve` says where each goes (default: by
  *  percent of `figure`); a label stays inside `labelBounds` (default: the figure) and off `obstacles` when
  *  it can. Pure. */
@@ -159,7 +163,7 @@ export function layoutMarks(
     const others = boxes.filter((b, j): b is Box => j !== i && !("missing" in b));
     const label = mark.label ? placeLabel(mark.label, r, opts.labelBounds ?? figure, slide, [...(opts.obstacles ?? []), ...others, ...placedLabels]) : undefined;
     if (label) placedLabels.push(label.box);
-    return { mark, box: r, ...(label ? { label } : {}), insideFigure: inside(r, figure) };
+    return { mark, box: r, ...(label ? { label } : {}), insideFigure: byTarget(mark) || inside(r, figure) };
   });
 }
 
@@ -215,7 +219,7 @@ export function paintMarks(dt: DrawTarget, layers: readonly MarkLayer[], color: 
 }
 
 /** Never-silent checks on the marks as drawn (deck-diagnostics): a target that does not exist (not
- *  drawn), a mark reaching outside its figure (it points at nothing there), and a label that found no room
+ *  drawn), a percent mark reaching outside its figure (it points at nothing there), and a label that found no room
  *  inside the figure (it covers the slide around it, or even runs off the slide). Read off the SAME layers
  *  export draws (R8). */
 export type MarkProblemId = "mark-target-missing" | "mark-outside-figure" | "mark-label-outside";
