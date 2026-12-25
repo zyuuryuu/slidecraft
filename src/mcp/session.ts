@@ -11,6 +11,7 @@
 import { DeckIRSchema, type DeckIR } from "../engine/slide-schema";
 import { invalidDiagrams } from "../engine/diagram-node-shrink";
 import { type TemplateData, autoSelectLayout, loadTemplate } from "../engine/template-loader";
+import { augmentCapabilityNote } from "../engine/layout-augment-plan";
 import { buildCatalog, deckCapabilities, assessTemplateHealth, type LayoutCatalog } from "../engine/template-catalog";
 import { openProject, bundleProject } from "../engine/project-io";
 import { parseMdReport } from "../engine/md-parser";
@@ -160,11 +161,11 @@ export function getDiagnostics(s: Session): { budget: { maxBullets: number; char
   return s.disabledReviewRules.size ? { budget: budgetOf(catalog), issues, disabledReviewRules: disabledRuleIds(s.disabledReviewRules) } : { budget: budgetOf(catalog), issues };
 }
 export function getCatalog(s: Session) {
-  const { catalog } = requireLoaded(s);
+  const { catalog, template } = requireLoaded(s);
   const health = assessTemplateHealth(catalog);
   // Ship the body budget alongside the layout catalog so capabilities is actionable — the agent sees
   // "this template holds ~N bullets/chars" without a separate get_deck_issues call.
-  return { summary: deckCapabilities(catalog, health.status), health, budget: budgetOf(catalog), entries: catalog.map((e) => ({ ...e, placeholders: e.placeholders.map((p) => ({ ...p, style: undefined })) })) };
+  return { summary: deckCapabilities(catalog, health.status) + augmentCapabilityNote(catalog, template.layouts), health, budget: budgetOf(catalog), entries: catalog.map((e) => ({ ...e, placeholders: e.placeholders.map((p) => ({ ...p, style: undefined })) })) };
 }
 
 /** Lean accessor for the authoring guides / contract digest: the loaded layout catalog + body budget

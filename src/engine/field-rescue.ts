@@ -8,8 +8,9 @@
  *   - `Source:`  → a small one-line note ("出典：…", NOTE_FONT_PT) right UNDER the slide's content
  *     area — the same band a template's own 出典 slot occupies (公文書高密度: 8.5pt just below the
  *     body). A drawn text box, so it also works when a table/figure replaces the only body box;
- *   - `Takeaway:` → a bold line at the HEAD of the slide's first text body. No text body (a grouped
- *     card/KPI slide, a visual-only slide) → no rescue: the row stays unbound (warn) as before.
+ *   - `Takeaway:` → a bold line at the HEAD of the slide's first text body; on a visual-only slide a bold
+ *     line above the visuals, which give up its height (takeaway-band.ts, #973). Neither possible (a grouped
+ *     card/KPI slide) → no rescue: the row stays unbound (warn) as before.
  *
  * Render-only: the SlideIR is never rewritten, so the row stays a row (serializer round-trip, editor
  * field map untouched) and BindingPlan.unbound still lists it — `rescued` says where it was drawn.
@@ -34,10 +35,10 @@ export const NOTE_H = 0.25;
 /** Note font size (pt) — a footnote size (公文書's own 出典 slot is 8.5pt). */
 export const NOTE_FONT_PT = 9;
 /** The label the source note starts with (skipped when the value already says it). */
-const SOURCE_LABEL = "出典：";
+export const SOURCE_LABEL = "出典：";
 
 export type RescueKind = "category" | "callout" | "source";
-export type RescueVia = "subtitle-tail" | "body-head" | "note";
+export type RescueVia = "subtitle-tail" | "body-head" | "band" | "note";
 
 export interface FieldRescue {
   kind: RescueKind;
@@ -53,15 +54,19 @@ export interface FieldNote {
   rect: ImageRect;
   fontPt: number;
   color: string;
+  bold?: boolean;
 }
 
 export interface RescuePlan {
   rescues: FieldRescue[];
   note?: FieldNote;
+  /** #973: the Takeaway line above the visuals. */
+  band?: FieldNote;
 }
 
 const textOf = (p: Paragraph) => p.segments.map((s) => s.text).join("").trim();
 const nonBlank = (c: PlaceholderContent) => c.paragraphs.some((p) => textOf(p) !== "");
+const valueOf = (c: PlaceholderContent) => c.paragraphs.map(textOf).filter((t) => t !== "").join(" / ");
 const isChrome = (ph: PlaceholderInfo) => ph.inferredFunction === "chrome";
 
 /**
@@ -94,13 +99,16 @@ export function planFieldRescue(
     .map(([idx]) => idx)
     .sort((a, b) => a.length - b.length || a.localeCompare(b))[0];
   if (callout && bodyPh) rescues.push({ kind: "callout", via: "body-head", content: callout, phIdx: bodyPh });
+  const at = callout && !bodyPh ? layout.takeawayBand : undefined;
+  const band = callout && at ? { text: valueOf(callout), rect: at.rect, fontPt: at.fontPt, color: at.color, bold: true } : undefined;
+  if (callout && band) rescues.push({ kind: "callout", via: "band", content: callout });
 
   // Source → a note under the content area (the boxes that draw body text, group cells or a visual).
   const source = unplaced("source");
   const note = source ? sourceNote(slide, phs, bound, originals, occupied, source) : undefined;
   if (source && note) rescues.push({ kind: "source", via: "note", content: source });
 
-  return note ? { rescues, note } : { rescues };
+  return { rescues, ...(note ? { note } : {}), ...(band ? { band } : {}) };
 }
 
 function sourceNote(
@@ -124,10 +132,12 @@ function sourceNote(
   // body image, #392 段 3: a caption on the 2nd image only must not be overlapped either).
   if (slideFigures(slide).some((f) => f.kind === "image" && f.alt.trim())) bottom += CAPTION_H;
   const y = Math.max(0, Math.min(bottom, SLIDE_IN.h - NOTE_H));
-  const value = source.paragraphs.map(textOf).filter((t) => t !== "").join(" / ");
+  const value = valueOf(source);
   const text = /^(?:出典|source\b)/i.test(value) ? value : SOURCE_LABEL + value;
-  // Color: the template's text color for the content area (reads on a dark panel too), like #399's caption.
-  return { text, rect: { x, y, w: right - x, h: NOTE_H }, fontPt: NOTE_FONT_PT, color: contentPhs[0].style.fontColor || CAPTION_COLOR };
+  // Color: the template's text color for the content area (reads on a dark panel too), like #399's caption — of the box
+  // the note sits under, not the first one: a Before/After heading is white text on its own band, invisible down here.
+  const nearest = boxes.reduce((a, b) => (b.y + b.h > a.y + a.h ? b : a));
+  return { text, rect: { x, y, w: right - x, h: NOTE_H }, fontPt: NOTE_FONT_PT, color: nearest.fontColor || CAPTION_COLOR };
 }
 
 const boldPara = (p: Paragraph): Paragraph => ({ segments: p.segments.map((s) => ({ ...s, bold: true })) });
@@ -154,7 +164,7 @@ export function applyFieldRescue(
   return out;
 }
 
-/** The source note as a PPTX text box. Zero insets so the text sits exactly where the preview draws it. */
+/** A field note (source / Takeaway line) as a PPTX text box. Zero insets so the text sits exactly where the preview draws it. */
 export function fieldNoteShapeXml(shapeId: number, note: FieldNote): string {
   const EMU = (inches: number) => Math.round(inches * 914400);
   const r = note.rect;
@@ -163,7 +173,7 @@ export function fieldNoteShapeXml(shapeId: number, note: FieldNote): string {
     + `<p:spPr><a:xfrm><a:off x="${EMU(r.x)}" y="${EMU(r.y)}"/><a:ext cx="${EMU(r.w)}" cy="${EMU(r.h)}"/></a:xfrm>`
     + `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>`
     + `<p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr"><a:noAutofit/></a:bodyPr><a:lstStyle/>`
-    + `<a:p><a:pPr algn="l"/><a:r><a:rPr lang="ja-JP" sz="${Math.round(note.fontPt * 100)}" dirty="0">`
+    + `<a:p><a:pPr algn="l"/><a:r><a:rPr lang="ja-JP" sz="${Math.round(note.fontPt * 100)}"${note.bold ? ` b="1"` : ""} dirty="0">`
     + `<a:solidFill><a:srgbClr val="${note.color}"/></a:solidFill></a:rPr><a:t>${escXml(note.text)}</a:t></a:r></a:p>`
     + `</p:txBody></p:sp>`;
 }
@@ -173,6 +183,7 @@ const ROW_NAME: Record<RescueKind, string> = { category: "Category", callout: "T
 const WHERE: Record<RescueVia, string> = {
   "subtitle-tail": "副題の末尾に 1 行足して",
   "body-head": "本文の先頭に太字の 1 行として",
+  band: "図・表の上に太字の 1 行として",
   note: "内容の下に小さな出典行として",
 };
 

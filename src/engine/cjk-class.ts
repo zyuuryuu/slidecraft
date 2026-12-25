@@ -13,7 +13,7 @@
  * master-remake import graph; import direction is components/mcp → engine/cjk-class → font-stack,
  * master-remake.
  */
-import { cjkFontFamily, classifyCjkFont, type CjkClass } from "./font-stack";
+import { cjkFontFamily, classifyCjkFont, DEFAULT_EA_FONT, type CjkClass } from "./font-stack";
 import { resolveFontToken } from "./master-remake";
 import type { TemplateData, ThemeFonts } from "./template-loader";
 
@@ -26,7 +26,17 @@ export function cjkClassForStyle(style: { fontName: string; eaFontName?: string 
 /** The CSS font-family of a table's cells (#969): the theme's body fonts, which PowerPoint gives a table that
  *  names no typeface (table-ooxml writes none). `box` is the fallback when no theme is loaded. */
 export function tableFontFamily(box: { fontName: string; eaFontName?: string }, themeFonts: ThemeFonts | undefined): string {
-  const style = themeFonts ? { fontName: "+mn-lt", eaFontName: themeFonts.minorEa } : box;
+  if (themeFonts) return pageFontFamily(themeFonts);
+  return styleFontFamily(box, themeFonts);
+}
+
+/** The CSS font-family of a slide's text that names no typeface (#976): the theme's body fonts, as PowerPoint gives a
+ *  text box without one. SlideCard sets it on the slide itself, so every layer inherits it. */
+export function pageFontFamily(themeFonts: ThemeFonts | undefined): string {
+  return styleFontFamily({ fontName: themeFonts ? "+mn-lt" : DEFAULT_EA_FONT, eaFontName: themeFonts?.minorEa }, themeFonts);
+}
+
+function styleFontFamily(style: { fontName: string; eaFontName?: string }, themeFonts: ThemeFonts | undefined): string {
   return cjkFontFamily(resolveFontToken(style.fontName, themeFonts), style.eaFontName, cjkClassForStyle(style, themeFonts));
 }
 

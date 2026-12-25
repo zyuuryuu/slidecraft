@@ -2,9 +2,9 @@
 
 exports[`プレビューと PPTX の一致（R8）— Pitch > golden: slide XML と SlideCard SSR の sha256 1`] = `
 {
-  "html 1": "d935861c8143503c14b6c9eee0861f68edcbc4c96b671c53adcb9ff9e88fdcf9",
-  "html 2": "1584092d4bede02ab81660ced9783c1059bcc4ae2271b47aed623fd807cfa53b",
-  "html 3": "05d4651d27182d478f15f82965e09322ed927fd8f4ddab35178da0d63981bcb1",
+  "html 1": "910ae7976531155d4a8be0e423e9ed3abc38545bb5282f77d7d9b22ff9e39450",
+  "html 2": "638a792a0e7aa667b1ada9d7ce8634165d1efacbdd241d5cc3dd930a625b8fbc",
+  "html 3": "041598bb8bf8cc1ed3abd11594d503bc8fde3f3ce309e767aaad60d231b51928",
   "pptx slide2": "b226542cb5b69a6f5c815c6a308c121c85d96a03f466418d83c5c37a6480e563",
   "pptx slide3": "7a49e33f5f2efb0aa68b966e94076c561e86517ff5f909f294ca6c7fc7c863fc",
   "pptx slide4": "d0f2d4901e7606c6e37025356cdfd9c900536a920be861bb400450af417e8d90",
@@ -13,9 +13,9 @@ exports[`プレビューと PPTX の一致（R8）— Pitch > golden: slide XML 
 
 exports[`プレビューと PPTX の一致（R8）— 技術報告 > golden: slide XML と SlideCard SSR の sha256 1`] = `
 {
-  "html 1": "0a1142d43baaecb6400079de2afdc87060a6d07a03aa5d507b14902fbf7b2344",
-  "html 2": "d9426f1a050adcc204b959a69d8d5303218fdf5ff4412929b8b6de924c1d9225",
-  "html 3": "4ca956ef923bd08036d649d819244aa30ce26d4b8cd1768936e11aeb97fba4eb",
+  "html 1": "147efe1790d388e9d87d812a87e6ae98f6d6ab883a855999d5f4190195759abf",
+  "html 2": "065048f9a8608298a5781785f3e4a385c32b135035278d3b4400e24aa290d0f6",
+  "html 3": "254f15c0c88761055357f4dd83d4b8b629c0ee0e25f46de3f00f697b0761a585",
   "pptx slide2": "7cfe966e9a807e4768ca47460cac4a280dbf5d2b819958826fbd75de28d808cd",
   "pptx slide3": "345707a6fb765b07a375ffcb57f8901ccc9f19d9dd96dd6b51a9d2f649d28db6",
   "pptx slide4": "4a043881fc14ddf5c13495eb7a68544e61058cc440c837b128fae09e40510c48",
