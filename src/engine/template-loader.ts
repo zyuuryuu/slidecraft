@@ -14,7 +14,7 @@ import { preferFieldVariant } from "./field-variant";
 import { hasQuoteText, slideMarker, type SlideMarkerKind } from "./slide-markers";
 import { parseColorRef, resolveColor } from "./ooxml-resolve";
 import { nestedLevelFontSize } from "./nested-level-font";
-import { parseLevelSpacing, type LevelSpacing } from "./list-indent";
+import { withoutLineSpacing, parseLevelSpacing, type LevelSpacing } from "./list-indent";
 import { buildRelMap, resolveBlipFillSrc, gradFillCss, backgroundImageSrc, backgroundGradientCss } from "./ooxml-fill";
 import { readStyleDensity, type StyleDensity } from "./style-meta";
 import { type Xf, IDENTITY_XF, parseGroupXf, composeXf, transformRect, topLevelBlocks, groupChildren, arcToSvg, propBlock } from "./ooxml-geom";
@@ -716,6 +716,10 @@ export async function loadTemplate(
     ...defaultStyle, fontSize: 44, fontName: "Georgia", bold: true, fontColor: "FFFFFF", eaFontName: themeFonts.majorEa,
   }, themeColors);
   const masterBodyStyle = parseMasterStyle(bodyStyleXml, { ...defaultStyle, eaFontName: themeFonts.minorEa }, themeColors);
+  // #977: <a:lnSpc> is honoured only on a template SlideCraft wrote (dc:creator, which PowerPoint keeps on save).
+  const coreXml = zip.file("docProps/core.xml") ? await readEntryString(zip, "docProps/core.xml", ZIP_LIMITS.xmlEntry) : "";
+  const ownTemplate = /<dc:creator>SlideCraft<\/dc:creator>/.test(coreXml);
+  if (!ownTemplate && masterBodyStyle.levelSpacing) masterBodyStyle.levelSpacing = withoutLineSpacing(masterBodyStyle.levelSpacing);
   const masterGeom = extractMasterPlaceholderGeometry(masterXml, themeColors); // inherited geometry + font
 
   // ── Extract layouts ──
@@ -739,6 +743,7 @@ export async function loadTemplate(
     const nameMatch = xml.match(/name="([^"]+)"/);
     const name = nameMatch ? nameMatch[1] : `Layout${i}`;
     const placeholders = extractPlaceholders(xml, masterTitleStyle, masterBodyStyle, themeColors, masterGeom);
+    if (!ownTemplate) for (const p of placeholders) if (p.style.levelSpacing) p.style.levelSpacing = withoutLineSpacing(p.style.levelSpacing);
     const decorations = extractDecorations(xml, themeColors);
     const staticTexts = extractStaticTexts(xml, masterTitleStyle, masterBodyStyle, themeColors, masterGeom);
     const background = extractBackground(xml, themeColors);

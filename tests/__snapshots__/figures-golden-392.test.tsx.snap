@@ -4,7 +4,7 @@ exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnl
 {
   "1 図が 2 つ": "7a5fca18e0fd6f850cf13d60a75d9f57acf075feb4234402478667bf0956a05b",
   "2 表と図": "10b7be23fee75b3ab95a45367ca27d8363ebcd4dc975ff8a75cbc610c8682384",
-  "3 col 本文｜図": "dfafe8ccd74cb71c97a8e0b7aa5346ec126d9604a2ff5d3781f04414872a2145",
+  "3 col 本文｜図": "f49fa4a55858c8356f82f7105338420b30716a1d2ccbc4e99f75a6ecfebc8c23",
 }
 `;
 
@@ -58,8 +58,8 @@ exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnl
 exports[`#392 段 2 golden — 技術報告_スタンダード水色_TemplateOnly.pptx > HTML (SlideCard SSR = the preview): sha256, and every visual is drawn 1`] = `
 {
   "1 図が 2 つ": "9e90f7d580ef9d96ee90170505361d4b1c0accf75395a9b35e15d4a8c1622ebd",
-  "2 表と図": "5a3539e390cb171dd824777e37693cb8bf7a60a8a3a7ada832411feb13a6794d",
-  "3 col 本文｜図": "4d09529e9774f8b44c39084e87848dc31ad56bb08e16d83ddce169ee63391911",
+  "2 表と図": "a973ef00551b583cabb0ea74d9aa13fd8e5ce2badf1eb751dacda8488de65cf4",
+  "3 col 本文｜図": "6418fafa0a4f4ed4073d0133609684b335de23b9382173307a80f90c9a817b23",
 }
 `;
 
@@ -79,7 +79,7 @@ s3 layout="Column.2Body.Equal"
   figure #3 "g7003" @6.92,3.67 5.46x0.8
   shape #6 "Text 1" @6.92,3.67 2.28x0.8 12.51pt "図のノード"
   shape #9 "Text 3" @10.11,3.67 2.28x0.8 12.51pt "図のノードの次"
-  table #12 "Table" @0.8,1.66 5.5x2.05 14pt "指標 | 値 | 売上 | 120 | 利益 | 30"
+  table #12 "Table" @0.8,1.66 5.5x2.3 16pt "指標 | 値 | 売上 | 120 | 利益 | 30"
   (+3 untexted group parts)
 s4 layout="Column.2Body.Equal"
   shape #2[body#15] "SlideTitle.Header" @0.8,0.3 10x0.56 "col 本文｜図"
@@ -94,7 +94,7 @@ exports[`#392 段 2 golden — 技術報告_スタンダード水色_TemplateOnl
 {
   "slide2.xml 図が 2 つ": "087be20a0677eba793b1994bbc38f580a0c560c4f47c8879cf6c04576a31f317",
   "slide2.xml.rels 図が 2 つ": "699d45d3e7b2c5669604aa925e68e6fcb822c313861200edf95ea43de3780052",
-  "slide3.xml 表と図": "df6ed1ba0e66936ceb0eca2687471dcf3cf634c3527d1c49175e243ed4b19c32",
+  "slide3.xml 表と図": "489cb79a82b98e0379860ce5d2c4fff6a28efc896b9334eb194c90e6d0948f2b",
   "slide3.xml.rels 表と図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
   "slide4.xml col 本文｜図": "e6ce87c821ca3c07eae111a80b7478e89acad5ad229b87515864ff0a76103809",
   "slide4.xml.rels col 本文｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",

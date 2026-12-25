@@ -20,7 +20,7 @@ import { isGroupedSlide } from "./slide-markers";
 import { isEmptyOverlay, paintGroupOverlay, withLeftInset } from "./group-overlay";
 import { beforeAfterOverlay, beforeAfterShapesXml } from "./before-after";
 import { paragraphsToOoxml, type LinkResolver } from "./md-to-ooxml";
-import type { LevelSpacing } from "./list-indent";
+import { baseLineFactor, type LevelSpacing } from "./list-indent";
 import { createLinkRegistry } from "./hyperlink-rels";
 import { titleFontPt } from "./title-fit";
 import { paintToShapeXml, renumberShapeIds } from "./pptx-writer";
@@ -46,6 +46,12 @@ export type SvgRasterizer = (svg: string) => Promise<Uint8Array>;
 function codeToParagraphs(content: string): PlaceholderContent["paragraphs"] {
   return content.split("\n").map((line) => ({ segments: [{ text: line }] }));
 }
+
+/** #977: code lines keep single spacing in a box whose body text is set roomy (else a log looks double-spaced). */
+const tightCodeLines = (shapeXml: string) => shapeXml.replace(
+  /<a:pPr([^>]*)><a:buNone\/>/g,
+  `<a:pPr$1><a:lnSpc><a:spcPct val="100000"/></a:lnSpc><a:spcBef><a:spcPts val="0"/></a:spcBef><a:buNone/>`,
+);
 
 // ── Replace text in a placeholder shape XML ──
 
@@ -149,6 +155,7 @@ async function buildSlideXml(
     }
     if (occ?.kind === "code") {
       let shapeXml = replaceTextInShape(ph.shapeXml, { idx: ph.idx, paragraphs: codeToParagraphs(occ.content) }, undefined, undefined, ph.style.levelSpacing);
+      if (baseLineFactor(ph.style.levelSpacing) > 1) shapeXml = tightCodeLines(shapeXml);
       shapeXml = shapeXml.replace(/(<p:cNvPr[^>]*id=")\d+"/, `$1${id}"`);
       shapes += shapeXml;
       id++;

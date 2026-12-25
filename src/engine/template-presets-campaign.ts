@@ -7,13 +7,12 @@
  *    アクセントはトープ 806650 の 1 色（罫線・カテゴリ・色面の章扉）、本文はグレー、見出し・大数字は墨色。
  *  - 型: chrome "editorial"（帯なし。見出しの下に短いトープの罫線、下端に細いフッター罫線）。
  *  - 書体: 見出しは明朝／セリフ（Georgia ＋ 游明朝）、本文は細めのゴシック（Segoe UI Light ＋ 游ゴシック Light）。
- *  - 密度: 本文 14pt（基準どおり＝倍率なし）・左右 1.2in・ヘッダ帯なし（flatContent）。
+ *  - 密度: 本文 16pt・行間広め（#977）・左右 1.2in・ヘッダ帯なし（flatContent）。
  *  - レイアウト: 旧 13 枚を同じ順で先頭に残し（同点時の選択順と既存の受け皿を保つ）、オーナー方針
  *    （2026-12-19「パターンを盛りに盛れ」）で役割を足す。色面の章扉は SectionNav より前（タイトルだけの
  *    スライドは同点で先に並ぶ方が選ばれる）。
  */
 import type { StylePreset } from "./template-presets";
-import { MASTER_BODY_PT } from "./template-writer";
 
 export const CAMPAIGN_PRESET: StylePreset = Object.freeze({
   name: "マーケ Campaign",
@@ -65,8 +64,9 @@ export const CAMPAIGN_PRESET: StylePreset = Object.freeze({
     "Chart.1Chart.Single+1Analysis",
     "Chart.2Chart.Equal",
   ]),
-  density: Object.freeze({ bodyPt: MASTER_BODY_PT, marginIn: 1.2 }),
+  density: Object.freeze({ bodyPt: 16, marginIn: 1.2 }),
   flatContent: true,
+  roomyBody: true,
   chrome: "editorial",
   // 面のグラデーション（2026-12-19 オーナー依頼）。紙のような生成りの濃淡と、トープの面の上から下への沈み。
   surfaces: Object.freeze({

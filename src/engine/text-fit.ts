@@ -9,7 +9,7 @@
  */
 import type { Paragraph } from "./slide-schema";
 import type { PlaceholderStyle } from "./template-loader";
-import { gapAbovePt, paragraphIndent } from "./list-indent";
+import { baseLineFactor, gapAbovePt, lineFactor, paragraphIndent } from "./list-indent";
 import { measureLines } from "./title-fit";
 
 /** 見積もりに要る枠の情報。 */
@@ -20,11 +20,15 @@ const INSET_Y_PT = 2 * 0.1 * 72; // placeholderFitBox の上下の余白
 
 /** 本文に要る行数（段落の間隔も lvl1 の行数に直して足す）と、枠に入る行数。どちらも端数つき。 */
 export function bodyTextFit(paragraphs: readonly Paragraph[], style: FitStyle): { lines: number; maxLines: number } {
-  const linePt = style.fontSize * LINE_EM;
-  const height = paragraphs.reduce((sum, p, i) => {
+  const linePt = style.fontSize * LINE_EM * baseLineFactor(style.levelSpacing);
+  return { lines: bodyTextHeightPt(paragraphs, style) / linePt, maxLines: Math.max(style.h * 72 - INSET_Y_PT, 0) / linePt };
+}
+
+/** 本文の高さの見積もり（pt・段落の間隔込み、枠の内側の余白は含まない）。 */
+export function bodyTextHeightPt(paragraphs: readonly Paragraph[], style: FitStyle): number {
+  return paragraphs.reduce((sum, p, i) => {
     const pt = (p.bullet && p.level ? style.levelFontSizes?.[p.level - 1] : undefined) ?? style.fontSize;
     const w = style.w - paragraphIndent(p, style.levelSpacing).marL / 72;
-    return sum + measureLines([p], { w, h: 0 }, pt).lines * pt * LINE_EM + gapAbovePt(paragraphs, i, style.levelSpacing, style.fontSize);
+    return sum + measureLines([p], { w, h: 0 }, pt).lines * pt * LINE_EM * lineFactor(p, style.levelSpacing) + gapAbovePt(paragraphs, i, style.levelSpacing, style.fontSize);
   }, 0);
-  return { lines: height / linePt, maxLines: Math.max(style.h * 72 - INSET_Y_PT, 0) / linePt };
 }
