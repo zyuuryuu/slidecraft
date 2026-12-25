@@ -8,6 +8,7 @@
 import JSZip from "jszip";
 import { loadZipSafe, readCappedString, readEntryString, ZIP_LIMITS } from "./zip-safe";
 import type { SlideIR } from "./slide-schema";
+import type { TakeawayBand } from "./takeaway-band";
 import { pickLayout, bestBodyBearing, bodiesReadInOrder, quoteTextHasBox, usesMetaIdxConvention, recoverLayoutTitle, recoverLayoutSubtitle, placeholderRole, BUILTIN_ROLE_DESCR_PREFIX, type LayoutCatalog, type PlaceholderRole } from "./template-catalog";
 import { inferFunction, type ElementFunction } from "./master-scorer";
 import { preferFieldVariant } from "./field-variant";
@@ -127,6 +128,7 @@ export interface LayoutInfo {
   background?: string; // resolved layout <p:bg> SOLID fill (hex, no #); undefined = inherit master bg
   backgroundImage?: string; // layout <p:bg> PICTURE fill as a data: URI (full-bleed brand background)
   backgroundGradient?: string; // layout <p:bg> GRADIENT fill as a CSS linear-gradient
+  takeawayBand?: TakeawayBand; // set per slide by takeaway-band.ts (#973), never by the loader
 }
 
 export interface MasterStyle {
@@ -836,7 +838,7 @@ export async function loadTemplate(
 // Which catalog group kinds a slide.groupKind may fill. Each kind fills only its own family — card never
 // lands on a compare/課題対策 layout; that family is reached only by the explicit `<!-- compare -->` (#396).
 // statement/quote ride groupKind but are not groups (slide-markers.ts) — they route by ROLE in autoSelectLayout.
-const GROUP_MATCH: Record<Exclude<NonNullable<SlideIR["groupKind"]>, SlideMarkerKind>, Array<"card" | "step" | "kpi" | "compare">> = {
+export const GROUP_MATCH: Record<Exclude<NonNullable<SlideIR["groupKind"]>, SlideMarkerKind>, Array<"card" | "step" | "kpi" | "compare">> = {
   card: ["card"],
   step: ["step"],
   kpi: ["kpi"],

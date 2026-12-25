@@ -10,7 +10,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
-import { seedDeck } from "./_seed";
+import { seedDeck, SEED_MD } from "./_seed";
 
 const FIX = resolve(dirname(fileURLToPath(import.meta.url)), "../fixtures/templates");
 
@@ -109,5 +109,26 @@ test.describe("テンプレを強化 (#568 / #612 menu entry)", () => {
     const item = await augmentItem(page);
     await expect(item).toBeDisabled();
     await expect(item).toContainText("テンプレートの強化はできません: タイトル枠と本文 1 枠を持つレイアウトが無いため、元にするレイアウトを決められません。");
+  });
+
+  test("#972: the warning about content that would vanish runs 強化 from its own row, and then clears", async ({ page }) => {
+    const step = (n: number) => `<!-- step -->\n### 手順${n}\n- 内容${n}`;
+    await seedDeck(page, `${SEED_MD}\n\n---\n\n# 進め方\n\n${[1, 2, 3].map(step).join("\n\n")}\n\n---\n\n# 最後に\n\n- 以上`);
+    await importMaster(page, "Dirty_Legacy43_TemplateOnly.pptx", "legacy.pptx");
+    const summary = page.getByRole("button", { name: /詳細を見る|課題/ }).first();
+    await summary.click();
+    const vanish = page.getByText(/出力時に消えます.*「テンプレートを強化」で 3 列のレイアウトを追加すると入ります/);
+    await expect(vanish).toBeVisible();
+    await expect(vanish).toContainText("手順2");
+    let asked = "";
+    page.once("dialog", (d) => { asked = d.message(); void d.accept(); });
+    await page.getByRole("button", { name: "テンプレートを強化", exact: true }).click();
+    await expect(masterButton(page)).toContainText("（強化）", { timeout: 15000 });
+    expect(asked).toContain("3 列");
+    await summary.click();
+    // What is left is this old template's cover (no box for its subtitle) — no layout 強化 adds would hold it, so no such hint.
+    await expect(page.getByText(/「第2四半期」.*出力時に消えます）$/)).toBeVisible();
+    await expect(page.getByText(/手順.*出力時に消えます/)).toHaveCount(0);
+    await expect(page.getByText(/を追加すると入ります/)).toHaveCount(0);
   });
 });
