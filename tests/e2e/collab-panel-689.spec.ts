@@ -1,40 +1,40 @@
 /**
- * collab-panel-689.spec.ts — #689: 協働パネルの下の層「接続の設定」を実ブラウザで。
- * ブラウザ版は協働が使えない（一度もつないでいない）ので、開いた状態で始まる。畳むと登録の手順は消え、
- * 「畳んだ」は記憶されて、ページを読み直しても畳んだまま。開き直すと記憶は消える（ai-settings-fold と同じ規則）。
- * 接続後（協働中・許可したクライアントあり）に畳まれることと、協働中の 1 行は単体テスト
- * （tests/collab-panel-two-layer-689.test.tsx）で固定している（ブラウザ版では協働ホストを起動できない）。
+ * collab-panel-689.spec.ts — #689 → #952: ✨ AI パネルの「AI アプリとつなぐ」画面を実ブラウザで。
+ * ブラウザ版は協働が使えないので、アプリ内 AI を開いた状態で始まる。「AI アプリなしで使う」を畳むと接続の画面に入れ替わり
+ * （2 つを同時に出さない）、見えるのは「接続先 4 つ → つなぐ」だけ。つなぐを押すと接続を確認・詳細が出て、読み直しても残る。
+ * 接続後の「…」（停止・接続の設定）は単体テスト（tests/collab-panel-two-layer-689.test.tsx）で固定している
+ * （ブラウザ版では協働ホストを起動できない）。
  */
 import { test, expect, type Page } from "@playwright/test";
 import { seedDeck } from "./_seed";
 
-// #823: the default view of the setup is the connect-target picker (the raw command moved under 詳細).
-const PICKER = '[data-testid="connect-targets"]';
+const openPanel = (page: Page) => page.getByRole("button", { name: /✨ AI/ }).click();
 
-async function openCollab(page: Page) {
-  await page.getByRole("button", { name: /✨ AI/ }).click(); // ADR-0042 D2: the AI-app section is on top of the one sheet (no 協働 tab)
-}
-
-test("#689: the setup fold starts open when never connected, folds on click, and the fold is remembered", async ({ page }) => {
+test("#952: one section at a time; the connect step is one move, and help appears only after つなぐ", async ({ page }) => {
   await page.goto("/");
   await seedDeck(page);
-  await openCollab(page);
-  const toggle = page.getByTestId("collab-setup-toggle");
-  await expect(toggle).toHaveText(/[▸▾]\s*接続の設定$/);
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  await expect(page.locator(PICKER)).toBeVisible();
-  await expect(page.getByRole("button", { name: /^接続を確認$/ })).toBeVisible();
+  await openPanel(page);
+  const picker = page.getByTestId("connect-targets");
+  await expect(page.getByText(/編集対象:/)).toBeVisible();
+  await expect(picker).toHaveCount(0);
 
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await expect(page.locator(PICKER)).toHaveCount(0);
+  await page.getByTestId("ai-noapp-toggle").click();
+  await expect(picker).toBeVisible();
+  await expect(page.getByText(/編集対象:/)).toHaveCount(0);
+  await expect(page.getByTestId("ai-hub").locator("button:visible")).toHaveCount(7); // 4 apps, つなぐ, AI アプリなし, ×
+  expect((await picker.boundingBox())!.width).toBeLessThanOrEqual(520); // no window-wide bars
+
+  // Keyboard only: choose an app, then つなぐ.
+  await picker.getByRole("button", { name: "Claude" }).first().focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter"); // GitHub Copilot
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "GitHub Copilot とつなぐ" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "接続を確認" })).toBeVisible();
 
   await page.reload();
-  await openCollab(page);
-  await expect(page.getByTestId("collab-setup-toggle")).toHaveAttribute("aria-expanded", "false");
-  await expect(page.locator(PICKER)).toHaveCount(0);
-
-  await page.getByTestId("collab-setup-toggle").click();
-  await expect(page.locator(PICKER)).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem("slidecraft_collab_setup_folded"))).toBeNull();
+  await openPanel(page); // the folded in-app AI is remembered
+  await expect(page.getByRole("button", { name: "接続を確認" })).toBeVisible();
+  await expect(page.getByTestId("collab-details-toggle")).toBeVisible();
 });

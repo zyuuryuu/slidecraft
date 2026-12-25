@@ -1,8 +1,8 @@
 /**
  * SettingsMenu.tsx — the ⚙ button at the right end of the top bar (#614). The top bar holds only the
  * DOCUMENT's operations (undo/redo · file · draft · master · AI); the APP's settings live here:
- * language (JA/EN), color theme (Dark/Light/Modern), help (the docs site) and the AI connection settings
- * (the same popover the AI dock's status pill opens). The toggles are the existing LanguageToggle /
+ * language (JA/EN), color theme (Dark/Light/Modern) and help (the docs site). The AI connection settings are NOT
+ * here (#950): their entry is the ✨ AI panel (ADR-0042 — one entry per thing). The toggles are the existing LanguageToggle /
  * ThemeToggle, re-homed unchanged — behaviour and persistence are theirs.
  * #724: the menu is the shadcn DropdownMenu (Base UI). An item closes the menu itself; the two toggle rows are
  * not items (arrow keys skip them, Tab reaches them) — choosing a language / theme keeps the menu open.
@@ -20,12 +20,10 @@ import { BAR_HOVER } from "./bar-button";
 interface SettingsPanelProps {
   /** Help → docs site (issue #114). Omit → no help entry. */
   onHelp?: () => void;
-  /** Open the AI dock with its connection settings. Omit → no AI entry. */
-  onAiSettings?: () => void;
 }
 
 /** The menu body (rendered inside the DropdownMenu; on its own it needs a `DropdownMenu` root around it). */
-export function SettingsPanel({ onHelp, onAiSettings }: SettingsPanelProps) {
+export function SettingsPanel({ onHelp }: SettingsPanelProps) {
   const { t } = useTranslation();
   const row = "flex items-center justify-between gap-3 px-2.5 py-1.5";
   return (
@@ -42,18 +40,11 @@ export function SettingsPanel({ onHelp, onAiSettings }: SettingsPanelProps) {
           <ThemeToggle />
         </div>
       </BarMenuSection>
-      {(onHelp || onAiSettings) && (
-        <BarMenuSection label={t("settings.aiHelpSection")} first={false}>
-          {onAiSettings && (
-            <BarMenuItem onClick={() => onAiSettings()}>
-              ✨ {t("menu.opensDialog", { title: t("aiSettings.title") })}
-            </BarMenuItem>
-          )}
-          {onHelp && (
-            <BarMenuItem onClick={() => onHelp()} title={t("toolbar.help")}>
-              ? {t("settings.help")}
-            </BarMenuItem>
-          )}
+      {onHelp && (
+        <BarMenuSection label={t("settings.helpSection")} first={false}>
+          <BarMenuItem onClick={() => onHelp()} title={t("toolbar.help")}>
+            ? {t("settings.help")}
+          </BarMenuItem>
         </BarMenuSection>
       )}
     </>
