@@ -32,6 +32,7 @@ import { pickBinaryFile, confirmDialog, runningInTauri } from "./ipc/commands";
 import { takePendingOpenPaths, onOpenFileRequested } from "./ipc/file-open";
 import { openDocs } from "./ipc/docs";
 import { describeRepairPlan, describeAugmentPlan } from "./components/apply-template";
+import { planTemplateAugmentation } from "./components/augment-offer";
 import type { AugmentPlan } from "./engine/layout-augment-plan";
 import type { IntakeResult, IntakeBusy } from "./components/IntakeSummaryBar";
 import NoticeSlot from "./components/NoticeSlot";
@@ -482,6 +483,7 @@ export default function App() {
           onJump={(i) => selectSlide(i)}
           onFixDeterministic={(issue) => handleVisualizeSlide(issue.slideIndex)}
           onAiFix={handleAiFix}
+          onAugment={editLocked || adjust.session || !templateData ? undefined : () => void handleAugmentMaster(planTemplateAugmentation(templateData))}
         />
         <div className="flex-1 flex min-h-0">
           {/* Slides | (Editor | Preview) — BOTH dividers draggable via a nested ResizableSplit, so the

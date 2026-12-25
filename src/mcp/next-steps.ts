@@ -11,13 +11,13 @@ import type { DeckIssue } from "../engine/deck-diagnostics";
 
 export interface NextStepHint {
   slideIndex: number;
-  tool: "split_overflowing_slides" | "convert_bullets_to_table" | "get_slide_fix_request" | "adjust_template";
+  tool: "split_overflowing_slides" | "convert_bullets_to_table" | "get_slide_fix_request" | "adjust_template" | "augment_template";
   reason: string;
   args?: { index: number } | { recipe: string };
 }
 
 /** Pure diagnostics → hints. Precedence per issue: overflow (split lever) → split (a deck-wide lever,
- *  emitted once); key-value (visualize lever, no split) → convert_bullets_to_table(index); long-bullets
+ *  emitted once); content that a synthesized layout would hold (augment) → augment_template (once); key-value (visualize lever, no split) → convert_bullets_to_table(index); long-bullets
  *  / missing-title (condense / title) → get_slide_fix_request(index). */
 export function nextStepHints(issues: DeckIssue[], scaleRecipe?: string): NextStepHint[] {
   const hints: NextStepHint[] = [];
@@ -27,6 +27,8 @@ export function nextStepHints(issues: DeckIssue[], scaleRecipe?: string): NextSt
     // ABSOLUTE recipe (the doc's previous body factor × the suggested one — adjust_template rebuilds from the source).
     if (iss.id === "overflow-scale-hint") {
       if (scaleRecipe) hints.push({ slideIndex: iss.slideIndex, tool: "adjust_template", reason: iss.message, args: { recipe: scaleRecipe } });
+    } else if (iss.levers.includes("augment")) { // #972: a template-wide lever, emitted once
+      if (!hints.some((h) => h.tool === "augment_template")) hints.push({ slideIndex: iss.slideIndex, tool: "augment_template", reason: iss.message });
     } else if (iss.levers.includes("split")) {
       if (!splitEmitted) {
         hints.push({ slideIndex: iss.slideIndex, tool: "split_overflowing_slides", reason: iss.message });

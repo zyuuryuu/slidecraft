@@ -31,7 +31,7 @@ import { diagramNodeShrink, diagramNodeShrinkMessage, parseDiagramYaml, diagramI
 import { fitTitle, slideRoleContent } from "./title-fit";
 import { kpiValueOverflows } from "./kpi-overflow";
 import { bodyBoxOverflows } from "./body-box-fit";
-import { columnAugmentHint } from "./layout-augment-plan";
+import { augmentFixFor, columnAugmentHint } from "./layout-augment-plan";
 import { rescueMessage } from "./field-rescue";
 import { FIGURE_KIND_LABEL } from "./slide-figures";
 import { markerLayoutMissingHint } from "./slide-marker-hint";
@@ -41,7 +41,7 @@ import { planLayoutBlock, issueRule } from "./layout-block-paint";
 import { diagramFontsFor } from "./diagram-fonts";
 import { slideMarkLayers, markProblems } from "./figure-marks-layout";
 
-export type Lever = "split" | "condense" | "visualize" | "title" | "polish";
+export type Lever = "split" | "condense" | "visualize" | "title" | "polish" | "augment";
 
 export { REVIEW_RULES, type ReviewRuleId, type ReviewRule } from "./review-rules"; // registry split out for R1 (#593)
 
@@ -194,12 +194,14 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
       // #397/#398: a field row with no slot gets its own message naming the row. #597: a row drawn at its
       // fixed fallback (plan.rescued, the SAME plan export draws from) is an info instead of a warn.
       const rescued = new Set((plan.rescued ?? []).map((r) => r.content));
-      const add = (id: ReviewRuleId, message: string) => issues.push({ slideIndex: i, title: slideTitle(slide), id, level: RULE_LEVEL[id], message, levers: [] });
+      const add = (id: ReviewRuleId, message: string, levers: Lever[] = []) => issues.push({ slideIndex: i, title: slideTitle(slide), id, level: RULE_LEVEL[id], message, levers });
       const lost = plan.unbound.filter((u) => !rescued.has(u.content));
       const rows = lost.filter((u) => isFieldIdx(u.idx));
       const others = lost.filter((u) => !isFieldIdx(u.idx));
       // #97: name WHAT vanishes (head of the first unbound item), not just how many.
-      if (others.length > 0) add("unbound-content", `内容 ${others.length} 件（先頭「${contentHead(others[0].content)}」）がこのレイアウト（${layout.name}）に入りません（未束縛・出力時に消えます）`);
+      // #972: when 「テンプレートを強化」 adds a layout that holds them all, say so (only body cells: it adds no other box).
+      const fix = others.length > 0 && others.every((u) => /^[1-9]$/.test(u.idx)) ? augmentFixFor(slide, i, deck.slides.length, catalog, layouts) : undefined;
+      if (others.length > 0) add("unbound-content", `内容 ${others.length} 件（先頭「${contentHead(others[0].content)}」）がこのレイアウト（${layout.name}）に入りません（未束縛・出力時に消えます）${fix ? `。「テンプレートを強化」で ${fix}のレイアウトを追加すると入ります` : ""}`, fix ? ["augment"] : []);
       if (rows.length > 0) add("unbound-content", `${rows.map((u) => `${fieldRowName(u.idx as FieldKind)}:`).join(" / ")} 行の置き場（専用枠）がこのレイアウト（${layout.name}）にありません（出力時に消えます）。本文に書くか、枠のあるテンプレートを使ってください`);
       for (const r of plan.rescued ?? []) add("field-row-rescued", rescueMessage(r, layout.name));
 

@@ -28,6 +28,7 @@ import { parseDiagramYaml } from "./diagram-node-shrink";
 import { computeLayout } from "./layout-engine";
 import { balancedLayout } from "./body-balance";
 import { withShapeXfrm } from "./ooxml-geom";
+import { withTakeawayBand } from "./takeaway-band";
 
 const EMU_PER_IN = 914400;
 const INSET_IN = 0.1; // measureLines' box inset (top + bottom)
@@ -113,13 +114,15 @@ const emu = (b: { x: number; y: number; w: number; h: number }) => ({
 });
 
 /** The layout as this slide draws it: for an arranged slide, its body narrowed to the text box plus a
- *  figure-only body region for the visual; otherwise the SAME object (byte-identical). */
-export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders">>(slide: SlideIR, layout: L): L;
-export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders">>(slide: SlideIR, layout: L | undefined): L | undefined;
-export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders">>(slide: SlideIR, layout: L | undefined): L | undefined {
+ *  figure-only body region for the visual; a visual-only slide whose Takeaway has no slot makes room for it
+ *  (takeaway-band); otherwise the SAME object (byte-identical). */
+export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">>(slide: SlideIR, layout: L): L;
+export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">>(slide: SlideIR, layout: L | undefined): L | undefined;
+export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">>(slide: SlideIR, layout: L | undefined): L | undefined {
   const a = layout && slideArrangement(slide, layout);
   if (!layout) return layout;
-  if (!a) return balancedLayout(slide, layout); // #977: 文字だけのスライドの本文を中央寄りに
+  // #973: a visual-only slide's Takeaway / #977: 文字だけのスライドの本文を中央寄りに（図の有無で分かれ、両方は掛からない）
+  if (!a) return balancedLayout(slide, withTakeawayBand(slide, layout));
   const text: PlaceholderInfo = { ...a.body, style: { ...a.body.style, ...a.text }, shapeXml: withShapeXfrm(a.body.shapeXml, emu(a.text)) };
   // A longer idx sorts after the body (sortByIdx: length first), so the visual's ordinal 2 lands here.
   const taken = new Set(layout.placeholders.map((p) => p.idx));
