@@ -17,8 +17,6 @@ import i18n from "../src/i18n"; // init side-effect → useTranslation interpola
 import ja from "../src/i18n/locales/ja.json";
 import en from "../src/i18n/locales/en.json";
 import LlmAssist from "../src/components/LlmAssist";
-import { SettingsPanel } from "../src/components/SettingsMenu";
-import { DropdownMenu } from "../src/components/ui/dropdown-menu";
 import { computeConnection, type ConnectionStatus } from "../src/components/ai-generation-types";
 import {
   AI_SETTINGS_FOLDED_KEY, loadSettingsFolded, saveSettingsFolded, initialSettingsOpen,
@@ -209,27 +207,13 @@ describe("#669-3 「畳んだ」の記憶（localStorage の単一フラグ・�
   });
 });
 
-describe("#669-2 ⚙ の「AI 接続設定」項目に「…」を戻す（呼び名のキーは aiSettings.title のまま）", () => {
+describe("#669-2 ダイアログを開く項目の印「…」（⚙ の「AI 接続設定…」は #950 で外した）", () => {
   it("包みキー menu.opensDialog は ja/en とも「{{title}}…」", () => {
     expect(ja.menu.opensDialog).toBe("{{title}}…");
     expect(en.menu.opensDialog).toBe("{{title}}…");
   });
 
-  it("⚙ メニューの項目は「AI 接続設定…」（ja）／「AI connection settings…」（en）", async () => {
-    // useTheme（ThemeToggle）は <html data-theme> を読む — node 環境にその 1 属性だけ渡す（先例 toolbar-settings-614）。
-    vi.stubGlobal("document", { documentElement: { getAttribute: () => "dark", setAttribute: noop } });
-    const panel = () => renderToStaticMarkup(<DropdownMenu><SettingsPanel onAiSettings={noop} /></DropdownMenu>); // #724: menu body → Root
-    expect(panel()).toContain("✨ AI 接続設定…");
-    await i18n.changeLanguage("en");
-    try {
-      expect(panel()).toContain("✨ AI connection settings…");
-    } finally {
-      await i18n.changeLanguage("ja");
-    }
-  });
-
-  it("呼び名は aiSettings.title を引き、「…」を辞書の呼び名に焼き込まない", () => {
-    expect(src("components/SettingsMenu.tsx")).toMatch(/t\("menu\.opensDialog", \{ title: t\("aiSettings\.title"\) \}\)/);
+  it("呼び名の辞書（aiSettings.title）に「…」を焼き込まない", () => {
     expect(ja.aiSettings.title).toBe("AI 接続設定");
     expect(en.aiSettings.title).toBe("AI connection settings");
   });
