@@ -4,7 +4,7 @@
  *  1. 未接続 → 接続先を選んで主ボタン 1 つで登録（#823 の CollabPanel／ConnectTargetPicker をそのまま使う）。
  *  2. 接続済みで待機 → AI アプリでの頼み方・伝わっている選択・依頼メモ（AiAppAsks）。
  *  3. AI が作業した後 → 変更の一覧（AiChangeList・1 件ずつ戻す）。
- * 下に畳んで「AI アプリなしで使う」＝アプリ内 AI（AiPanel・children）。新しい機能はアプリ内 AI に足さない（D1）。
+ * 下の「AI アプリなしで使う」＝アプリ内 AI（AiPanel・children）。開くと上の欄と入れ替わる（2 つの画面を同時に出さない・#952）。新しい機能はアプリ内 AI に足さない（D1）。
  * 上部バーのボタン数は変えない（ADR-0039 の UX 予算）。高さはドラッグで変えられる（以前のドックと同じ記憶キー）。
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -27,6 +27,8 @@ const readFlag = (k: string): boolean | null => {
   }
 };
 
+export interface AiHubRequest { section: "inApp" | "aiApp"; ts: number }
+
 export interface AiHubProps {
   onClose: () => void;
   collab: ReturnType<typeof useCollab>;
@@ -39,30 +41,34 @@ export interface AiHubProps {
   /** The host lists (App reads them once — the thumbnail list shares the memos). */
   lists: AiHostLists;
   onJump: (index: number) => void;
-  /** Changes when something asks for the in-app AI (ReviewBar「✨直す」・AI 接続設定) → open its fold. */
-  assistKey?: string;
+  /** Something asked for one of the two sections (ReviewBar「✨直す」→ in-app AI, a memo badge → AI app). */
+  request?: AiHubRequest;
   /** The in-app AI (AiPanel). */
   children: ReactNode;
 }
 
-export default function AiHub({ onClose, collab, follow, pendingApprovals, hostDocId, activeSlide, selected, lists, onJump, assistKey, children }: AiHubProps) {
+export default function AiHub({ onClose, collab, follow, pendingApprovals, hostDocId, activeSlide, selected, lists, onJump, request, children }: AiHubProps) {
   const { t } = useTranslation();
   const face = hubFace({ available: collab.available, aiConnected: !!collab.aiActive, everAllowed: (collab.grants?.length ?? 0) > 0, changes: lists.changes });
-  const [noAppOpen, setNoAppOpenState] = useState<boolean>(() => readFlag(NOAPP_KEY) ?? !collab.available);
+  // The in-app AI replaces the AI-app section, so a remembered 「開いた」 must not hide the asks / the AI's changes from
+  // someone who has connected an app: it applies only until then. null = the user has not chosen in this opening.
+  const [remembered] = useState<boolean>(() => readFlag(NOAPP_KEY) ?? !collab.available);
+  const [noAppPick, setNoAppPick] = useState<boolean | null>(request ? request.section === "inApp" : null);
+  const noAppOpen = noAppPick ?? (remembered && (face === "connect" || face === "unavailable"));
   const setNoAppOpen = useCallback((v: boolean) => {
-    setNoAppOpenState(v);
+    setNoAppPick(v);
     try {
       localStorage.setItem(NOAPP_KEY, v ? "1" : "0");
     } catch {
       /* ignore */
     }
   }, []);
-  // A request for the in-app AI (ReviewBar「✨直す」, the ⚙ AI 接続設定) opens its fold — the "adjust state on a prop
-  // change" pattern (during render, not an effect). Not persisted: the remembered fold stays the user's own choice.
-  const [prevAssist, setPrevAssist] = useState(assistKey);
-  if (assistKey !== prevAssist) {
-    setPrevAssist(assistKey);
-    setNoAppOpenState(true);
+  // A request switches the section — the "adjust state on a prop change" pattern (during render, not an effect). Not
+  // persisted: the remembered fold stays the user's own choice.
+  const [prevRequest, setPrevRequest] = useState(request);
+  if (request !== prevRequest) {
+    setPrevRequest(request);
+    if (request) setNoAppPick(request.section === "inApp");
   }
 
   const [panelH, setPanelH] = useState(() => {
@@ -111,7 +117,9 @@ export default function AiHub({ onClose, collab, follow, pendingApprovals, hostD
         </button>
       </div>
 
-      <div className={`${noAppOpen ? "max-h-[45%] shrink-0" : "flex-1"} min-h-0 overflow-auto`}>
+      {!noAppOpen && (
+      <div className="flex-1 min-h-0 overflow-auto">
+      <div className={`mx-auto w-full ${face === "changes" ? "max-w-[720px]" : "max-w-[520px]"}`}>
         <CollabPanel
           embedded
           onClose={onClose}
@@ -128,25 +136,28 @@ export default function AiHub({ onClose, collab, follow, pendingApprovals, hostD
           grantsRead={collab.grantsRead}
           onRevoke={(k) => void collab.revoke(k)}
           pendingCount={pendingApprovals}
-        />
-        {(face === "ready" || face === "changes") && (
-          <div className="px-3 pb-3 space-y-3">
-            {lists.error && <p role="alert" className="text-[11px] text-amber-300/80">{t("aiHub.listError", { reason: lists.error })}</p>}
-            {face === "changes" && <AiChangeList lists={lists} followAi={follow.enabled} onFollowAiChange={follow.setEnabled} onJump={onJump} />}
-            <AiAppAsks lists={lists} hostDocId={hostDocId} activeSlide={activeSlide} selected={selected} compact={face === "changes"} />
-          </div>
-        )}
+        >
+          {(face === "ready" || face === "changes") && (
+            <div className="space-y-3">
+              {lists.error && <p role="alert" className="text-[11px] text-amber-300/80">{t("aiHub.listError", { reason: lists.error })}</p>}
+              {face === "changes" && <AiChangeList lists={lists} followAi={follow.enabled} onFollowAiChange={follow.setEnabled} onJump={onJump} />}
+              <AiAppAsks lists={lists} hostDocId={hostDocId} activeSlide={activeSlide} selected={selected} compact={face === "changes"} />
+            </div>
+          )}
+        </CollabPanel>
       </div>
+      </div>
+      )}
 
       <button
         onClick={() => setNoAppOpen(!noAppOpen)}
         aria-expanded={noAppOpen}
         data-testid="ai-noapp-toggle"
-        className="shrink-0 flex items-center gap-1.5 px-3 py-1 border-t border-edge text-[11px] text-muted hover:text-fg bg-canvas"
+        className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 border-t border-edge text-[11px] text-muted hover:text-fg bg-canvas"
       >
         <span>{noAppOpen ? "▾" : "▸"}</span>
         <span>{t("aiHub.noAppTitle")}</span>
-        <span className="text-dim truncate">{t("aiHub.noAppHint")}</span>
+        <span className="text-dim truncate">{t(noAppOpen ? "aiHub.noAppBack" : "aiHub.noAppHint")}</span>
       </button>
       {noAppOpen && children}
     </div>

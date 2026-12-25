@@ -59,7 +59,7 @@ export default function LlmAssist({ isOpen, onClose, onImportResult, templateHin
     setShowSettings(next);
     saveSettingsFolded(rememberFold(loadSettingsFolded(), next, ai.connection));
   };
-  // #743: the connection changed without the toggle (fixed via ⚙ → AI 接続設定… or the status pill) — rememberFold
+  // #743: the connection changed without the toggle (fixed via the ✨ AI panel's status pill) — rememberFold
   // decides (an ok connection clears the remembered fold), so a later breakage opens the settings again.
   const { ok, needsUserAction } = ai.connection; // read as primitives: ai.connection is a fresh object each render
   useEffect(() => {

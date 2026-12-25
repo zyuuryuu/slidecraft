@@ -10,7 +10,7 @@ import DocTabs from "./components/DocTabs";
 import StatusBar from "./components/StatusBar";
 import LlmAssistDialog from "./components/LlmAssistDialog";
 import AiPanel from "./components/AiPanel";
-import AiHub from "./components/AiHub";
+import AiHub, { type AiHubRequest } from "./components/AiHub";
 import { useAiHostLists } from "./components/useAiHostLists";
 import { memoBadges } from "./components/ai-hub-view";
 import CollabApprovalDialog from "./components/CollabApprovalDialog";
@@ -399,10 +399,12 @@ export default function App() {
   // prompt pre-filled, so the human sees/edits the instruction before generating. `ts`
   // re-seeds even when the same issue is clicked twice.
   const [aiSeed, setAiSeed] = useState<{ prompt: string; ts: number } | undefined>(undefined);
-  const [aiSettingsTs, setAiSettingsTs] = useState<number | undefined>(undefined); // ⚙ → AI 接続設定 (#614)
+  // Which half of the ✨ panel to show (✨直す → in-app AI, a memo badge → the AI-app section); gone once the panel closes.
+  const [aiRequest, setAiRequest] = useState<AiHubRequest | undefined>(undefined);
   const handleAiFix = (slideIndex: number, prompt: string) => {
     selectSlide(slideIndex);
     setShowAiPanel(true);
+    setAiRequest({ section: "inApp", ts: Date.now() });
     setAiSeed({ prompt, ts: Date.now() });
   };
 
@@ -427,7 +429,7 @@ export default function App() {
           onExportHtml={handleExportHtml} onExportPdf={handleExportPdf} onExportPng={handleExportPng}
           onSaveProject={handleSaveProject}
           onOpenProject={handleOpenProject /* #774: opens a NEW tab — never the host doc */}
-          onAiAssist={() => setShowAiPanel((v) => !v)}
+          onAiAssist={() => { setShowAiPanel((v) => !v); setAiRequest(undefined); }}
           aiRunning={ai.tasks.filter((t) => t.status === "running").length}
           aiCollabActive={collaborating}
           generating={generating}
@@ -437,7 +439,6 @@ export default function App() {
           canUndo={editLocked ? true : canUndo}
           canRedo={editLocked ? true : canRedo}
           onHelp={handleHelp}
-          onAiSettings={() => { setShowAiPanel(true); setAiSettingsTs(Date.now()); }}
           onDraft={handleEnterImport}
           draftGate={draftGate}
           master={
@@ -519,7 +520,7 @@ export default function App() {
                 <div className="flex-1 min-h-0 bg-void">
                   <SlideList deck={displayDeck} template={templateData} activeIndex={activeSlide} selected={selected} onSelect={selectSlide}
                     onDelete={handleDeleteSlide} onDuplicate={handleDuplicateSlide} onMove={handleMoveSlide} disabled={editLocked} flash={follow.flash}
-                    memos={slideMemos} onOpenMemo={(i) => { selectSlide(i); setShowAiPanel(true); }}
+                    memos={slideMemos} onOpenMemo={(i) => { selectSlide(i); setShowAiPanel(true); setAiRequest({ section: "aiApp", ts: Date.now() }); }}
                     memoDocId={collab.status === "connected" ? collabTabs.activeHostDocId : undefined} onAddMemo={aiLists.addMemo} />
                 </div>
               </>
@@ -577,9 +578,9 @@ export default function App() {
           />
         </div>
         {showAiPanel && (
-          <AiHub onClose={() => setShowAiPanel(false)} collab={collab} follow={follow} pendingApprovals={pendingApprovals} hostDocId={collabTabs.activeHostDocId}
+          <AiHub onClose={() => { setShowAiPanel(false); setAiRequest(undefined); }} collab={collab} follow={follow} pendingApprovals={pendingApprovals} hostDocId={collabTabs.activeHostDocId}
             activeSlide={activeSlide} selected={selected ?? new Set([activeSlide])} lists={aiLists} onJump={(i) => { setActiveSlide(i); setSelected(new Set([i])); }}
-            assistKey={`${aiSeed?.ts ?? ""}/${aiSettingsTs ?? ""}`}>
+            request={aiRequest}>
           <AiPanel
             currentSlideMd={currentSlideMd}
             currentSlideFields={currentSlideFields}
@@ -591,7 +592,6 @@ export default function App() {
             onBatchEdit={editLocked ? undefined : (instruction) => refine.runBatchEdit([...(selected ?? [])].sort((a, b) => a - b), instruction)}
             batchRunning={refine.refining}
             seed={aiSeed}
-            openSettingsTs={aiSettingsTs} onSettingsOpened={() => setAiSettingsTs(undefined)}
             ai={ai}
             onOpenDraft={handleEnterImport} draftGate={draftGate}
           />

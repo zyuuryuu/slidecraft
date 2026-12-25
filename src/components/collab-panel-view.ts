@@ -4,15 +4,12 @@
  *
  *  - 一度つないだか（collabEverConnected）: 協働中（＝編集ロック中。判定は collab-lock.ts の collabEditLocked だけ・
  *    R8）か、許可したクライアントが 1 つ以上ある。許可はキーチェーンに残る（#727）ので、起動し直しても「つないだ後」。
- *  - 下の層を開くか・「畳んだ」の記憶: AI 生成ダイアログの接続設定（ai-settings-fold.ts・#669／#743）と同じ規則を
- *    そのまま使う。「つないだ」＝使える（ok）、「まだつないでいない」＝利用者の操作が要る、に当てる。
- *    記憶も同じ単一フラグの仕組み（loadFolded／saveFolded）でキーだけ別にする。
+ *  - 下の層（#952）: つないだことが無ければ接続先の選択をそのまま見せ、つないだ後は「…」から開いたときだけ。
+ *    「つなぐ」を押したかの記憶は ai-settings-fold.ts の単一フラグ（loadFolded／saveFolded）をキーだけ別にして使う。
  *  - 状態行の文言（collabStatusView）: どの辞書キーを出すかをここだけで決める。
  */
 import type { CollabStatus } from "../ipc/collab-projection";
-import { foldOpenAtStart, loadFolded, nextFoldMemory, saveFolded } from "./ai-settings-fold";
-
-export const COLLAB_SETUP_FOLDED_KEY = "slidecraft_collab_setup_folded";
+import { loadFolded, saveFolded } from "./ai-settings-fold";
 
 export function collabEverConnected(s: { locked: boolean; grants: readonly unknown[] | undefined }): boolean {
   return s.locked || (s.grants?.length ?? 0) > 0;
@@ -31,17 +28,11 @@ export function collabGrantsRead(s: { status: CollabStatus; grants: readonly unk
   return s.grants !== undefined || s.status === "error";
 }
 
-/** 規則は ai-settings-fold.ts だけが持つ（R8）。「つないだ」＝resolved、「まだつないでいない」＝pending に当てる。 */
-export function initialSetupOpen(everConnected: boolean, folded: boolean): boolean {
-  return foldOpenAtStart(!everConnected, folded);
-}
-
-export function rememberSetupFold(prev: boolean, nextOpen: boolean | null, everConnected: boolean): boolean {
-  return nextFoldMemory(prev, nextOpen, everConnected, !everConnected);
-}
-
-export const loadSetupFolded = (): boolean => loadFolded(COLLAB_SETUP_FOLDED_KEY);
-export const saveSetupFolded = (folded: boolean): void => saveFolded(COLLAB_SETUP_FOLDED_KEY, folded);
+/** 「つなぐ」を一度でも押したか（#952）。押す前は「接続先を選ぶ → つなぐ」だけを見せ、押した後（起動し直しても）は
+ *  接続を確認・詳細（手で登録）・停止も出す。 */
+export const CONNECT_TRIED_KEY = "slidecraft_connect_tried";
+export const loadConnectTried = (): boolean => loadFolded(CONNECT_TRIED_KEY);
+export const saveConnectTried = (): void => saveFolded(CONNECT_TRIED_KEY, true);
 
 export type StatusKey = "statusCollaborating" | "waitingForAi" | "statusConnecting" | "statusError" | "statusDisconnected";
 

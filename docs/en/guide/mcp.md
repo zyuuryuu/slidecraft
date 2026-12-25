@@ -84,16 +84,16 @@ Building from source requires Node.js 20+ (see "Running from source" in [Install
 
 ## Connecting from an Agent
 
-**The easiest way is to register from the GUI.** Open **Collab** in ✨ AI, pick your app under "Which AI app do you use?" (Claude / GitHub Copilot / VS Code + Copilot / Cursor (Grok Build)), and press the one main button.
+**The easiest way is to register from the GUI.** Open ✨ AI, pick your app under "Which AI app do you use?" (Claude / GitHub Copilot / VS Code + Copilot / Cursor (Grok Build)), and press **Connect …**.
 
-| App | Main button | What happens |
+| App | Button | What happens |
 | --- | --- | --- |
-| Claude | Register in Claude Code / Claude Desktop `.mcpb` | Claude Code: shows the exact command, then runs `claude mcp add` (copies the command when `claude` is not found). Claude Desktop: downloads the `.mcpb`. The default is Claude Code when `claude` is found, otherwise Claude Desktop (macOS, Windows) |
-| GitHub Copilot | Copy the command | Run `copilot mcp add …` in a terminal |
-| VS Code + Copilot | Copy the settings | Paste into `~/.copilot/mcp-config.json` (Copilot in VS Code and Copilot CLI read the same file) |
-| Cursor (Grok Build) | Add to Cursor | Opens Cursor's install link; Cursor asks you and registers it. If it cannot open, you can copy `mcp.json` |
+| Claude | Connect Claude Code / Connect Claude Desktop | Claude Code: shows the exact command, then runs `claude mcp add` (copies the command when `claude` is not found). Claude Desktop: downloads the `.mcpb`. The default is Claude Code when `claude` is found, otherwise Claude Desktop (macOS, Windows); you can switch to the other one after pressing the button |
+| GitHub Copilot | Connect GitHub Copilot | Copies the command. Run `copilot mcp add …` in a terminal |
+| VS Code + Copilot | Connect VS Code + Copilot | Copies the settings. Paste into `~/.copilot/mcp-config.json` (Copilot in VS Code and Copilot CLI read the same file) |
+| Cursor (Grok Build) | Connect Cursor (Grok Build) | Opens Cursor's install link; Cursor asks you and registers it. If it cannot open, you can copy `mcp.json` |
 
-**Check connection** tells you whether the registration works. The raw strings for manual setup (commands, JSON), direct HTTP, and the list of allowed clients are folded under **Details**.
+**Check connection**, shown after you press the button, tells you whether the registration works. The raw strings for manual setup (commands, JSON), direct HTTP, and the list of allowed clients are folded under **Details**. Once connected, **Connection setup** and **Stop** are in the "…" menu next to the connection status.
 
 Below are examples for registering by hand (**packaged version (A, recommended)**). On macOS with brew installed, `slidecraft-mcp` works as-is.
 
