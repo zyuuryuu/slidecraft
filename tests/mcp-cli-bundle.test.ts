@@ -222,7 +222,9 @@ const MAX_CJK_SLIDE_HTML_CHARS = 1_048_576;
 // 機能追加として 13,600,000 へ上げる（elkjs 級の無言の +4MB は引き続き赤になる）。
 // #908（ADR-0045 D3）: 入口が MCP 2026-07-28 も受ける（serveStdio・subscriptions/listen の配送・新版の HTTP 転送）
 // ことで cli.cjs が約 +27KB（13,577,842 → 13,605,172 B）になり上限を越えたため、意図した機能追加として 13,700,000 へ上げる。
-const MAX_NODE_BUNDLE_BYTES = 13_700_000;
+// v0.6.0 前の UI 確認の修正: 直前の main は 13,695,815 B で余裕が 4KB しか無く、#977（本文の行間・縦位置）の約 +5.7KB で
+// 13,701,489 B になり上限を越えた。続く #975（手順の矢印）の約 +1.2KB も含む意図した追加として 13,800,000 へ上げる。
+const MAX_NODE_BUNDLE_BYTES = 13_800_000;
 // A string only elkjs contains (its Java-transpiled package names); 362 occurrences when elkjs is inlined.
 const ELK_MARKER = "org.eclipse.elk";
 // mermaid 12.4 added two more lazily imported layouts, "grid" and "layered", as internal chunks
