@@ -49,7 +49,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, name: msi-held }
+          - { os: windows-latest, name: wizard-held, run: "wizard old.exe new.exe" }
+          - { os: windows-latest, name: silent-held, run: "silent old.exe new.exe" }
+          - { os: windows-latest, name: wizard-app-open, run: "wizard-app-open old.exe new.exe" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     steps:
@@ -62,15 +64,4 @@ jobs:
         shell: bash
         env: { GH_TOKEN: "${{ github.token }}" }
         run: gh run download 51964169706 -R "${{ github.repository }}" -n "trial-${{ runner.os }}" -D trial-out
-      - if: runner.os == 'Windows'
-        run: |
-          New-Item -Force -Path HKLM:\SOFTWARE\Policies\Microsoft\Windows\Installer | Out-Null
-          Set-ItemProperty HKLM:\SOFTWARE\Policies\Microsoft\Windows\Installer Logging voicewarmupx
-          node trial/scenario.mjs ${{ matrix.name }}
-      - if: always() && runner.os == 'Windows'
-        run: Get-ChildItem $env:TEMP\MSI*.LOG | ForEach-Object { "== $($_.Name)"; Select-String -Path $_.FullName -Pattern 'RESTART MANAGER|in use|InstallFiles|shut down|1603|3010|node.exe|completed successfully|failed' | Select-Object -First 40 | ForEach-Object { $_.Line } }
-      - if: runner.os == 'Linux'
-        run: xvfb-run -a dbus-run-session -- node trial/scenario.mjs ${{ matrix.name }}
-      - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: "report-${{ matrix.name }}", path: trial-report, retention-days: 7 }
+      - run: node trial/manual.mjs ${{ matrix.run }}
