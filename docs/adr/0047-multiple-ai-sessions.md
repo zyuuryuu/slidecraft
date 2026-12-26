@@ -31,8 +31,8 @@ main `5635dc2` の `host.cjs` に `cli.cjs` を 2 本つなぎ、GUI はブラ�
 | #1009 | `docId` を省いた AI の編集が、利用者がたまたま見ている別の資料を書き換える。AI が 1 つでも起きる |
 | #1010 | 共有していないタブを見ている間に AI が作った資料は、タブが出ない |
 | #1007 | AI アプリが許可の前に終了すると、許可したのに以後ずっと拒否される |
-| 未起票 | 同じ資料を 2 つの AI が触ると、片方がスライドを消した後、もう片方が古い番号のまま**別のスライドを上書きする** |
-| 未起票 | AI の `undo` は資料全体の履歴を 1 手戻すので、**別の AI の変更を取り消す** |
+| #1019 | 同じ資料を 2 つの AI が触ると、片方がスライドを消した後、もう片方が古い番号のまま**別のスライドを上書きする** |
+| #1019 | AI の `undo` は資料全体の履歴を 1 手戻すので、**別の AI の変更を取り消す** |
 
 ### 会話を見分けられるか
 
@@ -181,7 +181,7 @@ AI の呼び出しが `docId` を省いたとき:
 |---|---|---|
 | 0 | 案内の文言（#1006）。この ADR の合意を待たない | 返る文 |
 | 1. 取り違えと切断を止める | D1・D2・D6・D7、#1010 | アダプタ 2 本の結合テスト（両時代を同じ表で）・`docId` 省略で両資料の rev が不変・許可前の終了・ホストの起動し直し |
-| 2. 同じ資料と「誰が」 | D3・D4（#1011） | 番号のずれを再現するテスト・他者の変更を undo しない・まとまりが接続ごと・一覧に秘密が出ない |
+| 2. 同じ資料と「誰が」 | D3・D4（#1011・#1019） | 番号のずれを再現するテスト・他者の変更を undo しない・まとまりが接続ごと・一覧に秘密が出ない |
 | 3. 資料ごとの共有 | D5（#1012） | 編集と「終える」の競合で失われる変更が無い・終えた後にタブが編集できる・ほかの資料は続く・UX 予算 |
 
 段 1 の後に、オーナーの PC で Claude Desktop の会話 2 つを開いて実物を確かめる。
@@ -201,5 +201,5 @@ AI の呼び出しが `docId` を省いたとき:
 - [3] 別のチャットが同じセッションを使う報告: https://github.com/anthropics/claude-ai-mcp/issues/539
 - [4] Cursor が会話の id を外へ渡していない報告: https://forum.cursor.com/t/mcp-tool-calls-should-include-composerid-in-meta-to-enable-per-conversation-server-side-state/161268
 - [5] MCP 2026-07-28 版の公式ブログ: https://blog.modelcontextprotocol.io/posts/2026-07-28/
-- #1006・#1007・#1008・#1009・#1010・#1011・#1012
+- #1006・#1007・#1008・#1009・#1010・#1011・#1012・#1019
 - 触点: `src/mcp/host.ts`（`attachOwner`／`admitCallBy`／`/auth/*`）・`src/mcp/host-approval.ts`（`ApprovalBook`）・`src/mcp/host-core.ts`（`DocRegistry`／`undoDoc`）・`src/mcp/server.ts`（`entryOf`）・`src/mcp/adaptive-front.ts`・`src/mcp/host-changes.ts`・`src/ipc/collab-projection.ts`・`src/components/useCollab.ts`
