@@ -33,7 +33,7 @@ import { diagramFontsFor } from "../engine/diagram-fonts";
 import { figureBackdrop } from "../engine/figure-backdrop";
 import { isLayoutBlock } from "../engine/layout-block-parse";
 import { paintLayoutBlock } from "../engine/layout-block-paint";
-import { cjkClassForStyle, pageFontFamily, tableFontFamily } from "../engine/cjk-class";
+import { cjkClassForStyle, pageFontFamily, staticFontFamily, tableFontFamily } from "../engine/cjk-class";
 import { MERMAID_CONFIG } from "./mermaid";
 import { mermaidToDiagramSpec, diagramSpecToYaml } from "../engine/mermaid-to-diagram";
 import DiagramSvgOverlay from "./DiagramSvgOverlay";
@@ -412,9 +412,14 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
               color: `#${s.fontColor}`,
               fontWeight: s.bold ? "bold" : "normal",
               textAlign: s.align === "ctr" ? "center" : s.align === "r" ? "right" : "left",
-              overflow: "hidden",
+              fontFamily: staticFontFamily(st.flow, themeFonts),
+              // #987: like PowerPoint, text spills out of its box unless the shape says clip, and a one-line label stays
+              // one line. Flex, because an overflowing line ignores text-align: a right-aligned one must spill left.
+              overflow: st.flow?.clip ? "hidden" : "visible",
               lineHeight: 1.2,
-              whiteSpace: "pre-wrap",
+              ...(st.flow?.oneLine
+                ? { whiteSpace: "pre" as const, display: "flex", justifyContent: s.align === "ctr" ? "center" : s.align === "r" ? "flex-end" : "flex-start" }
+                : { whiteSpace: "pre-wrap" as const }),
             }}
           >
             {st.text}
