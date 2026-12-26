@@ -76,7 +76,7 @@ describe("#637 受け入れ基準: 出荷 3 本の章扉は書き出しでも章
 describe("#637 不変条件: SectionNav.1TitleList.Single を持つテンプレの出力は byte-identical（golden）", () => {
   const GOLDEN: Record<string, string> = {
     [resolve(SHIPPED_DIR, "エグゼクティブ_Executive_TemplateOnly.pptx")]:
-      "a7740a344bd29a4848f9a4ad3964d1f1338f2c1ec3d790821e7822b9977ae6aa", // #977 の本文の行間・縦位置で再記録。その前は #837 の作り直し＋面のグラデーション（2026-12-19）で再記録（章扉が SectionNav になる不変条件は下の 2 つ目の expect で引き続き検査）
+      "c9ca0ad73820688883a592c25f44b3c10e243f7a8ed55cd18033fc4746370e25", // #977 の本文の行間・縦位置と #975 の手順の枠で再記録。その前は #837 の作り直し＋面のグラデーション（2026-12-19）で再記録（章扉が SectionNav になる不変条件は下の 2 つ目の expect で引き続き検査）
     [resolve(FIXTURE_DIR, "Midnight_Executive_30_TemplateOnly.pptx")]:
       "da337507a087049cd8f0bcc6036ab4b43a339d03673e794cc0569844d3f5d5f8",
   };
