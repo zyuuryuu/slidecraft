@@ -13,7 +13,6 @@
  */
 import type { StylePreset } from "./template-presets";
 import type { LayoutDecoDef } from "./template-layout-library";
-import { MASTER_BODY_PT } from "./template-writer";
 
 /** 表紙の右の面に並べる点（4 列 × 6 行・白）。 */
 const DOTS: LayoutDecoDef[] = Array.from({ length: 24 }, (_, i) => ({
@@ -75,8 +74,9 @@ export const TECHREPORT_PRESET: StylePreset = Object.freeze({
     "Quote.1Message.Single+1Attribution",
     "Title.1Title.Single+1Summary",
   ]),
-  density: Object.freeze({ bodyPt: MASTER_BODY_PT, marginIn: 0.8 }),
+  density: Object.freeze({ bodyPt: 16, marginIn: 0.8 }),
   flatContent: true,
+  roomyBody: true,
   chrome: "editorial",
   // 面のグラデーション（2026-12-19 オーナー依頼）。白から下へごく淡い青灰、青の面は上から下へ深く。
   surfaces: Object.freeze({

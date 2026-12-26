@@ -10,12 +10,12 @@
 import JSZip from "jszip";
 import {
   BUILTIN_LAYOUTS,
-  type LayoutDef,
-  type LayoutPhDef,
+  type LayoutDef, type LayoutPhDef,
   type PaletteKey,
-  type GradientDef,
+  type GradientDef, type BodySpacing,
 } from "./template-layout-library";
 import { gradFillXml } from "./template-gradient";
+import { roomyLstStyle, spacingXml } from "./template-spacing";
 import { BUILTIN_ROLE_DESCR_PREFIX } from "./template-catalog";
 import { nestedLevelFontSize, nestedLevelIndentPt } from "./nested-level-font";
 import { DEFAULT_EA_FONT } from "./font-stack";
@@ -109,7 +109,6 @@ const REL_NS = `xmlns="http://schemas.openxmlformats.org/package/2006/relationsh
 const REL_T = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
 // ── パーツ生成 ──
-
 function themeXml(spec: TemplateSpec): string {
   const c = spec.palette;
   const solid = (hex: string) => `<a:srgbClr val="${hex}"/>`;
@@ -173,12 +172,12 @@ const NESTED_BODY_LEVELS = [2, 3, 4, 5];
  * lvl1 の sz（centipoints）から導いた lvl2〜5 の `<a:lvlNpPr>`。master bodyStyle（`master`）は字下げと
  * 記号も書く（#577）。レイアウト枠の lstStyle は sz だけ書き、字下げ・記号は master から継承する。
  */
-function nestedLevelsXml(level1Sz: number, master = false): string {
+function nestedLevelsXml(level1Sz: number, master = false, spacing?: BodySpacing): string {
   return NESTED_BODY_LEVELS.map((n) => {
     const sz = Math.round(nestedLevelFontSize(level1Sz / 100, n - 1) * 100);
     return master
       ? `<a:lvl${n}pPr algn="l"${bodyIndentAttrs(n)}>${BODY_BULLET}<a:defRPr sz="${sz}"/></a:lvl${n}pPr>`
-      : `<a:lvl${n}pPr><a:defRPr sz="${sz}"/></a:lvl${n}pPr>`;
+      : `<a:lvl${n}pPr>${spacing ? spacingXml(spacing.line, spacing.paragraph / 2) : ""}<a:defRPr sz="${sz}"/></a:lvl${n}pPr>`;
   }).join("");
 }
 
@@ -240,7 +239,8 @@ function phLstStyle(ph: LayoutPhDef, spec: TemplateSpec): string {
   if (ph.align !== "l") pPrAttrs += ` algn="${ph.align}"`;
   // #574: 本文系の枠が lvl1 サイズを master から変えるなら、入れ子段もその枠の lvl1 から導いて書く。
   // 書かないと master の lvl2〜5（14pt 基準）を継承し、10〜12pt の枠では入れ子が親より大きくなる（#449 と同じ逆転）。
-  const nested = !isTitleType && sz !== base.sz ? nestedLevelsXml(sz) : "";
+  const nested = !isTitleType && sz !== base.sz ? nestedLevelsXml(sz, false, ph.spacing) : "";
+  if (ph.spacing) return roomyLstStyle(ph.spacing, pPrAttrs, `<a:defRPr${rPrAttrs}>${rPrChildren}</a:defRPr>`, nested);
   if (!rPrAttrs && !rPrChildren && !pPrAttrs) return `<a:lstStyle/>`; // nested は sz 差があるときだけ＝ここには来ない
   return `<a:lstStyle><a:defPPr${pPrAttrs}><a:defRPr${rPrAttrs}>${rPrChildren}</a:defRPr></a:defPPr>${nested}</a:lstStyle>`;
 }
@@ -256,8 +256,8 @@ function phShapeXml(ph: LayoutPhDef, spec: TemplateSpec, shapeId: number): strin
     `<p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr>` +
     `<p:nvPr><p:ph type="${ph.type}" idx="${ph.idx}"/></p:nvPr></p:nvSpPr>` +
     `<p:spPr><a:xfrm><a:off x="${EMU(ph.x)}" y="${EMU(ph.y)}"/><a:ext cx="${EMU(ph.w)}" cy="${EMU(ph.h)}"/></a:xfrm></p:spPr>` +
-    `<p:txBody><a:bodyPr wrap="square" anchor="t" anchorCtr="0"/>${phLstStyle(ph, spec)}` +
-    `<a:p><a:r><a:rPr lang="ja-JP"/><a:t> </a:t></a:r></a:p></p:txBody></p:sp>`;
+    `<p:txBody><a:bodyPr wrap="square" anchor="${ph.badge ? "ctr" : "t"}" anchorCtr="0"/>${phLstStyle(ph, spec)}` +
+    `<a:p><a:r><a:rPr lang="ja-JP"/><a:t>${ph.badge ?? " "}</a:t></a:r></a:p></p:txBody></p:sp>`;
 }
 
 function decoShapeXml(

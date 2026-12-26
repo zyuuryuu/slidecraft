@@ -51,7 +51,7 @@ export type AiSlideFix = (
 
 export interface RefineChange {
   slideIndex: number;
-  lever: Lever | "edit"; // "edit" = a freeform user instruction (multi-select batch)
+  lever: Exclude<Lever, "augment"> | "edit"; // "edit" = a freeform user instruction (multi-select batch)
   kind: "deterministic" | "ai";
   beforeMd: string;
   afterMd: string;

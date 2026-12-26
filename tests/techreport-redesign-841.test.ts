@@ -11,8 +11,12 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import JSZip from "jszip";
+import { parseMd } from "../src/engine/md-parser";
+import { loadTemplate } from "../src/engine/template-loader";
+import { buildCatalog } from "../src/engine/template-catalog";
+import { distillDeckReport } from "../src/engine/distill";
 import { TECHREPORT_PRESET } from "../src/engine/template-presets";
-import { createSession, newProject, getDiagnostics } from "../src/mcp/session";
+import { createSession, newProject, getDeck, getDiagnostics } from "../src/mcp/session";
 
 const ROOT = resolve(__dirname, "..");
 const SHIPPED = resolve(ROOT, "public/templates/slide/技術報告_スタンダード水色_TemplateOnly.pptx");
@@ -41,10 +45,16 @@ async function layoutNames(path: string): Promise<string[]> {
   return Promise.all(files.map(async (n) => /<p:cSld name="([^"]*)"/.exec(await zip.file(n)!.async("string"))![1]));
 }
 
+/** warn 以上の診断（`元のスライド番号:id`）。自動分割で増えたスライドは元のスライドとして数える（#977 で本文の枠に入る
+ *  行数が変わり、分割の枚数が旧版と違うため。番号のままだと後ろが全部ずれて比べられない）。 */
 async function warns(path: string, md: string): Promise<string[]> {
   const s = createSession();
-  await newProject(s, new Uint8Array(readFileSync(path)), md);
-  return getDiagnostics(s).issues.filter((i) => i.level !== "info" && i.id !== "touten-used").map((i) => `${i.slideIndex}:${i.id}`);
+  const bytes = new Uint8Array(readFileSync(path));
+  await newProject(s, bytes, md);
+  const { deck, offsets } = distillDeckReport(parseMd(md), buildCatalog(await loadTemplate(bytes)));
+  expect(getDeck(s).slides).toHaveLength(deck.slides.length); // 開くときの自動分割と同じ対応表
+  const source = deck.slides.map((_, i) => offsets.filter((o) => o <= i).length - 1);
+  return getDiagnostics(s).issues.filter((i) => i.level !== "info" && i.id !== "touten-used").map((i) => `${source[i.slideIndex]}:${i.id}`);
 }
 
 describe("#841 (a) 旧手作り版の役割はすべて受け皿がある", () => {

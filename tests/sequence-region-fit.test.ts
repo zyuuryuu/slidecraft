@@ -125,7 +125,7 @@ function runSizes(slideXml: string, needle: string): number[] {
 }
 
 describe("PPTX export — sequence diagram beside body text stays legible (#388)", () => {
-  it("message labels land well above the pre-fix ~4pt; the solo slide keeps its exact 9pt/11pt", async () => {
+  it("message labels land well above the pre-fix ~4pt; the solo slide stays near its 9pt/11pt base", async () => {
     const md = [
       "# 表紙",
       "---",
@@ -144,9 +144,9 @@ describe("PPTX export — sequence diagram beside body text stays legible (#388)
     const solo = await zip.file("ppt/slides/slide2.xml")!.async("string");
     const beside = await zip.file("ppt/slides/slide3.xml")!.async("string");
 
-    // solo (no region): untouched base sizes — the byte-identity invariant made visible
-    expect(runSizes(solo, "ログイン画面を開く")).toEqual([900]);
-    expect(runSizes(solo, "ユーザー")).toContain(1100);
+    // solo: this figure is taller than the body frame, so #917 fits it into the frame (900 / 1100 × 0.947)
+    expect(runSizes(solo, "ログイン画面を開く")).toEqual([852]);
+    expect(runSizes(solo, "ユーザー")).toContain(1041);
 
     // beside text (region-fitted): was 398 (#388) — must now clear a legibility floor
     const label = runSizes(beside, "ログイン画面を開く");

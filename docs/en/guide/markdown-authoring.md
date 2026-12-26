@@ -86,10 +86,10 @@ Points to remember:
 
 - There are only three keys: `Category` / `Date` / `Footer` (case-insensitive). If any one of the three is present, that slide is treated as a title-type slide (a layout with meta frames is more likely to be chosen).
 - Other keys such as `Meta:` or `Summary:` are **not treated as meta and become body lines**. Only the three above are treated specially.
-- When you want to use a specific layout rather than leaving it to automatic selection, write `<!-- slide: レイアウト名 -->` on the first line of the block. Normally you can omit this and leave it to automatic selection (`auto`).
+- When you want to use a specific layout rather than leaving it to automatic selection, write `<!-- slide: LayoutName -->` on the first line of the block. Normally you can omit this and leave it to automatic selection (`auto`).
 
 ```markdown
-<!-- slide: title-centered -->
+<!-- slide: Title.1Title.Single -->
 # 表紙タイトル
 ```
 
@@ -99,8 +99,8 @@ Points to remember:
 
 Content slides can carry two **field rows** (a one-line `Key: value`) besides the body. When the template has a dedicated box for one, a layout with that box is chosen automatically and the row is flowed into it.
 
-- `Takeaway:` — **the slide's conclusion in one line**. To keep "one slide, one message", write one on every content slide; the body then only supports it. Goes into the callout box (e.g. Midnight's `Content.1Body.Single+1Callout`).
-- `Source:` — **where the data comes from**. Always write one on slides that show numbers, tables or charts. Goes into the source box (e.g. Midnight's `Content.1Body.Single+1Source`, or `Table.1Table.Single+1Source` for a table; the `出典` box of the 公文書 template).
+- `Takeaway:` — **the slide's conclusion in one line**. To keep "one slide, one message", write one on every content slide; the body then only supports it. Goes into the callout box (e.g. `Content.1Body.Single+1Callout` in Tech Report).
+- `Source:` — **where the data comes from**. Always write one on slides that show numbers, tables or charts. Goes into the source box (e.g. `Content.1Body.Single+1Source` in Tech Report, or `Table.1Table.Single+1Source` for a table).
 
 ```markdown
 # 地域別人口
@@ -125,10 +125,10 @@ Points to remember:
   | Row | Where it goes when there is no box |
   | --- | --- |
   | `Source:` | A small (9pt) one-line note "出典：…" drawn right under the content (body, table, figure or cards). No second "出典：" is added when the value already starts with 出典 |
-  | `Takeaway:` | Added as a bold first line of the body |
+  | `Takeaway:` | Added as a bold first line of the body. On a slide with only a table, figure or image, drawn as a bold line above it, and the visual's box gives up that height (#973) |
   | `Category:` (cover) | Added as one more line at the end of the subtitle (in the subtitle's place when there is no subtitle) |
 
-- When there is no fallback place either (e.g. `Takeaway:` on a cards/KPI-only slide — there is no body to add it to), the row is **not exported** and `get_deck_issues` warns that the layout has no box for the `Takeaway:` row. Move it into the body, or use a template that has the box.
+- When there is no fallback place either (e.g. `Takeaway:` on a cards/KPI-only slide — there is no body or visual to add it to), the row is **not exported** and `get_deck_issues` warns that the layout has no box for the `Takeaway:` row. Move it into the body, or use a template that has the box.
 - The fallback is for export and preview only. In Markdown the row stays a `Source:` (etc.) row; reading the deck back does not mix it into the body.
 
 ## Category line `Kicker:`
@@ -146,7 +146,8 @@ Kicker: SECTION 02 · コスト分析
 
 Things to know:
 
-- **The canonical layouts (the Midnight Executive input sample under `samples/templates/`, and templates made with "create a new template") have a content layout with a Kicker box, `Content.1Body.Single+1Kicker`**: writing a `Kicker:` row picks that layout automatically and draws the row above the title. The built-in templates (技術報告 [default] / ビジュアルデッキ / 配布資料) do not have the box yet — there the row is not exported (`Kicker:` has no fallback place), and `get_deck_issues` warns that the layout has no box for the `Kicker:` row. The AI guide (`get_authoring_guide`) mentions `Kicker:` only for templates that have the box.
+- **All six built-in templates, and templates made with "Create template", have a layout with a Kicker box, `Content.1Body.Single+1Kicker`.** Writing a `Kicker:` row picks that layout automatically and draws the row above the title.
+- When an imported template has no such box, the row is not exported (`Kicker:` has no fallback place), and `get_deck_issues` warns that the layout has no box for the `Kicker:` row. The AI guide (`get_authoring_guide`) mentions `Kicker:` only for templates that have the box.
 - **The category line of a title slide is still `Category:`.** Writing `Kicker:` does not turn a slide into a title slide, and `Category:` keeps its meaning.
 - **To show which chapter a slide belongs to, use a chapter cover's `<!-- section -->` (below)**: on templates with a footer box, each slide from a chapter cover onward gets its chapter's name in the footer automatically. Use `Kicker:` for a label other than the chapter name.
 
@@ -185,8 +186,27 @@ A standard GFM (GitHub Flavored Markdown) table becomes a **native PPTX table** 
 ```
 
 - A table is recognized as the pair of a `| … |` row and the delimiter row that immediately follows it (`|---|---|`).
-- Wherever it appears in the body, only the first table becomes a native table.
+- It becomes a native table wherever it appears in the body. Two tables go into separate regions ([Two or more visuals on a slide](#two-or-more-visuals-on-a-slide)).
 - Because the table is not rasterized, you can edit its cells directly in the resulting PPTX.
+
+### Merged cells `<<` / `^^`
+
+To merge cells, write only `<<` (join the cell on the left) or `^^` (join the cell above) in the cell being absorbed. They become real merged cells in PowerPoint, where "Split Cells" undoes them.
+
+```markdown
+# Sales by region
+
+| Region | 2025 | << | Notes |
+|--------|------|----|-------|
+| ^^     | H1   | H2 | ^^    |
+| East   | 120  | 135 | 2 new stores |
+| West   | 98   | In preparation | << |
+```
+
+- To join both ways, start each further row of the merged area with `^^` and fill the rest with `<<` (or `^^`).
+- A header cell joined downwards extends the header colors to the rows it covers (a two-tier header). A header joined across columns is centered.
+- When the joined area is not a rectangle, or there is no cell to join, `<<` / `^^` is drawn as text and the review reports `table-merge-invalid`.
+- To show `<<` or `^^` as text, write it as code: `` `<<` ``.
 
 ---
 
@@ -204,7 +224,7 @@ Only a **data URI (`data:image/...;base64,...`)** becomes an embedded image. For
 ![会社ロゴ](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...)
 ```
 
-Images are automatically included in the preview and the HTML output, and in the PPTX they are decoded and embedded as media. On a single slide, only the first image is picked up as an image; any image line beyond that falls back to body text.
+Images are automatically included in the preview and the HTML output, and in the PPTX they are decoded and embedded as media. Two or more image lines on a slide go into separate regions, in the order written ([Two or more visuals on a slide](#two-or-more-visuals-on-a-slide), [Image-only slides](#image-only-slides-pairs-grids-and-full-bleed)).
 
 ### Position, size, and crop attributes `{...}`
 
@@ -234,6 +254,68 @@ Points to remember:
 ::: details Background images work on column-split slides too
 Even on a slide split with `<!-- col -->` and the like, a standalone image line (especially a `behind=1` background) is not taken into each column's body but is treated as the background of the whole slide.
 :::
+
+### Red circles and boxes on images, tables and diagrams `<!-- mark: ... -->`
+
+You can circle or box the button to press in a screenshot, a number that missed its target in a table, or the slow part of an architecture diagram. Write one `<!-- mark: ... -->` line per mark **right below** the image line, table or diagram (blank lines in between are fine).
+
+**For tables and diagrams, name the target** (no coordinates needed). The position comes from the same calculation that draws the table or diagram, so the mark stays in place when the template or box changes.
+
+```markdown
+| Metric | Last term | This term |
+| --- | --- | --- |
+| Sales | 1.2M | 1.5M |
+| Churn | 3.1% | 4.2% |
+<!-- mark: circle cell="4.2%" "Off target" -->
+<!-- mark: rect cell=2,3:3,3 -->
+```
+
+```markdown
+(a ```mermaid or ```diagram figure)
+<!-- mark: circle node=db "Slow here" -->
+```
+
+**For images, use percentages of the image.**
+
+```markdown
+![Admin screen](data:image/png;base64,...)
+<!-- mark: circle 78% 51% 17% 11% "Press this" -->
+```
+
+Percentages judged by eye tend to miss buttons and fields in a screenshot. When an AI app writes the mark, have it read a rough position from the MCP tool `get_image_grid` (the image with a 10% grid over it) and pass it to `snap_mark`, which returns a mark line fitted to the outline of the part under that point.
+
+| Order | Meaning | Value |
+|---|---|---|
+| Shape | Circle or box | `circle` (an ellipse) / `rect` (a rounded box) |
+| Place | Table cell | `cell=row,column` (the header is row 1), a range `cell=2,1:2,3`, or the cell's text `cell="4.2%"` |
+| | Diagram node | `node=nodeId` (`db` for `db[(DB)]` in `graph LR`) |
+| | Position and size on an image | Left, top, width and height as four `%` values of the image |
+| Label (optional) | A short note beside the mark | `"..."` (an arrow points at the mark) |
+
+- On a table, a circle goes around the text in the cell and a box goes around the cell. `cell="text"` looks for the visible text (the first match).
+- Image percentages refer to the area where the image is **actually drawn**.
+- The label goes to the right, left, bottom or top of the mark, wherever it does not cover table text, diagram nodes or other marks.
+- In PowerPoint, marks are ordinary ellipses, rounded rectangles, arrows and text boxes, grouped per mark so you can move them.
+- Marks are always red (`#D32F2F`), not a theme color, because they mean "look here".
+- The review tells you when a mark points at a missing cell, text or node (`mark-target-missing`), falls outside the image (`mark-outside-figure`), has a label that does not fit (`mark-label-outside`), or has a syntax error or nothing above it to mark (`mark-dropped`).
+- Marks do not work on tables and diagrams inside regions split with `<!-- col -->` and the like, on backmost (`behind=1`) images, or on diagram types without nodes (pie, Gantt and so on).
+
+### Image-only slides (pairs, grids and full-bleed)
+
+A slide with images and no body text goes to an image layout when the template has one. Among the built-in templates, Campaign, Magazine and Pitch have them all; Tech Report has only the two-image layout.
+
+```markdown
+# Series "Mio"
+
+![Mio 1](data:image/png;base64,...){fit=cover}
+![Mio 2](data:image/png;base64,...){fit=cover}
+![Mio 3](data:image/png;base64,...){fit=cover}
+![Mio 4](data:image/png;base64,...){fit=cover}
+```
+
+- Two images go side by side (`Gallery.2Image.Equal`) and four go into a 2×2 grid (`Gallery.4Image.Grid`), filled from top left to bottom right in the order written. When no layout has exactly that many image boxes (three images, or a template without image layouts), they go into a column layout.
+- A slide with only a title and a `behind=1` image becomes a **full-bleed image** (`Image.FullBleed+1Caption`): the image covers the slide and the title appears as a small caption at the bottom left. No `x y w h` is needed.
+- Body text and one image are placed with the text on the left and the image on the right (`Media.1Caption+1Image` in Campaign).
 
 ---
 
@@ -272,12 +354,12 @@ Usage notes:
 - Content written **before** the first separator comment does not go into any region, apart from the title/subtitle. The title (`#`) and subtitle (`>`) become the heading for the whole slide, and each region's content is written **between** the separators.
 - In each region, `### 小見出し` becomes the region's header, and bullets or paragraphs go beneath it.
 - Aside from `col` (a plain column), `kpi` / `step` / `card` / `compare` / `before`·`after` act as hints to choose the corresponding layout (KPI tiles, process, cards, comparison). `col` is a plain side-by-side layout with no hint.
-- In each `kpi` region the `### heading` is the **label**, the **first line under it is the value** (the big-number box), and the rest is the note. A slide with a single `<!-- kpi -->` picks a one-big-number layout (`KPI.1Value.Single`, or `05_ビッグナンバー` in the Magazine template).
+- In each `kpi` region the `### heading` is the **label**, the **first line under it is the value** (the big-number box), and the rest is the note. A slide with a single `<!-- kpi -->` picks a one-big-number layout (`KPI.1Value.Single`).
 - When the last slide's title is a closing word (e.g. "Summary", "Next steps", or Japanese 「次のステップ」「お問い合わせ」「ご相談」), a closing layout is picked.
 
 ### Comparing two options `<!-- compare -->`
 
-Use `<!-- compare -->` to put **two equal options side by side**, such as Option A and Option B. The template's comparison layout (e.g. `Compare.2Option.Versus`, or `12_課題と対策` in the report templates) is chosen automatically; each region's `### heading` names the option and the content goes below it.
+Use `<!-- compare -->` to put **two equal options side by side**, such as Option A and Option B. The template's comparison layout (e.g. `Compare.2Option.Versus`) is chosen automatically; each region's `### heading` names the option and the content goes below it.
 
 ```markdown
 # Option A or Option B
@@ -315,7 +397,7 @@ To show a **change from the left (current state) to the right (target state)**, 
 ```
 
 - The meaning comes from **position**: the first region is Before, the second is After. If you write them in the other order, the left side is still drawn as Before (and on export the markers are written back as `before` then `after`, matching what is drawn).
-- The arrow and the labels use the template's theme accent color. If the template's layout already draws its own arrow (as `12_課題と対策` in the report templates does), that arrow is used and no second arrow is drawn.
+- The arrow and the labels use the template's theme accent color. If the template's layout already draws its own arrow, that arrow is used and no second arrow is drawn.
 - Regions after the second are also treated as After. This is a two-sided structure, so keep it to two regions.
 
 ### Adding an icon to a heading
@@ -332,6 +414,10 @@ In a card / step / KPI region, start the `### heading` with `:icon-name:` to pla
 - An unknown name (e.g. `:nosuch:`) does not become an icon and **stays as text** (a typo never makes content disappear).
 - It only becomes an icon at the **start** of the heading and **without formatting** (`**:server:**` stays as bold text).
 - It is drawn when the slide lands on a group layout (cards, process, …); on other layouts it stays as text.
+
+### Steps as numbered arrows
+
+In the built-in templates, three or four steps written with `<!-- step -->` run from left to right, each with a numbered arrow and a bold step name. Only as many arrows as there are steps are drawn, and they are editable shapes in PowerPoint.
 
 ### Highlighting the current step
 
@@ -373,6 +459,34 @@ nodes:
 ````
 
 For the figure notation itself, see [Diagrams](/en/guide/diagrams).
+
+### Two or more visuals on a slide
+
+Without any separator comments, writing **two or more** diagrams, tables, code blocks or images on a slide places them in **separate regions from the left**, in the order written. They are never drawn on top of each other.
+
+````markdown
+# By region and by product
+
+```diagram
+type: pie
+nodes:
+  - { id: a, label: Domestic, value: 60 }
+  - { id: b, label: Overseas, value: 40 }
+```
+
+```diagram
+type: pie
+nodes:
+  - { id: c, label: Product A, value: 70 }
+  - { id: d, label: Product B, value: 30 }
+```
+````
+
+- Two diagrams without body text use the template's **two-chart layout** (e.g. `Chart.2Chart.Equal`, which all six built-in templates have). Without one, they go into a 2-column layout.
+- Mixed kinds, such as a table and a diagram, and two tables also go into two columns. Body text takes the leftmost region and the visuals follow (text plus two diagrams makes three columns).
+- When the template has too few regions, the visuals that do not fit are not drawn (they stay in the Markdown), and `get_deck_issues` reports the info `figure-dropped`. Split the slide or choose a layout with more regions.
+- To set the order yourself or alternate text and visuals, use `<!-- col -->` (see "Placing a figure in a region" above).
+- Reorder, delete, and edit the second and later diagrams under "Visuals (in order)" in the slide editor. Dragging in the preview (diagram nodes, image position) works only for the first of each kind for now.
 
 ---
 
@@ -423,8 +537,8 @@ A **quote** takes `<!-- quote -->`. Write the quotation as the body. A **last li
 — Pilot team manager
 ```
 
-- The layouts picked are `Statement.1Message.Single` / `Quote.1Message.Single+1Attribution` in generated templates, and `02_ステートメント` / `07_引用` in the Magazine template. A slide without the marker never lands on these.
-- On a template without such a layout, a statement falls back to a section divider (heading only) or a body layout (with body text), and a quote falls back to a body layout (the attribution goes in the second body box when there is one). `get_deck_issues` then reports the info `marker-layout-missing`.
+- The layouts picked are `Statement.1Message.Single` / `Quote.1Message.Single+1Attribution`. All six built-in templates have the statement layout, and all but Executive have the quote layout. A slide without the marker never lands on these.
+- On a template without such a layout, a statement falls back to a section divider (heading only) or a body layout (with body text), and a quote falls back to a body layout (the attribution goes in a second body box below or to the right of the quote, or else becomes the last line of the quote's own box). `get_deck_issues` then reports the info `marker-layout-missing`.
 - A `<!-- slide: … -->` pin that the template has wins over the marker.
 - If the same slide also has region separators such as `<!-- col -->`, the separator kind wins and the marker is ignored.
 
@@ -495,6 +609,7 @@ A fenced block enclosed in ` ``` ` is handled differently depending on the **fen
 |---|---|
 | ` ```diagram ` | Draw a native figure from a DiagramSpec (YAML/JSON) → [Diagrams](/en/guide/diagrams) |
 | ` ```mermaid ` | Mermaid notation. Convertible ones become native figures; the rest fall back to a Mermaid image |
+| ` ```layout ` | Build cards, icons and steps inside the body → [Layout blocks](#layout-blocks-cards-icons-and-shapes) |
 | Others (` ```yaml ` / ` ```python ` / a bare ` ``` ` with no language, etc.) | Displayed as monospace **code / log** |
 
 ````markdown
@@ -515,9 +630,50 @@ Mermaid's `gitGraph` / `sankey` / `C4` and the like cannot be converted to nativ
 
 ---
 
+## Layout blocks (cards, icons and shapes)
+
+Write a limited subset of HTML/CSS in a ` ```layout ` fence to build cards, rows of icons, numbered steps and similar arrangements inside the body. In PowerPoint they become rounded rectangles, text boxes and icon shapes that you can edit.
+
+This notation suits asking an AI app ("make these three points into cards with icons") better than writing by hand. You can edit the heading and body text later in the Form view.
+
+````markdown
+# Why teams choose us
+
+```layout
+<div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:24px">
+  <div style="background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:12px; padding:24px">
+    <icon name="rocket" style="color:var(--accent1); width:56px"/>
+    <h3>Fast</h3>
+    <p>From manuscript to slides in <strong>minutes</strong></p>
+  </div>
+  <div style="background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:12px; padding:24px">
+    <icon name="shield" style="color:var(--accent1); width:56px"/>
+    <h3>Stays on brand</h3>
+    <p>Colors and fonts come from the template</p>
+  </div>
+</div>
+```
+````
+
+| Element | How to write it |
+|---|---|
+| Boxes | `div` (`display: flex` / `grid`, `gap`, `padding`, `background`, `border`, `border-radius` and so on) |
+| Text | `h1`–`h3` and `p`; style part of a line with `<strong>`, `<em>` or `<span style="color:…">` |
+| Icons | `<icon name="…"/>` (a selection of [lucide](https://lucide.dev/icons/) icons) |
+| Images | `<img src="data:image/png;base64,…">` (data URIs only; `border-radius:50%` crops to a circle) |
+| Shapes | `<svg>` with rectangles, circles, lines, polygons and paths |
+
+- **Only the template's theme colors work** (`var(--accent1)`–`var(--accent6)`, `var(--tx1)`, `var(--bg1)` and so on), so they follow a color change in PowerPoint. Colors such as `#ff0000` are not accepted.
+- `px` lengths are measured on a 1280×720 slide.
+- Tags and styles outside the subset are ignored and reported as `layout-block-unsupported`. Overflow, text that is too small and hard-to-read colors are reported as `layout-block-fit`.
+
+---
+
 ## When the body overflows
 
-When the body doesn't fit on a slide, the engine **splits the overflow deterministically** and distributes the content across multiple slides. It will not force-shrink the font to cram everything onto one slide. Long bullet lists can be made more readable by summarizing the content or organizing it into a GFM table. The built-in AI can help with summarizing, too ([AI Setup](/en/guide/ai-setup)).
+When the body doesn't fit on a slide, the engine splits the content across multiple slides. It will not shrink the body font to cram everything onto one slide. The fit estimate follows PowerPoint's indents and paragraph spacing. Long bullet lists can be made more readable by summarizing the content or organizing it into a GFM table. The built-in AI can help with summarizing, too ([AI Setup](/en/guide/ai-setup)).
+
+Titles work differently: a title that does not fit is shrunk by up to 30%, and if it still overflows you get a `title-overflow` warning.
 
 ---
 

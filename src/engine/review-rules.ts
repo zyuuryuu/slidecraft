@@ -26,6 +26,7 @@ export type ReviewRuleId =
   | "visual-shadowed-content"
   | "visual-collision"
   | "table-overflow"
+  | "table-merge-invalid"
   | "diagram-node-shrink"
   | "diagram-invalid"
   | "table-dropped"
@@ -70,6 +71,7 @@ export const REVIEW_RULES: readonly ReviewRule[] = [
   { id: "visual-shadowed-content", level: "warn" },
   { id: "visual-collision", level: "warn" },
   { id: "table-overflow", level: "warn" },
+  { id: "table-merge-invalid", level: "warn" }, // ADR-0046: `<<` / `^^` が結合できず文字のまま描かれる
   { id: "diagram-node-shrink", level: "warn" },
   { id: "diagram-invalid", level: "warn" },
   { id: "table-dropped", level: "info" },

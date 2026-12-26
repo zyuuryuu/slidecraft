@@ -56,12 +56,25 @@ export interface DiagramStyle {
   header_subtitle_color: string;
 }
 
+/** #945: the colours a figure takes from the template where the author chose none (figure-colors.ts). All "#RRGGBB". */
+export interface FigureColors {
+  /** Nodes, participants, event cards, section bands. `accent` = lines and highlighted text on the box. */
+  box: { fill: string; ink: string; accent: string };
+  /** Large panels: KPI cards and quadrant cells. `sub` = captions; `up` / `down` = a KPI's trend. */
+  surface: { fill: string; ink: string; sub: string; accent: string; up: string; down: string };
+  /** Connectors, group frames, grid lines. */
+  line: string;
+  lane: { bands: readonly [string, string]; border: string };
+}
+
 export interface ThemeConfig {
   name: string;
   palette: Palette;
   fonts: FontConfig;
   node_defaults: NodeDefaults;
   diagram_style: DiagramStyle;
+  /** Set when the figure is coloured from a template; absent = the built-in colours. */
+  figure?: FigureColors;
 }
 
 // ── Defaults ──
@@ -149,6 +162,20 @@ export function midnightExecutive(): ThemeConfig {
 }
 
 export const DEFAULT_THEME: ThemeConfig = midnightExecutive();
+
+// ── Figure colours ──
+
+/** What a figure paints with: the template's colours when there are any, else the built-in ones. */
+export function figureColorsOf(theme: ThemeConfig): FigureColors {
+  if (theme.figure) return theme.figure;
+  const { navy, accent } = theme.palette;
+  return {
+    box: { fill: navy, ink: "#FFFFFF", accent },
+    surface: { fill: navy, ink: "#FFFFFF", sub: "#CBD5E1", accent, up: "#10B981", down: "#EF4444" },
+    line: theme.diagram_style.edge_color,
+    lane: { bands: ["F8FAFC", "EFF3F8"], border: "#CBD5E1" },
+  };
+}
 
 // ── Palette helper ──
 

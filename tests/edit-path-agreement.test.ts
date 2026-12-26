@@ -420,7 +420,7 @@ describe("#220 B3 through the MCP envelope (set_slide_markdown)", () => {
 
 // ── #106 P2: placeholder TEXT edits — the AI setField ops door ≡ the GUI field-editor door ──
 // Both write one placeholder's text through applyFieldEdit(textToParagraphs(text)): the field editor
-// (SlideEditor.updatePlaceholder) by hand, the AI panel (useDeckController handleApplySlide /
+// (slide-form/TextFields.updatePlaceholder) by hand, the AI panel (useDeckController handleApplySlide /
 // previewSlideEdit → routeSlideEdit → routeFieldEdit, #629) from a setField ops array. No MCP door here (統括裁定 2026-11-07:
 // no placeholder-level MCP tool — set_slide_markdown covers it).
 describe("#106 P2 delegation: the setField door goes through the field editor's primitive", () => {
@@ -428,7 +428,7 @@ describe("#106 P2 delegation: the setField door goes through the field editor's 
   it("field-edit-ops.ts applies via applyFieldEdit + textToParagraphs (no own merge)", () => {
     expect(src("engine/field-edit-ops.ts")).toMatch(/import \{[^}]*\bapplyFieldEdit\b[^}]*\} from "\.\/placeholder-binding"/);
     expect(src("engine/field-edit-ops.ts")).toMatch(/import \{[^}]*\btextToParagraphs\b[^}]*\} from "\.\/field-text"/);
-    expect(src("components/SlideEditor.tsx")).toMatch(/applyFieldEdit\(slide\.placeholders, idx, textToParagraphs\(text\)\)/);
+    expect(src("components/slide-form/TextFields.tsx")).toMatch(/applyFieldEdit\(slide\.placeholders, idx, textToParagraphs\(text\)\)/);
   });
   it("the GUI controller routes AI output through routeFieldEdit in BOTH apply and preview", () => {
     // #629: the branch moved to slide-edit-route.ts; the GUI reaches it via routeSlideEdit in both doors.

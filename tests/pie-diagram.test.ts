@@ -9,6 +9,9 @@ import { mermaidToDiagramSpec } from "../src/engine/mermaid-to-diagram";
 import { diagramSpecToMermaid, canSerializeToMermaid } from "../src/engine/diagram-serialize";
 import { renderDiagramToSvg } from "../src/engine/svg-writer";
 import { parseMd } from "../src/engine/md-parser";
+import { PIE_COLORS, pieLabelInk } from "../src/engine/diagram-pie";
+import { midnightExecutive } from "../src/engine/theme";
+import { contrastRatio } from "../src/engine/layout-block-paint";
 import * as yaml from "js-yaml";
 
 const MMD = `pie title ペット
@@ -39,6 +42,27 @@ describe("pie rendering", () => {
     expect(svg).toContain("犬"); // legend label
     expect((svg.match(/<path/g) ?? []).length).toBeGreaterThanOrEqual(3); // 3 wedges
     expect(svg).toMatch(/%/); // a percentage label
+  });
+});
+
+describe("#923 the % on a slice reads on that slice's colour", () => {
+  it("every PIE_COLORS entry: at least 3:1, and never worse than white", () => {
+    const theme = midnightExecutive();
+    for (const c of PIE_COLORS) {
+      const ratio = contrastRatio(pieLabelInk(c, theme), c);
+      expect(ratio, c).toBeGreaterThanOrEqual(3);
+      expect(ratio, c).toBeGreaterThanOrEqual(contrastRatio("#FFFFFF", c));
+    }
+    expect(pieLabelInk("#8B5CF6", theme)).toBe("#FFFFFF"); // white reads better here: unchanged
+    expect(pieLabelInk("#06B6D4", theme)).toBe("#1E293B");
+  });
+
+  it("the painter draws each % with that ink", () => {
+    const nodes = PIE_COLORS.map((_, i) => ({ id: `n${i}`, label: `L${i}`, value: 10 }));
+    const spec = DiagramSpecSchema.parse({ type: "pie", direction: "TB", nodes, edges: [] });
+    const svg = renderDiagramToSvg(spec, {});
+    const inks = [...svg.matchAll(/<tspan[^>]*? fill="(#[0-9A-Fa-f]{6})"[^>]*>10%/g)].map((m) => m[1].toUpperCase());
+    expect(inks).toEqual(PIE_COLORS.map((c) => pieLabelInk(c, midnightExecutive())));
   });
 });
 

@@ -78,6 +78,16 @@ describe("paint: preview SVG and PPTX agree", () => {
     expect((xml.match(/<a:p>/g) ?? []).length).toBe(1);
   });
 
+  it("PPTX writes the paragraph settings once, before the first run (a second <a:pPr> is not valid OOXML)", async () => {
+    const { xml } = await layoutBlockShapeXml(`${src}<h3>見出しの<em>一部</em></h3>`, BOX, { basePt: 18 });
+    const paras = xml.match(/<a:p>[\s\S]*?<\/a:p>/g) ?? [];
+    expect(paras).toHaveLength(2);
+    for (const p of paras) {
+      expect(p.startsWith("<a:p><a:pPr ")).toBe(true);
+      expect(p.match(/<a:pPr\b/g)).toHaveLength(1);
+    }
+  });
+
   it("a low-contrast coloured stretch is reported", () => {
     const issues: string[] = [];
     renderPaintToSvg((t) => { issues.push(...paintLayoutBlock(t, `<p>読める<span style="color:var(--bg1)">見えない</span></p>`, BOX, { basePt: 18, checkContrast: true }).map((i) => i.code)); });

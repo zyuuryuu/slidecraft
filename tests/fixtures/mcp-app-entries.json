@@ -1,0 +1,10 @@
+[
+  {"app": "claudeDesktop", "server": ["slidecraft-mcp"], "entry": {"command": "slidecraft-mcp"}},
+  {"app": "copilot", "server": ["slidecraft-mcp"], "entry": {"command": "slidecraft-mcp", "type": "stdio", "tools": ["*"]}},
+  {"app": "vscode", "server": ["slidecraft-mcp"], "entry": {"command": "slidecraft-mcp", "type": "stdio", "tools": ["*"]}},
+  {"app": "cursor", "server": ["slidecraft-mcp"], "entry": {"command": "slidecraft-mcp", "type": "stdio"}},
+  {"app": "claudeDesktop", "server": ["/Applications/Slide Craft.app/node", "/x/cli.cjs"], "entry": {"command": "/Applications/Slide Craft.app/node", "args": ["/x/cli.cjs"]}},
+  {"app": "copilot", "server": ["/Applications/Slide Craft.app/node", "/x/cli.cjs"], "entry": {"command": "/Applications/Slide Craft.app/node", "args": ["/x/cli.cjs"], "type": "stdio", "tools": ["*"]}},
+  {"app": "vscode", "server": ["/Applications/Slide Craft.app/node", "/x/cli.cjs"], "entry": {"command": "/Applications/Slide Craft.app/node", "args": ["/x/cli.cjs"], "type": "stdio", "tools": ["*"]}},
+  {"app": "cursor", "server": ["/Applications/Slide Craft.app/node", "/x/cli.cjs"], "entry": {"command": "/Applications/Slide Craft.app/node", "args": ["/x/cli.cjs"], "type": "stdio"}}
+]

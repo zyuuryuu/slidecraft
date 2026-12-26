@@ -44,7 +44,7 @@ type BarProps = Partial<Parameters<typeof Toolbar>[0]> & { masterDisabled?: bool
 const bar = ({ masterDisabled, ...p }: BarProps = {}): ReactElement => (
   <Toolbar
     onSave={noop} onGenerate={noop} onExportHtml={noop} onSaveProject={noop} onOpenProject={noop} onAiAssist={noop}
-    generating={false} hasSpec onUndo={noop} onRedo={noop} canUndo canRedo onHelp={noop} onAiSettings={noop} onDraft={noop}
+    generating={false} hasSpec onUndo={noop} onRedo={noop} canUndo canRedo onHelp={noop} onDraft={noop}
     master={<MasterPicker masters={masters} activeId="builtin-gijutsu" disabled={masterDisabled} onSelect={noop} onImport={noop} onRemake={noop} onCreate={noop} />}
     {...p}
   />

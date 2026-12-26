@@ -5,8 +5,8 @@
  * Node/edge/label drawing lives in diagram-draw.ts.
  */
 
-import type { DiagramSpec, GroupStyle, EdgeStyle } from "./schema";
-import type { ThemeConfig } from "./theme";
+import { LaneStyleSchema, type DiagramSpec, type GroupStyle, type EdgeStyle, type LaneStyle } from "./schema";
+import { figureColorsOf, type ThemeConfig } from "./theme";
 import {
   cpCoords,
   SLIDE_W,
@@ -14,7 +14,9 @@ import {
   type NodePosition,
   type LaneInfo,
 } from "./layout-engine";
-import { scaledFontSize, type DrawTarget } from "./draw-target";
+import { estTextWidth, scaledFontSize, type Box, type DrawTarget } from "./draw-target";
+import type { Segment } from "./edge-label-place";
+import { chosenColor, labelInk } from "./diagram-label-ink";
 
 export function paintGroupZones(
   t: DrawTarget,
@@ -22,7 +24,7 @@ export function paintGroupZones(
   posMap: Map<string, NodePosition>,
   theme: ThemeConfig,
   layoutScale: number,
-): Map<string, [number, number, number, number]> {
+): { boxes: Map<string, [number, number, number, number]>; names: Box[] } {
   const ds = theme.diagram_style;
   const fonts = theme.fonts;
 
@@ -98,6 +100,7 @@ export function paintGroupZones(
     groupBboxes.set(grp.id, [minX, minY, maxX, maxY]);
   }
 
+  const names: Box[] = []; // where the names' ink lies (#875: edge labels keep clear of it)
   const drawOrder = [...spec.groups].sort(
     (a, b) => getGroupDepth(a.id) - getGroupDepth(b.id),
   );
@@ -118,7 +121,7 @@ export function paintGroupZones(
       { x: minX, y: minY, w: maxX - minX, h: maxY - minY },
       {
         fill: gs.fill ?? null,
-        line: { color: gs.border, width: ds.group_border_width, dash: gs.border_dash },
+        line: { color: chosenColor(gs.border) ?? ds.edge_color, width: ds.group_border_width, dash: gs.border_dash },
         rectRadius: 0.1,
       },
     );
@@ -130,34 +133,58 @@ export function paintGroupZones(
     );
     const labelW = Math.min(maxX - minX - 0.1, 3.0);
 
+    const labelBox = { x: minX + 0.08, y: minY + 0.04, w: Math.max(labelW, 0.3), h: LABEL_HEIGHT };
+    const labelColor = labelInk(gs.border, { x: labelBox.x + labelBox.w / 2, y: labelBox.y + labelBox.h / 2 }, { spec, groups: groupBboxes }, theme);
+
     t.text(
-      [{ text: grp.label, fontSize: labelFs, fontFace: fonts.body, color: gs.border, bold: true }],
-      { x: minX + 0.08, y: minY + 0.04, w: Math.max(labelW, 0.3), h: LABEL_HEIGHT },
-      { shrink: true },
+      [{ text: grp.label, fontSize: labelFs, fontFace: fonts.body, color: labelColor, bold: true }],
+      labelBox,
+      { align: "left", shrink: true },
     );
+    names.push({ ...labelBox, w: Math.min(labelBox.w, 0.1 + estTextWidth(grp.label, labelFs) / 72) });
   }
 
-  return groupBboxes;
+  return { boxes: groupBboxes, names };
 }
 
+const LANE_DEFAULTS = LaneStyleSchema.parse({});
+
+/** A lane's style, with the template's colours where it still has the schema's (= not chosen, #945). */
+function laneColors(style: LaneStyle, theme: ThemeConfig): LaneStyle {
+  const { figure } = theme;
+  if (!figure) return style;
+  const isDefault = (key: "header_fill" | "header_font_color" | "border") => style[key].toUpperCase() === LANE_DEFAULTS[key].toUpperCase();
+  const header = isDefault("header_fill")
+    ? { header_fill: figure.box.fill, header_font_color: isDefault("header_font_color") ? figure.box.ink : style.header_font_color }
+    : {};
+  return { ...style, ...header, border: isDefault("border") ? figure.lane.border : style.border };
+}
+
+/** Returns what an edge label keeps clear of (#875): each lane's header and the page-coloured gap between two bands. */
 export function paintSwimlanes(
   t: DrawTarget,
   laneInfos: LaneInfo[],
   direction: string,
   contentTop: number,
   theme: ThemeConfig,
-): void {
+): Box[] {
+  const marks: Box[] = [];
   const isHorizontal = direction === "LR" || direction === "RL";
   const fonts = theme.fonts;
   const laneHeaderSize = 0.6;
-  const bandColors = ["F8FAFC", "EFF3F8"];
+  const { lane } = figureColorsOf(theme);
 
   for (let i = 0; i < laneInfos.length; i++) {
     const li = laneInfos[i];
     if (li.laneId === "__default__") continue;
 
-    const ls = li.style;
-    const bandFill = ls.band_fill ?? bandColors[i % 2];
+    const ls = laneColors(li.style, theme);
+    const bandFill = ls.band_fill ?? lane.bands[i % 2];
+    const end = li.crossOrigin + li.crossSize;
+    const gap = i < laneInfos.length - 1 ? laneInfos[i + 1].crossOrigin - end : 0;
+    marks.push(...(isHorizontal
+      ? [{ x: 0, y: li.crossOrigin, w: laneHeaderSize, h: li.crossSize }, { x: 0, y: end, w: SLIDE_W, h: gap }]
+      : [{ x: li.crossOrigin, y: contentTop, w: li.crossSize, h: laneHeaderSize }, { x: end, y: contentTop, w: gap, h: SLIDE_H - contentTop }]));
 
     if (isHorizontal) {
       t.shape("rect", { x: 0, y: li.crossOrigin, w: SLIDE_W, h: li.crossSize }, { fill: bandFill, line: { width: 0 } });
@@ -187,6 +214,7 @@ export function paintSwimlanes(
       }
     }
   }
+  return marks;
 }
 
 export function paintFanInBus(
@@ -198,11 +226,16 @@ export function paintFanInBus(
   direction: string,
   isFlowchart: boolean,
   theme: ThemeConfig,
+  drawn: Segment[],
 ): Set<string> {
   const tp = posMap.get(targetId);
   if (!tp || sourceEdges.length < 3) return new Set();
 
   const handled = new Set<string>();
+  const line: DrawTarget["line"] = (from, to, opts) => {
+    t.line(from, to, opts);
+    drawn.push([from, to]);
+  };
 
   if (direction === "TB") {
     const sources = sourceEdges
@@ -221,8 +254,8 @@ export function paintFanInBus(
     for (const { edge, pos: fp } of sources) {
       const srcCp = cpCoords(fp, 2, nodeShapeMap.get(edge.from) ?? "rect");
       const es: Partial<EdgeStyle> = edge.style ?? {};
-      t.line(srcCp, { x: srcCp.x, y: busY }, {
-        color: es.color ?? edgeColor,
+      line(srcCp, { x: srcCp.x, y: busY }, {
+        color: chosenColor(es.color) ?? edgeColor,
         width: es.width ?? edgeWidth,
         dash: es.dash ?? false,
       });
@@ -231,8 +264,8 @@ export function paintFanInBus(
     }
 
     const allXs = [...stubXs, tgtCp.x];
-    t.line({ x: Math.min(...allXs), y: busY }, { x: Math.max(...allXs), y: busY }, { color: edgeColor, width: edgeWidth });
-    t.line({ x: tgtCp.x, y: busY }, tgtCp, { color: edgeColor, width: edgeWidth, arrow: isFlowchart });
+    line({ x: Math.min(...allXs), y: busY }, { x: Math.max(...allXs), y: busY }, { color: edgeColor, width: edgeWidth });
+    line({ x: tgtCp.x, y: busY }, tgtCp, { color: edgeColor, width: edgeWidth, arrow: isFlowchart });
   }
 
   return handled;
@@ -247,11 +280,16 @@ export function paintFanOutBus(
   direction: string,
   isFlowchart: boolean,
   theme: ThemeConfig,
+  drawn: Segment[],
 ): Set<string> {
   const fp = posMap.get(sourceId);
   if (!fp || targetEdges.length < 3) return new Set();
 
   const handled = new Set<string>();
+  const line: DrawTarget["line"] = (from, to, opts) => {
+    t.line(from, to, opts);
+    drawn.push([from, to]);
+  };
 
   if (direction === "TB") {
     const targets = targetEdges
@@ -270,8 +308,8 @@ export function paintFanOutBus(
     for (const { edge, pos: tp } of targets) {
       const tgtCp = cpCoords(tp, 0, nodeShapeMap.get(edge.to) ?? "rect");
       const es: Partial<EdgeStyle> = edge.style ?? {};
-      t.line({ x: tgtCp.x, y: busY }, tgtCp, {
-        color: es.color ?? edgeColor,
+      line({ x: tgtCp.x, y: busY }, tgtCp, {
+        color: chosenColor(es.color) ?? edgeColor,
         width: es.width ?? edgeWidth,
         arrow: isFlowchart,
         dash: es.dash ?? false,
@@ -281,8 +319,8 @@ export function paintFanOutBus(
     }
 
     const allXs = [...stubXs, srcCp.x];
-    t.line({ x: Math.min(...allXs), y: busY }, { x: Math.max(...allXs), y: busY }, { color: edgeColor, width: edgeWidth });
-    t.line(srcCp, { x: srcCp.x, y: busY }, { color: edgeColor, width: edgeWidth });
+    line({ x: Math.min(...allXs), y: busY }, { x: Math.max(...allXs), y: busY }, { color: edgeColor, width: edgeWidth });
+    line(srcCp, { x: srcCp.x, y: busY }, { color: edgeColor, width: edgeWidth });
   }
 
   return handled;

@@ -11,7 +11,7 @@
 
 import type { DiagramSpec } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
-import type { DrawTarget } from "./draw-target";
+import { chartLayoutSize, type DrawTarget } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 
 export const SERIES_COLORS = ["#3B82F6", "#F59E0B", "#10B981", "#EF4444", "#8B5CF6", "#06B6D4"];
@@ -25,13 +25,51 @@ export interface RadarLayout {
   spokes: { from: Pt; to: Pt }[];
   axisLabels: { x: number; y: number; label: string }[];
   series: { color: string; name: string; pts: Pt[] }[];
-  legend: { color: string; label: string }[];
-  legendY: number;
+  legend: { x: number; y: number; color: string; label: string }[];
   title?: string;
   bbox: { minX: number; minY: number; maxX: number; maxY: number };
 }
 
-export function computeRadarLayout(spec: DiagramSpec, contentTop: number): RadarLayout {
+/** Room around the rings for the axis labels (inches): each side, above / below. */
+const LABEL_W = 1.1;
+const LABEL_H = 0.41;
+const LEGEND_PITCH = 1.7;
+const LEGEND_ROW = 0.3;
+/** Smallest ring radius a region chart is laid out with. */
+const MIN_R = 0.8;
+
+/** #918: the frame of a radar laid out in a region of size `fit`. The legend goes below the rings, or to their right
+ *  when that leaves the rings larger (a wide, short region). */
+function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h: number }) {
+  const items = (spec.radar?.series.length ?? 0) > 1 ? spec.radar!.series.length : 0;
+  const head = 0.05 + (spec.title ? 0.4 : 0);
+  const perRow = (w: number) => Math.min(Math.max(1, items), Math.max(1, Math.floor(w / LEGEND_PITCH)));
+  // what each legend position takes from the width / height
+  const below = (w: number) => ({ w: 0, h: items ? 0.05 + Math.ceil(items / perRow(w)) * LEGEND_ROW : 0 });
+  const right = { w: LEGEND_PITCH + 0.1, h: 0 };
+  const need = (l: { w: number; h: number }) => ({ w: 2 * (MIN_R + LABEL_W) + l.w, h: head + 2 * (MIN_R + LABEL_H) + l.h });
+  const full = computeRadarLayout(spec, contentTop).bbox;
+  const sizes = [below(fit.w), ...(items ? [right] : [])].map((l) => chartLayoutSize(fit, need(l), full));
+  const { w, h } = sizes.reduce((a, b) => (b.w < a.w ? b : a));
+  const radius = (l: { w: number; h: number }) => Math.min((w - l.w) / 2 - LABEL_W, (h - head - l.h) / 2 - LABEL_H, 2.5);
+  const beside = items > 0 && radius(right) > radius(below(w));
+  const R = Math.max(0.3, radius(beside ? right : below(w)));
+  const minY = contentTop - 0.05;
+  const cx = SLIDE_W / 2 - (beside ? right.w / 2 : 0);
+  const cy = minY + head + LABEL_H + R;
+  const cols = beside ? 1 : perRow(w);
+  const rows = Math.ceil(items / cols);
+  return {
+    R, cx, cy, cols,
+    legendX: beside ? cx + R + LABEL_W + 0.1 : cx - (cols * LEGEND_PITCH) / 2,
+    legendY: beside ? cy - (rows * LEGEND_ROW) / 2 : cy + R + LABEL_H + 0.05,
+    bbox: { minX: SLIDE_W / 2 - w / 2, minY, maxX: SLIDE_W / 2 + w / 2, maxY: cy + R + LABEL_H + (beside ? 0 : below(w).h) },
+  };
+}
+
+/** @param fit the region the chart will be fitted into (inches). Given → laid out in that size, so the text stays
+ *    near full size (#918). Omitted → the full-slide layout, unchanged. */
+export function computeRadarLayout(spec: DiagramSpec, contentTop: number, fit?: { w: number; h: number }): RadarLayout {
   const r = spec.radar;
   const axes = r?.axes ?? [];
   const n = Math.max(3, axes.length); // a polygon needs ≥3 axes
@@ -41,11 +79,12 @@ export function computeRadarLayout(spec: DiagramSpec, contentTop: number): Radar
   const titleH = spec.title ? 0.4 : 0.1;
   const legendH = series.length > 1 ? 0.45 : 0;
   const avail = SLIDE_H - contentTop - 0.3;
-  const R = Math.max(1.2, Math.min((SLIDE_W - 3.6) / 2, (avail - titleH - legendH - 1.0) / 2, 2.5));
+  const frame = fit && regionFrame(spec, contentTop, fit);
+  const R = frame?.R ?? Math.max(1.2, Math.min((SLIDE_W - 3.6) / 2, (avail - titleH - legendH - 1.0) / 2, 2.5));
   const blockH = titleH + 2 * R + 0.9 + legendH;
   const top = contentTop + Math.max(0, (avail - blockH) / 2);
-  const cx = SLIDE_W / 2;
-  const cy = top + titleH + R + 0.45;
+  const cx = frame?.cx ?? SLIDE_W / 2;
+  const cy = frame?.cy ?? top + titleH + R + 0.45;
 
   const ang = (k: number) => -Math.PI / 2 + (k * 2 * Math.PI) / n; // axis 0 at top, clockwise
   const at = (k: number, rad: number): Pt => ({ x: cx + rad * Math.cos(ang(k)), y: cy + rad * Math.sin(ang(k)) });
@@ -67,12 +106,16 @@ export function computeRadarLayout(spec: DiagramSpec, contentTop: number): Radar
     pts: Array.from({ length: n }, (_, k) => at(k, (Math.max(0, Math.min(max, s.values[k] ?? 0)) / max) * R)),
   }));
 
-  const legend = series.length > 1 ? radarSeries.map((s) => ({ color: s.color, label: s.name })) : [];
-  const legendY = cy + R + 0.55;
+  const legendX = frame?.legendX ?? cx - R - 1.1 + 0.6;
+  const legendY = frame?.legendY ?? cy + R + 0.55;
+  const cols = frame?.cols ?? Infinity;
+  const legend = series.length > 1
+    ? radarSeries.map((s, i) => ({ x: legendX + (i % cols) * LEGEND_PITCH, y: legendY + Math.floor(i / cols) * LEGEND_ROW, color: s.color, label: s.name }))
+    : [];
 
   return {
-    rings, spokes, axisLabels, series: radarSeries, legend, legendY, title: spec.title,
-    bbox: { minX: cx - R - 1.1, minY: top - 0.05, maxX: cx + R + 1.1, maxY: (legend.length ? legendY + 0.3 : cy + R + 0.55) },
+    rings, spokes, axisLabels, series: radarSeries, legend, title: spec.title,
+    bbox: frame?.bbox ?? { minX: cx - R - 1.1, minY: top - 0.05, maxX: cx + R + 1.1, maxY: (legend.length ? legendY + 0.3 : cy + R + 0.55) },
   };
 }
 
@@ -113,12 +156,12 @@ export function paintRadar(dt: DrawTarget, lay: RadarLayout, theme: ThemeConfig)
   }
 
   // legend (multi-series)
-  lay.legend.forEach((lg, i) => {
-    const lx = lay.bbox.minX + 0.6 + i * 1.7;
+  lay.legend.forEach((lg) => {
+    const { x: lx, y: ly } = lg;
     dt.beginGroup();
-    dt.shape("rect", { x: lx, y: lay.legendY + 0.04, w: 0.2, h: 0.16 }, { fill: lg.color, line: { color: lg.color, width: 0 } });
+    dt.shape("rect", { x: lx, y: ly + 0.04, w: 0.2, h: 0.16 }, { fill: lg.color, line: { color: lg.color, width: 0 } });
     dt.text([{ text: lg.label, fontSize: 9, fontFace: fonts.body, color: ink, bold: false }],
-      { x: lx + 0.28, y: lay.legendY, w: 1.4, h: 0.26 }, { align: "left", valign: "middle", shrink: true });
+      { x: lx + 0.28, y: ly, w: 1.4, h: 0.26 }, { align: "left", valign: "middle", shrink: true });
     dt.endGroup();
   });
 }

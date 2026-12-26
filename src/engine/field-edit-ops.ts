@@ -1,7 +1,7 @@
 /**
  * field-edit-ops.ts — #106 P2 / ADR-0019: placeholder TEXT ops. The model rewrites only the field(s)
  * it changes — `[{ "op": "setField", "idx": "<idx>", "text": "<the field's new text>" }]` — and the
- * engine merges them through the SAME primitive the GUI field editor uses (SlideEditor.updatePlaceholder:
+ * engine merges them through the SAME primitive the GUI field editor uses (slide-form/TextFields.updatePlaceholder:
  * applyFieldEdit + textToParagraphs, R8). Every other placeholder, the figure, the table, the layout pin
  * stay verbatim (the whole-slide Markdown round-trip the full-text path takes is where drift came from).
  *

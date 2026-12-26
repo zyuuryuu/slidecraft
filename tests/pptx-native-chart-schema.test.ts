@@ -1,0 +1,98 @@
+/**
+ * pptx-native-chart-schema.test.ts — #942: 書き出すネイティブ chart の XML が Open XML の規格（ECMA-376 の
+ * dml-chart.xsd）の並びに従うこと。
+ *
+ * 規格はグラフ・系列の子要素の種類・順序・必須・個数を決めている。PptxGenJS の出力はそこから外れるので、
+ * buildNativeChartParts が直す。ここでは全種類（円・棒・折れ線・混在・レーダー）を規格の表と突き合わせる。
+ * （書き出したデッキ全体の検証は Open XML SDK の OpenXmlValidator で手動。）
+ */
+import { describe, it, expect } from "vitest";
+import { JSDOM } from "jsdom";
+import { midnightExecutive } from "../src/engine/theme";
+import { chartSpecToNativeChart, nativeChartRect } from "../src/engine/pptx-native-chart";
+import { buildNativeChartParts } from "../src/engine/pptx-native-chart-parts";
+import type { DiagramSpec } from "../src/engine/schema";
+import { PIE, RADAR, XY, XY_BAR_ONLY, XY_LINE_ONLY } from "./native-chart-fixtures";
+
+/** [子要素, 最小, 最大] を規格の順に並べたもの。 */
+type Model = [name: string, min: number, max: number][];
+const N = Infinity;
+const SER_HEAD: Model = [["idx", 1, 1], ["order", 1, 1], ["tx", 0, 1], ["spPr", 0, 1]];
+const MODELS: Record<string, { group: Model; ser: Model }> = {
+  pieChart: {
+    group: [["varyColors", 0, 1], ["ser", 0, N], ["dLbls", 0, 1], ["firstSliceAng", 0, 1], ["extLst", 0, 1]],
+    ser: [...SER_HEAD, ["explosion", 0, 1], ["dPt", 0, N], ["dLbls", 0, 1], ["cat", 0, 1], ["val", 0, 1], ["extLst", 0, 1]],
+  },
+  barChart: {
+    group: [["barDir", 1, 1], ["grouping", 0, 1], ["varyColors", 0, 1], ["ser", 0, N], ["dLbls", 0, 1], ["gapWidth", 0, 1], ["overlap", 0, 1], ["serLines", 0, N], ["axId", 2, 2], ["extLst", 0, 1]],
+    ser: [...SER_HEAD, ["invertIfNegative", 0, 1], ["pictureOptions", 0, 1], ["dPt", 0, N], ["dLbls", 0, 1], ["trendline", 0, N], ["errBars", 0, 1], ["cat", 0, 1], ["val", 0, 1], ["shape", 0, 1], ["extLst", 0, 1]],
+  },
+  lineChart: {
+    group: [["grouping", 1, 1], ["varyColors", 0, 1], ["ser", 0, N], ["dLbls", 0, 1], ["dropLines", 0, 1], ["hiLowLines", 0, 1], ["upDownBars", 0, 1], ["marker", 0, 1], ["smooth", 0, 1], ["axId", 2, 2], ["extLst", 0, 1]],
+    ser: [...SER_HEAD, ["marker", 0, 1], ["dPt", 0, N], ["dLbls", 0, 1], ["trendline", 0, N], ["errBars", 0, 1], ["cat", 0, 1], ["val", 0, 1], ["smooth", 0, 1], ["extLst", 0, 1]],
+  },
+  radarChart: {
+    group: [["radarStyle", 1, 1], ["varyColors", 0, 1], ["ser", 0, N], ["dLbls", 0, 1], ["axId", 2, 2], ["extLst", 0, 1]],
+    ser: [...SER_HEAD, ["marker", 0, 1], ["dPt", 0, N], ["dLbls", 0, 1], ["cat", 0, 1], ["val", 0, 1], ["extLst", 0, 1]],
+  },
+};
+
+const kids = (el: Element, name?: string) => [...el.children].filter((c) => !name || c.localName === name);
+
+function violations(el: Element, model: Model): string[] {
+  const names = kids(el).map((c) => c.localName);
+  const order = model.map(([n]) => n);
+  const out = names.filter((n) => !order.includes(n)).map((n) => `${el.localName}: ${n} not allowed`);
+  const ranks = names.filter((n) => order.includes(n)).map((n) => order.indexOf(n));
+  ranks.forEach((r, i) => { if (i && r < ranks[i - 1]) out.push(`${el.localName}: ${order[r]} after ${order[ranks[i - 1]]}`); });
+  for (const [n, min, max] of model) {
+    const count = names.filter((x) => x === n).length;
+    if (count < min || count > max) out.push(`${el.localName}: ${count} × ${n}`);
+  }
+  return out;
+}
+
+async function plotArea(spec: DiagramSpec): Promise<Element> {
+  const nc = chartSpecToNativeChart(spec, midnightExecutive())!;
+  const { chartXml } = await buildNativeChartParts(nc, nativeChartRect(spec)!);
+  const doc = new new JSDOM("").window.DOMParser().parseFromString(chartXml, "application/xml");
+  return doc.getElementsByTagName("c:plotArea")[0];
+}
+
+const XY_TWO_LINES: DiagramSpec = { ...XY, xychart: { ...XY.xychart!, series: [...XY.xychart!.series, { kind: "line", name: "目標", values: [50, 60, 70, 80] }] } };
+const CASES: [string, DiagramSpec, string[]][] = [
+  ["pie", PIE, ["pieChart"]],
+  ["bar", XY_BAR_ONLY, ["barChart"]],
+  ["line", XY_LINE_ONLY, ["lineChart"]],
+  ["bar + 2 lines", XY_TWO_LINES, ["barChart", "lineChart", "lineChart"]],
+  ["radar", RADAR, ["radarChart"]],
+];
+
+describe("#942: native chart XML follows the Open XML schema", () => {
+  for (const [name, spec, groups] of CASES) {
+    it(`${name}: chart groups and series have only allowed children, in schema order`, async () => {
+      const found = kids(await plotArea(spec)).filter((c) => c.localName in MODELS);
+      expect(found.map((c) => c.localName)).toEqual(groups);
+      const bad = found.flatMap((g) => [
+        ...violations(g, MODELS[g.localName].group),
+        ...kids(g, "ser").flatMap((s) => violations(s, MODELS[g.localName].ser)),
+      ]);
+      expect(bad).toEqual([]);
+    });
+
+    it(`${name}: every axId used by a chart group is an axis of the plot area`, async () => {
+      const area = await plotArea(spec);
+      const ids = (els: Element[]) => els.flatMap((e) => kids(e, "axId").map((a) => a.getAttribute("val")));
+      const axes = ids(kids(area).filter((c) => /Ax$/.test(c.localName)));
+      expect(ids(kids(area).filter((c) => c.localName in MODELS)).filter((id) => !axes.includes(id))).toEqual([]);
+    });
+  }
+
+  it("lines are plotted as they are (grouping standard), and markers survive the reordering", async () => {
+    const lines = kids(await plotArea(XY_TWO_LINES), "lineChart");
+    expect(lines.map((l) => kids(l, "grouping")[0].getAttribute("val"))).toEqual(["standard", "standard"]);
+    const radar = kids(await plotArea(RADAR), "radarChart");
+    for (const s of [...lines, ...radar].flatMap((g) => kids(g, "ser")))
+      expect(kids(kids(s, "marker")[0], "symbol")[0].getAttribute("val")).toBe("circle");
+  });
+});

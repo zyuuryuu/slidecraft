@@ -1,6 +1,6 @@
 # Editing and Export
 
-The workflow after you've built your slides—**two-stage editing** (fixing content and design separately), **slide operations** (add, duplicate, delete, reorder), and **export** (PPTX and standalone HTML)—all in one place.
+The workflow after you've built your slides—**two-stage editing** (fixing content and design separately), **slide operations** (add, duplicate, delete, reorder), and **export** (PPTX, PDF, PNG and standalone HTML)—all in one place.
 
 For authoring itself, it helps to first get comfortable with [Markdown](/en/guide/markdown-authoring) and [diagrams](/en/guide/diagrams), plus [templates](/en/guide/templates)—the source of your slides' look.
 
@@ -17,7 +17,7 @@ Editing in SlideCraft is split into two independent layers. This division of lab
 
 ### Content = Markdown
 
-Content is edited as Markdown at the granularity of "this whole slide." Both text and diagrams (`diagram` / `mermaid` fences) live in the same Markdown. Select a slide in the visual editor and you can edit that single slide's Markdown directly.
+Content is edited as Markdown at the granularity of "this whole slide." Both text and diagrams (`diagram` / `mermaid` fences) live in the same Markdown. Select a slide in the visual editor and you can edit that single slide's Markdown directly. In the Form view you can change, without writing Markdown: the title, body and takeaway; each item of a KPI / step / card / comparison slide; the box names and arrow text of a diagram; tables, as a grid (select a cell to add or delete rows and columns or to put a red circle or box on it; Shift-click selects a range); code; red marks on diagrams and images; and slide settings such as the arrangement and speaker notes. Anything without an input is listed there as one line; "Edit in Markdown" opens the matching line.
 
 ```markdown
 # Quarterly Summary
@@ -32,6 +32,8 @@ Content is edited as Markdown at the granularity of "this whole slide." Both tex
 - New customers +18%
 - Churn at an all-time low
 ```
+
+When a slide has two or more diagrams, tables, code blocks or images, the slide editor shows a "Visuals (in order)" list. Use it to reorder or delete them, and to edit the second and later diagrams.
 
 ### Design = Spatial Intent
 
@@ -65,18 +67,23 @@ Reordering is just a matter of grabbing a thumbnail and moving it up or down. Wh
 On the desktop Webview (WebKitGTK / WKWebView), the browser's standard HTML5 drag-and-drop is unreliable, so SlideCraft implements reordering with pointer events. The experience is unchanged, but this design choice is why dragging follows your cursor smoothly.
 :::
 
-Your working state can be saved as a `.slidecraft` project file and resumed later.
+Your working state can be saved as a `.scft` project file (the deck and its template in one file) and resumed later.
+
+::: warning `.scft` files with two or more visuals on a slide
+If a `.scft` saved with v0.6.0 or later has a slide with two or more diagrams, tables, code blocks or images, do not open it with v0.5.0 or earlier. Everything after the first visual may be lost.
+:::
 
 ---
 
 ## Export
 
-A finished deck can be written out in three formats. Choose based on your use case.
+A finished deck can be written out in four formats. Choose based on your use case.
 
 | Format | Best suited for |
 |---|---|
 | **PPTX** | Opening and touching up in PowerPoint / internal distribution or submission |
 | **PDF** | Sending by mail or chat / printing / looking the same on every device |
+| **PNG (all slides)** | Placing slides as images in articles, chats or videos |
 | **Standalone HTML** | Presenting straight from the browser / sharing via a single link |
 
 ### PPTX (PowerPoint)
@@ -93,6 +100,12 @@ Exports as `.pptx`. The key point is that **diagrams and tables are exported as 
 **📁 File → 📕 PDF** saves a `.pdf`. **One slide is one page**, and it looks the same as the preview. The text is not an image, so it can be selected, searched and copied. [Speaker notes](/en/guide/markdown-authoring#speaker-notes-note) are not included.
 
 The PDF is made in the background by the **Google Chrome or Microsoft Edge** already on your computer (SlideCraft neither bundles nor downloads a browser, and nothing goes out to the network). Windows comes with Edge. If a Mac has neither, SlideCraft tells you so; in that case export the HTML and save it as a PDF from your browser's print dialog.
+
+### PNG (all slides)
+
+**📁 File → 🖼 PNG (all slides)** turns every slide into an image (1920×1080) and saves them in one `.zip`. The files inside are numbered from `slide-01.png`. They look the same as the preview, and [speaker notes](/en/guide/markdown-authoring#speaker-notes-note) are not included.
+
+Like the PDF, the images are made in the background by the **Google Chrome or Microsoft Edge** already on your computer. This menu item appears only in the desktop app.
 
 ### Standalone HTML
 

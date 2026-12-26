@@ -201,6 +201,15 @@ For structured data — comparisons, key-value specs, schedules — use a GFM ta
 | 前年比 | +12% |
 \`\`\`
 
+Merged cells: \`<<\` joins a cell to the one on its left, \`^^\` to the one above (the joined area must be a rectangle). A header cell joined downwards makes a two-tier header:
+
+\`\`\`
+| 地域 | 2025年 | << |
+| --- | --- | --- |
+| ^^ | 上期 | 下期 |
+| 東日本 | 120 | 135 |
+\`\`\`
+
 ${layoutBlockPrompt()}
 
 ## Code / Logs

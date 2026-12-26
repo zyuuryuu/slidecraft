@@ -14,7 +14,7 @@
  * Pure logic (R2): no DOM / Tauri / AI. Just text in, a verdict out.
  */
 
-import type { FitBox } from "./distill";
+import { maxBullets, type FitBox } from "./distill";
 import type { SlideIR } from "./slide-schema";
 import { parseMd } from "./md-parser";
 import { META_IDXS, titleSubtitleIdx, type LayoutRoleLookup } from "./slide-roles";
@@ -133,8 +133,8 @@ export function validateCondense(beforeRaw: string, afterRaw: string, box?: FitB
   // ── budget (SOFT): fits the template's content box — still an improvement if slightly over ──
   if (box) {
     const bs = bullets(after);
-    if (bs.length > box.maxLines) {
-      v.push({ kind: "budget", severity: "soft", detail: `項目数 ${bs.length} > ${box.maxLines}` });
+    if (bs.length > maxBullets(box)) {
+      v.push({ kind: "budget", severity: "soft", detail: `項目数 ${bs.length} > ${maxBullets(box)}` });
     }
     const over = bs.filter((b) => b.length > box.charsPerLine);
     if (over.length > 0) {

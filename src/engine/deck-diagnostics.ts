@@ -13,32 +13,35 @@
 import type { DeckIR, SlideIR, Paragraph } from "./slide-schema";
 import type { LayoutCatalog } from "./template-catalog";
 import { isSectionFooterTarget } from "./template-catalog";
-import type { LayoutInfo } from "./template-loader";
+import type { LayoutInfo, ThemeFonts } from "./template-loader";
 import { autoSelectLayout, suggestLayouts } from "./template-loader";
 import { slideBindingPlan } from "./group-binding";
-import { contentBodyBox, packParagraphs, paragraphLines } from "./distill";
+import { boxFit, contentBodyBox, packParagraphs } from "./distill";
 import { IMAGE_MARKDOWN_RE, unrecognizedMetaKey, type SlideParseNotice } from "./parse-notice";
 import { sectionFooterFor } from "./deck-sections";
 import { arrangedLayout, arrangeIssues } from "./body-arrange-layout";
 import { visualOccupancy, visualCollisions, figureRegions, unboundVisuals, type VisualKind } from "./visual-placement";
+import { figureDrawRegion } from "./figure-draw-region";
 import { placedFigures } from "./figure-placement";
 import { tableOverflow } from "./table-fit"; // #436/#444: the SAME judgment the auto pick uses (R8)
+import { strayMergeMessage } from "./table-merge";
 import { isBlankParagraphs, contentHead } from "./placeholder-binding";
 import { isFieldIdx, fieldRowName, type FieldKind } from "./field-rows";
 import { diagramNodeShrink, diagramNodeShrinkMessage, parseDiagramYaml, diagramInvalidReason } from "./diagram-node-shrink";
 import { fitTitle, slideRoleContent } from "./title-fit";
 import { kpiValueOverflows } from "./kpi-overflow";
 import { bodyBoxOverflows } from "./body-box-fit";
-import { columnAugmentHint } from "./layout-augment-plan";
+import { augmentFixFor, columnAugmentHint } from "./layout-augment-plan";
 import { rescueMessage } from "./field-rescue";
 import { FIGURE_KIND_LABEL } from "./slide-figures";
 import { markerLayoutMissingHint } from "./slide-marker-hint";
 import { RULE_LEVEL, type ReviewRuleId } from "./review-rules";
 import { isLayoutBlock } from "./layout-block-parse";
 import { planLayoutBlock, issueRule } from "./layout-block-paint";
+import { diagramFontsFor } from "./diagram-fonts";
 import { slideMarkLayers, markProblems } from "./figure-marks-layout";
 
-export type Lever = "split" | "condense" | "visualize" | "title" | "polish";
+export type Lever = "split" | "condense" | "visualize" | "title" | "polish" | "augment";
 
 export { REVIEW_RULES, type ReviewRuleId, type ReviewRule } from "./review-rules"; // registry split out for R1 (#593)
 
@@ -79,7 +82,7 @@ function isCleanKeyValue(text: string): boolean {
   return !/[（(]/.test(value) && [...value].length <= 16;
 }
 
-export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: readonly LayoutInfo[], themeColors?: Record<string, string>): DeckIssue[] {
+export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: readonly LayoutInfo[], themeColors?: Record<string, string>, themeFonts?: ThemeFonts): DeckIssue[] {
   const box = catalog ? contentBodyBox(catalog) : undefined;
   const issues: DeckIssue[] = [];
 
@@ -149,9 +152,9 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
 
     // Overflow: the body needs more than one box, or a single bullet is taller than the box.
     if (box) {
-      const chunks = packParagraphs(body.paragraphs, box).length;
-      const tallest = body.paragraphs.reduce((m, p) => Math.max(m, paragraphLines(p, box.charsPerLine)), 0);
-      if (chunks > 1 || tallest > box.maxLines) {
+      const chunks = packParagraphs(body.paragraphs, box);
+      const only = boxFit(chunks[0], box);
+      if (chunks.length > 1 || only.lines > only.maxLines) {
         add("body-overflow", `本文がテンプレート容量を超過（最大${box.maxLines}行）`, ["split", "condense", "visualize"]);
       }
     }
@@ -191,12 +194,14 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
       // #397/#398: a field row with no slot gets its own message naming the row. #597: a row drawn at its
       // fixed fallback (plan.rescued, the SAME plan export draws from) is an info instead of a warn.
       const rescued = new Set((plan.rescued ?? []).map((r) => r.content));
-      const add = (id: ReviewRuleId, message: string) => issues.push({ slideIndex: i, title: slideTitle(slide), id, level: RULE_LEVEL[id], message, levers: [] });
+      const add = (id: ReviewRuleId, message: string, levers: Lever[] = []) => issues.push({ slideIndex: i, title: slideTitle(slide), id, level: RULE_LEVEL[id], message, levers });
       const lost = plan.unbound.filter((u) => !rescued.has(u.content));
       const rows = lost.filter((u) => isFieldIdx(u.idx));
       const others = lost.filter((u) => !isFieldIdx(u.idx));
       // #97: name WHAT vanishes (head of the first unbound item), not just how many.
-      if (others.length > 0) add("unbound-content", `内容 ${others.length} 件（先頭「${contentHead(others[0].content)}」）がこのレイアウト（${layout.name}）に入りません（未束縛・出力時に消えます）`);
+      // #972: when 「テンプレートを強化」 adds a layout that holds them all, say so (only body cells: it adds no other box).
+      const fix = others.length > 0 && others.every((u) => /^[1-9]$/.test(u.idx)) ? augmentFixFor(slide, i, deck.slides.length, catalog, layouts) : undefined;
+      if (others.length > 0) add("unbound-content", `内容 ${others.length} 件（先頭「${contentHead(others[0].content)}」）がこのレイアウト（${layout.name}）に入りません（未束縛・出力時に消えます）${fix ? `。「テンプレートを強化」で ${fix}のレイアウトを追加すると入ります` : ""}`, fix ? ["augment"] : []);
       if (rows.length > 0) add("unbound-content", `${rows.map((u) => `${fieldRowName(u.idx as FieldKind)}:`).join(" / ")} 行の置き場（専用枠）がこのレイアウト（${layout.name}）にありません（出力時に消えます）。本文に書くか、枠のあるテンプレートを使ってください`);
       for (const r of plan.rescued ?? []) add("field-row-rescued", rescueMessage(r, layout.name));
 
@@ -248,15 +253,25 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
         }
       }
 
+      // ADR-0046 never-silent: a `<<` / `^^` that joins nothing is drawn as text.
+      for (const r of regions) {
+        const stray = r.figure.kind === "table" ? strayMergeMessage(r.figure.rows, r.figure.header) : undefined;
+        if (stray) issues.push({ slideIndex: i, title: slideTitle(slide), id: "table-merge-invalid", level: RULE_LEVEL["table-merge-invalid"], message: stray, levers: [] });
+      }
+
       // #473 never-silent: a region-bound figure is confined to its body placeholder (placeholder-filler
       // → paintDiagram region → fitTransform), shrinking it again. Same region (figureRegions) and same fit
       // (diagramNodeShrink, R8). An unresolved region means export drops the figure — reported as
       // unbound / figure-dropped, not here.
       for (const r of regions) {
-        if (r.figure.kind !== "diagram" || r.solo || !r.ph) continue;
+        const region = r.figure.kind === "diagram" ? figureDrawRegion(r) : undefined;
+        if (r.figure.kind !== "diagram" || !region) continue;
         const spec = parseDiagramYaml(r.figure.yaml);
-        const shrink = spec && diagramNodeShrink(spec, r.ph.style);
+        const shrink = spec && diagramNodeShrink(spec, region);
         if (shrink) {
+          // #917: a solo figure moved into its frame — this is the size drawn, so it replaces the full-slide reading.
+          const full = r.solo ? issues.findIndex((x) => x.slideIndex === i && x.id === "diagram-node-shrink") : -1;
+          if (full >= 0) issues.splice(full, 1);
           issues.push({ slideIndex: i, title: slideTitle(slide), id: "diagram-node-shrink", level: RULE_LEVEL["diagram-node-shrink"], message: diagramNodeShrinkMessage(shrink, "枠"), levers: ["split"] });
         }
       }
@@ -265,7 +280,7 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
       // R8) in the SAME region. Contrast needs the template's colours (themeColors); without them it is skipped.
       for (const r of regions) {
         if (r.figure.kind !== "code" || !isLayoutBlock(r.figure) || !r.ph) continue;
-        const plan = planLayoutBlock(r.figure.content, r.ph.style, { basePt: r.ph.style.fontSize, themeColors, pageBg: layout.background ?? themeColors?.bg1, checkContrast: !!themeColors });
+        const plan = planLayoutBlock(r.figure.content, r.ph.style, { basePt: r.ph.style.fontSize, themeColors, pageBg: layout.background ?? themeColors?.bg1, checkContrast: !!themeColors, fonts: themeFonts && diagramFontsFor(themeFonts) });
         for (const it of plan.issues) {
           const id = issueRule(it);
           issues.push({ slideIndex: i, title: slideTitle(slide), id, level: RULE_LEVEL[id], message: `layout ブロック: ${it.message}`, levers: id === "layout-block-fit" ? ["condense", "split"] : [] });

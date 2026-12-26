@@ -7,7 +7,7 @@ SlideCraft は Windows / macOS / Linux 向けのデスクトップアプリで�
 このページでは次を扱います。
 
 - [配布インストーラの入手（OS 別）](#配布インストーラの入手-os-別)
-- [macOS の初回起動（ad-hoc 署名の注意）](#macos-の初回起動)
+- [macOS の初回起動（ad-hoc 署名の注意）](#macos)
 - [ソースからの開発起動](#ソースからの開発起動)
 
 インストール後の使い方は [Markdown 記法](/guide/markdown-authoring)・[図](/guide/diagrams)・[テンプレート](/guide/templates)
@@ -46,25 +46,25 @@ Windows は WebView2（自動更新されるので通常は対応済み）、Lin
 
 ### Linux
 
-配布形式は 3 種類です。ディストリビューションに合わせて選びます。
+配布形式は 3 種類です。ディストリビューションに合わせて選びます。ファイル名の `0.6.0` は、ダウンロードした版の番号に読み替えてください。
 
 **AppImage（どのディストリでも動く。推奨）**
 
 ```bash
-chmod +x SlideCraft_0.2.0_amd64.AppImage
-./SlideCraft_0.2.0_amd64.AppImage
+chmod +x SlideCraft_0.6.0_amd64.AppImage
+./SlideCraft_0.6.0_amd64.AppImage
 ```
 
 **Debian / Ubuntu 系（.deb）**
 
 ```bash
-sudo apt install ./SlideCraft_0.2.0_amd64.deb
+sudo apt install ./SlideCraft_0.6.0_amd64.deb
 ```
 
 **Fedora / RHEL 系（.rpm）**
 
 ```bash
-sudo dnf install ./SlideCraft-0.2.0-1.x86_64.rpm
+sudo dnf install ./SlideCraft-0.6.0-1.x86_64.rpm
 ```
 
 ::: details AppImage が起動しない場合
@@ -73,7 +73,7 @@ sudo dnf install ./SlideCraft-0.2.0-1.x86_64.rpm
 
 ```bash
 sudo apt install libfuse2          # Debian/Ubuntu
-./SlideCraft_0.2.0_amd64.AppImage --appimage-extract-and-run
+./SlideCraft_0.6.0_amd64.AppImage --appimage-extract-and-run
 ```
 :::
 
@@ -105,7 +105,7 @@ macOS 15（Sequoia）以降では、従来の「右クリック →『開く』�
 :::
 
 ::: tip AI エージェントから使う（ビルド不要）
-インストーラは、上流 AI（Claude Code / Cursor / Claude Desktop）から SlideCraft を駆動する MCP サーバも**同梱・PATH 登録**します（macOS/Homebrew は v0.2.0 以降、Windows の `.exe`/`.msi` と Linux の `.deb`/`.rpm` は v0.5.1 以降。PATH 登録はユーザ単位でアンインストール時に除去）。ソースの clone もシステム Node も不要で、`claude mcp add slidecraft -- slidecraft-mcp` で登録できます。詳細は [MCP ガイド](/guide/mcp) を参照してください。
+インストーラは、上流 AI（Claude Code / Cursor / Claude Desktop）から SlideCraft を駆動する MCP サーバも**同梱・PATH 登録**します（macOS/Homebrew は v0.2.0 以降、Windows の `.exe`/`.msi` と Linux の `.deb`/`.rpm` は v0.6.0 以降。PATH 登録はユーザ単位でアンインストール時に除去）。ソースの clone もシステム Node も不要で、`claude mcp add slidecraft -- slidecraft-mcp` で登録できます。詳細は [MCP ガイド](/guide/mcp) を参照してください。
 :::
 
 ::: warning macOS で直接 .dmg を開く場合の初回注意

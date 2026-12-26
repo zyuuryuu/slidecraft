@@ -19,22 +19,22 @@ hero:
 features:
   - icon: 📝
     title: Write in Markdown
-    details: Headings, bullet lists, tables, and diagrams — all in Markdown. Leave layout and styling to the template and the engine, so you can focus on the content.
+    details: Headings, bullet lists, tables, and diagrams — all in Markdown, plus cards, numbered steps, and red circles or boxes to point things out. Leave layout and styling to the template and the engine, so you can focus on the content.
   - icon: 📊
     title: 12 native diagrams + Mermaid
     details: Flowcharts, sequence diagrams, Gantt charts, KPIs, and 8 more — output as editable PPTX shapes. class/state/ER/mindmap come through via Mermaid.
   - icon: 🎨
-    title: Template-driven fill
-    details: Import your company's .pptx and its colors, fonts, and layouts are applied as-is. Turn content into slides without breaking the template's look.
+    title: Your company's template, or one of six built in
+    details: Import your company's .pptx and its colors, fonts, and layouts are applied as-is. No template at hand? Pick one of six made for reports, handouts, pitches, executive briefings, marketing and more.
   - icon: 🤖
-    title: Built-in offline AI
-    details: Ships with llamafile. It assists generation and editing right on your machine, without sending anything to the cloud. External providers (Anthropic/OpenAI/OpenRouter/Ollama) are also available.
+    title: Work with the AI app you already use
+    details: SlideCraft finds Claude, GitHub Copilot, Cursor and others and connects with one confirmation. Attach requests to slides, then check what the AI changed and undo it one change at a time.
   - icon: 🖥
-    title: Refine it your way
-    details: What the AI or the engine builds isn't the end of the story. Working from the slide in front of you, adjust content and design separately, and put the final touches in yourself while the styling stays intact.
-  - icon: 🔌
-    title: Agent integration (MCP)
-    details: With slidecraft serve, an upstream AI (such as Claude) edits through Tools. It also works as a collaboration host where the GUI reflects changes live.
+    title: Refine it in a form
+    details: Edit tables as a grid, and KPIs, steps, cards and comparisons item by item. Put the final touches in yourself, without writing Markdown, while the styling stays intact.
+  - icon: 🔒
+    title: Works offline
+    details: Writing, editing and exporting all work without AI. For material that must not go to the cloud, use the built-in AI (llamafile), which runs entirely on your machine.
 ---
 
 ## What is SlideCraft
@@ -44,10 +44,11 @@ features:
 
 - **Write** — Markdown ([Authoring Guide](/en/guide/markdown-authoring) · [Diagrams](/en/guide/diagrams))
 - **See / Refine** — a preview that reflects the template's colors and fonts, where you adjust content and design separately ([Two-Stage Editing](/en/guide/editing-and-export))
-- **Ship** — a `.pptx` made of editable shapes, a PDF, or a standalone HTML deck with transitions
+- **Ship** — a `.pptx` made of editable shapes, a PDF, PNG images, or a standalone HTML deck with transitions
+- **Work with AI** — connect the AI app you already use and ask it to draft or revise ([AI setup](/en/guide/ai-setup) · [MCP guide](/en/guide/mcp))
 
 Start with [Install](/en/guide/installation) → [Starter Guide](/en/guide/getting-started).
 
-::: tip Early release (v0.1.0)
-Since this is a 0.x release, breaking changes may occur even in MINOR updates. Please send bugs and requests via [Reporting Issues](/en/guide/reporting-issues).
+::: tip Early release (0.x)
+See the [changelog](/en/changelog) for what is new in the latest version. Since this is a 0.x release, breaking changes may occur even in MINOR updates. Please send bugs and requests via [Reporting Issues](/en/guide/reporting-issues).
 :::

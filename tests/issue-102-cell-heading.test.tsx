@@ -103,7 +103,7 @@ describe("#102 regenerated Midnight template: bodyStyle lvl1 has buChar, card ce
       />,
     );
     expect(html).toContain("項目");
-    expect(html).toMatch(/margin-right:0\.4em">•</);
+    expect(html).toMatch(/<span style="display:inline-block[^"]*">•</);
   });
 
   it("a card cell's `- 項目` bullet round-trips into the exported PPTX inheriting the master glyph (no explicit buNone)", async () => {

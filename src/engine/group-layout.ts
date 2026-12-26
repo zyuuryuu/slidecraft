@@ -105,9 +105,14 @@ function nameHintedGroups(name: string, cands: PlaceholderInfo[]): GroupLayoutSh
     if (!(count >= 1) || cands.length === 0 || cands.length % count !== 0) return null;
     const groupSize = cands.length / count;
     const byIdx = [...cands].sort((a, b) => parseInt(a.idx, 10) - parseInt(b.idx, 10));
+    // #975: 手順の枠は名前に順番を持つ（StepNumber1 / StepName1 / Step1）。本文の idx 1〜N を保つと idx の並びは
+    // 列ごとにまとまらないので、順番で列に戻す。
+    const ordinals = byIdx.map((p) => Number(/^Step(?:Number|Name)?(\d+)(?:\.|$)/.exec(p.name)?.[1] ?? NaN));
+    const byOrdinal = Array.from({ length: count }, (_, i) => byIdx.filter((_p, k) => ordinals[k] === i + 1));
+    const named = byOrdinal.every((g) => g.length === groupSize);
     const groups: GroupSlot[][] = [];
     for (let i = 0; i < count; i++) {
-      const { slots } = tagGroupSlots(byIdx.slice(i * groupSize, (i + 1) * groupSize), false);
+      const { slots } = tagGroupSlots(named ? byOrdinal[i] : byIdx.slice(i * groupSize, (i + 1) * groupSize), false);
       groups.push(slots);
     }
     // Same role-sequence uniform gate as the geometric path (step 4b) — cheap safety net.

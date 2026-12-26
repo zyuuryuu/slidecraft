@@ -190,17 +190,20 @@ class PptxDrawTarget implements DrawTarget {
   text(lines: TextRun[], box: Box, opts: TextOpts): void {
     this.addLeaf();
     const container: PptxGenJS.TextPropsOptions = { x: box.x, y: box.y, w: box.w, h: box.h };
-    if (opts.align !== undefined) container.align = opts.align;
+    container.align = opts.align;
     if (opts.valign !== undefined) container.valign = opts.valign;
     if (opts.shrink) container.fit = "shrink";
     if (opts.wrap) container.wrap = true;
+    if (opts.tight) Object.assign(container, { margin: 0, wrap: false });
+    // #938: the shared shrink / wrap rule measures against the whole box, as the preview does. PowerPoint's default
+    // 0.1in side insets would re-wrap a line that fits the box but not "box − 0.2in", so such texts carry none.
+    if (opts.shrink || opts.wrap) container.margin = 0;
 
     // #228 (R7): PowerPoint does NOT apply fit:"shrink" until the text is next edited — PptxGenJS
     // writes a bare <a:normAutofit/> — so an overflowing label rendered full-size and wrapped while
     // the SVG preview had already shrunk it. Bake the preview's EXACT shrink into the run sizes
     // (shared shrinkScale, same px rounding, wrap-aware so wrapped blocks measure their widest
-    // line). scale == 1 (fitting text) changes nothing → those slides stay byte-identical; the
-    // normAutofit stays as belt-and-suspenders.
+    // line). scale == 1 (fitting text) keeps its size; the normAutofit stays as belt-and-suspenders.
     if (opts.shrink) {
       const maxWPx = box.w * 96 - 2; // the preview's available width: box minus its 1px side pads
       const vlines = lines.flatMap((r) => {
@@ -210,13 +213,7 @@ class PptxDrawTarget implements DrawTarget {
           .map((p) => ({ text: p, fs: fsPx }));
       });
       const s = shrinkScale(vlines, maxWPx);
-      if (s < 1) {
-        lines = lines.map((r) => ({ ...r, fontSize: Math.round(r.fontSize * s * 100) / 100 }));
-        // PowerPoint's default 0.1in side insets would re-wrap the now-exactly-fitting line; pin
-        // the margin (points) to 0 for THIS already-shrunk text only. Unshrunk texts keep their
-        // default insets → byte-identical.
-        container.margin = 0;
-      }
+      if (s < 1) lines = lines.map((r) => ({ ...r, fontSize: Math.round(r.fontSize * s * 100) / 100 }));
     }
 
     if (opts.lineHeight !== undefined) {
@@ -227,7 +224,7 @@ class PptxDrawTarget implements DrawTarget {
         text: j0 && j === ps.length - 1 ? p.text + (j0[i] ?? "") : p.text,
         options: {
           fontSize: r.fontSize, fontFace: r.fontFace, color: hexToRgb(p.color ?? r.color), bold: p.bold ?? r.bold, ...(p.italic ? { italic: true } : {}),
-          lineSpacing: Math.round(r.fontSize * opts.lineHeight! * 100) / 100, ...(opts.align !== undefined ? { align: opts.align } : {}),
+          lineSpacing: Math.round(r.fontSize * opts.lineHeight! * 100) / 100, align: opts.align,
           ...(!j0 && i < lines.length - 1 && j === ps.length - 1 ? { breakLine: true } : {}),
         },
       })));
@@ -245,14 +242,15 @@ class PptxDrawTarget implements DrawTarget {
         bold: r.bold,
       });
     } else {
-      const runs = lines.map((r) => ({
+      const runs = lines.map((r, i) => ({ // one TextRun = one line, as in the preview
         text: r.text,
         options: {
           fontSize: r.fontSize,
           fontFace: r.fontFace,
           color: hexToRgb(r.color),
           bold: r.bold,
-          ...(opts.align !== undefined ? { align: opts.align } : {}),
+          align: opts.align,
+          breakLine: i < lines.length - 1,
         },
       }));
       this.slide.addText(runs, container);

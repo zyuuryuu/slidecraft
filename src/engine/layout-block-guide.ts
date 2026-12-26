@@ -26,6 +26,8 @@ body box and exported as native, editable PowerPoint shapes (rounded rectangles,
 - Colours: THEME TOKENS ONLY — \`var(--accent1)\`…\`var(--accent6)\`, \`var(--tx1)\`, \`var(--tx2)\`,
   \`var(--bg1)\`, \`var(--bg2)\`; lighter / darker via \`color-mix(in srgb, var(--accent1) 12%, white)\` or \`… 70%, black)\`
   (exported as PowerPoint theme colours, so they follow a theme change). No #hex / rgb(), no mix of two tokens.
+  Text with no \`color\` is the template's text colour, or \`var(--bg1)\` on a fill where that would be unreadable —
+  so leave \`color\` out unless you need an accent; it then reads on light and dark templates alike.
 - Anything else is ignored and reported by get_deck_issues (layout-block-unsupported); overflow, text under
   10pt and low contrast are reported as layout-block-fit — fix the block when you see them.
 

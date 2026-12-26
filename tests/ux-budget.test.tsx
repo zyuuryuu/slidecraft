@@ -35,9 +35,12 @@ import type { MasterEntry } from "../src/components/useMasterRegistry";
 import { SettingsPanel } from "../src/components/SettingsMenu";
 import { DropdownMenu } from "../src/components/ui/dropdown-menu";
 import { i18nLeaks, menuDepth, groupItems, segmentRows, removeAt } from "./ux-budget-probes";
-import { openDepth, openedGroups, openedSegments, openPaths } from "./ux-budget-dom";
+import { openDepth, openedGroups, openedSegments, openPaths, withMounted } from "./ux-budget-dom";
 import DeepMenu from "./fixtures/ux-budget/DeepMenu";
 import WideSegmentMenu from "./fixtures/ux-budget/WideSegmentMenu";
+import AiHub from "../src/components/AiHub";
+import type { AiHostLists } from "../src/components/useAiHostLists";
+import type { useCollab } from "../src/components/useCollab";
 import GenerateSlideMenu from "../src/components/GenerateSlideMenu";
 
 /** 予算（上限）。§7 の初期値＝現在値。 */
@@ -54,6 +57,13 @@ const BUDGET = {
   menuDepth: 2,
   /** Hick: セグメント行 1 行の選択肢（#716。現在値＝HTML の遷移 4・配色 3・言語 2 の最大）。 */
   segmentOptions: 4,
+  /** Hick: ✨ AI の顔ごとに押せるもの（#952。閉じる ×・「AI アプリなしで使う」を含む。入力欄・チェックも数える）。
+   *  未接続＝つなぐ窓（#978）: 接続先 4・Claude のもう一方のアプリ（両方あるときだけ）・つなぐ・戻る・×・AI アプリなし。
+   *  待機・作業後＝右の列: 依頼メモ 0 件・AI の変更 1 件のとき。connect は #978 で 7 → 9（承認済みの画面案の「戻る」と、
+   *  以前はつなぐを押した後にだけ出していた Claude の切り替え。PC に入っているアプリが分かるようになったため）。 */
+  aiPanel: { connect: 9, ready: 8, changes: 11 },
+  /** シグニファイア: つなぐ窓で塗りのボタン（次に押すもの）。 */
+  aiPanelFilled: 1,
 } as const;
 /** 予算を超えたセグメント行（自己検査と本番で同じ判定を使う）。 */
 const overSegments = (rows: Array<{ label: string; options: number }>) => rows.filter((r) => r.options > BUDGET.segmentOptions);
@@ -67,7 +77,6 @@ const FROZEN_DEEP_ITEMS: string[] = [];
 const FROZEN_I18N_LEAKS: Record<string, number> = {
   "App.tsx": 1,
   "components/AiSettingsPopover.tsx": 3,
-  "components/ClaudeRegisterFlow.tsx": 2,
   "components/CollabDiagnostics.tsx": 1,
   "components/CollabPanel.tsx": 1, // #689: "handshake:" を辞書へ（2 → 1）
   "components/DiagramEditor.tsx": 6,
@@ -78,7 +87,8 @@ const FROZEN_I18N_LEAKS: Record<string, number> = {
   "components/LlmAssist.tsx": 25,
   "components/ResizableSplit.tsx": 1,
   "components/ReviewBar.tsx": 1,
-  "components/SlideEditor.tsx": 6,
+  "components/slide-form/ImageSection.tsx": 3, // #989 段 1: SlideEditor の分割（6 → 3 + 1）
+  "components/slide-form/PlaceholderField.tsx": 1,
   "components/StatusBar.tsx": 9,
   "components/TemplateCreator.tsx": 2,
   "components/Toolbar.tsx": 8,
@@ -93,6 +103,15 @@ vi.mock("react", async (importOriginal) => {
   const useState = ((init: unknown) => R.useState(force.open && init === false ? true : init)) as typeof R.useState;
   return { ...R, default: { ...R, useState }, useState };
 });
+// つなぐ窓（#978）: Claude Code と Claude Desktop の両方がある PC（押せるものが一番多い）。
+vi.mock("../src/ipc/ai-apps", async (orig) => ({
+  ...(await orig<object>()),
+  lookupAiApps: async () => ({
+    kind: "resolved",
+    plans: (["claudeCode", "claudeDesktop", "copilot", "vscode", "cursor"] as const)
+      .map((app) => ({ app, found: true, registered: "no", restart: false, action: { kind: "file", path: "/x", entry: {} } })),
+  }),
+}));
 const withAllOpen = <T,>(fn: () => T): T => {
   force.open = true;
   try { return fn(); } finally { force.open = false; }
@@ -120,7 +139,7 @@ const topBarEl = (withMaster = true) => (
     <Toolbar
       onSave={noop}
       onGenerate={noop}
-      onExportHtml={noop}
+      onExportHtml={noop} onExportPdf={noop} onExportPng={noop}
       onSaveProject={noop}
       onOpenProject={noop}
       onAiAssist={noop}
@@ -131,7 +150,6 @@ const topBarEl = (withMaster = true) => (
       canUndo
       canRedo
       onHelp={noop}
-      onAiSettings={noop}
       onDraft={noop}
       master={withMaster && (
         <MasterPicker masters={masters} activeId="builtin-gijutsu" onSelect={noop} onImport={noop} onRemake={noop}
@@ -266,14 +284,14 @@ describe("UX 予算（ADR-0039）", () => {
     // 入口を 1 つずつ開いた上部バー（🎨 を除く）＝ファイル ▾ と ⚙ のメニューの中身。セグメント行（HTML の遷移・
     // 言語・配色）は 1 項目で、区画としては現れない（§3）。区画名の一覧を固定するのは数え漏れの防止。
     const files = [t("toolbar.projectSection"), t("toolbar.exportSection")];
-    const settings = [t("settings.displaySection"), t("settings.aiHelpSection")];
+    const settings = [t("settings.displaySection"), t("settings.helpSection")];
     const groups = await openedGroups(topBarEl(false));
     expect(groups.map((g) => g.label)).toEqual([...files, ...settings]);
     expect(files.length).toBeLessThanOrEqual(BUDGET.menuSections);
     expect(settings.length).toBeLessThanOrEqual(BUDGET.menuSections);
     for (const g of groups) expect(g.items, g.label).toBeLessThanOrEqual(BUDGET.itemsPerSection);
     // ⚙ の中身を単独で描いても同じ区画になる（SettingsMenu の開閉に依らない）。
-    expect(groupItems(renderToStaticMarkup(<DropdownMenu><SettingsPanel onHelp={noop} onAiSettings={noop} /></DropdownMenu>)).map((g) => g.label))
+    expect(groupItems(renderToStaticMarkup(<DropdownMenu><SettingsPanel onHelp={noop} /></DropdownMenu>)).map((g) => g.label))
       .toEqual(settings);
   });
 
@@ -302,11 +320,44 @@ describe("UX 予算（ADR-0039）", () => {
     expect(tooDeep(BUDGET.menuDepth + 1)).toEqual([]);
   });
 
+  describe("Hick: ✨ AI パネルの 3 つの顔（#952）", () => {
+    const hub = (connected: boolean, changed: boolean) => {
+      const collab = {
+        available: true, status: "connected", aiActive: connected, grantsRead: true, start: noop, stop: noop, revoke: noop,
+        grants: connected ? [{ key: "k", name: "Claude Code", version: "1", fingerprint: "f", kind: "adapter" }] : [],
+      } as unknown as ReturnType<typeof useCollab>;
+      const change = { changeId: "c", batchId: "b", tool: "x", kind: "edit", at: "2026-12-25T00:00:00Z", slides: [{ index: 0, title: "a" }], status: "applied", canRevert: true };
+      const lists = { changes: changed ? [change] : [], memos: [], error: null } as unknown as AiHostLists;
+      return withMounted(
+        <AiHub open onClose={noop} onConnected={noop} collab={collab} follow={{ enabled: true, setEnabled: noop }} pendingApprovals={0} hostDocId={connected ? "d" : undefined}
+          hasDeck activeSlide={0} selected={new Set([0])} lists={lists} onJump={noop} inApp={null}>{null}</AiHub>,
+        (body) => ({
+          face: body.querySelector("[data-face]")?.getAttribute("data-face"),
+          pressable: [...body.querySelectorAll<HTMLElement>("[data-face] :is(button, input, select, textarea, a[href])")]
+            .map((x) => ({ label: x.textContent || x.getAttribute("placeholder") || x.tagName, className: x.className })),
+        }),
+      );
+    };
+
+    it.each([["connect", false, false], ["ready", true, false], ["changes", true, true]] as const)("%s: 押せるものは予算以下", async (face, connected, changed) => {
+      const r = await hub(connected, changed);
+      expect(r.face).toBe(face);
+      expect(r.pressable.length).toBeGreaterThan(0); // 数え漏れの防止
+      expect(r.pressable.length, r.pressable.map((x) => x.label).join(" | ")).toBeLessThanOrEqual(BUDGET.aiPanel[face]);
+    });
+
+    it("未接続: 塗りのボタンは主ボタン 1 つだけ", async () => {
+      const filled = (await hub(false, false)).pressable.filter((x) => /(^| )bg-accent( |$)/.test(x.className));
+      expect(filled.length).toBeLessThanOrEqual(BUDGET.aiPanelFilled);
+      expect(filled.map((x) => x.label)).toEqual(["Claude Code とつなぐ"]);
+    });
+  });
+
   describe("シグニファイア: 記号 → 意味の 1 対 1（#614）", () => {
     // ✨ の使用箇所の許可リスト。AI の機能（AI ドック・✨直す・AI で生成・テンプレ作成の AI 欄）だけ。
     // ここに足す変更は「その機能は AI か」をレビューで問う（AI でない機能に ✨ を戻さない）。
     // ADR-0042 D2: AI ドックの見出しの ✨ は AiPanel.tsx から AiHub.tsx（1 枚の ✨ AI パネル）へ移った（AiPanel はその中の「AI アプリなしで使う」）。
-    const ALLOWED_SRC = new Set(["components/AiHub.tsx", "components/SettingsMenu.tsx"]);
+    const ALLOWED_SRC = new Set(["components/AiHub.tsx"]);
     const ALLOWED_KEYS = new Set([
       "initModal.generateAi",
       "llmAssist.title",

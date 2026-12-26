@@ -28,7 +28,7 @@ export default function CollabApprovalDialog({ request, waiting, onDecide }: Pro
   const decide = (d: Decision) => () => onDecide(request.requestId, d);
   const fp = request.kind === "session" ? t("collabApproval.fingerprintSession", { fp: request.fingerprint }) : t("collabApproval.fingerprintAdapter", { fp: request.fingerprint });
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-void/60 p-6" role="dialog" aria-modal="true" aria-label={t("collabApproval.title")}>
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-void/60 p-6" role="dialog" aria-modal="true" aria-label={t("collabApproval.title")}>
       <div className="w-[420px] max-w-full bg-canvas border border-edge rounded-lg shadow-2xl p-4 space-y-3 text-sm">
         <div className="flex items-start justify-between gap-2">
           <h2 className="text-fg font-medium">{t("collabApproval.title")}</h2>

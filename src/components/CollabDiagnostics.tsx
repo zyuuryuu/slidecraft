@@ -27,20 +27,24 @@ export function McpbDownload({ os }: { os: InstallOs | null }) {
   }, [os]);
   const view = mcpbView(os ? lookup : { kind: "browser" });
   const text = t(`collabPanel.${view.message.key}` as const, view.message.params);
+  const loading = !!os && lookup === null;
+  const stuck = !view.url && !loading;
 
   return (
-    <div>
-      <div className="text-[10px] text-faint mb-0.5">{t("collabPanel.mcpbLabel")}</div>
-      {view.url ? (
+    <div className="space-y-1.5">
+      {!stuck && (
         <button
-          onClick={async () => setOpenFailed(!(await openMcpbDownload(view.url as string)))}
-          className="w-full py-1 rounded bg-edge hover:bg-accent/50 text-fg text-[11px]"
+          disabled={loading}
+          onClick={async () => {
+            setOpenFailed(!(await openMcpbDownload(view.url as string)));
+          }}
+          className="px-3 py-1 rounded border border-edge hover:bg-surface disabled:opacity-50 text-fg2 text-xs"
         >
-          ⬇ {text}
+          {t("connectTargets.mcpbButton")}
         </button>
-      ) : (
-        <p className="text-[10px] text-dim leading-relaxed break-words">{text}</p>
       )}
+      <p className="text-[11px] text-muted leading-relaxed break-words">{text}</p>
+      {view.url && <p className="text-[11px] text-muted leading-relaxed">{t("connectTargets.claudeDesktopHint")}</p>}
       {openFailed && view.url && (
         <p role="alert" className="text-[10px] text-amber-300/80 leading-relaxed break-all">{t("collabPanel.mcpbOpenFailed", { url: view.url })}</p>
       )}
@@ -62,7 +66,7 @@ export function McpDoctor() {
 
   return (
     <div className="space-y-1">
-      <button onClick={run} disabled={busy} className="w-full py-1 rounded bg-edge hover:bg-accent/50 disabled:opacity-50 text-fg text-[11px]">
+      <button onClick={run} disabled={busy} className="px-3 py-1 rounded border border-edge hover:bg-surface disabled:opacity-50 text-fg2 text-xs">
         {busy ? t("collabPanel.doctorRunning") : t("collabPanel.doctorButton")}
       </button>
       {view && (

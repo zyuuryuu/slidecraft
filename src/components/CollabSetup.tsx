@@ -1,16 +1,14 @@
 /**
- * CollabSetup.tsx — #689: 協働パネルの下の層「接続の設定」。ひとつの折りたたみ（shadcn/ui Collapsible・Base UI）で、
- * 閉じているときは中身を描かない。開くか閉じるか（と記憶）は CollabPanel が collab-panel-view.ts で決める。ここは描くだけ。
- * #823: 既定で見える操作は「接続先を選ぶ＋主ボタン＋接続を確認」（ConnectTargetPicker）と、接続中の「AI の変更に追随」だけ。
- * 上級者向け（手で貼る文字列・HTTP 直結・許可したクライアントの一覧）は「詳細」に畳む。
+ * CollabSetup.tsx — つなぐ窓（ConnectDrawer）の「つながらないとき」: 接続を確認・停止と再開・「詳細」（手で貼る文字列・
+ * HTTP 直結・許可したクライアントの一覧）。つなぐを押した後か、つないだ後に「…」→ 接続の設定 から開いたときに出せる。
  */
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { GrantView } from "../mcp/host-approval";
 import { maskToken, httpSnippet } from "./collab-panel-snippets";
 import CollabRegistration, { CopyButton, Field } from "./CollabRegistration";
-import ConnectTargetPicker from "./ConnectTargetPicker";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collapsible";
+import { McpbDownload, McpDoctor } from "./CollabDiagnostics";
+import { useMcpInstall } from "./use-mcp-install";
 
 /**
  * The HTTP-direct registration path — folded away by default (ADR-0033 / #283: registering the collab
@@ -115,75 +113,55 @@ export function ClientGrantList({ open, onToggle, grants, onRevoke }: { open: bo
 }
 
 export interface CollabSetupProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
   /** The host runs (the HTTP-direct fallback has a URL/token only then). */
   connected: boolean;
   /** 協働中 (edit-locked) — the co-edit explanation applies only then. */
   locked: boolean;
+  /** Claude Desktop is the chosen app → its .mcpb is the other way in. */
+  showMcpb: boolean;
   url?: string;
   token?: string;
   hostJsonPath?: string;
   grants?: GrantView[];
   onRevoke?: (key: string) => void;
-  followAi?: boolean;
-  onFollowAiChange?: (v: boolean) => void;
+  onStop: () => void;
 }
 
-export default function CollabSetup({
-  open, onOpenChange, connected, locked, url, token, hostJsonPath, grants, onRevoke, followAi, onFollowAiChange,
-}: CollabSetupProps) {
+export default function CollabSetup({ connected, locked, showMcpb, url, token, hostJsonPath, grants, onRevoke, onStop }: CollabSetupProps) {
   const { t } = useTranslation();
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [grantsOpen, setGrantsOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const install = useMcpInstall();
 
   return (
-    <Collapsible open={open} onOpenChange={onOpenChange} className="border-t border-edge/60 pt-1">
-      <CollapsibleTrigger
-        data-testid="collab-setup-toggle"
+    <div data-testid="collab-setup" className="space-y-2">
+      <McpDoctor />
+      {showMcpb && <McpbDownload os={install?.kind === "resolved" ? install.info.os : null} />}
+      <button
+        data-testid="collab-details-toggle"
+        onClick={() => setDetailsOpen((v) => !v)}
+        aria-expanded={detailsOpen}
         className="w-full flex items-center gap-1 text-[11px] text-accent-soft hover:text-fg py-1"
       >
-        <span>{open ? "▾" : "▸"}</span>
-        <span>{t("collabPanel.setupSummary")}</span>
-      </CollapsibleTrigger>
-      <CollapsibleContent className="space-y-3 pt-1">
-        <p className="text-muted text-xs leading-relaxed">
-          {t("collabPanel.introBefore")}<span className="text-emerald-300">{t("collabPanel.introHighlight")}</span>{t("collabPanel.introAfter")}
-        </p>
-        {/* Registration is independent of the connection (register once; stdio auto-discovers the host — ADR-0033),
-            so it is here in EVERY state, browser demo included (#520). */}
-        <ConnectTargetPicker />
-        {connected && onFollowAiChange && (
-          <label className="flex items-center gap-1.5 text-[11px] text-fg2 cursor-pointer select-none">
-            <input type="checkbox" checked={!!followAi} onChange={(e) => onFollowAiChange(e.target.checked)} />
-            {t("collabPanel.followAi")}
-          </label>
-        )}
-        <div className="pt-1 border-t border-edge/60">
-          <button
-            data-testid="collab-details-toggle"
-            onClick={() => setDetailsOpen((v) => !v)}
-            aria-expanded={detailsOpen}
-            className="w-full flex items-center gap-1 text-[11px] text-accent-soft hover:text-fg py-1"
-          >
-            <span>{detailsOpen ? "▾" : "▸"}</span>
-            <span>{t("connectTargets.detailsSummary")}</span>
-          </button>
-          {detailsOpen && (
-            <div className="space-y-2 pl-3 border-l border-edge">
-              <CollabRegistration />
-              {connected && (
-                <AdvancedHttp open={advancedOpen} onToggle={() => setAdvancedOpen((v) => !v)} url={url} token={token} hostJsonPath={hostJsonPath} />
-              )}
-              {/* Only while the host runs: 取り消し goes through it (after 停止 the last known grants are kept for the fold
-                  decision, but a revoke there would do nothing). */}
-              {connected && grants && onRevoke && <ClientGrantList open={grantsOpen} onToggle={() => setGrantsOpen((v) => !v)} grants={grants} onRevoke={onRevoke} />}
-            </div>
+        <span>{detailsOpen ? "▾" : "▸"}</span>
+        <span>{t("connectTargets.detailsSummary")}</span>
+      </button>
+      {detailsOpen && (
+        <div className="space-y-2 pl-3 border-l border-edge">
+          <CollabRegistration />
+          {connected && (
+            <AdvancedHttp open={advancedOpen} onToggle={() => setAdvancedOpen((v) => !v)} url={url} token={token} hostJsonPath={hostJsonPath} />
           )}
+          {/* Only while the host runs: 取り消し goes through it (after 停止 the last known grants are kept for the
+              connected / not-connected decision, but a revoke there would do nothing). */}
+          {connected && grants && onRevoke && <ClientGrantList open={grantsOpen} onToggle={() => setGrantsOpen((v) => !v)} grants={grants} onRevoke={onRevoke} />}
         </div>
-        {locked && <p className="text-[10px] text-emerald-300/80 leading-relaxed">{t("collabPanel.coEditNotice")}</p>}
-      </CollapsibleContent>
-    </Collapsible>
+      )}
+      {connected && (
+        <button onClick={onStop} className="text-[11px] text-accent-soft hover:text-fg py-1">{t("connectTargets.stopHost")}</button>
+      )}
+      {locked && <p className="text-[10px] text-emerald-300/80 leading-relaxed">{t("collabPanel.coEditNotice")}</p>}
+    </div>
   );
 }
