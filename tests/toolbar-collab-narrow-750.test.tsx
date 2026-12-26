@@ -25,7 +25,7 @@ afterEach(async () => {
 const bar = (aiCollabActive: boolean): ReactElement => (
   <Toolbar
     onSave={noop} onGenerate={noop} onExportHtml={noop} onSaveProject={noop} onOpenProject={noop} onAiAssist={noop}
-    generating={false} hasSpec onHelp={noop} onAiSettings={noop} aiCollabActive={aiCollabActive}
+    generating={false} hasSpec onHelp={noop} aiCollabActive={aiCollabActive}
     master={<span>🎨</span>}
   />
 );

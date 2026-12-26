@@ -7,21 +7,46 @@
  * whole-deck Import editor.
  */
 
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { shiftBulletIndent } from "../engine/bullet-indent-shift";
 
 interface SlideMarkdownEditorProps {
   md: string;
   onChange: (md: string) => void;
+  /** Open with the caret at this offset of `md` and scrolled to it (#989); null / absent = leave it alone. */
+  caret?: number | null;
+  onCaretPlaced?: () => void;
 }
 
-export default function SlideMarkdownEditor({ md, onChange }: SlideMarkdownEditorProps) {
+/** Scroll so the line at `offset` sits near the top. Lines wrap (an image line is one huge data URI), so the
+ *  height above it is measured by laying out just the text before it. */
+function scrollToOffset(el: HTMLTextAreaElement, offset: number): void {
+  const full = el.value;
+  const { height } = el.style;
+  el.style.height = "0px";
+  el.value = full.slice(0, offset);
+  const above = el.scrollHeight;
+  el.value = full;
+  el.style.height = height;
+  el.setSelectionRange(offset, offset);
+  el.scrollTop = Math.max(0, above - el.clientHeight * 0.3);
+}
+
+export default function SlideMarkdownEditor({ md, onChange, caret, onCaretPlaced }: SlideMarkdownEditorProps) {
   const { t } = useTranslation();
   const [text, setText] = useState(md);
   const [prevMd, setPrevMd] = useState(md);
   const [focused, setFocused] = useState(false);
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const area = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (caret == null || !area.current) return;
+    area.current.focus({ preventScroll: true });
+    scrollToOffset(area.current, caret);
+    onCaretPlaced?.();
+  }, [caret, onCaretPlaced]);
 
   // Reflect external changes (undo/redo, AI apply) when the user isn't typing.
   // Render-phase prop sync — React's "adjust state on prop change" pattern.
@@ -53,6 +78,7 @@ export default function SlideMarkdownEditor({ md, onChange }: SlideMarkdownEdito
 
   return (
     <textarea
+      ref={area}
       value={text}
       onChange={(e) => handle(e.target.value)}
       onKeyDown={handleKeyDown}

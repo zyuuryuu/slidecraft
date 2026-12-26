@@ -107,7 +107,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
   "paragraph": "Title and Content ×1",
   "section": "Section Title ×1",
   "table": "Title and Content ×1",
-  "twelveBullets": "Title and Content ×1",
+  "twelveBullets": "Title and Content ×2",
   "twoBullets": "Title and Content ×1",
 }
 `;
@@ -123,7 +123,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
   "paragraph": "Content.1Body.Single ×1",
   "section": "Section.1Title.Single ×1",
   "table": "Content.1Body.Single ×1",
-  "twelveBullets": "Content.1Body.Single ×1",
+  "twelveBullets": "Content.1Body.Single ×2",
   "twoBullets": "Content.1Body.Single ×1",
 }
 `;
@@ -139,7 +139,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
   "paragraph": "Content.1Body.Single ×1",
   "section": "Section.1Title.Single ×1",
   "table": "Content.1Body.Single ×1",
-  "twelveBullets": "Content.1Body.Single ×1",
+  "twelveBullets": "Content.1Body.Single ×2",
   "twoBullets": "Content.1Body.Single ×1",
 }
 `;
@@ -155,7 +155,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
   "paragraph": "Content.1Body.Single ×1",
   "section": "Section.1Title.Single ×1",
   "table": "Content.1Body.Single ×1",
-  "twelveBullets": "Content.1Body.Single ×1",
+  "twelveBullets": "Content.1Body.Single ×2",
   "twoBullets": "Content.1Body.Single ×1",
 }
 `;
@@ -171,7 +171,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
   "paragraph": "Content.1Body.Single ×1",
   "section": "Section.1Title.Single ×1",
   "table": "Content.1Body.Single ×1",
-  "twelveBullets": "Content.1Body.Single ×1",
+  "twelveBullets": "Content.1Body.Single ×2",
   "twoBullets": "Content.1Body.Single ×1",
 }
 `;
@@ -187,7 +187,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
   "paragraph": "Content.1Body.Single ×1",
   "section": "Section.1Title.Single ×1",
   "table": "Content.1Body.Single ×1",
-  "twelveBullets": "Content.1Body.Single ×1",
+  "twelveBullets": "Content.1Body.Single ×2",
   "twoBullets": "Content.1Body.Single ×1",
 }
 `;
@@ -203,7 +203,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
   "paragraph": "Content.1Body.Single ×1",
   "section": "Section.1Title.Single ×1",
   "table": "Content.1Body.Single ×1",
-  "twelveBullets": "Content.1Body.Single ×1",
+  "twelveBullets": "Content.1Body.Single ×2",
   "twoBullets": "Content.1Body.Single ×1",
 }
 `;
@@ -219,7 +219,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
   "paragraph": "Content.1Body.Single ×1",
   "section": "Section.1Title.ColorField ×1",
   "table": "Content.1Body.Single ×1",
-  "twelveBullets": "Content.1Body.Single ×1",
+  "twelveBullets": "Content.1Body.Single ×2",
   "twoBullets": "Content.1Body.Single ×1",
 }
 `;
@@ -235,7 +235,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
   "paragraph": "Content.1Body.Single ×1",
   "section": "Section.1Title.ColorField ×1",
   "table": "Content.1Body.Single ×1",
-  "twelveBullets": "Content.1Body.Single ×1",
+  "twelveBullets": "Content.1Body.Single ×2",
   "twoBullets": "Content.1Body.Single ×1",
 }
 `;
@@ -347,7 +347,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
   "paragraph": "Content.1Body.Single ×1",
   "section": "Section.1Title.ColorField ×1",
   "table": "Content.1Body.Single ×1",
-  "twelveBullets": "Content.1Body.Single ×1",
+  "twelveBullets": "Content.1Body.Single ×2",
   "twoBullets": "Content.1Body.Single ×1",
 }
 `;
@@ -363,7 +363,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
   "paragraph": "Content.1Body.Single ×1",
   "section": "Section.1Title.ColorField ×1",
   "table": "Content.1Body.Single ×1",
-  "twelveBullets": "Content.1Body.Single ×1",
+  "twelveBullets": "Content.1Body.Single ×2",
   "twoBullets": "Content.1Body.Single ×1",
 }
 `;

@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { isImeKey } from "./ime";
 import type { MemoDraft } from "./useMemoDraft";
 
 export default function SlideMemoComposer({ draft, width, onText, onSubmit, onClose }: {
@@ -43,7 +44,7 @@ export default function SlideMemoComposer({ draft, width, onText, onSubmit, onCl
         value={text}
         onChange={(e) => onText(e.target.value)}
         onKeyDown={(e) => {
-          if (e.nativeEvent.isComposing) return; // the Enter / Esc of a Japanese conversion
+          if (isImeKey(e.nativeEvent)) return; // the Enter / Esc of a Japanese conversion
           if (e.key === "Escape") {
             e.stopPropagation();
             onClose();

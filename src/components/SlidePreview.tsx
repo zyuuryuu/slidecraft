@@ -18,7 +18,8 @@ import { buildCatalog, isSectionFooterTarget } from "../engine/template-catalog"
 import { bindContentByRole } from "../engine/placeholder-binding";
 import { planFieldRescue, applyFieldRescue } from "../engine/field-rescue";
 import { FieldNoteLayer } from "./FieldNoteLayer";
-import { computeColumnWidthsEmu, computeNumericColumns, tableRowFloorEmu, TABLE_CELL, TABLE_CELL_IN } from "../engine/table-layout";
+import { cellAlign, computeColumnWidthsEmu, computeNumericColumns, tableFit, tableRowHeightsEmu, TABLE_CELL_IN } from "../engine/table-layout";
+import { isAnchor, isBandRow, tableGrid } from "../engine/table-merge";
 import { tableHeaderColors } from "../engine/table-ooxml";
 import { figureDrawRegion } from "../engine/figure-draw-region";
 import { imagePlaceholder, imageRect, figureAt, figureRegions } from "../engine/visual-placement";
@@ -32,7 +33,7 @@ import { diagramFontsFor } from "../engine/diagram-fonts";
 import { figureBackdrop } from "../engine/figure-backdrop";
 import { isLayoutBlock } from "../engine/layout-block-parse";
 import { paintLayoutBlock } from "../engine/layout-block-paint";
-import { cjkClassForStyle } from "../engine/cjk-class";
+import { cjkClassForStyle, pageFontFamily, staticFontFamily, tableFontFamily } from "../engine/cjk-class";
 import { MERMAID_CONFIG } from "./mermaid";
 import { mermaidToDiagramSpec, diagramSpecToYaml } from "../engine/mermaid-to-diagram";
 import DiagramSvgOverlay from "./DiagramSvgOverlay";
@@ -41,7 +42,7 @@ import FigureMarksLayer from "./FigureMarksLayer";
 import { useSlideImageLayer } from "./SlideImageLayer";
 import { orderedNumbers } from "../engine/list-markers";
 import { titleFontPt } from "../engine/title-fit";
-import { nestedLevelIndentPt } from "../engine/nested-level-font";
+import { gapAbovePt, lineFactor, paragraphIndent } from "../engine/list-indent";
 import { captionScrims } from "../engine/caption-scrim";
 
 // ── Mermaid initialization (shared with the PPTX export for WYSIWYG parity) ──
@@ -102,6 +103,9 @@ function MermaidDirect({ mermaidSyntax, width, height, instanceId, svgCache }: {
 export const SLIDE_W = 13.33;
 export const SLIDE_H = 7.5;
 
+/** Line height (em) of placeholder text at 100% line spacing. */
+const PREVIEW_LINE_HEIGHT = 1.3;
+
 // ── Render inline segments ──
 
 function renderSegments(segments: InlineSegment[]) {
@@ -128,32 +132,41 @@ function renderCell(cell: string) {
   return segs.length === 1 && Object.keys(segs[0]).length === 1 ? cell : renderSegments(segs);
 }
 
-// Nested-bullet indent (#103), in points — engine rule nested-level-font.nestedLevelIndentPt, shared with
-// the generated template's master marL (#577, R8); scaled like font sizes (pt × scale/72).
-
 /** `num` — the item's number when it is an ordered (#394) bullet (list-markers.orderedNumbers, the same
  *  count the serializer writes), else 0. A numbered item shows `N.` even when the master has no glyph,
  *  matching the export's buAutoNum, which overrides the master's bullet (or its absence). */
-function renderParagraph(para: Paragraph, idx: number, s: PlaceholderStyle, scale: number, num = 0) {
+function renderParagraph(paras: Paragraph[], idx: number, s: PlaceholderStyle, scale: number, num = 0) {
+  const para = paras[idx];
   const level = para.bullet ? (para.level ?? 0) : 0;
   // Font size for a nested level: the layout/master's own lvl2-4 style when extractStyle found one,
   // else its computed step-down fallback (nested-level-font.nestedLevelFontSize) — level 0 is
   // untouched (no override), keeping a flat deck's preview byte-identical to before #103.
   const nestedSize = level > 0 ? s.levelFontSizes?.[level - 1] : undefined;
+  // #954: the template's own indent and paragraph gap (list-indent — the values the PPTX has).
+  const { marL, indent } = paragraphIndent(para, s.levelSpacing);
+  const gap = gapAbovePt(paras, idx, s.levelSpacing, s.fontSize);
+  const line = lineFactor(para, s.levelSpacing); // #977: the template's own line spacing
+  const px = (pt: number) => `${pt * (scale / 72)}px`;
+  // The marker fills the hanging indent; a wider one ("10.") pushes the text right, as PowerPoint does.
+  const marker = indent < 0
+    ? { display: "inline-block", minWidth: px(-indent), textIndent: 0, textAlign: "left" as const }
+    : { marginRight: "0.4em" };
   return (
     <div
       key={idx}
       style={{
-        marginBottom: "0.15em",
-        ...(level > 0 ? { marginLeft: `${nestedLevelIndentPt(level) * (scale / 72)}px` } : {}),
+        ...(line !== 1 ? { lineHeight: PREVIEW_LINE_HEIGHT * line } : {}),
+        ...(gap > 0 ? { marginTop: px(gap) } : {}),
+        ...(marL ? { paddingLeft: px(marL) } : {}),
+        ...(indent ? { textIndent: px(indent) } : {}),
         ...(nestedSize ? { fontSize: nestedSize * (scale / 72) } : {}),
         ...(para.heading ? { fontWeight: "bold" } : {}),
       }}
     >
       {num > 0 ? (
-        <span style={{ marginRight: "0.4em" }}>{num}.</span>
+        <span style={marker}>{num}.</span>
       ) : (
-        para.bullet && s.bulletChar && <span style={{ marginRight: "0.4em" }}>{s.bulletChar}</span>
+        para.bullet && s.bulletChar && <span style={marker}>{s.bulletChar}</span>
       )}
       {renderSegments(para.segments)}
     </div>
@@ -211,11 +224,18 @@ const DECO_POLYGONS: Record<string, string> = {
   leftArrow: "100,30 40,30 40,10 0,50 40,90 40,70 100,70",
   upArrow: "30,100 30,40 10,40 50,0 90,40 70,40 70,100",
   downArrow: "30,0 70,0 70,60 90,60 50,100 10,60 30,60",
-  chevron: "0,0 75,0 100,50 75,100 0,100 25,50",
-  homePlate: "0,0 70,0 100,50 70,100 0,100",
   parallelogram: "25,0 100,0 75,100 0,100",
   trapezoid: "25,0 75,0 100,100 0,100",
 };
+
+/** The shape's polygon in its 0–100 box. An arrow plate's tip is half of the SHORT side in PowerPoint
+ *  (adj 50%), not a share of the width, so a wide one keeps a short tip (#975). */
+function decoPolygon(d: DecoRect): string | undefined {
+  if (!d.prst) return undefined;
+  if (d.prst !== "homePlate" && d.prst !== "chevron") return DECO_POLYGONS[d.prst];
+  const tip = d.w > 0 ? (Math.min(d.w, d.h) * 50) / d.w : 0;
+  return `0,0 ${100 - tip},0 100,50 ${100 - tip},100 0,100${d.prst === "chevron" ? ` ${tip},50` : ""}`;
+}
 
 /** Render one decorative shape. custGeom → SVG path; preset polygon → SVG polygon; ellipse → a true
  *  ellipse (border-radius 50%); rect/round-rect (and unknown presets) → a div. Shared by preview +
@@ -245,15 +265,16 @@ function renderDeco(d: DecoRect, key: string, scale: number): React.ReactNode {
       </svg>
     );
   }
-  if (d.prst && DECO_POLYGONS[d.prst] && d.gradient && !d.border) {
+  const polygon = decoPolygon(d);
+  if (polygon && d.gradient && !d.border) {
     // グラデーションの多角形: SVG の単色に落とさず、同じ頂点の clip-path で CSS グラデーションを塗る（PPTX と同じ見た目）。
-    const clipPath = `polygon(${DECO_POLYGONS[d.prst].trim().split(/\s+/).map((pt) => pt.split(",").map((v) => `${v}%`).join(" ")).join(", ")})`;
+    const clipPath = `polygon(${polygon.trim().split(/\s+/).map((pt) => pt.split(",").map((v) => `${v}%`).join(" ")).join(", ")})`;
     return <div key={key} style={{ ...pos, transform: flipTransform, clipPath, backgroundImage: d.gradient }} />;
   }
-  if (d.prst && DECO_POLYGONS[d.prst]) {
+  if (polygon) {
     return (
       <svg key={key} style={{ ...pos, transform: flipTransform }} viewBox="0 0 100 100" preserveAspectRatio="none">
-        <polygon points={DECO_POLYGONS[d.prst]} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />
+        <polygon points={polygon} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />
       </svg>
     );
   }
@@ -283,7 +304,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
     ? expandGroups(slide, layout)
     : bindContentByRole(slide, layoutPhs);
   // #597: the export's same slot-less row fallback (field-rescue) — merged text + the source note.
-  const rescue = layout ? planFieldRescue(slide, layout, bound) : { rescues: [] };
+  const rescue = layout ? planFieldRescue(slide, layout, bound) : { rescues: [], note: undefined, band: undefined };
   const contentFor = applyFieldRescue(bound, rescue);
   // Group-cell decorations (#400 icons / #401 current-step frame) — the export's same overlay + painter.
   const overlay = isGroupedSlide(slide) && layout && isGroupedLayout(layout) ? groupCellOverlay(slide, layout) : undefined;
@@ -336,6 +357,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
         boxShadow: !exportMode && selected && !isActive ? "0 0 0 2px rgba(59,130,246,0.2)" : undefined,
         cursor: exportMode ? "default" : "pointer",
         flexShrink: 0,
+        fontFamily: pageFontFamily(themeFonts), // #976: every text layer that names no typeface inherits the template's
       }}
     >
       {/* Full-bleed background FILL: a brand cover can be a picture or gradient <p:bg>, not just a solid
@@ -390,9 +412,14 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
               color: `#${s.fontColor}`,
               fontWeight: s.bold ? "bold" : "normal",
               textAlign: s.align === "ctr" ? "center" : s.align === "r" ? "right" : "left",
-              overflow: "hidden",
+              fontFamily: staticFontFamily(st.flow, themeFonts),
+              // #987: like PowerPoint, text spills out of its box unless the shape says clip, and a one-line label stays
+              // one line. Flex, because an overflowing line ignores text-align: a right-aligned one must spill left.
+              overflow: st.flow?.clip ? "hidden" : "visible",
               lineHeight: 1.2,
-              whiteSpace: "pre-wrap",
+              ...(st.flow?.oneLine
+                ? { whiteSpace: "pre" as const, display: "flex", justifyContent: s.align === "ctr" ? "center" : s.align === "r" ? "flex-end" : "flex-start" }
+                : { whiteSpace: "pre-wrap" as const }),
             }}
           >
             {st.text}
@@ -416,7 +443,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
       {soloDiagram?.figure.kind === "diagram" && (
         <DiagramSvgOverlay
           key="diagram-solo"
-          diagramYaml={soloDiagram.figure.yaml} fonts={diagramFonts} backdrop={backdropOf()}
+          diagramYaml={soloDiagram.figure.yaml} fonts={diagramFonts} themeColors={themeColors} backdrop={backdropOf()}
           editable={!!onDiagramChange}
           onChange={onDiagramChange}
         />
@@ -439,7 +466,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
           return (
             <DiagramSvgOverlay
               key={`diagram-${ph.idx}`}
-              diagramYaml={fig.yaml} fonts={diagramFonts}
+              diagramYaml={fig.yaml} fonts={diagramFonts} themeColors={themeColors}
               region={figRegions.get(ph.idx)} backdrop={backdropOf(s)}
               editable={at!.primary && !!onDiagramChange}
               onChange={at!.primary ? onDiagramChange : undefined}
@@ -456,7 +483,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
             return (
               <DiagramSvgOverlay
                 key={`mmd-native-${ph.idx}`}
-                diagramYaml={diagramSpecToYaml(nativeSpec)} fonts={diagramFonts}
+                diagramYaml={diagramSpecToYaml(nativeSpec)} fonts={diagramFonts} themeColors={themeColors}
                 region={figRegions.get(ph.idx)} backdrop={backdropOf(s)}
                 editable={false}
               />
@@ -494,7 +521,9 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
           const totalEmu = colWidthsEmu.reduce((a, b) => a + b, 0);
           const numericCols = computeNumericColumns(t.rows, t.header);
           const head = tableHeaderColors(themeColors); // #869: PPTX と同じ色（R8）
-          const rowFloorPx = (tableRowFloorEmu(t.rows, s.h) / 914400) * scale; // the export's <a:tr h> (R8)
+          const grid = tableGrid(t.rows, t.header); // ADR-0046: `<<` / `^^` = merged cells
+          const tFit = tableFit(t.rows, s); // #949: the text size and row floor, shared with the export (R8)
+          const rowPx = tableRowHeightsEmu(t.rows, s, tFit).map((h) => (h / 914400) * scale); // the export's <a:tr h> (R8)
           return (
             <div
               key={`table-${ph.idx}`}
@@ -509,14 +538,15 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
                 overflow: "visible",
               }}
             >
-              {/* #443: font size / line height / cell padding all derive from TABLE_CELL (table-layout)
+              {/* #443: font size / line height / cell padding all derive from table-layout (tableFit, TABLE_CELL)
                   so a row is the same height here and in the export's overflow estimate (R8).
-                  pt → px is pt × scale/72 (nestedLevelIndentPt's convention); in → px is in × scale. */}
+                  pt → px is pt × scale/72 (like font sizes); in → px is in × scale. */}
               <table
                 style={{
                   width: "100%",
                   borderCollapse: "collapse",
-                  fontSize: TABLE_CELL.fontPt * (scale / 72),
+                  fontFamily: tableFontFamily(s, themeFonts), // #969: the page's font otherwise
+                  fontSize: tFit.fontPt * (scale / 72),
                   lineHeight: TABLE_CELL_IN.lineSpacing,
                   tableLayout: "fixed",
                 }}
@@ -527,25 +557,27 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
                   ))}
                 </colgroup>
                 <tbody>
-                  {t.rows.map((row, ri) => {
-                    const isHeader = t.header && ri === 0;
-                    const band = !isHeader && ri % 2 === 0;
+                  {grid.at.map((row, ri) => {
+                    const isHeader = ri < grid.headerRows;
+                    const band = isBandRow(grid, ri);
                     return (
-                      <tr key={ri} style={{ height: `${rowFloorPx}px` }}>
-                        {row.map((cell, ci) => (
+                      <tr key={ri} style={{ height: `${rowPx[ri]}px` }}>
+                        {row.map((cell, ci) => isAnchor(cell, ri, ci) && (
                           <td
                             key={ci}
+                            colSpan={cell.colSpan > 1 ? cell.colSpan : undefined}
+                            rowSpan={cell.rowSpan > 1 ? cell.rowSpan : undefined}
                             style={{
                               border: `1px solid #${head.body?.border ?? "C8D0DC"}`,
                               padding: `${TABLE_CELL_IN.padTB * scale}px ${TABLE_CELL_IN.padLR * scale}px`,
                               background: `#${isHeader ? head.fill : band ? head.body?.band ?? "F1F4F9" : head.body?.fill ?? "FFFFFF"}`,
                               color: `#${isHeader ? head.text : head.body?.text ?? "1E293B"}`,
                               fontWeight: isHeader ? 700 : 400,
-                              textAlign: numericCols[ci] ? "right" : "left",
+                              textAlign: cellAlign(grid, cell, numericCols),
                               wordBreak: "break-word",
                             }}
                           >
-                            {renderCell(cell)}
+                            {renderCell(cell.text)}
                           </td>
                         ))}
                       </tr>
@@ -591,7 +623,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
         // A BEHIND image is NOT rendered here (it is in no placeholder) — it's drawn as a backmost layer
         // BEFORE this map so existing content stays on top. A 2nd+ image is drawn the same, not draggable.
         if (fig?.kind === "image") {
-          const resolved = imageRect(fig, ph) ?? s;
+          const resolved = imageRect(fig, at!.ph) ?? s; // the region, not the raw placeholder (#955)
           return at!.primary
             ? [renderImageBox(resolved), renderImageCaption(resolved, s.fontColor)]
             : renderStaticImage(fig, resolved, s.fontColor, `image-${ph.idx}`);
@@ -607,7 +639,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
         const nums = orderedNumbers(content.paragraphs); // `1.` items (#394)
         const titlePt = titleFontPt(slide, content, s); // #437: the export's shrunk title size (R8)
 
-        return (
+        const box = (
           <div
             key={ph.idx}
             style={{
@@ -617,7 +649,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
               width: `${(s.w / SLIDE_W) * 100}%`,
               height: `${(s.h / SLIDE_H) * 100}%`,
               fontSize: (titlePt ?? s.fontSize) * (scale / 72),
-              color: `#${s.fontColor}`,
+              color: `#${ph.badge?.text ?? s.fontColor}`,
               fontWeight: s.bold ? "bold" : "normal",
               fontFamily: cjkFontFamily(resolveFontToken(s.fontName, themeFonts), s.eaFontName, cjkClassForStyle(s, themeFonts)),
               textAlign: s.align === "ctr"
@@ -626,14 +658,16 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
                   ? "right"
                   : "left",
               overflow: "hidden",
-              lineHeight: 1.3,
+              lineHeight: PREVIEW_LINE_HEIGHT,
+              ...(ph.badge ? { display: "flex", flexDirection: "column" as const, justifyContent: "center" } : {}), // #975: anchor="ctr"
               // #400: an icon cell's text starts past the icon (the export's lIns, in px = in × scale)
               ...(overlay?.insets.has(ph.idx) ? { paddingLeft: overlay.insets.get(ph.idx)! * scale, boxSizing: "border-box" as const } : {}),
             }}
           >
-            {content.paragraphs.map((p, i) => renderParagraph(p, i, s, scale, nums[i]))}
+            {content.paragraphs.map((_, i) => renderParagraph(content.paragraphs, i, s, scale, nums[i]))}
           </div>
         );
+        return ph.badge ? [renderDeco({ x: s.x, y: s.y, w: s.w, h: s.h, prst: ph.badge.prst, color: ph.badge.fill }, `badge-${ph.idx}`, scale), box] : box;
       })}
 
       {overlay && !isEmptyOverlay(overlay) && (
@@ -642,7 +676,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
           dangerouslySetInnerHTML={{ __html: renderPaintToSvg((t) => paintGroupOverlay(t, overlay)) }}
         />
       )}
-      {rescue.note && <FieldNoteLayer note={rescue.note} scale={scale} slideW={SLIDE_W} slideH={SLIDE_H} />}
+      {[rescue.band, rescue.note].map((n, i) => n && <FieldNoteLayer key={`note-${i}`} note={n} scale={scale} slideW={SLIDE_W} slideH={SLIDE_H} />)}
       <FigureMarksLayer slide={slide} layout={layout} fonts={diagramFonts} />{/* #858 red circle / box over a figure */}
       {/* #402 Before/After arrow + role labels — frontmost, the export's geometry (renders null otherwise) */}
       <BeforeAfterOverlay slide={slide} layout={layout} themeColors={themeColors} scale={scale} slideW={SLIDE_W} slideH={SLIDE_H} />

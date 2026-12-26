@@ -81,7 +81,8 @@ export function parseMarkLine(trimmed: string): MarkParse | null {
   return { mark: { shape, ...where.where, ...(text ? { label: text } : {}) } };
 }
 
-const quote = (s: string) => s.replace(/"/g, "'").replace(/-->/g, "->");
+/** A label / cell text as the line can hold it. */
+export const quote = (s: string): string => s.replace(/"/g, "'").replace(/-->/g, "->");
 
 /** The directive line for a mark — the parser's inverse. Percentages rounded to 2 decimals. */
 export function markLine(mark: FigureMark): string {
@@ -128,4 +129,24 @@ export function createMarkAttacher(report: (reason: string) => void) {
       return true;
     },
   };
+}
+
+/**
+ * One column's marks (`<!-- col -->` / card / … slides): the lines without them, plus the marks that sit right
+ * under the column's figure, whose last line is `end` (-1 = the column has none). A mark anywhere else in the
+ * column is reported. Fenced content is left alone.
+ */
+export function takeColumnMarks(lines: readonly string[], end: number, report: (reason: string) => void): { lines: string[]; marks: { marks?: FigureMark[] } } {
+  const holder: { marks?: FigureMark[] } = {};
+  const attacher = createMarkAttacher(report);
+  let inFence = false;
+  const rest = lines.filter((line, i) => {
+    const t = line.trim();
+    if (!inFence && attacher.take(t)) return false;
+    if (t.startsWith("```")) inFence = !inFence;
+    if (i === end) attacher.target(holder);
+    else if (t) attacher.other();
+    return true;
+  });
+  return { lines: rest, marks: holder };
 }

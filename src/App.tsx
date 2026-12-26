@@ -2,15 +2,14 @@ import ReviewBar from "./components/ReviewBar";
 import SlidePreview from "./components/SlidePreview";
 import SlideList from "./components/SlideList";
 import GenerateSlideMenu from "./components/GenerateSlideMenu";
-import SlideEditor from "./components/SlideEditor";
-import SlideMarkdownEditor from "./components/SlideMarkdownEditor";
+import SlideEditPane from "./components/SlideEditPane";
 import ResizableSplit from "./components/ResizableSplit";
 import Toolbar from "./components/Toolbar";
 import DocTabs from "./components/DocTabs";
 import StatusBar from "./components/StatusBar";
-import LlmAssist from "./components/LlmAssist";
+import LlmAssistDialog from "./components/LlmAssistDialog";
 import AiPanel from "./components/AiPanel";
-import AiHub from "./components/AiHub";
+import AiHub, { type AiHubRequest } from "./components/AiHub";
 import { useAiHostLists } from "./components/useAiHostLists";
 import { memoBadges } from "./components/ai-hub-view";
 import CollabApprovalDialog from "./components/CollabApprovalDialog";
@@ -32,12 +31,12 @@ import { pickBinaryFile, confirmDialog, runningInTauri } from "./ipc/commands";
 import { takePendingOpenPaths, onOpenFileRequested } from "./ipc/file-open";
 import { openDocs } from "./ipc/docs";
 import { describeRepairPlan, describeAugmentPlan } from "./components/apply-template";
+import { planTemplateAugmentation } from "./components/augment-offer";
 import type { AugmentPlan } from "./engine/layout-augment-plan";
 import type { IntakeResult, IntakeBusy } from "./components/IntakeSummaryBar";
 import NoticeSlot from "./components/NoticeSlot";
 import { useUpdateBanner } from "./components/useUpdateBanner";
-import Onboarding from "./components/Onboarding";
-import { useOnboarding } from "./components/useOnboarding";
+import StartScreen from "./components/StartScreen";
 import { ONBOARDING_SAMPLE_MD } from "./components/onboarding-sample";
 import TemplateCreator from "./components/TemplateCreator";
 import { useTemplateAdjust } from "./components/useTemplateAdjust";
@@ -62,7 +61,7 @@ export default function App() {
     slideEditView, setSlideEditView, mdText, deck, templateData, parseError, editNotice, setEditNotice, generating,
     filePath, activeSlide, setActiveSlide, selected, setSelected, selectSlide, gotoLine, templateName,
     undoDeck, redoDeck, canUndo, canRedo, handleEditorChange, applyMasterBytes, applyMasterBytesWithRepair, applyMasterBytesAsRemake, applyMasterBytesAsAugmented, applyMasterBytesAsAdjusted,
-    handleOpen, handleSave, handleGenerate, handleExportHtml, handleExportPdf, handleSaveProject, handleOpenProject, handleOpenProjectFile, hasContent,
+    handleOpen, handleSave, handleGenerate, handleExportHtml, handleExportPdf, handleExportPng, handleSaveProject, handleOpenProject, handleOpenAny, handleOpenProjectFile, hasContent,
     handleLlmImport, handleStartEditing, handleEnterImport, handleCancelInitialize,
     handleStructureManuscript, handleSlideUpdate, handleDiagramChange, handleInsertImage, handleImageRectChange, handleApplySlide, previewSlideEdit, deckHint,
     handleAddSlide, handleDeleteSlide, handleDuplicateSlide, handleMoveSlide,
@@ -75,10 +74,9 @@ export default function App() {
   // 表示用の materialize 済み deck（#275）: 左サムネイル一覧（SlideList）と右プレビュー（SlidePreview）
   // が同じ内容を描くよう、ここで1回だけ materializeDerivedSlides を通して両ペインへ渡す。materialize
   // は 1:1 変換（枚数不変）なので activeSlide/selected の index はそのまま使い回せる。編集エディタ
-  // （SlideEditor/SlideMarkdownEditor）は <!-- toc --> マーカーを編集するため生の deck のまま。
+  // （SlideEditPane）は <!-- toc --> マーカーを編集するため生の deck のまま。
   const displayDeck = useMemo(() => (deck ? materializeDerivedSlides(deck, catalog) : deck), [deck, catalog]);
   const { show: showUpdateBanner, latestVersion, dismiss: dismissUpdateBanner } = useUpdateBanner();
-  const { show: showOnboarding, dismiss: dismissOnboarding } = useOnboarding();
 
   // Master registry (Slice 1a): the global set of slide masters the draft can pick from (bundled
   // sample + any imported this session). Selecting/importing applies it to the active doc (gated).
@@ -105,10 +103,8 @@ export default function App() {
     removeMaster(id);
     if (id === masterId) void handleSelectMaster(BUILTIN_MASTER.id);
   }, [removeMaster, masterId, handleSelectMaster]);
-  const handleImportMaster = useCallback(async () => {
-    if (intakeBusy) return; // one intake at a time
-    const picked = await pickBinaryFile(["pptx"], "PowerPoint");
-    if (!picked) return;
+  const importPicked = useCallback(async (picked: { name: string; bytes: Uint8Array } | null) => {
+    if (!picked || intakeBusy) return; // one intake at a time
     setIntakeBusy({ mode: "import", phase: { phase: "loading" } });
     try {
       // rejected でも修復可能なら確認のうえ「整形して取り込む」（テーマ2 スライス1）。適用に成功した
@@ -123,6 +119,7 @@ export default function App() {
       setIntakeBusy(null);
     }
   }, [intakeBusy, registerMaster, applyMasterBytesWithRepair, showIntake, t]);
+  const handleImportMaster = useCallback(async () => { if (!intakeBusy) await importPicked(await pickBinaryFile(["pptx"], "PowerPoint")); }, [intakeBusy, importPicked]);
   // Re-make（第2の口）: .pptx を取り込むが、フォント・配色・背景だけ受け継いで SlideCraft 自前の
   // レイアウトで作り直す。生成された canonical テンプレの bytes をレジストリに登録する。
   const handleRemakeMaster = useCallback(async () => {
@@ -191,7 +188,7 @@ export default function App() {
   );
   // Transient toast (2.8s). Declared here (before handlers that call it) so the AI Re-make handler and
   // the collab bridge below can both depend on `notify` without a temporal-dead-zone reference.
-  const [toast, setToast] = useState<{ message: string; ts: number } | undefined>(undefined);
+  const [toast, setToast] = useState<{ message: string; ts: number; connected?: boolean } | undefined>(undefined);
   const notify = useCallback((message: string) => setToast({ message, ts: Date.now() }), []);
   // Startup: load the default built-in through the registry (#117) — once (StrictMode-guarded), and
   // never silent: a fetch/gate failure surfaces as a toast instead of a blank template-less preview.
@@ -399,12 +396,21 @@ export default function App() {
   // prompt pre-filled, so the human sees/edits the instruction before generating. `ts`
   // re-seeds even when the same issue is clicked twice.
   const [aiSeed, setAiSeed] = useState<{ prompt: string; ts: number } | undefined>(undefined);
-  const [aiSettingsTs, setAiSettingsTs] = useState<number | undefined>(undefined); // ⚙ → AI 接続設定 (#614)
+  // Which half of the ✨ panel to show (✨直す → in-app AI, a memo badge → the AI-app section); gone once the panel closes.
+  const [aiRequest, setAiRequest] = useState<AiHubRequest | undefined>(undefined);
   const handleAiFix = (slideIndex: number, prompt: string) => {
     selectSlide(slideIndex);
     setShowAiPanel(true);
+    setAiRequest({ section: "inApp", ts: Date.now() });
     setAiSeed({ prompt, ts: Date.now() });
   };
+
+  // #978: an AI app got connected → the connect drawer closes by itself, and one line says so under the ✨ AI button.
+  const handleAiConnected = useCallback((name: string | null, drawerOpen: boolean) => {
+    if (drawerOpen) setShowAiPanel(false);
+    setToast({ message: name ? t("connectTargets.connected", { name }) : t("connectTargets.connectedUnnamed"), ts: Date.now(), connected: true });
+  }, [setShowAiPanel, t]);
+  const openAiApp = () => { setShowAiPanel(true); setAiRequest(collab.available ? { section: "aiApp", ts: Date.now() } : undefined); };
 
   // Phase-split the diagnostics: Initialize = STRUCTURE (overflow/split + key-value, which
   // "自動で整える" handles), Edit = POLISH (the fine details — condense/title — plus →表).
@@ -424,10 +430,10 @@ export default function App() {
         <Toolbar
           onSave={handleSave}
           onGenerate={handleGenerate}
-          onExportHtml={handleExportHtml} onExportPdf={handleExportPdf}
+          onExportHtml={handleExportHtml} onExportPdf={handleExportPdf} onExportPng={handleExportPng}
           onSaveProject={handleSaveProject}
           onOpenProject={handleOpenProject /* #774: opens a NEW tab — never the host doc */}
-          onAiAssist={() => setShowAiPanel((v) => !v)}
+          onAiAssist={() => { setShowAiPanel((v) => !v); setAiRequest(undefined); }}
           aiRunning={ai.tasks.filter((t) => t.status === "running").length}
           aiCollabActive={collaborating}
           generating={generating}
@@ -437,7 +443,6 @@ export default function App() {
           canUndo={editLocked ? true : canUndo}
           canRedo={editLocked ? true : canRedo}
           onHelp={handleHelp}
-          onAiSettings={() => { setShowAiPanel(true); setAiSettingsTs(Date.now()); }}
           onDraft={handleEnterImport}
           draftGate={draftGate}
           master={
@@ -471,6 +476,24 @@ export default function App() {
 
       {/* ── Edit (home): the visual editing surface is always the main; deck = truth ── */}
       <div className="flex-1 flex flex-col min-h-0" inert={bgInert}>
+        <AiHub open={showAiPanel} onClose={() => { setShowAiPanel(false); setAiRequest(undefined); }} onConnected={handleAiConnected} collab={collab} follow={follow}
+          pendingApprovals={pendingApprovals} hostDocId={collabTabs.activeHostDocId} hasDeck={!!deck?.slides.length} activeSlide={activeSlide} selected={selected ?? new Set([activeSlide])}
+          lists={aiLists} onJump={(i) => { setActiveSlide(i); setSelected(new Set([i])); }} request={aiRequest}
+          inApp={
+          <AiPanel
+            currentSlideMd={currentSlideMd}
+            currentSlideFields={currentSlideFields}
+            currentSlideData={currentSlideData}
+            onApplySlide={handleApplySlide}
+            onPreviewSlideEdit={previewSlideEdit}
+            activeSlideNum={activeSlide + 1}
+            selectedCount={selected?.size ?? 1}
+            onBatchEdit={editLocked ? undefined : (instruction) => refine.runBatchEdit([...(selected ?? [])].sort((a, b) => a - b), instruction)}
+            batchRunning={refine.refining}
+            seed={aiSeed}
+            ai={ai}
+            onOpenDraft={handleEnterImport} draftGate={draftGate}
+          />}>
         {/* Multi-document tabs — only rendered when >1 project is open */}
         {/* #774: switching re-points the projection (useCollabTabs); closing a host-doc tab while collaborating says why. */}
         <DocTabs docs={docs} activeId={activeId} onSwitch={switchDoc} onClose={collabTabs.handleCloseDoc} />
@@ -481,13 +504,20 @@ export default function App() {
           onJump={(i) => selectSlide(i)}
           onFixDeterministic={(issue) => handleVisualizeSlide(issue.slideIndex)}
           onAiFix={handleAiFix}
+          onAugment={editLocked || adjust.session || !templateData ? undefined : () => void handleAugmentMaster(planTemplateAugmentation(templateData))}
         />
+        {/* #980: no slides yet → three ways to start instead of three empty panes. */}
+        {!deck?.slides.length ? (
+          <StartScreen onWithAi={openAiApp} onPaste={handleEnterImport} onOpenFile={() => void handleOpenAny(importPicked)}
+            onSample={() => { handleEnterImport(); handleEditorChange(ONBOARDING_SAMPLE_MD); }} onDocs={handleHelp} />
+        ) : (
         <div className="flex-1 flex min-h-0">
           {/* Slides | (Editor | Preview) — BOTH dividers draggable via a nested ResizableSplit, so the
               slide list can be widened to see full thumbnails or narrowed to give the editor room. */}
           <ResizableSplit
             storageKey="slidecraft_split_slides"
             initialLeftPct={18}
+            minLeftPx={showAiPanel ? 230 : undefined /* #978: the AI column takes its width from the editor, not the thumbnails */}
             minPct={8}
             maxPct={45}
             left={
@@ -519,7 +549,7 @@ export default function App() {
                 <div className="flex-1 min-h-0 bg-void">
                   <SlideList deck={displayDeck} template={templateData} activeIndex={activeSlide} selected={selected} onSelect={selectSlide}
                     onDelete={handleDeleteSlide} onDuplicate={handleDuplicateSlide} onMove={handleMoveSlide} disabled={editLocked} flash={follow.flash}
-                    memos={slideMemos} onOpenMemo={(i) => { selectSlide(i); setShowAiPanel(true); }}
+                    memos={slideMemos} onOpenMemo={(i) => { selectSlide(i); setShowAiPanel(true); setAiRequest({ section: "aiApp", ts: Date.now() }); }}
                     memoDocId={collab.status === "connected" ? collabTabs.activeHostDocId : undefined} onAddMemo={aiLists.addMemo} />
                 </div>
               </>
@@ -529,38 +559,7 @@ export default function App() {
             storageKey="slidecraft_split_edit"
             initialLeftPct={55}
             left={
-              <>
-                <div className="px-3 py-1 bg-panel text-xs text-muted border-b border-edge flex items-center justify-between">
-                  {/* Show the resolved layout in the title ONLY in Markdown view — the form view's
-                      LAYOUT row already shows it (avoid duplicating the layout name). */}
-                  <span>{t("panel.slideEditor")}{slideEditView === "markdown" && currentLayoutName ? ` — ${currentLayoutName}` : ""}</span>
-                  <div className="flex items-center gap-0.5">
-                    <button
-                      onClick={() => setSlideEditView("form")}
-                      className={`px-2 py-0.5 rounded text-[11px] ${slideEditView === "form" ? "bg-accent text-on-accent" : "bg-field text-muted hover:text-fg"}`}
-                    >
-                      {t("app.viewForm")}
-                    </button>
-                    <button
-                      onClick={() => setSlideEditView("markdown")}
-                      className={`px-2 py-0.5 rounded text-[11px] ${slideEditView === "markdown" ? "bg-accent text-on-accent" : "bg-field text-muted hover:text-fg"}`}
-                    >
-                      {t("app.viewMarkdown")}
-                    </button>
-                  </div>
-                </div>
-                <div className="flex-1 min-h-0 bg-canvas">
-                  {!currentSlide ? (
-                    <div className="h-full flex items-center justify-center text-faint text-sm">
-                      {t("preview.selectSlide")}
-                    </div>
-                  ) : slideEditView === "markdown" ? (
-                    <SlideMarkdownEditor key={activeSlide} md={currentSlideMd ?? ""} onChange={handleSlideMdChange} />
-                  ) : (
-                    <SlideEditor key={activeSlide} slide={currentSlide} layout={currentLayout} layoutNames={templateData?.layouts.map((l) => l.name)} resolvedLayout={currentLayoutName} suggestions={layoutSuggestions} onChange={(updated) => handleSlideUpdate(activeSlide, updated)} />
-                  )}
-                </div>
-              </>
+              <SlideEditPane slide={currentSlide} slideKey={activeSlide} md={currentSlideMd ?? ""} view={slideEditView} onViewChange={setSlideEditView} onMdChange={handleSlideMdChange} layout={currentLayout} layoutNames={templateData?.layouts.map((l) => l.name)} resolvedLayout={currentLayoutName} suggestions={layoutSuggestions} context={{ slideIndex: activeSlide, totalSlides: deck?.slides.length ?? 0, catalog, layouts: templateData?.layouts }} onChange={(updated) => handleSlideUpdate(activeSlide, updated)} />
             }
             right={
               <>
@@ -576,27 +575,8 @@ export default function App() {
             }
           />
         </div>
-        {showAiPanel && (
-          <AiHub onClose={() => setShowAiPanel(false)} collab={collab} follow={follow} pendingApprovals={pendingApprovals} hostDocId={collabTabs.activeHostDocId}
-            activeSlide={activeSlide} selected={selected ?? new Set([activeSlide])} lists={aiLists} onJump={(i) => { setActiveSlide(i); setSelected(new Set([i])); }}
-            assistKey={`${aiSeed?.ts ?? ""}/${aiSettingsTs ?? ""}`}>
-          <AiPanel
-            currentSlideMd={currentSlideMd}
-            currentSlideFields={currentSlideFields}
-            currentSlideData={currentSlideData}
-            onApplySlide={handleApplySlide}
-            onPreviewSlideEdit={previewSlideEdit}
-            activeSlideNum={activeSlide + 1}
-            selectedCount={selected?.size ?? 1}
-            onBatchEdit={editLocked ? undefined : (instruction) => refine.runBatchEdit([...(selected ?? [])].sort((a, b) => a - b), instruction)}
-            batchRunning={refine.refining}
-            seed={aiSeed}
-            openSettingsTs={aiSettingsTs} onSettingsOpened={() => setAiSettingsTs(undefined)}
-            ai={ai}
-            onOpenDraft={handleEnterImport} draftGate={draftGate}
-          />
-          </AiHub>
         )}
+        </AiHub>
       </div>
 
       <StatusBar filePath={filePath} />
@@ -630,7 +610,16 @@ export default function App() {
         onFixDeterministic={handleFixIssue}
         onCursorLine={handleCursorLine}
         gotoLine={gotoLine}
-      />
+      >
+        <LlmAssistDialog
+          isOpen={showLlmAssist}
+          onClose={() => setShowLlmAssist(false)}
+          onImportResult={handleLlmImport}
+          templateHint={deckHint}
+          catalog={catalog}
+          ai={ai}
+        />
+      </InitializeModal>
 
       <TemplateCreator
         isOpen={showTemplateCreator}
@@ -638,27 +627,6 @@ export default function App() {
         onCreate={handleCreateTemplate}
         onProposeSpec={handleProposeTemplateSpec}
         aiReady={ai.connection.ok}
-      />
-
-      {/* 初回起動オンボーディング（#259）: 空/Draft のまま始まる初見ユーザに起点を示す。
-          「次回以降表示しない」を持続しない限り、リロードのたびに再表示される。「サンプルを見る」は
-          通常の Draft 経路（手入力と同じ handleEditorChange）へ見本 Markdown を流し込むだけ。 */}
-      <Onboarding
-        isOpen={showOnboarding}
-        onDismiss={dismissOnboarding}
-        onNew={handleEnterImport}
-        onOpenPptx={handleImportMaster}
-        onViewSample={() => { handleEnterImport(); handleEditorChange(ONBOARDING_SAMPLE_MD); }}
-        onOpenDocs={handleHelp}
-      />
-
-      <LlmAssist
-        isOpen={showLlmAssist}
-        onClose={() => setShowLlmAssist(false)}
-        onImportResult={handleLlmImport}
-        templateHint={deckHint}
-        catalog={catalog}
-        ai={ai}
       />
 
       <CollabApprovalDialog request={collab.approvals?.pending[0] ?? null} waiting={pendingApprovals} onDecide={(id, d) => void collab.decide(id, d)} />
@@ -675,9 +643,9 @@ export default function App() {
         <div
           key={toast.ts}
           role="status"
-          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-lg bg-surface border border-accent/50 text-sm text-amber-100 shadow-2xl"
+          className={`fixed z-[60] px-4 py-2 rounded-lg bg-surface text-sm shadow-2xl ${toast.connected ? "top-[98px] right-4 text-fg pointer-events-none" /* below the notice strip and its 停止 */ : "bottom-4 left-1/2 -translate-x-1/2 border border-accent/50 text-amber-100"}`}
         >
-          {toast.message}
+          {toast.connected && <span className="text-ok">✓ </span>}{toast.message}
         </div>
       )}
 

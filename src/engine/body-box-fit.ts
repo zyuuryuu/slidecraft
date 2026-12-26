@@ -5,8 +5,8 @@
  * the 1-body content layout's body, e.g. 18 lines). A slide that lands on another layout binds its body
  * to THAT layout's box, which can be far smaller (技術報告 06_まとめ: the first body was a 1-line lead
  * strip), so the text was clipped while every diagnostic stayed silent. This reads the box the body
- * actually binds to — the SAME BindingPlan export/preview draw from (ADR-0030, R8) — and that box's
- * capacity from the catalog (the SAME charsPerLine/maxLines estimate body-overflow uses, paragraphLines).
+ * actually binds to — the SAME BindingPlan export/preview draw from (ADR-0030, R8) — and measures the text
+ * in it as drawn (#954, text-fit.bodyTextFit — the estimate body-overflow and the auto split read too).
  *
  * Pure logic (R2).
  */
@@ -15,7 +15,7 @@ import type { CatalogEntry } from "./template-catalog";
 import type { LayoutInfo, PlaceholderInfo } from "./template-loader";
 import type { BindingPlan } from "./placeholder-binding";
 import { isBlankParagraphs } from "./placeholder-binding";
-import { paragraphLines } from "./distill";
+import { bodyTextFit } from "./text-fit";
 import { isFieldIdx } from "./field-rows";
 import { isGroupedSlide } from "./slide-markers";
 import { detectGroups } from "./group-layout";
@@ -23,7 +23,7 @@ import { detectGroups } from "./group-layout";
 export interface BodyBoxOverflow {
   placeholder: PlaceholderInfo; // the layout box the body text binds to
   lines: number; // estimated lines the bound text needs at that box's width
-  maxLines: number; // lines that box holds (catalog estimate; 0 = a degenerate box)
+  maxLines: number; // lines that box holds
 }
 
 /**
@@ -53,8 +53,8 @@ export function bodyBoxOverflows(
     const box = entry.placeholders.find((p) => p.idx === a.placeholder.idx);
     const ph = layout.placeholders.find((p) => p.idx === a.placeholder.idx);
     if (!box || !ph || box.charsPerLine <= 0 || box.maxLines < 1) continue;
-    const lines = paragraphs.reduce((n, p) => n + paragraphLines(p, box.charsPerLine), 0);
-    if (lines > box.maxLines) out.push({ placeholder: ph, lines, maxLines: box.maxLines });
+    const fit = bodyTextFit(paragraphs, ph.style);
+    if (fit.lines > fit.maxLines) out.push({ placeholder: ph, lines: Math.ceil(fit.lines), maxLines: Math.floor(fit.maxLines) });
   }
   return out;
 }

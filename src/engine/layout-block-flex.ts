@@ -113,7 +113,7 @@ function layText(node: LNode & { t: "text" }, availW: number, ctx: LayoutCtx, in
   const maxPt = Math.max(w * 72, 1); // wrap width in pt (estTextWidth is unit-agnostic)
   const bold = node.style.bold ?? node.tag !== "p";
   const em = nodeEm(node, bold, ctx.fonts);
-  const lines = node.text ? wrapToWidth(node.text, maxPt, pt, em) : [];
+  const lines = node.text ? wrapToWidth(node.text, maxPt, pt, { em }) : [];
   const starts = em ? lineStarts(node.text, lines) : [];
   // The box a non-stretched parent gives the text: never narrower than the shared estimate, nor than the real text.
   const lineW = (l: string, i: number) => Math.max(estTextWidth(l, pt), em ? HUG_SLACK * pt * [...l].reduce((a, c, k) => a + em(c, starts[i] + k), 0) : 0);

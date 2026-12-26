@@ -41,17 +41,12 @@ const FIGURES: Record<string, string> = {
 const FILES = readdirSync(DIR).filter((f) => f.endsWith(".pptx"));
 
 describe("#874 text a figure draws on the page stays readable", () => {
-  it.each(Object.entries(FIGURES))("Executive, PPTX: %s has no low-contrast text", async (name, md) => {
+  it.each(Object.entries(FIGURES))("Executive, PPTX: %s has no low-contrast text", async (_name, md) => {
     const tpl = await load(EXECUTIVE);
     const deck = extractDeck(new Uint8Array(await generatePptx(parseMd(md), tpl)));
-    // The checker skips gradient fills (this template's page and panel), so state the colour behind the figure:
-    // the lightest one there, the top of the panel's gradient.
-    const panel = findLayout(tpl, PIN)!.decorations.find((d) => d.w > 8 && d.h > 4)!;
-    Object.assign(deck.slides[0], { decorations: [], background: panel.color });
     expect(deck.slides[0].shapes.filter((s: { text?: string }) => s.text).length).toBeGreaterThan(1);
-    // A pie's "60%" sits on its slice, not on the page: its ink depends on the slice colour alone.
-    const onPage = lowContrast(deck.slides[0]).filter((x: { s: { text: string } }) => !(name === "pie" && /^\d+%$/.test(x.s.text)));
-    expect(onPage.map((x: { s: { text: string }; ratio: number }) => `${x.s.text} ${x.ratio.toFixed(2)}`)).toEqual([]);
+    // #924: the checker reads this template's gradient page and panel itself; #923: a pie's "60%" on its slice included.
+    expect(lowContrast(deck.slides[0]).map((x: { s: { text: string }; ratio: number }) => `${x.s.text} ${x.ratio.toFixed(2)}`)).toEqual([]);
   });
 
   it.each(FILES)("%s: the preview paints every figure with the export's theme", async (file) => {

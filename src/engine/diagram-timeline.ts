@@ -9,7 +9,7 @@
  */
 
 import type { DiagramSpec } from "./schema";
-import { type ThemeConfig, bareTextColor } from "./theme";
+import { type ThemeConfig, bareTextColor, figureColorsOf } from "./theme";
 import type { DrawTarget } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 
@@ -95,7 +95,7 @@ export function paintTimeline(dt: DrawTarget, lay: TimelineLayout, theme: ThemeC
   const fonts = theme.fonts;
   const accent = theme.palette.accent;
   const navy = theme.palette.navy;
-  const textColor = "#FFFFFF"; // text ON the navy event cards / section bands
+  const { box } = figureColorsOf(theme); // text ON the event cards / section bands
   const ink = bareTextColor(theme); // bare period labels on the slide bg (contrast-derived)
 
   // section bands (drawn first, behind the axis)
@@ -103,7 +103,7 @@ export function paintTimeline(dt: DrawTarget, lay: TimelineLayout, theme: ThemeC
     dt.beginGroup();
     dt.shape("rounded_rect", { x: s.x, y: s.y, w: s.w, h: s.h }, { fill: navy, line: { color: accent, width: 1 } });
     dt.text(
-      [{ text: s.label, fontSize: 11, fontFace: fonts.heading, color: accent, bold: true }],
+      [{ text: s.label, fontSize: 11, fontFace: fonts.heading, color: box.accent, bold: true }],
       { x: s.x + 0.1, y: s.y, w: s.w - 0.2, h: s.h },
       { align: "center", valign: "middle", shrink: true },
     );
@@ -126,7 +126,7 @@ export function paintTimeline(dt: DrawTarget, lay: TimelineLayout, theme: ThemeC
     for (const e of p.events) {
       dt.shape("rounded_rect", e.box, { fill: navy, line: { color: accent, width: 1 } });
       dt.text(
-        [{ text: e.text, fontSize: 10, fontFace: fonts.body, color: textColor, bold: false }],
+        [{ text: e.text, fontSize: 10, fontFace: fonts.body, color: box.ink, bold: false }],
         { x: e.box.x + 0.08, y: e.box.y, w: e.box.w - 0.16, h: e.box.h },
         { align: "center", valign: "middle", shrink: true, wrap: true },
       );

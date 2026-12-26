@@ -18,6 +18,7 @@ import type { SlideIR } from "./slide-schema";
 import { bareArray } from "./field-edit-ops";
 import { applyToFigure, readFigureRaw, type RawDiagram } from "./design-intent";
 import { isSeparatorCells } from "./md-table";
+import { tableGrid } from "./table-merge";
 
 const Index = z.number().int().nonnegative();
 
@@ -241,6 +242,7 @@ export function describeEditableData(slide: SlideIR): string {
   if (t && t.rows.length > 0) {
     out.push(`Table (setCell row/col, 0-based${t.header ? "; row 0 = header" : ""}):`);
     t.rows.forEach((r, i) => out.push(`- row ${i}: ${JSON.stringify(r)}`));
+    if (tableGrid(t.rows, t.header).merged) out.push('- "<<" / "^^" = merged into the cell to the left / above: keep them and write the text to that cell');
   }
   const raw = slide.diagram || slide.mermaidBlock ? readFigureRaw(slide) : null;
   if (!raw) return out.join("\n");

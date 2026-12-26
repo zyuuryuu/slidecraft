@@ -7,9 +7,9 @@
 
 import { useState, useCallback } from "react";
 import i18n from "../i18n";
-import { pickTextFile, pickBinaryFile, saveBinaryFile, saveTextFile } from "../ipc/commands";
+import { pickTextFile, pickBinaryFile, runningInTauri, saveBinaryFile, saveTextFile, type PickedBytes } from "../ipc/commands";
 import { renderDeckToPptxBytes } from "./deck-export";
-import { printHtmlAsPdf } from "../ipc/print-pdf";
+import { printHtmlAsPdf, printHtmlAsPngZip } from "../ipc/print-pdf";
 import { renderDeckToHtml } from "./deck-html-export";
 import type { Transition } from "../engine/html-shell";
 import { deckMarkdown, deckMarkdownForTemplate } from "./deck-markdown";
@@ -84,10 +84,26 @@ export function useDeckIO({ mdText, deck, templateData, catalog, parseMdText, se
     try {
       const base = (filePath ?? "slides").replace(/\.[^./\\]+$/, "");
       const result = await printHtmlAsPdf(await renderDeckToHtml(deck, templateData, { title: base }));
-      if (result.kind === "pdf") await saveBinaryFile(result.bytes, `${base}.pdf`, ["pdf"], "PDF");
+      if (result.kind === "file") await saveBinaryFile(result.bytes, `${base}.pdf`, ["pdf"], "PDF");
       else if (result.kind === "noBrowser") setParseError(i18n.t("deckIo.pdfNoBrowser"));
     } catch (e) {
       setParseError(i18n.t("deckIo.pdfFailed", { error: e instanceof Error ? e.message : String(e) }));
+    } finally {
+      setGenerating(false);
+    }
+  }, [deck, templateData, filePath, setParseError]);
+
+  // Export every slide as a PNG (one ZIP): the same document and browser as the PDF, photographed slide by slide.
+  const handleExportPng = useCallback(async () => {
+    if (!deck || !templateData) return;
+    setGenerating(true);
+    try {
+      const base = (filePath ?? "slides").replace(/\.[^./\\]+$/, "");
+      const result = await printHtmlAsPngZip(await renderDeckToHtml(deck, templateData, { title: base }));
+      if (result.kind === "file") await saveBinaryFile(result.bytes, `${base}.zip`, ["zip"], "ZIP");
+      else setParseError(i18n.t("deckIo.pngNoBrowser"));
+    } catch (e) {
+      setParseError(i18n.t("deckIo.pngFailed", { error: e instanceof Error ? e.message : String(e) }));
     } finally {
       setGenerating(false);
     }
@@ -128,6 +144,14 @@ export function useDeckIO({ mdText, deck, templateData, catalog, parseMdText, se
     if (picked) await openProjectBytes(picked.bytes, picked.name);
   }, [openProjectBytes]);
 
+  // #980 (start screen): one picker for both kinds — a project opens as usual, a .pptx goes to the template import.
+  const handleOpenAny = useCallback(async (onPptx: (picked: PickedBytes) => Promise<void>) => {
+    const picked = await pickBinaryFile([PROJECT_EXT, "pptx"], "SlideCraft / PowerPoint");
+    if (!picked) return;
+    if (/\.pptx$/i.test(picked.name)) await onPptx(picked);
+    else await openProjectBytes(picked.bytes, picked.name);
+  }, [openProjectBytes]);
+
   // Open a .scft handed to us by the OS (double-click / "open with") at a concrete path.
   // The launch path was granted to the fs scope by the Rust side, so readFile is allowed.
   const handleOpenProjectFile = useCallback(async (path: string) => {
@@ -138,5 +162,5 @@ export function useDeckIO({ mdText, deck, templateData, catalog, parseMdText, se
     }
   }, [openProjectBytes, setParseError]);
 
-  return { generating, handleOpen, handleSave, handleGenerate, handleExportHtml, handleExportPdf, handleSaveProject, handleOpenProject, handleOpenProjectFile };
+  return { generating, handleOpen, handleSave, handleGenerate, handleExportHtml, handleExportPdf, handleExportPng: runningInTauri() ? handleExportPng : undefined, handleSaveProject, handleOpenProject, handleOpenAny, handleOpenProjectFile };
 }

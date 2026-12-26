@@ -11,7 +11,7 @@ import type { Session } from "./session";
 import * as S from "./session";
 import { autoSelectLayout } from "../engine/template-loader";
 import { serializeParagraphs } from "../engine/md-serializer-shared";
-import { contentBodyBox, paragraphLines, predictSplit, soleBodyPlaceholder } from "../engine/distill";
+import { boxFit, contentBodyBox, predictSplit, soleBodyPlaceholder } from "../engine/distill";
 import { GuardError } from "./guard-errors";
 
 export function getSlide(s: Session, i: number) {
@@ -33,15 +33,14 @@ export function getSlide(s: Session, i: number) {
   const overBudget = issues.some((iss) => iss.levers.includes("split"));
   const bulletCount = slide.placeholders.flatMap((p) => p.paragraphs).filter((par) => par.bullet).length;
   // #149: capacity/predictedSplit dry-run — both call distill.ts's OWN functions (contentBodyBox /
-  // soleBodyPlaceholder / paragraphLines / splitSlideToFit via predictSplit), never re-derive the
+  // soleBodyPlaceholder / boxFit / splitSlideToFit via predictSplit), never re-derive the
   // fit decision here, so a prediction can't drift from what split_overflowing_slides actually does
   // (R8). null/undefined for a figure/multi-body slide (no single measurable text body), matching
   // overBudget's own scope.
   const box = contentBodyBox(catalog);
   const body = box ? soleBodyPlaceholder(slide) : undefined;
-  const capacity = box && body
-    ? { usedLines: body.paragraphs.reduce((n, p) => n + paragraphLines(p, box.charsPerLine), 0), maxLines: box.maxLines }
-    : null;
+  const fit = box && body ? boxFit(body.paragraphs, box) : undefined;
+  const capacity = fit ? { usedLines: Math.ceil(fit.lines), maxLines: Math.floor(fit.maxLines) } : null;
   const predictedSplit = box ? predictSplit(slide, box) : undefined;
   return {
     index: i,

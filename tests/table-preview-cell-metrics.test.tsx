@@ -13,8 +13,9 @@ import { resolve } from "path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SlideCard } from "../src/components/SlidePreview";
 import { loadTemplate, findLayout, type TemplateData } from "../src/engine/template-loader";
-import { estimateTableRowHeightsIn, TABLE_CELL } from "../src/engine/table-layout";
+import { estimateTableRowHeightsIn, tableFit, TABLE_CELL } from "../src/engine/table-layout";
 import { tableGraphicFrameXml } from "../src/engine/table-ooxml";
+import { bodyPlaceholders } from "../src/engine/visual-placement";
 import type { SlideIR } from "../src/engine/slide-schema";
 
 const TPL_PATH = resolve(__dirname, "fixtures/templates/Midnight_Executive_30_TemplateOnly.pptx");
@@ -57,6 +58,9 @@ describe("#443 preview td metrics derive from TABLE_CELL (agreement, R8)", () =>
     );
   };
 
+  /** The text size the export writes for this table on this layout. */
+  const drawnPt = () => tableFit(ROWS, bodyPlaceholders(findLayout(tpl, LAYOUT_NAME)!.placeholders)[0].style).fontPt;
+
   function tdStyle(html: string): string {
     const m = html.match(/<td style="([^"]*)"/);
     expect(m, "a <td> with inline style").toBeTruthy();
@@ -85,7 +89,7 @@ describe("#443 preview td metrics derive from TABLE_CELL (agreement, R8)", () =>
 
     // One-line row height as CSS computes it: text line + top/bottom padding.
     const previewRowIn = (Number(fs![1]) * Number(lh![1]) + 2 * padTbPx) / SCALE;
-    const exportRowIn = estimateTableRowHeightsIn(ROWS, BOX_W)[1];
+    const exportRowIn = estimateTableRowHeightsIn(ROWS, BOX_W, 0, drawnPt())[1];
     expect(Math.abs(previewRowIn - exportRowIn) / exportRowIn).toBeLessThanOrEqual(0.05);
   });
 
@@ -101,9 +105,9 @@ describe("#443 preview td metrics derive from TABLE_CELL (agreement, R8)", () =>
     expect(padTbEmu).toBeCloseTo(TABLE_CELL.marTBEmu, 0);
   });
 
-  it("preview font size still comes from TABLE_CELL.fontPt (pt × scale/72)", () => {
+  it("preview font size is the size the export draws with (tableFit, pt × scale/72; #949)", () => {
     const fs = tableStyle(render()).match(/font-size:([\d.]+)px/);
-    expect(Number(fs![1])).toBeCloseTo(TABLE_CELL.fontPt * (SCALE / 72), 5);
+    expect(Number(fs![1])).toBeCloseTo(drawnPt() * (SCALE / 72), 5);
   });
 
   // Negative side: the fix is preview-only. The export's cell margins are TABLE_CELL verbatim,

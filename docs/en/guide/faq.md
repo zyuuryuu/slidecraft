@@ -157,11 +157,20 @@ If it's still too packed even then, cut down the content with one of the followi
 | 容量 | 10 GB   | 30 GB   |
 ```
 
-::: tip Template fonts are never shrunk
-SlideCraft does not "shrink the template's font to force everything in."
-To keep the look intact, its policy is to add more slides for whatever doesn't fit. For details, see the
+::: tip Body text is never shrunk
+SlideCraft does not "shrink the body font to force everything in."
+To keep the look intact, its policy is to add more slides for whatever doesn't fit.
+Titles are the exception: a title that does not fit is shrunk by up to 30%, and you get a warning if it still overflows. For details, see the
 [Markdown Authoring Guide](/en/guide/markdown-authoring).
 :::
+
+### A manuscript that names a built-in template's layout shows a warning
+
+**Cause**: The built-in Tech Report, Magazine and Handout templates were redesigned in v0.6.0, and their layout names changed.
+A manuscript that pins an old name such as `02_本文（1カラム）` with `<!-- slide: … -->` falls back to automatic selection with a warning.
+
+**Fix**: Delete that line and leave the layout to automatic selection, or use the new name (e.g. `Content.1Body.Single`).
+A saved `.scft` carries its own template, so it opens with the same look as before.
 
 ### The title or body doesn't land in the frame I intended
 
@@ -177,7 +186,8 @@ creating templates are covered in [Templates](/en/guide/templates).
 
 ### I want to use it from an AI agent (Claude Desktop / Claude Code, etc.)
 
-**Fix**: You can connect via `slidecraft serve` (a stdio MCP server). For how to connect and the list of tools, see the
+**Fix**: Open **✨ AI** on the top bar. It lists the AI apps on this PC; press **Connect …** and the registration is done.
+For what to ask and how to undo changes, see [AI Setup](/en/guide/ai-setup#working-with-your-ai-app). For manual registration and the list of tools, see the
 [MCP Guide](/en/guide/mcp). The MCP server itself sends nothing to the cloud or to any LLM.
 
 ### The built-in AI (offline) doesn't work / the model won't download
@@ -197,6 +207,12 @@ They aren't. In SlideCraft's PPTX output, diagrams and tables are written out as
 so you can tweak them directly in PowerPoint (they're not rasterized images).
 The only thing embedded as media is an **image** you inlined as a data URI.
 For the details of output, see [Two-Stage Editing and Export](/en/guide/editing-and-export).
+
+### I can't export a PDF or PNG
+
+PDF and PNG are made with the **Google Chrome or Microsoft Edge** installed on your computer.
+If you have neither, SlideCraft tells you so; install one and export again. For a PDF only, you can also export the HTML
+and save it from your browser's print dialog.
 
 ### Printing the standalone HTML breaks the layout
 

@@ -7,6 +7,7 @@
  * same thing — preview and PPTX cannot diverge. Coordinates are in inches.
  */
 
+import { joinUnbreakable } from "./line-break-rules";
 import type { ShapeType } from "./schema";
 import type { ThemeConfig } from "./theme";
 import type { ConnectionPoint } from "./layout-engine";
@@ -39,10 +40,13 @@ export interface TextRun {
 }
 
 export interface TextOpts {
-  align?: "left" | "center" | "right";
+  /** Required (#931): left out, each target fell back to its own default (preview centre, PowerPoint left). */
+  align: "left" | "center" | "right";
   valign?: "top" | "middle";
   shrink?: boolean;
   wrap?: boolean;
+  /** #875: the box was measured from these lines — zero insets, and PowerPoint must not wrap them again. */
+  tight?: boolean;
   /**
    * #824 spike (layout block): exact line pitch as a multiple of the font size, with zero text insets.
    * The SVG target stacks lines at this pitch with no side pad; the PPTX target writes the same pitch as
@@ -291,10 +295,13 @@ export function estTextWidth(s: string, fs: number): number {
  * over-long tokens. Moved here from svg-writer so the PPTX shrink pre-computation measures the
  * same wrapped lines the preview draws (#228).
  *
- * `em` (#884) measures by the real typeface instead of the shared estimate: the width in em of the character
- * at an index of `text`. Such a wrap follows PowerPoint, which also breaks after a hyphen inside a word.
+ * `flow`: the text is one paragraph PowerPoint wraps by itself (a ```layout block's), so its rules apply — a break
+ * after a hyphen inside a word, and the Japanese line-start / line-end rules (#928, line-break-rules). `flow.em`
+ * (#884) measures by the real typeface instead of the shared estimate: the width in em of the character at an
+ * index of `text`.
  */
-export function wrapToWidth(text: string, maxW: number, fs: number, em?: (ch: string, index: number) => number): string[] {
+export function wrapToWidth(text: string, maxW: number, fs: number, flow?: { em?: (ch: string, index: number) => number }): string[] {
+  const em = flow?.em;
   const widthAt = (s: string, at: number): number => {
     if (!em) return estTextWidth(s, fs);
     let w = 0;
@@ -304,17 +311,18 @@ export function wrapToWidth(text: string, maxW: number, fs: number, em?: (ch: st
   if (widthAt(text, 0) <= maxW) return [text];
 
   // Tokenize into words, spaces, and individual CJK chars (which may break anywhere).
-  const tokens: string[] = [];
+  let tokens: string[] = [];
   let buf = "";
   for (const c of [...text]) {
     if (c === " ") { if (buf) { tokens.push(buf); buf = ""; } tokens.push(" "); }
     else if (isCjkCode(c.charCodeAt(0))) { if (buf) { tokens.push(buf); buf = ""; } tokens.push(c); }
     else {
-      if (em && buf.length > 1 && buf.endsWith("-") && /[A-Za-z]/.test(c)) { tokens.push(buf); buf = ""; }
+      if (flow && buf.length > 1 && buf.endsWith("-") && /[A-Za-z]/.test(c)) { tokens.push(buf); buf = ""; }
       buf += c;
     }
   }
   if (buf) tokens.push(buf);
+  if (flow) tokens = joinUnbreakable(tokens);
 
   const lines: string[] = [];
   let cur = "";

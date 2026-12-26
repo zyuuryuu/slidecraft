@@ -6,7 +6,7 @@
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173",
-    "beforeDevCommand": "npm run dev",
+    "beforeDevCommand": "npm run build:host && npm run build:mcp:bundled && npm run dev",
     "beforeBuildCommand": "npm run build && npm run build:host && npm run build:mcp:bundled"
   },
   "app": {

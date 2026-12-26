@@ -1,5 +1,5 @@
 /**
- * CollabRegistration.tsx — #823: 手で登録するための生の文字列（「詳細」の中）。既定の画面は ConnectTargetPicker
+ * CollabRegistration.tsx — #823: 手で登録するための生の文字列（「詳細」の中）。既定の画面は ConnectDrawer
  * （接続先を選ぶ＋主ボタン＋接続を確認）。ここには、主ボタンを使えないときに自分で貼る文字列を、この install の実際の
  * 値（Rust `mcp_install_info`・#520）から作って並べる: Claude Code の 1 行・Claude Desktop の項目・GitHub Copilot
  * （VS Code・CLI 共通の ~/.copilot/mcp-config.json）・Cursor など（mcp.json 全体）。ブラウザ版や IPC 失敗では起動語の形を出し、

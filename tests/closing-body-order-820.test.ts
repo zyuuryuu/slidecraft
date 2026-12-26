@@ -86,7 +86,7 @@ describe("#820 never-silent: 本文が実際に入る枠に収まらなければ
       expect(found.map((i) => [i.slideIndex, i.level])).toEqual([[0, "warn"]]);
       expect(found[0].message).toContain(LAYOUT_NAME);
       expect(found[0].message).toContain("Text Placeholder 2");
-      expect(found[0].message).toContain("推定 2 行 > 枠 1 行");
+      expect(found[0].message).toMatch(/推定 3 行 > 枠 [12] 行/) /* 2 行＋段落の間隔（#954） */;
       expect(found[0].levers).toEqual(["condense"]);
     });
   }

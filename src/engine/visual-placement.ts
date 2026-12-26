@@ -235,10 +235,36 @@ export interface FigureRegion extends PlacedFigure {
  *  Pure (R2). */
 export function figureRegions(slide: SlideIR, layoutPlaceholders: readonly PlaceholderInfo[]): FigureRegion[] {
   const bodyPhs = bodyPlaceholders(layoutPlaceholders);
-  return placedFigures(slide).map((p) => ({
+  const regions = placedFigures(slide).map((p) => ({
     ...p,
     ph: p.figure.kind === "image" ? imagePlaceholder(layoutPlaceholders, p.ordinal) : nthBody(bodyPhs, p.ordinal),
   }));
+  return regions.length > 1 ? regions.map((r) => withCaptionRoom(r, regions)) : regions;
+}
+
+/** Caption box height (inches) — one line at image-caption's CAPTION_FONT_PT with room for descenders. */
+export const CAPTION_H = 0.3;
+
+/** Where `image`'s caption goes when it is placed in `box`: under the DRAWN image, pulled up at the slide's bottom. */
+export function captionRect(image: ImageBlock, box: ImageRect, slideH: number = SLIDE_IN.h): ImageRect {
+  const drawn = drawnImage(image, box).rect;
+  return { x: box.x, y: Math.max(0, Math.min(drawn.y + drawn.h, slideH - CAPTION_H)), w: box.w, h: CAPTION_H };
+}
+
+/** #955: a captioned image whose caption would fall on another visual (a picture grid with narrow gaps) gives up the
+ *  caption's height at the bottom of its own frame, so the caption stays inside it. Every other region is returned as
+ *  it is; so is an image the author placed by hand (`rect`). */
+function withCaptionRoom(r: FigureRegion, all: readonly FigureRegion[]): FigureRegion {
+  const f = r.figure;
+  if (f.kind !== "image" || !r.ph || f.rect || !f.alt.trim() || r.ph.style.h <= 2 * CAPTION_H) return r;
+  const caption = captionRect(f, r.ph.style);
+  const EPS = 0.01; // inches: touching is not covering
+  const covered = all.some((o) => {
+    if (o === r || !o.ph) return false;
+    const b = o.figure.kind === "image" ? drawnImage(o.figure, imageRect(o.figure, o.ph)!).rect : o.ph.style;
+    return caption.x < b.x + b.w - EPS && b.x < caption.x + caption.w - EPS && caption.y < b.y + b.h - EPS && b.y < caption.y + caption.h - EPS;
+  });
+  return covered ? { ...r, ph: { ...r.ph, style: { ...r.ph.style, h: r.ph.style.h - CAPTION_H } } } : r;
 }
 
 /**

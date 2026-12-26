@@ -11,11 +11,13 @@
  * Read-only: no schema change, no mutation of the template.
  */
 
+import type { FitStyle } from "./text-fit";
 import type { LayoutInfo, PlaceholderInfo, TemplateData } from "./template-loader";
 import { detectGroups } from "./group-layout";
 import { isChromeBand } from "./master-scorer";
 import { isTitleLayout } from "./slide-roles";
 import { fieldSlotOf, isFieldIdx, type FieldKind } from "./field-rows";
+import { baseLineFactor, type LevelSpacing } from "./list-indent";
 import { tableOverflow } from "./table-fit";
 import { bodyOrdinalIndex } from "./body-ordinal";
 import type { TableBlock } from "./slide-schema";
@@ -70,6 +72,7 @@ export interface CatalogPlaceholder {
   capacity: number;
   charsPerLine: number; // full-width chars per line at the template's font
   maxLines: number; // lines that fit the box height
+  style?: FitStyle; // #954: a body box's text style, for the as-drawn fit (text-fit) — not sent to MCP clients
 }
 
 export interface CatalogEntry {
@@ -78,6 +81,7 @@ export interface CatalogEntry {
   bodyCount: number; // number of "body" content regions
   hasTitle: boolean;
   hasSubtitle: boolean;
+  hasCtrTitle?: true; // the title box is a ctrTitle, so content idx 1 reads as a subtitle (slideIdxRole; #970)
   placeholders: CatalogPlaceholder[];
   // Repeated-GROUP layout (card/step/kpi/compare) — for routing a slide.groupKind slide. Additive:
   // does NOT affect role/bodyCount/placeholders, so buildFieldMap / the 1:1 bijection are untouched.
@@ -87,10 +91,11 @@ export interface CatalogEntry {
   // (absent when none). bodyOrdinal = the slot's 1-based position among the content bodies, when the
   // slot is itself a content body (Midnight Callout.Top) — a visual at that ordinal would share it.
   fieldSlots?: Array<{ kind: FieldKind; bodyOrdinal?: number }>;
-  // Content-body box sizes (inches) in body-ORDINAL order — the box a visual at ordinal N lands in
+  // Content-body boxes (inches) in body-ORDINAL order — the box a visual at ordinal N lands in
   // (= visual-placement.bodyPlaceholders/nthBody; agreement locked in table-fit-layout-pick.test, R8).
-  // Lets the auto pick see whether a table fits (#444). Read only by pickLayout's table term.
-  bodyBoxes: Array<{ w: number; h: number }>;
+  // Lets the auto pick see whether a table fits (#444, pickLayout's table term) and whether the 2nd box
+  // reads after the 1st (#947, bodiesReadInOrder).
+  bodyBoxes: Box[];
 }
 
 export type LayoutCatalog = CatalogEntry[];
@@ -518,7 +523,7 @@ export function recoverLayoutSubtitle(placeholders: PlaceholderInfo[]): void {
  * NOT for shrinking. Half-width (latin) text fits more, so this errs toward early
  * splitting rather than overflow.
  */
-export function placeholderFitBox(style: { w: number; h: number; fontSize: number }): {
+export function placeholderFitBox(style: { w: number; h: number; fontSize: number; levelSpacing?: readonly LevelSpacing[] }): {
   charsPerLine: number;
   maxLines: number;
 } {
@@ -526,7 +531,7 @@ export function placeholderFitBox(style: { w: number; h: number; fontSize: numbe
   if (fontIn <= 0) return { charsPerLine: 0, maxLines: 0 };
   const pad = 0.1;
   const charsPerLine = Math.floor(Math.max(style.w - 2 * pad, 0) / fontIn);
-  const maxLines = Math.floor(Math.max(style.h - 2 * pad, 0) / (fontIn * 1.2));
+  const maxLines = Math.floor(Math.max(style.h - 2 * pad, 0) / (fontIn * 1.2 * baseLineFactor(style.levelSpacing)));
   return { charsPerLine, maxLines };
 }
 
@@ -578,6 +583,7 @@ function catalogEntry(layout: LayoutInfo): CatalogEntry {
         capacity: Math.max(0, charsPerLine * maxLines),
         charsPerLine,
         maxLines,
+        ...(role === "body" ? { style: ph.style } : {}),
       };
     })
     .sort((a, b) => (a.idx.length - b.idx.length) || a.idx.localeCompare(b.idx));
@@ -609,11 +615,27 @@ function catalogEntry(layout: LayoutInfo): CatalogEntry {
     bodyCount,
     hasTitle,
     hasSubtitle,
+    ...(layout.placeholders.some((p) => p.type.toLowerCase().includes("ctrtitle")) ? { hasCtrTitle: true as const } : {}),
     placeholders,
     ...(shape ? { groupKind: shape.kind, groupCount: shape.groups.length } : {}),
     ...(fieldSlots.length > 0 ? { fieldSlots } : {}),
-    bodyBoxes: bodyByIdx.map((ph) => ({ w: ph.style.w, h: ph.style.h })),
+    bodyBoxes: bodyByIdx.map((ph) => ({ x: ph.style.x, y: ph.style.y, w: ph.style.w, h: ph.style.h })),
   };
+}
+
+/** #947: does the 2nd body box read AFTER the 1st — below it, or to its right? False for a strip above the
+ *  body (Callout.Top), where the 2nd content would be read first. One body (or none) → true. */
+export function bodiesReadInOrder(e: Pick<CatalogEntry, "bodyBoxes">): boolean {
+  const [a, b] = e.bodyBoxes;
+  const SLACK_IN = 0.1; // boxes that touch or overlap by a hair
+  return !a || !b || b.y >= a.y + a.h - SLACK_IN || b.x >= a.x + a.w - SLACK_IN;
+}
+
+/** #970: does a quote's TEXT (content idx 1) have a box here? Not on a quote layout whose ctrTitle IS the quote
+ *  and whose only body is the speaker line (common in company templates): idx 1 reads as a subtitle there and
+ *  nothing takes it. Agrees with unboundContent (locked in quote-title-layout-970.test, R8). */
+export function quoteTextHasBox(e: Pick<CatalogEntry, "hasCtrTitle" | "hasSubtitle" | "bodyCount">): boolean {
+  return e.hasCtrTitle ? e.hasSubtitle : e.bodyCount > 0;
 }
 
 /** Build the semantic catalog for a loaded template (one entry per layout). */

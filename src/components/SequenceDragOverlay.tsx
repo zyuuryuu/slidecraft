@@ -34,9 +34,11 @@ type Props = {
   fonts?: DiagramFonts;
   /** #874: the colour behind the figure (figureBackdrop) — the same rule as the PPTX export. */
   backdrop?: string;
+  /** #945: the template's theme colours, for what the author gave no colour — the same rule as the PPTX export. */
+  themeColors?: Record<string, string>;
 };
 
-export default function SequenceDragOverlay({ diagramYaml, editable = false, onChange, region, fonts, backdrop }: Props) {
+export default function SequenceDragOverlay({ diagramYaml, editable = false, onChange, region, fonts, backdrop, themeColors }: Props) {
   const { t } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ id: string } | null>(null);
@@ -80,10 +82,10 @@ export default function SequenceDragOverlay({ diagramYaml, editable = false, onC
             transform: region ? baseTf : undefined,
             layoutFit,
             fonts,
-            theme: figureTheme(backdrop),
+            theme: figureTheme(backdrop, themeColors),
           })
         : "",
-    [draftSpec, region, baseTf, layoutFit, fonts, backdrop],
+    [draftSpec, region, baseTf, layoutFit, fonts, backdrop, themeColors],
   );
 
   // Participant layout (in draft order) for hit-testing + the selection box.

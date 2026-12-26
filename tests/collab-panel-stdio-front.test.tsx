@@ -1,7 +1,6 @@
 /**
- * CollabPanel — stdio-first registration (#297). Locks:
- *  1. the connected panel shows the registration (#823: the connect-target picker; the stdio snippet is under 詳細),
- *     unconditionally — no url/token required to see it.
+ * CollabSetup (つながらないとき in the connect drawer) — stdio-first registration (#297). Locks:
+ *  1. it shows 接続を確認 and 詳細 (the stdio snippet is under 詳細), unconditionally — no url/token required.
  *  2. url / token / the `--transport http` snippet render ONLY inside the collapsed "advanced" block,
  *     and are ABSENT from the default (closed) render — not just visually hidden.
  *  3. the token is masked by default inside the advanced block; a reveal toggle shows the real value.
@@ -10,7 +9,7 @@
 import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import "../src/i18n"; // init side-effect → useTranslation interpolates (ja default) instead of echoing keys
-import CollabPanel, { AdvancedHttp } from "../src/components/CollabPanel";
+import CollabSetup, { AdvancedHttp } from "../src/components/CollabSetup";
 import { STDIO_SNIPPET, DESKTOP_JSON_SNIPPET, httpSnippet, maskToken } from "../src/components/collab-panel-snippets";
 import ja from "../src/i18n/locales/ja.json";
 import en from "../src/i18n/locales/en.json";
@@ -18,14 +17,13 @@ import en from "../src/i18n/locales/en.json";
 const URL = "http://127.0.0.1:54321/mcp";
 const TOKEN = "s3cr3t-per-launch-token";
 
-const connectedProps = {
-  onClose: () => {},
-  available: true,
-  status: "connected" as const,
+const setupProps = {
+  connected: true,
+  locked: false,
+  showMcpb: false,
   url: URL,
   token: TOKEN,
   hostJsonPath: "/Users/x/.slidecraft/host.json",
-  onStart: () => {},
   onStop: () => {},
 };
 
@@ -50,11 +48,11 @@ describe("httpSnippet / maskToken (pure helpers)", () => {
   });
 });
 
-describe("CollabPanel: connected — default render", () => {
-  const html = renderToStaticMarkup(<CollabPanel {...connectedProps} />);
+describe("CollabSetup (つながらないとき): default render", () => {
+  const html = renderToStaticMarkup(<CollabSetup {...setupProps} />);
 
-  it("#823: the default is the connect-target picker; the raw stdio/JSON strings are folded under 詳細", () => {
-    expect(html).toContain('data-testid="connect-targets"');
+  it("#823: the raw stdio/JSON strings are folded under 詳細", () => {
+    expect(html).toContain(ja.connectTargets.detailsSummary);
     expect(html).not.toContain(STDIO_SNIPPET);
     expect(html).not.toContain(DESKTOP_JSON_SNIPPET.replace(/"/g, "&quot;"));
   });
@@ -65,9 +63,10 @@ describe("CollabPanel: connected — default render", () => {
     expect(html).not.toContain("--transport http");
   });
 
-  it("still renders the picker when url/token are not yet available (registration is unconditional)", () => {
-    const html2 = renderToStaticMarkup(<CollabPanel {...connectedProps} url={undefined} token={undefined} />);
-    expect(html2).toContain('data-testid="connect-targets"');
+  it("still renders the checks and 詳細 when url/token are not yet available", () => {
+    const html2 = renderToStaticMarkup(<CollabSetup {...setupProps} connected={false} url={undefined} token={undefined} />);
+    expect(html2).toContain(ja.collabPanel.doctorButton);
+    expect(html2).toContain(ja.connectTargets.detailsSummary);
   });
 });
 

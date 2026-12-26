@@ -1,5 +1,4 @@
 import { defineConfig, devices } from "@playwright/test";
-import { ONBOARDING_SKIP_KEY } from "./src/components/onboarding-state";
 
 const BASE_URL = "http://localhost:5173";
 
@@ -21,13 +20,6 @@ export default defineConfig({
 
   use: {
     baseURL: BASE_URL,
-    // Every test starts from a fresh browser profile, so the first-run onboarding panel (#259) —
-    // a full-screen overlay — would intercept every click (the #334 hang). Start with it skipped,
-    // exactly as a returning user who checked "次回以降表示しない".
-    storageState: {
-      cookies: [],
-      origins: [{ origin: BASE_URL, localStorage: [{ name: ONBOARDING_SKIP_KEY, value: "1" }] }],
-    },
     trace: "on-first-retry",
     screenshot: "only-on-failure",
   },

@@ -162,7 +162,7 @@ describe("#764 MCP ≡ GUI: set_slide_markdown rejects a mixed array with the GU
       JSON.parse(((await c.callTool({ name, arguments: args })) as unknown as { content: Array<{ text: string }> }).content[0].text) as Record<string, unknown>;
     await call("new_project", { templateBase64: templateBytes.toString("base64"), markdown: DECK });
     const before = await call("get_slide_markdown", { index: 2 });
-    const raw = JSON.stringify([{ op: "setCell", row: 1, col: 1, text: "120" }, { op: "setField", idx: "1", text: "x" }]);
+    const raw = JSON.stringify([{ op: "setCell", row: 1, col: 1, text: "PAYLOAD" }, { op: "setField", idx: "1", text: "x" }]);
     lines.length = 0;
     const r = await call("set_slide_markdown", { index: 2, markdown: raw });
     expect(r).toMatchObject({ ok: false, code: "invalid-argument" });
@@ -170,7 +170,7 @@ describe("#764 MCP ≡ GUI: set_slide_markdown rejects a mixed array with the GU
     expect(await call("get_slide_markdown", { index: 2 })).toEqual(before);
     const rec = JSON.parse(lines[0]) as MetricsRecord;
     expect(rec).toMatchObject({ tool: "set_slide_markdown", outcome: "reject", code: "invalid-argument", route: "rejected", skipped: 0 });
-    expect(lines[0]).not.toContain("120"); // the log never carries the payload
+    expect(lines[0]).not.toContain("PAYLOAD"); // the log never carries the payload (a marker the random doc id cannot spell; "120" could)
   });
 });
 

@@ -16,7 +16,7 @@ import type PptxGenJS from "pptxgenjs";
 import type { DiagramSpec } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { estTextWidth, fitTransform, type Box } from "./draw-target";
-import { PIE_COLORS, computePieLayout } from "./diagram-pie";
+import { PIE_COLORS, computePieLayout, pieLabelInk } from "./diagram-pie";
 import { SERIES_COLORS as XY_COLORS, computeXychartLayout } from "./diagram-xychart";
 import { SERIES_COLORS as RADAR_COLORS, RINGS as RADAR_RINGS, computeRadarLayout } from "./diagram-radar";
 
@@ -49,6 +49,9 @@ export interface NativeChart {
   data: NativeChartSeries[];
   options: PptxGenJS.IChartOpts;
   parts?: NativeChartPart[];
+  /** pie: data-label colour per slice ("RRGGBB"). PptxGenJS takes one colour for all labels, so
+   *  buildNativeChartParts writes these into the chart XML (#923). */
+  pointLabelColors?: string[];
 }
 
 const hex = (c: string) => c.replace(/^#/, "");
@@ -91,23 +94,28 @@ function axisOptions(spec: DiagramSpec, theme: ThemeConfig): PptxGenJS.IChartOpt
 const BAR_OPTS: PptxGenJS.IChartOpts = { barDir: "col", barGrouping: "clustered", barGapWidthPct: 50 };
 const LINE_OPTS: PptxGenJS.IChartOpts = { lineSize: 2, lineDataSymbol: "circle", lineDataSymbolSize: 7 };
 
-function pieChart(spec: DiagramSpec, theme: ThemeConfig): NativeChart | null {
+/** paintDiagram's start line for an embedded figure (omitTitle). */
+const EMBED_TOP = 0.8;
+
+function pieChart(spec: DiagramSpec, theme: ThemeConfig, region?: Box): NativeChart | null {
   // painter と同じ規則（value > 0 のみ）で slice を取る — 同じ配色を index で巡回
   const slices = spec.nodes.filter((n) => (n.value ?? 0) > 0);
   if (slices.length === 0) return null;
+  const colors = slices.map((_, i) => PIE_COLORS[i % PIE_COLORS.length]);
   return {
     type: "pie",
     data: [{ name: spec.title ?? "", labels: slices.map((n) => n.label), values: slices.map((n) => n.value!) }],
+    pointLabelColors: colors.map((c) => hex(pieLabelInk(c, theme))),
     options: {
       // painter の pie は自前のタイトルを描かない（凡例＋% ラベル）— それに合わせる
-      ...baseOptions(theme, undefined, "r"),
-      chartColors: slices.map((_, i) => hex(PIE_COLORS[i % PIE_COLORS.length])),
+      ...baseOptions(theme, undefined, computePieLayout(spec, EMBED_TOP, region).legendBelow ? "b" : "r"),
+      chartColors: colors.map(hex),
       dataBorder: { pt: 1.25, color: hex(theme.diagram_style.slide_bg ?? "#0A0E27") },
       // the native legend shows category names only (the painter's legend reads "製品A  42"), so the value
       // rides on the slice label with the % instead (#566 (a)); the workbook's category names stay untouched
       showPercent: true,
       showValue: true,
-      dataLabelColor: "FFFFFF",
+      dataLabelColor: "FFFFFF", // replaced per slice by pointLabelColors
       dataLabelFontSize: 10,
       dataLabelFontBold: true,
       dataLabelFontFace: theme.fonts.body,
@@ -185,9 +193,9 @@ function radarChart(spec: DiagramSpec, theme: ThemeConfig): NativeChart | null {
   };
 }
 
-/** 段 1 の対象（pie / xychart / radar）なら addChart の入力、対象外・データ無しは null（＝図形描画へフォールバック）。 */
-export function chartSpecToNativeChart(spec: DiagramSpec, theme: ThemeConfig): NativeChart | null {
-  if (spec.type === "pie") return pieChart(spec, theme);
+/** 段 1 の対象（pie / xychart / radar）なら addChart の入力（region ＝図形版と同じ枠。円の凡例の位置が決まる）、対象外・データ無しは null（＝図形描画へフォールバック）。 */
+export function chartSpecToNativeChart(spec: DiagramSpec, theme: ThemeConfig, region?: Box): NativeChart | null {
+  if (spec.type === "pie") return pieChart(spec, theme, region);
   if (spec.type === "xychart") return xyChart(spec, theme);
   if (spec.type === "radar") return radarChart(spec, theme);
   return null;
@@ -206,8 +214,8 @@ const PIE_FRAME_MARGIN = 0.3;
  *  取るが、ネイティブ chart は枠いっぱいに広がり凡例を枠の右端に置くので、そのままでは円と凡例が離れる。
  *  縮尺・左上は図形版と同じ（円は図形版の円の位置に描かれる）。 */
 export function nativeChartRect(spec: DiagramSpec, region?: Box): Box | null {
-  const contentTop = 0.8;
-  const pie = spec.type === "pie" ? computePieLayout(spec, contentTop) : null;
+  const contentTop = EMBED_TOP;
+  const pie = spec.type === "pie" ? computePieLayout(spec, contentTop, region) : null;
   const bbox =
     pie ? pie.bbox
     : spec.type === "xychart" ? computeXychartLayout(spec, contentTop, region).bbox
@@ -215,11 +223,13 @@ export function nativeChartRect(spec: DiagramSpec, region?: Box): Box | null {
     : null;
   if (!bbox) return null;
   const t = region ? fitTransform(bbox, region) : { scale: 1, offsetX: 0, offsetY: 0 };
-  const maxX = pie ? Math.min(bbox.maxX, pieLegendRight(pie) + PIE_FRAME_MARGIN) : bbox.maxX;
+  const beside = pie && !pie.legendBelow ? pie : null; // #957: a legend under the pie uses the whole bbox
+  const minX = beside ? beside.cx - beside.r - 0.1 : bbox.minX;
+  const maxX = beside ? Math.min(bbox.maxX, pieLegendRight(beside) + PIE_FRAME_MARGIN) : bbox.maxX;
   return {
-    x: bbox.minX * t.scale + t.offsetX,
+    x: minX * t.scale + t.offsetX,
     y: bbox.minY * t.scale + t.offsetY,
-    w: (maxX - bbox.minX) * t.scale,
+    w: (maxX - minX) * t.scale,
     h: (bbox.maxY - bbox.minY) * t.scale,
   };
 }

@@ -12,7 +12,7 @@
  * Focus starts on the dialog itself (not its first control = the 🎨 menu, whose tooltip would open and take the first Esc).
  */
 
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import Editor from "./Editor";
 import ReviewBar from "./ReviewBar";
@@ -54,6 +54,7 @@ interface InitializeModalProps {
   onFixDeterministic: (issue: DeckIssue) => void;
   onCursorLine: (line: number) => void;
   gotoLine?: { line: number; ts: number };
+  children?: ReactNode; // dialogs that open on top of this one (nested, #832)
 }
 
 const action = "px-2.5 py-1 rounded bg-surface text-accent-soft hover:bg-edge border border-accent/40";
@@ -63,7 +64,7 @@ export default function InitializeModal({
   masters, activeMasterId, onSelectMaster, onImportMaster, onRemakeMaster, onRemoveMaster,
   intakeBusy, intakeResult, onIntakeDismiss,
   deck, templateData, parseError, activeSlide, onSlideClick, warnIssues, tipIssues,
-  onFixDeterministic, onCursorLine, gotoLine,
+  onFixDeterministic, onCursorLine, gotoLine, children,
 }: InitializeModalProps) {
   const { t } = useTranslation();
   const popupRef = useRef<HTMLDivElement>(null);
@@ -146,6 +147,7 @@ export default function InitializeModal({
           </button>
         </div>
       </DialogContent>
+      {children}
     </Dialog>
   );
 }

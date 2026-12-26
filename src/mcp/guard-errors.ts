@@ -17,7 +17,7 @@ export type GuardCode =
   | "browser-not-found" // no system Chrome/Edge and no SLIDECRAFT_BROWSER (→ install / point env)
   | "browser-launch-failed" // the resolved browser binary would not start
   | "raster-timeout" // the browser hung past the deadline (killed)
-  | "raster-failed" // the browser ran but produced no screenshot (stderr excerpt in message)
+  | "raster-failed" // the browser ran but produced no screenshot (stderr excerpt in message) — also export_png / --print-png
   | "pdf-failed" // export_pdf / --print-pdf: the browser ran but printed nothing (reason in message)
   // #858 snap_mark / get_image_grid — the slide has no drawn image (or not that many) / the pixels gave no part:
   | "mark-no-image"

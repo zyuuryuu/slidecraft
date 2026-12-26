@@ -11,11 +11,12 @@
 import { DeckIRSchema, type DeckIR } from "../engine/slide-schema";
 import { invalidDiagrams } from "../engine/diagram-node-shrink";
 import { type TemplateData, autoSelectLayout, loadTemplate } from "../engine/template-loader";
+import { augmentCapabilityNote } from "../engine/layout-augment-plan";
 import { buildCatalog, deckCapabilities, assessTemplateHealth, type LayoutCatalog } from "../engine/template-catalog";
 import { openProject, bundleProject } from "../engine/project-io";
 import { parseMdReport } from "../engine/md-parser";
 import { serializeMd } from "../engine/md-serializer";
-import { distillDeckReport, contentBodyBox, buildIndexMap } from "../engine/distill";
+import { maxBullets, distillDeckReport, contentBodyBox, buildIndexMap } from "../engine/distill";
 import { diagnoseDeck, parseNoticesToIssues, splitInfoIssues, type DeckIssue, type ReviewRuleId } from "../engine/deck-diagnostics";
 import { densityIssues } from "../engine/density-hint"; // #596: get_deck_issues reads the template's density targets (template.styleDensity)
 import { withoutDisabledRules as rulesOn, disabledRuleIds } from "../engine/review-rule-toggle";
@@ -147,7 +148,7 @@ export function getSlideMarkdown(s: Session, i: number): string {
  *  diagnose read so an agent fixing overflow sees the target WITHOUT get_slide_fix_request. */
 function budgetOf(catalog: LayoutCatalog): { maxBullets: number; charsPerBullet: number } | null {
   const box = contentBodyBox(catalog);
-  return box ? { maxBullets: box.maxLines, charsPerBullet: box.charsPerLine } : null;
+  return box ? { maxBullets: maxBullets(box), charsPerBullet: box.charsPerLine } : null;
 }
 
 export function getDiagnostics(s: Session): { budget: { maxBullets: number; charsPerBullet: number } | null; issues: DeckIssue[]; disabledReviewRules?: ReviewRuleId[] } {
@@ -160,11 +161,11 @@ export function getDiagnostics(s: Session): { budget: { maxBullets: number; char
   return s.disabledReviewRules.size ? { budget: budgetOf(catalog), issues, disabledReviewRules: disabledRuleIds(s.disabledReviewRules) } : { budget: budgetOf(catalog), issues };
 }
 export function getCatalog(s: Session) {
-  const { catalog } = requireLoaded(s);
+  const { catalog, template } = requireLoaded(s);
   const health = assessTemplateHealth(catalog);
   // Ship the body budget alongside the layout catalog so capabilities is actionable — the agent sees
   // "this template holds ~N bullets/chars" without a separate get_deck_issues call.
-  return { summary: deckCapabilities(catalog, health.status), health, budget: budgetOf(catalog), entries: catalog };
+  return { summary: deckCapabilities(catalog, health.status) + augmentCapabilityNote(catalog, template.layouts), health, budget: budgetOf(catalog), entries: catalog.map((e) => ({ ...e, placeholders: e.placeholders.map((p) => ({ ...p, style: undefined })) })) };
 }
 
 /** Lean accessor for the authoring guides / contract digest: the loaded layout catalog + body budget

@@ -27,8 +27,8 @@
 import type { DrawTarget, Box } from "./draw-target";
 import { estTextWidth } from "./draw-target";
 import type { FigureMark, SlideIR, TableBlock } from "./slide-schema";
-import { tableCellRects, tableCellTextRects } from "./table-layout";
-import { inlinePlainText } from "./md-inline";
+import { tableCellRects, tableCellTextRects, tableFit, type TableBox } from "./table-layout";
+import { markCellRange } from "./table-marks";
 import type { PlaceholderInfo } from "./template-loader";
 import { figureDrawRegion } from "./figure-draw-region";
 import { figureRegions, imageRect, drawnImage, SLIDE_IN } from "./visual-placement";
@@ -100,34 +100,26 @@ const SQRT2 = Math.SQRT2; // the ellipse that passes through a box's corners is 
 /** A mark's box on a table drawn in `box`: by cell / range / text, else by percent of the table. A rect
  *  sits on the cells; a circle encloses the cells' TEXT (where the export writes it in the cell), so a
  *  left-aligned value is inside the ellipse instead of at its edge. Obstacles = every cell's text. */
-export function tableResolver(table: TableBlock, box: Box): { resolve: MarkResolver; figure: Box; obstacles: Box[] } {
+export function tableResolver(table: TableBlock, box: Box & TableBox): { resolve: MarkResolver; figure: Box; obstacles: Box[] } {
   const rects = tableCellRects(table.rows, box);
   const texts = tableCellTextRects(table.rows, table.header, box);
   const last = rects[rects.length - 1]?.[0];
-  const figure = last ? { ...box, h: Math.max(box.h, last.y + last.h - box.y) } : box; // grown rows run below the box
-  const find = (text: string): [number, number] | undefined => {
-    const cells = table.rows.flatMap((row, r) => row.map((v, c) => ({ v: inlinePlainText(v).trim(), r: r + 1, c: c + 1 })));
-    const hit = cells.find((x) => x.v === text) ?? cells.find((x) => x.v.includes(text));
-    return hit && [hit.r, hit.c];
-  };
+  const drawnH = last ? last.y + last.h - box.y : box.h; // grown rows run below the box, a roomy table ends above its foot (#949)
+  const figure = { x: box.x, y: box.y, w: box.w, h: tableFit(table.rows, box).roomy ? drawnH : Math.max(box.h, drawnH) };
   const union = (list: Box[]): Box => {
     const x = Math.min(...list.map((b) => b.x));
     const y = Math.min(...list.map((b) => b.y));
     return { x, y, w: Math.max(...list.map((b) => b.x + b.w)) - x, h: Math.max(...list.map((b) => b.y + b.h)) - y };
   };
   const resolve: MarkResolver = (mark) => {
-    let range: [number, number, number, number] | undefined;
-    if (mark.cell) range = [mark.cell.row, mark.cell.col, mark.cell.row2 ?? mark.cell.row, mark.cell.col2 ?? mark.cell.col];
-    else if (mark.text !== undefined) {
-      const at = find(mark.text);
-      if (!at) return { missing: `「${mark.text}」を含むセルがありません` };
-      range = [at[0], at[1], at[0], at[1]];
-    } else return percentResolver(figure)(mark);
-    const [r1, c1, r2, c2] = [Math.min(range[0], range[2]), Math.min(range[1], range[3]), Math.max(range[0], range[2]), Math.max(range[1], range[3])];
-    if (r2 > rects.length || c2 > (rects[0]?.length ?? 0)) {
-      return { missing: `${r2 > rects.length ? `${r2} 行目` : `${c2} 列目`}がありません（表は ${rects.length} 行 × ${rects[0]?.length ?? 0} 列）` };
+    const range = markCellRange(table, mark);
+    if (range === null) return percentResolver(figure)(mark);
+    if (range === undefined) return { missing: `「${mark.text}」を含むセルがありません` };
+    const { r1, c1, r2, c2 } = range;
+    if (r2 >= rects.length || c2 >= (rects[0]?.length ?? 0)) {
+      return { missing: `${r2 >= rects.length ? `${r2 + 1} 行目` : `${c2 + 1} 列目`}がありません（表は ${rects.length} 行 × ${rects[0]?.length ?? 0} 列）` };
     }
-    const pick = <T,>(grid: T[][]) => grid.slice(r1 - 1, r2).flatMap((row) => row.slice(c1 - 1, c2));
+    const pick = <T,>(grid: T[][]) => grid.slice(r1, r2 + 1).flatMap((row) => row.slice(c1, c2 + 1));
     if (mark.shape === "rect") return union(pick(rects));
     const t = union(pick(texts));
     const cells = union(pick(rects));
@@ -137,6 +129,10 @@ export function tableResolver(table: TableBlock, box: Box): { resolve: MarkResol
   };
   return { resolve, figure, obstacles: texts.flat().filter((b) => b.w > 0) };
 }
+
+/** Pointed at a cell / text / node: the box follows the target and pads it, so at the figure's edge it may
+ *  reach slightly past the figure — it still points at the target, unlike a stray percent box. */
+const byTarget = (m: FigureMark) => !!m.cell || m.text !== undefined || m.node !== undefined;
 
 /** Place `marks` over a figure drawn in `figure` (inches). `resolve` says where each goes (default: by
  *  percent of `figure`); a label stays inside `labelBounds` (default: the figure) and off `obstacles` when
@@ -157,7 +153,7 @@ export function layoutMarks(
     const others = boxes.filter((b, j): b is Box => j !== i && !("missing" in b));
     const label = mark.label ? placeLabel(mark.label, r, opts.labelBounds ?? figure, slide, [...(opts.obstacles ?? []), ...others, ...placedLabels]) : undefined;
     if (label) placedLabels.push(label.box);
-    return { mark, box: r, ...(label ? { label } : {}), insideFigure: inside(r, figure) };
+    return { mark, box: r, ...(label ? { label } : {}), insideFigure: byTarget(mark) || inside(r, figure) };
   });
 }
 
@@ -213,7 +209,7 @@ export function paintMarks(dt: DrawTarget, layers: readonly MarkLayer[], color: 
 }
 
 /** Never-silent checks on the marks as drawn (deck-diagnostics): a target that does not exist (not
- *  drawn), a mark reaching outside its figure (it points at nothing there), and a label that found no room
+ *  drawn), a percent mark reaching outside its figure (it points at nothing there), and a label that found no room
  *  inside the figure (it covers the slide around it, or even runs off the slide). Read off the SAME layers
  *  export draws (R8). */
 export type MarkProblemId = "mark-target-missing" | "mark-outside-figure" | "mark-label-outside";
