@@ -106,6 +106,7 @@
 
 ## テンプレ・マスター
 
+- **テンプレ調整で配色を替える（GUI・MCP `adjust_template` の `colors`）** — 元の色→新しい色を theme の配色表と master／レイアウトの直書きに掛け、近い濃淡（グラデーション）も OKLCH で動かす（`template-colors.ts`）。文字と背景の比の警告・候補・自動の直しは、読み込んだテンプレの「文字色と下の塗り」の組に写像を掛けて判定（`template-color-check.ts`。作り直したテンプレとの一致テストあり） （#860・2026-12-26）
 - **Pitch・マガジンの Kicker を色帯の中へ・角丸の半径を書き出しとプレビューで一致** — `sidebar` の型でキッカーを見出しの線の上に置く。角丸は半径から `adj` を書き、読み戻しも `adj`（無ければ既定 16.667%）から求める（`ooxml-round-rect.ts`） （#1027・#1028・2026-12-26）
 - **内蔵テンプレの見出しの枠を 2 行ぶんに・Executive に引用レイアウト** — 見出しを縮める下限の大きさで 2 行入る高さ（`title-fit.titleBoxHeight`）に広げ、下寄せにして副題との間隔を保つ（`template-chrome.ts`・`LayoutPhDef.anchor`）。本文倍率を掛けた枠は、大きさからの推測でなく `docProps/custom.xml` の `SlideCraft.BodyFrames` に記録し、`adjustTemplate` が読む。記録の無い旧テンプレは従来の判定 （#1014・#872・2026-12-26）
 - **手順（3・4 段）を番号つき矢印の列に** — `Process.3Step` / `4Step` を「番号の矢印→手順名→本文」の横並びに作り直し（`template-layout-library-process.ts`）。本文の枠の idx は 1〜N のまま、手順名 21〜・番号 31〜を追加。矢印の形と塗りはスライド側に書く（`step-badge.ts`。レイアウトに書くと LibreOffice が二重に描く）。1 段 1 枠の旧レイアウトも読める （#975・2026-12-25）

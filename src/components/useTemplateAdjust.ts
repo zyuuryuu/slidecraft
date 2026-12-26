@@ -1,7 +1,7 @@
 /**
  * useTemplateAdjust.ts — #570 段 2「テンプレ調整」の状態とライフサイクル（App から切り出し・R1）。
  *
- * - start(): 今のマスターの bytes を「元テンプレ」として固定し、theme の書体スロットを読む。デッキも退避する
+ * - start(): 今のマスターの bytes を「元テンプレ」として固定し、theme の書体スロットと、替えられる色（#860）を読む。デッキも退避する
  *   （プレビュー中に容量が変わるとデッキの自動分割＝re-fit が走り得るので、キャンセルで戻すため）。
  * - preview(recipe): **元テンプレ＋レシピ**から毎回派生を作ってゲート経由で適用する（調整の上塗りをしない）。
  *   連打は直列化し、最後に要求されたレシピだけが最終的に適用される（古い結果が新しい結果を上書きしない）。
@@ -13,6 +13,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AdjustResult, ApplyTemplateResult } from "./apply-template";
 import { isNoopRecipe, readThemeFontSlots, type TemplateAdjustRecipe, type ThemeFontSlots } from "../engine/template-adjust";
+import { readTemplateColors } from "../engine/template-colors";
+import { colorChoices, type ColorChoices } from "../engine/template-color-check";
+import { loadTemplate } from "../engine/template-loader";
 import type { MasterEntry } from "./useMasterRegistry";
 import type { DeckIR } from "../engine/slide-schema";
 
@@ -20,6 +23,8 @@ export interface AdjustSession {
   sourceName: string;
   bytes: Uint8Array;
   slots: ThemeFontSlots;
+  /** #860: the colours this template lets the user change, read once from the source. */
+  colors?: ColorChoices;
 }
 
 interface Deps {
@@ -35,6 +40,10 @@ interface Deps {
   deck: DeckIR | null;
   restoreDeck: (deck: DeckIR | null) => void;
 }
+
+/** A template whose colours cannot be read still opens the panel — without the colour fields. */
+const readColorChoices = async (bytes: Uint8Array) =>
+  Promise.all([loadTemplate(bytes), readTemplateColors(bytes)]).then(([tpl, colors]) => colorChoices(tpl, colors)).catch(() => undefined);
 
 const key = (r: TemplateAdjustRecipe) => JSON.stringify(r);
 
@@ -65,7 +74,7 @@ export function useTemplateAdjust(d: Deps) {
     closing.current = false;
     applied.current = { key: key({}) };
     latest.current = key({});
-    setSession({ sourceName: entry.name, bytes, slots: await readThemeFontSlots(bytes) });
+    setSession({ sourceName: entry.name, bytes, slots: await readThemeFontSlots(bytes), colors: await readColorChoices(bytes) });
   }, [masters, masterId, getMasterBytes]);
 
   const run = useCallback((s: AdjustSession, recipe: TemplateAdjustRecipe): Promise<void> => {
