@@ -161,6 +161,7 @@ export default function Toolbar({
         >
         <Button
           onClick={onAiAssist}
+          data-ai-button
           aria-label={aiCollabActive ? t("toolbar.aiCollabLabel") : undefined}
           className={`px-3 font-normal ${
             aiCollabActive

@@ -184,34 +184,80 @@
     "acceptBlocked": "This deck is shared with the AI, so suggestions can't be accepted in bulk (stop collaborating to accept them)"
   },
   "connectTargets": {
-    "question": "Which AI app do you use?",
+    "title": "Connect an AI app",
+    "lead": "Ask the AI app you already use to make and edit your slides",
     "groupLabel": "AI app to connect",
-    "target": {
-      "claude": "Claude",
+    "app": {
+      "claudeCode": "Claude Code",
+      "claudeDesktop": "Claude Desktop",
       "copilot": "GitHub Copilot",
       "vscode": "VS Code + Copilot",
-      "cursor": "Cursor (Grok Build)"
+      "cursor": "Cursor（Grok Build）"
     },
-    "claudeApp": {
-      "code": "Claude Code",
-      "desktop": "Claude Desktop"
+    "foundTag": "On this PC",
+    "notFoundTag": "Not found",
+    "registeredTag": "Registered",
+    "switchClaude": "Use {{app}}",
+    "row": {
+      "app": "App",
+      "do": "What happens",
+      "where": "Written to",
+      "after": "After that",
+      "registered": "Registration",
+      "next": "Next",
+      "state": "Status",
+      "failed": "Not registered"
     },
-    "copilotHint": "Copies the registration command for GitHub Copilot CLI.",
-    "vscodeHint": "Copies the configuration. It goes into ~/.copilot/mcp-config.json.",
-    "copiedNotice": "Copied.",
-    "cursorHint": "Cursor (Grok Build) opens and asks whether to add it.",
-    "cursorCopy": "Copy mcp.json",
-    "cursorOpenFailed": "Could not open Cursor. You can register by pasting into ~/.cursor/mcp.json.",
+    "doRegister": "Register SlideCraft with {{app}}",
+    "doReplace": "Update the earlier registration in {{app}} to this SlideCraft",
+    "doNote": "This setting lets the AI app use SlideCraft. This step does not send your slides.",
+    "whereFile": "Only the slidecraft item is written. Other settings stay as they are, and a backup of the original file is kept in the same folder.",
+    "whereCommand": "The command above writes the slidecraft item.",
+    "after": "When you first ask {{app}}, SlideCraft asks for your permission once",
+    "afterRestart": "Restart {{app}} and ask it something; SlideCraft asks for your permission once",
+    "back": "Back",
+    "connect": "Connect {{app}}",
+    "connecting": "Registering…",
+    "showAsk": "See what to ask",
+    "copyManual": "Copy the registration",
+    "openCursor": "Open Cursor to register",
+    "how": {
+      "registered": "Registered with {{app}}",
+      "already": "Already registered with {{app}}",
+      "copied": "Copied the registration",
+      "opened": "Opened the registration screen in {{app}}. Add SlideCraft there"
+    },
+    "next": "Open {{app}} and ask it this",
+    "nextRestart": "Quit {{app}}, open it again, and ask it this",
+    "waiting": "Waiting for {{app}} to connect",
+    "waitingNote": "This panel closes by itself once connected.",
+    "otherApp": "Choose another app",
+    "closeAndWait": "Close and wait",
+    "help": "Not connecting?",
+    "connected": "Connected to {{name}}",
+    "connectedUnnamed": "Connected to your AI app",
+    "copiedNotice": "Copied the registration.",
+    "manual": {
+      "claudeCode": "Paste the command into a terminal and run it.",
+      "claudeDesktop": "Paste it into the file opened from Settings → Developer → Edit Config in Claude Desktop. If mcpServers is already there, add only the slidecraft item inside it.",
+      "copilot": "Paste the command into a terminal and run it.",
+      "vscode": "Paste it into ~/.copilot/mcp-config.json. If mcpServers is already there, add only the slidecraft item inside it.",
+      "cursor": "If Cursor does not open, paste it into ~/.cursor/mcp.json. If mcpServers is already there, add only the slidecraft item inside it."
+    },
+    "failure": {
+      "notFound": "This app was not found on this PC. If it is installed, you can register by hand.",
+      "unreadable": "The settings file {{path}} could not be read, so nothing is written ({{error}}). You can register by hand.",
+      "ranFailed": "The registration command failed (exit code {{code}}).",
+      "timedOut": "The registration command did not finish in time and was stopped.",
+      "spawnFailed": "The registration command could not start ({{error}}).",
+      "writeFailed": "The settings file {{path}} could not be written ({{error}}).",
+      "ipcError": "Could not look for AI apps on this PC ({{error}})."
+    },
     "copilotJsonLabel": "GitHub Copilot (~/.copilot/mcp-config.json, shared by VS Code and CLI)",
     "detailsSummary": "Details (manual setup, direct HTTP, allowed clients)",
-    "connect": "Connect {{app}}",
-    "claudeCodeRunHint": "Shows you the command, and registers once you confirm.",
-    "claudeCodeCopyHint": "Copies the registration command. Paste it into a terminal and run it.",
+    "mcpbButton": "Download the .mcpb",
     "claudeDesktopHint": "Downloads the file in your browser. Install it in Claude Desktop under Settings → Extensions.",
-    "switchClaude": "Use {{app}} instead",
-    "switchClaudeHint": "You can switch to {{app}} after pressing this.",
-    "copilotNext": "Paste it into a terminal and run it (it registers in ~/.copilot/mcp-config.json).",
-    "vscodeNext": "Paste it into ~/.copilot/mcp-config.json (if the file exists, add only the slidecraft entry under mcpServers). GitHub Copilot CLI reads the same file."
+    "stopHost": "Stop accepting connections"
   },
   "collabPanel": {
     "copy": "Copy",
@@ -220,31 +266,14 @@
     "statusConnecting": "Connecting…",
     "statusError": "Error",
     "statusDisconnected": "Not connected",
-    "headerTitle": "Collaborate (AI live editing)",
-    "close": "Close",
-    "unavailableBefore": "Collaboration works only in the desktop app (",
-    "unavailableAfter": " / built version). It starts a local MCP sidecar and connects the upstream AI and the webview to the same deck.",
     "startButton": "Resume",
     "coEditNotice": "How co-editing works: your edits go to the host (the single source of truth) and are shared live with the AI; the AI's edits show up here too. Undo (⌘Z) runs on the host's history.",
-    "followAi": "Follow the AI's edits (jump to and highlight changed slides)",
     "endpointLabel": "MCP endpoint",
     "tokenLabel": "Token (per-launch)",
     "addToClaudeCode": "Add to Claude Code (copy & paste — write once, never changes)",
     "desktopClientsLabel": "Claude Desktop (mcp.json entry)",
     "otherClientsHint": "For Windows/Linux paths and other AI apps, see the setup guide (/guide/mcp).",
-    "registerCopiedNotice": "Copied. Paste it into a terminal and run it (the command is also under Details below).",
-    "copyFailedNotice": "Could not write to the clipboard. Open Details below, click the field to select it, and copy it by hand.",
-    "registerConfirmTitle": "This runs the command below to register with Claude Code. It writes your user-level settings (--scope user, available from every project).",
-    "registerConfirmRun": "Run",
-    "registerConfirmCancel": "Cancel",
-    "registerRunning": "Running…",
-    "registerRanOk": "Registered (exit code {{code}}). Run `claude mcp list` in Claude Code to see slidecraft.",
-    "registerRanFailed": "Registration failed (exit code {{code}}). The output below shows why.",
-    "registerTimedOut": "claude mcp add did not finish in time and was stopped.",
-    "registerClaudeNotFound": "The claude command was not found, so nothing was run and the command was copied instead (searched: {{searched}}).",
-    "registerSpawnFailed": "claude could not be started, so the command was copied instead ({{error}}).",
-    "registerIpcError": "The registration command could not be prepared, so the command was copied instead ({{error}}).",
-    "registerExitCodeLabel": "Exit code",
+    "copyFailedNotice": "Could not write to the clipboard. Open “Not connecting?” → Details, click the field to select it, and copy it by hand.",
     "mcpJsonLabel": "Cursor etc. (whole mcp.json)",
     "pathsLauncherHint": "slidecraft-mcp is on PATH here, so the registration is the one-word command ({{os}}).",
     "pathsRealHint": "slidecraft-mcp was not found on PATH, so this uses the real paths of the bundled node and cli.cjs ({{os}}).",
@@ -285,8 +314,7 @@
     "setupSummary": "Connection setup",
     "lockedNotice": "Collaborating: on this deck (shared with the AI), adding, deleting, duplicating and reordering slides, templates, AI bulk edits, accepting AI suggestions and closing its tab are paused until you Stop. The draft and Open work in a new tab.",
     "handshakeLabel": "handshake: {{path}}",
-    "moreLabel": "Connection actions",
-    "setupClose": "Close connection setup"
+    "moreLabel": "Connection actions"
   },
   "controller": {
     "untitledDoc": "Untitled",
@@ -375,17 +403,6 @@
   "updateBanner": {
     "message": "A new version (v{{version}}) is available. See GitHub Releases to update.",
     "dismiss": "Dismiss"
-  },
-  "onboarding": {
-    "dialogLabel": "First-run guide",
-    "title": "Welcome to SlideCraft",
-    "howItWorks": "Write Markdown → pick a template → export to .pptx",
-    "actionNew": "New (from a template)",
-    "actionOpenPptx": "Open an existing .pptx",
-    "actionSample": "View a sample",
-    "docsLink": "View the docs",
-    "skipNextTime": "Don't show this again",
-    "close": "Close"
   },
   "intake": {
     "mode": {
@@ -786,10 +803,7 @@
   "aiHub": {
     "title": "AI",
     "lead": {
-      "unavailable": "Connecting an AI app needs the desktop app",
-      "connect": "Connect the AI app you already use (Claude, Copilot, …) to build decks by chatting",
-      "ready": "Talk to your AI app and it builds or fixes the deck on this screen",
-      "changes": "Review the AI's changes and undo the ones you don't want"
+      "unavailable": "Connecting an AI app needs the desktop app"
     },
     "changesTitle": "AI changes",
     "changesHint": "Click a row to jump to the slide; ▸ shows before and after. Undo restores that slide only — later changes stay.",
@@ -839,7 +853,18 @@
     "memoRemove": "Remove note",
     "listError": "Couldn't read AI changes and requests ({{reason}})",
     "noAppTitle": "Use without an AI app",
-    "noAppHint": "— fix slides inside this app with an API key or the built-in offline AI",
-    "noAppBack": "— fold this to go back to the AI app section"
+    "noAppHint": "Edit inside this app with an API key or the built-in offline AI",
+    "noAppBack": "Use an AI app"
+  },
+  "startScreen": {
+    "title": "Start your slides",
+    "withAi": "Create with AI",
+    "withAiHint": "Ask the AI app you already use",
+    "paste": "Paste a manuscript",
+    "pasteHint": "Turn a Markdown manuscript into slides",
+    "open": "Open a file",
+    "openHint": "A PowerPoint file (used as a template) or a SlideCraft project",
+    "sample": "See a sample",
+    "docs": "Read the docs"
   }
 }

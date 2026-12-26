@@ -84,16 +84,19 @@ Building from source requires Node.js 20+ (see "Running from source" in [Install
 
 ## Connecting from an Agent
 
-**The easiest way is to register from the GUI.** Open ✨ AI, pick your app under "Which AI app do you use?" (Claude / GitHub Copilot / VS Code + Copilot / Cursor (Grok Build)), and press **Connect …**.
+**The easiest way is to register from the GUI.** Open ✨ AI: it finds the AI apps on this PC (Claude Code / Claude Desktop / GitHub Copilot / VS Code + Copilot / Cursor (Grok Build)) and preselects one. Check what will be written and where, press **Connect …**, and the registration is done.
 
-| App | Button | What happens |
+| App | What Connect does | Where it is written |
 | --- | --- | --- |
-| Claude | Connect Claude Code / Connect Claude Desktop | Claude Code: shows the exact command, then runs `claude mcp add` (copies the command when `claude` is not found). Claude Desktop: downloads the `.mcpb`. The default is Claude Code when `claude` is found, otherwise Claude Desktop (macOS, Windows); you can switch to the other one after pressing the button |
-| GitHub Copilot | Connect GitHub Copilot | Copies the command. Run `copilot mcp add …` in a terminal |
-| VS Code + Copilot | Connect VS Code + Copilot | Copies the settings. Paste into `~/.copilot/mcp-config.json` (Copilot in VS Code and Copilot CLI read the same file) |
-| Cursor (Grok Build) | Connect Cursor (Grok Build) | Opens Cursor's install link; Cursor asks you and registers it. If it cannot open, you can copy `mcp.json` |
+| Claude Code | Runs `claude mcp add --scope user …` | `~/.claude.json` |
+| Claude Desktop | Writes one `slidecraft` item to its config file (restart Claude Desktop afterwards) | `claude_desktop_config.json` |
+| GitHub Copilot | Runs `copilot mcp add …` | `~/.copilot/mcp-config.json` |
+| VS Code + Copilot | Writes one `slidecraft` item to the config file | `~/.copilot/mcp-config.json` (Copilot in VS Code and Copilot CLI read the same file) |
+| Cursor (Grok Build) | Writes one `slidecraft` item to the config file | `~/.cursor/mcp.json` |
 
-**Check connection**, shown after you press the button, tells you whether the registration works. The raw strings for manual setup (commands, JSON), direct HTTP, and the list of allowed clients are folded under **Details**. Once connected, **Connection setup** and **Stop** are in the "…" menu next to the connection status.
+When it writes a config file, your other settings stay as they are, and a copy of the original (`<file name>.slidecraft-backup-<time>`) is kept in the same folder. If the app is not found or its config file cannot be read, nothing is written: the panel says why and copies what to paste by hand (for Cursor it opens the install link).
+
+The first time you ask your AI app something after that, SlideCraft asks for your permission once. When the app connects, the panel closes by itself. If it does not connect, **Not connecting?** (shown after you press Connect) offers **Check connection**; the raw strings for manual setup (commands, JSON), direct HTTP, and the list of allowed clients are under **Details** there. Once connected, ✨ AI is a column on the right, with **Connection setup** and **Stop** in the "…" menu next to the connection status.
 
 Below are examples for registering by hand (**packaged version (A, recommended)**). On macOS with brew installed, `slidecraft-mcp` works as-is.
 

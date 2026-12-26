@@ -184,34 +184,80 @@
     "acceptBlocked": "このデッキは AI と共有中なので、提案をまとめて採用できません（協働を停止すると採用できます）"
   },
   "connectTargets": {
-    "question": "どの AI アプリから使いますか",
+    "title": "AI アプリとつなぐ",
+    "lead": "ふだん使っている AI アプリに頼んで、資料を作ったり直したりできます",
     "groupLabel": "接続先の AI アプリ",
-    "target": {
-      "claude": "Claude",
+    "app": {
+      "claudeCode": "Claude Code",
+      "claudeDesktop": "Claude Desktop",
       "copilot": "GitHub Copilot",
       "vscode": "VS Code + Copilot",
       "cursor": "Cursor（Grok Build）"
     },
-    "claudeApp": {
-      "code": "Claude Code",
-      "desktop": "Claude Desktop"
+    "foundTag": "この PC にあります",
+    "notFoundTag": "見つかりません",
+    "registeredTag": "登録済み",
+    "switchClaude": "{{app}} を使う",
+    "row": {
+      "app": "つなぐアプリ",
+      "do": "すること",
+      "where": "書き込む場所",
+      "after": "この後",
+      "registered": "登録",
+      "next": "次にすること",
+      "state": "状態",
+      "failed": "登録できません"
     },
-    "copilotHint": "GitHub Copilot CLI への登録コマンドをコピーします。",
-    "vscodeHint": "設定をコピーします。貼る先は ~/.copilot/mcp-config.json です。",
-    "copiedNotice": "コピーしました。",
-    "cursorHint": "Cursor（Grok Build）が開き、追加してよいかを確認します。",
-    "cursorCopy": "mcp.json をコピー",
-    "cursorOpenFailed": "Cursor を開けませんでした。~/.cursor/mcp.json に貼って登録できます。",
+    "doRegister": "SlideCraft を {{app}} に登録します",
+    "doReplace": "{{app}} にある前の登録を、今の SlideCraft に合わせて直します",
+    "doNote": "AI アプリから SlideCraft を使えるようにする設定です。この操作では資料の中身を送りません。",
+    "whereFile": "slidecraft の 1 項目だけを書きます。ほかの設定は変えず、元のファイルの控えを同じフォルダに残します。",
+    "whereCommand": "上のコマンドが slidecraft の 1 項目を書きます。",
+    "after": "{{app}} で話しかけると、最初の 1 回だけ許可を確認します",
+    "afterRestart": "{{app}} を起動し直して話しかけると、最初の 1 回だけ許可を確認します",
+    "back": "戻る",
+    "connect": "{{app}} とつなぐ",
+    "connecting": "登録しています…",
+    "showAsk": "話しかけ方を見る",
+    "copyManual": "登録内容をコピー",
+    "openCursor": "Cursor で登録画面を開く",
+    "how": {
+      "registered": "{{app}} に登録しました",
+      "already": "{{app}} に登録済みです",
+      "copied": "登録内容をコピーしました",
+      "opened": "{{app}} の登録画面を開きました。そこで追加してください"
+    },
+    "next": "{{app}} を開いて、こう話しかけてください",
+    "nextRestart": "{{app}} をいったん終了して開き直し、こう話しかけてください",
+    "waiting": "{{app}} からの接続を待っています",
+    "waitingNote": "つながると、この画面は自動で閉じます。",
+    "otherApp": "ほかのアプリを選ぶ",
+    "closeAndWait": "閉じて待つ",
+    "help": "つながらないとき",
+    "connected": "{{name}} とつながりました",
+    "connectedUnnamed": "AI アプリとつながりました",
+    "copiedNotice": "登録内容をコピーしました。",
+    "manual": {
+      "claudeCode": "登録コマンドをターミナルに貼って実行してください。",
+      "claudeDesktop": "Claude Desktop の「設定 → 開発者 → 構成を編集」で開くファイルに貼ってください。すでに mcpServers があるときは、その中に slidecraft の項目だけを足します。",
+      "copilot": "登録コマンドをターミナルに貼って実行してください。",
+      "vscode": "~/.copilot/mcp-config.json に貼ってください。すでに mcpServers があるときは、その中に slidecraft の項目だけを足します。",
+      "cursor": "Cursor の登録画面が開かないときは、~/.cursor/mcp.json に貼ってください。すでに mcpServers があるときは、その中に slidecraft の項目だけを足します。"
+    },
+    "failure": {
+      "notFound": "このアプリはこの PC に見つかりません。入れてあるのに出ないときは、手で登録できます。",
+      "unreadable": "設定ファイル {{path}} を読めないため、書き込みません（{{error}}）。手で登録できます。",
+      "ranFailed": "登録コマンドが失敗しました（終了コード {{code}}）。",
+      "timedOut": "登録コマンドが時間内に終わらなかったため、中断しました。",
+      "spawnFailed": "登録コマンドを起動できませんでした（{{error}}）。",
+      "writeFailed": "設定ファイル {{path}} に書き込めませんでした（{{error}}）。",
+      "ipcError": "この PC の AI アプリを調べられませんでした（{{error}}）。"
+    },
     "copilotJsonLabel": "GitHub Copilot（VS Code・CLI 共通の ~/.copilot/mcp-config.json）",
     "detailsSummary": "詳細（手で登録する・HTTP 直結・許可したクライアント）",
-    "connect": "{{app}} とつなぐ",
-    "claudeCodeRunHint": "実行するコマンドを見せて、確認してから登録します。",
-    "claudeCodeCopyHint": "登録コマンドをコピーします。ターミナルに貼って実行してください。",
+    "mcpbButton": ".mcpb をダウンロード",
     "claudeDesktopHint": "ブラウザでダウンロードします。Claude Desktop の「設定 → 拡張機能」で、このファイルを入れてください。",
-    "switchClaude": "{{app}} を使う",
-    "switchClaudeHint": "{{app}} への切り替えは、押した後に選べます。",
-    "copilotNext": "ターミナルに貼って実行してください（~/.copilot/mcp-config.json に登録されます）。",
-    "vscodeNext": "~/.copilot/mcp-config.json に貼ってください（ファイルが既にあるときは mcpServers の中に slidecraft の項目だけを足します）。GitHub Copilot CLI も同じファイルを読みます。"
+    "stopHost": "接続の受け付けを停止"
   },
   "collabPanel": {
     "copy": "コピー",
@@ -220,31 +266,14 @@
     "statusConnecting": "接続中…",
     "statusError": "エラー",
     "statusDisconnected": "未接続",
-    "headerTitle": "協働（AI ライブ編集）",
-    "close": "閉じる",
-    "unavailableBefore": "協働機能はデスクトップアプリ（",
-    "unavailableAfter": " / ビルド版）でのみ動作します。ローカルの MCP サイドカーを起動して、上流 AI と webview を同じデッキへ接続します。",
     "startButton": "再開",
     "coEditNotice": "協働編集の仕組み：あなたの編集はホスト（単一の真実）へ送られ、AI とライブで共有されます。AI の編集もここに反映されます。取り消し（⌘Z）はホスト側の履歴で実行されます。",
-    "followAi": "AI の変更に追随（該当スライドへ移動してハイライト）",
     "endpointLabel": "MCP エンドポイント",
     "tokenLabel": "トークン（per-launch）",
     "addToClaudeCode": "Claude Code に追加（コピペ・一度書けば不変）",
     "desktopClientsLabel": "Claude Desktop（mcp.json の項目）",
     "otherClientsHint": "Windows／Linux でのパス登録やほかの AI アプリはセットアップガイド（/guide/mcp）を参照してください。",
-    "registerCopiedNotice": "コピーしました。ターミナルに貼り付けて実行してください（コマンドは下の「詳細」でも確かめられます）。",
-    "copyFailedNotice": "クリップボードに書き込めませんでした。下の「詳細」を開き、欄をクリックして選択し、手でコピーしてください。",
-    "registerConfirmTitle": "次のコマンドを実行して Claude Code に登録します。ユーザ単位の設定（--scope user・どのプロジェクトからも使える）に書き込みます。",
-    "registerConfirmRun": "実行する",
-    "registerConfirmCancel": "キャンセル",
-    "registerRunning": "実行中…",
-    "registerRanOk": "登録しました（終了コード {{code}}）。Claude Code で `claude mcp list` を実行すると slidecraft が表示されます。",
-    "registerRanFailed": "登録に失敗しました（終了コード {{code}}）。下の出力に理由が出ています。",
-    "registerTimedOut": "claude mcp add が時間内に終わらなかったため中断しました。",
-    "registerClaudeNotFound": "claude コマンドが見つからないため、実行せずにコピーに切り替えました（探した場所: {{searched}}）。",
-    "registerSpawnFailed": "claude を起動できなかったため、コピーに切り替えました（{{error}}）。",
-    "registerIpcError": "登録コマンドを準備できなかったため、コピーに切り替えました（{{error}}）。",
-    "registerExitCodeLabel": "終了コード",
+    "copyFailedNotice": "クリップボードに書き込めませんでした。「つながらないとき」→「詳細」を開き、欄をクリックして選択し、手でコピーしてください。",
     "mcpJsonLabel": "Cursor など（mcp.json 全体）",
     "pathsLauncherHint": "この環境では slidecraft-mcp が PATH にあるため、コマンド名 1 語で登録します（{{os}}）。",
     "pathsRealHint": "slidecraft-mcp が PATH に見つからないため、同梱の node と cli.cjs の実パスで生成しました（{{os}}）。",
@@ -285,8 +314,7 @@
     "setupSummary": "接続の設定",
     "lockedNotice": "協働中のため、AI と共有しているこのデッキでは、スライドの追加・削除・複製・並べ替え、テンプレート、AI の一括編集と提案の採用、このタブを閉じることは止まっています（停止まで続きます）。原稿入力と開くは新しいタブで使えます。",
     "handshakeLabel": "handshake: {{path}}",
-    "moreLabel": "接続の操作",
-    "setupClose": "接続の設定を閉じる"
+    "moreLabel": "接続の操作"
   },
   "controller": {
     "untitledDoc": "無題",
@@ -375,17 +403,6 @@
   "updateBanner": {
     "message": "新しいバージョン（v{{version}}）が利用可能です。GitHub Releases から更新してください。",
     "dismiss": "閉じる"
-  },
-  "onboarding": {
-    "dialogLabel": "初回起動ガイド",
-    "title": "SlideCraft へようこそ",
-    "howItWorks": "Markdown を書く → テンプレートを選ぶ → .pptx を書き出す",
-    "actionNew": "新規（テンプレートから）",
-    "actionOpenPptx": "既存の .pptx を開く",
-    "actionSample": "サンプルを見る",
-    "docsLink": "ドキュメントを見る",
-    "skipNextTime": "次回以降表示しない",
-    "close": "閉じる"
   },
   "intake": {
     "mode": {
@@ -786,10 +803,7 @@
   "aiHub": {
     "title": "AI",
     "lead": {
-      "unavailable": "AI アプリとつなぐにはデスクトップ版を使います",
-      "connect": "ふだん使っている AI アプリ（Claude・Copilot など）をつなぐと、会話で資料を作れます",
-      "ready": "AI アプリで話しかけると、この画面の資料を作ったり直したりします",
-      "changes": "AI の変更を確かめて、要らないものは戻せます"
+      "unavailable": "AI アプリとつなぐにはデスクトップ版を使います"
     },
     "changesTitle": "AI の変更",
     "changesHint": "行を押すとそのスライドへ移動し、▸ で変更前後を表示します。戻すのはそのスライドだけで、後の変更は残ります。",
@@ -839,7 +853,18 @@
     "memoRemove": "メモを消す",
     "listError": "AI の変更と依頼メモを読めませんでした（{{reason}}）",
     "noAppTitle": "AI アプリなしで使う",
-    "noAppHint": "— API キーか内蔵のオフライン AI で、このアプリの中で直す",
-    "noAppBack": "— 畳むと、AI アプリの画面に戻ります"
+    "noAppHint": "API キーか内蔵のオフライン AI で、このアプリの中で直します",
+    "noAppBack": "AI アプリを使う"
+  },
+  "startScreen": {
+    "title": "資料を作り始める",
+    "withAi": "AI と作る",
+    "withAiHint": "ふだんの AI アプリに頼んで作ります",
+    "paste": "原稿を貼る",
+    "pasteHint": "Markdown の原稿をスライドにします",
+    "open": "ファイルを開く",
+    "openHint": "PowerPoint（テンプレートとして使う）か SlideCraft のプロジェクト",
+    "sample": "サンプルを見る",
+    "docs": "ドキュメントを見る"
   }
 }

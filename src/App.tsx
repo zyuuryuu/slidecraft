@@ -37,8 +37,7 @@ import type { AugmentPlan } from "./engine/layout-augment-plan";
 import type { IntakeResult, IntakeBusy } from "./components/IntakeSummaryBar";
 import NoticeSlot from "./components/NoticeSlot";
 import { useUpdateBanner } from "./components/useUpdateBanner";
-import Onboarding from "./components/Onboarding";
-import { useOnboarding } from "./components/useOnboarding";
+import StartScreen from "./components/StartScreen";
 import { ONBOARDING_SAMPLE_MD } from "./components/onboarding-sample";
 import TemplateCreator from "./components/TemplateCreator";
 import { useTemplateAdjust } from "./components/useTemplateAdjust";
@@ -63,7 +62,7 @@ export default function App() {
     slideEditView, setSlideEditView, mdText, deck, templateData, parseError, editNotice, setEditNotice, generating,
     filePath, activeSlide, setActiveSlide, selected, setSelected, selectSlide, gotoLine, templateName,
     undoDeck, redoDeck, canUndo, canRedo, handleEditorChange, applyMasterBytes, applyMasterBytesWithRepair, applyMasterBytesAsRemake, applyMasterBytesAsAugmented, applyMasterBytesAsAdjusted,
-    handleOpen, handleSave, handleGenerate, handleExportHtml, handleExportPdf, handleExportPng, handleSaveProject, handleOpenProject, handleOpenProjectFile, hasContent,
+    handleOpen, handleSave, handleGenerate, handleExportHtml, handleExportPdf, handleExportPng, handleSaveProject, handleOpenProject, handleOpenAny, handleOpenProjectFile, hasContent,
     handleLlmImport, handleStartEditing, handleEnterImport, handleCancelInitialize,
     handleStructureManuscript, handleSlideUpdate, handleDiagramChange, handleInsertImage, handleImageRectChange, handleApplySlide, previewSlideEdit, deckHint,
     handleAddSlide, handleDeleteSlide, handleDuplicateSlide, handleMoveSlide,
@@ -79,7 +78,6 @@ export default function App() {
   // （SlideEditor/SlideMarkdownEditor）は <!-- toc --> マーカーを編集するため生の deck のまま。
   const displayDeck = useMemo(() => (deck ? materializeDerivedSlides(deck, catalog) : deck), [deck, catalog]);
   const { show: showUpdateBanner, latestVersion, dismiss: dismissUpdateBanner } = useUpdateBanner();
-  const { show: showOnboarding, dismiss: dismissOnboarding } = useOnboarding();
 
   // Master registry (Slice 1a): the global set of slide masters the draft can pick from (bundled
   // sample + any imported this session). Selecting/importing applies it to the active doc (gated).
@@ -106,10 +104,8 @@ export default function App() {
     removeMaster(id);
     if (id === masterId) void handleSelectMaster(BUILTIN_MASTER.id);
   }, [removeMaster, masterId, handleSelectMaster]);
-  const handleImportMaster = useCallback(async () => {
-    if (intakeBusy) return; // one intake at a time
-    const picked = await pickBinaryFile(["pptx"], "PowerPoint");
-    if (!picked) return;
+  const importPicked = useCallback(async (picked: { name: string; bytes: Uint8Array } | null) => {
+    if (!picked || intakeBusy) return; // one intake at a time
     setIntakeBusy({ mode: "import", phase: { phase: "loading" } });
     try {
       // rejected でも修復可能なら確認のうえ「整形して取り込む」（テーマ2 スライス1）。適用に成功した
@@ -124,6 +120,7 @@ export default function App() {
       setIntakeBusy(null);
     }
   }, [intakeBusy, registerMaster, applyMasterBytesWithRepair, showIntake, t]);
+  const handleImportMaster = useCallback(async () => { if (!intakeBusy) await importPicked(await pickBinaryFile(["pptx"], "PowerPoint")); }, [intakeBusy, importPicked]);
   // Re-make（第2の口）: .pptx を取り込むが、フォント・配色・背景だけ受け継いで SlideCraft 自前の
   // レイアウトで作り直す。生成された canonical テンプレの bytes をレジストリに登録する。
   const handleRemakeMaster = useCallback(async () => {
@@ -192,7 +189,7 @@ export default function App() {
   );
   // Transient toast (2.8s). Declared here (before handlers that call it) so the AI Re-make handler and
   // the collab bridge below can both depend on `notify` without a temporal-dead-zone reference.
-  const [toast, setToast] = useState<{ message: string; ts: number } | undefined>(undefined);
+  const [toast, setToast] = useState<{ message: string; ts: number; connected?: boolean } | undefined>(undefined);
   const notify = useCallback((message: string) => setToast({ message, ts: Date.now() }), []);
   // Startup: load the default built-in through the registry (#117) — once (StrictMode-guarded), and
   // never silent: a fetch/gate failure surfaces as a toast instead of a blank template-less preview.
@@ -409,6 +406,13 @@ export default function App() {
     setAiSeed({ prompt, ts: Date.now() });
   };
 
+  // #978: an AI app got connected → the connect drawer closes by itself, and one line says so under the ✨ AI button.
+  const handleAiConnected = useCallback((name: string | null, drawerOpen: boolean) => {
+    if (drawerOpen) setShowAiPanel(false);
+    setToast({ message: name ? t("connectTargets.connected", { name }) : t("connectTargets.connectedUnnamed"), ts: Date.now(), connected: true });
+  }, [setShowAiPanel, t]);
+  const openAiApp = () => { setShowAiPanel(true); setAiRequest(collab.available ? { section: "aiApp", ts: Date.now() } : undefined); };
+
   // Phase-split the diagnostics: Initialize = STRUCTURE (overflow/split + key-value, which
   // "自動で整える" handles), Edit = POLISH (the fine details — condense/title — plus →表).
   // Overflow (split) is Initialize's concern; it's not nagged about in Edit.
@@ -473,6 +477,24 @@ export default function App() {
 
       {/* ── Edit (home): the visual editing surface is always the main; deck = truth ── */}
       <div className="flex-1 flex flex-col min-h-0" inert={bgInert}>
+        <AiHub open={showAiPanel} onClose={() => { setShowAiPanel(false); setAiRequest(undefined); }} onConnected={handleAiConnected} collab={collab} follow={follow}
+          pendingApprovals={pendingApprovals} hostDocId={collabTabs.activeHostDocId} hasDeck={!!deck?.slides.length} activeSlide={activeSlide} selected={selected ?? new Set([activeSlide])}
+          lists={aiLists} onJump={(i) => { setActiveSlide(i); setSelected(new Set([i])); }} request={aiRequest}
+          inApp={
+          <AiPanel
+            currentSlideMd={currentSlideMd}
+            currentSlideFields={currentSlideFields}
+            currentSlideData={currentSlideData}
+            onApplySlide={handleApplySlide}
+            onPreviewSlideEdit={previewSlideEdit}
+            activeSlideNum={activeSlide + 1}
+            selectedCount={selected?.size ?? 1}
+            onBatchEdit={editLocked ? undefined : (instruction) => refine.runBatchEdit([...(selected ?? [])].sort((a, b) => a - b), instruction)}
+            batchRunning={refine.refining}
+            seed={aiSeed}
+            ai={ai}
+            onOpenDraft={handleEnterImport} draftGate={draftGate}
+          />}>
         {/* Multi-document tabs — only rendered when >1 project is open */}
         {/* #774: switching re-points the projection (useCollabTabs); closing a host-doc tab while collaborating says why. */}
         <DocTabs docs={docs} activeId={activeId} onSwitch={switchDoc} onClose={collabTabs.handleCloseDoc} />
@@ -485,12 +507,18 @@ export default function App() {
           onAiFix={handleAiFix}
           onAugment={editLocked || adjust.session || !templateData ? undefined : () => void handleAugmentMaster(planTemplateAugmentation(templateData))}
         />
+        {/* #980: no slides yet → three ways to start instead of three empty panes. */}
+        {!deck?.slides.length ? (
+          <StartScreen onWithAi={openAiApp} onPaste={handleEnterImport} onOpenFile={() => void handleOpenAny(importPicked)}
+            onSample={() => { handleEnterImport(); handleEditorChange(ONBOARDING_SAMPLE_MD); }} onDocs={handleHelp} />
+        ) : (
         <div className="flex-1 flex min-h-0">
           {/* Slides | (Editor | Preview) — BOTH dividers draggable via a nested ResizableSplit, so the
               slide list can be widened to see full thumbnails or narrowed to give the editor room. */}
           <ResizableSplit
             storageKey="slidecraft_split_slides"
             initialLeftPct={18}
+            minLeftPx={showAiPanel ? 230 : undefined /* #978: the AI column takes its width from the editor, not the thumbnails */}
             minPct={8}
             maxPct={45}
             left={
@@ -579,26 +607,8 @@ export default function App() {
             }
           />
         </div>
-        {showAiPanel && (
-          <AiHub onClose={() => { setShowAiPanel(false); setAiRequest(undefined); }} collab={collab} follow={follow} pendingApprovals={pendingApprovals} hostDocId={collabTabs.activeHostDocId}
-            activeSlide={activeSlide} selected={selected ?? new Set([activeSlide])} lists={aiLists} onJump={(i) => { setActiveSlide(i); setSelected(new Set([i])); }}
-            request={aiRequest}>
-          <AiPanel
-            currentSlideMd={currentSlideMd}
-            currentSlideFields={currentSlideFields}
-            currentSlideData={currentSlideData}
-            onApplySlide={handleApplySlide}
-            onPreviewSlideEdit={previewSlideEdit}
-            activeSlideNum={activeSlide + 1}
-            selectedCount={selected?.size ?? 1}
-            onBatchEdit={editLocked ? undefined : (instruction) => refine.runBatchEdit([...(selected ?? [])].sort((a, b) => a - b), instruction)}
-            batchRunning={refine.refining}
-            seed={aiSeed}
-            ai={ai}
-            onOpenDraft={handleEnterImport} draftGate={draftGate}
-          />
-          </AiHub>
         )}
+        </AiHub>
       </div>
 
       <StatusBar filePath={filePath} />
@@ -651,18 +661,6 @@ export default function App() {
         aiReady={ai.connection.ok}
       />
 
-      {/* 初回起動オンボーディング（#259）: 空/Draft のまま始まる初見ユーザに起点を示す。
-          「次回以降表示しない」を持続しない限り、リロードのたびに再表示される。「サンプルを見る」は
-          通常の Draft 経路（手入力と同じ handleEditorChange）へ見本 Markdown を流し込むだけ。 */}
-      <Onboarding
-        isOpen={showOnboarding}
-        onDismiss={dismissOnboarding}
-        onNew={handleEnterImport}
-        onOpenPptx={handleImportMaster}
-        onViewSample={() => { handleEnterImport(); handleEditorChange(ONBOARDING_SAMPLE_MD); }}
-        onOpenDocs={handleHelp}
-      />
-
       <CollabApprovalDialog request={collab.approvals?.pending[0] ?? null} waiting={pendingApprovals} onDecide={(id, d) => void collab.decide(id, d)} />
       {/* Multi-select batch edit: review the before→after per slide, then 採用 (one undo) */}
       {refine.proposal && (
@@ -677,9 +675,9 @@ export default function App() {
         <div
           key={toast.ts}
           role="status"
-          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-lg bg-surface border border-accent/50 text-sm text-amber-100 shadow-2xl"
+          className={`fixed z-[60] px-4 py-2 rounded-lg bg-surface text-sm shadow-2xl ${toast.connected ? "top-[98px] right-4 text-fg pointer-events-none" /* below the notice strip and its 停止 */ : "bottom-4 left-1/2 -translate-x-1/2 border border-accent/50 text-amber-100"}`}
         >
-          {toast.message}
+          {toast.connected && <span className="text-ok">✓ </span>}{toast.message}
         </div>
       )}
 

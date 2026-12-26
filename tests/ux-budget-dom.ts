@@ -21,6 +21,17 @@ import { groupItems, segmentRows } from "./ux-budget-probes";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+/** node を描き、非同期の読み取りが落ち着いた document.body（Portal の窓を含む）を read で数えて片づける（#978）。 */
+export async function withMounted<T>(node: ReactNode, read: (body: HTMLElement) => T): Promise<T> {
+  const m = await mountAndOpen(node, [], click);
+  try {
+    await act(async () => new Promise((r) => setTimeout(r, 0)));
+    return read(document.body);
+  } finally {
+    await m.unmount();
+  }
+}
+
 /** メニューの入口＝`aria-haspopup` を持つ押せるボタン（手製の ⚙・ファイル・🎨、Base UI の Menu.Trigger 等）。 */
 const triggers = (): HTMLButtonElement[] =>
   [...document.body.querySelectorAll<HTMLButtonElement>("button[aria-haspopup]")].filter(

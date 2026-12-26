@@ -1,17 +1,15 @@
 // @vitest-environment jsdom
 /**
- * collab-panel-two-layer-689.test.tsx — #689: 協働パネルを 2 層にし、協働中に止まっているものを 1 か所で 1 行告げる。
+ * collab-panel-two-layer-689.test.tsx — #689: つないだ後の ✨ AI を 2 層にし、協働中に止まっているものを 1 か所で 1 行告げる。
  *
- *  1. 上の層は「状態 1 行＋…」だけ（#952: 停止と接続の設定は「…」の中）。協働中（＝編集ロック中・collabEditLocked）や、
- *     許可したクライアントがあるとき（＝一度つないだ）は、登録の手順・接続テスト・HTTP 直結・許可の一覧は描かれず、
- *     「…」→「接続の設定」で開く。
- *  2. 一度もつないでいなければ（許可したクライアント 0・協働中でない）、接続先の選択と「つなぐ」だけが出る。
- *     「つなぐ」を押した後（記憶される）は、接続を確認・詳細・「…」（停止）も出る。
+ *  1. 列の上段（CollabPanel）は「状態 1 行＋…」だけ（#952: 停止と接続の設定は「…」の中）。登録の手順・接続テスト・
+ *     HTTP 直結・許可の一覧はここに描かず、「…」→「接続の設定」がつなぐ窓（ConnectDrawer・#978）で開く。
+ *  2. 一度もつないでいないか（collabEverConnected）と、つなぐを押した記憶。つなぐ窓の中身は connect-drawer-978.test.tsx。
  *  3. 協働中は、止まっているものと理由（＋停止までロックは解けない）が通知枠（NoticeSlot）に 1 行・［停止］付きで出る。
- *     承認待ちの帯と同時に 2 本にはならない（同じ枠の中で切り替え、隠れた方は「+1」）。パネル側には同じ文言を
+ *     承認待ちの帯と同時に 2 本にはならない（同じ枠の中で切り替え、隠れた方は「+1」）。列の側には同じ文言を
  *     出さない（1 か所）。
- *  4. 承認待ちの件数は、パネルの状態行にも出る（2026-11-23 の申し送り）。
- *  5. （統括レビュー 要修正 a）停止・error・起動直後に「接続の設定」が開かない／ちらつかない。useCollab を
+ *  4. 承認待ちの件数は、列の状態行にも出る（2026-11-23 の申し送り）。
+ *  5. （統括レビュー 要修正 a）停止・error・起動直後につなぐ窓が開かない／ちらつかない。useCollab を
  *     実際に動かし（Tauri と host の 2 本の接続だけ偽物）、状態の移り変わりを jsdom で追う。
  * 静的な描画は react-dom/server（先例 tests/collab-panel-stdio-front.test.tsx）、状態の移り変わりは jsdom。
  */
@@ -22,14 +20,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 import "../src/i18n"; // init side-effect → useTranslation interpolates (ja default)
 import ja from "../src/i18n/locales/ja.json";
 import en from "../src/i18n/locales/en.json";
+import AiHub from "../src/components/AiHub";
 import CollabPanel from "../src/components/CollabPanel";
+import CollabSetup from "../src/components/CollabSetup";
 import NoticeSlot from "../src/components/NoticeSlot";
 import { noticeSlotPlan } from "../src/components/notice-slot-plan";
 import { STDIO_SNIPPET } from "../src/components/collab-panel-snippets";
-import {
-  CONNECT_TRIED_KEY, collabEverConnected, loadConnectTried,
-} from "../src/components/collab-panel-view";
+import { collabEverConnected, loadConnectTried, saveConnectTried } from "../src/components/collab-panel-view";
 import { useCollab } from "../src/components/useCollab";
+import type { AiHostLists } from "../src/components/useAiHostLists";
 import type { StoredGrant } from "../src/mcp/host-approval";
 
 // ── 5. の偽物: Tauri（起動・停止）と host への 2 本の接続（デッキの射影・承認の窓口）、キーチェーンだけ。
@@ -44,7 +43,7 @@ const h = vi.hoisted(() => ({
 }));
 vi.mock("../src/ipc/commands", async (orig) => ({ ...(await orig<object>()), runningInTauri: () => h.tauri }));
 vi.mock("@tauri-apps/api/core", () => ({
-  invoke: async (cmd: string) => (cmd === "start_collab" ? { url: "http://127.0.0.1:1/mcp", token: "t", guiToken: "g" } : undefined),
+  invoke: async (cmd: string) => (cmd === "start_collab" ? { url: "http://127.0.0.1:1/mcp", token: "t", guiToken: "g" } : cmd === "ai_app_plans" ? [] : undefined),
 }));
 vi.mock("@tauri-apps/plugin-http", () => ({ fetch: async () => new Response() }));
 vi.mock("../src/components/collab-seed", () => ({ seedHost: async () => ({}) }));
@@ -78,12 +77,8 @@ vi.mock("../src/ipc/collab-approvals", () => ({
 
 const noop = () => {};
 const grant = { key: "k1", name: "Claude Desktop", version: "1.0", fingerprint: "cid-0123", kind: "adapter" as const };
-const base = {
-  onClose: noop, available: true, status: "connected" as const, url: "http://127.0.0.1:1/mcp", token: "t",
-  onStart: noop, onStop: noop, onRevoke: noop, onFollowAiChange: noop, followAi: true,
-};
+const base = { status: "connected" as const, onClose: noop, onStart: noop, onStop: noop, onOpenSetup: noop };
 const MORE = 'data-testid="collab-more"';
-const SETUP = 'data-testid="collab-setup"';
 const stopButtons = (html: string) => html.split(`>${ja.collabPanel.stopButton}</button>`).length - 1;
 
 afterEach(() => {
@@ -102,7 +97,8 @@ describe("#689 上の層: 協働を開始した後の最初の画面は「状態
   });
 
   it("登録の手順・接続テスト・.mcpb・HTTP 直結・許可の一覧・追随の切り替えは畳まれて描かれない", () => {
-    expect(html).not.toContain(SETUP);
+    expect(html).not.toContain('data-testid="collab-setup"');
+    expect(html).not.toContain(ja.connectTargets.title);
     expect(html).not.toContain(STDIO_SNIPPET);
     expect(html).not.toContain(ja.collabPanel.doctorButton);
     expect(html).not.toContain(ja.collabPanel.advancedHttpSummary);
@@ -127,31 +123,8 @@ describe("#689 上の層: 協働を開始した後の最初の画面は「状態
   });
 });
 
-describe("#689 → #952 下の層: 一度もつないでいなければ「接続先を選ぶ → つなぐ」だけが出る", () => {
+describe("#689 → #952 一度もつないでいないか", () => {
   afterEach(() => localStorage.clear());
-
-  it("許可したクライアント 0・協働中でない → 接続先と主ボタンだけ（接続を確認・詳細・「…」は無い）", () => {
-    const html = renderToStaticMarkup(<CollabPanel {...base} aiActive={false} grants={[]} />);
-    expect(html).toContain(SETUP);
-    expect(html).toContain(ja.connectTargets.question);
-    for (const v of ["claude", "copilot", "vscode", "cursor"] as const) expect(html).toContain(ja.connectTargets.target[v]);
-    expect(html).toContain("Claude Code とつなぐ");
-    for (const later of [ja.collabPanel.doctorButton, ja.connectTargets.detailsSummary, MORE, STDIO_SNIPPET]) expect(html).not.toContain(later);
-  });
-
-  it("つなぐを押したことがあれば、接続を確認・詳細・「…」も出る（起動し直しても）", () => {
-    localStorage.setItem(CONNECT_TRIED_KEY, "1");
-    const html = renderToStaticMarkup(<CollabPanel {...base} aiActive={false} grants={[]} />);
-    for (const s of [ja.collabPanel.doctorButton, ja.connectTargets.detailsSummary, MORE]) expect(html).toContain(s);
-    expect(html).not.toContain(STDIO_SNIPPET); // #823: 手で貼る文字列は「詳細」に畳まれる
-  });
-
-  it("ブラウザ版（協働が使えない）でも登録の手順は出ている", () => {
-    const html = renderToStaticMarkup(<CollabPanel {...base} available={false} status="idle" />);
-    expect(html).toContain(ja.connectTargets.question);
-    expect(html).toContain("Claude Code とつなぐ");
-    expect(stopButtons(html)).toBe(0);
-  });
 
   it("一度つないだか = 協働中 か 許可したクライアントがある", () => {
     expect(collabEverConnected({ locked: false, grants: undefined })).toBe(false);
@@ -160,7 +133,10 @@ describe("#689 → #952 下の層: 一度もつないでいなければ「接続
     expect(collabEverConnected({ locked: false, grants: [grant] })).toBe(true);
   });
 
-  it("押した記憶が読めなくても「まだ押していない」で動く", () => {
+  it("つなぐを押したことを覚える（起動し直しても）。読めなくても「まだ押していない」で動く", () => {
+    expect(loadConnectTried()).toBe(false);
+    saveConnectTried();
+    expect(loadConnectTried()).toBe(true);
     vi.stubGlobal("localStorage", { getItem: () => { throw new Error("blocked"); } });
     expect(loadConnectTried()).toBe(false);
     vi.unstubAllGlobals();
@@ -211,46 +187,43 @@ describe("#689 通知枠: 協働中は止まっているものと理由を 1 行
   });
 });
 
-describe("#689 裁定 → #823: 呼び名は「接続の設定」、中身は 接続先 → 追随 → 接続を確認 → 詳細 の順", () => {
+describe("#689 裁定 → #823: 呼び名は「接続の設定」、「つながらないとき」の中身は 接続を確認 → 詳細 → 停止 の順", () => {
   it("見出しに「初回だけ」を付けない（中に日々の設定も入っているため）", () => {
     expect(ja.collabPanel.setupSummary).toBe("接続の設定");
     expect(en.collabPanel.setupSummary).toBe("Connection setup");
   });
 
   it("開いたときの並び", () => {
-    localStorage.setItem(CONNECT_TRIED_KEY, "1");
-    const html = renderToStaticMarkup(<CollabPanel {...base} aiActive={false} grants={[]} />);
-    const order = [ja.connectTargets.question, ja.collabPanel.followAi, ja.collabPanel.doctorButton, ja.connectTargets.detailsSummary]
-      .map((s) => html.indexOf(s));
-    localStorage.clear();
+    const html = renderToStaticMarkup(<CollabSetup connected locked={false} showMcpb={false} grants={[]} onRevoke={noop} onStop={noop} />);
+    const order = [ja.collabPanel.doctorButton, ja.connectTargets.detailsSummary, ja.connectTargets.stopHost].map((s) => html.indexOf(s));
     expect(order.every((i) => i >= 0), String(order)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    // #823: HTTP 直結・許可の一覧は「詳細」の中（既定では描かない）
+    // #823: 手で貼る文字列・HTTP 直結・許可の一覧は「詳細」の中（既定では描かない）
+    expect(html).not.toContain(STDIO_SNIPPET);
     expect(html).not.toContain(ja.collabPanel.advancedHttpSummary);
     expect(html).not.toContain(ja.collabPanel.grantsSummary.replace("{{count}}", "0"));
   });
 });
 
-// ── 5. 統括レビュー 要修正 a: useCollab を動かし、App と同じ配線でパネルを描く。
+// ── 5. 統括レビュー 要修正 a: useCollab を動かし、App と同じ配線で ✨ AI を開いたまま描く。
+const lists = { changes: [], memos: [], error: null } as unknown as AiHostLists;
+const selected = new Set([0]);
 function Harness() {
   const c = useCollab({ applyDeck: noop, deck: null, templateData: null, templateName: "", masters: [], getMasterBytes: async () => new Uint8Array() });
   return (
-    <CollabPanel
-      embedded onClose={noop} available={c.available} status={c.status} url={c.url} token={c.token} error={c.error}
-      onStart={() => void c.start()} onStop={() => void c.stop()} aiActive={c.aiActive} grants={c.grants} grantsRead={c.grantsRead}
-      onRevoke={noop} pendingCount={c.approvals?.pending.length ?? 0} followAi onFollowAiChange={noop}
-    />
+    <AiHub open onClose={noop} onConnected={noop} collab={c} follow={{ enabled: true, setEnabled: noop }} pendingApprovals={c.approvals?.pending.length ?? 0}
+      hostDocId={undefined} hasDeck activeSlide={0} selected={selected} lists={lists} onJump={noop} inApp={null}>{null}</AiHub>
   );
 }
 
-describe("#689 要修正 a: 停止・error・起動直後に「接続の設定」が開かない（ちらつかない）", () => {
+describe("#689 要修正 a: 停止・error・起動直後につなぐ窓が開かない（ちらつかない）", () => {
   const stored: StoredGrant = { name: "Claude Desktop", version: "1.0", clientId: "cid-0123", secret: "s" };
   let root: Root | null = null;
   let release: (g: StoredGrant[]) => void = noop;
   // 開いたことが一度でもあれば記録する（ちらつきも「開いた」として捕まえる）。
   let everOpened = false;
   let observer: MutationObserver | null = null;
-  const isOpen = () => document.querySelector("[data-testid=collab-setup]") !== null;
+  const isOpen = () => document.querySelector("[data-testid=connect-drawer]") !== null;
   const press = (el: HTMLElement) => act(async () => { el.click(); });
   const item = (label: string) => [...document.querySelectorAll<HTMLElement>("[role=menuitem]")].find((x) => x.textContent === label)!;
   const openMore = () => press(document.querySelector<HTMLElement>("[data-testid=collab-more]")!);
@@ -261,7 +234,7 @@ describe("#689 要修正 a: 停止・error・起動直後に「接続の設定�
     const host = document.createElement("div");
     document.body.appendChild(host);
     observer = new MutationObserver(() => { if (isOpen()) everOpened = true; });
-    observer.observe(host, { subtree: true, childList: true, attributes: true });
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true });
     root = createRoot(host);
     await act(async () => root!.render(node));
     if (isOpen()) everOpened = true;
@@ -327,10 +300,11 @@ describe("#689 要修正 a: 停止・error・起動直後に「接続の設定�
     release([]);
     await flush();
     expect(isOpen()).toBe(true);
-    expect(document.body.textContent).toContain(ja.connectTargets.question);
+    expect(document.body.textContent).toContain(ja.connectTargets.title);
+    expect(document.querySelector("[data-testid=ai-hub]")).toBeNull(); // 列は同時に出ない
   });
 
-  it("#952 つないだ後: 「…」→ 接続の設定 で開き、もう一度で閉じる", async () => {
+  it("#952 つないだ後: 「…」→ 接続の設定 でつなぐ窓が開き、閉じると列に戻る", async () => {
     release([stored]);
     await mount(<Harness />);
     await flush();
@@ -338,10 +312,11 @@ describe("#689 要修正 a: 停止・error・起動直後に「接続の設定�
     await press(item(ja.collabPanel.setupSummary));
     await flush();
     expect(isOpen()).toBe(true);
+    await press(document.querySelector<HTMLElement>("[data-testid=connect-help]")!);
     expect(document.body.textContent).toContain(ja.collabPanel.doctorButton);
-    await openMore();
-    await press(item(ja.collabPanel.setupClose));
+    await press([...document.querySelectorAll<HTMLElement>("[data-testid=connect-drawer] button")].find((b) => b.textContent === ja.connectTargets.back)!);
     await flush();
     expect(isOpen()).toBe(false);
+    expect(statusText()).toContain("Claude Desktop");
   });
 });

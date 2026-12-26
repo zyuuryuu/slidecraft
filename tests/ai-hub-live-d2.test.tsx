@@ -65,12 +65,8 @@ function Wired({ refreshKey, tabDocId, panel }: { refreshKey: unknown; tabDocId:
     <>
       <SlideList deck={thumbs} template={null} activeIndex={0} onSelect={noop} memos={memoBadges(lists.memos)} onOpenMemo={(i) => memoOpened.push(i)}
         memoDocId={tabDocId} onAddMemo={lists.addMemo} />
-      {panel && (
-        <AiHub onClose={noop} collab={collab} follow={{ enabled: true, setEnabled: noop }} pendingApprovals={0} hostDocId={tabDocId}
-          activeSlide={2} selected={new Set([2])} lists={lists} onJump={noop}>
-          <div data-testid="in-app-ai" />
-        </AiHub>
-      )}
+      <AiHub open={panel} onClose={noop} onConnected={noop} collab={collab} follow={{ enabled: true, setEnabled: noop }} pendingApprovals={0} hostDocId={tabDocId}
+        hasDeck activeSlide={2} selected={new Set([2])} lists={lists} onJump={noop} inApp={<div data-testid="in-app-ai" />}>{null}</AiHub>
     </>
   );
 }

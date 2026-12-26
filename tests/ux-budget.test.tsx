@@ -35,7 +35,7 @@ import type { MasterEntry } from "../src/components/useMasterRegistry";
 import { SettingsPanel } from "../src/components/SettingsMenu";
 import { DropdownMenu } from "../src/components/ui/dropdown-menu";
 import { i18nLeaks, menuDepth, groupItems, segmentRows, removeAt } from "./ux-budget-probes";
-import { openDepth, openedGroups, openedSegments, openPaths } from "./ux-budget-dom";
+import { openDepth, openedGroups, openedSegments, openPaths, withMounted } from "./ux-budget-dom";
 import DeepMenu from "./fixtures/ux-budget/DeepMenu";
 import WideSegmentMenu from "./fixtures/ux-budget/WideSegmentMenu";
 import AiHub from "../src/components/AiHub";
@@ -57,10 +57,12 @@ const BUDGET = {
   menuDepth: 2,
   /** Hick: セグメント行 1 行の選択肢（#716。現在値＝HTML の遷移 4・配色 3・言語 2 の最大）。 */
   segmentOptions: 4,
-  /** Hick: ✨ AI パネルの顔ごとに押せるもの（#952。閉じる ×・「AI アプリなしで使う」を含む。入力欄・チェックも数える）。
-   *  未接続＝接続先 4・つなぐ・× ・AI アプリなし。待機・作業後は、依頼メモ 0 件・AI の変更 1 件のとき。 */
-  aiPanel: { connect: 7, ready: 8, changes: 11 },
-  /** シグニファイア: 未接続の ✨ AI パネルで塗りのボタン（次に押すもの）。 */
+  /** Hick: ✨ AI の顔ごとに押せるもの（#952。閉じる ×・「AI アプリなしで使う」を含む。入力欄・チェックも数える）。
+   *  未接続＝つなぐ窓（#978）: 接続先 4・Claude のもう一方のアプリ（両方あるときだけ）・つなぐ・戻る・×・AI アプリなし。
+   *  待機・作業後＝右の列: 依頼メモ 0 件・AI の変更 1 件のとき。connect は #978 で 7 → 9（承認済みの画面案の「戻る」と、
+   *  以前はつなぐを押した後にだけ出していた Claude の切り替え。PC に入っているアプリが分かるようになったため）。 */
+  aiPanel: { connect: 9, ready: 8, changes: 11 },
+  /** シグニファイア: つなぐ窓で塗りのボタン（次に押すもの）。 */
   aiPanelFilled: 1,
 } as const;
 /** 予算を超えたセグメント行（自己検査と本番で同じ判定を使う）。 */
@@ -75,7 +77,6 @@ const FROZEN_DEEP_ITEMS: string[] = [];
 const FROZEN_I18N_LEAKS: Record<string, number> = {
   "App.tsx": 1,
   "components/AiSettingsPopover.tsx": 3,
-  "components/ClaudeRegisterFlow.tsx": 2,
   "components/CollabDiagnostics.tsx": 1,
   "components/CollabPanel.tsx": 1, // #689: "handshake:" を辞書へ（2 → 1）
   "components/DiagramEditor.tsx": 6,
@@ -101,6 +102,15 @@ vi.mock("react", async (importOriginal) => {
   const useState = ((init: unknown) => R.useState(force.open && init === false ? true : init)) as typeof R.useState;
   return { ...R, default: { ...R, useState }, useState };
 });
+// つなぐ窓（#978）: Claude Code と Claude Desktop の両方がある PC（押せるものが一番多い）。
+vi.mock("../src/ipc/ai-apps", async (orig) => ({
+  ...(await orig<object>()),
+  lookupAiApps: async () => ({
+    kind: "resolved",
+    plans: (["claudeCode", "claudeDesktop", "copilot", "vscode", "cursor"] as const)
+      .map((app) => ({ app, found: true, registered: "no", restart: false, action: { kind: "file", path: "/x", entry: {} } })),
+  }),
+}));
 const withAllOpen = <T,>(fn: () => T): T => {
   force.open = true;
   try { return fn(); } finally { force.open = false; }
@@ -317,24 +327,28 @@ describe("UX 予算（ADR-0039）", () => {
       } as unknown as ReturnType<typeof useCollab>;
       const change = { changeId: "c", batchId: "b", tool: "x", kind: "edit", at: "2026-12-25T00:00:00Z", slides: [{ index: 0, title: "a" }], status: "applied", canRevert: true };
       const lists = { changes: changed ? [change] : [], memos: [], error: null } as unknown as AiHostLists;
-      const host = document.createElement("div");
-      host.innerHTML = renderToStaticMarkup(
-        <AiHub onClose={noop} collab={collab} follow={{ enabled: true, setEnabled: noop }} pendingApprovals={0} hostDocId={connected ? "d" : undefined}
-          activeSlide={0} selected={new Set([0])} lists={lists} onJump={noop}>{null}</AiHub>,
+      return withMounted(
+        <AiHub open onClose={noop} onConnected={noop} collab={collab} follow={{ enabled: true, setEnabled: noop }} pendingApprovals={0} hostDocId={connected ? "d" : undefined}
+          hasDeck activeSlide={0} selected={new Set([0])} lists={lists} onJump={noop} inApp={null}>{null}</AiHub>,
+        (body) => ({
+          face: body.querySelector("[data-face]")?.getAttribute("data-face"),
+          pressable: [...body.querySelectorAll<HTMLElement>("[data-face] :is(button, input, select, textarea, a[href])")]
+            .map((x) => ({ label: x.textContent || x.getAttribute("placeholder") || x.tagName, className: x.className })),
+        }),
       );
-      return { face: host.querySelector("[data-face]")?.getAttribute("data-face"), pressable: [...host.querySelectorAll<HTMLElement>("button, input, select, textarea, a[href]")] };
     };
 
-    it.each([["connect", false, false], ["ready", true, false], ["changes", true, true]] as const)("%s: 押せるものは予算以下", (face, connected, changed) => {
-      const r = hub(connected, changed);
+    it.each([["connect", false, false], ["ready", true, false], ["changes", true, true]] as const)("%s: 押せるものは予算以下", async (face, connected, changed) => {
+      const r = await hub(connected, changed);
       expect(r.face).toBe(face);
-      expect(r.pressable.map((x) => x.textContent || x.getAttribute("placeholder") || x.tagName).length).toBeLessThanOrEqual(BUDGET.aiPanel[face]);
+      expect(r.pressable.length).toBeGreaterThan(0); // 数え漏れの防止
+      expect(r.pressable.length, r.pressable.map((x) => x.label).join(" | ")).toBeLessThanOrEqual(BUDGET.aiPanel[face]);
     });
 
-    it("未接続: 塗りのボタンは主ボタン 1 つだけ", () => {
-      const filled = hub(false, false).pressable.filter((x) => /(^| )bg-accent( |$)/.test(x.className));
+    it("未接続: 塗りのボタンは主ボタン 1 つだけ", async () => {
+      const filled = (await hub(false, false)).pressable.filter((x) => /(^| )bg-accent( |$)/.test(x.className));
       expect(filled.length).toBeLessThanOrEqual(BUDGET.aiPanelFilled);
-      expect(filled.map((x) => x.textContent)).toEqual(["Claude Code とつなぐ"]);
+      expect(filled.map((x) => x.label)).toEqual(["Claude Code とつなぐ"]);
     });
   });
 

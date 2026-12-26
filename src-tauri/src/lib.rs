@@ -3,7 +3,9 @@
 // paths to the fs scope at runtime), instead of the old hand-rolled read_file/
 // read_file_bytes/write_file commands that took an arbitrary absolute path — which
 // let a compromised webview read/write anywhere. That arbitrary-fs hole is now closed.
-mod claude_register; // #530: one-click `claude mcp add --scope user` (fixed args, confirm first)
+mod ai_app_register; // #979: find the AI apps, register SlideCraft with the confirmed one (no copy and paste)
+mod claude_register; // #530: shared pieces — server argv, command search, captured child run
+mod mcp_json_entry; // #979: add one entry to an AI app's JSON config, every other byte kept
 mod mcp_doctor; // #517: 接続テスト — runs the bundled server's own `--doctor`
 mod print_pdf; // 📕 PDF / 🖼 PNG: runs the bundled server's own `--print-pdf` / `--print-png`
 mod collab; // P2.3: spawn / supervise / reap the Node collab sidecar (start_collab/stop_collab)
@@ -41,8 +43,8 @@ pub fn run() {
             collab::start_collab,
             collab::stop_collab,
             collab::mcp_install_info,
-            claude_register::claude_register_plan,
-            claude_register::register_claude_code,
+            ai_app_register::ai_app_plans,
+            ai_app_register::register_ai_app,
             mcp_doctor::mcp_doctor,
             print_pdf::print_pdf,
             print_pdf::print_png,

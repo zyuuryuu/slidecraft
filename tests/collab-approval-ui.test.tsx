@@ -17,7 +17,8 @@ import { collabEditLocked } from "../src/components/collab-lock";
 import { noticeSlotPlan } from "../src/components/notice-slot-plan";
 import NoticeSlot from "../src/components/NoticeSlot";
 import CollabApprovalDialog from "../src/components/CollabApprovalDialog";
-import CollabPanel, { ClientGrantList } from "../src/components/CollabPanel";
+import CollabPanel from "../src/components/CollabPanel";
+import { ClientGrantList } from "../src/components/CollabSetup";
 
 const noop = () => {};
 
@@ -91,10 +92,10 @@ describe("CollabApprovalDialog (D3-2)", () => {
 });
 
 describe("協働 panel: 停止 / 再開 and the allowed-clients list (D1 / D3-5)", () => {
-  const base = { onClose: noop, available: true, onStart: noop, onStop: noop };
+  const base = { onClose: noop, onStart: noop, onStop: noop, onOpenSetup: noop };
 
-  it("running and waiting for an AI: says so; no 停止 / 再開 button in the way (停止 is in 「…」 after つなぐ・#952)", () => {
-    const html = renderToStaticMarkup(<CollabPanel {...base} status="connected" aiActive={false} url="http://127.0.0.1:1/mcp" token="t" />);
+  it("running and waiting for an AI: says so; no 停止 / 再開 button in the way (停止 is in 「…」・#952)", () => {
+    const html = renderToStaticMarkup(<CollabPanel {...base} status="connected" aiActive={false} />);
     expect(html).toContain(ja.collabPanel.waitingForAi);
     expect(html).not.toContain(`>${ja.collabPanel.stopButton}<`);
     expect(html).not.toMatch(new RegExp(`>${ja.collabPanel.startButton}</button>`)); // no 再開 button (the intro may mention it)
