@@ -6,7 +6,7 @@ SlideCraft's AI is a "tool to help you write and edit" — it will never decide 
 - **External providers (BYOK)** — connect to Anthropic / OpenAI / OpenRouter / Ollama and others with your own API key.
 
 ::: tip Recommended: use the AI app you already have
-If you have an AI app such as Claude, GitHub Copilot or Cursor, open **✨ AI** on the top bar and press **Connect …**. You can then use SlideCraft from that app, with no API key and no model download. See [Working with your AI app](#working-with-your-ai-app) below. The built-in AI and API keys described on this page are under "Use without an AI app" at the bottom of ✨ AI.
+If you have an AI app such as Claude, GitHub Copilot or Cursor, open **✨ AI** on the top bar and press **Register with …**, then ask that app. You can then use SlideCraft from that app, with no API key and no model download. See [Working with your AI app](#working-with-your-ai-app) below. The built-in AI and API keys described on this page are under "Use without an AI app" at the bottom of ✨ AI.
 :::
 
 This page explains how to set up both, and how the [privacy](#privacy) side works. For what the AI can help with (the overall picture of generation and editing), see [Markdown Authoring](/en/guide/markdown-authoring) and [Diagrams](/en/guide/diagrams) as well.
