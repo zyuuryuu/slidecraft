@@ -7,7 +7,7 @@
  *    and get_slide_image draw, R8) was never returned as an image — an edit re-sends exactly that slide,
  *    a moved slide is not re-sent, an inserted slide is;
  *  - nothing changed → text only, NO browser needed (0 image tokens, no Chrome launch);
- *  - cells keep the full sheet's cell size (2 changed slides cost 2 thumbnails, not a 1920-px sheet);
+ *  - cells keep the full sheet's cell size (2 changed slides cost 2 thumbnails, not a full-width sheet);
  *  - more than maxSlides changed → never silent: remaining/truncated, and the next call returns the rest;
  *  - full get_deck_image and get_slide_image both count as "shown".
  */
@@ -120,6 +120,21 @@ describe("renderChangedDeckHtml (pure plan)", () => {
     markSeen(s, first.bodies);
     const second = renderChangedDeckHtml(s, { maxSlides: 2 });
     expect(second.meta).toMatchObject({ changed: [2], remaining: 0, truncated: false });
+  });
+
+  it("more changed slides than one sheet can show → the rest is remaining, and the next call returns it (#851)", async () => {
+    const s = createSession(null);
+    await newProject(s, templateBytes, Array.from({ length: 30 }, (_, i) => `# 見出し ${i}\n\n- 項目 ${i}`).join("\n\n---\n\n"));
+    const shown: number[] = [];
+    for (let calls = 0; calls < 5; calls++) {
+      const { meta, bodies } = renderChangedDeckHtml(s, { columns: 1 });
+      expect(meta.changed).toHaveLength(meta.count);
+      expect(meta.truncated).toBe(meta.remaining > 0);
+      shown.push(...meta.changed);
+      markSeen(s, bodies);
+      if (!meta.truncated) break;
+    }
+    expect(shown).toEqual(Array.from({ length: 30 }, (_, i) => i));
   });
 
   it("rejects maxSlides / columns below 1 (same never-silent invalid-argument as the full sheet)", async () => {
