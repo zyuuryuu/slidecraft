@@ -101,7 +101,8 @@ function pieChart(spec: DiagramSpec, theme: ThemeConfig, region?: Box): NativeCh
   // painter と同じ規則（value > 0 のみ）で slice を取る — 同じ配色を index で巡回
   const slices = spec.nodes.filter((n) => (n.value ?? 0) > 0);
   if (slices.length === 0) return null;
-  const colors = slices.map((_, i) => PIE_COLORS[i % PIE_COLORS.length]);
+  const palette = theme.figure?.series ?? PIE_COLORS;
+  const colors = slices.map((_, i) => palette[i % palette.length]);
   return {
     type: "pie",
     data: [{ name: spec.title ?? "", labels: slices.map((n) => n.label), values: slices.map((n) => n.value!) }],
@@ -129,9 +130,10 @@ function xyChart(spec: DiagramSpec, theme: ThemeConfig): NativeChart | null {
   const x = spec.xychart;
   if (!x || x.series.length === 0 || x.categories.length === 0) return null;
   const labels = x.categories;
+  const palette = theme.figure?.series ?? XY_COLORS;
   const all = x.series.map((s, gi) => ({
     kind: s.kind,
-    color: hex(XY_COLORS[gi % XY_COLORS.length]),
+    color: hex(palette[gi % palette.length]),
     // painter の凡例と同じ既定名
     data: { name: s.name || `${s.kind} ${gi + 1}`, labels, values: s.values.slice(0, labels.length) },
   }));
@@ -164,6 +166,7 @@ function radarChart(spec: DiagramSpec, theme: ThemeConfig): NativeChart | null {
   if (!r || r.series.length === 0 || r.axes.length === 0) return null;
   const max = r.max > 0 ? r.max : 5; // painter と同じ既定
   const ink = hex(bareTextColor(theme));
+  const palette = theme.figure?.series ?? RADAR_COLORS;
   const values = r.series.map((s) => r.axes.map((_, k) => s.values[k] ?? 0));
   const top = Math.max(max, ...values.flat());
   // painter は max 超えを外周にクランプして描くが、ネイティブは実データを持つので、軸の上限を超えた値まで
@@ -175,7 +178,7 @@ function radarChart(spec: DiagramSpec, theme: ThemeConfig): NativeChart | null {
     options: {
       ...baseOptions(theme, spec.title, r.series.length > 1 ? "b" : null),
       radarStyle: "marker",
-      chartColors: r.series.map((_, si) => hex(RADAR_COLORS[si % RADAR_COLORS.length])),
+      chartColors: r.series.map((_, si) => hex(palette[si % palette.length])),
       lineSize: 2,
       lineDataSymbol: "circle",
       lineDataSymbolSize: 7,
@@ -236,5 +239,5 @@ export function nativeChartRect(spec: DiagramSpec, region?: Box): Box | null {
 
 function pieLegendRight(lay: ReturnType<typeof computePieLayout>): number {
   const longest = Math.max(0, ...lay.slices.map((s) => estTextWidth(s.label, LEGEND_PT) / 72));
-  return lay.legendX + PIE_LEGEND_INSET + longest;
+  return Math.max(...lay.legend.map((l) => l.x)) + PIE_LEGEND_INSET + longest;
 }

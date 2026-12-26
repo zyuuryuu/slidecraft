@@ -6,6 +6,7 @@
  * the serializer writes every other line as before. Which paragraph is the KPI value follows what is drawn
  * (group-binding: the first non-heading one, even when blank). An item that does not have this shape (two
  * headings, a heading below text) reads as null and keeps its single Markdown input — never reshaped.
+ * body-form uses the same functions for items nobody declared (a repeated heading, a numbered list with sub-items).
  * Also the item list itself: add / delete / reorder, carrying figures and `step *` along. Pure (R2).
  */
 import type { Paragraph, PlaceholderContent, SlideIR } from "./slide-schema";
@@ -96,9 +97,22 @@ export function writeGroupItem(kind: SlideIR["groupKind"], paragraphs: readonly 
   } else if (field === "value") {
     s.value = text ? { ...s.value, segments: parseInline(text) } : { ...BLANK };
   } else {
-    s.body = bodyParagraphs(text, mode);
-    if (s.body.length === 0) s.trail = [];
+    return setItemBody(kind, paragraphs, bodyParagraphs(text, mode));
   }
+  return joinItem(kind, s);
+}
+
+/** An item's paragraphs below its heading (and KPI value), without the blank lines around them. */
+export const itemBody = (kind: SlideIR["groupKind"], paragraphs: readonly Paragraph[]): Paragraph[] | null => split(kind === "kpi", paragraphs)?.body ?? null;
+
+/** `paragraphs` with its body replaced. */
+export function setItemBody(kind: SlideIR["groupKind"], paragraphs: readonly Paragraph[], body: Paragraph[]): Paragraph[] {
+  const s = split(kind === "kpi", isBlankParagraphs([...paragraphs]) ? [] : paragraphs);
+  if (!s) return [...paragraphs];
+  return joinItem(kind, { ...s, body, ...(body.length === 0 ? { trail: [] } : {}) });
+}
+
+function joinItem(kind: SlideIR["groupKind"], s: Parts): Paragraph[] {
   const tail = [...s.lead, ...s.body, ...s.trail];
   // The KPI value line stays (blank) while there is a note, or the note's first line would become the value.
   const value = kind === "kpi" && (s.value || s.body.length > 0) ? [s.value ?? { ...BLANK }] : [];

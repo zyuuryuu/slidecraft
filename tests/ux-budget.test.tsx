@@ -109,7 +109,7 @@ vi.mock("../src/ipc/ai-apps", async (orig) => ({
   lookupAiApps: async () => ({
     kind: "resolved",
     plans: (["claudeCode", "claudeDesktop", "copilot", "vscode", "cursor"] as const)
-      .map((app) => ({ app, found: true, registered: "no", restart: false, action: { kind: "file", path: "/x", entry: {} } })),
+      .map((app) => ({ app, found: true, registered: "no", restart: false, bundled: false, action: { kind: "file", path: "/x", entry: {} } })),
   }),
 }));
 const withAllOpen = <T,>(fn: () => T): T => {
@@ -349,7 +349,7 @@ describe("UX 予算（ADR-0039）", () => {
     it("未接続: 塗りのボタンは主ボタン 1 つだけ", async () => {
       const filled = (await hub(false, false)).pressable.filter((x) => /(^| )bg-accent( |$)/.test(x.className));
       expect(filled.length).toBeLessThanOrEqual(BUDGET.aiPanelFilled);
-      expect(filled.map((x) => x.label)).toEqual(["Claude Code とつなぐ"]);
+      expect(filled.map((x) => x.label)).toEqual(["Claude Code に登録する"]);
     });
   });
 

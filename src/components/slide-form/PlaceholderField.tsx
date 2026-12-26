@@ -1,4 +1,5 @@
 /** PlaceholderField.tsx — the slide form's input for one piece of slide text (title, body, takeaway, …). */
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import FieldTextarea, { type TextFieldProps } from "./FieldTextarea";
 import type { FieldName } from "./placeholder-label";
@@ -8,14 +9,19 @@ interface Props extends TextFieldProps {
   /** The slide's layout draws this text nowhere. */
   notDrawn: boolean;
   autoFocus?: boolean;
+  /** At the right of the name. */
+  aside?: ReactNode;
 }
 
-export default function PlaceholderField({ notation, contentIdx, text, onText, name, notDrawn, autoFocus }: Props) {
+export default function PlaceholderField({ notation, contentIdx, text, onText, name, notDrawn, autoFocus, aside }: Props) {
   const { t } = useTranslation();
   return (
     <div data-notation={notation} data-idx={contentIdx} data-form="edit">
       {/* The template's own name and number only on hover (#990). */}
-      <div className="text-xs text-fg2 mb-1 w-fit" title={name.internal}>{name.label}</div>
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <div className="text-xs text-fg2 w-fit" title={name.internal}>{name.label}</div>
+        {aside}
+      </div>
       <FieldTextarea
         text={text}
         onText={onText}

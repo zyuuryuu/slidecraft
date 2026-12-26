@@ -66,7 +66,7 @@ export function registerVisualTools({ tool, sessionOf, index, doc }: VisualToolD
   const onlyChanged = { onlyChanged: z.boolean().optional().describe("true=前回返した後に描画が変わったスライドだけ（無変化なら画像なし）") };
   tool(
     "get_deck_image",
-    { description: `deck 全枚（または start から）の現在の描画を 1 枚の PNG（格子サムネイル・各セル左上に 0-based index）で返す。仕上がり確認は最後に 1 回、直した後は onlyChanged:true（既定 ${DECK_SHEET.columns} 列・最大 ${DECK_SHEET.maxSlides} 枚・幅 ${DECK_SHEET.maxWidth}px）。細部は get_slide_image(index)。ブラウザ要件も同じ`, inputSchema: { ...sheet, ...onlyChanged } },
+    { description: `deck 全枚（または start から）の現在の描画を 1 枚の PNG（格子サムネイル・各セル左上に 0-based index）で返す。仕上がり確認は最後に 1 回、直した後は onlyChanged:true（既定 ${DECK_SHEET.columns} 列・最大 ${DECK_SHEET.maxSlides} 枚）。細部は get_slide_image(index)。ブラウザ要件も同じ`, inputSchema: { ...sheet, ...onlyChanged } },
     async (a, extra) => {
       try {
         const s = sessionOf(extra, a.docId);

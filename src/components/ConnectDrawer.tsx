@@ -15,9 +15,10 @@ import type { useCollab } from "./useCollab";
 import { collabEditLocked } from "./collab-lock";
 import { loadConnectTried, saveConnectTried } from "./collab-panel-view";
 import CollabSetup from "./CollabSetup";
+import ConnectProgress from "./ConnectProgress";
 import { ConnectChoose, ConnectWaiting, type Registered } from "./ConnectSteps";
 import { cursorInstallLink, loadConnectTarget, manualText, saveConnectTarget, type ClaudeApp, type ConnectTarget } from "./connect-targets";
-import { appOf, defaultClaudeApp, defaultTarget, planFor, registerFailure, type RegisterFailure } from "./connect-view";
+import { appOf, bundledCommand, connectStep, defaultClaudeApp, defaultTarget, planFor, registerFailure, type RegisterFailure } from "./connect-view";
 import { plainBackdrop } from "./plain-backdrop";
 import { useAiApps, useMcpInstall } from "./use-mcp-install";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "./ui/sheet";
@@ -66,7 +67,7 @@ export default function ConnectDrawer(props: ConnectDrawerProps) {
   );
 }
 
-function DrawerBody({ onClose, onNoApp, collab, setup, hasDeck, listRef }: ConnectDrawerProps & { listRef: React.RefObject<HTMLDivElement | null> }) {
+function DrawerBody({ onClose, onNoApp, collab, pendingApprovals, setup, hasDeck, listRef }: ConnectDrawerProps & { listRef: React.RefObject<HTMLDivElement | null> }) {
   const { t } = useTranslation();
   const lookup = useAiApps();
   const install = useMcpInstall();
@@ -98,7 +99,7 @@ function DrawerBody({ onClose, onNoApp, collab, setup, hasDeck, listRef }: Conne
   const reset = () => { setFailure(null); setCopyBlocked(false); };
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(manualText(app, info));
+      await navigator.clipboard.writeText(bundledCommand(info?.os ?? "linux", plan) ?? manualText(app, info));
       return true;
     } catch {
       setCopyBlocked(true);
@@ -163,10 +164,11 @@ function DrawerBody({ onClose, onNoApp, collab, setup, hasDeck, listRef }: Conne
           <SheetClose className="ml-auto px-1.5 text-muted hover:text-fg text-lg leading-none" aria-label={t("aiPanel.close")} title={t("aiPanel.close")}>×</SheetClose>
         </div>
         <SheetDescription className="mt-1 text-[13px] text-muted">{t(collab.available ? "connectTargets.lead" : "aiHub.lead.unavailable")}</SheetDescription>
+        <ConnectProgress current={connectStep({ registered: !!waiting && (waiting.how === "registered" || waiting.how === "already"), pendingApprovals })} />
       </div>
       <div className="flex-1 min-h-0 overflow-auto px-8 py-1 text-[13px]">
         {waiting ? (
-          <ConnectWaiting app={waiting.app} appName={appName(waiting.app)} how={waiting.how} restart={!!planFor(lookup, waiting.app)?.restart} collab={collab} hasDeck={hasDeck} />
+          <ConnectWaiting app={waiting.app} appName={appName(waiting.app)} how={waiting.how} plan={planFor(lookup, waiting.app)} pendingApprovals={pendingApprovals} collab={collab} hasDeck={hasDeck} />
         ) : (
           <ConnectChoose
             listRef={listRef} lookup={lookup} plan={plan} app={app} target={target} claudeApp={claudeApp} os={info?.os ?? "linux"}
