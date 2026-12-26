@@ -64,8 +64,9 @@ const STEPS: readonly FontStep[] = ["small", "medium", "large", "x-large", "xx-l
 export interface TextSpot { start: number; end: number; style: Omit<TextPart, "text"> }
 /** #993: where a text node's characters are in the source. `at` = just inside its tag (where text goes when it has none). */
 export interface TextSource { node: LNode & { t: "text" }; at: number; spots: TextSpot[] }
-/** #1002: where a box's / an icon's opening tag is in the source (read by layout-block-look). */
-export interface TagSource { node: LNode & { t: "box" | "icon" }; start: number; end: number }
+/** #1002: where a box's / an icon's opening tag is in the source, and where its whole element ends (read by
+ *  layout-block-look and layout-block-cards). */
+export interface TagSource { node: LNode & { t: "box" | "icon" }; start: number; end: number; outerEnd: number }
 
 const decode = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 
@@ -142,7 +143,7 @@ export function parseStyle(src: string, issues: LIssue[]): LStyle {
 export const decodeText = (raw: string): string => decode(raw.replace(/\s+/g, " "));
 export const encodeText = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-type Tok = { k: "open"; tag: string; attrs: Record<string, string>; self: boolean; start: number; end: number } | { k: "close"; tag: string } | { k: "text"; text: string; start: number; end: number };
+type Tok = { k: "open"; tag: string; attrs: Record<string, string>; self: boolean; start: number; end: number } | { k: "close"; tag: string; end: number } | { k: "text"; text: string; start: number; end: number };
 
 function tokenize(src: string, issues: LIssue[]): Tok[] {
   const out: Tok[] = [];
@@ -152,7 +153,7 @@ function tokenize(src: string, issues: LIssue[]): Tok[] {
     if (m[5] !== undefined) { issues.push({ code: "parse", message: "閉じていない < があります" }); continue; }
     if (!m[1]) continue; // comment
     const tag = m[1].toLowerCase();
-    if (m[0].startsWith("</")) { out.push({ k: "close", tag }); continue; }
+    if (m[0].startsWith("</")) { out.push({ k: "close", tag, end: re.lastIndex }); continue; }
     const attrs: Record<string, string> = {};
     for (const a of (m[2] ?? "").matchAll(/([a-zA-Z][a-zA-Z0-9-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) attrs[a[1].toLowerCase()] = decode(a[2] ?? a[3] ?? "");
     out.push({ k: "open", tag, attrs, self: m[3] === "/" || tag === "icon" || tag === "img", start: m.index, end: re.lastIndex });
@@ -212,6 +213,8 @@ export function parseLayoutBlock(src: string): { root: LNode & { t: "box" }; iss
       const at = stack.map((e) => e.tag).lastIndexOf(tk.tag);
       if (at <= 0) { issues.push({ code: "parse", message: `対応する開始タグがありません: </${tk.tag}>` }); continue; }
       if (at !== stack.length - 1) issues.push({ code: "parse", message: `閉じタグの順が違います: </${tk.tag}>` });
+      const closed = tags.find((x) => x.node === stack[at].node);
+      if (closed) closed.outerEnd = tk.end;
       stack.length = at;
       continue;
     }
@@ -241,7 +244,7 @@ export function parseLayoutBlock(src: string): { root: LNode & { t: "box" }; iss
     if (tk.tag === "div") {
       const node: LNode & { t: "box" } = { t: "box", style, children: [] };
       addChild(node);
-      tags.push({ node, start: tk.start, end: tk.end });
+      tags.push({ node, start: tk.start, end: tk.end, outerEnd: tk.end });
       if (!tk.self) stack.push({ tag: "div", node });
     } else if (TEXT_TAGS.has(tk.tag)) {
       const node: LNode & { t: "text" } = { t: "text", tag: tk.tag as "p", text: "", style };
@@ -255,7 +258,7 @@ export function parseLayoutBlock(src: string): { root: LNode & { t: "box" }; iss
       else {
         const node: LNode & { t: "icon" } = { t: "icon", name: tk.attrs.name.toLowerCase(), style };
         addChild(node);
-        tags.push({ node, start: tk.start, end: tk.end });
+        tags.push({ node, start: tk.start, end: tk.end, outerEnd: tk.end });
       }
     } else {
       issues.push({ code: "tag", message: `使えないタグです（中身ごと無視しました）: <${tk.tag}>` });

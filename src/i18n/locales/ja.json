@@ -856,7 +856,9 @@
       "heading": "見出し",
       "body": "内容",
       "parts": "（太字や色の部分ごと）",
-      "editTitle": "カードの並びと数は Markdown で直します"
+      "columns": "1 行に並べる数",
+      "minCards": "{{n}} 枚より少なくするときは、Markdown で直します",
+      "editTitle": "細かい配置は Markdown で直します"
     },
     "layoutLook": {
       "icon": "アイコン",

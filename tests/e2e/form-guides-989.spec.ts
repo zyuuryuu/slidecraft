@@ -62,6 +62,13 @@ test("#1002 カードのアイコンと色をフォームで選ぶと、Markdown
   await expect(block.getByRole("button", { name: /^背景の色：アクセント 4/ })).toBeVisible();
   await page.getByRole("button", { name: "Markdown", exact: true }).click();
   await expect(markdown(page)).toHaveValue(before.replace("--accent2) 12%", "--accent4) 12%").replace('name="shield"', 'name="zap"'));
+  // #1002 の 3: 足したカードは隣に並び、列の数もそろう
+  await page.getByRole("button", { name: "フォーム", exact: true }).click();
+  await block.getByRole("button", { name: "＋ カードを足す" }).click();
+  await expect(block.locator('textarea[aria-label="見出し"]')).toHaveCount(3);
+  await expect(block.getByLabel("1 行に並べる数")).toHaveValue("3");
+  await block.getByTitle("カード 3を前へ").click();
+  await expect(block.locator('textarea[aria-label="見出し"]').nth(1)).toHaveValue("見出し");
 });
 
 test("折り返しの多い長い Markdown でも、開いた位置が画面の中に入る", async ({ page }) => {

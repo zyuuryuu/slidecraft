@@ -1,16 +1,19 @@
 /**
  * LayoutBlockSection.tsx — the slide form's ```layout blocks (cards etc.): the text of each card (#993)
- * and its icons and colours (#1002). A block the parser cannot fully read stays a line that leads to its Markdown.
+ * its icons and colours, and the cards themselves (#1002). A block the parser cannot fully read stays a line that leads to its Markdown.
  */
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { FigureBlock } from "../../engine/slide-schema";
 import { updateFigure } from "../../engine/slide-figure-edit";
 import { layoutTextFields, setLayoutText, type LayoutTextField } from "../../engine/layout-block-text";
+import { addLayoutCard, deleteLayoutCard, layoutCards, MAX_COLUMNS, MIN_CARDS, moveLayoutCard, setLayoutColumns } from "../../engine/layout-block-cards";
 import { layoutLooks, type LayoutLook } from "../../engine/layout-block-look";
 import { isImeKey } from "../ime";
 import FigureGuides from "./FigureGuides";
 import { figuresOf } from "./figure-summary";
+import { ADD_BTN, ItemButtons } from "./ItemList";
+import { FORM_INPUT } from "./form-styles";
 import LayoutLooks from "./LayoutLooks";
 import type { SectionProps } from "./section";
 
@@ -49,7 +52,8 @@ function LayoutCards({ slide, context, figure, block, onChange, onEditMarkdown }
   const looks = layoutLooks(block.content) ?? [];
   if (!fields || fields.length + looks.length === 0) return <FigureGuides figures={[{ figure, block }]} onEditMarkdown={onEditMarkdown} />;
 
-  const setSource = (content: string) => { if (content !== block.content) onChange(updateFigure(slide, figure, { ...block, content })); };
+  const setSource = (content: string | null) => { if (content !== null && content !== block.content) onChange(updateFigure(slide, figure, { ...block, content })); };
+  const { count = 0, deletable = [], columns } = layoutCards(block.content) ?? {};
   const items: Item[] = [...looks.map((look) => ({ start: look.start, card: look.card, look })), ...fields.map((text) => ({ start: text.start, card: text.card, text }))]
     .sort((a, b) => a.start - b.start);
   const write = (f: LayoutTextField, text: string) => {
@@ -103,11 +107,36 @@ function LayoutCards({ slide, context, figure, block, onChange, onEditMarkdown }
           ? <div key={`e${group[0].start}`} className="flex flex-col gap-1.5">{parts}</div>
           : (
             <div key={`c${group[0].card}`} className="p-2.5 rounded-lg border border-edge bg-panel flex flex-col gap-1.5">
-              <div className="text-xs font-semibold text-fg">{t("slideForm.layoutBlock.card", { n: group[0].card })}</div>
+              <div className="flex items-center gap-1 text-xs font-semibold text-fg">
+                <span className="flex-1">{t("slideForm.layoutBlock.card", { n: group[0].card })}</span>
+                <ItemButtons
+                  n={group[0].card}
+                  count={count}
+                  label={t("slideForm.layoutBlock.card", { n: group[0].card })}
+                  blocked={!deletable[group[0].card - 1] ? t("slideForm.layoutBlock.minCards", { n: MIN_CARDS }) : undefined}
+                  onMove={(n, by) => setSource(moveLayoutCard(block.content, n, by))}
+                  onDelete={(n) => setSource(deleteLayoutCard(block.content, n))}
+                />
+              </div>
               {parts}
             </div>
           );
       })}
+      {count > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg2">
+          <button type="button" className={ADD_BTN} onClick={() => setSource(addLayoutCard(block.content, { heading: t("slideForm.layoutBlock.heading"), body: t("slideForm.layoutBlock.body") }))}>
+            {t("slideForm.group.add.card")}
+          </button>
+          {columns !== undefined && (
+            <label className="flex items-center gap-1.5">
+              {t("slideForm.layoutBlock.columns")}
+              <select value={columns} onChange={(e) => setSource(setLayoutColumns(block.content, Number(e.target.value)))} className={FORM_INPUT}>
+                {Array.from({ length: Math.max(MAX_COLUMNS, columns) }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
+              </select>
+            </label>
+          )}
+        </div>
+      )}
     </div>
   );
 }
