@@ -32,9 +32,11 @@ interface ReviewBarProps {
   onFixDeterministic: (issue: DeckIssue) => void;
   /** Hand off an AI-needing issue to the AI dock (select slide + pre-fill the prompt). */
   onAiFix?: (slideIndex: number, prompt: string) => void;
+  /** #972: run 「テンプレートを強化」 (it asks first). Omitted while the template cannot be changed. */
+  onAugment?: () => void;
 }
 
-export default function ReviewBar({ warnIssues, tipIssues, onJump, onFixDeterministic, onAiFix }: ReviewBarProps) {
+export default function ReviewBar({ warnIssues, tipIssues, onJump, onFixDeterministic, onAiFix, onAugment }: ReviewBarProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   if (warnIssues.length === 0 && tipIssues.length === 0) return null;
@@ -59,6 +61,15 @@ export default function ReviewBar({ warnIssues, tipIssues, onJump, onFixDetermin
             className="shrink-0 px-2 py-0.5 rounded border border-surface text-cyan hover:bg-edge"
           >
             {t("reviewBar.toTable")}
+          </button>
+        )}
+        {onAugment && d.levers.includes("augment") && (
+          <button
+            onClick={() => { onAugment(); setOpen(false); }}
+            title={t("masterPicker.augmentTitle")}
+            className="shrink-0 px-2 py-0.5 rounded border border-surface text-cyan hover:bg-edge"
+          >
+            {t("masterPicker.augmentLabelPlain")}
           </button>
         )}
         {needsAi && (

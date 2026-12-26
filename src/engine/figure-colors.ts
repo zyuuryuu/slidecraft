@@ -2,8 +2,11 @@
  * figure-colors.ts — #945: the colours of a figure the author gave none, taken from the template's theme.
  *
  * The box colour and its ink are the table header's (tableHeaderColors, #869), so a figure and a table on one slide
- * match. Large panels (KPI cards, quadrant cells) stay quiet, like the table's banded rows. A theme that cannot be read
- * gives undefined, and the figure keeps the built-in navy.
+ * match. Large panels (KPI cards, quadrant cells) stay quiet, like the table's banded rows. A theme without accent1 /
+ * lt1 / dk1 gives undefined, and the figure keeps the built-in navy.
+ *
+ * #974: a theme whose lt1 and dk1 are too close to read (both dark) says nothing about the page, but its accent1 is
+ * still the brand colour. The page is then what really lies behind the figure (white when unknown), with black or white ink.
  *
  * Pure (R2).
  */
@@ -13,6 +16,15 @@ import type { FigureColors, ThemeConfig } from "./theme";
 
 const BOX_VISIBLE = 1.5; // a box closer than this to what lies behind it sinks into the page
 const READABLE = 4.5;
+
+const blackOrWhite = (on: string) => (contrastRatio("FFFFFF", on) >= contrastRatio("000000", on) ? "FFFFFF" : "000000");
+
+/** The page's own colours for a theme that has none that can be read (#974). */
+function pageBody(backdrop: string | undefined) {
+  const fill = (backdrop ?? "FFFFFF").replace(/^#/, "").toUpperCase();
+  const text = blackOrWhite(fill);
+  return { fill, text, band: mix(fill, text, 0.06), border: mix(fill, text, 0.22) };
+}
 
 /** `color`, moved toward `ink` only as far as text on `surface` needs to be readable. */
 function readableOn(color: string, surface: string, ink: string): string {
@@ -25,8 +37,11 @@ function readableOn(color: string, surface: string, ink: string): string {
 
 /** `backdrop`: the colour behind the figure (figureBackdrop); undefined = unknown (a picture). */
 export function figureColors(themeColors: Readonly<Record<string, string>> | undefined, backdrop?: string): FigureColors | undefined {
-  const { fill, text, body } = tableHeaderColors(themeColors);
-  if (!body) return undefined;
+  if (!themeColors?.accent1 || !themeColors.lt1 || !themeColors.dk1) return undefined;
+  const head = tableHeaderColors(themeColors);
+  const { fill } = head;
+  const body = head.body ?? pageBody(backdrop);
+  const text = head.body || contrastRatio(head.text, fill) >= READABLE ? head.text : blackOrWhite(fill);
   const page = (backdrop ?? body.fill).replace(/^#/, "");
   const [near, far] = [body.fill, body.text].sort((a, b) => contrastRatio(a, page) - contrastRatio(b, page));
   // A panel in the accent itself (a cover, a side band): the box takes the page's opposite instead.

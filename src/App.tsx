@@ -32,6 +32,7 @@ import { pickBinaryFile, confirmDialog, runningInTauri } from "./ipc/commands";
 import { takePendingOpenPaths, onOpenFileRequested } from "./ipc/file-open";
 import { openDocs } from "./ipc/docs";
 import { describeRepairPlan, describeAugmentPlan } from "./components/apply-template";
+import { planTemplateAugmentation } from "./components/augment-offer";
 import type { AugmentPlan } from "./engine/layout-augment-plan";
 import type { IntakeResult, IntakeBusy } from "./components/IntakeSummaryBar";
 import NoticeSlot from "./components/NoticeSlot";
@@ -504,6 +505,7 @@ export default function App() {
           onJump={(i) => selectSlide(i)}
           onFixDeterministic={(issue) => handleVisualizeSlide(issue.slideIndex)}
           onAiFix={handleAiFix}
+          onAugment={editLocked || adjust.session || !templateData ? undefined : () => void handleAugmentMaster(planTemplateAugmentation(templateData))}
         />
         {/* #980: no slides yet → three ways to start instead of three empty panes. */}
         {!deck?.slides.length ? (

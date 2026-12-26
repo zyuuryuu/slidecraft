@@ -13,7 +13,7 @@
  * （BUILTIN_LAYOUTS に入れると既存出力が変わるもの）は PRESET_LAYOUTS に置き、既定の `library`
  * （PRESET_LIBRARY）から名前で引く。
  */
-import { BUILTIN_LAYOUTS, type LayoutDef, type PaletteKey } from "./template-layout-library";
+import { BUILTIN_LAYOUTS, type BodySpacing, type LayoutDef, type PaletteKey } from "./template-layout-library";
 import { PRESET_LAYOUTS } from "./template-layout-library-style";
 import { writeTemplate, MIDNIGHT_PALETTE, MASTER_BODY_PT, SLIDE_W, type TemplateSpec } from "./template-writer";
 import { adjustTemplate, PRESET_BODY_MAX_PT, type TemplateAdjustRecipe } from "./template-adjust";
@@ -43,6 +43,21 @@ export interface StylePreset {
   overrides?: Readonly<Record<string, LayoutOverride>>;
   // 面のグラデーション（地・色帯・カード）。全レイアウトに同じ規則で掛ける（template-surfaces.ts）。
   surfaces?: PresetSurfaces;
+  // #977: 本文の枠をゆったり組む（行間・段落の間・本文の大きさの下限）。省略＝従来の詰まった組み（配布資料）。
+  roomyBody?: boolean;
+}
+
+/** ゆったり組む本文の行間と段落の間（#977・同梱 5 本で共通）。 */
+export const ROOMY_SPACING: BodySpacing = Object.freeze({ line: 1.15, paragraph: 0.5 });
+
+/** 文章を読ませる本文の枠か（KPI のラベル・図の枠・注記・出典・見出しは対象外）。寸法は型を掛ける前の値。 */
+const isReadingBody = (def: LayoutDef, p: LayoutPhDef) =>
+  p.type === "body" && p.font === "minor" && !p.bold && p.align === "l" && p.h >= 1 && p.fontSize >= 13 && p.fontSize <= PRESET_BODY_MAX_PT
+  && (def.family === "light" || p.name === "ActionSteps.Left" || p.name === "AgendaItems.Right");
+
+/** 本文の枠に行間を付け、基準より小さい枠（13pt）を基準の大きさにそろえる（倍率を掛けると density.bodyPt になる）。 */
+function withRoomyBody(def: LayoutDef): LayoutDef {
+  return { ...def, placeholders: def.placeholders.map((p) => (isReadingBody(def, p) ? { ...p, fontSize: Math.max(p.fontSize, MASTER_BODY_PT), spacing: ROOMY_SPACING } : p)) };
 }
 
 export interface LayoutOverride {
@@ -99,7 +114,7 @@ export function presetToSpec(preset: StylePreset, library: readonly LayoutDef[] 
   const layouts = preset.layouts.map((name) => {
     const def = byName.get(name);
     if (!def) throw new Error(`StylePreset "${preset.name}": unknown layout "${name}"`);
-    const shaped = withOverride(applyChrome(withHorizontalMargin(def, preset.density.marginIn), preset.chrome ?? "band"), preset.overrides?.[name]);
+    const shaped = withOverride(applyChrome(withHorizontalMargin(preset.roomyBody ? withRoomyBody(def) : def, preset.density.marginIn), preset.chrome ?? "band"), preset.overrides?.[name]);
     const extra = preset.decos?.[name];
     return applySurfaces(extra?.length ? { ...shaped, decos: [...(shaped.decos ?? []), ...extra] } : shaped, preset.surfaces);
   });

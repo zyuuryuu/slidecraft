@@ -17,10 +17,11 @@ import { planSlideFigures, dataUriToImage, imagePicXml, mermaidPicXml, imageWith
 import { planFieldRescue, applyFieldRescue, fieldNoteShapeXml } from "./field-rescue";
 import { isGroupedLayout, expandGroups, groupCellOverlay } from "./group-binding";
 import { isGroupedSlide } from "./slide-markers";
+import { withBadgeFill } from "./step-badge";
 import { isEmptyOverlay, paintGroupOverlay, withLeftInset } from "./group-overlay";
 import { beforeAfterOverlay, beforeAfterShapesXml } from "./before-after";
 import { paragraphsToOoxml, type LinkResolver } from "./md-to-ooxml";
-import type { LevelSpacing } from "./list-indent";
+import { baseLineFactor, type LevelSpacing } from "./list-indent";
 import { createLinkRegistry } from "./hyperlink-rels";
 import { titleFontPt } from "./title-fit";
 import { paintToShapeXml, renumberShapeIds } from "./pptx-writer";
@@ -46,6 +47,12 @@ export type SvgRasterizer = (svg: string) => Promise<Uint8Array>;
 function codeToParagraphs(content: string): PlaceholderContent["paragraphs"] {
   return content.split("\n").map((line) => ({ segments: [{ text: line }] }));
 }
+
+/** #977: code lines keep single spacing in a box whose body text is set roomy (else a log looks double-spaced). */
+const tightCodeLines = (shapeXml: string) => shapeXml.replace(
+  /<a:pPr([^>]*)><a:buNone\/>/g,
+  `<a:pPr$1><a:lnSpc><a:spcPct val="100000"/></a:lnSpc><a:spcBef><a:spcPts val="0"/></a:spcBef><a:buNone/>`,
+);
 
 // ── Replace text in a placeholder shape XML ──
 
@@ -149,6 +156,7 @@ async function buildSlideXml(
     }
     if (occ?.kind === "code") {
       let shapeXml = replaceTextInShape(ph.shapeXml, { idx: ph.idx, paragraphs: codeToParagraphs(occ.content) }, undefined, undefined, ph.style.levelSpacing);
+      if (baseLineFactor(ph.style.levelSpacing) > 1) shapeXml = tightCodeLines(shapeXml);
       shapeXml = shapeXml.replace(/(<p:cNvPr[^>]*id=")\d+"/, `$1${id}"`);
       shapes += shapeXml;
       id++;
@@ -165,6 +173,7 @@ async function buildSlideXml(
     let shapeXml = replaceTextInShape(ph.shapeXml, content, links.rIdFor, titleFontPt(slide, content, ph.style), ph.style.levelSpacing);
     const inset = overlay?.insets.get(ph.idx);
     if (inset !== undefined) shapeXml = withLeftInset(shapeXml, inset); // room for the #400 icon
+    if (ph.badge) shapeXml = withBadgeFill(shapeXml); // #975: a step's numbered arrow
     // Update shape ID to be unique within the slide
     shapeXml = shapeXml.replace(/(<p:cNvPr[^>]*id=")\d+"/, `$1${id}"`);
     shapes += shapeXml;
@@ -180,7 +189,7 @@ async function buildSlideXml(
     shapes += r.xml;
     id = r.next;
   }
-  if (rescue.note) { shapes += fieldNoteShapeXml(id, rescue.note); id++; }
+  for (const n of [rescue.band, rescue.note]) if (n) { shapes += fieldNoteShapeXml(id, n); id++; }
 
   if (overlay && !isEmptyOverlay(overlay)) {
     const r = renumberShapeIds(await paintToShapeXml((t) => paintGroupOverlay(t, overlay)), id);

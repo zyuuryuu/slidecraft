@@ -25,6 +25,7 @@ export interface LevelSpacing {
   indent?: number; // pt（負＝吊り下げ）
   before?: { pt: number } | { lines: number };
   after?: { pt: number } | { lines: number };
+  line?: number; // 行間の倍率（`<a:lnSpc>` の spcPct。1 ＝ 100%）。SlideCraft が作ったテンプレだけで読む（#977）
 }
 
 /** 描画に使う、1 段落ぶんの確定値（pt）。 */
@@ -41,6 +42,23 @@ function gap(block: string, tag: "spcBef" | "spcAft"): LevelSpacing["before"] {
   return pct ? { lines: Number(pct) / 100000 } : undefined;
 }
 
+function lineSpacing(block: string): number | undefined {
+  const pct = block.match(/<a:lnSpc>\s*<a:spcPct\b[^>]*\bval="(\d+)%?"/)?.[1];
+  return pct ? Number(pct) / 100000 : undefined;
+}
+
+/**
+ * 行間の倍率を外した写し（#977）。社外のテンプレは、行間を読むと溢れの見積もりと自動分割が変わる（会社の資料の枚数や
+ * 見た目が変わる）ので、SlideCraft が作ったテンプレ以外ではこれまでどおり 100% とみなす。
+ */
+export const withoutLineSpacing = (levels: readonly LevelSpacing[]): LevelSpacing[] => levels.map((l) => ({ ...l, line: undefined }));
+
+/** 段落の行間の倍率（書いていなければ 1）。 */
+export const lineFactor = (p: Paragraph, levels: readonly LevelSpacing[] | undefined): number => levels?.[levelOf(p)]?.line ?? 1;
+
+/** 枠の本文（lvl1）の行間の倍率。 */
+export const baseLineFactor = (levels: readonly LevelSpacing[] | undefined): number => levels?.[0]?.line ?? 1;
+
 /** lstStyle の形の XML（master の bodyStyle・枠の lstStyle）から lvl1〜4 の値を読む。`base` ＝ 継承元。 */
 export function parseLevelSpacing(xml: string, base?: readonly LevelSpacing[]): LevelSpacing[] {
   return [1, 2, 3, 4].map((n, i) => {
@@ -55,6 +73,7 @@ export function parseLevelSpacing(xml: string, base?: readonly LevelSpacing[]): 
       indent: attr("indent") ?? base?.[i]?.indent,
       before: gap(block, "spcBef") ?? base?.[i]?.before,
       after: gap(block, "spcAft") ?? base?.[i]?.after,
+      line: lineSpacing(block) ?? base?.[i]?.line,
     };
   });
 }

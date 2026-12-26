@@ -42,6 +42,7 @@ describe("グラデーションの地・面の上でも文字の比が基準以�
         for (const p of l.placeholders) {
           if (p.type === "pic" || p.type === "sldNum") continue;
           const min = p.fontSize >= 24 || (p.bold && p.fontSize >= 18.66) ? 3 : 4.5;
+          if (p.badge && ratio(spec.palette.canvas, spec.palette.accent) < min) bad.push(`${l.name} ${p.name}: 矢印の上の番号`); // #975: スライドでは accent の矢印に canvas の文字
           for (const bg of fillsUnder(l, p, spec.palette)) {
             const r = ratio(spec.palette[p.color], bg);
             if (r < min) bad.push(`${l.name} ${p.name} ${spec.palette[p.color]} on ${bg} = ${r.toFixed(2)} < ${min}`);

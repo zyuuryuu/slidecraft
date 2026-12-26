@@ -201,7 +201,8 @@ insert / delete / move / duplicate）は**1つの兄弟 envelope**を返す：
 ```
 
 **hints**（決定論・同じ deck→同じ hints）：`{ slideIndex, tool, reason, args? }`。overflow→`split_overflowing_slides`、
-key-value→`convert_bullets_to_table(index)`、長い箇条書き/タイトル無し→`get_slide_fix_request(index)`。
+key-value→`convert_bullets_to_table(index)`、長い箇条書き/タイトル無し→`get_slide_fix_request(index)`、枠が足りずに消える内容（`unbound-content`）が
+テンプレの強化で入るとき→`augment_template`（1 回）。
 
 ### エラー契約
 
