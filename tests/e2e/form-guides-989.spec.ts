@@ -1,0 +1,51 @@
+/**
+ * #989 方針 1 — フォームに欄の無いもの（表・赤丸・layout ブロック・ノートなど）が案内として見え、「Markdown で編集」で
+ * その部分が画面に見える位置で開く。折り返しと文字の大きさで決まる送り量は jsdom では確かめられないので、ここで見る。
+ * 文言・対応表・カーソル位置は tests/form-notation-coverage-989.test.tsx。
+ */
+import { test, expect, type Page } from "@playwright/test";
+import { seedDeck } from "./_seed";
+
+// A code block is not split into several slides the way a long bullet list is, so the slide stays longer than the box.
+const LONG = "```log\n" + Array.from({ length: 60 }, (_, k) => `${k + 1} ${"折り返しが起きるくらい長い記録の行。".repeat(6)}`).join("\n") + "\n```";
+const TABLE = "| 項目 | 値 |\n|---|---|\n| 売上 | 120 |\n| 原価 | 80 |\n<!-- mark: circle cell=2,2 \"未達\" -->";
+const LAYOUT = '```layout\n<div style="display:flex; gap:12px"><div><h3>速い</h3><p>一瞬</p></div><div><h3>安い</h3><p>無料</p></div></div>\n```';
+const DECK = `# 表紙\n\n---\n\n# 実績\n\n${TABLE}\n\nTakeaway: 売上が伸びた\n\n---\n\n# 特長\n\n${LAYOUT}\n\n---\n\n# 長い記録\n\n${LONG}\n\n<!-- note -->\n最初に話すこと\n\n---\n\n# まとめ\n\n- 終わり`;
+
+const select = (page: Page, title: string) => page.getByText(title, { exact: true }).first().click();
+const guide = (page: Page, id: string) => page.locator(`[data-notation="${id}"][data-form="guide"]`);
+const markdown = (page: Page) => page.locator("textarea.resize-none");
+
+test("表・赤丸・layout ブロックがフォームに見え、ボタンでその部分の Markdown が開く", async ({ page }) => {
+  await page.goto("/");
+  await seedDeck(page, DECK);
+  await select(page, "実績");
+  await expect(page.locator('[data-notation="table"]')).toBeVisible();
+  await expect(page.locator('[data-notation="marks"]')).toBeVisible();
+  await select(page, "特長");
+  await expect(page.locator('[data-notation="layoutBlock"]')).toContainText("速い");
+});
+
+test("折り返しの多い長い Markdown でも、開いた位置が画面の中に入る", async ({ page }) => {
+  await page.goto("/");
+  await seedDeck(page, DECK);
+  await select(page, "長い記録");
+  await guide(page, "notes").getByRole("button").click();
+  const area = markdown(page);
+  await expect(area).toBeFocused();
+  const seen = await area.evaluate((el: HTMLTextAreaElement) => {
+    // Lay the text before the caret out in a mirror to find the caret line's own y.
+    const m = document.createElement("div");
+    const cs = getComputedStyle(el);
+    Object.assign(m.style, { position: "absolute", visibility: "hidden", whiteSpace: "pre-wrap", overflowWrap: "break-word", width: `${el.clientWidth}px`, boxSizing: "border-box", padding: cs.padding, font: cs.font, lineHeight: cs.lineHeight, letterSpacing: cs.letterSpacing });
+    m.textContent = el.value.slice(0, el.selectionStart) + "|";
+    document.body.appendChild(m);
+    const y = m.scrollHeight;
+    m.remove();
+    return { y: y - el.scrollTop, h: el.clientHeight, scrolled: el.scrollTop, next: el.value.slice(el.selectionStart, el.selectionStart + 7) };
+  });
+  expect(seen.next).toBe("最初に話すこと");
+  expect(seen.scrolled).toBeGreaterThan(0); // self-check: the text is longer than the box
+  expect(seen.y).toBeGreaterThan(0);
+  expect(seen.y).toBeLessThanOrEqual(seen.h + 20);
+});

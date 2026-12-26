@@ -644,6 +644,43 @@
       "image": "画像"
     }
   },
+  "slideForm": {
+    "guide": {
+      "edit": "Markdown で編集",
+      "editTitle": "このスライドの Markdown を開き、該当する行へ移動します"
+    },
+    "text": {
+      "noField": "入力欄のない文字"
+    },
+    "table": {
+      "size": "見出し＋{{rows}} 行 × {{cols}} 列"
+    },
+    "marks": {
+      "label": "赤丸・赤枠",
+      "count": "{{on}}に {{n}} 個"
+    },
+    "layoutBlock": {
+      "label": "カードなどの配置"
+    },
+    "settings": {
+      "arrange": "並べ方",
+      "arrangeValue": {
+        "stack": "本文の下に図や表",
+        "fill": "空いた場所に図や表"
+      },
+      "section": "章の区切り",
+      "sectionValue": "ここから新しい章",
+      "statement": "見せ方",
+      "statementValue": "大きな 1 文",
+      "quote": "見せ方",
+      "quoteValue": "引用",
+      "currentSteps": "現在のステップ",
+      "currentStepsValue": "{{steps}} 番目",
+      "notes": "ノート",
+      "toc": "目次",
+      "tocValue": "章の題名から自動で作られます"
+    }
+  },
   "slideList": {
     "dragToReorder": "ドラッグで並べ替え",
     "duplicateSlide": "このスライドを複製",

@@ -644,6 +644,43 @@
       "image": "Image"
     }
   },
+  "slideForm": {
+    "guide": {
+      "edit": "Edit in Markdown",
+      "editTitle": "Open this slide's Markdown at the matching line"
+    },
+    "text": {
+      "noField": "Text without a field"
+    },
+    "table": {
+      "size": "header + {{rows}} rows × {{cols}} columns"
+    },
+    "marks": {
+      "label": "Red marks",
+      "count": "{{n}} on: {{on}}"
+    },
+    "layoutBlock": {
+      "label": "Cards / layout block"
+    },
+    "settings": {
+      "arrange": "Arrangement",
+      "arrangeValue": {
+        "stack": "Visual below the text",
+        "fill": "Visual in the free space"
+      },
+      "section": "Chapter",
+      "sectionValue": "A new chapter starts here",
+      "statement": "Style",
+      "statementValue": "One big statement",
+      "quote": "Style",
+      "quoteValue": "Quote",
+      "currentSteps": "Current step",
+      "currentStepsValue": "Step {{steps}}",
+      "notes": "Speaker notes",
+      "toc": "Contents",
+      "tocValue": "Built from the chapter titles"
+    }
+  },
   "slideList": {
     "dragToReorder": "Drag to reorder",
     "duplicateSlide": "Duplicate this slide",
