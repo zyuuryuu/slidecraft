@@ -128,7 +128,7 @@ export default function AiHub(props: AiHubProps) {
           <div className="flex-1 min-h-0 overflow-auto px-4 py-3">
             <CollabPanel
               status={collab.status} error={collab.error} onStart={collab.start} onStop={collab.stop} onOpenSetup={() => setSetupOpen(true)} onClose={onClose}
-              aiActive={collab.aiActive} grants={collab.grants} pendingCount={pendingApprovals}
+              aiActive={collab.aiActive} grants={collab.grants} onRevoke={(k) => void collab.revoke(k)} pendingCount={pendingApprovals}
             >
               {(face === "ready" || face === "changes") && (
                 <div className="space-y-5">
