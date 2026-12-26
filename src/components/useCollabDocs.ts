@@ -1,18 +1,21 @@
 /**
  * useCollabDocs.ts — collaboration wired to the open documents: the host connection (useCollab), the tab in front
- * (useCollabTabs) and sharing (useCollabSharing). App uses this one hook; the live test (tests/collab-docs-live.test.tsx)
+ * (useCollabTabs), sharing (useCollabSharing) and the question before unsaved work is lost (useCloseGuard). App uses this one hook; the live test (tests/collab-docs-live.test.tsx)
  * drives the same wiring against a real host.
  */
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import i18n from "../i18n";
 import { useCollab, type UseCollabArgs } from "./useCollab";
 import { useCollabTabs } from "./useCollabTabs";
 import { useCollabSharing } from "./useCollabSharing";
+import { useCloseGuard } from "./useCloseGuard";
+import { saveDocument } from "./save-document";
+import { released, type DocState } from "./useDocumentStore";
 import type { useDeckController } from "./useDeckController";
 
 type Controller = Pick<
   ReturnType<typeof useDeckController>,
-  | "docs" | "activeId" | "activeSlide" | "selected" | "closeDoc" | "linkHostDoc" | "setHostDocTemplate" | "setHostDeck" | "openHostDoc" | "releaseHostDoc"
+  | "docs" | "activeId" | "activeSlide" | "selected" | "closeDoc" | "linkHostDoc" | "markSaved" | "setHostDocTemplate" | "setHostDeck" | "openHostDoc" | "releaseHostDoc"
   | "flushHostEdits" | "mergeUnsentEdits"
 >;
 
@@ -29,8 +32,12 @@ export function useCollabDocs({ controller: c, notify, ...rest }: Pick<UseCollab
       if (unused && docId === front) notify(i18n.t("collab.sharingEndedUnused"));
     },
   });
+  // #1033: unsaved work → ask before the window or a tab closes.
+  const { readHostDoc } = collab;
+  const readShared = useCallback(async (d: DocState) => released(d, await readHostDoc(d.hostDocId!)), [readHostDoc]);
+  const closeGuard = useCloseGuard({ docs: c.docs, closeDoc: c.closeDoc, markSaved: c.markSaved, saveDoc: saveDocument, readShared, notify });
   const tabs = useCollabTabs({
-    docs: c.docs, activeId: c.activeId, closeDoc: c.closeDoc, activeSlide: c.activeSlide, selected: c.selected, notify,
+    docs: c.docs, activeId: c.activeId, closeDoc: closeGuard.requestCloseDoc, activeSlide: c.activeSlide, selected: c.selected, notify,
     setActiveHostDoc: collab.setActiveHostDoc, reportFocus: collab.reportFocus,
   });
   const sharing = useCollabSharing({ collab, docs: c.docs, activeId: c.activeId, linkHostDoc: c.linkHostDoc, notify });
@@ -42,5 +49,5 @@ export function useCollabDocs({ controller: c, notify, ...rest }: Pick<UseCollab
     () => (front ? { sendSlideMarkdown: (index: number, md: string) => sendSlideMarkdown(index, md, front), serverUndo, serverRedo, notify } : null),
     [front, sendSlideMarkdown, serverUndo, serverRedo, notify],
   );
-  return { collab, tabs, sharing, bridge };
+  return { collab, tabs, sharing, bridge, closeGuard };
 }

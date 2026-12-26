@@ -87,7 +87,7 @@ test.describe("テンプレを強化 (#568 / #612 menu entry)", () => {
   test("#612: a built-in master (no intake yet) can be augmented from the menu", async ({ page }) => {
     await expect(page.getByTestId("notice-slot").getByText("取り込み結果")).toHaveCount(0); // nothing imported
     // #841 で既定の技術報告は生成テンプレ（3 列・KPI 4 個あり）になり、足すものが無い。カード 3 枚を持たない
-    // 内蔵の Executive（31 レイアウト）を選んで、取り込み無しの内蔵マスターが強化できることを確かめる。
+    // 内蔵の Executive（引用を足した 32 レイアウト・#872）を選んで、取り込み無しの内蔵マスターが強化できることを確かめる。
     await masterButton(page).click();
     await page.getByRole("menuitem", { name: /エグゼクティブ Executive/ }).click();
     await expect(masterButton(page)).toContainText("エグゼクティブ Executive");
@@ -96,7 +96,7 @@ test.describe("テンプレを強化 (#568 / #612 menu entry)", () => {
     page.once("dialog", (d) => void d.accept());
     await item.click();
     await expect(page.getByText("強化（レイアウト追加）")).toBeVisible({ timeout: 15000 });
-    await expect(page.getByText("32 レイアウト")).toBeVisible();
+    await expect(page.getByText("33 レイアウト")).toBeVisible();
     await expect(masterButton(page)).toContainText("エグゼクティブ Executive（強化）");
     // registered: it is in the list and selected (✓)
     await masterButton(page).click();

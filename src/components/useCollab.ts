@@ -18,7 +18,7 @@ import { CollabApprovals, type ApprovalSnapshot } from "../ipc/collab-approvals"
 import { loadClientGrants, addClientGrant, markClientGrantsClaimed, removeClientGrant, UnclaimedPairs } from "../ipc/client-grants-store";
 import type { Decision, GrantView } from "../mcp/host-approval";
 import { seedTemplates } from "./collab-seed";
-import { putOnHost, readShared, takeBack, unusedDocs } from "./collab-sharing";
+import { putOnHost, readNow, readShared, takeBack, unusedDocs } from "./collab-sharing";
 import type { SharedContent } from "./useDocumentStore";
 import { releaseCollab } from "./collab-release";
 import { collabGrantsRead } from "./collab-panel-view";
@@ -40,8 +40,8 @@ async function tauriHttpFetch(): Promise<typeof fetch> {
   return mod.fetch as unknown as typeof fetch;
 }
 
-/** 停止 waits at most this long for the host to hand the shared documents back. */
-const STOP_WAIT_MS = 4000;
+/** 停止, and closing the window, wait at most this long for the host to hand over the shared documents. */
+const HOST_WAIT_MS = 4000;
 
 export interface UseCollabArgs {
   /** The host's deck → the tab that shows this doc. `isInitial` = the first pull after switching to it (replace the view
@@ -87,6 +87,7 @@ export function useCollab(args: UseCollabArgs) {
   // The host's docs that have (or are getting) a tab → the promise that settles once the tab is there.
   const tabsRef = useRef<Map<string, Promise<void>>>(new Map());
   const puttingRef = useRef(0); // open_project calls of OUR OWN in flight: their docs are not the AI's new ones
+  const oursRef = useRef<Set<string>>(new Set()); // docs the human shared (not made by an AI) — unsaved.ts savedByHost
   const usedRef = useRef<Set<string>>(new Set()); // docs an AI could use at some point (collab-sharing.ts unusedDocs)
   const lastFocusRef = useRef<{ docId: string | null; indices: number[] } | null>(null); // #847: re-sent once connected
   // Synced from an EFFECT (not during render → satisfies react-hooks/refs); start/onDeck all run after commit.
@@ -95,6 +96,7 @@ export function useCollab(args: UseCollabArgs) {
   /** Nothing is on the host any more (it stopped or failed) → every shared tab goes on as a local document. */
   const forgetHost = useCallback(() => {
     tabsRef.current.clear();
+    oursRef.current.clear();
     usedRef.current.clear();
     argsRef.current.onHostDocEnded?.();
     setApprovals(undefined); // no channel to answer through → no stale dialog / band
@@ -108,9 +110,10 @@ export function useCollab(args: UseCollabArgs) {
     if (!proj) throw new Error(i18n.t("collab.notConnected"));
     await tabsRef.current.get(docId); // an AI may give its new deck back before the tab is even there
     await argsRef.current.flushEdits?.();
-    const content = await takeBack((n, a) => proj.callTool(n, a), docId, ifUnused);
+    const content = await takeBack((n, a) => proj.callTool(n, a), docId, ifUnused, oursRef.current.has(docId));
     if (!content) return;
     tabsRef.current.delete(docId);
+    oursRef.current.delete(docId);
     usedRef.current.delete(docId);
     argsRef.current.onHostDocEnded?.(docId, content, ifUnused);
   }, []);
@@ -228,6 +231,7 @@ export function useCollab(args: UseCollabArgs) {
         return undefined;
       }
       tabsRef.current.set(docId, Promise.resolve()); // it has a tab already
+      oursRef.current.add(docId);
       proj.holdsShared(docId);
       return docId;
     } finally {
@@ -241,7 +245,7 @@ export function useCollab(args: UseCollabArgs) {
     // Take every document back first: a tab in the background may not show the AI's latest changes yet. Bounded, so a host
     // that no longer answers cannot hold 停止 up.
     const all = Promise.all([...tabsRef.current.keys()].map((id) => endSharingDoc(id).catch(() => {})));
-    await Promise.race([all, new Promise((r) => setTimeout(r, STOP_WAIT_MS))]);
+    await Promise.race([all, new Promise((r) => setTimeout(r, HOST_WAIT_MS))]);
     await releaseCollab(projRef, chanRef);
     try {
       const { invoke } = await import("@tauri-apps/api/core");
@@ -277,6 +281,18 @@ export function useCollab(args: UseCollabArgs) {
   const callHost = useCallback(<T,>(name: string, args: Record<string, unknown>): Promise<T> => {
     const proj = projRef.current;
     return proj ? proj.callTool<T>(name, args) : Promise.reject(new Error(i18n.t("collab.notConnected")));
+  }, []);
+
+  /** #1033: a shared document as the host has it now, for the question before closing — its tab may be behind (only the tab
+   *  in front is kept up to date). Rejects when the host does not answer in time. */
+  const readHostDoc = useCallback(async (docId: string): Promise<SharedContent> => {
+    const proj = projRef.current;
+    if (!proj) throw new Error(i18n.t("collab.notConnected"));
+    const read = (async () => {
+      await argsRef.current.flushEdits?.();
+      return readNow((n, a) => proj.callTool(n, a), docId, oursRef.current.has(docId));
+    })();
+    return Promise.race([read, new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), HOST_WAIT_MS))]);
   }, []);
 
   // #727 (D3): answer a waiting client. An allowed stdio adapter's grant goes to the keychain (a failure is told:
@@ -342,5 +358,6 @@ export function useCollab(args: UseCollabArgs) {
     endSharingDoc,
     decideDocument,
     revokeDocument,
+    readHostDoc,
   };
 }

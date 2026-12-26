@@ -50,6 +50,7 @@ export interface LayoutPhDef {
   // #975: 手順の番号の枠（文字は上下中央）。値はレイアウトに焼く番号で、束縛が番号の枠と判定する目印。
   // 矢印の形と塗りはスライド側に書く（step-badge.ts）。
   badge?: string;
+  anchor?: "b"; // #1014: 文字を枠の下端に寄せる（省略＝上寄せ）
 }
 
 export interface BodySpacing {

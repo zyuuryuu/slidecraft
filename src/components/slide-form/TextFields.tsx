@@ -1,7 +1,7 @@
 /**
  * TextFields.tsx — the slide form's text inputs. This file decides WHICH fields there are and their order (#990):
  * title and subtitle first, then the items of a KPI / step / card / comparison slide (GroupItems) or the body
- * boxes, then takeaway, source, category, date … Optional fields nobody filled are offered as "＋ 副題" instead
+ * boxes (BodyField: a body whose lines repeat a shape opens as separate inputs), then takeaway, source, category, date … Optional fields nobody filled are offered as "＋ 副題" instead
  * of an empty box. Text the slide carries is never left out (#989): with no box in the layout it still gets its
  * field and a line saying it is not drawn; under a visual it is listed as a GuideRow.
  */
@@ -16,8 +16,9 @@ import { slideNotations, textNotation } from "../../engine/slide-notations";
 import { FIELD_ROWS, fieldRowName, fieldSlotOf, isFieldIdx } from "../../engine/field-rows";
 import { isGroupedSlide } from "../../engine/slide-markers";
 import { hasText } from "../../engine/slide-roles";
-import type { SlideIR } from "../../engine/slide-schema";
+import type { Paragraph, SlideIR } from "../../engine/slide-schema";
 import type { LayoutInfo } from "../../engine/template-loader";
+import BodyField from "./BodyField";
 import GroupItems from "./GroupItems";
 import GuideRow from "./GuideRow";
 import PlaceholderField from "./PlaceholderField";
@@ -53,10 +54,10 @@ export default function TextFields({ slide, layout, onChange, onEditMarkdown }: 
   const [hadBody] = useState(() => slide.placeholders.some((p) => isItemIdx(p.idx) && hasText(p)));
   const open = (idx: string) => setOpened((o) => (o.has(idx) ? o : new Set([...o, idx])));
   const content = (idx: string) => slide.placeholders.find((p) => p.idx === idx);
-  const update = (idx: string, text: string) => {
+  const update = (idx: string, paragraphs: Paragraph[]) => {
     open(idx);
     // Clearing a field DROPS its placeholder (applyFieldEdit) instead of leaving an empty paragraph.
-    onChange({ ...slide, placeholders: applyFieldEdit(slide.placeholders, idx, textToParagraphs(text)) });
+    onChange({ ...slide, placeholders: applyFieldEdit(slide.placeholders, idx, paragraphs) });
   };
 
   // The field map: a VERIFIED 1:1 between the layout's editable placeholders and the content idxs this editor
@@ -114,18 +115,19 @@ export default function TextFields({ slide, layout, onChange, onEditMarkdown }: 
   };
 
   const isHead = (f: TextField) => f.name.role === "title" || f.name.role === "subtitle";
-  const row = (f: TextField) => (
-    <PlaceholderField
-      key={f.contentIdx}
-      notation={textNotation(slide, f.contentIdx)}
-      contentIdx={f.contentIdx}
-      text={paragraphsToText(content(f.contentIdx)?.paragraphs ?? [])}
-      onText={(text) => update(f.contentIdx, text)}
-      name={{ ...f.name, label: label(f) }}
-      notDrawn={notDrawn.has(f.contentIdx)}
-      autoFocus={focus === f.contentIdx}
-    />
-  );
+  const row = (f: TextField) => {
+    const paragraphs = content(f.contentIdx)?.paragraphs ?? [];
+    const field = {
+      notation: textNotation(slide, f.contentIdx),
+      contentIdx: f.contentIdx,
+      name: { ...f.name, label: label(f) },
+      notDrawn: notDrawn.has(f.contentIdx),
+      autoFocus: focus === f.contentIdx,
+    };
+    return f.name.role === "body"
+      ? <BodyField key={f.contentIdx} {...field} paragraphs={paragraphs} onParagraphs={(p) => update(f.contentIdx, p)} />
+      : <PlaceholderField key={f.contentIdx} {...field} text={paragraphsToText(paragraphs)} onText={(text) => update(f.contentIdx, textToParagraphs(text))} />;
+  };
   const coveredText = (idx: string) => {
     const line = paragraphsToText(content(idx)?.paragraphs ?? []).split("\n").find((l) => l.trim()) ?? "";
     return isFieldIdx(idx) ? `${fieldRowName(idx)}: ${line}` : line;

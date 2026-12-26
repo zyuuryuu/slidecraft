@@ -15,6 +15,7 @@ import { memoBadges } from "./components/ai-hub-view";
 import CollabApprovalDialog from "./components/CollabApprovalDialog";
 import DocumentRequestDialog from "./components/DocumentRequestDialog";
 import { collabEditLocked } from "./components/collab-lock";
+import SaveBeforeCloseDialog from "./components/SaveBeforeCloseDialog";
 import InitializeModal from "./components/InitializeModal";
 import RefineProposal from "./components/RefineProposal";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
@@ -231,7 +232,7 @@ export default function App() {
   // document it may use. A document reaches it only when the human shares it (ADR-0047 D2). Desktop-only.
   // #407: follow the AI's edits (jump to + flash the changed slides); a user setting in the 協働 panel.
   const follow = useFollowAi((i) => { setActiveSlide(i); setSelected(new Set([i])); });
-  const { collab, tabs: collabTabs, sharing, bridge: collabBridge } = useCollabDocs({ controller, masters, getMasterBytes, onFollow: follow.onFollow, notify });
+  const { collab, tabs: collabTabs, sharing, bridge: collabBridge, closeGuard } = useCollabDocs({ controller, masters, getMasterBytes, onFollow: follow.onFollow, notify });
   const collaborating = collabEditLocked(collab); // #727: an allowed AI is calling — not merely "the host runs"
   // The ONE place editLocked comes from; ref-gated handlers, button disables, and UI locks all derive from it so they can
   // never diverge again. #774: per tab — only a document shared with an AI is locked. Synced into the ref below.
@@ -591,6 +592,7 @@ export default function App() {
         aiReady={ai.connection.ok}
       />
 
+      <SaveBeforeCloseDialog ask={closeGuard.ask} onAnswer={closeGuard.answer} />
       <CollabApprovalDialog request={collab.approvals?.pending[0] ?? null} waiting={pendingApprovals} openTab={sharing.tabs[0]} onDecide={(id, d, tab) => void sharing.decideApp(id, d, tab)} />
       <DocumentRequestDialog request={pendingApprovals ? null : collab.approvals?.sharing?.requests[0] ?? null} tabs={sharing.tabs} onAnswer={(id, tab) => void sharing.answer(id, tab)} />
       {/* Multi-select batch edit: review the before→after per slide, then 採用 (one undo) */}

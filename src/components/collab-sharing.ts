@@ -5,7 +5,9 @@
  */
 import { bundleProject, openProject } from "../engine/project-io";
 import type { SharingView } from "../mcp/host-sharing";
+import type { DocSummary } from "../ipc/collab-projection";
 import { bytesToBase64 } from "./collab-seed";
+import { savedByHost } from "./unsaved";
 import type { SharedContent } from "./useDocumentStore";
 
 type CallTool = <T = unknown>(name: string, args?: Record<string, unknown>) => Promise<T>;
@@ -23,12 +25,37 @@ export async function putOnHost(callTool: CallTool, doc: SharedContent): Promise
   return r.docId;
 }
 
+type HostState = { dirty: boolean; rev: number; templateRev: number };
+
+/** What the host has, with what the tab needs to tell saved from unsaved (#1033). `ours`: the human shared it. */
+async function contentOf(dataBase64: string, docId: string, h: HostState, ours: boolean): Promise<SharedContent> {
+  const c = await readShared(dataBase64);
+  const saved = savedByHost({ docId, dirty: h.dirty, rev: h.rev }, ours ? docId : undefined);
+  return { ...c, sameTemplate: h.templateRev === 0, ...(saved ? { savedDeck: c.deck } : {}) };
+}
+
 /** Take a document off the host; returns its final content. `ifUnused`: null when someone can use it (again). */
-export async function takeBack(callTool: CallTool, docId: string, ifUnused = false): Promise<SharedContent | null> {
-  const r = await callTool<{ ok?: boolean; reason?: string; dataBase64?: string; error?: string }>("end_document_sharing", { docId, ...(ifUnused ? { ifUnused } : {}) });
+export async function takeBack(callTool: CallTool, docId: string, ifUnused = false, ours = false): Promise<SharedContent | null> {
+  const r = await callTool<{ ok?: boolean; reason?: string; dataBase64?: string; error?: string } & HostState>("end_document_sharing", { docId, ...(ifUnused ? { ifUnused } : {}) });
   if (ifUnused && r?.reason === "in-use") return null;
   if (!r?.dataBase64) throw new Error(r?.error ?? "end_document_sharing returned no content");
-  return readShared(r.dataBase64);
+  return contentOf(r.dataBase64, docId, r, ours);
+}
+
+/** The document as it is on the host now; it stays shared (#1033: asked before the window closes). */
+export async function readNow(callTool: CallTool, docId: string, ours: boolean): Promise<SharedContent> {
+  const state = async () => {
+    const d = (await callTool<{ documents: DocSummary[] }>("list_documents")).documents.find((x) => x.docId === docId);
+    if (!d) throw new Error("not on the host");
+    return d;
+  };
+  for (;;) {
+    const before = await state();
+    const { dataBase64 } = await callTool<{ dataBase64: string }>("save_project", { docId }); // the GUI's save_project is a read
+    const now = await state();
+    if (now.rev !== before.rev) continue; // an edit landed while the file was built → read it again
+    return contentOf(dataBase64, docId, { dirty: now.dirty, rev: now.rev, templateRev: now.templateRev ?? 0 }, ours);
+  }
 }
 
 /** The documents to take back by themselves: an AI could use them, and now nobody can (every permission ended, no share

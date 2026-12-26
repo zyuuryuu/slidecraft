@@ -28,6 +28,12 @@ export type MarkdownSubMode = "import" | "edit";
 
 const COALESCE_MS = 600; // match useHistoryState's default typing-coalesce window
 
+/** The deck + template as last written to (or read from) a file — unsaved.ts compares the current ones with it (#1033). */
+export interface SavedMark {
+  deck: DeckIR | null;
+  templateData: TemplateData | null;
+}
+
 /** Everything that belongs to ONE document. templateData is per-doc because a
  *  .scft is self-contained (its own template), so two open projects can use
  *  different templates. */
@@ -49,6 +55,7 @@ export interface DocState {
   // Per-doc (#160) — subMode is per-doc too, so a shared single ref let a cross-doc switch cancel
   // into the WRONG doc's snapshot (silent, undo-proof deck replacement). null = no open snapshot.
   initSnapshot: DeckIR | null;
+  saved: SavedMark | null; // null = never saved
 }
 
 /** What a tab holds of a document (collab: the content the host hands back when sharing ends). */
@@ -56,6 +63,10 @@ export interface SharedContent {
   deck: DeckIR;
   template: TemplateData;
   templateName: string;
+  /** Nobody changed the template on the host → the tab keeps its own object (unsaved.ts compares by identity, #1033). */
+  sameTemplate?: boolean;
+  /** The AI app saved the document in this state (#1033). */
+  savedDeck?: DeckIR;
 }
 
 /** Nothing in it yet and nothing being typed → a deck the AI made may use this tab (#1034). */
@@ -63,11 +74,13 @@ const isBlank = (d: DocState): boolean =>
   !d.history.present && !d.history.past.length && !d.mdText.trim() && d.subMode === "edit" && d.hostDocId === undefined;
 
 /** The tab goes on as a local document. An AI change it had not shown yet becomes one undo step. */
-function released(d: DocState, c: SharedContent | undefined): DocState {
+export function released(d: DocState, c: SharedContent | undefined): DocState {
   if (!c) return { ...d, hostDocId: undefined }; // the host is gone → it keeps what it shows
   const same = JSON.stringify(c.deck) === JSON.stringify(d.history.present);
   const history = same ? d.history : historyReducer(d.history, { type: "set", next: c.deck, mode: "commit", ts: 0, coalesceMs: 0 });
-  return { ...d, history, templateData: c.template, templateName: c.templateName || d.templateName, hostDocId: undefined };
+  const templateData = c.sameTemplate && d.templateData ? d.templateData : c.template;
+  const saved = c.savedDeck ? { deck: c.savedDeck, templateData } : d.saved;
+  return { ...d, history, templateData, templateName: c.templateName || d.templateName, hostDocId: undefined, saved };
 }
 
 export interface Store {
@@ -109,6 +122,7 @@ export function makeDoc(init: Partial<DocState> = {}): DocState {
     filePath: init.filePath ?? null,
     hostDocId: init.hostDocId,
     initSnapshot: init.initSnapshot ?? null,
+    saved: init.saved ?? null,
   };
 }
 
@@ -225,6 +239,7 @@ export function useDocumentStore(initialDoc: Partial<DocState> = {}) {
         mdText: init.mdText ?? "",
         filePath: init.filePath ?? null,
         title: init.title ?? "Untitled",
+        saved: init.filePath ? { deck: init.deck, templateData: init.templateData ?? null } : null, // came from a file = saved
       });
       dispatch({ type: "newDoc", doc, activate: true });
       return doc.id;
@@ -235,6 +250,8 @@ export function useDocumentStore(initialDoc: Partial<DocState> = {}) {
   const closeDoc = useCallback((id: string) => dispatch({ type: "closeDoc", id }), []);
   /** Link a specific tab to a host doc (collab): race-free (targets by id, not "active"). */
   const linkHostDoc = useCallback((id: string, hostDocId: string) => dispatch({ type: "patchDoc", id, patch: { hostDocId } }), []);
+  /** By id, not "active": a save is async, and closing asks about background tabs too (#1033). */
+  const markSaved = useCallback((id: string, saved: SavedMark) => dispatch({ type: "patchDoc", id, patch: { saved } }), []);
   /** #616 collab: the host replaced a doc's template (AI augment/adjust_template) → set it on the tab mirroring
    *  that host doc (by hostDocId, not "active" — the user may have switched tabs meanwhile). Not an undo step. */
   const setHostDocTemplate = useCallback(
@@ -283,6 +300,7 @@ export function useDocumentStore(initialDoc: Partial<DocState> = {}) {
     switchDoc,
     closeDoc,
     linkHostDoc,
+    markSaved,
     setHostDocTemplate,
     setHostDeck,
     openHostDoc,

@@ -70,7 +70,8 @@ export function registerSharingTools(tool: McpServer["registerTool"], host: Shar
           if (ifUnused && port().inUse(docId)) return { ok: false as const, reason: "in-use" }; // shared again meanwhile
           host.registry.remove(docId);
           host.notifyClosed?.(docId);
-          return { ok: true as const, docId, rev, dataBase64: Buffer.from(bytes).toString("base64") };
+          const { dirty } = entry.session; // #1033: did the AI app save this state?
+          return { ok: true as const, docId, rev, templateRev: entry.templateRev, dirty, dataBase64: Buffer.from(bytes).toString("base64") };
         }
       }),
   );
