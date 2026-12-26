@@ -43,6 +43,7 @@ import { computeSequenceLayout, paintSequence } from "./diagram-sequence";
 import { computeTimelineLayout, paintTimeline } from "./diagram-timeline";
 import { computeQuadrantLayout, paintQuadrant } from "./diagram-quadrant";
 import { computePieLayout, paintPie } from "./diagram-pie";
+import { ganttColors } from "./series-colors";
 import { computeGanttLayout, paintGantt } from "./diagram-gantt";
 import { computeJourneyLayout, paintJourney } from "./diagram-journey";
 import { computeXychartLayout, paintXychart } from "./diagram-xychart";
@@ -199,12 +200,12 @@ export function paintDiagram(
     return;
   }
   if (spec.type === "pie") {
-    const pl = computePieLayout(spec, contentTop, fit);
+    const pl = computePieLayout(spec, contentTop, fit, theme.figure?.series);
     paintFitted(t, options, pl.bbox, (dt) => paintPie(dt, pl, theme));
     return;
   }
   if (spec.type === "gantt") {
-    const gl = computeGanttLayout(spec, contentTop);
+    const gl = computeGanttLayout(spec, contentTop, ganttColors(theme.figure?.series));
     paintFitted(t, options, gl.bbox, (dt) => paintGantt(dt, gl, theme));
     return;
   }
@@ -214,12 +215,12 @@ export function paintDiagram(
     return;
   }
   if (spec.type === "xychart") {
-    const xl = computeXychartLayout(spec, contentTop, fit);
+    const xl = computeXychartLayout(spec, contentTop, fit, theme.figure?.series);
     paintFitted(t, options, xl.bbox, (dt) => paintXychart(dt, xl, theme));
     return;
   }
   if (spec.type === "radar") {
-    const rl = computeRadarLayout(spec, contentTop, fit);
+    const rl = computeRadarLayout(spec, contentTop, fit, theme.figure?.series);
     paintFitted(t, options, rl.bbox, (dt) => paintRadar(dt, rl, theme));
     return;
   }

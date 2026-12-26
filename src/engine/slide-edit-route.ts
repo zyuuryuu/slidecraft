@@ -18,7 +18,7 @@
 import type { SlideIR } from "./slide-schema";
 import type { LayoutCatalog } from "./template-catalog";
 import { serializeMd, type SerializeTemplate } from "./md-serializer";
-import { autoSelectLayout } from "./template-loader";
+import { readoutLayout } from "./readout-layout";
 import { parseDiagramEditOps, applyDiagramEditOps, checkDeleteIntent, buildOpsRetryInstruction, DiagramEditOpsSchema } from "./diagram-edit-ops";
 import { routeFieldEdit, bareArray, FieldEditOpsSchema } from "./field-edit-ops";
 import { routeDataEdit, DataEditOpsSchema } from "./chart-edit-ops";
@@ -198,11 +198,11 @@ export function previewRoutedEdit(
   old: SlideIR, raw: string, r: RoutedSlideEdit,
   ctx: { index: number; total: number; catalog?: LayoutCatalog; tpl?: SerializeTemplate },
 ): SlideEditPreview | null {
-  if (r.route === "rejected") return { afterMd: serializeMd({ slides: [{ ...old, layout: autoSelectLayout(old, ctx.index, ctx.total, ctx.catalog) }] }, ctx.tpl), warnings: r.warnings };
+  if (r.route === "rejected") return { afterMd: serializeMd({ slides: [{ ...old, layout: readoutLayout(old, ctx.index, ctx.total, ctx.catalog) }] }, ctx.tpl), warnings: r.warnings };
   if (!r.slide || r.route === "design") return null;
   if (r.route === "figure-yaml") return { afterMd: figureFence(r.slide) ?? raw.trim(), warnings: [], beforeMd: figureFence(old) ?? "" };
   if (r.route === "diagram-ops") return { afterMd: figureFence(r.slide) ?? "", warnings: r.warnings, beforeMd: figureFence(old) ?? "" };
-  const layout = autoSelectLayout(r.slide, ctx.index, ctx.total, ctx.catalog);
+  const layout = readoutLayout(r.slide, ctx.index, ctx.total, ctx.catalog);
   const afterMd = serializeMd({ slides: [{ ...r.slide, layout }] }, ctx.tpl);
   if (OPS_ROUTES.has(r.route)) return { afterMd, warnings: r.warnings };
   return {

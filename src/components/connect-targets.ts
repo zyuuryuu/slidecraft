@@ -12,7 +12,7 @@
  *  - Cursor（2026-12 から Grok Build）: cursor://anysphere.cursor-deeplink/mcp/install?name=…&config=<base64(JSON)>。
  */
 import type { McpInstallInfo } from "../ipc/mcp-install";
-import { CURSOR_INSTALL_PREFIX } from "../ipc/app-link";
+import { CLAUDE_APP_CODE_PREFIX, CLAUDE_CHAT_PREFIX, CLAUDE_CLI_PREFIX, CURSOR_INSTALL_PREFIX } from "../ipc/app-link";
 import type { AiApp } from "../ipc/ai-apps";
 import { buildRegistrationSnippets, formatArgv, serverArgv } from "./collab-panel-snippets";
 
@@ -62,6 +62,14 @@ export { CURSOR_INSTALL_PREFIX };
 export function cursorInstallLink(info: McpInstallInfo | null): string {
   const config = base64Utf8(JSON.stringify({ type: "stdio", ...entry(info) }));
   return `${CURSOR_INSTALL_PREFIX}name=${NAME}&config=${encodeURIComponent(config)}`;
+}
+
+/** 頼む文を入れた状態で AI アプリを開くリンク（#988）。Claude だけにある。bundled = アプリの中の Claude Code しか無い PC（#1005）。 */
+export function askLink(app: AiApp, bundled: boolean, ask: string): string | null {
+  const q = `q=${encodeURIComponent(ask)}`;
+  if (app === "claudeDesktop") return CLAUDE_CHAT_PREFIX + q;
+  if (app === "claudeCode") return (bundled ? CLAUDE_APP_CODE_PREFIX : CLAUDE_CLI_PREFIX) + q;
+  return null;
 }
 
 const TARGET_KEY = "slidecraft_connect_target";

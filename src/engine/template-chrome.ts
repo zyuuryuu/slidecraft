@@ -10,11 +10,16 @@
  *  - sidebar:   左に全高の色帯（background）を置き、見出しは帯の中。本文は帯の右に入る。
  *  - card:      地は background、本文は列（x 方向に重なる枠のまとまり）ごとに canvas 色の角丸カードに載る。
  *
- * 表紙・章扉・締め（family dark）は型の対象外。それらの装飾はプリセットが decos で持つ。
+ * 見出しの枠は、title-fit が縮める下限の大きさで 2 行入る高さを持つ（#1014）。editorial と card は枠の下端を副題の
+ * 上端に合わせて下寄せにするので、1 行の見出しは副題のすぐ上に付き、2 行目は上へ伸びる。
+ *
+ * 表紙・章扉・締め（family dark）は型の対象外（締めの見出しの枠だけ、同じ 2 行ぶんの高さに広げる）。それらの装飾は
+ * プリセットが decos で持つ。
  * 色は不透明のみ（プレビューの読み口は半透明を描かない）。
  */
 import type { LayoutDef, LayoutDecoDef, LayoutPhDef } from "./template-layout-library";
 import { SLIDE_W } from "./template-writer";
+import { titleBoxHeight } from "./title-fit";
 
 export const CHROMES = ["band", "editorial", "sidebar", "card"] as const;
 export type Chrome = (typeof CHROMES)[number];
@@ -53,23 +58,34 @@ const BAND_TITLE_Y = 0.1;
 const titleOffset = (def: LayoutDef) => Math.max(0, (def.placeholders.find((p) => p.name === "SlideTitle.Header")?.y ?? BAND_TITLE_Y) - BAND_TITLE_Y);
 const isAboveTitle = (p: LayoutPhDef) => !isHeader(p) && p.type !== "sldNum" && p.y < CONTENT_MIN_Y;
 
-function headerPlaced(def: LayoutDef, titleY: number, subY: number, extra: (p: LayoutPhDef) => Partial<LayoutPhDef>): (p: LayoutPhDef) => LayoutPhDef | null {
+const TITLE_LINES = 2;
+
+/**
+ * 見出しまわりの枠の置き場。`subY` は副題の上端（見出しの枠の下端）。見出しは下寄せ。
+ * 見出しの上に枠がある型では、下寄せにすると 1 行の見出しが上の枠から離れるので、上の枠のすぐ下（`kickerTitleY`）から
+ * 上寄せで置き、副題をその下に置く。
+ */
+function headerPlaced(def: LayoutDef, subY: number, kickerTitleY: number, extra: (p: LayoutPhDef) => Partial<LayoutPhDef>): { place: (p: LayoutPhDef) => LayoutPhDef | null; subY: number } {
   const off = titleOffset(def);
-  return (p) => {
-    if (p.name === "SlideTitle.Header") return { ...p, y: titleY + off, h: 0.56, ...extra(p) };
-    if (p.name === "SlideSubtitle.Header") return { ...p, y: subY + off, h: 0.3, ...extra(p) };
-    if (isAboveTitle(p)) return { ...p, y: p.y + (titleY - BAND_TITLE_Y) };
+  const h = titleBoxHeight(def.placeholders.find((p) => p.name === "SlideTitle.Header")?.fontSize ?? 28, TITLE_LINES);
+  const topY = kickerTitleY + off;
+  const sub = off > 0 ? topY + h : subY;
+  const place = (p: LayoutPhDef): LayoutPhDef | null => {
+    if (p.name === "SlideTitle.Header") return { ...p, h, ...(off > 0 ? { y: topY } : { y: sub - h, anchor: "b" as const }), ...extra(p) };
+    if (p.name === "SlideSubtitle.Header") return { ...p, y: sub, h: 0.3, ...extra(p) };
+    if (isAboveTitle(p)) return { ...p, y: p.y + (kickerTitleY - BAND_TITLE_Y) };
     return null;
   };
+  return { place, subY: sub };
 }
 
 function editorial(def: LayoutDef): LayoutDef {
   const l = marginOf(def);
   const off = titleOffset(def);
-  const head = headerPlaced(def, 0.3, 0.86, (p) => ({ color: p.name === "SlideTitle.Header" ? "bodyText" : "muted" }));
+  const { place: head, subY } = headerPlaced(def, 0.93, 0.18, (p) => ({ color: p.name === "SlideTitle.Header" ? "bodyText" : "muted" }));
   const placeholders = def.placeholders.map((p): LayoutPhDef => head(p) ?? (isContent(p) ? mapContent(p, l, 1.62 + off, 6.82, l, SLIDE_W - l) : p));
   const decos: LayoutDecoDef[] = [
-    { x: l, y: 1.28 + off, w: 0.55, h: 0.06, color: "accent" }, // 見出し下のアクセント罫線
+    { x: l, y: subY + (off > 0 ? 0.31 : 0.42), w: 0.55, h: 0.06, color: "accent" }, // 見出し下のアクセント罫線
     { x: l, y: 6.96, w: SLIDE_W - 2 * l, h: 0.012, color: "subtle" }, // フッター罫線
     ...(def.decos ?? []),
   ];
@@ -109,7 +125,7 @@ export function contentColumns(phs: readonly LayoutPhDef[]): Array<{ x: number; 
 
 function card(def: LayoutDef): LayoutDef {
   const l = marginOf(def);
-  const head = headerPlaced(def, 0.26, 0.82, () => ({}));
+  const { place: head } = headerPlaced(def, 0.92, 0.2, () => ({}));
   const placeholders = def.placeholders.map((p): LayoutPhDef => head(p) ?? (isContent(p) ? mapContent(p, l, 1.72 + titleOffset(def), 6.85, l, SLIDE_W - l) : p));
   // 本文域の幅の 6 割を超える枠（結論帯・出典・全幅の本文）は列をまたぐので、列のまとまりとは別の 1 枚にする。
   const content = placeholders.filter(isContent);
@@ -126,9 +142,18 @@ function card(def: LayoutDef): LayoutDef {
   return { ...def, noBand: true, bg: "background", placeholders, decos: [...cards, ...(def.decos ?? [])] };
 }
 
-/** レイアウト 1 枚にデザインの型を掛ける。band と family dark は入力をそのまま返す。 */
+/** 締めの見出しの枠を、下限の大きさで 2 行入る高さに広げる（上寄せのままなので 1 行の見え方は変わらない・#1014）。 */
+function closingTitle(def: LayoutDef): LayoutDef {
+  const title = def.name.startsWith("Closing.") ? def.placeholders.find((p) => p.idx === 15) : undefined;
+  const h = title ? titleBoxHeight(title.fontSize, TITLE_LINES) : 0;
+  if (!title || title.h >= h) return def;
+  return { ...def, placeholders: def.placeholders.map((p) => (p === title ? { ...p, h } : p)) };
+}
+
+/** レイアウト 1 枚にデザインの型を掛ける。band は入力をそのまま返す。family dark は締めの見出しの高さだけ変える。 */
 export function applyChrome(def: LayoutDef, chrome: Chrome): LayoutDef {
-  if (chrome === "band" || def.family !== "light") return def;
+  if (chrome === "band") return def;
+  if (def.family !== "light") return closingTitle(def);
   if (chrome === "editorial") return editorial(def);
   if (chrome === "sidebar") return sidebar(def);
   return card(def);
