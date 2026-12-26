@@ -8,7 +8,7 @@
  *  6. ブラウザ版では何も調べず、何も実行しない。失敗の文言は ja / en がそろう。
  */
 import { describe, it, expect } from "vitest";
-import { bundledCommand, commandLines, defaultClaudeApp, defaultTarget, planFor, registerFailure, shortPath } from "../src/components/connect-view";
+import { bundledCommand, commandLines, connectStep, defaultClaudeApp, defaultTarget, planFor, registerFailure, shortPath } from "../src/components/connect-view";
 import { hubShape, newlyAllowed, type HubFace } from "../src/components/ai-hub-view";
 import { isPlainBackdrop } from "../src/components/plain-backdrop";
 import { lookupAiApps, type AiApp, type AiAppPlan } from "../src/ipc/ai-apps";
@@ -47,6 +47,15 @@ describe("既定の接続先", () => {
     expect(planFor({ kind: "browser" }, "cursor")).toBeNull();
     expect(planFor({ kind: "error", error: "x" }, "cursor")).toBeNull();
     expect(planFor({ kind: "resolved", plans: [plan("cursor")] }, "cursor")?.app).toBe("cursor");
+  });
+});
+
+describe("つなぐ 3 つの手順（#988）", () => {
+  it("未登録 → 登録、登録済み → 話しかける、許可待ち → 許可（登録の状態によらず）", () => {
+    expect(connectStep({ registered: false, pendingApprovals: 0 })).toBe("register");
+    expect(connectStep({ registered: true, pendingApprovals: 0 })).toBe("ask");
+    expect(connectStep({ registered: true, pendingApprovals: 1 })).toBe("approve");
+    expect(connectStep({ registered: false, pendingApprovals: 2 })).toBe("approve");
   });
 });
 
