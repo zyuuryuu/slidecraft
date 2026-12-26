@@ -49,8 +49,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, name: nsis-held }
-          - { os: windows-latest, name: msi-idle }
           - { os: windows-latest, name: msi-held }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
@@ -65,7 +63,12 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: gh run download 51964169706 -R "${{ github.repository }}" -n "trial-${{ runner.os }}" -D trial-out
       - if: runner.os == 'Windows'
-        run: node trial/scenario.mjs ${{ matrix.name }}
+        run: |
+          New-Item -Force -Path HKLM:\SOFTWARE\Policies\Microsoft\Windows\Installer | Out-Null
+          Set-ItemProperty HKLM:\SOFTWARE\Policies\Microsoft\Windows\Installer Logging voicewarmupx
+          node trial/scenario.mjs ${{ matrix.name }}
+      - if: always() && runner.os == 'Windows'
+        run: Get-ChildItem $env:TEMP\MSI*.LOG | ForEach-Object { "== $($_.Name)"; Select-String -Path $_.FullName -Pattern 'RESTART MANAGER|in use|InstallFiles|shut down|1603|3010|node.exe|completed successfully|failed' | Select-Object -First 40 | ForEach-Object { $_.Line } }
       - if: runner.os == 'Linux'
         run: xvfb-run -a dbus-run-session -- node trial/scenario.mjs ${{ matrix.name }}
       - if: always()

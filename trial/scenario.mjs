@@ -16,7 +16,7 @@ const S = {
   "appimage-held": { old: "old.AppImage", new: "new.AppImage", key: "linux-x86_64-appimage", held: true },
 }[name];
 const files = resolve("trial-out"), rep = resolve("trial-report"); mkdirSync(rep, { recursive: true });
-const report = { name }; const log = join(rep, "app.log");
+const report = { name }; process.on("SIGINT", () => console.log("scenario got SIGINT")); process.on("SIGHUP", () => console.log("scenario got SIGHUP")); const log = join(rep, "app.log");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const readLog = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : []);
 const until = async (f, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return Date.now() - t; await sleep(500); } return -1; };
@@ -49,7 +49,7 @@ const ask = async (method, params) => {
   const ms = await until(() => buf.includes(`"id":${n}`), 20000); return ms >= 0;
 };
 if (S.held) {
-  if (win) held = spawn("cmd.exe", ["/d", "/s", "/c", `""${cli}""`], { windowsVerbatimArguments: true });
+  if (win) held = spawn("cmd.exe", ["/d", "/s", "/c", `""${cli}""`], { windowsVerbatimArguments: true, detached: true, windowsHide: true } /* own hidden console, as a GUI AI app would; MSI may signal the whole console */);
   else { execFileSync(exe, ["--appimage-help"], { stdio: "ignore" }); 
     const m = spawn(exe, ["--appimage-mount"]); let mnt = ""; m.stdout.on("data", (d) => (mnt += d)); await until(() => mnt.includes("\n"), 20000); mnt = mnt.trim();
     held = spawn(join(mnt, "usr/bin/slidecraft-mcp"), []); report.mount = mnt; }
@@ -84,7 +84,8 @@ const relaunched = () => win
   : readLog().slice(from).includes("running 0.6.2");
 report.relaunchedMs = await until(relaunched, 90000);
 await sleep(4000);
-report.log = readLog().slice(from);
+report.log = readLog().slice(from); if (S.held) report.heldExitCodes = heldExit;
+console.log("after update", JSON.stringify(report));
 if (win) {
   writeFileSync("shot.ps1", `Add-Type -AssemblyName System.Windows.Forms,System.Drawing;$b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds;$i=New-Object System.Drawing.Bitmap $b.Width,$b.Height;[System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$b.Size);$i.Save('${join(rep, "screen.png")}')`);
   spawnSync("powershell", ["-NoProfile", "-File", "shot.ps1"]);
