@@ -12,6 +12,7 @@ mod collab; // P2.3: spawn / supervise / reap the Node collab sidecar (start_col
 mod local_ai; // roadmap #2: spawn / supervise / reap the bundled llamafile in-app AI runtime
 mod secret_store; // ADR-0016 F3: OS keychain for the BYOK API key (secret_set/get/delete)
 mod model_tier; // 環境適応の既定モデル選択（RAM/コア → Small|Balanced tier）
+mod updater_trial; // TRIAL ONLY (#120)
 mod file_open; // ADR-0024: `.scft` OS file association — open a project on double-click / "open with"
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -36,6 +37,7 @@ pub fn run() {
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(collab::CollabState::default())
         .manage(local_ai::LocalAiState::default())
         .manage(file_open::PendingOpen::default())
@@ -66,6 +68,7 @@ pub fn run() {
             // Cold launch on Windows/Linux: a .scft path (if the app was opened WITH a file)
             // arrives in argv. On macOS it arrives later via RunEvent::Opened, so this no-ops.
             file_open::queue_from_args(app.handle(), std::env::args());
+            updater_trial::start(app.handle());
             Ok(())
         })
         .build(tauri::generate_context!())
