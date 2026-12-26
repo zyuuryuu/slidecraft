@@ -698,7 +698,12 @@
       "reserved": "“{{lang}}” is reserved for diagrams and cards, so it cannot be used as a language."
     },
     "layoutBlock": {
-      "label": "Cards / layout block"
+      "label": "Cards / layout block",
+      "card": "Card {{n}}",
+      "heading": "Heading",
+      "body": "Text",
+      "parts": "(one field per bold or coloured part)",
+      "editTitle": "Arrangement, colours and icons are edited in Markdown"
     },
     "settings": {
       "arrange": "Arrangement",

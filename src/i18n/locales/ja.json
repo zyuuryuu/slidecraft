@@ -698,7 +698,12 @@
       "reserved": "「{{lang}}」は図やカードのための名前なので、言語には使えません。"
     },
     "layoutBlock": {
-      "label": "カードなどの配置"
+      "label": "カードなどの配置",
+      "card": "カード {{n}}",
+      "heading": "見出し",
+      "body": "内容",
+      "parts": "（太字や色の部分ごと）",
+      "editTitle": "配置・色・アイコンは Markdown で直します"
     },
     "settings": {
       "arrange": "並べ方",

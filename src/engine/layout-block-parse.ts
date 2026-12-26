@@ -60,6 +60,11 @@ const PX = 1 / 96; // px → inches (the slide is 1280×720 px)
 const TEXT_TAGS = new Set(["h1", "h2", "h3", "p"]);
 const STEPS: readonly FontStep[] = ["small", "medium", "large", "x-large", "xx-large"];
 
+/** #993: one stretch of characters inside a heading/paragraph, as offsets into the source. */
+export interface TextSpot { start: number; end: number; style: Omit<TextPart, "text"> }
+/** #993: where a text node's characters are in the source. `at` = just inside its tag (where text goes when it has none). */
+export interface TextSource { node: LNode & { t: "text" }; at: number; spots: TextSpot[] }
+
 const decode = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 
 function parseLength(v: string): number | undefined {
@@ -131,20 +136,24 @@ export function parseStyle(src: string, issues: LIssue[]): LStyle {
   return s;
 }
 
-type Tok = { k: "open"; tag: string; attrs: Record<string, string>; self: boolean } | { k: "close"; tag: string } | { k: "text"; text: string };
+/** Source characters → the text they mean (white space collapses, as in HTML). encodeText is the inverse. */
+export const decodeText = (raw: string): string => decode(raw.replace(/\s+/g, " "));
+export const encodeText = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+type Tok = { k: "open"; tag: string; attrs: Record<string, string>; self: boolean; end: number } | { k: "close"; tag: string } | { k: "text"; text: string; start: number; end: number };
 
 function tokenize(src: string, issues: LIssue[]): Tok[] {
   const out: Tok[] = [];
   const re = /<\/?([a-zA-Z][a-zA-Z0-9-]*)((?:\s+[a-zA-Z][a-zA-Z0-9-]*\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|<!--[\s\S]*?-->|([^<]+)|(<)/g;
   for (let m = re.exec(src); m; m = re.exec(src)) {
-    if (m[4] !== undefined) { out.push({ k: "text", text: decode(m[4].replace(/\s+/g, " ")) }); continue; } // spaces kept: they matter between inline tags
+    if (m[4] !== undefined) { out.push({ k: "text", text: decodeText(m[4]), start: m.index, end: re.lastIndex }); continue; } // spaces kept: they matter between inline tags
     if (m[5] !== undefined) { issues.push({ code: "parse", message: "閉じていない < があります" }); continue; }
     if (!m[1]) continue; // comment
     const tag = m[1].toLowerCase();
     if (m[0].startsWith("</")) { out.push({ k: "close", tag }); continue; }
     const attrs: Record<string, string> = {};
     for (const a of (m[2] ?? "").matchAll(/([a-zA-Z][a-zA-Z0-9-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) attrs[a[1].toLowerCase()] = decode(a[2] ?? a[3] ?? "");
-    out.push({ k: "open", tag, attrs, self: m[3] === "/" || tag === "icon" || tag === "img" });
+    out.push({ k: "open", tag, attrs, self: m[3] === "/" || tag === "icon" || tag === "img", end: re.lastIndex });
   }
   return out;
 }
@@ -164,8 +173,10 @@ function normalizeText(n: LNode): void {
   else delete n.runs;
 }
 
-/** Parse a ```layout source. Root = an implicit column box holding the top-level elements. */
-export function parseLayoutBlock(src: string): { root: LNode & { t: "box" }; issues: LIssue[] } {
+/** Parse a ```layout source. Root = an implicit column box holding the top-level elements. `texts` = where each
+ *  heading/paragraph is written, in order (#993; read by layout-block-text). */
+export function parseLayoutBlock(src: string): { root: LNode & { t: "box" }; issues: LIssue[]; texts: TextSource[] } {
+  const texts: TextSource[] = [];
   const issues: LIssue[] = [];
   const root: LNode & { t: "box" } = { t: "box", style: { display: "flex", dir: "column", align: "stretch" }, children: [] };
   type Inline = Omit<TextPart, "text">;
@@ -180,10 +191,18 @@ export function parseLayoutBlock(src: string): { root: LNode & { t: "box" }; iss
   for (const tk of tokenize(src, issues)) {
     if (tk.k === "text") {
       const p = top().node;
-      if (p && p.t === "text") (p.runs ??= []).push({ text: tk.text, ...top().inline });
+      const spot = { start: tk.start, end: tk.end, style: { ...top().inline } };
+      if (p && p.t === "text") {
+        (p.runs ??= []).push({ text: tk.text, ...top().inline });
+        texts.find((x) => x.node === p)?.spots.push(spot);
+      }
       else if (!tk.text.trim()) continue;
       else if (p && p.t === "svg") issues.push({ code: "tag", message: "<svg> の中の文字は描きません（p や h3 を使ってください）" });
-      else if (p && p.t === "box") p.children.push({ t: "text", tag: "p", text: tk.text.trim(), style: {} });
+      else if (p && p.t === "box") {
+        const node: LNode & { t: "text" } = { t: "text", tag: "p", text: tk.text.trim(), style: {} };
+        p.children.push(node);
+        texts.push({ node, at: tk.start, spots: [spot] });
+      }
       continue;
     }
     if (tk.k === "close") {
@@ -223,7 +242,10 @@ export function parseLayoutBlock(src: string): { root: LNode & { t: "box" }; iss
     } else if (TEXT_TAGS.has(tk.tag)) {
       const node: LNode & { t: "text" } = { t: "text", tag: tk.tag as "p", text: "", style };
       addChild(node);
-      if (!tk.self) stack.push({ tag: tk.tag, node });
+      if (!tk.self) {
+        stack.push({ tag: tk.tag, node });
+        texts.push({ node, at: tk.end, spots: [] });
+      }
     } else if (tk.tag === "icon") {
       if (!tk.attrs.name) issues.push({ code: "icon", message: "<icon> には name（lucide のアイコン名）が要ります" });
       else addChild({ t: "icon", name: tk.attrs.name.toLowerCase(), style });
@@ -234,5 +256,5 @@ export function parseLayoutBlock(src: string): { root: LNode & { t: "box" }; iss
   }
   if (stack.length > 1) issues.push({ code: "parse", message: `閉じていないタグがあります: <${top().tag}>` });
   normalizeText(root);
-  return { root, issues };
+  return { root, issues, texts };
 }
