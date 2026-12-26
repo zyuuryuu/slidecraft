@@ -5,7 +5,8 @@
 //!
 //! What is written is always the stdio server (`collab::install_info` → `server_argv`), never a URL or a token.
 //! Per app (formats checked against the vendors' docs, 2026-12-25):
-//!  - Claude Code: `claude mcp add --scope user` (it owns ~/.claude.json).
+//!  - Claude Code: `claude mcp add --scope user` (it owns ~/.claude.json). Without a `claude` command, the Claude Code
+//!    inside Claude Desktop runs the same command (#1005): it reads the same ~/.claude.json.
 //!  - Claude Desktop: claude_desktop_config.json; needs a restart. On Windows an MSIX install reads its own redirected
 //!    copy under %LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming, so that one is used when it is there.
 //!  - GitHub Copilot CLI: `copilot mcp add`. VS Code's Copilot reads the same file ($COPILOT_HOME or ~/.copilot,
@@ -25,7 +26,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::claude_register::{
-    child_path, claude_candidates, cli_extra_dirs, find_in_dirs, register_args, run_captured, server_argv, RUN_TIMEOUT, SERVER_NAME,
+    bundled_claude, child_path, claude_candidates, cli_extra_dirs, find_in_dirs, is_app_alias_dir, register_args, run_captured, server_argv, RUN_TIMEOUT, SERVER_NAME,
 };
 use crate::collab::{display_path, install_info, McpInstallInfo};
 use crate::mcp_json_entry::{find_entry, set_entry};
@@ -79,6 +80,8 @@ pub struct AppPlan {
     pub action: Action,
     /// The app reads its MCP config only at launch.
     pub restart: bool,
+    /// Claude Code only: there is no `claude` command, just the one inside Claude Desktop.
+    pub bundled: bool,
 }
 
 /// The result — never silent.
@@ -130,6 +133,14 @@ impl Env {
         find_in_dirs(&dirs, names, |p| p.is_file())
     }
 
+    /// The `claude` command, or else the one inside Claude Desktop (`true`).
+    fn claude_code(&self) -> Option<(PathBuf, bool)> {
+        let dirs: Vec<PathBuf> = self.path.iter().cloned().chain(self.extra_dirs()).filter(|d| !(self.windows && is_app_alias_dir(d))).collect();
+        find_in_dirs(&dirs, claude_candidates(self.windows), |p| p.is_file())
+            .map(|p| (p, false))
+            .or_else(|| Some((bundled_claude(&self.claude_desktop_dir()?, self.windows, self.macos)?, true)))
+    }
+
     fn claude_desktop_dir(&self) -> Option<PathBuf> {
         if self.windows {
             return self.msix_claude_dir().or_else(|| self.appdata.as_ref().map(|a| a.join("Claude")));
@@ -166,7 +177,7 @@ impl Env {
     /// The app itself: its command on PATH, or the folder it creates on first launch.
     fn found(&self, app: AiApp) -> bool {
         match app {
-            AiApp::ClaudeCode => self.cli(claude_candidates(self.windows)).is_some(),
+            AiApp::ClaudeCode => self.claude_code().is_some(),
             AiApp::ClaudeDesktop => self.claude_desktop_dir().is_some_and(|d| d.is_dir()),
             AiApp::Copilot => self.cli(copilot_candidates(self.windows)).is_some(),
             AiApp::Vscode => self.home.join(".vscode").is_dir() || self.cli(if self.windows { &["code.cmd"] } else { &["code"] }).is_some(),
@@ -233,8 +244,8 @@ fn plan(app: AiApp, env: &Env, server: &[String]) -> AppPlan {
         Action::Manual { reason: ManualReason::Unreadable, path: shown.clone(), detail }
     } else {
         match app {
-            AiApp::ClaudeCode => match env.cli(claude_candidates(env.windows)) {
-                Some(p) => {
+            AiApp::ClaudeCode => match env.claude_code() {
+                Some((p, _)) => {
                     let mut steps = vec![register_args(server)];
                     if registered == Registered::Different {
                         steps.insert(0, ["mcp", "remove", "--scope", "user", SERVER_NAME].map(String::from).to_vec());
@@ -255,7 +266,8 @@ fn plan(app: AiApp, env: &Env, server: &[String]) -> AppPlan {
             _ => file(),
         }
     };
-    AppPlan { app, found, registered, action, restart: app == AiApp::ClaudeDesktop }
+    let bundled = app == AiApp::ClaudeCode && env.claude_code().is_some_and(|(_, b)| b);
+    AppPlan { app, found, registered, action, restart: app == AiApp::ClaudeDesktop, bundled }
 }
 
 /// Write `text` over `path` through a temp file in the same folder. An existing file is copied aside first and keeps
