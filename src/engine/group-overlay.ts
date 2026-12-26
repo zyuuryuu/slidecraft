@@ -14,6 +14,7 @@ import type { DrawTarget, Box } from "./draw-target";
 import type { Paragraph } from "./slide-schema";
 import type { PlaceholderInfo } from "./template-loader";
 import { normalizeIconName } from "./icon-catalog";
+import { textInsets } from "./text-insets";
 import { paintIcon } from "./diagram-icons";
 
 export interface OverlayIcon { name: string; phIdx: string; x: number; y: number; s: number; color: string; }
@@ -52,17 +53,10 @@ export function splitHeadingIcon(p: Paragraph): { icon: string; paragraph: Parag
 // ── Geometry ──
 
 const EMU_PER_IN = 914400;
-// OOXML <a:bodyPr> defaults when the attribute is absent: lIns/rIns 0.1in, tIns/bIns 0.05in.
-const DEFAULT_INS = { lIns: 91440, tIns: 45720, bIns: 45720 };
 
 function bodyPrOf(shapeXml: string): { anchor: string; lIns: number; tIns: number; bIns: number } {
-  const tag = shapeXml.match(/<a:bodyPr\b[^>]*>/)?.[0] ?? "";
-  const attr = (k: string) => tag.match(new RegExp(`\\s${k}="([^"]*)"`))?.[1];
-  const ins = (k: keyof typeof DEFAULT_INS) => {
-    const v = Number(attr(k));
-    return (attr(k) !== undefined && Number.isFinite(v) ? v : DEFAULT_INS[k]) / EMU_PER_IN;
-  };
-  return { anchor: attr("anchor") ?? "t", lIns: ins("lIns"), tIns: ins("tIns"), bIns: ins("bIns") };
+  const { l, t, b } = textInsets(shapeXml);
+  return { anchor: shapeXml.match(/<a:bodyPr\b[^>]*\sanchor="([^"]*)"/)?.[1] ?? "t", lIns: l, tIns: t, bIns: b };
 }
 
 /** Where a heading icon sits in placeholder `ph`: a square of ~1.1em at the text's left inset, centred

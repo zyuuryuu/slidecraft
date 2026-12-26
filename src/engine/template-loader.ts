@@ -15,6 +15,7 @@ import { preferFieldVariant } from "./field-variant";
 import { hasQuoteText, slideMarker, type SlideMarkerKind } from "./slide-markers";
 import { parseColorRef, resolveColor } from "./ooxml-resolve";
 import { nestedLevelFontSize } from "./nested-level-font";
+import { textInsets, type TextInsets } from "./text-insets";
 import { staticTextFlow, type StaticTextFlow } from "./static-text";
 import { stepBadgeOf, type StepBadge } from "./step-badge";
 import { withoutLineSpacing, parseLevelSpacing, type LevelSpacing } from "./list-indent";
@@ -44,6 +45,7 @@ export interface PlaceholderStyle {
   // step-down fallback — "master の lvl2-4 スタイル継承に任せ、無ければ段階縮小").
   levelFontSizes?: (number | undefined)[];
   levelSpacing?: LevelSpacing[]; // #954: lvl1-4 の字下げと段落間隔（list-indent.ts）
+  insets?: TextInsets; // #966: 枠の縁と文字の間（text-insets.ts）。無ければ OOXML の既定値
 }
 
 export interface PlaceholderInfo {
@@ -354,7 +356,7 @@ function parseMasterStyle(xml: string | undefined, fallback: MasterStyle, theme:
 
 // ── Master placeholder style (for inheritance) ──
 
-interface Geom { x: number; y: number; w: number; h: number; fontSize?: number; fontColor?: string; }
+interface Geom { x: number; y: number; w: number; h: number; fontSize?: number; fontColor?: string; insets?: TextInsets; }
 
 /** The master's geometry + font per placeholder TYPE. A layout placeholder that omits its own xfrm
  *  inherits position/size (and, when it also omits its own font, the size/color) from the master
@@ -375,9 +377,17 @@ function extractMasterPlaceholderGeometry(masterXml: string, theme: Record<strin
       x: emuToInch(off[1]), y: emuToInch(off[2]), w: emuToInch(ext[1]), h: emuToInch(ext[2]),
       fontSize: sz ? parseInt(sz) / 100 : undefined,
       fontColor: extractTextColor(sp, theme),
+      insets: textInsets(sp),
     };
   }
   return out;
+}
+
+/** #966: the insets a layout placeholder of this type inherits. A title takes the master's title; anything that is not
+ *  chrome (subtitle, picture, object) the master's body, as PowerPoint does. */
+function masterInsets(phType: string, masterGeom: Record<string, Geom>): TextInsets | undefined {
+  const parent = phType === "ctrTitle" ? "title" : ["title", "dt", "ftr", "sldNum"].includes(phType) ? phType : "body";
+  return (masterGeom[phType] ?? masterGeom[parent])?.insets;
 }
 
 // ── Extract style from shape XML, merging with master defaults ──
@@ -451,6 +461,7 @@ function extractStyle(sp: string, masterTitle: MasterStyle, masterBody: MasterSt
     bulletChar,
     levelFontSizes,
     levelSpacing: parseLevelSpacing(sp, master.levelSpacing),
+    insets: textInsets(sp, sp.includes("<p:ph") ? masterInsets(phType, masterGeom) : undefined),
   };
 }
 
