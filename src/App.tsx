@@ -3,6 +3,7 @@ import SlidePreview from "./components/SlidePreview";
 import SlideList from "./components/SlideList";
 import GenerateSlideMenu from "./components/GenerateSlideMenu";
 import SlideEditPane from "./components/SlideEditPane";
+import { slideFromForm } from "./engine/md-form";
 import ResizableSplit from "./components/ResizableSplit";
 import Toolbar from "./components/Toolbar";
 import DocTabs from "./components/DocTabs";
@@ -559,7 +560,7 @@ export default function App() {
             storageKey="slidecraft_split_edit"
             initialLeftPct={55}
             left={
-              <SlideEditPane slide={currentSlide} slideKey={activeSlide} md={currentSlideMd ?? ""} view={slideEditView} onViewChange={setSlideEditView} onMdChange={handleSlideMdChange} layout={currentLayout} layoutNames={templateData?.layouts.map((l) => l.name)} resolvedLayout={currentLayoutName} suggestions={layoutSuggestions} onChange={(updated) => handleSlideUpdate(activeSlide, updated)} />
+              <SlideEditPane slide={currentSlide} slideKey={activeSlide} md={currentSlideMd ?? ""} view={slideEditView} onViewChange={setSlideEditView} onMdChange={handleSlideMdChange} onAutoFormChange={(md) => { const next = currentSlide && slideFromForm(currentSlide, currentLayoutName, md, catalog); if (next) handleSlideUpdate(activeSlide, next, "coalesce"); }} layout={currentLayout} layoutNames={templateData?.layouts.map((l) => l.name)} resolvedLayout={currentLayoutName} suggestions={layoutSuggestions} onChange={(updated) => handleSlideUpdate(activeSlide, updated)} />
             }
             right={
               <>

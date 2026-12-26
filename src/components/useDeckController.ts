@@ -53,7 +53,7 @@ export function useDeckController() {
   const [showLlmAssist, setShowLlmAssist] = useState(false);
   const [showAiPanel, setShowAiPanel] = useState(false);
   // Edit-mode center pane: structured form vs raw per-slide Markdown.
-  const [slideEditView, setSlideEditView] = useState<"form" | "markdown">("form");
+  const [slideEditView, setSlideEditView] = useState<"form" | "markdown" | "auto">("form");
   // Observe-only lock (App writes this from collab.status each render). Every mutation handler/effect
   // below reads `.current`; a useRef so the linter knows it's stable (no deps churn).
   const editLockedRef = useRef(false);

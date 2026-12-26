@@ -5,10 +5,12 @@
 import { useState, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { notationOffset, type NotationUse } from "../engine/slide-notations";
+import MdAutoForm from "./MdAutoForm";
 import SlideEditor from "./SlideEditor";
 import SlideMarkdownEditor from "./SlideMarkdownEditor";
 
-export type SlideEditView = "form" | "markdown";
+/** "auto" = the form generated from the Markdown itself (prototype). */
+export type SlideEditView = "form" | "markdown" | "auto";
 
 interface SlideEditPaneProps extends Omit<ComponentProps<typeof SlideEditor>, "slide" | "onEditMarkdown"> {
   /** undefined = no slide selected. */
@@ -20,9 +22,11 @@ interface SlideEditPaneProps extends Omit<ComponentProps<typeof SlideEditor>, "s
   view: SlideEditView;
   onViewChange: (view: SlideEditView) => void;
   onMdChange: (md: string) => void;
+  /** An edit of the generated form (keeps an auto-picked layout auto). */
+  onAutoFormChange: (md: string) => void;
 }
 
-export default function SlideEditPane({ slide, slideKey, md, view, onViewChange, onMdChange, ...form }: SlideEditPaneProps) {
+export default function SlideEditPane({ slide, slideKey, md, view, onViewChange, onMdChange, onAutoFormChange, ...form }: SlideEditPaneProps) {
   const { t } = useTranslation();
   // Where the Markdown editor puts its caret when it opens; cleared once placed, so only the button jumps.
   const [caret, setCaret] = useState<number | null>(null);
@@ -31,8 +35,9 @@ export default function SlideEditPane({ slide, slideKey, md, view, onViewChange,
     setCaret(notationOffset(slide, md, use));
     onViewChange("markdown");
   };
-  const tab = (v: SlideEditView, label: string) => (
+  const tab = (v: SlideEditView, label: string, title?: string) => (
     <button
+      title={title}
       onClick={() => onViewChange(v)}
       className={`px-2 py-0.5 rounded text-[11px] ${view === v ? "bg-accent text-on-accent" : "bg-field text-muted hover:text-fg"}`}
     >
@@ -49,6 +54,7 @@ export default function SlideEditPane({ slide, slideKey, md, view, onViewChange,
         <div className="flex items-center gap-0.5">
           {tab("form", t("app.viewForm"))}
           {tab("markdown", t("app.viewMarkdown"))}
+          {tab("auto", t("app.viewAutoForm"), t("app.viewAutoFormTitle"))}
         </div>
       </div>
       <div className="flex-1 min-h-0 bg-canvas">
@@ -58,6 +64,8 @@ export default function SlideEditPane({ slide, slideKey, md, view, onViewChange,
           </div>
         ) : view === "markdown" ? (
           <SlideMarkdownEditor key={slideKey} md={md} onChange={onMdChange} caret={caret} onCaretPlaced={() => setCaret(null)} />
+        ) : view === "auto" ? (
+          <MdAutoForm key={slideKey} md={md} onChange={onAutoFormChange} autoLayout={slide.layout === "auto" ? form.resolvedLayout : undefined} />
         ) : (
           <SlideEditor key={slideKey} slide={slide} onEditMarkdown={editMarkdown} {...form} />
         )}
