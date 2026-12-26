@@ -36,15 +36,12 @@ const sign = (file, version, key = "good", sig = `${file}.sig`) => {
   if (sig !== `${file}.sig`) { copyFileSync(join(out, `${file}.sig`), join(out, sig)); rmSync(join(out, `${file}.sig`)); }
 };
 if (win) {
-  build("0.6.1", "nsis,msi");
-  collect("nsis", ".exe", "old.exe"); collect("msi", ".msi", "old.msi");
-  appendFileSync(node, "TRIAL-NEW-NODE"); // so "was node.exe replaced?" can be told from its hash
-  build("0.6.2", "nsis,msi");
-  collect("nsis", ".exe", "new.exe"); collect("msi", ".msi", "new.msi");
-  build("0.6.2", "nsis", "../trial/keep-running-node.nsh");
-  collect("nsis", ".exe", "new-rename.exe");
-  sign("new.exe", "0.6.2", "other", "new.exe.otherkey.sig");
-  for (const f of ["new.exe", "new.msi", "new-rename.exe"]) sign(f, "0.6.2");
+  // #1038: two builds with the fixed hooks; each has its own node.exe so its hash tells which one is installed.
+  for (const v of ["0.6.2", "0.6.3"]) {
+    appendFileSync(node, `TRIAL-NODE-${v}`);
+    build(v, "nsis");
+    collect("nsis", ".exe", `fix-${v}.exe`);
+  }
 } else {
   build("0.6.1", "appimage"); collect("appimage", ".AppImage", "old.AppImage");
   build("0.6.2", "appimage"); collect("appimage", ".AppImage", "new.AppImage");
