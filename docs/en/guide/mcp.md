@@ -106,6 +106,27 @@ Below are examples for registering by hand (**packaged version (A, recommended)*
 claude mcp add slidecraft -- slidecraft-mcp
 ```
 
+::: details If the `claude` command is not found (you use only the Claude Code in the desktop app)
+On a PC that has only the Claude Code included in the Claude desktop app, `claude` may not work in a terminal. Register in one of these ways.
+
+- **Edit the config file** — quit Claude, make a copy of `.claude.json` in your user folder (Windows: `%USERPROFILE%\.claude.json`; macOS and Linux: `~/.claude.json`), and add `slidecraft` to the outermost `mcpServers`. The file holds other settings too, so keep them and add only this one item. If there is no `mcpServers`, create it at the outermost level like this.
+
+```json
+{
+  "mcpServers": {
+    "slidecraft": {
+      "type": "stdio",
+      "command": "slidecraft-mcp"
+    }
+  }
+}
+```
+
+- **Install the `claude` command** — follow the [official Claude Code steps](https://code.claude.com/docs/en/quickstart) to install the CLI, then run the line above in a newly opened terminal.
+
+To make the registration apply in every folder, as the config file does, use `claude mcp add --scope user slidecraft -- slidecraft-mcp`. It takes effect in new sessions.
+:::
+
 ### Claude Desktop / Cursor (Grok Build)
 
 **Claude Desktop** can also be set up with the `.mcpb` file in the release Assets (macOS: `slidecraft-darwin-arm64.mcpb`, Windows: `slidecraft-win32-x64.mcpb`). Add it under **Settings → Extensions** in Claude Desktop, or drag it onto the settings screen. No JSON editing is needed, and Node is included. **Not connecting?** in the GUI also offers the download. For Cursor, or a release without the `.mcpb`, register the JSON below.

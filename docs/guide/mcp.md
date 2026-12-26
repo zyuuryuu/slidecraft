@@ -105,6 +105,27 @@ node dist/mcp/cli.js     # stdio で MCP サーバとして待機（通常はエ
 claude mcp add slidecraft -- slidecraft-mcp
 ```
 
+::: details `claude` コマンドが見つからないとき（デスクトップアプリの Claude Code だけを使っている場合）
+Claude のデスクトップアプリに入っている Claude Code だけを使っている PC では、ターミナルで `claude` が使えないことがあります。次のどちらかで登録してください。
+
+- **設定ファイルに書く** — Claude を終了し、ユーザーフォルダの `.claude.json`（Windows は `%USERPROFILE%\.claude.json`、macOS と Linux は `~/.claude.json`）の控えを取ってから、一番外側の `mcpServers` に `slidecraft` を足します。ファイルにはほかの設定も入っているので、消さずに 1 項目だけ足してください。`mcpServers` が無ければ、次の形で一番外側に作ります。
+
+```json
+{
+  "mcpServers": {
+    "slidecraft": {
+      "type": "stdio",
+      "command": "slidecraft-mcp"
+    }
+  }
+}
+```
+
+- **`claude` コマンドを入れる** — [Claude Code の公式の手順](https://code.claude.com/docs/en/quickstart)で CLI を入れ、新しく開いたターミナルで上の 1 行を実行します。
+
+コマンドで登録するとき、設定ファイルと同じくすべてのフォルダで使えるようにするには `claude mcp add --scope user slidecraft -- slidecraft-mcp` とします。登録した後は、新しいセッションから使えます。
+:::
+
 ### Claude Desktop / Cursor（Grok Build）
 
 **Claude Desktop** は、リリースの Assets にある `.mcpb`（macOS: `slidecraft-darwin-arm64.mcpb`、Windows: `slidecraft-win32-x64.mcpb`）を、Claude Desktop の **設定 → 拡張機能** から入れると導入できます（設定画面へのドラッグでも可・JSON 編集不要・Node 同梱）。GUI の「つながらないとき」からもダウンロードできます。`.mcpb` が無い版や Cursor では、次の JSON を登録します。
