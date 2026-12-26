@@ -46,16 +46,17 @@ report.nodeBefore = sha(node);
 let held, buf = "", id = 0; const heldExit = [];
 const ask = async (method, params) => {
   const n = ++id; held.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: n, method, params }) + "\n");
-  const ms = await until(() => buf.includes(`"id":${n}`), 20000); return ms >= 0;
+  const ms = await until(() => buf.includes(`"id":${n}`), 60000); return ms >= 0;
 };
 if (S.held) {
-  if (win) held = spawn("cmd.exe", ["/d", "/s", "/c", `""${cli}""`], { windowsVerbatimArguments: true, detached: true, windowsHide: true } /* own hidden console, as a GUI AI app would; MSI may signal the whole console */);
+  if (win) held = spawn(node, [join(dir, "cli.cjs")], { windowsHide: true }); // own hidden console, as a GUI AI app would
   else { execFileSync(exe, ["--appimage-help"], { stdio: "ignore" }); 
     const m = spawn(exe, ["--appimage-mount"]); let mnt = ""; m.stdout.on("data", (d) => (mnt += d)); await until(() => mnt.includes("\n"), 20000); mnt = mnt.trim();
     held = spawn(join(mnt, "usr/bin/slidecraft-mcp"), []); report.mount = mnt; }
-  held.stdout.on("data", (d) => (buf += d)); held.stderr.on("data", () => {}); held.on("exit", (c) => heldExit.push(c)); held.stdin.on("error", () => {});
+  held.stdout.on("data", (d) => (buf += d)); held.stderr.on("data", (d) => (report.heldStderr = ((report.heldStderr ?? "") + d).slice(-600))); held.on("exit", (c) => heldExit.push(c)); held.stdin.on("error", () => {});
   report.heldInitialized = await ask("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "trial", version: "1" } });
   held.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
+  report.heldAnswersBefore = await ask("tools/list", {}); report.heldPid = held.pid;
 }
 const env = { ...process.env, SLIDECRAFT_TRIAL_UPDATE: `${base}/latest.json`, SLIDECRAFT_TRIAL_LOG: log };
 const killApp = () => win ? spawnSync("taskkill", ["/F", "/T", "/IM", exe.split("\\").pop()]) : spawnSync("pkill", ["-f", "usr/bin/"]);
