@@ -89,6 +89,7 @@
 - 表の文字が、プレビュー・HTML・PDF・PNG・AI の確認用画像でテンプレートの書体になっていなかったのを直しました。PowerPoint の出力は変わりません（[#969](https://github.com/zyuuryuu/slidecraft/issues/969)）。
 - 表・図・画像だけのスライドで、結論の枠が無いテンプレートだと `Takeaway:` の行が消えていたのを直しました。図表の上に太字の 1 行として出し、重ならないように図表の枠をその分だけ縮めます（[#973](https://github.com/zyuuryuu/slidecraft/issues/973)）。
 - Before/After のラベル・出典の行・画像の説明文が、プレビュー・HTML・PDF・PNG・AI の確認用画像でテンプレートの書体になっていなかったのを直しました。あわせて、出典の行の文字色を、最初の枠（Before/After では見出しの白）ではなく、すぐ上の枠に合わせました。白地に白で読めないことがありました（[#976](https://github.com/zyuuryuu/slidecraft/issues/976)）。
+- 会社のテンプレートに入っている固定の文字（右下の「Confidential」など）が、プレビュー・HTML・PDF・PNG・AI の確認用画像で途中から欠けることがあったのを直しました。枠に入りきらない文字も PowerPoint と同じように切らずに出し、テンプレートで決めた書体で描きます。PowerPoint の出力は変わりません（[#987](https://github.com/zyuuryuu/slidecraft/issues/987)）。
 - 長い文の行が混ざった表が、枠に収まる文字の量でも下へはみ出し、出典の行に重なることがあったのを直しました。長い行に必要な高さを先に取り、残りを短い行に配ります（[#956](https://github.com/zyuuryuu/slidecraft/issues/956)）。
 - 画像を 2×2 に並べたとき、上の段の説明文が下の段の画像に隠れていたのを直しました。隠れる場合だけ、画像を枠の中で少し縮めて説明文の場所を空けます（[#955](https://github.com/zyuuryuu/slidecraft/issues/955)）。
 - 本文の横などの狭い枠に置いた円グラフの凡例と割合の文字が、約 4pt まで縮んでいたのを直しました。枠に合わせて凡例を円の下か右に組み直し、文字を読める大きさに保ちます（[#957](https://github.com/zyuuryuu/slidecraft/issues/957)）。
