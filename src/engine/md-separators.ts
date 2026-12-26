@@ -4,6 +4,24 @@
  * and the `<!-- before -->` / `<!-- after -->` pair). Split from md-slide-parser.ts for R1. Pure string
  * utilities, no imports.
  */
+// ── The slide separator (`---`) ──
+
+/** The line that ends a slide, when it is outside a ``` fence. The ONE judgment (R8) for the splitter
+ *  (md-parser) and the two writers that must not produce it by accident (keepDashLines, notes-escape). */
+export const isSlideSeparator = (line: string): boolean => line.trim() === "---";
+
+/** #998: a slide's written lines → the same lines with every accidental separator kept as text. A slide's own
+ *  Markdown never holds a separator, so a `---` outside ``` here is always a line somebody typed. It is written
+ *  as `>---`, which the reader has always taken as the plain text `---` (a `>` with no space is never the
+ *  subtitle), so the reading rules stay as they were. Speaker notes have their own form (notes-escape). */
+export function keepDashLines(md: string): string {
+  let inFence = false;
+  return md.split("\n").map((line) => {
+    if (line.trim().startsWith("```")) inFence = !inFence;
+    return !inFence && isSlideSeparator(line) ? ">---" : line;
+  }).join("\n");
+}
+
 // ── Detect separator type in lines ──
 
 export type SeparatorType = "col" | "kpi" | "step" | "card" | "compare" | "beforeAfter";
