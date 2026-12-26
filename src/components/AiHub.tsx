@@ -47,6 +47,8 @@ export interface AiHubProps {
   /** The host lists (App reads them once — the thumbnail list shares the memos). */
   lists: AiHostLists;
   onJump: (index: number) => void;
+  /** #1012: share the tab in front with the AI (given only when it can be). */
+  onShareDoc?: () => void;
   /** Something asked for one of the two sections (ReviewBar「✨直す」→ in-app AI, a memo badge → AI app). */
   request?: AiHubRequest;
   /** The in-app AI (AiPanel). */
@@ -75,7 +77,7 @@ function useConnectedMoment(collab: AiHubProps["collab"], drawerOpen: boolean, o
 }
 
 export default function AiHub(props: AiHubProps) {
-  const { open, onClose, onConnected, collab, follow, pendingApprovals, hostDocId, hasDeck, activeSlide, selected, lists, onJump, request, inApp, children } = props;
+  const { open, onClose, onConnected, collab, follow, pendingApprovals, hostDocId, hasDeck, activeSlide, selected, lists, onJump, onShareDoc, request, inApp, children } = props;
   const { t } = useTranslation();
   const face = hubFace({ available: collab.available, aiConnected: !!collab.aiActive, everAllowed: (collab.grants?.length ?? 0) > 0, changes: lists.changes });
   const locked = collabEditLocked({ status: collab.status, aiActive: !!collab.aiActive });
@@ -134,7 +136,7 @@ export default function AiHub(props: AiHubProps) {
                 <div className="space-y-5">
                   {lists.error && <p role="alert" className="text-[11px] text-amber-300/80">{t("aiHub.listError", { reason: lists.error })}</p>}
                   {face === "changes" && <AiChangeList lists={lists} followAi={follow.enabled} onFollowAiChange={follow.setEnabled} onJump={onJump} />}
-                  <AiAppAsks lists={lists} hostDocId={hostDocId} activeSlide={activeSlide} selected={selected} compact={face === "changes"} />
+                  <AiAppAsks lists={lists} hostDocId={hostDocId} activeSlide={activeSlide} selected={selected} compact={face === "changes"} collaborating={locked} onShare={onShareDoc} />
                 </div>
               )}
             </CollabPanel>

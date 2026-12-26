@@ -4,7 +4,7 @@
  * - `locked`: the ACTIVE tab's edit lock (collab-lock.ts docLocked) — App syncs it into editLockedRef and uses it
  *   for every disable / gate, so a local tab (opened file, new deck from the draft) is editable while collaborating.
  * - Re-points the projection (the host deck → GUI mirror) whenever the active tab CHANGES (switch, open, new tab,
- *   close): a local tab pauses it (never clobbered by a host deck), a host tab mirrors its doc. The first render is
+ *   close) or its document starts / ends being shared (#1012): a local tab pauses it (never clobbered by a host deck), a host tab mirrors its doc. The first render is
  *   left alone so the projection's initial adopt (an empty GUI taking the AI's first doc) still works.
  * - `onHostDeckApplied`: when that adopt lands a host doc in a tab that mirrors none, link the tab to it — otherwise
  *   it would show the host doc yet be unlocked (a local write to the host doc, against ADR-0033).
@@ -19,6 +19,8 @@ import type { DocState } from "./useDocumentStore";
 export interface CollabTabsArgs {
   collaborating: boolean;
   seedPending: boolean;
+  /** #1012: the tab being handed to the AI right now (useCollabSharing). */
+  sharingId?: string;
   docs: DocState[];
   activeId: string;
   closeDoc: (id: string) => void;
@@ -40,16 +42,17 @@ export interface CollabTabs {
   activeHostDocId: string | undefined;
 }
 
-export function useCollabTabs({ collaborating, seedPending, docs, activeId, closeDoc, linkHostDoc, setActiveHostDoc, notify, activeSlide, selected, reportFocus }: CollabTabsArgs): CollabTabs {
+export function useCollabTabs({ collaborating, seedPending, sharingId, docs, activeId, closeDoc, linkHostDoc, setActiveHostDoc, notify, activeSlide, selected, reportFocus }: CollabTabsArgs): CollabTabs {
   const active = docs.find((d) => d.id === activeId);
-  const state = { collaborating, seedPending };
+  const state = { collaborating, seedPending, sharingId };
   const locked = docLocked(state, active, true);
   const activeHostDocId = active?.hostDocId;
 
-  const prevActiveRef = useRef(activeId);
+  const prevActiveRef = useRef({ activeId, activeHostDocId });
   useEffect(() => {
-    if (prevActiveRef.current === activeId) return;
-    prevActiveRef.current = activeId;
+    const prev = prevActiveRef.current;
+    if (prev.activeId === activeId && prev.activeHostDocId === activeHostDocId) return;
+    prevActiveRef.current = { activeId, activeHostDocId };
     setActiveHostDoc(activeHostDocId ?? null);
   }, [activeId, activeHostDocId, setActiveHostDoc]);
 
@@ -62,9 +65,9 @@ export function useCollabTabs({ collaborating, seedPending, docs, activeId, clos
 
   const handleCloseDoc = useCallback((id: string) => {
     const d = docs.find((x) => x.id === id);
-    if (docLocked({ collaborating, seedPending }, d, id === activeId)) notify(i18n.t("collab.hostTabCloseBlocked"));
+    if (docLocked({ collaborating, seedPending, sharingId }, d, id === activeId)) notify(i18n.t("collab.hostTabCloseBlocked"));
     else closeDoc(id);
-  }, [docs, activeId, collaborating, seedPending, closeDoc, notify]);
+  }, [docs, activeId, collaborating, seedPending, sharingId, closeDoc, notify]);
 
   const guardAccept = useCallback(
     (accept: () => void) => (locked ? () => notify(i18n.t("collab.acceptBlocked")) : accept),

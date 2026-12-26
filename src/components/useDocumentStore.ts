@@ -61,6 +61,7 @@ type Action =
   | { type: "patchActiveFn"; fn: (d: DocState) => Partial<DocState> }
   | { type: "patchDoc"; id: string; patch: Partial<DocState> } // patch a SPECIFIC doc (race-free, e.g. link hostDocId)
   | { type: "patchHostDoc"; hostDocId: string; patch: Partial<DocState> } // #616: the tab(s) mirroring a host doc
+  | { type: "releaseHostDoc"; hostDocId: string; content?: { deck: DeckIR; template: TemplateData; templateName: string } } // #1012: no longer shared
   | { type: "newDoc"; doc: DocState; activate: boolean }
   | { type: "switchDoc"; id: string }
   | { type: "closeDoc"; id: string };
@@ -104,6 +105,18 @@ export function documentReducer(s: Store, a: Action): Store {
       return { ...s, docs: s.docs.map((d) => (d.id === a.id ? { ...d, ...a.patch } : d)) };
     case "patchHostDoc":
       return s.docs.some((d) => d.hostDocId === a.hostDocId) ? { ...s, docs: s.docs.map((d) => (d.hostDocId === a.hostDocId ? { ...d, ...a.patch } : d)) } : s;
+    case "releaseHostDoc": {
+      // The tab goes on as a local document with the host's final content (an AI change this tab had not shown yet
+      // becomes one undo step). Without content (the host is gone) it keeps what it shows.
+      const release = (d: DocState): DocState => {
+        const c = a.content;
+        if (!c) return { ...d, hostDocId: undefined };
+        const same = JSON.stringify(c.deck) === JSON.stringify(d.history.present);
+        const history = same ? d.history : historyReducer(d.history, { type: "set", next: c.deck, mode: "commit", ts: 0, coalesceMs: 0 });
+        return { ...d, history, templateData: c.template, templateName: c.templateName, hostDocId: undefined };
+      };
+      return s.docs.some((d) => d.hostDocId === a.hostDocId) ? { ...s, docs: s.docs.map((d) => (d.hostDocId === a.hostDocId ? release(d) : d)) } : s;
+    }
     case "newDoc": {
       const docs = [...s.docs, a.doc];
       return { docs, activeId: a.activate ? a.doc.id : s.activeId };
@@ -210,6 +223,11 @@ export function useDocumentStore(initialDoc: Partial<DocState> = {}) {
     (hostDocId: string, templateData: TemplateData, templateName: string) => dispatch({ type: "patchHostDoc", hostDocId, patch: { templateData, templateName } }),
     [],
   );
+  /** #1012 collab: a host doc is no longer shared → its tab becomes a local document (with the host's final content). */
+  const releaseHostDoc = useCallback(
+    (hostDocId: string, content?: { deck: DeckIR; template: TemplateData; templateName: string }) => dispatch({ type: "releaseHostDoc", hostDocId, content }),
+    [],
+  );
 
   return {
     // active-document flat API (names match the old useDeckController state exactly)
@@ -240,5 +258,6 @@ export function useDocumentStore(initialDoc: Partial<DocState> = {}) {
     closeDoc,
     linkHostDoc,
     setHostDocTemplate,
+    releaseHostDoc,
   };
 }

@@ -11,6 +11,7 @@
 import { randomUUID } from "crypto";
 import type { DeckIR, SlideIR } from "../engine/slide-schema";
 import { slideTitle } from "../engine/md-serializer";
+import type { Actor } from "./host-connections";
 
 export type ChangeKind = "edit" | "insert" | "delete" | "move" | "replace";
 export type ChangeStatus = "applied" | "reverted" | "changed-later";
@@ -28,6 +29,8 @@ interface ChangeRecord {
   after: DeckIR;
   /** edit: 変更前後の組。insert: 足した 1 枚（after 側）。delete: 消した 1 枚（before 側）。move: 動かした 1 枚。 */
   pairs: Array<{ before?: SlideIR; after?: SlideIR }>;
+  /** #1011: どの AI アプリ（のどの会話）が変えたか。分からなければ無い。 */
+  by?: Actor;
   /** move と replace は今の deck から戻ったかを判定できないので、戻したときに立てる。 */
   reverted: boolean;
 }
@@ -42,9 +45,19 @@ export interface ChangeView {
   slides: Array<{ index: number | null; title: string }>;
   status: ChangeStatus;
   canRevert: boolean;
+  /** #1011: 変えた AI アプリの名前と、同じアプリの会話を見分ける番号。接続の内部の id は出さない。 */
+  by?: ActorView;
 }
 
-const BATCH_GAP_MS = 120_000; // 「AI の 1 回の作業」＝人の変更をはさまず、2 分以内に続いた AI の変更
+export type ActorView = Pick<Actor, "name" | "seq">;
+/** #1011: その文書に最後に触れた AI。mark は触れるたびに変わる印（GUI が「見ていない間に変わった」を判定する）。 */
+export interface LastAi {
+  by?: ActorView;
+  mark: string;
+}
+const viewOf = (a: Actor | undefined): { by?: ActorView } => (a ? { by: { name: a.name, seq: a.seq } } : {});
+
+const BATCH_GAP_MS = 120_000; // 「AI の 1 回の作業」＝人の変更をはさまず、2 分以内に続いた、同じ AI の変更
 const MAX_PER_DOC = 200;
 const titleOf = (s: SlideIR | undefined): string => (s ? slideTitle(s) ?? "" : "");
 const STRUCT: Record<string, ChangeKind> = { insert_slide: "insert", duplicate_slide: "insert", delete_slide: "delete", move_slide: "move" };
@@ -146,23 +159,35 @@ export class ChangeLog {
   private byDoc = new Map<string, ChangeRecord[]>();
   /** 文書ごとの、最後に人（GUI）が変更した時刻。まとまりの区切りに使う。 */
   private lastHuman = new Map<string, number>();
+  private last = new Map<string, LastAi>();
 
   /** 確定した変更を 1 件記録する（host.ts の onMutated）。人の変更は一覧に出さず、まとまりの区切りとしてだけ覚える。 */
-  record(docId: string, origin: "ai" | "gui", tool: string, before: DeckIR | null, after: DeckIR | null, changed: number[] | undefined, now: number = Date.now()): ChangeRecord {
+  record(docId: string, origin: "ai" | "gui", tool: string, before: DeckIR | null, after: DeckIR | null, changed: number[] | undefined, now: number = Date.now(), by?: Actor): ChangeRecord {
     const list = this.byDoc.get(docId) ?? [];
     if (origin === "gui") this.lastHuman.set(docId, now);
-    const prev = list[list.length - 1];
+    // 2 つの AI が同じ文書を交互に変えても、まとまりは AI ごと（「この作業をまとめて戻す」が別の AI の分を巻き込まない・#1011）。
+    const prev = list.findLast((r) => r.by?.id === by?.id);
     const human = this.lastHuman.get(docId) ?? -Infinity;
     const sameBatch = origin === "ai" && prev && now - prev.at < BATCH_GAP_MS && human <= prev.at;
     const b = before ?? { slides: [] };
     const a = after ?? { slides: [] };
-    const rec: ChangeRecord = { changeId: randomUUID(), batchId: sameBatch ? prev.batchId : randomUUID(), docId, tool, at: now, before: b, after: a, reverted: false, ...classify(tool, b, a, changed) };
+    const rec: ChangeRecord = { changeId: randomUUID(), batchId: sameBatch ? prev.batchId : randomUUID(), docId, tool, at: now, before: b, after: a, by, reverted: false, ...classify(tool, b, a, changed) };
     if (origin === "ai") {
       list.push(rec);
       if (list.length > MAX_PER_DOC) list.splice(0, list.length - MAX_PER_DOC);
       this.byDoc.set(docId, list);
+      this.last.set(docId, { ...viewOf(by), mark: rec.changeId });
     }
     return rec;
+  }
+
+  /** AI が文書を作った（変更の一覧には出ないが、タブに「どの AI の資料か」を出す）。 */
+  opened(docId: string, by: Actor | undefined): void {
+    this.last.set(docId, { ...viewOf(by), mark: "opened" });
+  }
+
+  lastAi(docId: string): LastAi | undefined {
+    return this.last.get(docId);
   }
 
   list(docId: string, current: DeckIR | null): ChangeView[] {
@@ -176,7 +201,7 @@ export class ChangeLog {
         return { index: at >= 0 ? at : null, title: titleOf(s) };
       });
       const canRevert = status === "applied" && current !== null && revertOne(r, current).ok;
-      return { changeId: r.changeId, batchId: r.batchId, tool: r.tool, kind: r.kind, at: new Date(r.at).toISOString(), slides, status, canRevert };
+      return { changeId: r.changeId, batchId: r.batchId, tool: r.tool, kind: r.kind, at: new Date(r.at).toISOString(), slides, status, canRevert, ...viewOf(r.by) };
     });
   }
 
@@ -226,6 +251,7 @@ export class ChangeLog {
   dropDoc(docId: string): void {
     this.byDoc.delete(docId);
     this.lastHuman.delete(docId);
+    this.last.delete(docId);
   }
 
   private find(changeId: string): ChangeRecord | undefined {

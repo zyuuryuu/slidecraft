@@ -19,6 +19,7 @@ import type { FocusStore } from "./host-focus";
 import { reshareSlides } from "../engine/slide-sharing";
 import type { MemoStore } from "./host-memos";
 import type { ChangeLog } from "./host-changes";
+import { GuardError } from "./guard-errors";
 
 export interface DocEntry {
   docId: string;
@@ -170,6 +171,21 @@ export function closeDocument(host: HostContext, docId: string, force: boolean |
   return { ok: true as const, closed: true as const };
 }
 
+/** #1009 (ADR-0047 D2): THE document of a call that names none — the connection's own selection, else the only document
+ *  this caller can see. With two or more an AI's call is REFUSED and told which ones are open: guessing (e.g. "the one the
+ *  human looks at") let an AI working on deck A overwrite deck B. Every tool that takes an optional docId asks this. Once the
+ *  human has taken a doc back (#1012), "the only one left" may be another AI's deck, so it is not assumed either. */
+export function defaultDocId(host: HostContext, extra: unknown): string {
+  const active = host.active(extra);
+  if (active) return active;
+  const docs = host.registry.list({ sharedOnly: host.sharedOnly });
+  if (docs.length === 1 && !(host.sharedOnly && host.registry.anyEnded)) return docs[0].docId;
+  if (docs.length === 0 && host.sharedOnly) throw new GuardError("AI と共有している資料がありません。new_project か use_template で新しく作るか、SlideCraft で資料を開いて「✨ AI」の「この資料を AI と共有する」を押してもらってください。", "document-not-selected");
+  if (!host.sharedOnly || docs.length === 0) throw new GuardError("ドキュメントが選択されていません（select_document か docId を指定してください）。", "document-not-selected");
+  const shown = docs.slice(0, 10).map((d) => `${d.docId}「${d.title}」`).join("、");
+  throw new GuardError(`資料が ${docs.length} 件開いています。どれを対象にするか docId で指定してください（自分で作った資料なら new_project などの返り値の docId・利用者が見ている資料なら get_user_focus）: ${shown}${docs.length > 10 ? " ほか" : ""}`, "document-not-selected");
+}
+
 /** One list_documents row. `templateRev` (#616) is ADDITIVE. */
 export interface DocListing {
   docId: string;
@@ -184,6 +200,8 @@ export interface DocListing {
 /** A live map of docId → DocEntry. Holds NO transport/connection state (that lives in host.ts). */
 export class DocRegistry {
   private docs = new Map<string, DocEntry>();
+  /** #1012: docs the human stopped sharing in this launch — an AI still naming one is told so (get). */
+  private readonly ended = new Set<string>();
 
   /** Mint a new entry around an already-loaded Session (its deck seeds the history). */
   create(session: Session, title: string, shared: boolean): DocEntry {
@@ -199,12 +217,23 @@ export class DocRegistry {
   /** Never-silent: a closed/unknown doc throws rather than returning a fake-empty deck. */
   get(docId: string): DocEntry {
     const e = this.docs.get(docId);
+    if (!e && this.ended.has(docId)) throw new GuardError("利用者がこの資料の共有を終えました。この資料はもう読み書きできません（それまでの変更は利用者の手元に残っています）。続けるには、SlideCraft で資料を開いて「✨ AI」の「この資料を AI と共有する」を押してもらってください（docId は新しくなります）。", "document-not-shared");
     if (!e) throw new Error(`ドキュメントが見つかりません（閉じられた可能性）: ${docId}`);
     return e;
   }
 
   remove(docId: string): void {
     if (!this.docs.delete(docId)) throw new Error(`ドキュメントが見つかりません: ${docId}`);
+  }
+
+  /** #1012: the human takes the doc back — it leaves the host, and naming it answers `document-not-shared`. */
+  endSharing(docId: string): void {
+    this.remove(docId);
+    this.ended.add(docId);
+  }
+
+  get anyEnded(): boolean {
+    return this.ended.size > 0;
   }
 
   get size(): number {

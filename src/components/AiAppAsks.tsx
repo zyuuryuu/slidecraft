@@ -33,19 +33,23 @@ function CopyAsk({ text }: { text: string }) {
   );
 }
 
-export default function AiAppAsks({ lists, hostDocId, activeSlide, selected, compact }: {
+export default function AiAppAsks({ lists, hostDocId, activeSlide, selected, compact, collaborating, onShare }: {
   lists: AiHostLists;
   hostDocId: string | undefined;
   activeSlide: number;
   selected: ReadonlySet<number>;
   /** 変更の一覧が主役のとき: 頼み方は畳み、選択とメモだけを短く出す。 */
   compact?: boolean;
+  /** AI が動いている（協働中）。 */
+  collaborating?: boolean;
+  /** #1012: 手元の資料を AI と共有する（共有できるときだけ渡る）。 */
+  onShare?: () => void;
 }) {
   const { t } = useTranslation();
   const [memo, setMemo] = useState("");
   // Foldable only while the change list leads (compact); otherwise the asks ARE the content.
   const [asksOpen, setAsksOpen] = useState(false);
-  const focus = focusLine({ hostDocId, activeSlide, selected });
+  const focus = focusLine({ hostDocId, activeSlide, selected, collaborating });
   const open = lists.memos.filter((m) => m.status === "open");
   const resolved = lists.memos.filter((m) => m.status === "resolved");
   const add = async () => {
@@ -71,6 +75,11 @@ export default function AiAppAsks({ lists, hostDocId, activeSlide, selected, com
       </div>
 
       <p data-testid="ai-focus-line" className="text-[11px] text-muted leading-relaxed">{t(focus.key, { num: focus.num, count: focus.count })}</p>
+      {onShare && (
+        <button data-testid="ai-share-doc" onClick={onShare} className="px-3 py-1.5 rounded text-xs bg-accent hover:bg-accent-hi text-on-accent">
+          {t("aiHub.shareDoc")}
+        </button>
+      )}
 
       {hostDocId && (
         <div className="space-y-1.5">

@@ -15,6 +15,8 @@ import { memoBadges } from "./components/ai-hub-view";
 import CollabApprovalDialog from "./components/CollabApprovalDialog";
 import { collabEditLocked } from "./components/collab-lock";
 import { useCollabTabs } from "./components/useCollabTabs";
+import { useCollabSharing } from "./components/useCollabSharing";
+import { useTabAi } from "./components/useTabAi";
 import InitializeModal from "./components/InitializeModal";
 import RefineProposal from "./components/RefineProposal";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
@@ -68,7 +70,7 @@ export default function App() {
     handleGenerateToc, handleRegenerateStaticToc,
     diagnostics, handleFixIssue, handleVisualizeSlide, currentSlideMd, currentSlideFields, currentSlideData,
     handleSlideMdChange, currentSlide, currentLayoutName, currentLayout, layoutSuggestions, handleCursorLine, handleSlideClick,
-    catalog, setDeck, docs, activeId, openDoc, switchDoc, closeDoc, linkHostDoc, setHostDocTemplate, editLockedRef, collabRef,
+    catalog, setDeck, docs, activeId, openDoc, switchDoc, closeDoc, linkHostDoc, setHostDocTemplate, releaseHostDoc, flushHostEdits, editLockedRef, collabRef,
   } = useDeckController();
   const { t } = useTranslation();
   // 表示用の materialize 済み deck（#275）: 左サムネイル一覧（SlideList）と右プレビュー（SlidePreview）
@@ -243,6 +245,7 @@ export default function App() {
     },
     deck, templateData, templateName, masters, getMasterBytes, // seeded (deck + master registry) when an allowed AI arrives (#727)
     onSeedDoc: (docId) => linkHostDoc(activeId, docId), // the tab active at that moment mirrors the seed's host doc
+    onHostDocEnded: releaseHostDoc, // #1012: no longer shared → the tab goes on as a local document
     applyHostTemplate: setHostDocTemplate, // #616: an AI template swap reaches the tab mirroring that host doc
     // Mode (b): an AI-created deck opens as a BACKGROUND tab (no view switch). Unbundle the full
     // .scft (deck + template) so the new tab renders with its OWN master, not the current one.
@@ -261,9 +264,12 @@ export default function App() {
   // derive from it so they can never diverge again. Synced into the ref read by useDeckController.
   const collaborating = collabEditLocked(collab); // #727: an allowed AI is calling — not merely "the host runs"
   // #774: the lock is per tab — only the tab mirroring a host doc (the deck shared with the AI); local tabs stay editable.
-  const collabTabs = useCollabTabs({ collaborating, seedPending: collab.seedPending, docs, activeId, closeDoc, linkHostDoc,
+  // #1012: share / take back the deck in front.
+  const sharing = useCollabSharing({ collab, collaborating, activeId, hostDocId: docs.find((d) => d.id === activeId)?.hostDocId, deck, templateData, templateName, linkHostDoc, flushHostEdits, notify });
+  const collabTabs = useCollabTabs({ collaborating, seedPending: collab.seedPending, sharingId: sharing.sharingId, docs, activeId, closeDoc, linkHostDoc,
     setActiveHostDoc: collab.setActiveHostDoc, notify, activeSlide, selected, reportFocus: collab.reportFocus }); // #847: "this slide" for the AI
   const editLocked = collabTabs.locked;
+  const tabAi = useTabAi(docs, activeId, collab.docAi); // #1011: which AI touched each tab last
   // ADR-0042 D2-D4 / #862: read once here — the ✨ AI panel and the thumbnail badges show the same lists.
   const aiLists = useAiHostLists(collab.callHost, collabTabs.activeHostDocId, collab.status === "connected", deck);
   const slideMemos = useMemo(() => memoBadges(aiLists.memos), [aiLists.memos]);
@@ -466,7 +472,7 @@ export default function App() {
       {/* #613: ONE notice strip under the toolbar (flow, not overlay) — approval > collab lock (#689) > template adjust >
           intake (progress/result) > update notice (ADR-0021); the others wait behind a "+N" badge. */}
       <NoticeSlot
-        approval={{ count: pendingApprovals, unsaved: collab.grantsUnsaved, onDismissUnsaved: collab.dismissGrantsUnsaved }} collabLock={editLocked ? { onStop: collab.stop } : null}
+        approval={{ count: pendingApprovals, unsaved: collab.grantsUnsaved, onDismissUnsaved: collab.dismissGrantsUnsaved }} collabLock={editLocked ? { onEnd: sharing.end } : null}
         update={showUpdateBanner && latestVersion ? { latestVersion, onDismiss: dismissUpdateBanner } : null}
         intake={{ busy: intakeBusy, result: intakeDismissed ? null : intakeResult, onDismiss: () => setIntakeDismissed(true),
           template: templateData, unbound: diagnostics.filter((d) => d.id === "unbound-content"), augmentHint: !editLocked && !adjust.session }}
@@ -478,7 +484,7 @@ export default function App() {
       <div className="flex-1 flex flex-col min-h-0" inert={bgInert}>
         <AiHub open={showAiPanel} onClose={() => { setShowAiPanel(false); setAiRequest(undefined); }} onConnected={handleAiConnected} collab={collab} follow={follow}
           pendingApprovals={pendingApprovals} hostDocId={collabTabs.activeHostDocId} hasDeck={!!deck?.slides.length} activeSlide={activeSlide} selected={selected ?? new Set([activeSlide])}
-          lists={aiLists} onJump={(i) => { setActiveSlide(i); setSelected(new Set([i])); }} request={aiRequest}
+          onShareDoc={sharing.share} lists={aiLists} onJump={(i) => { setActiveSlide(i); setSelected(new Set([i])); }} request={aiRequest}
           inApp={
           <AiPanel
             currentSlideMd={currentSlideMd}
@@ -496,7 +502,7 @@ export default function App() {
           />}>
         {/* Multi-document tabs — only rendered when >1 project is open */}
         {/* #774: switching re-points the projection (useCollabTabs); closing a host-doc tab while collaborating says why. */}
-        <DocTabs docs={docs} activeId={activeId} onSwitch={switchDoc} onClose={collabTabs.handleCloseDoc} />
+        <DocTabs docs={docs} activeId={activeId} onSwitch={switchDoc} onClose={collabTabs.handleCloseDoc} ai={tabAi} />
         {/* Non-destructive review, where you work — fix in deck (undoable) */}
         <ReviewBar
           warnIssues={warn(editIssues)}

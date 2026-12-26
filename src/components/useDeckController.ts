@@ -71,7 +71,7 @@ export function useDeckController() {
     parseError, setParseError, activeSlide, setActiveSlide, selected, setSelected,
     gotoLine, setGotoLine, subMode, setSubMode, filePath, setFilePath,
     initSnapshot, setInitSnapshot,
-    docs, activeId, createDoc, openDoc, switchDoc, closeDoc, linkHostDoc, setHostDocTemplate,
+    docs, activeId, createDoc, openDoc, switchDoc, closeDoc, linkHostDoc, setHostDocTemplate, releaseHostDoc,
   } = useDocumentStore({ mdText: "", templateName: BUILTIN_MASTER.name, subMode: "edit", selected: new Set([0]), title: i18n.t("controller.untitledDoc") });
 
   // A NON-blocking advisory about the last applied AI edit (structure restored / numbers changed /
@@ -321,7 +321,8 @@ export function useDeckController() {
   // PER-INDEX buffer (NOT a single slot): editing slide A then slide B within the debounce window
   // must send BOTH — a single slot would drop A, silently diverging the host from the local deck.
   const pendingSend = useRef<Map<number, SlideIR>>(new Map());
-  const flushHostSend = useCallback(async () => {
+  const inFlightSend = useRef<Promise<unknown>>(Promise.resolve());
+  const sendPending = useCallback(async () => {
     if (hostSendTimer.current) {
       clearTimeout(hostSendTimer.current);
       hostSendTimer.current = null;
@@ -342,6 +343,9 @@ export function useDeckController() {
       if (!r.ok) bridge.notify(r.message ?? i18n.t("controller.slideEditSendFailed"));
     }
   }, [catalog, templateData]);
+  const flushHostSend = useCallback(() => (inFlightSend.current = Promise.all([inFlightSend.current, sendPending()])), [sendPending]);
+  /** #1012: every edit typed so far has reached the host (before the document is taken back from it). */
+  const flushHostEdits = useCallback(async () => void (await flushHostSend()), [flushHostSend]);
   const scheduleHostSend = useCallback(
     (index: number, slide: SlideIR, immediate: boolean) => {
       pendingSend.current.set(index, slide); // accumulate per index — no cross-slide edit is dropped
@@ -640,7 +644,7 @@ export function useDeckController() {
     handleGenerateToc, handleRegenerateStaticToc,
     currentSlide, currentLayoutName, currentLayout, layoutSuggestions, handleCursorLine, handleSlideClick,
     catalog, setDeck, // exposed for the App-level refine loop (useDeckRefine)
-    docs, activeId, createDoc, openDoc, switchDoc, closeDoc, linkHostDoc, setHostDocTemplate, // multi-document collection (tabs, P0.2)
+    docs, activeId, createDoc, openDoc, switchDoc, closeDoc, linkHostDoc, setHostDocTemplate, releaseHostDoc, flushHostEdits, // multi-document collection (tabs, P0.2)
     editLockedRef, // App syncs this from collab.status to drive observe-only locking
     collabRef, // App injects the P2.5 collaboration bridge here when connected
   };

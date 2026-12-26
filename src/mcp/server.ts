@@ -28,7 +28,7 @@ import * as TT from "./template-tools";
 import { setReviewRules } from "./review-rules";
 import type { DeckIssue } from "../engine/deck-diagnostics";
 import { deckTitle } from "../engine/md-serializer";
-import { type HostContext, type DocEntry, type TemplateStore, commitMutation, commitTemplateChange, changedIndicesOf, undoDoc, redoDoc, createSoloHostContext, closeDocument } from "./host-core";
+import { defaultDocId, type HostContext, type DocEntry, type TemplateStore, commitMutation, commitTemplateChange, changedIndicesOf, undoDoc, redoDoc, createSoloHostContext, closeDocument } from "./host-core";
 import { GuardError } from "./guard-errors";
 import { getBootstrap } from "./bootstrap";
 import { gatedToolRegistrar } from "./tool-profiles";
@@ -88,13 +88,10 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
     expectedRev: z.number().int().optional(),
   };
 
-  // ── doc resolution ── explicit docId → connection active doc → the sole open doc; otherwise
-  // never-silent ("select a document"). Solo stdio always has exactly one doc, so this always
-  // resolves via soleDocId() without a docId/active().
+  // ── doc resolution ── explicit docId → host-core.defaultDocId (the connection's selection → the only visible doc →
+  // a never-silent refusal that lists the open docs, #1009). Solo stdio always has exactly one doc.
   const entryOf = (extra: unknown, docId?: string): DocEntry => {
-    const id = docId ?? host.active(extra) ?? host.registry.soleDocId();
-    if (!id) throw new GuardError("ドキュメントが選択されていません（select_document か docId を指定してください）。", "document-not-selected");
-    const entry = host.registry.get(id);
+    const entry = host.registry.get(docId ?? defaultDocId(host, extra));
     noteDoc(entry.docId);
     return entry;
   };
@@ -119,6 +116,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
         return ok({ ok: false as const, stale: true as const, expectedRev: cc.expectedRev, currentRev: entry.rev, docId: entry.docId });
       }
       const { result, changed, rev } = await commitMutation(entry, fn);
+      if (changed) host.registry.get(entry.docId); // #1012: closed / taken back while the edit ran → say so, never "ok"
       const changedIndices = changed ? changedIndicesOf(tool, cc?.index, result) : undefined;
       noteChange("edit", changed, changedIndices); // #512: 増分性（D5-3）は GUI 追随と同じ写像から
       if (changed) {
@@ -280,7 +278,8 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
     run(() => ({
       documents: host.registry.list({ sharedOnly: host.sharedOnly }).map((d) => {
         const c = safeContract(host.registry.get(d.docId).session); // so the list→operate flow carries the contract
-        return c ? { ...d, contract: c } : d;
+        const lastAi = host.guiClient ? host.changes?.lastAi(d.docId) : undefined; // #1011: which AI touched it last (tabs)
+        return { ...d, ...(lastAi ? { lastAi } : {}), ...(c ? { contract: c } : {}) };
       }),
       activeDocId: host.active(extra) ?? null,
     })),

@@ -11,6 +11,7 @@ export type GuardCode =
   | "index-out-of-range"
   | "host-mode-required"
   | "document-not-selected"
+  | "document-not-shared" // ADR-0047 D4: the human stopped sharing this doc with the AI (it stays on their side)
   | "template-registry-unavailable" // list/use_template: no GUI registry injected (→ create_template)
   | "unknown-template" // use_template: the id isn't in the registry (→ list_templates)
   // get_slide_image (#109) — screenshots are OPTIONAL; each failure guides instead of blanking:
@@ -33,6 +34,7 @@ export type GuardCode =
   // ADR-0040 (#727) — the always-on collab host: client approval + the GUI deck's seed wait:
   | "authorization-pending" // this AI client is waiting for [許可] in the SlideCraft GUI (retry after allowing)
   | "authorization-denied" // the human denied it (or deny-all / too many waiting) — keep working solo
+  | "authorization-expired" // ADR-0047 D1: the host no longer knows this attach handle — the adapter re-applies by itself
   | "authorization-revoked" // the human revoked it in the 協働 panel — apply again
   | "host-not-ready"; // the GUI's deck is still being loaded onto the host — retry shortly
 

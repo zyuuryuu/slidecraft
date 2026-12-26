@@ -180,8 +180,12 @@
   },
   "collab": {
     "notConnected": "Not connected",
-    "hostTabCloseBlocked": "This tab is the deck shared with the AI, so it can't be closed (stop collaborating to close it)",
-    "acceptBlocked": "This deck is shared with the AI, so suggestions can't be accepted in bulk (stop collaborating to accept them)"
+    "hostTabCloseBlocked": "This tab is the deck shared with the AI, so it can't be closed (press “Stop sharing this deck” to close it)",
+    "acceptBlocked": "This deck is shared with the AI, so suggestions can't be accepted in bulk (press “Stop sharing this deck” to accept them)",
+    "shared": "This deck is now shared with the AI",
+    "sharingEnded": "This deck is no longer shared. The AI's changes stay in it",
+    "shareFailed": "Couldn't share this deck ({{reason}})",
+    "endSharingFailed": "Couldn't stop sharing this deck ({{reason}})"
   },
   "connectTargets": {
     "title": "Connect an AI app",
@@ -312,9 +316,10 @@
     "statusSeparator": " · ",
     "pendingCount": "{{count}} waiting for permission",
     "setupSummary": "Connection setup",
-    "lockedNotice": "Collaborating: on this deck (shared with the AI), adding, deleting, duplicating and reordering slides, templates, AI bulk edits, accepting AI suggestions and closing its tab are paused until you Stop. The draft and Open work in a new tab.",
+    "lockedNotice": "Collaborating: on this deck (shared with the AI), adding, deleting, duplicating and reordering slides, templates, AI bulk edits, accepting AI suggestions and closing its tab are paused until you stop sharing this deck. The draft and Open work in a new tab.",
     "handshakeLabel": "handshake: {{path}}",
-    "moreLabel": "Connection actions"
+    "moreLabel": "Connection actions",
+    "endSharingButton": "Stop sharing this deck"
   },
   "controller": {
     "untitledDoc": "Untitled",
@@ -349,7 +354,10 @@
     "noChanges": "(no changes)"
   },
   "docTabs": {
-    "close": "Close"
+    "close": "Close",
+    "lastAi": "Last AI on it: {{name}}",
+    "changedBy": "{{name}} changed this while you were away",
+    "changed": "An AI changed this while you were away"
   },
   "edgeStyle": {
     "arrowStyle": "Arrow Style",
@@ -1018,7 +1026,8 @@
     "focus": {
       "one": "Your AI app knows you've selected slide {{num}}",
       "many": "Your AI app knows you've selected {{count}} slides, focused on slide {{num}}",
-      "local": "This deck isn't shared with your AI app yet. Talk to the AI app and the open deck gets shared"
+      "local": "This deck isn't shared with your AI app yet. Talk to the AI app and the open deck gets shared",
+      "notShared": "This deck is not shared with the AI app. The AI can't read or change it"
     },
     "memosTitle": "Requests for the AI ({{count}} open)",
     "memoPlaceholder": "A note for the AI on slide {{num}} (e.g. turn this into a diagram)",
@@ -1029,7 +1038,8 @@
     "listError": "Couldn't read AI changes and requests ({{reason}})",
     "noAppTitle": "Use without an AI app",
     "noAppHint": "Edit inside this app with an API key or the built-in offline AI",
-    "noAppBack": "Use an AI app"
+    "noAppBack": "Use an AI app",
+    "shareDoc": "Share this deck with the AI"
   },
   "startScreen": {
     "title": "Start your slides",

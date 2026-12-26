@@ -180,8 +180,12 @@
   },
   "collab": {
     "notConnected": "未接続",
-    "hostTabCloseBlocked": "このタブは AI と共有中のデッキなので閉じられません（協働を停止すると閉じられます）",
-    "acceptBlocked": "このデッキは AI と共有中なので、提案をまとめて採用できません（協働を停止すると採用できます）"
+    "hostTabCloseBlocked": "このタブは AI と共有中のデッキなので閉じられません（「この資料の共有を終える」を押すと閉じられます）",
+    "acceptBlocked": "このデッキは AI と共有中なので、提案をまとめて採用できません（「この資料の共有を終える」を押すと採用できます）",
+    "shared": "この資料を AI と共有しました",
+    "sharingEnded": "この資料の共有を終えました。AI の変更はそのまま残っています",
+    "shareFailed": "共有できませんでした（{{reason}}）",
+    "endSharingFailed": "共有を終えられませんでした（{{reason}}）"
   },
   "connectTargets": {
     "title": "AI アプリとつなぐ",
@@ -312,9 +316,10 @@
     "statusSeparator": " · ",
     "pendingCount": "承認待ち {{count}} 件",
     "setupSummary": "接続の設定",
-    "lockedNotice": "協働中のため、AI と共有しているこのデッキでは、スライドの追加・削除・複製・並べ替え、テンプレート、AI の一括編集と提案の採用、このタブを閉じることは止まっています（停止まで続きます）。原稿入力と開くは新しいタブで使えます。",
+    "lockedNotice": "協働中のため、AI と共有しているこのデッキでは、スライドの追加・削除・複製・並べ替え、テンプレート、AI の一括編集と提案の採用、このタブを閉じることは止まっています（この資料の共有を終えるまで続きます）。原稿入力と開くは新しいタブで使えます。",
     "handshakeLabel": "handshake: {{path}}",
-    "moreLabel": "接続の操作"
+    "moreLabel": "接続の操作",
+    "endSharingButton": "この資料の共有を終える"
   },
   "controller": {
     "untitledDoc": "無題",
@@ -349,7 +354,10 @@
     "noChanges": "（変更なし）"
   },
   "docTabs": {
-    "close": "閉じる"
+    "close": "閉じる",
+    "lastAi": "最後に触れた AI: {{name}}",
+    "changedBy": "見ていない間に {{name}} が変更しました",
+    "changed": "見ていない間に AI が変更しました"
   },
   "edgeStyle": {
     "arrowStyle": "矢印スタイル",
@@ -1018,7 +1026,8 @@
     "focus": {
       "one": "AI アプリには「{{num}} 枚目を選んでいる」と伝わっています",
       "many": "AI アプリには「{{num}} 枚目を中心に {{count}} 枚を選んでいる」と伝わっています",
-      "local": "この資料はまだ AI アプリと共有していません。AI アプリから話しかけると、開いている資料が共有されます"
+      "local": "この資料はまだ AI アプリと共有していません。AI アプリから話しかけると、開いている資料が共有されます",
+      "notShared": "この資料は AI アプリと共有していません。AI はこの資料を読み書きできません"
     },
     "memosTitle": "依頼メモ（未完了 {{count}} 件）",
     "memoPlaceholder": "{{num}} 枚目への AI 宛てのメモ（例: ここを図にしたい）",
@@ -1029,7 +1038,8 @@
     "listError": "AI の変更と依頼メモを読めませんでした（{{reason}}）",
     "noAppTitle": "AI アプリなしで使う",
     "noAppHint": "API キーか内蔵のオフライン AI で、このアプリの中で直します",
-    "noAppBack": "AI アプリを使う"
+    "noAppBack": "AI アプリを使う",
+    "shareDoc": "この資料を AI と共有する"
   },
   "startScreen": {
     "title": "資料を作り始める",

@@ -17,6 +17,8 @@ interface MemoHost {
   memos?: MemoStore;
   registry?: DocRegistry;
   sharedOnly?: boolean;
+  /** #1009: the document of a call that names none (host-core.defaultDocId) — an AI never gets another deck's memos mixed in. */
+  defaultDoc?: (extra: unknown) => string;
 }
 
 const LIST_HINT_OPEN = "open のメモが利用者からの依頼です。slideIndex のスライドを直したら resolve_request_memo で完了にしてください（何をしたかを resolution に一言）。slideIndex:null は位置不明（slideTitle は元のタイトル）なので、どのスライドか利用者に確かめてください。";
@@ -52,10 +54,10 @@ export function registerMemoTools(tool: McpServer["registerTool"], host: MemoHos
       description: "利用者がスライドに付けた AI 宛ての依頼メモ（既定 open のみ）。作業の前に確認し、片付けたら resolve_request_memo",
       inputSchema: { docId: z.string().optional(), includeResolved: z.boolean().optional() },
     },
-    (a) =>
+    (a, extra) =>
       run(() => {
         const { memos, registry } = ctx();
-        const all = memos.list(a.docId).filter((m) => visible(registry, m));
+        const all = memos.list(a.docId ?? (host.sharedOnly && registry.list({ sharedOnly: true }).length > 1 ? host.defaultDoc?.(extra) : undefined)).filter((m) => visible(registry, m));
         const shown = a.includeResolved ? all : all.filter((m) => m.status === "open");
         const open = all.filter((m) => m.status === "open").length;
         return { ok: true as const, memos: shown.map((m) => view(registry, m)), openCount: open, hint: open ? LIST_HINT_OPEN : LIST_HINT_NONE };

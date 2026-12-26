@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import DiffView from "./DiffView";
-import { changeSummaryKey, groupChangeBatches, type HubChange } from "./ai-hub-view";
+import { actorNames, changeSummaryKey, groupChangeBatches, type HubChange } from "./ai-hub-view";
 import type { AiHostLists } from "./useAiHostLists";
 
 const timeOf = (iso: string, lang: string) => new Date(iso).toLocaleTimeString(lang === "ja" ? "ja-JP" : "en-US", { hour: "2-digit", minute: "2-digit" });
@@ -87,6 +87,7 @@ export default function AiChangeList({ lists, followAi, onFollowAiChange, onJump
 }) {
   const { t, i18n } = useTranslation();
   const batches = groupChangeBatches(lists.changes);
+  const nameOf = actorNames(lists.changes.flatMap((c) => (c.by ? [c.by] : [])));
   const [batchError, setBatchError] = useState<string | null>(null);
   return (
     <section data-testid="ai-change-list" className="space-y-2">
@@ -107,6 +108,7 @@ export default function AiChangeList({ lists, followAi, onFollowAiChange, onJump
           <li key={b.batchId} className="rounded border border-edge bg-canvas px-2 py-1.5">
             <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-muted">
               <span>{t("aiHub.batchTitle", { time: timeOf(b.startedAt, i18n.language), count: b.changes.length })}</span>
+              {b.by && <span data-testid="ai-change-by" className="min-w-0 truncate text-fg2">{nameOf(b.by)}</span>}
               <button
                 disabled={!b.canRevertAll}
                 onClick={async () => {

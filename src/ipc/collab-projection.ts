@@ -19,41 +19,13 @@
  */
 import { CollabClient, type DeckChangedEvent } from "./collab-client";
 import type { DeckIR } from "../engine/slide-schema";
-import type { TemplateData } from "../engine/template-loader";
 import { openProject } from "../engine/project-io";
 import { planPull } from "./collab-pull-plan";
+import type { DocSummary, FollowTarget, ProjectedDeck, ProjectedTemplate, SendResult, UndoResult } from "./collab-projection-types";
 
 export type CollabStatus = "idle" | "connecting" | "connected" | "error";
 
-export interface DocSummary {
-  docId: string;
-  title: string;
-  slideCount: number;
-  dirty: boolean;
-  rev: number;
-  /** #616 (ADDITIVE): the rev at which the doc's template was last replaced (0 = as minted). */
-  templateRev?: number;
-  shared: boolean;
-}
-
-/** #616: the doc's replaced template, pulled from the host (save_project) → App sets it on that doc's tab. */
-export interface ProjectedTemplate {
-  docId: string;
-  rev: number;
-  template: TemplateData;
-  templateName: string;
-}
-
-export interface ProjectedDeck {
-  deck: DeckIR | null;
-  rev: number;
-  docId: string;
-  title: string;
-  /** True on the FIRST apply of a doc (adopt). The caller applies it 'silent' (replace the view
-   *  without an undo step) so seeding the user's own deck doesn't clobber/pollute undo; subsequent
-   *  revs are 'commit' (one undoable step per AI edit). */
-  isInitial: boolean;
-}
+export type { DocSummary, FollowTarget, ProjectedDeck, ProjectedTemplate, SendResult, UndoResult } from "./collab-projection-types";
 
 export interface CollabProjectionOptions {
   url: string;
@@ -79,30 +51,6 @@ export interface CollabProjectionOptions {
   followQuietMs?: number;
 }
 
-export interface FollowTarget {
-  docId: string;
-  rev: number;
-  indices: number[];
-}
-
-/** Result of a P2.5 human edit round-trip. `stale` = the doc moved on under us (someone edited first);
- *  the projection has already re-pulled the host truth. */
-export interface SendResult {
-  ok: boolean;
-  rev?: number;
-  stale?: boolean;
-  message?: string;
-}
-
-/** Result of a rerouted GUI Undo/Redo (host server-side history). */
-export interface UndoResult {
-  ok: boolean;
-  rev?: number;
-  canUndo?: boolean;
-  canRedo?: boolean;
-  reason?: string;
-}
-
 export class CollabProjection {
   private readonly client: CollabClient;
   private readonly opts: CollabProjectionOptions;
@@ -113,6 +61,7 @@ export class CollabProjection {
   // initial targetDocId=null (which auto-picks a doc) — while paused, tick() applies nothing so the
   // local tab is never clobbered by a host deck.
   private mirrorPaused = false;
+  private pinned = false; // setTargetDoc named a doc: if it goes away, never fall back to ANOTHER one (its deck would land in this tab)
   private poll: ReturnType<typeof setInterval> | null = null;
   private running = false;
   private pending = false;
@@ -166,6 +115,10 @@ export class CollabProjection {
     return this.client.callTool<T>(name, args);
   }
 
+  mirrors(docId: string): boolean {
+    return !this.mirrorPaused && this.targetDocId === docId;
+  }
+
   /** Pin which doc to mirror; null = auto-adopt the first available. Triggers a reconcile. */
   setTargetDoc(docId: string | null): void {
     if (docId === null) {
@@ -173,6 +126,7 @@ export class CollabProjection {
       return;
     }
     this.mirrorPaused = false;
+    this.pinned = true;
     this.targetDocId = docId;
     this.pendingFollow = null; // a tab switch is a human navigation — don't jump on a stale hint
     this.scheduleTick();
@@ -332,7 +286,7 @@ export class CollabProjection {
   }
 
   private async tick(): Promise<void> {
-    if (this.closed || this.sending || this.mirrorPaused) return; // paused = active tab is local (no host doc)
+    if (this.closed || this.sending) return;
     let listed: { documents: DocSummary[]; activeDocId: string | null };
     try {
       listed = await this.client.callTool<{ documents: DocSummary[]; activeDocId: string | null }>("list_documents");
@@ -341,10 +295,10 @@ export class CollabProjection {
       return;
     }
     const docs = listed.documents ?? [];
-    this.opts.onDocs?.(docs);
-
+    this.opts.onDocs?.(docs); // also while paused: a deck the AI just made must get its tab (#1010)
+    if (this.mirrorPaused) return; // the active tab is local (no host doc) → never touch its content
     const pick = (id: string | null): DocSummary | undefined => (id ? docs.find((d) => d.docId === id) : undefined);
-    const target = pick(this.targetDocId) ?? pick(this.lastDocId) ?? docs[0];
+    const target = pick(this.targetDocId) ?? (this.pinned ? undefined : (pick(this.lastDocId) ?? docs[0]));
     if (!target) {
       // No doc open yet — waiting for the AI (or a seed) to mint one. Reset so the next doc applies.
       this.lastDocId = null;
