@@ -24,7 +24,7 @@ import { reconcileEdit } from "./ai-reconcile";
 import { visualizeKeyValueMd } from "./slide-rewrite";
 import { serializeMd, type SerializeTemplate } from "./md-serializer";
 import { parseMd } from "./md-parser";
-import { autoSelectLayout } from "./template-loader";
+import { readoutLayout } from "./readout-layout";
 import { slideEditUserPrompt } from "./deck-plan-prompts";
 import { describeEditableFields } from "./field-edit-ops";
 import { describeEditableData } from "./chart-edit-ops";
@@ -106,7 +106,7 @@ const record = (slideIndex: number, r: ReadReply, applied: boolean): RouteRecord
 function slideToMd(deck: DeckIR, idx: number, catalog: LayoutCatalog, tpl?: SerializeTemplate): string {
   const s = deck.slides[idx];
   // Unconditional (#435): a pin this template has is returned as-is; one it lacks degrades exactly as export does.
-  const layout = autoSelectLayout(s, idx, deck.slides.length, catalog);
+  const layout = readoutLayout(s, idx, deck.slides.length, catalog);
   return serializeMd({ slides: [{ ...s, layout }] }, tpl);
 }
 

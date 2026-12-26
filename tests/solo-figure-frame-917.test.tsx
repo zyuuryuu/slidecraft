@@ -109,6 +109,7 @@ describe("#917 diagramExtent is what the painter fits (R8)", () => {
       return s ? [[`${f} mermaid#${i + 1} ${s.type}`, s] as const] : [];
     })));
   const REGION = { x: 3.45, y: 1.05, w: 9.41, h: 5.49 };
+  const PIE_REGION = { x: 0.6, y: 1.4, w: 12.1, h: 4.9 }; // #964: a pie keeps its full-slide layout only where that stays ≥ 9pt
 
   it("the samples cover every diagram type with its own layout engine", () => {
     const types = new Set(all.map(([, s]) => s.type));
@@ -117,7 +118,8 @@ describe("#917 diagramExtent is what the painter fits (R8)", () => {
 
   it.each(all.filter(([, s]) => !["sequence", "kpi", "xychart", "radar"].includes(s.type)))("%s", (_n, s) => {
     // sequence / kpi / xychart / radar (#918) re-lay themselves out for a region (layoutFit), so their fitted bounds differ by design.
-    const byRegion = renderDiagramToSvg(s, { transparent: true, omitTitle: true, region: REGION });
-    expect(renderDiagramToSvg(s, { transparent: true, omitTitle: true, transform: fitTransform(diagramExtent(s)!, REGION) })).toBe(byRegion);
+    const region = s.type === "pie" ? PIE_REGION : REGION;
+    const byRegion = renderDiagramToSvg(s, { transparent: true, omitTitle: true, region });
+    expect(renderDiagramToSvg(s, { transparent: true, omitTitle: true, transform: fitTransform(diagramExtent(s)!, region) })).toBe(byRegion);
   });
 });

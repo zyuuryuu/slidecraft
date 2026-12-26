@@ -21,6 +21,7 @@ import { createSession, newProject } from "../src/mcp/session";
 import { buildServer } from "../src/mcp/server";
 import { GuardError } from "../src/mcp/guard-errors";
 import { findBrowser, renderSlideHtml, rasterizeHtml, rasterizeSlide } from "../src/mcp/slide-raster";
+import { assembleSlidePage } from "../src/engine/html-shell";
 import type { Session } from "../src/mcp/session";
 
 const TEMPLATE = resolve(__dirname, "fixtures/templates/Midnight_Executive_30_TemplateOnly.pptx");
@@ -206,6 +207,15 @@ describe("single-slide page (shared rendering, JS-free)", () => {
     expect(html).toContain("default-src 'none'");
   });
 
+  it("shownW only wraps the same markup in a transform (line breaks stay those of the full-size page, #850)", async () => {
+    const full = renderSlideHtml(await loadedSession(), 1);
+    const body = full.slice(full.indexOf("<body>") + 6, full.lastIndexOf("</body>"));
+    const small = assembleSlidePage(body, { stageW: 1280, stageH: 720, shownW: 960 });
+    expect(small).toContain(`<body><div style="width:1280px;height:720px;transform:scale(0.75);transform-origin:0 0">${body}</div></body>`);
+    expect(small).toContain("html,body{width:960px;height:540px;");
+    expect(assembleSlidePage(body, { stageW: 1280, stageH: 720 })).toContain(`<body>${body}</body>`);
+  });
+
   it("guards: out-of-range index and unopened project are modeled errors", async () => {
     const s = await loadedSession();
     expect(() => renderSlideHtml(s, 99)).toThrow(GuardError);
@@ -214,15 +224,15 @@ describe("single-slide page (shared rendering, JS-free)", () => {
 });
 
 describe.skipIf(!REAL_BROWSER)("real headless rasterization", () => {
-  it("returns the slide as a real 1280×720 PNG with visible ink (CJK deck)", { timeout: 60_000, retry: 2 }, async () => {
+  it("returns the slide as a real 960×540 PNG (#850) with visible ink (CJK deck)", { timeout: 60_000, retry: 2 }, async () => {
     browserEnv();
     const s = await loadedSession();
     const img = await rasterizeSlide(s, 0);
     const bytes = Buffer.from(img.pngBase64, "base64");
     const { isPng, w, h } = pngInfo(bytes);
     expect(isPng).toBe(true);
-    expect(w).toBe(1280);
-    expect(h).toBe(720);
+    expect(w).toBe(960);
+    expect(h).toBe(540);
     // Real ink (decoded pixels differing from the dominant background), not compressed-size
     // guesswork: the cover's title/subtitle/decorations paint tens of thousands of pixels; a
     // text-less flat render stays near zero.

@@ -12,6 +12,7 @@
  */
 import { mix, tableHeaderColors } from "./table-ooxml";
 import { contrastRatio } from "./layout-block-paint";
+import { seriesColors } from "./series-colors";
 import type { FigureColors, ThemeConfig } from "./theme";
 
 const BOX_VISIBLE = 1.5; // a box closer than this to what lies behind it sinks into the page
@@ -53,6 +54,7 @@ export function figureColors(themeColors: Readonly<Record<string, string>> | und
     surface: { fill: `#${surface}`, ink: `#${body.text}`, sub: `#${body.text}`, accent: on(fill), up: on("10B981"), down: on("EF4444") },
     line: `#${mix(page, far, 0.5)}`,
     lane: { bands: [`#${mix(body.fill, body.text, 0.03)}`, `#${body.band}`], border: `#${body.border}` },
+    series: seriesColors(themeColors, `#${page}`, `#${far}`),
   };
 }
 

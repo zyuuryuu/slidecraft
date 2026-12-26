@@ -94,21 +94,27 @@ export function ClientGrantList({ open, onToggle, grants, onRevoke }: { open: bo
         <span>{open ? "▾" : "▸"}</span>
         <span>{t("collabPanel.grantsSummary", { count: grants.length })}</span>
       </button>
-      {open && (
-        <ul className="space-y-1 pl-3 border-l border-edge">
-          {grants.length === 0 && <li className="text-[11px] text-dim">{t("collabPanel.grantsEmpty")}</li>}
-          {grants.map((g) => (
-            <li key={g.key} className="flex items-center justify-between gap-2 text-[11px] text-fg2">
-              <span className="min-w-0 truncate">
-                {g.name} <span className="text-dim">{g.version}</span> <span className="font-mono text-dim">{g.fingerprint}</span>
-                {g.kind === "session" && <span className="text-dim"> · {t("collabPanel.grantSessionOnly")}</span>}
-              </span>
-              <button onClick={() => onRevoke(g.key)} className="shrink-0 text-rose-300 hover:text-rose-200">{t("collabPanel.revoke")}</button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {open && <div className="pl-3 border-l border-edge"><GrantRows grants={grants} onRevoke={onRevoke} /></div>}
     </div>
+  );
+}
+
+/** One row per allowed client. Also opened straight from 「…」 in the ✨ AI column (CollabPanel, #988). */
+export function GrantRows({ grants, onRevoke }: { grants: GrantView[]; onRevoke: (key: string) => void }) {
+  const { t } = useTranslation();
+  return (
+    <ul className="space-y-1">
+      {grants.length === 0 && <li className="text-[11px] text-dim">{t("collabPanel.grantsEmpty")}</li>}
+      {grants.map((g) => (
+        <li key={g.key} className="flex items-center justify-between gap-2 text-[11px] text-fg2">
+          <span className="min-w-0 truncate">
+            {g.name} <span className="text-dim">{g.version}</span> <span className="font-mono text-dim">{g.fingerprint}</span>
+            {g.kind === "session" && <span className="text-dim"> · {t("collabPanel.grantSessionOnly")}</span>}
+          </span>
+          <button onClick={() => onRevoke(g.key)} className="shrink-0 text-rose-300 hover:text-rose-200">{t("collabPanel.revoke")}</button>
+        </li>
+      ))}
+    </ul>
   );
 }
 

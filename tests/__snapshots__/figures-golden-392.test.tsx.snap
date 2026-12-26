@@ -2,9 +2,9 @@
 
 exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnly.pptx > HTML (SlideCard SSR = the preview): sha256, and every visual is drawn 1`] = `
 {
-  "1 図が 2 つ": "4f275e897db096e60917c4d4256d66184b80c35398efb24e653580f1088d8324",
-  "2 表と図": "8654d2f2311fb6ec2339a0c487b2fc56f428bfe95f8af303769bd56b7035fa2a",
-  "3 col 本文｜図": "14ffa891a6b720996927f37f21de5dc160bac5051cb028fb2352157f070145ef",
+  "1 図が 2 つ": "3bc9ecd06d17881617bb722fba3a457e6c49a49617408c265f13f17073139aef",
+  "2 表と図": "7c76da3fd1857b9528ccfb43f9087137cc606cd42a68d11bab1e0d7019be2aab",
+  "3 col 本文｜図": "5d548ea0576e367d3cbbae5893fd94214670b7732f74fde7bc18510da6d76739",
 }
 `;
 
@@ -57,9 +57,9 @@ exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnl
 
 exports[`#392 段 2 golden — 技術報告_スタンダード水色_TemplateOnly.pptx > HTML (SlideCard SSR = the preview): sha256, and every visual is drawn 1`] = `
 {
-  "1 図が 2 つ": "fea5940b3ec2ae0d2c881926046ddee616aac9f1fce638dcbd68cd2d476c104e",
-  "2 表と図": "ceda070097b7eca0a3479a93b37c5c8b4293e8265299e4b321a3ed5c96bdfef4",
-  "3 col 本文｜図": "c8b9f6beee97e7c56532a7b09d83de4345d11298626b0e5414acb012c09f678e",
+  "1 図が 2 つ": "31fa3fd8f06327dd444225c7174e7a6a9f29bdd10227b74b9c751526f0ab8a30",
+  "2 表と図": "66ca4ef62fe3b45d278c112935353b3a2e4c1eb9b05faf277230d458aa53b83f",
+  "3 col 本文｜図": "1c961d903571dd95eb320e6be27e5660f1c7015eef07ec562c619b77144f7f10",
 }
 `;
 
@@ -112,9 +112,9 @@ exports[`#392 段 2 golden — 技術報告_スタンダード水色_TemplateOnl
 
 exports[`#392 段 2 golden — 配布資料_公文書高密度_TemplateOnly.pptx > HTML (SlideCard SSR = the preview): sha256, and every visual is drawn 1`] = `
 {
-  "1 図が 2 つ": "0f67a86259298220ae77ce31b0843418a77c77d6dd1b79e74f081c1987c7cadf",
-  "2 表と図": "1eae1a8a7004c2770a06dda8d70811833df3f6b7934056124f31006b0437859e",
-  "3 col 本文｜図": "4f4926616df1aa82832de4fe968bd0b73194aa0559b71efb775c2a0a280e986d",
+  "1 図が 2 つ": "7b44c40b837ba7126450deaf36647252ff82d98c60c279b68547ce68d5bd8874",
+  "2 表と図": "add4fc20fc3aa7b30fdbda417edf86468c6d976df0c3e4e04efe4565f34b92f4",
+  "3 col 本文｜図": "af55c9ad87da9eb9c7fbccb6b696341642f5753c6d0b47a96d4619ff7eb2ea7e",
 }
 `;
 
