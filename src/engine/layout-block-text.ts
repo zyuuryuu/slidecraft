@@ -23,7 +23,7 @@ type Box = LNode & { t: "box" };
 
 /** Which card each text node is in. Cards = the sibling boxes that each hold a heading (any text when the
  *  block has no heading), at the innermost level: two rows of two cards are four cards. */
-function cardOf(root: Box): Map<LNode, number> {
+export function cardOf(root: Box): Map<LNode, number> {
   const some = (n: LNode, test: (x: LNode) => boolean): boolean => test(n) || (n.t === "box" && n.children.some((c) => some(c, test)));
   const anyHeading = some(root, (n) => n.t === "text" && n.tag !== "p");
   const isCard = (n: LNode) => n.t === "box" && some(n, (x) => x.t === "text" && (!anyHeading || x.tag !== "p"));

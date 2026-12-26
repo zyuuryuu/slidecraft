@@ -634,7 +634,7 @@ Mermaid's `gitGraph` / `sankey` / `C4` and the like cannot be converted to nativ
 
 Write a limited subset of HTML/CSS in a ` ```layout ` fence to build cards, rows of icons, numbered steps and similar arrangements inside the body. In PowerPoint they become rounded rectangles, text boxes and icon shapes that you can edit.
 
-This notation suits asking an AI app ("make these three points into cards with icons") better than writing by hand. You can edit the heading and body text later in the Form view.
+This notation suits asking an AI app ("make these three points into cards with icons") better than writing by hand. You can edit the heading and body text, the icons, and the background and icon colours later in the Form view.
 
 ````markdown
 # Why teams choose us
