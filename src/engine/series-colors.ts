@@ -19,6 +19,7 @@ export const BUILTIN_SERIES: readonly string[] = [
 
 /** CIE76 distance two series need. The neighbours of BUILTIN_SERIES are all further apart. */
 export const DISTINCT = 18;
+const NOT_INK = 12; // a series is an area or a thick line, so it may come closer to the text colour than to another series
 const ON_PAGE = 1.9; // contrast with the page: a bar or line lighter than this fades into it
 const ACCENTS = ["accent1", "accent2", "accent3", "accent4", "accent5", "accent6"];
 
@@ -43,24 +44,21 @@ const nearest = (c: string, others: readonly string[]) => Math.min(Infinity, ...
 /** The series colours for a theme on `page`, whose text is `ink`. */
 export function seriesColors(themeColors: Readonly<Record<string, string>>, page: string, ink: string): string[] {
   const out: string[] = [];
-  const usable = (c: string) => contrastRatio(c, page) >= ON_PAGE && nearest(c, [...out, ink]) >= DISTINCT;
+  const usable = (c: string) => contrastRatio(c, page) >= ON_PAGE && nearest(c, out) >= DISTINCT && colorDistance(c, ink) >= NOT_INK;
   for (const k of ACCENTS) {
     const c = themeColors[k] && `#${themeColors[k].replace(/^#/, "").toUpperCase()}`;
     if (c && usable(c)) out.push(c);
   }
-  const accents = [...out];
-  for (const [toward, t] of [[page, 0.45], [ink, 0.45]] as const) {
-    for (const a of accents) {
-      const c = `#${mix(a.slice(1), toward.replace(/^#/, ""), t)}`;
-      if (usable(c)) out.push(c);
+  // The candidate that differs most from the colours already taken, until none is different enough.
+  const fill = (candidates: readonly string[]) => {
+    for (;;) {
+      const next = candidates.filter(usable).sort((a, b) => nearest(b, out) - nearest(a, out))[0];
+      if (!next) return;
+      out.push(next);
     }
-  }
-  // Then the built-in colour that differs most from the ones already taken, until none is different enough.
-  for (;;) {
-    const next = BUILTIN_SERIES.filter(usable).sort((a, b) => nearest(b, out) - nearest(a, out))[0];
-    if (!next) break;
-    out.push(next);
-  }
+  };
+  fill([page, ink].flatMap((toward) => out.map((c) => `#${mix(c.slice(1), toward.replace(/^#/, ""), 0.45)}`)));
+  fill(BUILTIN_SERIES);
   return out.length ? out : [...BUILTIN_SERIES];
 }
 
