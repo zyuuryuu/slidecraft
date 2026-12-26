@@ -10,7 +10,8 @@
  */
 import { DeckIRSchema, type DeckIR } from "../engine/slide-schema";
 import { invalidDiagrams } from "../engine/diagram-node-shrink";
-import { type TemplateData, autoSelectLayout, loadTemplate } from "../engine/template-loader";
+import { type TemplateData, loadTemplate } from "../engine/template-loader";
+import { readoutLayout } from "../engine/readout-layout";
 import { augmentCapabilityNote } from "../engine/layout-augment-plan";
 import { buildCatalog, deckCapabilities, assessTemplateHealth, type LayoutCatalog } from "../engine/template-catalog";
 import { openProject, bundleProject } from "../engine/project-io";
@@ -74,7 +75,7 @@ export function assertIndex(deck: DeckIR, i: number): void {
 export function slideToMarkdown(deck: DeckIR, i: number, catalog: LayoutCatalog | undefined, layouts?: TemplateData["layouts"]): string {
   const sl = deck.slides[i];
   // Unconditional (#435): a pin this template has is returned as-is; one it lacks degrades exactly as export does.
-  const resolved = autoSelectLayout(sl, i, deck.slides.length, catalog);
+  const resolved = readoutLayout(sl, i, deck.slides.length, catalog); // #1020: an unpinned chapter page stays auto
   const tpl = catalog && layouts ? { catalog, layouts } : undefined;
   return serializeMd({ slides: [{ ...sl, layout: resolved }] }, tpl);
 }
