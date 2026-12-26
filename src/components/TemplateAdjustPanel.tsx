@@ -3,12 +3,15 @@
  * 背景幕でメインプレビューを隠さない＝調整がプレビューに即反映されるのを見ながら動かせる）。
  *
  * 書体 2 つ（見出し／本文。テンプレが両者で同じ名前を使うときは「共通」1 つ）＋置換の対象（テーマのみ／
- * テーマ＋直書き）＋文字サイズのスライダ 3 本（タイトル／本文／その他）。値が変わるたびに少し待ってから
+ * テーマ＋直書き）＋文字サイズのスライダ 3 本（タイトル／本文／その他）＋
+ * 配色（アクセント・帯や背景の色。TemplateColorFields・#860）。値が変わるたびに少し待ってから
  * レシピ（engine/template-adjust の recipeFor）を onPreview へ渡す。適用・取り消しは呼び出し側（useTemplateAdjust）。
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { fontsLinked, isNoopRecipe, recipeFor, type FontScope, type SizeClass, type TemplateAdjustRecipe } from "../engine/template-adjust";
+import { chosenColors, type ColorInputs } from "../engine/template-color-check";
+import TemplateColorFields from "./TemplateColorFields";
 import type { AdjustSession } from "./useTemplateAdjust";
 
 const FONT_SUGGESTIONS = [
@@ -35,6 +38,7 @@ export default function TemplateAdjustPanel({ session, busy, onPreview, onApply,
   const [heading, setHeading] = useState("");
   const [body, setBody] = useState("");
   const [scope, setScope] = useState<FontScope>("theme+inline");
+  const [colors, setColors] = useState<ColorInputs>({});
   const [pct, setPct] = useState<Record<SizeClass, number>>(DEFAULT_PCT);
 
   const recipe = useMemo(() => recipeFor(slots, {
@@ -42,7 +46,8 @@ export default function TemplateAdjustPanel({ session, busy, onPreview, onApply,
     body: body.trim(),
     scope,
     scale: { title: pct.title / 100, body: pct.body / 100, other: pct.other / 100 },
-  }), [slots, heading, body, scope, pct]);
+    colors: chosenColors(session.colors, colors),
+  }), [slots, session.colors, heading, body, scope, pct, colors]);
 
   // Live preview, debounced. Until the user first changes something the source as-is is already applied,
   // so the initial recipe is not sent (compared by value — StrictMode re-runs effects, so no "first" flag).
@@ -129,7 +134,7 @@ export default function TemplateAdjustPanel({ session, busy, onPreview, onApply,
           {busy && <span role="status" className="text-xs text-muted">{t("templateAdjust.updating")}</span>}
           <button
             type="button"
-            onClick={() => { setHeading(""); setBody(""); setScope("theme+inline"); setPct(DEFAULT_PCT); }}
+            onClick={() => { setHeading(""); setBody(""); setScope("theme+inline"); setPct(DEFAULT_PCT); setColors({}); }}
             className="px-2 py-1 rounded text-fg2 hover:bg-edge"
           >
             {t("templateAdjust.reset")}
@@ -147,6 +152,9 @@ export default function TemplateAdjustPanel({ session, busy, onPreview, onApply,
             {t("templateAdjust.apply")}
           </button>
         </div>
+        {session.colors && session.colors.fields.length > 0 && (
+          <TemplateColorFields choices={session.colors} inputs={colors} onChange={setColors} />
+        )}
       </div>
     </section>
   );

@@ -28,6 +28,12 @@ export type MarkdownSubMode = "import" | "edit";
 
 const COALESCE_MS = 600; // match useHistoryState's default typing-coalesce window
 
+/** The deck + template as last written to (or read from) a file — unsaved.ts compares the current ones with it (#1033). */
+export interface SavedMark {
+  deck: DeckIR | null;
+  templateData: TemplateData | null;
+}
+
 /** Everything that belongs to ONE document. templateData is per-doc because a
  *  .scft is self-contained (its own template), so two open projects can use
  *  different templates. */
@@ -49,6 +55,7 @@ export interface DocState {
   // Per-doc (#160) — subMode is per-doc too, so a shared single ref let a cross-doc switch cancel
   // into the WRONG doc's snapshot (silent, undo-proof deck replacement). null = no open snapshot.
   initSnapshot: DeckIR | null;
+  saved: SavedMark | null; // null = never saved
 }
 
 export interface Store {
@@ -87,6 +94,7 @@ export function makeDoc(init: Partial<DocState> = {}): DocState {
     filePath: init.filePath ?? null,
     hostDocId: init.hostDocId,
     initSnapshot: init.initSnapshot ?? null,
+    saved: init.saved ?? null,
   };
 }
 
@@ -194,6 +202,7 @@ export function useDocumentStore(initialDoc: Partial<DocState> = {}) {
         filePath: init.filePath ?? null,
         title: init.title ?? "Untitled",
         hostDocId: init.hostDocId,
+        saved: init.filePath ? { deck: init.deck, templateData: init.templateData ?? null } : null, // came from a file = saved
       });
       dispatch({ type: "newDoc", doc, activate: init.activate ?? true });
       return doc.id;
@@ -204,6 +213,8 @@ export function useDocumentStore(initialDoc: Partial<DocState> = {}) {
   const closeDoc = useCallback((id: string) => dispatch({ type: "closeDoc", id }), []);
   /** Link a specific tab to a host doc (collab): race-free (targets by id, not "active"). */
   const linkHostDoc = useCallback((id: string, hostDocId: string) => dispatch({ type: "patchDoc", id, patch: { hostDocId } }), []);
+  /** By id, not "active": a save is async, and closing asks about background tabs too (#1033). */
+  const markSaved = useCallback((id: string, saved: SavedMark) => dispatch({ type: "patchDoc", id, patch: { saved } }), []);
   /** #616 collab: the host replaced a doc's template (AI augment/adjust_template) → set it on the tab mirroring
    *  that host doc (by hostDocId, not "active" — the user may have switched tabs meanwhile). Not an undo step. */
   const setHostDocTemplate = useCallback(
@@ -239,6 +250,7 @@ export function useDocumentStore(initialDoc: Partial<DocState> = {}) {
     switchDoc,
     closeDoc,
     linkHostDoc,
+    markSaved,
     setHostDocTemplate,
   };
 }

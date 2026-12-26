@@ -61,7 +61,7 @@ describe("#612 MasterMenu: 4 つの区画", () => {
     expect(html).toContain("加工する");
     expect(html).toContain("新規");
     // 加工する = 調整・強化・取り込み結果（ⓘ は横のボタンでなくこの区画の項目）
-    expect(html).toContain("テンプレート調整（書体・サイズ）…");
+    expect(html).toContain("テンプレート調整（書体・サイズ・色）…");
     expect(html).toContain('data-testid="master-augment"');
     expect(html).toContain('data-testid="master-show-info"');
     expect(html).toContain("ⓘ");

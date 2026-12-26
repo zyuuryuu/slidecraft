@@ -231,9 +231,11 @@ describe("#400 preview (SlideCard) — same overlay as the export", () => {
     expect(html).toContain(`padding-left:${inset * 60}px`);
   });
 
-  it("a card without the token gets no padding", () => {
+  it("a card without the token keeps the template's own inset (#966), nothing wider", () => {
     const html = render("# T\n\n<!-- card -->\n### 可用性\nA\n\n<!-- card -->\n### 性能\nB");
-    expect(html).not.toContain("padding-left");
+    const lefts = [...html.matchAll(/padding-left:([\d.]+)px/g)].map((m) => Number(m[1]));
+    expect(lefts.length).toBeGreaterThan(0);
+    expect(Math.max(...lefts)).toBeCloseTo(0.1 * 60, 6);
   });
 });
 

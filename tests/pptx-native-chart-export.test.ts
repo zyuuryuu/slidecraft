@@ -14,7 +14,8 @@ import { createHash } from "crypto";
 import { autoSelectLayout, findLayout, loadTemplate, type TemplateData } from "../src/engine/template-loader";
 import { generatePptx } from "../src/engine/placeholder-filler";
 import { EMU_PER_INCH, nativeChartRect } from "../src/engine/pptx-native-chart";
-import { PIE_COLORS, pieLabelInk } from "../src/engine/diagram-pie";
+import { pieLabelInk } from "../src/engine/diagram-pie";
+import { figureTheme } from "../src/engine/figure-backdrop";
 import { midnightExecutive } from "../src/engine/theme";
 import { figureDrawRegion } from "../src/engine/figure-draw-region";
 import { buildCatalog } from "../src/engine/template-catalog";
@@ -37,15 +38,17 @@ const text = (zip: JSZip, f: string) => zip.file(f)!.async("string");
 // attributes stripped, every slide hashes to the previous value.
 // #945 re-pinned slide2-4.xml: uncoloured figures take the template's colours. slide2-3 (charts): only the grid lines,
 // 94A3B8 → 808080. slide4 (flowchart): those lines, the boxes 1E2761 → 4F81BD (accent1) and their text FFFFFF → 000000.
+// #960 re-pinned slide1-3.xml (charts): the series colours come from the template (accent1.. = 4F81BD, C0504D, 9BBB59)
+// and the pie's % labels take the ink that reads on them; with srgbClr values masked, nothing else moved.
 const DEFAULT_GOLDEN: Record<string, string> = {
   "[Content_Types].xml": "dfacf6b5137abeab2d9fbb6a8de0f0a1f41f175e38850fa368c76c28d6af571a",
   "ppt/slides/_rels/slide1.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide2.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide3.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide4.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
-  "ppt/slides/slide1.xml": "6b0915cfeb334ffb3eb744e7a6747fb3f8e8ef15b0b80e03146acea0dc314f15",
-  "ppt/slides/slide2.xml": "8f65c9b6fe9f6366cbeffd392b15226019069d36ad706a26d2d84c6ab9a1dc0b",
-  "ppt/slides/slide3.xml": "e2705ef3de4d429901015b24608e668996f4d037d3817f56fc1cecd23c29e1c9",
+  "ppt/slides/slide1.xml": "ac6403e5858fe38062a589f040d4343565e24e7acdd0b2d201635c5b5a396863",
+  "ppt/slides/slide2.xml": "3ba0e7e2454d025c3cb0bca999de65416ffe81c81bfb50d2cde48f0de8470eb1",
+  "ppt/slides/slide3.xml": "37cedf5e0dfbec2ea20cd3aa4cc55908ea0e5ade770bb758e176bafd58670001",
   "ppt/slides/slide4.xml": "ff34994ed78efcff0f945122d05b2629816c13afa933591bd78380c1c90729bd",
 };
 
@@ -57,10 +60,11 @@ const DEFAULT_GOLDEN: Record<string, string> = {
 // #942 re-pinned chart2 and chart3 (Open XML schema): third <c:axId> gone, line <c:grouping val="standard"/> added,
 // <c:invertIfNegative> gone from line / radar series, <c:marker> moved before <c:dLbls>. chart1 (pie) did not move.
 // #945 re-pinned chart2 and chart3: the grid lines' colour, 94A3B8 → 808080; nothing else moved.
+// #960 re-pinned chart1-3: the same series colours and pie label ink as the shapes; nothing else moved.
 const NATIVE_CHART_GOLDEN: Record<string, string> = {
-  "ppt/charts/chart1.xml": "2d861409fa15ef31d3e16ca580c7ad25a0991c84742422812c38226c0a645ec8",
-  "ppt/charts/chart2.xml": "732899f873fe1508eb670cbac0956cde337cf2c31def5201cb54beb6fbe1a6e1",
-  "ppt/charts/chart3.xml": "a9c67d0f5bb53b834c4fe0d28c14302410957647cb27a5e5060b45819d40464b",
+  "ppt/charts/chart1.xml": "1e0bed7b7e469151cd0f387be0966a336f4102b89864e210e59715de5321ffcf",
+  "ppt/charts/chart2.xml": "41bcb406b79f5d9f8a359058ffe20bc511d2f0b65606f2ae8912f9fedf5f8c73",
+  "ppt/charts/chart3.xml": "dc7d030760fe9281d4677d3491cc3eb4ceb6550752aae6dabc386015635672cf",
 };
 
 let tpl: TemplateData;
@@ -122,7 +126,8 @@ describe("charts: \"native\" — pie / xychart / radar become native chart objec
   it("#923: each pie slice's data label has the ink the shapes pie uses on that slice", async () => {
     const pie = await text(zip, "ppt/charts/chart1.xml");
     const inks = [...pie.matchAll(/<c:dLbl>[\s\S]*?<c:idx val="(\d+)"\/>[\s\S]*?<a:srgbClr val="(\w{6})"\/>[\s\S]*?<\/c:dLbl>/g)].map((m) => [+m[1], m[2]]);
-    expect(inks).toEqual([0, 1, 2].map((i) => [i, pieLabelInk(PIE_COLORS[i], midnightExecutive()).slice(1)]));
+    const series = figureTheme(`#${tpl.masterBgColor}`, tpl.themeColors).figure!.series!;
+    expect(inks).toEqual([0, 1, 2].map((i) => [i, pieLabelInk(series[i], midnightExecutive()).slice(1)]));
   });
 
   it("each chart slide references its chart via a graphicFrame + chart rel; content types declared", async () => {

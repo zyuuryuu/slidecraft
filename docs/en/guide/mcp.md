@@ -275,9 +275,9 @@ while `class` / `state` / `ER` / `mindmap` go in ` ```mermaid `. See [Diagrams](
 |---|---|
 | `get_slide(index)` | A **structured read** of one slide (resolved layout, presence of a diagram, bullet count, budget, capacity — measured body usage, predictedSplit — a split dry-run, that slide's issues, Markdown). One call is enough to plan an edit |
 | `get_slide_markdown(index)` | The raw Markdown of one slide (layout already resolved) |
-| `get_slide_image(index)` | Returns the slide's **current rendering as a PNG** (the AI's visual design check). Screenshots the same shared rendering as the preview / HTML export, using a locally installed Chrome/Edge. Optional feature (see below) |
+| `get_slide_image(index)` | Returns the slide's **current rendering as a PNG** (the AI's visual design check). Screenshots the same shared rendering as the preview / HTML export, using a locally installed Chrome/Edge (960×540 px). Optional feature (see below) |
 | `get_slide_html(index)` | Returns the slide's **current rendering as a self-contained HTML string** (the same shared rendering `get_slide_image` screenshots — zero `<script>`, fonts embedded). Works even without a local Chrome/Edge — rasterize it with whatever means the caller has |
-| `get_deck_image(start?, columns?, maxSlides?, onlyChanged?)` | Returns **thumbnails of the whole deck as ONE PNG** (a grid; each cell is labeled with its 0-based index). Do the finishing check with one call instead of one `get_slide_image` per slide. Defaults: 5 columns, at most 30 slides, 1920 px wide; the remainder is reported as `truncated:true` with `nextStart`. `onlyChanged:true` returns only the slides whose rendering changed since the last look |
+| `get_deck_image(start?, columns?, maxSlides?, onlyChanged?)` | Returns **thumbnails of the whole deck as ONE PNG** (a grid; each cell is labeled with its 0-based index). Do the finishing check with one call instead of one `get_slide_image` per slide. Defaults: 5 columns, at most 30 slides (fewer when you ask for few columns, so the thumbnails stay legible); the remainder is reported as `truncated:true` with `nextStart`. `onlyChanged:true` returns only the slides whose rendering changed since the last look |
 | `get_deck_html(start?, columns?, maxSlides?)` | The same contact sheet as `get_deck_image`, as a **self-contained HTML string** (for environments without a browser) |
 | `set_slide_markdown(index, markdown)` | Replaces one slide (diagrams/mermaid are auto-preserved, validated, and invalid input is never-silent rejected) |
 | `set_slide_diagram(index, source, format, ...)` | Sets a diagram from DiagramSpec/Mermaid. Replaces an existing diagram, or adds to the body area on a text slide. On a slide with two or more diagrams, `figure` says which one |
@@ -319,7 +319,7 @@ tofu-ing. It is an **optional** feature — authoring and export work fine witho
 | Tool | Role |
 |---|---|
 | `augment_template(structures?)` | Switches to a derived template with the layouts the template lacks (2 / 3 columns, comparison, cards, KPI). The original template is unchanged |
-| `adjust_template(recipe)` | Switches to a derived template with replaced fonts and scaled text sizes |
+| `adjust_template(recipe)` | Switches to a derived template with replaced fonts, scaled text sizes and changed colors |
 | `set_review_rules(rules)` | Turns review rules (such as punctuation) on or off one by one, for the current session only |
 
 ### Working with a person (only while connected to the GUI)

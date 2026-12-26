@@ -22,6 +22,8 @@ import { buildCatalog, assessTemplateHealth } from "../engine/template-catalog";
 import { adjustTemplate, isNoopRecipe, type TemplateAdjustRecipe } from "../engine/template-adjust";
 import { augmentAndVerify } from "../engine/layout-augment";
 import { ALL_AUGMENT_STRUCTURES, type AugmentStructure } from "../engine/layout-augment-structures";
+import { expandColorMap, readTemplateColors } from "../engine/template-colors";
+import { colorPairs, contrastIssues } from "../engine/template-color-check";
 import { DEFAULT_SHRINK_RULE, type ShrinkRule } from "../engine/column-font-shrink";
 import type { DeckIssue } from "../engine/deck-diagnostics";
 import type { DeckIR } from "../engine/slide-schema";
@@ -91,11 +93,14 @@ export async function augmentDocTemplate(s: Session, structures?: readonly Augme
 }
 
 const FontMap = z.array(z.object({ from: z.string().min(1), to: z.string().min(1) }).strict());
+const Hex = z.string().regex(/^#?[0-9A-Fa-f]{6}$/, "6 桁の 16 進で指定してください（例: 1A2B3C）");
+const ColorMap = z.array(z.object({ from: Hex, to: Hex }).strict());
 const Factor = z.number().positive();
 export const RecipeSchema = z
   .object({
     fonts: z.object({ latin: FontMap.optional(), ea: FontMap.optional(), scope: z.enum(["theme", "theme+inline"]).optional() }).strict().optional(),
     scale: z.object({ title: Factor.optional(), body: Factor.optional(), other: Factor.optional() }).strict().optional(),
+    colors: ColorMap.optional(),
   })
   .strict();
 
@@ -107,7 +112,15 @@ function recipeKey(r: TemplateAdjustRecipe | undefined): string {
   return JSON.stringify(canon(r));
 }
 
-/** adjust_template: レシピ（JSON 文字列）で書体置換・倍率を掛けた派生を適用する。前回の合成は保つ（固定順で掛け直す）。 */
+/** #860: 配色の置換で文字が読みにくくなる枠（悪い順に 10 件まで）。画面の警告と同じ判定。 */
+async function colorWarningsOf(source: Uint8Array, recipe: TemplateAdjustRecipe): Promise<string[]> {
+  if (!recipe.colors?.length) return [];
+  const [tpl, colors] = await Promise.all([loadTemplate(source), readTemplateColors(source)]);
+  const issues = contrastIssues(colorPairs(tpl), expandColorMap(recipe.colors, colors));
+  return issues.slice(0, 10).map((i) => `${i.layout} / ${i.frame}: 文字 #${i.text} と背景 #${i.under} の比が ${i.ratio.toFixed(1)}:1（目安 ${i.min}:1 以上）`);
+}
+
+/** adjust_template: レシピ（JSON 文字列）で書体置換・倍率・配色置換を掛けた派生を適用する。前回の合成は保つ（固定順で掛け直す）。 */
 export async function adjustDocTemplate(s: Session, recipeJson: string) {
   let parsed: unknown;
   try {
@@ -123,7 +136,8 @@ export async function adjustDocTemplate(s: Session, recipeJson: string) {
   const next: Derivation = { ...d, recipe: v.data };
   const r = await build(next);
   if (r.failures.length) return { ok: false as const, changed: false, failures: r.failures };
-  return { changed: true, ...(await install(s, r.bytes, next)), recipe: v.data };
+  const colorWarnings = await colorWarningsOf(d.source, v.data);
+  return { changed: true, ...(await install(s, r.bytes, next)), recipe: v.data, ...(colorWarnings.length ? { colorWarnings } : {}) };
 }
 
 // ── get_deck_issues: 本文倍率の提案（#570 段 3）──

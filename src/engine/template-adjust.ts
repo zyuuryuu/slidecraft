@@ -1,7 +1,7 @@
 /**
  * template-adjust.ts — #570 段 2「テンプレ調整」: テンプレの**派生コピー**に決定論の変換を掛ける純粋関数
  * `adjustTemplate(bytes, recipe) → bytes`。元テンプレは書き換えない（呼び出し側は戻り値を別の master として
- * 登録する）。変換は固定順で 2 段: (1) 書体置換 → (2) サイズ倍率。#568 のレイアウト合成はこの後に掛かる
+ * 登録する）。変換は固定順で 3 段: (1) 書体置換 → (2) サイズ倍率 → (3) 配色置換（#860・template-colors.ts）。#568 のレイアウト合成はこの後に掛かる
  * 前提で、合成レイアウトの lstStyle も「全 defRPr@sz」に含まれるので、同じ変換が自然に効く。
  *
  * (1) 書体置換 — 旧名 → 新名の写像（名前で引く。theme と違う名前＝Consolas のコード枠などは写像に無いので不変）:
@@ -20,6 +20,8 @@
  *   （22pt の枠の lvl2 だけが拡大されて親子が逆転するのを防ぐ）。
  *   レシピに bodyMaxPt が無くても、テンプレがプリセット由来（メタ styleDensity を持つ）なら、プリセットが
  *   倍率を掛けた枠だけに掛ける（#670・bodyMaxPtFor が 1 か所で決める。adjust_template・GUI・
+ *   どの枠かは、プリセットが書いた記録（style-meta の BodyFrames・#872）で決め、記録が無いテンプレ（v0.6.0 まで）と
+ *   記録に無いレイアウト（後から足したもの）だけ大きさの上限で決める。
  *   get_deck_issues の倍率提案はすべて adjustTemplate を通るので、提案と適用の範囲が一致する＝R8）。
  *   run に直書きされた sz（静的ラベルの `<a:rPr sz>`）は対象外。容量見積りはマスターの sz を読む 1 経路の
  *   ままで、デッキ側に倍率を持たない（R8）。
@@ -32,9 +34,10 @@
 import type JSZip from "jszip";
 import { loadTemplate, type TemplateData } from "./template-loader";
 import { MASTER_BODY_PT } from "./template-writer";
-import type { StyleDensity } from "./style-meta";
+import { readBodyFrames, type BodyFrames, type StyleDensity } from "./style-meta";
 import { placeholderRole } from "./template-catalog";
 import { rewriteThemeFonts } from "./faithful-remake";
+import { colorEntries, expandColorMap, rewriteColors, templateColorsOf, type ColorMapEntry } from "./template-colors";
 import { loadZipSafe, readEntryString, ZIP_LIMITS } from "./zip-safe";
 
 export interface FontMapEntry {
@@ -51,6 +54,9 @@ export interface TemplateAdjustRecipe {
    *  Omitted = decided by bodyMaxPtFor: a preset-derived template (meta styleDensity) keeps the preset's
    *  scope (only the frames the preset scaled); any other template scales every body frame (#570). */
   scale?: Partial<Record<SizeClass, number>> & { bodyMaxPt?: number };
+  /** #860: old hex → new hex, in the theme colour table and every colour written in the master/layouts.
+   *  Shades of the old colour (gradient stops) move with it — see template-colors.ts. */
+  colors?: ColorMapEntry[];
 }
 
 /** Normalised size step: per-class factors plus the optional body cap (hundredths of a point). */
@@ -60,6 +66,7 @@ export interface SizeStep {
 }
 
 const THEME_PART = "ppt/theme/theme1.xml";
+const THEME_RE = /^ppt\/theme\/theme\d+\.xml$/;
 const MASTER_RE = /^ppt\/slideMasters\/slideMaster\d+\.xml$/;
 const LAYOUT_RE = /^ppt\/slideLayouts\/slideLayout(\d+)\.xml$/;
 export const MIN_SZ = 100; // 1pt (hundredths of a point, as OOXML stores it)
@@ -177,18 +184,18 @@ const frameMaxSz = (frag: string) => Math.max(0, ...[...frag.matchAll(DEF_RPR_SZ
 /**
  * Scale every `<a:defRPr sz>` of one master/layout part. ONE pass over the part with an alternation, so a
  * size is scaled exactly once: a txStyles block → its class, a `<p:sp>` → `classOf(ph)` (null ph = a
- * non-placeholder shape → other), and any stray defRPr outside both (e.g. a table frame) → other.
+ * non-placeholder shape → other; a null class = leave the frame as is), and any stray defRPr outside both (e.g. a table frame) → other.
  * With `bodyMaxSz`, a body block/frame whose largest size exceeds it is left as is (decided per frame).
  */
 export function scaleStylePart(
   xml: string,
   step: SizeStep,
-  classOf: (ph: { type: string; idx: string }) => SizeClass,
+  classOf: (ph: { type: string; idx: string }) => SizeClass | null,
 ): string {
   const { f, bodyMaxSz } = step;
   // A class at ×1 is passed through untouched (no re-rounding of e.g. 10.25pt, no clamping).
-  const scaleIn = (frag: string, c: SizeClass) =>
-    f[c] === 1 || (c === "body" && bodyMaxSz !== undefined && frameMaxSz(frag) > bodyMaxSz)
+  const scaleIn = (frag: string, c: SizeClass | null) =>
+    c === null || f[c] === 1 || (c === "body" && bodyMaxSz !== undefined && frameMaxSz(frag) > bodyMaxSz)
       ? frag
       : frag.replace(DEF_RPR_SZ, (_m, a: string, v: string, b: string) => `${a}${scaleSz(Number(v), f[c])}${b}`);
   const RE = /<(\w+:)(titleStyle|bodyStyle|otherStyle)\b[^>]*>[\s\S]*?<\/\1\2>|<(\w+:)sp(?:\s[^>]*)?>[\s\S]*?<\/\3sp>|<(?:\w+:)?defRPr\b[^>]*>/g;
@@ -210,6 +217,24 @@ function layoutClasses(tpl: TemplateData): Map<number, Map<string, SizeClass>> {
       m.set(`${p.type}|${p.idx}`, role === "title" ? "title" : role === "body" ? "body" : "other");
     }
     out.set(l.index, m);
+  }
+  return out;
+}
+
+/** Body frames whose largest size is ≤ `maxPt`, per layout name: what a body factor with that cap scales.
+ *  A preset records this set in the template it writes, before scaling (#872). */
+export async function bodyFramesWithin(bytes: Uint8Array, maxPt: number): Promise<BodyFrames> {
+  const zip = await loadZipSafe(bytes, { maxInputBytes: ZIP_LIMITS.templatePptx });
+  const tpl = await loadTemplate(bytes);
+  const classes = layoutClasses(tpl);
+  const out: Record<string, string[]> = {};
+  for (const l of tpl.layouts) {
+    const xml = await readEntryString(zip, `ppt/slideLayouts/slideLayout${l.index}.xml`, ZIP_LIMITS.xmlEntry);
+    const frames = (out[l.name] ??= []);
+    for (const [sp] of xml.matchAll(/<(\w+:)sp(?:\s[^>]*)?>[\s\S]*?<\/\1sp>/g)) {
+      const ph = phOf(sp);
+      if (ph && classes.get(l.index)?.get(`${ph.type}|${ph.idx}`) === "body" && frameMaxSz(sp) <= maxPt * 100) frames.push(ph.idx);
+    }
   }
   return out;
 }
@@ -259,6 +284,7 @@ export interface AdjustChoice {
   body: string; // new body font ("" = unchanged; ignored when the slots are linked)
   scope: FontScope;
   scale: Record<SizeClass, number>;
+  colors?: ColorMapEntry[]; // #860
 }
 
 /** Build a recipe: each chosen font replaces EVERY name of its slot (latin / ea / Jpan aliases), in both
@@ -276,12 +302,13 @@ export function recipeFor(slots: ThemeFontSlots, c: AdjustChoice): TemplateAdjus
   return {
     ...(entries.length ? { fonts: { latin: entries, ea: entries.map((e) => ({ ...e })), scope: c.scope } } : {}),
     scale: { ...c.scale },
+    ...(c.colors?.length ? { colors: c.colors.map((e) => ({ ...e })) } : {}),
   };
 }
 
-/** True when the recipe cannot change anything (no effective font entry, every factor 1). */
+/** True when the recipe cannot change anything (no effective font / colour entry, every factor 1). */
 export function isNoopRecipe(r: TemplateAdjustRecipe): boolean {
-  return fontMap(r.fonts?.latin).size === 0 && fontMap(r.fonts?.ea).size === 0 && !sizeStep(r.scale);
+  return fontMap(r.fonts?.latin).size === 0 && fontMap(r.fonts?.ea).size === 0 && !sizeStep(r.scale) && colorEntries(r.colors).size === 0;
 }
 
 /** Write `xml` back only when it changed, keeping the entry's original date (deterministic bytes). */
@@ -293,7 +320,7 @@ function put(zip: JSZip, path: string, before: string, after: string): boolean {
 
 /**
  * Apply `recipe` to a template's bytes and return the DERIVED template's bytes (the input is never
- * modified). Fixed order: font replacement → size scaling. A recipe that changes nothing returns bytes
+ * modified). Fixed order: font replacement → size scaling → colours. A recipe that changes nothing returns bytes
  * identical to the input.
  */
 export async function adjustTemplate(bytes: ArrayBuffer | Uint8Array, recipe: TemplateAdjustRecipe): Promise<Uint8Array> {
@@ -311,12 +338,17 @@ export async function adjustTemplate(bytes: ArrayBuffer | Uint8Array, recipe: Te
     changed = put(zip, THEME_PART, theme, rewriteThemeFontMap(theme, latin, ea)) || changed;
   }
   let classes: Map<number, Map<string, SizeClass>> | undefined;
+  let layoutName: Map<number, string> | undefined;
+  let recorded: ReadonlyMap<string, ReadonlySet<string>> | undefined; // #872: the frames the preset scaled
   if (f) {
     const tpl = await loadTemplate(bytes);
     classes = layoutClasses(tpl);
+    layoutName = new Map(tpl.layouts.map((l) => [l.index, l.name]));
+    if (recipe.scale?.bodyMaxPt === undefined) recorded = await readBodyFrames(zip);
     const cap = bodyMaxPtFor(recipe.scale, tpl.styleDensity);
     if (cap !== undefined) f = { ...f, bodyMaxSz: Math.round(cap * 100) };
   }
+  const colors = colorEntries(recipe.colors).size ? expandColorMap(recipe.colors, await templateColorsOf(zip)) : new Map<string, string>();
   const parts = Object.keys(zip.files).filter((p) => MASTER_RE.test(p) || LAYOUT_RE.test(p)).sort();
   for (const path of parts) {
     const before = await readEntryString(zip, path, ZIP_LIMITS.xmlEntry);
@@ -324,9 +356,19 @@ export async function adjustTemplate(bytes: ArrayBuffer | Uint8Array, recipe: Te
     if (f) {
       const layoutNo = path.match(LAYOUT_RE)?.[1];
       const byPh = layoutNo ? classes?.get(Number(layoutNo)) : undefined;
-      xml = scaleStylePart(xml, f, (ph) => byPh?.get(`${ph.type}|${ph.idx}`) ?? typeClass(ph.type));
+      const frames = layoutNo ? recorded?.get(layoutName?.get(Number(layoutNo)) ?? "") : undefined;
+      // With a record the size cap plays no part: the master's body style and the recorded frames follow the factor.
+      const step = frames || (recorded && !layoutNo) ? { f: f.f } : f;
+      xml = scaleStylePart(xml, step, (ph) => {
+        const c = byPh?.get(`${ph.type}|${ph.idx}`) ?? typeClass(ph.type);
+        return c === "body" && frames && !frames.has(ph.idx) ? null : c;
+      });
     }
-    changed = put(zip, path, before, xml) || changed;
+    changed = put(zip, path, before, rewriteColors(xml, colors)) || changed;
+  }
+  for (const path of colors.size ? Object.keys(zip.files).filter((p) => THEME_RE.test(p)).sort() : []) {
+    const theme = await readEntryString(zip, path, ZIP_LIMITS.xmlEntry);
+    changed = put(zip, path, theme, rewriteColors(theme, colors)) || changed;
   }
   if (!changed) return copy();
   return zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
