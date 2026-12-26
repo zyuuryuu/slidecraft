@@ -728,28 +728,93 @@
       "sourceHint": "Edit the figure's source"
     },
     "table": {
-      "size": "header + {{rows}} rows × {{cols}} columns"
+      "size": "header + {{rows}} rows × {{cols}} columns",
+      "cell": "Row {{row}}, column {{col}}",
+      "hint": "Select a cell to add rows or columns, or to mark it in red. Shift-click another cell to select a range.",
+      "row": "Row",
+      "column": "Column",
+      "above": "+ Above",
+      "below": "+ Below",
+      "left": "+ Left",
+      "right": "+ Right",
+      "delete": "Delete",
+      "split": "Unmerge",
+      "refused": {
+        "dashes": "A row cannot be left with only “-” in every cell: it would look the same as the table's divider line.",
+        "header": "The header row cannot be deleted.",
+        "last": "A table needs at least one row under the header and one column."
+      }
     },
     "marks": {
       "label": "Red marks",
-      "count": "{{n}} on: {{on}}"
+      "circle": "Circle",
+      "rect": "Box",
+      "clear": "Remove marks",
+      "delete": "Remove this mark",
+      "shape": "Mark shape",
+      "text": "Mark label",
+      "textPlaceholder": "Label (optional)",
+      "cells": "{{from}} to {{to}}",
+      "cellNamed": "{{cell}} “{{text}}”",
+      "missing": "Its target was not found",
+      "moveHere": "Move to selected cells",
+      "node": "Box to mark",
+      "drag": "Drag to move; drag the bottom-right corner to resize (arrow keys move it, Shift + arrow keys resize it)",
+      "x": "Left",
+      "y": "Top",
+      "w": "Width",
+      "h": "Height"
+    },
+    "code": {
+      "lang": "Language",
+      "langPlaceholder": "e.g. python",
+      "content": "Code",
+      "fence": "A line starting with ``` ends the code block, so this text has not been applied.",
+      "reserved": "“{{lang}}” is reserved for diagrams and cards, so it cannot be used as a language."
     },
     "layoutBlock": {
-      "label": "Cards / layout block"
+      "label": "Cards / layout block",
+      "card": "Card {{n}}",
+      "heading": "Heading",
+      "body": "Text",
+      "parts": "(one field per bold or coloured part)",
+      "editTitle": "Arrangement, colours and icons are edited in Markdown"
     },
     "settings": {
-      "arrange": "Arrangement",
+      "title": "Slide settings",
+      "summary": "Arrangement, style, chapter, notes",
+      "arrange": "Text and visual",
       "arrangeValue": {
+        "side": "Side by side",
         "stack": "Visual below the text",
         "fill": "Visual in the free space"
       },
-      "section": "Chapter",
-      "sectionValue": "A new chapter starts here",
-      "statement": "Style",
-      "statementValue": "One big statement",
-      "quote": "Style",
-      "quoteValue": "Quote",
-      "notes": "Speaker notes",
+      "arrangeBlocked": {
+        "group": "Not available on slides split into cards, steps and so on",
+        "noFigure": "Available when the slide has a diagram, table or image",
+        "manyFigures": "Not available with two or more diagrams, tables or images",
+        "codeFigure": "Not available on a code slide",
+        "noText": "Available when the slide has body text",
+        "columns": "Not available when the text is split into columns",
+        "layoutBodies": "The layout this slide would use has {{n}} text boxes (it must have exactly one)",
+        "pictureFrame": "This layout has its own picture frame, so the image goes there"
+      },
+      "style": "Style",
+      "styleValue": {
+        "normal": "Normal",
+        "statement": "One big statement",
+        "quote": "Quote"
+      },
+      "styleBlocked": {
+        "group": "Style is not available on slides split into cards, steps and so on",
+        "columns": "Style is not available when the text is split into parts",
+        "figure": "Style is not available on slides with a diagram, table, image or code",
+        "pinned": "\"{{style}}\" has no effect while a layout is chosen by hand. Set the layout to Auto to use it",
+        "noLayout": "This template has no layout for \"{{style}}\""
+      },
+      "section": "A new chapter starts here",
+      "notes": "Speaker notes (not shown on the slide)",
+      "notesPlaceholder": "What to say",
       "toc": "Contents",
       "tocValue": "Built from the chapter titles"
     }

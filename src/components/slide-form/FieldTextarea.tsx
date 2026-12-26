@@ -19,6 +19,7 @@ export interface TextFieldProps {
 interface Props extends Pick<TextFieldProps, "text" | "onText"> {
   rows?: number;
   label: string;
+  placeholder?: string;
   bullets?: boolean;
   autoFocus?: boolean;
   className?: string;
@@ -29,7 +30,7 @@ export const INPUT = "block w-full px-2 py-1.5 bg-field border border-edge round
 /** Lines with nothing on them are not items: they live only here, while the user is typing. */
 const items = (text: string) => text.split("\n").filter((l) => l.trim() !== "").join("\n");
 
-export default function FieldTextarea({ text, onText, rows = 1, label, bullets = false, autoFocus, className = "" }: Props) {
+export default function FieldTextarea({ text, onText, rows = 1, label, placeholder, bullets = false, autoFocus, className = "" }: Props) {
   const [draft, setDraft] = useState(text);
   const [, setRewrites] = useState(0);
   // The draft counts only while it still says what the slide says (undo, AI edits, a reorder replace it).
@@ -59,6 +60,7 @@ export default function FieldTextarea({ text, onText, rows = 1, label, bullets =
     <textarea
       ref={box}
       aria-label={label}
+      placeholder={placeholder}
       value={composing ?? shown}
       autoFocus={autoFocus}
       onCompositionEnd={(e) => {

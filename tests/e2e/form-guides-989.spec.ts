@@ -1,5 +1,5 @@
 /**
- * #989 方針 1 — フォームに欄の無いもの（表・赤丸・layout ブロック・ノートなど）が案内として見え、「Markdown で編集」で
+ * #989 方針 1 — フォームに欄の無いもの（表・赤丸・layout ブロック・2 枚目の画像など）が案内として見え、「Markdown で編集」で
  * その部分が画面に見える位置で開く。折り返しと文字の大きさで決まる送り量は jsdom では確かめられないので、ここで見る。
  * 文言・対応表・カーソル位置は tests/form-notation-coverage-989.test.tsx。
  */
@@ -8,9 +8,10 @@ import { seedDeck } from "./_seed";
 
 // A code block is not split into several slides the way a long bullet list is, so the slide stays longer than the box.
 const LONG = "```log\n" + Array.from({ length: 60 }, (_, k) => `${k + 1} ${"折り返しが起きるくらい長い記録の行。".repeat(6)}`).join("\n") + "\n```";
+const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 const TABLE = "| 項目 | 値 |\n|---|---|\n| 売上 | 120 |\n| 原価 | 80 |\n<!-- mark: circle cell=2,2 \"未達\" -->";
 const LAYOUT = '```layout\n<div style="display:flex; gap:12px"><div><h3>速い</h3><p>一瞬</p></div><div><h3>安い</h3><p>無料</p></div></div>\n```';
-const DECK = `# 表紙\n\n---\n\n# 実績\n\n${TABLE}\n\nTakeaway: 売上が伸びた\n\n---\n\n# 特長\n\n${LAYOUT}\n\n---\n\n# 長い記録\n\n${LONG}\n\n<!-- note -->\n最初に話すこと\n\n---\n\n# まとめ\n\n- 終わり`;
+const DECK = `# 表紙\n\n---\n\n# 実績\n\n${TABLE}\n\nTakeaway: 売上が伸びた\n\n---\n\n# 特長\n\n${LAYOUT}\n\n---\n\n# 長い記録\n\n${LONG}\n\n![左](${PNG})\n\n![右](${PNG})\n\n---\n\n# まとめ\n\n- 終わり`;
 
 const select = (page: Page, title: string) => page.getByText(title, { exact: true }).first().click();
 const guide = (page: Page, id: string) => page.locator(`[data-notation="${id}"][data-form="guide"]`);
@@ -23,14 +24,32 @@ test("表・赤丸・layout ブロックがフォームに見え、ボタンで�
   await expect(page.locator('[data-notation="table"]')).toBeVisible();
   await expect(page.locator('[data-notation="marks"]')).toBeVisible();
   await select(page, "特長");
-  await expect(page.locator('[data-notation="layoutBlock"]')).toContainText("速い");
+  await expect(page.locator('[data-notation="layoutBlock"]')).toBeVisible();
+});
+
+test("#993 カードの文字をフォームで打つと、プレビューと Markdown のその文字だけが変わる", async ({ page }) => {
+  await page.goto("/");
+  await seedDeck(page, DECK);
+  await select(page, "特長");
+  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  const before = await markdown(page).inputValue();
+  await page.getByRole("button", { name: "フォーム", exact: true }).click();
+  const heading = page.locator('[data-notation="layoutBlock"] textarea').nth(2);
+  await expect(heading).toHaveValue("安い");
+  await heading.fill("");
+  await heading.pressSequentially("R&D fee");
+  await expect(heading).toBeFocused();
+  await expect(page.getByText("R&D fee").filter({ visible: true }).first()).toBeVisible(); // the slide drawn beside the form
+  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  await expect(markdown(page)).toHaveValue(before.replace("安い", "R&amp;D fee"));
 });
 
 test("折り返しの多い長い Markdown でも、開いた位置が画面の中に入る", async ({ page }) => {
   await page.goto("/");
   await seedDeck(page, DECK);
   await select(page, "長い記録");
-  await guide(page, "notes").getByRole("button").click();
+  // The 2nd image is a notation that still has a guide line (the notes got their own field in #992).
+  await guide(page, "image").getByRole("button").click();
   const area = markdown(page);
   await expect(area).toBeFocused();
   const seen = await area.evaluate((el: HTMLTextAreaElement) => {
@@ -42,9 +61,9 @@ test("折り返しの多い長い Markdown でも、開いた位置が画面の�
     document.body.appendChild(m);
     const y = m.scrollHeight;
     m.remove();
-    return { y: y - el.scrollTop, h: el.clientHeight, scrolled: el.scrollTop, next: el.value.slice(el.selectionStart, el.selectionStart + 7) };
+    return { y: y - el.scrollTop, h: el.clientHeight, scrolled: el.scrollTop, next: el.value.slice(el.selectionStart, el.selectionStart + 5) };
   });
-  expect(seen.next).toBe("最初に話すこと");
+  expect(seen.next).toBe("![右](");
   expect(seen.scrolled).toBeGreaterThan(0); // self-check: the text is longer than the box
   expect(seen.y).toBeGreaterThan(0);
   expect(seen.y).toBeLessThanOrEqual(seen.h + 20);
