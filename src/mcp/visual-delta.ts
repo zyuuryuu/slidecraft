@@ -1,7 +1,7 @@
 /**
  * visual-delta.ts — get_deck_image `onlyChanged`: return only the slides whose DRAWING changed since this
  * session last returned them as an image. The re-check after an edit is the AI's most repeated visual
- * read; re-sending a 30-slide sheet (≈3,600 image tokens, measured on samples/sample-deck.md) to look
+ * read; re-sending a 30-slide sheet (≈1,500 image tokens) to look
  * at the 1–3 slides it just edited is the dominant visual cost of the hot loop (ADR-0037 D5-2).
  *
  * Exact, not heuristic: layout is deterministic and the image is a pure function of the slide's
@@ -19,12 +19,11 @@ import {
   renderCellsPage,
   planDeckSheet,
   fitSheet,
+  sheetRequest,
   requireBrowser,
   rasterizeHtml,
-  DECK_SHEET,
   type DeckSheetPlan,
 } from "./slide-raster";
-import { GuardError } from "./guard-errors";
 
 /** Bound on remembered drawings per session (a long session must not grow without limit; when the cap
  *  is hit the memory is reset, which only means the next onlyChanged call re-sends — never hides). */
@@ -54,7 +53,7 @@ export type ChangedSheetMeta = Omit<DeckSheetPlan, "from"> & {
   changed: number[];
   /** Slides whose drawing the AI already has (not re-sent). */
   unchanged: number;
-  /** Changed slides left for the next onlyChanged call when more than maxSlides changed. */
+  /** Changed slides left for the next onlyChanged call when not all of them fit on this sheet. */
   remaining: number;
 };
 
@@ -67,24 +66,21 @@ export function renderChangedDeckHtml(
 ): { html: string | null; meta: ChangedSheetMeta; bodies: string[] } {
   const p = preparedDeck(session);
   const total = p.prepared.slides.length;
-  const maxSlides = o.maxSlides ?? DECK_SHEET.maxSlides;
-  if (!Number.isInteger(maxSlides) || maxSlides < 1) throw new GuardError(`maxSlides は 1 以上の整数で指定してください: ${maxSlides}`, "invalid-argument");
-  const wantCols = o.columns ?? DECK_SHEET.columns;
-  if (!Number.isInteger(wantCols) || wantCols < 1) throw new GuardError(`columns は 1 以上の整数で指定してください: ${wantCols}`, "invalid-argument");
+  const { columns, maxSlides } = sheetRequest(o);
   const all = Array.from({ length: total }, (_, i) => ({ index: i, slideHtml: renderSlideBody(p, i) }));
   const seen = seenRenders(session);
   const changedAll = all.filter((c) => !seen.has(renderHash(c.slideHtml)));
-  const cells = changedAll.slice(0, maxSlides);
-  const base = { total, changed: cells.map((c) => c.index), unchanged: total - changedAll.length, remaining: changedAll.length - cells.length };
-  if (cells.length === 0) {
-    return { html: null, meta: { ...base, count: 0, truncated: false, columns: 0, rows: 0, cellW: 0, cellH: 0, width: 0, height: 0 }, bodies: [] };
+  const base = { total, unchanged: total - changedAll.length };
+  if (changedAll.length === 0) {
+    return { html: null, meta: { ...base, changed: [], remaining: 0, count: 0, truncated: false, columns: 0, rows: 0, cellW: 0, cellH: 0, width: 0, height: 0 }, bodies: [] };
   }
   // Cell size of the full default sheet for this deck (what the AI saw first), not "fill the width":
-  // 2 changed slides then cost 2 thumbnails, not a 1920-px-wide sheet of two big cells.
-  const cellW = planDeckSheet(total, { columns: o.columns }).cellW;
-  const g = fitSheet(cells.length, Math.min(wantCols, cells.length), cellW);
+  // 2 changed slides then cost 2 thumbnails, not a full-width sheet of two big cells.
+  const g = fitSheet(Math.min(maxSlides, changedAll.length), columns, planDeckSheet(total, { columns }).cellW);
+  const cells = changedAll.slice(0, g.count);
+  const remaining = changedAll.length - g.count;
   const page = renderCellsPage(p, cells, g, env);
-  return { html: page.html, meta: { ...base, count: cells.length, truncated: base.remaining > 0, ...g }, bodies: page.bodies };
+  return { html: page.html, meta: { ...base, changed: cells.map((c) => c.index), remaining, truncated: remaining > 0, ...g }, bodies: page.bodies };
 }
 
 export type ChangedDeckImage = { meta: ChangedSheetMeta; png: { pngBase64: string; mimeType: "image/png" } | null };
