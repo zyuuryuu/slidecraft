@@ -16,6 +16,7 @@ import { hasQuoteText, slideMarker, type SlideMarkerKind } from "./slide-markers
 import { parseColorRef, resolveColor } from "./ooxml-resolve";
 import { nestedLevelFontSize } from "./nested-level-font";
 import { staticTextFlow, type StaticTextFlow } from "./static-text";
+import { roundRectRadius } from "./ooxml-round-rect";
 import { stepBadgeOf, type StepBadge } from "./step-badge";
 import { withoutLineSpacing, parseLevelSpacing, type LevelSpacing } from "./list-indent";
 import { buildRelMap, resolveBlipFillSrc, gradFillCss, backgroundImageSrc, backgroundGradientCss } from "./ooxml-fill";
@@ -477,10 +478,10 @@ function shapeLineColor(spPr: string, theme: Record<string, string>): string | u
   return solidFillColor(ln, theme);
 }
 
-/** Corner radius (inches) for the preview: ellipse → half the min side; roundRect → ~12% of it. */
+/** Corner radius (inches) for the preview: ellipse → half the min side; roundRect → its adj value (#1028). */
 function cornerRadius(spPr: string, w: number, h: number): number | undefined {
   const prst = spPr.match(/<a:prstGeom prst="(\w+)"/)?.[1];
-  if (prst === "roundRect") return Math.min(w, h) * 0.12;
+  if (prst === "roundRect") return roundRectRadius(spPr, w, h);
   return undefined; // ellipse now renders as a true ellipse (prst-driven), not a px radius
 }
 

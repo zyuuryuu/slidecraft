@@ -98,6 +98,8 @@ function sidebar(def: LayoutDef): LayoutDef {
   const placeholders = def.placeholders.map((p): LayoutPhDef => {
     if (p.name === "SlideTitle.Header") return { ...p, x: 0.45, y: 2.9, w: PANEL_W - 0.85, h: 2.1, fontSize: Math.min(p.fontSize, 24), color: "titleText" };
     if (p.name === "SlideSubtitle.Header") return { ...p, x: 0.45, y: 5.1, w: PANEL_W - 0.85, h: 0.9, color: "subtle" };
+    // #1027: 見出しの上の枠（キッカー）も帯の中へ。線のすぐ上に下寄せで置く（2 行まで。帯が狭いので一回り小さく）
+    if (isAboveTitle(p)) return { ...p, x: 0.45, y: 1.9, w: PANEL_W - 0.85, h: 0.65, fontSize: Math.min(p.fontSize, 11), color: "subtle", anchor: "b" };
     return isContent(p) ? mapContent(p, l, 1.0, 6.95, PANEL_W + 0.45, SLIDE_W - 0.45) : p;
   });
   const decos: LayoutDecoDef[] = [
