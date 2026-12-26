@@ -203,7 +203,7 @@ test.describe("SlideCraft", () => {
   test("image: dropping onto a slide with body text keeps the text (behind, non-destructive)", async ({ page }) => {
     await page.waitForTimeout(1500);
     await page.getByTitle("ドラッグで並べ替え").nth(1).click(); // select slide 2 (アジェンダ — has bullet body)
-    const body = page.locator("textarea").first(); // BODY.CENTER (idx 1) is the first field
+    const body = page.getByRole("textbox", { name: "本文", exact: true }); // #990: the title field comes first
     await expect(body).toHaveValue(/概要|アジェンダ|システム/, { timeout: 5000 });
     const before = await body.inputValue();
     await page.evaluate(() => {

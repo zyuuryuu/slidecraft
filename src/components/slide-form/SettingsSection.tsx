@@ -1,7 +1,8 @@
 /**
  * SettingsSection.tsx — the slide form's slide-level settings (#992): arrange, chapter start, statement / quote
  * and speaker notes, folded under one heading that is open when the slide uses any of them. What a change does
- * to the slide, and when a choice has no effect, is engine/slide-settings.
+ * to the slide, and when a choice has no effect, is engine/slide-settings. (`step *` is a switch in each step:
+ * GroupItems, #990.)
  */
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -33,7 +34,6 @@ export default function SettingsSection({ slide, context, onChange, onEditMarkdo
   // A contents slide is only its `<!-- toc -->` line: no setting would be kept.
   if (toc) return <GuideRow use={toc} label={t("slideForm.settings.toc")} detail={t("slideForm.settings.tocValue")} onEditMarkdown={onEditMarkdown} />;
 
-  const current = uses.find((u) => u.id === "currentSteps");
   const arrangeReason = (mode: "stack" | "fill") => {
     const b = arrangeBlock(slide, mode, context);
     return b && t(`slideForm.settings.arrangeBlocked.${b.code}`, { n: b.code === "layoutBodies" ? b.bodies : 0 });
@@ -46,9 +46,6 @@ export default function SettingsSection({ slide, context, onChange, onEditMarkdo
 
   return (
     <>
-      {current && (
-        <GuideRow use={current} label={t("slideForm.settings.currentSteps")} detail={t("slideForm.settings.currentStepsValue", { steps: (slide.currentSteps ?? []).join(", ") })} onEditMarkdown={onEditMarkdown} />
-      )}
       <div data-section="settings" className="border border-edge rounded">
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="w-full flex items-center gap-2 px-2 py-1.5 text-left text-xs group">
           <span className="text-fg2 shrink-0">{t("slideForm.settings.title")}</span>
@@ -85,7 +82,7 @@ export default function SettingsSection({ slide, context, onChange, onEditMarkdo
             </label>
             <label data-notation="notes" data-form="edit" className="text-xs text-fg2">
               {t("slideForm.settings.notes")}
-              <FieldTextarea text={paragraphsToText(slide.notes ?? [])} onText={(text) => onChange(setNotes(slide, text))} rows={4} placeholder={t("slideForm.settings.notesPlaceholder")} />
+              <FieldTextarea label={t("slideForm.settings.notes")} text={paragraphsToText(slide.notes ?? [])} onText={(text) => onChange(setNotes(slide, text))} rows={4} placeholder={t("slideForm.settings.notesPlaceholder")} />
             </label>
           </div>
         )}

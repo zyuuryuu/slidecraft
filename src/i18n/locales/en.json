@@ -606,13 +606,10 @@
     "topCandidateTitle": "Auto's top pick (best score)",
     "nextCandidateTitle": "Next-best candidate layout",
     "resetToAutoTitle": "Return to auto-select (always picks the best score)",
-    "group": "Group {{n}}",
-    "groupOverflow": "⚠ Overflow (won't be exported)",
-    "groupPlaceholder": "### Heading\nBody…",
     "image": "🖼 Image",
     "replaceByPasteDrop": "Paste/drop to replace",
     "backmostLayer": "▤ Backmost layer (behind existing content)",
-    "boundToPlaceholder": "→ {{label}} (idx {{idx}})",
+    "boundToPlaceholder": "→ {{label}}",
     "deleteImage": "Delete image",
     "size": "Size",
     "sizeSliderTitle": "Drag to resize (keeps the center fixed)",
@@ -650,7 +647,85 @@
       "editTitle": "Open this slide's Markdown at the matching line"
     },
     "text": {
-      "noField": "Text without a field"
+      "noField": "Text without a field",
+      "notDrawn": "⚠ This layout has no place for “{{label}}”, so it is not shown on the slide",
+      "addable": "Add"
+    },
+    "role": {
+      "title": "Title",
+      "subtitle": "Subtitle",
+      "body": "Body",
+      "callout": "Takeaway",
+      "source": "Source",
+      "kicker": "Line above the title",
+      "category": "Category",
+      "date": "Date",
+      "footer": "Footer",
+      "other": "Field {{idx}}",
+      "numbered": "{{label}} {{n}}"
+    },
+    "group": {
+      "list": {
+        "kpi": "Numbers ({{n}})",
+        "step": "Steps ({{n}})",
+        "card": "Cards ({{n}})",
+        "compare": "Comparison",
+        "beforeAfter": "Before and after"
+      },
+      "item": {
+        "kpi": "Number {{n}}",
+        "step": "Step {{n}}",
+        "card": "Card {{n}}",
+        "compare": "Option {{n}}",
+        "beforeAfter": "After {{n}}"
+      },
+      "side": {
+        "compare": {
+          "1": "Left",
+          "2": "Right"
+        },
+        "beforeAfter": {
+          "1": "Before",
+          "2": "After"
+        }
+      },
+      "add": {
+        "kpi": "+ Add a number",
+        "step": "+ Add a step",
+        "card": "+ Add a card",
+        "compare": "+ Add an option",
+        "beforeAfter": "+ Add the after side"
+      },
+      "swap": {
+        "compare": "⇄ Swap left and right",
+        "beforeAfter": "⇄ Swap before and after"
+      },
+      "name": "Name",
+      "value": "Value",
+      "note": "Note",
+      "heading": "Heading",
+      "body": "Text",
+      "perLine": "{{label}} (one item per line)",
+      "raw": "Markdown (this item cannot be split into fields)",
+      "current": "We are here",
+      "up": "Move {{name}} earlier",
+      "down": "Move {{name}} later",
+      "delete": "Delete {{name}}",
+      "deleteHasFigure": "It holds a figure or table. Delete that first",
+      "hasFigure": "Holds a figure or table (shown below)",
+      "notDrawn": "⚠ This layout has no place for it, so it is not shown on the slide"
+    },
+    "diagram": {
+      "boxes": "Boxes ({{n}})",
+      "name": "Name",
+      "sublabel": "Note",
+      "nameOf": "Name of box {{n}}",
+      "sublabelOf": "Note of box {{n}}",
+      "arrows": "Arrow labels ({{n}})",
+      "lines": "Line style",
+      "linesHint": "width, dashes, colour, start point",
+      "source": "Details",
+      "sourceHint": "Edit the figure's source"
     },
     "table": {
       "size": "header + {{rows}} rows × {{cols}} columns",
@@ -738,8 +813,6 @@
         "noLayout": "This template has no layout for \"{{style}}\""
       },
       "section": "A new chapter starts here",
-      "currentSteps": "Current step",
-      "currentStepsValue": "Step {{steps}}",
       "notes": "Speaker notes (not shown on the slide)",
       "notesPlaceholder": "What to say",
       "toc": "Contents",

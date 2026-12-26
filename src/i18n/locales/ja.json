@@ -606,13 +606,10 @@
     "topCandidateTitle": "Auto の第一候補（最良評価）",
     "nextCandidateTitle": "次点の候補レイアウト",
     "resetToAutoTitle": "自動選択に戻す（常に最良評価を選ぶ）",
-    "group": "グループ {{n}}",
-    "groupOverflow": "⚠超過（出力されません）",
-    "groupPlaceholder": "### 見出し\n本文…",
     "image": "🖼 画像",
     "replaceByPasteDrop": "貼り付け/ドロップで差し替え",
     "backmostLayer": "▤ 最背面レイヤー（既存の後ろ）",
-    "boundToPlaceholder": "→ {{label}}（idx {{idx}}）",
+    "boundToPlaceholder": "→ {{label}}",
     "deleteImage": "画像を削除",
     "size": "サイズ",
     "sizeSliderTitle": "ドラッグで拡大・縮小（中心を保ったまま）",
@@ -650,7 +647,85 @@
       "editTitle": "このスライドの Markdown を開き、該当する行へ移動します"
     },
     "text": {
-      "noField": "入力欄のない文字"
+      "noField": "入力欄のない文字",
+      "notDrawn": "⚠ このレイアウトには{{label}}の置き場が無く、スライドに出ません",
+      "addable": "足せる欄"
+    },
+    "role": {
+      "title": "題名",
+      "subtitle": "副題",
+      "body": "本文",
+      "callout": "結論",
+      "source": "出典",
+      "kicker": "題名の上の小見出し",
+      "category": "分類",
+      "date": "日付",
+      "footer": "フッター",
+      "other": "欄 {{idx}}",
+      "numbered": "{{label}} {{n}}"
+    },
+    "group": {
+      "list": {
+        "kpi": "数字（{{n}} つ）",
+        "step": "手順（{{n}} つ）",
+        "card": "カード（{{n}} つ）",
+        "compare": "比較",
+        "beforeAfter": "前と後の比較"
+      },
+      "item": {
+        "kpi": "数字 {{n}}",
+        "step": "手順 {{n}}",
+        "card": "カード {{n}}",
+        "compare": "案 {{n}}",
+        "beforeAfter": "後 {{n}}"
+      },
+      "side": {
+        "compare": {
+          "1": "左",
+          "2": "右"
+        },
+        "beforeAfter": {
+          "1": "前",
+          "2": "後"
+        }
+      },
+      "add": {
+        "kpi": "＋ 数字を足す",
+        "step": "＋ 手順を足す",
+        "card": "＋ カードを足す",
+        "compare": "＋ 案を足す",
+        "beforeAfter": "＋ 後を足す"
+      },
+      "swap": {
+        "compare": "⇄ 左右を入れ替える",
+        "beforeAfter": "⇄ 前後を入れ替える"
+      },
+      "name": "名前",
+      "value": "値",
+      "note": "補足",
+      "heading": "見出し",
+      "body": "内容",
+      "perLine": "{{label}}（1 行に 1 項目）",
+      "raw": "Markdown（項目の形に分けられない書き方です）",
+      "current": "今ここ",
+      "up": "{{name}}を前へ",
+      "down": "{{name}}を後ろへ",
+      "delete": "{{name}}を削除",
+      "deleteHasFigure": "図や表が入っています。先に図や表を削除してください",
+      "hasFigure": "図や表が入っています（下に出ます）",
+      "notDrawn": "⚠ このレイアウトには置き場が無く、スライドに出ません"
+    },
+    "diagram": {
+      "boxes": "図の箱（{{n}} つ）",
+      "name": "名前",
+      "sublabel": "補足",
+      "nameOf": "箱 {{n}} の名前",
+      "sublabelOf": "箱 {{n}} の補足",
+      "arrows": "矢印の文字（{{n}} 本）",
+      "lines": "線の見た目",
+      "linesHint": "太さ・破線・色・出る位置",
+      "source": "詳細",
+      "sourceHint": "図の元の記述を直す"
     },
     "table": {
       "size": "見出し＋{{rows}} 行 × {{cols}} 列",
@@ -738,8 +813,6 @@
         "noLayout": "このテンプレートには「{{style}}」に使えるレイアウトがありません"
       },
       "section": "ここから新しい章",
-      "currentSteps": "現在のステップ",
-      "currentStepsValue": "{{steps}} 番目",
       "notes": "ノート（話すときのメモ・スライドには出ません）",
       "notesPlaceholder": "話すこと",
       "toc": "目次",
