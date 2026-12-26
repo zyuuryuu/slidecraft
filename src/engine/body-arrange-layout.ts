@@ -42,23 +42,44 @@ export interface SlideArrangement extends Arranged {
   body: PlaceholderInfo;
 }
 
-/** Why a marked slide is NOT arranged (deck-diagnostics reports it; the slide is drawn side by side). */
-export function arrangeSkipReason(slide: SlideIR, layout: Pick<LayoutInfo, "placeholders"> | undefined): string | undefined {
+/** Why a marked slide is NOT arranged. `bodies` = how many body boxes the layout has. */
+export type ArrangeSkip =
+  | { code: "noFigure" | "manyFigures" | "codeFigure" | "noText" | "columns" | "pictureFrame" }
+  | { code: "layoutBodies"; bodies: number };
+
+/** The one judgment of "the marker has no effect here": deck-diagnostics words it (arrangeSkipReason), the
+ *  slide form disables the choice with its own wording in ja / en (#992). */
+export function arrangeSkip(slide: SlideIR, layout: Pick<LayoutInfo, "placeholders"> | undefined): ArrangeSkip | undefined {
   if (!slide.arrange) return undefined;
   if (!slideArrange(slide)) {
     const figs = slideFigures(slide);
-    if (figs.length === 0) return "図・表がありません";
-    if (figs.length > 1) return "図・表が 2 つ以上あります（並べ方は本文＋図・表 1 つのスライドだけ）";
-    if (figs[0].kind === "code") return "コードは本文枠に入るため並べ方を指定できません";
-    return "本文が 2 つ以上の枠（列）に分かれています";
+    if (figs.length === 0) return { code: "noFigure" };
+    if (figs.length > 1) return { code: "manyFigures" };
+    if (figs[0].kind === "code") return { code: "codeFigure" };
+    return { code: slide.placeholders.some((p) => /^[1-9]$/.test(p.idx)) ? "columns" : "noText" };
   }
   if (!layout) return undefined;
   const bodies = bodyPlaceholders(layout.placeholders);
-  if (bodies.length !== 1) return `このレイアウトは本文の枠が ${bodies.length} つあるため横に並べました`;
+  if (bodies.length !== 1) return { code: "layoutBodies", bodies: bodies.length };
   if (slideFigures(slide)[0].kind === "image" && layout.placeholders.some((p) => placeholderRole(p) === "picture")) {
-    return "このレイアウトには画像の枠があるため、画像はその枠に置きました";
+    return { code: "pictureFrame" };
   }
   return undefined;
+}
+
+/** arrangeSkip in words, for deck-diagnostics (the slide is drawn side by side). */
+export function arrangeSkipReason(slide: SlideIR, layout: Pick<LayoutInfo, "placeholders"> | undefined): string | undefined {
+  const skip = arrangeSkip(slide, layout);
+  switch (skip?.code) {
+    case undefined: return undefined;
+    case "noFigure": return "図・表がありません";
+    case "manyFigures": return "図・表が 2 つ以上あります（並べ方は本文＋図・表 1 つのスライドだけ）";
+    case "codeFigure": return "コードは本文枠に入るため並べ方を指定できません";
+    case "noText": return "本文がありません（並べ方は本文＋図・表 1 つのスライドだけ）";
+    case "columns": return "本文が 2 つ以上の枠（列）に分かれています";
+    case "layoutBodies": return `このレイアウトは本文の枠が ${(skip as { bodies: number }).bodies} つあるため横に並べました`;
+    case "pictureFrame": return "このレイアウトには画像の枠があるため、画像はその枠に置きました";
+  }
 }
 
 /** The figure's intrinsic w/h where it can be known without drawing it; undefined = it fits any box.
@@ -83,7 +104,7 @@ function figureAspect(f: FigureBlock): number | undefined {
 /** The split of the slide's body region on `layout`, or undefined when the marker does not apply there. */
 export function slideArrangement(slide: SlideIR, layout: Pick<LayoutInfo, "placeholders"> | undefined): SlideArrangement | undefined {
   const mode: ArrangeMarker | undefined = slideArrange(slide);
-  if (!mode || !layout || arrangeSkipReason(slide, layout)) return undefined;
+  if (!mode || !layout || arrangeSkip(slide, layout)) return undefined;
   const body = bodyPlaceholders(layout.placeholders)[0];
   const st = body.style;
   if (!(st.w > 0 && st.h > 0)) return undefined;

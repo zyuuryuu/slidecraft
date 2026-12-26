@@ -19,6 +19,7 @@ import { FIELD_ROWS, matchFieldRow, type FieldKind } from "./field-rows";
 import { parseInline } from "./md-inline";
 import { matchListItem } from "./list-markers";
 import { stripCommentOnlyLines } from "./md-comments";
+import { unescapeNoteLine } from "./notes-escape";
 import { extractSlideMarker, extractArrangeMarker, splitQuoteAttribution } from "./slide-markers";
 
 /** #858: the marks written under a body table row (`at` = its bodyLines index), matched to the table later. */
@@ -230,7 +231,7 @@ export function parseSlideBlock(
 
   // `<!-- note -->` 以降スライド末尾まではスピーカーノート（本文パースの前に切り離す）。
   const noteSplit = splitNoteLines(lines);
-  const notes = noteSplit.notes ? linesToParagraphs(trimBodyLines(noteSplit.notes)) : undefined;
+  const notes = noteSplit.notes ? linesToParagraphs(trimBodyLines(noteSplit.notes).map(unescapeNoteLine)) : undefined;
   // `<!-- section -->` は章境界の宣言（スライド属性）— 本文から取り除きフラグ化（#151）。
   const sectionSplit = extractSectionFlag(noteSplit.content);
   // `<!-- statement -->` / `<!-- quote -->` も同じくスライド属性（#593）— 本文から取り除き groupKind へ。

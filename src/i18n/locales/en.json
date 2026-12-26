@@ -663,20 +663,42 @@
       "label": "Cards / layout block"
     },
     "settings": {
-      "arrange": "Arrangement",
+      "title": "Slide settings",
+      "summary": "Arrangement, style, chapter, notes",
+      "arrange": "Text and visual",
       "arrangeValue": {
+        "side": "Side by side",
         "stack": "Visual below the text",
         "fill": "Visual in the free space"
       },
-      "section": "Chapter",
-      "sectionValue": "A new chapter starts here",
-      "statement": "Style",
-      "statementValue": "One big statement",
-      "quote": "Style",
-      "quoteValue": "Quote",
+      "arrangeBlocked": {
+        "group": "Not available on slides split into cards, steps and so on",
+        "noFigure": "Available when the slide has a diagram, table or image",
+        "manyFigures": "Not available with two or more diagrams, tables or images",
+        "codeFigure": "Not available on a code slide",
+        "noText": "Available when the slide has body text",
+        "columns": "Not available when the text is split into columns",
+        "layoutBodies": "The layout this slide would use has {{n}} text boxes (it must have exactly one)",
+        "pictureFrame": "This layout has its own picture frame, so the image goes there"
+      },
+      "style": "Style",
+      "styleValue": {
+        "normal": "Normal",
+        "statement": "One big statement",
+        "quote": "Quote"
+      },
+      "styleBlocked": {
+        "group": "Style is not available on slides split into cards, steps and so on",
+        "columns": "Style is not available when the text is split into parts",
+        "figure": "Style is not available on slides with a diagram, table, image or code",
+        "pinned": "\"{{style}}\" has no effect while a layout is chosen by hand. Set the layout to Auto to use it",
+        "noLayout": "This template has no layout for \"{{style}}\""
+      },
+      "section": "A new chapter starts here",
       "currentSteps": "Current step",
       "currentStepsValue": "Step {{steps}}",
-      "notes": "Speaker notes",
+      "notes": "Speaker notes (not shown on the slide)",
+      "notesPlaceholder": "What to say",
       "toc": "Contents",
       "tocValue": "Built from the chapter titles"
     }

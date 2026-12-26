@@ -7,6 +7,7 @@
 import { markLine } from "./figure-marks";
 import type { SlideIR, PlaceholderContent, Paragraph, FigureBlock } from "./slide-schema";
 import { slideFigures } from "./slide-figures";
+import { slideArrange } from "./figure-placement";
 import { serializeInline } from "./md-inline";
 import { tableToMarkdown } from "./md-table";
 import { orderedNumbers, listItemLine } from "./list-markers";
@@ -14,6 +15,7 @@ import { FIELD_ROWS } from "./field-rows";
 import { beforeAfterRole } from "./md-separators";
 import { opensComment } from "./md-comments";
 import { slideMarker } from "./slide-markers";
+import { escapeNoteLines } from "./notes-escape";
 
 // ── Separator-layout detection (serializer-local; distinct from the title-namespace convention) ──
 
@@ -53,6 +55,9 @@ export function slideSeparatorType(
   isBody: (idx: string) => boolean,
 ): NonNullable<SlideIR["groupKind"]> | "col" | null {
   if (slideMarker(slide)) return null;
+  // #992: text and its one visual sharing a body are not columns — the reader takes no arrange line from a
+  // slide split by `<!-- col -->`, so writing the text + figure pair as columns would lose the setting.
+  if (slideArrange(slide)) return null;
   const known = slide.groupKind ?? getSeparatorType(layout);
   if (known) return known;
   const figIdxs = slideFigures(slide).filter((f) => f.kind === "diagram" || f.kind === "mermaid").map((f) => f.placeholderIdx);
@@ -187,7 +192,7 @@ export function figureBlock(slide: SlideIR): string | null {
 // consumes everything after the marker as notes, so anything after it would be swallowed.
 export function notesLines(slide: SlideIR): string[] {
   if (!slide.notes?.length) return [];
-  return ["", "<!-- note -->", serializeParagraphs(slide.notes)];
+  return ["", "<!-- note -->", escapeNoteLines(serializeParagraphs(slide.notes).split("\n")).join("\n")];
 }
 
 // ── Field rows (#397/#398) → `Takeaway: …` / `Source: …` lines ──
