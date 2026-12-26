@@ -39,6 +39,16 @@ export function planFor(lookup: AiAppsLookup | null, app: AiApp): AiAppPlan | nu
   return lookup?.kind === "resolved" ? (planOf(lookup.plans, app) ?? null) : null;
 }
 
+/** つなぐまでの 3 つの手順（#988）。 */
+export type ConnectStep = "register" | "ask" | "approve";
+export const CONNECT_STEPS: readonly ConnectStep[] = ["register", "ask", "approve"];
+
+/** 今どの段か。手で貼る内容をコピーしただけ・相手の登録画面を開いただけでは、登録はまだ済んでいない。 */
+export function connectStep(s: { registered: boolean; pendingApprovals: number }): ConnectStep {
+  if (s.pendingApprovals > 0) return "approve";
+  return s.registered ? "ask" : "register";
+}
+
 /** 実行するコマンドの全文（OS ごとの引用）。古い登録を消す手順があれば先に並ぶ。 */
 export function commandLines(os: InstallOs, action: Extract<AiAppPlan["action"], { kind: "command" }>): string[] {
   return action.steps.map((args) => formatArgv(os, [action.program, ...args]));
