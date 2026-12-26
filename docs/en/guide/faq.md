@@ -186,7 +186,7 @@ creating templates are covered in [Templates](/en/guide/templates).
 
 ### I want to use it from an AI agent (Claude Desktop / Claude Code, etc.)
 
-**Fix**: Open **✨ AI** on the top bar. It lists the AI apps on this PC; press **Connect …** and the registration is done.
+**Fix**: Open **✨ AI** on the top bar. It lists the AI apps on this PC; press **Register with …**, ask that app something, and press **Allow** in SlideCraft.
 For what to ask and how to undo changes, see [AI Setup](/en/guide/ai-setup#working-with-your-ai-app). For manual registration and the list of tools, see the
 [MCP Guide](/en/guide/mcp). The MCP server itself sends nothing to the cloud or to any LLM.
 
