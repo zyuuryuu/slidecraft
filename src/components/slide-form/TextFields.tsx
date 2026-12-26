@@ -1,88 +1,157 @@
 /**
- * TextFields.tsx — the slide form's text inputs: one per layout placeholder (PlaceholderField), or one per
- * group on a card / step / KPI / comparison slide (GroupField). This file decides WHICH fields there are. Text the slide carries that gets NO input here (its box is taken by
- * a visual, or the layout has no box for it) is listed as a GuideRow instead of disappearing (#989).
+ * TextFields.tsx — the slide form's text inputs. This file decides WHICH fields there are and their order (#990):
+ * title and subtitle first, then the items of a KPI / step / card / comparison slide (GroupItems) or the body
+ * boxes, then takeaway, source, category, date … Optional fields nobody filled are offered as "＋ 副題" instead
+ * of an empty box. Text the slide carries is never left out (#989): with no box in the layout it still gets its
+ * field and a line saying it is not drawn; under a visual it is listed as a GuideRow.
  */
-import { useCallback } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { buildFieldMap, applyFieldEdit } from "../../engine/placeholder-binding";
+import { buildFieldMap, applyFieldEdit, type FieldSlot } from "../../engine/placeholder-binding";
+import { arrangedLayout } from "../../engine/body-arrange-layout";
 import { visualOccupancy } from "../../engine/visual-placement";
-import { groupEditorPlan } from "../../engine/group-binding";
+import { groupEditorPlan, slideBindingPlan } from "../../engine/group-binding";
 import { paragraphsToText, textToParagraphs } from "../../engine/field-text";
 import { slideNotations, textNotation } from "../../engine/slide-notations";
-import { fieldRowName, isFieldIdx } from "../../engine/field-rows";
-import GroupField from "./GroupField";
+import { FIELD_ROWS, fieldRowName, fieldSlotOf, isFieldIdx } from "../../engine/field-rows";
+import { isGroupedSlide } from "../../engine/slide-markers";
+import { hasText } from "../../engine/slide-roles";
+import type { SlideIR } from "../../engine/slide-schema";
+import type { LayoutInfo } from "../../engine/template-loader";
+import GroupItems from "./GroupItems";
 import GuideRow from "./GuideRow";
 import PlaceholderField from "./PlaceholderField";
-import { placeholderLabel } from "./placeholder-label";
+import { fieldName, roleOrder, type FieldName } from "./placeholder-label";
 import type { SectionProps } from "./section";
+
+const isItemIdx = (idx: string) => /^[1-9]$/.test(idx);
+
+/** The contents this layout draws nowhere: no box, and no fixed fallback place either (field-rescue). */
+function notDrawnIdxs(slide: SlideIR, layout: LayoutInfo | undefined): Set<string> {
+  if (!layout) return new Set();
+  const plan = slideBindingPlan(slide, layout);
+  const rescued = new Set(plan.rescued?.map((r) => r.content.idx));
+  return new Set(plan.unbound.map((u) => u.idx).filter((idx) => !rescued.has(idx)));
+}
+
+/** Would a `Takeaway:` / `Source:` … row be drawn if the slide had one? (`layout` is arranged for the slide as it
+ *  is; a slide of visuals only makes room for its takeaway once it has one, so the probe is arranged again.) */
+function rowIsDrawn(slide: SlideIR, layout: LayoutInfo | undefined, idx: string): boolean {
+  const probe: SlideIR = { ...slide, placeholders: [...slide.placeholders, { idx, paragraphs: [{ segments: [{ text: "x" }] }] }] };
+  return !notDrawnIdxs(probe, arrangedLayout(probe, layout)).has(idx);
+}
+
+interface TextField { phIdx?: string; contentIdx: string; name: FieldName; filled: boolean }
 
 export default function TextFields({ slide, layout, onChange, onEditMarkdown }: SectionProps) {
   const { t } = useTranslation();
-  // ── Update a specific placeholder ──
-  const updatePlaceholder = useCallback(
-    (idx: string, text: string) => {
-      // Clearing a field DROPS its placeholder (applyFieldEdit) instead of leaving an empty paragraph.
-      const newPlaceholders = applyFieldEdit(slide.placeholders, idx, textToParagraphs(text));
-      onChange({ ...slide, placeholders: newPlaceholders });
-    },
-    [slide, onChange],
-  );
+  // Optional fields the user opened or typed in stay, even while empty.
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const [focus, setFocus] = useState<string>();
+  const open = (idx: string) => setOpened((o) => (o.has(idx) ? o : new Set([...o, idx])));
+  const content = (idx: string) => slide.placeholders.find((p) => p.idx === idx);
+  const update = (idx: string, text: string) => {
+    open(idx);
+    // Clearing a field DROPS its placeholder (applyFieldEdit) instead of leaving an empty paragraph.
+    onChange({ ...slide, placeholders: applyFieldEdit(slide.placeholders, idx, textToParagraphs(text)) });
+  };
 
-  // The field map: a VERIFIED 1:1 between the layout's editable placeholders and the content idxs
-  // this editor reads/writes. Each field owns exactly one content slot, so editing one can NEVER
-  // touch another (no bleed), and what you type role-binds back to that placeholder (buildFieldMap
-  // proves both, for every bundled template). Auto slide-number placeholders are excluded. With no
-  // template loaded, fall back to the slide's own placeholders (identity map).
-  // A GROUPED slide (card/step/kpi) edits ONE field per group (content idx 1..N = the group's
-  // "### 見出し\n本文" markdown) instead of buildFieldMap over the layout's many per-group cells. Meta
-  // (title/date/…) still uses buildFieldMap on the NON-group placeholders. Non-grouped slides keep the
-  // full buildFieldMap 1:1 path unchanged.
+  // The field map: a VERIFIED 1:1 between the layout's editable placeholders and the content idxs this editor
+  // reads/writes. Each field owns exactly one content slot, so editing one can NEVER touch another (no bleed),
+  // and what you type role-binds back to that placeholder (buildFieldMap proves both, for every bundled
+  // template). With no template loaded, fall back to the slide's own placeholders (identity map).
+  // A GROUPED slide's items (content idx 1..N) are GroupItems' — here only its title / date / ….
+  const grouped = isGroupedSlide(slide);
   const groupPlan = layout ? groupEditorPlan(slide, layout) : null;
-  const groupN = groupPlan
-    ? Math.max(groupPlan.columns, slide.placeholders.filter((c) => /^[1-9]$/.test(c.idx)).length)
-    : 0;
-  const fields = groupPlan
-    ? [
-        ...buildFieldMap(slide, groupPlan.metaPhs),
-        ...Array.from({ length: groupN }, (_, k) => ({ phIdx: String(k + 1), contentIdx: String(k + 1) })),
-      ]
-    : layout
-      ? buildFieldMap(slide, layout.placeholders)
-      : slide.placeholders.map((p) => ({ phIdx: p.idx, contentIdx: p.idx }));
+  const map: FieldSlot[] = (layout
+    ? buildFieldMap(slide, groupPlan?.metaPhs ?? layout.placeholders)
+    : slide.placeholders.map((p) => ({ phIdx: p.idx, contentIdx: p.idx }))
+  ).filter((f) => !(grouped && isItemIdx(f.contentIdx)));
 
   // The placeholders a visual takes over (every visual, #392 段 3 — not only the first of each kind): the
   // SAME placement the preview + export use (visualOccupancy, R8). A text field there would sit OVER the
   // visual and what you type would be hidden on export. A behind image occupies none (body stays editable).
   const visualIdx = new Set(layout ? visualOccupancy(slide, layout.placeholders).keys() : []);
-  const shown = fields.filter((f) => !visualIdx.has(f.phIdx));
-  // What the slide carries but no input above edits. slideNotations lists every non-blank placeholder text.
-  const editable = new Set(shown.map((f) => f.contentIdx));
-  const hidden = slideNotations(slide).filter((u) => u.idx !== undefined && !editable.has(u.idx));
-  const hiddenText = (idx: string) => {
-    const text = paragraphsToText(slide.placeholders.find((p) => p.idx === idx)?.paragraphs || []);
-    const line = text.split("\n").find((l) => l.trim()) ?? "";
+  const covered = new Set(map.filter((f) => visualIdx.has(f.phIdx)).map((f) => f.contentIdx));
+  const mapped = new Set(map.map((f) => f.contentIdx));
+  const notDrawn = notDrawnIdxs(slide, layout);
+  const uses = slideNotations(slide).filter((u): u is typeof u & { idx: string } => u.idx !== undefined && u.id !== "group");
+
+  const field = (contentIdx: string, phIdx?: string): TextField => ({
+    contentIdx, ...(phIdx !== undefined ? { phIdx } : {}),
+    name: fieldName(phIdx, contentIdx, layout), filled: hasText(content(contentIdx)),
+  });
+  const boxOf = (idx: string) => layout?.placeholders.find((p) => p.idx === idx);
+  const all: TextField[] = [
+    ...map.filter((f) => !visualIdx.has(f.phIdx)).map((f) => field(f.contentIdx, layout ? f.phIdx : undefined))
+      // An empty takeaway / source box is offered as its own row below, never as a stray body text.
+      .filter((f) => f.filled || isFieldIdx(f.contentIdx) || !f.phIdx || !fieldSlotOf(boxOf(f.phIdx)!)),
+    // Text with no box in this layout, and rows that were opened here.
+    ...uses.filter((u) => !mapped.has(u.idx)).map((u) => field(u.idx)),
+    ...FIELD_ROWS.map((r) => r.kind).filter((k) => !mapped.has(k) && !hasText(content(k)) && (opened.has(k) || rowIsDrawn(slide, layout, k))).map((k) => field(k)),
+  ].filter((f) => f.filled || f.name.role); // an empty box of an unknown role (a picture frame) is no text field
+
+  const at = (f: TextField) => (f.phIdx !== undefined ? boxOf(f.phIdx)?.style : undefined);
+  all.sort((a, b) => {
+    const d = roleOrder(a.name.role) - roleOrder(b.name.role);
+    if (d !== 0) return d;
+    const [p, q] = [at(a), at(b)];
+    if (!p || !q) return p ? -1 : q ? 1 : 0;
+    return Math.abs(p.y - q.y) > 0.5 ? p.y - q.y : p.x - q.x;
+  });
+  // Two of a kind are told apart by number (本文 1 / 本文 2).
+  const same = new Map<string, TextField[]>();
+  for (const f of all) same.set(f.name.label, [...(same.get(f.name.label) ?? []), f]);
+  const label = (f: TextField) => {
+    const twins = same.get(f.name.label)!;
+    return twins.length > 1 ? t("slideForm.role.numbered", { label: f.name.label, n: twins.indexOf(f) + 1 }) : f.name.label;
+  };
+
+  const always = (f: TextField) => f.name.role === "title" || f.name.role === "body";
+  const shown = all.filter((f) => f.filled || always(f) || opened.has(f.contentIdx));
+  const addable = all.filter((f) => !shown.includes(f));
+  const isHead = (f: TextField) => f.name.role === "title" || f.name.role === "subtitle";
+  const row = (f: TextField) => (
+    <PlaceholderField
+      key={f.contentIdx}
+      notation={textNotation(slide, f.contentIdx)}
+      contentIdx={f.contentIdx}
+      text={paragraphsToText(content(f.contentIdx)?.paragraphs ?? [])}
+      onText={(text) => update(f.contentIdx, text)}
+      name={{ ...f.name, label: label(f) }}
+      notDrawn={notDrawn.has(f.contentIdx)}
+      autoFocus={focus === f.contentIdx}
+    />
+  );
+  const coveredText = (idx: string) => {
+    const line = paragraphsToText(content(idx)?.paragraphs ?? []).split("\n").find((l) => l.trim()) ?? "";
     return isFieldIdx(idx) ? `${fieldRowName(idx)}: ${line}` : line;
   };
 
   return (
     <>
-      {/* One per field-map slot, reading/writing its own content idx (1:1). For a grouped slide, idx 1..N
-          are GROUP fields (### 見出し + 本文); meta fields stay buildFieldMap. */}
-      {shown.map(({ phIdx, contentIdx }) => {
-        const field = {
-          notation: textNotation(slide, contentIdx),
-          contentIdx,
-          text: paragraphsToText(slide.placeholders.find((p) => p.idx === contentIdx)?.paragraphs || []),
-          onText: (text: string) => updatePlaceholder(contentIdx, text),
-        };
-        return groupPlan && /^[1-9]$/.test(phIdx)
-          ? <GroupField key={phIdx} {...field} n={Number(phIdx)} over={Number(phIdx) > groupPlan.columns} />
-          : <PlaceholderField key={phIdx} {...field} phIdx={phIdx} label={placeholderLabel(phIdx, layout)} />;
-      })}
-      {hidden.map((u) => (
-        <GuideRow key={`hidden-${u.idx}`} use={u} label={t("slideForm.text.noField")} detail={hiddenText(u.idx!)} onEditMarkdown={onEditMarkdown} />
+      {shown.filter(isHead).map(row)}
+      {grouped && <GroupItems slide={slide} onChange={onChange} notDrawn={notDrawn} />}
+      {shown.filter((f) => !isHead(f)).map(row)}
+      {uses.filter((u) => covered.has(u.idx)).map((u) => (
+        <GuideRow key={`covered-${u.idx}`} use={u} label={t("slideForm.text.noField")} detail={coveredText(u.idx)} onEditMarkdown={onEditMarkdown} />
       ))}
+      {addable.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
+          <span>{t("slideForm.text.addable")}</span>
+          {addable.map((f) => (
+            <button
+              key={f.contentIdx}
+              type="button"
+              title={f.name.internal}
+              onClick={() => { open(f.contentIdx); setFocus(f.contentIdx); }}
+              className="px-2.5 py-1 rounded border border-dashed border-edge2 text-fg2 hover:border-accent/60"
+            >
+              ＋ {label(f)}
+            </button>
+          ))}
+        </div>
+      )}
     </>
   );
 }

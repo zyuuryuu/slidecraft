@@ -16,6 +16,7 @@ interface RawEdge {
   style?: Record<string, unknown>;
 }
 interface RawDiagram {
+  nodes?: { id?: unknown; label?: unknown }[];
   edges?: RawEdge[];
   [k: string]: unknown;
 }
@@ -31,13 +32,17 @@ export default function EdgeStyleControls({
   const [sel, setSel] = useState(0);
 
   let edges: RawEdge[];
+  let nodes: RawDiagram["nodes"];
   try {
-    edges = ((loadYaml(diagramYaml) ?? {}) as RawDiagram).edges ?? [];
+    const raw = (loadYaml(diagramYaml) ?? {}) as RawDiagram;
+    edges = raw.edges ?? [];
+    nodes = raw.nodes;
   } catch {
     return null;
   }
   if (edges.length === 0) return null;
 
+  const nameOf = (id: string) => String(nodes?.find((n) => String(n.id) === String(id))?.label || id); // #990: not the id
   const idx = Math.min(sel, edges.length - 1);
   const style = (edges[idx].style ?? {}) as {
     width?: number;
@@ -64,7 +69,7 @@ export default function EdgeStyleControls({
 
   const lbl = "text-[10px] text-faint";
   return (
-    <div className="mt-2 border-t border-edge pt-2 flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1.5">
       <div className="flex items-center gap-2">
         <span className="text-[10px] text-faint uppercase tracking-wider">{t("edgeStyle.arrowStyle")}</span>
         <select
@@ -74,7 +79,7 @@ export default function EdgeStyleControls({
         >
           {edges.map((e, i) => (
             <option key={i} value={i}>
-              {e.from} → {e.to}
+              {nameOf(e.from)} → {nameOf(e.to)}
             </option>
           ))}
         </select>
