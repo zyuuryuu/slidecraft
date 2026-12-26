@@ -15,6 +15,7 @@ import {
   type GradientDef, type BodySpacing,
 } from "./template-layout-library";
 import { gradFillXml } from "./template-gradient";
+import { roundRectAdjXml } from "./ooxml-round-rect";
 import { roomyLstStyle, spacingXml } from "./template-spacing";
 import { BUILTIN_ROLE_DESCR_PREFIX } from "./template-catalog";
 import { nestedLevelFontSize, nestedLevelIndentPt } from "./nested-level-font";
@@ -268,7 +269,7 @@ function decoShapeXml(
   const prst = d.shape ?? (d.radius ? "roundRect" : "rect"); // #835: 楕円・三角形など（DECO_SHAPES）
   return `<p:sp><p:nvSpPr><p:cNvPr id="${shapeId}" name="Deco${shapeId}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>` +
     `<p:spPr><a:xfrm><a:off x="${EMU(d.x)}" y="${EMU(d.y)}"/><a:ext cx="${EMU(d.w)}" cy="${EMU(d.h)}"/></a:xfrm>` +
-    `<a:prstGeom prst="${prst}"><a:avLst/></a:prstGeom>` +
+    `<a:prstGeom prst="${prst}">${prst === "roundRect" ? roundRectAdjXml(d.radius ?? 0, d.w, d.h) : "<a:avLst/>"}</a:prstGeom>` +
     (d.gradient ? gradFillXml(d.gradient, spec.palette) : `<a:solidFill><a:srgbClr val="${spec.palette[d.color]}"/></a:solidFill>`) +
     `<a:ln><a:noFill/></a:ln></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr/></a:p></p:txBody></p:sp>`;
 }
