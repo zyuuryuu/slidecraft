@@ -8,23 +8,12 @@
 import { useTranslation } from "react-i18next";
 import type { SlideIR, FigureBlock } from "../engine/slide-schema";
 import { slideFigures } from "../engine/slide-figures";
+import { figureLabel, figureSummary } from "./slide-form/figure-summary";
 import { moveFigure, removeFigure, updateFigure } from "../engine/slide-figure-edit";
 
 interface FigureListProps {
   slide: SlideIR;
   onChange: (updated: SlideIR) => void;
-}
-
-/** A one-line hint of what the visual is (diagram type + first label / first line / alt / table size). */
-function summary(f: FigureBlock): string {
-  const firstLine = (s: string) => s.split("\n").find((l) => l.trim() !== "")?.trim() ?? "";
-  switch (f.kind) {
-    case "diagram": return [f.yaml.match(/^type:\s*(\S+)/m)?.[1], f.yaml.match(/label:\s*(.+)/)?.[1]?.trim()].filter(Boolean).join(" · ");
-    case "mermaid": return firstLine(f.mermaid);
-    case "table": return `${f.rows.length} × ${f.rows[0]?.length ?? 0}`;
-    case "code": return firstLine(f.content);
-    case "image": return f.alt;
-  }
 }
 
 const BTN = "w-6 h-6 flex items-center justify-center rounded bg-field border border-edge text-fg2 text-xs shrink-0 disabled:opacity-40";
@@ -44,14 +33,17 @@ export default function FigureList({ slide, onChange }: FigureListProps) {
         return (
           <div key={n} data-figure-row={n} data-kind={f.kind} className="flex flex-col gap-1">
             <div className="flex items-center gap-1.5 text-xs">
-              <span className="text-fg2 shrink-0">{n + 1}. {t(`slideEditor.figureKind.${f.kind}`)}</span>
-              <span className="flex-1 min-w-0 truncate text-faint">{summary(f)}</span>
+              <span className="text-fg2 shrink-0">{n + 1}. {figureLabel(f, t)}</span>
+              <span className="flex-1 min-w-0 truncate text-faint">{figureSummary(f, t)}</span>
               <button type="button" className={`${BTN} hover:border-accent/60`} disabled={n === 0} title={t("slideEditor.figureUp")} onClick={() => onChange(moveFigure(slide, n, n - 1))}>↑</button>
               <button type="button" className={`${BTN} hover:border-accent/60`} disabled={n === figures.length - 1} title={t("slideEditor.figureDown")} onClick={() => onChange(moveFigure(slide, n, n + 1))}>↓</button>
               <button type="button" className={`${BTN} hover:bg-danger hover:text-on-accent`} title={t("slideEditor.figureDelete")} onClick={() => onChange(removeFigure(slide, n))}>🗑</button>
             </div>
             {source !== undefined && (
               <textarea
+                data-notation={f.kind}
+                data-figure={n}
+                data-form="edit"
                 value={source}
                 onChange={(e) => onChange(updateFigure(slide, n, f.kind === "diagram" ? { ...f, yaml: e.target.value } : { ...f, mermaid: e.target.value } as FigureBlock))}
                 rows={4}

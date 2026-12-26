@@ -17,7 +17,7 @@ Editing in SlideCraft is split into two independent layers. This division of lab
 
 ### Content = Markdown
 
-Content is edited as Markdown at the granularity of "this whole slide." Both text and diagrams (`diagram` / `mermaid` fences) live in the same Markdown. Select a slide in the visual editor and you can edit that single slide's Markdown directly.
+Content is edited as Markdown at the granularity of "this whole slide." Both text and diagrams (`diagram` / `mermaid` fences) live in the same Markdown. Select a slide in the visual editor and you can edit that single slide's Markdown directly. Anything the Form view has no input for (tables, code, red marks, …) is listed there as one line; "Edit in Markdown" opens the matching line.
 
 ```markdown
 # Quarterly Summary

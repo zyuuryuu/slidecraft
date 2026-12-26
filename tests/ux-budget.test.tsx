@@ -87,7 +87,8 @@ const FROZEN_I18N_LEAKS: Record<string, number> = {
   "components/LlmAssist.tsx": 25,
   "components/ResizableSplit.tsx": 1,
   "components/ReviewBar.tsx": 1,
-  "components/SlideEditor.tsx": 6,
+  "components/slide-form/ImageSection.tsx": 3, // #989 段 1: SlideEditor の分割（6 → 3 + 1）
+  "components/slide-form/PlaceholderField.tsx": 1,
   "components/StatusBar.tsx": 9,
   "components/TemplateCreator.tsx": 2,
   "components/Toolbar.tsx": 8,

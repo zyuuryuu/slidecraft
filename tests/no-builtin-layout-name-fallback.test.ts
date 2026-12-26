@@ -16,12 +16,12 @@ const src = (p: string) => readFileSync(resolve(__dirname, "../src", p), "utf8")
 
 describe("テンプレ無し時の fallback に 30 種名の固定一覧が残っていない（#117 B）", () => {
   it("src/ に LAYOUT_NAMES の index 引き（LAYOUT_NAMES[n]）が無い", () => {
-    const files = ["engine/template-loader.ts", "components/SlideEditor.tsx", "components/Editor.tsx", "engine/llm-prompts.ts"];
+    const files = ["engine/template-loader.ts", "components/slide-form/LayoutSection.tsx", "components/Editor.tsx", "engine/llm-prompts.ts"];
     for (const f of files) expect(src(f), f).not.toMatch(/LAYOUT_NAMES\s*\[/);
   });
 
   it("SlideEditor / Editor は LAYOUT_NAMES を fallback に使わない（import していない）", () => {
-    expect(src("components/SlideEditor.tsx")).not.toMatch(/\bLAYOUT_NAMES\b/);
+    expect(src("components/slide-form/LayoutSection.tsx")).not.toMatch(/\bLAYOUT_NAMES\b/);
     expect(src("components/Editor.tsx")).not.toMatch(/\bLAYOUT_NAMES\b/);
   });
 

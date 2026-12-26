@@ -2,8 +2,7 @@ import ReviewBar from "./components/ReviewBar";
 import SlidePreview from "./components/SlidePreview";
 import SlideList from "./components/SlideList";
 import GenerateSlideMenu from "./components/GenerateSlideMenu";
-import SlideEditor from "./components/SlideEditor";
-import SlideMarkdownEditor from "./components/SlideMarkdownEditor";
+import SlideEditPane from "./components/SlideEditPane";
 import ResizableSplit from "./components/ResizableSplit";
 import Toolbar from "./components/Toolbar";
 import DocTabs from "./components/DocTabs";
@@ -75,7 +74,7 @@ export default function App() {
   // 表示用の materialize 済み deck（#275）: 左サムネイル一覧（SlideList）と右プレビュー（SlidePreview）
   // が同じ内容を描くよう、ここで1回だけ materializeDerivedSlides を通して両ペインへ渡す。materialize
   // は 1:1 変換（枚数不変）なので activeSlide/selected の index はそのまま使い回せる。編集エディタ
-  // （SlideEditor/SlideMarkdownEditor）は <!-- toc --> マーカーを編集するため生の deck のまま。
+  // （SlideEditPane）は <!-- toc --> マーカーを編集するため生の deck のまま。
   const displayDeck = useMemo(() => (deck ? materializeDerivedSlides(deck, catalog) : deck), [deck, catalog]);
   const { show: showUpdateBanner, latestVersion, dismiss: dismissUpdateBanner } = useUpdateBanner();
 
@@ -560,38 +559,7 @@ export default function App() {
             storageKey="slidecraft_split_edit"
             initialLeftPct={55}
             left={
-              <>
-                <div className="px-3 py-1 bg-panel text-xs text-muted border-b border-edge flex items-center justify-between">
-                  {/* Show the resolved layout in the title ONLY in Markdown view — the form view's
-                      LAYOUT row already shows it (avoid duplicating the layout name). */}
-                  <span>{t("panel.slideEditor")}{slideEditView === "markdown" && currentLayoutName ? ` — ${currentLayoutName}` : ""}</span>
-                  <div className="flex items-center gap-0.5">
-                    <button
-                      onClick={() => setSlideEditView("form")}
-                      className={`px-2 py-0.5 rounded text-[11px] ${slideEditView === "form" ? "bg-accent text-on-accent" : "bg-field text-muted hover:text-fg"}`}
-                    >
-                      {t("app.viewForm")}
-                    </button>
-                    <button
-                      onClick={() => setSlideEditView("markdown")}
-                      className={`px-2 py-0.5 rounded text-[11px] ${slideEditView === "markdown" ? "bg-accent text-on-accent" : "bg-field text-muted hover:text-fg"}`}
-                    >
-                      {t("app.viewMarkdown")}
-                    </button>
-                  </div>
-                </div>
-                <div className="flex-1 min-h-0 bg-canvas">
-                  {!currentSlide ? (
-                    <div className="h-full flex items-center justify-center text-faint text-sm">
-                      {t("preview.selectSlide")}
-                    </div>
-                  ) : slideEditView === "markdown" ? (
-                    <SlideMarkdownEditor key={activeSlide} md={currentSlideMd ?? ""} onChange={handleSlideMdChange} />
-                  ) : (
-                    <SlideEditor key={activeSlide} slide={currentSlide} layout={currentLayout} layoutNames={templateData?.layouts.map((l) => l.name)} resolvedLayout={currentLayoutName} suggestions={layoutSuggestions} onChange={(updated) => handleSlideUpdate(activeSlide, updated)} />
-                  )}
-                </div>
-              </>
+              <SlideEditPane slide={currentSlide} slideKey={activeSlide} md={currentSlideMd ?? ""} view={slideEditView} onViewChange={setSlideEditView} onMdChange={handleSlideMdChange} layout={currentLayout} layoutNames={templateData?.layouts.map((l) => l.name)} resolvedLayout={currentLayoutName} suggestions={layoutSuggestions} onChange={(updated) => handleSlideUpdate(activeSlide, updated)} />
             }
             right={
               <>
