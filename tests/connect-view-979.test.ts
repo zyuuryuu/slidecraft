@@ -8,7 +8,7 @@
  *  6. ブラウザ版では何も調べず、何も実行しない。失敗の文言は ja / en がそろう。
  */
 import { describe, it, expect } from "vitest";
-import { commandLines, defaultClaudeApp, defaultTarget, planFor, registerFailure, shortPath } from "../src/components/connect-view";
+import { bundledCommand, commandLines, defaultClaudeApp, defaultTarget, planFor, registerFailure, shortPath } from "../src/components/connect-view";
 import { hubShape, newlyAllowed, type HubFace } from "../src/components/ai-hub-view";
 import { isPlainBackdrop } from "../src/components/plain-backdrop";
 import { lookupAiApps, type AiApp, type AiAppPlan } from "../src/ipc/ai-apps";
@@ -16,7 +16,7 @@ import ja from "../src/i18n/locales/ja.json";
 import en from "../src/i18n/locales/en.json";
 
 const plan = (app: AiApp, found = true, registered: AiAppPlan["registered"] = "no"): AiAppPlan =>
-  ({ app, found, registered, restart: false, action: { kind: "file", path: "/x", entry: {} } });
+  ({ app, found, registered, restart: false, bundled: false, action: { kind: "file", path: "/x", entry: {} } });
 
 describe("既定の接続先", () => {
   it("Claude: Code を先に見る。Desktop だけがある、または Desktop だけが登録済みなら Desktop", () => {
@@ -26,6 +26,13 @@ describe("既定の接続先", () => {
     expect(defaultClaudeApp([plan("claudeCode"), plan("claudeDesktop", true, "same")])).toBe("desktop");
     expect(defaultClaudeApp([plan("claudeCode", true, "same"), plan("claudeDesktop", true, "same")])).toBe("code");
     expect(defaultClaudeApp([plan("claudeCode", false), plan("claudeDesktop", false)])).toBe("code");
+  });
+
+  it("Claude Code がデスクトップアプリの中にしか無ければ Desktop（両方に効く）。Code だけが登録済みなら Code（#1005）", () => {
+    const bundled = { ...plan("claudeCode"), bundled: true };
+    expect(defaultClaudeApp([bundled, plan("claudeDesktop")])).toBe("desktop");
+    expect(defaultClaudeApp([bundled, plan("claudeDesktop", true, "same")])).toBe("desktop");
+    expect(defaultClaudeApp([{ ...bundled, registered: "same" }, plan("claudeDesktop")])).toBe("code");
   });
 
   it("前に選んだものがこの PC にあればそれ、無ければ見つかった最初の 1 つ、何も無ければ前に選んだもの", () => {
@@ -55,6 +62,13 @@ describe("確認に出す内容", () => {
   it("前の登録を消してから足すときは 2 行とも出す", () => {
     expect(commandLines("macos", { kind: "command", program: "/opt/homebrew/bin/claude", steps: [["mcp", "remove", "slidecraft"], ["mcp", "add", "slidecraft"]], writes: "" }))
       .toEqual(["/opt/homebrew/bin/claude mcp remove slidecraft", "/opt/homebrew/bin/claude mcp add slidecraft"]);
+  });
+
+  it("手で貼るコマンドは、claude コマンドの無い PC だけ実際の場所つき（#1005）", () => {
+    const action = { kind: "command" as const, program: "C:\\c\\2.1.74\\claude.exe", steps: [["mcp", "add", "slidecraft"]], writes: "" };
+    expect(bundledCommand("windows", { ...plan("claudeCode"), action, bundled: true })).toBe("C:\\c\\2.1.74\\claude.exe mcp add slidecraft");
+    expect(bundledCommand("windows", { ...plan("claudeCode"), action })).toBeNull();
+    expect(bundledCommand("windows", null)).toBeNull();
   });
 
   it("パスはホームフォルダだけを ~ に縮める", () => {

@@ -11,10 +11,15 @@ import { formatArgv } from "./collab-panel-snippets";
 
 const planOf = (plans: readonly AiAppPlan[], app: AiApp) => plans.find((p) => p.app === app);
 
-/** Claude の行の既定: 登録済み → 見つかった → （どちらも無ければ）Claude Code の順。Code を先に見る。 */
+/**
+ * Claude の行の既定: 登録済み → 見つかった → （どちらも無ければ）Claude Code の順。Code を先に見る。
+ * ただし Claude Code がデスクトップアプリの中にしか無い PC では Desktop を先に見る（#1005）: Desktop への登録は
+ * アプリのチャットと Code の両方に効き、Claude Code への登録はチャットに効かない。
+ */
 export function defaultClaudeApp(plans: readonly AiAppPlan[]): ClaudeApp {
   const code = planOf(plans, "claudeCode");
   const desktop = planOf(plans, "claudeDesktop");
+  if (desktop?.found && code?.bundled && code.registered !== "same") return "desktop";
   if (desktop?.found && (!code?.found || (desktop.registered === "same" && code.registered !== "same"))) return "desktop";
   return "code";
 }
@@ -37,6 +42,11 @@ export function planFor(lookup: AiAppsLookup | null, app: AiApp): AiAppPlan | nu
 /** 実行するコマンドの全文（OS ごとの引用）。古い登録を消す手順があれば先に並ぶ。 */
 export function commandLines(os: InstallOs, action: Extract<AiAppPlan["action"], { kind: "command" }>): string[] {
   return action.steps.map((args) => formatArgv(os, [action.program, ...args]));
+}
+
+/** 手で貼るとき、`claude` コマンドの無い PC（#1005）では実際の場所つきのコマンドを使う。null = いつもの登録内容でよい。 */
+export function bundledCommand(os: InstallOs, plan: AiAppPlan | null): string | null {
+  return plan?.bundled && plan.action.kind === "command" ? commandLines(os, plan.action).join("\n") : null;
 }
 
 /** 見せるためだけの短い書き方: ホームフォルダを ~ に。 */

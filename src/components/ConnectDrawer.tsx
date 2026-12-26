@@ -17,7 +17,7 @@ import { loadConnectTried, saveConnectTried } from "./collab-panel-view";
 import CollabSetup from "./CollabSetup";
 import { ConnectChoose, ConnectWaiting, type Registered } from "./ConnectSteps";
 import { cursorInstallLink, loadConnectTarget, manualText, saveConnectTarget, type ClaudeApp, type ConnectTarget } from "./connect-targets";
-import { appOf, defaultClaudeApp, defaultTarget, planFor, registerFailure, type RegisterFailure } from "./connect-view";
+import { appOf, bundledCommand, defaultClaudeApp, defaultTarget, planFor, registerFailure, type RegisterFailure } from "./connect-view";
 import { plainBackdrop } from "./plain-backdrop";
 import { useAiApps, useMcpInstall } from "./use-mcp-install";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "./ui/sheet";
@@ -98,7 +98,7 @@ function DrawerBody({ onClose, onNoApp, collab, setup, hasDeck, listRef }: Conne
   const reset = () => { setFailure(null); setCopyBlocked(false); };
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(manualText(app, info));
+      await navigator.clipboard.writeText(bundledCommand(info?.os ?? "linux", plan) ?? manualText(app, info));
       return true;
     } catch {
       setCopyBlocked(true);

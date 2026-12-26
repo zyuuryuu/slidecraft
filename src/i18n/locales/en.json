@@ -197,9 +197,15 @@
     "foundTag": "On this PC",
     "notFoundTag": "Not found",
     "registeredTag": "Registered",
-    "switchClaude": "Use {{app}}",
+    "switchClaude": "Switch to {{app}}",
+    "usable": {
+      "claudeCode": "Code in the Claude app, and Claude Code in a terminal. Not in the app's chats.",
+      "claudeDesktop": "Both chats and Code in the Claude app. Not in Claude Code in a terminal."
+    },
+    "usableAt": "Works in: {{where}}",
     "row": {
       "app": "App",
+      "usable": "Works in",
       "do": "What happens",
       "where": "Written to",
       "after": "After that",
@@ -239,6 +245,7 @@
     "copiedNotice": "Copied the registration.",
     "manual": {
       "claudeCode": "Paste the command into a terminal and run it.",
+      "claudeCodeBundled": "Paste the command into a terminal (Command Prompt on Windows) and run it.",
       "claudeDesktop": "Paste it into the file opened from Settings → Developer → Edit Config in Claude Desktop. If mcpServers is already there, add only the slidecraft item inside it.",
       "copilot": "Paste the command into a terminal and run it.",
       "vscode": "Paste it into ~/.copilot/mcp-config.json. If mcpServers is already there, add only the slidecraft item inside it.",
