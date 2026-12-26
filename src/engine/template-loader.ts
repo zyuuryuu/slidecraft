@@ -15,6 +15,7 @@ import { preferFieldVariant } from "./field-variant";
 import { hasQuoteText, slideMarker, type SlideMarkerKind } from "./slide-markers";
 import { parseColorRef, resolveColor } from "./ooxml-resolve";
 import { nestedLevelFontSize } from "./nested-level-font";
+import { staticTextFlow, type StaticTextFlow } from "./static-text";
 import { stepBadgeOf, type StepBadge } from "./step-badge";
 import { withoutLineSpacing, parseLevelSpacing, type LevelSpacing } from "./list-indent";
 import { buildRelMap, resolveBlipFillSrc, gradFillCss, backgroundImageSrc, backgroundGradientCss } from "./ooxml-fill";
@@ -108,6 +109,7 @@ export interface DecoRect {
 export interface StaticText {
   text: string;
   style: PlaceholderStyle;
+  flow?: StaticTextFlow; // #987: its own typefaces, and whether it is one line / cut at its box
 }
 
 /** A picture (logo/graphic) placed on a layout/master, as a data-URI + rect (inches) so the preview
@@ -628,7 +630,8 @@ function walkStaticTexts(
     if (sp.includes("<p:ph")) continue; // placeholders are rendered separately
     const text = (sp.match(/<a:t>([^<]*)<\/a:t>/g) || []).map((m) => m.replace(/<\/?a:t>/g, "")).join("");
     if (!text.trim()) continue; // a pure fill shape (no text) is a decoration, not static text
-    out.push({ text, style: extractStyle(sp, masterTitle, masterBody, theme, masterGeom, xf) });
+    const style = extractStyle(sp, masterTitle, masterBody, theme, masterGeom, xf);
+    out.push({ text, style, flow: staticTextFlow(sp, text, style) });
   }
 }
 
