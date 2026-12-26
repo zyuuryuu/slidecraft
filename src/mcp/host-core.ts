@@ -93,6 +93,8 @@ export interface HostContext {
   memos?: MemoStore;
   /** ADR-0042 D4: the AI change list, recorded by the host in onMutated and read/reverted by the GUI (change-tools.ts). Absent in solo. */
   changes?: ChangeLog;
+  access?: import("./doc-access").DocAccess;
+  who?: () => import("./doc-access").Principal;
 }
 
 /** Metadata for one registered template, mirrored from the GUI's MasterEntry (bytes kept host-side,
@@ -178,6 +180,7 @@ export function closeDocument(host: HostContext, docId: string, force: boolean |
 export function defaultDocId(host: HostContext, extra: unknown): string {
   const active = host.active(extra);
   if (active) return active;
+  if (host.sharedOnly) throw new GuardError("docId を付けてください。この会話で作った資料や、許可された資料の docId は前の結果にあります。利用者が開いている資料を頼まれたら request_document で許可を求めてください。", "document-not-selected");
   const docs = host.registry.list({ sharedOnly: host.sharedOnly });
   if (docs.length === 1 && !(host.sharedOnly && host.registry.anyEnded)) return docs[0].docId;
   if (docs.length === 0 && host.sharedOnly) throw new GuardError("AI と共有している資料がありません。new_project か use_template で新しく作るか、SlideCraft で資料を開いて「✨ AI」の「この資料を AI と共有する」を押してもらってください。", "document-not-selected");

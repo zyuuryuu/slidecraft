@@ -119,6 +119,9 @@ export const TOOL_PROFILES: Record<string, readonly McpProfile[]> = {
   list_ai_changes: GUI, // ADR-0042 D4: AI の変更の一覧と 1 件ずつの取り消しは利用者の採否 — GUI だけ
   get_ai_change: GUI,
   revert_ai_change: GUI,
+  request_document: ["collab-ai", "collab-ai-modern"],
+  decide_document_request: GUI,
+  revoke_document_permission: GUI,
   end_document_sharing: GUI, // #1012 (ADR-0047 D4): 共有を終えるのは利用者だけ
   // テンプレ派生（#568 段 3 / #570 段 3）— doc のテンプレを派生に差し替える。collab では GUI へ同期する（#616）。
   augment_template: ALL,

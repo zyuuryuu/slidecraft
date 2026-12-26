@@ -30,6 +30,7 @@ import { buildServer } from "./server";
 import { DocRegistry, MemTemplateStore, deckChangedPayload, type HostContext } from "./host-core";
 import { FocusStore, frontDocOf } from "./host-focus";
 import { AiConnections } from "./host-connections";
+import { DocAccess, PermittedRegistry, type Principal } from "./doc-access";
 import { createGuiLeg, createModernLeg } from "./host-modern";
 import { GUI_PATH, type GuiEvent } from "./gui-events";
 import { MemoStore } from "./host-memos";
@@ -110,6 +111,7 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
   // #907 (ADR-0045 D1) / #1008 (ADR-0047 D1): the live AI connections, keyed by attach handle (modern leg) or session id.
   // Sessions of one AI app share a client id and live side by side.
   const ais = new AiConnections();
+  const access = new DocAccess();
 
   // #909: an event goes out ONCE as one payload — to the 2025-era sessions as `notifications/slidecraft/*`, and to the
   // GUI's 2026-07-28 subscriptions as a host resource update (gui-events.ts). The GUI leg is built below.
@@ -156,8 +158,8 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
   // only: an AI's call never falls back to what the human happens to look at (#1009, ADR-0047 D2 — defaultDocId).
   // `connKey` names the AI connection (attach handle / session id) for the change list (#1011).
   const frontDoc = (aiClient: boolean): string | undefined => (aiClient ? undefined : frontDocOf(focus.get(), registry, false));
-  const makeHostCtx = (aiClient: boolean, modern: { attachId: string | undefined } | undefined, connKey: () => string | undefined): HostContext => ({
-    registry,
+  const makeHostCtx = (aiClient: boolean, modern: { attachId: string | undefined } | undefined, connKey: () => string | undefined): HostContext => { const who = (): Principal => ({ user: "local", app: ais.actor(connKey())?.name ?? "" }); const seen = aiClient ? new PermittedRegistry(registry, access, who) : registry; const real = <T extends { docId: string }>(e: T): T => (seen instanceof PermittedRegistry ? (registry.get(seen.realId(e.docId)) as unknown as T) : e); return {
+    registry: seen, access, who,
     active: modern
       ? () => frontDoc(aiClient)
       : (extra) => { const s = sidOf(extra); return (s ? activeByConn.get(s) : undefined) ?? frontDoc(aiClient); },
@@ -171,7 +173,8 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
     focus,
     memos,
     changes,
-    onMutated: (entry, tool, opId, changedIndices) => {
+    onMutated: (entry0, tool, opId, changedIndices) => {
+      const entry = real(entry0);
       memos.sync(entry.docId, entry.session.deck?.slides ?? [], changedIndices); // #862: keep memos on their slides
       // D4: the pre-change deck is the top of the undo past (commitMutation just pushed it). undo/redo are no new change
       // (their "before" is not past.at(-1)); a human undo still splits the AI's batch.
@@ -181,7 +184,8 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
     },
     // #616: deck unchanged, template replaced → the SAME deckChanged with templateChanged:true (案 A: no new notification).
     onTemplateChanged: (entry) => broadcast("deckChanged", deckChangedPayload(entry, undefined, aiClient ? "ai" : "gui", undefined, { templateName: entry.session.meta.templateName })),
-    notifyOpened: (entry) => {
+    notifyOpened: (entry0) => {
+      const entry = real(entry0);
       if (aiClient) changes.opened(entry.docId, ais.actor(connKey())); // #1011: the tab names the AI that made it
       broadcast("documentOpened", { docId: entry.docId, title: entry.title, slideCount: entry.session.deck?.slides.length ?? 0 });
     },
@@ -190,7 +194,7 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
       changes.dropDoc(docId);
       broadcast("documentClosed", { docId });
     },
-  });
+  }; };
 
   const readBody = (req: IncomingMessage): Promise<unknown> =>
     new Promise((resolve) => {

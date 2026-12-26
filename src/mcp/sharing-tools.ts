@@ -15,7 +15,7 @@ import { run } from "./tool-result";
 
 const b64 = (bytes: Uint8Array): string => Buffer.from(bytes).toString("base64");
 
-export function registerSharingTools(tool: McpServer["registerTool"], host: Pick<HostContext, "registry" | "notifyClosed">): void {
+export function registerSharingTools(tool: McpServer["registerTool"], host: HostContext): void {
   tool(
     "end_document_sharing",
     { description: "（GUI 専用）この資料の AI との共有を終える。最後の内容（.scft）を返して host から外す", inputSchema: { docId: z.string() } },
@@ -32,4 +32,14 @@ export function registerSharingTools(tool: McpServer["registerTool"], host: Pick
         }
       }),
   );
+  tool("request_document", { description: "利用者が SlideCraft で開いている資料を使う許可を求める（画面にダイアログが出る）。許可されたら docId を返す", inputSchema: { reason: z.string().optional() } }, ({ reason }) =>
+    run(async () => {
+      if (!host.access || !host.who) return { ok: false as const };
+      const docId = await host.access.request(host.who().app, reason, 5000);
+      return docId ? { ok: true as const, docId: host.access.grant(docId, host.who()).handle } : { ok: false as const, code: "document-access-denied" };
+    }));
+  tool("decide_document_request", { description: "（GUI 専用）", inputSchema: { docId: z.string().nullable() } }, ({ docId }) =>
+    run(() => { const all = [...(host.access?.requests.values() ?? [])]; for (const r of all) r.settle(docId); return { pending: all.map((r) => ({ app: r.app, reason: r.reason })) }; }));
+  tool("revoke_document_permission", { description: "（GUI 専用）", inputSchema: { docId: z.string(), nth: z.number() } }, ({ docId, nth }) =>
+    run(() => { const p = host.access?.permissionsOf(docId) ?? []; return { revoked: !!p[nth] && host.access?.revoke(p[nth].handle), left: p.length - 1 }; }));
 }
