@@ -632,6 +632,10 @@
             },
             "secret": {
               "type": "string"
+            },
+            "claimed": {
+              "type": "boolean",
+              "const": false
             }
           },
           "required": [

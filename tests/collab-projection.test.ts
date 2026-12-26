@@ -163,6 +163,35 @@ describe("CollabProjection", () => {
     expect(applied.length).toBe(n); // paused → never clobbers the local tab
   });
 
+  it("a paused mirror still reports a deck the AI makes, without touching the local tab (#1010)", async () => {
+    const applied: ProjectedDeck[] = [];
+    const listed: string[][] = [];
+    proj = new CollabProjection({ url: host.url, guiToken: host.guiToken, pollMs: 0, onDeck: (p) => applied.push(p), onDocs: (d) => listed.push(d.map((x) => x.docId)) });
+    proj.setTargetDoc(null); // the human looks at a local tab
+    await proj.start();
+    ai = new CollabClient({ url: host.url, token: host.token, as: "direct-ai" });
+    await ai.connect();
+    const made = await ai.callTool<{ docId: string }>("new_project", { templateBase64: templateB64, markdown: "# AI の資料" });
+    await waitFor(() => listed.some((ids) => ids.includes(made.docId)));
+    expect(applied).toEqual([]);
+  });
+
+  it("the mirrored deck is closed → nothing else is put into its tab, however many other decks are open", async () => {
+    const applied: ProjectedDeck[] = [];
+    proj = new CollabProjection({ url: host.url, guiToken: host.guiToken, pollMs: 0, onDeck: (p) => applied.push(p) });
+    await proj.start();
+    ai = new CollabClient({ url: host.url, token: host.token, as: "direct-ai" });
+    await ai.connect();
+    const a = await ai.callTool<{ docId: string }>("new_project", { templateBase64: templateB64, markdown: "# Doc A" });
+    const b = await ai.callTool<{ docId: string }>("new_project", { templateBase64: templateB64, markdown: "# Doc B" });
+    proj.setTargetDoc(a.docId);
+    await waitFor(() => applied.some((p) => p.docId === a.docId));
+    await ai.callTool("close_document", { docId: a.docId, force: true });
+    await ai.callTool("set_slide_markdown", { index: 0, markdown: "# B2", docId: b.docId });
+    await new Promise((r) => setTimeout(r, 250));
+    expect(applied.filter((p) => p.docId === b.docId)).toEqual([]);
+  });
+
   it("surfaces an unauthorized connection as an error (bad token never silently no-ops)", async () => {
     proj = new CollabProjection({ url: host.url, guiToken: "wrong-token", pollMs: 0, onDeck: () => {} });
     await expect(proj.start()).rejects.toThrow();

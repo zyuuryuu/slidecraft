@@ -126,20 +126,20 @@ describe("the attach handle (ADR-0045 D1)", () => {
     expect(String(res.message ?? res.error ?? JSON.stringify(res))).toContain("slidecraft-mcp");
   });
 
-  it("an unknown attach handle is refused the same way", async () => {
+  it("an unknown attach handle is refused as expired — the adapter applies again (#1008)", async () => {
     await start();
     const ai = callOf(await modern({ "x-slidecraft-attach": "not-issued-by-this-host" }));
-    expect(await ai("list_documents")).toMatchObject({ ok: false, code: "authorization-denied" });
+    expect(await ai("list_documents")).toMatchObject({ ok: false, code: "authorization-expired" });
   });
 
-  it("a new application from the same client id replaces the old handle (one dialog, not two)", async () => {
+  it("applications from the same client id live side by side, with one dialog (#1008, ADR-0047 D1)", async () => {
     await start();
     const gui = callOf(await legacy(host!.guiToken));
     const old = await apply({ "x-slidecraft-client-id": CID, "x-slidecraft-client-claim": "c1" });
     const fresh = await apply({ "x-slidecraft-client-id": CID, "x-slidecraft-client-claim": "c2" });
     expect(fresh).not.toBe(old);
     expect((await approvals(gui)).pending).toHaveLength(1);
-    expect(await callOf(await modern({ "x-slidecraft-attach": old }))("list_documents")).toMatchObject({ ok: false, code: "authorization-denied" });
+    expect(await callOf(await modern({ "x-slidecraft-attach": old }))("list_documents")).toMatchObject({ ok: false, code: "authorization-pending" });
     expect(await callOf(await modern({ "x-slidecraft-attach": fresh }))("list_documents")).toMatchObject({ ok: false, code: "authorization-pending" });
   });
 
@@ -180,14 +180,14 @@ describe("the modern collab-ai surface (ADR-0038 D1 / ADR-0045 D2)", () => {
     expect(names).not.toContain("list_client_approvals"); // GUI-only stays GUI-only
   });
 
-  it("an omitted docId resolves to the doc the human is looking at (front doc)", async () => {
+  it("an omitted docId never resolves to the doc the human is looking at: refused with two open (#1009, ADR-0047 D2)", async () => {
     const { ai, gui } = await allowedModern();
     const a = await newDoc(ai, "案件 A");
     const b = await newDoc(ai, "案件 B");
     await gui("report_focus", { docId: a, indices: [0] });
-    expect(await ai("get_slide_markdown", { index: 0 })).toContain("案件 A");
+    expect(await ai("get_slide_markdown", { index: 0 })).toMatchObject({ ok: false, code: "document-not-selected" });
     await gui("report_focus", { docId: b, indices: [0] });
-    expect(await ai("get_slide_markdown", { index: 0 })).toContain("案件 B");
+    expect(await ai("get_slide_markdown", { index: 0 })).toMatchObject({ ok: false, code: "document-not-selected" });
     expect(await ai("get_slide_markdown", { index: 0, docId: a })).toContain("案件 A");
   });
 

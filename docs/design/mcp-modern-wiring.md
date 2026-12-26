@@ -61,10 +61,10 @@ ADR-0040 の承認の意味は変えないこと。
 ### 段 4a: ホストの新版の口（AI 用）— #907
 
 - `POST /auth/apply`: 本文 `{ clientInfo }`、ヘッダは今の `initialize` と同じ（`x-slidecraft-client-id`・`-claim`・`-nonce`・`-proof`）。
-  `applicationOf` と `book.apply(attachId, info, via)` をそのまま使い、`{ attachId }` を返す。同じ client ID の古い `attachId` は `book.forget`。
+  `applicationOf` と `book.apply(attachId, info, via)` をそのまま使い、`{ attachId }` を返す。同じ client ID の古い `attachId` は `book.forget`（**#1008 で変更**: 並べて持つ。[ADR-0047](../adr/0047-multiple-ai-sessions.md) D1）。
 - `/mcp` の POST を `isLegacyRequest` で振り分け、新版は `createMcpHandler(factory, { legacy: "reject", maxRequestBodySize })` へ。
   factory は `requestInfo` の `x-slidecraft-attach` から承認を引き、collab-ai の口を組み立てる。
-- `docId` 省略時の既定（新版の口だけ）＝ front doc（`FocusStore` が持つ GUI の表示中の doc）。`select_document` は新版の口に出さない。
+- `docId` 省略時の既定（新版の口だけ）＝ front doc（`FocusStore` が持つ GUI の表示中の doc）。**#1009 で変更**: AI の呼び出しは front doc を既定にしない（[ADR-0047](../adr/0047-multiple-ai-sessions.md) D2）。GUI 自身の呼び出しだけに残る。`select_document` は新版の口に出さない。
 - 受け入れ: 承認の場面表（未申し込み・待ち・許可・拒否・取り消し・証明失敗・秘密の受け渡し）を、2025 系の経路と新版の経路で
   **同じ表から**流すテスト（R8）。新版のクライアントは v2 の `Client` を `versionNegotiation: { pin: "2026-07-28" }` で
   `handler.fetch` に直結する。2025 系の既存テスト（host-*）は無変更で緑。

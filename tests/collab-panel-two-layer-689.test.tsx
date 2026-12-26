@@ -39,6 +39,8 @@ const h = vi.hoisted(() => ({
   hostGrants: [] as StoredGrant[],
   keychain: Promise.resolve([] as StoredGrant[]),
   proj: null as null | { onStatus: (s: string, d?: string) => void },
+  seed: {} as { docId?: string; error?: string },
+  targets: [] as (string | null)[],
   chan: null as null | { onView: (v: unknown) => void; onAiActive: () => void },
 }));
 vi.mock("../src/ipc/commands", async (orig) => ({ ...(await orig<object>()), runningInTauri: () => h.tauri }));
@@ -46,8 +48,9 @@ vi.mock("@tauri-apps/api/core", () => ({
   invoke: async (cmd: string) => (cmd === "start_collab" ? { url: "http://127.0.0.1:1/mcp", token: "t", guiToken: "g" } : cmd === "ai_app_plans" ? [] : undefined),
 }));
 vi.mock("@tauri-apps/plugin-http", () => ({ fetch: async () => new Response() }));
-vi.mock("../src/components/collab-seed", () => ({ seedHost: async () => ({}) }));
-vi.mock("../src/ipc/client-grants-store", () => ({
+vi.mock("../src/components/collab-seed", () => ({ seedHost: async () => h.seed }));
+vi.mock("../src/ipc/client-grants-store", async (orig) => ({
+  ...(await orig<object>()),
   loadClientGrants: () => h.keychain, addClientGrant: async () => {}, removeClientGrant: async () => {},
 }));
 vi.mock("../src/ipc/collab-projection", () => ({
@@ -55,7 +58,7 @@ vi.mock("../src/ipc/collab-projection", () => ({
     constructor(private o: { onStatus: (s: string, d?: string) => void }) { h.proj = o; }
     async start() { this.o.onStatus("connected"); }
     async stop() {}
-    setTargetDoc() {}
+    setTargetDoc(id: string | null) { h.targets.push(id); }
   },
 }));
 vi.mock("../src/ipc/collab-approvals", () => ({
@@ -245,6 +248,8 @@ describe("#689 要修正 a: 停止・error・起動直後につなぐ窓が開�
     everOpened = false;
     h.tauri = true;
     h.hostGrants = [];
+    h.seed = {};
+    h.targets = [];
     h.keychain = new Promise((r) => { release = r; });
   });
   afterEach(async () => {
@@ -291,6 +296,16 @@ describe("#689 要修正 a: 停止・error・起動直後につなぐ窓が開�
     expect(statusText()).toContain(ja.collabPanel.statusError);
     expect(isOpen()).toBe(false);
     expect(everOpened).toBe(false);
+  });
+
+  it("開いている資料をホストへ渡せなかった → 写しを止める（AI の資料がそのタブに入らない・#1009）", async () => {
+    release([stored]);
+    h.seed = { error: "open_project failed" };
+    await mount(<Harness />);
+    await flush();
+    await act(async () => h.chan!.onAiActive());
+    await flush();
+    expect(h.targets).toEqual([null]);
   });
 
   it("本当に初回（許可 0 を読み終えた・協働なし）→ 開く", async () => {

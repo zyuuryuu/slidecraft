@@ -28,7 +28,7 @@ export function registerApprovalTools(tool: McpServer["registerTool"], host: { a
   );
   tool(
     "load_client_grants",
-    { description: "（GUI 専用）keychain の grant を渡す（全置換）", inputSchema: { grants: z.array(z.object({ name: z.string(), version: z.string(), clientId: z.string(), secret: z.string() })) } },
+    { description: "（GUI 専用）keychain の grant を渡す（全置換）", inputSchema: { grants: z.array(z.object({ name: z.string(), version: z.string(), clientId: z.string(), secret: z.string(), claimed: z.literal(false).optional() })) } },
     (a) =>
       run(() => {
         port().loadGrants(a.grants);

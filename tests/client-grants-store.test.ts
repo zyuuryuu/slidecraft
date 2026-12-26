@@ -10,7 +10,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...
 vi.mock("../src/ipc/commands", () => ({ runningInTauri: vi.fn() }));
 
 import { runningInTauri } from "../src/ipc/commands";
-import { loadClientGrants, addClientGrant, removeClientGrant, CLIENT_GRANTS_STORAGE } from "../src/ipc/client-grants-store";
+import { loadClientGrants, addClientGrant, markClientGrantsClaimed, removeClientGrant, UnclaimedPairs, CLIENT_GRANTS_STORAGE } from "../src/ipc/client-grants-store";
 
 const g1 = { name: "Claude Desktop", version: "1", clientId: "cid-aaaaaaaa", secret: "s1" };
 const g2 = { name: "Claude Code", version: "2", clientId: "cid-bbbbbbbb", secret: "s2" };
@@ -80,5 +80,34 @@ describe("client grants — no keychain", () => {
     expect(await loadClientGrants()).toEqual([]);
     localStorage.setItem(CLIENT_GRANTS_STORAGE, JSON.stringify([{ name: "x" }, g1]));
     expect(await loadClientGrants()).toEqual([g1]); // malformed rows are dropped, valid ones kept
+  });
+});
+
+describe("the mark \"nobody fetched the secret yet\" (#1007)", () => {
+  it("is dropped from exactly the pairs that fetched it; nothing is written when there is nothing to drop", async () => {
+    vi.mocked(runningInTauri).mockReturnValue(false);
+    await addClientGrant({ ...g1, claimed: false });
+    await addClientGrant({ ...g2, claimed: false });
+    await markClientGrantsClaimed([g1]);
+    expect(await loadClientGrants()).toEqual([g1, { ...g2, claimed: false }]);
+    const set = vi.spyOn(localStorage, "setItem");
+    await markClientGrantsClaimed([g1]);
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it("two changes close together both survive", async () => {
+    vi.mocked(runningInTauri).mockReturnValue(false);
+    await addClientGrant({ ...g1, claimed: false });
+    await Promise.all([addClientGrant(g2), markClientGrantsClaimed([g1])]);
+    expect(await loadClientGrants()).toEqual([g1, g2]);
+  });
+
+  it("UnclaimedPairs reports a watched pair once, when the host shows it as fetched", () => {
+    const u = new UnclaimedPairs();
+    u.watch([{ ...g1, claimed: false }, g2]);
+    const view = (claimed?: false) => [{ name: g1.name, version: g1.version, clientId: g1.clientId, ...(claimed === false ? { claimed } : {}) }];
+    expect(u.settle(view(false))).toEqual([]);
+    expect(u.settle(view())).toEqual([{ name: g1.name, version: g1.version, clientId: g1.clientId }]);
+    expect(u.settle(view())).toEqual([]);
   });
 });

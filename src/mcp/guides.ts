@@ -64,7 +64,7 @@ export function getAuthoringGuide(s: Session) {
  *  holds the moved-item checklist and the design-intent grammar agreement with DesignIntentSchema. */
 export const TOOL_NOTES = {
   docId:
-    "docId は省略可：省略時はこのコネクションの選択 doc → 唯一の open doc の順に解決。どちらも無ければ document-not-selected で拒否（select_document か docId を指定）",
+    "docId を毎回渡す（new_project 等の返り値・list_documents）。省略できるのは開いている資料が 1 つのときだけで、2 つ以上なら document-not-selected で拒否し一覧を返す。「このスライド」は get_user_focus の docId",
   concurrency:
     "opId / expectedRev は GUI クライアント用（host のみ・AI は省略）：opId はクライアント生成の操作 ID（自分の deckChanged の echo 抑制）、expectedRev が現在 rev と不一致なら {ok:false, stale:true} で拒否（新しい rev を上書きしない）",
   index: "index / fromIndex / toIndex は 0-based",
