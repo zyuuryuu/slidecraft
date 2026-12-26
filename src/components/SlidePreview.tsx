@@ -18,6 +18,7 @@ import { buildCatalog, isSectionFooterTarget } from "../engine/template-catalog"
 import { bindContentByRole } from "../engine/placeholder-binding";
 import { planFieldRescue, applyFieldRescue } from "../engine/field-rescue";
 import { FieldNoteLayer } from "./FieldNoteLayer";
+import { insetPadding } from "./text-inset-css";
 import { cellAlign, computeColumnWidthsEmu, computeNumericColumns, tableFit, tableRowHeightsEmu, TABLE_CELL_IN } from "../engine/table-layout";
 import { isAnchor, isBandRow, tableGrid } from "../engine/table-merge";
 import { tableHeaderColors } from "../engine/table-ooxml";
@@ -417,6 +418,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
               // one line. Flex, because an overflowing line ignores text-align: a right-aligned one must spill left.
               overflow: st.flow?.clip ? "hidden" : "visible",
               lineHeight: 1.2,
+              ...insetPadding(s.insets, scale), // #966
               ...(st.flow?.oneLine
                 ? { whiteSpace: "pre" as const, display: "flex", justifyContent: s.align === "ctr" ? "center" : s.align === "r" ? "flex-end" : "flex-start" }
                 : { whiteSpace: "pre-wrap" as const }),
@@ -606,7 +608,8 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
                 top: `${(s.y / SLIDE_H) * 100}%`,
                 width: `${(s.w / SLIDE_W) * 100}%`,
                 height: `${(s.h / SLIDE_H) * 100}%`,
-                overflow: "hidden",
+                ...insetPadding(s.insets, scale), // #966
+                overflow: "visible",
                 fontFamily: "ui-monospace, monospace",
                 fontSize: s.fontSize * (scale / 72),
                 color: `#${s.fontColor}`,
@@ -657,11 +660,12 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
                 : s.align === "r"
                   ? "right"
                   : "left",
-              overflow: "hidden",
+              // #966: PowerPoint's inner margin; an icon cell's text starts past the icon (#400, the export's lIns). Text
+              // that needs more than its box spills out, as in PowerPoint — cutting it would hide words the PPTX shows.
+              ...insetPadding(s.insets, scale, overlay?.insets.get(ph.idx)),
+              overflow: "visible",
               lineHeight: PREVIEW_LINE_HEIGHT,
               ...(ph.badge ? { display: "flex", flexDirection: "column" as const, justifyContent: "center" } : {}), // #975: anchor="ctr"
-              // #400: an icon cell's text starts past the icon (the export's lIns, in px = in × scale)
-              ...(overlay?.insets.has(ph.idx) ? { paddingLeft: overlay.insets.get(ph.idx)! * scale, boxSizing: "border-box" as const } : {}),
             }}
           >
             {content.paragraphs.map((_, i) => renderParagraph(content.paragraphs, i, s, scale, nums[i]))}
