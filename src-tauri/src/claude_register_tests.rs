@@ -86,6 +86,14 @@ fn find_in_dirs_respects_dir_order_then_candidate_order() {
 }
 
 #[test]
+fn the_store_alias_folder_is_not_a_place_for_the_cli() {
+    assert!(is_app_alias_dir(Path::new("/c/AppData/Local/Microsoft/WindowsApps")));
+    assert!(is_app_alias_dir(Path::new("/c/appdata/local/microsoft/windowsapps/")));
+    assert!(!is_app_alias_dir(Path::new("/c/AppData/Local/Microsoft/WinGet/Links")));
+    assert!(!is_app_alias_dir(Path::new("/c/WindowsApps")));
+}
+
+#[test]
 fn child_path_keeps_the_inherited_order_then_adds_claude_dir_and_extras_once() {
     let inherited = [PathBuf::from("/usr/bin"), PathBuf::from("/bin")];
     let extra = [PathBuf::from("/opt/homebrew/bin"), PathBuf::from("/usr/bin")];
