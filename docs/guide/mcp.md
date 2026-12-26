@@ -293,9 +293,9 @@ MCP 接続で渡るのは**ツール**（エンジンの操作）です。加え
 |---|---|
 | `get_slide(index)` | 1 スライドの**構造化 read**（解決レイアウト・図の有無・箇条書き数・budget・capacity（本文容量の実測）・predictedSplit（分割ドライラン）・当該 issues・Markdown）。1 呼び出しで編集計画が立つ |
 | `get_slide_markdown(index)` | 1 スライドの素の Markdown（レイアウト解決済み） |
-| `get_slide_image(index)` | 1 スライドの**現在の描画を PNG で返す**（AI の視覚デザインチェック）。preview / HTML 書き出しと同じ共有描画をローカルの Chrome/Edge で撮る。任意機能（後述） |
+| `get_slide_image(index)` | 1 スライドの**現在の描画を PNG で返す**（AI の視覚デザインチェック）。preview / HTML 書き出しと同じ共有描画をローカルの Chrome/Edge で撮る（960×540px）。任意機能（後述） |
 | `get_slide_html(index)` | 1 スライドの**現在の描画を自己完結 HTML 文字列で返す**（`get_slide_image` と同じ共有描画・script ゼロ・フォント埋め込み済）。ローカルに Chrome/Edge が無い環境でも、呼び出し側の任意の手段でラスタ化できる |
-| `get_deck_image(start?, columns?, maxSlides?, onlyChanged?)` | deck **全枚のサムネイルを 1 枚の PNG**（格子・各セル左上に 0-based index）で返す。仕上がり確認は最後にこれを 1 回（1 枚ずつ `get_slide_image` を呼ぶ往復を無くす）。既定 5 列・最大 30 枚・幅 1920px、超過分は `truncated:true`＋`nextStart` で続きを取る。`onlyChanged:true` は、前に見たときから描画が変わったスライドだけを返す |
+| `get_deck_image(start?, columns?, maxSlides?, onlyChanged?)` | deck **全枚のサムネイルを 1 枚の PNG**（格子・各セル左上に 0-based index）で返す。仕上がり確認は最後にこれを 1 回（1 枚ずつ `get_slide_image` を呼ぶ往復を無くす）。既定 5 列・最大 30 枚（少ない列数を指定すると、読める大きさを保つために枚数が減ることがあります）、載らなかった分は `truncated:true`＋`nextStart` で続きを取る。`onlyChanged:true` は、前に見たときから描画が変わったスライドだけを返す |
 | `get_deck_html(start?, columns?, maxSlides?)` | `get_deck_image` と同じコンタクトシートを**自己完結 HTML 文字列**で返す（ブラウザ無し環境向け） |
 | `set_slide_markdown(index, markdown)` | 1 スライドを差し替え（図/mermaid は自動保持・検証・不正は never-silent 拒否） |
 | `set_slide_diagram(index, source, format, ...)` | 図を DiagramSpec/Mermaid で設定。図ありは置換、テキストスライドには本文領域へ追加。図が 2 つ以上のスライドは `figure` で何番目かを指定 |
@@ -336,7 +336,7 @@ MCP 接続で渡るのは**ツール**（エンジンの操作）です。加え
 | ツール | 役割 |
 |---|---|
 | `augment_template(structures?)` | テンプレに無いレイアウト（2 列・3 列・比較・カード・KPI）を足した派生テンプレに差し替える（元のテンプレは変わらない） |
-| `adjust_template(recipe)` | 書体の置き換えと文字サイズの倍率を掛けた派生テンプレに差し替える |
+| `adjust_template(recipe)` | 書体・文字サイズ・色を変えた派生テンプレに差し替える |
 | `set_review_rules(rules)` | 句読点などのレビュー規則を、規則ごとに on/off する（そのセッションの間だけ） |
 
 ### 人との協働（GUI につながっているときだけ）

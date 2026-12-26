@@ -20,11 +20,15 @@ import { deckTitle } from "../src/engine/md-serializer";
 import { loadTemplate, type TemplateData } from "../src/engine/template-loader";
 import { useDeckController } from "../src/components/useDeckController";
 import { useCollabDocs } from "../src/components/useCollabDocs";
+import { isUnsaved } from "../src/components/unsaved";
+import { openProject } from "../src/engine/project-io";
 import { createCollabHost, type CollabHost } from "../src/mcp/host";
 import { CollabClient } from "../src/ipc/collab-client";
 
 const h = vi.hoisted(() => ({ host: null as unknown as { url: string; token: string; guiToken: string } }));
-vi.mock("../src/ipc/commands", async (orig) => ({ ...(await orig<object>()), runningInTauri: () => true }));
+const win = vi.hoisted(() => ({ close: null as null | ((e: { preventDefault: () => void }) => Promise<void>), destroyed: 0, files: [] as Uint8Array[] }));
+vi.mock("../src/ipc/commands", async (orig) => ({ ...(await orig<object>()), runningInTauri: () => true, saveBinaryFile: async (b: Uint8Array) => { win.files.push(b); return true; } }));
+vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ onCloseRequested: async (f: typeof win.close) => { win.close = f; return () => {}; }, destroy: async () => void win.destroyed++ }) }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: async (cmd: string) => (cmd === "start_collab" ? { url: h.host.url, token: h.host.token, guiToken: h.host.guiToken } : undefined) }));
 vi.mock("@tauri-apps/plugin-http", () => ({ fetch: (...a: Parameters<typeof fetch>) => fetch(...a) }));
 vi.mock("../src/ipc/client-grants-store", async (orig) => ({ ...(await orig<object>()), loadClientGrants: async () => [], addClientGrant: async () => {}, removeClientGrant: async () => {} }));
@@ -91,6 +95,7 @@ beforeEach(async () => {
   await i18n.changeLanguage("ja");
   template ??= await loadTemplate(templateBytes);
   notes.length = 0;
+  Object.assign(win, { destroyed: 0, files: [] });
   host = await createCollabHost({ port: 0, hostJsonPath: null, requireClientApproval: false, requestWaitMs: 5000 });
   h.host = host;
   ai = new CollabClient({ url: host.url, token: host.token, as: "direct-ai" });
@@ -253,5 +258,54 @@ describe("ADR-0047 段階 2: 画面の側", () => {
     expect(mark()!.users).toHaveLength(1);
     await act(async () => w.c.switchDoc(a));
     await until("seen", () => mark()?.unseen === false && titles(a)?.[0] === "A（AI）");
+  });
+});
+
+describe("#1033 × 共有: 閉じる前の確認は、ホストにある最新の内容で決める", () => {
+  const markFrontSaved = () => act(async () => w.c.markSaved(w.c.activeId, { deck: front().history.present, templateData: front().templateData }));
+  const closeWindow = () => { void win.close!({ preventDefault: () => {} }); };
+
+  it("保存済みの資料を裏のタブで AI が変えたら聞き、「保存する」は AI の変更ごと保存する", async () => {
+    await fill("# 報告");
+    await markFrontSaved();
+    const docId = await shareFront();
+    await act(async () => void w.c.createDoc());
+    await call("set_slide_markdown", { docId, index: 0, markdown: "# 裏で AI が直した" });
+    closeWindow();
+    await until("the question", () => w.closeGuard.ask !== null);
+    expect(win.destroyed).toBe(0);
+    await call("set_slide_markdown", { docId, index: 0, markdown: "# 聞いている間にも直した" });
+    await act(async () => w.closeGuard.answer("save"));
+    await until("closed", () => win.destroyed === 1);
+    expect(deckTitle((await openProject(win.files[0])).deck)).toBe("聞いている間にも直した");
+  });
+
+  it("AI が保存した後なら聞かずに閉じる", async () => {
+    await fill("# 報告");
+    const docId = await shareFront();
+    await call("set_slide_markdown", { docId, index: 0, markdown: "# AI が直した" });
+    await call("save_project", { docId });
+    closeWindow();
+    await until("closed", () => win.destroyed === 1);
+    expect(win.files).toEqual([]);
+  });
+
+  it("共有を終えた後: 変わっていなければ保存済みのまま、AI が変えて保存していなければ未保存、AI が保存していれば保存済み", async () => {
+    await fill("# 報告");
+    await markFrontSaved();
+    await shareFront();
+    await act(async () => w.sharing.end!());
+    expect(isUnsaved(front())).toBe(false);
+
+    const docId = await shareFront();
+    await call("set_slide_markdown", { docId, index: 0, markdown: "# AI が直した" });
+    await act(async () => w.sharing.end!());
+    expect(isUnsaved(front())).toBe(true);
+
+    const again = await shareFront();
+    await call("set_slide_markdown", { docId: again, index: 0, markdown: "# もう一度" });
+    await call("save_project", { docId: again });
+    await act(async () => w.sharing.end!());
+    expect(isUnsaved(front())).toBe(false);
   });
 });

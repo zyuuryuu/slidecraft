@@ -20,6 +20,7 @@ import { autoSelectLayout } from "./template-loader";
 import { META_FIELDS, META_IDXS, TITLE_NS, CONTENT_NS } from "./slide-roles";
 import { serializeParagraphs, getPlaceholderText, figureBlock, figureMd, imageLine, notesLines, fieldRowLines, slideSeparatorType, columnFigures, singleBodyFigure, separatorLine, maxCurrentStepCol } from "./md-serializer-shared";
 import { serializeByPlan, type SerializeTemplate } from "./md-serializer-plan";
+import { keepTypedLines } from "./md-separators";
 import { slideMarker, markerLine, arrangeLine, isGroupedSlide } from "./slide-markers";
 import { SECTION_NAV_LIST_LAYOUT, scanSections, sectionNavParagraphs, type SectionEntry } from "./deck-sections";
 
@@ -130,9 +131,7 @@ function serializeSlide(
   }
 
   // Speaker notes are ALWAYS the slide's last emission (the parser reads marker→slide-end as notes).
-  lines.push(...notesLines(slide));
-
-  return lines.join("\n");
+  return [...lines.map(keepTypedLines), ...notesLines(slide)].join("\n");
 }
 
 /** The historical (template-less) readout: namespace from the slide's OWN placeholder idxs. Kept

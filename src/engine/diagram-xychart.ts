@@ -141,7 +141,7 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
 
 /** @param fit the region the chart will be fitted into (inches). Given → laid out in that size, so the text stays
  *    near full size (#918). Omitted → the full-slide layout, unchanged. */
-export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?: { w: number; h: number }): XychartLayout {
+export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?: { w: number; h: number }, colors: readonly string[] = SERIES_COLORS): XychartLayout {
   const x = spec.xychart;
   const cats = x?.categories ?? [];
   const series = x?.series ?? [];
@@ -184,7 +184,7 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
       const cx = x0 + (i + 0.5) * slotW;
       const bx = cx - groupW / 2 + bi * barW;
       const vy = yToPix(Math.max(ymin, Math.min(ymax, val)));
-      bars.push({ x: bx + barW * 0.08, y: vy, w: barW * 0.84, h: Math.max(0.02, yBot - vy), color: SERIES_COLORS[o.gi % SERIES_COLORS.length] });
+      bars.push({ x: bx + barW * 0.08, y: vy, w: barW * 0.84, h: Math.max(0.02, yBot - vy), color: colors[o.gi % colors.length] });
     });
   });
 
@@ -192,14 +192,14 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
   const polylines: XychartLayout["polylines"] = series.map((s, gi) => ({ s, gi }))
     .filter((o) => o.s.kind === "line")
     .map((o) => ({
-      color: SERIES_COLORS[o.gi % SERIES_COLORS.length],
+      color: colors[o.gi % colors.length],
       pts: o.s.values.map((val, i) => ({ x: x0 + (i + 0.5) * slotW, y: yToPix(Math.max(ymin, Math.min(ymax, val))) })),
     }));
 
   const legendY = yBot + 0.32;
   const perRow = frame?.perRow ?? Infinity;
   const legend: XychartLayout["legend"] = series.length > 1
-    ? series.map((s, gi) => ({ x: x0 + (gi % perRow) * LEGEND_PITCH, y: legendY + Math.floor(gi / perRow) * LEGEND_ROW, color: SERIES_COLORS[gi % SERIES_COLORS.length], label: s.name || `${s.kind} ${gi + 1}`, kind: s.kind }))
+    ? series.map((s, gi) => ({ x: x0 + (gi % perRow) * LEGEND_PITCH, y: legendY + Math.floor(gi / perRow) * LEGEND_ROW, color: colors[gi % colors.length], label: s.name || `${s.kind} ${gi + 1}`, kind: s.kind }))
     : [];
 
   return {

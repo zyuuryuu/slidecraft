@@ -13,7 +13,8 @@ import { printHtmlAsPdf, printHtmlAsPngZip } from "../ipc/print-pdf";
 import { renderDeckToHtml } from "./deck-html-export";
 import type { Transition } from "../engine/html-shell";
 import { deckMarkdown, deckMarkdownForTemplate } from "./deck-markdown";
-import { bundleProject, openProject, projectTitleFromFileName, PROJECT_EXT } from "../engine/project-io";
+import { openProject, projectTitleFromFileName, PROJECT_EXT } from "../engine/project-io";
+import { saveProjectFile } from "./save-document";
 import { readProjectFileBytes } from "../ipc/file-open";
 import type { DeckIR } from "../engine/slide-schema";
 import type { TemplateData } from "../engine/template-loader";
@@ -32,11 +33,13 @@ interface IODeps {
   /** Current file path is per-document (lives in the document store). */
   filePath: string | null;
   setFilePath: (n: string | null) => void;
+  /** The active doc was written to a file as it stands now (#1033). */
+  onSaved: () => void;
   /** Open a .scft project as a NEW document (never destroys the current one). */
   openDoc: (init: { deck: DeckIR | null; templateData?: TemplateData | null; templateName?: string; mdText?: string; filePath?: string | null; title?: string }) => string;
 }
 
-export function useDeckIO({ mdText, deck, templateData, catalog, parseMdText, setMdText, setParseError, templateName, filePath, setFilePath, openDoc }: IODeps) {
+export function useDeckIO({ mdText, deck, templateData, catalog, parseMdText, setMdText, setParseError, templateName, filePath, setFilePath, onSaved, openDoc }: IODeps) {
   const [generating, setGenerating] = useState(false);
 
   // Open a Markdown file → a brand-new deck (Initialize).
@@ -50,9 +53,9 @@ export function useDeckIO({ mdText, deck, templateData, catalog, parseMdText, se
 
   // Save Markdown — serialize from the DECK (the source of truth) so visual Edit-mode
   // changes are always included; fall back to mdText only when there's no deck yet.
-  const handleSave = useCallback(() => {
-    void saveTextFile(deck ? deckMarkdown(deck, catalog, templateData) : mdText, filePath ?? "slidecraft.md");
-  }, [deck, catalog, templateData, mdText, filePath]);
+  const handleSave = useCallback(async () => {
+    if (await saveTextFile(deck ? deckMarkdown(deck, catalog, templateData) : mdText, filePath ?? "slidecraft.md")) onSaved();
+  }, [deck, catalog, templateData, mdText, filePath, onSaved]);
 
   // Generate + save the .pptx (mermaid pre-render + WYSIWYG rasterise in deck-export.ts).
   const handleGenerate = useCallback(async () => {
@@ -112,10 +115,8 @@ export function useDeckIO({ mdText, deck, templateData, catalog, parseMdText, se
   // Save the PROJECT — deck + template in one self-contained .scft (reopen losslessly).
   const handleSaveProject = useCallback(async () => {
     if (!deck || !templateData) return;
-    const bytes = await bundleProject(deck, templateData, { templateName, savedAt: new Date().toISOString() });
-    const base = (filePath ?? "project").replace(/\.[^./\\]+$/, "");
-    await saveBinaryFile(bytes, `${base}.${PROJECT_EXT}`, [PROJECT_EXT], "SlideCraft Project");
-  }, [deck, templateData, templateName, filePath]);
+    if (await saveProjectFile(deck, templateData, templateName, filePath)) onSaved();
+  }, [deck, templateData, templateName, filePath, onSaved]);
 
   // Unbundle .scft bytes → a NEW background-agnostic document (a tab), preserving the current one.
   // Shared by the picker (handleOpenProject) and the OS file-association launch path

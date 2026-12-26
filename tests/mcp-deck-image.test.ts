@@ -9,7 +9,7 @@
  *    `get_slide_html(i)` — the sheet is `renderSlideHtml`'s body laid out in a grid and shot once
  *    with the existing rasterizer; no compositing library, no per-slide screenshot stitching.
  *  - the sheet is as script-free / network-dead as the single-slide page (same CSP).
- *  - sizing is a pure plan (`planDeckSheet`): a pixel budget shrinks the sheet so 30 slides stay
+ *  - sizing is a pure plan (`planDeckSheet`): the model image limit shrinks the sheet so 30 slides stay
  *    within a few MB; `start`/`maxSlides` window the deck and truncation is reported, never silent.
  *  - browser absence fails with the SAME never-silent `browser-not-found` as get_slide_image.
  */
@@ -21,6 +21,8 @@ import { InMemoryTransport } from "@modelcontextprotocol/client";
 import { createSession, newProject, type Session } from "../src/mcp/session";
 import { buildServer } from "../src/mcp/server";
 import { GuardError } from "../src/mcp/guard-errors";
+import { imageTokens } from "../src/mcp/ai-image-budget";
+import { imageTokens as devImageTokens } from "../scripts/visual-check/lib/tokens.mjs";
 import { findBrowser, renderSlideHtml, renderDeckHtml, rasterizeDeck, planDeckSheet, DECK_SHEET } from "../src/mcp/slide-raster";
 
 const TEMPLATE = resolve(__dirname, "fixtures/templates/Midnight_Executive_30_TemplateOnly.pptx");
@@ -110,17 +112,36 @@ describe("planDeckSheet (pure sizing plan)", () => {
     expect(long).toMatchObject({ from: 0, count: DECK_SHEET.maxSlides, truncated: true });
   });
 
-  it("pixel budget: a tall layout (few columns × many slides) shrinks the sheet instead of exploding", () => {
-    const wide = planDeckSheet(30, { columns: 5 });
-    const narrow = planDeckSheet(30, { columns: 2 });
-    expect(wide.width * wide.height).toBeLessThanOrEqual(DECK_SHEET.pixelBudget);
-    expect(narrow.width * narrow.height).toBeLessThanOrEqual(DECK_SHEET.pixelBudget);
-    expect(narrow.width).toBeLessThan(wide.width); // shrunk to honor the budget
-    // the dimensions the browser is asked for are exactly what the plan says (whole pixels)
-    for (const p of [wide, narrow]) {
-      expect(Number.isInteger(p.width) && Number.isInteger(p.height)).toBe(true);
-      expect(p.width).toBeLessThanOrEqual(DECK_SHEET.maxWidth);
+  it("every sheet fits the image limit of every model, with cells no smaller than minCellW (#851)", () => {
+    for (const total of [1, 2, 3, 7, 14, 20, 30, 100]) {
+      for (const o of [{}, { columns: 1 }, { columns: 2 }, { columns: 3 }, { columns: 12 }, { maxSlides: 100 }, { columns: 40, maxSlides: 100 }]) {
+        const p = planDeckSheet(total, o);
+        const at = `${total} slides ${JSON.stringify(o)}: ${p.width}×${p.height}`;
+        expect(Math.max(p.width, p.height), at).toBeLessThanOrEqual(1568);
+        expect(Math.ceil(p.width / 28) * Math.ceil(p.height / 28), at).toBeLessThanOrEqual(1568);
+        expect(p.cellW, at).toBeGreaterThanOrEqual(DECK_SHEET.minCellW);
+        expect(Number.isInteger(p.width) && Number.isInteger(p.height), at).toBe(true);
+        expect(p.rows, at).toBe(Math.ceil(p.count / p.columns));
+      }
     }
+    expect(planDeckSheet(30, {})).toMatchObject({ count: 30, columns: 5, truncated: false }); // the default still shows 30 at once
+  });
+
+  it("a tall request leaves slides for the next sheet instead of unreadable cells; paging on covers the deck", () => {
+    const shown: number[] = [];
+    for (let start = 0; start < 30; ) {
+      const p = planDeckSheet(30, { columns: 1, start });
+      expect(p.truncated).toBe(start + p.count < 30);
+      for (let i = 0; i < p.count; i++) shown.push(start + i);
+      start += p.count;
+    }
+    expect(shown).toEqual(Array.from({ length: 30 }, (_, i) => i));
+    expect(planDeckSheet(30, { columns: 1 }).truncated).toBe(true);
+  });
+
+  it("the token formula agrees with the dev-side one (scripts/visual-check, R8)", () => {
+    for (const [w, h] of [[960, 540], [1280, 720], [1568, 784], [28, 29]] as const) expect(imageTokens(w, h)).toBe(devImageTokens(w, h));
+    expect(imageTokens(960, 540)).toBe(700);
   });
 
   it("guards: bad start / columns / maxSlides are modeled GuardErrors", () => {
@@ -222,7 +243,9 @@ describe.skipIf(!REAL_BROWSER)("real headless rasterization of the contact sheet
     expect(w).toBe(img.width);
     expect(h).toBe(img.height);
     expect(img).toMatchObject({ from: 0, count: 3, total: 3, truncated: false });
-    expect(bytes.length).toBeGreaterThan(20_000); // three real thumbnails, not a blank sheet
+    // three real thumbnails, not a blank sheet. 20,000 bytes at the old 1916×389 sheet, scaled to the area of
+    // today's 1568×324 one (#851); measured 19,563.
+    expect(bytes.length).toBeGreaterThan(13_600);
   });
 
   it("MCP get_deck_image: image content + ONE compact meta text; guards surface as modeled errors", { timeout: 90_000, retry: 2 }, async () => {

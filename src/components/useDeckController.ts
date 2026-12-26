@@ -19,6 +19,7 @@ import { addBlankSlide, deleteSlideAt, duplicateSlideAt, moveSlideTo, slideHasCo
 import { parseMd } from "../engine/md-parser";
 import { deckMarkdown, slideMarkdown, serializeTpl } from "./deck-markdown";
 import { autoSelectLayout, suggestLayouts } from "../engine/template-loader";
+import { readoutLayout } from "../engine/readout-layout";
 import type { AugmentOptions } from "../engine/layout-augment-plan";
 import { applyTemplateBytes, applyTemplateBytesWithRepair, applyTemplateBytesAsFaithfulRemake, applyTemplateBytesAsAugmented, applyTemplateBytesAsAdjusted } from "./apply-template";
 import type { TemplateAdjustRecipe } from "../engine/template-adjust";
@@ -72,7 +73,7 @@ export function useDeckController() {
     parseError, setParseError, activeSlide, setActiveSlide, selected, setSelected,
     gotoLine, setGotoLine, subMode, setSubMode, filePath, setFilePath,
     initSnapshot, setInitSnapshot,
-    docs, activeId, createDoc, openDoc, switchDoc, closeDoc, linkHostDoc, setHostDocTemplate, setHostDeck, openHostDoc, releaseHostDoc,
+    docs, activeId, createDoc, openDoc, switchDoc, closeDoc, linkHostDoc, markSaved, setHostDocTemplate, setHostDeck, openHostDoc, releaseHostDoc,
   } = useDocumentStore({ mdText: "", templateName: BUILTIN_MASTER.name, subMode: "edit", selected: new Set([0]), title: i18n.t("controller.untitledDoc") });
 
   // A NON-blocking advisory about the last applied AI edit (structure restored / numbers changed /
@@ -224,9 +225,10 @@ export function useDeckController() {
   }, [applyMasterBytes]);
 
   // File & PPTX I/O (open / save / generate / project) — split out to keep this ≤400 (R1).
+  const onSaved = useCallback(() => markSaved(activeId, { deck, templateData }), [markSaved, activeId, deck, templateData]);
   const { generating, handleOpen, handleSave, handleGenerate, handleExportHtml, handleExportPdf, handleExportPng, handleSaveProject, handleOpenProject, handleOpenAny, handleOpenProjectFile } = useDeckIO({
     mdText, deck, templateData, catalog, parseMdText, setMdText, setParseError,
-    templateName, filePath, setFilePath, openDoc,
+    templateName, filePath, setFilePath, onSaved, openDoc,
   });
 
   const hasContent = deck !== null && templateData !== null;
@@ -336,7 +338,7 @@ export function useDeckController() {
     // Sequentially (not concurrently): each send advances the doc's rev, so concurrent sends would
     // make the second stale. Awaiting keeps every buffered slide's edit landing in order.
     for (const [index, { slide }] of pending) {
-      const resolved = autoSelectLayout(slide, index, count, catalog); // = export's layout, unknown pins included (#435)
+      const resolved = readoutLayout(slide, index, count, catalog); // = export's layout, unknown pins included (#435)
       // Per-slide readout through the binding authority (ADR-0030 stage B, #159) — the catalog-free
       // serialize dropped a closing-vocabulary slide's title, so the host would parse a title-less md.
       const md = slideMarkdown({ ...slide, layout: resolved }, catalog, templateData);
@@ -437,7 +439,7 @@ export function useDeckController() {
       const cur = deckRef.current;
       const slide = cur?.slides[slideIndex];
       if (!slide) return;
-      const resolved = autoSelectLayout(slide, slideIndex, cur!.slides.length, catalog); // = export's layout (#435)
+      const resolved = readoutLayout(slide, slideIndex, cur!.slides.length, catalog); // = export's layout (#435)
       const fixed = visualizeKeyValueMd(slideMarkdown({ ...slide, layout: resolved }, catalog, templateData));
       if (!fixed) return;
       const newSlide = parseMd(fixed, catalog).slides[0];
@@ -558,7 +560,7 @@ export function useDeckController() {
     if (!s) return undefined;
     // Resolve unconditionally: a pinned name this template lacks degrades to a real layout (so the
     // cover's canonical pin doesn't leave the editor/preview layout-less on an alien master).
-    const resolved = autoSelectLayout(s, activeSlide, deck!.slides.length, catalog);
+    const resolved = readoutLayout(s, activeSlide, deck!.slides.length, catalog);
     // Per-slide readout through the binding authority (ADR-0030 stage B, #159): the catalog-free
     // serialize showed a title-less md here, and one keystroke's parse-back made the loss REAL.
     return slideMarkdown({ ...s, layout: resolved }, catalog, templateData);
@@ -659,7 +661,7 @@ export function useDeckController() {
     handleGenerateToc, handleRegenerateStaticToc,
     currentSlide, currentLayoutName, currentLayout, layoutSuggestions, handleCursorLine, handleSlideClick,
     catalog, setDeck, // exposed for the App-level refine loop (useDeckRefine)
-    docs, activeId, createDoc, openDoc, switchDoc, closeDoc, linkHostDoc, setHostDocTemplate, setHostDeck, openHostDoc, releaseHostDoc, flushHostEdits, mergeUnsentEdits, // multi-document collection (tabs, P0.2)
+    docs, activeId, createDoc, openDoc, switchDoc, closeDoc, linkHostDoc, markSaved, setHostDocTemplate, setHostDeck, openHostDoc, releaseHostDoc, flushHostEdits, mergeUnsentEdits, // multi-document collection (tabs, P0.2)
     editLockedRef, // App syncs this from collab.status to drive observe-only locking
     collabRef, // App injects the P2.5 collaboration bridge here when connected
   };
