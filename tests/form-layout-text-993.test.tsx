@@ -83,11 +83,24 @@ it("2 つ目のブロックを直しても 1 つ目は変わらない", async ()
   const at = before.lastIndexOf("速い");
   expect(md()).toBe(before.slice(0, at) + "別" + before.slice(at + 2));
 });
-it("読めない原文と、文字の無いブロックは案内だけ", async () => {
-  await open('# T\n\n```layout\n<div><table>x</table><p>a</p></div>\n```\n\n```layout\n<div><icon name="layers"/></div>\n```');
+it("読めない原文と、直せるものが無いブロックは案内だけ", async () => {
+  await open('# T\n\n```layout\n<div><table>x</table><p>a</p></div>\n```\n\n```layout\n<div style="padding:8px"></div>\n```');
   for (const n of [0, 1]) {
     const el = document.querySelector<HTMLElement>(`[data-notation="layoutBlock"][data-figure="${n}"]`)!;
     expect(el.dataset.form).toBe("guide");
     expect(el.querySelector("textarea")).toBeNull();
   }
+});
+it("#1002 アイコンだけのブロックは、アイコンと色の欄が出る。選ぶとその値だけが変わる", async () => {
+  const before = await open('# T\n\n```layout\n<div><icon name="layers"/></div>\n```');
+  const block = document.querySelector<HTMLElement>('[data-notation="layoutBlock"]')!;
+  expect(block.dataset.form).toBe("edit");
+  const button = (label: string) => [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.getAttribute("aria-label")?.startsWith(label))!;
+  await act(async () => button("アイコン：重なり").click());
+  await act(async () => button("稲妻").click());
+  expect(md()).toBe(before.replace("layers", "zap"));
+  await act(async () => button("アイコンの色：テンプレートのまま").click());
+  await act(async () => button("アクセント 2").click());
+  expect(md()).toBe(before.replace('name="layers"', 'name="zap" style="color:var(--accent2)"'));
+  expect(changes).toBe(2);
 });
