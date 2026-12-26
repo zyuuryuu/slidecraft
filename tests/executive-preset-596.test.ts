@@ -109,7 +109,7 @@ describe("EXECUTIVE_PRESET — 構成（ダーク・accent 1 色・本文 20pt�
       "Content.1Body.Single+1Notes", "Content.1Body.Single+1Source", "Content.1Body.Single+1Kicker",
       "Column.2Body.MainSub", "Summary.2Block.Equal", "KPI.2Value.Equal", "KPI.4Value.Grid", "Process.4Step.Sequential",
       "Table.1Table.Single+1Source", "Table.1Table.Single+1Notes", "Chart.1Chart.Single", "Chart.1Chart.Single+1Analysis",
-      "Chart.2Chart.Equal", "Media.1Body+1Image", "Closing.1Steps.Single+1Notes",
+      "Chart.2Chart.Equal", "Quote.1Message.Single+1Attribution", "Media.1Body+1Image", "Closing.1Steps.Single+1Notes",
     ]);
     expect(BUILTIN_LAYOUTS.map((d) => d.name)).not.toContain("Closing.1Ask+1Decision");
     expect(PRESET_LIBRARY.map((d) => d.name)).toContain("Closing.1Ask+1Decision");

@@ -256,7 +256,7 @@ function phShapeXml(ph: LayoutPhDef, spec: TemplateSpec, shapeId: number): strin
     `<p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr>` +
     `<p:nvPr><p:ph type="${ph.type}" idx="${ph.idx}"/></p:nvPr></p:nvSpPr>` +
     `<p:spPr><a:xfrm><a:off x="${EMU(ph.x)}" y="${EMU(ph.y)}"/><a:ext cx="${EMU(ph.w)}" cy="${EMU(ph.h)}"/></a:xfrm></p:spPr>` +
-    `<p:txBody><a:bodyPr wrap="square" anchor="${ph.badge ? "ctr" : "t"}" anchorCtr="0"/>${phLstStyle(ph, spec)}` +
+    `<p:txBody><a:bodyPr wrap="square" anchor="${ph.badge ? "ctr" : (ph.anchor ?? "t")}" anchorCtr="0"/>${phLstStyle(ph, spec)}` +
     `<a:p><a:r><a:rPr lang="ja-JP"/><a:t>${ph.badge ?? " "}</a:t></a:r></a:p></p:txBody></p:sp>`;
 }
 
