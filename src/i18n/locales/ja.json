@@ -706,20 +706,42 @@
       "editTitle": "配置・色・アイコンは Markdown で直します"
     },
     "settings": {
-      "arrange": "並べ方",
+      "title": "スライドの設定",
+      "summary": "並べ方・見せ方・章・ノート",
+      "arrange": "本文と図・表の並べ方",
       "arrangeValue": {
-        "stack": "本文の下に図や表",
-        "fill": "空いた場所に図や表"
+        "side": "横に並べる",
+        "stack": "本文の下に置く",
+        "fill": "空いた場所に置く"
       },
-      "section": "章の区切り",
-      "sectionValue": "ここから新しい章",
-      "statement": "見せ方",
-      "statementValue": "大きな 1 文",
-      "quote": "見せ方",
-      "quoteValue": "引用",
+      "arrangeBlocked": {
+        "group": "カードや手順などに分かれたスライドでは、並べ方を選べません",
+        "noFigure": "図・表・画像があるスライドで選べます",
+        "manyFigures": "図・表・画像が 2 つ以上あるため選べません",
+        "codeFigure": "コードのスライドでは選べません",
+        "noText": "本文があるスライドで選べます",
+        "columns": "本文が 2 つ以上の列に分かれているため選べません",
+        "layoutBodies": "このスライドに使われるレイアウトは本文の枠が {{n}} つのため選べません（1 つのときだけ選べます）",
+        "pictureFrame": "画像用の枠があるレイアウトのため、画像はその枠に入ります"
+      },
+      "style": "見せ方",
+      "styleValue": {
+        "normal": "ふつう",
+        "statement": "大きな 1 文",
+        "quote": "引用"
+      },
+      "styleBlocked": {
+        "group": "カードや手順などに分かれたスライドでは、見せ方を選べません",
+        "columns": "本文が 2 つ以上に分かれているため、見せ方を選べません",
+        "figure": "図・表・画像・コードがあるスライドでは、見せ方を選べません",
+        "pinned": "レイアウトを手で選んでいるため「{{style}}」は効きません。レイアウトを「自動」に戻すと選べます",
+        "noLayout": "このテンプレートには「{{style}}」に使えるレイアウトがありません"
+      },
+      "section": "ここから新しい章",
       "currentSteps": "現在のステップ",
       "currentStepsValue": "{{steps}} 番目",
-      "notes": "ノート",
+      "notes": "ノート（話すときのメモ・スライドには出ません）",
+      "notesPlaceholder": "話すこと",
       "toc": "目次",
       "tocValue": "章の題名から自動で作られます"
     }
