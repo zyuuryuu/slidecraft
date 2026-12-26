@@ -5,6 +5,7 @@
  */
 import { useTranslation } from "react-i18next";
 import type { DocState } from "./useDocumentStore";
+import { tabTitle } from "./useCollabSharing";
 
 interface Props {
   docs: DocState[];
@@ -24,12 +25,12 @@ export default function DocTabs({ docs, activeId, onSwitch, onClose }: Props) {
           <div
             key={d.id}
             onClick={() => onSwitch(d.id)}
-            title={d.title}
+            title={tabTitle(d)}
             className={`group flex items-center gap-1.5 px-3 py-1.5 text-xs cursor-pointer border-r border-edge max-w-[200px] ${
               active ? "bg-canvas text-fg" : "text-muted hover:bg-canvas hover:text-fg2"
             }`}
           >
-            <span className="truncate">{d.title || "Untitled"}</span>
+            <span className="truncate">{tabTitle(d)}</span>
             <button
               onClick={(e) => {
                 e.stopPropagation();

@@ -107,9 +107,9 @@ MCP 設定を複数」書く必要はない（ADR-0033 D2）。このコマン�
   `clientInfo` を渡し、接続ごとの印 `attachId` を受け取る）と承認（ADR-0040 D3）を行い、その呼び出しから GUI の
   HTTP ホストへ**状態ゼロで中継**する（1 リクエスト＝MCP 2026-07-28 の POST 1 本・ADR-0045 D3）。AI には
   `notifications/tools/list_changed` を送る。deck の真実と undo 履歴は GUI 側の管制（`DocRegistry`）にだけ在り、
-  人は編集をライブで見る。`docId` は毎回渡す。省略できるのは AI に共有中の資料が 1 つのときだけで、2 つ以上なら
-  `document-not-selected` で断り、共有中の資料の `docId` と題名を返す（**人が見ている文書を勝手に選ばない**・#1009・ADR-0047 D2。
-  「このスライド」は `get_user_focus` の `docId`）。forward 中は `select_document` は出ない（2026-07-28 は接続ごとの状態を持たないため・ADR-0045 D2）。
+  人は編集をライブで見る。`docId` は毎回渡す（省くと `document-not-selected`）。`docId` は AI ごとに出す
+  許可の番号で、`new_project`・`open_project`・`use_template`・`request_document` の返り値から得る。**AI に見えるのは
+  自分が作った資料と、人が渡した資料だけ**（ADR-0047 D2・下記「資料ごとの許可」）。forward 中は `select_document` は出ない（2026-07-28 は接続ごとの状態を持たないため・ADR-0045 D2）。
 - **GUI 稼働中・solo に deck あり → solo のまま**：結果の `note` で「保存してから `close_document` で閉じる」よう
   告げる（solo の deck を持ったまま乗り換えない＝黙って捨てない）。`close_document` は solo にもある（未保存は `force`）。
 - **GUI 無し / stale → solo**：同じコマンドが**自前の単一ドキュメント管制**を建てる。著作一式に加えサーバ側
@@ -183,9 +183,9 @@ client ID と、許可後のクライアント別の秘密を持つ。秘密は�
 | 出力 | `export_pptx(onUnsupportedMermaid?, charts?, filename?)` | `.pptx` を **native-vector で headless 生成**。既定 `{dataBase64, skipped}`。`--root` scope 起動時は `{path, skipped}`。`charts: "native"` で pie/xychart/radar をネイティブ chart にし `charts: {native, shapes}` を足す（下記） |
 | 出力 | `export_pdf(onUnsupportedMermaid?, filename?)` | deck を **PDF** に書き出す（1 スライド 1 ページ・13.33×7.5in・文字は選択／検索可・ノートは入らない）。既定 `{dataBase64, pages, skipped}`。`--root` scope 起動時は `{path, pages, skipped}`。描くのは `get_slide_image` と同じ共有描画で、ローカルの Chrome/Edge が要る（下記「スクショの前提」。未検出は `browser-not-found`） |
 | 出力 | `export_png(onUnsupportedMermaid?, filename?)` | 全スライドを 1 枚ずつ **PNG**（1920×1080）にし、`slide-01.png` からの連番で **ZIP 1 つ**に書き出す（人に渡す画像。AI の見た目確認は `get_deck_image`／`get_slide_image`）。既定 `{dataBase64, slides, width, height, skipped}`。`--root` scope 起動時は `dataBase64` の代わりに `path`（拡張子は `.zip`）。`--root` 無しで base64 が 9.5MB を超えるときは、接続が切れる前に `scope-not-configured` で断って代わりの方法を案内する。ブラウザの前提は `export_pdf` と同じ |
-| lifecycle | `list_documents` / `select_document` / `close_document` / `undo` / `redo` | 複数ドキュメント lifecycle＋サーバ側 undo/redo。各ドキュメント行/戻りに `contract` 同梱。**doc 切替 3 本（list/select/close）は collab 専用** — `docId` を省いたときの既定は GUI で人が見ている文書（AI に共有済みのもの）で、`select_document` は HTTP で直接つないだ 2025 版の接続でだけ出て、その接続の既定を上書きする（GUI の表示は動かさない・#909）。solo（stdio 単独）は常に 1 doc なので登録されない（プロファイル別登録・ADR-0037 D2／#465）。**`undo`/`redo` は solo でも登録され本当に効く**（ADR-0033 D1）。collab では複数 doc を跨ぐ |
-| 選択の共有 | `get_user_focus()` | 協働のみ：利用者が GUI で見ている文書（`docId`・`title`）と選んでいるスライド（0-based `indices`・フォーカス中の `primaryIndex`）。「このスライド」と言われたらまずこれを読み、`docId` を各ツールに渡す。GUI の報告が無い・手元のタブ・閉じた文書・AI に共有していない文書は `focus:null` と `reason`・`hint`（共有していない文書の題名や番号は返さない）。GUI 側は選択が落ち着いたら（約 300 ms）`report_focus`（GUI 専用）で報告する（[#847](https://github.com/zyuuryuu/slidecraft/issues/847)・[ADR-0042](adr/0042-ai-app-first-collaboration.md) D3） |
-| 依頼メモ | `list_request_memos(docId?, includeResolved?)` / `resolve_request_memo(memoId, resolution?)` | 協働のみ：利用者がスライドに付けた AI 宛ての依頼メモ（例「ここを図にしたい」）を一覧で読み（既定は open だけ・`slideIndex`・`slideTitle`・`text`・`docTitle`）、片付けたら完了にする（`resolution` に何をしたかを一言・本文は変えられない）。メモは挿入・移動・削除・複製・undo の後も同じスライドを指す。そのスライドが消えた・丸ごと置き換えで決められないときは `slideIndex:null`（`slideTitle` は元のタイトル）。共有していない文書のメモは見えない。付ける・消すのは GUI 専用の `add_request_memo` / `remove_request_memo`。ホストの起動中だけ持つ（PPTX・`.scft` には出さない）（[#862](https://github.com/zyuuryuu/slidecraft/issues/862)・[ADR-0042](adr/0042-ai-app-first-collaboration.md) D3） |
+| lifecycle | `list_documents(docId?)` / `request_document(shareCode?, reason?, requestId?)` / `close_document(docId)` / `undo` / `redo` | 複数ドキュメント lifecycle＋サーバ側 undo/redo。各ドキュメント行/戻りに `contract` 同梱。**資料の 3 本は collab 専用**（solo は常に 1 doc。solo にあるのは `close_document` だけ・ADR-0037 D2／#465）。AI の `list_documents` は渡した `docId` の資料だけを返し、省くと空の一覧と `hint` を返す。`request_document` と AI の `close_document` は下記「資料ごとの許可」。資料を切り替える `select_document` は AI には出ない（GUI の 2025 版の口だけ）。**`undo`/`redo` は solo でも登録され本当に効く**（ADR-0033 D1） |
+| 選択の共有 | `get_user_focus(docId)` | 協働のみ：渡した `docId` の資料を利用者が GUI で見ているとき、その題名と選んでいるスライド（0-based `indices`・フォーカス中の `primaryIndex`）。「このスライド」と言われたらまずこれを読む。GUI の報告が無い・利用者が別の資料を見ているときは `focus:null` と `reason`・`hint`（許可の無い資料の題名や番号は返さない）。GUI 側は選択が落ち着いたら（約 300 ms）`report_focus`（GUI 専用）で報告する（[#847](https://github.com/zyuuryuu/slidecraft/issues/847)・[ADR-0042](adr/0042-ai-app-first-collaboration.md) D3） |
+| 依頼メモ | `list_request_memos(docId, includeResolved?)` / `resolve_request_memo(memoId, resolution?)` | 協働のみ：利用者がスライドに付けた AI 宛ての依頼メモ（例「ここを図にしたい」）を一覧で読み（既定は open だけ・`slideIndex`・`slideTitle`・`text`・`docTitle`）、片付けたら完了にする（`resolution` に何をしたかを一言・本文は変えられない）。メモは挿入・移動・削除・複製・undo の後も同じスライドを指す。そのスライドが消えた・丸ごと置き換えで決められないときは `slideIndex:null`（`slideTitle` は元のタイトル）。共有していない文書のメモは見えない。付ける・消すのは GUI 専用の `add_request_memo` / `remove_request_memo`。ホストの起動中だけ持つ（PPTX・`.scft` には出さない）（[#862](https://github.com/zyuuryuu/slidecraft/issues/862)・[ADR-0042](adr/0042-ai-app-first-collaboration.md) D3） |
 | AI の変更（GUI 専用） | `list_ai_changes(docId)` / `get_ai_change(changeId)` / `revert_ai_change(changeId? \| batchId?)` | GUI のみ：AI 接続の変更を起きた順に一覧し（`batchId`＝AI の 1 回の作業・今の位置・`status`＝applied / reverted / changed-later・`canRevert`）、変更前後の Markdown を見せ、1 件またはまとまりごとに戻す。戻すのはそのスライドだけで、後の変更は残る。そのスライドが後から変えられていれば `changed-later` で断る。戻しも通常の確定（undo できる）（[ADR-0042](adr/0042-ai-app-first-collaboration.md) D4・[設計メモ](design/ai-change-list.md)） |
 | host 専用(GUI) | `register_templates(templates[])` | GUI のみ：webview の master レジストリを host へ投入（`{id,name,builtin,bytesBase64}` の配列・呼ぶ度に全置換）。AI ロール・solo には非公開（solo は GUI が繋がらずレジストリの投入元が無い）。これで AI が `list_templates`/`use_template` で選べる |
 
@@ -210,12 +210,26 @@ insert / delete / move / duplicate）は**1つの兄弟 envelope**を返す：
 key-value→`convert_bullets_to_table(index)`、長い箇条書き/タイトル無し→`get_slide_fix_request(index)`、枠が足りずに消える内容（`unbound-content`）が
 テンプレの強化で入るとき→`augment_template`（1 回）。
 
+### 資料ごとの許可（協働のみ・ADR-0047 D2/D3）
+
+- 許可は「どのアプリが・どの資料を」の組で、番号（`doc_…`）を `docId` に渡して使う。番号を知っているだけでは足りず、
+  呼び出しのたびに、許可を受けたアプリの接続かどうかと期限（最後に使ってから 24 時間）を確かめる。
+  ホストを起動し直すと、すべての許可が切れる。
+- **共有コードで受け取る**: 人が GUI の「AI に共有」で作った文に `share_…` が入っている。`request_document({shareCode})` で
+  `{docId, title, slideCount, rev, contract}` が返る。10 分以内・1 回限り。
+- **頼む**: `request_document({reason})` を呼ぶと、人の画面に確認が出る。待っている間は `document-request-pending`
+  （文中の `requestId` を付けて呼び直す）、渡さなかったときは `document-access-denied`（頼まれない限り、もう一度求めない）。
+- `close_document` は AI の許可を返すだけで、資料は人の手元に残る。
+- GUI 専用: `decide_document_request`・`create_share_code`・`revoke_document_permission`・`end_document_sharing`。
+  AI の接続には出ない（AI が人の代わりに答えられない）。
+
 ### エラー契約
 
 - **ドメイン拒否** → `{ ok: false, error }`（JSON・`isError` は付かない）。例：不正 Markdown、変換不能 Mermaid、
   最後の1枚削除、図の配置先なし。`convert_bullets_to_table` の「対象なし」は失敗ではなく `{ok:true, changed:false, status:"not-applicable"}`。
 - **ガード拒否** → `{ ok: false, error, code }`（JSON・`isError` は付かない）。例：範囲外 index（`code:"index-out-of-range"`）、
-  プロジェクト未オープン（`code:"project-not-opened"`）、host の doc 未選択（`code:"document-not-selected"`）。`code` は機械可読な理由で、ガード拒否にのみ付く（ドメイン拒否には付かない）。
+  プロジェクト未オープン（`code:"project-not-opened"`）、`docId` の指定なし（`code:"document-not-selected"`）、
+  許可の無い `docId`（`code:"document-not-shared"`。無い・期限切れ・取り消し・別のアプリの番号を区別しない）、使えない共有コード（`code:"share-code-invalid"`）。`code` は機械可読な理由で、ガード拒否にのみ付く（ドメイン拒否には付かない）。
 - **未モデル化クラッシュ** → `isError: true`（本文はメッセージ文字列）。想定外の例外のみ（ガード/ドメイン拒否は上記の通り `{ok:false}` で返る）。
 - **楽観ロック（host）** → `{ ok: false, stale: true, expectedRev, currentRev, docId }`：`expectedRev` が現在 rev と
   不一致＝別の編集が先着。クライアントは再取得する。

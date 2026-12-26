@@ -352,8 +352,9 @@
     "handshakeLabel": "handshake: {{path}}",
     "moreLabel": "接続の操作",
     "endSharingButton": "この資料の共有を終える",
-    "documentPermission": "『{{title}}』（最後に使った時刻 {{time}}）",
-    "revokeDocument": "『{{title}}』の許可を取り消す"
+    "documentPermission": "『{{title}}』",
+    "revokeDocument": "『{{title}}』の許可を取り消す",
+    "documentLastUsed": "『{{title}}』（最後に使った時刻 {{time}}）"
   },
   "controller": {
     "untitledDoc": "無題",

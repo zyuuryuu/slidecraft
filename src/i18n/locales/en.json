@@ -352,8 +352,9 @@
     "handshakeLabel": "handshake: {{path}}",
     "moreLabel": "Connection actions",
     "endSharingButton": "Stop sharing this deck",
-    "documentPermission": "“{{title}}” (last used {{time}})",
-    "revokeDocument": "Revoke the permission for “{{title}}”"
+    "documentPermission": "“{{title}}”",
+    "revokeDocument": "Revoke the permission for “{{title}}”",
+    "documentLastUsed": "“{{title}}” (last used {{time}})"
   },
   "controller": {
     "untitledDoc": "Untitled",

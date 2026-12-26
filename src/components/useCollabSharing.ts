@@ -132,7 +132,8 @@ export function useCollabSharing({ collab, docs, activeId, linkHostDoc, notify }
   }, [decide, ensureShared, notify]);
 
   const tabs = useMemo(() => {
-    const own = docs.filter((d) => d.history.present?.slides.length && d.templateData);
+    // Not while its manuscript is being typed: that deck is still a draft of what 「スライドにする」 will make.
+    const own = docs.filter((d) => d.history.present?.slides.length && d.templateData && d.subMode === "edit");
     return [...own.filter((d) => d.id === activeId), ...own.filter((d) => d.id !== activeId)].map((d) => ({ id: d.id, title: tabTitle(d) }));
   }, [docs, activeId]);
   const titleOf = useCallback((id: string) => {
