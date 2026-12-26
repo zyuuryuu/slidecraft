@@ -264,18 +264,23 @@ function fontFaceCss(fonts: EmbeddedFontFace[]): string {
  *  and every network fetch outright (`default-src 'none'` + `script-src 'none'`; only inline
  *  style and data:/blob: media, which is all a slide uses). The rasterizer wanted Chromium's
  *  --blink-settings=scriptEnabled=false too, but that breaks the --screenshot pipeline (verified) —
- *  a zero-script document under this CSP achieves the same confinement at the page level. */
-export function assembleSlidePage(slideHtml: string, opts: { stageW: number; stageH: number; embeddedFonts?: EmbeddedFontFace[]; title?: string }): string {
+ *  a zero-script document under this CSP achieves the same confinement at the page level.
+ *  `shownW` shrinks the finished drawing to that width with a CSS transform (#850). Not a device scale factor:
+ *  that re-rounds borders and widths before layout and moved a table cell's line break. */
+export function assembleSlidePage(slideHtml: string, opts: { stageW: number; stageH: number; shownW?: number; embeddedFonts?: EmbeddedFontFace[]; title?: string }): string {
   const title = esc(opts.title?.trim() || "SlideCraft");
+  const scale = (opts.shownW ?? opts.stageW) / opts.stageW;
+  const body =
+    scale === 1 ? slideHtml : `<div style="width:${opts.stageW}px;height:${opts.stageH}px;transform:scale(${scale});transform-origin:0 0">${slideHtml}</div>`;
   return `<!doctype html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; base-uri 'none'">
 <title>${title}</title>
-<style>*{margin:0;padding:0;box-sizing:border-box}html,body{width:${opts.stageW}px;height:${opts.stageH}px;overflow:hidden;background:#fff}${fontFaceCss(opts.embeddedFonts ?? [])}</style>
+<style>*{margin:0;padding:0;box-sizing:border-box}html,body{width:${opts.stageW * scale}px;height:${opts.stageH * scale}px;overflow:hidden;background:#fff}${fontFaceCss(opts.embeddedFonts ?? [])}</style>
 </head>
-<body>${slideHtml}</body>
+<body>${body}</body>
 </html>`;
 }
 
