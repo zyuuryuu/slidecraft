@@ -6,6 +6,7 @@
 
 - **表・赤丸と赤枠・コードをフォームで直す（#989 方針 2・#991 段 2）** — 行・列の足し引きで結合セルと印を同じセルに保つ計算は `src/engine/table-edit.ts`／`table-marks.ts`（印がどのセルを指すかは描画と共有）、セルの書き込みは AI と同じ `setCell`。画面は `slide-form/` の TableSection・TableGrid・MarkList・MarksSection・ImageMarkPad・CodeSection。`<!-- col -->` の列の中の図・表に付いた `mark` も読み取れるようにした（書き出した Markdown を読み戻すと落ちていた）。
 - **フォームに出ていない記法を案内で見せる＋記法とフォームの対応表（#989 方針 1・#991 段 1）** — `src/engine/slide-notations.ts` が SlideIR・図表ブロック・groupKind・指示コメントのすべてを記法に対応づけ（型で網羅）、`tests/form-notation-coverage-989.test.tsx` が全記法でフォームに編集欄か案内が出ることを確かめる。`SlideEditor` は並べるだけにし、種類ごとの部品を `src/components/slide-form/` に分けた。
+- **本文の書き方に合わせて分かれるフォームの欄** — 印の無い本文から、名前と内容・数字・予定・手順・見出しの繰り返しなどを見分けて項目ごとの欄にする（`src/engine/body-form.ts`・`item-rows.ts`・`line-parts.ts`）。1 項目の読み書きは #990 と同じ `group-form.ts`。設計は [design/body-form.md](design/body-form.md)（2026-12-26）。
 - **フォームの項目ごとの欄と、普段の言葉の欄名（#990・#991 段 3）** — KPI・手順・カード・比較を項目ごとの欄で直し、足す・消す・並べ替え・左右の入れ替え・「今ここ」もできる（`src/engine/group-form.ts`）。図は箱の名前と矢印の文字を、元の記述のその文字だけを書き換えて直す（`src/engine/diagram-text-edit.ts`）。
 - **フォームの「スライドの設定」（#992・#991 段 4）** — 並べ方・見せ方・章の始まり・ノートをフォームで変える。変更と「効かない理由」は `src/engine/slide-settings.ts`（判定は `arrangeSkip`・`markerLayoutMissingHint` に聞く）、ノートの中の `---`・閉じない ``` の退避は `src/engine/notes-escape.ts`。現在のステップ（`step *`）の欄は #990 の手順の欄に付く。
 - **layout ブロックの文字をフォームで直す（#993・#991 段 5）** — `parseLayoutBlock` が各文字の原文での位置（`texts`）も返し、`src/engine/layout-block-text.ts` がその範囲だけを置き換える（木から原文へ書き戻す処理は無い）。読めない書き方を含むブロックは案内のまま。配置・色・アイコンの変更、カードの追加と削除は対象外。

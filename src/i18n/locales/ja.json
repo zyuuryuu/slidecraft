@@ -715,6 +715,56 @@
       "hasFigure": "図や表が入っています（下に出ます）",
       "notDrawn": "⚠ このレイアウトには置き場が無く、スライドに出ません"
     },
+    "body": {
+      "whole": "1 つの欄で直す",
+      "split": "欄に分けて直す",
+      "text": "文章",
+      "heading": "見出し",
+      "done": "{{name}} 済み",
+      "list": {
+        "step": "手順（{{n}} つ）",
+        "kpi": "数字（{{n}} つ）",
+        "compare": "比較",
+        "card": "項目（{{n}} つ）",
+        "pairs": "項目（{{n}} つ）",
+        "values": "数字（{{n}} つ）",
+        "schedule": "予定（{{n}} つ）",
+        "change": "前と後（{{n}} つ）",
+        "checks": "やること（{{n}} つ）"
+      },
+      "item": {
+        "step": "手順 {{n}}",
+        "kpi": "数字 {{n}}",
+        "compare": "案 {{n}}",
+        "card": "項目 {{n}}",
+        "pairs": "項目 {{n}}",
+        "values": "数字 {{n}}",
+        "schedule": "予定 {{n}}",
+        "change": "変化 {{n}}",
+        "checks": "やること {{n}}"
+      },
+      "add": {
+        "step": "＋ 手順を足す",
+        "kpi": "＋ 数字を足す",
+        "card": "＋ 項目を足す",
+        "pairs": "＋ 項目を足す",
+        "values": "＋ 数字を足す",
+        "schedule": "＋ 予定を足す",
+        "change": "＋ 1 行足す",
+        "checks": "＋ やることを足す"
+      },
+      "word": {
+        "name": "名前",
+        "content": "内容",
+        "value": "値",
+        "note": "補足",
+        "day": "日付",
+        "plan": "予定",
+        "before": "前",
+        "after": "後",
+        "heading": "見出し"
+      }
+    },
     "diagram": {
       "boxes": "図の箱（{{n}} つ）",
       "name": "名前",

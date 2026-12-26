@@ -715,6 +715,56 @@
       "hasFigure": "Holds a figure or table (shown below)",
       "notDrawn": "⚠ This layout has no place for it, so it is not shown on the slide"
     },
+    "body": {
+      "whole": "Edit as one field",
+      "split": "Split into fields",
+      "text": "Text",
+      "heading": "Heading",
+      "done": "{{name}} done",
+      "list": {
+        "step": "Steps ({{n}})",
+        "kpi": "Numbers ({{n}})",
+        "compare": "Comparison",
+        "card": "Items ({{n}})",
+        "pairs": "Items ({{n}})",
+        "values": "Numbers ({{n}})",
+        "schedule": "Schedule ({{n}})",
+        "change": "Before and after ({{n}})",
+        "checks": "To do ({{n}})"
+      },
+      "item": {
+        "step": "Step {{n}}",
+        "kpi": "Number {{n}}",
+        "compare": "Option {{n}}",
+        "card": "Item {{n}}",
+        "pairs": "Item {{n}}",
+        "values": "Number {{n}}",
+        "schedule": "Date {{n}}",
+        "change": "Change {{n}}",
+        "checks": "Task {{n}}"
+      },
+      "add": {
+        "step": "+ Add a step",
+        "kpi": "+ Add a number",
+        "card": "+ Add an item",
+        "pairs": "+ Add an item",
+        "values": "+ Add a number",
+        "schedule": "+ Add a date",
+        "change": "+ Add a line",
+        "checks": "+ Add a task"
+      },
+      "word": {
+        "name": "Name",
+        "content": "Text",
+        "value": "Value",
+        "note": "Note",
+        "day": "Date",
+        "plan": "Plan",
+        "before": "Before",
+        "after": "After",
+        "heading": "Heading"
+      }
+    },
     "diagram": {
       "boxes": "Boxes ({{n}})",
       "name": "Name",
