@@ -93,6 +93,17 @@ node dist/mcp/cli.js     # stdio で MCP サーバとして待機（通常はエ
 | VS Code + Copilot | 設定ファイルに `slidecraft` の 1 項目を書く | `~/.copilot/mcp-config.json`（VS Code の Copilot と Copilot CLI が同じファイルを読みます） |
 | Cursor（Grok Build） | 設定ファイルに `slidecraft` の 1 項目を書く | `~/.cursor/mcp.json` |
 
+::: tip Claude Desktop と Claude Code のどちらを選ぶか
+Claude のデスクトップアプリを使っているなら、**Claude Desktop** を選びます。アプリのチャットでも Code でも使えるようになります。ターミナルの `claude` で使うときは **Claude Code** を選びます。
+
+| 登録する先 | アプリのチャット | アプリの Code（この PC で動かすとき） | ターミナルの Claude Code |
+| --- | --- | --- | --- |
+| Claude Desktop | ○ | ○ | × |
+| Claude Code | × | ○ | ○ |
+
+アプリの Code が両方の設定を読むことは、[Claude Code の公式文書](https://code.claude.com/docs/en/desktop#mcp-servers-from-the-claude-desktop-chat-app)にあります。デスクトップアプリの Claude Code だけが入っていて `claude` コマンドが無い PC では、Claude Desktop を選んだ状態で出ます。Claude Code に切り替えたときは、アプリに入っている Claude Code を使って登録します（v0.6.0 では Claude Code が出ません）。
+:::
+
 設定ファイルを書くときは、ほかの設定を変えず、元のファイルの控え（`<ファイル名>.slidecraft-backup-<時刻>`）を同じフォルダに残します。アプリが見つからないときや設定ファイルを読めないときは、書き込まずに理由を出し、手で貼る内容をコピーします（Cursor は追加リンクを開きます）。
 
 登録した後に AI アプリで話しかけると、初めの 1 回だけ SlideCraft が許可を確認します。つながると、つなぐ画面は自動で閉じます。つながらないときは、つなぐを押した後に出る「つながらないとき」から「接続を確認」を使えます。手で貼る文字列（コマンド・JSON）、HTTP 直結、接続を許可したクライアントの一覧は、その中の「詳細」にあります。つないだ後の ✨ AI は画面の右の列で、接続の状態の右の「…」から「接続の設定」と「停止」を選べます。
@@ -106,7 +117,7 @@ claude mcp add slidecraft -- slidecraft-mcp
 ```
 
 ::: details `claude` コマンドが見つからないとき（デスクトップアプリの Claude Code だけを使っている場合）
-Claude のデスクトップアプリに入っている Claude Code だけを使っている PC では、ターミナルで `claude` が使えないことがあります。次のどちらかで登録してください。
+Claude のデスクトップアプリに入っている Claude Code だけを使っている PC では、ターミナルで `claude` が使えないことがあります。アプリで使うだけなら、✨ AI の画面から **Claude Desktop** に登録すれば、チャットでも Code でも使えます。Claude Code に手で登録するときは、次のどちらかにします。
 
 - **設定ファイルに書く** — Claude を終了し、ユーザーフォルダの `.claude.json`（Windows は `%USERPROFILE%\.claude.json`、macOS と Linux は `~/.claude.json`）の控えを取ってから、一番外側の `mcpServers` に `slidecraft` を足します。ファイルにはほかの設定も入っているので、消さずに 1 項目だけ足してください。`mcpServers` が無ければ、次の形で一番外側に作ります。
 

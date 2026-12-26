@@ -23,6 +23,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
     </div>
   );
 }
+const isClaude = (app: AiApp): app is "claudeCode" | "claudeDesktop" => app === "claudeCode" || app === "claudeDesktop";
 const Note = ({ children }: { children: ReactNode }) => <p className="text-xs text-muted leading-relaxed">{children}</p>;
 
 /** ホストが動いていないとき: 理由と再開（登録しても、動いていなければつながらない）。 */
@@ -56,7 +57,8 @@ export function ConnectChoose({ listRef, lookup, plan, app, target, claudeApp, o
   const { t } = useTranslation();
   const name = t(`connectTargets.app.${app}`);
   const other: ClaudeApp = claudeApp === "code" ? "desktop" : "code";
-  const otherClaudeFound = !!planFor(lookup, appOf("claude", other))?.found;
+  const otherApp = other === "code" ? "claudeCode" : "claudeDesktop";
+  const otherClaudeFound = !!planFor(lookup, otherApp)?.found;
   const action = plan?.action;
   return (
     <div data-testid="connect-targets">
@@ -77,12 +79,21 @@ export function ConnectChoose({ listRef, lookup, plan, app, target, claudeApp, o
             );
           })}
         </div>
-        {target === "claude" && otherClaudeFound && (
-          <button type="button" onClick={() => onClaudeApp(other)} className="mt-1 text-xs text-accent-soft hover:text-fg">
-            {t("connectTargets.switchClaude", { app: t(`connectTargets.app.${appOf("claude", other)}`) })}
-          </button>
-        )}
       </Row>
+
+      {isClaude(app) && (
+        <Row label={t("connectTargets.row.usable")}>
+          {t(`connectTargets.usable.${app}`)}
+          {otherClaudeFound && (
+            <div className="mt-2">
+              <button type="button" onClick={() => onClaudeApp(other)} className="text-xs text-accent-soft hover:text-fg">
+                {t("connectTargets.switchClaude", { app: t(`connectTargets.app.${otherApp}`) })}
+              </button>
+              <Note>{t(`connectTargets.usable.${otherApp}`)}</Note>
+            </div>
+          )}
+        </Row>
+      )}
 
       {lookup?.kind === "error" && <Row label={t("connectTargets.row.do")}><p role="alert">{t("connectTargets.failure.ipcError", { error: lookup.error })}</p></Row>}
       {plan?.registered === "same" && <Row label={t("connectTargets.row.registered")}>{t("connectTargets.how.already", { app: name })}</Row>}
@@ -117,7 +128,7 @@ export function ConnectChoose({ listRef, lookup, plan, app, target, claudeApp, o
           <div role="alert" className="space-y-1">
             <p>{t(`connectTargets.failure.${failure.why.key}`, failure.why.params)}</p>
             {failure.why.output && <pre className="px-2 py-1 rounded bg-field text-fg2 text-[11px] whitespace-pre-wrap break-all max-h-32 overflow-auto">{failure.why.output}</pre>}
-            {failure.copied && <p>{t("connectTargets.copiedNotice")} {t(`connectTargets.manual.${app}`)}</p>}
+            {failure.copied && <p>{t("connectTargets.copiedNotice")} {t(`connectTargets.manual.${plan?.bundled ? "claudeCodeBundled" : app}`)}</p>}
           </div>
         </Row>
       )}
@@ -135,6 +146,7 @@ export function ConnectWaiting({ app, appName, how, restart, collab, hasDeck }: 
     <div data-testid="connect-waiting">
       <Row label={t("connectTargets.row.registered")}>
         <p role="status">{(how === "registered" || how === "already") && <span className="text-ok">✓ </span>}{t(`connectTargets.how.${how}`, { app: appName })}</p>
+        {isClaude(app) && <Note>{t("connectTargets.usableAt", { where: t(`connectTargets.usable.${app}`) })}</Note>}
         {how === "copied" && <Note>{t(`connectTargets.manual.${app}`)}</Note>}
       </Row>
       <Row label={t("connectTargets.row.next")}>

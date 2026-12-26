@@ -89,6 +89,40 @@ pub(crate) fn cli_extra_dirs(windows: bool, home: Option<&Path>, appdata: Option
     dirs
 }
 
+/// `%LOCALAPPDATA%\Microsoft\WindowsApps` holds launch aliases of Store-style apps, and some Claude Desktop versions put
+/// a `Claude.exe` there: that is the chat app, not the CLI. No Claude Code installer uses the folder, so the search for
+/// `claude` skips it.
+pub(crate) fn is_app_alias_dir(dir: &Path) -> bool {
+    let mut tail = dir.components().rev().map(|c| c.as_os_str().to_string_lossy().to_lowercase());
+    tail.next().as_deref() == Some("windowsapps") && tail.next().as_deref() == Some("microsoft")
+}
+
+/// The Claude Code that Claude Desktop keeps for its own Code tab (#1005): `<data folder>/claude-code/<version>/…`, not
+/// on PATH and moved on every update, so it is looked up each time. The newest version whose program is there wins
+/// (2.1.10 is newer than 2.1.9). macOS versions may have one more folder level (a build id) above claude.app.
+pub(crate) fn bundled_claude(desktop_dir: &Path, windows: bool, macos: bool) -> Option<PathBuf> {
+    let program: PathBuf = if windows {
+        "claude.exe".into()
+    } else if macos {
+        ["claude.app", "Contents", "MacOS", "claude"].iter().collect()
+    } else {
+        "claude".into()
+    };
+    let subdirs = |d: &Path| -> Vec<PathBuf> { std::fs::read_dir(d).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect() };
+    let version = |p: &Path| -> Option<Vec<u64>> { p.file_name()?.to_str()?.split('.').map(|n| n.parse().ok()).collect() };
+    let mut versions: Vec<(Vec<u64>, PathBuf)> = subdirs(&desktop_dir.join("claude-code")).into_iter().filter_map(|p| Some((version(&p)?, p))).collect();
+    versions.sort();
+    versions.into_iter().rev().find_map(|(_, dir)| {
+        let mut dirs = vec![dir.clone()];
+        if macos {
+            let mut builds = subdirs(&dir);
+            builds.sort();
+            dirs.extend(builds);
+        }
+        dirs.into_iter().map(|d| d.join(&program)).find(|p| p.is_file())
+    })
+}
+
 /// First `dir/name` that exists, dirs in order and names in candidate order within each dir.
 /// `is_file` is injected so the search is unit-testable without touching the disk.
 pub(crate) fn find_in_dirs(dirs: &[PathBuf], names: &[&str], is_file: impl Fn(&Path) -> bool) -> Option<PathBuf> {

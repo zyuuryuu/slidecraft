@@ -139,6 +139,50 @@ fn claude_desktop_config_per_os() {
     assert!(p.found && p.restart);
 }
 
+// #1005: a PC with only Claude Desktop — no `claude` command, but the Code tab's own copy.
+#[test]
+fn claude_code_inside_claude_desktop_is_found_and_used() {
+    let h = Home::new();
+    let win = Env { windows: true, appdata: Some(h.0.join("Roaming")), localappdata: Some(h.0.join("Local")), ..h.env() };
+    let msix = "Local/Packages/Claude_pzs8sxrjxfjjc/LocalCache/Roaming/Claude";
+    fs::create_dir_all(h.0.join(msix)).unwrap();
+    let none = plan(AiApp::ClaudeCode, &win, &argv());
+    assert!(!none.found && !none.bundled);
+
+    // Newest by number, not by text; a version folder still without its program is passed over.
+    h.put(&format!("{msix}/claude-code/2.1.9/claude.exe"), "");
+    let newest = h.put(&format!("{msix}/claude-code/2.1.74/claude.exe"), "");
+    fs::create_dir_all(h.0.join(msix).join("claude-code/2.1.80")).unwrap();
+    fs::create_dir_all(h.0.join(msix).join("claude-code/tmp")).unwrap();
+    let p = plan(AiApp::ClaudeCode, &win, &argv());
+    assert!(p.found && p.bundled && !p.restart);
+    let Action::Command { program, steps, writes } = p.action else { panic!() };
+    assert_eq!(PathBuf::from(program), newest);
+    assert_eq!(steps, [["mcp", "add", "--scope", "user", "slidecraft", "--", "slidecraft-mcp"]]);
+    assert_eq!(PathBuf::from(writes), h.0.join(".claude.json"));
+
+    // The Store alias of Claude Desktop is not the CLI; a real `claude` command wins over the copy inside the app.
+    let alias = h.put("Local/Microsoft/WindowsApps/claude.exe", "");
+    let aliased = Env { path: vec![alias.parent().unwrap().to_path_buf()], ..win.clone() };
+    assert!(plan(AiApp::ClaudeCode, &aliased, &argv()).bundled);
+    let cli = h.put("bin/claude.exe", "");
+    let p = plan(AiApp::ClaudeCode, &win, &argv());
+    assert!(!p.bundled && matches!(&p.action, Action::Command { program, .. } if *program == display_path(&cli)), "{p:?}");
+}
+
+#[test]
+fn claude_code_inside_claude_desktop_per_os() {
+    let h = Home::new();
+    let mac = h.0.join("Library/Application Support/Claude");
+    assert_eq!(crate::claude_register::bundled_claude(&mac, false, true), None);
+    let old = h.put("Library/Application Support/Claude/claude-code/2.1.266/claude.app/Contents/MacOS/claude", "");
+    assert_eq!(crate::claude_register::bundled_claude(&mac, false, true), Some(old));
+    let build = h.put("Library/Application Support/Claude/claude-code/2.1.309/b1/claude.app/Contents/MacOS/claude", "");
+    assert_eq!(crate::claude_register::bundled_claude(&mac, false, true), Some(build));
+    let linux = h.put(".config/Claude/claude-code/2.1.351/claude", "");
+    assert_eq!(crate::claude_register::bundled_claude(&h.0.join(".config/Claude"), false, false), Some(linux));
+}
+
 #[cfg(unix)]
 #[test]
 fn permissions_and_symlinks_are_kept() {
@@ -171,7 +215,7 @@ fn plan_and_outcome_have_the_shape_the_webview_reads() {
     let v = serde_json::to_value(plan(AiApp::Cursor, &h.env(), &argv())).unwrap();
     assert_eq!(
         v,
-        json!({"app": "cursor", "found": true, "registered": "no", "restart": false,
+        json!({"app": "cursor", "found": true, "registered": "no", "restart": false, "bundled": false,
                "action": {"kind": "file", "path": display_path(&h.0.join(".cursor").join("mcp.json")), "entry": {"command": "slidecraft-mcp", "type": "stdio"}}})
     );
     let ran = Outcome::Ran { program: "p".into(), args: vec![], exit_code: Some(1), stdout: "o".into(), stderr: "e".into(), timed_out: false };
