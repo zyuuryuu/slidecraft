@@ -21,6 +21,8 @@ export interface AiAppPlan {
   action: AiAppAction;
   /** The app reads its MCP config only at launch. */
   restart: boolean;
+  /** Claude Code only: no `claude` command on this PC, just the one inside Claude Desktop (#1005). */
+  bundled: boolean;
 }
 
 /** Mirrors Rust `Outcome` (serde tag `kind`). */

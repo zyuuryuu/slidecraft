@@ -338,8 +338,8 @@ const EXPIRED = new GuardError("この接続の申し込みは期限切れです
 /** The never-silent refusal for an AI call that is not (or no longer) allowed. */
 function refusal(st: ConnStatus | undefined, reason?: DenyReason): GuardError {
   if (st === "denied" && reason === "proof-failed")
-    return new GuardError("この AI クライアントは許可済みの組（名前・版・client ID）を名乗りましたが、その許可の証明に失敗したため拒否しました（理由: proof-failed）。正規のクライアントが証明を失った場合は、SlideCraft の 協働 パネルで該当クライアントの許可を取り消してから、つなぎ直してください。", "authorization-denied");
+    return new GuardError("この AI クライアントは許可済みの組（名前・版・client ID）を名乗りましたが、その許可の証明に失敗したため拒否しました（理由: proof-failed）。正規のクライアントが証明を失った場合は、SlideCraft の上部バーの「AI」→「…」→「接続の設定」→「つながらないとき」→「詳細」の「接続を許可したクライアント」で許可を取り消してから、つなぎ直してください。", "authorization-denied");
   if (st === "denied") return new GuardError("SlideCraft の GUI でこの接続は拒否されました。GUI の deck には触れられません。", "authorization-denied");
   if (st === "revoked") return new GuardError("SlideCraft の GUI でこの接続の許可が取り消されました。つなぎ直すと、もう一度許可を求めます。", "authorization-revoked");
-  return new GuardError("SlideCraft の GUI で、この AI クライアントの接続を許可してください（協働 パネルにダイアログが出ています）。許可した後に同じ呼び出しをやり直してください。", "authorization-pending");
+  return new GuardError("SlideCraft の画面に「接続を求めています」というダイアログが出ています。利用者に［許可］を押してもらってください。許可した後に同じ呼び出しをやり直してください。", "authorization-pending");
 }
