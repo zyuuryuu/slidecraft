@@ -3,7 +3,7 @@
  * form-fields-990.test.tsx — #990: フォームの欄が普段の言葉で、項目ごとに出る。App と同じく、直すたびに
  * 新しいスライドを渡し直して、書き出した Markdown のどこが変わったかを見る。
  */
-import { describe, it, expect, beforeAll, afterEach } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import { act, useState } from "react";
@@ -33,13 +33,13 @@ afterEach(async () => {
   document.body.innerHTML = "";
 });
 
-async function open(md: string) {
+async function open(md: string, layoutName?: string) {
   const catalog = buildCatalog(tpl);
   current = parseMd(md).slides[0];
   changes = 0;
   function Host() {
     const [slide, setSlide] = useState(current);
-    const layout = findSlideLayout(tpl, slide, autoSelectLayout(slide, 1, 3, catalog));
+    const layout = findSlideLayout(tpl, slide, layoutName ?? autoSelectLayout(slide, 1, 3, catalog));
     return <SlideEditor slide={slide} layout={layout} onChange={(s) => { current = s; changes++; setSlide(s); }} />;
   }
   const host = document.createElement("div");
@@ -139,6 +139,31 @@ describe("欄の名前と並び", () => {
     await type("出典", "");
     expect(labels()).toContain("出典");
     expect(md()).toBe("# T\n\n- 本文\n");
+  });
+});
+
+describe("空の本文の枠", () => {
+  const CLOSING = "Closing.1Steps.Single+1Notes";
+  let midnight: TemplateData;
+  beforeAll(async () => {
+    midnight = tpl;
+    tpl = await loadTemplate(readFileSync(resolve(__dirname, "fixtures/templates/技術報告_スタンダード水色_全レイアウト見本.pptx")));
+  });
+  afterAll(() => { tpl = midnight; });
+  const bodies = () => labels().filter((l) => l?.startsWith("本文"));
+  it("中身のある本文だけを出し、空の枠は「足せる欄」に畳む", async () => {
+    await open("# 次のステップ\n\n- 申し込む\n- 試す", CLOSING);
+    expect(bodies()).toEqual(["本文 1"]);
+    expect(input("本文 1").value).toContain("申し込む");
+    await click("＋ 本文 2");
+    expect(bodies()).toHaveLength(2);
+    expect(document.querySelectorAll('textarea[aria-label^="本文"]')).toHaveLength(2);
+  });
+  it("何も書いていないスライドでは全部の枠を出し、片方に打っても、もう片方は消えない", async () => {
+    await open("# 次のステップ", CLOSING);
+    expect(bodies()).toEqual(["本文 1", "本文 2"]);
+    await type("本文 1", "申し込む");
+    expect(bodies()).toEqual(["本文 1", "本文 2"]);
   });
 });
 

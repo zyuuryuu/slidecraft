@@ -48,6 +48,9 @@ export default function TextFields({ slide, layout, onChange, onEditMarkdown }: 
   // Optional fields the user opened or typed in stay, even while empty.
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const [focus, setFocus] = useState<string>();
+  // A slide opened with body text shows the boxes that hold it; its empty body boxes are offered below, so that an
+  // empty "本文 1" never stands before the text. A slide opened blank shows every box, and keeps them while typing.
+  const [hadBody] = useState(() => slide.placeholders.some((p) => isItemIdx(p.idx) && hasText(p)));
   const open = (idx: string) => setOpened((o) => (o.has(idx) ? o : new Set([...o, idx])));
   const content = (idx: string) => slide.placeholders.find((p) => p.idx === idx);
   const update = (idx: string, text: string) => {
@@ -99,17 +102,17 @@ export default function TextFields({ slide, layout, onChange, onEditMarkdown }: 
     if (!p || !q) return p ? -1 : q ? 1 : 0;
     return Math.abs(p.y - q.y) > 0.5 ? p.y - q.y : p.x - q.x;
   });
-  // Two of a kind are told apart by number (本文 1 / 本文 2).
+  const always = (f: TextField) => f.name.role === "title" || (f.name.role === "body" && !hadBody);
+  const shown = all.filter((f) => f.filled || always(f) || opened.has(f.contentIdx));
+  const addable = all.filter((f) => !shown.includes(f));
+  // Two of a kind are told apart by number (本文 1 / 本文 2), the ones on screen first.
   const same = new Map<string, TextField[]>();
-  for (const f of all) same.set(f.name.label, [...(same.get(f.name.label) ?? []), f]);
+  for (const f of [...shown, ...addable]) same.set(f.name.label, [...(same.get(f.name.label) ?? []), f]);
   const label = (f: TextField) => {
     const twins = same.get(f.name.label)!;
     return twins.length > 1 ? t("slideForm.role.numbered", { label: f.name.label, n: twins.indexOf(f) + 1 }) : f.name.label;
   };
 
-  const always = (f: TextField) => f.name.role === "title" || f.name.role === "body";
-  const shown = all.filter((f) => f.filled || always(f) || opened.has(f.contentIdx));
-  const addable = all.filter((f) => !shown.includes(f));
   const isHead = (f: TextField) => f.name.role === "title" || f.name.role === "subtitle";
   const row = (f: TextField) => (
     <PlaceholderField
