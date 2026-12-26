@@ -127,7 +127,8 @@ export function GrantRows({ grants, onRevoke, documents }: { grants: GrantView[]
             const title = documents.titleOf(p.docId);
             return (
               <div key={p.id} data-testid="document-permission" className="pl-3 flex items-center justify-between gap-2">
-                <span className="min-w-0 truncate" title={t("collabPanel.documentLastUsed", { title, time: time(p.lastUsedAt) })}>{t("collabPanel.documentPermission", { title })}</span>
+                <span className="min-w-0 truncate" title={t("collabPanel.documentLastUsed", { title, time: time(p.lastUsedAt) })}>{t("collabPanel.documentPermission", { title })}{p.label !== p.name && <span className="text-dim">{p.label.slice(p.name.length)}</span>}
+                  {p.twoUsers && <span title={t("collabPanel.twoUsersHint")} className="text-warn"> · {t("collabPanel.twoUsers")}</span>}</span>
                 <button onClick={() => documents.onRevoke(p.id)} aria-label={t("collabPanel.revokeDocument", { title })} className="shrink-0 text-rose-300 hover:text-rose-200">{t("collabPanel.revoke")}</button>
               </div>
             );

@@ -182,6 +182,8 @@ While a deck is shared you can keep editing it, but you cannot close its tab or 
 - **Stop sharing this deck** in the bar above the deck: no AI can use this deck any more. What the AI changed stays in the deck, and your other decks stay shared. The notes on this deck and its "AI changes" list are cleared.
 - **…** → **Allowed apps** in ✨ AI: revoke a whole app, or one deck.
 
+You can give one deck to two chats. An AI does not overwrite a slide that you or another chat changed without its knowing. "AI changes" shows which AI made each change; chats of the same app are told apart by `#1` and `#2`.
+
 A permission ends 24 hours after its last use, or when you quit SlideCraft. Share the deck again to continue.
 
 ::: warning In a chat you give confidential decks to, turn off web access and similar tools

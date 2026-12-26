@@ -107,7 +107,8 @@ describe("CollabProjection", () => {
     expect(sent.ok).toBe(true);
     expect(sent.rev).toBe(1);
 
-    // A foreign (AI) edit → rev 2 → DOES apply.
+    // A foreign (AI) edit → rev 2 → DOES apply. (It reads the human's edit first: writing over one it has not seen is refused, #1019.)
+    await ai.callTool("get_slide_markdown", { index: 0, docId: made.docId });
     await ai.callTool("set_slide_markdown", { index: 0, markdown: "# AI の編集\n\n- q", docId: made.docId });
     await waitFor(() => applied.some((p) => p.rev === 2));
 

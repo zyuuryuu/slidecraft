@@ -66,6 +66,7 @@ describe("#862 協働ホスト: 依頼メモ", () => {
     expect((await seen()).slideIndex).toBe(3);
     await gui.callTool("move_slide", { docId: hostDoc, fromIndex: 3, toIndex: 0 }); // GUI の編集でも写す（課題 → 0）
     expect((await seen()).slideIndex).toBe(0);
+    await ai.callTool("get_deck_markdown", { docId }); // 利用者が動かした後なので、読み直してから直す（#1019）
     await ai.callTool("duplicate_slide", { docId, index: 0, position: "before" }); // 複製が 0、元の課題は 1
     expect((await seen()).slideIndex).toBe(1);
     await ai.callTool("delete_slide", { docId, index: 0 }); // 複製を消す → 課題は 0

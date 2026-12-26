@@ -15,7 +15,7 @@ import { slideToMarkdown } from "./session";
 import { GuardError } from "./guard-errors";
 import { run } from "./tool-result";
 
-type ChangeHost = Pick<HostContext, "registry" | "onMutated"> & { changes?: ChangeLog };
+type ChangeHost = Pick<HostContext, "registry" | "onMutated" | "sharing"> & { changes?: ChangeLog };
 
 /** deck の中の 1 枚を Markdown に（差分表示用）。deck に無ければ空。 */
 function mdOf(s: Session, deck: DeckIR, slide: SlideIR | undefined): string {
@@ -31,8 +31,8 @@ export function registerChangeTools(tool: McpServer["registerTool"], host: Chang
 
   tool(
     "list_ai_changes",
-    { description: "（GUI 専用）AI の変更の一覧（起きた順・batchId＝AI の 1 回の作業・今の位置・status・canRevert）", inputSchema: { docId: z.string() } },
-    (a) => run(() => ({ ok: true as const, changes: log().list(a.docId, host.registry.get(a.docId).session.deck) })),
+    { description: "（GUI 専用）AI の変更の一覧（起きた順・batchId＝AI の 1 回の作業・by・今の位置・status・canRevert）", inputSchema: { docId: z.string() } },
+    (a) => run(() => ({ ok: true as const, changes: log().list(a.docId, host.registry.get(a.docId).session.deck, host.sharing && ((by) => host.sharing?.labelOf(by))) })),
   );
 
   tool(

@@ -189,7 +189,8 @@
     "nothingToShare": "スライドがありません",
     "stillEditing": "編集が続いているため、もう一度押してください",
     "requestGone": "AI の依頼は時間切れになっていました。もう一度 AI に頼むか、「AI に共有」を使ってください",
-    "shareText": "SlideCraft の資料『{{title}}』を使ってください。共有コード: {{code}}"
+    "shareText": "SlideCraft の資料『{{title}}』を使ってください。共有コード: {{code}}",
+    "editLost": "入力中だったスライドを AI が消したため、その入力は残せませんでした"
   },
   "connectTargets": {
     "title": "AI アプリとつなぐ",
@@ -354,7 +355,9 @@
     "endSharingButton": "この資料の共有を終える",
     "documentPermission": "『{{title}}』",
     "revokeDocument": "『{{title}}』の許可を取り消す",
-    "documentLastUsed": "『{{title}}』（最後に使った時刻 {{time}}）"
+    "documentLastUsed": "『{{title}}』（最後に使った時刻 {{time}}）",
+    "twoUsers": "複数の会話で使用中",
+    "twoUsersHint": "同じ許可が、2 つの接続から交互に使われています。心当たりが無ければ取り消してください。"
   },
   "controller": {
     "untitledDoc": "無題",
@@ -389,7 +392,8 @@
     "noChanges": "（変更なし）"
   },
   "docTabs": {
-    "close": "閉じる"
+    "close": "閉じる",
+    "unseen": "AI が変えました（まだ見ていません）"
   },
   "edgeStyle": {
     "arrowStyle": "矢印スタイル",

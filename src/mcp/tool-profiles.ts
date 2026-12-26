@@ -139,6 +139,18 @@ export function isToolVisible(name: string, profile: McpProfile): boolean {
   return profiles.includes(profile);
 }
 
+/** AI アプリの確認画面のための目安（MCP の tool annotations・ADR-0047 D9 段階 3）。守りそのものではない（守りは許可と slide-views.ts）。
+ *  READS＝何も変えない（ファイルにも書かない）。ADDS＝足すだけで、今あるものを書き換えない・消さない。どちらでもないツールには
+ *  付けない＝MCP の既定（書き換え・削除がありうる）のまま。 */
+const READS = new Set([
+  "get_deck", "get_deck_markdown", "get_slide_markdown", "get_slide", "get_deck_issues", "get_template_capabilities", "get_project_info", "get_slide_fix_request",
+  "get_slide_image", "get_slide_html", "get_deck_image", "get_deck_html", "get_image_grid", "snap_mark", "get_authoring_guide", "get_diagram_types", "get_diagram_guide",
+  "get_template_spec_guide", "bootstrap", "validate_deck", "list_documents", "list_templates", "get_user_focus", "list_request_memos",
+]);
+const ADDS = new Set(["open_project", "new_project", "use_template", "insert_slide", "duplicate_slide", "request_document"]);
+export const annotationsOf = (name: string): { readOnlyHint: true } | { destructiveHint: false } | undefined =>
+  READS.has(name) ? { readOnlyHint: true } : ADDS.has(name) ? { destructiveHint: false } : undefined;
+
 /** 登録される handler を包む任意のフック（#512 計測）。全ツールが通るこのゲートが唯一の差し込み点。 */
 export type HandlerWrap = (name: string, profile: McpProfile, cfg: { inputSchema?: unknown }, cb: never) => unknown;
 
@@ -174,6 +186,7 @@ export function gatedToolRegistrar(
   return ((name: string, cfg: { inputSchema?: unknown }, cb: never) => {
     if (!isToolVisible(name, profile)) return undefined;
     const inner = (wrap ? wrap(name, profile, cfg, cb) : cb) as Handler;
-    return register(name, cfg, host.admitCall ? gateCall(host.admitCall, inner) : inner);
+    const annotations = GUI.includes(profile) ? undefined : annotationsOf(name); // the GUI asks nobody
+    return register(name, annotations ? { ...cfg, annotations } : cfg, host.admitCall ? gateCall(host.admitCall, inner) : inner);
   }) as McpServer["registerTool"];
 }

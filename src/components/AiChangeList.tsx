@@ -106,6 +106,7 @@ export default function AiChangeList({ lists, followAi, onFollowAiChange, onJump
         {batches.map((b) => (
           <li key={b.batchId} className="rounded border border-edge bg-canvas px-2 py-1.5">
             <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-muted">
+              {b.by && <span data-testid="batch-by" className="text-fg2">{b.by}</span>}
               <span>{t("aiHub.batchTitle", { time: timeOf(b.startedAt, i18n.language), count: b.changes.length })}</span>
               <button
                 disabled={!b.canRevertAll}

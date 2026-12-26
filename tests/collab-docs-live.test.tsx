@@ -68,6 +68,7 @@ const tab = (id: string) => w.c.docs.find((d) => d.id === id)!;
 const front = () => tab(w.c.activeId);
 const titles = (id: string) => tab(id).history.present?.slides.map((s) => deckTitle({ slides: [s] } as never));
 const onHost = () => host.registry.list().map((d) => deckTitle(host.registry.get(d.docId).session.deck));
+const onHostTitles = (n: number) => host.registry.get(host.registry.list()[n].docId).session.deck!.slides.map((s) => deckTitle({ slides: [s] } as never));
 const codeOf = (text: string) => /共有コード: (\S+)/.exec(text)![1];
 const call = <T,>(name: string, args: Record<string, unknown> = {}) => ai.callTool<T>(name, args);
 const refused = (name: string, args: Record<string, unknown>) => call<{ code?: string }>(name, args).then((r) => r?.code ?? "went through", (e: Error & { code?: string }) => e.code ?? e.message);
@@ -225,5 +226,32 @@ describe("ADR-0047 段階 2: 画面の側", () => {
     expect(titles(a)).toEqual(["A（AI）"]);
     expect(w.c.docs.every((d) => d.hostDocId === undefined)).toBe(true);
     expect(w.collab.status).toBe("idle");
+  });
+
+  it("打っている途中に AI が前のスライドを消しても、入力は自分のスライドに残り、ホストでも正しいスライドに届く（#1019）", async () => {
+    await fill("# 一\n\n---\n\n# 二\n\n---\n\n# 三");
+    const id = w.c.activeId;
+    const docId = await shareFront();
+    await act(async () => w.c.handleSlideUpdate(1, parseMd("# 二を打っている").slides[0]));
+    await call("delete_slide", { docId, index: 0 });
+    await until("the AI's change shows", () => titles(id)?.length === 2);
+    expect(titles(id)).toEqual(["二を打っている", "三"]);
+    await until("sent", () => onHostTitles(0)[0] === "二を打っている");
+    expect(onHostTitles(0)).toEqual(["二を打っている", "三"]);
+    expect(notes).toEqual([]);
+  });
+
+  it("裏のタブの資料を AI が変えると、そのタブに印と名前が付き、前に出すと消える（#1011）", async () => {
+    await fill("# A");
+    const a = w.c.activeId;
+    const docA = await shareFront();
+    const mark = () => w.marks.get(tab(a).hostDocId!);
+    await until("read", () => mark()?.unseen === false);
+    await act(async () => { w.c.openDoc({ deck: parseMd("# B"), templateData: template, title: "B" }); });
+    await call("set_slide_markdown", { docId: docA, index: 0, markdown: "# A（AI）" });
+    await until("marked", () => mark()?.unseen === true);
+    expect(mark()!.users).toHaveLength(1);
+    await act(async () => w.c.switchDoc(a));
+    await until("seen", () => mark()?.unseen === false && titles(a)?.[0] === "A（AI）");
   });
 });

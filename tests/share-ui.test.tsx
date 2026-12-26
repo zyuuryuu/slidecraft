@@ -8,6 +8,9 @@
  *  5. Claude のどちらのアプリを開くか。
  * 本物のホストとの通しは tests/collab-docs-live.test.tsx。
  */
+import AiChangeList from "../src/components/AiChangeList";
+import DocTabs from "../src/components/DocTabs";
+import type { DocState } from "../src/components/useDocumentStore";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -48,7 +51,7 @@ const id = (x: string) => el.querySelector<HTMLElement>(`[data-testid="${x}"]`);
 const button = (label: string) => [...el.querySelectorAll("button")].find((b) => b.textContent === label);
 const click = (b: HTMLElement | null | undefined) => act(async () => b!.click());
 
-const permission: PermissionView = { id: "p1", app: "k1", name: "claude-code", version: "2.1", docId: "h1", issuedAt: 0, lastUsedAt: 0 };
+const permission: PermissionView = { id: "p1", app: "k1", name: "claude-code", version: "2.1", docId: "h1", issuedAt: 0, lastUsedAt: 0, label: "claude-code", twoUsers: false };
 
 describe("1. 「AI に共有」", () => {
   const lists = { changes: [], memos: [], error: null } as unknown as AiHostLists;
@@ -168,6 +171,32 @@ describe("4. 許可の一覧", () => {
     expect(second.textContent).toContain("『資料 h2』");
     await click(second.querySelector<HTMLElement>('[data-testid="document-permission"] button'));
     expect(onRevoke.mock.calls).toEqual([["p2"]]);
+  });
+});
+
+describe("4b. どの AI か（#1011・ADR-0047 D9）", () => {
+  it("同じアプリに 2 回渡した資料は番号で見分けられ、2 つの接続が使っている許可には印が付く", async () => {
+    const two = [{ ...permission, label: "claude-code #1" }, { ...permission, id: "p2", label: "claude-code #2", twoUsers: true }];
+    await show(<GrantRows grants={[{ key: "k1", name: "claude-code", version: "1", fingerprint: "f", kind: "adapter" }]} onRevoke={noop} documents={{ permissions: two, titleOf: () => "報告", onRevoke: noop }} />);
+    const [one, other] = [...el.querySelectorAll('[data-testid="document-permission"]')];
+    expect(one.textContent).toContain("『報告』 #1");
+    expect(one.textContent).not.toContain(ja.collabPanel.twoUsers);
+    expect(other.textContent).toContain(`#2 · ${ja.collabPanel.twoUsers}`);
+  });
+
+  it("変更の一覧は、作業ごとに AI の名前を出す", async () => {
+    const change = (changeId: string, by: string) => ({ changeId, batchId: by, by, tool: "set_slide_markdown", kind: "edit" as const, at: "2026-12-26T00:00:00Z", slides: [{ index: 0, title: "t" }], status: "applied" as const, canRevert: true });
+    const lists = { changes: [change("1", "claude-code #1"), change("2", "claude-code #2")], memos: [], error: null, refresh: noop, revert: async () => ({ ok: true }), detail: async () => [], addMemo: async () => true, removeMemo: async () => {} };
+    await show(<AiChangeList lists={lists} />);
+    expect([...el.querySelectorAll('[data-testid="batch-by"]')].map((x) => x.textContent)).toEqual(["claude-code #1", "claude-code #2"]);
+  });
+
+  it("裏のタブには、AI が変えた印が出る。前のタブには出ない", async () => {
+    const doc = (d: string) => ({ id: d, title: d, hostDocId: `h-${d}`, history: { past: [], present: null, future: [], lastTs: 0 } }) as unknown as DocState;
+    const marks = new Map(["a", "b"].map((d) => [`h-${d}`, { users: ["claude-code"], unseen: true }]));
+    await show(<DocTabs docs={[doc("a"), doc("b")]} activeId="a" onSwitch={noop} onClose={noop} marks={marks} />);
+    expect(el.querySelectorAll('[role="img"]')).toHaveLength(1);
+    expect(el.querySelector('[title^="b"]')!.getAttribute("title")).toBe(`b\n使える AI: claude-code\n${ja.docTabs.unseen}`);
   });
 });
 

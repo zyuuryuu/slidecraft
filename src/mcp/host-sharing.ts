@@ -5,7 +5,7 @@
  */
 import type { ApprovalBook } from "./host-approval";
 import type { DocEntry, DocRegistry } from "./host-core";
-import { DocAccess, type Caller } from "./doc-access";
+import { DocAccess, type Caller, type Permission } from "./doc-access";
 import { DocRequests } from "./doc-requests";
 import { PermittedRegistry } from "./permitted-registry";
 
@@ -21,6 +21,9 @@ export interface PermissionView extends AppView {
   docId: string;
   issuedAt: number;
   lastUsedAt: number;
+  /** the app's name, numbered when it was given this document more than once */
+  label: string;
+  twoUsers: boolean;
 }
 export interface SharingView {
   /** documents on the host: who may touch each, and how many codes / answers still wait to be picked up. Both empty =
@@ -37,6 +40,8 @@ export interface SharingPort {
   revoke(permissionId: string): boolean;
   /** Can anyone still reach the document (a permission, or a code / answer not picked up yet)? */
   inUse(docId: string): boolean;
+  /** The maker of a change, as shown in the lists (doc-access.ts labelOf). */
+  labelOf(p: Pick<Permission, "docId" | "app" | "name" | "no">): string | undefined;
   /** #727 dialog 「開いている『…』も使えるようにする」: called BEFORE the app itself is allowed. */
   preGrant(approvalRequestId: string, docId: string): void;
 }
@@ -66,11 +71,12 @@ export class HostSharing implements SharingPort {
   forConnection(connKey: () => string | undefined): { registry: PermittedRegistry; requestDocument: (a: DocumentAsk) => Promise<DocEntry> } {
     const who = (): Caller => {
       const conn = connKey() ?? "-";
-      return { user: "local", app: this.book().grantKeyOf(conn) ?? `conn:${conn}`, conn };
+      const app = this.book().grantKeyOf(conn);
+      return { user: "local", app: app ?? `conn:${conn}`, conn, name: this.book().view().grants.find((g) => g.key === app)?.name };
     };
     const registry = new PermittedRegistry(this.registry, this.access, who);
     const requestDocument = async (a: DocumentAsk): Promise<DocEntry> => {
-      if (a.shareCode !== undefined) return registry.get(this.access.redeem(a.shareCode, who()));
+      if (a.shareCode !== undefined) return registry.first(this.access.redeem(a.shareCode, who()));
       const docId = await this.requests.ask(who(), { reason: a.reason, requestId: a.requestId }, this.waitMs);
       return registry.given(docId);
     };
@@ -84,7 +90,7 @@ export class HostSharing implements SharingPort {
     return {
       documents: this.registry.list().map(({ docId }) => ({
         docId,
-        permissions: all.filter((p) => p.docId === docId).map((p) => ({ ...appOf(p.app), id: p.id, docId, issuedAt: p.issuedAt, lastUsedAt: p.lastUsedAt })),
+        permissions: all.filter((p) => p.docId === docId).map((p) => ({ ...appOf(p.app), id: p.id, docId, issuedAt: p.issuedAt, lastUsedAt: p.lastUsedAt, label: this.access.labelOf(p) ?? appOf(p.app).name, twoUsers: p.twoUsers })),
         reserved: this.access.reserved(docId) + this.requests.reserved(docId),
       })),
       requests: this.requests.view().map((r) => ({ ...appOf(r.app), requestId: r.requestId, ...(r.reason ? { reason: r.reason } : {}) })),
@@ -104,6 +110,9 @@ export class HostSharing implements SharingPort {
   }
   inUse(docId: string): boolean {
     return this.view().documents.some((d) => d.docId === docId && (d.permissions.length > 0 || d.reserved > 0));
+  }
+  labelOf(p: Pick<Permission, "docId" | "app" | "name" | "no">): string | undefined {
+    return this.access.labelOf(p);
   }
   preGrant(approvalRequestId: string, docId: string): void {
     this.registry.get(docId);

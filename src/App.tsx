@@ -231,7 +231,7 @@ export default function App() {
   // document it may use. A document reaches it only when the human shares it (ADR-0047 D2). Desktop-only.
   // #407: follow the AI's edits (jump to + flash the changed slides); a user setting in the 協働 panel.
   const follow = useFollowAi((i) => { setActiveSlide(i); setSelected(new Set([i])); });
-  const { collab, tabs: collabTabs, sharing, bridge: collabBridge } = useCollabDocs({ controller, masters, getMasterBytes, onFollow: follow.onFollow, notify });
+  const { collab, tabs: collabTabs, sharing, bridge: collabBridge, marks } = useCollabDocs({ controller, masters, getMasterBytes, onFollow: follow.onFollow, notify });
   const collaborating = collabEditLocked(collab); // #727: an allowed AI is calling — not merely "the host runs"
   // The ONE place editLocked comes from; ref-gated handlers, button disables, and UI locks all derive from it so they can
   // never diverge again. #774: per tab — only a document shared with an AI is locked. Synced into the ref below.
@@ -458,7 +458,7 @@ export default function App() {
           />}>
         {/* Multi-document tabs — only rendered when >1 project is open */}
         {/* #774: switching re-points the projection (useCollabTabs); closing a host-doc tab while collaborating says why. */}
-        <DocTabs docs={docs} activeId={activeId} onSwitch={switchDoc} onClose={collabTabs.handleCloseDoc} />
+        <DocTabs marks={marks} docs={docs} activeId={activeId} onSwitch={switchDoc} onClose={collabTabs.handleCloseDoc} />
         {/* Non-destructive review, where you work — fix in deck (undoable) */}
         <ReviewBar
           warnIssues={warn(editIssues)}

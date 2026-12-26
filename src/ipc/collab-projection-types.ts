@@ -11,6 +11,8 @@ export interface DocSummary {
   /** #616 (ADDITIVE): the rev at which the doc's template was last replaced (0 = as minted). */
   templateRev?: number;
   shared: boolean;
+  /** #1011: the doc moved on since the GUI last showed it (set by the projection, not by the host). */
+  unseen?: boolean;
 }
 
 /** #616: the doc's replaced template, pulled from the host (save_project) → App sets it on that doc's tab. */

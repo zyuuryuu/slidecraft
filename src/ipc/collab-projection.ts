@@ -311,7 +311,7 @@ export class CollabProjection {
       return;
     }
     const docs = listed.documents ?? [];
-    this.opts.onDocs?.(docs); // also while paused: a deck the AI just made must get its tab (#1010)
+    this.opts.onDocs?.(docs.map((d) => ({ ...d, unseen: d.rev > this.knownRev(d.docId) }))); // also while paused: a deck the AI just made must get its tab (#1010)
     if (this.mirrorPaused) return; // the active tab is local (no host doc) → never touch its content
     const pick = (id: string | null): DocSummary | undefined => (id ? docs.find((d) => d.docId === id) : undefined);
     const target = pick(this.targetDocId) ?? (this.pinned ? undefined : (pick(this.lastDocId) ?? docs[0]));

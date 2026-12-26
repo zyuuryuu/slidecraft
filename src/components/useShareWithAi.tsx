@@ -3,6 +3,7 @@
  * offers the words that carry it: open them in Claude (only typed in — the human sends them), or copy them for any app.
  * Below it, who can use this document now. Taking a permission back is in 「…」 → 許可したアプリ (GrantRows).
  */
+import { usersOf } from "./collab-tab-lock";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { SharingView } from "../mcp/host-sharing";
@@ -73,7 +74,7 @@ export function useShareWithAi({ sharing, doc, appNames }: ShareWithAiArgs): { s
     }
   };
 
-  const users = [...new Set(doc?.permissions.map((p) => p.name))].join(t("collabPanel.clientSeparator"));
+  const users = usersOf(doc?.permissions ?? []).join(t("collabPanel.clientSeparator"));
   const state = users ? t("shareAi.usedBy", { names: users }) : doc ? t("shareAi.waiting") : t("shareAi.notShared");
   const appName = ticket ? t(`connectTargets.app.${ticket.app}`) : "";
   const button = !ticket && sharing.canShare && (

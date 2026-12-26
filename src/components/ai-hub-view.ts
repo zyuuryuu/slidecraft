@@ -13,6 +13,8 @@ export interface HubChange {
   slides: Array<{ index: number | null; title: string }>;
   status: "applied" | "reverted" | "changed-later";
   canRevert: boolean;
+  /** どの AI か（#1011）。古いホスト・名前の分からない接続では無い。 */
+  by?: string;
 }
 
 /** list_request_memos の 1 行（src/mcp/host-memos.ts の RequestMemo ＋ docTitle）。 */
@@ -69,6 +71,7 @@ export function newlyAllowed(before: ReadonlySet<string> | null, grants: Readonl
 export interface ChangeBatch {
   batchId: string;
   startedAt: string;
+  by?: string;
   changes: HubChange[];
   /** まだ効いている変更の数。 */
   applied: number;
@@ -84,7 +87,7 @@ export function groupChangeBatches(changes: readonly HubChange[]): ChangeBatch[]
     .map(([batchId, cs]) => {
       const applied = cs.filter((c) => c.status === "applied").length;
       const canRevertAll = applied > 0 && cs.every((c) => c.status !== "changed-later") && cs.filter((c) => c.status === "applied").every((c) => c.canRevert);
-      return { batchId, startedAt: cs[0].at, changes: cs, applied, canRevertAll };
+      return { batchId, startedAt: cs[0].at, by: cs[0].by, changes: cs, applied, canRevertAll };
     })
     .sort((a, b) => (a.startedAt < b.startedAt ? 1 : a.startedAt > b.startedAt ? -1 : 0));
 }

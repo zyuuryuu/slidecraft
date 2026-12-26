@@ -30,6 +30,12 @@ export function sameContent(a: unknown, b: unknown): boolean {
   return true;
 }
 
+/** 2 枚の中身が同じか。原稿の行番号は、前のスライドが増減するだけで変わる＝中身ではないので比べない。 */
+export function sameSlide(a: SlideIR, b: SlideIR): boolean {
+  return a === b || sameContent(withoutSourceLines(a), withoutSourceLines(b));
+}
+export const withoutSourceLines = (s: SlideIR): SlideIR => ({ ...s, sourceLineStart: undefined, sourceLineEnd: undefined });
+
 /** next の各スライドについて、prev に中身の同じ未使用のスライドがあればその参照に置き換えた deck を返す。
  *  同じ位置を先に試し、無ければ他の位置を探す。置き換えが 1 つも無ければ next をそのまま返す。 */
 export function reshareSlides(prev: DeckIR | null, next: DeckIR): DeckIR {

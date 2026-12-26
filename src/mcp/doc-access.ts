@@ -18,6 +18,8 @@ export interface Caller {
   user: "local";
   app: string;
   conn: string;
+  /** the app's name, as the human allowed it (for the lists on screen) */
+  name?: string;
 }
 export interface Permission {
   /** names the permission for the human's list — NOT the handle */
@@ -25,10 +27,21 @@ export interface Permission {
   docId: string;
   user: Caller["user"];
   app: string;
+  name?: string;
+  /** 1, 2, … among the permissions this app name was given for the document — tells two conversations apart on screen */
+  no: number;
   actions: readonly Action[];
   issuedAt: number;
   lastUsedAt: number;
+  /** two connections use the handle in turns: it reached a second conversation (ADR-0047 D9). Starting the app again does
+   *  not count — the old connection never comes back. */
+  twoUsers: boolean;
 }
+interface Held extends Permission {
+  conn: string;
+  before: Set<string>; // connections that used it earlier
+}
+const nameKey = (docId: string, app: string, name: string | undefined): string => JSON.stringify([docId, name ?? app]);
 
 export const PERMISSION_IDLE_MS = 24 * 60 * 60_000;
 export const SHARE_CODE_TTL_MS = 10 * 60_000;
@@ -42,7 +55,8 @@ const badCode = (): GuardError =>
 const sha = (s: string): string => createHash("sha256").update(s).digest("base64url");
 
 export class DocAccess {
-  private readonly byHandle = new Map<string, Permission>(); // sha(handle) → permission
+  private readonly byHandle = new Map<string, Held>(); // sha(handle) → permission
+  private readonly given = new Map<string, number>(); // document + app name → how many permissions so far
   private readonly codes = new Map<string, { docId: string; expiresAt: number }>(); // sha(code) → document
   private readonly now: () => number;
   private readonly onChange: () => void;
@@ -56,7 +70,10 @@ export class DocAccess {
   grant(docId: string, who: Caller, actions: readonly Action[] = ["read", "edit"]): string {
     const handle = `doc_${randomBytes(32).toString("base64url")}`;
     const t = this.now();
-    this.byHandle.set(sha(handle), { id: randomBytes(12).toString("base64url"), docId, user: who.user, app: who.app, actions, issuedAt: t, lastUsedAt: t });
+    const key = nameKey(docId, who.app, who.name);
+    const no = (this.given.get(key) ?? 0) + 1;
+    this.given.set(key, no);
+    this.byHandle.set(sha(handle), { id: randomBytes(12).toString("base64url"), docId, user: who.user, app: who.app, name: who.name, no, actions, issuedAt: t, lastUsedAt: t, twoUsers: false, conn: who.conn, before: new Set() });
     this.onChange();
     return handle;
   }
@@ -67,7 +84,21 @@ export class DocAccess {
     const p = this.byHandle.get(sha(handle));
     if (!p || p.user !== who.user || p.app !== who.app || !p.actions.includes(action)) throw notShared();
     p.lastUsedAt = this.now();
+    if (p.conn !== who.conn) {
+      const back = !p.twoUsers && p.before.has(who.conn);
+      p.before.add(p.conn);
+      p.conn = who.conn;
+      if (back) {
+        p.twoUsers = true;
+        this.onChange();
+      }
+    }
     return p;
+  }
+
+  /** What the human sees as the maker / holder: the app's name, with a number once it was given the document twice. */
+  labelOf(p: Pick<Permission, "docId" | "app" | "name" | "no">): string | undefined {
+    return p.name && ((this.given.get(nameKey(p.docId, p.app, p.name)) ?? 0) > 1 ? `${p.name} #${p.no}` : p.name);
   }
 
   /** Does this caller's app hold any permission for the (real) document? For things that name a document indirectly. */
@@ -92,6 +123,7 @@ export class DocAccess {
   }
   dropDoc(docId: string): boolean {
     for (const [k, c] of this.codes) if (c.docId === docId) this.codes.delete(k);
+    for (const k of this.given.keys()) if ((JSON.parse(k) as string[])[0] === docId) this.given.delete(k);
     return this.drop((p) => p.docId === docId);
   }
 
@@ -119,7 +151,7 @@ export class DocAccess {
 
   view(): Permission[] {
     this.expire();
-    return [...this.byHandle.values()].map((p) => ({ ...p }));
+    return [...this.byHandle.values()].map(({ id, docId, user, app, name, no, actions, issuedAt, lastUsedAt, twoUsers }) => ({ id, docId, user, app, name, no, actions, issuedAt, lastUsedAt, twoUsers }));
   }
 
   private drop(which: (p: Permission) => boolean): boolean {

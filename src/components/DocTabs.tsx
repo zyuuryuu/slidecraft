@@ -5,6 +5,7 @@
  */
 import { useTranslation } from "react-i18next";
 import type { DocState } from "./useDocumentStore";
+import type { TabMark } from "./collab-tab-lock";
 import { tabTitle } from "./useCollabSharing";
 
 interface Props {
@@ -12,24 +13,30 @@ interface Props {
   activeId: string;
   onSwitch: (id: string) => void;
   onClose: (id: string) => void;
+  /** host docId → what the AI side says about it (#1011) */
+  marks?: ReadonlyMap<string, TabMark>;
 }
 
-export default function DocTabs({ docs, activeId, onSwitch, onClose }: Props) {
+export default function DocTabs({ docs, activeId, onSwitch, onClose, marks }: Props) {
   const { t } = useTranslation();
   if (docs.length <= 1) return null;
   return (
     <div className="flex items-stretch bg-panel border-b border-edge overflow-x-auto">
       {docs.map((d) => {
         const active = d.id === activeId;
+        const mark = d.hostDocId ? marks?.get(d.hostDocId) : undefined;
+        const news = !active && !!mark?.unseen;
+        const notes = [mark?.users.length ? t("shareAi.usedBy", { names: mark.users.join(t("collabPanel.clientSeparator")) }) : null, news ? t("docTabs.unseen") : null].filter(Boolean);
         return (
           <div
             key={d.id}
             onClick={() => onSwitch(d.id)}
-            title={tabTitle(d)}
+            title={[tabTitle(d), ...notes].join("\n")}
             className={`group flex items-center gap-1.5 px-3 py-1.5 text-xs cursor-pointer border-r border-edge max-w-[200px] ${
               active ? "bg-canvas text-fg" : "text-muted hover:bg-canvas hover:text-fg2"
             }`}
           >
+            {news && <span role="img" aria-label={t("docTabs.unseen")} className="w-1.5 h-1.5 shrink-0 rounded-full bg-emerald-400" />}
             <span className="truncate">{tabTitle(d)}</span>
             <button
               onClick={(e) => {

@@ -93,10 +93,12 @@ export function useCollab(args: UseCollabArgs) {
   useEffect(() => { argsRef.current = args; });
 
   /** Nothing is on the host any more (it stopped or failed) → every shared tab goes on as a local document. */
+  const [unseen, setUnseen] = useState<readonly string[]>([]); // #1011: shared docs changed since they were last in front
   const forgetHost = useCallback(() => {
     tabsRef.current.clear();
     usedRef.current.clear();
     argsRef.current.onHostDocEnded?.();
+    setUnseen([]);
     setApprovals(undefined); // no channel to answer through → no stale dialog / band
     setAiActive(false);
   }, []);
@@ -145,6 +147,8 @@ export function useCollab(args: UseCollabArgs) {
           }
         },
         onDocs: (docs: DocSummary[]) => {
+          const moved = docs.filter((d) => d.unseen).map((d) => d.docId);
+          setUnseen((was) => (was.join() === moved.join() ? was : moved));
           // Surface AI-created docs as tabs. While the GUI itself is putting one up, a new doc may be that one → the next
           // list (poll) picks the rest up. Registered BEFORE the async read, so a burst of lists opens one tab.
           if (puttingRef.current > 0) return;
@@ -325,6 +329,7 @@ export function useCollab(args: UseCollabArgs) {
     stop,
     aiActive,
     approvals,
+    unseen,
     grants,
     grantsRead: collabGrantsRead({ status, grants }),
     grantsUnsaved,
