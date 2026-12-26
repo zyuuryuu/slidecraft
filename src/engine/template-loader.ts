@@ -61,6 +61,7 @@ export interface PlaceholderInfo {
   // master (no dotted names, no typed sldNum/dt/ftr meta — e.g. CX Sample) sets it false so its
   // body-typed idx-10..16 placeholders read as REAL content, not meta. Undefined ⇒ true (canonical).
   metaIdxConvention?: boolean;
+  anchorBottom?: boolean; // #1014: <a:bodyPr anchor="b"> on a template SlideCraft wrote (the preview draws it)
   badge?: StepBadge; // #975: a step's numbered arrow, drawn as the box itself (templates SlideCraft wrote only)
   // F0b (master-intake.md §2 部品0): the ACTUAL slide size (inches), stamped ONLY when the template is
   // NOT canonical 16:9 13.333×7.5. geometryRole's role thresholds are ratios of the slide dims, so an
@@ -751,6 +752,7 @@ export async function loadTemplate(
     const name = nameMatch ? nameMatch[1] : `Layout${i}`;
     const placeholders = extractPlaceholders(xml, masterTitleStyle, masterBodyStyle, themeColors, masterGeom);
     if (!ownTemplate) for (const p of placeholders) if (p.style.levelSpacing) p.style.levelSpacing = withoutLineSpacing(p.style.levelSpacing);
+    if (ownTemplate) for (const p of placeholders) if (/<a:bodyPr\b[^>]*\banchor="b"/.test(p.shapeXml)) p.anchorBottom = true;
     if (ownTemplate) for (const p of placeholders) { const badge = stepBadgeOf(p.name, themeColors); if (badge) p.badge = badge; }
     const decorations = extractDecorations(xml, themeColors);
     const staticTexts = extractStaticTexts(xml, masterTitleStyle, masterBodyStyle, themeColors, masterGeom);

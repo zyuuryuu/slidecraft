@@ -660,6 +660,8 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
               overflow: "hidden",
               lineHeight: PREVIEW_LINE_HEIGHT,
               ...(ph.badge ? { display: "flex", flexDirection: "column" as const, justifyContent: "center" } : {}), // #975: anchor="ctr"
+              // #1014: anchor="b". The box's 0.05in bottom margin is kept so the text sits where PowerPoint puts it.
+              ...(ph.anchorBottom ? { display: "flex", flexDirection: "column" as const, justifyContent: "flex-end", paddingBottom: 0.05 * scale, boxSizing: "border-box" as const } : {}),
               // #400: an icon cell's text starts past the icon (the export's lIns, in px = in × scale)
               ...(overlay?.insets.has(ph.idx) ? { paddingLeft: overlay.insets.get(ph.idx)! * scale, boxSizing: "border-box" as const } : {}),
             }}

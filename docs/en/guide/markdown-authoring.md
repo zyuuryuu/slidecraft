@@ -537,7 +537,7 @@ A **quote** takes `<!-- quote -->`. Write the quotation as the body. A **last li
 — Pilot team manager
 ```
 
-- The layouts picked are `Statement.1Message.Single` / `Quote.1Message.Single+1Attribution`. All six built-in templates have the statement layout, and all but Executive have the quote layout. A slide without the marker never lands on these.
+- The layouts picked are `Statement.1Message.Single` / `Quote.1Message.Single+1Attribution`. All six built-in templates have both. A slide without the marker never lands on these.
 - On a template without such a layout, a statement falls back to a section divider (heading only) or a body layout (with body text), and a quote falls back to a body layout (the attribution goes in a second body box below or to the right of the quote, or else becomes the last line of the quote's own box). `get_deck_issues` then reports the info `marker-layout-missing`.
 - A `<!-- slide: … -->` pin that the template has wins over the marker.
 - If the same slide also has region separators such as `<!-- col -->`, the separator kind wins and the marker is ignored.

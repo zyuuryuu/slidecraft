@@ -13,11 +13,11 @@ exports[`プレビューと PPTX の一致（R8）— Pitch > golden: slide XML 
 
 exports[`プレビューと PPTX の一致（R8）— 技術報告 > golden: slide XML と SlideCard SSR の sha256 1`] = `
 {
-  "html 1": "95b8f57b2d74b7c849a6697f419cb2980da4cae458d33e8e1c7c2ee8784ba8d2",
-  "html 2": "5ef3a2904c1be9d6a53628e86dd7b8a7ab53d73b142a7cf073e94f4c619f728c",
-  "html 3": "5c051ee9f8494710ccc108637dee875f7ff44186694855164b11729a49e2ff9f",
-  "pptx slide2": "9114043273ecbb0e51c20454a8ec8bc8363de58166b23aa7c95fe280a22e9090",
-  "pptx slide3": "18ef153b23265a31170659e2bb7aa20a1822ce01229a92f246f682b58e174c25",
-  "pptx slide4": "4a043881fc14ddf5c13495eb7a68544e61058cc440c837b128fae09e40510c48",
+  "html 1": "e7bb1a3afc4a3115417b3eb18a65e46cfbbeec071a9b1e2466d4267163811c11",
+  "html 2": "f863240c2ef55c3d9a909461d551305d9fb4b27f5ec687d37b02e059eb4197fb",
+  "html 3": "4003c26ba21a58060f2401890224d9128c5dada751cb063fe6fb7e814908e786",
+  "pptx slide2": "a9f2a5ea5d8ff4f565e4521ba75d8c0441a901dbf3cf90c53e263addcc6c5dd6",
+  "pptx slide3": "f85b223342e16613e6a81337a513541f80a7ce7fabdd616d36891d740f1a4b0c",
+  "pptx slide4": "41e7b845275f8c50f01a579a7ef53d4937711004efb7b071fadfe84997393f4c",
 }
 `;

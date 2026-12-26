@@ -20,6 +20,8 @@
  *   （22pt の枠の lvl2 だけが拡大されて親子が逆転するのを防ぐ）。
  *   レシピに bodyMaxPt が無くても、テンプレがプリセット由来（メタ styleDensity を持つ）なら、プリセットが
  *   倍率を掛けた枠だけに掛ける（#670・bodyMaxPtFor が 1 か所で決める。adjust_template・GUI・
+ *   どの枠かは、プリセットが書いた記録（style-meta の BodyFrames・#872）で決め、記録が無いテンプレ（v0.6.0 まで）と
+ *   記録に無いレイアウト（後から足したもの）だけ大きさの上限で決める。
  *   get_deck_issues の倍率提案はすべて adjustTemplate を通るので、提案と適用の範囲が一致する＝R8）。
  *   run に直書きされた sz（静的ラベルの `<a:rPr sz>`）は対象外。容量見積りはマスターの sz を読む 1 経路の
  *   ままで、デッキ側に倍率を持たない（R8）。
@@ -32,7 +34,7 @@
 import type JSZip from "jszip";
 import { loadTemplate, type TemplateData } from "./template-loader";
 import { MASTER_BODY_PT } from "./template-writer";
-import type { StyleDensity } from "./style-meta";
+import { readBodyFrames, type BodyFrames, type StyleDensity } from "./style-meta";
 import { placeholderRole } from "./template-catalog";
 import { rewriteThemeFonts } from "./faithful-remake";
 import { loadZipSafe, readEntryString, ZIP_LIMITS } from "./zip-safe";
@@ -177,18 +179,18 @@ const frameMaxSz = (frag: string) => Math.max(0, ...[...frag.matchAll(DEF_RPR_SZ
 /**
  * Scale every `<a:defRPr sz>` of one master/layout part. ONE pass over the part with an alternation, so a
  * size is scaled exactly once: a txStyles block → its class, a `<p:sp>` → `classOf(ph)` (null ph = a
- * non-placeholder shape → other), and any stray defRPr outside both (e.g. a table frame) → other.
+ * non-placeholder shape → other; a null class = leave the frame as is), and any stray defRPr outside both (e.g. a table frame) → other.
  * With `bodyMaxSz`, a body block/frame whose largest size exceeds it is left as is (decided per frame).
  */
 export function scaleStylePart(
   xml: string,
   step: SizeStep,
-  classOf: (ph: { type: string; idx: string }) => SizeClass,
+  classOf: (ph: { type: string; idx: string }) => SizeClass | null,
 ): string {
   const { f, bodyMaxSz } = step;
   // A class at ×1 is passed through untouched (no re-rounding of e.g. 10.25pt, no clamping).
-  const scaleIn = (frag: string, c: SizeClass) =>
-    f[c] === 1 || (c === "body" && bodyMaxSz !== undefined && frameMaxSz(frag) > bodyMaxSz)
+  const scaleIn = (frag: string, c: SizeClass | null) =>
+    c === null || f[c] === 1 || (c === "body" && bodyMaxSz !== undefined && frameMaxSz(frag) > bodyMaxSz)
       ? frag
       : frag.replace(DEF_RPR_SZ, (_m, a: string, v: string, b: string) => `${a}${scaleSz(Number(v), f[c])}${b}`);
   const RE = /<(\w+:)(titleStyle|bodyStyle|otherStyle)\b[^>]*>[\s\S]*?<\/\1\2>|<(\w+:)sp(?:\s[^>]*)?>[\s\S]*?<\/\3sp>|<(?:\w+:)?defRPr\b[^>]*>/g;
@@ -210,6 +212,24 @@ function layoutClasses(tpl: TemplateData): Map<number, Map<string, SizeClass>> {
       m.set(`${p.type}|${p.idx}`, role === "title" ? "title" : role === "body" ? "body" : "other");
     }
     out.set(l.index, m);
+  }
+  return out;
+}
+
+/** Body frames whose largest size is ≤ `maxPt`, per layout name: what a body factor with that cap scales.
+ *  A preset records this set in the template it writes, before scaling (#872). */
+export async function bodyFramesWithin(bytes: Uint8Array, maxPt: number): Promise<BodyFrames> {
+  const zip = await loadZipSafe(bytes, { maxInputBytes: ZIP_LIMITS.templatePptx });
+  const tpl = await loadTemplate(bytes);
+  const classes = layoutClasses(tpl);
+  const out: Record<string, string[]> = {};
+  for (const l of tpl.layouts) {
+    const xml = await readEntryString(zip, `ppt/slideLayouts/slideLayout${l.index}.xml`, ZIP_LIMITS.xmlEntry);
+    const frames = (out[l.name] ??= []);
+    for (const [sp] of xml.matchAll(/<(\w+:)sp(?:\s[^>]*)?>[\s\S]*?<\/\1sp>/g)) {
+      const ph = phOf(sp);
+      if (ph && classes.get(l.index)?.get(`${ph.type}|${ph.idx}`) === "body" && frameMaxSz(sp) <= maxPt * 100) frames.push(ph.idx);
+    }
   }
   return out;
 }
@@ -311,9 +331,13 @@ export async function adjustTemplate(bytes: ArrayBuffer | Uint8Array, recipe: Te
     changed = put(zip, THEME_PART, theme, rewriteThemeFontMap(theme, latin, ea)) || changed;
   }
   let classes: Map<number, Map<string, SizeClass>> | undefined;
+  let layoutName: Map<number, string> | undefined;
+  let recorded: ReadonlyMap<string, ReadonlySet<string>> | undefined; // #872: the frames the preset scaled
   if (f) {
     const tpl = await loadTemplate(bytes);
     classes = layoutClasses(tpl);
+    layoutName = new Map(tpl.layouts.map((l) => [l.index, l.name]));
+    if (recipe.scale?.bodyMaxPt === undefined) recorded = await readBodyFrames(zip);
     const cap = bodyMaxPtFor(recipe.scale, tpl.styleDensity);
     if (cap !== undefined) f = { ...f, bodyMaxSz: Math.round(cap * 100) };
   }
@@ -324,7 +348,13 @@ export async function adjustTemplate(bytes: ArrayBuffer | Uint8Array, recipe: Te
     if (f) {
       const layoutNo = path.match(LAYOUT_RE)?.[1];
       const byPh = layoutNo ? classes?.get(Number(layoutNo)) : undefined;
-      xml = scaleStylePart(xml, f, (ph) => byPh?.get(`${ph.type}|${ph.idx}`) ?? typeClass(ph.type));
+      const frames = layoutNo ? recorded?.get(layoutName?.get(Number(layoutNo)) ?? "") : undefined;
+      // With a record the size cap plays no part: the master's body style and the recorded frames follow the factor.
+      const step = frames || (recorded && !layoutNo) ? { f: f.f } : f;
+      xml = scaleStylePart(xml, step, (ph) => {
+        const c = byPh?.get(`${ph.type}|${ph.idx}`) ?? typeClass(ph.type);
+        return c === "body" && frames && !frames.has(ph.idx) ? null : c;
+      });
     }
     changed = put(zip, path, before, xml) || changed;
   }
