@@ -20,6 +20,7 @@
 import type { DeckIR, SlideIR } from "./slide-schema";
 import { parseSlideBlock } from "./md-slide-parser";
 import { commentUnitEnd } from "./md-comments";
+import { isSlideSeparator } from "./md-separators";
 import type { LayoutRoleLookup } from "./slide-roles";
 import type { ParseNotice, SlideParseNotice } from "./parse-notice";
 
@@ -92,7 +93,7 @@ export function parseMdReport(rawMd: string, catalog?: LayoutRoleLookup): { deck
     }
 
     // --- as slide separator (only outside a fenced block)
-    if (!inFence && line.trim() === "---") {
+    if (!inFence && isSlideSeparator(line)) {
       if (currentLines.length > 0) {
         slideBlocks.push({
           lines: currentLines,

@@ -10,6 +10,7 @@
  * leading `\` stays literal. Pure (R2).
  */
 import { COMMENT_ONLY_RE } from "./md-comments";
+import { isSlideSeparator } from "./md-separators";
 
 const isFence = (line: string) => line.trim().startsWith("```");
 const ESCAPED_RE = /^\\(?=---$|```)/;
@@ -25,7 +26,7 @@ export function escapeNoteLines(lines: string[]): string[] {
       return line;
     }
     const t = line.trim();
-    const special = i === unclosed || (!inFence && (t === "---" || COMMENT_ONLY_RE.test(t)));
+    const special = i === unclosed || (!inFence && (isSlideSeparator(t) || COMMENT_ONLY_RE.test(t)));
     return special ? `\\${t}` : line;
   });
 }
