@@ -28,7 +28,7 @@ const h = vi.hoisted(() => ({
 vi.mock("../src/ipc/ai-apps", async (orig) => ({ ...(await orig<object>()), lookupAiApps: async () => h.lookup, registerAiApp: h.register }));
 
 const file = (path: string): AiAppPlan["action"] => ({ kind: "file", path, entry: {} });
-const plan = (app: AiApp, over: Partial<AiAppPlan> = {}): AiAppPlan => ({ app, found: true, registered: "no", restart: false, action: file(`/Users/a/${app}.json`), ...over });
+const plan = (app: AiApp, over: Partial<AiAppPlan> = {}): AiAppPlan => ({ app, found: true, registered: "no", restart: false, bundled: false, action: file(`/Users/a/${app}.json`), ...over });
 const claude = plan("claudeCode", { action: { kind: "command", program: "/bin/claude", steps: [["mcp", "add", "slidecraft", "--", "slidecraft-mcp"]], writes: "/Users/a/.claude.json" } });
 const missing = (app: AiApp) => plan(app, { found: false, action: { kind: "manual", reason: "notFound", path: `/Users/a/${app}.json`, detail: "" } });
 const resolve = (...plans: AiAppPlan[]): AiAppsLookup => ({ kind: "resolved", plans });
@@ -114,6 +114,33 @@ describe("つなぐ前", () => {
     await show();
     expect(text()).toContain(fill(ja.connectTargets.how.already, { app: "Claude Code" }));
     expect(h.register).not.toHaveBeenCalled();
+  });
+});
+
+describe("Claude Code と Claude Desktop の違い（#1005）", () => {
+  it("デスクトップアプリだけの PC: Desktop を選んで出し、どちらがどこで使えるかを並べて見せ、切り替えられる", async () => {
+    h.lookup = resolve({ ...claude, bundled: true }, plan("claudeDesktop", { restart: true }));
+    await show();
+    expect(main().textContent).toBe("Claude Desktop とつなぐ");
+    expect(text()).toContain(ja.connectTargets.usable.claudeDesktop);
+    expect(text()).toContain(ja.connectTargets.usable.claudeCode);
+    await press(button(fill(ja.connectTargets.switchClaude, { app: "Claude Code" })));
+    expect(main().textContent).toBe("Claude Code とつなぐ");
+    h.register.mockResolvedValueOnce({ kind: "ran", program: "/bin/claude", args: [], exitCode: 1, stdout: "", stderr: "no", timedOut: false } satisfies RegisterResult);
+    await press(main());
+    expect(writeText).toHaveBeenCalledWith("/bin/claude mcp add slidecraft -- slidecraft-mcp");
+    expect(text()).toContain(ja.connectTargets.manual.claudeCodeBundled);
+  });
+
+  it("登録済みの画面でも、使える場所を示す。Claude 以外には出さない", async () => {
+    h.lookup = resolve({ ...claude, registered: "same" }, plan("claudeDesktop"));
+    await show();
+    expect(text()).toContain(ja.connectTargets.usable.claudeCode);
+    h.lookup = resolve(plan("cursor"));
+    await act(async () => root!.unmount());
+    root = null;
+    await show();
+    expect(text()).not.toContain(ja.connectTargets.row.usable);
   });
 });
 

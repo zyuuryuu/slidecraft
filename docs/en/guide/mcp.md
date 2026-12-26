@@ -94,6 +94,17 @@ Building from source requires Node.js 20+ (see "Running from source" in [Install
 | VS Code + Copilot | Writes one `slidecraft` item to the config file | `~/.copilot/mcp-config.json` (Copilot in VS Code and Copilot CLI read the same file) |
 | Cursor (Grok Build) | Writes one `slidecraft` item to the config file | `~/.cursor/mcp.json` |
 
+::: tip Claude Desktop or Claude Code?
+If you use the Claude desktop app, choose **Claude Desktop**: SlideCraft then works in both the app's chats and its Code tab. To use it from `claude` in a terminal, choose **Claude Code**.
+
+| Registered with | Chats in the app | Code in the app (running on this PC) | Claude Code in a terminal |
+| --- | --- | --- | --- |
+| Claude Desktop | Yes | Yes | No |
+| Claude Code | No | Yes | Yes |
+
+The [Claude Code documentation](https://code.claude.com/docs/en/desktop#mcp-servers-from-the-claude-desktop-chat-app) says that Code in the app reads both settings. On a PC that has only the Claude Code inside the desktop app and no `claude` command, Claude Desktop is preselected. If you switch to Claude Code, SlideCraft registers through the copy inside the app (v0.6.0 does not list Claude Code there).
+:::
+
 When it writes a config file, your other settings stay as they are, and a copy of the original (`<file name>.slidecraft-backup-<time>`) is kept in the same folder. If the app is not found or its config file cannot be read, nothing is written: the panel says why and copies what to paste by hand (for Cursor it opens the install link).
 
 The first time you ask your AI app something after that, SlideCraft asks for your permission once. When the app connects, the panel closes by itself. If it does not connect, **Not connecting?** (shown after you press Connect) offers **Check connection**; the raw strings for manual setup (commands, JSON), direct HTTP, and the list of allowed clients are under **Details** there. Once connected, ✨ AI is a column on the right, with **Connection setup** and **Stop** in the "…" menu next to the connection status.
@@ -107,7 +118,7 @@ claude mcp add slidecraft -- slidecraft-mcp
 ```
 
 ::: details If the `claude` command is not found (you use only the Claude Code in the desktop app)
-On a PC that has only the Claude Code included in the Claude desktop app, `claude` may not work in a terminal. Register in one of these ways.
+On a PC that has only the Claude Code included in the Claude desktop app, `claude` may not work in a terminal. If you only use the app, register with **Claude Desktop** from ✨ AI: it works in both chats and Code. To register with Claude Code by hand, use one of these ways.
 
 - **Edit the config file** — quit Claude, make a copy of `.claude.json` in your user folder (Windows: `%USERPROFILE%\.claude.json`; macOS and Linux: `~/.claude.json`), and add `slidecraft` to the outermost `mcpServers`. The file holds other settings too, so keep them and add only this one item. If there is no `mcpServers`, create it at the outermost level like this.
 

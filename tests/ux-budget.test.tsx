@@ -109,7 +109,7 @@ vi.mock("../src/ipc/ai-apps", async (orig) => ({
   lookupAiApps: async () => ({
     kind: "resolved",
     plans: (["claudeCode", "claudeDesktop", "copilot", "vscode", "cursor"] as const)
-      .map((app) => ({ app, found: true, registered: "no", restart: false, action: { kind: "file", path: "/x", entry: {} } })),
+      .map((app) => ({ app, found: true, registered: "no", restart: false, bundled: false, action: { kind: "file", path: "/x", entry: {} } })),
   }),
 }));
 const withAllOpen = <T,>(fn: () => T): T => {

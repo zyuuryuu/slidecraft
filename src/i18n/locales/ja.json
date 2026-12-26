@@ -197,9 +197,15 @@
     "foundTag": "この PC にあります",
     "notFoundTag": "見つかりません",
     "registeredTag": "登録済み",
-    "switchClaude": "{{app}} を使う",
+    "switchClaude": "{{app}} に切り替える",
+    "usable": {
+      "claudeCode": "Claude アプリの Code と、ターミナルの Claude Code。アプリのチャットでは使えません。",
+      "claudeDesktop": "Claude アプリのチャットと Code の両方。ターミナルの Claude Code では使えません。"
+    },
+    "usableAt": "使える場所: {{where}}",
     "row": {
       "app": "つなぐアプリ",
+      "usable": "使える場所",
       "do": "すること",
       "where": "書き込む場所",
       "after": "この後",
@@ -239,6 +245,7 @@
     "copiedNotice": "登録内容をコピーしました。",
     "manual": {
       "claudeCode": "登録コマンドをターミナルに貼って実行してください。",
+      "claudeCodeBundled": "登録コマンドをターミナル（Windows ではコマンド プロンプト）に貼って実行してください。",
       "claudeDesktop": "Claude Desktop の「設定 → 開発者 → 構成を編集」で開くファイルに貼ってください。すでに mcpServers があるときは、その中に slidecraft の項目だけを足します。",
       "copilot": "登録コマンドをターミナルに貼って実行してください。",
       "vscode": "~/.copilot/mcp-config.json に貼ってください。すでに mcpServers があるときは、その中に slidecraft の項目だけを足します。",
