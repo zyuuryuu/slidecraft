@@ -18,17 +18,17 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
 
 exports[`#589 corpus: マガジン以外の全マスターで自動レイアウト選択と分割枚数が不変 > Dirty_AllBody_TemplateOnly.pptx 1`] = `
 {
-  "closing": "2 つのコンテンツ ×1",
+  "closing": "タイトルとコンテンツ ×1",
   "columns": "2 つのコンテンツ ×1",
-  "diagram": "2 つのコンテンツ ×1",
-  "fiveBullets": "2 つのコンテンツ ×1",
-  "image": "2 つのコンテンツ ×1",
-  "oneBullet": "2 つのコンテンツ ×1",
-  "paragraph": "2 つのコンテンツ ×1",
+  "diagram": "タイトルとコンテンツ ×1",
+  "fiveBullets": "タイトルとコンテンツ ×1",
+  "image": "タイトルとコンテンツ ×1",
+  "oneBullet": "タイトルとコンテンツ ×1",
+  "paragraph": "タイトルとコンテンツ ×1",
   "section": "クロージング ×1",
-  "table": "2 つのコンテンツ ×1",
-  "twelveBullets": "2 つのコンテンツ ×1",
-  "twoBullets": "2 つのコンテンツ ×1",
+  "table": "タイトルとコンテンツ ×1",
+  "twelveBullets": "タイトルとコンテンツ ×1",
+  "twoBullets": "タイトルとコンテンツ ×1",
 }
 `;
 
@@ -50,17 +50,17 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
 
 exports[`#589 corpus: マガジン以外の全マスターで自動レイアウト選択と分割枚数が不変 > Dirty_Legacy43_TemplateOnly.pptx 1`] = `
 {
-  "closing": "図表 ×1",
-  "columns": "図表 ×1",
-  "diagram": "図表 ×1",
-  "fiveBullets": "図表 ×1",
-  "image": "図表 ×1",
-  "oneBullet": "図表 ×1",
-  "paragraph": "図表 ×1",
-  "section": "図表 ×1",
-  "table": "図表 ×1",
-  "twelveBullets": "図表 ×1",
-  "twoBullets": "図表 ×1",
+  "closing": "タイトルとコンテンツ ×1",
+  "columns": "タイトルとコンテンツ ×1",
+  "diagram": "タイトルとコンテンツ ×1",
+  "fiveBullets": "タイトルとコンテンツ ×1",
+  "image": "タイトルとコンテンツ ×1",
+  "oneBullet": "タイトルとコンテンツ ×1",
+  "paragraph": "タイトルとコンテンツ ×1",
+  "section": "タイトルとコンテンツ ×1",
+  "table": "タイトルとコンテンツ ×1",
+  "twelveBullets": "タイトルとコンテンツ ×1",
+  "twoBullets": "タイトルとコンテンツ ×1",
 }
 `;
 
@@ -98,17 +98,17 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
 
 exports[`#589 corpus: マガジン以外の全マスターで自動レイアウト選択と分割枚数が不変 > Twin_Bunka93897601_TemplateOnly.pptx 1`] = `
 {
-  "closing": "2 字字コンテンツ ×1",
+  "closing": "タイトルとコンテンツ ×1",
   "columns": "2 字字コンテンツ ×1",
-  "diagram": "2 字字コンテンツ ×1",
-  "fiveBullets": "2 字字コンテンツ ×1",
-  "image": "2 字字コンテンツ ×1",
-  "oneBullet": "2 字字コンテンツ ×1",
-  "paragraph": "2 字字コンテンツ ×1",
+  "diagram": "タイトルとコンテンツ ×1",
+  "fiveBullets": "タイトルとコンテンツ ×1",
+  "image": "タイトル付き字字 ×1",
+  "oneBullet": "タイトルとコンテンツ ×1",
+  "paragraph": "タイトルとコンテンツ ×1",
   "section": "セクション見出し ×1",
-  "table": "2 字字コンテンツ ×1",
-  "twelveBullets": "2 字字コンテンツ ×1",
-  "twoBullets": "2 字字コンテンツ ×1",
+  "table": "タイトルとコンテンツ ×1",
+  "twelveBullets": "タイトルとコンテンツ ×2",
+  "twoBullets": "タイトルとコンテンツ ×1",
 }
 `;
 

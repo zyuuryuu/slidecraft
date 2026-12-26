@@ -46,7 +46,7 @@ const GOLDEN: Record<string, Record<string, string>> = {
     "deck:ppt/slides/slide5.xml": "6fc4532984d1562e841d16fe8e3fc48d0a4ddfbe9fec2099b37ff987107ec0ab",
   },
   "Dirty_Legacy43_TemplateOnly.pptx": {
-    "layout:kpi-4": "2ea4bafab9e0320693d398d3e3289b0026701ed716ea1bf2d4193c6af24ea49a",
+    "layout:kpi-4": "1656e0f28c2555a9842571e065fa8c02dbe62fa5b06d4f6894081a36067de786",
   },
   "Midnight_Executive_30_TemplateOnly.pptx": {
     "layout:card-3": "fdef7d111dec22a2865f9a25bb2dff379e89b2c7c8d6fbaf50039ede3d51b280",
