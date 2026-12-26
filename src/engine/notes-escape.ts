@@ -10,23 +10,16 @@
  * leading `\` stays literal. Pure (R2).
  */
 import { COMMENT_ONLY_RE } from "./md-comments";
-import { isSlideSeparator } from "./md-separators";
+import { fenceState, isSlideSeparator } from "./md-separators";
 
-const isFence = (line: string) => line.trim().startsWith("```");
 const ESCAPED_RE = /^\\(?=---$|```)/;
 
 /** Notes lines as the serializer produced them → lines the parser reads back as the same text. */
 export function escapeNoteLines(lines: string[]): string[] {
-  const fences = lines.flatMap((l, i) => (isFence(l) ? [i] : []));
-  const unclosed = fences.length % 2 === 1 ? fences[fences.length - 1] : -1;
-  let inFence = false;
+  const { inside, unclosed } = fenceState(lines);
   return lines.map((line, i) => {
-    if (i !== unclosed && isFence(line)) {
-      inFence = !inFence;
-      return line;
-    }
     const t = line.trim();
-    const special = i === unclosed || (!inFence && (isSlideSeparator(t) || COMMENT_ONLY_RE.test(t)));
+    const special = i === unclosed || (!inside[i] && (isSlideSeparator(t) || COMMENT_ONLY_RE.test(t)));
     return special ? `\\${t}` : line;
   });
 }

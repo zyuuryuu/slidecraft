@@ -7,19 +7,36 @@
 // ── The slide separator (`---`) ──
 
 /** The line that ends a slide, when it is outside a ``` fence. The ONE judgment (R8) for the splitter
- *  (md-parser) and the two writers that must not produce it by accident (keepDashLines, notes-escape). */
+ *  (md-parser) and the two writers that must not produce it by accident (keepTypedLines, notes-escape). */
 export const isSlideSeparator = (line: string): boolean => line.trim() === "---";
 
-/** #998: a slide's written lines → the same lines with every accidental separator kept as text. A slide's own
- *  Markdown never holds a separator, so a `---` outside ``` here is always a line somebody typed. It is written
- *  as `>---`, which the reader has always taken as the plain text `---` (a `>` with no space is never the
- *  subtitle), so the reading rules stay as they were. Speaker notes have their own form (notes-escape). */
-export function keepDashLines(md: string): string {
-  let inFence = false;
-  return md.split("\n").map((line) => {
-    if (line.trim().startsWith("```")) inFence = !inFence;
-    return !inFence && isSlideSeparator(line) ? ">---" : line;
-  }).join("\n");
+/** A line that opens or closes a ``` fence — the splitter's own test. */
+export const isFenceLine = (line: string): boolean => line.trim().startsWith("```");
+
+/** Which of `lines` the reader takes as fenced: `inside[i]` = between a closed ``` pair; `unclosed` = the index of
+ *  a last ``` with no partner (−1 = none), which would swallow every following slide (#1017). */
+export function fenceState(lines: string[]): { inside: boolean[]; unclosed: number } {
+  const fences = lines.flatMap((l, i) => (isFenceLine(l) ? [i] : []));
+  const unclosed = fences.length % 2 === 1 ? fences[fences.length - 1] : -1;
+  let open = false;
+  const inside = lines.map((l, i) => {
+    if (i === unclosed || !isFenceLine(l)) return open;
+    open = !open;
+    return false;
+  });
+  return { inside, unclosed };
+}
+
+/** #998 / #1017: one written piece of a slide (a body's text, a figure block …) → the same piece with typed
+ *  notation kept as text. No piece holds a slide separator or half a fence of its own, so a `---` outside ``` and
+ *  a ``` with no partner are always lines somebody typed. They are written as `>---` / `>``` `, which the reader
+ *  has always taken as the plain text (a `>` with no space is never the subtitle), so the reading rules stay as
+ *  they were. Give it one piece at a time: joined, a typed ``` would pair up with a figure's. Speaker notes have
+ *  their own form (notes-escape). */
+export function keepTypedLines(piece: string): string {
+  const lines = piece.split("\n");
+  const { inside, unclosed } = fenceState(lines);
+  return lines.map((l, i) => (i === unclosed || (!inside[i] && isSlideSeparator(l)) ? `>${l.trim()}` : l)).join("\n");
 }
 
 // ── Detect separator type in lines ──
