@@ -43,7 +43,7 @@ claude mcp add slidecraft -- slidecraft-mcp
 }
 ```
 
-**Windows（`.exe` / `.msi`）・Linux（`.deb` / `.rpm`）** — **v0.5.1 以降**のインストーラは macOS と同じく **`slidecraft-mcp` を PATH に置きます**（ユーザ単位・アンインストールで除去・インストーラのログに表示）。登録は同じ 1 行です（#519）：
+**Windows（`.exe` / `.msi`）・Linux（`.deb` / `.rpm`）** — **v0.6.0 以降**のインストーラは macOS と同じく **`slidecraft-mcp` を PATH に置きます**（ユーザ単位・アンインストールで除去・インストーラのログに表示）。登録は同じ 1 行です（#519）：
 
 ```bash
 claude mcp add slidecraft -- slidecraft-mcp
@@ -78,7 +78,7 @@ slidecraft-mcp --doctor              # --root <dir> を付ければその scope 
 
 > **v0.5.0 以前**のインストーラにはランチャが入っていません（`.deb` に `/usr/bin/slidecraft-mcp` は無い）。その場合は上の直接パス指定（Linux: `/usr/bin/node` ＋ `/usr/lib/SlideCraft/cli.cjs`）か、**ソースからの起動（B）**を使ってください。
 >
-> Linux で v0.5.0 の `/usr/bin/node` を**直接**登録していた場合、v0.5.1 以降へ更新すると `/usr/bin/node` は同梱されなくなります（#527）。登録を `slidecraft-mcp` の 1 行に切り替えてください（直接指定するなら `command` = `/usr/bin/slidecraft-node`）。macOS（`Contents/MacOS/node`）と Windows（`node.exe`）の同梱 Node の名前は変わりません。
+> Linux で v0.5.0 の `/usr/bin/node` を**直接**登録していた場合、v0.6.0 以降へ更新すると `/usr/bin/node` は同梱されなくなります（#527）。登録を `slidecraft-mcp` の 1 行に切り替えてください（直接指定するなら `command` = `/usr/bin/slidecraft-node`）。macOS（`Contents/MacOS/node`）と Windows（`node.exe`）の同梱 Node の名前は変わりません。
 
 ### B. ソースから起動（開発版）
 
@@ -141,7 +141,7 @@ client ID と、許可後のクライアント別の秘密を持つ。秘密は�
 | コールド一括 | `bootstrap(docId?)` | **セッション開始時に1回**：コールド系（調達・契約）を1レスポンスで返す＝`authoringGuide`・`diagramTypes`・`templateSpecGuide`・`templateCapabilities`・`templates` の各節（内容は同名の旧 `get_*`/`list_*` ツールと deep-equal 同一・R8）＋ `toolNotes`（ツール説明文から移したツール共通の約束＝docId 解決・opId/expectedRev・0-based・get_slide の返却項目・図/配置の op 文法・構造操作の保持規則。doc 未オープンでも返る・#513）。図タイプ別構文のみ `get_diagram_guide(type)` で個別取得（12種同梱は実測約22,400字のため見送り・#464）。doc 未オープン時は doc 依存節（`authoringGuide`/`templateCapabilities`）が `{ok:false, code}` で埋まり他節は返る。旧6ツールは alias として存続（ADR-0037 D2/D4・ADR-0008 フロア） |
 | 調達 | `create_template(spec?)` | `spec` は `TemplateSpec` の **JSON 文字列**（オブジェクト不可・例 `spec: '{}'`。name＋fonts＋9色 palette・layouts 既定30）からテンプレ PPTX を生成し `{templateBase64, health, notices}`。欠落は MIDNIGHT preset 補完＋コントラスト自動修正。返り値を `new_project` に渡す |
 | 調達 | `get_template_spec_guide()` | `create_template` 用 spec の書式ガイド＋MIDNIGHT preset 値 |
-| テンプレ派生 | `augment_template(structures?, rule?)` | 開いている doc のテンプレに**無い構造**（`columns-2/3`・`compare-2`・`card-3`・`kpi-3/4`。省略で全部）を、その体裁のまま合成した派生テンプレに差し替える（#568 段 3）。`{changed, added:[{structure,name}], skipped:[{structure,reason}], templateName, overflow:{before,after}}`。元にできない・ゲート不合格は適用せず理由（never-silent）。元テンプレ不変・deck は変えない（undo の外）。**両ツールとも stdio 単独（solo）のみ**：collab の GUI は host からテンプレを引かず表示がずれるため未登録（同期は #616） |
+| テンプレ派生 | `augment_template(structures?, rule?)` | 開いている doc のテンプレに**無い構造**（`columns-2/3`・`compare-2`・`card-3`・`kpi-3/4`。省略で全部）を、その体裁のまま合成した派生テンプレに差し替える（#568 段 3）。`{changed, added:[{structure,name}], skipped:[{structure,reason}], templateName, overflow:{before,after}}`。元にできない・ゲート不合格は適用せず理由（never-silent）。元テンプレ不変・deck は変えない（undo の外）。**両ツールとも単独・協働の両方で使える**（協働では差し替えたテンプレが GUI にも反映される・#616） |
 | テンプレ派生 | `adjust_template(recipe)` | `recipe`（JSON 文字列 `{fonts?,scale?}`・書式は `bootstrap.toolNotes.templateDerive`）で書体置換・文字サイズ倍率を掛けた派生テンプレに差し替える（#570 段 3）。毎回「元テンプレ＋レシピ」から 書体置換→倍率→合成 の固定順で作り直すので倍率は重ならない。不正は `{ok:false, code:"invalid-argument"}`。`get_deck_issues` の `overflow-scale-hint` は渡すべき recipe を hints に載せる。実効レシピが今と同じ（`{}` 等）なら `changed:false`＋reason |
 | 調達 | `list_templates()` | テンプレ一覧 `{templates:[{id,name,builtin}], note?}`。host（GUI が `register_templates` で投入した master レジストリ）が接続済みならそれを、**単独（GUI 未接続の stdio）は組み込みプリセット**（`builtin:true`。`midnight`（#298）と、GUI と同じ id・表示名の `builtin-pitch`・`builtin-executive`・`builtin-campaign`（#694）の 4 件）を返す。**`--root` 起動時は `<root>/templates/*.{pptx,potx}` も反映**（`builtin:false`・`id` は `file:` 始まり・`path` にベア名。下記「scope テンプレ discovery」#332）。builtin のみに見える単独では `note` で回避策を案内。id を `use_template` へ |
 | 調達 | `use_template(id, markdown?)` | テンプレ（`list_templates` の id）から**新規プロジェクトを mint**（bytes 不要・GUI の Draft と同じ整形）。単独の組み込み id は、`midnight` が `create_template` と同じハーネス、Pitch・Executive・Campaign が GUI の出荷テンプレと同じ生成関数 `writePresetTemplate` で生成（R8。書き出す PPTX は GUI 経路と byte-identical・#694）、**`file:` 始まりの id は `--root` 配下 `templates/` のファイルから起票**（#332）。未知 id は never-silent `{ok:false, code:"unknown-template"}`、`file:` で scope 未設定は `scope-not-configured`・不在は `scope-file-not-found`。既存 doc のテンプレ入替ではない |

@@ -62,7 +62,7 @@ If we can reproduce it, we can usually fix it. Please gather the following.
 
 - **OS and version** — e.g., Windows 11 23H2 / macOS 14.5 (Apple Silicon) / Ubuntu 24.04
 - **SlideCraft version** — which build from [Releases](https://github.com/zyuuryuu/slidecraft/releases)
-  (e.g., `v0.1.0`, or which of `.msi` / `.dmg` / `.AppImage` / `.deb` you installed)
+  (e.g., `v0.6.0`, or which of `.msi` / `.dmg` / `.AppImage` / `.deb` you installed)
 - **How you obtained it** — installer directly / Homebrew cask / built from source (`npm run tauri dev`)
 - **If AI-related** — the built-in offline AI or an external provider (BYOK). Also the tier (Small / Balanced).
   → [AI Setup](/en/guide/ai-setup)

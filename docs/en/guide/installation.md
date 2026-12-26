@@ -48,23 +48,25 @@ Click "More info" → "Run anyway" to launch it.
 
 There are three distribution formats. Choose the one that matches your distribution.
 
+In the commands below, replace `0.6.0` with the version you downloaded.
+
 **AppImage (works on any distribution; recommended)**
 
 ```bash
-chmod +x SlideCraft_0.2.0_amd64.AppImage
-./SlideCraft_0.2.0_amd64.AppImage
+chmod +x SlideCraft_0.6.0_amd64.AppImage
+./SlideCraft_0.6.0_amd64.AppImage
 ```
 
 **Debian / Ubuntu family (.deb)**
 
 ```bash
-sudo apt install ./SlideCraft_0.2.0_amd64.deb
+sudo apt install ./SlideCraft_0.6.0_amd64.deb
 ```
 
 **Fedora / RHEL family (.rpm)**
 
 ```bash
-sudo dnf install ./SlideCraft-0.2.0-1.x86_64.rpm
+sudo dnf install ./SlideCraft-0.6.0-1.x86_64.rpm
 ```
 
 ::: details If the AppImage does not launch
@@ -72,7 +74,7 @@ Older distributions require FUSE. Install `libfuse2`, or run it extracted with `
 
 ```bash
 sudo apt install libfuse2          # Debian/Ubuntu
-./SlideCraft_0.2.0_amd64.AppImage --appimage-extract-and-run
+./SlideCraft_0.6.0_amd64.AppImage --appimage-extract-and-run
 ```
 :::
 
@@ -104,7 +106,7 @@ On macOS 15 (Sequoia) and later, the old "right-click → 'Open'" alone no longe
 :::
 
 ::: tip Using it from an AI agent (no build required)
-The installers also **bundle and put on PATH** the MCP server that lets upstream AI (Claude Code / Cursor / Claude Desktop) drive SlideCraft (macOS/Homebrew since v0.2.0; Windows `.exe`/`.msi` and Linux `.deb`/`.rpm` since v0.5.1 — the PATH entry is per user and removed on uninstall). No source clone or system Node is needed; register it with `claude mcp add slidecraft -- slidecraft-mcp`. See the [MCP guide](/en/guide/mcp) for details.
+The installers also **bundle and put on PATH** the MCP server that lets upstream AI (Claude Code / Cursor / Claude Desktop) drive SlideCraft (macOS/Homebrew since v0.2.0; Windows `.exe`/`.msi` and Linux `.deb`/`.rpm` since v0.6.0 — the PATH entry is per user and removed on uninstall). No source clone or system Node is needed; register it with `claude mcp add slidecraft -- slidecraft-mcp`. See the [MCP guide](/en/guide/mcp) for details.
 :::
 
 ::: warning First-launch note when opening the .dmg directly on macOS
