@@ -7,19 +7,7 @@
 
 ## [Unreleased]
 
-### Changed
-
-- **内蔵テンプレートの本文を読みやすくしました** — 技術報告と Campaign の本文を 14pt から 16pt に上げ、技術報告・Campaign・マガジン・Pitch・Executive の本文の行間（1.15 倍）と段落の間隔を広げました。箇条書きが少ないスライドは、上に張り付かないように本文を少し下げて置きます。文字の大きさはスライドごとに変わりません。同じ枠に入る量が減るので、文字の多い原稿は以前より早く次のスライドに分かれることがあります。配布資料と、お持ちのテンプレートの見た目は変わりません。保存済みの `.scft` は、作ったときのテンプレートのままです（#977）。
-- **手順のスライドを、番号つきの矢印にしました** — `<!-- step -->` で書いた 3 段・4 段の手順が、内蔵テンプレート 6 種すべてで左から右へ並び、番号の入った矢印と、太字で大きめの手順名が付きます。これまでは番号も矢印も無く、ただの箇条書きに見えました。矢印は手順の数だけ描かれ、PowerPoint では編集できる図形になり、色はテーマに合わせて変わります（#975）。
-- 会社のテンプレートに枠が足りず KPI や手順の 3 つ目が消えるとき、警告が「テンプレートを強化」で直ることを知らせ、その横のボタンからそのまま強化できるようにしました。強化しても入らないときは案内しません。AI アプリには、作る前に足りないレイアウトを伝え、次の一手として `augment_template` を示します（[#972](https://github.com/zyuuryuu/slidecraft/issues/972)）。
-
-### Fixed
-
-- 表・図・画像だけのスライドで、結論の枠が無いテンプレートだと `Takeaway:` の行が消えていたのを直しました。図表の上に太字の 1 行として出し、重ならないように図表の枠をその分だけ縮めます（[#973](https://github.com/zyuuryuu/slidecraft/issues/973)）。
-- テーマの明るい色と暗い色がどちらも暗い会社のテンプレートで、図だけが紺のままになっていたのを直しました。箱はテンプレートのアクセント色、文字は白か黒の読める方になります（[#974](https://github.com/zyuuryuu/slidecraft/issues/974)）。
-- Before/After のラベル・出典の行・画像の説明文が、プレビュー・HTML・PDF・PNG・AI の確認用画像でテンプレートの書体になっていなかったのを直しました。あわせて、出典の行の文字色を、最初の枠（Before/After では見出しの白）ではなく、すぐ上の枠に合わせました。白地に白で読めないことがありました（[#976](https://github.com/zyuuryuu/slidecraft/issues/976)）。
-
-## [0.6.0] - 2026-12-25
+## [0.6.0] - 2026-12-26
 
 早期版（0.x）のマイナー版。**1 スライドに複数のビジュアル**（図・表・コード・画像を別々の枠に配置）、**PDF と PNG の書き出し**、**内蔵テンプレート 6 種**（用途別の「Pitch」「Executive」「Campaign」を新設し、技術報告・マガジン・配布資料を作り直し）、**本文の中の表現**（カードや手順を組む layout ブロック・赤丸と赤枠・本文と図の並べ方・表のセル結合）、**AI アプリとの連携**（常時起動とクライアント承認・依頼メモ・変更の一覧と 1 件ずつの取り消し）、**テンプレの強化・調整**が中心。
 
@@ -46,6 +34,7 @@
 - **スライド一覧に依頼メモの印** — AI 宛ての依頼メモが残っているスライドは、一覧の番号の横に 💬（2 件以上なら件数も）が出ます。押すとそのスライドを選んで ✨ AI パネルを開きます。AI がメモを完了にすると印は消えます（[#862](https://github.com/zyuuryuu/slidecraft/issues/862)）。
 - **サムネイルから AI への依頼メモを付ける** — スライド一覧のサムネイルにポインタを乗せると出る 💬 を押すと、すぐ下に入力欄が開き、✨ AI パネルを開かずにメモを付けられます（Enter で付ける・Shift+Enter で改行・Esc でやめる）。書いている間に AI がスライドを挿入・移動しても、書き始めたスライドに付きます。AI アプリに見えている資料でだけ使えます（[#862](https://github.com/zyuuryuu/slidecraft/issues/862)）。
 - **テンプレを強化：比較・カード 3 枚・KPI 行の合成＋MCP `augment_template` / `adjust_template`**（段 3）— 「テンプレを強化」が N 列に加えて比較（左右 2 案）・カード 3 枚・KPI ×3／×4（見出し＋本文の組）のうちテンプレに無い構造をまとめて合成する（名前 `<元名> +2Compare` 等・幾何と文字比は内蔵 `LayoutDef` から導出・確認ダイアログに足すもの／足さないものを一覧）。MCP（単独・協働の両方。協働では差し替えたテンプレートが GUI にも反映される・[#616](https://github.com/zyuuryuu/slidecraft/issues/616)）では `augment_template({structures?, rule?})` と `adjust_template({recipe})` が開いている doc のテンプレを派生に差し替える（元テンプレ不変・毎回「元＋レシピ」から 書体置換→倍率→合成 の固定順で作り直す）。`get_deck_issues` は溢れ（`*-overflow`）があるときだけ「本文を 0.9 倍にすると溢れ N→M 件」の info（`overflow-scale-hint`）と `adjust_template` の hint を 1 件足す（[#568](https://github.com/zyuuryuu/slidecraft/issues/568)・[#570](https://github.com/zyuuryuu/slidecraft/issues/570) 段 3）
+- 会社のテンプレートに枠が足りず KPI や手順の 3 つ目が消えるとき、警告が「テンプレートを強化」で直ることを知らせ、その横のボタンからそのまま強化できるようにしました。強化しても入らないときは案内しません。AI アプリには、作る前に足りないレイアウトを伝え、次の一手として `augment_template` を示します（[#972](https://github.com/zyuuryuu/slidecraft/issues/972)）。
 - **MCP `set_review_rules`** — レビュー規則（句読点など）を規則 id ごとに on/off できる lint トグル。off の規則は `get_deck_issues` 等の診断に出ず、`get_authoring_guide` の `activeReviewRules` で `level:"off"`、`get_deck_issues` の `disabledReviewRules` で何が off か分かる。状態はドキュメントのセッション内だけ（deck には保存しない）。既定は全 on＝診断は従来どおり（[#247](https://github.com/zyuuryuu/slidecraft/issues/247)）
 - **MCP `get_deck_image` / `get_deck_html`** — deck 全枚のサムネイルを 1 枚の PNG（格子・各セルに 0-based index）／自己完結 HTML で返す。AI の仕上がり確認が「1 枚ずつ `get_slide_image`」の往復（#516 実測 29 回）から 1 回になる。各セルは `get_slide_image` と同一の共有描画の縮小で、既存の rasterizer で 1 回だけ撮る（合成ライブラリ・第 2 の描画経路なし）。既定 5 列・最大 30 枚・幅 1920px、超過分は `truncated`＋`nextStart`（[#522](https://github.com/zyuuryuu/slidecraft/issues/522)・[ADR-0037](docs/adr/0037-mcp-surface-realignment.md) D3）
 - **Windows / Linux のインストーラも `slidecraft-mcp` ランチャを PATH に置く** — macOS cask と同じ `claude mcp add slidecraft -- slidecraft-mcp` の 1 行で登録できる。Windows は `slidecraft-mcp.cmd`（同梱 `node.exe` で `cli.cjs` を起動）をインストール先に同梱し、NSIS（インストーラフック）/ MSI（WiX フラグメント）が**ユーザ PATH** に追加・アンインストールで除去。Linux の `.deb`/`.rpm`/AppImage は `/usr/bin/slidecraft-mcp` を同梱。CI の Linux smoke が実 `.deb` を展開してランチャ起動まで検査する（[#519](https://github.com/zyuuryuu/slidecraft/issues/519)・ADR-0022・ADR-0038 D5）
@@ -65,8 +54,10 @@
 
 ### Changed
 
-- **図の色がテンプレートに合うようになりました** — 色を指定していない図の箱・線・文字を、テンプレートのテーマ色で描きます。これまではどのテンプレートでも紺でした。フローチャート・シーケンス図・レーン・年表・四象限・KPI カードが対象で、KPI カードと四象限のマスは淡い地になります。原稿で色を書いた図と、円グラフや棒グラフの系列の色は変わりません（[#945](https://github.com/zyuuryuu/slidecraft/issues/945)）。
+- **図の色がテンプレートに合うようになりました** — 色を指定していない図の箱・線・文字を、テンプレートのテーマ色で描きます。これまではどのテンプレートでも紺でした。フローチャート・シーケンス図・レーン・年表・四象限・KPI カードが対象で、KPI カードと四象限のマスは淡い地になります。テーマの明るい色も暗い会社のテンプレートでも、箱はアクセント色、文字は白か黒の読める方になります。原稿で色を書いた図と、円グラフや棒グラフの系列の色は変わりません（[#945](https://github.com/zyuuryuu/slidecraft/issues/945)・[#974](https://github.com/zyuuryuu/slidecraft/issues/974)）。
 - **行の少ない表の文字が大きくなりました** — 枠に余裕のある表は、文字を本文のサイズまで大きくし、行を伸ばしすぎずに枠の上に寄せます。これまでは枠いっぱいに伸びたマスに 11pt の文字でした。行数の多い表は変わりません（[#949](https://github.com/zyuuryuu/slidecraft/issues/949)）。
+- **内蔵テンプレートの本文を読みやすく** — 本文は配布資料を除いて 16pt 以上にし、行間と段落の間隔を広げました。箇条書きが少ないスライドは、上に張り付かないように本文を少し下げて置きます。文字の大きさはスライドごとに変わりません（[#977](https://github.com/zyuuryuu/slidecraft/issues/977)）。
+- **手順のスライドを、番号つきの矢印にしました** — `<!-- step -->` で書いた 3 段・4 段の手順が、内蔵テンプレート 6 種すべてで左から右へ並び、番号の入った矢印と、太字で大きめの手順名が付きます。これまでは番号も矢印も無く、ただの箇条書きに見えました。矢印は手順の数だけ描かれ、PowerPoint では編集できる図形になり、色はテーマに合わせて変わります（#975）。
 - **箇条書きの多いスライドは、以前より早く分割されます** — 収まるかどうかの見積もりを、PowerPoint の字下げと段落の間隔に合わせたためです。下の「Fixed」の先頭の項目を参照してください（[#954](https://github.com/zyuuryuu/slidecraft/issues/954)）。
 - **macOS 版の動作要件を macOS 12（Monterey）以降に** — Mermaid 12 は WebKit 17.4 相当の WebView が要り、macOS ではそれが Safari 17.4（Monterey 以降に提供）にあたる。アプリの `minimumSystemVersion`（Tauri 既定は 10.13）を 12.0 に上げ、Homebrew cask も `depends_on macos: ">= :monterey"` で揃えた。図の描画には Safari 17.4 以上が要ることをインストールガイドと README に記載（[#800](https://github.com/zyuuryuu/slidecraft/issues/800) B5・[#642](https://github.com/zyuuryuu/slidecraft/issues/642)）
 - MCP サーバと協働クライアントを、2027 年 1 月末に保守が終わる MCP SDK v1（`@modelcontextprotocol/sdk` 1.32）から v2（`@modelcontextprotocol/server`・`client`・`node` 2.x）へ移しました。AI アプリ側の設定は変わりません。ツールの一覧と結果の形は同じで、違いは 3 点です。ツールの入力スキーマの `$schema` が JSON Schema 2020-12 になり、`execution.taskSupport` が付かなくなり（一覧は約 8% 小さくなります）、存在しないツールの呼び出しは仕様どおり JSON-RPC エラー（-32602）で返ります。express など v1 が引き込んでいた依存 76 個が外れ（新たに入るのは 6 個）、協働ホストの同梱物は約 190KB 小さくなりました（#514 段 3）。
@@ -96,6 +87,8 @@
 
 - 箇条書きが、プレビューでは収まるのに PowerPoint の書き出しで枠からはみ出す問題を直しました。プレビュー・HTML・PDF・PNG の字下げと段落の間隔を、テンプレートの値（PowerPoint と同じ）で描きます。溢れの指摘・自動分割・AI に伝える「入る項目数」も同じ数え方になります。テンプレートが字下げを決めていないときは、PowerPoint の書き出しで箇条書きに字下げを書き込みます（[#954](https://github.com/zyuuryuu/slidecraft/issues/954)）。
 - 表の文字が、プレビュー・HTML・PDF・PNG・AI の確認用画像でテンプレートの書体になっていなかったのを直しました。PowerPoint の出力は変わりません（[#969](https://github.com/zyuuryuu/slidecraft/issues/969)）。
+- 表・図・画像だけのスライドで、結論の枠が無いテンプレートだと `Takeaway:` の行が消えていたのを直しました。図表の上に太字の 1 行として出し、重ならないように図表の枠をその分だけ縮めます（[#973](https://github.com/zyuuryuu/slidecraft/issues/973)）。
+- Before/After のラベル・出典の行・画像の説明文が、プレビュー・HTML・PDF・PNG・AI の確認用画像でテンプレートの書体になっていなかったのを直しました。あわせて、出典の行の文字色を、最初の枠（Before/After では見出しの白）ではなく、すぐ上の枠に合わせました。白地に白で読めないことがありました（[#976](https://github.com/zyuuryuu/slidecraft/issues/976)）。
 - 長い文の行が混ざった表が、枠に収まる文字の量でも下へはみ出し、出典の行に重なることがあったのを直しました。長い行に必要な高さを先に取り、残りを短い行に配ります（[#956](https://github.com/zyuuryuu/slidecraft/issues/956)）。
 - 画像を 2×2 に並べたとき、上の段の説明文が下の段の画像に隠れていたのを直しました。隠れる場合だけ、画像を枠の中で少し縮めて説明文の場所を空けます（[#955](https://github.com/zyuuryuu/slidecraft/issues/955)）。
 - 本文の横などの狭い枠に置いた円グラフの凡例と割合の文字が、約 4pt まで縮んでいたのを直しました。枠に合わせて凡例を円の下か右に組み直し、文字を読める大きさに保ちます（[#957](https://github.com/zyuuryuu/slidecraft/issues/957)）。
@@ -118,7 +111,7 @@
 - プレビューの表が、PowerPoint の出力より縦に小さく描かれていたのを直しました。PowerPoint では表が枠の高さいっぱいに広がるのに、プレビューでは文字の高さだけの小さな表になっていました。行の高さを出力と揃え、行が枠からはみ出すときもプレビューで隠さず表示します。
 - **本文が実際に入る枠に収まらないときに警告する** — 締めのスライドの箇条書きが 1 行分の見出し枠に入り、2 行目以降が欠けても診断が出ていなかった。本文が入る枠の大きさで判定する診断 `body-box-overflow`（warn）を足した。技術報告・マガジン・配布資料で実際に欠けていた締めのスライドは、テンプレートの作り直しで直っている（[#820](https://github.com/zyuuryuu/slidecraft/issues/820)）
 - 本文の横に置いた KPI のカードとレーダー図が、プレビューではスライド全幅に、PowerPoint では右の列に描かれていたのを、PowerPoint と同じ位置と大きさに揃えました（#885）。KPI のカードは列の幅に合わせて並べ直し、数値を読める大きさで描きます（PR #893）。
-- 初回の案内の「サンプルを見る」で、2 枚のはずの見本が 1 枚になり、見出しの記号「#」が文字のまま出ていたのを直しました（#826）。
+- 「サンプルを見る」で、2 枚のはずの見本が 1 枚になり、見出しの記号「#」が文字のまま出ていたのを直しました（#826）。
 - テンプレート作成の AI への依頼欄で、macOS で日本語の変換を確定する Enter を押すと送信されることがあったのを直しました。
 - MCP の `set_slide_markdown` で本文だけを直したときに、そのスライドの表やコードが消えることがなくなりました。書式の壊れた図は適用せずに断ります（#220）。
 - **生成テンプレ（Midnight 等）で入れ子箇条が本文より大きく描かれる問題を修正** — master の本文スタイルが lvl1 しか持たず、lvl2 以降が PowerPoint 既定の 18pt に戻っていた（本文 14pt）。lvl2〜5 をプレビューと同じ段階縮小（1 段 ×0.88・下限 60%）で書き、本文サイズを変えた枠には枠自身の lvl1 から導いた値を書く。規則は `nested-level-font.ts` の 1 か所で、writer とプレビューが共有する。第三者テンプレの取り込みは不変。字下げと行頭の記号も段ごとに書く（[#577](https://github.com/zyuuryuu/slidecraft/issues/577)・[#574](https://github.com/zyuuryuu/slidecraft/issues/574)）
