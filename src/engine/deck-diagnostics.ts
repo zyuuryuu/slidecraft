@@ -18,7 +18,7 @@ import { autoSelectLayout, suggestLayouts } from "./template-loader";
 import { slideBindingPlan } from "./group-binding";
 import { boxFit, contentBodyBox, packParagraphs } from "./distill";
 import { IMAGE_MARKDOWN_RE, unrecognizedMetaKey, type SlideParseNotice } from "./parse-notice";
-import { sectionFooterFor } from "./deck-sections";
+import { materializeDerivedSlides, sectionFooterFor } from "./deck-sections";
 import { arrangedLayout, arrangeIssues } from "./body-arrange-layout";
 import { visualOccupancy, visualCollisions, figureRegions, unboundVisuals, type VisualKind } from "./visual-placement";
 import { figureDrawRegion } from "./figure-draw-region";
@@ -179,9 +179,10 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
   // byte-identical. Resolves each slide's layout exactly as export does (autoSelectLayout), then observes
   // the SAME binding dispatch export runs (slideBindingPlan) — so a warn appears iff content would truly
   // vanish. On a healthy deck all content binds → unbound is empty → not one diagnostic is added.
+  // #870: the slides walked here are the ones export draws (chapter list / toc filled in, chapter pages pinned).
   if (layouts && layouts.length > 0 && catalog && catalog.length > 0) {
     const layoutByName = new Map(layouts.map((l) => [l.name, l] as const));
-    deck.slides.forEach((slide, i) => {
+    materializeDerivedSlides(deck, catalog).slides.forEach((slide, i) => {
       const resolved = layoutByName.get(autoSelectLayout(slide, i, deck.slides.length, catalog));
       if (!resolved) return;
       // #855: the layout as the slide draws it (an arranged slide splits its body) — export / preview read the same.
@@ -214,7 +215,7 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
       // Not repeated when body-overflow already flagged this slide against the template-wide box.
       if (!issues.some((x) => x.slideIndex === i && x.id === "body-overflow")) {
         for (const o of bodyBoxOverflows(slide, layout, catalog.find((e) => e.name === layout.name), plan, occupied)) {
-          issues.push({ slideIndex: i, title: slideTitle(slide), id: "body-box-overflow", level: RULE_LEVEL["body-box-overflow"], message: `本文がこのレイアウト（${layout.name}）の枠（${o.placeholder.name}）に収まりません（推定 ${o.lines} 行 > 枠 ${o.maxLines} 行）。はみ出した行は欠けて表示されます。短くするか、本文の枠が大きいレイアウトを指定してください`, levers: ["condense"] });
+          issues.push({ slideIndex: i, title: slideTitle(slide), id: "body-box-overflow", level: RULE_LEVEL["body-box-overflow"], message: `${o.what}がこのレイアウト（${layout.name}）の枠（${o.placeholder.name}）に収まりません（推定 ${o.lines} 行 > 枠 ${o.maxLines} 行）。はみ出した行は欠けて表示されます。短くするか、本文の枠が大きいレイアウトを指定してください`, levers: ["condense"] });
         }
       }
       const hidden = plan.assignments.filter((a) => occupied.has(a.placeholder.idx) && !isBlankParagraphs(a.content.content.paragraphs));
