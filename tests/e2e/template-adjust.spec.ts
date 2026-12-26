@@ -52,4 +52,40 @@ test.describe("Template adjust (#570)", () => {
     await expect.poll(() => titlePx(page), { timeout: 10_000 }).toBe(before);
     await expect(page.getByRole("button", { name: /^テンプレート：/ })).toHaveText(name);
   });
+
+  test("#860: a new accent colour reaches the preview; a hard-to-read one warns and can be fixed", async ({ page }) => {
+    await page.goto("/");
+    await seedDeck(page);
+    const panel = await openAdjust(page);
+    const accent = panel.getByRole("group", { name: "アクセントの色" });
+    const original = accent.getByRole("button", { name: /元の色/ });
+    await expect(original).toHaveAttribute("aria-pressed", "true");
+    const css = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
+    /** Elements outside the band painted (fill or text) in this colour. */
+    const painted = (hex: string) =>
+      page.evaluate(([c, h]) => [...document.querySelectorAll("body *")].filter((e) => {
+        if (e.closest('section[aria-label="テンプレート調整"]')) return false;
+        const s = getComputedStyle(e);
+        return s.backgroundColor === c || s.color === c || s.backgroundImage.includes(c) || (e.getAttribute("fill") ?? "").toUpperCase() === h;
+      }).length, [css(hex), hex.toUpperCase()]);
+
+    const candidate = accent.getByRole("button").nth(1);
+    const hex = ((await candidate.getAttribute("title")) ?? "").trim();
+    expect(hex).toMatch(/^#[0-9A-F]{6}$/);
+    expect(await painted(hex)).toBe(0);
+    await candidate.click();
+    await expect.poll(() => painted(hex), { timeout: 10_000 }).toBeGreaterThan(0);
+    await expect(panel.getByRole("alert")).toBeHidden();
+
+    const field = accent.getByRole("textbox", { name: "16 進" });
+    await field.fill("#FFE000");
+    await expect(panel.getByRole("alert")).toContainText("読みにくくなる枠");
+    await panel.getByRole("button", { name: "読める明るさにする" }).click();
+    await expect(panel.getByRole("alert")).toBeHidden();
+    await expect(field).not.toHaveValue("#FFE000");
+
+    await panel.getByRole("button", { name: "リセット" }).click();
+    await expect(original).toHaveAttribute("aria-pressed", "true");
+    await expect(panel.getByRole("button", { name: "調整を適用" })).toBeDisabled();
+  });
 });

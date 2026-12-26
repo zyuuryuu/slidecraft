@@ -546,7 +546,7 @@
     "showInfoTitle": "直近の取り込み結果を表示",
     "removeTitle": "このテンプレートを削除",
     "adjustTitle": "今のテンプレートの書体と文字サイズを一括で調整した派生テンプレートを作る（元のテンプレートは変更しない）",
-    "adjustLabel": "テンプレート調整（書体・サイズ）",
+    "adjustLabel": "テンプレート調整（書体・サイズ・色）",
     "section": {
       "select": "選ぶ",
       "intake": "取り込む",
@@ -1028,6 +1028,16 @@
     "sizeBody": "本文",
     "sizeOther": "その他",
     "sizeHint": "文字サイズは 0.5pt 単位に丸め、1〜400pt に収めます",
+    "color": {
+      "accent": "アクセントの色",
+      "panel": "帯・背景の色",
+      "original": "元の色（#{{hex}}）",
+      "pick": "{{label}}を選ぶ",
+      "hex": "{{label}}（16 進）",
+      "badHex": "#1A2B3C のように 6 桁の 16 進で入力してください",
+      "lowContrast": "文字が読みにくくなる枠が {{count}} か所あります（一番低い所で明暗の比 {{ratio}}:1、目安は {{min}}:1 以上）",
+      "fix": "読める明るさにする"
+    },
     "updating": "反映中…",
     "reset": "リセット",
     "apply": "調整を適用",

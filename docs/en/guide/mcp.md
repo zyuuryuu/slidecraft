@@ -318,7 +318,7 @@ tofu-ing. It is an **optional** feature — authoring and export work fine witho
 | Tool | Role |
 |---|---|
 | `augment_template(structures?)` | Switches to a derived template with the layouts the template lacks (2 / 3 columns, comparison, cards, KPI). The original template is unchanged |
-| `adjust_template(recipe)` | Switches to a derived template with replaced fonts and scaled text sizes |
+| `adjust_template(recipe)` | Switches to a derived template with replaced fonts, scaled text sizes and changed colors |
 | `set_review_rules(rules)` | Turns review rules (such as punctuation) on or off one by one, for the current session only |
 
 ### Working with a person (only while connected to the GUI)
