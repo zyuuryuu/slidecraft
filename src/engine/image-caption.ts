@@ -11,6 +11,7 @@
  *   - the caption sits under the DRAWN image (drawnImage — a letterboxed `contain` image's real
  *     bottom, not its box's), spanning the box width, text centered;
  *   - a caption that would run off the slide bottom is pulled up to end at the bottom edge;
+ *   - a caption that would fall on another visual makes its image give up that height (#955, figureRegions);
  *   - its color is the TEMPLATE's text color for the image's region (the placeholder's resolved body
  *     color — layout → master), so it reads on a dark panel (Midnight's Closing panel resolves a light
  *     CADCFC) as well as on a white content area (1E293B); the neutral gray is only the fallback;
@@ -19,11 +20,10 @@
  * Pure logic (R2).
  */
 import type { ImageBlock, ImageRect } from "./slide-schema";
-import { drawnImage, SLIDE_IN } from "./visual-placement";
+import { captionRect, SLIDE_IN } from "./visual-placement";
 import { escXml } from "./md-to-ooxml";
 
-/** Caption box height (inches) — one line at CAPTION_FONT_PT with room for descenders. */
-export const CAPTION_H = 0.3;
+export { CAPTION_H } from "./visual-placement";
 /** Caption font size (pt) — smaller than body text, like a figure note. */
 export const CAPTION_FONT_PT = 11;
 /** Fallback caption color (hex, no #) when no template text color is known — a neutral gray. */
@@ -46,9 +46,7 @@ export function imageCaption(
 ): ImageCaption | undefined {
   const text = image.alt.trim();
   if (!text || image.behind) return undefined;
-  const drawn = drawnImage(image, box).rect;
-  const y = Math.max(0, Math.min(drawn.y + drawn.h, slideH - CAPTION_H));
-  return { text, rect: { x: box.x, y, w: box.w, h: CAPTION_H }, fontPt: CAPTION_FONT_PT, color: textColor || CAPTION_COLOR };
+  return { text, rect: captionRect(image, box, slideH), fontPt: CAPTION_FONT_PT, color: textColor || CAPTION_COLOR };
 }
 
 /** The ` descr="…"` attribute for a picture's <p:cNvPr> — empty string when alt is empty. */

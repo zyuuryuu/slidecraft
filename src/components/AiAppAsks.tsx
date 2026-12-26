@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cannedAsks, focusLine } from "./ai-hub-view";
+import { isImeKey } from "./ime";
 import type { AiHostLists } from "./useAiHostLists";
 
 function CopyAsk({ text }: { text: string }) {
@@ -42,9 +43,8 @@ export default function AiAppAsks({ lists, hostDocId, activeSlide, selected, com
 }) {
   const { t } = useTranslation();
   const [memo, setMemo] = useState("");
-  // Folded by default while the change list leads (compact); the user's own toggle wins once made.
-  const [asksToggle, setAsksToggle] = useState<boolean | null>(null);
-  const asksOpen = asksToggle ?? !compact;
+  // Foldable only while the change list leads (compact); otherwise the asks ARE the content.
+  const [asksOpen, setAsksOpen] = useState(false);
   const focus = focusLine({ hostDocId, activeSlide, selected });
   const open = lists.memos.filter((m) => m.status === "open");
   const resolved = lists.memos.filter((m) => m.status === "resolved");
@@ -54,11 +54,13 @@ export default function AiAppAsks({ lists, hostDocId, activeSlide, selected, com
   return (
     <section className="space-y-3">
       <div>
-        <button onClick={() => setAsksToggle(!asksOpen)} aria-expanded={asksOpen} className="flex items-center gap-1 text-xs font-medium text-fg">
-          <span className="text-muted">{asksOpen ? "▾" : "▸"}</span>
-          {t("aiHub.asksTitle")}
-        </button>
-        {asksOpen && (
+        {compact ? (
+          <button onClick={() => setAsksOpen((v) => !v)} aria-expanded={asksOpen} className="flex items-center gap-1 text-xs font-medium text-fg">
+            <span className="text-muted">{asksOpen ? "▾" : "▸"}</span>
+            {t("aiHub.asksTitle")}
+          </button>
+        ) : <h3 className="text-xs font-medium text-fg">{t("aiHub.asksTitle")}</h3>}
+        {(!compact || asksOpen) && (
           <div className="mt-1 space-y-1">
             <ul className="space-y-1">
               {cannedAsks().map((a) => <CopyAsk key={a.prompt} text={t(a.key)} />)}
@@ -78,7 +80,7 @@ export default function AiAppAsks({ lists, hostDocId, activeSlide, selected, com
               value={memo}
               onChange={(e) => setMemo(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.nativeEvent.isComposing && memo.trim()) void add();
+                if (e.key === "Enter" && !isImeKey(e.nativeEvent) && memo.trim()) void add();
               }}
               placeholder={t("aiHub.memoPlaceholder", { num: activeSlide + 1 })}
               className="flex-1 min-w-0 px-2 py-1 bg-field border border-edge rounded text-xs text-fg"

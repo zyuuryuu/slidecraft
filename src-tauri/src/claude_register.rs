@@ -1,7 +1,6 @@
-//! claude_register.rs — one-click "Claude Code に登録" (#530). Runs `claude mcp add --scope user slidecraft --
-//! <server argv>` with arguments built ENTIRELY here: the webview sends no strings (no arbitrary-exec port),
-//! it only asks for the plan (read-only, shown in a confirm dialog) and then for the run. Both commands go
-//! through the same `build_plan` → the command the user confirmed is the command that runs.
+//! claude_register.rs — the pieces the one-click registration (#530, all AI apps since #979: ai_app_register.rs)
+//! shares: the server argv, the `claude mcp add` arguments, the search for an app's command, the child's PATH, and the
+//! captured child run (also used by mcp_doctor.rs and print_pdf.rs).
 //!
 //! The server argv comes from the SAME install facts as the copy path (`collab::install_info`, i.e.
 //! `mcp_install_info`), and its rule is locked against the TS copy snippet by a shared fixture
@@ -16,10 +15,6 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use serde::Serialize;
-
-use crate::collab::{display_path, install_info};
-
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
 /// CREATE_NO_WINDOW — `claude.cmd` runs under cmd.exe and `claude.exe` is a console app; neither may flash a
@@ -28,11 +23,11 @@ use std::os::windows::process::CommandExt;
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// The MCP server name the registration writes (same as the copy snippet).
-const SERVER_NAME: &str = "slidecraft";
+pub(crate) const SERVER_NAME: &str = "slidecraft";
 /// The launcher the installers put on PATH (ADR-0038 D5 / #519).
 const LAUNCHER: &str = "slidecraft-mcp";
 /// `claude mcp add` returns in ~1s; a hang (e.g. an unexpected prompt) must not leave the UI spinning.
-const RUN_TIMEOUT: Duration = Duration::from_secs(60);
+pub(crate) const RUN_TIMEOUT: Duration = Duration::from_secs(60);
 /// Cap on each of stdout/stderr shown in the panel (the tail is replaced by a marker, never silently cut).
 const OUTPUT_CAP: usize = 16 * 1024;
 
@@ -59,7 +54,7 @@ pub fn register_args(server: &[String]) -> Vec<String> {
 /// File names that count as the Claude Code CLI. Windows: the native installer's `claude.exe` first, then
 /// npm's `claude.cmd` (spawnable directly — Rust's std runs `.cmd` via cmd.exe with argument escaping; no
 /// `cmd /c` of our own, confirmed on a Windows 11 install in PR #529). POSIX: `claude`.
-fn claude_candidates(windows: bool) -> &'static [&'static str] {
+pub(crate) fn claude_candidates(windows: bool) -> &'static [&'static str] {
     if windows {
         &["claude.exe", "claude.cmd"]
     } else {
@@ -67,10 +62,10 @@ fn claude_candidates(windows: bool) -> &'static [&'static str] {
     }
 }
 
-/// Install locations of Claude Code that a GUI-launched process's PATH commonly lacks (a Finder/Explorer
+/// Install locations of Claude Code and GitHub Copilot CLI that a GUI-launched process's PATH commonly lacks (a Finder/Explorer
 /// launch does not inherit the interactive shell's PATH — the same gap #519 hit for the launcher).
 /// Appended AFTER the process PATH, so the user's own PATH order still wins.
-fn claude_extra_dirs(windows: bool, home: Option<&Path>, appdata: Option<&Path>) -> Vec<PathBuf> {
+pub(crate) fn cli_extra_dirs(windows: bool, home: Option<&Path>, appdata: Option<&Path>, localappdata: Option<&Path>) -> Vec<PathBuf> {
     let mut dirs = Vec::new();
     if windows {
         if let Some(h) = home {
@@ -78,6 +73,9 @@ fn claude_extra_dirs(windows: bool, home: Option<&Path>, appdata: Option<&Path>)
         }
         if let Some(a) = appdata {
             dirs.push(a.join("npm")); // npm -g
+        }
+        if let Some(l) = localappdata {
+            dirs.push(l.join("Microsoft").join("WinGet").join("Links")); // winget (GitHub Copilot CLI)
         }
     } else {
         if let Some(h) = home {
@@ -93,7 +91,7 @@ fn claude_extra_dirs(windows: bool, home: Option<&Path>, appdata: Option<&Path>)
 
 /// First `dir/name` that exists, dirs in order and names in candidate order within each dir.
 /// `is_file` is injected so the search is unit-testable without touching the disk.
-fn find_in_dirs(dirs: &[PathBuf], names: &[&str], is_file: impl Fn(&Path) -> bool) -> Option<PathBuf> {
+pub(crate) fn find_in_dirs(dirs: &[PathBuf], names: &[&str], is_file: impl Fn(&Path) -> bool) -> Option<PathBuf> {
     dirs.iter()
         .flat_map(|d| names.iter().map(move |n| d.join(n)))
         .find(|p| is_file(p))
@@ -103,7 +101,7 @@ fn find_in_dirs(dirs: &[PathBuf], names: &[&str], is_file: impl Fn(&Path) -> boo
 /// dirs — deduplicated, order kept. npm's `claude` is `#!/usr/bin/env node`, so without its own directory a
 /// Finder-launched GUI would get "env: node: No such file or directory". `None` = keep the inherited PATH
 /// (a directory name that cannot be joined into PATH is left out by the OS rules, so we do not guess).
-fn child_path(inherited: &[PathBuf], claude_dir: Option<&Path>, extra: &[PathBuf]) -> Option<OsString> {
+pub(crate) fn child_path(inherited: &[PathBuf], claude_dir: Option<&Path>, extra: &[PathBuf]) -> Option<OsString> {
     let mut all: Vec<PathBuf> = Vec::new();
     for d in inherited.iter().map(PathBuf::as_path).chain(claude_dir).chain(extra.iter().map(PathBuf::as_path)) {
         if !all.iter().any(|x| x == d) {
@@ -111,114 +109,6 @@ fn child_path(inherited: &[PathBuf], claude_dir: Option<&Path>, extra: &[PathBuf
         }
     }
     std::env::join_paths(all).ok()
-}
-
-/// What the webview shows in the confirm dialog, or why there is nothing to run.
-#[derive(Clone, Debug, PartialEq, Serialize)]
-#[serde(tag = "kind")]
-pub enum RegisterPlan {
-    #[serde(rename = "ready")]
-    Ready { program: String, args: Vec<String> },
-    /// No `claude` in any searched dir → the panel falls back to copying the command and lists `searched`.
-    #[serde(rename = "claudeNotFound")]
-    ClaudeNotFound { searched: Vec<String> },
-}
-
-/// The run's result — never-silent: exit code + both streams, or the reason nothing ran.
-#[derive(Clone, Debug, PartialEq, Serialize)]
-#[serde(tag = "kind")]
-pub enum RegisterOutcome {
-    #[serde(rename = "ran")]
-    Ran {
-        program: String,
-        args: Vec<String>,
-        /// `None` = killed by a signal or by the timeout.
-        #[serde(rename = "exitCode")]
-        exit_code: Option<i32>,
-        stdout: String,
-        stderr: String,
-        #[serde(rename = "timedOut")]
-        timed_out: bool,
-    },
-    #[serde(rename = "claudeNotFound")]
-    ClaudeNotFound { searched: Vec<String> },
-    #[serde(rename = "spawnFailed")]
-    SpawnFailed { program: String, args: Vec<String>, error: String },
-}
-
-struct Resolved {
-    claude: Option<PathBuf>,
-    searched: Vec<PathBuf>,
-    extra: Vec<PathBuf>,
-    inherited: Vec<PathBuf>,
-    args: Vec<String>,
-}
-
-/// The ONE resolution both commands use (plan for the dialog, run for the execution).
-fn resolve(app: &tauri::AppHandle) -> Result<Resolved, String> {
-    let info = install_info(app)?;
-    let args = register_args(&server_argv(info.launcher_on_path, &info.node_path, &info.cli_path));
-    let windows = cfg!(windows);
-    let inherited: Vec<PathBuf> = std::env::var_os("PATH")
-        .map(|p| std::env::split_paths(&p).collect())
-        .unwrap_or_default();
-    let home = std::env::var_os(if windows { "USERPROFILE" } else { "HOME" }).map(PathBuf::from);
-    let appdata = std::env::var_os("APPDATA").map(PathBuf::from);
-    let extra = claude_extra_dirs(windows, home.as_deref(), appdata.as_deref());
-    let searched: Vec<PathBuf> = inherited.iter().chain(extra.iter()).cloned().collect();
-    let claude = find_in_dirs(&searched, claude_candidates(windows), |p| p.is_file());
-    Ok(Resolved { claude, searched, extra, inherited, args })
-}
-
-fn plan_of(r: &Resolved) -> RegisterPlan {
-    match &r.claude {
-        Some(p) => RegisterPlan::Ready { program: display_path(p), args: r.args.clone() },
-        None => RegisterPlan::ClaudeNotFound { searched: r.searched.iter().map(|d| display_path(d)).collect() },
-    }
-}
-
-/// Read-only: the exact command a click would run (or why none). Executes and writes nothing.
-#[tauri::command]
-pub fn claude_register_plan(app: tauri::AppHandle) -> Result<RegisterPlan, String> {
-    Ok(plan_of(&resolve(&app)?))
-}
-
-/// Run the registration. Called only after the user confirmed the plan in the dialog. Off the core thread
-/// (it waits on a child process for up to RUN_TIMEOUT).
-#[tauri::command]
-pub async fn register_claude_code(app: tauri::AppHandle) -> Result<RegisterOutcome, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let r = resolve(&app)?;
-        Ok(match plan_of(&r) {
-            RegisterPlan::ClaudeNotFound { searched } => RegisterOutcome::ClaudeNotFound { searched },
-            RegisterPlan::Ready { program, args } => {
-                let exe = r.claude.as_deref().unwrap_or_else(|| Path::new(&program));
-                let path = child_path(&r.inherited, exe.parent(), &r.extra);
-                run(exe, program.clone(), args, path)
-            }
-        })
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-fn run(exe: &Path, program: String, args: Vec<String>, path: Option<OsString>) -> RegisterOutcome {
-    let mut cmd = Command::new(exe);
-    cmd.args(&args);
-    if let Some(p) = path {
-        cmd.env("PATH", p);
-    }
-    match run_captured(cmd, RUN_TIMEOUT) {
-        Ok(c) => RegisterOutcome::Ran {
-            program,
-            args,
-            exit_code: c.exit_code,
-            stdout: c.stdout,
-            stderr: c.stderr,
-            timed_out: c.timed_out,
-        },
-        Err(error) => RegisterOutcome::SpawnFailed { program, args, error },
-    }
 }
 
 /// A finished (or timed-out) child: exit code + both streams.

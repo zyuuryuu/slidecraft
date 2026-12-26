@@ -17,9 +17,11 @@ import { planSlideFigures, dataUriToImage, imagePicXml, mermaidPicXml, imageWith
 import { planFieldRescue, applyFieldRescue, fieldNoteShapeXml } from "./field-rescue";
 import { isGroupedLayout, expandGroups, groupCellOverlay } from "./group-binding";
 import { isGroupedSlide } from "./slide-markers";
+import { withBadgeFill } from "./step-badge";
 import { isEmptyOverlay, paintGroupOverlay, withLeftInset } from "./group-overlay";
 import { beforeAfterOverlay, beforeAfterShapesXml } from "./before-after";
 import { paragraphsToOoxml, type LinkResolver } from "./md-to-ooxml";
+import { baseLineFactor, type LevelSpacing } from "./list-indent";
 import { createLinkRegistry } from "./hyperlink-rels";
 import { titleFontPt } from "./title-fit";
 import { paintToShapeXml, renumberShapeIds } from "./pptx-writer";
@@ -28,7 +30,7 @@ import { nativeChartPartsForYaml, writeNativeChart, maxChartNumber, XLSX_CT, CHA
 import { tableGraphicFrameXml, tableHeaderColors, type TableHeaderColors } from "./table-ooxml";
 import { notesSlideXml, notesSlideRels, notesMasterXml, notesMasterRels, NOTES_SLIDE_CT, NOTES_MASTER_CT, NOTES_FIRST_LINK_RID } from "./notes-ooxml";
 import { materializeDerivedSlides, sectionFooterFor } from "./deck-sections";
-import { midnightExecutive } from "./theme";
+import { figureBackdrop, figureTheme, type MasterPage } from "./figure-backdrop";
 import { diagramFontsFor, withLatinFonts, applyDiagramFonts, type DiagramFonts } from "./diagram-fonts";
 import { slideMarkLayers, paintMarks } from "./figure-marks-layout";
 import { isLayoutBlock, layoutBlockShapeXml, imageRidToken } from "./layout-block-ooxml";
@@ -46,6 +48,12 @@ function codeToParagraphs(content: string): PlaceholderContent["paragraphs"] {
   return content.split("\n").map((line) => ({ segments: [{ text: line }] }));
 }
 
+/** #977: code lines keep single spacing in a box whose body text is set roomy (else a log looks double-spaced). */
+const tightCodeLines = (shapeXml: string) => shapeXml.replace(
+  /<a:pPr([^>]*)><a:buNone\/>/g,
+  `<a:pPr$1><a:lnSpc><a:spcPct val="100000"/></a:lnSpc><a:spcBef><a:spcPts val="0"/></a:spcBef><a:buNone/>`,
+);
+
 // ── Replace text in a placeholder shape XML ──
 
 function replaceTextInShape(
@@ -53,8 +61,9 @@ function replaceTextInShape(
   content: PlaceholderContent,
   link?: LinkResolver,
   szPt?: number, // #437: pre-computed title size (title-fit) baked into the runs; absent → inherit
+  levels?: readonly LevelSpacing[], // #954: indents the template leaves out are written per paragraph
 ): string {
-  const newParagraphs = paragraphsToOoxml(content.paragraphs, link, szPt);
+  const newParagraphs = paragraphsToOoxml(content.paragraphs, link, szPt, levels);
 
   const txStart = shapeXml.indexOf("<p:txBody>");
   const txEnd = shapeXml.indexOf("</p:txBody>");
@@ -94,7 +103,7 @@ async function buildSlideXml(
   sectionFooterText: string | null = null,
   charts: ChartsMode = "shapes", // #554: "native" → pie/xychart/radar as a native chart (else shapes)
   fonts?: DiagramFonts, // #605: the template's diagram typefaces (diagramFontsFor) — else Midnight's
-  page?: { themeColors: Record<string, string>; masterBg: string }, // #824 spike: a ```layout block's colours
+  page?: MasterPage & { themeColors: Record<string, string> }, // the template: a ```layout block's colours (#824), what lies behind a figure (#874)
   tableHead?: TableHeaderColors, // #869: table header colors from the template theme (tableHeaderColors)
 ): Promise<{ xml: string; media: SlideMedia[]; linkRels: string; charts: { parts: NativeChartParts; relId: string }[]; figures: ("native" | "shapes")[] }> {
   // Bind content to placeholders BY ROLE (not idx) via the SHARED binding — the SAME function the
@@ -133,7 +142,7 @@ async function buildSlideXml(
     // A code/log block FILLS its body placeholder with monospace text (the placeholder's own
     // lstStyle supplies the monospace font / code-box styling — we only swap the text).
     if (occ?.kind === "code" && isLayoutBlock(occ)) { // #824 spike: a ```layout block → native shapes in this box
-      const lb = await layoutBlockShapeXml(occ.content, ph.style, { basePt: ph.style.fontSize, themeColors: page?.themeColors, pageBg: layout.background ?? page?.masterBg }, fonts);
+      const lb = await layoutBlockShapeXml(occ.content, ph.style, { basePt: ph.style.fontSize, themeColors: page?.themeColors, pageBg: layout.background ?? page?.masterBgColor }, fonts);
       let lbXml = lb.xml;
       lb.images.forEach((src, k) => { // #856: its pictures become this slide's media (rIdLayoutN — no clash with rId2..)
         const rId = `rIdLayout${fig.media.length + 1}`;
@@ -146,7 +155,8 @@ async function buildSlideXml(
       continue;
     }
     if (occ?.kind === "code") {
-      let shapeXml = replaceTextInShape(ph.shapeXml, { idx: ph.idx, paragraphs: codeToParagraphs(occ.content) });
+      let shapeXml = replaceTextInShape(ph.shapeXml, { idx: ph.idx, paragraphs: codeToParagraphs(occ.content) }, undefined, undefined, ph.style.levelSpacing);
+      if (baseLineFactor(ph.style.levelSpacing) > 1) shapeXml = tightCodeLines(shapeXml);
       shapeXml = shapeXml.replace(/(<p:cNvPr[^>]*id=")\d+"/, `$1${id}"`);
       shapes += shapeXml;
       id++;
@@ -160,9 +170,10 @@ async function buildSlideXml(
     if (!content) continue;
 
     // #437 (R7): an over-long title is shrunk to its box here — the SAME fitTitle preview and review read.
-    let shapeXml = replaceTextInShape(ph.shapeXml, content, links.rIdFor, titleFontPt(slide, content, ph.style));
+    let shapeXml = replaceTextInShape(ph.shapeXml, content, links.rIdFor, titleFontPt(slide, content, ph.style), ph.style.levelSpacing);
     const inset = overlay?.insets.get(ph.idx);
     if (inset !== undefined) shapeXml = withLeftInset(shapeXml, inset); // room for the #400 icon
+    if (ph.badge) shapeXml = withBadgeFill(shapeXml); // #975: a step's numbered arrow
     // Update shape ID to be unique within the slide
     shapeXml = shapeXml.replace(/(<p:cNvPr[^>]*id=")\d+"/, `$1${id}"`);
     shapes += shapeXml;
@@ -178,7 +189,7 @@ async function buildSlideXml(
     shapes += r.xml;
     id = r.next;
   }
-  if (rescue.note) { shapes += fieldNoteShapeXml(id, rescue.note); id++; }
+  for (const n of [rescue.band, rescue.note]) if (n) { shapes += fieldNoteShapeXml(id, n); id++; }
 
   if (overlay && !isEmptyOverlay(overlay)) {
     const r = renumberShapeIds(await paintToShapeXml((t) => paintGroupOverlay(t, overlay)), id);
@@ -186,7 +197,8 @@ async function buildSlideXml(
     id = r.next;
   }
 
-  // Diagram shapes: a solo diagram (a lone one at ordinal 1) fills the slide; any other is confined to its
+  // Diagram shapes: a solo diagram (a lone one at ordinal 1) fills the slide unless it leaves its body
+  // frame (figureDrawRegion, #917); any other is confined to its
   // placeholder region so it doesn't cover the bullets or the other figures. A region-bound figure whose
   // region does NOT resolve is not in the plan (DROPPED and reported by unboundVisuals / figure-dropped)
   // rather than falling through to the solo/full-slide path: silently re-homing it would paint the figure
@@ -194,9 +206,10 @@ async function buildSlideXml(
   const chartParts: { parts: NativeChartParts; relId: string }[] = [];
   const figures: ("native" | "shapes")[] = [];
   for (const d of fig.diagrams) {
-    const chart = charts === "native" ? await nativeChartPartsForYaml(d.yaml, fonts ? withLatinFonts(midnightExecutive(), fonts) : midnightExecutive(), d.region) : null;
+    const theme = figureTheme(page && figureBackdrop(page, layout, d.frame, fig.behind?.box), page?.themeColors);
+    const chart = charts === "native" ? await nativeChartPartsForYaml(d.yaml, fonts ? withLatinFonts(theme, fonts) : theme, d.region) : null;
     const relId = chartParts.length === 0 ? CHART_REL_ID : `${CHART_REL_ID}${chartParts.length + 1}`;
-    const diagramShapes = chart ? chart.frameXml.replace(`r:id="${CHART_REL_ID}"`, `r:id="${relId}"`) : await extractDiagramShapes(d.yaml, d.region, fonts);
+    const diagramShapes = chart ? chart.frameXml.replace(`r:id="${CHART_REL_ID}"`, `r:id="${relId}"`) : await extractDiagramShapes(d.yaml, d.region, fonts, theme);
     if (chart) chartParts.push({ parts: chart, relId });
     figures.push(chart ? "native" : "shapes");
     // Re-number shape IDs (incl. nestShapeXml's <p:grpSp> 7000-range ids) in ONE document-order pass.
@@ -371,7 +384,7 @@ export async function generatePptx(
     }
 
     // Build slide XML
-    const built = await buildSlideXml(layout, slide, sectionFooterFor(deck, i), opts.charts, diagramFontsFor(template.themeFonts), { themeColors: template.themeColors, masterBg: template.masterBgColor }, tableHeaderColors(template.themeColors));
+    const built = await buildSlideXml(layout, slide, sectionFooterFor(deck, i), opts.charts, diagramFontsFor(template.themeFonts), template, tableHeaderColors(template.themeColors));
     const slideXml = built.xml;
     for (const f of built.figures) opts.onFigure?.(f);
     let linkRels = built.linkRels;

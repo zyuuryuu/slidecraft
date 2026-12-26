@@ -38,6 +38,35 @@ export interface NativeChartParts {
 
 const WORKBOOK_TOKEN = "__SC_WORKBOOK__";
 
+/** #923: データラベルの文字色を点（扇）ごとに書き換える。PptxGenJS は全ラベル 1 色しか受け取らないが、XML には
+ *  扇ごとの `<c:dLbl>` を出すので、その文字色だけを `<c:idx>` に対応する色へ替える。 */
+function paintPointLabels(chartXml: string, colors: readonly string[]): string {
+  let painted = 0;
+  const xml = chartXml.replace(/<c:dLbl>[\s\S]*?<\/c:dLbl>/g, (label) => {
+    const color = colors[Number(label.match(/<c:idx val="(\d+)"/)?.[1])];
+    return color ? label.replace(/(<a:solidFill><a:srgbClr val=")[0-9A-Fa-f]{6}(?=")/, (_, head: string) => (painted++, head + color)) : label;
+  });
+  if (painted !== colors.length) throw new Error(`native chart: coloured ${painted} of ${colors.length} data labels`);
+  return xml;
+}
+
+/** #942: PptxGenJS 4.0.1 の棒・折れ線・レーダーの XML を Open XML の規格（dml-chart.xsd）どおりに直す。
+ *  - 軸の参照 `c:axId` は 2 個まで。3 個目は、存在しない系列軸（3D 棒用）を指しているので外す。
+ *  - 折れ線は `c:grouping` が必須。無いので、積み上げなし（standard＝今の描かれ方）を足す。
+ *  - 折れ線・レーダーの系列に `c:invertIfNegative`（棒専用）は置けない。`c:marker` は `c:dLbls` より前。
+ *  円は規格どおりなので触らない。文字列はエスケープ済みなので、タグの一致が本文に当たることはない。 */
+function conformToSchema(chartXml: string): string {
+  return chartXml.replace(/<c:(bar|line|radar)Chart>[\s\S]*?<\/c:\1Chart>/g, (group, kind: string) => {
+    const twoAxes = group.replace(/((?:<c:axId val="\d+"\/>\s*){2})(?:<c:axId val="\d+"\/>\s*)+(?=<\/c:)/, "$1");
+    if (kind === "bar") return twoAxes;
+    const series = twoAxes.replace(/<c:ser>[\s\S]*?<\/c:ser>/g, (ser) =>
+      ser
+        .replace(/\s*<c:invertIfNegative val="\d"\/>/g, "")
+        .replace(/(<c:dLbls>[\s\S]*?<\/c:dLbls>)(\s*)(<c:marker>[\s\S]*?<\/c:marker>)/, "$3$2$1"));
+    return kind === "line" && !series.includes("<c:grouping ") ? series.replace("<c:lineChart>", '<c:lineChart><c:grouping val="standard"/>') : series;
+  });
+}
+
 /** NativeChart を矩形（inch）に置いた scratch PptxGenJS を書き出し、chart 1 個分のパーツを取り出す。 */
 export async function buildNativeChartParts(nc: NativeChart, rect: Box): Promise<NativeChartParts> {
   const pptx = new PptxGenJS();
@@ -70,9 +99,10 @@ export async function buildNativeChartParts(nc: NativeChart, rect: Box): Promise
   const rels = await read(`ppt/charts/_rels/${chartPath.slice("charts/".length)}.rels`).async("string");
   const wb = rels.match(/Target="\.\.\/embeddings\/([^"]+)"/)?.[1];
   if (!wb) throw new Error("native chart: chart rels lack the embedded workbook");
+  const chartXml = conformToSchema(await read(`ppt/${chartPath}`).async("string"));
   return {
     frameXml: frame.replace(`r:id="${rid}"`, `r:id="${CHART_REL_ID}"`),
-    chartXml: await read(`ppt/${chartPath}`).async("string"),
+    chartXml: nc.pointLabelColors ? paintPointLabels(chartXml, nc.pointLabelColors) : chartXml,
     chartRelsXml: rels.replace(`../embeddings/${wb}`, `../embeddings/${WORKBOOK_TOKEN}`),
     workbook: await read(`ppt/embeddings/${wb}`).async("uint8array"),
   };
@@ -83,7 +113,7 @@ export async function buildNativeChartParts(nc: NativeChart, rect: Box): Promise
 export async function nativeChartPartsForYaml(yaml: string, theme: ThemeConfig, region?: Box): Promise<NativeChartParts | null> {
   const spec = parseDiagramYaml(yaml);
   if (!spec) return null;
-  const nc = chartSpecToNativeChart(spec, theme);
+  const nc = chartSpecToNativeChart(spec, theme, region);
   const rect = nativeChartRect(spec, region);
   return nc && rect ? buildNativeChartParts(nc, rect) : null;
 }

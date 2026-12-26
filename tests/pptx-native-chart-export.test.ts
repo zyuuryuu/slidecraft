@@ -11,9 +11,14 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import JSZip from "jszip";
 import { createHash } from "crypto";
-import { loadTemplate, type TemplateData } from "../src/engine/template-loader";
+import { autoSelectLayout, findLayout, loadTemplate, type TemplateData } from "../src/engine/template-loader";
 import { generatePptx } from "../src/engine/placeholder-filler";
 import { EMU_PER_INCH, nativeChartRect } from "../src/engine/pptx-native-chart";
+import { PIE_COLORS, pieLabelInk } from "../src/engine/diagram-pie";
+import { midnightExecutive } from "../src/engine/theme";
+import { figureDrawRegion } from "../src/engine/figure-draw-region";
+import { buildCatalog } from "../src/engine/template-catalog";
+import { figureRegions } from "../src/engine/visual-placement";
 import { parseDiagramYaml } from "../src/engine/diagram-node-shrink";
 import { chartDeck, templateBytes } from "./native-chart-fixtures";
 
@@ -23,26 +28,39 @@ const text = (zip: JSZip, f: string) => zip.file(f)!.async("string");
 // Captured on main a6dd400 BEFORE #554 (the default path must not move by a byte).
 // #605 re-pinned slide1-4.xml: the diagram runs' <a:ea> moved from Calibri/Georgia to the template theme's
 // Jpan font (ＭＳ Ｐゴシック); every other byte — latin/cs typefaces included — is unchanged (part diff in the PR).
+// #917 re-pinned slide1-3.xml: these charts are larger than the body frame and are now fitted into it; only
+// positions, sizes, line widths and font sizes moved (part diff in the PR). slide4 did not move.
+// #918 re-pinned slide2-3.xml: xychart / radar are laid out in the frame's size instead of scaled down; again only
+// numbers moved (same shapes, texts and order). slide1 (pie) and slide4 did not move.
+// #923 re-pinned slide1.xml (pie): the three % labels' colour, FFFFFF → 1E293B; nothing else moved.
+// #938 re-pinned slide1-4.xml: diagram texts gained zero insets (lIns/tIns/rIns/bIns="0"); with those four
+// attributes stripped, every slide hashes to the previous value.
+// #945 re-pinned slide2-4.xml: uncoloured figures take the template's colours. slide2-3 (charts): only the grid lines,
+// 94A3B8 → 808080. slide4 (flowchart): those lines, the boxes 1E2761 → 4F81BD (accent1) and their text FFFFFF → 000000.
 const DEFAULT_GOLDEN: Record<string, string> = {
   "[Content_Types].xml": "dfacf6b5137abeab2d9fbb6a8de0f0a1f41f175e38850fa368c76c28d6af571a",
   "ppt/slides/_rels/slide1.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide2.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide3.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide4.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
-  "ppt/slides/slide1.xml": "81c66fd8668b171fadd75c6c6578b2ef294595fd396b91b00ac6aad06521d0b2",
-  "ppt/slides/slide2.xml": "8a70b8a5bbe6b6b6e8877c1970808104afd87d5af08a4d0afc93d837aee45caf",
-  "ppt/slides/slide3.xml": "faaeaf95626f24e2b34eae6e47f6af05a987b6f11b03df81d18ab910215e34dc",
-  "ppt/slides/slide4.xml": "5047c30a431c112d1e3901231265bcc4e97f879d2b185075ffc7c4f52c8fdcf5",
+  "ppt/slides/slide1.xml": "6b0915cfeb334ffb3eb744e7a6747fb3f8e8ef15b0b80e03146acea0dc314f15",
+  "ppt/slides/slide2.xml": "8f65c9b6fe9f6366cbeffd392b15226019069d36ad706a26d2d84c6ab9a1dc0b",
+  "ppt/slides/slide3.xml": "e2705ef3de4d429901015b24608e668996f4d037d3817f56fc1cecd23c29e1c9",
+  "ppt/slides/slide4.xml": "ff34994ed78efcff0f945122d05b2629816c13afa933591bd78380c1c90729bd",
 };
 
 // native chart XML golden (pie / combo bar+line / radar) — pinned after a by-hand read of the XML and a
 // LibreOffice render of the deck (2026-11-07); deterministic across runs. #566 re-pinned chart1 (pie data labels
 // now value + %: showVal 1) and chart3 (radar <c:majorUnit val="1.5"/> = 4 rings, value labels tickLblPos none)
 // after a re-read of the XML and a LibreOffice render; chart2 did not move.
+// #923 re-pinned chart1: the three slice labels' colour, FFFFFF → 1E293B; nothing else moved.
+// #942 re-pinned chart2 and chart3 (Open XML schema): third <c:axId> gone, line <c:grouping val="standard"/> added,
+// <c:invertIfNegative> gone from line / radar series, <c:marker> moved before <c:dLbls>. chart1 (pie) did not move.
+// #945 re-pinned chart2 and chart3: the grid lines' colour, 94A3B8 → 808080; nothing else moved.
 const NATIVE_CHART_GOLDEN: Record<string, string> = {
-  "ppt/charts/chart1.xml": "48e6edd67a2a22fd3549651ad8e7e0b8efa4731e9c222b31ba9b2c24e72e59a7",
-  "ppt/charts/chart2.xml": "1006fc30f00d694691e1516ad56fb89473bea697cda5decad1cb3b2a9fb0e068",
-  "ppt/charts/chart3.xml": "5788b1358836de9ac54c6dc9baeafcc10c78758229c8c658b50e5f90fc8cfd82",
+  "ppt/charts/chart1.xml": "2d861409fa15ef31d3e16ca580c7ad25a0991c84742422812c38226c0a645ec8",
+  "ppt/charts/chart2.xml": "732899f873fe1508eb670cbac0956cde337cf2c31def5201cb54beb6fbe1a6e1",
+  "ppt/charts/chart3.xml": "a9c67d0f5bb53b834c4fe0d28c14302410957647cb27a5e5060b45819d40464b",
 };
 
 let tpl: TemplateData;
@@ -101,6 +119,12 @@ describe("charts: \"native\" — pie / xychart / radar become native chart objec
     for (const s of ["設計", "文書", "現状", "目標"]) expect(radar).toContain(s);
   });
 
+  it("#923: each pie slice's data label has the ink the shapes pie uses on that slice", async () => {
+    const pie = await text(zip, "ppt/charts/chart1.xml");
+    const inks = [...pie.matchAll(/<c:dLbl>[\s\S]*?<c:idx val="(\d+)"\/>[\s\S]*?<a:srgbClr val="(\w{6})"\/>[\s\S]*?<\/c:dLbl>/g)].map((m) => [+m[1], m[2]]);
+    expect(inks).toEqual([0, 1, 2].map((i) => [i, pieLabelInk(PIE_COLORS[i], midnightExecutive()).slice(1)]));
+  });
+
   it("each chart slide references its chart via a graphicFrame + chart rel; content types declared", async () => {
     const ct = await text(zip, "[Content_Types].xml");
     expect(ct).toContain('<Default Extension="xlsx" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/>');
@@ -123,7 +147,9 @@ describe("charts: \"native\" — pie / xychart / radar become native chart objec
     const slide = await text(zip, "ppt/slides/slide2.xml");
     const m = slide.match(/<p:graphicFrame>[\s\S]*?<a:off x="(\d+)" y="(\d+)"\/><a:ext cx="(\d+)" cy="(\d+)"\/>/)!;
     const yaml = chartDeck().slides[1].diagram!.yaml;
-    const r = nativeChartRect(parseDiagramYaml(yaml)!)!;
+    // #917: this chart is wider than the layout's body frame, so both forms are drawn inside the frame.
+    const [placed] = figureRegions(chartDeck().slides[1], findLayout(tpl, autoSelectLayout(chartDeck().slides[1], 1, chartDeck().slides.length, buildCatalog(tpl)))!.placeholders);
+    const r = nativeChartRect(parseDiagramYaml(yaml)!, figureDrawRegion(placed))!;
     expect([+m[1], +m[2], +m[3], +m[4]]).toEqual([r.x, r.y, r.w, r.h].map((v) => Math.round(v * EMU_PER_INCH)));
   });
 

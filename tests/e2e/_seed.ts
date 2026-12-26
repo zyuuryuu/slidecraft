@@ -44,12 +44,12 @@ Date: 2026-07-08
 - 次のステップを合意する`;
 
 /** Seed a deck via the real Draft flow (Markdown in → スライドにする → Edit). */
-export async function seedDeck(page: Page): Promise<void> {
+export async function seedDeck(page: Page, md: string = SEED_MD): Promise<void> {
   await page.getByRole("button", { name: "📝 原稿入力", exact: true }).click();
   const editor = page.locator(".cm-editor .cm-content");
   await editor.click();
   await page.keyboard.press("Control+a");
-  await page.keyboard.insertText(SEED_MD);
+  await page.keyboard.insertText(md);
   await page.getByRole("button", { name: /スライドにする/ }).click();
   await expect(page.getByText("スライド", { exact: true })).toBeVisible({ timeout: 8000 }); // back in Edit
   // #724: the Draft dialog (Base UI) fades out (~100 ms) before it leaves the DOM; until then its own 🎨 / ✨ buttons

@@ -3,7 +3,7 @@
  * 協働ホストが接続をまたいで 1 つ持つ。PURE Node（transport・DOM なし）— host.ts が接続ごとの HostContext に
  * 同じ store を配る（FocusStore・MemTemplateStore と同じ形）。
  *
- * 位置の保ち方（Issue #862 の案 A）: スライドに永続 id を振らない（DeckIR の型は変えない＝R4 不要）。代わりに
+ * 位置の保ち方（Issue #862 の案 A・判定は engine/slide-remap.ts）: スライドに永続 id を振らない（DeckIR の型は変えない＝R4 不要）。代わりに
  * 文書ごとに「前回写したときのスライド配列」を覚え、deck が変わるたびに sync で写し直す。
  *  1. 参照の一致 — 挿入・削除・移動・複製（engine/deck-structure）は生き残ったスライドの参照を保ち、undo/redo は
  *     過去の deck の参照に戻すので、ほとんどの変更はここで一意に決まる。
@@ -17,7 +17,7 @@
  */
 import { randomUUID } from "crypto";
 import type { SlideIR } from "../engine/slide-schema";
-import { slideTitle } from "../engine/md-serializer";
+import { remapIndex, titleOf } from "../engine/slide-remap";
 import { GuardError } from "./guard-errors";
 
 export interface RequestMemo {
@@ -36,8 +36,6 @@ export interface RequestMemo {
 }
 
 export type ResolveResult = { ok: true; memo: RequestMemo } | { ok: false; reason: "memo-not-found" | "already-resolved" };
-
-const titleOf = (s: SlideIR | undefined): string => (s ? slideTitle(s) ?? "" : "");
 
 export class MemoStore {
   private memos = new Map<string, RequestMemo>(); // 追加順を保つ
@@ -98,19 +96,4 @@ export class MemoStore {
       if (next !== null) m.slideTitle = titleOf(slides[next]);
     }
   }
-}
-
-function remapIndex(i: number, title: string, old: readonly SlideIR[], now: readonly SlideIR[], changed: number[] | undefined): number | null {
-  const ref = old[i];
-  const j = ref ? now.indexOf(ref) : -1;
-  if (j >= 0) return j; // 1. 参照の一致
-  if (changed) {
-    // 2. 変更位置が既知: 同じ枚数でこの位置が書き換わった → 位置を保つ。それ以外（削除など）→ 位置不明。
-    return old.length === now.length && changed.includes(i) ? i : null;
-  }
-  // 3. 丸ごと置き換え: 同じ位置のタイトル → 一意なタイトル → 位置不明。
-  if (!title) return null;
-  if (titleOf(now[i]) === title) return i;
-  const hits = now.flatMap((s, k) => (titleOf(s) === title ? [k] : []));
-  return hits.length === 1 ? hits[0] : null;
 }

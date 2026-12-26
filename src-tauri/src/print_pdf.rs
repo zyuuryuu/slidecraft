@@ -1,9 +1,9 @@
-//! print_pdf.rs — the File menu's 📕 PDF. Runs the bundled MCP server's OWN `--print-pdf` (src/mcp/pdf-export.ts):
-//! browser discovery, confinement and printing exist only there (R8); this command starts it, feeds the HTML to its
-//! stdin and hands back the one JSON line it printed.
+//! print_pdf.rs — the File menu's 📕 PDF and 🖼 PNG. Runs the bundled MCP server's OWN `--print-pdf` / `--print-png`
+//! (src/mcp/pdf-export.ts, png-export.ts): browser discovery, confinement and drawing exist only there (R8); these
+//! commands start it, feed the HTML to its stdin and hand back the one JSON line it printed.
 //!
 //! The webview sends only the document, never a path or an argument: the program is the bundled node + cli.cjs, the
-//! printed page has no file:// origin, and the PDF comes back as data that the webview saves through the Save dialog.
+//! printed page has no file:// origin, and the file comes back as data that the webview saves through the Save dialog.
 
 use std::process::Command;
 use std::time::Duration;
@@ -14,9 +14,9 @@ use crate::collab::install_info;
 /// The printing side gives up after 50 s and says why; this only guards a genuine hang.
 const PRINT_TIMEOUT: Duration = Duration::from_secs(70);
 
-fn run_print(node_path: &str, cli_path: &str, html: String) -> Result<String, String> {
+fn run_print(node_path: &str, cli_path: &str, mode: &str, html: String) -> Result<String, String> {
     let mut cmd = Command::new(node_path);
-    cmd.args([cli_path, "--print-pdf"]);
+    cmd.args([cli_path, mode]);
     let c = run_piped(cmd, PRINT_TIMEOUT, Some(html.into_bytes()))?;
     if c.timed_out {
         return Err(format!("timed out after {} s", PRINT_TIMEOUT.as_secs()));
@@ -27,15 +27,26 @@ fn run_print(node_path: &str, cli_path: &str, html: String) -> Result<String, St
     Ok(c.stdout)
 }
 
-/// HTML → the `PrintPdfReply` JSON line. Off the core thread because it waits on a child for a few seconds.
-#[tauri::command]
-pub async fn print_pdf(app: tauri::AppHandle, html: String) -> Result<String, String> {
+/// HTML → the `PrintReply` JSON line. Off the core thread because it waits on a child for a few seconds.
+async fn print(app: tauri::AppHandle, mode: &'static str, html: String) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let info = install_info(&app)?;
-        run_print(&info.node_path, &info.cli_path, html)
+        run_print(&info.node_path, &info.cli_path, mode, html)
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// One slide per page.
+#[tauri::command]
+pub async fn print_pdf(app: tauri::AppHandle, html: String) -> Result<String, String> {
+    print(app, "--print-pdf", html).await
+}
+
+/// Every slide as a PNG, in one ZIP.
+#[tauri::command]
+pub async fn print_png(app: tauri::AppHandle, html: String) -> Result<String, String> {
+    print(app, "--print-png", html).await
 }
 
 #[cfg(test)]
@@ -56,9 +67,12 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn passes_the_whole_document_through() {
-        let sh = script("echo", "[ \"$1\" = --print-pdf ] && cat");
+        let sh = script("echo", "[ \"$1\" = --print-png ] && cat");
         let html = "あ".repeat(1_000_000);
-        assert_eq!(run_print("/bin/sh", &sh, html.clone()), Ok(html));
+        assert_eq!(
+            run_print("/bin/sh", &sh, "--print-png", html.clone()),
+            Ok(html)
+        );
         std::fs::remove_file(sh).unwrap();
     }
 
@@ -66,13 +80,19 @@ mod tests {
     #[test]
     fn a_silent_exit_is_an_error_with_the_stderr() {
         let sh = script("fail", "echo broken >&2; exit 3");
-        let e = run_print("/bin/sh", &sh, "x".into()).unwrap_err();
+        let e = run_print("/bin/sh", &sh, "--print-png", "x".into()).unwrap_err();
         assert!(e.contains("3") && e.contains("broken"), "{e}");
         std::fs::remove_file(sh).unwrap();
     }
 
     #[test]
     fn a_missing_node_is_an_error() {
-        assert!(run_print("/definitely/not/here/node", "cli.cjs", "x".into()).is_err());
+        assert!(run_print(
+            "/definitely/not/here/node",
+            "cli.cjs",
+            "--print-pdf",
+            "x".into()
+        )
+        .is_err());
     }
 }

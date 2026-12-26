@@ -30,19 +30,26 @@ SlideCraft's basic cycle has four steps.
 4. **Export** — Write out `.pptx` (PowerPoint), PDF, or standalone HTML.
 
 ```
- ┌─────────┐   ┌──────────────┐   ┌───────────────┐   ┌────────────┐
- │ ① Draft │ → │② スライドにする │ → │ ③ 視覚エディタ │ → │ ④ 出力     │
- │ Markdown│   │ +テンプレート │   │ 確認・調整     │   │ PPTX / HTML│
- └─────────┘   └──────────────┘   └───────────────┘   └────────────┘
+ ┌────────────┐   ┌──────────────┐   ┌───────────────┐   ┌────────────┐
+ │ ① Draft    │ → │ ② Turn into  │ → │ ③ Visual      │ → │ ④ Export   │
+ │ Markdown   │   │ slides       │   │ editor        │   │ PPTX / PDF │
+ │            │   │ + template   │   │ review, edit  │   │ PNG / HTML │
+ └────────────┘   └──────────────┘   └───────────────┘   └────────────┘
 ```
 
 Markdown (the input) and the deck (the source of truth) hold the same content and can be moved back and forth. Day to day, the visual editor is the main surface, and Markdown is always available for input and export.
 
-The top bar holds only the document's operations: **↶ ↷** (undo / redo) | **📁 File**, **📝 Write draft**, **🎨 Template: &lt;name&gt;** | **✨ AI**, **⚙**. The **📁 File** menu has two sections: "Open / Save" (open or save a `.scft` project) and "Export" (PPTX / PDF / HTML / Markdown). Writing the draft and working with templates live on their own buttons (**📝 Write draft** and **🎨 Template**), not in the 📁 File menu. Language (日本語 / English), theme (Dark / Light / Modern), help (this documentation) and the AI connection settings open from **⚙** at the right end.
+The top bar holds only the document's operations: **↶ ↷** (undo / redo) | **📁 File**, **📝 Write draft**, **🎨 Template: &lt;name&gt;** | **✨ AI**, **⚙**. The **📁 File** menu has two sections: "Open / Save" (open or save a `.scft` project) and "Export" (PPTX / PDF / PNG / HTML / Markdown). Writing the draft and working with templates live on their own buttons (**📝 Write draft** and **🎨 Template**), not in the 📁 File menu. Language (日本語 / English), theme (Dark / Light / Modern) and help (this documentation) open from **⚙** at the right end.
 
 ## ① Write draft — Write Markdown
 
-When you launch SlideCraft, the first thing you do is prepare a draft in Markdown. For a new deck, start from the Initialize modal; you can also load an existing `.md` file.
+When you launch SlideCraft, it offers three ways to start.
+
+- **Create with AI** — ask the AI app you already use. If it isn't connected yet, the connection panel opens ([AI setup](/en/guide/ai-setup)).
+- **Paste a manuscript** — turn a Markdown manuscript into slides.
+- **Open a file** — a PowerPoint file (used as a template) or a SlideCraft project (`.scft`).
+
+This page continues with "Paste a manuscript". It opens the same screen as the **📝 Write draft** button on the top bar, where you can also load an existing `.md` file.
 
 Markdown is interpreted as blocks, one per slide. At a minimum, learning the following is enough to get started.
 
@@ -104,7 +111,7 @@ Once you've written your Markdown, pick a template and run "Turn it into slides.
 After conversion, you get a WYSIWYG preview with the template's colors and fonts applied as-is. Fonts don't shrink and layouts don't break, because styling is left to the template.
 
 ::: details Which template should I choose?
-If you have your company's standard `.pptx` on hand, you can import and use it. A `.pptx` with broken roles can be repaired on import with "Clean up and import." For a template with an unusual frame structure that doesn't pour in cleanly, use "**Import theme only (Re-make)**" to inherit just its colors, fonts, and logo. If you're starting from scratch, you can also create a new one by simply choosing a color scheme (a 9-color palette) and fonts. For details, see [Templates](/en/guide/templates).
+Six [built-in templates](/en/guide/templates#built-in-templates) are ready to use (the default is Tech Report, 「技術報告 スタンダード水色」). If you have your company's standard `.pptx` on hand, you can import and use it. A `.pptx` with broken roles can be repaired on import with "Clean up and import." For a template with an unusual frame structure that doesn't pour in cleanly, use "**Import theme only (Re-make)**" to inherit just its colors, fonts, and logo. If you're starting from scratch, you can also create a new one by simply choosing a color scheme (a 9-color palette) and fonts. For details, see [Templates](/en/guide/templates).
 :::
 
 ::: tip When you want to specify a layout
@@ -118,6 +125,7 @@ Converting takes you into the visual editor. This is SlideCraft's main surface.
 - **Thumbnail list** — Select each slide from the list on the left and review it as-is in the preview on the right
 - **Deck operations** — Add, duplicate, and delete slides, and reorder them by dragging
 - **Two-stage editing** — Adjust content and design (placement) independently
+- **Form view** — Edit tables, KPIs, steps, cards and diagram text in input fields, without writing Markdown
 
 Editing is split into two layers.
 
@@ -126,12 +134,13 @@ Editing is split into two layers.
 
 These two layers are independent: rewriting the content preserves the design intent, and vice versa. AI can assist with either layer (see the [AI Setup Guide](/en/guide/ai-setup)). For details on two-stage editing, see [Two-Stage Editing and Export](/en/guide/editing-and-export).
 
-## ④ Export — Write out PPTX / PDF / HTML
+## ④ Export — Write out PPTX / PDF / PNG / HTML
 
-When you're satisfied, export. There are two output targets.
+When you're satisfied, export. There are four output formats.
 
 - **`.pptx` (PowerPoint)** — Figures and tables are output as **editable native shapes**, so you can tweak them directly in PowerPoint (they are not pasted as images). The template's colors, fonts, and layouts are preserved.
 - **PDF** — One slide per page, with selectable and searchable text (needs Google Chrome or Microsoft Edge).
+- **PNG** — Every slide as an image, in one ZIP (desktop app only; needs Google Chrome or Microsoft Edge).
 - **Standalone HTML** — A single file with no external dependencies. It supports rich slide transitions and an overview grid, and printing produces one page per slide.
 
 You can save and resume your working state as a `.scft` project file (the deck plus the template bundled into one file). In the installed version, this extension is associated with the app, so **double-clicking** a `.scft` opens it directly in SlideCraft (or as a new tab if the app is already running).
@@ -155,6 +164,6 @@ Once you've run through the full flow, dive deeper.
 - [Markdown Authoring Guide](/en/guide/markdown-authoring) — the full picture of the syntax, including tables, images, multi-column, KPIs, and separator comments
 - [Diagrams](/en/guide/diagrams) — the 12 native `diagram` types and the 4 available via `mermaid`
 - [Templates](/en/guide/templates) — importing an existing `.pptx`, repair-import, and creating from scratch
-- [Two-Stage Editing and Export](/en/guide/editing-and-export) — the two-layer content/design editing model, and exporting to PPTX / PDF / HTML
+- [Two-Stage Editing and Export](/en/guide/editing-and-export) — the two-layer content/design editing model, and exporting to PPTX / PDF / PNG / HTML
 - [AI Setup Guide](/en/guide/ai-setup) — assisting generation and editing with the built-in offline AI
 - [MCP Guide](/en/guide/mcp) — integration from agents such as Claude Desktop and Claude Code

@@ -105,16 +105,15 @@ export default function AiChangeList({ lists, followAi, onFollowAiChange, onJump
       <ol className="space-y-2">
         {batches.map((b) => (
           <li key={b.batchId} className="rounded border border-edge bg-canvas px-2 py-1.5">
-            <div className="flex items-center gap-2 text-[11px] text-muted">
+            <div className="flex flex-wrap items-center gap-x-2 text-[11px] text-muted">
               <span>{t("aiHub.batchTitle", { time: timeOf(b.startedAt, i18n.language), count: b.changes.length })}</span>
-              <div className="flex-1" />
               <button
                 disabled={!b.canRevertAll}
                 onClick={async () => {
                   const r = await lists.revert({ batchId: b.batchId });
                   setBatchError(r.ok ? null : t(`aiHub.revertFailed.${r.reason === "changed-later" ? "changedLater" : "other"}`, { reason: r.reason }));
                 }}
-                className={smallBtn}
+                className={`ml-auto whitespace-nowrap ${smallBtn}`}
               >
                 {t("aiHub.revertBatch")}
               </button>

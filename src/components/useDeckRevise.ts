@@ -42,7 +42,7 @@ interface ReviseDeps {
  * (refine.ts). Pure, so tests drive it directly (repo style: no renderHook).
  */
 export function reviseDiagnostics(deck: DeckIR | null, catalog: LayoutCatalog | undefined, templateData: TemplateData | null): DeckIssue[] {
-  return deck && catalog ? diagnoseDeck(deck, catalog, templateData?.layouts, templateData?.themeColors) : [];
+  return deck && catalog ? diagnoseDeck(deck, catalog, templateData?.layouts, templateData?.themeColors, templateData?.themeFonts) : [];
 }
 
 export function useDeckRevise({ mdText, setMdText, parseMdText, deck, catalog, templateData, activeSlide }: ReviseDeps) {

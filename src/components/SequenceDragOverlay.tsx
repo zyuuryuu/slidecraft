@@ -19,6 +19,7 @@ import { DiagramSpecSchema } from "../engine/schema";
 import { SLIDE_W as DIAGRAM_W, SLIDE_H as DIAGRAM_H } from "../engine/layout-engine";
 import { computeSequenceLayout } from "../engine/diagram-sequence";
 import { fitTransform } from "../engine/draw-target";
+import { figureTheme } from "../engine/figure-backdrop";
 import { seqDropIndex, seqReorder } from "./sequence-reorder";
 
 // Matches paintDiagram's omitTitle path (embedded diagram draws no own title).
@@ -31,9 +32,13 @@ type Props = {
   region?: { x: number; y: number; w: number; h: number };
   /** #605: the template's diagram typefaces (diagramFontsFor) — the same rule as the PPTX export. */
   fonts?: DiagramFonts;
+  /** #874: the colour behind the figure (figureBackdrop) — the same rule as the PPTX export. */
+  backdrop?: string;
+  /** #945: the template's theme colours, for what the author gave no colour — the same rule as the PPTX export. */
+  themeColors?: Record<string, string>;
 };
 
-export default function SequenceDragOverlay({ diagramYaml, editable = false, onChange, region, fonts }: Props) {
+export default function SequenceDragOverlay({ diagramYaml, editable = false, onChange, region, fonts, backdrop, themeColors }: Props) {
   const { t } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ id: string } | null>(null);
@@ -77,9 +82,10 @@ export default function SequenceDragOverlay({ diagramYaml, editable = false, onC
             transform: region ? baseTf : undefined,
             layoutFit,
             fonts,
+            theme: figureTheme(backdrop, themeColors),
           })
         : "",
-    [draftSpec, region, baseTf, layoutFit, fonts],
+    [draftSpec, region, baseTf, layoutFit, fonts, backdrop, themeColors],
   );
 
   // Participant layout (in draft order) for hit-testing + the selection box.

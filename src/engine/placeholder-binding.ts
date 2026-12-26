@@ -153,7 +153,18 @@ export function bindContentByRole(
     const content = contentByRole.get(role)?.[roleSeen[role] - 1];
     if (content) out.set(lph.idx, content);
   }
+  if (slide.groupKind === "quote") joinQuoteAttribution(slide, out);
   return out;
+}
+
+/** #947: a quote's attribution (idx 2) with no box of its own is drawn as the last line of the quote's box
+ *  instead of vanishing. The paragraphs are kept BY REFERENCE — unboundContent recognizes them by that. */
+function joinQuoteAttribution(slide: SlideIR, bound: Map<string, PlaceholderContent>): void {
+  const attribution = slide.placeholders.find((c) => c.idx === "2");
+  if (!attribution || [...bound.values()].includes(attribution)) return;
+  for (const [phIdx, c] of bound) {
+    if (c.idx === "1") bound.set(phIdx, { ...c, paragraphs: [...c.paragraphs, ...attribution.paragraphs] });
+  }
 }
 
 /** One piece of slide content that binding could not place, tagged with the ROLE it wanted. */
@@ -179,8 +190,9 @@ export function unboundContent(
   const hasCtrTitle = layoutHasCtrTitle(layoutPlaceholders);
   const bound = bindContentByRole(slide, layoutPlaceholders);
   const placed = new Set(bound.values());
+  const drawn = new Set([...placed].flatMap((c) => c.paragraphs)); // a joined quote (#947) is a new object
   return slide.placeholders
-    .filter((c) => !placed.has(c) && !isBlankParagraphs(c.paragraphs))
+    .filter((c) => !placed.has(c) && !c.paragraphs.every((p) => drawn.has(p)) && !isBlankParagraphs(c.paragraphs))
     .map((c) => ({ content: c, role: slideIdxRole(c.idx, hasCtrTitle) }));
 }
 

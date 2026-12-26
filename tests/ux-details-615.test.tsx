@@ -153,7 +153,7 @@ describe("#615-2 英語のままのラベルを辞書へ（日本語表示）", 
     expect(html).not.toContain(">Layout<");
     expect(html).toContain(`>${ja.slideEditor.layout}<`);
     // 「⟳ Auto」は展開時だけ描画される → 文言が辞書キー経由であることを源で確かめる
-    expect(src("components/SlideEditor.tsx")).not.toContain("⟳ Auto");
+    expect(src("components/slide-form/LayoutSection.tsx")).not.toContain("⟳ Auto");
     expect(ja.slideEditor.resetToAuto).toBe("⟳ 自動");
   });
 
@@ -169,8 +169,8 @@ describe("#615-2 英語のままのラベルを辞書へ（日本語表示）", 
   });
 
   it("フォームと Markdown の切り替えの「Markdown」も辞書を通る", () => {
-    expect(src("App.tsx")).not.toMatch(/>\s*Markdown\s*</);
-    expect(src("App.tsx")).toContain('t("app.viewMarkdown")');
+    expect(src("components/SlideEditPane.tsx")).not.toMatch(/>\s*Markdown\s*</);
+    expect(src("components/SlideEditPane.tsx")).toContain('t("app.viewMarkdown")');
     expect(ja.app.viewMarkdown).toBe("Markdown"); // 形式名なので日本語表示でも同じ（e2e もこの名前で探す）
   });
 });

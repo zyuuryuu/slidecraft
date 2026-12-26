@@ -7,6 +7,7 @@
  * same thing — preview and PPTX cannot diverge. Coordinates are in inches.
  */
 
+import { joinUnbreakable } from "./line-break-rules";
 import type { ShapeType } from "./schema";
 import type { ThemeConfig } from "./theme";
 import type { ConnectionPoint } from "./layout-engine";
@@ -39,10 +40,13 @@ export interface TextRun {
 }
 
 export interface TextOpts {
-  align?: "left" | "center" | "right";
+  /** Required (#931): left out, each target fell back to its own default (preview centre, PowerPoint left). */
+  align: "left" | "center" | "right";
   valign?: "top" | "middle";
   shrink?: boolean;
   wrap?: boolean;
+  /** #875: the box was measured from these lines — zero insets, and PowerPoint must not wrap them again. */
+  tight?: boolean;
   /**
    * #824 spike (layout block): exact line pitch as a multiple of the font size, with zero text insets.
    * The SVG target stacks lines at this pitch with no side pad; the PPTX target writes the same pitch as
@@ -135,7 +139,7 @@ export interface PaintOptions {
   transform?: { scale: number; offsetX: number; offsetY: number };
   /**
    * The region SIZE the layout may compact itself toward before the uniform fit
-   * (#388 — sequence diagrams tighten gaps/column spread so fonts stay legible).
+   * (#388 — sequence diagrams tighten gaps/column spread so fonts stay legible; kpi, xychart and radar likewise).
    * Derived automatically from `region`; pass it explicitly when using a fixed
    * `transform` for a region-fitted diagram (the drag overlays), or the painter
    * would lay out full-slide while the transform expects the compacted layout.
@@ -206,11 +210,14 @@ export class TransformedTarget implements DrawTarget {
   }
 }
 
+/** fitTransform's default padding on each side of the region (inches). */
+export const FIT_PAD = 0.12;
+
 /** Fit a content bounding box into a region (preserve aspect, centered, padded). */
 export function fitTransform(
   bbox: { minX: number; minY: number; maxX: number; maxY: number },
   region: Box,
-  pad = 0.12,
+  pad = FIT_PAD,
 ): { scale: number; offsetX: number; offsetY: number } {
   const bw = Math.max(bbox.maxX - bbox.minX, 0.01);
   const bh = Math.max(bbox.maxY - bbox.minY, 0.01);
@@ -220,6 +227,25 @@ export function fitTransform(
   const offsetX = region.x + pad + (availW - bw * scale) / 2 - bbox.minX * scale;
   const offsetY = region.y + pad + (availH - bh * scale) / 2 - bbox.minY * scale;
   return { scale, offsetX, offsetY };
+}
+
+/**
+ * #918: the size (inches) a chart is laid out in so that fitTransform then draws it at ~1:1 in a region of size
+ * `fit`. When the region is smaller than the chart needs (`min`: labels side by side, a readable plot), the size
+ * grows with the region's aspect, so the fit shrinks only as far as needed — and never further than it would shrink
+ * the full-slide layout, whose bounds are `full`. Never taller than the full-slide layout at the same scale.
+ */
+export function chartLayoutSize(
+  fit: { w: number; h: number },
+  min: { w: number; h: number },
+  full: { minX: number; minY: number; maxX: number; maxY: number },
+): { w: number; h: number } {
+  const w = Math.max(fit.w - 2 * FIT_PAD, 0.1);
+  const h = Math.max(fit.h - 2 * FIT_PAD, 0.1);
+  const fullH = full.maxY - full.minY;
+  const need = Math.max(1, min.w / w, min.h / h);
+  const k = Math.min(need, Math.max(1, (full.maxX - full.minX) / w, fullH / h));
+  return { w: w * k, h: Math.min(h, fullH) * k };
 }
 
 /** Resolved node style after merging classDefs + inline style onto defaults. */
@@ -268,35 +294,54 @@ export function estTextWidth(s: string, fs: number): number {
  * swimlane headers, journey steps). Approximates the browser: break on spaces, hard-break
  * over-long tokens. Moved here from svg-writer so the PPTX shrink pre-computation measures the
  * same wrapped lines the preview draws (#228).
+ *
+ * `flow`: the text is one paragraph PowerPoint wraps by itself (a ```layout block's), so its rules apply — a break
+ * after a hyphen inside a word, and the Japanese line-start / line-end rules (#928, line-break-rules). `flow.em`
+ * (#884) measures by the real typeface instead of the shared estimate: the width in em of the character at an
+ * index of `text`.
  */
-export function wrapToWidth(text: string, maxW: number, fs: number): string[] {
-  if (estTextWidth(text, fs) <= maxW) return [text];
-  const cw = (c: string) => fs * (isCjkCode(c.charCodeAt(0)) ? 1.0 : 0.55);
+export function wrapToWidth(text: string, maxW: number, fs: number, flow?: { em?: (ch: string, index: number) => number }): string[] {
+  const em = flow?.em;
+  const widthAt = (s: string, at: number): number => {
+    if (!em) return estTextWidth(s, fs);
+    let w = 0;
+    for (const c of s) { w += fs * em(c, at); at += c.length; }
+    return w;
+  };
+  if (widthAt(text, 0) <= maxW) return [text];
 
   // Tokenize into words, spaces, and individual CJK chars (which may break anywhere).
-  const tokens: string[] = [];
+  let tokens: string[] = [];
   let buf = "";
   for (const c of [...text]) {
     if (c === " ") { if (buf) { tokens.push(buf); buf = ""; } tokens.push(" "); }
     else if (isCjkCode(c.charCodeAt(0))) { if (buf) { tokens.push(buf); buf = ""; } tokens.push(c); }
-    else buf += c;
+    else {
+      if (flow && buf.length > 1 && buf.endsWith("-") && /[A-Za-z]/.test(c)) { tokens.push(buf); buf = ""; }
+      buf += c;
+    }
   }
   if (buf) tokens.push(buf);
+  if (flow) tokens = joinUnbreakable(tokens);
 
   const lines: string[] = [];
   let cur = "";
+  let at = 0; // index of `tok` in the text (the tokens are contiguous; `cur` ends where `tok` starts)
   for (let tok of tokens) {
-    while (estTextWidth(tok, fs) > maxW) { // hard-break a single token wider than the line
+    while (widthAt(tok, at) > maxW) { // hard-break a single token wider than the line
       const chars = [...tok];
-      let i = 0, acc = 0;
-      for (; i < chars.length; i++) { acc += cw(chars[i]); if (acc > maxW) break; }
+      let i = 0, acc = 0, acc0 = 0;
+      for (; i < chars.length; i++) { acc += widthAt(chars[i], at + acc0); acc0 += chars[i].length; if (acc > maxW) break; }
       i = Math.max(1, i);
       if (cur.trim()) { lines.push(cur.trim()); cur = ""; }
-      lines.push(chars.slice(0, i).join(""));
+      const head = chars.slice(0, i).join("");
+      lines.push(head);
+      at += head.length;
       tok = chars.slice(i).join("");
     }
-    if (cur !== "" && estTextWidth(cur + tok, fs) > maxW) { lines.push(cur.trim()); cur = tok === " " ? "" : tok; }
+    if (cur !== "" && widthAt(cur + tok, at - cur.length) > maxW) { lines.push(cur.trim()); cur = tok === " " ? "" : tok; }
     else cur += tok;
+    at += tok.length;
   }
   if (cur.trim()) lines.push(cur.trim());
   return lines.length > 0 ? lines : [text];

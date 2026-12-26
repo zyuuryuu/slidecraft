@@ -185,6 +185,21 @@ export function umlEdgeStyle(relation: RelationType): UmlEdgeStyle {
   }
 }
 
+/** The area an end decoration covers, reaching `len` back from the line's end (labels keep clear of it, #875). */
+export function endMarkBox(points: readonly ConnectionPoint[], atEnd: boolean, len: number): Box {
+  const P = atEnd ? points[points.length - 1] : points[0];
+  const prev = atEnd ? points[points.length - 2] : points[1];
+  const d = Math.hypot(P.x - prev.x, P.y - prev.y) || 1;
+  const Q = { x: P.x - ((P.x - prev.x) / d) * len, y: P.y - ((P.y - prev.y) / d) * len };
+  const half = 0.15; // half a crow's foot, the widest decoration
+  return { x: Math.min(P.x, Q.x) - half, y: Math.min(P.y, Q.y) - half, w: Math.abs(P.x - Q.x) + 2 * half, h: Math.abs(P.y - Q.y) + 2 * half };
+}
+
+/** How far each cardinality's marker reaches from the entity (paintCrowFoot's own numbers). */
+export const CROW_FOOT_REACH: Record<Cardinality, number> = { one: 0.14, zero_one: 0.36, one_many: 0.34, zero_many: 0.54 };
+/** Likewise for the UML triangle / diamond (paintUmlMarker). */
+export const UML_MARKER_REACH = 0.32;
+
 /** Draw the UML end-marker (triangle/diamond) at the chosen end of the routed path. */
 export function paintUmlMarker(
   t: DrawTarget,
@@ -274,38 +289,6 @@ export function paintHeaderBar(t: DrawTarget, title: string, theme: ThemeConfig)
   t.text(
     [{ text: title, fontSize: 28, fontFace: fonts.heading, color: ds.header_font_color, bold: true }],
     { x: 0.5, y: 0.18, w: 10, h: 0.55 },
-    {},
+    { align: "left" },
   );
-}
-
-export function placeEdgeLabel(points: ConnectionPoint[], labelText: string): Box {
-  const charCount = labelText.length;
-  const lblW = Math.max(0.4, Math.min(charCount * 0.08, 1.4));
-  const lblH = 0.22;
-
-  if (points.length < 2) {
-    return { x: 0.1, y: 0.1, w: lblW, h: lblH };
-  }
-
-  let bestMidX = 0;
-  let bestMidY = 0;
-  let bestLen = 0;
-
-  for (let i = 0; i < points.length - 1; i++) {
-    const dx = points[i + 1].x - points[i].x;
-    const dy = points[i + 1].y - points[i].y;
-    const len = Math.sqrt(dx * dx + dy * dy);
-    if (len > bestLen) {
-      bestLen = len;
-      bestMidX = (points[i].x + points[i + 1].x) / 2;
-      bestMidY = (points[i].y + points[i + 1].y) / 2;
-    }
-  }
-
-  return {
-    x: bestMidX - lblW / 2 + 0.08,
-    y: bestMidY - lblH / 2 - 0.15,
-    w: lblW,
-    h: lblH,
-  };
 }

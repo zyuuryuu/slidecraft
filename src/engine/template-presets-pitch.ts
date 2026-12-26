@@ -67,6 +67,7 @@ export const PITCH_PRESET: StylePreset = Object.freeze({
     "Content.1Body.Single+1Kicker",
   ]),
   density: Object.freeze({ bodyPt: 18, marginIn: 0.8 }),
+  roomyBody: true,
   chrome: "sidebar",
   // 面のグラデーション（2026-12-19 オーナー依頼）。ワインは左上を明るく右下へ沈め、橙は光が当たる向きに明るく。
   surfaces: Object.freeze({

@@ -79,7 +79,7 @@ describe("#650 ファイルのメニューの並び", () => {
   it("🌐 HTML の直後に遷移の 1 行があり、横に開くメニュー（▸）は無い", () => {
     const html = renderToStaticMarkup(
       <DropdownMenu>
-        <FileMenuPanel onSave={noop} onGenerate={noop} onExportHtml={noop} onExportPdf={noop} onSaveProject={noop} onOpenProject={noop} generating={false} hasSpec
+        <FileMenuPanel onSave={noop} onGenerate={noop} onExportHtml={noop} onExportPdf={noop} onExportPng={noop} onSaveProject={noop} onOpenProject={noop} generating={false} hasSpec
           htmlTransition="slide" onHtmlTransition={noop} />
       </DropdownMenu>,
     );
@@ -88,7 +88,7 @@ describe("#650 ファイルのメニューの並び", () => {
     expect(i).toBeGreaterThanOrEqual(0);
     expect(labels.slice(i + 1, i + 5)).toEqual(["スライド", "フェード", "ズーム", "プッシュ"]);
     expect(labels[i + 5]).toBe("📄 Markdown.md");
-    expect(labels.slice(i - 2, i)).toEqual(["📊 PPTX.pptx", "📕 PDF.pdf"]);
+    expect(labels.slice(i - 3, i)).toEqual(["📊 PPTX.pptx", "📕 PDF.pdf", "🖼 PNG（全スライド）.zip"]);
     expect(html).not.toContain("▸");
   });
 });

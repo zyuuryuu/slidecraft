@@ -3,7 +3,7 @@
  *
  *  1. 上部バーのボタンは ↶ ↷ ｜ ファイル 📝原稿 🎨マスター ｜ ✨AI ⚙ の順。
  *     言語（JA/EN）・テーマ（🌙☀◐）・ヘルプ（?）はバーに直接並べず、⚙ のメニューに入れる。
- *  2. ⚙ のメニューから、言語・テーマ・ヘルプ・AI 接続設定に届く。
+ *  2. ⚙ のメニューから、言語・テーマ・ヘルプに届く。AI 接続設定は ✨ AI パネルにだけ置く（#950）。
  *  3. ✨ は AI の機能だけに使う（目次の生成・更新通知には使わない）。
  *  4. ＋ は「追加」だけ：マスターの取り込みは 📥、Re-make は 🔁（取り込み結果の帯と同じアイコン）。
  *     📝 は原稿だけ：ファイル → Markdown の書き出しは 📄。
@@ -54,7 +54,6 @@ const topBar = () =>
       canUndo
       canRedo
       onHelp={noop}
-      onAiSettings={noop}
       onDraft={noop}
       master={<MasterPicker masters={masters} activeId="builtin-gijutsu" onSelect={noop} onImport={noop} onRemake={noop} onCreate={noop} />}
     />,
@@ -88,9 +87,9 @@ describe("#614 上部バー: 文書の操作だけ", () => {
   });
 });
 
-describe("#614 ⚙ のメニュー: 言語・テーマ・ヘルプ・AI 接続設定", () => {
+describe("#614 ⚙ のメニュー: 言語・テーマ・ヘルプ", () => {
   const panel = (p: Partial<Parameters<typeof SettingsPanel>[0]> = {}) =>
-    renderToStaticMarkup(<DropdownMenu><SettingsPanel onHelp={noop} onAiSettings={noop} {...p} /></DropdownMenu>);
+    renderToStaticMarkup(<DropdownMenu><SettingsPanel onHelp={noop} {...p} /></DropdownMenu>);
 
   it("言語（JA / EN）とテーマ（Dark / Light / Modern）を変えられる", () => {
     const html = panel();
@@ -102,16 +101,16 @@ describe("#614 ⚙ のメニュー: 言語・テーマ・ヘルプ・AI 接続�
     expect(html).toContain("配色");
   });
 
-  it("ヘルプ（ドキュメント）と AI 接続設定への入口がある", () => {
+  it("ヘルプ（ドキュメント）への入口があり、AI の項目は無い（#950: 入口は ✨ AI パネルの 1 か所）", () => {
     const b = buttons(panel());
     expect(b).toContain("? ヘルプ（ドキュメント）");
-    expect(b).toContain("✨ AI 接続設定…"); // #653: 呼び名は aiSettings.title の 1 キー／#669: ダイアログを開く印「…」は menu.opensDialog が足す
+    expect(b.filter((x) => x.includes("AI"))).toEqual([]);
+    expect(panel()).not.toContain("✨");
   });
 
   it("入口が渡されないときは、その項目を出さない", () => {
-    const b = buttons(panel({ onHelp: undefined, onAiSettings: undefined }));
+    const b = buttons(panel({ onHelp: undefined }));
     expect(b.some((x) => x.includes("ヘルプ"))).toBe(false);
-    expect(b.some((x) => x.includes("AI 接続設定"))).toBe(false);
   });
 });
 

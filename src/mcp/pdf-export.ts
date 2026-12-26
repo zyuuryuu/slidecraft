@@ -64,18 +64,22 @@ export function registerPdfTool(tool: McpServer["registerTool"], sessionOf: (ext
 }
 
 /** One line of JSON on stdout — the desktop app parses it (src/ipc/print-pdf.ts). */
-export type PrintPdfReply = { ok: true; pdfBase64: string } | { ok: false; error: string; code?: string };
+export type PrintReply = { ok: true; dataBase64: string } | { ok: false; error: string; code?: string };
 
-/** `cli.cjs --print-pdf`: HTML on stdin → PrintPdfReply. Never throws. */
-export async function printPdfFromStdin(input: Readable, env: NodeJS.ProcessEnv = process.env): Promise<PrintPdfReply> {
+/** HTML on stdin → the file `make` builds from it, as a PrintReply. Never throws. */
+export async function replyFromStdin(input: Readable, env: NodeJS.ProcessEnv, make: (browserPath: string, html: string) => Promise<Uint8Array>): Promise<PrintReply> {
   try {
     const browserPath = requireBrowser(env); // before reading megabytes: the usual failure answers at once
     const chunks: Buffer[] = [];
     for await (const c of input) chunks.push(c as Buffer);
     const html = Buffer.concat(chunks).toString("utf8");
-    if (!html.trim()) throw new GuardError("PDF にする HTML が空です", "missing-input");
-    return { ok: true, pdfBase64: (await printHtmlToPdf(browserPath, html, { env })).toString("base64") };
+    if (!html.trim()) throw new GuardError("書き出す HTML が空です", "missing-input");
+    return { ok: true, dataBase64: Buffer.from(await make(browserPath, html)).toString("base64") };
   } catch (e) {
     return e instanceof GuardError ? guardEnvelope(e) : { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
 }
+
+/** `cli.cjs --print-pdf`: HTML on stdin → the PDF. */
+export const printPdfFromStdin = (input: Readable, env: NodeJS.ProcessEnv = process.env): Promise<PrintReply> =>
+  replyFromStdin(input, env, (browserPath, html) => printHtmlToPdf(browserPath, html, { env }));

@@ -1,6 +1,6 @@
 /**
  * FieldNoteLayer.tsx — #597: the preview twin of the export's FieldNote text box — a slot-less
- * `Source:` row drawn as a small line under the content area. Geometry, text, size and color all come
+ * `Source:` row drawn as a small line under the content area, or a `Takeaway:` line above the visuals (#973). Geometry, text, size and color all come
  * from planFieldRescue (engine/field-rescue.ts), the SAME plan the PPTX export draws (R8).
  */
 import type { FieldNote } from "../engine/field-rescue";
@@ -21,7 +21,7 @@ export function FieldNoteLayer({ note, scale, slideW, slideH }: { note: FieldNot
         fontSize: note.fontPt * (scale / 72),
         color: `#${note.color}`,
         lineHeight: 1.2,
-        whiteSpace: "nowrap",
+        ...(note.bold ? { fontWeight: "bold" } : { whiteSpace: "nowrap" }),
         overflow: "hidden",
         pointerEvents: "none",
       }}

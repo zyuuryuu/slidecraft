@@ -204,11 +204,11 @@ export function defaultScopedFilename(title: string | undefined, ext: string): s
   return `${sanitizeStem(title ?? "slidecraft")}-${timestampStem()}.${ext}`;
 }
 
-/** export_pptx / export_pdf / save_project's persist step (ADR-0035 stage 1, #299). No scope (`s.root` null, the
+/** export_pptx / export_pdf / export_png / save_project's persist step (ADR-0035 stage 1, #299). No scope (`s.root` null, the
  *  default) → byte-identical base64 envelope (non-breaking). Scope configured (`--root`) → write
  *  under it and return a reference instead (bytes never ride the JSON-RPC channel). A `filename`
  *  supplied with no scope configured is a client error, not a silently-ignored no-op. */
-export function persistScopedOrBase64(s: Session, bytes: Uint8Array, ext: "pptx" | "scft" | "pdf", filename: string | undefined): { dataBase64: string } | { path: string } {
+export function persistScopedOrBase64(s: Session, bytes: Uint8Array, ext: "pptx" | "scft" | "pdf" | "zip", filename: string | undefined): { dataBase64: string } | { path: string } {
   if (!s.root) {
     if (filename !== undefined) throw new GuardError("filename は --root（scope）起動時のみ指定できます（scope 未設定では base64 のみ）。", "scope-not-configured");
     return { dataBase64: Buffer.from(bytes).toString("base64") };

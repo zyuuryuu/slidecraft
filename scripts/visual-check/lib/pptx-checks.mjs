@@ -78,7 +78,7 @@ export function checkDeck(deck, rules = RULES) {
     const low = lowContrast(sl, rules);
     if (low.length) {
       const worst = low.reduce((a, b) => (b.ratio < a.ratio ? b : a));
-      add("LOW_CONTRAST", `${low.length} text shape(s) below ${rules.minContrast}:1, worst ${label(worst.s)} ${worst.s.color} on ${worst.bg} = ${worst.ratio.toFixed(2)}:1`);
+      add("LOW_CONTRAST", `${low.length} text shape(s) below ${rules.minContrast}:1, worst ${label(worst.s)} ${worst.s.color} on ${worst.bg}${worst.gradient ? " (gradient)" : ""} = ${worst.ratio.toFixed(2)}:1`);
     }
     if (!sl.shapes.some((s) => s.text)) add("NO_TEXT", "slide has no text at all");
     for (const s of sl.shapes) if (s.ph && !s.text && s.kind === "shape") add("EMPTY_PLACEHOLDER", `${label(s)} is an empty placeholder (shows prompt text in PowerPoint edit view)`);
@@ -164,8 +164,9 @@ export function diffDecks(base, cur) {
 
 /**
  * Text with an explicit colour against what is drawn under its centre: the nearest earlier filled
- * shape on the slide, else a filled layout/master decoration, else the slide background. Pictures and
- * non-solid backgrounds are "unknown" → skipped (no finding rather than a guess).
+ * shape on the slide, else a filled layout/master decoration, else the slide background. A gradient
+ * is judged by the stop the text reads worst on (#924). Pictures and other fills of unknown colour are
+ * skipped (no finding rather than a guess).
  */
 export function lowContrast(sl, rules = RULES) {
   const out = [];
@@ -183,9 +184,10 @@ export function lowContrast(sl, rules = RULES) {
       if (sl.decorations[j].fill && inside(sl.decorations[j].box, cx, cy)) bg = sl.decorations[j].fill;
     }
     if (bg === undefined) bg = sl.background;
-    if (!bg || bg === "pic") return;
-    const ratio = contrast(s.color, bg);
-    if (ratio < rules.minContrast) out.push({ s, bg, ratio });
+    if (!bg || bg === "pic" || bg === "unknown") return;
+    const gradient = Array.isArray(bg);
+    const worst = (gradient ? bg : [bg]).map((c) => ({ bg: c, ratio: contrast(s.color, c) })).reduce((a, b) => (b.ratio < a.ratio ? b : a));
+    if (worst.ratio < rules.minContrast) out.push({ s, gradient, ...worst });
   });
   return out;
 }

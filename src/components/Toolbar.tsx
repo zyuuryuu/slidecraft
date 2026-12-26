@@ -16,6 +16,8 @@ interface ToolbarProps {
   onExportHtml?: (transition?: Transition) => void;
   /** Export a PDF (one slide per page). */
   onExportPdf?: () => void;
+  /** Export every slide as a PNG, in one ZIP (desktop app only). */
+  onExportPng?: () => void;
   /** Save / open the editable PROJECT (.scft = deck + template). */
   onSaveProject?: () => void;
   onOpenProject?: () => void;
@@ -32,8 +34,6 @@ interface ToolbarProps {
   canRedo?: boolean;
   /** Help → docs site (issue #114). Lives in the ⚙ menu (#614). */
   onHelp?: () => void;
-  /** ⚙ → open the AI dock with its connection settings (#614). */
-  onAiSettings?: () => void;
   /** 📝 原稿 (Draft) → the draft modal. Omit → no draft button. */
   onDraft?: () => void;
   /** Draft gate: `"busy"` = a template adjust is open (disabled); `"newTab"` = this deck is shared with the AI, so the
@@ -48,6 +48,7 @@ export default function Toolbar({
   onGenerate,
   onExportHtml,
   onExportPdf,
+  onExportPng,
   onSaveProject,
   onOpenProject,
   onAiAssist,
@@ -60,7 +61,6 @@ export default function Toolbar({
   canUndo,
   canRedo,
   onHelp,
-  onAiSettings,
   onDraft,
   draftGate,
   master,
@@ -104,7 +104,7 @@ export default function Toolbar({
       )}
 
       {/* #614: the bar holds only the DOCUMENT's operations — ↶ ↷ ｜ 📁ファイル 📝原稿入力 🎨テンプレート ｜ ✨AI ⚙ (#692 wording, #821).
-          App settings (language / theme / help / AI connection) live in the ⚙ menu at the right end. */}
+          App settings (language / theme / help) live in the ⚙ menu at the right end. */}
       <div className="w-px h-6 bg-edge mx-1" aria-hidden />
 
       {/* File menu — project save/open (.scft = editable) + export (PPTX / Markdown). #724: shadcn DropdownMenu (Base UI) —
@@ -122,7 +122,7 @@ export default function Toolbar({
         </BarTip>
         <BarMenuContent className="w-80">
           <FileMenuPanel
-            onSave={onSave} onGenerate={onGenerate} onExportHtml={onExportHtml} onExportPdf={onExportPdf} onSaveProject={onSaveProject} onOpenProject={onOpenProject}
+            onSave={onSave} onGenerate={onGenerate} onExportHtml={onExportHtml} onExportPdf={onExportPdf} onExportPng={onExportPng} onSaveProject={onSaveProject} onOpenProject={onOpenProject}
             generating={generating} hasSpec={hasSpec} htmlTransition={htmlTransition} onHtmlTransition={setHtmlTransition}
           />
         </BarMenuContent>
@@ -161,6 +161,7 @@ export default function Toolbar({
         >
         <Button
           onClick={onAiAssist}
+          data-ai-button
           aria-label={aiCollabActive ? t("toolbar.aiCollabLabel") : undefined}
           className={`px-3 font-normal ${
             aiCollabActive
@@ -185,19 +186,19 @@ export default function Toolbar({
       )}
       </div>
 
-      <SettingsMenu onHelp={onHelp} onAiSettings={onAiSettings} />
+      <SettingsMenu onHelp={onHelp} />
     </div>
   );
 }
 
-type FileMenuProps = Pick<ToolbarProps, "onSave" | "onGenerate" | "onExportHtml" | "onExportPdf" | "onSaveProject" | "onOpenProject" | "generating" | "hasSpec"> & {
+type FileMenuProps = Pick<ToolbarProps, "onSave" | "onGenerate" | "onExportHtml" | "onExportPdf" | "onExportPng" | "onSaveProject" | "onOpenProject" | "generating" | "hasSpec"> & {
   htmlTransition: Transition;
   onHtmlTransition: (v: Transition) => void;
 };
 
 /** The File menu's body (rendered inside the DropdownMenu; on its own it needs a `DropdownMenu` root around it). */
 export function FileMenuPanel({
-  onSave, onGenerate, onExportHtml, onExportPdf, onSaveProject, onOpenProject, generating, hasSpec, htmlTransition, onHtmlTransition,
+  onSave, onGenerate, onExportHtml, onExportPdf, onExportPng, onSaveProject, onOpenProject, generating, hasSpec, htmlTransition, onHtmlTransition,
 }: FileMenuProps) {
   const { t } = useTranslation();
   return (
@@ -227,6 +228,12 @@ export function FileMenuPanel({
           <BarMenuItem onClick={() => onExportPdf()} disabled={!hasSpec || generating} className="justify-between">
             <span>{t("toolbar.exportPdf")}</span>
             <span className="text-faint text-xs">{t("toolbar.exportPdfExt")}</span>
+          </BarMenuItem>
+        )}
+        {onExportPng && (
+          <BarMenuItem onClick={() => onExportPng()} disabled={!hasSpec || generating} className="justify-between">
+            <span>{t("toolbar.exportPng")}</span>
+            <span className="text-faint text-xs">{t("toolbar.exportPngExt")}</span>
           </BarMenuItem>
         )}
         {onExportHtml && (

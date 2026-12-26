@@ -14,7 +14,7 @@
  */
 
 import type { DeckIssue, Lever } from "./deck-diagnostics";
-import type { FitBox } from "./distill";
+import { maxBullets, type FitBox } from "./distill";
 
 export interface SlideFix {
   /** The slide's current SlideCraft Markdown (text + any figure block). */
@@ -52,7 +52,7 @@ function composeInstruction(levers: Set<Lever>, budget?: SlideFix["budget"]): st
  */
 export function buildSlideFix(currentMarkdown: string, issues: DeckIssue[], box?: FitBox): SlideFix {
   const levers = new Set<Lever>(issues.flatMap((i) => i.levers));
-  const budget = box ? { maxBullets: box.maxLines, charsPerBullet: box.charsPerLine } : undefined;
+  const budget = box ? { maxBullets: maxBullets(box), charsPerBullet: box.charsPerLine } : undefined;
   return {
     currentMarkdown,
     issues: issues.map((i) => ({ message: i.message, levers: i.levers })),

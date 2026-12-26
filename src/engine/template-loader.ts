@@ -8,12 +8,16 @@
 import JSZip from "jszip";
 import { loadZipSafe, readCappedString, readEntryString, ZIP_LIMITS } from "./zip-safe";
 import type { SlideIR } from "./slide-schema";
-import { pickLayout, bestBodyBearing, usesMetaIdxConvention, recoverLayoutTitle, recoverLayoutSubtitle, placeholderRole, BUILTIN_ROLE_DESCR_PREFIX, type LayoutCatalog, type PlaceholderRole } from "./template-catalog";
+import type { TakeawayBand } from "./takeaway-band";
+import { pickLayout, bestBodyBearing, bodiesReadInOrder, quoteTextHasBox, usesMetaIdxConvention, recoverLayoutTitle, recoverLayoutSubtitle, placeholderRole, BUILTIN_ROLE_DESCR_PREFIX, type LayoutCatalog, type PlaceholderRole } from "./template-catalog";
 import { inferFunction, type ElementFunction } from "./master-scorer";
 import { preferFieldVariant } from "./field-variant";
-import { slideMarker, type SlideMarkerKind } from "./slide-markers";
+import { hasQuoteText, slideMarker, type SlideMarkerKind } from "./slide-markers";
 import { parseColorRef, resolveColor } from "./ooxml-resolve";
 import { nestedLevelFontSize } from "./nested-level-font";
+import { staticTextFlow, type StaticTextFlow } from "./static-text";
+import { stepBadgeOf, type StepBadge } from "./step-badge";
+import { withoutLineSpacing, parseLevelSpacing, type LevelSpacing } from "./list-indent";
 import { buildRelMap, resolveBlipFillSrc, gradFillCss, backgroundImageSrc, backgroundGradientCss } from "./ooxml-fill";
 import { readStyleDensity, type StyleDensity } from "./style-meta";
 import { type Xf, IDENTITY_XF, parseGroupXf, composeXf, transformRect, topLevelBlocks, groupChildren, arcToSvg, propBlock } from "./ooxml-geom";
@@ -39,6 +43,7 @@ export interface PlaceholderStyle {
   // lstStyle wins, else the master bodyStyle's, else undefined (the SSR preview computes a
   // step-down fallback — "master の lvl2-4 スタイル継承に任せ、無ければ段階縮小").
   levelFontSizes?: (number | undefined)[];
+  levelSpacing?: LevelSpacing[]; // #954: lvl1-4 の字下げと段落間隔（list-indent.ts）
 }
 
 export interface PlaceholderInfo {
@@ -56,6 +61,7 @@ export interface PlaceholderInfo {
   // master (no dotted names, no typed sldNum/dt/ftr meta — e.g. CX Sample) sets it false so its
   // body-typed idx-10..16 placeholders read as REAL content, not meta. Undefined ⇒ true (canonical).
   metaIdxConvention?: boolean;
+  badge?: StepBadge; // #975: a step's numbered arrow, drawn as the box itself (templates SlideCraft wrote only)
   // F0b (master-intake.md §2 部品0): the ACTUAL slide size (inches), stamped ONLY when the template is
   // NOT canonical 16:9 13.333×7.5. geometryRole's role thresholds are ratios of the slide dims, so an
   // A4/4:3/smaller-16:9 master needs the real size to classify geometry correctly. Undefined ⇒ canonical
@@ -103,6 +109,7 @@ export interface DecoRect {
 export interface StaticText {
   text: string;
   style: PlaceholderStyle;
+  flow?: StaticTextFlow; // #987: its own typefaces, and whether it is one line / cut at its box
 }
 
 /** A picture (logo/graphic) placed on a layout/master, as a data-URI + rect (inches) so the preview
@@ -125,6 +132,7 @@ export interface LayoutInfo {
   background?: string; // resolved layout <p:bg> SOLID fill (hex, no #); undefined = inherit master bg
   backgroundImage?: string; // layout <p:bg> PICTURE fill as a data: URI (full-bleed brand background)
   backgroundGradient?: string; // layout <p:bg> GRADIENT fill as a CSS linear-gradient
+  takeawayBand?: TakeawayBand; // set per slide by takeaway-band.ts (#973), never by the loader
 }
 
 export interface MasterStyle {
@@ -139,6 +147,7 @@ export interface MasterStyle {
   // only — the PPTX export never pins these, PowerPoint resolves lvl="1..3" from the master itself,
   // same as lvl1/master-font-inherit). undefined entry ⇒ the master doesn't style that level.
   levelFontSizes?: (number | undefined)[];
+  levelSpacing?: LevelSpacing[]; // #954
 }
 
 export interface TemplateData {
@@ -338,6 +347,7 @@ function parseMasterStyle(xml: string | undefined, fallback: MasterStyle, theme:
     align: alignMatch ? alignMatch[1] : fallback.align,
     bulletChar: buChar ?? (/<a:buNone\/>/.test(lvl1) ? "" : fallback.bulletChar),
     levelFontSizes: parseLevelFontSizes(xml),
+    levelSpacing: parseLevelSpacing(xml),
   };
 }
 
@@ -439,6 +449,7 @@ function extractStyle(sp: string, masterTitle: MasterStyle, masterBody: MasterSt
     align: alignMatch ? alignMatch[1] : master.align,
     bulletChar,
     levelFontSizes,
+    levelSpacing: parseLevelSpacing(sp, master.levelSpacing),
   };
 }
 
@@ -619,7 +630,8 @@ function walkStaticTexts(
     if (sp.includes("<p:ph")) continue; // placeholders are rendered separately
     const text = (sp.match(/<a:t>([^<]*)<\/a:t>/g) || []).map((m) => m.replace(/<\/?a:t>/g, "")).join("");
     if (!text.trim()) continue; // a pure fill shape (no text) is a decoration, not static text
-    out.push({ text, style: extractStyle(sp, masterTitle, masterBody, theme, masterGeom, xf) });
+    const style = extractStyle(sp, masterTitle, masterBody, theme, masterGeom, xf);
+    out.push({ text, style, flow: staticTextFlow(sp, text, style) });
   }
 }
 
@@ -711,6 +723,10 @@ export async function loadTemplate(
     ...defaultStyle, fontSize: 44, fontName: "Georgia", bold: true, fontColor: "FFFFFF", eaFontName: themeFonts.majorEa,
   }, themeColors);
   const masterBodyStyle = parseMasterStyle(bodyStyleXml, { ...defaultStyle, eaFontName: themeFonts.minorEa }, themeColors);
+  // #977: <a:lnSpc> is honoured only on a template SlideCraft wrote (dc:creator, which PowerPoint keeps on save).
+  const coreXml = zip.file("docProps/core.xml") ? await readEntryString(zip, "docProps/core.xml", ZIP_LIMITS.xmlEntry) : "";
+  const ownTemplate = /<dc:creator>SlideCraft<\/dc:creator>/.test(coreXml);
+  if (!ownTemplate && masterBodyStyle.levelSpacing) masterBodyStyle.levelSpacing = withoutLineSpacing(masterBodyStyle.levelSpacing);
   const masterGeom = extractMasterPlaceholderGeometry(masterXml, themeColors); // inherited geometry + font
 
   // ── Extract layouts ──
@@ -734,6 +750,8 @@ export async function loadTemplate(
     const nameMatch = xml.match(/name="([^"]+)"/);
     const name = nameMatch ? nameMatch[1] : `Layout${i}`;
     const placeholders = extractPlaceholders(xml, masterTitleStyle, masterBodyStyle, themeColors, masterGeom);
+    if (!ownTemplate) for (const p of placeholders) if (p.style.levelSpacing) p.style.levelSpacing = withoutLineSpacing(p.style.levelSpacing);
+    if (ownTemplate) for (const p of placeholders) { const badge = stepBadgeOf(p.name, themeColors); if (badge) p.badge = badge; }
     const decorations = extractDecorations(xml, themeColors);
     const staticTexts = extractStaticTexts(xml, masterTitleStyle, masterBodyStyle, themeColors, masterGeom);
     const background = extractBackground(xml, themeColors);
@@ -831,7 +849,7 @@ export async function loadTemplate(
 // Which catalog group kinds a slide.groupKind may fill. Each kind fills only its own family — card never
 // lands on a compare/課題対策 layout; that family is reached only by the explicit `<!-- compare -->` (#396).
 // statement/quote ride groupKind but are not groups (slide-markers.ts) — they route by ROLE in autoSelectLayout.
-const GROUP_MATCH: Record<Exclude<NonNullable<SlideIR["groupKind"]>, SlideMarkerKind>, Array<"card" | "step" | "kpi" | "compare">> = {
+export const GROUP_MATCH: Record<Exclude<NonNullable<SlideIR["groupKind"]>, SlideMarkerKind>, Array<"card" | "step" | "kpi" | "compare">> = {
   card: ["card"],
   step: ["step"],
   kpi: ["kpi"],
@@ -857,12 +875,23 @@ export function autoSelectLayout(
   // マガジン 02_ステートメント, Quote.* / 07_引用 — no unmarked slide role targets these). Only fires on the
   // marker, so unmarked selection is byte-identical. A template without one degrades (never-silent:
   // deck-diagnostics `marker-layout-missing`): a quote prefers a 2-body CONTENT layout (quote in the body,
-  // attribution in the 2nd box, no drop); otherwise both fall through to the normal selection below.
+  // attribution in the 2nd box, no drop); otherwise both fall through to the normal selection below. #947: a
+  // quote never degrades onto a layout whose 2nd box reads before the 1st (Callout.Top above the body): the
+  // attribution would come first. With no box after the quote it follows it in the body (placeholder-binding).
+  // #970: a quote layout with no box for the quote text (its title box IS the quote) degrades the same way when
+  // the slide has a quote text; written as the title (`# 「…」`), the quote does use that layout.
   const marker = slideMarker(slide);
   if (marker) {
     if (!catalog || catalog.length === 0) return CANONICAL_FALLBACK[marker];
-    const hit = pickLayout(catalog, marker) ?? (marker === "quote" ? twoBodyContent(catalog) : undefined);
-    if (hit) return hit.name;
+    const boxless = (e: LayoutCatalog[number]) => marker === "quote" && e.role === "quote" && hasQuoteText(slide) && !quoteTextHasBox(e);
+    const own = pickLayout(catalog.filter((e) => !boxless(e)), marker);
+    if (own) return own.name;
+    if (marker === "quote") {
+      const ordered = catalog.filter((e) => bodiesReadInOrder(e) && !boxless(e));
+      if (ordered.length > 0) catalog = ordered;
+      const hit = twoBodyContent(catalog);
+      if (hit) return hit.name;
+    }
   }
 
   // Group-aware: a `slide.groupKind` slide routes to the matching GROUP layout (card→card, step→step,

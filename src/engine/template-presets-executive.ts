@@ -66,6 +66,7 @@ export const EXECUTIVE_PRESET: StylePreset = Object.freeze({
     "Closing.1Steps.Single+1Notes",
   ]),
   density: Object.freeze({ bodyPt: 20, marginIn: 1.0, maxBodyLines: 3, maxLineChars: 45 }),
+  roomyBody: true,
   chrome: "card",
   // 面のグラデーション（2026-12-19 オーナー依頼）。表紙・章扉は右下に光だまりのある放射、本文の地は上から沈む線形、
   // カードは上辺をわずかに明るく（光が上から当たる）。

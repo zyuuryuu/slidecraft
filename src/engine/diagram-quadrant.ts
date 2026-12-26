@@ -9,7 +9,7 @@
  */
 
 import type { DiagramSpec } from "./schema";
-import { type ThemeConfig, bareTextColor } from "./theme";
+import { type ThemeConfig, bareTextColor, figureColorsOf } from "./theme";
 import type { DrawTarget } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 
@@ -44,9 +44,7 @@ export function computeQuadrantLayout(spec: DiagramSpec, contentTop: number): Qu
 
 export function paintQuadrant(dt: DrawTarget, lay: QuadrantLayout, theme: ThemeConfig, q: DiagramSpec["quadrant"]): void {
   const fonts = theme.fonts;
-  const accent = theme.palette.accent;
-  const navy = theme.palette.navy;
-  const textColor = "#FFFFFF"; // point labels ON the navy cells
+  const { fill: cellFill, ink: textColor, accent } = figureColorsOf(theme).surface; // all but the axis labels lies ON the cells
   const ink = bareTextColor(theme); // axis labels on the bare slide bg (contrast-derived)
   const { x0, y0, size } = lay;
   const half = size / 2;
@@ -60,7 +58,7 @@ export function paintQuadrant(dt: DrawTarget, lay: QuadrantLayout, theme: ThemeC
   ];
   for (const c of cells) {
     dt.beginGroup();
-    dt.shape("rect", { x: c.x, y: c.y, w: half, h: half }, { fill: navy, line: { color: accent, width: 0.75 } });
+    dt.shape("rect", { x: c.x, y: c.y, w: half, h: half }, { fill: cellFill, line: { color: accent, width: 0.75 } });
     if (c.label) {
       dt.text(
         [{ text: c.label, fontSize: 11, fontFace: fonts.heading, color: accent, bold: true }],

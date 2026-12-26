@@ -25,11 +25,15 @@ Plenty of tools let you "write slides in Markdown." What makes SlideCraft differ
 
 - 🎯 **Fill the template, never break it** — Pour Markdown into the placeholders of your existing `.pptx` template. Fonts, colors, layouts, and master styling stay exactly as they were.
 - ✏️ **Not images — editable shapes** — Diagrams, tables, and charts are emitted as **native PPTX shapes**. Whoever receives the deck can tweak them right inside PowerPoint.
-- 🧠 **A deterministic engine handles placement** — Layouts are chosen automatically from the template's roles (**works with any master**), body text is fit within its capacity, overflow is split automatically without shrinking fonts, and color contrast is guaranteed.
+- 🧠 **A deterministic engine handles placement** — Layouts are chosen automatically from the template's roles (**works with any master**), body text is fit within its capacity, overflow is split automatically without shrinking body text, and color contrast is guaranteed.
 - ⚡ **Minimal computation, guaranteed quality** — Because a deterministic engine handles formatting, placement, and validation, all the AI has to do is write Markdown. **A small local model is enough, and token use stays minimal.** AI output is checked by an adoption gate before it's applied (*harness over model*).
 - 👁 **Preview = output** — Preview, PPTX, and HTML share the **same rendering engine**. No more "the preview didn't match the real thing."
 - 📊 **12 native diagram types + Mermaid** — Flowcharts, Gantt charts, KPIs, radar charts, and more — from a few lines of YAML, as editable shapes.
-- 🔒 **Local-first + AI** — A desktop app with built-in offline AI (llamafile). Your data stays with you. You can also drive it from an upstream AI over [MCP](https://zyuuryuu.github.io/slidecraft/en/guide/mcp.html).
+- 🎨 **Six built-in templates by purpose** — Tech report, handout, magazine, sales pitch, executive and marketing. Start even without a template of your own.
+- 📝 **Refine it in a form** — Tables as a grid; KPIs, steps, cards and comparisons item by item. No Markdown needed.
+- 🤖 **Work with the AI app you already use** — Connect Claude, GitHub Copilot, Cursor and others with one confirmation (over [MCP](https://zyuuryuu.github.io/slidecraft/en/guide/mcp.html)). Check what the AI changed and undo it one change at a time.
+- 📤 **Export to PPTX, PDF, PNG and HTML** — PDF and PNG are made with your installed Google Chrome or Microsoft Edge.
+- 🔒 **Local-first** — A desktop app. For material that must not go to the cloud, use the built-in offline AI (llamafile).
 
 ## Installation
 
@@ -85,7 +89,7 @@ src/
 src-tauri/           # Rust backend (sidecar, keychain, model download)
 tests/ · tests/e2e/  # Vitest / Playwright
 docs/                # Documentation site (VitePress), ADRs, design
-public/templates/    # Bundled slide masters (.pptx, 3 built-ins)
+public/templates/    # Bundled slide masters (.pptx, 6 built-ins)
 samples/             # Input samples (Markdown decks, manuscripts, the canonical 30-layout template)
 ```
 

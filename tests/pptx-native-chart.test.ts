@@ -256,7 +256,7 @@ describe("nativeChartRect — the shapes figure's rectangle (layout bbox, fitted
   for (const region of [undefined, { x: 6.9, y: 1.6, w: 5.9, h: 5.2 }]) {
     it(`pie${region ? " (beside text, region)" : " (solo)"}: frame = pie + legend estimate, at the painter's scale`, () => {
       const rect = nativeChartRect(PIE, region)!;
-      const lay = computePieLayout(PIE, EMBED_TOP);
+      const lay = computePieLayout(PIE, EMBED_TOP, region); // #957: a narrow region has its own arrangement
       const t = region ? fitTransform(lay.bbox, region) : { scale: 1, offsetX: 0, offsetY: 0 };
       const X = (x: number) => x * t.scale + t.offsetX;
       const Y = (y: number) => y * t.scale + t.offsetY;

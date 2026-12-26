@@ -11,7 +11,6 @@ import * as yaml from "js-yaml";
 import { loadYaml } from "../engine/yaml-io";
 import type { SlideIR } from "../engine/slide-schema";
 import { mermaidToDiagramSpec, diagramSpecToMermaid, diagramSpecToYaml, validateDiagramSource, canSerializeToMermaid } from "../engine/mermaid-to-diagram";
-import EdgeStyleControls from "./EdgeStyleControls";
 import { DiagramSpecSchema } from "../engine/schema";
 
 type DiagramMode = "mermaid" | "yaml" | "json";
@@ -184,9 +183,6 @@ export default function DiagramEditor({
         </div>
       ) : textValue.trim() && mode !== "mermaid" ? (
         <div className="mt-1 text-[10px] text-cyan">{t("diagramEditor.valid")}</div>
-      ) : null}
-      {mode !== "mermaid" && !validationError && slide.diagram?.yaml ? (
-        <EdgeStyleControls diagramYaml={slide.diagram.yaml} onChange={onUpdateDiagramYaml} />
       ) : null}
     </div>
   );

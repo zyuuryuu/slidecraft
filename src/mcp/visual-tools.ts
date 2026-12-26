@@ -13,6 +13,7 @@ import { GuardError } from "./guard-errors";
 import { rasterizeSlide, renderSlideHtml, rasterizeDeck, renderDeckHtml, DECK_SHEET } from "./slide-raster";
 import { run, fail } from "./tool-result";
 import { registerPdfTool } from "./pdf-export";
+import { registerPngTool } from "./png-export";
 import { markSeen, rasterizeChangedDeck } from "./visual-delta";
 
 export interface VisualToolDeps {
@@ -103,4 +104,5 @@ export function registerVisualTools({ tool, sessionOf, index, doc }: VisualToolD
       }),
   );
   registerPdfTool(tool, sessionOf, doc); // the same drawing, printed: one slide per page
+  registerPngTool(tool, sessionOf, doc); // the same document, photographed: one PNG per slide
 }
