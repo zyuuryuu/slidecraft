@@ -69,7 +69,7 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
 
 /** @param fit the region the chart will be fitted into (inches). Given → laid out in that size, so the text stays
  *    near full size (#918). Omitted → the full-slide layout, unchanged. */
-export function computeRadarLayout(spec: DiagramSpec, contentTop: number, fit?: { w: number; h: number }): RadarLayout {
+export function computeRadarLayout(spec: DiagramSpec, contentTop: number, fit?: { w: number; h: number }, colors: readonly string[] = SERIES_COLORS): RadarLayout {
   const r = spec.radar;
   const axes = r?.axes ?? [];
   const n = Math.max(3, axes.length); // a polygon needs ≥3 axes
@@ -101,7 +101,7 @@ export function computeRadarLayout(spec: DiagramSpec, contentTop: number, fit?: 
   });
 
   const radarSeries = series.map((s, si) => ({
-    color: SERIES_COLORS[si % SERIES_COLORS.length],
+    color: colors[si % colors.length],
     name: s.name || `系列 ${si + 1}`,
     pts: Array.from({ length: n }, (_, k) => at(k, (Math.max(0, Math.min(max, s.values[k] ?? 0)) / max) * R)),
   }));
