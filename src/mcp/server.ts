@@ -386,7 +386,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   // ── template derivation (#568 段 3 / #570 段 3) ── the open doc's template → a DERIVED one (source untouched;
   // rebuilt from source + recipe in the fixed order fonts → scale → augment). Logic in template-tools.ts.
   tool("augment_template", { description: "無い構造（列・比較・カード・KPI）を合成した派生テンプレを doc に適用（元は不変・bootstrap）", inputSchema: { structures: z.array(z.enum(["columns-2", "columns-3", "compare-2", "card-3", "kpi-3", "kpi-4"])).optional(), rule: z.enum(["steps", "ratio"]).optional(), ...doc } }, (a, extra) => mutateTemplate(extra, a.docId, "augment_template", (s) => TT.augmentDocTemplate(s, a.structures, a.rule)));
-  tool("adjust_template", { description: "書体/文字サイズのレシピで派生テンプレを doc に適用（元は不変・bootstrap）", inputSchema: { recipe: z.string().describe('JSON 文字列 例 {"scale":{"body":0.9}}'), ...doc } }, (a, extra) => mutateTemplate(extra, a.docId, "adjust_template", (s) => TT.adjustDocTemplate(s, a.recipe)));
+  tool("adjust_template", { description: "書体/文字サイズ/配色のレシピで派生テンプレを doc に適用（元は不変・bootstrap）", inputSchema: { recipe: z.string().describe('JSON 文字列 例 {"scale":{"body":0.9}}'), ...doc } }, (a, extra) => mutateTemplate(extra, a.docId, "adjust_template", (s) => TT.adjustDocTemplate(s, a.recipe)));
 
   // ── read-only deck state as MCP resources (deck://… , slide://{i}/markdown) ──
   // A per-transport config flag, not a mode split (ADR-0033 D1): solo stdio defaults ON (no GUI, so

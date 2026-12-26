@@ -84,9 +84,9 @@ Building from source requires Node.js 20+ (see "Running from source" in [Install
 
 ## Connecting from an Agent
 
-**The easiest way is to register from the GUI.** Open ✨ AI: it finds the AI apps on this PC (Claude Code / Claude Desktop / GitHub Copilot / VS Code + Copilot / Cursor (Grok Build)) and preselects one. Check what will be written and where, press **Connect …**, and the registration is done.
+**The easiest way is to register from the GUI.** Open ✨ AI: it finds the AI apps on this PC (Claude Code / Claude Desktop / GitHub Copilot / VS Code + Copilot / Cursor (Grok Build)) and preselects one. Check what will be written and where, press **Register with …**, and the registration is done.
 
-| App | What Connect does | Where it is written |
+| App | What Register does | Where it is written |
 | --- | --- | --- |
 | Claude Code | Runs `claude mcp add --scope user …` | `~/.claude.json` |
 | Claude Desktop | Writes one `slidecraft` item to its config file (restart Claude Desktop afterwards) | `claude_desktop_config.json` |
@@ -107,7 +107,13 @@ The [Claude Code documentation](https://code.claude.com/docs/en/desktop#mcp-serv
 
 When it writes a config file, your other settings stay as they are, and a copy of the original (`<file name>.slidecraft-backup-<time>`) is kept in the same folder. If the app is not found or its config file cannot be read, nothing is written: the panel says why and copies what to paste by hand (for Cursor it opens the install link).
 
-The first time you ask your AI app something after that, SlideCraft asks for your permission once. When the app connects, the panel closes by itself. If it does not connect, **Not connecting?** (shown after you press Connect) offers **Check connection**; the raw strings for manual setup (commands, JSON), direct HTTP, and the list of allowed clients are under **Details** there. Once connected, ✨ AI is a column on the right, with **Connection setup** and **Stop** in the "…" menu next to the connection status.
+Registering alone does not connect the app. There are three steps, and the panel shows where you are.
+
+1. **Register** — press **Register with …** in SlideCraft.
+2. **Ask in the AI app** — quit Claude Desktop and open it again first (closing the window does not quit it). In Claude Code, ask in a new session. For Claude, a button opens the app with the request typed in; you send it yourself. For Claude Code in a terminal, that button works once you have used Claude Code on the PC before.
+3. **Allow** — SlideCraft asks for your permission once. Press **Allow**. If the AI has stopped answering, go back to the AI app and ask the same thing again.
+
+When the app connects, the panel closes by itself. If it does not connect, **Not connecting?** (shown after you press Register) offers **Check connection**; the raw strings for manual setup (commands, JSON), direct HTTP, and the list of allowed clients are under **Details** there. Once connected, ✨ AI is a column on the right, with **Allowed apps** (where you can revoke them), **Connection setup** and **Stop** in the "…" menu next to the connection status.
 
 Below are examples for registering by hand (**packaged version (A, recommended)**). On macOS with brew installed, `slidecraft-mcp` works as-is.
 
@@ -144,7 +150,7 @@ To make the registration apply in every folder, as the config file does, use `cl
 
 Pitch, Executive and Campaign are available even without the GUI (`list_templates` → `use_template`). To use the GUI's other templates (Tech Report, Handout, Magazine, or ones you imported), start the SlideCraft GUI. **The order does not matter**: if you start the GUI after the AI app, the next tool call connects to it, with no restart. The collaboration host starts with the GUI, so there is no button to press.
 
-- **You approve each AI app once, in the GUI.** A dialog says that the app is asking to connect; press **Allow** if you recognize it. Closing the dialog or pressing **Deny** refuses it. While it waits, the AI gets `authorization-pending`. The permission is remembered across restarts. Allowed apps are listed under **Connection setup** → **Not connecting?** → **Details**, where you can revoke them. An app you denied keeps working on its own until you restart the GUI.
+- **You approve each AI app once, in the GUI.** A dialog says that the app is asking to connect; press **Allow** if you recognize it. Closing the dialog or pressing **Deny** refuses it. While it waits, the AI gets `authorization-pending`. The permission is remembered across restarts. Allowed apps are listed under **…** → **Allowed apps** in ✨ AI, where you can revoke them. An app you denied keeps working on its own until you restart the GUI.
 - **An app with a deck open on its own does not switch over by itself.** When the GUI is found, the result's `note` asks to save the deck and close it with `close_document`; the calls after that go to the GUI. When you quit the GUI, the next call goes back to working alone (with no deck) and the `note` says so.
 - **If an allowed app is suddenly refused (`authorization-denied`, reason `proof-failed`)**, it has lost the secret that proves its permission, or another program used the same name. If you recognize the app, revoke it in the list above, then restart the AI app (or the GUI) and allow it again.
 
@@ -268,9 +274,9 @@ while `class` / `state` / `ER` / `mindmap` go in ` ```mermaid `. See [Diagrams](
 |---|---|
 | `get_slide(index)` | A **structured read** of one slide (resolved layout, presence of a diagram, bullet count, budget, capacity — measured body usage, predictedSplit — a split dry-run, that slide's issues, Markdown). One call is enough to plan an edit |
 | `get_slide_markdown(index)` | The raw Markdown of one slide (layout already resolved) |
-| `get_slide_image(index)` | Returns the slide's **current rendering as a PNG** (the AI's visual design check). Screenshots the same shared rendering as the preview / HTML export, using a locally installed Chrome/Edge. Optional feature (see below) |
+| `get_slide_image(index)` | Returns the slide's **current rendering as a PNG** (the AI's visual design check). Screenshots the same shared rendering as the preview / HTML export, using a locally installed Chrome/Edge (960×540 px). Optional feature (see below) |
 | `get_slide_html(index)` | Returns the slide's **current rendering as a self-contained HTML string** (the same shared rendering `get_slide_image` screenshots — zero `<script>`, fonts embedded). Works even without a local Chrome/Edge — rasterize it with whatever means the caller has |
-| `get_deck_image(start?, columns?, maxSlides?, onlyChanged?)` | Returns **thumbnails of the whole deck as ONE PNG** (a grid; each cell is labeled with its 0-based index). Do the finishing check with one call instead of one `get_slide_image` per slide. Defaults: 5 columns, at most 30 slides, 1920 px wide; the remainder is reported as `truncated:true` with `nextStart`. `onlyChanged:true` returns only the slides whose rendering changed since the last look |
+| `get_deck_image(start?, columns?, maxSlides?, onlyChanged?)` | Returns **thumbnails of the whole deck as ONE PNG** (a grid; each cell is labeled with its 0-based index). Do the finishing check with one call instead of one `get_slide_image` per slide. Defaults: 5 columns, at most 30 slides (fewer when you ask for few columns, so the thumbnails stay legible); the remainder is reported as `truncated:true` with `nextStart`. `onlyChanged:true` returns only the slides whose rendering changed since the last look |
 | `get_deck_html(start?, columns?, maxSlides?)` | The same contact sheet as `get_deck_image`, as a **self-contained HTML string** (for environments without a browser) |
 | `set_slide_markdown(index, markdown)` | Replaces one slide (diagrams/mermaid are auto-preserved, validated, and invalid input is never-silent rejected) |
 | `set_slide_diagram(index, source, format, ...)` | Sets a diagram from DiagramSpec/Mermaid. Replaces an existing diagram, or adds to the body area on a text slide. On a slide with two or more diagrams, `figure` says which one |
@@ -312,7 +318,7 @@ tofu-ing. It is an **optional** feature — authoring and export work fine witho
 | Tool | Role |
 |---|---|
 | `augment_template(structures?)` | Switches to a derived template with the layouts the template lacks (2 / 3 columns, comparison, cards, KPI). The original template is unchanged |
-| `adjust_template(recipe)` | Switches to a derived template with replaced fonts and scaled text sizes |
+| `adjust_template(recipe)` | Switches to a derived template with replaced fonts, scaled text sizes and changed colors |
 | `set_review_rules(rules)` | Turns review rules (such as punctuation) on or off one by one, for the current session only |
 
 ### Working with a person (only while connected to the GUI)

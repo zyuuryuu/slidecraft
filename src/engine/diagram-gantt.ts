@@ -9,6 +9,7 @@
  * Pure logic (R2): no DOM / Tauri. Dates via Date.UTC (deterministic, TZ-free).
  */
 
+import { BUILTIN_GANTT, type GanttColors } from "./series-colors";
 import { DiagramSpecSchema, type DiagramSpec } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import type { DrawTarget } from "./draw-target";
@@ -103,11 +104,11 @@ export function ganttSpecToMermaid(spec: DiagramSpec): string {
 }
 
 // ── layout + paint ──
-function statusColor(status: string): string {
-  if (status.includes("crit")) return "#EF4444";
-  if (status.includes("active")) return "#06B6D4";
-  if (status.includes("done")) return "#64748B";
-  return "#3B82F6";
+function statusKey(status: string): keyof GanttColors {
+  if (status.includes("crit")) return "crit";
+  if (status.includes("active")) return "active";
+  if (status.includes("done")) return "done";
+  return "planned";
 }
 
 export interface GanttLayout {
@@ -129,14 +130,14 @@ function niceInterval(maxDay: number): number {
   return 365;
 }
 
-const STATUS_LEGEND: { key: string; label: string; color: string }[] = [
-  { key: "", label: "予定", color: "#3B82F6" },
-  { key: "active", label: "進行中", color: "#06B6D4" },
-  { key: "done", label: "完了", color: "#64748B" },
-  { key: "crit", label: "重要", color: "#EF4444" },
+const STATUS_LEGEND: { key: keyof GanttColors; label: string }[] = [
+  { key: "planned", label: "予定" },
+  { key: "active", label: "進行中" },
+  { key: "done", label: "完了" },
+  { key: "crit", label: "重要" },
 ];
 
-export function computeGanttLayout(spec: DiagramSpec, contentTop: number): GanttLayout {
+export function computeGanttLayout(spec: DiagramSpec, contentTop: number, colors: GanttColors = BUILTIN_GANTT): GanttLayout {
   const g = spec.gantt;
   const tasks = g?.tasks ?? [];
   const labelColW = 2.0;
@@ -155,12 +156,12 @@ export function computeGanttLayout(spec: DiagramSpec, contentTop: number): Gantt
   const rowH = Math.max(0.26, Math.min(0.42, (SLIDE_H - contentTop - 1.2) / Math.max(nRows, 1)));
 
   // status legend — only the statuses actually used (computed early for block height)
-  const used = new Set<string>();
+  const used = new Set<keyof GanttColors>();
   for (const t of tasks) {
     if (t.status.includes("milestone")) continue;
-    used.add(t.status.includes("crit") ? "crit" : t.status.includes("active") ? "active" : t.status.includes("done") ? "done" : "");
+    used.add(statusKey(t.status));
   }
-  const legend = STATUS_LEGEND.filter((l) => used.has(l.key));
+  const legend = STATUS_LEGEND.filter((l) => used.has(l.key)).map(({ key, label }) => ({ label, color: colors[key] }));
 
   // Centre the whole block vertically so the date axis at the TOP clears the
   // slide's title/subtitle (top-aligning put the date labels over the header).
@@ -188,7 +189,7 @@ export function computeGanttLayout(spec: DiagramSpec, contentTop: number): Gantt
     const w = Math.max(0.08, dayToX(t.end) - x);
     bars.push({
       x, y: rowY + rowH * 0.18, w, h: rowH * 0.64, rowY, rowH,
-      label: t.name, color: statusColor(t.status), milestone: t.status.includes("milestone"), days: t.end - t.start,
+      label: t.name, color: colors[statusKey(t.status)], milestone: t.status.includes("milestone"), days: t.end - t.start,
     });
     row++;
   }

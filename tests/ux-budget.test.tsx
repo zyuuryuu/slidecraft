@@ -349,7 +349,7 @@ describe("UX 予算（ADR-0039）", () => {
     it("未接続: 塗りのボタンは主ボタン 1 つだけ", async () => {
       const filled = (await hub(false, false)).pressable.filter((x) => /(^| )bg-accent( |$)/.test(x.className));
       expect(filled.length).toBeLessThanOrEqual(BUDGET.aiPanelFilled);
-      expect(filled.map((x) => x.label)).toEqual(["Claude Code とつなぐ"]);
+      expect(filled.map((x) => x.label)).toEqual(["Claude Code に登録する"]);
     });
   });
 

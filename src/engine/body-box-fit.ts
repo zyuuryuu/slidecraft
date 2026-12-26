@@ -18,12 +18,13 @@ import { isBlankParagraphs } from "./placeholder-binding";
 import { bodyTextFit } from "./text-fit";
 import { isFieldIdx } from "./field-rows";
 import { isGroupedSlide } from "./slide-markers";
-import { detectGroups } from "./group-layout";
+import { detectGroups, kpiValueSlot, type GroupLayoutShape } from "./group-layout";
 
 export interface BodyBoxOverflow {
   placeholder: PlaceholderInfo; // the layout box the body text binds to
   lines: number; // estimated lines the bound text needs at that box's width
   maxLines: number; // lines that box holds
+  what: "本文" | "見出し"; // what the box shows (a group's heading box: step name, option name, KPI label)
 }
 
 /**
@@ -31,11 +32,7 @@ export interface BodyBoxOverflow {
  * own rescue/diagnostics), boxes a visual replaces (`occupied` — visual-shadowed-content reports those),
  * blank content, and boxes the catalog cannot measure (no width estimate, or an estimate under one line).
  *
- * Scope: the plain (non-group) binding only. A grouped slide on a group layout (card/step/kpi/compare)
- * binds DERIVED per-cell content into small label/number/value boxes whose line estimate is too coarse
- * (measured on the samples × shipped templates: dozens of hits on boxes that render fine), and its value
- * box already has kpi-value-overflow's width-measured check. Sub-1-line boxes are skipped for the same
- * reason (e.g. card number badges estimate at 0 lines yet hold their digit).
+ * A grouped slide on a group layout (card/step/kpi/compare) is measured per cell — see groupCellOverflows (#985).
  */
 export function bodyBoxOverflows(
   slide: SlideIR,
@@ -44,7 +41,9 @@ export function bodyBoxOverflows(
   plan: BindingPlan,
   occupied: ReadonlyMap<string, unknown>,
 ): BodyBoxOverflow[] {
-  if (!entry || (isGroupedSlide(slide) && detectGroups(layout))) return []; // same gate as slideBindingPlan
+  if (!entry) return [];
+  const shape = isGroupedSlide(slide) ? detectGroups(layout) : null; // same gate as slideBindingPlan
+  if (shape) return groupCellOverflows(shape, layout, plan, occupied);
   const out: BodyBoxOverflow[] = [];
   for (const a of plan.assignments) {
     if (a.placeholder.role !== "body" || isFieldIdx(a.content.idx) || occupied.has(a.placeholder.idx)) continue;
@@ -54,7 +53,34 @@ export function bodyBoxOverflows(
     const ph = layout.placeholders.find((p) => p.idx === a.placeholder.idx);
     if (!box || !ph || box.charsPerLine <= 0 || box.maxLines < 1) continue;
     const fit = bodyTextFit(paragraphs, ph.style);
-    if (fit.lines > fit.maxLines) out.push({ placeholder: ph, lines: Math.ceil(fit.lines), maxLines: Math.floor(fit.maxLines) });
+    if (fit.lines > fit.maxLines) out.push({ placeholder: ph, lines: Math.ceil(fit.lines), maxLines: Math.floor(fit.maxLines), what: "本文" });
+  }
+  return out;
+}
+
+/**
+ * #985: the heading and body cells of a group (KPI / step / compare / card), measured by the same bodyTextFit.
+ * The cell's job comes from the group's slot, not the placeholder role (group cells may sit on idx 15/16).
+ * Skips the number badge (chrome) and the KPI value box (kpi-value-overflow measures its width).
+ *
+ * Label boxes are often drawn exactly one line tall, so the estimate says they hold 0.6–0.95 of a line although
+ * the one line shows fine (every bundled template has such boxes). A cell therefore always holds one line.
+ */
+function groupCellOverflows(shape: GroupLayoutShape, layout: LayoutInfo, plan: BindingPlan, occupied: ReadonlyMap<string, unknown>): BodyBoxOverflow[] {
+  const out: BodyBoxOverflow[] = [];
+  for (const group of shape.groups) {
+    const valueIdx = kpiValueSlot(shape, group, layout)?.phIdx;
+    const hasBody = group.some((s) => s.role === "body");
+    for (const slot of group) {
+      if ((slot.role !== "heading" && slot.role !== "body") || slot.phIdx === valueIdx || occupied.has(slot.phIdx)) continue;
+      const ph = layout.placeholders.find((p) => p.idx === slot.phIdx);
+      const paragraphs = plan.assignments.find((a) => a.placeholder.idx === slot.phIdx)?.content.content.paragraphs;
+      if (!ph || !paragraphs || isBlankParagraphs(paragraphs) || ph.style.fontSize <= 0) continue;
+      const fit = bodyTextFit(paragraphs, ph.style);
+      const maxLines = Math.max(fit.maxLines, 1);
+      // A heading cell with no body cell beside it holds the whole item (group-binding's single-slot group).
+      if (fit.lines > maxLines) out.push({ placeholder: ph, lines: Math.ceil(fit.lines), maxLines: Math.floor(maxLines), what: slot.role === "heading" && hasBody ? "見出し" : "本文" });
+    }
   }
   return out;
 }

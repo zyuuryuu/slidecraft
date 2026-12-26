@@ -12,6 +12,7 @@ import * as S from "./session";
 import { autoSelectLayout } from "../engine/template-loader";
 import { serializeParagraphs } from "../engine/md-serializer-shared";
 import { boxFit, contentBodyBox, predictSplit, soleBodyPlaceholder } from "../engine/distill";
+import { materializeDerivedSlides } from "../engine/deck-sections";
 import { GuardError } from "./guard-errors";
 
 export function getSlide(s: Session, i: number) {
@@ -24,7 +25,8 @@ export function getSlide(s: Session, i: number) {
   // ALWAYS route through autoSelectLayout so resolvedLayout equals what actually RENDERS: a pinned name
   // absent from THIS template (alien deck) degrades to role-based re-resolution, and autoSelectLayout
   // returns a valid pinned name unchanged — so non-alien decks are byte-identical, only phantoms change.
-  const resolvedLayout = autoSelectLayout(slide, i, deck.slides.length, catalog);
+  // #870: a chapter page is drawn on the layout that also lists the chapters — read the slide export draws.
+  const resolvedLayout = autoSelectLayout(materializeDerivedSlides(deck, catalog).slides[i], i, deck.slides.length, catalog);
   const figureKind = slide.diagram ? "diagram" : slide.mermaidBlock ? "mermaid" : slide.table ? "table" : slide.code ? "code" : null;
   const issues = S.getDiagnostics(s).issues.filter((iss) => iss.slideIndex === i);
   // overBudget = this slide's TEXT body overflows the template capacity (the 'split' lever). Scoped to
