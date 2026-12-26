@@ -36,7 +36,11 @@ describe("HTTP direct: approval is bound to the mcp-session-id (D3-7)", () => {
     await start();
     const gui = await connect(host!.guiToken);
     const ai = await connect(host!.token);
-    expect(await call(ai, "list_documents")).toMatchObject({ ok: false, code: "authorization-pending" });
+    const waiting = await call(ai, "list_documents");
+    expect(waiting).toMatchObject({ ok: false, code: "authorization-pending" });
+    // #1006: the text says what is on the screen (a dialog over the app), not a panel name the GUI no longer has.
+    expect(JSON.stringify(waiting)).toContain("［許可］");
+    expect(JSON.stringify(waiting)).not.toContain("協働 パネル");
     const [req] = (await approvals(gui)).pending;
     expect(req).toMatchObject({ name: "Cursor", version: "1.2.3", kind: "session" });
     expect(await call(gui, "decide_client_approval", { requestId: req.requestId, decision: "allow" })).toMatchObject({ ok: true });
@@ -142,6 +146,8 @@ describe("stdio adapter: claim once, then prove with an HMAC over a nonce (D3-4)
     const res = await call(ai, "list_documents");
     expect(res).toMatchObject({ ok: false, code: "authorization-denied" });
     expect(JSON.stringify(res)).toContain("proof-failed");
+    expect(JSON.stringify(res)).toContain("接続を許可したクライアント"); // #1006: where to revoke, by the names on the screen
+    expect(JSON.stringify(res)).not.toContain("協働 パネル");
     const after = await approvals(gui);
     expect(after.pending).toHaveLength(0);
     expect(after.grants).toEqual(before);
