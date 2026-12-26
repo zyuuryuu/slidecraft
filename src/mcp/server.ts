@@ -28,7 +28,7 @@ import * as TT from "./template-tools";
 import { setReviewRules } from "./review-rules";
 import type { DeckIssue } from "../engine/deck-diagnostics";
 import { deckTitle } from "../engine/md-serializer";
-import { type HostContext, type DocEntry, type TemplateStore, commitMutation, commitTemplateChange, changedIndicesOf, undoDoc, redoDoc, createSoloHostContext, closeDocument } from "./host-core";
+import { defaultDocId, type HostContext, type DocEntry, type TemplateStore, commitMutation, commitTemplateChange, changedIndicesOf, undoDoc, redoDoc, createSoloHostContext, closeDocument } from "./host-core";
 import { GuardError } from "./guard-errors";
 import { getBootstrap } from "./bootstrap";
 import { gatedToolRegistrar } from "./tool-profiles";
@@ -88,13 +88,10 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
     expectedRev: z.number().int().optional(),
   };
 
-  // ── doc resolution ── explicit docId → connection active doc → the sole open doc; otherwise
-  // never-silent ("select a document"). Solo stdio always has exactly one doc, so this always
-  // resolves via soleDocId() without a docId/active().
+  // ── doc resolution ── explicit docId → host-core.defaultDocId (the connection's selection → the only visible doc →
+  // a never-silent refusal that lists the open docs, #1009). Solo stdio always has exactly one doc.
   const entryOf = (extra: unknown, docId?: string): DocEntry => {
-    const id = docId ?? host.active(extra) ?? host.registry.soleDocId();
-    if (!id) throw new GuardError("ドキュメントが選択されていません（select_document か docId を指定してください）。", "document-not-selected");
-    const entry = host.registry.get(id);
+    const entry = host.registry.get(docId ?? defaultDocId(host, extra));
     noteDoc(entry.docId);
     return entry;
   };

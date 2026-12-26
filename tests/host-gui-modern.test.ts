@@ -162,11 +162,11 @@ describe("the default doc when docId is omitted — one rule on every path (desi
     expect(await g.callTool<string>("get_slide_markdown", { index: 0 })).toContain("文書B");
   });
 
-  it("a 2025-era AI session: the front doc too, until select_document overrides it for that connection only", async () => {
+  it("a 2025-era AI session: refused until select_document (or docId) names one — never the human's doc (#1009)", async () => {
     const { g, a, b } = await twoDocs();
     await g.callTool("report_focus", { docId: b, indices: [0] });
     const ai = await raw(new URL(host.url), host.token, false);
-    expect(text(await ai.callTool({ name: "get_slide_markdown", arguments: { index: 0 } }))).toContain("文書B");
+    expect(text(await ai.callTool({ name: "get_slide_markdown", arguments: { index: 0 } }))).toContain("document-not-selected");
     await ai.callTool({ name: "select_document", arguments: { docId: a } });
     expect(text(await ai.callTool({ name: "get_slide_markdown", arguments: { index: 0 } }))).toContain("文書A");
     // The override is this connection's: the GUI's front doc did not move.

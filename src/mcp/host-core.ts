@@ -19,6 +19,7 @@ import type { FocusStore } from "./host-focus";
 import { reshareSlides } from "../engine/slide-sharing";
 import type { MemoStore } from "./host-memos";
 import type { ChangeLog } from "./host-changes";
+import { GuardError } from "./guard-errors";
 
 export interface DocEntry {
   docId: string;
@@ -168,6 +169,19 @@ export function closeDocument(host: HostContext, docId: string, force: boolean |
   if (host.solo) host.registry.create(freshSession(), "Untitled", true);
   host.notifyClosed?.(docId);
   return { ok: true as const, closed: true as const };
+}
+
+/** #1009 (ADR-0047 D2): THE document of a call that names none — the connection's own selection, else the only document
+ *  this caller can see. With two or more an AI's call is REFUSED and told which ones are open: guessing (e.g. "the one the
+ *  human looks at") let an AI working on deck A overwrite deck B. Every tool that takes an optional docId asks this. */
+export function defaultDocId(host: HostContext, extra: unknown): string {
+  const active = host.active(extra);
+  if (active) return active;
+  const docs = host.registry.list({ sharedOnly: host.sharedOnly });
+  if (docs.length === 1) return docs[0].docId;
+  if (!host.sharedOnly || docs.length === 0) throw new GuardError("ドキュメントが選択されていません（select_document か docId を指定してください）。", "document-not-selected");
+  const shown = docs.slice(0, 10).map((d) => `${d.docId}「${d.title}」`).join("、");
+  throw new GuardError(`資料が ${docs.length} 件開いています。どれを対象にするか docId で指定してください（自分で作った資料なら new_project などの返り値の docId・利用者が見ている資料なら get_user_focus の docId）: ${shown}${docs.length > 10 ? " ほか" : ""}`, "document-not-selected");
 }
 
 /** One list_documents row. `templateRev` (#616) is ADDITIVE. */

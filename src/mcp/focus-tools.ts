@@ -10,7 +10,7 @@ import type { DocRegistry } from "./host-core";
 import { describeFocus, type FocusStore } from "./host-focus";
 import { registerMemoTools } from "./memo-tools";
 import { registerChangeTools } from "./change-tools";
-import type { HostContext } from "./host-core";
+import { defaultDocId, type HostContext } from "./host-core";
 import { GuardError } from "./guard-errors";
 import { run } from "./tool-result";
 
@@ -34,6 +34,6 @@ export function registerFocusTools(tool: McpServer["registerTool"], host: HostCo
     { description: "利用者が GUI で見ている文書と選んでいるスライド（0-based indices・primaryIndex）。「このスライド」と言われたらまずこれ。docId を各ツールに渡す" },
     () => run(() => describeFocus(store().get(), host.registry as DocRegistry, !!host.sharedOnly)),
   );
-  registerMemoTools(tool, host);
+  registerMemoTools(tool, { ...host, defaultDoc: (extra) => defaultDocId(host, extra) });
   registerChangeTools(tool, host);
 }

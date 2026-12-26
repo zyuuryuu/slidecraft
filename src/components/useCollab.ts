@@ -14,7 +14,7 @@ import i18n from "../i18n";
 import { runningInTauri } from "../ipc/commands";
 import { CollabProjection, type CollabStatus, type DocSummary, type FollowTarget } from "../ipc/collab-projection";
 import { CollabApprovals, type ApprovalSnapshot } from "../ipc/collab-approvals";
-import { loadClientGrants, addClientGrant, removeClientGrant } from "../ipc/client-grants-store";
+import { loadClientGrants, addClientGrant, markClientGrantsClaimed, removeClientGrant, UnclaimedPairs } from "../ipc/client-grants-store";
 import type { Decision, GrantView } from "../mcp/host-approval";
 import { seedHost } from "./collab-seed";
 import { releaseCollab } from "./collab-release";
@@ -80,6 +80,7 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
   const [grants, setGrants] = useState<GrantView[] | undefined>(undefined);
   const grantsLoadedRef = useRef(false);
   const chanRef = useRef<CollabApprovals | null>(null);
+  const unclaimedRef = useRef(new UnclaimedPairs());
 
   // Refs so start/stop keep a stable identity yet always read the latest deck / template / apply fn.
   const projRef = useRef<CollabProjection | null>(null);
@@ -176,6 +177,8 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
         fetch,
         onView: (v) => {
           setApprovals(v);
+          const fetched = unclaimedRef.current.settle(v.grants); // #1007: from now on only a proof passes for these
+          if (fetched.length) void markClientGrantsClaimed(fetched).catch(() => {});
           if (grantsLoadedRef.current) setGrants(v.grants);
         },
         onAiActive: () => {
@@ -188,7 +191,7 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
             if (r.docId) {
               seedDocIdRef.current = r.docId;
               onSeedDocRef.current?.(r.docId);
-            }
+            } else if (r.error) proj.setTargetDoc(null); // the tab in front is not on the host → no AI deck may land in it
             seedReadyRef.current = true; // seed resolved (or none) → onDocs may now surface AI docs as tabs
             setSeedPending(false);
             await chan.reportSeed(r.error ? "failed" : "done", r.error).catch(() => {});
@@ -204,7 +207,9 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
       // "I will seed on demand" FIRST (before any AI can be allowed), then the allowed pairs from the keychain → the
       // host over the GUI port (never argv, D3-8).
       await chan.reportSeed("pending");
-      await chan.loadGrants(await loadClientGrants().catch(() => [])).catch(() => {});
+      const stored = await loadClientGrants().catch(() => []);
+      unclaimedRef.current.watch(stored);
+      await chan.loadGrants(stored).catch(() => {});
       if (chanRef.current !== chan) return; // released while loading → keep the grants we knew
       grantsLoadedRef.current = true;
       // loadGrants does announce the loaded grants (ApprovalBook.loadGrants → onChange → clientApprovalsChanged),
@@ -270,7 +275,10 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
   const [grantsUnsaved, setGrantsUnsaved] = useState(false);
   const decide = useCallback(async (requestId: string, decision: Decision) => {
     const grant = await chanRef.current?.decide(requestId, decision).catch(() => undefined);
-    if (grant) await addClientGrant(grant).then(() => setGrantsUnsaved(false), () => setGrantsUnsaved(true));
+    if (!grant) return;
+    await addClientGrant(grant).then(() => setGrantsUnsaved(false), () => setGrantsUnsaved(true));
+    unclaimedRef.current.watch([grant]); // after the save, or a mark made meanwhile would be overwritten
+    await chanRef.current?.refresh().catch(() => {}); // the app may have fetched its secret already
   }, []);
   const dismissGrantsUnsaved = useCallback(() => setGrantsUnsaved(false), []);
   const revoke = useCallback(async (key: string) => {
