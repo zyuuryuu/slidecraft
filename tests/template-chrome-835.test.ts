@@ -64,7 +64,8 @@ describe("(c) editorial / sidebar / card", () => {
     for (const base of [PITCH_PRESET, EXECUTIVE_PRESET]) {
       it(`${chrome} × ${base.name}: health ok, same names/roles/body counts as band, boxes inside the slide`, async () => {
         const band = buildCatalog(await loadTemplate(await writeTemplate(presetToSpec(base))));
-        const spec = presetToSpec({ ...base, chrome } as StylePreset);
+        // 枠の上書きは、そのプリセット自身の型の座標で書いてある（#872 の引用など）ので、別の型には掛けない。
+        const spec = presetToSpec({ ...base, chrome, overrides: chrome === base.chrome ? base.overrides : undefined } as StylePreset);
         const tpl = await loadTemplate(await writeTemplate(spec));
         const cat = buildCatalog(tpl);
         expect(assessTemplateHealth(cat).status).toBe("ok");

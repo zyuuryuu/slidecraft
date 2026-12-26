@@ -9,7 +9,8 @@ import type { AiApp, AiAppPlan, AiAppsLookup } from "../ipc/ai-apps";
 import type { InstallOs } from "../ipc/mcp-install";
 import type { useCollab } from "./useCollab";
 import { collabStatusView } from "./collab-panel-view";
-import { CONNECT_TARGETS, type ClaudeApp, type ConnectTarget } from "./connect-targets";
+import { openAppLink } from "../ipc/app-link";
+import { askLink, CONNECT_TARGETS, type ClaudeApp, type ConnectTarget } from "./connect-targets";
 import { appOf, commandLines, planFor, shortPath, type RegisterFailure } from "./connect-view";
 
 type Collab = ReturnType<typeof useCollab>;
@@ -23,6 +24,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
     </div>
   );
 }
+const isClaude = (app: AiApp): app is "claudeCode" | "claudeDesktop" => app === "claudeCode" || app === "claudeDesktop";
 const Note = ({ children }: { children: ReactNode }) => <p className="text-xs text-muted leading-relaxed">{children}</p>;
 
 /** ホストが動いていないとき: 理由と再開（登録しても、動いていなければつながらない）。 */
@@ -56,7 +58,8 @@ export function ConnectChoose({ listRef, lookup, plan, app, target, claudeApp, o
   const { t } = useTranslation();
   const name = t(`connectTargets.app.${app}`);
   const other: ClaudeApp = claudeApp === "code" ? "desktop" : "code";
-  const otherClaudeFound = !!planFor(lookup, appOf("claude", other))?.found;
+  const otherApp = other === "code" ? "claudeCode" : "claudeDesktop";
+  const otherClaudeFound = !!planFor(lookup, otherApp)?.found;
   const action = plan?.action;
   return (
     <div data-testid="connect-targets">
@@ -77,12 +80,21 @@ export function ConnectChoose({ listRef, lookup, plan, app, target, claudeApp, o
             );
           })}
         </div>
-        {target === "claude" && otherClaudeFound && (
-          <button type="button" onClick={() => onClaudeApp(other)} className="mt-1 text-xs text-accent-soft hover:text-fg">
-            {t("connectTargets.switchClaude", { app: t(`connectTargets.app.${appOf("claude", other)}`) })}
-          </button>
-        )}
       </Row>
+
+      {isClaude(app) && (
+        <Row label={t("connectTargets.row.usable")}>
+          {t(`connectTargets.usable.${app}`)}
+          {otherClaudeFound && (
+            <div className="mt-2">
+              <button type="button" onClick={() => onClaudeApp(other)} className="text-xs text-accent-soft hover:text-fg">
+                {t("connectTargets.switchClaude", { app: t(`connectTargets.app.${otherApp}`) })}
+              </button>
+              <Note>{t(`connectTargets.usable.${otherApp}`)}</Note>
+            </div>
+          )}
+        </Row>
+      )}
 
       {lookup?.kind === "error" && <Row label={t("connectTargets.row.do")}><p role="alert">{t("connectTargets.failure.ipcError", { error: lookup.error })}</p></Row>}
       {plan?.registered === "same" && <Row label={t("connectTargets.row.registered")}>{t("connectTargets.how.already", { app: name })}</Row>}
@@ -117,7 +129,7 @@ export function ConnectChoose({ listRef, lookup, plan, app, target, claudeApp, o
           <div role="alert" className="space-y-1">
             <p>{t(`connectTargets.failure.${failure.why.key}`, failure.why.params)}</p>
             {failure.why.output && <pre className="px-2 py-1 rounded bg-field text-fg2 text-[11px] whitespace-pre-wrap break-all max-h-32 overflow-auto">{failure.why.output}</pre>}
-            {failure.copied && <p>{t("connectTargets.copiedNotice")} {t(`connectTargets.manual.${app}`)}</p>}
+            {failure.copied && <p>{t("connectTargets.copiedNotice")} {t(`connectTargets.manual.${plan?.bundled ? "claudeCodeBundled" : app}`)}</p>}
           </div>
         </Row>
       )}
@@ -127,21 +139,39 @@ export function ConnectChoose({ listRef, lookup, plan, app, target, claudeApp, o
   );
 }
 
-export function ConnectWaiting({ app, appName, how, restart, collab, hasDeck }: { app: AiApp; appName: string; how: Registered; restart: boolean; collab: Collab; hasDeck: boolean }) {
+const askBtn = "px-3 py-1.5 rounded-lg text-xs font-medium";
+const filledBtn = `${askBtn} bg-accent hover:bg-accent-hi text-on-accent`;
+const plainBtn = `${askBtn} border border-edge text-fg2 hover:bg-surface`;
+
+export function ConnectWaiting({ app, appName, how, plan, pendingApprovals, collab, hasDeck }: {
+  app: AiApp; appName: string; how: Registered; plan: AiAppPlan | null; pendingApprovals: number; collab: Collab; hasDeck: boolean;
+}) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState<"idle" | "copied" | "failed">("idle");
+  const [openFailed, setOpenFailed] = useState(false);
   const ask = t(hasDeck ? "aiHub.ask.reviewDeck" : "aiHub.ask.makeDeck");
+  const link = askLink(app, !!plan?.bundled, ask);
+  const restart = !!plan?.restart;
   return (
     <div data-testid="connect-waiting">
       <Row label={t("connectTargets.row.registered")}>
         <p role="status">{(how === "registered" || how === "already") && <span className="text-ok">✓ </span>}{t(`connectTargets.how.${how}`, { app: appName })}</p>
+        {isClaude(app) && <Note>{t("connectTargets.usableAt", { where: t(`connectTargets.usable.${app}`) })}</Note>}
         {how === "copied" && <Note>{t(`connectTargets.manual.${app}`)}</Note>}
       </Row>
       <Row label={t("connectTargets.row.next")}>
-        {t(restart && how !== "already" ? "connectTargets.nextRestart" : "connectTargets.next", { app: appName })}
-        <div className="mt-2 flex items-start gap-3 px-3 py-2.5 rounded-lg bg-field">
-          <span className="flex-1 min-w-0">{ask}</span>
+        <p>{t(restart && how !== "already" ? "connectTargets.nextRestart" : "connectTargets.next", { app: appName })}</p>
+        {restart && <Note>{t(how === "already" ? "connectTargets.restartIfMissing" : "connectTargets.restartNote", { app: appName })}</Note>}
+        {app === "claudeCode" && <Note>{t("connectTargets.newSessionNote")}</Note>}
+        <p className="mt-2 px-3 py-2.5 rounded-lg bg-field text-sm">{ask}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {link && (
+            <button data-testid="connect-open-app" className={filledBtn} onClick={async () => setOpenFailed(!(await openAppLink(link)))}>
+              {t("connectTargets.openWithAsk", { app: appName })}
+            </button>
+          )}
           <button
+            className={link ? plainBtn : filledBtn}
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(ask);
@@ -150,13 +180,18 @@ export function ConnectWaiting({ app, appName, how, restart, collab, hasDeck }: 
                 setCopied("failed");
               }
             }}
-            className="shrink-0 px-2 py-0.5 rounded text-xs text-fg2 hover:bg-edge"
           >
-            {t(copied === "copied" ? "aiHub.copied" : copied === "failed" ? "aiHub.copyFailed" : "aiHub.copy")}
+            {t(copied === "copied" ? "aiHub.copied" : copied === "failed" ? "aiHub.copyFailed" : "connectTargets.copyAsk")}
           </button>
         </div>
+        {link && !openFailed && <Note>{t("connectTargets.openNote")}</Note>}
+        {openFailed && <p role="alert" className="mt-1 text-xs text-warn">{t("connectTargets.openFailed", { app: appName })}</p>}
       </Row>
-      {collab.available && collab.status === "connected" && (
+      <Row label={t("connectTargets.row.approve")}>
+        {pendingApprovals > 0 ? <p role="status">{t("connectTargets.approveNow")}</p> : t("connectTargets.approveLater")}
+        <Note>{t("connectTargets.askAgain", { app: appName })}</Note>
+      </Row>
+      {collab.available && collab.status === "connected" && pendingApprovals === 0 && (
         <Row label={t("connectTargets.row.state")}>
           <span aria-hidden="true" className="inline-block w-2 h-2 mr-1.5 rounded-full bg-warn" />
           {t("connectTargets.waiting", { app: appName })}

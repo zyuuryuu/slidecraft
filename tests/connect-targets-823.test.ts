@@ -100,6 +100,17 @@ describe("#823 選んだ接続先の記憶", () => {
   });
 });
 
+describe("#988 頼む文を入れて AI アプリを開くリンク", () => {
+  it("Claude だけにあり、文は % で符号化する。`claude` コマンドの無い PC ではアプリの Code を開く", async () => {
+    const { askLink } = await import("../src/components/connect-targets");
+    const q = "q=%E7%9B%B4%E3%81%97%E3%81%A6%20%26%20A";
+    expect(askLink("claudeDesktop", false, "直して & A")).toBe(`claude://claude.ai/new?${q}`);
+    expect(askLink("claudeCode", true, "直して & A")).toBe(`claude://code/new?${q}`);
+    expect(askLink("claudeCode", false, "直して & A")).toBe(`claude-cli://open?${q}`);
+    for (const a of ["copilot", "vscode", "cursor"] as const) expect(askLink(a, false, "x")).toBeNull();
+  });
+});
+
 describe("#823 opener の許可リストと app-link の接頭辞が一致する（R8）", () => {
   it("APP_LINK_PREFIXES のどれも capabilities/default.json の opener:allow-open-url に「接頭辞*」で載っている", async () => {
     const { readFileSync } = await import("fs");
