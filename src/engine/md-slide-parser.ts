@@ -10,7 +10,7 @@ import { mermaidToDiagramSpec, diagramSpecToYaml } from "./mermaid-to-diagram";
 import { detectSeparator, splitBySeparator, trimBodyLines, matchSeparator } from "./md-separators";
 import { findTableInLines, extractBodyTables } from "./md-body-table";
 import { figureFields } from "./slide-figures";
-import { createMarkAttacher } from "./figure-marks";
+import { createMarkAttacher, isMarkLine, takeColumnMarks } from "./figure-marks";
 import { isTableRow } from "./md-table";
 import { isTitleNamespace, metaFieldIdx, TITLE_NS, CONTENT_NS, type LayoutRoleLookup } from "./slide-roles";
 import type { ParseNotice } from "./parse-notice";
@@ -102,7 +102,7 @@ function linesToParagraphs(lines: string[], opts?: { cellHeading?: boolean }): P
 }
 
 /** First ```lang … ``` fenced block in a set of lines, or null. */
-function extractFencedBlock(lines: string[]): { lang: string; content: string } | null {
+function extractFencedBlock(lines: string[]): { lang: string; content: string; end: number } | null {
   let start = -1;
   let lang = "";
   for (let i = 0; i < lines.length; i++) {
@@ -113,7 +113,7 @@ function extractFencedBlock(lines: string[]): { lang: string; content: string } 
         lang = t.slice(3).trim().toLowerCase();
       }
     } else if (t.startsWith("```")) {
-      return { lang, content: lines.slice(start + 1, i).join("\n") };
+      return { lang, content: lines.slice(start + 1, i).join("\n"), end: i };
     }
   }
   return null;
@@ -260,7 +260,8 @@ export function parseSlideBlock(
     }
   };
   // #858: `<!-- mark: … -->` lines attach to the body image just above (figure-marks).
-  const marks = createMarkAttacher((reason) => notices?.push({ kind: "mark-dropped", detail: reason }));
+  const markDropped = (reason: string) => notices?.push({ kind: "mark-dropped", detail: reason });
+  const marks = createMarkAttacher(markDropped);
   const tableMarks: TableMarkHolder[] = []; // marks under a body table row, by its bodyLines index
   let cursor = 0;
 
@@ -302,15 +303,16 @@ export function parseSlideBlock(
     // `source:` key inside a column's ```diagram YAML stays YAML).
     const groupContent: string[] = [];
     let groupFence = false;
+    let underImage = false; // the hoisted image is the line above: its marks are lifted with it; a column figure's stay in the column
     let imagePos = -1; // #392 段 2: the column the body image sat in (source order), -1 = before the 1st
     for (const ln of lines.slice(cursor)) {
       if (ln.trim().startsWith("```")) groupFence = !groupFence;
-      if (!groupFence && marks.take(ln.trim())) continue;
-      if (ln.trim()) marks.other();
+      if (!groupFence && isMarkLine(ln.trim()) && (underImage || !groupContent.some((l) => matchSeparator(l)))) { marks.take(ln.trim()); continue; }
+      if (ln.trim()) { marks.other(); underImage = false; }
       const row = groupFence ? null : matchFieldRow(ln.trim());
       if (row) { fieldRows.push(row); continue; }
       const img = matchImageLine(ln.trim());
-      if (img && !image) { if (!img.behind) marks.target(img); image = img; imagePos = groupContent.filter((l) => matchSeparator(l)?.type === separatorType).length - 1; continue; }
+      if (img && !image) { if (!img.behind) marks.target(img); underImage = true; image = img; imagePos = groupContent.filter((l) => matchSeparator(l)?.type === separatorType).length - 1; continue; }
       groupContent.push(ln);
     }
 
@@ -336,18 +338,20 @@ export function parseSlideBlock(
 
     sections.forEach((sectionLines, i) => {
       const colIdx = String(i + 1);
-      const sl = trimBodyLines(sectionLines); // drop the blank lines around each column
+      const raw = trimBodyLines(sectionLines); // drop the blank lines around each column
       // A column may be a FIGURE (a ```diagram / ```mermaid block, or a GFM table, #100) instead
       // of text — bind it to THIS column's idx so the figure coexists beside the other columns.
-      const fig = extractFencedBlock(sl);
-      if (fig && (fig.lang === "diagram" || fig.lang === "mermaid-shapes")) {
-        visuals.push({ f: { kind: "diagram", yaml: fig.content, placeholderIdx: colIdx }, pos: i });
-      } else if (fig && fig.lang === "mermaid") {
-        visuals.push({ f: mermaidToFigure(fig.content, colIdx), pos: i });
+      const block = extractFencedBlock(raw);
+      const fig = block && ["diagram", "mermaid-shapes", "mermaid"].includes(block.lang) ? block : null;
+      const found = fig ? null : findTableInLines(raw);
+      // Marks right under the column's figure go to it (what the serializer writes for a figure beside text).
+      const { lines: sl, marks: own } = takeColumnMarks(raw, fig ? fig.end : found ? found.start + found.consumed - 1 : -1, markDropped);
+      if (fig) {
+        const f: FigureBlock = fig.lang === "mermaid" ? mermaidToFigure(fig.content, colIdx) : { kind: "diagram", yaml: fig.content, placeholderIdx: colIdx };
+        visuals.push({ f: { ...f, ...own }, pos: i });
       } else {
-        const found = findTableInLines(sl);
         if (found) {
-          visuals.push({ f: { kind: "table", rows: found.rows, header: true, placeholderIdx: colIdx }, pos: i });
+          visuals.push({ f: { kind: "table", rows: found.rows, header: true, placeholderIdx: colIdx, ...own }, pos: i });
         } else {
           const paras = linesToParagraphs(sl, { cellHeading: true });
           if (paras.length > 0) placeholders.push({ idx: colIdx, paragraphs: paras });

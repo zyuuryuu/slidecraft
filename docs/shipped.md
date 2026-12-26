@@ -4,6 +4,7 @@
 
 ## 基盤・アーキテクチャ
 
+- **表・赤丸と赤枠・コードをフォームで直す（#989 方針 2・#991 段 2）** — 行・列の足し引きで結合セルと印を同じセルに保つ計算は `src/engine/table-edit.ts`／`table-marks.ts`（印がどのセルを指すかは描画と共有）、セルの書き込みは AI と同じ `setCell`。画面は `slide-form/` の TableSection・TableGrid・MarkList・MarksSection・ImageMarkPad・CodeSection。`<!-- col -->` の列の中の図・表に付いた `mark` も読み取れるようにした（書き出した Markdown を読み戻すと落ちていた）。
 - **フォームに出ていない記法を案内で見せる＋記法とフォームの対応表（#989 方針 1・#991 段 1）** — `src/engine/slide-notations.ts` が SlideIR・図表ブロック・groupKind・指示コメントのすべてを記法に対応づけ（型で網羅）、`tests/form-notation-coverage-989.test.tsx` が全記法でフォームに編集欄か案内が出ることを確かめる。`SlideEditor` は並べるだけにし、種類ごとの部品を `src/components/slide-form/` に分けた。
 - **layout ブロックの文字をフォームで直す（#993・#991 段 5）** — `parseLayoutBlock` が各文字の原文での位置（`texts`）も返し、`src/engine/layout-block-text.ts` がその範囲だけを置き換える（木から原文へ書き戻す処理は無い）。読めない書き方を含むブロックは案内のまま。配置・色・アイコンの変更、カードの追加と削除は対象外。
 - **mermaid 11.17 → 12.3 へ移行（既存デッキの図の配置を変えない）** — mermaid 12 の新しい既定（ELK レイアウト・neo の見た目・ノードの最小幅）を `MERMAID_CONFIG` で 11 の値（`layout:"dagre"`・`look:"classic"`・flowchart と state の `minNodeWidth:0`／`wrappingWidth:200`）に固定し、flowchart・state・class・ER の配置は 11 と同一座標（円・二重円ノードだけ upstream の修正で少し大きくなるのを許容し、snapshot を撮り直し）。MCP の node バンドルは遅延 import される elkjs を同梱せず（`--external:elkjs`）+5.8%、サイズ上限と非同梱をテストで固定。動作要件（WebKit 17.4 相当以上）をインストールガイドに追記。katex の npm audit（low 2 件）が解消、dependabot #624 は閉じた （#642・PR #772・2026-12-15）

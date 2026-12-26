@@ -653,11 +653,49 @@
       "noField": "Text without a field"
     },
     "table": {
-      "size": "header + {{rows}} rows × {{cols}} columns"
+      "size": "header + {{rows}} rows × {{cols}} columns",
+      "cell": "Row {{row}}, column {{col}}",
+      "hint": "Select a cell to add rows or columns, or to mark it in red. Shift-click another cell to select a range.",
+      "row": "Row",
+      "column": "Column",
+      "above": "+ Above",
+      "below": "+ Below",
+      "left": "+ Left",
+      "right": "+ Right",
+      "delete": "Delete",
+      "split": "Unmerge",
+      "refused": {
+        "dashes": "A row cannot be left with only “-” in every cell: it would look the same as the table's divider line.",
+        "header": "The header row cannot be deleted.",
+        "last": "A table needs at least one row under the header and one column."
+      }
     },
     "marks": {
       "label": "Red marks",
-      "count": "{{n}} on: {{on}}"
+      "circle": "Circle",
+      "rect": "Box",
+      "clear": "Remove marks",
+      "delete": "Remove this mark",
+      "shape": "Mark shape",
+      "text": "Mark label",
+      "textPlaceholder": "Label (optional)",
+      "cells": "{{from}} to {{to}}",
+      "cellNamed": "{{cell}} “{{text}}”",
+      "missing": "Its target was not found",
+      "moveHere": "Move to selected cells",
+      "node": "Box to mark",
+      "drag": "Drag to move; drag the bottom-right corner to resize (arrow keys move it, Shift + arrow keys resize it)",
+      "x": "Left",
+      "y": "Top",
+      "w": "Width",
+      "h": "Height"
+    },
+    "code": {
+      "lang": "Language",
+      "langPlaceholder": "e.g. python",
+      "content": "Code",
+      "fence": "A line starting with ``` ends the code block, so this text has not been applied.",
+      "reserved": "“{{lang}}” is reserved for diagrams and cards, so it cannot be used as a language."
     },
     "layoutBlock": {
       "label": "Cards / layout block",
