@@ -180,8 +180,16 @@
   },
   "collab": {
     "notConnected": "未接続",
-    "hostTabCloseBlocked": "このタブは AI と共有中のデッキなので閉じられません（協働を停止すると閉じられます）",
-    "acceptBlocked": "このデッキは AI と共有中なので、提案をまとめて採用できません（協働を停止すると採用できます）"
+    "hostTabCloseBlocked": "このタブは AI と共有中のデッキなので閉じられません（「この資料の共有を終える」を押すと閉じられます）",
+    "acceptBlocked": "このデッキは AI と共有中なので、提案をまとめて採用できません（「この資料の共有を終える」を押すと採用できます）",
+    "sharingEnded": "この資料の共有を終えました。AI の変更はそのまま残っています",
+    "sharingEndedUnused": "使える AI がいなくなったので、この資料の共有を終えました。変更はそのまま残っています",
+    "shareFailed": "AI に渡せませんでした（{{reason}}）",
+    "endSharingFailed": "共有を終えられませんでした（{{reason}}）",
+    "nothingToShare": "スライドがありません",
+    "stillEditing": "編集が続いているため、もう一度押してください",
+    "requestGone": "AI の依頼は時間切れになっていました。もう一度 AI に頼むか、「AI に共有」を使ってください",
+    "shareText": "SlideCraft の資料『{{title}}』を使ってください。共有コード: {{code}}"
   },
   "connectTargets": {
     "title": "AI アプリとつなぐ",
@@ -331,7 +339,7 @@
     "grantsEmpty": "まだありません。AI アプリが初めてつながるときに許可を求めます。",
     "grantsMenu": "許可したアプリ",
     "grantsClose": "閉じる",
-    "revokeNote": "取り消すと、そのアプリが次に使うときに、もう一度許可を確認します。",
+    "revokeNote": "アプリを取り消すと、次に使うときにもう一度許可を確認します。資料だけを取り消すと、そのアプリのその会話は、その資料を使えなくなります。",
     "grantSessionOnly": "このセッションのみ",
     "revoke": "取り消し",
     "statusCollaborating": "協働中",
@@ -340,9 +348,12 @@
     "statusSeparator": " · ",
     "pendingCount": "承認待ち {{count}} 件",
     "setupSummary": "接続の設定",
-    "lockedNotice": "協働中のため、AI と共有しているこのデッキでは、スライドの追加・削除・複製・並べ替え、テンプレート、AI の一括編集と提案の採用、このタブを閉じることは止まっています（停止まで続きます）。原稿入力と開くは新しいタブで使えます。",
+    "lockedNotice": "このデッキは AI と共有中です。スライドの追加・削除・複製・並べ替え、テンプレート、AI の一括編集と提案の採用、このタブを閉じることは止まっています（この資料の共有を終えるまで続きます）。原稿入力と開くは新しいタブで使えます。",
     "handshakeLabel": "handshake: {{path}}",
-    "moreLabel": "接続の操作"
+    "moreLabel": "接続の操作",
+    "endSharingButton": "この資料の共有を終える",
+    "documentPermission": "『{{title}}』（最後に使った時刻 {{time}}）",
+    "revokeDocument": "『{{title}}』の許可を取り消す"
   },
   "controller": {
     "untitledDoc": "無題",
@@ -990,7 +1001,7 @@
   },
   "collabApproval": {
     "title": "AI クライアントの接続",
-    "body": "〈{{name}}〉（{{version}}）が SlideCraft への接続を求めています。許可すると、この AI は GUI と同じ deck を読み書きできます。",
+    "body": "〈{{name}}〉（{{version}}）が SlideCraft への接続を求めています。許可すると、この AI は新しい資料を作れます。開いている資料は、使ってよいものを選んで渡すまで見えません。",
     "fingerprintAdapter": "クライアント ID の指紋: {{fp}}",
     "fingerprintSession": "セッション ID の指紋: {{fp}}（HTTP 直結・つなぎ直すたびに確認します）",
     "hint": "心当たりが無ければ拒否してください。閉じた場合も拒否になります。",
@@ -1001,7 +1012,8 @@
     "closeIsDeny": "閉じる（拒否）",
     "bandWaiting": "AI クライアントが接続の許可を待っています（{{count}} 件）。",
     "kindName": "接続の許可待ち",
-    "grantsUnsaved": "許可を OS の資格情報ストアに保存できませんでした。次回の起動では、もう一度許可を求めます。"
+    "grantsUnsaved": "許可を OS の資格情報ストアに保存できませんでした。次回の起動では、もう一度許可を求めます。",
+    "withDoc": "開いている『{{title}}』も使えるようにする"
   },
   "aiHub": {
     "title": "AI",
@@ -1033,6 +1045,7 @@
       "changedLater": "後から変更されたスライドがあるため、戻しませんでした",
       "other": "戻せませんでした（{{reason}}）"
     },
+    "asksAndShareTitle": "頼み方と、ほかの会話への共有",
     "asksTitle": "AI アプリでの頼み方",
     "ask": {
       "makeDeck": "SlideCraft で、CRM 移行の進捗報告を 10 枚くらいで作って。先に章立てを見せて",
@@ -1045,8 +1058,7 @@
     "copyFailed": "コピーできません",
     "focus": {
       "one": "AI アプリには「{{num}} 枚目を選んでいる」と伝わっています",
-      "many": "AI アプリには「{{num}} 枚目を中心に {{count}} 枚を選んでいる」と伝わっています",
-      "local": "この資料はまだ AI アプリと共有していません。AI アプリから話しかけると、開いている資料が共有されます"
+      "many": "AI アプリには「{{num}} 枚目を中心に {{count}} 枚を選んでいる」と伝わっています"
     },
     "memosTitle": "依頼メモ（未完了 {{count}} 件）",
     "memoPlaceholder": "{{num}} 枚目への AI 宛てのメモ（例: ここを図にしたい）",
@@ -1069,5 +1081,27 @@
     "openHint": "PowerPoint（テンプレートとして使う）か SlideCraft のプロジェクト",
     "sample": "サンプルを見る",
     "docs": "ドキュメントを見る"
+  },
+  "docRequest": {
+    "title": "AI が資料を使おうとしています",
+    "body": "〈{{name}}〉（{{version}}）が、SlideCraft で開いている資料を使いたいと言っています。",
+    "reasonLabel": "AI が書いた理由",
+    "pick": "渡す資料",
+    "theDoc": "渡す資料: 『{{title}}』",
+    "none": "渡せる資料が開いていません。",
+    "hint": "許可すると、この AI はこの資料を読み書きできます。ほかの資料は見えません。閉じた場合は渡しません。",
+    "allow": "許可",
+    "deny": "渡さない",
+    "closeIsDeny": "閉じる（渡さない）"
+  },
+  "shareAi": {
+    "title": "この資料と AI",
+    "notShared": "共有していません。AI はこの資料を読み書きできません。",
+    "waiting": "AI が使い始めるのを待っています。",
+    "usedBy": "使える AI: {{names}}",
+    "share": "AI に共有",
+    "shareAgain": "別の会話にも共有",
+    "copy": "文をコピー",
+    "ticketNote": "この文を AI アプリに送ると、この資料を使えるようになります。10 分以内に 1 回だけ使えます。機密の資料を渡す会話では、AI アプリの側で Web などの道具を切ってください。"
   }
 }

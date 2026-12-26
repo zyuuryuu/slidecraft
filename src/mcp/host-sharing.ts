@@ -35,6 +35,8 @@ export interface SharingPort {
   decide(requestId: string, docId: string | null): boolean;
   createCode(docId: string): { code: string; expiresAt: number };
   revoke(permissionId: string): boolean;
+  /** Can anyone still reach the document (a permission, or a code / answer not picked up yet)? */
+  inUse(docId: string): boolean;
   /** #727 dialog 「開いている『…』も使えるようにする」: called BEFORE the app itself is allowed. */
   preGrant(approvalRequestId: string, docId: string): void;
 }
@@ -99,6 +101,9 @@ export class HostSharing implements SharingPort {
   }
   revoke(permissionId: string): boolean {
     return this.access.revoke(permissionId);
+  }
+  inUse(docId: string): boolean {
+    return this.view().documents.some((d) => d.docId === docId && (d.permissions.length > 0 || d.reserved > 0));
   }
   preGrant(approvalRequestId: string, docId: string): void {
     this.registry.get(docId);

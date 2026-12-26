@@ -4,8 +4,9 @@
  * back for this launch. It connects a gui-role CollabProjection over the Tauri plugin-http fetch and mirrors the
  * host's truth into the active deck via setDeck(next,'commit') on every change, plus an approval channel
  * (collab-approvals.ts): waiting AI clients → the dialog; allowed pairs → the keychain (client-grants-store.ts).
- * The GUI's deck + templates are SEEDED (collab-seed.ts) when an ALLOWED AI makes its first call (aiActive) —
- * that is also when `aiActive` turns on and App locks structural edits (collab-lock.ts).
+ * The GUI's templates are loaded (collab-seed.ts) when an ALLOWED AI makes its first call (aiActive). A document
+ * reaches the host only when the human shares it (openOnHost), and comes back when sharing ends (endSharingDoc) — by the
+ * human, or by itself once nobody can use it any more (ADR-0047 D2/D5).
  *
  * Desktop-only: collaboration needs the spawned sidecar, so `available` is false in a plain browser.
  */
@@ -16,7 +17,9 @@ import { CollabProjection, type CollabStatus, type DocSummary, type FollowTarget
 import { CollabApprovals, type ApprovalSnapshot } from "../ipc/collab-approvals";
 import { loadClientGrants, addClientGrant, markClientGrantsClaimed, removeClientGrant, UnclaimedPairs } from "../ipc/client-grants-store";
 import type { Decision, GrantView } from "../mcp/host-approval";
-import { seedHost } from "./collab-seed";
+import { seedTemplates } from "./collab-seed";
+import { putOnHost, readShared, takeBack, unusedDocs } from "./collab-sharing";
+import type { SharedContent } from "./useDocumentStore";
 import { releaseCollab } from "./collab-release";
 import { collabGrantsRead } from "./collab-panel-view";
 import type { DeckIR } from "../engine/slide-schema";
@@ -37,26 +40,24 @@ async function tauriHttpFetch(): Promise<typeof fetch> {
   return mod.fetch as unknown as typeof fetch;
 }
 
+/** 停止 waits at most this long for the host to hand the shared documents back. */
+const STOP_WAIT_MS = 4000;
+
 export interface UseCollabArgs {
-  /** Apply a host deck into the active document. App wires this to setDeck(deck, isInitial ?
-   *  'silent' : 'commit') — a freshly-adopted/seeded doc replaces the view WITHOUT an undo step;
-   *  subsequent AI edits are undoable. */
+  /** The host's deck → the tab that shows this doc. `isInitial` = the first pull after switching to it (replace the view
+   *  WITHOUT an undo step); subsequent AI edits are undoable. */
   applyDeck: (deck: DeckIR | null, isInitial: boolean, docId: string) => void;
-  /** The current local deck + its template — seeded (as exact .scft bytes) to the host on
-   *  開始 so an AI has something to edit, without a lossy markdown round-trip. */
-  deck: DeckIR | null;
-  templateData: TemplateData | null;
-  templateName: string;
   /** The master registry (useMasterRegistry) — uploaded to the host on 開始 (register_templates) so a
    *  connecting AI can list_templates / use_template. The bytes stay host-side; the AI selects by id. */
   masters: MasterEntry[];
   getMasterBytes: (id: string) => Promise<Uint8Array>;
-  /** The SEEDED doc's host id (from open_project). App links the tab that was active on 開始 to it, so
-   *  switching back to that tab re-targets the projection at the seed. */
-  onSeedDoc?: (docId: string) => void;
-  /** A NEW host doc appeared (the AI ran new_project). App opens it as a BACKGROUND tab — mode (b):
-   *  a tab shows up but the view doesn't switch. `dataBase64` is the full .scft (deck+template). */
-  onNewHostDoc?: (docId: string, title: string, dataBase64: string) => void;
+  /** The AI made a doc (new_project) → a BACKGROUND tab, or the tab in front when that one is empty (#1034). */
+  onNewHostDoc?: (docId: string, title: string, content: SharedContent) => void;
+  /** #1012: a doc is no longer shared → its tab becomes a local document. `content` = the final content (absent: the host is
+   *  gone, the tab keeps what it shows). No docId = every doc. `unused` = it ended by itself. */
+  onHostDocEnded?: (docId?: string, content?: SharedContent, unused?: boolean) => void;
+  /** Send what the human has typed but not sent yet — called before a document is taken back. */
+  flushEdits?: () => Promise<void>;
   /** #407: an AI edit's changed slides, after its deck was applied (useFollowAi jumps + flashes). */
   onFollow?: (f: FollowTarget) => void;
   /** #616: the host replaced a doc's template (AI augment/adjust_template) → set it on the tab mirroring that
@@ -64,15 +65,13 @@ export interface UseCollabArgs {
   applyHostTemplate?: (hostDocId: string, template: TemplateData, templateName: string) => void;
 }
 
-export function useCollab({ applyDeck, deck, templateData, templateName, masters, getMasterBytes, onSeedDoc, onNewHostDoc, onFollow, applyHostTemplate }: UseCollabArgs) {
+export function useCollab(args: UseCollabArgs) {
   const available = runningInTauri();
   const [status, setStatus] = useState<CollabStatus>("idle");
   const [info, setInfo] = useState<CollabInfo | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
   // #727: an allowed AI has started calling (= collaborating; App's edit lock) + the approval snapshot.
   const [aiActive, setAiActive] = useState(false);
-  // #774: the seed is being loaded (aiActive on, its host doc not yet linked to a tab) — App keeps the active tab locked.
-  const [seedPending, setSeedPending] = useState(false);
   const [approvals, setApprovals] = useState<ApprovalSnapshot | undefined>(undefined);
   // #689 (review a): the allowed clients as known AFTER the keychain grants were handed to the host — undefined until
   // then (the channel's first snapshot comes before loadGrants, with grants [] — not "none allowed"). Kept across
@@ -82,38 +81,39 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
   const chanRef = useRef<CollabApprovals | null>(null);
   const unclaimedRef = useRef(new UnclaimedPairs());
 
-  // Refs so start/stop keep a stable identity yet always read the latest deck / template / apply fn.
   const projRef = useRef<CollabProjection | null>(null);
-  const deckRef = useRef(deck);
-  const templateRef = useRef(templateData);
-  const nameRef = useRef(templateName);
-  const applyRef = useRef(applyDeck);
-  const mastersRef = useRef(masters);
-  const getBytesRef = useRef(getMasterBytes);
-  const onSeedDocRef = useRef(onSeedDoc);
-  const onNewHostDocRef = useRef(onNewHostDoc);
-  const onFollowRef = useRef(onFollow);
-  const applyTemplateRef = useRef(applyHostTemplate);
-  // Collab multi-doc bookkeeping: which host docs we've already surfaced as tabs, the seeded doc, and
-  // whether the seed is resolved (until then we don't classify docs — avoids a duplicate seed tab).
-  const knownDocsRef = useRef<Set<string>>(new Set());
-  const seedDocIdRef = useRef<string | undefined>(undefined);
-  const seedReadyRef = useRef(false);
+  // A ref so start/stop keep a stable identity yet always read the latest arguments.
+  const argsRef = useRef(args);
+  // The host's docs that have (or are getting) a tab → the promise that settles once the tab is there.
+  const tabsRef = useRef<Map<string, Promise<void>>>(new Map());
+  const puttingRef = useRef(0); // open_project calls of OUR OWN in flight: their docs are not the AI's new ones
+  const usedRef = useRef<Set<string>>(new Set()); // docs an AI could use at some point (collab-sharing.ts unusedDocs)
   const lastFocusRef = useRef<{ docId: string | null; indices: number[] } | null>(null); // #847: re-sent once connected
-  // Sync the latest values into the refs from an EFFECT (not during render → satisfies
-  // react-hooks/refs). start()/seed/onDeck all run after commit, so an effect is timely enough.
-  useEffect(() => {
-    deckRef.current = deck;
-    templateRef.current = templateData;
-    nameRef.current = templateName;
-    applyRef.current = applyDeck;
-    mastersRef.current = masters;
-    getBytesRef.current = getMasterBytes;
-    onSeedDocRef.current = onSeedDoc;
-    onNewHostDocRef.current = onNewHostDoc;
-    onFollowRef.current = onFollow;
-    applyTemplateRef.current = applyHostTemplate;
-  });
+  // Synced from an EFFECT (not during render → satisfies react-hooks/refs); start/onDeck all run after commit.
+  useEffect(() => { argsRef.current = args; });
+
+  /** Nothing is on the host any more (it stopped or failed) → every shared tab goes on as a local document. */
+  const forgetHost = useCallback(() => {
+    tabsRef.current.clear();
+    usedRef.current.clear();
+    argsRef.current.onHostDocEnded?.();
+    setApprovals(undefined); // no channel to answer through → no stale dialog / band
+    setAiActive(false);
+  }, []);
+
+  /** Take a document back with its final content (its tab is unlocked by onHostDocEnded). Throws with the host's reason —
+   *  then it is still shared. `ifUnused`: only when nobody can use it; the host decides. */
+  const endSharingDoc = useCallback(async (docId: string, ifUnused = false): Promise<void> => {
+    const proj = projRef.current;
+    if (!proj) throw new Error(i18n.t("collab.notConnected"));
+    await tabsRef.current.get(docId); // an AI may give its new deck back before the tab is even there
+    await argsRef.current.flushEdits?.();
+    const content = await takeBack((n, a) => proj.callTool(n, a), docId, ifUnused);
+    if (!content) return;
+    tabsRef.current.delete(docId);
+    usedRef.current.delete(docId);
+    argsRef.current.onHostDocEnded?.(docId, content, ifUnused);
+  }, []);
 
   const start = useCallback(async () => {
     if (!available || projRef.current) return;
@@ -129,10 +129,10 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
         guiToken: ci.guiToken,
         fetch,
         // pollMs defaults on → the reliable floor if the SSE push stream doesn't deliver over plugin-http.
-        onDeck: (p) => applyRef.current(p.deck, p.isInitial, p.docId),
-        onFollow: (f) => onFollowRef.current?.(f),
+        onDeck: (p) => argsRef.current.applyDeck(p.deck, p.isInitial, p.docId),
+        onFollow: (f) => argsRef.current.onFollow?.(f),
         // #616: an AI template swap (augment/adjust_template) → that host doc's tab gets the new template.
-        onTemplate: (t) => applyTemplateRef.current?.(t.docId, t.template, t.templateName),
+        onTemplate: (t) => argsRef.current.applyHostTemplate?.(t.docId, t.template, t.templateName),
         onStatus: (s, detail) => {
           setStatus(s);
           if (s === "error") {
@@ -141,29 +141,27 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
             // The projection tore itself down → release the approval channel WITH it, so 再開 starts clean
             // (start() checks projRef only; an orphaned channel would keep polling the host).
             void releaseCollab(projRef, chanRef);
-            setApprovals(undefined); // no channel to answer through → no stale dialog / band
-            setAiActive(false);
-            setSeedPending(false);
+            forgetHost();
           }
         },
         onDocs: (docs: DocSummary[]) => {
-          // Surface AI-created docs as tabs (mode b: background — no view switch). Wait until the
-          // seed is resolved so the seeded doc isn't mistaken for a new one. Mark known BEFORE the
-          // async save_project so a burst of onDocs doesn't open the same doc twice.
-          if (!seedReadyRef.current) return;
+          // Surface AI-created docs as tabs. While the GUI itself is putting one up, a new doc may be that one → the next
+          // list (poll) picks the rest up. Registered BEFORE the async read, so a burst of lists opens one tab.
+          if (puttingRef.current > 0) return;
           for (const d of docs) {
-            if (d.docId === seedDocIdRef.current || knownDocsRef.current.has(d.docId)) continue;
-            knownDocsRef.current.add(d.docId);
-            projRef.current
-              ?.callTool<{ dataBase64: string }>("save_project", { docId: d.docId })
-              .then((r) => onNewHostDocRef.current?.(d.docId, d.title, r.dataBase64))
-              .catch(() => {
-                /* best-effort: the doc still exists host-side; a later reconnect can pick it up */
-              });
+            if (tabsRef.current.has(d.docId)) continue;
+            usedRef.current.add(d.docId); // its maker had a permission from the start
+            const opened = proj
+              .callTool<{ dataBase64: string }>("save_project", { docId: d.docId })
+              .then((r) => readShared(r.dataBase64))
+              .then((c) => argsRef.current.onNewHostDoc?.(d.docId, d.title, c))
+              .catch(() => {}); // the host is gone, or the doc cannot be read here: it stays on the host for its AI
+            tabsRef.current.set(d.docId, opened);
           }
         },
       });
       projRef.current = proj;
+      proj.setTargetDoc(null); // no tab shows a host doc yet, and none may adopt one by itself (#1034)
       await proj.start();
       // The initial reconcile can fail WITHOUT throwing (onStatus "error" already released everything) → stop here,
       // or the channel below would be orphaned (projRef is empty, so nothing would ever stop it).
@@ -180,22 +178,15 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
           const fetched = unclaimedRef.current.settle(v.grants); // #1007: from now on only a proof passes for these
           if (fetched.length) void markClientGrantsClaimed(fetched).catch(() => {});
           if (grantsLoadedRef.current) setGrants(v.grants);
+          for (const id of v.sharing ? unusedDocs(usedRef.current, v.sharing) : []) {
+            usedRef.current.delete(id); // once; a failure puts it back for the next view
+            void endSharingDoc(id, true).catch(() => usedRef.current.add(id));
+          }
         },
         onAiActive: () => {
           setAiActive(true);
-          setSeedPending(true);
-          void (async () => {
-            const r = await seedHost({ callTool: (n, a) => proj.callTool(n, a), masters: mastersRef.current, getMasterBytes: getBytesRef.current, deck: deckRef.current, template: templateRef.current, templateName: nameRef.current });
-            // Link the tab that was active when the AI arrived to the seed's host doc, so switching back to it
-            // re-targets the projection here (rather than stranding it on an AI doc).
-            if (r.docId) {
-              seedDocIdRef.current = r.docId;
-              onSeedDocRef.current?.(r.docId);
-            } else if (r.error) proj.setTargetDoc(null); // the tab in front is not on the host → no AI deck may land in it
-            seedReadyRef.current = true; // seed resolved (or none) → onDocs may now surface AI docs as tabs
-            setSeedPending(false);
-            await chan.reportSeed(r.error ? "failed" : "done", r.error).catch(() => {});
-          })();
+          const { masters, getMasterBytes } = argsRef.current;
+          void seedTemplates({ callTool: (n, a) => proj.callTool(n, a), masters, getMasterBytes }).then(() => chan.reportSeed("done")).catch(() => {});
         },
       });
       chanRef.current = chan;
@@ -220,14 +211,37 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
       setError(e instanceof Error ? e.message : String(e));
       grantsLoadedRef.current = false;
       await releaseCollab(projRef, chanRef);
-      setApprovals(undefined);
-      setAiActive(false);
-      setSeedPending(false);
+      forgetHost();
     }
-  }, [available]);
+  }, [available, endSharingDoc, forgetHost]);
+
+  /** Put a document on the host for sharing; returns its docId there. Throws with the host's reason. `keep` (sync, right
+   *  after) says whether the tab still holds that content; false = it is dropped again and undefined is returned. */
+  const openOnHost = useCallback(async (doc: SharedContent, keep: () => boolean): Promise<string | undefined> => {
+    const proj = projRef.current;
+    if (!proj) throw new Error(i18n.t("collab.notConnected"));
+    puttingRef.current += 1;
+    try {
+      const docId = await putOnHost((n, a) => proj.callTool(n, a), doc);
+      if (!keep()) {
+        await takeBack((n, a) => proj.callTool(n, a), docId);
+        return undefined;
+      }
+      tabsRef.current.set(docId, Promise.resolve()); // it has a tab already
+      proj.holdsShared(docId);
+      return docId;
+    } finally {
+      puttingRef.current -= 1;
+    }
+  }, []);
+  const isOnHost = useCallback((docId: string): boolean => tabsRef.current.has(docId), []);
 
   const stop = useCallback(async () => {
     grantsLoadedRef.current = false; // a later 再開 re-loads them; until then the last known grants stay
+    // Take every document back first: a tab in the background may not show the AI's latest changes yet. Bounded, so a host
+    // that no longer answers cannot hold 停止 up.
+    const all = Promise.all([...tabsRef.current.keys()].map((id) => endSharingDoc(id).catch(() => {})));
+    await Promise.race([all, new Promise((r) => setTimeout(r, STOP_WAIT_MS))]);
     await releaseCollab(projRef, chanRef);
     try {
       const { invoke } = await import("@tauri-apps/api/core");
@@ -237,18 +251,13 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
     }
     setStatus("idle");
     setInfo(undefined);
-    setAiActive(false);
-    setSeedPending(false);
-    setApprovals(undefined);
-    knownDocsRef.current.clear();
-    seedDocIdRef.current = undefined;
-    seedReadyRef.current = false;
-  }, []);
+    forgetHost();
+  }, [endSharingDoc, forgetHost]);
 
   // P2.5 round-trip: per-slide human edits + Undo/Redo go through the projection to the host (the
   // single truth). Stable identities (projRef is read at call time); no-op shape when disconnected.
   const sendSlideMarkdown = useCallback(
-    (index: number, markdown: string) => projRef.current?.sendSlideMarkdown(index, markdown) ?? Promise.resolve({ ok: false as const, message: i18n.t("collab.notConnected") }),
+    (index: number, markdown: string, hostDocId?: string) => projRef.current?.sendSlideMarkdown(index, markdown, hostDocId) ?? Promise.resolve({ ok: false as const, message: i18n.t("collab.notConnected") }),
     [],
   );
   const serverUndo = useCallback(() => projRef.current?.serverUndo() ?? Promise.resolve({ ok: false as const, reason: i18n.t("collab.notConnected") }), []);
@@ -273,13 +282,16 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
   // #727 (D3): answer a waiting client. An allowed stdio adapter's grant goes to the keychain (a failure is told:
   // that client is simply asked again next launch). Revoke = the host voids the secret + the keychain forgets it.
   const [grantsUnsaved, setGrantsUnsaved] = useState(false);
-  const decide = useCallback(async (requestId: string, decision: Decision) => {
-    const grant = await chanRef.current?.decide(requestId, decision).catch(() => undefined);
+  const decide = useCallback(async (requestId: string, decision: Decision, docId?: string) => {
+    const grant = await chanRef.current?.decide(requestId, decision, docId).catch(() => undefined);
     if (!grant) return;
     await addClientGrant(grant).then(() => setGrantsUnsaved(false), () => setGrantsUnsaved(true));
     unclaimedRef.current.watch([grant]); // after the save, or a mark made meanwhile would be overwritten
     await chanRef.current?.refresh().catch(() => {}); // the app may have fetched its secret already
   }, []);
+  /** An AI asked for a document: which one (its host docId), or null = no. False = nobody waits for the answer any more. */
+  const decideDocument = useCallback(async (requestId: string, docId: string | null) => (await chanRef.current?.decideDocument(requestId, docId)) ?? false, []);
+  const revokeDocument = useCallback(async (permissionId: string) => chanRef.current?.revokeDocument(permissionId).catch(() => {}), []);
   const dismissGrantsUnsaved = useCallback(() => setGrantsUnsaved(false), []);
   const revoke = useCallback(async (key: string) => {
     const chan = chanRef.current;
@@ -312,7 +324,6 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
     start,
     stop,
     aiActive,
-    seedPending,
     approvals,
     grants,
     grantsRead: collabGrantsRead({ status, grants }),
@@ -326,5 +337,10 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
     setActiveHostDoc,
     reportFocus,
     callHost,
+    openOnHost,
+    isOnHost,
+    endSharingDoc,
+    decideDocument,
+    revokeDocument,
   };
 }

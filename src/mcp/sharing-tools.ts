@@ -56,14 +56,18 @@ export function registerSharingTools(tool: McpServer["registerTool"], host: Shar
   );
   tool(
     "end_document_sharing",
-    { description: "（GUI 専用）この資料の AI との共有を終える。最後の内容（.scft）を返して host から外す", inputSchema: { docId: z.string() } },
-    ({ docId }) =>
+    {
+      description: "（GUI 専用）共有を終え、最後の内容（.scft）を返す。ifUnused＝使える AI がいないときだけ",
+      inputSchema: { docId: z.string(), ifUnused: z.boolean().optional() },
+    },
+    ({ docId, ifUnused }) =>
       run(async () => {
         for (;;) {
           const entry = host.registry.get(docId);
           const rev = entry.rev;
           const bytes = await saveProjectBytes(entry.session, false);
           if (entry.rev !== rev) continue; // an edit landed while the file was built → build it again
+          if (ifUnused && port().inUse(docId)) return { ok: false as const, reason: "in-use" }; // shared again meanwhile
           host.registry.remove(docId);
           host.notifyClosed?.(docId);
           return { ok: true as const, docId, rev, dataBase64: Buffer.from(bytes).toString("base64") };

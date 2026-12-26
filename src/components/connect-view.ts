@@ -39,6 +39,16 @@ export function planFor(lookup: AiAppsLookup | null, app: AiApp): AiAppPlan | nu
   return lookup?.kind === "resolved" ? (planOf(lookup.plans, app) ?? null) : null;
 }
 
+/** 「AI に共有」で開くアプリ: 前につないだ接続先。Claude は、許可したアプリの名前（MCP の clientInfo.name。Claude Code＝
+ *  claude-code・Claude Desktop のチャット＝claude-ai）が片方だけならそちら、分からなければ登録の様子から選ぶ。 */
+export function shareApp(lookup: AiAppsLookup | null, target: ConnectTarget, appNames: readonly string[]): { app: AiApp; bundled: boolean } {
+  const plans = lookup?.kind === "resolved" ? lookup.plans : [];
+  const code = appNames.includes("claude-code");
+  const desktop = appNames.includes("claude-ai");
+  const app = appOf(target, code !== desktop ? (code ? "code" : "desktop") : defaultClaudeApp(plans));
+  return { app, bundled: !!planOf(plans, app)?.bundled };
+}
+
 /** つなぐまでの 3 つの手順（#988）。 */
 export type ConnectStep = "register" | "ask" | "approve";
 export const CONNECT_STEPS: readonly ConnectStep[] = ["register", "ask", "approve"];

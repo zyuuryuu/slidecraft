@@ -156,9 +156,10 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
     run(async () => {
       const s = S.createSession(scopeRoot);
       const res = await load(s);
-      // Tab name: the template name if known (open_project / use_template), else derive from the deck's
-      // first-slide heading (an AI's new_project brings no template name → was always "Untitled"), else fall back.
-      const entry = host.registry.create(s, s.meta.templateName || deckTitle(s.deck) || "Untitled", true); // AI-created = shared
+      // Title: the deck's first-slide heading — what both the human and the AI recognise it by (ADR-0047 D9). A deck just
+      // made from a template (use_template) holds only sample text → the template's name.
+      const names = [deckTitle(s.deck), s.meta.templateName];
+      const entry = host.registry.create(s, (tool === "use_template" ? names.reverse() : names).find(Boolean) || "Untitled", true); // AI-created = shared
       if (host.solo) {
         for (const d of host.registry.list()) if (d.docId !== entry.docId) host.registry.remove(d.docId);
       }

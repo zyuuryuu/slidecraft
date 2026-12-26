@@ -2,16 +2,13 @@
 /**
  * collab-other-decks-774.test.tsx — #774（裁定 A）: 協働中に止めるのは「ホストの doc（AI と共有しているデッキ）」だけ。
  *
- *  1. 編集ロックはタブごと。協働中（collabEditLocked）でも、ホストの doc を映していないタブ（hostDocId なし）は
- *     ロックしない。ホストへ載せている途中（seed 中）は、どのタブが載るか決まっていないので今のタブをロックする。
- *  2. 📝 原稿入力: ホストの doc のタブでは、そのデッキを書き換えず、新しいタブを開いてそこで原稿入力に入る。
- *     新しいタブはロックされないので 確定 まで進められ、ホストの doc は変わらない（#689 の受け入れ基準の残り）。
- *  3. タブを閉じる: ホストの doc でないタブは閉じられる。ホストの doc のタブは閉じず、理由を告げる（無言の no-op をやめる）。
- *  4. タブが替わったら、射影（ホストの deck を GUI に映す仕組み）の向き先も替える。新しく開いたローカルのタブ
- *     （開く・原稿入力）に、ホストの deck が上書きされない。
- *  5. 射影が最初にホストの doc を今のタブへ取り込んだら（GUI に deck が無いまま AI が作った doc）、そのタブを
- *     その doc に結びつける（結びつけないとロックが外れ、ホストを通らない書き換えになる）。
- * ADR-0033（ホストの doc への変更はすべてホスト経由）・ADR-0040（ロックは停止まで解けない）は変えない。
+ *  1. 編集ロックはタブごと。AI と共有している資料のタブ（hostDocId あり）だけをロックする（ADR-0047 D5）。
+ *  2. 📝 原稿入力: 共有中のタブでは、そのデッキを書き換えず、新しいタブを開いてそこで原稿入力に入る。
+ *     新しいタブはロックされないので 確定 まで進められ、共有中の資料は変わらない（#689 の受け入れ基準の残り）。
+ *  3. タブを閉じる: 共有していないタブは閉じられる。共有中のタブは閉じず、理由を告げる（無言の no-op をやめる）。
+ *  4. タブが替わったら・共有を始めた／終えたら、射影（ホストの deck を GUI に映す仕組み）の向き先も替える。
+ *     ローカルのタブに、ホストの deck が上書きされない。
+ * 本物のホストとの通しは tests/collab-docs-live.test.tsx。ADR-0033（ホストの doc への変更はすべてホスト経由）は変えない。
  */
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { act, useEffect } from "react";
@@ -41,28 +38,20 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 
-describe("#774 1. 編集ロックはタブごと（ホストの doc だけ）", () => {
-  const host = makeDoc({ hostDocId: "h1" });
-  const local = makeDoc({});
-  it("協働中: ホストの doc のタブはロック・ローカルのタブはロックしない", () => {
-    expect(docLocked({ collaborating: true, seedPending: false }, host, true)).toBe(true);
-    expect(docLocked({ collaborating: true, seedPending: false }, local, true)).toBe(false);
-  });
-  it("協働中でなければどのタブもロックしない（ADR-0040 D1: ホストが動いているだけでは止めない）", () => {
-    expect(docLocked({ collaborating: false, seedPending: false }, host, true)).toBe(false);
-  });
-  it("seed 中は今のタブをロックする（載せ終わるまでどのタブがホストの doc になるか決まらない）", () => {
-    expect(docLocked({ collaborating: true, seedPending: true }, local, true)).toBe(true);
-    expect(docLocked({ collaborating: true, seedPending: true }, local, false)).toBe(false); // 裏のタブは載らない
+describe("#774 1. 編集ロックはタブごと（共有中の資料だけ）", () => {
+  it("共有中のタブはロック・ローカルのタブはロックしない", () => {
+    expect(docLocked(makeDoc({ hostDocId: "h1" }))).toBe(true);
+    expect(docLocked(makeDoc({}))).toBe(false);
+    expect(docLocked(undefined)).toBe(false);
   });
 });
 
-// ── 2〜5 は useCollabTabs（App の配線）を偽の collab で動かす ──
+// ── 3〜4 は useCollabTabs（App の配線）を偽の collab で動かす ──
+const SELECTED = new Set([0]);
 interface Probe { tabs: CollabTabs | null }
-function TabsHarness(p: { docs: DocState[]; activeId: string; collaborating: boolean; seedPending?: boolean;
-  closeDoc: (id: string) => void; linkHostDoc: (id: string, h: string) => void; setActiveHostDoc: (h: string | null) => void;
+function TabsHarness(p: { docs: DocState[]; activeId: string; closeDoc: (id: string) => void; setActiveHostDoc: (h: string | null) => void;
   notify: (m: string) => void; onTabs: (t: CollabTabs) => void }) {
-  const tabs = useCollabTabs({ ...p, seedPending: p.seedPending ?? false });
+  const tabs = useCollabTabs({ ...p, activeSlide: 0, selected: SELECTED, reportFocus: noop });
   const { onTabs } = p;
   useEffect(() => onTabs(tabs));
   return null;
@@ -74,24 +63,17 @@ describe("#774 3. タブを閉じる", () => {
   it("協働中: ローカルのタブは閉じる・ホストの doc のタブは閉じずに理由を告げる", async () => {
     const closeDoc = vi.fn(), notify = vi.fn();
     const probe: Probe = { tabs: null };
-    await mount(<TabsHarness docs={[host, local]} activeId="A" collaborating closeDoc={closeDoc} linkHostDoc={noop} setActiveHostDoc={noop} notify={notify} onTabs={(t) => { probe.tabs = t; }} />);
+    await mount(<TabsHarness docs={[host, local]} activeId="A" closeDoc={closeDoc} setActiveHostDoc={noop} notify={notify} onTabs={(t) => { probe.tabs = t; }} />);
     act(() => probe.tabs!.handleCloseDoc("B"));
     expect(closeDoc).toHaveBeenCalledWith("B");
     act(() => probe.tabs!.handleCloseDoc("A"));
     expect(closeDoc).toHaveBeenCalledTimes(1);
     expect(notify).toHaveBeenCalledWith(ja.collab.hostTabCloseBlocked);
   });
-  it("協働中でなければホストの doc のタブも閉じる", async () => {
-    const closeDoc = vi.fn();
-    const probe: Probe = { tabs: null };
-    await mount(<TabsHarness docs={[host, local]} activeId="A" collaborating={false} closeDoc={closeDoc} linkHostDoc={noop} setActiveHostDoc={noop} notify={noop} onTabs={(t) => { probe.tabs = t; }} />);
-    act(() => probe.tabs!.handleCloseDoc("A"));
-    expect(closeDoc).toHaveBeenCalledWith("A");
-  });
   it("協働中は、採用を押しても理由を告げる（ホストの doc のタブ）", async () => {
     const notify = vi.fn(), accept = vi.fn();
     const probe: Probe = { tabs: null };
-    await mount(<TabsHarness docs={[host, local]} activeId="A" collaborating closeDoc={noop} linkHostDoc={noop} setActiveHostDoc={noop} notify={notify} onTabs={(t) => { probe.tabs = t; }} />);
+    await mount(<TabsHarness docs={[host, local]} activeId="A" closeDoc={noop} setActiveHostDoc={noop} notify={notify} onTabs={(t) => { probe.tabs = t; }} />);
     expect(probe.tabs!.locked).toBe(true);
     act(() => probe.tabs!.guardAccept(accept)());
     expect(accept).not.toHaveBeenCalled();
@@ -100,7 +82,7 @@ describe("#774 3. タブを閉じる", () => {
   it("ローカルのタブでは採用がそのまま通る", async () => {
     const accept = vi.fn();
     const probe: Probe = { tabs: null };
-    await mount(<TabsHarness docs={[host, local]} activeId="B" collaborating closeDoc={noop} linkHostDoc={noop} setActiveHostDoc={noop} notify={noop} onTabs={(t) => { probe.tabs = t; }} />);
+    await mount(<TabsHarness docs={[host, local]} activeId="B" closeDoc={noop} setActiveHostDoc={noop} notify={noop} onTabs={(t) => { probe.tabs = t; }} />);
     expect(probe.tabs!.locked).toBe(false);
     act(() => probe.tabs!.guardAccept(accept)());
     expect(accept).toHaveBeenCalledTimes(1);
@@ -110,15 +92,20 @@ describe("#774 3. タブを閉じる", () => {
 describe("#774 4. タブが替わったら射影の向き先も替える", () => {
   const host = makeDoc({ id: "A", hostDocId: "h1" });
   const local = makeDoc({ id: "B" });
-  it("起動直後は触らない → ローカルへ替えたら止める（null）→ ホストの doc へ戻ったらその doc", async () => {
+  it("ローカルへ替えたら止める（null）→ 共有中のタブへ戻ったらその doc → 共有を終えたら止める", async () => {
     const setActiveHostDoc = vi.fn();
     const probe: Probe = { tabs: null };
     const el = (activeId: string, docs = [host, local]) => (
-      <TabsHarness docs={docs} activeId={activeId} collaborating closeDoc={noop} linkHostDoc={noop} setActiveHostDoc={setActiveHostDoc} notify={noop} onTabs={(t) => { probe.tabs = t; }} />
+      <TabsHarness docs={docs} activeId={activeId} closeDoc={noop} setActiveHostDoc={setActiveHostDoc} notify={noop} onTabs={(t) => { probe.tabs = t; }} />
     );
     await mount(el("A"));
-    expect(setActiveHostDoc).not.toHaveBeenCalled(); // 起動直後の自動の取り込み（adopt）を止めない
+    expect(setActiveHostDoc).toHaveBeenLastCalledWith("h1");
     await act(async () => root!.render(el("B")));
+    expect(setActiveHostDoc).toHaveBeenLastCalledWith(null);
+    await act(async () => root!.render(el("A")));
+    expect(setActiveHostDoc).toHaveBeenLastCalledWith("h1");
+    // タブはそのままで、共有だけが終わる・始まる
+    await act(async () => root!.render(el("A", [makeDoc({ id: "A" }), local])));
     expect(setActiveHostDoc).toHaveBeenLastCalledWith(null);
     await act(async () => root!.render(el("A")));
     expect(setActiveHostDoc).toHaveBeenLastCalledWith("h1");
@@ -126,21 +113,6 @@ describe("#774 4. タブが替わったら射影の向き先も替える", () =>
     const fresh = makeDoc({ id: "C" });
     await act(async () => root!.render(el("C", [host, local, fresh])));
     expect(setActiveHostDoc).toHaveBeenLastCalledWith(null);
-  });
-});
-
-describe("#774 5. 取り込んだ doc に今のタブを結びつける", () => {
-  it("今のタブがどの doc も映していない → 結ぶ／既に映している → 結び直さない", async () => {
-    const linkHostDoc = vi.fn();
-    const probe: Probe = { tabs: null };
-    const local = makeDoc({ id: "B" });
-    await mount(<TabsHarness docs={[local]} activeId="B" collaborating closeDoc={noop} linkHostDoc={linkHostDoc} setActiveHostDoc={noop} notify={noop} onTabs={(t) => { probe.tabs = t; }} />);
-    act(() => probe.tabs!.onHostDeckApplied("h9", true));
-    expect(linkHostDoc).toHaveBeenCalledWith("B", "h9");
-    const host = makeDoc({ id: "A", hostDocId: "h1" });
-    await act(async () => root!.render(<TabsHarness docs={[host]} activeId="A" collaborating closeDoc={noop} linkHostDoc={linkHostDoc} setActiveHostDoc={noop} notify={noop} onTabs={(t) => { probe.tabs = t; }} />));
-    act(() => probe.tabs!.onHostDeckApplied("h1", true));
-    expect(linkHostDoc).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -189,10 +161,10 @@ describe("#774 2. 協働中の 📝 原稿入力は新しいタブで", () => {
 
 describe("#774 文言: 帯は「このデッキで止まっているもの」と「新しいタブで使えるもの」を言う", () => {
   it("ja / en", () => {
-    for (const w of ["追加", "削除", "複製", "並べ替え", "テンプレート", "一括", "提案", "閉じる", "停止まで", "原稿", "開く", "新しいタブ"]) {
+    for (const w of ["追加", "削除", "複製", "並べ替え", "テンプレート", "一括", "提案", "閉じる", "共有を終えるまで", "原稿", "開く", "新しいタブ"]) {
       expect(ja.collabPanel.lockedNotice, w).toContain(w);
     }
-    for (const w of ["adding", "deleting", "duplicating", "reordering", "templates", "bulk", "suggestions", "closing", "until you Stop", "draft", "Open", "new tab"]) {
+    for (const w of ["adding", "deleting", "duplicating", "reordering", "templates", "bulk", "suggestions", "closing", "until you stop sharing", "draft", "Open", "new tab"]) {
       expect(en.collabPanel.lockedNotice, w).toContain(w);
     }
     for (const k of ["hostTabCloseBlocked", "acceptBlocked"] as const) {

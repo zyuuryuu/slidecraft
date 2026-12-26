@@ -270,6 +270,9 @@
     "properties": {
       "docId": {
         "type": "string"
+      },
+      "ifUnused": {
+        "type": "boolean"
       }
     },
     "required": [

@@ -102,9 +102,9 @@ export function cannedAsks(): Array<{ prompt: "make_deck" | "fix_selected_slides
   ];
 }
 
-/** AI アプリに伝わっている選択（#847 の report_focus と同じ材料）。手元の資料は AI に伝わらない。 */
-export function focusLine(s: { hostDocId: string | undefined; activeSlide: number; selected: ReadonlySet<number> }): { key: "aiHub.focus.local" | "aiHub.focus.one" | "aiHub.focus.many"; num?: number; count?: number } {
-  if (!s.hostDocId) return { key: "aiHub.focus.local" };
+/** AI アプリに伝わっている選択（#847 の report_focus と同じ材料）。共有していない資料のことは AI に伝わらない（null）。 */
+export function focusLine(s: { hostDocId: string | undefined; activeSlide: number; selected: ReadonlySet<number> }): { key: "aiHub.focus.one" | "aiHub.focus.many"; num: number; count?: number } | null {
+  if (!s.hostDocId) return null;
   const num = s.activeSlide + 1;
   return s.selected.size > 1 ? { key: "aiHub.focus.many", num, count: s.selected.size } : { key: "aiHub.focus.one", num };
 }
