@@ -10,7 +10,7 @@ and versioning follows [Semantic Versioning](https://semver.org/) (**the 0.x lin
 
 ## [0.6.0] — 2026-12-26
 
-A minor release centered on **multiple visuals per slide, PDF and PNG export, six built-in templates (three new, three redesigned), cards and callouts inside the body, and working with your own AI app**.
+A minor release centered on **multiple visuals per slide, PDF and PNG export, six built-in templates (three new, three redesigned), cards and callouts inside the body, a form that edits almost everything, and working with your own AI app**.
 
 > **macOS 12 (Monterey) or later is now required.** Mermaid diagrams need Safari 17.4 or later (macOS 14.4+, or macOS 12.7 / 13.6 with Safari updated). On macOS 11 or earlier, keep using v0.5.0 (see the [installation guide](guide/installation.md)).
 >
@@ -26,6 +26,7 @@ A minor release centered on **multiple visuals per slide, PDF and PNG export, si
 - **Layout blocks** — write a safe subset of HTML/CSS in a ` ```layout ` block to build cards, icon rows and numbered steps inside the body. They become editable PowerPoint shapes in the template's colors and fonts.
 - **Red circles and boxes** — point at a table cell, a diagram node or part of an image and overlay a mark with a labeled arrow. Marks are movable shapes in PowerPoint.
 - **Arranging text and visuals** — `<!-- arrange: stack -->` / `<!-- arrange: fill -->` place a diagram or table below the text or in the free space.
+- **Edit almost everything in the Form view** — tables as a grid; KPI, step, card and comparison slides item by item; box names and arrow text in diagrams. Red circles and boxes, code, arrangement, section starts and speaker notes no longer need Markdown either.
 - **Merged table cells** — in a Markdown table, write `<<` to merge a cell with the one on its left, or `^^` with the one above. They stay editable merged cells in PowerPoint.
 - **Statement, quote and closing markers** — `<!-- statement -->` / `<!-- quote -->` place a one-line message or a quote on dedicated layouts.
 - **Augment and adjust templates** — add missing column, comparison, card and KPI layouts, and scale fonts and sizes in one step (the original template is left untouched).
@@ -55,6 +56,7 @@ A minor release centered on **multiple visuals per slide, PDF and PNG export, si
 - Figure text stays readable on dark or tinted backgrounds, edge labels no longer cover boxes or lines, and the preview matches PowerPoint for the position and size of charts, tables and KPI cards.
 - Bullets, and tables that mix in long rows, no longer spill out of their box in PowerPoint. Captions in a 2×2 image grid are no longer hidden, and pie chart text stays readable in narrow boxes.
 - A `Takeaway:` line no longer disappears on templates without a box for it.
+- Static text in company templates (such as "Confidential" in the corner) is no longer cut off in the preview and exported HTML.
 - The packaged MCP server no longer fails on every slide-image tool.
 
 ## [0.4.0] — 2026-07-20
