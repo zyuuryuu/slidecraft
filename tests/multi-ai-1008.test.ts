@@ -89,6 +89,8 @@ const newDeck = async (call: Call, title: string): Promise<string> => {
   expect(r).toHaveProperty("docId");
   return r.docId as string;
 };
+/** The GUI's names of the open documents (an AI holds handles instead, ADR-0047 D2). */
+const hostIds = (): string[] => host!.registry.list().map((d) => d.docId);
 const revs = (): Record<string, number> => Object.fromEntries(host!.registry.list().map((d) => [d.docId, d.rev]));
 const eventually = async (ok: () => Promise<boolean>): Promise<void> => {
   for (let i = 0; i < 100; i++) {
@@ -121,7 +123,7 @@ describe.each(["2025", "2026-07-28"] as const)("two sessions of one AI app (AI o
       expect(await a.call("set_slide_markdown", { index: 0, markdown: `# A ${n}`, docId: docA })).toMatchObject({ docId: docA, rev: n });
       expect(await b.call("set_slide_markdown", { index: 0, markdown: `# B ${n}`, docId: docB })).toMatchObject({ docId: docB, rev: n });
     }
-    expect(host!.registry.list().map((d) => d.docId)).toEqual([docA, docB]); // both on the GUI's host, none left in a solo adapter
+    expect(host!.registry.list().map((d) => d.title)).toEqual(["案件 A", "案件 B"]); // both on the GUI's host, none left in a solo adapter
   });
 
   it("one exiting gives its handle back and leaves the other connected (#1008)", async () => {
@@ -203,7 +205,7 @@ describe("a call that names no document (#1009)", () => {
     const { call } = await aiSession("2026-07-28");
     const a = await newDeck(call, "案件 A");
     const b = await newDeck(call, "案件 B");
-    await gui("report_focus", { docId: a, indices: [0] }); // the human looks at A
+    await gui("report_focus", { docId: hostIds()[0], indices: [0] }); // the human looks at A
     return { gui, call, a, b };
   };
 
@@ -214,23 +216,22 @@ describe("a call that names no document (#1009)", () => {
     ["get_slide_markdown", { index: 0 }],
     ["save_project", {}],
     ["list_request_memos", {}],
-  ])("%s with two decks open is refused, names both, and changes neither", async (name, args) => {
+  ])("%s without a docId is refused, says how to go on but not what is open, and changes nothing", async (name, args) => {
     const { call, a, b } = await twoDecks();
     const before = revs();
     const r = await call(name, args);
     expect(r).toMatchObject({ ok: false, code: "document-not-selected" });
-    for (const s of [a, b, "案件 A", "案件 B"]) expect(JSON.stringify(r)).toContain(s);
+    expect(JSON.stringify(r)).toContain("request_document");
+    for (const s of [a, b, ...hostIds(), "案件 A", "案件 B"]) expect(JSON.stringify(r)).not.toContain(s);
     expect(revs()).toEqual(before);
   });
 
-  it("the refusal never names a deck that is not shared; with one shared deck left, docId may be omitted", async () => {
-    const { call, a, b } = await twoDecks();
-    host!.registry.get(a).shared = false;
-    expect(await call("set_slide_markdown", { index: 0, markdown: "# 案件 B 改" })).toMatchObject({ docId: b, rev: 1 });
-    const c = await newDeck(call, "案件 C");
-    const r = JSON.stringify(await call("undo"));
-    expect(r).toContain(c);
-    expect(r).not.toContain("案件 A");
+  it("also with one deck open: it may be another conversation's on the same connection", async () => {
+    await start({ requireClientApproval: false });
+    const { call } = await aiSession("2026-07-28");
+    const a = await newDeck(call, "案件 A");
+    expect(await call("undo")).toMatchObject({ ok: false, code: "document-not-selected" });
+    expect(await call("set_slide_markdown", { index: 0, markdown: "# 案件 A 改", docId: a })).toMatchObject({ docId: a, rev: 1 });
   });
 
   it("the human's own calls still mean the deck they look at", async () => {
@@ -239,19 +240,19 @@ describe("a call that names no document (#1009)", () => {
   });
 
   it("memos: with docId, only that deck's", async () => {
-    const { gui, call, a, b } = await twoDecks();
-    await gui("add_request_memo", { docId: a, index: 0, text: "A のメモ" });
-    await gui("add_request_memo", { docId: b, index: 0, text: "B のメモ" });
+    const { gui, call, b } = await twoDecks();
+    const [hostA, hostB] = hostIds();
+    await gui("add_request_memo", { docId: hostA, index: 0, text: "A のメモ" });
+    await gui("add_request_memo", { docId: hostB, index: 0, text: "B のメモ" });
     const r = JSON.stringify(await call("list_request_memos", { docId: b }));
     expect(r).toContain("B のメモ");
     expect(r).not.toContain("A のメモ");
   });
 
-  it("a 2025-era HTTP session: what it selected, else refused — never the human's deck", async () => {
-    const { b } = await twoDecks();
+  it("a 2025-era HTTP session: the same rule, and no select_document that conversations on one connection could trip over", async () => {
+    await twoDecks();
     const ai = await session(host!.token);
     expect(await ai("get_slide_markdown", { index: 0 })).toMatchObject({ code: "document-not-selected" });
-    await ai("select_document", { docId: b });
-    expect((await ai("get_slide_markdown", { index: 0 })).text).toContain("案件 B");
+    await expect(ai("select_document", { docId: hostIds()[1] })).rejects.toThrow(/select_document/);
   });
 });

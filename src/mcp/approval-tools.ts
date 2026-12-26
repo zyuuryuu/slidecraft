@@ -8,23 +8,28 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/server";
 import type { ApprovalPort } from "./host-approval";
+import type { SharingPort } from "./host-sharing";
 import { GuardError } from "./guard-errors";
 import { run } from "./tool-result";
 
-export function registerApprovalTools(tool: McpServer["registerTool"], host: { approvals?: ApprovalPort }): void {
+export function registerApprovalTools(tool: McpServer["registerTool"], host: { approvals?: ApprovalPort; sharing?: SharingPort }): void {
   const port = (): ApprovalPort => {
     if (!host.approvals) throw new GuardError("この接続には承認の口がありません（協働ホストの GUI 接続でのみ使えます）。", "host-mode-required");
     return host.approvals;
   };
   tool(
     "list_client_approvals",
-    { description: "（GUI 専用）承認待ち・許可済み（秘密なし）・denyAll・aiActive" },
-    () => run(() => port().view()),
+    { description: "（GUI 専用）承認待ち・許可済み（秘密なし）・denyAll・aiActive・sharing（資料ごとの許可と依頼）" },
+    () => run(() => ({ ...port().view(), ...(host.sharing ? { sharing: host.sharing.view() } : {}) })),
   );
   tool(
     "decide_client_approval",
-    { description: "（GUI 専用）承認待ちへの回答（allow はアダプタなら保存用 grant を返す）", inputSchema: { requestId: z.string(), decision: z.enum(["allow", "deny", "deny-all"]) } },
-    (a) => run(() => ({ ok: true as const, ...port().decide(a.requestId, a.decision) })),
+    { description: "（GUI 専用）承認待ちへの回答（allow はアダプタなら保存用 grant を返す・docId＝一緒に使わせる資料）", inputSchema: { requestId: z.string(), decision: z.enum(["allow", "deny", "deny-all"]), docId: z.string().optional() } },
+    (a) =>
+      run(() => {
+        if (a.decision === "allow" && a.docId !== undefined) host.sharing?.preGrant(a.requestId, a.docId); // one dialog for the app and the open document (ADR-0047 D2)
+        return { ok: true as const, ...port().decide(a.requestId, a.decision) };
+      }),
   );
   tool(
     "load_client_grants",

@@ -13,6 +13,7 @@ import { readFileSync } from "fs";
 import { resolve } from "path";
 import { createCollabHost, type CollabHost } from "../src/mcp/host";
 import { CollabClient } from "../src/ipc/collab-client";
+import { hostDocId } from "./helpers/shared-docs";
 import { CollabProjection, type ProjectedTemplate } from "../src/ipc/collab-projection";
 import { openProject } from "../src/engine/project-io";
 
@@ -51,7 +52,7 @@ async function waitFor(pred: () => boolean, ms = 8000): Promise<void> {
 interface Meta { dirty: boolean; savedAt?: string }
 const metaOf = (docId: string) => ai!.callTool<Meta>("get_project_info", { docId });
 const listedDirty = async (docId: string): Promise<boolean> =>
-  (await ai!.callTool<{ documents: Array<{ docId: string; dirty: boolean }> }>("list_documents")).documents.find((d) => d.docId === docId)!.dirty;
+  (await ai!.callTool<{ documents: Array<{ docId: string; dirty: boolean }> }>("list_documents", { docId })).documents.find((d) => d.docId === docId)!.dirty;
 
 /** AI が doc を作って編集する（dirty=true の前提）。 */
 async function aiEditedDoc(): Promise<string> {
@@ -78,7 +79,10 @@ describe("#633 collab: GUI の読み取り目的の save_project は dirty を�
     expect(meta.dirty).toBe(true);
     expect(meta.savedAt).toBe(savedAtBefore); // 読み取りは「保存した」記録も残さない
     expect(await listedDirty(docId)).toBe(true);
-    const closed = await ai!.callTool<{ ok: boolean; closed: boolean; dirty?: boolean }>("close_document", { docId });
+    // AI の close_document は許可を返すだけ（ADR-0047）なので、資料を閉じる判断は GUI の接続で確かめる
+    gui = new CollabClient({ url: host.url, token: host.guiToken });
+    await gui.connect();
+    const closed = await gui.callTool<{ ok: boolean; closed: boolean; dirty?: boolean }>("close_document", { docId: hostDocId(host) });
     expect(closed).toEqual({ ok: false, closed: false, dirty: true });
   });
 
@@ -86,7 +90,7 @@ describe("#633 collab: GUI の読み取り目的の save_project は dirty を�
     const docId = await aiEditedDoc();
     gui = new CollabClient({ url: host.url, token: host.guiToken });
     await gui.connect();
-    const r = await gui.callTool<{ dataBase64: string }>("save_project", { docId });
+    const r = await gui.callTool<{ dataBase64: string }>("save_project", { docId: hostDocId(host) });
     const { deck } = await openProject(new Uint8Array(Buffer.from(r.dataBase64, "base64")));
     expect(deck).toEqual(await ai!.callTool("get_deck", { docId }));
     expect((await metaOf(docId)).dirty).toBe(true);
@@ -100,6 +104,8 @@ describe("#633 collab: GUI の読み取り目的の save_project は dirty を�
     expect(meta.dirty).toBe(false);
     expect(typeof meta.savedAt).toBe("string");
     expect(await listedDirty(docId)).toBe(false);
-    expect(await ai!.callTool("close_document", { docId })).toEqual({ ok: true, closed: true });
+    gui = new CollabClient({ url: host.url, token: host.guiToken });
+    await gui.connect();
+    expect(await gui.callTool("close_document", { docId: hostDocId(host) })).toEqual({ ok: true, closed: true });
   });
 });
