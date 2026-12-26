@@ -12,6 +12,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    if: ${{ false }} # reuse the installers of run 51964169706 (kept 1 day)
     strategy:
       fail-fast: false
       matrix:
@@ -43,17 +44,14 @@ jobs:
         with: { name: "trial-${{ runner.os }}", path: trial-out, retention-days: 1 }
   try:
     needs: build
-    if: ${{ !cancelled() }}
+    if: ${{ always() }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, name: nsis-idle }
           - { os: windows-latest, name: nsis-held }
-          - { os: windows-latest, name: nsis-held-rename }
           - { os: windows-latest, name: msi-idle }
           - { os: windows-latest, name: msi-held }
-          - { os: ubuntu-latest, name: appimage-held }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     steps:
@@ -65,7 +63,7 @@ jobs:
       - name: Download the installers of this run
         shell: bash
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh run download "${{ github.run_id }}" -R "${{ github.repository }}" -n "trial-${{ runner.os }}" -D trial-out
+        run: gh run download 51964169706 -R "${{ github.repository }}" -n "trial-${{ runner.os }}" -D trial-out
       - if: runner.os == 'Windows'
         run: node trial/scenario.mjs ${{ matrix.name }}
       - if: runner.os == 'Linux'

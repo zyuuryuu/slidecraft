@@ -49,7 +49,7 @@ const ask = async (method, params) => {
   const ms = await until(() => buf.includes(`"id":${n}`), 20000); return ms >= 0;
 };
 if (S.held) {
-  if (win) held = spawn("cmd.exe", ["/d", "/s", "/c", `"${cli}"`], { windowsVerbatimArguments: true });
+  if (win) held = spawn("cmd.exe", ["/d", "/s", "/c", `""${cli}""`], { windowsVerbatimArguments: true });
   else { execFileSync(exe, ["--appimage-help"], { stdio: "ignore" }); 
     const m = spawn(exe, ["--appimage-mount"]); let mnt = ""; m.stdout.on("data", (d) => (mnt += d)); await until(() => mnt.includes("\n"), 20000); mnt = mnt.trim();
     held = spawn(join(mnt, "usr/bin/slidecraft-mcp"), []); report.mount = mnt; }
@@ -78,13 +78,25 @@ if (S.reject) {
 // 4. the real update
 manifest = man(S.new); const from = readLog().length;
 spawn(exe, [], { env, detached: true, stdio: "ignore" }).unref();
-report.relaunchedMs = await until(() => readLog().slice(from).includes("running 0.6.2"), 100000);
+// Windows relaunches the app through Explorer, without our environment → no log line; look at the process instead.
+const relaunched = () => win
+  ? ps(`Get-Process | Where-Object { $_.Path -eq '${exe}' } | ForEach-Object { $_.MainModule.FileVersionInfo.ProductVersion }`).includes("0.6.2")
+  : readLog().slice(from).includes("running 0.6.2");
+report.relaunchedMs = await until(relaunched, 90000);
 await sleep(4000);
 report.log = readLog().slice(from);
 if (win) {
   writeFileSync("shot.ps1", `Add-Type -AssemblyName System.Windows.Forms,System.Drawing;$b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds;$i=New-Object System.Drawing.Bitmap $b.Width,$b.Height;[System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$b.Size);$i.Save('${join(rep, "screen.png")}')`);
   spawnSync("powershell", ["-NoProfile", "-File", "shot.ps1"]);
   report.windows = ps("Get-Process | Where-Object MainWindowTitle | ForEach-Object { $_.ProcessName + ' | ' + $_.MainWindowTitle }").split(/\r?\n/);
+  // What the dialogs on screen say (top-level windows of the installers and their child controls).
+  writeFileSync("ui.ps1", `Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+$c=[System.Windows.Automation.Condition]::TrueCondition
+foreach($w in [System.Windows.Automation.AutomationElement]::RootElement.FindAll('Children',$c)){
+ $p=(Get-Process -Id $w.Current.ProcessId).ProcessName
+ if($p -match 'installer|msiexec|setup'){ "[$p] $($w.Current.Name)"; foreach($e in $w.FindAll('Descendants',$c)){ if($e.Current.Name){ "  $($e.Current.ControlType.ProgrammaticName): $($e.Current.Name)" } } }
+}`);
+  const ui = spawnSync("powershell", ["-NoProfile", "-File", "ui.ps1"], { encoding: "utf8" }); report.dialogs = (ui.stdout + ui.stderr).trim().split(/\r?\n/);
   report.related = ps("Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'node|slidecraft|diagram|msiexec|setup|installer' } | ForEach-Object { [string]$_.ProcessId + ' ' + $_.CommandLine }").split(/\r?\n/);
   report.exeVersion = ps(`(Get-Item '${exe}').VersionInfo.ProductVersion`);
   report.registered = ps("Get-ItemProperty HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*,HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\* -ErrorAction SilentlyContinue | Where-Object DisplayName -match SlideCraft | ForEach-Object { $_.DisplayName + ' ' + $_.DisplayVersion }").split(/\r?\n/);
