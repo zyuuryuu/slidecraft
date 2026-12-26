@@ -2,7 +2,7 @@
 
 Templates are the source of a slide's appearance — its **colors, fonts, and layouts**. SlideCraft assembles a `.pptx` by pouring the [Markdown](/en/guide/markdown-authoring) you wrote into the template you selected. By separating text content from design, you can produce polished slides without breaking your fonts or layouts.
 
-This page covers the ways in to templates. There are two intake modes: **faithful import** and **theme-only Re-make**.
+Six [built-in templates](#built-in-templates) are ready to use. To use your company's template or make your own, there are four ways in. There are two intake modes: **faithful import** and **theme-only Re-make**.
 
 1. **Import an existing `.pptx` (faithful)** — reuse your company-standard layouts and placeholders exactly as they are
 2. **Import the theme only (Re-make)** — inherit just the fonts, colors, background, and logo, then rebuild with SlideCraft's own layouts
@@ -25,6 +25,30 @@ Template operations live in the menu of the **🎨 Template: &lt;name&gt;** butt
 | **New** | ＋ Create template… |
 
 The template menu in the Write draft screen has only Select and Import (the adjust strip, the augment result and the creation dialog appear in the main view, so close Write draft first). While live collaboration is connected or a template adjustment is open, the template menu is disabled.
+
+---
+
+## Built-in templates
+
+These come with the app. Pick one under Select in the **🎨 Template** menu. The app shows their names in Japanese.
+
+| Name in the app | Good for | Look | Layouts |
+|------|------|------|------|
+| **技術報告 スタンダード水色** (Tech Report, the default) | Technical and internal reports | White with one bright blue | 34 |
+| **配布資料 公文書高密度** (Handout) | Handouts and official documents meant to be read | White with one deep green; smaller text to fit more | 31 |
+| **ビジュアルデッキ マガジン** (Magazine) | Decks led by photos or big statements | Headings on an ink-black vertical band; a full coral cover | 35 |
+| **セールスピッチ Pitch** | Proposals and sales | A wine-red vertical band | 35 |
+| **エグゼクティブ Executive** | Executive briefings and decision requests | Charcoal with one gold accent; body text on rounded cards | 31 |
+| **マーケ Campaign** | Campaigns and brand introductions | Off-white, with full-bleed images and image grids | 31 |
+
+- All of them have layouts for 2 and 3 columns, comparison, KPIs, steps, tables, charts, section dividers, a table of contents and closing slides.
+- Body text is 16pt or larger, except in Handout.
+- Gradients are exported as PowerPoint fills, so you can edit them in PowerPoint.
+- Sample manuscripts (in Japanese) are in [`samples/`](https://github.com/zyuuryuu/slidecraft/tree/main/samples): `manuscript-05` for Pitch, `manuscript-06` for Executive and `manuscript-07` for Campaign.
+
+::: tip Coming from v0.5.0
+Tech Report, Handout and Magazine were redesigned in v0.6.0, so their look and layout names changed. A saved `.scft` carries its own template and keeps its look.
+:::
 
 ---
 

@@ -53,7 +53,7 @@ brew install --cask zyuuryuu/slidecraft/slidecraft   # skip if already installed
 claude mcp add slidecraft -- slidecraft-mcp           # for Claude Code
 ```
 
-**Windows (`.exe` / `.msi`) and Linux (`.deb` / `.rpm`)** — installers from **v0.5.1 on** also put `slidecraft-mcp` on your PATH (per user; removed on uninstall), so the same one-line command works. On Windows it takes effect in terminals opened **after** the install. For an AppImage, extract it with `--appimage-extract` and register the absolute path of `squashfs-root/usr/bin/slidecraft-mcp`.
+**Windows (`.exe` / `.msi`) and Linux (`.deb` / `.rpm`)** — installers from **v0.6.0 on** also put `slidecraft-mcp` on your PATH (per user; removed on uninstall), so the same one-line command works. On Windows it takes effect in terminals opened **after** the install. For an AppImage, extract it with `--appimage-extract` and register the absolute path of `squashfs-root/usr/bin/slidecraft-mcp`.
 
 When registering via mcp.json in Claude Desktop / Cursor, write `{"command": "slidecraft-mcp"}`. To point directly at the bundled node plus cli.cjs without using the launcher, and for per-OS details, see "Two ways to use it" in the [MCP server specification](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md).
 
@@ -68,7 +68,7 @@ node dist/mcp/cli.js     # waits as an MCP server over stdio (normally the agent
 ```
 
 ::: warning Default is --no-fs (base64)
-By default the server never touches the filesystem. The bytes of `.slidecraft` / `.pptx`
+By default the server never touches the filesystem. The bytes of `.scft` / `.pptx`
 are exchanged **as base64 over stdio** (the trust boundary is "the parent agent that launched it" = the OS user).
 Passing `--root <dir>` enables scoped fs output: `export_pptx` / `save_project` write under `<dir>`
 instead and return a path (output side only for now — see the
@@ -108,7 +108,15 @@ claude mcp add slidecraft -- slidecraft-mcp
 
 ### Claude Desktop / Cursor (Grok Build)
 
-Register it under `mcpServers` in `claude_desktop_config.json` (Cursor, renamed Grok Build in 2026-12: `~/.cursor/mcp.json`, or `.cursor/mcp.json` in the project root).
+**Claude Desktop** can also be set up with the `.mcpb` file in the release Assets (macOS: `slidecraft-darwin-arm64.mcpb`, Windows: `slidecraft-win32-x64.mcpb`). Add it under **Settings → Extensions** in Claude Desktop, or drag it onto the settings screen. No JSON editing is needed, and Node is included. **Not connecting?** in the GUI also offers the download. For Cursor, or a release without the `.mcpb`, register the JSON below.
+
+Pitch, Executive and Campaign are available even without the GUI (`list_templates` → `use_template`). To use the GUI's other templates (Tech Report, Handout, Magazine, or ones you imported), start the SlideCraft GUI. **The order does not matter**: if you start the GUI after the AI app, the next tool call connects to it, with no restart. The collaboration host starts with the GUI, so there is no button to press.
+
+- **You approve each AI app once, in the GUI.** A dialog says that the app is asking to connect; press **Allow** if you recognize it. Closing the dialog or pressing **Deny** refuses it. While it waits, the AI gets `authorization-pending`. The permission is remembered across restarts. Allowed apps are listed under **Connection setup** → **Not connecting?** → **Details**, where you can revoke them. An app you denied keeps working on its own until you restart the GUI.
+- **An app with a deck open on its own does not switch over by itself.** When the GUI is found, the result's `note` asks to save the deck and close it with `close_document`; the calls after that go to the GUI. When you quit the GUI, the next call goes back to working alone (with no deck) and the `note` says so.
+- **If an allowed app is suddenly refused (`authorization-denied`, reason `proof-failed`)**, it has lost the secret that proves its permission, or another program used the same name. If you recognize the app, revoke it in the list above, then restart the AI app (or the GUI) and allow it again.
+
+To register by hand, add it under `mcpServers` in `claude_desktop_config.json` (Cursor, renamed Grok Build in 2026-12: `~/.cursor/mcp.json`, or `.cursor/mcp.json` in the project root).
 
 ```json
 {
@@ -119,6 +127,8 @@ Register it under `mcpServers` in `claude_desktop_config.json` (Cursor, renamed 
   }
 }
 ```
+
+> **If it does not connect**: run `slidecraft-mcp --doctor`. It starts the server and shows its response, version, number of tools and `--root` on one screen (the same check as **Check connection** in the GUI).
 
 ### GitHub Copilot (VS Code, CLI)
 
@@ -145,7 +155,7 @@ To write the file yourself, add it under `mcpServers` (each server with `"type":
 VS Code's `.vscode/mcp.json` and profile `mcp.json` (the `servers` format) belong to the Local harness, which VS Code plans to remove in 2027-02. For new setups use `~/.copilot/mcp-config.json` above ([VS Code MCP configuration](https://code.visualstudio.com/docs/agents/reference/mcp-configuration), [Copilot CLI MCP](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers)).
 
 ::: details Registering when a Windows client cannot spawn a `.cmd`, on v0.5.0 or older, with an AppImage, or with the source version (B)
-- **Windows**: from v0.5.1 on, `slidecraft-mcp` (really `slidecraft-mcp.cmd`) is on PATH. If your client cannot spawn a `.cmd` directly, set `command` to `cmd` and `args` to `["/c", "slidecraft-mcp"]` (Claude Code: `claude mcp add slidecraft -- cmd /c slidecraft-mcp`).
+- **Windows**: from v0.6.0 on, `slidecraft-mcp` (really `slidecraft-mcp.cmd`) is on PATH. If your client cannot spawn a `.cmd` directly, set `command` to `cmd` and `args` to `["/c", "slidecraft-mcp"]` (Claude Code: `claude mcp add slidecraft -- cmd /c slidecraft-mcp`).
 - **Installers v0.5.0 or older** (no launcher): register the **absolute path to the bundled node plus `cli.cjs`**. Windows: `command` = `<install dir>\node.exe`, `args` = `["<install dir>\cli.cjs"]` (same folder). Linux: `command` = `/usr/bin/node`, `args` = `["/usr/lib/SlideCraft/cli.cjs"]`.
 - **AppImage**: run `./SlideCraft_<ver>_amd64.AppImage --appimage-extract` and set `command` to the absolute path of `squashfs-root/usr/bin/slidecraft-mcp`.
 - **Source version (B)**: set `command` to `node` and `args` to `["/absolute/path/to/slidecraft/dist/mcp/cli.js"]` (an absolute path). In Claude Code: `claude mcp add slidecraft -- node /absolute/path/to/slidecraft/dist/mcp/cli.js`.
@@ -161,7 +171,7 @@ register the collab host's **HTTP endpoint (`http://127.0.0.1:PORT/mcp` + bearer
 The collab host's **port is ephemeral and its token rotates on every launch** by design (deliberately not pinned, for
 security), so a direct registration forces you to **rewrite the config every time you restart the GUI**.
 
-If you register `slidecraft-mcp` instead, the CLI discovers the host at startup and **forwards** to its HTTP endpoint
+If you register `slidecraft-mcp` instead, the CLI looks for the host on every tool call and **forwards** to its HTTP endpoint
 while the GUI is running (the CLI fetches the port/token internally — **you never touch them**); with no GUI it runs solo.
 So **one static config auto-switches between collab and solo, and the port/token chase disappears** (the adaptive front,
 ADR-0033).
@@ -205,7 +215,7 @@ to receive "how to write for this template," then author accordingly. That is th
 
 | Tool | Role |
 |---|---|
-| `open_project(dataBase64)` | Loads a base64 `.slidecraft`. Returns `{slideCount, diagnostics, contract}` |
+| `open_project(dataBase64)` | Loads a base64 `.scft`. Returns `{slideCount, diagnostics, contract}` |
 | `new_project(templateBase64, markdown?)` | Creates a new project from a base64 `.pptx` template (plus optional Markdown). Goes through the same formatting path as the GUI's Write draft |
 | `create_template(spec?)` | When there are no template bytes, **generates a template PPTX** from a name, fonts, and a 9-color palette and returns it. Missing pieces are filled from a preset |
 
@@ -228,11 +238,13 @@ while `class` / `state` / `ER` / `mindmap` go in ` ```mermaid `. See [Diagrams](
 | `get_slide_markdown(index)` | The raw Markdown of one slide (layout already resolved) |
 | `get_slide_image(index)` | Returns the slide's **current rendering as a PNG** (the AI's visual design check). Screenshots the same shared rendering as the preview / HTML export, using a locally installed Chrome/Edge. Optional feature (see below) |
 | `get_slide_html(index)` | Returns the slide's **current rendering as a self-contained HTML string** (the same shared rendering `get_slide_image` screenshots — zero `<script>`, fonts embedded). Works even without a local Chrome/Edge — rasterize it with whatever means the caller has |
-| `get_deck_image(start?, columns?, maxSlides?)` | Returns **thumbnails of the whole deck as ONE PNG** (a grid; each cell is labeled with its 0-based index). Do the finishing check with one call instead of one `get_slide_image` per slide. Defaults: 5 columns, at most 30 slides, 1920 px wide; the remainder is reported as `truncated:true` with `nextStart` |
+| `get_deck_image(start?, columns?, maxSlides?, onlyChanged?)` | Returns **thumbnails of the whole deck as ONE PNG** (a grid; each cell is labeled with its 0-based index). Do the finishing check with one call instead of one `get_slide_image` per slide. Defaults: 5 columns, at most 30 slides, 1920 px wide; the remainder is reported as `truncated:true` with `nextStart`. `onlyChanged:true` returns only the slides whose rendering changed since the last look |
 | `get_deck_html(start?, columns?, maxSlides?)` | The same contact sheet as `get_deck_image`, as a **self-contained HTML string** (for environments without a browser) |
 | `set_slide_markdown(index, markdown)` | Replaces one slide (diagrams/mermaid are auto-preserved, validated, and invalid input is never-silent rejected) |
-| `set_slide_diagram(index, source, format, ...)` | Sets a diagram from DiagramSpec/Mermaid. Replaces an existing diagram, or adds to the body area on a text slide |
+| `set_slide_diagram(index, source, format, ...)` | Sets a diagram from DiagramSpec/Mermaid. Replaces an existing diagram, or adds to the body area on a text slide. On a slide with two or more diagrams, `figure` says which one |
 | `apply_design_intent(index, intent)` | Applies **spatial intent** to a diagram (text left / diagram right, node emphasis, orientation change). *Only for slides that have a diagram* |
+
+To circle or box part of a screenshot, read a rough position from `get_image_grid` (the image with a 10% grid over it) and pass it to `snap_mark`. It returns a `<!-- mark: … -->` line fitted to the outline of that part ([syntax](/en/guide/markdown-authoring#red-circles-and-boxes-on-images-tables-and-diagrams-mark)).
 
 ::: warning Beware of replacing the whole deck
 `set_deck_markdown(markdown)` replaces the entire deck, and **diagrams are not preserved**.
@@ -263,13 +275,41 @@ tofu-ing. It is an **optional** feature — authoring and export work fine witho
 | `split_overflowing_slides()` | Splits overflowing body text across multiple slides **without shrinking the font** |
 | `convert_bullets_to_table(index)` | Key-value bullets → GFM table (succeeds with "nothing applicable" when there is no target) |
 
+### Adjusting templates and diagnostics
+
+| Tool | Role |
+|---|---|
+| `augment_template(structures?)` | Switches to a derived template with the layouts the template lacks (2 / 3 columns, comparison, cards, KPI). The original template is unchanged |
+| `adjust_template(recipe)` | Switches to a derived template with replaced fonts and scaled text sizes |
+| `set_review_rules(rules)` | Turns review rules (such as punctuation) on or off one by one, for the current session only |
+
+### Working with a person (only while connected to the GUI)
+
+| Tool | Role |
+|---|---|
+| `get_user_focus()` | The document the person is viewing and the slides they have selected, so "fix this slide" works |
+| `list_request_memos()` | Reads the notes the person attached to slides |
+| `resolve_request_memo(memoId, resolution?)` | Marks a note as done, with a short word on what was done |
+
+Listing and undoing the AI's changes is up to the person, so it exists only in the GUI ([Working with your AI app](/en/guide/ai-setup#working-with-your-ai-app)).
+
+### Ready-made requests (MCP prompts)
+
+AI apps that support MCP prompts offer these in a menu or as slash commands.
+
+| Prompt | What it does |
+|---|---|
+| `make_deck` | Makes a deck from a request or manuscript, confirming the outline first |
+| `fix_selected_slides` | Revises the slides selected in the GUI as you instruct |
+| `review_deck` | Reviews the whole deck, fixes what it can and reports |
+
 ### Validate, save, and output
 
 | Tool | Role |
 |---|---|
 | `validate_deck()` | Deck validation plus `exportReadiness` (scans for un-convertible Mermaid) |
-| `save_project()` | Generates a `.slidecraft` and returns `{dataBase64}` |
-| `export_pptx(onUnsupportedMermaid?)` | Generates a `.pptx` headlessly as native vectors and returns `{dataBase64, skipped}` |
+| `save_project()` | Generates a `.scft` and returns `{dataBase64}` |
+| `export_pptx(onUnsupportedMermaid?, charts?)` | Generates a `.pptx` headlessly as native vectors and returns `{dataBase64, skipped}`. `charts: "native"` turns pie, bar, line and radar charts into PowerPoint charts whose data can be edited |
 | `export_pdf(onUnsupportedMermaid?)` | Prints the deck to PDF and returns `{dataBase64, pages, skipped}` (one slide per page, selectable text; needs a local Chrome/Edge) |
 | `export_png(onUnsupportedMermaid?)` | Turns every slide into a PNG (1920×1080) in one ZIP, numbered in order, and returns `{dataBase64, slides, width, height, skipped}` (needs a local Chrome/Edge; for a long deck, start with `--root` to write a file instead) |
 
@@ -286,7 +326,7 @@ You can check in advance via `exportReadiness` from `validate_deck`.
 
 The flow an agent follows is roughly as follows.
 
-0. **Provision a template** — Pass an existing `.slidecraft` to `open_project`, or a `.pptx` to `new_project`.
+0. **Provision a template** — Pass an existing `.scft` to `open_project`, or a `.pptx` to `new_project`.
    If there are no bytes, generate one with `create_template(...)` and pass the returned `templateBase64` to `new_project`.
 1. **Read the contract** — Grasp the formatting from the `contract` returned on open and from `get_authoring_guide`. To include a diagram,
    get the syntax via `get_diagram_types` → `get_diagram_guide(type)`.
@@ -295,7 +335,7 @@ The flow an agent follows is roughly as follows.
 3. **Follow the next move** — Follow the `hints` attached to each edit's return (deterministic — the same deck yields the same hints).
    Overflow → `split_overflowing_slides`; key-value → `convert_bullets_to_table(i)`.
 4. **Validate** — Check `exportReadiness` with `validate_deck`.
-5. **Output** — Write out the `dataBase64` from `export_pptx` to a `.pptx` yourself (or save a `.slidecraft` with `save_project`).
+5. **Output** — Write out the `dataBase64` from `export_pptx` to a `.pptx` yourself (or save a `.scft` with `save_project`).
 
 ::: details How errors are returned (overview)
 Every rejection returns as JSON with `{ ok: false }`, and only unexpected exceptions become `isError: true`.
@@ -308,18 +348,18 @@ carry a machine-readable `code`. For the full contract, see
 
 ## Collaborative Host Mode (GUI Launches → AI Rides Along on the Same Deck)
 
-You register **one command** (`slidecraft serve` / `slidecraft mcp`), and it **decides at startup whether the GUI
-is already running** (an adaptive front — ADR-0033). If the GUI is hosting a collab session, the AI **rides along**
+You register **one command** (`slidecraft serve` / `slidecraft mcp`), and it **checks on every tool call whether the GUI
+is running** (an adaptive front — ADR-0033). If the GUI is hosting a collab session, the AI **rides along**
 on it and edits the deck the human is watching (otherwise it runs solo). **You never write two MCP configs.**
 
 - **Lifecycle for multiple documents** — `list_documents` / `select_document` / `close_document`. Under GUI collab
-  you can span multiple docs (the same tools exist in solo mode too, but with one doc they are effectively no-ops).
+  you can span multiple docs. Solo mode has only `close_document`; closing the deck lets the server switch over to the GUI (ADR-0040 D2).
 - **Server-side `undo` / `redo`** — step the deck's truth back / forward. **These work in solo mode too** (the payoff
   of unifying onto a single control plane — ADR-0033 D1).
 - **Using registered templates** — Once the GUI feeds a master registry into the host with `register_templates`,
   the AI can browse the list with `list_templates` and **mint a new project** with `use_template(id, markdown?)`.
   Because it can pick a template without carrying the bytes, this is the shortest path via the host (in solo mode,
-  bring the template bytes or use `create_template`).
+  bring the template bytes, use `create_template`, or pick the built-in Midnight, Pitch, Executive or Campaign with the same `list_templates` → `use_template`).
 
 This enables collaboration where the AI rides along on a deck the human is viewing in the GUI, and the human reviews the result.
 When the GUI and AI edits conflict, it is detected via optimistic locking and the client re-fetches.

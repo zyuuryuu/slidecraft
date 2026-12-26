@@ -52,7 +52,7 @@ brew install --cask zyuuryuu/slidecraft/slidecraft   # 済みなら不要
 claude mcp add slidecraft -- slidecraft-mcp           # Claude Code の場合
 ```
 
-**Windows（`.exe` / `.msi`）・Linux（`.deb` / `.rpm`）** — **v0.5.1 以降**のインストーラも `slidecraft-mcp` を PATH に置くので（ユーザ単位・アンインストールで除去）、同じ 1 行で登録できます。Windows はインストール後に**新しく開いた**ターミナルから有効です。AppImage は `--appimage-extract` で展開した `squashfs-root/usr/bin/slidecraft-mcp` の絶対パスを登録します。
+**Windows（`.exe` / `.msi`）・Linux（`.deb` / `.rpm`）** — **v0.6.0 以降**のインストーラも `slidecraft-mcp` を PATH に置くので（ユーザ単位・アンインストールで除去）、同じ 1 行で登録できます。Windows はインストール後に**新しく開いた**ターミナルから有効です。AppImage は `--appimage-extract` で展開した `squashfs-root/usr/bin/slidecraft-mcp` の絶対パスを登録します。
 
 Claude Desktop / Cursor など mcp.json で登録する場合は `{"command": "slidecraft-mcp"}` を書きます。ランチャを使わず、同梱 node ＋ cli.cjs を直接指す方法や OS 別の詳細は [MCP サーバ仕様](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md) の「使い方は 2 通り」を参照してください。
 
@@ -67,7 +67,7 @@ node dist/mcp/cli.js     # stdio で MCP サーバとして待機（通常はエ
 ```
 
 ::: warning 既定は --no-fs（base64）
-既定ではファイルシステムに触れません。`.slidecraft` / `.pptx` のバイト列は
+既定ではファイルシステムに触れません。`.scft` / `.pptx` のバイト列は
 **base64 で stdio 経由**にやり取りします（信頼境界は「起動した親エージェント」＝OS ユーザー）。
 `--root <dir>` を渡すと、`export_pptx` / `save_project` が代わりに `<dir>` 配下へファイルを書き
 パスを返す scoped fs 出力が有効になります（現時点は出力側のみ。詳細は
@@ -154,7 +154,7 @@ copilot mcp add slidecraft -- slidecraft-mcp
 VS Code の `.vscode/mcp.json` やプロファイルの `mcp.json`（キーが `servers` の形式）は、VS Code が 2027-02 に廃止予定とする Local ハーネス用です。新しく登録するときは上の `~/.copilot/mcp-config.json` を使います（[VS Code の MCP 設定](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)・[Copilot CLI の MCP](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers)）。
 
 ::: details Windows で `.cmd` を直接起動できないクライアント、v0.5.0 以前、AppImage、ソース版（B）で登録する
-- **Windows**: v0.5.1 以降は `slidecraft-mcp`（実体は `slidecraft-mcp.cmd`）が PATH にあります。クライアントが `.cmd` を直接 spawn できない場合は `command` を `cmd`、`args` を `["/c", "slidecraft-mcp"]` に（Claude Code: `claude mcp add slidecraft -- cmd /c slidecraft-mcp`）。
+- **Windows**: v0.6.0 以降は `slidecraft-mcp`（実体は `slidecraft-mcp.cmd`）が PATH にあります。クライアントが `.cmd` を直接 spawn できない場合は `command` を `cmd`、`args` を `["/c", "slidecraft-mcp"]` に（Claude Code: `claude mcp add slidecraft -- cmd /c slidecraft-mcp`）。
 - **v0.5.0 以前のインストーラ**（ランチャ無し）: **同梱 node ＋ `cli.cjs` の絶対パス**で登録します。Windows は `command` = `<インストール先>\node.exe`、`args` = `["<インストール先>\cli.cjs"]`（同じフォルダ）、Linux は `command` = `/usr/bin/node`、`args` = `["/usr/lib/SlideCraft/cli.cjs"]`。
 - **AppImage**: `./SlideCraft_<ver>_amd64.AppImage --appimage-extract` で展開し、`squashfs-root/usr/bin/slidecraft-mcp` の絶対パスを `command` に。
 - **ソース版（B）**: `command` を `node`、`args` を `["/absolute/path/to/slidecraft/dist/mcp/cli.js"]`（絶対パス）に。Claude Code では `claude mcp add slidecraft -- node /absolute/path/to/slidecraft/dist/mcp/cli.js`。
@@ -212,7 +212,7 @@ MCP 接続で渡るのは**ツール**（エンジンの操作）です。加え
 
 | ツール | 役割 |
 |---|---|
-| `open_project(dataBase64)` | base64 の `.slidecraft` を読み込む。`{slideCount, diagnostics, contract}` を返す |
+| `open_project(dataBase64)` | base64 の `.scft` を読み込む。`{slideCount, diagnostics, contract}` を返す |
 | `new_project(templateBase64, markdown?)` | base64 の `.pptx` テンプレ（＋任意の Markdown）から新規作成。GUI の原稿入力（📝 原稿入力）と同じ整形パスを通る |
 | `create_template(spec?)` | テンプレの bytes が無いとき、名前＋フォント＋9 色パレットから**テンプレ PPTX を生成**して返す。欠落は preset で補完 |
 
@@ -235,11 +235,13 @@ MCP 接続で渡るのは**ツール**（エンジンの操作）です。加え
 | `get_slide_markdown(index)` | 1 スライドの素の Markdown（レイアウト解決済み） |
 | `get_slide_image(index)` | 1 スライドの**現在の描画を PNG で返す**（AI の視覚デザインチェック）。preview / HTML 書き出しと同じ共有描画をローカルの Chrome/Edge で撮る。任意機能（後述） |
 | `get_slide_html(index)` | 1 スライドの**現在の描画を自己完結 HTML 文字列で返す**（`get_slide_image` と同じ共有描画・script ゼロ・フォント埋め込み済）。ローカルに Chrome/Edge が無い環境でも、呼び出し側の任意の手段でラスタ化できる |
-| `get_deck_image(start?, columns?, maxSlides?)` | deck **全枚のサムネイルを 1 枚の PNG**（格子・各セル左上に 0-based index）で返す。仕上がり確認は最後にこれを 1 回（1 枚ずつ `get_slide_image` を呼ぶ往復を無くす）。既定 5 列・最大 30 枚・幅 1920px、超過分は `truncated:true`＋`nextStart` で続きを取る |
+| `get_deck_image(start?, columns?, maxSlides?, onlyChanged?)` | deck **全枚のサムネイルを 1 枚の PNG**（格子・各セル左上に 0-based index）で返す。仕上がり確認は最後にこれを 1 回（1 枚ずつ `get_slide_image` を呼ぶ往復を無くす）。既定 5 列・最大 30 枚・幅 1920px、超過分は `truncated:true`＋`nextStart` で続きを取る。`onlyChanged:true` は、前に見たときから描画が変わったスライドだけを返す |
 | `get_deck_html(start?, columns?, maxSlides?)` | `get_deck_image` と同じコンタクトシートを**自己完結 HTML 文字列**で返す（ブラウザ無し環境向け） |
 | `set_slide_markdown(index, markdown)` | 1 スライドを差し替え（図/mermaid は自動保持・検証・不正は never-silent 拒否） |
-| `set_slide_diagram(index, source, format, ...)` | 図を DiagramSpec/Mermaid で設定。図ありは置換、テキストスライドには本文領域へ追加 |
+| `set_slide_diagram(index, source, format, ...)` | 図を DiagramSpec/Mermaid で設定。図ありは置換、テキストスライドには本文領域へ追加。図が 2 つ以上のスライドは `figure` で何番目かを指定 |
 | `apply_design_intent(index, intent)` | 図に**空間意図**を反映（テキスト左/図右・ノード強調・向きの変更）※図を持つスライドのみ |
+
+スクリーンショットの中の部品を赤丸・赤枠で示すときは、`get_image_grid`（画像に 10% の目盛りを重ねた画像）でだいたいの位置を読み、`snap_mark` に渡すと、部品の外形に合った `<!-- mark: … -->` の行が返ります（[書き方](/guide/markdown-authoring#画像・表・図の一部を赤丸・赤枠で示す-mark)）。
 
 ::: warning デッキ全体の置換に注意
 `set_deck_markdown(markdown)` は deck 全体を置換し、**図は保持されません**。
@@ -269,13 +271,41 @@ MCP 接続で渡るのは**ツール**（エンジンの操作）です。加え
 | `split_overflowing_slides()` | 溢れた本文を**フォント縮小なしで**複数スライドに分割 |
 | `convert_bullets_to_table(index)` | key-value の箇条書き → GFM 表（対象なしは「該当なし」で成功） |
 
+### テンプレートの調整と診断の設定
+
+| ツール | 役割 |
+|---|---|
+| `augment_template(structures?)` | テンプレに無いレイアウト（2 列・3 列・比較・カード・KPI）を足した派生テンプレに差し替える（元のテンプレは変わらない） |
+| `adjust_template(recipe)` | 書体の置き換えと文字サイズの倍率を掛けた派生テンプレに差し替える |
+| `set_review_rules(rules)` | 句読点などのレビュー規則を、規則ごとに on/off する（そのセッションの間だけ） |
+
+### 人との協働（GUI につながっているときだけ）
+
+| ツール | 役割 |
+|---|---|
+| `get_user_focus()` | 人が GUI で見ている文書と、選んでいるスライド。「このスライドを直して」が通じる |
+| `list_request_memos()` | 人がスライドに付けた依頼メモを読む |
+| `resolve_request_memo(memoId, resolution?)` | 片付けたメモを、何をしたかの一言を添えて完了にする |
+
+AI の変更の一覧と取り消しは人が行う操作なので、GUI にだけあります（[AI アプリと一緒に作る](/guide/ai-setup#ai-アプリと一緒に作る)）。
+
+### 定型の依頼（MCP プロンプト）
+
+MCP プロンプトに対応した AI アプリでは、メニューやスラッシュコマンドから選べます。
+
+| プロンプト | 内容 |
+|---|---|
+| `make_deck` | 依頼や原稿からデッキを作る（章立てを先に確認する） |
+| `fix_selected_slides` | GUI で選んでいるスライドを、指示どおりに直す |
+| `review_deck` | デッキ全体を見直し、直せるものを直して報告する |
+
 ### 検証・保存・出力
 
 | ツール | 役割 |
 |---|---|
 | `validate_deck()` | deck 検証＋`exportReadiness`（変換不能な Mermaid をスキャン） |
-| `save_project()` | `.slidecraft` を生成して `{dataBase64}` を返す |
-| `export_pptx(onUnsupportedMermaid?)` | `.pptx` を native-vector で headless 生成して `{dataBase64, skipped}` を返す |
+| `save_project()` | `.scft` を生成して `{dataBase64}` を返す |
+| `export_pptx(onUnsupportedMermaid?, charts?)` | `.pptx` を native-vector で headless 生成して `{dataBase64, skipped}` を返す。`charts: "native"` で円・棒・折れ線・レーダーを PowerPoint のグラフ（データの編集ができる形式）にする |
 | `export_pdf(onUnsupportedMermaid?)` | デッキを PDF にして `{dataBase64, pages, skipped}` を返す（1 スライド 1 ページ・文字は選択可・ローカルの Chrome/Edge が必要） |
 | `export_png(onUnsupportedMermaid?)` | 全スライドを 1 枚ずつ PNG（1920×1080）にし、連番の ZIP 1 つにして `{dataBase64, slides, width, height, skipped}` を返す（ローカルの Chrome/Edge が必要。枚数が多いときは `--root` を付けてファイルに書き出す） |
 
@@ -292,7 +322,7 @@ MCP 接続で渡るのは**ツール**（エンジンの操作）です。加え
 
 エージェントが辿る流れは概ね次のとおりです。
 
-0. **テンプレを調達** — 既存 `.slidecraft` を `open_project`、または `.pptx` を `new_project` に渡す。
+0. **テンプレを調達** — 既存 `.scft` を `open_project`、または `.pptx` を `new_project` に渡す。
    bytes が無ければ `create_template(...)` で生成し、返った `templateBase64` を `new_project` へ。
 1. **契約を読む** — 開いた戻りの `contract` と `get_authoring_guide` で書式を把握。図を入れるなら
    `get_diagram_types` → `get_diagram_guide(type)` で構文を得る。
@@ -301,7 +331,7 @@ MCP 接続で渡るのは**ツール**（エンジンの操作）です。加え
 3. **次の一手に従う** — 編集の戻りに付く `hints`（決定論・同じ deck なら同じ hints）に従う。
    あふれ→`split_overflowing_slides`、key-value→`convert_bullets_to_table(i)`。
 4. **検証** — `validate_deck` で `exportReadiness` を確認。
-5. **出力** — `export_pptx` の `dataBase64` を自分で `.pptx` に書き出す（または `save_project` で `.slidecraft` を保存）。
+5. **出力** — `export_pptx` の `dataBase64` を自分で `.pptx` に書き出す（または `save_project` で `.scft` を保存）。
 
 ::: details エラーの返り方（概略）
 拒否はすべて `{ ok: false }` の JSON で返り、想定外の例外だけが `isError: true` になります。

@@ -30,10 +30,11 @@ SlideCraft's basic cycle has four steps.
 4. **Export** — Write out `.pptx` (PowerPoint), PDF, or standalone HTML.
 
 ```
- ┌─────────┐   ┌──────────────┐   ┌───────────────┐   ┌────────────┐
- │ ① Draft │ → │② スライドにする │ → │ ③ 視覚エディタ │ → │ ④ 出力     │
- │ Markdown│   │ +テンプレート │   │ 確認・調整     │   │ PPTX / HTML│
- └─────────┘   └──────────────┘   └───────────────┘   └────────────┘
+ ┌────────────┐   ┌──────────────┐   ┌───────────────┐   ┌────────────┐
+ │ ① Draft    │ → │ ② Turn into  │ → │ ③ Visual      │ → │ ④ Export   │
+ │ Markdown   │   │ slides       │   │ editor        │   │ PPTX / PDF │
+ │            │   │ + template   │   │ review, edit  │   │ PNG / HTML │
+ └────────────┘   └──────────────┘   └───────────────┘   └────────────┘
 ```
 
 Markdown (the input) and the deck (the source of truth) hold the same content and can be moved back and forth. Day to day, the visual editor is the main surface, and Markdown is always available for input and export.
@@ -110,7 +111,7 @@ Once you've written your Markdown, pick a template and run "Turn it into slides.
 After conversion, you get a WYSIWYG preview with the template's colors and fonts applied as-is. Fonts don't shrink and layouts don't break, because styling is left to the template.
 
 ::: details Which template should I choose?
-If you have your company's standard `.pptx` on hand, you can import and use it. A `.pptx` with broken roles can be repaired on import with "Clean up and import." For a template with an unusual frame structure that doesn't pour in cleanly, use "**Import theme only (Re-make)**" to inherit just its colors, fonts, and logo. If you're starting from scratch, you can also create a new one by simply choosing a color scheme (a 9-color palette) and fonts. For details, see [Templates](/en/guide/templates).
+Six [built-in templates](/en/guide/templates#built-in-templates) are ready to use (the default is Tech Report, 「技術報告 スタンダード水色」). If you have your company's standard `.pptx` on hand, you can import and use it. A `.pptx` with broken roles can be repaired on import with "Clean up and import." For a template with an unusual frame structure that doesn't pour in cleanly, use "**Import theme only (Re-make)**" to inherit just its colors, fonts, and logo. If you're starting from scratch, you can also create a new one by simply choosing a color scheme (a 9-color palette) and fonts. For details, see [Templates](/en/guide/templates).
 :::
 
 ::: tip When you want to specify a layout
@@ -124,6 +125,7 @@ Converting takes you into the visual editor. This is SlideCraft's main surface.
 - **Thumbnail list** — Select each slide from the list on the left and review it as-is in the preview on the right
 - **Deck operations** — Add, duplicate, and delete slides, and reorder them by dragging
 - **Two-stage editing** — Adjust content and design (placement) independently
+- **Form view** — Edit tables, KPIs, steps, cards and diagram text in input fields, without writing Markdown
 
 Editing is split into two layers.
 
@@ -132,9 +134,9 @@ Editing is split into two layers.
 
 These two layers are independent: rewriting the content preserves the design intent, and vice versa. AI can assist with either layer (see the [AI Setup Guide](/en/guide/ai-setup)). For details on two-stage editing, see [Two-Stage Editing and Export](/en/guide/editing-and-export).
 
-## ④ Export — Write out PPTX / PDF / HTML
+## ④ Export — Write out PPTX / PDF / PNG / HTML
 
-When you're satisfied, export. There are two output targets.
+When you're satisfied, export. There are four output formats.
 
 - **`.pptx` (PowerPoint)** — Figures and tables are output as **editable native shapes**, so you can tweak them directly in PowerPoint (they are not pasted as images). The template's colors, fonts, and layouts are preserved.
 - **PDF** — One slide per page, with selectable and searchable text (needs Google Chrome or Microsoft Edge).
@@ -162,6 +164,6 @@ Once you've run through the full flow, dive deeper.
 - [Markdown Authoring Guide](/en/guide/markdown-authoring) — the full picture of the syntax, including tables, images, multi-column, KPIs, and separator comments
 - [Diagrams](/en/guide/diagrams) — the 12 native `diagram` types and the 4 available via `mermaid`
 - [Templates](/en/guide/templates) — importing an existing `.pptx`, repair-import, and creating from scratch
-- [Two-Stage Editing and Export](/en/guide/editing-and-export) — the two-layer content/design editing model, and exporting to PPTX / PDF / HTML
+- [Two-Stage Editing and Export](/en/guide/editing-and-export) — the two-layer content/design editing model, and exporting to PPTX / PDF / PNG / HTML
 - [AI Setup Guide](/en/guide/ai-setup) — assisting generation and editing with the built-in offline AI
 - [MCP Guide](/en/guide/mcp) — integration from agents such as Claude Desktop and Claude Code

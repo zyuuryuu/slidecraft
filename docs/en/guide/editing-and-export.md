@@ -1,6 +1,6 @@
 # Editing and Export
 
-The workflow after you've built your slides—**two-stage editing** (fixing content and design separately), **slide operations** (add, duplicate, delete, reorder), and **export** (PPTX and standalone HTML)—all in one place.
+The workflow after you've built your slides—**two-stage editing** (fixing content and design separately), **slide operations** (add, duplicate, delete, reorder), and **export** (PPTX, PDF, PNG and standalone HTML)—all in one place.
 
 For authoring itself, it helps to first get comfortable with [Markdown](/en/guide/markdown-authoring) and [diagrams](/en/guide/diagrams), plus [templates](/en/guide/templates)—the source of your slides' look.
 
@@ -32,6 +32,8 @@ Content is edited as Markdown at the granularity of "this whole slide." Both tex
 - New customers +18%
 - Churn at an all-time low
 ```
+
+When a slide has two or more diagrams, tables, code blocks or images, the slide editor shows a "Visuals (in order)" list. Use it to reorder or delete them, and to edit the second and later diagrams.
 
 ### Design = Spatial Intent
 
@@ -65,7 +67,11 @@ Reordering is just a matter of grabbing a thumbnail and moving it up or down. Wh
 On the desktop Webview (WebKitGTK / WKWebView), the browser's standard HTML5 drag-and-drop is unreliable, so SlideCraft implements reordering with pointer events. The experience is unchanged, but this design choice is why dragging follows your cursor smoothly.
 :::
 
-Your working state can be saved as a `.slidecraft` project file and resumed later.
+Your working state can be saved as a `.scft` project file (the deck and its template in one file) and resumed later.
+
+::: warning `.scft` files with two or more visuals on a slide
+If a `.scft` saved with v0.6.0 or later has a slide with two or more diagrams, tables, code blocks or images, do not open it with v0.5.0 or earlier. Everything after the first visual may be lost.
+:::
 
 ---
 
