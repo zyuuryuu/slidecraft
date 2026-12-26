@@ -30,7 +30,6 @@ const DECKS: Record<string, { template: string; slides: number }> = {
 const ALLOWED = new Set([
   "touten-used", // 文章を詰めた原稿なので読点は使う
   "full-01-tech-report.md:arrange-cramped", // #946 横長の図での誤警告
-  "full-03-magazine.md:unbound-content", // #870 章扉の副題の誤検知（出力は SectionNav で残る）
 ]);
 
 describe("samples/full の満杯原稿", () => {
