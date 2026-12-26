@@ -8,7 +8,7 @@ and versioning follows [Semantic Versioning](https://semver.org/) (**the 0.x lin
 
 ## [Unreleased]
 
-## [0.6.0] — 2026-12-25
+## [0.6.0] — 2026-12-26
 
 A minor release centered on **multiple visuals per slide, PDF and PNG export, six built-in templates (three new, three redesigned), cards and callouts inside the body, and working with your own AI app**.
 
@@ -30,18 +30,20 @@ A minor release centered on **multiple visuals per slide, PDF and PNG export, si
 - **Statement, quote and closing markers** — `<!-- statement -->` / `<!-- quote -->` place a one-line message or a quote on dedicated layouts.
 - **Augment and adjust templates** — add missing column, comparison, card and KPI layouts, and scale fonts and sizes in one step (the original template is left untouched).
 - **Partial AI edits** — the AI rewrites only the fields, table cells or chart values it changed.
-- **Always-on collaboration host with client approval** — the app starts the host on launch and asks you to approve each new AI client. Register with Claude Code in one click from the ✨ AI panel.
+- **Always-on collaboration host with client approval** — the app starts the host on launch and asks you to approve each new AI client.
 - **Notes to the AI, and undo per AI change** — attach a request to a slide for your AI app to pick up, then review its changes in a list and revert them one by one.
 - **New diagnostics** — long titles shrink to fit, and you are told when a diagram shrinks below a readable size, a diagram is malformed, or a KPI value does not fit.
 
 ### Changed
 
-- **Redesigned Tech Report, Magazine and Handout templates** — from 13 to 31–35 layouts each.
+- **Redesigned Tech Report, Magazine and Handout templates** — from 13 to 31–35 layouts each. Body text is 16pt or larger except in Handout, with more line spacing.
 - **Figure colors and table text** — figures without explicit colors use the template's theme colors instead of navy, and tables with few rows use body-size text.
 - **Bullet-heavy slides split earlier** — the fit estimate now follows PowerPoint's indents and spacing.
-- **One ✨ AI panel** — centered on connecting the AI app you already use, with a single button per app.
+- **Rebuilt ✨ AI** — SlideCraft finds the AI apps on your PC (Claude, Copilot, Cursor and more) and registers with one confirmation. Connecting happens in its own window that closes when the app connects; after that, a side column shows the AI's changes without covering the slide.
+- **Start screen** — with no slides, you can choose "Create with AI", "Paste a manuscript" or "Open a file".
+- **Process slides** — steps now run left to right as numbered arrows.
 - **New app icon.**
-- **Simpler top bar** — seven buttons; language, theme and help live under ⚙. AI settings open from "Use without an AI app" in the ✨ AI panel.
+- **Simpler top bar** — seven buttons; language, theme and help live under ⚙. AI settings open from "Use without an AI app" in ✨ AI.
 - **Other decks stay usable during collaboration** — only the deck shared with the AI is locked.
 - **Malformed AI edits are rejected without touching the slide**, and text-only edits keep the existing image.
 - **Moved to Mermaid 12** (existing diagram layouts are unchanged).
@@ -52,6 +54,7 @@ A minor release centered on **multiple visuals per slide, PDF and PNG export, si
 - Exported diagrams now carry a Japanese typeface; shipped templates no longer risk PowerPoint's repair dialog; KPI tiles no longer show stray bullets.
 - Figure text stays readable on dark or tinted backgrounds, edge labels no longer cover boxes or lines, and the preview matches PowerPoint for the position and size of charts, tables and KPI cards.
 - Bullets, and tables that mix in long rows, no longer spill out of their box in PowerPoint. Captions in a 2×2 image grid are no longer hidden, and pie chart text stays readable in narrow boxes.
+- A `Takeaway:` line no longer disappears on templates without a box for it.
 - The packaged MCP server no longer fails on every slide-image tool.
 
 ## [0.4.0] — 2026-07-20
