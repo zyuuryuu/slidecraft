@@ -1,0 +1,110 @@
+/**
+ * useCloseGuard.ts — ask before unsaved work is lost (#1033): closing the window, closing a tab, leaving the page.
+ *
+ * One question per unsaved document (save / don't save / cancel — the usual desktop convention), in tab order. Cancel,
+ * backing out of the save dialog, or a failed save stops the whole close; whatever was saved before that stays saved.
+ *  - Desktop window: Tauri's onCloseRequested. Once a listener exists the window only closes through destroy().
+ *    On macOS ⌘Q reaches it through our own Quit item (src-tauri/src/app_menu.rs).
+ *  - beforeunload (a page can only show the browser's own prompt): the web demo, and a reload in the desktop webview.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import i18n from "../i18n";
+import { runningInTauri } from "../ipc/commands";
+import { isUnsaved } from "./unsaved";
+import type { DocState, SavedMark } from "./useDocumentStore";
+
+export type CloseAnswer = "save" | "discard" | "cancel";
+/** The question on screen: which document. */
+export interface CloseAsk { title: string; slideCount: number }
+
+export interface CloseGuardArgs {
+  docs: DocState[];
+  closeDoc: (id: string) => void;
+  markSaved: (id: string, mark: SavedMark) => void;
+  /** Resolves false when the user backs out of the save dialog. */
+  saveDoc: (doc: DocState) => Promise<boolean>;
+  /** Did the AI app already save this shared doc? False when unknown → we ask. */
+  hostSaved: (hostDocId: string) => Promise<boolean>;
+  notify: (message: string) => void;
+}
+
+export interface CloseGuard {
+  ask: CloseAsk | null;
+  answer: (a: CloseAnswer) => void;
+  requestCloseDoc: (id: string) => void;
+}
+
+export function useCloseGuard(args: CloseGuardArgs): CloseGuard {
+  const [ask, setAsk] = useState<CloseAsk | null>(null);
+  const resolveRef = useRef<((a: CloseAnswer) => void) | null>(null);
+  const busyRef = useRef(false);
+  const latest = useRef(args); // the window listener is registered once and must see today's docs
+  useEffect(() => { latest.current = args; });
+
+  const answer = useCallback((a: CloseAnswer) => {
+    setAsk(null);
+    resolveRef.current?.(a);
+    resolveRef.current = null;
+  }, []);
+
+  /** True = nothing left to lose in these docs. */
+  const settle = useCallback(async (ids: string[]): Promise<boolean> => {
+    for (const id of ids) {
+      const { docs, hostSaved, saveDoc, markSaved, notify } = latest.current;
+      const doc = docs.find((d) => d.id === id);
+      if (!doc || !isUnsaved(doc)) continue;
+      if (doc.hostDocId && (await hostSaved(doc.hostDocId).catch(() => false))) continue;
+      const a = await new Promise<CloseAnswer>((resolve) => {
+        resolveRef.current = resolve;
+        setAsk({ title: doc.title, slideCount: doc.history.present?.slides.length ?? 0 });
+      });
+      if (a === "cancel") return false;
+      if (a === "discard") continue;
+      try {
+        if (!(await saveDoc(doc))) return false;
+        markSaved(id, { deck: doc.history.present, templateData: doc.templateData });
+      } catch (e) {
+        notify(i18n.t("closeGuard.saveFailed", { error: e instanceof Error ? e.message : String(e) }));
+        return false;
+      }
+    }
+    return true;
+  }, []);
+
+  /** One close at a time: a second × while we ask does nothing. */
+  const run = useCallback(async (ids: string[], close: () => void | Promise<void>) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    try {
+      if (await settle(ids)) await close();
+    } finally {
+      busyRef.current = false;
+    }
+  }, [settle]);
+
+  const requestCloseDoc = useCallback((id: string) => void run([id], () => latest.current.closeDoc(id)), [run]);
+
+  useEffect(() => {
+    const onLeave = (e: BeforeUnloadEvent) => { if (latest.current.docs.some(isUnsaved)) e.preventDefault(); };
+    window.addEventListener("beforeunload", onLeave);
+    return () => window.removeEventListener("beforeunload", onLeave);
+  }, []);
+
+  useEffect(() => {
+    if (!runningInTauri()) return;
+    let cancelled = false;
+    let unlisten: (() => void) | undefined;
+    void (async () => {
+      const { getCurrentWindow } = await import("@tauri-apps/api/window");
+      const win = getCurrentWindow();
+      const un = await win.onCloseRequested(async (e) => {
+        e.preventDefault();
+        await run(latest.current.docs.map((d) => d.id), () => win.destroy());
+      });
+      if (cancelled) un(); else unlisten = un;
+    })();
+    return () => { cancelled = true; unlisten?.(); };
+  }, [run]);
+
+  return { ask, answer, requestCloseDoc };
+}

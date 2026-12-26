@@ -6,7 +6,7 @@
  */
 import type { DeckIR, SlideIR } from "./slide-schema";
 import { slideTitle } from "./md-serializer";
-import { reshareSlides } from "./slide-sharing";
+import { reshareSlides, sameContent } from "./slide-sharing";
 
 export const titleOf = (s: SlideIR | undefined): string => (s ? slideTitle(s) ?? "" : "");
 
@@ -27,6 +27,9 @@ export function remapIndex(i: number, title: string, old: readonly SlideIR[], no
 
 /** 原稿の行番号は、前のスライドが増減するだけで変わる＝スライドの中身ではないので、比べる前に外す。 */
 const withoutSourceLines = (d: DeckIR): DeckIR => ({ ...d, slides: d.slides.map((s) => ({ ...s, sourceLineStart: undefined, sourceLineEnd: undefined })) });
+
+/** 2 つの deck の中身が同じか（原稿の行番号だけの違いは同じとみなす）。 */
+export const sameDeckContent = (a: DeckIR, b: DeckIR): boolean => a === b || sameContent(withoutSourceLines(a), withoutSourceLines(b));
 
 /** prev の index のスライドが next のどこにあるか。決められなければ null（推測で別のスライドを指さない）。 */
 export function trackSlide(prev: DeckIR, next: DeckIR, index: number): number | null {

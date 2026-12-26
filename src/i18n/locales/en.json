@@ -1129,5 +1129,14 @@
     "openHint": "A PowerPoint file (used as a template) or a SlideCraft project",
     "sample": "See a sample",
     "docs": "Read the docs"
+  },
+  "closeGuard": {
+    "title": "Save changes to “{{name}}”?",
+    "body": "This deck ({{count}} slides) has unsaved changes. If you close without saving, they are lost.",
+    "bodyDraft": "This draft is not saved. If you close without saving, it is lost.",
+    "save": "Save",
+    "discard": "Don't save",
+    "cancel": "Cancel",
+    "saveFailed": "Could not save, so nothing was closed: {{error}}"
   }
 }
