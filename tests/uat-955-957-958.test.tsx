@@ -21,7 +21,7 @@ import { computePieLayout } from "../src/engine/diagram-pie";
 import { paintDiagram } from "../src/engine/diagram-painter";
 import { nativeChartRect, chartSpecToNativeChart } from "../src/engine/pptx-native-chart";
 import { DEFAULT_THEME } from "../src/engine/theme";
-import { estTextWidth, type Box, type DrawTarget } from "../src/engine/draw-target";
+import { estTextWidth, fitTransform, type Box, type DrawTarget } from "../src/engine/draw-target";
 import { DiagramSpecSchema, type DiagramSpec } from "../src/engine/schema";
 
 const DIR = resolve(__dirname, "../public/templates/slide");
@@ -132,10 +132,10 @@ describe("#957 2 枠の片側に置いた円グラフの文字が読める", () 
   it("円が小さくなりすぎない（直径は枠の短い辺の 4 割以上）", () => {
     for (const [name, region] of twoBoxRegions()) expect(draw(BUDGET, region).circle.w, name).toBeGreaterThanOrEqual(0.4 * Math.min(region.w, region.h));
   });
-  it("枠なし・横長の枠の配置は変わらない", () => {
+  it("枠なし・9pt 以上で描ける横長の枠の配置は変わらない（低い枠は #964）", () => {
     const { legend: _l, ...full } = computePieLayout(BUDGET, 0.8);
     expect(_l.every((x) => x.x === full.legendX)).toBe(true);
-    for (const fit of [{ w: 9.41, h: 5.24 }, { w: 12.1, h: 2.5 }]) expect(computePieLayout(BUDGET, 0.8, fit)).toEqual(computePieLayout(BUDGET, 0.8));
+    for (const fit of [{ w: 12.43, h: 5.24 }, { w: 12.1, h: 4.9 }]) expect(computePieLayout(BUDGET, 0.8, fit)).toEqual(computePieLayout(BUDGET, 0.8));
   });
   it("編集できるグラフ（charts: native）も同じ枠に、凡例を同じ側に置く", () => {
     const narrow = { x: 7, y: 1.2, w: 3.1, h: 5.2 }, square = { x: 7, y: 1.7, w: 7.1, h: 4.4 };
@@ -148,6 +148,37 @@ describe("#957 2 枠の片側に置いた円グラフの文字が読める", () 
       expect(circle.x).toBeGreaterThanOrEqual(rect.x - 1e-6);
       expect(circle.x + circle.w).toBeLessThanOrEqual(rect.x + rect.w + 1e-6);
       expect(rect.x + rect.w).toBeLessThanOrEqual(region.x + region.w + 1e-6);
+    }
+  });
+});
+
+// ── #964 ──
+
+describe("#964 横長で低い枠の円グラフの文字が読める", () => {
+  const LOW: Box[] = [{ x: 0.6, y: 4.3, w: 12.1, h: 2.5 }, { x: 0.6, y: 4, w: 12.1, h: 3.2 }, { x: 3.4, y: 4, w: 9.4, h: 2.5 }, { x: 0.6, y: 3, w: 12.1, h: 4 }, { x: 1, y: 4, w: 5.6, h: 2.6 }];
+  const MANY = pie(["東京", "大阪", "名古屋", "福岡", "札幌", "仙台", "広島", "金沢", "高松", "那覇"].map((l, i) => [l, 20 - i]));
+  it.each([...PIES, ["10 項目", MANY] as [string, DiagramSpec]])("%s: 文字が 9pt 以上・枠の中・重なりなし・全項目の凡例", (_n, spec) => {
+    for (const region of LOW) {
+      const name = JSON.stringify(region);
+      const { texts, shapes, circle } = draw(spec, region);
+      expect(Math.min(...texts.map((t) => t.pt)), name).toBeGreaterThanOrEqual(9);
+      for (const b of [circle, ...shapes, ...texts.map((t) => t.ink)]) {
+        expect(b.x >= region.x - 1e-6 && b.y >= region.y - 1e-6 && b.x + b.w <= region.x + region.w + 1e-6 && b.y + b.h <= region.y + region.h + 1e-6, name).toBe(true);
+      }
+      const legend = texts.filter((t) => !t.text.endsWith("%"));
+      expect(legend).toHaveLength(spec.nodes.length);
+      for (const l of legend) expect(hit(l.ink, circle), `${name} ${l.text}`).toBe(false);
+      for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) expect(hit(texts[i].ink, texts[j].ink), `${name} ${texts[i].text} × ${texts[j].text}`).toBe(false);
+      expect(circle.w, name).toBeGreaterThanOrEqual(0.6 * region.h);
+    }
+  });
+  it("編集できるグラフの枠は、凡例の段数ぶんの幅を含み、枠からはみ出さない", () => {
+    for (const region of LOW) {
+      const lay = computePieLayout(MANY, 0.8, region), rect = nativeChartRect(MANY, region)!;
+      expect(lay.legendBelow).toBe(false);
+      expect(rect.x).toBeGreaterThanOrEqual(region.x - 1e-6);
+      expect(rect.x + rect.w).toBeLessThanOrEqual(region.x + region.w + 1e-6);
+      expect(rect.x + rect.w).toBeGreaterThan(fitTransform(lay.bbox, region).offsetX + Math.max(...lay.legend.map((l) => l.x)));
     }
   });
 });

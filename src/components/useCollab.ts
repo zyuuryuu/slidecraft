@@ -17,6 +17,7 @@ import { CollabApprovals, type ApprovalSnapshot } from "../ipc/collab-approvals"
 import { loadClientGrants, addClientGrant, removeClientGrant } from "../ipc/client-grants-store";
 import type { Decision, GrantView } from "../mcp/host-approval";
 import { seedHost } from "./collab-seed";
+import { savedByHost } from "./unsaved";
 import { releaseCollab } from "./collab-release";
 import { collabGrantsRead } from "./collab-panel-view";
 import type { DeckIR } from "../engine/slide-schema";
@@ -31,6 +32,9 @@ export interface CollabInfo {
   guiToken: string;
   hostJsonPath?: string;
 }
+
+/** #1033: how long closing waits for the host before asking the user instead. */
+const HOST_SAVED_TIMEOUT_MS = 1500;
 
 async function tauriHttpFetch(): Promise<typeof fetch> {
   const mod = await import("@tauri-apps/plugin-http");
@@ -265,6 +269,15 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
     return proj ? proj.callTool<T>(name, args) : Promise.reject(new Error(i18n.t("collab.notConnected")));
   }, []);
 
+  // #1033: before closing, ask the host whether the AI app already saved this doc. No answer in time → "not known" → we ask.
+  const hostSaved = useCallback(async (docId: string): Promise<boolean> => {
+    const proj = projRef.current;
+    if (!proj) return false;
+    const listed = proj.callTool<{ documents: DocSummary[] }>("list_documents", {});
+    const late = new Promise<null>((resolve) => setTimeout(() => resolve(null), HOST_SAVED_TIMEOUT_MS));
+    return savedByHost((await Promise.race([listed, late]))?.documents.find((d) => d.docId === docId), seedDocIdRef.current);
+  }, []);
+
   // #727 (D3): answer a waiting client. An allowed stdio adapter's grant goes to the keychain (a failure is told:
   // that client is simply asked again next launch). Revoke = the host voids the secret + the keychain forgets it.
   const [grantsUnsaved, setGrantsUnsaved] = useState(false);
@@ -318,5 +331,6 @@ export function useCollab({ applyDeck, deck, templateData, templateName, masters
     setActiveHostDoc,
     reportFocus,
     callHost,
+    hostSaved,
   };
 }

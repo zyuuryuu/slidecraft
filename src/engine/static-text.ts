@@ -7,11 +7,10 @@
  * as that line, so the label is one line however wide our substitute typeface draws it.
  */
 import { estTextWidth } from "./draw-target";
+import { textInsets } from "./text-insets";
 
 const PT_PER_IN = 72;
-const EMU_PER_IN = 914400;
 const LINE_FACTOR = 1.2;
-const DEFAULT_V_INSET_IN = 0.05; // OOXML default of tIns / bIns
 /** A substitute typeface is at most about this much wider than the real one; text longer than that really wraps. */
 const FONT_SLACK = 1.5;
 
@@ -29,10 +28,10 @@ export interface StaticTextFlow {
 export function staticTextFlow(sp: string, text: string, box: { w: number; h: number; fontSize: number }): StaticTextFlow {
   const bodyPr = sp.match(/<a:bodyPr\b[^>]*>/)?.[0] ?? "";
   const attr = (name: string) => bodyPr.match(new RegExp(`\\b${name}="([^"]*)"`))?.[1];
-  const inset = (name: string) => { const v = attr(name); return v === undefined ? DEFAULT_V_INSET_IN : Number(v) / EMU_PER_IN; };
+  const { t, b } = textInsets(sp);
 
   const linePt = box.fontSize * LINE_FACTOR;
-  const roomPt = (box.h - inset("tIns") - inset("bIns")) * PT_PER_IN;
+  const roomPt = (box.h - t - b) * PT_PER_IN;
   const lineHigh = roomPt < 2 * linePt;
   const nearlyFits = /<a:spAutoFit\b/.test(sp) || estTextWidth(text, box.fontSize) <= box.w * PT_PER_IN * FONT_SLACK;
 

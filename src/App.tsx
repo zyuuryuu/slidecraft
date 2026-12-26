@@ -15,6 +15,9 @@ import { memoBadges } from "./components/ai-hub-view";
 import CollabApprovalDialog from "./components/CollabApprovalDialog";
 import { collabEditLocked } from "./components/collab-lock";
 import { useCollabTabs } from "./components/useCollabTabs";
+import { useCloseGuard } from "./components/useCloseGuard";
+import { saveDocument } from "./components/save-document";
+import SaveBeforeCloseDialog from "./components/SaveBeforeCloseDialog";
 import InitializeModal from "./components/InitializeModal";
 import RefineProposal from "./components/RefineProposal";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
@@ -68,7 +71,7 @@ export default function App() {
     handleGenerateToc, handleRegenerateStaticToc,
     diagnostics, handleFixIssue, handleVisualizeSlide, currentSlideMd, currentSlideFields, currentSlideData,
     handleSlideMdChange, currentSlide, currentLayoutName, currentLayout, layoutSuggestions, handleCursorLine, handleSlideClick,
-    catalog, setDeck, docs, activeId, openDoc, switchDoc, closeDoc, linkHostDoc, setHostDocTemplate, editLockedRef, collabRef,
+    catalog, setDeck, docs, activeId, openDoc, switchDoc, closeDoc, linkHostDoc, markSaved, setHostDocTemplate, editLockedRef, collabRef,
   } = useDeckController();
   const { t } = useTranslation();
   // 表示用の materialize 済み deck（#275）: 左サムネイル一覧（SlideList）と右プレビュー（SlidePreview）
@@ -186,7 +189,7 @@ export default function App() {
       JSON.parse(await aiSubmitAndWait(description, "template-spec", t("app.taskTemplateProposal"))) as TemplateSpec,
     [aiSubmitAndWait, t],
   );
-  // Transient toast (2.8s). Declared here (before handlers that call it) so the AI Re-make handler and
+  // Transient toast (2.8s; 10s when an AI app was just allowed). Declared here (before handlers that call it) so the AI Re-make handler and
   // the collab bridge below can both depend on `notify` without a temporal-dead-zone reference.
   const [toast, setToast] = useState<{ message: string; ts: number; connected?: boolean } | undefined>(undefined);
   const notify = useCallback((message: string) => setToast({ message, ts: Date.now() }), []);
@@ -261,7 +264,9 @@ export default function App() {
   // derive from it so they can never diverge again. Synced into the ref read by useDeckController.
   const collaborating = collabEditLocked(collab); // #727: an allowed AI is calling — not merely "the host runs"
   // #774: the lock is per tab — only the tab mirroring a host doc (the deck shared with the AI); local tabs stay editable.
-  const collabTabs = useCollabTabs({ collaborating, seedPending: collab.seedPending, docs, activeId, closeDoc, linkHostDoc,
+  // #1033: unsaved work → ask before the window or a tab closes.
+  const closeGuard = useCloseGuard({ docs, closeDoc, markSaved, saveDoc: saveDocument, hostSaved: collab.hostSaved, notify });
+  const collabTabs = useCollabTabs({ collaborating, seedPending: collab.seedPending, docs, activeId, closeDoc: closeGuard.requestCloseDoc, linkHostDoc,
     setActiveHostDoc: collab.setActiveHostDoc, notify, activeSlide, selected, reportFocus: collab.reportFocus }); // #847: "this slide" for the AI
   const editLocked = collabTabs.locked;
   // ADR-0042 D2-D4 / #862: read once here — the ✨ AI panel and the thumbnail badges show the same lists.
@@ -297,7 +302,7 @@ export default function App() {
   };
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(undefined), 2800);
+    const t = setTimeout(() => setToast(undefined), toast.connected ? 10_000 : 2800); // #988: 「もう一度頼む」 has to be read
     return () => clearTimeout(t);
   }, [toast]);
 
@@ -629,6 +634,7 @@ export default function App() {
         aiReady={ai.connection.ok}
       />
 
+      <SaveBeforeCloseDialog ask={closeGuard.ask} onAnswer={closeGuard.answer} />
       <CollabApprovalDialog request={collab.approvals?.pending[0] ?? null} waiting={pendingApprovals} onDecide={(id, d) => void collab.decide(id, d)} />
       {/* Multi-select batch edit: review the before→after per slide, then 採用 (one undo) */}
       {refine.proposal && (
@@ -643,7 +649,7 @@ export default function App() {
         <div
           key={toast.ts}
           role="status"
-          className={`fixed z-[60] px-4 py-2 rounded-lg bg-surface text-sm shadow-2xl ${toast.connected ? "top-[98px] right-4 text-fg pointer-events-none" /* below the notice strip and its 停止 */ : "bottom-4 left-1/2 -translate-x-1/2 border border-accent/50 text-amber-100"}`}
+          className={`fixed z-[60] px-4 py-2 rounded-lg bg-surface text-sm shadow-2xl ${toast.connected ? "top-[98px] right-4 max-w-[420px] text-fg pointer-events-none" /* below the notice strip and its 停止 */ : "bottom-4 left-1/2 -translate-x-1/2 border border-accent/50 text-amber-100"}`}
         >
           {toast.connected && <span className="text-ok">✓ </span>}{toast.message}
         </div>

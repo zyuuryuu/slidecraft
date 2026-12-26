@@ -41,13 +41,17 @@ import { assembleSlidePage, assembleContactSheetPage } from "../engine/html-shel
 import { type Session, requireLoaded, assertIndex } from "./session";
 import { GuardError } from "./guard-errors";
 import { confinedBrowserArgs } from "./browser-confine";
+import { IMAGE_LIMIT, fitsImageLimit } from "./ai-image-budget";
 import { embeddedFontsFor } from "./font-subset-node";
 
 /** px-per-inch, same reference scale as the HTML export (deck-html-export). */
 export const SCALE = 96;
-/** Screenshot viewport: the 13.33×7.5in slide at 96dpi, rounded up to whole pixels. */
-export const RASTER_W = 1280;
-export const RASTER_H = 720;
+/** The slide page as get_slide_html returns it: 13.33×7.5in at 96dpi, rounded up to whole pixels. */
+const STAGE_PX_W = 1280;
+const STAGE_PX_H = 720;
+/** get_slide_image's picture (#850): 700 image tokens instead of 1,196 at 1280×720; body text stays readable. */
+export const RASTER_W = 960;
+export const RASTER_H = 540;
 
 // ── Browser discovery: env override → system Chrome/Edge → null ──
 
@@ -135,28 +139,26 @@ export function renderSlideHtml(session: Session, index: number, env: NodeJS.Pro
   return renderSlidePage(session, index, env).html;
 }
 
-/** renderSlideHtml plus the slide's body markup (the only-changed bookkeeping hashes exactly this). */
-function renderSlidePage(session: Session, index: number, env: NodeJS.ProcessEnv): { html: string; body: string } {
+/** renderSlideHtml plus the slide's body markup (the only-changed bookkeeping hashes exactly this).
+ *  `shownW` = draw the finished slide at this width (get_slide_image). */
+function renderSlidePage(session: Session, index: number, env: NodeJS.ProcessEnv, shownW?: number): { html: string; body: string } {
   const p = preparedDeck(session);
   assertIndex(p.prepared, index);
   const body = renderSlideBody(p, index);
   return {
-    html: assembleSlidePage(body, { stageW: SLIDE_W * SCALE, stageH: SLIDE_H * SCALE, embeddedFonts: embeddedFontsFor([body], p.template, env) }),
+    html: assembleSlidePage(body, { stageW: SLIDE_W * SCALE, stageH: SLIDE_H * SCALE, shownW, embeddedFonts: embeddedFontsFor([body], p.template, env) }),
     body,
   };
 }
 
 // ── Deck contact sheet (#522): every slide as a labeled thumbnail on ONE page, shot ONCE ──
 
-/** Sizing defaults, measured in PR #522's body (30 mixed slides on the Midnight fixture → a
- *  1918×1436 PNG of ≈180 KB, rasterized in <1 s; far under the Issue's 2–3 MB ceiling):
- *  - columns 5 / maxSlides 30: one default call covers a typical deck in a single round trip;
- *  - maxWidth 1920: cells of 374 px — layout, overflow and figure shrink are visible, text is not
- *    meant to be read here (that is get_slide_image's job);
- *  - pixelBudget 3.2 Mpx (≈1920×1660): a tall request (few columns × many slides) shrinks the sheet
- *    instead of producing a multi-thousand-px image (columns:2 × 30 slides → 1244×2558 would be
- *    ~3.2 Mpx anyway; columns:1 is clamped the same way). */
-export const DECK_SHEET = { columns: 5, maxSlides: 30, maxWidth: 1920, pixelBudget: 3_200_000, labelH: 20, gap: 8, pad: 8 } as const;
+/** Sizing. The sheet stays inside IMAGE_LIMIT (ai-image-budget.ts), so every model sees the pixels we shot:
+ *  - columns 5 / maxSlides 30: one default call covers a typical deck; its cells are ≈240 px (≈300 px up to 20
+ *    slides) — layout, overflow and overlap are visible, text is not meant to be read here (that is get_slide_image's job);
+ *  - minCellW: below this a thumbnail shows nothing, so a tall request (few columns × many slides) puts fewer slides
+ *    on the sheet (truncated + nextStart) instead of shrinking them further. */
+export const DECK_SHEET = { columns: 5, maxSlides: 30, minCellW: 200, labelH: 20, gap: 8, pad: 8 } as const;
 
 export interface DeckSheetOptions {
   /** First slide (0-based, default 0). Out of range → index-out-of-range. */
@@ -180,37 +182,43 @@ export interface DeckSheetPlan {
   height: number;
 }
 
-/** Pure geometry: window the deck (start/maxSlides), pick whole-pixel cells that fill `maxWidth`, then
- *  shrink until the sheet fits `pixelBudget`. The browser window is set to exactly width×height. */
+/** Pure geometry: window the deck (start/maxSlides), then lay it out with fitSheet. The browser window is set to
+ *  exactly width×height. */
 export function planDeckSheet(total: number, o: DeckSheetOptions): DeckSheetPlan {
   const from = o.start ?? 0;
   if (!Number.isInteger(from) || from < 0 || from >= total) {
     throw new GuardError(`スライド番号が範囲外です（0..${total - 1}）: ${from}`, "index-out-of-range");
   }
-  const maxSlides = o.maxSlides ?? DECK_SHEET.maxSlides;
-  if (!Number.isInteger(maxSlides) || maxSlides < 1) throw new GuardError(`maxSlides は 1 以上の整数で指定してください: ${maxSlides}`, "invalid-argument");
-  const wantCols = o.columns ?? DECK_SHEET.columns;
-  if (!Number.isInteger(wantCols) || wantCols < 1) throw new GuardError(`columns は 1 以上の整数で指定してください: ${wantCols}`, "invalid-argument");
-  const count = Math.min(maxSlides, total - from);
-  const columns = Math.min(wantCols, count);
-  const { pad, gap } = DECK_SHEET;
+  const { columns, maxSlides } = sheetRequest(o);
+  const sheet = fitSheet(Math.min(maxSlides, total - from), columns);
   // truncated = slides remain AFTER this window (the caller pages on with start = from + count).
-  return { from, count, total, truncated: from + count < total, ...fitSheet(count, columns, Math.floor((DECK_SHEET.maxWidth - 2 * pad - (columns - 1) * gap) / columns)) };
+  return { from, total, truncated: from + sheet.count < total, ...sheet };
 }
 
-/** Pure grid geometry shared by the full sheet and the only-changed sheet (R8: ONE sizing meaning):
- *  `count` cells in `columns` columns starting at `cellW`, shrunk until the sheet fits `pixelBudget`. */
-export function fitSheet(count: number, columns: number, cellW: number): Pick<DeckSheetPlan, "columns" | "rows" | "cellW" | "cellH" | "width" | "height"> {
-  const rows = Math.ceil(count / columns);
-  const { labelH, gap, pad } = DECK_SHEET;
-  const geometry = (w: number) => {
-    const cellH = Math.round((w * SLIDE_H) / SLIDE_W);
-    return { cellW: w, cellH, width: 2 * pad + columns * w + (columns - 1) * gap, height: 2 * pad + rows * (labelH + cellH) + (rows - 1) * gap };
-  };
-  let g = geometry(cellW);
-  if (g.width * g.height > DECK_SHEET.pixelBudget) g = geometry(Math.floor(g.cellW * Math.sqrt(DECK_SHEET.pixelBudget / (g.width * g.height))));
-  while (g.width * g.height > DECK_SHEET.pixelBudget && g.cellW > 16) g = geometry(g.cellW - 1); // fixed pad/gap make the sqrt step approximate
-  return { columns, rows, ...g };
+/** The caller's grid request with defaults, validated (shared by the full and the only-changed sheet). */
+export function sheetRequest(o: Pick<DeckSheetOptions, "columns" | "maxSlides">): { columns: number; maxSlides: number } {
+  const { columns = DECK_SHEET.columns, maxSlides = DECK_SHEET.maxSlides } = o;
+  if (!Number.isInteger(maxSlides) || maxSlides < 1) throw new GuardError(`maxSlides は 1 以上の整数で指定してください: ${maxSlides}`, "invalid-argument");
+  if (!Number.isInteger(columns) || columns < 1) throw new GuardError(`columns は 1 以上の整数で指定してください: ${columns}`, "invalid-argument");
+  return { columns, maxSlides };
+}
+
+/** Pure grid geometry shared by the full sheet and the only-changed sheet (R8: ONE sizing meaning): the largest
+ *  whole-pixel cells, up to `maxCellW`, that keep the sheet inside IMAGE_LIMIT. When even minCellW cells do not fit,
+ *  slides are left out (`count` < asked) — the caller reports them. */
+export function fitSheet(asked: number, wantCols: number, maxCellW: number = RASTER_W): Pick<DeckSheetPlan, "count" | "columns" | "rows" | "cellW" | "cellH" | "width" | "height"> {
+  const { labelH, gap, pad, minCellW } = DECK_SHEET;
+  for (let count = asked; ; count--) {
+    // More columns than fit side by side at minCellW would never fit, whatever the count.
+    const columns = Math.min(wantCols, count, Math.floor((IMAGE_LIMIT.edge - 2 * pad + gap) / (minCellW + gap)));
+    const rows = Math.ceil(count / columns);
+    for (let cellW = maxCellW; cellW >= Math.min(minCellW, maxCellW); cellW--) {
+      const cellH = Math.round((cellW * SLIDE_H) / SLIDE_W);
+      const width = 2 * pad + columns * cellW + (columns - 1) * gap;
+      const height = 2 * pad + rows * (labelH + cellH) + (rows - 1) * gap;
+      if (fitsImageLimit(width, height)) return { count, columns, rows, cellW, cellH, width, height };
+    }
+  }
 }
 
 /** ONE self-contained page with slides [from, from+count) as labeled thumbnails — each cell wraps the
@@ -250,7 +258,7 @@ export function renderCellsPage(
 /** Screenshot `html` in the given Chromium-family browser. Network is DEAD (closed-port proxy +
  *  NOTFOUND DNS), profile is disposable, sandbox stays on unless explicitly opted out (root
  *  containers). Returns the PNG bytes; any failure is a modeled, never-silent GuardError.
- *  `width`/`height` size the window (default: one slide); the deck sheet passes its own plan. */
+ *  `width`/`height` size the window (default: the full-size slide page). */
 export async function rasterizeHtml(
   browserPath: string,
   html: string,
@@ -264,7 +272,7 @@ export async function rasterizeHtml(
   const args = [
     ...confinedBrowserArgs(join(work, "profile"), env),
     `--screenshot=${pngPath}`,
-    `--window-size=${opts.width ?? RASTER_W},${opts.height ?? RASTER_H}`,
+    `--window-size=${opts.width ?? STAGE_PX_W},${opts.height ?? STAGE_PX_H}`,
     // Deterministic settle for the data:-URI fonts/images before the shot, and force every
     // compositor stage so the screenshot can never capture a partially painted frame (CI's
     // chrome produced a text-less shot without it).
@@ -325,8 +333,8 @@ export function requireBrowser(env: NodeJS.ProcessEnv): string {
  *  screenshot. */
 export async function rasterizeSlide(session: Session, index: number, env: NodeJS.ProcessEnv = process.env): Promise<SlideImage & { shownBodies: string[] }> {
   const browserPath = requireBrowser(env);
-  const { html, body } = renderSlidePage(session, index, env);
-  const png = await rasterizeHtml(browserPath, html, { env });
+  const { html, body } = renderSlidePage(session, index, env, RASTER_W);
+  const png = await rasterizeHtml(browserPath, html, { env, width: RASTER_W, height: RASTER_H });
   return { pngBase64: png.toString("base64"), mimeType: "image/png", width: RASTER_W, height: RASTER_H, browserPath, shownBodies: [body] };
 }
 
