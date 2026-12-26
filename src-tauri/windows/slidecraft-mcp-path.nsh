@@ -7,6 +7,9 @@
 ;
 ;   claude mcp add slidecraft -- slidecraft-mcp
 ;
+; It also lets the bundled node.exe be replaced while an AI app is using it (#1038, see
+; NSIS_HOOK_PREINSTALL below). Tauri accepts one hooks file, so both live here.
+;
 ; Contract (the #519 invariants):
 ;   * USER scope only: HKCU\Environment\Path. Never HKLM — no admin needed (Tauri's default NSIS mode
 ;     is currentUser → %LOCALAPPDATA%\SlideCraft). Even in a perMachine build this edits the installing
@@ -53,6 +56,48 @@
   StrCpy $R1 $R0 1 -1
   ${If} $R1 == ";"
     StrCpy $R0 $R0 -1
+  ${EndIf}
+!macroend
+
+; Remove the node.exe copies an earlier install set aside (see NSIS_HOOK_PREINSTALL). One that an AI app is
+; still running cannot be deleted and simply stays until the next install or uninstall.
+!macro SLIDECRAFT_DELETE_OLD_NODES
+  Delete "$INSTDIR\node.exe.old*"
+  ClearErrors
+!macroend
+
+; ── Before the files are copied: make sure node.exe can be overwritten (#1038).
+;    An AI app keeps the bundled MCP server — our node.exe — running for as long as the AI app is open, and
+;    Windows refuses to overwrite a running .exe. The installer then stopped at "Error opening file for
+;    writing: node.exe" with the new app and the old node.exe side by side. Windows does allow RENAMING a
+;    running .exe, so the one in use steps aside under a free name and the AI app keeps working with it.
+;    A copy goes straight back to node.exe: the user can still cancel after this hook (Tauri asks to close a
+;    running SlideCraft next), and a cancelled install must leave a working node.exe behind.
+;    If any step fails, node.exe is back where it was and the installer reports the error as before.
+!macro NSIS_HOOK_PREINSTALL
+  !insertmacro SLIDECRAFT_DELETE_OLD_NODES
+  ${If} ${FileExists} "$INSTDIR\node.exe"
+    ClearErrors
+    FileOpen $R0 "$INSTDIR\node.exe" a ; opens for writing without changing the file: fails while it is running
+    ${If} ${Errors}
+      StrCpy $R1 1
+      ${While} ${FileExists} "$INSTDIR\node.exe.old$R1"
+        IntOp $R1 $R1 + 1
+      ${EndWhile}
+      ClearErrors
+      Rename "$INSTDIR\node.exe" "$INSTDIR\node.exe.old$R1"
+      ${IfNot} ${Errors}
+        DetailPrint "MCP server: node.exe is in use, so it was set aside as node.exe.old$R1. Restart your AI app to use the new version."
+        CopyFiles /SILENT "$INSTDIR\node.exe.old$R1" "$INSTDIR\node.exe"
+        ${If} ${Errors}
+          Delete "$INSTDIR\node.exe"
+          Rename "$INSTDIR\node.exe.old$R1" "$INSTDIR\node.exe"
+        ${EndIf}
+      ${EndIf}
+    ${Else}
+      FileClose $R0
+    ${EndIf}
+    ClearErrors
   ${EndIf}
 !macroend
 
@@ -107,6 +152,7 @@
 
 ; ── Uninstall: runs BEFORE Tauri's template deletes the files, with $INSTDIR = the install dir.
 !macro NSIS_HOOK_PREUNINSTALL
+  !insertmacro SLIDECRAFT_DELETE_OLD_NODES ; the template removes $INSTDIR only when it is empty
   StrCpy $R9 "$INSTDIR"
   DetailPrint "MCP launcher: removing $R9 from the user PATH"
   ClearErrors

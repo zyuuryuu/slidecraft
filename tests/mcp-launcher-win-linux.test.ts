@@ -367,6 +367,30 @@ describe("slidecraft-mcp-path.nsh — NSIS hooks", () => {
     const post = macro("NSIS_HOOK_POSTINSTALL");
     expect(post).toMatch(/^\s*DetailPrint\s+"\s*claude mcp add slidecraft -- slidecraft-mcp\s*"\s*$/m);
   });
+
+  // #1038: an AI app keeps node.exe running, and Windows refuses to overwrite a running .exe.
+  it("#1038: before copying, renames a node.exe that is in use and puts a copy back (a cancelled install still works)", () => {
+    const pre = macro("NSIS_HOOK_PREINSTALL");
+    const at = (re: RegExp) => {
+      const i = pre.search(re);
+      expect(i, `${re} not found`).toBeGreaterThanOrEqual(0);
+      return i;
+    };
+    const steps = [
+      at(/FileOpen\s+\$R0\s+"\$INSTDIR\\node\.exe"\s+a\s*$/m), // in use = cannot be opened for writing
+      at(/\$\{While\}\s+\$\{FileExists\}\s+"\$INSTDIR\\node\.exe\.old\$R1"/), // never onto one still in use
+      at(/Rename\s+"\$INSTDIR\\node\.exe"\s+"\$INSTDIR\\node\.exe\.old\$R1"/),
+      at(/CopyFiles\s+\/SILENT\s+"\$INSTDIR\\node\.exe\.old\$R1"\s+"\$INSTDIR\\node\.exe"/),
+      at(/Rename\s+"\$INSTDIR\\node\.exe\.old\$R1"\s+"\$INSTDIR\\node\.exe"/), // copy failed: undo
+    ];
+    expect(steps).toEqual([...steps].sort((a, b) => a - b));
+  });
+
+  it("#1038: clears the set-aside copies on the next install and on uninstall", () => {
+    expect(macro("SLIDECRAFT_DELETE_OLD_NODES")).toMatch(/Delete\s+"\$INSTDIR\\node\.exe\.old\*"/);
+    for (const hook of ["NSIS_HOOK_PREINSTALL", "NSIS_HOOK_PREUNINSTALL"])
+      expect(macro(hook)).toMatch(/!insertmacro SLIDECRAFT_DELETE_OLD_NODES/);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

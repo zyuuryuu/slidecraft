@@ -10,6 +10,7 @@
 ### Fixed
 
 - **デスクトップアプリの Claude Code だけが入っている PC でも、✨ AI に Claude Code が出るように** — これまでは `claude` コマンドが無いと Claude Code を見つけられませんでした。Claude のデスクトップアプリに入っている Claude Code も探し、それを使って登録します。あわせて、Claude Desktop と Claude Code のそれぞれに登録したとき、アプリのチャット・アプリの Code・ターミナルのどこで使えるかを画面に出すようにしました。`claude` コマンドの無い PC では、チャットと Code の両方で使える Claude Desktop を選んだ状態で出ます（[#1005](https://github.com/zyuuryuu/slidecraft/issues/1005)）。
+- **Windows で、AI アプリを開いたまま新しい版を入れられるように** — AI アプリが SlideCraft とつながっている間に `.exe` のインストーラを実行すると、`node.exe` を書き換えられないという窓で止まり、入れ直しが途中のままになっていました。いまのつながりを切らずに、最後まで入るようにしました。AI アプリは、次に開き直したときから新しい版を使います（[#1038](https://github.com/zyuuryuu/slidecraft/issues/1038)）。
 
 ## [0.6.0] - 2026-12-26
 
