@@ -20,7 +20,7 @@
 import type { DeckIR, SlideIR } from "./slide-schema";
 import { parseSlideBlock } from "./md-slide-parser";
 import { commentUnitEnd } from "./md-comments";
-import { isSlideSeparator } from "./md-separators";
+import { isFenceLine, isSlideSeparator } from "./md-separators";
 import type { LayoutRoleLookup } from "./slide-roles";
 import type { ParseNotice, SlideParseNotice } from "./parse-notice";
 
@@ -88,7 +88,7 @@ export function parseMdReport(rawMd: string, catalog?: LayoutRoleLookup): { deck
     // Track fenced code blocks so a "---" INSIDE a ```diagram/```mermaid block
     // (a YAML document marker, or Mermaid frontmatter "---\ntitle:…\n---") is NOT
     // mistaken for a slide separator — which would tear the figure in half.
-    if (line.trim().startsWith("```")) {
+    if (isFenceLine(line)) {
       inFence = !inFence;
     }
 
