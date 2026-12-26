@@ -181,7 +181,8 @@ describe("4b. どの AI か（#1011・ADR-0047 D9）", () => {
     const [one, other] = [...el.querySelectorAll('[data-testid="document-permission"]')];
     expect(one.textContent).toContain("『報告』 #1");
     expect(one.textContent).not.toContain(ja.collabPanel.twoUsers);
-    expect(other.textContent).toContain(`#2 · ${ja.collabPanel.twoUsers}`);
+    expect(other.textContent).toContain("『報告』 #2");
+    expect(other.querySelector("p")!.textContent).toBe(ja.collabPanel.twoUsers);
   });
 
   it("変更の一覧は、作業ごとに AI の名前を出す", async () => {
