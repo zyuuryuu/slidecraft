@@ -202,8 +202,15 @@ describe("#989 案内のボタンは Markdown のその部分を開く", () => {
     expect(b).toBeGreaterThan(a);
   });
   it("ボタンで開いた後に自分で開き直しても、もう飛ばない", async () => {
-    await open(parseMd(SAMPLES.table.md).slides[0]);
-    await act(async () => document.querySelector<HTMLButtonElement>('[data-form="guide"] button')!.click());
+    // 案内が残っている記法を 1 つ使う（編集欄に替わっていくので、どれかは決め打ちしない）
+    const guide = () => document.querySelector<HTMLButtonElement>('[data-form="guide"] button');
+    for (const { md } of Object.values(SAMPLES)) {
+      if (root) await act(async () => root!.unmount());
+      document.body.innerHTML = "";
+      await open(parseMd(md).slides[0]);
+      if (guide()) break;
+    }
+    await act(async () => guide()!.click());
     const tab = (label: string) => [...document.querySelectorAll("button")].find((b) => b.textContent === label)!;
     await act(async () => tab(ja.app.viewForm).click());
     await act(async () => tab(ja.app.viewMarkdown).click());

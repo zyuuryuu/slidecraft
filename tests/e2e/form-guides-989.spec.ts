@@ -24,7 +24,24 @@ test("表・赤丸・layout ブロックがフォームに見え、ボタンで�
   await expect(page.locator('[data-notation="table"]')).toBeVisible();
   await expect(page.locator('[data-notation="marks"]')).toBeVisible();
   await select(page, "特長");
-  await expect(page.locator('[data-notation="layoutBlock"]')).toContainText("速い");
+  await expect(page.locator('[data-notation="layoutBlock"]')).toBeVisible();
+});
+
+test("#993 カードの文字をフォームで打つと、プレビューと Markdown のその文字だけが変わる", async ({ page }) => {
+  await page.goto("/");
+  await seedDeck(page, DECK);
+  await select(page, "特長");
+  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  const before = await markdown(page).inputValue();
+  await page.getByRole("button", { name: "フォーム", exact: true }).click();
+  const heading = page.locator('[data-notation="layoutBlock"] textarea').nth(2);
+  await expect(heading).toHaveValue("安い");
+  await heading.fill("");
+  await heading.pressSequentially("R&D fee");
+  await expect(heading).toBeFocused();
+  await expect(page.getByText("R&D fee").filter({ visible: true }).first()).toBeVisible(); // the slide drawn beside the form
+  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  await expect(markdown(page)).toHaveValue(before.replace("安い", "R&amp;D fee"));
 });
 
 test("折り返しの多い長い Markdown でも、開いた位置が画面の中に入る", async ({ page }) => {

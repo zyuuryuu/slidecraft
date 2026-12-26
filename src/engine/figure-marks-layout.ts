@@ -28,8 +28,7 @@ import type { DrawTarget, Box } from "./draw-target";
 import { estTextWidth } from "./draw-target";
 import type { FigureMark, SlideIR, TableBlock } from "./slide-schema";
 import { tableCellRects, tableCellTextRects, tableFit, type TableBox } from "./table-layout";
-import { tableGrid } from "./table-merge";
-import { inlinePlainText } from "./md-inline";
+import { markCellRange } from "./table-marks";
 import type { PlaceholderInfo } from "./template-loader";
 import { figureDrawRegion } from "./figure-draw-region";
 import { figureRegions, imageRect, drawnImage, SLIDE_IN } from "./visual-placement";
@@ -107,29 +106,20 @@ export function tableResolver(table: TableBlock, box: Box & TableBox): { resolve
   const last = rects[rects.length - 1]?.[0];
   const drawnH = last ? last.y + last.h - box.y : box.h; // grown rows run below the box, a roomy table ends above its foot (#949)
   const figure = { x: box.x, y: box.y, w: box.w, h: tableFit(table.rows, box).roomy ? drawnH : Math.max(box.h, drawnH) };
-  const find = (text: string): [number, number] | undefined => {
-    const cells = tableGrid(table.rows, table.header).at.flat().map((cell) => ({ v: inlinePlainText(cell.text).trim(), r: cell.r + 1, c: cell.c + 1 }));
-    const hit = cells.find((x) => x.v === text) ?? cells.find((x) => x.v.includes(text));
-    return hit && [hit.r, hit.c];
-  };
   const union = (list: Box[]): Box => {
     const x = Math.min(...list.map((b) => b.x));
     const y = Math.min(...list.map((b) => b.y));
     return { x, y, w: Math.max(...list.map((b) => b.x + b.w)) - x, h: Math.max(...list.map((b) => b.y + b.h)) - y };
   };
   const resolve: MarkResolver = (mark) => {
-    let range: [number, number, number, number] | undefined;
-    if (mark.cell) range = [mark.cell.row, mark.cell.col, mark.cell.row2 ?? mark.cell.row, mark.cell.col2 ?? mark.cell.col];
-    else if (mark.text !== undefined) {
-      const at = find(mark.text);
-      if (!at) return { missing: `「${mark.text}」を含むセルがありません` };
-      range = [at[0], at[1], at[0], at[1]];
-    } else return percentResolver(figure)(mark);
-    const [r1, c1, r2, c2] = [Math.min(range[0], range[2]), Math.min(range[1], range[3]), Math.max(range[0], range[2]), Math.max(range[1], range[3])];
-    if (r2 > rects.length || c2 > (rects[0]?.length ?? 0)) {
-      return { missing: `${r2 > rects.length ? `${r2} 行目` : `${c2} 列目`}がありません（表は ${rects.length} 行 × ${rects[0]?.length ?? 0} 列）` };
+    const range = markCellRange(table, mark);
+    if (range === null) return percentResolver(figure)(mark);
+    if (range === undefined) return { missing: `「${mark.text}」を含むセルがありません` };
+    const { r1, c1, r2, c2 } = range;
+    if (r2 >= rects.length || c2 >= (rects[0]?.length ?? 0)) {
+      return { missing: `${r2 >= rects.length ? `${r2 + 1} 行目` : `${c2 + 1} 列目`}がありません（表は ${rects.length} 行 × ${rects[0]?.length ?? 0} 列）` };
     }
-    const pick = <T,>(grid: T[][]) => grid.slice(r1 - 1, r2).flatMap((row) => row.slice(c1 - 1, c2));
+    const pick = <T,>(grid: T[][]) => grid.slice(r1, r2 + 1).flatMap((row) => row.slice(c1, c2 + 1));
     if (mark.shape === "rect") return union(pick(rects));
     const t = union(pick(texts));
     const cells = union(pick(rects));
