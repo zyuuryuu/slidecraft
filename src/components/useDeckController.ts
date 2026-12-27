@@ -4,6 +4,7 @@
  * AI apply, undo/redo). Extracted from App.tsx so that file stays a thin view
  * within the 400-line rule (R1). App.tsx renders; this hook owns the behaviour.
  */
+import { rebaseUnsent, type UnsentEdits } from "./unsent-edits";
 import { findSlideLayout } from "../engine/body-arrange-layout";
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import i18n from "../i18n";
@@ -18,11 +19,12 @@ import { addBlankSlide, deleteSlideAt, duplicateSlideAt, moveSlideTo, slideHasCo
 import { parseMd } from "../engine/md-parser";
 import { deckMarkdown, slideMarkdown, serializeTpl } from "./deck-markdown";
 import { autoSelectLayout, suggestLayouts } from "../engine/template-loader";
+import { readoutLayout } from "../engine/readout-layout";
 import type { AugmentOptions } from "../engine/layout-augment-plan";
 import { applyTemplateBytes, applyTemplateBytesWithRepair, applyTemplateBytesAsFaithfulRemake, applyTemplateBytesAsAugmented, applyTemplateBytesAsAdjusted } from "./apply-template";
 import type { TemplateAdjustRecipe } from "../engine/template-adjust";
 import type { RepairPlan } from "../engine/template-repair";
-import type { SlideIR, ImageRect } from "../engine/slide-schema";
+import type { DeckIR, SlideIR, ImageRect } from "../engine/slide-schema";
 import { pickBinaryFile } from "../ipc/commands";
 import { BUILTIN_MASTER } from "./useMasterRegistry";
 import { useDeckRevise } from "./useDeckRevise";
@@ -71,7 +73,7 @@ export function useDeckController() {
     parseError, setParseError, activeSlide, setActiveSlide, selected, setSelected,
     gotoLine, setGotoLine, subMode, setSubMode, filePath, setFilePath,
     initSnapshot, setInitSnapshot,
-    docs, activeId, createDoc, openDoc, switchDoc, closeDoc, linkHostDoc, setHostDocTemplate,
+    docs, activeId, createDoc, openDoc, switchDoc, closeDoc, linkHostDoc, markSaved, setHostDocTemplate, setHostDeck, openHostDoc, releaseHostDoc,
   } = useDocumentStore({ mdText: "", templateName: BUILTIN_MASTER.name, subMode: "edit", selected: new Set([0]), title: i18n.t("controller.untitledDoc") });
 
   // A NON-blocking advisory about the last applied AI edit (structure restored / numbers changed /
@@ -223,9 +225,10 @@ export function useDeckController() {
   }, [applyMasterBytes]);
 
   // File & PPTX I/O (open / save / generate / project) — split out to keep this ≤400 (R1).
+  const onSaved = useCallback(() => markSaved(activeId, { deck, templateData }), [markSaved, activeId, deck, templateData]);
   const { generating, handleOpen, handleSave, handleGenerate, handleExportHtml, handleExportPdf, handleExportPng, handleSaveProject, handleOpenProject, handleOpenAny, handleOpenProjectFile } = useDeckIO({
     mdText, deck, templateData, catalog, parseMdText, setMdText, setParseError,
-    templateName, filePath, setFilePath, openDoc,
+    templateName, filePath, setFilePath, onSaved, openDoc,
   });
 
   const hasContent = deck !== null && templateData !== null;
@@ -320,8 +323,9 @@ export function useDeckController() {
   const hostSendTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // PER-INDEX buffer (NOT a single slot): editing slide A then slide B within the debounce window
   // must send BOTH — a single slot would drop A, silently diverging the host from the local deck.
-  const pendingSend = useRef<Map<number, SlideIR>>(new Map());
-  const flushHostSend = useCallback(async () => {
+  const pendingSend = useRef<UnsentEdits>(new Map());
+  const inFlightSend = useRef<Promise<unknown>>(Promise.resolve());
+  const sendPending = useCallback(async () => {
     if (hostSendTimer.current) {
       clearTimeout(hostSendTimer.current);
       hostSendTimer.current = null;
@@ -333,8 +337,8 @@ export function useDeckController() {
     const count = deckRef.current?.slides.length ?? 1;
     // Sequentially (not concurrently): each send advances the doc's rev, so concurrent sends would
     // make the second stale. Awaiting keeps every buffered slide's edit landing in order.
-    for (const [index, slide] of pending) {
-      const resolved = autoSelectLayout(slide, index, count, catalog); // = export's layout, unknown pins included (#435)
+    for (const [index, { slide }] of pending) {
+      const resolved = readoutLayout(slide, index, count, catalog); // = export's layout, unknown pins included (#435)
       // Per-slide readout through the binding authority (ADR-0030 stage B, #159) — the catalog-free
       // serialize dropped a closing-vocabulary slide's title, so the host would parse a title-less md.
       const md = slideMarkdown({ ...slide, layout: resolved }, catalog, templateData);
@@ -342,9 +346,26 @@ export function useDeckController() {
       if (!r.ok) bridge.notify(r.message ?? i18n.t("controller.slideEditSendFailed"));
     }
   }, [catalog, templateData]);
+  const flushHostSend = useCallback(() => (inFlightSend.current = Promise.all([inFlightSend.current, sendPending()])), [sendPending]);
+  /** #1012: every edit typed so far has reached the host (before the document is taken back from it). */
+  const flushHostEdits = useCallback(async () => void (await flushHostSend()), [flushHostSend]);
+  /** A deck came from the host while edits are unsent: keep them, each on its own slide (#1019). `last` = the document comes
+   *  back for good (#1012): they stay on the deck and nothing is sent any more. */
+  const mergeUnsentEdits = useCallback((d: DeckIR, last = false): DeckIR => {
+    const r = rebaseUnsent(d, pendingSend.current, d.slides.length === deckRef.current?.slides.length);
+    pendingSend.current = last ? new Map() : r.unsent;
+    if (r.lost) collabRef.current?.notify(i18n.t("collab.editLost"));
+    return r.deck;
+  }, []);
+  // Leaving a tab sends its buffered edits first, with that tab's own bridge and template (cleanups run before the effects
+  // that point the refs at the new tab) — or they would land in whichever document is in front when the timer fires.
+  const flushRef = useRef(flushHostEdits);
+  useEffect(() => () => void flushRef.current(), [activeId]);
+  useEffect(() => { flushRef.current = flushHostEdits; }, [flushHostEdits]);
   const scheduleHostSend = useCallback(
     (index: number, slide: SlideIR, immediate: boolean) => {
-      pendingSend.current.set(index, slide); // accumulate per index — no cross-slide edit is dropped
+      const from = pendingSend.current.get(index)?.from ?? deckRef.current?.slides[index];
+      pendingSend.current.set(index, { slide, from }); // accumulate per index — no cross-slide edit is dropped
       if (hostSendTimer.current) clearTimeout(hostSendTimer.current);
       if (immediate) void flushHostSend();
       else hostSendTimer.current = setTimeout(() => void flushHostSend(), 600);
@@ -418,7 +439,7 @@ export function useDeckController() {
       const cur = deckRef.current;
       const slide = cur?.slides[slideIndex];
       if (!slide) return;
-      const resolved = autoSelectLayout(slide, slideIndex, cur!.slides.length, catalog); // = export's layout (#435)
+      const resolved = readoutLayout(slide, slideIndex, cur!.slides.length, catalog); // = export's layout (#435)
       const fixed = visualizeKeyValueMd(slideMarkdown({ ...slide, layout: resolved }, catalog, templateData));
       if (!fixed) return;
       const newSlide = parseMd(fixed, catalog).slides[0];
@@ -539,7 +560,7 @@ export function useDeckController() {
     if (!s) return undefined;
     // Resolve unconditionally: a pinned name this template lacks degrades to a real layout (so the
     // cover's canonical pin doesn't leave the editor/preview layout-less on an alien master).
-    const resolved = autoSelectLayout(s, activeSlide, deck!.slides.length, catalog);
+    const resolved = readoutLayout(s, activeSlide, deck!.slides.length, catalog);
     // Per-slide readout through the binding authority (ADR-0030 stage B, #159): the catalog-free
     // serialize showed a title-less md here, and one keystroke's parse-back made the loss REAL.
     return slideMarkdown({ ...s, layout: resolved }, catalog, templateData);
@@ -640,7 +661,7 @@ export function useDeckController() {
     handleGenerateToc, handleRegenerateStaticToc,
     currentSlide, currentLayoutName, currentLayout, layoutSuggestions, handleCursorLine, handleSlideClick,
     catalog, setDeck, // exposed for the App-level refine loop (useDeckRefine)
-    docs, activeId, createDoc, openDoc, switchDoc, closeDoc, linkHostDoc, setHostDocTemplate, // multi-document collection (tabs, P0.2)
+    docs, activeId, createDoc, openDoc, switchDoc, closeDoc, linkHostDoc, markSaved, setHostDocTemplate, setHostDeck, openHostDoc, releaseHostDoc, flushHostEdits, mergeUnsentEdits, // multi-document collection (tabs, P0.2)
     editLockedRef, // App syncs this from collab.status to drive observe-only locking
     collabRef, // App injects the P2.5 collaboration bridge here when connected
   };

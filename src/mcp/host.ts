@@ -27,8 +27,12 @@ import { resolveBindHost } from "./host-options";
 import { GuardError } from "./guard-errors";
 import { createSession } from "./session";
 import { buildServer } from "./server";
-import { DocRegistry, MemTemplateStore, deckChangedPayload, type HostContext } from "./host-core";
+import { DocRegistry, MemTemplateStore, deckChangedPayload, type DocEntry, type HostContext } from "./host-core";
+import { HostSharing } from "./host-sharing";
+import { permissionOf, realEntryOf } from "./entry-mask";
+import { noteCommitted } from "./slide-views";
 import { FocusStore, frontDocOf } from "./host-focus";
+import { AiConnections } from "./host-connections";
 import { createGuiLeg, createModernLeg } from "./host-modern";
 import { GUI_PATH, type GuiEvent } from "./gui-events";
 import { MemoStore } from "./host-memos";
@@ -53,6 +57,8 @@ export interface CollabHostOptions {
   approvalWaitMs?: number;
   /** #727: how long an allowed AI call waits for the GUI's deck seed before `host-not-ready` (default 10 s). */
   seedWaitMs?: number;
+  /** #1008: how long one request_document call waits for the human before `document-request-pending` (default 30 s). */
+  requestWaitMs?: number;
   /** where to publish the handshake; null = don't write (tests). */
   hostJsonPath?: string | null;
   /** #512: local JSONL call log for every connection (collab-gui and collab-ai); null/absent = OFF. */
@@ -106,25 +112,23 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
   const changes = new ChangeLog();
   const conns = new Map<string, Conn>(); // mcpSessionId → connection
   const activeByConn = new Map<string, string>(); // mcpSessionId → active docId
-  // #907 (ADR-0045 D1): attach handles of the modern leg — the approval key there. One live handle per client id:
-  // a new application from the same adapter replaces the old one (an adapter's exit never reaches the host).
-  const attachOwner = new Map<string, string>(); // attachId → clientId
-  const attachOf = new Map<string, string>(); // clientId → attachId
+  // #907 (ADR-0045 D1) / #1008 (ADR-0047 D1): attach handles of the modern leg — the approval key there. The sessions of
+  // one AI app share a client id and live side by side, each on its own handle.
+  const ais = new AiConnections();
 
-  // #909: an event goes out ONCE as one payload — to the 2025-era sessions as `notifications/slidecraft/*`, and to the
-  // GUI's 2026-07-28 subscriptions as a host resource update (gui-events.ts). The GUI leg is built below.
+  // #909: an event goes out ONCE as one payload — to the GUI's 2025-era session as `notifications/slidecraft/*`, and to its
+  // 2026-07-28 subscriptions as a host resource update (gui-events.ts; the GUI leg is built below). ONLY to the GUI: an
+  // event names a document by its real docId and title, which no AI may learn (ADR-0047 D2).
   const toGuiLeg = (method: GuiEvent, params: Record<string, unknown>): void => guiLeg.publish(method, params);
-  const broadcast = (method: GuiEvent, params: Record<string, unknown>): void => {
-    for (const c of conns.values()) void c.server.server.notification({ method: `${NOTIFY}${method}`, params }).catch(() => {});
-    toGuiLeg(method, params);
-  };
   const sidOf = (extra: unknown): string | undefined => (extra as { sessionId?: string } | undefined)?.sessionId;
-  // #727: approval + seed state live here (one per launch) and are told ONLY to GUI connections.
   const broadcastGui = (method: GuiEvent, params: Record<string, unknown>): void => {
     for (const c of conns.values()) if (c.role === "gui") void c.server.server.notification({ method: `${NOTIFY}${method}`, params }).catch(() => {});
     toGuiLeg(method, params);
   };
-  const book = new ApprovalBook({ onChange: () => broadcastGui("clientApprovalsChanged", { pending: book.view().pending.length }) });
+  // #727: approval + seed state, and #1008 the documents each app may use, live here (one per launch).
+  const approvalsChanged = (): void => broadcastGui("clientApprovalsChanged", { pending: book.view().pending.length });
+  const book: ApprovalBook = new ApprovalBook({ onChange: approvalsChanged, onGrantGone: (key) => sharing.dropApp(key) });
+  const sharing: HostSharing = new HostSharing({ registry, book: () => book, waitMs: opts.requestWaitMs ?? 30_000, onChange: approvalsChanged });
   const seed = new SeedGate((seedRequested) => broadcastGui("aiActive", { seedRequested }));
   const approvals: ApprovalPort = {
     view: () => ({ ...book.view(), aiActive: seed.aiActive }),
@@ -138,7 +142,8 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
   const admitCallBy = (keyOf: (extra: unknown) => string | undefined, modern: boolean) => async (extra: unknown): Promise<string | undefined> => {
     if (requireApproval) {
       const key = keyOf(extra);
-      if (modern && (!key || !attachOwner.has(key))) throw NO_ATTACH;
+      if (modern && !key) throw NO_ATTACH;
+      if (modern && key && !ais.touch(key)) throw EXPIRED;
       let st: ConnStatus | undefined = key ? book.status(key) : undefined;
       if (st === "pending" && key) st = await book.waitSettled(key, approvalWaitMs);
       if (st !== "approved") throw refusal(st, key ? book.deniedReason(key) : undefined);
@@ -147,19 +152,18 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
   };
   const admitCall = admitCallBy(sidOf, false);
 
-  // A HostContext per connection: shared registry/conns/broadcast, but sharedOnly reflects THIS
-  // connection's role (AI = shared docs only; GUI = all). The role comes from WHICH bearer the
+  // A HostContext per connection. The GUI works on the registry itself; an AI on a PermittedRegistry, which knows only the
+  // documents that connection's app was given (ADR-0047 D2/D3). The role comes from WHICH bearer the
   // connection presented (admitRequest: GUI token → gui, shared token → ai) — never from a header (#730).
   // `modern` (#907/#909): ONE request of a 2026-07-28 leg (the AI's, keyed on its attach handle, or the GUI's) — no
-  // per-connection active doc and no select_document. The default doc is the front doc (ADR-0038 D1) on EVERY path:
-  // a 2025-era session's select_document only overrides it for that connection (design doc §6, #909).
-  const frontDoc = (aiClient: boolean): string | undefined => frontDocOf(focus.get(), registry, aiClient);
-  const makeHostCtx = (aiClient: boolean, modern?: { attachId: string | undefined }): HostContext => ({
-    registry,
-    active: modern
-      ? () => frontDoc(aiClient)
-      : (extra) => { const s = sidOf(extra); return (s ? activeByConn.get(s) : undefined) ?? frontDoc(aiClient); },
-    setActive: modern ? () => {} : (extra, docId) => { const s = sidOf(extra); if (s) activeByConn.set(s, docId); },
+  // per-connection active doc and no select_document. The front doc (ADR-0038 D1) is the default for the GUI's OWN calls
+  // only: an AI's call never falls back to what the human happens to look at (#1009, ADR-0047 D2 — defaultDocId).
+  // `connKey`: the approval key of an AI connection (session id / attach handle) — whose app its permissions belong to.
+  const frontDoc = (): string | undefined => frontDocOf(focus.get(), registry);
+  const makeHostCtx = (aiClient: boolean, connKey: () => string | undefined, modern?: { attachId: string | undefined }): HostContext => ({
+    ...(aiClient ? sharing.forConnection(connKey) : { registry, sharing }),
+    active: aiClient ? () => undefined : (extra) => { const s = modern ? undefined : sidOf(extra); return (s ? activeByConn.get(s) : undefined) ?? frontDoc(); },
+    setActive: aiClient || modern ? () => {} : (extra, docId) => { const s = sidOf(extra); if (s) activeByConn.set(s, docId); },
     sharedOnly: aiClient,
     stateless: modern ? true : undefined,
     guiClient: !aiClient,
@@ -169,23 +173,31 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
     focus,
     memos,
     changes,
-    onMutated: (entry, tool, opId, changedIndices) => {
+    onMutated: (e, tool, opId, changedIndices) => {
+      const entry = realEntryOf(e);
+      noteCommitted(e, tool); // #1019: whose change it is, and what its maker knows now
       memos.sync(entry.docId, entry.session.deck?.slides ?? [], changedIndices); // #862: keep memos on their slides
       // D4: the pre-change deck is the top of the undo past (commitMutation just pushed it). undo/redo are no new change
       // (their "before" is not past.at(-1)); a human undo still splits the AI's batch.
-      if (tool !== "undo" && tool !== "redo") changes.record(entry.docId, aiClient ? "ai" : "gui", tool, entry.history.past.at(-1) ?? null, entry.session.deck, changedIndices);
+      if (tool !== "undo" && tool !== "redo") changes.record(entry.docId, aiClient ? "ai" : "gui", tool, entry.history.past.at(-1) ?? null, entry.session.deck, changedIndices, undefined, permissionOf(e));
       else if (!aiClient) changes.record(entry.docId, "gui", tool, null, null, undefined);
-      broadcast("deckChanged", deckChangedPayload(entry, opId, aiClient ? "ai" : "gui", changedIndices));
+      broadcastGui("deckChanged", deckChangedPayload(entry, opId, aiClient ? "ai" : "gui", changedIndices));
     },
     // #616: deck unchanged, template replaced → the SAME deckChanged with templateChanged:true (案 A: no new notification).
-    onTemplateChanged: (entry) => broadcast("deckChanged", deckChangedPayload(entry, undefined, aiClient ? "ai" : "gui", undefined, { templateName: entry.session.meta.templateName })),
-    notifyOpened: (entry) => broadcast("documentOpened", { docId: entry.docId, title: entry.title, slideCount: entry.session.deck?.slides.length ?? 0 }),
+    onTemplateChanged: (entry) => broadcastGui("deckChanged", deckChangedPayload(realEntryOf(entry), undefined, aiClient ? "ai" : "gui", undefined, { templateName: entry.session.meta.templateName })),
+    notifyOpened: (entry: DocEntry) => broadcastGui("documentOpened", { docId: realEntryOf(entry).docId, title: entry.title, slideCount: entry.session.deck?.slides.length ?? 0 }),
     notifyClosed: (docId) => {
+      sharing.dropDoc(docId);
       memos.dropDoc(docId);
       changes.dropDoc(docId);
-      broadcast("documentClosed", { docId });
+      broadcastGui("documentClosed", { docId });
     },
   });
+
+  const forgetConn = (key: string): void => {
+    book.forget(key);
+    sharing.dropConn(key);
+  };
 
   const readBody = (req: IncomingMessage): Promise<unknown> =>
     new Promise((resolve) => {
@@ -196,9 +208,9 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
     });
 
   // #907: the modern leg serves AI clients only — the GUI token never reaches it (the GUI stays on its session).
-  const modernLeg = createModernLeg((attachId) => buildServer(createSession(null), { host: makeHostCtx(true, { attachId }), registerResources: false, metrics }));
+  const modernLeg = createModernLeg((attachId) => buildServer(createSession(null), { host: makeHostCtx(true, () => attachId, { attachId }), registerResources: false, metrics }));
   // #909 (ADR-0045 D4): the GUI's 2026-07-28 endpoint — GUI token only, its own event bus.
-  const guiLeg = createGuiLeg(() => buildServer(createSession(null), { host: makeHostCtx(false, { attachId: undefined }), registerResources: false, metrics }));
+  const guiLeg = createGuiLeg(() => buildServer(createSession(null), { host: makeHostCtx(false, () => undefined, { attachId: undefined }), registerResources: false, metrics }));
 
   const httpServer: Server = createServer(async (req, res) => {
     try {
@@ -211,7 +223,7 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
       const role = adm.role;
       const aiClient = role === "ai";
       const path = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
-      if (req.method === "POST" && (path === "/auth/nonce" || path === "/auth/claim" || path === "/auth/apply")) { await handleAuth(path, req, res); return; }
+      if (req.method === "POST" && path.startsWith("/auth/")) { await handleAuth(path, req, res); return; }
       if (path === GUI_PATH) {
         if (aiClient) { res.writeHead(403, { "content-type": "text/plain" }).end("the GUI endpoint needs the GUI token"); return; }
         await guiLeg.serve(req, res, req.method === "POST" ? await readBody(req) : undefined);
@@ -234,15 +246,15 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
           if (!isInitializeRequest(body)) { res.writeHead(400, { "content-type": "text/plain" }).end("no session"); return; }
           const applyAs = aiClient ? applicationOf(body.params.clientInfo, req) : undefined;
           if (applyAs === null) { res.writeHead(400, { "content-type": "text/plain" }).end("bad client id"); return; }
-          const server = buildServer(createSession(null), { host: makeHostCtx(aiClient), registerResources: false, metrics });
-          const t = new NodeStreamableHTTPServerTransport({
+          const server = buildServer(createSession(null), { host: makeHostCtx(aiClient, () => t.sessionId), registerResources: false, metrics });
+          const t: NodeStreamableHTTPServerTransport = new NodeStreamableHTTPServerTransport({
             sessionIdGenerator: () => randomUUID(),
             onsessioninitialized: (id) => {
               conns.set(id, { server, transport: t, role });
               if (applyAs) book.apply(id, applyAs.info, applyAs.via ?? { kind: "session", sessionId: id }); // #727: the AI applies
             },
           });
-          t.onclose = () => { const id = t.sessionId; if (id) { conns.delete(id); activeByConn.delete(id); book.forget(id); } };
+          t.onclose = () => { const id = t.sessionId; if (id) { conns.delete(id); activeByConn.delete(id); forgetConn(id); } };
           await server.connect(t);
           transport = t;
         }
@@ -270,15 +282,19 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
       const b = (await readBody(req)) as { clientInfo?: unknown } | undefined;
       const applyAs = applicationOf(b?.clientInfo, req);
       if (applyAs?.via?.kind !== "adapter") return json(400, { error: "an adapter client id is required" });
-      const clientId = applyAs.via.clientId;
-      const old = attachOf.get(clientId);
-      if (old) { attachOwner.delete(old); book.forget(old); }
       const attachId = randomBytes(24).toString("base64url");
-      attachOwner.set(attachId, clientId);
-      attachOf.set(clientId, attachId);
+      for (const old of ais.add(attachId, applyAs.via.clientId)) forgetConn(old);
       book.apply(attachId, applyAs.info, applyAs.via);
       return json(200, { attachId });
     }
+    if (path === "/auth/release") {
+      // #1008: the adapter exits (or leaves this host) and gives its handle back; an application still waiting goes with it.
+      const b = (await readBody(req)) as { attachId?: unknown } | undefined;
+      const released = typeof b?.attachId === "string" && ais.remove(b.attachId);
+      if (released) forgetConn(b.attachId as string);
+      return json(200, { released });
+    }
+    if (path !== "/auth/claim") return json(404, { error: "not-found" });
     const b = (await readBody(req)) as { clientId?: unknown; claim?: unknown } | undefined;
     const secret = typeof b?.clientId === "string" && typeof b.claim === "string" ? book.redeemClaim(b.clientId, b.claim) : undefined;
     return secret ? json(200, { secret }) : json(404, { error: "not-granted" });
@@ -326,11 +342,15 @@ function applicationOf(clientInfo: unknown, req: IncomingMessage): { info: Clien
 /** #907: a modern AI request without a live attach handle — it did not apply through the adapter. */
 const NO_ATTACH = new GuardError("この接続は MCP 2026-07-28 で、SlideCraft への申し込みがありません。AI アプリには `slidecraft-mcp`（stdio）を登録してください。協働ホストへ HTTP で直接つなぐ場合は 2025 系の版でつないでください。", "authorization-denied");
 
+/** #1008: a handle this host does not know (given back, or dropped as the least recently used). Not the human's refusal —
+ *  the adapter applies again with its kept secret and repeats the call (adaptive-front.ts). */
+const EXPIRED = new GuardError("この接続の申し込みは期限切れです。もう一度申し込んでから、同じ呼び出しをやり直してください。", "authorization-expired");
+
 /** The never-silent refusal for an AI call that is not (or no longer) allowed. */
 function refusal(st: ConnStatus | undefined, reason?: DenyReason): GuardError {
   if (st === "denied" && reason === "proof-failed")
-    return new GuardError("この AI クライアントは許可済みの組（名前・版・client ID）を名乗りましたが、その許可の証明に失敗したため拒否しました（理由: proof-failed）。正規のクライアントが証明を失った場合は、SlideCraft の 協働 パネルで該当クライアントの許可を取り消してから、つなぎ直してください。", "authorization-denied");
+    return new GuardError("この AI クライアントは許可済みの組（名前・版・client ID）を名乗りましたが、その許可の証明に失敗したため拒否しました（理由: proof-failed）。正規のクライアントが証明を失った場合は、SlideCraft の上部バーの「AI」→「…」→「接続の設定」→「つながらないとき」→「詳細」の「接続を許可したクライアント」で許可を取り消してから、つなぎ直してください。", "authorization-denied");
   if (st === "denied") return new GuardError("SlideCraft の GUI でこの接続は拒否されました。GUI の deck には触れられません。", "authorization-denied");
   if (st === "revoked") return new GuardError("SlideCraft の GUI でこの接続の許可が取り消されました。つなぎ直すと、もう一度許可を求めます。", "authorization-revoked");
-  return new GuardError("SlideCraft の GUI で、この AI クライアントの接続を許可してください（協働 パネルにダイアログが出ています）。許可した後に同じ呼び出しをやり直してください。", "authorization-pending");
+  return new GuardError("SlideCraft の画面に「接続を求めています」というダイアログが出ています。利用者に［許可］を押してもらってください。許可した後に同じ呼び出しをやり直してください。", "authorization-pending");
 }

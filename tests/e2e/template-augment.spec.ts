@@ -87,7 +87,7 @@ test.describe("テンプレを強化 (#568 / #612 menu entry)", () => {
   test("#612: a built-in master (no intake yet) can be augmented from the menu", async ({ page }) => {
     await expect(page.getByTestId("notice-slot").getByText("取り込み結果")).toHaveCount(0); // nothing imported
     // #841 で既定の技術報告は生成テンプレ（3 列・KPI 4 個あり）になり、足すものが無い。カード 3 枚を持たない
-    // 内蔵の Executive（31 レイアウト）を選んで、取り込み無しの内蔵マスターが強化できることを確かめる。
+    // 内蔵の Executive（引用を足した 32 レイアウト・#872）を選んで、取り込み無しの内蔵マスターが強化できることを確かめる。
     await masterButton(page).click();
     await page.getByRole("menuitem", { name: /エグゼクティブ Executive/ }).click();
     await expect(masterButton(page)).toContainText("エグゼクティブ Executive");
@@ -96,19 +96,19 @@ test.describe("テンプレを強化 (#568 / #612 menu entry)", () => {
     page.once("dialog", (d) => void d.accept());
     await item.click();
     await expect(page.getByText("強化（レイアウト追加）")).toBeVisible({ timeout: 15000 });
-    await expect(page.getByText("32 レイアウト")).toBeVisible();
+    await expect(page.getByText("33 レイアウト")).toBeVisible();
     await expect(masterButton(page)).toContainText("エグゼクティブ Executive（強化）");
     // registered: it is in the list and selected (✓)
     await masterButton(page).click();
     await expect(page.getByRole("menuitem", { name: /✓.*（強化）/ })).toBeVisible();
   });
 
-  test("#612: a template with no title + one-body layout disables the item with the reason", async ({ page }) => {
+  test("#612: a template with no usable title + one-body layout disables the item with the reason", async ({ page }) => {
     await importMaster(page, "Dirty_AllBody_TemplateOnly.pptx", "all-body.pptx");
     await expect(page.getByTestId("intake-augment-hint")).toHaveCount(0);
     const item = await augmentItem(page);
     await expect(item).toBeDisabled();
-    await expect(item).toContainText("テンプレートの強化はできません: タイトル枠と本文 1 枠を持つレイアウトが無いため、元にするレイアウトを決められません。");
+    await expect(item).toContainText("テンプレートの強化はできません: タイトルと本文 1 枠のレイアウトはありますが、タイトルの枠に題名の印が無いため、元にするレイアウトを決められません。");
   });
 
   test("#972: the warning about content that would vanish runs 強化 from its own row, and then clears", async ({ page }) => {

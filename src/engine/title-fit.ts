@@ -66,6 +66,12 @@ export function measureLines(paragraphs: readonly Paragraph[], style: { w: numbe
   return { lines, maxLines };
 }
 
+/** Height (in) of a title box that holds `lines` lines at the smallest size fitTitle shrinks to (#1014). */
+export function titleBoxHeight(basePt: number, lines: number): number {
+  const floorPt = basePt - Math.floor((basePt * (1 - TITLE_MIN_SCALE)) / STEP_PT + 1e-9) * STEP_PT;
+  return (lines * floorPt * LINE_HEIGHT) / 72 + 2 * INSET_IN + 0.001; // +0.001: EMU rounding must not lose a line
+}
+
 /** Step the title size down from the template's size until the estimate fits the box (or the floor). */
 export function fitTitle(paragraphs: readonly Paragraph[], style: { w: number; h: number; fontSize: number }): TitleFit {
   const basePt = style.fontSize;

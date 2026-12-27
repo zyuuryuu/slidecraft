@@ -252,7 +252,7 @@ describe("UX 予算（ADR-0039）", () => {
       const html = renderToStaticMarkup(
         <NoticeSlot
           approval={approval}
-          collabLock={collab ? { onStop: noop } : null}
+          collabLock={collab ? { onEnd: noop } : null}
           update={update ? { latestVersion: "9.9.9", onDismiss: noop } : null}
           intake={{ busy: null, result: intake ? result : null, onDismiss: noop }}
           adjust={adjusting ? { session, busy: false, onPreview: noop, onApply: noop, onCancel: noop } : null}
@@ -325,12 +325,13 @@ describe("UX 予算（ADR-0039）", () => {
       const collab = {
         available: true, status: "connected", aiActive: connected, grantsRead: true, start: noop, stop: noop, revoke: noop,
         grants: connected ? [{ key: "k", name: "Claude Code", version: "1", fingerprint: "f", kind: "adapter" }] : [],
+        approvals: { sharing: { documents: [{ docId: "d", reserved: 0, permissions: [{ id: "p", app: "k", name: "Claude Code", version: "1", docId: "d", issuedAt: 0, lastUsedAt: 0, label: "Claude Code", twoUsers: false }] }], requests: [] } },
       } as unknown as ReturnType<typeof useCollab>;
       const change = { changeId: "c", batchId: "b", tool: "x", kind: "edit", at: "2026-12-25T00:00:00Z", slides: [{ index: 0, title: "a" }], status: "applied", canRevert: true };
       const lists = { changes: changed ? [change] : [], memos: [], error: null } as unknown as AiHostLists;
       return withMounted(
         <AiHub open onClose={noop} onConnected={noop} collab={collab} follow={{ enabled: true, setEnabled: noop }} pendingApprovals={0} hostDocId={connected ? "d" : undefined}
-          hasDeck activeSlide={0} selected={new Set([0])} lists={lists} onJump={noop} inApp={null}>{null}</AiHub>,
+          sharing={{ activeId: "t", canShare: true, share: async () => undefined, titleOf: () => "" }} hasDeck activeSlide={0} selected={new Set([0])} lists={lists} onJump={noop} inApp={null}>{null}</AiHub>,
         (body) => ({
           face: body.querySelector("[data-face]")?.getAttribute("data-face"),
           pressable: [...body.querySelectorAll<HTMLElement>("[data-face] :is(button, input, select, textarea, a[href])")]
@@ -419,8 +420,5 @@ describe("UX 予算（ADR-0039）", () => {
     expect(over).toEqual([]);
   });
 
-  // e2e（実ブラウザの寸法・色）で測る項目。#648 では枠だけ（#649 で実装）。
-  it.todo("WCAG 2.2 2.5.8: クリック標的は 24×24 CSS px 以上");
-  it.todo("WCAG 2.2 1.4.3: 文字のコントラストは 4.5:1 以上");
-  it.todo("KLM: 代表タスク 3 本の予測時間が固定値を超えない");
+  // 実ブラウザの寸法・色が要る項目（標的の大きさ・文字のコントラスト・代表タスクの KLM）は tests/e2e/ux-budget.spec.ts（#649）。
 });

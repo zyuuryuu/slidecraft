@@ -55,6 +55,9 @@ tests/fixtures/templates/CX_sample_MSGothic.pptx
 # Some tests reference them via skipIf(existsSync) so they simply skip in CI.
 tests/fixtures/templates/*.potx
 
+# Public templates fetched by scripts/fetch-wild-corpus.ts (#143) — their bytes are never committed.
+tests/fixtures/wild/
+
 # Signing keys / secrets — NEVER commit. Windows signing uses the SignPath HSM (the key never
 # reaches this repo or CI); a future updater key + any local secrets stay out of git. Belt-and-
 # suspenders: CI also runs gitleaks (see .github/workflows/security.yml). Cf. CODE_SIGNING_POLICY.md.

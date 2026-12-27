@@ -1,13 +1,9 @@
 /**
- * collab-seed.ts — what the GUI loads onto the collab host so an AI has something to work with: the master
- * registry (register_templates — the AI picks by id, bytes stay host-side) and the current deck as exact .scft
- * bytes (open_project — no lossy markdown round-trip). #727 (ADR-0040 D1): this now runs when an ALLOWED AI makes
- * its first call (the host's aiActive), not when the host starts; the host holds that call until the GUI reports
- * the outcome (report_seed done / failed → never an empty host, never silent).
+ * collab-seed.ts — what the GUI loads onto the collab host for every AI: the master registry (register_templates — the
+ * AI picks by id, bytes stay host-side). #727 (ADR-0040 D1): it runs when an ALLOWED AI makes its first call (the host's
+ * aiActive), not when the host starts; the host holds that call until the GUI reports report_seed. The open deck is NOT
+ * loaded here: a document reaches the host only when the human shares it (collab-sharing.ts, ADR-0047 D2).
  */
-import { bundleProject } from "../engine/project-io";
-import type { DeckIR } from "../engine/slide-schema";
-import type { TemplateData } from "../engine/template-loader";
 import type { MasterEntry } from "./useMasterRegistry";
 
 /** btoa can't take a huge spread; chunk the bytes so a few-hundred-KB template encodes safely. */
@@ -22,14 +18,10 @@ export interface SeedInput {
   callTool: <T = unknown>(name: string, args?: Record<string, unknown>) => Promise<T>;
   masters: MasterEntry[];
   getMasterBytes: (id: string) => Promise<Uint8Array>;
-  deck: DeckIR | null;
-  template: TemplateData | null;
-  templateName: string;
 }
 
-/** Upload templates (best-effort, per master) then the deck. `docId` = the seeded host doc; `error` = the deck
- *  could not be loaded (the host passes calls through with a note). No deck/template = nothing to seed (ok). */
-export async function seedHost(i: SeedInput): Promise<{ docId?: string; error?: string }> {
+/** Upload the templates — best-effort: collaboration still works without them. */
+export async function seedTemplates(i: SeedInput): Promise<void> {
   try {
     const items = (
       await Promise.all(
@@ -44,13 +36,5 @@ export async function seedHost(i: SeedInput): Promise<{ docId?: string; error?: 
     if (items.length) await i.callTool("register_templates", { templates: items });
   } catch {
     /* template upload is best-effort — collaboration still works without it */
-  }
-  if (!i.deck || !i.template) return {};
-  try {
-    const bytes = await bundleProject(i.deck, i.template, { templateName: i.templateName, savedAt: new Date().toISOString() });
-    const r = await i.callTool<{ docId?: string; ok?: boolean; error?: string }>("open_project", { dataBase64: bytesToBase64(bytes) });
-    return r?.docId ? { docId: r.docId } : { error: r?.error ?? "open_project returned no docId" };
-  } catch (e) {
-    return { error: e instanceof Error ? e.message : String(e) };
   }
 }

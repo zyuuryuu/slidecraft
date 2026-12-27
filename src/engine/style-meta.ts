@@ -23,6 +23,11 @@ export interface StyleDensity {
 /** custom.xml のプロパティ名（書く側と読む側で共有する 1 か所・R8）。 */
 export const STYLE_DENSITY_PROP = "SlideCraft.StyleDensity";
 
+/** プリセットが本文倍率を掛けた枠（レイアウト名 → placeholder の idx）。レイアウトは 1 つも無くても空の配列で載せる。 */
+export type BodyFrames = Readonly<Record<string, readonly string[]>>;
+/** その記録のプロパティ名（#872）。adjustTemplate が、倍率を掛ける枠を大きさから推測せずに決めるために読む。 */
+export const BODY_FRAMES_PROP = "SlideCraft.BodyFrames";
+
 /** 目標帯を持つ密度か（持たないなら診断もメタも不要）。 */
 export const hasDensityTargets = (d: StyleDensity | undefined): d is StyleDensity =>
   !!d && (d.maxBodyLines !== undefined || d.maxLineChars !== undefined);
@@ -37,29 +42,43 @@ const escXml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").rep
 const unescXml = (s: string) =>
   s.replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 
-const propertyRe = () =>
-  new RegExp(`<property\\b[^>]*\\bname="${STYLE_DENSITY_PROP.replace(/\./g, "\\.")}"[^>]*>\\s*<vt:lpwstr>([\\s\\S]*?)</vt:lpwstr>\\s*</property>`);
+const propertyRe = (name: string) =>
+  new RegExp(`<property\\b[^>]*\\bname="${name.replace(/\./g, "\\.")}"[^>]*>\\s*<vt:lpwstr>([\\s\\S]*?)</vt:lpwstr>\\s*</property>`);
 
-function customXml(density: StyleDensity): string {
+/** 1 つのプロパティの値（JSON）。無い・壊れているなら undefined。 */
+async function readProp(zip: JSZip, name: string): Promise<unknown> {
+  const xml = await readEntryString(zip, CUSTOM_PART, MAX_CUSTOM_XML).catch(() => "");
+  const m = xml && propertyRe(name).exec(xml);
+  if (!m) return undefined;
+  try {
+    return JSON.parse(unescXml(m[1]));
+  } catch {
+    return undefined;
+  }
+}
+
+function customXml(density: StyleDensity, frames: BodyFrames | undefined): string {
+  const prop = (pid: number, name: string, value: unknown) =>
+    `<property fmtid="${FMTID}" pid="${pid}" name="${name}"><vt:lpwstr>${escXml(JSON.stringify(value))}</vt:lpwstr></property>`;
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
     `<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/custom-properties"` +
     ` xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">` +
-    `<property fmtid="${FMTID}" pid="2" name="${STYLE_DENSITY_PROP}"><vt:lpwstr>${escXml(JSON.stringify(density))}</vt:lpwstr></property>` +
+    prop(2, STYLE_DENSITY_PROP, density) + (frames ? prop(3, BODY_FRAMES_PROP, frames) : "") +
     `</Properties>`;
 }
 
 /**
- * テンプレ bytes に密度のメタを書いた派生を返す（元の bytes は変えない）。custom.xml・[Content_Types] の
+ * テンプレ bytes に密度のメタ（と、あれば本文倍率を掛けた枠の記録）を書いた派生を返す（元の bytes は変えない）。custom.xml・[Content_Types] の
  * Override・_rels/.rels の関係を足す（既にあれば作り直さない＝冪等）。追加・更新したパートのエントリ日時は
  * [Content_Types].xml のものに揃え、同じ入力からは同じ bytes が出る（決定論）。
  */
-export async function withStyleDensityMeta(bytes: Uint8Array, density: StyleDensity): Promise<Uint8Array> {
+export async function withStyleDensityMeta(bytes: Uint8Array, density: StyleDensity, frames?: BodyFrames): Promise<Uint8Array> {
   const zip = await JSZip.loadAsync(bytes);
   const ctFile = zip.file("[Content_Types].xml");
   const relsFile = zip.file("_rels/.rels");
   if (!ctFile || !relsFile) throw new Error("withStyleDensityMeta: [Content_Types].xml または _rels/.rels がありません");
   const date = ctFile.date;
-  zip.file(CUSTOM_PART, customXml(density), { date, createFolders: false });
+  zip.file(CUSTOM_PART, customXml(density, frames), { date, createFolders: false });
   let ct = await ctFile.async("string");
   if (!ct.includes(`PartName="/${CUSTOM_PART}"`)) {
     ct = ct.replace("</Types>", `<Override PartName="/${CUSTOM_PART}" ContentType="${CUSTOM_CT}"/></Types>`);
@@ -79,15 +98,7 @@ const isPos = (v: unknown): v is number => typeof v === "number" && Number.isFin
 
 /** テンプレの zip から密度のメタを読む。無い・壊れている・形が違うなら undefined（診断は出ない）。 */
 export async function readStyleDensity(zip: JSZip): Promise<StyleDensity | undefined> {
-  const xml = await readEntryString(zip, CUSTOM_PART, MAX_CUSTOM_XML).catch(() => "");
-  const m = xml && propertyRe().exec(xml);
-  if (!m) return undefined;
-  let v: unknown;
-  try {
-    v = JSON.parse(unescXml(m[1]));
-  } catch {
-    return undefined;
-  }
+  const v = await readProp(zip, STYLE_DENSITY_PROP);
   if (!v || typeof v !== "object") return undefined;
   const o = v as Record<string, unknown>;
   if (!isPos(o.bodyPt) || typeof o.marginIn !== "number" || !(o.marginIn >= 0)) return undefined;
@@ -99,6 +110,18 @@ export async function readStyleDensity(zip: JSZip): Promise<StyleDensity | undef
   if (o.maxLineChars !== undefined) {
     if (!isPos(o.maxLineChars) || !Number.isInteger(o.maxLineChars)) return undefined;
     out.maxLineChars = o.maxLineChars;
+  }
+  return out;
+}
+
+/** 本文倍率を掛けた枠の記録を読む。無い（v0.6.0 までのテンプレ）・壊れているなら undefined。 */
+export async function readBodyFrames(zip: JSZip): Promise<ReadonlyMap<string, ReadonlySet<string>> | undefined> {
+  const v = await readProp(zip, BODY_FRAMES_PROP);
+  if (!v || typeof v !== "object" || Array.isArray(v)) return undefined;
+  const out = new Map<string, ReadonlySet<string>>();
+  for (const [layout, idx] of Object.entries(v)) {
+    if (!Array.isArray(idx) || !idx.every((i) => typeof i === "string")) return undefined;
+    out.set(layout, new Set(idx as string[]));
   }
   return out;
 }

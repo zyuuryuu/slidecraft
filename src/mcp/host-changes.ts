@@ -11,11 +11,15 @@
 import { randomUUID } from "crypto";
 import type { DeckIR, SlideIR } from "../engine/slide-schema";
 import { slideTitle } from "../engine/md-serializer";
+import type { Permission } from "./doc-access";
 
 export type ChangeKind = "edit" | "insert" | "delete" | "move" | "replace";
 export type ChangeStatus = "applied" | "reverted" | "changed-later";
 export type RevertFail = { ok: false; reason: "change-not-found" | "already-reverted" | "changed-later" | "last-slide" };
 export type RevertResult = { ok: true; deck: DeckIR; changeIds: string[] } | RevertFail;
+
+/** 変更した AI の許可（＝会話）。まとまりを分け、一覧に名前を出すため（#1011）。 */
+export type ChangeMaker = Pick<Permission, "id" | "docId" | "app" | "name" | "no">;
 
 interface ChangeRecord {
   changeId: string;
@@ -30,6 +34,7 @@ interface ChangeRecord {
   pairs: Array<{ before?: SlideIR; after?: SlideIR }>;
   /** move と replace は今の deck から戻ったかを判定できないので、戻したときに立てる。 */
   reverted: boolean;
+  by?: ChangeMaker;
 }
 
 /** 一覧の 1 行。slides の index は今の deck での位置（無ければ null）。title は今のタイトル（無ければ変更時のもの）。 */
@@ -42,9 +47,11 @@ export interface ChangeView {
   slides: Array<{ index: number | null; title: string }>;
   status: ChangeStatus;
   canRevert: boolean;
+  /** どの AI か（同じアプリの会話が 2 つ以上なら番号つき）。分からなければ無い。 */
+  by?: string;
 }
 
-const BATCH_GAP_MS = 120_000; // 「AI の 1 回の作業」＝人の変更をはさまず、2 分以内に続いた AI の変更
+const BATCH_GAP_MS = 120_000; // 「AI の 1 回の作業」＝人の変更をはさまず、2 分以内に続いた、同じ会話（許可）の変更
 const MAX_PER_DOC = 200;
 const titleOf = (s: SlideIR | undefined): string => (s ? slideTitle(s) ?? "" : "");
 const STRUCT: Record<string, ChangeKind> = { insert_slide: "insert", duplicate_slide: "insert", delete_slide: "delete", move_slide: "move" };
@@ -148,15 +155,15 @@ export class ChangeLog {
   private lastHuman = new Map<string, number>();
 
   /** 確定した変更を 1 件記録する（host.ts の onMutated）。人の変更は一覧に出さず、まとまりの区切りとしてだけ覚える。 */
-  record(docId: string, origin: "ai" | "gui", tool: string, before: DeckIR | null, after: DeckIR | null, changed: number[] | undefined, now: number = Date.now()): ChangeRecord {
+  record(docId: string, origin: "ai" | "gui", tool: string, before: DeckIR | null, after: DeckIR | null, changed: number[] | undefined, now: number = Date.now(), by?: ChangeMaker): ChangeRecord {
     const list = this.byDoc.get(docId) ?? [];
     if (origin === "gui") this.lastHuman.set(docId, now);
-    const prev = list[list.length - 1];
+    const prev = list.findLast((r) => r.by?.id === by?.id);
     const human = this.lastHuman.get(docId) ?? -Infinity;
     const sameBatch = origin === "ai" && prev && now - prev.at < BATCH_GAP_MS && human <= prev.at;
     const b = before ?? { slides: [] };
     const a = after ?? { slides: [] };
-    const rec: ChangeRecord = { changeId: randomUUID(), batchId: sameBatch ? prev.batchId : randomUUID(), docId, tool, at: now, before: b, after: a, reverted: false, ...classify(tool, b, a, changed) };
+    const rec: ChangeRecord = { changeId: randomUUID(), batchId: sameBatch ? prev.batchId : randomUUID(), docId, tool, at: now, before: b, after: a, reverted: false, by, ...classify(tool, b, a, changed) };
     if (origin === "ai") {
       list.push(rec);
       if (list.length > MAX_PER_DOC) list.splice(0, list.length - MAX_PER_DOC);
@@ -165,7 +172,7 @@ export class ChangeLog {
     return rec;
   }
 
-  list(docId: string, current: DeckIR | null): ChangeView[] {
+  list(docId: string, current: DeckIR | null, labelOf: (by: ChangeMaker) => string | undefined = (by) => by.name): ChangeView[] {
     const cur = current?.slides ?? [];
     return (this.byDoc.get(docId) ?? []).map((r) => {
       const status: ChangeStatus = isApplied(r, cur) ? "applied" : isReverted(r, cur) ? "reverted" : "changed-later";
@@ -176,7 +183,8 @@ export class ChangeLog {
         return { index: at >= 0 ? at : null, title: titleOf(s) };
       });
       const canRevert = status === "applied" && current !== null && revertOne(r, current).ok;
-      return { changeId: r.changeId, batchId: r.batchId, tool: r.tool, kind: r.kind, at: new Date(r.at).toISOString(), slides, status, canRevert };
+      const by = r.by && labelOf(r.by);
+      return { ...(by ? { by } : {}), changeId: r.changeId, batchId: r.batchId, tool: r.tool, kind: r.kind, at: new Date(r.at).toISOString(), slides, status, canRevert };
     });
   }
 

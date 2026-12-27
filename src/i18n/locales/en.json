@@ -180,8 +180,17 @@
   },
   "collab": {
     "notConnected": "Not connected",
-    "hostTabCloseBlocked": "This tab is the deck shared with the AI, so it can't be closed (stop collaborating to close it)",
-    "acceptBlocked": "This deck is shared with the AI, so suggestions can't be accepted in bulk (stop collaborating to accept them)"
+    "hostTabCloseBlocked": "This tab is the deck shared with the AI, so it can't be closed (press “Stop sharing this deck” to close it)",
+    "acceptBlocked": "This deck is shared with the AI, so suggestions can't be accepted in bulk (press “Stop sharing this deck” to accept them)",
+    "sharingEnded": "This deck is no longer shared. The AI's changes stay in it",
+    "sharingEndedUnused": "No AI can use this deck any more, so sharing ended. The changes stay in it",
+    "shareFailed": "Couldn't give this deck to the AI ({{reason}})",
+    "endSharingFailed": "Couldn't stop sharing this deck ({{reason}})",
+    "nothingToShare": "it has no slides",
+    "stillEditing": "it is still being edited, so press the button again",
+    "requestGone": "The AI's request had already timed out. Ask the AI again, or use “Share with AI”",
+    "shareText": "Use the SlideCraft deck “{{title}}”. Share code: {{code}}",
+    "editLost": "An AI deleted the slide you were typing in, so that text could not be kept"
   },
   "connectTargets": {
     "title": "Connect an AI app",
@@ -331,7 +340,7 @@
     "grantsEmpty": "None yet. An AI app asks for permission the first time it connects.",
     "grantsMenu": "Allowed apps",
     "grantsClose": "Close",
-    "revokeNote": "After you revoke an app, SlideCraft asks for your permission again the next time it connects.",
+    "revokeNote": "After you revoke an app, SlideCraft asks for your permission again the next time it connects. If you revoke only a deck, that conversation can no longer use that deck.",
     "grantSessionOnly": "this session only",
     "revoke": "Revoke",
     "statusCollaborating": "Collaborating",
@@ -340,9 +349,15 @@
     "statusSeparator": " · ",
     "pendingCount": "{{count}} waiting for permission",
     "setupSummary": "Connection setup",
-    "lockedNotice": "Collaborating: on this deck (shared with the AI), adding, deleting, duplicating and reordering slides, templates, AI bulk edits, accepting AI suggestions and closing its tab are paused until you Stop. The draft and Open work in a new tab.",
+    "lockedNotice": "This deck is shared with an AI: adding, deleting, duplicating and reordering slides, templates, AI bulk edits, accepting AI suggestions and closing its tab are paused until you stop sharing this deck. The draft and Open work in a new tab.",
     "handshakeLabel": "handshake: {{path}}",
-    "moreLabel": "Connection actions"
+    "moreLabel": "Connection actions",
+    "endSharingButton": "Stop sharing this deck",
+    "documentPermission": "“{{title}}”",
+    "revokeDocument": "Revoke the permission for “{{title}}”",
+    "documentLastUsed": "“{{title}}” (last used {{time}})",
+    "twoUsers": "used by more than one chat",
+    "twoUsersHint": "Two connections are using the same permission in turns. If you did not expect this, revoke it."
   },
   "controller": {
     "untitledDoc": "Untitled",
@@ -377,7 +392,8 @@
     "noChanges": "(no changes)"
   },
   "docTabs": {
-    "close": "Close"
+    "close": "Close",
+    "unseen": "Changed by an AI since you last looked"
   },
   "edgeStyle": {
     "arrowStyle": "Arrow Style",
@@ -546,7 +562,7 @@
     "showInfoTitle": "Show the latest intake result",
     "removeTitle": "Delete this template",
     "adjustTitle": "Make a derived template with the current template's fonts and text sizes adjusted in one go (the original is not changed)",
-    "adjustLabel": "Adjust template (fonts / sizes)",
+    "adjustLabel": "Adjust template (fonts / sizes / colors)",
     "section": {
       "select": "Select",
       "intake": "Import",
@@ -743,6 +759,56 @@
       "hasFigure": "Holds a figure or table (shown below)",
       "notDrawn": "⚠ This layout has no place for it, so it is not shown on the slide"
     },
+    "body": {
+      "whole": "Edit as one field",
+      "split": "Split into fields",
+      "text": "Text",
+      "heading": "Heading",
+      "done": "{{name}} done",
+      "list": {
+        "step": "Steps ({{n}})",
+        "kpi": "Numbers ({{n}})",
+        "compare": "Comparison",
+        "card": "Items ({{n}})",
+        "pairs": "Items ({{n}})",
+        "values": "Numbers ({{n}})",
+        "schedule": "Schedule ({{n}})",
+        "change": "Before and after ({{n}})",
+        "checks": "To do ({{n}})"
+      },
+      "item": {
+        "step": "Step {{n}}",
+        "kpi": "Number {{n}}",
+        "compare": "Option {{n}}",
+        "card": "Item {{n}}",
+        "pairs": "Item {{n}}",
+        "values": "Number {{n}}",
+        "schedule": "Date {{n}}",
+        "change": "Change {{n}}",
+        "checks": "Task {{n}}"
+      },
+      "add": {
+        "step": "+ Add a step",
+        "kpi": "+ Add a number",
+        "card": "+ Add an item",
+        "pairs": "+ Add an item",
+        "values": "+ Add a number",
+        "schedule": "+ Add a date",
+        "change": "+ Add a line",
+        "checks": "+ Add a task"
+      },
+      "word": {
+        "name": "Name",
+        "content": "Text",
+        "value": "Value",
+        "note": "Note",
+        "day": "Date",
+        "plan": "Plan",
+        "before": "Before",
+        "after": "After",
+        "heading": "Heading"
+      }
+    },
     "diagram": {
       "boxes": "Boxes ({{n}})",
       "name": "Name",
@@ -806,7 +872,88 @@
       "heading": "Heading",
       "body": "Text",
       "parts": "(one field per bold or coloured part)",
-      "editTitle": "Arrangement, colours and icons are edited in Markdown"
+      "columns": "Cards in a row",
+      "minCards": "To leave fewer than {{n}} cards, edit the Markdown",
+      "editTitle": "Finer arrangement is edited in Markdown"
+    },
+    "layoutLook": {
+      "icon": "Icon",
+      "iconColor": "Icon colour",
+      "ground": "Background colour",
+      "part": "Colour of a part inside",
+      "pick": "{{what}}: {{now}} (press to pick another)",
+      "inherited": "as in the template",
+      "colors": {
+        "accent1": "Accent 1",
+        "accent2": "Accent 2",
+        "accent3": "Accent 3",
+        "accent4": "Accent 4",
+        "accent5": "Accent 5",
+        "accent6": "Accent 6",
+        "tx1": "Text 1",
+        "tx2": "Text 2",
+        "bg1": "Background 1",
+        "bg2": "Background 2"
+      },
+      "icons": {
+        "rocket": "Rocket",
+        "zap": "Lightning",
+        "shield": "Shield",
+        "shield-check": "Shield with check",
+        "users": "People",
+        "user": "Person",
+        "target": "Target",
+        "trending-up": "Trending up",
+        "trending-down": "Trending down",
+        "chart-column": "Column chart",
+        "chart-line": "Line chart",
+        "chart-pie": "Pie chart",
+        "clock": "Clock",
+        "calendar": "Calendar",
+        "check": "Check",
+        "circle-check": "Circled check",
+        "x": "Cross",
+        "triangle-exclamation-point": "Warning",
+        "lightbulb": "Light bulb",
+        "lock": "Lock",
+        "globe": "Globe",
+        "cloud": "Cloud",
+        "database": "Database",
+        "server": "Server",
+        "cpu": "CPU",
+        "settings": "Gear",
+        "wrench": "Wrench",
+        "search": "Magnifier",
+        "file-text": "Document",
+        "folder": "Folder",
+        "mail": "Mail",
+        "message-square": "Speech bubble",
+        "phone": "Phone",
+        "heart": "Heart",
+        "star": "Star",
+        "award": "Award",
+        "flag": "Flag",
+        "map-pin": "Map pin",
+        "building-2": "Building",
+        "briefcase": "Briefcase",
+        "dollar-sign": "Dollar sign",
+        "gauge": "Gauge",
+        "layers": "Layers",
+        "puzzle": "Puzzle",
+        "link": "Link",
+        "refresh-cw": "Cycle",
+        "arrow-right": "Right arrow",
+        "leaf": "Leaf",
+        "sparkles": "Sparkles",
+        "handshake": "Handshake",
+        "graduation-cap": "Graduation cap",
+        "book-open": "Open book",
+        "smartphone": "Smartphone",
+        "monitor": "Monitor",
+        "package": "Package",
+        "truck": "Truck",
+        "info": "Information"
+      }
     },
     "settings": {
       "title": "Slide settings",
@@ -978,6 +1125,16 @@
     "sizeBody": "Body",
     "sizeOther": "Other",
     "sizeHint": "Text sizes are rounded to 0.5pt and kept within 1–400pt",
+    "color": {
+      "accent": "Accent color",
+      "panel": "Band / background color",
+      "original": "Original (#{{hex}})",
+      "pick": "Pick: {{label}}",
+      "hex": "{{label}} (hex)",
+      "badHex": "Enter 6 hex digits, such as #1A2B3C",
+      "lowContrast": "Text gets hard to read in {{count}} frame(s) (lowest contrast {{ratio}}:1, aim for {{min}}:1 or more)",
+      "fix": "Make it readable"
+    },
     "updating": "Updating…",
     "reset": "Reset",
     "apply": "Apply adjustment",
@@ -990,7 +1147,7 @@
   },
   "collabApproval": {
     "title": "AI client connection",
-    "body": "〈{{name}}〉 ({{version}}) wants to connect to SlideCraft. If you allow it, this AI can read and edit the same deck as the GUI.",
+    "body": "〈{{name}}〉 ({{version}}) wants to connect to SlideCraft. If you allow it, this AI can create new decks. It can't see your open decks until you choose one to give it.",
     "fingerprintAdapter": "Client ID fingerprint: {{fp}}",
     "fingerprintSession": "Session ID fingerprint: {{fp}} (HTTP direct · asked again on every reconnect)",
     "hint": "Deny it if you do not recognise it. Closing this dialog also denies.",
@@ -1001,7 +1158,8 @@
     "closeIsDeny": "Close (deny)",
     "bandWaiting": "AI clients are waiting for permission to connect ({{count}}).",
     "kindName": "connection requests",
-    "grantsUnsaved": "Could not save the permission in the OS credential store. You will be asked again next launch."
+    "grantsUnsaved": "Could not save the permission in the OS credential store. You will be asked again next launch.",
+    "withDoc": "Also let it use the open deck “{{title}}”"
   },
   "aiHub": {
     "title": "AI",
@@ -1033,6 +1191,7 @@
       "changedLater": "Not undone: a slide was changed afterwards",
       "other": "Couldn't undo ({{reason}})"
     },
+    "asksAndShareTitle": "What to ask, and sharing with another chat",
     "asksTitle": "What to ask your AI app",
     "ask": {
       "makeDeck": "In SlideCraft, make a ~10-slide progress report on the CRM migration. Show me the outline first",
@@ -1045,8 +1204,7 @@
     "copyFailed": "Can't copy",
     "focus": {
       "one": "Your AI app knows you've selected slide {{num}}",
-      "many": "Your AI app knows you've selected {{count}} slides, focused on slide {{num}}",
-      "local": "This deck isn't shared with your AI app yet. Talk to the AI app and the open deck gets shared"
+      "many": "Your AI app knows you've selected {{count}} slides, focused on slide {{num}}"
     },
     "memosTitle": "Requests for the AI ({{count}} open)",
     "memoPlaceholder": "A note for the AI on slide {{num}} (e.g. turn this into a diagram)",
@@ -1069,5 +1227,36 @@
     "openHint": "A PowerPoint file (used as a template) or a SlideCraft project",
     "sample": "See a sample",
     "docs": "Read the docs"
+  },
+  "docRequest": {
+    "title": "An AI wants to use a deck",
+    "body": "〈{{name}}〉 ({{version}}) wants to use a deck you have open in SlideCraft.",
+    "reasonLabel": "Reason, written by the AI",
+    "pick": "Deck to give",
+    "theDoc": "Deck to give: “{{title}}”",
+    "none": "There is no open deck to give.",
+    "hint": "If you allow it, this AI can read and change this deck. It can't see your other decks. Closing this gives nothing.",
+    "allow": "Allow",
+    "deny": "Don't give",
+    "closeIsDeny": "Close (don't give)"
+  },
+  "shareAi": {
+    "title": "This deck and AI",
+    "notShared": "Not shared. AI can't read or change this deck.",
+    "waiting": "Waiting for the AI to start using it.",
+    "usedBy": "AI that can use it: {{names}}",
+    "share": "Share with AI",
+    "shareAgain": "Share with another chat",
+    "copy": "Copy the text",
+    "ticketNote": "Send this text to your AI app and it can use this deck. It works once, within 10 minutes. In a chat you give confidential decks to, turn off web access and similar tools in the AI app."
+  },
+  "closeGuard": {
+    "title": "Save changes to “{{name}}”?",
+    "body": "This deck ({{count}} slides) has unsaved changes. If you close without saving, they are lost.",
+    "bodyDraft": "This draft is not saved. If you close without saving, it is lost.",
+    "save": "Save",
+    "discard": "Don't save",
+    "cancel": "Cancel",
+    "saveFailed": "Could not save, so nothing was closed: {{error}}"
   }
 }

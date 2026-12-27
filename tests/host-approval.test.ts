@@ -281,6 +281,37 @@ describe("ApprovalBook: an allowed pair that fails its proof is denied, not re-a
     expect(book.view().pending).toHaveLength(0);
   });
 
+  it("nobody fetched the secret yet → the pair is asked again, and one [許可] serves both applicants (#1007)", () => {
+    const book = new ApprovalBook();
+    applyAdapter(book, "gone");
+    const { grant } = book.decide(book.view().pending[0].requestId, "allow");
+    expect(grant).toMatchObject({ claimed: false });
+    expect(applyAdapter(book, "next")).toBe("pending"); // asked, never let in by itself
+    book.decide(book.view().pending[0].requestId, "allow");
+    expect(book.view().grants).toHaveLength(1);
+    expect([book.redeemClaim(CLIENT_ID, "claim-gone"), book.redeemClaim(CLIENT_ID, "claim-next")]).toEqual([grant!.secret, grant!.secret]);
+    expect(book.view().grants[0].claimed).toBeUndefined();
+    expect(applyAdapter(book, "late")).toBe("denied"); // fetched: from now on only a proof passes
+  });
+
+  it("the unfetched mark survives a GUI restart; a grant stored without it still demands the proof (#1007)", () => {
+    const stored: StoredGrant = { ...CD, clientId: CLIENT_ID, secret: "s" };
+    const marked = new ApprovalBook();
+    marked.loadGrants([{ ...stored, claimed: false }]);
+    expect(applyAdapter(marked, "c1")).toBe("pending");
+    const old = new ApprovalBook();
+    old.loadGrants([stored]);
+    expect(applyAdapter(old, "c1")).toBe("denied");
+  });
+
+  it("applied before the keychain was read: an unfetched pair keeps its dialog (#1007)", () => {
+    const book = new ApprovalBook();
+    applyAdapter(book, "early");
+    book.loadGrants([{ ...CD, clientId: CLIENT_ID, secret: "s", claimed: false }]);
+    expect(book.status("early")).toBe("pending");
+    expect(book.view().pending).toHaveLength(1);
+  });
+
   it("after [取り消し], the same pair may apply again and gets a dialog", () => {
     const { book } = granted();
     book.revoke(book.view().grants[0].key);

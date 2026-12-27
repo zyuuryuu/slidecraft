@@ -13,6 +13,7 @@ import { resolve } from "path";
 import { Client } from "@modelcontextprotocol/client";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { createCollabHost, type CollabHost, type CollabHostOptions } from "../src/mcp/host";
+import { hostDocId } from "./helpers/shared-docs";
 import { proofFor, type ApprovalView } from "../src/mcp/host-approval";
 
 let host: CollabHost | undefined;
@@ -126,20 +127,20 @@ describe("the attach handle (ADR-0045 D1)", () => {
     expect(String(res.message ?? res.error ?? JSON.stringify(res))).toContain("slidecraft-mcp");
   });
 
-  it("an unknown attach handle is refused the same way", async () => {
+  it("an unknown attach handle is refused as expired — the adapter applies again (#1008)", async () => {
     await start();
     const ai = callOf(await modern({ "x-slidecraft-attach": "not-issued-by-this-host" }));
-    expect(await ai("list_documents")).toMatchObject({ ok: false, code: "authorization-denied" });
+    expect(await ai("list_documents")).toMatchObject({ ok: false, code: "authorization-expired" });
   });
 
-  it("a new application from the same client id replaces the old handle (one dialog, not two)", async () => {
+  it("applications from the same client id live side by side, with one dialog (#1008, ADR-0047 D1)", async () => {
     await start();
     const gui = callOf(await legacy(host!.guiToken));
     const old = await apply({ "x-slidecraft-client-id": CID, "x-slidecraft-client-claim": "c1" });
     const fresh = await apply({ "x-slidecraft-client-id": CID, "x-slidecraft-client-claim": "c2" });
     expect(fresh).not.toBe(old);
     expect((await approvals(gui)).pending).toHaveLength(1);
-    expect(await callOf(await modern({ "x-slidecraft-attach": old }))("list_documents")).toMatchObject({ ok: false, code: "authorization-denied" });
+    expect(await callOf(await modern({ "x-slidecraft-attach": old }))("list_documents")).toMatchObject({ ok: false, code: "authorization-pending" });
     expect(await callOf(await modern({ "x-slidecraft-attach": fresh }))("list_documents")).toMatchObject({ ok: false, code: "authorization-pending" });
   });
 
@@ -180,25 +181,31 @@ describe("the modern collab-ai surface (ADR-0038 D1 / ADR-0045 D2)", () => {
     expect(names).not.toContain("list_client_approvals"); // GUI-only stays GUI-only
   });
 
-  it("an omitted docId resolves to the doc the human is looking at (front doc)", async () => {
+  it("an omitted docId never resolves to the doc the human is looking at: refused with two open (#1009, ADR-0047 D2)", async () => {
     const { ai, gui } = await allowedModern();
     const a = await newDoc(ai, "案件 A");
     const b = await newDoc(ai, "案件 B");
-    await gui("report_focus", { docId: a, indices: [0] });
-    expect(await ai("get_slide_markdown", { index: 0 })).toContain("案件 A");
-    await gui("report_focus", { docId: b, indices: [0] });
-    expect(await ai("get_slide_markdown", { index: 0 })).toContain("案件 B");
+    const [hostA, hostB] = host!.registry.list().map((d) => d.docId);
+    await gui("report_focus", { docId: hostA, indices: [0] });
+    expect(await ai("get_slide_markdown", { index: 0 })).toMatchObject({ ok: false, code: "document-not-selected" });
+    await gui("report_focus", { docId: hostB, indices: [0] });
+    expect(await ai("get_slide_markdown", { index: 0 })).toMatchObject({ ok: false, code: "document-not-selected" });
     expect(await ai("get_slide_markdown", { index: 0, docId: a })).toContain("案件 A");
+    expect(await ai("get_slide_markdown", { index: 0, docId: b })).toContain("案件 B");
   });
 
-  it("a front doc the AI may not see (not shared) is never the default", async () => {
+  it("get_user_focus: only for a document the AI holds; what else the human looks at stays unsaid", async () => {
     const { ai, gui } = await allowedModern();
-    const priv = await newDoc(ai, "非公開");
-    host!.registry.get(priv).shared = false; // the human took it back from the AI
-    await newDoc(ai, "共有");
+    await gui("new_project", { templateBase64, markdown: "# 非公開" });
+    const priv = hostDocId(host!);
+    const mine = await newDoc(ai, "共有");
     await gui("report_focus", { docId: priv, indices: [0] });
-    const r = await ai("get_slide_markdown", { index: 0 });
-    expect(JSON.stringify(r)).not.toContain("非公開");
+    for (const r of [await ai("get_user_focus"), await ai("get_user_focus", { docId: mine }), await ai("get_user_focus", { docId: priv })]) {
+      expect(JSON.stringify(r)).not.toContain("非公開");
+      expect(r).not.toHaveProperty("focus.docId");
+    }
+    await gui("report_focus", { docId: hostDocId(host!), indices: [1] });
+    expect(await ai("get_user_focus", { docId: mine })).toMatchObject({ focus: { docId: mine, indices: [1] } });
   });
 
   it("a deck change made over the modern leg reaches the GUI session as deckChanged (origin ai)", async () => {
@@ -211,6 +218,6 @@ describe("the modern collab-ai surface (ADR-0038 D1 / ADR-0045 D2)", () => {
     expect(await ai("set_slide_markdown", { index: 1, markdown: "# 2 枚目\n\n- 書き換え", docId })).not.toHaveProperty("ok", false);
     const changed = () => seen.some((n) => (n as { method?: string }).method === "notifications/slidecraft/deckChanged");
     for (let i = 0; i < 50 && !changed(); i++) await new Promise((r) => setTimeout(r, 20));
-    expect(seen).toContainEqual(expect.objectContaining({ method: "notifications/slidecraft/deckChanged", params: expect.objectContaining({ docId, origin: "ai" }) }));
+    expect(seen).toContainEqual(expect.objectContaining({ method: "notifications/slidecraft/deckChanged", params: expect.objectContaining({ docId: hostDocId(host!), origin: "ai" }) }));
   });
 });

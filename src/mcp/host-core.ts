@@ -15,10 +15,12 @@ import type { Session } from "./session";
 import type { DeckIR } from "../engine/slide-schema";
 import { historyReducer, type HState } from "../shared/history-core";
 import type { ApprovalPort } from "./host-approval";
+import type { DocumentAsk, SharingPort } from "./host-sharing";
 import type { FocusStore } from "./host-focus";
 import { reshareSlides } from "../engine/slide-sharing";
 import type { MemoStore } from "./host-memos";
 import type { ChangeLog } from "./host-changes";
+import { GuardError } from "./guard-errors";
 
 export interface DocEntry {
   docId: string;
@@ -33,7 +35,7 @@ export interface DocEntry {
   /** Undo history; INVARIANT: history.present === session.deck after every host op. */
   history: HState<DeckIR | null>;
   title: string;
-  /** Private-by-default: a doc the human opened is NOT visible to the AI until shared. */
+  /** On the host = shared with an AI (what each AI may touch is ADR-0047 D2's permission, not this flag). */
   shared: boolean;
 }
 
@@ -50,7 +52,8 @@ export interface HostContext {
   /** The active docId for the connection making the current call (host keys on extra.sessionId). */
   active(extra: unknown): string | undefined;
   setActive(extra: unknown, docId: string): void;
-  /** AI clients see only shared docs (private-by-default); the GUI sees all. */
+  /** An AI connection of the collab host. Its `registry` is a PermittedRegistry (ADR-0047 D2): documents are named by the
+   *  handles it was given, and a call that names none is refused. The GUI sees all. */
   sharedOnly: boolean;
   /** #633: this connection is the collab GUI (it presented the GUI-only token, #730). Its save_project is a READ (template
    *  pull / opening an AI doc as a tab — the human saves locally), so it never marks the host doc saved. */
@@ -86,6 +89,10 @@ export interface HostContext {
   admitCall?(extra: unknown): Promise<string | undefined>;
   /** #727: the GUI's port onto client approval + the seed handshake (GUI-only tools, approval-tools.ts). */
   approvals?: ApprovalPort;
+  /** #1008 (ADR-0047 D2): the GUI's port onto document permissions (GUI-only tools, sharing-tools.ts). */
+  sharing?: SharingPort;
+  /** #1008: `request_document` of an AI connection — the entry it was given, under a fresh handle; or a GuardError. */
+  requestDocument?(a: DocumentAsk): Promise<DocEntry>;
   /** #847 (ADR-0042 D3): the GUI's last reported selection, shared across connections (focus-tools.ts). Absent in solo. */
   focus?: FocusStore;
   /** #862 (ADR-0042 D3): request memos on slides, shared across connections (memo-tools.ts). The host re-anchors them in onMutated. Absent in solo. */
@@ -163,11 +170,25 @@ export function openDeckDocId(registry: DocRegistry): string | null {
  *  doc's place — solo is back in its startup state (no deck), which lets the adapter switch (#728). */
 export function closeDocument(host: HostContext, docId: string, force: boolean | undefined, freshSession: () => Session) {
   const e = host.registry.get(docId);
+  if (host.sharedOnly) {
+    host.registry.remove(docId); // PermittedRegistry: the permission only
+    return { ok: true as const, closed: false as const, released: true as const, note: "この資料を使う許可を返しました。資料は利用者の SlideCraft に残っています。" };
+  }
   if (e.session.dirty && !force) return { ok: false as const, closed: false as const, dirty: true as const };
   host.registry.remove(docId);
   if (host.solo) host.registry.create(freshSession(), "Untitled", true);
   host.notifyClosed?.(docId);
   return { ok: true as const, closed: true as const };
+}
+
+/** #1009 (ADR-0047 D2): THE document of a call that names none — the connection's own selection, else the only document
+ *  open. An AI on the collab host always has to name it: "the only one" may belong to another conversation on the same
+ *  connection. Every tool that takes an optional docId asks this. */
+export function defaultDocId(host: HostContext, extra: unknown): string {
+  if (host.sharedOnly) throw new GuardError("docId を指定してください（new_project・use_template・open_project・request_document の返り値の docId）。利用者が開いている資料を使うなら、先に request_document で許可をもらってください。", "document-not-selected");
+  const id = host.active(extra) ?? host.registry.soleDocId();
+  if (!id) throw new GuardError("ドキュメントが選択されていません（select_document か docId を指定してください）。", "document-not-selected");
+  return id;
 }
 
 /** One list_documents row. `templateRev` (#616) is ADDITIVE. */
@@ -203,6 +224,24 @@ export class DocRegistry {
     return e;
   }
 
+  // ── the seams PermittedRegistry (an AI's view) overrides; for the GUI and solo they add nothing ──
+  /** The entry, for a change to it. */
+  forEdit(docId: string): DocEntry {
+    return this.get(docId);
+  }
+  /** The host's own docId behind the one this connection uses. */
+  realDocId(docId: string): string {
+    return this.get(docId).docId;
+  }
+  /** May this connection learn about / act on something that belongs to the (real) document? */
+  mayTouch(docId: string): boolean {
+    return this.has(docId);
+  }
+  /** #1012: the document left the host while a change to it was being made → say so, never "ok". */
+  assertOpen(entry: DocEntry): void {
+    this.get(entry.docId);
+  }
+
   remove(docId: string): void {
     if (!this.docs.delete(docId)) throw new Error(`ドキュメントが見つかりません: ${docId}`);
   }
@@ -218,14 +257,11 @@ export class DocRegistry {
   }
 
   list(opts: { sharedOnly?: boolean } = {}): DocListing[] {
-    const out: DocListing[] = [];
-    for (const e of this.docs.values()) {
-      if (opts.sharedOnly && !e.shared) continue;
-      out.push({ docId: e.docId, title: e.title, slideCount: e.session.deck?.slides.length ?? 0, dirty: e.session.dirty, rev: e.rev, templateRev: e.templateRev, shared: e.shared });
-    }
-    return out;
+    return [...this.docs.values()].filter((e) => !opts.sharedOnly || e.shared).map(listingOf);
   }
 }
+
+export const listingOf = (e: DocEntry): DocListing => ({ docId: e.docId, title: e.title, slideCount: e.session.deck?.slides.length ?? 0, dirty: e.session.dirty, rev: e.rev, templateRev: e.templateRev, shared: e.shared });
 
 /** Which slides a committed mutation changed, as 0-based indices into the POST-mutation deck (#407:
  *  lets a live GUI jump to + flash the AI's edit). ONE place for the tool → indices mapping; split

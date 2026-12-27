@@ -48,7 +48,7 @@ const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0))
 async function show(collab = collabOf(), over: { pendingApprovals?: number; open?: boolean } = {}) {
   if (!root) root = createRoot(document.body.appendChild(document.createElement("div")));
   await act(async () => root!.render(
-    <AiHub open={over.open ?? true} onClose={onClose} onConnected={onConnected} collab={collab} follow={{ enabled: true, setEnabled: noop }}
+    <AiHub sharing={{ activeId: "t", canShare: true, share: async () => undefined, titleOf: () => "" }} open={over.open ?? true} onClose={onClose} onConnected={onConnected} collab={collab} follow={{ enabled: true, setEnabled: noop }}
       pendingApprovals={over.pendingApprovals ?? 0} hostDocId={undefined} hasDeck activeSlide={0} selected={selected} lists={lists} onJump={noop}
       inApp={<div data-testid="in-app" />}>
       <input data-testid="editor" />

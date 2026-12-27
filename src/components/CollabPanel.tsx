@@ -10,7 +10,7 @@ import type { CollabStatus } from "../ipc/collab-projection";
 import type { GrantView } from "../mcp/host-approval";
 import { collabEditLocked } from "./collab-lock";
 import { collabStatusView } from "./collab-panel-view";
-import { GrantRows } from "./CollabSetup";
+import { GrantRows, type GrantedDocuments } from "./CollabSetup";
 import { BarMenuContent, BarMenuItem } from "./BarMenu";
 import { DropdownMenu, DropdownMenuTrigger } from "./ui/dropdown-menu";
 
@@ -27,13 +27,15 @@ interface CollabPanelProps {
   /** #727 (D3-5): the clients the human allowed (shown by name; revoked from 「…」 → 許可したアプリ, #988). */
   grants?: GrantView[];
   onRevoke?: (key: string) => void;
+  /** The documents each app may use (ADR-0047 D2) — listed under it, each with its own 取り消し. */
+  documents?: GrantedDocuments;
   /** #689: AI clients waiting for [許可] (the decision is the approval dialog) — shown in the status line. */
   pendingCount?: number;
   /** The asks / the AI's changes. */
   children?: ReactNode;
 }
 
-export default function CollabPanel({ status, error, onStart, onStop, onOpenSetup, onClose, aiActive, grants, onRevoke, pendingCount = 0, children }: CollabPanelProps) {
+export default function CollabPanel({ status, error, onStart, onStop, onOpenSetup, onClose, aiActive, grants, onRevoke, documents, pendingCount = 0, children }: CollabPanelProps) {
   const { t } = useTranslation();
   const connected = status === "connected";
   const [grantsOpen, setGrantsOpen] = useState(false);
@@ -79,7 +81,7 @@ export default function CollabPanel({ status, error, onStart, onStop, onOpenSetu
             <h3 className="text-xs font-medium text-fg">{t("collabPanel.grantsMenu")}</h3>
             <button onClick={() => setGrantsOpen(false)} className="ml-auto text-[11px] text-accent-soft hover:text-fg">{t("collabPanel.grantsClose")}</button>
           </div>
-          <GrantRows grants={grants} onRevoke={onRevoke} />
+          <GrantRows grants={grants} onRevoke={onRevoke} documents={documents} />
           <p className="text-[11px] text-muted leading-relaxed">{t("collabPanel.revokeNote")}</p>
         </section>
       )}

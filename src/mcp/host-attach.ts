@@ -96,7 +96,8 @@ export interface Attachment {
   /** Call ONLY after a call the host admitted (adaptive-front.admittedBy): exchange the one-time claim for the
    *  secret and keep it. Done for good once the host hands the secret over (200); a 404 leaves it retryable. */
   afterAdmitted(): Promise<void>;
-  /** The grant was revoked (D3-5): drop the kept secret, so the next attach applies afresh. */
+  /** The grant was revoked (D3-5): drop the kept secret, so the next attach applies afresh — unless another session of
+   *  the same app has already been allowed again and saved a newer one (#1008). */
   forgetSecret(): void;
   close(): Promise<void>;
 }
@@ -141,6 +142,7 @@ export async function attachHost(host: HostHandshake, init: InitParams, creds: C
   // must never be written off on a call the host did not admit (#735 review — otherwise the secret is lost and the
   // next launch is locked out by proof-failed).
   const proved = "x-slidecraft-client-proof" in apply;
+  let ownSecret = proved ? cred.secret : undefined; // the secret THIS attachment was approved with
   let redeemed = false;
   let inFlight: Promise<void> | undefined;
   const redeem = async (): Promise<void> => {
@@ -151,7 +153,10 @@ export async function attachHost(host: HostHandshake, init: InitParams, creds: C
         return;
       }
       const { secret } = (await r.json()) as { secret?: unknown };
-      if (typeof secret === "string" && secret) creds.saveSecret(info.version, secret);
+      if (typeof secret === "string" && secret) {
+        creds.saveSecret(info.version, secret);
+        ownSecret = secret;
+      }
       redeemed = true;
     } catch {
       /* the host went away; the next attach applies again */
@@ -165,7 +170,13 @@ export async function attachHost(host: HostHandshake, init: InitParams, creds: C
       inFlight ??= redeem().finally(() => (inFlight = undefined));
       return inFlight;
     },
-    forgetSecret: () => creds.clearSecret(),
-    close: () => transport.close(),
+    forgetSecret: () => {
+      if (ownSecret !== undefined) creds.clearSecret(ownSecret);
+    },
+    close: () => {
+      // #1008: give the handle back. Best effort and not awaited — the host may be gone, and an exiting AI must not wait.
+      void post("/auth/release", { attachId }).catch(() => {});
+      return transport.close();
+    },
   };
 }

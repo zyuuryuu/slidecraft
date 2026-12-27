@@ -1,5 +1,6 @@
 /**
  * AiAppAsks.tsx — ADR-0042 D2/D3: AI アプリにつないだ後に出す「頼み方」と「画面の文脈」。
+ *  - 「AI に共有」と、この資料を使える AI（share。ADR-0047 D2）。
  *  - AI アプリでの頼み方の例（MCP プロンプトと同じ 3 つ）。文はコピーして AI アプリに貼れる。
  *  - 今 AI アプリに伝わっている選択（#847 get_user_focus と同じ材料）。手元の資料なら伝わらないと言う。
  *  - 依頼メモ（#862）: 選んでいるスライドに AI 宛てのメモを付け、一覧で見て消す。AI は完了にできる（本文は変えない）。
@@ -8,6 +9,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cannedAsks, focusLine } from "./ai-hub-view";
 import { isImeKey } from "./ime";
+import { useShareWithAi, type ShareWithAiArgs } from "./useShareWithAi";
 import type { AiHostLists } from "./useAiHostLists";
 
 function CopyAsk({ text }: { text: string }) {
@@ -33,15 +35,18 @@ function CopyAsk({ text }: { text: string }) {
   );
 }
 
-export default function AiAppAsks({ lists, hostDocId, activeSlide, selected, compact }: {
+export default function AiAppAsks({ lists, hostDocId, activeSlide, selected, compact, share }: {
   lists: AiHostLists;
   hostDocId: string | undefined;
   activeSlide: number;
   selected: ReadonlySet<number>;
-  /** 変更の一覧が主役のとき: 頼み方は畳み、選択とメモだけを短く出す。 */
+  /** 変更の一覧が主役のとき・もう共有しているとき: 頼み方（と、ほかの会話への共有）は畳み、選択とメモだけを短く出す。 */
   compact?: boolean;
+  /** 「AI に共有」の材料。 */
+  share: ShareWithAiArgs;
 }) {
   const { t } = useTranslation();
+  const { section, again } = useShareWithAi(share);
   const [memo, setMemo] = useState("");
   // Foldable only while the change list leads (compact); otherwise the asks ARE the content.
   const [asksOpen, setAsksOpen] = useState(false);
@@ -53,11 +58,12 @@ export default function AiAppAsks({ lists, hostDocId, activeSlide, selected, com
   };
   return (
     <section className="space-y-3">
+      {section}
       <div>
         {compact ? (
           <button onClick={() => setAsksOpen((v) => !v)} aria-expanded={asksOpen} className="flex items-center gap-1 text-xs font-medium text-fg">
             <span className="text-muted">{asksOpen ? "▾" : "▸"}</span>
-            {t("aiHub.asksTitle")}
+            {t(again ? "aiHub.asksAndShareTitle" : "aiHub.asksTitle")}
           </button>
         ) : <h3 className="text-xs font-medium text-fg">{t("aiHub.asksTitle")}</h3>}
         {(!compact || asksOpen) && (
@@ -66,11 +72,12 @@ export default function AiAppAsks({ lists, hostDocId, activeSlide, selected, com
               {cannedAsks().map((a) => <CopyAsk key={a.prompt} text={t(a.key)} />)}
             </ul>
             <p className="text-[10px] text-dim leading-relaxed">{t("aiHub.asksHint")}</p>
+            {again}
           </div>
         )}
       </div>
 
-      <p data-testid="ai-focus-line" className="text-[11px] text-muted leading-relaxed">{t(focus.key, { num: focus.num, count: focus.count })}</p>
+      {focus && <p data-testid="ai-focus-line" className="text-[11px] text-muted leading-relaxed">{t(focus.key, { num: focus.num, count: focus.count })}</p>}
 
       {hostDocId && (
         <div className="space-y-1.5">

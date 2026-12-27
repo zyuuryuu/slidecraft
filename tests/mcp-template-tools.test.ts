@@ -237,12 +237,37 @@ describe("#616: the template-derive tools are back on every profile (collab sync
       const names = (await client.listTools()).tools.map((t) => t.name);
       expect(names).toContain("augment_template");
       expect(names).toContain("adjust_template");
-      await call(client, "new_project", { templateBase64: TECH.toString("base64") });
-      await call(client, "set_slide_markdown", { index: 0, markdown: `# 本文\n\n${bullets(overN)}` });
-      const r = await call(client, "get_deck_issues");
+      const { docId } = await call(client, "new_project", { templateBase64: TECH.toString("base64") });
+      await call(client, "set_slide_markdown", { docId, index: 0, markdown: `# 本文\n\n${bullets(overN)}` });
+      const r = await call(client, "get_deck_issues", { docId });
       expect(countOverflows(r.issues as never)).toBeGreaterThan(0);
       expect((r.issues as Array<{ id?: string }>).some((i) => i.id === "overflow-scale-hint")).toBe(true);
       expect((r.hints as Array<{ tool: string }>).some((h) => h.tool === "adjust_template")).toBe(true);
     });
   }
+});
+
+describe("adjust_template の配色（#860）", () => {
+  const PITCH = readFileSync(resolve(__dirname, "../public/templates/slide/セールスピッチ_Pitch_TemplateOnly.pptx"));
+  const open = async () => {
+    const { client } = await connect();
+    await call(client, "new_project", { templateBase64: PITCH.toString("base64"), markdown: "# 表紙\n\n---\n\n# 本文\n\n- a" });
+    return client;
+  };
+  it("色を替えた派生を適用し、読みにくくなる枠だけ colorWarnings に返す", async () => {
+    const client = await open();
+    const ok = await call(client, "adjust_template", { recipe: JSON.stringify({ colors: [{ from: "C4461A", to: "0072C5" }] }) });
+    expect(ok).toMatchObject({ changed: true });
+    expect(ok.colorWarnings).toBeUndefined();
+    const bad = await call(client, "adjust_template", { recipe: JSON.stringify({ colors: [{ from: "#C4461A", to: "#FFE000" }] }) });
+    expect(bad.changed).toBe(true);
+    expect((bad.colorWarnings as string[]).length).toBeGreaterThan(0);
+    expect((bad.colorWarnings as string[])[0]).toMatch(/:1（目安/);
+  });
+  it("16 進でない色は invalid-argument", async () => {
+    const client = await open();
+    const res = (await client.callTool({ name: "adjust_template", arguments: { recipe: '{"colors":[{"from":"red","to":"00FF00"}]}' } })) as unknown as CallRes;
+    expect(res.content[0]?.text).toContain("invalid-argument");
+    expect(res.content[0]?.text).toContain("16 進");
+  });
 });

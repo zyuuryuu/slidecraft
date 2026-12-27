@@ -60,8 +60,7 @@ export const EXECUTIVE_PRESET: StylePreset = Object.freeze({
     "Chart.1Chart.Single",
     "Chart.1Chart.Single+1Analysis",
     "Chart.2Chart.Equal",
-    // Quote.1Message.Single+1Attribution は保留: 引用枠 28pt が本文倍率の上限（20pt 時 30pt）の内側に入り、
-    // adjustTemplate とプリセットの倍率の範囲が食い違う（#670 の R8 一致テストが検出）→ #872 で根本修正してから足す。
+    "Quote.1Message.Single+1Attribution", // 引用（#872）
     "Media.1Body+1Image",
     "Closing.1Steps.Single+1Notes",
   ]),
@@ -84,6 +83,8 @@ export const EXECUTIVE_PRESET: StylePreset = Object.freeze({
     ],
     "Title.1Title.Single+1Meta": [{ x: 1.0, y: 1.2, w: 0.08, h: 4.0, color: "accent" }],
     "Title.1Title.Single+1Summary": [{ x: 1.0, y: 1.15, w: 0.08, h: 4.4, color: "accent" }],
+    // 引用: カードの中、引用文の左に金の縦線
+    "Quote.1Message.Single+1Attribution": [{ x: 1.75, y: 2.3, w: 0.08, h: 2.6, color: "accent", gradient: { angle: 90, stops: [{ pos: 0, color: "F4C770" }, { pos: 100, color: "C98A26" }] } }],
     "Statement.1Message.Single": [{ x: 1.0, y: 1.2, w: 1.0, h: 0.08, color: "accent" }],
     // 章扉: 右に大きなカード色の円＋金の円
     "Section.1Title.Single": [
@@ -97,6 +98,10 @@ export const EXECUTIVE_PRESET: StylePreset = Object.freeze({
   overrides: Object.freeze({
     "Title.1Title.Single": {
       placeholders: { "Title.Center": { w: 8.4 }, "Subtitle.Center": { w: 8.0 } }, // 右下の円と重ならない幅
+    },
+    // 引用: 縦線の右に引用文（表示用の大きさ＝本文倍率の対象外）。発言者は本文と同じ 20pt（14pt に倍率が掛かる）
+    "Quote.1Message.Single+1Attribution": {
+      placeholders: { "Quote.Center": { x: 2.1, y: 2.25, w: 9.5, h: 2.75, fontSize: 30 }, "Attribution.Bottom": { fontSize: 14, color: "subtle" } },
     },
     "Section.1Title.Single": { placeholders: { "Title.Center": { w: 7.6 }, "Description.Bottom": { w: 7.6 } } },
   }),

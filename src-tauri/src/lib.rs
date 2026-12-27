@@ -12,6 +12,8 @@ mod collab; // P2.3: spawn / supervise / reap the Node collab sidecar (start_col
 mod local_ai; // roadmap #2: spawn / supervise / reap the bundled llamafile in-app AI runtime
 mod secret_store; // ADR-0016 F3: OS keychain for the BYOK API key (secret_set/get/delete)
 mod model_tier; // 環境適応の既定モデル選択（RAM/コア → Small|Balanced tier）
+#[cfg(target_os = "macos")]
+mod app_menu; // #1033: ⌘Q goes through the window's close, so unsaved work is asked about
 mod file_open; // ADR-0024: `.scft` OS file association — open a project on double-click / "open with"
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -30,6 +32,10 @@ pub fn run() {
         builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             file_open::queue_from_args(app, argv);
         }));
+    }
+    #[cfg(target_os = "macos")]
+    {
+        builder = builder.menu(app_menu::build).on_menu_event(app_menu::on_event);
     }
     let app = builder
         .plugin(tauri_plugin_dialog::init())

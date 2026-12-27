@@ -13,6 +13,7 @@
  *  - a forwarded result's code: authorization-denied → solo against that launch; -revoked → drop the secret and
  *    apply again; a result that passed the host's call gate → redeem the one-time claim (verdictOf; an SDK-level
  *    refusal such as an unknown tool proves nothing and never spends it);
+ *  - authorization-expired (the host dropped this handle, #1008) → apply again and repeat the call, once;
  *  - a host that answered the ping but refused the attach → solo answers with a `note` (never silent).
  * Holds no deck state while forwarding (ADR-0033: the host is the only control plane then).
  *
@@ -83,7 +84,9 @@ export class AdaptiveFront {
   /** tool calls answered by solo that get a note: request id → note text */
   private readonly soloNotes = new Map<RequestId, string>();
   /** tool calls forwarded to the host: request id → the attachment they went to */
-  private readonly forwarded = new Map<RequestId, Attachment>();
+  private readonly forwarded = new Map<RequestId, { att: Attachment; m: JSONRPCMessage }>();
+  /** tool calls repeated once because the host had dropped this adapter's attach handle (#1008) */
+  private readonly repeated = new Set<RequestId>();
   private queue: Promise<void> = Promise.resolve();
   private closed = false;
   private resolveDone: () => void = () => {};
@@ -219,7 +222,7 @@ export class AdaptiveFront {
   private async forward(m: JSONRPCMessage): Promise<void> {
     const att = this.att!;
     if (!isJSONRPCRequest(m)) return; // one POST per request; notifications/responses have no 2026-07-28 leg here
-    if (m.method === "tools/call") this.forwarded.set(m.id, att);
+    if (m.method === "tools/call") this.forwarded.set(m.id, { att, m });
     if (this.era !== "modern") m = withModernClaim(m, this.init);
     // Not awaited inside the queue beyond the send itself: a failure re-enters the queue as "host lost".
     att.wire.send(m).catch((e: unknown) => this.serial(() => this.hostLost(att, m, e)));
@@ -251,15 +254,34 @@ export class AdaptiveFront {
   private async fromHostReply(att: Attachment, reply: JSONRPCMessage & { id: RequestId }): Promise<void> {
     let m: JSONRPCMessage = reply;
     const via = this.forwarded.get(reply.id);
-    if (via === att) {
+    if (via?.att === att) {
       this.forwarded.delete(reply.id);
-      const note = await this.afterForwardedCall(att, verdictOf(m));
+      const verdict = verdictOf(m);
+      if (typeof verdict === "object" && verdict.code === "authorization-expired" && !this.repeated.has(reply.id)) {
+        this.repeated.add(reply.id);
+        return this.serial(() => this.reapply(att, via.m));
+      }
+      this.repeated.delete(reply.id);
+      const note = await this.afterForwardedCall(att, verdict);
       if (note) {
         const r = m as { result?: ToolResult };
         if (r.result?.content) m = { ...m, result: withNote(r.result, frontNoteText(note, {})) } as JSONRPCMessage;
       }
     }
     return this.send(m);
+  }
+
+  /** #1008: the host no longer knows this handle (not the human's refusal) → apply again there and repeat the call.
+   *  Calls that expired together re-apply once: the later ones find a newer attachment and are just routed. */
+  private async reapply(att: Attachment, m: JSONRPCMessage): Promise<void> {
+    if (this.att === att) {
+      await this.detach(att);
+      if ((await this.tryAttach(att.host)) !== undefined) {
+        this.pendingNote = "host-lost";
+        await this.notifyListChanged();
+      }
+    }
+    return this.route(m);
   }
 
   /** ADR-0040 D3-3/D3-5: what a forwarded call's outcome means for the adapter. */

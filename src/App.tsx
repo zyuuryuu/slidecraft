@@ -13,8 +13,9 @@ import AiHub, { type AiHubRequest } from "./components/AiHub";
 import { useAiHostLists } from "./components/useAiHostLists";
 import { memoBadges } from "./components/ai-hub-view";
 import CollabApprovalDialog from "./components/CollabApprovalDialog";
+import DocumentRequestDialog from "./components/DocumentRequestDialog";
 import { collabEditLocked } from "./components/collab-lock";
-import { useCollabTabs } from "./components/useCollabTabs";
+import SaveBeforeCloseDialog from "./components/SaveBeforeCloseDialog";
 import InitializeModal from "./components/InitializeModal";
 import RefineProposal from "./components/RefineProposal";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
@@ -23,7 +24,7 @@ import { useMasterRegistry, BUILTIN_MASTER } from "./components/useMasterRegistr
 import { loadDefaultMaster } from "./components/default-master";
 import MasterPicker from "./components/MasterPicker";
 import { useTranslation } from "react-i18next";
-import { useCollab } from "./components/useCollab";
+import { useCollabDocs } from "./components/useCollabDocs";
 import { useFollowAi } from "./components/useFollowAi";
 import { useAiGeneration, classifyAiFailure } from "./components/useAiGeneration";
 import { useDeckRefine } from "./components/useDeckRefine";
@@ -41,7 +42,6 @@ import { ONBOARDING_SAMPLE_MD } from "./components/onboarding-sample";
 import TemplateCreator from "./components/TemplateCreator";
 import { useTemplateAdjust } from "./components/useTemplateAdjust";
 import { writeTemplate, type TemplateSpec } from "./engine/template-writer";
-import { openProject } from "./engine/project-io";
 import { materializeDerivedSlides } from "./engine/deck-sections";
 
 /** Measure an image's intrinsic aspect (w/h) from a data URL, for aspect-lock + cover cropping (案B).
@@ -56,6 +56,7 @@ function measureImageAspect(dataUrl: string): Promise<number | undefined> {
 }
 
 export default function App() {
+  const controller = useDeckController();
   const {
     subMode, showLlmAssist, setShowLlmAssist, showAiPanel, setShowAiPanel,
     slideEditView, setSlideEditView, mdText, deck, templateData, parseError, editNotice, setEditNotice, generating,
@@ -68,8 +69,8 @@ export default function App() {
     handleGenerateToc, handleRegenerateStaticToc,
     diagnostics, handleFixIssue, handleVisualizeSlide, currentSlideMd, currentSlideFields, currentSlideData,
     handleSlideMdChange, currentSlide, currentLayoutName, currentLayout, layoutSuggestions, handleCursorLine, handleSlideClick,
-    catalog, setDeck, docs, activeId, openDoc, switchDoc, closeDoc, linkHostDoc, setHostDocTemplate, editLockedRef, collabRef,
-  } = useDeckController();
+    catalog, setDeck, docs, activeId, switchDoc, editLockedRef, collabRef,
+  } = controller;
   const { t } = useTranslation();
   // 表示用の materialize 済み deck（#275）: 左サムネイル一覧（SlideList）と右プレビュー（SlidePreview）
   // が同じ内容を描くよう、ここで1回だけ materializeDerivedSlides を通して両ペインへ渡す。materialize
@@ -227,60 +228,22 @@ export default function App() {
     bestOfN: ai.bestOfN, // whole-deck refine reuses the best-of-N setting (ADR-0019 Option B)
   });
 
-  // P2.4 collaboration: the GUI hosts a local MCP sidecar; an upstream AI connects and its edits
-  // mirror into the active deck live. A freshly adopted/seeded doc is applied 'silent' (replace the
-  // view, no undo step — so seeding the user's own deck never clobbers it); subsequent AI edits are
-  // 'commit' (undoable). Desktop-only.
+  // P2.4 collaboration: the GUI hosts a local MCP sidecar; an upstream AI connects, and its edits show live in the tab of the
+  // document it may use. A document reaches it only when the human shares it (ADR-0047 D2). Desktop-only.
   // #407: follow the AI's edits (jump to + flash the changed slides); a user setting in the 協働 panel.
   const follow = useFollowAi((i) => { setActiveSlide(i); setSelected(new Set([i])); });
-  // #774: useCollabTabs (below) needs the collab hook, and the collab hook's applyDeck needs it back → the latest handler via a ref.
-  const hostDeckAppliedRef = useRef<(docId: string, isInitial: boolean) => void>(() => {});
-  const collab = useCollab({
-    onFollow: follow.onFollow,
-    applyDeck: (d, isInitial, docId) => {
-      setDeck(d, isInitial ? "silent" : "commit");
-      hostDeckAppliedRef.current(docId, isInitial); // #774: an adopted host doc → link the tab showing it (stays locked)
-    },
-    deck, templateData, templateName, masters, getMasterBytes, // seeded (deck + master registry) when an allowed AI arrives (#727)
-    onSeedDoc: (docId) => linkHostDoc(activeId, docId), // the tab active at that moment mirrors the seed's host doc
-    applyHostTemplate: setHostDocTemplate, // #616: an AI template swap reaches the tab mirroring that host doc
-    // Mode (b): an AI-created deck opens as a BACKGROUND tab (no view switch). Unbundle the full
-    // .scft (deck + template) so the new tab renders with its OWN master, not the current one.
-    onNewHostDoc: async (docId, title, dataBase64) => {
-      try {
-        const bytes = Uint8Array.from(atob(dataBase64), (c) => c.charCodeAt(0));
-        const { deck: d, template, meta } = await openProject(bytes);
-        openDoc({ deck: d, templateData: template, templateName: meta.templateName ?? title, title: title || "AI", hostDocId: docId, activate: false });
-      } catch {
-        /* couldn't materialize the tab — the doc still lives host-side; a reconnect can retry */
-      }
-    },
-  });
-
-  // The ONE place editLocked is computed; ref-gated handlers, button disables, and UI locks all
-  // derive from it so they can never diverge again. Synced into the ref read by useDeckController.
+  const { collab, tabs: collabTabs, sharing, bridge: collabBridge, marks, closeGuard } = useCollabDocs({ controller, masters, getMasterBytes, onFollow: follow.onFollow, notify });
   const collaborating = collabEditLocked(collab); // #727: an allowed AI is calling — not merely "the host runs"
-  // #774: the lock is per tab — only the tab mirroring a host doc (the deck shared with the AI); local tabs stay editable.
-  const collabTabs = useCollabTabs({ collaborating, seedPending: collab.seedPending, docs, activeId, closeDoc, linkHostDoc,
-    setActiveHostDoc: collab.setActiveHostDoc, notify, activeSlide, selected, reportFocus: collab.reportFocus }); // #847: "this slide" for the AI
+  // The ONE place editLocked comes from; ref-gated handlers, button disables, and UI locks all derive from it so they can
+  // never diverge again. #774: per tab — only a document shared with an AI is locked. Synced into the ref below.
   const editLocked = collabTabs.locked;
   // ADR-0042 D2-D4 / #862: read once here — the ✨ AI panel and the thumbnail badges show the same lists.
   const aiLists = useAiHostLists(collab.callHost, collabTabs.activeHostDocId, collab.status === "connected", deck);
   const slideMemos = useMemo(() => memoBadges(aiLists.memos), [aiLists.memos]);
-  useEffect(() => { hostDeckAppliedRef.current = collabTabs.onHostDeckApplied; }, [collabTabs.onHostDeckApplied]);
   const pendingApprovals = collab.approvals?.pending.length ?? 0; // #689: the band, the dialog and the 協働 status line
   // 📝 原稿 gate — shared by the toolbar button and the AI dock's no-slide hint (#690) so they never diverge.
   const draftGate = adjust.session ? "busy" : editLocked ? "newTab" : undefined; // #774: locked → the draft opens a new tab
 
-  // P2.5 collaboration bridge: while connected, per-slide edits and Undo/Redo are routed to the host
-  // (single truth); stale/empty results surface a never-silent toast (via `notify`, declared above).
-  const collabBridge = useMemo(
-    () =>
-      editLocked
-        ? { sendSlideMarkdown: collab.sendSlideMarkdown, serverUndo: collab.serverUndo, serverRedo: collab.serverRedo, notify }
-        : null,
-    [editLocked, collab.sendSlideMarkdown, collab.serverUndo, collab.serverRedo, notify],
-  );
   // Sync the latest observe-lock + bridge into the controller's refs from an EFFECT (not during
   // render → satisfies react-hooks/refs). Handlers read them at event time, after this effect runs.
   useEffect(() => {
@@ -466,7 +429,7 @@ export default function App() {
       {/* #613: ONE notice strip under the toolbar (flow, not overlay) — approval > collab lock (#689) > template adjust >
           intake (progress/result) > update notice (ADR-0021); the others wait behind a "+N" badge. */}
       <NoticeSlot
-        approval={{ count: pendingApprovals, unsaved: collab.grantsUnsaved, onDismissUnsaved: collab.dismissGrantsUnsaved }} collabLock={editLocked ? { onStop: collab.stop } : null}
+        approval={{ count: pendingApprovals, unsaved: collab.grantsUnsaved, onDismissUnsaved: collab.dismissGrantsUnsaved }} collabLock={editLocked ? { onEnd: sharing.end } : null}
         update={showUpdateBanner && latestVersion ? { latestVersion, onDismiss: dismissUpdateBanner } : null}
         intake={{ busy: intakeBusy, result: intakeDismissed ? null : intakeResult, onDismiss: () => setIntakeDismissed(true),
           template: templateData, unbound: diagnostics.filter((d) => d.id === "unbound-content"), augmentHint: !editLocked && !adjust.session }}
@@ -478,7 +441,7 @@ export default function App() {
       <div className="flex-1 flex flex-col min-h-0" inert={bgInert}>
         <AiHub open={showAiPanel} onClose={() => { setShowAiPanel(false); setAiRequest(undefined); }} onConnected={handleAiConnected} collab={collab} follow={follow}
           pendingApprovals={pendingApprovals} hostDocId={collabTabs.activeHostDocId} hasDeck={!!deck?.slides.length} activeSlide={activeSlide} selected={selected ?? new Set([activeSlide])}
-          lists={aiLists} onJump={(i) => { setActiveSlide(i); setSelected(new Set([i])); }} request={aiRequest}
+          sharing={sharing} lists={aiLists} onJump={(i) => { setActiveSlide(i); setSelected(new Set([i])); }} request={aiRequest}
           inApp={
           <AiPanel
             currentSlideMd={currentSlideMd}
@@ -496,7 +459,7 @@ export default function App() {
           />}>
         {/* Multi-document tabs — only rendered when >1 project is open */}
         {/* #774: switching re-points the projection (useCollabTabs); closing a host-doc tab while collaborating says why. */}
-        <DocTabs docs={docs} activeId={activeId} onSwitch={switchDoc} onClose={collabTabs.handleCloseDoc} />
+        <DocTabs marks={marks} docs={docs} activeId={activeId} onSwitch={switchDoc} onClose={collabTabs.handleCloseDoc} />
         {/* Non-destructive review, where you work — fix in deck (undoable) */}
         <ReviewBar
           warnIssues={warn(editIssues)}
@@ -559,7 +522,7 @@ export default function App() {
             storageKey="slidecraft_split_edit"
             initialLeftPct={55}
             left={
-              <SlideEditPane slide={currentSlide} slideKey={activeSlide} md={currentSlideMd ?? ""} view={slideEditView} onViewChange={setSlideEditView} onMdChange={handleSlideMdChange} layout={currentLayout} layoutNames={templateData?.layouts.map((l) => l.name)} resolvedLayout={currentLayoutName} suggestions={layoutSuggestions} context={{ slideIndex: activeSlide, totalSlides: deck?.slides.length ?? 0, catalog, layouts: templateData?.layouts }} onChange={(updated) => handleSlideUpdate(activeSlide, updated)} />
+              <SlideEditPane slide={currentSlide} slideKey={activeSlide} md={currentSlideMd ?? ""} view={slideEditView} onViewChange={setSlideEditView} onMdChange={handleSlideMdChange} layout={currentLayout} layoutNames={templateData?.layouts.map((l) => l.name)} resolvedLayout={currentLayoutName} suggestions={layoutSuggestions} context={{ slideIndex: activeSlide, totalSlides: deck?.slides.length ?? 0, catalog, layouts: templateData?.layouts, themeColors: templateData?.themeColors }} onChange={(updated) => handleSlideUpdate(activeSlide, updated)} />
             }
             right={
               <>
@@ -629,7 +592,9 @@ export default function App() {
         aiReady={ai.connection.ok}
       />
 
-      <CollabApprovalDialog request={collab.approvals?.pending[0] ?? null} waiting={pendingApprovals} onDecide={(id, d) => void collab.decide(id, d)} />
+      <SaveBeforeCloseDialog ask={closeGuard.ask} onAnswer={closeGuard.answer} />
+      <CollabApprovalDialog request={collab.approvals?.pending[0] ?? null} waiting={pendingApprovals} openTab={sharing.tabs[0]} onDecide={(id, d, tab) => void sharing.decideApp(id, d, tab)} />
+      <DocumentRequestDialog request={pendingApprovals ? null : collab.approvals?.sharing?.requests[0] ?? null} tabs={sharing.tabs} onAnswer={(id, tab) => void sharing.answer(id, tab)} />
       {/* Multi-select batch edit: review the before→after per slide, then 採用 (one undo) */}
       {refine.proposal && (
         <RefineProposal

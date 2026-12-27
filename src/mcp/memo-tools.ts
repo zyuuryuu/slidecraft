@@ -2,9 +2,9 @@
  * memo-tools.ts — #862（ADR-0042 D3「依頼メモ」）: 利用者がスライドに付けた AI 宛てのメモを、AI アプリが一覧で読んで
  * 片付ける。GUI 専用の口（add/remove_request_memo）と協働の口（list/resolve_request_memo）。
  *
- * AI はメモを完了にできるが、本文の書き換え・削除はできない（メモは利用者の言葉）。AI 接続（sharedOnly）には、
- * 共有していない文書のメモを見せない（private-by-default）— 完了にしようとしても memo-not-found と同じに断る
- * （存在を漏らさない）。状態と位置の写し直しは host-memos.ts（純粋）、写し直しの呼び出しは host.ts の onMutated。
+ * AI はメモを完了にできるが、本文の書き換え・削除はできない（メモは利用者の言葉）。AI には、許可された資料のメモだけを
+ * 見せる（ADR-0047 D2）— ほかの資料のメモを完了にしようとしても memo-not-found と同じに断る（存在を漏らさない）。
+ * メモの記録はホストの本当の docId を持つので、AI への返り値では、呼び出しが渡した docId（ハンドル）に置き換える。状態と位置の写し直しは host-memos.ts（純粋）、写し直しの呼び出しは host.ts の onMutated。
  */
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/server";
@@ -17,6 +17,8 @@ interface MemoHost {
   memos?: MemoStore;
   registry?: DocRegistry;
   sharedOnly?: boolean;
+  /** #1009: the document of a call that names none (host-core.defaultDocId) — an AI never gets another deck's memos mixed in. */
+  defaultDoc?: (extra: unknown) => string;
 }
 
 const LIST_HINT_OPEN = "open のメモが利用者からの依頼です。slideIndex のスライドを直したら resolve_request_memo で完了にしてください（何をしたかを resolution に一言）。slideIndex:null は位置不明（slideTitle は元のタイトル）なので、どのスライドか利用者に確かめてください。";
@@ -27,9 +29,14 @@ export function registerMemoTools(tool: McpServer["registerTool"], host: MemoHos
     if (!host.memos || !host.registry) throw new GuardError("この接続には依頼メモがありません（協働ホストでのみ使えます）。", "host-mode-required");
     return { memos: host.memos, registry: host.registry };
   };
-  /** この接続から見えるか: 開いている文書で、AI 接続なら共有済みのものだけ。 */
-  const visible = (registry: DocRegistry, m: RequestMemo): boolean => registry.has(m.docId) && (!host.sharedOnly || registry.get(m.docId).shared);
-  const view = (registry: DocRegistry, m: RequestMemo) => ({ ...m, docTitle: registry.get(m.docId).title });
+  /** この接続から見えるか: 開いている資料で、AI なら許可されたものだけ。 */
+  const visible = (registry: DocRegistry, m: RequestMemo): boolean => registry.mayTouch(m.docId);
+  /** docId＝この接続での資料の呼び名。渡せないとき（メモの番号だけで呼ばれた AI）は資料の情報を付けない。 */
+  const view = (registry: DocRegistry, m: RequestMemo, docId?: string) => {
+    const { docId: real, ...memo } = m;
+    const name = docId ?? (host.sharedOnly ? undefined : real);
+    return name === undefined ? memo : { ...memo, docId: name, docTitle: registry.get(name).title };
+  };
 
   tool(
     "add_request_memo",
@@ -52,13 +59,14 @@ export function registerMemoTools(tool: McpServer["registerTool"], host: MemoHos
       description: "利用者がスライドに付けた AI 宛ての依頼メモ（既定 open のみ）。作業の前に確認し、片付けたら resolve_request_memo",
       inputSchema: { docId: z.string().optional(), includeResolved: z.boolean().optional() },
     },
-    (a) =>
+    (a, extra) =>
       run(() => {
         const { memos, registry } = ctx();
-        const all = memos.list(a.docId).filter((m) => visible(registry, m));
+        const docId = a.docId ?? (host.sharedOnly ? host.defaultDoc?.(extra) : undefined); // AI: omitted = refused (#1009)
+        const all = memos.list(docId === undefined ? undefined : registry.realDocId(docId)).filter((m) => visible(registry, m));
         const shown = a.includeResolved ? all : all.filter((m) => m.status === "open");
         const open = all.filter((m) => m.status === "open").length;
-        return { ok: true as const, memos: shown.map((m) => view(registry, m)), openCount: open, hint: open ? LIST_HINT_OPEN : LIST_HINT_NONE };
+        return { ok: true as const, memos: shown.map((m) => view(registry, m, docId)), openCount: open, hint: open ? LIST_HINT_OPEN : LIST_HINT_NONE };
       }),
   );
   tool(

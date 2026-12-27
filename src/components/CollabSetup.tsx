@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { GrantView } from "../mcp/host-approval";
+import type { PermissionView } from "../mcp/host-sharing";
 import { maskToken, httpSnippet } from "./collab-panel-snippets";
 import CollabRegistration, { CopyButton, Field } from "./CollabRegistration";
 import { McpbDownload, McpDoctor } from "./CollabDiagnostics";
@@ -99,19 +100,44 @@ export function ClientGrantList({ open, onToggle, grants, onRevoke }: { open: bo
   );
 }
 
-/** One row per allowed client. Also opened straight from 「…」 in the ✨ AI column (CollabPanel, #988). */
-export function GrantRows({ grants, onRevoke }: { grants: GrantView[]; onRevoke: (key: string) => void }) {
-  const { t } = useTranslation();
+/** What the allowed apps may use: one permission = one conversation's right to one document. */
+export interface GrantedDocuments {
+  permissions: readonly PermissionView[];
+  titleOf: (docId: string) => string;
+  onRevoke: (permissionId: string) => void;
+}
+
+/** One row per allowed client, and under it the documents it may use (ADR-0047 D2). Also opened straight from 「…」 in the ✨ AI column (CollabPanel, #988). */
+export function GrantRows({ grants, onRevoke, documents }: { grants: GrantView[]; onRevoke: (key: string) => void; documents?: GrantedDocuments }) {
+  const { t, i18n } = useTranslation();
+  const time = (ms: number) => new Date(ms).toLocaleTimeString(i18n.language, { hour: "2-digit", minute: "2-digit" });
   return (
     <ul className="space-y-1">
       {grants.length === 0 && <li className="text-[11px] text-dim">{t("collabPanel.grantsEmpty")}</li>}
       {grants.map((g) => (
-        <li key={g.key} className="flex items-center justify-between gap-2 text-[11px] text-fg2">
-          <span className="min-w-0 truncate">
-            {g.name} <span className="text-dim">{g.version}</span> <span className="font-mono text-dim">{g.fingerprint}</span>
-            {g.kind === "session" && <span className="text-dim"> · {t("collabPanel.grantSessionOnly")}</span>}
-          </span>
-          <button onClick={() => onRevoke(g.key)} className="shrink-0 text-rose-300 hover:text-rose-200">{t("collabPanel.revoke")}</button>
+        <li key={g.key} className="text-[11px] text-fg2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="min-w-0 truncate">
+              {g.name} <span className="text-dim">{g.version}</span> <span className="font-mono text-dim">{g.fingerprint}</span>
+              {g.kind === "session" && <span className="text-dim"> · {t("collabPanel.grantSessionOnly")}</span>}
+            </span>
+            <button onClick={() => onRevoke(g.key)} className="shrink-0 text-rose-300 hover:text-rose-200">{t("collabPanel.revoke")}</button>
+          </div>
+          {documents?.permissions.filter((p) => p.app === g.key).map((p) => {
+            const title = documents.titleOf(p.docId);
+            return (
+              <div key={p.id} data-testid="document-permission" className="pl-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="min-w-0 truncate" title={t("collabPanel.documentLastUsed", { title, time: time(p.lastUsedAt) })}>
+                    {t("collabPanel.documentPermission", { title })}
+                    {p.label !== p.name && <span className="text-dim">{p.label.slice(p.name.length)}</span>}
+                  </span>
+                  <button onClick={() => documents.onRevoke(p.id)} aria-label={t("collabPanel.revokeDocument", { title })} className="shrink-0 text-rose-300 hover:text-rose-200">{t("collabPanel.revoke")}</button>
+                </div>
+                {p.twoUsers && <p title={t("collabPanel.twoUsersHint")} className="pl-3 text-warn">{t("collabPanel.twoUsers")}</p>}
+              </div>
+            );
+          })}
         </li>
       ))}
     </ul>

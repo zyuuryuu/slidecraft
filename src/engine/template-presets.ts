@@ -16,7 +16,7 @@
 import { BUILTIN_LAYOUTS, type BodySpacing, type LayoutDef, type PaletteKey } from "./template-layout-library";
 import { PRESET_LAYOUTS } from "./template-layout-library-style";
 import { writeTemplate, MIDNIGHT_PALETTE, MASTER_BODY_PT, SLIDE_W, type TemplateSpec } from "./template-writer";
-import { adjustTemplate, PRESET_BODY_MAX_PT, type TemplateAdjustRecipe } from "./template-adjust";
+import { adjustTemplate, bodyFramesWithin, PRESET_BODY_MAX_PT, type TemplateAdjustRecipe } from "./template-adjust";
 import { withStyleDensityMeta, hasDensityTargets, type StyleDensity } from "./style-meta";
 import { applyChrome, type Chrome } from "./template-chrome";
 import { applySurfaces, type PresetSurfaces } from "./template-surfaces";
@@ -132,11 +132,13 @@ export function presetRecipe(preset: StylePreset): TemplateAdjustRecipe {
 
 /**
  * プリセットからテンプレを生成する: writeTemplate → adjustTemplate（無変換なら writeTemplate の出力そのまま）
- * → 目標帯があればメタ（docProps/custom.xml）を書く（無ければ何も足さない）。
+ * → 目標帯があればメタ（docProps/custom.xml。目標帯と、倍率を掛けた枠の記録）を書く（無ければ何も足さない）。
  */
 export async function writePresetTemplate(preset: StylePreset, library?: readonly LayoutDef[]): Promise<Uint8Array> {
-  const bytes = await adjustTemplate(await writeTemplate(presetToSpec(preset, library)), presetRecipe(preset));
-  return hasDensityTargets(preset.density) ? withStyleDensityMeta(bytes, preset.density) : bytes;
+  const base = await writeTemplate(presetToSpec(preset, library));
+  const bytes = await adjustTemplate(base, presetRecipe(preset));
+  // #872: 倍率を掛けた枠は、掛ける前の大きさで決まる。後からは区別できないので、ここで記録して一緒に書く。
+  return hasDensityTargets(preset.density) ? withStyleDensityMeta(bytes, preset.density, await bodyFramesWithin(base, PRESET_BODY_MAX_PT)) : bytes;
 }
 
 // セールスピッチ「Pitch」（#595・#838 で作り直し）は template-presets-pitch.ts。

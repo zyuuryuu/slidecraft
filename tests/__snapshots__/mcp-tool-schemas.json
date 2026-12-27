@@ -144,6 +144,18 @@
     ],
     "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
+  "create_share_code": {
+    "type": "object",
+    "properties": {
+      "docId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "docId"
+    ],
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
+  },
   "create_template": {
     "type": "object",
     "properties": {
@@ -166,11 +178,33 @@
           "deny",
           "deny-all"
         ]
+      },
+      "docId": {
+        "type": "string"
       }
     },
     "required": [
       "requestId",
       "decision"
+    ],
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
+  },
+  "decide_document_request": {
+    "type": "object",
+    "properties": {
+      "requestId": {
+        "type": "string"
+      },
+      "docId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "requestId",
+      "docId"
     ],
     "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
@@ -228,6 +262,21 @@
     },
     "required": [
       "index"
+    ],
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
+  },
+  "end_document_sharing": {
+    "type": "object",
+    "properties": {
+      "docId": {
+        "type": "string"
+      },
+      "ifUnused": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "docId"
     ],
     "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
@@ -539,7 +588,12 @@
   },
   "get_user_focus": {
     "type": "object",
-    "properties": {}
+    "properties": {
+      "docId": {
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "insert_slide": {
     "type": "object",
@@ -595,7 +649,12 @@
   },
   "list_documents": {
     "type": "object",
-    "properties": {}
+    "properties": {
+      "docId": {
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "list_request_memos": {
     "type": "object",
@@ -632,6 +691,10 @@
             },
             "secret": {
               "type": "string"
+            },
+            "claimed": {
+              "type": "boolean",
+              "const": false
             }
           },
           "required": [
@@ -843,6 +906,18 @@
     },
     "required": [
       "key"
+    ],
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
+  },
+  "revoke_document_permission": {
+    "type": "object",
+    "properties": {
+      "permissionId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "permissionId"
     ],
     "$schema": "https://json-schema.org/draft/2020-12/schema"
   },

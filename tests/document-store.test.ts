@@ -9,6 +9,7 @@ import type { DeckIR } from "../src/engine/slide-schema";
 const deck = (n: number) => ({ slides: Array.from({ length: n }, () => ({})) }) as unknown as DeckIR;
 const setDeck = (next: DeckIR | null, mode: "commit" | "silent" | "coalesce", ts = 1) =>
   ({ type: "history", action: { type: "set", next, mode, ts, coalesceMs: 600 } }) as const;
+const deckOf = (title: string) => ({ slides: [{ title }] }) as unknown as DeckIR;
 const undo = { type: "history", action: { type: "undo" } } as const;
 
 const one = (): Store => ({ docs: [makeDoc({ id: "a", mdText: "A" })], activeId: "a" });
@@ -71,6 +72,40 @@ describe("documentReducer — document collection + ISOLATION", () => {
     // the previously open project is fully intact, including its own undo history
     expect(byId(s, "a").history.present).toEqual(deck(3));
     expect(byId(s, "a").history.past.length).toBe(1);
+  });
+
+  describe("collab: a host doc and its tab (ADR-0047)", () => {
+    const shared = (title: string) => ({ deck: deckOf(title), template: { id: title } as never, templateName: title });
+    const hostDoc = (id: string) => makeDoc({ id, hostDocId: `H-${id}`, history: { past: [], present: deckOf(id), future: [], lastTs: 0 } });
+
+    it("a deck the AI made takes the blank tab in front (#1034), else opens in the background", () => {
+      let s: Store = { docs: [makeDoc({ id: "a" })], activeId: "a" };
+      s = documentReducer(s, { type: "hostDoc", doc: hostDoc("x") });
+      expect(s.docs).toHaveLength(1);
+      expect(s.docs[0]).toMatchObject({ id: "a", hostDocId: "H-x" });
+      s = documentReducer(s, { type: "hostDoc", doc: hostDoc("y") });
+      expect(s.docs.map((d) => d.hostDocId)).toEqual(["H-x", "H-y"]);
+      expect(s.activeId).toBe("a");
+    });
+    it("a tab where the manuscript is being typed is not blank", () => {
+      const s = documentReducer({ docs: [makeDoc({ id: "a", subMode: "import" })], activeId: "a" }, { type: "hostDoc", doc: hostDoc("x") });
+      expect(s.docs).toHaveLength(2);
+    });
+    it("the host's deck lands in ITS tab, whichever is in front", () => {
+      const s = documentReducer({ docs: [makeDoc({ id: "a" }), hostDoc("x")], activeId: "a" }, { type: "hostDeck", hostDocId: "H-x", deck: deckOf("new"), mode: "commit", ts: 1 });
+      expect(s.docs[0].history.present).toBeNull();
+      expect(s.docs[1].history).toMatchObject({ present: deckOf("new"), past: [deckOf("x")] });
+    });
+    it("sharing ends: the final content stays (one undo step if the tab had not shown it); no content = keep what it shows", () => {
+      const start: Store = { docs: [hostDoc("x"), hostDoc("y")], activeId: "x" };
+      const same = documentReducer(start, { type: "releaseHostDoc", hostDocId: "H-x", content: shared("x") });
+      expect(same.docs[0].history.past).toEqual([]);
+      const newer = documentReducer(start, { type: "releaseHostDoc", hostDocId: "H-x", content: shared("z") });
+      expect(newer.docs[0]).toMatchObject({ hostDocId: undefined, templateName: "z", history: { present: deckOf("z"), past: [deckOf("x")] } });
+      expect(newer.docs[1].hostDocId).toBe("H-y");
+      const all = documentReducer(start, { type: "releaseHostDoc" });
+      expect(all.docs.map((d) => [d.hostDocId, d.history.present])).toEqual([[undefined, deckOf("x")], [undefined, deckOf("y")]]);
+    });
   });
 
   it("newDoc with activate:false opens a BACKGROUND tab (collab mode b — no view switch)", () => {

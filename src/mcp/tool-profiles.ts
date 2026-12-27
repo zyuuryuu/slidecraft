@@ -12,7 +12,8 @@
  *  - collab-gui … 協働ホストへの GUI ロール接続（sharedOnly:false）。
  *  - collab-ai  … 協働ホストへの AI クライアント接続（sharedOnly:true）。
  *  - collab-ai-modern … 同じ AI の MCP 新版（2026-07-28）の口（host.stateless）。接続ごとの状態を持てないので、
- *    接続ごとの active doc を切り替える select_document だけを出さない（ADR-0038 D1 / ADR-0045 D2・#907）。
+ *    接続ごとの active doc を持たない（ADR-0038 D1 / ADR-0045 D2・#907）。select_document は 2025 系の AI にも出さない
+ *    （ADR-0047: 1 本の接続を共有する会話どうしで取り違える）ので、AI の 2 つの口のツールは同じ。
  *  - collab-gui-modern … GUI の新版の口（`/gui`・#909）。同じ理由で collab-gui から select_document だけを抜く。
  *
  * solo から隠すもの（collab 専用）とその理由:
@@ -92,7 +93,8 @@ export const TOOL_PROFILES: Record<string, readonly McpProfile[]> = {
   export_png: ALL,
   // 多 doc ライフサイクル（collab 専用 — solo は常に 1 doc）
   list_documents: COLLAB,
-  select_document: ["collab-gui", "collab-ai"], // 接続ごとの active doc — 新版の口には出さない（ADR-0045 D2）
+  // 接続ごとの active doc — 新版の口には出さない（ADR-0045 D2）。AI には出さない: 1 本の接続を複数の会話が共有すると取り違える（ADR-0047）
+  select_document: ["collab-gui"],
   // #728（ADR-0040 D2）: solo でも deck を閉じられる — 閉じれば GUI の協働ホストへ乗り換えられる（未保存は force）
   close_document: ALL,
   // サーバ側 undo/redo（solo でも実動 — ヘッダ注記の実測参照）
@@ -109,6 +111,12 @@ export const TOOL_PROFILES: Record<string, readonly McpProfile[]> = {
   load_client_grants: GUI,
   revoke_client_approval: GUI,
   report_seed: GUI,
+  // #1008 段階 2（ADR-0047 D2/D5）: 資料ごとの許可。AI は頼むだけ、答える・共有コードを作る・取り消す・終えるのは利用者（sharing-tools.ts）
+  request_document: ["collab-ai", "collab-ai-modern"],
+  decide_document_request: GUI,
+  create_share_code: GUI,
+  revoke_document_permission: GUI,
+  end_document_sharing: GUI,
   // #847（ADR-0042 D3）: GUI が選択を報告し（GUI 専用）、AI が読む（協働のみ — solo には GUI が無い）
   report_focus: GUI,
   get_user_focus: COLLAB,
@@ -130,6 +138,18 @@ export function isToolVisible(name: string, profile: McpProfile): boolean {
   if (!profiles) throw new Error(`TOOL_PROFILES に未登録のツール: ${name}（src/mcp/tool-profiles.ts の表に追記すること）`);
   return profiles.includes(profile);
 }
+
+/** AI アプリの確認画面のための目安（MCP の tool annotations・ADR-0047 D9 段階 3）。守りそのものではない（守りは許可と slide-views.ts）。
+ *  READS＝何も変えない（ファイルにも書かない）。ADDS＝足すだけで、今あるものを書き換えない・消さない。どちらでもないツールには
+ *  付けない＝MCP の既定（書き換え・削除がありうる）のまま。 */
+const READS = new Set([
+  "get_deck", "get_deck_markdown", "get_slide_markdown", "get_slide", "get_deck_issues", "get_template_capabilities", "get_project_info", "get_slide_fix_request",
+  "get_slide_image", "get_slide_html", "get_deck_image", "get_deck_html", "get_image_grid", "snap_mark", "get_authoring_guide", "get_diagram_types", "get_diagram_guide",
+  "get_template_spec_guide", "bootstrap", "validate_deck", "list_documents", "list_templates", "get_user_focus", "list_request_memos",
+]);
+const ADDS = new Set(["open_project", "new_project", "use_template", "insert_slide", "duplicate_slide", "request_document"]);
+export const annotationsOf = (name: string): { readOnlyHint: true } | { destructiveHint: false } | undefined =>
+  READS.has(name) ? { readOnlyHint: true } : ADDS.has(name) ? { destructiveHint: false } : undefined;
 
 /** 登録される handler を包む任意のフック（#512 計測）。全ツールが通るこのゲートが唯一の差し込み点。 */
 export type HandlerWrap = (name: string, profile: McpProfile, cfg: { inputSchema?: unknown }, cb: never) => unknown;
@@ -166,6 +186,7 @@ export function gatedToolRegistrar(
   return ((name: string, cfg: { inputSchema?: unknown }, cb: never) => {
     if (!isToolVisible(name, profile)) return undefined;
     const inner = (wrap ? wrap(name, profile, cfg, cb) : cb) as Handler;
-    return register(name, cfg, host.admitCall ? gateCall(host.admitCall, inner) : inner);
+    const annotations = GUI.includes(profile) ? undefined : annotationsOf(name); // the GUI asks nobody
+    return register(name, annotations ? { ...cfg, annotations } : cfg, host.admitCall ? gateCall(host.admitCall, inner) : inner);
   }) as McpServer["registerTool"];
 }

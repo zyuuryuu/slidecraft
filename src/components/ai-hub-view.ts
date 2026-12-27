@@ -13,6 +13,8 @@ export interface HubChange {
   slides: Array<{ index: number | null; title: string }>;
   status: "applied" | "reverted" | "changed-later";
   canRevert: boolean;
+  /** どの AI か（#1011）。古いホスト・名前の分からない接続では無い。 */
+  by?: string;
 }
 
 /** list_request_memos の 1 行（src/mcp/host-memos.ts の RequestMemo ＋ docTitle）。 */
@@ -69,6 +71,7 @@ export function newlyAllowed(before: ReadonlySet<string> | null, grants: Readonl
 export interface ChangeBatch {
   batchId: string;
   startedAt: string;
+  by?: string;
   changes: HubChange[];
   /** まだ効いている変更の数。 */
   applied: number;
@@ -84,7 +87,7 @@ export function groupChangeBatches(changes: readonly HubChange[]): ChangeBatch[]
     .map(([batchId, cs]) => {
       const applied = cs.filter((c) => c.status === "applied").length;
       const canRevertAll = applied > 0 && cs.every((c) => c.status !== "changed-later") && cs.filter((c) => c.status === "applied").every((c) => c.canRevert);
-      return { batchId, startedAt: cs[0].at, changes: cs, applied, canRevertAll };
+      return { batchId, startedAt: cs[0].at, by: cs[0].by, changes: cs, applied, canRevertAll };
     })
     .sort((a, b) => (a.startedAt < b.startedAt ? 1 : a.startedAt > b.startedAt ? -1 : 0));
 }
@@ -102,9 +105,9 @@ export function cannedAsks(): Array<{ prompt: "make_deck" | "fix_selected_slides
   ];
 }
 
-/** AI アプリに伝わっている選択（#847 の report_focus と同じ材料）。手元の資料は AI に伝わらない。 */
-export function focusLine(s: { hostDocId: string | undefined; activeSlide: number; selected: ReadonlySet<number> }): { key: "aiHub.focus.local" | "aiHub.focus.one" | "aiHub.focus.many"; num?: number; count?: number } {
-  if (!s.hostDocId) return { key: "aiHub.focus.local" };
+/** AI アプリに伝わっている選択（#847 の report_focus と同じ材料）。共有していない資料のことは AI に伝わらない（null）。 */
+export function focusLine(s: { hostDocId: string | undefined; activeSlide: number; selected: ReadonlySet<number> }): { key: "aiHub.focus.one" | "aiHub.focus.many"; num: number; count?: number } | null {
+  if (!s.hostDocId) return null;
   const num = s.activeSlide + 1;
   return s.selected.size > 1 ? { key: "aiHub.focus.many", num, count: s.selected.size } : { key: "aiHub.focus.one", num };
 }

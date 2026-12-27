@@ -65,7 +65,7 @@ describe("issue #159 — per-slide readout（currentSlideMd / AiPanel 入力）�
   it("Dirty_Legacy43: タイトルが残り、箇条書きは本文のまま（## 化しない）", async () => {
     const { template, catalog, deck } = await guiDeck("Dirty_Legacy43_TemplateOnly.pptx", REPRO_MD);
     expect(slideMarkdown(editorResolved(deck, 1, catalog), catalog, template)).toBe(
-      "<!-- slide: 図表 -->\n# まとめ\n\n- 論点A\n- 論点B\n",
+      "<!-- slide: タイトルとコンテンツ -->\n# まとめ\n\n- 論点A\n- 論点B\n",
     );
   });
 
