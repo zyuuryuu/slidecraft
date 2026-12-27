@@ -36,7 +36,7 @@ export function registerPrompts(server: McpServer): void {
       say([
         `SlideCraft で私が選んでいるスライドを直してください。指示：${orAsk(a.instruction, "（読みやすく整える。迷ったら私に聞く）")}`,
         "手順：",
-        "1. get_user_focus で、私が見ている文書（docId）と選んでいるスライド（indices）を確かめる。使えない・focus が null のときは、どのスライドか私に聞く。",
+        "1. この会話でまだ資料（docId）を受け取っていなければ、request_document で頼む。続けて get_user_focus に docId を渡し、選んでいるスライド（indices）を確かめる。使えない・focus が null のときは、どのスライドか私に聞く。",
         "2. list_request_memos で、そのスライドに私が付けた依頼メモがあれば読み、指示と合わせて直す（使えなければ飛ばす）。",
         "3. スライドごとに get_slide_fix_request で今の内容と制約を読み、set_slide_markdown で直す（docId を渡す）。",
         "4. get_slide_image で見た目を確かめ、変えたことを短く報告する。片付けた依頼メモは resolve_request_memo で完了にする。",
@@ -47,7 +47,7 @@ export function registerPrompts(server: McpServer): void {
     { title: "全体を見直して直す", description: "デッキ全体の課題を洗い出し、直せるものを直して報告する" },
     () =>
       say([
-        "SlideCraft で開いているデッキ全体を見直して、直してください。",
+        "SlideCraft で開いているデッキ全体を見直して、直してください。この会話でまだ資料（docId）を受け取っていなければ、先に request_document で頼んでください（使えなければ飛ばす）。",
         "手順：",
         "1. get_deck_issues で課題を一覧にする。list_request_memos で私の依頼メモも読み、課題と一緒に片付ける（使えなければ飛ばす）。",
         "2. split_overflowing_slides と convert_bullets_to_table で直せるものを先に直す。",

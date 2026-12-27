@@ -4,6 +4,7 @@
 - Date: 2026-12-19
 - 関係: [ADR-0005](0005-harness-over-model.md)（知能はエンジンに置く）は**変えない**。[ADR-0006](0006-ai-integration-architecture.md)（AI 統合の構成）・[ADR-0017](0017-inapp-offline-ai-runtime.md)（内蔵オフライン AI）・[ADR-0033](0033-mcp-single-control-plane.md)（単一管制）・[ADR-0040](0040-collab-always-on-and-client-approval.md)（協働ホストの常時起動）を**補う**。[ADR-0041](0041-decision-criteria-and-delegation.md) D1 の 3 番目（使っている AI アプリが更新されても連携が止まらない）を具体化する。
 - 改訂: 2026-12-25（#978・#979・#980。オーナーが画面案を見て承認）— D2 の出し方を改めた。方針（D1・D3-D5）は変えない。
+- 補足（2026-12-26）: D3 の選択の共有と依頼メモは、[ADR-0047](0047-multiple-ai-sessions.md) の段階 2 から、その AI に許可した資料だけが対象になる。
 - 比較と根拠の詳細: Claude Doc「AI 連携 UX の作り直し — 先行事例の比較と方針案」（2026-12-19）
 
 この ADR で使う言葉:

@@ -237,9 +237,9 @@ describe("#616: the template-derive tools are back on every profile (collab sync
       const names = (await client.listTools()).tools.map((t) => t.name);
       expect(names).toContain("augment_template");
       expect(names).toContain("adjust_template");
-      await call(client, "new_project", { templateBase64: TECH.toString("base64") });
-      await call(client, "set_slide_markdown", { index: 0, markdown: `# 本文\n\n${bullets(overN)}` });
-      const r = await call(client, "get_deck_issues");
+      const { docId } = await call(client, "new_project", { templateBase64: TECH.toString("base64") });
+      await call(client, "set_slide_markdown", { docId, index: 0, markdown: `# 本文\n\n${bullets(overN)}` });
+      const r = await call(client, "get_deck_issues", { docId });
       expect(countOverflows(r.issues as never)).toBeGreaterThan(0);
       expect((r.issues as Array<{ id?: string }>).some((i) => i.id === "overflow-scale-hint")).toBe(true);
       expect((r.hints as Array<{ tool: string }>).some((h) => h.tool === "adjust_template")).toBe(true);

@@ -17,8 +17,8 @@ export function isUnsaved(doc: DocState): boolean {
   return !sameDeckContent(doc.saved.deck, deck);
 }
 
-/** Did the AI app save this shared doc? The host clears `dirty` on the AI's save_project / open_project. The doc we
- *  SEEDED also starts clean (we opened it there ourselves), so until it changes the host's word says nothing about it. */
-export function savedByHost(doc: Pick<DocSummary, "docId" | "dirty" | "rev"> | undefined, seedDocId: string | undefined): boolean {
-  return !!doc && !doc.dirty && (doc.docId !== seedDocId || doc.rev > 0);
+/** Did the AI app save this shared doc? The host clears `dirty` on the AI's save_project / open_project. A doc the HUMAN
+ *  shared (`ourDocId`) also starts clean (we opened it there ourselves), so until it changes the host's word says nothing. */
+export function savedByHost(doc: Pick<DocSummary, "docId" | "dirty" | "rev"> | undefined, ourDocId: string | undefined): boolean {
+  return !!doc && !doc.dirty && (doc.docId !== ourDocId || doc.rev > 0);
 }

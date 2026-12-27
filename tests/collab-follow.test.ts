@@ -9,6 +9,7 @@ import { readFileSync } from "fs";
 import { resolve } from "path";
 import { createCollabHost, type CollabHost } from "../src/mcp/host";
 import { CollabClient } from "../src/ipc/collab-client";
+import { hostDocId, shareWithAi } from "./helpers/shared-docs";
 import { CollabProjection, type FollowTarget } from "../src/ipc/collab-projection";
 
 let templateB64: string;
@@ -55,16 +56,16 @@ async function setup(editorRole: "ai" | "gui", followQuietMs?: number) {
   others.push(editor);
   const made = await editor.callTool<{ docId: string }>("new_project", { templateBase64: templateB64, markdown: FOUR });
   await waitFor(() => events.includes("deck:0"));
-  return { editor, docId: made.docId, events, follows };
+  return { editor, docId: made.docId, hostDoc: hostDocId(host), events, follows };
 }
 
 describe("CollabProjection follow (#407)", () => {
   it("AI edit → onFollow with its indices, fired AFTER the deck at that rev is applied; adopt never follows", async () => {
-    const { editor, docId, events, follows } = await setup("ai");
+    const { editor, docId, hostDoc, events, follows } = await setup("ai");
     expect(follows).toEqual([]); // the initial adopt is not an edit to follow
     await editor.callTool("set_slide_markdown", { index: 2, markdown: "# 2 改\n\n- z", docId });
     await waitFor(() => follows.length >= 1);
-    expect(follows[0]).toEqual({ docId, rev: 1, indices: [2] });
+    expect(follows[0]).toEqual({ docId: hostDoc, rev: 1, indices: [2] });
     expect(events.indexOf("deck:1")).toBeLessThan(events.indexOf("follow:1"));
   });
 
@@ -84,25 +85,27 @@ describe("CollabProjection follow (#407)", () => {
   });
 
   it("the human's own edit never follows, and an AI edit right after it is suppressed (quiet window)", async () => {
-    const { docId, events, follows } = await setup("gui"); // the editor only seeds the doc here
+    const { editor, docId, events, follows } = await setup("gui"); // the editor only seeds the doc here
     const ai = new CollabClient({ url: host.url, token: host.token, as: "direct-ai" });
     await ai.connect();
     others.push(ai);
+    const aiDoc = await shareWithAi(editor, ai, docId);
     const sent = await proj!.sendSlideMarkdown(0, "# 自分の編集");
     expect(sent.ok).toBe(true);
-    await ai.callTool("set_slide_markdown", { index: 3, markdown: "# 3 AI", docId });
+    await ai.callTool("set_slide_markdown", { index: 3, markdown: "# 3 AI", docId: aiDoc });
     await waitFor(() => events.includes("deck:2"));
     await settle();
     expect(follows).toEqual([]);
   });
 
   it("with followQuietMs:0 the same AI edit after a human edit does follow", async () => {
-    const { docId, events, follows } = await setup("gui", 0);
+    const { editor, docId, events, follows } = await setup("gui", 0);
     const ai = new CollabClient({ url: host.url, token: host.token, as: "direct-ai" });
     await ai.connect();
     others.push(ai);
+    const aiDoc = await shareWithAi(editor, ai, docId);
     await proj!.sendSlideMarkdown(0, "# 自分の編集");
-    await ai.callTool("set_slide_markdown", { index: 3, markdown: "# 3 AI", docId });
+    await ai.callTool("set_slide_markdown", { index: 3, markdown: "# 3 AI", docId: aiDoc });
     await waitFor(() => follows.length >= 1);
     expect(follows).toEqual([{ docId, rev: 2, indices: [3] }]);
     expect(events).not.toContain("follow:1"); // the human's own rev-1 edit never followed

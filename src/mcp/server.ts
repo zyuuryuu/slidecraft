@@ -28,7 +28,7 @@ import * as TT from "./template-tools";
 import { setReviewRules } from "./review-rules";
 import type { DeckIssue } from "../engine/deck-diagnostics";
 import { deckTitle } from "../engine/md-serializer";
-import { defaultDocId, type HostContext, type DocEntry, type TemplateStore, commitMutation, commitTemplateChange, changedIndicesOf, undoDoc, redoDoc, createSoloHostContext, closeDocument } from "./host-core";
+import { defaultDocId, type HostContext, type DocEntry, type TemplateStore, commitMutation, commitTemplateChange, changedIndicesOf, undoDoc, redoDoc, createSoloHostContext } from "./host-core";
 import { GuardError } from "./guard-errors";
 import { getBootstrap } from "./bootstrap";
 import { gatedToolRegistrar } from "./tool-profiles";
@@ -39,6 +39,9 @@ import { registerMarkTools } from "./mark-tools";
 import { persistScopedOrBase64, acquireScopedOrBase64 } from "./fs-scope";
 import { registerApprovalTools } from "./approval-tools";
 import { registerFocusTools } from "./focus-tools";
+import { registerDocTools } from "./doc-tools";
+import { registerSharingTools } from "./sharing-tools";
+import { realEntryOf } from "./permitted-registry";
 import { registerPrompts } from "./prompts";
 // The ONE result envelope (tool-result.ts): ok / fail (GuardError → {ok:false,code}; else isError) / run.
 import { type ToolResult, ok, fail, run } from "./tool-result";
@@ -88,11 +91,12 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
     expectedRev: z.number().int().optional(),
   };
 
-  // ── doc resolution ── explicit docId → host-core.defaultDocId (the connection's selection → the only visible doc →
-  // a never-silent refusal that lists the open docs, #1009). Solo stdio always has exactly one doc.
-  const entryOf = (extra: unknown, docId?: string): DocEntry => {
-    const entry = host.registry.get(docId ?? defaultDocId(host, extra));
-    noteDoc(entry.docId);
+  // ── doc resolution ── explicit docId → host-core.defaultDocId (the connection's selection → the only doc → a refusal;
+  // an AI on the collab host is always refused, #1009). For such an AI the registry checks its permission (ADR-0047 D3).
+  const entryOf = (extra: unknown, docId?: string, forEdit = false): DocEntry => {
+    const id = docId ?? defaultDocId(host, extra);
+    const entry = forEdit ? host.registry.forEdit(id) : host.registry.get(id);
+    noteDoc(realEntryOf(entry).docId); // the log never gets a handle
     return entry;
   };
   const sessionOf = (extra: unknown, docId?: string): Session => entryOf(extra, docId).session;
@@ -108,7 +112,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
     cc?: { opId?: string; expectedRev?: number; index?: number }, // index: the tool's slide arg → changedIndices (#407)
   ): Promise<ToolResult> => {
     try {
-      const entry = entryOf(extra, docId);
+      const entry = entryOf(extra, docId, true);
       // Optimistic-concurrency guard (P2.5): a human edit carries the rev it was based on; if the doc
       // moved on (e.g. an AI edit landed first), reject NEVER-SILENTLY so the client re-pulls — never
       // overwrite a newer rev.
@@ -116,6 +120,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
         return ok({ ok: false as const, stale: true as const, expectedRev: cc.expectedRev, currentRev: entry.rev, docId: entry.docId });
       }
       const { result, changed, rev } = await commitMutation(entry, fn);
+      if (changed) host.registry.assertOpen(entry); // #1012: the human ended sharing while the edit ran
       const changedIndices = changed ? changedIndicesOf(tool, cc?.index, result) : undefined;
       noteChange("edit", changed, changedIndices); // #512: 増分性（D5-3）は GUI 追随と同じ写像から
       if (changed) {
@@ -133,8 +138,9 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   // (forward-only) and collab fans out deckChanged{templateChanged}. The tool's response itself is unchanged.
   const mutateTemplate = (extra: unknown, docId: string | undefined, tool: string, fn: (s: Session) => Promise<{ changed?: boolean }>): Promise<ToolResult> =>
     run(async () => {
-      const entry = entryOf(extra, docId);
+      const entry = entryOf(extra, docId, true);
       const res = await fn(entry.session);
+      host.registry.assertOpen(entry);
       if (res.changed === true) {
         commitTemplateChange(entry);
         host.onTemplateChanged?.(entry, tool);
@@ -150,14 +156,15 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
     run(async () => {
       const s = S.createSession(scopeRoot);
       const res = await load(s);
-      // Tab name: the template name if known (open_project / use_template), else derive from the deck's
-      // first-slide heading (an AI's new_project brings no template name → was always "Untitled"), else fall back.
-      const entry = host.registry.create(s, s.meta.templateName || deckTitle(s.deck) || "Untitled", true); // AI-created = shared
+      // Title: the deck's first-slide heading — what both the human and the AI recognise it by (ADR-0047 D9). A deck just
+      // made from a template (use_template) holds only sample text → the template's name.
+      const names = [deckTitle(s.deck), s.meta.templateName];
+      const entry = host.registry.create(s, (tool === "use_template" ? names.reverse() : names).find(Boolean) || "Untitled", true); // AI-created = shared
       if (host.solo) {
         for (const d of host.registry.list()) if (d.docId !== entry.docId) host.registry.remove(d.docId);
       }
       host.setActive(extra, entry.docId);
-      noteDoc(entry.docId);
+      noteDoc(realEntryOf(entry).docId);
       noteChange("mint", true);
       host.notifyOpened?.(entry);
       opts.onMutate?.(tool); // minting a doc always changes state — unlike an in-place edit, there's no no-op case here
@@ -207,7 +214,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   // authoring: how to write this template's slide Markdown, the body budget, and pointers to figures.
   tool("get_authoring_guide", { description: "スライド Markdown の書き方（このテンプレのレイアウト名に解決した書式・`<!-- col/kpi/step -->` 区切り・表(GFM)・コード）＋本文 budget＋図/テンプレ作成ガイドへの入口。スライドを書く前にまずこれを読む", inputSchema: doc }, (a, extra) => run(() => G.getAuthoringGuide(sessionOf(extra, a.docId))));
   // #247: レビュー規則の on/off（セッション＝doc 単位・deck には保存しない）。id の検証は review-rules.ts（REVIEW_RULES 由来・R8）。
-  tool("set_review_rules", { description: "レビュー規則の on/off（例 rules:{\"touten-used\":\"off\"}・id は activeReviewRules）。off は get_deck_issues に出ない", inputSchema: { rules: z.record(z.string(), z.enum(["on", "off"])), ...doc } }, (a, extra) => run(() => setReviewRules(sessionOf(extra, a.docId), a.rules)));
+  tool("set_review_rules", { description: "レビュー規則の on/off（例 rules:{\"touten-used\":\"off\"}・id は activeReviewRules）。off は get_deck_issues に出ない", inputSchema: { rules: z.record(z.string(), z.enum(["on", "off"])), ...doc } }, (a, extra) => run(() => setReviewRules(entryOf(extra, a.docId, true).session, a.rules)));
   tool("get_diagram_types", { description: "図の種類メニュー（authorable な12種＝type/label/hint）。図を入れるならまずここで種類を選ぶ（flowchart 以外に11種ある）" }, () => run(() => G.getDiagramTypes()));
   tool("get_diagram_guide", { description: "選んだ図タイプの構文＋JSON例（```diagram に書く DiagramSpec）。class/state/ER/mindmap は type ではなく ```mermaid で描く", inputSchema: { type: z.string().describe("get_diagram_types の type") } }, (a) => run(() => G.getDiagramGuide(a.type)));
 
@@ -273,30 +280,10 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   );
 
   // ── multi-doc lifecycle + server-side undo (additive on solo stdio: 1 doc, no-op-ish) ──
-  tool("list_documents", { description: "開いているドキュメント一覧（AI クライアントは共有docのみ＝private-by-default）。各docに contract（書式ダイジェスト）付き", }, (extra) =>
-    run(() => ({
-      documents: host.registry.list({ sharedOnly: host.sharedOnly }).map((d) => {
-        const c = safeContract(host.registry.get(d.docId).session); // so the list→operate flow carries the contract
-        return c ? { ...d, contract: c } : d;
-      }),
-      activeDocId: host.active(extra) ?? null,
-    })),
-  );
-  tool("select_document", { description: "このコネクションの対象ドキュメントを切り替える（AI 版 switchDoc。deck は変えない）", inputSchema: { docId: z.string() } }, ({ docId }, extra) =>
-    run(() => {
-      const e = host.registry.get(docId);
-      host.setActive(extra, docId);
-      // The AI may enter a doc via select — carry the contract here too (also on open/new + list_documents).
-      const c = safeContract(e.session);
-      return { docId: e.docId, slideCount: e.session.deck?.slides.length ?? 0, rev: e.rev, ...(c ? { contract: c } : {}) };
-    }),
-  );
-  tool("close_document", { description: "ドキュメントを閉じる（dirty は force 必須＝never-silent）", inputSchema: { docId: z.string(), force: z.boolean().optional() } }, ({ docId, force }) =>
-    run(() => closeDocument(host, docId, force, () => S.createSession(scopeRoot))), // solo: back to one empty doc (#728)
-  );
+  registerDocTools(tool, host, safeContract, () => S.createSession(scopeRoot)); // list / select / close_document
   tool("undo", { description: "サーバ側 Undo：このドキュメントの真実を1手戻す（新しい forward rev を発行）", inputSchema: doc }, (a, extra) =>
     run(() => {
-      const e = entryOf(extra, a.docId);
+      const e = entryOf(extra, a.docId, true);
       const r = undoDoc(e);
       noteChange("undo", r.ok);
       if (r.ok) {
@@ -308,7 +295,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   );
   tool("redo", { description: "サーバ側 Redo：直前の Undo を取り消す", inputSchema: doc }, (a, extra) =>
     run(() => {
-      const e = entryOf(extra, a.docId);
+      const e = entryOf(extra, a.docId, true);
       const r = redoDoc(e);
       noteChange("undo", r.ok);
       if (r.ok) {
@@ -379,6 +366,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   );
 
   registerApprovalTools(tool, host); // #727: GUI-only client approval + seed handshake (collab-gui profile)
+  registerSharingTools(tool, host, (e) => safeContract(e.session)); // #1008: request_document + the GUI's side of it
   registerFocusTools(tool, host); // #847 (ADR-0042 D3): GUI reports its selection, the AI reads it ("this slide")
   // ── template derivation (#568 段 3 / #570 段 3) ── the open doc's template → a DERIVED one (source untouched;
   // rebuilt from source + recipe in the fixed order fonts → scale → augment). Logic in template-tools.ts.

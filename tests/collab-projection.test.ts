@@ -10,6 +10,7 @@ import { readFileSync } from "fs";
 import { resolve } from "path";
 import { createCollabHost, type CollabHost } from "../src/mcp/host";
 import { CollabClient } from "../src/ipc/collab-client";
+import { hostDocId } from "./helpers/shared-docs";
 import { CollabProjection, type ProjectedDeck, type CollabStatus } from "../src/ipc/collab-projection";
 
 let templateB64: string;
@@ -57,7 +58,7 @@ describe("CollabProjection", () => {
     // documentOpened → projection adopts the doc and mirrors its deck at rev 0.
     await waitFor(() => applied.length >= 1);
     const first = applied[applied.length - 1];
-    expect(first.docId).toBe(made.docId);
+    expect(first.docId).toBe(hostDocId(host)); // the GUI's name of it; the AI holds a handle (ADR-0047)
     expect(first.rev).toBe(0);
     expect(first.deck?.slides.length).toBe(made.slideCount);
 
@@ -65,7 +66,7 @@ describe("CollabProjection", () => {
     await ai.callTool("set_slide_markdown", { index: 0, markdown: "# 差し替え後\n\n- x", docId: made.docId });
     await waitFor(() => applied.some((p) => p.rev === 1));
     const latest = applied.find((p) => p.rev === 1)!;
-    expect(latest.docId).toBe(made.docId);
+    expect(latest.docId).toBe(first.docId);
     expect(JSON.stringify(latest.deck)).toContain("差し替え後");
 
     // Rev guard: despite documentOpened + deckChanged (+ coalesced pump runs), each distinct rev
@@ -143,17 +144,19 @@ describe("CollabProjection", () => {
     ai = new CollabClient({ url: host.url, token: host.token, as: "direct-ai" });
     await ai.connect();
     const a = await ai.callTool<{ docId: string }>("new_project", { templateBase64: templateB64, markdown: "# Doc A\n\n- a" });
+    const hostA = hostDocId(host);
     const b = await ai.callTool<{ docId: string }>("new_project", { templateBase64: templateB64, markdown: "# Doc B\n\n- b" });
+    const hostB = hostDocId(host);
 
     // Target A + edit it → the mirror shows A's content.
-    proj.setTargetDoc(a.docId);
+    proj.setTargetDoc(hostA);
     await ai.callTool("set_slide_markdown", { index: 0, markdown: "# A2\n\n- a", docId: a.docId });
-    await waitFor(() => applied.some((p) => p.docId === a.docId && JSON.stringify(p.deck).includes("A2")));
+    await waitFor(() => applied.some((p) => p.docId === hostA && JSON.stringify(p.deck).includes("A2")));
 
     // Switch the target to B + edit it → the mirror follows to B.
-    proj.setTargetDoc(b.docId);
+    proj.setTargetDoc(hostB);
     await ai.callTool("set_slide_markdown", { index: 0, markdown: "# B2\n\n- b", docId: b.docId });
-    await waitFor(() => applied.some((p) => p.docId === b.docId && JSON.stringify(p.deck).includes("B2")));
+    await waitFor(() => applied.some((p) => p.docId === hostB && JSON.stringify(p.deck).includes("B2")));
 
     // PAUSE (a local tab is active) → a further edit to B produces NO apply.
     proj.setTargetDoc(null);
@@ -171,8 +174,8 @@ describe("CollabProjection", () => {
     await proj.start();
     ai = new CollabClient({ url: host.url, token: host.token, as: "direct-ai" });
     await ai.connect();
-    const made = await ai.callTool<{ docId: string }>("new_project", { templateBase64: templateB64, markdown: "# AI の資料" });
-    await waitFor(() => listed.some((ids) => ids.includes(made.docId)));
+    await ai.callTool("new_project", { templateBase64: templateB64, markdown: "# AI の資料" });
+    await waitFor(() => listed.some((ids) => ids.includes(hostDocId(host))));
     expect(applied).toEqual([]);
   });
 
@@ -182,14 +185,19 @@ describe("CollabProjection", () => {
     await proj.start();
     ai = new CollabClient({ url: host.url, token: host.token, as: "direct-ai" });
     await ai.connect();
-    const a = await ai.callTool<{ docId: string }>("new_project", { templateBase64: templateB64, markdown: "# Doc A" });
+    await ai.callTool("new_project", { templateBase64: templateB64, markdown: "# Doc A" });
+    const hostA = hostDocId(host);
     const b = await ai.callTool<{ docId: string }>("new_project", { templateBase64: templateB64, markdown: "# Doc B" });
-    proj.setTargetDoc(a.docId);
-    await waitFor(() => applied.some((p) => p.docId === a.docId));
-    await ai.callTool("close_document", { docId: a.docId, force: true });
+    const hostB = hostDocId(host);
+    proj.setTargetDoc(hostA);
+    await waitFor(() => applied.some((p) => p.docId === hostA));
+    const gui = new CollabClient({ url: host.url, token: host.guiToken });
+    await gui.connect();
+    await gui.callTool("close_document", { docId: hostA, force: true });
+    await gui.close();
     await ai.callTool("set_slide_markdown", { index: 0, markdown: "# B2", docId: b.docId });
     await new Promise((r) => setTimeout(r, 250));
-    expect(applied.filter((p) => p.docId === b.docId)).toEqual([]);
+    expect(applied.filter((p) => p.docId === hostB)).toEqual([]);
   });
 
   it("surfaces an unauthorized connection as an error (bad token never silently no-ops)", async () => {

@@ -1,8 +1,8 @@
 # ADR-0047: 複数の AI の同時作業と、資料ごとの許可
 
-- Status: 一部 Accepted（2026-12-26）。基本線と段階 1 はオーナー合意。段階 2 の「標準へのそろえ方」と「AI に共有」（D2）は、実装の前にオーナーへ知らせる
+- Status: Accepted（2026-12-26・オーナー合意）。段階 1（PR #1037）と段階 2 を実装済み。段階 3（D4）は未実装
 - Date: 2026-12-26
-- 関係: [ADR-0033](0033-mcp-single-control-plane.md)（単一管制）と [ADR-0010](0010-security-model.md)（127.0.0.1 とトークン）は**変えない**。合意後に次を**部分的に supersede** する:
+- 関係: [ADR-0033](0033-mcp-single-control-plane.md)（単一管制）と [ADR-0010](0010-security-model.md)（127.0.0.1 とトークン）は**変えない**。次を**部分的に supersede** する:
   [ADR-0038](0038-mcp-stateless-realign.md) D1（`docId` 省略時の既定は front doc）・
   [ADR-0040](0040-collab-always-on-and-client-approval.md) D1（最初の呼び出しで開いている資料を渡す・編集ロックは停止まで）と D3-4（証明できない組は常に拒否）・
   [ADR-0045](0045-mcp-modern-era-wiring.md) D1（同じ client ID の新しい申し込みで古い `attachId` を消す）と D2（既定の文書）。

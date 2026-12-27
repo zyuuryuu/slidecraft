@@ -11,6 +11,11 @@ export type GuardCode =
   | "index-out-of-range"
   | "host-mode-required"
   | "document-not-selected"
+  // #1008 stage 2 (ADR-0047 D2) — an AI on the collab host touches only the documents it was given:
+  | "document-not-shared" // no valid permission behind this docId (one answer for every reason)
+  | "document-request-pending" // request_document: the human has not chosen yet (→ call again with requestId)
+  | "document-access-denied" // request_document: the human gave nothing (→ do not ask again unasked)
+  | "share-code-invalid" // request_document: used, expired or unknown share code
   | "template-registry-unavailable" // list/use_template: no GUI registry injected (→ create_template)
   | "unknown-template" // use_template: the id isn't in the registry (→ list_templates)
   // get_slide_image (#109) — screenshots are OPTIONAL; each failure guides instead of blanking:

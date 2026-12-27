@@ -1,7 +1,7 @@
 /**
  * host-http.test.ts — the P2 collab listener over REAL loopback HTTP (no GUI). Two MCP clients
- * connect via Streamable HTTP; proves a wrong token is refused, two clients share ONE registry,
- * and a mutation by one client FANS OUT deckChanged / documentOpened to the other over its SSE leg.
+ * connect via Streamable HTTP; proves a wrong token is refused, two AI clients never see each other's
+ * documents (ADR-0047 D2), and a mutation by an AI reaches the GUI — and only the GUI — as deckChanged / documentOpened.
  * (Per-connection active-doc isolation across clients needs the real mcpSessionId, which THIS test
  * has — unlike the in-memory host-server.test.ts.)
  */
@@ -53,31 +53,43 @@ describe("collab host over loopback HTTP", () => {
     await expect(c.connect(transport)).rejects.toThrow();
   });
 
-  it("two clients share ONE registry (a doc created by A is listed by B)", async () => {
+  const newDoc = async (c: Client): Promise<string> => {
+    const made = (await c.callTool({ name: "new_project", arguments: { templateBase64: templateB64, markdown: "# A\n\n---\n\n# B\n\n- x" } })) as unknown as { content: { text: string }[] };
+    return (JSON.parse(made.content[0].text) as { docId: string }).docId;
+  };
+
+  it("one registry, seen by the GUI; another AI client learns nothing of it, not even from the docId", async () => {
     const a = await connect();
     const b = await connect();
-    const made = (await a.callTool({ name: "new_project", arguments: { templateBase64: templateB64, markdown: "# A\n\n---\n\n# B\n\n- x" } })) as unknown as { content: { text: string }[] };
-    const docId = (JSON.parse(made.content[0].text) as { docId: string }).docId;
-
-    const listed = (await b.callTool({ name: "list_documents" })) as unknown as { content: { text: string }[] };
-    const docs = (JSON.parse(listed.content[0].text) as { documents: { docId: string }[] }).documents;
-    expect(docs.map((d) => d.docId)).toContain(docId);
+    const docId = await newDoc(a);
+    const documentsOf = async (c: Client) => (await c.callTool({ name: "list_documents" })) as unknown as { content: { text: string }[] };
+    const seen = JSON.parse((await documentsOf(await connect(host.guiToken))).content[0].text) as { documents: { docId: string }[] };
+    expect(seen.documents.map((d) => d.docId)).toEqual(host.registry.list().map((d) => d.docId));
+    expect((JSON.parse((await documentsOf(b)).content[0].text) as { documents: unknown[] }).documents).toEqual([]);
+    const stolen = (await b.callTool({ name: "get_deck", arguments: { docId } })) as unknown as { content: { text: string }[] };
+    expect(JSON.parse(stolen.content[0].text)).toMatchObject({ ok: false, code: "document-not-shared" });
   });
 
-  it("a mutation by A fans out documentOpened + deckChanged to B over its SSE leg", async () => {
-    const b = await connect();
+  it("a mutation by an AI reaches the GUI over its SSE leg as documentOpened + deckChanged, and no other AI", async () => {
+    const gui = await connect(host.guiToken);
+    const other = await connect();
     const got: Notif[] = [];
-    b.fallbackNotificationHandler = async (n) => { got.push(n as Notif); };
-    await new Promise((r) => setTimeout(r, 100)); // let B's standalone GET SSE stream establish
+    const leaked: Notif[] = [];
+    gui.fallbackNotificationHandler = async (n) => { got.push(n as Notif); };
+    other.fallbackNotificationHandler = async (n) => { leaked.push(n as Notif); };
+    await new Promise((r) => setTimeout(r, 100)); // let the standalone GET SSE streams establish
 
     const a = await connect();
-    await a.callTool({ name: "new_project", arguments: { templateBase64: templateB64, markdown: "# A\n\n---\n\n# B\n\n- x" } });
+    const docId = await newDoc(a);
     await waitFor(() => got.some((n) => n.method === "notifications/slidecraft/documentOpened"));
 
-    await a.callTool({ name: "set_slide_markdown", arguments: { index: 0, markdown: "# 差替\n\n- z" } });
+    await a.callTool({ name: "set_slide_markdown", arguments: { docId, index: 0, markdown: "# 差替\n\n- z" } });
     await waitFor(() => got.some((n) => n.method === "notifications/slidecraft/deckChanged"));
 
     const changed = got.find((n) => n.method === "notifications/slidecraft/deckChanged");
     expect(changed?.params?.rev).toBe(1); // first commit on the minted doc
+    expect(JSON.stringify(got)).not.toContain(docId); // the AI's handle never travels in an event
+    await new Promise((r) => setTimeout(r, 100));
+    expect(leaked).toEqual([]);
   });
 });

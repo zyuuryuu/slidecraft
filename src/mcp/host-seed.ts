@@ -46,7 +46,7 @@ export class SeedGate {
     }
     if (this.state === "pending") await this.waitSettled(waitMs);
     if (this.state === "pending") {
-      throw new GuardError("SlideCraft の GUI が deck をホストに載せている途中です。数秒待ってから同じ呼び出しをやり直してください。", "host-not-ready");
+      throw new GuardError("SlideCraft の画面がテンプレートを準備している途中です。数秒待ってから同じ呼び出しをやり直してください。", "host-not-ready");
     }
     if (this.state === "failed") {
       return `GUI の deck をホストに載せられませんでした${this.error ? `（${this.error}）` : ""}。GUI で開いている deck はこの接続からは見えません。`;

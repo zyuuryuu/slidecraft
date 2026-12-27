@@ -10,6 +10,7 @@ import { resolve } from "path";
 import { Client } from "@modelcontextprotocol/client";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { createCollabHost, type CollabHost } from "../src/mcp/host";
+import { hostDocId } from "./helpers/shared-docs";
 import { changedIndicesOf, deckChangedPayload, type DocEntry } from "../src/mcp/host-core";
 
 describe("changedIndicesOf — mutation → 変更後 deck の index（純関数）", () => {
@@ -106,20 +107,20 @@ describe("deckChanged over the collab host (#407)", () => {
   it("AI の set_slide_markdown(index=3) → changedIndices=[3]・origin=ai（既存 docId/rev も保持）", async () => {
     const { editor, seen } = await setup();
     const made = text(await editor.callTool({ name: "new_project", arguments: { templateBase64: templateB64, markdown: FIVE } }));
-    await editor.callTool({ name: "set_slide_markdown", arguments: { index: 3, markdown: "# 3 改\n\n- z" } });
+    await editor.callTool({ name: "set_slide_markdown", arguments: { docId: made.docId, index: 3, markdown: "# 3 改\n\n- z" } });
     await waitFor(() => seen.length >= 1);
-    expect(seen[0]).toMatchObject({ docId: made.docId, rev: 1, origin: "ai", changedIndices: [3] });
+    expect(seen[0]).toMatchObject({ docId: hostDocId(host), rev: 1, origin: "ai", changedIndices: [3] });
   });
 
   it("split → changedIndices = 分割後 indices（ツール結果の changedSlides と一致）", async () => {
     const { editor, seen } = await setup();
     const bullets = Array.from({ length: 40 }, (_, i) => `- 長い箇条書き項目${i}：容量を超過させるための十分に長いテキストをここに置きます`).join("\n");
     // new_project は作成時に分割を済ませるので、溢れる deck は set_deck_markdown で入れる（split-index-map.test と同じ前提）。
-    await editor.callTool({ name: "new_project", arguments: { templateBase64: templateB64, markdown: "# 表紙" } });
-    await editor.callTool({ name: "set_deck_markdown", arguments: { markdown: `# 表紙\n\n---\n\n# 中身\n\n${bullets}\n\n---\n\n# 末尾\n\n- 最後` } });
+    const { docId } = text(await editor.callTool({ name: "new_project", arguments: { templateBase64: templateB64, markdown: "# 表紙" } }));
+    await editor.callTool({ name: "set_deck_markdown", arguments: { docId, markdown: `# 表紙\n\n---\n\n# 中身\n\n${bullets}\n\n---\n\n# 末尾\n\n- 最後` } });
     await waitFor(() => seen.length >= 1);
     seen.length = 0; // set_deck_markdown の通知（changedIndices 省略）は捨て、split の通知だけを見る
-    const r = text(await editor.callTool({ name: "split_overflowing_slides", arguments: {} }));
+    const r = text(await editor.callTool({ name: "split_overflowing_slides", arguments: { docId } }));
     expect(r.changed).toBe(true);
     await waitFor(() => seen.length >= 1);
     expect((r.changedSlides as number[]).length).toBeGreaterThan(1);
@@ -136,9 +137,9 @@ describe("deckChanged over the collab host (#407)", () => {
 
   it("undo は粒度不明 → changedIndices を省略", async () => {
     const { editor, seen } = await setup();
-    await editor.callTool({ name: "new_project", arguments: { templateBase64: templateB64, markdown: FIVE } });
-    await editor.callTool({ name: "set_slide_markdown", arguments: { index: 2, markdown: "# 2 改" } });
-    await editor.callTool({ name: "undo", arguments: {} });
+    const { docId } = text(await editor.callTool({ name: "new_project", arguments: { templateBase64: templateB64, markdown: FIVE } }));
+    await editor.callTool({ name: "set_slide_markdown", arguments: { docId, index: 2, markdown: "# 2 改" } });
+    await editor.callTool({ name: "undo", arguments: { docId } });
     await waitFor(() => seen.length >= 2);
     expect(seen[1].rev).toBe(2);
     expect(seen[1].origin).toBe("ai");

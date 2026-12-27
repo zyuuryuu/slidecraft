@@ -12,7 +12,8 @@
  *  - collab-gui … 協働ホストへの GUI ロール接続（sharedOnly:false）。
  *  - collab-ai  … 協働ホストへの AI クライアント接続（sharedOnly:true）。
  *  - collab-ai-modern … 同じ AI の MCP 新版（2026-07-28）の口（host.stateless）。接続ごとの状態を持てないので、
- *    接続ごとの active doc を切り替える select_document だけを出さない（ADR-0038 D1 / ADR-0045 D2・#907）。
+ *    接続ごとの active doc を持たない（ADR-0038 D1 / ADR-0045 D2・#907）。select_document は 2025 系の AI にも出さない
+ *    （ADR-0047: 1 本の接続を共有する会話どうしで取り違える）ので、AI の 2 つの口のツールは同じ。
  *  - collab-gui-modern … GUI の新版の口（`/gui`・#909）。同じ理由で collab-gui から select_document だけを抜く。
  *
  * solo から隠すもの（collab 専用）とその理由:
@@ -92,7 +93,8 @@ export const TOOL_PROFILES: Record<string, readonly McpProfile[]> = {
   export_png: ALL,
   // 多 doc ライフサイクル（collab 専用 — solo は常に 1 doc）
   list_documents: COLLAB,
-  select_document: ["collab-gui", "collab-ai"], // 接続ごとの active doc — 新版の口には出さない（ADR-0045 D2）
+  // 接続ごとの active doc — 新版の口には出さない（ADR-0045 D2）。AI には出さない: 1 本の接続を複数の会話が共有すると取り違える（ADR-0047）
+  select_document: ["collab-gui"],
   // #728（ADR-0040 D2）: solo でも deck を閉じられる — 閉じれば GUI の協働ホストへ乗り換えられる（未保存は force）
   close_document: ALL,
   // サーバ側 undo/redo（solo でも実動 — ヘッダ注記の実測参照）
@@ -109,6 +111,12 @@ export const TOOL_PROFILES: Record<string, readonly McpProfile[]> = {
   load_client_grants: GUI,
   revoke_client_approval: GUI,
   report_seed: GUI,
+  // #1008 段階 2（ADR-0047 D2/D5）: 資料ごとの許可。AI は頼むだけ、答える・共有コードを作る・取り消す・終えるのは利用者（sharing-tools.ts）
+  request_document: ["collab-ai", "collab-ai-modern"],
+  decide_document_request: GUI,
+  create_share_code: GUI,
+  revoke_document_permission: GUI,
+  end_document_sharing: GUI,
   // #847（ADR-0042 D3）: GUI が選択を報告し（GUI 専用）、AI が読む（協働のみ — solo には GUI が無い）
   report_focus: GUI,
   get_user_focus: COLLAB,

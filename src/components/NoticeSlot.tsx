@@ -4,8 +4,9 @@
  * time, chosen by `noticeSlotPlan` (approval > adjust > intake > update), with a badge counting the hidden ones.
  * #727: `approval` = how many AI clients wait for [許可] (the decision itself is the approval dialog), and —
  * once none wait — whether an allowed client could not be saved to the keychain (never silent; dismissable).
- * #689: `collabLock` = collaborating (App's editLocked): ONE line saying what is paused, why, that it lasts until 停止
- * (ADR-0040), with the 停止 button itself — instead of only greyed-out buttons with a tooltip.
+ * #689: `collabLock` = this deck is shared with an AI (App's editLocked): ONE line saying what is paused, why, and that it
+ * lasts until sharing ends, with the button that ends it — instead of only greyed-out buttons with a tooltip. #1012
+ * (ADR-0047 D5): the button takes back THIS deck only; 停止 (all AIs) stays in the ✨ AI column's 「…」.
  *
  * The bands themselves are unchanged (same components, same props); only where they go and which one shows
  * changes. It stays a layout-flow strip (not an overlay) so the adjust band never hides the preview (#579).
@@ -25,8 +26,9 @@ export interface NoticeSlotProps {
   /** #727: AI clients waiting for [許可]; absent / count 0 = none. `unsaved`: an allowed client could not be saved
    *  to the OS credential store (asked again next launch) — shown in the same band when nobody is waiting. */
   approval?: { count: number; unsaved?: boolean; onDismissUnsaved?: () => void } | null;
-  /** #689: present while collaborating (edit-locked — App passes it from editLocked only); onStop = the 協働 停止. */
-  collabLock?: { onStop: () => void } | null;
+  /** #689: present while this deck is edit-locked (App passes it from editLocked only). onEnd = end sharing this deck;
+   *  absent while it is being taken back. */
+  collabLock?: { onEnd?: () => void } | null;
   /** "New version available" — null when there is none (or it was dismissed). */
   update: { latestVersion: string; onDismiss: () => void } | null;
   /** Intake progress/result — passed through to IntakeSummaryBar as-is (`result` null when dismissed). */
@@ -74,9 +76,11 @@ export default function NoticeSlot({ approval, collabLock, update, intake, adjus
     ) : plan.shown === "collab" && collabLock ? (
       <div role="status" className="flex items-center gap-2 px-3 py-1.5 bg-surface border-b border-accent/40 text-xs text-fg">
         <span className="flex-1 min-w-0">{t("collabPanel.lockedNotice")}</span>
-        <button onClick={collabLock.onStop} className="shrink-0 px-3 py-1 rounded bg-edge hover:bg-accent/50 text-fg">
-          {t("collabPanel.stopButton")}
-        </button>
+        {collabLock.onEnd && (
+          <button data-testid="end-sharing" onClick={collabLock.onEnd} className="shrink-0 px-3 py-1 rounded bg-edge hover:bg-accent/50 text-fg">
+            {t("collabPanel.endSharingButton")}
+          </button>
+        )}
       </div>
     ) : plan.shown === "adjust" && adjust ? (
       <TemplateAdjustPanel {...adjust} />

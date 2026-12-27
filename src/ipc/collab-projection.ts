@@ -57,6 +57,8 @@ export class CollabProjection {
   private targetDocId: string | null = null;
   private lastDocId: string | null = null;
   private lastRev = -1;
+  private readonly revSeen = new Map<string, number>(); // docId → the rev its tab holds
+  private readonly justShared = new Set<string>(); // docs the GUI itself put on the host: their tab holds the content already
   // Explicit pause: the GUI's active tab mirrors NO host doc (a local-only tab). Distinct from the
   // initial targetDocId=null (which auto-picks a doc) — while paused, tick() applies nothing so the
   // local tab is never clobbered by a host deck.
@@ -115,7 +117,7 @@ export class CollabProjection {
     return this.client.callTool<T>(name, args);
   }
 
-  /** Pin which doc to mirror; null = auto-adopt the first available. Triggers a reconcile. */
+  /** Pin which doc to mirror (triggers a reconcile); null = pause: the tab in front shows no host doc. */
   setTargetDoc(docId: string | null): void {
     if (docId === null) {
       this.mirrorPaused = true; // a local/no-host tab is active → stop mirroring (don't clobber it)
@@ -125,15 +127,25 @@ export class CollabProjection {
     this.pinned = true;
     this.targetDocId = docId;
     this.pendingFollow = null; // a tab switch is a human navigation — don't jump on a stale hint
+    if (this.justShared.delete(docId)) {
+      this.lastDocId = docId; // nothing to pull until someone changes it (a pull could undo what is being typed)
+      this.lastRev = this.revSeen.get(docId) ?? -1;
+    }
     this.scheduleTick();
+  }
+
+  /** The GUI put this doc on the host (「AI に共有」): its tab already holds the content at rev 0. */
+  holdsShared(docId: string): void {
+    this.revSeen.set(docId, 0);
+    this.justShared.add(docId);
   }
 
   /** P2.5 round-trip: push a per-slide human edit to the host (the single truth). The caller has
    *  already applied it locally (optimistic); we send with `expectedRev` so a stale edit (someone
    *  edited first) is rejected never-silently → we re-pull and report `stale`. The echo of our own
    *  `opId` is suppressed (onRemoteDeckChanged) so we never re-apply our own edit on top of itself. */
-  async sendSlideMarkdown(index: number, markdown: string): Promise<SendResult> {
-    const docId = this.targetDocId;
+  async sendSlideMarkdown(index: number, markdown: string, forDoc?: string): Promise<SendResult> {
+    const docId = forDoc ?? this.targetDocId; // forDoc: the doc the edit was made in — the tab in front may have changed since
     if (!docId) return { ok: false, message: "ドキュメントが選択されていません" };
     const opId = this.mintOpId();
     this.recentSelfOpIds.add(opId);
@@ -146,7 +158,7 @@ export class CollabProjection {
         index,
         markdown,
         docId,
-        expectedRev: this.lastRev,
+        expectedRev: this.knownRev(docId),
         opId,
       });
       if (res.ok === false) {
@@ -155,8 +167,7 @@ export class CollabProjection {
         return { ok: false, stale: !!res.stale, message: res.error ?? (res.stale ? "他のクライアントが先に編集しました（再取得しました）" : "編集を適用できませんでした") };
       }
       if (typeof res.rev === "number") {
-        this.lastRev = res.rev; // advance so neither the echo nor the poll re-pulls our own edit
-        this.lastDocId = docId;
+        this.advance(docId, res.rev); // so neither the echo nor the poll re-pulls our own edit
       }
       return { ok: true, rev: res.rev };
     } catch (e) {
@@ -194,6 +205,15 @@ export class CollabProjection {
     }
   }
 
+  /** The rev of the doc's content the GUI holds: the mirrored one, or the last seen before its tab went to the back. */
+  private knownRev(docId: string): number {
+    return docId === this.lastDocId ? this.lastRev : (this.revSeen.get(docId) ?? -1);
+  }
+  private advance(docId: string, rev: number): void {
+    if (docId === this.lastDocId) this.lastRev = rev;
+    this.revSeen.set(docId, rev);
+  }
+
   private mintOpId(): string {
     const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
     return c?.randomUUID ? c.randomUUID() : `op-${++this.opSeq}`;
@@ -205,7 +225,7 @@ export class CollabProjection {
   private onRemoteDeckChanged(e: DeckChangedEvent): void {
     if (e.opId && this.recentSelfOpIds.has(e.opId)) {
       this.recentSelfOpIds.delete(e.opId);
-      if (e.docId === this.targetDocId && e.rev > this.lastRev) this.lastRev = e.rev;
+      if (e.docId === this.lastDocId && e.rev > this.lastRev) this.lastRev = e.rev;
       return;
     }
     const quiet = Date.now() - this.lastSelfSendAt < (this.opts.followQuietMs ?? 3000);
@@ -324,7 +344,7 @@ export class CollabProjection {
     if (this.closed || this.mirrorPaused || (this.targetDocId !== null && this.targetDocId !== target.docId)) return;
     this.lastDocId = target.docId;
     if (needDeck) {
-      this.lastRev = target.rev;
+      this.advance(target.docId, target.rev);
       this.forceDeckPull = false;
       this.lastSlideCount = deck?.slides.length ?? 0;
       this.opts.onDeck({ deck, rev: target.rev, docId: target.docId, title: target.title, isInitial });

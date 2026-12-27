@@ -56,8 +56,8 @@ describe("host new_project → tab title (real MCP path)", () => {
     host = await createCollabHost({ port: 0, hostJsonPath: null, requireClientApproval: false });
     ai = new CollabClient({ url: host.url, token: host.token, as: "direct-ai" });
     await ai.connect();
-    const made = await ai.callTool<{ docId: string }>("new_project", { templateBase64: templateB64, markdown: "# 新製品ローンチ計画\n\n- 市場投入は Q3" });
-    const entry = host.registry.list().find((d) => d.docId === made.docId)!;
+    await ai.callTool("new_project", { templateBase64: templateB64, markdown: "# 新製品ローンチ計画\n\n- 市場投入は Q3" });
+    const [entry] = host.registry.list();
     expect(entry.title).toBe("新製品ローンチ計画");
     expect(entry.title).not.toBe("Untitled");
   });
@@ -66,8 +66,8 @@ describe("host new_project → tab title (real MCP path)", () => {
     host = await createCollabHost({ port: 0, hostJsonPath: null, requireClientApproval: false });
     ai = new CollabClient({ url: host.url, token: host.token, as: "direct-ai" });
     await ai.connect();
-    const made = await ai.callTool<{ docId: string }>("new_project", { templateBase64: templateB64, markdown: "" });
-    const entry = host.registry.list().find((d) => d.docId === made.docId)!;
+    await ai.callTool("new_project", { templateBase64: templateB64, markdown: "" });
+    const [entry] = host.registry.list();
     expect(entry.title).toBe("Untitled");
   });
 });

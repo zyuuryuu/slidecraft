@@ -69,8 +69,8 @@ describe("focusLine（AI アプリに伝わっている選択）", () => {
     expect(focusLine({ hostDocId: "d", activeSlide: 2, selected: new Set([2]) })).toEqual({ key: "aiHub.focus.one", num: 3 });
     expect(focusLine({ hostDocId: "d", activeSlide: 2, selected: new Set([0, 2, 4]) })).toEqual({ key: "aiHub.focus.many", num: 3, count: 3 });
   });
-  it("AI と共有していない（手元の）資料なら、そう言う", () => {
-    expect(focusLine({ hostDocId: undefined, activeSlide: 0, selected: new Set([0]) })).toEqual({ key: "aiHub.focus.local" });
+  it("AI と共有していない資料の選択は伝わらないので、何も言わない（共有していないことは「この資料と AI」の行が言う）", () => {
+    expect(focusLine({ hostDocId: undefined, activeSlide: 0, selected: new Set([0]) })).toBeNull();
   });
 });
 

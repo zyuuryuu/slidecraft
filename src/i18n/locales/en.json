@@ -180,8 +180,16 @@
   },
   "collab": {
     "notConnected": "Not connected",
-    "hostTabCloseBlocked": "This tab is the deck shared with the AI, so it can't be closed (stop collaborating to close it)",
-    "acceptBlocked": "This deck is shared with the AI, so suggestions can't be accepted in bulk (stop collaborating to accept them)"
+    "hostTabCloseBlocked": "This tab is the deck shared with the AI, so it can't be closed (press “Stop sharing this deck” to close it)",
+    "acceptBlocked": "This deck is shared with the AI, so suggestions can't be accepted in bulk (press “Stop sharing this deck” to accept them)",
+    "sharingEnded": "This deck is no longer shared. The AI's changes stay in it",
+    "sharingEndedUnused": "No AI can use this deck any more, so sharing ended. The changes stay in it",
+    "shareFailed": "Couldn't give this deck to the AI ({{reason}})",
+    "endSharingFailed": "Couldn't stop sharing this deck ({{reason}})",
+    "nothingToShare": "it has no slides",
+    "stillEditing": "it is still being edited, so press the button again",
+    "requestGone": "The AI's request had already timed out. Ask the AI again, or use “Share with AI”",
+    "shareText": "Use the SlideCraft deck “{{title}}”. Share code: {{code}}"
   },
   "connectTargets": {
     "title": "Connect an AI app",
@@ -331,7 +339,7 @@
     "grantsEmpty": "None yet. An AI app asks for permission the first time it connects.",
     "grantsMenu": "Allowed apps",
     "grantsClose": "Close",
-    "revokeNote": "After you revoke an app, SlideCraft asks for your permission again the next time it connects.",
+    "revokeNote": "After you revoke an app, SlideCraft asks for your permission again the next time it connects. If you revoke only a deck, that conversation can no longer use that deck.",
     "grantSessionOnly": "this session only",
     "revoke": "Revoke",
     "statusCollaborating": "Collaborating",
@@ -340,9 +348,13 @@
     "statusSeparator": " · ",
     "pendingCount": "{{count}} waiting for permission",
     "setupSummary": "Connection setup",
-    "lockedNotice": "Collaborating: on this deck (shared with the AI), adding, deleting, duplicating and reordering slides, templates, AI bulk edits, accepting AI suggestions and closing its tab are paused until you Stop. The draft and Open work in a new tab.",
+    "lockedNotice": "This deck is shared with an AI: adding, deleting, duplicating and reordering slides, templates, AI bulk edits, accepting AI suggestions and closing its tab are paused until you stop sharing this deck. The draft and Open work in a new tab.",
     "handshakeLabel": "handshake: {{path}}",
-    "moreLabel": "Connection actions"
+    "moreLabel": "Connection actions",
+    "endSharingButton": "Stop sharing this deck",
+    "documentPermission": "“{{title}}”",
+    "revokeDocument": "Revoke the permission for “{{title}}”",
+    "documentLastUsed": "“{{title}}” (last used {{time}})"
   },
   "controller": {
     "untitledDoc": "Untitled",
@@ -1131,7 +1143,7 @@
   },
   "collabApproval": {
     "title": "AI client connection",
-    "body": "〈{{name}}〉 ({{version}}) wants to connect to SlideCraft. If you allow it, this AI can read and edit the same deck as the GUI.",
+    "body": "〈{{name}}〉 ({{version}}) wants to connect to SlideCraft. If you allow it, this AI can create new decks. It can't see your open decks until you choose one to give it.",
     "fingerprintAdapter": "Client ID fingerprint: {{fp}}",
     "fingerprintSession": "Session ID fingerprint: {{fp}} (HTTP direct · asked again on every reconnect)",
     "hint": "Deny it if you do not recognise it. Closing this dialog also denies.",
@@ -1142,7 +1154,8 @@
     "closeIsDeny": "Close (deny)",
     "bandWaiting": "AI clients are waiting for permission to connect ({{count}}).",
     "kindName": "connection requests",
-    "grantsUnsaved": "Could not save the permission in the OS credential store. You will be asked again next launch."
+    "grantsUnsaved": "Could not save the permission in the OS credential store. You will be asked again next launch.",
+    "withDoc": "Also let it use the open deck “{{title}}”"
   },
   "aiHub": {
     "title": "AI",
@@ -1174,6 +1187,7 @@
       "changedLater": "Not undone: a slide was changed afterwards",
       "other": "Couldn't undo ({{reason}})"
     },
+    "asksAndShareTitle": "What to ask, and sharing with another chat",
     "asksTitle": "What to ask your AI app",
     "ask": {
       "makeDeck": "In SlideCraft, make a ~10-slide progress report on the CRM migration. Show me the outline first",
@@ -1186,8 +1200,7 @@
     "copyFailed": "Can't copy",
     "focus": {
       "one": "Your AI app knows you've selected slide {{num}}",
-      "many": "Your AI app knows you've selected {{count}} slides, focused on slide {{num}}",
-      "local": "This deck isn't shared with your AI app yet. Talk to the AI app and the open deck gets shared"
+      "many": "Your AI app knows you've selected {{count}} slides, focused on slide {{num}}"
     },
     "memosTitle": "Requests for the AI ({{count}} open)",
     "memoPlaceholder": "A note for the AI on slide {{num}} (e.g. turn this into a diagram)",
@@ -1210,6 +1223,28 @@
     "openHint": "A PowerPoint file (used as a template) or a SlideCraft project",
     "sample": "See a sample",
     "docs": "Read the docs"
+  },
+  "docRequest": {
+    "title": "An AI wants to use a deck",
+    "body": "〈{{name}}〉 ({{version}}) wants to use a deck you have open in SlideCraft.",
+    "reasonLabel": "Reason, written by the AI",
+    "pick": "Deck to give",
+    "theDoc": "Deck to give: “{{title}}”",
+    "none": "There is no open deck to give.",
+    "hint": "If you allow it, this AI can read and change this deck. It can't see your other decks. Closing this gives nothing.",
+    "allow": "Allow",
+    "deny": "Don't give",
+    "closeIsDeny": "Close (don't give)"
+  },
+  "shareAi": {
+    "title": "This deck and AI",
+    "notShared": "Not shared. AI can't read or change this deck.",
+    "waiting": "Waiting for the AI to start using it.",
+    "usedBy": "AI that can use it: {{names}}",
+    "share": "Share with AI",
+    "shareAgain": "Share with another chat",
+    "copy": "Copy the text",
+    "ticketNote": "Send this text to your AI app and it can use this deck. It works once, within 10 minutes. In a chat you give confidential decks to, turn off web access and similar tools in the AI app."
   },
   "closeGuard": {
     "title": "Save changes to “{{name}}”?",

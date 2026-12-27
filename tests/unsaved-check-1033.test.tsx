@@ -76,11 +76,11 @@ vi.mock("@tauri-apps/api/window", () => ({
 type Store = ReturnType<typeof useDocumentStore>;
 let store: Store, guard: CloseGuard;
 const saveDoc = vi.fn<(d: DocState) => Promise<boolean>>();
-const hostSaved = vi.fn<(id: string) => Promise<boolean>>();
+const readShared = vi.fn<(d: DocState) => Promise<DocState>>();
 const notify = vi.fn();
 function Harness() {
   const s = useDocumentStore({ templateData: tpl });
-  const g = useCloseGuard({ docs: s.docs, closeDoc: s.closeDoc, markSaved: s.markSaved, saveDoc, hostSaved, notify });
+  const g = useCloseGuard({ docs: s.docs, closeDoc: s.closeDoc, markSaved: s.markSaved, saveDoc, readShared, notify });
   useEffect(() => { store = s; guard = g; });
   return <SaveBeforeCloseDialog ask={g.ask} onAnswer={g.answer} />;
 }
@@ -91,7 +91,7 @@ async function mount() {
   await act(async () => root!.render(<Harness />));
   await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 }
-beforeEach(() => { env.tauri = true; destroy.mockClear(); saveDoc.mockReset().mockResolvedValue(true); hostSaved.mockReset().mockResolvedValue(false); notify.mockClear(); });
+beforeEach(() => { env.tauri = true; destroy.mockClear(); saveDoc.mockReset().mockResolvedValue(true); readShared.mockReset().mockRejectedValue(new Error("no answer")); notify.mockClear(); });
 afterEach(async () => { if (root) await act(async () => root!.unmount()); root = null; document.body.innerHTML = ""; closeHandlers.length = 0; });
 
 const openUnsaved = (title: string, extra: object = {}) => act(async () => { store.openDoc({ deck: parseMd(MD), templateData: tpl, title, ...extra }); });
@@ -178,13 +178,14 @@ describe("#1033 2. ウィンドウを閉じる", () => {
   });
   it("AI アプリが保存した共有中の資料は聞かない。確かめられなければ聞く", async () => {
     await mount();
-    await openUnsaved("AI", { hostDocId: "h1" });
+    await openUnsaved("AI");
+    await act(async () => store.linkHostDoc(store.activeId, "h1"));
     await closeWindow();
     expect(dialog()).not.toBeNull();
     await press(L.cancel);
-    hostSaved.mockResolvedValue(true);
+    readShared.mockImplementation(async (d) => savedAs(d));
     await closeWindow();
-    expect(hostSaved).toHaveBeenLastCalledWith("h1");
+    expect(readShared.mock.lastCall![0].hostDocId).toBe("h1");
     expect(destroy).toHaveBeenCalledTimes(1);
   });
 });

@@ -8,6 +8,7 @@ import { readFileSync } from "fs";
 import { resolve } from "path";
 import { createCollabHost, type CollabHost } from "../src/mcp/host";
 import { CollabClient } from "../src/ipc/collab-client";
+import { hostDocId } from "./helpers/shared-docs";
 
 type Change = { changeId: string; batchId: string; tool: string; kind: string; slides: Array<{ index: number | null; title: string }>; status: string; canRevert: boolean };
 type ListRes = { ok: boolean; changes: Change[] };
@@ -45,13 +46,14 @@ async function setup() {
   const gui = await client(host.guiToken);
   const md = "# 表紙\n\n---\n\n# 現状\n\n- a\n\n---\n\n# 課題\n\n- b\n\n---\n\n# まとめ\n\n- c";
   const { docId } = await ai.callTool<{ docId: string }>("new_project", { templateBase64: templateB64, markdown: md });
-  const list = async () => (await gui.callTool<ListRes>("list_ai_changes", { docId })).changes;
-  return { ai, gui, docId, list };
+  const hostDoc = hostDocId(host); // GUI の呼び名（AI の docId は許可のハンドル・ADR-0047）
+  const list = async () => (await gui.callTool<ListRes>("list_ai_changes", { docId: hostDoc })).changes;
+  return { ai, gui, docId, hostDoc, list };
 }
 
 describe("ADR-0042 D4 協働ホスト: AI の変更の一覧と取り消し", () => {
   it("受け入れ: AI の 2 件の変更が 1 まとまりで並び、1 件だけ戻すとそのスライドだけ戻り、後の変更は残る", async () => {
-    const { ai, gui, docId, list } = await setup();
+    const { ai, gui, docId, hostDoc, list } = await setup();
     await ai.callTool("set_slide_markdown", { docId, index: 1, markdown: "# 現状（AI）\n\n- a2" });
     await ai.callTool("insert_slide", { docId, index: 2, markdown: "# 追加（AI）", position: "after" });
     const changes = await list();
@@ -74,7 +76,7 @@ describe("ADR-0042 D4 協働ホスト: AI の変更の一覧と取り消し", ()
     expect(md).toContain("追加（AI）");
     expect((await list()).map((c) => c.status)).toEqual(["reverted", "applied"]);
 
-    await gui.callTool("undo", { docId }); // 戻したこと自体を undo できる
+    await gui.callTool("undo", { docId: hostDoc }); // 戻したこと自体を undo できる
     expect((await list()).map((c) => c.status)).toEqual(["applied", "applied"]);
   });
 
@@ -92,9 +94,9 @@ describe("ADR-0042 D4 協働ホスト: AI の変更の一覧と取り消し", ()
   });
 
   it("人が後からそのスライドを直していたら戻さない（changed-later）。人の変更でまとまりが切れる", async () => {
-    const { ai, gui, docId, list } = await setup();
+    const { ai, gui, docId, hostDoc, list } = await setup();
     await ai.callTool("set_slide_markdown", { docId, index: 1, markdown: "# 現状（AI）" });
-    await gui.callTool("set_slide_markdown", { docId, index: 1, markdown: "# 現状（人）" });
+    await gui.callTool("set_slide_markdown", { docId: hostDoc, index: 1, markdown: "# 現状（人）" });
     await ai.callTool("set_slide_markdown", { docId, index: 2, markdown: "# 課題（AI）" });
     const changes = await list();
     expect(changes.map((c) => c.status)).toEqual(["changed-later", "applied"]);
@@ -105,12 +107,12 @@ describe("ADR-0042 D4 協働ホスト: AI の変更の一覧と取り消し", ()
   });
 
   it("AI には一覧・取り消しの口が無い（GUI 専用）。文書を閉じると記録も消える", async () => {
-    const { ai, gui, docId } = await setup();
+    const { ai, gui, docId, hostDoc } = await setup();
     await ai.callTool("set_slide_markdown", { docId, index: 1, markdown: "# 現状（AI）" });
     await expect(ai.callTool("list_ai_changes", { docId })).rejects.toThrow();
     await expect(ai.callTool("revert_ai_change", { changeId: "x" })).rejects.toThrow();
-    const { changes } = await gui.callTool<ListRes>("list_ai_changes", { docId });
-    await gui.callTool("close_document", { docId, force: true });
+    const { changes } = await gui.callTool<ListRes>("list_ai_changes", { docId: hostDoc });
+    await gui.callTool("close_document", { docId: hostDoc, force: true });
     const r = await gui.callTool<Record<string, unknown>>("revert_ai_change", { changeId: changes[0].changeId });
     expect(r).toEqual({ ok: false, reason: "change-not-found" });
   });

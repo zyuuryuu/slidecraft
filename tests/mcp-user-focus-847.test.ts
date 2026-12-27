@@ -2,7 +2,7 @@
  * mcp-user-focus-847.test.ts — #847（ADR-0042 段 1）: GUI の選択を AI アプリに渡す（report_focus → get_user_focus）と、
  * 定型の依頼を MCP プロンプトとして出す。
  *
- * 協働ホストの 2 接続（GUI＝sharedOnly:false・AI＝sharedOnly:true）を、registry と FocusStore を共有する
+ * 協働ホストの 2 接続（GUI と、許可した資料だけが見える AI — ADR-0047 D2）を、registry と FocusStore を共有する
  * 2 つの buildServer で再現する（host.ts が接続ごとに HostContext を作るのと同じ形）。
  */
 import { describe, it, expect } from "vitest";
@@ -12,6 +12,7 @@ import { parseMd } from "../src/engine/md-parser";
 import { createSession } from "../src/mcp/session";
 import { buildServer } from "../src/mcp/server";
 import { DocRegistry, MemTemplateStore, type HostContext } from "../src/mcp/host-core";
+import { aiSide } from "./helpers/shared-docs";
 import { FocusStore } from "../src/mcp/host-focus";
 
 type CallRes = { content: Array<{ text?: string }>; isError?: boolean };
@@ -47,52 +48,60 @@ async function setup() {
   const shared = registry.create(deckSession(), "移行計画", true);
   const priv = registry.create(deckSession(), "下書き（非公開）", false);
   const gui = await connect(hostCtx(registry, focus, false));
-  const ai = await connect(hostCtx(registry, focus, true));
-  return { registry, shared, priv, gui, ai };
+  const view = aiSide(registry);
+  const ai = await connect(hostCtx(view.registry, focus, true));
+  /** AI が持つ、shared の許可のハンドル（priv の許可は無い） */
+  const docId = view.registry.given(shared.docId).docId;
+  return { registry, shared, priv, gui, ai, docId };
 }
 
 describe("#847 GUI の選択を AI に渡す（get_user_focus）", () => {
-  it("GUI が report_focus した文書とスライドを、AI の get_user_focus が同じ docId・indices で返す", async () => {
-    const { shared, gui, ai } = await setup();
+  it("GUI が report_focus した文書とスライドを、AI の get_user_focus が自分の docId と indices で返す", async () => {
+    const { shared, gui, ai, docId } = await setup();
     const r = await call(gui, "report_focus", { docId: shared.docId, indices: [2, 1] });
     expect(r.ok).toBe(true);
-    const f = await call(ai, "get_user_focus");
+    const f = await call(ai, "get_user_focus", { docId });
     expect(f.ok).toBe(true);
-    expect(f.focus).toMatchObject({ docId: shared.docId, title: "移行計画", indices: [1, 2], primaryIndex: 2, slideCount: 3 });
+    expect(f.focus).toMatchObject({ docId, title: "移行計画", indices: [1, 2], primaryIndex: 2, slideCount: 3 });
     expect(typeof (f.focus as { updatedAt: unknown }).updatedAt).toBe("string");
   });
 
-  it("共有されていない文書を見ているときは、AI に題名も番号も返さない（private-by-default）", async () => {
-    const { priv, gui, ai } = await setup();
+  it("許可していない資料を見ているときは、AI に題名も番号も返さない（docId を省いても、自分の資料を渡しても）", async () => {
+    const { priv, gui, ai, docId } = await setup();
     await call(gui, "report_focus", { docId: priv.docId, indices: [0] });
-    const f = await call(ai, "get_user_focus");
-    expect(f.ok).toBe(true);
-    expect(f.focus).toBeNull();
-    expect(f.reason).toBe("private-doc");
-    expect(JSON.stringify(f)).not.toContain("下書き");
-    expect(JSON.stringify(f)).not.toContain(priv.docId);
+    for (const [args, reason] of [[{}, "docid-needed"], [{ docId }, "other-document"]] as const) {
+      const f = await call(ai, "get_user_focus", args);
+      expect(f.ok).toBe(true);
+      expect(f.focus).toBeNull();
+      expect(f.reason).toBe(reason);
+      expect(JSON.stringify(f)).not.toContain("下書き");
+      expect(JSON.stringify(f)).not.toContain(priv.docId);
+    }
+    expect(await call(ai, "get_user_focus", { docId: priv.docId })).toMatchObject({ ok: false, code: "document-not-shared" });
   });
 
   it("GUI がまだ何も報告していなければ focus:null と理由（never-silent）", async () => {
-    const { ai } = await setup();
-    const f = await call(ai, "get_user_focus");
+    const { ai, docId } = await setup();
+    const f = await call(ai, "get_user_focus", { docId });
     expect(f).toMatchObject({ ok: true, focus: null, reason: "no-report" });
     expect(typeof f.hint).toBe("string");
   });
 
   it("GUI がローカルのタブに移った（docId:null）・報告した文書が閉じられた → focus:null と理由", async () => {
-    const { registry, shared, gui, ai } = await setup();
+    const { registry, shared, gui, ai, docId } = await setup();
     await call(gui, "report_focus", { docId: null, indices: [] });
-    expect(await call(ai, "get_user_focus")).toMatchObject({ focus: null, reason: "not-a-host-doc" });
+    expect(await call(gui, "get_user_focus")).toMatchObject({ focus: null, reason: "not-a-host-doc" });
+    expect(await call(ai, "get_user_focus", { docId })).toMatchObject({ focus: null, reason: "other-document" }); // 何を見ているかは言わない
     await call(gui, "report_focus", { docId: shared.docId, indices: [0] });
     registry.remove(shared.docId);
-    expect(await call(ai, "get_user_focus")).toMatchObject({ focus: null, reason: "doc-closed" });
+    expect(await call(gui, "get_user_focus")).toMatchObject({ focus: null, reason: "doc-closed" });
+    expect(await call(ai, "get_user_focus", { docId })).toMatchObject({ ok: false, code: "document-not-shared" });
   });
 
   it("文書の枚数を超える・負の index は落とす（嘘の番号を AI に渡さない）", async () => {
-    const { shared, gui, ai } = await setup();
+    const { shared, gui, ai, docId } = await setup();
     await call(gui, "report_focus", { docId: shared.docId, indices: [0, 7, -1, 0] });
-    const f = await call(ai, "get_user_focus");
+    const f = await call(ai, "get_user_focus", { docId });
     expect(f.focus).toMatchObject({ indices: [0], primaryIndex: 0 });
   });
 
@@ -161,8 +170,8 @@ describe("#847 定型の依頼（MCP プロンプト）", () => {
   });
 
   it("プロンプト本文が名指しするツールは実在する（存在しない名前を AI に教えない）", async () => {
-    const { gui } = await setup();
-    const tools = new Set((await gui.listTools()).tools.map((t) => t.name));
+    const { ai } = await setup();
+    const tools = new Set((await ai.listTools()).tools.map((t) => t.name)); // 読むのは AI
     const solo = await connect();
     for (const name of NAMES) {
       const r = await solo.getPrompt({ name, arguments: {} });

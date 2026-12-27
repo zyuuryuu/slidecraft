@@ -3,7 +3,7 @@
 - Status: Accepted（2026-11-06・ユーザ合意）
 - Date: 2026-11-06
 - 一部 Superseded（2026-12-26）: D1 の「`docId` を省略したら手前の資料」は、共有中の資料が 2 つ以上あるとき
-  [ADR-0047](0047-multiple-ai-sessions.md) の段階 1 で「断って一覧を返す」に変わった。
+  [ADR-0047](0047-multiple-ai-sessions.md) の段階 1 で「断って一覧を返す」に変わり、段階 2 で「AI は常に `docId` を渡す（資料ごとの許可の番号）」に変わった。
 
 ## Context
 

@@ -8,8 +8,10 @@
  */
 import { CollabClient } from "./collab-client";
 import type { ApprovalView, Decision, StoredGrant } from "../mcp/host-approval";
+import type { SharingView } from "../mcp/host-sharing";
 
-export type ApprovalSnapshot = ApprovalView & { aiActive: boolean };
+/** `sharing`: which app may use which document, and what waits (ADR-0047 D2). */
+export type ApprovalSnapshot = ApprovalView & { aiActive: boolean; sharing?: SharingView };
 
 export interface CollabApprovalsOptions {
   url: string;
@@ -74,9 +76,10 @@ export class CollabApprovals {
     return v;
   }
 
-  /** Answer a request. Allowing a stdio adapter returns the grant the GUI must keep (keychain). */
-  async decide(requestId: string, decision: Decision): Promise<StoredGrant | undefined> {
-    const r = await this.client.callTool<{ grant?: StoredGrant }>("decide_client_approval", { requestId, decision });
+  /** Answer a request. Allowing a stdio adapter returns the grant the GUI must keep (keychain). `docId` = also let that
+   *  AI use this document (one dialog for both). */
+  async decide(requestId: string, decision: Decision, docId?: string): Promise<StoredGrant | undefined> {
+    const r = await this.client.callTool<{ grant?: StoredGrant }>("decide_client_approval", { requestId, decision, ...(docId ? { docId } : {}) });
     await this.refresh();
     return r.grant;
   }
@@ -85,6 +88,18 @@ export class CollabApprovals {
     const r = await this.client.callTool<{ ok: boolean }>("revoke_client_approval", { key });
     await this.refresh();
     return r.ok;
+  }
+
+  /** Answer an AI that asked for a document: which one, or null = no. */
+  async decideDocument(requestId: string, docId: string | null): Promise<boolean> {
+    const r = await this.client.callTool<{ ok: boolean }>("decide_document_request", { requestId, docId });
+    await this.refresh();
+    return r.ok;
+  }
+
+  async revokeDocument(permissionId: string): Promise<void> {
+    await this.client.callTool("revoke_document_permission", { permissionId });
+    await this.refresh();
   }
 
   async loadGrants(grants: StoredGrant[]): Promise<void> {

@@ -39,7 +39,6 @@ const h = vi.hoisted(() => ({
   hostGrants: [] as StoredGrant[],
   keychain: Promise.resolve([] as StoredGrant[]),
   proj: null as null | { onStatus: (s: string, d?: string) => void },
-  seed: {} as { docId?: string; error?: string },
   targets: [] as (string | null)[],
   chan: null as null | { onView: (v: unknown) => void; onAiActive: () => void },
 }));
@@ -48,7 +47,7 @@ vi.mock("@tauri-apps/api/core", () => ({
   invoke: async (cmd: string) => (cmd === "start_collab" ? { url: "http://127.0.0.1:1/mcp", token: "t", guiToken: "g" } : cmd === "ai_app_plans" ? [] : undefined),
 }));
 vi.mock("@tauri-apps/plugin-http", () => ({ fetch: async () => new Response() }));
-vi.mock("../src/components/collab-seed", () => ({ seedHost: async () => h.seed }));
+vi.mock("../src/components/collab-seed", () => ({ seedTemplates: async () => {} }));
 vi.mock("../src/ipc/client-grants-store", async (orig) => ({
   ...(await orig<object>()),
   loadClientGrants: () => h.keychain, addClientGrant: async () => {}, removeClientGrant: async () => {},
@@ -79,6 +78,7 @@ vi.mock("../src/ipc/collab-approvals", () => ({
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const noop = () => {};
+const noSharing = { activeId: "t", canShare: false, share: async () => undefined, titleOf: () => "" };
 const grant = { key: "k1", name: "Claude Desktop", version: "1.0", fingerprint: "cid-0123", kind: "adapter" as const };
 const base = { status: "connected" as const, onClose: noop, onStart: noop, onStop: noop, onOpenSetup: noop };
 const MORE = 'data-testid="collab-more"';
@@ -149,11 +149,13 @@ describe("#689 → #952 一度もつないでいないか", () => {
 describe("#689 通知枠: 協働中は止まっているものと理由を 1 行で", () => {
   const empty = { update: null, intake: { busy: null, result: null, onDismiss: noop }, adjust: null };
 
-  it("協働中: 止まっているもの・理由・停止までロックが続くことを 1 本の帯に、［停止］付きで", () => {
-    const html = renderToStaticMarkup(<NoticeSlot {...empty} collabLock={{ onStop: noop }} />);
+  it("共有中: 止まっているもの・理由・共有を終えるまで続くことを 1 本の帯に、［この資料の共有を終える］付きで（#1012）", () => {
+    const html = renderToStaticMarkup(<NoticeSlot {...empty} collabLock={{ onEnd: noop }} />);
     expect(html).toContain('data-notice="collab"');
     expect(html).toContain(ja.collabPanel.lockedNotice);
-    expect(stopButtons(html)).toBe(1);
+    expect(html).toContain(`>${ja.collabPanel.endSharingButton}</button>`);
+    expect(stopButtons(html)).toBe(0); // すべての AI を止める［停止］は「…」の中
+    expect(renderToStaticMarkup(<NoticeSlot {...empty} collabLock={{}} />)).not.toContain("<button"); // 終えている途中は押せない
     expect((html.match(/role="(status|region)"/g) ?? []).length).toBe(1);
   });
 
@@ -164,7 +166,7 @@ describe("#689 通知枠: 協働中は止まっているものと理由を 1 行
   it("承認待ちと同時でも帯は 1 本（承認待ちが先・協働中の 1 行は「+1」で待つ）", () => {
     expect(noticeSlotPlan({ approval: true, collab: true, adjusting: false, intake: false, update: true }))
       .toEqual({ shown: "approval", hidden: ["collab", "update"] });
-    const html = renderToStaticMarkup(<NoticeSlot {...empty} approval={{ count: 1 }} collabLock={{ onStop: noop }} />);
+    const html = renderToStaticMarkup(<NoticeSlot {...empty} approval={{ count: 1 }} collabLock={{ onEnd: noop }} />);
     expect(html).toContain('data-notice="approval"');
     expect(html).not.toContain(ja.collabPanel.lockedNotice);
     expect(html).toContain(">+1<");
@@ -181,10 +183,10 @@ describe("#689 通知枠: 協働中は止まっているものと理由を 1 行
   // スライドの追加〔便利スライドの生成〕・削除／複製／並べ替え・複数スライドの一括 AI 編集・AI の提案の採用。
   // 開く・原稿入力は新しいタブで使える（その旨も帯で言う。詳細は tests/collab-other-decks-774.test.tsx）。
   it("帯の文言は止まっているものをすべて言う（ja・en）", () => {
-    for (const w of ["追加", "削除", "複製", "並べ替え", "タブ", "テンプレート", "一括", "提案", "停止まで"]) {
+    for (const w of ["追加", "削除", "複製", "並べ替え", "タブ", "テンプレート", "一括", "提案", "共有を終えるまで"]) {
       expect(ja.collabPanel.lockedNotice, w).toContain(w);
     }
-    for (const w of ["adding", "deleting", "duplicating", "reordering", "tab", "templates", "bulk", "suggestions", "until you Stop"]) {
+    for (const w of ["adding", "deleting", "duplicating", "reordering", "tab", "templates", "bulk", "suggestions", "until you stop sharing"]) {
       expect(en.collabPanel.lockedNotice, w).toContain(w);
     }
   });
@@ -212,10 +214,10 @@ describe("#689 裁定 → #823: 呼び名は「接続の設定」、「つなが
 const lists = { changes: [], memos: [], error: null } as unknown as AiHostLists;
 const selected = new Set([0]);
 function Harness() {
-  const c = useCollab({ applyDeck: noop, deck: null, templateData: null, templateName: "", masters: [], getMasterBytes: async () => new Uint8Array() });
+  const c = useCollab({ applyDeck: noop, masters: [], getMasterBytes: async () => new Uint8Array() });
   return (
     <AiHub open onClose={noop} onConnected={noop} collab={c} follow={{ enabled: true, setEnabled: noop }} pendingApprovals={c.approvals?.pending.length ?? 0}
-      hostDocId={undefined} hasDeck activeSlide={0} selected={selected} lists={lists} onJump={noop} inApp={null}>{null}</AiHub>
+      hostDocId={undefined} sharing={noSharing} hasDeck activeSlide={0} selected={selected} lists={lists} onJump={noop} inApp={null}>{null}</AiHub>
   );
 }
 
@@ -248,7 +250,6 @@ describe("#689 要修正 a: 停止・error・起動直後につなぐ窓が開�
     everOpened = false;
     h.tauri = true;
     h.hostGrants = [];
-    h.seed = {};
     h.targets = [];
     h.keychain = new Promise((r) => { release = r; });
   });
@@ -298,9 +299,8 @@ describe("#689 要修正 a: 停止・error・起動直後につなぐ窓が開�
     expect(everOpened).toBe(false);
   });
 
-  it("開いている資料をホストへ渡せなかった → 写しを止める（AI の資料がそのタブに入らない・#1009）", async () => {
+  it("つないでも、AI が呼び始めても、どのタブもホストの資料を勝手に取り込まない（#1009・#1034）", async () => {
     release([stored]);
-    h.seed = { error: "open_project failed" };
     await mount(<Harness />);
     await flush();
     await act(async () => h.chan!.onAiActive());

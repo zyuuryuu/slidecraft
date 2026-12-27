@@ -23,8 +23,8 @@ export interface CloseGuardArgs {
   markSaved: (id: string, mark: SavedMark) => void;
   /** Resolves false when the user backs out of the save dialog. */
   saveDoc: (doc: DocState) => Promise<boolean>;
-  /** Did the AI app already save this shared doc? False when unknown → we ask. */
-  hostSaved: (hostDocId: string) => Promise<boolean>;
+  /** A shared doc with the host's latest content: its tab may be behind what an AI did. Rejects when unknown → we ask. */
+  readShared: (doc: DocState) => Promise<DocState>;
   notify: (message: string) => void;
 }
 
@@ -50,10 +50,12 @@ export function useCloseGuard(args: CloseGuardArgs): CloseGuard {
   /** True = nothing left to lose in these docs. */
   const settle = useCallback(async (ids: string[]): Promise<boolean> => {
     for (const id of ids) {
-      const { docs, hostSaved, saveDoc, markSaved, notify } = latest.current;
-      const doc = docs.find((d) => d.id === id);
-      if (!doc || !isUnsaved(doc)) continue;
-      if (doc.hostDocId && (await hostSaved(doc.hostDocId).catch(() => false))) continue;
+      const { docs, readShared, saveDoc, markSaved, notify } = latest.current;
+      const tab = docs.find((d) => d.id === id);
+      if (!tab) continue;
+      const now = () => (tab.hostDocId ? readShared(tab).catch((): DocState => ({ ...tab, saved: null })) : Promise.resolve(tab));
+      const doc = await now();
+      if (!isUnsaved(doc)) continue;
       const a = await new Promise<CloseAnswer>((resolve) => {
         resolveRef.current = resolve;
         setAsk({ title: doc.title, slideCount: doc.history.present?.slides.length ?? 0 });
@@ -61,8 +63,9 @@ export function useCloseGuard(args: CloseGuardArgs): CloseGuard {
       if (a === "cancel") return false;
       if (a === "discard") continue;
       try {
-        if (!(await saveDoc(doc))) return false;
-        markSaved(id, { deck: doc.history.present, templateData: doc.templateData });
+        const last = await now(); // an AI may have gone on while the question was on screen
+        if (!(await saveDoc(last))) return false;
+        markSaved(id, { deck: last.history.present, templateData: last.templateData });
       } catch (e) {
         notify(i18n.t("closeGuard.saveFailed", { error: e instanceof Error ? e.message : String(e) }));
         return false;

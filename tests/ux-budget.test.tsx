@@ -252,7 +252,7 @@ describe("UX 予算（ADR-0039）", () => {
       const html = renderToStaticMarkup(
         <NoticeSlot
           approval={approval}
-          collabLock={collab ? { onStop: noop } : null}
+          collabLock={collab ? { onEnd: noop } : null}
           update={update ? { latestVersion: "9.9.9", onDismiss: noop } : null}
           intake={{ busy: null, result: intake ? result : null, onDismiss: noop }}
           adjust={adjusting ? { session, busy: false, onPreview: noop, onApply: noop, onCancel: noop } : null}
@@ -325,12 +325,13 @@ describe("UX 予算（ADR-0039）", () => {
       const collab = {
         available: true, status: "connected", aiActive: connected, grantsRead: true, start: noop, stop: noop, revoke: noop,
         grants: connected ? [{ key: "k", name: "Claude Code", version: "1", fingerprint: "f", kind: "adapter" }] : [],
+        approvals: { sharing: { documents: [{ docId: "d", reserved: 0, permissions: [{ id: "p", app: "k", name: "Claude Code", version: "1", docId: "d", issuedAt: 0, lastUsedAt: 0 }] }], requests: [] } },
       } as unknown as ReturnType<typeof useCollab>;
       const change = { changeId: "c", batchId: "b", tool: "x", kind: "edit", at: "2026-12-25T00:00:00Z", slides: [{ index: 0, title: "a" }], status: "applied", canRevert: true };
       const lists = { changes: changed ? [change] : [], memos: [], error: null } as unknown as AiHostLists;
       return withMounted(
         <AiHub open onClose={noop} onConnected={noop} collab={collab} follow={{ enabled: true, setEnabled: noop }} pendingApprovals={0} hostDocId={connected ? "d" : undefined}
-          hasDeck activeSlide={0} selected={new Set([0])} lists={lists} onJump={noop} inApp={null}>{null}</AiHub>,
+          sharing={{ activeId: "t", canShare: true, share: async () => undefined, titleOf: () => "" }} hasDeck activeSlide={0} selected={new Set([0])} lists={lists} onJump={noop} inApp={null}>{null}</AiHub>,
         (body) => ({
           face: body.querySelector("[data-face]")?.getAttribute("data-face"),
           pressable: [...body.querySelectorAll<HTMLElement>("[data-face] :is(button, input, select, textarea, a[href])")]

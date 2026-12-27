@@ -23,7 +23,7 @@ import type { AugmentOptions } from "../engine/layout-augment-plan";
 import { applyTemplateBytes, applyTemplateBytesWithRepair, applyTemplateBytesAsFaithfulRemake, applyTemplateBytesAsAugmented, applyTemplateBytesAsAdjusted } from "./apply-template";
 import type { TemplateAdjustRecipe } from "../engine/template-adjust";
 import type { RepairPlan } from "../engine/template-repair";
-import type { SlideIR, ImageRect } from "../engine/slide-schema";
+import type { DeckIR, SlideIR, ImageRect } from "../engine/slide-schema";
 import { pickBinaryFile } from "../ipc/commands";
 import { BUILTIN_MASTER } from "./useMasterRegistry";
 import { useDeckRevise } from "./useDeckRevise";
@@ -72,7 +72,7 @@ export function useDeckController() {
     parseError, setParseError, activeSlide, setActiveSlide, selected, setSelected,
     gotoLine, setGotoLine, subMode, setSubMode, filePath, setFilePath,
     initSnapshot, setInitSnapshot,
-    docs, activeId, createDoc, openDoc, switchDoc, closeDoc, linkHostDoc, markSaved, setHostDocTemplate,
+    docs, activeId, createDoc, openDoc, switchDoc, closeDoc, linkHostDoc, markSaved, setHostDocTemplate, setHostDeck, openHostDoc, releaseHostDoc,
   } = useDocumentStore({ mdText: "", templateName: BUILTIN_MASTER.name, subMode: "edit", selected: new Set([0]), title: i18n.t("controller.untitledDoc") });
 
   // A NON-blocking advisory about the last applied AI edit (structure restored / numbers changed /
@@ -323,7 +323,8 @@ export function useDeckController() {
   // PER-INDEX buffer (NOT a single slot): editing slide A then slide B within the debounce window
   // must send BOTH — a single slot would drop A, silently diverging the host from the local deck.
   const pendingSend = useRef<Map<number, SlideIR>>(new Map());
-  const flushHostSend = useCallback(async () => {
+  const inFlightSend = useRef<Promise<unknown>>(Promise.resolve());
+  const sendPending = useCallback(async () => {
     if (hostSendTimer.current) {
       clearTimeout(hostSendTimer.current);
       hostSendTimer.current = null;
@@ -344,6 +345,20 @@ export function useDeckController() {
       if (!r.ok) bridge.notify(r.message ?? i18n.t("controller.slideEditSendFailed"));
     }
   }, [catalog, templateData]);
+  const flushHostSend = useCallback(() => (inFlightSend.current = Promise.all([inFlightSend.current, sendPending()])), [sendPending]);
+  /** #1012: every edit typed so far has reached the host (before the document is taken back from it). */
+  const flushHostEdits = useCallback(async () => void (await flushHostSend()), [flushHostSend]);
+  /** #1012: what is typed while the host hands the document back stays: put it on the returned deck instead of sending it. */
+  const mergeUnsentEdits = useCallback((d: DeckIR): DeckIR => {
+    const unsent = pendingSend.current;
+    pendingSend.current = new Map();
+    return unsent.size ? { ...d, slides: d.slides.map((s, i) => unsent.get(i) ?? s) } : d;
+  }, []);
+  // Leaving a tab sends its buffered edits first, with that tab's own bridge and template (cleanups run before the effects
+  // that point the refs at the new tab) — or they would land in whichever document is in front when the timer fires.
+  const flushRef = useRef(flushHostEdits);
+  useEffect(() => () => void flushRef.current(), [activeId]);
+  useEffect(() => { flushRef.current = flushHostEdits; }, [flushHostEdits]);
   const scheduleHostSend = useCallback(
     (index: number, slide: SlideIR, immediate: boolean) => {
       pendingSend.current.set(index, slide); // accumulate per index — no cross-slide edit is dropped
@@ -642,7 +657,7 @@ export function useDeckController() {
     handleGenerateToc, handleRegenerateStaticToc,
     currentSlide, currentLayoutName, currentLayout, layoutSuggestions, handleCursorLine, handleSlideClick,
     catalog, setDeck, // exposed for the App-level refine loop (useDeckRefine)
-    docs, activeId, createDoc, openDoc, switchDoc, closeDoc, linkHostDoc, markSaved, setHostDocTemplate, // multi-document collection (tabs, P0.2)
+    docs, activeId, createDoc, openDoc, switchDoc, closeDoc, linkHostDoc, markSaved, setHostDocTemplate, setHostDeck, openHostDoc, releaseHostDoc, flushHostEdits, mergeUnsentEdits, // multi-document collection (tabs, P0.2)
     editLockedRef, // App syncs this from collab.status to drive observe-only locking
     collabRef, // App injects the P2.5 collaboration bridge here when connected
   };
