@@ -104,3 +104,22 @@ it("#1002 アイコンだけのブロックは、アイコンと色の欄が出�
   expect(md()).toBe(before.replace('name="layers"', 'name="zap" style="color:var(--accent2)"'));
   expect(changes).toBe(2);
 });
+it("#1002 カードを足す・動かす・消す・1 行の数を変える。元に戻すと Markdown も元どおり", async () => {
+  const GRID = BLOCK.replace("display:flex", "display:grid; grid-template-columns:repeat(2, 1fr)");
+  const before = await open(`# T\n\n${GRID}`);
+  const heads = () => [...document.querySelectorAll<HTMLTextAreaElement>(`[data-notation="layoutBlock"] textarea[aria-label="${ja.slideForm.layoutBlock.heading}"]`)].map((a) => a.value);
+  const button = (name: string) => [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.title === name || b.textContent === name)!;
+  const press = (name: string) => act(async () => button(name).click());
+  expect(document.querySelector<HTMLButtonElement>('[data-notation="layoutBlock"] button[title^="2 枚より"]')!.disabled).toBe(true);
+  await press("＋ カードを足す");
+  expect(heads()).toEqual(["速い", "安い", "見出し"]);
+  await type(areas(0)[5], "新しい");
+  await press("カード 3を前へ");
+  expect(heads()).toEqual(["速い", "新しい", "安い"]);
+  const select = [...document.querySelectorAll<HTMLSelectElement>('[data-notation="layoutBlock"] select')].pop()!;
+  expect(select.value).toBe("3");
+  await press("カード 2を削除");
+  expect(md()).toBe(before);
+  await act(async () => { select.value = "1"; select.dispatchEvent(new Event("change", { bubbles: true })); });
+  expect(md()).toBe(before.replace("repeat(2, 1fr)", "repeat(1, 1fr)"));
+});
