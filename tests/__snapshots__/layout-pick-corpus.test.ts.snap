@@ -96,6 +96,22 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
 }
 `;
 
+exports[`#589 corpus: マガジン以外の全マスターで自動レイアウト選択と分割枚数が不変 > Twin_Bunka93897601_TemplateOnly.pptx 1`] = `
+{
+  "closing": "2 字字コンテンツ ×1",
+  "columns": "2 字字コンテンツ ×1",
+  "diagram": "2 字字コンテンツ ×1",
+  "fiveBullets": "2 字字コンテンツ ×1",
+  "image": "2 字字コンテンツ ×1",
+  "oneBullet": "2 字字コンテンツ ×1",
+  "paragraph": "2 字字コンテンツ ×1",
+  "section": "セクション見出し ×1",
+  "table": "2 字字コンテンツ ×1",
+  "twelveBullets": "2 字字コンテンツ ×1",
+  "twoBullets": "2 字字コンテンツ ×1",
+}
+`;
+
 exports[`#589 corpus: マガジン以外の全マスターで自動レイアウト選択と分割枚数が不変 > lrk-slides-velis_CC0.pptx 1`] = `
 {
   "closing": "Title and Content ×1",
