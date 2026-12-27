@@ -1,25 +1,30 @@
 /**
- * LayoutBlockSection.tsx — the slide form's ```layout blocks (cards etc.): the text of each card (#993). A block
- * the parser cannot fully read, or one without text, stays a line that leads to its Markdown.
+ * LayoutBlockSection.tsx — the slide form's ```layout blocks (cards etc.): the text of each card (#993)
+ * its icons and colours, and the cards themselves (#1002). A block the parser cannot fully read stays a line that leads to its Markdown.
  */
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { FigureBlock } from "../../engine/slide-schema";
 import { updateFigure } from "../../engine/slide-figure-edit";
 import { layoutTextFields, setLayoutText, type LayoutTextField } from "../../engine/layout-block-text";
+import { addLayoutCard, deleteLayoutCard, layoutCards, MAX_COLUMNS, MIN_CARDS, moveLayoutCard, setLayoutColumns } from "../../engine/layout-block-cards";
+import { layoutLooks, type LayoutLook } from "../../engine/layout-block-look";
 import { isImeKey } from "../ime";
 import FigureGuides from "./FigureGuides";
 import { figuresOf } from "./figure-summary";
+import { ADD_BTN, ItemButtons } from "./ItemList";
+import { FORM_INPUT } from "./form-styles";
+import LayoutLooks from "./LayoutLooks";
 import type { SectionProps } from "./section";
 
 type CodeBlock = Extract<FigureBlock, { kind: "code" }>;
-type Props = Pick<SectionProps, "slide" | "onChange" | "onEditMarkdown">;
+type Props = Pick<SectionProps, "slide" | "context" | "onChange" | "onEditMarkdown">;
 
-export default function LayoutBlockSection({ slide, onChange, onEditMarkdown }: SectionProps) {
+export default function LayoutBlockSection({ slide, context, onChange, onEditMarkdown }: SectionProps) {
   return (
     <>
       {figuresOf(slide, "layoutBlock").map(({ figure, block }) => block.kind === "code" && (
-        <LayoutTexts key={figure} slide={slide} figure={figure} block={block} onChange={onChange} onEditMarkdown={onEditMarkdown} />
+        <LayoutCards key={figure} slide={slide} context={context} figure={figure} block={block} onChange={onChange} onEditMarkdown={onEditMarkdown} />
       ))}
     </>
   );
@@ -36,18 +41,26 @@ function runsBy<T>(items: readonly T[], key: (x: T) => unknown): T[][] {
   return out;
 }
 
-function LayoutTexts({ slide, figure, block, onChange, onEditMarkdown }: Props & { figure: number; block: CodeBlock }) {
+/** One control of the block: a stretch of text, or something whose look can be picked. */
+type Item = { start: number; card?: number; text?: LayoutTextField; look?: LayoutLook };
+
+function LayoutCards({ slide, context, figure, block, onChange, onEditMarkdown }: Props & { figure: number; block: CodeBlock }) {
   const { t } = useTranslation();
   // The fields as last typed; read again only when the source changed from outside (undo, the AI).
   const [typed, setTyped] = useState(() => ({ src: block.content, fields: layoutTextFields(block.content) }));
   const fields = typed.src === block.content ? typed.fields : layoutTextFields(block.content);
-  if (!fields?.length) return <FigureGuides figures={[{ figure, block }]} onEditMarkdown={onEditMarkdown} />;
+  const looks = layoutLooks(block.content) ?? [];
+  if (!fields || fields.length + looks.length === 0) return <FigureGuides figures={[{ figure, block }]} onEditMarkdown={onEditMarkdown} />;
 
+  const setSource = (content: string | null) => { if (content !== null && content !== block.content) onChange(updateFigure(slide, figure, { ...block, content })); };
+  const { count = 0, deletable = [], columns } = layoutCards(block.content) ?? {};
+  const items: Item[] = [...looks.map((look) => ({ start: look.start, card: look.card, look })), ...fields.map((text) => ({ start: text.start, card: text.card, text }))]
+    .sort((a, b) => a.start - b.start);
   const write = (f: LayoutTextField, text: string) => {
     const next = setLayoutText(block.content, fields, fields.indexOf(f), text);
     if (!next) return;
     setTyped(next);
-    if (next.src !== block.content) onChange(updateFigure(slide, figure, { ...block, content: next.src }));
+    setSource(next.src);
   };
   const texts = (group: LayoutTextField[]) => runsBy(group, (f) => f.element).map((parts) => {
     const heading = parts[0].tag !== "p";
@@ -83,14 +96,47 @@ function LayoutTexts({ slide, figure, block, onChange, onEditMarkdown }: Props &
           {t("slideForm.guide.edit")}
         </button>
       </div>
-      {runsBy(fields, (f) => f.card).map((group) => group[0].card === undefined
-        ? <div key={`e${group[0].element}`} className="flex flex-col gap-1.5">{texts(group)}</div>
-        : (
-          <div key={`c${group[0].card}`} className="p-2.5 rounded-lg border border-edge bg-panel flex flex-col gap-1.5">
-            <div className="text-xs font-semibold text-fg">{t("slideForm.layoutBlock.card", { n: group[0].card })}</div>
-            {texts(group)}
-          </div>
-        ))}
+      {runsBy(items, (x) => x.card).map((group) => {
+        const parts = (
+          <>
+            <LayoutLooks src={block.content} looks={group.flatMap((x) => x.look ?? [])} themeColors={context?.themeColors} onSource={setSource} />
+            {texts(group.flatMap((x) => x.text ?? []))}
+          </>
+        );
+        return group[0].card === undefined
+          ? <div key={`e${group[0].start}`} className="flex flex-col gap-1.5">{parts}</div>
+          : (
+            <div key={`c${group[0].card}`} className="p-2.5 rounded-lg border border-edge bg-panel flex flex-col gap-1.5">
+              <div className="flex items-center gap-1 text-xs font-semibold text-fg">
+                <span className="flex-1">{t("slideForm.layoutBlock.card", { n: group[0].card })}</span>
+                <ItemButtons
+                  n={group[0].card}
+                  count={count}
+                  label={t("slideForm.layoutBlock.card", { n: group[0].card })}
+                  blocked={!deletable[group[0].card - 1] ? t("slideForm.layoutBlock.minCards", { n: MIN_CARDS }) : undefined}
+                  onMove={(n, by) => setSource(moveLayoutCard(block.content, n, by))}
+                  onDelete={(n) => setSource(deleteLayoutCard(block.content, n))}
+                />
+              </div>
+              {parts}
+            </div>
+          );
+      })}
+      {count > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg2">
+          <button type="button" className={ADD_BTN} onClick={() => setSource(addLayoutCard(block.content, { heading: t("slideForm.layoutBlock.heading"), body: t("slideForm.layoutBlock.body") }))}>
+            {t("slideForm.group.add.card")}
+          </button>
+          {columns !== undefined && (
+            <label className="flex items-center gap-1.5">
+              {t("slideForm.layoutBlock.columns")}
+              <select value={columns} onChange={(e) => setSource(setLayoutColumns(block.content, Number(e.target.value)))} className={FORM_INPUT}>
+                {Array.from({ length: Math.max(MAX_COLUMNS, columns) }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
+              </select>
+            </label>
+          )}
+        </div>
+      )}
     </div>
   );
 }

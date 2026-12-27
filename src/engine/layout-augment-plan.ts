@@ -97,9 +97,16 @@ export function selectAugmentBase(
 ): { layout: LayoutInfo; body: PlaceholderInfo } | { reason: string } {
   const cands: Array<{ layout: LayoutInfo; body: PlaceholderInfo; order: number }> = [];
   let sawTitleBody = false;
+  let sawUntypedTitle = false;
   layouts.forEach((layout, order) => {
     const e = catalog[order];
     if (!e || e.role !== "content" || !e.hasTitle || e.bodyCount !== 1) return;
+    // #1046: a RECOVERED title (nothing marks the box as one; ADR-0025) is a title only by its place and size next to
+    // THIS body. Split the body (KPI figures larger than the title…) and it is not, so the check after adding fails.
+    if (layout.placeholders.some((p) => p.resolvedRole === "title")) {
+      sawUntypedTitle = true;
+      return;
+    }
     sawTitleBody = true;
     if (layout.placeholders.some((p) => ["picture", "chart", "table"].includes(placeholderRole(p)))) return;
     const body = layout.placeholders.find(isContentBody);
@@ -113,6 +120,8 @@ export function selectAugmentBase(
     return {
       reason: sawTitleBody
         ? "タイトルと本文 1 枠のレイアウトはありますが、本文枠が小さい（面積 35% 未満または幅 60% 未満）か、画像・グラフ・表の枠があるため、元にできません。"
+        : sawUntypedTitle
+        ? "タイトルと本文 1 枠のレイアウトはありますが、タイトルの枠に題名の印が無いため、元にするレイアウトを決められません。"
         : "タイトル枠と本文 1 枠を持つレイアウトが無いため、元にするレイアウトを決められません。",
     };
   cands.sort((a, b) => decorCount(a.layout) - decorCount(b.layout) || a.order - b.order);
