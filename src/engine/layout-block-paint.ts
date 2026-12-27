@@ -71,6 +71,10 @@ function resolveColor(c: ColorRef | undefined, colors: Record<string, string>, i
   return applyLum(hex(v), spec.lumMod, spec.lumOff);
 }
 
+/** The hex a colour reference is drawn in (the slide form's swatches, #1002). */
+export const layoutColorHex = (c: ColorRef, themeColors?: Record<string, string>): string =>
+  resolveColor(c, { ...FALLBACK_THEME, ...themeColors }, [], TX1);
+
 /** The colour a draw call gets: the rendered hex, or — exporting — the theme reference's placeholder. */
 function paintColor(c: ColorRef | undefined, colors: Record<string, string>, fallback: ColorRef, refs?: SchemeRefs): string {
   const ref = c ?? fallback;

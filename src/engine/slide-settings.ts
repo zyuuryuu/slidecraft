@@ -24,6 +24,8 @@ export interface SlideContext {
   totalSlides: number;
   catalog?: LayoutCatalog;
   layouts?: readonly LayoutInfo[];
+  /** TemplateData.themeColors, for the colours a section offers. */
+  themeColors?: Record<string, string>;
 }
 
 export type ArrangeBlock = ArrangeSkip | { code: "group" };
