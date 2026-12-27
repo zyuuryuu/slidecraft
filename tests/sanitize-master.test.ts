@@ -82,7 +82,7 @@ describe("sanitizeName — catalog の名前分類と一致（#817）", () => {
     "Statement", "ステートメント", "Quote", "Testimonials", "引用", "お客様の声",
     "Title and Content", "Body Text", "Bullets", "Text Only",
     "Title Slide", "Cover", "Opening", "Intro", "Header", "表紙", "タイトル", "扉絵",
-    "AcmeCorp 引用_white", "06_まとめ_CX", "Blank",
+    "タイトルとコンテンツ", "タイトル付きの図", "縦書きタイトルと縦書きテキスト", "タイトルのみ", "AcmeCorp 引用_white", "06_まとめ_CX", "Blank",
   ];
   it.each(LAYOUT_NAMES)("レイアウト名 %s の nameKeywordRole が変わらない", (n) => {
     expect(nameKeywordRole(sanitizeName(n)), sanitizeName(n)).toBe(nameKeywordRole(n));

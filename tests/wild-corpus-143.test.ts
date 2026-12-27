@@ -12,9 +12,10 @@ import { join, resolve } from "path";
 import JSZip from "jszip";
 import { placeEntry, readLedger, WILD_DIR, type WildEntry } from "../scripts/fetch-wild-corpus";
 import { sanitizeMasterBytes, sanitizeName } from "../scripts/sanitize-master";
-import { loadTemplate } from "../src/engine/template-loader";
+import { autoSelectLayout, loadTemplate } from "../src/engine/template-loader";
 import { assessTemplateHealth, buildCatalog } from "../src/engine/template-catalog";
 import { detectPathologies } from "../src/engine/master-pathology";
+import { parseMd } from "../src/engine/md-parser";
 
 const fx = (n: string) => resolve(__dirname, "fixtures/templates", n);
 const ledger = readLedger();
@@ -104,7 +105,7 @@ describe("構造双子に中身が残らない（公開資料はスライドや�
   });
 
   it("名前の中の改行（実体参照）は崩さない", () => {
-    expect(sanitizeName("タイトルと&#xA;縦書き")).toMatch(/^タイトル字&#xA;/);
+    expect(sanitizeName("タイトルと&#xA;縦書き")).toMatch(/^タイトルと&#xA;/);
   });
 });
 
@@ -116,6 +117,13 @@ describe("文化庁の教材スライドの双子（出典は scripts/wild-corpu
     expect(tpl.layouts).toHaveLength(14);
     expect(detectPathologies(tpl, twin).counts).toEqual({ "figure-as-body": 4 });
     expect(assessTemplateHealth(buildCatalog(tpl)).status).not.toBe("rejected");
+  });
+
+  it("箇条書きは、2 段でなく本文 1 つのレイアウトに入る（#1046）", async () => {
+    const catalog = buildCatalog(await loadTemplate(readFileSync(fx(twin))));
+    const deck = parseMd("# 表紙\n\n---\n\n# 本文\n\n- 一つ目\n- 二つ目\n\n---\n\n# まとめ\n\n- 次の一歩");
+    const bodies = deck.slides.map((s, i) => catalog.find((l) => l.name === autoSelectLayout(s, i, deck.slides.length, catalog))!.bodyCount);
+    expect(bodies).toEqual([0, 1, 1]);
   });
 
   for (const e of ledger.filter((x) => x.twin)) {

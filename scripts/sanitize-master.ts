@@ -19,13 +19,13 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import JSZip from "jszip";
-import { BUILTIN_ROLE_DESCR_PREFIX, layoutRole, NAME_KEYWORDS, PH_NAME_ROLE } from "../src/engine/template-catalog";
+import { BUILTIN_ROLE_DESCR_PREFIX, layoutRole, NAME_KEYWORDS, PH_NAME_ROLE, TITLED_NAME_RE } from "../src/engine/template-catalog";
 
 // name 由来のロール信号。catalog の分類表（レイアウト名 NAME_KEYWORDS〔CLOSING_RE を含む〕・
 // プレースホルダ名 PH_NAME_ROLE）をそのまま参照する — 手書きの複製は catalog への語の追加
 // （#593 の statement/quote 等）に追随できず双子が非忠実になった（#817, R8）。
 // 一致は tests/sanitize-master.test.ts の「catalog の名前分類と一致」が CI で検証する。
-const KEYWORD_RES: RegExp[] = [...NAME_KEYWORDS, ...PH_NAME_ROLE].map(([re]) => re);
+const KEYWORD_RES: RegExp[] = [...[...NAME_KEYWORDS, ...PH_NAME_ROLE].map(([re]) => re), TITLED_NAME_RE];
 
 /** name をロール分類キーワード＋ドット family＋数字/区切りだけ残して仮名化。 */
 export function sanitizeName(name: string): string {
