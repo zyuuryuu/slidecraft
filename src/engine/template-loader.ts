@@ -24,6 +24,7 @@ import { buildRelMap, resolveBlipFillSrc, gradFillCss, backgroundImageSrc, backg
 import { readStyleDensity, type StyleDensity } from "./style-meta";
 import { type Xf, IDENTITY_XF, parseGroupXf, composeXf, transformRect, topLevelBlocks, groupChildren, arcToSvg, propBlock } from "./ooxml-geom";
 import { layoutPinHonored } from "./layout-pin";
+import { readLayoutName } from "./layout-name";
 import { slideRoleRegions, CANONICAL_FALLBACK, pickRoleLayout, tableForPick, roleCountMismatch } from "./slide-role-regions";
 import { slideArrange } from "./figure-placement";
 
@@ -761,7 +762,7 @@ export async function loadTemplate(
 
     const xml = await readCappedString(file, ZIP_LIMITS.xmlEntry);
     const nameMatch = xml.match(/name="([^"]+)"/);
-    const name = nameMatch ? nameMatch[1] : `Layout${i}`;
+    const name = nameMatch ? readLayoutName(nameMatch[1]) : `Layout${i}`; // #1047
     const placeholders = extractPlaceholders(xml, masterTitleStyle, masterBodyStyle, themeColors, masterGeom);
     if (!ownTemplate) for (const p of placeholders) if (p.style.levelSpacing) p.style.levelSpacing = withoutLineSpacing(p.style.levelSpacing);
     if (ownTemplate) for (const p of placeholders) if (/<a:bodyPr\b[^>]*\banchor="b"/.test(p.shapeXml)) p.anchorBottom = true;
