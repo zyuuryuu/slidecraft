@@ -29,7 +29,8 @@ import { createSession } from "./session";
 import { buildServer } from "./server";
 import { DocRegistry, MemTemplateStore, deckChangedPayload, type DocEntry, type HostContext } from "./host-core";
 import { HostSharing } from "./host-sharing";
-import { realEntryOf } from "./permitted-registry";
+import { permissionOf, realEntryOf } from "./entry-mask";
+import { noteCommitted } from "./slide-views";
 import { FocusStore, frontDocOf } from "./host-focus";
 import { AiConnections } from "./host-connections";
 import { createGuiLeg, createModernLeg } from "./host-modern";
@@ -174,10 +175,11 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
     changes,
     onMutated: (e, tool, opId, changedIndices) => {
       const entry = realEntryOf(e);
+      noteCommitted(e, tool); // #1019: whose change it is, and what its maker knows now
       memos.sync(entry.docId, entry.session.deck?.slides ?? [], changedIndices); // #862: keep memos on their slides
       // D4: the pre-change deck is the top of the undo past (commitMutation just pushed it). undo/redo are no new change
       // (their "before" is not past.at(-1)); a human undo still splits the AI's batch.
-      if (tool !== "undo" && tool !== "redo") changes.record(entry.docId, aiClient ? "ai" : "gui", tool, entry.history.past.at(-1) ?? null, entry.session.deck, changedIndices);
+      if (tool !== "undo" && tool !== "redo") changes.record(entry.docId, aiClient ? "ai" : "gui", tool, entry.history.past.at(-1) ?? null, entry.session.deck, changedIndices, undefined, permissionOf(e));
       else if (!aiClient) changes.record(entry.docId, "gui", tool, null, null, undefined);
       broadcastGui("deckChanged", deckChangedPayload(entry, opId, aiClient ? "ai" : "gui", changedIndices));
     },

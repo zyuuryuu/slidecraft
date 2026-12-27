@@ -7,16 +7,8 @@
 import { DocRegistry, type DocEntry, type DocListing } from "./host-core";
 import type { Session } from "./session";
 import { notShared, type Action, type Caller, type DocAccess } from "./doc-access";
-
-const REAL = new WeakMap<DocEntry, DocEntry>();
-/** The host's own entry behind a masked one (itself when it is not masked) — for the GUI's events, memos, changes, metrics. */
-export const realEntryOf = (entry: DocEntry): DocEntry => REAL.get(entry) ?? entry;
-
-function mask(entry: DocEntry, handle: string): DocEntry {
-  const view = new Proxy(entry, { get: (t, k) => (k === "docId" ? handle : Reflect.get(t, k)), set: (t, k, v) => Reflect.set(t, k, v) });
-  REAL.set(view, entry);
-  return view;
-}
+import { mask, realEntryOf } from "./entry-mask";
+import { noteShown } from "./slide-views";
 
 export class PermittedRegistry extends DocRegistry {
   private readonly real: DocRegistry;
@@ -36,8 +28,14 @@ export class PermittedRegistry extends DocRegistry {
   }
   /** The entry of a document the human just handed over (share code / [許可]), under a fresh handle. */
   given(docId: string): DocEntry {
-    const entry = this.real.get(docId);
-    return mask(entry, this.access.grant(docId, this.who()));
+    this.real.get(docId); // never-silent: gone meanwhile → no permission is made
+    return this.first(this.access.grant(docId, this.who()));
+  }
+  /** The entry behind a handle just issued: the conversation starts from the deck as it is now (slide-views.ts). */
+  first(handle: string): DocEntry {
+    const entry = this.get(handle);
+    noteShown(entry, "all");
+    return entry;
   }
   override has(handle: string): boolean {
     try {
@@ -78,6 +76,6 @@ export class PermittedRegistry extends DocRegistry {
   private lookup(handle: string, action: Action): DocEntry {
     const p = this.access.authorize(handle, this.who(), action);
     if (!this.real.has(p.docId)) throw notShared();
-    return mask(this.real.get(p.docId), handle);
+    return mask(this.real.get(p.docId), handle, p);
   }
 }

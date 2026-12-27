@@ -8,6 +8,7 @@ import i18n from "../i18n";
 import { useCollab, type UseCollabArgs } from "./useCollab";
 import { useCollabTabs } from "./useCollabTabs";
 import { useCollabSharing } from "./useCollabSharing";
+import { usersOf, type TabMark } from "./collab-tab-lock";
 import { useCloseGuard } from "./useCloseGuard";
 import { saveDocument } from "./save-document";
 import { released, type DocState } from "./useDocumentStore";
@@ -23,12 +24,12 @@ export function useCollabDocs({ controller: c, notify, ...rest }: Pick<UseCollab
   const front = c.docs.find((d) => d.id === c.activeId)?.hostDocId;
   const collab = useCollab({
     ...rest,
-    applyDeck: (d, isInitial, docId) => c.setHostDeck(docId, d, isInitial ? "silent" : "commit"),
+    applyDeck: (d, isInitial, docId) => c.setHostDeck(docId, d && docId === front ? c.mergeUnsentEdits(d) : d, isInitial ? "silent" : "commit"),
     applyHostTemplate: c.setHostDocTemplate, // #616: an AI template swap reaches the tab showing that doc
     onNewHostDoc: (docId, title, content) => c.openHostDoc(docId, title || i18n.t("controller.untitledDoc"), content),
     flushEdits: c.flushHostEdits,
     onHostDocEnded: (docId, content, unused) => {
-      c.releaseHostDoc(docId, content && docId === front ? { ...content, deck: c.mergeUnsentEdits(content.deck) } : content);
+      c.releaseHostDoc(docId, content && docId === front ? { ...content, deck: c.mergeUnsentEdits(content.deck, true) } : content);
       if (unused && docId === front) notify(i18n.t("collab.sharingEndedUnused"));
     },
   });
@@ -49,5 +50,11 @@ export function useCollabDocs({ controller: c, notify, ...rest }: Pick<UseCollab
     () => (front ? { sendSlideMarkdown: (index: number, md: string) => sendSlideMarkdown(index, md, front), serverUndo, serverRedo, notify } : null),
     [front, sendSlideMarkdown, serverUndo, serverRedo, notify],
   );
-  return { collab, tabs, sharing, bridge, closeGuard };
+  // #1011: which AI may use the document of a tab, and whether it changed since the tab was last in front.
+  const { approvals, unseen } = collab;
+  const marks = useMemo(
+    () => new Map((approvals?.sharing?.documents ?? []).map((d): [string, TabMark] => [d.docId, { users: usersOf(d.permissions), unseen: unseen.includes(d.docId) }])),
+    [approvals, unseen],
+  );
+  return { collab, tabs, sharing, bridge, marks, closeGuard };
 }

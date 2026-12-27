@@ -41,7 +41,8 @@ import { registerApprovalTools } from "./approval-tools";
 import { registerFocusTools } from "./focus-tools";
 import { registerDocTools } from "./doc-tools";
 import { registerSharingTools } from "./sharing-tools";
-import { realEntryOf } from "./permitted-registry";
+import { realEntryOf } from "./entry-mask";
+import { noteShown, refuseStep, refuseUnseen, type Slides } from "./slide-views";
 import { registerPrompts } from "./prompts";
 // The ONE result envelope (tool-result.ts): ok / fail (GuardError → {ok:false,code}; else isError) / run.
 import { type ToolResult, ok, fail, run } from "./tool-result";
@@ -99,7 +100,12 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
     noteDoc(realEntryOf(entry).docId); // the log never gets a handle
     return entry;
   };
-  const sessionOf = (extra: unknown, docId?: string): Session => entryOf(extra, docId).session;
+  // `shown`: the slides whose text this read hands out (#1019 — what the conversation knows, slide-views.ts).
+  const sessionOf = (extra: unknown, docId?: string, shown?: Slides): Session => {
+    const entry = entryOf(extra, docId);
+    if (shown !== undefined) noteShown(entry, shown);
+    return entry.session;
+  };
 
   // A deck MUTATION always commits through commitMutation (per-doc undo history + forward-only
   // rev) — there is no second, direct-Session mutate path (ADR-0033 D1). A {ok:false} reject never
@@ -109,7 +115,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
     docId: string | undefined,
     tool: string,
     fn: (s: Session) => unknown | Promise<unknown>,
-    cc?: { opId?: string; expectedRev?: number; index?: number }, // index: the tool's slide arg → changedIndices (#407)
+    cc?: { opId?: string; expectedRev?: number; index?: number; target?: Slides }, // index: the slide arg → changedIndices (#407); target (default = index): what it aims at (#1019)
   ): Promise<ToolResult> => {
     try {
       const entry = entryOf(extra, docId, true);
@@ -119,7 +125,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
       if (cc?.expectedRev !== undefined && cc.expectedRev !== entry.rev) {
         return ok({ ok: false as const, stale: true as const, expectedRev: cc.expectedRev, currentRev: entry.rev, docId: entry.docId });
       }
-      const { result, changed, rev } = await commitMutation(entry, fn);
+      const { result, changed, rev } = await commitMutation(entry, (s) => refuseUnseen(entry, cc?.target ?? cc?.index) ?? fn(s));
       if (changed) host.registry.assertOpen(entry); // #1012: the human ended sharing while the edit ran
       const changedIndices = changed ? changedIndicesOf(tool, cc?.index, result) : undefined;
       noteChange("edit", changed, changedIndices); // #512: 増分性（D5-3）は GUI 追随と同じ写像から
@@ -197,14 +203,14 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   );
 
   // ── reads ──
-  tool("get_deck", { description: "現在の deck（DeckIR JSON）。resource `deck://current` のミラー", inputSchema: doc }, (a, extra) => run(() => S.getDeck(sessionOf(extra, a.docId))));
-  tool("get_deck_markdown", { description: "deck 全体を round-trip 可能な Markdown で。`deck://markdown` のミラー", inputSchema: doc }, (a, extra) => run(() => S.getDeckMarkdown(sessionOf(extra, a.docId))));
-  tool("get_slide_markdown", { description: "1スライドの Markdown（auto レイアウト解決済み）", inputSchema: { ...index, ...doc } }, (a, extra) => run(() => S.getSlideMarkdown(sessionOf(extra, a.docId), a.index)));
-  tool("get_slide", { description: "1スライドの構造化 read＝編集計画（capacity・predictedSplit・issues・markdown 等。項目は bootstrap）", inputSchema: { ...index, ...doc } }, (a, extra) => run(() => R.getSlide(sessionOf(extra, a.docId), a.index)));
+  tool("get_deck", { description: "現在の deck（DeckIR JSON）。resource `deck://current` のミラー", inputSchema: doc }, (a, extra) => run(() => S.getDeck(sessionOf(extra, a.docId, "all"))));
+  tool("get_deck_markdown", { description: "deck 全体を round-trip 可能な Markdown で。`deck://markdown` のミラー", inputSchema: doc }, (a, extra) => run(() => S.getDeckMarkdown(sessionOf(extra, a.docId, "all"))));
+  tool("get_slide_markdown", { description: "1スライドの Markdown（auto レイアウト解決済み）", inputSchema: { ...index, ...doc } }, (a, extra) => run(() => S.getSlideMarkdown(sessionOf(extra, a.docId, a.index), a.index)));
+  tool("get_slide", { description: "1スライドの構造化 read＝編集計画（capacity・predictedSplit・issues・markdown 等。項目は bootstrap）", inputSchema: { ...index, ...doc } }, (a, extra) => run(() => R.getSlide(sessionOf(extra, a.docId, a.index), a.index)));
   tool("get_deck_issues", { description: "deck の診断（split/condense/visualize/title レバー・budget・次の一手 hints）。export 可否は validate_deck", inputSchema: doc }, (a, extra) => run(async () => { const s = sessionOf(extra, a.docId); const d = S.getDiagnostics(s); const h = await TT.withOverflowScaleHint(s, d.issues); return { ...d, issues: h.issues, hints: N.nextStepHints(h.issues, h.recipe) }; }));
   tool("get_template_capabilities", { description: "テンプレートの能力サマリ＋レイアウト一覧（生成のプロンプト文脈）。`deck://capabilities` のミラー", inputSchema: doc }, (a, extra) => run(() => S.getCatalog(sessionOf(extra, a.docId))));
   tool("get_project_info", { description: "現在のプロジェクトのメタ情報。`deck://info` のミラー", inputSchema: doc }, (a, extra) => run(() => S.getProjectMeta(sessionOf(extra, a.docId))));
-  tool("get_slide_fix_request", { description: "1スライドの修正 packet（埋めて set_slide_markdown で適用）", inputSchema: { ...index, ...doc } }, (a, extra) => run(() => S.getSlideFix(sessionOf(extra, a.docId), a.index)));
+  tool("get_slide_fix_request", { description: "1スライドの修正 packet（埋めて set_slide_markdown で適用）", inputSchema: { ...index, ...doc } }, (a, extra) => run(() => S.getSlideFix(sessionOf(extra, a.docId, a.index), a.index)));
   // Visual reads (#109 get_slide_image / #242 get_slide_html / #522 get_deck_image+html) — one shared
   // rendering, one confined rasterizer; registered here so the profile table's order holds.
   registerVisualTools({ tool, sessionOf, index, doc });
@@ -229,7 +235,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
 
   // ── deterministic mutations ──
   tool("set_slide_markdown", { description: "1スライドを Markdown で差し替え（図/表/コードは自動保持・不正は never-silent 拒否）。書式は bootstrap。ops の JSON 配列は差分適用", inputSchema: { ...index, markdown: z.string(), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "set_slide_markdown", (s) => E.applySlideEdit(s, a.index, a.markdown), { opId: a.opId, expectedRev: a.expectedRev, index: a.index }));
-  tool("set_deck_markdown", { description: "⚠️ deck 全体を置換（スライド数が変わりうる・図は自動保持されない）。1枚なら set_slide_markdown", inputSchema: { markdown: z.string(), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "set_deck_markdown", (s) => S.applyDeckMarkdown(s, a.markdown), { opId: a.opId, expectedRev: a.expectedRev }));
+  tool("set_deck_markdown", { description: "⚠️ deck 全体を置換（スライド数が変わりうる・図は自動保持されない）。1枚なら set_slide_markdown", inputSchema: { markdown: z.string(), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "set_deck_markdown", (s) => S.applyDeckMarkdown(s, a.markdown), { opId: a.opId, expectedRev: a.expectedRev, target: "all" }));
   tool("split_overflowing_slides", { description: "決定論レバー: 溢れた本文スライドをフォント縮小なしで分割", inputSchema: { ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "split_overflowing_slides", (s) => S.distill(s), { opId: a.opId, expectedRev: a.expectedRev }));
   tool("convert_bullets_to_table", { description: "決定論レバー: key-value 箇条書きを GFM 表に", inputSchema: { ...index, ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "convert_bullets_to_table", (s) => S.visualizeKeyValue(s, a.index), { opId: a.opId, expectedRev: a.expectedRev, index: a.index }));
   tool(
@@ -248,10 +254,10 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   // ── structure ops (T2/S4) ── surgical add/remove/reorder/duplicate a slide; the SURVIVING slides'
   // figures/layouts stay byte-identical (set_deck_markdown drops them). Prefix insert_/delete_/move_/
   // duplicate_ = structure vs set_/apply_/convert_/split_ = content, so the verb alone routes the AI.
-  tool("insert_slide", { description: "Markdown から新スライドを index の前/後に挿入（他スライドの図は保持）", inputSchema: { ...index, markdown: z.string(), position: z.enum(["before", "after"]).optional().describe("既定 before"), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "insert_slide", (s) => St.insertSlide(s, a.index, a.markdown, a.position), { opId: a.opId, expectedRev: a.expectedRev }));
-  tool("delete_slide", { description: "index のスライドを削除（最後の1枚は拒否・deletedMd を返す）", inputSchema: { ...index, ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "delete_slide", (s) => St.deleteSlide(s, a.index), { opId: a.opId, expectedRev: a.expectedRev }));
-  tool("move_slide", { description: "スライドを fromIndex から toIndex へ移動（図/レイアウト保持）", inputSchema: { fromIndex: z.number().int().describe("0-based"), toIndex: z.number().int().describe("0-based"), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "move_slide", (s) => St.moveSlide(s, a.fromIndex, a.toIndex), { opId: a.opId, expectedRev: a.expectedRev }));
-  tool("duplicate_slide", { description: "index のスライドを byte-identical に複製", inputSchema: { ...index, position: z.enum(["before", "after"]).optional().describe("既定 after"), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "duplicate_slide", (s) => St.duplicateSlide(s, a.index, a.position), { opId: a.opId, expectedRev: a.expectedRev }));
+  tool("insert_slide", { description: "Markdown から新スライドを index の前/後に挿入（他スライドの図は保持）", inputSchema: { ...index, markdown: z.string(), position: z.enum(["before", "after"]).optional().describe("既定 before"), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "insert_slide", (s) => St.insertSlide(s, a.index, a.markdown, a.position), { opId: a.opId, expectedRev: a.expectedRev, target: a.index }));
+  tool("delete_slide", { description: "index のスライドを削除（最後の1枚は拒否・deletedMd を返す）", inputSchema: { ...index, ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "delete_slide", (s) => St.deleteSlide(s, a.index), { opId: a.opId, expectedRev: a.expectedRev, target: a.index }));
+  tool("move_slide", { description: "スライドを fromIndex から toIndex へ移動（図/レイアウト保持）", inputSchema: { fromIndex: z.number().int().describe("0-based"), toIndex: z.number().int().describe("0-based"), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "move_slide", (s) => St.moveSlide(s, a.fromIndex, a.toIndex), { opId: a.opId, expectedRev: a.expectedRev, target: a.fromIndex }));
+  tool("duplicate_slide", { description: "index のスライドを byte-identical に複製", inputSchema: { ...index, position: z.enum(["before", "after"]).optional().describe("既定 after"), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "duplicate_slide", (s) => St.duplicateSlide(s, a.index, a.position), { opId: a.opId, expectedRev: a.expectedRev, target: a.index }));
 
   tool("validate_deck", { description: "EXPORT ゲート：schema 検証＋変換不能 mermaid スキャン→exportReadiness。※ 内容の手直し（溢れ/冗長/表化）は get_deck_issues", inputSchema: doc }, (a, extra) => run(() => S.validate(sessionOf(extra, a.docId))));
 
@@ -284,6 +290,8 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   tool("undo", { description: "サーバ側 Undo：このドキュメントの真実を1手戻す（新しい forward rev を発行）", inputSchema: doc }, (a, extra) =>
     run(() => {
       const e = entryOf(extra, a.docId, true);
+      const no = refuseStep(e, "undo");
+      if (no) return no;
       const r = undoDoc(e);
       noteChange("undo", r.ok);
       if (r.ok) {
@@ -296,6 +304,8 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   tool("redo", { description: "サーバ側 Redo：直前の Undo を取り消す", inputSchema: doc }, (a, extra) =>
     run(() => {
       const e = entryOf(extra, a.docId, true);
+      const no = refuseStep(e, "redo");
+      if (no) return no;
       const r = redoDoc(e);
       noteChange("undo", r.ok);
       if (r.ok) {

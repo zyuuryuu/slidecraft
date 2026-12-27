@@ -1,6 +1,6 @@
 # ADR-0047: 複数の AI の同時作業と、資料ごとの許可
 
-- Status: Accepted（2026-12-26・オーナー合意）。段階 1（PR #1037）と段階 2 を実装済み。段階 3（D4）は未実装
+- Status: Accepted（2026-12-26・オーナー合意）。段階 1（PR #1037）・段階 2（PR #1040）・段階 3 を実装済み
 - Date: 2026-12-26
 - 関係: [ADR-0033](0033-mcp-single-control-plane.md)（単一管制）と [ADR-0010](0010-security-model.md)（127.0.0.1 とトークン）は**変えない**。次を**部分的に supersede** する:
   [ADR-0038](0038-mcp-stateless-realign.md) D1（`docId` 省略時の既定は front doc）・

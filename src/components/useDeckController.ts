@@ -4,6 +4,7 @@
  * AI apply, undo/redo). Extracted from App.tsx so that file stays a thin view
  * within the 400-line rule (R1). App.tsx renders; this hook owns the behaviour.
  */
+import { rebaseUnsent, type UnsentEdits } from "./unsent-edits";
 import { findSlideLayout } from "../engine/body-arrange-layout";
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import i18n from "../i18n";
@@ -322,7 +323,7 @@ export function useDeckController() {
   const hostSendTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // PER-INDEX buffer (NOT a single slot): editing slide A then slide B within the debounce window
   // must send BOTH — a single slot would drop A, silently diverging the host from the local deck.
-  const pendingSend = useRef<Map<number, SlideIR>>(new Map());
+  const pendingSend = useRef<UnsentEdits>(new Map());
   const inFlightSend = useRef<Promise<unknown>>(Promise.resolve());
   const sendPending = useCallback(async () => {
     if (hostSendTimer.current) {
@@ -336,7 +337,7 @@ export function useDeckController() {
     const count = deckRef.current?.slides.length ?? 1;
     // Sequentially (not concurrently): each send advances the doc's rev, so concurrent sends would
     // make the second stale. Awaiting keeps every buffered slide's edit landing in order.
-    for (const [index, slide] of pending) {
+    for (const [index, { slide }] of pending) {
       const resolved = readoutLayout(slide, index, count, catalog); // = export's layout, unknown pins included (#435)
       // Per-slide readout through the binding authority (ADR-0030 stage B, #159) — the catalog-free
       // serialize dropped a closing-vocabulary slide's title, so the host would parse a title-less md.
@@ -348,11 +349,13 @@ export function useDeckController() {
   const flushHostSend = useCallback(() => (inFlightSend.current = Promise.all([inFlightSend.current, sendPending()])), [sendPending]);
   /** #1012: every edit typed so far has reached the host (before the document is taken back from it). */
   const flushHostEdits = useCallback(async () => void (await flushHostSend()), [flushHostSend]);
-  /** #1012: what is typed while the host hands the document back stays: put it on the returned deck instead of sending it. */
-  const mergeUnsentEdits = useCallback((d: DeckIR): DeckIR => {
-    const unsent = pendingSend.current;
-    pendingSend.current = new Map();
-    return unsent.size ? { ...d, slides: d.slides.map((s, i) => unsent.get(i) ?? s) } : d;
+  /** A deck came from the host while edits are unsent: keep them, each on its own slide (#1019). `last` = the document comes
+   *  back for good (#1012): they stay on the deck and nothing is sent any more. */
+  const mergeUnsentEdits = useCallback((d: DeckIR, last = false): DeckIR => {
+    const r = rebaseUnsent(d, pendingSend.current, d.slides.length === deckRef.current?.slides.length);
+    pendingSend.current = last ? new Map() : r.unsent;
+    if (r.lost) collabRef.current?.notify(i18n.t("collab.editLost"));
+    return r.deck;
   }, []);
   // Leaving a tab sends its buffered edits first, with that tab's own bridge and template (cleanups run before the effects
   // that point the refs at the new tab) — or they would land in whichever document is in front when the timer fires.
@@ -361,7 +364,8 @@ export function useDeckController() {
   useEffect(() => { flushRef.current = flushHostEdits; }, [flushHostEdits]);
   const scheduleHostSend = useCallback(
     (index: number, slide: SlideIR, immediate: boolean) => {
-      pendingSend.current.set(index, slide); // accumulate per index — no cross-slide edit is dropped
+      const from = pendingSend.current.get(index)?.from ?? deckRef.current?.slides[index];
+      pendingSend.current.set(index, { slide, from }); // accumulate per index — no cross-slide edit is dropped
       if (hostSendTimer.current) clearTimeout(hostSendTimer.current);
       if (immediate) void flushHostSend();
       else hostSendTimer.current = setTimeout(() => void flushHostSend(), 600);

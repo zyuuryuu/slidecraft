@@ -189,7 +189,8 @@
     "nothingToShare": "it has no slides",
     "stillEditing": "it is still being edited, so press the button again",
     "requestGone": "The AI's request had already timed out. Ask the AI again, or use “Share with AI”",
-    "shareText": "Use the SlideCraft deck “{{title}}”. Share code: {{code}}"
+    "shareText": "Use the SlideCraft deck “{{title}}”. Share code: {{code}}",
+    "editLost": "An AI deleted the slide you were typing in, so that text could not be kept"
   },
   "connectTargets": {
     "title": "Connect an AI app",
@@ -354,7 +355,9 @@
     "endSharingButton": "Stop sharing this deck",
     "documentPermission": "“{{title}}”",
     "revokeDocument": "Revoke the permission for “{{title}}”",
-    "documentLastUsed": "“{{title}}” (last used {{time}})"
+    "documentLastUsed": "“{{title}}” (last used {{time}})",
+    "twoUsers": "used by more than one chat",
+    "twoUsersHint": "Two connections are using the same permission in turns. If you did not expect this, revoke it."
   },
   "controller": {
     "untitledDoc": "Untitled",
@@ -389,7 +392,8 @@
     "noChanges": "(no changes)"
   },
   "docTabs": {
-    "close": "Close"
+    "close": "Close",
+    "unseen": "Changed by an AI since you last looked"
   },
   "edgeStyle": {
     "arrowStyle": "Arrow Style",

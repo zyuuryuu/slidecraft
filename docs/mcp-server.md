@@ -220,6 +220,9 @@ key-value→`convert_bullets_to_table(index)`、長い箇条書き/タイトル�
 - **頼む**: `request_document({reason})` を呼ぶと、人の画面に確認が出る。待っている間は `document-request-pending`
   （文中の `requestId` を付けて呼び直す）、渡さなかったときは `document-access-denied`（頼まれない限り、もう一度求めない）。
 - `close_document` は AI の許可を返すだけで、資料は人の手元に残る。
+- 1 つの許可を 2 つの接続が交互に使うと、GUI の「許可したアプリ」に印が出る（起動し直しでは出ない）。
+- 読むだけのツールには `readOnlyHint:true`、足すだけのツールには `destructiveHint:false`（MCP の tool annotations）を付ける。AI アプリの
+  確認画面のための目安で、守りではない。
 - GUI 専用: `decide_document_request`・`create_share_code`・`revoke_document_permission`・`end_document_sharing`。
   AI の接続には出ない（AI が人の代わりに答えられない）。
 
@@ -229,7 +232,13 @@ key-value→`convert_bullets_to_table(index)`、長い箇条書き/タイトル�
   最後の1枚削除、図の配置先なし。`convert_bullets_to_table` の「対象なし」は失敗ではなく `{ok:true, changed:false, status:"not-applicable"}`。
 - **ガード拒否** → `{ ok: false, error, code }`（JSON・`isError` は付かない）。例：範囲外 index（`code:"index-out-of-range"`）、
   プロジェクト未オープン（`code:"project-not-opened"`）、`docId` の指定なし（`code:"document-not-selected"`）、
-  許可の無い `docId`（`code:"document-not-shared"`。無い・期限切れ・取り消し・別のアプリの番号を区別しない）、使えない共有コード（`code:"share-code-invalid"`）。`code` は機械可読な理由で、ガード拒否にのみ付く（ドメイン拒否には付かない）。
+  許可の無い `docId`（`code:"document-not-shared"`。無い・期限切れ・取り消し・別のアプリの番号を区別しない）、使えない共有コード（`code:"share-code-invalid"`）。
+- **知らない変更の上への書き込み（協働の AI・ADR-0047 D4）** → `{ ok: false, code: "slide-changed", error, slides: [{index,title}], changed: [{index,markdown}] }`：
+  その会話が最後に読んだ後に、利用者か別の会話が対象のスライドを変えた（番号がずれた場合も含む）。資料は変わらない。
+  `slides` は今の一覧、`changed` は今の中身なので、確かめてから呼び直せる。`set_deck_markdown` は 1 枚でも変わっていれば断る。
+  読んだことになるのは本文を返すツール（`get_deck`・`get_deck_markdown`・`get_slide`・`get_slide_markdown`・`get_slide_fix_request`）。
+- **他者の変更の取り消し（協働の AI）** → `undo`／`redo` が `{ ok: false, code: "undo-not-yours", error }`。AI が戻せるのは自分の変更、
+  やり直せるのは自分が取り消したものだけ。`code` は機械可読な理由で、ガード拒否にのみ付く（ドメイン拒否には付かない）。
 - **未モデル化クラッシュ** → `isError: true`（本文はメッセージ文字列）。想定外の例外のみ（ガード/ドメイン拒否は上記の通り `{ok:false}` で返る）。
 - **楽観ロック（host）** → `{ ok: false, stale: true, expectedRev, currentRev, docId }`：`expectedRev` が現在 rev と
   不一致＝別の編集が先着。クライアントは再取得する。
