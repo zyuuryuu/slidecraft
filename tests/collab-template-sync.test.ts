@@ -15,6 +15,7 @@ import { readFileSync } from "fs";
 import { resolve } from "path";
 import { createCollabHost, type CollabHost } from "../src/mcp/host";
 import { CollabClient, type DeckChangedEvent } from "../src/ipc/collab-client";
+import { hostDocId } from "./helpers/shared-docs";
 import { CollabProjection, type ProjectedDeck, type ProjectedTemplate } from "../src/ipc/collab-projection";
 import { buildCatalog } from "../src/engine/template-catalog";
 
@@ -79,7 +80,7 @@ describe("#616 collab: テンプレ差し替えを GUI へ同期する", () => {
 
     await waitFor(() => templates.length >= 1);
     const got = templates[templates.length - 1];
-    expect(got.docId).toBe(docId);
+    expect(got.docId).toBe(hostDocId(host));
     expect(buildCatalog(got.template).map((e) => e.name)).toEqual(after);
     expect(got.templateName).toBe(r.templateName);
 
@@ -96,14 +97,15 @@ describe("#616 collab: テンプレ差し替えを GUI へ同期する", () => {
     const docId = await aiDoc();
     const r = await ai!.callTool<{ templateName: string }>("adjust_template", { recipe: JSON.stringify({ scale: { body: 0.9 } }), docId });
     await waitFor(() => events.length >= 1);
-    expect(events[0]).toEqual({ docId, rev: 1, origin: "ai", templateChanged: true, templateName: r.templateName });
+    expect(events[0]).toEqual({ docId: hostDocId(host), rev: 1, origin: "ai", templateChanged: true, templateName: r.templateName });
   });
 
   it("rev は進むが undo 履歴には積まない（deck 不変・template 可変）／list_documents に templateRev", async () => {
     const docId = await aiDoc();
     await ai!.callTool("augment_template", { structures: ["kpi-4"], docId });
-    const list = await ai!.callTool<{ documents: Array<{ docId: string; rev: number; templateRev: number }> }>("list_documents");
-    const row = list.documents.find((d) => d.docId === docId)!;
+    const list = await ai!.callTool<{ documents: Array<{ docId: string; rev: number; templateRev: number }> }>("list_documents", { docId });
+    const [row] = list.documents;
+    expect(row.docId).toBe(docId);
     expect(row.rev).toBe(1);
     expect(row.templateRev).toBe(1);
     const u = await ai!.callTool<{ ok: boolean; reason?: string }>("undo", { docId });
@@ -127,7 +129,7 @@ describe("#616 collab: テンプレ差し替えを GUI へ同期する", () => {
     await gui.connect();
     const docId = await aiDoc();
     await ai!.callTool("augment_template", { structures: ["kpi-4"], docId });
-    const r = await gui.callTool<{ ok?: boolean; stale?: boolean; currentRev?: number }>("set_slide_markdown", { index: 1, markdown: "# x\n\n- y", docId, expectedRev: 0 });
+    const r = await gui.callTool<{ ok?: boolean; stale?: boolean; currentRev?: number }>("set_slide_markdown", { index: 1, markdown: "# x\n\n- y", docId: hostDocId(host), expectedRev: 0 });
     expect(r).toMatchObject({ ok: false, stale: true, currentRev: 1 });
   });
 

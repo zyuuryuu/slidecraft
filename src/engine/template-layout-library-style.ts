@@ -135,7 +135,7 @@ function CAMPAIGN_LAYOUTS(): LayoutDef[] {
     ]},
     // 下寄せ小文字の締め（経歴・連絡先）: 見出しも本文も下半分に置き、上を余白にする。
     { name: "Closing.1Notes.Bottom", family: "dark", placeholders: [
-      { name: "Title.Left", type: "body", idx: 15, x: 1.2, y: 4.1, w: 10.9, h: 0.7, fontSize: 28, font: "major", color: "titleText", bold: false, align: "l" },
+      { name: "Title.Left", type: "body", idx: 15, x: 1.2, y: 4.08, w: 10.9, h: 0.7, fontSize: 28, font: "major", color: "titleText", bold: false, align: "l" },
       { name: "Notes.Bottom", type: "body", idx: 1, x: 1.2, y: 4.95, w: 10.9, h: 1.7, fontSize: 13, font: "minor", color: "subtle", bold: false, align: "l" },
     ]},
   ];

@@ -1,17 +1,15 @@
 /**
- * collab-tab-lock.ts — #774 (裁定 A): the PER-TAB collaboration edit lock. Only a tab that mirrors a host doc (hostDocId)
- * is the deck shared with the AI; any other tab (a file opened, a new deck from the draft) is local and stays editable
- * while collaborating (ADR-0033 holds: nothing local writes a host doc; ADR-0040: the host doc stays locked until 停止).
- * "Collaborating" itself is collab-lock.ts collabEditLocked — kept in its own module (e2e specs stub that one).
+ * collab-tab-lock.ts — #774 (裁定 A): the PER-TAB edit lock. Only a tab whose document is shared with an AI (hostDocId) is
+ * locked: the host holds its truth, so nothing local writes it (ADR-0033) until sharing ends (ADR-0047 D5). Every other tab
+ * stays editable. A link exists only while the host runs (useCollab releases all of them when it stops or fails).
  */
+export const docLocked = (doc: { hostDocId?: string } | undefined): boolean => doc?.hostDocId !== undefined;
 
-/** #774: is THIS tab locked? A host-doc tab while collaborating — and, while the seed is still being loaded, the
- *  active tab (it becomes the seed's host doc when the seed resolves; editing it meanwhile would be lost). */
-export function docLocked(
-  s: { collaborating: boolean; seedPending: boolean },
-  doc: { hostDocId?: string } | undefined,
-  isActive: boolean,
-): boolean {
-  if (!s.collaborating) return false;
-  return doc?.hostDocId !== undefined || (s.seedPending && isActive);
+/** What a tab shows about the AI side of its document (#1011). */
+export interface TabMark {
+  /** The AIs that may use it, by the names the lists show. */
+  users: string[];
+  /** An AI changed it since the tab was last in front. */
+  unseen: boolean;
 }
+export const usersOf = (permissions: readonly { label: string }[]): string[] => [...new Set(permissions.map((p) => p.label))];

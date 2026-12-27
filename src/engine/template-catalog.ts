@@ -177,8 +177,13 @@ export const NAME_KEYWORDS: ReadonlyArray<readonly [RegExp, LayoutRole]> = [
   [/\btitle\b|\bcover\b|\bopening\b|\bintro\b|\bheader\b|表紙|タイトル|扉絵/i, "title"],
 ];
 
+/** #1046: 「タイトルとコンテンツ」「タイトル付きの図」 (the names of PowerPoint's own Japanese layouts) say that the
+ *  layout HAS a title, not that it is a cover, so these words are no keyword and the boxes decide. */
+export const TITLED_NAME_RE = /タイトル\s*(?:と|付き)/;
+
 export function nameKeywordRole(name: string): LayoutRole {
-  for (const [re, role] of NAME_KEYWORDS) if (re.test(name)) return role;
+  const words = name.replace(TITLED_NAME_RE, "");
+  for (const [re, role] of NAME_KEYWORDS) if (re.test(words)) return role;
   return "other";
 }
 

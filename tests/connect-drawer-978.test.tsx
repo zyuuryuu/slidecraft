@@ -28,7 +28,7 @@ const h = vi.hoisted(() => ({
 vi.mock("../src/ipc/ai-apps", async (orig) => ({ ...(await orig<object>()), lookupAiApps: async () => h.lookup, registerAiApp: h.register }));
 
 const file = (path: string): AiAppPlan["action"] => ({ kind: "file", path, entry: {} });
-const plan = (app: AiApp, over: Partial<AiAppPlan> = {}): AiAppPlan => ({ app, found: true, registered: "no", restart: false, action: file(`/Users/a/${app}.json`), ...over });
+const plan = (app: AiApp, over: Partial<AiAppPlan> = {}): AiAppPlan => ({ app, found: true, registered: "no", restart: false, bundled: false, action: file(`/Users/a/${app}.json`), ...over });
 const claude = plan("claudeCode", { action: { kind: "command", program: "/bin/claude", steps: [["mcp", "add", "slidecraft", "--", "slidecraft-mcp"]], writes: "/Users/a/.claude.json" } });
 const missing = (app: AiApp) => plan(app, { found: false, action: { kind: "manual", reason: "notFound", path: `/Users/a/${app}.json`, detail: "" } });
 const resolve = (...plans: AiAppPlan[]): AiAppsLookup => ({ kind: "resolved", plans });
@@ -48,7 +48,7 @@ const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0))
 async function show(collab = collabOf(), over: { pendingApprovals?: number; open?: boolean } = {}) {
   if (!root) root = createRoot(document.body.appendChild(document.createElement("div")));
   await act(async () => root!.render(
-    <AiHub open={over.open ?? true} onClose={onClose} onConnected={onConnected} collab={collab} follow={{ enabled: true, setEnabled: noop }}
+    <AiHub sharing={{ activeId: "t", canShare: true, share: async () => undefined, titleOf: () => "" }} open={over.open ?? true} onClose={onClose} onConnected={onConnected} collab={collab} follow={{ enabled: true, setEnabled: noop }}
       pendingApprovals={over.pendingApprovals ?? 0} hostDocId={undefined} hasDeck activeSlide={0} selected={selected} lists={lists} onJump={noop}
       inApp={<div data-testid="in-app" />}>
       <input data-testid="editor" />
@@ -90,7 +90,7 @@ describe("つなぐ前", () => {
     expect([...drawer()!.querySelectorAll("[data-testid=connect-targets] [aria-pressed]")].map((b) => b.getAttribute("aria-pressed"))).toEqual(["true", "false", "false", "false"]);
     expect(text()).toContain("/bin/claude mcp add slidecraft -- slidecraft-mcp");
     expect(text()).toContain("~/.claude.json");
-    expect(main().textContent).toBe("Claude Code とつなぐ");
+    expect(main().textContent).toBe("Claude Code に登録する");
     await press(button("VS Code + Copilot"));
     expect(text()).toContain("~/vscode.json");
     expect(text()).toContain(ja.connectTargets.whereFile);
@@ -114,6 +114,95 @@ describe("つなぐ前", () => {
     await show();
     expect(text()).toContain(fill(ja.connectTargets.how.already, { app: "Claude Code" }));
     expect(h.register).not.toHaveBeenCalled();
+  });
+});
+
+describe("Claude Code と Claude Desktop の違い（#1005）", () => {
+  it("デスクトップアプリだけの PC: Desktop を選んで出し、どちらがどこで使えるかを並べて見せ、切り替えられる", async () => {
+    h.lookup = resolve({ ...claude, bundled: true }, plan("claudeDesktop", { restart: true }));
+    await show();
+    expect(main().textContent).toBe("Claude Desktop に登録する");
+    expect(text()).toContain(ja.connectTargets.usable.claudeDesktop);
+    expect(text()).toContain(ja.connectTargets.usable.claudeCode);
+    await press(button(fill(ja.connectTargets.switchClaude, { app: "Claude Code" })));
+    expect(main().textContent).toBe("Claude Code に登録する");
+    h.register.mockResolvedValueOnce({ kind: "ran", program: "/bin/claude", args: [], exitCode: 1, stdout: "", stderr: "no", timedOut: false } satisfies RegisterResult);
+    await press(main());
+    expect(writeText).toHaveBeenCalledWith("/bin/claude mcp add slidecraft -- slidecraft-mcp");
+    expect(text()).toContain(ja.connectTargets.manual.claudeCodeBundled);
+  });
+
+  it("登録済みの画面でも、使える場所を示す。Claude 以外には出さない", async () => {
+    h.lookup = resolve({ ...claude, registered: "same" }, plan("claudeDesktop"));
+    await show();
+    expect(text()).toContain(ja.connectTargets.usable.claudeCode);
+    h.lookup = resolve(plan("cursor"));
+    await act(async () => root!.unmount());
+    root = null;
+    await show();
+    expect(text()).not.toContain(ja.connectTargets.row.usable);
+  });
+});
+
+describe("3 つの手順（#988）", () => {
+  const current = () => document.querySelector("[data-testid=connect-steps] [aria-current=step]")?.textContent ?? "";
+  const filled = () => [...drawer()!.querySelectorAll("button")].filter((b) => /(^| )bg-accent( |$)/.test(b.className)).map((b) => b.textContent);
+
+  it("登録前 → 登録の直後 → 許可待ちで、今の段が進む。登録の直後は、再起動と話しかけ方と許可の予告が読める", async () => {
+    h.lookup = resolve(missing("claudeCode"), plan("claudeDesktop", { restart: true }));
+    await show();
+    expect(current()).toContain(ja.connectTargets.steps.register);
+    await press(main());
+    expect(current()).toContain(ja.connectTargets.steps.ask);
+    expect(text()).toContain(fill(ja.connectTargets.nextRestart, { app: "Claude Desktop" }));
+    expect(text()).toContain(ja.connectTargets.restartNote);
+    expect(text()).toContain(ja.connectTargets.approveLater);
+    expect(text()).toContain(fill(ja.connectTargets.askAgain, { app: "Claude Desktop" }));
+    await show(collabOf(), { pendingApprovals: 1 });
+    expect(current()).toContain(ja.connectTargets.steps.approve);
+    expect(text()).toContain(ja.connectTargets.approveNow);
+  });
+
+  it("コピーしただけなら、まだ登録の段", async () => {
+    await show();
+    await press(button("GitHub Copilot"));
+    await press(main());
+    expect(current()).toContain(ja.connectTargets.steps.register);
+    expect(filled()).toEqual([ja.connectTargets.copyAsk]);
+  });
+
+  it("Claude は文を入れて開ける。塗りのボタンは 1 つ。開けなければそう言う", async () => {
+    h.lookup = resolve({ ...claude, registered: "same" });
+    await show();
+    const open = fill(ja.connectTargets.openWithAsk, { app: "Claude Code" });
+    expect(filled()).toEqual([open]);
+    const loc = window.location;
+    const assign = vi.fn();
+    Object.defineProperty(window, "location", { value: { ...loc, assign }, configurable: true });
+    try {
+      await press(button(open));
+      expect(assign).toHaveBeenCalledWith(`claude-cli://open?q=${encodeURIComponent(ja.aiHub.ask.reviewDeck)}`);
+      assign.mockImplementationOnce(() => { throw new Error("no handler"); });
+      await press(button(open));
+      expect(text()).toContain(fill(ja.connectTargets.openFailed, { app: "Claude Code" }));
+    } finally {
+      Object.defineProperty(window, "location", { value: loc, configurable: true });
+    }
+  });
+});
+
+describe("許可の取り消し（#988）", () => {
+  it("つないだ後の「…」→「許可したアプリ」で、すぐ取り消せる", async () => {
+    const revoke = vi.fn(async () => {});
+    await show(collabOf({ ...allowed, revoke }));
+    const press2 = async (e: HTMLElement) => { await act(async () => { e.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 })); e.click(); }); await flush(); };
+    await press2(document.querySelector<HTMLElement>("[data-testid=collab-more]")!);
+    const item = [...document.querySelectorAll<HTMLElement>("[role=menuitem]")].find((x) => x.textContent === ja.collabPanel.grantsMenu)!;
+    await press2(item);
+    const list = document.querySelector<HTMLElement>("[data-testid=collab-grants]")!;
+    expect(list.textContent).toContain("Claude Code");
+    await press([...list.querySelectorAll("button")].find((b) => b.textContent === ja.collabPanel.revoke)!);
+    expect(revoke).toHaveBeenCalledWith("k");
   });
 });
 
@@ -212,7 +301,7 @@ describe("閉じ方と、ほかの入口", () => {
     await act(async () => root!.unmount());
     root = null;
     await show();
-    expect(main().textContent).toBe("Cursor（Grok Build） とつなぐ");
+    expect(main().textContent).toBe("Cursor（Grok Build） に登録する");
     expect(document.querySelector("[data-testid=connect-help]")).not.toBeNull();
   });
 
@@ -239,6 +328,6 @@ describe("閉じ方と、ほかの入口", () => {
     expect(text()).toContain("port in use");
     await press(button(ja.collabPanel.startButton));
     expect(start).toHaveBeenCalled();
-    expect(main().textContent).toBe("Claude Code とつなぐ");
+    expect(main().textContent).toBe("Claude Code に登録する");
   });
 });

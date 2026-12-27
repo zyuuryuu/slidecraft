@@ -28,6 +28,12 @@ export type MarkdownSubMode = "import" | "edit";
 
 const COALESCE_MS = 600; // match useHistoryState's default typing-coalesce window
 
+/** The deck + template as last written to (or read from) a file — unsaved.ts compares the current ones with it (#1033). */
+export interface SavedMark {
+  deck: DeckIR | null;
+  templateData: TemplateData | null;
+}
+
 /** Everything that belongs to ONE document. templateData is per-doc because a
  *  .scft is self-contained (its own template), so two open projects can use
  *  different templates. */
@@ -49,6 +55,32 @@ export interface DocState {
   // Per-doc (#160) — subMode is per-doc too, so a shared single ref let a cross-doc switch cancel
   // into the WRONG doc's snapshot (silent, undo-proof deck replacement). null = no open snapshot.
   initSnapshot: DeckIR | null;
+  saved: SavedMark | null; // null = never saved
+}
+
+/** What a tab holds of a document (collab: the content the host hands back when sharing ends). */
+export interface SharedContent {
+  deck: DeckIR;
+  template: TemplateData;
+  templateName: string;
+  /** Nobody changed the template on the host → the tab keeps its own object (unsaved.ts compares by identity, #1033). */
+  sameTemplate?: boolean;
+  /** The AI app saved the document in this state (#1033). */
+  savedDeck?: DeckIR;
+}
+
+/** Nothing in it yet and nothing being typed → a deck the AI made may use this tab (#1034). */
+const isBlank = (d: DocState): boolean =>
+  !d.history.present && !d.history.past.length && !d.mdText.trim() && d.subMode === "edit" && d.hostDocId === undefined;
+
+/** The tab goes on as a local document. An AI change it had not shown yet becomes one undo step. */
+export function released(d: DocState, c: SharedContent | undefined): DocState {
+  if (!c) return { ...d, hostDocId: undefined }; // the host is gone → it keeps what it shows
+  const same = JSON.stringify(c.deck) === JSON.stringify(d.history.present);
+  const history = same ? d.history : historyReducer(d.history, { type: "set", next: c.deck, mode: "commit", ts: 0, coalesceMs: 0 });
+  const templateData = c.sameTemplate && d.templateData ? d.templateData : c.template;
+  const saved = c.savedDeck ? { deck: c.savedDeck, templateData } : d.saved;
+  return { ...d, history, templateData, templateName: c.templateName || d.templateName, hostDocId: undefined, saved };
 }
 
 export interface Store {
@@ -61,6 +93,9 @@ type Action =
   | { type: "patchActiveFn"; fn: (d: DocState) => Partial<DocState> }
   | { type: "patchDoc"; id: string; patch: Partial<DocState> } // patch a SPECIFIC doc (race-free, e.g. link hostDocId)
   | { type: "patchHostDoc"; hostDocId: string; patch: Partial<DocState> } // #616: the tab(s) mirroring a host doc
+  | { type: "hostDeck"; hostDocId: string; deck: DeckIR | null; mode: HistoryMode; ts: number } // collab: the host's truth → its tab
+  | { type: "hostDoc"; doc: DocState } // collab: a deck the AI made
+  | { type: "releaseHostDoc"; hostDocId?: string; content?: SharedContent } // #1012: no longer shared (no id = every doc: the host is gone)
   | { type: "newDoc"; doc: DocState; activate: boolean }
   | { type: "switchDoc"; id: string }
   | { type: "closeDoc"; id: string };
@@ -87,6 +122,7 @@ export function makeDoc(init: Partial<DocState> = {}): DocState {
     filePath: init.filePath ?? null,
     hostDocId: init.hostDocId,
     initSnapshot: init.initSnapshot ?? null,
+    saved: init.saved ?? null,
   };
 }
 
@@ -104,6 +140,18 @@ export function documentReducer(s: Store, a: Action): Store {
       return { ...s, docs: s.docs.map((d) => (d.id === a.id ? { ...d, ...a.patch } : d)) };
     case "patchHostDoc":
       return s.docs.some((d) => d.hostDocId === a.hostDocId) ? { ...s, docs: s.docs.map((d) => (d.hostDocId === a.hostDocId ? { ...d, ...a.patch } : d)) } : s;
+    case "hostDeck":
+      return {
+        ...s,
+        docs: s.docs.map((d) => (d.hostDocId === a.hostDocId ? { ...d, history: historyReducer(d.history, { type: "set", next: a.deck, mode: a.mode, ts: a.ts, coalesceMs: COALESCE_MS }) } : d)),
+      };
+    case "hostDoc": {
+      const front = s.docs.find((d) => d.id === s.activeId);
+      if (!front || !isBlank(front)) return { ...s, docs: [...s.docs, a.doc] }; // in the background: the view does not switch
+      return { ...s, docs: s.docs.map((d) => (d === front ? { ...a.doc, id: front.id } : d)) };
+    }
+    case "releaseHostDoc":
+      return { ...s, docs: s.docs.map((d) => (d.hostDocId !== undefined && (a.hostDocId ?? d.hostDocId) === d.hostDocId ? released(d, a.content) : d)) };
     case "newDoc": {
       const docs = [...s.docs, a.doc];
       return { docs, activeId: a.activate ? a.doc.id : s.activeId };
@@ -183,8 +231,6 @@ export function useDocumentStore(initialDoc: Partial<DocState> = {}) {
       mdText?: string;
       filePath?: string | null;
       title?: string;
-      hostDocId?: string; // collab: link this tab to a host doc
-      activate?: boolean; // default true; false = open in the background (a collab-created deck — (b))
     }) => {
       const doc = makeDoc({
         history: { past: [], present: init.deck, future: [], lastTs: 0 },
@@ -193,9 +239,9 @@ export function useDocumentStore(initialDoc: Partial<DocState> = {}) {
         mdText: init.mdText ?? "",
         filePath: init.filePath ?? null,
         title: init.title ?? "Untitled",
-        hostDocId: init.hostDocId,
+        saved: init.filePath ? { deck: init.deck, templateData: init.templateData ?? null } : null, // came from a file = saved
       });
-      dispatch({ type: "newDoc", doc, activate: init.activate ?? true });
+      dispatch({ type: "newDoc", doc, activate: true });
       return doc.id;
     },
     [],
@@ -204,12 +250,27 @@ export function useDocumentStore(initialDoc: Partial<DocState> = {}) {
   const closeDoc = useCallback((id: string) => dispatch({ type: "closeDoc", id }), []);
   /** Link a specific tab to a host doc (collab): race-free (targets by id, not "active"). */
   const linkHostDoc = useCallback((id: string, hostDocId: string) => dispatch({ type: "patchDoc", id, patch: { hostDocId } }), []);
+  /** By id, not "active": a save is async, and closing asks about background tabs too (#1033). */
+  const markSaved = useCallback((id: string, saved: SavedMark) => dispatch({ type: "patchDoc", id, patch: { saved } }), []);
   /** #616 collab: the host replaced a doc's template (AI augment/adjust_template) → set it on the tab mirroring
    *  that host doc (by hostDocId, not "active" — the user may have switched tabs meanwhile). Not an undo step. */
   const setHostDocTemplate = useCallback(
     (hostDocId: string, templateData: TemplateData, templateName: string) => dispatch({ type: "patchHostDoc", hostDocId, patch: { templateData, templateName } }),
     [],
   );
+  /** Collab: the host's deck → the tab that shows it (by hostDocId: the tab in front may have changed meanwhile). */
+  const setHostDeck = useCallback(
+    (hostDocId: string, deck: DeckIR | null, mode: HistoryMode) => dispatch({ type: "hostDeck", hostDocId, deck, mode, ts: Date.now() }),
+    [],
+  );
+  /** Collab: a deck the AI made → a background tab, or the tab in front when that one is still empty. */
+  const openHostDoc = useCallback(
+    (hostDocId: string, title: string, c: SharedContent) =>
+      dispatch({ type: "hostDoc", doc: makeDoc({ history: { past: [], present: c.deck, future: [], lastTs: 0 }, templateData: c.template, templateName: c.templateName, title, hostDocId }) }),
+    [],
+  );
+  /** Collab (#1012): a doc is no longer shared → its tab becomes a local document. No id = all of them (the host is gone). */
+  const releaseHostDoc = useCallback((hostDocId?: string, content?: SharedContent) => dispatch({ type: "releaseHostDoc", hostDocId, content }), []);
 
   return {
     // active-document flat API (names match the old useDeckController state exactly)
@@ -239,6 +300,10 @@ export function useDocumentStore(initialDoc: Partial<DocState> = {}) {
     switchDoc,
     closeDoc,
     linkHostDoc,
+    markSaved,
     setHostDocTemplate,
+    setHostDeck,
+    openHostDoc,
+    releaseHostDoc,
   };
 }

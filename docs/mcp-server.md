@@ -107,8 +107,9 @@ MCP 設定を複数」書く必要はない（ADR-0033 D2）。このコマン�
   `clientInfo` を渡し、接続ごとの印 `attachId` を受け取る）と承認（ADR-0040 D3）を行い、その呼び出しから GUI の
   HTTP ホストへ**状態ゼロで中継**する（1 リクエスト＝MCP 2026-07-28 の POST 1 本・ADR-0045 D3）。AI には
   `notifications/tools/list_changed` を送る。deck の真実と undo 履歴は GUI 側の管制（`DocRegistry`）にだけ在り、
-  人は編集をライブで見る。`docId` を省いたツールは **GUI で人が見ている文書**（AI に共有済みのもの）に効く。
-  forward 中は `select_document` は出ない（2026-07-28 は接続ごとの状態を持たないため・ADR-0045 D2）。
+  人は編集をライブで見る。`docId` は毎回渡す（省くと `document-not-selected`）。`docId` は AI ごとに出す
+  許可の番号で、`new_project`・`open_project`・`use_template`・`request_document` の返り値から得る。**AI に見えるのは
+  自分が作った資料と、人が渡した資料だけ**（ADR-0047 D2・下記「資料ごとの許可」）。forward 中は `select_document` は出ない（2026-07-28 は接続ごとの状態を持たないため・ADR-0045 D2）。
 - **GUI 稼働中・solo に deck あり → solo のまま**：結果の `note` で「保存してから `close_document` で閉じる」よう
   告げる（solo の deck を持ったまま乗り換えない＝黙って捨てない）。`close_document` は solo にもある（未保存は `force`）。
 - **GUI 無し / stale → solo**：同じコマンドが**自前の単一ドキュメント管制**を建てる。著作一式に加えサーバ側
@@ -116,6 +117,11 @@ MCP 設定を複数」書く必要はない（ADR-0033 D2）。このコマン�
   ホストがあればつなぎ直し、無ければ solo（deck なし）に戻って `note` で知らせる。
 
 どちらでも**管制（deck 権威＋undo）は常に1つ**で、モードは利用者が選ばない。
+
+**同じ AI アプリを 2 つ以上開いたとき（#1008・ADR-0047 D1）**：セッションごとのサーバは、それぞれの `attachId` で同時につながる
+（許可は AI アプリごとに 1 回のまま）。サーバは終了時に `POST /auth/release` で `attachId` を返す。強制終了で返らなかった分は、
+1 つの client ID につき 32 本を超えたところで、最も使われていないものから外す。ホストが知らない `attachId` には
+`authorization-expired` を返し、サーバは申し込み直して同じ呼び出しを 1 回だけやり直す（AI には見えない）。
 
 **プロトコルの版（#908・ADR-0045 D3）**：stdio の口は MCP の 2025 版（`initialize` で始まる）と 2026-07-28 版
 （`initialize` が無く、各リクエストに版と `clientInfo` を載せる）の両方を受け、AI アプリが話す版でそのまま答える
@@ -142,7 +148,7 @@ client ID と、許可後のクライアント別の秘密を持つ。秘密は�
 | 調達 | `create_template(spec?)` | `spec` は `TemplateSpec` の **JSON 文字列**（オブジェクト不可・例 `spec: '{}'`。name＋fonts＋9色 palette・layouts 既定30）からテンプレ PPTX を生成し `{templateBase64, health, notices}`。欠落は MIDNIGHT preset 補完＋コントラスト自動修正。返り値を `new_project` に渡す |
 | 調達 | `get_template_spec_guide()` | `create_template` 用 spec の書式ガイド＋MIDNIGHT preset 値 |
 | テンプレ派生 | `augment_template(structures?, rule?)` | 開いている doc のテンプレに**無い構造**（`columns-2/3`・`compare-2`・`card-3`・`kpi-3/4`。省略で全部）を、その体裁のまま合成した派生テンプレに差し替える（#568 段 3）。`{changed, added:[{structure,name}], skipped:[{structure,reason}], templateName, overflow:{before,after}}`。元にできない・ゲート不合格は適用せず理由（never-silent）。元テンプレ不変・deck は変えない（undo の外）。**両ツールとも単独・協働の両方で使える**（協働では差し替えたテンプレが GUI にも反映される・#616） |
-| テンプレ派生 | `adjust_template(recipe)` | `recipe`（JSON 文字列 `{fonts?,scale?}`・書式は `bootstrap.toolNotes.templateDerive`）で書体置換・文字サイズ倍率を掛けた派生テンプレに差し替える（#570 段 3）。毎回「元テンプレ＋レシピ」から 書体置換→倍率→合成 の固定順で作り直すので倍率は重ならない。不正は `{ok:false, code:"invalid-argument"}`。`get_deck_issues` の `overflow-scale-hint` は渡すべき recipe を hints に載せる。実効レシピが今と同じ（`{}` 等）なら `changed:false`＋reason |
+| テンプレ派生 | `adjust_template(recipe)` | `recipe`（JSON 文字列 `{fonts?,scale?,colors?}`・書式は `bootstrap.toolNotes.templateDerive`）で書体置換・文字サイズ倍率・配色置換（#860。読みにくくなる枠は `colorWarnings`）を掛けた派生テンプレに差し替える（#570 段 3）。毎回「元テンプレ＋レシピ」から 書体置換→倍率→合成 の固定順で作り直すので倍率は重ならない。不正は `{ok:false, code:"invalid-argument"}`。`get_deck_issues` の `overflow-scale-hint` は渡すべき recipe を hints に載せる。実効レシピが今と同じ（`{}` 等）なら `changed:false`＋reason |
 | 調達 | `list_templates()` | テンプレ一覧 `{templates:[{id,name,builtin}], note?}`。host（GUI が `register_templates` で投入した master レジストリ）が接続済みならそれを、**単独（GUI 未接続の stdio）は組み込みプリセット**（`builtin:true`。`midnight`（#298）と、GUI と同じ id・表示名の `builtin-pitch`・`builtin-executive`・`builtin-campaign`（#694）の 4 件）を返す。**`--root` 起動時は `<root>/templates/*.{pptx,potx}` も反映**（`builtin:false`・`id` は `file:` 始まり・`path` にベア名。下記「scope テンプレ discovery」#332）。builtin のみに見える単独では `note` で回避策を案内。id を `use_template` へ |
 | 調達 | `use_template(id, markdown?)` | テンプレ（`list_templates` の id）から**新規プロジェクトを mint**（bytes 不要・GUI の Draft と同じ整形）。単独の組み込み id は、`midnight` が `create_template` と同じハーネス、Pitch・Executive・Campaign が GUI の出荷テンプレと同じ生成関数 `writePresetTemplate` で生成（R8。書き出す PPTX は GUI 経路と byte-identical・#694）、**`file:` 始まりの id は `--root` 配下 `templates/` のファイルから起票**（#332）。未知 id は never-silent `{ok:false, code:"unknown-template"}`、`file:` で scope 未設定は `scope-not-configured`・不在は `scope-file-not-found`。既存 doc のテンプレ入替ではない |
 | 契約 | `get_authoring_guide()` | **著作の入口**：このテンプレのレイアウト名に解決した Markdown 書式・`<!-- col/kpi/step -->`・表/コード・` ```layout ` ブロック（HTML/CSS の安全な部分集合・テーマ色トークン・lucide アイコン名の一覧・#854）・`<!-- note -->` スピーカーノート・本文 budget・`activeReviewRules:[{id,level}]`（`get_deck_issues` と同一レジストリ由来のレビュー規則一覧・#244）＋図/spec ガイドへのポインタ |
@@ -156,9 +162,9 @@ client ID と、許可後のクライアント別の秘密を持つ。秘密は�
 | 読む | `get_template_capabilities` | テンプレ能力サマリ＋レイアウト一覧＋deck budget |
 | 読む | `get_project_info` | テンプレ名・スライド数・dirty 等 |
 | 読む | `get_slide_fix_request(index)` | 修正リクエスト packet（**エージェントが LLM として埋める**） |
-| 視覚 | `get_slide_image(index)` | 1スライドの**現在の描画を PNG**（image content）で返す＝AI の視覚デザインチェック用。共有 HTML 描画（フォント埋め込み済・preview/HTML 書き出しと同一の painter）をローカルの Chrome/Edge で撮る。ブラウザ調達・閉じ込めは下記「スクショの前提」参照。tool-only（`deck://` ミラー無し・ADR-0008） |
+| 視覚 | `get_slide_image(index)` | 1スライドの**現在の描画を PNG**（image content）で返す＝AI の視覚デザインチェック用。共有 HTML 描画（フォント埋め込み済・preview/HTML 書き出しと同一の painter）をローカルの Chrome/Edge で撮る。960×540px（700 トークン）で、折り返しは 1280×720 の描画と同じ（#850）。ブラウザ調達・閉じ込めは下記「スクショの前提」参照。tool-only（`deck://` ミラー無し・ADR-0008） |
 | 視覚 | `get_slide_html(index)` | 1スライドの**現在の描画を自己完結 HTML 文字列**で返す＝`get_slide_image` と同一の共有 HTML（script ゼロ・CSP・フォント埋め込み済＝ページが描く文字だけに絞った可変フォント・日本語 1 枚で 110〜170KB 程度、#833）。ローカル Chrome/Edge が無い環境向け＝呼び出し側の任意の手段でラスタ化できる。`slide://{index}/html` リソースにも同じ内容がある |
-| 視覚 | `get_deck_image(start?, columns?, maxSlides?, onlyChanged?)` | deck **全枚（または `start` からの範囲）のサムネイルを 1 枚の PNG**（image content＋`{from,count,total,columns,width,height,truncated,nextStart?}` の text 1 行）で返す＝**仕上がり確認は最後にこれを 1 回**（#522・1 枚ずつ `get_slide_image` を呼ぶ 29 往復を 1 往復に）。各セルは `get_slide_image` と**同一の共有描画**を CSS で縮小したもの（第 2 の描画経路なし・R8）で、左上に 0-based index を描く。既定 5 列・最大 30 枚・幅 1920px（30 枚で約 180KB・画素予算 3.2Mpx を超える列数指定は幅を自動縮小）。超過分は `truncated:true`＋`nextStart` で続きを取る。ブラウザ要件・未検出時の案内は `get_slide_image` と同じ。細部を読むなら `get_slide_image(index)`。**直した後の再確認は `onlyChanged:true`**：この接続でまだ画像として返していない描画のスライドだけを、全枚シートと同じセル寸法で返す（`{onlyChanged, total, changed:[index…], unchanged, remaining, …}`）。描画は決定論なので「変わった」は描画マークアップのハッシュで厳密に判定する（並べ替えだけのスライドは再送しない・目次など他の編集で描画が変わったスライドは再送する・ノートだけの変更は再送しない）。変化が無ければ画像なし・ブラウザ起動なし。`get_slide_image` と通常の `get_deck_image` で返した描画も「見せた」に数える。`start` とは併用不可 |
+| 視覚 | `get_deck_image(start?, columns?, maxSlides?, onlyChanged?)` | deck **全枚（または `start` からの範囲）のサムネイルを 1 枚の PNG**（image content＋`{from,count,total,columns,width,height,truncated,nextStart?}` の text 1 行）で返す＝**仕上がり確認は最後にこれを 1 回**（#522・1 枚ずつ `get_slide_image` を呼ぶ 29 往復を 1 往復に）。各セルは `get_slide_image` と**同一の共有描画**を CSS で縮小したもの（第 2 の描画経路なし・R8）で、左上に 0-based index を描く。既定 5 列・最大 30 枚。画像はどのモデルでも縮小されずに読める大きさ（長辺 1,568px・1,568 トークン以内）に収め、セルは 30 枚で幅 236px、20 枚までで約 300px。セルが 200px を下回る指定（少ない列数で多くの枚数など）では、縮めずに載せる枚数を減らす（#851）。載らなかった分は `truncated:true`＋`nextStart` で続きを取る。ブラウザ要件・未検出時の案内は `get_slide_image` と同じ。細部を読むなら `get_slide_image(index)`。**直した後の再確認は `onlyChanged:true`**：この接続でまだ画像として返していない描画のスライドだけを、全枚シートと同じセル寸法で返す（`{onlyChanged, total, changed:[index…], unchanged, remaining, …}`）。描画は決定論なので「変わった」は描画マークアップのハッシュで厳密に判定する（並べ替えだけのスライドは再送しない・目次など他の編集で描画が変わったスライドは再送する・ノートだけの変更は再送しない）。変化が無ければ画像なし・ブラウザ起動なし。`get_slide_image` と通常の `get_deck_image` で返した描画も「見せた」に数える。`start` とは併用不可 |
 | 視覚 | `get_deck_html(start?, columns?, maxSlides?)` | `get_deck_image` と同一のコンタクトシートを**自己完結 HTML 文字列**で返す（`{html, from, count, total, columns, width, height, truncated, nextStart?}`・script ゼロ・CSP・フォント埋め込み済）。ブラウザ無し環境向け |
 | 視覚 | `get_image_grid(index, image?)` | スライドの画像（描かれている範囲・`cover` なら見えている切り抜き）に **10% 刻みの目盛り**を重ねた PNG（#858）。スクショの中の部品を赤丸・赤枠で示すとき、だいたいの点（x%, y%）をここで読み取って `snap_mark` に渡す。`image` はスライド内の何枚目の画像か（1 から・既定 1）。ブラウザ要件は `get_slide_image` と同じ |
 | 視覚 | `snap_mark(index, x, y, image?, shape?, label?, prefer?)` | だいたいの点（描かれた画像の x%, y%）→ その下の **UI 部品の外形にぴったりの `<!-- mark: … -->` 行**（`{line, box, snappedTo, next}`・#858）。画素から決める: 部品の塗り（ボタン・入力欄・行・カード。枠線も含む）／ボタンの文字を指したらボタン／ページ上のリンク・ラベル・アイコンはその文字・アイコンの範囲。`prefer:"text"` で部品の中の文字だけ、`"part"` で部品全体。返った `line` を画像の行の直後に足して `set_slide_markdown`。PNG はブラウザ不要、他の形式は `get_slide_image` と同じブラウザで一度描いて読む。部品も文字も無い所は `mark-snap-failed`、画像が無い／枚数外は `mark-no-image` |
@@ -177,9 +183,9 @@ client ID と、許可後のクライアント別の秘密を持つ。秘密は�
 | 出力 | `export_pptx(onUnsupportedMermaid?, charts?, filename?)` | `.pptx` を **native-vector で headless 生成**。既定 `{dataBase64, skipped}`。`--root` scope 起動時は `{path, skipped}`。`charts: "native"` で pie/xychart/radar をネイティブ chart にし `charts: {native, shapes}` を足す（下記） |
 | 出力 | `export_pdf(onUnsupportedMermaid?, filename?)` | deck を **PDF** に書き出す（1 スライド 1 ページ・13.33×7.5in・文字は選択／検索可・ノートは入らない）。既定 `{dataBase64, pages, skipped}`。`--root` scope 起動時は `{path, pages, skipped}`。描くのは `get_slide_image` と同じ共有描画で、ローカルの Chrome/Edge が要る（下記「スクショの前提」。未検出は `browser-not-found`） |
 | 出力 | `export_png(onUnsupportedMermaid?, filename?)` | 全スライドを 1 枚ずつ **PNG**（1920×1080）にし、`slide-01.png` からの連番で **ZIP 1 つ**に書き出す（人に渡す画像。AI の見た目確認は `get_deck_image`／`get_slide_image`）。既定 `{dataBase64, slides, width, height, skipped}`。`--root` scope 起動時は `dataBase64` の代わりに `path`（拡張子は `.zip`）。`--root` 無しで base64 が 9.5MB を超えるときは、接続が切れる前に `scope-not-configured` で断って代わりの方法を案内する。ブラウザの前提は `export_pdf` と同じ |
-| lifecycle | `list_documents` / `select_document` / `close_document` / `undo` / `redo` | 複数ドキュメント lifecycle＋サーバ側 undo/redo。各ドキュメント行/戻りに `contract` 同梱。**doc 切替 3 本（list/select/close）は collab 専用** — `docId` を省いたときの既定は GUI で人が見ている文書（AI に共有済みのもの）で、`select_document` は HTTP で直接つないだ 2025 版の接続でだけ出て、その接続の既定を上書きする（GUI の表示は動かさない・#909）。solo（stdio 単独）は常に 1 doc なので登録されない（プロファイル別登録・ADR-0037 D2／#465）。**`undo`/`redo` は solo でも登録され本当に効く**（ADR-0033 D1）。collab では複数 doc を跨ぐ |
-| 選択の共有 | `get_user_focus()` | 協働のみ：利用者が GUI で見ている文書（`docId`・`title`）と選んでいるスライド（0-based `indices`・フォーカス中の `primaryIndex`）。「このスライド」と言われたらまずこれを読み、`docId` を各ツールに渡す。GUI の報告が無い・手元のタブ・閉じた文書・AI に共有していない文書は `focus:null` と `reason`・`hint`（共有していない文書の題名や番号は返さない）。GUI 側は選択が落ち着いたら（約 300 ms）`report_focus`（GUI 専用）で報告する（[#847](https://github.com/zyuuryuu/slidecraft/issues/847)・[ADR-0042](adr/0042-ai-app-first-collaboration.md) D3） |
-| 依頼メモ | `list_request_memos(docId?, includeResolved?)` / `resolve_request_memo(memoId, resolution?)` | 協働のみ：利用者がスライドに付けた AI 宛ての依頼メモ（例「ここを図にしたい」）を一覧で読み（既定は open だけ・`slideIndex`・`slideTitle`・`text`・`docTitle`）、片付けたら完了にする（`resolution` に何をしたかを一言・本文は変えられない）。メモは挿入・移動・削除・複製・undo の後も同じスライドを指す。そのスライドが消えた・丸ごと置き換えで決められないときは `slideIndex:null`（`slideTitle` は元のタイトル）。共有していない文書のメモは見えない。付ける・消すのは GUI 専用の `add_request_memo` / `remove_request_memo`。ホストの起動中だけ持つ（PPTX・`.scft` には出さない）（[#862](https://github.com/zyuuryuu/slidecraft/issues/862)・[ADR-0042](adr/0042-ai-app-first-collaboration.md) D3） |
+| lifecycle | `list_documents(docId?)` / `request_document(shareCode?, reason?, requestId?)` / `close_document(docId)` / `undo` / `redo` | 複数ドキュメント lifecycle＋サーバ側 undo/redo。各ドキュメント行/戻りに `contract` 同梱。**資料の 3 本は collab 専用**（solo は常に 1 doc。solo にあるのは `close_document` だけ・ADR-0037 D2／#465）。AI の `list_documents` は渡した `docId` の資料だけを返し、省くと空の一覧と `hint` を返す。`request_document` と AI の `close_document` は下記「資料ごとの許可」。資料を切り替える `select_document` は AI には出ない（GUI の 2025 版の口だけ）。**`undo`/`redo` は solo でも登録され本当に効く**（ADR-0033 D1） |
+| 選択の共有 | `get_user_focus(docId)` | 協働のみ：渡した `docId` の資料を利用者が GUI で見ているとき、その題名と選んでいるスライド（0-based `indices`・フォーカス中の `primaryIndex`）。「このスライド」と言われたらまずこれを読む。GUI の報告が無い・利用者が別の資料を見ているときは `focus:null` と `reason`・`hint`（許可の無い資料の題名や番号は返さない）。GUI 側は選択が落ち着いたら（約 300 ms）`report_focus`（GUI 専用）で報告する（[#847](https://github.com/zyuuryuu/slidecraft/issues/847)・[ADR-0042](adr/0042-ai-app-first-collaboration.md) D3） |
+| 依頼メモ | `list_request_memos(docId, includeResolved?)` / `resolve_request_memo(memoId, resolution?)` | 協働のみ：利用者がスライドに付けた AI 宛ての依頼メモ（例「ここを図にしたい」）を一覧で読み（既定は open だけ・`slideIndex`・`slideTitle`・`text`・`docTitle`）、片付けたら完了にする（`resolution` に何をしたかを一言・本文は変えられない）。メモは挿入・移動・削除・複製・undo の後も同じスライドを指す。そのスライドが消えた・丸ごと置き換えで決められないときは `slideIndex:null`（`slideTitle` は元のタイトル）。共有していない文書のメモは見えない。付ける・消すのは GUI 専用の `add_request_memo` / `remove_request_memo`。ホストの起動中だけ持つ（PPTX・`.scft` には出さない）（[#862](https://github.com/zyuuryuu/slidecraft/issues/862)・[ADR-0042](adr/0042-ai-app-first-collaboration.md) D3） |
 | AI の変更（GUI 専用） | `list_ai_changes(docId)` / `get_ai_change(changeId)` / `revert_ai_change(changeId? \| batchId?)` | GUI のみ：AI 接続の変更を起きた順に一覧し（`batchId`＝AI の 1 回の作業・今の位置・`status`＝applied / reverted / changed-later・`canRevert`）、変更前後の Markdown を見せ、1 件またはまとまりごとに戻す。戻すのはそのスライドだけで、後の変更は残る。そのスライドが後から変えられていれば `changed-later` で断る。戻しも通常の確定（undo できる）（[ADR-0042](adr/0042-ai-app-first-collaboration.md) D4・[設計メモ](design/ai-change-list.md)） |
 | host 専用(GUI) | `register_templates(templates[])` | GUI のみ：webview の master レジストリを host へ投入（`{id,name,builtin,bytesBase64}` の配列・呼ぶ度に全置換）。AI ロール・solo には非公開（solo は GUI が繋がらずレジストリの投入元が無い）。これで AI が `list_templates`/`use_template` で選べる |
 
@@ -204,12 +210,35 @@ insert / delete / move / duplicate）は**1つの兄弟 envelope**を返す：
 key-value→`convert_bullets_to_table(index)`、長い箇条書き/タイトル無し→`get_slide_fix_request(index)`、枠が足りずに消える内容（`unbound-content`）が
 テンプレの強化で入るとき→`augment_template`（1 回）。
 
+### 資料ごとの許可（協働のみ・ADR-0047 D2/D3）
+
+- 許可は「どのアプリが・どの資料を」の組で、番号（`doc_…`）を `docId` に渡して使う。番号を知っているだけでは足りず、
+  呼び出しのたびに、許可を受けたアプリの接続かどうかと期限（最後に使ってから 24 時間）を確かめる。
+  ホストを起動し直すと、すべての許可が切れる。
+- **共有コードで受け取る**: 人が GUI の「AI に共有」で作った文に `share_…` が入っている。`request_document({shareCode})` で
+  `{docId, title, slideCount, rev, contract}` が返る。10 分以内・1 回限り。
+- **頼む**: `request_document({reason})` を呼ぶと、人の画面に確認が出る。待っている間は `document-request-pending`
+  （文中の `requestId` を付けて呼び直す）、渡さなかったときは `document-access-denied`（頼まれない限り、もう一度求めない）。
+- `close_document` は AI の許可を返すだけで、資料は人の手元に残る。
+- 1 つの許可を 2 つの接続が交互に使うと、GUI の「許可したアプリ」に印が出る（起動し直しでは出ない）。
+- 読むだけのツールには `readOnlyHint:true`、足すだけのツールには `destructiveHint:false`（MCP の tool annotations）を付ける。AI アプリの
+  確認画面のための目安で、守りではない。
+- GUI 専用: `decide_document_request`・`create_share_code`・`revoke_document_permission`・`end_document_sharing`。
+  AI の接続には出ない（AI が人の代わりに答えられない）。
+
 ### エラー契約
 
 - **ドメイン拒否** → `{ ok: false, error }`（JSON・`isError` は付かない）。例：不正 Markdown、変換不能 Mermaid、
   最後の1枚削除、図の配置先なし。`convert_bullets_to_table` の「対象なし」は失敗ではなく `{ok:true, changed:false, status:"not-applicable"}`。
 - **ガード拒否** → `{ ok: false, error, code }`（JSON・`isError` は付かない）。例：範囲外 index（`code:"index-out-of-range"`）、
-  プロジェクト未オープン（`code:"project-not-opened"`）、host の doc 未選択（`code:"document-not-selected"`）。`code` は機械可読な理由で、ガード拒否にのみ付く（ドメイン拒否には付かない）。
+  プロジェクト未オープン（`code:"project-not-opened"`）、`docId` の指定なし（`code:"document-not-selected"`）、
+  許可の無い `docId`（`code:"document-not-shared"`。無い・期限切れ・取り消し・別のアプリの番号を区別しない）、使えない共有コード（`code:"share-code-invalid"`）。
+- **知らない変更の上への書き込み（協働の AI・ADR-0047 D4）** → `{ ok: false, code: "slide-changed", error, slides: [{index,title}], changed: [{index,markdown}] }`：
+  その会話が最後に読んだ後に、利用者か別の会話が対象のスライドを変えた（番号がずれた場合も含む）。資料は変わらない。
+  `slides` は今の一覧、`changed` は今の中身なので、確かめてから呼び直せる。`set_deck_markdown` は 1 枚でも変わっていれば断る。
+  読んだことになるのは本文を返すツール（`get_deck`・`get_deck_markdown`・`get_slide`・`get_slide_markdown`・`get_slide_fix_request`）。
+- **他者の変更の取り消し（協働の AI）** → `undo`／`redo` が `{ ok: false, code: "undo-not-yours", error }`。AI が戻せるのは自分の変更、
+  やり直せるのは自分が取り消したものだけ。`code` は機械可読な理由で、ガード拒否にのみ付く（ドメイン拒否には付かない）。
 - **未モデル化クラッシュ** → `isError: true`（本文はメッセージ文字列）。想定外の例外のみ（ガード/ドメイン拒否は上記の通り `{ok:false}` で返る）。
 - **楽観ロック（host）** → `{ ok: false, stale: true, expectedRev, currentRev, docId }`：`expectedRev` が現在 rev と
   不一致＝別の編集が先着。クライアントは再取得する。

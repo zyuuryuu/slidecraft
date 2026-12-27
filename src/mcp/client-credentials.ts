@@ -103,8 +103,9 @@ export class CredentialFile {
 
   /** The grant was revoked (D3-5): drop the secret, keep the client id — both adapters of the same app keep
    *  applying as ONE pair, so the human sees one dialog. */
-  clearSecret(): void {
+  clearSecret(only?: string): void {
     const cur = this.read();
+    if (only !== undefined && cur?.secret !== only) return; // #1008: another session of the app already saved a newer one
     if (cur?.secret) this.replace({ clientId: cur.clientId });
   }
 

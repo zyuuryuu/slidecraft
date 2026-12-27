@@ -84,9 +84,9 @@ Building from source requires Node.js 20+ (see "Running from source" in [Install
 
 ## Connecting from an Agent
 
-**The easiest way is to register from the GUI.** Open ✨ AI: it finds the AI apps on this PC (Claude Code / Claude Desktop / GitHub Copilot / VS Code + Copilot / Cursor (Grok Build)) and preselects one. Check what will be written and where, press **Connect …**, and the registration is done.
+**The easiest way is to register from the GUI.** Open ✨ AI: it finds the AI apps on this PC (Claude Code / Claude Desktop / GitHub Copilot / VS Code + Copilot / Cursor (Grok Build)) and preselects one. Check what will be written and where, press **Register with …**, and the registration is done.
 
-| App | What Connect does | Where it is written |
+| App | What Register does | Where it is written |
 | --- | --- | --- |
 | Claude Code | Runs `claude mcp add --scope user …` | `~/.claude.json` |
 | Claude Desktop | Writes one `slidecraft` item to its config file (restart Claude Desktop afterwards) | `claude_desktop_config.json` |
@@ -94,9 +94,26 @@ Building from source requires Node.js 20+ (see "Running from source" in [Install
 | VS Code + Copilot | Writes one `slidecraft` item to the config file | `~/.copilot/mcp-config.json` (Copilot in VS Code and Copilot CLI read the same file) |
 | Cursor (Grok Build) | Writes one `slidecraft` item to the config file | `~/.cursor/mcp.json` |
 
+::: tip Claude Desktop or Claude Code?
+If you use the Claude desktop app, choose **Claude Desktop**: SlideCraft then works in both the app's chats and its Code tab. To use it from `claude` in a terminal, choose **Claude Code**.
+
+| Registered with | Chats in the app | Code in the app (running on this PC) | Claude Code in a terminal |
+| --- | --- | --- | --- |
+| Claude Desktop | Yes | Yes | No |
+| Claude Code | No | Yes | Yes |
+
+The [Claude Code documentation](https://code.claude.com/docs/en/desktop#mcp-servers-from-the-claude-desktop-chat-app) says that Code in the app reads both settings. On a PC that has only the Claude Code inside the desktop app and no `claude` command, Claude Desktop is preselected. If you switch to Claude Code, SlideCraft registers through the copy inside the app (v0.6.0 does not list Claude Code there).
+:::
+
 When it writes a config file, your other settings stay as they are, and a copy of the original (`<file name>.slidecraft-backup-<time>`) is kept in the same folder. If the app is not found or its config file cannot be read, nothing is written: the panel says why and copies what to paste by hand (for Cursor it opens the install link).
 
-The first time you ask your AI app something after that, SlideCraft asks for your permission once. When the app connects, the panel closes by itself. If it does not connect, **Not connecting?** (shown after you press Connect) offers **Check connection**; the raw strings for manual setup (commands, JSON), direct HTTP, and the list of allowed clients are under **Details** there. Once connected, ✨ AI is a column on the right, with **Connection setup** and **Stop** in the "…" menu next to the connection status.
+Registering alone does not connect the app. There are three steps, and the panel shows where you are.
+
+1. **Register** — press **Register with …** in SlideCraft.
+2. **Ask in the AI app** — quit Claude Desktop and open it again first (closing the window does not quit it). In Claude Code, ask in a new session. For Claude, a button opens the app with the request typed in; you send it yourself. For Claude Code in a terminal, that button works once you have used Claude Code on the PC before.
+3. **Allow** — SlideCraft asks for your permission once. Press **Allow**. If the AI has stopped answering, go back to the AI app and ask the same thing again.
+
+When the app connects, the panel closes by itself. If it does not connect, **Not connecting?** (shown after you press Register) offers **Check connection**; the raw strings for manual setup (commands, JSON), direct HTTP, and the list of allowed clients are under **Details** there. Once connected, ✨ AI is a column on the right, with **Allowed apps** (where you can revoke them), **Connection setup** and **Stop** in the "…" menu next to the connection status.
 
 Below are examples for registering by hand (**packaged version (A, recommended)**). On macOS with brew installed, `slidecraft-mcp` works as-is.
 
@@ -107,7 +124,7 @@ claude mcp add slidecraft -- slidecraft-mcp
 ```
 
 ::: details If the `claude` command is not found (you use only the Claude Code in the desktop app)
-On a PC that has only the Claude Code included in the Claude desktop app, `claude` may not work in a terminal. Register in one of these ways.
+On a PC that has only the Claude Code included in the Claude desktop app, `claude` may not work in a terminal. If you only use the app, register with **Claude Desktop** from ✨ AI: it works in both chats and Code. To register with Claude Code by hand, use one of these ways.
 
 - **Edit the config file** — quit Claude, make a copy of `.claude.json` in your user folder (Windows: `%USERPROFILE%\.claude.json`; macOS and Linux: `~/.claude.json`), and add `slidecraft` to the outermost `mcpServers`. The file holds other settings too, so keep them and add only this one item. If there is no `mcpServers`, create it at the outermost level like this.
 
@@ -133,7 +150,8 @@ To make the registration apply in every folder, as the config file does, use `cl
 
 Pitch, Executive and Campaign are available even without the GUI (`list_templates` → `use_template`). To use the GUI's other templates (Tech Report, Handout, Magazine, or ones you imported), start the SlideCraft GUI. **The order does not matter**: if you start the GUI after the AI app, the next tool call connects to it, with no restart. The collaboration host starts with the GUI, so there is no button to press.
 
-- **You approve each AI app once, in the GUI.** A dialog says that the app is asking to connect; press **Allow** if you recognize it. Closing the dialog or pressing **Deny** refuses it. While it waits, the AI gets `authorization-pending`. The permission is remembered across restarts. Allowed apps are listed under **Connection setup** → **Not connecting?** → **Details**, where you can revoke them. An app you denied keeps working on its own until you restart the GUI.
+- **You approve each AI app once, in the GUI.** A dialog says that the app is asking to connect; press **Allow** if you recognize it. Closing the dialog or pressing **Deny** refuses it. While it waits, the AI gets `authorization-pending`. The permission is remembered across restarts. Allowed apps are listed under **…** → **Allowed apps** in ✨ AI, where you can revoke them. An app you denied keeps working on its own until you restart the GUI. If the app quit before you pressed **Allow**, the dialog appears once more the next time it connects.
+- **You can work on different decks at the same time.** Open two or more sessions of the same AI app and let each make its own deck: they stay connected side by side, with no extra dialog. Each deck an AI makes opens in its own tab. If the AI does not say which deck it means, SlideCraft refuses, so the deck you are looking at is never changed by mistake. An AI sees only the decks it made and the decks you gave it ([Give an open deck to an AI](#give-an-open-deck-to-an-ai)).
 - **An app with a deck open on its own does not switch over by itself.** When the GUI is found, the result's `note` asks to save the deck and close it with `close_document`; the calls after that go to the GUI. When you quit the GUI, the next call goes back to working alone (with no deck) and the `note` says so.
 - **If an allowed app is suddenly refused (`authorization-denied`, reason `proof-failed`)**, it has lost the secret that proves its permission, or another program used the same name. If you recognize the app, revoke it in the list above, then restart the AI app (or the GUI) and allow it again.
 
@@ -150,6 +168,27 @@ To register by hand, add it under `mcpServers` in `claude_desktop_config.json` (
 ```
 
 > **If it does not connect**: run `slidecraft-mcp --doctor`. It starts the server and shows its response, version, number of tools and `--root` on one screen (the same check as **Check connection** in the GUI).
+
+### Give an open deck to an AI
+
+Allowing an app to connect does not show it your open decks. You give decks one at a time.
+
+- **Give it yourself** — in ✨ AI, press **Share with AI** under "This deck and AI". You get a text with a share code (a throwaway string that hands over this deck once). Send it in the chat that should use the deck. It works once, within 10 minutes. For another chat, make a new text with **Share with another chat**.
+- **When the AI asks** — if an AI wants to use a deck, SlideCraft asks you. Choose the deck and press **Allow**. Closing the dialog gives nothing.
+- **When you first connect** — tick "Also let it use the open deck" in the connection dialog to do both at once.
+
+While a deck is shared you can keep editing it, but you cannot close its tab or accept suggestions in bulk. To stop, do one of these.
+
+- **Stop sharing this deck** in the bar above the deck: no AI can use this deck any more. What the AI changed stays in the deck, and your other decks stay shared. The notes on this deck and its "AI changes" list are cleared.
+- **…** → **Allowed apps** in ✨ AI: revoke a whole app, or one deck.
+
+You can give one deck to two chats. An AI does not overwrite a slide that you or another chat changed without its knowing. "AI changes" shows which AI made each change; chats of the same app are told apart by `#1` and `#2`.
+
+A permission ends 24 hours after its last use, or when you quit SlideCraft. Share the deck again to continue.
+
+::: warning In a chat you give confidential decks to, turn off web access and similar tools
+An AI app can send the contents of a deck elsewhere with its other tools, such as web search. SlideCraft cannot stop that, so turn those tools off in the AI app. Also, a permission belongs to the app: if you paste the share text or the deck's `docId` into another chat of the same app, that chat may be able to use the deck too.
+:::
 
 ### GitHub Copilot (VS Code, CLI)
 
@@ -257,9 +296,9 @@ while `class` / `state` / `ER` / `mindmap` go in ` ```mermaid `. See [Diagrams](
 |---|---|
 | `get_slide(index)` | A **structured read** of one slide (resolved layout, presence of a diagram, bullet count, budget, capacity — measured body usage, predictedSplit — a split dry-run, that slide's issues, Markdown). One call is enough to plan an edit |
 | `get_slide_markdown(index)` | The raw Markdown of one slide (layout already resolved) |
-| `get_slide_image(index)` | Returns the slide's **current rendering as a PNG** (the AI's visual design check). Screenshots the same shared rendering as the preview / HTML export, using a locally installed Chrome/Edge. Optional feature (see below) |
+| `get_slide_image(index)` | Returns the slide's **current rendering as a PNG** (the AI's visual design check). Screenshots the same shared rendering as the preview / HTML export, using a locally installed Chrome/Edge (960×540 px). Optional feature (see below) |
 | `get_slide_html(index)` | Returns the slide's **current rendering as a self-contained HTML string** (the same shared rendering `get_slide_image` screenshots — zero `<script>`, fonts embedded). Works even without a local Chrome/Edge — rasterize it with whatever means the caller has |
-| `get_deck_image(start?, columns?, maxSlides?, onlyChanged?)` | Returns **thumbnails of the whole deck as ONE PNG** (a grid; each cell is labeled with its 0-based index). Do the finishing check with one call instead of one `get_slide_image` per slide. Defaults: 5 columns, at most 30 slides, 1920 px wide; the remainder is reported as `truncated:true` with `nextStart`. `onlyChanged:true` returns only the slides whose rendering changed since the last look |
+| `get_deck_image(start?, columns?, maxSlides?, onlyChanged?)` | Returns **thumbnails of the whole deck as ONE PNG** (a grid; each cell is labeled with its 0-based index). Do the finishing check with one call instead of one `get_slide_image` per slide. Defaults: 5 columns, at most 30 slides (fewer when you ask for few columns, so the thumbnails stay legible); the remainder is reported as `truncated:true` with `nextStart`. `onlyChanged:true` returns only the slides whose rendering changed since the last look |
 | `get_deck_html(start?, columns?, maxSlides?)` | The same contact sheet as `get_deck_image`, as a **self-contained HTML string** (for environments without a browser) |
 | `set_slide_markdown(index, markdown)` | Replaces one slide (diagrams/mermaid are auto-preserved, validated, and invalid input is never-silent rejected) |
 | `set_slide_diagram(index, source, format, ...)` | Sets a diagram from DiagramSpec/Mermaid. Replaces an existing diagram, or adds to the body area on a text slide. On a slide with two or more diagrams, `figure` says which one |
@@ -301,14 +340,15 @@ tofu-ing. It is an **optional** feature — authoring and export work fine witho
 | Tool | Role |
 |---|---|
 | `augment_template(structures?)` | Switches to a derived template with the layouts the template lacks (2 / 3 columns, comparison, cards, KPI). The original template is unchanged |
-| `adjust_template(recipe)` | Switches to a derived template with replaced fonts and scaled text sizes |
+| `adjust_template(recipe)` | Switches to a derived template with replaced fonts, scaled text sizes and changed colors |
 | `set_review_rules(rules)` | Turns review rules (such as punctuation) on or off one by one, for the current session only |
 
 ### Working with a person (only while connected to the GUI)
 
 | Tool | Role |
 |---|---|
-| `get_user_focus()` | The document the person is viewing and the slides they have selected, so "fix this slide" works |
+| `request_document(shareCode?, reason?)` | Gets permission to use a deck the person has open, and the `docId` to pass in later calls. With a share code it works at once; without one the person chooses a deck on screen |
+| `get_user_focus(docId)` | The slides the person has selected in that deck, so "fix this slide" works |
 | `list_request_memos()` | Reads the notes the person attached to slides |
 | `resolve_request_memo(memoId, resolution?)` | Marks a note as done, with a short word on what was done |
 
@@ -371,10 +411,10 @@ carry a machine-readable `code`. For the full contract, see
 
 You register **one command** (`slidecraft serve` / `slidecraft mcp`), and it **checks on every tool call whether the GUI
 is running** (an adaptive front — ADR-0033). If the GUI is hosting a collab session, the AI **rides along**
-on it and edits the deck the human is watching (otherwise it runs solo). **You never write two MCP configs.**
+on it and edits the decks the human gave it (otherwise it runs solo). **You never write two MCP configs.**
 
-- **Lifecycle for multiple documents** — `list_documents` / `select_document` / `close_document`. Under GUI collab
-  you can span multiple docs. Solo mode has only `close_document`; closing the deck lets the server switch over to the GUI (ADR-0040 D2).
+- **Lifecycle for multiple documents** — `list_documents` / `request_document` / `close_document`. Under GUI collab
+  the AI can work on several decks. It passes `docId` every time, and `close_document` only gives its permission back (the deck stays with the person). Solo mode has only `close_document`; closing the deck lets the server switch over to the GUI (ADR-0040 D2).
 - **Server-side `undo` / `redo`** — step the deck's truth back / forward. **These work in solo mode too** (the payoff
   of unifying onto a single control plane — ADR-0033 D1).
 - **Using registered templates** — Once the GUI feeds a master registry into the host with `register_templates`,
@@ -382,7 +422,7 @@ on it and edits the deck the human is watching (otherwise it runs solo). **You n
   Because it can pick a template without carrying the bytes, this is the shortest path via the host (in solo mode,
   bring the template bytes, use `create_template`, or pick the built-in Midnight, Pitch, Executive or Campaign with the same `list_templates` → `use_template`).
 
-This enables collaboration where the AI rides along on a deck the human is viewing in the GUI, and the human reviews the result.
+This enables collaboration where the AI rides along on a deck the human gave it from the GUI, and the human reviews the result.
 When the GUI and AI edits conflict, it is detected via optimistic locking and the client re-fetches.
 
 ---

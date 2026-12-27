@@ -83,9 +83,9 @@ node dist/mcp/cli.js     # stdio で MCP サーバとして待機（通常はエ
 
 ## エージェントからの接続
 
-**いちばん簡単なのは GUI から登録する方法です。** ✨ AI を開くと、この PC に入っている AI アプリ（Claude Code／Claude Desktop／GitHub Copilot／VS Code + Copilot／Cursor〔Grok Build〕）を見つけて選んだ状態で出ます。何をどこに書くかを確かめて「〜とつなぐ」を押すと、登録まで終わります。
+**いちばん簡単なのは GUI から登録する方法です。** ✨ AI を開くと、この PC に入っている AI アプリ（Claude Code／Claude Desktop／GitHub Copilot／VS Code + Copilot／Cursor〔Grok Build〕）を見つけて選んだ状態で出ます。何をどこに書くかを確かめて「〜に登録する」を押すと、登録が終わります。
 
-| 接続先 | つなぐを押すとすること | 書き込む場所 |
+| 接続先 | 登録するを押すとすること | 書き込む場所 |
 | --- | --- | --- |
 | Claude Code | `claude mcp add --scope user …` を実行 | `~/.claude.json` |
 | Claude Desktop | 設定ファイルに `slidecraft` の 1 項目を書く（書いた後、Claude Desktop を起動し直します） | `claude_desktop_config.json` |
@@ -93,9 +93,26 @@ node dist/mcp/cli.js     # stdio で MCP サーバとして待機（通常はエ
 | VS Code + Copilot | 設定ファイルに `slidecraft` の 1 項目を書く | `~/.copilot/mcp-config.json`（VS Code の Copilot と Copilot CLI が同じファイルを読みます） |
 | Cursor（Grok Build） | 設定ファイルに `slidecraft` の 1 項目を書く | `~/.cursor/mcp.json` |
 
+::: tip Claude Desktop と Claude Code のどちらを選ぶか
+Claude のデスクトップアプリを使っているなら、**Claude Desktop** を選びます。アプリのチャットでも Code でも使えるようになります。ターミナルの `claude` で使うときは **Claude Code** を選びます。
+
+| 登録する先 | アプリのチャット | アプリの Code（この PC で動かすとき） | ターミナルの Claude Code |
+| --- | --- | --- | --- |
+| Claude Desktop | ○ | ○ | × |
+| Claude Code | × | ○ | ○ |
+
+アプリの Code が両方の設定を読むことは、[Claude Code の公式文書](https://code.claude.com/docs/en/desktop#mcp-servers-from-the-claude-desktop-chat-app)にあります。デスクトップアプリの Claude Code だけが入っていて `claude` コマンドが無い PC では、Claude Desktop を選んだ状態で出ます。Claude Code に切り替えたときは、アプリに入っている Claude Code を使って登録します（v0.6.0 では Claude Code が出ません）。
+:::
+
 設定ファイルを書くときは、ほかの設定を変えず、元のファイルの控え（`<ファイル名>.slidecraft-backup-<時刻>`）を同じフォルダに残します。アプリが見つからないときや設定ファイルを読めないときは、書き込まずに理由を出し、手で貼る内容をコピーします（Cursor は追加リンクを開きます）。
 
-登録した後に AI アプリで話しかけると、初めの 1 回だけ SlideCraft が許可を確認します。つながると、つなぐ画面は自動で閉じます。つながらないときは、つなぐを押した後に出る「つながらないとき」から「接続を確認」を使えます。手で貼る文字列（コマンド・JSON）、HTTP 直結、接続を許可したクライアントの一覧は、その中の「詳細」にあります。つないだ後の ✨ AI は画面の右の列で、接続の状態の右の「…」から「接続の設定」と「停止」を選べます。
+登録だけでは、まだつながりません。手順は 3 つで、つなぐ画面の上に今の位置が出ます。
+
+1. **登録する** — SlideCraft で「〜に登録する」を押します。
+2. **AI アプリで話しかける** — Claude Desktop はいったん終了して開き直します（ウィンドウを閉じるだけでは終了しません）。Claude Code は新しいセッションで話しかけます。Claude には、頼む文を入れた状態で開くボタンもあります（送信はご自身で行います）。ターミナルの Claude Code をこのボタンで開けるのは、前に一度使ったことがある PC です。
+3. **許可する** — 初めの 1 回だけ、SlideCraft に確認が出るので［許可］を押します。AI の返事が止まっていたら、AI アプリに戻って、もう一度同じことを頼みます。
+
+つながると、つなぐ画面は自動で閉じます。つながらないときは、登録するを押した後に出る「つながらないとき」から「接続を確認」を使えます。手で貼る文字列（コマンド・JSON）、HTTP 直結、接続を許可したクライアントの一覧は、その中の「詳細」にあります。つないだ後の ✨ AI は画面の右の列で、接続の状態の右の「…」から「許可したアプリ」（取り消しもここ）・「接続の設定」・「停止」を選べます。
 
 以下は手で登録するときの例です（**パッケージ版（A・推奨）**）。macOS で brew 導入済みなら `slidecraft-mcp` がそのまま使えます。
 
@@ -106,7 +123,7 @@ claude mcp add slidecraft -- slidecraft-mcp
 ```
 
 ::: details `claude` コマンドが見つからないとき（デスクトップアプリの Claude Code だけを使っている場合）
-Claude のデスクトップアプリに入っている Claude Code だけを使っている PC では、ターミナルで `claude` が使えないことがあります。次のどちらかで登録してください。
+Claude のデスクトップアプリに入っている Claude Code だけを使っている PC では、ターミナルで `claude` が使えないことがあります。アプリで使うだけなら、✨ AI の画面から **Claude Desktop** に登録すれば、チャットでも Code でも使えます。Claude Code に手で登録するときは、次のどちらかにします。
 
 - **設定ファイルに書く** — Claude を終了し、ユーザーフォルダの `.claude.json`（Windows は `%USERPROFILE%\.claude.json`、macOS と Linux は `~/.claude.json`）の控えを取ってから、一番外側の `mcpServers` に `slidecraft` を足します。ファイルにはほかの設定も入っているので、消さずに 1 項目だけ足してください。`mcpServers` が無ければ、次の形で一番外側に作ります。
 
@@ -130,9 +147,10 @@ Claude のデスクトップアプリに入っている Claude Code だけを使
 
 **Claude Desktop** は、リリースの Assets にある `.mcpb`（macOS: `slidecraft-darwin-arm64.mcpb`、Windows: `slidecraft-win32-x64.mcpb`）を、Claude Desktop の **設定 → 拡張機能** から入れると導入できます（設定画面へのドラッグでも可・JSON 編集不要・Node 同梱）。GUI の「つながらないとき」からもダウンロードできます。`.mcpb` が無い版や Cursor では、次の JSON を登録します。
 
-Pitch・Executive・Campaign は GUI につながなくても組み込みテンプレとして使えます（`list_templates` → `use_template`）。それ以外の GUI のテンプレ（技術報告・公文書・マガジンや、取り込んだテンプレ）を Claude Desktop から使うには、SlideCraft の GUI を起動します。**起動の順番は問いません。** Claude Desktop を先に起動していても、GUI を後から起動すれば、次のツール呼び出しで自動的につながります（Claude Desktop の再起動は要りません）。協働のホストは GUI と一緒に自動で起動するので、押すボタンはありません（止めたいときは協働の帯か ✨ AI の「…」の「停止」、戻すときは「再開」）。AI がデッキを操作している間は、ツールバーの下の帯に協働の帯が出ます。帯は 1 本だけなので、新しいバージョンのお知らせなど他の帯はその間は隠れ、協働が終わると表示されます。
+Pitch・Executive・Campaign は GUI につながなくても組み込みテンプレとして使えます（`list_templates` → `use_template`）。それ以外の GUI のテンプレ（技術報告・公文書・マガジンや、取り込んだテンプレ）を Claude Desktop から使うには、SlideCraft の GUI を起動します。**起動の順番は問いません。** Claude Desktop を先に起動していても、GUI を後から起動すれば、次のツール呼び出しで自動的につながります（Claude Desktop の再起動は要りません）。協働のホストは GUI と一緒に自動で起動するので、押すボタンはありません（止めたいときは ✨ AI の「…」の「停止」、戻すときは「再開」）。AI がデッキを操作している間は、ツールバーの下の帯に協働の帯が出ます。帯は 1 本だけなので、新しいバージョンのお知らせなど他の帯はその間は隠れ、協働が終わると表示されます。
 
-- **初めてつなぐときだけ、GUI で許可します。** GUI に「〈Claude Desktop〉が SlideCraft への接続を求めています」というダイアログが出るので、心当たりがあれば［許可］を押します。閉じたり［拒否］を押したりすると拒否になります（既定は拒否）。許可を待つあいだ、AI には `authorization-pending`（GUI で許可してから呼び直す）が返ります。許可は覚えておくので、Claude Desktop や GUI を起動し直してもダイアログは出ません（Claude Desktop がサーバを 2 本起動しても、ダイアログは 1 回です）。許可したクライアントは「接続の設定」→「つながらないとき」→「詳細」の「接続を許可したクライアント」に並び、［取り消し］で取り消せます。取り消した後の呼び出しには `authorization-revoked` が返り、サーバが自動で申し込み直すので、もう一度ダイアログが出ます。［拒否］した場合、その AI アプリは GUI を起動し直すまで単独のまま動きます。
+- **初めてつなぐときだけ、GUI で許可します。** GUI に「〈Claude Desktop〉が SlideCraft への接続を求めています」というダイアログが出るので、心当たりがあれば［許可］を押します。閉じたり［拒否］を押したりすると拒否になります（既定は拒否）。許可を待つあいだ、AI には `authorization-pending`（GUI で許可してから呼び直す）が返ります。許可は覚えておくので、Claude Desktop や GUI を起動し直してもダイアログは出ません（Claude Desktop がサーバを 2 本起動しても、ダイアログは 1 回です）。許可したアプリは ✨ AI の「…」→「許可したアプリ」に並び、［取り消し］で取り消せます。取り消した後の呼び出しには `authorization-revoked` が返り、サーバが自動で申し込み直すので、もう一度ダイアログが出ます。［拒否］した場合、その AI アプリは GUI を起動し直すまで単独のまま動きます。［許可］を押す前に AI アプリが終了していたときは、次につないだときにもう一度ダイアログが出ます。
+- **別々の資料を同時に進められます。** 同じ AI アプリを 2 つ以上開いて、それぞれ別の資料を作らせても、互いに切れません（ダイアログは増えません）。AI が作った資料は、それぞれ別のタブに出ます。AI がどの資料かを言わずに直そうとすると SlideCraft は断るので、見ている資料が勝手に書き換わることはありません。AI に見えるのは、その AI が作った資料と、あなたが渡した資料だけです（[開いている資料を AI に渡す](#開いている資料を-ai-に渡す)）。
 - **単独で deck を開いているときは、自動では乗り換えません。** GUI が見つかると、結果の `note` に「今の deck を保存してから `close_document` で閉じてください」と出ます（単独の deck を黙って捨てないため）。閉じた後の呼び出しから GUI につながります。GUI を終了すると、次の呼び出しで単独（deck なし）に戻り、`note` で知らせます。
 - **許可済みのクライアントが急に拒否される（`authorization-denied`・理由 `proof-failed`）とき**: そのクライアントが許可の証明に使う秘密を失った（または、別のプログラムが同じ名前を名乗った）ときに起きます。心当たりのある正規のクライアントなら、「接続の設定」→「つながらないとき」→「詳細」の「接続を許可したクライアント」で該当するクライアントを［取り消し］てから、AI アプリ（または GUI）を起動し直してつなぎ直してください。もう一度ダイアログが出て、［許可］すると新しい秘密が保存されます（AI アプリ側の資格情報ファイルを手で消す必要はありません。拒否された後のアダプタは、その GUI の起動中は申し込み直さないため、起動し直しが要ります）。
 
@@ -149,6 +167,27 @@ Pitch・Executive・Campaign は GUI につながなくても組み込みテン�
 ```
 
 > **つながらないとき**：`slidecraft-mcp --doctor` を実行すると、サーバを実際に起動して応答・版・tools の本数・`--root` を 1 画面で確認できます（GUI の「つながらないとき」の「接続を確認」も同じ診断です）。詳細は [MCP サーバ仕様](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md) を参照。
+
+### 開いている資料を AI に渡す
+
+アプリの接続を許可しても、開いている資料は AI に見えません。資料は 1 つずつ渡します。
+
+- **自分から渡す** — ✨ AI の「この資料と AI」で「AI に共有」を押すと、共有コード（その資料を 1 回だけ渡せる使い捨ての文字列）の入った文ができます。それを使わせたい会話に送ります。使えるのは 10 分以内に 1 回です。もう 1 つの会話にも渡すときは「別の会話にも共有」で新しい文を作ります。
+- **AI から頼まれて渡す** — AI が資料を使いたいと言うと、SlideCraft に確認が出ます。渡す資料を選んで［許可］を押します。閉じたときは渡しません。
+- **初めてつなぐときに渡す** — 接続を許可するダイアログの「開いている『…』も使えるようにする」に印を付けると、接続と同時に渡せます。
+
+共有している間は、その資料のタブを閉じる操作と、提案をまとめて採用する操作ができません。編集はいつもどおりできます。やめるときは次のどちらかです。
+
+- 資料の上の帯の「この資料の共有を終える」を押すと、その資料をどの AI も使えなくなります。AI が変えた内容は残り、ほかの資料の共有は続きます。その資料の依頼メモと「AI の変更」の一覧は消えます。
+- ✨ AI の「…」→「許可したアプリ」では、アプリごと、または資料ごとに取り消せます。
+
+同じ資料を 2 つの会話に渡すこともできます。ほかの会話やあなたが変えたスライドを、AI が知らないまま上書きすることはありません。「AI の変更」には、どの AI が変えたかが出ます。同じアプリの会話は `#1`、`#2` の番号で見分けます。
+
+許可は、最後に使ってから 24 時間たつか、SlideCraft を終了すると切れます。続けるときは、もう一度共有してください。
+
+::: warning 機密の資料を渡す会話では、Web などの道具を切ってください
+AI アプリは、渡した資料の中身を Web 検索などの別の道具で外へ送れます。SlideCraft からは止められないので、AI アプリの側で切ります。また、資料の許可はアプリに対して出ます。同じアプリの別の会話に共有コードの文や資料の番号（`docId`）を貼ると、その会話からも資料を使えることがあります。
+:::
 
 ### GitHub Copilot（VS Code・CLI）
 
@@ -254,9 +293,9 @@ MCP 接続で渡るのは**ツール**（エンジンの操作）です。加え
 |---|---|
 | `get_slide(index)` | 1 スライドの**構造化 read**（解決レイアウト・図の有無・箇条書き数・budget・capacity（本文容量の実測）・predictedSplit（分割ドライラン）・当該 issues・Markdown）。1 呼び出しで編集計画が立つ |
 | `get_slide_markdown(index)` | 1 スライドの素の Markdown（レイアウト解決済み） |
-| `get_slide_image(index)` | 1 スライドの**現在の描画を PNG で返す**（AI の視覚デザインチェック）。preview / HTML 書き出しと同じ共有描画をローカルの Chrome/Edge で撮る。任意機能（後述） |
+| `get_slide_image(index)` | 1 スライドの**現在の描画を PNG で返す**（AI の視覚デザインチェック）。preview / HTML 書き出しと同じ共有描画をローカルの Chrome/Edge で撮る（960×540px）。任意機能（後述） |
 | `get_slide_html(index)` | 1 スライドの**現在の描画を自己完結 HTML 文字列で返す**（`get_slide_image` と同じ共有描画・script ゼロ・フォント埋め込み済）。ローカルに Chrome/Edge が無い環境でも、呼び出し側の任意の手段でラスタ化できる |
-| `get_deck_image(start?, columns?, maxSlides?, onlyChanged?)` | deck **全枚のサムネイルを 1 枚の PNG**（格子・各セル左上に 0-based index）で返す。仕上がり確認は最後にこれを 1 回（1 枚ずつ `get_slide_image` を呼ぶ往復を無くす）。既定 5 列・最大 30 枚・幅 1920px、超過分は `truncated:true`＋`nextStart` で続きを取る。`onlyChanged:true` は、前に見たときから描画が変わったスライドだけを返す |
+| `get_deck_image(start?, columns?, maxSlides?, onlyChanged?)` | deck **全枚のサムネイルを 1 枚の PNG**（格子・各セル左上に 0-based index）で返す。仕上がり確認は最後にこれを 1 回（1 枚ずつ `get_slide_image` を呼ぶ往復を無くす）。既定 5 列・最大 30 枚（少ない列数を指定すると、読める大きさを保つために枚数が減ることがあります）、載らなかった分は `truncated:true`＋`nextStart` で続きを取る。`onlyChanged:true` は、前に見たときから描画が変わったスライドだけを返す |
 | `get_deck_html(start?, columns?, maxSlides?)` | `get_deck_image` と同じコンタクトシートを**自己完結 HTML 文字列**で返す（ブラウザ無し環境向け） |
 | `set_slide_markdown(index, markdown)` | 1 スライドを差し替え（図/mermaid は自動保持・検証・不正は never-silent 拒否） |
 | `set_slide_diagram(index, source, format, ...)` | 図を DiagramSpec/Mermaid で設定。図ありは置換、テキストスライドには本文領域へ追加。図が 2 つ以上のスライドは `figure` で何番目かを指定 |
@@ -297,14 +336,15 @@ MCP 接続で渡るのは**ツール**（エンジンの操作）です。加え
 | ツール | 役割 |
 |---|---|
 | `augment_template(structures?)` | テンプレに無いレイアウト（2 列・3 列・比較・カード・KPI）を足した派生テンプレに差し替える（元のテンプレは変わらない） |
-| `adjust_template(recipe)` | 書体の置き換えと文字サイズの倍率を掛けた派生テンプレに差し替える |
+| `adjust_template(recipe)` | 書体・文字サイズ・色を変えた派生テンプレに差し替える |
 | `set_review_rules(rules)` | 句読点などのレビュー規則を、規則ごとに on/off する（そのセッションの間だけ） |
 
 ### 人との協働（GUI につながっているときだけ）
 
 | ツール | 役割 |
 |---|---|
-| `get_user_focus()` | 人が GUI で見ている文書と、選んでいるスライド。「このスライドを直して」が通じる |
+| `request_document(shareCode?, reason?)` | 人が開いている資料を使う許可をもらい、以後の呼び出しに付ける `docId` を得る。共有コードがあればすぐに、無ければ人が画面で資料を選ぶ |
+| `get_user_focus(docId)` | その資料で、人が GUI で選んでいるスライド。「このスライドを直して」が通じる |
 | `list_request_memos()` | 人がスライドに付けた依頼メモを読む |
 | `resolve_request_memo(memoId, resolution?)` | 片付けたメモを、何をしたかの一言を添えて完了にする |
 
@@ -366,18 +406,18 @@ MCP プロンプトに対応した AI アプリでは、メニューやスラッ
 ## 協働ホストモード（GUI 起動 → AI が同じ deck へ相乗り）
 
 登録するコマンドは1つ（`slidecraft serve` / `slidecraft mcp`）で、**GUI が起動中かどうかをツール呼び出しのたびに自動判定**します
-（アダプティブ・フロント・ADR-0033）。GUI が協働ホストを稼働していれば AI はそこへ**相乗り**し、人が見ている deck を
+（アダプティブ・フロント・ADR-0033）。GUI が協働ホストを稼働していれば AI はそこへ**相乗り**し、人が渡した deck を
 一緒に編集できます（居なければ単独で動く）。**MCP 設定を2つ書き分ける必要はありません**。
 
-- **複数ドキュメントの lifecycle** — `list_documents` / `select_document` / `close_document`。GUI 協働では
-  複数 doc を跨げます。単独モードには `close_document` だけがあり、deck を閉じると GUI へ乗り換えられます（ADR-0040 D2）。
+- **複数ドキュメントの lifecycle** — `list_documents` / `request_document` / `close_document`。GUI 協働では
+  複数の資料を扱えます。AI は `docId` を毎回渡し、`close_document` は使う許可を返すだけです（資料は人の手元に残ります）。単独モードには `close_document` だけがあり、deck を閉じると GUI へ乗り換えられます（ADR-0040 D2）。
 - **サーバ側 `undo` / `redo`** — deck の真実を1手戻す／やり直す。**単独モードでも効きます**（管制を1つに統一した
   ADR-0033 D1 の成果）。
 - **登録済みテンプレの活用** — GUI が `register_templates` で master レジストリを host に投入すると、
   AI は `list_templates` で一覧を見て `use_template(id, markdown?)` で**新規プロジェクトを mint** できます。
   bytes を運ばずにテンプレを選べるため、host 経由ではこれが最短です（単独モードはテンプレ bytes か `create_template`、または組み込みの Midnight・Pitch・Executive・Campaign を同じ `list_templates` → `use_template` で選べます）。
 
-人が GUI で見ている deck に AI が相乗りして編集し、人が結果を確認する協働が成立します。編集が競合した場合は
+人が渡した deck に AI が相乗りして編集し、人が結果を確認する協働が成立します。編集が競合した場合は
 楽観ロックで検出され、クライアントが再取得します。
 
 ---

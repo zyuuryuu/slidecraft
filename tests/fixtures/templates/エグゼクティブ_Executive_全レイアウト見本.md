@@ -327,6 +327,16 @@ Source: 不動産会社の提示条件
 
 ---
 
+<!-- slide: Quote.1Message.Single+1Attribution -->
+<!-- quote -->
+# 現場の声
+
+「月末の在庫確認が、3 日から半日になった。」
+
+— 東日本物流センター 所長
+
+---
+
 <!-- slide: Media.1Body+1Image -->
 # 統合先の倉庫
 

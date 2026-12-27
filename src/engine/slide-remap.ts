@@ -6,7 +6,7 @@
  */
 import type { DeckIR, SlideIR } from "./slide-schema";
 import { slideTitle } from "./md-serializer";
-import { reshareSlides } from "./slide-sharing";
+import { reshareSlides, sameContent, withoutSourceLines } from "./slide-sharing";
 
 export const titleOf = (s: SlideIR | undefined): string => (s ? slideTitle(s) ?? "" : "");
 
@@ -25,14 +25,16 @@ export function remapIndex(i: number, title: string, old: readonly SlideIR[], no
   return hits.length === 1 ? hits[0] : null;
 }
 
-/** 原稿の行番号は、前のスライドが増減するだけで変わる＝スライドの中身ではないので、比べる前に外す。 */
-const withoutSourceLines = (d: DeckIR): DeckIR => ({ ...d, slides: d.slides.map((s) => ({ ...s, sourceLineStart: undefined, sourceLineEnd: undefined })) });
+const contentOnly = (d: DeckIR): DeckIR => ({ ...d, slides: d.slides.map(withoutSourceLines) });
+
+/** 2 つの deck の中身が同じか（原稿の行番号だけの違いは同じとみなす）。 */
+export const sameDeckContent = (a: DeckIR, b: DeckIR): boolean => a === b || sameContent(contentOnly(a), contentOnly(b));
 
 /** prev の index のスライドが next のどこにあるか。決められなければ null（推測で別のスライドを指さない）。 */
 export function trackSlide(prev: DeckIR, next: DeckIR, index: number): number | null {
-  const before = withoutSourceLines(prev);
+  const before = contentOnly(prev);
   const old = before.slides;
-  const now = reshareSlides(before, withoutSourceLines(next)).slides; // 中身の同じスライドに前の参照を戻してから比べる
+  const now = reshareSlides(before, contentOnly(next)).slides; // 中身の同じスライドに前の参照を戻してから比べる
   // 枚数が同じなら、前の参照が残っていない位置＝その場で書き換わったスライド。
   const kept = new Set(old);
   const changed = old.length === now.length ? now.flatMap((s, i) => (kept.has(s) ? [] : [i])) : undefined;

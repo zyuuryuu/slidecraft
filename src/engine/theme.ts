@@ -65,6 +65,8 @@ export interface FigureColors {
   /** Connectors, group frames, grid lines. */
   line: string;
   lane: { bands: readonly [string, string]; border: string };
+  /** #960: chart series, cycled (series-colors.ts). Absent = each chart's built-in list. */
+  series?: readonly string[];
 }
 
 export interface ThemeConfig {

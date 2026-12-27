@@ -5,6 +5,7 @@
   "windows": ["main"],
   "permissions": [
     "core:default",
+    "core:window:allow-destroy",
     "dialog:default",
     "fs:default",
     "fs:allow-read-text-file",
@@ -34,7 +35,10 @@
       "allow": [
         { "url": "https://zyuuryuu.github.io/**" },
         { "url": "https://github.com/zyuuryuu/slidecraft/releases/download/**" },
-        { "url": "cursor://anysphere.cursor-deeplink/mcp/install?*" }
+        { "url": "cursor://anysphere.cursor-deeplink/mcp/install?*" },
+        { "url": "claude://claude.ai/new?*" },
+        { "url": "claude://code/new?*" },
+        { "url": "claude-cli://open?*" }
       ]
     }
   ]

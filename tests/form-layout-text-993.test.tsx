@@ -83,11 +83,43 @@ it("2 つ目のブロックを直しても 1 つ目は変わらない", async ()
   const at = before.lastIndexOf("速い");
   expect(md()).toBe(before.slice(0, at) + "別" + before.slice(at + 2));
 });
-it("読めない原文と、文字の無いブロックは案内だけ", async () => {
-  await open('# T\n\n```layout\n<div><table>x</table><p>a</p></div>\n```\n\n```layout\n<div><icon name="layers"/></div>\n```');
+it("読めない原文と、直せるものが無いブロックは案内だけ", async () => {
+  await open('# T\n\n```layout\n<div><table>x</table><p>a</p></div>\n```\n\n```layout\n<div style="padding:8px"></div>\n```');
   for (const n of [0, 1]) {
     const el = document.querySelector<HTMLElement>(`[data-notation="layoutBlock"][data-figure="${n}"]`)!;
     expect(el.dataset.form).toBe("guide");
     expect(el.querySelector("textarea")).toBeNull();
   }
+});
+it("#1002 アイコンだけのブロックは、アイコンと色の欄が出る。選ぶとその値だけが変わる", async () => {
+  const before = await open('# T\n\n```layout\n<div><icon name="layers"/></div>\n```');
+  const block = document.querySelector<HTMLElement>('[data-notation="layoutBlock"]')!;
+  expect(block.dataset.form).toBe("edit");
+  const button = (label: string) => [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.getAttribute("aria-label")?.startsWith(label))!;
+  await act(async () => button("アイコン：重なり").click());
+  await act(async () => button("稲妻").click());
+  expect(md()).toBe(before.replace("layers", "zap"));
+  await act(async () => button("アイコンの色：テンプレートのまま").click());
+  await act(async () => button("アクセント 2").click());
+  expect(md()).toBe(before.replace('name="layers"', 'name="zap" style="color:var(--accent2)"'));
+  expect(changes).toBe(2);
+});
+it("#1002 カードを足す・動かす・消す・1 行の数を変える。元に戻すと Markdown も元どおり", async () => {
+  const GRID = BLOCK.replace("display:flex", "display:grid; grid-template-columns:repeat(2, 1fr)");
+  const before = await open(`# T\n\n${GRID}`);
+  const heads = () => [...document.querySelectorAll<HTMLTextAreaElement>(`[data-notation="layoutBlock"] textarea[aria-label="${ja.slideForm.layoutBlock.heading}"]`)].map((a) => a.value);
+  const button = (name: string) => [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.title === name || b.textContent === name)!;
+  const press = (name: string) => act(async () => button(name).click());
+  expect(document.querySelector<HTMLButtonElement>('[data-notation="layoutBlock"] button[title^="2 枚より"]')!.disabled).toBe(true);
+  await press("＋ カードを足す");
+  expect(heads()).toEqual(["速い", "安い", "見出し"]);
+  await type(areas(0)[5], "新しい");
+  await press("カード 3を前へ");
+  expect(heads()).toEqual(["速い", "新しい", "安い"]);
+  const select = [...document.querySelectorAll<HTMLSelectElement>('[data-notation="layoutBlock"] select')].pop()!;
+  expect(select.value).toBe("3");
+  await press("カード 2を削除");
+  expect(md()).toBe(before);
+  await act(async () => { select.value = "1"; select.dispatchEvent(new Event("change", { bubbles: true })); });
+  expect(md()).toBe(before.replace("repeat(2, 1fr)", "repeat(1, 1fr)"));
 });

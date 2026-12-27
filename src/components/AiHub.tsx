@@ -17,6 +17,7 @@ import { collabEditLocked } from "./collab-lock";
 import { collabSetupDecidable } from "./collab-panel-view";
 import type { AiHostLists } from "./useAiHostLists";
 import type { useCollab } from "./useCollab";
+import type { CollabSharing } from "./useCollabSharing";
 
 const HEIGHT_KEY = "slidecraft_aipanel_h";
 const NOAPP_KEY = "slidecraft_ai_noapp_open";
@@ -44,6 +45,8 @@ export interface AiHubProps {
   hasDeck: boolean;
   activeSlide: number;
   selected: ReadonlySet<number>;
+  /** 「AI に共有」 for the tab in front, and the titles of the shared documents. */
+  sharing: Pick<CollabSharing, "canShare" | "share" | "titleOf" | "activeId">;
   /** The host lists (App reads them once — the thumbnail list shares the memos). */
   lists: AiHostLists;
   onJump: (index: number) => void;
@@ -75,7 +78,7 @@ function useConnectedMoment(collab: AiHubProps["collab"], drawerOpen: boolean, o
 }
 
 export default function AiHub(props: AiHubProps) {
-  const { open, onClose, onConnected, collab, follow, pendingApprovals, hostDocId, hasDeck, activeSlide, selected, lists, onJump, request, inApp, children } = props;
+  const { open, onClose, onConnected, collab, follow, pendingApprovals, hostDocId, hasDeck, activeSlide, selected, sharing, lists, onJump, request, inApp, children } = props;
   const { t } = useTranslation();
   const face = hubFace({ available: collab.available, aiConnected: !!collab.aiActive, everAllowed: (collab.grants?.length ?? 0) > 0, changes: lists.changes });
   const locked = collabEditLocked({ status: collab.status, aiActive: !!collab.aiActive });
@@ -110,6 +113,8 @@ export default function AiHub(props: AiHubProps) {
     }
   }
 
+  const shared = collab.approvals?.sharing;
+
   const shape = hubShape({ open, face, decided, noAppOpen, setupOpen });
   useConnectedMoment(collab, shape === "drawer", onConnected);
   const closeDrawer = () => {
@@ -128,13 +133,15 @@ export default function AiHub(props: AiHubProps) {
           <div className="flex-1 min-h-0 overflow-auto px-4 py-3">
             <CollabPanel
               status={collab.status} error={collab.error} onStart={collab.start} onStop={collab.stop} onOpenSetup={() => setSetupOpen(true)} onClose={onClose}
-              aiActive={collab.aiActive} grants={collab.grants} pendingCount={pendingApprovals}
+              aiActive={collab.aiActive} grants={collab.grants} onRevoke={(k) => void collab.revoke(k)}
+              documents={{ permissions: shared?.documents.flatMap((d) => d.permissions) ?? [], titleOf: sharing.titleOf, onRevoke: (id) => void collab.revokeDocument(id) }} pendingCount={pendingApprovals}
             >
               {(face === "ready" || face === "changes") && (
                 <div className="space-y-5">
                   {lists.error && <p role="alert" className="text-[11px] text-amber-300/80">{t("aiHub.listError", { reason: lists.error })}</p>}
                   {face === "changes" && <AiChangeList lists={lists} followAi={follow.enabled} onFollowAiChange={follow.setEnabled} onJump={onJump} />}
-                  <AiAppAsks lists={lists} hostDocId={hostDocId} activeSlide={activeSlide} selected={selected} compact={face === "changes"} />
+                  <AiAppAsks lists={lists} hostDocId={hostDocId} activeSlide={activeSlide} selected={selected} compact={face === "changes" || !!hostDocId}
+                    share={{ sharing, doc: shared?.documents.find((d) => d.docId === hostDocId), appNames: (collab.grants ?? []).map((g) => g.name) }} />
                 </div>
               )}
             </CollabPanel>

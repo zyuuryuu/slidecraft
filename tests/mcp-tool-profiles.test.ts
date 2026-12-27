@@ -82,25 +82,27 @@ const SHARED_TOOLS = [
  *  close_document は #728 で全プロファイルへ移った（SHARED_TOOLS の注記を参照）。
  *  #847（ADR-0042 D3）: get_user_focus（利用者が GUI で選んでいる文書とスライド）を協働に追加。solo には GUI が無いので出さない。
  *  #862（ADR-0042 D3）: list/resolve_request_memo（利用者がスライドに付けた依頼メモを AI が読んで完了にする）を協働に追加。 */
-const COLLAB_ONLY_TOOLS = ["list_documents", "select_document", "get_user_focus", "list_request_memos", "resolve_request_memo"];
+const COLLAB_ONLY_TOOLS = ["list_documents", "get_user_focus", "list_request_memos", "resolve_request_memo"];
+/** #1008 段階 2（ADR-0047 D2）: 利用者の資料を使う許可を AI が頼む口。GUI には要らない（答える側）。 */
+const AI_ONLY_TOOLS = ["request_document"];
 /** GUI 専用: webview が master レジストリを push する口。AI からも solo からも見えない。
  *  #727（ADR-0040 D1/D3）: AI クライアントの承認（一覧・回答・keychain の grant の受け渡し・取り消し）と
  *  deck の seed 状態の口を GUI 専用で追加（AI の tools/list は不変＝AI が自分を承認する経路を作らない）。
  *  #847: report_focus（GUI が選択を報告する口）を GUI 専用で追加（AI が選択を書き換える経路を作らない）。
  *  #862: add/remove_request_memo（メモは利用者の言葉 — 付ける・消すのは GUI だけ）を GUI 専用で追加。
  *  ADR-0042 D4: list/get/revert_ai_change（AI の変更の一覧と取り消しは利用者の採否）を GUI 専用で追加。 */
-const GUI_ONLY_TOOLS = ["register_templates", "list_client_approvals", "decide_client_approval", "load_client_grants", "revoke_client_approval", "report_seed", "report_focus", "add_request_memo", "remove_request_memo", "list_ai_changes", "get_ai_change", "revert_ai_change"];
+const GUI_ONLY_TOOLS = ["register_templates", "list_client_approvals", "decide_client_approval", "load_client_grants", "revoke_client_approval", "report_seed", "report_focus", "add_request_memo", "remove_request_memo", "list_ai_changes", "get_ai_change", "revert_ai_change", "decide_document_request", "create_share_code", "revoke_document_permission", "end_document_sharing"];
 
 const sorted = (xs: string[]): string[] => [...xs].sort();
 
 const EXPECTED = {
   solo: sorted(SHARED_TOOLS),
-  "collab-gui": sorted([...SHARED_TOOLS, ...COLLAB_ONLY_TOOLS, ...GUI_ONLY_TOOLS]),
-  "collab-ai": sorted([...SHARED_TOOLS, ...COLLAB_ONLY_TOOLS]),
-  /** #907（ADR-0045 D2）: 新版（2026-07-28）の AI の口。接続ごとの active doc を持てないので select_document だけが無い。 */
-  /** #909（ADR-0045 D4）: GUI の新版の口（/gui）。同じ理由で select_document だけが無い。 */
-  "collab-gui-modern": sorted([...SHARED_TOOLS, ...COLLAB_ONLY_TOOLS.filter((t) => t !== "select_document"), ...GUI_ONLY_TOOLS]),
-  "collab-ai-modern": sorted([...SHARED_TOOLS, ...COLLAB_ONLY_TOOLS.filter((t) => t !== "select_document")]),
+  /** select_document は「接続ごとの active doc」を持てる GUI の 2025 系の口だけ。AI には出さない（#1008・ADR-0047: 1 本の
+   *  接続を複数の会話が共有すると取り違える）。新版（2026-07-28）の口は接続の状態を持てない（#907・#909）。 */
+  "collab-gui": sorted([...SHARED_TOOLS, ...COLLAB_ONLY_TOOLS, "select_document", ...GUI_ONLY_TOOLS]),
+  "collab-gui-modern": sorted([...SHARED_TOOLS, ...COLLAB_ONLY_TOOLS, ...GUI_ONLY_TOOLS]),
+  "collab-ai": sorted([...SHARED_TOOLS, ...COLLAB_ONLY_TOOLS, ...AI_ONLY_TOOLS]),
+  "collab-ai-modern": sorted([...SHARED_TOOLS, ...COLLAB_ONLY_TOOLS, ...AI_ONLY_TOOLS]),
 } as const;
 
 function collabHost(sharedOnly: boolean, stateless?: boolean): HostContext {
@@ -132,11 +134,11 @@ describe("プロファイル別登録のスナップショット（ADR-0037 D2 /
     expect(await listToolNames(collabHost(false))).toEqual(EXPECTED["collab-gui"]);
   });
 
-  it("collab AI（sharedOnly）: 従来どおり register_templates だけが隠れる（collab 集合は不変）", async () => {
+  it("collab AI（sharedOnly）: GUI 専用と select_document が隠れ、request_document が出る", async () => {
     expect(await listToolNames(collabHost(true))).toEqual(EXPECTED["collab-ai"]);
   });
 
-  it("collab AI の新版の口（stateless）: collab AI から select_document だけが抜ける（#907）", async () => {
+  it("collab AI の新版の口（stateless）: 2025 系の AI と同じ集合（ADR-0047）", async () => {
     expect(await listToolNames(collabHost(true, true))).toEqual(EXPECTED["collab-ai-modern"]);
   });
 

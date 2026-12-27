@@ -6,7 +6,7 @@ SlideCraft's AI is a "tool to help you write and edit" — it will never decide 
 - **External providers (BYOK)** — connect to Anthropic / OpenAI / OpenRouter / Ollama and others with your own API key.
 
 ::: tip Recommended: use the AI app you already have
-If you have an AI app such as Claude, GitHub Copilot or Cursor, open **✨ AI** on the top bar and press **Connect …**. You can then use SlideCraft from that app, with no API key and no model download. See [Working with your AI app](#working-with-your-ai-app) below. The built-in AI and API keys described on this page are under "Use without an AI app" at the bottom of ✨ AI.
+If you have an AI app such as Claude, GitHub Copilot or Cursor, open **✨ AI** on the top bar and press **Register with …**, then ask that app. You can then use SlideCraft from that app, with no API key and no model download. See [Working with your AI app](#working-with-your-ai-app) below. The built-in AI and API keys described on this page are under "Use without an AI app" at the bottom of ✨ AI.
 :::
 
 This page explains how to set up both, and how the [privacy](#privacy) side works. For what the AI can help with (the overall picture of generation and editing), see [Markdown Authoring](/en/guide/markdown-authoring) and [Diagrams](/en/guide/diagrams) as well.
@@ -21,18 +21,20 @@ The AI is strictly an aid. Markdown authoring, template filling, diagrams, and P
 
 How to connect, and what to do when it does not connect, is in the [MCP guide](/en/guide/mcp#connecting-from-an-agent). The first time you talk to the app, SlideCraft shows a dialog asking for permission to connect. If you recognize the app, press **Allow**.
 
+**Give it an open deck** — for a new deck, just ask. To have the AI work on a deck you have open, press **Share with AI** in ✨ AI and send the text to your AI app ([how to give a deck, and how to stop](/en/guide/mcp#give-an-open-deck-to-an-ai)).
+
 **Ask** — use plain words in your AI app's conversation.
 
 - "In SlideCraft, make a ~10-slide progress report on the CRM migration. Show me the outline first"
 - "In SlideCraft, make the slides I've selected shorter" (the app knows which slides you have selected)
 - "In SlideCraft, review the whole deck and fix what you can"
 
-**Leave notes for the AI** — when you notice something while reviewing, attach a note to the slide. Press 💬 on its thumbnail and write, for example, "turn this into a diagram". The AI app reads the note, makes the change and marks the note done. Slides with open notes show 💬 next to their number. Notes work only on a deck shared with the AI app (the open deck is shared when you talk to the app).
+**Leave notes for the AI** — when you notice something while reviewing, attach a note to the slide. Press 💬 on its thumbnail and write, for example, "turn this into a diagram". The AI app reads the note, makes the change and marks the note done. Slides with open notes show 💬 next to their number. Notes work only on a deck shared with the AI app (give it with **Share with AI** in ✨ AI).
 
 **Check and undo** — "AI changes" in ✨ AI lists what the AI changed, grouped by piece of work. Press ▸ to see before and after, **Undo** to revert one change, or **Undo this work** to revert the group. Only those slides go back; later changes to other slides stay. If the same slide was changed afterwards, SlideCraft does not overwrite it and tells you the change cannot be undone.
 
 ::: warning Your deck's contents go to the AI app
-When you connect an AI app, the contents of the shared deck are passed to that app's AI model. For material that must not leave your machine, use the built-in offline AI below (see [About data transmission](/en/guide/mcp#about-data-transmission-egress)).
+When you connect an AI app, the contents of the shared deck are passed to that app's AI model. In a chat you give confidential decks to, turn off web access and similar tools in the AI app. For material that must not leave your machine, use the built-in offline AI below (see [About data transmission](/en/guide/mcp#about-data-transmission-egress)).
 :::
 
 ---

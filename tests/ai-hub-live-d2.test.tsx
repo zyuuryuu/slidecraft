@@ -18,6 +18,7 @@ import { useAiHostLists } from "../src/components/useAiHostLists";
 import { parseMd } from "../src/engine/md-parser";
 import { createCollabHost, type CollabHost } from "../src/mcp/host";
 import { CollabClient } from "../src/ipc/collab-client";
+import { hostDocId } from "./helpers/shared-docs";
 import type { useCollab } from "../src/components/useCollab";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -25,7 +26,9 @@ import type { useCollab } from "../src/components/useCollab";
 let host: CollabHost;
 let ai: CollabClient;
 let gui: CollabClient;
+/** AI の呼び名（許可のハンドル）と、GUI の呼び名（ホストの docId）— ADR-0047 D2 */
 let docId: string;
+let hostDoc: string;
 beforeAll(async () => {
   await i18n.changeLanguage("ja");
   host = await createCollabHost({ port: 0, hostJsonPath: null, requireClientApproval: false });
@@ -35,6 +38,7 @@ beforeAll(async () => {
   await gui.connect();
   const templateBase64 = readFileSync(resolve(__dirname, "fixtures/templates/技術報告_スタンダード水色_全レイアウト見本.pptx")).toString("base64");
   ({ docId } = await ai.callTool<{ docId: string }>("new_project", { templateBase64, markdown: "# 表紙\n\n---\n\n# 現状\n\n- a\n\n---\n\n# 課題\n\n- b" }));
+  hostDoc = hostDocId(host);
 });
 afterAll(async () => {
   await ai.close();
@@ -66,13 +70,13 @@ function Wired({ refreshKey, tabDocId, panel }: { refreshKey: unknown; tabDocId:
       <SlideList deck={thumbs} template={null} activeIndex={0} onSelect={noop} memos={memoBadges(lists.memos)} onOpenMemo={(i) => memoOpened.push(i)}
         memoDocId={tabDocId} onAddMemo={lists.addMemo} />
       <AiHub open={panel} onClose={noop} onConnected={noop} collab={collab} follow={{ enabled: true, setEnabled: noop }} pendingApprovals={0} hostDocId={tabDocId}
-        hasDeck activeSlide={2} selected={new Set([2])} lists={lists} onJump={noop} inApp={<div data-testid="in-app-ai" />}>{null}</AiHub>
+        sharing={{ activeId: "t", canShare: true, share: async () => undefined, titleOf: () => "" }} hasDeck activeSlide={2} selected={new Set([2])} lists={lists} onJump={noop} inApp={<div data-testid="in-app-ai" />}>{null}</AiHub>
     </>
   );
 }
 
 function mount(refreshKey: unknown, root: Root, opts: { tabDocId?: string | undefined; panel?: boolean } = {}) {
-  const tabDocId = "tabDocId" in opts ? opts.tabDocId : docId;
+  const tabDocId = "tabDocId" in opts ? opts.tabDocId : hostDoc;
   return act(async () => root.render(<Wired refreshKey={refreshKey} tabDocId={tabDocId} panel={opts.panel ?? true} />));
 }
 
@@ -139,10 +143,10 @@ describe("ADR-0042 D2: 本物の協働ホストにつないだ ✨ AI パネル"
   });
 
   it("依頼メモのあるスライドのサムネイルに印が出る（パネルを閉じていても）→ 押すと開く合図 → AI が完了にすると消える", async () => {
-    const { memos: before } = await gui.callTool<{ memos: Array<{ memoId: string }> }>("list_request_memos", { docId, includeResolved: true });
+    const { memos: before } = await gui.callTool<{ memos: Array<{ memoId: string }> }>("list_request_memos", { docId: hostDoc, includeResolved: true });
     for (const m of before) await gui.callTool("remove_request_memo", { memoId: m.memoId });
-    await gui.callTool("add_request_memo", { docId, index: 1, text: "数字を大きく" });
-    await gui.callTool("add_request_memo", { docId, index: 1, text: "表にしたい" });
+    await gui.callTool("add_request_memo", { docId: hostDoc, index: 1, text: "数字を大きく" });
+    await gui.callTool("add_request_memo", { docId: hostDoc, index: 1, text: "表にしたい" });
     const el = document.createElement("div");
     document.body.appendChild(el);
     const root = createRoot(el);

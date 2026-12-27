@@ -105,9 +105,6 @@ Example: {"type":"kpi","nodes":[],"kpi":{"cards":[{"value":"¥1.2M","label":"月
 
 // ── Base prompt (shared by every type) ──
 
-const COLOR_PALETTE = `- Navy #1E2761 · Dark Navy #141B41 · Accent Blue #3B82F6 · Teal #06B6D4 · Amber #F59E0B
-- White #FFFFFF · Light Gray #F5F7FA · Mid Gray #94A3B8 · Dark Text #1E293B`;
-
 function baseDiagramPrompt(): string {
   return `You are a technical diagram assistant. Generate a DiagramSpec JSON for SlideCraft.
 
@@ -119,8 +116,10 @@ Return a SINGLE JSON object — no prose, no code fence. Common fields:
 - "nodes": REQUIRED array — use [] for pure chart types (gantt / xychart / radar / kpi / quadrant)
 - plus the type-specific field(s) shown for your type below.
 
-## Color palette (Midnight Executive) — for styles where a type takes them
-${COLOR_PALETTE}
+## Colors
+- Do NOT write colors. Boxes, lines and chart series left without one are drawn in the slide template's own colors.
+- Only when the user asks for a color, or one element must stand out for its meaning (e.g. a failed step), give
+  that node a "style":{"fill":"#RRGGBB","font_color":"#RRGGBB"} with readable contrast.
 
 ## Available Icons (node-based diagrams; omit "icon" if none fits)
 ${iconCatalogPromptList()}

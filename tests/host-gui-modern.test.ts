@@ -11,6 +11,7 @@ import { resolve } from "path";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { createCollabHost, type CollabHost } from "../src/mcp/host";
 import { CollabClient, type DeckChangedEvent } from "../src/ipc/collab-client";
+import { hostDocId, shareWithAi } from "./helpers/shared-docs";
 import { GUI_PATH, GUI_RESOURCES, GUI_SUBSCRIPTIONS, guiUpdateOf, readGuiUpdate } from "../src/mcp/gui-events";
 
 const MODERN = { versionNegotiation: { mode: { pin: "2026-07-28" as const } } };
@@ -112,9 +113,9 @@ describe("/gui — the GUI's 2026-07-28 endpoint", () => {
     await gui({ onDeckChanged: (e) => changed.push(e) });
     const ai = await raw(new URL(host.url), host.token, false);
     const made = JSON.parse(text(await ai.callTool({ name: "new_project", arguments: { templateBase64: templateB64, markdown: "# A\n\n---\n\n# B" } }))) as { docId: string };
-    await ai.callTool({ name: "set_slide_markdown", arguments: { index: 1, markdown: "# 二" } });
+    await ai.callTool({ name: "set_slide_markdown", arguments: { docId: made.docId, index: 1, markdown: "# 二" } });
     await waitFor(() => changed.length > 0);
-    expect(changed[0]).toMatchObject({ docId: made.docId, rev: 1, origin: "ai", changedIndices: [1] });
+    expect(changed[0]).toMatchObject({ docId: hostDocId(host), rev: 1, origin: "ai", changedIndices: [1] });
   });
 });
 
@@ -150,7 +151,6 @@ describe("the default doc when docId is omitted — one rule on every path (desi
     const g = await gui();
     const a = (await g.callTool<{ docId: string }>("new_project", { templateBase64: templateB64, markdown: "# 文書A" })).docId;
     const b = (await g.callTool<{ docId: string }>("new_project", { templateBase64: templateB64, markdown: "# 文書B" })).docId;
-    for (const docId of [a, b]) host.registry.get(docId).shared = true; // the human shared both with the AI
     return { g, a, b };
   }
 
@@ -162,14 +162,18 @@ describe("the default doc when docId is omitted — one rule on every path (desi
     expect(await g.callTool<string>("get_slide_markdown", { index: 0 })).toContain("文書B");
   });
 
-  it("a 2025-era AI session: the front doc too, until select_document overrides it for that connection only", async () => {
+  it("an AI always names its document: an omitted docId is refused, even with only one shared, and says nothing about the open ones (#1009, ADR-0047 D2)", async () => {
     const { g, a, b } = await twoDocs();
     await g.callTool("report_focus", { docId: b, indices: [0] });
-    const ai = await raw(new URL(host.url), host.token, false);
-    expect(text(await ai.callTool({ name: "get_slide_markdown", arguments: { index: 0 } }))).toContain("文書B");
-    await ai.callTool({ name: "select_document", arguments: { docId: a } });
-    expect(text(await ai.callTool({ name: "get_slide_markdown", arguments: { index: 0 } }))).toContain("文書A");
-    // The override is this connection's: the GUI's front doc did not move.
+    const c = new CollabClient({ url: host.url, token: host.token, as: "direct-ai" });
+    await c.connect();
+    closers.push(() => c.close());
+    const mine = await shareWithAi(g, c, a);
+    const r = await c.callTool("get_slide_markdown", { index: 0 });
+    expect(r).toMatchObject({ ok: false, code: "document-not-selected" });
+    for (const secret of [a, b, mine, "文書A", "文書B"]) expect(JSON.stringify(r)).not.toContain(secret);
+    expect(await c.callTool<string>("get_slide_markdown", { index: 0, docId: mine })).toContain("文書A");
+    // The GUI's front doc did not move.
     expect(await g.callTool<string>("get_slide_markdown", { index: 0 })).toContain("文書B");
   });
 });

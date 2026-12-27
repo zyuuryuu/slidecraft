@@ -17,62 +17,11 @@
  */
 import { createHash, createHmac, randomBytes } from "crypto";
 import { safeEqual } from "./host-security";
-
+import type { ApplyVia, ApprovalView, ClientInfo, ConnStatus, Decision, DenyReason, StoredGrant } from "./host-approval-types";
+export type * from "./host-approval-types";
 
 /** #907 (ADR-0045 D1): the header a 2026-07-28 AI request names its attach handle in (issued by POST /auth/apply). */
 export const ATTACH_HEADER = "x-slidecraft-attach";
-export interface ClientInfo {
-  name: string;
-  version: string;
-}
-
-/** How a connection identifies itself when it applies (read from the `initialize` request). */
-export type ApplyVia =
-  | { kind: "adapter"; clientId: string; claim?: string; nonce?: string; proof?: string }
-  | { kind: "session"; sessionId: string };
-
-export type ConnStatus = "approved" | "pending" | "denied" | "revoked";
-/** Why a connection was denied without a dialog. `proof-failed`: its pair is ALREADY allowed but it could not
- *  prove the pair's secret — asking the human would show a look-alike (same name, version, fingerprint), and
- *  [許可] would replace the real adapter's secret. Recovery: revoke the pair in the 協働 panel, then apply. */
-export type DenyReason = "proof-failed";
-export type Decision = "allow" | "deny" | "deny-all";
-
-/** A grant as the GUI persists it in the keychain. `secret` never appears in `view()`. */
-export interface StoredGrant {
-  name: string;
-  version: string;
-  clientId: string;
-  secret: string;
-}
-
-export interface PendingView {
-  requestId: string;
-  name: string;
-  version: string;
-  /** first 8 chars of the client id (adapter) or of the mcp-session-id (session) — tells look-alikes apart */
-  fingerprint: string;
-  kind: ApplyVia["kind"];
-}
-
-export interface GrantView {
-  /** opaque handle for revoke() */
-  key: string;
-  name: string;
-  version: string;
-  fingerprint: string;
-  kind: ApplyVia["kind"];
-  /** adapter grants: the full client id (not a secret — it travels in a header) so the GUI can drop that pair
-   *  from the keychain on revoke */
-  clientId?: string;
-}
-
-export interface ApprovalView {
-  pending: PendingView[];
-  grants: GrantView[];
-  denyAll: boolean;
-}
-
 /** THE normalization of an AI's self-reported clientInfo (display text: trimmed, ≤100 chars, never empty). The
  *  host keys the pair with it and the adapter proves with it — both sides MUST call this one function (R8): an
  *  adapter that proved over the raw text would fail every launch after the first (proof-failed lockout). */
@@ -132,6 +81,9 @@ export interface ApprovalBookOptions {
   now?: () => number;
   /** fired after every state change the GUI should see (the host broadcasts a notification) */
   onChange?: () => void;
+  /** #1008 (ADR-0047 D8): a grant ended (revoked, dropped from the keychain, or its HTTP session closed) — the app's
+   *  document permissions end with it. */
+  onGrantGone?: (grantKey: string) => void;
 }
 
 export class ApprovalBook {
@@ -147,12 +99,14 @@ export class ApprovalBook {
   private readonly nonceTtlMs: number;
   private readonly now: () => number;
   private readonly onChange: () => void;
+  private readonly onGrantGone: (grantKey: string) => void;
 
-  constructor(opts: ApprovalBookOptions = {}) {
-    this.maxPending = opts.maxPending ?? MAX_PENDING;
-    this.nonceTtlMs = opts.nonceTtlMs ?? NONCE_TTL_MS;
-    this.now = opts.now ?? Date.now;
-    this.onChange = opts.onChange ?? (() => {});
+  constructor({ maxPending = MAX_PENDING, nonceTtlMs = NONCE_TTL_MS, now = Date.now, onChange = () => {}, onGrantGone = () => {} }: ApprovalBookOptions = {}) {
+    this.maxPending = maxPending;
+    this.nonceTtlMs = nonceTtlMs;
+    this.now = now;
+    this.onChange = onChange;
+    this.onGrantGone = onGrantGone;
   }
 
   issueNonce(): string {
@@ -168,8 +122,8 @@ export class ApprovalBook {
     const pairKey = pairKeyOf(info, via);
     const conn: Conn = { status: "pending", pairKey };
     this.conns.set(connId, conn);
-    let proofOk = false;
     const grant = via.kind === "adapter" ? this.grantFor(pairKey) : undefined;
+    let proofOk = false;
     if (via.kind === "adapter" && via.nonce && via.proof) {
       const fresh = this.consumeNonce(via.nonce);
       if (fresh && grant?.stored) proofOk = safeEqual(via.proof, proofFor(grant.stored.secret, via.nonce, via.clientId, info));
@@ -177,11 +131,12 @@ export class ApprovalBook {
       if (proofOk) {
         conn.status = "approved";
         conn.grantKey = grant!.key;
+        this.markClaimed(grant!);
       }
     }
     if (!proofOk) {
       // An allowed pair that cannot prove its secret is denied outright (never a dialog; not remembered).
-      if (grant) this.denyProof(conn);
+      if (grant && grant.stored?.claimed !== false) this.denyProof(conn);
       else if (this.denyAll || this.denied.has(pairKey)) conn.status = "denied";
       else this.enqueue(connId, pairKey, info, via);
     }
@@ -191,6 +146,17 @@ export class ApprovalBook {
 
   status(connId: string): ConnStatus | undefined {
     return this.conns.get(connId)?.status;
+  }
+
+  /** The grant (= the approved app) this connection acts for; undefined unless it is approved. */
+  grantKeyOf(connId: string): string | undefined {
+    const c = this.conns.get(connId);
+    return c?.status === "approved" ? c.grantKey : undefined;
+  }
+
+  /** The connection that applied first in a waiting request (#1008: a document allowed together with the app is its). */
+  firstConnOf(requestId: string): string | undefined {
+    return this.requests.get(requestId)?.conns.values().next().value;
   }
 
   /** Why a denied connection was refused without a dialog (undefined for an ordinary [拒否]). */
@@ -215,7 +181,7 @@ export class ApprovalBook {
     });
   }
 
-  /** The human's answer to a request. `allow` on an adapter request returns the grant to persist. */
+  /** The human's answer. `allow` on an adapter request returns the grant to persist. */
   decide(requestId: string, decision: Decision): { grant?: StoredGrant } {
     const req = this.requests.get(requestId);
     if (!req) return {};
@@ -236,7 +202,9 @@ export class ApprovalBook {
     }
     let stored: StoredGrant | undefined;
     if (req.via.kind === "adapter") {
-      stored = { name: req.info.name, version: req.info.version, clientId: req.via.clientId, secret: randomBytes(32).toString("base64url") };
+      // #1007: re-allowing a pair nobody fetched the secret of keeps that secret — an earlier applicant's claim still fits.
+      const secret = this.grantFor(req.pairKey)?.stored?.secret ?? randomBytes(32).toString("base64url");
+      stored = { name: req.info.name, version: req.info.version, clientId: req.via.clientId, secret, claimed: false };
       for (const c of req.claims) this.claimSecrets.set(c, { clientId: stored.clientId, secret: stored.secret });
     }
     const grant = this.addGrant(req.pairKey, req.info, req.via, stored);
@@ -247,10 +215,10 @@ export class ApprovalBook {
 
   /** Exchange the applicant's one-time claim for its secret (once, after [許可]). */
   redeemClaim(clientId: string, claim: string): string | undefined {
-    const h = sha(claim);
-    const hit = this.claimSecrets.get(h);
+    const hit = this.claimSecrets.get(sha(claim));
     if (!hit || !safeEqual(hit.clientId, clientId)) return undefined;
-    this.claimSecrets.delete(h);
+    this.claimSecrets.delete(sha(claim));
+    for (const g of this.grants.values()) if (g.stored?.secret === hit.secret) this.markClaimed(g);
     return hit.secret;
   }
 
@@ -264,10 +232,14 @@ export class ApprovalBook {
       if (c.status !== "pending") continue;
       const grant = this.grantFor(c.pairKey);
       if (!grant?.stored) continue;
+      const proven = !!c.proof && safeEqual(c.proof.proof, proofFor(grant.stored.secret, c.proof.nonce, c.proof.clientId, c.proof.info));
+      if (!proven && grant.stored.claimed === false) continue; // #1007: its dialog stays
       // The pair turned out to be allowed: approve a matching early proof, deny anything else (as in apply()).
       this.withdraw(connId);
-      if (c.proof && safeEqual(c.proof.proof, proofFor(grant.stored.secret, c.proof.nonce, c.proof.clientId, c.proof.info))) this.settle([connId], "approved", grant.key);
-      else this.denyProof(c, connId);
+      if (proven) {
+        this.markClaimed(grant);
+        this.settle([connId], "approved", grant.key);
+      } else this.denyProof(c, connId);
       c.proof = undefined;
     }
     this.onChange();
@@ -286,6 +258,7 @@ export class ApprovalBook {
     this.grants.delete(key);
     for (const [h, v] of this.claimSecrets) if (g.stored && v.secret === g.stored.secret) this.claimSecrets.delete(h);
     for (const c of this.conns.values()) if (c.grantKey === key) c.status = "revoked";
+    this.onGrantGone(key);
     return true;
   }
 
@@ -294,7 +267,10 @@ export class ApprovalBook {
     const c = this.conns.get(connId);
     if (!c) return;
     this.withdraw(connId);
-    if (c.grantKey && this.grants.get(c.grantKey)?.kind === "session") this.grants.delete(c.grantKey);
+    if (c.grantKey && this.grants.get(c.grantKey)?.kind === "session") {
+      this.grants.delete(c.grantKey);
+      this.onGrantGone(c.grantKey);
+    }
     this.conns.delete(connId);
     this.waiters.delete(connId);
     this.onChange();
@@ -303,9 +279,16 @@ export class ApprovalBook {
   view(): ApprovalView {
     return {
       pending: [...this.requests.values()].map((r) => ({ requestId: r.requestId, name: r.info.name, version: r.info.version, fingerprint: fingerprintOf(r.via), kind: r.via.kind })),
-      grants: [...this.grants.values()].map((g) => ({ key: g.key, name: g.info.name, version: g.info.version, fingerprint: g.fingerprint, kind: g.kind, ...(g.stored ? { clientId: g.stored.clientId } : {}) })),
+      grants: [...this.grants.values()].map((g) => ({ key: g.key, name: g.info.name, version: g.info.version, fingerprint: g.fingerprint, kind: g.kind, ...(g.stored ? { clientId: g.stored.clientId } : {}), ...(g.stored?.claimed === false ? { claimed: false as const } : {}) })),
       denyAll: this.denyAll,
     };
+  }
+
+  /** #1007: an adapter holds the secret now — from here on, only a proof passes. */
+  private markClaimed(g: Grant): void {
+    if (g.stored?.claimed !== false) return;
+    g.stored = { ...g.stored, claimed: undefined };
+    this.onChange();
   }
 
   private denyProof(conn: Conn, connId?: string): void {
@@ -368,13 +351,4 @@ export class ApprovalBook {
       this.waiters.delete(id);
     }
   }
-}
-
-/** The GUI's port onto approval + the seed handshake (GUI-only tools in approval-tools.ts; wired by host.ts). */
-export interface ApprovalPort {
-  view(): ApprovalView & { aiActive: boolean };
-  decide(requestId: string, decision: Decision): { grant?: StoredGrant };
-  loadGrants(grants: StoredGrant[]): void;
-  revoke(key: string): boolean;
-  reportSeed(state: "pending" | "done" | "failed", error?: string): void;
 }

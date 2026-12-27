@@ -537,7 +537,7 @@ A **quote** takes `<!-- quote -->`. Write the quotation as the body. A **last li
 — Pilot team manager
 ```
 
-- The layouts picked are `Statement.1Message.Single` / `Quote.1Message.Single+1Attribution`. All six built-in templates have the statement layout, and all but Executive have the quote layout. A slide without the marker never lands on these.
+- The layouts picked are `Statement.1Message.Single` / `Quote.1Message.Single+1Attribution`. All six built-in templates have both. A slide without the marker never lands on these.
 - On a template without such a layout, a statement falls back to a section divider (heading only) or a body layout (with body text), and a quote falls back to a body layout (the attribution goes in a second body box below or to the right of the quote, or else becomes the last line of the quote's own box). `get_deck_issues` then reports the info `marker-layout-missing`.
 - A `<!-- slide: … -->` pin that the template has wins over the marker.
 - If the same slide also has region separators such as `<!-- col -->`, the separator kind wins and the marker is ignored.
@@ -634,7 +634,7 @@ Mermaid's `gitGraph` / `sankey` / `C4` and the like cannot be converted to nativ
 
 Write a limited subset of HTML/CSS in a ` ```layout ` fence to build cards, rows of icons, numbered steps and similar arrangements inside the body. In PowerPoint they become rounded rectangles, text boxes and icon shapes that you can edit.
 
-This notation suits asking an AI app ("make these three points into cards with icons") better than writing by hand. You can edit the heading and body text later in the Form view.
+This notation suits asking an AI app ("make these three points into cards with icons") better than writing by hand. You can edit the heading and body text, the icons, the background and icon colours, and the number and order of cards later in the Form view.
 
 ````markdown
 # Why teams choose us

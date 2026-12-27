@@ -13,6 +13,7 @@ import { Client } from "@modelcontextprotocol/client";
 import { InMemoryTransport } from "@modelcontextprotocol/client";
 import { createSession } from "../src/mcp/session";
 import { buildServer } from "../src/mcp/server";
+import { aiSide } from "./helpers/shared-docs";
 import { DocRegistry, MemTemplateStore, type HostContext, type DocEntry, type TemplateStore } from "../src/mcp/host-core";
 
 let templateB64: string;
@@ -125,16 +126,28 @@ describe("buildServer host mode — multi-doc lifecycle", () => {
     expect(h.closed).toEqual([docId]);
   });
 
-  it("list_documents honours private-by-default (sharedOnly hides a human-private doc)", async () => {
-    const h = makeHost(true); // an AI client view
+  it("list_documents of an AI: only the document it names, never what else is open (ADR-0047 D2)", async () => {
+    const h = makeHost(true);
+    h.host.registry = aiSide(h.registry).registry; // an AI client view, as host.ts wires it
     const client = await connect(h.host);
-    const shared = (await call(client, "new_project", { templateBase64: templateB64, markdown: NEW_MD })).data as { docId: string };
-    // a human-private doc added directly to the registry (the GUI side, not via the AI's new_project)
-    const priv = h.registry.create(createSession(null), "private", false);
-    const list = (await call(client, "list_documents")).data as { documents: { docId: string }[] };
-    const ids = list.documents.map((d) => d.docId);
-    expect(ids).toContain(shared.docId);
-    expect(ids).not.toContain(priv.docId);
+    const mine = (await call(client, "new_project", { templateBase64: templateB64, markdown: NEW_MD })).data as { docId: string };
+    const other = h.registry.create(createSession(null), "private", true); // another conversation's or the human's
+    const all = JSON.stringify((await call(client, "list_documents")).data);
+    for (const s of [mine.docId, other.docId, "private"]) expect(all).not.toContain(s);
+    const one = (await call(client, "list_documents", { docId: mine.docId })).data as { documents: { docId: string }[] };
+    expect(one.documents.map((d) => d.docId)).toEqual([mine.docId]);
+    expect((await call(client, "list_documents", { docId: other.docId })).data).toMatchObject({ ok: false, code: "document-not-shared" });
+  });
+
+  it("close_document of an AI gives back its own permission; the document and its unsaved changes stay (ADR-0047 D9)", async () => {
+    const h = makeHost(true);
+    h.host.registry = aiSide(h.registry).registry;
+    const client = await connect(h.host);
+    const { docId } = (await call(client, "new_project", { templateBase64: templateB64, markdown: NEW_MD })).data as { docId: string };
+    expect((await call(client, "close_document", { docId, force: true })).data).toMatchObject({ ok: true, closed: false, released: true });
+    expect(h.registry.size).toBe(1);
+    expect(h.closed).toEqual([]);
+    expect((await call(client, "get_deck", { docId })).data).toMatchObject({ code: "document-not-shared" });
   });
 });
 

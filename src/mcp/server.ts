@@ -28,7 +28,7 @@ import * as TT from "./template-tools";
 import { setReviewRules } from "./review-rules";
 import type { DeckIssue } from "../engine/deck-diagnostics";
 import { deckTitle } from "../engine/md-serializer";
-import { type HostContext, type DocEntry, type TemplateStore, commitMutation, commitTemplateChange, changedIndicesOf, undoDoc, redoDoc, createSoloHostContext, closeDocument } from "./host-core";
+import { defaultDocId, type HostContext, type DocEntry, type TemplateStore, commitMutation, commitTemplateChange, changedIndicesOf, undoDoc, redoDoc, createSoloHostContext } from "./host-core";
 import { GuardError } from "./guard-errors";
 import { getBootstrap } from "./bootstrap";
 import { gatedToolRegistrar } from "./tool-profiles";
@@ -39,6 +39,10 @@ import { registerMarkTools } from "./mark-tools";
 import { persistScopedOrBase64, acquireScopedOrBase64 } from "./fs-scope";
 import { registerApprovalTools } from "./approval-tools";
 import { registerFocusTools } from "./focus-tools";
+import { registerDocTools } from "./doc-tools";
+import { registerSharingTools } from "./sharing-tools";
+import { realEntryOf } from "./entry-mask";
+import { noteShown, refuseStep, refuseUnseen, type Slides } from "./slide-views";
 import { registerPrompts } from "./prompts";
 // The ONE result envelope (tool-result.ts): ok / fail (GuardError → {ok:false,code}; else isError) / run.
 import { type ToolResult, ok, fail, run } from "./tool-result";
@@ -88,17 +92,20 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
     expectedRev: z.number().int().optional(),
   };
 
-  // ── doc resolution ── explicit docId → connection active doc → the sole open doc; otherwise
-  // never-silent ("select a document"). Solo stdio always has exactly one doc, so this always
-  // resolves via soleDocId() without a docId/active().
-  const entryOf = (extra: unknown, docId?: string): DocEntry => {
-    const id = docId ?? host.active(extra) ?? host.registry.soleDocId();
-    if (!id) throw new GuardError("ドキュメントが選択されていません（select_document か docId を指定してください）。", "document-not-selected");
-    const entry = host.registry.get(id);
-    noteDoc(entry.docId);
+  // ── doc resolution ── explicit docId → host-core.defaultDocId (the connection's selection → the only doc → a refusal;
+  // an AI on the collab host is always refused, #1009). For such an AI the registry checks its permission (ADR-0047 D3).
+  const entryOf = (extra: unknown, docId?: string, forEdit = false): DocEntry => {
+    const id = docId ?? defaultDocId(host, extra);
+    const entry = forEdit ? host.registry.forEdit(id) : host.registry.get(id);
+    noteDoc(realEntryOf(entry).docId); // the log never gets a handle
     return entry;
   };
-  const sessionOf = (extra: unknown, docId?: string): Session => entryOf(extra, docId).session;
+  // `shown`: the slides whose text this read hands out (#1019 — what the conversation knows, slide-views.ts).
+  const sessionOf = (extra: unknown, docId?: string, shown?: Slides): Session => {
+    const entry = entryOf(extra, docId);
+    if (shown !== undefined) noteShown(entry, shown);
+    return entry.session;
+  };
 
   // A deck MUTATION always commits through commitMutation (per-doc undo history + forward-only
   // rev) — there is no second, direct-Session mutate path (ADR-0033 D1). A {ok:false} reject never
@@ -108,17 +115,18 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
     docId: string | undefined,
     tool: string,
     fn: (s: Session) => unknown | Promise<unknown>,
-    cc?: { opId?: string; expectedRev?: number; index?: number }, // index: the tool's slide arg → changedIndices (#407)
+    cc?: { opId?: string; expectedRev?: number; index?: number; target?: Slides }, // index: the slide arg → changedIndices (#407); target (default = index): what it aims at (#1019)
   ): Promise<ToolResult> => {
     try {
-      const entry = entryOf(extra, docId);
+      const entry = entryOf(extra, docId, true);
       // Optimistic-concurrency guard (P2.5): a human edit carries the rev it was based on; if the doc
       // moved on (e.g. an AI edit landed first), reject NEVER-SILENTLY so the client re-pulls — never
       // overwrite a newer rev.
       if (cc?.expectedRev !== undefined && cc.expectedRev !== entry.rev) {
         return ok({ ok: false as const, stale: true as const, expectedRev: cc.expectedRev, currentRev: entry.rev, docId: entry.docId });
       }
-      const { result, changed, rev } = await commitMutation(entry, fn);
+      const { result, changed, rev } = await commitMutation(entry, (s) => refuseUnseen(entry, cc?.target ?? cc?.index) ?? fn(s));
+      if (changed) host.registry.assertOpen(entry); // #1012: the human ended sharing while the edit ran
       const changedIndices = changed ? changedIndicesOf(tool, cc?.index, result) : undefined;
       noteChange("edit", changed, changedIndices); // #512: 増分性（D5-3）は GUI 追随と同じ写像から
       if (changed) {
@@ -136,8 +144,9 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   // (forward-only) and collab fans out deckChanged{templateChanged}. The tool's response itself is unchanged.
   const mutateTemplate = (extra: unknown, docId: string | undefined, tool: string, fn: (s: Session) => Promise<{ changed?: boolean }>): Promise<ToolResult> =>
     run(async () => {
-      const entry = entryOf(extra, docId);
+      const entry = entryOf(extra, docId, true);
       const res = await fn(entry.session);
+      host.registry.assertOpen(entry);
       if (res.changed === true) {
         commitTemplateChange(entry);
         host.onTemplateChanged?.(entry, tool);
@@ -153,14 +162,15 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
     run(async () => {
       const s = S.createSession(scopeRoot);
       const res = await load(s);
-      // Tab name: the template name if known (open_project / use_template), else derive from the deck's
-      // first-slide heading (an AI's new_project brings no template name → was always "Untitled"), else fall back.
-      const entry = host.registry.create(s, s.meta.templateName || deckTitle(s.deck) || "Untitled", true); // AI-created = shared
+      // Title: the deck's first-slide heading — what both the human and the AI recognise it by (ADR-0047 D9). A deck just
+      // made from a template (use_template) holds only sample text → the template's name.
+      const names = [deckTitle(s.deck), s.meta.templateName];
+      const entry = host.registry.create(s, (tool === "use_template" ? names.reverse() : names).find(Boolean) || "Untitled", true); // AI-created = shared
       if (host.solo) {
         for (const d of host.registry.list()) if (d.docId !== entry.docId) host.registry.remove(d.docId);
       }
       host.setActive(extra, entry.docId);
-      noteDoc(entry.docId);
+      noteDoc(realEntryOf(entry).docId);
       noteChange("mint", true);
       host.notifyOpened?.(entry);
       opts.onMutate?.(tool); // minting a doc always changes state — unlike an in-place edit, there's no no-op case here
@@ -193,14 +203,14 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   );
 
   // ── reads ──
-  tool("get_deck", { description: "現在の deck（DeckIR JSON）。resource `deck://current` のミラー", inputSchema: doc }, (a, extra) => run(() => S.getDeck(sessionOf(extra, a.docId))));
-  tool("get_deck_markdown", { description: "deck 全体を round-trip 可能な Markdown で。`deck://markdown` のミラー", inputSchema: doc }, (a, extra) => run(() => S.getDeckMarkdown(sessionOf(extra, a.docId))));
-  tool("get_slide_markdown", { description: "1スライドの Markdown（auto レイアウト解決済み）", inputSchema: { ...index, ...doc } }, (a, extra) => run(() => S.getSlideMarkdown(sessionOf(extra, a.docId), a.index)));
-  tool("get_slide", { description: "1スライドの構造化 read＝編集計画（capacity・predictedSplit・issues・markdown 等。項目は bootstrap）", inputSchema: { ...index, ...doc } }, (a, extra) => run(() => R.getSlide(sessionOf(extra, a.docId), a.index)));
+  tool("get_deck", { description: "現在の deck（DeckIR JSON）。resource `deck://current` のミラー", inputSchema: doc }, (a, extra) => run(() => S.getDeck(sessionOf(extra, a.docId, "all"))));
+  tool("get_deck_markdown", { description: "deck 全体を round-trip 可能な Markdown で。`deck://markdown` のミラー", inputSchema: doc }, (a, extra) => run(() => S.getDeckMarkdown(sessionOf(extra, a.docId, "all"))));
+  tool("get_slide_markdown", { description: "1スライドの Markdown（auto レイアウト解決済み）", inputSchema: { ...index, ...doc } }, (a, extra) => run(() => S.getSlideMarkdown(sessionOf(extra, a.docId, a.index), a.index)));
+  tool("get_slide", { description: "1スライドの構造化 read＝編集計画（capacity・predictedSplit・issues・markdown 等。項目は bootstrap）", inputSchema: { ...index, ...doc } }, (a, extra) => run(() => R.getSlide(sessionOf(extra, a.docId, a.index), a.index)));
   tool("get_deck_issues", { description: "deck の診断（split/condense/visualize/title レバー・budget・次の一手 hints）。export 可否は validate_deck", inputSchema: doc }, (a, extra) => run(async () => { const s = sessionOf(extra, a.docId); const d = S.getDiagnostics(s); const h = await TT.withOverflowScaleHint(s, d.issues); return { ...d, issues: h.issues, hints: N.nextStepHints(h.issues, h.recipe) }; }));
   tool("get_template_capabilities", { description: "テンプレートの能力サマリ＋レイアウト一覧（生成のプロンプト文脈）。`deck://capabilities` のミラー", inputSchema: doc }, (a, extra) => run(() => S.getCatalog(sessionOf(extra, a.docId))));
   tool("get_project_info", { description: "現在のプロジェクトのメタ情報。`deck://info` のミラー", inputSchema: doc }, (a, extra) => run(() => S.getProjectMeta(sessionOf(extra, a.docId))));
-  tool("get_slide_fix_request", { description: "1スライドの修正 packet（埋めて set_slide_markdown で適用）", inputSchema: { ...index, ...doc } }, (a, extra) => run(() => S.getSlideFix(sessionOf(extra, a.docId), a.index)));
+  tool("get_slide_fix_request", { description: "1スライドの修正 packet（埋めて set_slide_markdown で適用）", inputSchema: { ...index, ...doc } }, (a, extra) => run(() => S.getSlideFix(sessionOf(extra, a.docId, a.index), a.index)));
   // Visual reads (#109 get_slide_image / #242 get_slide_html / #522 get_deck_image+html) — one shared
   // rendering, one confined rasterizer; registered here so the profile table's order holds.
   registerVisualTools({ tool, sessionOf, index, doc });
@@ -210,7 +220,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   // authoring: how to write this template's slide Markdown, the body budget, and pointers to figures.
   tool("get_authoring_guide", { description: "スライド Markdown の書き方（このテンプレのレイアウト名に解決した書式・`<!-- col/kpi/step -->` 区切り・表(GFM)・コード）＋本文 budget＋図/テンプレ作成ガイドへの入口。スライドを書く前にまずこれを読む", inputSchema: doc }, (a, extra) => run(() => G.getAuthoringGuide(sessionOf(extra, a.docId))));
   // #247: レビュー規則の on/off（セッション＝doc 単位・deck には保存しない）。id の検証は review-rules.ts（REVIEW_RULES 由来・R8）。
-  tool("set_review_rules", { description: "レビュー規則の on/off（例 rules:{\"touten-used\":\"off\"}・id は activeReviewRules）。off は get_deck_issues に出ない", inputSchema: { rules: z.record(z.string(), z.enum(["on", "off"])), ...doc } }, (a, extra) => run(() => setReviewRules(sessionOf(extra, a.docId), a.rules)));
+  tool("set_review_rules", { description: "レビュー規則の on/off（例 rules:{\"touten-used\":\"off\"}・id は activeReviewRules）。off は get_deck_issues に出ない", inputSchema: { rules: z.record(z.string(), z.enum(["on", "off"])), ...doc } }, (a, extra) => run(() => setReviewRules(entryOf(extra, a.docId, true).session, a.rules)));
   tool("get_diagram_types", { description: "図の種類メニュー（authorable な12種＝type/label/hint）。図を入れるならまずここで種類を選ぶ（flowchart 以外に11種ある）" }, () => run(() => G.getDiagramTypes()));
   tool("get_diagram_guide", { description: "選んだ図タイプの構文＋JSON例（```diagram に書く DiagramSpec）。class/state/ER/mindmap は type ではなく ```mermaid で描く", inputSchema: { type: z.string().describe("get_diagram_types の type") } }, (a) => run(() => G.getDiagramGuide(a.type)));
 
@@ -225,7 +235,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
 
   // ── deterministic mutations ──
   tool("set_slide_markdown", { description: "1スライドを Markdown で差し替え（図/表/コードは自動保持・不正は never-silent 拒否）。書式は bootstrap。ops の JSON 配列は差分適用", inputSchema: { ...index, markdown: z.string(), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "set_slide_markdown", (s) => E.applySlideEdit(s, a.index, a.markdown), { opId: a.opId, expectedRev: a.expectedRev, index: a.index }));
-  tool("set_deck_markdown", { description: "⚠️ deck 全体を置換（スライド数が変わりうる・図は自動保持されない）。1枚なら set_slide_markdown", inputSchema: { markdown: z.string(), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "set_deck_markdown", (s) => S.applyDeckMarkdown(s, a.markdown), { opId: a.opId, expectedRev: a.expectedRev }));
+  tool("set_deck_markdown", { description: "⚠️ deck 全体を置換（スライド数が変わりうる・図は自動保持されない）。1枚なら set_slide_markdown", inputSchema: { markdown: z.string(), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "set_deck_markdown", (s) => S.applyDeckMarkdown(s, a.markdown), { opId: a.opId, expectedRev: a.expectedRev, target: "all" }));
   tool("split_overflowing_slides", { description: "決定論レバー: 溢れた本文スライドをフォント縮小なしで分割", inputSchema: { ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "split_overflowing_slides", (s) => S.distill(s), { opId: a.opId, expectedRev: a.expectedRev }));
   tool("convert_bullets_to_table", { description: "決定論レバー: key-value 箇条書きを GFM 表に", inputSchema: { ...index, ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "convert_bullets_to_table", (s) => S.visualizeKeyValue(s, a.index), { opId: a.opId, expectedRev: a.expectedRev, index: a.index }));
   tool(
@@ -244,10 +254,10 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   // ── structure ops (T2/S4) ── surgical add/remove/reorder/duplicate a slide; the SURVIVING slides'
   // figures/layouts stay byte-identical (set_deck_markdown drops them). Prefix insert_/delete_/move_/
   // duplicate_ = structure vs set_/apply_/convert_/split_ = content, so the verb alone routes the AI.
-  tool("insert_slide", { description: "Markdown から新スライドを index の前/後に挿入（他スライドの図は保持）", inputSchema: { ...index, markdown: z.string(), position: z.enum(["before", "after"]).optional().describe("既定 before"), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "insert_slide", (s) => St.insertSlide(s, a.index, a.markdown, a.position), { opId: a.opId, expectedRev: a.expectedRev }));
-  tool("delete_slide", { description: "index のスライドを削除（最後の1枚は拒否・deletedMd を返す）", inputSchema: { ...index, ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "delete_slide", (s) => St.deleteSlide(s, a.index), { opId: a.opId, expectedRev: a.expectedRev }));
-  tool("move_slide", { description: "スライドを fromIndex から toIndex へ移動（図/レイアウト保持）", inputSchema: { fromIndex: z.number().int().describe("0-based"), toIndex: z.number().int().describe("0-based"), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "move_slide", (s) => St.moveSlide(s, a.fromIndex, a.toIndex), { opId: a.opId, expectedRev: a.expectedRev }));
-  tool("duplicate_slide", { description: "index のスライドを byte-identical に複製", inputSchema: { ...index, position: z.enum(["before", "after"]).optional().describe("既定 after"), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "duplicate_slide", (s) => St.duplicateSlide(s, a.index, a.position), { opId: a.opId, expectedRev: a.expectedRev }));
+  tool("insert_slide", { description: "Markdown から新スライドを index の前/後に挿入（他スライドの図は保持）", inputSchema: { ...index, markdown: z.string(), position: z.enum(["before", "after"]).optional().describe("既定 before"), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "insert_slide", (s) => St.insertSlide(s, a.index, a.markdown, a.position), { opId: a.opId, expectedRev: a.expectedRev, target: a.index }));
+  tool("delete_slide", { description: "index のスライドを削除（最後の1枚は拒否・deletedMd を返す）", inputSchema: { ...index, ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "delete_slide", (s) => St.deleteSlide(s, a.index), { opId: a.opId, expectedRev: a.expectedRev, target: a.index }));
+  tool("move_slide", { description: "スライドを fromIndex から toIndex へ移動（図/レイアウト保持）", inputSchema: { fromIndex: z.number().int().describe("0-based"), toIndex: z.number().int().describe("0-based"), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "move_slide", (s) => St.moveSlide(s, a.fromIndex, a.toIndex), { opId: a.opId, expectedRev: a.expectedRev, target: a.fromIndex }));
+  tool("duplicate_slide", { description: "index のスライドを byte-identical に複製", inputSchema: { ...index, position: z.enum(["before", "after"]).optional().describe("既定 after"), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "duplicate_slide", (s) => St.duplicateSlide(s, a.index, a.position), { opId: a.opId, expectedRev: a.expectedRev, target: a.index }));
 
   tool("validate_deck", { description: "EXPORT ゲート：schema 検証＋変換不能 mermaid スキャン→exportReadiness。※ 内容の手直し（溢れ/冗長/表化）は get_deck_issues", inputSchema: doc }, (a, extra) => run(() => S.validate(sessionOf(extra, a.docId))));
 
@@ -276,30 +286,12 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   );
 
   // ── multi-doc lifecycle + server-side undo (additive on solo stdio: 1 doc, no-op-ish) ──
-  tool("list_documents", { description: "開いているドキュメント一覧（AI クライアントは共有docのみ＝private-by-default）。各docに contract（書式ダイジェスト）付き", }, (extra) =>
-    run(() => ({
-      documents: host.registry.list({ sharedOnly: host.sharedOnly }).map((d) => {
-        const c = safeContract(host.registry.get(d.docId).session); // so the list→operate flow carries the contract
-        return c ? { ...d, contract: c } : d;
-      }),
-      activeDocId: host.active(extra) ?? null,
-    })),
-  );
-  tool("select_document", { description: "このコネクションの対象ドキュメントを切り替える（AI 版 switchDoc。deck は変えない）", inputSchema: { docId: z.string() } }, ({ docId }, extra) =>
-    run(() => {
-      const e = host.registry.get(docId);
-      host.setActive(extra, docId);
-      // The AI may enter a doc via select — carry the contract here too (also on open/new + list_documents).
-      const c = safeContract(e.session);
-      return { docId: e.docId, slideCount: e.session.deck?.slides.length ?? 0, rev: e.rev, ...(c ? { contract: c } : {}) };
-    }),
-  );
-  tool("close_document", { description: "ドキュメントを閉じる（dirty は force 必須＝never-silent）", inputSchema: { docId: z.string(), force: z.boolean().optional() } }, ({ docId, force }) =>
-    run(() => closeDocument(host, docId, force, () => S.createSession(scopeRoot))), // solo: back to one empty doc (#728)
-  );
+  registerDocTools(tool, host, safeContract, () => S.createSession(scopeRoot)); // list / select / close_document
   tool("undo", { description: "サーバ側 Undo：このドキュメントの真実を1手戻す（新しい forward rev を発行）", inputSchema: doc }, (a, extra) =>
     run(() => {
-      const e = entryOf(extra, a.docId);
+      const e = entryOf(extra, a.docId, true);
+      const no = refuseStep(e, "undo");
+      if (no) return no;
       const r = undoDoc(e);
       noteChange("undo", r.ok);
       if (r.ok) {
@@ -311,7 +303,9 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   );
   tool("redo", { description: "サーバ側 Redo：直前の Undo を取り消す", inputSchema: doc }, (a, extra) =>
     run(() => {
-      const e = entryOf(extra, a.docId);
+      const e = entryOf(extra, a.docId, true);
+      const no = refuseStep(e, "redo");
+      if (no) return no;
       const r = redoDoc(e);
       noteChange("undo", r.ok);
       if (r.ok) {
@@ -382,11 +376,12 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   );
 
   registerApprovalTools(tool, host); // #727: GUI-only client approval + seed handshake (collab-gui profile)
+  registerSharingTools(tool, host, (e) => safeContract(e.session)); // #1008: request_document + the GUI's side of it
   registerFocusTools(tool, host); // #847 (ADR-0042 D3): GUI reports its selection, the AI reads it ("this slide")
   // ── template derivation (#568 段 3 / #570 段 3) ── the open doc's template → a DERIVED one (source untouched;
   // rebuilt from source + recipe in the fixed order fonts → scale → augment). Logic in template-tools.ts.
   tool("augment_template", { description: "無い構造（列・比較・カード・KPI）を合成した派生テンプレを doc に適用（元は不変・bootstrap）", inputSchema: { structures: z.array(z.enum(["columns-2", "columns-3", "compare-2", "card-3", "kpi-3", "kpi-4"])).optional(), rule: z.enum(["steps", "ratio"]).optional(), ...doc } }, (a, extra) => mutateTemplate(extra, a.docId, "augment_template", (s) => TT.augmentDocTemplate(s, a.structures, a.rule)));
-  tool("adjust_template", { description: "書体/文字サイズのレシピで派生テンプレを doc に適用（元は不変・bootstrap）", inputSchema: { recipe: z.string().describe('JSON 文字列 例 {"scale":{"body":0.9}}'), ...doc } }, (a, extra) => mutateTemplate(extra, a.docId, "adjust_template", (s) => TT.adjustDocTemplate(s, a.recipe)));
+  tool("adjust_template", { description: "書体/文字サイズ/配色のレシピで派生テンプレを doc に適用（元は不変・bootstrap）", inputSchema: { recipe: z.string().describe('JSON 文字列 例 {"scale":{"body":0.9}}'), ...doc } }, (a, extra) => mutateTemplate(extra, a.docId, "adjust_template", (s) => TT.adjustDocTemplate(s, a.recipe)));
 
   // ── read-only deck state as MCP resources (deck://… , slide://{i}/markdown) ──
   // A per-transport config flag, not a mode split (ADR-0033 D1): solo stdio defaults ON (no GUI, so
