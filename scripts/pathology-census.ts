@@ -6,11 +6,11 @@
  *
  * Usage:
  *   npx tsx scripts/pathology-census.ts [template.pptx ...]   # 明示指定
- *   npx tsx scripts/pathology-census.ts                       # 既定＝同梱＋ローカル実テンプレ
+ *   npx tsx scripts/pathology-census.ts                       # 既定＝同梱＋ローカル実テンプレ＋公開テンプレ（取得済みなら）
  *
  * 出力は「病理の有無とカウント・レイアウト名・寸法・master 数」のみ。テキスト内容・画像・配色は読まない。
  */
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import JSZip from "jszip";
 import { loadTemplate } from "../src/engine/template-loader";
@@ -18,6 +18,7 @@ import { detectPathologies, type PathologyKind } from "../src/engine/master-path
 
 const BUNDLED = "public/templates/slide";
 const FIX = "tests/fixtures/templates";
+const WILD = "tests/fixtures/wild"; // scripts/fetch-wild-corpus.ts が置く（#143）。無ければ数えない
 
 // 既定センサス対象＝同梱 3 種＋入力サンプル Midnight（クリーン基準・#117 で samples/templates へ移動）
 // ＋ ローカル実テンプレ（.potx／CX／velis／敵対 fixture）
@@ -40,8 +41,10 @@ function defaultPaths(): string[] {
     "Dirty_AllBody_TemplateOnly.pptx",
     "Dirty_Legacy43_TemplateOnly.pptx",
     "Dirty_Grouped_TemplateOnly.pptx",
+    "Twin_Bunka93897601_TemplateOnly.pptx",
   ].map((n) => join(FIX, n));
-  return [...bundled, ...real].filter(existsSync);
+  const wild = existsSync(WILD) ? readdirSync(WILD).filter((n) => /\.(pptx|potx)$/.test(n)).sort().map((n) => join(WILD, n)) : [];
+  return [...bundled, ...real, ...wild].filter(existsSync);
 }
 
 /** ローダーは slideMaster1 固定なので、複数 master は zip から直接数える（部品0 の未対応）。 */
