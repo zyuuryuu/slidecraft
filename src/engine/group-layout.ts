@@ -210,16 +210,21 @@ export function detectGroups(layout: LayoutInfo): GroupLayoutShape | null {
 /** A KPI value box's font must dominate every other text slot of its group by this ratio. Measured:
  *  canonical KPI.1 72pt vs 18/13, KPI.2 60 vs 14, KPI.3 52 vs 13, report 09_KPI 72 vs 13, マガジン
  *  05_ビッグナンバー 150 vs 15/14, KPI.4Value.Grid 40 vs 13 (#695) — all ≥ 3×; an equal-font group is 1×. */
-const VALUE_FONT_RATIO = 1.5;
+export const VALUE_FONT_RATIO = 1.5;
 
-/** The group's VALUE box: the text slot whose font dominates every other text slot, else undefined. */
+/** #1051: KPI layouts whose NAME says that the number sits on top — SlideCraft writes both kinds that way. */
+const VALUE_ON_TOP_NAME = new RegExp(`^KPI\\.\\d+Value\\.| \\+\\d+${AUGMENT_GROUP_SUFFIX.kpi}$`);
+
+/** The group's VALUE box: the text slot whose font dominates every other text slot. None dominates → the top one on
+ *  a layout named as value-on-top (#1051: a narrow column caps the number near the label's size), else undefined. */
 function dominantValueSlot(group: GroupSlot[], layout: LayoutInfo): GroupSlot | undefined {
   const text = group.filter((s) => s.role === "heading" || s.role === "body");
   if (text.length < 2) return undefined;
   const fontOf = new Map(layout.placeholders.map((p) => [p.idx, p.style.fontSize] as const));
   const fs = (s: GroupSlot) => fontOf.get(s.phIdx) ?? 0;
   const value = text.reduce((a, b) => (fs(b) > fs(a) ? b : a));
-  return text.every((s) => s === value || fs(value) >= VALUE_FONT_RATIO * fs(s)) ? value : undefined;
+  if (text.every((s) => s === value || fs(value) >= VALUE_FONT_RATIO * fs(s))) return value;
+  return VALUE_ON_TOP_NAME.test(layout.name) ? text[0] : undefined;
 }
 
 /**

@@ -743,6 +743,9 @@ export function pickLayout(
 ): CatalogEntry | undefined {
   let candidates = catalog.filter((e) => e.role === role);
   if (candidates.length === 0) return undefined;
+  // #1050: a cover / chapter slide is its title, so a layout with no title box (a background-only one named
+  // 「タイトル用」) is no candidate while another one has the box. None has it → as before.
+  if ((role === "title" || role === "section") && candidates.some((e) => e.hasTitle)) candidates = candidates.filter((e) => e.hasTitle);
   const usableBody = (e: CatalogEntry) =>
     e.placeholders.some((p) => p.role === "body" && p.charsPerLine > 0 && p.maxLines > 0);
   const hasPictureFrame = (e: CatalogEntry) => e.placeholders.some((p) => p.role === "picture");
