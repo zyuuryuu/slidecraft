@@ -1,0 +1,21 @@
+[
+  {
+    "file": "bunka-93897601_01.pptx",
+    "url": "https://www.bunka.go.jp/seisaku/chosakuken/kaizoku/assets/ppt/93897601_01.pptx",
+    "sha256": "261c030d28f60d0bf1affaba89c4e12526527858914d3186a1b0fd219428bd2b",
+    "source": "文化庁ウェブサイト（https://www.bunka.go.jp/seisaku/chosakuken/kaizoku/teachingMaterials.html）",
+    "license": "文部科学省ウェブサイト利用規約（文化庁のページが従うと定めているもの）",
+    "what": "高校「情報Ⅰ」向けの教材スライド（14 レイアウト）",
+    "pathology": "図の枠が body 型 4・レイアウト名の中に改行",
+    "twin": "Twin_Bunka93897601_TemplateOnly.pptx"
+  },
+  {
+    "file": "bunka-94322601_01.pptx",
+    "url": "https://www.bunka.go.jp/seisaku/geijutsubunka/chiiki/ppt/94322601_01.pptx",
+    "sha256": "d53c0b714160abb6b0996a1bf0d2387d8f3bd5a1b704f98b783ff034db391829",
+    "source": "文化庁ウェブサイト（https://www.bunka.go.jp/seisaku/geijutsubunka/chiiki/93807301.html）",
+    "license": "文部科学省ウェブサイト利用規約（文化庁のページが従うと定めているもの）",
+    "what": "事業募集の申請様式（11 レイアウト）",
+    "pathology": "4:3・図の枠が body 型 4"
+  }
+]

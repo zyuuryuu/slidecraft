@@ -11,6 +11,8 @@ const LONG = "```log\n" + Array.from({ length: 60 }, (_, k) => `${k + 1} ${"折�
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 const TABLE = "| 項目 | 値 |\n|---|---|\n| 売上 | 120 |\n| 原価 | 80 |\n<!-- mark: circle cell=2,2 \"未達\" -->";
 const LAYOUT = '```layout\n<div style="display:flex; gap:12px"><div><h3>速い</h3><p>一瞬</p></div><div><h3>安い</h3><p>無料</p></div></div>\n```';
+const CARDS = '```layout\n<div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:24px">\n' + [["accent1", "rocket", "速い"], ["accent2", "shield", "崩れない"]].map(([c, i, h]) =>
+  `<div style="background:color-mix(in srgb, var(--${c}) 12%, white); border-radius:12px; padding:24px">\n<icon name="${i}" style="color:var(--accent1); width:56px"/>\n<h3>${h}</h3>\n<p>内容</p>\n</div>`).join("\n") + "\n</div>\n```";
 const DECK = `# 表紙\n\n---\n\n# 実績\n\n${TABLE}\n\nTakeaway: 売上が伸びた\n\n---\n\n# 特長\n\n${LAYOUT}\n\n---\n\n# 長い記録\n\n${LONG}\n\n![左](${PNG})\n\n![右](${PNG})\n\n---\n\n# まとめ\n\n- 終わり`;
 
 const select = (page: Page, title: string) => page.getByText(title, { exact: true }).first().click();
@@ -42,6 +44,31 @@ test("#993 カードの文字をフォームで打つと、プレビューと Ma
   await expect(page.getByText("R&D fee").filter({ visible: true }).first()).toBeVisible(); // the slide drawn beside the form
   await page.getByRole("button", { name: "Markdown", exact: true }).click();
   await expect(markdown(page)).toHaveValue(before.replace("安い", "R&amp;D fee"));
+});
+
+test("#1002 カードのアイコンと色をフォームで選ぶと、Markdown のその値だけが変わる", async ({ page }) => {
+  await page.goto("/");
+  await seedDeck(page, `# 表紙\n\n---\n\n# 強み\n\n${CARDS}\n\n---\n\n# まとめ\n\n- 終わり`);
+  await select(page, "強み");
+  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  const before = await markdown(page).inputValue();
+  await page.getByRole("button", { name: "フォーム", exact: true }).click();
+  const block = page.locator('[data-notation="layoutBlock"]');
+  await block.getByRole("button", { name: /^アイコン：/ }).nth(1).click();
+  await page.getByRole("button", { name: "稲妻", exact: true }).click();
+  await expect(block.getByRole("button", { name: /^アイコン：稲妻/ })).toBeVisible();
+  await block.getByRole("button", { name: /^背景の色：/ }).nth(1).click();
+  await page.getByRole("button", { name: "アクセント 4", exact: true }).click();
+  await expect(block.getByRole("button", { name: /^背景の色：アクセント 4/ })).toBeVisible();
+  await page.getByRole("button", { name: "Markdown", exact: true }).click();
+  await expect(markdown(page)).toHaveValue(before.replace("--accent2) 12%", "--accent4) 12%").replace('name="shield"', 'name="zap"'));
+  // #1002 の 3: 足したカードは隣に並び、列の数もそろう
+  await page.getByRole("button", { name: "フォーム", exact: true }).click();
+  await block.getByRole("button", { name: "＋ カードを足す" }).click();
+  await expect(block.locator('textarea[aria-label="見出し"]')).toHaveCount(3);
+  await expect(block.getByLabel("1 行に並べる数")).toHaveValue("3");
+  await block.getByTitle("カード 3を前へ").click();
+  await expect(block.locator('textarea[aria-label="見出し"]').nth(1)).toHaveValue("見出し");
 });
 
 test("折り返しの多い長い Markdown でも、開いた位置が画面の中に入る", async ({ page }) => {

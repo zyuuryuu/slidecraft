@@ -103,12 +103,12 @@ test.describe("テンプレを強化 (#568 / #612 menu entry)", () => {
     await expect(page.getByRole("menuitem", { name: /✓.*（強化）/ })).toBeVisible();
   });
 
-  test("#612: a template with no title + one-body layout disables the item with the reason", async ({ page }) => {
+  test("#612: a template with no usable title + one-body layout disables the item with the reason", async ({ page }) => {
     await importMaster(page, "Dirty_AllBody_TemplateOnly.pptx", "all-body.pptx");
     await expect(page.getByTestId("intake-augment-hint")).toHaveCount(0);
     const item = await augmentItem(page);
     await expect(item).toBeDisabled();
-    await expect(item).toContainText("テンプレートの強化はできません: タイトル枠と本文 1 枠を持つレイアウトが無いため、元にするレイアウトを決められません。");
+    await expect(item).toContainText("テンプレートの強化はできません: タイトルと本文 1 枠のレイアウトはありますが、タイトルの枠に題名の印が無いため、元にするレイアウトを決められません。");
   });
 
   test("#972: the warning about content that would vanish runs 強化 from its own row, and then clears", async ({ page }) => {
