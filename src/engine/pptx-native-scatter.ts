@@ -9,7 +9,7 @@ import { type ThemeConfig, bareTextColor } from "./theme";
 import { computeScatterLayout } from "./diagram-scatter";
 import { dimColor } from "./series-colors";
 import { AXIS_PT, baseOptions, hex, type LabelPosition, type NativeChart, type SeriesFormat } from "./pptx-native-chart-base";
-import { axisFormat, withMinus } from "./xychart-data";
+import { axisFormat } from "./xychart-data";
 import { allPoints, asValueRange, isBubble, scatterRanges, xAxisName, type AxisRange } from "./scatter-data";
 
 const EMBED_TOP = 0.8; // paintDiagram's start line for an embedded figure (omitTitle)
@@ -37,7 +37,7 @@ function axes(spec: DiagramSpec, theme: ThemeConfig): PptxGenJS.IChartOpts {
 }
 
 /** PptxGenJS has one number format for both axes. */
-const formatOf = (r: AxisRange) => withMinus(axisFormat(asValueRange(r)));
+const formatOf = (r: AxisRange) => axisFormat(asValueRange(r));
 
 export function scatterChart(spec: DiagramSpec, theme: ThemeConfig, region?: Box): NativeChart | null {
   const s = spec.scatter;

@@ -17,7 +17,7 @@ import type { FigureBox } from "./draw-target";
 import { SERIES_COLORS as XY_COLORS, computeXychartLayout, fadesOf, ownBarColor, xySeriesColors } from "./diagram-xychart";
 import { BUILTIN_STEPS, dimColor } from "./series-colors";
 import { AXIS_PT, baseOptions, hex, type NativeChart, type NativeChartPart, type NativeChartSeries, type SeriesFormat, type SeriesLabels } from "./pptx-native-chart-base";
-import { MINUS, barSpans, barStyle, hasExtras, isDim, isHorizontal, isRight, isZeroBar, decimalsOf, hidesAxis, labelDecimals, labelFormat, rightRange, stackTotals, withinCategories, withMinus, type ValueRange, type WaterfallRole } from "./xychart-data";
+import { barSpans, barStyle, hasExtras, isDim, isHorizontal, isRight, isZeroBar, decimalsOf, hidesAxis, labelDecimals, labelFormat, rightRange, stackTotals, withinCategories, type ValueRange, type WaterfallRole } from "./xychart-data";
 import { marksOf, partFormat, asideLabels, placedLabels, plotShare, rangeBars, targetMark } from "./pptx-native-xychart-marks";
 import { BAR_FILL, barsShare, targetAlone } from "./xychart-marks";
 import { LINE_PT } from "./xychart-labels";
@@ -39,7 +39,7 @@ function axisOptions(x: XyChart, theme: ThemeConfig, range: ValueRange): PptxGen
     ...(x.ymax !== undefined || range.step ? { valAxisMaxVal: (range.step ? range.ymax : x.ymax!) / unit } : {}),
     ...(range.step ? { valAxisMajorUnit: range.step / unit } : {}),
     ...(hidesAxis(x) ? { valAxisHidden: true } : {}),
-    valAxisLabelFormatCode: unit > 1 ? withMinus("0%") : partFormat(range),
+    valAxisLabelFormatCode: unit > 1 ? "0%" : partFormat(range),
     ...(range.ymin < 0 ? { catAxisLabelPos: "low" as const } : {}), // under the plot like the painter, not over the bars
     showCatAxisTitle: !!x.xlabel,
     ...(x.xlabel ? { catAxisTitle: x.xlabel, catAxisTitleColor: ink, catAxisTitleFontFace: font, catAxisTitleFontSize: AXIS_PT } : {}),
@@ -119,7 +119,7 @@ function waterfall(x: XyChart, theme: ThemeConfig, fade: (color: string) => stri
     });
     return bar(name, spans.map((b) => (b.role === role ? size(b) : 0)), hex(color), { pointColors: byPoint(dims) });
   };
-  const signs = spans.flatMap((b): [number, string][] => ([[b.ci, labelFormat(decimalsOf(b.value), b.role === "total" ? undefined : b.role === "down" ? MINUS : "+")]]));
+  const signs = spans.flatMap((b): [number, string][] => ([[b.ci, labelFormat(decimalsOf(b.value), b.role === "total" ? undefined : b.role === "down" ? "-" : "+")]]));
   const values = label({ position: "inBase", pointFormats: byPoint(signs) });
   return [
     bar("土台", spans.map((b) => Math.min(b.from, b.to)), "FFFFFF", { hidden: true }),
@@ -193,7 +193,7 @@ export function xyChart(spec: DiagramSpec, theme: ThemeConfig, contentTop = 0.8,
       ...(s.kind === "area" && values.length > 1 ? { shiftX: { 0: AREA_EDGE_SHIFT, [values.length - 1]: -AREA_EDGE_SHIFT } } : {}),
       ...(onFill ? { color: hex(pieLabelInk(paint, theme)), pointColors: byPoint(points.map(([ci, c]) => [ci, hex(pieLabelInk(c, theme))])) } : {}),
       // a piece of 0 has no room for its "0"
-      ...(onFill ? { format: `${labelFormat(decimals)};;` } : {}),
+      ...(onFill ? { format: `${labelFormat(decimals)};-${labelFormat(decimals)};;` } : {}),
     });
     return {
       kind: s.kind === "target" ? "bar" : s.kind,

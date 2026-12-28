@@ -51,7 +51,7 @@ describe("#1057 negative values", () => {
     expect(b.y + b.h).toBeCloseTo(at(-30));
     expect(at(-30)).toBeLessThanOrEqual(lay.yBot);
     expect(lay.yBase).toBeCloseTo(at(0));
-    expect(lay.yticks.map((t) => t.label)).toEqual(["−40", "−20", "0", "20", "40", "60"]);
+    expect(lay.yticks.map((t) => t.label)).toEqual(["-40", "-20", "0", "20", "40", "60"]);
   });
 
   it("stands the bars on 0 with an explicit ymin below 0 too", () => {
@@ -70,7 +70,7 @@ describe("#1057 negative values", () => {
   });
 
   it("names every step of a small scale apart", () => {
-    expect(computeXychartLayout(spec(xy([0.2, -0.05, 0.1])), 0.8).yticks.map((t) => t.label)).toEqual(["−0.05", "0", "0.05", "0.1", "0.15", "0.2"]);
+    expect(computeXychartLayout(spec(xy([0.2, -0.05, 0.1])), 0.8).yticks.map((t) => t.label)).toEqual(["-0.05", "0", "0.05", "0.1", "0.15", "0.2"]);
   });
 
   it("keeps the points of a line at their values", () => {

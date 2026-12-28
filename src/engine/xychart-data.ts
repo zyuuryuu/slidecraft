@@ -281,25 +281,18 @@ export function labelDecimals(x: XyChart, right = false): number {
   return Math.max(0, ...x.series.flatMap((s, i) => (isRight(x, i) === right ? s.values.map(decimalsOf) : [])));
 }
 
-/** The minus sign of the text around a chart; a hyphen is shorter than the "+" of the next number. */
-export const MINUS = "\u2212";
-
 /** An amount in full (1,234.5), like the numbers of the axis. `signed` = a waterfall step. */
 export function labelText(v: number, decimals: number, signed = false): string {
   const [int, frac] = Math.abs(v).toFixed(decimals).split(".");
   const digits = int.replace(/\B(?=(\d{3})+$)/g, ",") + (frac ? `.${frac}` : "");
-  return (v < 0 ? MINUS : signed ? "+" : "") + digits;
+  return (v < 0 ? "-" : signed ? "+" : "") + digits;
 }
 
 /** The same text as a PowerPoint number format. `sign` is written whatever the stored number's own sign is. */
-export function labelFormat(decimals: number, sign?: "+" | typeof MINUS): string {
+export function labelFormat(decimals: number, sign?: "+" | "-"): string {
   const digits = `#,##0${decimals ? `.${"0".repeat(decimals)}` : ""}`;
-  return sign ? `"${sign}"${digits};"${sign}"${digits}` : withMinus(digits);
+  return sign ? `"${sign}"${digits};"${sign}"${digits}` : digits;
 }
-
-/** A number format that writes the numbers below 0 with that minus sign. PowerPoint's own sign is a hyphen, which only
- *  a part for such numbers replaces. */
-export const withMinus = (format: string): string => `${format};"${MINUS}"${format}`;
 
 /** Whether an axis writes its numbers in groups of three digits: whole numbers that reach 1,000. (A format with groups
  *  has a fixed number of decimals, so an axis on parts of 1 keeps its plain numbers.) */
@@ -309,10 +302,9 @@ function grouped(r: { ymin: number; ymax: number; step?: number }): boolean {
 }
 /** A number of the axis, with all its decimals (#1057: 0.05 and 0.1 are two ticks). */
 export function axisText(v: number, r: { ymin: number; ymax: number; step?: number }): string {
-  const plain = +Math.abs(v).toFixed(6);
-  return grouped(r) ? labelText(Math.round(v), 0) : `${v < 0 && plain ? MINUS : ""}${plain}`;
+  return grouped(r) ? labelText(Math.round(v), 0) : `${+v.toFixed(6)}`;
 }
-/** The same text as a PowerPoint number format, for the numbers from 0 up. */
+/** The same text as a PowerPoint number format. */
 export const axisFormat = (r: { ymin: number; ymax: number; step?: number }): string => (grouped(r) ? "#,##0" : "General");
 
 // ── settings that cannot take effect ──

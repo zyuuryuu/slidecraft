@@ -76,10 +76,9 @@ const DEFAULT_GOLDEN: Record<string, string> = {
 // Latin ones, no rounded frame, the group's dLbls reduced to its show flags, and the pie labels' number format / separator.
 // Re-pinned chart1 and chart2 (review in PowerPoint 2021): the pie's values add up to 100, so only the % is written; the line
 // over bars has a glow and marker edges in the page's colour, and lost PptxGenJS's unused black Arial label settings.
-// Re-pinned chart2 (#1223): the value axis' number format, General → General;"−"General; nothing else moved.
 const NATIVE_CHART_GOLDEN: Record<string, string> = {
   "ppt/charts/chart1.xml": "228932904f0b7aa1bee4d5816a7779dd031fdcfaa65810c93d8198ede186d0d2",
-  "ppt/charts/chart2.xml": "a733a919ed6edf41c37c288814db21f131f24219bcc6edd3589502e6cbaaf2d2",
+  "ppt/charts/chart2.xml": "fe990f3810b49069a85834cc219ad27c458d6a62bb250409273531e87af59a71",
   "ppt/charts/chart3.xml": "13719163247db4ead2f994084c08a6f8e6dd3fbf769323ac4342eb23fbab49c9",
 };
 
