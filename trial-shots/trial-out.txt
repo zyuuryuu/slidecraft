@@ -1,0 +1,7 @@
+exit 0, 9396 ms
+
+== saveAndOpen
+FAIL  attach to the app  3516 39MB C:\Users\runneradmin\AppData\Local\SlideCraft\diagram-pipeline-desktop.exe
+FAIL  saveAndOpen threw  TypeError: Cannot read properties of null (reading 'getByRole') at btn (file:///D:/a/slidecraft/slidecraft/trial/lib.mjs:75:47) at seed (file:///D:/a/slidecraft/slidecraft/trial/lib.mjs:80:9) at saveAndOpen (file:///D:/a/slidecraft/slidecraft/trial/win.mjs:38:46) at async file:///D:/a/slidecraft/slidecraft/trial/win.mjs:140:148
+   (68 s)
+0/2 passed; trial-shots
