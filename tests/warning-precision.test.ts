@@ -8,6 +8,9 @@ import { resolve } from "node:path";
 import { loadTemplate, type TemplateData } from "../src/engine/template-loader";
 import { buildCatalog } from "../src/engine/template-catalog";
 import { diagnoseDeck, type DeckIssue } from "../src/engine/deck-diagnostics";
+import { textBoxOverflows } from "../src/engine/body-box-fit";
+import { slideBindingPlan } from "../src/engine/group-binding";
+import { REVIEW_RULES } from "../src/engine/review-rules";
 import { oncePerDeck } from "../src/engine/deck-notices";
 import { parseMd } from "../src/engine/md-parser";
 import { titleSpills, fitTitle } from "../src/engine/title-fit";
@@ -24,37 +27,41 @@ beforeAll(async () => {
 });
 
 describe("text and its box", () => {
-  /** A step slide whose first step holds `n` one-line items, on a template where the cell is `h` inches tall. */
-  const step = (n: number, change: (l: TemplateData["layouts"][number]) => void = () => {}) => {
-    const tpl = { ...pitch, layouts: pitch.layouts.map((l) => ({ ...l, placeholders: l.placeholders.map((x) => ({ ...x, style: { ...x.style } })) })) };
-    tpl.layouts.forEach((l) => { if (l.name === "Process.3Step.Sequential") change(l); });
+  /** A step slide whose first step holds `n` one-line items, in a cell exactly `holds` lines tall; `below` = the gap
+   *  (inch) to the next cell when that one is put under it. */
+  const step = (n: number, holds: number, below?: number) => {
+    const name = "Process.3Step.Sequential";
+    const from = pitch.layouts.find((l) => l.name === name)!;
+    const cell = from.placeholders.find((x) => x.name === "Step1")!.style;
+    const h = (holds * cell.fontSize * 1.2) / 72 + 0.1;
+    const layout = { ...from, placeholders: from.placeholders.map((x) => {
+      if (!/^Step\d$/.test(x.name)) return x;
+      const under = below !== undefined && x.name === "Step2" ? { x: cell.x, y: cell.y + h + below } : {};
+      return { ...x, style: { ...x.style, ...under, h, levelSpacing: undefined, insets: { l: 0.1, r: 0.1, t: 0.05, b: 0.05 } } };
+    }) };
     const items = Array.from({ length: n }, (_, k) => `- 項目${k + 1}`).join("\n");
-    return of(run(`<!-- slide: Process.3Step.Sequential -->\n# 手順\n\n<!-- step -->\n### 一\n${items}\n\n<!-- step -->\n### 二\n- 短い\n\n<!-- step -->\n### 三\n- 短い`, tpl), "body-box-overflow", "text-tight");
-  };
-  const holding = (lines: number, below?: number) => (l: TemplateData["layouts"][number]) => {
-    for (const x of l.placeholders) {
-      if (!/^Step\d$/.test(x.name)) continue;
-      x.style.levelSpacing = undefined;
-      x.style.levelFontSizes = undefined; // no smaller size to fall back to
-      x.style.insets = { l: 0.1, r: 0.1, t: 0.05, b: 0.05 };
-      x.style.h = (lines * x.style.fontSize * 1.2) / 72 + 0.1;
-      if (below !== undefined && x.name === "Step2") Object.assign(x.style, { x: l.placeholders.find((q) => q.name === "Step1")!.style.x, y: l.placeholders.find((q) => q.name === "Step1")!.style.y + x.style.h + below });
-    }
+    const slide = parseMd(`<!-- slide: ${name} -->\n# 手順\n\n<!-- step -->\n### 一\n${items}\n\n<!-- step -->\n### 二\n- 短い\n\n<!-- step -->\n### 三\n- 短い`).slides[0];
+    return textBoxOverflows(slide, layout, slideBindingPlan(slide, layout), new Map()).filter((o) => o.placeholder.name === "Step1");
   };
 
-  it("exactly as many lines as the box holds: nothing", () => expect(step(5, holding(5))).toEqual([]));
-  it("one line too many over empty paper: a hint", () => {
-    expect(step(6, holding(5)).map((i) => [i.id, i.level])).toEqual([["text-tight", "info"]]);
+  it("exactly as many lines as the box holds: nothing", () => expect(step(5, 5)).toEqual([]));
+  it("one line too many over empty paper: only a hint", () => expect(step(6, 5).map((o) => o.slight)).toEqual([true]));
+  it("one line too many over other text: must be fixed", () => expect(step(6, 5, 0.02).map((o) => o.slight)).toEqual([false]));
+  it("two lines too many: must be fixed", () => {
+    expect(step(7, 5)).toMatchObject([{ slight: false, lines: 7, maxLines: 5, what: "本文" }]);
   });
-  it("one line too many over other text: must be fixed", () => {
-    expect(step(6, holding(5, 0.02)).map((i) => [i.id, i.level])).toContainEqual(["body-box-overflow", "warn"]);
+  it("where the text ends is told too, so that text off the slide can be found", () => {
+    const [o] = step(7, 5);
+    const { y, fontSize } = o.placeholder.style;
+    expect(o.textTop).toBeCloseTo(y + 0.05);
+    expect(o.textBottom).toBeCloseTo(y + 0.05 + (7 * fontSize * 1.2) / 72);
   });
-  it("two lines too many: must be fixed, and the sentence says the box, the numbers and what to do", () => {
-    const [x] = step(7, holding(5));
-    expect([x.id, x.level]).toEqual(["body-box-overflow", "warn"]);
-    expect(x.message).toContain("（Step1）");
-    expect(x.message).toContain("推定 7 行 > 枠 5 行");
-    expect(x.message).toContain("短くする");
+  it("the sentence says the box, the numbers and what to do; a slight one is info", () => {
+    const col = (n: number) => `<!-- col -->\n${"- 狭い枠では二行か三行に折り返す長さの文章を書く\n".repeat(n)}`;
+    const [x] = of(run(`# 三つの柱\n\n${col(14)}\n${col(1)}\n${col(1)}`), "body-box-overflow");
+    expect(x.level).toBe("warn");
+    expect(x.message).toMatch(/（Column\.3Body\.Equal）の枠（.+）に収まりません（推定 \d+ 行 > 枠 \d+ 行）。短くする/);
+    expect(REVIEW_RULES).toContainEqual({ id: "text-tight", level: "info" });
   });
 
   it("a title is reported only when lines show outside the box, not when it lacks the estimate's margin", () => {
@@ -87,11 +94,11 @@ describe("a fact about the template is told once per deck", () => {
 });
 
 describe("layout block: what cannot be read must be fixed, what only looks weak is a hint", () => {
-  const card = (color: string, n = 1) => run(`# カード\n\n\`\`\`layout\n<div style="background:white;padding:12px">${Array.from({ length: n }, (_, k) => `<p style="color:${color}">説明の文 ${k + 1}</p>`).join("")}</div>\n\`\`\``);
-  const grey = (share: number) => `color-mix(in srgb, black ${share}%, white)`;
+  const card = (color: string, n = 1) => run(`# カード\n\n\`\`\`layout\n<div style="background:var(--bg1);padding:12px">${Array.from({ length: n }, (_, k) => `<p style="color:${color}">説明の文 ${k + 1}</p>`).join("")}</div>\n\`\`\``);
+  const grey = (share: number) => `color-mix(in srgb, var(--tx1) ${share}%, white)`;
   it("contrast under 3:1 / between 3 and 4.5", () => {
     expect(of(card(grey(25)), "layout-block-fit", "layout-block-tight").map((i) => i.level)).toEqual(["warn"]);
-    expect(of(card(grey(45)), "layout-block-fit", "layout-block-tight").map((i) => i.id)).toEqual(["layout-block-tight"]);
+    expect(of(card(grey(58)), "layout-block-fit", "layout-block-tight").map((i) => i.id)).toEqual(["layout-block-tight"]);
     expect(of(card(grey(85)), "layout-block-fit", "layout-block-tight")).toEqual([]);
   });
   it("the same fault on many texts is one message", () => {
