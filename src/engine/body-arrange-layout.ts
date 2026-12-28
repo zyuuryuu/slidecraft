@@ -28,6 +28,7 @@ import { parseDiagramYaml } from "./diagram-node-shrink";
 import { computeLayout } from "./layout-engine";
 import { balancedLayout } from "./body-balance";
 import { autoStackedLayout } from "./body-auto-stack";
+import { figuresLayout } from "./body-figures";
 import { splitBody } from "./body-split";
 import { withTakeawayBand } from "./takeaway-band";
 
@@ -138,10 +139,11 @@ export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "take
 export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">>(slide: SlideIR, layout: L | undefined): L | undefined {
   const a = layout && slideArrangement(slide, layout);
   if (!layout) return layout;
+  // #1111: more figures than boxes → the body area is divided for them (body-figures).
   // #973: a visual-only slide's Takeaway / #977: 文字だけのスライドの本文を中央寄りに（図の有無で分かれ、両方は掛からない）
   if (!a) {
     const stacked = autoStackedLayout(slide, layout); // #1074: a wide figure that is unreadable beside the text goes below it
-    return stacked !== layout ? stacked : balancedLayout(slide, withTakeawayBand(slide, layout));
+    return stacked !== layout ? stacked : balancedLayout(slide, withTakeawayBand(slide, figuresLayout(slide, layout)));
   }
   return splitBody(layout, a.body, a.text, a.figure);
 }
