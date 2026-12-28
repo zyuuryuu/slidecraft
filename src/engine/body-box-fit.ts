@@ -18,6 +18,7 @@ import { isBlankParagraphs } from "./placeholder-binding";
 import { bodyTextFit } from "./text-fit";
 import { isFieldIdx } from "./field-rows";
 import { isGroupedSlide } from "./slide-markers";
+import { headFits } from "./panel-heads";
 import { detectGroups, kpiValueSlot, type GroupLayoutShape } from "./group-layout";
 
 export interface BodyBoxOverflow {
@@ -76,6 +77,7 @@ function groupCellOverflows(shape: GroupLayoutShape, layout: LayoutInfo, plan: B
       const ph = layout.placeholders.find((p) => p.idx === slot.phIdx);
       const paragraphs = plan.assignments.find((a) => a.placeholder.idx === slot.phIdx)?.content.content.paragraphs;
       if (!ph || !paragraphs || isBlankParagraphs(paragraphs) || ph.style.fontSize <= 0) continue;
+      if (slot.role === "heading" && headFits(ph, paragraphs)) continue; // drawn broken at phrases, in a box fitted to it
       const fit = bodyTextFit(paragraphs, ph.style);
       const maxLines = Math.max(fit.maxLines, 1);
       // A heading cell with no body cell beside it holds the whole item (group-binding's single-slot group).

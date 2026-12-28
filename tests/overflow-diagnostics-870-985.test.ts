@@ -93,8 +93,9 @@ describe("#985 組の枠からのはみ出し", () => {
       });
     }
 
-    it(`${file}: 折り返して枠を超える手順名は「見出し」として 1 件`, async () => {
-      const over = issuesOf(await open(file, deck("step", 1, "一行には収まらないとても長い手順の名前を付けた場合の見出し", "- 短い説明")), "body-box-overflow");
+    it(`${file}: 枠を 3 行まで高くしても入らない手順名は「見出し」として 1 件、2 行に折れて入る手順名は 0 件`, async () => {
+      expect(issuesOf(await open(file, deck("step", 1, "確認の手順と記録の様式", "- 短い説明")), "body-box-overflow")).toEqual([]);
+      const over = issuesOf(await open(file, deck("step", 1, "一行には収まらないとても長い手順の名前を付けた場合の見出し".repeat(2), "- 短い説明")), "body-box-overflow");
       expect(over.map((i) => i.slideIndex)).toEqual([1]);
       expect(over[0].message).toMatch(/^見出しが/);
     });

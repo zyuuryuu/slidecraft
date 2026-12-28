@@ -81,8 +81,11 @@ const HAS_HALF_WIDTH = /[ -~]/;
 const COMPOUND_COST = 0.15;
 /** 補助の動詞の前（「止まって／いる」）で折る損。短い行ができても、ほかで折れるならそちらを選ぶ。 */
 const AUXILIARY_COST = 0.5;
+/** 「入荷の／集中」のように、修飾と名詞の間で折る損。ほぼ同じ長さで折れる「・」や読点の後があれば、そちらを選ぶ。 */
+const MODIFIER_COST = 0.05;
 const breakCost = (line: string, next: string) => {
   if (line.endsWith("て") && AUXILIARY.test(next)) return AUXILIARY_COST;
+  if (/[^も]の$/.test(line)) return MODIFIER_COST;
   return HIRAGANA.test([...line].pop()!) || PAUSE_END.test(line) ? 0 : COMPOUND_COST;
 };
 /** 最後の行がこの文字数以下だと、間違いに見える。 */
