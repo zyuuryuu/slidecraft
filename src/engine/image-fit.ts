@@ -34,3 +34,6 @@ export function fitImageInBox(
   const w = box.h * aspect; // height-bound
   return { rect: { x: box.x + (box.w - w) / 2, y: box.y, w, h: box.h } };
 }
+
+/** 16:9 slide size in inches (12192000×6858000 EMU). */
+export const SLIDE_IN = { w: 12192000 / 914400, h: 6858000 / 914400 };
