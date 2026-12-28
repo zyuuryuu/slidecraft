@@ -8,8 +8,9 @@
 import { describe, it, expect } from "vitest";
 import { Client } from "@modelcontextprotocol/client";
 import { InMemoryTransport } from "@modelcontextprotocol/client";
-import { createTemplate, getTemplateSpecGuide } from "../src/mcp/templates";
+import { createTemplate, getTemplateSpecGuide, provideTemplate, resolveTemplate } from "../src/mcp/templates";
 import { PALETTE_KEYS } from "../src/engine/template-layout-library";
+import { MemTemplateStore } from "../src/mcp/host-core";
 import * as S from "../src/mcp/session";
 import { buildServer } from "../src/mcp/server";
 
@@ -84,5 +85,54 @@ describe("bootstrap discoverability — the acquire→use flow is reachable", ()
     const names = tools.map((t) => t.name);
     expect(names).toContain("create_template");
     expect(names).toContain("get_template_spec_guide");
+  });
+});
+
+describe("create_template → use_template by templateId (ADR-0051 stage 2)", () => {
+  const connect = async () => {
+    const [ct, st] = InMemoryTransport.createLinkedPair();
+    await buildServer(S.createSession(null)).connect(st);
+    const client = new Client({ name: "t", version: "1.0.0" });
+    await client.connect(ct);
+    return async (name: string, args: Record<string, unknown>) => {
+      const r = (await client.callTool({ name, arguments: args })) as { content: { text: string }[] };
+      return { size: r.content[0].text.length, value: JSON.parse(r.content[0].text) };
+    };
+  };
+  const spec = '{"name":"青い提案","palette":{"background":"0B1F3A"}}';
+
+  it("hands the template over by id, without its bytes, and use_template starts a deck from it", async () => {
+    const call = await connect();
+    const made = await call("create_template", { spec });
+    expect(made.value).toMatchObject({ ok: true, name: "青い提案", templateId: expect.stringMatching(/^made:[0-9a-f]{12}$/) });
+    expect(made.value).not.toHaveProperty("templateBase64");
+    expect(made.size).toBeLessThan(2_000);
+    const opened = await call("use_template", { id: made.value.templateId, markdown: "# 表紙\n\n---\n\n# 中身\n\n- A" });
+    expect(opened.value.slideCount).toBe(2);
+    expect((await call("get_project_info", {})).value.templateName).toBe("青い提案");
+  });
+
+  it("the deck is the same as from the bytes (one generation path)", async () => {
+    const { bytes } = await resolveTemplate((await provideTemplate(spec) as { templateId: string }).templateId, undefined, true, null);
+    const made = await createTemplate(spec);
+    if (!made.ok) throw new Error(made.error);
+    const layouts = async (b: Uint8Array) => { const s = S.createSession(null); await S.newProject(s, b); return { entries: S.entriesAndBudget(s).entries, colors: s.template!.themeColors }; };
+    expect(await layouts(bytes)).toEqual(await layouts(bytesOf(made.templateBase64)));
+  });
+
+  it("returns the bytes on request", async () => {
+    expect((await provideTemplate(spec, true) as { templateBase64: string }).templateBase64.length).toBeGreaterThan(10_000);
+  });
+
+  it("an id that is gone says how to get a new one", async () => {
+    const r = await (await connect())("use_template", { id: "made:000000000000" });
+    expect(r.value).toMatchObject({ ok: false, code: "unknown-template", error: expect.stringContaining("create_template") });
+  });
+
+  it("a collab host takes the id too, beside the GUI's registry", async () => {
+    const store = new MemTemplateStore();
+    const { templateId } = await provideTemplate(spec) as { templateId: string };
+    expect((await resolveTemplate(templateId, store, false, null)).name).toBe("青い提案");
+    await expect(resolveTemplate("nope", store, false, null)).rejects.toMatchObject({ code: "unknown-template" });
   });
 });

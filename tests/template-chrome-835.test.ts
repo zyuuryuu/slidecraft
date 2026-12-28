@@ -127,7 +127,7 @@ describe("(d) acceptance: the sales-pitch sample picks the same layouts with the
     // 型だけを比べる: レイアウトの部分集合は #595 当時の Pitch 16 枚に固定（#838 で増えた分の選択の変化を混ぜない）。
     await S.newProject(s, await writePresetTemplate({ ...PITCH_PRESET, layouts: PITCH_PRESET.layouts.slice(0, 16), overrides: undefined, decos: undefined, chrome } as StylePreset), md);
     const deck = S.getDeck(s);
-    const cat = S.getCatalog(s).entries;
+    const cat = S.entriesAndBudget(s).entries;
     return {
       picks: deck.slides.map((sl, i) => autoSelectLayout(sl, i, deck.slides.length, cat)),
       warns: S.getDiagnostics(s).issues.filter((d) => d.level !== "info").map((d) => `${d.slideIndex}:${d.id}`).sort(),

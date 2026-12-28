@@ -26,6 +26,7 @@ import { paintOverlay } from "./xychart-marks-paint";
 import { officeChartParts } from "./pptx-native-office";
 import type { DiagramFonts } from "./diagram-fonts";
 import { markJapaneseRuns } from "./text-lang";
+import { ooxmlBytes } from "./ooxml-zip";
 
 /** slide rels 上の chart の関係 ID（画像 rId2/3・notes rId4・リンク rId5〜 と衝突しない名前）。1 枚目の chart は
  *  これ、#392 段 2 で同じスライドに 2 つ目以降があれば rIdChart2, rIdChart3 …（placeholder-filler が付け替える）。 */
@@ -110,7 +111,7 @@ async function dropBlankCells(book: Uint8Array): Promise<Uint8Array> {
   const path = "xl/worksheets/sheet1.xml";
   const sheet = await zip.file(path)!.async("string");
   zip.file(path, sheet.replace(/<c r="[A-Z]+\d+"><v><\/v><\/c>/g, ""));
-  return zip.generateAsync({ type: "uint8array" });
+  return ooxmlBytes(zip, "STORE");
 }
 
 /** A size (pt) as it is drawn: half points, as PowerPoint's own size box offers. */
@@ -174,7 +175,7 @@ export async function buildNativeChartParts(nc: NativeChart, rect: Box, scale = 
   const wb = rels.match(/Target="\.\.\/embeddings\/([^"]+)"/)?.[1];
   if (!wb) throw new Error("native chart: chart rels lack the embedded workbook");
   const conformed = conformToSchema(await read(`ppt/${chartPath}`).async("string"), nc.percentArea);
-  const formatted = nc.series ? formatSeries(conformed, nc.series, drawnPt(VALUE_PT, scale)) : conformed;
+  const formatted = nc.series ? formatSeries(conformed, nc.series, drawnPt(VALUE_PT, scale), scale) : conformed;
   const { legendFontFace, catAxisLabelFontFace, legendColor, catAxisLabelColor } = nc.options;
   const [font, color] = [catAxisLabelFontFace ?? legendFontFace, catAxisLabelColor ?? legendColor];
   const level = nc.levelNames ? levelCategoryNames(formatted) : formatted;
@@ -187,7 +188,7 @@ export async function buildNativeChartParts(nc: NativeChart, rect: Box, scale = 
     chartRelsXml: rels.replace(`../embeddings/${wb}`, `../embeddings/${WORKBOOK_TOKEN}`)
       .replace("</Relationships>", drawingXml ? `<Relationship Id="${DRAWING_REL_ID}" Type="${DRAWING_REL_TYPE}" Target="../drawings/${DRAWING_TOKEN}"/>$&` : "$&"),
     ...(drawingXml ? { drawingXml } : {}),
-    workbook: nc.data.some((d) => d.values.includes(null)) ? await dropBlankCells(book) : book,
+    workbook: nc.data.some((d) => d.values.includes(null)) ? await dropBlankCells(book) : await ooxmlBytes(await JSZip.loadAsync(book), "STORE"),
   };
 }
 

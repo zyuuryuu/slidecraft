@@ -61,6 +61,10 @@ export function chartViolations(xml: string): string[] {
       }
     }
   }
+  // 実物の PowerPoint 2021 で確認: 条件つきの空の書式に負の数が当たると、符号の「-」だけが残る
+  for (const ax of all(xml, /<c:valAx>[\s\S]*?<\/c:valAx>/g)) {
+    if (Number(attr(/<c:min\b[^>]*>/.exec(ax)?.[0] ?? "", "val") ?? 0) < 0 && /<c:numFmt formatCode="\[(?:&lt;|&gt;|<|>)/.test(ax)) bad.push("負の数まである軸の目盛りを、条件つきの書式で隠している（「-」が残る）");
+  }
   if (all(xml, /<a:latin [^>]*>(?!\s*<a:ea )/g).length) bad.push("グラフの文字に日本語の書体が無い");
   if (!/<c:roundedCorners val="0"\/>/.test(xml)) bad.push("roundedCorners=0 が無い（省略・1 は角丸の枠）");
   const beforePlot = xml.slice(0, xml.indexOf("<c:plotArea>"));
@@ -95,12 +99,17 @@ export function notesMasterViolations(xml: string): string[] {
   return bad;
 }
 
+/** ZIP の中の空のフォルダの項目（Office が作るファイルには無い・#1199）。 */
+export async function folderEntries(bytes: Uint8Array): Promise<string[]> {
+  return Object.values((await JSZip.loadAsync(bytes)).files).filter((f) => f.dir).map((f) => f.name);
+}
+
 /** 書き出した PPTX 全体 → 違反の一覧（パート名つき）。 */
 export async function officeViolations(bytes: Uint8Array): Promise<string[]> {
   const zip = await JSZip.loadAsync(bytes);
   const parts: Parts = new Map();
   for (const p of Object.keys(zip.files)) if (/\.(?:xml|rels)$/.test(p)) parts.set(p, await zip.file(p)!.async("string"));
-  const out: string[] = [];
+  const out = (await folderEntries(bytes)).map((f) => `${f}: 空のフォルダの項目がある（#1199）`);
   for (const [path, xml] of parts) {
     if (path.endsWith(".rels")) continue;
     const found = textViolations(xml);

@@ -127,7 +127,7 @@ describe("S3 commitMutation — changed:false is a no-op (does NOT bump rev / pu
     const s = S.createSession(null);
     await S.newProject(s, templateBytes, "# 表紙\n\n---\n\n# 図");
     const i = s.deck!.slides.length - 1;
-    const catalog = S.getCatalog(s).entries;
+    const catalog = S.entriesAndBudget(s).entries;
     const slide0 = { ...s.deck!.slides[i], diagram: { yaml: "type: flowchart\nnodes:\n  - id: a\n    label: A\n", placeholderIdx: "1" } };
     // PIN the layout to what auto resolves to, so regionSplit's layout:"auto" re-resolves to the SAME
     // name → byte-identical Markdown (the exact blind spot). diagram-only changes ONLY the layout field.

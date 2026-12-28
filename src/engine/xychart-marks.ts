@@ -9,15 +9,14 @@
 import type { XyChart } from "./schema";
 import { estTextWidth, wrapToWidth, type Box } from "./draw-target";
 import { barStyle, labelDecimals, labelText, isDim, isRight } from "./xychart-data";
-import { clearValues, cross, inked, type LabelledBar, type PlacedValue } from "./xychart-labels";
+import { along, clearValues, cross, inked, type LabelledBar, type PlacedValue } from "./xychart-labels";
 import { endNames, growthOf, notePoints } from "./xychart-extras";
 
 type Pt = { x: number; y: number };
 export interface MarkText extends Box { text: string }
 export interface XyMarks {
   lines: { from: Pt; to: Pt; label?: MarkText }[];
-  /** `gap`: a mark inside a bar has a strip in the page's colour before it, so that it stands out from any bar. */
-  targets: (Box & { dim?: boolean; gap?: Box })[];
+  targets: (Box & { dim?: boolean })[];
   growth?: { from: Pt; to: Pt; pill: MarkText };
   notes: { box: Box; lines: string[]; from: Pt; to: Pt }[];
   ends: (MarkText & { si: number; ci: number; color: string; dim?: boolean })[];
@@ -26,11 +25,11 @@ export interface XyMarks {
 export const MARK_PT = 9;
 export const GROWTH_PT = 10;
 export const TARGET_THICK = 0.05;
-export const TARGET_GAP = 0.025;
-/** One bar per category beside the targets: a mark is as wide as that bar; else it spans all bars of the category. */
+/** One bar per category beside the targets: a mark reaches past that bar on both sides, so that it
+ *  stands out from any colour; else it spans all bars of the category. */
 export const targetAlone = (x: XyChart) => barStyle(x) === "clustered" && x.series.filter((s) => s.kind === "bar").length <= 1;
 /** Part of a category's width a target's mark takes. */
-export const targetShare = (x: XyChart) => (targetAlone(x) ? 1 / 1.8 : 0.8);
+export const targetShare = (x: XyChart) => (targetAlone(x) ? 0.74 : 0.8);
 const ROW = 0.2; // a line of a note or a name at a line end
 const PAD = 0.08;
 const NOTE_MAX_W = 1.9;
@@ -39,7 +38,12 @@ const GAP = 0.08;
 
 const width = (text: string, pt: number) => estTextWidth(text, pt) / 72;
 const noteLines = (text: string) => text.split("\n").flatMap((l) => wrapToWidth(l.trim(), (NOTE_MAX_W - 2 * PAD) * 72, MARK_PT)).filter(Boolean);
-const lineLabel = (x: XyChart, l: { value: number; label: string }) => [l.label, labelText(l.value, Math.max(labelDecimals(x), Number.isInteger(l.value) ? 0 : 1))].filter(Boolean).join(" ");
+/** The line's name and its value, once: a name that already says the value stays as it is. */
+function lineLabel(x: XyChart, l: { value: number; label: string }): string {
+  const value = labelText(l.value, Math.max(labelDecimals(x), Number.isInteger(l.value) ? 0 : 1));
+  const said = (l.label.normalize("NFKC").match(/-?\d[\d,]*(?:\.\d+)?/g) ?? []).some((n) => Number(n.replace(/,/g, "")) === l.value);
+  return said ? l.label : [l.label, value].filter(Boolean).join(" ");
+}
 
 /** Rows kept free above the plot. */
 export function marksHeadroom(x: XyChart | undefined, sideways: boolean): number {
@@ -67,17 +71,11 @@ export interface Plot {
   ceiling: number;
   colors: readonly string[];
   bars: readonly LabelledBar[];
-  polylines: readonly { pts: readonly Pt[] }[];
+  polylines: readonly { si: number; pts: readonly Pt[] }[];
   values: PlacedValue[];
 }
 
 const boxOf = (a: Pt, b: Pt): Box => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
-/** A slanted line as small boxes. */
-const along = (a: Pt, b: Pt): Box[] => {
-  const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.08));
-  return Array.from({ length: n + 1 }, (_, i) => ({ x: a.x + ((b.x - a.x) * i) / n - 0.02, y: a.y + ((b.y - a.y) * i) / n - 0.02, w: 0.04, h: 0.04 }));
-};
-
 function growthArrow(x: XyChart, p: Plot, values: readonly PlacedValue[], targets: readonly Box[], lines: readonly Box[]): XyMarks["growth"] {
   const g = growthOf(x);
   if (!g) return undefined;
@@ -86,6 +84,7 @@ function growthArrow(x: XyChart, p: Plot, values: readonly PlacedValue[], target
   const [xa, xb] = [p.slotAt(g.from), p.slotAt(g.to)];
   const [w, h] = [width(g.label, GROWTH_PT) + 0.3, 0.26];
   const half = p.slotW / 2;
+  const GAP = 0.13; // room for the arrowhead
   let from = { x: xa, y: top(xa - half, xa + half) - GAP };
   let to = { x: xb, y: top(xb - half, xb + half) - GAP };
   const mid = (xa + xb) / 2;
@@ -159,9 +158,7 @@ export function placeMarks(x: XyChart, p: Plot): { marks: XyMarks; values: Place
     const [a, start] = [p.at(v), p.slotAt(ci) - size / 2];
     // The mark ends at the value.
     const box = p.sideways ? { x: v < 0 ? a : a - TARGET_THICK, y: start, w: TARGET_THICK, h: size } : { x: start, y: v < 0 ? a - TARGET_THICK : a, w: size, h: TARGET_THICK };
-    const gap = p.sideways ? { ...box, x: v < 0 ? box.x + TARGET_THICK : box.x - TARGET_GAP, w: TARGET_GAP } : { ...box, y: v < 0 ? box.y - TARGET_GAP : box.y + TARGET_THICK, h: TARGET_GAP };
-    const onBar = targetAlone(x) && p.bars.some((b) => cross(b, box, -0.01));
-    return { ...box, ...(isDim(x, si, ci) ? { dim: true } : {}), ...(onBar ? { gap } : {}) };
+    return { ...box, ...(isDim(x, si) ? { dim: true } : {}) };
   })));
   const ends = endNames(x).map(({ si, ci, text }) => {
     const y = p.at(x.series[si].values[ci], si);
@@ -171,7 +168,7 @@ export function placeMarks(x: XyChart, p: Plot): { marks: XyMarks; values: Place
 
   const lineBoxes = lines.map((l) => boxOf(l.from, l.to));
   const named = new Set(ends.map((e) => `${e.si},${e.ci}`)); // the name at the end already says this value
-  const values = clearValues(p.values.filter((v) => !v.of || !named.has(`${v.of.si},${v.of.ci}`)), { blocks: [...lineBoxes, ...targets], bars: p.bars, points: p.polylines.flatMap((l) => l.pts) });
+  const values = clearValues(p.values.filter((v) => !v.of || !named.has(`${v.of.si},${v.of.ci}`)), { blocks: [...lineBoxes, ...targets], bars: p.bars, lines: p.polylines });
   const growth = growthArrow(x, p, values, targets, lineBoxes);
   const texts = [...values.map(inked), ...ends, ...(growth ? [growth.pill] : []), ...lines.flatMap((l) => (l.label ? [l.label] : []))];
   const arrow = growth ? along(growth.from, growth.to) : [];

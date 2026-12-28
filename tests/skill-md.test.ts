@@ -108,6 +108,8 @@ describe("SKILL.md — the three #521 mandates", () => {
 // ── 4. checklist: every item removed from SKILL.md is still spoken by the server ──
 type CallRes = { content: Array<{ text?: string }>; isError?: boolean };
 let bootstrapText = "";
+let firstText = "";
+let specText = "";
 let toolText = "";
 
 beforeAll(async () => {
@@ -119,6 +121,10 @@ beforeAll(async () => {
   await server.connect(serverT);
   const client = new Client({ name: "test", version: "1.0.0" });
   await client.connect(clientT);
+  // ADR-0051: the template list is in the answer BEFORE a document is open; the spec guide is a pointer from there on.
+  const first = (await client.callTool({ name: "bootstrap", arguments: {} })) as unknown as CallRes;
+  firstText = first.content[0]?.text ?? "";
+  specText = ((await client.callTool({ name: "get_template_spec_guide", arguments: {} })) as unknown as CallRes).content[0]?.text ?? "";
   await client.callTool({ name: "open_project", arguments: { dataBase64: Buffer.from(bytes).toString("base64") } });
   const b = (await client.callTool({ name: "bootstrap", arguments: {} })) as unknown as CallRes;
   expect(b.isError).toBeFalsy();
@@ -142,8 +148,7 @@ const MOVED_TO_BOOTSTRAP: Array<[item: string, needle: string]> = [
   ["review rules the diagnosis applies", "activeReviewRules"],
   ["12 authorable diagram types (menu)", "\"xychart\""],
   ["per-type syntax via get_diagram_guide", "get_diagram_guide"],
-  ["templates: builtin presets solo", "\"builtin\": true"],
-  ["template-spec guide (create_template)", "Palette keys"],
+  ["template-spec guide (create_template)", "get_template_spec_guide"],
   // #521: contract lines that lived ONLY in SKILL.md, now in get_authoring_guide (= bootstrap.authoringGuide)
   ["success = no ok:false, no isError", "isError"],
   ["mutation envelope: changed:false = no-op, hints = next tool", "changed:false"],
@@ -168,6 +173,10 @@ const MOVED_TO_TOOL_DESCRIPTIONS: Array<[item: string, needle: string]> = [
 ];
 
 describe("SKILL.md compression moved information, it did not drop it (R8 checklist vs the live server)", () => {
+  it("bootstrap before a document lists the builtin templates; get_template_spec_guide has the palette keys", () => {
+    expect(firstText).toContain("\"builtin\":true");
+    expect(specText).toContain("Palette keys");
+  });
   for (const [item, needle] of MOVED_TO_BOOTSTRAP) {
     it(`bootstrap response still says: ${item}`, () => {
       expect(bootstrapText, `needle ${JSON.stringify(needle)} missing from bootstrap`).toContain(needle);

@@ -198,7 +198,7 @@ class SvgDrawTarget implements DrawTarget {
       const len = Math.hypot(dx, dy) || 1;
       dx /= len;
       dy /= len;
-      const s = 9;
+      const s = opts.bigArrow ? 13 : 9;
       const p1x = x2 - dx * s - dy * s * 0.5;
       const p1y = y2 - dy * s + dx * s * 0.5;
       const p2x = x2 - dx * s + dy * s * 0.5;
