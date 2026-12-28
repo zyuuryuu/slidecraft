@@ -18,7 +18,7 @@ import { planFieldRescue, applyFieldRescue, fieldNoteShapeXml } from "./field-re
 import { isGroupedLayout, expandGroups, groupCellOverlay } from "./group-binding";
 import { isGroupedSlide } from "./slide-markers";
 import { withBadgeFill } from "./step-badge";
-import { isEmptyOverlay, paintGroupOverlay, withLeftInset } from "./group-overlay";
+import { isEmptyOverlay, paintGroupOverlay, withLeftInset, withNoWrap } from "./group-overlay";
 import { beforeAfterOverlay, beforeAfterShapesXml } from "./before-after";
 import { paragraphsToOoxml, type LinkResolver } from "./md-to-ooxml";
 import { baseLineFactor, type LevelSpacing } from "./list-indent";
@@ -176,6 +176,7 @@ async function buildSlideXml(
     let shapeXml = replaceTextInShape(ph.shapeXml, content, links.rIdFor, titleFontPt(slide, content, ph.style), ph.style.levelSpacing);
     const inset = overlay?.insets.get(ph.idx);
     if (inset !== undefined) shapeXml = withLeftInset(shapeXml, inset); // room for the #400 icon
+    if (overlay?.oneLine.has(ph.idx)) shapeXml = withNoWrap(shapeXml, ph.style.align);
     if (ph.badge) shapeXml = withBadgeFill(shapeXml); // #975: a step's numbered arrow
     // Update shape ID to be unique within the slide
     shapeXml = shapeXml.replace(/(<p:cNvPr[^>]*id=")\d+"/, `$1${id}"`);

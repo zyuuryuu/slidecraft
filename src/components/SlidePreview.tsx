@@ -561,6 +561,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
               // that needs more than its box spills out, as in PowerPoint — cutting it would hide words the PPTX shows.
               ...insetPadding(s.insets, scale, overlay?.insets.get(ph.idx)),
               overflow: "visible",
+              ...(overlay?.oneLine.has(ph.idx) ? { whiteSpace: "nowrap" as const } : {}), // the export's wrap="none"
               lineHeight: PREVIEW_LINE_HEIGHT,
               ...(ph.badge ? { display: "flex", flexDirection: "column" as const, justifyContent: "center" } : {}), // #975: anchor="ctr"
               // #1014: anchor="b". The bottom margin comes from insetPadding, so the text sits where PowerPoint puts it.

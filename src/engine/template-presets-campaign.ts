@@ -91,5 +91,7 @@ export const CAMPAIGN_PRESET: StylePreset = Object.freeze({
     },
     "SectionNav.1TitleList.Single": { placeholders: { "ChapterList.Bottom": { w: 7.6 } } },
     "Image.FullBleed+1Caption": { placeholders: { "Caption.BottomLeft": { fontSize: 16 } } }, // 写真の上の作品名は小さく
+    // 見出しの書体（Georgia）は数字の幅が広い。3 列の幅をそろえて広げ、「1,860件」を 1 行に入れる
+    "KPI.3Value.Equal": { placeholders: { Value1: { x: 1.2, w: 3.5 }, Label1: { x: 1.2, w: 3.5 }, Value2: { x: 4.92, w: 3.5 }, Label2: { x: 4.92, w: 3.5 }, Value3: { x: 8.63, w: 3.5 }, Label3: { x: 8.63, w: 3.5 } } },
   }),
 }) as StylePreset;
