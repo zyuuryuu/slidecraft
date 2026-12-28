@@ -90,7 +90,7 @@ export default function ImageSection({ slide, layout, onChange, onEditMarkdown }
               type="button"
               onClick={() => onChange(removeFirstImage(slide))}
               title={t("slideEditor.deleteImage")}
-              className="w-6 h-6 flex items-center justify-center rounded bg-field border border-edge text-fg2 hover:bg-danger hover:text-on-accent text-xs shrink-0"
+              className="w-6 h-6 flex items-center justify-center rounded bg-field border border-edge text-fg2 hover:bg-danger hover:text-on-fill text-xs shrink-0"
             >
               🗑
             </button>
@@ -98,7 +98,7 @@ export default function ImageSection({ slide, layout, onChange, onEditMarkdown }
 
           {/* Size SLIDER — the primary size control (numeric is fiddly); scales in place, aspect-locked. */}
           {imgBox && (
-            <div className="flex items-center gap-2 text-[10px] text-faint">
+            <div className="flex items-center gap-2 text-[11px] text-faint">
               <span className="shrink-0">{t("slideEditor.size")}</span>
               <input
                 type="range"
@@ -116,7 +116,7 @@ export default function ImageSection({ slide, layout, onChange, onEditMarkdown }
 
           {/* Position/size fine-tune (案B): X/Y/W/H in inches, contain/cover, aspect-lock, reset. */}
           {imgBox && (
-            <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-faint">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-faint">
               {(["x", "y", "w", "h"] as const).map((k) => (
                 <label key={k} className="flex items-center gap-0.5" title={k === "w" ? t("slideEditor.width") : k === "h" ? t("slideEditor.height") : k === "x" ? t("slideEditor.left") : t("slideEditor.top")}>
                   <span className="uppercase">{k}</span>
@@ -126,7 +126,7 @@ export default function ImageSection({ slide, layout, onChange, onEditMarkdown }
                     min={k === "w" || k === "h" ? 0.1 : 0}
                     value={Number(imgBox[k].toFixed(2))}
                     onChange={(e) => updateImageRect(k, e.target.valueAsNumber)}
-                    className="w-14 px-1 py-0.5 bg-field border border-edge rounded text-fg text-[10px]"
+                    className="w-14 px-1 py-0.5 bg-field border border-edge rounded text-fg text-[11px]"
                   />
                 </label>
               ))}
@@ -145,7 +145,7 @@ export default function ImageSection({ slide, layout, onChange, onEditMarkdown }
                 title={t("slideEditor.fitTitle")}
                 className="px-1.5 py-0.5 rounded border border-edge bg-field text-fg2 hover:border-accent/60"
               >
-                {slide.image.fit === "cover" ? "◱ cover" : "▭ contain"}
+                {slide.image.fit === "cover" ? `◱ ${t("slideEditor.fitCover")}` : `▭ ${t("slideEditor.fitContain")}`}
               </button>
               <label className="flex items-center gap-0.5 cursor-pointer" title={t("slideEditor.aspectLockTitle")}>
                 <input type="checkbox" checked={aspectLock} onChange={(e) => setAspectLock(e.target.checked)} />

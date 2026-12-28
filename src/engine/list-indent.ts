@@ -16,6 +16,8 @@ import { nestedLevelIndentPt } from "./nested-level-font";
 const EMU_PER_PT = 12700;
 /** 省略時の吊り下げ幅（27pt = 342900 EMU）。Office の旧来の既定・OOXML 仕様の既定値と同じ幅。 */
 export const DEFAULT_MARL_PT = 27;
+/** 番号（`1.`）と文字の間に最低限要る幅。 */
+const NUMBER_MIN_PT = 18;
 /** `<a:spcPct>` の基準にする 1 行の高さ（em）。template-catalog.placeholderFitBox と同じ。 */
 const LINE_EM = 1.2;
 
@@ -49,8 +51,8 @@ function lineSpacing(block: string): number | undefined {
 }
 
 /**
- * 行間の倍率を外した写し（#977）。社外のテンプレは、行間を読むと溢れの見積もりと自動分割が変わる（会社の資料の枚数や
- * 見た目が変わる）ので、SlideCraft が作ったテンプレ以外ではこれまでどおり 100% とみなす。
+ * 行間の倍率を外した写し（#977）。社外のテンプレは、行間を読むと溢れの見積もりが変わる（会社の資料の警告が
+ * 変わる）ので、SlideCraft が作ったテンプレ以外ではこれまでどおり 100% とみなす。
  */
 export const withoutLineSpacing = (levels: readonly LevelSpacing[]): LevelSpacing[] => levels.map((l) => ({ ...l, line: undefined }));
 
@@ -81,6 +83,10 @@ export function parseLevelSpacing(xml: string, base?: readonly LevelSpacing[]): 
 
 const levelOf = (p: Paragraph) => (p.bullet ? (p.level ?? 0) : 0);
 
+/** 記号なしの段（吊り下げが無い）に置いた番号。そのままでは番号と文字がくっつき、2 行目が番号の下へ戻るので、PowerPoint の
+ *  「段落番号」ボタンと同じく、番号の分だけ文字を右へ寄せる。 */
+const needsRoomForNumber = (p: Paragraph, own: LevelSpacing | undefined): boolean => !!p.ordered && own?.indent !== undefined && own.indent >= 0;
+
 /** 段落の左端と 1 行目のずれ（pt）。記号の無い段落は常に 0（書き出しも 0 を明示する）。 */
 export function paragraphIndent(p: Paragraph, levels: readonly LevelSpacing[] | undefined): ParagraphIndent {
   if (!p.bullet) return { marL: 0, indent: 0 };
@@ -89,6 +95,12 @@ export function paragraphIndent(p: Paragraph, levels: readonly LevelSpacing[] | 
   const base = levels?.[0]?.marL ?? DEFAULT_MARL_PT;
   // 吊り下げが本文の左端を超えると記号が枠の外へ出るので、marL までに抑える。
   const marL = own?.marL ?? base + nestedLevelIndentPt(level);
+  if (needsRoomForNumber(p, own)) {
+    // 1 つ下の段の文字より右に出ると、段が逆に見える。番号が入る幅があれば、その段の文字の左端にそろえる。
+    const below = (levels?.[level + 1]?.marL ?? Infinity) - marL;
+    const room = below >= NUMBER_MIN_PT ? Math.min(below, DEFAULT_MARL_PT) : DEFAULT_MARL_PT;
+    return { marL: marL + room, indent: -room };
+  }
   return { marL, indent: own?.indent ?? -Math.min(marL, DEFAULT_MARL_PT) };
 }
 
@@ -97,7 +109,7 @@ export function indentAttrs(p: Paragraph, levels: readonly LevelSpacing[] | unde
   if (!levels) return "";
   const own = levels[levelOf(p)];
   if (!p.bullet) return own?.marL || own?.indent ? ` marL="0" indent="0"` : "";
-  if (own?.marL !== undefined && own.indent !== undefined) return "";
+  if (own?.marL !== undefined && own.indent !== undefined && !needsRoomForNumber(p, own)) return "";
   const { marL, indent } = paragraphIndent(p, levels);
   return ` marL="${Math.round(marL * EMU_PER_PT)}" indent="${Math.round(indent * EMU_PER_PT)}"`;
 }

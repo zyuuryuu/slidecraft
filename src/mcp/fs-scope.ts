@@ -13,11 +13,12 @@
  * (Windows). Stage 1 (output, #299/PR #304-305) added the write half; stage 3 (input, #299) below
  * adds the symmetric read half for open_project/new_project.
  */
-import { closeSync, constants as fsConstants, existsSync, lstatSync, openSync, readdirSync, readFileSync, realpathSync, statSync, writeSync } from "node:fs";
+import { closeSync, constants as fsConstants, existsSync, lstatSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, isAbsolute, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { GuardError } from "./guard-errors";
 import { deckTitle } from "../engine/md-serializer";
+import { isTemplateFile } from "../shared/template-file";
 import type { Session } from "./session";
 
 /** Validate `--root` at startup: must exist and be a directory. Returns its canonical
@@ -64,11 +65,7 @@ export interface ScopedWrite {
 /** Write `bytes` under `root` (already realpath-resolved by resolveScopeRoot) as `filenameRaw`.
  *  Never-silent: every rejection throws a GuardError with code "scope-violation". */
 export function writeScopedFile(root: string, filenameRaw: string, ext: string, bytes: Uint8Array): ScopedWrite {
-  const filename = filenameRaw.normalize("NFC");
-  if (!isBareFilename(filename)) {
-    throw new GuardError(`scope 外のファイル名です（サブディレクトリ・絶対パス・"../" は不可）: ${JSON.stringify(filenameRaw)}`, "scope-violation");
-  }
-  assertScopedExt(filename, ext);
+  const filename = checkedOutputName(filenameRaw, ext);
   const absPath = join(root, filename);
   if (existsSync(absPath) && lstatSync(absPath).isSymbolicLink()) {
     throw new GuardError(`symlink 越えは拒否されます: ${filename}`, "scope-violation");
@@ -82,12 +79,50 @@ export function writeScopedFile(root: string, filenameRaw: string, ext: string, 
     }
     throw e;
   }
+  writeAndClose(fd, bytes);
+  return { filename, absPath, uri: pathToFileURL(absPath).href };
+}
+
+function checkedOutputName(filenameRaw: string, ext: string): string {
+  const filename = filenameRaw.normalize("NFC");
+  if (!isBareFilename(filename)) {
+    throw new GuardError(`scope 外のファイル名です（サブディレクトリ・絶対パス・"../" は不可）: ${JSON.stringify(filenameRaw)}`, "scope-violation");
+  }
+  assertScopedExt(filename, ext);
+  return filename;
+}
+
+function writeAndClose(fd: number, bytes: Uint8Array): void {
   try {
-    writeSync(fd, bytes);
+    writeFileSync(fd, bytes); // loops until every byte is written
   } finally {
     closeSync(fd);
   }
-  return { filename, absPath, uri: pathToFileURL(absPath).href };
+}
+
+/** Like writeScopedFile, but NEVER over an existing file: "名前.pptx", then "名前 (2).pptx" … (ADR-0051, the user's own
+ *  documents folder). "wx" creates or fails atomically, and an existing symlink counts as existing. Returns the path. */
+export function writeNewScopedFile(root: string, filenameRaw: string, ext: string, bytes: Uint8Array): string {
+  const filename = checkedOutputName(filenameRaw, ext);
+  const stem = filename.slice(0, -(ext.length + 1));
+  for (let n = 1; n < 1000; n++) {
+    const absPath = join(root, n === 1 ? filename : `${stem} (${n}).${ext}`);
+    let fd: number;
+    try {
+      fd = openSync(absPath, "wx");
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === "EEXIST") continue;
+      throw e;
+    }
+    try {
+      writeAndClose(fd, bytes);
+    } catch (e) {
+      rmSync(absPath, { force: true }); // half a file (a full disk), made by this very call
+      throw e;
+    }
+    return absPath;
+  }
+  throw new GuardError(`同じ名前のファイルが多すぎます。filename で別の名前を付けてください: ${filename}`, "invalid-argument");
 }
 
 /** Read a file back from under `root` (already realpath-resolved by resolveScopeRoot) by bare
@@ -102,7 +137,7 @@ export function readScopedFile(root: string, filenameRaw: string, ext: string): 
   if (!isBareFilename(filename)) {
     throw new GuardError(`scope 外のファイル名です（サブディレクトリ・絶対パス・"../" は不可）: ${JSON.stringify(filenameRaw)}`, "scope-violation");
   }
-  assertScopedExt(filename, ext);
+  if (!(ext === "pptx" && isTemplateFile(filename))) assertScopedExt(filename, ext); // a PowerPoint input is a template: .potx too (#1092)
   return readNoFollow(join(root, filename), filename);
 }
 
@@ -143,15 +178,6 @@ function readNoFollow(absPath: string, filename: string): Uint8Array {
  *  never caller-controlled, so it adds no traversal surface — only the filenames WITHIN it are user
  *  input, and those stay bare-name + extension-allowlisted + O_NOFOLLOW like every other scoped read. */
 export const SCOPED_TEMPLATES_SUBDIR = "templates";
-/** Templates carry .pptx OR .potx (both are the same OOXML package; .potx is the PowerPoint template
- *  content-type). Decks written back to the scope are .pptx/.scft directly under `<root>`, so the
- *  dedicated sub-directory keeps an exported deck from masquerading as a template. */
-const TEMPLATE_EXTS = ["pptx", "potx"] as const;
-
-function hasTemplateExt(filename: string): boolean {
-  return TEMPLATE_EXTS.some((ext) => filename.toLowerCase().endsWith(`.${ext}`));
-}
-
 /** Discover bare `*.pptx` / `*.potx` filenames under `<root>/templates/`. Symlinks (Dirent.isFile()
  *  is false for a link), sub-directories, and non-allowlisted extensions are skipped; the read half
  *  (readScopedTemplate) re-rejects a symlink via O_NOFOLLOW even if one slips the listing. A missing
@@ -167,7 +193,7 @@ export function listScopedTemplates(root: string): string[] {
   return entries
     .filter((e) => e.isFile()) // excludes sub-directories AND symlinks (a link's Dirent.isFile() is false)
     .map((e) => e.name.normalize("NFC"))
-    .filter((name) => isBareFilename(name) && hasTemplateExt(name))
+    .filter((name) => isBareFilename(name) && isTemplateFile(name))
     .sort();
 }
 
@@ -180,7 +206,7 @@ export function readScopedTemplate(root: string, filenameRaw: string): Uint8Arra
   if (!isBareFilename(filename)) {
     throw new GuardError(`scope 外のテンプレート名です（サブディレクトリ・絶対パス・"../" は不可）: ${JSON.stringify(filenameRaw)}`, "scope-violation");
   }
-  if (!hasTemplateExt(filename)) {
+  if (!isTemplateFile(filename)) {
     throw new GuardError(`テンプレートの拡張子が不正です（.pptx / .potx のいずれか）: ${filename}`, "scope-violation");
   }
   return readNoFollow(join(root, SCOPED_TEMPLATES_SUBDIR, filename), filename);
@@ -223,16 +249,16 @@ export function persistScopedOrBase64(s: Session, bytes: Uint8Array, ext: "pptx"
  *  silently pick between them. `path` (a bare filename under the scope) is only valid when the
  *  server has a `--root` scope configured; base64 stays valid unconditionally (the byte-identical
  *  default). Called BEFORE a Session exists — takes the server's scope root directly, not `s.root`. */
-export function acquireScopedOrBase64(root: string | null, dataBase64: string | undefined, path: string | undefined, ext: "pptx" | "scft"): Uint8Array {
+export function acquireScopedOrBase64(root: string | null, dataBase64: string | undefined, path: string | undefined, ext: "pptx" | "scft", names = { data: "dataBase64", path: "path" }): Uint8Array { // names: what the caller's tool calls the two
   if (dataBase64 !== undefined && path !== undefined) {
-    throw new GuardError("dataBase64 と path は同時に指定できません（どちらか一方）。", "ambiguous-input");
+    throw new GuardError(`${names.data} と ${names.path} は同時に指定できません（どちらか一方）。`, "ambiguous-input");
   }
   if (path !== undefined) {
-    if (!root) throw new GuardError("path は --root（scope）起動時のみ指定できます（scope 未設定では dataBase64 のみ）。", "scope-not-configured");
+    if (!root) throw new GuardError(`${names.path} は --root（scope）起動時のみ指定できます（scope 未設定では ${names.data} のみ）。`, "scope-not-configured");
     return readScopedFile(root, path, ext);
   }
   if (dataBase64 === undefined) {
-    throw new GuardError("dataBase64 または path のいずれかが必要です。", "missing-input");
+    throw new GuardError(`${names.data} または ${names.path} のいずれかが必要です。`, "missing-input");
   }
   return new Uint8Array(Buffer.from(dataBase64, "base64"));
 }

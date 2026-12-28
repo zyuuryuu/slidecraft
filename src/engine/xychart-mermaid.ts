@@ -2,6 +2,7 @@
  * xychart-mermaid.ts — Mermaid `xychart-beta` text ↔ DiagramSpec (type "xychart"). Split from diagram-xychart (R1).
  * Pure logic (R2).
  */
+import { hasExtras } from "./xychart-data";
 import { DiagramSpecSchema, type DiagramSpec, type XyChart } from "./schema";
 
 // ── parser ──
@@ -11,6 +12,16 @@ function bracketList(s: string): string[] {
 }
 function unquote(s: string): string {
   return s.replace(/^["']|["']$/g, "").trim();
+}
+
+/** An axis line split into its name and the rest (`[items]` or a range). The name is only what stands BEFORE
+ *  the items: a quoted item is not a name (#1105). Mermaid also takes a name without quotes. */
+function axisParts(line: string): { name: string; rest: string } {
+  const body = line.replace(/^[xy]-axis\b/i, "").trim();
+  const quoted = body.match(/^"([^"]*)"/);
+  if (quoted) return { name: quoted[1], rest: body.slice(quoted[0].length) };
+  const start = body.search(/\[|(?<!\S)-?\d+(?:\.\d+)?\s*-->/);
+  return start < 0 ? { name: body, rest: "" } : { name: body.slice(0, start).trim(), rest: body.slice(start) };
 }
 
 /** Parse a Mermaid `xychart-beta` into a DiagramSpec (type "xychart"). */
@@ -29,15 +40,15 @@ export function parseMermaidXychart(lines: string[]): DiagramSpec | null {
     const tm = line.match(/^title\s+(.+)$/i);
     if (tm) { title = unquote(tm[1].trim()); continue; }
     if (/^x-axis\b/i.test(line)) {
-      const lbl = line.match(/"([^"]*)"/);
-      if (lbl) xlabel = lbl[1];
-      categories = bracketList(line).map(unquote);
+      const { name, rest } = axisParts(line);
+      xlabel = name;
+      categories = bracketList(rest).map(unquote);
       continue;
     }
     if (/^y-axis\b/i.test(line)) {
-      const lbl = line.match(/"([^"]*)"/);
-      if (lbl) ylabel = lbl[1];
-      const rng = line.match(/(-?\d+(?:\.\d+)?)\s*-->\s*(-?\d+(?:\.\d+)?)/);
+      const { name, rest } = axisParts(line);
+      ylabel = name;
+      const rng = rest.match(/(-?\d+(?:\.\d+)?)\s*-->\s*(-?\d+(?:\.\d+)?)/);
       if (rng) { ymin = +rng[1]; ymax = +rng[2]; }
       continue;
     }
@@ -61,7 +72,7 @@ export function parseMermaidXychart(lines: string[]): DiagramSpec | null {
 
 /** Whether Mermaid can say all of this chart (it has bars side by side and lines, nothing else). */
 export const isPlainXychart = (x: XyChart): boolean =>
-  !x.style && !x.horizontal && !x.labels && !x.totals && !x.highlight && x.series.every((s) => s.kind !== "area");
+  !x.style && !x.horizontal && !x.labels && !x.totals && !x.highlight && !hasExtras(x) && x.series.every((s) => s.kind !== "area" && !s.axis);
 
 /** DiagramSpec(xychart) → Mermaid `xychart-beta` text (round-trips the data). */
 export function xychartSpecToMermaid(spec: DiagramSpec): string {

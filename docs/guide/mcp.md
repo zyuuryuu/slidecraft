@@ -4,7 +4,7 @@ SlideCraft は、Claude Desktop や Claude Code などの **上流 AI エージ�
 スライドを組み立てられる **headless な stdio MCP サーバ**（`slidecraft serve`）を備えています。
 
 エージェント（LLM）がスライドの「中身」を考え、SlideCraft の**決定論エンジン**が
-レイアウト選択・本文の分割・検証・PPTX 生成を担当します。役割を分けることで、
+レイアウト選択・収まりの判定・検証・PPTX 生成を担当します。役割を分けることで、
 テンプレートのフォントや配色を崩さずに、整ったスライドを AI に任せて作れます。
 
 - **エージェント＝LLM**：サーバ自身は LLM を呼びません。公開するのは決定論的な engine 操作だけです。
@@ -29,7 +29,7 @@ SlideCraft は、Claude Desktop や Claude Code などの **上流 AI エージ�
   エージェントが SlideCraft のツールを呼んで組み立て、`.pptx` を書き出せます。
 - **GUI を立ち上げずにバッチで回したい** — headless なので、webview を起動せずに
   スクリプト／エージェントから決定論的に生成できます。
-- **エンジンの保証をそのまま使いたい** — レイアウトの自動選択・本文あふれの分割・テンプレ準拠を
+- **エンジンの保証をそのまま使いたい** — レイアウトの自動選択・本文があふれたときの警告・テンプレ準拠を
   エンジンが保証するので、エージェントは**内容に集中**できます（harness-over-model）。
 
 この分業のため、サーバが公開するのは「読む」「編集する」「検証する」「出力する」といった
@@ -66,12 +66,11 @@ npm run build:mcp        # → dist/mcp/cli.js を生成（esbuild, Node ESM。n
 node dist/mcp/cli.js     # stdio で MCP サーバとして待機（通常はエージェントが起動する）
 ```
 
-::: warning 既定は --no-fs（base64）
-既定ではファイルシステムに触れません。`.scft` / `.pptx` のバイト列は
-**base64 で stdio 経由**にやり取りします（信頼境界は「起動した親エージェント」＝OS ユーザー）。
-`--root <dir>` を渡すと、`export_pptx` / `save_project` が代わりに `<dir>` 配下へファイルを書き
-パスを返す scoped fs 出力が有効になります（現時点は出力側のみ。詳細は
-[MCP サーバ仕様](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md)）。
+::: tip 書き出したファイルの場所
+AI が書き出した `.pptx`・PDF・PNG と、保存した `.scft` は、「書類」（ドキュメント）の `SlideCraft` フォルダに入ります。
+書き込むのはこのフォルダだけで、同じ名前のファイルがあれば上書きせずに番号を付けます。
+`--root <dir>` を付けると、読み書きする場所をそのフォルダに変えられます。`--no-fs` を付けると、ファイルを一切書きません
+（[MCP サーバ仕様](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md)）。
 :::
 
 ::: details ソースから動かす前提
@@ -147,7 +146,7 @@ Claude のデスクトップアプリに入っている Claude Code だけを使
 
 **Claude Desktop** は、リリースの Assets にある `.mcpb`（macOS: `slidecraft-darwin-arm64.mcpb`、Windows: `slidecraft-win32-x64.mcpb`）を、Claude Desktop の **設定 → 拡張機能** から入れると導入できます（設定画面へのドラッグでも可・JSON 編集不要・Node 同梱）。GUI の「つながらないとき」からもダウンロードできます。`.mcpb` が無い版や Cursor では、次の JSON を登録します。
 
-Pitch・Executive・Campaign は GUI につながなくても組み込みテンプレとして使えます（`list_templates` → `use_template`）。それ以外の GUI のテンプレ（技術報告・公文書・マガジンや、取り込んだテンプレ）を Claude Desktop から使うには、SlideCraft の GUI を起動します。**起動の順番は問いません。** Claude Desktop を先に起動していても、GUI を後から起動すれば、次のツール呼び出しで自動的につながります（Claude Desktop の再起動は要りません）。協働のホストは GUI と一緒に自動で起動するので、押すボタンはありません（止めたいときは ✨ AI の「…」の「停止」、戻すときは「再開」）。AI がデッキを操作している間は、ツールバーの下の帯に協働の帯が出ます。帯は 1 本だけなので、新しいバージョンのお知らせなど他の帯はその間は隠れ、協働が終わると表示されます。
+[内蔵テンプレート 6 種](/guide/templates#内蔵テンプレート)は GUI につながなくても使えます（`list_templates` → `use_template`）。GUI に取り込んだテンプレを Claude Desktop から使うには、SlideCraft の GUI を起動します。**起動の順番は問いません。** Claude Desktop を先に起動していても、GUI を後から起動すれば、次のツール呼び出しで自動的につながります（Claude Desktop の再起動は要りません）。協働のホストは GUI と一緒に自動で起動するので、押すボタンはありません（止めたいときは ✨ AI の「…」の「停止」、戻すときは「再開」）。AI がデッキを操作している間は、ツールバーの下の帯に協働の帯が出ます。帯は 1 本だけなので、新しいバージョンのお知らせなど他の帯はその間は隠れ、協働が終わると表示されます。
 
 - **初めてつなぐときだけ、GUI で許可します。** GUI に「〈Claude Desktop〉が SlideCraft への接続を求めています」というダイアログが出るので、心当たりがあれば［許可］を押します。閉じたり［拒否］を押したりすると拒否になります（既定は拒否）。許可を待つあいだ、AI には `authorization-pending`（GUI で許可してから呼び直す）が返ります。許可は覚えておくので、Claude Desktop や GUI を起動し直してもダイアログは出ません（Claude Desktop がサーバを 2 本起動しても、ダイアログは 1 回です）。許可したアプリは ✨ AI の「…」→「許可したアプリ」に並び、［取り消し］で取り消せます。取り消した後の呼び出しには `authorization-revoked` が返り、サーバが自動で申し込み直すので、もう一度ダイアログが出ます。［拒否］した場合、その AI アプリは GUI を起動し直すまで単独のまま動きます。［許可］を押す前に AI アプリが終了していたときは、次につないだときにもう一度ダイアログが出ます。
 - **別々の資料を同時に進められます。** 同じ AI アプリを 2 つ以上開いて、それぞれ別の資料を作らせても、互いに切れません（ダイアログは増えません）。AI が作った資料は、それぞれ別のタブに出ます。AI がどの資料かを言わずに直そうとすると SlideCraft は断るので、見ている資料が勝手に書き換わることはありません。AI に見えるのは、その AI が作った資料と、あなたが渡した資料だけです（[開いている資料を AI に渡す](#開いている資料を-ai-に渡す)）。
@@ -274,7 +273,7 @@ MCP 接続で渡るのは**ツール**（エンジンの操作）です。加え
 |---|---|
 | `open_project(dataBase64)` | base64 の `.scft` を読み込む。`{slideCount, diagnostics, contract}` を返す |
 | `new_project(templateBase64, markdown?)` | base64 の `.pptx` テンプレ（＋任意の Markdown）から新規作成。GUI の原稿入力（📝 原稿入力）と同じ整形パスを通る |
-| `create_template(spec?)` | テンプレの bytes が無いとき、名前＋フォント＋9 色パレットから**テンプレ PPTX を生成**して返す。欠落は preset で補完 |
+| `create_template(spec?)` | テンプレの bytes が無いとき、名前＋フォント＋9 色パレットから**テンプレを生成**し、`use_template` に渡す `templateId` を返す。欠落は preset で補完 |
 
 ### 契約を読む（書き方を知る）
 
@@ -283,6 +282,7 @@ MCP 接続で渡るのは**ツール**（エンジンの操作）です。加え
 | `get_authoring_guide()` | **著作の入口**。このテンプレのレイアウト名に解決した Markdown 書式、区切りコメント（`<!-- col/kpi/step -->`）、表/コード、本文 budget、図ガイドへのポインタ |
 | `get_diagram_types()` | 図の種類メニュー（authorable な **13 種**） |
 | `get_diagram_guide(type)` | 選んだ図タイプの構文＋JSON 例 |
+| `get_slide_pattern(id?)` | 経営報告でよく使うページの型（KPI・増減要因・要因の分解・予実・案の比較・ロードマップ・承認の依頼など 16 種）。省略で一覧、`id` を渡すと中身を入れ替えて使う 1 枚分の Markdown |
 
 図の書き分けは視覚エディタと同じです。ネイティブ **13 種**は ` ```diagram `（DiagramSpec）に、
 `class` / `state` / `ER` / `mindmap` は ` ```mermaid ` に書きます。詳しくは [図](/guide/diagrams) を参照してください。
@@ -328,7 +328,7 @@ MCP 接続で渡るのは**ツール**（エンジンの操作）です。加え
 
 | ツール | 役割 |
 |---|---|
-| `split_overflowing_slides()` | 溢れた本文を**フォント縮小なしで**複数スライドに分割 |
+| `split_overflowing_slides()` | 溢れた本文スライドを全部、**フォント縮小なしで**機械的に分割する。自動では実行されない |
 | `convert_bullets_to_table(index)` | key-value の箇条書き → GFM 表（対象なしは「該当なし」で成功） |
 
 ### テンプレートの調整と診断の設定
@@ -337,7 +337,7 @@ MCP 接続で渡るのは**ツール**（エンジンの操作）です。加え
 |---|---|
 | `augment_template(structures?)` | テンプレに無いレイアウト（2 列・3 列・比較・カード・KPI）を足した派生テンプレに差し替える（元のテンプレは変わらない） |
 | `adjust_template(recipe)` | 書体・文字サイズ・色を変えた派生テンプレに差し替える |
-| `set_review_rules(rules)` | 句読点などのレビュー規則を、規則ごとに on/off する（そのセッションの間だけ） |
+| `set_review_rules(rules)` | 「表にできます」「タイトルが無い」などのレビュー規則を、規則ごとに on/off する（そのセッションの間だけ） |
 
 ### 人との協働（GUI につながっているときだけ）
 
@@ -365,10 +365,10 @@ MCP プロンプトに対応した AI アプリでは、メニューやスラッ
 | ツール | 役割 |
 |---|---|
 | `validate_deck()` | deck 検証＋`exportReadiness`（変換不能な Mermaid をスキャン） |
-| `save_project()` | `.scft` を生成して `{dataBase64}` を返す |
-| `export_pptx(onUnsupportedMermaid?, charts?)` | `.pptx` を native-vector で headless 生成して `{dataBase64, skipped}` を返す。`charts: "native"` で円・棒・折れ線・レーダーを PowerPoint のグラフ（データの編集ができる形式）にする |
-| `export_pdf(onUnsupportedMermaid?)` | デッキを PDF にして `{dataBase64, pages, skipped}` を返す（1 スライド 1 ページ・文字は選択可・ローカルの Chrome/Edge が必要） |
-| `export_png(onUnsupportedMermaid?)` | 全スライドを 1 枚ずつ PNG（1920×1080）にし、連番の ZIP 1 つにして `{dataBase64, slides, width, height, skipped}` を返す（ローカルの Chrome/Edge が必要。枚数が多いときは `--root` を付けてファイルに書き出す） |
+| `save_project()` | `.scft` を保存する。「書類」の SlideCraft フォルダに入れて `{path, file}` を返す（`includeBase64: true` ならファイルにせず中身 `{dataBase64}` を返す）。下の 3 つも同じ |
+| `export_pptx(onUnsupportedMermaid?, charts?)` | `.pptx` を native-vector で headless 生成し、`{path, file, skipped}` を返す。`charts: "native"` で円・棒・折れ線・散布図・レーダーを PowerPoint のグラフ（データの編集ができる形式）にする |
+| `export_pdf(onUnsupportedMermaid?)` | デッキを PDF にして `{path, file, pages, skipped}` を返す（1 スライド 1 ページ・文字は選択可・ローカルの Chrome/Edge が必要） |
+| `export_png(onUnsupportedMermaid?)` | 全スライドを 1 枚ずつ PNG（1920×1080）にし、連番の ZIP 1 つにして `{path, file, slides, width, height, skipped}` を返す（ローカルの Chrome/Edge が必要） |
 
 ::: tip 変換不能な Mermaid の扱い
 13 種のネイティブ図と表は編集可能な PPTX シェイプとして出ます。変換可能な Mermaid も自動でネイティブ図になります。
@@ -384,15 +384,17 @@ MCP プロンプトに対応した AI アプリでは、メニューやスラッ
 エージェントが辿る流れは概ね次のとおりです。
 
 0. **テンプレを調達** — 既存 `.scft` を `open_project`、または `.pptx` を `new_project` に渡す。
-   bytes が無ければ `create_template(...)` で生成し、返った `templateBase64` を `new_project` へ。
+   bytes が無ければ `create_template(...)` で生成し、返った `templateId` を `use_template` の `id` に渡します。
 1. **契約を読む** — 開いた戻りの `contract` と `get_authoring_guide` で書式を把握。図を入れるなら
    `get_diagram_types` → `get_diagram_guide(type)` で構文を得る。
 2. **著作／編集** — `set_slide_markdown(i, md)` で 1 枚ずつ（budget 内に収める）。構造は
    `insert_/delete_/move_/duplicate_slide`、図は `set_slide_diagram`。状態は `get_slide(i)` で構造化して確認。
 3. **次の一手に従う** — 編集の戻りに付く `hints`（決定論・同じ deck なら同じ hints）に従う。
-   あふれ→`split_overflowing_slides`、key-value→`convert_bullets_to_table(i)`。
+   key-value→`convert_bullets_to_table(i)`。編集の戻りの `diagnostics` には、必ず直す課題のうちまだ伝えていないものだけが載る。
+   あふれは、短くする・配置を変える・分ける、から内容で選ぶ（スライドは自動では分かれない）。同じ課題は 2 度届かないので、わざと残してもよい。
+   直し終えたら `get_deck_issues` を 1 回呼び、全体を確かめる。
 4. **検証** — `validate_deck` で `exportReadiness` を確認。
-5. **出力** — `export_pptx` の `dataBase64` を自分で `.pptx` に書き出す（または `save_project` で `.scft` を保存）。
+5. **出力** — `export_pptx`（または `save_project`）でファイルにします。「書類」の SlideCraft フォルダに入ります。
 
 ::: details エラーの返り方（概略）
 拒否はすべて `{ ok: false }` の JSON で返り、想定外の例外だけが `isError: true` になります。
@@ -415,7 +417,7 @@ MCP プロンプトに対応した AI アプリでは、メニューやスラッ
   ADR-0033 D1 の成果）。
 - **登録済みテンプレの活用** — GUI が `register_templates` で master レジストリを host に投入すると、
   AI は `list_templates` で一覧を見て `use_template(id, markdown?)` で**新規プロジェクトを mint** できます。
-  bytes を運ばずにテンプレを選べるため、host 経由ではこれが最短です（単独モードはテンプレ bytes か `create_template`、または組み込みの Midnight・Pitch・Executive・Campaign を同じ `list_templates` → `use_template` で選べます）。
+  bytes を運ばずにテンプレを選べるため、host 経由ではこれが最短です（単独モードはテンプレ bytes か `create_template`、または組み込みの Midnight と GUI の内蔵テンプレート 6 種を同じ `list_templates` → `use_template` で選べます）。
 
 人が渡した deck に AI が相乗りして編集し、人が結果を確認する協働が成立します。編集が競合した場合は
 楽観ロックで検出され、クライアントが再取得します。

@@ -20,7 +20,7 @@ const SIDES = ["x", "y", "w", "h"] as const;
 function PercentInputs({ mark, onMark }: { mark: FigureMark; onMark: (m: FigureMark) => void }) {
   const { t } = useTranslation();
   return (
-    <span className="flex flex-wrap items-center gap-1 text-[10px] text-faint">
+    <span className="flex flex-wrap items-center gap-1 text-[11px] text-faint">
       {SIDES.map((k) => (
         <label key={k} className="flex items-center gap-0.5">
           {t(`slideForm.marks.${k}`)}
@@ -34,7 +34,7 @@ function PercentInputs({ mark, onMark }: { mark: FigureMark; onMark: (m: FigureM
               const v = e.target.valueAsNumber;
               if (Number.isFinite(v) && (k === "x" || k === "y" ? v >= 0 : v > 0) && v <= 100) onMark({ ...mark, [k]: v } satisfies Partial<PercentBox>);
             }}
-            className="w-14 px-1 py-0.5 bg-field border border-edge rounded text-fg text-[10px]"
+            className="w-14 px-1 py-0.5 bg-field border border-edge rounded text-fg text-[11px]"
           />
         </label>
       ))}

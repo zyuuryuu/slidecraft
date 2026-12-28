@@ -102,6 +102,8 @@ export function slideSystemPrompt(catalog?: LayoutCatalog): string {
     hasSlot("callout") ? "Takeaway: the slide's ONE message as one line (content slides — one per slide; shown in the callout band)" : undefined,
     hasSlot("source") ? "Source: where the data comes from (data/table slides — always cite; shown as the source line)" : undefined,
     hasSlot("kicker") ? "Kicker: a short category label shown above the title (content slides, e.g. \"SECTION 02 · Cost\"; title slides use Category:)" : undefined,
+    "Sticker: a status tag of a few characters at the top right (試案 / 速報), only when the page has one",
+    "Tracker: on — once, on the first `<!-- section -->` slide of a long deck: every page then lists the chapters at the top right with its own marked",
   ].filter(Boolean).map((l) => `\n${l}`).join("");
 
   return `You are a presentation assistant. Generate a slide deck in SlideCraft Markdown format based on the user's request.
@@ -141,7 +143,7 @@ ${layoutRules}
 ## Group Cells (steps / cards / KPI)
 
 Inside a region, a \`### heading\` may lead with a built-in icon \`:name:\` — drawn left of the heading
-(an unknown name stays as text). Mark the CURRENT step with \`<!-- step * -->\` (its heading is emphasized):
+(an unknown name stays as text). Mark the CURRENT step with \`<!-- step * -->\` (its heading is emphasized), the recommended option with \`<!-- compare * -->\`:
 
 \`\`\`
 <!-- step -->
@@ -222,6 +224,9 @@ In a comparison of options, center the option columns and highlight the recommen
 
 \`col=n\` / \`row=n\` tint and outline a whole column / row, \`cell=row,col\` (header = row 1), \`cell=2,1:2,3\` or \`cell="text"\` only tint cells.
 An optional theme colour follows (\`accent1\` to \`accent6\`, default accent1). Highlight one thing per table, two at most.
+To show values instead, add a word: \`cell=2,2:6,7 scale\` shades numbers (or 低 / 中 / 高) from low to high, \`col=3 bar\` draws a bar beside each number (cells like \`61 / 27 / 12\` become a bar split into shares; name them in the header the same way). Where high is bad (risk, cost) add \`good=low\`, where high is good \`good=high\`: bad turns red, good green.
+In a cell, \`<br>\` starts a new line.
+For ratings, write \`○\` \`◔\` \`◑\` \`◕\` \`●\` in the cells (optionally followed by a few words): they are drawn as filled circles. Say in the top left cell what a full one means (e.g. 塗りが多いほど良い).
 
 ${layoutBlockPrompt()}
 
@@ -272,8 +277,8 @@ Full explanation the presenter reads aloud.
 - supporting detail
 \`\`\`
 
-Prefer SPARSE slides + RICH notes (briefing style): keep the slide to the takeaway, move the
-narration into the notes.
+One claim per slide, with all it needs to stand on its own: the chart or table, the reason, the so-what, the
+source. Show how they relate by position, grouping and emphasis, not by more words. The notes hold what is said aloud.
 
 ## Sections & Table of Contents
 

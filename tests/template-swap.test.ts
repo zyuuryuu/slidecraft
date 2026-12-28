@@ -12,7 +12,6 @@ import { resolve } from "path";
 import { loadTemplate, autoSelectLayout, type TemplateData } from "../src/engine/template-loader";
 import { buildCatalog, type LayoutCatalog } from "../src/engine/template-catalog";
 import { parseMd } from "../src/engine/md-parser";
-import { distillDeck } from "../src/engine/distill";
 import { generatePptx } from "../src/engine/placeholder-filler";
 import { deckPlanToDeck, type DeckPlan } from "../src/engine/deck-plan";
 import JSZip from "jszip";
@@ -60,7 +59,7 @@ describe("template swap — works on an ALIEN master (different layout names)", 
   });
 
   it("MARKDOWN path (role-based autoSelectLayout) exports a valid PPTX, all layouts exist in the alien template", async () => {
-    const deck = distillDeck(parseMd(SAMPLE_MD), alien.catalog);
+    const deck = parseMd(SAMPLE_MD, alien.catalog);
     const bytes = await generatePptx(deck, alien.template);
     expect(isPptx(bytes)).toBe(true);
     const names = new Set(alien.catalog.map((e) => e.name));

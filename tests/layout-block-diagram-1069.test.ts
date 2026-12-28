@@ -67,7 +67,7 @@ describe("parse", () => {
   });
   it("reports a missing end tag, other attributes and other styles", () => {
     expect(parseLayoutBlock("<diagram>\ntype: pie").issues.map((i) => i.code)).toEqual(["parse"]);
-    expect(parseLayoutBlock(`<diagram type="pie" style="padding:4px">\ntype: pie\n</diagram>`).issues.map((i) => i.code)).toEqual(["tag", "css"]);
+    expect(parseLayoutBlock(`<diagram type="pie" style="padding:4px">\ntype: pie\n</diagram>`).issues.map((i) => i.code)).toEqual(["attr", "css"]);
   });
   it("leaves the block's text fields editable in the slide form", () => {
     expect(layoutTextFields(BLOCK)?.map((f) => f.text)).toEqual(["売上", "144 億", "営業利益", "65 億", "解約率", "1.2%"]);
@@ -133,7 +133,7 @@ describe("one placement for the exports and the checks", () => {
     expect(review(BLOCK).filter((id) => /layout-block|chart|diagram/.test(id))).toEqual([]);
     expect(review("<diagram>\ntype: nope\n</diagram>")).toContain("diagram-invalid");
     expect(review(`<diagram>\n${BARS.replace("  labels: true", "  ymax: 40")}\n</diagram>`)).toContain("chart-value-outside-axis");
-    expect(review(`<div style="display:flex"><diagram style="width:130px">\n${BARS}\n</diagram></div>`)).toContain("layout-block-fit");
+    expect(review(`<div style="display:flex"><diagram style="width:100px">\n${BARS}\n</diagram></div>`)).toContain("layout-block-fit");
   });
   it("leaves out a figure whose YAML cannot be read, and exports the rest", async () => {
     const deck = parseMd("# 題\n\n```layout\n<p>本文</p>\n<diagram>\ntype: nope\n</diagram>\n```\n");

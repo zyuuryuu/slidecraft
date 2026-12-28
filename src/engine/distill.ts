@@ -1,17 +1,19 @@
 /**
- * distill.ts — Fit content to the template WITHOUT shrinking its fonts.
+ * distill.ts — Does the text fit the template, and the split that is made ON REQUEST when it does not.
  *
- * The core "last-mile" value: when a slide's body holds more than the template's
- * placeholder can show, we DISTILL it to fit the design. The first, deterministic
- * lever is SPLIT — repack the bullets across as many slides as needed (the design
- * is respected; the deck just gets longer). Rewording/visualizing are later,
- * AI-assisted levers; this module never touches font size.
+ * boxFit / contentBodyBox are the fit judgment the diagnostics read. Splitting repacks the bullets across as many
+ * slides as needed without touching font size. It runs only when the AI asks for it (MCP split_overflowing_slides):
+ * reading a manuscript, changing the template and tidying a draft never add slides — text that does not fit is
+ * reported instead.
  *
  * Pure logic (R2): no DOM / Tauri / PptxGenJS. Operates on SlideIR only.
  */
 
 import type { DeckIR, SlideIR, Paragraph } from "./slide-schema";
 import type { CatalogPlaceholder, LayoutCatalog } from "./template-catalog";
+import { onePage } from "./body-sections";
+import { denseStyles } from "./dense-text";
+import { splitFootNotes } from "./foot-notes";
 import { bodyTextFit, type FitStyle } from "./text-fit";
 import { pickLayout, slideIdxRole } from "./template-catalog";
 
@@ -30,6 +32,12 @@ export function boxFit(paragraphs: readonly Paragraph[], box: FitBox): { lines: 
   return { lines: paragraphs.reduce((n, p) => n + paragraphLines(p, box.charsPerLine), 0), maxLines: box.maxLines };
 }
 
+/** Lines the box holds at the smallest size the text may take there (dense-text) — what a page can carry without being split. */
+export function mostLines(box: FitBox): number {
+  const smallest = box.style && denseStyles(box.style).at(-1);
+  return smallest ? Math.floor(bodyTextFit([], smallest).maxLines) : box.maxLines;
+}
+
 /** One-line bullets the box holds, paragraph gaps included — the item budget handed to the AI. */
 export function maxBullets(box: FitBox): number {
   let n = 1;
@@ -42,6 +50,14 @@ export function maxBullets(box: FitBox): number {
   return n;
 }
 
+/** Does the text fit one page as it is drawn there: in the box, set in columns or rows, or one step smaller (body-sections)?
+ *  The notes under it go to the source line (foot-notes). */
+export function fitsOnePage(paragraphs: readonly Paragraph[], box: FitBox): boolean {
+  if (box.style) return !!onePage(splitFootNotes(paragraphs).body, box.style);
+  const { lines, maxLines } = boxFit(paragraphs, box);
+  return lines <= maxLines;
+}
+
 /** Lines a paragraph occupies in a box `charsPerLine` wide (≥1). */
 export function paragraphLines(p: Paragraph, charsPerLine: number): number {
   const chars = p.segments.reduce((n, s) => n + [...s.text].length, 0);
@@ -49,23 +65,51 @@ export function paragraphLines(p: Paragraph, charsPerLine: number): number {
   return Math.max(1, Math.ceil(chars / charsPerLine));
 }
 
+const isBlank = (p: Paragraph) => p.segments.every((s) => s.text.trim() === "");
+
+/** The full page `cur` without its last section, which moves on with `next` when the break would cut it: a heading
+ *  alone at the foot of a page, or one stray line on the next. It stays when the page would be empty without it, when
+ *  the section (`rest` = what follows `cur`) does not fit one page either, or when `next` opens a new section.
+ *  Blank lines at the break go. */
+function sectionToCarry(cur: Paragraph[], rest: readonly Paragraph[], box: FitBox): { page: Paragraph[]; carried: Paragraph[] } {
+  let end = cur.length;
+  while (end > 0 && isBlank(cur[end - 1])) end--;
+  const page = { page: cur.slice(0, end), carried: [] };
+  let start = end - 1;
+  while (start > 0 && !cur[start].heading) start--;
+  while (start > 0 && cur[start - 1].heading) start--; // headings one under the other go together
+  let from = start;
+  while (from > 0 && isBlank(cur[from - 1])) from--;
+  if (from <= 0 || (rest[0].heading && !cur[end - 1].heading)) return page;
+  const stop = rest.findIndex((p, i) => i > 0 && p.heading);
+  const carried = cur.slice(start);
+  const fit = (more: readonly Paragraph[]) => { const f = boxFit([...carried, ...more], box); return f.lines <= f.maxLines; };
+  const whole = fit(rest.slice(0, stop < 0 ? undefined : stop));
+  return whole || (cur[end - 1].heading && fit(rest.slice(0, 1))) ? { page: cur.slice(0, from), carried } : page;
+}
+
 /**
  * Greedy line-packing: distribute paragraphs into chunks that each fit `maxLines`.
  * Never splits a paragraph (a single bullet stays whole). A lone paragraph taller
  * than the box becomes its own chunk and overflows — that's the reword lever's job,
  * not this one. Returns at least one chunk.
+ * A section (a heading and what is under it) that fits one page is not cut in two, a page never ends with a heading
+ * whose text went on to the next, and never starts with a blank line (#1193).
  */
 export function packParagraphs(paragraphs: Paragraph[], box: FitBox): Paragraph[][] {
   if (box.maxLines <= 0 || box.charsPerLine <= 0) return [paragraphs];
+  if (fitsOnePage(paragraphs, box)) return [paragraphs];
   const chunks: Paragraph[][] = [];
   let cur: Paragraph[] = [];
-  for (const p of paragraphs) {
+  for (const [i, p] of paragraphs.entries()) {
     const fit = boxFit([...cur, p], box);
     if (cur.length > 0 && fit.lines > fit.maxLines) {
-      chunks.push(cur);
-      cur = [];
+      if (isBlank(p)) continue; // the page break stands for it
+      const { page, carried } = sectionToCarry(cur, paragraphs.slice(i), box);
+      if (page.length > 0) chunks.push(page);
+      cur = carried;
     }
-    cur.push(p);
+    if (cur.length > 0 || chunks.length === 0 || !isBlank(p)) cur.push(p);
   }
   if (cur.length > 0) chunks.push(cur);
   return chunks.length > 0 ? chunks : [paragraphs];
@@ -156,8 +200,7 @@ export function contentBodyBox(catalog: LayoutCatalog): FitBox | undefined {
 
 /**
  * Distill a whole deck to fit the template: split overflowing content slides.
- * No-op when the template exposes no usable content body. Preview and export both
- * consume the distilled deck, so what you see is what's exported (WYSIWYG).
+ * No-op when the template exposes no usable content body. Only for an explicit request (see the module header).
  */
 export function distillDeck(deck: DeckIR, catalog: LayoutCatalog): DeckIR {
   return distillDeckReport(deck, catalog).deck;

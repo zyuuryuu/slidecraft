@@ -15,6 +15,7 @@ import { BUILTIN_LAYOUTS, PALETTE_KEYS, type PaletteKey, type LayoutDef } from "
 import { assessTemplateHealth, buildCatalog } from "../engine/template-catalog";
 import SlidePreview from "./SlidePreview";
 import LayoutEditor from "./LayoutEditor";
+import { useLayoutLabel } from "./layout-label";
 import { combineLayouts, useTemplatePreview } from "./template-preview";
 import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
 import { isImeKey } from "./ime";
@@ -35,6 +36,7 @@ const inputCls =
 
 export default function TemplateCreator({ isOpen, onCancel, onCreate, onProposeSpec, aiReady }: TemplateCreatorProps) {
   const { t } = useTranslation();
+  const layoutLabel = useLayoutLabel();
   const PALETTE_LABELS: Record<PaletteKey, string> = {
     background: t("templateCreator.paletteBackground"),
     canvas: t("templateCreator.paletteCanvas"),
@@ -148,7 +150,7 @@ export default function TemplateCreator({ isOpen, onCancel, onCreate, onProposeS
                   {aiBusy ? t("templateCreator.aiProposing") : t("templateCreator.aiPropose")}
                 </button>
               </div>
-              {aiError && <span className="text-red-400">{aiError}</span>}
+              {aiError && <span className="text-danger-soft">{aiError}</span>}
             </div>
           )}
           <label className="flex flex-col gap-1">
@@ -201,19 +203,19 @@ export default function TemplateCreator({ isOpen, onCancel, onCreate, onProposeS
             </div>
             <div className="border border-edge rounded max-h-40 overflow-y-auto p-1.5 flex flex-col gap-0.5">
               {BUILTIN_LAYOUTS.map((l) => (
-                <label key={l.name} className="flex items-center gap-2 px-1 py-0.5 rounded hover:bg-edge/50 cursor-pointer">
+                <label key={l.name} className="flex items-center gap-2 px-1 py-1 rounded hover:bg-edge/50 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={selected.includes(l.name)}
                     onChange={(e) => setSelected((s) => (e.target.checked ? [...s, l.name] : s.filter((n) => n !== l.name)))}
                     className="shrink-0"
                   />
-                  <span className="truncate" title={l.name}>{l.name}</span>
+                  <span className="truncate" title={l.name}>{layoutLabel(l.name)}</span>
                 </label>
               ))}
             </div>
             {rejected ? (
-              <span className="text-red-400">{health!.findings.filter((f) => f.level === "block").map((f) => f.message).join(" / ")}</span>
+              <span className="text-danger-soft">{health!.findings.filter((f) => f.level === "block").map((f) => f.message).join(" / ")}</span>
             ) : (
               <span className="text-faint">{t("templateCreator.layoutsHint")}</span>
             )}

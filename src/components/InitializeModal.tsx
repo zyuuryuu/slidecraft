@@ -34,9 +34,12 @@ interface InitializeModalProps {
   onMdChange: (value: string) => void;
   onOpenFile: () => void;
   onStructure: () => void;
+  /** The whole manuscript is on one slide and its headings can divide it: 「原稿を整形」 is offered beside the warning too. */
+  canTidy?: boolean;
   onGenerateAI: () => void;
   masters: MasterEntry[];
   activeMasterId: string;
+  templateName: string;
   onSelectMaster: (id: string) => void;
   onImportMaster: () => void;
   onRemakeMaster: () => void;
@@ -60,8 +63,8 @@ interface InitializeModalProps {
 const action = "px-2.5 py-1 rounded bg-surface text-accent-soft hover:bg-edge border border-accent/40";
 
 export default function InitializeModal({
-  isOpen, onCancel, onConfirm, mdText, onMdChange, onOpenFile, onStructure, onGenerateAI,
-  masters, activeMasterId, onSelectMaster, onImportMaster, onRemakeMaster, onRemoveMaster,
+  isOpen, onCancel, onConfirm, mdText, onMdChange, onOpenFile, onStructure, canTidy, onGenerateAI,
+  masters, activeMasterId, templateName, onSelectMaster, onImportMaster, onRemakeMaster, onRemoveMaster,
   intakeBusy, intakeResult, onIntakeDismiss,
   deck, templateData, parseError, activeSlide, onSlideClick, warnIssues, tipIssues,
   onFixDeterministic, onCursorLine, gotoLine, children,
@@ -82,7 +85,7 @@ export default function InitializeModal({
             adjust / augment / create show their panel, banner or dialog in the main view, behind this modal. */}
         <div className="flex items-center gap-2 px-4 py-2 border-b border-edge text-xs shrink-0">
           <span className="text-sm text-accent-soft font-medium mr-1">{t("toolbar.draft")}</span>
-          <MasterPicker masters={masters} activeId={activeMasterId} onSelect={onSelectMaster} onImport={onImportMaster} onRemake={onRemakeMaster} onRemove={onRemoveMaster} />
+          <MasterPicker masters={masters} activeId={activeMasterId} name={templateName} onSelect={onSelectMaster} onImport={onImportMaster} onRemake={onRemakeMaster} onRemove={onRemoveMaster} />
           <span className="w-px h-4 bg-edge mx-1" />
           <button onClick={onOpenFile} className={action} title={t("initModal.importMarkdownTitle")}>{t("initModal.importMarkdown")}</button>
           <button onClick={onGenerateAI} className={action} title={t("initModal.generateAiTitle")}>{t("initModal.generateAi")}</button>
@@ -103,6 +106,7 @@ export default function InitializeModal({
           tipIssues={tipIssues}
           onJump={onSlideClick}
           onFixDeterministic={onFixDeterministic}
+          onTidy={canTidy ? onStructure : undefined}
         />
 
         {/* Markdown source ⇄ live slide-split preview (flex-1 child → fills the middle) */}
@@ -111,7 +115,7 @@ export default function InitializeModal({
           left={
             <>
               <div className="px-3 py-1 bg-panel text-xs border-b border-edge">
-                <span className="text-muted">Markdown Editor</span>
+                <span className="text-muted">{t("initModal.editorHeader")}</span>
                 <span className="text-dim"> {t("initModal.editorHint")}</span>
               </div>
               <div className="flex-1 min-h-0">
@@ -132,7 +136,7 @@ export default function InitializeModal({
         {/* Commit / discard */}
         <div className="flex items-center gap-2 px-4 py-2 border-t border-edge shrink-0">
           {!deck && (
-            <span className="text-[11px] text-amber-300 truncate">
+            <span className="text-[11px] text-warn truncate">
               {parseError ? t("initModal.parseError", { parseError }) : t("initModal.emptyContent")}
             </span>
           )}
@@ -141,7 +145,7 @@ export default function InitializeModal({
           <button
             onClick={onConfirm}
             disabled={!deck}
-            className="px-4 py-1 text-xs bg-cyan hover:bg-cyan-hi disabled:opacity-40 text-on-accent font-medium rounded"
+            className="px-4 py-1 text-xs bg-accent hover:bg-accent-hi disabled:opacity-40 text-on-accent font-medium rounded"
           >
             {t("initModal.commit")}
           </button>

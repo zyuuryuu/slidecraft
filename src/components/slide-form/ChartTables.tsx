@@ -9,9 +9,12 @@ import {
   deleteChartRow, deleteChartSeries, insertChartRow, insertChartSeries, readChartTables, setChartCell,
   type ChartCell, type ChartEdit, type ChartTable, type ChartTables as Tables,
 } from "../../engine/chart-table-edit";
+import {
+  addLookList, readPlanLook, readQuadrantLook, setPlanLook, setQuadrantLit, setQuadrantSizes, type LookList,
+} from "../../engine/chart-look-edit";
 import type { CellRange } from "../../engine/table-marks";
 import { INPUT } from "./FieldTextarea";
-import { FORM_LABEL } from "./form-styles";
+import { FORM_INPUT, FORM_LABEL } from "./form-styles";
 import GroupButton from "./GroupButton";
 import TableGrid from "./TableGrid";
 
@@ -41,10 +44,11 @@ function Grid({ source, table, index, onSource }: { source: string; table: Chart
     setPicked({ r1: row, c1: col, r2: row, c2: col });
     requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(`[data-cell="${row},${col}"]`)?.focus());
   };
-  const [rowWord, seriesWord] = [t("slideForm.chart.row"), t("slideForm.chart.series")];
+  const [rowWord, seriesWord] = [t("slideForm.chart.row"), t(table.fixedRows ? "slideForm.table.column" : "slideForm.chart.series")];
 
   return (
     <div ref={root} className="flex flex-col gap-2">
+      {table.heading && <span className="text-[11px] text-muted">{t(`slideForm.chart.${table.heading}`)}</span>}
       {table.name && (table.name.text !== "" || index > 0) && (
         <label className="flex items-center gap-2 text-[11px] text-muted">
           <span className="shrink-0">{t("slideForm.chart.seriesName")}</span>
@@ -63,20 +67,78 @@ function Grid({ source, table, index, onSource }: { source: string; table: Chart
       />
       {refused && <div role="alert" className="text-xs text-danger-soft">{t(`slideForm.chart.refused.${refused}`)}</div>}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-faint">
-        <span className="flex items-center gap-1">
+        {!table.fixedRows && <span className="flex items-center gap-1">
           {rowWord}
           <GroupButton group={rowWord} label={t("slideForm.table.above")} disabled={!sel || sel.r1 === 0} onClick={() => sel && reshape(insertChartRow(source, index, sel.r1), sel.r1, sel.c1)} />
           <GroupButton group={rowWord} label={t("slideForm.table.below")} disabled={false} onClick={() => { const at = sel ? sel.r1 + 1 : rows; reshape(insertChartRow(source, index, at), at, 0); }} />
           <GroupButton group={rowWord} label={t("slideForm.table.delete")} disabled={!sel || sel.r1 === 0} onClick={() => sel && reshape(deleteChartRow(source, index, sel.r1), sel.r1, sel.c1)} />
-        </span>
+        </span>}
         {table.series && (
           <span className="flex items-center gap-1">
             {seriesWord}
-            <GroupButton group={seriesWord} label={t("slideForm.table.right")} disabled={false} onClick={() => { const at = sel ? sel.c1 + 1 : cols; reshape(insertChartSeries(source, at), 0, at); }} />
-            <GroupButton group={seriesWord} label={t("slideForm.table.delete")} disabled={!sel || sel.c1 === 0} onClick={() => sel && reshape(deleteChartSeries(source, sel.c1), sel.r1, sel.c1)} />
+            <GroupButton group={seriesWord} label={t("slideForm.table.right")} disabled={false} onClick={() => { const at = sel ? sel.c1 + 1 : cols; reshape(insertChartSeries(source, at, index), 0, at); }} />
+            <GroupButton group={seriesWord} label={t("slideForm.table.delete")} disabled={!sel || sel.c1 === 0} onClick={() => sel && reshape(deleteChartSeries(source, sel.c1, index), sel.r1, sel.c1)} />
           </span>
         )}
       </div>
+    </div>
+  );
+}
+
+/** #1215: a gantt chart's look: the names inside the bars, and then the month its years start with. */
+function PlanLookFields({ source, onSource }: { source: string; onSource: (source: string) => void }) {
+  const { t } = useTranslation();
+  const look = readPlanLook(source);
+  if (!look) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-muted">
+      <label className="flex items-center gap-1.5">
+        <input type="checkbox" checked={look.roadmap} onChange={(e) => onSource(setPlanLook(source, { ...look, roadmap: e.target.checked }))} />
+        {t("slideForm.chart.namesInBars")}
+      </label>
+      {look.roadmap && (
+        <label className="flex items-center gap-1.5">
+          {t("slideForm.chart.yearStart")}
+          <select value={look.yearStart} onChange={(e) => onSource(setPlanLook(source, { ...look, yearStart: Number(e.target.value) }))} className={FORM_INPUT}>
+            {Array.from({ length: 12 }, (_, i) => <option key={i} value={i + 1}>{t("slideForm.chart.month", { month: i + 1 })}</option>)}
+          </select>
+        </label>
+      )}
+      <AddLists source={source} lists={look.canAdd} onSource={onSource} />
+    </div>
+  );
+}
+
+/** Buttons for the lists that are not written yet; once there, each is a table below. */
+function AddLists({ source, lists, onSource }: { source: string; lists: LookList[]; onSource: (source: string) => void }) {
+  const { t } = useTranslation();
+  const group = t("slideForm.chart.label");
+  return lists.map((k) => <GroupButton key={k} group={group} label={t(`slideForm.chart.add.${k}`)} disabled={false} onClick={() => onSource(addLookList(source, k))} />);
+}
+
+/** A 2x2 figure's look: circles of a size, and the quadrants that are filled. */
+function QuadrantLookFields({ source, onSource }: { source: string; onSource: (source: string) => void }) {
+  const { t } = useTranslation();
+  const look = readQuadrantLook(source);
+  if (!look) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-muted">
+      <label className="flex items-center gap-1.5">
+        <input type="checkbox" checked={look.sizes} onChange={(e) => onSource(setQuadrantSizes(source, e.target.checked))} />
+        {t("slideForm.chart.useSizes")}
+      </label>
+      {look.areas.length > 0 && (
+        <span role="group" aria-label={t("slideForm.chart.fillArea")} className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          {t("slideForm.chart.fillArea")}
+          {look.areas.map((a) => (
+            <label key={a.name} className="flex items-center gap-1.5">
+              <input type="checkbox" checked={a.lit} onChange={(e) => onSource(setQuadrantLit(source, a.name, e.target.checked))} />
+              {a.name}
+            </label>
+          ))}
+        </span>
+      )}
+      <AddLists source={source} lists={look.canAdd} onSource={onSource} />
     </div>
   );
 }
@@ -104,6 +166,8 @@ export default function ChartTables({ source, chart, onSource }: { source: strin
           />
         </label>
       ))}
+      <PlanLookFields source={source} onSource={onSource} />
+      <QuadrantLookFields source={source} onSource={onSource} />
       {chart.tables.map((table, i) => <Grid key={i} source={source} table={table} index={i} onSource={onSource} />)}
     </div>
   );

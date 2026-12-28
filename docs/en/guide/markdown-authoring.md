@@ -42,7 +42,7 @@ Within a single slide, the role of each line is determined by its heading level 
 | Notation | Role |
 |---|---|
 | `# 見出し` | The slide's **title** |
-| `## 見出し` or `> 引用` | **Subtitle** |
+| `## 見出し` or `> 引用` | **Subtitle** (two or more `##` on one page are headings in the body) |
 | `- ` / `* ` bullets, paragraphs | **Body** |
 | `1. ` / `1) ` numbered lists | **Body** (auto-numbered; saved back as a `1.` `2.` … sequence) |
 | `### 見出し` | A **subheading** inside a group (column/card/step) |
@@ -124,8 +124,9 @@ Points to remember:
 
   | Row | Where it goes when there is no box |
   | --- | --- |
-  | `Source:` | A small (9pt) one-line note "出典：…" drawn right under the content (body, table, figure or cards). No second "出典：" is added when the value already starts with 出典 |
+  | `Source:` | A small (11pt) one-line note "出典：…" drawn right under the content (body, table, figure or cards). No second "出典：" is added when the value already names itself (出典, 資料, 注, Source, Note …), and a slide without Japanese text gets "Source: " instead |
   | `Takeaway:` | Added as a bold first line of the body. On a slide with only a table, figure or image, drawn as a bold line above it, and the visual's box gives up that height (#973) |
+  | Subtitle (`>` or `##` under the title) | Drawn as a line above the body, table or figure, and the boxes below give up that height. With cards or steps it goes in the gap between the title and the cards. On a slide with only a title and a subtitle it goes into a free box, or below the title (#1110) |
   | `Category:` (cover) | Added as one more line at the end of the subtitle (in the subtitle's place when there is no subtitle) |
 
 - When there is no fallback place either (e.g. `Takeaway:` on a cards/KPI-only slide — there is no body or visual to add it to), the row is **not exported** and `get_deck_issues` warns that the layout has no box for the `Takeaway:` row. Move it into the body, or use a template that has the box.
@@ -151,6 +152,30 @@ Things to know:
 - **The category line of a title slide is still `Category:`.** Writing `Kicker:` does not turn a slide into a title slide, and `Category:` keeps its meaning.
 - **To show which chapter a slide belongs to, use a chapter cover's `<!-- section -->` (below)**: on templates with a footer box, each slide from a chapter cover onward gets its chapter's name in the footer automatically. Use `Kicker:` for a label other than the chapter name.
 
+## Tag `Sticker:` / chapter list `Tracker:` at the top right
+
+Both add a small line at the top right of a page. They need no box of their own, so they work on every template.
+
+```markdown
+<!-- section -->
+# 現状
+
+Tracker: on
+
+---
+
+# 売上の伸びは冷凍に集中している
+
+- 冷凍だけが 2 桁で伸びる
+
+Sticker: 試案
+```
+
+- `Sticker:` is a **short tag** for the state of that page ("Draft", "Preliminary"). It appears only on the page you write it on.
+- `Tracker: on` shows the **list of chapters** at the top right, with the current one coloured. Write it once: every content page from there on has it, until a page that says `Tracker: off`. The chapters come from the `<!-- section -->` covers each time, so adding or renaming a chapter needs no other change. Covers, chapter covers and the table of contents never show it.
+- Where a two-line title leaves little room, the list becomes short ("2/5 Issues").
+- In PowerPoint they are ordinary shapes you can move and edit.
+
 ---
 
 ## Official documents and reports (numbered headings, notes, sources)
@@ -163,8 +188,8 @@ These forms, common in official documents and reports, render as intended (measu
 | Numbered sub-heading inside a slide | `### 1.2 目的` | A sub-heading line |
 | "1.1 …" in the body | `1.1 背景` or `- 1.1 背景` | Shown literally (not auto-numbered) |
 | Auto-numbered list | `1. item` / indented `1. sub-item` | A PowerPoint auto-numbered list |
-| Notes | `※ 数値は 10 月時点` / `※1 …` / `注）…` | Ordinary paragraphs |
-| Source | `Source: 総務省 2025` | Goes into the source box; on a template without one, a small "出典：" line under the content (table above) |
+| Notes | `※ 数値は 10 月時点` / `※1 …` / `注）…` | At the end of the body: small, in the place of the source, above it. In the middle of the body: an ordinary paragraph |
+| Source | `Source: 総務省 2025` | Goes into the source box, headed "出典：" ("Source: " on a slide without Japanese text); on a template without one, a small "出典：" line under the content (table above) |
 
 Watch out for:
 
@@ -193,6 +218,8 @@ A standard GFM (GitHub Flavored Markdown) table becomes a **native PPTX table** 
 
 The delimiter row sets each column's alignment: `:--` left, `:-:` center, `--:` right. With plain `---`, a column of numbers is right-aligned and the rest left-aligned.
 
+Write `<br>` to start a new line inside a cell.
+
 ### Highlighted columns, rows and cells `<!-- highlight: … -->`
 
 One line right below a table makes the recommended option or the total row stand out in a pale color. In PowerPoint it is ordinary table shading and borders.
@@ -217,6 +244,42 @@ One line right below a table makes the recommended option or the total row stand
 - You can write several lines. Where they overlap, the later one wins.
 - A line that has no effect, such as one pointing outside the table, is reported by the review as `table-highlight-invalid`.
 - In the form, select a cell and use the "Align" and "Highlight" buttons. Highlights stay on their cells when you add rows or columns.
+
+### Tables that show values (shades, bars, ratings)
+
+Add `scale` or `bar` after the place in a highlight line and the table shows how large its values are. For ratings, just write circle characters in the cells.
+
+```markdown
+# Staffing comes first
+
+| Risk              | Impact | Response           | Expected loss |
+|-------------------|--------|--------------------|---------------|
+| Staff shortage    | High   | ◔ Plan in progress | 320           |
+| Data leak         | Medium | ◑ Monitoring added | 240           |
+| Equipment failure | Low    | ● Checked          | 35            |
+<!-- highlight: col=2 scale good=low -->
+<!-- highlight: col=4 bar -->
+```
+
+| Notation | Effect |
+|---|---|
+| `cell=2,2:6,7 scale` | Shades the range: the higher the value, the stronger the color (`col=3 scale` and `row=2 scale` work too) |
+| `col=3 bar` | Draws a bar beside each number, as long as its value |
+| `col=2 scale good=low` | Shades values where low is good: the worse, the deeper the red; the good end is pale green. Use `good=high` where high is good |
+| `61 / 27 / 12` (a cell in a `bar` column) | Splits one bar into shares with the numbers inside. Write the header the same way (`Yes / Neutral / No`) and it becomes the color key. When the names have a good and a bad side (`Yes` / `No`, `Satisfied` / `Dissatisfied`), the shares are green, pale gray and red; name a color to get shades of it instead |
+| `○` `◔` `◑` `◕` `●` (cell text) | Draws a circle filled to 0, 25, 50, 75 or 100%. Words may follow after a space, as in `◕ Proven` |
+
+- Numbers may carry a unit or a sign, such as `+12%` or `$1,200`. `△` and `▲` mean minus. Empty cells and `-` are skipped.
+- Without `good=`, a `scale` shows amounts only. Add `good=low` to values that can be bad, such as risk. `good=` and a color cannot be combined.
+- Red is drawn deeper than green, so the difference survives a black and white print. Where the template's own color is a red or a green, bars and circles without a named color take another one, so that an amount does not read as good or bad. In a table that shows good and bad in green and red, so do highlighted rows and columns.
+- `scale` also reads words: Low / Medium / High, 低 / 中 / 高 and similar.
+- A negative value or a `+` sign makes the values changes: increases are green, decreases red. Bars of negative values run left from the zero line. Where a decrease is the good news, as with costs, name a color (`col=3 bar accent1`): increases take that color and decreases turn gray. With `col=3 bar good=low`, increases are red and decreases green. When a `scale` has negatives, cells get stronger the further they are from zero.
+- When a row is highlighted as well (`row=2`), its bars stay strong and the other bars step back to quieter colors. With `row=2 accent2` its bars take that color.
+- Say in the header or nearby what a full circle means, such as "fuller = better" in the top left cell.
+- Circles are drawn only when the table has a `◔`, `◑` or `◕` somewhere. A table with only `○` and `●` keeps them as text.
+- In PowerPoint, shades are ordinary cell fills; bars and circles are ordinary shapes on top of the table. Drag a circle's yellow handle to change how much is filled. When you move the table, select the group of shapes with it.
+- Cells that cannot be read as a number are reported by the review as `table-highlight-invalid`.
+- In the form, use the "Show values" and "Rating" buttons.
 
 ### Merged cells `<<` / `^^`
 
@@ -281,7 +344,7 @@ Points to remember:
 - The **alt text in `![alt]` is drawn as a one-line caption directly under the image** (a description or source note), and becomes the picture's alt text in the PPTX. To omit the caption, leave the alt empty: `![](...)`. A backmost (`behind=1`) image gets alt text only, no caption.
 
 ::: details Background images work on column-split slides too
-Even on a slide split with `<!-- col -->` and the like, a standalone image line (especially a `behind=1` background) is not taken into each column's body but is treated as the background of the whole slide.
+Even on a slide split with `<!-- col -->` and the like, a `behind=1` image is the background of the whole slide. An image without `behind=1` goes in the region it is written in (a slide can use a background image or images in regions, not both).
 :::
 
 ### Red circles and boxes on images, tables and diagrams `<!-- mark: ... -->`
@@ -326,7 +389,7 @@ Percentages judged by eye tend to miss buttons and fields in a screenshot. When 
 - The label goes to the right, left, bottom or top of the mark, wherever it does not cover table text, diagram nodes or other marks.
 - In PowerPoint, marks are ordinary ellipses, rounded rectangles, arrows and text boxes, grouped per mark so you can move them.
 - Marks are always red (`#D32F2F`), not a theme color, because they mean "look here".
-- The review tells you when a mark points at a missing cell, text or node (`mark-target-missing`), falls outside the image (`mark-outside-figure`), has a label that does not fit (`mark-label-outside`), or has a syntax error or nothing above it to mark (`mark-dropped`).
+- The review tells you when a mark points at a missing cell, text or node (`mark-target-missing`), falls outside the image (`mark-outside-figure`), has a label that does not fit (`mark-label-outside`) or that hides the text beside it (`mark-label-covers`), or has a syntax error or nothing above it to mark (`mark-dropped`).
 - Marks do not work on tables and diagrams inside regions split with `<!-- col -->` and the like, on backmost (`behind=1`) images, or on diagram types without nodes (pie, Gantt and so on).
 
 ### Image-only slides (pairs, grids and full-bleed)
@@ -383,7 +446,7 @@ Usage notes:
 - Content written **before** the first separator comment does not go into any region, apart from the title/subtitle. The title (`#`) and subtitle (`>`) become the heading for the whole slide, and each region's content is written **between** the separators.
 - In each region, `### 小見出し` becomes the region's header, and bullets or paragraphs go beneath it.
 - Aside from `col` (a plain column), `kpi` / `step` / `card` / `compare` / `before`·`after` act as hints to choose the corresponding layout (KPI tiles, process, cards, comparison). `col` is a plain side-by-side layout with no hint.
-- In each `kpi` region the `### heading` is the **label**, the **first line under it is the value** (the big-number box), and the rest is the note. A slide with a single `<!-- kpi -->` picks a one-big-number layout (`KPI.1Value.Single`).
+- In each `kpi` region the `### heading` is the **label**, the **first line under it is the value** (the big-number box), and the rest is the note. With one blank line under the heading, the next line is still the value if it is short and starts with a number, or is all bold. A slide with a single `<!-- kpi -->` picks a one-big-number layout (`KPI.1Value.Single`).
 - When the last slide's title is a closing word (e.g. "Summary", "Next steps", or Japanese 「次のステップ」「お問い合わせ」「ご相談」), a closing layout is picked.
 
 ### Comparing two options `<!-- compare -->`
@@ -463,11 +526,12 @@ To show "where we are" in a process band, write that step's separator as `<!-- s
 ### Build
 ```
 
-- Only `step` accepts the `*` (not `card` / `kpi`).
+- The same `*` sets off the option you recommend or the card to look at first (`<!-- compare * -->` / `<!-- card * -->`). That one gets a frame. On a template with no layout for comparisons, the heading bands of the other options also turn pale.
+- `step`, `card` and `compare` accept the `*` (not `kpi` and others).
 
 ### Placing a figure in a region
 
-Each region can hold a **figure** instead of body text. Writing a ` ```diagram ` or ` ```mermaid ` fence inside a region turns that region into a figure, which sits side by side with the other columns.
+A region can also hold a **figure, table or image**. Write a ` ```diagram ` or ` ```mermaid ` fence, a table or an image line inside the region, and it is placed there, side by side with the other regions. A heading and text can go with it: the text is placed above, the figure below. `<!-- before -->` / `<!-- after -->` and `<!-- card -->` work the same way. Keep to one figure or table per region.
 
 ````markdown
 # 構成と指標
@@ -513,7 +577,7 @@ nodes:
 
 - Two diagrams without body text use the template's **two-chart layout** (e.g. `Chart.2Chart.Equal`, which all six built-in templates have). Without one, they go into a 2-column layout.
 - Mixed kinds, such as a table and a diagram, and two tables also go into two columns. Body text takes the leftmost region and the visuals follow (text plus two diagrams makes three columns).
-- When the template has too few regions, the visuals that do not fit are not drawn (they stay in the Markdown), and `get_deck_issues` reports the info `figure-dropped`. Split the slide or choose a layout with more regions.
+- When the template has too few regions, the body area is divided to hold up to four visuals. Any that still do not fit are not drawn (they stay in the Markdown), and the review shows the warning `figure-dropped`. Split the slide or choose a layout with more regions.
 - To set the order yourself or alternate text and visuals, use `<!-- col -->` (see "Placing a figure in a region" above).
 - Reorder, delete, and edit the second and later diagrams under "Visuals (in order)" in the slide editor. Dragging in the preview (diagram nodes, image position) works only for the first of each kind for now.
 
@@ -521,7 +585,7 @@ nodes:
 
 ## Arranging body text and a figure `<!-- arrange: stack -->` / `<!-- arrange: fill -->`
 
-A slide with body text and one figure (a table, diagram, Mermaid chart or image) is placed side by side on a 2-column layout by default. Put a marker on any line of the slide (outside a code fence) to arrange both inside the single body region of a 1-body layout instead.
+A slide with body text and one figure (a table, diagram, Mermaid chart or image) is placed side by side on a 2-column layout by default. A box-and-line diagram goes below the text on its own when that makes the diagram or its text at least 1.3 times larger, also with company templates. With a lot of text, the ways to divide the page are compared (see [When the body overflows](#when-the-body-overflows)). Put a marker on any line of the slide (outside a code fence) to arrange both inside the single body region of a 1-body layout instead.
 
 - `<!-- arrange: stack -->`: the text on top, at the height it needs, and the figure below it. A table takes only the height its rows need.
 - `<!-- arrange: fill -->`: the text is the main content and the figure goes where the most space is left: below short text, or beside a narrowed text column when the text is long (a wide table tends to go below, a tall diagram beside).
@@ -593,10 +657,10 @@ Things to remember:
 - Only the marker is invisible; the note body is ordinary Markdown paragraphs, so the source stays naturally readable on GitHub and other Markdown viewers.
 - PPTX export produces PowerPoint's **native speaker notes** (the notes pane).
 - In HTML export the notes are hidden by default; press **`n`** to toggle the notes panel ([Editing & Export](/en/guide/editing-and-export)).
-- When automatic overflow splitting occurs, the notes stay on the **first slide only** (they are not duplicated).
+- When an AI divides an overflowing slide with `split_overflowing_slides`, the notes stay on the **first slide only** (they are not duplicated).
 - A payload form like `<!-- note: memo -->` does **not** become notes (it stays a discarded comment, as before). Write the note body on the lines after the marker.
 
-This suits the briefing style of "sparse slides, rich notes": move narration that would overflow the body budget into the notes instead.
+Let each slide state one claim together with what supports it, and keep what you say aloud in the notes: move narration that would overflow the body budget into the notes instead.
 
 ---
 
@@ -690,8 +754,40 @@ This notation suits asking an AI app ("make these three points into cards with i
 | Text | `h1`–`h3` and `p`; style part of a line with `<strong>`, `<em>` or `<span style="color:…">` |
 | Icons | `<icon name="…"/>` (a selection of [lucide](https://lucide.dev/icons/) icons) |
 | Images | `<img src="data:image/png;base64,…">` (data URIs only; `border-radius:50%` crops to a circle) |
-| Shapes | `<svg>` with rectangles, circles, lines, polygons and paths |
+| Shapes | `<svg>` with rectangles, circles, lines, polygons, paths and `<text>`; see-through fills, dashed lines and arrows too (see "Draw your own figure" below) |
 | Diagrams and charts | The same YAML as ` ```diagram `, between `<diagram>` and `</diagram>` |
+
+Column widths may be `repeat(3, 1fr)`, `1fr 2fr`, or px mixed with fr (`170px 1fr 1fr 90px`). A box with a `height` (a number circle, say) is not stretched in a row.
+
+When the content does not fit, text and gaps get smaller together (text down to 11pt), and a chart keeps its height first. When the text in a figure would fall under 10pt, the columns and the text around it give way first. If it still does not fit, the review says so.
+
+A `display:flex` row right under a bar chart, with one column per bar, has each text under its bar.
+
+### Draw your own figure
+
+Figures that ` ```diagram ` does not have, such as a cycle, a hub with spokes, a funnel, overlapping circles or callouts, can be drawn with standard SVG inside a layout block. In PowerPoint, every shape and every text stays editable.
+
+````markdown
+```layout
+<svg viewBox="0 0 1000 420">
+  <circle cx="400" cy="210" r="190" fill="var(--accent1)" fill-opacity="0.35"/>
+  <circle cx="620" cy="210" r="190" fill="var(--accent2)" fill-opacity="0.35"/>
+  <text x="310" y="200" text-anchor="middle" font-size="22">Station only<tspan x="310" dy="40" font-size="32" font-weight="bold">3,100</tspan></text>
+  <text x="510" y="200" text-anchor="middle" font-size="22">Both<tspan x="510" dy="40" font-size="32" font-weight="bold">840</tspan></text>
+  <text x="710" y="200" text-anchor="middle" font-size="22">Park only<tspan x="710" dy="40" font-size="32" font-weight="bold">1,900</tspan></text>
+</svg>
+```
+````
+
+| Write | Meaning |
+|---|---|
+| `<text x="…" y="…">` | Text. `text-anchor` aligns it left, centre or right; `dominant-baseline="middle"` centres it on `y`. `font-size` is in viewBox units |
+| `<tspan x="…" dy="1.3em">` | The next line (text does not wrap by itself) |
+| `fill-opacity="0.35"` | See-through fill |
+| `stroke-dasharray="6 4"` | Dashed line (the nearest of PowerPoint's dash styles) |
+| `marker-end="arrow"` | Arrow at the end of a line; `marker-start` for the start, `dot` for a dot |
+
+Text without a `fill` takes a colour that reads on the shape under it. Text that is too small, sticks out or overlaps is listed in the slide's issues. Texts, colours, lines and positions can also be edited in the slide form.
 
 ### Number cards and charts on one slide
 
@@ -730,13 +826,21 @@ Two ` ```diagram ` fences beside a block of cards each take a column of their ow
 
 - **Only the template's theme colors work** (`var(--accent1)`–`var(--accent6)`, `var(--tx1)`, `var(--bg1)` and so on), so they follow a color change in PowerPoint. Colors such as `#ff0000` are not accepted.
 - `px` lengths are measured on a 1280×720 slide.
-- Tags and styles outside the subset are ignored and reported as `layout-block-unsupported`. Overflow, text that is too small, hard-to-read colors, and a number or word broken across lines are reported as `layout-block-fit`.
+- Tags and styles outside the subset are ignored and reported as `layout-block-unsupported`. Overflow, text that is too small, hard-to-read colors, and a number or word broken across lines are reported as `layout-block-fit`. Text that reads but is rather small or pale is only a suggestion (`layout-block-tight`).
 
 ---
 
 ## When the body overflows
 
-When the body doesn't fit on a slide, the engine splits the content across multiple slides. It will not shrink the body font to cram everything onto one slide. The fit estimate follows PowerPoint's indents and paragraph spacing. Long bullet lists can be made more readable by summarizing the content or organizing it into a GFM table. The built-in AI can help with summarizing, too ([AI Setup](/en/guide/ai-setup)).
+When the body does not fit its box, SlideCraft first looks for **a readable arrangement on one page**.
+
+1. Text with sub-headings (`###`) is set in columns, one per heading (or in rows where the page is narrow). Lines stay within about 40 full-width characters, so they are easier to read.
+2. On a page with figures or tables, the ways to divide the area (side by side, below, stacked) are compared, and the one where the charts, tables, figure text and body read best is used. A page with 5 to 8 elements (conclusion, figure, table, numbers, reading, note, source) stays on one slide.
+3. Only if it still does not fit, the body text takes **the template's own next size** (the size of its nested bullets; at least 12pt and two thirds of the original). Pages that fit as they are keep their text size.
+
+If even that is not enough, the page keeps that smallest size and the review reports that the body overflows (an AI app gets the same warning). **SlideCraft never splits one page of your Markdown into several slides on its own.**
+
+The fit estimate follows PowerPoint's indents and paragraph spacing. Long bullet lists can be made more readable by summarizing the content or organizing it into a GFM table. The built-in AI can help with summarizing, too ([AI Setup](/en/guide/ai-setup)).
 
 Titles work differently: a title that does not fit is shrunk by up to 30%, and if it still overflows you get a `title-overflow` warning.
 

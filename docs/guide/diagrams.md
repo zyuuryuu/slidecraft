@@ -48,6 +48,12 @@ DiagramSpec には 2 系統があります。
 `nodes` は常に必須フィールドです。チャート系でノードを使わない場合は明示的に `nodes: []` と書いてください。
 :::
 
+::: tip 図の題名と、描かれない文字
+図に `title` を書くと、**1 枚に図や表などを 2 つ以上並べたとき**に、その図の上に小さな見出しとして出ます（「2024年度」「2025年度」の円グラフを並べるときなど）。図が 1 つだけのときは描かないので、スライドの題名に書いてください（円グラフと `xychart` / `scatter` / `radar` は 1 つでも描きます）。
+
+円グラフの `groups` のように、その種類の図が使わない項目に書いた文字は描かれません。レビューの `figure-text-lost` が、どの文字かを知らせます。
+:::
+
 以下、13 種すべての最小例です。そのままフェンスに貼れば描画されます。
 
 ### flowchart — フローチャート
@@ -64,6 +70,21 @@ nodes:
 edges:
   - { from: a, to: b }
   - { from: b, to: c, label: OK }
+```
+
+箱には `sublabel` で短い補足を足せます（「−12%」のような数字は名前より大きく描きます）。担当ごとの帯に分けるには `lanes` を、いくつかの箱を枠で囲むには `groups` を使います。`groups` に `parent` を書くと、枠の中に枠を置けます。
+
+```diagram
+type: flowchart
+direction: LR
+lanes:
+  - { id: sales, label: 営業 }
+  - { id: acc, label: 経理 }
+nodes:
+  - { id: r, label: 請求書を受け取る, lane: sales }
+  - { id: c, label: 照合する, sublabel: 2営業日, lane: acc }
+edges:
+  - { from: r, to: c }
 ```
 
 ### network — ネットワーク図
@@ -123,12 +144,12 @@ fragments:
 
 ### timeline — タイムライン
 
-`nodes` を時系列順に並べます。連続する期を `group:` でまとめるとフェーズ帯になります。エッジは不要です。
+`nodes` を時系列順に並べます。期の下のカードには、出来事を `attributes`（1 件につき 1 枚）で、説明を 1 つだけ書くなら `sublabel` で書きます。連続する期を `group:` でまとめるとフェーズ帯になります。エッジは不要です。名前がどれも日付（「2012年 創業」「2020年4月 開始」など）で始まるときは、間隔が年月の差に合います。等間隔になるのは、日付のない名前があるときと、近い年どうしの文字が入らないときです。
 
 ```diagram
 type: timeline
 nodes:
-  - { id: p1, label: 2023 企画, group: Phase 1 }
+  - { id: p1, label: 2023 企画, attributes: [市場調査, 予算の承認], group: Phase 1 }
   - { id: p2, label: 2024 開発, group: Phase 1 }
   - { id: p3, label: 2025 公開, group: Phase 2 }
 ```
@@ -153,13 +174,47 @@ quadrant:
     - { label: 施策A, x: 0.2, y: 0.8 }
 ```
 
+**費用などを円の大きさで見せる 2×2** — 点に `size` を書くと、点が円になり（面積が `size` に比例）、図が枠いっぱいの横長になります。短い番号は円の中に、入らない名前は円の横に書きます。
+
+```diagram
+type: quadrant
+nodes: []
+quadrant:
+  xLow: 始めにくい
+  xHigh: 始めやすい
+  yLow: 効果が小さい
+  yHigh: 効果が大きい
+  q1: すぐに始める
+  q2: 計画する
+  q3: 見送る
+  q4: 空いた時間で
+  sizeLabel: 費用（万円）
+  highlight: [すぐに始める]
+  colors:
+    - { name: すぐに始める, color: accent1 }
+    - { name: 計画する, color: accent2 }
+  points:
+    - { label: "1", x: 0.86, y: 0.84, size: 300 }
+    - { label: "2", x: 0.7, y: 0.65, size: 200 }
+    - { label: "3", x: 0.22, y: 0.8, size: 3200 }
+    - { label: "4", x: 0.68, y: 0.3, size: 80 }
+    - { label: "5", x: 0.2, y: 0.25, size: 900 }
+```
+
+- `sizeLabel` は円の大きさの意味で、図の下に「円の大きさ：費用（万円）」と出ます。
+- `highlight` に領域の名前を書くと、その領域を薄く塗り、ほかの円を薄くします。点の名前も書けます。
+- `colors` は、領域か点の名前ごとの色です（`accent1`〜`accent6` か `"#RRGGBB"`）。色を書いた領域の円は、`highlight` の外でも薄くなりません。
+- 点の名前は、その点の領域の中に書きます。長い名前は 2〜3 行にします。
+- 円の大きさの差がとても大きいとき、いちばん小さい円は見える大きさ（直径 11pt ほど）で描きます。そのときは図の下に「（小さい円は実際より大きく表示）」と出ます。
+- 円が図の外に出る位置の点は、円が収まる所まで内側に寄せて描きます。
+- `highlight` と `colors` は、`size` の無い図でも使えます。
+
 ### pie — 円グラフ・ドーナツ
 
 各ノードに正の数値 `value` を持たせます。値の比率で扇形が描かれます。
 
 ```diagram
 type: pie
-title: 構成比
 nodes:
   - { id: a, label: 国内, value: 60 }
   - { id: b, label: 海外, value: 40 }
@@ -191,6 +246,28 @@ gantt:
     - { name: 要件定義, section: 設計, start: 0,  end: 10, status: done }
     - { name: 実装,     section: 開発, start: 10, end: 30, status: active }
 ```
+
+**報告書の計画の図（`style: roadmap`）** — 作業名を棒の中に書き、`section` を左の見出しに、年と半期・四半期・月を上の見出しにします。同じ `section` の重ならない作業は 1 行にまとまるので、何年もの計画でも文字が大きく出ます。節目（`milestone`）からは縦の点線が上へ伸びます。
+
+```diagram
+type: gantt
+nodes: []
+gantt:
+  startDate: "2027-04-01"
+  style: roadmap
+  yearStart: 4
+  tasks:
+    - { name: Webに一本化, section: 受注, start: 0, end: 255 }
+    - { name: 番号を統一, section: 受注, start: 273, end: 547 }
+    - { name: 検品を2か所に, section: 工場, start: 182, end: 547 }
+    - { name: 投資の判断, section: 節目, start: 365, end: 365, status: milestone }
+```
+
+- `yearStart` は年の始まりの月です。`4` なら「2027年度」、書かなければ 1 月始まりの「2027年」になります。
+- `phases` を書くと、年度の見出しのすぐ下に段階の帯が出ます。`start` と `end` は作業と同じ日数で、年度の列と左右がそろいます。例：`phases: [{ name: 土台を整える, note: 1つの画面で注文, start: 0, end: 366 }]`
+- `colors` で、作業か `section` の名前ごとに棒の色を決められます。段階の名前も使えます。例：`colors: [{ name: 工場, color: accent2 }]`。凡例は付かないので、まとまりの見出しで分からない色の意味は、図の近くに文で書いてください
+- 棒に入らない名前は 2 行にし、それでも入らなければ棒の横に出します。色の凡例は、状態が 2 種類以上あるときだけ出ます。
+- スライドのフォームでも、「作業名を棒の中に書く」で切り替えられます。
 
 ### journey — カスタマージャーニー
 
@@ -224,6 +301,7 @@ xychart:
 
 - 負の値の棒は、0 の線から下へ描きます。縦軸の範囲は値に合わせて自動で決まります。自分で決めるときは `ymin`／`ymax` を書きます。書いた範囲の外の値は端で切れて描かれ、レビューの `chart-value-outside-axis` で知らせます。
 - 年などの数字は、引用符なしの `categories: [2023, 2024]` でも項目名になります。
+- 数字にカンマは付けません（`1,200` ではなく `1200`）。カンマを含む項目名は `"1,000万円未満"` のように引用符で囲みます。`values` と `categories` の数が合わないと、レビューの `chart-data-mismatch` で知らせます。余った値は描きません。
 
 #### 積み上げ・横棒・増減の内訳
 
@@ -250,7 +328,7 @@ xychart:
     - { kind: bar, name: 海外, values: [31, 42, 56] }
 ```
 
-増減の内訳は、棒の系列を 1 つだけ書きます。合計の棒は `totals` に名前を挙げ、間の棒は増えた分を正、減った分を負の数で書きます。
+増減の内訳は、棒の系列を 1 つだけ書きます。合計の棒は `totals` に名前を挙げ、間の棒は増えた分を正、減った分を負の数で書きます。増えた分は緑、減った分は赤、合計はテンプレートの色になります。
 
 ```diagram
 type: xychart
@@ -265,7 +343,52 @@ xychart:
     - { kind: bar, name: 営業利益, values: [50, 18, 9, -7, -5, 65] }
 ```
 
-効かない指定や合わない数字は、レビューの `chart-setting` で知らせます。たとえば、折れ線があるのに `horizontal` を書いたとき、合計の棒が増減の和と違うとき、`highlight` の名前が見つからないときです。
+#### 2 つの目盛り・目標・伸び率・注釈
+
+報告書のグラフでよく使う書き込みは、次の項目で足します。どれも省略でき、組み合わせて使えます。
+
+| 項目 | 書き方 | 意味 |
+| --- | --- | --- |
+| `axis: right`（系列に書く） | `{ kind: line, axis: right, … }` と `ylabel2: 利益率（%）` | 単位の違う折れ線を、右の目盛りで読む。範囲は自動で決まり、`ymin2`・`ymax2` でも書ける |
+| `legend: end` | | 折れ線の名前と最後の値を、凡例ではなく線の右端に書く |
+| `lines` | `[{ value: 120, label: 目標 }]` | 目標や平均の高さに、横の点線を引く |
+| `kind: target`（系列の種類） | `{ kind: target, name: 目標, values: [90, 85, 80] }` | 項目ごとの目標を、棒の上に短い印で示す |
+| `growth` | `{}` か `{ from: 2022, to: 2026, label: 年平均 +15% }` | 最初の項目から最後の項目へ矢印を引き、伸び率を書く。言葉は `label` で変えられる |
+| `notes` | `[{ at: 4月, text: 4月に値上げ }]` | 項目の値を指す短い注釈。`series` で系列も選べる |
+| `table` | `[{ name: 伸び, values: ["+31%", "+4%"] }]` | 棒と同じ位置に、数字や文を並べる。横棒は右に列、縦棒は項目名の下に行。値は項目と同じ順に書く。`labels: true` のときは値の軸の数字を省く。`highlight` の項目は、棒から並びまで帯と太字で目立つ |
+| `groups` | `[{ from: 値上げ, to: 新規店, label: 売上で +7 }]` | いくつかの棒を線でくくり、短い言葉を付ける |
+| `colors` | `[{ name: 関西, color: accent2 }]` | 系列や項目（棒の系列が 1 つのとき）の色を決める。`accent1` から `accent6` か `"#RRGGBB"`。`accent2` は layout ブロックの `var(--accent2)` と同じ色なので、周りの文や別のページと色をそろえられる（テンプレートが同じ色を 2 度使っているときは、見分けられる濃さの違う色になり、同じ layout ブロックの文も同じ色になる）。円グラフ（`pie`）と散布図（`scatter`、系列の名前だけ）にも書ける |
+| `style: range` | 棒の系列を 2 つ（低い値・高い値） | 価格帯や期間のように、0 から始まらない範囲の棒を描く |
+
+```diagram
+type: xychart
+nodes: []
+xychart:
+  labels: true
+  ylabel: 売上（億円）
+  ylabel2: 利益率（%）
+  categories: [2022, 2023, 2024, 2025, 2026]
+  series:
+    - { kind: bar, name: 売上, values: [82, 95, 110, 126, 144] }
+    - { kind: line, axis: right, name: 利益率, values: [4.1, 4.8, 6.2, 7.5, 8.9] }
+```
+
+```diagram
+type: xychart
+nodes: []
+xychart:
+  labels: true
+  highlight: [2026]
+  growth: { label: 年平均 +15% }
+  lines: [{ value: 120, label: 目標 }]
+  categories: [2022, 2023, 2024, 2025, 2026]
+  series:
+    - { kind: bar, name: 売上, values: [82, 95, 110, 126, 144] }
+```
+
+棒と折れ線の数字がぶつかるときは、棒の中や線の下へ自動でよけます。
+
+効かない指定や合わない数字は、レビューの `chart-setting` で知らせます。無い設定名（`stacked: true` など。正しくは `style: stacked`）も同じです。たとえば、折れ線があるのに `horizontal` を書いたとき、合計の棒が増減の和と違うとき、`highlight` の名前が見つからないときです。
 
 ### scatter — 散布図・バブルチャート
 
@@ -312,6 +435,8 @@ PowerPoint 上で「データの編集」から数値や色を直せます。た
 図形描画のままなので、PowerPoint 上の見た目とは**近似**です（ネイティブグラフは PowerPoint が描きます）。
 それ以外の図は従来どおり図形で出ます。0 を下回る `waterfall` と、折れ線を混ぜた `percent` も図形で出ます。
 積み上げの合計と `waterfall` の値は、データの表の「合計」「値」の列に入っています。元の数値を直したら、この列も直してください。
+`style: range` の表は「低い値」と「幅」（高い値との差）の 2 列です。目標の点線・伸び率の矢印・注釈は、グラフの中の図形として入ります。グラフと一緒に
+動きますが、数字を直しても位置と言葉は変わりません。グラフをクリックしてから図形を選ぶと、動かしたり書き直したりできます。
 :::
 
 ### kpi — KPI カード
@@ -363,6 +488,19 @@ stateDiagram-v2
   [*] --> Idle
   Idle --> Running: start
   Running --> [*]: stop
+```
+
+`state 名前 { … }` と書くと、中の状態を枠で囲みます。枠は何段でも重ねられ、枠そのものへの矢印も引けます。`direction LR` を先頭の近くに書くと、左から右へ並びます。
+
+```mermaid
+stateDiagram-v2
+  [*] --> Active
+  state Active {
+    [*] --> Idle
+    Idle --> Running: start
+    Running --> Idle: stop
+  }
+  Active --> [*]
 ```
 
 ### ER — ER 図

@@ -40,16 +40,25 @@ const text = (zip: JSZip, f: string) => zip.file(f)!.async("string");
 // 94A3B8 → 808080. slide4 (flowchart): those lines, the boxes 1E2761 → 4F81BD (accent1) and their text FFFFFF → 000000.
 // #960 re-pinned slide1-3.xml (charts): the series colours come from the template (accent1.. = 4F81BD, C0504D, 9BBB59)
 // and the pie's % labels take the ink that reads on them; with srgbClr values masked, nothing else moved.
+// #1097 re-pinned slide1-4.xml: the charts' texts are a third larger (9 → 12pt) and their plots leave room for it; the
+// flowchart's labels rise from 11pt to the size their boxes hold, and its straight lines have a side of exactly 0 EMU.
+// slide1-4.xml re-pinned: PptxGenJS's charset / pitchFamily on the typefaces are gone (withoutCharset); nothing else moved.
+// #1133 re-pinned slide2.xml: the xychart's xlabel (「四半期」) is drawn, and the plot is one text row lower for it. Without
+// that word in the deck, the slide hashes to the previous value.
+// #1088 re-pinned slide1-4: the page number box is written; nothing else moved.
+// #1120 re-pinned slide1-4: name / descr of the figures and lang / altLang of Japanese runs; nothing else moved.
+// Re-pinned slide2 (review in PowerPoint 2021): a wider line in the page's colour under the line that runs over bars; nothing else moved.
+// Re-pinned slide1: a lone pie's title (「市場シェア」) is written over it, and the pie is that much smaller; same shapes, texts and sizes otherwise.
 const DEFAULT_GOLDEN: Record<string, string> = {
   "[Content_Types].xml": "dfacf6b5137abeab2d9fbb6a8de0f0a1f41f175e38850fa368c76c28d6af571a",
   "ppt/slides/_rels/slide1.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide2.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide3.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide4.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
-  "ppt/slides/slide1.xml": "ac6403e5858fe38062a589f040d4343565e24e7acdd0b2d201635c5b5a396863",
-  "ppt/slides/slide2.xml": "3ba0e7e2454d025c3cb0bca999de65416ffe81c81bfb50d2cde48f0de8470eb1",
-  "ppt/slides/slide3.xml": "37cedf5e0dfbec2ea20cd3aa4cc55908ea0e5ade770bb758e176bafd58670001",
-  "ppt/slides/slide4.xml": "ff34994ed78efcff0f945122d05b2629816c13afa933591bd78380c1c90729bd",
+  "ppt/slides/slide1.xml": "381a1ed841b7f1c2f09c08d1539ef5a73ae019d716cd839b8df76b289541e890",
+  "ppt/slides/slide2.xml": "60dcfa50c32536685553bfdbfb2020f5b8e8be0658de4b5f216394f89695d21a",
+  "ppt/slides/slide3.xml": "ac7b1ea01a0c104d3b9483c8268f7fdb9995c3350c44265c046393fefb362ecc",
+  "ppt/slides/slide4.xml": "1a0ba84ededd0fbae9c9f2cbfa098a97c6d1f2237a6bd72d74b0390e86e5e453",
 };
 
 // native chart XML golden (pie / combo bar+line / radar) — pinned after a by-hand read of the XML and a
@@ -61,10 +70,16 @@ const DEFAULT_GOLDEN: Record<string, string> = {
 // <c:invertIfNegative> gone from line / radar series, <c:marker> moved before <c:dLbls>. chart1 (pie) did not move.
 // #945 re-pinned chart2 and chart3: the grid lines' colour, 94A3B8 → 808080; nothing else moved.
 // #960 re-pinned chart1-3: the same series colours and pie label ink as the shapes; nothing else moved.
+// #1097 re-pinned chart1-3: every text size is the shapes chart's, and <c:chartSpace> gained the default <c:txPr>;
+// chart1 (pie): the label a new slice takes is no longer 18pt black Arial.
+// Re-pinned chart1-3 with pptx-native-office.ts (what Office ignores, office-rules.test.ts): Japanese typefaces beside the
+// Latin ones, no rounded frame, the group's dLbls reduced to its show flags, and the pie labels' number format / separator.
+// Re-pinned chart1 and chart2 (review in PowerPoint 2021): the pie's values add up to 100, so only the % is written; the line
+// over bars has a glow and marker edges in the page's colour, and lost PptxGenJS's unused black Arial label settings.
 const NATIVE_CHART_GOLDEN: Record<string, string> = {
-  "ppt/charts/chart1.xml": "1e0bed7b7e469151cd0f387be0966a336f4102b89864e210e59715de5321ffcf",
-  "ppt/charts/chart2.xml": "41bcb406b79f5d9f8a359058ffe20bc511d2f0b65606f2ae8912f9fedf5f8c73",
-  "ppt/charts/chart3.xml": "dc7d030760fe9281d4677d3491cc3eb4ceb6550752aae6dabc386015635672cf",
+  "ppt/charts/chart1.xml": "228932904f0b7aa1bee4d5816a7779dd031fdcfaa65810c93d8198ede186d0d2",
+  "ppt/charts/chart2.xml": "fe990f3810b49069a85834cc219ad27c458d6a62bb250409273531e87af59a71",
+  "ppt/charts/chart3.xml": "13719163247db4ead2f994084c08a6f8e6dd3fbf769323ac4342eb23fbab49c9",
 };
 
 let tpl: TemplateData;

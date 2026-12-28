@@ -11,6 +11,9 @@ import { buildFieldMap, applyFieldEdit, type FieldSlot } from "../../engine/plac
 import { arrangedLayout } from "../../engine/body-arrange-layout";
 import { visualOccupancy } from "../../engine/visual-placement";
 import { groupEditorPlan, slideBindingPlan } from "../../engine/group-binding";
+import { columnsAsGroups } from "../../engine/col-groups";
+import { drawnSlide } from "../../engine/group-draw";
+import { writtenLayout } from "../../engine/body-sections";
 import { paragraphsToText, textToParagraphs } from "../../engine/field-text";
 import { slideNotations, textNotation } from "../../engine/slide-notations";
 import { FIELD_ROWS, fieldRowName, fieldSlotOf, isFieldIdx } from "../../engine/field-rows";
@@ -30,7 +33,7 @@ const isItemIdx = (idx: string) => /^[1-9]$/.test(idx);
 /** The contents this layout draws nowhere: no box, and no fixed fallback place either (field-rescue). */
 function notDrawnIdxs(slide: SlideIR, layout: LayoutInfo | undefined): Set<string> {
   if (!layout) return new Set();
-  const plan = slideBindingPlan(slide, layout);
+  const plan = slideBindingPlan(drawnSlide(slide, layout), layout);
   const rescued = new Set(plan.rescued?.map((r) => r.content.idx));
   return new Set(plan.unbound.map((u) => u.idx).filter((idx) => !rescued.has(idx)));
 }
@@ -39,12 +42,19 @@ function notDrawnIdxs(slide: SlideIR, layout: LayoutInfo | undefined): Set<strin
  *  is; a slide of visuals only makes room for its takeaway once it has one, so the probe is arranged again.) */
 function rowIsDrawn(slide: SlideIR, layout: LayoutInfo | undefined, idx: string): boolean {
   const probe: SlideIR = { ...slide, placeholders: [...slide.placeholders, { idx, paragraphs: [{ segments: [{ text: "x" }] }] }] };
-  return !notDrawnIdxs(probe, arrangedLayout(probe, layout)).has(idx);
+  return !notDrawnIdxs(probe, arrangedLayout(drawnSlide(probe, layout), layout)).has(idx);
 }
 
 interface TextField { phIdx?: string; contentIdx: string; name: FieldName; filled: boolean }
 
-export default function TextFields({ slide, layout, onChange, onEditMarkdown }: SectionProps) {
+/** `<!-- col -->` columns drawn as the layout's items (#1267) get the items' fields; the slide itself stays plain columns. */
+export default function TextFields({ slide: stored, layout, onChange: onStored, onEditMarkdown }: SectionProps) {
+  const slide = columnsAsGroups(stored, layout);
+  const onChange = (updated: SlideIR) => {
+    const next = { ...updated };
+    if (!stored.groupKind) delete next.groupKind;
+    onStored(next);
+  };
   const { t } = useTranslation();
   // Optional fields the user opened or typed in stay, even while empty.
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
@@ -68,7 +78,7 @@ export default function TextFields({ slide, layout, onChange, onEditMarkdown }: 
   const grouped = isGroupedSlide(slide);
   const groupPlan = layout ? groupEditorPlan(slide, layout) : null;
   const map: FieldSlot[] = (layout
-    ? buildFieldMap(slide, groupPlan?.metaPhs ?? layout.placeholders)
+    ? buildFieldMap(slide, groupPlan?.metaPhs ?? writtenLayout(slide, layout).placeholders)
     : slide.placeholders.map((p) => ({ phIdx: p.idx, contentIdx: p.idx }))
   ).filter((f) => !(grouped && isItemIdx(f.contentIdx)));
 
@@ -136,7 +146,7 @@ export default function TextFields({ slide, layout, onChange, onEditMarkdown }: 
   return (
     <>
       {shown.filter(isHead).map(row)}
-      {grouped && <GroupItems slide={slide} onChange={onChange} notDrawn={notDrawn} />}
+      {grouped && <GroupItems slide={slide} onChange={onChange} notDrawn={notDrawn} {...(!stored.groupKind ? { plainColumns: groupPlan?.columns } : {})} />}
       {shown.filter((f) => !isHead(f)).map(row)}
       {uses.filter((u) => covered.has(u.idx)).map((u) => (
         <GuideRow key={`covered-${u.idx}`} use={u} label={t("slideForm.text.noField")} detail={coveredText(u.idx)} onEditMarkdown={onEditMarkdown} />

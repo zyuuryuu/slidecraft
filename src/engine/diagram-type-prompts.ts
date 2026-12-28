@@ -33,18 +33,24 @@ export const DIAGRAM_TYPES: Record<DiagramType, DiagramTypeInfo> = {
     label: "フローチャート",
     hint: "process / flow / decision logic — boxes & arrows",
     shape: `Use "nodes" (id, label, shape ∈ rect|rounded_rect|diamond|circle|oval|hexagon|stadium|subroutine|parallelogram|cylinder, optional class/group) and "edges" (from, to, optional label, optional "style":{"dash":true}). "classDefs" + "groups" are optional.
+Optional on a node: "sublabel" = one short extra line in the box (a note, or a number such as "−12%", which is drawn large).
+Who does what (swimlanes): "lanes":[{"id":"...","label":"..."}] and "lane":"<lane id>" on EVERY node. Use lanes or groups, not both.
+Frames around boxes: "groups":[{"id":"...","label":"..."}] and "group":"<group id>" on the nodes; a frame inside a frame has "parent":"<outer group id>".
+Two boxes that exchange things: one edge each way, each with its own label.
+Example with lanes: {"type":"flowchart","direction":"LR","lanes":[{"id":"sales","label":"営業"},{"id":"acc","label":"経理"}],"nodes":[{"id":"r","label":"請求書を受け取る","lane":"sales"},{"id":"c","label":"照合する","sublabel":"2営業日","lane":"acc"}],"edges":[{"from":"r","to":"c"}]}
 Example: {"type":"flowchart","direction":"LR","nodes":[{"id":"a","label":"開始","shape":"rounded_rect"},{"id":"b","label":"判定","shape":"diamond"},{"id":"c","label":"完了"}],"edges":[{"from":"a","to":"b"},{"from":"b","to":"c","label":"OK"}]}`,
   },
   network: {
     label: "ネットワーク図",
     hint: "systems / infrastructure / architecture — nodes with icons",
-    shape: `Like flowchart, but give EACH node an "icon" from the icon list above (server, database, cloud, …). Group related nodes with "groups".
+    shape: `Like flowchart, but give EACH node an "icon" from the icon list above (server, database, cloud, …). Group related nodes with "groups":[{"id":"...","label":"..."}] and "group":"<group id>" on the nodes; "parent":"<outer group id>" puts a group inside another.
+Example with nested groups: {"type":"network","direction":"LR","groups":[{"id":"hq","label":"本社"},{"id":"app","label":"業務","parent":"hq"},{"id":"rec","label":"記録","parent":"hq"}],"nodes":[{"id":"shop","label":"店舗","icon":"client"},{"id":"api","label":"受付","icon":"server","group":"app"},{"id":"db","label":"台帳","icon":"database","group":"rec"}],"edges":[{"from":"shop","to":"api"},{"from":"api","to":"db"}]}
 Example: {"type":"network","nodes":[{"id":"web","label":"Web","icon":"server"},{"id":"db","label":"DB","icon":"database"}],"edges":[{"from":"web","to":"db"}]}`,
   },
   orgchart: {
     label: "組織図",
     hint: "hierarchy / reporting lines / breakdown",
-    shape: `Use "direction":"TB" and "nodes" + "edges" where each edge is a parent→child reporting line.
+    shape: `Use "direction":"TB" and "nodes" + "edges" where each edge is a parent→child reporting line. "sublabel" adds a line to a box: a person's title, or the number of a breakdown tree ("−12%", drawn larger than the name; "direction":"LR" suits such a tree).
 Example: {"type":"orgchart","direction":"TB","nodes":[{"id":"ceo","label":"CEO"},{"id":"cto","label":"CTO"},{"id":"cfo","label":"CFO"}],"edges":[{"from":"ceo","to":"cto"},{"from":"ceo","to":"cfo"}]}`,
   },
   sequence: {
@@ -55,14 +61,15 @@ Example: {"type":"sequence","nodes":[{"id":"u","label":"User"},{"id":"s","label"
   },
   timeline: {
     label: "タイムライン",
-    hint: "history / roadmap / chronological periods",
-    shape: `"nodes" = periods in chronological order (id, label). Optionally group consecutive periods into a phase with "group":"<section name>". No edges needed.
-Example: {"type":"timeline","nodes":[{"id":"p1","label":"2023 企画","group":"Phase 1"},{"id":"p2","label":"2024 開発","group":"Phase 1"},{"id":"p3","label":"2025 公開","group":"Phase 2"}]}`,
+    hint: "history / chronological periods",
+    shape: `"nodes" = periods in chronological order (id, label). What happened in a period goes on cards below it: "attributes":["...","..."] (one card each), or "sublabel":"..." for a single description. Optionally group consecutive periods into a phase with "group":"<section name>". No edges needed.
+Example: {"type":"timeline","nodes":[{"id":"p1","label":"2023 企画","attributes":["市場調査","予算の承認"],"group":"Phase 1"},{"id":"p2","label":"2024 開発","group":"Phase 1"},{"id":"p3","label":"2025 公開","group":"Phase 2"}]}`,
   },
   quadrant: {
     label: "四象限マトリクス",
     hint: "2×2 positioning — e.g. impact vs effort, priority matrix",
-    shape: `Set "nodes":[] and a "quadrant" object: axis ends xLow/xHigh/yLow/yHigh, quadrant labels q1(top-right)/q2(top-left)/q3(bottom-left)/q4(bottom-right), and "points":[{"label":"...","x":0..1,"y":0..1}].
+    shape: `Set "nodes":[] and a "quadrant" object: axis ends xLow/xHigh/yLow/yHigh, quadrant labels q1(top-right)/q2(top-left)/q3(bottom-left)/q4(bottom-right), and "points":[{"label":"...","x":0..1,"y":0..1,"size":<optional: circle area, e.g. cost>}].
+Optional in "quadrant": "sizeLabel":"<what size means>", "highlight":["<quadrant or point name>"] (fills the quadrant, fades other points), "colors":[{"name":"<quadrant or point>","color":"accent2"}]. With sizes use short numbers as labels and list the names beside the figure.
 Example: {"type":"quadrant","nodes":[],"quadrant":{"xLow":"低コスト","xHigh":"高コスト","yLow":"低効果","yHigh":"高効果","q1":"最優先","q2":"要検討","q3":"見送り","q4":"次点","points":[{"label":"施策A","x":0.2,"y":0.8}]}}`,
   },
   pie: {
@@ -70,12 +77,13 @@ Example: {"type":"quadrant","nodes":[],"quadrant":{"xLow":"低コスト","xHigh"
     hint: "proportions / share of a whole",
     shape: `"nodes" = slices, each with a positive numeric "value": {"id":"...","label":"...","value":<number>}. No edges.
 Optional: "pie":{"style":"doughnut","center":"<text in the hole, e.g. the total>","highlight":["<slice label>"]} (highlight keeps those in colour, fades the rest).
-Example: {"type":"pie","title":"構成比","nodes":[{"id":"a","label":"国内","value":60},{"id":"b","label":"海外","value":40}]}`,
+Example: {"type":"pie","nodes":[{"id":"a","label":"国内","value":60},{"id":"b","label":"海外","value":40}]}`,
   },
   gantt: {
     label: "ガントチャート",
-    hint: "schedule / project plan with tasks over time",
+    hint: "schedule / project plan with tasks over time; roadmap over years",
     shape: `Set "nodes":[] and a "gantt" object: "startDate" and "tasks":[{"name":"...","section":"...","start":<dayOffset>,"end":<dayOffset>,"status":"done|active|crit|milestone"}] (start/end are day offsets from startDate).
+Optional in "gantt": "style":"roadmap" (a plan over months or years for a report: names inside the bars, tasks that do not overlap on one row, sections as row heads, years as the heading, a line at each milestone), "yearStart":4 (with roadmap: fiscal years from April), "phases":[{"name":"...","note":"...","start":<dayOffset>,"end":<dayOffset>}] (with roadmap: a band under the years), "colors":[{"name":"<task, section or phase>","color":"accent2"}] (with roadmap).
 Example: {"type":"gantt","nodes":[],"gantt":{"startDate":"2025-01-01","tasks":[{"name":"要件定義","section":"設計","start":0,"end":10,"status":"done"},{"name":"実装","section":"開発","start":10,"end":30,"status":"active"}]}}`,
   },
   journey: {
@@ -86,9 +94,11 @@ Example: {"type":"journey","nodes":[{"id":"s1","label":"検索","value":3,"group
   },
   xychart: {
     label: "折れ線 / 棒グラフ",
-    hint: "numeric series over categories (bar, line, area, stacked or waterfall chart)",
-    shape: `Set "nodes":[] and an "xychart" object: xlabel/ylabel, "categories":["..."], and "series":[{"kind":"bar|line|area","name":"...","values":[<number>,...]}] (one value per category).
+    hint: "numeric series over categories (bar, line, area, stacked, waterfall or range chart; two axes, targets, growth arrow, notes; table columns and brackets in line with the bars)",
+    shape: `Set "nodes":[] and an "xychart" object: xlabel/ylabel, "categories":["..."], and "series":[{"kind":"bar|line|area|target","name":"...","values":[<number>,...]}] (one value per category).
 Optional in "xychart": "style":"stacked|percent|waterfall" (parts of a whole | shares of 100% | steps between two totals: one bar series, signed steps, "totals":["<category that is a total>"]), "horizontal":true (ranking, long category names; bars only), "labels":true (write the values), "highlight":["<category or series name>"] (keep it in colour, fade the rest).
+What a finished report shows beside the data (optional in "xychart"): a second unit on the right axis: "axis":"right" on that line series and "ylabel2":"<its name>" (e.g. sales as bars, margin % as a line) | "legend":"end" (names at the line ends, for 2 or more lines) | "lines":[{"value":<number>,"label":"目標"}] (a level across the chart) | a series of "kind":"target" (one target per bar) | "growth":{} (arrow from the first to the last category with the change in %; "from"/"to"/"label" to choose) | "notes":[{"at":"<category>","text":"<why it moved, short>"}] | "style":"range" with two bar series, lowest and highest values (price or time ranges).
+Figures and words in line with the bars belong in the chart, not beside it (optional in "xychart"): "table":[{"name":"伸び","values":["+31%","+4%"]}] (one text per category; columns right of horizontal bars, rows under upright ones; short) | "groups":[{"from":"<category>","to":"<category>","label":"売上で +7"}] (a bracket over several bars) | "colors":[{"name":"<series or category>","color":"accent2"}] (accent1 to accent6; give one name one color on every slide, the same as var(--accent2) in the text around it).
 Example: {"type":"xychart","nodes":[],"xychart":{"xlabel":"四半期","ylabel":"売上","categories":["Q1","Q2","Q3","Q4"],"series":[{"kind":"bar","name":"2024","values":[10,14,13,18]}]}}`,
   },
   scatter: {
@@ -120,7 +130,7 @@ function baseDiagramPrompt(): string {
 ## Output
 Return a SINGLE JSON object — no prose, no code fence. Common fields:
 - "type": the diagram type (fixed below — do NOT change it)
-- "title": a short title (optional)
+- "title": a heading over this figure (optional). Set it when the slide holds two or more figures, to tell them apart; a lone figure's title is not drawn (except xychart / scatter / radar), so put it in the slide title instead
 - "direction": "TB" | "LR" | "BT" | "RL" (node-based diagrams; default "TB")
 - "nodes": REQUIRED array — use [] for pure chart types (gantt / xychart / radar / kpi / quadrant)
 - plus the type-specific field(s) shown for your type below.
@@ -135,6 +145,7 @@ ${iconCatalogPromptList()}
 
 ## Rules
 - Short lowercase ids; labels may contain \\n. Keep the diagram focused (typically 4-12 items).
+- Write numbers plainly: 1200, never 1,200 (the comma would split it in two). Put a name that contains a comma in quotes. One value per category / axis.
 - Write all text in the SAME language as the user's request.
 - Return ONLY the JSON object, no explanation.`;
 }

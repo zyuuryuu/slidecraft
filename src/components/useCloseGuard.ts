@@ -13,6 +13,8 @@ import i18n from "../i18n";
 import { runningInTauri } from "../ipc/commands";
 import { bringToFront, quitCancelled } from "../ipc/app-quit";
 import { isUnsaved } from "./unsaved";
+import { forgetCopies } from "./useRecovery";
+import { tabTitle } from "./tab-title";
 import type { DocState, SavedMark } from "./useDocumentStore";
 
 export type CloseAnswer = "save" | "discard" | "cancel";
@@ -61,7 +63,7 @@ export function useCloseGuard(args: CloseGuardArgs): CloseGuard {
       beforeAsk?.();
       const a = await new Promise<CloseAnswer>((resolve) => {
         resolveRef.current = resolve;
-        setAsk({ title: doc.title, slideCount: doc.history.present?.slides.length ?? 0 });
+        setAsk({ title: tabTitle(doc), slideCount: doc.history.present?.slides.length ?? 0 });
       });
       if (a === "cancel") return false;
       if (a === "discard") continue;
@@ -113,7 +115,7 @@ export function useCloseGuard(args: CloseGuardArgs): CloseGuard {
         let closed = false;
         try {
           // Best effort: if the window can't be raised, the question is still there.
-          closed = await run(latest.current.docs.map((d) => d.id), () => win.destroy(), () => void bringToFront().catch(() => {}));
+          closed = await run(latest.current.docs.map((d) => d.id), async () => { await forgetCopies(); await win.destroy(); }, () => void bringToFront().catch(() => {}));
         } finally {
           if (!closed) await quitCancelled();
         }

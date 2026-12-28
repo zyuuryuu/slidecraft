@@ -8,12 +8,13 @@ import { paintToShapeXmlWithImages } from "./pptx-writer";
 import type { ImageOpts } from "./draw-target";
 import { applyDiagramFonts, type DiagramFonts } from "./diagram-fonts";
 import { paintLayoutBlock, type LayoutBlockOpts } from "./layout-block-paint";
+import { finishNativePaths } from "./pptx-path";
 import { SchemeRefs } from "./layout-block-color";
 export { isLayoutBlock } from "./layout-block-parse";
 
 /** Give every custGeom outline round caps/joins (lucide line icons rely on them — a zero-length segment
- *  is a dot only with a round cap). PptxGenJS cannot write `cap="rnd"`; in a layout block every custGeom
- *  is an icon outline, so all of them get it. */
+ *  is a dot only with a round cap). PptxGenJS cannot write `cap="rnd"`; every custGeom whose line has no cap yet is
+ *  an icon outline (finishNativePaths has given a drawing's shapes theirs), so all of them get it. */
 export function roundCustGeomLines(xml: string): string {
   return xml.replace(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*?<a:custGeom>[\s\S]*?<\/p:sp>/g, (sp) =>
     sp.replace(/<a:ln w="(\d+)">([\s\S]*?)<\/a:ln>/, '<a:ln w="$1" cap="rnd">$2<a:round/></a:ln>'));
@@ -25,10 +26,8 @@ export function roundCustGeomLines(xml: string): string {
 export const withLineBreakRules = (xml: string): string =>
   xml.replace(/<a:pPr\b(?![^>]*\bhangingPunct=)([^>]*?)(\/?)>/g, '<a:pPr$1 eaLnBrk="1" latinLnBrk="0" hangingPunct="0"$2>');
 
-/** One `<a:pPr>` per paragraph, before its first run. PptxGenJS repeats it in front of every run of the same paragraph;
- *  the schema (CT_TextParagraph) allows one, at the start, so PowerPoint may offer to repair the file. */
-export const singleParagraphProps = (xml: string): string =>
-  xml.replace(/(<\/a:r>)<a:pPr\b[^>]*?(?:\/>|>[\s\S]*?<\/a:pPr>)(?=<a:r>)/g, "$1");
+/** The bullet of a list line in PowerPoint's usual bullet font: the one inherited may lack the mark (an empty box). */
+const withBulletFont = (xml: string): string => xml.replace(/<a:buChar /g, '<a:buFont typeface="Arial"/><a:buChar ');
 
 const EMU = (inches: number) => Math.round(inches * 914400);
 const escAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -54,8 +53,8 @@ function picXml(n: number, im: { box: { x: number; y: number; w: number; h: numb
 export async function layoutBlockShapeXml(src: string, box: { x: number; y: number; w: number; h: number }, opts: LayoutBlockOpts, fonts?: DiagramFonts): Promise<{ xml: string; images: string[] }> {
   const refs = new SchemeRefs(); // ADR-0044 D0: colours leave as theme references (#880)
   const r = await paintToShapeXmlWithImages((t) => { paintLayoutBlock(t, src, box, { ...opts, fonts, schemeRefs: refs }); });
-  let xml = roundCustGeomLines(refs.apply(r.xml)).replace(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*?name="SlideCraftImage-(\d+)"[\s\S]*?<\/p:sp>/g, (_m, n: string) => picXml(Number(n), r.images[Number(n)]));
-  xml = withLineBreakRules(singleParagraphProps(xml));
+  let xml = roundCustGeomLines(finishNativePaths(refs.apply(r.xml))).replace(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*?name="SlideCraftImage-(\d+)"[\s\S]*?<\/p:sp>/g, (_m, n: string) => picXml(Number(n), r.images[Number(n)]));
+  xml = withBulletFont(withLineBreakRules(xml));
   if (fonts) xml = applyDiagramFonts(xml, fonts);
   return { xml, images: r.images.map((im) => im.src) };
 }

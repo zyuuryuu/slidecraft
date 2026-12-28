@@ -12,9 +12,10 @@ import type { DiagramSpec } from "../src/engine/schema";
 import { renderToBuffer } from "../src/engine/pptx-writer";
 import { renderDiagramToSvg } from "../src/engine/svg-writer";
 import { estTextWidth, shrinkScale } from "../src/engine/draw-target";
+import { NODE_TEXT_PT } from "../src/engine/figure-text";
 
-// 17 CJK chars × 11pt ≈ wider than the 2.5in node box → must shrink. "OK" fits → must NOT shrink.
-const LONG = "申請書類の受付および内容の一次確認";
+// 45 CJK chars do not fit the 2.5in node box in three lines at 11pt → must shrink. "OK" fits → must NOT shrink.
+const LONG = "申請書類の受付および内容の一次確認と記録、担当部門への差し戻しと再提出の依頼までを行う工程の全体";
 const SPEC: DiagramSpec = {
   type: "flowchart", direction: "TB", title: "審査", classDefs: {},
   nodes: [
@@ -26,10 +27,11 @@ const SPEC: DiagramSpec = {
   layout: { node_width: 2.5, node_height: 0.7, h_gap: 0.5, v_gap: 0.8 },
 } as unknown as DiagramSpec;
 
-/** The `sz` (pt×100) of the run whose <a:t> is exactly `text`, from slide1.xml. */
+/** The `sz` (pt×100) of the run whose <a:t> is `text` or its first line, from slide1.xml. */
 function runSize(slideXml: string, text: string): number | undefined {
   for (const m of slideXml.matchAll(/<a:r>([\s\S]*?)<\/a:r>/g)) {
-    if (m[1].includes(`<a:t>${text}</a:t>`)) {
+    const run = m[1].match(/<a:t>([^<]+)<\/a:t>/)?.[1];
+    if (run && text.startsWith(run)) {
       const sz = m[1].match(/\bsz="(\d+)"/);
       if (sz) return parseInt(sz[1]);
     }
@@ -60,7 +62,7 @@ describe("PPTX label shrink is pre-computed (#228)", () => {
     const xml = await slide1(SPEC);
     const longSz = runSize(xml, LONG);
     const okSz = runSize(xml, "OK");
-    expect(okSz).toBe(1100); // base node-label size, untouched → non-overflow decks stay byte-identical
+    expect(okSz).toBe(NODE_TEXT_PT * 100); // #1097: raised to the size for a slide whose body size is not known
     expect(longSz).toBeDefined();
     expect(longSz!).toBeLessThan(1100); // pre-shrunk so PowerPoint renders it fitting on first open
     expect(longSz!).toBeGreaterThanOrEqual(500); // scaledFontSize floor (5pt) is never crossed
@@ -70,7 +72,7 @@ describe("PPTX label shrink is pre-computed (#228)", () => {
     const xml = await slide1(SPEC);
     const svg = renderDiagramToSvg(SPEC);
     const longSz = runSize(xml, LONG)! / 100; // pt
-    const m = svg.match(new RegExp(`font-size="([\\d.]+)px"[^>]*>${LONG}`));
+    const m = svg.match(new RegExp(`font-size="([\\d.]+)px"[^>]*>${LONG.slice(0, 5)}`)); // its first line (the preview draws the lines)
     expect(m).toBeTruthy();
     const svgPt = parseFloat(m![1]) / (96 / 72); // px → pt
     expect(Math.abs(longSz - svgPt)).toBeLessThan(0.1);

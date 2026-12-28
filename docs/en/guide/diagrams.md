@@ -48,6 +48,12 @@ DiagramSpec has two families.
 `nodes` is always a required field. When a chart-based diagram does not use nodes, write `nodes: []` explicitly.
 :::
 
+::: tip Figure titles, and text that is not drawn
+A figure's `title` appears as a small heading above it **when the slide holds two or more figures, tables or images** (two pies for "FY2024" and "FY2025", for example). A lone figure's title is not drawn, so put it in the slide title (pies, `xychart`, `scatter` and `radar` draw theirs even alone).
+
+Text in a field that the type does not use, such as `groups` on a pie, is not drawn. The review reports it as `figure-text-lost` and names the text.
+:::
+
 Below are minimal examples of all 13 types. Paste them straight into a fence and they render.
 
 ### flowchart — Flowchart
@@ -64,6 +70,21 @@ nodes:
 edges:
   - { from: a, to: b }
   - { from: b, to: c, label: OK }
+```
+
+A box can carry a short extra line in `sublabel` (a number such as "−12%" is drawn larger than the name). Use `lanes` to split the flow by who does what, and `groups` to put a frame around some boxes. A group with a `parent` is a frame inside another frame.
+
+```diagram
+type: flowchart
+direction: LR
+lanes:
+  - { id: sales, label: Sales }
+  - { id: acc, label: Accounting }
+nodes:
+  - { id: r, label: Receive invoice, lane: sales }
+  - { id: c, label: Check it, sublabel: 2 days, lane: acc }
+edges:
+  - { from: r, to: c }
 ```
 
 ### network — Network diagram
@@ -123,12 +144,12 @@ fragments:
 
 ### timeline — Timeline
 
-Arrange `nodes` in chronological order. Grouping consecutive periods with `group:` creates phase bands. No edges are needed.
+Arrange `nodes` in chronological order. The cards below a period hold its events (`attributes`, one card each) or a single description (`sublabel`). Grouping consecutive periods with `group:` creates phase bands. No edges are needed. When every name begins with a date ("2012 Founded", "2020/04 Start"), the distances follow the dates; they stay equal when a name has no date or when two dates are too close together for their texts.
 
 ```diagram
 type: timeline
 nodes:
-  - { id: p1, label: 2023 Planning, group: Phase 1 }
+  - { id: p1, label: 2023 Planning, attributes: [Market research, Budget approved], group: Phase 1 }
   - { id: p2, label: 2024 Development, group: Phase 1 }
   - { id: p3, label: 2025 Launch, group: Phase 2 }
 ```
@@ -153,13 +174,47 @@ quadrant:
     - { label: Initiative A, x: 0.2, y: 0.8 }
 ```
 
+**A 2×2 with cost as circle size** — write a `size` for the points and they become circles whose area is the size, in a wide figure that fills its frame. Short numbers go inside the circles; names that do not fit go beside them.
+
+```diagram
+type: quadrant
+nodes: []
+quadrant:
+  xLow: Hard to start
+  xHigh: Easy to start
+  yLow: Low impact
+  yHigh: High impact
+  q1: Start now
+  q2: Plan
+  q3: Drop
+  q4: Spare time
+  sizeLabel: cost
+  highlight: [Start now]
+  colors:
+    - { name: Start now, color: accent1 }
+    - { name: Plan, color: accent2 }
+  points:
+    - { label: "1", x: 0.86, y: 0.84, size: 300 }
+    - { label: "2", x: 0.7, y: 0.65, size: 200 }
+    - { label: "3", x: 0.22, y: 0.8, size: 3200 }
+    - { label: "4", x: 0.68, y: 0.3, size: 80 }
+    - { label: "5", x: 0.2, y: 0.25, size: 900 }
+```
+
+- `sizeLabel` says what the size means. It is written under the figure (the words before it are Japanese: 円の大きさ).
+- `highlight` fills the quadrants it names lightly and fades the other circles. Point names work too.
+- `colors` sets a colour per quadrant or point name (`accent1` to `accent6`, or `"#RRGGBB"`). Circles with a written colour do not fade outside the highlight.
+- A name is always written inside the quadrant of its point; a long one goes on two or three lines.
+- When sizes differ very much, the smallest circles are drawn at a size that can still be seen (about 11pt across), and the figure says so in Japanese under the axis (小さい円は実際より大きく表示).
+- A circle that would reach out of the figure is moved inward until it fits.
+- `highlight` and `colors` also work without `size`.
+
 ### pie — Pie chart
 
 Give each node a positive numeric `value`. Slices are drawn in proportion to the values.
 
 ```diagram
 type: pie
-title: Composition
 nodes:
   - { id: a, label: Domestic, value: 60 }
   - { id: b, label: Overseas, value: 40 }
@@ -191,6 +246,28 @@ gantt:
     - { name: Requirements, section: Design, start: 0,  end: 10, status: done }
     - { name: Implementation,     section: Development, start: 10, end: 30, status: active }
 ```
+
+**A plan for a report (`style: roadmap`)** — task names go inside the bars, each `section` heads its rows on the left, and years with their halves, quarters or months head the time axis. Tasks of one `section` that do not overlap share a row, so the text stays large even in a plan of several years. A dashed line rises from each `milestone`.
+
+```diagram
+type: gantt
+nodes: []
+gantt:
+  startDate: "2027-04-01"
+  style: roadmap
+  yearStart: 4
+  tasks:
+    - { name: One web order form, section: Orders, start: 0, end: 255 }
+    - { name: Shared item codes, section: Orders, start: 273, end: 547 }
+    - { name: Two inspection lines, section: Plant, start: 182, end: 547 }
+    - { name: Investment decision, section: Gates, start: 365, end: 365, status: milestone }
+```
+
+- `yearStart` is the month a year starts with: `4` gives Japanese fiscal years (2027年度); without it, calendar years from January (2027年). The heading is written in Japanese.
+- `phases` adds a band of phases right under the years. `start` and `end` are days, as for tasks, so the band lines up with the year columns. Example: `phases: [{ name: Foundations, note: One order screen, start: 0, end: 366 }]`
+- `colors` sets the bar colour per task or `section` name; phase names work too. Example: `colors: [{ name: Plant, color: accent2 }]`. There is no legend for them: when the row heads do not explain a colour, say what it means next to the figure
+- A name that does not fit in its bar goes on two lines, or else beside the bar. The colour legend appears only when there are two or more statuses.
+- The slide form has the same switch: "Write task names inside the bars".
 
 ### journey — Customer journey
 
@@ -224,6 +301,7 @@ Mixing `kind: bar` and `kind: line` in `series` lets you draw a combo chart (e.g
 
 - A negative bar hangs down from the 0 line, and the value axis is chosen to fit the values. To choose it yourself, write `ymin` / `ymax`; values outside that range are cut at the edge and reported as `chart-value-outside-axis`.
 - Numbers such as years work as category names without quotes: `categories: [2023, 2024]`.
+- Write numbers without commas (`1200`, not `1,200`), and put a category name that contains a comma in quotes, as in `"Under 1,000"`. When the number of `values` does not match the `categories`, the review reports `chart-data-mismatch`; values beyond the last category are not drawn.
 
 #### Stacked, sideways and waterfall charts
 
@@ -250,7 +328,7 @@ xychart:
     - { kind: bar, name: Overseas, values: [31, 42, 56] }
 ```
 
-A waterfall has one bar series. Name its total bars in `totals`, and write the steps between them as positive (up) or negative (down) amounts.
+A waterfall has one bar series. Name its total bars in `totals`, and write the steps between them as positive (up) or negative (down) amounts. Steps up are green, steps down are red, and totals take a colour of the template.
 
 ```diagram
 type: xychart
@@ -265,7 +343,39 @@ xychart:
     - { kind: bar, name: Profit, values: [50, 18, 9, -7, -5, 65] }
 ```
 
-Settings that have no effect and numbers that do not add up are reported as `chart-setting`: for example `horizontal` with a line series, a total that differs from the sum of the steps, or a `highlight` name that is not in the chart.
+#### Two axes, targets, growth and notes
+
+What a report usually adds to a chart. All fields are optional and can be combined.
+
+| Field | How to write it | Meaning |
+| --- | --- | --- |
+| `axis: right` (on a series) | `{ kind: line, axis: right, … }` with `ylabel2: Margin (%)` | A line in another unit, read on the right. Its range is automatic, or `ymin2` / `ymax2` |
+| `legend: end` | | Writes each line's name and last value at its right end instead of a legend |
+| `lines` | `[{ value: 120, label: Target }]` | A dashed line across the chart at a target or an average |
+| `kind: target` (a kind of series) | `{ kind: target, name: Target, values: [90, 85, 80] }` | A short mark on each bar for a target of its own |
+| `growth` | `{}` or `{ from: 2022, to: 2026, label: "+15% a year" }` | An arrow from the first to the last category with the change in %; `label` replaces the words |
+| `notes` | `[{ at: Apr, text: Price raised }]` | A short note pointing at the value of a category; `series` picks a series |
+| `table` | `[{ name: Growth, values: ["+31%", "+4%"] }]` | Figures or words in line with the bars: columns to the right of horizontal bars, rows under the names of upright ones, in the order of the categories. With `labels: true` the numbers of the value axis are left out. A `highlight`ed category gets a band and bold text all the way across |
+| `groups` | `[{ from: Price, to: New stores, label: Sales +7 }]` | A bracket over several bars, with a few words |
+| `colors` | `[{ name: West, color: accent2 }]` | The color of a series, or of a category when there is one bar series: `accent1` to `accent6` or `"#RRGGBB"`. `accent2` is the color of `var(--accent2)` in a layout block, so text and other slides can match (where a template repeats an accent, the later one becomes a lighter or darker shade that can be told apart, also for the text of that layout block). Also for `pie`, and for `scatter` series |
+| `style: range` | two bar series: low values, high values | Bars that do not start at 0, such as price ranges |
+
+```diagram
+type: xychart
+nodes: []
+xychart:
+  labels: true
+  ylabel: Sales
+  ylabel2: Margin (%)
+  categories: [2022, 2023, 2024, 2025, 2026]
+  series:
+    - { kind: bar, name: Sales, values: [82, 95, 110, 126, 144] }
+    - { kind: line, axis: right, name: Margin, values: [4.1, 4.8, 6.2, 7.5, 8.9] }
+```
+
+Numbers of bars and lines that would meet move inside the bar or below the line by themselves.
+
+Settings that have no effect and numbers that do not add up are reported as `chart-setting`, and so are setting names that do not exist (`stacked: true` should be `style: stacked`): for example `horizontal` with a line series, a total that differs from the sum of the steps, or a `highlight` name that is not in the chart.
 
 ### scatter — Scatter and bubble charts
 
@@ -313,6 +423,9 @@ HTML export and `get_slide_image` keep drawing them as shapes, so they are an **
 PowerPoint shows (PowerPoint draws native charts itself). All other diagrams are still exported as shapes,
 and so are a `waterfall` that goes below 0 and a `percent` chart with a line. The sums of a stacked chart and the values of
 a `waterfall` are the columns 「合計」 and 「値」 of the data sheet: update them too when you change the numbers.
+The sheet of a `style: range` chart has the low value and the width (high minus low). Lines at a value, the growth arrow and notes
+are shapes inside the chart: they move with it, but keep their place and words when a number changes. Click the chart, then the
+shape, to move or rewrite one.
 :::
 
 ### kpi — KPI cards
@@ -364,6 +477,19 @@ stateDiagram-v2
   [*] --> Idle
   Idle --> Running: start
   Running --> [*]: stop
+```
+
+`state Name { … }` draws a frame around the states in it. Frames can be nested, and a transition may start or end at the frame itself. `direction LR` near the top lays the diagram out from left to right.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Active
+  state Active {
+    [*] --> Idle
+    Idle --> Running: start
+    Running --> Idle: stop
+  }
+  Active --> [*]
 ```
 
 ### ER — ER diagram

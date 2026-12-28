@@ -29,6 +29,7 @@ import { estTextWidth } from "./draw-target";
 import type { FigureMark, SlideIR, TableBlock } from "./slide-schema";
 import { tableCellRects, tableCellTextRects, tableFit, type TableBox } from "./table-layout";
 import { markCellRange } from "./table-marks";
+import { barColumns, tableAligns } from "./table-visuals";
 import type { PlaceholderInfo } from "./template-loader";
 import { figureDrawRegion } from "./figure-draw-region";
 import { figureRegions, imageRect, drawnImage, SLIDE_IN } from "./visual-placement";
@@ -48,7 +49,7 @@ const LABEL_GAP = 0.3; // mark ↔ chip distance (in), the arrow's length
 const EPS = 1e-6;
 
 type Pt = { x: number; y: number };
-export interface MarkLabel { text: string; box: Box; from: Pt; to: Pt; insideFigure: boolean; insideSlide: boolean }
+export interface MarkLabel { text: string; box: Box; from: Pt; to: Pt; insideFigure: boolean; insideSlide: boolean; /** No side was free: it hides other text of the figure, or another mark. */ covers: boolean }
 /** A mark placed over its figure — or, when its target does not exist, only the reason (`missing`). */
 export interface PlacedMark { mark: FigureMark; box?: Box; missing?: string; label?: MarkLabel; insideFigure: boolean }
 /** Where a mark goes on one figure: its box, or why it has none. */
@@ -62,8 +63,8 @@ const inside = (b: Box, outer: Box) =>
 const overlaps = (a: Box, b: Box) => a.x < b.x + b.w - EPS && b.x < a.x + a.w - EPS && a.y < b.y + b.h - EPS && b.y < a.y + a.h - EPS;
 
 /** The chip beside mark box `m`: the first side (right, left, below, above) that stays inside `bounds`
- *  and covers none of the `obstacles` (other content of the figure: a table's other cell texts); then one
- *  inside bounds; then one inside the slide. */
+ *  and covers none of the `obstacles` (other content of the figure: a table's other cell texts); then the one
+ *  inside bounds that covers least; then one inside the slide. */
 function placeLabel(text: string, m: Box, bounds: Box, slide: Box, obstacles: readonly Box[]): MarkLabel {
   const w = estTextWidth(text, MARK_LABEL_PT) / 72 + 2 * LABEL_PAD_X;
   const h = LABEL_H;
@@ -76,12 +77,13 @@ function placeLabel(text: string, m: Box, bounds: Box, slide: Box, obstacles: re
     { box: { x: cx - w / 2, y: m.y - LABEL_GAP - h, w, h }, from: { x: cx, y: m.y - LABEL_GAP }, to: { x: cx, y: m.y } },
   ];
   const others = obstacles.filter((o) => !overlaps(o, m)); // the target's own content is meant to be covered
-  const clear = (s: { box: Box }) => !others.some((o) => overlaps(o, s.box));
-  const pick = sides.find((s) => inside(s.box, bounds) && clear(s))
-    ?? sides.find((s) => inside(s.box, bounds))
+  // The texts' widths are estimates: a chip that would just touch one is not clear of it.
+  const near = others.map((o) => ({ x: o.x - NEXT_TEXT_IN, y: o.y, w: o.w + 2 * NEXT_TEXT_IN, h: o.h }));
+  const hidden = ({ box: b }: { box: Box }) => near.reduce((sum, o) => sum + (overlaps(o, b) ? (Math.min(o.x + o.w, b.x + b.w) - Math.max(o.x, b.x)) * (Math.min(o.y + o.h, b.y + b.h) - Math.max(o.y, b.y)) : 0), 0);
+  const pick = sides.filter((s) => inside(s.box, bounds)).reduce<(typeof sides)[number] | undefined>((a, s) => (!a || hidden(s) < hidden(a) ? s : a), undefined)
     ?? sides.find((s) => inside(s.box, slide))
     ?? sides[0];
-  return { text, ...pick, insideFigure: inside(pick.box, bounds), insideSlide: inside(pick.box, slide) };
+  return { text, ...pick, insideFigure: inside(pick.box, bounds), insideSlide: inside(pick.box, slide), covers: others.some((o) => overlaps(o, pick.box)) };
 }
 
 /** A mark's box by percent of `figure` (the drawn box). */
@@ -95,14 +97,17 @@ export function percentResolver(figure: Box): MarkResolver {
 }
 
 const CIRCLE_PAD = { x: 0.12, y: 0.08 }; // an ellipse around text: room so its curve clears the glyphs
+const CIRCLE_MIN_PAD = 0.05;
+const NEXT_TEXT_IN = 0.06; // clear space between the outline and the next cell's text
 const SQRT2 = Math.SQRT2; // the ellipse that passes through a box's corners is √2 × the box
 
 /** A mark's box on a table drawn in `box`: by cell / range / text, else by percent of the table. A rect
  *  sits on the cells; a circle encloses the cells' TEXT (where the export writes it in the cell), so a
  *  left-aligned value is inside the ellipse instead of at its edge. Obstacles = every cell's text. */
-export function tableResolver(table: TableBlock, box: Box & TableBox): { resolve: MarkResolver; figure: Box; obstacles: Box[] } {
+export function tableResolver(table: TableBlock, at: Box & TableBox): { resolve: MarkResolver; figure: Box; obstacles: Box[] } {
+  const box = { ...at, bars: barColumns(table) };
   const rects = tableCellRects(table.rows, box);
-  const texts = tableCellTextRects(table.rows, table.header, box, table.align);
+  const texts = tableCellTextRects(table.rows, table.header, box, tableAligns(table));
   const last = rects[rects.length - 1]?.[0];
   const drawnH = last ? last.y + last.h - box.y : box.h; // grown rows run below the box, a roomy table ends above its foot (#949)
   const figure = { x: box.x, y: box.y, w: box.w, h: tableFit(table.rows, box).roomy ? drawnH : Math.max(box.h, drawnH) };
@@ -125,7 +130,14 @@ export function tableResolver(table: TableBlock, box: Box & TableBox): { resolve
     const cells = union(pick(rects));
     const w = Math.min((t.w + 2 * CIRCLE_PAD.x) * SQRT2, cells.w + 2 * CIRCLE_PAD.x);
     const h = Math.min((t.h + 2 * CIRCLE_PAD.y) * SQRT2, cells.h + 2 * CIRCLE_PAD.y);
-    return { x: t.x + t.w / 2 - w / 2, y: t.y + t.h / 2 - h / 2, w, h };
+    // Beside a neighbouring value the circle gives way on that side: "72%" at the right end of a wide cell, "95%" next to it.
+    const beside = texts.slice(r1, r2 + 1).flatMap((row) => row.filter((b, c) => b.w > 0 && (c < c1 || c > c2)));
+    // In the first / last column it ends, line and all, at the table's edge.
+    const room = (gaps: number[], toEdge: number) =>
+      Math.max(Math.min((w - t.w) / 2, toEdge - MARK_LINE_PT / 144, ...gaps.filter((g) => g >= 0).map((g) => g - NEXT_TEXT_IN)), CIRCLE_MIN_PAD);
+    const left = room(beside.map((b) => t.x - (b.x + b.w)), t.x - figure.x);
+    const right = room(beside.map((b) => b.x - (t.x + t.w)), figure.x + figure.w - (t.x + t.w));
+    return { x: t.x - left, y: t.y + t.h / 2 - h / 2, w: left + t.w + right, h };
   };
   return { resolve, figure, obstacles: texts.flat().filter((b) => b.w > 0) };
 }
@@ -212,7 +224,7 @@ export function paintMarks(dt: DrawTarget, layers: readonly MarkLayer[], color: 
  *  drawn), a percent mark reaching outside its figure (it points at nothing there), and a label that found no room
  *  inside the figure (it covers the slide around it, or even runs off the slide). Read off the SAME layers
  *  export draws (R8). */
-export type MarkProblemId = "mark-target-missing" | "mark-outside-figure" | "mark-label-outside";
+export type MarkProblemId = "mark-target-missing" | "mark-outside-figure" | "mark-label-outside" | "mark-label-covers";
 export function markProblems(layers: readonly MarkLayer[]): Array<{ id: MarkProblemId; message: string }> {
   const out: Array<{ id: MarkProblemId; message: string }> = [];
   const name = (m: FigureMark) => `${m.shape === "circle" ? "赤丸" : "赤枠"}（${markLine(m).replace(/^<!-- mark: \S+ | -->$/g, "")}）`;
@@ -223,6 +235,7 @@ export function markProblems(layers: readonly MarkLayer[]): Array<{ id: MarkProb
         continue;
       }
       if (!m.insideFigure) out.push({ id: "mark-outside-figure", message: `${name(m.mark)}が図の外にはみ出しています。% で書くときは x+幅・y+高さが 100% 以内になるようにしてください` });
+      if (m.label?.covers) out.push({ id: "mark-label-covers", message: `${name(m.mark)}のラベル「${m.label.text}」を置く空きが無く、隣の文字を隠します。ラベルを外して本文に書くか、短くしてください` });
       if (m.label && !m.label.insideFigure) {
         const where = m.label.insideSlide ? "図の外（周りの本文や図の上）に置かれます" : "スライドの外にはみ出します";
         out.push({ id: "mark-label-outside", message: `${name(m.mark)}のラベル「${m.label.text}」が図の中に収まらず、${where}。ラベルを短くするか、印を図の内側へ寄せてください` });

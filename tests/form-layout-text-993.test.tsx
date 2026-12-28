@@ -83,6 +83,12 @@ it("2 つ目のブロックを直しても 1 つ目は変わらない", async ()
   const at = before.lastIndexOf("速い");
   expect(md()).toBe(before.slice(0, at) + "別" + before.slice(at + 2));
 });
+it("未対応の CSS があっても文字の欄が出て、直した文字だけが Markdown で変わる", async () => {
+  const before = await open(`# T\n\n${BLOCK.replace("display:flex;", "display:flex; box-shadow:0 1px 2px #000; background:#fff;")}`);
+  expect(areas(0).map((a) => a.value)).toEqual(["速い", "一瞬で ", "終わる", "安い", "無料"]);
+  await type(areas(0)[3], "手ごろ");
+  expect(md()).toBe(before.replace("安い", "手ごろ"));
+});
 it("読めない原文と、直せるものが無いブロックは案内だけ", async () => {
   await open('# T\n\n```layout\n<div><table>x</table><p>a</p></div>\n```\n\n```layout\n<div style="padding:8px"></div>\n```');
   for (const n of [0, 1]) {

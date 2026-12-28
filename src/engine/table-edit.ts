@@ -10,6 +10,7 @@ import { applyDataEditOps } from "./chart-edit-ops";
 import { isSeparatorCells, type ColumnAlign } from "./md-table";
 import { isAnchor, tableGrid, MERGE_LEFT, MERGE_UP } from "./table-merge";
 import { followHighlights } from "./table-highlight";
+import { cellRating } from "./table-values";
 import { followMarks, type CellRange } from "./table-marks";
 
 /** dashes = a row of only `-` cells reads back as the table's separator line; header = the header row stays;
@@ -66,6 +67,20 @@ export function setTableCell(t: TableBlock, row: number, col: number, text: stri
   const table = { ...t, rows: squared(t.rows) };
   const r = applyDataEditOps({ layout: "auto", placeholders: [], table }, [{ op: "setCell", row, col, text: literal }]);
   return r.skipped.length > 0 ? { refused: "dashes" } : finish(t, r.slide.table!.rows, (x) => x);
+}
+
+/** Rate the body cells of `range` with `glyph` (○◔◑◕●): it replaces the circle a cell starts with and keeps the words after
+ *  it; a cell without a circle becomes the circle alone. */
+export function rateCells(t: TableBlock, range: CellRange, glyph: string): TableBlock {
+  const grid = tableGrid(t.rows, t.header);
+  let table = t;
+  for (let r = Math.max(range.r1, grid.headerRows); r <= range.r2; r++) for (let c = range.c1; c <= range.c2; c++) {
+    if (!isAnchor(grid.at[r][c], r, c)) continue;
+    const rest = cellRating(grid.at[r][c].text)?.rest;
+    const edit = setTableCell(table, r, c, rest ? `${glyph} ${rest}` : glyph);
+    if ("table" in edit) table = edit.table;
+  }
+  return table;
 }
 
 const grown = (from: number, to: number, at: number): [number, number] => [from >= at ? from + 1 : from, to >= at ? to + 1 : to];

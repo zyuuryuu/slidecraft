@@ -27,9 +27,11 @@ export type GuardCode =
   // #858 snap_mark / get_image_grid — the slide has no drawn image (or not that many) / the pixels gave no part:
   | "mark-no-image"
   | "mark-snap-failed"
+  | "diagram-invalid" // export_pptx (#1093): a figure that cannot be drawn; the envelope names the slides
   | "invalid-argument" // get_deck_image/html (#522): columns / maxSlides outside 1..n; set_slide_markdown (#220): a broken ```diagram / (#764) mixed op families
   // ADR-0035 stage 1 (scoped fs output) — export_pptx / save_project:
   | "scope-violation" // filename escapes the --root scope (traversal / absolute / symlink / bad ext)
+  | "no-output-folder" // an AI asked for a file without a --root scope (ADR-0051): how to get one is in the message
   | "scope-not-configured" // a filename/path was supplied but the server has no --root scope
   // ADR-0035 stage 3 (scoped fs input, #299) — open_project / new_project:
   | "scope-file-not-found" // path names no file under the --root scope
@@ -44,15 +46,20 @@ export type GuardCode =
 
 /** The single GuardError → { ok:false, error, code } mapping (R8: one envelope shape — server.ts's
  *  fail() and the bootstrap sections share it instead of re-typing the object in two places). */
-export const guardEnvelope = (e: GuardError): { ok: false; error: string; code: GuardCode } => ({ ok: false as const, error: e.message, code: e.code });
+export const guardEnvelope = (e: GuardError): { ok: false; error: string; code: GuardCode } & GuardDetails => ({ ok: false as const, error: e.message, code: e.code, ...e.details });
+
+/** Where the failure is, for an error about certain slides (0-based, like every tool). */
+export interface GuardDetails { slideIndex?: number; diagramErrors?: { slideIndex: number; message: string }[] }
 
 export class GuardError extends Error {
   // Explicit field (not a `public readonly code` parameter property): parameter properties emit
   // runtime code, which erasableSyntaxOnly (tsconfig.app/mcp) forbids (TS1294).
   readonly code: GuardCode;
-  constructor(message: string, code: GuardCode) {
+  readonly details: GuardDetails;
+  constructor(message: string, code: GuardCode, details: GuardDetails = {}) {
     super(message);
     this.code = code;
+    this.details = details;
     this.name = "GuardError";
     // Restore the prototype chain so `instanceof GuardError` holds after transpilation.
     Object.setPrototypeOf(this, GuardError.prototype);

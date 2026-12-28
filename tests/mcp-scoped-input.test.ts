@@ -105,6 +105,15 @@ describe("--root <dir> configured: scoped-fs reference input", () => {
     expect((res.data as { slideCount: number }).slideCount).toBeGreaterThan(1);
   });
 
+  it("new_project(templatePath, markdown) reads a .potx too (#1092): template placed in the scope", async () => {
+    const dir = scratchDir();
+    writeFileSync(join(dir, "tpl.potx"), templateBytes);
+    const client = await connect(dir);
+    const res = await call(client, "new_project", { templatePath: "tpl.potx", markdown: "# A\n\n---\n\n# B\n\n- x\n- y" });
+    expect(res.isError).toBe(false);
+    expect((res.data as { slideCount: number }).slideCount).toBeGreaterThan(1);
+  });
+
   it("write→read round-trip: save_project(filename) then open_project(path) reads the SAME file back", async () => {
     const dir = scratchDir();
     const client = await connect(dir);
@@ -147,6 +156,12 @@ describe("--root <dir> configured: scoped-fs reference input", () => {
     const d = res.data as { ok: boolean; code?: string };
     expect(d.ok).toBe(false);
     expect(d.code).toBe("missing-input");
+  });
+
+  it("new_project names its own arguments when both are missing", async () => {
+    const client = await connect(scratchDir());
+    const d = (await call(client, "new_project", { markdown: "# a" })).data as { error: string };
+    expect(d.error).toBe("templateBase64 または templatePath のいずれかが必要です。");
   });
 
   it("../ traversal in path is rejected never-silently, no file escapes the scope", async () => {

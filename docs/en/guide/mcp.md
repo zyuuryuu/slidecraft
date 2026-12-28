@@ -4,7 +4,7 @@ SlideCraft ships a **headless stdio MCP server** (`slidecraft serve`) that lets
 **upstream AI agents** such as Claude Desktop or Claude Code assemble slides.
 
 The agent (the LLM) decides what goes into the slides, while SlideCraft's
-**deterministic engine** handles layout selection, body-text splitting, validation,
+**deterministic engine** handles layout selection, the fit check, validation,
 and PPTX generation. Separating these roles lets you hand slide creation to an AI
 that produces polished decks without breaking your template's fonts or color scheme.
 
@@ -30,7 +30,7 @@ and the [built-in offline AI](/en/guide/ai-setup), MCP adds value in situations 
   and the agent calls SlideCraft's tools to assemble them and write out a `.pptx`.
 - **You want to run batches without launching the GUI** — Because it is headless, you can generate
   deterministically from a script or agent without starting a webview.
-- **You want the engine's guarantees as-is** — The engine guarantees automatic layout selection, splitting of overflowing body text,
+- **You want the engine's guarantees as-is** — The engine guarantees automatic layout selection, a warning when body text overflows,
   and template compliance, so the agent can **focus on content** (harness-over-model).
 
 Because of this division of labor, the server exposes only deterministic operations — "read," "edit," "validate," "output" —
@@ -67,12 +67,11 @@ npm run build:mcp        # → generates dist/mcp/cli.js (esbuild, Node ESM; nod
 node dist/mcp/cli.js     # waits as an MCP server over stdio (normally the agent launches it)
 ```
 
-::: warning Default is --no-fs (base64)
-By default the server never touches the filesystem. The bytes of `.scft` / `.pptx`
-are exchanged **as base64 over stdio** (the trust boundary is "the parent agent that launched it" = the OS user).
-Passing `--root <dir>` enables scoped fs output: `export_pptx` / `save_project` write under `<dir>`
-instead and return a path (output side only for now — see the
-[MCP server spec](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md)).
+::: tip Where exported files go
+The `.pptx`, PDF and PNG files the AI exports, and the `.scft` files it saves, go to the `SlideCraft` folder in your Documents.
+Nothing is written anywhere else, and an existing file is never overwritten: the new one gets a number.
+`--root <dir>` changes the folder it reads and writes. `--no-fs` writes no file at all
+(see the [MCP server spec](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md)).
 :::
 
 ::: details Prerequisites for running from source
@@ -148,7 +147,7 @@ To make the registration apply in every folder, as the config file does, use `cl
 
 **Claude Desktop** can also be set up with the `.mcpb` file in the release Assets (macOS: `slidecraft-darwin-arm64.mcpb`, Windows: `slidecraft-win32-x64.mcpb`). Add it under **Settings → Extensions** in Claude Desktop, or drag it onto the settings screen. No JSON editing is needed, and Node is included. **Not connecting?** in the GUI also offers the download. For Cursor, or a release without the `.mcpb`, register the JSON below.
 
-Pitch, Executive and Campaign are available even without the GUI (`list_templates` → `use_template`). To use the GUI's other templates (Tech Report, Handout, Magazine, or ones you imported), start the SlideCraft GUI. **The order does not matter**: if you start the GUI after the AI app, the next tool call connects to it, with no restart. The collaboration host starts with the GUI, so there is no button to press.
+The six built-in templates are available even without the GUI (`list_templates` → `use_template`). To use templates you imported in the GUI, start the SlideCraft GUI. **The order does not matter**: if you start the GUI after the AI app, the next tool call connects to it, with no restart. The collaboration host starts with the GUI, so there is no button to press.
 
 - **You approve each AI app once, in the GUI.** A dialog says that the app is asking to connect; press **Allow** if you recognize it. Closing the dialog or pressing **Deny** refuses it. While it waits, the AI gets `authorization-pending`. The permission is remembered across restarts. Allowed apps are listed under **…** → **Allowed apps** in ✨ AI, where you can revoke them. An app you denied keeps working on its own until you restart the GUI. If the app quit before you pressed **Allow**, the dialog appears once more the next time it connects.
 - **You can work on different decks at the same time.** Open two or more sessions of the same AI app and let each make its own deck: they stay connected side by side, with no extra dialog. Each deck an AI makes opens in its own tab. If the AI does not say which deck it means, SlideCraft refuses, so the deck you are looking at is never changed by mistake. An AI sees only the decks it made and the decks you gave it ([Give an open deck to an AI](#give-an-open-deck-to-an-ai)).
@@ -277,7 +276,7 @@ to receive "how to write for this template," then author accordingly. That is th
 |---|---|
 | `open_project(dataBase64)` | Loads a base64 `.scft`. Returns `{slideCount, diagnostics, contract}` |
 | `new_project(templateBase64, markdown?)` | Creates a new project from a base64 `.pptx` template (plus optional Markdown). Goes through the same formatting path as the GUI's Write draft |
-| `create_template(spec?)` | When there are no template bytes, **generates a template PPTX** from a name, fonts, and a 9-color palette and returns it. Missing pieces are filled from a preset |
+| `create_template(spec?)` | When there are no template bytes, **generates a template** from a name, fonts, and a 9-color palette and returns a `templateId` for `use_template`. Missing pieces are filled from a preset |
 
 ### Read the contract (learn how to write)
 
@@ -286,6 +285,7 @@ to receive "how to write for this template," then author accordingly. That is th
 | `get_authoring_guide()` | **The entry point for authoring.** Markdown formatting resolved to this template's layout names, separator comments (`<!-- col/kpi/step -->`), tables/code, the body budget, and pointers to the diagram guide |
 | `get_diagram_types()` | The menu of diagram kinds (the **12** authorable types) |
 | `get_diagram_guide(type)` | The syntax plus a JSON example for the chosen diagram type |
+| `get_slide_pattern(id?)` | Page patterns for management reports (16 of them: KPI dashboard, variance bridge, driver tree, plan vs. actual, option comparison, roadmap, decision request, …). Without an `id`, the menu; with one, a finished slide in Markdown to fill in |
 
 Choosing between diagram styles works the same as in the visual editor. The **12** native types go in ` ```diagram ` (DiagramSpec),
 while `class` / `state` / `ER` / `mindmap` go in ` ```mermaid `. See [Diagrams](/en/guide/diagrams) for details.
@@ -332,7 +332,7 @@ tofu-ing. It is an **optional** feature — authoring and export work fine witho
 
 | Tool | Role |
 |---|---|
-| `split_overflowing_slides()` | Splits overflowing body text across multiple slides **without shrinking the font** |
+| `split_overflowing_slides()` | Mechanically splits every overflowing text slide **without shrinking the font**. Never runs by itself |
 | `convert_bullets_to_table(index)` | Key-value bullets → GFM table (succeeds with "nothing applicable" when there is no target) |
 
 ### Adjusting templates and diagnostics
@@ -341,7 +341,7 @@ tofu-ing. It is an **optional** feature — authoring and export work fine witho
 |---|---|
 | `augment_template(structures?)` | Switches to a derived template with the layouts the template lacks (2 / 3 columns, comparison, cards, KPI). The original template is unchanged |
 | `adjust_template(recipe)` | Switches to a derived template with replaced fonts, scaled text sizes and changed colors |
-| `set_review_rules(rules)` | Turns review rules (such as punctuation) on or off one by one, for the current session only |
+| `set_review_rules(rules)` | Turns review rules (such as "missing title") on or off one by one, for the current session only |
 
 ### Working with a person (only while connected to the GUI)
 
@@ -369,10 +369,10 @@ AI apps that support MCP prompts offer these in a menu or as slash commands.
 | Tool | Role |
 |---|---|
 | `validate_deck()` | Deck validation plus `exportReadiness` (scans for un-convertible Mermaid) |
-| `save_project()` | Generates a `.scft` and returns `{dataBase64}` |
-| `export_pptx(onUnsupportedMermaid?, charts?)` | Generates a `.pptx` headlessly as native vectors and returns `{dataBase64, skipped}`. `charts: "native"` turns pie, bar, line and radar charts into PowerPoint charts whose data can be edited |
-| `export_pdf(onUnsupportedMermaid?)` | Prints the deck to PDF and returns `{dataBase64, pages, skipped}` (one slide per page, selectable text; needs a local Chrome/Edge) |
-| `export_png(onUnsupportedMermaid?)` | Turns every slide into a PNG (1920×1080) in one ZIP, numbered in order, and returns `{dataBase64, slides, width, height, skipped}` (needs a local Chrome/Edge; for a long deck, start with `--root` to write a file instead) |
+| `save_project()` | Saves a `.scft`. It goes to the SlideCraft folder in Documents and `{path, file}` is returned (`includeBase64: true` returns the contents as `{dataBase64}` instead of a file). The three below work the same way |
+| `export_pptx(onUnsupportedMermaid?, charts?)` | Generates a `.pptx` headlessly as native vectors and returns `{path, file, skipped}`. `charts: "native"` turns pie, bar, line, scatter and radar charts into PowerPoint charts whose data can be edited |
+| `export_pdf(onUnsupportedMermaid?)` | Prints the deck to PDF and returns `{path, file, pages, skipped}` (one slide per page, selectable text; needs a local Chrome/Edge) |
+| `export_png(onUnsupportedMermaid?)` | Turns every slide into a PNG (1920×1080) in one ZIP, numbered in order, and returns `{path, file, slides, width, height, skipped}` (needs a local Chrome/Edge) |
 
 ::: tip Handling un-convertible Mermaid
 The 13 native diagram types and tables come out as editable PPTX shapes. Convertible Mermaid also becomes native diagrams automatically.
@@ -388,15 +388,17 @@ You can check in advance via `exportReadiness` from `validate_deck`.
 The flow an agent follows is roughly as follows.
 
 0. **Provision a template** — Pass an existing `.scft` to `open_project`, or a `.pptx` to `new_project`.
-   If there are no bytes, generate one with `create_template(...)` and pass the returned `templateBase64` to `new_project`.
+   If there are no bytes, generate one with `create_template(...)` and pass the returned `templateId` to `use_template` as `id`.
 1. **Read the contract** — Grasp the formatting from the `contract` returned on open and from `get_authoring_guide`. To include a diagram,
    get the syntax via `get_diagram_types` → `get_diagram_guide(type)`.
 2. **Author / edit** — One slide at a time with `set_slide_markdown(i, md)` (stay within the budget). For structure,
    `insert_/delete_/move_/duplicate_slide`; for diagrams, `set_slide_diagram`. Check state as a structured read with `get_slide(i)`.
 3. **Follow the next move** — Follow the `hints` attached to each edit's return (deterministic — the same deck yields the same hints).
-   Overflow → `split_overflowing_slides`; key-value → `convert_bullets_to_table(i)`.
+   Key-value → `convert_bullets_to_table(i)`. The `diagnostics` of an edit hold only the must-fix issues that have not been sent yet.
+   For overflow, shorten, rearrange or divide, whichever suits the content (no slide is split automatically). The same issue is never sent twice, so leaving one on purpose is fine.
+   When done, call `get_deck_issues` once to check the whole deck.
 4. **Validate** — Check `exportReadiness` with `validate_deck`.
-5. **Output** — Write out the `dataBase64` from `export_pptx` to a `.pptx` yourself (or save a `.scft` with `save_project`).
+5. **Output** — `export_pptx` (or `save_project`) makes the file, in the SlideCraft folder in Documents.
 
 ::: details How errors are returned (overview)
 Every rejection returns as JSON with `{ ok: false }`, and only unexpected exceptions become `isError: true`.
@@ -420,7 +422,7 @@ on it and edits the decks the human gave it (otherwise it runs solo). **You neve
 - **Using registered templates** — Once the GUI feeds a master registry into the host with `register_templates`,
   the AI can browse the list with `list_templates` and **mint a new project** with `use_template(id, markdown?)`.
   Because it can pick a template without carrying the bytes, this is the shortest path via the host (in solo mode,
-  bring the template bytes, use `create_template`, or pick the built-in Midnight, Pitch, Executive or Campaign with the same `list_templates` → `use_template`).
+  bring the template bytes, use `create_template`, or pick Midnight or one of the GUI's six built-in templates with the same `list_templates` → `use_template`).
 
 This enables collaboration where the AI rides along on a deck the human gave it from the GUI, and the human reviews the result.
 When the GUI and AI edits conflict, it is detected via optimistic locking and the client re-fetches.

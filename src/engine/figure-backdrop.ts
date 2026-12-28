@@ -7,10 +7,11 @@
  *
  * Pure (R2).
  */
+import { decoHolds, decoOverlap, type DecoBox } from "./deco-line";
 import type { DecoRect, LayoutInfo } from "./template-loader";
 import type { Box } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
-import { contrastRatio } from "./layout-block-paint";
+import { contrastRatio } from "./contrast";
 import { figureColors, withFigureColors } from "./figure-colors";
 import { midnightExecutive, type ThemeConfig } from "./theme";
 
@@ -25,19 +26,15 @@ type LayoutPage = Pick<LayoutInfo, "background" | "backgroundImage" | "backgroun
 
 /** One colour ("#RRGGBB") for a fill: a gradient's stops averaged, else the solid colour. */
 function fillColor(solid: string, gradient: string | undefined): string {
-  const stops = [...(gradient ?? "").matchAll(/#([0-9a-f]{6})\b/gi)].map((m) => parseInt(m[1], 16));
+  const stops = [...(gradient ?? "").matchAll(/#([0-9a-f]{6})(?:[0-9a-f]{2})?\b/gi)].map((m) => parseInt(m[1], 16));
   if (stops.length === 0) return `#${solid}`;
   const mean = (shift: number) => Math.round(stops.reduce((sum, c) => sum + ((c >> shift) & 255), 0) / stops.length);
   return `#${[16, 8, 0].map((sh) => mean(sh).toString(16).padStart(2, "0")).join("").toUpperCase()}`;
 }
 
 /** A filled panel that lies under the figure: it holds the box's centre and at least half of the box. */
-function covers(d: Box, box: Box): boolean {
-  const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
-  if (cx < d.x || cx > d.x + d.w || cy < d.y || cy > d.y + d.h) return false;
-  const w = Math.min(d.x + d.w, box.x + box.w) - Math.max(d.x, box.x);
-  const h = Math.min(d.y + d.h, box.y + box.h) - Math.max(d.y, box.y);
-  return w * h >= (box.w * box.h) / 2;
+function covers(d: DecoBox, box: Box): boolean {
+  return decoHolds(d, box.x + box.w / 2, box.y + box.h / 2) && decoOverlap(d, box) >= (box.w * box.h) / 2;
 }
 
 /**

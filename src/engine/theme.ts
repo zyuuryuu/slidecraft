@@ -67,6 +67,10 @@ export interface FigureColors {
   lane: { bands: readonly [string, string]; border: string };
   /** #960: chart series, cycled (series-colors.ts). Absent = each chart's built-in list. */
   series?: readonly string[];
+  /** #1080: the bars of a waterfall (series-colors.ts). Absent = the built-in colours. */
+  steps?: { total: string; up: string; down: string };
+  /** accent1 … accent6 for a colour an author names (series-colors.namedAccents). */
+  accents?: Readonly<Record<string, string>>;
 }
 
 export interface ThemeConfig {

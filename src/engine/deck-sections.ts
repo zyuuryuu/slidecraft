@@ -19,6 +19,7 @@ import { deckHasCjkText } from "./deck-text-collect";
 import type { LayoutCatalog } from "./template-catalog";
 import { layoutPinHonored } from "./layout-pin";
 import { placedFigures } from "./figure-placement";
+import { trackerOff } from "./top-strip";
 
 /** 章扉の全章リスト再掲（#167）を表示する専用レイアウト（idx15=タイトル/16=補足/1=章リスト）。 */
 export const SECTION_NAV_LIST_LAYOUT = "SectionNav.1TitleList.Single";
@@ -63,11 +64,12 @@ export function sectionFooterFor(deck: DeckIR, slideIndex: number): string | nul
   return current ? current.title : null;
 }
 
-/** 章一覧 → 目次の本文段落（`1. 章名` の箇条書き）。 */
+/** 章一覧 → 目次の本文段落（番号つきの箇条書き。番号は PowerPoint の段落番号で、記号「•」と二重に付かない）。 */
 export function tocParagraphs(sections: SectionEntry[]): Paragraph[] {
   return sections.map((s) => ({
-    segments: [{ text: `${s.number}. ${s.title}` }],
+    segments: [{ text: s.title }],
     bullet: true,
+    ordered: true,
   }));
 }
 
@@ -96,11 +98,12 @@ export function tocTitleFor(sections: SectionEntry[]): string {
   return deckHasCjkText(sections.map((s) => s.title).join("")) ? TOC_TITLE_JA : TOC_TITLE_EN;
 }
 
-/** 章一覧 → 章扉の再掲用段落（`1. 章名` の箇条書き・現在章のみ bold で強調）。 */
+/** 章一覧 → 章扉の再掲用段落（番号つきの箇条書き・現在章のみ bold で強調）。 */
 export function sectionNavParagraphs(sections: SectionEntry[], currentNumber: number): Paragraph[] {
   return sections.map((s) => ({
-    segments: [{ text: `${s.number}. ${s.title}`, bold: s.number === currentNumber }],
+    segments: [{ text: s.title, bold: s.number === currentNumber }],
     bullet: true,
+    ordered: true,
   }));
 }
 
@@ -114,6 +117,28 @@ function usesBodyIdx1(slide: SlideIR): boolean {
 }
 
 /**
+ * `Tracker: on` のデッキで、そのページから後の本文ページに章の一覧（今の章が太字）を入れる。`Tracker: off` から先は止める。
+ * 表紙・章扉・目次には出さない。章が 2 つ未満なら何も入れない。2 度通しても結果は同じ。
+ */
+function withTracker(deck: DeckIR): DeckIR {
+  if (!deck.slides.some((s) => s.placeholders.some((p) => p.idx === "tracker"))) return deck;
+  const sections = scanSections(deck);
+  if (sections.length < 2) return deck;
+  let on = false;
+  return {
+    ...deck,
+    slides: deck.slides.map((slide, i) => {
+      const row = getPlaceholderText(slide, "tracker");
+      if (row !== undefined) on = !trackerOff(row);
+      const current = sections.filter((s) => s.slideIndex < i).pop();
+      if (!on || !current || isSectionDivider(slide) || slide.derived || slide.placeholders.some((p) => p.idx === "0")) return slide;
+      const paragraphs = sections.map((s) => ({ segments: [{ text: s.title, bold: s === current }], bullet: false }));
+      return { ...slide, placeholders: [...slide.placeholders.filter((p) => p.idx !== "tracker"), { idx: "tracker", paragraphs }] };
+    }),
+  };
+}
+
+/**
  * derived スライド（"toc"）の導出内容 ＋ 章扉（sectionBreak）の全章リスト再掲（#167）を埋めた
  * 新しい DeckIR を返す。対象スライドが無ければ**同一参照**を返す＝宣言なしデッキは新コードパスに
  * 入らない。章扉の再掲は `layout: "auto"` かつ本文（idx 1）が空のスライドにのみ注入する — 著者が
@@ -124,6 +149,7 @@ function usesBodyIdx1(slide: SlideIR): boolean {
  * 判定は autoSelectLayout と同じ layoutPinHonored（R8）。catalog 省略（テンプレ無し）は従来どおり注入する。
  */
 export function materializeDerivedSlides(deck: DeckIR, catalog?: LayoutCatalog): DeckIR {
+  deck = withTracker(deck);
   const hasToc = deck.slides.some((s) => s.derived === "toc");
   const injectRecap = deck.slides.some(isSectionDivider) && layoutPinHonored(catalog, SECTION_NAV_LIST_LAYOUT);
   if (!hasToc && !injectRecap) return deck;

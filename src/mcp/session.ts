@@ -30,6 +30,7 @@ import { parseDesignIntent, applyDesignIntentReport } from "../engine/design-int
 import { generatePptx } from "../engine/placeholder-filler";
 import type { ChartsMode } from "../engine/pptx-native-chart";
 import { GuardError } from "./guard-errors";
+import { LAYOUT_LEGEND, summarizeLayouts } from "./layout-summary";
 
 export interface Session {
   root: string | null; // an allow-listed dir for file ops, or null = --no-fs (base64 only)
@@ -107,25 +108,23 @@ export async function openProjectBytes(s: Session, bytes: Uint8Array) {
 }
 
 /** Start a FRESH project from the agent's own .pptx template + optional Markdown. Reuses the exact
- *  engine path as the GUI's Draft flow (parseMd → distillDeck), so "submit Markdown, get well-fitted
- *  slides on this template" works with zero new layout logic. With no Markdown, yields a valid
+ *  engine path as the GUI's Draft flow (parseMd): one slide in the Markdown = one slide in the deck. A slide
+ *  whose text does not fit is reported in the diagnostics, never split. With no Markdown, yields a valid
  *  single-slide deck the agent can then fill.
- *  #148: parseMdReport/distillDeckReport (report variants of the same parseMd/distillDeck) additionally
- *  surface parse-time fallbacks (dropped 2nd table) + auto-split info as diagnostics — the deck itself
- *  is byte-identical either way. */
+ *  #148: parseMdReport (the report variant of the same parseMd) also surfaces parse-time fallbacks
+ *  (dropped 2nd table) as diagnostics — the deck itself is byte-identical either way. */
 export async function newProject(s: Session, templateBytes: Uint8Array, markdown?: string) {
   const template = await loadTemplate(templateBytes);
   const catalog = buildCatalog(template);
   assertTemplateUsable(catalog); // reject a structurally-unusable master, never-silent
-  const { deck: parsed, notices } = parseMdReport(markdown?.trim() ? markdown : "# Untitled", catalog);
-  const { deck, offsets } = distillDeckReport(parsed, catalog);
+  const { deck, notices } = parseMdReport(markdown?.trim() ? markdown : "# Untitled", catalog);
   s.template = template;
   s.catalog = catalog;
   s.deck = deck;
   s.meta = { templateName: "", savedAt: undefined };
   s.dirty = true; // a fresh, unsaved project
-  s.parseNotices = notices.map((n) => ({ ...n, slideIndex: offsets[n.slideIndex] ?? n.slideIndex }));
-  const diagnostics = rulesOn([...diagnoseDeck(deck, catalog, template.layouts, template.themeColors, template.themeFonts), ...parseNoticesToIssues(deck, s.parseNotices), ...splitInfoIssues(deck, offsets)], s.disabledReviewRules);
+  s.parseNotices = notices;
+  const diagnostics = rulesOn([...diagnoseDeck(deck, catalog, template.layouts, template.themeColors, template.themeFonts), ...parseNoticesToIssues(deck, s.parseNotices)], s.disabledReviewRules);
   return { slideCount: deck.slides.length, diagnostics };
 }
 
@@ -166,7 +165,7 @@ export function getCatalog(s: Session) {
   const health = assessTemplateHealth(catalog);
   // Ship the body budget alongside the layout catalog so capabilities is actionable — the agent sees
   // "this template holds ~N bullets/chars" without a separate get_deck_issues call.
-  return { summary: deckCapabilities(catalog, health.status) + augmentCapabilityNote(catalog, template.layouts), health, budget: budgetOf(catalog), entries: catalog.map((e) => ({ ...e, placeholders: e.placeholders.map((p) => ({ ...p, style: undefined })) })) };
+  return { summary: deckCapabilities(catalog, health.status) + augmentCapabilityNote(catalog, template.layouts), health, budget: budgetOf(catalog), legend: LAYOUT_LEGEND, entries: summarizeLayouts(catalog) };
 }
 
 /** Lean accessor for the authoring guides / contract digest: the loaded layout catalog + body budget
@@ -254,13 +253,13 @@ export function applyDeckMarkdown(s: Session, markdown: string) {
   if (!check.success) return { ok: false as const, error: zodErr(check.error.issues) };
   const changed = serializeMd(check.data, tpl) !== before;
   s.deck = check.data;
-  s.parseNotices = parsedNotices; // #148: the WHOLE deck is fresh-parsed, so notices reset 1:1 (no remap needed — no distill here)
+  s.parseNotices = parsedNotices; // #148: the WHOLE deck is fresh-parsed, so notices reset 1:1
   s.dirty = s.dirty || changed;
   return { ok: true as const, changed, slideCount: s.deck.slides.length, ...fitTail(s, s.deck, catalog, template.layouts) };
 }
 
-/** Deterministic lever: split overflowing content slides across more slides WITHOUT
- *  shrinking fonts. The whole point of harness-over-model — never make the agent re-do it. */
+/** Deterministic lever: split overflowing content slides across more slides WITHOUT shrinking fonts.
+ *  Runs only when the AI calls split_overflowing_slides — nothing splits a deck by itself. */
 export function distill(s: Session) {
   const { deck, catalog, template } = requireLoaded(s);
   const { deck: fitted, newIndices, offsets } = distillDeckReport(deck, catalog);
@@ -399,13 +398,14 @@ export function validate(s: Session) {
 
 // ── persist / export (caller decides base64-over-stdio vs writing under --root) ──
 /** #633: markSaved=false is a READ (the collab GUI's pull) — the same bytes, but dirty/savedAt stay untouched. */
-export async function saveProjectBytes(s: Session, markSaved = true): Promise<Uint8Array> {
+export async function saveProjectBytes(s: Session, mark = true): Promise<Uint8Array> {
   const { deck, template } = requireLoaded(s);
   const savedAt = new Date().toISOString();
   const bytes = await bundleProject(deck, template, { templateName: s.meta.templateName, savedAt });
-  if (markSaved) { s.meta = { ...s.meta, savedAt }; s.dirty = false; }
+  if (mark) markSaved(s, savedAt);
   return bytes;
 }
+export function markSaved(s: Session, savedAt = new Date().toISOString()): void { s.meta = { ...s.meta, savedAt }; s.dirty = false; }
 
 /** The headless-export gate for Mermaid with no native renderer (export_pptx / export_pdf): reject, or drop and report. */
 export function withoutUnconvertibleMermaid(deck: DeckIR, mode: "reject" | "skip"): { deck: DeckIR; skipped: number[] } {
@@ -424,15 +424,28 @@ export function withoutUnconvertibleMermaid(deck: DeckIR, mode: "reject" | "skip
  *  become editable PPTX shapes). Unconvertible Mermaid would silently VANISH, so reject by
  *  default (never-silent); "skip" omits + reports those slides. charts "native" (#554) exports
  *  pie/xychart/radar as native charts and reports {native, shapes} figure counts (never-silent). */
+const brokenSlides = (broken: readonly { slideIndex: number }[]) => `スライド ${[...new Set(broken.map((b) => b.slideIndex + 1))].join("・")} `;
+
+/** #1093: PDF / PNG are written without a figure that is not valid; the result names it. Nothing when all are drawn. */
+export function missingFigures(deck: DeckIR): { diagramErrors?: { slideIndex: number; message: string }[] } {
+  const broken = invalidDiagrams(deck.slides);
+  return broken.length ? { diagramErrors: broken } : {};
+}
+
 export async function exportPptxBytes(
   s: Session,
   onUnsupportedMermaid: "reject" | "skip" = "reject",
   charts: ChartsMode = "shapes",
-): Promise<{ bytes: Uint8Array; skipped: number[]; charts?: { native: number; shapes: number } }> {
+): Promise<{ bytes: Uint8Array; skipped: number[]; charts?: { native: number; shapes: number }; svgOnly?: number[] }> {
   const { deck, template } = requireLoaded(s);
+  const broken = invalidDiagrams(deck.slides); // #1093: say which slide, before the painter stops on it
+  if (broken.length) throw new GuardError(`${brokenSlides(broken)}の図が正しくないため、PPTX を書き出せません。${broken[0].message}`, "diagram-invalid", { slideIndex: broken[0].slideIndex, diagramErrors: broken });
   const { deck: exportDeck, skipped: blocked } = withoutUnconvertibleMermaid(deck, onUnsupportedMermaid);
-  if (charts === "shapes") return { bytes: await generatePptx(exportDeck, template), skipped: blocked }; // native-vector only
+  const svgOnly: number[] = []; // slides whose SVG picture has no PNG beside it (no renderer here): blank in apps that can't read SVG
+  const onSvgWithoutPng = (i: number) => svgOnly.push(i);
+  const done = (bytes: Uint8Array) => ({ bytes, skipped: blocked, ...(svgOnly.length ? { svgOnly } : {}) });
+  if (charts === "shapes") return done(await generatePptx(exportDeck, template, undefined, { onSvgWithoutPng })); // native-vector only
   const counts = { native: 0, shapes: 0 };
-  const bytes = await generatePptx(exportDeck, template, undefined, { charts, onFigure: (f) => counts[f]++ });
-  return { bytes, skipped: blocked, charts: counts };
+  const bytes = await generatePptx(exportDeck, template, undefined, { charts, onFigure: (f) => counts[f]++, onSvgWithoutPng });
+  return { ...done(bytes), charts: counts };
 }

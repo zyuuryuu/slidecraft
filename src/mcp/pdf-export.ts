@@ -12,15 +12,15 @@ import { randomBytes } from "node:crypto";
 import type { Readable } from "node:stream";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { SLIDE_W, SLIDE_H } from "../components/SlidePreview";
 import { assembleHtmlDeck } from "../engine/html-shell";
 import { deckTitle } from "../engine/md-serializer";
 import { embeddedFontsFor } from "./font-subset-node";
-import { persistScopedOrBase64 } from "./fs-scope";
+import { inline, type OutletOf } from "./deliver";
 import { GuardError, guardEnvelope } from "./guard-errors";
 import { printHtmlToPdf } from "./pdf-print";
 import { withoutUnconvertibleMermaid, requireLoaded, type Session } from "./session";
-import { preparedDeck, renderSlideBody, requireBrowser, SCALE } from "./slide-raster";
+import { leftOut } from "./left-out";
+import { preparedDeck, renderSlideBody, requireBrowser, stageOf } from "./slide-raster";
 import { run } from "./tool-result";
 
 /** The deck as the printable HTML document (exported for tests: everything but the browser). */
@@ -29,8 +29,7 @@ export function renderPrintHtml(session: Session, env: NodeJS.ProcessEnv = proce
   const bodies = p.prepared.slides.map((_, i) => renderSlideBody(p, i));
   return assembleHtmlDeck(bodies, {
     title: deckTitle(p.prepared),
-    stageW: SLIDE_W * SCALE,
-    stageH: SLIDE_H * SCALE,
+    ...stageOf(p.template),
     cspNonce: randomBytes(16).toString("hex"),
     embeddedFonts: embeddedFontsFor(bodies, p.template, env, true),
   });
@@ -47,18 +46,19 @@ export async function exportPdfBytes(
   return { bytes, pages: deck.slides.length, skipped };
 }
 
-export function registerPdfTool(tool: McpServer["registerTool"], sessionOf: (extra: unknown, docId?: string) => Session, doc: { docId: z.ZodOptional<z.ZodString> }): void {
+export function registerPdfTool(tool: McpServer["registerTool"], sessionOf: (extra: unknown, docId?: string) => Session, doc: { docId: z.ZodOptional<z.ZodString> }, outlet: OutletOf): void {
   tool(
     "export_pdf",
     {
       description: "deck を PDF に書き出す（1 スライド 1 ページ・文字は選択可・ローカル Chrome/Edge 要）。戻りと filename は export_pptx と同じ",
-      inputSchema: { onUnsupportedMermaid: z.enum(["reject", "skip"]).optional(), filename: z.string().optional().describe("拡張子 .pdf 必須"), ...doc },
+      inputSchema: { onUnsupportedMermaid: z.enum(["reject", "skip"]).optional(), filename: z.string().optional().describe("拡張子 .pdf 必須"), ...inline, ...doc },
     },
     (a, extra) =>
       run(async () => {
         const s = sessionOf(extra, a.docId);
+        const out = outlet(s, a, "pdf");
         const { bytes, pages, skipped } = await exportPdfBytes(s, a.onUnsupportedMermaid);
-        return { ...persistScopedOrBase64(s, bytes, "pdf", a.filename), pages, skipped };
+        return { ...out.put(bytes), pages, skipped, ...leftOut(s) };
       }),
   );
 }

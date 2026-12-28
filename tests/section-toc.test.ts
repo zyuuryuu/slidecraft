@@ -8,6 +8,7 @@
  * - 宣言なし md は新コードパスに入らず byte-identical
  */
 
+import { withoutLang } from "./helpers/without-lang";
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync } from "fs";
 import { resolve } from "path";
@@ -26,7 +27,7 @@ import {
 } from "../src/engine/deck-sections";
 import { generatePptx } from "../src/engine/placeholder-filler";
 import { loadTemplate, type TemplateData } from "../src/engine/template-loader";
-import type { DeckIR } from "../src/engine/slide-schema";
+import type { DeckIR, Paragraph } from "../src/engine/slide-schema";
 
 const TEMPLATE_PATH = resolve(
   __dirname,
@@ -103,6 +104,14 @@ describe("parseMd — <!-- section --> / <!-- toc --> (#151)", () => {
   });
 });
 
+/** 番号は文字でなく段落の自動採番（ordered）で持つ。読み手に見える形（"1. 章名"）に戻して比べる。 */
+const shown = (paragraphs: readonly Paragraph[] = []): string[] => {
+  let n = 0;
+  return paragraphs.map((p) => (p.ordered ? `${++n}. ` : "") + p.segments.map((x) => x.text).join(""));
+};
+/** 自動採番の段落に入った章名。番号は PowerPoint が振る。 */
+const numberedInXml = (xml: string, title: string) => new RegExp(`<a:p><a:pPr[^>]*>(?:(?!</a:p>).)*<a:buAutoNum type="arabicPeriod"[^>]*/>(?:(?!</a:p>).)*<a:t>${title}</a:t>`).test(xml);
+
 // ── 導出（採番・目次・再導出） ──
 
 describe("deck-sections — 章スキャン＋採番＋目次導出 (#151)", () => {
@@ -119,7 +128,7 @@ describe("deck-sections — 章スキャン＋採番＋目次導出 (#151)", () 
     const deck = materializeDerivedSlides(parseMd(MD));
     const toc = deck.slides[0];
     const body = toc.placeholders.find((p) => p.idx === "1");
-    expect(body?.paragraphs.map((p) => p.segments.map((s) => s.text).join(""))).toEqual([
+    expect(shown(body?.paragraphs)).toEqual([
       "1. 現状分析",
       "2. 解決策",
     ]);
@@ -143,7 +152,7 @@ describe("deck-sections — 章スキャン＋採番＋目次導出 (#151)", () 
     };
     const toc = materializeDerivedSlides(renamed).slides[0];
     const body = toc.placeholders.find((p) => p.idx === "1");
-    expect(body?.paragraphs[0].segments[0].text).toBe("1. 現状と課題");
+    expect(shown(body?.paragraphs)[0]).toBe("1. 現状と課題");
   });
 
   it("派生スライドが無いデッキは同一参照のまま（新コードパスに入らない）", () => {
@@ -255,8 +264,7 @@ describe("generatePptx — 目次スライドの導出内容が出力される (
     for (const name of Object.keys(zip.files).filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n))) {
       all += await zip.files[name].async("string");
     }
-    expect(all).toContain("1. 現状分析");
-    expect(all).toContain("2. 解決策");
+    for (const t of ["現状分析", "解決策"]) expect(numberedInXml(all, t), t).toBe(true);
   });
 });
 
@@ -286,7 +294,7 @@ describe("sectionNavParagraphs (#167)", () => {
   it("全章を箇条書きにし、現在章のみ bold", () => {
     const sections = scanSections(parseMd(MD3));
     const paras = sectionNavParagraphs(sections, 2);
-    expect(paras.map((p) => p.segments[0].text)).toEqual(["1. 現状分析", "2. 解決策", "3. まとめ"]);
+    expect(shown(paras)).toEqual(["1. 現状分析", "2. 解決策", "3. まとめ"]);
     expect(paras.map((p) => !!p.segments[0].bold)).toEqual([false, true, false]);
   });
 });
@@ -298,7 +306,7 @@ describe("materializeDerivedSlides — 章扉の全章リスト再掲＋現在�
     expect(chapter2.sectionBreak).toBe(true);
     expect(chapter2.layout).toBe(SECTION_NAV_LIST_LAYOUT);
     const list = chapter2.placeholders.find((p) => p.idx === "1");
-    expect(list?.paragraphs.map((p) => p.segments[0].text)).toEqual(["1. 現状分析", "2. 解決策", "3. まとめ"]);
+    expect(shown(list?.paragraphs)).toEqual(["1. 現状分析", "2. 解決策", "3. まとめ"]);
     expect(list?.paragraphs.map((p) => !!p.segments[0].bold)).toEqual([false, true, false]);
     // 章タイトル自体（idx 15）は既存のまま
     expect(chapter2.placeholders.find((p) => p.idx === "15")?.paragraphs[0].segments[0].text).toBe("解決策");
@@ -322,7 +330,7 @@ describe("materializeDerivedSlides — 章扉の全章リスト再掲＋現在�
     const materialized = materializeDerivedSlides(renamed);
     for (const idx of [0, 2, 3]) {
       const list = materialized.slides[idx].placeholders.find((p) => p.idx === "1");
-      expect(list?.paragraphs[0].segments[0].text).toBe("1. 現状と課題");
+      expect(shown(list?.paragraphs)[0]).toBe("1. 現状と課題");
     }
   });
 
@@ -388,18 +396,16 @@ describe("generatePptx — 章扉の全章リスト再掲が PPTX に出力さ�
     const slideFiles = Object.keys(zip.files).filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n));
     let chapter2Xml = "";
     for (const name of slideFiles) {
-      const xml = await zip.files[name].async("string");
-      // the slide whose TITLE (bare, no "N. " prefix) is "解決策" — not just any slide whose recap
+      const xml = withoutLang(await zip.files[name].async("string"));
+      // the slide whose TITLE is "解決策" — not just any slide whose recap
       // list happens to mention it (every chapter's recap lists all chapter names).
-      if (xml.includes("<a:t>解決策</a:t>")) chapter2Xml = xml;
+      if (/idx="15"(?:(?!<\/p:sp>)[\s\S])*<a:t>解決策<\/a:t>/.test(xml)) chapter2Xml = xml;
     }
-    expect(chapter2Xml).toContain("1. 現状分析");
-    expect(chapter2Xml).toContain("2. 解決策");
-    expect(chapter2Xml).toContain("3. まとめ");
+    for (const t of ["現状分析", "解決策", "まとめ"]) expect(numberedInXml(chapter2Xml, t), t).toBe(true);
     // 現在章（2. 解決策）の run だけ bold・他章は bold なし
-    expect(chapter2Xml).toContain('<a:r><a:rPr b="1"/><a:t>2. 解決策</a:t></a:r>');
-    expect(chapter2Xml).toContain("<a:r><a:t>1. 現状分析</a:t></a:r>");
-    expect(chapter2Xml).toContain("<a:r><a:t>3. まとめ</a:t></a:r>");
+    expect(chapter2Xml).toContain('<a:r><a:rPr b="1"/><a:t>解決策</a:t></a:r>');
+    expect(chapter2Xml).toContain("<a:r><a:t>現状分析</a:t></a:r>");
+    expect(chapter2Xml).toContain("<a:r><a:t>まとめ</a:t></a:r>");
   });
 });
 
@@ -418,7 +424,7 @@ describe("buildLiveTocSlide (#277)", () => {
       ],
     };
     const before = materializeDerivedSlides(deck).slides[1].placeholders.find((p) => p.idx === "1");
-    expect(before?.paragraphs[0].segments[0].text).toBe("1. 第1章");
+    expect(shown(before?.paragraphs)[0]).toBe("1. 第1章");
 
     const renamed: DeckIR = {
       ...deck,
@@ -427,7 +433,7 @@ describe("buildLiveTocSlide (#277)", () => {
       ),
     };
     const after = materializeDerivedSlides(renamed).slides[1].placeholders.find((p) => p.idx === "1");
-    expect(after?.paragraphs[0].segments[0].text).toBe("1. 改題後");
+    expect(shown(after?.paragraphs)[0]).toBe("1. 改題後");
   });
 
   it("直接編集できない（placeholders を差し替えても derived='toc' の限り再導出で上書きされる）", () => {
@@ -438,7 +444,7 @@ describe("buildLiveTocSlide (#277)", () => {
       ],
     };
     const materialized = materializeDerivedSlides(deck).slides[1].placeholders.find((p) => p.idx === "1");
-    expect(materialized?.paragraphs[0].segments[0].text).toBe("1. 第1章"); // 手書き分は再導出で消える
+    expect(shown(materialized?.paragraphs)[0]).toBe("1. 第1章"); // 手書き分は再導出で消える
   });
 });
 
@@ -448,7 +454,7 @@ describe("buildStaticTocSlide (#277)", () => {
     expect(slide.derived).toBeUndefined();
     expect(slide.layout).toBe("auto");
     const body = slide.placeholders.find((p) => p.idx === "1");
-    expect(body?.paragraphs.map((p) => p.segments[0].text)).toEqual(["1. 現状分析", "2. 解決策"]);
+    expect(shown(body?.paragraphs)).toEqual(["1. 現状分析", "2. 解決策"]);
     expect(slide.placeholders.find((p) => p.idx === "15")?.paragraphs[0].segments[0].text).toBe("目次");
   });
 
@@ -482,7 +488,7 @@ describe("buildStaticTocSlide (#277)", () => {
     };
     const staticAfter = materializeDerivedSlides(renamed).slides.at(-1)!;
     const body = staticAfter.placeholders.find((p) => p.idx === "1");
-    expect(body?.paragraphs.map((p) => p.segments[0].text)).toEqual(["1. 現状分析", "2. 解決策", "補足"]); // 編集は残る・章名変更に追随しない
+    expect(shown(body?.paragraphs)).toEqual(["1. 現状分析", "2. 解決策", "補足"]); // 編集は残る・章名変更に追随しない
   });
 
   it("作り直す＝buildStaticTocSlide を現在の deck で再度呼ぶだけ（明示再生成、単一経路）", () => {
@@ -495,7 +501,7 @@ describe("buildStaticTocSlide (#277)", () => {
     };
     const recreated = buildStaticTocSlide(renamed);
     const body = recreated.placeholders.find((p) => p.idx === "1");
-    expect(body?.paragraphs.map((p) => p.segments[0].text)).toEqual(["1. 改題後", "2. 解決策"]);
+    expect(shown(body?.paragraphs)).toEqual(["1. 改題後", "2. 解決策"]);
   });
 
   it("章が無いデッキでも落ちない（idx1 は注入しない）", () => {

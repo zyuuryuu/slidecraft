@@ -10,10 +10,20 @@
 
 import * as yaml from "js-yaml";
 import type { DiagramSpec } from "./schema";
+import { mapStrings } from "./map-strings";
+import { plainOrQuoted, quoted } from "./yaml-scalar";
 import { ganttSpecToMermaid } from "./diagram-gantt";
 import { journeySpecToMermaid } from "./diagram-journey";
 import { isPlainXychart, xychartSpecToMermaid } from "./xychart-mermaid";
 import { sequenceSpecToMermaid } from "./diagram-sequence";
+import { boxNodesOf } from "./nested-layout";
+import { canWriteState, stateSpecToMermaid } from "./mermaid-state";
+import { xychartYaml } from "./xychart-yaml";
+import { isBubbleQuadrant } from "./quadrant-data";
+
+/** Settings of a chart that are written, one line each. */
+const settingLines = (set: object): string =>
+  Object.entries(set).filter(([, v]) => v !== undefined).map(([k, v]) => `  ${k}: ${JSON.stringify(v)}\n`).join("");
 
 // ── DiagramSpec → Mermaid (reverse) ──
 
@@ -35,16 +45,16 @@ export function canSerializeToMermaid(spec: DiagramSpec): boolean {
   // Mermaid has no node-icon concept — a round-trip would silently strip every icon.
   if (spec.nodes.some((n) => n.icon)) return false;
   if (spec.type === "sequence") return true;
-  if (spec.type === "timeline") return true; // periods/events/sections/title all round-trip
-  if (spec.type === "quadrant") return true; // axis/quadrant labels + points all round-trip
+  if (spec.type === "timeline") return !spec.nodes.some((n) => n.sublabel); // periods/events/sections/title round-trip; a description has no Mermaid form
+  if (spec.type === "quadrant") return !spec.quadrant || !(isBubbleQuadrant(spec.quadrant) || spec.quadrant.sizeLabel || spec.quadrant.highlight || spec.quadrant.colors); // axis/quadrant labels + points all round-trip
   if (spec.type === "pie") return !spec.pie; // slices (label + value) + title round-trip; a doughnut has no Mermaid form
-  if (spec.type === "gantt") return true; // tasks (offsets) round-trip via explicit dates
+  if (spec.type === "gantt") return !spec.gantt?.style && !spec.gantt?.yearStart && !spec.gantt?.colors && !spec.gantt?.phases; // tasks (offsets) round-trip via explicit dates
   if (spec.type === "journey") return true; // steps (name/score/actors/section) round-trip
   if (spec.type === "xychart") return !spec.xychart || isPlainXychart(spec.xychart); // categories + series (bar/line) round-trip
   // state diagram (has start/end pseudo-states) — faithful (custom labels via
-  // `state "x" as id`); only block when node styles/groups/lanes would be lost.
+  // `state "x" as id`); only block when node styles / lanes / plain groups would be lost.
   if (spec.nodes.some((n) => n.shape === "start" || n.shape === "end")) {
-    return spec.groups.length === 0 && spec.lanes.length === 0 && spec.nodes.every((n) => !n.style);
+    return canWriteState(spec);
   }
   // ER diagram (entity boxes / crow's-foot cardinality) — faithful.
   if (spec.nodes.some((n) => n.shape === "entity") || spec.edges.some((e) => e.srcCard || e.tgtCard)) {
@@ -118,25 +128,6 @@ function classSpecToMermaid(spec: DiagramSpec): string {
   return s;
 }
 
-// ── State → Mermaid (stateDiagram-v2) ──
-
-function stateSpecToMermaid(spec: DiagramSpec): string {
-  let s = "stateDiagram-v2\n";
-  // a custom label (≠ id) needs an explicit `state "Label" as id` declaration
-  for (const n of spec.nodes) {
-    if (n.shape === "start" || n.shape === "end") continue; // pseudo-states are implicit ([*])
-    if (n.label && n.label !== n.id) s += `  state "${n.label}" as ${n.id}\n`;
-  }
-  const ref = (id: string): string => {
-    const n = spec.nodes.find((x) => x.id === id);
-    return n && (n.shape === "start" || n.shape === "end") ? "[*]" : id;
-  };
-  for (const e of spec.edges) {
-    s += `  ${ref(e.from)} --> ${ref(e.to)}${e.label ? ` : ${e.label}` : ""}\n`;
-  }
-  return s;
-}
-
 // ── ER → Mermaid (erDiagram) ──
 
 // Cardinality → crow's-foot symbol (left token mirrored, right token normal).
@@ -166,11 +157,12 @@ function erSpecToMermaid(spec: DiagramSpec): string {
 function timelineSpecToMermaid(spec: DiagramSpec): string {
   let s = "timeline\n";
   if (spec.title) s += `  title ${spec.title}\n`;
+  const nameOf = new Map(spec.groups.map((g) => [g.id, g.label]));
   let section: string | undefined;
   for (const n of spec.nodes) {
     if (n.group !== section) {
       section = n.group;
-      if (section) s += `  section ${section}\n`;
+      if (section) s += `  section ${nameOf.get(section) || section}\n`;
     }
     s += `  ${n.label} : ${(n.attributes ?? []).join(" : ")}\n`;
   }
@@ -203,7 +195,8 @@ function pieSpecToMermaid(spec: DiagramSpec): string {
   return s;
 }
 
-export function diagramSpecToMermaid(spec: DiagramSpec): string {
+export function diagramSpecToMermaid(source: DiagramSpec): string {
+  const spec = mapStrings(source, (t) => t.replace(/\n/g, "<br>")); // a line break in a text would end the statement
   // Dispatch by diagram kind so sequence/timeline/quadrant/pie/gantt/state/ER/
   // class round-trip faithfully (the parser already reads each dialect back).
   if (spec.type === "gantt") return ganttSpecToMermaid(spec);
@@ -227,28 +220,19 @@ export function diagramSpecToMermaid(spec: DiagramSpec): string {
   const dir = spec.direction === "LR" || spec.direction === "RL" ? "LR" : "TD";
   let mmd = `graph ${dir}\n`;
 
-  // Build group membership map
-  const nodeGroupMap = new Map<string, string>();
-  for (const node of spec.nodes) {
-    if (node.group) nodeGroupMap.set(node.id, node.group);
-  }
-
-  // Nodes not in any group
-  const ungroupedNodes = spec.nodes.filter(n => !n.group);
-  for (const node of ungroupedNodes) {
-    mmd += `  ${nodeToMermaid(node.id, node.label, node.shape)}\n`;
-  }
-
-  // Subgraphs
-  for (const group of spec.groups) {
-    const groupNodes = spec.nodes.filter(n => n.group === group.id);
-    if (groupNodes.length === 0) continue;
-    mmd += `  subgraph ${group.id}["${group.label}"]\n`;
-    for (const node of groupNodes) {
-      mmd += `    ${nodeToMermaid(node.id, node.label, node.shape)}\n`;
+  const boxes = boxNodesOf(spec); // a frame is written as its subgraph alone
+  const holds = (id: string): boolean => boxes.some((n) => n.group === id) || spec.groups.some((g) => g.parent === id && holds(g.id));
+  const known = new Set(spec.groups.map((g) => g.id));
+  const write = (group: string | undefined, pad: string): void => {
+    for (const node of boxes) if (node.group === group) mmd += `${pad}${nodeToMermaid(node.id, node.label, node.shape)}\n`;
+    for (const g of spec.groups) {
+      if ((known.has(g.parent ?? "") ? g.parent : undefined) !== group || !holds(g.id)) continue;
+      mmd += `${pad}subgraph ${g.id}["${g.label}"]\n`;
+      write(g.id, `${pad}  `);
+      mmd += `${pad}end\n`;
     }
-    mmd += `  end\n`;
-  }
+  };
+  write(undefined, "  ");
 
   // Edges
   for (const edge of spec.edges) {
@@ -281,14 +265,13 @@ export function dumpDiagramLikeSource(obj: unknown, source: string): string {
 }
 
 export function diagramSpecToYaml(spec: DiagramSpec): string {
-  // Coerce: a non-schema-parsed (partial) spec may have undefined label/value fields.
-  const q = (s: string | undefined | null) => `"${String(s ?? "").replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+  const q = quoted;
   let yaml = `type: ${spec.type}\n`;
   yaml += `direction: ${spec.direction}\n`;
-  if (spec.title) yaml += `title: ${spec.title}\n`;
+  if (spec.title) yaml += `title: ${plainOrQuoted(spec.title)}\n`;
   yaml += spec.nodes?.length ? `\nnodes:\n` : `\nnodes: []\n`; // empty block would parse as YAML null
   for (const node of spec.nodes ?? []) {
-    yaml += `  - id: ${node.id}\n`;
+    yaml += `  - id: ${plainOrQuoted(node.id)}\n`;
     yaml += `    label: ${q(node.label)}\n`; // quote: an empty label (start/end dots) would otherwise be YAML null
     if (node.shape && node.shape !== "rect") yaml += `    shape: ${node.shape}\n`;
     if (node.group) yaml += `    group: ${q(node.group)}\n`; // timeline sections (+ flowchart subgraph membership)
@@ -303,12 +286,16 @@ export function diagramSpecToYaml(spec: DiagramSpec): string {
   if (spec.groups?.length) {
     // declared so node.group references resolve (timeline sections / subgraphs)
     yaml += `\ngroups:\n`;
-    for (const g of spec.groups) yaml += `  - id: ${q(g.id)}\n    label: ${q(g.label)}\n`;
+    for (const g of spec.groups) {
+      yaml += `  - id: ${q(g.id)}\n    label: ${q(g.label)}\n`;
+      if (g.parent !== undefined) yaml += `    parent: ${q(g.parent)}\n`;
+      if (g.style) yaml += `    style: ${JSON.stringify(g.style)}\n`;
+    }
   }
   yaml += spec.edges?.length ? `\nedges:\n` : `\nedges: []\n`; // empty block would parse as YAML null
   for (const edge of spec.edges ?? []) {
-    yaml += `  - from: ${edge.from}\n`;
-    yaml += `    to: ${edge.to}\n`;
+    yaml += `  - from: ${plainOrQuoted(edge.from)}\n`;
+    yaml += `    to: ${plainOrQuoted(edge.to)}\n`;
     if (edge.label) yaml += `    label: ${q(edge.label)}\n`;
     if (edge.relation) yaml += `    relation: ${edge.relation}\n`;
     if (edge.srcCard) yaml += `    srcCard: ${edge.srcCard}\n`;
@@ -332,7 +319,7 @@ export function diagramSpecToYaml(spec: DiagramSpec): string {
   if (spec.activations?.length) {
     yaml += `\nactivations:\n`;
     for (const a of spec.activations) {
-      yaml += `  - participant: ${a.participant}\n    from: ${a.from}\n    to: ${a.to}\n`;
+      yaml += `  - participant: ${plainOrQuoted(a.participant)}\n    from: ${a.from}\n    to: ${a.to}\n`;
     }
   }
   if (spec.notes?.length) {
@@ -346,38 +333,28 @@ export function diagramSpecToYaml(spec: DiagramSpec): string {
     yaml += `\nquadrant:\n`;
     yaml += `  xLow: ${q(qd.xLow)}\n  xHigh: ${q(qd.xHigh)}\n  yLow: ${q(qd.yLow)}\n  yHigh: ${q(qd.yHigh)}\n`;
     yaml += `  q1: ${q(qd.q1)}\n  q2: ${q(qd.q2)}\n  q3: ${q(qd.q3)}\n  q4: ${q(qd.q4)}\n`;
+    yaml += settingLines({ sizeLabel: qd.sizeLabel, highlight: qd.highlight, colors: qd.colors });
     yaml += qd.points?.length ? `  points:\n` : `  points: []\n`;
-    for (const p of qd.points ?? []) yaml += `    - label: ${q(p.label)}\n      x: ${p.x}\n      y: ${p.y}\n`;
+    for (const p of qd.points ?? []) yaml += `    - label: ${q(p.label)}\n      x: ${p.x}\n      y: ${p.y}\n${p.size === undefined ? "" : `      size: ${p.size}\n`}`;
   }
   if (spec.gantt) {
     const gt = spec.gantt;
-    yaml += `\ngantt:\n  startDate: ${q(gt.startDate)}\n`;
+    yaml += `\ngantt:\n  startDate: ${q(gt.startDate)}\n${gt.style ? `  style: ${gt.style}\n` : ""}${gt.yearStart ? `  yearStart: ${gt.yearStart}\n` : ""}`;
+    yaml += settingLines({ colors: gt.colors, phases: gt.phases });
     yaml += gt.tasks?.length ? `  tasks:\n` : `  tasks: []\n`;
     for (const t of gt.tasks ?? []) {
       yaml += `    - name: ${q(t.name)}\n      section: ${q(t.section)}\n      start: ${t.start}\n      end: ${t.end}\n      status: ${q(t.status)}\n`;
     }
   }
-  if (spec.xychart) {
-    const xc = spec.xychart;
-    yaml += `\nxychart:\n  xlabel: ${q(xc.xlabel)}\n  ylabel: ${q(xc.ylabel)}\n  ymin: ${xc.ymin}\n`;
-    if (xc.ymax !== undefined) yaml += `  ymax: ${xc.ymax}\n`;
-    if (xc.style) yaml += `  style: ${xc.style}\n`;
-    if (xc.horizontal !== undefined) yaml += `  horizontal: ${xc.horizontal}\n`;
-    if (xc.labels !== undefined) yaml += `  labels: ${xc.labels}\n`;
-    if (xc.totals) yaml += `  totals: ${JSON.stringify(xc.totals)}\n`;
-    if (xc.highlight) yaml += `  highlight: ${JSON.stringify(xc.highlight)}\n`;
-    yaml += `  categories: ${JSON.stringify(xc.categories)}\n`;
-    yaml += xc.series?.length ? `  series:\n` : `  series: []\n`;
-    for (const s of xc.series ?? []) yaml += `    - kind: ${s.kind}\n      name: ${q(s.name)}\n      values: ${JSON.stringify(s.values)}\n`;
-  }
+  if (spec.xychart) yaml += xychartYaml(spec.xychart);
   if (spec.pie) {
-    const { style, center, highlight } = spec.pie;
-    yaml += style || center || highlight ? `\npie:\n` : `\npie: {}\n`;
-    yaml += `${style ? `  style: ${style}\n` : ""}${center ? `  center: ${JSON.stringify(center)}\n` : ""}${highlight ? `  highlight: ${JSON.stringify(highlight)}\n` : ""}`;
+    const { style, center, highlight, colors } = spec.pie;
+    yaml += style || center || highlight || colors ? `\npie:\n` : `\npie: {}\n`;
+    yaml += `${style ? `  style: ${style}\n` : ""}${center ? `  center: ${JSON.stringify(center)}\n` : ""}${highlight ? `  highlight: ${JSON.stringify(highlight)}\n` : ""}${colors ? `  colors: ${JSON.stringify(colors)}\n` : ""}`;
   }
   if (spec.scatter) {
     const { series, ...set } = spec.scatter;
-    yaml += `\nscatter:\n${Object.entries(set).filter(([, v]) => v !== undefined).map(([k, v]) => `  ${k}: ${JSON.stringify(v)}\n`).join("")}`;
+    yaml += `\nscatter:\n${settingLines(set)}`;
     yaml += series.length ? `  series:\n` : `  series: []\n`;
     for (const s of series) yaml += `    - name: ${q(s.name)}\n      points:${s.points.length ? s.points.map((p) => `\n        - ${JSON.stringify(p)}`).join("") : " []"}\n`;
   }

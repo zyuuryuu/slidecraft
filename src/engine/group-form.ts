@@ -4,17 +4,19 @@
  *
  * Reads and writes the item's PARAGRAPHS, so an edit replaces only the paragraphs of the edited field and
  * the serializer writes every other line as before. Which paragraph is the KPI value follows what is drawn
- * (group-binding: the first non-heading one, even when blank). An item that does not have this shape (two
+ * (kpi-value-line, which group-binding reads too). An item that does not have this shape (two
  * headings, a heading below text) reads as null and keeps its single Markdown input — never reshaped.
  * body-form uses the same functions for items nobody declared (a repeated heading, a numbered list with sub-items).
  * Also the item list itself: add / delete / reorder, carrying figures and `step *` along. Pure (R2).
  */
 import type { Paragraph, PlaceholderContent, SlideIR } from "./slide-schema";
 import { paragraphsToText, textToParagraphs } from "./field-text";
-import { indentForLevel, levelFromIndent, measureIndent } from "./paragraph-nesting";
+import { indentForLevel, listLevels } from "./paragraph-nesting";
+import { takesMark } from "./md-separators";
 import { matchListItem } from "./list-markers";
 import { parseInline, serializeInline } from "./md-inline";
 import { isBlankParagraphs } from "./placeholder-binding";
+import { kpiValueIndex } from "./kpi-value-line";
 import { slideFigures } from "./slide-figures";
 import { withFigures } from "./slide-figure-edit";
 
@@ -38,17 +40,20 @@ const isItemIdx = (idx: string) => /^[1-9]$/.test(idx);
 const BLANK: Paragraph = { segments: [{ text: "" }] };
 const isBlank = (p: Paragraph) => isBlankParagraphs([p]);
 
-interface Parts { heading?: Paragraph; value?: Paragraph; lead: Paragraph[]; body: Paragraph[]; trail: Paragraph[] }
+/** `gap` = the blank line between a KPI's name and its number (#1184). */
+interface Parts { heading?: Paragraph; gap?: Paragraph[]; value?: Paragraph; lead: Paragraph[]; body: Paragraph[]; trail: Paragraph[] }
 
 function split(isKpi: boolean, paragraphs: readonly Paragraph[]): Parts | null {
   const hasHeading = !!paragraphs[0]?.heading;
   const rest = hasHeading ? paragraphs.slice(1) : [...paragraphs];
   if (rest.some((p) => p.heading)) return null;
+  const gap = isKpi ? rest.splice(0, kpiValueIndex(rest)) : [];
   const value = isKpi ? rest.shift() : undefined;
   const first = rest.findIndex((p) => !isBlank(p));
   const last = rest.findLastIndex((p) => !isBlank(p));
   return {
     ...(hasHeading ? { heading: paragraphs[0] } : {}),
+    ...(gap.length ? { gap } : {}),
     ...(value ? { value } : {}),
     lead: first < 0 ? rest : rest.slice(0, first),
     body: first < 0 ? [] : rest.slice(first, last + 1),
@@ -79,8 +84,9 @@ export function readGroupItem(kind: SlideIR["groupKind"], paragraphs: readonly P
 function bodyParagraphs(text: string, mode: BodyMode): Paragraph[] {
   if (text.trim() === "") return [];
   if (mode !== "bullets") return textToParagraphs(text).map((p) => (p.heading ? { segments: p.segments } : p));
+  const levels = listLevels();
   return text.split("\n").filter((l) => l.trim() !== "").map((line) => {
-    const level = levelFromIndent(measureIndent(line));
+    const level = levels.item(line);
     const bare = line.trimStart();
     const pasted = matchListItem(bare); // a pasted "- 項目" is an item, not an item that starts with "-"
     return { segments: parseInline(pasted && !pasted.ordered ? pasted.content : bare), bullet: true, ...(level > 0 ? { level } : {}) };
@@ -116,7 +122,13 @@ function joinItem(kind: SlideIR["groupKind"], s: Parts): Paragraph[] {
   const tail = [...s.lead, ...s.body, ...s.trail];
   // The KPI value line stays (blank) while there is a note, or the note's first line would become the value.
   const value = kind === "kpi" && (s.value || s.body.length > 0) ? [s.value ?? { ...BLANK }] : [];
-  const out = [...(s.heading ? [s.heading] : []), ...value, ...tail];
+  let item = [...(s.gap ?? []), ...value, ...tail];
+  if (value.length > 0) {
+    // #1184: what is written must be read back as the same number (or as none).
+    const read = item[kpiValueIndex(item)];
+    if (read !== value[0]) item = isBlank(value[0]) ? [{ ...BLANK }, ...item] : [...value, ...tail];
+  }
+  const out = [...(s.heading ? [s.heading] : []), ...item];
   return isBlankParagraphs(out) ? [{ ...BLANK }] : out;
 }
 
@@ -127,7 +139,7 @@ export function groupItemCount(slide: SlideIR): number {
   const ns = [
     ...slide.placeholders.filter((p) => isItemIdx(p.idx)).map((p) => Number(p.idx)),
     ...slideFigures(slide).filter((f) => isItemIdx(f.placeholderIdx)).map((f) => Number(f.placeholderIdx)),
-    ...(slide.groupKind === "step" ? slide.currentSteps ?? [] : []),
+    ...(takesMark(slide.groupKind) ? slide.currentSteps ?? [] : []),
   ];
   return Math.min(MAX_GROUP_ITEMS, Math.max(0, ...ns));
 }
@@ -193,7 +205,7 @@ function withCurrentSteps(slide: SlideIR, steps: readonly number[]): SlideIR {
   return next;
 }
 
-/** `<!-- step * -->` on / off for step `n`. */
+/** The `*` of `<!-- step * -->` / `card *` / `compare *` on / off for item `n`. */
 export function setCurrentStep(slide: SlideIR, n: number, on: boolean): SlideIR {
   return withCurrentSteps(slide, [...(slide.currentSteps ?? []).filter((k) => k !== n), ...(on ? [n] : [])]);
 }

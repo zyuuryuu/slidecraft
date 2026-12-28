@@ -13,8 +13,13 @@
 import type { ImageRect, SlideIR } from "./slide-schema";
 import type { LayoutInfo } from "./template-loader";
 import { fieldSlotOf } from "./field-rows";
+import { placeholderRole } from "./template-catalog";
 import { figureRegions } from "./visual-placement";
+import { lineOverColumns } from "./takeaway-columns";
 import { measureLines } from "./title-fit";
+import { contrastRatio } from "./contrast";
+import { layoutBlockBox } from "./layout-block-paint";
+import { isLayoutBlock } from "./layout-block-parse";
 import { withShapeXfrm } from "./ooxml-geom";
 import { CAPTION_COLOR } from "./image-caption";
 
@@ -28,26 +33,56 @@ const MIN_PT = 14;
 const MAX_PT = 24;
 const DEFAULT_PT = 18;
 const LINE_HEIGHT = 1.2;
-const GAP_IN = 0.12; // band ↔ visual
+const GAP_IN = 0.2; // band ↔ visual
 const MAX_SHARE = 0.4; // of the shortest visual box it is cut from; beyond that the row stays reported as lost
 const EMU_PER_IN = 914400;
 
 const textOf = (c: SlideIR["placeholders"][number]) => c.paragraphs.map((p) => p.segments.map((s) => s.text).join("")).join("").trim();
 const overlaps = (a: ImageRect, b: ImageRect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
+const UNDER_TITLE_PT = 16; // the conclusion of the slide: never as small as a subtitle
+
+/** Several text columns: merged into the first one, the row would read as that column's own content. It goes where the
+ *  slide's unused subtitle would be when it fits there, else across the columns (takeaway-columns.ts, #1266). */
+function overColumns<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">>(slide: SlideIR, layout: L, row: SlideIR["placeholders"][number]): L {
+  const phs = layout.placeholders;
+  if (phs.some((p) => fieldSlotOf(p) === "callout" || p.type.toLowerCase().includes("ctrtitle"))) return layout;
+  const sub = phs.find((p) => placeholderRole(p) === "subtitle");
+  if (sub && !slide.placeholders.some((c) => c.idx === "16" && textOf(c))) {
+    const { x, y, w, h } = sub.style;
+    const fontPt = Math.max(UNDER_TITLE_PT, sub.style.fontSize);
+    const need = measureLines(row.paragraphs, { w, h: 0 }, fontPt).lines * (fontPt / 72) * LINE_HEIGHT;
+    if (need <= h + 0.05) return { ...layout, takeawayBand: { rect: { x, y, w, h: need }, fontPt, color: sub.style.fontColor || CAPTION_COLOR } };
+  }
+  const line = lineOverColumns(slide, layout, row.paragraphs);
+  return line ? { ...layout, placeholders: line.placeholders, takeawayBand: { rect: line.rect, fontPt: line.fontPt, color: titleInk(phs, line.ink || CAPTION_COLOR) } } : layout;
+}
+
+/** The conclusion takes the title's colour, as the page's second headline. `body` is the colour that reads on the content
+ *  area: a title far from it (white, on a band of its own) would not, so the line then keeps the body's. */
+function titleInk(phs: LayoutInfo["placeholders"], body: string): string {
+  const title = phs.find((p) => placeholderRole(p) === "title")?.style.fontColor;
+  return title && contrastRatio(title, body) < 4 ? title : body;
+}
+
 /** `layout` with room for the slide's slot-less Takeaway above its visuals, or the same object. */
 export function withTakeawayBand<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">>(slide: SlideIR, layout: L): L {
   const row = slide.placeholders.find((c) => c.idx === "callout" && textOf(c));
-  if (!row || slide.placeholders.some((c) => /^[1-9]$/.test(c.idx) && textOf(c))) return layout;
+  if (!row) return layout;
   const phs = layout.placeholders;
+  const texts = slide.placeholders.filter((c) => /^[1-9]$/.test(c.idx) && textOf(c)).length;
+  if (texts > 1) return overColumns(slide, layout, row);
+  if (texts === 1) return layout;
   if (phs.some((p) => fieldSlotOf(p) === "callout" || p.type.toLowerCase().includes("ctrtitle"))) return layout;
 
   const regions = figureRegions(slide, phs).filter((r) => r.ph);
   if (regions.length === 0) return layout;
   const boxes = regions.map((r) => r.ph!.style);
-  const x = Math.min(...boxes.map((b) => b.x));
+  // #1224: over cards, the line starts where the cards do; a figure or table fills its box.
+  const drawn = regions.map((r) => (r.figure.kind === "code" && isLayoutBlock(r.figure) ? layoutBlockBox(r.ph!) : r.ph!.style));
+  const x = Math.min(...drawn.map((b) => b.x));
   const y = Math.min(...boxes.map((b) => b.y));
-  const w = Math.max(...boxes.map((b) => b.x + b.w)) - x;
+  const w = Math.max(...drawn.map((b) => b.x + b.w)) - x;
   const fontPt = Math.min(MAX_PT, Math.max(MIN_PT, boxes[0].fontSize || DEFAULT_PT));
   const h = measureLines(row.paragraphs, { w, h: 0 }, fontPt).lines * (fontPt / 72) * LINE_HEIGHT;
   const rect = { x, y, w, h };
@@ -65,5 +100,5 @@ export function withTakeawayBand<L extends Pick<LayoutInfo, "placeholders" | "ta
     const emu = (inches: number) => Math.round(inches * EMU_PER_IN);
     return { ...p, style: { ...p.style, ...box }, shapeXml: withShapeXfrm(p.shapeXml, { x: emu(box.x), y: emu(box.y), cx: emu(box.w), cy: emu(box.h) }) };
   });
-  return { ...layout, placeholders, takeawayBand: { rect, fontPt, color: boxes[0].fontColor || CAPTION_COLOR } };
+  return { ...layout, placeholders, takeawayBand: { rect, fontPt, color: titleInk(phs, boxes[0].fontColor || CAPTION_COLOR) } };
 }

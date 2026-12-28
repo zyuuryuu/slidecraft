@@ -5,8 +5,8 @@
 CLAUDE.md「課題・記録の置き場」参照）。実装済みの履歴は [shipped.md](shipped.md)、決定は
 [docs/adr/](adr/)、設計仕様は [docs/design/](design/)。
 
-**現在地（2026-12-28）**：**v0.7.0 タグ直前**（タグ push と publish は RELEASING 手順 4 以降＝手動）。直近の公開版は v0.6.0（2026-12-26）。
-目玉＝複数の AI の同時作業と資料ごとの許可（ADR-0047）・本文に合わせて分かれるフォームの欄（[design/body-form.md](design/body-form.md)）・グラフの種類と数字のフォーム編集（ADR-0049）・表の揃えと強調（ADR-0050）・カードのフォーム編集（#1002）・テンプレートの色替え（#860）。詳細は
+**現在地（2026-12-29）**：**v0.7.0 タグ直前**（タグ push と publish は RELEASING 手順 4 以降＝手動）。直近の公開版は v0.6.0（2026-12-26）。
+目玉＝描ける図とグラフの種類（ADR-0049・ADR-0050・ADR-0052）・要素の多い 1 枚の置き方・内蔵テンプレートの仕上げと会社のテンプレートの読み取り・スライドを自動で分けない（ADR-0053）・複数の AI の同時作業と資料ごとの許可（ADR-0047）・AI に渡す量の削減（ADR-0051・ADR-0054）。詳細は
 [shipped.md](shipped.md) / [CHANGELOG](../CHANGELOG.md)。
 
 ---
@@ -16,7 +16,7 @@ CLAUDE.md「課題・記録の置き場」参照）。実装済みの履歴は [
 | テーマ | 中身 | Issues |
 | --- | --- | --- |
 | **束縛の一元化（ADR-0030 D–E）** | 段階D（buildFieldMap）→ E（group 統合）— 着手時に起票（段階C 相当の診断 floor は #135 で完了） | — |
-| **任意マスター取り込み理解** | 未束縛の UI surface・複数 master・野生コーパス収集・AI ラストマイル・表紙 subtitle（証拠待ち） | [`master-intake`](https://github.com/zyuuryuu/slidecraft/labels/master-intake)（#97 #99 #116 #128 #143） |
+| **任意マスター取り込み理解** | 未束縛の UI surface・野生コーパス収集・AI ラストマイル・表紙 subtitle（証拠待ち） | [`master-intake`](https://github.com/zyuuryuu/slidecraft/labels/master-intake)（#97 #99 #116 #128 #143） |
 | **既定テンプレ品質** | 内蔵30オミット・Re-make dark ロゴ | #117 #118 |
 | **表・描画 / HTML** | SmartArt/複雑図形のプレビュー追随（残スコープは会社テンプレ待ち・図ノード衝突/折返し #104 と slice 1–2 は完了・shipped.md 参照） | #105 |
 | **AI 編集の深化** | 部分生成 ops（P2–P4）・encoding 事故の構造抑止 | #106 #107 |
@@ -34,8 +34,7 @@ CLAUDE.md「課題・記録の置き場」参照）。実装済みの履歴は [
   **やらない**（箇条書きの段階表示を含む・[ADR-0041](adr/0041-decision-criteria-and-delegation.md) D2・2026-12-19。旧「v0.6 / v0.7 で再議」を閉じた）。SlideCraft は「構造化入力 → 決定論レイアウト → 診断と画像で AI が見える」を芯とし、
   自由配置 WYSIWYG・本家の周辺機能は追わない。
 - 表セル文字・図ノード文字は独立図形のため、スライドマスター body 書式には非追従（継承対象外）。
-- **検証で棄却（2026-07-07）**：`get_deck_issues` 長い箇条書き過検知＝非バグ（検知は `SENTENCE_BULLET=28`、
-  報告の `charsPerBullet:59` は別 budget）／空本文スライド未検出＝意図的仕様（title-only は正当）／
+- **検証で棄却（2026-07-07）**：空本文スライド未検出＝意図的仕様（title-only は正当）／
   大規模テンプレのロール推定ズレ＝偽（tbl/chart/pic は idx 分岐より先に尊重）。実在は
   [ADR-0023](adr/0023-third-party-master-idx-convention.md) 既知エッジ（規約 opt-in マスタの
   body@idx15/16 誤分類）のみで、素朴な typed-title ゲート修正は同梱テンプレを退行させるため不可。

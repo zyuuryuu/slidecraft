@@ -5,8 +5,7 @@
  * bodyPr carries no autofit at all (Midnight: `wrap="square" anchor="t"` → the wrapped line spills out
  * of the box), so the size is computed HERE and baked into the title runs (`sz`). ONE function
  * (fitTitle) is read by all three consumers so they cannot disagree (R8):
- *   - export   — placeholder-filler bakes `titleRunSz` into the title runs
- *   - preview  — SlidePreview renders the title placeholder at `titleFontPt`
+ *   - export and preview — drawn-text gives both the size of the title runs
  *   - review   — deck-diagnostics warns `title-overflow` iff `fits` is false (never-silent)
  * A title that already fits returns its base size → nothing is baked → output stays byte-identical.
  *
@@ -18,6 +17,7 @@
 import type { SlideIR, PlaceholderContent, Paragraph } from "./slide-schema";
 import { slideIdxRole } from "./template-catalog";
 import { wrapToWidth } from "./draw-target";
+import { DEFAULT_INSETS, type TextInsets } from "./text-insets";
 
 /**
  * Legibility floor as a share of the template's own title size. A ratio, not an absolute pt: title
@@ -29,8 +29,10 @@ import { wrapToWidth } from "./draw-target";
  */
 export const TITLE_MIN_SCALE = 0.7;
 
-const INSET_IN = 0.1; // placeholderFitBox's pad (template-catalog)
-const LINE_HEIGHT = 1.2; // placeholderFitBox's line height (template-catalog)
+export const INSET_IN = 0.1; // placeholderFitBox's pad (template-catalog)
+/** Line height (em) at 100% spacing. PowerPoint 2021 draws every font at 1.2em (measured on Japanese and Latin fonts);
+ *  the fit estimates, placeholderFitBox (template-catalog) and the preview all use it. */
+export const LINE_HEIGHT = 1.2;
 const STEP_PT = 1;
 
 export interface TitleFit {
@@ -60,10 +62,22 @@ const textOf = (p: Paragraph) => p.segments.map((s) => s.text).join("");
  *  kpi-overflow (#643: a KPI value must stay on one line) so there is ONE width estimate (R8). */
 export function measureLines(paragraphs: readonly Paragraph[], style: { w: number; h: number }, pt: number): { lines: number; maxLines: number } {
   const maxW = (style.w - 2 * INSET_IN) * 72; // pt, same unit as estTextWidth(…, pt)
-  const lines = paragraphs.reduce((n, p) => n + (textOf(p) ? wrapToWidth(textOf(p), maxW, pt).length : 1), 0);
+  const linesOf = (t: string) => (t ? wrapToWidth(t, maxW, pt).length : 1);
+  const lines = paragraphs.reduce((n, p) => n + textOf(p).split("\n").reduce((k, t) => k + linesOf(t), 0), 0); // "\n" = a line break inside the paragraph
   // A title box shorter than one line still shows one line (title bands are often < 1.2em tall).
   const maxLines = Math.max(1, Math.floor(Math.max(style.h - 2 * INSET_IN, 0) / ((pt / 72) * LINE_HEIGHT)));
   return { lines, maxLines };
+}
+
+/** The share of the box width past which a line that fits by estimate may still wrap in the app that opens the PPTX. */
+const TIGHT_LINE = 0.75;
+
+/** One line by measureLines' estimate, but with little width to spare: other apps widen it (LibreOffice puts a gap
+ *  between digits and kanji, a substitute font is wider), so "420時間" broke after 時. Such a line is told not to wrap. */
+export function isTightLine(paragraphs: readonly Paragraph[], style: { w: number; h: number; fontSize: number }): boolean {
+  if (paragraphs.length !== 1 || style.fontSize <= 0 || !textOf(paragraphs[0]).trim()) return false;
+  const lines = (w: number) => measureLines(paragraphs, { w, h: style.h }, style.fontSize).lines;
+  return lines(style.w) === 1 && lines((style.w - 2 * INSET_IN) * TIGHT_LINE + 2 * INSET_IN) > 1;
 }
 
 /** Height (in) of a title box that holds `lines` lines at the smallest size fitTitle shrinks to (#1014). */
@@ -88,10 +102,28 @@ export function fitTitle(paragraphs: readonly Paragraph[], style: { w: number; h
   return { basePt, fontPt: last.pt, minPt, fits: false, lines: last.lines, maxLines: last.maxLines };
 }
 
+/** A last line of this many characters or fewer looks like a mistake ("システム構 / 成"). */
+const WIDOW_CHARS = 2;
+
+/** Does the text break in a box so that its last line holds only one or two characters? */
+export function endsInWidow(paragraph: Paragraph, style: { w: number }, pt: number): boolean {
+  const wrapped = wrapToWidth(textOf(paragraph), (style.w - 2 * INSET_IN) * 72, pt);
+  return wrapped.length > 1 && [...wrapped[wrapped.length - 1].trim()].length <= WIDOW_CHARS;
+}
+
 /** The pt the title box is drawn at when `content` is the slide's title and it had to shrink; else
- *  undefined (= the template's size, untouched). Shared by export and preview. */
+ *  undefined (= the template's size, untouched). Read through drawn-text, which export and preview share. */
 export function titleFontPt(slide: SlideIR, content: PlaceholderContent, style: { w: number; h: number; fontSize: number }): number | undefined {
   if (content !== slideRoleContent(slide, "title")) return undefined;
   const fit = fitTitle(content.paragraphs, style);
   return fit.fontPt < fit.basePt ? fit.fontPt : undefined;
+}
+
+/** Does a title that fitTitle could not fit (`fit`) also spill out of the box PowerPoint draws it in? fitTitle keeps
+ *  0.1in free on every side and counts whole lines, which is right for choosing a size; two lines in a box of 1.9 lines
+ *  still show. */
+export function titleSpills(paragraphs: readonly Paragraph[], style: { w: number; h: number; insets?: TextInsets }, fit: TitleFit): boolean {
+  const { l, r, t, b } = style.insets ?? DEFAULT_INSETS;
+  const { lines } = measureLines(paragraphs, { w: style.w + 2 * INSET_IN - l - r, h: style.h }, fit.fontPt);
+  return lines > 1 && lines - ((style.h - t - b) * 72) / (fit.fontPt * LINE_HEIGHT) > 0.35;
 }

@@ -58,16 +58,17 @@ describe("#870 副題つきの章扉", () => {
   it("診断の文に出るレイアウト名は、書き出したレイアウト名と同じ（章が多くて章一覧があふれるとき）", async () => {
     const chapters = Array.from({ length: 24 }, (_, k) => `<!-- section -->\n# 第 ${k + 1} の章\n\n---\n\n# 中身 ${k + 1}\n\n- 要点`);
     const s = await open(PITCH, `# 表紙\n\n---\n\n${chapters.join("\n\n---\n\n")}`);
-    const first = issuesOf(s, "body-box-overflow").find((i) => i.slideIndex === 1)!;
+    const first = issuesOf(s, "body-overflow").find((i) => i.slideIndex === 1)!; // the page's one running text
     const layout = (await exported(s))[1].layout;
     expect(layout).toBe("SectionNav.1TitleList.Single");
     expect(first.message).toContain(`レイアウト（${layout}）`);
   });
 
-  it("章扉のレイアウトを指定して副題の枠が無いときは、これまでどおり警告する（本当に消える）", async () => {
-    const s = await open(PITCH, "# 表紙\n\n---\n\n<!-- section -->\n<!-- slide: Section.1Title.Single -->\n# 第一章\n## 消える副題\n\n---\n\n# 中身\n\n- 要点");
-    expect(issuesOf(s, "unbound-content").map((i) => i.slideIndex)).toEqual([1]);
-    expect((await exported(s))[1].text).not.toContain("消える副題");
+  it("章扉のレイアウトを指定して副題の枠が無いときは、説明の枠に入れて出し、消えるとは言わない（#1110）", async () => {
+    const s = await open(PITCH, "# 表紙\n\n---\n\n<!-- section -->\n<!-- slide: Section.1Title.Single -->\n# 第一章\n## 残る副題\n\n---\n\n# 中身\n\n- 要点");
+    expect(issuesOf(s, "unbound-content")).toEqual([]);
+    expect(issuesOf(s, "field-row-rescued").map((i) => i.slideIndex)).toEqual([1]);
+    expect((await exported(s))[1].text).toContain("残る副題");
   });
 });
 
@@ -92,8 +93,9 @@ describe("#985 組の枠からのはみ出し", () => {
       });
     }
 
-    it(`${file}: 折り返して枠を超える手順名は「見出し」として 1 件`, async () => {
-      const over = issuesOf(await open(file, deck("step", 1, "一行には収まらないとても長い手順の名前を付けた場合の見出し", "- 短い説明")), "body-box-overflow");
+    it(`${file}: 枠を 3 行まで高くしても入らない手順名は「見出し」として 1 件、2 行に折れて入る手順名は 0 件`, async () => {
+      expect(issuesOf(await open(file, deck("step", 1, "確認の手順と記録の様式", "- 短い説明")), "body-box-overflow")).toEqual([]);
+      const over = issuesOf(await open(file, deck("step", 1, "一行には収まらないとても長い手順の名前を付けた場合の見出し".repeat(2), "- 短い説明")), "body-box-overflow");
       expect(over.map((i) => i.slideIndex)).toEqual([1]);
       expect(over[0].message).toMatch(/^見出しが/);
     });

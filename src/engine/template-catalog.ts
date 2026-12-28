@@ -11,13 +11,16 @@
  * Read-only: no schema change, no mutation of the template.
  */
 
+import { extraInsetWidthIn, insetHeightIn, type TextInsets } from "./text-insets";
 import type { FitStyle } from "./text-fit";
+import { stackArea, type StackArea } from "./stack-area";
 import type { LayoutInfo, PlaceholderInfo, TemplateData } from "./template-loader";
 import { detectGroups } from "./group-layout";
 import { isChromeBand } from "./master-scorer";
 import { isTitleLayout } from "./slide-roles";
 import { fieldSlotOf, isFieldIdx, type FieldKind } from "./field-rows";
 import { baseLineFactor, type LevelSpacing } from "./list-indent";
+import { barColumns } from "./table-visuals";
 import { tableOverflow } from "./table-fit";
 import { bodyOrdinalIndex } from "./body-ordinal";
 import type { TableBlock } from "./slide-schema";
@@ -96,6 +99,8 @@ export interface CatalogEntry {
   // Lets the auto pick see whether a table fits (#444, pickLayout's table term) and whether the 2nd box
   // reads after the 1st (#947, bodiesReadInOrder).
   bodyBoxes: Box[];
+  stack?: StackArea; // #1074: where a text may be stacked over a figure (stack-area) — not sent to MCP clients
+  master?: number; // #99: 2, 3 … for a layout of another slide master than the template's primary one
 }
 
 export type LayoutCatalog = CatalogEntry[];
@@ -161,20 +166,20 @@ export function usesMetaIdxConvention(layouts: ReadonlyArray<{ name: string; pla
 /** Closing-slide vocabulary — the SINGLE source shared by the layout classifier (NAME_KEYWORDS below)
  *  AND the slide→role classifier (slideRoleRegions' isClosing), so both halves of the pipeline agree
  *  on what "closing" means. Word-anchored (\b) English + JA tokens. */
-export const CLOSING_RE = /\bclos|\bthank|\bwrap.?up\b|\bnext steps?\b|まとめ|結び|おわりに|謝辞|ご清聴|質疑|(?:次|今後)の\s*ステップ|お問い?合わ?せ|ご相談/i; // #593: JA CTA close
+export const CLOSING_RE = /\bclos|\bthank|\bwrap.?up\b|\bnext steps?\b|まとめ|結び|おわりに|謝辞|ご清聴|質疑|(?:次|今後)の\s*ステップ|お問い?合わ?せ|ご相談|末尾幻灯片/i; // #593: JA CTA close
 
 /** Layout-name keyword table (first match wins). Exported read-only so the structural-twin sanitizer
  *  (scripts/sanitize-master.ts) keeps exactly these words — one source, not a hand copy (#817, R8). */
 export const NAME_KEYWORDS: ReadonlyArray<readonly [RegExp, LayoutRole]> = [
   [/\b(?:two|three|four|2|3|4|multi)\b[\s\S]*\b(?:column|content|panel|box|option)\b|compar|versus|\bvs\b/i, "columns"],
   [/\bcolumn\b/i, "columns"],
-  [/\bsection\b|\bdivider\b|\bchapter\b|\bagenda\b|章扉|セクション|区切り|中扉/i, "section"],
+  [/\bsection\b|\bdivider\b|\bchapter\b|\bagenda\b|章扉|セクション|区切り|中扉|节标题/i, "section"],
   [/\bcode\b|\blog\b|\bsource\b|コード|ログ|ソース/i, "code"],
   [CLOSING_RE, "closing"],
   [/\bstatement\b|ステートメント/i, "statement"], // #589: before content — not a generic body
   [/\bquote\b|\btestimonial|引用|お客様の声/i, "quote"], // #593: same reason as statement
   [/\bcontent\b|\bbody\b|\bbullet|\btext\b/i, "content"],
-  [/\btitle\b|\bcover\b|\bopening\b|\bintro\b|\bheader\b|表紙|タイトル|扉絵/i, "title"],
+  [/\btitle\b|\bcover\b|\bopening\b|\bintro\b|\bheader\b|表紙|タイトル|扉絵|标题幻灯片/i, "title"],
 ];
 
 /** #1046: 「タイトルとコンテンツ」「タイトル付きの図」 (the names of PowerPoint's own Japanese layouts) say that the
@@ -182,7 +187,8 @@ export const NAME_KEYWORDS: ReadonlyArray<readonly [RegExp, LayoutRole]> = [
 export const TITLED_NAME_RE = /タイトル\s*(?:と|付き)/;
 
 export function nameKeywordRole(name: string): LayoutRole {
-  const words = name.replace(TITLED_NAME_RE, "");
+  // `_` joins words in real names (PowerPoint copies a layout as 「1_Title Slide」), and \b does not see it (#1194).
+  const words = name.replace(TITLED_NAME_RE, "").replace(/_/g, " ");
   for (const [re, role] of NAME_KEYWORDS) if (re.test(words)) return role;
   return "other";
 }
@@ -440,9 +446,10 @@ export function isSectionFooterTarget(ph: PlaceholderInfo, layoutName: string): 
  * explicit type, so the recovery ladder (#96) can't reclassify it — the gate belongs on the ordinal,
  * and (per #127) on the catalog count too. Healthy chrome is already a meta role (footer/date/番号) →
  * never role "body" → this filter is a no-op there (byte-identical). Pure (R2).
+ * #1106: nor is the one-line label above the content (header-label.ts, stamped at load).
  */
 export function isContentBody(ph: PlaceholderInfo): boolean {
-  return placeholderRole(ph) === "body" && ph.inferredFunction !== "chrome";
+  return placeholderRole(ph) === "body" && ph.inferredFunction !== "chrome" && !ph.headerLabel;
 }
 
 /**
@@ -528,15 +535,14 @@ export function recoverLayoutSubtitle(placeholders: PlaceholderInfo[]): void {
  * NOT for shrinking. Half-width (latin) text fits more, so this errs toward early
  * splitting rather than overflow.
  */
-export function placeholderFitBox(style: { w: number; h: number; fontSize: number; levelSpacing?: readonly LevelSpacing[] }): {
+export function placeholderFitBox(style: { w: number; h: number; fontSize: number; levelSpacing?: readonly LevelSpacing[]; insets?: Readonly<TextInsets> }): {
   charsPerLine: number;
   maxLines: number;
 } {
   const fontIn = style.fontSize / 72;
   if (fontIn <= 0) return { charsPerLine: 0, maxLines: 0 };
-  const pad = 0.1;
-  const charsPerLine = Math.floor(Math.max(style.w - 2 * pad, 0) / fontIn);
-  const maxLines = Math.floor(Math.max(style.h - 2 * pad, 0) / (fontIn * 1.2 * baseLineFactor(style.levelSpacing)));
+  const charsPerLine = Math.floor(Math.max(style.w - 0.2 - extraInsetWidthIn(style), 0) / fontIn);
+  const maxLines = Math.floor(Math.max(style.h - insetHeightIn(style), 0) / (fontIn * 1.2 * baseLineFactor(style.levelSpacing)));
   return { charsPerLine, maxLines };
 }
 
@@ -574,6 +580,15 @@ export function slideIdxRole(idx: string, hasCtrTitle: boolean): PlaceholderRole
   }
 }
 
+/** The role of a layout whatever its name: the catalog's and body-balance's one reading (R8). */
+export function roleOfLayout(layout: Pick<LayoutInfo, "name" | "placeholders">): LayoutRole {
+  const has = (role: string) => layout.placeholders.some((p) => placeholderRole(p) === role);
+  // Body geometry lets classifyLayout tell true side-by-side columns from a primary+sidebar
+  // or 1-body content layout (only matters on the name-less/degraded path).
+  const bodyBoxes = layout.placeholders.filter(isContentBody).map(({ style: { x, y, w, h } }) => ({ x, y, w, h }));
+  return classifyLayout(layout.name, { hasTitle: has("title"), hasSubtitle: has("subtitle"), bodyCount: bodyBoxes.length, bodyBoxes });
+}
+
 function catalogEntry(layout: LayoutInfo): CatalogEntry {
   const roleCounts: Record<string, number> = {};
   const placeholders: CatalogPlaceholder[] = layout.placeholders
@@ -602,9 +617,6 @@ function catalogEntry(layout: LayoutInfo): CatalogEntry {
   const bodyCount = bodyPhs.length;
   const hasTitle = placeholders.some((p) => p.role === "title");
   const hasSubtitle = placeholders.some((p) => p.role === "subtitle");
-  // Body geometry lets classifyLayout tell true side-by-side columns from a primary+sidebar
-  // or 1-body content layout (only matters on the name-less/degraded path).
-  const bodyBoxes = bodyPhs.map((ph) => ({ x: ph.style.x, y: ph.style.y, w: ph.style.w, h: ph.style.h }));
   const shape = detectGroups(layout); // geometric group detection (on-demand; never mutates the above)
   // Ordinal in idx order — the SAME order visual-placement.bodyPlaceholders rides (sortByIdx), so this
   // agrees with where a figure at that ordinal would land (field-rows.test locks the agreement, R8).
@@ -614,9 +626,10 @@ function catalogEntry(layout: LayoutInfo): CatalogEntry {
     const ord = bodyByIdx.indexOf(ph) + 1;
     return kind ? [{ kind, ...(ord > 0 ? { bodyOrdinal: ord } : {}) }] : [];
   });
+  const stack = stackArea(bodyByIdx, layout);
   return {
     name: layout.name,
-    role: classifyLayout(layout.name, { hasTitle, hasSubtitle, bodyCount, bodyBoxes }),
+    role: roleOfLayout(layout),
     bodyCount,
     hasTitle,
     hasSubtitle,
@@ -625,6 +638,7 @@ function catalogEntry(layout: LayoutInfo): CatalogEntry {
     ...(shape ? { groupKind: shape.kind, groupCount: shape.groups.length } : {}),
     ...(fieldSlots.length > 0 ? { fieldSlots } : {}),
     bodyBoxes: bodyByIdx.map((ph) => ({ x: ph.style.x, y: ph.style.y, w: ph.style.w, h: ph.style.h })),
+    ...(stack ? { stack } : {}),
   };
 }
 
@@ -645,7 +659,8 @@ export function quoteTextHasBox(e: Pick<CatalogEntry, "hasCtrTitle" | "hasSubtit
 
 /** Build the semantic catalog for a loaded template (one entry per layout). */
 export function buildCatalog(template: TemplateData): LayoutCatalog {
-  return template.layouts.map(catalogEntry);
+  const masters = [...new Set(template.layouts.map((l) => l.master))].filter(Boolean); // #99
+  return template.layouts.map((l) => ({ ...catalogEntry(l), ...(l.master ? { master: masters.indexOf(l.master) + 2 } : {}) }));
 }
 
 // ── Layout selection (used by the binder) ──
@@ -744,8 +759,9 @@ export function pickLayout(
   let candidates = catalog.filter((e) => e.role === role);
   if (candidates.length === 0) return undefined;
   // #1050: a cover / chapter slide is its title, so a layout with no title box (a background-only one named
-  // 「タイトル用」) is no candidate while another one has the box. None has it → as before.
-  if ((role === "title" || role === "section") && candidates.some((e) => e.hasTitle)) candidates = candidates.filter((e) => e.hasTitle);
+  // 「タイトル用」) is no candidate while another one has the box. None has it → as before. #1194: nor is one for a
+  // body page, whose title would vanish and whose only box is often the heading itself.
+  if ((role === "title" || role === "section" || role === "content" || role === "columns") && candidates.some((e) => e.hasTitle)) candidates = candidates.filter((e) => e.hasTitle);
   const usableBody = (e: CatalogEntry) =>
     e.placeholders.some((p) => p.role === "body" && p.charsPerLine > 0 && p.maxLines > 0);
   const hasPictureFrame = (e: CatalogEntry) => e.placeholders.some((p) => p.role === "picture");
@@ -773,14 +789,15 @@ export function pickLayout(
       // (e.g. an alien template's "Two Pictures" with maxLines=0) — they break split + bind.
       s += 1000;
     }
-    // Tie-break to an obviously-named one (#589: + JA 本文 — e.g. 13_本文（1カラム） over 08_目次 by name, not file order).
-    if (role === "content" && !/content|body|text|本文/i.test(e.name)) s += 1;
+    // Tie-break to an obviously-named one (#589: + JA 本文 — e.g. 13_本文（1カラム） over 08_目次 by name, not file order;
+    // #1106: + the names Office gives its standard layout in Japanese and Chinese, タイトルとコンテンツ / 标题和内容).
+    if (role === "content" && !/content|body|text|本文|コンテンツ|内容/i.test(e.name)) s += 1;
     // #444: demote a layout whose box (the ordinal box export places the table in) the table is
     // estimated to overflow — the SAME judgment as the table-overflow warn (tableOverflow, R8). Weaker
     // than one body-count step (10), stronger than the addon/name tie-breaks; a table overflowing
     // EVERY candidate demotes them all equally → the old order (byte-identical).
     const box = table && e.bodyBoxes[bodyOrdinalIndex(table.placeholderIdx)];
-    if (box && tableOverflow(table.rows, box)) s += 5;
+    if (box && tableOverflow(table.rows, box, barColumns({ header: true, ...table }))) s += 5;
     return s;
   };
   return [...candidates].sort((a, b) => score(a) - score(b))[0];

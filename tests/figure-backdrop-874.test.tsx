@@ -14,12 +14,13 @@ import { planSlideFigures } from "../src/engine/slide-figure-ooxml";
 import { renderDiagramToSvg } from "../src/engine/svg-writer";
 import { parseDiagramYaml } from "../src/engine/diagram-node-shrink";
 import { midnightExecutive } from "../src/engine/theme";
-import { contrastRatio } from "../src/engine/layout-block-paint";
+import { contrastRatio } from "../src/engine/contrast";
 import { diagramFontsFor } from "../src/engine/diagram-fonts";
 import { loadTemplate, findLayout, type TemplateData } from "../src/engine/template-loader";
 import { parseMd } from "../src/engine/md-parser";
 import { extractDeck } from "../scripts/visual-check/lib/pptx-structure.mjs";
 import { lowContrast } from "../scripts/visual-check/lib/pptx-checks.mjs";
+import { arrangedSpec } from "../src/engine/draw-target";
 
 const ROOT = resolve(__dirname, "..");
 const DIR = resolve(ROOT, "public/templates/slide");
@@ -59,7 +60,7 @@ describe("#874 text a figure draws on the page stays readable", () => {
         <SlideCard slide={sl} slideIndex={0} totalSlides={1} layout={layout} masterBgColor={tpl.masterBgColor} masterBackgroundGradient={tpl.masterBackgroundGradient}
           masterDecorations={tpl.masterDecorations} masterStaticTexts={tpl.masterStaticTexts} themeFonts={tpl.themeFonts} scale={96} exportMode />);
       const backdrop = figureBackdrop(tpl, layout, d.frame);
-      const spec = parseDiagramYaml(d.yaml)!;
+      const spec = arrangedSpec(parseDiagramYaml(d.yaml)!, d.region); // as overlaySvgOptions asks for it
       const fonts = diagramFontsFor(tpl.themeFonts);
       const opts = spec.type === "sequence" ? { transparent: true, omitTitle: true, region: d.region, fonts, theme: figureTheme(backdrop) } : overlaySvgOptions(spec, d.region, fonts, spec, backdrop);
       const svg = renderDiagramToSvg(spec, opts);

@@ -10,10 +10,12 @@
 import type { DiagramSpec } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { chartLayoutSize, estTextWidth, FIT_PAD, fitTransform, type DrawTarget } from "./draw-target";
-import { BUILTIN_SERIES, dimColor } from "./series-colors";
+import { colorsByName, type Accents } from "./chart-own-colors";
+import { BUILTIN_SERIES, dimSet } from "./series-colors";
 import type { PathSeg } from "./svg-path-geom";
-import { contrastRatio } from "./layout-block-paint";
+import { contrastRatio } from "./contrast";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
+import { TEXT_SCALE, textRoom } from "./figure-text";
 
 // Distinct, dark-theme-friendly slice colours (cycled), used when there is no template to take them from.
 export const PIE_COLORS = BUILTIN_SERIES;
@@ -27,17 +29,24 @@ export function pieLabelInk(sliceColor: string, theme: ThemeConfig): string {
 
 /** #1062: a doughnut's hole, as a share of the radius (the native chart's holeSize too). */
 export const HOLE = 0.58;
+/** A small ring without a text in its hole is thicker, so that its numbers fit on it. */
+const SMALL_HOLE = 0.38;
+export const SMALL_R = 0.9;
+export const holeShare = (spec: DiagramSpec, r: number): number => (r < SMALL_R && !spec.pie?.center ? SMALL_HOLE : HOLE);
+/** Room for the value and the share, one over the other, on a slice. */
+export const roomForBoth = (spec: DiagramSpec, r: number): boolean => r >= (isDoughnut(spec) ? 1.1 : SMALL_R);
 export const isDoughnut = (spec: DiagramSpec): boolean => spec.pie?.style === "doughnut";
 export const isSliceDim = (spec: DiagramSpec, label: string): boolean => !!spec.pie?.highlight?.length && !spec.pie.highlight.includes(label);
 
-/** The text in the hole: a large first line, smaller ones after it, sized so that the widest line fits. */
+/** The text in the hole: a large first line, smaller ones after it, sized so that the widest line fits with air on
+ *  both sides (a program that draws the hole at 50% whatever the file says still leaves it clear). */
 export function centerText(spec: DiagramSpec, r: number): { text: string; pt: number }[] {
   if (!isDoughnut(spec) || !spec.pie?.center) return [];
   const lines = spec.pie.center.split("\n").map((l) => l.trim()).filter(Boolean);
   const share = (i: number) => (i === 0 ? 1 : 0.5);
   const widest = Math.max(...lines.map((l, i) => estTextWidth(l, 1) * share(i)));
   const height = lines.reduce((h, _, i) => h + 1.2 * share(i), 0);
-  const pt = Math.min(32, (2 * r * HOLE * 0.72 * 72) / widest, (2 * r * HOLE * 0.7 * 72) / height);
+  const pt = Math.min(32, (2 * r * HOLE * 0.6 * 72) / widest, (2 * r * HOLE * 0.7 * 72) / height);
   return lines.map((text, i) => ({ text, pt: Math.max(7, pt * share(i)) }));
 }
 
@@ -51,6 +60,8 @@ export interface PieLayout {
   legendX: number;
   legendY: number;
   legendStep: number;
+  /** Size of the numbers on the slices. */
+  valuePt: number;
   /** One legend row's box per slice (swatch + text), in slice order. */
   legend: { x: number; y: number; w: number }[];
   /** #957: the legend sits under the pie (a narrow region), not to its right. */
@@ -58,17 +69,18 @@ export interface PieLayout {
   bbox: { minX: number; minY: number; maxX: number; maxY: number };
 }
 
-/** #957: a region at least this wide for its height keeps the full-slide arrangement (pie left, legend right) while
- *  that is still readable there (#964). Every bundled two-box layout is narrower (up to 1.61) and every full-width
+/** #957: a region at least this wide for its height takes more legend columns on the right, and keeps the full-slide
+ *  arrangement (pie left, legend right) where that draws the text as large (#964). Every bundled two-box layout is narrower (up to 1.61) and every full-width
  *  body, solo pies included, wider. */
 const WIDE_REGION = 1.7;
 const TEXT_PT = 10;
-const READABLE_PT = 9; // #964: a wide region where the full-slide arrangement would draw smaller text gets its own
 const SWATCH_W = 0.28; // swatch + the gap before its text
 const LEGEND_ROW = 0.3;
 const LEGEND_GAP = 0.3; // pie → legend, and between legend columns
 const RIM = 0.1; // room around the circle
 const MIN_R = 0.9; // the smallest pie worth drawing before the whole figure is shrunk instead
+/** In a low region a smaller one, down to where its numbers just fit: shrinking the figure would shrink its text as well. */
+const LOW_MIN_R = 0.58;
 
 const legendText = (s: { label: string; value: number }) => `${s.label}  ${s.value}`;
 
@@ -80,7 +92,7 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
   const colW = SWATCH_W + 0.05 + Math.max(0, ...texts.map((t) => (estTextWidth(t, TEXT_PT) / 72) * 1.05));
   const colsIn = (w: number) => (n > 1 && 2 * colW + LEGEND_GAP <= w ? 2 : 1);
   const below = (w: number) => ({ w: 0, h: LEGEND_GAP / 2 + Math.ceil(n / colsIn(w)) * LEGEND_ROW });
-  const pie = 2 * (MIN_R + RIM);
+  const pie = 2 * (Math.max(LOW_MIN_R, Math.min(MIN_R, Math.min(fit.w, fit.h) / 2 - RIM - FIT_PAD)) + RIM);
   const besideW = (cols: number) => cols * (LEGEND_GAP + colW);
   const besideH = (cols: number) => Math.ceil(n / cols) * LEGEND_ROW;
   let besideCols = 1;
@@ -111,11 +123,16 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
   };
 }
 
-/** @param fit the region the pie will be fitted into (inches). A region that is not wide (WIDE_REGION), or too low for
- *    readable text, gets its own arrangement (#957, #964); any other, and none, the full-slide layout, unchanged.
+/** The colours of the slices: the given ones, then the palette's (chart-own-colors). */
+export const sliceColors = (spec: DiagramSpec, labels: readonly string[], palette: readonly string[], accents?: Accents): readonly string[] =>
+  colorsByName(palette, labels, labels.map((l) => !isSliceDim(spec, l)), spec.pie?.colors, accents);
+
+/** @param region the region the pie will be fitted into (inches). The pie gets its own arrangement there (#957,
+ *    #964); without a region, and in a wide one that holds it as well, the full-slide layout.
  *  @param colors slice colours, cycled (the template's, #960). */
-export function computePieLayout(spec: DiagramSpec, contentTop: number, fit?: { w: number; h: number }, colors: readonly string[] = PIE_COLORS): PieLayout {
+export function computePieLayout(spec: DiagramSpec, contentTop: number, region?: { w: number; h: number }, colors: readonly string[] = PIE_COLORS, accents?: Accents): PieLayout {
   const raw = spec.nodes.filter((n) => (n.value ?? 0) > 0).map((n) => ({ label: n.label, value: n.value! }));
+  const palette = sliceColors(spec, raw.map((s) => s.label), colors, accents);
   const total = raw.reduce((s, x) => s + x.value, 0) || 1;
   const availH = SLIDE_H - contentTop - 0.4;
   const r = Math.max(1.2, Math.min(availH / 2 - 0.1, 2.4));
@@ -131,20 +148,24 @@ export function computePieLayout(spec: DiagramSpec, contentTop: number, fit?: { 
     acc += frac;
     return {
       startDeg: a0, endDeg: a1, midDeg: (a0 + a1) / 2,
-      color: colors[i % colors.length],
+      color: palette[i % palette.length],
       ...(isSliceDim(spec, s.label) ? { dim: true } : {}),
       label: s.label, value: s.value, pct: frac * 100,
     };
   });
 
   const bbox = { minX: cx - r - 0.1, minY: cy - r - 0.1, maxX: SLIDE_W - 0.4, maxY: cy + r + 0.1 };
-  if (fit) {
-    const wide = fit.w >= WIDE_REGION * fit.h;
-    const readable = TEXT_PT * fitTransform(bbox, { x: 0, y: 0, ...fit }).scale >= READABLE_PT;
-    if (!wide || !readable) {
-      const frame = regionFrame(spec, contentTop, fit, slices.map(legendText), wide);
-      return { slices, ...frame, ...holeOf(spec, frame.r) };
+  if (region) {
+    const texts = slices.map(legendText);
+    const drawnAt = (l: { bbox: typeof bbox }) => fitTransform(l.bbox, { x: 0, y: 0, ...region }).scale;
+    const wide = region.w >= WIDE_REGION * region.h;
+    // the largest text wins: a legend that breaks into fewer columns in the smaller layout can cost more than it gains
+    let best: ReturnType<typeof regionFrame> | undefined;
+    for (let scale = TEXT_SCALE; scale > 0.99; scale -= TEXT_SCALE / 32) {
+      const frame = regionFrame(spec, contentTop, textRoom(region, scale), texts, wide);
+      if (!best || drawnAt(frame) > drawnAt(best) * 1.01) best = frame;
     }
+    if (best && !(wide && drawnAt({ bbox }) >= drawnAt(best))) return { slices, ...best, valuePt: valuePt(drawnAt(best)), ...holeOf(spec, best.r) };
   }
 
   const legendStep = Math.min(0.42, Math.max(0.3, (2 * r) / Math.max(slices.length, 1)));
@@ -154,11 +175,16 @@ export function computePieLayout(spec: DiagramSpec, contentTop: number, fit?: { 
     cx, cy, r, slices, legendX, legendY, legendStep, legendBelow: false,
     legend: slices.map((_, i) => ({ x: legendX, y: legendY + i * legendStep, w: SWATCH_W + SLIDE_W - legendX - 0.5 })),
     bbox,
+    valuePt: region ? valuePt(fitTransform(bbox, { x: 0, y: 0, ...region }).scale) : TEXT_PT,
     ...holeOf(spec, r),
   };
 }
 
-const holeOf = (spec: DiagramSpec, r: number) => (isDoughnut(spec) ? { hole: { r: r * HOLE, lines: centerText(spec, r) } } : {});
+/** A slice's number is bold on a colour: drawn at 11pt at least, also in a pie whose other text ends at 10pt. */
+const VALUE_MIN_PT = 11;
+const valuePt = (scale: number) => Math.max(TEXT_PT, VALUE_MIN_PT / scale);
+
+const holeOf = (spec: DiagramSpec, r: number) => (isDoughnut(spec) ? { hole: { r: r * holeShare(spec, r), lines: centerText(spec, r) } } : {});
 
 /** One slice of a ring, clockwise from `a0` to `a1` (degrees), as cubic arcs of at most 90°. */
 export function ringSegs(cx: number, cy: number, r: number, inner: number, a0: number, a1: number): PathSeg[] {
@@ -179,7 +205,8 @@ export function paintPie(dt: DrawTarget, lay: PieLayout, theme: ThemeConfig): vo
   const sep = theme.diagram_style.slide_bg ?? "#0A0E27"; // thin separator between slices
   const ink = bareTextColor(theme); // bare text on the slide bg (contrast-derived)
   const { cx, cy, r } = lay;
-  const paint = (s: { color: string; dim?: boolean }) => (s.dim ? dimColor(s.color, theme) : s.color);
+  const fade = dimSet(lay.slices.flatMap((s) => (s.dim ? [s.color] : [])), theme);
+  const paint = (s: { color: string; dim?: boolean }) => (s.dim ? fade(s.color) : s.color);
   const labelR = lay.hole ? (r + lay.hole.r) / 2 : r * 0.62;
   const minPct = Math.max(4, 6.6 / r); // a slice too thin for its label at this radius gets none (4% on a full-size pie)
 
@@ -197,7 +224,7 @@ export function paintPie(dt: DrawTarget, lay: PieLayout, theme: ThemeConfig): vo
       const lx = cx + labelR * Math.cos(rad);
       const ly = cy + labelR * Math.sin(rad);
       dt.text(
-        [{ text: `${Math.round(s.pct)}%`, fontSize: TEXT_PT, fontFace: fonts.body, color: pieLabelInk(paint(s), theme), bold: true }],
+        [{ text: `${Math.round(s.pct)}%`, fontSize: lay.valuePt, fontFace: fonts.body, color: pieLabelInk(paint(s), theme), bold: true }],
         { x: lx - 0.4, y: ly - 0.14, w: 0.8, h: 0.28 },
         { align: "center", valign: "middle", shrink: true },
       );

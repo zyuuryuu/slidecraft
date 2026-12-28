@@ -54,7 +54,7 @@ export default function CollabApprovalDialog({ request, waiting, openTab, onDeci
             <span>{t("collabApproval.withDoc", { title: openTab.title })}</span>
           </label>
         )}
-        {waiting > 1 && <p className="text-[11px] text-amber-300/90">{t("collabApproval.moreWaiting", { count: waiting - 1 })}</p>}
+        {waiting > 1 && <p className="text-[11px] text-warn">{t("collabApproval.moreWaiting", { count: waiting - 1 })}</p>}
         <div className="flex items-center justify-between gap-2 pt-1">
           <button onClick={decide("deny-all")} className="text-[11px] text-accent-soft hover:text-fg">{t("collabApproval.denyAll")}</button>
           <div className="flex gap-2">

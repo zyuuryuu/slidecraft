@@ -144,7 +144,7 @@ export function notationOffset(slide: SlideIR, md: string, use: NotationUse): nu
     case "arrange": return find(slide.arrange && arrangeLine(slide.arrange));
     case "section": return find("<!-- section -->");
     case "statement": case "quote": return find(markerLine(use.id));
-    case "currentSteps": return find("<!-- step * -->");
+    case "currentSteps": return find(`<!-- ${slide.groupKind ?? "step"} * -->`);
     case "notes": {
       const at = md.lastIndexOf(notesLines(slide).join("\n").trimEnd());
       return at < 0 ? 0 : at + "\n<!-- note -->\n".length;

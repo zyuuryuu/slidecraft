@@ -11,11 +11,13 @@
  * export（placeholder-filler）・プレビュー（SlideCard）・診断（slideBindingPlan）は同じ
  * planFieldRescue を通る（R8）ので、ここで 3 経路の一致を確かめる。
  */
+import { arrangedLayout } from "../src/engine/body-arrange-layout";
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import JSZip from "jszip";
 import { renderToStaticMarkup } from "react-dom/server";
+import { findSlideLayout } from "../src/engine/body-arrange-layout";
 import { loadTemplate, autoSelectLayout, findLayout, type TemplateData } from "../src/engine/template-loader";
 import { buildCatalog } from "../src/engine/template-catalog";
 import { parseMd } from "../src/engine/md-parser";
@@ -74,13 +76,16 @@ describe("(a) 技術報告: Source: 付きの表スライド → 内容の下に
     expect(info[0].message).toContain("Source:");
   });
 
-  it("the PPTX carries the source line as a small text box right under the content box (y = 6.70in)", async () => {
+  it("the PPTX carries the source line as a small text box right under the content box, in line with the title's text (y = 6.58in: the box gives up 0.12in for it)", async () => {
     const deck = deckOf(COVER, TABLE_SOURCE);
     const sp = spWith(await slideXml(gijutsu, deck, 1), "出典：総務省 2025");
     expect(sp).toBeDefined();
     expect(sp).toContain('name="FieldNote"');
-    expect(sp).toContain(`<a:off x="${Math.round(0.6 * 914400)}" y="${Math.round(6.7 * 914400)}"/>`);
-    expect(sp).toMatch(/sz="900"/);
+    const title = findSlideLayout(gijutsu, deck.slides[1], autoSelectLayout(deck.slides[1], 1, 2, buildCatalog(gijutsu)))!.placeholders.find((p) => p.type === "title")!.style;
+    const textX = title.x + title.insets!.l;
+    expect(textX).toBeCloseTo(0.7, 3);
+    expect(sp).toContain(`<a:off x="${Math.round(textX * 914400)}" y="${Math.round(6.58 * 914400)}"/>`);
+    expect(sp).toMatch(/sz="1100"/);
   });
 
   it("the preview (SlideCard SSR) draws the same line", () => {
@@ -120,11 +125,20 @@ describe("Takeaway: → 本文先頭の太字行", () => {
     expect(cardHtml(gijutsu, deck, 1)).toContain("結論はこれ");
   });
 
-  it("a grouped (card) slide has no body to prepend to → stays an unbound-content warn (never-silent)", () => {
+  it("a grouped (card) slide has no body to prepend to → the row is drawn outside the cards (#1266)", () => {
     const deck = deckOf(COVER, CARD_TAKEAWAY);
-    const plan = slideBindingPlan(deck.slides[1], layoutOf(gijutsu, deck, 1));
-    expect(plan.rescued ?? []).toEqual([]);
+    const plan = slideBindingPlan(deck.slides[1], arrangedLayout(deck.slides[1], layoutOf(gijutsu, deck, 1)));
+    expect(plan.rescued?.map((r) => [r.kind, r.via])).toEqual([["callout", "band"]]);
     const issues = issuesOf(gijutsu, deck).filter((x) => x.slideIndex === 1);
+    expect(issues.filter((x) => x.id === "unbound-content")).toEqual([]);
+    expect(issues.filter((x) => x.id === "field-row-rescued")).toHaveLength(1);
+    expect(renderToStaticMarkup(<SlideCard slide={deck.slides[1]} slideIndex={1} layout={arrangedLayout(deck.slides[1], layoutOf(gijutsu, deck, 1))} scale={96} exportMode />)).toContain("再利用できていない");
+  });
+
+  it("no free height above or below the cards → stays an unbound-content warn (never-silent)", () => {
+    const deck = deckOf(COVER, "<!-- slide: Compare.2Option.Versus -->\n# 比較\n\n> 副題\n\n<!-- compare -->\n### 前\n- a\n\n<!-- compare -->\n### 後\n- b\n\nTakeaway: 再利用できていない");
+    expect(slideBindingPlan(deck.slides[1], arrangedLayout(deck.slides[1], layoutOf(midnight, deck, 1))).rescued ?? []).toEqual([]);
+    const issues = issuesOf(midnight, deck).filter((x) => x.slideIndex === 1);
     expect(issues.filter((x) => x.id === "unbound-content")).toHaveLength(1);
     expect(issues.filter((x) => x.id === "field-row-rescued")).toEqual([]);
   });

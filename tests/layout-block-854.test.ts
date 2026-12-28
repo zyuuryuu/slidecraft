@@ -5,7 +5,8 @@
  */
 import { describe, it, expect } from "vitest";
 import { parseLayoutBlock, parseColor } from "../src/engine/layout-block-parse";
-import { planLayoutBlock, paintLayoutBlock, contrastRatio } from "../src/engine/layout-block-paint";
+import { contrastRatio } from "../src/engine/contrast";
+import { planLayoutBlock, paintLayoutBlock } from "../src/engine/layout-block-paint";
 import { parsePathD, svgNodeToSegs } from "../src/engine/svg-path-geom";
 import { renderPaintToSvg } from "../src/engine/svg-writer";
 import { paintToShapeXml } from "../src/engine/pptx-writer";
@@ -87,7 +88,7 @@ describe("solver: deterministic, inside the box, no overlap", () => {
 
 describe("diagnostics", () => {
   it("contrast and min-font are reported from the same pass", () => {
-    const { issues } = planLayoutBlock(`<div style="background:var(--bg2)"><p style="color:var(--bg1)">薄い</p><p style="font-size:small">小</p></div>`, BOX, { basePt: 11 });
+    const { issues } = planLayoutBlock(`<div style="background:var(--bg2)"><p style="color:var(--bg1)">薄い</p><p style="font-size:small">小</p></div>`, BOX, { basePt: 9 });
     expect(issues.map((i) => i.code)).toEqual(expect.arrayContaining(["contrast", "min-font"]));
     expect(contrastRatio("000000", "FFFFFF")).toBeCloseTo(21, 1);
   });

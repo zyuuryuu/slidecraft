@@ -34,7 +34,7 @@ const EXEC_SAMPLE = new Uint8Array(readFileSync(resolve(__dirname, "fixtures/tem
 
 const COVER = "# 表紙\n\nサブ\n\n---\n\n";
 /** KPI 3 つ。最初の値「4.2 億円」は Executive の KPI.3Value.Equal（値枠 52pt）で 1 行に収まらない（#643 と同じ実測）。 */
-const KPI_MD = COVER + "# 3 つの効果\n\n<!-- kpi -->\n### コスト\n- 4.2 億円\n- 前年比\n\n<!-- kpi -->\n### 問い合わせ\n- 40% 減\n\n<!-- kpi -->\n### 立ち上がり\n- 2 週";
+const KPI_MD = COVER + "# 3 つの効果\n\n<!-- kpi -->\n### コスト\n- 4,200,000 百万円\n- 前年比\n\n<!-- kpi -->\n### 問い合わせ\n- 40% 減\n\n<!-- kpi -->\n### 立ち上がり\n- 2 週";
 const bodyMd = (n: number, chars = 30) =>
   COVER + `# 本文\n\n${Array.from({ length: n }, (_, i) => `- ${String(i).padStart(2, "0")}${"あ".repeat(chars)}`).join("\n")}`;
 

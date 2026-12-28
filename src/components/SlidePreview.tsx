@@ -5,12 +5,15 @@
  * shapes extracted from the template PPTX, ensuring preview matches output.
  */
 
+import { topStrip } from "../engine/top-strip";
+import { RULE_ALPHA } from "../engine/body-sections";
 import { findSlideLayout } from "../engine/body-arrange-layout";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import mermaid from "mermaid";
-import type { DeckIR, SlideIR, Paragraph, ImageRect } from "../engine/slide-schema";
-import type { TemplateData, LayoutInfo, DecoRect, StaticText, ImageDeco, PlaceholderStyle, ThemeFonts } from "../engine/template-loader";
+import type { DeckIR, SlideIR, ImageRect } from "../engine/slide-schema";
+import { masterOverrides } from "../engine/slide-masters";
+import type { TemplateData, LayoutInfo, DecoRect, StaticText, ImageDeco, ThemeFonts } from "../engine/template-loader";
 import { resolveFontToken } from "../engine/master-remake";
 import { autoSelectLayout } from "../engine/template-loader";
 import { buildCatalog, isSectionFooterTarget } from "../engine/template-catalog";
@@ -18,12 +21,18 @@ import { bindContentByRole } from "../engine/placeholder-binding";
 import { planFieldRescue, applyFieldRescue } from "../engine/field-rescue";
 import { FieldNoteLayer } from "./FieldNoteLayer";
 import { insetPadding } from "./text-inset-css";
-import { SLIDE_H, SLIDE_W } from "./slide-size";
+import { SLIDE_H, SLIDE_W, slideSizeOf, type SlideSize } from "./slide-size";
+import SlideFrame from "./SlideFrame";
+import { renderDeco } from "./template-decos";
+import TemplateLayer from "./TemplateLayer";
 import SlideTable from "./SlideTable";
-import { renderSegments } from "./inline-segments";
+import { renderParagraph } from "./slide-paragraph";
+import { LINE_HEIGHT } from "../engine/title-fit";
 import { figureDrawRegion } from "../engine/figure-draw-region";
 import { imagePlaceholder, imageRect, figureAt, figureRegions } from "../engine/visual-placement";
 import { isGroupedLayout, expandGroups, groupCellOverlay } from "../engine/group-binding";
+import { drawnSlide } from "../engine/group-draw";
+import { isSlideNumberBox, slideNumberContent, slideNumberFor } from "../engine/slide-number";
 import { isGroupedSlide } from "../engine/slide-markers";
 import { isEmptyOverlay, paintGroupOverlay } from "../engine/group-overlay";
 import { renderPaintToSvg } from "../engine/svg-writer";
@@ -32,17 +41,18 @@ import { cjkFontFamily } from "../engine/font-stack";
 import { diagramFontsFor } from "../engine/diagram-fonts";
 import { figureBackdrop } from "../engine/figure-backdrop";
 import { isLayoutBlock } from "../engine/layout-block-parse";
-import { cjkClassForStyle, pageFontFamily, staticFontFamily } from "../engine/cjk-class";
+import { layoutBlockBasePt, layoutBlockBox } from "../engine/layout-block-paint";
+import { runFonts, cjkClassForStyle, pageFontFamily } from "../engine/cjk-class";
 import { MERMAID_CONFIG } from "./mermaid";
 import { mermaidToDiagramSpec, diagramSpecToYaml } from "../engine/mermaid-to-diagram";
 import DiagramSvgOverlay from "./DiagramSvgOverlay";
 import LayoutBlockView from "./LayoutBlockView";
 import BeforeAfterOverlay from "./BeforeAfterOverlay";
 import FigureMarksLayer from "./FigureMarksLayer";
+import FigureTitleLayer from "./FigureTitleLayer";
 import { useSlideImageLayer } from "./SlideImageLayer";
-import { orderedNumbers } from "../engine/list-markers";
-import { titleFontPt } from "../engine/title-fit";
-import { gapAbovePt, lineFactor, paragraphIndent } from "../engine/list-indent";
+import { markerTexts } from "../engine/list-marker-style";
+import { drawnText } from "../engine/drawn-text";
 import { captionScrims } from "../engine/caption-scrim";
 
 export { SLIDE_H, SLIDE_W };
@@ -100,50 +110,6 @@ function MermaidDirect({ mermaidSyntax, width, height, instanceId, svgCache }: {
   );
 }
 
-/** Line height (em) of placeholder text at 100% line spacing. */
-const PREVIEW_LINE_HEIGHT = 1.3;
-
-/** `num` — the item's number when it is an ordered (#394) bullet (list-markers.orderedNumbers, the same
- *  count the serializer writes), else 0. A numbered item shows `N.` even when the master has no glyph,
- *  matching the export's buAutoNum, which overrides the master's bullet (or its absence). */
-function renderParagraph(paras: Paragraph[], idx: number, s: PlaceholderStyle, scale: number, num = 0) {
-  const para = paras[idx];
-  const level = para.bullet ? (para.level ?? 0) : 0;
-  // Font size for a nested level: the layout/master's own lvl2-4 style when extractStyle found one,
-  // else its computed step-down fallback (nested-level-font.nestedLevelFontSize) — level 0 is
-  // untouched (no override), keeping a flat deck's preview byte-identical to before #103.
-  const nestedSize = level > 0 ? s.levelFontSizes?.[level - 1] : undefined;
-  // #954: the template's own indent and paragraph gap (list-indent — the values the PPTX has).
-  const { marL, indent } = paragraphIndent(para, s.levelSpacing);
-  const gap = gapAbovePt(paras, idx, s.levelSpacing, s.fontSize);
-  const line = lineFactor(para, s.levelSpacing); // #977: the template's own line spacing
-  const px = (pt: number) => `${pt * (scale / 72)}px`;
-  // The marker fills the hanging indent; a wider one ("10.") pushes the text right, as PowerPoint does.
-  const marker = indent < 0
-    ? { display: "inline-block", minWidth: px(-indent), textIndent: 0, textAlign: "left" as const }
-    : { marginRight: "0.4em" };
-  return (
-    <div
-      key={idx}
-      style={{
-        ...(line !== 1 ? { lineHeight: PREVIEW_LINE_HEIGHT * line } : {}),
-        ...(gap > 0 ? { marginTop: px(gap) } : {}),
-        ...(marL ? { paddingLeft: px(marL) } : {}),
-        ...(indent ? { textIndent: px(indent) } : {}),
-        ...(nestedSize ? { fontSize: nestedSize * (scale / 72) } : {}),
-        ...(para.heading ? { fontWeight: "bold" } : {}),
-      }}
-    >
-      {num > 0 ? (
-        <span style={marker}>{num}.</span>
-      ) : (
-        para.bullet && s.bulletChar && <span style={marker}>{s.bulletChar}</span>
-      )}
-      {renderSegments(para.segments)}
-    </div>
-  );
-}
-
 // ── Single slide card ──
 
 interface SlideCardProps {
@@ -174,6 +140,11 @@ interface SlideCardProps {
    *  で導出して渡す — PPTX export（placeholder-filler.buildSlideXml）と同じ導出関数（R8）。
    *  null＝章扉より前 or section 無しデッキ＝注入なし。 */
   sectionFooterText?: string | null;
+  /** The page number for the template's number box (slide-number.slideNumberFor, the export's judgment, #1088).
+   *  null / omitted = none (a cover). */
+  slideNumber?: number | null;
+  /** The template's slide size when it is not 16:9 (TemplateData.slideSize, #1087). Omitted = 13.33×7.5. */
+  slideSize?: SlideSize;
   /** The template's resolved scheme colors (TemplateData.themeColors) — the #402 Before/After overlay
    *  paints in accent1/lt1 like the export's schemeClr. Omitted → neutral fallbacks. */
   themeColors?: Record<string, string>;
@@ -183,88 +154,14 @@ interface SlideCardProps {
   themeFonts?: ThemeFonts;
 }
 
-// PowerPoint preset shapes → SVG polygon points (in a 0–100 box, stretched to the shape's rect).
-// Covers the presets bundled templates actually use (arrows / triangles / chevrons / polygons).
-const DECO_POLYGONS: Record<string, string> = {
-  triangle: "50,0 100,100 0,100",
-  rtTriangle: "0,0 0,100 100,100",
-  diamond: "50,0 100,50 50,100 0,50",
-  pentagon: "50,0 100,38 82,100 18,100 0,38",
-  hexagon: "25,0 75,0 100,50 75,100 25,100 0,50",
-  rightArrow: "0,30 60,30 60,10 100,50 60,90 60,70 0,70",
-  leftArrow: "100,30 40,30 40,10 0,50 40,90 40,70 100,70",
-  upArrow: "30,100 30,40 10,40 50,0 90,40 70,40 70,100",
-  downArrow: "30,0 70,0 70,60 90,60 50,100 10,60 30,60",
-  parallelogram: "25,0 100,0 75,100 0,100",
-  trapezoid: "25,0 75,0 100,100 0,100",
-};
-
-/** The shape's polygon in its 0–100 box. An arrow plate's tip is half of the SHORT side in PowerPoint
- *  (adj 50%), not a share of the width, so a wide one keeps a short tip (#975). */
-function decoPolygon(d: DecoRect): string | undefined {
-  if (!d.prst) return undefined;
-  if (d.prst !== "homePlate" && d.prst !== "chevron") return DECO_POLYGONS[d.prst];
-  const tip = d.w > 0 ? (Math.min(d.w, d.h) * 50) / d.w : 0;
-  return `0,0 ${100 - tip},0 100,50 ${100 - tip},100 0,100${d.prst === "chevron" ? ` ${tip},50` : ""}`;
+/** One slide. The master props are the template's primary master; a layout of another slide master brings that one's
+ *  background, logos, colours and fonts instead (#99), and one that hides the master's shapes drops them (#1135). */
+function SlideCard(props: SlideCardProps) {
+  return <SlideCardOnMaster {...props} {...masterOverrides(props.layout)} />;
 }
 
-/** Render one decorative shape. custGeom → SVG path; preset polygon → SVG polygon; ellipse → a true
- *  ellipse (border-radius 50%); rect/round-rect (and unknown presets) → a div. Shared by preview +
- *  HTML export (SlideCard is SSR'd), so the two never diverge. */
-function renderDeco(d: DecoRect, key: string, scale: number): React.ReactNode {
-  const pos: React.CSSProperties = {
-    position: "absolute",
-    left: `${(d.x / SLIDE_W) * 100}%`,
-    top: `${(d.y / SLIDE_H) * 100}%`,
-    width: `${(d.w / SLIDE_W) * 100}%`,
-    height: `${(d.h / SLIDE_H) * 100}%`,
-  };
-  const fill = `#${d.color}`;
-  const stroke = d.border ? `#${d.border}` : "none";
-  const strokeWidth = d.border ? Math.max(1, 0.014 * scale) : 0;
-  // #241: a custGeom path / preset polygon is drawn from its own local geometry, which a net-flipped
-  // ancestor group's transform (already folded into x/y/w/h above) does NOT mirror — only an
-  // asymmetric shape (rightArrow, a Freeform brand mark, …) actually looks wrong un-mirrored, but
-  // scaleX/Y(-1) is a no-op on symmetric ones, so it's safe to apply unconditionally. `pos` is
-  // absolutely positioned with an explicit width/height, so the default center transform-origin
-  // mirrors the shape in place rather than shifting it off its (already-correct) rect.
-  const flipTransform = [d.flipH && "scaleX(-1)", d.flipV && "scaleY(-1)"].filter(Boolean).join(" ") || undefined;
-  if (d.path && d.pathViewBox) {
-    return (
-      <svg key={key} style={{ ...pos, transform: flipTransform }} viewBox={d.pathViewBox} preserveAspectRatio="none">
-        <path d={d.path} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />
-      </svg>
-    );
-  }
-  const polygon = decoPolygon(d);
-  if (polygon && d.gradient && !d.border) {
-    // グラデーションの多角形: SVG の単色に落とさず、同じ頂点の clip-path で CSS グラデーションを塗る（PPTX と同じ見た目）。
-    const clipPath = `polygon(${polygon.trim().split(/\s+/).map((pt) => pt.split(",").map((v) => `${v}%`).join(" ")).join(", ")})`;
-    return <div key={key} style={{ ...pos, transform: flipTransform, clipPath, backgroundImage: d.gradient }} />;
-  }
-  if (polygon) {
-    return (
-      <svg key={key} style={{ ...pos, transform: flipTransform }} viewBox="0 0 100 100" preserveAspectRatio="none">
-        <polygon points={polygon} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />
-      </svg>
-    );
-  }
-  const borderRadius = d.prst === "ellipse" ? "50%" : d.radius ? d.radius * scale : undefined;
-  return (
-    <div
-      key={key}
-      style={{
-        ...pos,
-        // A gradient panel/bar paints its CSS gradient; a plain shape its solid fill (A3).
-        ...(d.gradient ? { backgroundImage: d.gradient } : { backgroundColor: fill }),
-        ...(borderRadius ? { borderRadius } : {}),
-        ...(d.border ? { border: `${strokeWidth}px solid #${d.border}` } : {}),
-      }}
-    />
-  );
-}
-
-function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundImage, masterBackgroundGradient, masterDecorations, masterImages, masterStaticTexts, scale, isActive, selected, onClick, onDiagramChange, onImageRectChange, exportMode, sectionFooterText, themeColors, themeFonts }: SlideCardProps) {
+function SlideCardOnMaster({ slide: stored, slideIndex, layout, masterBgColor, masterBackgroundImage, masterBackgroundGradient, masterDecorations, masterImages, masterStaticTexts, scale, isActive, selected, onClick, onDiagramChange, onImageRectChange, exportMode, sectionFooterText, slideNumber, slideSize, themeColors, themeFonts }: SlideCardProps) {
+  const slide = useMemo(() => drawnSlide(stored, layout, themeColors), [stored, layout, themeColors]); // #1109: the export's same slide
   // Bind content to the layout's placeholders BY ROLE via the SAME shared function the PPTX export
   // uses (placeholder-binding), so the preview matches the output even on an ALIEN master (whose
   // idxs differ). A figure/table rides the Nth BODY placeholder, resolved the same way.
@@ -275,10 +172,10 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
     ? expandGroups(slide, layout)
     : bindContentByRole(slide, layoutPhs);
   // #597: the export's same slot-less row fallback (field-rescue) — merged text + the source note.
-  const rescue = layout ? planFieldRescue(slide, layout, bound) : { rescues: [], note: undefined, band: undefined };
+  const rescue = layout ? planFieldRescue(slide, layout, bound) : { rescues: [], note: undefined, band: undefined, subtitle: undefined };
   const contentFor = applyFieldRescue(bound, rescue);
   // Group-cell decorations (#400 icons / #401 current-step frame) — the export's same overlay + painter.
-  const overlay = isGroupedSlide(slide) && layout && isGroupedLayout(layout) ? groupCellOverlay(slide, layout) : undefined;
+  const overlay = isGroupedSlide(slide) && layout ? groupCellOverlay(slide, layout) : undefined;
   // #392 段 2: the visual drawn at each placeholder — EVERY body visual (not just the first of each kind),
   // placed by the SAME resolution the export uses (figureAt / figureRegions, R8). An image prefers a
   // PICTURE frame (else the Nth body); a BEHIND image binds to NO placeholder (it's a backmost layer), so
@@ -291,15 +188,15 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
     [slide, layout],
   );
   const soloDiagram = figureRegions(slide, layoutPhs).find((r) => r.figure.kind === "diagram" && r.solo && !r.ph);
-  const pxW = SLIDE_W * scale;
-  const pxH = SLIDE_H * scale;
+  const size = slideSizeOf({ slideSize });
 
   // Image box + drag/resize editing (案B) — one gesture path for a body figure AND a behind layer (#122).
   const { renderImageBox, renderImageChrome, renderImageCaption, renderStaticImage } = useSlideImageLayer({
-    slide, layoutPhs, scale, isActive, onImageRectChange, slideW: SLIDE_W, slideH: SLIDE_H,
+    slide, layoutPhs, scale, isActive, onImageRectChange, slideW: size.w, slideH: size.h,
   });
   const behindRect = slide.image?.behind ? imageRect(slide.image, imagePlaceholder(layoutPhs, slide.image.placeholderIdx)) : undefined;
 
+  const strip = layout && topStrip(slide, layout, bound, { masterBgColor, masterBackgroundImage, masterBackgroundGradient, masterDecorations, masterImages, masterStaticTexts, themeColors }, diagramFonts);
   const backdropOf = (frame?: ImageRect) => // #874: the colour behind a figure, by the export's rule
     figureBackdrop({ masterBgColor, masterBackgroundImage, masterBackgroundGradient, masterDecorations }, layout, frame, behindRect);
 
@@ -315,8 +212,8 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
     <div
       onClick={exportMode ? undefined : onClick}
       style={{
-        width: pxW,
-        height: pxH,
+        width: size.w * scale,
+        height: size.h * scale,
         backgroundColor: bgColor,
         position: "relative",
         overflow: "hidden",
@@ -340,64 +237,12 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
       {!bgImage && bgGradient && (
         <div style={{ position: "absolute", inset: 0, backgroundImage: bgGradient, pointerEvents: "none" }} />
       )}
+      <SlideFrame size={slideSize}>
 
-      {/* Decorative shapes: the MASTER's own shapes first (a base layer under every layout), then the
-          layout's. Rect/round-rect/ellipse render as divs; preset polygons (arrows/triangles/…) and
-          custom geometry (custGeom) render as SVG so a template's real shapes aren't collapsed to boxes. */}
-      {[...(masterDecorations ?? []), ...(layout?.decorations ?? [])].map((d, i) => renderDeco(d, `deco-${i}`, scale))}
-
-      {/* Logos / graphics (<p:pic>): master's first, then the layout's — data-URI images painted above
-          the decorative bars (so a corner logo sits on top), below the content placeholders. */}
-      {[...(masterImages ?? []), ...(layout?.images ?? [])].map((im, i) => (
-        <img
-          key={`img-${i}`}
-          src={im.src}
-          alt=""
-          draggable={false}
-          style={{
-            position: "absolute",
-            left: `${(im.x / SLIDE_W) * 100}%`,
-            top: `${(im.y / SLIDE_H) * 100}%`,
-            width: `${(im.w / SLIDE_W) * 100}%`,
-            height: `${(im.h / SLIDE_H) * 100}%`,
-            objectFit: "contain",
-            pointerEvents: "none",
-          }}
-        />
-      ))}
-
-      {/* Static (non-placeholder) text labels from the master, then the layout — e.g. a cover's
-          "日付 / 部署 / 作成者". PowerPoint renders these; they aren't placeholders or filled decos. */}
-      {[...(masterStaticTexts ?? []), ...(layout?.staticTexts ?? [])].map((st, i) => {
-        const s = st.style;
-        return (
-          <div
-            key={`static-${i}`}
-            style={{
-              position: "absolute",
-              left: `${(s.x / SLIDE_W) * 100}%`,
-              top: `${(s.y / SLIDE_H) * 100}%`,
-              width: `${(s.w / SLIDE_W) * 100}%`,
-              height: `${(s.h / SLIDE_H) * 100}%`,
-              fontSize: s.fontSize * (scale / 72),
-              color: `#${s.fontColor}`,
-              fontWeight: s.bold ? "bold" : "normal",
-              textAlign: s.align === "ctr" ? "center" : s.align === "r" ? "right" : "left",
-              fontFamily: staticFontFamily(st.flow, themeFonts),
-              // #987: like PowerPoint, text spills out of its box unless the shape says clip, and a one-line label stays
-              // one line. Flex, because an overflowing line ignores text-align: a right-aligned one must spill left.
-              overflow: st.flow?.clip ? "hidden" : "visible",
-              lineHeight: 1.2,
-              ...insetPadding(s.insets, scale), // #966
-              ...(st.flow?.oneLine
-                ? { whiteSpace: "pre" as const, display: "flex", justifyContent: s.align === "ctr" ? "center" : s.align === "r" ? "flex-end" : "flex-start" }
-                : { whiteSpace: "pre-wrap" as const }),
-            }}
-          >
-            {st.text}
-          </div>
-        );
-      })}
+      {/* The template's own shapes, pictures and fixed texts, stacked as the template stacks them. */}
+      <TemplateLayer decorations={masterDecorations} images={masterImages} texts={masterStaticTexts} scale={scale} themeFonts={themeFonts} />
+      <TemplateLayer decorations={layout?.decorations} images={layout?.images} texts={layout?.staticTexts} scale={scale} themeFonts={themeFonts} />
+      <TemplateLayer decorations={layout?.slidePanels} scale={scale} themeFonts={themeFonts} />
 
       {/* BEHIND (最背面) image: a normal-sized figure painted AFTER the master/layout decorations but
           BEFORE the placeholder shapes, so existing title/body/figures stay on top (never the slide bg,
@@ -491,7 +336,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
 
         // #824: a ```layout block, with the figures written inside it (#1069).
         if (fig?.kind === "code" && isLayoutBlock(fig)) {
-          return <LayoutBlockView key={`layout-${ph.idx}`} source={fig.content} box={s} opts={{ basePt: s.fontSize, themeColors, pageBg: layout!.background ?? masterBgColor, fonts: diagramFonts }} backdropOf={backdropOf} />;
+          return <LayoutBlockView key={`layout-${ph.idx}`} source={fig.content} box={layoutBlockBox(ph)} opts={{ basePt: layoutBlockBasePt(ph), themeColors, pageBg: layout!.background ?? masterBgColor, fonts: diagramFonts }} backdropOf={backdropOf} />;
         }
 
         // Code/log → monospace text at the code body box (matches the export's code-body fill).
@@ -535,9 +380,10 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
         if (!content && sectionFooterText != null && isSectionFooterTarget(ph, layout!.name)) {
           content = { idx: ph.idx, paragraphs: [{ segments: [{ text: sectionFooterText }] }] };
         }
+        if (!content && slideNumber != null && isSlideNumberBox(ph)) content = slideNumberContent(ph, slideNumber); // #1088
         if (!content) return null;
-        const nums = orderedNumbers(content.paragraphs); // `1.` items (#394)
-        const titlePt = titleFontPt(slide, content, s); // #437: the export's shrunk title size (R8)
+        const { paragraphs, titlePt } = drawnText(slide, content, ph); // the export's title size and line breaks (R8)
+        const markers = markerTexts(paragraphs, s.levelMarks, s.bulletChar); // `1.` items (#394), each level's own bullet
 
         const box = (
           <div
@@ -561,13 +407,14 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
               // that needs more than its box spills out, as in PowerPoint — cutting it would hide words the PPTX shows.
               ...insetPadding(s.insets, scale, overlay?.insets.get(ph.idx)),
               overflow: "visible",
-              lineHeight: PREVIEW_LINE_HEIGHT,
+              ...(overlay?.oneLine.has(ph.idx) ? { whiteSpace: "nowrap" as const } : {}), // the export's wrap="none"
+              lineHeight: LINE_HEIGHT,
               ...(ph.badge ? { display: "flex", flexDirection: "column" as const, justifyContent: "center" } : {}), // #975: anchor="ctr"
-              // #1014: anchor="b". The bottom margin comes from insetPadding, so the text sits where PowerPoint puts it.
-              ...(ph.anchorBottom ? { display: "flex", flexDirection: "column" as const, justifyContent: "flex-end" } : {}),
+              // #1014 / #1091: anchor="b" / "ctr". The margins come from insetPadding, so the text sits where PowerPoint puts it.
+              ...(ph.anchor ? { display: "flex", flexDirection: "column" as const, justifyContent: ph.anchor === "b" ? "flex-end" : "center" } : {}),
             }}
           >
-            {content.paragraphs.map((_, i) => renderParagraph(content.paragraphs, i, s, scale, nums[i]))}
+            {paragraphs.map((_, i) => renderParagraph(paragraphs, i, s, scale, markers[i], runFonts(ph, themeFonts)))}
           </div>
         );
         return ph.badge ? [renderDeco({ x: s.x, y: s.y, w: s.w, h: s.h, prst: ph.badge.prst, color: ph.badge.fill }, `badge-${ph.idx}`, scale), box] : box;
@@ -579,28 +426,19 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
           dangerouslySetInnerHTML={{ __html: renderPaintToSvg((t) => paintGroupOverlay(t, overlay)) }}
         />
       )}
-      {[rescue.band, rescue.note].map((n, i) => n && <FieldNoteLayer key={`note-${i}`} note={n} scale={scale} slideW={SLIDE_W} slideH={SLIDE_H} />)}
+      {layout?.rules?.map((r, i) => (
+        <div key={`rule-${i}`} style={{ position: "absolute", left: `${(r.x / SLIDE_W) * 100}%`, top: `${(r.y / SLIDE_H) * 100}%`, width: `${(r.w / SLIDE_W) * 100}%`, borderTop: `${Math.max(1, scale / 96)}px solid #${r.color}`, opacity: RULE_ALPHA / 100, pointerEvents: "none" }} />
+      ))}
+      {[rescue.subtitle, rescue.band, rescue.note].map((n, i) => n && <FieldNoteLayer key={`note-${i}`} note={n} scale={scale} slideW={SLIDE_W} slideH={SLIDE_H} />)}
+      {strip && <LayoutBlockView source={strip.source} box={strip.box} opts={strip.opts} backdropOf={backdropOf} />}
+      <FigureTitleLayer regions={figAt.values()} fonts={diagramFonts} themeColors={themeColors} backdropOf={backdropOf} />{/* #1118 a figure's own title */}
       <FigureMarksLayer slide={slide} layout={layout} fonts={diagramFonts} />{/* #858 red circle / box over a figure */}
       {/* #402 Before/After arrow + role labels — frontmost, the export's geometry (renders null otherwise) */}
       <BeforeAfterOverlay slide={slide} layout={layout} themeColors={themeColors} scale={scale} slideW={SLIDE_W} slideH={SLIDE_H} />
 
       {/* #122: a BEHIND image's editing chrome (outline + handles) — frontmost so it stays grabbable. */}
       {behindRect && renderImageChrome(behindRect)}
-
-      {/* Slide number — preview only; the standalone-HTML shell provides its own counter */}
-      {!exportMode && (
-        <div
-          style={{
-            position: "absolute",
-            right: 6,
-            bottom: 4,
-            fontSize: 9 * (scale / 72),
-            color: "#94A3B8",
-          }}
-        >
-          {slideIndex + 1}
-        </div>
-      )}
+      </SlideFrame>
     </div>
   );
 }
@@ -672,8 +510,8 @@ export default function SlidePreview({
   }, []);
 
   const PAD = 40; // p-4 padding + scrollbar/zoom-control headroom
-  const fitW = Math.max(1, box.w - PAD) / SLIDE_W;
-  const fitH = Math.max(1, box.h - PAD) / SLIDE_H;
+  const fitW = Math.max(1, box.w - PAD) / slideSizeOf(template).w;
+  const fitH = Math.max(1, box.h - PAD) / slideSizeOf(template).h;
   // single slide → fit BOTH dims (whole slide visible); multi → fit width (scroll vertically)
   const fitScale = singleSlide ? Math.min(fitW, fitH) : fitW;
   const base = scaleProp ?? (box.w > 0 ? fitScale : 72);
@@ -705,6 +543,8 @@ export default function SlidePreview({
         scale={scale}
         isActive={active}
         sectionFooterText={sectionFooterFor(deck!, i)}
+        slideNumber={slideNumberFor(template, catalog, layoutName, i)}
+        slideSize={template?.slideSize}
         onClick={singleSlide ? undefined : () => onSlideClick?.(i)}
         onDiagramChange={singleSlide ? onDiagramChange : undefined}
         onImageRectChange={singleSlide && active ? onImageRectChange : undefined}
@@ -717,17 +557,17 @@ export default function SlidePreview({
       {/* Non-blocking advisory (AI edit changed numbers / restored structure) — the slide below
           still renders; this is a dismissable banner, NOT the fatal error state. */}
       {notice && !error && (
-        <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20 flex items-start gap-2 max-w-[92%] rounded-md border border-amber-500/50 bg-amber-950/80 px-3 py-1.5 text-[11px] text-amber-200 shadow-lg shadow-black/40">
+        <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20 flex items-start gap-2 max-w-[92%] rounded-md border border-warn bg-panel px-3 py-1.5 text-[11px] text-fg2 shadow-lg shadow-black/40">
           <span className="whitespace-pre-wrap">{notice}</span>
           {onNoticeDismiss && (
-            <button onClick={onNoticeDismiss} className="shrink-0 text-amber-400 hover:text-amber-200 leading-none" title={t("slidePreview.dismiss")}>×</button>
+            <button onClick={onNoticeDismiss} className="shrink-0 px-1 text-muted hover:text-fg leading-none" title={t("slidePreview.dismiss")}>×</button>
           )}
         </div>
       )}
       {error ? (
         <div className="h-full flex items-center justify-center p-4">
-          <div className="bg-red-900/30 border border-red-500/50 rounded-lg p-4 max-w-md">
-            <p className="text-red-400 text-sm font-mono whitespace-pre-wrap">{error}</p>
+          <div className="bg-danger/10 border border-danger/40 rounded-lg p-4 max-w-md">
+            <p className="text-danger-soft text-sm font-mono whitespace-pre-wrap">{error}</p>
           </div>
         </div>
       ) : !hasSlides ? (

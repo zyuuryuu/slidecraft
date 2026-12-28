@@ -41,7 +41,7 @@ function gridOf(b: Block): Box | undefined {
 }
 
 /** How many cards there are, which can be deleted, and how many stand in a row (undefined = not laid in one grid). null = the source
- *  has something the parser could not read. */
+ *  has a tag the parser could not read. */
 export function layoutCards(src: string): { count: number; deletable: boolean[]; columns: number | undefined } | null {
   const b = read(src);
   if (!b) return null;
@@ -82,8 +82,8 @@ function settle(before: Block, next: string): string {
       out = splice(out, f.start, f.end, String(i + 1).padStart(width, "0"));
     }
   }
-  const cols = gridOf(before)?.style.cols;
-  const equal = cols?.every((c) => c === cols[0]);
+  const { cols, colIn } = gridOf(before)?.style ?? {};
+  const equal = !colIn && cols?.every((c) => c === cols[0]);
   const kids = before.cards[0]?.parent.children.length;
   if (equal && cols!.length === before.cards.length && kids === before.cards.length && after.cards.length !== before.cards.length && after.cards.length <= MAX_COLUMNS) {
     out = setLayoutColumns(out, after.cards.length) ?? out;

@@ -29,7 +29,6 @@ export default function RefineProposal({
     condense: t("refineProposal.leverCondense"),
     title: t("refineProposal.leverTitle"),
     split: t("refineProposal.leverSplit"),
-    polish: t("refineProposal.leverPolish"),
     edit: t("refineProposal.leverEdit"),
   };
 
@@ -80,7 +79,7 @@ export default function RefineProposal({
                   <span className="text-faint">{aiCount > 0
                     ? t("refineProposal.breakdownWithAi", { detCount, aiCount })
                     : t("refineProposal.breakdownDetOnly", { detCount })}</span>
-                  {converged ? "" : <span className="text-amber-300/80">{t("refineProposal.someIssuesRemain")}</span>}
+                  {converged ? "" : <span className="text-warn">{t("refineProposal.someIssuesRemain")}</span>}
                 </>}
           </div>
         </div>
@@ -88,9 +87,9 @@ export default function RefineProposal({
         {/* Change list (before → after) */}
         <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3">
           {unapplied.map((r, i) => (
-            <div key={`u${i}`} className="border border-amber-300/30 rounded px-2.5 py-1.5 text-[11px]">
+            <div key={`u${i}`} className="border border-warn/40 rounded px-2.5 py-1.5 text-[11px]">
               <span className="text-accent-soft font-medium">{t("refineProposal.slideN", { n: r.slideIndex + 1 })}</span>{" "}
-              <span className="text-amber-300/80">{t("refineProposal.notApplied", { route: routeTag(r) })}</span>
+              <span className="text-warn">{t("refineProposal.notApplied", { route: routeTag(r) })}</span>
               <ul className="mt-1 text-muted list-disc pl-4">{r.notices!.map((n, k) => <li key={k}>{n}</li>)}</ul>
             </div>
           ))}
@@ -99,13 +98,13 @@ export default function RefineProposal({
               <div className="px-2.5 py-1 bg-canvas text-[11px] flex items-center gap-2 border-b border-surface">
                 <span className="text-accent-soft font-medium">{t("refineProposal.slideN", { n: c.slideIndex + 1 })}</span>
                 <span className="text-cyan">{LEVER_LABEL[c.lever] ?? c.lever}</span>
-                <span className={c.kind === "ai" ? "text-purple-300" : "text-faint"}>
+                <span className={c.kind === "ai" ? "text-brand-soft" : "text-faint"}>
                   {c.kind === "ai" ? t("refineProposal.kindAi") : t("refineProposal.kindDeterministic")}
                 </span>
                 {(() => { const r = routeOf(c); return r ? <span className="text-faint">{routeTag(r)}</span> : null; })()}
               </div>
               {c.warnings && c.warnings.length > 0 && (
-                <ul className="px-2.5 pt-1.5 text-[11px] text-amber-300/80 list-disc pl-6">{c.warnings.map((w, k) => <li key={k}>{w}</li>)}</ul>
+                <ul className="px-2.5 pt-1.5 text-[11px] text-warn list-disc pl-6">{c.warnings.map((w, k) => <li key={k}>{w}</li>)}</ul>
               )}
               <div className="p-2">
                 <DiffView before={c.beforeMd} after={c.afterMd} />

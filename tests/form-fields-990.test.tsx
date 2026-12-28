@@ -123,10 +123,12 @@ describe("欄の名前と並び", () => {
     expect(document.body.textContent).not.toMatch(/idx|\w+\.\w+/);
     expect(document.querySelector('[data-idx="15"] [title]')!.getAttribute("title")).toMatch(/\(idx \d+\)/);
   });
-  it("枠の無い結論は、直せて、スライドに出ないことが分かる", async () => {
-    await open(`${KPI}\nTakeaway: 好調`);
-    await type("結論", "絶好調");
-    expect(md()).toContain("Takeaway: 絶好調");
+  it("置き場に入らない長い結論は、直せて、スライドに出ないことが分かる", async () => {
+    await open(`${KPI.replace(/^(# .*)$/m, "$1\n> 副題")}\nTakeaway: 好調`); // 副題が無ければ、結論は題名の下に出る。短ければ数値の外に出る（#1266）
+    expect(document.querySelector('[data-idx="callout"]')!.textContent).not.toContain("スライドに出ません");
+    const long = "とても長い結論".repeat(60);
+    await type("結論", long);
+    expect(md()).toContain(`Takeaway: ${long}`);
     expect(document.querySelector('[data-idx="callout"]')!.textContent).toContain("スライドに出ません");
     expect(document.querySelector('[data-idx="1"]')!.textContent).not.toContain("スライドに出ません");
   });

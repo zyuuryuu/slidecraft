@@ -14,6 +14,8 @@
  * master-remake.
  */
 import { cjkFontFamily, classifyCjkFont, DEFAULT_EA_FONT, type CjkClass } from "./font-stack";
+import { boldFace, signFace } from "./real-bold";
+import { escXml } from "./md-to-ooxml";
 import { resolveFontToken } from "./master-remake";
 import type { TemplateData, ThemeFonts } from "./template-loader";
 
@@ -53,7 +55,27 @@ function styleFontFamily(style: { fontName: string; eaFontName?: string }, theme
   return cjkFontFamily(resolveFontToken(style.fontName, themeFonts), style.eaFontName, cjkClassForStyle(style, themeFonts));
 }
 
+/** The typefaces of a box's runs that its own typeface does not do (real-bold): bold runs, and the minus sign of a number
+ *  (only in boxes SlideCraft wrote). XML for the PPTX, CSS for the preview; a missing one = the box's own, inherited. */
+export function runFonts(ph: { style: { fontName: string; eaFontName?: string }; flush?: boolean }, themeFonts: ThemeFonts | undefined): { bold?: RunFace; sign?: RunFace } {
+  const sign = ph.flush ? signFace(resolveFontToken(ph.style.fontName, themeFonts)) : undefined;
+  return { bold: boldRunFonts(ph.style, themeFonts), ...(sign ? { sign: { xml: `<a:latin typeface="${sign}"/><a:ea typeface="${sign}"/>`, css: sign } } : {}) };
+}
+
+interface RunFace { xml: string; css: string }
+
+function boldRunFonts(style: { fontName: string; eaFontName?: string }, themeFonts: ThemeFonts | undefined): RunFace | undefined {
+  const latin = resolveFontToken(style.fontName, themeFonts);
+  const ea = style.eaFontName ?? latin;
+  const bold = { fontName: boldFace(latin), eaFontName: boldFace(ea) };
+  if (bold.fontName === latin && bold.eaFontName === ea) return undefined;
+  return { xml: `<a:latin typeface="${escXml(bold.fontName)}"/><a:ea typeface="${escXml(bold.eaFontName)}"/>`, css: styleFontFamily(bold, themeFonts) };
+}
+
+type MasterFonts = Pick<TemplateData, "masterTitleStyle" | "masterBodyStyle" | "themeFonts">;
+
 /** The CJK classes a template's master title + body text need (what an export must embed). */
-export function cjkClassesForTemplate(tpl: Pick<TemplateData, "masterTitleStyle" | "masterBodyStyle" | "themeFonts">): Set<CjkClass> {
-  return new Set([cjkClassForStyle(tpl.masterTitleStyle, tpl.themeFonts), cjkClassForStyle(tpl.masterBodyStyle, tpl.themeFonts)]);
+export function cjkClassesForTemplate(tpl: MasterFonts & { layouts?: readonly { master?: MasterFonts }[] }): Set<CjkClass> {
+  const masters = new Set([tpl, ...(tpl.layouts ?? []).flatMap((l) => l.master ?? [])]); // #99: every master a page may use
+  return new Set([...masters].flatMap((m) => [cjkClassForStyle(m.masterTitleStyle, m.themeFonts), cjkClassForStyle(m.masterBodyStyle, m.themeFonts)]));
 }

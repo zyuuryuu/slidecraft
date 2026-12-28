@@ -12,6 +12,7 @@ import type { Session } from "./session";
 import * as S from "./session";
 import { slideSystemPrompt } from "../engine/llm-prompts";
 import { diagramSystemPrompt, DIAGRAM_TYPES, parseDiagramType } from "../engine/diagram-type-prompts";
+import { slidePatternById, slidePatternMenu } from "../engine/slide-patterns";
 import { VALID_TYPES } from "../engine/schema-constants";
 import { reviewRuleStates } from "../engine/review-rule-toggle";
 
@@ -40,7 +41,7 @@ export function getAuthoringGuide(s: Session) {
       success:
         "成否判定は 1 行：成功＝結果に {ok:false} も isError:true も無いこと。read 系と export_pptx は payload をそのまま返し ok キーを持たない（無い＝成功）。{ok:false, error, code} はモデル化済みの拒否（正常な戻り・クラッシュではない）— error を読んで直して再実行する。isError:true は未モデル化クラッシュ専用",
       mutationEnvelope:
-        "内容 mutation は {ok, changed, beforeMd?, afterMd?, diagnostics, budget?, hints} を返す。changed:false は本当の no-op（undo 対象なし）。hints が次に呼ぶツール（溢れ→split_overflowing_slides・key-value→convert_bullets_to_table）",
+        "編集は {ok, changed, diagnostics, still?, otherIssues?, hints, afterMd?} を返す。diagnostics は必ず直す課題（warn）のうち、この編集で増えたものと、触ったスライドのまだ伝えていないもの。同じ文は 2 度返さない：触ったスライドに残っている既読の課題は still に番号と id、ほかは otherIssues の件数。わざと残すならそのままでよい。全部（見ておくとよい info も）は get_deck_issues で、直し終えてから 1 回。afterMd は渡した Markdown と違う形で入ったときだけ（図の自動保持など。無ければ渡したとおり・layout が選ばれたレイアウト）。changed:false は本当の no-op（undo 対象なし）。hints は代わりに直してくれるツール（key-value→convert_bullets_to_table・枠が足りない→augment_template）。スライドは自動では分割されない：収まらない分は警告になるので、短くする・配置を変える・分ける（split_overflowing_slides は溢れた全スライドを機械的に分ける）から選ぶ",
       editing: "1 枚直すなら set_slide_markdown（図/mermaid を自動保持）。set_deck_markdown は deck 全体の置換で図を保持しないので単スライド編集には使わない",
       layouts:
         "レイアウト名は上の format の一覧（このテンプレに解決済み）から選ぶ。無指定は role ベースで自動解決（autoSelectLayout）。このテンプレに無い名前を pin しても自動解決に代替され、get_deck_issues が unknown-layout-pin で告知する（役割/レイアウト名は著者が増やせない）",
@@ -49,8 +50,9 @@ export function getAuthoringGuide(s: Session) {
         "export_pptx は native-vector のみ。変換不能な Mermaid（gitGraph / sankey / C4 等）は onUnsupportedMermaid=reject（既定・正確なエラー）か skip（そのスライドを落として skipped で報告）— 黙って消えることはない。事前に validate_deck の exportReadiness で確認できる",
     },
     seeAlso: {
+      patterns: "経営報告のページ（KPI・増減要因・予実・案の比較・ロードマップ・承認の依頼など）は、白紙から書く前に get_slide_pattern で型を選び、中身を入れ替える",
       figures: "図を入れるなら get_diagram_types で種類を選び、get_diagram_guide(type) で構文を得る",
-      templateSpec: "新しいテンプレを作るなら get_template_spec_guide（→ create_template）",
+      templateSpec: "新しいテンプレを作るなら get_template_spec_guide（→ create_template → 返った templateId を use_template へ）",
       reviewRules: "activeReviewRules の各 id の詳細は get_deck_issues の指摘メッセージで実例を確認できる",
       toolNotes: "ツール共通の約束（docId 解決・0-based・図/配置の op 文法・構造操作の保持規則）は bootstrap の toolNotes 節",
     },
@@ -76,7 +78,7 @@ export const TOOL_NOTES = {
   index: "index / fromIndex / toIndex は 0-based",
   validation: "内容 mutation の入力は zod 検証され、不正は {ok:false} で never-silent に拒否される",
   resources:
-    "read 系の一部は MCP resource のミラー：get_deck=deck://current・get_deck_markdown=deck://markdown・get_slide_markdown=slide://{index}/markdown（ツール版が確実）・get_deck_issues=deck://issues・get_template_capabilities=deck://capabilities・get_project_info=deck://info",
+    "read 系の一部は MCP resource でも読める（deck://current・deck://issues・slide://{index}/markdown など。一覧は resources/list）。ツール版が確実",
   getSlide:
     "get_slide(i) は 1 回で編集計画に足る：resolvedLayout・hasFigure/figureKind・bulletCount・budget・overBudget・capacity（本文容量の実測 usedLines/maxLines）・predictedSplit（split_overflowing_slides の dry-run）・当該スライドの issues・markdown。素の Markdown だけなら get_slide_markdown（auto レイアウト解決済み）",
   slideEdit:
@@ -108,10 +110,10 @@ export function contractDigest(s: Session) {
     separators:
       "多領域レイアウト（columns/kpi/process）は各リージョンの前に `<!-- col -->` / `<!-- kpi -->` / `<!-- step -->` を1つずつ置く（先頭より前の内容は無視される）。2 案の対比は `<!-- compare -->` を 2 つ、変化の前後（As-is→To-be）は `<!-- before -->` → `<!-- after -->` の順に 1 つずつ（比較レイアウト＋矢印＋Before/After ラベル）。スライド全体の形は `<!-- statement -->`（大きな 1 文＝`# 見出し`・本文は補足行）／`<!-- quote -->`（引用文＝本文・`—` で始まる最終行が帰属）を単独行で（statement／quote と章扉の `<!-- section -->` は、該当レイアウトが無いテンプレでは本文レイアウトに退化し marker-layout-missing）。本文＋図・表 1 つは既定で 2 列に横並び。`<!-- arrange: stack -->` で本文の下に、`<!-- arrange: fill -->` で本文を主にして空いた場所（下か横）に置く（1 枠の本文レイアウトの中で分ける。窮屈なら arrange-cramped、効かないときは理由つきで arrange-not-applied）",
     notes:
-      "スピーカーノートは `<!-- note -->` を単独行で置き、以降スライド末尾（次の `---`）までが素の Markdown のノート本文（#150）。スライドは疎に・詳細はノートへ",
+      "スピーカーノートは `<!-- note -->` を単独行で置き、以降スライド末尾（次の `---`）までが素の Markdown のノート本文（#150）。1 枚で 1 つの主張を根拠と一緒に言い切り、話す言葉をノートに書く",
     sections:
       "章は著者が書く章扉スライドに `<!-- section -->` タグ（章名は `#` 見出しのまま）。`<!-- toc -->` のみのブロックは目次の派生スライドで、内容は常に章一覧から自動導出（手書き不可・#151）",
-    seeAlso: { format: "get_authoring_guide", figures: "get_diagram_types" },
+    seeAlso: { format: "get_authoring_guide", figures: "get_diagram_types", patterns: "get_slide_pattern" },
   };
 }
 
@@ -130,4 +132,17 @@ export function getDiagramGuide(typeRaw: string) {
     return { ok: false as const, error: `未知の図タイプです: ${typeRaw}。get_diagram_types の type を使ってください。` };
   }
   return { type, guide: diagramSystemPrompt(type) };
+}
+
+/** Page patterns, the same two steps as the diagram types: no id → the menu (what question each page answers);
+ *  an id → that page's finished Markdown to fill in. An unknown id is refused with the ids that exist. */
+export function getSlidePattern(id?: string) {
+  if (!id?.trim()) {
+    return { patterns: slidePatternMenu(), next: "ページの問いに when が合う型を get_slide_pattern(id) で取る。無ければ authoringGuide の書式で書く" };
+  }
+  const p = slidePatternById(id);
+  if (!p) {
+    return { ok: false as const, error: `未知の型です: ${id}。使える id: ${slidePatternMenu().map((m) => m.id).join(" / ")}` };
+  }
+  return { ...p, next: "題名・数字・項目を利用者の内容に替え（例の数字は架空。残さない）、insert_slide か set_slide_markdown で入れて get_deck_issues で確かめる。題名は言いたいことを 1 文で書く" };
 }

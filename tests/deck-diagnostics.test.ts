@@ -11,12 +11,11 @@ import { loadTemplate } from "../src/engine/template-loader";
 import { buildCatalog } from "../src/engine/template-catalog";
 
 describe("diagnoseDeck", () => {
-  it("flags long sentence-bullets (condense) and clean key-value lists (visualize)", () => {
+  it("flags clean key-value lists (visualize)", () => {
     const deck = parseMd(
-      "# 長文\n\n- これは非常に長い文章のままの箇条書きで、キーフレーズになっておらず読みにくい悪い例です\n\n---\n\n# 仕様\n\n- 速度: 0.8秒\n- 重量: 1.2kg\n- 料金: 1200円",
+      "# 概要\n\n- 要点\n\n---\n\n# 仕様\n\n- 速度: 0.8秒\n- 重量: 1.2kg\n- 料金: 1200円",
     );
     const issues = diagnoseDeck(deck); // no catalog → box-independent checks only
-    expect(issues.some((x) => x.slideIndex === 0 && x.levers.includes("condense"))).toBe(true);
     expect(issues.some((x) => x.slideIndex === 1 && x.levers.includes("visualize"))).toBe(true);
   });
 
@@ -42,7 +41,7 @@ describe("diagnoseDeck", () => {
 
   it("flags overflow against the real template (split/condense/visualize)", async () => {
     const tpl = await loadTemplate(readFileSync(resolve(__dirname, "fixtures/templates/Midnight_Executive_30_TemplateOnly.pptx")));
-    const bullets = Array.from({ length: 30 }, (_, i) => `- 項目${i} の説明テキストをそれなりの長さで書く`).join("\n");
+    const bullets = Array.from({ length: 60 }, (_, i) => `- 項目${i} の説明テキストをそれなりの長さで書く`).join("\n");
     const issues = diagnoseDeck(parseMd(`# 詰め込み\n\n${bullets}`), buildCatalog(tpl));
     expect(issues.some((x) => x.levers.includes("split"))).toBe(true);
   });
@@ -51,26 +50,11 @@ describe("diagnoseDeck", () => {
     expect(diagnoseDeck(parseMd("# まとめ\n\n- 速い\n- 安い\n- 簡単")).length).toBe(0);
   });
 
-  it("flags 読点「、」 as a strong warning (polish lever)", () => {
-    const issues = diagnoseDeck(parseMd("# 概要\n\n- 速く、安く、簡単に導入できる"));
-    const dt = issues.find((x) => x.message.includes("読点"));
-    expect(dt).toBeTruthy();
-    expect(dt!.level).toBe("warn");
-    expect(dt!.levers).toContain("polish");
-  });
-
-  it("flags 句点「。」 as a light tip (info, polish lever)", () => {
-    const issues = diagnoseDeck(parseMd("# 概要\n\n- 導入は容易です。"));
-    const ku = issues.find((x) => x.message.includes("句点"));
-    expect(ku).toBeTruthy();
-    expect(ku!.level).toBe("info");
-    expect(ku!.levers).toContain("polish");
-    expect(issues.some((x) => x.message.includes("読点"))).toBe(false); // no 、 here
-  });
-
-  it("also checks the TITLE, and a punctuation-free deck is clean", () => {
-    expect(diagnoseDeck(parseMd("# 速く、確実に\n\n- 要点")).some((x) => x.message.includes("読点"))).toBe(true);
-    expect(diagnoseDeck(parseMd("# まとめ\n\n- 速い\n- 安い")).some((x) => x.message.includes("読点") || x.message.includes("句点"))).toBe(false);
+  it("says nothing about Japanese wording: 読点, 句点, a sentence as a bullet (removed in 0.7.0)", async () => {
+    const md = "# 速く、確実に\n\n- これは文章のままの長い箇条書きですが、枠には収まっているので、指摘は出しません。\n- 導入は容易です。";
+    expect(diagnoseDeck(parseMd(md))).toEqual([]);
+    const tpl = await loadTemplate(readFileSync(resolve(__dirname, "fixtures/templates/Midnight_Executive_30_TemplateOnly.pptx")));
+    expect(diagnoseDeck(parseMd(`# 表紙\n\n---\n\n${md}`), buildCatalog(tpl), tpl.layouts)).toEqual([]);
   });
 
   // #148: a 2nd+ image line and an unrecognized `Key: Value` line both fall through to plain body text

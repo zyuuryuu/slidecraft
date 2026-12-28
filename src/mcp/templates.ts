@@ -9,19 +9,21 @@
  * text/background pairs, and writes the PPTX. Pure MCP-layer wiring over src/engine. See
  * docs/design/mcp-brushup.md §G.
  */
+import { createHash } from "node:crypto";
 import { parseTemplateSpecResponse, templateSpecSystemPrompt } from "../engine/template-spec-prompts";
 import { writeTemplate, MIDNIGHT_PALETTE } from "../engine/template-writer";
 import { loadTemplate } from "../engine/template-loader";
 import { buildCatalog, assessTemplateHealth } from "../engine/template-catalog";
-import { writePresetTemplate, PITCH_PRESET, EXECUTIVE_PRESET, CAMPAIGN_PRESET, type StylePreset } from "../engine/template-presets";
+import { writePresetTemplate, TECHREPORT_PRESET, HANDOUT_PRESET, MAGAZINE_PRESET, PITCH_PRESET, EXECUTIVE_PRESET, CAMPAIGN_PRESET, type StylePreset } from "../engine/template-presets";
 import { listScopedTemplates, readScopedTemplate, SCOPED_TEMPLATES_SUBDIR } from "./fs-scope";
 import { GuardError } from "./guard-errors";
+import { stripTemplateExt } from "../shared/template-file";
 import type { TemplateStore, TemplateInfo } from "./host-core";
 
 /** Build a template-only PPTX from an AI-authored TemplateSpec JSON (name + fonts + 9-colour palette;
  *  layouts default to the canonical 30). Missing/invalid fields fall back to the MIDNIGHT preset and
  *  low-contrast text pairs are deterministically fixed — so an EMPTY spec yields a usable starter,
- *  which is how a bare stdio AI bootstraps (create_template → hand templateBase64 to new_project). The
+ *  which is how a bare stdio AI bootstraps (create_template → use_template(templateId)). The
  *  written template is re-read through the normal loader to report `health`, and `notices` surfaces
  *  every deterministic fix (#12/#13 spirit). */
 export async function createTemplate(specJson?: string) {
@@ -35,7 +37,34 @@ export async function createTemplate(specJson?: string) {
     const reason = health.findings.filter((f) => f.level === "block").map((f) => f.message).join(" ");
     return { ok: false as const, error: `生成したテンプレートが使用できません: ${reason}` };
   }
-  return { ok: true as const, templateBase64: Buffer.from(bytes).toString("base64"), health, notices: parse.notices };
+  return { ok: true as const, name: parse.spec.name, templateBase64: Buffer.from(bytes).toString("base64"), health, notices: parse.notices };
+}
+
+/** The specs of the templates made here, by templateId (ADR-0051 stage 2). The spec is kept, not the bytes: it is ~1KB and
+ *  the same spec writes the same template. Shared by every connection of the process — a palette, nothing of a document. */
+const madeSpecs = new Map<string, { spec: string; name: string }>();
+const MADE_TEMPLATE_ID_PREFIX = "made:";
+export const MADE_TEMPLATES_MAX = 100;
+
+/** The create_template tool: the template is handed over by id. Its bytes (~50,000 tokens of base64, which the AI would
+ *  have to write out again for new_project) only on request. */
+export async function provideTemplate(specJson?: string, includeBase64 = false) {
+  const made = await createTemplate(specJson);
+  if (!made.ok) return made;
+  const spec = specJson?.trim() || "{}";
+  const templateId = MADE_TEMPLATE_ID_PREFIX + createHash("sha256").update(spec).digest("hex").slice(0, 12);
+  madeSpecs.delete(templateId); // made again = the newest
+  madeSpecs.set(templateId, { spec, name: made.name });
+  if (madeSpecs.size > MADE_TEMPLATES_MAX) madeSpecs.delete(madeSpecs.keys().next().value!);
+  const { templateBase64, ...rest } = made;
+  return { ...rest, templateId, ...(includeBase64 ? { templateBase64 } : {}) };
+}
+
+async function resolveMadeTemplate(id: string): Promise<{ bytes: Uint8Array; name: string }> {
+  const kept = madeSpecs.get(id);
+  const made = kept && (await createTemplate(kept.spec));
+  if (!made?.ok) throw new GuardError(`この templateId はもう使えません: ${id}（SlideCraft の再起動などで消えます。create_template をもう一度呼んでください）`, "unknown-template");
+  return { bytes: new Uint8Array(Buffer.from(made.templateBase64, "base64")), name: made.name };
 }
 
 /** L3 guide — how to author the TemplateSpec create_template consumes, plus the MIDNIGHT preset values
@@ -56,12 +85,15 @@ export interface BuiltinTemplateInfo {
   builtin: true;
 }
 
-/** #694: the style presets the GUI ships as TemplateOnly .pptx (BUILTIN_MASTERS) are pure engine output
+/** #694 / #1121: ALL the built-in templates the GUI ships as TemplateOnly .pptx (BUILTIN_MASTERS) are pure engine output
  *  (`writePresetTemplate`, via scripts/gen-preset-templates.ts), so solo mode mints them from the
- *  same function instead of bundling the .pptx. id + display name MUST equal the GUI's
+ *  same function instead of bundling the .pptx. ids, display names and order MUST equal the GUI's
  *  BUILTIN_MASTERS (useMasterRegistry.ts) — same id, same thing; the exported deck is byte-identical
  *  to the GUI route (agreement test: tests/mcp-solo-builtin-presets-694.test.ts). */
 const SOLO_PRESETS: readonly { id: string; name: string; preset: StylePreset }[] = [
+  { id: "builtin-gijutsu", name: "技術報告 スタンダード水色", preset: TECHREPORT_PRESET },
+  { id: "builtin-koubunsho", name: "配布資料 公文書高密度", preset: HANDOUT_PRESET },
+  { id: "builtin-magazine", name: "ビジュアルデッキ マガジン", preset: MAGAZINE_PRESET },
   { id: "builtin-pitch", name: "セールスピッチ Pitch", preset: PITCH_PRESET },
   { id: "builtin-executive", name: "エグゼクティブ Executive", preset: EXECUTIVE_PRESET },
   { id: "builtin-campaign", name: "マーケ Campaign", preset: CAMPAIGN_PRESET },
@@ -104,8 +136,6 @@ export interface ScopedTemplateInfo {
   path: string;
 }
 
-const stripTemplateExt = (filename: string): string => filename.replace(/\.(pptx|potx)$/i, "");
-
 /** Map bare filenames discovered under `<root>/templates/` to list_templates rows. Pure shaping — the
  *  fs readdir lives in fs-scope.listScopedTemplates. */
 export function scopedTemplateInfos(filenames: string[]): ScopedTemplateInfo[] {
@@ -121,18 +151,37 @@ export function templateRegistryUnavailable(): GuardError {
 export interface TemplateListResult {
   templates: (TemplateInfo | BuiltinTemplateInfo | ScopedTemplateInfo)[];
   note?: string;
+  /** How many there are, when the list below was cut or filtered. */
+  total?: number;
+}
+
+/** A list longer than this is cut (ADR-0051: the answer must not grow with the number of templates); `query` reaches the rest. */
+export const TEMPLATE_LIST_MAX = 30;
+
+const fold = (s: string): string => s.normalize("NFKC").toLowerCase();
+
+/** The templates whose name contains `query` (all without one), at most TEMPLATE_LIST_MAX; what is left out is said. */
+function shortList(r: TemplateListResult, query?: string): TemplateListResult {
+  const q = fold(query?.trim() ?? "");
+  const hits = q ? r.templates.filter((t) => fold(t.name).includes(q)) : r.templates;
+  const templates = hits.slice(0, TEMPLATE_LIST_MAX);
+  if (templates.length === r.templates.length) return r;
+  const cut = hits.length > templates.length ? `該当 ${hits.length} 件のうち ${templates.length} 件です。query（名前の一部）で絞ってください。` : undefined;
+  const none = hits.length === 0 ? "名前に合うテンプレートがありません。query を短くするか、省いてください。" : undefined;
+  const note = cut ?? none;
+  return { templates, total: r.templates.length, ...(note ? { note } : {}) };
 }
 
 /** Resolve `list_templates`: the GUI registry when one is pushed (register_templates); else, in solo
  *  mode, the built-in presets PLUS any `<root>/templates/*.{pptx,potx}` when `--root` is set; else
  *  (no registry, not solo) never-silent template-registry-unavailable. `note` guides a solo client
  *  that would otherwise see only built-ins toward surfacing its own templates (proposal #2). */
-export function listTemplates(registry: TemplateStore | undefined, solo: boolean, scopeRoot: string | null): TemplateListResult {
-  if (registry) return { templates: registry.list() };
+export function listTemplates(registry: TemplateStore | undefined, solo: boolean, scopeRoot: string | null, query?: string): TemplateListResult {
+  if (registry) return shortList({ templates: registry.list() }, query);
   if (!solo) throw templateRegistryUnavailable();
   const scoped = scopeRoot ? scopedTemplateInfos(listScopedTemplates(scopeRoot)) : [];
   const templates = [...BUILTIN_TEMPLATES, ...scoped];
-  return scoped.length ? { templates } : { templates, note: soloTemplateNote(scopeRoot) };
+  return shortList(scoped.length ? { templates } : { templates, note: soloTemplateNote(scopeRoot) }, query);
 }
 
 /** Proposal #2: when a solo client would see only built-ins, tell it HOW to surface its own
@@ -143,9 +192,22 @@ export function listTemplates(registry: TemplateStore | undefined, solo: boolean
 function soloTemplateNote(scopeRoot: string | null): string {
   return scopeRoot
     ? `カスタムテンプレートは --root 配下の \`${SCOPED_TEMPLATES_SUBDIR}/\` に .pptx/.potx を置くと list_templates に現れます。`
-    : "SlideCraft の GUI を起動し（協働のホストは GUI と一緒に自動で起動します）、MCP クライアントを起動し直す（Claude Desktop は完全に終了して起動し直す）と、GUI に出る接続の確認で［許可］した後、GUI のテンプレが一覧に出ます。" +
-      "GUI 未接続のため今は builtin（Midnight と、GUI と同じ Pitch・Executive・Campaign）のみです。" +
+    : "SlideCraft の GUI を起動し（協働のホストは GUI と一緒に自動で起動します）、MCP クライアントを起動し直す（Claude Desktop は完全に終了して起動し直す）と、GUI に出る接続の確認で［許可］した後、GUI のテンプレ（取り込んだものも）が一覧に出ます。" +
+      "GUI 未接続のため今は builtin（Midnight と、GUI の内蔵テンプレ）のみです。" +
       `--root を付けて起動できるクライアント（Claude Code・Cursor など）では、--root <dir> 起動＋その配下の \`${SCOPED_TEMPLATES_SUBDIR}/\` に .pptx/.potx を置くと一覧に現れます（または new_project(templatePath) で直接指定）。`;
+}
+
+/** use_template's id → bytes + a display name: one made by create_template, else the GUI's registry, else (solo) a preset
+ *  or a file under --root. */
+export async function resolveTemplate(id: string, registry: TemplateStore | undefined, solo: boolean, scopeRoot: string | null): Promise<{ bytes: Uint8Array; name?: string }> {
+  if (id.startsWith(MADE_TEMPLATE_ID_PREFIX)) return resolveMadeTemplate(id);
+  if (registry) {
+    const bytes = registry.getBytes(id);
+    if (!bytes) throw new GuardError(`テンプレが見つかりません: ${id}（list_templates で id を確認）`, "unknown-template");
+    return { bytes, name: registry.list().find((t) => t.id === id)?.name };
+  }
+  if (!solo) throw templateRegistryUnavailable();
+  return resolveSoloTemplate(id, scopeRoot);
 }
 
 /** Resolve a solo (GUI-less) use_template id to template bytes + a display name. A `file:` id names a

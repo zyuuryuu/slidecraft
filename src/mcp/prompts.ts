@@ -25,7 +25,7 @@ export function registerPrompts(server: McpServer): void {
         "1. bootstrap で書き方・テンプレ・図の種類を確かめる。",
         "2. 作る前に、章立て（スライドごとのタイトルと要点 1 行）を示して、私の了承を待つ。",
         "3. 了承を得たら set_deck_markdown で作る。",
-        "4. get_deck_issues で課題を確かめ、split_overflowing_slides と convert_bullets_to_table で直せるものを直し、残りを書き直す。",
+        "4. get_deck_issues で課題を確かめて直す。1 枚に収まらないスライドは、短くする・配置を変える・自分で 2 枚に分ける、から内容に合うものを選ぶ。",
         "5. get_deck_image で見た目を確かめ、直したことをスライドごとに短く報告する。",
       ]),
   );
@@ -50,7 +50,7 @@ export function registerPrompts(server: McpServer): void {
         "SlideCraft で開いているデッキ全体を見直して、直してください。この会話でまだ資料（docId）を受け取っていなければ、先に request_document で頼んでください（使えなければ飛ばす）。",
         "手順：",
         "1. get_deck_issues で課題を一覧にする。list_request_memos で私の依頼メモも読み、課題と一緒に片付ける（使えなければ飛ばす）。",
-        "2. split_overflowing_slides と convert_bullets_to_table で直せるものを先に直す。",
+        "2. 「項目: 値」の並びは convert_bullets_to_table で表にする。1 枚に収まらないスライドは、短くする・配置を変える・分ける、から内容に合うものを選ぶ。枚数を増やしたら報告に書く。",
         "3. 残った課題は get_slide_fix_request を読んで set_slide_markdown で直す。事実や数字は削らない。",
         "4. get_deck_image で全体を確かめ、直したこと・直せなかったことをスライドごとに報告する。片付けた依頼メモは resolve_request_memo で完了にする。",
       ]),

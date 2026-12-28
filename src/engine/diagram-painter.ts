@@ -13,45 +13,50 @@
  * diagram-zones.ts (groups/lanes/buses). Coordinates are inches.
  */
 
-import { NodeStyleSchema, type DiagramSpec, type EdgeStyle, type Node } from "./schema";
-import { DEFAULT_THEME, figureColorsOf, type ThemeConfig } from "./theme";
+import { type DiagramSpec, type EdgeStyle } from "./schema";
+import { DEFAULT_THEME } from "./theme";
 import { chosenColor, labelInk } from "./diagram-label-ink";
-import { placeEdgeLabels, type Segment } from "./edge-label-place";
+import { placeEdgeLabelsLarge, type Segment } from "./edge-label-place";
+import { planLines } from "./diagram-lines";
 import {
   computeLayout,
   computeLayoutWithLanes,
-  assignLayers,
   buildAdjacency,
   findBackEdges,
   isBackEdge,
-  classifyEdgeRoute,
-  computePortOffsets,
-  planEdgeRoute,
   type NodePosition,
   type LaneInfo,
 } from "./layout-engine";
+import { boxNodesOf, isNested } from "./nested-layout";
 import {
   scaledFontSize,
   TransformedTarget,
+  arrangedSpec,
   fitTransform,
   type DrawTarget,
   type PaintOptions,
-  type ResolvedStyle,
 } from "./draw-target";
 import { paintShape, paintPath, paintHeaderBar, umlEdgeStyle, paintUmlMarker, paintCrowFoot, endMarkBox, CROW_FOOT_REACH, UML_MARKER_REACH } from "./diagram-draw";
 import { computeSequenceLayout, paintSequence } from "./diagram-sequence";
 import { computeTimelineLayout, paintTimeline } from "./diagram-timeline";
 import { computeQuadrantLayout, paintQuadrant } from "./diagram-quadrant";
+import { computeQuadrantBubbles, paintQuadrantBubbles } from "./diagram-quadrant-bubbles";
+import { isBubbleQuadrant } from "./quadrant-data";
 import { computePieLayout, paintPie } from "./diagram-pie";
 import { ganttColors } from "./series-colors";
 import { computeGanttLayout, paintGantt } from "./diagram-gantt";
+import { computeRoadmapLayout, paintRoadmap } from "./diagram-roadmap";
 import { computeJourneyLayout, paintJourney } from "./diagram-journey";
 import { computeXychartLayout, paintXychart } from "./diagram-xychart";
 import { computeScatterLayout, paintScatter } from "./diagram-scatter";
 import { computeRadarLayout, paintRadar } from "./diagram-radar";
 import { computeKpiLayout, paintKpi } from "./diagram-kpi";
-import { paintGroupZones, paintSwimlanes, paintFanInBus, paintFanOutBus } from "./diagram-zones";
+import { nodeTextScale } from "./diagram-node-text";
+import { resolveNodeStyle } from "./diagram-node-style";
+import { EDGE_TEXT_PT, LANE_TEXT_PT } from "./figure-text";
+import { LANE_NAME_PT, paintGroupZones, paintSwimlanes, paintFanInBus, paintFanOutBus } from "./diagram-zones";
 
+export { resolveNodeStyle };
 // Re-export the draw abstraction so backends import everything from one place.
 export type {
   DrawTarget,
@@ -84,32 +89,6 @@ function paintFitted(
   dt.endGroup();
 }
 
-const UNCHOSEN_INK = NodeStyleSchema.parse({}).font_color.toUpperCase();
-
-/** The style a node is painted with: defaults ← its classDef ← its inline `style`. ONE resolution
- *  shared by the painter and by the shrink diagnostic (#473) that reads the painted label font (R8). A node with no
- *  fill of its own takes `theme`'s box colour, with that box's ink unless its text has a colour too (#945; the schema
- *  fills white in, so white there means "not chosen"). */
-export function resolveNodeStyle(spec: DiagramSpec, node: Node, theme: ThemeConfig = DEFAULT_THEME): ResolvedStyle {
-  const style: ResolvedStyle = {
-    fill: undefined,
-    border: undefined,
-    border_width: 1.5,
-    border_dash: false,
-    font_color: "#FFFFFF",
-    font_size: 11,
-    font_bold: true,
-  };
-  if (node.class && spec.classDefs[node.class]) Object.assign(style, spec.classDefs[node.class]);
-  if (node.style) Object.assign(style, node.style);
-  if (!style.fill) {
-    const { box } = figureColorsOf(theme);
-    style.fill = box.fill;
-    if (style.font_color.toUpperCase() === UNCHOSEN_INK) style.font_color = box.ink;
-  }
-  return style;
-}
-
 /** A node-edge diagram's node positions (full-slide inches) and the transform that confines it to a region
  *  (an explicit `transform` wins over `region` — the fixed transform while dragging). ONE computation that
  *  paintDiagram draws by and diagramNodeBoxes reads (#858 marks on nodes, R8). */
@@ -140,8 +119,9 @@ function contentTopOf(spec: DiagramSpec, options: PaintOptions): number {
 
 /** #858: each node's box (slide inches) exactly as paintDiagram draws it with `options`, or undefined for a
  *  diagram type that has no node-edge layout (sequence / pie / gantt …). */
-export function diagramNodeBoxes(spec: DiagramSpec, options: PaintOptions = {}): Map<string, { x: number; y: number; w: number; h: number }> | undefined {
-  if (!NODE_EDGE_TYPES.has(spec.type)) return undefined;
+export function diagramNodeBoxes(written: DiagramSpec, options: PaintOptions = {}): Map<string, { x: number; y: number; w: number; h: number }> | undefined {
+  if (!NODE_EDGE_TYPES.has(written.type)) return undefined;
+  const spec = arrangedSpec(written, options.region);
   const { positions, transform: tr } = nodeEdgeLayout(spec, contentTopOf(spec, options), options);
   const map = (v: number, o: number) => (tr ? v * tr.scale + o : v);
   return new Map(positions.map((p) => [p.nodeId, { x: map(p.x, tr?.offsetX ?? 0), y: map(p.y, tr?.offsetY ?? 0), w: tr ? p.w * tr.scale : p.w, h: tr ? p.h * tr.scale : p.h }]));
@@ -154,9 +134,10 @@ const NODE_EDGE_TYPES = { has: (t: string) => !SECOND_ENGINE_TYPES.has(t) };
 
 export function paintDiagram(
   t: DrawTarget,
-  spec: DiagramSpec,
+  written: DiagramSpec,
   options: PaintOptions = {},
 ): void {
+  const spec = arrangedSpec(written, options.region);
   const theme = options.theme ?? DEFAULT_THEME;
   const useHeaderBar = options.useHeaderBar ?? true;
   const ds = theme.diagram_style;
@@ -184,44 +165,54 @@ export function paintDiagram(
   // computes its own layout + bbox, then paints inside a single fitted group.
   // The region size, for the layouts that arrange themselves in it so the fit keeps their text near full size
   // (sequence #388, kpi #893, xychart / radar #918, pie #957).
-  const fit = options.layoutFit ?? (options.region ? { w: options.region.w, h: options.region.h } : undefined);
+  const fit = options.layoutFit ?? (options.region ? { w: options.region.w, h: options.region.h, textPt: options.region.textPt, pinned: options.region.pinned } : undefined);
   if (spec.type === "sequence") {
     const seq = computeSequenceLayout(spec, contentTop, fit);
     paintFitted(t, options, seq.bbox, (dt) => paintSequence(dt, seq, theme));
     return;
   }
   if (spec.type === "timeline") {
-    const tl = computeTimelineLayout(spec, contentTop);
+    const tl = computeTimelineLayout(spec, contentTop, fit);
     paintFitted(t, options, tl.bbox, (dt) => paintTimeline(dt, tl, theme));
     return;
   }
   if (spec.type === "quadrant") {
-    const ql = computeQuadrantLayout(spec, contentTop);
+    if (spec.quadrant && isBubbleQuadrant(spec.quadrant)) {
+      const [ql, q] = [computeQuadrantBubbles(spec, contentTop, fit), spec.quadrant];
+      paintFitted(t, options, ql.bbox, (dt) => paintQuadrantBubbles(dt, ql, theme, q));
+      return;
+    }
+    const ql = computeQuadrantLayout(spec, contentTop, fit);
     paintFitted(t, options, ql.bbox, (dt) => paintQuadrant(dt, ql, theme, spec.quadrant));
     return;
   }
   if (spec.type === "pie") {
-    const pl = computePieLayout(spec, contentTop, fit, theme.figure?.series);
+    const pl = computePieLayout(spec, contentTop, fit, theme.figure?.series, theme.figure?.accents);
     paintFitted(t, options, pl.bbox, (dt) => paintPie(dt, pl, theme));
     return;
   }
   if (spec.type === "gantt") {
-    const gl = computeGanttLayout(spec, contentTop, ganttColors(theme.figure?.series));
+    if (spec.gantt?.style === "roadmap") {
+      const rl = computeRoadmapLayout(spec, contentTop, ganttColors(theme.figure?.series), fit, { accents: theme.figure?.accents, page: theme.diagram_style.slide_bg ?? undefined });
+      paintFitted(t, options, rl.bbox, (dt) => paintRoadmap(dt, rl, theme));
+      return;
+    }
+    const gl = computeGanttLayout(spec, contentTop, ganttColors(theme.figure?.series), fit);
     paintFitted(t, options, gl.bbox, (dt) => paintGantt(dt, gl, theme));
     return;
   }
   if (spec.type === "journey") {
-    const jl = computeJourneyLayout(spec, contentTop);
+    const jl = computeJourneyLayout(spec, contentTop, fit);
     paintFitted(t, options, jl.bbox, (dt) => paintJourney(dt, jl, theme));
     return;
   }
   if (spec.type === "xychart") {
-    const xl = computeXychartLayout(spec, contentTop, fit, theme.figure?.series);
+    const xl = computeXychartLayout(spec, contentTop, fit, theme.figure?.series, theme.figure?.steps, theme.figure?.accents);
     paintFitted(t, options, xl.bbox, (dt) => paintXychart(dt, xl, theme));
     return;
   }
   if (spec.type === "scatter") {
-    const sl = computeScatterLayout(spec, contentTop, fit, theme.figure?.series);
+    const sl = computeScatterLayout(spec, contentTop, fit, theme.figure?.series, theme.figure?.accents);
     paintFitted(t, options, sl.bbox, (dt) => paintScatter(dt, sl, theme));
     return;
   }
@@ -237,8 +228,15 @@ export function paintDiagram(
   }
 
   const { positions, laneInfos, transform } = nodeEdgeLayout(spec, contentTop, options);
+  // A nested diagram (#268) brings its frames with the boxes, and its own lines.
+  const nested = isNested(spec);
+  const boxNodes = boxNodesOf(spec);
+  const nodeMap = new Map(boxNodes.map((n) => [n.id, n]));
+  const boxPositions = positions.filter((p) => nodeMap.has(p.nodeId));
   const posMap = new Map(positions.map((p) => [p.nodeId, p]));
   const layoutScale = positions.length > 0 ? positions[0].scale : 1.0;
+  const drawScale = transform?.scale ?? 1;
+  const textScale = options.plainText ? 1 : nodeTextScale(boxNodes, positions, (n) => resolveNodeStyle(spec, n, theme), drawScale, options.region?.textPt);
 
   // Confine to a region (diagram-beside-text): scale+translate every draw call.
   // Title/background were already drawn (or omitted) on the untransformed target.
@@ -251,11 +249,10 @@ export function paintDiagram(
   // single PowerPoint object; each node/edge/bus below is a grabbable sub-group.
   dt.beginGroup();
 
-  const laneMarks = paintSwimlanes(dt, laneInfos, spec.direction, contentTop, theme);
+  const laneMarks = paintSwimlanes(dt, laneInfos, spec.direction, contentTop, theme, options.plainText ? 1 : LANE_TEXT_PT / (LANE_NAME_PT * drawScale));
 
-  const { boxes: groupBboxes, names: groupNames } = paintGroupZones(dt, spec, posMap, theme, layoutScale);
+  const { boxes: groupBboxes, names: groupNames } = paintGroupZones(dt, spec, posMap, theme, layoutScale, Math.max(1, Math.min(nested ? Infinity : textScale, EDGE_TEXT_PT / (ds.group_label_font_size * layoutScale * drawScale))), !!options.region?.arranged);
 
-  const nodeMap = new Map(spec.nodes.map((n) => [n.id, n]));
 
   for (const pos of positions) {
     const node = nodeMap.get(pos.nodeId);
@@ -263,20 +260,17 @@ export function paintDiagram(
 
     // A node = its box + label (+ class compartments) as one sub-group.
     dt.beginGroup();
-    paintShape(dt, node, pos, resolveNodeStyle(spec, node, theme), theme, layoutScale);
+    paintShape(dt, node, pos, resolveNodeStyle(spec, node, theme), theme, layoutScale, textScale);
     dt.endGroup();
   }
 
   // Connectors
   const isFlowchart = spec.type === "flowchart";
   const direction = spec.direction;
-  const layers = assignLayers(spec);
   const { fwd } = buildAdjacency(spec);
   const backEdges = findBackEdges(fwd, spec.nodes.map((n) => n.id));
 
-  const nodeToGroup = new Map<string, string | undefined>();
-  for (const n of spec.nodes) nodeToGroup.set(n.id, n.group);
-
+  const planned = planLines(spec, positions, groupBboxes);
   const drawnLines: Segment[] = [];
   const busHandled = new Set<string>();
   const fanoutCandidates = new Map<string, typeof spec.edges>();
@@ -291,7 +285,7 @@ export function paintDiagram(
   }
 
   function isAutoMergeable(edges: typeof spec.edges): boolean {
-    if (edges.length < 3) return false;
+    if (planned.routed || edges.length < 3) return false;
     if (edges.some((e) => e.label)) return false;
     return true;
   }
@@ -314,30 +308,14 @@ export function paintDiagram(
     for (const k of h) busHandled.add(k);
   }
 
-  const portOffsets = computePortOffsets(spec, posMap, layers, backEdges);
-  const drawn = { spec, groups: groupBboxes, nodes: positions.flatMap((p) => {
+  const drawn = { spec, groups: groupBboxes, nodes: boxPositions.flatMap((p) => {
     const n = nodeMap.get(p.nodeId);
     return n && (n.shape === "rect" || n.shape === "rounded_rect") ? [{ x: p.x, y: p.y, w: p.w, h: p.h, fill: resolveNodeStyle(spec, n, theme).fill ?? theme.palette.navy }] : [];
   }) };
 
   // Route every edge first: a label has to keep clear of the lines drawn after it too (#875).
-  const routed = spec.edges.flatMap((edge) => {
-    const edgeKey = `${edge.from}->${edge.to}`;
-    const fromPos = posMap.get(edge.from);
-    const toPos = posMap.get(edge.to);
-    if (busHandled.has(edgeKey) || !fromPos || !toPos) return [];
-    const routeType = classifyEdgeRoute(edge.from, edge.to, posMap, layers, nodeToGroup, groupBboxes, direction, backEdges);
-    const [autoSrc, autoTgt] = portOffsets.get(edgeKey) ?? [0, 0];
-    // A manual srcPort/tgtPort overrides the auto port spread (move the start/end).
-    const points = planEdgeRoute(
-      fromPos, toPos,
-      nodeShapeMap.get(edge.from) ?? "rect",
-      nodeShapeMap.get(edge.to) ?? "rect",
-      direction, routeType, edge.style?.srcPort ?? autoSrc, edge.style?.tgtPort ?? autoTgt,
-    );
-    drawnLines.push(...points.slice(1).map((p, i): Segment => [points[i], p]));
-    return [{ edge, routeType, points }];
-  });
+  const routed = planned.lines.filter(({ edge }) => !busHandled.has(`${edge.from}->${edge.to}`));
+  for (const { points } of routed) drawnLines.push(...points.slice(1).map((p, i): Segment => [points[i], p]));
   const edgeFs = scaledFontSize(ds.edge_label_font_size, layoutScale);
   const marks = routed.flatMap(({ edge, points }) => {
     if (points.length < 2) return [];
@@ -349,9 +327,10 @@ export function paintDiagram(
     ];
   });
   const labelled = routed.filter((r) => r.edge.label);
-  const labels = new Map(placeEdgeLabels(
-    labelled.map((r) => ({ text: r.edge.label ?? "", points: r.points, fontSize: edgeFs })),
-    { nodes: positions, lines: drawnLines, marks: [...laneMarks, ...groupNames, ...marks], frames: [...groupBboxes.values()].map(([x, y, x1, y1]) => ({ x, y, w: x1 - x, h: y1 - y })) },
+  const labels = new Map(placeEdgeLabelsLarge(
+    labelled.map((r) => ({ text: r.edge.label ?? "", points: r.points, fontSize: edgeFs, ...(r.routeType === "back_edge" ? { back: true } : { from: r.edge.from }) })),
+    { nodes: boxPositions.map(({ nodeId, x, y, w, h }) => ({ x, y, w, h, diamond: nodeMap.get(nodeId)?.shape === "diamond" })), lines: drawnLines, marks: [...laneMarks, ...groupNames, ...marks], frames: [...groupBboxes.values()].map(([x, y, x1, y1]) => ({ x, y, w: x1 - x, h: y1 - y })) },
+    options.plainText ? 1 : EDGE_TEXT_PT / (edgeFs * drawScale),
   ).map((l, i) => [labelled[i].edge, l]));
 
   for (const { edge, routeType, points } of routed) {
@@ -387,7 +366,7 @@ export function paintDiagram(
     if (label) {
       const { box } = label;
       const ink = labelInk(es.color, { x: box.x + box.w / 2, y: box.y + box.h / 2 }, drawn, theme);
-      dt.text(label.lines.map((text) => ({ text, fontSize: edgeFs, fontFace: fonts.body, color: ink, bold: true })), box, { align: "center", tight: true });
+      dt.text(label.lines.map((text) => ({ text, fontSize: label.fontSize, fontFace: fonts.body, color: ink, bold: true })), box, { align: "center", tight: true });
     }
     dt.endGroup();
   }

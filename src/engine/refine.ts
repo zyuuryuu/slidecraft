@@ -2,7 +2,7 @@
  * refine.ts — the Harness-directed AI loop (ROADMAP "①③の交点", stage C = distill Lv3).
  *
  * Closes the loop: diagnose ([[deck-diagnostics]]) → apply the DETERMINISTIC levers
- * first (visualize → table; split is already automatic on parse) → hand only the
+ * first (visualize → table; a slide is never split here) → hand only the
  * RESIDUE (condense / title) to the AI via the [[slide-fix]] contract → re-diagnose →
  * repeat until converged or maxIterations. The AI is INJECTED (aiFix) so the loop is
  * pure + testable and re-usable by stage D (MCP) with any backend.
@@ -160,7 +160,7 @@ export async function refineDeck(
       if (!current.slides[idx]) continue;
       const before = slideToMd(current, idx, catalog, opts.tpl);
 
-      // ① Deterministic — a pure key-value list → native table (split is auto on parse).
+      // ① Deterministic — a pure key-value list → native table.
       const pureKeyValue = slideIssues.some((d) => d.levers.includes("visualize") && !d.levers.includes("split"));
       if (pureKeyValue) {
         const after = visualizeKeyValueMd(before);
@@ -173,7 +173,7 @@ export async function refineDeck(
         }
       }
 
-      // ② AI residue (Lv3) — condense long sentence-bullets / add a missing title.
+      // ② AI residue (Lv3) — condense text too long for its box / add a missing title.
       if (opts.level >= 3 && opts.aiFix) {
         const aiIssue = slideIssues.find((d) => d.levers.includes("condense") || d.levers.includes("title"));
         if (aiIssue && !aiDone.has(idx)) {

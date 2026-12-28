@@ -20,6 +20,7 @@
 import type { LayoutDef, LayoutDecoDef, LayoutPhDef } from "./template-layout-library";
 import { SLIDE_W } from "./template-writer";
 import { titleBoxHeight } from "./title-fit";
+import { boundsOf, insetInto } from "./template-finish";
 
 export const CHROMES = ["band", "editorial", "sidebar", "card"] as const;
 export type Chrome = (typeof CHROMES)[number];
@@ -82,8 +83,8 @@ function headerPlaced(def: LayoutDef, subY: number, kickerTitleY: number, extra:
 function editorial(def: LayoutDef): LayoutDef {
   const l = marginOf(def);
   const off = titleOffset(def);
-  const { place: head, subY } = headerPlaced(def, 0.93, 0.18, (p) => ({ color: p.name === "SlideTitle.Header" ? "bodyText" : "muted" }));
-  const placeholders = def.placeholders.map((p): LayoutPhDef => head(p) ?? (isContent(p) ? mapContent(p, l, 1.62 + off, 6.82, l, SLIDE_W - l) : p));
+  const { place: head, subY } = headerPlaced(def, 1.03, 0.18, (p) => ({ color: p.name === "SlideTitle.Header" ? "bodyText" : "muted" }));
+  const placeholders = def.placeholders.map((p): LayoutPhDef => head(p) ?? (isContent(p) ? mapContent(p, l, 1.7 + off, 6.82, l, SLIDE_W - l) : p));
   const decos: LayoutDecoDef[] = [
     { x: l, y: subY + (off > 0 ? 0.31 : 0.42), w: 0.55, h: 0.06, color: "accent" }, // 見出し下のアクセント罫線
     { x: l, y: 6.96, w: SLIDE_W - 2 * l, h: 0.012, color: "subtle" }, // フッター罫線
@@ -92,25 +93,27 @@ function editorial(def: LayoutDef): LayoutDef {
   return { ...def, noBand: true, placeholders, decos };
 }
 
-const PANEL_W = 3.0;
+const PANEL_W = 3.3;
+/** 帯の右に置く本文域の右端。 */
+export const SIDEBAR_RIGHT = SLIDE_W - 0.5;
+const SIDEBAR_TITLE_PT = 22; // 帯の中に 8 文字が 1 行で入る
 function sidebar(def: LayoutDef): LayoutDef {
   const l = marginOf(def);
   const placeholders = def.placeholders.map((p): LayoutPhDef => {
-    if (p.name === "SlideTitle.Header") return { ...p, x: 0.45, y: 2.9, w: PANEL_W - 0.85, h: 2.1, fontSize: Math.min(p.fontSize, 24), color: "titleText" };
-    if (p.name === "SlideSubtitle.Header") return { ...p, x: 0.45, y: 5.1, w: PANEL_W - 0.85, h: 0.9, color: "subtle" };
-    // #1027: 見出しの上の枠（キッカー）も帯の中へ。線のすぐ上に下寄せで置く（2 行まで。帯が狭いので一回り小さく）
-    if (isAboveTitle(p)) return { ...p, x: 0.45, y: 1.9, w: PANEL_W - 0.85, h: 0.65, fontSize: Math.min(p.fontSize, 11), color: "subtle", anchor: "b" };
-    return isContent(p) ? mapContent(p, l, 1.0, 6.95, PANEL_W + 0.45, SLIDE_W - 0.45) : p;
+    if (p.name === "SlideTitle.Header") return { ...p, x: 0.45, y: 1.25, w: PANEL_W - 0.6, h: 2.4, fontSize: Math.min(p.fontSize, SIDEBAR_TITLE_PT), color: "titleText" };
+    if (p.name === "SlideSubtitle.Header") return { ...p, x: 0.45, y: 3.75, w: PANEL_W - 0.8, h: 1.2, color: "subtle" };
+    // #1027: 見出しの上の枠（キッカー）も帯の中へ。線のすぐ上に下寄せで置く（2 行まで。12pt 以下の上端の枠は、本文でなく飾りの帯と読まれる）
+    if (isAboveTitle(p)) return { ...p, x: 0.45, y: 0.34, w: PANEL_W - 0.8, h: 0.6, fontSize: 13, color: "subtle", anchor: "b" };
+    return isContent(p) ? mapContent(p, l, 1.0, 6.95, PANEL_W + 0.5, SIDEBAR_RIGHT) : p;
   });
   const decos: LayoutDecoDef[] = [
     { x: 0, y: 0, w: PANEL_W, h: SLIDE_H, color: "background", kind: "panel" }, // 左の色帯
-    { x: 0.45, y: 2.6, w: 0.6, h: 0.08, color: "accent" }, // 見出しの上のアクセント
+    { x: 0.45, y: 1.0, w: 0.6, h: 0.08, color: "accent" }, // 見出しの上のアクセント
     ...(def.decos ?? []),
   ];
   return { ...def, noBand: true, placeholders, decos };
 }
 
-const CARD_PAD = 0.18;
 /** x 方向に重なる枠をひとまとまり（列）にして、列ごとの外接矩形を返す。 */
 export function contentColumns(phs: readonly LayoutPhDef[]): Array<{ x: number; y: number; w: number; h: number }> {
   const cols: Array<{ x0: number; x1: number; y0: number; y1: number }> = [];
@@ -125,23 +128,47 @@ export function contentColumns(phs: readonly LayoutPhDef[]): Array<{ x: number; 
   return cols.map((c) => ({ x: c.x0, y: c.y0, w: c.x1 - c.x0, h: c.y1 - c.y0 }));
 }
 
+const CARD_GAP = 0.3;
+/** カードどうしのすき間を CARD_GAP に詰め、その分を列の幅に回す（カードの内側の余白で狭くなる文と図を広げる）。比較は
+ *  間に矢印が入るので詰めない。 */
+function tightenColumns(def: LayoutDef, phs: readonly LayoutPhDef[], inColumn: (p: LayoutPhDef) => boolean): LayoutPhDef[] {
+  const cols = def.name.startsWith("Compare.") ? [] : contentColumns(phs.filter(inColumn));
+  if (cols.length < 2) return [...phs];
+  const last = cols[cols.length - 1];
+  const k = (last.x + last.w - cols[0].x - CARD_GAP * (cols.length - 1)) / cols.reduce((sum, c) => sum + c.w, 0);
+  const starts = cols.map((_, i) => cols[0].x + cols.slice(0, i).reduce((x, c) => x + c.w * k + CARD_GAP, 0));
+  return phs.map((p) => {
+    const i = inColumn(p) ? cols.findIndex((c) => p.x >= c.x - 0.01 && p.x + p.w <= c.x + c.w + 0.01) : -1;
+    return i < 0 ? p : { ...p, x: starts[i] + (p.x - cols[i].x) * k, w: p.w * k };
+  });
+}
+
 function card(def: LayoutDef): LayoutDef {
   const l = marginOf(def);
-  const { place: head } = headerPlaced(def, 0.92, 0.2, () => ({}));
-  const placeholders = def.placeholders.map((p): LayoutPhDef => head(p) ?? (isContent(p) ? mapContent(p, l, 1.72 + titleOffset(def), 6.85, l, SLIDE_W - l) : p));
-  // 本文域の幅の 6 割を超える枠（結論帯・出典・全幅の本文）は列をまたぐので、列のまとまりとは別の 1 枚にする。
-  const content = placeholders.filter(isContent);
+  const { place: head } = headerPlaced(def, 1.0, 0.2, () => ({}));
   const wide = (p: LayoutPhDef) => p.w > 0.6 * (SLIDE_W - 2 * l);
-  const spanning = content.filter(wide);
-  const boxes = spanning.length && spanning.length < content.length
-    ? [...contentColumns(content.filter((p) => !wide(p))), ...spanning.map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h }))]
-    : contentColumns(content);
-  const cards = boxes.map((c): LayoutDecoDef => {
-    const x = Math.max(0.1, c.x - CARD_PAD);
-    const y = Math.max(0.1, c.y - CARD_PAD);
-    return { x, y, w: Math.min(SLIDE_W - 0.1, c.x + c.w + CARD_PAD) - x, h: Math.min(SLIDE_H - 0.1, c.y + c.h + CARD_PAD) - y, color: "canvas", radius: 0.12, kind: "card" };
+  const mapped = def.placeholders.map((p): LayoutPhDef => head(p) ?? (isContent(p) ? mapContent(p, l, 1.6 + titleOffset(def), 7.0, l, SLIDE_W - l) : p));
+  // 本文域の幅の 6 割を超える枠（結論帯・出典・全幅の本文）は列をまたぐので、列のまとまりとは別の 1 枚にする。
+  // 結論帯（Callout.*）は本文と同じ幅でも 1 枚に分ける（いちばん伝えたい 1 文を、本文に埋もれさせない）。
+  const placeholders = tightenColumns(def, mapped, (p) => isContent(p) && !wide(p))
+    .map((p): LayoutPhDef => (p.name.startsWith("OptionLabel2") ? { ...p, color: "accent" } : p)); // 第2の強調色は灰色で、比べる片方だけが弱く見える
+  const content = placeholders.filter(isContent);
+  const callout = content.filter((p) => p.name.startsWith("Callout."));
+  // 出典（Source.*）はカードに載せず、本文のカードのすぐ下に置く。
+  const rest = content.filter((p) => !callout.includes(p) && !p.name.startsWith("Source."));
+  const spanning = rest.filter(wide);
+  const boxes = [
+    ...(spanning.length && spanning.length < rest.length ? [...contentColumns(rest.filter((p) => !wide(p))), ...spanning.map((p) => boundsOf([p]))] : contentColumns(rest)),
+    ...callout.map((p) => boundsOf([p])),
+  ];
+  // カードの端を題名の左端とそろえ、文字はカードの内側へ寄せる。
+  const cards = boxes.map((c): LayoutDecoDef => ({ ...c, color: "canvas", radius: 0.1, kind: "card" }));
+  const onCard = placeholders.map((p) => {
+    const box = isContent(p) ? boxes.find((b) => p.x >= b.x - 0.01 && p.x + p.w <= b.x + b.w + 0.01 && p.y >= b.y - 0.01 && p.y + p.h <= b.y + b.h + 0.01) : undefined;
+    return box ? insetInto(box, p) : p;
   });
-  return { ...def, noBand: true, bg: "background", placeholders, decos: [...cards, ...(def.decos ?? [])] };
+  const edges = boxes.slice(boxes.length - callout.length).map((b): LayoutDecoDef => ({ ...b, w: 0.06, color: "accent" }));
+  return { ...def, noBand: true, bg: "background", placeholders: onCard, decos: [...cards, ...edges, ...(def.decos ?? [])] };
 }
 
 /** 締めの見出しの枠を、下限の大きさで 2 行入る高さに広げる（上寄せのままなので 1 行の見え方は変わらない・#1014）。 */

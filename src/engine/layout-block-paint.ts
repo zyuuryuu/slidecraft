@@ -15,11 +15,18 @@
 import type { DrawTarget, TextRun } from "./draw-target";
 import { MAJOR_FONT_REF, MINOR_FONT_REF, type DiagramFonts } from "./diagram-fonts";
 import { parseLayoutBlock, type ColorRef, type LIssue } from "./layout-block-parse";
-import { applyLum, toScheme, type SchemeRefs } from "./layout-block-color";
-import { brokenWord, layoutBlock, LAYOUT_LH, type Laid } from "./layout-block-flex";
+import { applyLum, toScheme, type SchemeRefs, type SchemeSpec } from "./layout-block-color";
+import { contrastRatio } from "./contrast";
+export { contrastRatio };
+import { DEFAULT_INSETS, type TextInsets } from "./text-insets";
+import { chartAccents } from "./layout-block-chart-colors";
+import { brokenWord, LAYOUT_LH, type Laid } from "./layout-block-flex";
+import { layoutBlock } from "./layout-block-tighten";
+import { brokenValue } from "./layout-block-value";
+import { checkDrawing, layoutSvg, paintDrawing } from "./layout-block-svg";
 import { LUCIDE_ICONS } from "./lucide-icons";
 import { scaleSegs, svgNodeToSegs } from "./svg-path-geom";
-import { fitImageInBox } from "./visual-placement";
+import { fitImageInBox, SLIDE_IN } from "./image-fit";
 
 type Box = { x: number; y: number; w: number; h: number };
 
@@ -30,7 +37,7 @@ const FALLBACK_THEME: Record<string, string> = {
 };
 
 export interface LayoutBlockOpts {
-  /** The bound placeholder's body size (pt) — `medium`; the steps scale from it, so sizes follow the template. */
+  /** The block's `medium` size (pt), from layoutBlockBasePt; the steps scale from it, so sizes follow the template. */
   basePt: number;
   /** TemplateData.themeColors (clrMap-resolved scheme slot → hex). Absent → FALLBACK_THEME. */
   themeColors?: Record<string, string>;
@@ -46,7 +53,28 @@ export interface LayoutBlockOpts {
   schemeRefs?: SchemeRefs;
 }
 
-export interface LayoutBlockPlan { laid: Laid; issues: LIssue[]; colors: Record<string, string> }
+/** #1107: the largest `medium` of a block on a 7.5in-high slide — the largest body size of the bundled templates. */
+const MAX_BASE_PT = 20;
+
+/** The `medium` size (pt) of a ```layout block in this placeholder: its body size, capped in proportion to the slide
+ *  height. A template written for a few large bullets (28–32pt, the Office default) would push cards and figures out of
+ *  the box. One value per box, never per content. Preview, export and diagnostics all read it (R8). */
+export function layoutBlockBasePt(ph: { style: { fontSize: number }; slideSize?: { h: number } }): number {
+  return Math.min(ph.style.fontSize, (MAX_BASE_PT * (ph.slideSize?.h ?? SLIDE_IN.h)) / SLIDE_IN.h);
+}
+
+/** #1224: where a ```layout block is drawn in this placeholder: from where its text would start to where it would end.
+ *  A company template keeps space at the left and right (0.1in unless it says otherwise), and a block over the whole box
+ *  would stand left of the title's text. The height stays whole. Preview, export, diagnostics and the drawn groups all
+ *  read it (R8). */
+export function layoutBlockBox({ style }: { style: Box & { insets?: Readonly<TextInsets> } }): Box {
+  const { l, r } = style.insets ?? DEFAULT_INSETS;
+  return { x: style.x + l, y: style.y, w: style.w - l - r, h: style.h };
+}
+
+/** `basePt` = the body text it was laid out with: smaller than asked when the block was tightened to fit. */
+/** `charted`: the accents drawn in another colour than the theme's, that of the block's charts (chartAccents). */
+export interface LayoutBlockPlan { laid: Laid; basePt: number; issues: LIssue[]; colors: Record<string, string>; charted: Record<string, string> }
 
 const hex = (h: string) => h.replace(/^#/, "").toUpperCase();
 
@@ -62,13 +90,13 @@ function resolveColor(c: ColorRef | undefined, colors: Record<string, string>, i
   const ref = c ?? fallback;
   if (ref.token === "white") return "FFFFFF";
   if (ref.token === "black") return "000000";
-  const spec = toScheme(ref)!;
+  const spec = toScheme(ref, colors)!;
   const v = colors[spec.val];
   if (!v) {
     issues.push({ code: "color", message: `テーマに無い色です: --${ref.token}（accent1〜6・tx1/tx2・bg1/bg2 が使えます）` });
     return resolveColor(fallback, colors, issues, fallback === TX1 ? WHITE : TX1);
   }
-  return applyLum(hex(v), spec.lumMod, spec.lumOff);
+  return applyLum(hex(v), spec.lumMod, spec.lumOff, spec.satMod);
 }
 
 /** The hex a colour reference is drawn in (the slide form's swatches, #1002). */
@@ -80,35 +108,31 @@ export const contentFillOf = (l: Laid, colors: Record<string, string>): string |
   l.node.t === "box" && l.node.style.bg ? `#${resolveColor(l.node.style.bg, colors, [], WHITE)}` : undefined;
 
 /** The colour a draw call gets: the rendered hex, or — exporting — the theme reference's placeholder. */
-function paintColor(c: ColorRef | undefined, colors: Record<string, string>, fallback: ColorRef, refs?: SchemeRefs): string {
+function paintColor(c: ColorRef | undefined, colors: Record<string, string>, fallback: ColorRef, refs?: Pick<SchemeRefs, "token">): string {
   const ref = c ?? fallback;
   if (!refs || ref.token === "white" || ref.token === "black") return resolveColor(ref, colors, [], fallback);
-  const spec = toScheme(ref)!;
+  const spec = toScheme(ref, colors)!;
   return colors[spec.val] ? refs.token(spec) : paintColor(fallback, colors, fallback === TX1 ? WHITE : TX1, refs);
 }
 
-/** WCAG 2.x contrast ratio of two hex colours. */
-export function contrastRatio(a: string, b: string): number {
-  const lum = (h: string) => {
-    const [r, g, bl] = [0, 2, 4].map((i) => {
-      const v = parseInt(h.slice(i, i + 2), 16) / 255;
-      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
-  };
-  const [x, y] = [lum(hex(a)), lum(hex(b))].sort((p, q) => q - p);
-  return (x + 0.05) / (y + 0.05);
-}
+/** What WCAG asks of large text. Small text between this and 4.5 is still read, so it is only a hint. */
+export const LARGE_CONTRAST = 3;
 
 /** Which review rule an issue belongs to: the block does not fit / read well, or it used something
- *  outside the subset (ignored). */
-export const issueRule = (i: LIssue): "layout-block-fit" | "layout-block-unsupported" =>
-  i.code === "overflow" || i.code === "min-font" || i.code === "contrast" || i.code === "word-break" ? "layout-block-fit" : "layout-block-unsupported";
+ *  outside the subset (ignored). `tight` = the block reads, with little to spare. */
+const FIT_CODES: ReadonlySet<LIssue["code"]> = new Set(["overflow", "min-font", "contrast", "word-break", "overlap"]);
+export const issueRule = (i: LIssue): "layout-block-fit" | "layout-block-tight" | "layout-block-unsupported" =>
+  !FIT_CODES.has(i.code) ? "layout-block-unsupported" : i.weak ? "layout-block-tight" : "layout-block-fit";
+
+/** The contrast text of any size can be read at. */
+const READABLE = 4.5;
 
 /** Parse + lay out + check. What both the painter and the diagnostics read. */
 export function planLayoutBlock(src: string, box: Box, opts: LayoutBlockOpts): LayoutBlockPlan {
   const { root, issues } = parseLayoutBlock(src);
-  const colors = { ...FALLBACK_THEME, ...(opts.themeColors ?? {}) };
+  const theme = { ...FALLBACK_THEME, ...(opts.themeColors ?? {}) };
+  const charted = opts.themeColors ? chartAccents(root, theme, hex(opts.pageBg ?? theme.bg1), (c) => resolveColor(c, theme, [], WHITE)) : {};
+  const colors = { ...theme, ...charted };
   const laid = layoutBlock(root, box, { basePt: opts.basePt, issues, fonts: opts.fonts });
   // Contrast + icon checks walk the laid tree with the nearest filled ancestor as the background.
   const walk = (l: Laid, bg: string, filled: boolean) => {
@@ -116,30 +140,37 @@ export function planLayoutBlock(src: string, box: Box, opts: LayoutBlockOpts): L
     const own = fill ? resolveColor(fill, colors, issues, WHITE) : bg;
     if (l.node.t === "text" && l.lines?.length) {
       const cut = brokenWord(l);
-      if (cut) issues.push({ code: "word-break", message: `枠の幅が足りず、数字や単語の途中で改行されます: ${cut}。文字を小さくするか、枠を広げてください` });
+      if (cut) issues.push({ code: "word-break", at: cut, message: `枠の幅が足りず、数字や単語の途中で改行されます: ${cut}。文字を小さくするか、枠を広げてください` });
+      const value = cut ? undefined : brokenValue(l);
+      if (value) issues.push({ code: "word-break", at: value.text, ...(value.soft ? { weak: true as const } : {}), message: `枠の幅が足りず、数字と単位が 2 行に分かれます: ${value.text}。値を短くするか、横に並べる数を減らしてください` });
       const large = (l.pt ?? 0) >= 18 || ((l.pt ?? 0) >= 14 && l.bold);
-      const min = large ? 3 : 4.5;
+      const min = large ? LARGE_CONTRAST : READABLE;
       // #948: text with no colour of its own, on a filled box where the default tx1 is unreadable (a pale card
       // on a dark template), takes bg1 when that reads better. Set on the plan, so preview and PPTX agree.
+      // The same limit for every size: a heading and the line under it must not get two colours in one box.
       if (!l.color && filled) {
         const [tx, bg1] = [TX1, BG1].map((c) => contrastRatio(resolveColor(c, colors, [], TX1), own));
-        if (tx < min && bg1 > tx) l.color = BG1;
+        if (tx < READABLE && bg1 > tx) l.color = BG1;
       }
       if (opts.checkContrast === false) return;
       const fg = resolveColor(l.color, colors, issues, TX1);
       const fgs = [fg, ...(l.parts ?? []).flat().filter((p) => p.color).map((p) => resolveColor(p.color, colors, issues, l.color ?? TX1))]; // #857: coloured stretches too
       const worst = Math.min(...fgs.map((c) => contrastRatio(c, own)));
-      if (worst < min) issues.push({ code: "contrast", message: `文字と背景のコントラストが低すぎます（${worst.toFixed(1)}:1）: ${l.lines[0].slice(0, 20)}` });
+      if (worst < min) issues.push({ code: "contrast", at: l.lines[0].slice(0, 20), ...(worst >= LARGE_CONTRAST ? { weak: true as const } : {}), message: `文字と背景のコントラストが低すぎます（${worst.toFixed(1)}:1）: ${l.lines[0].slice(0, 20)}` });
+    }
+    if (l.node.t === "svg") {
+      l.drawing = layoutSvg(l.node, l, laid.basePt, opts.fonts);
+      issues.push(...checkDrawing(l.drawing, l, { hexOf: (c, fallback) => resolveColor(c, colors, issues, fallback), contrast: contrastRatio, bg: own, checkContrast: opts.checkContrast !== false }));
     }
     if (l.node.t === "icon" && !LUCIDE_ICONS[l.node.name]) issues.push({ code: "icon", message: `使えないアイコン名です: ${l.node.name}` });
     for (const k of l.kids) walk(k, own, filled || !!fill);
   };
   walk(laid, hex(opts.pageBg ?? colors.bg1), false);
   const seen = new Set<string>();
-  return { laid, colors, issues: issues.filter((i) => (seen.has(i.message) ? false : (seen.add(i.message), true))) };
+  return { laid, basePt: laid.basePt, colors, charted, issues: issues.filter((i) => (seen.has(i.message) ? false : (seen.add(i.message), true))) };
 }
 
-function paintLaid(dt: DrawTarget, l: Laid, colors: Record<string, string>, refs?: SchemeRefs): void {
+function paintLaid(dt: DrawTarget, l: Laid, colors: Record<string, string>, refs?: Pick<SchemeRefs, "token">): void {
   // colour problems were already reported by planLayoutBlock
   const pc = (c: ColorRef | undefined, fallback: ColorRef) => paintColor(c, colors, fallback, refs);
   const n = l.node;
@@ -164,7 +195,9 @@ function paintLaid(dt: DrawTarget, l: Laid, colors: Record<string, string>, refs
       text, fontSize: l.pt!, fontFace: face, color, bold: !!l.bold,
       ...(l.parts ? { parts: l.parts[i].map((p) => ({ text: p.text, bold: p.bold, italic: p.italic, color: p.color ? pc(p.color, l.color ?? TX1) : undefined })) } : {}),
     }));
-    dt.text(runs, { x: l.x, y: l.y, w: l.w, h: l.h }, { align: l.textAlign ?? "left", valign: "top", lineHeight: LAYOUT_LH, joins: l.joins });
+    const spare = l.spare ?? 0;
+    const shift = l.textAlign === "center" ? spare / 2 : l.textAlign === "right" ? spare : 0;
+    dt.text(runs, { x: l.x + shift, y: l.y, w: l.w - spare, h: l.h }, { align: l.textAlign ?? "left", valign: "top", lineHeight: LAYOUT_LH, joins: l.joins, ...(l.forced ? { forced: true } : {}), ...(l.bullet ? { bullet: l.bullet } : {}), ...(l.oneLine ? { wrap: false } : {}) });
     return;
   }
   if (n.t === "img") { // #856: the Markdown image's crop/letterbox rule (fitImageInBox, R8)
@@ -173,20 +206,7 @@ function paintLaid(dt: DrawTarget, l: Laid, colors: Record<string, string>, refs
     dt.image?.(n.src, fitted.rect, { srcRect: fitted.srcRect, geom, radius: n.style.radius, alt: n.alt });
     return;
   }
-  if (n.t === "svg") { // #856: viewBox fitted into the box (meet, centred); one outline per shape
-    const [vx, vy, vw, vh] = n.vb;
-    const s = Math.min(l.w / vw, l.h / vh);
-    const ox = l.x + (l.w - vw * s) / 2 - vx * s, oy = l.y + (l.h - vh * s) / 2 - vy * s;
-    if (!dt.path) return;
-    if (n.shapes.length > 1) dt.beginGroup();
-    for (const sh of n.shapes) {
-      const fill = sh.fill ? pc(sh.fill, ACCENT1) : null;
-      const line = sh.stroke ? { color: pc(sh.stroke, TX1), width: sh.sw * s * 72 } : undefined;
-      dt.path(scaleSegs(svgNodeToSegs(sh.node), s, ox, oy), { fill, line });
-    }
-    if (n.shapes.length > 1) dt.endGroup();
-    return;
-  }
+  if (n.t === "svg") { if (l.drawing) paintDrawing(dt, l.drawing, pc); return; } // #856
   if (n.t === "diagram") return; // #1069: drawn by the figure path (layout-block-figures)
   const icon = LUCIDE_ICONS[n.name];
   if (!icon || !dt.path) return;
@@ -198,6 +218,9 @@ function paintLaid(dt: DrawTarget, l: Laid, colors: Record<string, string>, refs
 /** Paint a ```layout source into `box`. Returns the diagnostics of the same pass. */
 export function paintLayoutBlock(dt: DrawTarget, src: string, box: Box, opts: LayoutBlockOpts): LIssue[] {
   const plan = planLayoutBlock(src, box, opts);
-  paintLaid(dt, plan.laid, plan.colors, opts.schemeRefs);
+  const refs = opts.schemeRefs;
+  // A colour taken from a chart is no theme colour, so it is written as it is.
+  const token = refs && ((spec: SchemeSpec) => (plan.charted[spec.val] ? applyLum(plan.colors[spec.val], spec.lumMod, spec.lumOff, spec.satMod) : refs.token(spec)));
+  paintLaid(dt, plan.laid, plan.colors, token && { token });
   return plan.issues;
 }

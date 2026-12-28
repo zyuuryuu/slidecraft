@@ -74,7 +74,7 @@ describe("#973 図表だけのスライドの Takeaway", () => {
     const sps = xml.split(/(?=<p:(?:sp|pic|graphicFrame|cxnSp)>)/).slice(1);
     const line = boxOf(sps.find((s) => s.includes(LINE))!);
     for (const r of figureRegions(deck.slides[1], layout.placeholders)) if (r.ph) expect(r.ph.style.y).toBeGreaterThanOrEqual(line.y + line.h);
-    if (md === FLOW) for (const s of sps.filter((s) => /受付|審査|承認|通知/.test(s))) expect(boxOf(s).y).toBeGreaterThanOrEqual(line.y + line.h - 0.01);
+    if (md === FLOW) for (const s of sps.filter((s) => /<a:t>(?:受付|審査|承認|通知)/.test(s))) expect(boxOf(s).y).toBeGreaterThanOrEqual(line.y + line.h - 0.01);
     expect(html(tpl, md)).toContain(LINE);
   });
 
@@ -82,7 +82,7 @@ describe("#973 図表だけのスライドの Takeaway", () => {
     const deck = deckOf(TABLE);
     const issues = diagnoseDeck(deck, buildCatalog(tpl), tpl.layouts).filter((d) => d.slideIndex === 1);
     expect(issues.filter((d) => d.id === "unbound-content")).toEqual([]);
-    expect(issues.filter((d) => d.id === "field-row-rescued").map((d) => d.message)).toEqual([expect.stringContaining("図・表の上に")]);
+    expect(issues.filter((d) => d.id === "field-row-rescued").map((d) => d.message)).toEqual([expect.stringContaining("図・表や列の外に")]);
   });
 
   it("Source: と両方あれば、結論は上、出典は下", async () => {

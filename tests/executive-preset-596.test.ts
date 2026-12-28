@@ -2,7 +2,7 @@
  * executive-preset-596.test.ts — #596（#580 段 2-d）エグゼクティブ（インパクト重視）プリセット「Executive」。
  *
  * 受け入れ基準（Issue 本文）: samples の 10 枚（manuscript-06-executive-brief.md）を Executive で出力 →
- * 10 枚のまま（自動分割ゼロ）・消失系 0・巨大 KPI と Ask 締めが意図のレイアウトに入る・本文 4 行のスライドに
+ * 10 枚のまま・消失系 0・巨大 KPI と Ask 締めが意図のレイアウトに入る・本文 4 行のスライドに
  * 密度 info が 1 件（既定テンプレでは 0 件）。
  * 加えて: 出荷 .pptx と全レイアウト見本 fixture は writePresetTemplate／generatePptx から決定論的に再生成でき、
  * 中身（全パートの名前＋内容）が一致する（golden）。生成手順は scripts/gen-preset-templates.ts（PRESET_ARTIFACTS・#672）。
@@ -19,10 +19,10 @@ import { buildCatalog, assessTemplateHealth, layoutRole, type LayoutCatalog } fr
 import { bindContentByRole, buildFieldMap } from "../src/engine/placeholder-binding";
 import { expandGroups } from "../src/engine/group-binding";
 import { parseMd } from "../src/engine/md-parser";
-import { distillDeck } from "../src/engine/distill";
 import { generatePptx } from "../src/engine/placeholder-filler";
 import { BUILTIN_MASTERS } from "../src/components/useMasterRegistry";
 import * as S from "../src/mcp/session";
+import { PANEL_PAD_X } from "../src/engine/template-finish";
 import type { SlideIR, PlaceholderContent } from "../src/engine/slide-schema";
 import { PRESET_ARTIFACTS, buildShowcase } from "../scripts/gen-preset-templates";
 
@@ -173,8 +173,13 @@ describe("出荷テンプレ（public/templates/slide/エグゼクティブ_Exec
       }
       throw new Error(name);
     };
-    const lvl1Pt = (xml: string, ph: string) =>
-      Number(xml.match(new RegExp(`name="${ph.replace(/\./g, "\\.")}"(?:(?!</p:sp>).)*?<a:defRPr\\b[^>]*\\bsz="(\\d+)"`))![1]) / 100;
+    // マスターと同じ大きさの枠は、レイアウトに大きさを書かない（マスターの本文から継ぐ）。
+    const master = await z.file("ppt/slideMasters/slideMaster1.xml")!.async("string");
+    const masterSz = master.match(/<p:bodyStyle><a:lvl1pPr\b(?:(?!<\/a:lvl1pPr>).)*?<a:defRPr\b[^>]*\bsz="(\d+)"/)![1];
+    const lvl1Pt = (xml: string, ph: string) => {
+      const sp = xml.match(new RegExp(`name="${ph.replace(/\./g, "\\.")}"(?:(?!</p:sp>).)*`))![0];
+      return Number(sp.match(/<a:lvl1pPr\b(?:(?!<\/a:lvl1pPr>).)*?<a:defRPr\b[^>]*\bsz="(\d+)"/)?.[1] ?? masterSz) / 100;
+    };
     const cases: [string, string[], string[]][] = [
       ["KPI.1Value.Single", ["Value.Center"], ["ValueLabel.Center"]],
       ["KPI.3Value.Equal", ["Value1", "Value2", "Value3"], ["Label1", "Label2", "Label3"]],
@@ -195,15 +200,17 @@ describe("出荷テンプレ（public/templates/slide/エグゼクティブ_Exec
     }
   });
 
-  it("左右余白 1.0in: 本文枠の左端が 1.0in", () => {
+  it("左右余白 1.0in: 題名とカードの左端が 1.0in（本文はカードの内側）", () => {
     const def = presetToSpec(EXECUTIVE_PRESET, PRESET_LIBRARY).layouts!.find((d) => d.name === "Content.1Body.Single")!;
-    expect(def.placeholders.find((p) => p.name === "Body.Center")!.x).toBeCloseTo(1.0, 6);
+    expect(def.placeholders.find((p) => p.name === "SlideTitle.Header")!.x).toBeCloseTo(1.0, 6);
+    expect(def.decos!.find((d) => d.kind === "card")!.x).toBeCloseTo(1.0, 6);
+    expect(def.placeholders.find((p) => p.name === "Body.Center")!.x).toBeCloseTo(1.0 + PANEL_PAD_X, 6);
   });
 });
 
 describe("受け入れ基準: samples/manuscript-06-executive-brief.md を Executive で出力", () => {
-  it("10 枚のまま（自動分割ゼロ）・各スライドが意図のレイアウト（選択と書き出しの両方）", async () => {
-    const deck = distillDeck(parseMd(SAMPLE), catalog);
+  it("10 枚のまま・各スライドが意図のレイアウト（選択と書き出しの両方）", async () => {
+    const deck = parseMd(SAMPLE, catalog);
     expect(deck.slides).toHaveLength(10);
     expect(deck.slides.map((s, i) => autoSelectLayout(s, i, deck.slides.length, catalog))).toEqual(EXPECTED_SAMPLE_LAYOUTS);
     expect(await exportedLayouts(await generatePptx(deck, tpl))).toEqual(EXPECTED_SAMPLE_LAYOUTS);
@@ -227,14 +234,14 @@ describe("受け入れ基準: samples/manuscript-06-executive-brief.md を Execu
   });
 
   it("巨大 KPI: 値が大数字枠（Value.Center）・見出しがラベル枠", () => {
-    const deck = distillDeck(parseMd(SAMPLE), catalog);
+    const deck = parseMd(SAMPLE, catalog);
     const at = boundByName(deck.slides[3], tpl, "KPI.1Value.Single");
     expect(at("Value.Center")).toBe("4.2 億円");
     expect(at("ValueLabel.Center")).toBe("年間コスト削減");
   });
 
   it("Ask 締め: 依頼 1 文が Ask 枠・選択肢と期限が Decision 枠", () => {
-    const deck = distillDeck(parseMd(SAMPLE), catalog);
+    const deck = parseMd(SAMPLE, catalog);
     const at = boundByName(deck.slides[9], tpl, "Closing.1Ask+1Decision");
     expect(at("SlideTitle.Header")).toBe("本日ご相談したいこと");
     expect(at("Ask.Center")).toBe("A 案（1 拠点への統合）の承認");
@@ -253,7 +260,7 @@ describe("全レイアウト見本 fixture（golden）", () => {
   });
 
   it("generatePptx は決定論的（2 回生成して中身が一致）", async () => {
-    const deck = distillDeck(parseMd(EXECUTIVE_FIXTURE_MD), catalog);
+    const deck = parseMd(EXECUTIVE_FIXTURE_MD, catalog);
     expect(await contentDigest(await generatePptx(deck, tpl))).toBe(await contentDigest(await generatePptx(deck, tpl)));
   });
 });

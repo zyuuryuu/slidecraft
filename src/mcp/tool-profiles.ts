@@ -28,7 +28,9 @@
  *    solo undo→redo round-trip が実測）。Issue #465 の基準「迷ったら見せる側へ倒す」。
  */
 import type { McpServer } from "@modelcontextprotocol/server";
+import type { z } from "zod";
 import { fail, withNote, type ToolResult } from "./tool-result";
+import { shownSchema } from "./tool-schema";
 
 export type McpProfile = "solo" | "collab-gui" | "collab-gui-modern" | "collab-ai" | "collab-ai-modern";
 
@@ -68,6 +70,7 @@ export const TOOL_PROFILES: Record<string, readonly McpProfile[]> = {
   set_review_rules: ALL, // #247: レビュー規則の on/off（診断の見え方の設定・全プロファイル）
   get_diagram_types: ALL,
   get_diagram_guide: ALL,
+  get_slide_pattern: ALL, // 経営報告のページの型（一覧 → 1 枚分の Markdown）
   // テンプレ調達
   create_template: ALL,
   get_template_spec_guide: ALL,
@@ -144,7 +147,7 @@ export function isToolVisible(name: string, profile: McpProfile): boolean {
  *  付けない＝MCP の既定（書き換え・削除がありうる）のまま。 */
 const READS = new Set([
   "get_deck", "get_deck_markdown", "get_slide_markdown", "get_slide", "get_deck_issues", "get_template_capabilities", "get_project_info", "get_slide_fix_request",
-  "get_slide_image", "get_slide_html", "get_deck_image", "get_deck_html", "get_image_grid", "snap_mark", "get_authoring_guide", "get_diagram_types", "get_diagram_guide",
+  "get_slide_image", "get_slide_html", "get_deck_image", "get_deck_html", "get_image_grid", "snap_mark", "get_authoring_guide", "get_diagram_types", "get_diagram_guide", "get_slide_pattern",
   "get_template_spec_guide", "bootstrap", "validate_deck", "list_documents", "list_templates", "get_user_focus", "list_request_memos",
 ]);
 const ADDS = new Set(["open_project", "new_project", "use_template", "insert_slide", "duplicate_slide", "request_document"]);
@@ -186,7 +189,11 @@ export function gatedToolRegistrar(
   return ((name: string, cfg: { inputSchema?: unknown }, cb: never) => {
     if (!isToolVisible(name, profile)) return undefined;
     const inner = (wrap ? wrap(name, profile, cfg, cb) : cb) as Handler;
-    const annotations = GUI.includes(profile) ? undefined : annotationsOf(name); // the GUI asks nobody
-    return register(name, annotations ? { ...cfg, annotations } : cfg, host.admitCall ? gateCall(host.admitCall, inner) : inner);
+    // The GUI asks nobody and reads the schema as a program; an AI gets the hints and the short schema (tool-schema.ts).
+    const annotations = annotationsOf(name);
+    const shown = GUI.includes(profile)
+      ? cfg
+      : { ...cfg, ...(cfg.inputSchema ? { inputSchema: shownSchema(cfg.inputSchema as z.ZodRawShape) } : {}), ...(annotations ? { annotations } : {}) };
+    return register(name, shown, host.admitCall ? gateCall(host.admitCall, inner) : inner);
   }) as McpServer["registerTool"];
 }

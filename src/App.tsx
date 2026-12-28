@@ -20,6 +20,7 @@ import InitializeModal from "./components/InitializeModal";
 import RefineProposal from "./components/RefineProposal";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useDeckController } from "./components/useDeckController";
+import { stripTemplateExt, TEMPLATE_EXTS } from "./shared/template-file";
 import { useMasterRegistry, BUILTIN_MASTER } from "./components/useMasterRegistry";
 import { loadDefaultMaster } from "./components/default-master";
 import TemplateDialog from "./components/TemplateDialog";
@@ -29,9 +30,13 @@ import { useCollabDocs } from "./components/useCollabDocs";
 import { useFollowAi } from "./components/useFollowAi";
 import { useAiGeneration, classifyAiFailure } from "./components/useAiGeneration";
 import { useDeckRefine } from "./components/useDeckRefine";
-import { pickBinaryFile, confirmDialog, runningInTauri } from "./ipc/commands";
+import { pickBinaryFile, confirmDialog } from "./ipc/commands";
 import { takePendingOpenPaths, onOpenFileRequested } from "./ipc/file-open";
 import { openDocs } from "./ipc/docs";
+import { useRecovery } from "./components/useRecovery";
+import RecoveryDialog from "./components/RecoveryDialog";
+import { useFileDrop } from "./components/useFileDrop";
+import { useFileKeys } from "./components/useFileKeys";
 import { describeRepairPlan, describeAugmentPlan } from "./components/apply-template";
 import { planTemplateAugmentation } from "./components/augment-offer";
 import type { AugmentPlan } from "./engine/layout-augment-plan";
@@ -43,7 +48,10 @@ import { ONBOARDING_SAMPLE_MD } from "./components/onboarding-sample";
 import TemplateCreator from "./components/TemplateCreator";
 import { useTemplateAdjust } from "./components/useTemplateAdjust";
 import { writeTemplate, type TemplateSpec } from "./engine/template-writer";
+import { issuesByPhase } from "./components/useDeckRevise";
 import { materializeDerivedSlides } from "./engine/deck-sections";
+import { masterOverrides } from "./engine/slide-masters";
+import { ooxmlBytes } from "./engine/ooxml-zip";
 
 /** Measure an image's intrinsic aspect (w/h) from a data URL, for aspect-lock + cover cropping (案B).
  *  Resolves undefined if it can't decode (e.g. SVG without intrinsic size) — the image still inserts. */
@@ -62,15 +70,15 @@ export default function App() {
     subMode, showLlmAssist, setShowLlmAssist, showAiPanel, setShowAiPanel,
     slideEditView, setSlideEditView, mdText, deck, templateData, parseError, editNotice, setEditNotice, generating,
     filePath, activeSlide, setActiveSlide, selected, setSelected, selectSlide, gotoLine, templateName,
-    undoDeck, redoDeck, canUndo, canRedo, handleEditorChange, applyMasterBytes, applyMasterBytesWithRepair, applyMasterBytesAsRemake, applyMasterBytesAsAugmented, applyMasterBytesAsAdjusted,
-    handleOpen, handleSave, handleGenerate, hasCharts, handleExportHtml, handleExportPdf, handleExportPng, handleSaveProject, handleOpenProject, handleOpenAny, handleOpenProjectFile, hasContent,
+    undoDeck, redoDeck, canUndo, canRedo, handleEditorChange, applyMasterBytes, applyMasterBytesWithRepair, applyMasterBytesAsRemake, applyMasterBytesAsAugmented, applyMasterBytesAsAdjusted, applyDefaultMaster, linkMaster, restoreTemplate, masterId = "",
+    handleOpen, handleSave, handleGenerate, hasCharts, handleExportHtml, handleExportPdf, handleExportPng, handleSaveProject, handleSaveProjectAs, handleOpenProject, handleOpenAny, handleOpenProjectFile, hasContent,
     handleLlmImport, handleStartEditing, handleEnterImport, handleCancelInitialize,
-    handleStructureManuscript, handleSlideUpdate, handleDiagramChange, handleInsertImage, handleImageRectChange, handleApplySlide, previewSlideEdit, deckHint,
+    handleStructureManuscript, handleTidyFromEdit, canTidy, handleSlideUpdate, handleDiagramChange, handleInsertImage, handleImageRectChange, handleApplySlide, previewSlideEdit, deckHint,
     handleAddSlide, handleDeleteSlide, handleDuplicateSlide, handleMoveSlide,
     handleGenerateToc, handleRegenerateStaticToc,
     diagnostics, handleFixIssue, handleVisualizeSlide, currentSlideMd, currentSlideFields, currentSlideData,
     handleSlideMdChange, currentSlide, currentLayoutName, currentLayout, layoutSuggestions, handleCursorLine, handleSlideClick,
-    catalog, setDeck, docs, activeId, switchDoc, editLockedRef, collabRef,
+    catalog, setDeck, docs, activeId, switchDoc, openDoc, editLockedRef, collabRef,
   } = controller;
   const { t } = useTranslation();
   // 表示用の materialize 済み deck（#275）: 左サムネイル一覧（SlideList）と右プレビュー（SlidePreview）
@@ -81,9 +89,9 @@ export default function App() {
   const { show: showUpdateBanner, latestVersion, dismiss: dismissUpdateBanner } = useUpdateBanner();
 
   // Master registry (Slice 1a): the global set of slide masters the draft can pick from (bundled
-  // sample + any imported this session). Selecting/importing applies it to the active doc (gated).
+  // sample + any imported this session). Selecting/importing applies it to the active doc (gated). Which entry a document
+  // uses (✓) is the document's own `masterId`: none for a .scft, which carries its template with it (#1084).
   const { masters, importMaster: registerMaster, getBytes: getMasterBytes, removeMaster } = useMasterRegistry();
-  const [masterId, setMasterId] = useState(BUILTIN_MASTER.id);
   // Intake transparency: `busy` drives the live progress bar during an import/remake; `result` is the
   // last completed intake. The summary bar is dismissable (`dismissed`) yet the result persists so the
   // template dialog's ⓘ can re-show it. A new intake un-dismisses.
@@ -97,8 +105,8 @@ export default function App() {
     const bytes = await getMasterBytes(id).catch(() => null);
     if (!bytes) return;
     const r = await applyMasterBytes(bytes, entry.name);
-    if (r.ok) setMasterId(id);
-  }, [masters, getMasterBytes, applyMasterBytes]);
+    if (r.ok) linkMaster(activeId, entry);
+  }, [masters, getMasterBytes, applyMasterBytes, linkMaster, activeId]);
   // Delete an imported master (built-ins are protected in the registry → the ✓ default always survives).
   // If the deleted one was active, re-select the default built-in so the deck never mirrors a gone master.
   const handleRemoveMaster = useCallback((id: string) => {
@@ -114,31 +122,31 @@ export default function App() {
       const r = await applyMasterBytesWithRepair(picked.bytes, picked.name, (plan) =>
         confirmDialog(describeRepairPlan(plan), t("app.repairTemplateTitle")));
       if (!r.ok) return;
-      const entry = registerMaster(picked.name, r.repairedBytes ?? picked.bytes);
-      setMasterId(entry.id);
-      if (r.summary) showIntake({ mode: "import", name: picked.name.replace(/\.pptx$/i, ""), summary: r.summary, ts: Date.now() });
+      const name = stripTemplateExt(picked.name);
+      linkMaster(activeId, registerMaster(name, r.repairedBytes ?? picked.bytes));
+      if (r.summary) showIntake({ mode: "import", name, summary: r.summary, ts: Date.now() });
     } finally {
       setIntakeBusy(null);
     }
-  }, [intakeBusy, registerMaster, applyMasterBytesWithRepair, showIntake, t]);
-  const handleImportMaster = useCallback(async () => { if (!intakeBusy) await importPicked(await pickBinaryFile(["pptx"], "PowerPoint")); }, [intakeBusy, importPicked]);
+  }, [intakeBusy, registerMaster, applyMasterBytesWithRepair, linkMaster, activeId, showIntake, t]);
+  const handleImportMaster = useCallback(async () => { if (!intakeBusy) await importPicked(await pickBinaryFile([...TEMPLATE_EXTS], "PowerPoint")); }, [intakeBusy, importPicked]);
   // Re-make（第2の口）: .pptx を取り込むが、フォント・配色・背景だけ受け継いで SlideCraft 自前の
   // レイアウトで作り直す。生成された canonical テンプレの bytes をレジストリに登録する。
   const handleRemakeMaster = useCallback(async () => {
     if (intakeBusy) return;
-    const picked = await pickBinaryFile(["pptx"], "PowerPoint");
+    const picked = await pickBinaryFile([...TEMPLATE_EXTS], "PowerPoint");
     if (!picked) return;
     setIntakeBusy({ mode: "remake", phase: { phase: "composing" } });
     try {
       const r = await applyMasterBytesAsRemake(picked.bytes, picked.name);
       if (!r.ok || !r.remadeBytes) return;
-      const entry = registerMaster(picked.name.replace(/\.pptx$/i, "") + t("app.remakeSuffix"), r.remadeBytes);
-      setMasterId(entry.id);
-      if (r.summary) showIntake({ mode: "remake", name: picked.name.replace(/\.pptx$/i, ""), summary: r.summary, ts: Date.now() });
+      const name = stripTemplateExt(picked.name);
+      linkMaster(activeId, registerMaster(name + t("app.remakeSuffix"), r.remadeBytes));
+      if (r.summary) showIntake({ mode: "remake", name, summary: r.summary, ts: Date.now() });
     } finally {
       setIntakeBusy(null);
     }
-  }, [intakeBusy, registerMaster, applyMasterBytesAsRemake, showIntake, t]);
+  }, [intakeBusy, registerMaster, applyMasterBytesAsRemake, linkMaster, activeId, showIntake, t]);
   // #568「テンプレを強化」: 有効なテンプレに無い N 列レイアウトを合成 → 確認 → 検査ゲート → 派生 bytes を登録。
   const handleAugmentMaster = useCallback(async (plan: AugmentPlan) => {
     if (intakeBusy || !templateData) return;
@@ -147,19 +155,19 @@ export default function App() {
     try {
       const name = templateName || "template";
       // Apply exactly what the confirmation listed (the plan's structures + rule), not a fresh default plan.
-      const r = await applyMasterBytesAsAugmented(await templateData.zip.generateAsync({ type: "uint8array" }), name, { structures: plan.add.map((a) => a.structure), rule: plan.rule });
+      const r = await applyMasterBytesAsAugmented(await ooxmlBytes(templateData.zip, "STORE"), name, { structures: plan.add.map((a) => a.structure), rule: plan.rule });
       if (!r.ok || !r.augmentedBytes) { if (r.reason) setEditNotice(r.reason); return; }
-      setMasterId(registerMaster(name + t("app.augmentSuffix"), r.augmentedBytes).id);
+      linkMaster(activeId, registerMaster(name + t("app.augmentSuffix"), r.augmentedBytes));
       if (r.summary) showIntake({ mode: "augment", name, summary: r.summary, ts: Date.now() });
     } finally {
       setIntakeBusy(null);
     }
-  }, [intakeBusy, templateData, templateName, applyMasterBytesAsAugmented, registerMaster, showIntake, setEditNotice, t]);
-  // テンプレ調整（#570 段 2）: 今のマスター＋レシピ → 派生をプレビューに即反映し、適用で「（調整）」として登録。
+  }, [intakeBusy, templateData, templateName, applyMasterBytesAsAugmented, registerMaster, linkMaster, activeId, showIntake, setEditNotice, t]);
+  // テンプレ調整（#570 段 2）: 今の資料のテンプレート＋レシピ → 派生をプレビューに即反映し、適用で「（調整）」として登録。
   const adjust = useTemplateAdjust({
-    masters, masterId, getMasterBytes, registerMaster, setMasterId, deck,
-    applySource: applyMasterBytes, applyAdjusted: applyMasterBytesAsAdjusted, restoreDeck: (d) => setDeck(d, "silent"),
+    docs, activeId, registerMaster, linkMaster, applyAdjusted: applyMasterBytesAsAdjusted, restore: restoreTemplate,
   });
+  const adjustingHere = adjust.session?.docId === activeId; // the band and the locks belong to that tab only
   // 新規テンプレ作成（テーマ2 S4）: スペック → template-writer で生成 → 通常のゲート経由で適用＋登録。
   const [showTemplateCreator, setShowTemplateCreator] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
@@ -168,12 +176,9 @@ export default function App() {
   const handleCreateTemplate = useCallback(async (spec: TemplateSpec) => {
     const bytes = await writeTemplate(spec);
     const r = await applyMasterBytes(bytes, spec.name);
-    if (r.ok) {
-      const entry = registerMaster(spec.name, bytes);
-      setMasterId(entry.id);
-    }
+    if (r.ok) linkMaster(activeId, registerMaster(spec.name, bytes));
     setShowTemplateCreator(false);
-  }, [registerMaster, applyMasterBytes]);
+  }, [registerMaster, applyMasterBytes, linkMaster, activeId]);
 
   // One shared AI instance for every surface (AiPanel / LlmAssist) so provider + key
   // config can never diverge.
@@ -195,14 +200,19 @@ export default function App() {
   // the collab bridge below can both depend on `notify` without a temporal-dead-zone reference.
   const [toast, setToast] = useState<{ message: string; ts: number; connected?: boolean } | undefined>(undefined);
   const notify = useCallback((message: string) => setToast({ message, ts: Date.now() }), []);
+  const startAdjust = () => {
+    if (!adjust.session) return void adjust.start();
+    switchDoc(adjust.session.docId); // one at a time → to the one that is open
+    notify(t("app.adjustElsewhere"));
+  };
   // Startup: load the default built-in through the registry (#117) — once (StrictMode-guarded), and
   // never silent: a fetch/gate failure surfaces as a toast instead of a blank template-less preview.
   const startupLoadRef = useRef(false);
   useEffect(() => {
     if (startupLoadRef.current) return;
     startupLoadRef.current = true;
-    void loadDefaultMaster({ getBytes: getMasterBytes, apply: applyMasterBytes, notify });
-  }, [getMasterBytes, applyMasterBytes, notify]);
+    void loadDefaultMaster({ getBytes: getMasterBytes, apply: (bytes) => applyDefaultMaster(bytes, BUILTIN_MASTER), notify });
+  }, [getMasterBytes, applyDefaultMaster, notify]);
   // Help/? (issue #114) — never-silent: if opener/window.open can't actually open the docs
   // site, surface the URL instead of failing quietly.
   const handleHelp = useCallback(async () => {
@@ -246,7 +256,7 @@ export default function App() {
   const slideMemos = useMemo(() => memoBadges(aiLists.memos), [aiLists.memos]);
   const pendingApprovals = collab.approvals?.pending.length ?? 0; // #689: the band, the dialog and the 協働 status line
   // 📝 原稿 gate — shared by the toolbar button and the AI dock's no-slide hint (#690) so they never diverge.
-  const draftGate = adjust.session ? "busy" : editLocked ? "newTab" : undefined; // #774: locked → the draft opens a new tab
+  const draftGate = adjustingHere ? "busy" : editLocked ? "newTab" : undefined; // #774: locked → the draft opens a new tab
 
   // Sync the latest observe-lock + bridge into the controller's refs from an EFFECT (not during
   // render → satisfies react-hooks/refs). Handlers read them at event time, after this effect runs.
@@ -267,6 +277,16 @@ export default function App() {
     const t = setTimeout(() => setToast(undefined), toast.connected ? 10_000 : 2800); // #988: 「もう一度頼む」 has to be read
     return () => clearTimeout(t);
   }, [toast]);
+
+  const recovery = useRecovery({ docs, openDoc, notify });
+  // 💾 and Ctrl+S write to the known file without a dialog, so say that it happened.
+  const saveAndSay = async (save: () => Promise<string | undefined>) => {
+    const name = await save();
+    if (name) notify(t("deckIo.saved", { name }));
+  };
+  useFileKeys(subMode === "import" ? null : {
+    save: () => void saveAndSay(handleSaveProject), saveAs: () => void saveAndSay(handleSaveProjectAs ?? handleSaveProject), open: () => void handleOpenProject(),
+  });
 
   // Paste an image (⌘/Ctrl+V) → insert onto the current slide as a data URI. Only intercepts an IMAGE
   // clipboard item; text paste (into the editor / fields) falls through untouched. Robust across webviews.
@@ -310,54 +330,11 @@ export default function App() {
     return () => { cancelled = true; unlisten?.(); };
   }, [handleOpenProjectFile]);
 
-  // Drag & drop an image FILE onto the app → insert onto the current slide as a data URI. Desktop: the
-  // OS drop is intercepted by Tauri (HTML5 'drop' doesn't fire) → use the native onDragDropEvent + fs
-  // read. Browser: the HTML5 'drop' with dataTransfer.files. (Native HTML5 file-drop is unreliable in the
-  // Tauri webviews — same reason the slide reorder uses pointer events.)
-  useEffect(() => {
-    const IMG_MIME: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml", bmp: "image/bmp" };
-    if (runningInTauri()) {
-      let unlisten: (() => void) | undefined;
-      let cancelled = false;
-      void (async () => {
-        const { getCurrentWebview } = await import("@tauri-apps/api/webview");
-        const un = await getCurrentWebview().onDragDropEvent(async (e) => {
-          if (e.payload.type !== "drop") return;
-          const { readFile } = await import("@tauri-apps/plugin-fs");
-          for (const p of e.payload.paths) {
-            const mime = IMG_MIME[p.split(".").pop()?.toLowerCase() ?? ""];
-            if (!mime) continue;
-            try {
-              const bytes = await readFile(p);
-              let bin = ""; for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-              const url = `data:${mime};base64,${btoa(bin)}`;
-              handleInsertImage(url, "", await measureImageAspect(url));
-              notify(t("app.imageInserted"));
-            } catch { notify(t("app.imageLoadFailed")); }
-            break; // one image per drop
-          }
-        });
-        if (cancelled) un(); else unlisten = un;
-      })();
-      return () => { cancelled = true; unlisten?.(); };
-    }
-    const onDragOver = (e: DragEvent) => { if (e.dataTransfer?.types.includes("Files")) e.preventDefault(); };
-    const onDrop = (e: DragEvent) => {
-      const files = e.dataTransfer?.files;
-      if (!files?.length) return;
-      for (const f of Array.from(files)) {
-        if (!f.type.startsWith("image/")) continue;
-        e.preventDefault();
-        const reader = new FileReader();
-        reader.onload = async () => { if (typeof reader.result === "string") { handleInsertImage(reader.result, "", await measureImageAspect(reader.result)); notify(t("app.imageInserted")); } };
-        reader.readAsDataURL(f);
-        break;
-      }
-    };
-    window.addEventListener("dragover", onDragOver);
-    window.addEventListener("drop", onDrop);
-    return () => { window.removeEventListener("dragover", onDragOver); window.removeEventListener("drop", onDrop); };
-  }, [handleInsertImage, notify, t]);
+  // Files dropped on the window. In the draft dialog a drop changes nothing behind it.
+  useFileDrop({
+    openProject: handleOpenProjectFile, importTemplate: importPicked, blocked: subMode === "import", notify,
+    insertImage: async (url) => { handleInsertImage(url, "", await measureImageAspect(url)); notify(t("app.imageInserted")); },
+  });
 
   // AI-fix handoff (ReviewBar "✨直す"): select the slide + open AI Assist with a fix
   // prompt pre-filled, so the human sees/edits the instruction before generating. `ts`
@@ -379,17 +356,13 @@ export default function App() {
   }, [setShowAiPanel, t]);
   const openAiApp = () => { setShowAiPanel(true); setAiRequest(collab.available ? { section: "aiApp", ts: Date.now() } : undefined); };
 
-  // Phase-split the diagnostics: Initialize = STRUCTURE (overflow/split + key-value, which
-  // "自動で整える" handles), Edit = POLISH (the fine details — condense/title — plus →表).
-  // Overflow (split) is Initialize's concern; it's not nagged about in Edit.
-  const editIssues = diagnostics.filter((d) => !d.levers.includes("split"));
-  const initIssues = diagnostics.filter((d) => d.levers.includes("split") || d.levers.includes("visualize"));
+  const { edit: editIssues, init: initIssues } = issuesByPhase(diagnostics);
   const warn = (list: typeof diagnostics) => list.filter((d) => d.level === "warn");
   const tip = (list: typeof diagnostics) => list.filter((d) => d.level === "info");
 
   // #843: the template dialog (📁 File → 🎨, or the name above the preview); gated as the 🎨 button was.
-  const templateGate = editLocked ? "shared" : adjust.session ? "busy" : undefined;
-  const masterName = masters.find((m) => m.id === masterId)?.name ?? t("masterPicker.selectMaster");
+  const templateGate = editLocked ? "shared" : adjustingHere ? "busy" : undefined;
+  const masterName = templateName || t("masterPicker.selectMaster");
 
   // While the Initialize modal is open, make the background non-interactive so Tab /
   // clicks can't reach the (visually obscured) Edit surface behind the dimmer.
@@ -402,7 +375,7 @@ export default function App() {
           onSave={handleSave}
           onGenerate={handleGenerate} hasCharts={hasCharts}
           onExportHtml={handleExportHtml} onExportPdf={handleExportPdf} onExportPng={handleExportPng}
-          onSaveProject={handleSaveProject}
+          onSaveProject={() => void saveAndSay(handleSaveProject)} onSaveProjectAs={handleSaveProjectAs && (() => void saveAndSay(handleSaveProjectAs))}
           onOpenProject={handleOpenProject /* #774: opens a NEW tab — never the host doc */}
           onAiAssist={() => { setShowAiPanel((v) => !v); setAiRequest(undefined); }}
           aiRunning={ai.tasks.filter((t) => t.status === "running").length}
@@ -426,8 +399,8 @@ export default function App() {
         approval={{ count: pendingApprovals, unsaved: collab.grantsUnsaved, onDismissUnsaved: collab.dismissGrantsUnsaved }} collabLock={editLocked ? { onEnd: sharing.end } : null}
         update={showUpdateBanner && latestVersion ? { latestVersion, onDismiss: dismissUpdateBanner } : null}
         intake={{ busy: intakeBusy, result: intakeDismissed ? null : intakeResult, onDismiss: () => setIntakeDismissed(true),
-          template: templateData, unbound: diagnostics.filter((d) => d.id === "unbound-content"), augmentHint: !editLocked && !adjust.session }}
-        adjust={adjust.session ? { session: adjust.session, busy: adjust.busy, onPreview: adjust.preview,
+          template: templateData, unbound: diagnostics.filter((d) => d.id === "unbound-content"), augmentHint: !editLocked && !adjustingHere }}
+        adjust={adjustingHere && adjust.session ? { session: adjust.session, inputs: adjust.inputs, onInputs: adjust.setInputs, busy: adjust.busy, onPreview: adjust.preview,
           onApply: (r) => void adjust.apply(r), onCancel: () => void adjust.cancel() } : null}
       />
 
@@ -461,11 +434,12 @@ export default function App() {
           onJump={(i) => selectSlide(i)}
           onFixDeterministic={(issue) => handleVisualizeSlide(issue.slideIndex)}
           onAiFix={handleAiFix}
-          onAugment={editLocked || adjust.session || !templateData ? undefined : () => void handleAugmentMaster(planTemplateAugmentation(templateData))}
+          onTidy={canTidy && !editLocked ? () => void handleTidyFromEdit() : undefined}
+          onAugment={editLocked || adjustingHere || !templateData ? undefined : () => void handleAugmentMaster(planTemplateAugmentation(templateData))}
         />
         {/* #980: no slides yet → three ways to start instead of three empty panes. */}
         {!deck?.slides.length ? (
-          <StartScreen onWithAi={openAiApp} onPaste={handleEnterImport} onOpenFile={() => void handleOpenAny(importPicked)}
+          <StartScreen notice={editNotice ?? parseError} onWithAi={openAiApp} onPaste={handleEnterImport} onOpenFile={() => void handleOpenAny(importPicked)}
             onSample={() => { handleEnterImport(); handleEditorChange(ONBOARDING_SAMPLE_MD); }} onDocs={handleHelp} />
         ) : (
         <div className="flex-1 flex min-h-0">
@@ -479,7 +453,7 @@ export default function App() {
             maxPct={45}
             left={
               <>
-                <div className="px-3 py-1 bg-panel text-xs text-muted border-b border-edge flex items-center justify-between">
+                <div className="min-h-[33px] px-3 py-1 bg-panel text-xs text-muted border-b border-edge flex items-center justify-between">
                   <span>{t("panel.slides")}</span>
                   {!editLocked && (
                     <div className="flex items-center gap-0.5">
@@ -496,7 +470,7 @@ export default function App() {
                         type="button"
                         onClick={handleAddSlide}
                         title={t("slides.add")}
-                        className="w-5 h-5 -my-0.5 flex items-center justify-center rounded text-muted hover:bg-accent hover:text-on-accent text-sm leading-none"
+                        className="-my-0.5 flex items-center justify-center rounded text-muted hover:bg-accent hover:text-on-accent text-sm leading-none"
                       >
                         ＋
                       </button>
@@ -516,11 +490,11 @@ export default function App() {
             storageKey="slidecraft_split_edit"
             initialLeftPct={55}
             left={
-              <SlideEditPane slide={currentSlide} slideKey={activeSlide} md={currentSlideMd ?? ""} view={slideEditView} onViewChange={setSlideEditView} onMdChange={handleSlideMdChange} layout={currentLayout} layoutNames={templateData?.layouts.map((l) => l.name)} resolvedLayout={currentLayoutName} suggestions={layoutSuggestions} context={{ slideIndex: activeSlide, totalSlides: deck?.slides.length ?? 0, catalog, layouts: templateData?.layouts, themeColors: templateData?.themeColors }} onChange={(updated) => handleSlideUpdate(activeSlide, updated)} />
+              <SlideEditPane slide={currentSlide} slideKey={activeSlide} md={currentSlideMd ?? ""} view={slideEditView} onViewChange={setSlideEditView} onMdChange={handleSlideMdChange} layout={currentLayout} layoutNames={templateData?.layouts.map((l) => l.name)} resolvedLayout={currentLayoutName} suggestions={layoutSuggestions} context={{ slideIndex: activeSlide, totalSlides: deck?.slides.length ?? 0, catalog, layouts: templateData?.layouts, themeColors: masterOverrides(currentLayout)?.themeColors ?? templateData?.themeColors }} onChange={(updated) => handleSlideUpdate(activeSlide, updated)} />
             }
             right={
               <>
-                <div className="@container/preview px-3 py-1 bg-panel text-xs text-muted border-b border-edge flex items-center justify-between gap-2">
+                <div className="@container/preview min-h-[33px] px-3 py-1 bg-panel text-xs text-muted border-b border-edge flex items-center justify-between gap-2">
                   <span className="truncate">{t("panel.previewSlide", { n: activeSlide + 1 })}</span>
                   <TemplateName name={masterName} gate={templateGate} onOpen={openTemplates} />
                 </div>
@@ -548,9 +522,11 @@ export default function App() {
         onMdChange={handleEditorChange}
         onOpenFile={handleOpen}
         onStructure={handleStructureManuscript}
+        canTidy={canTidy}
         onGenerateAI={() => setShowLlmAssist(true)}
         masters={masters}
         activeMasterId={masterId}
+        templateName={masterName}
         onSelectMaster={handleSelectMaster}
         onImportMaster={handleImportMaster}
         onRemakeMaster={handleRemakeMaster}
@@ -588,7 +564,7 @@ export default function App() {
         onSelect={handleSelectMaster}
         onImport={handleImportMaster}
         onRemake={handleRemakeMaster}
-        onAdjust={() => void adjust.start()}
+        onAdjust={startAdjust}
         onAugment={handleAugmentMaster}
         template={templateData}
         onCreate={() => setShowTemplateCreator(true)}
@@ -604,6 +580,7 @@ export default function App() {
         aiReady={ai.connection.ok}
       />
 
+      <RecoveryDialog {...recovery} />
       <SaveBeforeCloseDialog ask={closeGuard.ask} onAnswer={closeGuard.answer} />
       <CollabApprovalDialog request={collab.approvals?.pending[0] ?? null} waiting={pendingApprovals} openTab={sharing.tabs[0]} onDecide={(id, d, tab) => void sharing.decideApp(id, d, tab)} />
       <DocumentRequestDialog request={pendingApprovals ? null : collab.approvals?.sharing?.requests[0] ?? null} tabs={sharing.tabs} onAnswer={(id, tab) => void sharing.answer(id, tab)} />
@@ -620,7 +597,7 @@ export default function App() {
         <div
           key={toast.ts}
           role="status"
-          className={`fixed z-[60] px-4 py-2 rounded-lg bg-surface text-sm shadow-2xl ${toast.connected ? "top-[98px] right-4 max-w-[420px] text-fg pointer-events-none" /* below the notice strip and its 停止 */ : "bottom-4 left-1/2 -translate-x-1/2 border border-accent/50 text-amber-100"}`}
+          className={`fixed z-[60] px-4 py-2 rounded-lg bg-surface text-sm shadow-2xl ${toast.connected ? "top-[98px] right-4 max-w-[420px] text-fg pointer-events-none" /* below the notice strip and its 停止 */ : "bottom-4 left-1/2 -translate-x-1/2 border border-accent/50 text-warn"}`}
         >
           {toast.connected && <span className="text-ok">✓ </span>}{toast.message}
         </div>

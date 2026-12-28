@@ -27,6 +27,7 @@
   --color-faint: var(--faint);
   --color-dim: var(--dim);
   --color-on-accent: var(--on-accent);
+  --color-on-fill: var(--on-fill);
   --color-accent: var(--accent);
   --color-accent-hi: var(--accent-hi);
   --color-accent-soft: var(--accent-soft);
@@ -76,27 +77,28 @@
   --edge2: #49525f;
   --fg: #f2f4fa;
   --fg2: #cdd4e0;
-  --muted: #969db0;
-  --faint: #666e81;
-  --dim: #464e60;
-  /* Foreground for text/icons ON a saturated fill (accent/brand/cyan buttons) — stays light in
-     every theme (blue/violet/cyan are dark enough for white). Inherited by light/modern via :root. */
+  --muted: #a4aaba;
+  --faint: #969ca9;
+  --dim: #8f949f;
+  /* Text ON a filled button: --on-accent on --accent, --on-fill on --brand / --danger (light in every theme).
+     Every text colour here is at least 4.5:1 on its grounds: tests/theme-contrast.test.ts. */
   --on-accent: #ffffff;
-  --accent: #8b5cf6;
+  --on-fill: #ffffff;
+  --accent: #8457ea;
   --accent-hi: #7c3aed;
-  --accent-soft: #a78bfa;
+  --accent-soft: #b49cfb;
   --cyan: #22d3ee;
   --cyan-hi: #06b6d4;
-  --brand: #a855f7;
+  --brand: #9a4ee2;
   --brand-soft: #c4b5fd;
   --warn: #f59e0b;
-  --danger: #ef4444;
+  --danger: #d53d3d;
   --danger-soft: #f87171;
   --ok: #10b981;
 }
 
-/* Light — soft warm off-white, GENTLE & low-contrast: warm-cream content, near-white panels for a
-   subtle layered depth (濃淡), soft warm-charcoal ink (not near-black), softened accents. */
+/* Light — soft warm off-white, GENTLE: warm-cream content, near-white panels for a
+   subtle layered depth (濃淡), soft warm-charcoal ink (not near-black). Text colours stay dark enough to read (4.5:1). */
 [data-theme="light"] {
   color-scheme: light;
   --void: #e7ddcc;
@@ -108,20 +110,20 @@
   --edge2: #d5cbb5;
   --fg: #3c372e;
   --fg2: #585144;
-  --muted: #7e7667;
-  --faint: #a89f8c;
-  --dim: #c9c0ac;
-  --accent: #3576cc;
+  --muted: #5e584d;
+  --faint: #625d52;
+  --dim: #666157;
+  --accent: #3473c7;
   --accent-hi: #285fb0;
-  --accent-soft: #3576cc;
-  --cyan: #0e93b8;
+  --accent-soft: #295b9e;
+  --cyan: #09637c;
   --cyan-hi: #0e7490;
   --brand: #7c3aed;
-  --brand-soft: #7c3aed;
-  --warn: #b4670a;
-  --danger: #d63a3a;
-  --danger-soft: #d63a3a;
-  --ok: #0a936a;
+  --brand-soft: #6e34d3;
+  --warn: #874d07;
+  --danger: #d43939;
+  --danger-soft: #a82e2e;
+  --ok: #07684b;
 }
 
 /* Modern — aqua/水色 blue: teal-tinted blue surfaces with a clear dark→light ramp (濃淡) and a bright
@@ -137,20 +139,21 @@
   --edge2: #356792;
   --fg: #ffffff;
   --fg2: #d1dbe4;
-  --muted: #9fb0bf;
-  --faint: #6b8298;
-  --dim: #4b6072;
+  --muted: #becad4;
+  --faint: #a4b2c0;
+  --dim: #a1acb5;
+  --on-accent: #062033; /* dark ink: this accent is too bright for white text */
   --accent: #26bce6;
   --accent-hi: #159fd0;
   --accent-soft: #b3e4fa;
-  --cyan: #06b6d4;
+  --cyan: #2fc3dc;
   --cyan-hi: #0891b2;
   --brand: #8900ff;
   --brand-soft: #c4b5fd;
-  --warn: #f59e0b;
-  --danger: #ef4444;
-  --danger-soft: #f87171;
-  --ok: #10b981;
+  --warn: #f8b13c;
+  --danger: #d53d3d;
+  --danger-soft: #fb9f9f;
+  --ok: #34cf9c;
 }
 
 /* shadcn の別名（#724）— 既存トークンへの写像だけ。値を持たないので 3 テーマ（dark / light / modern）の
@@ -224,5 +227,14 @@ body {
 @layer base {
   * {
     border-color: var(--border);
+  }
+  /* What you press is at least 24×24 px (WCAG 2.2 2.5.8, docs/design/ux-principles.md §3), whatever its text and font. */
+  button {
+    min-width: 1.5rem;
+  }
+  button,
+  select,
+  summary {
+    min-height: 1.5rem;
   }
 }

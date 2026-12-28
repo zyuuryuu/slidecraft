@@ -24,7 +24,10 @@ import { paintToShapeXml } from "./pptx-writer";
 import { paintDiagram } from "./diagram-painter";
 import { mermaidToDiagramSpec, diagramSpecToYaml } from "./mermaid-to-diagram";
 import type { ThemeConfig } from "./theme";
+import type { FigureBox } from "./draw-target";
+import { paintFigureTitle, type FigureTitle } from "./figure-title";
 import { applyDiagramFonts, withFontRefs, type DiagramFonts } from "./diagram-fonts";
+import { mermaidKind, mermaidPictureAlt, type FigureAlt } from "./figure-alt";
 
 type Box = { x: number; y: number; w: number; h: number };
 const EMU = (inches: number) => Math.round(inches * 914400);
@@ -39,14 +42,14 @@ export interface SlideMedia {
 
 /** A diagram to paint as shapes / a native chart: a ```diagram, or a ```mermaid whose type has a native
  *  DiagramSpec form (exported as editable shapes, matching the preview). `region` undefined = drawn at its full-slide
- *  coordinates (figureDrawRegion). `frame` = the placeholder it stands for (what lies behind it, #874), unless `backdrop` says that colour (#1069). */
-export interface DiagramDraw { yaml: string; region?: Box; frame?: Box; backdrop?: string }
+ *  coordinates (figureDrawRegion). `frame` = the placeholder it stands for (what lies behind it, #874), unless `backdrop` says that colour (#1069). `kind` = what its Mermaid source calls it (#1120). */
+export interface DiagramDraw { yaml: string; region?: FigureBox; frame?: Box; backdrop?: string; kind?: string; title?: FigureTitle }
 
 export interface SlideFigurePlan {
   /** placeholder idx → the visual drawn there (the placeholder shape is skipped, or filled for code). */
   occupied: Map<string, FigureRegion>;
   behind?: { image: ImageBlock; box: ImageRect; rId: string };
-  mermaidPics: { box: Box; rId: string }[];
+  mermaidPics: { box: Box; rId: string; alt: FigureAlt }[];
   images: { image: ImageBlock; box: ImageRect; captionColor?: string; rId: string }[];
   diagrams: DiagramDraw[];
   tables: { table: TableBlock; box: PlaceholderInfo["style"] }[];
@@ -84,14 +87,14 @@ export function planSlideFigures(slide: SlideIR, layoutPhs: readonly Placeholder
     const region = figureDrawRegion(r); // undefined = full slide (#917: a solo figure that fits its frame)
     const drawn = r.solo || !!r.ph; // a region-bound visual without a region is not drawn (unboundVisuals)
     if (f.kind === "diagram") {
-      if (drawn) plan.diagrams.push({ yaml: f.yaml, region, frame: r.ph?.style });
+      if (drawn) plan.diagrams.push({ yaml: f.yaml, region, frame: r.ph?.style, title: r.title });
     } else if (f.kind === "mermaid") {
       const native = mermaidToDiagramSpec(f.mermaid);
       if (native) {
-        if (drawn) plan.diagrams.push({ yaml: diagramSpecToYaml(native), region, frame: r.ph?.style });
+        if (drawn) plan.diagrams.push({ yaml: diagramSpecToYaml(native), region, frame: r.ph?.style, kind: mermaidKind(f.mermaid), title: r.title });
       } else if (f.svgCache && r.ph) {
         const k = plan.mermaidPics.length;
-        plan.mermaidPics.push({ box: r.ph.style, rId: mermaidRId(k) });
+        plan.mermaidPics.push({ box: r.ph.style, rId: mermaidRId(k), alt: mermaidPictureAlt(f.mermaid, f.svgCache) });
         plan.media.push({ rId: mermaidRId(k), suffix: suffix(k), source: { kind: "mermaid", svg: f.svgCache } });
       }
     } else if (f.kind === "table") {
@@ -157,7 +160,7 @@ export function imageWithCaptionXml(shapeId: number, img: SlideFigurePlan["image
  *  nested into PowerPoint sub-groups (figure = one object; node/edge = grabbable parts). `fonts` (#605): the
  *  template's typefaces — painted as theme references, then written as latin / ea names (diagram-fonts.ts).
  *  `base`: the theme for the colour behind the figure (figureTheme, #874). */
-export async function extractDiagramShapes(diagramYaml: string, region: Box | undefined, fonts: DiagramFonts | undefined, base: ThemeConfig): Promise<string> {
+export async function extractDiagramShapes(diagramYaml: string, region: FigureBox | undefined, fonts: DiagramFonts | undefined, base: ThemeConfig): Promise<string> {
   const data = loadDiagramYaml(diagramYaml);
   const result = DiagramSpecSchema.safeParse(data);
   if (!result.success) {
@@ -167,4 +170,10 @@ export async function extractDiagramShapes(diagramYaml: string, region: Box | un
   if (!fonts) return paintToShapeXml((t) => paintDiagram(t, spec, { theme: base, omitTitle: true, region }));
   const theme = withFontRefs(base);
   return applyDiagramFonts(await paintToShapeXml((t) => paintDiagram(t, spec, { theme, omitTitle: true, region })), fonts);
+}
+
+/** #1118: the heading over a figure as slide XML (a plain text box), in the figure's own theme. */
+export async function figureTitleShapes(title: FigureTitle, fonts: DiagramFonts | undefined, base: ThemeConfig): Promise<string> {
+  if (!fonts) return paintToShapeXml((t) => paintFigureTitle(t, title, base));
+  return applyDiagramFonts(await paintToShapeXml((t) => paintFigureTitle(t, title, withFontRefs(base))), fonts);
 }

@@ -58,8 +58,6 @@ describe("get_slide — structured per-slide read", () => {
 });
 
 describe("get_slide — predictedSplit / capacity dry-run (#149)", () => {
-  // applySlideMarkdown (NOT new_project) — new_project distills at intake (session.ts:102), which
-  // would pre-split this slide before get_slide ever sees it overflowing.
   async function overstuffed() {
     const s = await opened();
     const many = Array.from({ length: 60 }, (_, i) => `- これは比較的長めの箇条書き項目その${i + 1}番目です`).join("\n");

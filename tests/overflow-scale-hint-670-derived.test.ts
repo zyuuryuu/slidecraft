@@ -45,7 +45,8 @@ vi.mock("../src/engine/template-adjust", async (importOriginal) => {
 
 const EXEC_SAMPLE = new Uint8Array(readFileSync(resolve(__dirname, "fixtures/templates/エグゼクティブ_Executive_全レイアウト見本.pptx")));
 const COVER = "# 表紙\n\nサブ\n\n---\n\n";
-const bodyMd = (n: number) => COVER + `# 本文\n\n${Array.from({ length: n }, (_, i) => `- ${String(i).padStart(2, "0")}${"あ".repeat(12)}`).join("\n")}`;
+const FILLER = 60; // 2〜3 行の箇条書き。短い項目が並ぶだけの本文は、割る前に小さい段の文字で 1 枚に入る（dense-text）
+const bodyMd = (n: number) => COVER + `# 本文\n\n${Array.from({ length: n }, (_, i) => `- ${String(i).padStart(2, "0")}${"あ".repeat(FILLER)}`).join("\n")}`;
 
 /** master／レイアウトの `<p:sp>` ごとの最大 defRPr sz（part 名＋図形名で引く）。 */
 async function frameSizes(bytes: Uint8Array): Promise<Map<string, number>> {

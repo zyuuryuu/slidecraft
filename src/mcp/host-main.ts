@@ -5,12 +5,13 @@
  */
 import { createCollabHost } from "./host";
 import { formatReadyLine } from "./host-handshake";
+import { outputFolder } from "./output-folder";
 import { hostOptionsFromEnv } from "./host-options";
 
 async function main(): Promise<void> {
   // #727: no bind-address input exists — the host is 127.0.0.1 only (host-options.ts).
   const { port, hostJsonPath, metricsPath } = hostOptionsFromEnv(process.env);
-  const host = await createCollabHost({ port, hostJsonPath, metricsPath });
+  const host = await createCollabHost({ port, hostJsonPath, metricsPath, outputDir: outputFolder() });
   // Machine-readable handshake on STDOUT for the Tauri supervisor (P2.3) to read {url,token,guiToken}
   // directly off the child's pipe — no race against the host.json write. One tagged line. The GUI
   // token (#730) goes ONLY here (Rust's private pipe) — never to host.json or the stderr log below.
@@ -26,6 +27,13 @@ async function main(): Promise<void> {
   };
   process.on("SIGINT", () => shutdown("SIGINT"));
   process.on("SIGTERM", () => shutdown("SIGTERM"));
+  // The app holds the other end of our stdin. However it ends (a crash, the Task Manager), the pipe closes and we go too:
+  // Windows does not end a child with its parent, and a left-over host keeps running with nobody to approve anything.
+  if (process.env.SLIDECRAFT_EXIT_WITH_STDIN === "1") {
+    process.stdin.on("end", () => shutdown("stdin closed"));
+    process.stdin.on("error", () => shutdown("stdin closed"));
+    process.stdin.resume();
+  }
 }
 
 main().catch((e) => {

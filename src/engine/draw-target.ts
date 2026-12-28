@@ -8,10 +8,11 @@
  */
 
 import { joinUnbreakable } from "./line-break-rules";
-import type { ShapeType } from "./schema";
+import type { DiagramSpec, ShapeType } from "./schema";
 import type { ThemeConfig } from "./theme";
-import type { ConnectionPoint } from "./layout-engine";
+import type { ConnectionPoint } from "./layout-graph";
 import { scaleSegs, type PathSeg } from "./svg-path-geom";
+import type { PathOpts } from "./path-line";
 
 export interface Box {
   x: number;
@@ -37,6 +38,8 @@ export interface TextRun {
   /** #857: the line as styled parts (their texts join to `text`); each part may override weight / colour and
    *  add italics. Honoured with TextOpts.lineHeight (layout blocks); absent everywhere else. */
   parts?: Array<{ text: string; bold?: boolean; italic?: boolean; color?: string }>;
+  /** With TextOpts.lineHeight: extra space above this line (pt), a paragraph's "space before". */
+  before?: number;
 }
 
 export interface TextOpts {
@@ -60,6 +63,14 @@ export interface TextOpts {
    * PPTX target writes one paragraph (lines + joins) and lets PowerPoint wrap it, so editing reflows.
    */
   joins?: string[];
+  /** The runs are the lines of ONE paragraph: the PPTX target writes a line break (Shift+Enter) between them, and
+   *  PowerPoint does not wrap them again. */
+  softLines?: boolean;
+  /** (with joins) The lines are to end where they do: the PPTX target writes a line break (`<a:br/>`) at each. */
+  forced?: boolean;
+  /** (with lineHeight, one paragraph) A list line: its mark hangs left of the text, whose lines all start `indent`
+   *  inches in. A real bullet / number in the PPTX, so the text still lines up after an edit. */
+  bullet?: { mark: string; indent: number };
 }
 
 export interface EdgeLineOpts {
@@ -69,6 +80,8 @@ export interface EdgeLineOpts {
   dash?: boolean;
   /** Open (line) arrowhead instead of a filled triangle — async sequence messages. */
   openArrow?: boolean;
+  /** A larger arrowhead where the target can say so: the arrow is the message, not a connection. */
+  bigArrow?: boolean;
 }
 
 export interface DrawTarget {
@@ -77,7 +90,8 @@ export interface DrawTarget {
   shape(
     kind: ShapeType,
     box: Box,
-    opts: { fill: string | null; line?: LineSpec; rectRadius?: number },
+    /** `opacity` of the fill, 0 to 1. */
+    opts: { fill: string | null; line?: LineSpec; rectRadius?: number; opacity?: number },
   ): void;
   line(from: ConnectionPoint, to: ConnectionPoint, opts: EdgeLineOpts): void;
   /** Each TextRun is one stacked line/paragraph inside the box. */
@@ -101,7 +115,7 @@ export interface DrawTarget {
    * `<a:custGeom>` shape; SVG: one `<path>`. `round` = round caps/joins (line icons). Optional so the
    * existing recorders need not implement it; a painter checks for it before use.
    */
-  path?(segs: PathSeg[], opts: { fill: string | null; line?: LineSpec; round?: boolean }): void;
+  path?(segs: PathSeg[], opts: PathOpts): void;
   /**
    * #856: an embedded picture (a safe data:image URI) drawn in `box`. `srcRect` crops it (OOXML 1/1000 %,
    * visual-placement.fitImageInBox); `geom` clips it to a rounded rectangle (`radius`, inches) or an ellipse.
@@ -116,6 +130,25 @@ export interface ImageOpts {
   alt?: string;
 }
 
+/** The box a figure is drawn in, and what the slide's body text says about the size of its text. */
+export interface FigureBox extends Box {
+  textPt?: number;
+  /** Set when the figure is not drawn as written but in a more readable arrangement (figure-arrange). */
+  arranged?: Arrangement;
+  /** #1118: the slide writes the figure's title over this box (figure-title), so no type draws its own. */
+  headed?: boolean;
+  /** Columns of text stand at the bars of this chart: its plot keeps its place in the editable chart too, and its axis
+   *  takes no more room than its numbers need (layout-block-under-chart). */
+  pinned?: boolean;
+}
+
+/** How a box-and-line figure flows, and the sizes of its boxes and gaps; for a gantt chart, the style it is drawn in. */
+export type Arrangement = Pick<DiagramSpec, "direction" | "layout"> & Partial<Pick<DiagramSpec, "gantt">>;
+
+/** The figure that is drawn in `region`: in its arrangement, and without the title the slide writes over it. */
+export const arrangedSpec = (spec: DiagramSpec, region: Pick<FigureBox, "arranged" | "headed"> | undefined): DiagramSpec =>
+  (region?.arranged || region?.headed ? { ...spec, ...region.arranged, ...(region.headed ? { title: undefined } : {}) } : spec);
+
 export interface PaintOptions {
   theme?: ThemeConfig;
   useHeaderBar?: boolean;
@@ -128,9 +161,12 @@ export interface PaintOptions {
   /**
    * Confine the whole diagram (shapes, edges, text, all uniformly scaled) into
    * this slide region (inches). Lets a diagram sit beside body text instead of
-   * taking the full slide. Omit for the full-slide default.
+   * taking the full slide. Omit for the full-slide default. `textPt`: the size its node labels are raised to where
+   * their boxes allow it (figure-text).
    */
-  region?: Box;
+  region?: FigureBox;
+  /** Draw the node, line and group texts at the size they were laid out with (measuring only, figure-painted-extent). */
+  plainText?: boolean;
   /**
    * Explicit scale+offset, used instead of fitting to `region`. The preview
    * passes a FIXED transform while dragging a node in a region diagram, so the
@@ -175,9 +211,10 @@ export class TransformedTarget implements DrawTarget {
   background(color: string): void {
     this.t.background(color);
   }
-  shape(kind: ShapeType, box: Box, opts: { fill: string | null; line?: LineSpec; rectRadius?: number }): void {
+  shape(kind: ShapeType, box: Box, opts: { fill: string | null; line?: LineSpec; rectRadius?: number; opacity?: number }): void {
     this.t.shape(kind, this.box(box), {
       fill: opts.fill,
+      ...(opts.opacity === undefined ? {} : { opacity: opts.opacity }),
       line: opts.line ? { ...opts.line, width: opts.line.width * this.s } : undefined,
       rectRadius: opts.rectRadius !== undefined ? opts.rectRadius * this.s : undefined,
     });
@@ -186,7 +223,7 @@ export class TransformedTarget implements DrawTarget {
     this.t.line(this.pt(from), this.pt(to), { ...opts, width: opts.width * this.s });
   }
   text(lines: TextRun[], box: Box, opts: TextOpts): void {
-    this.t.text(lines.map((l) => ({ ...l, fontSize: l.fontSize * this.s })), this.box(box), opts);
+    this.t.text(lines.map((l) => ({ ...l, fontSize: l.fontSize * this.s, ...(l.before ? { before: l.before * this.s } : {}) })), this.box(box), opts);
   }
   // Group boundaries pass straight through — the wrapped target records them and
   // the shapes land grouped in whatever (scaled) coordinates they end up at.
@@ -196,8 +233,8 @@ export class TransformedTarget implements DrawTarget {
   endGroup(): void {
     this.t.endGroup();
   }
-  path(segs: PathSeg[], opts: { fill: string | null; line?: LineSpec; round?: boolean }): void {
-    this.t.path?.(scaleSegs(segs, this.s, this.ox, this.oy), { ...opts, line: opts.line ? { ...opts.line, width: opts.line.width * this.s } : undefined });
+  path(segs: PathSeg[], opts: PathOpts): void {
+    this.t.path?.(scaleSegs(segs, this.s, this.ox, this.oy), { ...opts, line: opts.line ? { ...opts.line, width: opts.line.width * this.s } : undefined, ...(opts.native?.radius ? { native: { ...opts.native, radius: opts.native.radius * this.s } } : {}) });
   }
   image(src: string, box: Box, opts: ImageOpts): void {
     this.t.image?.(src, this.box(box), { ...opts, radius: opts.radius !== undefined ? opts.radius * this.s : undefined });
@@ -273,6 +310,10 @@ export function scaledFontSize(
 // estimate, and the PPTX writer bakes the SAME scale into the run font sizes — because PowerPoint's
 // fit:"shrink" autofit is not recomputed until the text is edited (R7), preview and PPTX would
 // otherwise disagree on every long label (R8: one meaning, one path).
+
+/** The smallest text a PPTX may name (pt): Open XML's lower bound of a run's size (ST_TextFontSize, 100). It is
+ *  unreadable all the same, which deck-diagnostics reports (#1141). */
+export const MIN_TEXT_PT = 1;
 
 export const PX_PER_PT = 96 / 72;
 

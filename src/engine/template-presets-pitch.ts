@@ -26,7 +26,7 @@ export const PITCH_PRESET: StylePreset = Object.freeze({
     accent2: "8A3B5C", // 比較の 2 つ目
     emphasis: "C4461A",
   }),
-  fonts: Object.freeze({ major: "Yu Gothic", minor: "Yu Gothic" }),
+  fonts: Object.freeze({ major: "Yu Gothic", minor: "Yu Gothic Medium", minorEa: "Yu Gothic Medium" }),
   layouts: Object.freeze([
     // ── 旧 Pitch（#595〜#822）の 16 枚・同じ順 ──
     "Title.1Title.Single",
@@ -78,12 +78,12 @@ export const PITCH_PRESET: StylePreset = Object.freeze({
   }),
   decos: Object.freeze({
     "Title.1Title.Single": [{ x: 7.9, y: 0, w: 5.433, h: 7.5, color: "accent", shape: "parallelogram", gradient: { angle: 110, stops: [{ pos: 0, color: "F28A40" }, { pos: 100, color: "C9481A" }] } }],
-    "Title.1Title.Single+1Summary": [{ x: 1.2, y: 1.15, w: 0.9, h: 0.09, color: "accent" }],
-    "Statement.1Message.Single": [{ x: 1.2, y: 1.15, w: 0.9, h: 0.1, color: "accent" }],
+    "Title.1Title.Single+1Summary": [{ x: 0.8, y: 1.15, w: 0.9, h: 0.09, color: "accent" }],
+    "Statement.1Message.Single": [{ x: 0.8, y: 4.5, w: 0.9, h: 0.1, color: "accent" }],
     "Section.1Title.Single": [{ x: 8.4, y: -1.6, w: 6.6, h: 6.6, color: "background", shape: "ellipse", gradient: { radial: { cx: 0.3, cy: 0.7 }, stops: [{ pos: 0, color: "7A2A4E" }, { pos: 100, color: "3E1427" }] } }],
     "SectionNav.1TitleList.Single": [{ x: 10.6, y: 4.4, w: 4.2, h: 4.2, color: "accent", shape: "ellipse", gradient: { radial: { cx: 0.3, cy: 0.3 }, stops: [{ pos: 0, color: "F28A40" }, { pos: 100, color: "C9481A" }] } }],
     "Closing.1CTA+1Contact": [{ x: 10.4, y: 4.6, w: 4.2, h: 4.2, color: "accent", shape: "ellipse", gradient: { radial: { cx: 0.3, cy: 0.3 }, stops: [{ pos: 0, color: "F28A40" }, { pos: 100, color: "C9481A" }] } }],
-    "Closing.1Steps.Single+1Notes": [{ x: 1.2, y: 1.05, w: 0.9, h: 0.09, color: "accent" }],
+    "Closing.1Steps.Single+1Notes": [{ x: 0.8, y: 1.05, w: 0.9, h: 0.09, color: "accent" }],
   }),
   overrides: Object.freeze({
     "Title.1Title.Single": {

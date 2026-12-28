@@ -81,7 +81,12 @@ const HOT_CHAR_LIMIT = 7999;
 // get_deck_image の引数 `onlyChanged` 追加（意図した inputSchema の拡張・編集後の再確認で変わったスライドだけ返す。
 // 画像 1 回あたり約 3,600 → 数百トークンの削減に対し、固定費は説明文を詰めて +48 字に抑えた）で全体 24,453 → 24,501 字（#858 段 3 の後に積算）。
 // 宣言して上限を実測値に更新。
-const ALL_CHAR_LIMIT = 24501;
+// ページの型（get_slide_pattern 追加・意図したツール面の拡張。一覧は bootstrap に、本文は 1 枚ずつ引く）で全体 24,501 → 24,756 字。
+// ホット 16 本は不変。宣言して上限を実測値に更新。
+// ADR-0051（意図した inputSchema の拡張: get_template_capabilities の layout・list_templates の query。どちらも一覧を短くした
+// ぶんの、残りへの行き方）で全体 24,756 → 24,865 字。ここで数えるのは GUI 向けの一覧で、AI に見える一覧は同じ ADR で約 2 割
+// 短くなった（上限は tests/mcp-context-budget.test.ts）。宣言して上限を更新。
+const ALL_CHAR_LIMIT = 24995; // ADR-0051 段 3: includeBase64・full の 2 引数の分
 
 type Tool = { name: string; description?: string; inputSchema: Record<string, unknown> };
 type CallRes = { content: Array<{ text?: string }>; isError?: boolean };

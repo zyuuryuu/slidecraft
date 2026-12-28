@@ -6,6 +6,7 @@ import {
   MAX_GROUP_ITEMS, addGroupItem, deleteGroupItem, groupItemCount, groupItemHasFigure, itemBody, moveGroupItem, readGroupItem, setCurrentStep, setGroupItem,
   type BodyMode,
 } from "../../engine/group-form";
+import { takesMark } from "../../engine/md-separators";
 import { commonRows, rowsFit } from "../../engine/item-rows";
 import GroupField from "./GroupField";
 import ItemList from "./ItemList";
@@ -15,11 +16,13 @@ interface Props {
   slide: SlideIR;
   onChange: (updated: SlideIR) => void;
   notDrawn: ReadonlySet<string>;
+  /** Set when the items are plain `<!-- col -->` columns (#1267): how many the layout holds. They carry no mark. */
+  plainColumns?: number;
 }
 
 type ItemKind = "kpi" | "step" | "card" | "compare" | "beforeAfter";
 
-export default function GroupItems({ slide, onChange, notDrawn }: Props) {
+export default function GroupItems({ slide, onChange, notDrawn, plainColumns }: Props) {
   const { t } = useTranslation();
   const kind = slide.groupKind as ItemKind; // TextFields renders this for isGroupedSlide only
   const count = groupItemCount(slide);
@@ -34,11 +37,11 @@ export default function GroupItems({ slide, onChange, notDrawn }: Props) {
   const [asRows, setAsRows] = useState(true);
   const rows = found && bodies.every((b) => b !== null) && rowsFit(found, bodies) ? found : undefined;
   const pair = (kind === "compare" || kind === "beforeAfter") && count === 2;
-  const canAdd = count < (kind === "compare" || kind === "beforeAfter" ? 2 : MAX_GROUP_ITEMS);
+  const canAdd = count < (kind === "compare" || kind === "beforeAfter" ? 2 : plainColumns ?? MAX_GROUP_ITEMS);
 
   return (
     // `step *` has one switch per step, so the notation's element is the list itself.
-    <div className="flex flex-col gap-2" {...(slide.currentSteps?.length && kind === "step" ? { "data-notation": "currentSteps", "data-form": "edit" } : {})}>
+    <div className="flex flex-col gap-2" {...(slide.currentSteps?.length && takesMark(kind) ? { "data-notation": "currentSteps", "data-form": "edit" } : {})}>
       <ItemList
         title={t(`slideForm.group.list.${kind}`, { n: count })}
         count={count}
@@ -61,10 +64,10 @@ export default function GroupItems({ slide, onChange, notDrawn }: Props) {
             slot={{ n, notDrawn: notDrawn.has(String(n)), hasFigure: groupItemHasFigure(slide, n) }}
             {...(rows && asRows ? { rows } : {})}
             emptyMode={emptyMode}
-            mark={kind === "step" && (
+            mark={plainColumns === undefined && takesMark(kind) && (
               <label className="flex items-center gap-1 text-fg2">
                 <input type="checkbox" className="accent-accent" checked={!!slide.currentSteps?.includes(n)} onChange={(e) => onChange(setCurrentStep(slide, n, e.target.checked))} />
-                {t("slideForm.group.current")}
+                {t(kind === "step" ? "slideForm.group.current" : "slideForm.group.marked")}
               </label>
             )}
             buttons={buttons}

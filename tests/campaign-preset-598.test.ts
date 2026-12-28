@@ -76,6 +76,7 @@ const CAMPAIGN_LAYOUTS = [
   "Chart.1Chart.Single",
   "Chart.1Chart.Single+1Analysis",
   "Chart.2Chart.Equal",
+  "Summary.3Block.Equal", "Content.1Body.Single+1Callout", // カードと結論を、ほかの内蔵テンプレートとそろえる
 ];
 
 /** 全パートの名前＋内容（zip のエントリ日時は含めない）。 */
@@ -127,7 +128,7 @@ describe("(a) CAMPAIGN_PRESET — プリセット表", () => {
 
   it("書体: 見出しは明朝／セリフ・本文はゴシック／サンセリフ・余白: 左右 1.2in 以上・ヘッダ帯なし", () => {
     expect(CAMPAIGN_PRESET.fonts.majorEa).toMatch(/Mincho|明朝/);
-    expect(CAMPAIGN_PRESET.fonts.major).toMatch(/Georgia|Serif|Mincho|明朝/);
+    expect(CAMPAIGN_PRESET.fonts.major).toMatch(/Cambria|Serif|Mincho|明朝/);
     expect(CAMPAIGN_PRESET.fonts.minorEa).toMatch(/Gothic|ゴシック/);
     expect(CAMPAIGN_PRESET.density.marginIn).toBeGreaterThanOrEqual(1.2);
     expect(CAMPAIGN_PRESET.flatContent).toBe(true);
@@ -253,7 +254,7 @@ describe("(c) 受け入れ: マーケ 10 枚を Campaign で取り込む", () =>
     "Closing.1Notes.Bottom", // 下寄せ小文字の締め
   ];
 
-  it("10 枚のまま（自動分割 0）・get_deck_issues の消失系 0・画像の重なり 0", async () => {
+  it("10 枚のまま（収まらない本文 0）・get_deck_issues の消失系 0・画像の重なり 0", async () => {
     const s = S.createSession(null);
     await S.newProject(s, generated, md());
     expect(s.deck!.slides).toHaveLength(10);
@@ -265,7 +266,7 @@ describe("(c) 受け入れ: マーケ 10 枚を Campaign で取り込む", () =>
   it("各スライドが意図のレイアウトに入る", async () => {
     const m = await measureTemplate(md(), "campaign", generated);
     expect(m.slides).toBe(10);
-    expect(m.autoSplit).toBe(0);
+    expect(m.overflows).toBe(0);
     expect(m.lossIssues).toBe(0);
     expect(m.perSlide.map((p) => p.layout)).toEqual(EXPECTED);
   });
@@ -353,7 +354,7 @@ describe("(d) 選択の規則と退化（既存テンプレの選択は不変）
       "Content.1Body.Single",
       "Section.1Title.Single",
       "Content.1Body.Single",
-      "Column.3Body.Equal",
+      "Content.1Body.Single", // #1111: 画像 4 枚は 3 列に入らず 1 枚消えていた → 1 枠を分けて 4 枚とも描く
       "Column.2Body.Equal",
       "KPI.3Value.Equal",
       "Process.3Step.Sequential",

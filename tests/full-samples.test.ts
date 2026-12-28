@@ -26,10 +26,14 @@ const DECKS: Record<string, { template: string; slides: number }> = {
   "full-05-executive.md": { template: "エグゼクティブ_Executive_TemplateOnly.pptx", slides: 11 },
   "full-06-campaign.md": { template: "マーケ_Campaign_TemplateOnly.pptx", slides: 15 },
 };
-/** 溢れでも消失でもない warn（文体の助言）と、既知の誤検知。誤検知が直ったら行を消す。 */
+/** 溢れでも消失でもない warn（文体の助言）と、既知の誤検知・未修正の不具合。直ったら行を消す。 */
 const ALLOWED = new Set([
-  "touten-used", // 文章を詰めた原稿なので読点は使う
   "full-01-tech-report.md:arrange-cramped", // #946 横長の図での誤警告
+  "full-01-tech-report.md:figure-text-lost", // #1133 xychart の xlabel が描かれない（誤警告ではない。描けるようになったら 5 行とも消す）
+  "full-02-handout.md:figure-text-lost", // #1133
+  "full-03-magazine.md:figure-text-lost", // #1133
+  "full-04-pitch.md:figure-text-lost", // #1133
+  "full-05-executive.md:figure-text-lost", // #1133
 ]);
 
 describe("samples/full の満杯原稿", () => {

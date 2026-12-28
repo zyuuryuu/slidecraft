@@ -19,8 +19,8 @@ beforeAll(async () => {
 
 // A spec slide (idx 1, after a title) whose body is a clean key-value list.
 const KV_DECK = "# 表紙\n\n---\n\n# 仕様\n\n- 速度: 0.8秒\n- 重量: 1.2kg\n- 料金: 1200円";
-// A slide whose bullet is a long sentence (condense lever).
-const LONG_DECK = "# 表紙\n\n---\n\n# 背景\n\n- これは非常に長い文章のままの箇条書きで、キーフレーズになっておらず読みにくい悪い例です";
+// A slide whose one bullet is taller than the body box (body-overflow → condense lever).
+const LONG_DECK = `# 表紙\n\n---\n\n# 背景\n\n- ${"これは非常に長い文章のままの箇条書きで、キーフレーズになっておらず読みにくい悪い例です。".repeat(60)}`;
 
 describe("refineDeck", () => {
   it("Lv1 = diagnose only: never transforms, reports convergence", async () => {
@@ -56,7 +56,7 @@ describe("refineDeck", () => {
     // cancel/retry-spam bug). Success ≠ failure, so no retry.
     const r = await refineDeck(parseMd(LONG_DECK), catalog, {
       level: 3, maxIterations: 8,
-      aiFix: async () => { calls++; return { ok: true, markdown: "# 背景\n\n- まだ全く要約されていない非常に長い文章のままの箇条書きが返る悪い例です" }; },
+      aiFix: async () => { calls++; return { ok: true, markdown: `# 背景\n\n- ${"まだ全く要約されていない非常に長い文章のままの箇条書きが返る悪い例です。".repeat(60)}` }; },
     });
     expect(calls).toBe(1); // one attempt for the one flagged slide
     expect(r.converged).toBe(false);

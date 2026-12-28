@@ -39,6 +39,7 @@ describe("#392 段 0: corpus is the committed one (CI reads the same files)", ()
       "samples/deck-03-report-charts.md",
       "samples/deck-04-stress-edgecases.md",
       "samples/deck-05-report-form.md", // #597（PR #608）で追加された報告書版の基準デッキ
+      "samples/deck-06-report-patterns.md", // AI 向けのページの型 16 枚（src/engine/slide-patterns.ts と同じ内容）
       "samples/manuscript-01-business-proposal.md",
       "samples/manuscript-02-tech-report.md",
       "samples/manuscript-03-howto-guide.md",
@@ -105,8 +106,9 @@ describe("#392 段 0: visuals.md — the per-slide visual fields, pinned explici
   it("a Mermaid state diagram stays a mermaid block at ordinal 1", () => {
     expect(at("Mermaid")).toEqual({ ...none, body: ["15"], mermaid: "1" });
   });
-  it("col body | image → the image keeps ordinal 1 (current behavior; shares the ordinal with the body text)", () => {
-    expect(at("col 本文｜画像")).toEqual({ ...none, body: ["15", "1"], image: noImg });
+  // #1140 で変わった（旧: 画像だけは書いた列によらず ordinal 1 で、本文と同じ枠に重なっていた）。
+  it("[#1140 で変更] col body | image → the image is at the ordinal of its own column, like a diagram or a table", () => {
+    expect(at("col 本文｜画像")).toEqual({ ...none, body: ["15", "1"], image: { ...noImg, idx: "2" } });
   });
   // ── cases #392 段 1/2 is EXPECTED to change ──
   it("[#392 で変わる予定] table + diagram (no col) → BOTH at ordinal 1 (the figure is drawn solo over the table)", () => {
@@ -145,9 +147,10 @@ describe("#392 段 0: what the serializer writes back for visuals.md (pinned exp
     expect(backOf("画像の属性つき").image).toMatchObject({ rect: { x: 1.5, y: 2, w: 4, h: 3 }, fit: "cover", aspect: 1.333 });
     expect(backOf("背面画像").image).toMatchObject({ behind: true });
   });
-  it("col body | image is written back WITHOUT the col markers (body, then the image line) — current behavior", () => {
-    expect(slideMd("col 本文｜画像")).not.toContain("<!-- col -->");
-    expect(backOf("col 本文｜画像").image).toBeDefined();
+  // #1140 で変わった（旧: 区切りが消え、本文と画像が 1 つの本文として書き戻されていた）。
+  it("[#1140 で変更] col body | image is written back with its col markers, the image in the 2nd column", () => {
+    expect(slideMd("col 本文｜画像")).toContain("<!-- col -->");
+    expect(backOf("col 本文｜画像").image).toMatchObject({ placeholderIdx: "2" });
   });
   it("[#392 で変わる予定] col table | diagram keeps both through the col markers", () => {
     expect(slideMd("col 表｜図")).toContain("<!-- col -->");

@@ -1,6 +1,6 @@
 /**
  * sparse-slides-977.test.tsx — #977 の残り: 箇条書き 3 行や箱 3 つの図でも、枠の高さと幅を使う。
- * 文字の大きさはページごとに変えない。配布資料と社外テンプレは変えない。
+ * 文字の大きさは変えない（比較・数値・手順の面の中だけは別・panel-settle）。社外テンプレは、項目の間だけを広げる。
  */
 import React from "react";
 import { describe, it, expect } from "vitest";
@@ -18,6 +18,7 @@ import { fitTransform } from "../src/engine/draw-target";
 import { figureRegions } from "../src/engine/visual-placement";
 import { slideFigures } from "../src/engine/slide-figures";
 import { parseDiagramYaml } from "../src/engine/diagram-node-shrink";
+import { MAX_SPREAD } from "../src/engine/body-balance";
 import { parseMd } from "../src/engine/md-parser";
 import { SlideCard } from "../src/components/SlidePreview";
 import * as S from "../src/mcp/session";
@@ -46,12 +47,13 @@ const slideXml = async (file: string, md: string) => {
 };
 
 describe.each(ROOMY)("%s", (file) => {
-  it("箇条書き 3 行は項目の間を広げ、本文が枠の高さの 35% 以上を占める。項目が多いほど広げ方は小さい", async () => {
+  it("箇条書き 3 行は項目の間を広げ、本文が枠の高さの 3 割以上を占める。広げ方は上限までで、項目が多いほど小さい", async () => {
     const t = await loadTemplate(bytesOf(file));
     const raw = t.layouts.find((l) => l.name === ONE)!.placeholders.find((p) => p.name === "Body.Center")!.style;
     const share = (n: number) => bodyTextHeightPt(paras(list(n)), ph(t, list(n), ONE, "Body.Center").style) / 72 / raw.h;
     const spread = (n: number) => ph(t, list(n), ONE, "Body.Center").style.levelSpacing![0].spread ?? 1;
-    expect(share(3)).toBeGreaterThan(0.35);
+    expect(share(3)).toBeGreaterThan(0.3);
+    expect(spread(1)).toBeLessThanOrEqual(MAX_SPREAD); // ページごとに行の間隔が大きく違って見えないように
     for (const n of [2, 3, 4, 5, 6]) {
       expect(share(n)).toBeLessThan(0.7);
       expect(spread(n)).toBeGreaterThanOrEqual(spread(n + 1));
@@ -98,14 +100,14 @@ describe.each(ROOMY)("%s", (file) => {
     }
   });
 
-  it("図の横の少ない本文は、図と高さがそろう。表の横は動かさない", async () => {
+  it("図の横の少ない本文も、本文の始まる高さから読ませる。表の横も同じ", async () => {
     const t = await loadTemplate(bytesOf(file));
     const raw = t.layouts.find((l) => l.name === TWO)!.placeholders.find((p) => p.name === "Body1.Left")!.style;
     const md = `${list(2)}\n\n${flow(3, "TB")}`; // 横長の図は本文の下へ置く（#1074）
     const { style } = ph(t, md, TWO, "Body1.Left");
-    const mid = style.y + 0.1 + bodyTextHeightPt(paras(list(2)), style) / 144;
-    expect(mid).toBeCloseTo(raw.y + raw.h / 2, 1);
-    expect(ph(t, `${list(2)}\n\n| A | B |\n|---|---|\n| 1 | 2 |`, TWO, "Body1.Left").style).toBe(raw);
+    expect(style.y).toBe(raw.y);
+    const { y, h } = ph(t, `${list(2)}\n\n| A | B |\n|---|---|\n| 1 | 2 |`, TWO, "Body1.Left").style; // 幅は表の側へ寄せる（body-figure-split）
+    expect({ y, h }).toEqual({ y: raw.y, h: raw.h });
   });
 });
 
@@ -139,16 +141,17 @@ it("グループの枠やラベルも枠の中に収まる。グラフは対象�
 });
 
 describe("対象外は変わらない", () => {
-  it.each(["配布資料", "社外"])("%s", async (kind) => {
-    let bytes = bytesOf(FILES.find((f) => f.includes(kind === "社外" ? "技術報告" : "公文書"))!);
-    if (kind === "社外") {
-      const zip = await JSZip.loadAsync(bytes);
-      zip.file("docProps/core.xml", (await zip.file("docProps/core.xml")!.async("string")).replace("SlideCraft</dc:creator>", "ACME</dc:creator>"));
-      bytes = await zip.generateAsync({ type: "uint8array" });
-    }
-    const t = await loadTemplate(bytes);
+  it("社外のテンプレートは、項目の間を 1 行と 1/4 まで広げ、枠・文字の大きさ・図の置き方は変えない", async () => {
+    const zip = await JSZip.loadAsync(bytesOf(FILES.find((f) => f.includes("技術報告"))!));
+    zip.file("docProps/core.xml", (await zip.file("docProps/core.xml")!.async("string")).replace("SlideCraft</dc:creator>", "ACME</dc:creator>"));
+    const t = await loadTemplate(await zip.generateAsync({ type: "uint8array" }));
     const layout = t.layouts.find((l) => l.name === ONE)!;
-    expect(findSlideLayout(t, slideOf(list(3)), ONE)).toBe(layout);
+    const before = layout.placeholders.find((p) => p.name === "Body.Center")!;
+    const after = ph(t, list(3), ONE, "Body.Center");
+    expect({ ...after.style, levelSpacing: undefined }).toEqual({ ...before.style, levelSpacing: undefined });
+    const gap = gapAbovePt(paras(list(3)), 1, after.style.levelSpacing, after.style.fontSize);
+    expect(gap).toBeGreaterThan(gapAbovePt(paras(list(3)), 1, before.style.levelSpacing, before.style.fontSize));
+    expect(gap).toBeLessThanOrEqual(1.25 * 1.2 * after.style.fontSize + 0.01);
     const { region } = drawn(t, flow(3));
     expect(region).toBeUndefined();
   });

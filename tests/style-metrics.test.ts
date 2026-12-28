@@ -23,17 +23,17 @@ describe("(c) style-metrics: 3 templates × the report baseline deck → JSON", 
     for (const t of report.templates) {
       expect(t.slides).toBe(7);
       expect(t.perSlide).toHaveLength(t.slides);
-      for (const k of ["charsPerSlide", "imageAreaRatio", "whitespaceRatio", "lossIssues", "autoSplit", "rescued"]) expect(Number.isFinite(t[k])).toBe(true);
+      for (const k of ["charsPerSlide", "imageAreaRatio", "whitespaceRatio", "lossIssues", "overflows", "rescued"]) expect(Number.isFinite(t[k])).toBe(true);
       expect(t.whitespaceRatio).toBeGreaterThan(0);
       expect(t.whitespaceRatio).toBeLessThan(1);
     }
   });
 
-  it("the baseline deck loses nothing and is not auto-split on any shipped template (report band)", async () => {
+  it("the baseline deck loses nothing and fits on every shipped template (report band)", async () => {
     const report = await styleMetrics("deck-05", readFileSync(DECK, "utf8"), DEFAULT_TEMPLATES.map((p) => ({ name: p, bytes: read(p) })));
     for (const t of report.templates) {
       expect(t.lossIssues).toBe(0);
-      expect(t.autoSplit).toBe(0);
+      expect(t.overflows).toBe(0);
       expect(t.imageAreaRatio).toBe(0); // the report form carries no image
     }
     expect(evaluateTargets(report, "report").every((e) => e.misses.length === 0)).toBe(true);
@@ -67,8 +67,8 @@ describe("metrics read off the export's own computations", () => {
     expect(t.perSlide[2].imageArea).toBe(0);
   });
 
-  it("lossIssues counts content that does not reach the output (a Takeaway on cards has no fallback)", async () => {
-    const md = "# 表紙\n\n---\n\n# 3 つ\n\n<!-- card -->\n### A\n- a\n\n<!-- card -->\n### B\n- b\n\nTakeaway: 結論";
+  it("lossIssues counts content that does not reach the output (a Takeaway too long for the space around the cards)", async () => {
+    const md = `# 表紙\n\n---\n\n# 3 つ\n> 副題\n\n<!-- card -->\n### A\n- a\n\n<!-- card -->\n### B\n- b\n\nTakeaway: ${"長い結論、".repeat(200)}`;
     const t = await measureTemplate(md, "gijutsu", read(GIJUTSU));
     expect(t.lossIssues).toBe(1);
   });

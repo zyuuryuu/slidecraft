@@ -12,6 +12,7 @@
 import type { DiagramSpec, ShapeType } from "./schema";
 import { SLIDE_W, SLIDE_H, type ConnectionPoint } from "./layout-engine";
 import { cjkFontFamily } from "./font-stack";
+import { boldFace } from "./real-bold";
 import { resolveDiagramFace, withFontRefs, type DiagramFonts } from "./diagram-fonts";
 import { DEFAULT_THEME } from "./theme";
 import {
@@ -26,6 +27,7 @@ import {
 } from "./diagram-painter";
 import { shrinkScale, wrapToWidth } from "./draw-target";
 import type { PathSeg } from "./svg-path-geom";
+import { DASH_PATTERN, withHeads, type PathOpts } from "./path-line";
 import type { ImageOpts } from "./draw-target";
 
 // Re-export so existing consumers/tests keep their import path (moved to draw-target in #228).
@@ -92,7 +94,7 @@ class SvgDrawTarget implements DrawTarget {
   shape(
     kind: ShapeType,
     box: Box,
-    opts: { fill: string | null; line?: LineSpec; rectRadius?: number },
+    opts: { fill: string | null; line?: LineSpec; rectRadius?: number; opacity?: number },
   ): void {
     const x = px(box.x);
     const y = px(box.y);
@@ -106,6 +108,7 @@ class SvgDrawTarget implements DrawTarget {
       stroke = ` stroke="${col(opts.line.color)}" stroke-width="${sw}"`;
       if (opts.line.dash) stroke += ` stroke-dasharray="6,4"`;
     }
+    if (opts.opacity !== undefined) stroke += ` fill-opacity="${opts.opacity}"`;
 
     this.parts.push(this.shapeEl(kind, x, y, w, h, fill, stroke, opts.rectRadius));
   }
@@ -197,7 +200,7 @@ class SvgDrawTarget implements DrawTarget {
       const len = Math.hypot(dx, dy) || 1;
       dx /= len;
       dy /= len;
-      const s = 9;
+      const s = opts.bigArrow ? 13 : 9;
       const p1x = x2 - dx * s - dy * s * 0.5;
       const p1y = y2 - dy * s + dx * s * 0.5;
       const p2x = x2 - dx * s + dy * s * 0.5;
@@ -226,6 +229,11 @@ class SvgDrawTarget implements DrawTarget {
    */
   text(lines: TextRun[], box: Box, opts: TextOpts): void {
     if (lines.length === 0) return;
+    const { bullet, ...rest } = opts;
+    if (bullet) { // a list line: its mark at the left edge, its text standing in
+      this.text([{ ...lines[0], text: bullet.mark, parts: undefined }], { ...box, w: bullet.indent }, rest);
+      box = { ...box, x: box.x + bullet.indent, w: box.w - bullet.indent };
+    }
     const x = px(box.x);
     const y = px(box.y);
     const w = px(box.w);
@@ -242,15 +250,15 @@ class SvgDrawTarget implements DrawTarget {
     // Expand runs into visual lines (soft-wrap only when opts.wrap is set), keeping each
     // run's font size/weight/color/family so a bold label over a plain sublabel stays styled.
     // Drop empty pieces so a blank run doesn't consume a phantom line and mis-centre the block.
-    const vlines: Array<{ text: string; fs: number; weight: string; fill: string; face: string; parts?: TextRun["parts"] }> = [];
+    const vlines: Array<{ text: string; fs: number; weight: string; fill: string; face: string; parts?: TextRun["parts"]; before?: number }> = [];
     for (const r of lines) {
       const fs = Math.round(r.fontSize * PT * 10) / 10;
       const weight = r.bold ? "700" : "400";
       const fill = col(r.color);
       const { latin, ea } = resolveDiagramFace(r.fontFace, this.fonts);
-      const face = esc(cjkFontFamily(latin, ea));
+      const face = esc(r.bold ? cjkFontFamily(boldFace(latin), ea && boldFace(ea)) : cjkFontFamily(latin, ea));
       const pieces = opts.wrap ? wrapToWidth(r.text, maxW, fs) : [r.text];
-      for (const p of pieces) if (p !== "") vlines.push({ text: p, fs, weight, fill, face, ...(r.parts && pieces.length === 1 ? { parts: r.parts } : {}) });
+      for (const p of pieces) if (p !== "") vlines.push({ text: p, fs, weight, fill, face, ...(r.parts && pieces.length === 1 ? { parts: r.parts } : {}), ...(r.before && p === pieces[0] ? { before: r.before * PT } : {}) });
     }
     if (vlines.length === 0) return;
 
@@ -263,11 +271,13 @@ class SvgDrawTarget implements DrawTarget {
     }
 
     const lineHs = vlines.map((l) => l.fs * LH);
-    const blockH = lineHs.reduce((a, b) => a + b, 0);
+    const gaps = vlines.reduce((a, l) => a + (l.before ?? 0), 0);
+    const blockH = lineHs.reduce((a, b) => a + b, 0) + gaps;
     let cursor = opts.valign === "top" ? y + pad : y + (h - blockH) / 2; // centre the block for middle
 
     const tspans = vlines
       .map((l, i) => {
+        cursor += l.before ?? 0;
         const baseline = Math.round((cursor + l.fs * ASCENT) * 100) / 100;
         cursor += lineHs[i];
         return (
@@ -300,15 +310,26 @@ class SvgDrawTarget implements DrawTarget {
     );
   }
 
-  path(segs: PathSeg[], opts: { fill: string | null; line?: LineSpec; round?: boolean }): void {
+  path(segs: PathSeg[], opts: PathOpts): void {
     const f = (v: number) => px(v);
-    const d = segs.map((g) => (g.op === "Z" ? "Z" : g.op === "C" ? `C${f(g.x1)} ${f(g.y1)} ${f(g.x2)} ${f(g.y2)} ${f(g.x)} ${f(g.y)}` : `${g.op}${f(g.x)} ${f(g.y)}`)).join("");
+    const line = opts.line && opts.line.width > 0 && opts.line.color !== undefined ? opts.line : undefined;
+    const drawn = line ? withHeads(segs, line) : { segs, heads: [] };
+    const d = drawn.segs.map((g) => (g.op === "Z" ? "Z" : g.op === "C" ? `C${f(g.x1)} ${f(g.y1)} ${f(g.x2)} ${f(g.y2)} ${f(g.x)} ${f(g.y)}` : `${g.op}${f(g.x)} ${f(g.y)}`)).join("");
+    const see = (name: string, v: number | undefined) => (v !== undefined && v < 1 ? ` ${name}="${v}"` : "");
     let stroke = "";
-    if (opts.line && opts.line.width > 0 && opts.line.color !== undefined) {
-      stroke = ` stroke="${col(opts.line.color)}" stroke-width="${Math.max(opts.line.width * PT, 0.5)}"`;
+    if (line) {
+      const sw = Math.max(line.width * PT, 0.5);
+      stroke = ` stroke="${col(line.color!)}" stroke-width="${sw}"${see("stroke-opacity", line.opacity)}`;
+      if (line.preset) stroke += ` stroke-dasharray="${DASH_PATTERN[line.preset].map((n) => Math.round(n * sw * 100) / 100).join(" ")}"`;
       if (opts.round) stroke += ` stroke-linecap="round" stroke-linejoin="round"`;
     }
-    this.parts.push(`<path d="${d}" fill="${opts.fill === null ? "none" : col(opts.fill)}"${stroke}/>`);
+    if (d) this.parts.push(`<path d="${d}" fill="${opts.fill === null ? "none" : col(opts.fill)}"${see("fill-opacity", opts.fill === null ? undefined : opts.fillOpacity)}${stroke}/>`);
+    for (const h of drawn.heads) {
+      const paint = `fill="${col(line!.color!)}"${see("fill-opacity", line!.opacity)}`;
+      this.parts.push(h.kind === "oval"
+        ? `<circle cx="${f(h.at.x)}" cy="${f(h.at.y)}" r="${f(h.r)}" ${paint}/>`
+        : `<polygon points="${h.points.map((p) => `${f(p.x)},${f(p.y)}`).join(" ")}" ${paint}/>`);
+    }
   }
 
   /** #856: `<image>` (cover = slice, else the box is already letterboxed), clipped for roundRect/ellipse. The

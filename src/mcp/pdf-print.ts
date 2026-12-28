@@ -11,16 +11,20 @@
  *  - every embedded font is loaded before printing, instead of guessing with a time budget;
  *  - scripts never run in the page.
  */
+import { printedPageSize } from "../engine/printed-page";
 import { attachPage, startPipedBrowser, type Output, type Page } from "./browser-pipe";
 
 /** Below the MCP SDK's default 60 s client timeout, so a hang ends as a modeled error. */
 const PRINT_TIMEOUT_MS = 50_000;
 
-/** Full HD: the size a 16:9 display or video shows 1:1 (1.5× the 1280×720 stage). */
-export const PNG_W = 1920;
-export const PNG_H = 1080;
-const STAGE_W = 1280;
-const STAGE_H = 720;
+/** 1.5× the slide's page: a 16:9 slide (1280×720) becomes Full HD, the size a display or video shows 1:1. */
+const PNG_SCALE = 1.5;
+const DEFAULT_PAGE = { w: 1280, h: 720 };
+/** The pictures' size for a printable document: the shape of its own page (#1087). */
+export function pngSize(html: string): { width: number; height: number } {
+  const { w, h } = printedPageSize(html) ?? DEFAULT_PAGE;
+  return { width: Math.round(w * PNG_SCALE), height: Math.round(h * PNG_SCALE) };
+}
 
 type DrawOptions = { timeoutMs?: number; env?: NodeJS.ProcessEnv };
 
@@ -54,26 +58,27 @@ export function printHtmlToPdf(browserPath: string, html: string, opts: DrawOpti
   });
 }
 
-/** Stacks the slides (print media already does) and widens each from 13.33in (1279.68px) to the full 1280px, so the
+/** Stacks the slides (print media already does) and widens each to the full page (13.33in = 1279.68px to 1280px), so the
  *  page's white does not shine through the last pixel column. Answers the number of slides. */
-const PREPARE_SLIDES = `(() => {
+const prepareSlides = (pageW: number) => `(() => {
   const slides = [...document.querySelectorAll(".slide")];
   for (const s of slides) {
     s.style.setProperty("transform-origin", "0 0", "important");
-    s.style.setProperty("transform", "scaleX(" + ${STAGE_W} / s.getBoundingClientRect().width + ")", "important");
+    s.style.setProperty("transform", "scaleX(" + ${pageW} / s.getBoundingClientRect().width + ")", "important");
   }
   return slides.length;
 })()`;
 
-/** Photograph every slide of `html` as a PNG_W×PNG_H PNG, in slide order. */
+/** Photograph every slide of `html` as a PNG of pngSize(html), in slide order. */
 export function printHtmlToPngs(browserPath: string, html: string, opts: DrawOptions = {}): Promise<Buffer[]> {
   return drawInBrowser(browserPath, html, { what: "スライドの画像", failed: "raster-failed" }, opts, async (page) => {
-    await page("Emulation.setDeviceMetricsOverride", { width: STAGE_W, height: STAGE_H, deviceScaleFactor: PNG_W / STAGE_W, mobile: false });
-    const { result } = (await page("Runtime.evaluate", { expression: PREPARE_SLIDES, returnByValue: true })) as { result: { value?: number } };
+    const { w, h } = printedPageSize(html) ?? DEFAULT_PAGE;
+    await page("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: PNG_SCALE, mobile: false });
+    const { result } = (await page("Runtime.evaluate", { expression: prepareSlides(w), returnByValue: true })) as { result: { value?: number } };
     if (!result.value) throw new Error("スライドが見つかりません");
     const pngs: Buffer[] = [];
     for (let i = 0; i < result.value; i++) {
-      await page("Runtime.evaluate", { expression: `scrollTo(0, ${i * STAGE_H})` });
+      await page("Runtime.evaluate", { expression: `scrollTo(0, ${i * h})` });
       const { data } = await page("Page.captureScreenshot", { format: "png" });
       pngs.push(Buffer.from(data as string, "base64"));
     }

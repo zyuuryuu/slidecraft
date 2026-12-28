@@ -30,15 +30,16 @@ function must(spec: Parameters<typeof chartSpecToNativeChart>[0]): NativeChart {
 }
 
 describe("chartSpecToNativeChart — snapshot of the 3 chart kinds", () => {
-  it("pie → `pie`: positive slices only, slice colours, value + % labels, legend right, no title", () => {
+  it("pie → `pie`: positive slices only, slice colours, % labels, legend right, no title", () => {
     const nc = must(PIE);
     expect(nc.type).toBe("pie");
     expect(nc.data).toEqual([{ name: "市場シェア", labels: ["製品A", "製品B", "その他"], values: [42, 30, 28] }]);
     expect(nc.options).toMatchObject({
       chartColors: ["3B82F6", "06B6D4", "10B981"],
-      // #566 (a): the native legend shows names only, so the value goes on the slice label with the %
+      // #566 (a): the native legend shows names only, so the value goes on the slice label with the %, unless the
+      // values are shares already (42 + 30 + 28 = 100)
       showPercent: true,
-      showValue: true,
+      showValue: false,
       showLegend: true,
       legendPos: "r",
       legendColor: INK,
@@ -47,6 +48,10 @@ describe("chartSpecToNativeChart — snapshot of the 3 chart kinds", () => {
       firstSliceAng: 0,
     });
     expect(nc.parts).toBeUndefined();
+  });
+
+  it("pie whose values are no shares: the value stands beside its %", () => {
+    expect(must({ ...PIE, nodes: PIE.nodes.map((n) => ({ ...n, value: n.value! * 2 })) }).options).toMatchObject({ showPercent: true, showValue: true });
   });
 
   it("xychart bar+line → combo: bar part (col, clustered) + line part, colours by series index, axes titled", () => {
@@ -253,23 +258,29 @@ describe("nativeChartRect — the shapes figure's rectangle (layout bbox, fitted
   // #566: the pie's layout bbox runs to SLIDE_W - 0.4 so the shapes legend text has room; a native chart
   // fills its frame and pins the legend to the frame's right edge, so that bbox left the legend far from the
   // pie. The pie frame instead stops at the native legend's estimated right edge (swatch + longest label).
-  for (const region of [undefined, { x: 6.9, y: 1.6, w: 5.9, h: 5.2 }]) {
-    it(`pie${region ? " (beside text, region)" : " (solo)"}: frame = pie + legend estimate, at the painter's scale`, () => {
+  // With the legend under the pie (#957) the frame is the whole bbox.
+  for (const [name, region] of [["solo", undefined], ["wide region", { x: 5.4, y: 1.6, w: 7.4, h: 4.4 }], ["beside text, region", { x: 6.9, y: 1.6, w: 5.9, h: 5.2 }]] as const) {
+    it(`pie (${name}): frame = pie + legend estimate, at the painter's scale`, () => {
       const rect = nativeChartRect(PIE, region)!;
       const lay = computePieLayout(PIE, EMBED_TOP, region); // #957: a narrow region has its own arrangement
       const t = region ? fitTransform(lay.bbox, region) : { scale: 1, offsetX: 0, offsetY: 0 };
       const X = (x: number) => x * t.scale + t.offsetX;
       const Y = (y: number) => y * t.scale + t.offsetY;
       // the left / top / bottom are the painter's (the pie sits where the shapes pie sits)
-      expect(rect.x).toBeCloseTo(X(lay.bbox.minX), 9);
+      expect(lay.legendBelow).toBe(name === "beside text, region");
+      expect(rect.x).toBeCloseTo(X(lay.legendBelow ? lay.bbox.minX : lay.cx - lay.r - 0.1), 9);
       expect(rect.y).toBeCloseTo(Y(lay.bbox.minY), 9);
       expect(rect.h).toBeCloseTo((lay.bbox.maxY - lay.bbox.minY) * t.scale, 9);
+      if (lay.legendBelow) {
+        expect(rect.x + rect.w).toBeCloseTo(X(lay.bbox.maxX), 9);
+        return;
+      }
       // the right edge holds the pie + a legend of the longest label, but no more than a small margin past it
       const longest = Math.max(...lay.slices.map((sl) => estTextWidth(sl.label, 10) / 72));
       const legendRight = X(lay.legendX + 0.46 + longest);
       expect(rect.x + rect.w).toBeGreaterThanOrEqual(legendRight);
       expect(rect.x + rect.w).toBeLessThanOrEqual(legendRight + 0.5 * t.scale);
-      expect(rect.x + rect.w).toBeLessThan(X(SLIDE_W - 0.4) - 1); // not stretched to the shapes bbox edge
+      if (!region) expect(rect.x + rect.w).toBeLessThan(X(SLIDE_W - 0.4) - 1); // not stretched to the shapes bbox edge
       expect(rect.x + rect.w).toBeGreaterThan(X(lay.cx + lay.r)); // the pie itself is inside
     });
   }

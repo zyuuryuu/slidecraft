@@ -8,25 +8,44 @@
 import JSZip from "jszip";
 import { loadZipSafe, readCappedString, readEntryString, ZIP_LIMITS } from "./zip-safe";
 import type { SlideIR } from "./slide-schema";
+import { LAYOUT_NAMES } from "./slide-schema";
 import type { TakeawayBand } from "./takeaway-band";
-import { pickLayout, bestBodyBearing, bodiesReadInOrder, quoteTextHasBox, usesMetaIdxConvention, recoverLayoutTitle, recoverLayoutSubtitle, placeholderRole, BUILTIN_ROLE_DESCR_PREFIX, type LayoutCatalog, type PlaceholderRole } from "./template-catalog";
+import type { SubtitleBand } from "./subtitle-band";
+import { pickLayout, bestBodyBearing, bodiesReadInOrder, quoteTextHasBox, usesMetaIdxConvention, recoverLayoutTitle, recoverLayoutSubtitle, isContentBody, placeholderRole, BUILTIN_ROLE_DESCR_PREFIX, type LayoutCatalog, type PlaceholderRole } from "./template-catalog";
+import { headerLabelOf } from "./header-label";
 import { inferFunction, type ElementFunction } from "./master-scorer";
 import { preferFieldVariant } from "./field-variant";
+import { oneBodyForStack } from "./body-auto-stack";
+import { oneBodyForFigures } from "./body-figures";
 import { hasQuoteText, slideMarker, type SlideMarkerKind } from "./slide-markers";
 import { parseColorRef, resolveColor } from "./ooxml-resolve";
 import { nestedLevelFontSize } from "./nested-level-font";
 import { textInsets, type TextInsets } from "./text-insets";
-import { staticTextFlow, type StaticTextFlow } from "./static-text";
-import { roundRectRadius } from "./ooxml-round-rect";
+import { masterParentType, statedText, type StatedText, type TextAnchor } from "./placeholder-inherit";
+import { staticTextFlow, textAngle, type StaticTextFlow } from "./static-text";
+import { presetAdj, roundRectRadius } from "./ooxml-round-rect";
+import { repairOwnLayout } from "./lststyle-level1";
+import { markPanels } from "./template-panels";
 import { stepBadgeOf, type StepBadge } from "./step-badge";
 import { withoutLineSpacing, parseLevelSpacing, type LevelSpacing } from "./list-indent";
-import { buildRelMap, resolveBlipFillSrc, gradFillCss, backgroundImageSrc, backgroundGradientCss } from "./ooxml-fill";
+import { level1TextColor, markGlyph, parseLevelMarks, withoutMarkColor, type LevelMark } from "./list-marker-style";
+import { buildRelMap, resolveBlipFillSrc, gradFillCss, fillAlpha, pictureCrop, pictureTile, backgroundImageSrc, backgroundGradientCss } from "./ooxml-fill";
 import { readStyleDensity, type StyleDensity } from "./style-meta";
-import { type Xf, IDENTITY_XF, parseGroupXf, composeXf, transformRect, topLevelBlocks, groupChildren, arcToSvg, propBlock } from "./ooxml-geom";
+import { type Xf, IDENTITY_XF, transformRect, propBlock, withoutHidden, parseSpin, placeShape, type Spin } from "./ooxml-geom";
+import { lineBounds, lineWidth, slantedLine, type DecoLine } from "./deco-line";
+import { themeShapeStyles, withThemeStyle, type ShapeStyles } from "./shape-style";
+import { drawnShapes, type DrawnShape } from "./shape-walk";
+import { cornerRadii, customPath, presetPath } from "./shape-path";
+import { outerShadow, type DecoShadow } from "./ooxml-shadow";
 import { layoutPinHonored } from "./layout-pin";
 import { readLayoutName } from "./layout-name";
 import { slideRoleRegions, CANONICAL_FALLBACK, pickRoleLayout, tableForPick, roleCountMismatch } from "./slide-role-regions";
-import { slideArrange } from "./figure-placement";
+import { withFootNotes } from "./foot-notes";
+import { oneBodyForPlacement } from "./body-place";
+import { columnOrdinals, drawsGroups, slideArrange } from "./figure-placement";
+import { slideFigures } from "./slide-figures";
+import { pickOnHomeMaster } from "./master-consistency";
+import { listMasters, masterNoOf, masterPath, masterRelsPath, nameApart, type MasterPart } from "./slide-masters";
 
 // ── Types ──
 
@@ -47,6 +66,7 @@ export interface PlaceholderStyle {
   // step-down fallback — "master の lvl2-4 スタイル継承に任せ、無ければ段階縮小").
   levelFontSizes?: (number | undefined)[];
   levelSpacing?: LevelSpacing[]; // #954: lvl1-4 の字下げと段落間隔（list-indent.ts）
+  levelMarks?: LevelMark[]; // lvl1-4 の行頭記号と文字の色・太さ（list-marker-style.ts・プレビュー専用）
   insets?: TextInsets; // #966: 枠の縁と文字の間（text-insets.ts）。無ければ OOXML の既定値
 }
 
@@ -65,7 +85,11 @@ export interface PlaceholderInfo {
   // master (no dotted names, no typed sldNum/dt/ftr meta — e.g. CX Sample) sets it false so its
   // body-typed idx-10..16 placeholders read as REAL content, not meta. Undefined ⇒ true (canonical).
   metaIdxConvention?: boolean;
-  anchorBottom?: boolean; // #1014: <a:bodyPr anchor="b"> on a template SlideCraft wrote (the preview draws it)
+  ownStyle?: boolean; // set per slide (body-split.extraBody): a box the layout does not have, so it carries its text style itself
+  figureOf?: string; // #1140: the ordinal of the visual this box takes on THIS slide (column-figures; never on a loaded template)
+  flush?: boolean; // lIns="0" on a template SlideCraft wrote: one whose columns body-figure-split may re-divide
+  slideSized?: true; // style.fontSize was chosen for this slide (panel-settle, panel-heads): the export writes the size on the runs
+  anchor?: TextAnchor; // #1014 / #1091: middle or bottom, stated here or on the master (the preview draws it); absent = top
   badge?: StepBadge; // #975: a step's numbered arrow, drawn as the box itself (templates SlideCraft wrote only)
   // F0b (master-intake.md §2 部品0): the ACTUAL slide size (inches), stamped ONLY when the template is
   // NOT canonical 16:9 13.333×7.5. geometryRole's role thresholds are ratios of the slide dims, so an
@@ -77,6 +101,7 @@ export interface PlaceholderInfo {
   // body/title content even if its (mislabeled) role is body — the header-bug fix. Healthy chrome is
   // already a meta role, so the gate is a no-op on healthy masters (byte-identical).
   inferredFunction?: ElementFunction;
+  headerLabel?: boolean; // #1106: a one-line label above the content (header-label.ts), not a body region
   // #293: a BUILT-IN layout's explicitly declared role (template-layout-library.ts's LayoutPhDef.role),
   // recovered from the `<p:cNvPr descr>` marker template-writer.ts stamps (BUILTIN_ROLE_DESCR_PREFIX).
   // placeholderRole() (template-catalog.ts) honors it over the idx-META convention, since that
@@ -86,26 +111,41 @@ export interface PlaceholderInfo {
   builtinRole?: PlaceholderRole;
 }
 
-export interface DecoRect {
+export interface DecoRect extends DecoShape {
   x: number;
   y: number;
   w: number;
   h: number;
   color: string; // fill hex without #
-  radius?: number; // corner radius in inches (roundRect / ellipse) — for a faithful preview
-  border?: string; // outline color hex without # (a bordered/white card would otherwise vanish)
-  prst?: string; // prstGeom preset (ellipse / triangle / rightArrow / chevron …). undefined ⇒ rect.
-  path?: string; // custGeom → an SVG path drawn in a viewBox stretched to w×h (preserveAspectRatio=none)
-  pathViewBox?: string; // "0 0 W H" for `path` (the custGeom path space)
-  gradient?: string; // CSS linear-gradient for a <a:gradFill> shape (rect divs use it; SVG shapes fall back to `color`)
+  border?: string; // outline color hex without #, RRGGBBAA when see-through (a bordered/white card would otherwise vanish)
+  borderWidth?: number; // #1153: inches; absent = 1pt
+  hollow?: boolean; // #1153: outline only — what lies behind shows (`color` means nothing)
+  alpha?: number; // #1153: how opaque the fill is, 0–1 (a gradient: its stops' mean; the CSS carries each). Absent = 1
+  gradient?: string; // CSS linear-gradient for a <a:gradFill> shape (rect divs use it; a bordered polygon falls back to `color`)
   // #241: this shape sits under a NET-flipped transform (an odd number of flipH/flipV ancestor
   // groups). The rect (x/y/w/h above) is already mirrored by transformRect, but an ASYMMETRIC shape
   // drawn from its own local geometry — a custGeom `path` or a DECO_POLYGONS preset — also needs its
   // drawing mirrored, or it renders right-side-up in a mirrored box. Derived straight from the
   // composed Xf's sign (xf.sx/sy < 0), not tracked as a separate flag, so it can't drift out of sync
   // with the position (R8).
+  // #1119: the shape's own flipH/flipV counts too.
   flipH?: boolean;
   flipV?: boolean;
+  rot?: number; // #1119: degrees clockwise about the centre of x/y/w/h (the box before turning). Absent = upright
+  apex?: number; // #1135: a triangle's top corner, 0 (left) – 1 (right). Absent = the middle
+  panelXml?: string; // a panel panel-fit may lengthen on a slide (templates SlideCraft wrote): its shape, to be copied
+  line?: DecoLine; // #1119: a slanted line; x/y/w/h = the box around it, `color` = its colour
+}
+
+/** What a DecoRect and an ImageDeco share (#1163). */
+interface DecoShape {
+  radius?: number; // corner radius in inches (roundRect / ellipse) — for a faithful preview
+  corners?: [number, number, number, number]; // radii (inches) from the top left clockwise, when they differ
+  prst?: string; // prstGeom preset (ellipse / triangle / rightArrow / chevron …). undefined ⇒ rect.
+  path?: string; // custGeom → an SVG path drawn in a viewBox stretched to w×h (preserveAspectRatio=none)
+  pathViewBox?: string; // "0 0 W H" for `path` (the custGeom path space)
+  shadow?: DecoShadow;
+  z?: number; // place in the stack of its layout or master (shape-walk.ts); absent = 0
 }
 
 /** Static (non-placeholder) text on a layout/master — design labels like a cover's "日付 / 部署 /
@@ -115,16 +155,25 @@ export interface StaticText {
   text: string;
   style: PlaceholderStyle;
   flow?: StaticTextFlow; // #987: its own typefaces, and whether it is one line / cut at its box
+  rot?: number; // #1119: degrees clockwise about the box's centre
+  z?: number; // as in DecoShape
 }
 
-/** A picture (logo/graphic) placed on a layout/master, as a data-URI + rect (inches) so the preview
+/** A picture (logo/graphic) placed on a layout/master, or a shape filled with one, as a data-URI + rect (inches) so the preview
  *  can paint it. Lets a template's logo show in the WYSIWYG preview (it was dropped before). */
-export interface ImageDeco {
+export interface ImageDeco extends DecoShape {
   x: number;
   y: number;
   w: number;
   h: number;
   src: string; // data:<mime>;base64,… (self-contained; no external fetch)
+  crop?: { l: number; t: number; r: number; b: number }; // #1153: the share of the picture cut off at each edge (<a:srcRect>)
+  tile?: { x: number; y: number; w: number; h: number }; // #1163: repeated at this size, one copy starting at x/y (inches from the box)
+  alpha?: number; // #1153: absent = opaque
+  rot?: number; // #1119: as in DecoRect
+  level?: boolean; // #1163: the shape is turned, the picture in it is not
+  flipH?: boolean;
+  flipV?: boolean;
 }
 
 export interface LayoutInfo {
@@ -138,6 +187,16 @@ export interface LayoutInfo {
   backgroundImage?: string; // layout <p:bg> PICTURE fill as a data: URI (full-bleed brand background)
   backgroundGradient?: string; // layout <p:bg> GRADIENT fill as a CSS linear-gradient
   takeawayBand?: TakeawayBand; // set per slide by takeaway-band.ts (#973), never by the loader
+  hidesMasterShapes?: boolean; // #1135: showMasterSp="0" — the master's shapes, pictures and texts are not drawn here
+  recolored?: MasterData; // #1188: its master read with the colour mapping the layout states, when that is a different one
+  master?: MasterData; // #99: this layout's own master, when that is NOT the template's primary one (slide-masters.ts)
+  sourceGap?: number; // set per slide by source-room.ts: inches between the content area and the drawn source note
+  sourceLeft?: number; // likewise: the left edge of that note under a card, when it is not the left edge of the text
+  arranged?: true; // set per slide (body-arrange-layout): how the text is divided is settled; its changed boxes must not be asked again
+  sectionsOf?: { style: PlaceholderStyle; bodies: number }; // set per slide by body-sections.ts: the body box(es) its text was divided from
+  rules?: { x: number; y: number; w: number; h: number; color: string }[]; // set per slide: thin lines between the sections of the body
+  subtitleBand?: SubtitleBand; // set per slide by subtitle-band.ts (#1110), never by the loader
+  slidePanels?: DecoRect[]; // set per slide by panel-fit.ts, never by the loader: panels drawn behind everything on the slide
 }
 
 export interface MasterStyle {
@@ -153,14 +212,11 @@ export interface MasterStyle {
   // same as lvl1/master-font-inherit). undefined entry ⇒ the master doesn't style that level.
   levelFontSizes?: (number | undefined)[];
   levelSpacing?: LevelSpacing[]; // #954
+  levelMarks?: LevelMark[];
 }
 
-export interface TemplateData {
-  layouts: LayoutInfo[];
-  zip: JSZip; // retained for PPTX assembly
-  presentationXml: string;
-  presentationRels: string;
-  contentTypes: string;
+/** What a slide master and its theme give the pages on it. */
+export interface MasterData {
   masterTitleStyle: MasterStyle;
   masterBodyStyle: MasterStyle;
   masterBgColor: string; // hex without #, from theme bg1/lt1
@@ -172,6 +228,17 @@ export interface TemplateData {
   masterImages: ImageDeco[]; // the master's own <p:pic> logos/graphics (base layer, data URIs)
   themeColors: Record<string, string>; // scheme token → hex (bg1/bg2/tx1/tx2/accent1-6…), clrMap-resolved
   themeFonts: ThemeFonts; // theme fontScheme major/minor typefaces — resolves +mj-lt/+mn-lt references
+}
+
+/** The master fields are the PRIMARY master's; a layout of another master carries its own (LayoutInfo.master, #99). */
+export interface TemplateData extends MasterData {
+  layouts: LayoutInfo[];
+  zip: JSZip; // retained for PPTX assembly
+  presentationXml: string;
+  /** The slide size in inches, only when it is not the canonical 13.333×7.5 (4:3, A4, …), so that preview, HTML, PDF and PNG take the PPTX's shape (#1087). */
+  slideSize?: { w: number; h: number };
+  presentationRels: string;
+  contentTypes: string;
   styleDensity?: StyleDensity; // #596: the preset's density/targets from docProps/custom.xml (style-meta.ts); absent = no targets
 }
 
@@ -259,7 +326,7 @@ function buildThemeColors(themeXml: string, masterXml: string): Record<string, s
     const hex = m[2].match(/lastClr="([A-Fa-f0-9]{6})"/)?.[1] ?? m[2].match(/srgbClr val="([A-Fa-f0-9]{6})"/)?.[1];
     if (hex) colors[m[1]] = hex.toUpperCase();
   }
-  const clrMap = masterXml.match(/<p:clrMap\b[^>]*\/>/)?.[0] ?? "";
+  const clrMap = masterXml.match(/<(?:p:clrMap|a:overrideClrMapping)\b[^>]*\/>/)?.[0] ?? "";
   for (const alias of ["bg1", "tx1", "bg2", "tx2"]) {
     const slot = clrMap.match(new RegExp(`\\b${alias}="(\\w+)"`))?.[1];
     if (slot && colors[slot]) colors[alias] = colors[slot];
@@ -288,11 +355,15 @@ function extractTextColor(sp: string, theme: Record<string, string>): string | u
   const { run, lvl1DefRPr } = level1TextSources(sp);
   const scoped = resolveColor(parseColorRef(run), { theme }) ?? resolveColor(parseColorRef(lvl1DefRPr), { theme });
   if (scoped) return scoped;
-  const srgb = sp.match(/srgbClr val="([A-Fa-f0-9]{6})"/)?.[1];
-  if (srgb) return srgb;
+  // Never the shape's own fill / outline — nor the unused a14:hiddenFill (white) that PowerPoint leaves in <p:spPr>
+  // when it converts an old .ppt (#1086).
   const spPrBlk = propBlock(sp, "p:spPr"); // attribute-tolerant (#225)
-  const txScope = spPrBlk ? sp.replace(spPrBlk, "") : sp; // exclude the shape fill/outline
-  return resolveColor(parseColorRef(txScope), { theme });
+  // Nor <p:style>, whose colours are the shape's own but for <a:fontRef>, the colour of a text that states none (#1153).
+  const style = sp.match(/<p:style>[\s\S]*?<\/p:style>/)?.[0] ?? "";
+  const txScope = withoutMarkColor((spPrBlk ? sp.replace(spPrBlk, "") : sp).replace(style, ""));
+  const srgb = txScope.match(/srgbClr val="([A-Fa-f0-9]{6})"/)?.[1];
+  if (srgb) return srgb;
+  return resolveColor(parseColorRef(txScope), { theme }) ?? resolveColor(parseColorRef(style.match(/<a:fontRef\b[\s\S]*?<\/a:fontRef>/)?.[0] ?? ""), { theme });
 }
 
 /**
@@ -333,32 +404,49 @@ function parseLevelFontSizes(xml: string): (number | undefined)[] {
 function parseMasterStyle(xml: string | undefined, fallback: MasterStyle, theme: Record<string, string>): MasterStyle {
   if (!xml) return fallback;
   const szMatch = xml.match(/defRPr[^>]*sz="(\d+)"/);
-  const boldMatch = xml.match(/defRPr[^>]*b="1"/);
-  const srgb = xml.match(/srgbClr val="([A-Fa-f0-9]{6})"/)?.[1];
-  const schemeToken = srgb ? undefined : xml.match(/schemeClr val="(\w+)"/)?.[1];
-  const fontColor = srgb ?? (schemeToken ? theme[schemeToken] : undefined) ?? fallback.fontColor;
+  const text = withoutMarkColor(xml);
+  const srgb = text.match(/srgbClr val="([A-Fa-f0-9]{6})"/)?.[1];
+  const fontColor = level1TextColor(xml, theme) ?? srgb ?? resolveColor(parseColorRef(text), { theme }) ?? fallback.fontColor;
   const fontMatch = xml.match(/<a:latin typeface="([^"]+)"/);
   const eaFontName = resolvedEaTypeface(xml.match(/<a:ea typeface="([^"]+)"/));
   const alignMatch = xml.match(/algn="(\w+)"/);
-  // Bullet glyph from the level-1 paragraph style (buChar), or "" when buNone.
   const lvl1 = xml.match(/<a:lvl1pPr\b[\s\S]*?<\/a:lvl1pPr>/)?.[0] ?? xml;
-  const buChar = lvl1.match(/<a:buChar[^>]*char="([^"]+)"/)?.[1];
+  const levelMarks = parseLevelMarks(xml, theme);
   return {
     fontSize: szMatch ? parseInt(szMatch[1]) / 100 : fallback.fontSize,
     fontColor,
     fontName: fontMatch ? fontMatch[1] : fallback.fontName,
     eaFontName: eaFontName ?? fallback.eaFontName,
-    bold: boldMatch ? true : fallback.bold,
+    bold: /<a:defRPr\b[^>]*\bb="1"/.test(lvl1), // #1091: no b = regular weight, never the fallback
     align: alignMatch ? alignMatch[1] : fallback.align,
-    bulletChar: buChar ?? (/<a:buNone\/>/.test(lvl1) ? "" : fallback.bulletChar),
+    bulletChar: markGlyph(levelMarks[0]),
     levelFontSizes: parseLevelFontSizes(xml),
     levelSpacing: parseLevelSpacing(xml),
+    levelMarks,
+  };
+}
+
+/** The master's body style as a placeholder gets it: the list style of the master placeholder it inherits from sits
+ *  between the master's bodyStyle and the layout's own. Many templates state their levels only there. */
+function throughMasterBox(master: MasterStyle, lstStyle: string | undefined, theme: Record<string, string>): MasterStyle {
+  if (!lstStyle) return master;
+  const { lvl1DefRPr } = level1TextSources(lstStyle);
+  const sizes = parseLevelFontSizes(lstStyle);
+  const sz = lvl1DefRPr.match(/\bsz="(\d+)"/)?.[1];
+  return {
+    ...master,
+    fontSize: sz ? parseInt(sz) / 100 : master.fontSize,
+    fontName: lvl1DefRPr.match(/<a:latin typeface="([^"]+)"/)?.[1] ?? master.fontName,
+    eaFontName: resolvedEaTypeface(lvl1DefRPr.match(/<a:ea typeface="([^"]+)"/)) ?? master.eaFontName,
+    levelFontSizes: sizes.map((s, i) => s ?? master.levelFontSizes?.[i]),
+    levelSpacing: parseLevelSpacing(lstStyle, master.levelSpacing),
+    levelMarks: parseLevelMarks(lstStyle, theme, master.levelMarks),
   };
 }
 
 // ── Master placeholder style (for inheritance) ──
 
-interface Geom { x: number; y: number; w: number; h: number; fontSize?: number; fontColor?: string; insets?: TextInsets; }
+interface Geom { x: number; y: number; w: number; h: number; fontSize?: number; fontColor?: string; insets?: TextInsets; text: StatedText; lstStyle?: string }
 
 /** The master's geometry + font per placeholder TYPE. A layout placeholder that omits its own xfrm
  *  inherits position/size (and, when it also omits its own font, the size/color) from the master
@@ -380,16 +468,16 @@ function extractMasterPlaceholderGeometry(masterXml: string, theme: Record<strin
       fontSize: sz ? parseInt(sz) / 100 : undefined,
       fontColor: extractTextColor(sp, theme),
       insets: textInsets(sp),
+      text: statedText(sp),
+      lstStyle: sp.match(/<a:lstStyle>[\s\S]*?<\/a:lstStyle>/)?.[0],
     };
   }
   return out;
 }
 
-/** #966: the insets a layout placeholder of this type inherits. A title takes the master's title; anything that is not
- *  chrome (subtitle, picture, object) the master's body, as PowerPoint does. */
-function masterInsets(phType: string, masterGeom: Record<string, Geom>): TextInsets | undefined {
-  const parent = phType === "ctrTitle" ? "title" : ["title", "dt", "ftr", "sldNum"].includes(phType) ? phType : "body";
-  return (masterGeom[phType] ?? masterGeom[parent])?.insets;
+/** The master placeholder whose insets (#966) and text properties (#1091) a layout placeholder of this type inherits. */
+function masterParent(phType: string, masterGeom: Record<string, Geom>): Geom | undefined {
+  return masterGeom[phType] ?? masterGeom[masterParentType(phType)];
 }
 
 // ── Extract style from shape XML, merging with master defaults ──
@@ -398,7 +486,9 @@ function extractStyle(sp: string, masterTitle: MasterStyle, masterBody: MasterSt
   // Determine if this is a title-type placeholder
   const phType = sp.match(/<p:ph[^>]*type="(\w+)"/)?.[1] || "body";
   const isTitle = phType === "ctrTitle" || phType === "title";
-  const master = isTitle ? masterTitle : masterBody;
+  const isPh = sp.includes("<p:ph");
+  const parent = isPh ? masterParent(phType, masterGeom) : undefined;
+  const master = throughMasterBox(isTitle ? masterTitle : masterBody, parent?.lstStyle, theme);
 
   // Position and size from xfrm; when absent, INHERIT the master placeholder's box (by type).
   const offMatch = sp.match(/<a:off x="(-?\d+)" y="(-?\d+)"/);
@@ -409,32 +499,29 @@ function extractStyle(sp: string, masterTitle: MasterStyle, masterBody: MasterSt
   // default authored BEFORE lvl1 can't be grabbed; then fall back to the shape's first defRPr/rPr
   // (catches a size held outside a lvl1 block), then the master. The scoped-first order is the fix;
   // the broad fallback preserves values the old code found.
-  const { run, lvl1DefRPr, lvl1 } = level1TextSources(sp);
+  const { run, lvl1DefRPr } = level1TextSources(sp);
   const szMatch = run.match(/\bsz="(\d+)"/) || lvl1DefRPr.match(/\bsz="(\d+)"/) || sp.match(/<a:defRPr[^>]*\bsz="(\d+)"/) || sp.match(/<a:rPr[^>]*\bsz="(\d+)"/);
-  const boldMatch = run.match(/\bb="1"/) || lvl1DefRPr.match(/\bb="1"/) || sp.match(/<a:defRPr[^>]*\bb="1"/) || sp.match(/<a:rPr[^>]*\bb="1"/);
+  // #1091: a placeholder's bold / alignment = its own list style (b="0" beats a bold master),
+  // else its master placeholder's, else the master style.
+  const own = statedText(sp);
+  const runBold = !isPh && (/\bb="1"/.test(run) || /<a:rPr[^>]*\bb="1"/.test(sp));
   const textColor = extractTextColor(sp, theme);
   const fontMatch = run.match(/<a:latin typeface="([^"]+)"/) || lvl1DefRPr.match(/<a:latin typeface="([^"]+)"/) || sp.match(/<a:latin typeface="([^"]+)"/);
   const eaFontName =
     resolvedEaTypeface(run.match(/<a:ea typeface="([^"]+)"/)) ??
     resolvedEaTypeface(lvl1DefRPr.match(/<a:ea typeface="([^"]+)"/)) ??
     resolvedEaTypeface(sp.match(/<a:ea typeface="([^"]+)"/));
-  // Alignment for level-1 text: a paragraph's own <a:pPr>, else the lstStyle's <a:lvl1pPr>, else
-  // <a:defPPr>. Deliberately NOT lvl2-9 (deeper list levels) — templates may author lvl2-9 BEFORE
-  // lvl1, so a naive "first pPr-like" match grabbed a lvl2 center align for a left subtitle. The old
-  // /<a:(?:def)?PPr/ matched nothing at all → alignment was ALWAYS inherited from the master.
-  const alignMatch =
-    sp.match(/<a:pPr\b[^>]*algn="(\w+)"/) ||
-    sp.match(/<a:lvl1pPr\b[^>]*algn="(\w+)"/) ||
-    sp.match(/<a:defPPr\b[^>]*algn="(\w+)"/);
+  // Alignment for level-1 text: a paragraph's own <a:pPr>, else the list style's (statedText). Deliberately NOT
+  // lvl2-9 — templates may author them BEFORE lvl1, so a naive "first pPr-like" match grabbed a lvl2 center align.
+  const align = sp.match(/<a:pPr\b[^>]*algn="(\w+)"/)?.[1] ?? own.align ?? parent?.text.align ?? master.align;
 
-  // Bullet: the level-1 buChar/buNone wins, else inherit the master's body bullet (title placeholders
-  // never bullet). "" = no bullet. Scoped to lvl1 (fall back to the whole shape when there's no lstStyle).
-  const buScope = lvl1 || sp;
-  const shapeBuChar = buScope.match(/<a:buChar[^>]*char="([^"]+)"/)?.[1];
-  const bulletChar = shapeBuChar ?? (/<a:buNone\s*\/>/.test(buScope) ? "" : isTitle ? "" : master.bulletChar);
+  // Bullets: each level's own, through master and layout (title placeholders never bullet). The sample text's own <a:pPr>
+  // is not read: it stays on the layout, and a slide's text never gets it.
+  const levelMarks = isTitle ? undefined : parseLevelMarks(sp, theme, master.levelMarks);
+  const bulletChar = markGlyph(levelMarks?.[0]);
 
   // Own xfrm → composed through `xf` (identity for a top-level shape; a group's composed child→slide
-  // transform when this shape sits inside a `<p:grpSp>` — see walkStaticTexts). Inherited master
+  // transform when this shape sits inside a `<p:grpSp>` — see shape-walk.ts). Inherited master
   // geometry is already slide-space (masters don't nest in groups), so it bypasses `xf`.
   const geom = offMatch && extMatch
     ? transformRect(xf, +offMatch[1], +offMatch[2], +extMatch[1], +extMatch[2])
@@ -455,15 +542,16 @@ function extractStyle(sp: string, masterTitle: MasterStyle, masterBody: MasterSt
     w: geom.w,
     h: geom.h,
     fontSize,
-    fontColor: textColor ?? inh?.fontColor ?? master.fontColor,
+    fontColor: textColor ?? (inh ?? parent)?.fontColor ?? master.fontColor,
     fontName: fontMatch ? fontMatch[1] : master.fontName,
     eaFontName: eaFontName ?? master.eaFontName,
-    bold: boldMatch ? true : master.bold,
-    align: alignMatch ? alignMatch[1] : master.align,
+    bold: runBold || (own.bold ?? parent?.text.bold ?? master.bold),
+    align,
     bulletChar,
     levelFontSizes,
     levelSpacing: parseLevelSpacing(sp, master.levelSpacing),
-    insets: textInsets(sp, sp.includes("<p:ph") ? masterInsets(phType, masterGeom) : undefined),
+    levelMarks,
+    insets: textInsets(sp, parent?.insets),
   };
 }
 
@@ -475,192 +563,169 @@ function solidFillColor(fragment: string, theme: Record<string, string>): string
   return solid ? resolveColor(parseColorRef(solid), { theme }) : undefined;
 }
 
+/** The part of <p:spPr> that says how the inside is filled: neither the outline nor the shadow. */
+const fillRegionOf = (spPr: string): string => spPr.split(/<a:(?:ln|effectLst)\b/)[0];
+
 /** The shape's OWN fill color — scoped to the fill region BEFORE <a:ln>, so a noFill shape's LINE
  *  color (or a text run's color) is never mistaken for the fill. undefined = noFill / no fill. */
 function shapeFillColor(spPr: string, theme: Record<string, string>): string | undefined {
-  const fillRegion = spPr.split(/<a:ln\b/)[0];
+  const fillRegion = fillRegionOf(spPr);
   if (/<a:noFill\s*\/>/.test(fillRegion)) return undefined;
   return solidFillColor(fillRegion, theme);
 }
 
-/** The shape's outline color (inside <a:ln>), or undefined for noFill / no line. */
-function shapeLineColor(spPr: string, theme: Record<string, string>): string | undefined {
+/** The shape's outline (inside <a:ln>), or undefined for noFill / no line. A gradient one is drawn in its first colour. */
+function shapeLine(spPr: string, theme: Record<string, string>): { color: string; alpha?: number } | undefined {
   const ln = spPr.match(/<a:ln\b[^>]*>[\s\S]*?<\/a:ln>/)?.[0];
   if (!ln) return undefined;
-  return solidFillColor(ln, theme);
+  const color = solidFillColor(ln, theme) ?? gradFillCss(ln, theme)?.first;
+  const alpha = fillAlpha(ln);
+  return color ? { color, ...(alpha < 1 ? { alpha } : {}) } : undefined;
 }
 
-/** Corner radius (inches) for the preview: ellipse → half the min side; roundRect → its adj value (#1028). */
-function cornerRadius(spPr: string, w: number, h: number): number | undefined {
+/** The outline of a shape or picture that is not a plain rectangle, and its shadow (#1163). */
+function decoShape(spPr: string, ext: { cx: number; cy: number }, r: { w: number; h: number; rot: number }, theme: Record<string, string>): DecoShape {
   const prst = spPr.match(/<a:prstGeom prst="(\w+)"/)?.[1];
-  if (prst === "roundRect") return roundRectRadius(spPr, w, h);
-  return undefined; // ellipse now renders as a true ellipse (prst-driven), not a px radius
-}
-
-/** Convert a shape's <a:custGeom> pathLst into an SVG path (+ its path-space viewBox), so a brand's
- *  freeform decoration renders faithfully instead of collapsing to a rectangle. Handles
- *  moveTo / lnTo / cubic|quadBezTo / arcTo / close. The pen position is tracked numerically so an
- *  arcTo (which is relative to the current point) resolves to an absolute SVG "A …" segment. */
-function parseCustGeom(spPr: string): { path: string; viewBox: string } | undefined {
-  const pathEl = spPr.match(/<a:custGeom>[\s\S]*?<a:path\b([^>]*)>([\s\S]*?)<\/a:path>/);
-  if (!pathEl) return undefined;
-  const w = pathEl[1].match(/\bw="(\d+)"/)?.[1];
-  const h = pathEl[1].match(/\bh="(\d+)"/)?.[1];
-  if (!w || !h || w === "0" || h === "0") return undefined;
-  const pts = (s: string) => [...s.matchAll(/<a:pt x="(-?\d+)" y="(-?\d+)"\s*\/>/g)].map((m) => ({ x: +m[1], y: +m[2] }));
-  let d = "";
-  let cur: { x: number; y: number } | null = null; // pen position (path-space units)
-  for (const cmd of pathEl[2].match(/<a:(moveTo|lnTo|cubicBezTo|quadBezTo|arcTo|close)\b[^>]*(?:\/>|>[\s\S]*?<\/a:\1>)/g) || []) {
-    const type = cmd.match(/<a:(\w+)/)?.[1];
-    const p = pts(cmd);
-    if (type === "moveTo" && p[0]) { d += `M${p[0].x} ${p[0].y} `; cur = p[0]; }
-    else if (type === "lnTo" && p[0]) { d += `L${p[0].x} ${p[0].y} `; cur = p[0]; }
-    else if (type === "cubicBezTo" && p.length >= 3) { d += `C${p[0].x} ${p[0].y} ${p[1].x} ${p[1].y} ${p[2].x} ${p[2].y} `; cur = p[2]; }
-    else if (type === "quadBezTo" && p.length >= 2) { d += `Q${p[0].x} ${p[0].y} ${p[1].x} ${p[1].y} `; cur = p[1]; }
-    else if (type === "arcTo" && cur) {
-      const n = (a: string) => +(cmd.match(new RegExp(`\\b${a}="(-?\\d+)"`))?.[1] ?? 0);
-      const arc = arcToSvg(cur, n("wR"), n("hR"), n("stAng"), n("swAng"));
-      d += arc.seg; cur = arc.end;
-    } else if (type === "close") d += "Z ";
-  }
-  return d.trim() ? { path: d.trim(), viewBox: `0 0 ${w} ${h}` } : undefined;
+  const cust = !prst || prst === "custGeom" ? customPath(spPr, ext) : presetPath(spPr, ext);
+  const corners = cornerRadii(spPr, r.w, r.h);
+  const shadow = outerShadow(spPr, theme, r.rot);
+  return {
+    ...(prst === "roundRect" ? { radius: roundRectRadius(spPr, r.w, r.h) } : {}), // #1028; an ellipse is drawn as one
+    ...(corners ? { corners } : prst && prst !== "rect" && prst !== "roundRect" ? { prst } : {}),
+    ...(cust ? { path: cust.path, pathViewBox: cust.viewBox } : {}),
+    ...(shadow ? { shadow } : {}),
+  };
 }
 
 /** One panel/bar/card (<p:sp>) → a DecoRect, its off/ext mapped through `xf` (identity for a top-level
  *  shape; a group's composed transform for a child). undefined = a placeholder or a bare text box. */
-function spToDeco(sp: string, theme: Record<string, string>, xf: Xf): DecoRect | undefined {
+function spToDeco(sp: string, theme: Record<string, string>, styles: ShapeStyles, xf: Xf): DecoRect | undefined {
   if (sp.includes("<p:ph")) return undefined; // placeholders are rendered separately
-  const spPr = propBlock(sp, "p:spPr") ?? "";
+  const spPr = withThemeStyle(propBlock(sp, "p:spPr") ?? "", sp, styles);
   const offMatch = spPr.match(/<a:off x="(-?\d+)" y="(-?\d+)"/);
   const extMatch = spPr.match(/<a:ext cx="(\d+)" cy="(\d+)"/);
   if (!offMatch || !extMatch) return undefined;
 
   const fill = shapeFillColor(spPr, theme);
-  const border = shapeLineColor(spPr, theme);
+  const line = shapeLine(spPr, theme);
+  const border = line && line.color + (line.alpha === undefined ? "" : Math.round(line.alpha * 255).toString(16).padStart(2, "0").toUpperCase());
+  const own = parseSpin(spPr);
+  if (line && /<a:prstGeom prst="(?:line|straightConnector1)"/.test(spPr)) {
+    const slanted = slantedLine(spPr, placeShape(xf, +offMatch[1], +offMatch[2], +extMatch[1], +extMatch[2], own), line.color);
+    if (slanted) return { ...slanted, ...line };
+  }
   // A gradient-filled panel/bar has no solidFill → scope to the fill region (before <a:ln>) so a
   // gradient LINE isn't mistaken for the fill, and keep the shape instead of dropping it (A3).
-  const grad = fill ? undefined : gradFillCss(spPr.split(/<a:ln\b/)[0], theme);
+  const region = fillRegionOf(spPr);
+  const grad = fill ? undefined : gradFillCss(region, theme);
+  const alpha = fill || grad ? fillAlpha(region) : 1;
+  const lnW = spPr.match(/<a:ln\b[^>]*\bw="(\d+)"/)?.[1];
   if (!fill && !border && !grad) return undefined; // a noFill text box with no outline is not decoration
 
-  const r = transformRect(xf, +offMatch[1], +offMatch[2], +extMatch[1], +extMatch[2]);
-  const prst = spPr.match(/<a:prstGeom prst="(\w+)"/)?.[1];
-  const cust = !prst || prst === "custGeom" ? parseCustGeom(spPr) : undefined;
+  const r = placeShape(xf, +offMatch[1], +offMatch[2], +extMatch[1], +extMatch[2], own);
+  const adj = presetAdj(spPr);
+  const shape = decoShape(spPr, { cx: +extMatch[1], cy: +extMatch[2] }, r, theme);
   return {
     x: r.x, y: r.y, w: r.w, h: r.h,
-    color: fill ?? grad?.first ?? "FFFFFF", // gradient → first stop (SVG shapes); border-only → white
-    radius: cornerRadius(spPr, r.w, r.h),
+    color: fill ?? grad?.first ?? "FFFFFF", // gradient → first stop (SVG shapes)
+    ...(!fill && !grad && !/<a:(?:patt|grp)Fill\b/.test(region) ? { hollow: true } : {}),
+    ...(alpha < 1 ? { alpha } : {}),
     border,
-    ...(prst && prst !== "rect" && prst !== "roundRect" ? { prst } : {}),
-    ...(cust ? { path: cust.path, pathViewBox: cust.viewBox } : {}),
+    ...(border && lnW && lnW !== "12700" ? { borderWidth: emuToInch(lnW) } : {}),
+    ...shape,
+    ...(shape.prst === "triangle" && adj !== undefined && adj !== 50000 ? { apex: Math.max(0, Math.min(1, adj / 100000)) } : {}),
     ...(grad ? { gradient: grad.css } : {}),
-    ...(xf.sx < 0 ? { flipH: true } : {}),
-    ...(xf.sy < 0 ? { flipV: true } : {}),
+    ...spinFields(r),
   };
 }
 
+/** Only what is set, so an upright shape carries no extra field. */
+const spinFields = (s: Spin) => ({ ...(s.flipH ? { flipH: true } : {}), ...(s.flipV ? { flipV: true } : {}), ...(s.rot ? { rot: s.rot } : {}) });
+
 /** One connector line (<p:cxnSp>) → a DecoRect, mapped through `xf`. A horizontal line has cy=0, so
- *  give it a visible thickness from <a:ln w>. Colored by the LINE fill, not a shape fill. */
-function cxnToDeco(cx: string, theme: Record<string, string>, xf: Xf): DecoRect | undefined {
-  const spPr = propBlock(cx, "p:spPr") ?? cx;
+ *  give it a visible thickness from <a:ln w>. Colored by the LINE fill, not a shape fill. #1119: a slanted one is
+ *  drawn from end to end (deco-line.ts); an elbow or curved connector as the straight line between its ends. */
+function cxnToDeco(cx: string, theme: Record<string, string>, styles: ShapeStyles, xf: Xf): DecoRect | undefined {
+  const spPr = withThemeStyle(propBlock(cx, "p:spPr") ?? cx, cx, styles);
   const offMatch = spPr.match(/<a:off x="(-?\d+)" y="(-?\d+)"/);
   const extMatch = spPr.match(/<a:ext cx="(\d+)" cy="(\d+)"/);
-  const color = shapeLineColor(spPr, theme);
-  if (!offMatch || !extMatch || !color) return undefined;
-  const lnW = spPr.match(/<a:ln\b[^>]*\bw="(\d+)"/)?.[1];
-  const thick = lnW ? emuToInch(lnW) : 0.02; // EMU→in (fallback ≈ 1.5px at preview scale)
-  const r = transformRect(xf, +offMatch[1], +offMatch[2], +extMatch[1], +extMatch[2]);
-  return { x: r.x, y: r.y, w: Math.max(r.w, thick), h: Math.max(r.h, thick), color };
+  const line = shapeLine(spPr, theme);
+  if (!offMatch || !extMatch || !line) return undefined;
+  const placed = placeShape(xf, +offMatch[1], +offMatch[2], +extMatch[1], +extMatch[2], parseSpin(spPr));
+  const slanted = slantedLine(spPr, placed, line.color);
+  if (slanted) return { ...slanted, ...line };
+  const thick = lineWidth(spPr);
+  const r = lineBounds(placed); // a horizontal line turned 90° is a vertical one
+  return { x: r.x, y: r.y, w: Math.max(r.w, thick), h: Math.max(r.h, thick), ...line };
 }
 
-/** Walk shapes at one nesting level: recurse into each <p:grpSp> with its composed child→slide
- *  transform (so a group's children land at their real slide positions instead of raw child-space
- *  coords — they used to be matched by the flat <p:sp> regex and mis-placed), then process the
- *  top-level <p:sp>/<p:cxnSp> left after the groups are removed. */
-function walkShapes(xml: string, theme: Record<string, string>, xf: Xf, out: DecoRect[]): void {
-  let rest = xml;
-  for (const grp of topLevelBlocks(xml, "p:grpSp")) {
-    rest = rest.replace(grp, "");
-    const grpSpPr = propBlock(grp, "p:grpSpPr") ?? "";
-    const gx = parseGroupXf(grpSpPr);
-    if (!gx) continue; // no child coordinate system → can't place its children reliably; skip
-    walkShapes(groupChildren(grp, grpSpPr), theme, composeXf(xf, gx), out); // children minus the group's own wrapper+xfrm
-  }
-  for (const sp of rest.match(/<p:sp>[\s\S]*?<\/p:sp>/g) || []) { const d = spToDeco(sp, theme, xf); if (d) out.push(d); }
-  for (const cx of rest.match(/<p:cxnSp>[\s\S]*?<\/p:cxnSp>/g) || []) { const d = cxnToDeco(cx, theme, xf); if (d) out.push(d); }
+/** The filled shapes and lines of a layout or master, from the one at the bottom of the stack up. */
+function extractDecorations(shapes: readonly DrawnShape[], theme: Record<string, string>, styles: ShapeStyles): DecoRect[] {
+  return shapes.flatMap(({ kind, xml, xf, z }) => {
+    const d = kind === "sp" ? spToDeco(xml, theme, styles, xf) : kind === "cxnSp" ? cxnToDeco(xml, theme, styles, xf) : undefined;
+    return d ? [{ ...d, z }] : [];
+  });
 }
 
-function extractDecorations(layoutXml: string, theme: Record<string, string>): DecoRect[] {
-  const decos: DecoRect[] = [];
-  walkShapes(normalizeNs(layoutXml), theme, IDENTITY_XF, decos);
-
-  return decos;
-}
-
-/** Extract `<p:pic>` images (logos/graphics) from a layout/master part as data-URI ImageDecos, so the
+/** Extract `<p:pic>` images (logos/graphics), and shapes filled with a picture (#1163), from a layout/master part as data-URI ImageDecos, so the
  *  preview can paint them (they were dropped before → a template's logo never showed). Resolves each
  *  pic's blip through the part's .rels to the ppt/media/ bytes via the shared `resolveBlipFillSrc`,
  *  which prefers the primary blip but falls back to the `svgBlip` SVG when the primary is a non-web
  *  format (EMF/WMF/wdp) a browser can't paint (A2). `relDir` is the part's dir (e.g. "ppt/slideLayouts")
  *  so a "../media/x" target resolves. Async (reads media bytes). Safe: emits a self-contained data:
  *  URI (no external fetch); raster loads inertly, and svg in an <img> can't run script. */
-async function extractImages(xml: string, relsXml: string, relDir: string, zip: JSZip): Promise<ImageDeco[]> {
+async function extractImages(shapes: readonly DrawnShape[], theme: Record<string, string>, styles: ShapeStyles, relsXml: string, relDir: string, zip: JSZip): Promise<ImageDeco[]> {
   const relMap = buildRelMap(relsXml);
   const out: ImageDeco[] = [];
-  for (const pic of normalizeNs(xml).match(/<p:pic>[\s\S]*?<\/p:pic>/g) || []) {
-    const off = pic.match(/<a:off x="(-?\d+)" y="(-?\d+)"/);
-    const ext = pic.match(/<a:ext cx="(\d+)" cy="(\d+)"/);
+  for (const { kind, xml, xf, z } of shapes) {
+    const own = propBlock(xml, "p:spPr") ?? "";
+    if (kind === "cxnSp" || (kind === "sp" && (xml.includes("<p:ph") || !/<a:blipFill\b/.test(fillRegionOf(own))))) continue;
+    const blip = kind === "pic" ? xml.slice(0, xml.indexOf("<p:spPr")) : fillRegionOf(own);
+    const off = own.match(/<a:off x="(-?\d+)" y="(-?\d+)"/);
+    const ext = own.match(/<a:ext cx="(\d+)" cy="(\d+)"/);
     if (!off || !ext) continue;
-    const src = await resolveBlipFillSrc(pic, relMap, relDir, zip);
+    const src = await resolveBlipFillSrc(blip, relMap, relDir, zip);
     if (!src) continue;
-    out.push({ x: emuToInch(off[1]), y: emuToInch(off[2]), w: emuToInch(ext[1]), h: emuToInch(ext[2]), src });
+    const { x, y, w, h, ...spin } = placeShape(xf, +off[1], +off[2], +ext[1], +ext[2], parseSpin(own));
+    const tile = pictureTile(blip, src, w, h);
+    const crop = tile ? undefined : pictureCrop(blip);
+    const amt = blip.match(/<a:alphaModFix\b[^>]*\bamt="(\d+)"/)?.[1];
+    out.push({
+      x, y, w, h, src, z,
+      ...(crop ? { crop } : {}), ...(tile ? { tile } : {}),
+      ...(amt && amt !== "100000" ? { alpha: Number(amt) / 100000 } : {}),
+      ...decoShape(withThemeStyle(own, xml, styles), { cx: +ext[1], cy: +ext[2] }, { w, h, rot: spin.rot }, theme),
+      ...spinFields(spin),
+      // rotWithShape left out = the picture stays level (LibreOffice reads it so too).
+      ...(kind === "sp" && spin.rot && !/<a:blipFill\b[^>]*\brotWithShape="(?:1|true)"/.test(blip) ? { level: true } : {}),
+    });
   }
   return out;
 }
 
-/** Walk shapes at one nesting level collecting static (non-placeholder) TEXT shapes, recursing into
- *  each `<p:grpSp>` with its composed child→slide transform — the SAME recursion/composeXf rule as
- *  `walkShapes` (#142; R8: one shared composition rule, not duplicated), so a heading inside a scaled
- *  group lands at its real slide geometry instead of its raw child-space coords. `xf` only ever
- *  affects position/size (via extractStyle's `transformRect`); font size is untouched — PowerPoint
- *  itself does not scale a group child's font with the group's box. */
-function walkStaticTexts(
-  xml: string,
-  masterTitle: MasterStyle,
-  masterBody: MasterStyle,
-  theme: Record<string, string>,
-  masterGeom: Record<string, Geom>,
-  xf: Xf,
-  out: StaticText[],
-): void {
-  let rest = xml;
-  for (const grp of topLevelBlocks(xml, "p:grpSp")) {
-    rest = rest.replace(grp, "");
-    const grpSpPr = propBlock(grp, "p:grpSpPr") ?? "";
-    const gx = parseGroupXf(grpSpPr);
-    if (!gx) continue; // no child coordinate system → can't place its children reliably; skip
-    walkStaticTexts(groupChildren(grp, grpSpPr), masterTitle, masterBody, theme, masterGeom, composeXf(xf, gx), out);
-  }
-  for (const sp of rest.match(/<p:sp>[\s\S]*?<\/p:sp>/g) || []) {
-    if (sp.includes("<p:ph")) continue; // placeholders are rendered separately
-    const text = (sp.match(/<a:t>([^<]*)<\/a:t>/g) || []).map((m) => m.replace(/<\/?a:t>/g, "")).join("");
-    if (!text.trim()) continue; // a pure fill shape (no text) is a decoration, not static text
-    const style = extractStyle(sp, masterTitle, masterBody, theme, masterGeom, xf);
-    out.push({ text, style, flow: staticTextFlow(sp, text, style) });
-  }
-}
-
 /** Non-placeholder shapes that carry TEXT (design labels like a cover's "日付 / 部署 / 作成者").
  *  Their box + font resolve through the SAME extractStyle as placeholders (so inherited geometry/
- *  font/color work), and the text is the concatenated runs. */
+ *  font/color work), and the text is the concatenated runs. A group moves and scales the box, never
+ *  the font size: PowerPoint itself does not scale a group child's font with the group's box (#142). */
 function extractStaticTexts(
-  layoutXml: string,
+  shapes: readonly DrawnShape[],
   masterTitle: MasterStyle,
   masterBody: MasterStyle,
   theme: Record<string, string>,
   masterGeom: Record<string, Geom>,
 ): StaticText[] {
   const out: StaticText[] = [];
-  walkStaticTexts(normalizeNs(layoutXml), masterTitle, masterBody, theme, masterGeom, IDENTITY_XF, out);
+  for (const { kind, xml: sp, xf, z } of shapes) {
+    if (kind !== "sp" || sp.includes("<p:ph")) continue; // placeholders are rendered separately
+    const text = (sp.match(/<a:t>([^<]*)<\/a:t>/g) || []).map((m) => m.replace(/<\/?a:t>/g, "")).join("");
+    if (!text.trim()) continue; // a pure fill shape (no text) is a decoration, not static text
+    const style = extractStyle(sp, masterTitle, masterBody, theme, masterGeom, xf);
+    const off = sp.match(/<a:off x="(-?\d+)" y="(-?\d+)"/), ext = sp.match(/<a:ext cx="(\d+)" cy="(\d+)"/);
+    const placed = off && ext ? placeShape(xf, +off[1], +off[2], +ext[1], +ext[2], parseSpin(sp)) : undefined;
+    const box = placed && { x: placed.x, y: placed.y, w: placed.w, h: placed.h }; // #1119: a turned group moves it
+    const rot = placed ? textAngle(sp, placed) : 0;
+    out.push({ text, z, style: { ...style, ...box }, flow: staticTextFlow(sp, text, { ...style, ...box }), ...(rot ? { rot } : {}) });
+  }
   return out;
 }
 
@@ -700,7 +765,8 @@ function extractPlaceholders(
       ? (descrMatch[1].slice(BUILTIN_ROLE_DESCR_PREFIX.length) as PlaceholderRole)
       : undefined;
 
-    placeholders.push({ idx, type, name, shapeXml: sp, style, ...(builtinRole ? { builtinRole } : {}) });
+    const anchor = statedText(sp).anchor ?? masterParent(type || "body", masterGeom)?.text.anchor;
+    placeholders.push({ idx, type, name, shapeXml: sp, style, ...(builtinRole ? { builtinRole } : {}), ...(anchor && anchor !== "t" ? { anchor } : {}) });
   }
 
   // GUARDRAIL — a defective template may reuse a placeholder idx within one layout (OOXML requires
@@ -712,6 +778,68 @@ function extractPlaceholders(
   return placeholders.filter((p) => (seen.has(p.idx) ? false : (seen.add(p.idx), true)));
 }
 
+// ── Load one master ──
+
+/** A master as the layouts on it are read: what pages take from it, plus what placeholders inherit. */
+interface LoadedMaster {
+  data: MasterData;
+  geom: Record<string, Geom>; // inherited geometry + font
+  shapeStyles: ShapeStyles; // #1153
+  bodyStyleXml: string;
+}
+
+/** `colorMap`: the layout's <a:overrideClrMapping> to read the master with, in place of its own <p:clrMap> (#1188). */
+async function loadMaster(zip: JSZip, part: MasterPart, ownTemplate: boolean, colorMap?: string): Promise<LoadedMaster> {
+  const defaultStyle: MasterStyle = {
+    fontSize: 14, fontColor: "1E293B", fontName: "Calibri", bold: false, align: "l", bulletChar: "",
+  };
+  const masterXml = await readEntryString(zip, masterPath(part.no), ZIP_LIMITS.xmlEntry);
+  // Theme colors first — master + placeholder text may color via `schemeClr` (a theme reference),
+  // which we resolve to hex so a theme-colored title isn't lost to the white master fallback.
+  const themeXml = await readEntryString(zip, part.themePath, ZIP_LIMITS.xmlEntry);
+  const themeColors = buildThemeColors(themeXml, colorMap ?? masterXml);
+  const themeFonts = extractThemeFonts(themeXml);
+  const shapeStyles = themeShapeStyles(themeXml);
+  const titleStyleXml = masterXml.match(/<p:titleStyle>[\s\S]*?<\/p:titleStyle>/)?.[0];
+  const bodyStyleXml = masterXml.match(/<p:bodyStyle>[\s\S]*?<\/p:bodyStyle>/)?.[0];
+  const masterTitleStyle = parseMasterStyle(titleStyleXml, {
+    ...defaultStyle, fontSize: 44, fontName: "Georgia", fontColor: "FFFFFF", eaFontName: themeFonts.majorEa,
+  }, themeColors);
+  const masterBodyStyle = parseMasterStyle(bodyStyleXml, { ...defaultStyle, eaFontName: themeFonts.minorEa }, themeColors);
+  if (!ownTemplate && masterBodyStyle.levelSpacing) masterBodyStyle.levelSpacing = withoutLineSpacing(masterBodyStyle.levelSpacing);
+  const geom = extractMasterPlaceholderGeometry(masterXml, themeColors);
+
+  // ── Master background color ──
+  // The master's OWN <p:bg> is authoritative (it resolves through the clrMap). A template can INVERT
+  // the theme — CX Sample maps bg1→lt1=dark-navy while its real master bg is bg2→lt2=white — so
+  // guessing from themeColors.bg1 paints inheriting content slides dark even though the master and the
+  // exported PPTX are white. Read the real <p:bg> first; fall back to the theme's light slot only when
+  // the master declares no background. (Layouts with their OWN <p:bg> already override this per-layout.)
+  const masterBgColor = extractBackground(masterXml, themeColors) ?? themeColors.bg1 ?? themeColors.lt1 ?? "FFFFFF";
+  // The master's OWN non-placeholder shapes (logos, header/footer bars) — the same extractor as the
+  // layouts, run on the master. Shown as a base layer under every layout (previously never read).
+  const shapes = drawnShapes(withoutHidden(normalizeNs(masterXml)));
+  const masterDecorations = extractDecorations(shapes, themeColors, shapeStyles);
+  const masterStaticTexts = extractStaticTexts(shapes, masterTitleStyle, masterBodyStyle, themeColors, geom);
+  const masterRelsXml = (await zip.file(masterRelsPath(part.no))?.async("string")) ?? "";
+  const masterRelMap = buildRelMap(masterRelsXml);
+  const masterImages = await extractImages(shapes, themeColors, shapeStyles, masterRelsXml, "ppt/slideMasters", zip);
+  // The master's OWN <p:bg> picture/gradient — shown as the base background under any layout that
+  // doesn't declare its own (A1). Preview/HTML-only, same as masterBgColor.
+  const masterBackgroundImage = await backgroundImageSrc(masterXml, masterRelMap, "ppt/slideMasters", zip);
+  const masterBackgroundGradient = masterBackgroundImage ? undefined : backgroundGradientCss(masterXml, themeColors);
+
+  return {
+    data: {
+      masterTitleStyle, masterBodyStyle, masterBgColor, masterDecorations, masterStaticTexts, masterImages,
+      masterBackgroundImage, masterBackgroundGradient, themeColors, themeFonts,
+    },
+    geom,
+    shapeStyles,
+    bodyStyleXml: bodyStyleXml ?? "",
+  };
+}
+
 // ── Load template ──
 
 export async function loadTemplate(
@@ -721,27 +849,35 @@ export async function loadTemplate(
   // Template" or the nested template.pptx in a .scft). See [[zip-safe]].
   const zip = await loadZipSafe(pptxBuffer, { maxInputBytes: ZIP_LIMITS.templatePptx });
 
-  // ── Extract master styles ──
-  const defaultStyle: MasterStyle = {
-    fontSize: 14, fontColor: "1E293B", fontName: "Calibri", bold: false, align: "l", bulletChar: "",
-  };
-  const masterXml = await readEntryString(zip, "ppt/slideMasters/slideMaster1.xml", ZIP_LIMITS.xmlEntry);
-  // Theme colors first — master + placeholder text may color via `schemeClr` (a theme reference),
-  // which we resolve to hex so a theme-colored title isn't lost to the white master fallback.
-  const themeXml = await readEntryString(zip, "ppt/theme/theme1.xml", ZIP_LIMITS.xmlEntry);
-  const themeColors = buildThemeColors(themeXml, masterXml);
-  const themeFonts = extractThemeFonts(themeXml);
-  const titleStyleXml = masterXml.match(/<p:titleStyle>[\s\S]*?<\/p:titleStyle>/)?.[0];
-  const bodyStyleXml = masterXml.match(/<p:bodyStyle>[\s\S]*?<\/p:bodyStyle>/)?.[0];
-  const masterTitleStyle = parseMasterStyle(titleStyleXml, {
-    ...defaultStyle, fontSize: 44, fontName: "Georgia", bold: true, fontColor: "FFFFFF", eaFontName: themeFonts.majorEa,
-  }, themeColors);
-  const masterBodyStyle = parseMasterStyle(bodyStyleXml, { ...defaultStyle, eaFontName: themeFonts.minorEa }, themeColors);
   // #977: <a:lnSpc> is honoured only on a template SlideCraft wrote (dc:creator, which PowerPoint keeps on save).
   const coreXml = zip.file("docProps/core.xml") ? await readEntryString(zip, "docProps/core.xml", ZIP_LIMITS.xmlEntry) : "";
   const ownTemplate = /<dc:creator>SlideCraft<\/dc:creator>/.test(coreXml);
-  if (!ownTemplate && masterBodyStyle.levelSpacing) masterBodyStyle.levelSpacing = withoutLineSpacing(masterBodyStyle.levelSpacing);
-  const masterGeom = extractMasterPlaceholderGeometry(masterXml, themeColors); // inherited geometry + font
+
+  // ── Masters (#99): the primary now, the others when a layout names them ──
+  const parts = await listMasters(zip);
+  const primary = await loadMaster(zip, parts[0], ownTemplate);
+  const loaded = new Map([[parts[0].no, primary]]);
+  const masterOf = async (relsXml: string): Promise<LoadedMaster> => {
+    const part = parts.find((p) => p.no === masterNoOf(relsXml));
+    if (!part) return primary;
+    const m = loaded.get(part.no) ?? await loadMaster(zip, part, ownTemplate);
+    loaded.set(part.no, m);
+    return m;
+  };
+  /** #1188: the layout's master in the layout's own colour mapping, or undefined when that maps as the master does. */
+  const recolored = new Map<string, LoadedMaster | undefined>();
+  const inOwnColors = async (master: LoadedMaster, relsXml: string, xml: string): Promise<LoadedMaster | undefined> => {
+    const map = xml.match(/<a:overrideClrMapping\b[^>]*\/>/)?.[0];
+    if (!map) return undefined;
+    const part = parts.find((p) => p.no === masterNoOf(relsXml)) ?? parts[0];
+    const key = `${part.no} ${map}`;
+    if (!recolored.has(key)) {
+      const m = await loadMaster(zip, part, ownTemplate, map);
+      const same = ["bg1", "tx1", "bg2", "tx2"].every((k) => m.data.themeColors[k] === master.data.themeColors[k]);
+      recolored.set(key, same ? undefined : m);
+    }
+    return recolored.get(key);
+  };
 
   // ── Extract layouts ──
   const layouts: LayoutInfo[] = [];
@@ -760,26 +896,41 @@ export async function loadTemplate(
     const file = zip.file(`ppt/slideLayouts/slideLayout${i}.xml`);
     if (!file) continue;
 
-    const xml = await readCappedString(file, ZIP_LIMITS.xmlEntry);
+    const raw = await readCappedString(file, ZIP_LIMITS.xmlEntry);
+    const relsXml = (await zip.file(`ppt/slideLayouts/_rels/slideLayout${i}.xml.rels`)?.async("string")) ?? "";
+    const home = await masterOf(relsXml);
+    const own = await inOwnColors(home, relsXml, normalizeNs(raw));
+    const master = own ?? home;
+    const { masterTitleStyle, masterBodyStyle, themeColors } = master.data;
+    const xml = ownTemplate ? repairOwnLayout(raw, master.bodyStyleXml) : raw; // what PowerPoint misreads in templates of 0.6.0 and older
+    if (xml !== raw) zip.file(file.name, xml, { createFolders: false }); // the export copies this zip
     const nameMatch = xml.match(/name="([^"]+)"/);
     const name = nameMatch ? readLayoutName(nameMatch[1]) : `Layout${i}`; // #1047
-    const placeholders = extractPlaceholders(xml, masterTitleStyle, masterBodyStyle, themeColors, masterGeom);
+    const placeholders = extractPlaceholders(xml, masterTitleStyle, masterBodyStyle, themeColors, master.geom);
     if (!ownTemplate) for (const p of placeholders) if (p.style.levelSpacing) p.style.levelSpacing = withoutLineSpacing(p.style.levelSpacing);
-    if (ownTemplate) for (const p of placeholders) if (/<a:bodyPr\b[^>]*\banchor="b"/.test(p.shapeXml)) p.anchorBottom = true;
-    if (ownTemplate) for (const p of placeholders) { const badge = stepBadgeOf(p.name, themeColors); if (badge) p.badge = badge; }
-    const decorations = extractDecorations(xml, themeColors);
-    const staticTexts = extractStaticTexts(xml, masterTitleStyle, masterBodyStyle, themeColors, masterGeom);
+    if (ownTemplate) for (const p of placeholders) {
+      if (/<a:bodyPr\b[^>]*\blIns="0"/.test(p.shapeXml)) p.flush = true;
+      const badge = stepBadgeOf(p.name, themeColors);
+      if (badge) p.badge = badge;
+    }
+    const shapes = drawnShapes(withoutHidden(normalizeNs(xml)));
+    const decorations = extractDecorations(shapes, themeColors, master.shapeStyles);
+    if (ownTemplate) markPanels(decorations, xml);
+    const staticTexts = extractStaticTexts(shapes, masterTitleStyle, masterBodyStyle, themeColors, master.geom);
     const background = extractBackground(xml, themeColors);
-    const relsXml = (await zip.file(`ppt/slideLayouts/_rels/slideLayout${i}.xml.rels`)?.async("string")) ?? "";
     const relMap = buildRelMap(relsXml);
-    const images = await extractImages(xml, relsXml, "ppt/slideLayouts", zip);
+    const images = await extractImages(shapes, themeColors, master.shapeStyles, relsXml, "ppt/slideLayouts", zip);
     // A full-bleed brand background can be a PICTURE or GRADIENT fill in <p:bg>, not just a solid color
     // (A1). Both are preview/HTML-only (the exported PPTX inherits <p:bg> natively from the layout).
     const backgroundImage = await backgroundImageSrc(xml, relMap, "ppt/slideLayouts", zip);
     const backgroundGradient = backgroundImage ? undefined : backgroundGradientCss(xml, themeColors);
 
-    layouts.push({ index: i, name, placeholders, decorations, images, staticTexts, background, backgroundImage, backgroundGradient });
+    layouts.push({ index: i, name, placeholders, decorations, images, staticTexts, background, backgroundImage, backgroundGradient,
+      ...(/<p:sldLayout\b[^>]*\bshowMasterSp="(?:0|false)"/.test(xml) ? { hidesMasterShapes: true } : {}),
+      ...(home !== primary ? { master: home.data } : {}),
+      ...(own ? { recolored: own.data } : {}) });
   }
+  nameApart(layouts); // #99: before anything reads a name
 
   const presentationXml = await readEntryString(zip, "ppt/presentation.xml", ZIP_LIMITS.xmlEntry);
   // F0b (§2 部品0): the real slide size, needed to relativize geometryRole's role thresholds. Stamp it
@@ -827,35 +978,19 @@ export async function loadTemplate(
       const ph = t && l.placeholders.find((p) => p.idx === t.idx);
       if (ph && (placeholderRole(ph) === "body" || placeholderRole(ph) === "other")) ph.resolvedRole = "title";
     }
+    const label = headerLabelOf(l.placeholders.filter(isContentBody)); // the roles are final here
+    if (label) label.headerLabel = true;
   }
   const presentationRels = await readEntryString(zip, "ppt/_rels/presentation.xml.rels", ZIP_LIMITS.xmlEntry);
   const contentTypes = await readEntryString(zip, "[Content_Types].xml", ZIP_LIMITS.xmlEntry);
 
-  // ── Master background color ──
-  // The master's OWN <p:bg> is authoritative (it resolves through the clrMap). A template can INVERT
-  // the theme — CX Sample maps bg1→lt1=dark-navy while its real master bg is bg2→lt2=white — so
-  // guessing from themeColors.bg1 paints inheriting content slides dark even though the master and the
-  // exported PPTX are white. Read the real <p:bg> first; fall back to the theme's light slot only when
-  // the master declares no background. (Layouts with their OWN <p:bg> already override this per-layout.)
-  const masterBgColor = extractBackground(masterXml, themeColors) ?? themeColors.bg1 ?? themeColors.lt1 ?? "FFFFFF";
-  // The master's OWN non-placeholder shapes (logos, header/footer bars) — the same extractor as the
-  // layouts, run on the master. Shown as a base layer under every layout (previously never read).
-  const masterDecorations = extractDecorations(masterXml, themeColors);
-  const masterStaticTexts = extractStaticTexts(masterXml, masterTitleStyle, masterBodyStyle, themeColors, masterGeom);
-  const masterRelsXml = (await zip.file("ppt/slideMasters/_rels/slideMaster1.xml.rels")?.async("string")) ?? "";
-  const masterRelMap = buildRelMap(masterRelsXml);
-  const masterImages = await extractImages(masterXml, masterRelsXml, "ppt/slideMasters", zip);
-  // The master's OWN <p:bg> picture/gradient — shown as the base background under any layout that
-  // doesn't declare its own (A1). Preview/HTML-only, same as masterBgColor.
-  const masterBackgroundImage = await backgroundImageSrc(masterXml, masterRelMap, "ppt/slideMasters", zip);
-  const masterBackgroundGradient = masterBackgroundImage ? undefined : backgroundGradientCss(masterXml, themeColors);
   const styleDensity = await readStyleDensity(zip);
 
   return {
     layouts, zip, presentationXml, presentationRels, contentTypes,
-    masterTitleStyle, masterBodyStyle, masterBgColor, masterDecorations, masterStaticTexts, masterImages,
-    masterBackgroundImage, masterBackgroundGradient, themeColors, themeFonts,
+    ...primary.data,
     ...(styleDensity ? { styleDensity } : {}),
+    ...(nonCanonical ? { slideSize } : {}),
   };
 }
 
@@ -876,7 +1011,7 @@ export const GROUP_MATCH: Record<Exclude<NonNullable<SlideIR["groupKind"]>, Slid
 export { slideRoleRegions, type RolePick } from "./slide-role-regions";
 
 export function autoSelectLayout(
-  slide: SlideIR,
+  written: SlideIR,
   slideIndex: number,
   totalSlides: number,
   catalog?: LayoutCatalog,
@@ -884,8 +1019,15 @@ export function autoSelectLayout(
   // An explicit layout name is honored only if THIS template actually has it.
   // A deck pinned to ANOTHER template's names (e.g. canonical names loaded onto a
   // different master) degrades like "auto" below instead of crashing the renderer.
-  if (slide.layout !== "auto" && layoutPinHonored(catalog, slide.layout)) return slide.layout;
+  if (written.layout !== "auto" && layoutPinHonored(catalog, written.layout)) return written.layout;
+  const slide = withFootNotes(written); // notes under the body go to the source line: they ask for no body box
+  const { regions } = slideRoleRegions(slide, slideIndex, totalSlides);
+  const images = slideFigures(slide).filter((f) => f.kind === "image").length;
+  return pickOnHomeMaster(catalog, { regions, images }, (c) => selectByContent(slide, slideIndex, totalSlides, c)); // #99
+}
 
+/** autoSelectLayout for a slide with no (honored) pin: what its content asks of `catalog`. */
+function selectByContent(slide: SlideIR, slideIndex: number, totalSlides: number, catalog?: LayoutCatalog): string {
   // #593: a `<!-- statement -->` / `<!-- quote -->` slide routes to a layout of that ROLE (Statement.* /
   // マガジン 02_ステートメント, Quote.* / 07_引用 — no unmarked slide role targets these). Only fires on the
   // marker, so unmarked selection is byte-identical. A template without one degrades (never-silent:
@@ -915,9 +1057,16 @@ export function autoSelectLayout(
   // layout (degrades to columns-with-headings via the normal path below).
   if (slide.groupKind && !marker && catalog && catalog.length > 0) {
     const want = GROUP_MATCH[slide.groupKind as keyof typeof GROUP_MATCH];
-    const need = slide.placeholders.filter((p) => /^[1-9]$/.test(p.idx)).length;
-    const cands = catalog.filter((e) => e.groupKind && want.includes(e.groupKind) && (e.groupCount ?? 0) >= need);
+    const need = columnOrdinals(slide).length;
+    const fitting = catalog.filter((e) => e.groupKind && want.includes(e.groupKind) && (e.groupCount ?? 0) >= need);
+    // #1109: cards without a picture do not take a photo page (they would be captions under empty frames) while one body box can hold them.
+    const oneBody = catalog.some((e) => e.role === "content" && e.bodyCount === 1);
+    const cands = fitting.filter((e) => !(oneBody && drawsGroups(slide, []) && e.placeholders.some((p) => p.role === "picture")));
     if (cands.length > 0) return [...cands].sort((a, b) => (a.groupCount! - need) - (b.groupCount! - need))[0].name;
+    // #1109: no layout for them → the items are drawn as shapes in one body box (group-draw).
+    const plain = catalog.filter((e) => !e.groupKind);
+    const one = drawsGroups(slide, plain.filter((e) => e.role === "columns" && (LAYOUT_NAMES as readonly string[]).includes(e.name)).map((e) => e.bodyCount)) ? pickLayout(plain, "content", 1) : undefined;
+    if (one?.bodyCount === 1) return (preferFieldVariant(catalog, one, slide, 1, false) ?? one).name;
   }
 
   // Classify into a semantic role + number of body regions, then resolve a concrete layout. WITH a
@@ -951,7 +1100,8 @@ export function autoSelectLayout(
       catalog[0];
     // #397/#398: a `Takeaway:`/`Source:` row prefers a variant with a slot for it (no row → `picked`).
     const chosen = preferFieldVariant(catalog, picked, slide, regions, hasImage);
-    if (chosen) return chosen.name;
+    // #1074: a figure that would be unreadable beside the text, on columns that cannot be merged → a 1-body layout. #1111: nor with a box too few.
+    if (chosen) return (oneBodyForStack(slide, chosen, catalog) ?? oneBodyForFigures(slide, chosen, catalog) ?? oneBodyForPlacement(slide, chosen, catalog) ?? chosen).name;
   }
   return fallback;
 }

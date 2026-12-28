@@ -75,19 +75,23 @@ describe("#820 受け入れ基準: 締めの箇条書き 2 行が 06_まとめ �
   }
 });
 
-describe("#820 never-silent: 本文が実際に入る枠に収まらなければ body-box-overflow（warn）", () => {
+describe("#820 never-silent: 本文が実際に入る枠に収まらなければ warn", () => {
   it("ルール表に warn で登録されている", () => {
     expect(REVIEW_RULES).toContainEqual({ id: "body-box-overflow", level: "warn" });
   });
 
   for (const file of AFFECTED) {
-    it(`修正前の 06_まとめ（${basename(file)}）では UAT の原稿で warn が出る（1 行の見出し枠に 2 行）`, async () => {
-      const found = await boxOverflows(REPRO, await preFix(file));
+    it(`修正前の 06_まとめ（${basename(file)}）では、1 行の見出し枠に 4 項目入る原稿で warn が出る`, async () => {
+      const before = await preFix(file);
+      // UAT の 2 項目は枠の上下に半行ずつ出るだけで、ほかの文字に掛からない（配布資料は枠の余白の内側に入る）。
+      const slight = diagnoseDeck(parseMd(REPRO), buildCatalog(before), before.layouts).filter((i) => /^body|^text/.test(i.id ?? ""));
+      expect(slight.every((i) => i.id === "text-tight" && i.level === "info")).toBe(true);
+      const found = diagnoseDeck(parseMd(`${REPRO}\n- 社内の説明会を開く\n- 次回の日程を決める`), buildCatalog(before), before.layouts).filter((i) => i.id === "body-overflow"); // このページのただ 1 つの本文
       expect(found.map((i) => [i.slideIndex, i.level])).toEqual([[0, "warn"]]);
       expect(found[0].message).toContain(LAYOUT_NAME);
       expect(found[0].message).toContain("Text Placeholder 2");
-      expect(found[0].message).toMatch(/推定 3 行 > 枠 [12] 行/) /* 2 行＋段落の間隔（#954） */;
-      expect(found[0].levers).toEqual(["condense"]);
+      expect(found[0].message).toMatch(/推定 [56] 行 > 枠 [12] 行/) /* 4 行＋段落の間隔（#954） */;
+      expect(found[0].levers).toEqual(["split", "condense", "visualize"]);
     });
   }
 
@@ -101,7 +105,7 @@ describe("#820 never-silent: 本文が実際に入る枠に収まらなければ
 
   it("テンプレ全体の枠で body-overflow が出たスライドには重ねて出さない", async () => {
     const tpl = await preFix(LEGACY_TECH);
-    const md = `# 次のステップ\n\n${Array.from({ length: 30 }, (_, k) => `- 行動 ${k + 1}`).join("\n")}`;
+    const md = `# 次のステップ\n\n${Array.from({ length: 60 }, (_, k) => `- 行動 ${k + 1}`).join("\n")}`;
     const ids = diagnoseDeck(parseMd(md), buildCatalog(tpl), tpl.layouts).map((i) => i.id);
     expect(ids).toContain("body-overflow");
     expect(ids).not.toContain("body-box-overflow");

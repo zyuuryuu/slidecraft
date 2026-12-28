@@ -52,7 +52,8 @@ async function connectCollab(sharedOnly: boolean): Promise<{ client: Client }> {
 }
 const layoutsOf = async (client: Client) => ((await call(client, "get_template_capabilities")).entries as Array<{ name: string }>).map((e) => e.name);
 
-const bullets = (n: number, chars = 30) => Array.from({ length: n }, (_, i) => `- ${String(i).padStart(2, "0")}${"あ".repeat(chars)}`).join("\n");
+// 2 列に書いた箇条書き（1 列の長い並びは、2 列に組んで収める。body-sections）。
+const bullets = (n: number, chars = 12) => { const list = Array.from({ length: n }, (_, i) => `- ${String(i).padStart(2, "0")}${"あ".repeat(chars)}`).join("\n"); return `<!-- col -->\n${list}\n\n<!-- col -->\n${list}`; };
 
 /** Smallest bullet count overflowing 技術報告's content body (same 1 path as the engine). */
 let overN = 0;
@@ -182,7 +183,7 @@ describe("adjust_template", () => {
     const { client } = await connect();
     await call(client, "new_project", { templateBase64: TECH.toString("base64") });
     await call(client, "augment_template", { structures: ["kpi-4"] });
-    const saved = await call(client, "save_project");
+    const saved = await call(client, "save_project", { includeBase64: true });
     const z = await JSZip.loadAsync(Buffer.from(String(saved.dataBase64), "base64"));
     const inner = await z.file("template.pptx")!.async("uint8array");
     expect((await loadTemplate(inner)).layouts.some((l) => l.name.endsWith("+4KPI"))).toBe(true);

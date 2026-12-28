@@ -5,7 +5,7 @@ Templates are the source of a slide's appearance — its **colors, fonts, and la
 Six [built-in templates](#built-in-templates) are ready to use. To use your company's template or make your own, there are four ways in. There are two intake modes: **faithful import** and **theme-only Re-make**.
 
 1. **Import an existing `.pptx` (faithful)** — reuse your company-standard layouts and placeholders exactly as they are
-2. **Import the theme only (Re-make)** — inherit just the fonts, colors, background, and logo, then rebuild with SlideCraft's own layouts
+2. **Import and tidy the fonts only (Re-make)** — keep the layouts, decoration and colors, and tidy only how the fonts are named
 3. **Repair-import a broken template** — "clean up and import" a `.pptx` whose placeholder roles are broken
 4. **Create a template from scratch** — pick colors and fonts and build from zero (with AI suggestions and live preview)
 
@@ -20,7 +20,7 @@ Template operations live in one window (the template window). Open it with **�
 | Section | Items |
 |---------|-------|
 | **Select** | the registered templates (✓ marks the current one; 🗑 deletes imported ones only) |
-| **Import** | 📥 Import template (.pptx) / 🔁 Keep the design (Re-make) |
+| **Import** | 📥 Import template (.pptx / .potx) / 🔁 Import and tidy the fonts only (Re-make) |
 | **Modify** | 🔤 Adjust template (fonts / sizes / colors)… / 🧩 Augment template… / ⓘ Show the latest intake result |
 | **New** | ＋ Create template… |
 
@@ -35,7 +35,7 @@ These come with the app. Pick one under Select in **📁 File → 🎨 Template�
 | Name in the app | Good for | Look | Layouts |
 |------|------|------|------|
 | **技術報告 スタンダード水色** (Tech Report, the default) | Technical and internal reports | White with one bright blue | 34 |
-| **配布資料 公文書高密度** (Handout) | Handouts and official documents meant to be read | White with one deep green; smaller text to fit more | 31 |
+| **配布資料 公文書高密度** (Handout) | Handouts and official documents meant to be read | White with one deep green; slightly smaller text (14pt) to fit more | 31 |
 | **ビジュアルデッキ マガジン** (Magazine) | Decks led by photos or big statements | Headings on an ink-black vertical band; a full coral cover | 35 |
 | **セールスピッチ Pitch** | Proposals and sales | A wine-red vertical band | 35 |
 | **エグゼクティブ Executive** | Executive briefings and decision requests | Charcoal with one gold accent; body text on rounded cards | 31 |
@@ -66,14 +66,14 @@ When your Markdown is parsed, the engine automatically selects the best layout f
 
 ---
 
-## 1. Importing an existing template (.pptx)
+## 1. Importing an existing template (.pptx / .potx)
 
 When you load a `.pptx` you have on hand (such as a company-standard empty template), its **colors, fonts, and decoration** are applied to your slides.
 
 ### Steps
 
-1. In the template window's Import section, choose **Import template (.pptx)**.
-2. Select the `.pptx` file.
+1. In the template window's Import section, choose **Import template (.pptx / .potx)**.
+2. Select the `.pptx` or `.potx` file.
 3. A health check runs, and if there are no problems it is registered and applied as-is.
 
 The imported template is reflected in the main preview immediately (WYSIWYG). From then on, this template's colors, fonts, and layouts are used in every conversion.
@@ -92,36 +92,17 @@ Images placed on a layout or master (such as a company logo) are rendered as-is 
 
 ---
 
-## 1-b. Importing the theme only (Re-make)
+## 1-b. Importing and tidying the fonts only (Re-make)
 
-Next to "Import template (.pptx)" there is one more intake point: **"🔁 Import the theme only (Re-make)."** This one **extracts only the fonts, colors, background, and logo** from a company template, transplants them onto SlideCraft's own polished layouts, and creates a new template.
+**"🔁 Import and tidy the fonts only (Re-make)"**, next to "Import template (.pptx / .potx)", keeps the company template's **layouts, decoration, backgrounds, pictures and colors as they are**, tidies only how its fonts are named, and adds the result as a new template.
 
-### Which should you choose?
-
-| Aspect | Faithful import (1.) | Theme-only Re-make (1-b.) |
-| --- | --- | --- |
-| **Layouts used** | The company template's layouts and placeholder arrangement, as-is | SlideCraft's own polished layouts |
-| **What is inherited** | Nearly the entire appearance (including custom layouts) | Fonts, colors, background, logo |
-| **When it fits** | You want to faithfully reproduce a company-specific layout | A third-party template's placeholder structure is unusual and breaks under faithful import / "as long as the colors, fonts, and logo are ours, any polished layout is fine" |
-
-Re-make's strength is that it **structurally avoids** the quirks of a third-party master's placeholder structure (such as inconsistent placeholder numbering).
-
-### What Re-make inherits
-
-- **Fonts** (heading / body)
-- **Colors** — background, body color, accent, and so on, mapped in a **contrast-safe** way (never produces an unreadable palette)
-- **Background and design pattern** — beyond dark/light, whether a body slide is "with a header bar" or "flat (heading on white)" is **absorbed to match the source template's design**
-- **Logo** — the source template's logo is re-placed on surfaces such as the cover, section dividers, and closing
-
-::: tip Both are always available
-Re-make does **not replace** faithful import. Both intake points are in the import menu, so you can choose whichever suits each template. Use Re-make for templates that don't pour cleanly, and faithful import when you want to keep a custom layout.
-:::
+Use it when the fonts do not come out as expected with "Import template". Both keep the source's layouts and placeholder positions, so try "Import template" first. The source file is not changed.
 
 ---
 
 ## 1-c. Adjusting fonts, text sizes and colors in one go (Adjust template)
 
-**"🔤 Adjust template (fonts / sizes / colors)…"** in the template window's Modify section makes a **derived template** of the one in use with its fonts, text sizes and colors changed together. A control strip opens under the toolbar: pick the heading / body font (a single shared font when the template uses the same font name for both), where to replace it (**Theme + inline** — the theme plus the same font named directly in layouts, the default — or **Theme only**), and a size factor for title / body / other text (50–150%); the preview follows right away. Sizes are rounded to 0.5pt and kept within 1–400pt, and fonts that are not the theme's (such as Consolas in code frames) stay as they are. **Apply adjustment** adds it to the template list as "original name (adjusted)" — the original template is not changed, and Cancel restores it. Because the sizes change in the template itself, overflow diagnostics and automatic splitting use the new sizes.
+**"🔤 Adjust template (fonts / sizes / colors)…"** in the template window's Modify section makes a **derived template** of the one in use with its fonts, text sizes and colors changed together. A control strip opens under the toolbar: pick the heading / body font (a single shared font when the template uses the same font name for both), where to replace it (**Everywhere** — the theme plus the same font named directly in layouts, the default — or **Base fonts only**, the theme's heading and body fonts), and a size factor for title / body / other text (50–150%); the preview follows right away. Sizes are rounded to 0.5pt and kept within 1–400pt, and fonts that are not the theme's (such as Consolas in code frames) stay as they are. **Apply adjustment** adds it to the template list as "original name (adjusted)" — the original template is not changed, and Cancel restores it. Because the sizes change in the template itself, overflow diagnostics and automatic splitting use the new sizes.
 
 You can change the **accent color** (heading rules, figures, table header rows and so on). Templates with a colorful band or background, such as Sales Pitch, also offer the **band / background color**. Pick one of the suggestions, or choose any color with the picker or as hex (`#1A2B3C`). Lighter and darker shades of the same color used in gradients change with it. The suggestions are only colors that keep this template's text readable. When a color you choose yourself leaves too little contrast between text and background, a warning shows how many frames are affected, and **Make it readable** fixes it while keeping the hue (you can still apply the color as it is). Colors inside images such as logos do not change.
 

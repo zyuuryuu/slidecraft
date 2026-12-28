@@ -11,16 +11,19 @@ import { loadDiagramYaml } from "../engine/diagram-yaml";
 import { dumpDiagramLikeSource } from "../engine/mermaid-to-diagram";
 import { renderDiagramToSvg } from "../engine/svg-writer";
 import type { DiagramFonts } from "../engine/diagram-fonts";
+import type { FigureBox } from "../engine/draw-target";
 import { DiagramSpecSchema, EdgeStyleSchema } from "../engine/schema";
 import { computeLayout, detectCp, cpCoords, SLIDE_W as DIAGRAM_W, SLIDE_H as DIAGRAM_H, type NodePosition } from "../engine/layout-engine";
+import { boxNodesOf, isNested } from "../engine/nested-layout";
 import { overlayBaseTransform, overlaySvgOptions } from "./diagram-overlay-transform";
+import { arrangedSpec } from "../engine/draw-target";
 import SequenceDragOverlay from "./SequenceDragOverlay";
 
 type OverlayProps = {
   diagramYaml: string;
   editable?: boolean;
   onChange?: (yaml: string) => void;
-  region?: { x: number; y: number; w: number; h: number };
+  region?: FigureBox;
   /** #605: the template's diagram typefaces (diagramFontsFor) — the same rule as the PPTX export. */
   fonts?: DiagramFonts;
   /** #874: the colour behind the figure (figureBackdrop) — the same rule as the PPTX export. */
@@ -63,14 +66,15 @@ function FlowDiagramOverlay({ diagramYaml, editable = false, onChange, region, f
   const [edgeDraft, setEdgeDraft] = useState<{ idx: number; srcPort: number } | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
 
+  // The figure as drawn: in the arrangement its box asks for (figure-arrange), like the export.
   const spec = useMemo(() => {
     try {
       const parsed = DiagramSpecSchema.safeParse(loadDiagramYaml(diagramYaml));
-      return parsed.success ? parsed.data : null;
+      return parsed.success ? arrangedSpec(parsed.data, region) : null;
     } catch {
       return null;
     }
-  }, [diagramYaml]);
+  }, [diagramYaml, region]);
 
   // Spec with the live draft applied (preview follows the drag) — node override
   // AND an edge's start-port while it is being dragged.
@@ -116,7 +120,7 @@ function FlowDiagramOverlay({ diagramYaml, editable = false, onChange, region, f
   // A drag handle at the START of each edge leaving the selected node. Dragging it
   // along the node's edge sets that edge's srcPort (move where the arrow attaches).
   const edgeHandles = useMemo(() => {
-    if (!spec || !selected) return [];
+    if (!spec || !selected || isNested(spec)) return []; // a nested diagram chooses the sides itself (#268)
     const selNode = spec.nodes.find((n) => n.id === selected);
     if (!selNode || selNode.shape === "diamond") return []; // diamonds ignore the port offset
     const posMap = new Map(positions.map((p) => [p.nodeId, p]));
@@ -144,6 +148,11 @@ function FlowDiagramOverlay({ diagramYaml, editable = false, onChange, region, f
     return { x: (sx - baseTf.offsetX) / baseTf.scale, y: (sy - baseTf.offsetY) / baseTf.scale };
   }
 
+  /** What the user moves is placed in the arrangement they see: write that down too, or the other nodes would jump. */
+  function keepArrangement(raw: object) {
+    if (region?.arranged) Object.assign(raw, region.arranged);
+  }
+
   function writeOverride(id: string, ov: Override) {
     try {
       const raw = loadDiagramYaml(diagramYaml) as { nodes?: Array<Record<string, unknown>> };
@@ -155,6 +164,7 @@ function FlowDiagramOverlay({ diagramYaml, editable = false, onChange, region, f
         if (ov[k] !== undefined) next[k] = round(ov[k]!);
       });
       node.override = next;
+      keepArrangement(raw);
       onChange?.(dumpDiagramLikeSource(raw, diagramYaml));
     } catch {
       /* ignore malformed YAML */
@@ -182,6 +192,7 @@ function FlowDiagramOverlay({ diagramYaml, editable = false, onChange, region, f
       if (Math.abs(srcPort) < 0.03) delete style.srcPort; // snap-to-centre clears it
       else style.srcPort = Math.round(srcPort * 100) / 100;
       edge.style = style;
+      keepArrangement(raw);
       onChange?.(dumpDiagramLikeSource(raw, diagramYaml));
     } catch {
       /* ignore */
@@ -199,7 +210,8 @@ function FlowDiagramOverlay({ diagramYaml, editable = false, onChange, region, f
   function onPointerDown(e: React.PointerEvent) {
     if (!spec) return;
     const c = toInches(e);
-    const hit = [...computeLayout(spec)]
+    const boxes = new Set(boxNodesOf(spec).map((n) => n.id)); // a frame follows what it holds, it is not dragged itself
+    const hit = computeLayout(spec).filter((p) => boxes.has(p.nodeId))
       .reverse()
       .find((p) => c.x >= p.x && c.x <= p.x + p.w && c.y >= p.y && c.y <= p.y + p.h);
     if (!hit) {
