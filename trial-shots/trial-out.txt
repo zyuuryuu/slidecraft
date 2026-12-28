@@ -1,0 +1,27 @@
+exit 0, 12493 ms
+
+== long
+50 slides: draft -> slides 2804 ms
+   one key in the form: 87 ms
+   one key in the form: 120 ms
+   one key in the form: 143 ms
+   undo: 152 ms
+   memory: 494 MB
+PASS  長い50.scft  ready in 2143 ms, 331370 bytes
+FAIL  長い50.pptx  no dialog in 91102 ms: えるもの: flowchart / network / orgchart / sequence / timeline / quadrant / pie / gantt / journey / xychart / scatter / radar / kpi / nodes: 並び（[ ] か行頭の -）が必要ですが、書かれていません | × | グラフ 2 | 3 | − | 100% | ＋ | C:\Users\runneradmin\Documents\資料 (案)＆提案\長い50.scft
+PASS  長い50.pdf  ready in 9559 ms, 294398 bytes
+PASS  長い50.zip  ready in 8902 ms, 2698153 bytes
+   open the .scft from Explorer: 1524 ms to the window
+200 slides: draft -> slides 8604 ms
+   one key in the form: 198 ms
+   one key in the form: 282 ms
+   one key in the form: 203 ms
+   undo: 308 ms
+   memory: 801 MB
+PASS  長い200.scft  ready in 1142 ms, 441752 bytes
+FAIL  長い200.pptx  no dialog in 91255 ms: るもの: flowchart / network / orgchart / sequence / timeline / quadrant / pie / gantt / journey / xychart / scatter / radar / kpi / nodes: 並び（[ ] か行頭の -）が必要ですが、書かれていません | × | グラフ 2 | 3 | − | 100% | ＋ | C:\Users\runneradmin\Documents\資料 (案)＆提案\長い200.scft
+PASS  長い200.pdf  ready in 4809 ms, 829078 bytes
+PASS  長い200.zip  ready in 30117 ms, 10897383 bytes
+   open the .scft from Explorer: 1862 ms to the window
+   (307 s)
+6/8 passed; trial-shots
