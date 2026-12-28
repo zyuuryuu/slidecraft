@@ -42,6 +42,7 @@ const text = (zip: JSZip, f: string) => zip.file(f)!.async("string");
 // and the pie's % labels take the ink that reads on them; with srgbClr values masked, nothing else moved.
 // #1097 re-pinned slide1-4.xml: the charts' texts are a third larger (9 → 12pt) and their plots leave room for it; the
 // flowchart's labels rise from 11pt to the size their boxes hold, and its straight lines have a side of exactly 0 EMU.
+// slide1-4.xml re-pinned: PptxGenJS's charset / pitchFamily on the typefaces are gone (withoutCharset); nothing else moved.
 const DEFAULT_GOLDEN: Record<string, string> = {
   "[Content_Types].xml": "dfacf6b5137abeab2d9fbb6a8de0f0a1f41f175e38850fa368c76c28d6af571a",
   "ppt/slides/_rels/slide1.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
@@ -65,6 +66,8 @@ const DEFAULT_GOLDEN: Record<string, string> = {
 // #960 re-pinned chart1-3: the same series colours and pie label ink as the shapes; nothing else moved.
 // #1097 re-pinned chart1-3: every text size is the shapes chart's, and <c:chartSpace> gained the default <c:txPr>;
 // chart1 (pie): the label a new slice takes is no longer 18pt black Arial.
+// Re-pinned chart1-3 with pptx-native-office.ts (what Office ignores, office-rules.test.ts): Japanese typefaces beside the
+// Latin ones, no rounded frame, the group's dLbls reduced to its show flags, and the pie labels' number format / separator.
 const NATIVE_CHART_GOLDEN: Record<string, string> = {
   "ppt/charts/chart1.xml": "acb1730bf9f56cea20641fd894f42bd684c9272144914325eb3d0ab2aed7c3c0",
   "ppt/charts/chart2.xml": "a53b8a0a4235909beda034c8a26afe53cf9cbaaeb1d98771248e0aa0eed1ab29",

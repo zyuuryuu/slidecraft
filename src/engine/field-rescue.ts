@@ -28,7 +28,7 @@ import { fieldSlotOf } from "./field-rows";
 import { visualOccupancy, SLIDE_IN } from "./visual-placement";
 import { CAPTION_H, CAPTION_COLOR } from "./image-caption";
 import { slideFigures } from "./slide-figures";
-import { escXml } from "./md-to-ooxml";
+import { BODY_FONT_XML, escXml } from "./md-to-ooxml";
 
 /** Note box height (inches) — one line; fits the 0.25in gap between a report body and its footer band. */
 export const NOTE_H = 0.25;
@@ -174,7 +174,7 @@ export function fieldNoteShapeXml(shapeId: number, note: FieldNote): string {
     + `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>`
     + `<p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr"><a:noAutofit/></a:bodyPr><a:lstStyle/>`
     + `<a:p><a:pPr algn="l"/><a:r><a:rPr lang="ja-JP" sz="${Math.round(note.fontPt * 100)}"${note.bold ? ` b="1"` : ""} dirty="0">`
-    + `<a:solidFill><a:srgbClr val="${note.color}"/></a:solidFill></a:rPr><a:t>${escXml(note.text)}</a:t></a:r></a:p>`
+    + `<a:solidFill><a:srgbClr val="${note.color}"/></a:solidFill>${BODY_FONT_XML}</a:rPr><a:t>${escXml(note.text)}</a:t></a:r></a:p>`
     + `</p:txBody></p:sp>`;
 }
 
