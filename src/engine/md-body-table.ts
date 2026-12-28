@@ -3,17 +3,20 @@
  * and separator (column) parsing paths. Split out of md-slide-parser.ts for R1. Pure logic (R2).
  */
 import type { TableBlock } from "./slide-schema";
-import { isTableRow, parseMarkdownTable } from "./md-table";
+import { isTableRow, parseMarkdownTable, type ParsedTable } from "./md-table";
 import { trimBodyLines } from "./md-separators";
+
+/** A parsed table as the slide keeps it. */
+const tableOf = ({ rows, align }: ParsedTable): Omit<TableBlock, "placeholderIdx"> => ({ rows, header: true, ...(align ? { align } : {}) });
 
 /** Find the first GFM table anywhere in `lines` (a `| … |` row + a `|---|` line), plus WHERE it
  *  starts and how many lines it consumed — so the caller can tell whether anything besides that
  *  table (leading prose, a 2nd table, trailing prose) is left over in `lines`. */
-export function findTableInLines(lines: string[]): { rows: string[][]; start: number; consumed: number } | null {
+export function findTableInLines(lines: string[]): { table: Omit<TableBlock, "placeholderIdx">; start: number; consumed: number } | null {
   for (let i = 0; i + 1 < lines.length; i++) {
     if (isTableRow(lines[i])) {
       const parsed = parseMarkdownTable(lines.slice(i));
-      if (parsed) return { rows: parsed.rows, start: i, consumed: parsed.consumed };
+      if (parsed) return { table: tableOf(parsed), start: i, consumed: parsed.consumed };
     }
   }
   return null;
@@ -35,7 +38,7 @@ export function extractBodyTables(trimmedBody: string[]): { tables: { table: Tab
   for (let i = 0; i < trimmedBody.length; ) {
     const parsed = isTableRow(trimmedBody[i]) ? parseMarkdownTable(trimmedBody.slice(i)) : null;
     if (parsed) {
-      tables.push({ table: { rows: parsed.rows, header: true, placeholderIdx: "1" }, start: i, end: i + parsed.consumed });
+      tables.push({ table: { ...tableOf(parsed), placeholderIdx: "1" }, start: i, end: i + parsed.consumed });
       i += parsed.consumed;
     } else {
       rest.push(trimmedBody[i++]);

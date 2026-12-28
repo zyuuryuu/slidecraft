@@ -10,7 +10,7 @@ import { DiagramSpecSchema, validateDiagramSpec, type DiagramSpec } from "./sche
 import { parseMermaidClassDiagram, parseMermaidSequence, parseMermaidState, parseMermaidER, parseMermaidTimeline, parseMermaidQuadrant, parseMermaidPie, parseMermaidMindmap } from "./mermaid-uml-parser";
 import { parseMermaidGantt } from "./diagram-gantt";
 import { parseMermaidJourney } from "./diagram-journey";
-import { parseMermaidXychart } from "./diagram-xychart";
+import { parseMermaidXychart } from "./xychart-mermaid";
 
 export type DiagramFormat = "yaml" | "json" | "mermaid";
 

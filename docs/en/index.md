@@ -21,7 +21,7 @@ features:
     title: Write in Markdown
     details: Headings, bullet lists, tables, and diagrams — all in Markdown, plus cards, numbered steps, and red circles or boxes to point things out. Leave layout and styling to the template and the engine, so you can focus on the content.
   - icon: 📊
-    title: 12 native diagrams + Mermaid
+    title: 13 native diagrams + Mermaid
     details: Flowcharts, sequence diagrams, Gantt charts, KPIs, and 8 more — output as editable PPTX shapes. class/state/ER/mindmap come through via Mermaid.
   - icon: 🎨
     title: Your company's template, or one of six built in

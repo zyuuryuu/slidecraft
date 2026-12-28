@@ -189,6 +189,35 @@ A standard GFM (GitHub Flavored Markdown) table becomes a **native PPTX table** 
 - It becomes a native table wherever it appears in the body. Two tables go into separate regions ([Two or more visuals on a slide](#two-or-more-visuals-on-a-slide)).
 - Because the table is not rasterized, you can edit its cells directly in the resulting PPTX.
 
+### Column alignment `:-:`
+
+The delimiter row sets each column's alignment: `:--` left, `:-:` center, `--:` right. With plain `---`, a column of numbers is right-aligned and the rest left-aligned.
+
+### Highlighted columns, rows and cells `<!-- highlight: … -->`
+
+One line right below a table makes the recommended option or the total row stand out in a pale color. In PowerPoint it is ordinary table shading and borders.
+
+```markdown
+# Option B is the best overall
+
+| Criterion    | Option A | Option B (recommended) |
+|--------------|:--------:|:----------------------:|
+| Initial cost | 1.2M     | 0.6M                   |
+| Migration    | 6 months | 4 months               |
+<!-- highlight: col=3 -->
+```
+
+| Notation | Effect |
+|---|---|
+| `col=3` | Tints and outlines column 3 |
+| `row=5` | Tints and outlines row 5 (the header is row 1) |
+| `cell=2,3` | Tints only the cell at row 2, column 3. A range is `cell=2,1:2,3`; to point by text, `cell="Yes"` |
+
+- Colors come from the template's theme. Choose `accent1` to `accent6`, as in `<!-- highlight: col=3 accent2 -->` (default `accent1`).
+- You can write several lines. Where they overlap, the later one wins.
+- A line that has no effect, such as one pointing outside the table, is reported by the review as `table-highlight-invalid`.
+- In the form, select a cell and use the "Align" and "Highlight" buttons. Highlights stay on their cells when you add rows or columns.
+
 ### Merged cells `<<` / `^^`
 
 To merge cells, write only `<<` (join the cell on the left) or `^^` (join the cell above) in the cell being absorbed. They become real merged cells in PowerPoint, where "Split Cells" undoes them.
@@ -625,7 +654,7 @@ server:
 Fences not used for figures (`yaml` / `python` / `bash` / `log`, no language specified, and so on) are placed on the slide as-is as a monospace code block. The language name is preserved as a display hint.
 
 ::: warning Mermaid that can't be converted to a figure
-Mermaid's `gitGraph` / `sankey` / `C4` and the like cannot be converted to native figures and **cannot be output to PPTX either**. By default they are rejected at export time, and they never disappear silently. Replace them with a supported figure (the 12 types in [Diagrams](/en/guide/diagrams), or convertible Mermaid). For details, see the [FAQ](/en/guide/faq).
+Mermaid's `gitGraph` / `sankey` / `C4` and the like cannot be converted to native figures and **cannot be output to PPTX either**. By default they are rejected at export time, and they never disappear silently. Replace them with a supported figure (the 13 types in [Diagrams](/en/guide/diagrams), or convertible Mermaid). For details, see the [FAQ](/en/guide/faq).
 :::
 
 ---
@@ -679,7 +708,7 @@ Titles work differently: a title that does not fit is shrunk by up to 30%, and i
 
 ## Related pages
 
-- [Diagrams](/en/guide/diagrams) — 12 native types drawable with `diagram` / `mermaid` fences, plus 4 more via Mermaid
+- [Diagrams](/en/guide/diagrams) — 13 native types drawable with `diagram` / `mermaid` fences, plus 4 more via Mermaid
 - [Templates](/en/guide/templates) — the source of the look (color scheme, fonts, layouts)
 - [AI Setup](/en/guide/ai-setup) — the built-in offline AI for generation and editing
 - [MCP](/en/guide/mcp) — integration from an upstream AI agent

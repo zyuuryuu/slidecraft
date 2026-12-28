@@ -1,0 +1,206 @@
+/**
+ * xychart-data.ts — #1062: what a bar / line / area chart draws, before any position: each bar's span on the value
+ * axis (side by side, stacked, 100 %, waterfall), the stacked areas, the totals, the axis range and the label text.
+ *
+ * The painter (diagram-xychart), the native chart (pptx-native-xychart) and the diagnostics (chart-axis-check) all
+ * read these functions, so the three cannot disagree on an amount (R8). A chart with none of the #1062 settings
+ * gives the spans and the range it always had. Pure logic (R2).
+ */
+import type { XyChart } from "./schema-charts";
+
+export type BarStyle = "clustered" | "stacked" | "percent" | "waterfall";
+export type WaterfallRole = "up" | "down" | "total";
+
+/** One bar piece: series `si`, category `ci`, drawn from `from` to `to` on the value axis. */
+export interface BarSpan {
+  si: number; ci: number;
+  /** Position among the bars side by side in the category, and how many there are. */
+  slot: number; slots: number;
+  from: number; to: number;
+  /** The amount as written (a 100 % bar's span is its share, its value is not). */
+  value: number;
+  role?: WaterfallRole;
+  /** Not one of the highlighted categories / series. */
+  dim?: boolean;
+}
+export interface AreaBand { si: number; lower: number[]; upper: number[] }
+
+/** Lines and areas have no waterfall form, so that style needs a bar series first. */
+export function barStyle(x: XyChart): BarStyle {
+  const s = x.style ?? "clustered";
+  return s === "waterfall" && x.series[0]?.kind !== "bar" ? "clustered" : s;
+}
+
+/** Lines and areas cannot run sideways (PowerPoint has no such chart). */
+export const isHorizontal = (x: XyChart): boolean => !!x.horizontal && x.series.every((s) => s.kind === "bar");
+
+/** The series that are drawn: a waterfall is one run of amounts. */
+export const drawnSeries = (x: XyChart): XyChart["series"] => (barStyle(x) === "waterfall" ? x.series.slice(0, 1) : x.series);
+
+/** Whether series `si` (and category `ci`, for a bar) is out of the highlight. */
+export function isDim(x: XyChart, si: number, ci?: number): boolean {
+  const names = x.highlight;
+  if (!names?.length) return false;
+  const series = x.series.some((s) => s.name && names.includes(s.name));
+  const cats = x.categories.some((c) => names.includes(c));
+  const outOfSeries = series && !names.includes(x.series[si]?.name || "");
+  const outOfCats = cats && ci !== undefined && !names.includes(x.categories[ci]);
+  return outOfSeries || outOfCats;
+}
+
+const sum = (v: readonly number[]) => v.reduce((a, b) => a + b, 0);
+const clean = (v: number) => +v.toPrecision(12); // 0.1 + 0.2 → 0.3
+
+function stackSpans(rows: readonly { si: number; values: readonly number[] }[], percent: boolean): Omit<BarSpan, "slot" | "slots">[] {
+  const n = Math.max(0, ...rows.map((r) => r.values.length));
+  return Array.from({ length: n }, (_, ci) => {
+    const all = sum(rows.map((r) => Math.abs(r.values[ci] ?? 0)));
+    const k = percent ? (all > 0 ? 100 / all : 0) : 1;
+    let up = 0;
+    let down = 0;
+    return rows.filter((r) => ci < r.values.length).map(({ si, values }) => {
+      const value = values[ci];
+      const from = value < 0 ? down : up;
+      const to = clean(from + value * k);
+      if (value < 0) down = to;
+      else up = to;
+      return { si, ci, from, to, value };
+    });
+  }).flat();
+}
+
+function waterfallSpans(x: XyChart): BarSpan[] {
+  let level = 0;
+  return x.series[0].values.map((value, ci) => {
+    const total = !!x.totals?.includes(x.categories[ci]);
+    const from = total ? 0 : level;
+    const to = total ? value : clean(level + value);
+    level = to;
+    return { si: 0, ci, slot: 0, slots: 1, from, to, value, role: total ? "total" : value < 0 ? "down" : "up", dim: isDim(x, 0, ci) };
+  });
+}
+
+/** Every bar, series by series. */
+export function barSpans(x: XyChart): BarSpan[] {
+  const style = barStyle(x);
+  if (style === "waterfall") return waterfallSpans(x);
+  const rows = x.series.flatMap((s, si) => (s.kind === "bar" ? [{ si, values: s.values }] : []));
+  const dim = (si: number, ci: number) => isDim(x, si, ci);
+  if (style === "clustered") {
+    return rows.flatMap(({ si, values }, slot) =>
+      values.map((value, ci) => ({ si, ci, slot, slots: rows.length, from: 0, to: value, value, dim: dim(si, ci) })));
+  }
+  return stackSpans(rows, style === "percent").map((b) => ({ ...b, slot: 0, slots: 1, dim: dim(b.si, b.ci) })).sort((a, b) => a.si - b.si);
+}
+
+/** Every area: from 0, or on top of the area before it when stacked. */
+export function areaBands(x: XyChart): AreaBand[] {
+  const rows = x.series.flatMap((s, si) => (s.kind === "area" ? [{ si, values: s.values }] : []));
+  const style = barStyle(x);
+  if (style === "clustered") return rows.map(({ si, values }) => ({ si, lower: values.map(() => 0), upper: [...values] }));
+  const spans = stackSpans(rows, style === "percent");
+  return rows.map(({ si }) => {
+    const own = spans.filter((b) => b.si === si);
+    return { si, lower: own.map((b) => b.from), upper: own.map((b) => b.to) };
+  });
+}
+
+/** The sum over each stacked bar and where it is written (the end of the pile above 0). Empty when not shown. */
+export function stackTotals(x: XyChart): { ci: number; at: number; value: number }[] {
+  if (!x.labels || barStyle(x) !== "stacked") return [];
+  const spans = barSpans(x);
+  const cats = [...new Set(spans.map((b) => b.ci))].sort((a, b) => a - b);
+  return cats.flatMap((ci) => {
+    const own = spans.filter((b) => b.ci === ci);
+    return own.length > 1 ? [{ ci, at: Math.max(0, ...own.map((b) => b.to)), value: clean(sum(own.map((b) => b.value))) }] : [];
+  });
+}
+
+export function niceCeil(v: number): number {
+  if (v <= 0) return 1;
+  const mag = Math.pow(10, Math.floor(Math.log10(v)));
+  const n = v / mag;
+  const nice = n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10;
+  return nice * mag;
+}
+
+/** Where each value ends on the value axis, series by series (a stacked piece ends on top of the ones below it). */
+export function reachedValues(x: XyChart): { si: number; ci: number; at: number }[] {
+  const at = new Map<number, number[]>();
+  for (const b of barSpans(x)) at.set(b.si, [...(at.get(b.si) ?? []), b.to]);
+  for (const a of areaBands(x)) at.set(a.si, a.upper);
+  return drawnSeries(x).flatMap((s, si) => (at.get(si) ?? s.values).map((v, ci) => ({ si, ci, at: v })));
+}
+
+/** #1062: these charts get whole steps on the axis and a little room for the label over the tallest bar. */
+const hasOwnAxis = (x: XyChart) => barStyle(x) !== "clustered" || !!x.labels || isHorizontal(x) || x.series.some((s) => s.kind === "area");
+
+/** #1057: the value-axis range. `ymin: 0` is also what an omitted ymin parses to, so 0 with negative data means
+ *  "not chosen": the axis then reaches below the lowest value, on a step that puts a tick on 0 (`step` is set only
+ *  then, and for the #1062 charts). The painter, the native chart and the diagnostics all read this one function (R8). */
+export function xychartRange(x: XyChart | undefined): { ymin: number; ymax: number; step?: number } {
+  const vals = x ? reachedValues(x).map((r) => r.at) : [];
+  const lowest = Math.min(0, ...vals);
+  const own = !!x && hasOwnAxis(x);
+  if (own || ((x?.ymin ?? 0) === 0 && lowest < 0)) {
+    const room = own && x.labels && barStyle(x) !== "percent" ? 1.05 : 1;
+    const highest = x?.ymax ?? Math.max(0, ...vals) * room;
+    const chosen = x?.ymin ? x.ymin : undefined;
+    const step = niceCeil((Math.max(0, highest) - (chosen ?? lowest * room)) / 5);
+    const up = (v: number) => +(Math.ceil(v / step - 1e-9) * step).toPrecision(12); // whole steps, float noise removed
+    const ymin = chosen ?? (lowest < 0 ? -up(-lowest * room) : 0);
+    const ymax = x?.ymax ?? (chosen === undefined ? up(highest) : clean(ymin + up(highest - ymin)));
+    return { ymin, ymax: ymax <= ymin ? ymin + step : ymax, step };
+  }
+  const ymin = x?.ymin ?? 0;
+  const ymax = x?.ymax ?? niceCeil(Math.max(1, ...vals));
+  return { ymin, ymax: ymax <= ymin ? ymin + 1 : ymax };
+}
+
+// ── value labels ──
+
+/** Decimals the chart's amounts are written with: as many as the finest one has (at most 2). */
+export function labelDecimals(x: XyChart): number {
+  const places = (v: number) => [0, 1, 2].find((d) => Math.abs(+v.toFixed(d) - v) < 1e-9) ?? 2;
+  return Math.max(0, ...x.series.flatMap((s) => s.values.map(places)));
+}
+
+/** An amount in full (1,234.5) — a tick may be shortened to 1.2k, a value may not. `signed` = a waterfall step. */
+export function labelText(v: number, decimals: number, signed = false): string {
+  const [int, frac] = Math.abs(v).toFixed(decimals).split(".");
+  const digits = int.replace(/\B(?=(\d{3})+$)/g, ",") + (frac ? `.${frac}` : "");
+  return (v < 0 ? "-" : signed ? "+" : "") + digits;
+}
+
+/** The same text as a PowerPoint number format. `sign` is written whatever the stored number's own sign is. */
+export function labelFormat(decimals: number, sign?: "+" | "-"): string {
+  const digits = `#,##0${decimals ? `.${"0".repeat(decimals)}` : ""}`;
+  return sign ? `"${sign}"${digits};"${sign}"${digits}` : digits;
+}
+
+// ── settings that cannot take effect ──
+
+/** What the author asked for and the chart does not show, in words for the review list. */
+export function settingProblems(x: XyChart): string[] {
+  const out: string[] = [];
+  const style = barStyle(x);
+  if (x.horizontal && !isHorizontal(x)) out.push("horizontal（横棒）は棒だけのグラフで使えます。折れ線・面があるため、縦のまま描きます");
+  if (x.style === "waterfall" && style !== "waterfall") out.push("style: waterfall（増減の内訳）は、棒（kind: bar）の系列で使えます。ふつうのグラフとして描きます");
+  if (style === "waterfall" && x.series.length > 1) out.push(`style: waterfall は系列を 1 つだけ描きます。描かれない系列: ${x.series.slice(1).map((s, i) => s.name || `${i + 2} 番目`).join(" / ")}`);
+  if (x.totals?.length && style !== "waterfall") out.push("totals（合計の棒）は style: waterfall のときだけ使います");
+  const missing = (names: readonly string[] | undefined, known: readonly string[]) => (names ?? []).filter((n) => !known.includes(n));
+  const lostTotals = style === "waterfall" ? missing(x.totals, x.categories) : [];
+  if (lostTotals.length) out.push(`totals の名前が categories にありません: ${lostTotals.join(" / ")}`);
+  const lost = missing(x.highlight, [...x.categories, ...x.series.map((s) => s.name).filter(Boolean)]);
+  if (lost.length) out.push(`highlight の名前が categories にも系列名にもありません: ${lost.join(" / ")}`);
+  if (style === "waterfall") {
+    let level = 0;
+    for (const b of barSpans(x)) {
+      if (b.role === "total" && b.ci > 0 && Math.abs(b.value - level) > 1e-6 * Math.max(1, Math.abs(level))) {
+        out.push(`合計の棒「${x.categories[b.ci]}」は ${b.value} ですが、そこまでの増減を足すと ${level} です`);
+      }
+      level = b.to;
+    }
+  }
+  return out;
+}

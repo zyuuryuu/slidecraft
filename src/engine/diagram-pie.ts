@@ -10,7 +10,8 @@
 import type { DiagramSpec } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { chartLayoutSize, estTextWidth, FIT_PAD, fitTransform, type DrawTarget } from "./draw-target";
-import { BUILTIN_SERIES } from "./series-colors";
+import { BUILTIN_SERIES, dimColor } from "./series-colors";
+import type { PathSeg } from "./svg-path-geom";
 import { contrastRatio } from "./layout-block-paint";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 
@@ -24,11 +25,29 @@ export function pieLabelInk(sliceColor: string, theme: ThemeConfig): string {
   return contrastRatio(dark, sliceColor) > contrastRatio("#FFFFFF", sliceColor) ? dark : "#FFFFFF";
 }
 
+/** #1062: a doughnut's hole, as a share of the radius (the native chart's holeSize too). */
+export const HOLE = 0.58;
+export const isDoughnut = (spec: DiagramSpec): boolean => spec.pie?.style === "doughnut";
+export const isSliceDim = (spec: DiagramSpec, label: string): boolean => !!spec.pie?.highlight?.length && !spec.pie.highlight.includes(label);
+
+/** The text in the hole: a large first line, smaller ones after it, sized so that the widest line fits. */
+export function centerText(spec: DiagramSpec, r: number): { text: string; pt: number }[] {
+  if (!isDoughnut(spec) || !spec.pie?.center) return [];
+  const lines = spec.pie.center.split("\n").map((l) => l.trim()).filter(Boolean);
+  const share = (i: number) => (i === 0 ? 1 : 0.5);
+  const widest = Math.max(...lines.map((l, i) => estTextWidth(l, 1) * share(i)));
+  const height = lines.reduce((h, _, i) => h + 1.2 * share(i), 0);
+  const pt = Math.min(32, (2 * r * HOLE * 0.72 * 72) / widest, (2 * r * HOLE * 0.7 * 72) / height);
+  return lines.map((text, i) => ({ text, pt: Math.max(7, pt * share(i)) }));
+}
+
 export interface PieLayout {
+  /** #1062: a doughnut's inner radius and the text inside it. */
+  hole?: { r: number; lines: { text: string; pt: number }[] };
   cx: number;
   cy: number;
   r: number;
-  slices: { startDeg: number; endDeg: number; midDeg: number; color: string; label: string; value: number; pct: number }[];
+  slices: { startDeg: number; endDeg: number; midDeg: number; color: string; dim?: boolean; label: string; value: number; pct: number }[];
   legendX: number;
   legendY: number;
   legendStep: number;
@@ -113,6 +132,7 @@ export function computePieLayout(spec: DiagramSpec, contentTop: number, fit?: { 
     return {
       startDeg: a0, endDeg: a1, midDeg: (a0 + a1) / 2,
       color: colors[i % colors.length],
+      ...(isSliceDim(spec, s.label) ? { dim: true } : {}),
       label: s.label, value: s.value, pct: frac * 100,
     };
   });
@@ -121,7 +141,10 @@ export function computePieLayout(spec: DiagramSpec, contentTop: number, fit?: { 
   if (fit) {
     const wide = fit.w >= WIDE_REGION * fit.h;
     const readable = TEXT_PT * fitTransform(bbox, { x: 0, y: 0, ...fit }).scale >= READABLE_PT;
-    if (!wide || !readable) return { slices, ...regionFrame(spec, contentTop, fit, slices.map(legendText), wide) };
+    if (!wide || !readable) {
+      const frame = regionFrame(spec, contentTop, fit, slices.map(legendText), wide);
+      return { slices, ...frame, ...holeOf(spec, frame.r) };
+    }
   }
 
   const legendStep = Math.min(0.42, Math.max(0.3, (2 * r) / Math.max(slices.length, 1)));
@@ -131,7 +154,24 @@ export function computePieLayout(spec: DiagramSpec, contentTop: number, fit?: { 
     cx, cy, r, slices, legendX, legendY, legendStep, legendBelow: false,
     legend: slices.map((_, i) => ({ x: legendX, y: legendY + i * legendStep, w: SWATCH_W + SLIDE_W - legendX - 0.5 })),
     bbox,
+    ...holeOf(spec, r),
   };
+}
+
+const holeOf = (spec: DiagramSpec, r: number) => (isDoughnut(spec) ? { hole: { r: r * HOLE, lines: centerText(spec, r) } } : {});
+
+/** One slice of a ring, clockwise from `a0` to `a1` (degrees), as cubic arcs of at most 90°. */
+export function ringSegs(cx: number, cy: number, r: number, inner: number, a0: number, a1: number): PathSeg[] {
+  const n = Math.max(1, Math.ceil((a1 - a0) / 90 - 1e-9));
+  const at = (radius: number, deg: number) => ({ x: cx + radius * Math.cos((deg * Math.PI) / 180), y: cy + radius * Math.sin((deg * Math.PI) / 180) });
+  const arc = (radius: number, from: number, to: number): PathSeg[] => Array.from({ length: n }, (_, i) => {
+    const [d0, d1] = [from + ((to - from) * i) / n, from + ((to - from) * (i + 1)) / n];
+    const k = (4 / 3) * Math.tan(((d1 - d0) * Math.PI) / 720) * radius;
+    const [p, q] = [at(radius, d0), at(radius, d1)];
+    const [t0, t1] = [(d0 * Math.PI) / 180, (d1 * Math.PI) / 180];
+    return { op: "C", x1: p.x - k * Math.sin(t0), y1: p.y + k * Math.cos(t0), x2: q.x + k * Math.sin(t1), y2: q.y - k * Math.cos(t1), x: q.x, y: q.y };
+  });
+  return [{ op: "M", ...at(r, a0) }, ...arc(r, a0, a1), { op: "L", ...at(inner, a1) }, ...arc(inner, a1, a0), { op: "Z" }];
 }
 
 export function paintPie(dt: DrawTarget, lay: PieLayout, theme: ThemeConfig): void {
@@ -139,18 +179,25 @@ export function paintPie(dt: DrawTarget, lay: PieLayout, theme: ThemeConfig): vo
   const sep = theme.diagram_style.slide_bg ?? "#0A0E27"; // thin separator between slices
   const ink = bareTextColor(theme); // bare text on the slide bg (contrast-derived)
   const { cx, cy, r } = lay;
+  const paint = (s: { color: string; dim?: boolean }) => (s.dim ? dimColor(s.color, theme) : s.color);
+  const labelR = lay.hole ? (r + lay.hole.r) / 2 : r * 0.62;
   const minPct = Math.max(4, 6.6 / r); // a slice too thin for its label at this radius gets none (4% on a full-size pie)
 
   // slices: each wedge + its % label, grouped
   for (const s of lay.slices) {
     dt.beginGroup();
-    dt.wedge(cx, cy, r, s.startDeg, s.endDeg, { fill: s.color, line: { color: sep, width: 1.25 } });
+    if (lay.hole) {
+      // a full circle as one outline would close on itself: two halves, without the separator
+      const whole = s.pct > 99.99;
+      const cuts = whole ? [s.startDeg, s.midDeg, s.endDeg] : [s.startDeg, s.endDeg];
+      cuts.slice(1).forEach((end, i) => dt.path?.(ringSegs(cx, cy, r, lay.hole!.r, cuts[i], end), { fill: paint(s), line: { color: whole ? paint(s) : sep, width: whole ? 0.5 : 1.25 } }));
+    } else dt.wedge(cx, cy, r, s.startDeg, s.endDeg, { fill: paint(s), line: { color: sep, width: 1.25 } });
     if (s.pct >= minPct) {
       const rad = (s.midDeg * Math.PI) / 180;
-      const lx = cx + r * 0.62 * Math.cos(rad);
-      const ly = cy + r * 0.62 * Math.sin(rad);
+      const lx = cx + labelR * Math.cos(rad);
+      const ly = cy + labelR * Math.sin(rad);
       dt.text(
-        [{ text: `${Math.round(s.pct)}%`, fontSize: TEXT_PT, fontFace: fonts.body, color: pieLabelInk(s.color, theme), bold: true }],
+        [{ text: `${Math.round(s.pct)}%`, fontSize: TEXT_PT, fontFace: fonts.body, color: pieLabelInk(paint(s), theme), bold: true }],
         { x: lx - 0.4, y: ly - 0.14, w: 0.8, h: 0.28 },
         { align: "center", valign: "middle", shrink: true },
       );
@@ -158,11 +205,17 @@ export function paintPie(dt: DrawTarget, lay: PieLayout, theme: ThemeConfig): vo
     dt.endGroup();
   }
 
+  if (lay.hole?.lines.length) {
+    const { r: hr, lines } = lay.hole;
+    dt.text(lines.map((l, i) => ({ text: l.text, fontSize: l.pt, fontFace: i === 0 ? fonts.heading : fonts.body, color: ink, bold: i === 0 })),
+      { x: cx - hr, y: cy - hr, w: 2 * hr, h: 2 * hr }, { align: "center", valign: "middle", tight: true });
+  }
+
   // legend: colour swatch + "label  value", one row per slice
   lay.slices.forEach((s, i) => {
     const { x, y, w } = lay.legend[i];
     dt.beginGroup();
-    dt.shape("rect", { x, y: y + lay.legendStep / 2 - 0.09, w: 0.18, h: 0.18 }, { fill: s.color, line: { color: s.color, width: 0 } });
+    dt.shape("rect", { x, y: y + lay.legendStep / 2 - 0.09, w: 0.18, h: 0.18 }, { fill: paint(s), line: { color: paint(s), width: 0 } });
     dt.text(
       [{ text: legendText(s), fontSize: TEXT_PT, fontFace: fonts.body, color: ink, bold: false }],
       { x: x + SWATCH_W, y, w: w - SWATCH_W, h: lay.legendStep },

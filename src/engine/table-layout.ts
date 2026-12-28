@@ -7,6 +7,7 @@
 
 import { inlinePlainText } from "./md-inline";
 import { estTextWidth } from "./draw-target";
+import type { ColumnAlign } from "./md-table";
 import { isAnchor, tableGrid, type TableCell, type TableGrid } from "./table-merge";
 
 const EMU_PER_INCH = 914400;
@@ -60,10 +61,13 @@ export function computeNumericColumns(rows: string[][], header: boolean): boolea
 export type CellAlign = "left" | "center" | "right";
 
 /** How a cell's text is aligned — the export, the preview and the mark targets read this (R8): a header
- *  merged across columns is centred over them, a numeric column is right-aligned, the rest is left. */
-export function cellAlign(grid: TableGrid, cell: TableCell, numeric: readonly boolean[]): CellAlign {
+ *  merged across columns is centred over them; then what the column's `:-:` says (`align`, header included, and a cell
+ *  merged across columns takes its first column's); else a numeric column is right-aligned and the rest is left. */
+export function cellAlign(grid: TableGrid, cell: TableCell, numeric: readonly boolean[], align: readonly ColumnAlign[] = []): CellAlign {
+  if (cell.colSpan > 1 && cell.r < grid.headerRows) return "center";
+  const own = align[cell.c] ?? "auto";
+  if (own !== "auto") return own;
   if (cell.colSpan > 1) {
-    if (cell.r < grid.headerRows) return "center";
     return cell.text.trim() !== "" && isNumericCell(cell.text) ? "right" : "left";
   }
   return numeric[cell.c] ? "right" : "left";
@@ -249,7 +253,7 @@ export function tableCellRects(rows: string[][], box: TableBox & { x: number; y:
  * one line high per estimated line, aligned like the export (cellAlign) and
  * vertically centred (tcPr anchor="ctr"). An empty cell gets a zero-width box. rects[r][c], 0-based. Pure.
  */
-export function tableCellTextRects(rows: string[][], header: boolean, box: TableBox & { x: number; y: number }): { x: number; y: number; w: number; h: number }[][] {
+export function tableCellTextRects(rows: string[][], header: boolean, box: TableBox & { x: number; y: number }, columnAlign?: readonly ColumnAlign[]): { x: number; y: number; w: number; h: number }[][] {
   const numeric = computeNumericColumns(rows, header);
   const grid = tableGrid(rows, header);
   const { fontPt } = tableFit(rows, box);
@@ -260,7 +264,7 @@ export function tableCellTextRects(rows: string[][], header: boolean, box: Table
     const w = Math.min(textW, innerW);
     const lines = innerW > 0 ? Math.max(1, Math.ceil(textW / innerW)) : 1;
     const h = Math.min(cell.h - 2 * TABLE_CELL_IN.padTB, lines * lineIn);
-    const align = cellAlign(grid, grid.at[r][c], numeric);
+    const align = cellAlign(grid, grid.at[r][c], numeric, columnAlign);
     const x = align === "right" ? cell.x + cell.w - TABLE_CELL_IN.padLR - w
       : align === "center" ? cell.x + (cell.w - w) / 2 : cell.x + TABLE_CELL_IN.padLR;
     return { x, y: cell.y + (cell.h - h) / 2, w, h };

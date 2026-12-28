@@ -7,17 +7,22 @@
 use tauri::{AppHandle, Manager};
 
 /// The close question is about to be asked: show the window even if it is minimized, hidden or behind others.
-#[tauri::command]
+/// Off the main thread, because it waits for the window to come back.
+#[tauri::command(async)]
 pub fn bring_to_front(app: AppHandle) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     app.show().map_err(|e| e.to_string())?; // un-hide (⌘H)
     if let Some(window) = app.get_webview_window("main") {
         window.unminimize().map_err(|e| e.to_string())?;
+        // On macOS `set_focus` does nothing while the window is still coming back from the Dock or from hiding.
+        for _ in 0..40 {
+            if matches!((window.is_minimized(), window.is_visible()), (Ok(false), Ok(true))) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
         window.set_focus().map_err(|e| e.to_string())?;
     }
-    // `set_focus` does nothing while the window is still coming back from the Dock or from hiding.
-    #[cfg(target_os = "macos")]
-    macos::activate();
     Ok(())
 }
 
@@ -108,15 +113,6 @@ pub mod macos {
         // SAFETY: the main queue is a system global; `reply` matches dispatch_function_t and reads `context` as a flag.
         unsafe { dispatch_async_f(&raw const _dispatch_main_q, quit as usize as *mut c_void, reply) };
         true
-    }
-
-    /// Make this the frontmost app. Main thread only (where Tauri runs non-async commands).
-    pub fn activate() {
-        // SAFETY: the signature is -[NSApplication activateIgnoringOtherApps:(BOOL)].
-        unsafe {
-            let msg: extern "C" fn(Id, Sel, bool) = std::mem::transmute(objc_msgSend as *const c_void);
-            msg(shared_application(), sel_registerName(c"activateIgnoringOtherApps:".as_ptr()), true);
-        }
     }
 
     extern "C" fn reply(context: *mut c_void) {
