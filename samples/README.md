@@ -29,7 +29,7 @@ SlideCraft をさまざまな入力で触って検証するためのサンプル
 
 | ファイル | 想定 | 狙う機能 |
 |---|---|---|
-| `manuscript-01-business-proposal.md` | 事業/サービス提案書 | 長文プローズ→condense、期待効果の「ラベル:値」→表化(visualize) |
+| `manuscript-01-business-proposal.md` | 事業/サービス提案書 | 期待効果の「ラベル:値」→表化(visualize) |
 | `manuscript-02-tech-report.md` | 負荷試験/性能レポート | 数値指標・前後比較、「指標:値」多数 |
 | `manuscript-03-howto-guide.md` | セットアップ/手順ガイド | プローズ＋番号付き手順（プロセス化の素材） |
 | `manuscript-04-meeting-notes.md` | 議事録（雑多） | 疎/密が不均一な節の構造化＋診断 |
@@ -37,7 +37,7 @@ SlideCraft をさまざまな入力で触って検証するためのサンプル
 | `manuscript-06-executive-brief.md` | 経営会議への意思決定依頼（10 枚・構造化済み） | エグゼクティブ テンプレ（#596）の目標デッキ：結論先出しの表紙・ステートメント・巨大 KPI・Ask 締め・密度診断（9 枚目は本文 4 行で density-target が 1 件） |
 | `manuscript-07-campaign.md` | マーケ（キャンペーン）10 枚（構造化済み・#580 目標デッキ B をマーケ寄りに書き直し） | 内蔵「マーケ Campaign」（#598）で全面画像＋キャプション・色面の章扉・左キャプション｜右画像・2×2 グリッド・並置 2 枚・下寄せの締めを確認（10 枚のまま・消失 0） |
 
-→ 整形すると各 5〜6 枚、💡提案が 4〜5 件出ます。
+→ 01〜04 は、整形すると各 6〜7 枚になります。
 
 ### 構造化Markdown（SlideCraft 形式・直接インポート）
 
@@ -46,7 +46,7 @@ SlideCraft をさまざまな入力で触って検証するためのサンプル
 | `deck-01-mixed-layouts.md` | 製品ピッチ（10枚） | Title/Section/Column/表/Closing＋flowchart/kpi/radar をレイアウト網羅 |
 | `deck-02-diagrams.md` | 図解（7枚） | **flowchart×4＋sequence をネイティブ編集**（YAML/JSON/Mermaid 切替の動作確認） |
 | `deck-03-report-charts.md` | 四半期レポート | KPIカード/radar/xychart/表 の報告グラフ |
-| `deck-04-stress-edgecases.md` | 診断発火用 | **整形レビューを全レバー発火**（⚠5/💡4：溢れ/長文/key-value/タイトル無し） |
+| `deck-04-stress-edgecases.md` | 診断発火用 | **整形レビューの指摘を発火**（⚠7/💡1：タイトル無し/無いレイアウト名/図に描かれない文字/key-value） |
 | `deck-05-report-form.md` | 報告書（7枚） | `manuscript-01` の**報告書版**。スタイル比較の基準デッキ（#597）。番号付き見出し・注記（※）・`Takeaway:`/`Source:`。`npx tsx scripts/style-metrics.ts samples/deck-05-report-form.md` で文字量・画像面積比・余白率・消失件数・自動分割を JSON 出力 |
 | `deck-06-report-patterns.md` | 経営報告のページの型（12枚） | AI が `get_slide_pattern` で選ぶ型の見本。中身は `src/engine/slide-patterns.ts` と同じで、`tests/slide-patterns.test.ts` が一致と、内蔵 6 テンプレートでの指摘 0 件を見張る。直すときは両方を変える |
 
@@ -67,7 +67,7 @@ SlideCraft をさまざまな入力で触って検証するためのサンプル
 | `full/full-05-executive.md` | エグゼクティブ Executive | 11 | 物流網の再編を諮る経営会議資料 |
 | `full/full-06-campaign.md` | マーケ Campaign | 15 | 秋の周遊キャンペーンの企画書 |
 
-目次・章扉・表紙は、枠の性質上すいて見えます。レビューには読点や長い箇条書きへの助言が出ますが、文章を詰めた原稿なので想定どおりです。
+目次・章扉・表紙は、枠の性質上すいて見えます。
 「入れすぎ」と「すきすぎ」は `tests/full-samples.test.ts` が見張ります。テンプレートの枠を変えて落ちたら、原稿を新しい上限に合わせます。
 
 ## 注意（ネイティブ図の型）

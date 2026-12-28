@@ -173,7 +173,7 @@ export async function refineDeck(
         }
       }
 
-      // ② AI residue (Lv3) — condense long sentence-bullets / add a missing title.
+      // ② AI residue (Lv3) — condense text too long for its box / add a missing title.
       if (opts.level >= 3 && opts.aiFix) {
         const aiIssue = slideIssues.find((d) => d.levers.includes("condense") || d.levers.includes("title"));
         if (aiIssue && !aiDone.has(idx)) {

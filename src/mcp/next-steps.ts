@@ -17,8 +17,8 @@ export interface NextStepHint {
 }
 
 /** Pure diagnostics → hints. Precedence per issue: overflow (split lever) → split (a deck-wide lever,
- *  emitted once); content that a synthesized layout would hold (augment) → augment_template (once); key-value (visualize lever, no split) → convert_bullets_to_table(index); long-bullets
- *  / missing-title (condense / title) → get_slide_fix_request(index). */
+ *  emitted once); content that a synthesized layout would hold (augment) → augment_template (once); key-value (visualize lever, no split) → convert_bullets_to_table(index); text too long for
+ *  its box / missing-title (condense / title) → get_slide_fix_request(index). */
 export function nextStepHints(issues: DeckIssue[], scaleRecipe?: string): NextStepHint[] {
   const hints: NextStepHint[] = [];
   let splitEmitted = false;
