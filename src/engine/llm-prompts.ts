@@ -102,6 +102,8 @@ export function slideSystemPrompt(catalog?: LayoutCatalog): string {
     hasSlot("callout") ? "Takeaway: the slide's ONE message as one line (content slides — one per slide; shown in the callout band)" : undefined,
     hasSlot("source") ? "Source: where the data comes from (data/table slides — always cite; shown as the source line)" : undefined,
     hasSlot("kicker") ? "Kicker: a short category label shown above the title (content slides, e.g. \"SECTION 02 · Cost\"; title slides use Category:)" : undefined,
+    "Sticker: a status tag of a few characters at the top right (試案 / 速報), only when the page has one",
+    "Tracker: on — once, on the first `<!-- section -->` slide of a long deck: every page then lists the chapters at the top right with its own marked",
   ].filter(Boolean).map((l) => `\n${l}`).join("");
 
   return `You are a presentation assistant. Generate a slide deck in SlideCraft Markdown format based on the user's request.

@@ -724,6 +724,8 @@
       "callout": "Takeaway",
       "source": "Source",
       "kicker": "Line above the title",
+      "sticker": "Tag at the top right (e.g. Draft)",
+      "tracker": "Chapter list at the top right (on starts it, off stops it)",
       "category": "Category",
       "date": "Date",
       "footer": "Footer",

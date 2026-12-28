@@ -5,6 +5,8 @@
  * shapes extracted from the template PPTX, ensuring preview matches output.
  */
 
+import { topStrip } from "../engine/top-strip";
+import { RULE_ALPHA } from "../engine/body-sections";
 import { findSlideLayout } from "../engine/body-arrange-layout";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -194,6 +196,7 @@ function SlideCardOnMaster({ slide: stored, slideIndex, layout, masterBgColor, m
   });
   const behindRect = slide.image?.behind ? imageRect(slide.image, imagePlaceholder(layoutPhs, slide.image.placeholderIdx)) : undefined;
 
+  const strip = layout && topStrip(slide, layout, bound, { masterBgColor, masterBackgroundImage, masterBackgroundGradient, masterDecorations, masterImages, masterStaticTexts, themeColors }, diagramFonts);
   const backdropOf = (frame?: ImageRect) => // #874: the colour behind a figure, by the export's rule
     figureBackdrop({ masterBgColor, masterBackgroundImage, masterBackgroundGradient, masterDecorations }, layout, frame, behindRect);
 
@@ -423,7 +426,11 @@ function SlideCardOnMaster({ slide: stored, slideIndex, layout, masterBgColor, m
           dangerouslySetInnerHTML={{ __html: renderPaintToSvg((t) => paintGroupOverlay(t, overlay)) }}
         />
       )}
+      {layout?.rules?.map((r, i) => (
+        <div key={`rule-${i}`} style={{ position: "absolute", left: `${(r.x / SLIDE_W) * 100}%`, top: `${(r.y / SLIDE_H) * 100}%`, width: `${(r.w / SLIDE_W) * 100}%`, borderTop: `${Math.max(1, scale / 96)}px solid #${r.color}`, opacity: RULE_ALPHA / 100, pointerEvents: "none" }} />
+      ))}
       {[rescue.subtitle, rescue.band, rescue.note].map((n, i) => n && <FieldNoteLayer key={`note-${i}`} note={n} scale={scale} slideW={SLIDE_W} slideH={SLIDE_H} />)}
+      {strip && <LayoutBlockView source={strip.source} box={strip.box} opts={strip.opts} backdropOf={backdropOf} />}
       <FigureTitleLayer regions={figAt.values()} fonts={diagramFonts} themeColors={themeColors} backdropOf={backdropOf} />{/* #1118 a figure's own title */}
       <FigureMarksLayer slide={slide} layout={layout} fonts={diagramFonts} />{/* #858 red circle / box over a figure */}
       {/* #402 Before/After arrow + role labels — frontmost, the export's geometry (renders null otherwise) */}

@@ -8,63 +8,12 @@
 import { cellPlainLines, inlinePlainText } from "./md-inline";
 import { estTextWidth } from "./draw-target";
 import type { ColumnAlign } from "./md-table";
-import { cellNumber, cellRating, cellShares, hasRatings } from "./table-values";
+import { cellLines, linesIn, lowestColumns, type MeasuredCell } from "./table-columns";
+import { LABEL_EM, LONG_EM, NUMERIC_RE, isNumericCell, lineMeter, measuredCells, widthMeter } from "./table-measure";
+import { cellNumber, cellRating, hasRatings } from "./table-values";
 import { isAnchor, tableGrid, type TableCell, type TableGrid } from "./table-merge";
 
 const EMU_PER_INCH = 914400;
-
-// East-Asian wide ranges (CJK ideographs, kana, hangul, fullwidth forms, …) count as 2
-// display columns; everything else counts as 1. Good enough for column-weight purposes.
-const WIDE_RANGES: Array<[number, number]> = [
-  [0x1100, 0x115f],
-  [0x2e80, 0xa4cf],
-  [0xac00, 0xd7a3],
-  [0xf900, 0xfaff],
-  [0xfe30, 0xfe4f],
-  [0xff00, 0xff60],
-  [0xffe0, 0xffe6],
-];
-
-function displayWidth(text: string): number {
-  let w = 0;
-  for (const ch of text) {
-    const cp = ch.codePointAt(0)!;
-    w += WIDE_RANGES.some(([lo, hi]) => cp >= lo && cp <= hi) ? 2 : 1;
-  }
-  return w;
-}
-
-// A number with a unit is still a number ("1,200,000 円", "3.2 日間"). Years, months and days stay out: "2027年" is a label.
-const NUMERIC_RE = /^[+\-−±△▲]?\s*[¥￥$€£]?[\d,]+(\.\d+)?\s*(?:%|％|pt|ポイント|(?:千|万|百万|億|兆)?(?:円|件|人|名|社|台|個|回|点|枚|冊|倍|店舗|拠点|部署)|時間|分|秒|日間|週間|か月|ヶ月|カ月|年間|ms|[kKMGT]?B|千|万|億)?$/;
-/** "nothing here" marks: they say nothing about the column. */
-const DASH_RE = /^[-−–—ー]$/;
-
-// Cells are measured by their VISIBLE text (#395): inline markers (`**`, `` ` ``, `[…](url)` …) are
-// not drawn, so they must not widen a column or break numeric detection. Markup-free → unchanged.
-function isNumericCell(cell: string): boolean {
-  const t = inlinePlainText(cell).trim();
-  return t === "" || DASH_RE.test(t) || NUMERIC_RE.test(t);
-}
-
-/** Room a cell needs beside its text (in displayWidth columns, half an em each): an in-row bar beside a number, a
- *  drawn rating larger than its glyph. `bars` = the columns with in-row bars. (ADR-0052) */
-const BAR_ROOM = 14;
-const RATING_ROOM = 2;
-
-/** How wide each line of a cell is, with the room for what is drawn beside it. */
-function lineMeter(rows: string[][], bars: readonly number[] = []): (cell: TableCell) => number[] {
-  const rated = hasRatings(rows);
-  return (cell) => {
-    const room = (cell.r > 0 && bars.includes(cell.c) && (cellNumber(cell.text) !== undefined || cellShares(cell.text)) ? BAR_ROOM : 0) +
-      (rated && cellRating(cell.text)?.rest ? RATING_ROOM : 0);
-    return cellPlainLines(cell.text).map((l) => displayWidth(l) + room);
-  };
-}
-/** The width of a cell's widest line. */
-const widthMeter = (rows: string[][], bars?: readonly number[]) => {
-  const lines = lineMeter(rows, bars);
-  return (cell: TableCell): number => Math.max(...lines(cell));
-};
 
 function colCount(rows: string[][]): number {
   return Math.max(1, ...rows.map((r) => r.length));
@@ -109,7 +58,7 @@ const MAX_FRACTION = 0.5;
  * [MIN_FRACTION, MAX_FRACTION] of the total before the final split. A cell merged across columns
  * weighs on them together: when it is wider than their sum, they grow in proportion.
  */
-export function computeColumnWidthsEmu(rows: string[][], boxWidthIn: number, bars?: readonly number[]): number[] {
+function proportionalWidthsEmu(rows: string[][], boxWidthIn: number, bars?: readonly number[]): number[] {
   const ncol = colCount(rows);
   const { at } = tableGrid(rows, false);
   const width = widthMeter(rows, bars);
@@ -135,6 +84,58 @@ export function computeColumnWidthsEmu(rows: string[][], boxWidthIn: number, bar
   return widths;
 }
 
+/** Do the columns still hold every label and number whole at `pt`? */
+function lowestAt(rows: string[][], box: TableBox, pt: number): boolean {
+  const cells = measuredCells(rows, box.bars);
+  const inner = innerEm(computeColumnWidthsEmu(rows, box.w, box.bars, pt), pt);
+  return cells.every((c) => c.colSpan > 1 || c.word <= inner[c.col] + 1e-6);
+}
+
+/** The width (em at `fontPt`) of each column's text. */
+const innerEm = (widthsEmu: readonly number[], fontPt: number) =>
+  widthsEmu.map((w) => ((w - 2 * TABLE_CELL.marLREmu) / EMU_PER_INCH) * (PT_PER_INCH / fontPt));
+
+/** Does a short label or a number wrap when the table is `box` wide, its text measured `margin` times as long? */
+export function tableBreaksLabels(rows: string[][], box: Pick<TableBox, "w" | "bars">, fontPt: number, margin = 1): boolean {
+  const inner = innerEm(computeColumnWidthsEmu(rows, box.w, box.bars, fontPt), fontPt);
+  return measuredCells(rows, box.bars).some((c) => c.colSpan === 1 && c.word >= c.em && linesIn(c.em * margin, inner[c.col]) > 1);
+}
+
+/** Columns of numbers get one width, so a column of short ones ("差") does not look squeezed between the others — as long
+ *  as every cell in them stays on one line, or the tightest cell gets no tighter than it was. */
+function evenNumberColumns(rows: string[][], widths: number[], cells: readonly MeasuredCell[], fontPt: number): number[] {
+  const numeric = computeNumericColumns(rows, true).flatMap((n, c) => (n ? [c] : []));
+  if (numeric.length < 2) return widths;
+  if (Math.max(...numeric.map((c) => widths[c])) - Math.min(...numeric.map((c) => widths[c])) <= numeric.length) return widths; // equal but for rounding
+  const total = numeric.reduce((s, c) => s + widths[c], 0);
+  const each = Math.floor(total / numeric.length);
+  const own = cells.filter((c) => c.colSpan === 1 && numeric.includes(c.col) && c.em > 0);
+  const now = innerEm(widths, fontPt);
+  const slack = (room: (col: number) => number) => Math.min(...own.map((c) => room(c.col) / c.em));
+  const evened = slack(() => innerEm([each], fontPt)[0]);
+  if (evened < WRAP_MARGIN && evened < slack((c) => now[c])) return widths;
+  return widths.map((w, c) => (!numeric.includes(c) ? w : c === numeric[0] ? total - each * (numeric.length - 1) : each));
+}
+
+/**
+ * The column widths (EMU, summing to the box) a table is drawn with at `fontPt`. While every cell fits on one line in the
+ * content-proportional widths, those are used. A table with wrapped text gets the widths that make it lowest
+ * (table-columns), so sentences share the room and short labels stay whole.
+ */
+export function computeColumnWidthsEmu(rows: string[][], boxWidthIn: number, bars?: readonly number[], fontPt: number = TABLE_CELL.fontPt): number[] {
+  const plain = proportionalWidthsEmu(rows, boxWidthIn, bars);
+  const cells = measuredCells(rows, bars);
+  const inner = innerEm(plain, fontPt);
+  const padEm = ((2 * TABLE_CELL.marLREmu) / EMU_PER_INCH) * (PT_PER_INCH / fontPt);
+  const need = (c: MeasuredCell) => (c.word >= c.em ? c.em * WRAP_MARGIN : c.em); // a label or a number that only just fits may break in another font
+  const wraps = cells.some((c) => linesIn(need(c), sum(inner.slice(c.col, c.col + c.colSpan)) + (c.colSpan - 1) * padEm) > 1);
+  const lowest = wraps ? lowestColumns(cells, plain.length, sum(inner), padEm) : undefined;
+  if (!lowest) return evenNumberColumns(rows, plain, cells, fontPt);
+  const widths = lowest.map((em) => Math.round((em + padEm) * (fontPt / PT_PER_INCH) * EMU_PER_INCH));
+  widths[widths.length - 1] += sum(plain) - sum(widths);
+  return evenNumberColumns(rows, widths, cells, fontPt);
+}
+
 /** Each row's height (EMU) in a table `boxHeightIn` tall whose rows all fit an even share of it: the box split evenly
  *  (tableFit says when that is so). */
 export function tableRowFloorEmu(rows: readonly unknown[], boxHeightIn: number): number {
@@ -152,7 +153,10 @@ const ROOMY = 0.9; // the text at the base size leaves at least a tenth of the b
 const ROW_LINES = 2.5; // a roomy table's one-line row is at most this many lines tall, plus the cell margins
 const SMALL_BODY = { grow: 1.25, upTo: 14 }; // where the body is small (a handout), a roomy table wide as the page may pass it
 const PAGE_WIDE = 8; // in
-const WRAP_MARGIN = 1.1; // the width estimate may be this much short before a one-line cell would wrap
+const PROSE_LINES = 3; // a sentence in a cell of an enlarged table takes at most this many lines
+const PROSE_MAX_PT = 14; // larger than this, a table of sentences reads as body text
+const PROSE_FILL = 0.72; // and it fills at most this much of the box, because a sentence may wrap once more than estimated
+export const WRAP_MARGIN = 1.1; // the width estimate may be this much short before a one-line cell would wrap
 
 /**
  * #949: a table with room to spare gets larger text (up to the body size, never below TABLE_CELL.fontPt), as long as
@@ -172,13 +176,25 @@ export function tableFit(rows: string[][], box: TableBox): TableFit {
   if (!box.fontSize || !fits(base.fontPt)) return base;
 
   const widths = computeColumnWidthsEmu(rows, box.w, box.bars);
+  // A table of sentences wraps anyway, so its sentences may take another line to be read at a larger size; labels and
+  // numbers never do (their columns are at least that wide, table-columns).
+  const sentences = measuredCells(rows, box.bars).filter((c) => c.em > LABEL_EM);
+  const prose = baseNeed.some((h) => h > TABLE_LINE_IN(base.fontPt) + 1e-6) || sentences.some((c) => c.em > LONG_EM);
   const width = widthMeter(rows, box.bars);
   const oneLiners = tableGrid(rows, false).at.flat().flatMap((cell) => {
     const em = width(cell) / 2;
     const innerPt = cellInnerIn(widths, cell) * PT_PER_INCH;
-    return em * base.fontPt <= innerPt ? [{ em, innerPt }] : [];
+    return em * base.fontPt <= innerPt ? [{ em, cell }] : [];
   });
-  const keepsLines = (pt: number) => oneLiners.every((c) => c.em * pt * WRAP_MARGIN <= c.innerPt);
+  // The columns are measured at the size asked about: the table is drawn with those (SlideTable, table-ooxml).
+  const staysWhole = (pt: number) => { const at = computeColumnWidthsEmu(rows, box.w, box.bars, pt); return oneLiners.every((c) => c.em * pt * WRAP_MARGIN <= cellInnerIn(at, c.cell) * PT_PER_INCH); };
+  const maxLines = (pt: number) => {
+    const inner = innerEm(computeColumnWidthsEmu(rows, box.w, box.bars, pt), pt);
+    return Math.max(...sentences.map((c) => cellLines(c, sum(inner.slice(c.col, c.col + c.colSpan)))));
+  };
+  const keepsLines = (pt: number) => (prose && lowestAt(rows, box, pt)
+    ? pt <= PROSE_MAX_PT && sum(estimateTableRowHeightsIn(rows, box.w, 0, pt, box.bars)) <= box.h * PROSE_FILL && maxLines(pt) <= Math.max(PROSE_LINES, maxLines(base.fontPt)) && !tableBreaksLabels(rows, box, pt)
+    : staysWhole(pt));
   const largest = box.w >= PAGE_WIDE ? Math.max(box.fontSize, Math.min(SMALL_BODY.upTo, box.fontSize * SMALL_BODY.grow)) : box.fontSize;
   let fontPt: number = base.fontPt;
   while (fontPt + 1 <= largest && fits(fontPt + 1) && keepsLines(fontPt + 1)) fontPt++;
@@ -200,7 +216,7 @@ function evenFloor(need: number[], total: number): number {
   return n > 0 ? left / n : 0;
 }
 
-const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+const sum = (list: readonly number[]) => list.reduce((a, b) => a + b, 0);
 
 /** The row heights (EMU) both table-ooxml (<a:tr h>) and the preview (<tr> height) write (R8): the floor, or the
  *  estimated text height where that is more. They are written out rather than left to grow, so the rows add up to the
@@ -208,6 +224,9 @@ const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 export function tableRowHeightsEmu(rows: string[][], box: TableBox, fit: TableFit = tableFit(rows, box)): number[] {
   return estimateTableRowHeightsIn(rows, box.w, fit.floorEmu / EMU_PER_INCH, fit.fontPt, box.bars).map((h) => Math.round(h * EMU_PER_INCH));
 }
+
+/** The height (inches) of a row of one line at `pt`. */
+const TABLE_LINE_IN = (pt: number) => (pt * LINE_SPACING) / PT_PER_INCH + (2 * TABLE_CELL.marTBEmu) / EMU_PER_INCH;
 
 /** A native table cell's text metrics — the base font size (tableFit may enlarge it) and cell margins table-ooxml WRITES, and the
  *  overflow estimate below READS (#436, R8: one definition, so the estimate can't drift from export). */
@@ -244,7 +263,7 @@ const cellInnerIn = (widthsEmu: number[], cell: TableCell): number =>
  * `floorIn` = the least height of a row (0 = text only). Pure (R2).
  */
 export function estimateTableRowHeightsIn(rows: string[][], boxWidthIn: number, floorIn = 0, fontPt: number = TABLE_CELL.fontPt, bars?: readonly number[]): number[] {
-  const widths = computeColumnWidthsEmu(rows, boxWidthIn, bars);
+  const widths = computeColumnWidthsEmu(rows, boxWidthIn, bars, fontPt);
   const lines = lineMeter(rows, bars);
   const rated = hasRatings(rows);
   const colPt = fontPt / 2;
@@ -274,8 +293,8 @@ export function estimateTableRowHeightsIn(rows: string[][], boxWidthIn: number, 
  * position of a merged cell has the whole merged rect. Pure.
  */
 export function tableCellRects(rows: string[][], box: TableBox & { x: number; y: number }): { x: number; y: number; w: number; h: number }[][] {
-  const widths = computeColumnWidthsEmu(rows, box.w, box.bars).map((e) => e / EMU_PER_INCH);
   const fit = tableFit(rows, box);
+  const widths = computeColumnWidthsEmu(rows, box.w, box.bars, fit.fontPt).map((e) => e / EMU_PER_INCH);
   const heights = estimateTableRowHeightsIn(rows, box.w, fit.floorEmu / EMU_PER_INCH, fit.fontPt, box.bars);
   const xs = widths.map((_, c) => box.x + widths.slice(0, c).reduce((a, b) => a + b, 0));
   const ys = heights.map((_, r) => box.y + heights.slice(0, r).reduce((a, b) => a + b, 0));
