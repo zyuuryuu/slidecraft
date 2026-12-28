@@ -44,6 +44,9 @@ describe("a tint toward the page's own background", () => {
   it("the guide's examples use it", () => {
     expect(layoutBlockPrompt()).toContain("color-mix(in srgb, var(--accent1) 12%, var(--bg1))");
   });
+  it("the guide says that an accent's number does not mean good or bad: accent1 is red in one template and green in another", () => {
+    expect(layoutBlockPrompt()).toMatch(/An accent never means good \/ bad/);
+  });
 });
 
 describe("font-size: small", () => {
