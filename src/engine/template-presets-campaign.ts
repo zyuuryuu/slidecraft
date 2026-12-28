@@ -90,5 +90,6 @@ export const CAMPAIGN_PRESET: StylePreset = Object.freeze({
       placeholders: { "CategoryLabel.Top": { w: 7.6 }, "Title.Center": { w: 7.8 }, "Subtitle.Center": { w: 7.6 }, "Date.Bottom": { w: 7.6 } },
     },
     "SectionNav.1TitleList.Single": { placeholders: { "ChapterList.Bottom": { w: 7.6 } } },
+    "Image.FullBleed+1Caption": { placeholders: { "Caption.BottomLeft": { fontSize: 16 } } }, // 写真の上の作品名は小さく
   }),
 }) as StylePreset;

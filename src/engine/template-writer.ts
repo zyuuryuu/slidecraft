@@ -16,6 +16,7 @@ import {
 } from "./template-layout-library";
 import { gradFillXml } from "./template-gradient";
 import { roundRectAdjXml } from "./ooxml-round-rect";
+import { level1LstStyle } from "./lststyle-level1";
 import { roomyLstStyle, spacingXml } from "./template-spacing";
 import { BUILTIN_ROLE_DESCR_PREFIX } from "./template-catalog";
 import { nestedLevelFontSize, nestedLevelIndentPt } from "./nested-level-font";
@@ -79,8 +80,7 @@ const EMU = (inches: number) => Math.round(inches * 914400);
 export const SLIDE_W = 13.333;
 const HEADER_BAR_H = 1.18; // light 系レイアウトのヘッダーバー（idx15/16 ヘッダーを覆う）
 
-// 日本語ファーストの既定: spec が majorEa/minorEa を指定しない時に theme <a:ea> へ焼く CJK フォールバック
-// フォント（#137）。Windows/Office 標準搭載で追加インストール不要なもの。図の <a:ea> の既定と同じ 1 名（#605）。
+// 日本語ファーストの既定: majorEa/minorEa の指定が無いときに theme <a:ea> へ焼くフォント（#137）。Windows/Office 標準・図の <a:ea> の既定と同じ 1 名（#605）。
 
 // タイトルがサブタイトル枠と重ならないかの検査に使う行送り近似係数（実測フォントに依らない安全側の目安）。
 export const TITLE_LINE_HEIGHT_FACTOR = 1.2;
@@ -241,9 +241,9 @@ function phLstStyle(ph: LayoutPhDef, spec: TemplateSpec): string {
   // #574: 本文系の枠が lvl1 サイズを master から変えるなら、入れ子段もその枠の lvl1 から導いて書く。
   // 書かないと master の lvl2〜5（14pt 基準）を継承し、10〜12pt の枠では入れ子が親より大きくなる（#449 と同じ逆転）。
   const nested = !isTitleType && sz !== base.sz ? nestedLevelsXml(sz, false, ph.spacing) : "";
-  if (ph.spacing) return roomyLstStyle(ph.spacing, pPrAttrs, `<a:defRPr${rPrAttrs}>${rPrChildren}</a:defRPr>`, nested);
-  if (!rPrAttrs && !rPrChildren && !pPrAttrs) return `<a:lstStyle/>`; // nested は sz 差があるときだけ＝ここには来ない
-  return `<a:lstStyle><a:defPPr${pPrAttrs}><a:defRPr${rPrAttrs}>${rPrChildren}</a:defRPr></a:defPPr>${nested}</a:lstStyle>`;
+  if (ph.spacing) return roomyLstStyle(ph.spacing, pPrAttrs, rPrAttrs, rPrChildren, nested);
+  if (!rPrAttrs && !rPrChildren && !pPrAttrs) return `<a:lstStyle/>`;
+  return level1LstStyle(pPrAttrs, rPrAttrs, rPrChildren, nested);
 }
 
 function phShapeXml(ph: LayoutPhDef, spec: TemplateSpec, shapeId: number): string {
