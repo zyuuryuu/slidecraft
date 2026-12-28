@@ -35,7 +35,7 @@ async function launch(dirty) {
   const c = await click("スライドにする"); await sleep(1000);
   if (c !== "clicked") console.log("   setup:", c);
 }
-const asked = () => until(async () => { const d = await dialog(); return d && d.includes("保存") ? d : null; }, 10000);
+const asked = () => until(async () => { const d = await dialog(); return d && d.includes("保存しますか") ? d : null; }, 10000);
 const front = () => osa('tell application "System Events" to name of first process whose frontmost is true');
 const QUIT = 'tell application "SlideCraft" to quit';
 const scen = {

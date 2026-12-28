@@ -7,7 +7,10 @@ permissions:
   contents: write # screenshots go to a -shots branch
 jobs:
   trial:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-latest, macos-15] }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -18,7 +21,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: src-tauri/target
-          key: mac-quit-${{ hashFiles('src-tauri/Cargo.lock') }}
+          key: mac-quit-${{ matrix.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
       - run: npm ci
       - run: npx tauri build --debug --bundles app
         env: { CARGO_PROFILE_DEV_DEBUG: "0" }
@@ -29,4 +32,4 @@ jobs:
         run: |
           git config user.name trial && git config user.email trial@example.invalid
           git checkout --orphan shots && git rm -rqf --cached . && git add -f trial-shots && git commit -qm "trial screenshots"
-          git push -f origin shots:claude/mac-quit-shots-${{ github.run_id }}
+          git push -f origin shots:claude/mac-quit-shots-${{ github.run_id }}-${{ matrix.os }}
