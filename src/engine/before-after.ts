@@ -34,8 +34,8 @@ import type { LayoutInfo, PlaceholderInfo, DecoRect } from "./template-loader";
 import { detectGroups } from "./group-layout";
 import { slideBindingPlan } from "./group-binding";
 import { bodyPlaceholders, nthBody } from "./visual-placement";
-import { placedFigures } from "./figure-placement";
-import { escXml } from "./md-to-ooxml";
+import { columnOrdinals, placedFigures } from "./figure-placement";
+import { BODY_FONT_XML, escXml } from "./md-to-ooxml";
 import { beforeAfterRole } from "./md-separators";
 
 export const BA_LABEL_TEXT = { before: "Before", after: "After" } as const;
@@ -64,14 +64,16 @@ const bbox = (phs: PlaceholderInfo[]): ImageRect => {
 /** Each cell's region (in cell order) + the placeholders those regions are made of. */
 function cellRegions(slide: SlideIR, layout: LayoutInfo): { regions: ImageRect[]; used: Set<string> } {
   const byIdx = new Map(layout.placeholders.map((p) => [p.idx, p] as const));
+  // #1140: text and a visual in one cell share its box, so the cell is both of their boxes.
+  const visualOf = (ordinal: string) => layout.placeholders.filter((p) => p.figureOf === ordinal);
   const shape = detectGroups(layout);
   if (shape) {
-    // Mirror expandGroups: content idx 1..9 in order ↔ column i (extras beyond the columns are dropped).
-    const cells = slide.placeholders.filter((c) => /^[1-9]$/.test(c.idx)).length;
-    const cols = shape.groups.slice(0, cells)
-      .map((g) => g.flatMap((s) => { const p = byIdx.get(s.phIdx); return p ? [p] : []; }))
+    // Mirror expandGroups: column i = the i-th of columnOrdinals, content idx 1..9 in order ↔ column i (extras beyond the columns are dropped).
+    const ordinals = columnOrdinals(slide);
+    const cols = shape.groups.slice(0, ordinals.length)
+      .map((g, i) => [...g.flatMap((s) => { const p = byIdx.get(s.phIdx); return p ? [p] : []; }), ...visualOf(String(ordinals[i]))])
       .filter((c) => c.length > 0);
-    return { regions: cols.map(bbox), used: new Set(shape.groups.flat().map((s) => s.phIdx)) };
+    return { regions: cols.map(bbox), used: new Set([...shape.groups.flat().map((s) => s.phIdx), ...cols.flat().map((p) => p.idx)]) };
   }
   const visuals = placedFigures(slide).map((p) => p.ordinal); // every body visual's placed ordinal (#392, R8)
   const cellIdxs = [...new Set([...slide.placeholders.map((c) => c.idx), ...visuals])]
@@ -82,9 +84,10 @@ function cellRegions(slide: SlideIR, layout: LayoutInfo): { regions: ImageRect[]
   const phs = cellIdxs.flatMap((k) => {
     const bound = plan.assignments.find((a) => a.content.idx === k);
     const ph = bound ? byIdx.get(bound.placeholder.idx) : nthBody(bodies, k);
-    return ph ? [ph] : [];
+    const cell = [...new Set([...(ph ? [ph] : []), ...visualOf(k)])];
+    return cell.length ? [cell] : [];
   });
-  return { regions: phs.map((p) => bbox([p])), used: new Set(phs.map((p) => p.idx)) };
+  return { regions: phs.map(bbox), used: new Set(phs.flat().map((p) => p.idx)) };
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -187,7 +190,7 @@ export function beforeAfterShapesXml(firstId: number, o: BeforeAfterOverlay): { 
       + `${scheme(l.filled ? "accent1" : "lt1")}<a:ln w="12700">${scheme(l.filled ? "lt1" : "accent1")}</a:ln></p:spPr>`
       + `<p:txBody><a:bodyPr wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr"><a:noAutofit/></a:bodyPr><a:lstStyle/>`
       + `<a:p><a:pPr algn="ctr"/><a:r><a:rPr lang="en-US" sz="${BA_LABEL_FONT_PT * 100}" b="1" dirty="0">`
-      + `${scheme(l.filled ? "lt1" : "accent1")}</a:rPr><a:t>${escXml(l.text)}</a:t></a:r></a:p></p:txBody></p:sp>`;
+      + `${scheme(l.filled ? "lt1" : "accent1")}${BODY_FONT_XML}</a:rPr><a:t>${escXml(l.text)}</a:t></a:r></a:p></p:txBody></p:sp>`;
   });
   return { xml, nextId: id };
 }

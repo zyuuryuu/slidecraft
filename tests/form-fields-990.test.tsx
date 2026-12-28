@@ -124,7 +124,7 @@ describe("欄の名前と並び", () => {
     expect(document.querySelector('[data-idx="15"] [title]')!.getAttribute("title")).toMatch(/\(idx \d+\)/);
   });
   it("枠の無い結論は、直せて、スライドに出ないことが分かる", async () => {
-    await open(`${KPI}\nTakeaway: 好調`);
+    await open(`${KPI.replace(/^(# .*)$/m, "$1\n> 副題")}\nTakeaway: 好調`); // 副題が無ければ、結論は題名の下に出る
     await type("結論", "絶好調");
     expect(md()).toContain("Takeaway: 絶好調");
     expect(document.querySelector('[data-idx="callout"]')!.textContent).toContain("スライドに出ません");

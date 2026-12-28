@@ -495,7 +495,7 @@ export default function App() {
             maxPct={45}
             left={
               <>
-                <div className="px-3 py-1 bg-panel text-xs text-muted border-b border-edge flex items-center justify-between">
+                <div className="min-h-[33px] px-3 py-1 bg-panel text-xs text-muted border-b border-edge flex items-center justify-between">
                   <span>{t("panel.slides")}</span>
                   {!editLocked && (
                     <div className="flex items-center gap-0.5">
@@ -512,7 +512,7 @@ export default function App() {
                         type="button"
                         onClick={handleAddSlide}
                         title={t("slides.add")}
-                        className="w-5 h-5 -my-0.5 flex items-center justify-center rounded text-muted hover:bg-accent hover:text-on-accent text-sm leading-none"
+                        className="-my-0.5 flex items-center justify-center rounded text-muted hover:bg-accent hover:text-on-accent text-sm leading-none"
                       >
                         ＋
                       </button>
@@ -532,11 +532,11 @@ export default function App() {
             storageKey="slidecraft_split_edit"
             initialLeftPct={55}
             left={
-              <SlideEditPane slide={currentSlide} slideKey={activeSlide} md={currentSlideMd ?? ""} view={slideEditView} onViewChange={setSlideEditView} onMdChange={handleSlideMdChange} layout={currentLayout} layoutNames={templateData?.layouts.map((l) => l.name)} resolvedLayout={currentLayoutName} suggestions={layoutSuggestions} context={{ slideIndex: activeSlide, totalSlides: deck?.slides.length ?? 0, catalog, layouts: templateData?.layouts, themeColors: templateData?.themeColors }} onChange={(updated) => handleSlideUpdate(activeSlide, updated)} />
+              <SlideEditPane slide={currentSlide} slideKey={activeSlide} md={currentSlideMd ?? ""} view={slideEditView} onViewChange={setSlideEditView} onMdChange={handleSlideMdChange} layout={currentLayout} layoutNames={templateData?.layouts.map((l) => l.name)} resolvedLayout={currentLayoutName} suggestions={layoutSuggestions} context={{ slideIndex: activeSlide, totalSlides: deck?.slides.length ?? 0, catalog, layouts: templateData?.layouts, themeColors: (currentLayout?.master ?? templateData)?.themeColors }} onChange={(updated) => handleSlideUpdate(activeSlide, updated)} />
             }
             right={
               <>
-                <div className="@container/preview px-3 py-1 bg-panel text-xs text-muted border-b border-edge flex items-center justify-between gap-2">
+                <div className="@container/preview min-h-[33px] px-3 py-1 bg-panel text-xs text-muted border-b border-edge flex items-center justify-between gap-2">
                   <span className="truncate">{t("panel.previewSlide", { n: activeSlide + 1 })}</span>
                   <TemplateName name={masterName} gate={templateGate} onOpen={openTemplates} />
                 </div>
@@ -638,7 +638,7 @@ export default function App() {
         <div
           key={toast.ts}
           role="status"
-          className={`fixed z-[60] px-4 py-2 rounded-lg bg-surface text-sm shadow-2xl ${toast.connected ? "top-[98px] right-4 max-w-[420px] text-fg pointer-events-none" /* below the notice strip and its 停止 */ : "bottom-4 left-1/2 -translate-x-1/2 border border-accent/50 text-amber-100"}`}
+          className={`fixed z-[60] px-4 py-2 rounded-lg bg-surface text-sm shadow-2xl ${toast.connected ? "top-[98px] right-4 max-w-[420px] text-fg pointer-events-none" /* below the notice strip and its 停止 */ : "bottom-4 left-1/2 -translate-x-1/2 border border-accent/50 text-warn"}`}
         >
           {toast.connected && <span className="text-ok">✓ </span>}{toast.message}
         </div>

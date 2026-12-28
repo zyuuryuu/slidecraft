@@ -67,7 +67,7 @@ describe("parse", () => {
   });
   it("reports a missing end tag, other attributes and other styles", () => {
     expect(parseLayoutBlock("<diagram>\ntype: pie").issues.map((i) => i.code)).toEqual(["parse"]);
-    expect(parseLayoutBlock(`<diagram type="pie" style="padding:4px">\ntype: pie\n</diagram>`).issues.map((i) => i.code)).toEqual(["tag", "css"]);
+    expect(parseLayoutBlock(`<diagram type="pie" style="padding:4px">\ntype: pie\n</diagram>`).issues.map((i) => i.code)).toEqual(["attr", "css"]);
   });
   it("leaves the block's text fields editable in the slide form", () => {
     expect(layoutTextFields(BLOCK)?.map((f) => f.text)).toEqual(["売上", "144 億", "営業利益", "65 億", "解約率", "1.2%"]);

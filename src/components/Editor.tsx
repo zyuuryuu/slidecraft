@@ -4,13 +4,9 @@ import { EditorView, keymap, lineNumbers, highlightActiveLine } from "@codemirro
 import { yaml } from "@codemirror/lang-yaml";
 import { json } from "@codemirror/lang-json";
 import { markdown } from "@codemirror/lang-markdown";
-import { oneDark } from "@codemirror/theme-one-dark";
+import { editorTheme } from "./editor-theme";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import {
-  syntaxHighlighting,
-  defaultHighlightStyle,
-  bracketMatching,
-} from "@codemirror/language";
+import { bracketMatching } from "@codemirror/language";
 import { closeBrackets, autocompletion, type CompletionContext, type CompletionResult } from "@codemirror/autocomplete";
 
 // ── Layout name autocomplete for <!-- slide: ... --> ──
@@ -104,9 +100,8 @@ export default function Editor({ value, onChange, language = "yaml", onCursorLin
         bracketMatching(),
         closeBrackets(),
         language === "markdown" ? autocompletion({ override: [layoutCompletion(layoutNamesRef), directiveCompletion] }) : [],
-        syntaxHighlighting(defaultHighlightStyle),
         langExt,
-        oneDark,
+        editorTheme,
         keymap.of([...defaultKeymap, ...historyKeymap]),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
@@ -117,10 +112,6 @@ export default function Editor({ value, onChange, language = "yaml", onCursorLin
             const line = update.state.doc.lineAt(pos).number;
             onCursorLineRef.current?.(line);
           }
-        }),
-        EditorView.theme({
-          "&": { height: "100%" },
-          ".cm-scroller": { overflow: "auto" },
         }),
       ],
     });

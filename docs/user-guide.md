@@ -230,7 +230,7 @@ PPTX では PowerPoint のネイティブなノートペインに入り、HTML �
 
 ```layout
 <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:24px">
-  <div style="background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:12px; padding:24px; display:flex; flex-direction:column; gap:12px">
+  <div style="background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:12px; padding:24px; display:flex; flex-direction:column; gap:12px">
     <icon name="rocket" style="color:var(--accent1); width:56px"/>
     <h3>速く作る</h3>
     <p>原稿から数分でスライドに</p>
@@ -242,13 +242,16 @@ PPTX では PowerPoint のネイティブなノートペインに入り、HTML �
 - 使えるタグ：`div`・`h1`〜`h3`（見出しの書体）・`p`（本文の書体）・`<icon name="…"/>`（[lucide](https://lucide.dev) のアイコン名。使える名前は AI 向けガイドに一覧があります）。
 - 画像：`<img src="data:image/png;base64,…" alt="…" style="width:220px; height:220px; object-fit:cover; border-radius:50%"/>`。PNG・JPEG・GIF・WebP・BMP のデータ URI だけ使えます。`object-fit` は `cover`（枠いっぱいに切り抜き）か `contain`（全体を収める・既定）、`border-radius` で角丸、`50%` で円形に切り抜きます。
 - 簡単な図：`<svg viewBox="0 0 300 60">` の中に `rect`・`circle`・`ellipse`・`line`・`polyline`・`polygon`・`path` を書けます。`fill`・`stroke` はテーマ色か `none`、`stroke-width` は viewBox の単位です。PowerPoint では図形 1 つずつになり、編集できます。
+- 図の中の文字：`<svg>` の中に `<text x="500" y="210" text-anchor="middle" dominant-baseline="middle" font-size="24">会員証</text>` と書きます。`font-size` は viewBox の単位（図と一緒に伸び縮みします）か `small`〜`xx-large`（テンプレの本文に合わせた大きさ）です。自動では折り返しません。行を分けるには `<tspan x="500" dy="1.3em">…</tspan>` を使います。`fill` を書かなければ、下の図形の上で読める色（濃い色か白）になります。
+- 透ける塗り・破線・矢印：`fill-opacity="0.35"`、`stroke-dasharray="6 4"`、`marker-end="arrow"`（始まり側は `marker-start`、丸は `dot`）。破線と矢印は PowerPoint の線の種類と矢印になり、PowerPoint でそのまま変えられます。循環・中心と周り・じょうご・重なり・引き出し線などを描けます。
+- 図の文字と、図形ごとの色・線・矢印・位置は、スライドのフォームの「図の部品」でも直せます。
 - 一部だけ強調：見出しや段落の中で `<strong>`（太字）・`<em>`（斜体）・`<span style="color:var(--accent2)">`（色）を使えます。例：`<p>本文の<strong>一部</strong>だけ</p>`。PowerPoint では同じ段落の中の書式違いの文字になります。
 - 見出し・段落はそれぞれ PowerPoint の 1 つの段落になります。PowerPoint で文字を直すと折り返しも流れ直します（プレビューの行の切れ目は見積もりなので、英文では PowerPoint と少しずれることがあります）。
 - 使える CSS：`display`（flex / grid / block）・`flex-direction`・`flex`・`grid-template-columns`・`gap`・`padding`・`align-items`・`justify-content`・`width`・`height`・`background`・`border`・`border-radius`・`color`・`font-size`（small〜xxx-large・4em・5em・6em）・`font-weight`・`text-align`・`object-fit`。長さは 1280×720 のスライドに対する px です。`width` と `height` には `100%` も書けます。
 - 大きな数字：文字の大きさは本文の倍数で、`xx-large` は 2 倍、`xxx-large` は 3 倍、`4em`・`5em`・`6em` は 4〜6 倍です。3 倍以上は 1 枚の主役になる短い数字に使います。幅が足りないときは、1 行に収まるまで 2 倍を下限に小さくなります。例：`<h1 style="font-size:4em; color:var(--accent1)">89%</h1>`。
 - 余った高さを使う：いちばん外の `div` に `flex:1` か `height:100%` を書くと、本文の枠の下端まで伸びます。`grid` の行は、余った高さを等しく分け合います。伸びたカードの中身は `justify-content:center` で上下の中央に置けます。
-- 色はテンプレのテーマ色だけです：`var(--accent1)`〜`var(--accent6)`・`var(--tx1)`・`var(--tx2)`・`var(--bg1)`・`var(--bg2)`。淡い色は `color-mix(in srgb, var(--accent1) 12%, white)`、濃い色は `… 70%, black)` で作ります。PowerPoint にはテーマ色（淡い色・濃い色は明るさの調整つき）として入るので、PowerPoint で配色を替えると一緒に変わります。`#ff0000` のような色や、テーマ色どうしを混ぜた色は使えません。
-- 使えないものは無視され、診断に「layout ブロック: …」と出ます。枠からのはみ出し・10pt 未満の文字・読みにくい配色も診断に出ます。
+- 色はテンプレのテーマ色だけです：`var(--accent1)`〜`var(--accent6)`・`var(--tx1)`・`var(--tx2)`・`var(--bg1)`・`var(--bg2)`。控えめな面の色は `color-mix(in srgb, var(--accent1) 12%, var(--bg1))` で作ります（明るいテンプレートでは淡い色、暗いテンプレートでは暗い色になります）。いつも明るくするなら `… 40%, white)`、濃くするなら `… 70%, black)` で作ります。PowerPoint にはテーマ色（淡い色・濃い色は明るさの調整つき）として入るので、PowerPoint で配色を替えると一緒に変わります。`#ff0000` のような色や、テーマ色どうしを混ぜた色は使えません。
+- 使えないものは無視され、診断に「layout ブロック: …」と出ます。枠や図形からのはみ出し・10pt 未満の文字・図の文字の重なり・読みにくい配色も診断に出ます。
 
 ---
 

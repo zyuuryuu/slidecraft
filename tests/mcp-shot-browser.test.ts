@@ -35,6 +35,12 @@ function tempDir(): string {
   temps.push(d);
   return d;
 }
+/** The module as a file that a separate Node process can load. */
+function bundledShotBrowser(): string {
+  const outfile = join(tempDir(), "shot.cjs");
+  buildSync({ entryPoints: [resolve(__dirname, "../src/mcp/shot-browser.ts")], bundle: true, platform: "node", format: "cjs", outfile });
+  return outfile;
+}
 afterEach(async () => {
   await closeShotBrowser();
   temps.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true }));
@@ -49,6 +55,31 @@ describe("failures are modeled and leave nothing behind", () => {
     chmodSync(hang, 0o755);
     await expect(shootHtml(hang, "x", { ...SIZE, timeoutMs: 300 })).rejects.toMatchObject({ code: "raster-timeout" });
     expect(profiles()).toEqual([]);
+  });
+
+  it.skipIf(process.platform === "win32")("a helper process still writing to the profile ends with the browser, so the profile stays deleted (#1158)", { timeout: 30_000 }, async () => {
+    // Stands in for Chrome's network helper, which outlives a killed browser and saves its state (up to 5 s here).
+    const browser = join(tempDir(), "with-helper.sh");
+    writeFileSync(
+      browser,
+      `#!/bin/sh
+for a in "$@"; do case "$a" in --user-data-dir=*) d="\${a#*=}";; esac; done
+(i=0; while [ $i -lt 500 ]; do mkdir -p "$d/Default"; echo x > "$d/Default/state$i"; i=$((i+1)); sleep 0.01; done) &
+exec sleep 60
+`,
+    );
+    chmodSync(browser, 0o755);
+    const settled = () => new Promise((done) => setTimeout(done, 200)); // a surviving helper would have written again
+
+    await expect(shootHtml(browser, "x", { ...SIZE, timeoutMs: 300 })).rejects.toMatchObject({ code: "raster-timeout" });
+    await settled();
+    expect(profiles(), "after a failed picture").toEqual([]);
+
+    const script = `require(${JSON.stringify(bundledShotBrowser())}).shootHtml(${JSON.stringify(browser)}, "x", { width: 80, height: 40, timeoutMs: 30000, env: process.env }).catch(() => {}); setTimeout(() => process.exit(0), 300)`;
+    const run = spawnSync(process.execPath, ["-e", script], { env, timeout: 20_000, encoding: "utf8" });
+    expect(run.status, run.stderr).toBe(0);
+    await settled();
+    expect(profiles(run.pid), "after the server process ended").toEqual([]);
   });
 
   it("a profile left by a process that no longer exists is removed at the next start; a live one's is kept", async () => {
@@ -104,10 +135,7 @@ describe.skipIf(!REAL_BROWSER)("the kept browser (real Chrome/Edge)", () => {
   });
 
   it("does not keep the server process alive, and is gone after it", { timeout: 60_000 }, () => {
-    const dir = tempDir();
-    const outfile = join(dir, "shot.cjs");
-    buildSync({ entryPoints: [resolve(__dirname, "../src/mcp/shot-browser.ts")], bundle: true, platform: "node", format: "cjs", outfile });
-    const script = `require(${JSON.stringify(outfile)}).shootHtml(${JSON.stringify(BROWSER)}, "x", { width: 80, height: 40, timeoutMs: 30000, env: process.env }).then((p) => console.log(p.length))`;
+    const script = `require(${JSON.stringify(bundledShotBrowser())}).shootHtml(${JSON.stringify(BROWSER)}, "x", { width: 80, height: 40, timeoutMs: 30000, env: process.env }).then((p) => console.log(p.length))`;
     const run = spawnSync(process.execPath, ["-e", script], { env, timeout: 20_000, encoding: "utf8" });
     expect(run.status, run.stderr).toBe(0); // the idle time is 2 minutes: ending now proves nothing waits for it
     expect(Number(run.stdout)).toBeGreaterThan(50);

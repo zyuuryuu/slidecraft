@@ -33,6 +33,7 @@ export type ReviewRuleId =
   | "chart-value-outside-axis"
   | "chart-setting"
   | "chart-data-mismatch"
+  | "figure-text-lost"
   | "table-dropped"
   | "image-dropped"
   | "meta-key-dropped"
@@ -82,10 +83,11 @@ export const REVIEW_RULES: readonly ReviewRule[] = [
   { id: "chart-value-outside-axis", level: "warn" }, // #1057: 棒・折れ線の値が縦軸の範囲（ymin / ymax）の外で、端で切れて描かれる
   { id: "chart-setting", level: "warn" }, // #1062: グラフの指定が効かない・合わない（折れ線があるのに横棒、合計が増減の和と違う、名前が見つからない）
   { id: "chart-data-mismatch", level: "warn" }, // #1090: 項目と値の数が合わない（`1,200` が 1 と 200 に分かれるなど）。違う数字のグラフになる
+  { id: "figure-text-lost", level: "warn" }, // #1118: 図に書いた文字のうち、その種類の図が描かないもの（1 つだけの図の title、円グラフの groups など）
   { id: "table-dropped", level: "info" },
   { id: "image-dropped", level: "info" },
   { id: "meta-key-dropped", level: "warn" },
-  { id: "figure-dropped", level: "info" },
+  { id: "figure-dropped", level: "warn" },
   { id: "pre-separator-dropped", level: "warn" },
   { id: "section-footer-injected", level: "info" },
   { id: "missing-column-layout", level: "info" },
@@ -111,7 +113,7 @@ export const RULE_LEVEL: Record<ReviewRuleId, "warn" | "info"> = Object.fromEntr
 
 /** #1096: what a reader of the output would miss most. Content that is not drawn, or is drawn wrong … */
 const LOST: ReadonlySet<ReviewRuleId> = new Set<ReviewRuleId>([
-  "unbound-content", "visual-shadowed-content", "visual-collision", "diagram-invalid", "chart-data-mismatch", "meta-key-dropped",
+  "unbound-content", "visual-shadowed-content", "visual-collision", "diagram-invalid", "chart-data-mismatch", "figure-text-lost", "meta-key-dropped",
   "pre-separator-dropped", "figure-dropped", "table-dropped", "image-dropped", "mark-dropped", "mark-target-missing",
 ]);
 /** … then what runs out of its box or is too small to read. */

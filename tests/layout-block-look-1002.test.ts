@@ -55,11 +55,17 @@ describe("#1002 何を直せるか", () => {
     expect(of('<div style="background:var(--primary)"><p>a</p></div>', "ground").color?.token).toBe("accent1");
   });
   it("読めない原文は null", () => {
-    for (const src of ["<div><icon name=\"zap\"/>", '<div style="position:absolute"><icon name="zap"/></div>']) expect(layoutLooks(src), src).toBeNull();
+    for (const src of ["<div><icon name=\"zap\"/>", '<div><table>x</table><icon name="zap"/></div>']) expect(layoutLooks(src), src).toBeNull();
   });
 });
 
 describe("#1002 変わるのはその値だけ", () => {
+  it("描けない色の書き方が後ろにあっても、いま効いている値を替える", () => {
+    const src = '<div style="background:var(--accent1); background:linear-gradient(var(--accent2), #fff); position:relative"><p>a</p></div>';
+    const next = setLayoutColor(src, of(src, "ground"), "accent5");
+    expect(next).toBe(src.replace("--accent1", "--accent5"));
+    expect(of(next, "ground").color?.token).toBe("accent5");
+  });
   it("2 枚目のアイコンを替えると、変わるのはその name の値だけ。戻すと原文と一致する", () => {
     const next = setLayoutIcon(CARDS3, of(CARDS3, "icon", 2), "zap");
     expect(next).toBe(CARDS3.replace('name="rocket"', 'name="zap"'));

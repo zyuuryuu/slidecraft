@@ -218,17 +218,17 @@ export default function AiPanel({
       <div className="flex items-center gap-1 px-3 py-1 border-b border-edge">
         <button
           onClick={() => setTab("gen")}
-          className={`px-2 py-0.5 rounded text-[11px] ${tab === "gen" ? "bg-accent text-on-accent" : "bg-field text-muted hover:text-on-accent"}`}
+          className={`px-2 py-0.5 rounded text-[11px] ${tab === "gen" ? "bg-accent text-on-accent" : "bg-field text-muted hover:text-fg"}`}
         >
           {t("aiPanel.genEditTab")}
         </button>
         <button
           onClick={() => setTab("tasks")}
-          className={`px-2 py-0.5 rounded text-[11px] ${tab === "tasks" ? "bg-accent text-on-accent" : "bg-field text-muted hover:text-on-accent"}`}
+          className={`px-2 py-0.5 rounded text-[11px] ${tab === "tasks" ? "bg-accent text-on-accent" : "bg-field text-muted hover:text-fg"}`}
         >
           {t("aiPanel.tasksTab")}{ai.tasks.length > 0 ? ` ${ai.tasks.length}` : ""}
         </button>
-        {runningCount > 0 && <span className="text-[10px] text-accent-soft animate-pulse ml-1">● {t("aiPanel.runningCount", { count: runningCount })}</span>}
+        {runningCount > 0 && <span className="text-[11px] text-accent-soft animate-pulse ml-1">● {t("aiPanel.runningCount", { count: runningCount })}</span>}
         <div className="flex-1" />
         {/* One compact status pill = the in-app AI's only always-visible control: readiness + model (or DL%/error); it opens
             the settings popover (#724: shadcn Popover — Portal, Esc / outside click close, focus returns to the pill). */}
@@ -307,7 +307,7 @@ export default function AiPanel({
             <button
               onClick={doGenerate}
               disabled={!ready}
-              className="self-start px-4 py-2 text-sm bg-accent hover:bg-accent-hi disabled:bg-accent/30 disabled:text-on-accent/40 text-on-accent font-medium rounded shrink-0"
+              className="self-start px-4 py-2 text-sm bg-accent hover:bg-accent-hi disabled:opacity-40 text-on-accent font-medium rounded shrink-0"
             >
               {batchRunning ? t("aiPanel.batchRunning") : batch ? t("aiPanel.editSlidesButton", { count: selectedCount }) : bestOfN > 1 ? t("aiPanel.generateBest", { count: bestOfN }) : t("aiPanel.generate")}
             </button>
@@ -319,14 +319,14 @@ export default function AiPanel({
       {/* Error — suppressed while best-of-N has surviving candidates: the foreground task is pinned to
           batch[0], so if only that one failed we must not flash a global error over valid candidates. */}
       {ai.error && cands.length === 0 && (
-        <div className="mx-3 mb-2 px-2 py-1.5 bg-red-900/30 border border-red-500/40 rounded text-xs text-red-300">
+        <div className="mx-3 mb-2 px-2 py-1.5 bg-danger/10 border border-danger/40 rounded text-xs text-danger-soft">
           {ai.error}
         </div>
       )}
 
       {/* 告知 — deterministic repair dropped a corrupt unit (non-blocking) */}
       {ai.notice && (
-        <div className="mx-3 mb-2 px-2 py-1.5 bg-amber-900/30 border border-amber-500/40 rounded text-xs text-amber-200">
+        <div className="mx-3 mb-2 px-2 py-1.5 bg-warn/10 border border-warn/40 rounded text-xs text-warn">
           {ai.notice}
         </div>
       )}
@@ -360,7 +360,7 @@ export default function AiPanel({
               <div className="flex items-center gap-1 text-[11px] text-muted">
                 <button onClick={() => setSelIdx((i) => (i - 1 + cands.length) % cands.length)} title={t("aiPanel.prevCandidate")} className="px-1.5 py-0.5 bg-field hover:bg-edge rounded leading-none">◀</button>
                 <span className="tabular-nums">{t("aiPanel.candidateCounter", { current: selectedIdx + 1, total: cands.length })}</span>
-                <span className={(scored[selectedIdx]?.score ?? 1) === 0 ? "text-green-400" : "text-amber-300"}>
+                <span className={(scored[selectedIdx]?.score ?? 1) === 0 ? "text-ok" : "text-warn"}>
                   {/* — = no content preview (design-intent); ⟳ = full-Markdown drift (score≥100, worse
                       than any warning count); ✓ = clean; ⚠k = k advisories. */}
                   {scored[selectedIdx]?.preview == null ? "—"
@@ -375,7 +375,7 @@ export default function AiPanel({
               {adopted ? (
                 // Adopted: the edit is committed; the review is a frozen record until you close it.
                 <>
-                  <span className="text-xs text-green-300">✓ {t("aiPanel.applied")}</span>
+                  <span className="text-xs text-ok">✓ {t("aiPanel.applied")}</span>
                   <button onClick={closePreview} className="px-2.5 py-1 text-xs bg-field hover:bg-edge text-fg2 rounded">
                     {t("aiPanel.closeAction")}
                   </button>
@@ -394,7 +394,7 @@ export default function AiPanel({
                   <button
                     onClick={doApply}
                     disabled={busy || !currentResult.trim()}
-                    className="px-3 py-1 text-xs bg-cyan hover:bg-cyan-hi disabled:opacity-40 text-on-accent font-medium rounded"
+                    className="px-3 py-1 text-xs bg-accent hover:bg-accent-hi disabled:opacity-40 text-on-accent font-medium rounded"
                   >
                     {slideScope ? t("aiPanel.adoptToSlide") : t("aiPanel.applyToEdit")}
                   </button>
@@ -405,7 +405,7 @@ export default function AiPanel({
           {/* Validation advisories for THIS edit — shown at the review so 採用/却下 is informed
               (numbers/language changed, structure restored, a broken figure kept). Frozen once adopted. */}
           {preview && preview.warnings.length > 0 && (
-            <div className="mx-3 mb-1 px-2 py-1.5 rounded border border-amber-500/40 bg-amber-950/40 text-[11px] text-amber-200">
+            <div className="mx-3 mb-1 px-2 py-1.5 rounded border border-warn/40 bg-warn/10 text-[11px] text-warn">
               {preview.warnings.map((w, i) => <div key={i}>{w}</div>)}
             </div>
           )}
@@ -414,7 +414,7 @@ export default function AiPanel({
             // this is the frozen pre-adopt before→after, NOT a recompute against the updated slide.
             <DiffView before={preview?.beforeMd ?? currentSlideMd} after={preview?.afterMd ?? currentResult} fill />
           ) : (
-            <pre className="flex-1 min-h-0 overflow-auto px-3 pb-2 text-[11px] text-green-200 font-mono whitespace-pre-wrap">
+            <pre className="flex-1 min-h-0 overflow-auto px-3 pb-2 text-[11px] text-ok font-mono whitespace-pre-wrap">
               {currentResult}
             </pre>
           )}

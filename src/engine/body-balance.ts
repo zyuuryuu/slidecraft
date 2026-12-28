@@ -11,6 +11,7 @@
  *  - 項目の間は、本文が枠の FILL を占めるまで広げる（上限 MAX_SPREAD 倍）。列は同じ倍率にして行をそろえる。手順は
  *    組ごとの並びが決まっているので広げない。
  *  - 図（箱と線の図）の横の本文は、枠の中央に描かれる図と高さがそろうように真ん中へ置く。
+ *  - 列ごとに面や区切り線があるレイアウトと目次は、下げずに項目の間だけを広げる（面の上端から読ませる）。
  *  - 表・グラフ・画像・コードのあるスライド、章扉・締めは動かさない。
  *
  * arrangedLayout（body-arrange-layout）から呼ばれ、プレビュー・書き出し・診断が同じ layout を読む（R8）。
@@ -30,8 +31,8 @@ import { baseLineFactor } from "./list-indent";
 import { bodyTextHeightPt } from "./text-fit";
 import { withShapeXfrm } from "./ooxml-geom";
 
-/** 余った高さのうち、本文の上に回す割合。真ん中（0.5）より少し上が、見出しとのつながりを保って見える。 */
-const TOP_SHARE = 0.4;
+/** 余った高さのうち、本文の上に回す割合。続けて見たときに本文の始まる高さがページごとに動かないよう、わずかに下げるだけにする。 */
+const TOP_SHARE = 0.12;
 /** 図の横の本文は、枠の中央に描かれる図と高さをそろえる。 */
 const TOP_SHARE_BESIDE_FIGURE = 0.5;
 /** 本文がこの割合を占めるまで、項目の間を広げる。 */
@@ -43,6 +44,19 @@ const MIN_FREE_IN = 0.8;
 const INSET_IN = 0.1; // text-fit の枠の内側の余白
 const EMU_PER_IN = 914400;
 const ROLES = new Set(["content", "columns", "compare", "summary", "process"]);
+
+const AGENDA = /^Summary\.1Agenda/;
+
+/** 列ごとに面や区切り線があるか。その上端から読み始めるので、本文だけを下げると面の中で浮いて見える。 */
+function hasColumnFrames(layout: Pick<LayoutInfo, "placeholders"> & { decorations?: LayoutInfo["decorations"] }): boolean {
+  const cols = layout.placeholders.filter((p) => placeholderRole(p) === "body" && /^[1-9]$/.test(p.idx)).map((p) => p.style);
+  if (cols.length < 2) return false;
+  return (layout.decorations ?? []).some((d) => {
+    const on = cols.filter((c) => c.x >= d.x - 0.01 && c.x + c.w <= d.x + d.w + 0.01 && c.y >= d.y - 0.01 && c.y + c.h <= d.y + d.h + 0.01).length;
+    const between = d.w < 0.05 && cols.some((c) => c.x + c.w <= d.x) && cols.some((c) => c.x >= d.x + d.w);
+    return between || (on > 0 && on < cols.length);
+  });
+}
 
 const isRoomy = (p: PlaceholderInfo) => baseLineFactor(p.style.levelSpacing) > 1;
 
@@ -59,7 +73,8 @@ function plan(slide: SlideIR, layout: Pick<LayoutInfo, "name" | "placeholders">)
   if (!onlyCentredFigures(figures)) return undefined;
   const full = layout as LayoutInfo; // 束縛は枠だけを読む
   const grouped = isGroupedSlide(slide) && isGroupedLayout(full);
-  if (layoutRole(layout.name) === "summary" && !grouped) return undefined; // 目次・まとめは専用の面に載る
+  const agenda = AGENDA.test(layout.name); // 目次の面は縦に長いので、項目の間だけを面いっぱいに広げる
+  if (layoutRole(layout.name) === "summary" && !grouped && !agenda) return undefined;
   const bound = new Map(slideBindingPlan(slide, full).assignments.map((a) => [a.placeholder.idx, a.content.content] as const)); // 束縛の正本（ADR-0030）
   const filled = layout.placeholders.filter((p) => { const c = bound.get(p.idx); return !!c && !isBlankParagraphs(c.paragraphs); });
   const bodies = filled.filter((p) => isRoomy(p) && placeholderRole(p) === "body" && !fieldSlotOf(p));
@@ -81,6 +96,7 @@ function plan(slide: SlideIR, layout: Pick<LayoutInfo, "name" | "placeholders">)
   const cells = new Set(slide.groupKind === "step" ? detectGroups(full)?.groups.flat().map((c) => c.phIdx) : []);
   const labels = filled.filter((l) => cells.has(l.idx) || !isRoomy(l) && placeholderRole(l) === "body" && !fieldSlotOf(l)
     && bodies.some((b) => l.style.x < b.style.x + b.style.w && b.style.x < l.style.x + l.style.w && l.style.y < b.style.y && b.style.y - (l.style.y + l.style.h) < 0.4));
+  if (figures.length === 0 && (agenda || (slide.groupKind !== "step" && hasColumnFrames(layout)))) return { dy: 0, spread, idxs: new Set(bodies.map((p) => p.idx)) };
   return { dy: free * (figures.length ? TOP_SHARE_BESIDE_FIGURE : TOP_SHARE), spread, idxs: new Set([...bodies, ...labels].map((p) => p.idx)) };
 }
 

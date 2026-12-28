@@ -12,6 +12,7 @@
  */
 
 import type { FitStyle } from "./text-fit";
+import { stackArea, type StackArea } from "./stack-area";
 import type { LayoutInfo, PlaceholderInfo, TemplateData } from "./template-loader";
 import { detectGroups } from "./group-layout";
 import { isChromeBand } from "./master-scorer";
@@ -96,6 +97,8 @@ export interface CatalogEntry {
   // Lets the auto pick see whether a table fits (#444, pickLayout's table term) and whether the 2nd box
   // reads after the 1st (#947, bodiesReadInOrder).
   bodyBoxes: Box[];
+  stack?: StackArea; // #1074: where a text may be stacked over a figure (stack-area) — not sent to MCP clients
+  master?: number; // #99: 2, 3 … for a layout of another slide master than the template's primary one
 }
 
 export type LayoutCatalog = CatalogEntry[];
@@ -440,9 +443,10 @@ export function isSectionFooterTarget(ph: PlaceholderInfo, layoutName: string): 
  * explicit type, so the recovery ladder (#96) can't reclassify it — the gate belongs on the ordinal,
  * and (per #127) on the catalog count too. Healthy chrome is already a meta role (footer/date/番号) →
  * never role "body" → this filter is a no-op there (byte-identical). Pure (R2).
+ * #1106: nor is the one-line label above the content (header-label.ts, stamped at load).
  */
 export function isContentBody(ph: PlaceholderInfo): boolean {
-  return placeholderRole(ph) === "body" && ph.inferredFunction !== "chrome";
+  return placeholderRole(ph) === "body" && ph.inferredFunction !== "chrome" && !ph.headerLabel;
 }
 
 /**
@@ -614,6 +618,7 @@ function catalogEntry(layout: LayoutInfo): CatalogEntry {
     const ord = bodyByIdx.indexOf(ph) + 1;
     return kind ? [{ kind, ...(ord > 0 ? { bodyOrdinal: ord } : {}) }] : [];
   });
+  const stack = stackArea(bodyByIdx, layout);
   return {
     name: layout.name,
     role: classifyLayout(layout.name, { hasTitle, hasSubtitle, bodyCount, bodyBoxes }),
@@ -625,6 +630,7 @@ function catalogEntry(layout: LayoutInfo): CatalogEntry {
     ...(shape ? { groupKind: shape.kind, groupCount: shape.groups.length } : {}),
     ...(fieldSlots.length > 0 ? { fieldSlots } : {}),
     bodyBoxes: bodyByIdx.map((ph) => ({ x: ph.style.x, y: ph.style.y, w: ph.style.w, h: ph.style.h })),
+    ...(stack ? { stack } : {}),
   };
 }
 
@@ -645,7 +651,8 @@ export function quoteTextHasBox(e: Pick<CatalogEntry, "hasCtrTitle" | "hasSubtit
 
 /** Build the semantic catalog for a loaded template (one entry per layout). */
 export function buildCatalog(template: TemplateData): LayoutCatalog {
-  return template.layouts.map(catalogEntry);
+  const masters = [...new Set(template.layouts.map((l) => l.master))].filter(Boolean); // #99
+  return template.layouts.map((l) => ({ ...catalogEntry(l), ...(l.master ? { master: masters.indexOf(l.master) + 2 } : {}) }));
 }
 
 // ── Layout selection (used by the binder) ──
@@ -773,8 +780,9 @@ export function pickLayout(
       // (e.g. an alien template's "Two Pictures" with maxLines=0) — they break split + bind.
       s += 1000;
     }
-    // Tie-break to an obviously-named one (#589: + JA 本文 — e.g. 13_本文（1カラム） over 08_目次 by name, not file order).
-    if (role === "content" && !/content|body|text|本文/i.test(e.name)) s += 1;
+    // Tie-break to an obviously-named one (#589: + JA 本文 — e.g. 13_本文（1カラム） over 08_目次 by name, not file order;
+    // #1106: + the names Office gives its standard layout in Japanese and Chinese, タイトルとコンテンツ / 标题和内容).
+    if (role === "content" && !/content|body|text|本文|コンテンツ|内容/i.test(e.name)) s += 1;
     // #444: demote a layout whose box (the ordinal box export places the table in) the table is
     // estimated to overflow — the SAME judgment as the table-overflow warn (tableOverflow, R8). Weaker
     // than one body-count step (10), stronger than the addon/name tie-breaks; a table overflowing

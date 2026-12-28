@@ -11,6 +11,7 @@ import { buildFieldMap, applyFieldEdit, type FieldSlot } from "../../engine/plac
 import { arrangedLayout } from "../../engine/body-arrange-layout";
 import { visualOccupancy } from "../../engine/visual-placement";
 import { groupEditorPlan, slideBindingPlan } from "../../engine/group-binding";
+import { drawnSlide } from "../../engine/group-draw";
 import { paragraphsToText, textToParagraphs } from "../../engine/field-text";
 import { slideNotations, textNotation } from "../../engine/slide-notations";
 import { FIELD_ROWS, fieldRowName, fieldSlotOf, isFieldIdx } from "../../engine/field-rows";
@@ -30,7 +31,7 @@ const isItemIdx = (idx: string) => /^[1-9]$/.test(idx);
 /** The contents this layout draws nowhere: no box, and no fixed fallback place either (field-rescue). */
 function notDrawnIdxs(slide: SlideIR, layout: LayoutInfo | undefined): Set<string> {
   if (!layout) return new Set();
-  const plan = slideBindingPlan(slide, layout);
+  const plan = slideBindingPlan(drawnSlide(slide, layout), layout);
   const rescued = new Set(plan.rescued?.map((r) => r.content.idx));
   return new Set(plan.unbound.map((u) => u.idx).filter((idx) => !rescued.has(idx)));
 }
@@ -39,7 +40,7 @@ function notDrawnIdxs(slide: SlideIR, layout: LayoutInfo | undefined): Set<strin
  *  is; a slide of visuals only makes room for its takeaway once it has one, so the probe is arranged again.) */
 function rowIsDrawn(slide: SlideIR, layout: LayoutInfo | undefined, idx: string): boolean {
   const probe: SlideIR = { ...slide, placeholders: [...slide.placeholders, { idx, paragraphs: [{ segments: [{ text: "x" }] }] }] };
-  return !notDrawnIdxs(probe, arrangedLayout(probe, layout)).has(idx);
+  return !notDrawnIdxs(probe, arrangedLayout(drawnSlide(probe, layout), layout)).has(idx);
 }
 
 interface TextField { phIdx?: string; contentIdx: string; name: FieldName; filled: boolean }

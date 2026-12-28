@@ -63,6 +63,24 @@ export async function resolveBlipFillSrc(
     ?? (await resolveEmbedDataUri(svg, relMap, relDir, zip));
 }
 
+/** <a:alpha> of the first colour in `fragment`, 0–1. */
+const colorAlpha = (fragment: string): number => Number(fragment.match(/<a:alpha val="(\d+)"/)?.[1] ?? 100000) / 100000;
+
+/** How opaque a fill is, 0–1: a solid's alpha, or the mean of a gradient's stops (#1153). */
+export function fillAlpha(fill: string): number {
+  const stops = fill.match(/<a:gs\b[\s\S]*?<\/a:gs>/g);
+  return stops ? stops.reduce((sum, gs) => sum + colorAlpha(gs), 0) / stops.length : colorAlpha(fill);
+}
+
+/** <a:srcRect> as shares of the picture (0–1), or undefined when nothing is cut off. A negative edge (the picture is
+ *  smaller than its frame) is kept: the picture is then drawn inside the frame. */
+export function pictureCrop(pic: string): { l: number; t: number; r: number; b: number } | undefined {
+  const tag = pic.match(/<a:srcRect\b[^>]*>/)?.[0] ?? "";
+  const at = (k: string) => Number(tag.match(new RegExp(`\\b${k}="(-?\\d+)"`))?.[1] ?? 0) / 100000;
+  const c = { l: at("l"), t: at("t"), r: at("r"), b: at("b") };
+  return (c.l || c.t || c.r || c.b) && c.l + c.r < 1 && c.t + c.b < 1 ? c : undefined;
+}
+
 /** Convert the FIRST `<a:gradFill>` in `fragment` (scope it yourself) into a CSS `linear-gradient` +
  *  its first stop color (a representative solid for a shape rendered as an SVG polygon/path). Returns
  *  undefined when there is no gradient or fewer than two resolvable stops. */
@@ -74,7 +92,9 @@ export function gradFillCss(
   const stops: { color: string; pos: number }[] = [];
   for (const gs of grad.matchAll(/<a:gs\b[^>]*\bpos="(\d+)"[^>]*>([\s\S]*?)<\/a:gs>/g)) {
     const color = resolveColor(parseColorRef(gs[2]), { theme });
-    if (color) stops.push({ color, pos: parseInt(gs[1]) / 1000 }); // pos = 1000ths of a percent
+    // A see-through stop as #RRGGBBAA (#1153).
+    const a = Math.round(colorAlpha(gs[2]) * 255);
+    if (color) stops.push({ color: a < 255 ? color + a.toString(16).padStart(2, "0") : color, pos: parseInt(gs[1]) / 1000 }); // pos = 1000ths of a percent
   }
   if (stops.length < 2) return undefined;
   // OOXML `<a:lin ang>` is 60000ths of a degree, clockwise from 3 o'clock (east). CSS gradient angle
@@ -88,13 +108,13 @@ export function gradFillCss(
     const cx = (ftr("l") + (100 - ftr("r"))) / 2;
     const cy = (ftr("t") + (100 - ftr("b"))) / 2;
     const css = `radial-gradient(circle farthest-corner at ${round(cx)}% ${round(cy)}%, ${stops.map((s) => `#${s.color} ${round(s.pos)}%`).join(", ")})`;
-    return { css, first: stops[0].color };
+    return { css, first: stops[0].color.slice(0, 6) };
   }
   const angRaw = grad.match(/<a:lin\b[^>]*\bang="(-?\d+)"/)?.[1];
   const oxmlDeg = angRaw ? parseInt(angRaw) / 60000 : 90;
   const cssDeg = (((oxmlDeg + 90) % 360) + 360) % 360;
   const css = `linear-gradient(${round(cssDeg)}deg, ${stops.map((s) => `#${s.color} ${round(s.pos)}%`).join(", ")})`;
-  return { css, first: stops[0].color };
+  return { css, first: stops[0].color.slice(0, 6) };
 }
 
 /** The `<p:bg>` picture fill of a layout/master as a `data:` URI, or undefined (not a blipFill bg). */

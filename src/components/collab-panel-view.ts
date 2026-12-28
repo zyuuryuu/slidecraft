@@ -47,10 +47,10 @@ export interface CollabStatusView {
 export function collabStatusView(status: CollabStatus, locked: boolean): CollabStatusView {
   if (status === "connected") {
     return locked
-      ? { key: "statusCollaborating", dot: "bg-emerald-400", action: "stop" }
-      : { key: "waitingForAi", dot: "bg-emerald-400/50", action: "stop" };
+      ? { key: "statusCollaborating", dot: "bg-ok", action: "stop" }
+      : { key: "waitingForAi", dot: "bg-ok/50", action: "stop" };
   }
-  if (status === "connecting") return { key: "statusConnecting", dot: "bg-amber-400 animate-pulse", action: null };
-  if (status === "error") return { key: "statusError", dot: "bg-rose-500", action: "start" };
+  if (status === "connecting") return { key: "statusConnecting", dot: "bg-warn animate-pulse", action: null };
+  if (status === "error") return { key: "statusError", dot: "bg-danger", action: "start" };
   return { key: "statusDisconnected", dot: "bg-field", action: "start" };
 }

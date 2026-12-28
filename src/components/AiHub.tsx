@@ -138,7 +138,7 @@ export default function AiHub(props: AiHubProps) {
             >
               {(face === "ready" || face === "changes") && (
                 <div className="space-y-5">
-                  {lists.error && <p role="alert" className="text-[11px] text-amber-300/80">{t("aiHub.listError", { reason: lists.error })}</p>}
+                  {lists.error && <p role="alert" className="text-[11px] text-warn">{t("aiHub.listError", { reason: lists.error })}</p>}
                   {face === "changes" && <AiChangeList lists={lists} followAi={follow.enabled} onFollowAiChange={follow.setEnabled} onJump={onJump} />}
                   <AiAppAsks lists={lists} hostDocId={hostDocId} activeSlide={activeSlide} selected={selected} compact={face === "changes" || !!hostDocId}
                     share={{ sharing, doc: shared?.documents.find((d) => d.docId === hostDocId), appNames: (collab.grants ?? []).map((g) => g.name) }} />

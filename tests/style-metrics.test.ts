@@ -67,8 +67,8 @@ describe("metrics read off the export's own computations", () => {
     expect(t.perSlide[2].imageArea).toBe(0);
   });
 
-  it("lossIssues counts content that does not reach the output (a Takeaway on cards has no fallback)", async () => {
-    const md = "# 表紙\n\n---\n\n# 3 つ\n\n<!-- card -->\n### A\n- a\n\n<!-- card -->\n### B\n- b\n\nTakeaway: 結論";
+  it("lossIssues counts content that does not reach the output (a Takeaway on cards below a subtitle has no fallback)", async () => {
+    const md = "# 表紙\n\n---\n\n# 3 つ\n> 副題\n\n<!-- card -->\n### A\n- a\n\n<!-- card -->\n### B\n- b\n\nTakeaway: 結論";
     const t = await measureTemplate(md, "gijutsu", read(GIJUTSU));
     expect(t.lossIssues).toBe(1);
   });

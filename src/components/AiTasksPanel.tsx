@@ -14,8 +14,8 @@ import { systemPromptForMode } from "../engine/llm-prompts";
 
 const STATUS: Record<AiTask["status"], { icon: string; cls: string }> = {
   running: { icon: "●", cls: "text-accent-soft animate-pulse" },
-  done: { icon: "✓", cls: "text-green-400" },
-  error: { icon: "✕", cls: "text-red-400" },
+  done: { icon: "✓", cls: "text-ok" },
+  error: { icon: "✕", cls: "text-danger-soft" },
   cancelled: { icon: "⊘", cls: "text-faint" },
 };
 
@@ -56,12 +56,12 @@ export default function AiTasksPanel({
                   <button onClick={() => setExpanded(open ? null : t.id)} className="flex-1 min-w-0 text-left" title={tr("aiTasks.rowExpandHint")}>
                     <div className="text-fg2 truncate">{t.label}</div>
                     {t.status === "error" && t.error && (
-                      <div className="text-red-400/80 text-[10px] truncate">{t.error}</div>
+                      <div className="text-danger-soft text-[11px] truncate">{t.error}</div>
                     )}
                   </button>
-                  {dur && <span className="text-faint text-[10px] shrink-0">{dur}</span>}
+                  {dur && <span className="text-faint text-[11px] shrink-0">{dur}</span>}
                   {t.status === "running" && (
-                    <button onClick={() => onCancel(t.id)} className="text-amber-400 hover:text-amber-300 text-[10px] shrink-0">
+                    <button onClick={() => onCancel(t.id)} className="text-warn hover:underline text-[11px] shrink-0">
                       {tr("aiTasks.cancel")}
                     </button>
                   )}
@@ -70,19 +70,19 @@ export default function AiTasksPanel({
                 {open && (
                   <div className="px-3 pb-2 space-y-2 bg-void border-t border-canvas">
                     <div>
-                      <div className="text-faint text-[10px] pt-1.5 pb-0.5">{tr("aiTasks.systemPrompt", { mode: t.mode })}</div>
-                      <pre className="whitespace-pre-wrap break-words text-accent-soft/80 max-h-44 overflow-auto bg-canvas border border-canvas rounded p-2 text-[10px] leading-relaxed">
+                      <div className="text-faint text-[11px] pt-1.5 pb-0.5">{tr("aiTasks.systemPrompt", { mode: t.mode })}</div>
+                      <pre className="whitespace-pre-wrap break-words text-accent-soft max-h-44 overflow-auto bg-canvas border border-canvas rounded p-2 text-[11px] leading-relaxed">
                         {systemPromptForMode(t.mode, new Date(t.startedAt).toISOString().slice(0, 10))}
                       </pre>
                     </div>
                     <div>
-                      <div className="text-faint text-[10px] pb-0.5">{tr("aiTasks.userMessage")}</div>
-                      <pre className="whitespace-pre-wrap break-words text-fg2 max-h-44 overflow-auto bg-canvas border border-canvas rounded p-2 text-[10px] leading-relaxed">{t.prompt}</pre>
+                      <div className="text-faint text-[11px] pb-0.5">{tr("aiTasks.userMessage")}</div>
+                      <pre className="whitespace-pre-wrap break-words text-fg2 max-h-44 overflow-auto bg-canvas border border-canvas rounded p-2 text-[11px] leading-relaxed">{t.prompt}</pre>
                     </div>
                     {t.result && (
                       <div>
-                        <div className="text-faint text-[10px] pb-0.5">{tr("aiTasks.result")}</div>
-                        <pre className="whitespace-pre-wrap break-words text-green-200/90 max-h-44 overflow-auto bg-canvas border border-canvas rounded p-2 text-[10px] leading-relaxed">{t.result}</pre>
+                        <div className="text-faint text-[11px] pb-0.5">{tr("aiTasks.result")}</div>
+                        <pre className="whitespace-pre-wrap break-words text-ok max-h-44 overflow-auto bg-canvas border border-canvas rounded p-2 text-[11px] leading-relaxed">{t.result}</pre>
                       </div>
                     )}
                   </div>

@@ -64,10 +64,11 @@ describe("#870 副題つきの章扉", () => {
     expect(first.message).toContain(`レイアウト（${layout}）`);
   });
 
-  it("章扉のレイアウトを指定して副題の枠が無いときは、これまでどおり警告する（本当に消える）", async () => {
-    const s = await open(PITCH, "# 表紙\n\n---\n\n<!-- section -->\n<!-- slide: Section.1Title.Single -->\n# 第一章\n## 消える副題\n\n---\n\n# 中身\n\n- 要点");
-    expect(issuesOf(s, "unbound-content").map((i) => i.slideIndex)).toEqual([1]);
-    expect((await exported(s))[1].text).not.toContain("消える副題");
+  it("章扉のレイアウトを指定して副題の枠が無いときは、説明の枠に入れて出し、消えるとは言わない（#1110）", async () => {
+    const s = await open(PITCH, "# 表紙\n\n---\n\n<!-- section -->\n<!-- slide: Section.1Title.Single -->\n# 第一章\n## 残る副題\n\n---\n\n# 中身\n\n- 要点");
+    expect(issuesOf(s, "unbound-content")).toEqual([]);
+    expect(issuesOf(s, "field-row-rescued").map((i) => i.slideIndex)).toEqual([1]);
+    expect((await exported(s))[1].text).toContain("残る副題");
   });
 });
 

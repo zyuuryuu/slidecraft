@@ -36,7 +36,7 @@ export default function DocTabs({ docs, activeId, onSwitch, onClose, marks }: Pr
               active ? "bg-canvas text-fg" : "text-muted hover:bg-canvas hover:text-fg2"
             }`}
           >
-            {news && <span role="img" aria-label={t("docTabs.unseen")} className="w-1.5 h-1.5 shrink-0 rounded-full bg-emerald-400" />}
+            {news && <span role="img" aria-label={t("docTabs.unseen")} className="w-1.5 h-1.5 shrink-0 rounded-full bg-ok" />}
             <span className="truncate">{tabTitle(d)}</span>
             <button
               onClick={(e) => {
