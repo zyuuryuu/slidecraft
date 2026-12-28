@@ -1,0 +1,60 @@
+== usual
+  err slidecraft mcp: ready (solo stdio, saves to Documents/SlideCraft)
+  new: {"slideCount":2,"diagnostics":[],"contract":{"layouts":["Title.1Title.Single","Statement.1Message.Single","Content.1Body.Single","Content.1Body.Single
+PASS  export_pptx {}  2332 ms {"path":"file:///C:/Users/runneradmin/Documents/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC.pptx","file":"C:\\Users\\runneradmin\\Documents\\SlideCraft\\移行計画レビュー.pptx","skipped":[]}
+PASS  export_pptx {}  102 ms {"path":"file:///C:/Users/runneradmin/Documents/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC%20(2).pptx","file":"C:\\Users\\runneradmin\\Documents\\SlideCraft\\移行計画レビュー (2).pptx","skipped":[]}
+PASS  export_pptx {"filename":"提案 第1版.pptx"}  101 ms {"path":"file:///C:/Users/runneradmin/Documents/SlideCraft/%E6%8F%90%E6%A1%88%20%E7%AC%AC1%E7%89%88.pptx","file":"C:\\Users\\runneradmin\\Documents\\SlideCraft\\提案 第1版.pptx","skipped":[]}
+PASS  save_project {}  101 ms {"path":"file:///C:/Users/runneradmin/Documents/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC.scft","file":"C:\\Users\\runneradmin\\Documents\\SlideCraft\\移行計画レビュー.scft"}
+PASS  export_pdf {}  8613 ms {"path":"file:///C:/Users/runneradmin/Documents/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC.pdf","file":"C:\\Users\\runneradmin\\Documents\\SlideCraft\\移行計画レビュー.pdf","pages":2,"skipped":[]}
+PASS  export_png {}  1802 ms {"path":"file:///C:/Users/runneradmin/Documents/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC.zip","file":"C:\\Users\\runneradmin\\Documents\\SlideCraft\\移行計画レビュー.zip","slides":2,"width":1920,"height":1080,"skipped":[]}
+PASS  the first file is unchanged  
+PASS  a number is added  移行計画レビュー.pptx | 移行計画レビュー (2).pptx | 提案 第1版.pptx | 移行計画レビュー.scft | 移行計画レビュー.pdf | 移行計画レビュー.zip
+== moved to OneDrive
+  err slidecraft mcp: ready (solo stdio, saves to Documents/SlideCraft)
+  new: {"slideCount":2,"diagnostics":[],"contract":{"layouts":["Title.1Title.Single","Statement.1Message.Single","Content.1Body.Single","Content.1Body.Single
+PASS  export_pptx {}  311 ms {"path":"file:///C:/Users/runneradmin/OneDrive%20-%20%E4%BC%9A%E7%A4%BE/%E3%83%89%E3%82%AD%E3%83%A5%E3%83%A1%E3%83%B3%E3%83%88/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC.pptx","file":"C:\\Users\\runneradmin\\OneDrive - 会社\\ドキュメント\\SlideCraft\\移行計画レビュー.pptx","skipped":[]}
+PASS  export_pptx {}  102 ms {"path":"file:///C:/Users/runneradmin/OneDrive%20-%20%E4%BC%9A%E7%A4%BE/%E3%83%89%E3%82%AD%E3%83%A5%E3%83%A1%E3%83%B3%E3%83%88/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC%20(2).pptx","file":"C:\\Users\\runneradmin\\OneDrive - 会社\\ドキュメント\\SlideCraft\\移行計画レビュー (2).pptx","skipped":[]}
+PASS  export_pptx {"filename":"提案 第1版.pptx"}  110 ms {"path":"file:///C:/Users/runneradmin/OneDrive%20-%20%E4%BC%9A%E7%A4%BE/%E3%83%89%E3%82%AD%E3%83%A5%E3%83%A1%E3%83%B3%E3%83%88/SlideCraft/%E6%8F%90%E6%A1%88%20%E7%AC%AC1%E7%89%88.pptx","file":"C:\\Users\\runneradmin\\OneDrive - 会社\\ドキュメント\\SlideCraft\\提案 第1版.pptx","skipped":[]}
+PASS  save_project {}  101 ms {"path":"file:///C:/Users/runneradmin/OneDrive%20-%20%E4%BC%9A%E7%A4%BE/%E3%83%89%E3%82%AD%E3%83%A5%E3%83%A1%E3%83%B3%E3%83%88/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC.scft","file":"C:\\Users\\runneradmin\\OneDrive - 会社\\ドキュメント\\SlideCraft\\移行計画レビュー.scft"}
+PASS  export_pdf {}  1637 ms {"path":"file:///C:/Users/runneradmin/OneDrive%20-%20%E4%BC%9A%E7%A4%BE/%E3%83%89%E3%82%AD%E3%83%A5%E3%83%A1%E3%83%B3%E3%83%88/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC.pdf","file":"C:\\Users\\runneradmin\\OneDrive - 会社\\ドキュメント\\SlideCraft\\移行計画レビュー.pdf","pages":2,"skipped":[]}
+PASS  export_png {}  2009 ms {"path":"file:///C:/Users/runneradmin/OneDrive%20-%20%E4%BC%9A%E7%A4%BE/%E3%83%89%E3%82%AD%E3%83%A5%E3%83%A1%E3%83%B3%E3%83%88/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC.zip","file":"C:\\Users\\runneradmin\\OneDrive - 会社\\ドキュメント\\SlideCraft\\移行計画レビュー.zip","slides":2,"width":1920,"height":1080,"skipped":[]}
+PASS  the first file is unchanged  
+PASS  a number is added  移行計画レビュー.pptx | 移行計画レビュー (2).pptx | 提案 第1版.pptx | 移行計画レビュー.scft | 移行計画レビュー.pdf | 移行計画レビュー.zip
+== moved, and the folder is gone
+  err slidecraft mcp: ready (solo stdio, saves to Documents/SlideCraft)
+  new: {"slideCount":2,"diagnostics":[],"contract":{"layouts":["Title.1Title.Single","Statement.1Message.Single","Content.1Body.Single","Content.1Body.Single
+PASS  export_pptx {}  425 ms {"path":"file:///C:/Users/runneradmin/Documents/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC%20(3).pptx","file":"C:\\Users\\runneradmin\\Documents\\SlideCraft\\移行計画レビュー (3).pptx","skipped":[]}
+PASS  export_pptx {}  103 ms {"path":"file:///C:/Users/runneradmin/Documents/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC%20(4).pptx","file":"C:\\Users\\runneradmin\\Documents\\SlideCraft\\移行計画レビュー (4).pptx","skipped":[]}
+PASS  export_pptx {"filename":"提案 第1版.pptx"}  102 ms {"path":"file:///C:/Users/runneradmin/Documents/SlideCraft/%E6%8F%90%E6%A1%88%20%E7%AC%AC1%E7%89%88%20(2).pptx","file":"C:\\Users\\runneradmin\\Documents\\SlideCraft\\提案 第1版 (2).pptx","skipped":[]}
+PASS  save_project {}  107 ms {"path":"file:///C:/Users/runneradmin/Documents/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC%20(2).scft","file":"C:\\Users\\runneradmin\\Documents\\SlideCraft\\移行計画レビュー (2).scft"}
+PASS  export_pdf {}  2055 ms {"path":"file:///C:/Users/runneradmin/Documents/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC%20(2).pdf","file":"C:\\Users\\runneradmin\\Documents\\SlideCraft\\移行計画レビュー (2).pdf","pages":2,"skipped":[]}
+PASS  export_png {}  1711 ms {"path":"file:///C:/Users/runneradmin/Documents/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC%20(2).zip","file":"C:\\Users\\runneradmin\\Documents\\SlideCraft\\移行計画レビュー (2).zip","slides":2,"width":1920,"height":1080,"skipped":[]}
+PASS  the first file is unchanged  
+PASS  a number is added  提案 第1版.pptx | 移行計画レビュー (2).pptx | 移行計画レビュー.pdf | 移行計画レビュー.pptx | 移行計画レビュー.scft | 移行計画レビュー.zip | 移行計画レビュー (3).pptx | 移行計画レビュー (4).pptx | 提案 第1版 (2).pptx | 移行計画レビュー (2).scft | 移行計画レビュー (2).pdf | 移行計画レビュー (2).zip
+== not allowed to write
+  err slidecraft mcp: ready (solo stdio, saves to Documents/SlideCraft)
+  new: {"slideCount":2,"diagnostics":[],"contract":{"layouts":["Title.1Title.Single","Statement.1Message.Single","Content.1Body.Single","Content.1Body.Single
+FAIL  a folder that cannot be written is explained  {"raw":"{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"EPERM: operation not permitted, open 'C:\\\\Users\\\\runneradmin\\\\読み取り専用\\\\SlideCraft\\\\移行計画レビュー.pptx'\"}],\"isError\":true},\"jsonrpc\":\"2.0\",\"id\":3}"}
+== Japanese user name
+profile: C:\Users\山田 太郎
+  err slidecraft mcp: ready (solo stdio, saves to Documents/SlideCraft)
+  new: {"slideCount":2,"diagnostics":[],"contract":{"layouts":["Title.1Title.Single","Statement.1Message.Single","Content.1Body.Single","Content.1Body.Single
+node.exe : node:path:528
+At C:\trial\user.ps1:5 char:1
++ & C:\trial\node.exe C:\trial\docs.mjs C:\trial\dist\cli.cjs C:\trial\ ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (node:path:528:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+      validateString(arg, 'path');
+      ^
+
+TypeError [ERR_INVALID_ARG_TYPE]: The "path" argument must be of type string. Received undefined
+    at Object.join (node:path:528:7)
+    at exportsLandIn (file:///C:/trial/docs.mjs:7:20)
+    at file:///C:/trial/docs.mjs:23:14 {
+  code: 'ERR_INVALID_ARG_TYPE'
+}
+
+Node.js v22.24.0
+exit: 0
