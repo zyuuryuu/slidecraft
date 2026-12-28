@@ -1,0 +1,25 @@
+== Japanese user name
+profile: C:\Users\山田 太郎
+asked: []
+  err slidecraft mcp: ready (solo stdio, saves to Documents/SlideCraft)
+  new: {"slideCount":2,"diagnostics":[],"contract":{"layouts":["Title.1Title.Single","Statement.1Message.Single","Content.1Body.Single","Content.1Body.Single
+PASS  export_pptx {}  404 ms {"path":"file:///C:/Users/%E5%B1%B1%E7%94%B0%20%E5%A4%AA%E9%83%8E/Documents/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC.pptx","file":"C:\\Users\\山田 太郎\\Documents\\SlideCraft\\移行計画レビュー.pptx","skipped":[]}
+PASS  export_pptx {}  101 ms {"path":"file:///C:/Users/%E5%B1%B1%E7%94%B0%20%E5%A4%AA%E9%83%8E/Documents/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC%20(2).pptx","file":"C:\\Users\\山田 太郎\\Documents\\SlideCraft\\移行計画レビュー (2).pptx","skipped":[]}
+PASS  export_pptx {"filename":"提案 第1版.pptx"}  101 ms {"path":"file:///C:/Users/%E5%B1%B1%E7%94%B0%20%E5%A4%AA%E9%83%8E/Documents/SlideCraft/%E6%8F%90%E6%A1%88%20%E7%AC%AC1%E7%89%88.pptx","file":"C:\\Users\\山田 太郎\\Documents\\SlideCraft\\提案 第1版.pptx","skipped":[]}
+PASS  save_project {}  101 ms {"path":"file:///C:/Users/%E5%B1%B1%E7%94%B0%20%E5%A4%AA%E9%83%8E/Documents/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC.scft","file":"C:\\Users\\山田 太郎\\Documents\\SlideCraft\\移行計画レビュー.scft"}
+PASS  export_pdf {}  14209 ms {"path":"file:///C:/Users/%E5%B1%B1%E7%94%B0%20%E5%A4%AA%E9%83%8E/Documents/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC.pdf","file":"C:\\Users\\山田 太郎\\Documents\\SlideCraft\\移行計画レビュー.pdf","pages":2,"skipped":[]}
+PASS  export_png {}  1769 ms {"path":"file:///C:/Users/%E5%B1%B1%E7%94%B0%20%E5%A4%AA%E9%83%8E/Documents/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC.zip","file":"C:\\Users\\山田 太郎\\Documents\\SlideCraft\\移行計画レビュー.zip","slides":2,"width":1920,"height":1080,"skipped":[]}
+PASS  the first file is unchanged  
+PASS  a number is added  移行計画レビュー.pptx | 移行計画レビュー (2).pptx | 提案 第1版.pptx | 移行計画レビュー.scft | 移行計画レビュー.pdf | 移行計画レビュー.zip
+asked again: []
+  err slidecraft mcp: ready (solo stdio, saves to Documents/SlideCraft)
+  new: {"slideCount":2,"diagnostics":[],"contract":{"layouts":["Title.1Title.Single","Statement.1Message.Single","Content.1Body.Single","Content.1Body.Single
+PASS  export_pptx {}  412 ms {"path":"file:///C:/Users/%E5%B1%B1%E7%94%B0%20%E5%A4%AA%E9%83%8E/Documents/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC%20(3).pptx","file":"C:\\Users\\山田 太郎\\Documents\\SlideCraft\\移行計画レビュー (3).pptx","skipped":[]}
+PASS  export_pptx {}  110 ms {"path":"file:///C:/Users/%E5%B1%B1%E7%94%B0%20%E5%A4%AA%E9%83%8E/Documents/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC%20(4).pptx","file":"C:\\Users\\山田 太郎\\Documents\\SlideCraft\\移行計画レビュー (4).pptx","skipped":[]}
+PASS  export_pptx {"filename":"提案 第1版.pptx"}  103 ms {"path":"file:///C:/Users/%E5%B1%B1%E7%94%B0%20%E5%A4%AA%E9%83%8E/Documents/SlideCraft/%E6%8F%90%E6%A1%88%20%E7%AC%AC1%E7%89%88%20(2).pptx","file":"C:\\Users\\山田 太郎\\Documents\\SlideCraft\\提案 第1版 (2).pptx","skipped":[]}
+PASS  save_project {}  102 ms {"path":"file:///C:/Users/%E5%B1%B1%E7%94%B0%20%E5%A4%AA%E9%83%8E/Documents/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC%20(2).scft","file":"C:\\Users\\山田 太郎\\Documents\\SlideCraft\\移行計画レビュー (2).scft"}
+PASS  export_pdf {}  1821 ms {"path":"file:///C:/Users/%E5%B1%B1%E7%94%B0%20%E5%A4%AA%E9%83%8E/Documents/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC%20(2).pdf","file":"C:\\Users\\山田 太郎\\Documents\\SlideCraft\\移行計画レビュー (2).pdf","pages":2,"skipped":[]}
+PASS  export_png {}  2034 ms {"path":"file:///C:/Users/%E5%B1%B1%E7%94%B0%20%E5%A4%AA%E9%83%8E/Documents/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC%20(2).zip","file":"C:\\Users\\山田 太郎\\Documents\\SlideCraft\\移行計画レビュー (2).zip","slides":2,"width":1920,"height":1080,"skipped":[]}
+PASS  the first file is unchanged  
+PASS  a number is added  提案 第1版.pptx | 移行計画レビュー (2).pptx | 移行計画レビュー.pdf | 移行計画レビュー.pptx | 移行計画レビュー.scft | 移行計画レビュー.zip | 移行計画レビュー (3).pptx | 移行計画レビュー (4).pptx | 提案 第1版 (2).pptx | 移行計画レビュー (2).scft | 移行計画レビュー (2).pdf | 移行計画レビュー (2).zip
+exit: 0
