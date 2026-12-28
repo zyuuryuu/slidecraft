@@ -390,7 +390,9 @@ MCP プロンプトに対応した AI アプリでは、メニューやスラッ
 2. **著作／編集** — `set_slide_markdown(i, md)` で 1 枚ずつ（budget 内に収める）。構造は
    `insert_/delete_/move_/duplicate_slide`、図は `set_slide_diagram`。状態は `get_slide(i)` で構造化して確認。
 3. **次の一手に従う** — 編集の戻りに付く `hints`（決定論・同じ deck なら同じ hints）に従う。
-   あふれ→`get_slide_fix_request(i)`（スライドは自動では分かれない。短くする・配置を変える・分ける、から内容で選ぶ）、key-value→`convert_bullets_to_table(i)`。
+   key-value→`convert_bullets_to_table(i)`。編集の戻りの `diagnostics` には、必ず直す課題のうちまだ伝えていないものだけが載る。
+   あふれは、短くする・配置を変える・分ける、から内容で選ぶ（スライドは自動では分かれない）。同じ課題は 2 度届かないので、わざと残してもよい。
+   直し終えたら `get_deck_issues` を 1 回呼び、全体を確かめる。
 4. **検証** — `validate_deck` で `exportReadiness` を確認。
 5. **出力** — `export_pptx`（または `save_project`）でファイルにします。「書類」の SlideCraft フォルダに入ります。
 

@@ -53,7 +53,13 @@ export type LNode =
 /** #857: one styled stretch of a heading/paragraph (`<strong>` / `<em>` / `<span style>`); texts join to `text`. */
 export interface TextPart { text: string; bold?: boolean; italic?: boolean; color?: ColorRef }
 
-export interface LIssue { code: "parse" | "tag" | "attr" | "css" | "color" | "icon" | "overflow" | "min-font" | "contrast" | "word-break" | "overlap"; message: string }
+export interface LIssue { code: "parse" | "tag" | "attr" | "css" | "color" | "icon" | "overflow" | "min-font" | "contrast" | "word-break" | "overlap"; message: string;
+  /** The text the message is about: the same fault on several texts is reported as one (layout-block-check). */
+  at?: string;
+  /** Readable as it is, only worth a look. */
+  weak?: true;
+  /** How far (inches) it runs over. */
+  by?: number }
 
 import { imgNode, svgNode, svgShape, SVG_SHAPE_TAGS, type MediaNode, type SvgItem } from "./layout-block-media";
 import { addSvgText, closeSvgText, openSvgText, openTspan, type SvgInk, type SvgText } from "./layout-block-svg-text";
