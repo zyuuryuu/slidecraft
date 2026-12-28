@@ -25,6 +25,7 @@ import { nodeTextPt } from "./figure-text";
 import type { Box } from "./draw-target";
 import { bodyTextHeightPt, hasWidow } from "./text-fit";
 import { INSET_IN } from "./title-fit";
+import { decoOverlap } from "./deco-line";
 import { withShapeXfrm } from "./ooxml-geom";
 
 /** 文の列の幅（2 列とすき間を除いた幅に対する割合）。狭いほうから試し、最後の 1〜2 文字だけが次の行に落ちない、読める最初の幅を採る。 */
@@ -40,10 +41,7 @@ export const isFlush = (p: PlaceholderInfo) => p.flush === true;
 
 /** 列ごとに面が敷かれているか（面は動かせないので、枠だけを動かすと外れる）。 */
 export function hasColumnPanels(decos: readonly DecoRect[], a: PlaceholderInfo["style"], b: PlaceholderInfo["style"]): boolean {
-  const covers = (d: DecoRect, s: PlaceholderInfo["style"]) => {
-    const w = Math.min(d.x + d.w, s.x + s.w) - Math.max(d.x, s.x), h = Math.min(d.y + d.h, s.y + s.h) - Math.max(d.y, s.y);
-    return w > 0 && h > 0 && w * h > 0.5 * s.w * s.h;
-  };
+  const covers = (d: DecoRect, s: PlaceholderInfo["style"]) => decoOverlap(d, s) > 0.5 * s.w * s.h;
   return decos.some((d) => covers(d, a) !== covers(d, b));
 }
 

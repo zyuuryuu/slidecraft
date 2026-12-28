@@ -8,6 +8,7 @@
  */
 
 import PptxGenJS from "pptxgenjs";
+import { withoutCharset } from "./diagram-fonts";
 import JSZip from "jszip";
 import type { DiagramSpec, ShapeType } from "./schema";
 import type { ThemeConfig } from "./theme";
@@ -195,7 +196,7 @@ class PptxDrawTarget implements DrawTarget {
     container.align = opts.align;
     if (opts.valign !== undefined) container.valign = opts.valign;
     if (opts.shrink) container.fit = "shrink";
-    if (opts.wrap) container.wrap = true;
+    if (opts.wrap !== undefined) container.wrap = opts.wrap;
     if (opts.tight) Object.assign(container, { margin: 0, wrap: false });
     // #938: the shared shrink / wrap rule measures against the whole box, as the preview does. PowerPoint's default
     // 0.1in side insets would re-wrap a line that fits the box but not "box − 0.2in", so such texts carry none.
@@ -339,7 +340,7 @@ export async function paintToShapeXml(paint: (target: DrawTarget) => void): Prom
 export async function paintToShapeXmlWithImages(paint: (target: DrawTarget) => void): Promise<{ xml: string; images: PptxDrawTarget["images"] }> {
   const { buffer, groups, images } = await paintToBufferWithGroups(paint);
   const slideXml = await (await JSZip.loadAsync(buffer)).file("ppt/slides/slide1.xml")?.async("string");
-  return { xml: slideXml ? nestShapeXml(slideXml, groups) : "", images };
+  return { xml: slideXml ? nestShapeXml(withoutCharset(slideXml), groups) : "", images };
 }
 
 /** Give every <p:cNvPr> in `xml` a fresh id from `start` up, in document order — one pass, so an id
