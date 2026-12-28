@@ -10,6 +10,8 @@
 ### Added
 
 - **図・グラフ・表に代替テキスト** — 書き出した PPTX の図・グラフ・表に、読み上げソフトが読む説明が入ります（例:「円グラフ。国内 60、海外 40」）。原稿から自動で作るので、書き足すものはありません。PowerPoint の「選択ウィンドウ」での名前も「流れ図 1」「表 1」のように読めるものになります（[#1120](https://github.com/zyuuryuu/slidecraft/issues/1120)）。
+- カードと、図の上の赤い丸・赤枠にも代替テキストが入ります。見出しのアイコンは「装飾用」になり、読み上げで飛ばされます（[#1144](https://github.com/zyuuryuu/slidecraft/issues/1144)）。
+- グラフ・シーケンス図・ガントチャートなどの文字が、置き場所が小さくて読めない大きさになるときも、課題の一覧で知らせます（[#1141](https://github.com/zyuuryuu/slidecraft/issues/1141)）。
 
 ### Changed
 
@@ -21,6 +23,7 @@
 
 ### Fixed
 
+- 図が極端に縮むと、書き出した PPTX の文字が 1pt 未満になり、ファイルの規則に反することがあったのを直しました（[#1141](https://github.com/zyuuryuu/slidecraft/issues/1141)）。
 - 図と表の中の日本語が、書き出した PPTX で英語として記録されていたのを直しました（[#1120](https://github.com/zyuuryuu/slidecraft/issues/1120)）。
 - 流れ図などの水平・垂直な矢印が、PowerPoint でわずかに傾いて見えることがあったのを直しました（[#1097](https://github.com/zyuuryuu/slidecraft/issues/1097)）。
 - 流れ図の「前の工程へ戻る」線がスライドの下や右へはみ出すことがあったのを直しました。線は図のすぐ外を通ります（[#1098](https://github.com/zyuuryuu/slidecraft/issues/1098)）。

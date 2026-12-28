@@ -43,7 +43,7 @@ const clip = (s: string, max = ITEM_MAX) => ([...s].length > max ? `${[...s].sli
 
 /** The sentences after the kind, each given its share of what is left, so a long first one does not silence the others. */
 function compose(kind: string, parts: Part[], itemMax = ITEM_MAX): FigureAlt {
-  const said = parts.map((p) => ({ head: p.head, items: p.items.map((i) => clip(clean(i), itemMax)).filter(Boolean) })).filter((p) => p.items.length > 0);
+  const said = parts.map((p) => ({ head: p.head, items: p.items.map((i) => clip(clean(i), itemMax).replace(/。$/, "")).filter(Boolean) })).filter((p) => p.items.length > 0);
   let descr = kind;
   said.forEach(({ head, items }, k) => {
     const room = Math.floor((ALT_MAX - descr.length) / (said.length - k));
@@ -199,10 +199,13 @@ function shownIn(group: string): string[] {
     clean(unescape(part.startsWith("<a:p>") ? [...part.matchAll(/<a:t>([\s\S]*?)<\/a:t>/g)].map((t) => t[1]).join("") : part.match(/\bdescr="([^"]*)"/)?.[1] ?? "")));
 }
 
-/** A card of a ```layout block says its own texts; a drawing without a text only that it is there. */
+/** A card starts with its own background, which PptxGenJS names "Shape N"; a drawing (`<svg>`) starts with an outline. */
+const isCard = (group: string) => /^<p:grpSp>[\s\S]*?<p:sp>\s*<p:nvSpPr>\s*<p:cNvPr\b[^>]*name="Shape \d+"(?:(?!<\/p:sp>|<a:custGeom>)[\s\S])*<\/p:sp>/.test(group);
+
+/** A group of a ```layout block says its own texts; a drawing without a text only that it is there. */
 export function cardAlt(group: string): FigureAlt {
   const items = shownIn(group).filter(Boolean);
-  return items.length > 0 ? compose("カード", [{ items }], CARD_ITEM_MAX) : { kind: "図形", descr: "図形" };
+  return compose(isCard(group) ? "カード" : "図形", [{ items }], CARD_ITEM_MAX);
 }
 
 /** A red circle or box over a figure, with what its label says. */

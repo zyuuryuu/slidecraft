@@ -46,7 +46,7 @@ describe("#1144 まとまりの代替テキスト", () => {
   it("赤い印は説明の文字を、カードは中の文字を言い、見出しのアイコンは装飾用", async () => {
     const all = (await Promise.all(["full/full-01-tech-report.md", "full/full-04-pitch.md"].map((f) => slidesOf(sample(f), pitch)))).flat().flatMap(groupsOf);
     expect(all.some((g) => /^赤[丸枠] \d+$/.test(g.name) && g.descr!.endsWith("。混雑をここで吸収"))).toBe(true);
-    expect(all.some((g) => g.name.startsWith("カード ") && g.descr!.startsWith("カード。移行が時間内に終わらない、"))).toBe(true);
+    expect(all.some((g) => g.name.startsWith("カード ") && g.descr!.startsWith("カード。移行が時間内に終わらない、") && !g.descr!.includes("。、"))).toBe(true);
     const icons = all.filter((g) => g.name.startsWith("アイコン "));
     expect(icons.length).toBeGreaterThan(0);
     for (const i of icons) expect(i).toMatchObject({ descr: null, decorative: true });
@@ -55,8 +55,12 @@ describe("#1144 まとまりの代替テキスト", () => {
   it("まとまりの外の図形と中のまとまりは変えず、文字の無い絵は「図形」と言う", () => {
     const sp = (id: number) => `<p:sp><p:cNvPr id="${id}" name="s"/></p:sp>`;
     const grp = (id: number, inner: string) => `<p:grpSp><p:cNvPr id="${id}" name="g"/>${inner}</p:grpSp>`;
-    const out = nameGroups(sp(1) + grp(2, grp(3, sp(4))) + sp(5) + grp(6, `<a:p><a:r><a:t>A &amp; B</a:t></a:r></a:p>`), figureNamer(), cardAlt);
-    expect(out).toBe(`${sp(1)}<p:grpSp><p:cNvPr id="2" name="図形 1" descr="図形"/>${grp(3, sp(4))}</p:grpSp>${sp(5)}<p:grpSp><p:cNvPr id="6" name="カード 1" descr="カード。A &amp; B"/><a:p><a:r><a:t>A &amp; B</a:t></a:r></a:p></p:grpSp>`);
+    const text = `<p:sp><p:nvSpPr><p:cNvPr id="8" name="Text 1"/></p:nvSpPr><a:p><a:r><a:t>A &amp; B</a:t></a:r></a:p></p:sp>`;
+    const first = (geom: string) => `<p:sp><p:nvSpPr><p:cNvPr id="7" name="Shape 0"/></p:nvSpPr>${geom}</p:sp>`;
+    const out = nameGroups(sp(1) + grp(2, grp(3, sp(4))) + sp(5) + grp(6, first("<a:prstGeom/>") + text) + grp(9, first("<a:custGeom>") + text), figureNamer(), cardAlt);
+    expect(out).toBe(`${sp(1)}<p:grpSp><p:cNvPr id="2" name="図形 1" descr="図形"/>${grp(3, sp(4))}</p:grpSp>${sp(5)}`
+      + `<p:grpSp><p:cNvPr id="6" name="カード 1" descr="カード。A &amp; B"/>${first("<a:prstGeom/>")}${text}</p:grpSp>`
+      + `<p:grpSp><p:cNvPr id="9" name="図形 2" descr="図形。A &amp; B"/>${first("<a:custGeom>")}${text}</p:grpSp>`);
   });
 });
 

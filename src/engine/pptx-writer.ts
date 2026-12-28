@@ -22,7 +22,7 @@ import {
   type EdgeLineOpts,
   type PaintOptions,
 } from "./diagram-painter";
-import { PX_PER_PT, shrinkScale, wrapToWidth, type ImageOpts } from "./draw-target";
+import { MIN_TEXT_PT, PX_PER_PT, shrinkScale, wrapToWidth, type ImageOpts } from "./draw-target";
 import { segsBounds, type PathSeg } from "./svg-path-geom";
 import { markJapaneseRuns } from "./text-lang";
 
@@ -60,10 +60,6 @@ function hexToRgb(hex: string): string {
 // keyed by leaf INDEX (the i-th shape/line/text call == the i-th shape in the
 // generated slide XML, since PptxGenJS preserves call order). nestShapeXml() later
 // walks this tree to wrap the extracted shapes into nested groups.
-/** The smallest text a file may name (pt): Open XML's lower bound of a run's size (ST_TextFontSize 100, #1141). Text
- *  this small is unreadable all the same; deck-diagnostics says so (diagram-node-shrink). */
-export const MIN_TEXT_PT = 1;
-
 export type GroupNode = { kind: "leaf"; index: number } | { kind: "group"; children: GroupNode[] };
 
 function countLeaves(nodes: GroupNode[]): number {
@@ -224,7 +220,6 @@ class PptxDrawTarget implements DrawTarget {
     }
 
     lines = lines.map((r) => (r.fontSize < MIN_TEXT_PT ? { ...r, fontSize: MIN_TEXT_PT } : r));
-
     if (opts.lineHeight !== undefined) {
       // #854/#857: exact boxes — zero insets, an exact line pitch; a line may hold several styled parts.
       container.margin = 0;

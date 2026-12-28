@@ -14,14 +14,13 @@
 import PptxGenJS from "pptxgenjs";
 import JSZip from "jszip";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
-import type { Box } from "./draw-target";
+import { MIN_TEXT_PT, type Box } from "./draw-target";
 import type { ThemeConfig } from "./theme";
 import { parseDiagramYaml } from "./diagram-node-shrink";
 import { chartSpecToNativeChart, nativeChartRect, type NativeChart } from "./pptx-native-chart";
 import { AXIS_PT, VALUE_PT } from "./pptx-native-chart-base";
 import { formatSeries, firstCategoryOnTop } from "./pptx-native-series";
 import { markJapaneseRuns } from "./text-lang";
-import { MIN_TEXT_PT } from "./pptx-writer";
 
 /** slide rels 上の chart の関係 ID（画像 rId2/3・notes rId4・リンク rId5〜 と衝突しない名前）。1 枚目の chart は
  *  これ、#392 段 2 で同じスライドに 2 つ目以降があれば rIdChart2, rIdChart3 …（placeholder-filler が付け替える）。 */
