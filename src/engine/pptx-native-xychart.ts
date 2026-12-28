@@ -167,8 +167,7 @@ export function xyChart(spec: DiagramSpec, theme: ThemeConfig, contentTop = 0.8,
     const second = drawingOrder(drawn).flatMap((s, i) => (s.second ? [i] : []));
     const { layout: marked, ...marks } = marksOf(x, lay, second, theme);
     const layout = marked ?? (region?.pinned ? plotShare(lay) : undefined);
-    const twoLines = lay.nameDrop > 0;
-    return { ...assemble(drawn, layout ? { ...opts, layout } : opts, bar, area), ...marks, ...(twoLines ? { levelNames: true } : {}) };
+    return { ...assemble(drawn, layout ? { ...opts, layout } : opts, bar, area), ...marks, ...(lay.nameDrop > 0 ? { levelNames: lay.xlabels.map((l) => l.lines ?? [l.label]) } : {}) };
   };
 
   const firstOnTop = sideways ? { firstOnTop: true } : {};

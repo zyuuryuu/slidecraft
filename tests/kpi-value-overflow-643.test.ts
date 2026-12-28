@@ -99,5 +99,5 @@ describe("#643 kpi-value-overflow", () => {
         "報告書テンプレート_マガジン_生成りコーラル_全レイアウト見本.pptx | manuscript-06-executive-brief.md | 3 | info", // 書体の実際の幅では 72pt の枠に 73.3pt まで入る。LibreOffice では折り返す
       ].sort(),
     );
-  }, 60_000);
+  }, 180_000); // CI では空いていても約 50 秒かかる（テンプレートと原稿の総当たり）
 });

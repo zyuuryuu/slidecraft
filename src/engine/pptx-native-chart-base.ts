@@ -56,8 +56,8 @@ export interface NativeChart {
   edgeToEdge?: boolean;
   /** What PptxGenJS writes the same for both axes of a scatter chart: x, then y. */
   axisLooks?: readonly [AxisLook, AxisLook];
-  /** #1097: the category names go on two lines, never at a slant. */
-  levelNames?: boolean;
+  /** #1097: the category names go on two lines, never at a slant: the lines of each, as the painter breaks them. */
+  levelNames?: readonly (readonly string[])[];
   /** #1126: the category axis' title, at a place of the frame (shares). */
   categoryName?: AxisName;
   /** #1126: shapes inside the chart: what the painter draws beside the data (pptx-native-user-shapes). */

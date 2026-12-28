@@ -31,8 +31,8 @@
  *
  * Pure logic (R2).
  */
-import type { SlideIR } from "./slide-schema";
-import type { PlaceholderInfo } from "./template-loader";
+import type { Paragraph, SlideIR } from "./slide-schema";
+import type { LayoutInfo, PlaceholderInfo } from "./template-loader";
 
 export type FieldKind = "callout" | "source" | "kicker" | "sticker" | "tracker";
 
@@ -88,4 +88,11 @@ export function slideFieldKinds(slide: SlideIR): FieldKind[] {
   return FIELD_ROWS.map((r) => r.kind).filter((k) =>
     slide.placeholders.some((p) => p.idx === k && p.paragraphs.some((pp) => pp.segments.some((s) => s.text.trim() !== ""))),
   );
+}
+
+/** 本文の先頭に描かれるものを含めた本文。結論の行の枠が無いテンプレートでは、その行が本文の先頭に入る（field-rescue の
+ *  `body-head`）ので、本文の高さを測る所は、どこもこれを通す（R8）。 */
+export function withCallout(slide: SlideIR, layout: Pick<LayoutInfo, "placeholders">, text: readonly Paragraph[]): readonly Paragraph[] {
+  const callout = layout.placeholders.some((p) => fieldSlotOf(p) === "callout") ? undefined : slide.placeholders.find((p) => p.idx === "callout");
+  return callout ? [...callout.paragraphs, ...text] : text;
 }

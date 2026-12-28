@@ -8,7 +8,7 @@
  * テンプレにレイアウトを足さない。
  */
 import { describe, it, expect, beforeAll } from "vitest";
-import { readFileSync } from "fs";
+import { readFileSync, readdirSync } from "fs";
 import { resolve } from "path";
 import { createHash } from "crypto";
 import JSZip from "jszip";
@@ -224,5 +224,16 @@ describe("診断（never-silent）", () => {
   it("収まる並べ方では何も出さない", () => {
     expect(ids(`<!-- arrange: stack -->\n${SHORT}\n\n${TABLE}`)).toEqual([]);
     expect(ids(`<!-- arrange: fill -->\n${LONG}\n\n${TALL_IMAGE}`)).toEqual([]);
+  });
+});
+
+describe("#1282 結論の行（Takeaway:）があるとき", () => {
+  const BODY = `Takeaway: 受付の準備を先に終えると、残りは2日で済む\n\n<!-- arrange: stack -->\n\n- 5月まで：受付の机と名札をそろえる\n- 6月まで：会場の音響と照明を確かめる\n\n| 係 | 人数 | 状況 |\n| :-- | --: | :-- |\n| 受付 | 4 | 名札を印刷中 |\n| 会場 | 6 | 図面を確認中 |\n| 案内 | 3 | 地図を作成中 |`;
+  it.each(readdirSync(TPL_DIR).filter((f) => f.endsWith(".pptx")))("%s: 本文の先頭に入る分も高さに数え、表に重ねない", async (file) => {
+    const tpl = await loadTemplate(readFileSync(resolve(TPL_DIR, file)));
+    const deck = deckOf(BODY);
+    expect(diagnoseDeck(deck, buildCatalog(tpl), tpl.layouts).filter((d) => d.id.startsWith("body-overflow"))).toEqual([]);
+    const a = slideArrangement(deck.slides[1], resolved(tpl, deck.slides[1]))!;
+    expect(a.text.y + a.text.h).toBeLessThanOrEqual(a.figure.y + 1e-6);
   });
 });

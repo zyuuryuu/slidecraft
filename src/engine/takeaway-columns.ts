@@ -20,7 +20,7 @@ import { fitHeads } from "./panel-heads";
 import { measureLines } from "./title-fit";
 
 type Layout = Pick<LayoutInfo, "placeholders"> & Partial<Pick<LayoutInfo, "decorations" | "images" | "staticTexts" | "subtitleBand">>;
-export interface ColumnsLine { rect: ImageRect; fontPt: number; placeholders: PlaceholderInfo[]; ink: string | undefined }
+export interface ColumnsLine { rect: ImageRect; fontPt: number; placeholders: PlaceholderInfo[]; ink: string | undefined; /** 伸びる面の下 */ underPanels?: boolean }
 
 const LINE_HEIGHT = 1.2;
 const INSET_IN = 0.1; // 文字の枠の内側の余白。列の文字と左端をそろえる（flush の枠には余白が無い）
@@ -95,7 +95,7 @@ export function lineOverColumns(slide: SlideIR, layout: Layout, paragraphs: read
     const fontPt = LINE_PTS.find((pt) => end + MIN_BELOW_IN + heightAt(pt, area.w) <= floor);
     if (!fontPt) return undefined;
     const h = heightAt(fontPt, area.w);
-    return { rect: { x: area.x, y: Math.min(end + BELOW_IN, floor - h), w: area.w, h }, fontPt, placeholders: phs, ink: pageInk };
+    return { rect: { x: area.x, y: Math.min(end + BELOW_IN, floor - h), w: area.w, h }, fontPt, placeholders: phs, ink: pageInk, ...(growing ? { underPanels: true } : {}) };
   };
   const elsewhere = () => (growing ? undefined : above(ROOMY_IN)) ?? below() ?? above(MARGIN_IN);
   if (behind.length > 0) return elsewhere();
