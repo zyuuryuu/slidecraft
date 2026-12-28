@@ -22,6 +22,8 @@ const NUMBER_END = /[0-9０-９.,%％]$/;
 /** 後ろで折ってよい助詞（後に長いひらがなの語が続くとき）。「では」「には」の途中では折らない。 */
 const PARTICLE = /^[がをにはのでとへ]$/;
 const PARTICLE_START = /^[はもがのをに]/;
+/** 「止まって／いる」のような補助の動詞。前の「て」との間は文節の切れ目なので、ほかで折れないときに使う。 */
+const AUXILIARY = /^(いる|いた|いな|いま|ある|おく|おい|しま|くだ|くれ|もら|みる|みた)/;
 /** 文の切れ目の読点・句点・コロンなどの後では折ってよい。 */
 const PAUSE_END = /[、。，．！？!?：:・／/]$/;
 
@@ -48,7 +50,7 @@ export function phrases(text: string): string[] {
       else if (HIRAGANA.test(w)) {
         let rest = w;
         for (let k = i + 1; k < ws.length && HIRAGANA.test(ws[k]); k++) rest += ws[k];
-        join = !(PARTICLE.test(lastWord) && hiraganaRun === lastWord && !PARTICLE_START.test(rest) && [...rest].length >= 3);
+        join = !(prev.endsWith("て") && AUXILIARY.test(rest)) && !(PARTICLE.test(lastWord) && hiraganaRun === lastWord && !PARTICLE_START.test(rest) && [...rest].length >= 3);
       } else if (NUMBER_END.test(prev)) join = true; // 数と単位
       else if (/[ァ-ヺー]$/.test(prev) && /^[ァ-ヺー]/.test(w)) join = true; // スマートフォン
       else if (KANJI_1.test(w)) { // 1 文字の漢字: 前が漢字・カタカナなら接尾（属人化・効率化）、でなければ次の語の頭
@@ -69,6 +71,12 @@ const SLACK = 0.96;
 
 /** 熟語の間（「会計／システム」）で折る損。助詞の後で折れるなら、そちらを選ぶ。 */
 const COMPOUND_COST = 0.15;
+/** 補助の動詞の前（「止まって／いる」）で折る損。短い行ができても、ほかで折れるならそちらを選ぶ。 */
+const AUXILIARY_COST = 0.5;
+const breakCost = (line: string, next: string) => {
+  if (line.endsWith("て") && AUXILIARY.test(next)) return AUXILIARY_COST;
+  return HIRAGANA.test([...line].pop()!) || PAUSE_END.test(line) ? 0 : COMPOUND_COST;
+};
 /** 最後の行がこの文字数以下だと、間違いに見える。 */
 const SHORT_LAST = 2;
 
@@ -92,7 +100,7 @@ export function phraseLines(text: string, maxW: number, pt: number, lines: numbe
       const rest = best(to, left - 1);
       if (!rest) continue;
       const slack = to === n && !even ? 0 : (1 - w / maxW) ** 2;
-      const bad = to === n ? (from > 0 && [...line].length <= SHORT_LAST ? 1 : 0) : HIRAGANA.test([...line].pop()!) || PAUSE_END.test(line) ? 0 : COMPOUND_COST;
+      const bad = to === n ? (from > 0 && [...line].length <= SHORT_LAST ? 1 : 0) : breakCost(line, units[to]);
       const cost = slack + bad + rest.cost;
       if (!found || cost < found.cost) found = { cost, cut: [to, ...rest.cut] };
     }

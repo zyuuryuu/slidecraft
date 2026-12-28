@@ -38,6 +38,9 @@ describe("phraseLines", () => {
   it("いちばん少ない行数にする。渡した行数で収まらなければ undefined", () => {
     expect(phraseLines("やり取り", 200, 22, 3, true)).toEqual(["やり取り"]);
     expect(phraseLines("画面と会計システムのやり取り", 200, 22, 1, true)).toBeUndefined();
+    // 補助の動詞の前（止まって／いる）は、ほかで折れないときだけ使う
+    expect(phraseLines("今どこで止まっているかが分かる", 16 * 10.5, 16, 2, false)).toEqual(["今どこで止まって", "いるかが分かる"]);
+    expect(phraseLines("今どこで止まっているかが分かる", 16 * 13, 16, 2, true)).toEqual(["今どこで", "止まっているかが分かる"]);
     expect(phraseLines("あ", 5, 22, 3, true)).toBeUndefined();
   });
 });
