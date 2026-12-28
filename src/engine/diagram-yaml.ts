@@ -14,7 +14,7 @@ import { DiagramSpecSchema } from "./schema";
 import { loadYaml } from "./yaml-io";
 
 /** Fields that hold displayed text (the list items of `categories` / `axes`, or the field itself). */
-const TEXT_FIELDS = new Set(["categories", "axes", "totals", "highlight", "center", "sizeLabel", "title", "label", "sublabel", "name", "xlabel", "ylabel", "value", "delta"]);
+const TEXT_FIELDS = new Set(["categories", "axes", "totals", "highlight", "center", "sizeLabel", "title", "label", "sublabel", "name", "xlabel", "ylabel", "value", "delta", "ylabel2", "at", "text", "series"]);
 
 type Path = readonly PropertyKey[];
 const at = (v: unknown, path: Path): unknown =>
@@ -27,7 +27,7 @@ export function textFieldsAsStrings(data: unknown, source?: string): unknown {
   const paths = parsed.error.issues
     .filter((i) => i.code === "invalid_type" && i.expected === "string" && typeof at(data, i.path) === "number")
     .map((i) => i.path)
-    .filter((p) => TEXT_FIELDS.has(String(p.findLast((k) => typeof k === "string"))));
+    .filter((p) => p.includes("growth") || TEXT_FIELDS.has(String(p.findLast((k) => typeof k === "string"))));
   if (paths.length === 0) return data;
   const out = structuredClone(data);
   const typed = source === undefined ? undefined : asTyped(source);

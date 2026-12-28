@@ -7,7 +7,8 @@ import type { SlideIR } from "./slide-schema";
 import type { DiagramSpec, Scatter } from "./schema";
 import { isDoughnut } from "./diagram-pie";
 import { scatterOutside, scatterProblems } from "./scatter-data";
-import { reachedValues, settingProblems, xychartRange } from "./xychart-data";
+import { isRight, reachedValues, rightRange, settingProblems, xychartRange } from "./xychart-data";
+import { extraProblems } from "./xychart-extras";
 import { parseDiagramYaml } from "./diagram-node-shrink";
 import { placedFigures } from "./figure-placement";
 import { slideBlockDiagrams } from "./slide-diagrams";
@@ -44,11 +45,15 @@ export function chartIssues(slide: SlideIR): ChartIssue[] {
     if (spec?.type === "scatter" && spec.scatter) return scatterIssues(spec.scatter);
     const x = spec?.type === "xychart" ? spec.xychart : undefined;
     if (!x) return [];
-    const { ymin, ymax } = xychartRange(x);
-    const settings = settingProblems(x).map(setting);
-    const out = reachedValues(x).flatMap(({ si, ci, at }) =>
-      at < ymin || at > ymax ? [`${x.series[si].name || `${x.series[si].kind} ${si + 1}`}・${x.categories[ci] ?? ci + 1} = ${at}`] : []);
+    const left = xychartRange(x);
+    const right = rightRange(x);
+    const { ymin, ymax } = left;
+    const settings = [...settingProblems(x), ...extraProblems(x)].map(setting);
+    const out = reachedValues(x).flatMap(({ si, ci, at }) => {
+      const axis = right && isRight(x, si) ? right : left;
+      return at < axis.ymin || at > axis.ymax ? [`${x.series[si].name || `${x.series[si].kind} ${si + 1}`}・${x.categories[ci] ?? ci + 1} = ${at}`] : [];
+    });
     if (out.length === 0) return settings;
-    return [...settings, { id: "chart-value-outside-axis", message: `グラフの値 ${out.length} 件が縦軸の範囲（${ymin}〜${ymax}）の外にあり、端で切れて描かれます: ${listed(out)}。ymin / ymax を広げるか、書かずに自動にしてください` }];
+    return [...settings, { id: "chart-value-outside-axis", message: `グラフの値 ${out.length} 件が縦軸の範囲（${ymin}〜${ymax}）の外にあり、端で切れて描かれます: ${listed(out)}。ymin / ymax${right ? "（右の軸は ymin2 / ymax2）" : ""} を広げるか、書かずに自動にしてください` }];
   });
 }
