@@ -42,11 +42,16 @@ const overlaps = (a: ImageRect, b: ImageRect) => a.x < b.x + b.w && b.x < a.x + 
 
 const UNDER_TITLE_PT = 16; // the conclusion of the slide: never as small as a subtitle
 
-/** Several text columns: merged into the first one, the row would read as that column's own content. It goes where the
- *  slide's unused subtitle would be when it fits there, else across the columns (takeaway-columns.ts, #1266). */
+/** Several text columns: merged into the first one, the row would read as that column's own content. It goes under
+ *  cards that grow with their text, else where the slide's unused subtitle would be when it fits there, else across the
+ *  columns (takeaway-columns.ts, #1266). */
 function overColumns<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">>(slide: SlideIR, layout: L, row: SlideIR["placeholders"][number]): L {
   const phs = layout.placeholders;
   if (phs.some((p) => fieldSlotOf(p) === "callout" || p.type.toLowerCase().includes("ctrtitle"))) return layout;
+  // Under cards that grow with their text the line has the same place with or without a subtitle.
+  const line = lineOverColumns(slide, layout, row.paragraphs);
+  const across = line && { ...layout, placeholders: line.placeholders, takeawayBand: { rect: line.rect, fontPt: line.fontPt, color: titleInk(phs, line.ink || CAPTION_COLOR) } };
+  if (line?.underPanels) return across!;
   const sub = phs.find((p) => placeholderRole(p) === "subtitle");
   if (sub && !slide.placeholders.some((c) => c.idx === "16" && textOf(c))) {
     const { x, y, w, h } = sub.style;
@@ -54,8 +59,7 @@ function overColumns<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">
     const need = measureLines(row.paragraphs, { w, h: 0 }, fontPt).lines * (fontPt / 72) * LINE_HEIGHT;
     if (need <= h + 0.05) return { ...layout, takeawayBand: { rect: { x, y, w, h: need }, fontPt, color: sub.style.fontColor || CAPTION_COLOR } };
   }
-  const line = lineOverColumns(slide, layout, row.paragraphs);
-  return line ? { ...layout, placeholders: line.placeholders, takeawayBand: { rect: line.rect, fontPt: line.fontPt, color: titleInk(phs, line.ink || CAPTION_COLOR) } } : layout;
+  return across ?? layout;
 }
 
 /** The conclusion takes the title's colour, as the page's second headline. `body` is the colour that reads on the content
