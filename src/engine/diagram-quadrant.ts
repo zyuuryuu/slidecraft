@@ -40,6 +40,7 @@ const DOT_R = 0.07;
 const NAME_PT = 11;
 const NAME_MIN_PT = 9; // a name shrinks to this before it takes a second line
 const NAME_SPARE = 1.12; // bold text, in a typeface that may be wider than the estimate
+const NAME_TIGHT = 1.02; // at the smallest size, in a small figure: a second line would lie on the points
 const LINE_ROOM = 0.06; // a name keeps half of this from a centre line
 
 /** @param region the region the chart will be fitted into (inches): laid out for that size, so its text is readable
@@ -77,19 +78,21 @@ const quadrantCells = ({ x0, y0, size }: Pick<QuadrantLayout, "x0" | "y0" | "siz
   { x: x0 + size / 2, y: y0 + size / 2, label: q?.q4 ?? "" },
 ];
 
-const nameLines = (text: string, w: number, pt: number) => phraseLines(text, w, pt, 2, true) ?? wrapToWidth(text, w, pt);
+/** `w`: the room (points) of a line; phraseLines keeps a margin of its own inside `cell`. */
+const nameLines = (text: string, w: number, cell: number, pt: number) => phraseLines(text, cell, pt, 2, true) ?? wrapToWidth(text, w, pt);
 
 /** The names of the quadrants at the top of their cells, all at the largest size where each stays on one line. */
 function placeNames(lay: Pick<QuadrantLayout, "x0" | "y0" | "size">, q: DiagramSpec["quadrant"]): Pick<QuadrantLayout, "names" | "namePt"> {
   const cells = quadrantCells(lay, q).filter((c) => c.label);
   const half = lay.size / 2;
-  const room = half - 0.16;
-  const width = (text: string, pt: number) => (estTextWidth(text, pt) / 72) * NAME_SPARE;
-  let namePt = NAME_PT;
-  while (namePt > NAME_MIN_PT && cells.some((c) => width(c.label, namePt) > room)) namePt -= 0.5;
+  const width = (text: string, pt: number, spare: number) => (estTextWidth(text, pt) / 72) * spare;
+  let [namePt, room, spare] = [NAME_PT, half - 0.16, NAME_SPARE];
+  const fits = () => cells.every((c) => width(c.label, namePt, spare) <= room);
+  while (namePt > NAME_MIN_PT && !fits()) namePt -= 0.5;
+  if (!fits()) [room, spare] = [half - 0.1, NAME_TIGHT];
   const names = cells.map((c) => {
-    const lines = width(c.label, namePt) > room ? nameLines(c.label, (room / NAME_SPARE) * 72, namePt) : [c.label];
-    const w = Math.min(room, Math.max(...lines.map((l) => width(l, namePt))));
+    const lines = width(c.label, namePt, spare) > room ? nameLines(c.label, (room / spare) * 72, half * 72, namePt) : [c.label];
+    const w = Math.min(room, Math.max(...lines.map((l) => width(l, namePt, NAME_SPARE))));
     return { lines, box: { x: c.x + (half - w) / 2, y: c.y + 0.08, w, h: (lines.length * namePt * 1.4) / 72 } };
   });
   return { names, namePt };
