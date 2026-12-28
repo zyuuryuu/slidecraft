@@ -19,7 +19,8 @@ import { applyLum, toScheme, type SchemeRefs, type SchemeSpec } from "./layout-b
 import { contrastRatio } from "./contrast";
 export { contrastRatio };
 import { chartAccents } from "./layout-block-chart-colors";
-import { brokenWord, layoutBlock, LAYOUT_LH, type Laid } from "./layout-block-flex";
+import { brokenWord, LAYOUT_LH, type Laid } from "./layout-block-flex";
+import { layoutBlock } from "./layout-block-tighten";
 import { checkDrawing, layoutSvg, paintDrawing } from "./layout-block-svg";
 import { LUCIDE_ICONS } from "./lucide-icons";
 import { scaleSegs, svgNodeToSegs } from "./svg-path-geom";

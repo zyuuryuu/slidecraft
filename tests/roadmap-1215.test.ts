@@ -170,8 +170,13 @@ describe("around it", () => {
 describe("a figure too small in a layout block is reported (#1215)", () => {
   const block = (src: string) => `<div style="display:flex; flex-direction:column; gap:12px"><div style="height:120px"><p>帯</p></div><diagram>\n${src}\n</diagram><div style="height:60px"><p>数字</p></div></div>`;
   const BOX = { x: 0.8, y: 1.9, w: 11.7, h: 4.2 };
-  it("for one row per task, and not for the roadmap in the same place", () => {
-    expect(layoutBlockFigures(block(PLAIN), BOX, { basePt: 16 }).issues.join()).toContain("gantt");
+  it("one row per task is drawn with the names in the bars where its text would be too small, and reported where that is too small as well", () => {
+    const plain = layoutBlockFigures(block(PLAIN), BOX, { basePt: 16 });
+    expect(plain.figures[0].region.arranged?.gantt?.style).toBe("roadmap");
+    expect(plain.issues).toEqual([]);
+    expect(layoutBlockFigures(block(PLAIN), { ...BOX, w: 3 }, { basePt: 16 }).issues.join()).toContain("gantt");
+  });
+  it("not for the roadmap in the same place", () => {
     const { figures, issues } = layoutBlockFigures(block(ROADMAP), BOX, { basePt: 16 });
     expect(issues).toEqual([]);
     expect(paintedExtent(spec(ROADMAP), { omitTitle: true, useHeaderBar: false, region: figures[0].region })!.minFontPt).toBeGreaterThanOrEqual(9);

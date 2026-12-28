@@ -16,7 +16,7 @@
  */
 import type { BodySpacing, LayoutDecoDef, LayoutDef, LayoutPhDef, PaletteKey } from "./template-layout-library";
 import { mix } from "./table-colors";
-import { contrastRatio } from "./layout-block-paint";
+import { contrastRatio } from "./contrast";
 
 const LEFT = 0.8;
 const CONTENT_W = 11.733; // スライド幅 13.333 − 左右 0.8

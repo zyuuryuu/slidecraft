@@ -16,7 +16,7 @@ import { fieldSlotOf } from "./field-rows";
 import { placeholderRole } from "./template-catalog";
 import { figureRegions } from "./visual-placement";
 import { measureLines } from "./title-fit";
-import { contrastRatio } from "./layout-block-paint";
+import { contrastRatio } from "./contrast";
 import { withShapeXfrm } from "./ooxml-geom";
 import { CAPTION_COLOR } from "./image-caption";
 

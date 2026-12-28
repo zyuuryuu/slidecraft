@@ -189,6 +189,7 @@ export interface LayoutInfo {
   hidesMasterShapes?: boolean; // #1135: showMasterSp="0" — the master's shapes, pictures and texts are not drawn here
   recolored?: MasterData; // #1188: its master read with the colour mapping the layout states, when that is a different one
   master?: MasterData; // #99: this layout's own master, when that is NOT the template's primary one (slide-masters.ts)
+  sourceGap?: number; // set per slide by source-room.ts: inches between the content area and the drawn source note
   sectionsOf?: { style: PlaceholderStyle; bodies: number }; // set per slide by body-sections.ts: the body box(es) its text was divided from
   rules?: { x: number; y: number; w: number; h: number; color: string }[]; // set per slide: thin lines between the sections of the body
   subtitleBand?: SubtitleBand; // set per slide by subtitle-band.ts (#1110), never by the loader

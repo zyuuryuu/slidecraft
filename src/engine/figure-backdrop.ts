@@ -11,7 +11,7 @@ import { decoHolds, decoOverlap, type DecoBox } from "./deco-line";
 import type { DecoRect, LayoutInfo } from "./template-loader";
 import type { Box } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
-import { contrastRatio } from "./layout-block-paint";
+import { contrastRatio } from "./contrast";
 import { figureColors, withFigureColors } from "./figure-colors";
 import { midnightExecutive, type ThemeConfig } from "./theme";
 

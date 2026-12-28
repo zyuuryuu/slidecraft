@@ -10,11 +10,13 @@ import { fieldSlotOf } from "./field-rows";
 import { withShapeXfrm } from "./ooxml-geom";
 import { bodyPlaceholders } from "./visual-placement";
 
-const ROOM_IN = 0.12;
+/** What the content area gives up, and how much of it stands between its last line and the note (6pt of air in all). */
+const ROOM_IN = 0.18;
+const GAP_IN = 0.06;
 const EMU_PER_IN = 914400;
 const emu = (inches: number) => Math.round(inches * EMU_PER_IN);
 
-export function withSourceRoom<L extends Pick<LayoutInfo, "placeholders">>(slide: SlideIR, layout: L): L {
+export function withSourceRoom<L extends Pick<LayoutInfo, "placeholders" | "sourceGap">>(slide: SlideIR, layout: L): L {
   const row = slide.placeholders.find((c) => c.idx === "source");
   if (!row?.paragraphs.some((p) => p.segments.some((s) => s.text.trim())) || layout.placeholders.some((p) => fieldSlotOf(p) === "source")) return layout;
   const bodies = bodyPlaceholders(layout.placeholders);
@@ -25,6 +27,7 @@ export function withSourceRoom<L extends Pick<LayoutInfo, "placeholders">>(slide
   if (cut.size === 0 || onPanel) return layout;
   return {
     ...layout,
+    sourceGap: GAP_IN,
     placeholders: layout.placeholders.map((p) => {
       if (!cut.has(p.idx)) return p;
       const { x, y, w } = p.style;

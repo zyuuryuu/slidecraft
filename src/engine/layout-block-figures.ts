@@ -4,33 +4,18 @@
  * of its own (so `charts: "native"` works too), and deck-diagnostics reads the same boxes (R8). Pure (R2).
  */
 import type { Box, FigureBox } from "./draw-target";
-import { SECOND_ENGINE_TYPES } from "./diagram-painter";
-import { arrangedIn, isChartSpec } from "./figure-draw-region";
-import { paintedExtent } from "./figure-painted-extent";
-import type { DiagramSpec } from "./schema";
+import { arrangedIn } from "./figure-draw-region";
 import { contentFillOf, planLayoutBlock, type LayoutBlockOpts } from "./layout-block-paint";
 import { alignFigures, type PlacedFigure } from "./layout-block-figure-align";
 import type { Laid } from "./layout-block-flex";
-import { diagramNodeShrink, LEGIBLE_LABEL_PT, parseDiagramYaml } from "./diagram-node-shrink";
-import { nativeChartRect } from "./pptx-native-chart";
+import { LEGIBLE_LABEL_PT, parseDiagramYaml } from "./diagram-node-shrink";
+import { smallestText } from "./layout-block-figure-text";
 
 export interface BlockFigure {
   yaml: string;
   region: FigureBox;
   /** The fill it stands on ("#RRGGBB"); undefined = the page (figureBackdrop says its colour). */
   backdrop?: string;
-}
-
-/** The smallest text of a chart (its axis labels, pt) before the chart is fitted into its box. */
-const CHART_PT = 9;
-
-/** The smallest text (pt) of a figure drawn in `region`. A chart may become a native one, whose labels follow its own
- *  scale; every other type is read off what the painter draws there (#1215: a gantt chart was taken for 9pt). */
-function smallestText(spec: DiagramSpec, region: FigureBox): number {
-  const boxes = diagramNodeShrink(spec, region)?.minLabelPt;
-  if (boxes !== undefined) return boxes;
-  if (isChartSpec(spec)) return CHART_PT * (nativeChartRect(spec, region)?.scale ?? 1);
-  return SECOND_ENGINE_TYPES.has(spec.type) ? paintedExtent(spec, { omitTitle: true, useHeaderBar: false, region })?.minFontPt ?? Infinity : Infinity;
 }
 
 /** The figures of `src` laid out in `box`; `issues` = those too small to read there. One whose YAML cannot be read is

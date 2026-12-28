@@ -30,7 +30,7 @@ import { fieldSlotOf } from "./field-rows";
 import { visualOccupancy, SLIDE_IN } from "./visual-placement";
 import { CAPTION_H, CAPTION_COLOR, CAPTION_FONT_PT } from "./image-caption";
 import { slideFigures } from "./slide-figures";
-import { isFootNote } from "./foot-notes";
+import { isFootNote, sourceLabelFor } from "./foot-notes";
 import { wrapToWidth } from "./draw-target";
 import { BODY_FONT_XML, escXml } from "./md-to-ooxml";
 
@@ -39,8 +39,6 @@ export const NOTE_H = 0.25;
 /** Note font size (pt) — as an image's caption: 9pt could not be read on a screen. */
 export const NOTE_FONT_PT = CAPTION_FONT_PT;
 const NOTE_LINE_H = (NOTE_FONT_PT * 1.2) / 72;
-/** The label the source note starts with (skipped when the value already says it). */
-export const SOURCE_LABEL = "出典：";
 
 export type RescueKind = "subtitle" | "category" | "callout" | "source" | "sticker" | "tracker";
 export type RescueVia = "free-box" | "title-below" | "subtitle-tail" | "body-head" | "band" | "note" | "strip";
@@ -120,7 +118,7 @@ export function planFieldRescue(
 
   // Source → a note under the content area (the boxes that draw body text, group cells or a visual).
   const source = unplaced("source");
-  const note = source ? sourceNote(slide, phs, bound, originals, occupied, source) : undefined;
+  const note = source ? sourceNote(slide, phs, bound, originals, occupied, source, layout.sourceGap) : undefined;
   if (source && note) rescues.push({ kind: "source", via: "note", content: source });
 
   // Sticker / Tracker → the line at the top right (top-strip.ts): their own place on every template.
@@ -139,6 +137,7 @@ function sourceNote(
   originals: ReadonlySet<PlaceholderContent>,
   occupied: ReadonlyMap<string, unknown>,
   source: PlaceholderContent,
+  gap = 0,
 ): FieldNote | undefined {
   // A content box = one a visual occupies, or one that receives non-meta text (a body original, or a
   // group cell — group cells are copies, so they are never in `originals`). Title/subtitle/meta stay out.
@@ -155,13 +154,13 @@ function sourceNote(
   const w = right - x;
   const noted = source.paragraphs.some(isFootNote); // foot-notes: notes first, the source (already named) after them
   const value = noted ? source.paragraphs.map(textOf).filter((t) => t !== "").join("　") : valueOf(source);
-  const text = noted || /^(?:出典|source\b)/i.test(value) ? value : SOURCE_LABEL + value;
+  const text = (noted ? "" : sourceLabelFor(value, slide)) + value;
   // Color: the template's text color for the content area (reads on a dark panel too), like #399's caption — of the box
   // the note sits under, not the first one: a Before/After heading is white text on its own band, invisible down here.
   const nearest = boxes.reduce((a, b) => (b.y + b.h > a.y + a.h ? b : a));
   const lines = noted ? Math.max(1, wrapToWidth(text, w * 72, NOTE_FONT_PT).length) : 1;
   const h = NOTE_H + (lines - 1) * NOTE_LINE_H;
-  const y = Math.max(0, Math.min(bottom, SLIDE_IN.h - h));
+  const y = Math.max(0, Math.min(bottom + gap, SLIDE_IN.h - h));
   return { text, rect: { x, y, w, h }, fontPt: NOTE_FONT_PT, color: nearest.fontColor || CAPTION_COLOR, ...(lines > 1 ? { wrap: true } : {}) };
 }
 
