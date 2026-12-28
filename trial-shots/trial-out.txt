@@ -1,0 +1,16 @@
+exit 0, 13955 ms
+
+== keys
+F5: deck still there; dialogs: 
+Control+r: deck still there; dialogs: 
+Control+p: deck still there; dialogs: 
+Control+s: deck still there; dialogs: [Save As]
+Control+f: deck still there; dialogs: 
+Control+o: deck still there; dialogs: [Open]
+F12: deck still there; dialogs: 
+Control+Shift+i: deck still there; dialogs: 
+Alt+ArrowLeft: deck still there; dialogs: 
+F7: deck still there; dialogs: 
+Control+Equal: deck still there; dialogs: 
+   (66 s)
+0/0 passed; trial-shots
