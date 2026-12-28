@@ -9,7 +9,7 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { act } from "react";
+import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import "../src/i18n";
@@ -19,7 +19,7 @@ import { bundleProject } from "../src/engine/project-io";
 import { parseMd } from "../src/engine/md-parser";
 
 const pc = vi.hoisted(() => {
-  (globalThis as { window?: object }).window && ((window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {});
+  (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {}; // commands.ts looks at it when it loads
   return { files: new Map<string, Uint8Array>(), asked: [] as string[], answer: null as string | null, broken: null as string | null };
 });
 vi.mock("@tauri-apps/plugin-dialog", () => ({
@@ -44,7 +44,7 @@ let template: TemplateData;
 let root: Root;
 let box: HTMLElement;
 let c: ReturnType<typeof useDeckController>;
-function Probe() { c = useDeckController(); return null; }
+function Probe() { const now = useDeckController(); useEffect(() => { c = now; }); return null; }
 const put = async (md = MD, savedAt = "2026-12-28T00:00:00.000Z") => pc.files.set(FILE, await bundleProject(parseMd(md), template, { templateName: "t", savedAt }));
 const active = () => c.docs.find((d) => d.id === c.activeId)!;
 
