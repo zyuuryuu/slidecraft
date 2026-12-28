@@ -172,6 +172,10 @@
 - デスクトップアプリの Claude Code だけが入っている PC でも、✨ AI に Claude Code が出ます（[#1005](https://github.com/zyuuryuu/slidecraft/issues/1005)）。
 - AI アプリだけで使うときも、画面と同じ内蔵テンプレート 6 種を選べます（[#1121](https://github.com/zyuuryuu/slidecraft/issues/1121)）。
 
+### 分かっている制限
+
+- 内蔵テンプレート「Executive」の円グラフでは、項目が 5 つ以上あると、5 つ目からの紫と桃色がテンプレートの色から浮きます。`colors` で項目の色を決めると避けられます（[#1278](https://github.com/zyuuryuu/slidecraft/issues/1278)）。
+
 1 件ずつの詳しい記録は [docs/shipped.md](docs/shipped.md) にあります。
 
 ## [0.6.0] - 2026-12-26
