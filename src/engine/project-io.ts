@@ -16,6 +16,7 @@ import { z } from "zod";
 import { DeckIRSchema, type DeckIR } from "./slide-schema";
 import { loadTemplate, type TemplateData } from "./template-loader";
 import { loadZipSafe, readCappedString, readCappedBytes, readEntryString, ZIP_LIMITS } from "./zip-safe";
+import { ooxmlBytes } from "./ooxml-zip";
 
 /** The newest `.scft` format version this build writes and reads natively (meta.json.version).
  *  Bump it ONLY together with a `PROJECT_MIGRATIONS[old]` step so older files stay openable.
@@ -140,7 +141,7 @@ export async function bundleProject(
 ): Promise<Uint8Array> {
   const zip = new JSZip();
   zip.file("deck.json", JSON.stringify(deck, null, 2));
-  zip.file("template.pptx", await template.zip.generateAsync({ type: "uint8array" }));
+  zip.file("template.pptx", await ooxmlBytes(template.zip, "STORE"));
   const meta: ProjectMeta = { version: projectVersionFor(deck), templateName: opts.templateName, savedAt: opts.savedAt };
   zip.file("meta.json", JSON.stringify(meta, null, 2));
   return zip.generateAsync({ type: "uint8array" });

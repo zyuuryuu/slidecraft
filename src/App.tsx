@@ -46,6 +46,7 @@ import TemplateCreator from "./components/TemplateCreator";
 import { useTemplateAdjust } from "./components/useTemplateAdjust";
 import { writeTemplate, type TemplateSpec } from "./engine/template-writer";
 import { materializeDerivedSlides } from "./engine/deck-sections";
+import { ooxmlBytes } from "./engine/ooxml-zip";
 
 /** Measure an image's intrinsic aspect (w/h) from a data URL, for aspect-lock + cover cropping (案B).
  *  Resolves undefined if it can't decode (e.g. SVG without intrinsic size) — the image still inserts. */
@@ -149,7 +150,7 @@ export default function App() {
     try {
       const name = templateName || "template";
       // Apply exactly what the confirmation listed (the plan's structures + rule), not a fresh default plan.
-      const r = await applyMasterBytesAsAugmented(await templateData.zip.generateAsync({ type: "uint8array" }), name, { structures: plan.add.map((a) => a.structure), rule: plan.rule });
+      const r = await applyMasterBytesAsAugmented(await ooxmlBytes(templateData.zip, "STORE"), name, { structures: plan.add.map((a) => a.structure), rule: plan.rule });
       if (!r.ok || !r.augmentedBytes) { if (r.reason) setEditNotice(r.reason); return; }
       linkMaster(activeId, registerMaster(name + t("app.augmentSuffix"), r.augmentedBytes));
       if (r.summary) showIntake({ mode: "augment", name, summary: r.summary, ts: Date.now() });
