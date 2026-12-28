@@ -70,11 +70,14 @@ const DRAWING_TOKEN = "__SC_DRAWING__";
 
 /** #923: データラベルの文字色を点（扇）ごとに書き換える。PptxGenJS は全ラベル 1 色しか受け取らないが、XML には
  *  扇ごとの `<c:dLbl>` を出すので、その文字色だけを `<c:idx>` に対応する色へ替える。 */
-function paintPointLabels(chartXml: string, colors: readonly string[]): string {
+function paintPointLabels(chartXml: string, colors: readonly string[], moves: NonNullable<NativeChart["pointLabelMoves"]> = []): string {
   let painted = 0;
   const xml = chartXml.replace(/<c:dLbl>[\s\S]*?<\/c:dLbl>/g, (label) => {
-    const color = colors[Number(label.match(/<c:idx val="(\d+)"/)?.[1])];
-    return color ? label.replace(/(<a:solidFill><a:srgbClr val=")[0-9A-Fa-f]{6}(?=")/, (_, head: string) => (painted++, head + color)) : label;
+    const idx = Number(label.match(/<c:idx val="(\d+)"/)?.[1]);
+    const color = colors[idx];
+    const move = moves[idx];
+    const placed = move ? label.replace(/<c:idx val="\d+"\/>/, `$&<c:layout><c:manualLayout><c:x val="${move.x.toFixed(4)}"/><c:y val="${move.y.toFixed(4)}"/></c:manualLayout></c:layout>`) : label;
+    return color ? placed.replace(/(<a:solidFill><a:srgbClr val=")[0-9A-Fa-f]{6}(?=")/, (_, head: string) => (painted++, head + color)) : placed;
   });
   if (painted !== colors.length) throw new Error(`native chart: coloured ${painted} of ${colors.length} data labels`);
   return xml;
@@ -184,7 +187,7 @@ export async function buildNativeChartParts(nc: NativeChart, rect: Box, scale = 
   const book = await read(`ppt/embeddings/${wb}`).async("uint8array");
   return {
     frameXml: frame.replace(`r:id="${rid}"`, `r:id="${CHART_REL_ID}"`) + withLanguages(overlay),
-    chartXml: pieDefaultLabel(nc.pointLabelColors ? paintPointLabels(chartXml, nc.pointLabelColors) : chartXml),
+    chartXml: pieDefaultLabel(nc.pointLabelColors ? paintPointLabels(chartXml, nc.pointLabelColors, nc.pointLabelMoves) : chartXml),
     chartRelsXml: rels.replace(`../embeddings/${wb}`, `../embeddings/${WORKBOOK_TOKEN}`)
       .replace("</Relationships>", drawingXml ? `<Relationship Id="${DRAWING_REL_ID}" Type="${DRAWING_REL_TYPE}" Target="../drawings/${DRAWING_TOKEN}"/>$&` : "$&"),
     ...(drawingXml ? { drawingXml } : {}),

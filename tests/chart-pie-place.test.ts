@@ -1,0 +1,86 @@
+/**
+ * A pie's heading stands over its circle, not over the middle of circle and legend, and a narrow slice's number stands
+ * where the slice is wide enough for it; in the shapes and in the native chart alike.
+ */
+import { describe, it, expect } from "vitest";
+import JSZip from "jszip";
+import { generatePptx } from "../src/engine/placeholder-filler";
+import { loadTemplate } from "../src/engine/template-loader";
+import { templateBytes } from "./native-chart-fixtures";
+import { parseMd } from "../src/engine/md-parser";
+import { mermaidToDiagramSpec } from "../src/engine/mermaid-to-diagram";
+import { computePieLayout, nearRim, pieCircle } from "../src/engine/diagram-pie";
+import { chartSpecToNativeChart, nativeChartRect } from "../src/engine/pptx-native-chart";
+import { withTitleRoom } from "../src/engine/figure-title";
+import { midnightExecutive } from "../src/engine/theme";
+import { slideFigures } from "../src/engine/slide-figures";
+import { estTextWidth } from "../src/engine/draw-target";
+
+const pie = (title: string) => `pie title ${title}\n  "ピッキング" : 56\n  "返品対応" : 24\n  "残業" : 14\n  "その他" : 6`;
+const deckOf = (...titles: string[]) => parseMd(`# 円\n\n${titles.map((t) => "```mermaid\n" + pie(t) + "\n```").join("\n\n")}\n`);
+type Region = Parameters<typeof withTitleRoom>[1][number];
+const placed = (titles: string[], boxes: { x: number; y: number; w: number; h: number }[]) => {
+  const slide = deckOf(...titles).slides[0];
+  const figures = slideFigures(slide);
+  return withTitleRoom(slide, boxes.map((style, i) => ({ figure: figures[i], ph: { style } }) as unknown as Region));
+};
+const middle = (b: { x: number; w: number }) => b.x + b.w / 2;
+const SPEC = mermaidToDiagramSpec(pie("内訳"))!;
+
+describe("a pie's heading", () => {
+  const [r] = placed(["削減額の内訳（%）"], [{ x: 6.6, y: 1.5, w: 5.9, h: 4.7 }]);
+  const box = r.title!.box;
+  const circle = pieCircle(SPEC, 0.8, r.ph.style);
+
+  it("is centred on the circle and stands right above it", () => {
+    expect(middle(box)).toBeCloseTo(circle.cx, 3);
+    expect(Math.abs(circle.cx - middle(r.ph.style))).toBeGreaterThan(0.3); // the legend moves the circle off the middle
+    const gap = circle.cy - circle.r - (box.y + box.h);
+    expect(gap).toBeGreaterThan(0.1);
+    expect(gap).toBeLessThan(0.25);
+  });
+
+  it("stays inside the region and keeps the width its text needs", () => {
+    const [long] = placed(["物流センターの年間の削減額とその内訳を費目ごとに見た割合"], [{ x: 6.6, y: 1.5, w: 5.9, h: 4.7 }]);
+    const { lines, pt, box: b } = long.title!;
+    expect(b.x).toBeGreaterThanOrEqual(6.6 - 1e-6);
+    expect(b.x + b.w).toBeLessThanOrEqual(12.5 + 1e-6);
+    expect(b.w).toBeGreaterThanOrEqual(Math.max(...lines.map((l) => estTextWidth(l, pt))) / 72);
+  });
+
+  it("stays level with the one beside it", () => {
+    const two = placed(["2024年度", "2025年度"], [{ x: 0.8, y: 1.5, w: 5.6, h: 4.7 }, { x: 6.9, y: 1.5, w: 5.6, h: 4.7 }]);
+    expect(two[0].title!.box.y).toBe(two[1].title!.box.y);
+  });
+});
+
+describe("the place of the circle and of the numbers in the native chart", () => {
+  const region = { x: 6.6, y: 1.9, w: 5.9, h: 4.3 };
+  const nc = chartSpecToNativeChart(SPEC, midnightExecutive(), region)!;
+  const frame = nativeChartRect(SPEC, region)!;
+  const circle = pieCircle(SPEC, 0.8, region);
+
+  it("draws the circle where the shapes have it", () => {
+    const l = nc.options.layout as { x: number; y: number; w: number; h: number };
+    expect(frame.x + (l.x + l.w / 2) * frame.w).toBeCloseTo(circle.cx, 3);
+    expect(frame.y + (l.y + l.h / 2) * frame.h).toBeCloseTo(circle.cy, 3);
+    expect((l.w * frame.w) / 2).toBeCloseTo(circle.r, 3);
+  });
+
+  it("moves only the 6% to the rim, along its own slice", () => {
+    const lay = computePieLayout(SPEC, 0.8, region);
+    expect(lay.slices.map((s) => nearRim(lay, s.pct))).toEqual([false, false, false, true]);
+    const moves = nc.pointLabelMoves!;
+    expect(moves.slice(0, 3)).toEqual([undefined, undefined, undefined]);
+    const a = (lay.slices[3].midDeg * Math.PI) / 180;
+    expect(moves[3]!.x * frame.w).toBeCloseTo(0.3 * circle.r * Math.cos(a), 3);
+    expect(moves[3]!.y * frame.h).toBeCloseTo(0.3 * circle.r * Math.sin(a), 3);
+  });
+
+  it("writes the move into that slice's label", async () => {
+    const zip = await JSZip.loadAsync(await generatePptx(deckOf("2024年度", "2025年度"), await loadTemplate(templateBytes()), undefined, { charts: "native" }));
+    const xml = await zip.file("ppt/charts/chart1.xml")!.async("string");
+    const labels = xml.match(/<c:dLbl>[\s\S]*?<\/c:dLbl>/g)!;
+    expect(labels.map((l) => /<c:idx val="\d"\/><c:layout><c:manualLayout>/.test(l))).toEqual([false, false, false, true]);
+  });
+});

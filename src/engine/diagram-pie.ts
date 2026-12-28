@@ -31,7 +31,7 @@ export function pieLabelInk(sliceColor: string, theme: ThemeConfig): string {
 export const HOLE = 0.58;
 /** A small ring without a text in its hole is thicker, so that its numbers fit on it. */
 const SMALL_HOLE = 0.38;
-export const SMALL_R = 0.9;
+const SMALL_R = 0.9;
 export const holeShare = (spec: DiagramSpec, r: number): number => (r < SMALL_R && !spec.pie?.center ? SMALL_HOLE : HOLE);
 /** Room for the value and the share, one over the other, on a slice. */
 export const roomForBoth = (spec: DiagramSpec, r: number): boolean => r >= (isDoughnut(spec) ? 1.1 : SMALL_R);
@@ -121,6 +121,24 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
     legend: texts.map((_, i) => ({ x: legendX + (i % cols) * (textW + LEGEND_GAP), y: legendY + Math.floor(i / cols) * LEGEND_ROW, w: textW })),
     bbox: { minX: 0, minY: contentTop, maxX: w, maxY },
   };
+}
+
+/** Where a number stands, as a share of the radius: PowerPoint's own middle of a slice, and near the rim. */
+export const AT_MIDDLE = 0.5;
+export const AT_RIM = 0.8;
+/** Whether a slice's number stands near the rim: in the middle of the slice it would reach both of its edges. */
+export function nearRim(lay: Pick<PieLayout, "r" | "valuePt" | "hole">, pct: number): boolean {
+  if (lay.hole || pct >= 25) return false;
+  const inner = lay.r * AT_MIDDLE - lay.valuePt / 144; // the lower edge of the text, where the slice is narrower
+  const text = ((`${Math.round(pct)}`.length * 0.6 + 1) * lay.valuePt) / 72; // a bold % is about 1em wide
+  return 2 * inner * Math.tan((pct * Math.PI) / 100) < text * 1.3;
+}
+
+/** The circle of a pie fitted into `region`, on the slide (inches). */
+export function pieCircle(spec: DiagramSpec, contentTop: number, region: { x: number; y: number; w: number; h: number }): { cx: number; cy: number; r: number } {
+  const lay = computePieLayout(spec, contentTop, region);
+  const t = fitTransform(lay.bbox, region);
+  return { cx: lay.cx * t.scale + t.offsetX, cy: lay.cy * t.scale + t.offsetY, r: lay.r * t.scale };
 }
 
 /** The colours of the slices: the given ones, then the palette's (chart-own-colors). */
@@ -221,8 +239,9 @@ export function paintPie(dt: DrawTarget, lay: PieLayout, theme: ThemeConfig): vo
     } else dt.wedge(cx, cy, r, s.startDeg, s.endDeg, { fill: paint(s), line: { color: sep, width: 1.25 } });
     if (s.pct >= minPct) {
       const rad = (s.midDeg * Math.PI) / 180;
-      const lx = cx + labelR * Math.cos(rad);
-      const ly = cy + labelR * Math.sin(rad);
+      const at = nearRim(lay, s.pct) ? r * AT_RIM : labelR;
+      const lx = cx + at * Math.cos(rad);
+      const ly = cy + at * Math.sin(rad);
       dt.text(
         [{ text: `${Math.round(s.pct)}%`, fontSize: lay.valuePt, fontFace: fonts.body, color: pieLabelInk(paint(s), theme), bold: true }],
         { x: lx - 0.4, y: ly - 0.14, w: 0.8, h: 0.28 },
