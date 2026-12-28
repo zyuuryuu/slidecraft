@@ -496,8 +496,8 @@ export function useDeckController() {
   );
 
   // The 整形 cluster: review + manuscript structuring + per-issue fixes.
-  const { diagnostics, contentBox, activeSlideIssues, handleStructureManuscript, handleFixIssue } = useDeckRevise({
-    mdText, setMdText, parseMdText, deck, catalog, templateData, activeSlide,
+  const { diagnostics, contentBox, activeSlideIssues, handleStructureManuscript, handleTidyFromEdit, canTidy, handleFixIssue } = useDeckRevise({
+    mdText, setMdText, parseMdText, deck, catalog, templateData, activeSlide, openDraft: handleEnterImport,
   });
 
   const currentSlideMd = (() => {
@@ -600,7 +600,7 @@ export function useDeckController() {
     filePath, activeSlide, setActiveSlide, selected, setSelected, selectSlide, gotoLine, templateName,
     undoDeck, redoDeck, canUndo, canRedo, handleEditorChange, ...templateApply, restoreTemplate, masterId,
     handleOpen, handleSave, handleGenerate, hasCharts, handleExportHtml, handleExportPdf, handleExportPng, handleSaveProject, handleSaveProjectAs, handleOpenProject, handleOpenAny, handleOpenProjectFile, hasContent,
-    handleLlmImport, handleAiApply, handleStartEditing, handleEnterImport, handleCancelInitialize, handleStructureManuscript, handleSlideUpdate,
+    handleLlmImport, handleAiApply, handleStartEditing, handleEnterImport, handleCancelInitialize, handleStructureManuscript, handleTidyFromEdit, canTidy, handleSlideUpdate,
     handleDiagramChange, handleInsertImage, handleImageRectChange, handleApplySlide, previewSlideEdit, deckHint, diagnostics, contentBox, activeSlideIssues, handleFixIssue, handleVisualizeSlide, currentSlideMd, currentSlideFields, currentSlideData, handleSlideMdChange,
     handleAddSlide, handleDeleteSlide, handleDuplicateSlide, handleMoveSlide,
     handleGenerateToc, handleRegenerateStaticToc,

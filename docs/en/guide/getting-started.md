@@ -153,7 +153,7 @@ Mermaid types that can't be converted, such as `gitGraph` / `sankey` / `C4`, can
 
 - **An image shows up as body text** — Only `data:image/...;base64,...` data URIs are rendered as images. Remote URLs and local paths are not, for safety.
 - **A diagram doesn't render** — If the YAML/JSON in a `diagram` fence has a syntax error, it won't render. The editor shows the reason, so check `type:` and the required fields.
-- **The body overflows** — No slide is added automatically. The review list reports it: divide the slide with `---`, summarize, or convert to a table.
+- **The body overflows** — No slide is added automatically. The review list reports it: divide the slide with `---`, summarize, or convert to a table. If the whole draft landed on one slide, press **🧹 Tidy draft** on that line to divide it by heading. Text that runs off the bottom of the page is cut off in PDF, PNG and HTML, so SlideCraft names those slides when you export.
 
 Other questions are collected in the [FAQ](/en/guide/faq).
 

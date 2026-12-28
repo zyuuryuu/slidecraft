@@ -4,7 +4,7 @@
 
 ## 基盤・アーキテクチャ
 
-- **スライドを自動では分けない（ADR-0053）** — 原稿の読み込み・テンプレートの変更・「原稿を整形」・MCP `new_project` から `distillDeck` を外した。分割は `split_overflowing_slides` を呼んだときだけ。編集画面の課題の一覧に、あふれの警告も出す（`useDeckRevise.issuesByPhase`）。守る試験は `tests/no-auto-split.test.ts`（2026-12-28）
+- **スライドを自動では分けない（ADR-0053）** — 原稿の読み込み・テンプレートの変更・「原稿を整形」・MCP `new_project` から `distillDeck` を外した。分割は `split_overflowing_slides` を呼んだときだけ。編集画面の課題の一覧に、あふれの警告も出す（`useDeckRevise.issuesByPhase`）。ページの下端で切れる文字は、書き出したときに 1 回知らせる（`cut-text.ts`）。守る試験は `tests/no-auto-split.test.ts`・`tests/cut-text.test.tsx`（2026-12-28）
 - **要素の多い 1 枚の置き方（#1217）** — `body-place.ts` が面の分け方の候補（横・下・積む・格子）を作り、`placement-quality.ts` の 1 つの尺度（文が入るか、グラフの大きさ、表の文字と折れ、図の最小の文字）で比べる。今の置き方が読めるなら触らない。`body-sections.ts` は小見出しごとの列か行、`dense-text.ts` はテンプレートの次の段の大きさ、`foot-notes.ts` は ※ の行を出典へ、`table-columns.ts` は表がいちばん低くなる列幅、`top-strip.ts` は `Sticker:` と `Tracker:`、`frame-row-hint.ts` は `source-missing`。layout ブロックは `layoutBlock` が文字と余白を同じ割合で詰める （2026-12-28）
 - **題名の枠が無いレイアウトを本文ページに選ばない（#1194）** — `pickLayout` の「題名の枠があるものを優先」（#1050）を content と columns にも広げた。1 つも無いテンプレートでは今までどおり（2026-12-28）
 - **PPTX／XLSX の ZIP の出口を 1 つに（#1199）** — `src/engine/ooxml-zip.ts` の `ooxmlBytes` が、JSZip の作る空のフォルダの項目を書く直前に除く。別の出口が増えると `tests/office-zip-1199.test.ts` が止める （2026-12-28）
