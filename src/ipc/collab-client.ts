@@ -25,6 +25,8 @@ import { GUI_PATH, GUI_SUBSCRIPTIONS, readGuiUpdate, type GuiEvent } from "../mc
 
 const NOTIFY = "notifications/slidecraft/";
 const RELISTEN_MS = 1000;
+/** The version is written by scripts/bump-version.mjs: keep it in this one place. */
+const CLIENT_INFO = { name: "slidecraft-gui", version: "0.7.0" };
 
 /** `origin` / `changedIndices` are ADDITIVE (#407): who caused it (host's view of the connection role)
  *  and which slides changed (0-based, post-change deck; absent = granularity unknown). */
@@ -73,13 +75,13 @@ export class CollabClient {
       fetch: opts.fetch,
     });
     if (this.gui) {
-      this.client = new Client({ name: "slidecraft-gui", version: "0.7.0" }, { versionNegotiation: { mode: { pin: "2026-07-28" } } });
+      this.client = new Client(CLIENT_INFO, { versionNegotiation: { mode: { pin: "2026-07-28" } } });
       this.client.setNotificationHandler("notifications/resources/updated", (n) => {
         const u = readGuiUpdate(n.params);
         if (u) this.dispatch(u.event, u.payload);
       });
     } else {
-      this.client = new Client({ name: "slidecraft-gui", version: "0.6.0" });
+      this.client = new Client(CLIENT_INFO);
       this.client.fallbackNotificationHandler = async (n) => {
         if (n.method.startsWith(NOTIFY)) this.dispatch(n.method.slice(NOTIFY.length) as GuiEvent, (n.params ?? {}) as Record<string, unknown>);
       };
