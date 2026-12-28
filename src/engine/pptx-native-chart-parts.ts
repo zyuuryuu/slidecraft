@@ -18,7 +18,10 @@ import type { Box } from "./draw-target";
 import type { ThemeConfig } from "./theme";
 import { parseDiagramYaml } from "./diagram-node-shrink";
 import { chartSpecToNativeChart, nativeChartRect, type NativeChart } from "./pptx-native-chart";
+import { AXIS_PT, VALUE_PT } from "./pptx-native-chart-base";
 import { formatSeries, firstCategoryOnTop } from "./pptx-native-series";
+import { officeChartParts } from "./pptx-native-office";
+import type { DiagramFonts } from "./diagram-fonts";
 
 /** slide rels 上の chart の関係 ID（画像 rId2/3・notes rId4・リンク rId5〜 と衝突しない名前）。1 枚目の chart は
  *  これ、#392 段 2 で同じスライドに 2 つ目以降があれば rIdChart2, rIdChart3 …（placeholder-filler が付け替える）。 */
@@ -85,6 +88,28 @@ async function dropBlankCells(book: Uint8Array): Promise<Uint8Array> {
   return zip.generateAsync({ type: "uint8array" });
 }
 
+/** A size (pt) as it is drawn: half points, as PowerPoint's own size box offers. */
+const drawnPt = (pt: number, scale: number) => Math.round(pt * scale * 2) / 2;
+
+/** Every text size of a chart × the scale its frame was fitted by, as the painter's text (#1097). A size left out
+ *  would come from the application instead: 18pt in PowerPoint, 10pt in LibreOffice. */
+function scaleFonts(options: PptxGenJS.IChartOpts, scale: number): PptxGenJS.IChartOpts {
+  return Object.fromEntries(Object.entries(options).map(([k, v]) => [k, k.endsWith("FontSize") && typeof v === "number" ? drawnPt(v, scale) : v]));
+}
+
+/** #1097: PptxGenJS writes 18pt black Arial as a pie's label for all slices, below the labels of each slice. A slice the
+ *  reader adds takes that one, so it gets the look of the others. */
+function pieDefaultLabel(chartXml: string): string {
+  const own = chartXml.match(/<c:dLbl>[\s\S]*?(<a:defRPr [\s\S]*?<\/a:defRPr>)/)?.[1];
+  return own ? chartXml.replace(/<a:defRPr sz="1800"[^>]*>(?:(?!<\/a:defRPr>)[\s\S])*?<a:latin typeface="Arial"\/>\s*<\/a:defRPr>/, () => own) : chartXml;
+}
+
+/** The chart's own default text, for what the reader adds later (labels, a legend, a data table). */
+function defaultText(chartXml: string, pt: number, look?: { font: string; color: string }): string {
+  const run = look ? `<a:solidFill><a:srgbClr val="${look.color}"/></a:solidFill><a:latin typeface="${look.font}"/><a:ea typeface="${look.font}"/>` : "";
+  return chartXml.replace(/<c:externalData /, `<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${Math.round(pt * 100)}">${run}</a:defRPr></a:pPr><a:endParaRPr lang="ja-JP"/></a:p></c:txPr>$&`);
+}
+
 /** NativeChart を矩形（inch）に置いた scratch PptxGenJS を書き出し、chart 1 個分のパーツを取り出す。 */
 export async function buildNativeChartParts(nc: NativeChart, rect: Box, scale = 1): Promise<NativeChartParts> {
   const pptx = new PptxGenJS();
@@ -94,14 +119,14 @@ export async function buildNativeChartParts(nc: NativeChart, rect: Box, scale = 
   // PptxGenJS mutates what it is given (labels → string[][], _dataIndex, option defaults) — hand it copies so
   // the NativeChart stays as the mapper produced it.
   const nc2 = structuredClone(nc);
-  const opts = { ...nc2.options, x: rect.x, y: rect.y, w: rect.w, h: rect.h };
+  const opts = { ...scaleFonts(nc2.options, scale), x: rect.x, y: rect.y, w: rect.w, h: rect.h };
   // Multi-type (combo) charts take `addChart(types, options)` — PptxGenJS reads the 2nd argument as the
   // options there (`tmpOpt = data || opt`), so passing a data array would swallow the options.
   if (nc2.parts) slide.addChart(nc2.parts as PptxGenJS.IChartMulti[], opts as unknown as unknown[]);
   else slide.addChart(nc2.type as PptxGenJS.CHART_NAME, nc2.data, opts);
   if (nc.overlay) {
     const { box, lines, color, fonts } = nc.overlay;
-    slide.addText(lines.map((l, i) => ({ text: l.text, options: { fontSize: l.pt * scale, fontFace: fonts[i ? 1 : 0], bold: i === 0, color, breakLine: i < lines.length - 1 } })),
+    slide.addText(lines.map((l, i) => ({ text: l.text, options: { fontSize: drawnPt(l.pt, scale), fontFace: fonts[i ? 1 : 0], bold: i === 0, color, breakLine: i < lines.length - 1 } })),
       { x: rect.x + box.x * rect.w, y: rect.y + box.y * rect.h, w: box.w * rect.w, h: box.h * rect.h, align: "center", valign: "middle", margin: 0, isTextBox: true });
   }
   const zip = await JSZip.loadAsync((await pptx.write({ outputType: "uint8array" })) as Uint8Array);
@@ -124,12 +149,14 @@ export async function buildNativeChartParts(nc: NativeChart, rect: Box, scale = 
   const wb = rels.match(/Target="\.\.\/embeddings\/([^"]+)"/)?.[1];
   if (!wb) throw new Error("native chart: chart rels lack the embedded workbook");
   const conformed = conformToSchema(await read(`ppt/${chartPath}`).async("string"), nc.percentArea);
-  const formatted = nc.series ? formatSeries(conformed, nc.series) : conformed;
-  const chartXml = nc.firstOnTop ? firstCategoryOnTop(formatted) : formatted;
+  const formatted = nc.series ? formatSeries(conformed, nc.series, drawnPt(VALUE_PT, scale)) : conformed;
+  const { legendFontFace, catAxisLabelFontFace, legendColor, catAxisLabelColor } = nc.options;
+  const [font, color] = [catAxisLabelFontFace ?? legendFontFace, catAxisLabelColor ?? legendColor];
+  const chartXml = defaultText(nc.firstOnTop ? firstCategoryOnTop(formatted) : formatted, drawnPt(AXIS_PT, scale), font && color ? { font, color } : undefined);
   const book = await read(`ppt/embeddings/${wb}`).async("uint8array");
   return {
     frameXml: frame.replace(`r:id="${rid}"`, `r:id="${CHART_REL_ID}"`) + overlay,
-    chartXml: nc.pointLabelColors ? paintPointLabels(chartXml, nc.pointLabelColors) : chartXml,
+    chartXml: pieDefaultLabel(nc.pointLabelColors ? paintPointLabels(chartXml, nc.pointLabelColors) : chartXml),
     chartRelsXml: rels.replace(`../embeddings/${wb}`, `../embeddings/${WORKBOOK_TOKEN}`),
     workbook: nc.data.some((d) => d.values.includes(null)) ? await dropBlankCells(book) : book,
   };
@@ -137,12 +164,12 @@ export async function buildNativeChartParts(nc: NativeChart, rect: Box, scale = 
 
 /** 埋め込み図の YAML → ネイティブ chart のパーツ。段 1 の対象外・データ無し・不正 YAML は null
  *  （呼び出し側は従来の図形描画へフォールバックする — 不正 YAML はそちらが従来どおりエラーにする）。 */
-export async function nativeChartPartsForYaml(yaml: string, theme: ThemeConfig, region?: Box): Promise<NativeChartParts | null> {
+export async function nativeChartPartsForYaml(yaml: string, theme: ThemeConfig, region?: Box, fonts?: DiagramFonts): Promise<NativeChartParts | null> {
   const spec = parseDiagramYaml(yaml);
   if (!spec) return null;
   const nc = chartSpecToNativeChart(spec, theme, region);
   const rect = nativeChartRect(spec, region);
-  return nc && rect ? buildNativeChartParts(nc, rect, rect.scale) : null;
+  return nc && rect ? officeChartParts(await buildNativeChartParts(nc, rect, rect.scale), fonts) : null;
 }
 
 /** デッキ内の chart 番号の起点: テンプレートが既に持つ chart / 埋め込みワークブックの最大番号（無ければ 0）。 */

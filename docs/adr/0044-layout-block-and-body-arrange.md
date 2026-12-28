@@ -41,7 +41,7 @@ LLM が既に得意な語彙（HTML/CSS）を、テンプレの本文枠の中�
   - タグ：`div`・`h1`〜`h3`・`p`・`icon`（`<icon name="rocket"/>`、名前は lucide のもの）。
   - CSS：`display`（flex・grid・block）、`flex-direction`、`flex`、`grid-template-columns`（`repeat(n, 1fr)` と fr の列）、`gap`、`padding`、`align-items`、`justify-content`、`width`・`height`（px）、`background`、`border`（`Npx solid 色`）、`border-radius`、`color`、`font-size`（`small`〜`xx-large` の段階）、`font-weight`、`text-align`。
   - 色はテーマの値だけを使う：`var(--accent1)`〜`var(--accent6)`・`--tx1`・`--tx2`・`--bg1`・`--bg2`。淡い色は `color-mix(in srgb, var(--accent1) 12%, white)` で作る。`#ff0000` のような直接の色は受け付けず、診断で知らせる。
-  - 長さは 1280×720 のスライドに対する px。文字の大きさは束縛先の本文枠の大きさを `medium` とする段階なので、テンプレが変われば一緒に変わる。
+  - 長さは 1280×720 のスライドに対する px。文字の大きさは束縛先の本文枠の大きさを `medium` とする段階なので、テンプレが変われば一緒に変わる。〔#1107 追記: 基準は 20pt（スライドの高さ 7.5 インチのとき。高さに比例）を上限とする。箇条書き向けの 28〜32pt のままだと、カードが枠に収まらないため〕
   - 書体は見出し（h1〜h3）がテーマの見出し書体、段落（p）がテーマの本文書体。
 - 〔#1069・2026-12-28 追記〕図・グラフも中に置ける：`<diagram>` の中身は ` ```diagram ` と同じ YAML（HTML としては読まない）。style に書けるのは `width`・`height`・`flex` だけ。大きさの無い図と、それを入れた箱は、CSS と違い `flex: 1` と同じ扱いで残りの幅と高さを使う（書き忘れても図がつぶれないようにするため）。描画・書き出し・診断は、ブロックの外の図と同じ経路を通す。数字カードとグラフを 1 枚に組むための要素で、1 スライドの図を 1 つずつ別の本文枠に割り当てる規則（`figure-placement.ts`）は変えない。
 - 部分集合の外にあるもの（未知のタグ・属性・CSS、直接の色）は通さず、無視したことを診断に出す。
