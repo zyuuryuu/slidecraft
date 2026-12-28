@@ -4,10 +4,10 @@ exports[`プレビューと PPTX の一致（R8）— Pitch > golden: slide XML 
 {
   "html 1": "9e67404540ce506753afa55fc5e9927d5c34e66f0209d0a18a7febd70af179a3",
   "html 2": "cafb3e03ddeea22498a268870bc0c989ce5bb52befb53be9a42ce3252efc55d6",
-  "html 3": "c60a57c531291d6c58121b4aa4b1f7da33232734c72bca5109bd0f0c2881a538",
+  "html 3": "f43df58e228fcd14207bfb2eb257026ceb20613ad4f9d3ab655161afeb33a5fe",
   "pptx slide2": "c020ce626899b4c8d0c73df7151ff5b90c061449f541800d317210c84262d785",
   "pptx slide3": "b9cd9965da4f17e958692917ef262b916164b8774ece153cc1f6e994fe91e3ef",
-  "pptx slide4": "56615f4b86742f0d15f357a3a88804c7896fda0d5d10b8c2293ec1cbb2db5791",
+  "pptx slide4": "cb6cb2edcabfdcb17218e75ce240479109356aa8d30c13d4bdb2e30c10f79dd1",
 }
 `;
 
