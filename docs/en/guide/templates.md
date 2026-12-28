@@ -10,12 +10,12 @@ Six [built-in templates](#built-in-templates) are ready to use. To use your comp
 4. **Create a template from scratch** — pick colors and fonts and build from zero (with AI suggestions and live preview)
 
 ::: tip Persisted
-On the desktop version, imported and created templates are saved to the app's local data area, and **remain selectable from the 🎨 template menu after a restart**. The browser version (for development and demos) keeps them only within the session, and they are lost when it is closed.
+On the desktop version, imported and created templates are saved to the app's local data area, and **remain selectable from 📁 File → 🎨 Template after a restart**. The browser version (for development and demos) keeps them only within the session, and they are lost when it is closed.
 :::
 
-### The template menu
+### The template window
 
-Template operations live in the menu of the **🎨 Template: &lt;name&gt;** button on the top bar (the template menu).
+Template operations live in one window (the template window). Open it with **📁 File → 🎨 Template…**, or by clicking the name of the current template above the preview (**🎨 Template: &lt;name&gt;**).
 
 | Section | Items |
 |---------|-------|
@@ -24,13 +24,13 @@ Template operations live in the menu of the **🎨 Template: &lt;name&gt;** butt
 | **Modify** | 🔤 Adjust template (fonts / sizes / colors)… / 🧩 Augment template… / ⓘ Show the latest intake result |
 | **New** | ＋ Create template… |
 
-The template menu in the Write draft screen has only Select and Import (the adjust strip, the augment result and the creation dialog appear in the main view, so close Write draft first). While live collaboration is connected or a template adjustment is open, the template menu is disabled.
+The 🎨 template menu in the Write draft screen has only Select and Import (the adjust strip, the augment result and the creation dialog appear in the main view, so close Write draft first). While live collaboration is connected or a template adjustment is open, the template window cannot be opened.
 
 ---
 
 ## Built-in templates
 
-These come with the app. Pick one under Select in the **🎨 Template** menu. The app shows their names in Japanese.
+These come with the app. Pick one under Select in **📁 File → 🎨 Template…**. The app shows their names in Japanese.
 
 | Name in the app | Good for | Look | Layouts |
 |------|------|------|------|
@@ -72,7 +72,7 @@ When you load a `.pptx` you have on hand (such as a company-standard empty templ
 
 ### Steps
 
-1. In the template menu's Import section, choose **Import template (.pptx)**.
+1. In the template window's Import section, choose **Import template (.pptx)**.
 2. Select the `.pptx` file.
 3. A health check runs, and if there are no problems it is registered and applied as-is.
 
@@ -121,7 +121,7 @@ Re-make does **not replace** faithful import. Both intake points are in the impo
 
 ## 1-c. Adjusting fonts, text sizes and colors in one go (Adjust template)
 
-**"🔤 Adjust template (fonts / sizes / colors)…"** in the template menu's Modify section makes a **derived template** of the one in use with its fonts, text sizes and colors changed together. A control strip opens under the toolbar: pick the heading / body font (a single shared font when the template uses the same font name for both), where to replace it (**Theme + inline** — the theme plus the same font named directly in layouts, the default — or **Theme only**), and a size factor for title / body / other text (50–150%); the preview follows right away. Sizes are rounded to 0.5pt and kept within 1–400pt, and fonts that are not the theme's (such as Consolas in code frames) stay as they are. **Apply adjustment** adds it to the template list as "original name (adjusted)" — the original template is not changed, and Cancel restores it. Because the sizes change in the template itself, overflow diagnostics and automatic splitting use the new sizes.
+**"🔤 Adjust template (fonts / sizes / colors)…"** in the template window's Modify section makes a **derived template** of the one in use with its fonts, text sizes and colors changed together. A control strip opens under the toolbar: pick the heading / body font (a single shared font when the template uses the same font name for both), where to replace it (**Theme + inline** — the theme plus the same font named directly in layouts, the default — or **Theme only**), and a size factor for title / body / other text (50–150%); the preview follows right away. Sizes are rounded to 0.5pt and kept within 1–400pt, and fonts that are not the theme's (such as Consolas in code frames) stay as they are. **Apply adjustment** adds it to the template list as "original name (adjusted)" — the original template is not changed, and Cancel restores it. Because the sizes change in the template itself, overflow diagnostics and automatic splitting use the new sizes.
 
 You can change the **accent color** (heading rules, figures, table header rows and so on). Templates with a colorful band or background, such as Sales Pitch, also offer the **band / background color**. Pick one of the suggestions, or choose any color with the picker or as hex (`#1A2B3C`). Lighter and darker shades of the same color used in gradients change with it. The suggestions are only colors that keep this template's text readable. When a color you choose yourself leaves too little contrast between text and background, a warning shows how many frames are affected, and **Make it readable** fixes it while keeping the hue (you can still apply the color as it is). Colors inside images such as logos do not change.
 
@@ -155,7 +155,7 @@ Each placeholder in a PPTX carries a role, such as `<p:ph type="title">`. When t
 
 ## 2-b. Adding missing column layouts (Augment template)
 
-If an imported template has **no 3-column (or 2-column) body layout**, a 3-column slide is placed on the closest 2-box layout and some content may not fit. **"🧩 Augment template (add 3-column)…"** in the template menu's Modify section copies the current template's basic title-plus-one-body layout, splits the body into equal-width columns and **adds only that new layout** (named `<original layout name> +3Body`). Fonts, colors, decorations and the footer are inherited from the master; the body text size steps down the PowerPoint size list by one step for 2 columns and two steps for 3 columns (e.g. 16pt → 12pt in 3 columns). Existing layouts are left untouched; before applying, the result is reloaded and checked that the existing layouts read the same, the new layout reads as N columns, and the editor fields map 1:1 to its boxes. The original `.pptx` is not rewritten — the augmented template is registered as a separate template marked "(augmented)". It works for any template — not only right after an import, but also for the built-in templates and any template re-selected from the list (when there is something to add, the intake bar only shows a hint pointing to the menu item). When the template has no basic layout to build from, or nothing is missing, the menu item is disabled and shows the reason. The review panel's "this template has no 3-column layout" hint (rule `missing-column-layout`) points to the same feature.
+If an imported template has **no 3-column (or 2-column) body layout**, a 3-column slide is placed on the closest 2-box layout and some content may not fit. **"🧩 Augment template (add 3-column)…"** in the template window's Modify section copies the current template's basic title-plus-one-body layout, splits the body into equal-width columns and **adds only that new layout** (named `<original layout name> +3Body`). Fonts, colors, decorations and the footer are inherited from the master; the body text size steps down the PowerPoint size list by one step for 2 columns and two steps for 3 columns (e.g. 16pt → 12pt in 3 columns). Existing layouts are left untouched; before applying, the result is reloaded and checked that the existing layouts read the same, the new layout reads as N columns, and the editor fields map 1:1 to its boxes. The original `.pptx` is not rewritten — the augmented template is registered as a separate template marked "(augmented)". It works for any template — not only right after an import, but also for the built-in templates and any template re-selected from the list (when there is something to add, the intake bar only shows a hint pointing to the menu item). When the template has no basic layout to build from, or nothing is missing, the menu item is disabled and shows the reason. The review panel's "this template has no 3-column layout" hint (rule `missing-column-layout`) points to the same feature.
 
 **Comparison, card and KPI layouts too.** It adds **every** structure the template lacks: besides 2 and 3 columns, a comparison (2 options, heading + body), 3 cards (heading + body) and a KPI row (value + label ×3 / ×4). They are named `<original layout name> +2Compare` / `+3Card` / `+3KPI` / `+4KPI`, and `<!-- compare -->` / `<!-- card -->` / `<!-- kpi -->` slides are routed to them. The heading/value height, column gap and heading-to-body text ratio come from SlideCraft's built-in layouts, and body text steps down by the same rule as columns (4 KPIs are treated like 3 columns); KPI values are capped to fit the column width. The confirmation lists what will be added (with its sizes) and what is not added because the template already has it.
 
@@ -163,7 +163,7 @@ If an imported template has **no 3-column (or 2-column) body layout**, a 3-colum
 
 ## 3. Creating a template from scratch
 
-Even without a template on hand, you can generate and register a new template `.pptx` from zero **just by picking colors and fonts**. Open the creation modal from **"＋ Create a template…"** in the template menu.
+Even without a template on hand, you can generate and register a new template `.pptx` from zero **just by picking colors and fonts**. Open the creation modal from **"＋ Create a template…"** in the template window.
 
 There are four things you can do in the creation modal.
 

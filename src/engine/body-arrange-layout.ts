@@ -27,6 +27,7 @@ import { estimateTableRowHeightsIn } from "./table-layout";
 import { parseDiagramYaml } from "./diagram-node-shrink";
 import { computeLayout } from "./layout-engine";
 import { balancedLayout } from "./body-balance";
+import { autoStackedLayout } from "./body-auto-stack";
 import { withShapeXfrm } from "./ooxml-geom";
 import { withTakeawayBand } from "./takeaway-band";
 
@@ -143,7 +144,10 @@ export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "take
   const a = layout && slideArrangement(slide, layout);
   if (!layout) return layout;
   // #973: a visual-only slide's Takeaway / #977: 文字だけのスライドの本文を中央寄りに（図の有無で分かれ、両方は掛からない）
-  if (!a) return balancedLayout(slide, withTakeawayBand(slide, layout));
+  if (!a) {
+    const stacked = autoStackedLayout(slide, layout); // #1074: a wide figure that is unreadable beside the text goes below it
+    return stacked !== layout ? stacked : balancedLayout(slide, withTakeawayBand(slide, layout));
+  }
   const text: PlaceholderInfo = { ...a.body, style: { ...a.body.style, ...a.text }, shapeXml: withShapeXfrm(a.body.shapeXml, emu(a.text)) };
   // A longer idx sorts after the body (sortByIdx: length first), so the visual's ordinal 2 lands here.
   const taken = new Set(layout.placeholders.map((p) => p.idx));

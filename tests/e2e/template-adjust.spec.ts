@@ -12,8 +12,8 @@ const titlePx = async (page: Page) =>
   Math.max(...(await page.getByText(TITLE, { exact: true }).evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)))));
 
 async function openAdjust(page: Page) {
-  await page.getByRole("button", { name: /^テンプレート：/ }).click(); // master picker
-  await page.getByRole("menuitem", { name: /テンプレート調整/ }).click();
+  await page.getByRole("button", { name: /^テンプレート：/ }).click(); // the name above the preview → the template dialog
+  await page.getByRole("dialog", { name: "テンプレート" }).getByRole("button", { name: /テンプレート調整/ }).click();
   const panel = page.getByRole("region", { name: "テンプレート調整" });
   await expect(panel).toBeVisible();
   return panel;

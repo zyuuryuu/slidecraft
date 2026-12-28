@@ -32,11 +32,11 @@ import { cjkFontFamily } from "../engine/font-stack";
 import { diagramFontsFor } from "../engine/diagram-fonts";
 import { figureBackdrop } from "../engine/figure-backdrop";
 import { isLayoutBlock } from "../engine/layout-block-parse";
-import { paintLayoutBlock } from "../engine/layout-block-paint";
 import { cjkClassForStyle, pageFontFamily, staticFontFamily } from "../engine/cjk-class";
 import { MERMAID_CONFIG } from "./mermaid";
 import { mermaidToDiagramSpec, diagramSpecToYaml } from "../engine/mermaid-to-diagram";
 import DiagramSvgOverlay from "./DiagramSvgOverlay";
+import LayoutBlockView from "./LayoutBlockView";
 import BeforeAfterOverlay from "./BeforeAfterOverlay";
 import FigureMarksLayer from "./FigureMarksLayer";
 import { useSlideImageLayer } from "./SlideImageLayer";
@@ -489,10 +489,9 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
           return <SlideTable key={`table-${ph.idx}`} table={fig} box={s} scale={scale} themeColors={themeColors} themeFonts={themeFonts} />;
         }
 
-        // #824 spike: a ```layout block → the SAME painter as the export, as a full-slide transparent SVG.
+        // #824: a ```layout block, with the figures written inside it (#1069).
         if (fig?.kind === "code" && isLayoutBlock(fig)) {
-          const svg = renderPaintToSvg((t) => { paintLayoutBlock(t, fig.content, s, { basePt: s.fontSize, themeColors, pageBg: layout!.background ?? masterBgColor, fonts: diagramFonts }); }, diagramFonts);
-          return <div key={`layout-${ph.idx}`} style={{ position: "absolute", inset: 0, pointerEvents: "none" }} dangerouslySetInnerHTML={{ __html: svg }} />;
+          return <LayoutBlockView key={`layout-${ph.idx}`} source={fig.content} box={s} opts={{ basePt: s.fontSize, themeColors, pageBg: layout!.background ?? masterBgColor, fonts: diagramFonts }} backdropOf={backdropOf} />;
         }
 
         // Code/log → monospace text at the code body box (matches the export's code-body fill).

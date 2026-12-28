@@ -39,8 +39,8 @@ export interface SlideMedia {
 
 /** A diagram to paint as shapes / a native chart: a ```diagram, or a ```mermaid whose type has a native
  *  DiagramSpec form (exported as editable shapes, matching the preview). `region` undefined = drawn at its full-slide
- *  coordinates (figureDrawRegion). `frame` = the placeholder it stands for (what lies behind it, #874). */
-export interface DiagramDraw { yaml: string; region?: Box; frame?: Box }
+ *  coordinates (figureDrawRegion). `frame` = the placeholder it stands for (what lies behind it, #874), unless `backdrop` says that colour (#1069). */
+export interface DiagramDraw { yaml: string; region?: Box; frame?: Box; backdrop?: string }
 
 export interface SlideFigurePlan {
   /** placeholder idx → the visual drawn there (the placeholder shape is skipped, or filled for code). */

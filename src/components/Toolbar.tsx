@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Transition } from "../engine/html-shell";
 import type { ChartsMode } from "../engine/pptx-native-chart";
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { BarMenuContent, BarMenuItem, BarMenuSection } from "./BarMenu";
 import { BAR_HOVER } from "./bar-button";
+import { templateGateReason, type TemplateGate } from "./template-gate";
 
 interface ToolbarProps {
   onSave: () => void;
@@ -43,8 +44,9 @@ interface ToolbarProps {
   /** Draft gate: `"busy"` = a template adjust is open (disabled); `"newTab"` = this deck is shared with the AI, so the
    *  draft opens in a NEW tab (#774 — enabled, the tooltip says so). */
   draftGate?: "newTab" | "busy";
-  /** The template menu (🎨) — App owns its many handlers, so it is passed in as a slot. */
-  master?: ReactNode;
+  /** #843: the 🎨 template entry of the File menu — the current name and what opens the template dialog. `gate` = why it
+   *  cannot be changed now. */
+  template?: { name: string; onOpen: () => void; gate?: TemplateGate };
 }
 
 export default function Toolbar({
@@ -68,13 +70,13 @@ export default function Toolbar({
   onHelp,
   onDraft,
   draftGate,
-  master,
+  template,
 }: ToolbarProps) {
   const { t } = useTranslation();
   const [exportOpen, setExportOpen] = useState(false);
   const [htmlTransition, setHtmlTransition] = useState<Transition>("slide"); // #650: chosen in the File menu itself
   const [charts, setCharts] = useState<ChartsMode>("shapes"); // #1062: likewise
-  // #724: the bar's 7 buttons are shadcn/ui Buttons (Base UI); their descriptions are Tooltips (was `title=`, see BarTip).
+  // #724: the bar's 6 buttons are shadcn/ui Buttons (Base UI); their descriptions are Tooltips (was `title=`, see BarTip).
   // The TooltipProvider (delay BAR_TOOLTIP_DELAY) wraps the whole app in main.tsx (the draft dialog's 🎨 shares it).
   // secondary = bg-edge (the old look); the app's hover (accent/40) is kept. Height = the Button's 32px (as before).
   const sec = `px-3 font-normal ${BAR_HOVER}`;
@@ -82,13 +84,11 @@ export default function Toolbar({
 
   return (
     <div data-testid="top-bar" className="flex min-w-0 flex-1 items-center gap-2 px-4 py-2">
-      {/* #692: min-w-0 lets the bar be narrower than its content's full width, so the 🎨 template name truncates
-          (instead of pushing the AI and ⚙ buttons off a narrow window). */}
       <div className="flex items-center gap-1 mr-4">
         <div className="w-1 h-6 bg-accent rounded-full" />
-        {/* #741: below 760px the wordmark makes way (still the page's heading for screen readers): it is not an
-            operation, and without its room 「🎨 ▾」 does not fit at 640px (measured). Narrowing goes prefix (860px) →
-            wordmark (760px) → template name (MasterPicker, container query), so in the default state the name does not come back as it narrows. */}
+        {/* #741: below 760px the wordmark makes way (still the page's heading for screen readers): it is not an operation.
+            #750: at the same width the AI button's co-editing words shorten to toolbar.aiLabel + ●; the full words stay in its
+            name (aria-label) and its description (BarTip). */}
         <h1 className="text-fg font-semibold text-lg tracking-tight max-[760px]:sr-only">SlideCraft</h1>
       </div>
 
@@ -109,7 +109,7 @@ export default function Toolbar({
         </div>
       )}
 
-      {/* #614: the bar holds only the DOCUMENT's operations — ↶ ↷ ｜ 📁ファイル 📝原稿入力 🎨テンプレート ｜ ✨AI ⚙ (#692 wording, #821).
+      {/* #614: the bar holds only the DOCUMENT's operations — ↶ ↷ ｜ 📁ファイル 📝原稿入力 ｜ ✨AI ⚙ (#692 wording, #821; 🎨テンプレート moved into 📁ファイル, #843).
           App settings (language / theme / help) live in the ⚙ menu at the right end. */}
       <div className="w-px h-6 bg-edge mx-1" aria-hidden />
 
@@ -128,7 +128,7 @@ export default function Toolbar({
         </BarTip>
         <BarMenuContent className="w-80">
           <FileMenuPanel
-            onSave={onSave} onGenerate={onGenerate} hasCharts={hasCharts} charts={charts} onCharts={setCharts} onExportHtml={onExportHtml} onExportPdf={onExportPdf} onExportPng={onExportPng} onSaveProject={onSaveProject} onOpenProject={onOpenProject}
+            onSave={onSave} onGenerate={onGenerate} hasCharts={hasCharts} charts={charts} onCharts={setCharts} onExportHtml={onExportHtml} onExportPdf={onExportPdf} onExportPng={onExportPng} onSaveProject={onSaveProject} onOpenProject={onOpenProject} template={template}
             generating={generating} hasSpec={hasSpec} htmlTransition={htmlTransition} onHtmlTransition={setHtmlTransition}
           />
         </BarMenuContent>
@@ -144,18 +144,7 @@ export default function Toolbar({
         </BarTip>
       )}
 
-      {/* #741: the 🎨 picker sits in a size container that takes the bar's free space (it was a spacer after it). The picker
-          reads its width (container query `/master`) to hide the template name when less than one character + ellipsis fits.
-          The width cannot be a viewport breakpoint: the room left depends on the language and the AI button's state. */}
-      {/* #750: 🎨 and the AI button share a second size container `/tail` (= the bar's free space plus the AI button). While
-          co-editing, the AI button reads toolbar.aiCollabLabel + ● (about 162px, measured); when `/tail` is too narrow for that,
-          「🎨 ▾」 and a margin, it shows toolbar.aiLabel + ● instead. The full words stay in its name (aria-label) and its
-          description (BarTip). Not a viewport breakpoint for the same reason as `/master`: the room depends on the language and
-          the other buttons. Below 760px it stays short
-          too: there the wordmark makes way and would give the long words back (measured: ja 726–759px), but narrowing should
-          only ever drop words, never return them (as for the template name, #741). */}
-      <div className="@container/tail flex min-w-0 flex-1 items-center gap-2">
-      <div className="@container/master flex min-w-0 flex-1">{master}</div>
+      <div className="flex-1" />
 
       {onAiAssist && (
         <BarTip
@@ -177,8 +166,8 @@ export default function Toolbar({
         >
           {aiCollabActive ? (
             <>
-              <span className="max-[760px]:hidden @max-[230px]/tail:hidden">{t("toolbar.aiCollabLabel")}</span>
-              <span className="hidden max-[760px]:inline @max-[230px]/tail:inline" aria-hidden>{t("toolbar.aiLabel")}</span>
+              <span className="max-[760px]:hidden">{t("toolbar.aiCollabLabel")}</span>
+              <span className="hidden max-[760px]:inline" aria-hidden>{t("toolbar.aiLabel")}</span>
             </>
           ) : t("toolbar.aiLabel")}
           {aiCollabActive && <span className="text-emerald-400 leading-none animate-pulse">●</span>}
@@ -190,14 +179,13 @@ export default function Toolbar({
         </Button>
         </BarTip>
       )}
-      </div>
 
       <SettingsMenu onHelp={onHelp} />
     </div>
   );
 }
 
-type FileMenuProps = Pick<ToolbarProps, "onSave" | "onGenerate" | "hasCharts" | "onExportHtml" | "onExportPdf" | "onExportPng" | "onSaveProject" | "onOpenProject" | "generating" | "hasSpec"> & {
+type FileMenuProps = Pick<ToolbarProps, "onSave" | "onGenerate" | "hasCharts" | "onExportHtml" | "onExportPdf" | "onExportPng" | "onSaveProject" | "onOpenProject" | "template" | "generating" | "hasSpec"> & {
   htmlTransition: Transition;
   onHtmlTransition: (v: Transition) => void;
   charts?: ChartsMode;
@@ -206,7 +194,7 @@ type FileMenuProps = Pick<ToolbarProps, "onSave" | "onGenerate" | "hasCharts" | 
 
 /** The File menu's body (rendered inside the DropdownMenu; on its own it needs a `DropdownMenu` root around it). */
 export function FileMenuPanel({
-  onSave, onGenerate, onExportHtml, onExportPdf, onExportPng, onSaveProject, onOpenProject, generating, hasSpec, htmlTransition, onHtmlTransition, hasCharts, charts = "shapes", onCharts,
+  onSave, onGenerate, onExportHtml, onExportPdf, onExportPng, onSaveProject, onOpenProject, template, generating, hasSpec, htmlTransition, onHtmlTransition, hasCharts, charts = "shapes", onCharts,
 }: FileMenuProps) {
   const { t } = useTranslation();
   return (
@@ -227,6 +215,15 @@ export function FileMenuPanel({
           </BarMenuItem>
         )}
       </BarMenuSection>
+      {/* #843: the template's one entry in the bar. A dialog, not a submenu: menus stay two levels deep (ADR-0039). */}
+      {template && (
+        <BarMenuSection label={t("masterPicker.dialogTitle")} first={false}>
+          <BarMenuItem data-testid="file-template" onClick={() => template.onOpen()} disabled={!!template.gate} className="justify-between gap-3">
+            <span className="shrink-0">{t("menu.opensDialog", { title: t("toolbar.template") })}</span>
+            <span className={`min-w-0 text-fg2 text-xs ${template.gate ? "" : "truncate"}`}>{template.gate ? t(templateGateReason(template.gate)) : template.name}</span>
+          </BarMenuItem>
+        </BarMenuSection>
+      )}
       <BarMenuSection label={t("toolbar.exportSection")} first={false} heading>
         <BarMenuItem onClick={() => onGenerate(charts)} disabled={!hasSpec || generating} className="justify-between">
           <span>📊 PPTX</span>

@@ -19,6 +19,10 @@ body box and exported as native, editable PowerPoint shapes (rounded rectangles,
   polygon / path (\`fill\` / \`stroke\` = theme tokens or none, \`stroke-width\` in viewBox units).
 - Inside \`h1\`–\`h3\` / \`p\`: \`<strong>\` / \`<b>\` (bold), \`<em>\` / \`<i>\` (italic) and
   \`<span style="color:var(--accent2); font-weight:bold">\` for a stretch of one line.
+- \`<diagram>\`YAML\`</diagram>\`: a chart or diagram INSIDE the block, with the same YAML as a \`\`\`diagram fence
+  (start it on a new line). Use it to put number cards and charts on ONE slide: cards in a flex row, then a flex row of
+  diagrams below. A diagram takes the room that is left; only \`width\`, \`height\` and \`flex\` may be set on it.
+  Charts written as separate \`\`\`diagram fences each take a column of their own and squeeze the cards.
 - CSS (in \`style\` only): display (flex | grid | block), flex-direction, flex, grid-template-columns
   (\`repeat(3, 1fr)\` or \`1fr 2fr\`), gap, padding, align-items, justify-content, width, height, background,
   border (\`2px solid …\`), border-radius, color, font-size (small | medium | large | x-large | xx-large),
@@ -40,6 +44,28 @@ body box and exported as native, editable PowerPoint shapes (rounded rectangles,
     <p>原稿から数分でスライドに</p>
   </div>
   …two more cards…
+</div>
+\`\`\`
+\`\`\`\`
+
+Number cards above two charts:
+
+\`\`\`\`
+\`\`\`layout
+<div style="display:flex; gap:16px">
+  <div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 20px"><p>売上</p><h2>144 億</h2></div>
+  …more cards…
+</div>
+<div style="display:flex; gap:16px">
+  <diagram style="flex:2">
+    type: xychart
+    nodes: []
+    xychart:
+      categories: [Q1, Q2]
+      series:
+        - {kind: bar, name: 売上, values: [31, 34]}
+  </diagram>
+  <diagram>…</diagram>
 </div>
 \`\`\`
 \`\`\`\`

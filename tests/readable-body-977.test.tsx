@@ -57,9 +57,11 @@ describe.each(ROOMY)("%s", (file) => {
 
   it("プレビューは PPTX と同じ行間・段落の間で描き、容量も同じ行間で数える（R8）", async () => {
     const t = await load(file);
-    const slide = slideOf(THREE);
+    const style = raw(t, "Content.1Body.Single", "Body.Center").style;
+    const { fontSize: pt, h, w, levelSpacing } = style;
+    // 枠がほぼ埋まる行数＝テンプレの間隔そのまま（項目の少ないスライドで広げる間隔は sparse-slides-977）。
+    const slide = slideOf(Array.from({ length: maxBullets({ ...placeholderFitBox(style), style }) }, (_, i) => (i === 1 ? "- 二つ目" : "- 項目")).join("\n"));
     const html = renderToStaticMarkup(<SlideCard slide={slide} slideIndex={0} totalSlides={1} layout={findSlideLayout(t, slide, "Content.1Body.Single")} scale={72} exportMode />);
-    const { fontSize: pt, h, w, levelSpacing } = raw(t, "Content.1Body.Single", "Body.Center").style;
     const gap = Number(html.match(/line-height:1\.49\d*;margin-top:([\d.]+)px[^>]*>(?:(?!<\/div>).)*二つ目/)?.[1]);
     expect(gap).toBeCloseTo(0.5 * pt * 1.2, 5);
     const lines = placeholderFitBox({ w, h, fontSize: pt, levelSpacing }).maxLines;
