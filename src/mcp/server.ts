@@ -225,7 +225,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   // authoring: how to write this template's slide Markdown, the body budget, and pointers to figures.
   tool("get_authoring_guide", { description: "スライド Markdown の書き方（このテンプレのレイアウト名に解決した書式・`<!-- col/kpi/step -->` 区切り・表(GFM)・コード）＋本文 budget＋図/テンプレ作成ガイドへの入口。スライドを書く前にまずこれを読む", inputSchema: doc }, (a, extra) => run(() => G.getAuthoringGuide(sessionOf(extra, a.docId))));
   // #247: レビュー規則の on/off（セッション＝doc 単位・deck には保存しない）。id の検証は review-rules.ts（REVIEW_RULES 由来・R8）。
-  tool("set_review_rules", { description: "レビュー規則の on/off（例 rules:{\"touten-used\":\"off\"}・id は activeReviewRules）。off は get_deck_issues に出ない", inputSchema: { rules: z.record(z.string(), z.enum(["on", "off"])), ...doc } }, (a, extra) => run(() => setReviewRules(entryOf(extra, a.docId, true).session, a.rules)));
+  tool("set_review_rules", { description: "レビュー規則の on/off（例 rules:{\"density-target\":\"off\"}・id は activeReviewRules）。off は get_deck_issues に出ない", inputSchema: { rules: z.record(z.string(), z.enum(["on", "off"])), ...doc } }, (a, extra) => run(() => setReviewRules(entryOf(extra, a.docId, true).session, a.rules)));
   tool("get_diagram_types", { description: "図の種類メニュー（authorable な13種＝type/label/hint）。図を入れるならまずここで種類を選ぶ（flowchart 以外に12種ある）" }, () => run(() => G.getDiagramTypes()));
   tool("get_diagram_guide", { description: "選んだ図タイプの構文＋JSON例（```diagram に書く DiagramSpec）。class/state/ER/mindmap は type ではなく ```mermaid で描く", inputSchema: { type: z.string().describe("get_diagram_types の type") } }, (a) => run(() => G.getDiagramGuide(a.type)));
   tool("get_slide_pattern", { description: "経営報告でよく使うページの型。id 省略で一覧（どんな問いに答えるページか）、id 指定で中身を入れ替えて使う 1 枚分の Markdown", inputSchema: { id: z.string().optional() } }, (a) => run(() => G.getSlidePattern(a.id)));
@@ -242,7 +242,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   // ── deterministic mutations ──
   tool("set_slide_markdown", { description: "1スライドを Markdown で差し替え（図/表/コードは自動保持・不正は never-silent 拒否）。書式は bootstrap。ops の JSON 配列は差分適用", inputSchema: { ...index, markdown: z.string(), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "set_slide_markdown", (s) => E.applySlideEdit(s, a.index, a.markdown), { opId: a.opId, expectedRev: a.expectedRev, index: a.index, sent: a.markdown }));
   tool("set_deck_markdown", { description: "⚠️ deck 全体を置換（スライド数が変わりうる・図は自動保持されない）。1枚なら set_slide_markdown", inputSchema: { markdown: z.string(), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "set_deck_markdown", (s) => S.applyDeckMarkdown(s, a.markdown), { opId: a.opId, expectedRev: a.expectedRev, target: "all" }));
-  tool("split_overflowing_slides", { description: "決定論レバー: 溢れた本文スライドをフォント縮小なしで分割", inputSchema: { ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "split_overflowing_slides", (s) => S.distill(s), { opId: a.opId, expectedRev: a.expectedRev }));
+  tool("split_overflowing_slides", { description: "溢れた本文スライドを全部、フォント縮小なしで機械的に分割（枚数が増える。自動では実行されない）", inputSchema: { ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "split_overflowing_slides", (s) => S.distill(s), { opId: a.opId, expectedRev: a.expectedRev }));
   tool("convert_bullets_to_table", { description: "決定論レバー: key-value 箇条書きを GFM 表に", inputSchema: { ...index, ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "convert_bullets_to_table", (s) => S.visualizeKeyValue(s, a.index), { opId: a.opId, expectedRev: a.expectedRev, index: a.index }));
   tool(
     "set_slide_diagram",

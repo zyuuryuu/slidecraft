@@ -88,6 +88,7 @@ export interface PlaceholderInfo {
   ownStyle?: boolean; // set per slide (body-split.extraBody): a box the layout does not have, so it carries its text style itself
   figureOf?: string; // #1140: the ordinal of the visual this box takes on THIS slide (column-figures; never on a loaded template)
   flush?: boolean; // lIns="0" on a template SlideCraft wrote: one whose columns body-figure-split may re-divide
+  enlarged?: true; // panel-fit made style.fontSize larger for this slide: the export writes the size on the runs
   anchor?: TextAnchor; // #1014 / #1091: middle or bottom, stated here or on the master (the preview draws it); absent = top
   badge?: StepBadge; // #975: a step's numbered arrow, drawn as the box itself (templates SlideCraft wrote only)
   // F0b (master-intake.md §2 部品0): the ACTUAL slide size (inches), stamped ONLY when the template is
@@ -189,6 +190,7 @@ export interface LayoutInfo {
   hidesMasterShapes?: boolean; // #1135: showMasterSp="0" — the master's shapes, pictures and texts are not drawn here
   recolored?: MasterData; // #1188: its master read with the colour mapping the layout states, when that is a different one
   master?: MasterData; // #99: this layout's own master, when that is NOT the template's primary one (slide-masters.ts)
+  arranged?: true; // set per slide (body-arrange-layout): how the text is divided is settled; its changed boxes must not be asked again
   sectionsOf?: { style: PlaceholderStyle; bodies: number }; // set per slide by body-sections.ts: the body box(es) its text was divided from
   rules?: { x: number; y: number; w: number; h: number; color: string }[]; // set per slide: thin lines between the sections of the body
   subtitleBand?: SubtitleBand; // set per slide by subtitle-band.ts (#1110), never by the loader

@@ -4,7 +4,7 @@ SlideCraft は、Claude Desktop や Claude Code などの **上流 AI エージ�
 スライドを組み立てられる **headless な stdio MCP サーバ**（`slidecraft serve`）を備えています。
 
 エージェント（LLM）がスライドの「中身」を考え、SlideCraft の**決定論エンジン**が
-レイアウト選択・本文の分割・検証・PPTX 生成を担当します。役割を分けることで、
+レイアウト選択・収まりの判定・検証・PPTX 生成を担当します。役割を分けることで、
 テンプレートのフォントや配色を崩さずに、整ったスライドを AI に任せて作れます。
 
 - **エージェント＝LLM**：サーバ自身は LLM を呼びません。公開するのは決定論的な engine 操作だけです。
@@ -29,7 +29,7 @@ SlideCraft は、Claude Desktop や Claude Code などの **上流 AI エージ�
   エージェントが SlideCraft のツールを呼んで組み立て、`.pptx` を書き出せます。
 - **GUI を立ち上げずにバッチで回したい** — headless なので、webview を起動せずに
   スクリプト／エージェントから決定論的に生成できます。
-- **エンジンの保証をそのまま使いたい** — レイアウトの自動選択・本文あふれの分割・テンプレ準拠を
+- **エンジンの保証をそのまま使いたい** — レイアウトの自動選択・本文があふれたときの警告・テンプレ準拠を
   エンジンが保証するので、エージェントは**内容に集中**できます（harness-over-model）。
 
 この分業のため、サーバが公開するのは「読む」「編集する」「検証する」「出力する」といった
@@ -282,7 +282,7 @@ MCP 接続で渡るのは**ツール**（エンジンの操作）です。加え
 | `get_authoring_guide()` | **著作の入口**。このテンプレのレイアウト名に解決した Markdown 書式、区切りコメント（`<!-- col/kpi/step -->`）、表/コード、本文 budget、図ガイドへのポインタ |
 | `get_diagram_types()` | 図の種類メニュー（authorable な **13 種**） |
 | `get_diagram_guide(type)` | 選んだ図タイプの構文＋JSON 例 |
-| `get_slide_pattern(id?)` | 経営報告でよく使うページの型（KPI・増減要因・予実・案の比較・ロードマップ・承認の依頼など 12 種）。省略で一覧、`id` を渡すと中身を入れ替えて使う 1 枚分の Markdown |
+| `get_slide_pattern(id?)` | 経営報告でよく使うページの型（KPI・増減要因・要因の分解・予実・案の比較・ロードマップ・承認の依頼など 13 種）。省略で一覧、`id` を渡すと中身を入れ替えて使う 1 枚分の Markdown |
 
 図の書き分けは視覚エディタと同じです。ネイティブ **13 種**は ` ```diagram `（DiagramSpec）に、
 `class` / `state` / `ER` / `mindmap` は ` ```mermaid ` に書きます。詳しくは [図](/guide/diagrams) を参照してください。
@@ -328,7 +328,7 @@ MCP 接続で渡るのは**ツール**（エンジンの操作）です。加え
 
 | ツール | 役割 |
 |---|---|
-| `split_overflowing_slides()` | 溢れた本文を**フォント縮小なしで**複数スライドに分割 |
+| `split_overflowing_slides()` | 溢れた本文スライドを全部、**フォント縮小なしで**機械的に分割する。自動では実行されない |
 | `convert_bullets_to_table(index)` | key-value の箇条書き → GFM 表（対象なしは「該当なし」で成功） |
 
 ### テンプレートの調整と診断の設定
@@ -337,7 +337,7 @@ MCP 接続で渡るのは**ツール**（エンジンの操作）です。加え
 |---|---|
 | `augment_template(structures?)` | テンプレに無いレイアウト（2 列・3 列・比較・カード・KPI）を足した派生テンプレに差し替える（元のテンプレは変わらない） |
 | `adjust_template(recipe)` | 書体・文字サイズ・色を変えた派生テンプレに差し替える |
-| `set_review_rules(rules)` | 句読点などのレビュー規則を、規則ごとに on/off する（そのセッションの間だけ） |
+| `set_review_rules(rules)` | 「表にできます」「タイトルが無い」などのレビュー規則を、規則ごとに on/off する（そのセッションの間だけ） |
 
 ### 人との協働（GUI につながっているときだけ）
 
@@ -390,7 +390,7 @@ MCP プロンプトに対応した AI アプリでは、メニューやスラッ
 2. **著作／編集** — `set_slide_markdown(i, md)` で 1 枚ずつ（budget 内に収める）。構造は
    `insert_/delete_/move_/duplicate_slide`、図は `set_slide_diagram`。状態は `get_slide(i)` で構造化して確認。
 3. **次の一手に従う** — 編集の戻りに付く `hints`（決定論・同じ deck なら同じ hints）に従う。
-   あふれ→`split_overflowing_slides`、key-value→`convert_bullets_to_table(i)`。
+   あふれ→`get_slide_fix_request(i)`（スライドは自動では分かれない。短くする・配置を変える・分ける、から内容で選ぶ）、key-value→`convert_bullets_to_table(i)`。
 4. **検証** — `validate_deck` で `exportReadiness` を確認。
 5. **出力** — `export_pptx`（または `save_project`）でファイルにします。「書類」の SlideCraft フォルダに入ります。
 

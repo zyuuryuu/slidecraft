@@ -12,6 +12,7 @@
  *
  * arrangedLayout から呼ばれ、プレビュー・書き出し・診断が同じ layout を読む（R8）。純粋（R2）。
  */
+import { insetHeightIn } from "./text-insets";
 import type { FigureBlock, Paragraph, SlideIR } from "./slide-schema";
 import type { LayoutInfo, PlaceholderInfo } from "./template-loader";
 import { pickLayout, placeholderRole, type CatalogEntry, type LayoutCatalog } from "./template-catalog";
@@ -24,7 +25,6 @@ import { bodyTextHeightPt } from "./text-fit";
 import { bodyPlaceholders } from "./visual-placement";
 
 const GAP_IN = 0.3;
-const INSET_IN = 0.1; // text-fit の枠の内側の余白
 /** 本文を左に置くときの幅（面の幅に対する割合）。 */
 const TEXT_SHARE = 0.36;
 /** 上に本文、下に図を置いて、図の高さが面のこの割合以上なら、その並べ方にする。 */
@@ -66,7 +66,7 @@ function divide(page: Page, { box, style }: StackArea): Box[] | undefined {
     const only = cells(box, n, across);
     return ok(only) ? only : undefined;
   }
-  const textH = (w: number) => bodyTextHeightPt(page.text!, { ...style, w }) / 72 + 2 * INSET_IN;
+  const textH = (w: number) => bodyTextHeightPt(page.text!, { ...style, w }) / 72 + insetHeightIn(style);
   const top = textH(box.w);
   const below = cells({ ...box, y: box.y + top + GAP_IN, h: box.h - top - GAP_IN }, n, across);
   const over = ok(below) ? [{ ...box, h: top + GAP_IN / 2 }, ...below] : undefined;

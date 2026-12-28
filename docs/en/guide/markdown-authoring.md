@@ -526,7 +526,8 @@ To show "where we are" in a process band, write that step's separator as `<!-- s
 ### Build
 ```
 
-- Only `step` accepts the `*` (not `card` / `kpi`).
+- The same `*` sets off the option you recommend or the card to look at first (`<!-- compare * -->` / `<!-- card * -->`). That one gets a frame. On a template with no layout for comparisons, the heading bands of the other options also turn pale.
+- `step`, `card` and `compare` accept the `*` (not `kpi` and others).
 
 ### Placing a figure in a region
 
@@ -656,7 +657,7 @@ Things to remember:
 - Only the marker is invisible; the note body is ordinary Markdown paragraphs, so the source stays naturally readable on GitHub and other Markdown viewers.
 - PPTX export produces PowerPoint's **native speaker notes** (the notes pane).
 - In HTML export the notes are hidden by default; press **`n`** to toggle the notes panel ([Editing & Export](/en/guide/editing-and-export)).
-- When automatic overflow splitting occurs, the notes stay on the **first slide only** (they are not duplicated).
+- When an AI divides an overflowing slide with `split_overflowing_slides`, the notes stay on the **first slide only** (they are not duplicated).
 - A payload form like `<!-- note: memo -->` does **not** become notes (it stays a discarded comment, as before). Write the note body on the lines after the marker.
 
 This suits the briefing style of "sparse slides, rich notes": move narration that would overflow the body budget into the notes instead.

@@ -7,11 +7,11 @@
  *
  *  - 伸ばす高さは全部の面でそろえる。列に図・表・画像があるときは、枠の下端まで伸ばす。
  *  - カードの下の結論（Callout.Bottom）は、面のすぐ下へ寄せ、淡い帯に載せる（文字だけの 1 行は見落とされる）。
- *  - 面の無い手順は、本文の枠を中身の高さに縮める（今の手順を囲む枠が、空いた所まで伸びない）。
  *
  * 面はテンプレートの XML の名前で見分ける（template-panels）。無いテンプレートと以前の
  * テンプレートでは同じ layout を返す。arrangedLayout から呼ばれ、プレビュー・書き出し・診断が同じ結果を読む（R8）。
  */
+import { insetHeightIn } from "./text-insets";
 import type { Paragraph, SlideIR } from "./slide-schema";
 import type { DecoRect, LayoutInfo, PlaceholderInfo } from "./template-loader";
 import { detectGroups } from "./group-layout";
@@ -27,7 +27,7 @@ import { EDGE, PANEL_PAD_X, PANEL_PAD_Y } from "./template-finish";
 import { roundRectAdjXml } from "./ooxml-round-rect";
 import { withShapeXfrm } from "./ooxml-geom";
 
-const INSET_IN = 0.1; // text-fit の枠の内側の余白
+const INSET_IN = 0.1; // 題名の枠の内側の余白（title-fit と同じ）
 const EPS = 0.02;
 const CALLOUT = "Callout.Bottom";
 const CALLOUT_GAP = 0.25;
@@ -35,18 +35,22 @@ const CALLOUT_PAD_Y = 0.12;
 const SUBTITLE_GAP = 0.15;
 const SPARE = 0.1; // 折り返しが見積もりより少し増えても、枠の中に収まる
 
-type Layout = Pick<LayoutInfo, "placeholders"> & Partial<Pick<LayoutInfo, "name" | "decorations" | "slidePanels">>;
+export type Layout = Pick<LayoutInfo, "placeholders"> & Partial<Pick<LayoutInfo, "name" | "decorations" | "slidePanels">>;
 
 const emu = (inches: number) => Math.round(inches * 914400);
-const bottomOf = (b: { y: number; h: number }) => b.y + b.h;
-const textHeightIn = (paragraphs: readonly Paragraph[], p: PlaceholderInfo) => bodyTextHeightPt(paragraphs, p.style) / 72 + 2 * INSET_IN;
-const boundParagraphs = (slide: SlideIR, layout: Layout) =>
-  new Map(slideBindingPlan(slide, layout as LayoutInfo).assignments
-    .filter((a) => !isBlankParagraphs(a.content.content.paragraphs))
-    .map((a) => [a.placeholder.idx, a.content.content.paragraphs] as const));
+export const bottomOf = (b: { y: number; h: number }) => b.y + b.h;
+export const textHeightIn = (paragraphs: readonly Paragraph[], p: PlaceholderInfo) => bodyTextHeightPt(paragraphs, p.style) / 72 + insetHeightIn(p.style);
+/** 枠の idx → そこに描く段落（描くときの改行で測る）。 */
+export function boundParagraphs(slide: SlideIR, layout: Layout): Map<string, readonly Paragraph[]> {
+  const byIdx = new Map(layout.placeholders.map((p) => [p.idx, p] as const));
+  return new Map(slideBindingPlan(slide, layout as LayoutInfo).assignments.flatMap(({ placeholder, content }) => {
+    const ph = byIdx.get(placeholder.idx);
+    return ph && !isBlankParagraphs(content.content.paragraphs) ? [[ph.idx, drawnText(slide, content.content, ph).paragraphs] as const] : [];
+  }));
+}
 
 /** 面の列に入る枠（見出し・本文など）を上から順に。 */
-const slotsOn = (panel: DecoRect, phs: readonly PlaceholderInfo[]) => phs
+export const slotsOn = (panel: DecoRect, phs: readonly PlaceholderInfo[]) => phs
   .filter(({ style: s }) => s.x >= panel.x - EPS && s.x + s.w <= panel.x + panel.w + EPS && s.y >= panel.y - EPS && s.y < bottomOf(panel))
   .sort((a, b) => a.style.y - b.style.y);
 

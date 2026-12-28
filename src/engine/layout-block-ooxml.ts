@@ -26,11 +26,6 @@ export function roundCustGeomLines(xml: string): string {
 export const withLineBreakRules = (xml: string): string =>
   xml.replace(/<a:pPr\b(?![^>]*\bhangingPunct=)([^>]*?)(\/?)>/g, '<a:pPr$1 eaLnBrk="1" latinLnBrk="0" hangingPunct="0"$2>');
 
-/** One `<a:pPr>` per paragraph, before its first run. PptxGenJS repeats it in front of every run of the same paragraph;
- *  the schema (CT_TextParagraph) allows one, at the start, so PowerPoint may offer to repair the file. */
-export const singleParagraphProps = (xml: string): string =>
-  xml.replace(/(<\/a:r>(?:<a:br\/>)?)<a:pPr\b[^>]*?(?:\/>|>[\s\S]*?<\/a:pPr>)(?=<a:r>)/g, "$1");
-
 /** The bullet of a list line in PowerPoint's usual bullet font: the one inherited may lack the mark (an empty box). */
 const withBulletFont = (xml: string): string => xml.replace(/<a:buChar /g, '<a:buFont typeface="Arial"/><a:buChar ');
 
@@ -59,7 +54,7 @@ export async function layoutBlockShapeXml(src: string, box: { x: number; y: numb
   const refs = new SchemeRefs(); // ADR-0044 D0: colours leave as theme references (#880)
   const r = await paintToShapeXmlWithImages((t) => { paintLayoutBlock(t, src, box, { ...opts, fonts, schemeRefs: refs }); });
   let xml = roundCustGeomLines(finishNativePaths(refs.apply(r.xml))).replace(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*?name="SlideCraftImage-(\d+)"[\s\S]*?<\/p:sp>/g, (_m, n: string) => picXml(Number(n), r.images[Number(n)]));
-  xml = withBulletFont(withLineBreakRules(singleParagraphProps(xml)));
+  xml = withBulletFont(withLineBreakRules(xml));
   if (fonts) xml = applyDiagramFonts(xml, fonts);
   return { xml, images: r.images.map((im) => im.src) };
 }

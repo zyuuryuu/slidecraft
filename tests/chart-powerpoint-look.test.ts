@@ -8,11 +8,16 @@ import { parseDiagramYaml } from "../src/engine/diagram-node-shrink";
 import { computeXychartLayout, type XychartLayout } from "../src/engine/diagram-xychart";
 import { computePieLayout } from "../src/engine/diagram-pie";
 import { estTextWidth, fitTransform, type Box } from "../src/engine/draw-target";
-import { cross, inked } from "../src/engine/xychart-labels";
-import { rightRange, xychartRange } from "../src/engine/xychart-data";
+import { along, cross, inked, plateOf } from "../src/engine/xychart-labels";
+import { rangeOnPlot, rightRange, xychartRange } from "../src/engine/xychart-data";
 import { lostTexts } from "../src/engine/figure-lost-text";
 import { chartSpecToNativeChart, nativeChartRect } from "../src/engine/pptx-native-chart";
 import { buildNativeChartParts } from "../src/engine/pptx-native-chart-parts";
+import { dimColor, highlightFirst } from "../src/engine/series-colors";
+import { endColor } from "../src/engine/xychart-marks-paint";
+import { contrastRatio } from "../src/engine/layout-block-paint";
+import { layoutBlock, type Laid } from "../src/engine/layout-block-flex";
+import { parseLayoutBlock } from "../src/engine/layout-block-parse";
 import { chartViolations } from "./helpers/office-rules";
 
 const theme = midnightExecutive();
@@ -140,5 +145,107 @@ describe("a small ring", () => {
     const nc = chartSpecToNativeChart(RING, theme, region)!;
     expect(nc.options).toMatchObject({ showPercent: true, showValue: false, holeSize: 38 });
     expect(nc.options.layout).toBeDefined();
+  });
+});
+
+describe("the second look", () => {
+  const LINES = `highlight: [関西]
+legend: end
+categories: ["2021", "2022", "2023"]
+series:
+  - {kind: line, name: 関東, values: [1.8, 2.0, 2.1]}
+  - {kind: line, name: 関西, values: [0.4, 1.1, 2.9]}
+  - {kind: line, name: 中部, values: [0.9, 1.0, 1.0]}`;
+  const dark = { ...theme, diagram_style: { ...theme.diagram_style, slide_bg: "#242428" } };
+
+  it("the highlighted line takes the first colour, in both forms", async () => {
+    const palette = ["#E3A63A", "#A39E97", "#8F6D32"];
+    const l = computeXychartLayout(spec(LINES), 0.8, undefined, palette);
+    expect(l.polylines.map((p) => p.color)).toEqual(["#A39E97", "#E3A63A", "#8F6D32"]);
+    const themed = { ...theme, figure: { series: palette } } as unknown as typeof theme;
+    expect(chartSpecToNativeChart(spec(LINES), themed)!.options.chartColors![1]).toBe("E3A63A");
+    expect(highlightFirst(palette, [true, true, true])).toBe(palette);
+  });
+
+  it("what is out of the highlight stays visible on a dark page, and weaker than the highlight", () => {
+    for (const c of ["#8F6D32", "#A39E97", "#E3A63A"]) expect(contrastRatio(dimColor(c, dark), "#242428")).toBeGreaterThanOrEqual(2.2);
+    expect(contrastRatio(dimColor("#E3A63A", dark), "#242428")).toBeLessThan(contrastRatio("#E3A63A", "#242428") / 2);
+  });
+
+  it("a number in a line's colour is moved toward the text colour as far as small text needs", () => {
+    expect(contrastRatio(endColor("#A39E97", false, dark), "#242428")).toBeGreaterThanOrEqual(10);
+    expect(endColor("#A39E97", true, dark)).not.toBe(endColor("#A39E97", false, dark));
+  });
+
+  it("the arrow of a note does not run over the number of its own point", () => {
+    const l = lay(`labels: true
+notes:
+  - {at: 4月, text: "4月に値上げ\\n1.8ポイント悪化"}
+  - {at: 6月, text: "6月から献立を増やす\\n8月に最も低くなる"}
+categories: [1月, 2月, 3月, 4月, 5月, 6月, 7月, 8月]
+series:
+  - {kind: line, name: 解約率, values: [3.1, 3.0, 3.4, 5.2, 4.8, 3.6, 2.9, 2.4]}`);
+    expect(l.marks!.notes).toHaveLength(2);
+    for (const n of l.marks!.notes) for (const v of l.values) expect(along(n.from, n.to).some((q) => cross(q, inked(v))), v.text).toBe(false);
+  });
+
+  it("the ground of a line's number does not cut into the end of a bar", () => {
+    const l = lay(PLAN);
+    const plates = l.values.filter((v) => v.plate).map(plateOf);
+    expect(plates.length).toBeGreaterThan(0);
+    for (const p of plates) for (const b of l.bars) if (cross(p, b)) expect(p.y).toBeGreaterThanOrEqual(b.y);
+  });
+
+  it("a target's mark, whose length stays when the chart is made smaller, keeps off the bars beside it at half the size", async () => {
+    const one = "labels: true\nhorizontal: true\nymax: 100\ncategories: [a, b, c]\nseries:\n  - {kind: bar, name: 実績, values: [92, 78, 64]}\n  - {kind: target, name: 目標, values: [90, 85, 80]}";
+    for (const body of [one, one.replace("  - {kind: target", "  - {kind: bar, name: 前年, values: [80, 70, 66]}\n  - {kind: target")]) {
+      const l = lay(body);
+      const [, own, below] = [0, 1, 2].map((ci) => l.bars.filter((_, i) => i % 3 === ci));
+      const mark = l.marks!.targets[1];
+      const middle = mark.y + mark.h / 2;
+      expect(mark.h).toBeGreaterThanOrEqual(Math.max(...own.map((b) => b.h))); // over the whole bar
+      expect(mark.h).toBeLessThan(Math.min(...below.map((b) => b.y)) - middle); // half its length at half the size
+      expect(chartSpecToNativeChart(spec(body), theme)!.type).toBe(body === one ? "bar" : "combo");
+    }
+  });
+
+  it("a bar of 0 says 0 in a chart without written values, in both forms", async () => {
+    const body = "categories: [北部, 市外]\nseries:\n  - {kind: bar, name: 想定, values: [2900, 1100]}\n  - {kind: bar, name: 定員, values: [2100, 0]}";
+    expect(lay(body).values.map((v) => v.text)).toEqual(["0"]);
+    const xml = await native(body);
+    expect(series(xml, "想定")).not.toContain('<c:showVal val="1"/>');
+    const labels = series(xml, "定員").match(/<c:dLbl>[\s\S]*?<\/c:dLbl>/g)!;
+    expect(labels).toHaveLength(1);
+    expect(labels[0]).toMatch(/<c:idx val="1"\/>[\s\S]*<c:dLblPos val="outEnd"\/>[\s\S]*<c:showVal val="1"\/>/);
+    expect(series(xml, "定員").match(/<c:showVal val="1"\/>/g)).toHaveLength(1);
+    expect(lay(body.replace("categories", "ymin: 100\ncategories")).values).toEqual([]);
+  });
+
+  it("a small plain chart keeps its text at 11pt or more, with fewer ticks, the same in both forms", async () => {
+    const body = "categories: [\"2023\", \"2024\", \"2025\", \"2026\"]\nseries:\n  - {kind: line, name: 客単価, values: [820, 850, 910, 960]}";
+    const region: Box = { x: 8.6, y: 4.7, w: 3.57, h: 1.78 };
+    const l = computeXychartLayout(spec(body), 0.8, region);
+    expect(9 * fitTransform(l.bbox, region).scale).toBeGreaterThanOrEqual(11);
+    expect(l.yticks.map((t) => t.label)).toEqual(["0", "500", "1k"]);
+    expect(chartSpecToNativeChart(spec(body), theme, region)!.options).toMatchObject({ valAxisMaxVal: 1000, valAxisMajorUnit: 500 });
+    expect(rangeOnPlot(spec(body).xychart, 3)).toEqual(xychartRange(spec(body).xychart));
+  });
+});
+
+describe("the text of a layout block", () => {
+  const block = (text: string, w: number) => layoutBlock(parseLayoutBlock(`<div><p>${text}</p></div>`).root!, { x: 0, y: 0, w, h: 3 }, { basePt: 20, issues: [] });
+  const textOf = (l: Laid): Laid => (l.node.t === "text" ? l : textOf(l.kids[0]));
+
+  it("does not end with a line of one character", () => {
+    const text = "あ".repeat(25);
+    const l = textOf(block(text, (12 * 20) / 72 + 0.01)); // 12 characters a line, one left over
+    expect(l.lines!.map((s) => s.length)).toEqual([11, 11, 3]);
+    expect(l.w).toBeCloseTo((12 * 20) / 72 + 0.01, 6);
+    expect(l.spare).toBeGreaterThan(0);
+  });
+
+  it("stays as it was when the last line is long enough, or a narrower box would need one more line", () => {
+    expect(textOf(block("あ".repeat(27), (12 * 20) / 72 + 0.01)).spare).toBeUndefined();
+    expect(textOf(block("ああああ", (3 * 20) / 72 + 0.01)).lines).toEqual(["あああ", "あ"]);
   });
 });

@@ -24,12 +24,13 @@ import { isGroupedSlide } from "./slide-markers";
 import { withBadgeFill } from "./step-badge";
 import { isEmptyOverlay, paintGroupOverlay, withLeftInset, withNoWrap } from "./group-overlay";
 import { beforeAfterOverlay, beforeAfterShapesXml } from "./before-after";
-import { paragraphsToOoxml, type LinkResolver } from "./md-to-ooxml";
+import { paragraphsToOoxml, type LinkResolver, type RunFontXml } from "./md-to-ooxml";
 import { baseLineFactor, type LevelSpacing } from "./list-indent";
 import { createLinkRegistry } from "./hyperlink-rels";
 import { drawnText } from "./drawn-text";
 import { withRealBold } from "./real-bold";
-import { boldRunFonts } from "./cjk-class";
+import { runFonts } from "./cjk-class";
+import { templateLang, withLanguages } from "./text-lang";
 import { slidePanelXml } from "./panel-fit";
 import { paintToShapeXml, renumberShapeIds } from "./pptx-writer";
 import type { ChartsMode } from "./pptx-native-chart";
@@ -81,9 +82,9 @@ function replaceTextInShape(
   szPt?: number, // #437: pre-computed title size (title-fit) baked into the runs; absent → inherit
   levels?: readonly LevelSpacing[], // #954: indents the template leaves out are written per paragraph
   ownStyle = false, // a box the layout does not have (body-split.extraBody): it cannot inherit, so it keeps the style
-  boldFontXml?: string, // real-bold: typefaces of bold runs
+  fontXml?: RunFontXml, // real-bold: typefaces of bold runs and minus signs
 ): string {
-  const newParagraphs = paragraphsToOoxml(content.paragraphs, link, szPt, levels, boldFontXml);
+  const newParagraphs = paragraphsToOoxml(content.paragraphs, link, szPt, levels, fontXml);
 
   const txStart = shapeXml.indexOf("<p:txBody>");
   const txEnd = shapeXml.indexOf("</p:txBody>");
@@ -148,7 +149,7 @@ async function buildSlideXml(
   const rescue = planFieldRescue(slide, layout, bound);
   const contentFor = applyFieldRescue(bound, rescue);
   // Group-cell decorations (#400 heading icons / #401 current-step frame) from the same pass.
-  const overlay = isGroupedSlide(slide) && isGroupedLayout(layout) ? groupCellOverlay(slide, layout) : undefined;
+  const overlay = isGroupedSlide(slide) ? groupCellOverlay(slide, layout) : undefined;
 
   // Every visual's region, media rel and draw form (#392 段 2: all of them, not just the first of each
   // kind) — the SAME placement the preview and deck-diagnostics read (figureRegions, R8). A Mermaid block
@@ -211,7 +212,8 @@ async function buildSlideXml(
 
     // #437 (R7): an over-long title is shrunk to its box here — the SAME fitTitle preview and review read.
     const drawn = drawnText(slide, content, ph);
-    let shapeXml = replaceTextInShape(ph.shapeXml, { ...content, paragraphs: drawn.paragraphs }, links.rIdFor, drawn.titlePt, ph.style.levelSpacing, ph.ownStyle, boldRunFonts(ph.style, fonts && { minorLatin: fonts.body, minorEa: fonts.bodyEa, majorLatin: fonts.heading, majorEa: fonts.headingEa })?.xml);
+    const face = runFonts(ph, fonts && { minorLatin: fonts.body, minorEa: fonts.bodyEa, majorLatin: fonts.heading, majorEa: fonts.headingEa });
+    let shapeXml = replaceTextInShape(ph.shapeXml, { ...content, paragraphs: drawn.paragraphs }, links.rIdFor, drawn.titlePt, ph.style.levelSpacing, ph.ownStyle, { bold: face.bold?.xml, sign: face.sign?.xml });
     const inset = overlay?.insets.get(ph.idx);
     if (inset !== undefined) shapeXml = withLeftInset(shapeXml, inset); // room for the #400 icon
     if (overlay?.oneLine.has(ph.idx)) shapeXml = withNoWrap(shapeXml, ph.style.align);
@@ -372,6 +374,10 @@ export async function generatePptx(
   ].map((m) => parseInt(m[1]));
   let nextRId = Math.max(...existingRIds, 0) + 1;
 
+  // The language of every text the deck writes (text-lang): the one rule, applied to whole parts, so no writer can miss it.
+  const otherLang = templateLang((await zip.file("ppt/slideMasters/slideMaster1.xml")?.async("string")) ?? "");
+  const inLanguage = (xml: string) => withLanguages(xml, otherLang);
+
   const sldIdEntries: string[] = [];
   const relEntries: string[] = [];
   const ctEntries: string[] = [];
@@ -444,7 +450,7 @@ export async function generatePptx(
     const bodyFace = diagramFontsFor(page.themeFonts);
     const realBold = (xml: string) => withRealBold(xml, { latin: bodyFace.body, ea: bodyFace.bodyEa });
     for (const c of built.charts) {
-      const w = writeNativeChart(zip, { ...c.parts, chartXml: realBold(c.parts.chartXml) }, ++chartNum, c.relId);
+      const w = writeNativeChart(zip, { ...c.parts, chartXml: inLanguage(realBold(c.parts.chartXml)), ...(c.parts.drawingXml ? { drawingXml: inLanguage(c.parts.drawingXml) } : {}) }, ++chartNum, c.relId);
       linkRels += w.slideRel;
       ctEntries.push(w.ctOverride);
       mediaDefaults.set("xlsx", XLSX_CT);
@@ -459,7 +465,7 @@ export async function generatePptx(
     const notesSlideNum = slide.notes?.length ? slideNum : undefined;
     if (notesSlideNum !== undefined) {
       const noteLinks = createLinkRegistry(NOTES_FIRST_LINK_RID);
-      zip.file(`ppt/notesSlides/notesSlide${notesSlideNum}.xml`, notesSlideXml(slide.notes!, noteLinks.rIdFor));
+      zip.file(`ppt/notesSlides/notesSlide${notesSlideNum}.xml`, inLanguage(notesSlideXml(slide.notes!, noteLinks.rIdFor)));
       zip.file(
         `ppt/notesSlides/_rels/notesSlide${notesSlideNum}.xml.rels`,
         notesSlideRels(slideNum, notesMasterNum, noteLinks.relsXml()),
@@ -471,7 +477,7 @@ export async function generatePptx(
 
     const slideRels = buildSlideRels(layout.index, written.rels, notesSlideNum, linkRels);
 
-    zip.file(`ppt/slides/slide${slideNum}.xml`, written.slideXml);
+    zip.file(`ppt/slides/slide${slideNum}.xml`, inLanguage(written.slideXml));
     zip.file(
       `ppt/slides/_rels/slide${slideNum}.xml.rels`,
       slideRels,

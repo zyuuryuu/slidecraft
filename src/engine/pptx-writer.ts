@@ -28,7 +28,7 @@ import { bakedTextSizes } from "./pptx-text-size";
 import type { PathSeg } from "./svg-path-geom";
 import type { PathOpts } from "./path-line";
 import { pathShapeProps } from "./pptx-path";
-import { markJapaneseRuns } from "./text-lang";
+import { withLanguages } from "./text-lang";
 
 // ── Constants ──
 
@@ -113,7 +113,7 @@ class PptxDrawTarget implements DrawTarget {
   shape(
     kind: ShapeType,
     box: Box,
-    opts: { fill: string | null; line?: LineSpec; rectRadius?: number },
+    opts: { fill: string | null; line?: LineSpec; rectRadius?: number; opacity?: number },
   ): void {
     this.addLeaf();
     const pptxShape = PPTX_SHAPE_MAP[kind] ?? "rect";
@@ -122,7 +122,7 @@ class PptxDrawTarget implements DrawTarget {
       y: box.y,
       w: box.w,
       h: box.h,
-      fill: opts.fill === null ? { type: "none" } : { color: hexToRgb(opts.fill) },
+      fill: opts.fill === null ? { type: "none" } : { color: hexToRgb(opts.fill), ...(opts.opacity === undefined ? {} : { transparency: Math.round((1 - opts.opacity) * 100) }) },
     };
     if (opts.line) {
       const line: Record<string, unknown> = { width: opts.line.width };
@@ -322,11 +322,16 @@ export async function paintToShapeXml(paint: (target: DrawTarget) => void): Prom
   return (await paintToShapeXmlWithImages(paint)).xml;
 }
 
+/** One `<a:pPr>` per paragraph, before its first run. PptxGenJS repeats it in front of every run of the same paragraph;
+ *  the schema (CT_TextParagraph) allows one, at the start, so PowerPoint may offer to repair the file. */
+const singleParagraphProps = (xml: string): string =>
+  xml.replace(/(<\/a:r>(?:<a:br\/>)?)<a:pPr\b[^>]*?(?:\/>|>[\s\S]*?<\/a:pPr>)(?=<a:r>)/g, "$1");
+
 /** paintToShapeXml + the pictures drawn (#856), in SlideCraftImage-N order, for the caller to embed. */
 export async function paintToShapeXmlWithImages(paint: (target: DrawTarget) => void): Promise<{ xml: string; images: PptxDrawTarget["images"] }> {
   const { buffer, groups, images } = await paintToBufferWithGroups(paint);
   const slideXml = await (await JSZip.loadAsync(buffer)).file("ppt/slides/slide1.xml")?.async("string");
-  return { xml: slideXml ? markJapaneseRuns(nestShapeXml(withoutCharset(slideXml), groups)) : "", images };
+  return { xml: slideXml ? withLanguages(nestShapeXml(singleParagraphProps(withoutCharset(slideXml)), groups)) : "", images };
 }
 
 /** Give every <p:cNvPr> in `xml` a fresh id from `start` up, in document order — one pass, so an id

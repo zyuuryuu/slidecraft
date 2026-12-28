@@ -7,7 +7,7 @@
  *  (b) 出荷物とプリセット表の一致（R8）: public/templates/slide の TemplateOnly は writePresetTemplate(PITCH_PRESET)
  *      と part 単位で byte-identical。BUILTIN_MASTERS に登録され、既定（先頭）は技術報告のまま。
  *  (c) 受け入れ: samples/manuscript-05-sales-pitch.md（#580 目標デッキ A・14 枚）を Pitch で取り込むと
- *      14 枚のまま（自動分割 0）・get_deck_issues の消失系 0・ステートメント／引用／KPI.1／CTA が意図の
+ *      14 枚のまま（収まらない本文 0）・get_deck_issues の消失系 0・ステートメント／引用／KPI.1／CTA が意図の
  *      レイアウトに入る。
  *  (d) golden: 全レイアウト見本 fixture は生成スクリプトの出力と part 単位で byte-identical。
  *  (e) 既存の不変: スタイル専用 LayoutDef（Media.1Body+1Image・Summary.3Block.Equal・Closing.1Ask+1Decision）は BUILTIN_LAYOUTS に入らない
@@ -174,7 +174,7 @@ describe("(b) 出荷物とプリセット表の一致（R8）", () => {
 describe("(c) 受け入れ: 提案書 14 枚を Pitch で取り込む", () => {
   const md = () => readFileSync(DECK, "utf8");
 
-  it("14 枚のまま（自動分割 0）・get_deck_issues の消失系 0", async () => {
+  it("14 枚のまま（収まらない本文 0）・get_deck_issues の消失系 0", async () => {
     const s = S.createSession(null);
     await S.newProject(s, generated, md());
     expect(s.deck!.slides).toHaveLength(14);
@@ -185,7 +185,7 @@ describe("(c) 受け入れ: 提案書 14 枚を Pitch で取り込む", () => {
   it("各スライドが意図のレイアウトに入る（ステートメント・引用・KPI.1・CTA・テキスト＋画像を含む）", async () => {
     const m = await measureTemplate(md(), "pitch", generated);
     expect(m.slides).toBe(14);
-    expect(m.autoSplit).toBe(0);
+    expect(m.overflows).toBe(0);
     expect(m.perSlide.map((p) => p.layout)).toEqual([
       "Title.1Title.Single", // 表紙（Category / Date / Footer がすべて入る）
       "Statement.1Message.Single", // <!-- statement -->

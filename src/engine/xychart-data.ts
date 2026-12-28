@@ -32,6 +32,10 @@ export function barStyle(x: XyChart): BarStyle {
   return s === "waterfall" && x.series[0]?.kind !== "bar" ? "clustered" : s;
 }
 
+/** One bar per category at most, so that a colour given to a category is its bar's. */
+export const oneBarEach = (x: XyChart): boolean =>
+  ["waterfall", "range"].includes(barStyle(x)) || x.series.filter((s) => s.kind === "bar").length === 1;
+
 /** Lines and areas cannot run sideways (PowerPoint has no such chart). */
 export const isHorizontal = (x: XyChart): boolean => !!x.horizontal && x.series.every((s) => s.kind === "bar" || s.kind === "target");
 
@@ -113,6 +117,9 @@ export function barSpans(x: XyChart): BarSpan[] {
   return stackSpans(rows, style === "percent").map((b) => ({ ...b, slot: 0, slots: 1, dim: dim(b.si, b.ci) })).sort((a, b) => a.si - b.si);
 }
 
+/** Whether a bar of this value is a bare 0 on the axis: nothing to see, unless the 0 is written. */
+export const isZeroBar = (x: XyChart | undefined, value: number): boolean => !!x && value === 0 && barStyle(x) === "clustered" && !((x.ymin ?? 0) > 0);
+
 /** Every area: from 0, or on top of the area before it when stacked. */
 export function areaBands(x: XyChart): AreaBand[] {
   const rows = x.series.flatMap((s, si) => (s.kind === "area" ? [{ si, values: s.values }] : []));
@@ -158,7 +165,7 @@ const hasOwnAxis = (x: XyChart) => barStyle(x) !== "clustered" || !!x.labels || 
 /** #1126: a setting that puts something beside the bars and lines. These charts have a fixed plot area and axis, so
  *  that the native chart and the shapes over it stay where the painter has them. */
 export const hasExtras = (x: XyChart): boolean =>
-  !!(x.lines?.length || x.growth || x.notes?.length || x.legend === "end") || barStyle(x) === "range" || x.series.some((s, i) => s.kind === "target" || isRight(x, i));
+  !!(x.lines?.length || x.growth || x.table?.length || x.groups?.length || x.notes?.length || x.legend === "end") || barStyle(x) === "range" || x.series.some((s, i) => s.kind === "target" || isRight(x, i));
 
 /** #1126: lines with their names at the end run from edge to edge of the plot (PowerPoint: axis position "on tick
  *  marks"), so that the names stand right beside them. With written values they keep their distance: those of the
@@ -201,6 +208,22 @@ export function xychartRange(x: XyChart | undefined): ValueRange {
   const ymin = x?.ymin ?? 0;
   const ymax = x?.ymax ?? niceCeil(Math.max(1, ...vals));
   return { ymin, ymax: ymax <= ymin ? ymin + 1 : ymax };
+}
+
+/** Tick labels closer than this (layout inches) read as one block; a step taken for that leaves them this far apart. */
+const TICKS_CLOSE = 0.16;
+const TICKS_APART = 0.2;
+
+/** The range on a plot of height `plotH`: a low one gets a wider step, with whole steps up to the top. */
+export function rangeOnPlot(x: XyChart | undefined, plotH: number): ValueRange {
+  const r = xychartRange(x);
+  const gap = (step: number, top = r.ymax, low = r.ymin) => (plotH * step) / (top - low);
+  let step = r.step ?? niceCeil((r.ymax - r.ymin) / 5);
+  if (!x || hasExtras(x) || isHorizontal(x) || gap(step) >= TICKS_CLOSE) return r;
+  const top = () => x.ymax ?? clean((x.ymin && x.ymin > 0 ? x.ymin : 0) + Math.ceil((r.ymax - (x.ymin && x.ymin > 0 ? x.ymin : 0)) / step - 1e-9) * step);
+  const low = () => (r.ymin < 0 && !x.ymin ? clean(Math.floor(r.ymin / step + 1e-9) * step) : r.ymin);
+  while (step < r.ymax - r.ymin && gap(step, top(), low()) < TICKS_APART) step = niceCeil(step * 1.01);
+  return { ymin: low(), ymax: top(), step };
 }
 
 /** #1126: the right axis; undefined when no series is read on it. Over bars its lines keep to the top of the plot, so

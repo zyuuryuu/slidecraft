@@ -10,6 +10,10 @@ const TEXTS = [
 ];
 
 describe("phrases", () => {
+  it.each([["第2・第3倉庫で開始", ["第2・", "第3倉庫で"]], ["対象は約20社", ["約20社"]], ["全体の 6 割を占める", ["6 割を"]]] as const)("数の前後の 1 語と数を離さない: %s", (text, kept) => {
+    for (const k of kept) expect(phrases(text).map((u) => u.trim()).some((u) => u.includes(k)), phrases(text).join("|")).toBe(true);
+  });
+
   it("つなぐと元の文字列に戻る", () => {
     for (const t of [...TEXTS, "", " ", "English only text", "a"]) expect(phrases(t).join("")).toBe(t);
   });
@@ -21,6 +25,11 @@ describe("phrases", () => {
     const cuts = phrases(text).map((u) => (at += u.length));
     expect(cuts).not.toContain(head.length);
   });
+});
+
+it("短い「〜の」と 1 文字の漢字を離さない", () => {
+  expect(phrases("前の年より高い")[0]).toBe("前の年より");
+  expect(phrases("申請の時に")[0]).toBe("申請の");
 });
 
 describe("phraseLines", () => {

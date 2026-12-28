@@ -48,6 +48,7 @@ import { ONBOARDING_SAMPLE_MD } from "./components/onboarding-sample";
 import TemplateCreator from "./components/TemplateCreator";
 import { useTemplateAdjust } from "./components/useTemplateAdjust";
 import { writeTemplate, type TemplateSpec } from "./engine/template-writer";
+import { issuesByPhase } from "./components/useDeckRevise";
 import { materializeDerivedSlides } from "./engine/deck-sections";
 import { masterOverrides } from "./engine/slide-masters";
 import { ooxmlBytes } from "./engine/ooxml-zip";
@@ -72,7 +73,7 @@ export default function App() {
     undoDeck, redoDeck, canUndo, canRedo, handleEditorChange, applyMasterBytes, applyMasterBytesWithRepair, applyMasterBytesAsRemake, applyMasterBytesAsAugmented, applyMasterBytesAsAdjusted, applyDefaultMaster, linkMaster, restoreTemplate, masterId = "",
     handleOpen, handleSave, handleGenerate, hasCharts, handleExportHtml, handleExportPdf, handleExportPng, handleSaveProject, handleSaveProjectAs, handleOpenProject, handleOpenAny, handleOpenProjectFile, hasContent,
     handleLlmImport, handleStartEditing, handleEnterImport, handleCancelInitialize,
-    handleStructureManuscript, handleSlideUpdate, handleDiagramChange, handleInsertImage, handleImageRectChange, handleApplySlide, previewSlideEdit, deckHint,
+    handleStructureManuscript, handleTidyFromEdit, canTidy, handleSlideUpdate, handleDiagramChange, handleInsertImage, handleImageRectChange, handleApplySlide, previewSlideEdit, deckHint,
     handleAddSlide, handleDeleteSlide, handleDuplicateSlide, handleMoveSlide,
     handleGenerateToc, handleRegenerateStaticToc,
     diagnostics, handleFixIssue, handleVisualizeSlide, currentSlideMd, currentSlideFields, currentSlideData,
@@ -355,11 +356,7 @@ export default function App() {
   }, [setShowAiPanel, t]);
   const openAiApp = () => { setShowAiPanel(true); setAiRequest(collab.available ? { section: "aiApp", ts: Date.now() } : undefined); };
 
-  // Phase-split the diagnostics: Initialize = STRUCTURE (overflow/split + key-value, which
-  // "自動で整える" handles), Edit = POLISH (the fine details — condense/title — plus →表).
-  // Overflow (split) is Initialize's concern; it's not nagged about in Edit.
-  const editIssues = diagnostics.filter((d) => !d.levers.includes("split"));
-  const initIssues = diagnostics.filter((d) => d.levers.includes("split") || d.levers.includes("visualize"));
+  const { edit: editIssues, init: initIssues } = issuesByPhase(diagnostics);
   const warn = (list: typeof diagnostics) => list.filter((d) => d.level === "warn");
   const tip = (list: typeof diagnostics) => list.filter((d) => d.level === "info");
 
@@ -437,6 +434,7 @@ export default function App() {
           onJump={(i) => selectSlide(i)}
           onFixDeterministic={(issue) => handleVisualizeSlide(issue.slideIndex)}
           onAiFix={handleAiFix}
+          onTidy={canTidy && !editLocked ? () => void handleTidyFromEdit() : undefined}
           onAugment={editLocked || adjustingHere || !templateData ? undefined : () => void handleAugmentMaster(planTemplateAugmentation(templateData))}
         />
         {/* #980: no slides yet → three ways to start instead of three empty panes. */}
@@ -524,6 +522,7 @@ export default function App() {
         onMdChange={handleEditorChange}
         onOpenFile={handleOpen}
         onStructure={handleStructureManuscript}
+        canTidy={canTidy}
         onGenerateAI={() => setShowLlmAssist(true)}
         masters={masters}
         activeMasterId={masterId}

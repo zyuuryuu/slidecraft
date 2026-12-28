@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 /**
- * review-order-1096.test.tsx — #1096: "、" in a title was listed above content that vanishes from the output, and both
- * counted as the same kind of problem.
+ * review-order-1096.test.tsx — #1096: a small hint was listed above content that vanishes from the output.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";
@@ -18,7 +17,7 @@ import { parseMd } from "../src/engine/md-parser";
 
 // Three columns with more text than the one body box can be divided for.
 const THREE = ["あ", "い", "う"].map((t) => `<!-- col -->\n${`- ${t.repeat(20)}\n`.repeat(16)}`).join("\n");
-const MD = `# 表紙\n\n---\n\n# 売上、利益、費用\n\n- ${"とても長い説明の文".repeat(5)}\n\n---\n\n# 3つの柱\n\n${THREE}`;
+const MD = `# 表紙\n\n---\n\n# 仕様\n\n- 速度: 0.8秒\n- 重量: 1.2kg\n- 料金: 1200円\n\n---\n\n# 3つの柱\n\n${THREE}`;
 
 async function rows(issues: DeckIssue[]): Promise<string[]> {
   await i18n.changeLanguage("ja");
@@ -29,14 +28,14 @@ async function rows(issues: DeckIssue[]): Promise<string[]> {
 }
 
 describe("#1096 the review list", () => {
-  it("puts content that vanishes first, and 「、」 among the suggestions", async () => {
+  it("puts content that vanishes first, and a mere suggestion after it", async () => {
     const tpl = await loadTemplate(readFileSync(resolve(__dirname, "fixtures/templates/Dirty_Legacy43_TemplateOnly.pptx")));
     const issues = diagnoseDeck(parseMd(MD), buildCatalog(tpl), tpl.layouts);
-    expect(issues.map((i) => i.id)).toEqual(expect.arrayContaining(["touten-used", "unbound-content"]));
+    expect(issues.map((i) => i.id)).toEqual(expect.arrayContaining(["key-value-table", "unbound-content"]));
     const list = await rows(issues);
     expect(list[0]).toContain("出力時に消えます");
     expect(list.join()).not.toContain("未束縛");
-    expect(RULE_LEVEL["touten-used"]).toBe("info");
+    expect(RULE_LEVEL["key-value-table"]).toBe("info");
   });
 
   it("orders lost content, then overflow, then the rest, and keeps slide order within each", () => {

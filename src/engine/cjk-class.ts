@@ -14,7 +14,7 @@
  * master-remake.
  */
 import { cjkFontFamily, classifyCjkFont, DEFAULT_EA_FONT, type CjkClass } from "./font-stack";
-import { boldFace } from "./real-bold";
+import { boldFace, signFace } from "./real-bold";
 import { escXml } from "./md-to-ooxml";
 import { resolveFontToken } from "./master-remake";
 import type { TemplateData, ThemeFonts } from "./template-loader";
@@ -55,9 +55,16 @@ function styleFontFamily(style: { fontName: string; eaFontName?: string }, theme
   return cjkFontFamily(resolveFontToken(style.fontName, themeFonts), style.eaFontName, cjkClassForStyle(style, themeFonts));
 }
 
-/** The typefaces of a box's bold runs when its own have no bold (real-bold): the XML for the PPTX and the CSS for the
- *  preview. undefined = the box's own typefaces, inherited. */
-export function boldRunFonts(style: { fontName: string; eaFontName?: string }, themeFonts: ThemeFonts | undefined): { xml: string; css: string } | undefined {
+/** The typefaces of a box's runs that its own typeface does not do (real-bold): bold runs, and the minus sign of a number
+ *  (only in boxes SlideCraft wrote). XML for the PPTX, CSS for the preview; a missing one = the box's own, inherited. */
+export function runFonts(ph: { style: { fontName: string; eaFontName?: string }; flush?: boolean }, themeFonts: ThemeFonts | undefined): { bold?: RunFace; sign?: RunFace } {
+  const sign = ph.flush ? signFace(resolveFontToken(ph.style.fontName, themeFonts)) : undefined;
+  return { bold: boldRunFonts(ph.style, themeFonts), ...(sign ? { sign: { xml: `<a:latin typeface="${sign}"/><a:ea typeface="${sign}"/>`, css: sign } } : {}) };
+}
+
+interface RunFace { xml: string; css: string }
+
+function boldRunFonts(style: { fontName: string; eaFontName?: string }, themeFonts: ThemeFonts | undefined): RunFace | undefined {
   const latin = resolveFontToken(style.fontName, themeFonts);
   const ea = style.eaFontName ?? latin;
   const bold = { fontName: boldFace(latin), eaFontName: boldFace(ea) };

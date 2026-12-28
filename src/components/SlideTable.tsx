@@ -7,7 +7,7 @@ import { Fragment, type CSSProperties } from "react";
 import type { TableBlock } from "../engine/slide-schema";
 import type { PlaceholderStyle, ThemeFonts } from "../engine/template-loader";
 import { inlineLines } from "../engine/md-inline";
-import { boldRunFonts, tableFontFamily } from "../engine/cjk-class";
+import { runFonts, tableFontFamily } from "../engine/cjk-class";
 import { computeColumnWidthsEmu, tableFit, tableRowHeightsEmu, TABLE_CELL_IN } from "../engine/table-layout";
 import { isAnchor, tableGrid, type TableCell } from "../engine/table-merge";
 import { tableHeaderColors } from "../engine/table-ooxml";
@@ -84,7 +84,7 @@ export default function SlideTable({ table: t, box: s, scale, themeColors, theme
   const grid = tableGrid(t.rows, t.header);
   const styles = tableCellStyles(t, grid, head, t.highlights, themeColors);
   const { cells, shapes } = tableVisuals(t, box, styles, head, themeColors);
-  const boldFamily = boldRunFonts(themeFonts ? { fontName: "+mn-lt", eaFontName: themeFonts.minorEa } : s, themeFonts)?.css; // real-bold
+  const boldFamily = runFonts({ style: themeFonts ? { fontName: "+mn-lt", eaFontName: themeFonts.minorEa } : s }, themeFonts).bold?.css; // real-bold
   const rowPx = tableRowHeightsEmu(t.rows, box, tFit).map((h) => (h / 914400) * scale); // the export's <a:tr h>
   return (
     <div

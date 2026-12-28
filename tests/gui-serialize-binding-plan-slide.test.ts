@@ -22,7 +22,6 @@ import { loadTemplate, autoSelectLayout, type TemplateData } from "../src/engine
 import { buildCatalog, type LayoutCatalog } from "../src/engine/template-catalog";
 import { parseMd } from "../src/engine/md-parser";
 import { serializeMd } from "../src/engine/md-serializer";
-import { distillDeck } from "../src/engine/distill";
 import type { DeckIR, SlideIR } from "../src/engine/slide-schema";
 import { slideMarkdown } from "../src/components/deck-markdown";
 
@@ -33,11 +32,11 @@ const REPRO_MD = "# 表紙\n\nCategory: X\n\n---\n\n# まとめ\n\n- 論点A\n- 
 const HEALTHY_MD =
   "# 表紙\n\n## サブ\n\nCategory: 部門\n\n---\n\n# 本文\n\n- a\n- b\n\n---\n\n# 比較\n\n<!-- col -->\n- 左\n\n<!-- col -->\n- 右\n";
 
-/** GUI の Draft 経路そのもの（useDeckController.commitParse と同じ）: parseMd → distillDeck。 */
+/** GUI の Draft 経路そのもの（useDeckController.commitParse と同じ）: parseMd。 */
 async function guiDeck(file: string, md: string) {
   const template: TemplateData = await loadTemplate(fx(file));
   const catalog = buildCatalog(template);
-  const deck = distillDeck(parseMd(md), catalog);
+  const deck = parseMd(md, catalog);
   return { template, catalog, deck };
 }
 

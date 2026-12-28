@@ -26,7 +26,8 @@ import SlideFrame from "./SlideFrame";
 import { renderDeco } from "./template-decos";
 import TemplateLayer from "./TemplateLayer";
 import SlideTable from "./SlideTable";
-import { PREVIEW_LINE_HEIGHT, renderParagraph } from "./slide-paragraph";
+import { renderParagraph } from "./slide-paragraph";
+import { LINE_HEIGHT } from "../engine/title-fit";
 import { figureDrawRegion } from "../engine/figure-draw-region";
 import { imagePlaceholder, imageRect, figureAt, figureRegions } from "../engine/visual-placement";
 import { isGroupedLayout, expandGroups, groupCellOverlay } from "../engine/group-binding";
@@ -41,7 +42,7 @@ import { diagramFontsFor } from "../engine/diagram-fonts";
 import { figureBackdrop } from "../engine/figure-backdrop";
 import { isLayoutBlock } from "../engine/layout-block-parse";
 import { layoutBlockBasePt } from "../engine/layout-block-paint";
-import { boldRunFonts, cjkClassForStyle, pageFontFamily } from "../engine/cjk-class";
+import { runFonts, cjkClassForStyle, pageFontFamily } from "../engine/cjk-class";
 import { MERMAID_CONFIG } from "./mermaid";
 import { mermaidToDiagramSpec, diagramSpecToYaml } from "../engine/mermaid-to-diagram";
 import DiagramSvgOverlay from "./DiagramSvgOverlay";
@@ -174,7 +175,7 @@ function SlideCardOnMaster({ slide: stored, slideIndex, layout, masterBgColor, m
   const rescue = layout ? planFieldRescue(slide, layout, bound) : { rescues: [], note: undefined, band: undefined, subtitle: undefined };
   const contentFor = applyFieldRescue(bound, rescue);
   // Group-cell decorations (#400 icons / #401 current-step frame) — the export's same overlay + painter.
-  const overlay = isGroupedSlide(slide) && layout && isGroupedLayout(layout) ? groupCellOverlay(slide, layout) : undefined;
+  const overlay = isGroupedSlide(slide) && layout ? groupCellOverlay(slide, layout) : undefined;
   // #392 段 2: the visual drawn at each placeholder — EVERY body visual (not just the first of each kind),
   // placed by the SAME resolution the export uses (figureAt / figureRegions, R8). An image prefers a
   // PICTURE frame (else the Nth body); a BEHIND image binds to NO placeholder (it's a backmost layer), so
@@ -407,13 +408,13 @@ function SlideCardOnMaster({ slide: stored, slideIndex, layout, masterBgColor, m
               ...insetPadding(s.insets, scale, overlay?.insets.get(ph.idx)),
               overflow: "visible",
               ...(overlay?.oneLine.has(ph.idx) ? { whiteSpace: "nowrap" as const } : {}), // the export's wrap="none"
-              lineHeight: PREVIEW_LINE_HEIGHT,
+              lineHeight: LINE_HEIGHT,
               ...(ph.badge ? { display: "flex", flexDirection: "column" as const, justifyContent: "center" } : {}), // #975: anchor="ctr"
               // #1014 / #1091: anchor="b" / "ctr". The margins come from insetPadding, so the text sits where PowerPoint puts it.
               ...(ph.anchor ? { display: "flex", flexDirection: "column" as const, justifyContent: ph.anchor === "b" ? "flex-end" : "center" } : {}),
             }}
           >
-            {paragraphs.map((_, i) => renderParagraph(paragraphs, i, s, scale, markers[i], boldRunFonts(s, themeFonts)?.css))}
+            {paragraphs.map((_, i) => renderParagraph(paragraphs, i, s, scale, markers[i], runFonts(ph, themeFonts)))}
           </div>
         );
         return ph.badge ? [renderDeco({ x: s.x, y: s.y, w: s.w, h: s.h, prst: ph.badge.prst, color: ph.badge.fill }, `badge-${ph.idx}`, scale), box] : box;

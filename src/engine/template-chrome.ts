@@ -20,7 +20,7 @@
 import type { LayoutDef, LayoutDecoDef, LayoutPhDef } from "./template-layout-library";
 import { SLIDE_W } from "./template-writer";
 import { titleBoxHeight } from "./title-fit";
-import { boundsOf, insetInto, panelBounds } from "./template-finish";
+import { boundsOf, insetInto } from "./template-finish";
 
 export const CHROMES = ["band", "editorial", "sidebar", "card"] as const;
 export type Chrome = (typeof CHROMES)[number];
@@ -94,6 +94,8 @@ function editorial(def: LayoutDef): LayoutDef {
 }
 
 const PANEL_W = 3.3;
+/** 帯の右に置く本文域の右端。 */
+export const SIDEBAR_RIGHT = SLIDE_W - 0.5;
 const SIDEBAR_TITLE_PT = 22; // 帯の中に 8 文字が 1 行で入る
 function sidebar(def: LayoutDef): LayoutDef {
   const l = marginOf(def);
@@ -102,7 +104,7 @@ function sidebar(def: LayoutDef): LayoutDef {
     if (p.name === "SlideSubtitle.Header") return { ...p, x: 0.45, y: 3.75, w: PANEL_W - 0.8, h: 1.2, color: "subtle" };
     // #1027: 見出しの上の枠（キッカー）も帯の中へ。線のすぐ上に下寄せで置く（2 行まで。12pt 以下の上端の枠は、本文でなく飾りの帯と読まれる）
     if (isAboveTitle(p)) return { ...p, x: 0.45, y: 0.34, w: PANEL_W - 0.8, h: 0.6, fontSize: 13, color: "subtle", anchor: "b" };
-    return isContent(p) ? mapContent(p, l, 1.0, 6.95, PANEL_W + 0.5, SLIDE_W - 0.5) : p;
+    return isContent(p) ? mapContent(p, l, 1.0, 6.95, PANEL_W + 0.5, SIDEBAR_RIGHT) : p;
   });
   const decos: LayoutDecoDef[] = [
     { x: 0, y: 0, w: PANEL_W, h: SLIDE_H, color: "background", kind: "panel" }, // 左の色帯
@@ -148,14 +150,15 @@ function card(def: LayoutDef): LayoutDef {
   const mapped = def.placeholders.map((p): LayoutPhDef => head(p) ?? (isContent(p) ? mapContent(p, l, 1.6 + titleOffset(def), 7.0, l, SLIDE_W - l) : p));
   // 本文域の幅の 6 割を超える枠（結論帯・出典・全幅の本文）は列をまたぐので、列のまとまりとは別の 1 枚にする。
   // 結論帯（Callout.*）は本文と同じ幅でも 1 枚に分ける（いちばん伝えたい 1 文を、本文に埋もれさせない）。
-  const placeholders = tightenColumns(def, mapped, (p) => isContent(p) && !wide(p));
+  const placeholders = tightenColumns(def, mapped, (p) => isContent(p) && !wide(p))
+    .map((p): LayoutPhDef => (p.name.startsWith("OptionLabel2") ? { ...p, color: "accent" } : p)); // 第2の強調色は灰色で、比べる片方だけが弱く見える
   const content = placeholders.filter(isContent);
   const callout = content.filter((p) => p.name.startsWith("Callout."));
   // 出典（Source.*）はカードに載せず、本文のカードのすぐ下に置く。
   const rest = content.filter((p) => !callout.includes(p) && !p.name.startsWith("Source."));
   const spanning = rest.filter(wide);
   const boxes = [
-    ...(spanning.length && spanning.length < rest.length ? [...contentColumns(rest.filter((p) => !wide(p))), ...spanning.map((p) => boundsOf([p]))] : contentColumns(rest)).map((b) => (def.name.startsWith("Compare.2Option") ? { ...b, ...panelBounds(rest.filter((p) => p.x >= b.x - 0.01 && p.x < b.x + b.w)) } : b)),
+    ...(spanning.length && spanning.length < rest.length ? [...contentColumns(rest.filter((p) => !wide(p))), ...spanning.map((p) => boundsOf([p]))] : contentColumns(rest)),
     ...callout.map((p) => boundsOf([p])),
   ];
   // カードの端を題名の左端とそろえ、文字はカードの内側へ寄せる。

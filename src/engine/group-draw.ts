@@ -16,7 +16,7 @@ import { itemBody, readGroupItem } from "./group-form";
 import { splitHeadingIcon } from "./group-overlay";
 import { isGroupedLayout } from "./group-layout";
 import { kpiValueIndex } from "./kpi-value-line";
-import { beforeAfterRole } from "./md-separators";
+import { beforeAfterRole, takesMark } from "./md-separators";
 import { planLayoutBlock, contrastRatio, issueRule, layoutBlockBasePt, layoutColorHex, type LayoutBlockPlan } from "./layout-block-paint";
 import type { Laid } from "./layout-block-flex";
 import { encodeText, LAYOUT_LANG } from "./layout-block-parse";
@@ -45,7 +45,7 @@ const NUMBERED = /^\s*(?:step\s*)?(\d{1,2})\s*[.．、:：)）]\s*/i;
 const hasText = (p: Paragraph) => p.segments.some((s) => s.text.trim() !== "");
 
 function readItem(kind: Kind, idx: string, paragraphs: Paragraph[], currentSteps: readonly number[]): Item {
-  const current = kind === "step" && currentSteps.includes(Number(idx));
+  const current = takesMark(kind) && currentSteps.includes(Number(idx));
   if (!readGroupItem(kind, paragraphs)) return { heading: [], body: paragraphs.filter(hasText), current }; // two headings: all of it, in order
   const first = paragraphs[0]?.heading ? paragraphs[0] : undefined;
   const split = first && splitHeadingIcon(first);
@@ -90,7 +90,7 @@ const iconHtml = (it: Item) => (it.icon ? `<icon name="${it.icon}" style="color:
 const badge = (n: string) => div("background:var(--accent1); border-radius:22px; width:44px; height:44px; display:flex; flex-direction:column; justify-content:center", `<h3 style="font-size:medium; text-align:center">${n}</h3>`);
 
 /** One item as a card. */
-function cardHtml(kind: Kind, it: Item, i: number, look: Look): string {
+function cardHtml(kind: Kind, it: Item, i: number, look: Look, marked: boolean): string {
   const card = `flex:1; background:${tint(CARD_TINT)}; border-radius:10px${it.current ? "; border:3px solid var(--accent1)" : ""}`;
   const pad = `padding:${look.pad}px`;
   if (kind === "kpi") {
@@ -101,10 +101,11 @@ function cardHtml(kind: Kind, it: Item, i: number, look: Look): string {
       it.value ? `<h2 style="font-size:${look.value}${center}${look.ink ?? ""}">${inline(it.value)}</h2>` : "", bodyHtml(it.body, look.text, center));
   }
   if (kind === "compare" || kind === "beforeAfter") {
-    const strong = kind === "beforeAfter" && i > 0;
+    // The strong band is the "after", the marked option, or — with none marked — every option.
+    const pale = kind === "beforeAfter" ? i === 0 : marked && !it.current;
     const name = it.heading.length ? headingHtml(it, look, "; text-align:center") : kind === "beforeAfter" ? `<h3 style="font-size:${look.head}; text-align:center">${beforeAfterRole(i + 1) === "before" ? "Before" : "After"}</h3>` : "";
     return div(`${card}; ${column(0)}`,
-      name && div(`background:${kind === "beforeAfter" && !strong ? tint(35) : "var(--accent1)"}; border-radius:10px; padding:10px 16px`, name),
+      name && div(`background:${pale ? tint(35) : "var(--accent1)"}; border-radius:10px; padding:10px 16px`, name),
       div(`${pad}; ${column(10)}`, iconHtml(it), bodyHtml(it.body, look.text)));
   }
   const top = kind === "step" ? div("display:flex; gap:12px; align-items:center", badge(it.number ?? String(i + 1)), iconHtml(it), div("flex:1", headingHtml(it, look))) : iconHtml(it) + headingHtml(it, look);
@@ -125,7 +126,7 @@ function blockHtml(kind: Kind, items: readonly Item[], look: Look, size: string)
   const arrows = (kind === "step" || kind === "beforeAfter") && look.cols >= items.length;
   const rows: string[] = [];
   for (let r = 0; r < items.length; r += look.cols) {
-    const cells = items.slice(r, r + look.cols).map((it, k) => cardHtml(kind, it, r + k, look));
+    const cells = items.slice(r, r + look.cols).map((it, k) => cardHtml(kind, it, r + k, look, items.some((x) => x.current)));
     while (rows.length > 0 && cells.length < look.cols) cells.push(div("flex:1")); // the last row keeps the column width
     const arrow = div(`${column(0)}; justify-content:center`, '<icon name="arrow-right" style="color:var(--accent1); width:28px"/>');
     rows.push(div(`flex:1; display:flex; gap:${arrows ? 8 : 16}px`, cells.join(arrows ? arrow : "")));
@@ -155,6 +156,7 @@ function numberInk(themeColors: Record<string, string> | undefined): string {
 }
 
 const PX_PER_IN = 96;
+const CARD_SHARE = 0.8; // of the body's height
 const ROOM = 1.15;
 const heightOf = (plan: LayoutBlockPlan) => plan.laid.kids[0]?.h ?? 0;
 const fits = (plan: LayoutBlockPlan, h: number) => heightOf(plan) <= h && !plan.issues.some((i) => issueRule(i) === "layout-block-fit");
@@ -184,10 +186,11 @@ export function drawnSlide(stored: SlideIR, layout: LayoutInfo | undefined, them
   const tried = looks(kind, items.length).map((l) => ({ ...l, ink })).map((look) => ({ look, plan: planLayoutBlock(blockHtml(kind, items, look, ""), box, opts) }));
   const { look, plan } = tried.find((t) => fits(t.plan, box.h) && fullSize(t.plan) && readsWell(t.plan.laid)) ?? tried.find((t) => fits(t.plan, box.h) && fullSize(t.plan)) ??
     tried.find((t) => fits(t.plan, box.h)) ?? tried[tried.length - 1]; // none fits: the review says so (layout-block-fit)
-  const rows = look.cols === 0 ? items.length : Math.ceil(items.length / look.cols);
-  // Cards a little taller than their text; not stretched over the whole box, which leaves a few words in a tall empty card.
-  const height = Math.min(box.h, Math.max(heightOf(plan) * ROOM, box.h * (rows === 1 ? 0.62 : 0.8)));
-  const content = blockHtml(kind, items, look, `height:${Math.floor(height * PX_PER_IN)}px; `);
+  // As on the bundled templates' own cards (template-finish, PANEL_H): from the top of the body, at every page the same,
+  // down over about 80% of it. Lower cards leave the page looking unfinished below.
+  const height = Math.min(box.h, Math.max(heightOf(plan) * ROOM, box.h * CARD_SHARE));
+  const px = Math.floor(height * PX_PER_IN);
+  const content = blockHtml(kind, items, look, `height:${px}px; `);
   const drawn: SlideIR = { ...slide, placeholders: slide.placeholders.filter((p) => !isItem(p.idx)), code: { lang: LAYOUT_LANG, content, placeholderIdx: "1" } };
   delete drawn.groupKind;
   delete drawn.currentSteps;

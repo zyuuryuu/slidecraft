@@ -6,7 +6,7 @@
  *  - 配色（2026-12-19 オーナー指摘「濃い青の背景が多い」を受けて用途で決めた）: 地は生成り FBF9F5→F2ECE3 の斜めのグラデーション（紙の質感）、
  *    アクセントはトープ 806650 の 1 色（罫線・カテゴリ・色面の章扉）、本文はグレー、見出し・大数字は墨色。
  *  - 型: chrome "editorial"（帯なし。見出しの下に短いトープの罫線、下端に細いフッター罫線）。
- *  - 書体: 見出しは明朝／セリフ（Georgia ＋ 游明朝）、本文はゴシック（Segoe UI ＋ 游ゴシック Medium。Light は PowerPoint で細すぎた）。
+ *  - 書体: 見出しは明朝／セリフ（游明朝。英数字を別の書体にすると、数字だけの行と日本語の入る行で高さがずれる。Georgia は数字の高さもふぞろい）、本文はゴシック（Segoe UI ＋ 游ゴシック Medium。Light は PowerPoint で細すぎた）。
  *  - 密度: 本文 16pt・行間広め（#977）・左右 1.2in・ヘッダ帯なし（flatContent）。
  *  - レイアウト: 旧 13 枚を同じ順で先頭に残し（同点時の選択順と既存の受け皿を保つ）、オーナー方針
  *    （2026-12-19「パターンを盛りに盛れ」）で役割を足す。色面の章扉は SectionNav より前（タイトルだけの
@@ -27,7 +27,7 @@ export const CAMPAIGN_PRESET: StylePreset = Object.freeze({
     accent2: "5F6E68", // 比較の 2 つ目（灰緑。紙の上で 4.5:1 以上）
     emphasis: "1F1E1C", // 大数字は墨色
   }),
-  fonts: Object.freeze({ major: "Georgia", minor: "Segoe UI", majorEa: "Yu Mincho", minorEa: "Yu Gothic Medium" }),
+  fonts: Object.freeze({ major: "Yu Mincho", minor: "Segoe UI", majorEa: "Yu Mincho", minorEa: "Yu Gothic Medium" }),
   layouts: Object.freeze([
     // ── 旧 Campaign（#598〜#822）の 13 枚・同じ順 ──
     "Title.1Title.Single",

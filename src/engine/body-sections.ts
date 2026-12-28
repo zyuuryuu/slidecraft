@@ -201,7 +201,7 @@ function soleText(slide: SlideIR): PlaceholderContent | undefined {
 }
 
 /** 本文をまとまりごとの文に分けたスライド（描くとき用）。組まないときは同じ object。 */
-export function sectionedSlide(slide: SlideIR, layout: Pick<LayoutInfo, "placeholders" | "sectionsOf"> & Partial<Pick<LayoutInfo, "decorations" | "images" | "staticTexts">>): SlideIR {
+export function sectionedSlide(slide: SlideIR, layout: Pick<LayoutInfo, "placeholders" | "sectionsOf" | "arranged"> & Partial<Pick<LayoutInfo, "decorations" | "images" | "staticTexts">>): SlideIR {
   const plain = bodyPlaceholders(layout.placeholders);
   // `sectionsOf`: このスライド用に組んだ後の layout。組む前の本文の枠で、同じ答えを出す。
   const { style, bodies } = layout.sectionsOf ?? { style: stackArea(plain, layout)?.style, bodies: plain.length };
@@ -214,7 +214,8 @@ export function sectionedSlide(slide: SlideIR, layout: Pick<LayoutInfo, "placeho
     return { ...slide, placeholders: [...slide.placeholders.filter((p) => p !== callout && !columns.includes(p)), ...[lead, ...columns.map((c) => c.paragraphs)].map((paragraphs, i) => ({ idx: String(i + 1), paragraphs }))] };
   }
   const text = soleText(slide);
-  if (!text || bodies !== 1) return slide;
+  // 描き方を決めた後の layout（文字を小さくした枠など）では、決め直さない。答えが変わると、分けた後半の文に枠が無く、消える。
+  if (!text || bodies !== 1 || (layout.arranged && !layout.sectionsOf)) return slide;
   const s = onePage(text.paragraphs, style, lead)?.sections;
   if (!s) return slide;
   const parts = withLead(lead, s.parts).map((paragraphs, i) => ({ idx: String(i + 1), paragraphs: [...paragraphs] }));

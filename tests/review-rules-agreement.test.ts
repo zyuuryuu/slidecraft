@@ -43,13 +43,10 @@ describe("get_authoring_guide — activeReviewRules (#244)", () => {
 describe("REVIEW_RULES agreement — every real DeckIssue.id/level is IN the registry (#244)", () => {
   const registryLevel = new Map(REVIEW_RULES.map((r) => [r.id, r.level]));
 
-  it("diagnoseDeck's content-level issues (title/touten/kuten/meta-key/long-bullet/key-value)", () => {
+  it("diagnoseDeck's content-level issues (title/meta-key/key-value)", () => {
     const md = [
       "- 箇条書きのみ（タイトル無し）",
-      "# 概要\n\n- 速く、安く、簡単に導入できる",
-      "# 概要\n\n- 導入は容易です。",
       "# T\n\nMeta: 補足情報です",
-      "# 長文\n\n- これは非常に長い文章のままの箇条書きで、キーフレーズになっておらず読みにくい悪い例です",
       "# 指標\n\n- 速度: 0.8秒\n- 重量: 1.2kg\n- 料金: 1200円",
     ].join("\n\n---\n\n");
     const issues = diagnoseDeck(parseMd(md));
@@ -61,7 +58,7 @@ describe("REVIEW_RULES agreement — every real DeckIssue.id/level is IN the reg
     }
     // sanity: every rule id we deliberately triggered above actually showed up
     const seen = new Set(issues.map((i) => i.id));
-    for (const id of ["missing-title", "touten-used", "kuten-used", "unrecognized-meta-key", "long-bullet", "key-value-table"]) {
+    for (const id of ["missing-title", "unrecognized-meta-key", "key-value-table"]) {
       expect(seen.has(id as (typeof REVIEW_RULES)[number]["id"])).toBe(true);
     }
   });

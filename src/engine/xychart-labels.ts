@@ -69,7 +69,9 @@ function settle(values: readonly PlacedValue[], { blocks, bars, lines }: Around)
   const runs = lines.map((l) => ({ si: l.si, boxes: l.pts.slice(1).flatMap((p, i) => along(l.pts[i], p)) }));
   const out = [...values];
   const own = (v: PlacedValue) => things.filter((t) => cross(inked(v), t)).length + runs.filter((r) => r.si !== v.of?.si && r.boxes.some((b) => cross(inked(v), b))).length;
-  const edge = (v: PlacedValue) => bars.filter((b) => cross(inked(v), b) && !within(inked(v), b)).length;
+  const ofLine = (v: PlacedValue) => lines.some((l) => l.si === v.of?.si);
+  // a line's number brings a ground along, which would cut a notch into the bar's end
+  const edge = (v: PlacedValue) => { const t = ofLine(v) ? plateOf(v) : inked(v); return bars.filter((b) => cross(t, b) && !within(t, b)).length; };
   let total = 0;
   for (const ci of new Set(values.flatMap((v) => (v.alts && v.of ? [v.of.ci] : [])))) {
     const movable = out.flatMap((v, i) => (v.alts && v.of?.ci === ci ? [i] : []));
@@ -77,7 +79,7 @@ function settle(values: readonly PlacedValue[], { blocks, bars, lines }: Around)
     const near = (v: PlacedValue) => fixed.filter((f) => cross(inked(v), inked(f))).length;
     const pairs = (set: readonly PlacedValue[]) => set.reduce((n, v, i) => n + set.slice(i + 1).filter((o) => cross(inked(v), inked(o))).length, 0);
     const now = movable.map((i) => out[i]);
-    if (pairs(now) + now.reduce((n, v) => n + own(v) + near(v), 0) === 0) continue;
+    if (pairs(now) + now.reduce((n, v) => n + own(v) + near(v) + (ofLine(v) ? edge(v) : 0), 0) === 0) continue;
     const options = now.map((v) => [v, ...v.alts!.map((a): PlacedValue => ({ ...v, ...a }))]);
     let sets: PlacedValue[][] = [[]];
     for (const o of options) sets = sets.flatMap((s) => (sets.length * o.length > MOST ? [[...s, o[0]]] : o.map((v) => [...s, v])));

@@ -14,8 +14,9 @@
  *
  * arrangedLayout から呼ばれ、プレビュー・書き出し・診断が同じ layout を読む（R8）。純粋（R2）。
  */
+import { insetHeightIn } from "./text-insets";
 import type { SlideIR } from "./slide-schema";
-import type { LayoutInfo } from "./template-loader";
+import type { LayoutInfo, PlaceholderInfo } from "./template-loader";
 import { pickLayout, type CatalogEntry, type LayoutCatalog } from "./template-catalog";
 import { sideBySide, stackArea, type StackArea } from "./stack-area";
 import { placeAt, splitBody } from "./body-split";
@@ -28,18 +29,19 @@ import { nodeTextPt } from "./figure-text";
 import { slideFieldKinds } from "./field-rows";
 import { isGroupedSlide, slideMarker } from "./slide-markers";
 import { bodyTextHeightPt } from "./text-fit";
+import { MAX_SPREAD, spreadStyle } from "./body-balance";
+import { baseLineFactor } from "./list-indent";
 
 const GAIN = 1.3;
 /** この大きさがあれば、横に置いたときより文字が少し小さくても、図が大きく見えるほうを選ぶ。 */
 const EASY_PT = 14;
 const EPS = 1e-6;
-const INSET_IN = 0.1; // text-fit の枠の内側の余白
 const MIN_GAP_IN = 0.2;
 /** 余った高さの分け方: 本文と図の間（上限つき。離れすぎると別の話に見える）。本文はほかのページと同じ高さから始め、残りは図の下に置く。 */
 const GAP_SHARE = 0.35;
 const MAX_GAP_IN = 0.9;
 
-interface Stacked { text: Box; figure: Box }
+interface Stacked { text: Box; figure: Box; spread: number; paintedH: number }
 
 /** 枠の形に合わせて自分で並ぶ図。もとの縦横比で枠を切らず、空いた所を全部渡す。 */
 const FILLS_BOX: ReadonlySet<string> = new Set(["gantt", "journey", "timeline", "quadrant"]);
@@ -54,12 +56,24 @@ function textAndFigure(slide: SlideIR) {
   return spec && !isChartSpec(spec) ? { paragraphs: body[0].paragraphs, spec, placed: placed[0] } : undefined;
 }
 
-/** `area` の上に本文、下に図を置いた 2 つの枠。`beside` は横に置くときの図の枠（無ければ比べずに置く）。 */
+/** 図の大きさを変えずに入るだけ、項目の間もほかのページと同じ規則（body-balance）で広げる。 */
 function plan(slide: SlideIR, area: StackArea, beside: Box | undefined): Stacked | undefined {
+  const base = planAt(slide, area, beside, 1);
+  if (!base || baseLineFactor(area.style.levelSpacing) <= 1) return base;
+  const same = (s: Stacked | undefined) => s && Math.abs(s.figure.w - base.figure.w) < EPS && Math.abs(s.paintedH - base.paintedH) < EPS;
+  for (const spread of [MAX_SPREAD, (1 + MAX_SPREAD) / 2]) {
+    const wider = planAt(slide, area, beside, spread);
+    if (same(wider)) return wider;
+  }
+  return base;
+}
+
+/** `area` の上に本文、下に図を置いた 2 つの枠。`beside` は横に置くときの図の枠（無ければ比べずに置く）。 */
+function planAt(slide: SlideIR, area: StackArea, beside: Box | undefined, spread: number): Stacked | undefined {
   const s = textAndFigure(slide);
   if (!s) return undefined;
   const { box, style } = area;
-  const textH = bodyTextHeightPt(s.paragraphs, { ...style, w: box.w }) / 72 + 2 * INSET_IN;
+  const textH = bodyTextHeightPt(s.paragraphs, { ...spreadStyle(style, spread), w: box.w }) / 72 + insetHeightIn(style);
   const room = { ...box, y: box.y + textH + MIN_GAP_IN, h: box.h - textH - MIN_GAP_IN };
   if (room.h <= 0) return undefined;
   const below = FILLS_BOX.has(s.spec.type) ? { region: { ...room, textPt: nodeTextPt(style.fontSize) } as FigureBox, paintedH: room.h } : cappedDiagramRegion(s.spec, room, style.fontSize);
@@ -78,6 +92,7 @@ function plan(slide: SlideIR, area: StackArea, beside: Box | undefined): Stacked
   const free = room.h - below.paintedH;
   const gap = Math.min(MAX_GAP_IN, free * GAP_SHARE);
   return {
+    spread, paintedH: below.paintedH,
     text: { x: box.x, y: box.y, w: box.w, h: textH + MIN_GAP_IN / 2 + gap / 2 }, // 図との間の半分まで＝見積もりより少し折り返しが増えても枠に入る
     figure: { ...below.region, y: below.region.y - free / 2 + gap },
   };
@@ -90,9 +105,13 @@ export function autoStackedLayout<L extends Pick<LayoutInfo, "placeholders">>(sl
   const [first, second] = bodies;
   const p = area && plan(slide, area, second?.style);
   if (!p) return layout;
-  if (!second) return splitBody(layout, first, p.text, p.figure);
+  const spaced = (ph: PlaceholderInfo) => ({ ...ph, style: spreadStyle(ph.style, p.spread) });
+  if (!second) {
+    const split = splitBody(layout, first, p.text, p.figure);
+    return { ...split, placeholders: split.placeholders.map((ph) => (ph.idx === first.idx ? spaced(ph) : ph)) };
+  }
   // resolvedRole: 低い枠が、位置からの推定で帯と読まれないように本文の枠と明示する（#855 と同じ）。
-  return { ...layout, placeholders: layout.placeholders.map((ph) => (ph === first ? { ...placeAt(ph, p.text), resolvedRole: "body" as const } : ph === second ? { ...placeAt(ph, p.figure), resolvedRole: "body" as const } : ph)) };
+  return { ...layout, placeholders: layout.placeholders.map((ph) => (ph === first ? { ...spaced(placeAt(ph, p.text)), resolvedRole: "body" as const } : ph === second ? { ...placeAt(ph, p.figure), resolvedRole: "body" as const } : ph)) };
 }
 
 /** 選ばれた 2 列のレイアウトが、置き直せない（列ごとに飾りがある）うえに図が読めない大きさになるとき、代わりに使う
