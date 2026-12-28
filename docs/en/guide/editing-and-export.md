@@ -95,6 +95,17 @@ Exports as `.pptx`. The key point is that **diagrams and tables are exported as 
 - Images (data URIs) are decoded and embedded as media.
 - [Speaker notes](/en/guide/markdown-authoring#speaker-notes-note) written with `<!-- note -->` land in PowerPoint's **native notes pane**. Slides without notes get no notes part at all, so a deck without notes exports exactly as before.
 
+#### Exporting charts as PowerPoint charts
+
+When the deck has a chart (`pie`, `xychart`, `scatter`, `radar`), a "Charts" choice appears under "📊 PPTX" in **📁 File**.
+
+| Choice | Output |
+|---|---|
+| **Shapes** (default) | Shapes that look the same as the preview. The numbers cannot be changed |
+| **Editable charts** | PowerPoint charts. Right-click and choose "Edit Data" to change the numbers. They look slightly different from the preview |
+
+What cannot become a PowerPoint chart is listed on the [Diagrams](/en/guide/diagrams) page.
+
 ### PDF
 
 **📁 File → 📕 PDF** saves a `.pdf`. **One slide is one page**, and it looks the same as the preview. The text is not an image, so it can be selected, searched and copied. [Speaker notes](/en/guide/markdown-authoring#speaker-notes-note) are not included.
@@ -145,7 +156,7 @@ In addition, only embedded images that are **data URIs (`data:image/...;base64,.
 ## Related Pages
 
 - [Writing in Markdown](/en/guide/markdown-authoring) — the syntax of the content layer
-- [Diagrams](/en/guide/diagrams) — the 12 native diagram types and Mermaid
+- [Diagrams](/en/guide/diagrams) — the 13 native diagram types and Mermaid
 - [Templates](/en/guide/templates) — the source of the look
 - [AI Setup](/en/guide/ai-setup) — AI assistance for both the content and design layers
 - [MCP](/en/guide/mcp) — integration from an upstream AI agent

@@ -28,7 +28,7 @@ Plenty of tools let you "write slides in Markdown." What makes SlideCraft differ
 - 🧠 **A deterministic engine handles placement** — Layouts are chosen automatically from the template's roles (**works with any master**), body text is fit within its capacity, overflow is split automatically without shrinking body text, and color contrast is guaranteed.
 - ⚡ **Minimal computation, guaranteed quality** — Because a deterministic engine handles formatting, placement, and validation, all the AI has to do is write Markdown. **A small local model is enough, and token use stays minimal.** AI output is checked by an adoption gate before it's applied (*harness over model*).
 - 👁 **Preview = output** — Preview, PPTX, and HTML share the **same rendering engine**. No more "the preview didn't match the real thing."
-- 📊 **12 native diagram types + Mermaid** — Flowcharts, Gantt charts, KPIs, radar charts, and more — from a few lines of YAML, as editable shapes.
+- 📊 **13 native diagram types + Mermaid** — Flowcharts, Gantt charts, KPIs, radar charts, and more — from a few lines of YAML, as editable shapes.
 - 🎨 **Six built-in templates by purpose** — Tech report, handout, magazine, sales pitch, executive and marketing. Start even without a template of your own.
 - 📝 **Refine it in a form** — Tables as a grid; KPIs, steps, cards and comparisons item by item. No Markdown needed.
 - 🤖 **Work with the AI app you already use** — Connect Claude, GitHub Copilot, Cursor and others with one confirmation (over [MCP](https://zyuuryuu.github.io/slidecraft/en/guide/mcp.html)). Check what the AI changed and undo it one change at a time.

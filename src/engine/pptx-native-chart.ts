@@ -13,13 +13,20 @@
  */
 
 import type { DiagramSpec } from "./schema";
+import type { DeckIR } from "./slide-schema";
+import { slideFigures } from "./slide-figures";
+import { parseDiagramYaml } from "./diagram-node-shrink";
+import { mermaidToDiagramSpec } from "./mermaid-to-diagram";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { estTextWidth, fitTransform, type Box } from "./draw-target";
-import { PIE_COLORS, computePieLayout, pieLabelInk } from "./diagram-pie";
+import { HOLE, PIE_COLORS, computePieLayout, isDoughnut, isSliceDim, pieLabelInk } from "./diagram-pie";
 import { computeXychartLayout } from "./diagram-xychart";
 import { SERIES_COLORS as RADAR_COLORS, RINGS as RADAR_RINGS, computeRadarLayout } from "./diagram-radar";
 import { LEGEND_PT, baseOptions, hex, type NativeChart } from "./pptx-native-chart-base";
 import { xyChart } from "./pptx-native-xychart";
+import { scatterChart } from "./pptx-native-scatter";
+import { computeScatterLayout } from "./diagram-scatter";
+import { dimColor } from "./series-colors";
 
 export type { NativeChart } from "./pptx-native-chart-base";
 
@@ -36,9 +43,11 @@ function pieChart(spec: DiagramSpec, theme: ThemeConfig, region?: Box): NativeCh
   const slices = spec.nodes.filter((n) => (n.value ?? 0) > 0);
   if (slices.length === 0) return null;
   const palette = theme.figure?.series ?? PIE_COLORS;
-  const colors = slices.map((_, i) => palette[i % palette.length]);
+  const colors = slices.map((n, i) => (isSliceDim(spec, n.label) ? dimColor(palette[i % palette.length], theme) : palette[i % palette.length]));
+  const ring = isDoughnut(spec);
   return {
-    type: "pie",
+    type: ring ? "doughnut" : "pie",
+    ...(ring ? centred(spec, theme, region) : {}),
     data: [{ name: spec.title ?? "", labels: slices.map((n) => n.label), values: slices.map((n) => n.value!) }],
     pointLabelColors: colors.map((c) => hex(pieLabelInk(c, theme))),
     options: {
@@ -54,8 +63,33 @@ function pieChart(spec: DiagramSpec, theme: ThemeConfig, region?: Box): NativeCh
       dataLabelFontSize: 10,
       dataLabelFontBold: true,
       dataLabelFontFace: theme.fonts.body,
-      dataLabelPosition: "ctr",
+      ...(ring ? { holeSize: Math.round(HOLE * 100), ...ringPlace(spec, region) } : { dataLabelPosition: "ctr" as const }), // a ring has no label positions
       firstSliceAng: 0, // 12 時から時計回り（painter と同じ）
+    },
+  };
+}
+
+/** #1062: the circle's box in shares of the chart's frame: fixed only when there is a text to keep in its centre. */
+function ringBox(spec: DiagramSpec, region?: Box): Box | null {
+  if (!spec.pie?.center) return null;
+  const { cx, cy, r } = computePieLayout(spec, EMBED_TOP, region);
+  const f = frameBounds(spec, region)!;
+  const [w, h] = [f.maxX - f.minX, f.maxY - f.minY];
+  return { x: (cx - r - f.minX) / w, y: (cy - r - f.minY) / h, w: (2 * r) / w, h: (2 * r) / h };
+}
+const ringPlace = (spec: DiagramSpec, region?: Box) => {
+  const layout = ringBox(spec, region);
+  return layout ? { layout } : {};
+};
+function centred(spec: DiagramSpec, theme: ThemeConfig, region?: Box): Pick<NativeChart, "overlay"> {
+  const box = ringBox(spec, region);
+  const lines = computePieLayout(spec, EMBED_TOP, region).hole?.lines ?? [];
+  if (!box || lines.length === 0) return {};
+  const inset = (1 - HOLE) / 2;
+  return {
+    overlay: {
+      box: { x: box.x + box.w * inset, y: box.y + box.h * inset, w: box.w * HOLE, h: box.h * HOLE },
+      lines, color: hex(bareTextColor(theme)), fonts: [theme.fonts.heading, theme.fonts.body],
     },
   };
 }
@@ -99,6 +133,7 @@ function radarChart(spec: DiagramSpec, theme: ThemeConfig): NativeChart | null {
 export function chartSpecToNativeChart(spec: DiagramSpec, theme: ThemeConfig, region?: Box): NativeChart | null {
   if (spec.type === "pie") return pieChart(spec, theme, region);
   if (spec.type === "xychart") return xyChart(spec, theme);
+  if (spec.type === "scatter") return scatterChart(spec, theme, region);
   if (spec.type === "radar") return radarChart(spec, theme);
   return null;
 }
@@ -108,30 +143,49 @@ export function chartSpecToNativeChart(spec: DiagramSpec, theme: ThemeConfig, re
 const PIE_LEGEND_INSET = 0.46;
 const PIE_FRAME_MARGIN = 0.3;
 
+const NATIVE_TYPES: ReadonlySet<string> = new Set(["pie", "xychart", "scatter", "radar"]);
+
+/** Whether the deck has a figure of a type that chartSpecToNativeChart can turn into a native chart. */
+export function deckHasCharts(deck: DeckIR): boolean {
+  return deck.slides.some((slide) => slideFigures(slide).some((f) => {
+    const spec = f.kind === "diagram" ? parseDiagramYaml(f.yaml) : f.kind === "mermaid" ? mermaidToDiagramSpec(f.mermaid) : null;
+    return !!spec && NATIVE_TYPES.has(spec.type);
+  }));
+}
+
 /** 埋め込み図（omitTitle＝painter の contentTop 0.8）の配置矩形（inch）: layout の bbox を、region があれば
  *  painter と同じ fitTransform で region に収めたもの。図形版の図が占める矩形と同じ。対象外は null。
  *  pie だけは右端を「凡例の右端の見積もり」で切る（#566）: 図形版の bbox は凡例の文字のため SLIDE_W - 0.4 まで
  *  取るが、ネイティブ chart は枠いっぱいに広がり凡例を枠の右端に置くので、そのままでは円と凡例が離れる。
  *  縮尺・左上は図形版と同じ（円は図形版の円の位置に描かれる）。 */
-export function nativeChartRect(spec: DiagramSpec, region?: Box): Box | null {
+export function nativeChartRect(spec: DiagramSpec, region?: Box): (Box & { scale: number }) | null {
+  const b = frameBounds(spec, region);
+  if (!b) return null;
+  const t = region ? fitTransform(b.full, region) : { scale: 1, offsetX: 0, offsetY: 0 };
+  return {
+    x: b.minX * t.scale + t.offsetX,
+    y: b.minY * t.scale + t.offsetY,
+    w: (b.maxX - b.minX) * t.scale,
+    h: (b.maxY - b.minY) * t.scale,
+    scale: t.scale,
+  };
+}
+
+/** The frame before the fit: the layout's bounds (`full`), for a pie cut at the legend's right end. */
+function frameBounds(spec: DiagramSpec, region?: Box) {
   const contentTop = EMBED_TOP;
   const pie = spec.type === "pie" ? computePieLayout(spec, contentTop, region) : null;
   const bbox =
     pie ? pie.bbox
     : spec.type === "xychart" ? computeXychartLayout(spec, contentTop, region).bbox
+    : spec.type === "scatter" ? computeScatterLayout(spec, contentTop, region).bbox
     : spec.type === "radar" ? computeRadarLayout(spec, contentTop, region).bbox
     : null;
   if (!bbox) return null;
-  const t = region ? fitTransform(bbox, region) : { scale: 1, offsetX: 0, offsetY: 0 };
   const beside = pie && !pie.legendBelow ? pie : null; // #957: a legend under the pie uses the whole bbox
   const minX = beside ? beside.cx - beside.r - 0.1 : bbox.minX;
   const maxX = beside ? Math.min(bbox.maxX, pieLegendRight(beside) + PIE_FRAME_MARGIN) : bbox.maxX;
-  return {
-    x: minX * t.scale + t.offsetX,
-    y: bbox.minY * t.scale + t.offsetY,
-    w: (maxX - minX) * t.scale,
-    h: (bbox.maxY - bbox.minY) * t.scale,
-  };
+  return { minX, maxX, minY: bbox.minY, maxY: bbox.maxY, full: bbox };
 }
 
 function pieLegendRight(lay: ReturnType<typeof computePieLayout>): number {

@@ -281,10 +281,10 @@ MCP 接続で渡るのは**ツール**（エンジンの操作）です。加え
 | ツール | 役割 |
 |---|---|
 | `get_authoring_guide()` | **著作の入口**。このテンプレのレイアウト名に解決した Markdown 書式、区切りコメント（`<!-- col/kpi/step -->`）、表/コード、本文 budget、図ガイドへのポインタ |
-| `get_diagram_types()` | 図の種類メニュー（authorable な **12 種**） |
+| `get_diagram_types()` | 図の種類メニュー（authorable な **13 種**） |
 | `get_diagram_guide(type)` | 選んだ図タイプの構文＋JSON 例 |
 
-図の書き分けは視覚エディタと同じです。ネイティブ **12 種**は ` ```diagram `（DiagramSpec）に、
+図の書き分けは視覚エディタと同じです。ネイティブ **13 種**は ` ```diagram `（DiagramSpec）に、
 `class` / `state` / `ER` / `mindmap` は ` ```mermaid ` に書きます。詳しくは [図](/guide/diagrams) を参照してください。
 
 ### スライドの内容を読む／編集する
@@ -371,7 +371,7 @@ MCP プロンプトに対応した AI アプリでは、メニューやスラッ
 | `export_png(onUnsupportedMermaid?)` | 全スライドを 1 枚ずつ PNG（1920×1080）にし、連番の ZIP 1 つにして `{dataBase64, slides, width, height, skipped}` を返す（ローカルの Chrome/Edge が必要。枚数が多いときは `--root` を付けてファイルに書き出す） |
 
 ::: tip 変換不能な Mermaid の扱い
-12 種のネイティブ図と表は編集可能な PPTX シェイプとして出ます。変換可能な Mermaid も自動でネイティブ図になります。
+13 種のネイティブ図と表は編集可能な PPTX シェイプとして出ます。変換可能な Mermaid も自動でネイティブ図になります。
 一方 **`gitGraph` / `sankey` / `C4` などは headless で描けない**ため、`export_pptx` は既定で reject します
 （無言で消しません）。`onUnsupportedMermaid: "skip"` を渡すと当該スライドを省略し `skipped` で報告します。
 事前チェックは `validate_deck` の `exportReadiness` で可能です。
@@ -435,7 +435,7 @@ MCP プロンプトに対応した AI アプリでは、メニューやスラッ
 
 ## 関連ページ
 
-- [図（ダイアグラム）](/guide/diagrams) — `diagram` フェンスの 12 種と `mermaid` の書き方
+- [図（ダイアグラム）](/guide/diagrams) — `diagram` フェンスの 13 種と `mermaid` の書き方
 - [Markdown 記法](/guide/markdown-authoring) — エージェントが書く Markdown の文法
 - [テンプレート](/guide/templates) — `.pptx` の取り込みと新規作成
 - [AI設定](/guide/ai-setup) — 内蔵オフライン AI とローカルモデル限定モード

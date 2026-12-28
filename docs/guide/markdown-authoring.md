@@ -625,7 +625,7 @@ server:
 図に使わないフェンス（`yaml` / `python` / `bash` / `log` / 言語指定なし、など）は、内容が等幅フォントのコードブロックとしてそのままスライドに載ります。言語名は表示上のヒントとして保持されます。
 
 ::: warning 図に変換できない Mermaid
-Mermaid の `gitGraph` / `sankey` / `C4` などは、ネイティブ図に変換できず **PPTX にも出力できません**。既定では出力時に拒否され、無言で消えることはありません。対応する図（[図](/guide/diagrams) の 12 種、または変換可能な Mermaid）に置き換えてください。詳しくは [FAQ](/guide/faq) を参照してください。
+Mermaid の `gitGraph` / `sankey` / `C4` などは、ネイティブ図に変換できず **PPTX にも出力できません**。既定では出力時に拒否され、無言で消えることはありません。対応する図（[図](/guide/diagrams) の 13 種、または変換可能な Mermaid）に置き換えてください。詳しくは [FAQ](/guide/faq) を参照してください。
 :::
 
 ---
@@ -679,7 +679,7 @@ Mermaid の `gitGraph` / `sankey` / `C4` などは、ネイティブ図に変換
 
 ## 関連ページ
 
-- [図](/guide/diagrams) — `diagram` / `mermaid` フェンスで描けるネイティブ 12 種＋ Mermaid 経由 4 種
+- [図](/guide/diagrams) — `diagram` / `mermaid` フェンスで描けるネイティブ 13 種＋ Mermaid 経由 4 種
 - [テンプレート](/guide/templates) — 見た目（配色・フォント・レイアウト）の源
 - [AI設定](/guide/ai-setup) — 生成・編集の内蔵オフライン AI
 - [MCP](/guide/mcp) — 上流の AI エージェントからの連携
