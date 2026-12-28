@@ -17,7 +17,7 @@ import { splitHeadingIcon } from "./group-overlay";
 import { isGroupedLayout } from "./group-layout";
 import { kpiValueIndex } from "./kpi-value-line";
 import { beforeAfterRole, takesMark } from "./md-separators";
-import { planLayoutBlock, contrastRatio, issueRule, layoutBlockBasePt, layoutColorHex, type LayoutBlockPlan } from "./layout-block-paint";
+import { planLayoutBlock, contrastRatio, issueRule, layoutBlockBasePt, layoutBlockBox, layoutColorHex, type LayoutBlockPlan } from "./layout-block-paint";
 import type { Laid } from "./layout-block-flex";
 import { encodeText, LAYOUT_LANG } from "./layout-block-parse";
 import { LUCIDE_ICONS } from "./lucide-icons";
@@ -180,7 +180,7 @@ export function drawnSlide(stored: SlideIR, layout: LayoutInfo | undefined, them
   const kind = slide.groupKind as Kind; // drawsGroups: a repeated group
   const items = itemsOf(slide).map((p) => readItem(kind, p.idx, p.paragraphs, slide.currentSteps ?? []));
   const opts = { basePt: layoutBlockBasePt(bodies[0]), checkContrast: false };
-  const box = bodies[0].style;
+  const box = layoutBlockBox(bodies[0]);
   const fullSize = (p: LayoutBlockPlan) => p.basePt >= opts.basePt; // an arrangement that needs no smaller text comes first
   const ink = kind === "kpi" ? numberInk(themeColors) : "";
   const tried = looks(kind, items.length).map((l) => ({ ...l, ink })).map((look) => ({ look, plan: planLayoutBlock(blockHtml(kind, items, look, ""), box, opts) }));

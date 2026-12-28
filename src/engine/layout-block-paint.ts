@@ -18,6 +18,7 @@ import { parseLayoutBlock, type ColorRef, type LIssue } from "./layout-block-par
 import { applyLum, toScheme, type SchemeRefs, type SchemeSpec } from "./layout-block-color";
 import { contrastRatio } from "./contrast";
 export { contrastRatio };
+import { DEFAULT_INSETS, type TextInsets } from "./text-insets";
 import { chartAccents } from "./layout-block-chart-colors";
 import { brokenWord, layoutBlock, LAYOUT_LH, type Laid } from "./layout-block-flex";
 import { checkDrawing, layoutSvg, paintDrawing } from "./layout-block-svg";
@@ -58,6 +59,15 @@ const MAX_BASE_PT = 20;
  *  the box. One value per box, never per content. Preview, export and diagnostics all read it (R8). */
 export function layoutBlockBasePt(ph: { style: { fontSize: number }; slideSize?: { h: number } }): number {
   return Math.min(ph.style.fontSize, (MAX_BASE_PT * (ph.slideSize?.h ?? SLIDE_IN.h)) / SLIDE_IN.h);
+}
+
+/** #1224: where a ```layout block is drawn in this placeholder: from where its text would start to where it would end.
+ *  A company template keeps space at the left and right (0.1in unless it says otherwise), and a block over the whole box
+ *  would stand left of the title's text. The height stays whole. Preview, export, diagnostics and the drawn groups all
+ *  read it (R8). */
+export function layoutBlockBox({ style }: { style: Box & { insets?: Readonly<TextInsets> } }): Box {
+  const { l, r } = style.insets ?? DEFAULT_INSETS;
+  return { x: style.x + l, y: style.y, w: style.w - l - r, h: style.h };
 }
 
 /** `basePt` = the body text it was laid out with: smaller than asked when the block was tightened to fit. */

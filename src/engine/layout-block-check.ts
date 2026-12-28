@@ -8,7 +8,7 @@ import type { FigureRegion } from "./visual-placement";
 import { diagramFontsFor } from "./diagram-fonts";
 import { isLayoutBlock } from "./layout-block-parse";
 import { layoutBlockFigures } from "./layout-block-figures";
-import { issueRule, layoutBlockBasePt, planLayoutBlock } from "./layout-block-paint";
+import { issueRule, layoutBlockBasePt, layoutBlockBox, planLayoutBlock } from "./layout-block-paint";
 
 export interface LayoutBlockIssue { id: ReturnType<typeof issueRule>; message: string }
 
@@ -19,10 +19,10 @@ export function layoutBlockIssues(regions: readonly FigureRegion[], layout: Layo
   return regions.flatMap((r) => {
     if (r.figure.kind !== "code" || !isLayoutBlock(r.figure) || !r.ph) return [];
     const opts = { basePt: layoutBlockBasePt(r.ph), themeColors, pageBg: layout.background ?? themeColors?.bg1, checkContrast: !!themeColors, fonts: themeFonts && diagramFontsFor(themeFonts) };
-    const own = planLayoutBlock(r.figure.content, r.ph.style, opts).issues.map((it) => ({
+    const own = planLayoutBlock(r.figure.content, layoutBlockBox(r.ph), opts).issues.map((it) => ({
       id: issueRule(it), message: `${what}: ${it.message}${besideFigure && it.code === "word-break" ? `。${BESIDE}` : ""}`,
     }));
-    const small = layoutBlockFigures(r.figure.content, r.ph.style, opts).issues.map((m) => ({ id: "layout-block-fit" as const, message: `${what}: ${m}` }));
+    const small = layoutBlockFigures(r.figure.content, layoutBlockBox(r.ph), opts).issues.map((m) => ({ id: "layout-block-fit" as const, message: `${what}: ${m}` }));
     return [...own, ...small];
   });
 }

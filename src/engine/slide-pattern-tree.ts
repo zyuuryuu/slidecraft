@@ -32,8 +32,9 @@ const box = ({ label, change, before, now, key }: TreeNode, largest: number): st
   // Not rounded to whole px: +1 and −5 would look alike.
   const bar = (value: number, fill: string) => `<div style="width:12px; height:${Number(((value / largest) * BAR).toFixed(2))}px; background:${fill}"></div>`;
   const down = now < before;
+  // More space above than below: PowerPoint draws the text high in its line. The arrow's typeface takes more room below.
   const look = key ? `border:3px solid var(--accent1); background:${TINT}` : down ? `border:2px solid ${BEFORE}; background:var(--bg1)` : `background:${TINT}`;
-  return `<div style="flex:1; ${look}; border-radius:8px; padding:3px 12px; display:flex; gap:8px; align-items:center">`
+  return `<div style="flex:1; ${look}; border-radius:8px; padding:${down ? "5px 12px 1px" : "6px 12px 0px"}; display:flex; gap:8px; align-items:center">`
     + `<div style="flex:1"><p>${label}</p><h3>${change}${down ? " ↓" : ""}</h3></div>`
     + `<div style="height:${BAR}px; display:flex; gap:4px; align-items:end">${bar(before, BEFORE)}${bar(now, NOW)}</div></div>`;
 };
