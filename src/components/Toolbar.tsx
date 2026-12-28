@@ -218,9 +218,8 @@ export function FileMenuPanel({
           </BarMenuItem>
         )}
         {onSaveProjectAs && (
-          <BarMenuItem onClick={() => onSaveProjectAs()} disabled={!hasSpec} className="justify-between">
+          <BarMenuItem onClick={() => onSaveProjectAs()} disabled={!hasSpec}>
             <span>{t("menu.opensDialog", { title: t("toolbar.saveProjectAs") })}</span>
-            <span className="text-faint text-xs">.scft</span>
           </BarMenuItem>
         )}
       </BarMenuSection>
