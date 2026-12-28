@@ -22,12 +22,12 @@ import { isGroupedSlide } from "./slide-markers";
 import { withBadgeFill } from "./step-badge";
 import { isEmptyOverlay, paintGroupOverlay, withLeftInset, withNoWrap } from "./group-overlay";
 import { beforeAfterOverlay, beforeAfterShapesXml } from "./before-after";
-import { paragraphsToOoxml, type LinkResolver } from "./md-to-ooxml";
+import { paragraphsToOoxml, type LinkResolver, type RunFontXml } from "./md-to-ooxml";
 import { baseLineFactor, type LevelSpacing } from "./list-indent";
 import { createLinkRegistry } from "./hyperlink-rels";
 import { drawnText } from "./drawn-text";
 import { withRealBold } from "./real-bold";
-import { boldRunFonts } from "./cjk-class";
+import { runFonts } from "./cjk-class";
 import { slidePanelXml } from "./panel-fit";
 import { paintToShapeXml, renumberShapeIds } from "./pptx-writer";
 import type { ChartsMode } from "./pptx-native-chart";
@@ -75,9 +75,9 @@ function replaceTextInShape(
   link?: LinkResolver,
   szPt?: number, // #437: pre-computed title size (title-fit) baked into the runs; absent → inherit
   levels?: readonly LevelSpacing[], // #954: indents the template leaves out are written per paragraph
-  boldFontXml?: string, // real-bold: typefaces of bold runs
+  fontXml?: RunFontXml, // real-bold: typefaces of bold runs and minus signs
 ): string {
-  const newParagraphs = paragraphsToOoxml(content.paragraphs, link, szPt, levels, boldFontXml);
+  const newParagraphs = paragraphsToOoxml(content.paragraphs, link, szPt, levels, fontXml);
 
   const txStart = shapeXml.indexOf("<p:txBody>");
   const txEnd = shapeXml.indexOf("</p:txBody>");
@@ -197,7 +197,8 @@ async function buildSlideXml(
 
     // #437 (R7): an over-long title is shrunk to its box here — the SAME fitTitle preview and review read.
     const drawn = drawnText(slide, content, ph);
-    let shapeXml = replaceTextInShape(ph.shapeXml, { ...content, paragraphs: drawn.paragraphs }, links.rIdFor, drawn.titlePt, ph.style.levelSpacing, boldRunFonts(ph.style, fonts && { minorLatin: fonts.body, minorEa: fonts.bodyEa, majorLatin: fonts.heading, majorEa: fonts.headingEa })?.xml);
+    const face = runFonts(ph, fonts && { minorLatin: fonts.body, minorEa: fonts.bodyEa, majorLatin: fonts.heading, majorEa: fonts.headingEa });
+    let shapeXml = replaceTextInShape(ph.shapeXml, { ...content, paragraphs: drawn.paragraphs }, links.rIdFor, drawn.titlePt, ph.style.levelSpacing, { bold: face.bold?.xml, sign: face.sign?.xml });
     const inset = overlay?.insets.get(ph.idx);
     if (inset !== undefined) shapeXml = withLeftInset(shapeXml, inset); // room for the #400 icon
     if (overlay?.oneLine.has(ph.idx)) shapeXml = withNoWrap(shapeXml, ph.style.align);

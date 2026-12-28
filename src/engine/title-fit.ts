@@ -30,7 +30,9 @@ import { DEFAULT_INSETS, type TextInsets } from "./text-insets";
 export const TITLE_MIN_SCALE = 0.7;
 
 export const INSET_IN = 0.1; // placeholderFitBox's pad (template-catalog)
-export const LINE_HEIGHT = 1.2; // placeholderFitBox's line height (template-catalog)
+/** Line height (em) at 100% spacing. PowerPoint 2021 draws every font at 1.2em (measured on Japanese and Latin fonts);
+ *  the fit estimates, placeholderFitBox (template-catalog) and the preview all use it. */
+export const LINE_HEIGHT = 1.2;
 const STEP_PT = 1;
 
 export interface TitleFit {
@@ -60,7 +62,8 @@ const textOf = (p: Paragraph) => p.segments.map((s) => s.text).join("");
  *  kpi-overflow (#643: a KPI value must stay on one line) so there is ONE width estimate (R8). */
 export function measureLines(paragraphs: readonly Paragraph[], style: { w: number; h: number }, pt: number): { lines: number; maxLines: number } {
   const maxW = (style.w - 2 * INSET_IN) * 72; // pt, same unit as estTextWidth(…, pt)
-  const lines = paragraphs.reduce((n, p) => n + (textOf(p) ? wrapToWidth(textOf(p), maxW, pt).length : 1), 0);
+  const linesOf = (t: string) => (t ? wrapToWidth(t, maxW, pt).length : 1);
+  const lines = paragraphs.reduce((n, p) => n + textOf(p).split("\n").reduce((k, t) => k + linesOf(t), 0), 0); // "\n" = a line break inside the paragraph
   // A title box shorter than one line still shows one line (title bands are often < 1.2em tall).
   const maxLines = Math.max(1, Math.floor(Math.max(style.h - 2 * INSET_IN, 0) / ((pt / 72) * LINE_HEIGHT)));
   return { lines, maxLines };

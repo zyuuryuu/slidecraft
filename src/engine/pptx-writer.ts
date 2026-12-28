@@ -322,11 +322,16 @@ export async function paintToShapeXml(paint: (target: DrawTarget) => void): Prom
   return (await paintToShapeXmlWithImages(paint)).xml;
 }
 
+/** One `<a:pPr>` per paragraph, before its first run. PptxGenJS repeats it in front of every run of the same paragraph;
+ *  the schema (CT_TextParagraph) allows one, at the start, so PowerPoint may offer to repair the file. */
+const singleParagraphProps = (xml: string): string =>
+  xml.replace(/(<\/a:r>(?:<a:br\/>)?)<a:pPr\b[^>]*?(?:\/>|>[\s\S]*?<\/a:pPr>)(?=<a:r>)/g, "$1");
+
 /** paintToShapeXml + the pictures drawn (#856), in SlideCraftImage-N order, for the caller to embed. */
 export async function paintToShapeXmlWithImages(paint: (target: DrawTarget) => void): Promise<{ xml: string; images: PptxDrawTarget["images"] }> {
   const { buffer, groups, images } = await paintToBufferWithGroups(paint);
   const slideXml = await (await JSZip.loadAsync(buffer)).file("ppt/slides/slide1.xml")?.async("string");
-  return { xml: slideXml ? markJapaneseRuns(nestShapeXml(withoutCharset(slideXml), groups)) : "", images };
+  return { xml: slideXml ? markJapaneseRuns(nestShapeXml(singleParagraphProps(withoutCharset(slideXml)), groups)) : "", images };
 }
 
 /** Give every <p:cNvPr> in `xml` a fresh id from `start` up, in document order — one pass, so an id

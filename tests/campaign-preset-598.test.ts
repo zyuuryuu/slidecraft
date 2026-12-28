@@ -128,7 +128,7 @@ describe("(a) CAMPAIGN_PRESET — プリセット表", () => {
 
   it("書体: 見出しは明朝／セリフ・本文はゴシック／サンセリフ・余白: 左右 1.2in 以上・ヘッダ帯なし", () => {
     expect(CAMPAIGN_PRESET.fonts.majorEa).toMatch(/Mincho|明朝/);
-    expect(CAMPAIGN_PRESET.fonts.major).toMatch(/Georgia|Serif|Mincho|明朝/);
+    expect(CAMPAIGN_PRESET.fonts.major).toMatch(/Cambria|Serif|Mincho|明朝/);
     expect(CAMPAIGN_PRESET.fonts.minorEa).toMatch(/Gothic|ゴシック/);
     expect(CAMPAIGN_PRESET.density.marginIn).toBeGreaterThanOrEqual(1.2);
     expect(CAMPAIGN_PRESET.flatContent).toBe(true);

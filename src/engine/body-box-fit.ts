@@ -21,7 +21,7 @@ import { planFieldRescue, applyFieldRescue } from "./field-rescue";
 import { placeholderRole } from "./template-catalog";
 import { measureLines, slideRoleContent } from "./title-fit";
 import { drawnText } from "./drawn-text";
-import { textBoxStyle } from "./text-box-style";
+import { DEFAULT_INSETS } from "./text-insets";
 
 export interface TextBoxOverflow {
   placeholder: PlaceholderInfo; // the layout box the text is drawn in
@@ -41,13 +41,19 @@ const TOLERANCE = 0.35;
 const SLIGHT = 1;
 
 /** Lines the breaks of drawn-text add to the estimate: it may break a line earlier than the box's width would. */
-function brokenLines(paragraphs: readonly Paragraph[], style: FitStyle): number {
-  return paragraphs.reduce((n, p) => {
-    const text = p.segments.map((s) => s.text).join("");
-    if (!text.includes("\n")) return n;
-    const whole = measureLines([{ ...p, segments: [{ text: text.replace(/\n/g, "") }] }], { w: paragraphWidthIn(p, style), h: 0 }, paragraphSizePt(p, style)).lines;
-    return n + Math.max(0, text.split("\n").length - whole);
+function brokenLines(written: readonly Paragraph[], drawn: readonly Paragraph[], style: FitStyle): number {
+  return written.reduce((n, p, i) => {
+    if (drawn[i] === p) return n;
+    const lines = drawn[i].segments.map((s) => s.text).join("").split("\n").length;
+    return n + Math.max(0, lines - measureLines([p], { w: paragraphWidthIn(p, style), h: 0 }, paragraphSizePt(p, style)).lines);
   }, 0);
+}
+
+/** The box at the full width its text has. The estimates keep 0.1in free on each side even where the template keeps less,
+ *  a margin that is right for choosing sizes; a warning made from it names text that PowerPoint shows inside its box. */
+function atFullWidth(style: PlaceholderInfo["style"]): PlaceholderInfo["style"] {
+  const { l, r } = style.insets ?? DEFAULT_INSETS;
+  return { ...style, w: style.w + Math.max(0, DEFAULT_INSETS.l + DEFAULT_INSETS.r - l - r) };
 }
 
 /**
@@ -71,9 +77,9 @@ export function textBoxOverflows(slide: SlideIR, layout: LayoutInfo, plan: Bindi
     const content = drawn.get(ph.idx);
     if (!content || content === title || occupied.has(ph.idx) || isBlankParagraphs(content.paragraphs) || ph.style.fontSize <= 0) continue;
     if (slots.has(ph.idx) && !slots.get(ph.idx)) continue;
-    const style = textBoxStyle(ph.style);
+    const style = atFullWidth(ph.style);
     const fit = bodyTextFit(content.paragraphs, style);
-    const lines = fit.lines + brokenLines(drawnText(slide, content, ph).paragraphs, style);
+    const lines = fit.lines + brokenLines(content.paragraphs, drawnText(slide, content, ph).paragraphs, style);
     const maxLines = Math.max(fit.maxLines, 1);
     const over = lines - maxLines;
     if (!(over > TOLERANCE)) continue;

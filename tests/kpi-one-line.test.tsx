@@ -39,8 +39,9 @@ async function draw(file: string, md: string) {
 
 describe("KPI の値を 1 行に保つ", () => {
   it.each(BUNDLED)("%s: 余裕の無い値だけ、書き出しもプレビューも折り返さない", async (file) => {
-    const { noWrap, html, issues } = await draw(file, kpi("420時間"));
-    expect(noWrap).toEqual(["420時間"]);
+    const value = file.includes("公文書") ? "1,420時間" : "420時間"; // 配布資料の数値は小さく、420時間には余裕がある
+    const { noWrap, html, issues } = await draw(file, kpi(value));
+    expect(noWrap).toEqual([value]);
     expect(html.match(/white-space:nowrap/g) ?? []).toHaveLength(1);
     expect(issues).toEqual([]);
   });
