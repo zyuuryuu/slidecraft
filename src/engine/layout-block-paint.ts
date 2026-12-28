@@ -15,7 +15,10 @@
 import type { DrawTarget, TextRun } from "./draw-target";
 import { MAJOR_FONT_REF, MINOR_FONT_REF, type DiagramFonts } from "./diagram-fonts";
 import { parseLayoutBlock, type ColorRef, type LIssue } from "./layout-block-parse";
-import { applyLum, toScheme, type SchemeRefs } from "./layout-block-color";
+import { applyLum, toScheme, type SchemeRefs, type SchemeSpec } from "./layout-block-color";
+import { contrastRatio } from "./contrast";
+export { contrastRatio };
+import { chartAccents } from "./layout-block-chart-colors";
 import { brokenWord, layoutBlock, LAYOUT_LH, type Laid } from "./layout-block-flex";
 import { checkDrawing, layoutSvg, paintDrawing } from "./layout-block-svg";
 import { LUCIDE_ICONS } from "./lucide-icons";
@@ -57,7 +60,8 @@ export function layoutBlockBasePt(ph: { style: { fontSize: number }; slideSize?:
   return Math.min(ph.style.fontSize, (MAX_BASE_PT * (ph.slideSize?.h ?? SLIDE_IN.h)) / SLIDE_IN.h);
 }
 
-export interface LayoutBlockPlan { laid: Laid; issues: LIssue[]; colors: Record<string, string> }
+/** `charted`: the accents drawn in another colour than the theme's, that of the block's charts (chartAccents). */
+export interface LayoutBlockPlan { laid: Laid; issues: LIssue[]; colors: Record<string, string>; charted: Record<string, string> }
 
 const hex = (h: string) => h.replace(/^#/, "").toUpperCase();
 
@@ -91,24 +95,11 @@ export const contentFillOf = (l: Laid, colors: Record<string, string>): string |
   l.node.t === "box" && l.node.style.bg ? `#${resolveColor(l.node.style.bg, colors, [], WHITE)}` : undefined;
 
 /** The colour a draw call gets: the rendered hex, or — exporting — the theme reference's placeholder. */
-function paintColor(c: ColorRef | undefined, colors: Record<string, string>, fallback: ColorRef, refs?: SchemeRefs): string {
+function paintColor(c: ColorRef | undefined, colors: Record<string, string>, fallback: ColorRef, refs?: Pick<SchemeRefs, "token">): string {
   const ref = c ?? fallback;
   if (!refs || ref.token === "white" || ref.token === "black") return resolveColor(ref, colors, [], fallback);
   const spec = toScheme(ref, colors)!;
   return colors[spec.val] ? refs.token(spec) : paintColor(fallback, colors, fallback === TX1 ? WHITE : TX1, refs);
-}
-
-/** WCAG 2.x contrast ratio of two hex colours. */
-export function contrastRatio(a: string, b: string): number {
-  const lum = (h: string) => {
-    const [r, g, bl] = [0, 2, 4].map((i) => {
-      const v = parseInt(h.slice(i, i + 2), 16) / 255;
-      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
-  };
-  const [x, y] = [lum(hex(a)), lum(hex(b))].sort((p, q) => q - p);
-  return (x + 0.05) / (y + 0.05);
 }
 
 /** Which review rule an issue belongs to: the block does not fit / read well, or it used something
@@ -119,7 +110,9 @@ export const issueRule = (i: LIssue): "layout-block-fit" | "layout-block-unsuppo
 /** Parse + lay out + check. What both the painter and the diagnostics read. */
 export function planLayoutBlock(src: string, box: Box, opts: LayoutBlockOpts): LayoutBlockPlan {
   const { root, issues } = parseLayoutBlock(src);
-  const colors = { ...FALLBACK_THEME, ...(opts.themeColors ?? {}) };
+  const theme = { ...FALLBACK_THEME, ...(opts.themeColors ?? {}) };
+  const charted = opts.themeColors ? chartAccents(root, theme, hex(opts.pageBg ?? theme.bg1), (c) => resolveColor(c, theme, [], WHITE)) : {};
+  const colors = { ...theme, ...charted };
   const laid = layoutBlock(root, box, { basePt: opts.basePt, issues, fonts: opts.fonts });
   // Contrast + icon checks walk the laid tree with the nearest filled ancestor as the background.
   const walk = (l: Laid, bg: string, filled: boolean) => {
@@ -151,10 +144,10 @@ export function planLayoutBlock(src: string, box: Box, opts: LayoutBlockOpts): L
   };
   walk(laid, hex(opts.pageBg ?? colors.bg1), false);
   const seen = new Set<string>();
-  return { laid, colors, issues: issues.filter((i) => (seen.has(i.message) ? false : (seen.add(i.message), true))) };
+  return { laid, colors, charted, issues: issues.filter((i) => (seen.has(i.message) ? false : (seen.add(i.message), true))) };
 }
 
-function paintLaid(dt: DrawTarget, l: Laid, colors: Record<string, string>, refs?: SchemeRefs): void {
+function paintLaid(dt: DrawTarget, l: Laid, colors: Record<string, string>, refs?: Pick<SchemeRefs, "token">): void {
   // colour problems were already reported by planLayoutBlock
   const pc = (c: ColorRef | undefined, fallback: ColorRef) => paintColor(c, colors, fallback, refs);
   const n = l.node;
@@ -202,6 +195,9 @@ function paintLaid(dt: DrawTarget, l: Laid, colors: Record<string, string>, refs
 /** Paint a ```layout source into `box`. Returns the diagnostics of the same pass. */
 export function paintLayoutBlock(dt: DrawTarget, src: string, box: Box, opts: LayoutBlockOpts): LIssue[] {
   const plan = planLayoutBlock(src, box, opts);
-  paintLaid(dt, plan.laid, plan.colors, opts.schemeRefs);
+  const refs = opts.schemeRefs;
+  // A colour taken from a chart is no theme colour, so it is written as it is.
+  const token = refs && ((spec: SchemeSpec) => (plan.charted[spec.val] ? applyLum(plan.colors[spec.val], spec.lumMod, spec.lumOff, spec.satMod) : refs.token(spec)));
+  paintLaid(dt, plan.laid, plan.colors, token && { token });
   return plan.issues;
 }

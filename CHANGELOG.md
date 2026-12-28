@@ -54,6 +54,7 @@
 ### Fixed
 
 - ガントチャートの目盛りの縦線が、棒の右の「20日」と凡例の文字に重ならないようにしました（[#1223](https://github.com/zyuuryuu/slidecraft/issues/1223)）。
+- グラフの並ぶ色が、同じ黄色の濃い薄いのように見分けにくくなるのを直しました。テンプレートが同じ色を 2 つの名前で持つときは、グラフとその周りの文の両方が、同じ別の濃さの色になります。強調しない折れ線は、背景との明暗差を 3:1 以上にしました（[#1223](https://github.com/zyuuryuu/slidecraft/issues/1223)）。
 - 強調しない線の名前と数字が薄くて読みにくいのと、円グラフの数字が 10pt まで小さくなるのを直しました（[#1223](https://github.com/zyuuryuu/slidecraft/issues/1223)）。
 - 入れ子のグループ（`parent` のあるグループや `subgraph` の中の `subgraph`）を、枠の中に枠が並ぶ形で描くようにしました。これまでは内側の枠が離れて置かれ、外側の枠が題名に重なることがありました。`subgraph` へ引いた矢印も、別の箱を作らず枠につながります（[#268](https://github.com/zyuuryuu/slidecraft/issues/268)・[#1113](https://github.com/zyuuryuu/slidecraft/issues/1113)）。
 - 流れ図で、工程を飛び越す線が途中の箱を横切ったり、短い線が斜めになったりしていたのを直しました。線は直角に曲がり、関係のない箱を避けて通ります。2 つの箱を行き来する線は、間に平行に 2 本引きます。すでにある資料でも、こうした線のある図は線や箱の位置が変わります（[#1115](https://github.com/zyuuryuu/slidecraft/issues/1115)）。

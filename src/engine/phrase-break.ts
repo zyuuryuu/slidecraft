@@ -70,7 +70,7 @@ export function phrases(text: string): string[] {
 }
 
 /** 行の幅に残す余裕（開くソフトと書体で行の幅が数 % 違うため）。 */
-const SLACK = 0.96;
+export const SLACK = 0.96;
 
 /** 熟語の間（「会計／システム」）で折る損。助詞の後で折れるなら、そちらを選ぶ。 */
 const COMPOUND_COST = 0.15;
