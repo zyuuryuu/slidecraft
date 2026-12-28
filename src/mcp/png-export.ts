@@ -15,7 +15,7 @@ import { persistScopedOrBase64 } from "./fs-scope";
 import { GuardError } from "./guard-errors";
 import { renderPrintHtml, replyFromStdin, type PrintReply } from "./pdf-export";
 import { pngSize, printHtmlToPngs } from "./pdf-print";
-import { withoutUnconvertibleMermaid, requireLoaded, type Session } from "./session";
+import { missingFigures, withoutUnconvertibleMermaid, requireLoaded, type Session } from "./session";
 import { requireBrowser } from "./slide-raster";
 import { run } from "./tool-result";
 
@@ -68,7 +68,7 @@ export function registerPngTool(tool: McpServer["registerTool"], sessionOf: (ext
         const s = sessionOf(extra, a.docId);
         const { bytes, slides, width, height, skipped } = await exportPngZip(s, a.onUnsupportedMermaid);
         assertSendable(s.root, bytes.length);
-        return { ...persistScopedOrBase64(s, bytes, "zip", a.filename), slides, width, height, skipped };
+        return { ...persistScopedOrBase64(s, bytes, "zip", a.filename), slides, width, height, skipped, ...missingFigures(requireLoaded(s).deck) };
       }),
   );
 }

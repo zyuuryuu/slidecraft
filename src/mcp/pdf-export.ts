@@ -18,7 +18,7 @@ import { embeddedFontsFor } from "./font-subset-node";
 import { persistScopedOrBase64 } from "./fs-scope";
 import { GuardError, guardEnvelope } from "./guard-errors";
 import { printHtmlToPdf } from "./pdf-print";
-import { withoutUnconvertibleMermaid, requireLoaded, type Session } from "./session";
+import { missingFigures, withoutUnconvertibleMermaid, requireLoaded, type Session } from "./session";
 import { preparedDeck, renderSlideBody, requireBrowser, stageOf } from "./slide-raster";
 import { run } from "./tool-result";
 
@@ -56,7 +56,7 @@ export function registerPdfTool(tool: McpServer["registerTool"], sessionOf: (ext
       run(async () => {
         const s = sessionOf(extra, a.docId);
         const { bytes, pages, skipped } = await exportPdfBytes(s, a.onUnsupportedMermaid);
-        return { ...persistScopedOrBase64(s, bytes, "pdf", a.filename), pages, skipped };
+        return { ...persistScopedOrBase64(s, bytes, "pdf", a.filename), pages, skipped, ...missingFigures(requireLoaded(s).deck) };
       }),
   );
 }

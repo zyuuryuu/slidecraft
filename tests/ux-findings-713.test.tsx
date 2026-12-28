@@ -225,7 +225,7 @@ describe("#713-6 → #821 ファイルのボタン名（ユーザ決定）", () 
 
 describe("#713-7 原稿入力の 🎨 テンプレートのボタンの前置き・上部バーの幅", () => {
   it("前置きは省略記号付きで切れ（truncate）、860px 未満では出さない", () => {
-    const picker = renderToStaticMarkup(<MasterPicker masters={masters} activeId="builtin-gijutsu" onSelect={noop} onImport={noop} />);
+    const picker = renderToStaticMarkup(<MasterPicker masters={masters} activeId="builtin-gijutsu" name="技術報告 スタンダード水色" onSelect={noop} onImport={noop} />);
     const cls = picker.match(new RegExp(`<span class="([^"]*)">${ja.masterPicker.buttonPrefix}</span>`))?.[1] ?? "";
     expect(cls).toContain("truncate");
     expect(cls).toContain("max-[860px]:hidden");
