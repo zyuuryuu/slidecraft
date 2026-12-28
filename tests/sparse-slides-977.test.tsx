@@ -101,7 +101,7 @@ describe.each(ROOMY)("%s", (file) => {
   it("図の横の少ない本文は、図と高さがそろう。表の横は動かさない", async () => {
     const t = await loadTemplate(bytesOf(file));
     const raw = t.layouts.find((l) => l.name === TWO)!.placeholders.find((p) => p.name === "Body1.Left")!.style;
-    const md = `${list(2)}\n\n${flow(3)}`;
+    const md = `${list(2)}\n\n${flow(3, "TB")}`; // 横長の図は本文の下へ置く（#1074）
     const { style } = ph(t, md, TWO, "Body1.Left");
     const mid = style.y + 0.1 + bodyTextHeightPt(paras(list(2)), style) / 144;
     expect(mid).toBeCloseTo(raw.y + raw.h / 2, 1);
