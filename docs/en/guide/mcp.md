@@ -148,7 +148,7 @@ To make the registration apply in every folder, as the config file does, use `cl
 
 **Claude Desktop** can also be set up with the `.mcpb` file in the release Assets (macOS: `slidecraft-darwin-arm64.mcpb`, Windows: `slidecraft-win32-x64.mcpb`). Add it under **Settings → Extensions** in Claude Desktop, or drag it onto the settings screen. No JSON editing is needed, and Node is included. **Not connecting?** in the GUI also offers the download. For Cursor, or a release without the `.mcpb`, register the JSON below.
 
-Pitch, Executive and Campaign are available even without the GUI (`list_templates` → `use_template`). To use the GUI's other templates (Tech Report, Handout, Magazine, or ones you imported), start the SlideCraft GUI. **The order does not matter**: if you start the GUI after the AI app, the next tool call connects to it, with no restart. The collaboration host starts with the GUI, so there is no button to press.
+The six built-in templates are available even without the GUI (`list_templates` → `use_template`). To use templates you imported in the GUI, start the SlideCraft GUI. **The order does not matter**: if you start the GUI after the AI app, the next tool call connects to it, with no restart. The collaboration host starts with the GUI, so there is no button to press.
 
 - **You approve each AI app once, in the GUI.** A dialog says that the app is asking to connect; press **Allow** if you recognize it. Closing the dialog or pressing **Deny** refuses it. While it waits, the AI gets `authorization-pending`. The permission is remembered across restarts. Allowed apps are listed under **…** → **Allowed apps** in ✨ AI, where you can revoke them. An app you denied keeps working on its own until you restart the GUI. If the app quit before you pressed **Allow**, the dialog appears once more the next time it connects.
 - **You can work on different decks at the same time.** Open two or more sessions of the same AI app and let each make its own deck: they stay connected side by side, with no extra dialog. Each deck an AI makes opens in its own tab. If the AI does not say which deck it means, SlideCraft refuses, so the deck you are looking at is never changed by mistake. An AI sees only the decks it made and the decks you gave it ([Give an open deck to an AI](#give-an-open-deck-to-an-ai)).
@@ -421,7 +421,7 @@ on it and edits the decks the human gave it (otherwise it runs solo). **You neve
 - **Using registered templates** — Once the GUI feeds a master registry into the host with `register_templates`,
   the AI can browse the list with `list_templates` and **mint a new project** with `use_template(id, markdown?)`.
   Because it can pick a template without carrying the bytes, this is the shortest path via the host (in solo mode,
-  bring the template bytes, use `create_template`, or pick the built-in Midnight, Pitch, Executive or Campaign with the same `list_templates` → `use_template`).
+  bring the template bytes, use `create_template`, or pick Midnight or one of the GUI's six built-in templates with the same `list_templates` → `use_template`).
 
 This enables collaboration where the AI rides along on a deck the human gave it from the GUI, and the human reviews the result.
 When the GUI and AI edits conflict, it is detected via optimistic locking and the client re-fetches.

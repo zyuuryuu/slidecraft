@@ -66,6 +66,17 @@ export function measureLines(paragraphs: readonly Paragraph[], style: { w: numbe
   return { lines, maxLines };
 }
 
+/** The share of the box width past which a line that fits by estimate may still wrap in the app that opens the PPTX. */
+const TIGHT_LINE = 0.75;
+
+/** One line by measureLines' estimate, but with little width to spare: other apps widen it (LibreOffice puts a gap
+ *  between digits and kanji, a substitute font is wider), so "420時間" broke after 時. Such a line is told not to wrap. */
+export function isTightLine(paragraphs: readonly Paragraph[], style: { w: number; h: number; fontSize: number }): boolean {
+  if (paragraphs.length !== 1 || style.fontSize <= 0 || !textOf(paragraphs[0]).trim()) return false;
+  const lines = (w: number) => measureLines(paragraphs, { w, h: style.h }, style.fontSize).lines;
+  return lines(style.w) === 1 && lines((style.w - 2 * INSET_IN) * TIGHT_LINE + 2 * INSET_IN) > 1;
+}
+
 /** Height (in) of a title box that holds `lines` lines at the smallest size fitTitle shrinks to (#1014). */
 export function titleBoxHeight(basePt: number, lines: number): number {
   const floorPt = basePt - Math.floor((basePt * (1 - TITLE_MIN_SCALE)) / STEP_PT + 1e-9) * STEP_PT;

@@ -125,6 +125,11 @@ describe("3. 書き出しの名前と題名", () => {
     expect(/<title>([^<]*)/.exec(html)?.[1]).toBe("提案");
     expect(html).not.toContain("taro");
   });
+  it("まだファイルの無い資料は、1 枚目の題名を名前にする（ファイル名に使えない文字は除く）", async () => {
+    await act(async () => { c.openDoc({ deck: parseMd("# 売上/費用 計画\n\n- a\n"), templateData: template, templateName: "t", mdText: "", filePath: null }); });
+    await act(async () => { await c.handleExportHtml(); await c.handleSave(); });
+    expect(pc.asked).toEqual(["売上 費用 計画.html", "売上 費用 計画.md"]);
+  });
 });
 
 describe("4. 同じファイルをもう一度開く", () => {

@@ -144,9 +144,9 @@ describe("PPTX export — sequence diagram beside body text stays legible (#388)
     const solo = await zip.file("ppt/slides/slide2.xml")!.async("string");
     const beside = await zip.file("ppt/slides/slide3.xml")!.async("string");
 
-    // solo: this figure is taller than the body frame, so #917 fits it into the frame (900 / 1100 × 0.947)
-    expect(runSizes(solo, "ログイン画面を開く")).toEqual([852]);
-    expect(runSizes(solo, "ユーザー")).toContain(1041);
+    // solo: this figure is taller than the body frame, so #917 fits it into the frame; #1097: laid out for that frame
+    expect(runSizes(solo, "ログイン画面を開く")).toEqual([944]);
+    expect(runSizes(solo, "ユーザー")).toContain(1154);
 
     // beside text (region-fitted): was 398 (#388) — must now clear a legibility floor
     const label = runSizes(beside, "ログイン画面を開く");

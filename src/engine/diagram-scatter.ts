@@ -8,6 +8,7 @@ import type { DiagramSpec, Scatter } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { chartLayoutSize, estTextWidth, type Box, type DrawTarget } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
+import { textRoom } from "./figure-text";
 import { SERIES_COLORS, tickText } from "./diagram-xychart";
 import { dimColor } from "./series-colors";
 import { allPoints, isBubble, isPointDim, scatterRanges, xAxisName, type AxisRange } from "./scatter-data";
@@ -71,9 +72,10 @@ function placeLabels(marks: Mark[], names: readonly string[], plot: Box): void {
   });
 }
 
-/** @param fit the region the chart will be fitted into (inches): laid out in that size, so its text stays near full
+/** @param region the region the chart will be fitted into (inches): laid out in that size, so its text stays near full
  *    size. Omitted → the full-slide layout. */
-export function computeScatterLayout(spec: DiagramSpec, contentTop: number, fit?: { w: number; h: number }, colors: readonly string[] = SERIES_COLORS): ScatterLayout {
+export function computeScatterLayout(spec: DiagramSpec, contentTop: number, region?: { w: number; h: number }, colors: readonly string[] = SERIES_COLORS): ScatterLayout {
+  const fit = region && textRoom(region);
   const s = spec.scatter ?? EMPTY;
   const xlabel = xAxisName(s);
   const items = s.series.length > 1 ? s.series.length : 0;
