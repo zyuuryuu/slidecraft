@@ -73,13 +73,13 @@ function resolveColor(c: ColorRef | undefined, colors: Record<string, string>, i
   const ref = c ?? fallback;
   if (ref.token === "white") return "FFFFFF";
   if (ref.token === "black") return "000000";
-  const spec = toScheme(ref)!;
+  const spec = toScheme(ref, colors)!;
   const v = colors[spec.val];
   if (!v) {
     issues.push({ code: "color", message: `テーマに無い色です: --${ref.token}（accent1〜6・tx1/tx2・bg1/bg2 が使えます）` });
     return resolveColor(fallback, colors, issues, fallback === TX1 ? WHITE : TX1);
   }
-  return applyLum(hex(v), spec.lumMod, spec.lumOff);
+  return applyLum(hex(v), spec.lumMod, spec.lumOff, spec.satMod);
 }
 
 /** The hex a colour reference is drawn in (the slide form's swatches, #1002). */
@@ -94,7 +94,7 @@ export const contentFillOf = (l: Laid, colors: Record<string, string>): string |
 function paintColor(c: ColorRef | undefined, colors: Record<string, string>, fallback: ColorRef, refs?: SchemeRefs): string {
   const ref = c ?? fallback;
   if (!refs || ref.token === "white" || ref.token === "black") return resolveColor(ref, colors, [], fallback);
-  const spec = toScheme(ref)!;
+  const spec = toScheme(ref, colors)!;
   return colors[spec.val] ? refs.token(spec) : paintColor(fallback, colors, fallback === TX1 ? WHITE : TX1, refs);
 }
 

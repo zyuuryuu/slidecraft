@@ -154,6 +154,7 @@ function nodeEm(node: LNode & { t: "text" }, bold: boolean, fonts: DiagramFonts 
 /** #1117: a hero step (above xx-large) keeps its number on one line: it gives up size, down to xx-large, where the
  *  template's body text is larger or the column narrower than the author had in mind. */
 function fitHero(basePt: number, scale: number, oneLine: (pt: number) => boolean): number {
+  if (scale < 1) return Math.max(basePt * scale, Math.min(basePt, LAYOUT_MIN_PT)); // `small` stays readable
   const asked = basePt * scale, floor = basePt * STEP_SCALE["xx-large"];
   if (asked <= floor || oneLine(asked)) return asked;
   let pt = Math.floor(asked * 2) / 2;

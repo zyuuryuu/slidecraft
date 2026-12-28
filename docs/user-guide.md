@@ -230,7 +230,7 @@ PPTX では PowerPoint のネイティブなノートペインに入り、HTML �
 
 ```layout
 <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:24px">
-  <div style="background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:12px; padding:24px; display:flex; flex-direction:column; gap:12px">
+  <div style="background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:12px; padding:24px; display:flex; flex-direction:column; gap:12px">
     <icon name="rocket" style="color:var(--accent1); width:56px"/>
     <h3>速く作る</h3>
     <p>原稿から数分でスライドに</p>
@@ -250,7 +250,7 @@ PPTX では PowerPoint のネイティブなノートペインに入り、HTML �
 - 使える CSS：`display`（flex / grid / block）・`flex-direction`・`flex`・`grid-template-columns`・`gap`・`padding`・`align-items`・`justify-content`・`width`・`height`・`background`・`border`・`border-radius`・`color`・`font-size`（small〜xxx-large・4em・5em・6em）・`font-weight`・`text-align`・`object-fit`。長さは 1280×720 のスライドに対する px です。`width` と `height` には `100%` も書けます。
 - 大きな数字：文字の大きさは本文の倍数で、`xx-large` は 2 倍、`xxx-large` は 3 倍、`4em`・`5em`・`6em` は 4〜6 倍です。3 倍以上は 1 枚の主役になる短い数字に使います。幅が足りないときは、1 行に収まるまで 2 倍を下限に小さくなります。例：`<h1 style="font-size:4em; color:var(--accent1)">89%</h1>`。
 - 余った高さを使う：いちばん外の `div` に `flex:1` か `height:100%` を書くと、本文の枠の下端まで伸びます。`grid` の行は、余った高さを等しく分け合います。伸びたカードの中身は `justify-content:center` で上下の中央に置けます。
-- 色はテンプレのテーマ色だけです：`var(--accent1)`〜`var(--accent6)`・`var(--tx1)`・`var(--tx2)`・`var(--bg1)`・`var(--bg2)`。淡い色は `color-mix(in srgb, var(--accent1) 12%, white)`、濃い色は `… 70%, black)` で作ります。PowerPoint にはテーマ色（淡い色・濃い色は明るさの調整つき）として入るので、PowerPoint で配色を替えると一緒に変わります。`#ff0000` のような色や、テーマ色どうしを混ぜた色は使えません。
+- 色はテンプレのテーマ色だけです：`var(--accent1)`〜`var(--accent6)`・`var(--tx1)`・`var(--tx2)`・`var(--bg1)`・`var(--bg2)`。控えめな面の色は `color-mix(in srgb, var(--accent1) 12%, var(--bg1))` で作ります（明るいテンプレートでは淡い色、暗いテンプレートでは暗い色になります）。いつも明るくするなら `… 40%, white)`、濃くするなら `… 70%, black)` で作ります。PowerPoint にはテーマ色（淡い色・濃い色は明るさの調整つき）として入るので、PowerPoint で配色を替えると一緒に変わります。`#ff0000` のような色や、テーマ色どうしを混ぜた色は使えません。
 - 使えないものは無視され、診断に「layout ブロック: …」と出ます。枠や図形からのはみ出し・10pt 未満の文字・図の文字の重なり・読みにくい配色も診断に出ます。
 
 ---
