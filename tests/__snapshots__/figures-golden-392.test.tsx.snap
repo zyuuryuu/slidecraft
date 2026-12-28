@@ -28,10 +28,10 @@ s3 layout="Column.2Body.Equal"
   (+3 untexted group parts)
 s4 layout="Column.2Body.Equal"
   shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "col 本文｜図"
-  shape #3[body#1] "Body1.Left" @3.45,3.05 4.42x3.49 "左カラムの本文⏎二行目"
-  figure #4 "g7003" @8.39,3.48 4.34x0.63
-  shape #7 "Text 1" @8.39,3.48 1.81x0.63 9.95pt "右カラムの図"
-  shape #10 "Text 3" @10.93,3.48 1.81x0.63 9.95pt "右カラムの図の次"
+  shape #3[body#1] "Body1.Left" @3.45,1.84 9.41x1.59 "左カラムの本文⏎二行目"
+  figure #4 "g7003" @4.23,4.1 7.85x1.15
+  shape #7 "Text 1" @4.23,4.1 3.27x1.15 18pt "右カラムの図"
+  shape #10 "Text 3" @8.81,4.1 3.27x1.15 18pt "右カラムの図の次"
   (+3 untexted group parts)"
 `;
 
@@ -41,7 +41,7 @@ exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnl
   "slide2.xml.rels 図が 2 つ": "7ef7c81eae30f98ff1b957a25ef96582c15738236b768397c3aa0cb0d1fb3d54",
   "slide3.xml 表と図": "a81cfc7a560c9c7c31fbbb07eb39a57fc6767f79711151f539f2d1776704d2b2",
   "slide3.xml.rels 表と図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide4.xml col 本文｜図": "e3d2ec5d5c504752e79a9de2cd9f9112aa8fb811a79c010425f977a7255b0af6",
+  "slide4.xml col 本文｜図": "1cd3deb4ed8c407adc9f365bbd4e2dc83f8ded9c8d41770f695d2d2348a71835",
   "slide4.xml.rels col 本文｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
 }
 `;
@@ -138,10 +138,10 @@ s3 layout="Column.2Body.MainSub"
   (+3 untexted group parts)
 s4 layout="Column.2Body.MainSub"
   shape #2[title#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "col 本文｜図"
-  shape #3[body#1] "Body1.Left" @0.6,1.66 7.65x4.8 "左カラムの本文⏎二行目"
-  figure #4 "g7003" @8.99,3.75 3.69x0.54
-  shape #7 "Text 1" @8.99,3.75 1.54x0.54 8.46pt "右カラムの図"
-  shape #10 "Text 3" @11.14,3.75 1.54x0.54 8.46pt "右カラムの図の次"
+  shape #3[body#1] "Body1.Left" @0.6,2.47 12.2x1.23 "左カラムの本文⏎二行目"
+  figure #4 "g7003" @4.08,4.37 5.24x0.76
+  shape #7 "Text 1" @4.08,4.37 2.18x0.76 12pt "右カラムの図"
+  shape #10 "Text 3" @7.14,4.37 2.18x0.76 12pt "右カラムの図の次"
   (+3 untexted group parts)"
 `;
 
@@ -151,7 +151,7 @@ exports[`#392 段 2 golden — 配布資料_公文書高密度_TemplateOnly.pptx
   "slide2.xml.rels 図が 2 つ": "e7760e018f752f7c557328ce2191332e7edcfd60bccad66a8d7f00f97641a250",
   "slide3.xml 表と図": "8f8f0c0b9b4dd1e8d807f925ee2eea294946426bba5f558743fe27eb82609090",
   "slide3.xml.rels 表と図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide4.xml col 本文｜図": "677e53e3117609354ffb2def17cae8d18cf47188814dc660d224e4776fc6360c",
+  "slide4.xml col 本文｜図": "21e265ca72b4b0935979aae4d2ae8d718e028a46dea3d245d9e3cdb11c2281bc",
   "slide4.xml.rels col 本文｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
 }
 `;

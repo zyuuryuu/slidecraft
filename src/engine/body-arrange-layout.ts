@@ -28,10 +28,9 @@ import { parseDiagramYaml } from "./diagram-node-shrink";
 import { computeLayout } from "./layout-engine";
 import { balancedLayout } from "./body-balance";
 import { autoStackedLayout } from "./body-auto-stack";
-import { withShapeXfrm } from "./ooxml-geom";
+import { splitBody } from "./body-split";
 import { withTakeawayBand } from "./takeaway-band";
 
-const EMU_PER_IN = 914400;
 const INSET_IN = 0.1; // measureLines' box inset (top + bottom)
 const LINE_HEIGHT = 1.2; // measureLines' line height
 const DEFAULT_PT = 18;
@@ -131,10 +130,6 @@ export function slideArrangement(slide: SlideIR, layout: Pick<LayoutInfo, "place
   return { ...arrangeBody({ box, textHeight, aspect: figureAspect(fig), naturalHeight }, mode), body };
 }
 
-const emu = (b: { x: number; y: number; w: number; h: number }) => ({
-  x: Math.round(b.x * EMU_PER_IN), y: Math.round(b.y * EMU_PER_IN), cx: Math.round(b.w * EMU_PER_IN), cy: Math.round(b.h * EMU_PER_IN),
-});
-
 /** The layout as this slide draws it: for an arranged slide, its body narrowed to the text box plus a
  *  figure-only body region for the visual; a visual-only slide whose Takeaway has no slot makes room for it
  *  (takeaway-band); otherwise the SAME object (byte-identical). */
@@ -148,15 +143,7 @@ export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "take
     const stacked = autoStackedLayout(slide, layout); // #1074: a wide figure that is unreadable beside the text goes below it
     return stacked !== layout ? stacked : balancedLayout(slide, withTakeawayBand(slide, layout));
   }
-  const text: PlaceholderInfo = { ...a.body, style: { ...a.body.style, ...a.text }, shapeXml: withShapeXfrm(a.body.shapeXml, emu(a.text)) };
-  // A longer idx sorts after the body (sortByIdx: length first), so the visual's ordinal 2 lands here.
-  const taken = new Set(layout.placeholders.map((p) => p.idx));
-  let idx = `${a.body.idx}855`;
-  while (taken.has(idx)) idx += "5";
-  // resolvedRole pins it as a body whatever its idx / geometry (placeholderRole's ladder would read a short
-  // typeless box at an unconventional idx as a strip). It is never drawn as a shape: the visual replaces it.
-  const figure: PlaceholderInfo = { ...a.body, idx, name: `${a.body.name} (図)`, style: { ...a.body.style, ...a.figure }, shapeXml: "", resolvedRole: "body" };
-  return { ...layout, placeholders: [...layout.placeholders.map((p) => (p === a.body ? text : p)), figure] };
+  return splitBody(layout, a.body, a.text, a.figure);
 }
 
 /** findLayout for one slide: the named layout of the template, arranged for the slide (#855). The ONE
