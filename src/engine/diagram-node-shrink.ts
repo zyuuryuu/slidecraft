@@ -15,6 +15,7 @@ import type { SlideIR } from "./slide-schema";
 import { computeLayout } from "./layout-engine";
 import { fitTransform, scaledFontSize, type Box } from "./draw-target";
 import { resolveNodeStyle } from "./diagram-painter";
+import { slideBlockDiagrams } from "./slide-diagrams";
 
 /**
  * Smallest label font (pt) the painter sets ON PURPOSE: sublabels and class-member rows floor at
@@ -66,17 +67,17 @@ export function parseDiagramYaml(yaml: string): DiagramSpec | undefined {
 
 /** #587: the never-silent message for a figure DiagramSpecSchema rejects, or undefined when it parses.
  *  Shared by get_deck_issues and validate_deck so the judgment and wording are defined once (R8). */
-export function diagramInvalidReason(yaml: string): string | undefined {
+export function diagramInvalidReason(yaml: string, where = "```diagram"): string | undefined {
   const r = parseDiagramYamlResult(yaml);
-  return r.ok ? undefined : `図（\`\`\`diagram）が不正なため描画されません: ${r.error}（構文は get_diagram_guide）`;
+  return r.ok ? undefined : `図（${where}）が不正なため描画されません: ${r.error}（構文は get_diagram_guide）`;
 }
 
 /** #587: every slide whose ```diagram would not render, with the same message (validate_deck's gate;
  *  get_deck_issues reports the same per slide as diagram-invalid). slideIndex is 0-based like theirs. */
 export function invalidDiagrams(slides: readonly SlideIR[]): { slideIndex: number; message: string }[] {
   return slides.flatMap((sl, i) => {
-    const message = sl.diagram && diagramInvalidReason(sl.diagram.yaml);
-    return message ? [{ slideIndex: i, message }] : [];
+    const found = [sl.diagram && diagramInvalidReason(sl.diagram.yaml), ...slideBlockDiagrams(sl).map((y) => diagramInvalidReason(y, "layout ブロックの <diagram>"))];
+    return found.flatMap((message) => (message ? [{ slideIndex: i, message }] : []));
   });
 }
 

@@ -55,6 +55,15 @@ const HUG_SLACK = 1.02;
  *  is broken: a preview with one line too many still leaves the text its room, one too few would not. */
 const WIDTH_TOLERANCE = 1.002;
 
+/** #1069: the height a figure needs at least; it takes more where the block has room. */
+const FIGURE_MIN_H = 1.4;
+
+/** #1069: whether `node` holds a `<diagram>` that was given no size on this axis. Such a box takes the room that is
+ *  left (as with `flex: 1`), so a figure is not squeezed into its smallest size when the author wrote none. */
+const wantsRoom = (node: LNode, axis: "width" | "height"): boolean =>
+  node.style[axis] === undefined && (node.t === "diagram" || (node.t === "box" && node.children.some((c) => wantsRoom(c, axis))));
+const growOf = (node: LNode, axis: "width" | "height"): number => node.style.grow ?? (wantsRoom(node, axis) ? 1 : 0);
+
 const padOf = (s: LStyle) => s.pad ?? [0, 0, 0, 0];
 
 /** Where each wrapped line starts in the source text. Lines are in-order substrings of the text
@@ -159,6 +168,10 @@ export function lay(node: LNode, availW: number, ctx: LayoutCtx, inh: Inh = {}, 
     const w = node.style.width ?? availW;
     return { node, x: 0, y: 0, w, h: node.style.height ?? forcedH ?? w / aspect, natW: w, kids: [] };
   }
+  if (node.t === "diagram") {
+    const w = node.style.width ?? availW;
+    return { node, x: 0, y: 0, w, h: node.style.height ?? forcedH ?? FIGURE_MIN_H, natW: w, kids: [] };
+  }
   const st = node.style;
   const [pt, pr, pb, pl] = padOf(st);
   const w = st.width ?? availW;
@@ -177,13 +190,17 @@ export function lay(node: LNode, availW: number, ctx: LayoutCtx, inh: Inh = {}, 
     const colW = cols.map((f) => ((cw - gap * (cols.length - 1)) * f) / sum);
     kids = [];
     let y = 0;
-    for (let r = 0; r * cols.length < node.children.length; r++) {
-      const row = node.children.slice(r * cols.length, (r + 1) * cols.length);
-      const first = row.map((c, i) => lay(c, colW[i], ctx, childInh));
-      const rowH = Math.max(...first.map((k) => k.h));
+    const rows = Array.from({ length: Math.ceil(node.children.length / cols.length) }, (_, r) => node.children.slice(r * cols.length, (r + 1) * cols.length));
+    const firsts = rows.map((row) => row.map((c, i) => lay(c, colW[i], ctx, childInh)));
+    const heights = firsts.map((first) => Math.max(...first.map((k) => k.h)));
+    const roomy = rows.map((row) => row.some((c) => wantsRoom(c, "height"))); // #1069: these rows share the height left
+    const spare = innerH === undefined ? 0 : Math.max(0, innerH - heights.reduce((a, b) => a + b, 0) - gap * Math.max(0, rows.length - 1));
+    for (const [r, row] of rows.entries()) {
+      const first = firsts[r];
+      const rowH = heights[r] + (roomy[r] ? spare / roomy.filter(Boolean).length : 0);
       let x = 0;
       row.forEach((c, i) => {
-        const k = st.align && st.align !== "stretch" ? first[i] : lay(c, colW[i], ctx, childInh, rowH);
+        const k = st.align && st.align !== "stretch" && !wantsRoom(c, "height") ? first[i] : lay(c, colW[i], ctx, childInh, rowH);
         k.x = x + (st.align === "center" ? (colW[i] - k.w) / 2 : st.align === "end" ? colW[i] - k.w : 0);
         k.y = y + (st.align === "center" ? (rowH - k.h) / 2 : st.align === "end" ? rowH - k.h : 0);
         kids.push(k);
@@ -197,11 +214,11 @@ export function lay(node: LNode, availW: number, ctx: LayoutCtx, inh: Inh = {}, 
     const n = node.children.length;
     const gaps = gap * Math.max(0, n - 1);
     const probe = node.children.map((c) => lay(c, cw, ctx, childInh));
-    const fixed = probe.map((p, i) => ((node.children[i].style.grow ?? 0) > 0 ? 0 : node.children[i].style.width ?? p.natW));
-    const growSum = node.children.reduce((a, c) => a + (c.style.grow ?? 0), 0);
+    const fixed = probe.map((p, i) => (growOf(node.children[i], "width") > 0 ? 0 : node.children[i].style.width ?? p.natW));
+    const growSum = node.children.reduce((a, c) => a + growOf(c, "width"), 0);
     const free = cw - gaps - fixed.reduce((a, b) => a + b, 0);
     if (free < -1e-6) ctx.issues.push({ code: "overflow", message: `横並びの要素が枠の幅に収まりません（${(-free).toFixed(2)}in はみ出し）` });
-    const widths = node.children.map((c, i) => (growSum > 0 && (c.style.grow ?? 0) > 0 ? (Math.max(free, 0) * (c.style.grow ?? 0)) / growSum : fixed[i]));
+    const widths = node.children.map((c, i) => (growSum > 0 && growOf(c, "width") > 0 ? (Math.max(free, 0) * growOf(c, "width")) / growSum : fixed[i]));
     const first = node.children.map((c, i) => lay(c, widths[i], ctx, childInh));
     const lineH = Math.max(innerH ?? 0, ...first.map((k) => k.h), 0);
     const used = widths.reduce((a, b) => a + b, 0) + gaps;
@@ -210,7 +227,7 @@ export function lay(node: LNode, availW: number, ctx: LayoutCtx, inh: Inh = {}, 
     const between = st.justify === "space-between" && n > 1 ? slack / (n - 1) : 0;
     const align = st.align ?? "stretch";
     kids = node.children.map((c, i) => {
-      const k = align === "stretch" ? lay(c, widths[i], ctx, childInh, lineH) : first[i];
+      const k = align === "stretch" || wantsRoom(c, "height") ? lay(c, widths[i], ctx, childInh, lineH) : first[i];
       k.x = x;
       k.y = align === "center" ? (lineH - k.h) / 2 : align === "end" ? lineH - k.h : 0;
       x += widths[i] + gap + between;
@@ -223,10 +240,10 @@ export function lay(node: LNode, availW: number, ctx: LayoutCtx, inh: Inh = {}, 
     let first = node.children.map((c) => lay(c, cw, ctx, childInh));
     const gaps = gap * Math.max(0, node.children.length - 1);
     let sumH = first.reduce((a, k) => a + k.h, 0) + gaps;
-    const growSum = node.children.reduce((a, c) => a + (c.style.grow ?? 0), 0);
+    const growSum = node.children.reduce((a, c) => a + growOf(c, "height"), 0);
     if (innerH !== undefined && innerH > sumH && growSum > 0) {
       const extra = innerH - sumH;
-      first = node.children.map((c, i) => ((c.style.grow ?? 0) > 0 ? lay(c, cw, ctx, childInh, first[i].h + (extra * (c.style.grow ?? 0)) / growSum) : first[i]));
+      first = node.children.map((c, i) => (growOf(c, "height") > 0 ? lay(c, cw, ctx, childInh, first[i].h + (extra * growOf(c, "height")) / growSum) : first[i]));
       sumH = innerH;
     }
     const slack = innerH !== undefined ? Math.max(innerH - sumH, 0) : 0;

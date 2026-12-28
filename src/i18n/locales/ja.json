@@ -919,7 +919,8 @@
       "parts": "（太字や色の部分ごと）",
       "columns": "1 行に並べる数",
       "minCards": "{{n}} 枚より少なくするときは、Markdown で直します",
-      "editTitle": "細かい配置は Markdown で直します"
+      "editTitle": "細かい配置は Markdown で直します",
+      "diagram": "中身は Markdown で直します"
     },
     "layoutLook": {
       "icon": "アイコン",
