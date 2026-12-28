@@ -87,3 +87,12 @@ export function placedFigures(slide: SlideIR): PlacedFigure[] {
     return { figure: f, ordinal: n === ordinalOf(f.placeholderIdx) ? f.placeholderIdx : String(n), solo: false, primary };
   });
 }
+
+/** #1109: whether the slide's items can be drawn as shapes. `columns` = the body counts of the template's SlideCraft column
+ *  layouts (Column.3Body.Equal …): three or more cards / options keep one made for that many. Another template's columns are
+ *  no such promise (three boxes are often the captions under three photos). An item that holds a figure needs a box of its own. */
+export function drawsGroups(slide: SlideIR, columns: readonly number[]): boolean {
+  if (!isGroupedSlide(slide) || slideFigures(slide).length > 0) return false;
+  const n = slide.placeholders.filter((p) => /^[1-9]$/.test(p.idx)).length;
+  return n > 0 && !(n >= 3 && columns.includes(n) && (slide.groupKind === "compare" || slide.groupKind === "card"));
+}

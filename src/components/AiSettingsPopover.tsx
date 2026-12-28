@@ -150,7 +150,7 @@ export default function AiSettingsPopover({ ai, surface = "dock" }: { ai: AiGene
               autoComplete="off"
             />
             <button type="button" data-testid="ai-key-visibility" onClick={() => setShowKey((v) => !v)} className={`${field} hover:bg-edge`}>{showKey ? t("aiSettings.hideKey") : t("aiSettings.showKey")}</button>
-            <label className="flex items-center gap-1 text-xs text-muted">
+            <label className="min-h-6 flex items-center gap-1 text-xs text-muted">
               <input
                 type="checkbox"
                 checked={ai.rememberKey}
@@ -162,7 +162,7 @@ export default function AiSettingsPopover({ ai, surface = "dock" }: { ai: AiGene
         )}
       </div>
       {!ai.preset.native && ai.provider !== "builtin" && ai.models.length === 0 && (
-        <span className="text-[10px] text-faint">
+        <span className="text-[11px] text-faint">
           {ai.modelsError ? t("aiSettings.modelsFetchError", { error: ai.modelsError }) : t(ai.provider === "ollama" ? "aiSettings.modelsEmpty.ollama" : "aiSettings.modelsEmpty.remote")}
         </span>
       )}

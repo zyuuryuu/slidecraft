@@ -154,7 +154,7 @@ const NON_KPI_DIGEST: Record<string, string> = {
   // writer と REPORT_PRESET は slide XML が同じ（配色・フォントは theme/master 側）なので digest も同じ。
   writerDefault: "66509a3976ff25ea2daf531d0360d864b194d3ffd0f121bae52023a205aac59f", // 本文枠の ### 見出しを太字で書くため再記録（#1091。その b="1" を除くと前の値と一致）
   reportPreset: "66509a3976ff25ea2daf531d0360d864b194d3ffd0f121bae52023a205aac59f", // 本文枠の ### 見出しを太字で書くため再記録（#1091。その b="1" を除くと前の値と一致）
-  report: "5c82cda1b43f4dad57612ba82e91a042434864e3f8fa19137ee78c93f74f7f1d", // 同上
+  report: "ad69f33273da69aa3cfb8371f895561f8d7a0ef6480e67cc595863a1efb6844e", // #1109: 枠の無い組が図形で描かれるため再記録（その前は #1091 の見出しの太字）
 };
 
 describe("#645 kpi 以外のスライドの slide XML は byte-identical", () => {

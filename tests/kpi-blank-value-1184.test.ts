@@ -14,6 +14,7 @@ import { findSlideLayout } from "../src/engine/body-arrange-layout";
 import { slideBindingPlan } from "../src/engine/group-binding";
 import { detectGroups, kpiValueSlot } from "../src/engine/group-layout";
 import { readGroupItem, writeGroupItem, setGroupItem, type GroupField } from "../src/engine/group-form";
+import { drawnSlide } from "../src/engine/group-draw";
 import type { DeckIR, Paragraph } from "../src/engine/slide-schema";
 
 const DIR = resolve(__dirname, "../public/templates/slide");
@@ -80,4 +81,18 @@ describe("the form reads the same line (#1184)", () => {
     expect(edit("### 指標\n\n補足の文です", "body", "20 件")).toEqual({ heading: "指標", value: "", body: "20 件" });
     expect(edit("### 指標", "body", "20 件")).toEqual({ heading: "指標", value: "", body: "20 件" });
   });
+});
+
+it("a template without a KPI layout draws the number under a blank line too (group-draw, #1184)", async () => {
+  const tpl = await loadTemplate(readFileSync(resolve(__dirname, "fixtures/templates/Twin_Bunka93897601_TemplateOnly.pptx")));
+  const shown = (md: string) => {
+    const slide = parseMd(deck(md)).slides[1];
+    const layout = tpl.layouts.find((l) => l.name === autoSelectLayout(slide, 1, 3, buildCatalog(tpl)))!;
+    return drawnSlide(slide, layout).code?.content;
+  };
+  for (const n of NUMBERS) {
+    expect(shown(`### 指標\n\n${n}\n\n補足`)).toBe(shown(`### 指標\n${n}\n\n補足`));
+    expect(shown(`### 指標\n${n}\n\n補足`)).toContain("<h2");
+  }
+  expect(shown("### 指標\n\n補足の文です")).not.toContain("<h2");
 });

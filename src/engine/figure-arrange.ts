@@ -17,9 +17,10 @@
  * diagnostics draw and read the same figure. Pure (R2).
  */
 import { LayoutConfigSchema, type DiagramSpec } from "./schema";
-import { arrangedSpec, type Arrangement, type FigureBox } from "./draw-target";
+import { arrangedSpec, type Arrangement, type Box, type FigureBox } from "./draw-target";
 import { diagramNodeBoxes, SECOND_ENGINE_TYPES } from "./diagram-painter";
 import { paintedExtent } from "./figure-painted-extent";
+import { PACKED_GAP } from "./lane-pack";
 import { SLIDE_H, SLIDE_W } from "./layout-engine";
 
 /** A figure whose smallest text is at least this large (pt) stays as written. */
@@ -46,7 +47,7 @@ const MANY_NODES = 16;
 const FEW_LAYOUTS = LAYOUTS.filter((l) => l.node_width < 4 && (l.node_height === 0.7 || l.node_height === 1) && (l.v_gap === 0.55 || l.v_gap === 1.2));
 
 /** Did the author leave the arrangement to the app? */
-function isFree(spec: DiagramSpec): boolean {
+export function isFree(spec: DiagramSpec): boolean {
   const auto = LayoutConfigSchema.parse({});
   return (Object.keys(auto) as (keyof typeof auto)[]).every((k) => spec.layout[k] === auto[k])
     && !spec.nodes.some((n) => n.override)
@@ -64,7 +65,8 @@ function drawn(spec: DiagramSpec, region: FigureBox | undefined): Drawn {
   const options = { omitTitle: true, useHeaderBar: false, region };
   const e = paintedExtent(spec, options);
   const boxes = [...(diagramNodeBoxes(spec, options)?.values() ?? [])];
-  const gaps = boxes.flatMap((a, i) => boxes.slice(i + 1).map((b) =>
+  const holds = (a: Box, b: Box) => a.x <= b.x && a.y <= b.y && a.x + a.w >= b.x + b.w && a.y + a.h >= b.y + b.h; // a group and what is in it
+  const gaps = boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => !holds(a, b) && !holds(b, a)).map((b) =>
     Math.max(a.x - b.x - b.w, b.x - a.x - a.w, a.y - b.y - b.h, b.y - a.y - a.h)));
   return {
     min: e?.minFontPt ?? 0, max: e?.maxFontPt ?? 0, gap: Math.min(...gaps),
@@ -95,10 +97,12 @@ const KEPT = 200;
 
 function search(spec: DiagramSpec, written: FigureBox | undefined, place: (spec: DiagramSpec) => FigureBox | undefined): Arrangement | undefined {
   const now = drawn(spec, written);
-  if (now.min >= READABLE_PT && now.inside) return undefined;
+  // Lanes as written share out a whole slide: in a smaller place, closing them up pays off sooner (lane-pack).
+  const enoughPt = spec.lanes.length && written ? GOOD_NAME_PT : READABLE_PT;
+  if (now.min >= enoughPt && now.inside) return undefined;
   const room = Math.min(MIN_GAP_IN, now.gap * 0.9); // boxes in groups stand closer than that as written
   const best = (direction: DiagramSpec["direction"]) => (spec.nodes.length > MANY_NODES ? FEW_LAYOUTS : LAYOUTS).reduce<{ at?: Arrangement; min: number; max: number; score: number }>((top, layout) => {
-    const at = { direction, layout };
+    const at = { direction, layout: spec.lanes.length ? { ...layout, h_gap: PACKED_GAP } : layout };
     const s = arrangedSpec(spec, { arranged: at });
     const region = place(s);
     if (!region) return top;
@@ -107,7 +111,8 @@ function search(spec: DiagramSpec, written: FigureBox | undefined, place: (spec:
     return inside && gap >= room && score > top.score + 0.01 ? { at, min, max, score } : top;
   }, { min: 0, max: 0, score: 0 });
   const same = best(spec.direction);
-  const other = same.min >= READABLE_PT && same.max >= GOOD_NAME_PT ? same : best(FLIPPED[spec.direction]);
+  const readable = now.min >= READABLE_PT && now.inside; // then the author's direction stays
+  const other = readable || (same.min >= READABLE_PT && same.max >= GOOD_NAME_PT) ? same : best(FLIPPED[spec.direction]);
   const chosen = other.score > same.score ? other : same;
   const enough = now.inside ? chosen.score >= scoreOf(now) * MIN_GAIN && chosen.min >= now.min * 0.95 : chosen.min >= Math.min(now.min, READABLE_PT);
   return enough ? chosen.at : undefined;

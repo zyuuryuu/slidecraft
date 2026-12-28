@@ -45,6 +45,9 @@ const MD = `<!-- toc -->
 # 解決策
 `;
 
+/** 描かれた文字だけ。自動採番の番号は本文と別の要素なので、間のタグを空白 1 つと見なす。 */
+const textOf = (html: string) => html.replace(/(?:<[^>]*>\s*)+/g, "|").replace(/(\d\.)\|/g, "$1 ");
+
 function renderSlideList(deck: DeckIR, tpl: TemplateData): string {
   return renderToStaticMarkup(
     <SlideList deck={deck} template={tpl} activeIndex={0} onSelect={() => {}} />,
@@ -62,15 +65,15 @@ describe("#275 SlideList — materialize 済み deck を受け取ると右プレ
     // 目次スライド（derived: "toc", placeholders: []）— materialize 前は見出しも本文も無い。
     expect(html).not.toContain("目次");
     // 章扉の全章リスト再掲（#167）も materialize 前は注入されていない。
-    expect(html).not.toContain("1. 現状分析");
-    expect(html).not.toContain("2. 解決策");
+    expect(textOf(html)).not.toContain("1. 現状分析");
+    expect(textOf(html)).not.toContain("2. 解決策");
   });
 
   it("fix: materializeDerivedSlides 済みの deck を渡すと目次・章扉の再掲がサムネイルに出る", () => {
     const html = renderSlideList(materializeDerivedSlides(parseMd(MD)), tpl);
     expect(html).toContain("目次");
-    expect(html).toContain("1. 現状分析");
-    expect(html).toContain("2. 解決策");
+    expect(textOf(html)).toContain("1. 現状分析");
+    expect(textOf(html)).toContain("2. 解決策");
   });
 
   it("非派生スライド（章タグ/toc 無し）のサムネイルは materialize 前後で回帰なし（同一 HTML）", () => {
@@ -92,8 +95,8 @@ describe("#275 SlideList ⇔ SlidePreview 一致 — 同じ materialize 済み d
       <SlidePreview deck={displayDeck} preMaterialized template={tpl} error={null} activeSlide={0} singleSlide />,
     );
     for (const text of ["目次", "1. 現状分析", "2. 解決策"]) {
-      expect(listHtml).toContain(text);
-      expect(previewHtml).toContain(text);
+      expect(textOf(listHtml)).toContain(text);
+      expect(textOf(previewHtml)).toContain(text);
     }
   });
 
@@ -105,8 +108,8 @@ describe("#275 SlideList ⇔ SlidePreview 一致 — 同じ materialize 済み d
     );
     // SlideList は全スライドを1回でレンダーするので、章扉(index1)の再掲もリストに含まれる。
     for (const text of ["1. 現状分析", "2. 解決策"]) {
-      expect(listHtml).toContain(text);
-      expect(previewHtml).toContain(text);
+      expect(textOf(listHtml)).toContain(text);
+      expect(textOf(previewHtml)).toContain(text);
     }
   });
 });
@@ -122,7 +125,7 @@ describe("#275 SlidePreview — preMaterialized で二重 materialize を回避�
       <SlidePreview deck={parseMd(MD)} template={tpl} error={null} activeSlide={0} singleSlide />,
     );
     expect(html).toContain("目次");
-    expect(html).toContain("1. 現状分析");
+    expect(textOf(html)).toContain("1. 現状分析");
   });
 
   it("preMaterialized=true: 既に materialize 済みの deck をそのまま描く（再 materialize しても結果は不変・冪等）", () => {
@@ -131,7 +134,7 @@ describe("#275 SlidePreview — preMaterialized で二重 materialize を回避�
       <SlidePreview deck={displayDeck} preMaterialized template={tpl} error={null} activeSlide={0} singleSlide />,
     );
     expect(html).toContain("目次");
-    expect(html).toContain("1. 現状分析");
+    expect(textOf(html)).toContain("1. 現状分析");
   });
 
   it("preMaterialized=true は内部 materialize を実際に省く: 生 deck を渡すと（呼び出し側の契約違反として）materialize されない", () => {
@@ -142,6 +145,6 @@ describe("#275 SlidePreview — preMaterialized で二重 materialize を回避�
       <SlidePreview deck={parseMd(MD)} preMaterialized template={tpl} error={null} activeSlide={0} singleSlide />,
     );
     expect(html).not.toContain("目次");
-    expect(html).not.toContain("1. 現状分析");
+    expect(textOf(html)).not.toContain("1. 現状分析");
   });
 });

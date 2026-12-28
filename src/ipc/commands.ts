@@ -18,8 +18,9 @@ function baseName(p: string): string {
   return p.split(/[\\/]/).pop() ?? p;
 }
 
-export interface PickedText { name: string; content: string; }
-export interface PickedBytes { name: string; bytes: Uint8Array; }
+/** `path` = where the file is on this PC; a browser never says. */
+export interface PickedText { name: string; path?: string; content: string; }
+export interface PickedBytes { name: string; path?: string; bytes: Uint8Array; }
 
 // Browser fallback: a transient <input type=file>. A cancelled picker simply never
 // resolves (no change event), which reads as "user did nothing" — fine for our flows.
@@ -50,7 +51,7 @@ export async function pickTextFile(): Promise<PickedText | null> {
     if (typeof path !== "string") return null;
     // The dialog pick grants this path to the fs scope at runtime → readTextFile is allowed.
     const { readTextFile } = await import("@tauri-apps/plugin-fs");
-    return { name: baseName(path), content: await readTextFile(path) };
+    return { name: baseName(path), path, content: await readTextFile(path) };
   }
   const file = await browserPick(".md,.markdown,.txt");
   return file ? { name: file.name, content: await file.text() } : null;
@@ -63,7 +64,7 @@ export async function pickBinaryFile(extensions: string[], label: string): Promi
     const path = await open({ multiple: false, filters: [{ name: label, extensions }] });
     if (typeof path !== "string") return null;
     const { readFile } = await import("@tauri-apps/plugin-fs");
-    return { name: baseName(path), bytes: await readFile(path) }; // readFile → Uint8Array
+    return { name: baseName(path), path, bytes: await readFile(path) }; // readFile → Uint8Array
   }
   const file = await browserPick(extensions.map((e) => "." + e).join(","));
   return file ? { name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) } : null;
@@ -78,18 +79,25 @@ export async function confirmDialog(message: string, title?: string): Promise<bo
   return window.confirm(message);
 }
 
-/** Save bytes via a native Save dialog (desktop) or a browser download. */
-export async function saveBinaryFile(bytes: Uint8Array, defaultName: string, extensions: string[], label: string): Promise<boolean> {
+/** A file already opened or saved in this session: write it again without a dialog (its path is still granted). */
+export async function overwriteFile(path: string, bytes: Uint8Array): Promise<void> {
+  const { writeFile } = await import("@tauri-apps/plugin-fs");
+  await writeFile(path, bytes);
+}
+
+/** Save bytes via a native Save dialog (desktop) or a browser download. Returns where it went (a browser: just the name),
+ *  or null when the user backs out. */
+export async function saveBinaryFile(bytes: Uint8Array, defaultName: string, extensions: string[], label: string): Promise<string | null> {
   if (isTauri) {
     const { save } = await import("@tauri-apps/plugin-dialog");
     const path = await save({ defaultPath: defaultName, filters: [{ name: label, extensions }] });
-    if (!path) return false;
+    if (!path) return null;
     const { writeFile } = await import("@tauri-apps/plugin-fs");
     await writeFile(path, bytes); // dialog-granted path; pass the Uint8Array directly
-    return true;
+    return path;
   }
   browserDownload(bytes, defaultName);
-  return true;
+  return defaultName;
 }
 
 /** Save a text file via the native Save dialog / browser download. Defaults to Markdown. */
@@ -98,6 +106,6 @@ export async function saveTextFile(
   defaultName: string,
   extensions: string[] = ["md", "markdown", "txt"],
   label = "Markdown",
-): Promise<boolean> {
+): Promise<string | null> {
   return saveBinaryFile(new TextEncoder().encode(text), defaultName, extensions, label);
 }

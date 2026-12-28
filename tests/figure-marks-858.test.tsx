@@ -25,6 +25,7 @@ import { diagramNodeBoxes, SECOND_ENGINE_TYPES } from "../src/engine/diagram-pai
 import { parseDiagramYaml } from "../src/engine/diagram-node-shrink";
 import { diagnoseDeck, parseNoticesToIssues, REVIEW_RULES } from "../src/engine/deck-diagnostics";
 import { SlideCard } from "../src/components/SlidePreview";
+import { arrangedLayout } from "../src/engine/body-arrange-layout";
 import type { DeckIR } from "../src/engine/slide-schema";
 
 const REPORT = resolve(__dirname, "fixtures/templates/報告書テンプレート_全レイアウト見本.pptx");
@@ -338,7 +339,7 @@ describe("図のノードを id で指す（第 2 段）", () => {
   it("ノードの位置は図を描く計算と同じ（単独の図・本文の横の図）", async () => {
     for (const md of [`# 構成\n\n${FLOW}\n<!-- mark: rect node=api -->`, `# 構成\n\n- 説明\n\n${FLOW}\n<!-- mark: rect node=api -->`]) {
       const deck = parseMd(md);
-      const layout = layoutOf(deck);
+      const layout = arrangedLayout(deck.slides[0], layoutOf(deck)); // #1108: 本文の下に置かれることがある
       const region = figureRegions(deck.slides[0], layout.placeholders).find((r) => r.figure.kind === "diagram")!;
       const spec = parseDiagramYaml(deck.slides[0].diagram!.yaml)!;
       const node = diagramNodeBoxes(spec, { omitTitle: true, region: region.solo ? undefined : region.ph!.style })!.get("api")!;

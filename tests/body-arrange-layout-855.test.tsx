@@ -96,7 +96,7 @@ describe("配置とレイアウト選択", () => {
     expect(figureRegions(s, arrangedLayout(s, lay).placeholders)[0].ph?.idx).not.toBe(bodyPlaceholders(lay.placeholders)[0].idx);
   });
   it("マーカーの無いスライドは同じレイアウトのオブジェクトがそのまま返る（byte-identical）", () => {
-    const s = slideOf(`${SHORT}\n\n${TABLE}`);
+    const s = slideOf(TABLE); // 本文も並ぶスライドは body-figure-split が幅を分け直す
     const lay = resolved(tech, s);
     expect(arrangedLayout(s, lay)).toBe(lay);
     expect(findSlideLayout(tech, s, lay.name)).toBe(lay);

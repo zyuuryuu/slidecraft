@@ -47,8 +47,8 @@ export const XyChartSchema = z.object({
   ymin: z.number().default(0),
   ymax: z.number().optional(),
   /** How several series share a category: side by side (default), piled up, as shares of 100 %, or — one series — as
-   *  steps from one total to the next. */
-  style: z.enum(["clustered", "stacked", "percent", "waterfall"]).optional(),
+   *  steps from one total to the next. "range" (#1126) draws bars from the first bar series (low) to the second (high). */
+  style: z.enum(["clustered", "stacked", "percent", "waterfall", "range"]).optional(),
   /** Bars run sideways, the first category on top. */
   horizontal: z.boolean().optional(),
   /** Write each value at its bar / point, and the sum on each stacked bar. */
@@ -57,10 +57,25 @@ export const XyChartSchema = z.object({
   totals: z.array(z.string()).optional(),
   /** Category or series names kept in colour; the rest fades. */
   highlight: z.array(z.string()).optional(),
+  // #1126: the right axis (read by the line series with `axis: right`): its name and range.
+  ylabel2: z.string().optional(),
+  ymin2: z.number().optional(),
+  ymax2: z.number().optional(),
+  /** "end": each line's name and last value stand at its end instead of in the legend. */
+  legend: z.enum(["bottom", "end"]).optional(),
+  /** Straight lines across the plot at one value (a target, an average). */
+  lines: z.array(z.object({ value: z.number(), label: z.string().default("") })).optional(),
+  /** An arrow from one category to another (first and last when omitted); without a label it says the change in %. */
+  growth: z.object({ from: z.string().optional(), to: z.string().optional(), series: z.string().optional(), label: z.string().optional() }).optional(),
+  /** Short texts pointing at the value of a category (of the first series unless `series` names one). */
+  notes: z.array(z.object({ at: z.string(), series: z.string().optional(), text: z.string() })).optional(),
   categories: z.array(z.string()).default([]),
   series: z.array(z.object({
-    kind: z.enum(["bar", "line", "area"]),
+    /** "target" (#1126): a mark across the bar of each category. */
+    kind: z.enum(["bar", "line", "area", "target"]),
     name: z.string().default(""),
+    /** A line read on the right axis. */
+    axis: z.enum(["left", "right"]).optional(),
     values: z.array(z.number()).default([]),
   })).default([]),
 });

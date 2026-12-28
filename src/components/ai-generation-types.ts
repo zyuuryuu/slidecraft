@@ -164,7 +164,7 @@ export interface ConnectionStatus { ok: boolean; needsUserAction: boolean; tone:
 /** The status dot's colour for a connection tone — the ONE mapping shared by the AI dock pill, the
  *  settings popover and the 「AIで生成」 dialog (R8, #653). */
 export function toneClass(tone: ConnectionStatus["tone"]): string {
-  return tone === "ok" ? "text-green-400" : tone === "err" ? "text-red-400" : tone === "checking" ? "text-muted" : "text-amber-400";
+  return tone === "ok" ? "text-ok" : tone === "err" ? "text-danger-soft" : tone === "checking" ? "text-muted" : "text-warn";
 }
 
 /** What a failed model-list check says about the key: a definite answer (401 / 403) or "couldn't tell"

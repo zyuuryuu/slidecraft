@@ -86,7 +86,7 @@ export default function CollabPanel({ status, error, onStart, onStop, onOpenSetu
         </section>
       )}
       {error && (
-        <div role="alert" className="text-[11px] text-rose-300 bg-rose-950/40 border border-rose-800/50 rounded px-2 py-1.5 break-words">
+        <div role="alert" className="text-[11px] text-danger-soft bg-danger/10 border border-danger/40 rounded px-2 py-1.5 break-words">
           {error}
         </div>
       )}

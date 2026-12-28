@@ -19,16 +19,17 @@ import type { LayoutInfo, PlaceholderInfo, TemplateData } from "./template-loade
 import { slideArrange, type ArrangeMarker } from "./figure-placement";
 import { slideFigures } from "./slide-figures";
 import type { Arranged } from "./body-arrange";
-import { fitTextAndFigure } from "./body-figure-fit";
+import { figureAspect, fitTextAndFigure } from "./body-figure-fit";
 import { bodyPlaceholders } from "./visual-placement";
 import { placeholderRole } from "./template-catalog";
 import { balancedLayout } from "./body-balance";
 import { autoStackedLayout } from "./body-auto-stack";
+import { figureSplitLayout } from "./body-figure-split";
 import { splitBody } from "./body-split";
 import { withColumnFigures } from "./column-figures";
+import { drawnSlide } from "./group-draw";
 import { withTakeawayBand } from "./takeaway-band";
 import { withSubtitleBand } from "./subtitle-band";
-
 
 export interface SlideArrangement extends Arranged {
   /** The layout's body placeholder that was split. */
@@ -99,8 +100,9 @@ export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "take
   const a = slideArrangement(slide, layout);
   // #973: a visual-only slide's Takeaway / #977: 文字だけのスライドの本文を中央寄りに（図の有無で分かれ、両方は掛からない）
   if (!a) {
-    const stacked = autoStackedLayout(slide, layout); // #1074: a wide figure that is unreadable beside the text goes below it
-    return stacked !== layout ? stacked : balancedLayout(slide, withTakeawayBand(slide, layout));
+    const split = figureSplitLayout(slide, layout, figureAspect); // short text beside a figure: the figure's column is the wider one
+    const stacked = autoStackedLayout(slide, split); // #1074: a wide figure that is unreadable beside the text goes below it
+    return stacked !== split ? stacked : balancedLayout(slide, withTakeawayBand(slide, split));
   }
   return splitBody(layout, a.body, a.text, a.figure);
 }
@@ -108,7 +110,8 @@ export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "take
 /** findLayout for one slide: the named layout of the template, arranged for the slide (#855). The ONE
  *  lookup the export, the preview, the thumbnails, the HTML export and the MCP raster share. */
 export function findSlideLayout(tpl: Pick<TemplateData, "layouts">, slide: SlideIR, name: string): LayoutInfo | undefined {
-  return arrangedLayout(slide, tpl.layouts.find((l) => l.name === name));
+  const layout = tpl.layouts.find((l) => l.name === name);
+  return arrangedLayout(drawnSlide(slide, layout), layout);
 }
 
 export interface ArrangeIssue {

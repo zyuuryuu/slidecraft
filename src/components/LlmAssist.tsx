@@ -191,7 +191,7 @@ export default function LlmAssist({ isOpen, onClose, onImportResult, templateHin
           {ai.generating ? (
             <button
               onClick={ai.cancel}
-              className="px-4 py-1.5 text-sm bg-danger hover:bg-danger text-on-accent rounded"
+              className="px-4 py-1.5 text-sm bg-danger hover:bg-danger text-on-fill rounded"
             >
               {t("llmAssist.cancel")}
             </button>
@@ -199,7 +199,7 @@ export default function LlmAssist({ isOpen, onClose, onImportResult, templateHin
             <button
               onClick={handleGenerate}
               disabled={!canGenerate}
-              className="px-4 py-1.5 text-sm bg-accent hover:bg-accent-hi disabled:bg-accent/30 text-on-accent rounded"
+              className="px-4 py-1.5 text-sm bg-accent hover:bg-accent-hi disabled:opacity-40 text-on-accent rounded"
             >
               {t("llmAssist.generate")}
             </button>
@@ -223,7 +223,7 @@ export default function LlmAssist({ isOpen, onClose, onImportResult, templateHin
         )}
 
         {ai.notice && (
-          <div className="text-xs text-amber-200 bg-amber-500/10 border border-amber-500/40 rounded px-3 py-2">
+          <div className="text-xs text-warn bg-warn/10 border border-warn/40 rounded px-3 py-2">
             {ai.notice}
           </div>
         )}
@@ -237,14 +237,14 @@ export default function LlmAssist({ isOpen, onClose, onImportResult, templateHin
                 <button
                   onClick={handleGeneratePrompt}
                   disabled={!userRequest.trim()}
-                  className="px-3 py-1 text-xs bg-edge hover:bg-accent/40 disabled:opacity-40 text-on-accent rounded"
+                  className="px-3 py-1 text-xs bg-edge hover:bg-accent/40 disabled:opacity-40 text-fg rounded"
                 >
                   {t("llmAssist.buildPrompt")}
                 </button>
                 {prompt && (
                   <button
                     onClick={handleCopyPrompt}
-                    className="px-3 py-1 text-xs bg-edge hover:bg-accent/40 text-on-accent rounded"
+                    className="px-3 py-1 text-xs bg-edge hover:bg-accent/40 text-fg rounded"
                   >
                     {copied ? t("llmAssist.copied") : t("llmAssist.copy")}
                   </button>
@@ -277,7 +277,7 @@ export default function LlmAssist({ isOpen, onClose, onImportResult, templateHin
           <button
             onClick={handleImport}
             disabled={!ai.result.trim() || ai.generating}
-            className="mt-2 px-4 py-1.5 text-sm bg-accent hover:bg-accent-hi disabled:bg-accent/30 text-on-accent rounded"
+            className="mt-2 px-4 py-1.5 text-sm bg-accent hover:bg-accent-hi disabled:opacity-40 text-on-accent rounded"
           >
             {t("llmAssist.importToSlideCraft")}
           </button>

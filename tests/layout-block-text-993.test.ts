@@ -115,9 +115,27 @@ describe("#993 カードのまとまり", () => {
   });
 });
 
-it("#993 読めない原文は欄を出さない（null）", () => {
-  for (const src of ["<div><p>a</p>", "<div><table>x</table><p>a</p></div>", '<p style="position:absolute">a</p>', "<p>1 < 2</p>"]) {
-    expect(parseLayoutBlock(src).issues.length, src).toBeGreaterThan(0);
-    expect(layoutTextFields(src), src).toBeNull();
-  }
+describe("読めないものがある原文", () => {
+  it("タグの組み立てが読めないと欄を出さない（null）: どこまでが文字か決まらない", () => {
+    for (const src of ["<div><p>a</p>", "<div><table>x</table><p>a</p></div>", "<p>1 < 2</p>", "<div><p>a<br>b</p></div>", "<p>a<div>b</div></p>"]) {
+      expect(parseLayoutBlock(src).issues.length, src).toBeGreaterThan(0);
+      expect(layoutTextFields(src), src).toBeNull();
+    }
+  });
+
+  // 描かないだけで、文字の場所には関わらないもの: 未対応の CSS・色・アイコン・属性。
+  const ODD = `<div class="row" style="display:grid; grid-template-columns:200px 1fr; gap:1rem">
+  <div style="background:#123456; box-shadow:0 2px 4px #000; padding:12px"><icon/><h3 id="a">速い</h3><p style="line-height:1.6">すぐ &amp; 確実</p></div>
+  <div style="background:var(--accent1); position:relative"><h3>安い</h3><p>費用が<span style="letter-spacing:1px; color:red">半分</span></p></div>
+</div>`;
+  it("未対応の CSS・色・アイコン・属性だけなら、文字を直せる。変わるのはその文字だけで、戻すと原文と一致する", () => {
+    expect(new Set(parseLayoutBlock(ODD).issues.map((i) => i.code))).toEqual(new Set(["css", "color", "icon", "attr"]));
+    const fields = layoutTextFields(ODD)!;
+    expect(fields.map((f) => [f.card, f.text])).toEqual([[1, "速い"], [1, "すぐ & 確実"], [2, "安い"], [2, "費用が"], [2, "半分"]]);
+    fields.forEach((f, i) => {
+      const next = setLayoutText(ODD, fields, i, "新しい <文字>")!;
+      expect(next.src).toBe(ODD.slice(0, f.start) + "新しい &lt;文字&gt;" + ODD.slice(f.end));
+      expect(setLayoutText(next.src, next.fields, i, f.text)!.src).toBe(ODD);
+    });
+  });
 });

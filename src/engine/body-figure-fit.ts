@@ -23,7 +23,7 @@ const BORDER_IN = 1 / 96; // one 1px cell border at the preview's 96 px/in
 
 /** The figure's intrinsic w/h where it can be known without drawing it; undefined = it fits any box.
  *  (A table has a natural height instead — see slideArrangement.) */
-function figureAspect(f: FigureBlock): number | undefined {
+export function figureAspect(f: FigureBlock): number | undefined {
   if (f.kind === "image") return resolvedImageAspect(f);
   if (f.kind === "mermaid") {
     const vb = /viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)\s*"/.exec(f.svgCache ?? "");

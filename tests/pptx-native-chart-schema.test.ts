@@ -99,6 +99,12 @@ const CASES: [string, DiagramSpec, string[]][] = [
   ["doughnut", { ...PIE, pie: { style: "doughnut", center: "100", highlight: ["製品A"] } }, ["doughnutChart"]],
   ["scatter", SCATTER(false), ["scatterChart"]],
   ["bubble", SCATTER(true), ["bubbleChart"]],
+  // #1126: second axes, names at line ends, targets, ranges
+  ["bars + a line on the right axis", rich({ ylabel2: "%", series: XY.xychart!.series.map((s) => (s.kind === "line" ? { ...s, axis: "right" as const } : s)) }), ["barChart", "lineChart"]],
+  ["names at the line ends", { ...XY_LINE_ONLY, xychart: { ...XY_LINE_ONLY.xychart!, legend: "end", labels: true } }, ["lineChart"]],
+  ["bars with a target", rich({ series: [...kindOf("bar").slice(0, 1), { kind: "target", name: "t", values: XY.xychart!.categories.map(() => 40) }] }), ["barChart"]],
+  ["two bars with a target", rich({ series: [...kindOf("bar").slice(0, 2), { kind: "target", name: "t", values: XY.xychart!.categories.map(() => 40) }] }), ["barChart", "barChart"]],
+  ["range", rich({ style: "range", series: [10, 30].map((v) => ({ kind: "bar" as const, name: String(v), values: XY.xychart!.categories.map(() => v) })) }), ["barChart"]],
   ["100 % area", rich({ style: "percent", series: kindOf("area") }), ["areaChart"]],
 ];
 

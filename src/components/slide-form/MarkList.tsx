@@ -69,7 +69,7 @@ export default function MarkList({ figure, marks, onMarks, target }: MarkListPro
             </select>
             {target(mark, set)}
             <LabelInput mark={mark} onMark={set} />
-            <button type="button" title={t("slideForm.marks.delete")} aria-label={t("slideForm.marks.delete")} onClick={() => onMarks(marks.filter((_, k) => k !== i))} className={`${FORM_BTN} hover:bg-danger hover:text-on-accent`}>🗑</button>
+            <button type="button" title={t("slideForm.marks.delete")} aria-label={t("slideForm.marks.delete")} onClick={() => onMarks(marks.filter((_, k) => k !== i))} className={`${FORM_BTN} hover:bg-danger hover:text-on-fill`}>🗑</button>
           </li>
         );
       })}

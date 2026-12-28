@@ -59,7 +59,7 @@ describe("#650 HTML の遷移の選択（ファイルのメニューの中の 1 
 
   it("切り替えの区画には名前があり、ボタンの名前に HTML を含めない（🌐 HTML ボタンを一意に保つ）", () => {
     const html = renderToStaticMarkup(<HtmlTransitionPicker value="slide" onChange={noop} />);
-    expect(html).toMatch(/role="group"[^>]*aria-label="HTML の遷移"/);
+    expect(html).toMatch(/role="group"[^>]*aria-label="HTML のスライドの切り替え方"/);
     for (const x of buttons(html)) expect(x.label).not.toMatch(/HTML/);
   });
 

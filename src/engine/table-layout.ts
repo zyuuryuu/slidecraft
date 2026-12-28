@@ -33,13 +33,16 @@ function displayWidth(text: string): number {
   return w;
 }
 
-const NUMERIC_RE = /^[+-]?[¥$€£]?[\d,]+(\.\d+)?%?$/;
+// A number with a unit is still a number ("1,200,000 円", "3.2 日間"). Years, months and days stay out: "2027年" is a label.
+const NUMERIC_RE = /^[+\-−±△▲]?\s*[¥￥$€£]?[\d,]+(\.\d+)?\s*(?:%|％|pt|ポイント|(?:千|万|百万|億|兆)?(?:円|件|人|名|社|台|個|回|点|枚|冊|倍|店舗|拠点|部署)|時間|分|秒|日間|週間|か月|ヶ月|カ月|年間|ms|[kKMGT]?B|千|万|億)?$/;
+/** "nothing here" marks: they say nothing about the column. */
+const DASH_RE = /^[-−–—ー]$/;
 
 // Cells are measured by their VISIBLE text (#395): inline markers (`**`, `` ` ``, `[…](url)` …) are
 // not drawn, so they must not widen a column or break numeric detection. Markup-free → unchanged.
 function isNumericCell(cell: string): boolean {
   const t = inlinePlainText(cell).trim();
-  return t === "" || NUMERIC_RE.test(t);
+  return t === "" || DASH_RE.test(t) || NUMERIC_RE.test(t);
 }
 
 function colCount(rows: string[][]): number {
@@ -54,7 +57,7 @@ export function computeNumericColumns(rows: string[][], header: boolean): boolea
   const body = grid.at.slice(grid.headerRows);
   return Array.from({ length: ncol }, (_, c) => {
     const cells = body.map((row) => (row[c].colSpan === 1 ? row[c].text : ""));
-    return cells.some((cell) => cell.trim() !== "") && cells.every(isNumericCell);
+    return cells.some((cell) => NUMERIC_RE.test(inlinePlainText(cell).trim())) && cells.every(isNumericCell);
   });
 }
 
