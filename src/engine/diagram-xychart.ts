@@ -17,7 +17,7 @@ import { LEGEND_KEY_W, LEGEND_NAME_MAX, LEGEND_PITCH, NAME_LINE_H, NAME_LINE_MAX
 import { pieLabelInk } from "./diagram-pie";
 import { BUILTIN_STEPS, dimColor, dimSet, type StepColors } from "./series-colors";
 import {
-  areaBands, barSpans, barStyle, drawnSeries, edgeToEdge, hasExtras, isDim, isHorizontal, isRight, isZeroBar, decimalsOf, hidesAxis, labelDecimals, labelText, niceCeil, oneBarEach,
+  areaBands, axisText, barSpans, barStyle, drawnSeries, edgeToEdge, hasExtras, isDim, isHorizontal, isRight, isZeroBar, decimalsOf, hidesAxis, labelDecimals, labelText, niceCeil, oneBarEach,
   rangeOnPlot, rightRange, stackTotals, withinCategories, type ValueRange,
 } from "./xychart-data";
 import { legendSeries } from "./xychart-extras";
@@ -36,14 +36,6 @@ export { xychartRange } from "./xychart-data";
 export const SERIES_COLORS = ["#3B82F6", "#06B6D4", "#F59E0B", "#10B981", "#EF4444", "#8B5CF6"];
 
 // ── layout + paint ──
-function fmtNum(v: number): string {
-  if (Math.abs(v) >= 1000) return `${+(v / 1000).toFixed(1)}k`;
-  return `${+v.toFixed(Math.abs(v) < 10 && v % 1 !== 0 ? 1 : 0)}`;
-}
-
-/** A tick on a whole step (#1057), with all its decimals: fmtNum would write both 0.05 and 0.1 as "0.1". */
-export const tickText = (v: number) => (Math.abs(v) >= 1000 ? `${+(v / 1000).toFixed(6)}k` : `${+v.toFixed(6)}`);
-
 type Pt = { x: number; y: number };
 /** A colour, faded by the painter when `dim` (only the painter knows the page). */
 interface Paint { color: string; dim?: boolean }
@@ -143,7 +135,7 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
   const unit = style === "percent" ? "%" : "";
   const noTicks = hidesAxis(x);
   for (let v = ymin; !noTicks && v <= (range.shownTo ?? ymax) + 1e-9; v += step) {
-    yticks.push({ y: sideways ? yBot : yToPix(v), ...(sideways ? { x: xToPix(v) } : {}), label: (range.step ? tickText(v) : fmtNum(v)) + unit });
+    yticks.push({ y: sideways ? yBot : yToPix(v), ...(sideways ? { x: xToPix(v) } : {}), label: axisText(v, range) + unit });
   }
 
   const edges = !!x && edgeToEdge(x);
@@ -262,7 +254,7 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
     values = clearValues(values, { blocks: [], bars, lines: polylines });
   }
   const right: XychartLayout["right"] = other && { name: x.ylabel2 ?? "", ticks: [], apart: range.shownTo !== undefined };
-  for (let v = other?.shownFrom ?? other?.ymin ?? 0; other && v <= other.ymax + 1e-9; v += other.step) right?.ticks.push({ y: yBot - ((v - other.ymin) / (other.ymax - other.ymin)) * (yBot - yTop), label: tickText(v) });
+  for (let v = other?.shownFrom ?? other?.ymin ?? 0; other && v <= other.ymax + 1e-9; v += other.step) right?.ticks.push({ y: yBot - ((v - other.ymin) / (other.ymax - other.ymin)) * (yBot - yTop), label: axisText(v, other) });
 
   return {
     ...(right ? { right } : {}), ...(marks ? { marks } : {}), headY: yTop - over - (right && frame ? headroom(x) : 0),

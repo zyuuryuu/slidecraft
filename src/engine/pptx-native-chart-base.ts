@@ -52,6 +52,8 @@ export interface NativeChart {
   /** #1126: series on PowerPoint's second pair of axes (pptx-native-second-axis). */
   secondAxis?: SecondAxis;
   edgeToEdge?: boolean;
+  /** What PptxGenJS writes the same for both axes of a scatter chart: x, then y. */
+  axisLooks?: readonly [AxisLook, AxisLook];
   /** #1097: the category names go on two lines, never at a slant. */
   levelNames?: boolean;
   /** #1126: the category axis' title, at a place of the frame (shares). */
@@ -62,6 +64,8 @@ export interface NativeChart {
   overlay?: { box: Box; lines: { text: string; pt: number }[]; color: string; fonts: [first: string, rest: string] };
 }
 
+/** `low`: the numbers stand at the edge of the plot, not at the other axis' 0. */
+export interface AxisLook { format: string; low: boolean }
 export interface AxisName { text: string; x: number; y: number }
 export interface SecondAxis {
   /** Index of each series in the chart. */

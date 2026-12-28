@@ -4,7 +4,7 @@
  * only together with options that change the first one, so the pair is written here as a copy of the first.
  * Pure logic (R2).
  */
-import type { AxisName, SecondAxis } from "./pptx-native-chart-base";
+import type { AxisLook, AxisName, SecondAxis } from "./pptx-native-chart-base";
 
 const CAT = "2094734600";
 const VAL = "2094734601";
@@ -31,6 +31,17 @@ export function addSecondAxis(chartXml: string, axis: SecondAxis): string {
   }
   // The second pair follows the first; both are listed after the chart groups.
   return groups.replace(/(<\/c:(?:valAx|catAx|serAx)>)(?![\s\S]*<\/c:(?:valAx|catAx|serAx)>)/, (end) => `${end}${val2}${cat2}`);
+}
+
+/** Each value axis with a number format and a place of the numbers of its own, in the order of the file. */
+export function styleAxes(chartXml: string, looks: readonly AxisLook[]): string {
+  let n = 0;
+  return chartXml.replace(/<c:valAx>[\s\S]*?<\/c:valAx>/g, (ax) => {
+    const look = looks[n++];
+    if (!look) return ax;
+    const formatted = ax.replace(/<c:numFmt [^>]*\/>/, () => `<c:numFmt formatCode="${esc(look.format)}" sourceLinked="0"/>`);
+    return look.low ? put(formatted, "tickLblPos", "low") : formatted;
+  });
 }
 
 /** Takes the axis titles out and writes the category axis' at a place of its own. The value axes' names stand level

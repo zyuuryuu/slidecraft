@@ -11,9 +11,10 @@ import { chartLayoutSize, estTextWidth, type DrawTarget } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 import { textRoom } from "./figure-text";
 import { LABEL_ALIGN, placePointLabels, type PointLabel } from "./point-labels";
-import { SERIES_COLORS, tickText } from "./diagram-xychart";
+import { SERIES_COLORS } from "./diagram-xychart";
 import { dimColor } from "./series-colors";
-import { allPoints, bubbleRadius, isBubble, isPointDim, scatterRanges, xAxisName, type AxisRange } from "./scatter-data";
+import { axisText } from "./xychart-data";
+import { allPoints, asValueRange, bubbleRadius, isBubble, isPointDim, scatterRanges, xAxisName, type AxisRange } from "./scatter-data";
 
 const LEFT = 0.75;
 const RIGHT = 0.3;
@@ -94,8 +95,8 @@ export function computeScatterLayout(spec: DiagramSpec, contentTop: number, regi
 
   return {
     x0, x1, yTop, yBot, axisX: xToPix(0), axisY: yToPix(0), marks, legend, title: spec.title, xlabel, ylabel: s.ylabel, bbox,
-    xticks: ticks(x).map((v) => ({ at: xToPix(v), label: tickText(v) })),
-    yticks: ticks(y).map((v) => ({ at: yToPix(v), label: tickText(v) })),
+    xticks: ticks(x).map((v) => ({ at: xToPix(v), label: axisText(v, asValueRange(x)) })),
+    yticks: ticks(y).map((v) => ({ at: yToPix(v), label: axisText(v, asValueRange(y)) })),
   };
 }
 
