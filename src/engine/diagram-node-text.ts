@@ -11,8 +11,9 @@
  */
 import type { Node, NodeStyle } from "./schema";
 import type { NodePosition } from "./layout-engine";
-import { estTextWidth, scaledFontSize, wrapToWidth, type Box } from "./draw-target";
+import { estTextWidth, scaledFontSize, type Box } from "./draw-target";
 import { NODE_TEXT_PT, TEXT_LINE_EM } from "./figure-text";
+import { breakLabel, WORD } from "./figure-label-break";
 import { normalizeIconName } from "./icon-catalog";
 
 type FontStyle = Pick<NodeStyle, "font_size">;
@@ -22,8 +23,6 @@ const SIDE_PAD = 0.07;
 /** An icon takes at most this share of its box, so that the name beside it has room. */
 const ICON_SHARE = 0.18;
 const MAX_LINES = 3;
-/** A longer run of katakana is a compound: better broken than set small. */
-const WORD = 10;
 /** One line is preferred while it reaches this size on the slide; otherwise a label may break into lines. */
 const ONE_LINE_PT = 14;
 /** Breaking the labels has to gain at least this much. */
@@ -36,14 +35,15 @@ const isClassBox = (node: Node): boolean => node.shape === "class" || node.shape
 /** A number with a short unit ("−12%", "1,200万円", "▲3"): what the box is there to show, not a note on its name. */
 export const isFigure = (sublabel: string): boolean => /^[\s+\-−±▲△▼↑↓¥$€約]*\d[\d.,]*\s*[^\s\d]{0,4}$/.test(sublabel);
 const FIGURE_SIZE = 1.25; // of the name
+const NOTE_SIZE = 0.86; // of the name: 12pt under a name of 14
 
-/** The three text sizes of a node before enlargement: its name, the line above it (small, but a number is larger than
- *  the name), a class member. */
+/** The three text sizes of a node before enlargement: its name, its second line (a note below the name, a
+ *  little smaller; a number above it, larger), a class member. */
 export function nodeFonts(node: Pick<Node, "sublabel">, style: FontStyle, layoutScale: number): { name: number; sub: number; member: number } {
   const name = scaledFontSize(style.font_size, layoutScale);
   return {
     name,
-    sub: isFigure(node.sublabel ?? "") ? name * FIGURE_SIZE : scaledFontSize(Math.max(style.font_size - 3, 7), layoutScale),
+    sub: name * (isFigure(node.sublabel ?? "") ? FIGURE_SIZE : NOTE_SIZE),
     member: scaledFontSize(Math.max(style.font_size - 2, 7), layoutScale),
   };
 }
@@ -77,13 +77,6 @@ const innerHeight = (node: Node, box: Box): number => box.h * (node.shape === "c
 const lineH = (pt: number): number => (pt * TEXT_LINE_EM) / 72;
 const widthOf = (text: string, pt: number): number => estTextWidth(text, pt) / 72;
 
-/** What a break must not cut: Latin words, a number and the character after it ("14日"), and katakana words of up to
- *  WORD characters. */
-const uncut = (label: string): string[] =>
-  label.match(/[\d.,]+[^ -~]|[\x21-\x7e]+|[ァ-ヶー]+/g)?.filter((s) => s.length <= WORD || /^[\x21-\x7e]/.test(s)) ?? [];
-/** A label that breaks badly at the full width may break well in a slightly narrower box. */
-const NARROWER = [1, 0.92, 0.84, 0.76];
-
 /** What the writer's own spaces separate; a number stays with the word after it ("600 台"). */
 const partsOf = (label: string): string[] => label.trim().match(/(?:[\d.,]+\s+)*\S+/g) ?? [];
 
@@ -99,11 +92,10 @@ function atSpaces(parts: readonly string[], width: number, pt: number): string[]
   return lines;
 }
 
-/** A label in at most MAX_LINES lines at `pt`, and the width it was broken at. The writer's own spaces are the places to
- *  break; a label without any (or with a part of more than WORD characters) breaks between characters, unless that
- *  would cut a word or leave a single character on the last line. Undefined when it does not
- *  fit; without `lines`, the target breaks the text at `w` itself, so that it stays one paragraph in the PPTX. */
-function broken(node: Node, box: Box, pt: number): { w: number; lines?: string[] } | undefined {
+/** A label in at most MAX_LINES lines at `pt`. The writer's own spaces are the places to break; a label without any (or
+ *  with a part of more than WORD characters) breaks where it reads best (figure-label-break). Undefined when it does
+ *  not fit. */
+function broken(node: Node, box: Box, pt: number): string[] | undefined {
   const parts = partsOf(node.label);
   const spaced = parts.length > 1 && parts.every((s) => s.length <= WORD || /^[\x21-\x7e]+$/.test(s));
   for (let n = 2; n <= MAX_LINES; n++) {
@@ -111,16 +103,8 @@ function broken(node: Node, box: Box, pt: number): { w: number; lines?: string[]
     if (h > innerHeight(node, box)) return undefined;
     const w = innerWidth(node, box, h);
     if (w * 72 < 2 * pt) continue;
-    if (spaced) {
-      const lines = atSpaces(parts, w, pt);
-      if (lines && lines.length <= n) return { w, lines };
-      continue;
-    }
-    const good = NARROWER.map((k) => k * w).find((narrow) => {
-      const lines = wrapToWidth(node.label, narrow * 72 - 2, pt);
-      return lines.length <= n && [...lines[lines.length - 1]].length > 1 && uncut(node.label).every((s) => lines.some((l) => l.includes(s)));
-    });
-    if (good) return { w: good };
+    const lines = spaced ? atSpaces(parts, w, pt) : breakLabel(node.label, n, (line) => widthOf(line, pt) <= w);
+    if (lines && lines.length <= n) return lines;
   }
   return undefined;
 }
@@ -179,19 +163,16 @@ export function nodeTextScale(
   return wrapped >= single * (breaksAnyway ? 1 : WRAP_GAIN) ? wrapped : single;
 }
 
-/** The label of a plain node at `size`: on one line, or in the lines it breaks into, in a box of its own; a label too long
- *  for either gets the size at which it fits broken, when that is larger than one line shrunk to the box. */
-export function nodeTextFit(node: Node, box: Box, size: number): { pt: number; box: Box; lines: string[]; wrap: boolean } {
+/** The label of a plain node at `size`: on one line, or in the lines it breaks into; a label too long for either gets the
+ *  size at which it fits broken, when that is larger than one line shrunk to the box. */
+export function nodeTextFit(node: Node, box: Box, size: number): { pt: number; lines: string[] } {
   const pt = Math.min(size, (innerHeight(node, box) * 72) / 1.2); // never taller than the box, whatever the others reach
-  const asOne = { pt, box, lines: [node.label], wrap: false };
-  if (widthOf(node.label, pt) <= lineWidth(node, box, pt)) return asOne;
+  if (widthOf(node.label, pt) <= lineWidth(node, box, pt)) return { pt, lines: [node.label] };
   let shrunk = pt; // the size at which one line keeps its margins
   while (shrunk > 1 && widthOf(node.label, shrunk) > lineWidth(node, box, shrunk)) shrunk /= STEP;
   for (let p = pt; p > shrunk * 1.02; p /= STEP) {
-    const b = broken(node, box, p);
-    if (!b) continue;
-    const x = normalizeIconName(node.icon) ? box.x : box.x + (box.w - b.w) / 2;
-    return { pt: p, lines: b.lines ?? [node.label], wrap: !b.lines, box: { x, y: box.y, w: b.w, h: box.h } };
+    const lines = broken(node, box, p);
+    if (lines) return { pt: p, lines };
   }
-  return { ...asOne, pt: shrunk };
+  return { pt: shrunk, lines: [node.label] };
 }

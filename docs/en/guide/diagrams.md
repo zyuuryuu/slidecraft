@@ -144,7 +144,7 @@ fragments:
 
 ### timeline — Timeline
 
-Arrange `nodes` in chronological order. The cards below a period hold its events (`attributes`, one card each) or a single description (`sublabel`). Grouping consecutive periods with `group:` creates phase bands. No edges are needed.
+Arrange `nodes` in chronological order. The cards below a period hold its events (`attributes`, one card each) or a single description (`sublabel`). Grouping consecutive periods with `group:` creates phase bands. No edges are needed. When every name begins with a date ("2012 Founded", "2020/04 Start"), the distances follow the dates; they stay equal when a name has no date or when two dates are too close together for their texts.
 
 ```diagram
 type: timeline

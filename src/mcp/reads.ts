@@ -14,6 +14,15 @@ import { serializeParagraphs } from "../engine/md-serializer-shared";
 import { boxFit, contentBodyBox, predictSplit, soleBodyPlaceholder } from "../engine/distill";
 import { materializeDerivedSlides } from "../engine/deck-sections";
 import { GuardError } from "./guard-errors";
+import { layoutDetail } from "./layout-summary";
+
+/** One layout with its placeholders and boxes (the list itself is session.getCatalog, one line per layout). */
+export function getLayout(s: Session, name: string) {
+  const { entries } = S.entriesAndBudget(s);
+  const e = entries.find((x) => x.name === name);
+  if (!e) throw new GuardError(`このテンプレートに無いレイアウトです: ${name}（get_template_capabilities の entries の name で指定）`, "invalid-argument");
+  return layoutDetail(e);
+}
 
 export function getSlide(s: Session, i: number) {
   const deck = S.getDeck(s); // never-silent if no project open

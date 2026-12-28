@@ -13,43 +13,41 @@ import { valueAxisNames } from "./xychart-axes-paint";
 import { pieLabelInk } from "./diagram-pie";
 import { dimColor } from "./series-colors";
 import { AXIS_PT, hex, type NativeChart, type NativeChartSeries, type SeriesFormat, type SeriesLabels } from "./pptx-native-chart-base";
-import { barSpans, edgeToEdge, hasExtras, isDim, isHorizontal, isRight, labelDecimals, labelFormat, rightRange, xychartRange } from "./xychart-data";
-import { TARGET_GAP, TARGET_THICK, targetAlone } from "./xychart-marks";
+import { barSpans, edgeToEdge, hasExtras, isDim, isHorizontal, isRight, labelDecimals, labelFormat, rightRange, xychartRange, type ValueRange } from "./xychart-data";
+import { TARGET_THICK, targetAlone } from "./xychart-marks";
 import { endColor, pageColor } from "./xychart-marks-paint";
 
 interface Bar { kind: "bar"; color: string; data: NativeChartSeries; format: SeriesFormat; second?: boolean }
 type Label = (o: Partial<SeriesLabels>) => SeriesLabels;
 
 /** The value axis' numbers on an axis that has only a part of the height. */
-export function partFormat(r: { step?: number; shownTo?: number; shownFrom?: number }): string {
+export function partFormat(r: ValueRange): string {
   const near = (r.step ?? 1) * 0.001;
   if (r.shownTo !== undefined) return `[>${+(r.shownTo + near).toPrecision(6)}]"";General`;
+  if (r.shownFrom !== undefined && r.ymin < 0) return r.shownFrom > 0 ? "General;;" : "General;;General"; // rightRange: no other tick above 0 is hidden
   return r.shownFrom !== undefined ? `[<${+(r.shownFrom - near).toPrecision(6)}]"";General` : "General";
 }
 
-/** A target per category: a bar as long as the target, of which only the end is filled. Null when one is too short to
- *  have an end. A bar the same slot has only one of shares its axis and width with it; otherwise the marks span all
- *  bars of the slot, on the second pair of axes. */
+/** A target per category: a bar as long as the target, of which only the end shows. Null when some are above 0 and some
+ *  below. A bar the same slot has only one of shares its axis with it; otherwise the marks span all bars of the slot, on
+ *  the second pair of axes. */
 export function targetMark(x: XyChart, si: number, lay: XychartLayout, theme: ThemeConfig): Bar | null {
   const s = x.series[si];
   const { ymin, ymax } = xychartRange(x);
   const sideways = isHorizontal(x);
-  const thick = ((ymax - ymin) * TARGET_THICK) / (sideways ? lay.x1 - lay.x0 : lay.yBot - lay.yTop);
   const values = s.values.slice(0, x.categories.length);
   const base = Math.min(ymax, Math.max(ymin, 0));
   const down = values.every((v) => v < base);
-  if (values.some((v) => Math.abs(v - base) < thick || (v < base) !== down)) return null;
+  if (values.some((v) => (v < base) !== down)) return null;
   const ink = bareTextColor(theme);
   // the painter lists the marks series by series
   const first = x.series.slice(0, si).filter((o) => o.kind === "target").reduce((n, o) => n + Math.min(o.values.length, x.categories.length), 0);
-  const points = Object.fromEntries(values.map((v, ci) => [ci, {
-    share: thick / Math.abs(v - base), color: hex(isDim(x, si, ci) ? dimColor(ink, theme) : ink),
-    ...(lay.marks?.targets[first + ci]?.gap ? { gap: { share: (thick * TARGET_GAP) / TARGET_THICK / Math.abs(v - base), color: hex(pageColor(theme)) } } : {}),
-  }]));
+  const box = lay.marks?.targets[first];
+  if (!box) return null;
   return {
-    kind: "bar", ...(targetAlone(x) ? {} : { second: true }), color: hex(ink),
+    kind: "bar", ...(targetAlone(x) ? {} : { second: true }), color: hex(isDim(x, si) ? dimColor(ink, theme) : ink),
     data: { name: s.name || `target ${si + 1}`, labels: x.categories, values },
-    format: { tips: { ang: (sideways ? 0 : 270) - (down ? 180 : 0) + (sideways && down ? 360 : 0), points } },
+    format: { mark: { size: +(((ymax - ymin) * TARGET_THICK) / (sideways ? lay.x1 - lay.x0 : lay.yBot - lay.yTop)).toPrecision(5), back: !down, widthPt: (sideways ? box.h : box.w) * 72 } },
   };
 }
 
@@ -82,11 +80,16 @@ export function placedLabels(x: XyChart, si: number, lay: XychartLayout, own: Se
   const ink = (on: { color: string; dim?: boolean }) => hex(pieLabelInk(on.dim ? dimColor(on.color, theme) : on.color, theme));
   const places = Object.fromEntries(moved.map((v) => [v.of!.ci, v.place!]));
   const colors = Object.fromEntries(moved.flatMap((v) => (v.on ? [[v.of!.ci, ink(v.on)]] : [])));
+  const mine = lay.values.filter((v) => v.of?.si === si);
+  const plates = mine.filter((v) => v.plate).map((v) => v.of!.ci);
+  const said = mine.find((v) => v.says)?.says;
   const { w, h } = frameOf(lay);
   const point = end && lay.polylines.find((p) => p.si === si)?.pts[end.ci];
   return {
     ...base,
     ...(right ? { format: labelFormat(labelDecimals(x, true)) } : {}),
+    ...(said ? { color: hex(endColor(said.color, said.dim, theme)) } : {}),
+    ...(plates.length ? { plates: { color: hex(pageColor(theme)), points: plates } } : {}),
     ...(moved.length || end ? {
       pointPositions: { ...base.pointPositions, ...places, ...(end ? { [end.ci]: "r" as const } : {}) },
       pointColors: { ...base.pointColors, ...colors, ...(end ? { [end.ci]: hex(endColor(end.color, end.dim, theme)) } : {}) },

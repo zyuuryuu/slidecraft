@@ -64,7 +64,7 @@ describe("export_pptx charts", () => {
 
   it("omitted → default shapes: same result keys as before, no chart parts", async () => {
     const client = await opened();
-    const res = await call(client, "export_pptx");
+    const res = await call(client, "export_pptx", { includeBase64: true });
     expect(res.isError).toBe(false);
     expect(Object.keys(res.data).sort()).toEqual(["dataBase64", "skipped"]);
     expect(await chartParts(res.data.dataBase64 as string)).toEqual([]);
@@ -72,8 +72,8 @@ describe("export_pptx charts", () => {
 
   it("\"shapes\" explicit → identical slides to the default", async () => {
     const client = await opened();
-    const a = await JSZip.loadAsync(Buffer.from((await call(client, "export_pptx")).data.dataBase64 as string, "base64"));
-    const b = await JSZip.loadAsync(Buffer.from((await call(client, "export_pptx", { charts: "shapes" })).data.dataBase64 as string, "base64"));
+    const a = await JSZip.loadAsync(Buffer.from((await call(client, "export_pptx", { includeBase64: true })).data.dataBase64 as string, "base64"));
+    const b = await JSZip.loadAsync(Buffer.from((await call(client, "export_pptx", { includeBase64: true, charts: "shapes" })).data.dataBase64 as string, "base64"));
     for (const f of Object.keys(a.files).filter((f) => /^ppt\/slides\/.+\.(xml|rels)$/.test(f))) {
       expect(await b.file(f)!.async("string"), f).toBe(await a.file(f)!.async("string"));
     }
@@ -81,7 +81,7 @@ describe("export_pptx charts", () => {
 
   it("\"native\" → pie + xychart as native charts, flowchart stays shapes, counts reported", async () => {
     const client = await opened();
-    const res = await call(client, "export_pptx", { charts: "native" });
+    const res = await call(client, "export_pptx", { includeBase64: true, charts: "native" });
     expect(res.isError).toBe(false);
     expect(res.data.charts).toEqual({ native: 2, shapes: 1 });
     expect(await chartParts(res.data.dataBase64 as string)).toEqual(["ppt/charts/chart1.xml", "ppt/charts/chart2.xml"]);
@@ -89,7 +89,7 @@ describe("export_pptx charts", () => {
 
   it("rejects an unknown mode", async () => {
     const client = await opened();
-    const res = await call(client, "export_pptx", { charts: "image" });
+    const res = await call(client, "export_pptx", { includeBase64: true, charts: "image" });
     expect(res.isError).toBe(true);
   });
 });

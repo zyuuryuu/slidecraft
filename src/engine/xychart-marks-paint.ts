@@ -23,9 +23,8 @@ export function endColor(color: string, dim: boolean | undefined, theme: ThemeCo
 
 export function paintTargets(dt: DrawTarget, marks: XyMarks, theme: ThemeConfig): void {
   const ink = bareTextColor(theme);
-  for (const { dim, gap, ...box } of marks.targets) {
+  for (const { dim, ...box } of marks.targets) {
     const color = dim ? dimColor(ink, theme) : ink;
-    if (gap) dt.shape("rect", gap, { fill: pageColor(theme), line: { color: pageColor(theme), width: 0 } });
     dt.shape("rect", box, { fill: color, line: { color, width: 0 } });
   }
 }
@@ -44,7 +43,7 @@ export function paintOverlay(dt: DrawTarget, marks: XyMarks, theme: ThemeConfig)
   }
   if (marks.growth) {
     const { from, to, pill } = marks.growth;
-    dt.line(from, to, { color: ink, width: 1.25, arrow: true });
+    dt.line(from, to, { color: ink, width: 2, arrow: true, bigArrow: true });
     const box = { x: pill.x, y: pill.y, w: pill.w, h: pill.h };
     dt.shape("rounded_rect", box, { fill: panel.fill, line: { color: ink, width: 1 }, rectRadius: pill.h / 2 });
     dt.text([run(pill.text, GROWTH_PT, panel.accent, font, true)], box, { ...TIGHT, align: "center" });

@@ -237,8 +237,10 @@ describe("#1126 ranges and targets", () => {
     expect(l.marks!.targets.map((t) => +(t.x + t.w).toFixed(4))).toEqual([90, 85, 80].map((v) => +share(v).toFixed(4)));
     const { nc } = await native(TARGETS);
     expect(nc.data[1]).toMatchObject({ name: "目標", values: [90, 85, 80] });
-    const tip = nc.series![1].tips!.points[1];
-    expect(share(85) - share(85 * (1 - tip.share))).toBeCloseTo(l.marks!.targets[1].w, 4);
+    const { size, back, widthPt } = nc.series![1].mark!;
+    expect(back).toBe(true);
+    expect(share(85) - share(85 - size)).toBeCloseTo(l.marks!.targets[1].w, 4);
+    expect(widthPt / 72).toBeCloseTo(l.marks!.targets[1].h, 6);
   });
 
   it("beside several bars the marks have a pair of axes of their own, with the same range", async () => {

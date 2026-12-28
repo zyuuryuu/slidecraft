@@ -15,6 +15,7 @@
 import JSZip from "jszip";
 import { loadTemplate, type ThemeFonts } from "./template-loader";
 import { resolveFontToken } from "./master-remake";
+import { ooxmlBytes } from "./ooxml-zip";
 
 const THEME_PART = "ppt/theme/theme1.xml";
 
@@ -74,6 +75,6 @@ export async function faithfulRemake(source: ArrayBuffer | Uint8Array): Promise<
     const themeXml = await themeFile.async("string");
     zip.file(THEME_PART, rewriteThemeFonts(themeXml, fonts));
   }
-  const bytes = await zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+  const bytes = await ooxmlBytes(zip);
   return { bytes, fonts };
 }

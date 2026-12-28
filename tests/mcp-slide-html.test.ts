@@ -35,7 +35,7 @@ describe("MCP tool get_slide_html (end to end over the protocol)", () => {
     const client = await connect();
     await client.callTool({ name: "new_project", arguments: { templateBase64: templateB64, markdown: CJK_MD } });
 
-    const res = (await client.callTool({ name: "get_slide_html", arguments: { index: 1 } })) as {
+    const res = (await client.callTool({ name: "get_slide_html", arguments: { index: 1, full: true } })) as {
       content: Array<{ type: string; text?: string }>;
       isError?: boolean;
     };
