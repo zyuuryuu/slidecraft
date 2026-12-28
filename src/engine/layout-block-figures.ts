@@ -10,6 +10,7 @@ import { alignFigures, type PlacedFigure } from "./layout-block-figure-align";
 import type { Laid } from "./layout-block-flex";
 import { unwrittenMessage, LEGIBLE_LABEL_PT, parseDiagramYaml } from "./diagram-node-shrink";
 import { smallestText } from "./layout-block-figure-text";
+import { paintedExtent } from "./figure-painted-extent";
 import { nodeTextPt } from "./figure-text";
 
 export interface BlockFigure {
