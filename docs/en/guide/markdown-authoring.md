@@ -389,7 +389,7 @@ Percentages judged by eye tend to miss buttons and fields in a screenshot. When 
 - The label goes to the right, left, bottom or top of the mark, wherever it does not cover table text, diagram nodes or other marks.
 - In PowerPoint, marks are ordinary ellipses, rounded rectangles, arrows and text boxes, grouped per mark so you can move them.
 - Marks are always red (`#D32F2F`), not a theme color, because they mean "look here".
-- The review tells you when a mark points at a missing cell, text or node (`mark-target-missing`), falls outside the image (`mark-outside-figure`), has a label that does not fit (`mark-label-outside`), or has a syntax error or nothing above it to mark (`mark-dropped`).
+- The review tells you when a mark points at a missing cell, text or node (`mark-target-missing`), falls outside the image (`mark-outside-figure`), has a label that does not fit (`mark-label-outside`) or that hides the text beside it (`mark-label-covers`), or has a syntax error or nothing above it to mark (`mark-dropped`).
 - Marks do not work on tables and diagrams inside regions split with `<!-- col -->` and the like, on backmost (`behind=1`) images, or on diagram types without nodes (pie, Gantt and so on).
 
 ### Image-only slides (pairs, grids and full-bleed)

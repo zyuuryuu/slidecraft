@@ -22,6 +22,7 @@ import { DEFAULT_INSETS, type TextInsets } from "./text-insets";
 import { chartAccents } from "./layout-block-chart-colors";
 import { brokenWord, LAYOUT_LH, type Laid } from "./layout-block-flex";
 import { layoutBlock } from "./layout-block-tighten";
+import { brokenValue } from "./layout-block-value";
 import { checkDrawing, layoutSvg, paintDrawing } from "./layout-block-svg";
 import { LUCIDE_ICONS } from "./lucide-icons";
 import { scaleSegs, svgNodeToSegs } from "./svg-path-geom";
@@ -140,6 +141,8 @@ export function planLayoutBlock(src: string, box: Box, opts: LayoutBlockOpts): L
     if (l.node.t === "text" && l.lines?.length) {
       const cut = brokenWord(l);
       if (cut) issues.push({ code: "word-break", at: cut, message: `枠の幅が足りず、数字や単語の途中で改行されます: ${cut}。文字を小さくするか、枠を広げてください` });
+      const value = cut ? undefined : brokenValue(l);
+      if (value) issues.push({ code: "word-break", at: value.text, ...(value.soft ? { weak: true as const } : {}), message: `枠の幅が足りず、数字と単位が 2 行に分かれます: ${value.text}。値を短くするか、横に並べる数を減らしてください` });
       const large = (l.pt ?? 0) >= 18 || ((l.pt ?? 0) >= 14 && l.bold);
       const min = large ? LARGE_CONTRAST : READABLE;
       // #948: text with no colour of its own, on a filled box where the default tx1 is unreadable (a pale card
