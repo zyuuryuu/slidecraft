@@ -4,7 +4,7 @@ exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnl
 {
   "1 図が 2 つ": "6ae50656e1b272f5ef4503549b92a56508738a7e09046353ea0d6f8818b79038",
   "2 表と図": "8e32841fb74d2889bd91c2ba942373a96f86c95a3613d5a6add4810752801859",
-  "3 col 本文｜図": "f5f14e921c5aae0f5a1e6cd20147117d14e323226a5edf930e326cdf433e555e",
+  "3 col 本文｜図": "e0426dd418bd0c8cba6e024fb1820a1e0766bdad79cd396c3f08cd97cb4ef914",
 }
 `;
 
@@ -12,7 +12,7 @@ exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnl
 "deck 13.33x7.5in, 4 slides
 s2 layout="Chart.2Chart.Equal"
   shape #2[title#15] "SlideTitle.Header" @0.45,1.25 2.7x2.4 "図が 2 つ"
-  shape #3[sldNum#50] "SlideNum.Footer" @12,7.05 1.2x0.3 "2"
+  shape #3[sldNum#50] "SlideNum.Footer" @11.63,7.05 1.2x0.3 "2"
   figure #4 "流れ図 1" @3.92,3.56 4.01x0.58
   shape #7 "Text 1" @3.92,3.56 1.67x0.58 18pt "左の図"
   shape #10 "Text 3" @6.26,3.56 1.67x0.58 18pt "左の図の次"
@@ -22,7 +22,7 @@ s2 layout="Chart.2Chart.Equal"
   (+6 untexted group parts)
 s3 layout="Column.2Body.Equal"
   shape #2[title#15] "SlideTitle.Header" @0.45,1.25 2.7x2.4 "表と図"
-  shape #3[sldNum#50] "SlideNum.Footer" @12,7.05 1.2x0.3 "3"
+  shape #3[sldNum#50] "SlideNum.Footer" @11.63,7.05 1.2x0.3 "3"
   figure #4 "流れ図 1" @8.71,3.56 4.01x0.58
   shape #7 "Text 1" @8.71,3.56 1.67x0.58 14.23pt "図のノード"
   shape #10 "Text 3" @11.04,3.56 1.67x0.58 14.23pt "図のノードの次"
@@ -30,21 +30,21 @@ s3 layout="Column.2Body.Equal"
   (+3 untexted group parts)
 s4 layout="Column.2Body.Equal"
   shape #2[title#15] "SlideTitle.Header" @0.45,1.25 2.7x2.4 "col 本文｜図"
-  shape #3[body#1] "Body1.Left" @3.8,1.15 9.03x1.59 "左カラムの本文⏎二行目"
-  shape #4[sldNum#50] "SlideNum.Footer" @12,7.05 1.2x0.3 "4"
-  figure #5 "流れ図 1" @4.39,3.41 7.85x1.15
-  shape #8 "Text 1" @4.39,3.41 3.27x1.15 18pt "右カラムの図"
-  shape #11 "Text 3" @8.97,3.41 3.27x1.15 18pt "右カラムの図の次"
+  shape #3[body#1] "Body1.Left" @3.8,1.15 9.03x1.81 "左カラムの本文⏎二行目"
+  shape #4[sldNum#50] "SlideNum.Footer" @11.63,7.05 1.2x0.3 "4"
+  figure #5 "流れ図 1" @4.39,3.63 7.85x1.15
+  shape #8 "Text 1" @4.39,3.63 3.27x1.15 18pt "右カラムの図"
+  shape #11 "Text 3" @8.97,3.63 3.27x1.15 18pt "右カラムの図の次"
   (+3 untexted group parts)"
 `;
 
 exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnly.pptx > PPTX: slide XML / rels sha256, and every visual is drawn 1`] = `
 {
-  "slide2.xml 図が 2 つ": "5617e5072bc5cedd7282b4affd5c56aa35b34914a18eb3553232ca49703e52b1",
+  "slide2.xml 図が 2 つ": "2f33ee09ed844fd4ffe597a8f4ea04d4b0b6321c7679cf1e803e9ecbcce97ac9",
   "slide2.xml.rels 図が 2 つ": "7ef7c81eae30f98ff1b957a25ef96582c15738236b768397c3aa0cb0d1fb3d54",
-  "slide3.xml 表と図": "7c4e827292b63b3660e7ade19a7e648af49088ed1f79167558e860a5c7687d32",
+  "slide3.xml 表と図": "0401e9f7dacfbcafd9493c7bb52b4540d7aed74460810b0f75efc9e0fba6f04c",
   "slide3.xml.rels 表と図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide4.xml col 本文｜図": "62a96d307ddad4e44db4e8332bbea89c751dd0d369c0c5823e6ae66659d44776",
+  "slide4.xml col 本文｜図": "9102ceab542dfaca0931cfbcb7c4f2dd5dc6d2ccc981d53394ade8f0110c7199",
   "slide4.xml.rels col 本文｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
 }
 `;
@@ -54,7 +54,7 @@ exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnl
   "1 図が 2 つ #1": "baeeefb12f7f0e9f6024db305aa6bf997e107cb6c9407d6a5330fd2fd9e3be75",
   "1 図が 2 つ #2": "fccf7ec76592495aaf7ec2c8bf37fb16632c7b692c7e1022a1b7388eb59745c2",
   "2 表と図 #2": "6998b53d1b1e0f4d35494e5783e6417a2b5993303f36b34013f5c4b66151497c",
-  "3 col 本文｜図 #1": "a896af16a6d4f52515b3f1db1958c0ceb6bdeabd60556d11960a698dd5eb2bb3",
+  "3 col 本文｜図 #1": "d86751e5b56e413fbd53057423cfa2f58e238f4fd7c8c0a5ed053f45243b10f0",
 }
 `;
 
@@ -70,7 +70,7 @@ exports[`#392 段 2 golden — 技術報告_スタンダード水色_TemplateOnl
 "deck 13.33x7.5in, 4 slides
 s2 layout="Chart.2Chart.Equal"
   shape #2[title#15] "SlideTitle.Header" @0.8,0.16 10x0.87 "図が 2 つ"
-  shape #3[sldNum#50] "SlideNum.Footer" @12,7.05 1.2x0.3 "2"
+  shape #3[sldNum#50] "SlideNum.Footer" @11.33,7.05 1.2x0.3 "2"
   figure #4 "流れ図 1" @0.92,3.77 5.28x0.77
   shape #7 "Text 1" @0.92,3.77 2.2x0.77 16pt "左の図"
   shape #10 "Text 3" @4,3.77 2.2x0.77 16pt "左の図の次"
@@ -80,7 +80,7 @@ s2 layout="Chart.2Chart.Equal"
   (+6 untexted group parts)
 s3 layout="Column.2Body.Equal"
   shape #2[title#15] "SlideTitle.Header" @0.8,0.16 10x0.87 "表と図"
-  shape #3[sldNum#50] "SlideNum.Footer" @12,7.05 1.2x0.3 "3"
+  shape #3[sldNum#50] "SlideNum.Footer" @11.33,7.05 1.2x0.3 "3"
   figure #4 "流れ図 1" @7.14,3.77 5.28x0.77
   shape #7 "Text 1" @7.14,3.77 2.2x0.77 16pt "図のノード"
   shape #10 "Text 3" @10.21,3.77 2.2x0.77 16pt "図のノードの次"
@@ -89,7 +89,7 @@ s3 layout="Column.2Body.Equal"
 s4 layout="Column.2Body.Equal"
   shape #2[title#15] "SlideTitle.Header" @0.8,0.16 10x0.87 "col 本文｜図"
   shape #3[body#1] "Body1.Left" @0.8,1.83 3.79x4.64 "左カラムの本文⏎二行目"
-  shape #4[sldNum#50] "SlideNum.Footer" @12,7.05 1.2x0.3 "4"
+  shape #4[sldNum#50] "SlideNum.Footer" @11.33,7.05 1.2x0.3 "4"
   figure #5 "流れ図 1" @5.31,3.63 7.11x1.04
   shape #8 "Text 1" @5.31,3.63 2.96x1.04 16.29pt "右カラムの図"
   shape #11 "Text 3" @9.45,3.63 2.96x1.04 16.29pt "右カラムの図の次"
@@ -98,11 +98,11 @@ s4 layout="Column.2Body.Equal"
 
 exports[`#392 段 2 golden — 技術報告_スタンダード水色_TemplateOnly.pptx > PPTX: slide XML / rels sha256, and every visual is drawn 1`] = `
 {
-  "slide2.xml 図が 2 つ": "f93a48bbca4d68686c7c96b89eeb254db13551752a67370bf584a2a5ec1d0cc7",
+  "slide2.xml 図が 2 つ": "c275c6145ec4a1ea5343c9a7650c325ec21305e21893cbc94486772d76d7b3fd",
   "slide2.xml.rels 図が 2 つ": "699d45d3e7b2c5669604aa925e68e6fcb822c313861200edf95ea43de3780052",
-  "slide3.xml 表と図": "be8f9c9ed6962462887057b800284b6feb751846f8c9c1537c3b4b4e81cafdf7",
+  "slide3.xml 表と図": "e750bbd1733440b025b7354680f07ff5c1aa2196647e1c36c9c53071e978d4cb",
   "slide3.xml.rels 表と図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide4.xml col 本文｜図": "99db64737ec69a0362822fc650dd23724d791c406c192ab8bc490ae8e6fa70b5",
+  "slide4.xml col 本文｜図": "7048559ec1883542c53140f5f7cfa28b0637daa1f18133bc92bd1d54523dc646",
   "slide4.xml.rels col 本文｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
 }
 `;
@@ -128,7 +128,7 @@ exports[`#392 段 2 golden — 配布資料_公文書高密度_TemplateOnly.pptx
 "deck 13.33x7.5in, 4 slides
 s2 layout="Chart.2Chart.Equal"
   shape #2[title#15] "SlideTitle.Header" @0.6,0.16 10.34x0.87 "図が 2 つ"
-  shape #3[sldNum#50] "SlideNum.Footer" @12.18,7.05 1.24x0.3 "2"
+  shape #3[sldNum#50] "SlideNum.Footer" @11.49,7.05 1.24x0.3 "2"
   figure #4 "流れ図 1" @0.72,3.75 5.46x0.8
   shape #7 "Text 1" @0.72,3.75 2.28x0.8 14pt "左の図"
   shape #10 "Text 3" @3.91,3.75 2.28x0.8 14pt "左の図の次"
@@ -138,7 +138,7 @@ s2 layout="Chart.2Chart.Equal"
   (+6 untexted group parts)
 s3 layout="Column.2Body.Equal"
   shape #2[title#15] "SlideTitle.Header" @0.6,0.16 10.34x0.87 "表と図"
-  shape #3[sldNum#50] "SlideNum.Footer" @12.18,7.05 1.24x0.3 "3"
+  shape #3[sldNum#50] "SlideNum.Footer" @11.49,7.05 1.24x0.3 "3"
   figure #4 "流れ図 1" @7.15,3.75 5.46x0.8
   shape #7 "Text 1" @7.15,3.75 2.28x0.8 14pt "図のノード"
   shape #10 "Text 3" @10.34,3.75 2.28x0.8 14pt "図のノードの次"
@@ -147,7 +147,7 @@ s3 layout="Column.2Body.Equal"
 s4 layout="Column.2Body.Equal"
   shape #2[title#15] "SlideTitle.Header" @0.6,0.16 10.34x0.87 "col 本文｜図"
   shape #3[body#1] "Body1.Left" @0.6,1.83 3.92x4.64 "左カラムの本文⏎二行目"
-  shape #4[sldNum#50] "SlideNum.Footer" @12.18,7.05 1.24x0.3 "4"
+  shape #4[sldNum#50] "SlideNum.Footer" @11.49,7.05 1.24x0.3 "4"
   figure #5 "流れ図 1" @5.24,3.61 7.37x1.08
   shape #8 "Text 1" @5.24,3.61 3.07x1.08 16.89pt "右カラムの図"
   shape #11 "Text 3" @9.54,3.61 3.07x1.08 16.89pt "右カラムの図の次"
@@ -156,11 +156,11 @@ s4 layout="Column.2Body.Equal"
 
 exports[`#392 段 2 golden — 配布資料_公文書高密度_TemplateOnly.pptx > PPTX: slide XML / rels sha256, and every visual is drawn 1`] = `
 {
-  "slide2.xml 図が 2 つ": "62ca11bda924e791f33f2c2ca4cfb2b677dc80f6f283cba5cabe501d6599811e",
+  "slide2.xml 図が 2 つ": "b5eb19425989395170c2b1d5a6698d03e1d9207543a61a3149cd10961b8a46d3",
   "slide2.xml.rels 図が 2 つ": "e7760e018f752f7c557328ce2191332e7edcfd60bccad66a8d7f00f97641a250",
-  "slide3.xml 表と図": "7e5aad10fbfafbb7d76bcb1983b44e8261d2aae61309ab3111cbf480cff1c0f4",
+  "slide3.xml 表と図": "f7426ab4ea994ae4ef6b1f0327741cb3c9f2fee9e496df1dd7e6a914a61f5a4d",
   "slide3.xml.rels 表と図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide4.xml col 本文｜図": "5b34b0879aecacf7f711a3fc5238a30ac4ce5bf99c744eeccb1771dc366fb9d5",
+  "slide4.xml col 本文｜図": "7d506001cb7a9beff9ca446060eee10ad3392f9fc0129174fe5263dd4f37d4ec",
   "slide4.xml.rels col 本文｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
 }
 `;

@@ -634,7 +634,6 @@
     "close": "Close",
     "cancel": "Cancel",
     "accept": "✓ Accept ({{count}})",
-    "leverPolish": "Punctuation",
     "routeFieldOps": "Partial edit (text)",
     "routeDataOps": "Partial edit (table/chart)",
     "routeDiagramOps": "Partial edit (figure)",
@@ -659,8 +658,7 @@
     "promptTitle": "Give this slide a concise title that describes its content.",
     "promptSplit": "There is too much information to fit on one slide. Focus on the key points and make each bullet a short key phrase (aim for 28 characters or fewer). Do not omit information.",
     "promptCondense": "Summarize each bullet into a short key phrase (aim for 28 characters or fewer). Key points, not sentences. Do not omit information.",
-    "promptTidy": "Tidy this slide up concisely so it fits within the layout.",
-    "promptPolish": "Polish punctuation for slides: replace 、 with ・ or line breaks, drop 。 (noun-ending). Keep the meaning."
+    "promptTidy": "Tidy this slide up concisely so it fits within the layout."
   },
   "seqOverlay": {
     "reorderHint": "Drag left/right to reorder participants"
@@ -931,6 +929,13 @@
         "bar": "Bars",
         "scaleHint": "The higher the value, the stronger the color (words such as low / medium / high work too). With one cell selected, the whole column is used",
         "barHint": "Draws a bar beside each number, as long as its value. With one cell selected, the whole column is used",
+        "byChange": "Colors of change (up green, down red)",
+        "good": {
+          "label": "Good or bad",
+          "none": "Neither good nor bad",
+          "high": "High is good (low is red)",
+          "low": "Low is good (high is red)"
+        },
         "named": "{{place}}: {{style}}"
       },
       "rating": {

@@ -28,7 +28,6 @@ const DECKS: Record<string, { template: string; slides: number }> = {
 };
 /** 溢れでも消失でもない warn（文体の助言）と、既知の誤検知・未修正の不具合。直ったら行を消す。 */
 const ALLOWED = new Set([
-  "touten-used", // 文章を詰めた原稿なので読点は使う
   "full-01-tech-report.md:arrange-cramped", // #946 横長の図での誤警告
   "full-01-tech-report.md:figure-text-lost", // #1133 xychart の xlabel が描かれない（誤警告ではない。描けるようになったら 5 行とも消す）
   "full-02-handout.md:figure-text-lost", // #1133

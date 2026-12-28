@@ -34,6 +34,7 @@ const CHARTS = [
 ];
 const DECK = [
   "# 表紙\n\n副題",
+  "# 箱の名前が 2 行になる流れ図\n\n- 左の文\n- 次の文\n\n```mermaid\nflowchart TD\n  A[申請] --> B{金額は 10 万円以上か}\n  B -->|はい| C[部長の承認]\n  B -->|いいえ| D[課長の承認]\n  C --> E[経理]\n  D --> E\n```",
   "# 文字とリンク\n\n本文の [会社](https://example.com) です\n\n- 項目\n  - 入れ子の **強調**",
   "# 表\n\n| 項目 | [出典](https://example.com) | 値 |\n|---|---|---:|\n| 売上 | 国内 | 12 |\n| ^^ | 海外 | 13 |\n\nSource: 社内の資料",
   `# 画像\n\n![写真の説明](${PNG})`,

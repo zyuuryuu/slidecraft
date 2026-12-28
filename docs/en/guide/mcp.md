@@ -285,7 +285,7 @@ to receive "how to write for this template," then author accordingly. That is th
 | `get_authoring_guide()` | **The entry point for authoring.** Markdown formatting resolved to this template's layout names, separator comments (`<!-- col/kpi/step -->`), tables/code, the body budget, and pointers to the diagram guide |
 | `get_diagram_types()` | The menu of diagram kinds (the **12** authorable types) |
 | `get_diagram_guide(type)` | The syntax plus a JSON example for the chosen diagram type |
-| `get_slide_pattern(id?)` | Page patterns for management reports (12 of them: KPI dashboard, variance bridge, plan vs. actual, option comparison, roadmap, decision request, …). Without an `id`, the menu; with one, a finished slide in Markdown to fill in |
+| `get_slide_pattern(id?)` | Page patterns for management reports (13 of them: KPI dashboard, variance bridge, driver tree, plan vs. actual, option comparison, roadmap, decision request, …). Without an `id`, the menu; with one, a finished slide in Markdown to fill in |
 
 Choosing between diagram styles works the same as in the visual editor. The **12** native types go in ` ```diagram ` (DiagramSpec),
 while `class` / `state` / `ER` / `mindmap` go in ` ```mermaid `. See [Diagrams](/en/guide/diagrams) for details.
@@ -341,7 +341,7 @@ tofu-ing. It is an **optional** feature — authoring and export work fine witho
 |---|---|
 | `augment_template(structures?)` | Switches to a derived template with the layouts the template lacks (2 / 3 columns, comparison, cards, KPI). The original template is unchanged |
 | `adjust_template(recipe)` | Switches to a derived template with replaced fonts, scaled text sizes and changed colors |
-| `set_review_rules(rules)` | Turns review rules (such as punctuation) on or off one by one, for the current session only |
+| `set_review_rules(rules)` | Turns review rules (such as "missing title") on or off one by one, for the current session only |
 
 ### Working with a person (only while connected to the GUI)
 

@@ -118,6 +118,7 @@ export const TableHighlightSchema = z.object({
   text: z.string().optional(), // a cell by its text
   color: z.enum(["accent1", "accent2", "accent3", "accent4", "accent5", "accent6"]).optional(), // absent = accent1
   style: z.enum(["scale", "bar"]).optional(), // ADR-0052: shade the cells by value / draw a bar beside each number; absent = emphasis
+  good: z.enum(["high", "low"]).optional(), // with a style: which end is the good one (the other is red); absent = the values say nothing about it
 }).refine((h) => [h.col, h.row, h.cell, h.text].filter((v) => v !== undefined).length === 1, {
   message: "highlight は場所（col / row / cell / text）を 1 つだけ指定します",
 });

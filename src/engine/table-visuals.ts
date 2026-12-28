@@ -10,7 +10,7 @@ import type { TableBlock } from "./slide-schema";
 import { cellAlign, computeNumericColumns, numberZoneIn, tableCellRects, tableFit, TABLE_CELL_IN, type CellAlign, type TableBox } from "./table-layout";
 import { isAnchor, tableGrid } from "./table-merge";
 import { accentOf, tableBorder, tableCellStyles, valueCells, type CellStyle } from "./table-highlight";
-import { negativeOf, shadeColor, strongColor, textOn, type CellColor } from "./table-scale";
+import { directionColors, shadeColor, strongColor, textOn, type CellColor } from "./table-scale";
 import { cellNumber, cellRating, cellShares, hasRatings, saysNothing, shareNames } from "./table-values";
 import { BODY_TEXT, tableHeaderColors, type TableHeaderColors } from "./table-colors";
 
@@ -22,6 +22,7 @@ const BAR_ROW = 0.55;
 const PALEST_SHARE = 0.18; // the last share must still show on a banded row
 const SHARE_ROW = 0.7;
 const KEY_GAP = 0.05; // between the names of the shares (in)
+const KEY_EDGE = 0.035; // the plate around them, above and below (in)
 const SMALLEST_LABEL = 7; // pt
 const DIMMED = 0.35; // how strong the bars beside a highlighted row stay (0..1 of the colour scale)
 const AXIS_IN = 1 / 72;
@@ -131,6 +132,9 @@ export function tableVisuals(
       const fit = Math.min(1, (box.w - 2 * pad - (n - 1) * KEY_GAP) / widths.reduce((a, b) => a + b, 0));
       const height = Math.min(1.5 * em, SHARE_ROW * box.h);
       let at = box.x + pad;
+      // On a plate of the rows' own colour: one of the shares has the header's colour and would vanish on it.
+      const wide = widths.reduce((a, b) => a + b, 0) * fit + (n - 1) * KEY_GAP;
+      shapes.push({ kind: "bar", r, c, box: { x: at - KEY_GAP, y: box.y + (box.h - height) / 2 - KEY_EDGE, w: wide + 2 * KEY_GAP, h: height + 2 * KEY_EDGE }, color: paper });
       names.forEach((name, i) => {
         const w = widths[i] * fit;
         shapes.push({ kind: "bar", r, c, box: { x: at, y: box.y + (box.h - height) / 2, w, h: height }, color: colors[i], ...label(name, colors[i], w, true) });
@@ -150,14 +154,14 @@ export function tableVisuals(
     const start = (v: { r: number; c: number }) => rects[v.r][v.c].x + pad + zone.get(v.c)! + BAR_GAP_EM * em;
     const room = Math.max(0, Math.min(...values.map((v) => rects[v.r][v.c].x + rects[v.r][v.c].w - pad - start(v))));
     const unit = hi > lo ? room / (hi - lo) : 0; // one length per unit over all the cells of the line
-    const accent = accentOf(theme, h.color, head);
-    const [color, negative] = [accent, negativeOf(accent)].map((c) => colorOn(c, values));
-    // A highlighted row stands out in its bars too: they take its colour, and the other rows' bars step back.
+    const { above, below, fixed } = directionColors(accentOf(theme, h.color, head), h.color !== undefined, h.good, values);
+    const [color, negative] = [above, below].map((c) => colorOn(c, values));
+    // A highlighted row stands out in its bars too: they take its colour (green and red stay), and the other rows' bars step back.
     const inFocus = values.some((v) => v.value !== 0 && focus.has(v.r));
-    const barColor = (r: number, below: boolean): CellColor => {
+    const barColor = (r: number, minus: boolean): CellColor => {
       const own = focus.get(r);
-      if (own) return below ? negative : own.color ? colorOn(accentOf(theme, own.color, head), values) : color;
-      return inFocus ? shadeColor(below ? negativeOf(accent) : accent, DIMMED, paper.hex) : below ? negative : color;
+      if (own) return minus ? negative : own.color && !fixed ? colorOn(accentOf(theme, own.color, head), values) : color;
+      return inFocus ? shadeColor(minus ? below : above, DIMMED, paper.hex) : minus ? negative : color;
     };
     // With values on both sides of zero, a thin line down each column says where zero is.
     if (lo < 0 && hi > 0 && unit > 0) for (const c of new Set(values.map((v) => v.c))) {

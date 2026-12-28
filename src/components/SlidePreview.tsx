@@ -39,7 +39,7 @@ import { diagramFontsFor } from "../engine/diagram-fonts";
 import { figureBackdrop } from "../engine/figure-backdrop";
 import { isLayoutBlock } from "../engine/layout-block-parse";
 import { layoutBlockBasePt } from "../engine/layout-block-paint";
-import { boldRunFonts, cjkClassForStyle, pageFontFamily } from "../engine/cjk-class";
+import { runFonts, cjkClassForStyle, pageFontFamily } from "../engine/cjk-class";
 import { MERMAID_CONFIG } from "./mermaid";
 import { mermaidToDiagramSpec, diagramSpecToYaml } from "../engine/mermaid-to-diagram";
 import DiagramSvgOverlay from "./DiagramSvgOverlay";
@@ -410,7 +410,7 @@ function SlideCardOnMaster({ slide: stored, slideIndex, layout, masterBgColor, m
               ...(ph.anchor ? { display: "flex", flexDirection: "column" as const, justifyContent: ph.anchor === "b" ? "flex-end" : "center" } : {}),
             }}
           >
-            {paragraphs.map((_, i) => renderParagraph(paragraphs, i, s, scale, markers[i], boldRunFonts(s, themeFonts)?.css))}
+            {paragraphs.map((_, i) => renderParagraph(paragraphs, i, s, scale, markers[i], runFonts(ph, themeFonts)))}
           </div>
         );
         return ph.badge ? [renderDeco({ x: s.x, y: s.y, w: s.w, h: s.h, prst: ph.badge.prst, color: ph.badge.fill }, `badge-${ph.idx}`, scale), box] : box;

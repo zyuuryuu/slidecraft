@@ -34,8 +34,7 @@ CLAUDE.md「課題・記録の置き場」参照）。実装済みの履歴は [
   **やらない**（箇条書きの段階表示を含む・[ADR-0041](adr/0041-decision-criteria-and-delegation.md) D2・2026-12-19。旧「v0.6 / v0.7 で再議」を閉じた）。SlideCraft は「構造化入力 → 決定論レイアウト → 診断と画像で AI が見える」を芯とし、
   自由配置 WYSIWYG・本家の周辺機能は追わない。
 - 表セル文字・図ノード文字は独立図形のため、スライドマスター body 書式には非追従（継承対象外）。
-- **検証で棄却（2026-07-07）**：`get_deck_issues` 長い箇条書き過検知＝非バグ（検知は `SENTENCE_BULLET=28`、
-  報告の `charsPerBullet:59` は別 budget）／空本文スライド未検出＝意図的仕様（title-only は正当）／
+- **検証で棄却（2026-07-07）**：空本文スライド未検出＝意図的仕様（title-only は正当）／
   大規模テンプレのロール推定ズレ＝偽（tbl/chart/pic は idx 分岐より先に尊重）。実在は
   [ADR-0023](adr/0023-third-party-master-idx-convention.md) 既知エッジ（規約 opt-in マスタの
   body@idx15/16 誤分類）のみで、素朴な typed-title ゲート修正は同梱テンプレを退行させるため不可。

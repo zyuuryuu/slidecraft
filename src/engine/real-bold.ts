@@ -11,6 +11,15 @@ const FACES: Readonly<Record<string, string>> = { "Yu Gothic Medium": "Yu Gothic
 /** 太字で描くときの書体の名前。太字の字形を自分で持つ書体は、そのまま。 */
 export const boldFace = (name: string): string => FACES[name] ?? name;
 
+/** 游ゴシック・游明朝の「−」（U+2212）は、数字より細い線を全角の幅の中央に置いた字形で、「−75%」が欠けて見える。数字の前の
+ *  「−」だけを、数字と同じ太さと幅の字形を持つ書体で書く。 */
+const SIGN_FACE = "Arial";
+const THIN_SIGN = /^(Yu (Gothic|Mincho)|游(ゴシック|明朝))/;
+export const signFace = (latin: string): string | undefined => (THIN_SIGN.test(latin) ? SIGN_FACE : undefined);
+/** 数字の前の「−」と、それ以外に分ける。 */
+export const signParts = (text: string): string[] => text.split(/(−(?=\d))/).filter((t) => t !== "");
+export const SIGN = "−";
+
 const THEME_REF = /^\+mn-(lt|ea)$/;
 
 /**

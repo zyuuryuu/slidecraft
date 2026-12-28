@@ -18,6 +18,7 @@ import { fitTransform } from "../src/engine/draw-target";
 import { figureRegions } from "../src/engine/visual-placement";
 import { slideFigures } from "../src/engine/slide-figures";
 import { parseDiagramYaml } from "../src/engine/diagram-node-shrink";
+import { MAX_SPREAD } from "../src/engine/body-balance";
 import { parseMd } from "../src/engine/md-parser";
 import { SlideCard } from "../src/components/SlidePreview";
 import * as S from "../src/mcp/session";
@@ -46,12 +47,13 @@ const slideXml = async (file: string, md: string) => {
 };
 
 describe.each(ROOMY)("%s", (file) => {
-  it("箇条書き 3 行は項目の間を広げ、本文が枠の高さの 35% 以上を占める。項目が多いほど広げ方は小さい", async () => {
+  it("箇条書き 3 行は項目の間を広げ、本文が枠の高さの 3 割以上を占める。広げ方は上限までで、項目が多いほど小さい", async () => {
     const t = await loadTemplate(bytesOf(file));
     const raw = t.layouts.find((l) => l.name === ONE)!.placeholders.find((p) => p.name === "Body.Center")!.style;
     const share = (n: number) => bodyTextHeightPt(paras(list(n)), ph(t, list(n), ONE, "Body.Center").style) / 72 / raw.h;
     const spread = (n: number) => ph(t, list(n), ONE, "Body.Center").style.levelSpacing![0].spread ?? 1;
-    expect(share(3)).toBeGreaterThan(0.35);
+    expect(share(3)).toBeGreaterThan(0.3);
+    expect(spread(1)).toBeLessThanOrEqual(MAX_SPREAD); // ページごとに行の間隔が大きく違って見えないように
     for (const n of [2, 3, 4, 5, 6]) {
       expect(share(n)).toBeLessThan(0.7);
       expect(spread(n)).toBeGreaterThanOrEqual(spread(n + 1));

@@ -22,9 +22,10 @@ import { generatePptx } from "../src/engine/placeholder-filler";
 import { deleteTableRows, insertTableColumn, rateCells } from "../src/engine/table-edit";
 import { cellNumber, cellRating, cellShares, cellValues, hasRatings } from "../src/engine/table-values";
 import { scaleSteps, shadeColor, strongColor } from "../src/engine/table-scale";
-import { contrast, tableHeaderColors } from "../src/engine/table-colors";
-import { highlightLine, highlightProblem, parseHighlightLine, tableCellStyles, type TableHighlight } from "../src/engine/table-highlight";
-import { tableCellRects, computeColumnWidthsEmu, estimateTableRowHeightsIn } from "../src/engine/table-layout";
+import { BUILTIN_STEPS } from "../src/engine/series-colors";
+import { CHANGE_DOWN, CHANGE_UP, contrast, tableHeaderColors } from "../src/engine/table-colors";
+import { highlightLine, highlightProblem, parseHighlightLine, tableCellStyles, tableNotationIssues, type TableHighlight } from "../src/engine/table-highlight";
+import { tableCellRects, computeColumnWidthsEmu, estimateTableRowHeightsIn, tableFit } from "../src/engine/table-layout";
 import { tableGrid } from "../src/engine/table-merge";
 import { barColumns, shareIssues, tableAligns, tableVisuals, type TableSource } from "../src/engine/table-visuals";
 import { textViolations } from "./helpers/office-rules";
@@ -119,6 +120,93 @@ describe("shades", () => {
   });
 });
 
+describe("changes", () => {
+  const RED = { ...LIGHT, accent1: "D9291C" };
+  /** Which channel leads: a green or a red, however light or deep. */
+  const lead = (hex: string) => { const [r, g] = [0, 2].map((i) => parseInt(hex.slice(i, i + 2), 16)); return g > r ? "green" : "red"; };
+  it("are green above zero and red below on every template, as in a waterfall chart", () => {
+    expect([BUILTIN_STEPS.up, BUILTIN_STEPS.down]).toEqual([`#${CHANGE_UP}`, `#${CHANGE_DOWN}`]);
+    for (const theme of [LIGHT, DARK, RED]) {
+      const bars = draw(src(SALES, [{ col: 3, style: "bar" }]), theme).shapes.filter((s) => s.box.w > 0.02);
+      expect(bars.map((s) => lead(s.color.hex))).toEqual(["green", "red"]);
+      const { styles } = draw(src([["k", "v"], ["a", "5"], ["b", "-4"]], [{ col: 2, style: "scale" }]), theme);
+      expect([1, 2].map((r) => lead(styles[r][1].fill.hex))).toEqual(["green", "red"]);
+    }
+  });
+  it("a plus sign alone says so too; plain amounts keep the theme's colour", () => {
+    const first = (v: string) => draw(src([["k", "v"], ["a", v], ["b", "3"]], [{ col: 2, style: "bar" }]), RED).shapes[0].color;
+    expect(lead(first("+5%").hex)).toBe("green");
+    expect(first("5%").scheme?.val).toBe("accent1");
+  });
+  it("a named colour says neither good nor bad: that colour and a gray, never the same one", () => {
+    for (const accent of ["0B6FB0", "64748B"]) {
+      const [up, down] = draw(src(SALES, [{ col: 3, style: "bar", color: "accent1" }]), { ...LIGHT, accent1: accent }).shapes.filter((s) => s.box.w > 0.02);
+      expect(up.color.scheme?.val).toBe("accent1");
+      expect(down.color.hex).not.toBe(CHANGE_DOWN);
+      expect(down.color.hex).not.toBe(up.color.hex);
+    }
+  });
+  it("good=low turns them round, good=high keeps them", () => {
+    const colors = (good: "high" | "low") => draw(src(SALES, [{ col: 3, style: "bar", good }])).shapes.filter((s) => s.box.w > 0.02).map((s) => lead(s.color.hex));
+    expect(colors("low")).toEqual(["red", "green"]);
+    expect(colors("high")).toEqual(["green", "red"]);
+  });
+  it("keep green and red in a highlighted row with a colour of its own", () => {
+    const [on] = draw(src(SALES, [{ col: 3, style: "bar" }, { row: 2, color: "accent2" }])).shapes.filter((s) => s.box.w > 0.02);
+    expect(lead(on.color.hex)).toBe("green");
+  });
+});
+
+describe("good and bad (good=)", () => {
+  const RISK = [["k", "v"], ["a", "低"], ["b", "中"], ["c", "高"]];
+  const fills = (good: "high" | "low", theme: Record<string, string>, rows = RISK) => draw(src(rows, [{ col: 2, style: "scale", good }]), theme).styles.slice(1).map((r) => r[1]);
+  it.each([["light", LIGHT], ["dark", DARK], ["red", { ...LIGHT, accent1: "D9291C" }]])("%s: the same colours whatever the theme, and the worse the further from the rows", (_n, theme) => {
+    for (const good of ["low", "high"] as const) {
+      const cells = fills(good, theme);
+      const fromGood = good === "low" ? cells : [...cells].reverse();
+      const gaps = fromGood.map((c) => contrast(c.fill.hex, theme.lt1));
+      expect(gaps[1]).toBeGreaterThan(gaps[0] * 1.3);
+      expect(gaps[2]).toBeGreaterThan(gaps[1] * 1.3);
+      const [r, g] = [0, 2].map((i) => parseInt(fromGood[2].fill.hex.slice(i, i + 2), 16));
+      expect(r).toBeGreaterThan(g * 1.5);
+      for (const c of cells) expect(contrast(c.fill.hex, c.text.hex)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+  it("every step in between has readable text", () => {
+    const rows = [["k", "v"], ...Array.from({ length: 21 }, (_, i) => [`r${i}`, String(i)])];
+    for (const theme of [LIGHT, DARK]) for (const c of fills("low", theme, rows)) expect(contrast(c.fill.hex, c.text.hex)).toBeGreaterThanOrEqual(4.5);
+  });
+  it("中 is the middle, also where no cell says 高", () => {
+    expect(fills("low", LIGHT, RISK.slice(0, 3))[1].fill).toEqual(fills("low", LIGHT)[1].fill);
+  });
+  it("is written after the style, survives the round trip, and says where it does nothing", () => {
+    const line = "<!-- highlight: col=2 scale good=low -->";
+    const read = parseHighlightLine(line);
+    expect(read).toEqual({ highlight: { col: 2, style: "scale", good: "low" } });
+    expect(highlightLine((read as { highlight: TableHighlight }).highlight)).toBe(line);
+    expect(parseHighlightLine("<!-- highlight: col=2 good=low -->")).toHaveProperty("error");
+    const issues = (h: TableHighlight, rows = SALES) => tableNotationIssues({ rows, header: true, highlights: [h] }).map((i) => i.message);
+    expect(issues({ col: 2, style: "bar", good: "low" })).toEqual([expect.stringContaining("good は効きません")]);
+    expect(issues({ col: 2, style: "scale", good: "low", color: "accent2" }, RISK)).toEqual([expect.stringContaining("色は使われません")]);
+    expect(issues({ col: 3, style: "bar", good: "low" })).toEqual([]);
+    expect(issues({ col: 2, style: "scale", good: "low" }, RISK)).toEqual([]);
+  });
+});
+
+describe("text size", () => {
+  const RISKS = [["リスク", "起きやすさ", "影響", "対応の状況", "損失の見込み"], ["人材の不足", "高", "高", "◔ 採用計画を作成中", "3.2億円"], ["部品の値上がり", "高", "中", "◕ 契約を見直した", "8,000万円"]];
+  it("a table with bars and ratings beside a side title is at least 14pt", () => {
+    expect(tableFit(RISKS, { w: 9, h: 5.4, fontSize: 18, bars: [4] }).fontPt).toBeGreaterThanOrEqual(14);
+  });
+  it("on a page with small body text a page-wide roomy table is 14pt; beside text it keeps the body's size", () => {
+    expect(tableFit(RISKS, { w: 12.1, h: 4.6, fontSize: 12, bars: [4] }).fontPt).toBe(14);
+    expect(tableFit(RISKS.map((r) => r.slice(0, 3)), { w: 7.6, h: 4.6, fontSize: 12 }).fontPt).toBe(12);
+  });
+  it("the columns still add up to the box", () => {
+    expect(computeColumnWidthsEmu(RISKS, 9, [4]).reduce((a, b) => a + b, 0)).toBe(9 * 914400);
+  });
+});
+
 describe("placement", () => {
   it("a bar's length is its value, from one zero line, and stays in its cell", () => {
     const t = src(SALES, [{ col: 2, style: "bar" }, { col: 3, style: "bar" }]);
@@ -165,13 +253,20 @@ describe("placement", () => {
     const t = src(SHARES, [{ col: 2, style: "bar" }]);
     const { shapes, cells } = draw(t);
     const row = (r: number) => shapes.flatMap((s) => (s.kind === "bar" && s.r === r ? [s] : []));
-    expect(row(0).map((s) => s.label?.text)).toEqual(["満足", "普通", "不満"]);
+    const [plate, ...key] = row(0);
+    expect(key.map((s) => s.label?.text)).toEqual(["満足", "普通", "不満"]);
+    expect(plate.color.hex).toBe(LIGHT.lt1); // the first share has the header's own colour
+    for (const s of key) {
+      expect(s.box.x).toBeGreaterThan(plate.box.x);
+      expect(s.box.y).toBeGreaterThan(plate.box.y);
+      expect(s.box.x + s.box.w).toBeLessThan(plate.box.x + plate.box.w);
+    }
     expect(row(1).map((s) => s.label?.text)).toEqual(["61", "27", "12"]);
-    expect(row(1).map((s) => s.color)).toEqual(row(0).map((s) => s.color));
+    expect(row(1).map((s) => s.color)).toEqual(key.map((s) => s.color));
     expect(row(1)[0].box.w / row(1)[2].box.w).toBeCloseTo(61 / 12);
     expect(row(1)[1].box.x).toBeCloseTo(row(1)[0].box.x + row(1)[0].box.w);
     expect(cells.map((r) => r[1].text)).toEqual(["", "", "", "-"]);
-    for (const s of [...row(0), ...row(1)]) expect(contrast(s.color.hex, s.label!.color.hex)).toBeGreaterThanOrEqual(4.5);
+    for (const s of [...key, ...row(1)]) expect(contrast(s.color.hex, s.label!.color.hex)).toBeGreaterThanOrEqual(4.5);
     // 0.4 % has no room for its number: said, not hidden
     expect(shareIssues(t, BOX).map((i) => i.message)).toEqual([expect.stringContaining("3 行 2 列")]);
     expect(shareIssues(src(SHARES.slice(0, 2), t.highlights), BOX)).toEqual([]);
@@ -264,8 +359,8 @@ describe("edits", () => {
   const done = (e: ReturnType<typeof insertTableColumn>) => { if ("refused" in e) throw new Error(e.refused); return e.table; };
   it("keep the style on its cells, also when some cell is no number", () => {
     expect(done(insertTableColumn(t(), 1)).highlights).toEqual([{ col: 3, style: "bar" }, { col: 4, color: "accent2", style: "bar" }, { col: 6, style: "scale" }]);
-    const range: TableBlock = { ...t(), highlights: [{ cell: { row: 2, col: 1, row2: 4, col2: 2 }, style: "scale" }] };
-    expect(done(deleteTableRows(range, 1, 1)).highlights).toEqual([{ cell: { row: 2, col: 1, row2: 3, col2: 2 }, style: "scale" }]);
+    const range: TableBlock = { ...t(), highlights: [{ cell: { row: 2, col: 1, row2: 4, col2: 2 }, style: "scale", good: "low" }] };
+    expect(done(deleteTableRows(range, 1, 1)).highlights).toEqual([{ cell: { row: 2, col: 1, row2: 3, col2: 2 }, style: "scale", good: "low" }]);
   });
   it("rate cells, keeping the words", () => {
     const out = rateCells({ rows: RATES, header: true, placeholderIdx: "1" }, { r1: 0, r2: 2, c1: 2, c2: 2 }, "◔");
@@ -299,5 +394,12 @@ describe("the slide form", () => {
     expect(md()).toContain("<!-- highlight: col=2 bar -->\n<!-- highlight: col=2 scale -->");
     expect(md().match(/highlight/g)).toHaveLength(2);
     expect(document.body.textContent).toContain("2 列目：棒");
+    // good or bad: offered for the shades, not for bars of plain amounts; it takes the place of a colour
+    const choices = [...document.querySelectorAll<HTMLSelectElement>('select[aria-label="良し悪し"]')];
+    expect(choices).toHaveLength(1);
+    await act(async () => { choices[0].value = "low"; choices[0].dispatchEvent(new Event("change", { bubbles: true })); });
+    expect(md()).toContain("<!-- highlight: col=2 scale good=low -->");
+    await click([...document.querySelectorAll<HTMLButtonElement>('[data-highlight="1"] button[aria-pressed]')][1]);
+    expect(md()).toContain("<!-- highlight: col=2 scale accent2 -->");
   });
 });

@@ -5,9 +5,11 @@
  * A pattern is ordinary slide Markdown — no notation of its own, no layout pin and no colour other than theme
  * tokens, so it follows whatever template is open. The names are the common ones of management reporting
  * (KPI dashboard, variance bridge, …). The AI reads the menu (slidePatternMenu) and pulls one body at a time, the same
- * two steps as the diagram types. samples/deck-06-report-patterns.md is these twelve slides in order
+ * two steps as the diagram types. samples/deck-06-report-patterns.md is these slides in order
  * (tests/slide-patterns.test.ts keeps the two equal and every pattern free of diagnostics). Pure (R2).
  */
+
+import { driverTree } from "./slide-pattern-tree";
 
 export interface SlidePattern {
   id: string;
@@ -144,6 +146,27 @@ xychart:
   categories: [前期, 価格改定, 数量, 原価, 為替, 今期]
   series:
     - {kind: bar, name: 営業利益, values: [50, 18, 9, -7, -5, 65]}`)}`,
+  },
+  {
+    id: "driver-tree",
+    label: "要因の分解（ドライバーツリー）",
+    when: "全体の数字を動かしたのはどの要因か。合計を 2 段に分け、効いた所を示す",
+    tips: "下の段の差を足すと上の段の差に一致すること。分けるのは 2 段まで、右端は 4 個まで（3 つに分けるのは 1 段の木だけ）。太い枠は題名で触れる 1 個だけ。棒は全部の箱で同じ目盛り：高さ＝値÷いちばん大きい値×48px。小数のまま書く（丸めると小さな差が数字と合わない）。減った箱は塗らずに枠だけにし「↓」を付ける（例の「機器」を写す）。左上に棒の凡例、左下に単位を置く。名前と説明は 8 字まで。線の位置は flex の比で決まる：2 つに分ける所は縦線が 1・2・1、3 つなら縦線を 1・4・1、右の横線の間を 1・2・2・1 にする",
+    markdown: `# 売上を伸ばしたのはクラウドの新規契約
+
+${fence("layout", driverTree({
+      label: "売上", change: "+24", before: 120, now: 144,
+      parts: [
+        { label: "クラウド", change: "+28", before: 52, now: 80, parts: [
+          { label: "新規契約", change: "+18", before: 20, now: 38, note: "契約社数 1.8 倍", key: true },
+          { label: "既存契約", change: "+10", before: 32, now: 42, note: "利用部門が増加" },
+        ] },
+        { label: "保守と機器", change: "−4", before: 68, now: 64, parts: [
+          { label: "保守", change: "+1", before: 31, now: 32, note: "契約数は横ばい" },
+          { label: "機器", change: "−5", before: 37, now: 32, note: "計画どおり縮小" },
+        ] },
+      ],
+    }, { before: "前年", now: "今年", unit: "前年差（億円）" }, "来期の営業は新規契約に人を寄せる"))}`,
   },
   {
     id: "plan-vs-actual",
