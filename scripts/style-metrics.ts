@@ -3,7 +3,7 @@
  * style axes as JSON, so a style (公文書・技術文書・セールスピッチ・エグゼクティブ・マーケ) can be checked
  * against its target band (STYLE_TARGETS) — the acceptance tool for #595/#596.
  *
- * Each template goes through the real intake (`newProject` = parse → auto-split → diagnose, the same
+ * Each template goes through the real intake (`newProject` = parse → diagnose, the same
  * path as the MCP tools), then per slide on the layout the export resolves:
  *   - chars          : visible text characters (placeholder text + table cells; whitespace excluded,
  *                      figures' internal labels not counted)
@@ -16,12 +16,12 @@
  *                      counted, because the export does not embed it (no <p:pic>); the old code counted it.
  *   - whitespace     : 1 − (content "ink" area ÷ slide area). Ink = what this slide draws ON TOP OF the
  *                      empty layout (so template decoration never counts): text boxes sized to their
- *                      estimated lines (placeholderFitBox / paragraphLines — the split estimator), the
+ *                      estimated lines (placeholderFitBox / paragraphLines — the fit estimator), the
  *                      boxes visuals replace, drawn images and the #597 source note, unioned on a
  *                      0.05in grid. A geometric model, not a raster diff: it needs no browser, so it
  *                      runs in the required CI job. (A pixel diff via get_deck_image can refine it later.)
  *   - lossIssues     : diagnostics whose content does not reach the output (LOSS_RULES)
- * plus per template: slides, autoSplit (slides added by the intake split), rescued rows (#597 info).
+ * plus per template: slides, overflows (slides whose text does not fit), rescued rows (#597 info).
  *
  * Usage: npx tsx scripts/style-metrics.ts <deck.md> [--template <file.pptx>]... [--style <style>]
  *        (default templates: the 3 shipped ones in public/templates/slide/)
@@ -30,7 +30,6 @@ import { readFileSync } from "node:fs";
 import { basename, join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import * as S from "../src/mcp/session";
-import { parseMdReport } from "../src/engine/md-parser";
 import { findSlideLayout } from "../src/engine/body-arrange-layout";
 import { autoSelectLayout, type LayoutInfo, type TemplateData } from "../src/engine/template-loader";
 import { placeholderFitBox, type LayoutCatalog } from "../src/engine/template-catalog";
@@ -53,7 +52,7 @@ export interface SlideMetrics { layout: string; chars: number; imageArea: number
 export interface TemplateMetrics {
   template: string;
   slides: number;
-  autoSplit: number;
+  overflows: number;
   charsPerSlide: number;
   imageAreaRatio: number;
   whitespaceRatio: number;
@@ -64,7 +63,7 @@ export interface TemplateMetrics {
 export interface StyleMetricsReport { manuscript: string; templates: TemplateMetrics[]; }
 
 /** Target bands per style (#580 評価軸). Only the bands #580 states are set; the others gate structural
- *  health only (nothing lost, nothing auto-split) until a baseline deck is measured for them.
+ *  health only (nothing lost, nothing overflowing) until a baseline deck is measured for them.
  *
  *  marketing.minImageAreaRatio (#671 較正): a DECK mean, so the text-structure slides (表紙・章扉・KPI・
  *  手順・締め) count as 0. Measured on each style's target deck with its preset (all images counted):
@@ -73,10 +72,10 @@ export interface StyleMetricsReport { manuscript: string; templates: TemplateMet
  *  slides": the Campaign deck passes with ~20% headroom, Pitch (8× lower) and Executive do not. The
  *  uncalibrated #580 value 0.5 assumed a per-image-slide ratio, which no deck mean with text slides reaches. */
 export type StyleName = "report" | "official" | "pitch" | "executive" | "marketing";
-export interface TargetBand { maxCharsPerSlide?: number; minImageAreaRatio?: number; maxLossIssues: number; maxAutoSplit?: number; }
+export interface TargetBand { maxCharsPerSlide?: number; minImageAreaRatio?: number; maxLossIssues: number; maxOverflows?: number; }
 export const STYLE_TARGETS: Record<StyleName, TargetBand> = {
-  report: { maxLossIssues: 0, maxAutoSplit: 0 },
-  official: { maxLossIssues: 0, maxAutoSplit: 0 },
+  report: { maxLossIssues: 0, maxOverflows: 0 },
+  official: { maxLossIssues: 0, maxOverflows: 0 },
   pitch: { maxCharsPerSlide: 60, maxLossIssues: 0 },
   executive: { maxLossIssues: 0 },
   marketing: { maxCharsPerSlide: 25, minImageAreaRatio: 0.2, maxLossIssues: 0 },
@@ -161,12 +160,11 @@ export async function measureTemplate(markdown: string, name: string, bytes: Uin
   const s = S.createSession(null);
   const { diagnostics } = await S.newProject(s, bytes, markdown);
   const { deck, catalog, template } = { deck: s.deck!, catalog: s.catalog!, template: s.template! };
-  const parsed = parseMdReport(markdown, catalog).deck.slides.length; // newProject's own parse, before the split
   const perSlide = measureSlides(deck, catalog, template);
   return {
     template: name,
     slides: deck.slides.length,
-    autoSplit: deck.slides.length - parsed,
+    overflows: new Set(diagnostics.filter((d) => d.id === "body-overflow").map((d) => d.slideIndex)).size,
     charsPerSlide: round(mean(perSlide.map((p) => p.chars))),
     imageAreaRatio: round(mean(perSlide.map((p) => p.imageArea))),
     whitespaceRatio: round(mean(perSlide.map((p) => p.whitespace))),
@@ -190,7 +188,7 @@ export function evaluateTargets(report: StyleMetricsReport, style: StyleName): A
     if (b.maxCharsPerSlide !== undefined && t.charsPerSlide > b.maxCharsPerSlide) misses.push(`charsPerSlide ${t.charsPerSlide} > ${b.maxCharsPerSlide}`);
     if (b.minImageAreaRatio !== undefined && t.imageAreaRatio < b.minImageAreaRatio) misses.push(`imageAreaRatio ${t.imageAreaRatio} < ${b.minImageAreaRatio}`);
     if (t.lossIssues > b.maxLossIssues) misses.push(`lossIssues ${t.lossIssues} > ${b.maxLossIssues}`);
-    if (b.maxAutoSplit !== undefined && t.autoSplit > b.maxAutoSplit) misses.push(`autoSplit ${t.autoSplit} > ${b.maxAutoSplit}`);
+    if (b.maxOverflows !== undefined && t.overflows > b.maxOverflows) misses.push(`overflows ${t.overflows} > ${b.maxOverflows}`);
     return { template: t.template, misses };
   });
 }

@@ -9,7 +9,7 @@ import { type ThemeConfig, bareTextColor } from "./theme";
 /** The names of the value axes, for the shapes and for the drawing inside a native chart. */
 export function valueAxisNames(lay: XychartLayout): { text: string; box: Box; align: "left" | "right" }[] {
   const y = lay.headY - 0.26;
-  const left = lay.horizontal ? { box: { x: lay.x1 - 1.6, y: lay.yBot + 0.28, w: 1.6, h: 0.22 }, align: "right" as const } : { box: { x: lay.x0 - 0.4, y, w: 1.6, h: 0.22 }, align: "left" as const };
+  const left = lay.horizontal ? { box: { x: lay.x1 - 1.6, y: lay.yBot + 0.28, w: 1.6, h: 0.22 }, align: "right" as const } : { box: { x: Math.max(lay.bbox.minX, lay.x0 - 0.4), y, w: 1.6, h: 0.22 }, align: "left" as const };
   return [
     ...(lay.ylabel ? [{ text: lay.ylabel, ...left }] : []),
     ...(lay.right?.name ? [{ text: lay.right.name, box: { x: lay.x1 - 1.2, y, w: 1.6, h: 0.22 }, align: "right" as const }] : []),
@@ -36,7 +36,7 @@ export function paintAxes(dt: DrawTarget, lay: XychartLayout, theme: ThemeConfig
     names();
     return;
   }
-  dt.line({ x: lay.x0, y: lay.yTop }, { x: lay.x0, y: lay.yBot }, { color: ink, width: 1, arrow: false });
+  if (!lay.noTicks) dt.line({ x: lay.x0, y: lay.yTop }, { x: lay.x0, y: lay.yBot }, { color: ink, width: 1, arrow: false });
   dt.line({ x: lay.x0, y: lay.yBase }, { x: lay.x1, y: lay.yBase }, { color: ink, width: 1, arrow: false });
   names();
   if (lay.xlabel) dt.text(run(lay.xlabel, 9), { x: lay.x0, y: lay.yBot + 0.28 + lay.nameDrop, w: lay.x1 - lay.x0, h: 0.22 }, { align: "center", valign: "middle", shrink: true });

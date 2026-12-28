@@ -39,7 +39,7 @@ export function scatterChart(spec: DiagramSpec, theme: ThemeConfig, region?: Box
   const s = spec.scatter;
   const points = s ? allPoints(s) : [];
   if (!s || points.length === 0) return null;
-  const { marks } = computeScatterLayout(spec, EMBED_TOP, region, theme.figure?.series);
+  const { marks } = computeScatterLayout(spec, EMBED_TOP, region, theme.figure?.series, theme.figure?.accents);
   const bubble = isBubble(s);
   const drawn = s.series.map((r, si) => ({ r, si })).filter(({ r }) => r.points.length > 0);
   // one row per point: the x column is shared, a series is blank in the rows of the others

@@ -40,6 +40,8 @@ import { outerShadow, type DecoShadow } from "./ooxml-shadow";
 import { layoutPinHonored } from "./layout-pin";
 import { readLayoutName } from "./layout-name";
 import { slideRoleRegions, CANONICAL_FALLBACK, pickRoleLayout, tableForPick, roleCountMismatch } from "./slide-role-regions";
+import { withFootNotes } from "./foot-notes";
+import { oneBodyForPlacement } from "./body-place";
 import { columnOrdinals, drawsGroups, slideArrange } from "./figure-placement";
 import { slideFigures } from "./slide-figures";
 import { pickOnHomeMaster } from "./master-consistency";
@@ -83,6 +85,7 @@ export interface PlaceholderInfo {
   // master (no dotted names, no typed sldNum/dt/ftr meta — e.g. CX Sample) sets it false so its
   // body-typed idx-10..16 placeholders read as REAL content, not meta. Undefined ⇒ true (canonical).
   metaIdxConvention?: boolean;
+  ownStyle?: boolean; // set per slide (body-split.extraBody): a box the layout does not have, so it carries its text style itself
   figureOf?: string; // #1140: the ordinal of the visual this box takes on THIS slide (column-figures; never on a loaded template)
   flush?: boolean; // lIns="0" on a template SlideCraft wrote: one whose columns body-figure-split may re-divide
   enlarged?: true; // panel-fit made style.fontSize larger for this slide: the export writes the size on the runs
@@ -187,6 +190,8 @@ export interface LayoutInfo {
   hidesMasterShapes?: boolean; // #1135: showMasterSp="0" — the master's shapes, pictures and texts are not drawn here
   recolored?: MasterData; // #1188: its master read with the colour mapping the layout states, when that is a different one
   master?: MasterData; // #99: this layout's own master, when that is NOT the template's primary one (slide-masters.ts)
+  sectionsOf?: { style: PlaceholderStyle; bodies: number }; // set per slide by body-sections.ts: the body box(es) its text was divided from
+  rules?: { x: number; y: number; w: number; h: number; color: string }[]; // set per slide: thin lines between the sections of the body
   subtitleBand?: SubtitleBand; // set per slide by subtitle-band.ts (#1110), never by the loader
   slidePanels?: DecoRect[]; // set per slide by panel-fit.ts, never by the loader: panels drawn behind everything on the slide
 }
@@ -1003,7 +1008,7 @@ export const GROUP_MATCH: Record<Exclude<NonNullable<SlideIR["groupKind"]>, Slid
 export { slideRoleRegions, type RolePick } from "./slide-role-regions";
 
 export function autoSelectLayout(
-  slide: SlideIR,
+  written: SlideIR,
   slideIndex: number,
   totalSlides: number,
   catalog?: LayoutCatalog,
@@ -1011,7 +1016,8 @@ export function autoSelectLayout(
   // An explicit layout name is honored only if THIS template actually has it.
   // A deck pinned to ANOTHER template's names (e.g. canonical names loaded onto a
   // different master) degrades like "auto" below instead of crashing the renderer.
-  if (slide.layout !== "auto" && layoutPinHonored(catalog, slide.layout)) return slide.layout;
+  if (written.layout !== "auto" && layoutPinHonored(catalog, written.layout)) return written.layout;
+  const slide = withFootNotes(written); // notes under the body go to the source line: they ask for no body box
   const { regions } = slideRoleRegions(slide, slideIndex, totalSlides);
   const images = slideFigures(slide).filter((f) => f.kind === "image").length;
   return pickOnHomeMaster(catalog, { regions, images }, (c) => selectByContent(slide, slideIndex, totalSlides, c)); // #99
@@ -1092,7 +1098,7 @@ function selectByContent(slide: SlideIR, slideIndex: number, totalSlides: number
     // #397/#398: a `Takeaway:`/`Source:` row prefers a variant with a slot for it (no row → `picked`).
     const chosen = preferFieldVariant(catalog, picked, slide, regions, hasImage);
     // #1074: a figure that would be unreadable beside the text, on columns that cannot be merged → a 1-body layout. #1111: nor with a box too few.
-    if (chosen) return (oneBodyForStack(slide, chosen, catalog) ?? oneBodyForFigures(slide, chosen, catalog) ?? chosen).name;
+    if (chosen) return (oneBodyForStack(slide, chosen, catalog) ?? oneBodyForFigures(slide, chosen, catalog) ?? oneBodyForPlacement(slide, chosen, catalog) ?? chosen).name;
   }
   return fallback;
 }

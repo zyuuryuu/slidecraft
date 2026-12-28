@@ -242,7 +242,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   // ── deterministic mutations ──
   tool("set_slide_markdown", { description: "1スライドを Markdown で差し替え（図/表/コードは自動保持・不正は never-silent 拒否）。書式は bootstrap。ops の JSON 配列は差分適用", inputSchema: { ...index, markdown: z.string(), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "set_slide_markdown", (s) => E.applySlideEdit(s, a.index, a.markdown), { opId: a.opId, expectedRev: a.expectedRev, index: a.index, sent: a.markdown }));
   tool("set_deck_markdown", { description: "⚠️ deck 全体を置換（スライド数が変わりうる・図は自動保持されない）。1枚なら set_slide_markdown", inputSchema: { markdown: z.string(), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "set_deck_markdown", (s) => S.applyDeckMarkdown(s, a.markdown), { opId: a.opId, expectedRev: a.expectedRev, target: "all" }));
-  tool("split_overflowing_slides", { description: "決定論レバー: 溢れた本文スライドをフォント縮小なしで分割", inputSchema: { ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "split_overflowing_slides", (s) => S.distill(s), { opId: a.opId, expectedRev: a.expectedRev }));
+  tool("split_overflowing_slides", { description: "溢れた本文スライドを全部、フォント縮小なしで機械的に分割（枚数が増える。自動では実行されない）", inputSchema: { ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "split_overflowing_slides", (s) => S.distill(s), { opId: a.opId, expectedRev: a.expectedRev }));
   tool("convert_bullets_to_table", { description: "決定論レバー: key-value 箇条書きを GFM 表に", inputSchema: { ...index, ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "convert_bullets_to_table", (s) => S.visualizeKeyValue(s, a.index), { opId: a.opId, expectedRev: a.expectedRev, index: a.index }));
   tool(
     "set_slide_diagram",

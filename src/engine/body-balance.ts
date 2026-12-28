@@ -13,6 +13,7 @@
  *
  * arrangedLayout（body-arrange-layout）から呼ばれ、プレビュー・書き出し・診断が同じ layout を読む（R8）。純粋（R2）。
  */
+import { insetHeightIn } from "./text-insets";
 import type { SlideIR } from "./slide-schema";
 import type { LayoutInfo, PlaceholderInfo } from "./template-loader";
 import { isBlankParagraphs } from "./placeholder-binding";
@@ -33,7 +34,6 @@ const MAX_GAP_LINES = 1.25;
 /** 余りがこれより少なければ広げない（ほぼ詰まったスライドを数ポイントだけ広げても意味がない）。 */
 const MIN_FREE_IN = 0.8;
 const LINE_EM = 1.2;
-const INSET_IN = 0.1; // text-fit の枠の内側の余白
 const ROLES = new Set(["content", "columns", "compare", "summary", "process"]);
 
 const AGENDA = /^Summary\.1Agenda/;
@@ -58,7 +58,7 @@ function plan(slide: SlideIR, layout: Pick<LayoutInfo, "name" | "placeholders">)
   });
   if (bodies.length === 0) return undefined;
   const heightIn = (p: PlaceholderInfo, spread = 1) => bodyTextHeightPt(bound.get(p.idx)!.paragraphs, spreadStyle(p.style, spread)) / 72;
-  const room = (p: PlaceholderInfo) => p.style.h - 2 * INSET_IN;
+  const room = (p: PlaceholderInfo) => p.style.h - insetHeightIn(p.style);
   if (Math.min(...bodies.map((p) => room(p) - heightIn(p))) < MIN_FREE_IN) return undefined;
   // 高さは倍率の 1 次式なので、倍率 1 と 2 の差から、枠の FILL に届く倍率が出る。項目が 1 つの枠は制約しない。
   const reach = bodies.flatMap((p) => {

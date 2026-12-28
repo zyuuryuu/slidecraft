@@ -112,8 +112,10 @@ test.describe("テンプレを強化 (#568 / #612 menu entry)", () => {
   });
 
   test("#972: the warning about content that would vanish runs 強化 from its own row, and then clears", async ({ page }) => {
-    // 手順・カードは、枠が無ければ図形で描かれて消えない（#1109）。ただの 3 列は、今も 3 列のレイアウトが要る。
-    const step = (n: number) => `<!-- col -->\n### 手順${n}\n- 内容${n}`;
+    // 手順・カードは、枠が無ければ図形で描かれて消えない（#1109）。短い 3 列も、本文の枠を分けて描かれる。
+    // 分けても読める大きさで入らない量の 3 列には、今も 3 列のレイアウトが要る。
+    const long = Array.from({ length: 12 }, () => `- ${"長い説明の文が続く".repeat(8)}`).join("\n");
+    const step = (n: number) => `<!-- col -->\n### 手順${n}\n- 内容${n}\n${long}`;
     await seedDeck(page, `${SEED_MD}\n\n---\n\n# 進め方\n\n${[1, 2, 3].map(step).join("\n\n")}\n\n---\n\n# 最後に\n\n- 以上`);
     await importMaster(page, "Dirty_Legacy43_TemplateOnly.pptx", "legacy.pptx");
     const summary = page.getByRole("button", { name: /詳細を見る|課題/ }).first();

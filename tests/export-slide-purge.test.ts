@@ -11,7 +11,6 @@ import JSZip from "jszip";
 import { loadTemplate, type TemplateData } from "../src/engine/template-loader";
 import { buildCatalog } from "../src/engine/template-catalog";
 import { parseMd } from "../src/engine/md-parser";
-import { distillDeck } from "../src/engine/distill";
 import { generatePptx } from "../src/engine/placeholder-filler";
 
 const WITH_SLIDES = resolve(__dirname, "fixtures/templates/報告書テンプレート_全レイアウト見本.pptx");
@@ -22,7 +21,7 @@ const NO_SLDIDLST = resolve(__dirname, "fixtures/templates/lrk-slides-velis_CC0.
 const MD = "# 表紙\n\n## サブ\n\n---\n\n# 本文\n\n- A\n- B\n\n---\n\n# まとめ\n\n- おわり";
 
 async function assemble(tpl: TemplateData) {
-  const deck = distillDeck(parseMd(MD), buildCatalog(tpl));
+  const deck = parseMd(MD, buildCatalog(tpl));
   const zip = await JSZip.loadAsync(await generatePptx(deck, tpl));
   const slides = Object.keys(zip.files).filter((f) => /ppt\/slides\/slide\d+\.xml$/.test(f));
   const ct = await zip.file("[Content_Types].xml")!.async("string");

@@ -20,14 +20,14 @@ import { parseDiagramYaml } from "./diagram-node-shrink";
 import { mermaidToDiagramSpec } from "./mermaid-to-diagram";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { estTextWidth, fitTransform, type Box } from "./draw-target";
-import { HOLE, PIE_COLORS, SMALL_R, computePieLayout, holeShare, isDoughnut, isSliceDim, pieLabelInk, roomForBoth } from "./diagram-pie";
+import { HOLE, PIE_COLORS, SMALL_R, computePieLayout, holeShare, isDoughnut, isSliceDim, sliceColors, pieLabelInk, roomForBoth } from "./diagram-pie";
 import { computeXychartLayout } from "./diagram-xychart";
 import { SERIES_COLORS as RADAR_COLORS, RINGS as RADAR_RINGS, computeRadarLayout } from "./diagram-radar";
-import { AXIS_PT, PIE_LEGEND_PT, VALUE_PT, baseOptions, hex, type NativeChart } from "./pptx-native-chart-base";
+import { AXIS_PT, PIE_LEGEND_PT, baseOptions, hex, type NativeChart } from "./pptx-native-chart-base";
 import { xyChart } from "./pptx-native-xychart";
 import { scatterChart } from "./pptx-native-scatter";
 import { computeScatterLayout } from "./diagram-scatter";
-import { dimColor, highlightFirst } from "./series-colors";
+import { dimColor } from "./series-colors";
 
 export type { NativeChart } from "./pptx-native-chart-base";
 
@@ -43,7 +43,7 @@ function pieChart(spec: DiagramSpec, theme: ThemeConfig, region?: Box): NativeCh
   // painter と同じ規則（value > 0 のみ）で slice を取る — 同じ配色を index で巡回
   const slices = spec.nodes.filter((n) => (n.value ?? 0) > 0);
   if (slices.length === 0) return null;
-  const palette = highlightFirst(theme.figure?.series ?? PIE_COLORS, slices.map((n) => !isSliceDim(spec, n.label)));
+  const palette = sliceColors(spec, slices.map((n) => n.label), theme.figure?.series ?? PIE_COLORS, theme.figure?.accents);
   const colors = slices.map((n, i) => (isSliceDim(spec, n.label) ? dimColor(palette[i % palette.length], theme) : palette[i % palette.length]));
   const ring = isDoughnut(spec);
   const lay = computePieLayout(spec, EMBED_TOP, region);
@@ -64,7 +64,7 @@ function pieChart(spec: DiagramSpec, theme: ThemeConfig, region?: Box): NativeCh
       // values that are shares already would say the same twice, and a small pie has no room for both
       showValue: Math.abs(total - 100) > 0.01 && roomForBoth(spec, lay.r),
       dataLabelColor: "FFFFFF", // replaced per slice by pointLabelColors
-      dataLabelFontSize: VALUE_PT,
+      dataLabelFontSize: lay.valuePt,
       dataLabelFontBold: true,
       dataLabelFontFace: theme.fonts.body,
       ...(ring ? { holeSize: Math.round(holeShare(spec, lay.r) * 100), ...ringPlace(spec, region) } : { dataLabelPosition: "ctr" as const }), // a ring has no label positions
