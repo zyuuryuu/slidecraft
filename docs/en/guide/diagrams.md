@@ -34,7 +34,7 @@ The following **12 native diagrams** can be authored (the values you specify for
 | `pie` | Pie chart (composition) |
 | `gantt` | Gantt chart (schedule) |
 | `journey` | Customer journey (with satisfaction scores) |
-| `xychart` | Bar / line chart |
+| `xychart` | Bar, line and area charts, waterfall |
 | `radar` | Radar chart (multi-axis comparison) |
 | `kpi` | KPI cards (large number tiles) |
 
@@ -189,9 +189,9 @@ nodes:
   - { id: s2, label: Purchase, value: 5, group: Conversion, attributes: [User] }
 ```
 
-### xychart — Bar / line chart
+### xychart — Bar, line and area charts
 
-Set `nodes: []`, and in the `xychart` object write the axis labels, `categories`, and `series`. Each series has `kind: bar` or `kind: line`. `values` must contain the same number of entries as `categories`.
+Set `nodes: []`, and in the `xychart` object write the axis labels, `categories`, and `series`. Each series has `kind: bar`, `line` or `area`. `values` must contain the same number of entries as `categories`.
 
 ```diagram
 type: xychart
@@ -210,6 +210,48 @@ Mixing `kind: bar` and `kind: line` in `series` lets you draw a combo chart (e.g
 
 - A negative bar hangs down from the 0 line, and the value axis is chosen to fit the values. To choose it yourself, write `ymin` / `ymax`; values outside that range are cut at the edge and reported as `chart-value-outside-axis`.
 - Numbers such as years work as category names without quotes: `categories: [2023, 2024]`.
+
+#### Stacked, sideways and waterfall charts
+
+Add these fields to `xychart` to change its form. All of them are optional.
+
+| Field | Value | Meaning |
+| --- | --- | --- |
+| `style` | `clustered` (default), `stacked`, `percent`, `waterfall` | Side by side, piled up, shares of 100%, or steps from one total to the next |
+| `horizontal` | `true` | Bars run sideways, the first category on top (bars only) |
+| `labels` | `true` | Write the values; with `stacked`, also the sum of each bar |
+| `totals` | list of category names | `waterfall`: the bars that are totals and stand on 0 |
+| `highlight` | list of category or series names | Keep these in colour and fade the rest |
+
+```diagram
+type: xychart
+nodes: []
+xychart:
+  ylabel: USD m
+  style: stacked
+  labels: true
+  categories: [2023, 2024, 2025]
+  series:
+    - { kind: bar, name: Domestic, values: [68, 70, 72] }
+    - { kind: bar, name: Overseas, values: [31, 42, 56] }
+```
+
+A waterfall has one bar series. Name its total bars in `totals`, and write the steps between them as positive (up) or negative (down) amounts.
+
+```diagram
+type: xychart
+nodes: []
+xychart:
+  ylabel: USD m
+  style: waterfall
+  labels: true
+  totals: [FY24, FY25]
+  categories: [FY24, Sales, Costs, Staff, Ads, FY25]
+  series:
+    - { kind: bar, name: Profit, values: [50, 18, 9, -7, -5, 65] }
+```
+
+Settings that have no effect and numbers that do not add up are reported as `chart-setting`: for example `horizontal` with a line series, a total that differs from the sum of the steps, or a `highlight` name that is not in the chart.
 
 ### radar — Radar chart
 
@@ -231,7 +273,9 @@ By default charts are exported as groups of shapes, so the preview and the PPTX 
 `charts: "native"` to the MCP `export_pptx` tool turns these three types into native PowerPoint charts (with
 their data embedded), so the recipient can fix numbers or colours via "Edit Data" in PowerPoint. The preview,
 HTML export and `get_slide_image` keep drawing them as shapes, so they are an **approximation** of what
-PowerPoint shows (PowerPoint draws native charts itself). All other diagrams are still exported as shapes.
+PowerPoint shows (PowerPoint draws native charts itself). All other diagrams are still exported as shapes,
+and so are a `waterfall` that goes below 0 and a `percent` chart with a line. The sums of a stacked chart and the values of
+a `waterfall` are the columns 「合計」 and 「値」 of the data sheet: update them too when you change the numbers.
 For now this is available from MCP only.
 :::
 

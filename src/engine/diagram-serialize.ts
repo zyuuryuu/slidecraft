@@ -12,7 +12,7 @@ import * as yaml from "js-yaml";
 import type { DiagramSpec } from "./schema";
 import { ganttSpecToMermaid } from "./diagram-gantt";
 import { journeySpecToMermaid } from "./diagram-journey";
-import { xychartSpecToMermaid } from "./diagram-xychart";
+import { isPlainXychart, xychartSpecToMermaid } from "./xychart-mermaid";
 import { sequenceSpecToMermaid } from "./diagram-sequence";
 
 // ── DiagramSpec → Mermaid (reverse) ──
@@ -40,7 +40,7 @@ export function canSerializeToMermaid(spec: DiagramSpec): boolean {
   if (spec.type === "pie") return true; // slices (label + value) + title round-trip
   if (spec.type === "gantt") return true; // tasks (offsets) round-trip via explicit dates
   if (spec.type === "journey") return true; // steps (name/score/actors/section) round-trip
-  if (spec.type === "xychart") return true; // categories + series (bar/line) round-trip
+  if (spec.type === "xychart") return !spec.xychart || isPlainXychart(spec.xychart); // categories + series (bar/line) round-trip
   // state diagram (has start/end pseudo-states) — faithful (custom labels via
   // `state "x" as id`); only block when node styles/groups/lanes would be lost.
   if (spec.nodes.some((n) => n.shape === "start" || n.shape === "end")) {
@@ -361,6 +361,11 @@ export function diagramSpecToYaml(spec: DiagramSpec): string {
     const xc = spec.xychart;
     yaml += `\nxychart:\n  xlabel: ${q(xc.xlabel)}\n  ylabel: ${q(xc.ylabel)}\n  ymin: ${xc.ymin}\n`;
     if (xc.ymax !== undefined) yaml += `  ymax: ${xc.ymax}\n`;
+    if (xc.style) yaml += `  style: ${xc.style}\n`;
+    if (xc.horizontal !== undefined) yaml += `  horizontal: ${xc.horizontal}\n`;
+    if (xc.labels !== undefined) yaml += `  labels: ${xc.labels}\n`;
+    if (xc.totals) yaml += `  totals: ${JSON.stringify(xc.totals)}\n`;
+    if (xc.highlight) yaml += `  highlight: ${JSON.stringify(xc.highlight)}\n`;
     yaml += `  categories: ${JSON.stringify(xc.categories)}\n`;
     yaml += xc.series?.length ? `  series:\n` : `  series: []\n`;
     for (const s of xc.series ?? []) yaml += `    - kind: ${s.kind}\n      name: ${q(s.name)}\n      values: ${JSON.stringify(s.values)}\n`;

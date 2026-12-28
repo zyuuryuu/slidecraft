@@ -18,6 +18,7 @@ import type { Box } from "./draw-target";
 import type { ThemeConfig } from "./theme";
 import { parseDiagramYaml } from "./diagram-node-shrink";
 import { chartSpecToNativeChart, nativeChartRect, type NativeChart } from "./pptx-native-chart";
+import { formatSeries, firstCategoryOnTop } from "./pptx-native-series";
 
 /** slide rels 上の chart の関係 ID（画像 rId2/3・notes rId4・リンク rId5〜 と衝突しない名前）。1 枚目の chart は
  *  これ、#392 段 2 で同じスライドに 2 つ目以降があれば rIdChart2, rIdChart3 …（placeholder-filler が付け替える）。 */
@@ -50,15 +51,20 @@ function paintPointLabels(chartXml: string, colors: readonly string[]): string {
   return xml;
 }
 
-/** #942: PptxGenJS 4.0.1 の棒・折れ線・レーダーの XML を Open XML の規格（dml-chart.xsd）どおりに直す。
+/** #942: PptxGenJS 4.0.1 の棒・折れ線・面・レーダーの XML を Open XML の規格（dml-chart.xsd）どおりに直す。
  *  - 軸の参照 `c:axId` は 2 個まで。3 個目は、存在しない系列軸（3D 棒用）を指しているので外す。
- *  - 折れ線は `c:grouping` が必須。無いので、積み上げなし（standard＝今の描かれ方）を足す。
- *  - 折れ線・レーダーの系列に `c:invertIfNegative`（棒専用）は置けない。`c:marker` は `c:dLbls` より前。
+ *  - 折れ線は（面も）`c:grouping` が必須。無いので、積み上げなし（standard＝今の描かれ方）を足す。
+ *  - 折れ線・面・レーダーの系列に `c:invertIfNegative`（棒専用）は置けない。`c:marker` は `c:dLbls` より前。
  *  円は規格どおりなので触らない。文字列はエスケープ済みなので、タグの一致が本文に当たることはない。 */
-function conformToSchema(chartXml: string): string {
-  return chartXml.replace(/<c:(bar|line|radar)Chart>[\s\S]*?<\/c:\1Chart>/g, (group, kind: string) => {
+function conformToSchema(chartXml: string, percentArea = false): string {
+  return chartXml.replace(/<c:(bar|line|area|radar)Chart>[\s\S]*?<\/c:\1Chart>/g, (group, kind: string) => {
     const twoAxes = group.replace(/((?:<c:axId val="\d+"\/>\s*){2})(?:<c:axId val="\d+"\/>\s*)+(?=<\/c:)/, "$1");
     if (kind === "bar") return twoAxes;
+    if (kind === "area") {
+      const plain = twoAxes.replace(/\s*<c:invertIfNegative val="\d"\/>/g, "");
+      const grouping = `<c:grouping val="${percentArea ? "percentStacked" : "standard"}"/>`;
+      return /<c:grouping /.test(plain) ? plain.replace(/<c:grouping val="\w+"\/>/, percentArea ? grouping : "$&") : plain.replace("<c:areaChart>", `<c:areaChart>${grouping}`);
+    }
     const series = twoAxes.replace(/<c:ser>[\s\S]*?<\/c:ser>/g, (ser) =>
       ser
         .replace(/\s*<c:invertIfNegative val="\d"\/>/g, "")
@@ -99,7 +105,9 @@ export async function buildNativeChartParts(nc: NativeChart, rect: Box): Promise
   const rels = await read(`ppt/charts/_rels/${chartPath.slice("charts/".length)}.rels`).async("string");
   const wb = rels.match(/Target="\.\.\/embeddings\/([^"]+)"/)?.[1];
   if (!wb) throw new Error("native chart: chart rels lack the embedded workbook");
-  const chartXml = conformToSchema(await read(`ppt/${chartPath}`).async("string"));
+  const conformed = conformToSchema(await read(`ppt/${chartPath}`).async("string"), nc.percentArea);
+  const formatted = nc.series ? formatSeries(conformed, nc.series) : conformed;
+  const chartXml = nc.firstOnTop ? firstCategoryOnTop(formatted) : formatted;
   return {
     frameXml: frame.replace(`r:id="${rid}"`, `r:id="${CHART_REL_ID}"`),
     chartXml: nc.pointLabelColors ? paintPointLabels(chartXml, nc.pointLabelColors) : chartXml,
