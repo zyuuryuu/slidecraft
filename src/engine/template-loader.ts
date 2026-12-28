@@ -16,6 +16,7 @@ import { hasQuoteText, slideMarker, type SlideMarkerKind } from "./slide-markers
 import { parseColorRef, resolveColor } from "./ooxml-resolve";
 import { nestedLevelFontSize } from "./nested-level-font";
 import { textInsets, type TextInsets } from "./text-insets";
+import { masterParentType, statedText, type StatedText, type TextAnchor } from "./placeholder-inherit";
 import { staticTextFlow, textAngle, type StaticTextFlow } from "./static-text";
 import { presetAdj, roundRectRadius } from "./ooxml-round-rect";
 import { repairOwnLayout } from "./lststyle-level1";
@@ -70,7 +71,7 @@ export interface PlaceholderInfo {
   // master (no dotted names, no typed sldNum/dt/ftr meta — e.g. CX Sample) sets it false so its
   // body-typed idx-10..16 placeholders read as REAL content, not meta. Undefined ⇒ true (canonical).
   metaIdxConvention?: boolean;
-  anchorBottom?: boolean; // #1014: <a:bodyPr anchor="b"> on a template SlideCraft wrote (the preview draws it)
+  anchor?: TextAnchor; // #1014 / #1091: middle or bottom, stated here or on the master (the preview draws it); absent = top
   badge?: StepBadge; // #975: a step's numbered arrow, drawn as the box itself (templates SlideCraft wrote only)
   // F0b (master-intake.md §2 部品0): the ACTUAL slide size (inches), stamped ONLY when the template is
   // NOT canonical 16:9 13.333×7.5. geometryRole's role thresholds are ratios of the slide dims, so an
@@ -308,10 +309,12 @@ function extractTextColor(sp: string, theme: Record<string, string>): string | u
   const { run, lvl1DefRPr } = level1TextSources(sp);
   const scoped = resolveColor(parseColorRef(run), { theme }) ?? resolveColor(parseColorRef(lvl1DefRPr), { theme });
   if (scoped) return scoped;
-  const srgb = sp.match(/srgbClr val="([A-Fa-f0-9]{6})"/)?.[1];
-  if (srgb) return srgb;
+  // Never the shape's own fill / outline — nor the unused a14:hiddenFill (white) that PowerPoint leaves in <p:spPr>
+  // when it converts an old .ppt (#1086).
   const spPrBlk = propBlock(sp, "p:spPr"); // attribute-tolerant (#225)
-  const txScope = spPrBlk ? sp.replace(spPrBlk, "") : sp; // exclude the shape fill/outline
+  const txScope = spPrBlk ? sp.replace(spPrBlk, "") : sp;
+  const srgb = txScope.match(/srgbClr val="([A-Fa-f0-9]{6})"/)?.[1];
+  if (srgb) return srgb;
   return resolveColor(parseColorRef(txScope), { theme });
 }
 
@@ -353,10 +356,8 @@ function parseLevelFontSizes(xml: string): (number | undefined)[] {
 function parseMasterStyle(xml: string | undefined, fallback: MasterStyle, theme: Record<string, string>): MasterStyle {
   if (!xml) return fallback;
   const szMatch = xml.match(/defRPr[^>]*sz="(\d+)"/);
-  const boldMatch = xml.match(/defRPr[^>]*b="1"/);
   const srgb = xml.match(/srgbClr val="([A-Fa-f0-9]{6})"/)?.[1];
-  const schemeToken = srgb ? undefined : xml.match(/schemeClr val="(\w+)"/)?.[1];
-  const fontColor = srgb ?? (schemeToken ? theme[schemeToken] : undefined) ?? fallback.fontColor;
+  const fontColor = srgb ?? resolveColor(parseColorRef(xml), { theme }) ?? fallback.fontColor;
   const fontMatch = xml.match(/<a:latin typeface="([^"]+)"/);
   const eaFontName = resolvedEaTypeface(xml.match(/<a:ea typeface="([^"]+)"/));
   const alignMatch = xml.match(/algn="(\w+)"/);
@@ -368,7 +369,7 @@ function parseMasterStyle(xml: string | undefined, fallback: MasterStyle, theme:
     fontColor,
     fontName: fontMatch ? fontMatch[1] : fallback.fontName,
     eaFontName: eaFontName ?? fallback.eaFontName,
-    bold: boldMatch ? true : fallback.bold,
+    bold: /<a:defRPr\b[^>]*\bb="1"/.test(lvl1), // #1091: no b = regular weight, never the fallback
     align: alignMatch ? alignMatch[1] : fallback.align,
     bulletChar: buChar ?? (/<a:buNone\/>/.test(lvl1) ? "" : fallback.bulletChar),
     levelFontSizes: parseLevelFontSizes(xml),
@@ -378,7 +379,7 @@ function parseMasterStyle(xml: string | undefined, fallback: MasterStyle, theme:
 
 // ── Master placeholder style (for inheritance) ──
 
-interface Geom { x: number; y: number; w: number; h: number; fontSize?: number; fontColor?: string; insets?: TextInsets; }
+interface Geom { x: number; y: number; w: number; h: number; fontSize?: number; fontColor?: string; insets?: TextInsets; text: StatedText }
 
 /** The master's geometry + font per placeholder TYPE. A layout placeholder that omits its own xfrm
  *  inherits position/size (and, when it also omits its own font, the size/color) from the master
@@ -400,16 +401,15 @@ function extractMasterPlaceholderGeometry(masterXml: string, theme: Record<strin
       fontSize: sz ? parseInt(sz) / 100 : undefined,
       fontColor: extractTextColor(sp, theme),
       insets: textInsets(sp),
+      text: statedText(sp),
     };
   }
   return out;
 }
 
-/** #966: the insets a layout placeholder of this type inherits. A title takes the master's title; anything that is not
- *  chrome (subtitle, picture, object) the master's body, as PowerPoint does. */
-function masterInsets(phType: string, masterGeom: Record<string, Geom>): TextInsets | undefined {
-  const parent = phType === "ctrTitle" ? "title" : ["title", "dt", "ftr", "sldNum"].includes(phType) ? phType : "body";
-  return (masterGeom[phType] ?? masterGeom[parent])?.insets;
+/** The master placeholder whose insets (#966) and text properties (#1091) a layout placeholder of this type inherits. */
+function masterParent(phType: string, masterGeom: Record<string, Geom>): Geom | undefined {
+  return masterGeom[phType] ?? masterGeom[masterParentType(phType)];
 }
 
 // ── Extract style from shape XML, merging with master defaults ──
@@ -431,23 +431,21 @@ function extractStyle(sp: string, masterTitle: MasterStyle, masterBody: MasterSt
   // the broad fallback preserves values the old code found.
   const { run, lvl1DefRPr, lvl1 } = level1TextSources(sp);
   const szMatch = run.match(/\bsz="(\d+)"/) || lvl1DefRPr.match(/\bsz="(\d+)"/) || sp.match(/<a:defRPr[^>]*\bsz="(\d+)"/) || sp.match(/<a:rPr[^>]*\bsz="(\d+)"/);
-  const boldMatch = run.match(/\bb="1"/) || lvl1DefRPr.match(/\bb="1"/) || sp.match(/<a:defRPr[^>]*\bb="1"/) || sp.match(/<a:rPr[^>]*\bb="1"/);
-  // The box's own b="0" beats a bold master (PowerPoint's inheritance), unless a run says otherwise.
-  const notBold = !/\bb="1"/.test(run) && /^<a:defRPr\b[^>]*\bb="0"/.test(lvl1DefRPr);
+  // #1091: a placeholder's bold / alignment = its own list style (b="0" beats a bold master),
+  // else its master placeholder's, else the master style.
+  const isPh = sp.includes("<p:ph");
+  const parent = isPh ? masterParent(phType, masterGeom) : undefined;
+  const own = statedText(sp);
+  const runBold = !isPh && (/\bb="1"/.test(run) || /<a:rPr[^>]*\bb="1"/.test(sp));
   const textColor = extractTextColor(sp, theme);
   const fontMatch = run.match(/<a:latin typeface="([^"]+)"/) || lvl1DefRPr.match(/<a:latin typeface="([^"]+)"/) || sp.match(/<a:latin typeface="([^"]+)"/);
   const eaFontName =
     resolvedEaTypeface(run.match(/<a:ea typeface="([^"]+)"/)) ??
     resolvedEaTypeface(lvl1DefRPr.match(/<a:ea typeface="([^"]+)"/)) ??
     resolvedEaTypeface(sp.match(/<a:ea typeface="([^"]+)"/));
-  // Alignment for level-1 text: a paragraph's own <a:pPr>, else the lstStyle's <a:lvl1pPr>, else
-  // <a:defPPr>. Deliberately NOT lvl2-9 (deeper list levels) — templates may author lvl2-9 BEFORE
-  // lvl1, so a naive "first pPr-like" match grabbed a lvl2 center align for a left subtitle. The old
-  // /<a:(?:def)?PPr/ matched nothing at all → alignment was ALWAYS inherited from the master.
-  const alignMatch =
-    sp.match(/<a:pPr\b[^>]*algn="(\w+)"/) ||
-    sp.match(/<a:lvl1pPr\b[^>]*algn="(\w+)"/) ||
-    sp.match(/<a:defPPr\b[^>]*algn="(\w+)"/);
+  // Alignment for level-1 text: a paragraph's own <a:pPr>, else the list style's (statedText). Deliberately NOT
+  // lvl2-9 — templates may author them BEFORE lvl1, so a naive "first pPr-like" match grabbed a lvl2 center align.
+  const align = sp.match(/<a:pPr\b[^>]*algn="(\w+)"/)?.[1] ?? own.align ?? parent?.text.align ?? master.align;
 
   // Bullet: the level-1 buChar/buNone wins, else inherit the master's body bullet (title placeholders
   // never bullet). "" = no bullet. Scoped to lvl1 (fall back to the whole shape when there's no lstStyle).
@@ -477,15 +475,15 @@ function extractStyle(sp: string, masterTitle: MasterStyle, masterBody: MasterSt
     w: geom.w,
     h: geom.h,
     fontSize,
-    fontColor: textColor ?? inh?.fontColor ?? master.fontColor,
+    fontColor: textColor ?? (inh ?? parent)?.fontColor ?? master.fontColor,
     fontName: fontMatch ? fontMatch[1] : master.fontName,
     eaFontName: eaFontName ?? master.eaFontName,
-    bold: notBold ? false : boldMatch ? true : master.bold,
-    align: alignMatch ? alignMatch[1] : master.align,
+    bold: runBold || (own.bold ?? parent?.text.bold ?? master.bold),
+    align,
     bulletChar,
     levelFontSizes,
     levelSpacing: parseLevelSpacing(sp, master.levelSpacing),
-    insets: textInsets(sp, sp.includes("<p:ph") ? masterInsets(phType, masterGeom) : undefined),
+    insets: textInsets(sp, parent?.insets),
   };
 }
 
@@ -754,7 +752,8 @@ function extractPlaceholders(
       ? (descrMatch[1].slice(BUILTIN_ROLE_DESCR_PREFIX.length) as PlaceholderRole)
       : undefined;
 
-    placeholders.push({ idx, type, name, shapeXml: sp, style, ...(builtinRole ? { builtinRole } : {}) });
+    const anchor = statedText(sp).anchor ?? masterParent(type || "body", masterGeom)?.text.anchor;
+    placeholders.push({ idx, type, name, shapeXml: sp, style, ...(builtinRole ? { builtinRole } : {}), ...(anchor && anchor !== "t" ? { anchor } : {}) });
   }
 
   // GUARDRAIL — a defective template may reuse a placeholder idx within one layout (OOXML requires
@@ -788,7 +787,7 @@ async function loadMaster(zip: JSZip, part: MasterPart, ownTemplate: boolean): P
   const titleStyleXml = masterXml.match(/<p:titleStyle>[\s\S]*?<\/p:titleStyle>/)?.[0];
   const bodyStyleXml = masterXml.match(/<p:bodyStyle>[\s\S]*?<\/p:bodyStyle>/)?.[0];
   const masterTitleStyle = parseMasterStyle(titleStyleXml, {
-    ...defaultStyle, fontSize: 44, fontName: "Georgia", bold: true, fontColor: "FFFFFF", eaFontName: themeFonts.majorEa,
+    ...defaultStyle, fontSize: 44, fontName: "Georgia", fontColor: "FFFFFF", eaFontName: themeFonts.majorEa,
   }, themeColors);
   const masterBodyStyle = parseMasterStyle(bodyStyleXml, { ...defaultStyle, eaFontName: themeFonts.minorEa }, themeColors);
   if (!ownTemplate && masterBodyStyle.levelSpacing) masterBodyStyle.levelSpacing = withoutLineSpacing(masterBodyStyle.levelSpacing);
@@ -875,7 +874,6 @@ export async function loadTemplate(
     const name = nameMatch ? readLayoutName(nameMatch[1]) : `Layout${i}`; // #1047
     const placeholders = extractPlaceholders(xml, masterTitleStyle, masterBodyStyle, themeColors, master.geom);
     if (!ownTemplate) for (const p of placeholders) if (p.style.levelSpacing) p.style.levelSpacing = withoutLineSpacing(p.style.levelSpacing);
-    if (ownTemplate) for (const p of placeholders) if (/<a:bodyPr\b[^>]*\banchor="b"/.test(p.shapeXml)) p.anchorBottom = true;
     if (ownTemplate) for (const p of placeholders) { const badge = stepBadgeOf(p.name, themeColors); if (badge) p.badge = badge; }
     const decorations = extractDecorations(xml, themeColors);
     const staticTexts = extractStaticTexts(xml, masterTitleStyle, masterBodyStyle, themeColors, master.geom);

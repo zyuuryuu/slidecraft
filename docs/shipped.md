@@ -5,6 +5,7 @@
 ## 基盤・アーキテクチャ
 
 - **スライドマスターが 2 つ以上のテンプレートに対応** — `slideMaster1.xml`／`theme1.xml` 固定をやめ、レイアウトの .rels が指すマスターとそのテーマを読む（`slide-masters.ts`）。1 つ目以外のマスターの値は `LayoutInfo.master` に持ち、プレビュー・書き出し・診断・配色の検査・書体の埋め込みが同じ値を使う。重なるレイアウト名は「(2)」で区別し、自動選択は本文ページのマスターにそろえる（`master-consistency.ts`）。#99／2026-12-28
+- **プレビュー・PDF の文字を、マスターから継承して描く（#1086・#1091）** — 枠自身の `lvl1pPr` → マスターの同じ種類の枠 → `titleStyle`／`bodyStyle` の順に太さ・揃え・色を決め、縦の位置（`anchor`）も同じ順で読む（`src/engine/placeholder-inherit.ts`）。色の `tint`／`shade`／`lumMod`／`lumOff` は `ooxml-color-mods.ts`。`<p:spPr>` の中（`a14:hiddenFill` など）は文字の色と読まない／2026-12-28
 - **内蔵テンプレートの体裁を PowerPoint が読む形に** — Office は `a:lstStyle` の `a:defPPr` を体裁に使わない（[MS-OI29500] 2.1.1383）ため、`lvl1pPr`〜`lvl5pPr` に書く。題名の枠（idx 15）は `type="title"`。0.6.0 までの SlideCraft 製テンプレートは `src/engine/lststyle-level1.ts` が開くときに直す。`tests/office-text-style.test.ts` が、Office の継承だけをたどる読み手とプレビューの読みを全レイアウトで照合する／2026-12-28
 - **増減要因のグラフの増は緑、減は赤** — 判断は `series-colors.ts` の `stepColors` 1 つで、図形と編集できるグラフが同じ色を使う。合計はテンプレートの系列の色のうち、緑とも赤とも紛れない最初の色。（#1080／2026-12-28）
 - **AI 向けの、経営報告のページの型 12 種（#1082）** — `src/engine/slide-patterns.ts` が型（どんな問いに答えるか・使い方・1 枚分の Markdown）を持ち、MCP `get_slide_pattern` が一覧→1 枚の 2 段で渡す（一覧は `bootstrap` にも載る）。新しい記法は無く、既存の layout ブロック・グラフ・表の組み合わせだけ。`tests/slide-patterns.test.ts` が内蔵 6 テンプレートで指摘 0 件・見本 `samples/deck-06-report-patterns.md` との一致を固定
