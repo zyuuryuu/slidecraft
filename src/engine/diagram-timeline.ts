@@ -10,9 +10,10 @@
 
 import type { DiagramSpec, Node } from "./schema";
 import { type ThemeConfig, bareTextColor, figureColorsOf } from "./theme";
-import { chartLayoutSize, wrapToWidth, type DrawTarget } from "./draw-target";
+import { chartLayoutSize, estTextWidth, FIT_PAD, wrapToWidth, type DrawTarget } from "./draw-target";
 import { TEXT_LINE_EM, textRoom } from "./figure-text";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
+import { datedNames, timeScale } from "./timeline-dates";
 
 type Box = { x: number; y: number; w: number; h: number };
 
@@ -20,7 +21,7 @@ export interface TimelineLayout {
   axisY: number;
   axisX1: number;
   axisX2: number;
-  periods: { cx: number; label: string; labelBox: Box; events: { box: Box; text: string }[] }[];
+  periods: { cx: number; label: string; lines: string[]; labelBox: Box; events: { box: Box; text: string }[] }[];
   sections: { x: number; w: number; y: number; h: number; label: string }[];
   bbox: { minX: number; minY: number; maxX: number; maxY: number };
 }
@@ -29,36 +30,58 @@ export interface TimelineLayout {
 export const periodCards = (p: Pick<Node, "sublabel" | "attributes">): string[] => [...(p.sublabel?.trim() ? [p.sublabel] : []), ...(p.attributes ?? [])];
 
 const EVENT_PT = 10;
+const LABEL_PT = 12;
+const LABEL_SPARE = 1.15; // typefaces set a name wider than estimated
 const CARD_PAD = 0.08; // each side of a card's text
 /** Narrowest column of a period in a region (inches). */
 const MIN_COL_W = 0.8;
+/** On a time scale the card of the closest two periods has at most this many lines; more → equal distances. */
+const MAX_CARD_LINES = 3;
 
 /** @param region the region the timeline will be fitted into (inches): laid out for that size, with as many lines per
  *    card as its text needs there (figure-text). Omitted → the full-slide layout. */
 export function computeTimelineLayout(spec: DiagramSpec, contentTop: number, region?: { w: number; h: number }): TimelineLayout {
   const periods = spec.nodes;
-  const n = Math.max(periods.length, 1);
+  const equal = 1 / Math.max(periods.length, 1); // one period's share of the width
   const margin = region ? 0.1 : 0.7;
 
   const hasSections = periods.some((p) => p.group);
   const sectionBandH = hasSections ? 0.42 : 0;
   // a region is often low: no more air around the axis than its dots need
-  const { axisGap, labelH, labelGap, cardGap } = region
-    ? { axisGap: hasSections ? 0.2 : 0.1, labelH: 0.28, labelGap: 0.05, cardGap: 0.07 }
-    : { axisGap: 0.45, labelH: 0.36, labelGap: 0.12, cardGap: 0.1 };
+  const { axisGap, lineH, labelGap, cardGap } = region
+    ? { axisGap: hasSections ? 0.2 : 0.1, lineH: 0.28, labelGap: 0.05, cardGap: 0.07 }
+    : { axisGap: 0.45, lineH: 0.36, labelGap: 0.12, cardGap: 0.1 };
+  const room = region && textRoom(region);
+  const cardWOf = (col: number) => Math.min(col * (region ? 0.92 : 0.86), 2.4);
+  const linesIn = (text: string, col: number) => wrapToWidth(text, (cardWOf(col) - 2 * CARD_PAD) * 72 - 2, EVENT_PT).length;
+
+  // Dates in the names: the periods stand where the dates say, as long as the closest two leave room for their texts.
+  const labels = periods.map((p) => p.label);
+  const names = datedNames(labels);
+  const widthIn = (lines: readonly string[]) => Math.max(0, ...lines.map((l) => (estTextWidth(l, LABEL_PT) / 72) * LABEL_SPARE)) + 0.1;
+  const fullW = region ? region.w - 2 * FIT_PAD - 0.2 : SLIDE_W - 2 * margin;
+  const roomW = room ? room.w - 0.2 : fullW;
+  const scale = timeScale(labels);
+  const timedShare = scale ? scale.step / (1 + scale.step) : 0; // the first and the last period need half a column outside
+  const nameW = Math.max(MIN_COL_W, widthIn(names?.flat() ?? []));
+  const timed = scale && nameW <= fullW * timedShare
+    && periods.flatMap(periodCards).every((t) => linesIn(t, Math.max(nameW, roomW * timedShare)) <= MAX_CARD_LINES) ? scale : undefined;
+  const share = timed ? timedShare : equal;
+  const minCol = timed ? nameW : MIN_COL_W;
+  const inTwo = names && widthIn(labels) > Math.max(minCol, roomW * share); // the date above what happened then
+  const labelH = inTwo ? lineH * 1.6 : lineH;
   const headH = sectionBandH + axisGap + 0.14 + labelH + labelGap; // band + axis gap + period-label band
   const maxEvents = Math.max(1, ...periods.map((p) => periodCards(p).length));
-  const cardWOf = (col: number) => Math.min(col * (region ? 0.92 : 0.86), 2.4);
   const linesH = (col: number) => {
-    const lines = Math.max(1, ...periods.flatMap(periodCards).map((t) => wrapToWidth(t, (cardWOf(col) - 2 * CARD_PAD) * 72 - 2, EVENT_PT).length));
+    const lines = Math.max(1, ...periods.flatMap(periodCards).map((t) => linesIn(t, col)));
     return Math.max(0.3, (lines * EVENT_PT * TEXT_LINE_EM) / 72 + 0.06);
   };
   const blockH = (card: number) => headH + maxEvents * (card + cardGap);
-  const colsW = (w: number) => (w - 0.2) / n; // the bounds below reach 0.1 past the columns on each side
-  const room = region && textRoom(region);
-  const size = room && chartLayoutSize(room, { w: MIN_COL_W * n + 0.2, h: blockH(linesH(Math.max(MIN_COL_W, colsW(room.w)))) + 0.2 }, computeTimelineLayout(spec, contentTop).bbox);
-  const colW = size ? colsW(size.w) : (SLIDE_W - 2 * margin) / n;
-  const cx = (i: number) => margin + colW * i + colW / 2;
+  const colsW = (w: number) => (w - 0.2) * share; // the bounds below reach 0.1 past the columns on each side
+  const size = room && chartLayoutSize(room, { w: minCol / share + 0.2, h: blockH(linesH(Math.max(minCol, colsW(room.w)))) + 0.2 }, computeTimelineLayout(spec, contentTop).bbox);
+  const colW = size ? colsW(size.w) : (SLIDE_W - 2 * margin) * share;
+  const width = colW / share;
+  const cx = (i: number) => margin + colW / 2 + (timed ? timed.at[i] * (width - colW) : colW * i);
   const cardH = size ? linesH(colW) : Math.max(0.3, Math.min(0.6, (SLIDE_H - contentTop - headH - 0.4 - (maxEvents - 1) * cardGap) / maxEvents));
   const cardW = cardWOf(colW);
 
@@ -80,6 +103,7 @@ export function computeTimelineLayout(spec: DiagramSpec, contentTop: number, reg
     return {
       cx: c,
       label: p.label,
+      lines: inTwo ? names[i] : [p.label],
       labelBox: { x: c - colW / 2 + 0.05, y: labelY, w: colW - 0.1, h: labelH },
       events,
     };
@@ -95,8 +119,8 @@ export function computeTimelineLayout(spec: DiagramSpec, contentTop: number, reg
       let j = i;
       while (j < periods.length && periods[j].group === g) j++;
       if (g) {
-        const x1 = cx(i) - colW / 2 + 0.05;
-        const x2 = cx(j - 1) + colW / 2 - 0.05;
+        const x1 = (i > 0 ? (cx(i - 1) + cx(i)) / 2 : cx(i) - colW / 2) + 0.05;
+        const x2 = (j < periods.length ? (cx(j - 1) + cx(j)) / 2 : cx(j - 1) + colW / 2) - 0.05;
         sections.push({ x: x1, w: x2 - x1, y: top, h: sectionBandH - 0.08, label: nameOf.get(g) || g });
       }
       i = j;
@@ -107,10 +131,10 @@ export function computeTimelineLayout(spec: DiagramSpec, contentTop: number, reg
   return {
     axisY,
     axisX1: cx(0),
-    axisX2: cx(n - 1),
+    axisX2: cx(Math.max(periods.length, 1) - 1),
     periods: periodsL,
     sections,
-    bbox: { minX: margin - 0.1, minY: top - 0.1, maxX: margin + colW * n + 0.1, maxY: lastY + 0.1 },
+    bbox: { minX: margin - 0.1, minY: top - 0.1, maxX: margin + width + 0.1, maxY: lastY + 0.1 },
   };
 }
 
@@ -142,9 +166,9 @@ export function paintTimeline(dt: DrawTarget, lay: TimelineLayout, theme: ThemeC
     const r = 0.08;
     dt.shape("circle", { x: p.cx - r, y: lay.axisY - r, w: 2 * r, h: 2 * r }, { fill: accent, line: { color: accent, width: 0 } });
     dt.text(
-      [{ text: p.label, fontSize: 12, fontFace: fonts.heading, color: ink, bold: true }],
+      p.lines.map((text) => ({ text, fontSize: LABEL_PT, fontFace: fonts.heading, color: ink, bold: true })),
       p.labelBox,
-      { align: "center", valign: "middle", shrink: true },
+      { align: "center", valign: "middle", shrink: true, ...(p.lines.length > 1 ? { softLines: true } : {}) },
     );
     for (const e of p.events) {
       dt.shape("rounded_rect", e.box, { fill: navy, line: { color: accent, width: 1 } });
