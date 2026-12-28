@@ -14,6 +14,7 @@ const BAD = [
 ];
 const DEGREE_RE = /^(?:とても|大変|たいへん|非常に|かなり|強く|やや|少し|まあ|おおむね|概ね|どちらかといえば|どちらかというと|very|strongly|somewhat|rather)\s*/i;
 const WEAKEST = 0.55; // a mild opinion beside a strong one keeps this much of the colour
+const WEAKEST_ON_DARK = 0.4; // the two are both dark there: this puts the mild one halfway between the strong one and the gray
 const MIDDLE = 1.35; // contrast of the part between them with the page, on a dark one:
 const MIDDLE_ON_DARK = 1.6;
 
@@ -42,6 +43,6 @@ export function opinionColors(names: readonly string[], page: string): string[] 
     if (side === 0) return middle;
     const own = side > 0 ? goods : bads;
     const rank = (side > 0) === goodFirst ? own.indexOf(i) : own.length - 1 - own.indexOf(i);
-    return mix(middle, side > 0 ? good : bad, own.length === 1 ? 1 : 1 - (rank / (own.length - 1)) * (1 - WEAKEST));
+    return mix(middle, side > 0 ? good : bad, own.length === 1 ? 1 : 1 - (rank / (own.length - 1)) * (1 - (dark ? WEAKEST_ON_DARK : WEAKEST)));
   });
 }

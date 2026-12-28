@@ -22,6 +22,7 @@ import { marksOf, partFormat, asideLabels, placedLabels, plotShare, rangeBars, t
 import { BAR_FILL, barsShare, targetAlone } from "./xychart-marks";
 import { LINE_PT } from "./xychart-labels";
 import { pageColor } from "./xychart-marks-paint";
+import { accentsOn } from "./chart-own-colors";
 
 /** 軸を持つ種（bar / line）の軸書式: 値軸の範囲・軸タイトル・目盛文字・破線グリッド（painter と同色）。 */
 function axisOptions(x: XyChart, theme: ThemeConfig, range: ValueRange): PptxGenJS.IChartOpts { // #1057: the painter's range, and its step
@@ -114,7 +115,7 @@ function waterfall(x: XyChart, theme: ThemeConfig, fade: (color: string) => stri
   const step = (role: WaterfallRole, name: string): Drawn => {
     const color = (theme.figure?.steps ?? BUILTIN_STEPS)[role];
     const dims = spans.flatMap((b): [number, string][] => {
-      const own = ownBarColor(x, b.ci, theme.figure?.accents);
+      const own = ownBarColor(x, b.ci, accentsOn(theme));
       return b.role === role && (b.dim || own) ? [[b.ci, hex(b.dim ? fade(own ?? color) : own ?? color)]] : [];
     });
     return bar(name, spans.map((b) => (b.role === role ? size(b) : 0)), hex(color), { pointColors: byPoint(dims) });
@@ -133,12 +134,12 @@ export function xyChart(spec: DiagramSpec, theme: ThemeConfig, contentTop = 0.8,
   const x = spec.xychart && withinCategories(spec.xychart);
   if (!x || x.series.length === 0 || x.categories.length === 0) return null;
   const labels = x.categories;
-  const palette = xySeriesColors(x, theme.figure?.series ?? XY_COLORS, theme.figure?.accents);
+  const palette = xySeriesColors(x, theme.figure?.series ?? XY_COLORS, accentsOn(theme));
   const style = barStyle(x);
   const stacked = style === "stacked" || style === "percent";
   if (style === "percent" && x.series.some((s) => s.kind === "line")) return null; // a line has no place on a 0-1 axis
   const right = rightRange(x);
-  const lay = computeXychartLayout(spec, contentTop, region, theme.figure?.series, theme.figure?.steps, theme.figure?.accents);
+  const lay = computeXychartLayout(spec, contentTop, region, theme.figure?.series, theme.figure?.steps, accentsOn(theme));
   const fade = fadesOf(lay, theme);
   const targets = x.series.some((s) => s.kind === "target");
   if (targets && (style === "percent" || (right && !targetAlone(x)))) return null; // the marks need the second pair of axes themselves
@@ -150,7 +151,7 @@ export function xyChart(spec: DiagramSpec, theme: ThemeConfig, contentTop = 0.8,
   const sideways = isHorizontal(x);
   const bar: PptxGenJS.IChartOpts = {
     ...BAR_OPTS,
-    ...(hasExtras(x) && Math.max(1, ...barSpans(x).map((b) => b.slots)) === 1 ? { barGapWidthPct: Math.round(100 / (barsShare(x) * BAR_FILL) - 100) } : {}), // the painter's bars
+    ...((hasExtras(x) || lay.values.some((v) => v.aside)) && Math.max(1, ...barSpans(x).map((b) => b.slots)) === 1 ? { barGapWidthPct: Math.round(100 / (barsShare(x) * BAR_FILL) - 100) } : {}), // the painter's bars, where something stands beside them
     ...(sideways ? { barDir: "bar" } : {}),
     ...(targets && targetAlone(x) ? { barOverlapPct: 100 } : {}), // the marks lie on the bars
     ...(style === "percent" ? { barGrouping: "percentStacked" } : style !== "clustered" ? { barGrouping: "stacked" } : {}),
@@ -181,7 +182,7 @@ export function xyChart(spec: DiagramSpec, theme: ThemeConfig, contentTop = 0.8,
     const own = palette[si % palette.length];
     const paint = !isDim(x, si) ? own : s.kind === "line" ? dimColor(own, theme, true) : fade(own);
     const points = s.kind !== "bar" ? [] : values.flatMap((_, ci): [number, string][] => {
-      const base = ownBarColor(x, ci, theme.figure?.accents) ?? own;
+      const base = ownBarColor(x, ci, accentsOn(theme)) ?? own;
       const shown = isDim(x, si, ci) ? fade(base) : base;
       return shown === paint ? [] : [[ci, shown]];
     });

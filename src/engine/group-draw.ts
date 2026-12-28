@@ -22,6 +22,7 @@ import { titlePtOf } from "./panel-heads";
 import { STEP_SCALE } from "./layout-block-flex";
 import { readsBadly } from "./layout-block-lines";
 import { kpiValueIndex } from "./kpi-value-line";
+import { withNumberHeadings } from "./number-heading";
 import { beforeAfterRole, takesMark } from "./md-separators";
 import { planLayoutBlock, contrastRatio, issueRule, layoutBlockBasePt, layoutBlockBox, layoutColorHex, type LayoutBlockPlan } from "./layout-block-paint";
 import type { Laid } from "./layout-block-flex";
@@ -193,7 +194,7 @@ const lineCounts = (l: Laid): number[] => (l.node.t === "text" ? [l.lines?.lengt
  *  `themeColors` only colours it: a caller that reads places alone may leave it out. */
 export function drawnSlide(stored: SlideIR, layout: LayoutInfo | undefined, themeColors?: Record<string, string>): SlideIR {
   if (!layout) return stored;
-  const slide = sectionedSlide(withFootNotes(columnsAsGroups(stored, layout)), layout); // notes under the body, and long text in sections
+  const slide = sectionedSlide(withNumberHeadings(withFootNotes(columnsAsGroups(stored, layout))), layout); // notes under the body, and long text in sections
   if (!drawsGroups(slide, []) || isGroupedLayout(layout)) return slide;
   const bodies = bodyPlaceholders(layout.placeholders);
   if (bodies.length !== 1 || !(bodies[0].style.w > 0 && bodies[0].style.h > 0)) return slide;

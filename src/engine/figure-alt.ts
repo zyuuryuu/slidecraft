@@ -203,6 +203,20 @@ export function nameGroups(xml: string, named: FigureNamer, about: (group: strin
   return out + xml.slice(from);
 }
 
+/** The shapes outside every group that say nothing — a card's background, a rule, an arrow between two boxes — get the
+ *  mark of a decoration, else PowerPoint's accessibility checker asks for a text on each. Shapes with a text and the
+ *  template's placeholders need none; a picture without a text stays as it is, for its author to describe. */
+export function markLooseShapes(xml: string): string {
+  let depth = 0;
+  return xml.replace(/<(\/?)p:grpSp>|<p:(sp|cxnSp)>[\s\S]*?<\/p:\2>/g, (shape: string, close: string | undefined, tag: string | undefined) => {
+    if (!tag) { depth += close ? -1 : 1; return shape; }
+    if (depth > 0 || /<a:t>\s*[^\s<]|<p:ph\b/.test(shape)) return shape;
+    const about = shape.match(/<p:cNvPr\b[\s\S]*?<p:cNv(?:Sp|CxnSp)Pr\b/)?.[0] ?? "";
+    if (/\bdescr="[^"]|<adec:decorative\b/.test(about)) return shape;
+    return describe(shape, unescape(about.match(/\bname="([^"]*)"/)?.[1] ?? ""), undefined);
+  });
+}
+
 /** What a group shows, in order: its paragraphs, and the descriptions of its pictures. */
 function shownIn(group: string): string[] {
   return [...group.matchAll(/<a:p>[\s\S]*?<\/a:p>|<p:pic>[\s\S]*?<\/p:pic>/g)].map(([part]) =>

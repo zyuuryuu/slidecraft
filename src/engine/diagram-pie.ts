@@ -10,12 +10,13 @@
 import type { DiagramSpec } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { chartLayoutSize, estTextWidth, FIT_PAD, fitTransform, type DrawTarget } from "./draw-target";
-import { colorsByName, type Accents } from "./chart-own-colors";
+import { partColors, type Accents } from "./chart-own-colors";
 import { BUILTIN_SERIES, dimSet } from "./series-colors";
 import type { PathSeg } from "./svg-path-geom";
 import { contrastRatio } from "./contrast";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 import { TEXT_SCALE, textRoom } from "./figure-text";
+import { sliceTexts } from "./xychart-data";
 
 // Distinct, dark-theme-friendly slice colours (cycled), used when there is no template to take them from.
 export const PIE_COLORS = BUILTIN_SERIES;
@@ -31,7 +32,7 @@ export function pieLabelInk(sliceColor: string, theme: ThemeConfig): string {
 export const HOLE = 0.58;
 /** A small ring without a text in its hole is thicker, so that its numbers fit on it. */
 const SMALL_HOLE = 0.38;
-export const SMALL_R = 0.9;
+const SMALL_R = 0.9;
 export const holeShare = (spec: DiagramSpec, r: number): number => (r < SMALL_R && !spec.pie?.center ? SMALL_HOLE : HOLE);
 /** Room for the value and the share, one over the other, on a slice. */
 export const roomForBoth = (spec: DiagramSpec, r: number): boolean => r >= (isDoughnut(spec) ? 1.1 : SMALL_R);
@@ -82,7 +83,10 @@ const MIN_R = 0.9; // the smallest pie worth drawing before the whole figure is 
 /** In a low region a smaller one, down to where its numbers just fit: shrinking the figure would shrink its text as well. */
 const LOW_MIN_R = 0.58;
 
-const legendText = (s: { label: string; value: number }) => `${s.label}  ${s.value}`;
+const legendTexts = (slices: readonly { label: string; value: number }[]): string[] => {
+  const amounts = sliceTexts(slices.map((s) => s.value));
+  return slices.map((s, i) => `${s.label}  ${amounts[i]}`);
+};
 
 /** #957: the pie and its legend arranged for a region of size `fit`, so the fit keeps the text near full size (as
  *  KPI #893, xychart / radar #918). The legend goes under the pie in one or two columns, or to its right when that
@@ -123,9 +127,34 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
   };
 }
 
+/** Where PowerPoint's own middle of a slice is, and the furthest a number goes, as shares of the radius. */
+export const AT_MIDDLE = 0.5;
+const AT_RIM = 0.8;
+/** How far out a slice's number (and its `amount`, written over it) stands when it would reach both edges of the slice in
+ *  the middle: as near the rim as it stays inside the circle. Undefined = it stays in the middle. */
+export function nearRim(lay: Pick<PieLayout, "r" | "valuePt" | "hole">, s: { pct: number; midDeg: number }, amount = ""): number | undefined {
+  if (lay.hole || s.pct >= 25) return undefined;
+  const h = (lay.valuePt * (amount ? 2.2 : 1)) / 72;
+  const w = (Math.max(`${Math.round(s.pct)}`.length * 0.6 + 1, amount.length * 0.55) * lay.valuePt) / 72; // a bold % is about 1em wide
+  const inner = lay.r * AT_MIDDLE - h / 2; // the lower edge of the text, where the slice is narrower
+  if (2 * inner * Math.tan((s.pct * Math.PI) / 100) >= w * 1.3) return undefined;
+  const [dx, dy] = [Math.abs(Math.cos((s.midDeg * Math.PI) / 180)), Math.abs(Math.sin((s.midDeg * Math.PI) / 180))];
+  const inside = (at: number) => Math.hypot(at * lay.r * dx + w / 2, at * lay.r * dy + h / 2) <= lay.r * 0.97;
+  let at = AT_RIM;
+  while (at > AT_MIDDLE && !inside(at)) at -= 0.02;
+  return at;
+}
+
+/** The circle of a pie fitted into `region`, on the slide (inches). */
+export function pieCircle(spec: DiagramSpec, contentTop: number, region: { x: number; y: number; w: number; h: number }): { cx: number; cy: number; r: number } {
+  const lay = computePieLayout(spec, contentTop, region);
+  const t = fitTransform(lay.bbox, region);
+  return { cx: lay.cx * t.scale + t.offsetX, cy: lay.cy * t.scale + t.offsetY, r: lay.r * t.scale };
+}
+
 /** The colours of the slices: the given ones, then the palette's (chart-own-colors). */
 export const sliceColors = (spec: DiagramSpec, labels: readonly string[], palette: readonly string[], accents?: Accents): readonly string[] =>
-  colorsByName(palette, labels, labels.map((l) => !isSliceDim(spec, l)), spec.pie?.colors, accents);
+  partColors(palette, labels, labels.map((l) => !isSliceDim(spec, l)), spec.pie?.colors, accents);
 
 /** @param region the region the pie will be fitted into (inches). The pie gets its own arrangement there (#957,
  *    #964); without a region, and in a wide one that holds it as well, the full-slide layout.
@@ -156,7 +185,7 @@ export function computePieLayout(spec: DiagramSpec, contentTop: number, region?:
 
   const bbox = { minX: cx - r - 0.1, minY: cy - r - 0.1, maxX: SLIDE_W - 0.4, maxY: cy + r + 0.1 };
   if (region) {
-    const texts = slices.map(legendText);
+    const texts = legendTexts(slices);
     const drawnAt = (l: { bbox: typeof bbox }) => fitTransform(l.bbox, { x: 0, y: 0, ...region }).scale;
     const wide = region.w >= WIDE_REGION * region.h;
     // the largest text wins: a legend that breaks into fewer columns in the smaller layout can cost more than it gains
@@ -221,8 +250,9 @@ export function paintPie(dt: DrawTarget, lay: PieLayout, theme: ThemeConfig): vo
     } else dt.wedge(cx, cy, r, s.startDeg, s.endDeg, { fill: paint(s), line: { color: sep, width: 1.25 } });
     if (s.pct >= minPct) {
       const rad = (s.midDeg * Math.PI) / 180;
-      const lx = cx + labelR * Math.cos(rad);
-      const ly = cy + labelR * Math.sin(rad);
+      const at = r * (nearRim(lay, s) ?? labelR / r);
+      const lx = cx + at * Math.cos(rad);
+      const ly = cy + at * Math.sin(rad);
       dt.text(
         [{ text: `${Math.round(s.pct)}%`, fontSize: lay.valuePt, fontFace: fonts.body, color: pieLabelInk(paint(s), theme), bold: true }],
         { x: lx - 0.4, y: ly - 0.14, w: 0.8, h: 0.28 },
@@ -238,13 +268,14 @@ export function paintPie(dt: DrawTarget, lay: PieLayout, theme: ThemeConfig): vo
       { x: cx - hr, y: cy - hr, w: 2 * hr, h: 2 * hr }, { align: "center", valign: "middle", tight: true });
   }
 
+  const texts = legendTexts(lay.slices);
   // legend: colour swatch + "label  value", one row per slice
   lay.slices.forEach((s, i) => {
     const { x, y, w } = lay.legend[i];
     dt.beginGroup();
     dt.shape("rect", { x, y: y + lay.legendStep / 2 - 0.09, w: 0.18, h: 0.18 }, { fill: paint(s), line: { color: paint(s), width: 0 } });
     dt.text(
-      [{ text: legendText(s), fontSize: TEXT_PT, fontFace: fonts.body, color: ink, bold: false }],
+      [{ text: texts[i], fontSize: TEXT_PT, fontFace: fonts.body, color: ink, bold: false }],
       { x: x + SWATCH_W, y, w: w - SWATCH_W, h: lay.legendStep },
       { align: "left", valign: "middle", shrink: true },
     );

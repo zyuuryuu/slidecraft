@@ -20,7 +20,7 @@ import { parseDiagramYaml } from "./diagram-node-shrink";
 import { mermaidToDiagramSpec } from "./mermaid-to-diagram";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { estTextWidth, fitTransform, type Box, type FigureBox } from "./draw-target";
-import { HOLE, PIE_COLORS, SMALL_R, computePieLayout, holeShare, isDoughnut, isSliceDim, sliceColors, pieLabelInk, roomForBoth } from "./diagram-pie";
+import { AT_MIDDLE, HOLE, PIE_COLORS, computePieLayout, holeShare, isDoughnut, isSliceDim, sliceColors, nearRim, pieLabelInk, roomForBoth } from "./diagram-pie";
 import { computeXychartLayout } from "./diagram-xychart";
 import { SERIES_COLORS as RADAR_COLORS, RINGS as RADAR_RINGS, computeRadarLayout } from "./diagram-radar";
 import { AXIS_PT, PIE_LEGEND_PT, baseOptions, hex, type NativeChart } from "./pptx-native-chart-base";
@@ -28,6 +28,8 @@ import { xyChart } from "./pptx-native-xychart";
 import { scatterChart } from "./pptx-native-scatter";
 import { computeScatterLayout } from "./diagram-scatter";
 import { dimSet } from "./series-colors";
+import { sliceTexts } from "./xychart-data";
+import { accentsOn } from "./chart-own-colors";
 
 export type { NativeChart } from "./pptx-native-chart-base";
 
@@ -43,18 +45,22 @@ function pieChart(spec: DiagramSpec, theme: ThemeConfig, region?: Box): NativeCh
   // painter と同じ規則（value > 0 のみ）で slice を取る — 同じ配色を index で巡回
   const slices = spec.nodes.filter((n) => (n.value ?? 0) > 0);
   if (slices.length === 0) return null;
-  const palette = sliceColors(spec, slices.map((n) => n.label), theme.figure?.series ?? PIE_COLORS, theme.figure?.accents);
+  const palette = sliceColors(spec, slices.map((n) => n.label), theme.figure?.series ?? PIE_COLORS, accentsOn(theme));
   const plain = slices.map((_, i) => palette[i % palette.length]);
   const fade = dimSet(plain.filter((_, i) => isSliceDim(spec, slices[i].label)), theme);
   const colors = slices.map((n, i) => (isSliceDim(spec, n.label) ? fade(plain[i]) : plain[i]));
   const ring = isDoughnut(spec);
   const lay = computePieLayout(spec, EMBED_TOP, region);
   const total = slices.reduce((n, s) => n + s.value!, 0);
+  // values that are shares already would say the same twice, and a small pie has no room for both
+  const showValue = Math.abs(total - 100) > 0.01 && roomForBoth(spec, lay.r);
+  const amounts = sliceTexts(slices.map((s) => s.value!));
   return {
     type: ring ? "doughnut" : "pie",
     ...(ring ? centred(spec, theme, region) : {}),
     data: [{ name: spec.title ?? "", labels: slices.map((n) => n.label), values: slices.map((n) => n.value!) }],
     pointLabelColors: colors.map((c) => hex(pieLabelInk(c, theme))),
+    pointLabelMoves: lay.slices.map((s, i) => moveOut(nearRim(lay, s, showValue ? amounts[i] : ""), s.midDeg, circleBox(spec, region))),
     options: {
       // painter の pie は自前のタイトルを描かない（凡例＋% ラベル）— それに合わせる
       ...baseOptions(theme, undefined, lay.legendBelow ? "b" : "r", PIE_LEGEND_PT),
@@ -63,35 +69,37 @@ function pieChart(spec: DiagramSpec, theme: ThemeConfig, region?: Box): NativeCh
       // the native legend shows category names only (the painter's legend reads "製品A  42"), so the value
       // rides on the slice label with the % instead (#566 (a)); the workbook's category names stay untouched
       showPercent: true,
-      // values that are shares already would say the same twice, and a small pie has no room for both
-      showValue: Math.abs(total - 100) > 0.01 && roomForBoth(spec, lay.r),
+      showValue,
       dataLabelColor: "FFFFFF", // replaced per slice by pointLabelColors
       dataLabelFontSize: lay.valuePt,
       dataLabelFontBold: true,
       dataLabelFontFace: theme.fonts.body,
-      ...(ring ? { holeSize: Math.round(holeShare(spec, lay.r) * 100), ...ringPlace(spec, region) } : { dataLabelPosition: "ctr" as const }), // a ring has no label positions
+      ...(ring ? { holeSize: Math.round(holeShare(spec, lay.r) * 100) } : { dataLabelPosition: "ctr" as const }), // a ring has no label positions
+      layout: circleBox(spec, region),
       firstSliceAng: 0, // 12 時から時計回り（painter と同じ）
     },
   };
 }
 
-/** #1062: the circle's box in shares of the chart's frame: fixed only when there is a text to keep in its centre, or
- *  when the ring is small (left to PowerPoint, it gets too small for its numbers). */
-function ringBox(spec: DiagramSpec, region?: Box): Box | null {
+/** The circle's box in shares of the chart's frame: where the painter has it. Left to PowerPoint, the circle goes off the
+ *  middle of its heading and its centre text, and a small ring gets too small for its numbers. */
+function circleBox(spec: DiagramSpec, region?: Box): Box {
   const { cx, cy, r } = computePieLayout(spec, EMBED_TOP, region);
-  if (!spec.pie?.center && r >= SMALL_R) return null;
   const f = frameBounds(spec, region)!;
   const [w, h] = [f.maxX - f.minX, f.maxY - f.minY];
   return { x: (cx - r - f.minX) / w, y: (cy - r - f.minY) / h, w: (2 * r) / w, h: (2 * r) / h };
 }
-const ringPlace = (spec: DiagramSpec, region?: Box) => {
-  const layout = ringBox(spec, region);
-  return layout ? { layout } : {};
-};
+/** From the middle of a slice out to `at`, in shares of the chart's frame (`circle` = the circle's box in them). */
+function moveOut(at: number | undefined, deg: number, circle: Box): { x: number; y: number } | undefined {
+  if (at === undefined) return undefined;
+  const [a, out] = [(deg * Math.PI) / 180, (at - AT_MIDDLE) / 2];
+  return { x: out * circle.w * Math.cos(a), y: out * circle.h * Math.sin(a) };
+}
+
 function centred(spec: DiagramSpec, theme: ThemeConfig, region?: Box): Pick<NativeChart, "overlay"> {
-  const box = ringBox(spec, region);
+  const box = circleBox(spec, region);
   const lines = computePieLayout(spec, EMBED_TOP, region).hole?.lines ?? [];
-  if (!box || lines.length === 0) return {};
+  if (lines.length === 0) return {};
   const inset = (1 - HOLE) / 2;
   return {
     overlay: {

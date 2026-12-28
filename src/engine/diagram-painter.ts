@@ -55,6 +55,7 @@ import { nodeTextScale } from "./diagram-node-text";
 import { resolveNodeStyle } from "./diagram-node-style";
 import { EDGE_TEXT_PT, LANE_TEXT_PT } from "./figure-text";
 import { LANE_NAME_PT, paintGroupZones, paintSwimlanes, paintFanInBus, paintFanOutBus } from "./diagram-zones";
+import { accentsOn } from "./chart-own-colors";
 
 export { resolveNodeStyle };
 // Re-export the draw abstraction so backends import everything from one place.
@@ -187,13 +188,13 @@ export function paintDiagram(
     return;
   }
   if (spec.type === "pie") {
-    const pl = computePieLayout(spec, contentTop, fit, theme.figure?.series, theme.figure?.accents);
+    const pl = computePieLayout(spec, contentTop, fit, theme.figure?.series, accentsOn(theme));
     paintFitted(t, options, pl.bbox, (dt) => paintPie(dt, pl, theme));
     return;
   }
   if (spec.type === "gantt") {
     if (spec.gantt?.style === "roadmap") {
-      const rl = computeRoadmapLayout(spec, contentTop, ganttColors(theme.figure?.series), fit, { accents: theme.figure?.accents, page: theme.diagram_style.slide_bg ?? undefined });
+      const rl = computeRoadmapLayout(spec, contentTop, ganttColors(theme.figure?.series), fit, { accents: accentsOn(theme), page: theme.diagram_style.slide_bg ?? undefined });
       paintFitted(t, options, rl.bbox, (dt) => paintRoadmap(dt, rl, theme));
       return;
     }
@@ -207,12 +208,12 @@ export function paintDiagram(
     return;
   }
   if (spec.type === "xychart") {
-    const xl = computeXychartLayout(spec, contentTop, fit, theme.figure?.series, theme.figure?.steps, theme.figure?.accents);
+    const xl = computeXychartLayout(spec, contentTop, fit, theme.figure?.series, theme.figure?.steps, accentsOn(theme));
     paintFitted(t, options, xl.bbox, (dt) => paintXychart(dt, xl, theme));
     return;
   }
   if (spec.type === "scatter") {
-    const sl = computeScatterLayout(spec, contentTop, fit, theme.figure?.series, theme.figure?.accents);
+    const sl = computeScatterLayout(spec, contentTop, fit, theme.figure?.series, accentsOn(theme));
     paintFitted(t, options, sl.bbox, (dt) => paintScatter(dt, sl, theme));
     return;
   }

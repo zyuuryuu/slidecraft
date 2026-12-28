@@ -48,7 +48,7 @@ import { isLayoutBlock, layoutBlockShapeXml, imageRidToken } from "./layout-bloc
 import { layoutBlockFigures } from "./layout-block-figures";
 import { layoutBlockBasePt, layoutBlockBox } from "./layout-block-paint";
 import { captionScrims, captionScrimXml } from "./caption-scrim";
-import { cardAlt, diagramAlt, figureNamer, ICON_ALT, markAlt, nameGroups } from "./figure-alt";
+import { cardAlt, diagramAlt, figureNamer, ICON_ALT, markAlt, markLooseShapes, nameGroups } from "./figure-alt";
 import { parseDiagramYaml } from "./diagram-node-shrink";
 import { ooxmlBytes } from "./ooxml-zip";
 
@@ -238,7 +238,7 @@ async function buildSlideXml(
 
   const strip = page && topStrip(slide, layout, bound, page, fonts);
   if (strip) {
-    const r = renumberShapeIds((await layoutBlockShapeXml(strip.source, strip.box, strip.opts, fonts)).xml, id);
+    const r = renumberShapeIds(nameGroups((await layoutBlockShapeXml(strip.source, strip.box, strip.opts, fonts)).xml, named, cardAlt), id);
     shapes += r.xml;
     id = r.next;
   }
@@ -302,7 +302,7 @@ async function buildSlideXml(
     `<p:cSld><p:spTree>` +
     `<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>` +
     `<p:grpSpPr/>` +
-    shapes +
+    markLooseShapes(shapes) +
     `</p:spTree></p:cSld>` +
     `<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>` +
     `</p:sld>`;
