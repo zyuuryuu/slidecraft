@@ -1,0 +1,9 @@
+exit 0, 12551 ms
+
+== saveAndOpen
+first save dialog: Save As :: 移行計画レビュー
+FAIL  project file written  0
+after save:  | ＋ 分類 | ＋ 日付 | ＋ フッター | スライドの設定 | 並べ方・見せ方・章・ノート | ▸ | プレビュー — スライド 1 | 🎨 | 技術報告 スタンダード水色 | 移行計画レビュー | 第2四半期 | 1 | − | 100% | ＋ | C:\Users\runneradmin\Documents\移行計画レビュー.scft | 保存しました: 移行計画レビュー.scft
+FAIL  saveAndOpen threw  Error: ENOENT: no such file or directory, stat 'C:\Users\runneradmin\Documents\資料 (案)＆提案\提案 第1版.scft' at Object.statSync (node:fs:1746:25) at saveAndOpen (file:///D:/a/slidecraft/slidecraft/trial/win.mjs:41:19) at async file:///D:/a/slidecraft/slidecraft/trial/win.mjs:141:148
+   (27 s)
+0/2 passed; trial-shots
