@@ -63,6 +63,9 @@ export const CAMPAIGN_PRESET: StylePreset = Object.freeze({
     "Chart.1Chart.Single",
     "Chart.1Chart.Single+1Analysis",
     "Chart.2Chart.Equal",
+    // ── カードと結論（ほかの内蔵テンプレートとそろえる） ──
+    "Summary.3Block.Equal",
+    "Content.1Body.Single+1Callout",
   ]),
   density: Object.freeze({ bodyPt: 16, marginIn: 1.2 }),
   flatContent: true,

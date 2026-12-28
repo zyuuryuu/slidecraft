@@ -76,6 +76,7 @@ const CAMPAIGN_LAYOUTS = [
   "Chart.1Chart.Single",
   "Chart.1Chart.Single+1Analysis",
   "Chart.2Chart.Equal",
+  "Summary.3Block.Equal", "Content.1Body.Single+1Callout", // カードと結論を、ほかの内蔵テンプレートとそろえる
 ];
 
 /** 全パートの名前＋内容（zip のエントリ日時は含めない）。 */
