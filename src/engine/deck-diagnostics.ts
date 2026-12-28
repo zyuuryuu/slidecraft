@@ -29,9 +29,10 @@ import { highlightDroppedMessage, tableNotationIssues } from "./table-highlight"
 import { isBlankParagraphs, contentHead } from "./placeholder-binding";
 import { isFieldIdx, fieldRowName, type FieldKind } from "./field-rows";
 import { figureTooSmall, parseDiagramYaml, invalidDiagrams } from "./diagram-node-shrink";
-import { fitTitle, slideRoleContent } from "./title-fit";
+import { fitTitle, slideRoleContent, titleSpills } from "./title-fit";
 import { kpiValueOverflows } from "./kpi-overflow";
-import { bodyBoxOverflows } from "./body-box-fit";
+import { textBoxOverflows } from "./body-box-fit";
+import { MARKDOWN_HEADING_RE, oncePerDeck } from "./deck-notices";
 import { augmentFixFor, columnAugmentHint } from "./layout-augment-plan";
 import { rescueMessage } from "./field-rescue";
 import { FIGURE_KIND_LABEL } from "./slide-figures";
@@ -85,7 +86,8 @@ function isCleanKeyValue(text: string): boolean {
 }
 
 export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: readonly LayoutInfo[], themeColors?: Record<string, string>, themeFonts?: ThemeFonts): DeckIssue[] {
-  const box = catalog ? contentBodyBox(catalog) : undefined;
+  const measured = !!(layouts && layouts.length > 0 && catalog && catalog.length > 0); // every text is measured in its own box below
+  const box = catalog && !measured ? contentBodyBox(catalog) : undefined;
   const issues: DeckIssue[] = [];
 
   deck.slides.forEach((slide, i) => {
@@ -126,6 +128,10 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
       add("image-markdown-leftover", "画像記法（![alt](src)）が本文テキストとして残っています（2枚目以降の画像、または未対応の画像パスの可能性）", []);
     }
 
+    // A heading mark where no heading is read (`# 37件` below `<!-- kpi -->`) is drawn as it is written.
+    const mark = allParas.map(textOf).find((s) => MARKDOWN_HEADING_RE.test(s));
+    if (mark) add("markdown-leftover", `見出しの記号がそのまま表示されます:「${mark.slice(0, 24)}」。先頭の # を消すか、項目の見出しは ### で書いてください`, []);
+
     // #148: a non-bullet/non-heading paragraph shaped like the parser's own recognized-field regex
     // (`Key: Value`), but whose key ISN'T Category/Date/Footer, means it fell through unrecognized.
     for (const p of allParas) {
@@ -158,7 +164,8 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
       const chunks = packParagraphs(body.paragraphs, box);
       const only = boxFit(chunks[0], box);
       if (chunks.length > 1 || only.lines > only.maxLines) {
-        add("body-overflow", `本文がテンプレート容量を超過（最大${box.maxLines}行）`, ["split", "condense", "visualize"]);
+        const all = boxFit(body.paragraphs, box);
+        add("body-overflow", `本文が枠に収まりません（推定 ${Math.ceil(all.lines)} 行 > 枠 ${Math.floor(all.maxLines)} 行）。短くする・スライドを分ける・枠の大きいレイアウトにする`, ["split", "condense", "visualize"]);
       }
     }
 
@@ -216,11 +223,12 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
       // 2, so this stays silent on parsed Markdown; it guards hand-built / legacy IR and future paths.
       const occupied = visualOccupancy(slide, layout.placeholders);
       // #820 never-silent: body text bound to a box too small for it (body-box-fit.ts, same plan/occupancy).
-      // Not repeated when body-overflow already flagged this slide against the template-wide box.
-      if (!issues.some((x) => x.slideIndex === i && x.id === "body-overflow")) {
-        for (const o of bodyBoxOverflows(slide, layout, catalog.find((e) => e.name === layout.name), plan, occupied)) {
-          issues.push({ slideIndex: i, title: slideTitle(slide), id: "body-box-overflow", level: RULE_LEVEL["body-box-overflow"], message: `${o.what}がこのレイアウト（${layout.name}）の枠（${o.placeholder.name}）に収まりません（推定 ${o.lines} 行 > 枠 ${o.maxLines} 行）。はみ出した行は欠けて表示されます。短くするか、本文の枠が大きいレイアウトを指定してください`, levers: ["condense"] });
-        }
+      for (const o of textBoxOverflows(slide, layout, plan, occupied)) {
+        const where = `${o.what}がこのレイアウト（${layout.name}）の枠（${o.placeholder.name}）`;
+        const size = `（推定 ${o.lines} 行 > 枠 ${o.maxLines} 行）`;
+        if (o.slight) add("text-tight", `${where}から 1 行以内だけはみ出します${size}。下が空いていれば、このままで読めます`, ["condense"]);
+        else if (o.main) add("body-overflow", `${where}に収まりません${size}。短くする・スライドを分ける・枠の大きいレイアウトにする`, ["split", "condense", "visualize"]);
+        else add("body-box-overflow", `${where}に収まりません${size}。短くするか、枠の大きいレイアウトを指定してください`, ["condense"]);
       }
       const hidden = plan.assignments.filter((a) => occupied.has(a.placeholder.idx) && !isBlankParagraphs(a.content.content.paragraphs));
       if (hidden.length > 0) {
@@ -313,7 +321,7 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
       const titleA = titleC && plan.assignments.find((a) => a.content.content === titleC);
       const titlePh = titleA && layout.placeholders.find((p) => p.idx === titleA.placeholder.idx);
       const fit = titlePh && fitTitle(titleC.paragraphs, titlePh.style);
-      if (fit && !fit.fits) {
+      if (fit && !fit.fits && titleSpills(titleC.paragraphs, titlePh.style, fit)) {
         issues.push({
           slideIndex: i,
           title: slideTitle(slide),
@@ -325,13 +333,13 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
       }
 
       // #643 never-silent: a KPI value that wraps in its value box (same box / plan / width estimate, R8).
-      for (const o of kpiValueOverflows(slide, layout, plan)) {
-        issues.push({ slideIndex: i, title: slideTitle(slide), id: "kpi-value-overflow", level: RULE_LEVEL["kpi-value-overflow"], message: `KPI の値「${o.text}」がこのレイアウト（${layout.name}）の値の枠（${o.placeholder.name}）に 1 行で収まりません（${o.fontPt}pt で推定 ${o.lines} 行）。折り返して表示が崩れ、隣の枠と重なることがあります。値を短くしてください（単位や補足は次の行へ）`, levers: ["condense"] });
+      for (const o of kpiValueOverflows(slide, layout, plan, layout.master?.themeFonts ?? themeFonts)) {
+        issues.push({ slideIndex: i, title: slideTitle(slide), id: "kpi-value-overflow", level: RULE_LEVEL["kpi-value-overflow"], message: `KPI の値「${o.text}」がこのレイアウト（${layout.name}）の値の枠（${o.placeholder.name}）に 1 行で収まりません（${o.fontPt}pt。1 行に入るのは約 ${Math.floor(o.fitPt)}pt まで）。値を短くしてください（単位や補足は次の行へ）`, levers: ["condense"] });
       }
     });
   }
 
-  return issues;
+  return oncePerDeck(issues);
 }
 
 /** Turn the parser's ParseNotice[] (#148 — drops only IT could see, e.g. a dropped 2nd table) into

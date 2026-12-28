@@ -155,7 +155,7 @@ function numberInk(themeColors: Record<string, string> | undefined): string {
 const PX_PER_IN = 96;
 const ROOM = 1.15;
 const heightOf = (plan: LayoutBlockPlan) => plan.laid.kids[0]?.h ?? 0;
-const fits = (plan: LayoutBlockPlan, h: number) => heightOf(plan) <= h && !plan.issues.some((i) => issueRule(i) === "layout-block-fit");
+const fits = (plan: LayoutBlockPlan, h: number) => heightOf(plan) <= h && !plan.issues.some((i) => issueRule(i) !== "layout-block-unsupported");
 /** Big numbers stay on one line, with room to spare (a machine without the template's typeface draws them wider), and so
  *  do short headings. */
 function readsWell(l: Laid): boolean {

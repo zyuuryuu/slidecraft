@@ -358,7 +358,7 @@ export default function App() {
   // Phase-split the diagnostics: Initialize = STRUCTURE (overflow/split + key-value, which
   // "自動で整える" handles), Edit = POLISH (the fine details — condense/title — plus →表).
   // Overflow (split) is Initialize's concern; it's not nagged about in Edit.
-  const editIssues = diagnostics.filter((d) => !d.levers.includes("split"));
+  const editIssues = diagnostics;
   const initIssues = diagnostics.filter((d) => d.levers.includes("split") || d.levers.includes("visualize"));
   const warn = (list: typeof diagnostics) => list.filter((d) => d.level === "warn");
   const tip = (list: typeof diagnostics) => list.filter((d) => d.level === "info");

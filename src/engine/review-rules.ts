@@ -48,7 +48,10 @@ export type ReviewRuleId =
   | "kpi-value-overflow"
   | "body-box-overflow"
   | "layout-block-fit"
+  | "layout-block-tight"
   | "layout-block-unsupported"
+  | "text-tight"
+  | "markdown-leftover"
   | "mark-dropped"
   | "mark-target-missing"
   | "mark-outside-figure"
@@ -63,10 +66,11 @@ export interface ReviewRule {
 
 export const REVIEW_RULES: readonly ReviewRule[] = [
   { id: "missing-title", level: "warn" },
-  { id: "unknown-layout-pin", level: "warn" },
+  { id: "unknown-layout-pin", level: "info" }, // 中身は代わりのレイアウトで全部描かれる
   { id: "touten-used", level: "info" },
   { id: "kuten-used", level: "info" },
-  { id: "image-markdown-leftover", level: "info" },
+  { id: "image-markdown-leftover", level: "warn" }, // 記法がそのままスライドに出る
+  { id: "markdown-leftover", level: "warn" }, // 見出しの「#」がそのままスライドに出る
   { id: "unrecognized-meta-key", level: "warn" },
   { id: "body-overflow", level: "warn" },
   { id: "title-overflow", level: "warn" },
@@ -84,8 +88,8 @@ export const REVIEW_RULES: readonly ReviewRule[] = [
   { id: "chart-setting", level: "warn" }, // #1062: グラフの指定が効かない・合わない（折れ線があるのに横棒、合計が増減の和と違う、名前が見つからない）
   { id: "chart-data-mismatch", level: "warn" }, // #1090: 項目と値の数が合わない（`1,200` が 1 と 200 に分かれるなど）。違う数字のグラフになる
   { id: "figure-text-lost", level: "warn" }, // #1118: 図に書いた文字のうち、その種類の図が描かないもの（1 つだけの図の title、円グラフの groups など）
-  { id: "table-dropped", level: "info" },
-  { id: "image-dropped", level: "info" },
+  { id: "table-dropped", level: "warn" }, // 内容が失われる
+  { id: "image-dropped", level: "warn" },
   { id: "meta-key-dropped", level: "warn" },
   { id: "figure-dropped", level: "warn" },
   { id: "pre-separator-dropped", level: "warn" },
@@ -97,7 +101,9 @@ export const REVIEW_RULES: readonly ReviewRule[] = [
   { id: "density-target", level: "info" }, // #596: テンプレの密度目標（StylePreset.density）超え。get_deck_issues が density-hint.ts で足す
   { id: "kpi-value-overflow", level: "warn" }, // #643: KPI の値が値の枠に 1 行で収まらない（kpi-overflow.ts）
   { id: "body-box-overflow", level: "warn" }, // #820: 本文が実際に入る枠（レイアウトの本文枠）に収まらない（body-box-fit.ts）
-  { id: "layout-block-fit", level: "warn" }, // #854: ```layout ブロックのはみ出し・小さすぎる文字・低コントラスト・数字や単語の途中の改行（#1059）
+  { id: "text-tight", level: "info" }, // 文字が枠から 1 行以内だけはみ出す（body-box-fit.ts）
+  { id: "layout-block-fit", level: "warn" }, // #854: ```layout ブロックのはみ出し・読めない小ささや薄さ・数字や単語の途中の改行（#1059）
+  { id: "layout-block-tight", level: "info" }, // 同じブロックの、読めるが小さめ・薄めの文字
   { id: "layout-block-unsupported", level: "warn" }, // #854: ```layout ブロックの部分集合の外（無視したタグ・CSS・色・アイコン）
   { id: "mark-dropped", level: "warn" }, // #858: `<!-- mark -->` が書式違反か直前に画像が無く、描かれない（parse notice）
   { id: "mark-target-missing", level: "warn" }, // #858: 指したセル・文字が無く、描かれない
@@ -115,6 +121,7 @@ export const RULE_LEVEL: Record<ReviewRuleId, "warn" | "info"> = Object.fromEntr
 const LOST: ReadonlySet<ReviewRuleId> = new Set<ReviewRuleId>([
   "unbound-content", "visual-shadowed-content", "visual-collision", "diagram-invalid", "chart-data-mismatch", "figure-text-lost", "meta-key-dropped",
   "pre-separator-dropped", "figure-dropped", "table-dropped", "image-dropped", "mark-dropped", "mark-target-missing",
+  "image-markdown-leftover", "markdown-leftover",
 ]);
 /** … then what runs out of its box or is too small to read. */
 const OVERFLOW: ReadonlySet<ReviewRuleId> = new Set<ReviewRuleId>([

@@ -98,6 +98,9 @@ function paintColor(c: ColorRef | undefined, colors: Record<string, string>, fal
   return colors[spec.val] ? refs.token(spec) : paintColor(fallback, colors, fallback === TX1 ? WHITE : TX1, refs);
 }
 
+/** What WCAG asks of large text. Small text between this and 4.5 is still read, so it is only a hint. */
+export const LARGE_CONTRAST = 3;
+
 /** WCAG 2.x contrast ratio of two hex colours. */
 export function contrastRatio(a: string, b: string): number {
   const lum = (h: string) => {
@@ -112,9 +115,10 @@ export function contrastRatio(a: string, b: string): number {
 }
 
 /** Which review rule an issue belongs to: the block does not fit / read well, or it used something
- *  outside the subset (ignored). */
-export const issueRule = (i: LIssue): "layout-block-fit" | "layout-block-unsupported" =>
-  i.code === "overflow" || i.code === "min-font" || i.code === "contrast" || i.code === "word-break" || i.code === "overlap" ? "layout-block-fit" : "layout-block-unsupported";
+ *  outside the subset (ignored). `tight` = the block reads, with little to spare. */
+const FIT_CODES: ReadonlySet<LIssue["code"]> = new Set(["overflow", "min-font", "contrast", "word-break", "overlap"]);
+export const issueRule = (i: LIssue): "layout-block-fit" | "layout-block-tight" | "layout-block-unsupported" =>
+  !FIT_CODES.has(i.code) ? "layout-block-unsupported" : i.weak ? "layout-block-tight" : "layout-block-fit";
 
 /** Parse + lay out + check. What both the painter and the diagnostics read. */
 export function planLayoutBlock(src: string, box: Box, opts: LayoutBlockOpts): LayoutBlockPlan {
@@ -127,9 +131,9 @@ export function planLayoutBlock(src: string, box: Box, opts: LayoutBlockOpts): L
     const own = fill ? resolveColor(fill, colors, issues, WHITE) : bg;
     if (l.node.t === "text" && l.lines?.length) {
       const cut = brokenWord(l);
-      if (cut) issues.push({ code: "word-break", message: `枠の幅が足りず、数字や単語の途中で改行されます: ${cut}。文字を小さくするか、枠を広げてください` });
+      if (cut) issues.push({ code: "word-break", at: cut, message: `枠の幅が足りず、数字や単語の途中で改行されます: ${cut}。文字を小さくするか、枠を広げてください` });
       const large = (l.pt ?? 0) >= 18 || ((l.pt ?? 0) >= 14 && l.bold);
-      const min = large ? 3 : 4.5;
+      const min = large ? LARGE_CONTRAST : 4.5;
       // #948: text with no colour of its own, on a filled box where the default tx1 is unreadable (a pale card
       // on a dark template), takes bg1 when that reads better. Set on the plan, so preview and PPTX agree.
       if (!l.color && filled) {
@@ -140,7 +144,7 @@ export function planLayoutBlock(src: string, box: Box, opts: LayoutBlockOpts): L
       const fg = resolveColor(l.color, colors, issues, TX1);
       const fgs = [fg, ...(l.parts ?? []).flat().filter((p) => p.color).map((p) => resolveColor(p.color, colors, issues, l.color ?? TX1))]; // #857: coloured stretches too
       const worst = Math.min(...fgs.map((c) => contrastRatio(c, own)));
-      if (worst < min) issues.push({ code: "contrast", message: `文字と背景のコントラストが低すぎます（${worst.toFixed(1)}:1）: ${l.lines[0].slice(0, 20)}` });
+      if (worst < min) issues.push({ code: "contrast", at: l.lines[0].slice(0, 20), ...(worst >= LARGE_CONTRAST ? { weak: true as const } : {}), message: `文字と背景のコントラストが低すぎます（${worst.toFixed(1)}:1）: ${l.lines[0].slice(0, 20)}` });
     }
     if (l.node.t === "svg") {
       l.drawing = layoutSvg(l.node, l, opts.basePt, opts.fonts);

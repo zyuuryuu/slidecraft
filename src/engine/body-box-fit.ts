@@ -1,86 +1,89 @@
 /**
- * body-box-fit.ts — #820 never-silent: body text that DID bind, but to a placeholder too small to show it.
+ * body-box-fit.ts — text that is drawn, but in a box too small for it (#820 / #985). One measurement for every text
+ * box of the slide except the title (title-fit) and a KPI value (kpi-overflow): body columns, the cells of a group, the
+ * cover's subtitle, date and contact lines.
  *
- * body-overflow (deck-diagnostics) measures every slide against ONE template-wide box (contentBodyBox =
- * the 1-body content layout's body, e.g. 18 lines). A slide that lands on another layout binds its body
- * to THAT layout's box, which can be far smaller (技術報告 06_まとめ: the first body was a 1-line lead
- * strip), so the text was clipped while every diagnostic stayed silent. This reads the box the body
- * actually binds to — the SAME BindingPlan export/preview draw from (ADR-0030, R8) — and measures the text
- * in it as drawn (#954, text-fit.bodyTextFit — the estimate body-overflow and the auto split read too).
+ * It measures what export and preview draw: the BindingPlan's assignments with the rows field-rescue moved into a box
+ * (ADR-0030, R8), in the box's own size and margins, with bodyTextFit — the estimate the auto split reads too (#954).
+ * Text a figure replaces is left to visual-shadowed-content.
  *
  * Pure logic (R2).
  */
-import type { SlideIR } from "./slide-schema";
-import type { CatalogEntry } from "./template-catalog";
+import type { Paragraph, SlideIR } from "./slide-schema";
 import type { LayoutInfo, PlaceholderInfo } from "./template-loader";
 import type { BindingPlan } from "./placeholder-binding";
 import { isBlankParagraphs } from "./placeholder-binding";
 import { bodyTextFit } from "./text-fit";
 import { isFieldIdx } from "./field-rows";
 import { isGroupedSlide } from "./slide-markers";
-import { detectGroups, kpiValueSlot, type GroupLayoutShape } from "./group-layout";
+import { detectGroups, kpiValueSlot } from "./group-layout";
+import { planFieldRescue, applyFieldRescue } from "./field-rescue";
+import { placeholderRole } from "./template-catalog";
+import { measureLines, slideRoleContent } from "./title-fit";
+import { drawnText } from "./drawn-text";
+import { textBoxStyle } from "./text-box-style";
 
-export interface BodyBoxOverflow {
-  placeholder: PlaceholderInfo; // the layout box the body text binds to
-  lines: number; // estimated lines the bound text needs at that box's width
+export interface TextBoxOverflow {
+  placeholder: PlaceholderInfo; // the layout box the text is drawn in
+  lines: number; // estimated lines the text needs at that box's width
   maxLines: number; // lines that box holds
-  what: "本文" | "見出し"; // what the box shows (a group's heading box: step name, option name, KPI label)
+  what: "本文" | "見出し" | "副題" | "文字"; // what the box shows ("見出し" = a group's heading: step name, KPI label)
+  /** The slide's one running text: it can be split over slides, or made a table. */
+  main: boolean;
+  /** Under one line over: it hangs a little below its box, and on most templates nothing is there. */
+  slight: boolean;
+}
+
+/** Less than this over (in lines) is inside the estimate's own error: 92 boxes drawn that way, 7 showed it, none touched
+ *  anything (2026-12-28, 26,000 boxes drawn by Chrome at PowerPoint's line height). */
+const TOLERANCE = 0.35;
+/** Up to one line over, 9 of 105 boxes ran into something; from two lines on, 258 of 272 did. */
+const SLIGHT = 1;
+
+/** Lines the breaks of drawn-text add to the estimate: it may break a line earlier than the box's width would. */
+function brokenLines(paragraphs: readonly Paragraph[], style: PlaceholderInfo["style"]): number {
+  return paragraphs.reduce((n, p) => {
+    const text = p.segments.map((s) => s.text).join("");
+    if (!text.includes("\n")) return n;
+    const whole = measureLines([{ ...p, segments: [{ text: text.replace(/\n/g, "") }] }], style, style.fontSize).lines;
+    return n + Math.max(0, text.split("\n").length - whole);
+  }, 0);
 }
 
 /**
- * Bound text bodies that need more lines than their box holds. Skips: field rows (Takeaway:/Source:, their
- * own rescue/diagnostics), boxes a visual replaces (`occupied` — visual-shadowed-content reports those),
- * blank content, and boxes the catalog cannot measure (no width estimate, or an estimate under one line).
- *
- * A grouped slide on a group layout (card/step/kpi/compare) is measured per cell — see groupCellOverflows (#985).
+ * The text boxes whose text needs more lines than they hold. A box always holds one line: label and heading boxes are
+ * often drawn a little lower than their one line, which shows fine (every bundled template has such boxes).
  */
-export function bodyBoxOverflows(
-  slide: SlideIR,
-  layout: LayoutInfo,
-  entry: CatalogEntry | undefined,
-  plan: BindingPlan,
-  occupied: ReadonlyMap<string, unknown>,
-): BodyBoxOverflow[] {
-  if (!entry) return [];
+export function textBoxOverflows(slide: SlideIR, layout: LayoutInfo, plan: BindingPlan, occupied: ReadonlyMap<string, unknown>): TextBoxOverflow[] {
   const shape = isGroupedSlide(slide) ? detectGroups(layout) : null; // same gate as slideBindingPlan
-  if (shape) return groupCellOverflows(shape, layout, plan, occupied);
-  const out: BodyBoxOverflow[] = [];
-  for (const a of plan.assignments) {
-    if (a.placeholder.role !== "body" || isFieldIdx(a.content.idx) || occupied.has(a.placeholder.idx)) continue;
-    const paragraphs = a.content.content.paragraphs;
-    if (isBlankParagraphs(paragraphs)) continue;
-    const box = entry.placeholders.find((p) => p.idx === a.placeholder.idx);
-    const ph = layout.placeholders.find((p) => p.idx === a.placeholder.idx);
-    if (!box || !ph || box.charsPerLine <= 0 || box.maxLines < 1) continue;
-    const fit = bodyTextFit(paragraphs, ph.style);
-    if (fit.lines > fit.maxLines) out.push({ placeholder: ph, lines: Math.ceil(fit.lines), maxLines: Math.floor(fit.maxLines), what: "本文" });
-  }
-  return out;
-}
-
-/**
- * #985: the heading and body cells of a group (KPI / step / compare / card), measured by the same bodyTextFit.
- * The cell's job comes from the group's slot, not the placeholder role (group cells may sit on idx 15/16).
- * Skips the number badge (chrome) and the KPI value box (kpi-value-overflow measures its width).
- *
- * Label boxes are often drawn exactly one line tall, so the estimate says they hold 0.6–0.95 of a line although
- * the one line shows fine (every bundled template has such boxes). A cell therefore always holds one line.
- */
-function groupCellOverflows(shape: GroupLayoutShape, layout: LayoutInfo, plan: BindingPlan, occupied: ReadonlyMap<string, unknown>): BodyBoxOverflow[] {
-  const out: BodyBoxOverflow[] = [];
-  for (const group of shape.groups) {
-    const valueIdx = kpiValueSlot(shape, group, layout)?.phIdx;
+  const slots = new Map((shape?.groups ?? []).flatMap((group) => {
+    const value = shape && kpiValueSlot(shape, group, layout)?.phIdx;
     const hasBody = group.some((s) => s.role === "body");
-    for (const slot of group) {
-      if ((slot.role !== "heading" && slot.role !== "body") || slot.phIdx === valueIdx || occupied.has(slot.phIdx)) continue;
-      const ph = layout.placeholders.find((p) => p.idx === slot.phIdx);
-      const paragraphs = plan.assignments.find((a) => a.placeholder.idx === slot.phIdx)?.content.content.paragraphs;
-      if (!ph || !paragraphs || isBlankParagraphs(paragraphs) || ph.style.fontSize <= 0) continue;
-      const fit = bodyTextFit(paragraphs, ph.style);
-      const maxLines = Math.max(fit.maxLines, 1);
-      // A heading cell with no body cell beside it holds the whole item (group-binding's single-slot group).
-      if (fit.lines > maxLines) out.push({ placeholder: ph, lines: Math.ceil(fit.lines), maxLines: Math.floor(maxLines), what: slot.role === "heading" && hasBody ? "見出し" : "本文" });
-    }
+    // A heading cell with no body cell beside it holds the whole item (group-binding's single-slot group).
+    return group.map((s) => [s.phIdx, s.phIdx === value || (s.role !== "heading" && s.role !== "body") ? undefined : s.role === "heading" && hasBody ? "見出し" as const : "本文" as const] as const);
+  }));
+  const title = slideRoleContent(slide, "title");
+  const bound = new Map(plan.assignments.map((a) => [a.placeholder.idx, a.content.content] as const));
+  const drawn = applyFieldRescue(bound, planFieldRescue(slide, layout, bound));
+  const bodies = layout.placeholders.filter((p) => drawn.has(p.idx) && !slots.has(p.idx) && placeholderRole(p) === "body" && !isFieldIdx(drawn.get(p.idx)!.idx));
+  const out: TextBoxOverflow[] = [];
+  for (const ph of layout.placeholders) {
+    const content = drawn.get(ph.idx);
+    if (!content || content === title || occupied.has(ph.idx) || isBlankParagraphs(content.paragraphs) || ph.style.fontSize <= 0) continue;
+    if (slots.has(ph.idx) && !slots.get(ph.idx)) continue;
+    const style = textBoxStyle(ph.style);
+    const fit = bodyTextFit(content.paragraphs, style);
+    const lines = fit.lines + brokenLines(drawnText(slide, content, ph).paragraphs, style);
+    const maxLines = Math.max(fit.maxLines, 1);
+    const over = lines - maxLines;
+    if (!(over > TOLERANCE)) continue;
+    const role = placeholderRole(ph);
+    const isBody = bodies.includes(ph);
+    out.push({
+      placeholder: ph, lines: Math.ceil(lines - 1e-6), maxLines: Math.floor(maxLines + 1e-6),
+      what: slots.get(ph.idx) ?? (isBody ? "本文" : role === "subtitle" ? "副題" : "文字"),
+      main: isBody && bodies.length === 1, slight: over <= SLIGHT,
+    });
   }
   return out;
 }

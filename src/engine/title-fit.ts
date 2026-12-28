@@ -17,6 +17,7 @@
 import type { SlideIR, PlaceholderContent, Paragraph } from "./slide-schema";
 import { slideIdxRole } from "./template-catalog";
 import { wrapToWidth } from "./draw-target";
+import { DEFAULT_INSETS, type TextInsets } from "./text-insets";
 
 /**
  * Legibility floor as a share of the template's own title size. A ratio, not an absolute pt: title
@@ -113,4 +114,13 @@ export function titleFontPt(slide: SlideIR, content: PlaceholderContent, style: 
   if (content !== slideRoleContent(slide, "title")) return undefined;
   const fit = fitTitle(content.paragraphs, style);
   return fit.fontPt < fit.basePt ? fit.fontPt : undefined;
+}
+
+/** Does a title that fitTitle could not fit (`fit`) also spill out of the box PowerPoint draws it in? fitTitle keeps
+ *  0.1in free on every side and counts whole lines, which is right for choosing a size; two lines in a box of 1.9 lines
+ *  still show. */
+export function titleSpills(paragraphs: readonly Paragraph[], style: { w: number; h: number; insets?: TextInsets }, fit: TitleFit): boolean {
+  const { l, r, t, b } = style.insets ?? DEFAULT_INSETS;
+  const { lines } = measureLines(paragraphs, { w: style.w + 2 * INSET_IN - l - r, h: style.h }, fit.fontPt);
+  return lines > 1 && lines - ((style.h - t - b) * 72) / (fit.fontPt * LINE_HEIGHT) > 0.35;
 }
