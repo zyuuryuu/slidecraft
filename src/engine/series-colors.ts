@@ -84,16 +84,23 @@ export const STATUS_LEGEND: { key: keyof GanttColors; label: string }[] = [
 ];
 
 const STATUS_DISTINCT = 25;
+const isGreen = (c: string): boolean => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  return g > Math.max(r, b) && g - Math.min(r, b) > 0.15 * g;
+};
 const CRIT_DISTINCT = 35; // a brand red or orange must not read as "critical"
 
 /** The status colours on a template: planned and active take the first two series colours that cannot be mistaken for
- *  done, critical or each other. */
+ *  done, critical or each other. A green says "finished" to a reader: active is the built-in
+ *  cyan then, or the next colour that is none. */
 export function ganttColors(series: readonly string[] | undefined): GanttColors {
   if (!series) return BUILTIN_GANTT;
   const { done, crit } = BUILTIN_GANTT;
-  const pick = (taken: string[]) => [...series, ...BUILTIN_SERIES].find((c) => nearest(c, taken) >= STATUS_DISTINCT && colorDistance(c, crit) >= CRIT_DISTINCT);
+  const pick = (taken: string[], from = [...series, ...BUILTIN_SERIES]) => from.find((c) => nearest(c, taken) >= STATUS_DISTINCT && colorDistance(c, crit) >= CRIT_DISTINCT);
   const planned = pick([done]) ?? BUILTIN_GANTT.planned;
-  return { planned, active: pick([done, planned]) ?? BUILTIN_GANTT.active, done, crit };
+  const next = pick([done, planned]) ?? BUILTIN_GANTT.active;
+  const active = isGreen(next) ? pick([done, planned], [BUILTIN_GANTT.active, ...series, ...BUILTIN_SERIES].filter((c) => !isGreen(c))) ?? next : next;
+  return { planned, active, done, crit };
 }
 
 /** The bars of a waterfall. Like "done" and "crit", up and down carry a meaning: green and red whatever the template,

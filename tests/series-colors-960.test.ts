@@ -58,6 +58,14 @@ describe("#960 系列の色", () => {
     }
     expect(ganttColors(undefined)).toBe(BUILTIN_GANTT);
   });
+  it("ガント: 進行中は緑にしない（完了に見えるため）。予定がどの色でも見分けられる", () => {
+    const green = ["#8AB6A4", "#10B981", "#2F7A75"];
+    for (const g of green) expect(ganttColors(["#0B6FB0", g]).active).toBe(BUILTIN_GANTT.active);
+    const near = ganttColors(["#0891B2", "#10B981"]).active; // the built-in cyan is too close to the first colour
+    expect([BUILTIN_GANTT.active, ...green]).not.toContain(near);
+    expect(colorDistance(near, "#0891B2")).toBeGreaterThanOrEqual(25);
+    expect(ganttColors(["#0B6FB0", "#8A5A1E"]).active).toBe("#8A5A1E");
+  });
 });
 
 // ── 図形・編集できるグラフ・プレビューが同じ色を使う ──

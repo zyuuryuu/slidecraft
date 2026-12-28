@@ -190,8 +190,8 @@ describe("a decision in a column beside text", () => {
     const { texts, boxes } = draw(spec, arrangedIn(spec, { ...column, textPt: 18 }));
     const question = said(texts, "金額は10万円以上か")[0];
     expect(question.runs.map((r) => r.text)).toEqual(["金額は", "10万円以上か"]);
-    expect(question.runs[0].fontSize).toBeGreaterThanOrEqual(14);
+    expect(question.runs[0].fontSize).toBeGreaterThanOrEqual(13);
     const below = (a: string, b: string) => boxes.get(b)!.y - boxes.get(a)!.y - boxes.get(a)!.h;
-    for (const [a, b] of [["S", "A"], ["A", "C"], ["C", "E"]]) expect(below(a, b)).toBeGreaterThanOrEqual(0.36);
+    for (const [a, b] of [["S", "A"], ["A", "C"], ["C", "E"]]) expect(below(a, b)).toBeGreaterThanOrEqual(0.4);
   });
 });

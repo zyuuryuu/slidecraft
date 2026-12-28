@@ -26,7 +26,7 @@ const MAX_LINES = 3;
 /** One line is preferred while it reaches this size on the slide; otherwise a label may break into lines. */
 const ONE_LINE_PT = 14;
 /** Breaking the labels has to gain at least this much. */
-const WRAP_GAIN = 1.15;
+const WRAP_GAIN = 1.07;
 const STEP = 1.04;
 
 export const isStateMarker = (node: Node): boolean => node.shape === "start" || node.shape === "end";

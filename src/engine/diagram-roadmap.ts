@@ -30,6 +30,9 @@ interface Air { bar: number; row: number; section: number; cost: number; yearsOn
 const AIR: readonly Air[] = [{ bar: 0.08, row: 0.09, section: 0.06, cost: 0 }, { bar: 0.03, row: 0.05, section: 0.02, cost: 8 }, { bar: 0.03, row: 0.05, section: 0.02, cost: 14, yearsOnly: true }];
 const SECTION_SHARE = 0.18; // of the width, at most, for the section names
 const READABLE = 4.5;
+/** Text of this size is read from a seat; more is a bonus that a name outside its bar or one more row is not worth. */
+const READ_PT = 12;
+const COST = { ptMissing: 10, ptToSpare: 1, beside: 25, row: 8 };
 
 type Tasks = NonNullable<DiagramSpec["gantt"]>["tasks"];
 
@@ -114,7 +117,7 @@ function runsOf(tasks: Tasks): { label: string; tasks: Tasks }[] {
 /** The plan at one text size in `w` inches; the caller checks its height. */
 function planAt(spec: DiagramSpec, w: number, pt: number, maxLines: 1 | 2, air: Air) {
   const g = spec.gantt!;
-  const smallPt = Math.max(9, pt - 1);
+  const smallPt = pt >= READ_PT ? Math.max(READ_PT, pt - 1) : Math.max(9, pt - 1);
   const runs = runsOf(g.tasks);
   const names = runs.map((r) => {
     const fits = (l: string) => widthOf(l, pt) + 2 * PAD <= Math.max(0.6, w * SECTION_SHARE);
@@ -167,14 +170,18 @@ function planAt(spec: DiagramSpec, w: number, pt: number, maxLines: 1 | 2, air: 
   const legendH = legend.length ? lineH(smallPt) + 0.08 : 0;
   const height = headH + sections.reduce((s, r) => s + r.minH, 0) + legendH;
   const bars = sections.flatMap((s) => s.placed).filter((p) => !isMilestone(p.task));
+  // Rows that the bars alone would not need.
+  const extraRows = sections.reduce((n, s) => n + s.rows - inRows(s.placed.map((q) => ({ ...q, nameW: 0 }))).rows, 0);
   const beside = bars.filter((p) => !p.inside).length / Math.max(1, bars.length);
-  return { pt, smallPt, air, sectionW, x0, x1, xOf, heads, sections, barH, mark, legend, headH, legendH, height, isMilestone, beside };
+  return { pt, smallPt, air, sectionW, x0, x1, xOf, heads, sections, barH, mark, legend, headH, legendH, height, isMilestone, beside, extraRows };
 }
 type Plan = ReturnType<typeof planAt>;
 
-/** The best plan that fits in w x h: large text first (12pt matters, more is a bonus), then names in their bars. */
+/** The best plan that fits in w x h: text of READ_PT first, then names in their bars and no row that only a name needs
+ *  (tasks one after the other on two rows look like tasks side by side), then larger text. */
 function bestPlan(spec: DiagramSpec, w: number, h: number): Plan | undefined {
-  const cost = (p: Plan) => Math.max(0, 12 - p.pt) * 10 + Math.max(0, 14 - Math.max(12, p.pt)) * 3 + p.beside * 25 + p.air.cost;
+  const cost = (p: Plan) => Math.max(0, READ_PT - p.pt) * COST.ptMissing + (SIZES[0] - Math.max(READ_PT, p.pt)) * COST.ptToSpare
+    + p.beside * COST.beside + p.extraRows * COST.row + p.air.cost;
   return SIZES.flatMap((pt) => ([1, 2] as const).flatMap((lines) => AIR.map((air) => planAt(spec, w, pt, lines, air))))
     .filter((p) => p.height <= h + 1e-6)
     .reduce<Plan | undefined>((best, p) => (best && cost(best) <= cost(p) ? best : p), undefined);
