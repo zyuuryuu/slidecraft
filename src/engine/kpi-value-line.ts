@@ -15,7 +15,7 @@ const MAX_NUMBER_CHARS = 16;
 /** Starts with a figure, after marks and currency signs or a short word like 約 ("+12%", "¥1,200", "約 3 倍"). */
 const STARTS_WITH_NUMBER = /^(?:約|第|計|最大|最小|US)?[^\p{L}\p{N}]*\p{Nd}/u;
 
-function looksLikeNumber(p: Paragraph): boolean {
+export function looksLikeNumber(p: Paragraph): boolean {
   const written = p.segments.filter((s) => s.text.trim() !== "");
   if (written.every((s) => s.bold)) return true; // `**過去最高**`: a line set apart by its author
   const text = written.map((s) => s.text).join("").trim();
