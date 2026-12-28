@@ -94,10 +94,11 @@ function editorial(def: LayoutDef): LayoutDef {
 }
 
 const PANEL_W = 3.3;
+const SIDEBAR_TITLE_PT = 22; // 帯の中に 8 文字が 1 行で入る
 function sidebar(def: LayoutDef): LayoutDef {
   const l = marginOf(def);
   const placeholders = def.placeholders.map((p): LayoutPhDef => {
-    if (p.name === "SlideTitle.Header") return { ...p, x: 0.45, y: 1.25, w: PANEL_W - 0.8, h: 2.4, fontSize: Math.min(p.fontSize, 24), color: "titleText" };
+    if (p.name === "SlideTitle.Header") return { ...p, x: 0.45, y: 1.25, w: PANEL_W - 0.6, h: 2.4, fontSize: Math.min(p.fontSize, SIDEBAR_TITLE_PT), color: "titleText" };
     if (p.name === "SlideSubtitle.Header") return { ...p, x: 0.45, y: 3.75, w: PANEL_W - 0.8, h: 1.2, color: "subtle" };
     // #1027: 見出しの上の枠（キッカー）も帯の中へ。線のすぐ上に下寄せで置く（2 行まで。12pt 以下の上端の枠は、本文でなく飾りの帯と読まれる）
     if (isAboveTitle(p)) return { ...p, x: 0.45, y: 0.34, w: PANEL_W - 0.8, h: 0.6, fontSize: 13, color: "subtle", anchor: "b" };

@@ -537,7 +537,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
         }
         if (!content) return null;
         const nums = orderedNumbers(content.paragraphs); // `1.` items (#394)
-        const titlePt = titleFontPt(slide, content, s); // #437: the export's shrunk title size (R8)
+        const titlePt = titleFontPt(slide, content, s, ph.flush); // #437: the export's shrunk title size (R8)
 
         const box = (
           <div
