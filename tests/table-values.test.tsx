@@ -20,13 +20,13 @@ import { buildCatalog } from "../src/engine/template-catalog";
 import { diagnoseDeck } from "../src/engine/deck-diagnostics";
 import { generatePptx } from "../src/engine/placeholder-filler";
 import { deleteTableRows, insertTableColumn, rateCells } from "../src/engine/table-edit";
-import { cellNumber, cellRating, cellValues, hasRatings } from "../src/engine/table-values";
+import { cellNumber, cellRating, cellShares, cellValues, hasRatings } from "../src/engine/table-values";
 import { scaleSteps, shadeColor, strongColor } from "../src/engine/table-scale";
 import { contrast, tableHeaderColors } from "../src/engine/table-colors";
 import { highlightLine, highlightProblem, parseHighlightLine, tableCellStyles, type TableHighlight } from "../src/engine/table-highlight";
 import { tableCellRects, computeColumnWidthsEmu, estimateTableRowHeightsIn } from "../src/engine/table-layout";
 import { tableGrid } from "../src/engine/table-merge";
-import { barColumns, tableAligns, tableVisuals, type TableSource } from "../src/engine/table-visuals";
+import { barColumns, shareIssues, tableAligns, tableVisuals, type TableSource } from "../src/engine/table-visuals";
 import { textViolations } from "./helpers/office-rules";
 import type { TableBlock } from "../src/engine/slide-schema";
 
@@ -160,6 +160,23 @@ describe("placement", () => {
     expect(tableAligns(src(RATES))).toEqual(["auto", "center", "auto"]);
     expect(tableAligns({ ...src(RATES), align: ["auto", "right"] })[1]).toBe("right");
   });
+  const SHARES = [["項目", "満足 / 普通 / 不満"], ["味", "61 / 27 / 12"], ["量", "50 / 49 / 0.4"], ["価格", "-"]];
+  it("a bar split into shares: parts add up to the bar, amounts inside, the header is the key", () => {
+    const t = src(SHARES, [{ col: 2, style: "bar" }]);
+    const { shapes, cells } = draw(t);
+    const row = (r: number) => shapes.flatMap((s) => (s.kind === "bar" && s.r === r ? [s] : []));
+    expect(row(0).map((s) => s.label?.text)).toEqual(["満足", "普通", "不満"]);
+    expect(row(1).map((s) => s.label?.text)).toEqual(["61", "27", "12"]);
+    expect(row(1).map((s) => s.color)).toEqual(row(0).map((s) => s.color));
+    expect(row(1)[0].box.w / row(1)[2].box.w).toBeCloseTo(61 / 12);
+    expect(row(1)[1].box.x).toBeCloseTo(row(1)[0].box.x + row(1)[0].box.w);
+    expect(cells.map((r) => r[1].text)).toEqual(["", "", "", "-"]);
+    for (const s of [...row(0), ...row(1)]) expect(contrast(s.color.hex, s.label!.color.hex)).toBeGreaterThanOrEqual(4.5);
+    // 0.4 % has no room for its number: said, not hidden
+    expect(shareIssues(t, BOX).map((i) => i.message)).toEqual([expect.stringContaining("3 行 2 列")]);
+    expect(shareIssues(src(SHARES.slice(0, 2), t.highlights), BOX)).toEqual([]);
+    expect(cellShares("61 / -3")).toBeUndefined();
+  });
   it("a table without any of these is laid out as before", () => {
     const { shapes } = draw(src([["a", "b"], ["○", "128"]]));
     expect(shapes).toEqual([]);
@@ -216,6 +233,29 @@ describe("a whole slide", () => {
       expect(xml).toContain('descr="表の評価。法人 評価 75%、個人 評価 0%、海外 評価 100%"');
       expect(diagnoseDeck(deck, buildCatalog(tpl), tpl.layouts).filter((i) => i.id.startsWith("table")), name).toEqual([]);
     }
+  });
+});
+
+describe("a line break in a cell (#1216)", () => {
+  const BR = "# T\n\n| 工程 | 内容 |\n| --- | --- |\n| **受注**<br>電話 | 手で写す<br/>1日に30件の聞き直し |\n| `<br>` | x |";
+  it("is two lines in the preview and the PPTX, and stays `<br>` in the Markdown", async () => {
+    const tpl = await loadTemplate(readFileSync(join(dir, readdirSync(dir).find((f) => f.includes("Pitch"))!)));
+    const deck = parseMd(BR);
+    expect(serializeMd(deck)).toContain(BR.slice(5));
+    const xml = await (await JSZip.loadAsync(await generatePptx(deck, tpl))).file("ppt/slides/slide1.xml")!.async("string");
+    const tcs = [...xml.matchAll(/<a:tc[ >][\s\S]*?<\/a:tc>/g)].map((m) => m[0]);
+    const words = (tc: string) => tc.replace(/<a:br>[\s\S]*?<\/a:br>/g, "|").replace(/<[^>]+>/g, "");
+    expect(tcs.map(words)).toEqual(["工程", "内容", "受注|電話", "手で写す|1日に30件の聞き直し", "&lt;br&gt;", "x"]);
+    const layout = findLayout(tpl, autoSelectLayout(deck.slides[0], 0, 1, buildCatalog(tpl)))!;
+    const host = document.createElement("div");
+    host.innerHTML = renderToStaticMarkup(<SlideCard slide={deck.slides[0]} slideIndex={0} layout={layout} scale={72} isActive={false} themeColors={tpl.themeColors} themeFonts={tpl.themeFonts} />);
+    expect([...host.querySelectorAll("td")].map((td) => td.querySelectorAll("br").length)).toEqual([0, 0, 1, 1, 0, 0]);
+  });
+  it("counts in the row height, and the widest line in the column width", () => {
+    const [head, two, one] = estimateTableRowHeightsIn([["a", "b"], ["一行目<br>二行目", "x"], ["一行", "x"]], 9);
+    expect(two).toBeGreaterThan(one * 1.5);
+    expect(one).toBeCloseTo(head);
+    expect(computeColumnWidthsEmu([["ab", "cd"], ["ab<br>cd", "abcd"]], 9)[0]).toBeLessThan(computeColumnWidthsEmu([["ab", "cd"], ["abcd", "abcd"]], 9)[0]);
   });
 });
 

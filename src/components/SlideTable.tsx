@@ -3,24 +3,25 @@
  * writes. Column widths, alignment, row heights, colours and outlines all come from the engine functions
  * table-ooxml reads (R8), so the preview never drifts from the PPTX (#138, #443, #869, #949, ADR-0046, ADR-0050).
  */
-import type { CSSProperties } from "react";
+import { Fragment, type CSSProperties } from "react";
 import type { TableBlock } from "../engine/slide-schema";
 import type { PlaceholderStyle, ThemeFonts } from "../engine/template-loader";
-import { parseInline } from "../engine/md-inline";
+import { inlineLines } from "../engine/md-inline";
 import { tableFontFamily } from "../engine/cjk-class";
 import { computeColumnWidthsEmu, tableFit, tableRowHeightsEmu, TABLE_CELL_IN } from "../engine/table-layout";
 import { isAnchor, tableGrid, type TableCell } from "../engine/table-merge";
 import { tableHeaderColors } from "../engine/table-ooxml";
 import { OUTLINE_PT, tableBorder, tableCellStyles, type CellStyle } from "../engine/table-highlight";
-import { barColumns, RING_PT, tableVisuals, type TableShape } from "../engine/table-visuals";
+import { barColumns, filledPart, RING_PT, tableVisuals, type TableShape } from "../engine/table-visuals";
 import { renderSegments } from "./inline-segments";
 import { SLIDE_H, SLIDE_W } from "./slide-size";
 
 /** A cell's inline markdown (#395 — same parser as the export's table-ooxml). A markup-free
  *  cell stays a bare text node, so existing tables' preview/HTML export markup is unchanged. */
 function renderCell(cell: string) {
-  const segs = parseInline(cell);
-  return segs.length === 1 && Object.keys(segs[0]).length === 1 ? cell : renderSegments(segs);
+  const lines = inlineLines(cell);
+  const line = (segs: (typeof lines)[number]) => (segs.length === 1 && Object.keys(segs[0]).length === 1 ? segs[0].text : renderSegments(segs));
+  return lines.length === 1 ? line(lines[0]) : lines.map((segs, i) => <Fragment key={i}>{i > 0 && <br />}{line(segs)}</Fragment>); // #1216
 }
 
 /** The emphasised sides of a (merged) cell; nothing for a cell without any. */
@@ -33,20 +34,27 @@ function outlineCss(styles: CellStyle[][], cell: TableCell, scale: number): CSSP
 }
 
 /** The bars and rating circles over the cells, in inches from the table's corner: the shapes the export writes. */
-function TableShapes({ shapes, box, scale }: { shapes: TableShape[]; box: PlaceholderStyle; scale: number }) {
+function TableShapes({ shapes, box, scale, font }: { shapes: TableShape[]; box: PlaceholderStyle; scale: number; font: CSSProperties["fontFamily"] }) {
   return (
-    <svg data-table-shapes="" aria-hidden="true" width={box.w * scale} height={box.h * scale} viewBox={`0 0 ${box.w} ${box.h}`} style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none" }}>
+    <svg data-table-shapes="" aria-hidden="true" width={box.w * scale} height={box.h * scale} viewBox={`0 0 ${box.w} ${box.h}`} style={{ position: "absolute", left: 0, top: 0, overflow: "visible", fontFamily: font, pointerEvents: "none" }}>
       {shapes.map((s, i) => {
         const [x, y] = [s.box.x - box.x, s.box.y - box.y];
         const color = `#${s.color.hex}`;
-        if (s.kind === "bar") return <rect key={i} x={x} y={y} width={s.box.w} height={s.box.h} fill={color} />;
+        if (s.kind === "bar") {
+          const bar = <rect key={i} x={x} y={y} width={s.box.w} height={s.box.h} fill={color} />;
+          return !s.label ? bar : (
+            <Fragment key={i}>
+              {bar}
+              <text x={x + s.box.w / 2} y={y + s.box.h / 2} dy="0.35em" textAnchor="middle" fontSize={s.label.pt / 72} fontWeight={s.label.bold ? 700 : 400} fill={`#${s.label.color.hex}`}>{s.label.text}</text>
+            </Fragment>
+          );
+        }
         const r = s.box.w / 2;
         const [cx, cy] = [x + r, y + r];
-        const a = (s.quarters / 4) * 2 * Math.PI;
         return (
           <g key={i} data-rating={s.quarters}>
             <circle cx={cx} cy={cy} r={r} fill={s.quarters === 4 ? color : `#${s.paper.hex}`} stroke={color} strokeWidth={RING_PT / 72} />
-            {s.quarters > 0 && s.quarters < 4 && <path fill={color} d={`M${cx} ${cy}V${cy - r}A${r} ${r} 0 ${s.quarters > 2 ? 1 : 0} 1 ${cx + r * Math.sin(a)} ${cy - r * Math.cos(a)}Z`} />}
+            {s.quarters > 0 && s.quarters < 4 && <path fill={color} d={filledPart(cx, cy, r, s.quarters)} />}
           </g>
         );
       })}
@@ -119,6 +127,7 @@ export default function SlideTable({ table: t, box: s, scale, themeColors, theme
                     borderBottom: `1px solid #${tableBorder(head)}`,
                     ...outlineCss(styles, cell, scale),
                     padding: cellPadding(cells[ri][ci], scale),
+                    ...(cells[ri][ci].padR > TABLE_CELL_IN.padLR && { whiteSpace: "nowrap" }), // a number beside its bar: a thumbnail's rounding must not break it
                     background: `#${styles[ri][ci].fill.hex}`,
                     color: `#${styles[ri][ci].text.hex}`,
                     fontWeight: ri < grid.headerRows ? 700 : 400,
@@ -133,7 +142,7 @@ export default function SlideTable({ table: t, box: s, scale, themeColors, theme
           ))}
         </tbody>
       </table>
-      {shapes.length > 0 && <TableShapes shapes={shapes} box={s} scale={scale} />}
+      {shapes.length > 0 && <TableShapes shapes={shapes} box={s} scale={scale} font={tableFontFamily(s, themeFonts)} />}
     </div>
   );
 }

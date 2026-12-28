@@ -194,6 +194,8 @@ A standard GFM (GitHub Flavored Markdown) table becomes a **native PPTX table** 
 
 The delimiter row sets each column's alignment: `:--` left, `:-:` center, `--:` right. With plain `---`, a column of numbers is right-aligned and the rest left-aligned.
 
+Write `<br>` to start a new line inside a cell.
+
 ### Highlighted columns, rows and cells `<!-- highlight: … -->`
 
 One line right below a table makes the recommended option or the total row stand out in a pale color. In PowerPoint it is ordinary table shading and borders.
@@ -239,6 +241,7 @@ Add `scale` or `bar` after the place in a highlight line and the table shows how
 |---|---|
 | `cell=2,2:6,7 scale` | Shades the range: the higher the value, the stronger the color (`col=3 scale` and `row=2 scale` work too) |
 | `col=3 bar` | Draws a bar beside each number, as long as its value |
+| `61 / 27 / 12` (a cell in a `bar` column) | Splits one bar into shares with the numbers inside. Write the header the same way (`Yes / Neutral / No`) and it becomes the color key |
 | `○` `◔` `◑` `◕` `●` (cell text) | Draws a circle filled to 0, 25, 50, 75 or 100%. Words may follow after a space, as in `◕ Proven` |
 
 - Numbers may carry a unit or a sign, such as `+12%` or `$1,200`. `△` and `▲` mean minus. Empty cells and `-` are skipped.

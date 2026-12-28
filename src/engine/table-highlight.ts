@@ -19,7 +19,7 @@ import { isAnchor, isBandRow, strayMergeMessage, tableGrid, type TableGrid } fro
 import { markCellRange, pointAt, sameRange, wholeCells, type CellRange } from "./table-marks";
 import { parseCellTarget, quote } from "./figure-marks";
 import { applyLum, type SchemeSpec } from "./layout-block-color";
-import { cellNumber, cellValues, saysNothing } from "./table-values";
+import { cellNumber, cellShares, cellValues, saysNothing } from "./table-values";
 import { negativeOf, scaleSteps, shadeColor, textOn, type CellColor } from "./table-scale";
 import { BAND_FILL, BODY_TEXT, BORDER, contrast, tableHeaderColors, type TableHeaderColors } from "./table-colors";
 
@@ -99,7 +99,7 @@ function placeProblem(table: TableRows, h: TableHighlight): string | undefined {
   return `${range.r2 >= table.rows.length ? `${range.r2 + 1} 行目` : `${range.c2 + 1} 列目`}がありません（表は ${table.rows.length} 行 × ${cols} 列）`;
 }
 
-/** One body cell a scale or bar covers, with its value (undefined = none). */
+/** One body cell a scale or bar covers, with its value (undefined = none); a bar split into shares has their sum. */
 export interface ValueCell { r: number; c: number; text: string; value?: number }
 
 /** The body cells `h` covers with what they say as values: read together, as words mean a step only beside each other. */
@@ -112,7 +112,7 @@ export function valueCells(table: TableRows, h: TableHighlight): ValueCell[] {
     if (isAnchor(grid.at[r][c], r, c)) cells.push({ r, c, text: grid.at[r][c].text });
   }
   const values = cellValues(cells.map((x) => x.text));
-  return cells.map((x, i) => ({ ...x, value: h.style === "bar" && cellNumber(x.text) === undefined ? undefined : values[i] }));
+  return cells.map((x, i) => ({ ...x, value: h.style === "bar" ? cellNumber(x.text) ?? cellShares(x.text)?.reduce((a, p) => a + p.value, 0) : values[i] }));
 }
 
 /** Why a scale or bar leaves cells out, or undefined. A row's first cell is its name, not a value. */

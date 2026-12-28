@@ -7,7 +7,7 @@
 
 import { computeColumnWidthsEmu, tableFit, tableRowHeightsEmu, TABLE_CELL, type CellAlign, type TableBox } from "./table-layout";
 import { tableGrid, type TableCell } from "./table-merge";
-import { parseInline } from "./md-inline";
+import { inlineLines } from "./md-inline";
 import { BODY_FONT_XML, segmentToRun, type LinkResolver } from "./md-to-ooxml";
 import type { ColumnAlign } from "./md-table";
 import type { SchemeSpec } from "./layout-block-color";
@@ -61,7 +61,7 @@ function cellXml({ text, align, padL, padR }: CellText, isHeader: boolean, look:
     link,
   };
   const run = text
-    ? parseInline(text).map((seg) => segmentToRun(seg, style)).join("")
+    ? inlineLines(text).map((line) => line.map((seg) => segmentToRun(seg, style)).join("")).join(`<a:br><a:rPr ${langAttr(text)} sz="${sz}"/></a:br>`)
     : `<a:endParaRPr lang="en-US" sz="${sz}"/>`;
   return (
     `<a:tc${merge}><a:txBody><a:bodyPr/><a:lstStyle/><a:p>${pPr}${run}</a:p></a:txBody>` +

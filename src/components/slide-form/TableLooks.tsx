@@ -9,6 +9,7 @@ import { alignTableColumns, columnAligns, rateCells, withHighlights } from "../.
 import { ACCENTS, highlightRange, valueCells } from "../../engine/table-highlight";
 import { pointAt, sameRange, wholeCells, type CellRange } from "../../engine/table-marks";
 import { RATING_GLYPHS } from "../../engine/table-values";
+import { RatingIcon } from "../rating-circle";
 import { FORM_BTN } from "./form-styles";
 
 const ALIGNS: readonly ColumnAlign[] = ["auto", "left", "center", "right"];
@@ -84,7 +85,7 @@ export function TableLookButtons({ table, selected: sel, onTable }: ButtonsProps
         {t("slideForm.table.rating.label")}
         {RATING_GLYPHS.map((glyph, quarters) => {
           const name = t("slideForm.table.rating.filled", { percent: quarters * 25 });
-          return <button key={glyph} type="button" disabled={!sel || sel.r2 === 0} title={name} aria-label={name} onClick={() => { if (sel) onTable(rateCells(table, sel, glyph)); }} className={FORM_BTN}>{glyph}</button>;
+          return <button key={glyph} type="button" disabled={!sel || sel.r2 === 0} title={name} aria-label={name} onClick={() => { if (sel) onTable(rateCells(table, sel, glyph)); }} className={FORM_BTN}><RatingIcon quarters={quarters} /></button>;
         })}
       </span>
     </>

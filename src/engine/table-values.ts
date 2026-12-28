@@ -20,6 +20,16 @@ export function cellNumber(text: string): number | undefined {
   return (m[1] && "-−△▲".includes(m[1]) ? -1 : 1) * Number(m[2].replace(/,/g, "")) * unit;
 }
 
+/** The parts of a bar split into shares, written `61 / 27 / 12`; undefined when the cell is not two or more amounts. */
+export function cellShares(text: string): { value: number; text: string }[] | undefined {
+  const parts = shareNames(text).map((t) => ({ text: t, value: cellNumber(t) }));
+  return parts.length > 1 && parts.every((p) => p.value !== undefined && p.value >= 0) && parts.some((p) => p.value! > 0)
+    ? parts.map((p) => ({ text: p.text, value: p.value! })) : undefined;
+}
+
+/** What stands between the slashes; in a header, the names of the parts. */
+export const shareNames = (text: string): string[] => inlinePlainText(text).split(/[/／]/).map((t) => t.trim());
+
 export const saysNothing = (text: string): boolean => NOTHING_RE.test(inlinePlainText(text).trim());
 
 // Lowest first; a slot holds the words that mean the same step.

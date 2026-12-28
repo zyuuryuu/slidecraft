@@ -5,10 +5,10 @@
  * and numeric right-align never drift between what's shown and what's exported.
  */
 
-import { inlinePlainText } from "./md-inline";
+import { cellPlainLines, inlinePlainText } from "./md-inline";
 import { estTextWidth } from "./draw-target";
 import type { ColumnAlign } from "./md-table";
-import { cellNumber, cellRating, hasRatings } from "./table-values";
+import { cellNumber, cellRating, cellShares, hasRatings } from "./table-values";
 import { isAnchor, tableGrid, type TableCell, type TableGrid } from "./table-merge";
 
 const EMU_PER_INCH = 914400;
@@ -51,13 +51,20 @@ function isNumericCell(cell: string): boolean {
 const BAR_ROOM = 14;
 const RATING_ROOM = 2;
 
-/** How wide a cell's visible text is, with the room for what is drawn beside it. */
-function widthMeter(rows: string[][], bars: readonly number[] = []): (cell: TableCell) => number {
+/** How wide each line of a cell is, with the room for what is drawn beside it. */
+function lineMeter(rows: string[][], bars: readonly number[] = []): (cell: TableCell) => number[] {
   const rated = hasRatings(rows);
-  return (cell) => displayWidth(inlinePlainText(cell.text)) +
-    (cell.r > 0 && bars.includes(cell.c) && cellNumber(cell.text) !== undefined ? BAR_ROOM : 0) +
-    (rated && cellRating(cell.text)?.rest ? RATING_ROOM : 0);
+  return (cell) => {
+    const room = (cell.r > 0 && bars.includes(cell.c) && (cellNumber(cell.text) !== undefined || cellShares(cell.text)) ? BAR_ROOM : 0) +
+      (rated && cellRating(cell.text)?.rest ? RATING_ROOM : 0);
+    return cellPlainLines(cell.text).map((l) => displayWidth(l) + room);
+  };
 }
+/** The width of a cell's widest line. */
+const widthMeter = (rows: string[][], bars?: readonly number[]) => {
+  const lines = lineMeter(rows, bars);
+  return (cell: TableCell): number => Math.max(...lines(cell));
+};
 
 function colCount(rows: string[][]): number {
   return Math.max(1, ...rows.map((r) => r.length));
@@ -232,7 +239,7 @@ const cellInnerIn = (widthsEmu: number[], cell: TableCell): number =>
  */
 export function estimateTableRowHeightsIn(rows: string[][], boxWidthIn: number, floorIn = 0, fontPt: number = TABLE_CELL.fontPt, bars?: readonly number[]): number[] {
   const widths = computeColumnWidthsEmu(rows, boxWidthIn, bars);
-  const width = widthMeter(rows, bars);
+  const lines = lineMeter(rows, bars);
   const rated = hasRatings(rows);
   const colPt = fontPt / 2;
   const lineIn = (fontPt * LINE_SPACING) / PT_PER_INCH;
@@ -241,8 +248,8 @@ export function estimateTableRowHeightsIn(rows: string[][], boxWidthIn: number, 
   const need = (cell: TableCell): number => {
     const perLine = Math.max(1, Math.floor((cellInnerIn(widths, cell) * PT_PER_INCH) / colPt));
     // What is drawn over a cell sits where the row is expected: a little slack keeps it there when a font is taller.
-    const drawn = (rated && cellRating(cell.text)) || (cell.r > 0 && bars?.includes(cell.c)) ? DRAWN_LINES : 1;
-    return Math.max(drawn, Math.ceil(width(cell) / perLine)) * lineIn + padIn;
+    const drawn = (rated && cellRating(cell.text)) || bars?.includes(cell.c) ? DRAWN_LINES : 1;
+    return Math.max(drawn, sum(lines(cell).map((w) => Math.max(1, Math.ceil(w / perLine))))) * lineIn + padIn;
   };
   const heights = at.map((row) => Math.max(floorIn, lineIn + padIn, ...row.filter((cell) => cell.rowSpan === 1).map(need)));
   at.forEach((row, r) => row.forEach((cell, c) => {
@@ -293,9 +300,10 @@ export function tableCellTextRects(rows: string[][], header: boolean, box: Table
   const lineIn = (fontPt * LINE_SPACING) / PT_PER_INCH;
   return tableCellRects(rows, box).map((row, r) => row.map((cell, c) => {
     const innerW = Math.max(0, cell.w - 2 * TABLE_CELL_IN.padLR);
-    const textW = estTextWidth(inlinePlainText(grid.at[r][c].text).trim(), fontPt) / PT_PER_INCH;
+    const widths = cellPlainLines(grid.at[r][c].text).map((l) => estTextWidth(l.trim(), fontPt) / PT_PER_INCH);
+    const textW = Math.max(...widths);
     const w = Math.min(textW, innerW);
-    const lines = innerW > 0 ? Math.max(1, Math.ceil(textW / innerW)) : 1;
+    const lines = innerW > 0 ? sum(widths.map((x) => Math.max(1, Math.ceil(x / innerW)))) : 1;
     const h = Math.min(cell.h - 2 * TABLE_CELL_IN.padTB, lines * lineIn);
     const align = cellAlign(grid, grid.at[r][c], numeric, columnAlign);
     const x = r > 0 && box.bars?.includes(c) && cellNumber(grid.at[r][c].text) !== undefined ? cell.x + TABLE_CELL_IN.padLR + Math.max(0, numberZoneIn(rows, c, fontPt) - w)

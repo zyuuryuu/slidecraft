@@ -5,20 +5,25 @@
  */
 import type { Box } from "./draw-target";
 import { tableAlt, tableVisualsAlt, type FigureNamer } from "./figure-alt";
-import type { LinkResolver } from "./md-to-ooxml";
+import { BODY_FONT_XML, segmentToRun, type LinkResolver } from "./md-to-ooxml";
+import { langAttr } from "./text-lang";
 import type { TableHeaderColors } from "./table-colors";
 import type { CellColor } from "./table-highlight";
 import type { TableBox } from "./table-layout";
 import { solidFillXml, tableXml } from "./table-ooxml";
-import { RING_PT, type TableShape, type TableSource } from "./table-visuals";
+import { RING_PT, type ShapeLabel, type TableShape, type TableSource } from "./table-visuals";
 
 const EMU = (inches: number) => Math.round(inches * 914400);
 
-function shapeXml(id: number, name: string, geom: string, box: Box, fill: CellColor | null, line?: CellColor): string {
+const labelXml = ({ text, pt, color, bold }: ShapeLabel): string =>
+  `<a:bodyPr wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr"/><a:lstStyle/><a:p><a:pPr algn="ctr"/>` +
+  `${segmentToRun({ text }, { baseAttrs: [langAttr(text), `sz="${Math.round(pt * 100)}"`], bold, fillXml: solidFillXml(color), fontXml: BODY_FONT_XML })}</a:p>`;
+
+function shapeXml(id: number, name: string, geom: string, box: Box, fill: CellColor | null, line?: CellColor, label?: ShapeLabel): string {
   return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${name}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>` +
     `<a:xfrm><a:off x="${EMU(box.x)}" y="${EMU(box.y)}"/><a:ext cx="${EMU(box.w)}" cy="${EMU(box.h)}"/></a:xfrm>${geom}` +
     `${fill ? solidFillXml(fill) : "<a:noFill/>"}<a:ln${line ? ` w="${Math.round(RING_PT * 12700)}">${solidFillXml(line)}` : "><a:noFill/>"}</a:ln></p:spPr>` +
-    `<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="ja-JP"/></a:p></p:txBody></p:sp>`;
+    `<p:txBody>${label ? labelXml(label) : `<a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="ja-JP"/></a:p>`}</p:txBody></p:sp>`;
 }
 
 const preset = (prst: string, guides = "") => `<a:prstGeom prst="${prst}">${guides ? `<a:avLst>${guides}</a:avLst>` : "<a:avLst/>"}</a:prstGeom>`;
@@ -40,7 +45,7 @@ function unionBox(boxes: readonly Box[]): Box {
 export function tableShapesXml(shapes: readonly TableShape[], id: number): { xml: string; next: number } {
   let next = id + 1;
   const inner = shapes.map((s) => {
-    if (s.kind === "bar") return shapeXml(next++, "Bar", preset("rect"), s.box, s.color);
+    if (s.kind === "bar") return shapeXml(next++, "Bar", preset("rect"), s.box, s.color, undefined, s.label);
     const own = next++;
     const ring = shapeXml(next++, "Circle", preset("ellipse"), s.box, s.quarters === 4 ? s.color : s.paper, s.color);
     const part = s.quarters > 0 && s.quarters < 4 ? shapeXml(next++, "Filled part", pie(s.quarters), s.box, s.color) : "";

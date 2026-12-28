@@ -4,21 +4,25 @@
  * room for them: their alignment, their side margins and the text left to write. The PPTX export (table-visuals-ooxml.ts,
  * native shapes over the native table) and the preview (SlideTable.tsx) draw exactly what this returns (R8). Pure (R2).
  */
-import type { Box } from "./draw-target";
+import { estTextWidth, type Box } from "./draw-target";
 import type { ColumnAlign } from "./md-table";
 import type { TableBlock } from "./slide-schema";
 import { cellAlign, computeNumericColumns, numberZoneIn, tableCellRects, tableFit, TABLE_CELL_IN, type CellAlign, type TableBox } from "./table-layout";
 import { isAnchor, tableGrid } from "./table-merge";
-import { accentOf, tableBorder, valueCells, type CellStyle } from "./table-highlight";
-import { negativeOf, shadeColor, strongColor, type CellColor } from "./table-scale";
-import { cellNumber, cellRating, hasRatings, saysNothing } from "./table-values";
-import type { TableHeaderColors } from "./table-colors";
+import { accentOf, tableBorder, tableCellStyles, valueCells, type CellStyle } from "./table-highlight";
+import { negativeOf, shadeColor, strongColor, textOn, type CellColor } from "./table-scale";
+import { cellNumber, cellRating, cellShares, hasRatings, saysNothing, shareNames } from "./table-values";
+import { BODY_TEXT, tableHeaderColors, type TableHeaderColors } from "./table-colors";
 
 export type TableSource = Pick<TableBlock, "rows" | "header" | "align" | "highlights">;
 
 const BAR_GAP_EM = 0.7; // number to bar
 const BAR_EM = 0.95; // a bar's thickness, at most this share of the row:
 const BAR_ROW = 0.55;
+const PALEST_SHARE = 0.18; // the last share must still show on a banded row
+const SHARE_ROW = 0.7;
+const KEY_GAP = 0.05; // between the names of the shares (in)
+const SMALLEST_LABEL = 7; // pt
 const DIMMED = 0.35; // how strong the bars beside a highlighted row stay (0..1 of the colour scale)
 const AXIS_IN = 1 / 72;
 const CIRCLE_EM = 1.75;
@@ -51,11 +55,14 @@ export function tableAligns(table: TableSource): ColumnAlign[] {
   });
 }
 
+/** Text inside a bar: an amount in its share, or a share's name in the header. */
+export interface ShapeLabel { text: string; pt: number; color: CellColor; bold: boolean }
+
 /** How one cell's text is written: its side margins are in inches. */
 export interface CellText { text: string; align: CellAlign; padL: number; padR: number }
 /** One drawn thing: a bar, or a circle with `quarters` of it filled. Boxes in inches on the slide. */
 export type TableShape =
-  | { kind: "bar"; r: number; c: number; box: Box; color: CellColor }
+  | { kind: "bar"; r: number; c: number; box: Box; color: CellColor; label?: ShapeLabel }
   | { kind: "circle"; r: number; c: number; box: Box; quarters: number; color: CellColor; paper: CellColor };
 
 export interface TableVisuals { cells: CellText[][]; shapes: TableShape[] }
@@ -89,9 +96,55 @@ export function tableVisuals(
     if (!zone.has(c) || r < grid.headerRows || !isAnchor(cell, r, c) || cellNumber(cell.text) === undefined) return;
     cells[r][c] = { ...cells[r][c], align: "right", padR: Math.max(pad, rects[r][c].w - pad - zone.get(c)!) };
   }));
+  const ink: CellColor = head.body ? { hex: head.body.text, scheme: { val: head.body.textScheme } } : { hex: BODY_TEXT };
+  /** Bars split into shares (`61 / 27 / 12`): the longest is as wide as the column, the amounts are written in the shares,
+   *  and a header with as many names becomes the key. */
+  function shareBars(all: readonly { r: number; c: number; text: string; value: number }[], h: NonNullable<TableSource["highlights"]>[number]) {
+    const own = all.flatMap((v) => { const parts = cellShares(v.text); return parts ? [{ ...v, parts }] : []; });
+    if (own.length === 0) return;
+    const n = Math.max(...own.map((v) => v.parts.length));
+    const unit = Math.min(...own.map((v) => rects[v.r][v.c].w - 2 * pad)) / Math.max(...own.map((v) => v.value));
+    const accent = accentOf(theme, h.color, head);
+    const colors = Array.from({ length: n }, (_, i) => shadeColor(accent, 1 - (i / (n - 1)) * (1 - PALEST_SHARE), paper.hex));
+    const label = (text: string, color: CellColor, w: number, bold: boolean): { label: ShapeLabel } | undefined => {
+      const pt = Math.min(em * 72, (w * 72) / estTextWidth(text, 1.05));
+      return pt >= SMALLEST_LABEL ? { label: { text, pt: Math.floor(pt * 2) / 2, color: textOn(color.hex, ink, paper), bold } } : undefined;
+    };
+    for (const v of own) {
+      const { x, y, h: rowH } = rects[v.r][v.c];
+      const height = Math.min(1.5 * em, SHARE_ROW * rowH);
+      let at = x + pad;
+      v.parts.forEach((p, i) => {
+        const w = p.value * unit;
+        if (w > 0) shapes.push({ kind: "bar", r: v.r, c: v.c, box: { x: at, y: y + (rowH - height) / 2, w, h: height }, color: colors[i], ...label(p.text, colors[i], w, false) });
+        at += w;
+      });
+      cells[v.r][v.c] = { ...cells[v.r][v.c], text: "" };
+    }
+    for (const c of new Set(own.map((v) => v.c))) {
+      const r = grid.headerRows - 1;
+      const cell = grid.at[r]?.[c];
+      const names = cell && cell.colSpan === 1 ? shareNames(cell.text) : [];
+      if (names.length !== n) continue;
+      const box = rects[r][c];
+      const widths = names.map((t) => estTextWidth(t, em) + 0.8 * em);
+      const fit = Math.min(1, (box.w - 2 * pad - (n - 1) * KEY_GAP) / widths.reduce((a, b) => a + b, 0));
+      const height = Math.min(1.5 * em, SHARE_ROW * box.h);
+      let at = box.x + pad;
+      names.forEach((name, i) => {
+        const w = widths[i] * fit;
+        shapes.push({ kind: "bar", r, c, box: { x: at, y: box.y + (box.h - height) / 2, w, h: height }, color: colors[i], ...label(name, colors[i], w, true) });
+        at += w + KEY_GAP;
+      });
+      cells[cell.r][c] = { ...cells[cell.r][c], text: "" };
+    }
+  }
+
   const focus = new Map((table.highlights ?? []).filter((h) => !h.style && h.row !== undefined).map((h) => [h.row! - 1, h]));
   for (const h of (table.highlights ?? []).filter((x) => x.style === "bar")) {
-    const values = valueCells(table, h).filter((v): v is typeof v & { value: number } => v.value !== undefined);
+    const all = valueCells(table, h).filter((v): v is typeof v & { value: number } => v.value !== undefined);
+    shareBars(all, h);
+    const values = all.filter((v) => cellNumber(v.text) !== undefined);
     if (values.length === 0) continue;
     const [lo, hi] = [Math.min(0, ...values.map((v) => v.value)), Math.max(0, ...values.map((v) => v.value))];
     const start = (v: { r: number; c: number }) => rects[v.r][v.c].x + pad + zone.get(v.c)! + BAR_GAP_EM * em;
@@ -135,4 +188,21 @@ export function tableVisuals(
     cells[r][c] = { ...cells[r][c], text: rating.rest, align, padL: rating.rest ? pad + d + 0.4 * em : pad };
   }
   return { cells, shapes };
+}
+
+/** Never-silent: the shares too narrow for their amount (drawn without it), or none. */
+export function shareIssues(table: TableSource, box: (TableBox & { x: number; y: number }) | undefined): { id: "table-highlight-invalid"; message: string }[] {
+  if (!box || !(table.highlights ?? []).some((h) => h.style === "bar")) return [];
+  const head = tableHeaderColors(undefined);
+  const { shapes } = tableVisuals(table, box, tableCellStyles(table, tableGrid(table.rows, table.header), head), head);
+  const bare = shapes.filter((s) => s.kind === "bar" && !s.label && cellShares(table.rows[s.r]?.[s.c] ?? ""));
+  if (bare.length === 0) return [];
+  const where = [...new Set(bare.map((s) => `${s.r + 1} 行 ${s.c + 1} 列`))].slice(0, 5).join("、");
+  return [{ id: "table-highlight-invalid", message: `割合の棒（${where}）に、幅が狭くて数字を書けない部分があります。棒は描かれますが、数字は出ません。列を減らして棒の幅を広げるか、小さい項目をまとめてください` }];
+}
+
+/** The SVG path of the filled part, clockwise from 12 o'clock; `quarters` = 1..3. */
+export function filledPart(cx: number, cy: number, r: number, quarters: number): string {
+  const a = (quarters / 4) * 2 * Math.PI;
+  return `M${cx} ${cy}V${cy - r}A${r} ${r} 0 ${quarters > 2 ? 1 : 0} 1 ${cx + r * Math.sin(a)} ${cy - r * Math.cos(a)}Z`;
 }
