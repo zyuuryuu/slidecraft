@@ -17,7 +17,7 @@ import type { FigureBlock, Paragraph, SlideIR } from "./slide-schema";
 import type { LayoutInfo, PlaceholderInfo } from "./template-loader";
 import { pickLayout, placeholderRole, type CatalogEntry, type LayoutCatalog } from "./template-catalog";
 import type { Box } from "./draw-target";
-import { fieldSlotOf, slideFieldKinds } from "./field-rows";
+import { slideFieldKinds, withCallout } from "./field-rows";
 import { cells, textAndFigures, withBoxes } from "./body-figures";
 import { bodyPlaceholders } from "./visual-placement";
 import { stackArea, type StackArea } from "./stack-area";
@@ -55,11 +55,6 @@ function better(a: PlacementQuality, b: PlacementQuality, by = 0): boolean {
   return by === 0 && a.figures > b.figures + 1e-6;
 }
 
-/** 結論の行の枠が無いテンプレートでは、その行が本文の先頭に入る（field-rescue）。測るときも一緒に数える。 */
-function drawnText(slide: SlideIR, layout: Placeable, text: readonly Paragraph[] | undefined): readonly Paragraph[] | undefined {
-  const callout = layout.placeholders.some((p) => fieldSlotOf(p) === "callout") ? undefined : slide.placeholders.find((p) => p.idx === "callout");
-  return text && callout ? [...callout.paragraphs, ...text] : text;
-}
 
 /** 図を縦に積む。表は文字が要る高さだけを取り、残りをほかの図が等しく分ける（しわ寄せが 1 つの図に集まらない）。 */
 function piled(box: Box, figures: readonly FigureBlock[]): Box[] {
@@ -102,7 +97,7 @@ function solve<L extends Placeable>(slide: SlideIR, layout: L, area: StackArea):
   const page = textAndFigures(slide);
   if (!page) return undefined;
   const bodies = bodyPlaceholders(layout.placeholders);
-  const text = drawnText(slide, layout, page.text);
+  const text = page.text && withCallout(slide, layout, page.text);
   let found: Placed<L> | undefined;
   for (const style of [area.style, ...denseStyles(area.style)]) {
     let best: Placed<L> | undefined;
@@ -126,7 +121,7 @@ const denseBodies = (all: readonly PlaceholderInfo[], style: Pick<StackArea["sty
 export function placedLayout<L extends Placeable>(slide: SlideIR, layout: L & Obstacles, base: L): L {
   const page = textAndFigures(slide);
   if (page && !(page.figures.some((f) => f.kind === "image") && layout.placeholders.some((p) => placeholderRole(p) === "picture"))) {
-    const now = placementQuality(slide, base, drawnText(slide, base, page.text));
+    const now = placementQuality(slide, base, page.text && withCallout(slide, base, page.text));
     if (now.fails === 0 && now.quality >= GOOD) return base;
     const area = stackArea(bodyPlaceholders(layout.placeholders), layout);
     const best = area && solve<L>(slide, layout, area);
@@ -142,7 +137,7 @@ export function denseColumns<L extends Placeable>(slide: SlideIR, layout: L): L 
   const bodies = bodyPlaceholders(layout.placeholders);
   const texts = slide.placeholders.filter((p) => /^[1-9]$/.test(p.idx)).flatMap((p) => {
     const ph = bodies[Number(p.idx) - 1];
-    return ph ? [{ ph, paragraphs: p.idx === "1" ? drawnText(slide, layout, p.paragraphs)! : p.paragraphs }] : [];
+    return ph ? [{ ph, paragraphs: p.idx === "1" ? withCallout(slide, layout, p.paragraphs) : p.paragraphs }] : [];
   });
   const over = (sizes?: Pick<StackArea["style"], "fontSize" | "levelFontSizes">) => texts.some(({ ph, paragraphs }) => {
     const { lines, maxLines } = bodyTextFit(paragraphs, { ...ph.style, ...(sizes ? { fontSize: sizes.fontSize, levelFontSizes: sizes.levelFontSizes } : {}) });

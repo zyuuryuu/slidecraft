@@ -41,7 +41,7 @@ export function figureAspect(f: FigureBlock): number | undefined {
   return undefined;
 }
 
-export function fitTextAndFigure(body: PlaceholderInfo, paragraphs: Paragraph[], fig: FigureBlock, mode: ArrangeMarker): Arranged {
+export function fitTextAndFigure(body: PlaceholderInfo, paragraphs: readonly Paragraph[], fig: FigureBlock, mode: ArrangeMarker): Arranged {
   const st = body.style;
   const pt = st.fontSize > 0 ? st.fontSize : DEFAULT_PT;
   // measureLines' wrap estimate (R8) + what PowerPoint adds around it: the bullet's hanging indent narrows
