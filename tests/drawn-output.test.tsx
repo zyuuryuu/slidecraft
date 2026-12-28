@@ -105,7 +105,7 @@ describe.each(FILES)("%s", (file) => {
   });
 
   it("数値の「−」は半角の幅の書体で書き、プレビューも同じ書体で描く", async () => {
-    const { xml, slide } = await exported(bytes, "<!-- slide: KPI.3Value.Equal -->\n# 効果\n\n<!-- kpi -->\n### 384 時間\n- 削減\n\n<!-- kpi -->\n### 1 日\n- 承認\n\n<!-- kpi -->\n### −75%\n- 差し戻し");
+    const { xml, slide } = await exported(bytes, "<!-- slide: KPI.3Value.Equal -->\n# 効果\n\n<!-- kpi -->\n### 削減\n- 384 時間\n\n<!-- kpi -->\n### 承認\n- 1 日\n\n<!-- kpi -->\n### 差し戻し\n- −75%");
     const run = xml.match(/<a:r>(?:(?!<\/a:r>)[\s\S])*?−(?:(?!<\/a:r>)[\s\S])*?<\/a:r>/)![0];
     const theme = await loadTemplate(bytes);
     const html = renderToStaticMarkup(<SlideCard slide={slide} slideIndex={1} totalSlides={3} layout={findSlideLayout(theme, slide, "KPI.3Value.Equal")!} scale={72} exportMode />);

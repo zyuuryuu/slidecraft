@@ -28,6 +28,7 @@ import { figureSplitLayout } from "./body-figure-split";
 import { figuresLayout } from "./body-figures";
 import { splitBody } from "./body-split";
 import { fitPanels, snugSteps, snugSubtitle } from "./panel-fit";
+import { enlargePanelText, settlePanels } from "./panel-settle";
 import { withColumnFigures } from "./column-figures";
 import { soloImageLayout } from "./solo-image";
 import { drawnSlide } from "./group-draw";
@@ -109,7 +110,7 @@ export function arrangedLayout<L extends Arrangeable>(slide: SlideIR, raw: L | u
     const split = figureSplitLayout(slide, layout, figureAspect); // short text beside a figure: the figure's column is the wider one
     const stacked = autoStackedLayout(slide, split); // #1074: a wide figure that is unreadable beside the text goes below it
     // #1111: more figures than boxes → the body area is divided for them (body-figures).
-    return stacked !== split ? stacked : snugSteps(slide, balancedLayout(slide, fitPanels(slide, withTakeawayBand(slide, figuresLayout(slide, split)))));
+    return stacked !== split ? stacked : snugSteps(slide, settlePanels(slide, balancedLayout(slide, enlargePanelText(slide, fitPanels(slide, withTakeawayBand(slide, figuresLayout(slide, split)))))));
   }
   return splitBody(layout, a.body, a.text, a.figure);
 }

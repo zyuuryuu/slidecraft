@@ -12,7 +12,7 @@
  */
 import type { DrawTarget, Box } from "./draw-target";
 import type { Paragraph } from "./slide-schema";
-import type { PlaceholderInfo } from "./template-loader";
+import type { DecoRect, PlaceholderInfo } from "./template-loader";
 import { normalizeIconName } from "./icon-catalog";
 import { textInsets } from "./text-insets";
 import { paintIcon } from "./diagram-icons";
@@ -113,6 +113,13 @@ export function unionBox(boxes: Box[]): Box {
   const x1 = Math.max(...boxes.map((b) => b.x + b.w));
   const y1 = Math.max(...boxes.map((b) => b.y + b.h));
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+
+/** What a current-step frame goes round: the panel the column's slots sit on, else the slots themselves. */
+export function columnBox(slots: Box, layout: { decorations?: readonly DecoRect[]; slidePanels?: readonly DecoRect[] }): Box {
+  const cx = slots.x + slots.w / 2;
+  const panel = [...(layout.slidePanels ?? []), ...(layout.decorations ?? [])].find((d) => d.panelXml && cx > d.x && cx < d.x + d.w && slots.y >= d.y - 0.01 && slots.y < d.y + d.h);
+  return panel ? { x: panel.x, y: panel.y, w: panel.w, h: panel.h } : slots;
 }
 
 // ── Painter (shared by the SVG preview and the PPTX export) ──

@@ -18,7 +18,7 @@ import { planFieldRescue } from "./field-rescue";
 import { columnOrdinals } from "./figure-placement";
 import { isTightLine } from "./title-fit";
 import { kpiValueIndex } from "./kpi-value-line";
-import { splitHeadingIcon, headingIconGeometry, frameAround, unionBox, emptyOverlay, type GroupOverlay } from "./group-overlay";
+import { splitHeadingIcon, headingIconGeometry, columnBox, frameAround, unionBox, emptyOverlay, type GroupOverlay } from "./group-overlay";
 
 export { detectGroups, isGroupedLayout } from "./group-layout";
 export type { GroupSlot, GroupSlotRole, GroupLayoutShape } from "./group-layout";
@@ -97,8 +97,8 @@ function planGroupCells(slide: SlideIR, layout: LayoutInfo): { content: Map<stri
   const contentGroups = columnOrdinals(slide).map((n): PlaceholderContent => slide.placeholders.find((c) => c.idx === String(n)) ?? { idx: String(n), paragraphs: [] });
   const phByIdx = new Map(layout.placeholders.map((p) => [p.idx, p] as const));
   const n = Math.min(shape.groups.length, contentGroups.length); // overflow → extras dropped (decision ②)
-  // #401 frame geometry: each column's slot union (slots are detectGroups' picks from this layout).
-  const unions = shape.groups.map((g) => unionBox(g.map((sl) => phByIdx.get(sl.phIdx)!.style)));
+  // #401 frame geometry: each column's panel, or its slot union (slots are detectGroups' picks from this layout).
+  const unions = shape.groups.map((g) => columnBox(unionBox(g.map((sl) => phByIdx.get(sl.phIdx)!.style)), layout));
   for (let i = 0; i < n; i++) {
     const col = shape.groups[i];
     const c = contentGroups[i];

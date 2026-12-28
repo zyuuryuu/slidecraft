@@ -579,6 +579,15 @@ export function slideIdxRole(idx: string, hasCtrTitle: boolean): PlaceholderRole
   }
 }
 
+/** The role of a layout whatever its name: the catalog's and body-balance's one reading (R8). */
+export function roleOfLayout(layout: Pick<LayoutInfo, "name" | "placeholders">): LayoutRole {
+  const has = (role: string) => layout.placeholders.some((p) => placeholderRole(p) === role);
+  // Body geometry lets classifyLayout tell true side-by-side columns from a primary+sidebar
+  // or 1-body content layout (only matters on the name-less/degraded path).
+  const bodyBoxes = layout.placeholders.filter(isContentBody).map(({ style: { x, y, w, h } }) => ({ x, y, w, h }));
+  return classifyLayout(layout.name, { hasTitle: has("title"), hasSubtitle: has("subtitle"), bodyCount: bodyBoxes.length, bodyBoxes });
+}
+
 function catalogEntry(layout: LayoutInfo): CatalogEntry {
   const roleCounts: Record<string, number> = {};
   const placeholders: CatalogPlaceholder[] = layout.placeholders
@@ -607,9 +616,6 @@ function catalogEntry(layout: LayoutInfo): CatalogEntry {
   const bodyCount = bodyPhs.length;
   const hasTitle = placeholders.some((p) => p.role === "title");
   const hasSubtitle = placeholders.some((p) => p.role === "subtitle");
-  // Body geometry lets classifyLayout tell true side-by-side columns from a primary+sidebar
-  // or 1-body content layout (only matters on the name-less/degraded path).
-  const bodyBoxes = bodyPhs.map((ph) => ({ x: ph.style.x, y: ph.style.y, w: ph.style.w, h: ph.style.h }));
   const shape = detectGroups(layout); // geometric group detection (on-demand; never mutates the above)
   // Ordinal in idx order — the SAME order visual-placement.bodyPlaceholders rides (sortByIdx), so this
   // agrees with where a figure at that ordinal would land (field-rows.test locks the agreement, R8).
@@ -622,7 +628,7 @@ function catalogEntry(layout: LayoutInfo): CatalogEntry {
   const stack = stackArea(bodyByIdx, layout);
   return {
     name: layout.name,
-    role: classifyLayout(layout.name, { hasTitle, hasSubtitle, bodyCount, bodyBoxes }),
+    role: roleOfLayout(layout),
     bodyCount,
     hasTitle,
     hasSubtitle,

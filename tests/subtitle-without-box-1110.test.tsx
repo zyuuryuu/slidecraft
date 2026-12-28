@@ -82,9 +82,10 @@ describe.each([STANDARD, LEGACY])("#1110 本文ページの副題（%s）", (fil
     expect(parseFloat(/top:([\d.]+)%/.exec(style)![1])).toBeCloseTo((boxOf(p.shapes.find((s) => s.includes(LINE))!).y / 7.5) * 100, 1);
   });
 
-  it("副題の無いページのレイアウトは同じ object のまま", async () => {
+  it("副題の無いページの枠は動かない", async () => {
     const p = await page(file, `# 上期の結果\n\n${BULLETS}`);
-    expect(p.layout).toBe(p.raw);
+    const boxes = (l: typeof p.raw) => l!.placeholders.map(({ idx, style: { x, y, w, h, fontSize } }) => ({ idx, x, y, w, h, fontSize }));
+    expect(boxes(p.layout)).toEqual(boxes(p.raw));
   });
 
   it("結論の行もあれば、副題・結論・表の順に並ぶ", async () => {

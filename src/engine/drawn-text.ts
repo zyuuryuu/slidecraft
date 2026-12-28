@@ -15,11 +15,11 @@ import { breaksBadly, phraseLines, splitsAuxiliary, withLineBreaks } from "./phr
 import { wrapToWidth } from "./draw-target";
 import { DEFAULT_INSETS } from "./text-insets";
 
-type Drawn = Pick<PlaceholderInfo, "style" | "flush">;
+type Drawn = Pick<PlaceholderInfo, "style" | "flush" | "enlarged">;
 
 export interface DrawnText {
   paragraphs: Paragraph[];
-  /** 題名をテンプレートの大きさより縮めて描くときの pt。 */
+  /** テンプレートと違う大きさで描くときの pt（縮めた題名、または panel-fit が大きくした面の中の文字）。 */
   titlePt?: number;
 }
 
@@ -79,7 +79,7 @@ function brokenBodies(paragraphs: readonly Paragraph[], ph: Drawn): Paragraph[] 
 
 export function drawnText(slide: SlideIR, content: PlaceholderContent, ph: Drawn): DrawnText {
   const { paragraphs } = content;
-  const titlePt = titleFontPt(slide, content, ph.style);
+  const titlePt = ph.enlarged ? ph.style.fontSize : titleFontPt(slide, content, ph.style);
   if (paragraphs.some((p) => textOf(p).includes("\n"))) return { paragraphs, titlePt };
   if (content !== slideRoleContent(slide, "title")) return { paragraphs: brokenBodies(paragraphs, ph), titlePt };
   if (!ph.flush) return { paragraphs, titlePt };
