@@ -8,7 +8,8 @@
 ;   claude mcp add slidecraft -- slidecraft-mcp
 ;
 ; It also lets the bundled node.exe be replaced while an AI app is using it (#1038, see
-; NSIS_HOOK_PREINSTALL below). Tauri accepts one hooks file, so both live here.
+; NSIS_HOOK_PREINSTALL below), and makes Explorer show the new version's icons (see NSIS_HOOK_POSTINSTALL).
+; Tauri accepts one hooks file, so all of it lives here.
 ;
 ; Contract (the #519 invariants):
 ;   * USER scope only: HKCU\Environment\Path. Never HKLM — no admin needed (Tauri's default NSIS mode
@@ -104,6 +105,10 @@
 ; ── Install: runs after the main exe, resources (slidecraft-mcp.cmd, cli.cjs) and sidecars (node.exe)
 ;    have been copied into $INSTDIR, and after the uninstaller + registry entries were written.
 !macro NSIS_HOOK_POSTINSTALL
+  ; Tauri's template replaces the .exe and registers .scft without telling Explorer, which may then keep the
+  ; previous version's icon. SHCNE_ASSOCCHANGED (SHCNF_IDLIST, no items) makes it read icons and file types again.
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+
   StrCpy $R9 "$INSTDIR"
   DetailPrint "MCP launcher: adding $R9 to the user PATH (so `slidecraft-mcp` is a command)"
   ClearErrors

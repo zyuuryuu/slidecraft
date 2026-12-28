@@ -17,7 +17,7 @@ import type { DiagramSpec } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { estTextWidth, fitTransform, type Box } from "./draw-target";
 import { PIE_COLORS, computePieLayout, pieLabelInk } from "./diagram-pie";
-import { SERIES_COLORS as XY_COLORS, computeXychartLayout } from "./diagram-xychart";
+import { SERIES_COLORS as XY_COLORS, computeXychartLayout, xychartRange } from "./diagram-xychart";
 import { SERIES_COLORS as RADAR_COLORS, RINGS as RADAR_RINGS, computeRadarLayout } from "./diagram-radar";
 
 /** 書き出しオプション: 既定 "shapes"＝現状の図形描画（byte-identical）／"native"＝ネイティブ chart。 */
@@ -71,6 +71,7 @@ function baseOptions(theme: ThemeConfig, title: string | undefined, legend: "r" 
 /** 軸を持つ種（bar / line）の軸書式: 値軸の範囲・軸タイトル・目盛文字・破線グリッド（painter と同色）。 */
 function axisOptions(spec: DiagramSpec, theme: ThemeConfig): PptxGenJS.IChartOpts {
   const x = spec.xychart!;
+  const range = xychartRange(x); // #1057: the painter's range; when it reached below 0, its top and step too
   const ink = hex(bareTextColor(theme));
   const font = theme.fonts.body;
   return {
@@ -80,8 +81,9 @@ function axisOptions(spec: DiagramSpec, theme: ThemeConfig): PptxGenJS.IChartOpt
     valAxisLabelColor: ink,
     valAxisLabelFontFace: font,
     valAxisLabelFontSize: 8,
-    valAxisMinVal: x.ymin,
-    ...(x.ymax !== undefined ? { valAxisMaxVal: x.ymax } : {}),
+    valAxisMinVal: range.ymin,
+    ...(x.ymax !== undefined || range.step ? { valAxisMaxVal: x.ymax ?? range.ymax } : {}),
+    ...(range.step ? { valAxisMajorUnit: range.step } : {}),
     showCatAxisTitle: !!x.xlabel,
     ...(x.xlabel ? { catAxisTitle: x.xlabel, catAxisTitleColor: ink, catAxisTitleFontFace: font, catAxisTitleFontSize: 9 } : {}),
     showValAxisTitle: !!x.ylabel,

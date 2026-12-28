@@ -76,6 +76,23 @@ export function lineJoins(full: string, lines: readonly string[]): string[] {
   return lines.slice(0, -1).map((l, i) => full.slice(st[i] + l.length, st[i + 1]));
 }
 
+/** #1059: the first number / word of a laid text that its lines cut in two ("1.／2／%"), or undefined. Two lines
+ *  with nothing dropped between them, neither side CJK, are one token wider than the box; a break after a hyphen
+ *  inside a word is an ordinary one (wrapToWidth). */
+export function brokenWord(l: Laid): string | undefined {
+  const lines = l.lines ?? [];
+  const solid = (c: string) => c !== "" && c !== " " && !isCjkCode(c.charCodeAt(0));
+  const cutAfter = (i: number) => {
+    const a = lines[i]?.slice(-1) ?? "", b = lines[i + 1]?.slice(0, 1) ?? "";
+    return l.joins?.[i] === "" && solid(a) && solid(b) && /[0-9A-Za-z]/.test(a + b) && !(a === "-" && /[A-Za-z]/.test(b));
+  };
+  const from = lines.findIndex((_, i) => cutAfter(i));
+  if (from < 0) return undefined;
+  let to = from + 1;
+  while (cutAfter(to)) to++;
+  return lines.slice(from, to + 1).join("／").slice(0, 40);
+}
+
 /** #857: cut the styled runs at the wrapped lines' boundaries. */
 export function splitParts(full: string, lines: readonly string[], runs: readonly TextPart[]): TextPart[][] {
   const ranges: Array<[number, number, TextPart]> = [];

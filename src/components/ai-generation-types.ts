@@ -18,6 +18,7 @@ import { PROVIDERS, type ProviderId } from "../ipc/ai";
 import type { DiagramType } from "../engine/llm-prompts";
 import { AI_CONFIG_STORAGE } from "../ipc/key-store";
 import i18n from "../i18n";
+import { textFieldsAsStrings } from "../engine/diagram-yaml";
 
 /** Diagram-mode type choice: a concrete shape, or "auto" → Stage-1 routing picks it. */
 export type DiagramTypeChoice = DiagramType | "auto";
@@ -141,7 +142,7 @@ export function postProcessAiResult(mode: AiMode, raw: string, catalog?: LayoutC
   if (mode === "diagram-edit") {
     const r = parseJsonLoose(raw);
     if (!r.ok) return { error: "Couldn't find a diagram in the response." };
-    const parsed = DiagramSpecSchema.safeParse(r.value);
+    const parsed = DiagramSpecSchema.safeParse(textFieldsAsStrings(r.value));
     return parsed.success ? { result: diagramSpecToYaml(parsed.data) } : { error: `Invalid diagram: ${parsed.error.issues[0]?.message}` };
   }
   if (mode === "template-spec") {

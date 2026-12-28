@@ -208,6 +208,9 @@ xychart:
 Mixing `kind: bar` and `kind: line` in `series` lets you draw a combo chart (e.g., actuals as bars, targets as a line).
 :::
 
+- A negative bar hangs down from the 0 line, and the value axis is chosen to fit the values. To choose it yourself, write `ymin` / `ymax`; values outside that range are cut at the edge and reported as `chart-value-outside-axis`.
+- Numbers such as years work as category names without quotes: `categories: [2023, 2024]`.
+
 ### radar — Radar chart
 
 Set `nodes: []`, and in the `radar` object write `axes` (axis labels), `max` (the maximum axis value), and `series`. Each series' `values` must have the same number of entries as `axes`.

@@ -7,7 +7,7 @@
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { loadYaml } from "../engine/yaml-io";
+import { loadDiagramYaml } from "../engine/diagram-yaml";
 import { dumpDiagramLikeSource } from "../engine/mermaid-to-diagram";
 
 interface RawEdge {
@@ -34,7 +34,7 @@ export default function EdgeStyleControls({
   let edges: RawEdge[];
   let nodes: RawDiagram["nodes"];
   try {
-    const raw = (loadYaml(diagramYaml) ?? {}) as RawDiagram;
+    const raw = (loadDiagramYaml(diagramYaml) ?? {}) as RawDiagram;
     edges = raw.edges ?? [];
     nodes = raw.nodes;
   } catch {
@@ -53,7 +53,7 @@ export default function EdgeStyleControls({
 
   const patch = (p: Record<string, unknown>) => {
     try {
-      const obj = (loadYaml(diagramYaml) ?? {}) as RawDiagram;
+      const obj = (loadDiagramYaml(diagramYaml) ?? {}) as RawDiagram;
       const edge = obj.edges?.[idx];
       if (!edge) return;
       const next: Record<string, unknown> = { ...(edge.style ?? {}), ...p };

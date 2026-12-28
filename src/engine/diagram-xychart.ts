@@ -7,7 +7,7 @@
  * Pure logic (R2): no DOM / Tauri.
  */
 
-import { DiagramSpecSchema, type DiagramSpec } from "./schema";
+import { DiagramSpecSchema, type DiagramSpec, type XyChart } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { chartLayoutSize, estTextWidth, type DrawTarget } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
@@ -97,8 +97,32 @@ function fmtNum(v: number): string {
   return `${+v.toFixed(Math.abs(v) < 10 && v % 1 !== 0 ? 1 : 0)}`;
 }
 
+/** A tick on a whole step (#1057), with all its decimals: fmtNum would write both 0.05 and 0.1 as "0.1". */
+const fmtStep = (v: number) => (Math.abs(v) >= 1000 ? `${+(v / 1000).toFixed(6)}k` : `${+v.toFixed(6)}`);
+
+/** #1057: the value-axis range. `ymin: 0` is also what an omitted ymin parses to, so 0 with negative data means
+ *  "not chosen": the axis then reaches below the lowest value, on a step that puts a tick on 0 (`step` is set only
+ *  then). The painter, the native chart and the diagnostics all read this one function (R8). */
+export function xychartRange(x: XyChart | undefined): { ymin: number; ymax: number; step?: number } {
+  const vals = (x?.series ?? []).flatMap((s) => s.values);
+  const lowest = Math.min(0, ...vals);
+  if ((x?.ymin ?? 0) === 0 && lowest < 0) {
+    const highest = x?.ymax ?? Math.max(0, ...vals);
+    const step = niceCeil((Math.max(0, highest) - lowest) / 5);
+    const up = (v: number) => +(Math.ceil(v / step - 1e-9) * step).toPrecision(12); // whole steps, float noise removed
+    const ymin = -up(-lowest);
+    const ymax = x?.ymax ?? up(highest);
+    return { ymin, ymax: ymax <= ymin ? ymin + step : ymax, step };
+  }
+  const ymin = x?.ymin ?? 0;
+  const ymax = x?.ymax ?? niceCeil(Math.max(1, ...vals));
+  return { ymin, ymax: ymax <= ymin ? ymin + 1 : ymax };
+}
+
 export interface XychartLayout {
   x0: number; x1: number; yTop: number; yBot: number;
+  /** Where the bars stand and the category axis is drawn: the 0 line, or the plot edge nearest to it (#1057). */
+  yBase: number;
   yticks: { y: number; label: string }[];
   bars: { x: number; y: number; w: number; h: number; color: string }[];
   polylines: { pts: { x: number; y: number }[]; color: string }[];
@@ -147,10 +171,8 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
   const series = x?.series ?? [];
   const n = Math.max(1, cats.length);
 
-  const allVals = series.flatMap((s) => s.values);
-  const ymin = x?.ymin ?? 0;
-  let ymax = x?.ymax ?? niceCeil(Math.max(1, ...allVals));
-  if (ymax <= ymin) ymax = ymin + 1;
+  const range = xychartRange(x);
+  const { ymin, ymax } = range;
 
   // vertical block, centred so the chart clears the slide title/subtitle
   const titleH = spec.title ? 0.4 : 0.08;
@@ -165,11 +187,12 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
   const yTop = frame?.yTop ?? top + titleH;
   const yBot = frame?.yBot ?? top + blockH - 0.42 - legendH; // leave room for x labels + legend
   const yToPix = (v: number) => yBot - ((v - ymin) / (ymax - ymin)) * (yBot - yTop);
+  const yBase = ymin >= 0 ? yBot : yToPix(Math.min(0, ymax));
 
   // y ticks
-  const step = niceCeil((ymax - ymin) / 5);
+  const step = range.step ?? niceCeil((ymax - ymin) / 5);
   const yticks: XychartLayout["yticks"] = [];
-  for (let v = ymin; v <= ymax + 1e-9; v += step) yticks.push({ y: yToPix(v), label: fmtNum(v) });
+  for (let v = ymin; v <= ymax + 1e-9; v += step) yticks.push({ y: yToPix(v), label: range.step ? fmtStep(v) : fmtNum(v) });
 
   const slotW = (x1 - x0) / n;
   const xlabels = cats.map((c, i) => ({ x: x0 + (i + 0.5) * slotW, label: c }));
@@ -184,7 +207,8 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
       const cx = x0 + (i + 0.5) * slotW;
       const bx = cx - groupW / 2 + bi * barW;
       const vy = yToPix(Math.max(ymin, Math.min(ymax, val)));
-      bars.push({ x: bx + barW * 0.08, y: vy, w: barW * 0.84, h: Math.max(0.02, yBot - vy), color: colors[o.gi % colors.length] });
+      const down = vy > yBase; // #1057: a value below 0 hangs from the 0 line
+      bars.push({ x: bx + barW * 0.08, y: down ? yBase : vy, w: barW * 0.84, h: Math.max(0.02, down ? vy - yBase : yBase - vy), color: colors[o.gi % colors.length] });
     });
   });
 
@@ -203,7 +227,7 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
     : [];
 
   return {
-    x0, x1, yTop, yBot, yticks, bars, polylines, xlabels, legend, title: spec.title, titleY: frame?.titleY ?? yTop - 0.42, ylabel: x?.ylabel ?? "",
+    x0, x1, yTop, yBot, yBase, yticks, bars, polylines, xlabels, legend, title: spec.title, titleY: frame?.titleY ?? yTop - 0.42, ylabel: x?.ylabel ?? "",
     bbox: frame?.bbox ?? { minX: 0.1, minY: top - 0.05, maxX: SLIDE_W - 0.2, maxY: (legend.length ? legendY + 0.3 : yBot + 0.35) },
   };
 }
@@ -226,7 +250,7 @@ export function paintXychart(dt: DrawTarget, lay: XychartLayout, theme: ThemeCon
   }
   // axes
   dt.line({ x: lay.x0, y: lay.yTop }, { x: lay.x0, y: lay.yBot }, { color: ink, width: 1, arrow: false });
-  dt.line({ x: lay.x0, y: lay.yBot }, { x: lay.x1, y: lay.yBot }, { color: ink, width: 1, arrow: false });
+  dt.line({ x: lay.x0, y: lay.yBase }, { x: lay.x1, y: lay.yBase }, { color: ink, width: 1, arrow: false });
   if (lay.ylabel) {
     dt.text([{ text: lay.ylabel, fontSize: 8, fontFace: fonts.body, color: ink, bold: false }],
       { x: lay.x0 - 0.4, y: lay.yTop - 0.26, w: 1.6, h: 0.22 }, { align: "left", valign: "middle", shrink: true });

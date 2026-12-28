@@ -7,7 +7,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { loadYaml } from "../engine/yaml-io";
+import { loadDiagramYaml } from "../engine/diagram-yaml";
 import { dumpDiagramLikeSource } from "../engine/mermaid-to-diagram";
 import { renderDiagramToSvg } from "../engine/svg-writer";
 import type { DiagramFonts } from "../engine/diagram-fonts";
@@ -37,7 +37,7 @@ type OverlayProps = {
 export default function DiagramSvgOverlay(props: OverlayProps) {
   const type = useMemo(() => {
     try {
-      return DiagramSpecSchema.safeParse(loadYaml(props.diagramYaml)).data?.type;
+      return DiagramSpecSchema.safeParse(loadDiagramYaml(props.diagramYaml)).data?.type;
     } catch {
       return undefined;
     }
@@ -65,7 +65,7 @@ function FlowDiagramOverlay({ diagramYaml, editable = false, onChange, region, f
 
   const spec = useMemo(() => {
     try {
-      const parsed = DiagramSpecSchema.safeParse(loadYaml(diagramYaml));
+      const parsed = DiagramSpecSchema.safeParse(loadDiagramYaml(diagramYaml));
       return parsed.success ? parsed.data : null;
     } catch {
       return null;
@@ -146,7 +146,7 @@ function FlowDiagramOverlay({ diagramYaml, editable = false, onChange, region, f
 
   function writeOverride(id: string, ov: Override) {
     try {
-      const raw = loadYaml(diagramYaml) as { nodes?: Array<Record<string, unknown>> };
+      const raw = loadDiagramYaml(diagramYaml) as { nodes?: Array<Record<string, unknown>> };
       const node = raw.nodes?.find((n) => n.id === id);
       if (!node) return;
       const round = (v: number) => Math.round(v * 100) / 100;
@@ -163,7 +163,7 @@ function FlowDiagramOverlay({ diagramYaml, editable = false, onChange, region, f
 
   function clearOverride(id: string) {
     try {
-      const raw = loadYaml(diagramYaml) as { nodes?: Array<Record<string, unknown>> };
+      const raw = loadDiagramYaml(diagramYaml) as { nodes?: Array<Record<string, unknown>> };
       const node = raw.nodes?.find((n) => n.id === id);
       if (!node) return;
       delete node.override;
@@ -175,7 +175,7 @@ function FlowDiagramOverlay({ diagramYaml, editable = false, onChange, region, f
 
   function writeEdgePort(idx: number, srcPort: number) {
     try {
-      const raw = loadYaml(diagramYaml) as { edges?: Array<Record<string, unknown>> };
+      const raw = loadDiagramYaml(diagramYaml) as { edges?: Array<Record<string, unknown>> };
       const edge = raw.edges?.[idx];
       if (!edge) return;
       const style = { ...((edge.style as Record<string, unknown>) ?? {}) };
