@@ -1,0 +1,27 @@
+exit 0, 12652 ms
+
+== saveFails
+   dialog left: [Confirm Save As] 
+[Save As]
+   then: [Save As] 
+[Save As]
+dialogs: [Save As] 
+[Save As]
+screen says: | ▾ | 詳細を見る | スライド | 📑 | ＋ | 移行計画レビュー | 第2四半期 | 1 | ⧉ | 🗑 | 1 | 現状分析 | •月間アクティブ率は73パーセント | •平均レスポンスは3.2秒 | 2 | ⧉ | 🗑 | 2 | 売上の推移 | 3 | ⧉ | 🗑 | 3 | まとめ | •次のステップを合意する | 4 | ⧉ | 🗑 | 4 | スライドエディタ | フォーム | Markdown | レイアウト | 自動 → Title.1Title.Single | ▸ | 題名 | 副題 | 足せる欄 | ＋ 分類 | ＋ 日付 | ＋ フッター | スライドの設定 | 並べ方・見せ方・章・ノート | ▸ | プレビュー — スライド 1 | 🎨 | 技術報告 スタンダード水色 | 移行計画レビュー | 第2四半期 | 1 | − | 100% | ＋
+   dialog left: [Confirm Save As] 
+[Save As]
+   then: 
+scft Save As :: 移行計画レビュー
+PASS  locked .scft: the app says so  きませんでした。ファイルがほかのアプリで開かれていないか、書き込める場所かを確かめるか、「名前を付けて保存」で別の場所に保存してください。 | failed to open file at path: C:\Users\runneradmin\Documents\資料 (案)＆提案\開いている.scft with error: The process cannot access the file because it is being used by another process. (os error 32) | × | 移行計画レビュー | 第2四半期 | 1 | − | 100% | ＋
+   dialogs: 
+   dialog left: [Confirm Save As] 
+[Save As]
+   then: 
+md Save As :: 移行計画レビュー
+PASS  locked .md: the app says so  存できませんでした。ファイルがほかのアプリで開かれていないか、書き込める場所かを確かめるか、「名前を付けて保存」で別の場所に保存してください。 | failed to open file at path: C:\Users\runneradmin\Documents\資料 (案)＆提案\開いている.md with error: The process cannot access the file because it is being used by another process. (os error 32) | × | 移行計画レビュー | 第2四半期 | 1 | − | 100% | ＋
+   dialogs: 
+pptx NO DIALOG 
+FAIL  locked .pptx: the app says so  ド 3 | 🎨 | 技術報告 スタンダード水色 | スライド 3 の図が正しくないため、PPTX を書き出せません。図を直してから、もう一度書き出してください。 | type: 「bar」は使えません。使えるもの: flowchart / network / orgchart / sequence / timeline / quadrant / pie / gantt / journey / xychart / scatter / radar / kpi / nodes: 並び（[ ] か行頭の -）が必要ですが、書かれていません | × | 売上の推移 | 3 | − | 100% | ＋
+   dialogs: 
+   (104 s)
+2/3 passed; trial-shots
