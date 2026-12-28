@@ -296,6 +296,10 @@ export function scaledFontSize(
 // fit:"shrink" autofit is not recomputed until the text is edited (R7), preview and PPTX would
 // otherwise disagree on every long label (R8: one meaning, one path).
 
+/** The smallest text a PPTX may name (pt): Open XML's lower bound of a run's size (ST_TextFontSize, 100). It is
+ *  unreadable all the same, which deck-diagnostics reports (#1141). */
+export const MIN_TEXT_PT = 1;
+
 export const PX_PER_PT = 96 / 72;
 
 /** CJK/fullwidth code-point test (via code point → no literal CJK glyphs / irregular-whitespace lint). */

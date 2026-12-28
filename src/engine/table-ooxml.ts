@@ -11,6 +11,7 @@ import { parseInline } from "./md-inline";
 import { BODY_FONT_XML, segmentToRun, type LinkResolver } from "./md-to-ooxml";
 import type { ColumnAlign } from "./md-table";
 import type { SchemeSpec } from "./layout-block-color";
+import { langAttr } from "./text-lang";
 import { tableHeaderColors, type TableHeaderColors } from "./table-colors";
 import { OUTLINE_PT, tableBorder, tableCellStyles, type CellColor, type CellStyle, type TableHighlight } from "./table-highlight";
 
@@ -52,7 +53,7 @@ function mergeAttrs(cell: TableCell, r: number, c: number): string {
 function cellXml(text: string, isHeader: boolean, look: CellStyle, align: CellAlign, thin: string, sz: number, link?: LinkResolver, merge = ""): string {
   const pPr = ALIGN_PPR[align];
   const style = {
-    baseAttrs: [`lang="en-US"`, `sz="${sz}"`],
+    baseAttrs: [langAttr(text), `sz="${sz}"`],
     bold: isHeader,
     fillXml: solid(look.text),
     fontXml: BODY_FONT_XML,

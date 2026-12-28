@@ -20,6 +20,7 @@ import { resolveNodeStyle } from "./diagram-painter";
 import { nodeLabelBox, nodeTextFit, nodeTextScale } from "./diagram-node-text";
 import { boxNodesOf } from "./nested-layout";
 import { slideBlockDiagrams } from "./slide-diagrams";
+import { paintedExtent } from "./figure-painted-extent";
 
 /**
  * The smallest label (pt) a figure may have without a warning: the visual check's limit for the text of a figure
@@ -134,6 +135,18 @@ function smallestNode(written: DiagramSpec, region?: FigureBox): DiagramNodeShri
   }
   if (!Number.isFinite(minLabelPt)) return undefined;
   return { type: spec.type, direction: spec.direction, nodeCount: spec.nodes.length, minNodeW, minNodeH, minLabelPt };
+}
+
+/** The `diagram-node-shrink` message for a figure too small to read where it is drawn (`region`; undefined = the full
+ *  slide), of any type (#1141): the types with a layout of their own are read off what the painter draws. */
+export function figureTooSmall(spec: DiagramSpec, region: FigureBox | undefined, where: "スライド" | "枠"): string | undefined {
+  const s = diagramNodeShrink(spec, region);
+  if (s) return diagramNodeShrinkMessage(s, where);
+  if (NODE_EDGE_TYPES.has(spec.type)) return undefined;
+  const pt = paintedExtent(spec, { omitTitle: true, useHeaderBar: false, region })?.minFontPt ?? Infinity;
+  if (!(pt < LEGIBLE_LABEL_PT - 0.05)) return undefined; // the message says one decimal
+  return `図（${spec.type}）は${where}に収めるため自動縮小され、いちばん小さい文字が約 ${pt.toFixed(1)}pt（可読の目安 ${LEGIBLE_LABEL_PT}pt）になります。` +
+    `図だけのスライドに分ける、項目を減らす、または文字を短くすることを検討してください`;
 }
 
 /** The warn text deck-diagnostics attaches to `diagram-node-shrink`. `where` names the fit target. */
