@@ -4,6 +4,7 @@
  *  1. isUnsaved: 最後に保存・読み込みした中身（deck ＋テンプレ）と今の中身を比べる。取り消しで元に戻れば「保存済み」。
  *  2. 閉じる流れ（useCloseGuard）: 保存する・保存しない・キャンセル。保存の窓でやめた・失敗したときは閉じない。
  *  3. ウィンドウ（デスクトップ）は onCloseRequested、ブラウザは beforeunload。
+ *  4. macOS の終了（⌘Q・Dock・ログアウト）は OS が返事を待っている: 閉じないと決まったら必ず知らせる。
  */
 import { describe, it, expect, afterEach, vi, beforeEach } from "vitest";
 import { act, useEffect } from "react";
@@ -66,6 +67,8 @@ const closeHandlers: Array<(e: { preventDefault: () => void }) => Promise<void>>
 const destroy = vi.fn(async () => {});
 const env = vi.hoisted(() => ({ tauri: true }));
 vi.mock("../src/ipc/commands", async (orig) => ({ ...(await orig<object>()), runningInTauri: () => env.tauri }));
+const quit = vi.hoisted(() => ({ bringToFront: vi.fn(async () => {}), quitCancelled: vi.fn(async () => {}) }));
+vi.mock("../src/ipc/app-quit", () => quit);
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({
     onCloseRequested: async (h: (e: { preventDefault: () => void }) => Promise<void>) => { closeHandlers.push(h); return () => { closeHandlers.splice(closeHandlers.indexOf(h), 1); }; },
@@ -91,7 +94,7 @@ async function mount() {
   await act(async () => root!.render(<Harness />));
   await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 }
-beforeEach(() => { env.tauri = true; destroy.mockClear(); saveDoc.mockReset().mockResolvedValue(true); readShared.mockReset().mockRejectedValue(new Error("no answer")); notify.mockClear(); });
+beforeEach(() => { env.tauri = true; quit.bringToFront.mockClear(); quit.quitCancelled.mockClear(); destroy.mockClear(); saveDoc.mockReset().mockResolvedValue(true); readShared.mockReset().mockRejectedValue(new Error("no answer")); notify.mockClear(); });
 afterEach(async () => { if (root) await act(async () => root!.unmount()); root = null; document.body.innerHTML = ""; closeHandlers.length = 0; });
 
 const openUnsaved = (title: string, extra: object = {}) => act(async () => { store.openDoc({ deck: parseMd(MD), templateData: tpl, title, ...extra }); });
@@ -187,6 +190,54 @@ describe("#1033 2. ウィンドウを閉じる", () => {
     await closeWindow();
     expect(readShared.mock.lastCall![0].hostDocId).toBe("h1");
     expect(destroy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("#1033 4. 終了を待っている OS への返事", () => {
+  it("閉じるときは知らせない・聞かないときはウィンドウを前に出さない", async () => {
+    await mount();
+    await openUnsaved("A", { filePath: "a.scft" });
+    await closeWindow();
+    expect(destroy).toHaveBeenCalledTimes(1);
+    expect(quit.bringToFront).not.toHaveBeenCalled();
+    expect(quit.quitCancelled).not.toHaveBeenCalled();
+  });
+  it("聞くときは前に出し、答えるまで返事をしない。キャンセルで 1 回だけ知らせる", async () => {
+    await mount();
+    await openUnsaved("A");
+    await closeWindow();
+    expect(quit.bringToFront).toHaveBeenCalledTimes(1);
+    expect(quit.quitCancelled).not.toHaveBeenCalled();
+    await press(L.cancel);
+    expect(quit.quitCancelled).toHaveBeenCalledTimes(1);
+  });
+  it("保存の窓でやめた・保存に失敗した・閉じる処理が失敗したときも知らせる", async () => {
+    await mount();
+    await openUnsaved("A");
+    saveDoc.mockResolvedValueOnce(false).mockRejectedValueOnce(new Error("disk full"));
+    for (const n of [1, 2]) {
+      await closeWindow();
+      await press(L.save);
+      expect(quit.quitCancelled).toHaveBeenCalledTimes(n);
+    }
+    destroy.mockRejectedValueOnce(new Error("no window"));
+    let failure: unknown;
+    await act(async () => { closeHandlers[0]({ preventDefault: vi.fn() }).catch((e: unknown) => { failure = e; }); await new Promise((r) => setTimeout(r, 0)); });
+    await press(L.discard);
+    expect(failure).toEqual(new Error("no window"));
+    expect(quit.quitCancelled).toHaveBeenCalledTimes(3);
+  });
+  it("タブを閉じる確認が出ている間の終了は、待たせずに取り消す", async () => {
+    await mount();
+    await openUnsaved("A");
+    await act(async () => guard.requestCloseDoc(store.activeId));
+    expect(quit.bringToFront).not.toHaveBeenCalled();
+    await closeWindow();
+    expect(quit.quitCancelled).toHaveBeenCalledTimes(1);
+    expect(quit.bringToFront).toHaveBeenCalledTimes(1); // 出ている確認を見せる
+    await press(L.cancel);
+    expect(destroy).not.toHaveBeenCalled();
+    expect(quit.quitCancelled).toHaveBeenCalledTimes(1);
   });
 });
 
