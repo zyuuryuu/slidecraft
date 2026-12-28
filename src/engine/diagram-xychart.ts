@@ -11,7 +11,7 @@
 
 import type { DiagramSpec, XyChart } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
-import { estTextWidth, type DrawTarget } from "./draw-target";
+import { estTextWidth, type Box, type DrawTarget } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 import { LEGEND_KEY_W, LEGEND_NAME_MAX, LEGEND_PITCH, NAME_LINE_H, NAME_LINE_MAX, NAME_PT, nameLines } from "./chart-names";
 import { pieLabelInk } from "./diagram-pie";
@@ -246,12 +246,13 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
     return { x: x0 + (i % perRow) * pitch, w: Math.min(LEGEND_NAME_MAX, pitch - LEGEND_KEY_W), y: legendY + Math.floor(i / perRow) * LEGEND_ROW, color: colors[gi % colors.length], ...dimSeries(gi), label: legendName(x!, gi), kind: series[gi].kind };
   });
 
+  const names: Box[] = sideways || !cats.length ? [] : [{ x: x0, y: yBot + 0.06, w: x1 - x0, h: 0.2 }]; // the row of category names
   let marks: XyMarks | undefined;
   if (x && hasExtras(x)) {
     const at = (v: number, si?: number) => (sideways ? xToPix(clamp(v)) : yToPix(v, si));
-    ({ marks, values } = placeMarks(x, { x0, x1, yTop, yBot, sideways, slotAt, slotW, at, ceiling: yTop - headroom(x) - over + 0.02, chartW, left: (frame?.bbox.minX ?? 0.1), namesW: sideways ? nameWidth(cats) : 0, under, colors, own: (ci) => ownBarColor(x, ci, accents), bars, polylines, values }));
+    ({ marks, values } = placeMarks(x, { x0, x1, yTop, yBot, sideways, slotAt, slotW, at, ceiling: yTop - headroom(x) - over + 0.02, chartW, left: (frame?.bbox.minX ?? 0.1), namesW: sideways ? nameWidth(cats) : 0, under, colors, own: (ci) => ownBarColor(x, ci, accents), bars, polylines, values, names }));
   } else if (x?.labels && polylines.length) {
-    values = clearValues(values, { blocks: [], bars, lines: polylines });
+    values = clearValues(values, { blocks: names, bars, lines: polylines });
   }
   const right: XychartLayout["right"] = other && { name: x.ylabel2 ?? "", ticks: [], apart: range.shownTo !== undefined };
   for (let v = other?.shownFrom ?? other?.ymin ?? 0; other && v <= other.ymax + 1e-9; v += other.step) right?.ticks.push({ y: yBot - ((v - other.ymin) / (other.ymax - other.ymin)) * (yBot - yTop), label: axisText(v, other) });
