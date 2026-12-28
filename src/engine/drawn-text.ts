@@ -1,8 +1,8 @@
 /**
  * drawn-text.ts — 枠に描く文字（段落と、題名の大きさ）を決める、ただ 1 つの場所（純粋ロジック R2）。
  *
- * 書き出し（placeholder-filler）とプレビュー（SlidePreview）が同じ結果を描く（R8）。社外のテンプレートでは、題名は枠に
- * 収めるだけで、本文は今の折り方が悪い（語の途中か 1〜2 文字で終わる）ときだけ改行を入れる。SlideCraft のテンプレート
+ * 書き出し（placeholder-filler）とプレビュー（SlidePreview）が同じ結果を描く（R8）。社外のテンプレートでは、
+ * 題名も本文も、今の折り方が悪い（語の途中か 1〜2 文字で終わる）ときだけ改行を入れる。SlideCraft のテンプレート
  * （左右の内側の余白が 0 の枠 = flush）では、題名と、折れる本文に改行を入れる（phrase-break）。本文の行の数は、枠に
  * 余りがあるときに、段落ごとに 1 行だけ増やしてよい。題名は、枠に入る行数まで使う。
  */
@@ -84,8 +84,10 @@ export function drawnText(slide: SlideIR, content: PlaceholderContent, ph: Drawn
   const titlePt = ph.slideSized ? ph.style.fontSize : titleFontPt(slide, content, ph.style);
   if (paragraphs.some((p) => textOf(p).includes("\n"))) return { paragraphs, titlePt };
   if (content !== slideRoleContent(slide, "title")) return { paragraphs: brokenBodies(paragraphs, ph), titlePt };
-  if (!ph.flush) return { paragraphs, titlePt };
+  const { l, r } = ph.flush ? { l: 0, r: 0 } : ph.style.insets ?? DEFAULT_INSETS;
+  const style = { ...ph.style, w: ph.style.w - l - r }; // 折り返す幅
   const fit = fitTitle(paragraphs, ph.style);
   if (paragraphs.length !== 1 || !fit.fits || !JAPANESE.test(textOf(paragraphs[0])) || fit.lines < 1) return { paragraphs, titlePt };
-  return brokenTitle(paragraphs[0], ph.style, fit.fontPt, fit.lines) ?? { paragraphs, titlePt };
+  if (!ph.flush && !breaksBadly(textOf(paragraphs[0]), wrapToWidth(textOf(paragraphs[0]), style.w * 72, fit.fontPt))) return { paragraphs, titlePt };
+  return brokenTitle(paragraphs[0], style, fit.fontPt, fit.lines) ?? { paragraphs, titlePt };
 }

@@ -58,6 +58,10 @@ describe("lines and signs", () => {
     expect(laid.kids[0].kids[0].lines).toEqual(["平均6%の", "値上げ。", "数量は2%減"]);
   });
 
+  it("「テンプレートのまま」 is cut before 「まま」, not inside it, when no other two lines fit", () => {
+    expect(wholeWords("会社のテンプレートのまま仕上がります。", ["会社のテンプレートのま", "ま仕上がります。"], 230, 20)).toEqual(["会社のテンプレートの", "まま仕上がります。"]);
+  });
+
   it("the minus of a number in a table cell is written in a face whose minus is as strong as its digits", () => {
     const run = (t: string) => `<a:r><a:rPr sz="2000" b="1"><a:latin typeface="+mn-lt"/><a:ea typeface="+mn-ea"/></a:rPr><a:t>${t}</a:t></a:r>`;
     const sign = `<a:r><a:rPr sz="2000" b="1"><a:latin typeface="Arial"/><a:ea typeface="Arial"/></a:rPr><a:t>−</a:t></a:r>`;
