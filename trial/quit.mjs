@@ -29,9 +29,10 @@ async function launch(dirty) {
   await sleep(1500);
   if (!dirty) return;
   await click("Paste a manuscript"); await sleep(700);
-  await js(`(()=>{const t=document.querySelector("[role=dialog] textarea, textarea");Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value").set.call(t,"# Plan\\n\\n- one\\n\\n---\\n\\n# Budget\\n\\n- two\\n");t.dispatchEvent(new Event("input",{bubbles:true}));return "typed"})()`);
+  const typed = await js(`(()=>{const t=document.querySelector("[role=dialog] .cm-content");if(!t)return "NO EDITOR";t.focus();const d=new DataTransfer();d.setData("text/plain","# Plan\\n\\n- one\\n\\n---\\n\\n# Budget\\n\\n- two\\n");t.dispatchEvent(new ClipboardEvent("paste",{clipboardData:d,bubbles:true,cancelable:true}));return t.innerText.slice(0,40)})()`);
+  if (!typed?.includes("Plan")) console.log("   editor:", typed);
   await sleep(500);
-  const c = await click("✓"); await sleep(1000);
+  const c = await click("Make slides"); await sleep(1000);
   if (c !== "clicked") console.log("   setup:", c);
 }
 const asked = () => until(async () => { const d = await dialog(); return d && d.includes("Save changes") ? d : null; }, 10000);
