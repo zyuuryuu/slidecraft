@@ -95,9 +95,17 @@ const COMPOUND_COST = 0.15;
 const AUXILIARY_COST = 0.5;
 /** 「入荷の／集中」のように、修飾と名詞の間で折る損。ほぼ同じ長さで折れる「・」や読点の後があれば、そちらを選ぶ。 */
 const MODIFIER_COST = 0.05;
+/** 「近い／棚」「大きな／倉庫」のように、形容詞と名詞の間で折る損。続けて読む言葉なので、少し短い行ができても、読点や助詞の後を選ぶ。
+ *  後ろの熟語の途中（「強い自然／言語検索」）は両方を切るので、もっと損にする。 */
+const ADJECTIVE_COST = 0.1;
+const ADJECTIVE_END = /[一-鿿々][しきさ]?[いな]$/;
+const ADJECTIVE_NOUN_END = /[一-鿿々][しきさ]?[いな][一-鿿々ァ-ヺー]+$/;
+const NOUN_START = /^[一-鿿々ァ-ヺ]/;
 const breakCost = (line: string, next: string) => {
   if (line.endsWith("て") && AUXILIARY.test(next)) return AUXILIARY_COST;
   if (/[^も]の$/.test(line)) return MODIFIER_COST;
+  if (ADJECTIVE_END.test(line) && NOUN_START.test(next)) return ADJECTIVE_COST;
+  if (ADJECTIVE_NOUN_END.test(line)) return COMPOUND_COST + ADJECTIVE_COST;
   return HIRAGANA.test([...line].pop()!) || PAUSE_END.test(line) ? 0 : COMPOUND_COST;
 };
 /** 最後の行がこの文字数以下だと、間違いに見える。 */
