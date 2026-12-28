@@ -122,6 +122,14 @@ describe("#1110 題名と副題だけのページ", () => {
     expect(p.html).toContain(LINE);
     expect(p.issues.filter((d) => d.id === "unbound-content")).toEqual([]);
   });
+
+  it("その表紙では、分類（Category:）も副題の下に 1 行で出る（#128）", async () => {
+    const p = await page(LEGACY, `# 事業計画\n\n> ${LINE}\n\nCategory: 経営会議`, true);
+    const box = p.shapes.find((s) => s.includes(LINE))!;
+    expect(box.indexOf("経営会議")).toBeGreaterThan(box.indexOf(LINE));
+    expect(p.html).toContain("経営会議");
+    expect(p.issues.filter((d) => d.id === "unbound-content")).toEqual([]);
+  });
 });
 
 describe("#1110 カード・手順・数字カードのページ", () => {

@@ -100,7 +100,8 @@ export function planFieldRescue(
   // Category → the cover's subtitle box (the only cover-wide text line below the title).
   const category = hasCtrTitle ? unplaced("10") : undefined;
   const subtitlePh = phs.find((p) => placeholderRole(p) === "subtitle" && !isChrome(p));
-  if (category && subtitlePh) rescues.push({ kind: "category", via: "subtitle-tail", content: category, phIdx: subtitlePh.idx });
+  const subtitleBox = subtitlePh?.idx ?? (sub && "phIdx" in sub ? sub.phIdx : undefined); // #128: or the box that took the subtitle
+  if (category && subtitleBox) rescues.push({ kind: "category", via: "subtitle-tail", content: category, phIdx: subtitleBox });
 
   // Takeaway → the first TEXT body the slide's own body content landed in (not under a visual).
   const callout = unplaced("callout");
