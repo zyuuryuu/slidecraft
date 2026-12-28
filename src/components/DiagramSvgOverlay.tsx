@@ -14,13 +14,14 @@ import type { DiagramFonts } from "../engine/diagram-fonts";
 import { DiagramSpecSchema, EdgeStyleSchema } from "../engine/schema";
 import { computeLayout, detectCp, cpCoords, SLIDE_W as DIAGRAM_W, SLIDE_H as DIAGRAM_H, type NodePosition } from "../engine/layout-engine";
 import { overlayBaseTransform, overlaySvgOptions } from "./diagram-overlay-transform";
+import { arrangedSpec, type FigureBox } from "../engine/draw-target";
 import SequenceDragOverlay from "./SequenceDragOverlay";
 
 type OverlayProps = {
   diagramYaml: string;
   editable?: boolean;
   onChange?: (yaml: string) => void;
-  region?: { x: number; y: number; w: number; h: number };
+  region?: FigureBox;
   /** #605: the template's diagram typefaces (diagramFontsFor) — the same rule as the PPTX export. */
   fonts?: DiagramFonts;
   /** #874: the colour behind the figure (figureBackdrop) — the same rule as the PPTX export. */
@@ -63,14 +64,15 @@ function FlowDiagramOverlay({ diagramYaml, editable = false, onChange, region, f
   const [edgeDraft, setEdgeDraft] = useState<{ idx: number; srcPort: number } | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
 
+  // The figure as drawn: in the arrangement its box asks for (figure-arrange), like the export.
   const spec = useMemo(() => {
     try {
       const parsed = DiagramSpecSchema.safeParse(loadDiagramYaml(diagramYaml));
-      return parsed.success ? parsed.data : null;
+      return parsed.success ? arrangedSpec(parsed.data, region) : null;
     } catch {
       return null;
     }
-  }, [diagramYaml]);
+  }, [diagramYaml, region]);
 
   // Spec with the live draft applied (preview follows the drag) — node override
   // AND an edge's start-port while it is being dragged.
@@ -144,6 +146,11 @@ function FlowDiagramOverlay({ diagramYaml, editable = false, onChange, region, f
     return { x: (sx - baseTf.offsetX) / baseTf.scale, y: (sy - baseTf.offsetY) / baseTf.scale };
   }
 
+  /** What the user moves is placed in the arrangement they see: write that down too, or the other nodes would jump. */
+  function keepArrangement(raw: object) {
+    if (region?.arranged) Object.assign(raw, region.arranged);
+  }
+
   function writeOverride(id: string, ov: Override) {
     try {
       const raw = loadDiagramYaml(diagramYaml) as { nodes?: Array<Record<string, unknown>> };
@@ -155,6 +162,7 @@ function FlowDiagramOverlay({ diagramYaml, editable = false, onChange, region, f
         if (ov[k] !== undefined) next[k] = round(ov[k]!);
       });
       node.override = next;
+      keepArrangement(raw);
       onChange?.(dumpDiagramLikeSource(raw, diagramYaml));
     } catch {
       /* ignore malformed YAML */
@@ -182,6 +190,7 @@ function FlowDiagramOverlay({ diagramYaml, editable = false, onChange, region, f
       if (Math.abs(srcPort) < 0.03) delete style.srcPort; // snap-to-centre clears it
       else style.srcPort = Math.round(srcPort * 100) / 100;
       edge.style = style;
+      keepArrangement(raw);
       onChange?.(dumpDiagramLikeSource(raw, diagramYaml));
     } catch {
       /* ignore */

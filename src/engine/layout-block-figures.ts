@@ -3,7 +3,8 @@
  * The preview and the PPTX export draw them after the block's own shapes, by the same path as a ```diagram
  * of its own (so `charts: "native"` works too), and deck-diagnostics reads the same boxes (R8). Pure (R2).
  */
-import type { Box } from "./draw-target";
+import type { Box, FigureBox } from "./draw-target";
+import { arrangedIn } from "./figure-draw-region";
 import { contentFillOf, planLayoutBlock, type LayoutBlockOpts } from "./layout-block-paint";
 import type { Laid } from "./layout-block-flex";
 import { diagramNodeShrink, LEGIBLE_LABEL_PT, parseDiagramYaml } from "./diagram-node-shrink";
@@ -11,7 +12,7 @@ import { nativeChartRect } from "./pptx-native-chart";
 
 export interface BlockFigure {
   yaml: string;
-  region: Box;
+  region: FigureBox;
   /** The fill it stands on ("#RRGGBB"); undefined = the page (figureBackdrop says its colour). */
   backdrop?: string;
 }
@@ -32,7 +33,7 @@ export function layoutBlockFigures(src: string, box: Box, opts: LayoutBlockOpts)
     if (l.node.t !== "diagram") return;
     const spec = parseDiagramYaml(l.node.yaml);
     if (!spec) return;
-    const region = { x: l.x, y: l.y, w: l.w, h: l.h };
+    const region = arrangedIn(spec, { x: l.x, y: l.y, w: l.w, h: l.h });
     figures.push({ yaml: l.node.yaml, region, backdrop });
     const pt = diagramNodeShrink(spec, region)?.minLabelPt ?? CHART_PT * (nativeChartRect(spec, region)?.scale ?? 1);
     if (pt < LEGIBLE_LABEL_PT) issues.push(`図（${spec.type}）の置き場所が小さく、文字が約 ${pt.toFixed(1)}pt まで縮みます（可読の目安 ${LEGIBLE_LABEL_PT}pt）。図の幅か高さを広げるか、並べる数を減らしてください`);

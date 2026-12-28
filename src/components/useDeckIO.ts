@@ -69,6 +69,12 @@ export function useDeckIO({ mdText, deck, templateData, catalog, parseMdText, se
     }
   }, [parseMdText, setMdText, setFilePath, setParseError]);
 
+  // What the exports are called: beside the source file, and only its name (never its folders) as the title inside.
+  // A deck that has no file yet goes by its first slide's title, as the project does.
+  const named = deckTitle(deck);
+  const base = filePath ? stripExt(filePath) : safeName(named ?? "") || "slides";
+  const title = filePath ? fileStem(filePath) : named ?? "slides";
+
   // Save Markdown — serialize from the DECK (the source of truth) so visual Edit-mode
   // changes are always included; fall back to mdText only when there's no deck yet.
   const handleSave = useCallback(async () => {
@@ -78,12 +84,6 @@ export function useDeckIO({ mdText, deck, templateData, catalog, parseMdText, se
       notify(i18n.t("deckIo.saveFailed", { error: reasonOf(e) }));
     }
   }, [deck, catalog, templateData, mdText, base, onSaved, notify]);
-
-  // What the exports are called: beside the source file, and only its name (never its folders) as the title inside.
-  // A deck that has no file yet goes by its first slide's title, as the project does.
-  const named = deckTitle(deck);
-  const base = filePath ? stripExt(filePath) : safeName(named ?? "") || "slides";
-  const title = filePath ? fileStem(filePath) : named ?? "slides";
 
   // #1093: a figure that is not valid is left out of the file (PDF / PNG / HTML) or stops it (PPTX). Say which slide, and go there.
   const reportBrokenFigures = useCallback((format: "PPTX" | "PDF" | "PNG" | "HTML"): boolean => {

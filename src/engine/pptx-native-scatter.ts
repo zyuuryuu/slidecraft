@@ -8,7 +8,7 @@ import type { Box } from "./draw-target";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { computeScatterLayout } from "./diagram-scatter";
 import { dimColor } from "./series-colors";
-import { baseOptions, hex, type LabelPosition, type NativeChart, type SeriesFormat } from "./pptx-native-chart-base";
+import { AXIS_PT, baseOptions, hex, type LabelPosition, type NativeChart, type SeriesFormat } from "./pptx-native-chart-base";
 import { allPoints, isBubble, scatterRanges, xAxisName, type AxisRange } from "./scatter-data";
 
 const EMBED_TOP = 0.8; // paintDiagram's start line for an embedded figure (omitTitle)
@@ -25,12 +25,12 @@ function axes(spec: DiagramSpec, theme: ThemeConfig): PptxGenJS.IChartOpts {
   return {
     catAxisMinVal: x.min, catAxisMaxVal: x.max, catAxisMajorUnit: x.step, catAxisLabelPos: low(y).pos,
     valAxisMinVal: y.min, valAxisMaxVal: y.max, valAxisMajorUnit: y.step, valAxisLabelPos: low(x).pos,
-    catAxisLabelColor: ink, catAxisLabelFontFace: font, catAxisLabelFontSize: 9,
-    valAxisLabelColor: ink, valAxisLabelFontFace: font, valAxisLabelFontSize: 9,
+    catAxisLabelColor: ink, catAxisLabelFontFace: font, catAxisLabelFontSize: AXIS_PT,
+    valAxisLabelColor: ink, valAxisLabelFontFace: font, valAxisLabelFontSize: AXIS_PT,
     showCatAxisTitle: !!xName,
-    ...(xName ? { catAxisTitle: xName, catAxisTitleColor: ink, catAxisTitleFontFace: font, catAxisTitleFontSize: 9 } : {}),
+    ...(xName ? { catAxisTitle: xName, catAxisTitleColor: ink, catAxisTitleFontFace: font, catAxisTitleFontSize: AXIS_PT } : {}),
     showValAxisTitle: !!s.ylabel,
-    ...(s.ylabel ? { valAxisTitle: s.ylabel, valAxisTitleColor: ink, valAxisTitleFontFace: font, valAxisTitleFontSize: 9 } : {}),
+    ...(s.ylabel ? { valAxisTitle: s.ylabel, valAxisTitleColor: ink, valAxisTitleFontFace: font, valAxisTitleFontSize: AXIS_PT } : {}),
     catGridLine: grid, valGridLine: grid,
   };
 }
