@@ -45,7 +45,7 @@ function barsOf(spec: DiagramSpec, region: FigureBox): { mid: number[]; top: num
 interface Beside extends Columns { region: FigureBox; mid: number[]; top: number; bottom: number }
 
 /** The box of a chart with such columns beside it, and where its bars are; undefined when the texts do not fit there. */
-function besideChart(chart: Laid, parents: readonly Laid[], spec: DiagramSpec, textPt?: number): Beside | undefined {
+function besideAt(chart: Laid, parents: readonly Laid[], spec: DiagramSpec, textPt?: number): Beside | undefined {
   const n = spec.type === "xychart" ? spec.xychart?.categories.length ?? 0 : 0;
   const { texts, bands } = n > 1 ? columnsOf(parents, n) : { texts: [], bands: [] };
   if (texts.length === 0) return undefined;
@@ -63,6 +63,10 @@ function besideChart(chart: Laid, parents: readonly Laid[], spec: DiagramSpec, t
   const apart = (c: Laid) => c.kids.slice(-n).every((k, i, all) => i === 0 || (all[i - 1].h + k.h) / 2 <= pitch * 1.05);
   return texts.every(apart) ? { texts, bands, region, ...bars } : undefined;
 }
+
+/** The same, with the chart's usual text where larger text leaves too little between the bars. */
+const besideChart = (chart: Laid, parents: readonly Laid[], spec: DiagramSpec, textPt?: number): Beside | undefined =>
+  besideAt(chart, parents, spec, textPt) ?? (textPt ? besideAt(chart, parents, spec) : undefined);
 
 /** The box of a chart whose bars stand at the texts beside it. `textPt`: the size of the text around it, as it is drawn with. */
 export const chartBesideTexts = (chart: Laid, parents: readonly Laid[], spec: DiagramSpec, textPt?: number): FigureBox | undefined => besideChart(chart, parents, spec, textPt)?.region;

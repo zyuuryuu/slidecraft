@@ -249,9 +249,9 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
 
   const under = yBot + ticksBelow(x) + nameBelow + nameDrop;
   const legendY = under + underH;
-  const { pitch, perRow } = frame?.legend ?? { pitch: LEGEND_PITCH, perRow: Infinity };
   const legend = (x ? legendSeries(x) : []).map((gi, i): XychartLayout["legend"][number] => {
-    return { x: x0 + (i % perRow) * pitch, w: Math.min(LEGEND_NAME_MAX, pitch - LEGEND_KEY_W), y: legendY + Math.floor(i / perRow) * LEGEND_ROW, color: colors[gi % colors.length], ...dimSeries(gi), label: legendName(x!, gi), kind: series[gi].kind };
+    const at = frame?.legend[i];
+    return { x: at ? frame.bbox.minX + at.x : x0 + i * LEGEND_PITCH, w: at?.w ?? LEGEND_NAME_MAX, y: legendY + (at?.row ?? 0) * LEGEND_ROW, color: colors[gi % colors.length], ...dimSeries(gi), label: legendName(x!, gi), kind: series[gi].kind };
   });
 
   let marks: XyMarks | undefined;
