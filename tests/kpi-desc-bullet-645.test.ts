@@ -152,8 +152,8 @@ describe("#645 裁定 A: ラベル枠へ流れる kpi の説明行も buNone", (
  */
 const NON_KPI_DIGEST: Record<string, string> = {
   // writer と REPORT_PRESET は slide XML が同じ（配色・フォントは theme/master 側）なので digest も同じ。
-  writerDefault: "4d5e5dc88714b26b7821a5c1df6939dece70561f5c821c92f2dafd46418ab674", // #975: 手順のスライドが番号つき矢印に変わったため再記録
-  reportPreset: "4d5e5dc88714b26b7821a5c1df6939dece70561f5c821c92f2dafd46418ab674", // #975: 手順のスライドが番号つき矢印に変わったため再記録
+  writerDefault: "b1e263660d435a2fbc43cd77d2bdc4bac257b5b813e8730b4342aa17e455b048", // 枠の体裁を lvl1pPr へ、題名の枠を title 型へ変えたため再記録（その前は #975 の番号つき矢印）
+  reportPreset: "b1e263660d435a2fbc43cd77d2bdc4bac257b5b813e8730b4342aa17e455b048", // 枠の体裁を lvl1pPr へ、題名の枠を title 型へ変えたため再記録（その前は #975 の番号つき矢印）
   report: "ef4a0458d3c1ae15b2fe150ee14fa9fac43b5692d4a7820194527221b816ffa7", // #1109: 枠の無い組が図形で描かれるため再記録
 };
 

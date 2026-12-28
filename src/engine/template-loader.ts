@@ -19,6 +19,7 @@ import { nestedLevelFontSize } from "./nested-level-font";
 import { textInsets, type TextInsets } from "./text-insets";
 import { staticTextFlow, type StaticTextFlow } from "./static-text";
 import { roundRectRadius } from "./ooxml-round-rect";
+import { repairOwnLayout } from "./lststyle-level1";
 import { stepBadgeOf, type StepBadge } from "./step-badge";
 import { withoutLineSpacing, parseLevelSpacing, type LevelSpacing } from "./list-indent";
 import { buildRelMap, resolveBlipFillSrc, gradFillCss, backgroundImageSrc, backgroundGradientCss } from "./ooxml-fill";
@@ -413,6 +414,8 @@ function extractStyle(sp: string, masterTitle: MasterStyle, masterBody: MasterSt
   const { run, lvl1DefRPr, lvl1 } = level1TextSources(sp);
   const szMatch = run.match(/\bsz="(\d+)"/) || lvl1DefRPr.match(/\bsz="(\d+)"/) || sp.match(/<a:defRPr[^>]*\bsz="(\d+)"/) || sp.match(/<a:rPr[^>]*\bsz="(\d+)"/);
   const boldMatch = run.match(/\bb="1"/) || lvl1DefRPr.match(/\bb="1"/) || sp.match(/<a:defRPr[^>]*\bb="1"/) || sp.match(/<a:rPr[^>]*\bb="1"/);
+  // The box's own b="0" beats a bold master (PowerPoint's inheritance), unless a run says otherwise.
+  const notBold = !/\bb="1"/.test(run) && /^<a:defRPr\b[^>]*\bb="0"/.test(lvl1DefRPr);
   const textColor = extractTextColor(sp, theme);
   const fontMatch = run.match(/<a:latin typeface="([^"]+)"/) || lvl1DefRPr.match(/<a:latin typeface="([^"]+)"/) || sp.match(/<a:latin typeface="([^"]+)"/);
   const eaFontName =
@@ -459,7 +462,7 @@ function extractStyle(sp: string, masterTitle: MasterStyle, masterBody: MasterSt
     fontColor: textColor ?? inh?.fontColor ?? master.fontColor,
     fontName: fontMatch ? fontMatch[1] : master.fontName,
     eaFontName: eaFontName ?? master.eaFontName,
-    bold: boldMatch ? true : master.bold,
+    bold: notBold ? false : boldMatch ? true : master.bold,
     align: alignMatch ? alignMatch[1] : master.align,
     bulletChar,
     levelFontSizes,
@@ -761,7 +764,9 @@ export async function loadTemplate(
     const file = zip.file(`ppt/slideLayouts/slideLayout${i}.xml`);
     if (!file) continue;
 
-    const xml = await readCappedString(file, ZIP_LIMITS.xmlEntry);
+    const raw = await readCappedString(file, ZIP_LIMITS.xmlEntry);
+    const xml = ownTemplate ? repairOwnLayout(raw, bodyStyleXml ?? "") : raw; // what PowerPoint misreads in templates of 0.6.0 and older
+    if (xml !== raw) zip.file(file.name, xml, { createFolders: false }); // the export copies this zip
     const nameMatch = xml.match(/name="([^"]+)"/);
     const name = nameMatch ? readLayoutName(nameMatch[1]) : `Layout${i}`; // #1047
     const placeholders = extractPlaceholders(xml, masterTitleStyle, masterBodyStyle, themeColors, masterGeom);

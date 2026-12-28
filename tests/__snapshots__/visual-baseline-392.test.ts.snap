@@ -6,114 +6,114 @@ s1 layout="Title.1Title.Single"
   shape #2[ctrTitle#0] "Title.Center" @1.39,2.1 8.4x1.5 "ビジュアル基準デッキ"
   shape #3[subTitle#1] "Subtitle.Center" @1.39,3.85 8x0.7 "#392 段 0 の固定用"
 s2 layout="Content.1Body.Single"
-  shape #2[body#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "図だけ"
+  shape #2[title#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "図だけ"
   figure #3 "g7003" @2.29,3.5 8.73x1.27
   shape #6 "Text 1" @2.29,3.5 3.64x1.27 20pt "受付"
   shape #9 "Text 3" @7.38,3.5 3.64x1.27 20pt "審査"
   (+3 untexted group parts)
 s3 layout="Content.1Body.Single"
-  shape #2[body#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "表だけ"
+  shape #2[title#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "表だけ"
   table #3 "Table" @1,1.76 11.3x2.8 20pt "項目 | 値 | 売上 | 100 | 利益 | 20"
 s4 layout="Content.1Body.Single"
-  shape #2[body#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "コードだけ"
+  shape #2[title#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "コードだけ"
   shape #3[body#1] "Body.Center" @1,1.76 11.3x4.74 "const answer = 42;⏎console.info(answer);"
 s5 layout="Media.1Body+1Image"
-  shape #2[body#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "画像だけ"
+  shape #2[title#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "画像だけ"
   pic #3 "Image" @7.03,1.9 4.56x4.56
   shape #4 "ImageCaption" @6.31,6.46 5.99x0.3 11pt "ロゴ"
 s6 layout="Media.1Body+1Image"
-  shape #2[body#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "画像の属性つき"
+  shape #2[title#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "画像の属性つき"
   shape #3[body#1] "Body.Left" @1,1.9 4.83x4.56 "本文の箇条"
   pic #4 "Image" @1.5,2 4x3
   shape #5 "ImageCaption" @1.5,5 4x0.3 11pt "配置画像"
 s7 layout="Media.1Body+1Image"
   pic #2 "Image" @7.03,1.9 4.56x4.56
-  shape #3[body#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "背面画像"
+  shape #3[title#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "背面画像"
   shape #4[body#1] "Body.Left" @1,1.9 4.83x4.56 "前面の本文"
 s8 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "本文と図"
+  shape #2[title#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "本文と図"
   shape #3[body#1] "Body1.Left" @1,3.31 5.31x3.18 "左の説明⏎もう一行"
   figure #4 "g7003" @7.5,1.88 4.09x4.5
   shape #7 "Text 1" @7.5,1.88 4.09x1.43 22.48pt "X"
   shape #10 "Text 3" @7.5,4.95 4.09x1.43 22.48pt "Y"
   (+3 untexted group parts)
 s9 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "本文と表"
+  shape #2[title#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "本文と表"
   shape #3[body#1] "Body1.Left" @1,1.76 5.31x4.74 "表の説明"
   table #4 "Table" @6.8,1.76 5.51x1.87 20pt "列A | 列B | 1 | 2"
 s10 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "本文とコード"
+  shape #2[title#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "本文とコード"
   shape #3[body#1] "Body1.Left" @1,1.76 5.31x4.74 "コードの説明"
   shape #4[body#2] "Body2.Right" @6.8,1.76 5.51x4.74 "print("hi")"
 s11 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "表と図（現状は重なる）"
+  shape #2[title#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "表と図（現状は重なる）"
   figure #3 "g7003" @7.5,1.88 4.09x4.5
   shape #6 "Text 1" @7.5,1.88 4.09x1.43 22.48pt "P"
   shape #9 "Text 3" @7.5,4.95 4.09x1.43 22.48pt "Q"
   table #12 "Table" @1,1.76 5.31x1.87 20pt "指標 | 値 | A | 1"
   (+3 untexted group parts)
 s12 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "col 本文｜図"
+  shape #2[title#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "col 本文｜図"
   shape #3[body#1] "Body1.Left" @1,3.31 5.31x3.18 "左カラムの本文⏎二行目"
   figure #4 "g7003" @7.5,1.88 4.09x4.5
   shape #7 "Text 1" @7.5,1.88 4.09x1.43 22.48pt "M"
   shape #10 "Text 3" @7.5,4.95 4.09x1.43 22.48pt "N"
   (+3 untexted group parts)
 s13 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "col 表｜図"
+  shape #2[title#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "col 表｜図"
   figure #3 "g7001" @6.92,3.21 5.27x1.84
   shape #6 "Text 1" @6.92,3.21 5.27x1.84 28.96pt "S"
   table #7 "Table" @1,1.76 5.31x1.87 20pt "k | v | a | 1"
   (+1 untexted group parts)
 s14 layout="Media.1Body+1Image"
-  shape #2[body#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "col 本文｜画像"
+  shape #2[title#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "col 本文｜画像"
   shape #3[body#1] "Body.Left" @1,1.9 4.83x4.56 "画像の説明"
   pic #4 "Image" @7.03,1.9 4.56x4.56
   shape #5 "ImageCaption" @6.31,6.46 5.99x0.3 11pt "右の画像"
 s15 layout="Chart.2Chart.Equal"
-  shape #2[body#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "図が 2 つ（現状は先の図が落ちる）"
+  shape #2[title#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "図が 2 つ（現状は先の図が落ちる）"
   figure #3 "g7001" @1.12,3.23 4.88x1.71
   shape #6 "Text 1" @1.12,3.23 4.88x1.71 26.84pt "一つ目"
   figure #7 "g7001" @7.11,3.23 4.88x1.71
   shape #10 "Text 1" @7.11,3.23 4.88x1.71 26.84pt "二つ目"
   (+2 untexted group parts)
 s16 layout="Content.1Body.Single"
-  shape #2[body#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "Mermaid""
+  shape #2[title#15] "SlideTitle.Header" @1,0.05 9.66x0.87 "Mermaid""
 `;
 
 exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped template > エグゼクティブ_Executive_TemplateOnly.pptx 1`] = `
 {
   "slide1.xml ビジュアル基準デッキ": "ee8b31183c6aade27912c146403b3a0d00696a394c81cb214d7c42a7031b33ae",
   "slide1.xml.rels ビジュアル基準デッキ": "b0ff42826d877c8160189529b299cae0cada618096465eb407e16cef501e21c9",
-  "slide10.xml 本文とコード": "86f090a9b652601db2da11c5abc8071b3a2cfb6c0cc62b41c666bc215aa4c856",
+  "slide10.xml 本文とコード": "d4fbf8b562bd46208d0936860c62bed755194cd5204197c5aaef7e63b745bee8",
   "slide10.xml.rels 本文とコード": "32ea3d7e3a838d506caa5a4e304f5575a41c41f8a65177a799c776e8eee0396c",
-  "slide11.xml 表と図（現状は重なる）": "5a0fcb4825f72ed3d59d6bc23e6786c1e5407de5f5053873b8c3a81d301b60d2",
+  "slide11.xml 表と図（現状は重なる）": "7a5129022e16eeae42f93100200e220692ede96bc0e6a834937854eae5aa17da",
   "slide11.xml.rels 表と図（現状は重なる）": "32ea3d7e3a838d506caa5a4e304f5575a41c41f8a65177a799c776e8eee0396c",
-  "slide12.xml col 本文｜図": "5782e0bcb4135e602dd19bd322a73b597294c45ba0c3d3e7710d4ae7c750ead3",
+  "slide12.xml col 本文｜図": "6d952ad20cf125c75eb498966d7150c1cdff6ff0a4350854b38f975e8a21f4cd",
   "slide12.xml.rels col 本文｜図": "32ea3d7e3a838d506caa5a4e304f5575a41c41f8a65177a799c776e8eee0396c",
-  "slide13.xml col 表｜図": "618f5cb7787098b131a6c494d4673d259d04a320cb2232ae98cc928b28ba5434",
+  "slide13.xml col 表｜図": "0f9575e3e81dcd1ecc9c7a08036f8873157457564634502c9dc5b4c8e026738e",
   "slide13.xml.rels col 表｜図": "32ea3d7e3a838d506caa5a4e304f5575a41c41f8a65177a799c776e8eee0396c",
-  "slide14.xml col 本文｜画像": "db9f8755267ef7fdc038d1e892f46489d53b10ababfcb68f40ae2b357d9bb3a6",
+  "slide14.xml col 本文｜画像": "8d1890e4e43bb7a5d2dc0e4043a2cb2ef5b8640e8bb574e34bc7d44d95443b13",
   "slide14.xml.rels col 本文｜画像": "d52dc671542dd57b16e7944baf269f0b25ebd5315a1a15611fb1b3d56cb382ce",
-  "slide15.xml 図が 2 つ（現状は先の図が落ちる）": "4cc9128c0ea424bde7fee3fa41e90a255d20281a884b6057ed6d026eeebf6817",
+  "slide15.xml 図が 2 つ（現状は先の図が落ちる）": "8f10b16d27631351116ddc36312cb0344a0fece2a93e010feb82835410f86f19",
   "slide15.xml.rels 図が 2 つ（現状は先の図が落ちる）": "44eef403dc306acb6ad124c45b769799b88bcbd3c9afc8ea26f6cf2e1fae0682",
-  "slide16.xml Mermaid": "7bcaf11250e44651bb6382d5a4c6445c8c6abcdb7a1021b45db50ef32c7e96d5",
+  "slide16.xml Mermaid": "6d9a6068f1bf51b465fbdd2366b9b8f0140c12572984d8d1fae7cedb3cc9685a",
   "slide16.xml.rels Mermaid": "0af72e5bb287f4900823317d1a3eaf7192dc15532ead71acae6b000a4fe44418",
-  "slide2.xml 図だけ": "7a59640618d29b1b79753a599b77ecd8dd00c61b71ca9dfe1cdfc8a888f9500d",
+  "slide2.xml 図だけ": "0bf5156d352e376415b2da453ba187ec60221ccb13e5fbe01b648352bdb524ac",
   "slide2.xml.rels 図だけ": "0af72e5bb287f4900823317d1a3eaf7192dc15532ead71acae6b000a4fe44418",
-  "slide3.xml 表だけ": "9c05068ff25a2da5f5170a762edd35bfe46b363fcc951617740008614ae1b51e",
+  "slide3.xml 表だけ": "45a7de01156432e6492bcf9355e100fac3f9e5efbda5e0373795b605074336f6",
   "slide3.xml.rels 表だけ": "0af72e5bb287f4900823317d1a3eaf7192dc15532ead71acae6b000a4fe44418",
-  "slide4.xml コードだけ": "bdfa95225302282e9a1f598375d6bbe3f1dab0b5f23b883e52cda99d56d25c04",
+  "slide4.xml コードだけ": "de1c8aa76bb4844a1f745a481cd669de118df307c041d73d553ae33f9e42f209",
   "slide4.xml.rels コードだけ": "0af72e5bb287f4900823317d1a3eaf7192dc15532ead71acae6b000a4fe44418",
-  "slide5.xml 画像だけ": "7a3bad76730349aa530243da9c626dd2c932c3bda6a66093927ca28e603522f2",
+  "slide5.xml 画像だけ": "2eb834e1a6dddd33b9121036ae2d9f97a54446c045f4dc4ede0ca4345f747d99",
   "slide5.xml.rels 画像だけ": "8a5f2cd23a06e7be240e6889dd7192c936208287c2fa2d02264fdd9c56cf5797",
-  "slide6.xml 画像の属性つき": "70d35b1a6e4814491f2bdbf2542d8230930610af7406be50655087370ef5a8e1",
+  "slide6.xml 画像の属性つき": "1687bba029bc2d94cfce5b020860fc9936be3c5fe3412bfd6c7740d702ac69be",
   "slide6.xml.rels 画像の属性つき": "2196b9cb12f62e8a9bc7baa3aa49b9cd8b10b415e5c55855c6ab845e1ba65f38",
-  "slide7.xml 背面画像": "c30f8e11cf69c1b731bfc1a58c3eef76423f729757620643a655997d0fda9ea6",
+  "slide7.xml 背面画像": "28e29b93e9bd50021346246d9f92789f77fdd2744378de152c51cdfe4f0ee029",
   "slide7.xml.rels 背面画像": "1c9b766f5cf90dfcdfb46dc73e76592cd08aa39a432161da965032ada0fb3e72",
-  "slide8.xml 本文と図": "97d40bbf93a136f37f84142ed26f5a82f96b5f8c6f75942f4f921b0bad027312",
+  "slide8.xml 本文と図": "eed62459f742c4cb10caa63c2ff3977a47e35bbe9138aaf6ece191fd9a459a6a",
   "slide8.xml.rels 本文と図": "32ea3d7e3a838d506caa5a4e304f5575a41c41f8a65177a799c776e8eee0396c",
-  "slide9.xml 本文と表": "275eeb6795e8a617131854df60a53c7c166f9926a48cda07fd828b41df6af058",
+  "slide9.xml 本文と表": "c680d2a49c630ab442b6c94206a7078a3cdbf011d1ae37287a7cfac189dac710",
   "slide9.xml.rels 本文と表": "32ea3d7e3a838d506caa5a4e304f5575a41c41f8a65177a799c776e8eee0396c",
 }
 `;
@@ -124,114 +124,114 @@ s1 layout="Title.1Title.Single"
   shape #2[ctrTitle#0] "Title.Center" @1.2,2.05 7x1.9 "ビジュアル基準デッキ"
   shape #3[subTitle#1] "Subtitle.Center" @1.2,4.15 7x0.7 "#392 段 0 の固定用"
 s2 layout="Content.1Body.Single"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "図だけ"
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "図だけ"
   figure #3 "g7003" @4.23,3.22 7.85x1.15
   shape #6 "Text 1" @4.23,3.22 3.27x1.15 18pt "受付"
   shape #9 "Text 3" @8.81,3.22 3.27x1.15 18pt "審査"
   (+3 untexted group parts)
 s3 layout="Content.1Body.Single"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "表だけ"
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "表だけ"
   table #3 "Table" @3.45,1.05 9.41x2.55 18pt "項目 | 値 | 売上 | 100 | 利益 | 20"
 s4 layout="Content.1Body.Single"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "コードだけ"
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "コードだけ"
   shape #3[body#1] "Body.Center" @3.45,1.05 9.41x5.49 "const answer = 42;⏎console.info(answer);"
 s5 layout="Media.1Body+1Image"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "画像だけ"
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "画像だけ"
   pic #3 "Image" @7.87,1.36 4.98x4.98
   shape #4 "ImageCaption" @7.87,6.34 4.98x0.3 11pt "ロゴ"
 s6 layout="Media.1Body+1Image"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "画像の属性つき"
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "画像の属性つき"
   shape #3[body#1] "Body.Left" @3.45,1.2 4.02x5.29 "本文の箇条"
   pic #4 "Image" @1.5,2 4x3
   shape #5 "ImageCaption" @1.5,5 4x0.3 11pt "配置画像"
 s7 layout="Media.1Body+1Image"
   pic #2 "Image" @7.87,1.36 4.98x4.98
-  shape #3[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "背面画像"
+  shape #3[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "背面画像"
   shape #4[body#1] "Body.Left" @3.45,1.2 4.02x5.29 "前面の本文"
 s8 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "本文と図"
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "本文と図"
   shape #3[body#1] "Body1.Left" @3.45,3.05 4.42x3.49 "左の説明⏎もう一行"
   figure #4 "g7003" @8.39,1.41 4.34x4.78
   shape #7 "Text 1" @8.39,1.41 4.34x1.52 23.88pt "X"
   shape #10 "Text 3" @8.39,4.67 4.34x1.52 23.88pt "Y"
   (+3 untexted group parts)
 s9 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "本文と表"
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "本文と表"
   shape #3[body#1] "Body1.Left" @3.45,1.05 4.42x5.49 "表の説明"
   table #4 "Table" @8.27,1.05 4.58x1.7 18pt "列A | 列B | 1 | 2"
 s10 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "本文とコード"
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "本文とコード"
   shape #3[body#1] "Body1.Left" @3.45,1.05 4.42x5.49 "コードの説明"
   shape #4[body#2] "Body2.Right" @8.27,1.05 4.58x5.49 "print("hi")"
 s11 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "表と図（現状は重なる）"
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "表と図（現状は重なる）"
   figure #3 "g7003" @8.39,1.41 4.34x4.78
   shape #6 "Text 1" @8.39,1.41 4.34x1.52 23.88pt "P"
   shape #9 "Text 3" @8.39,4.67 4.34x1.52 23.88pt "Q"
   table #12 "Table" @3.45,1.05 4.42x1.7 18pt "指標 | 値 | A | 1"
   (+3 untexted group parts)
 s12 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "col 本文｜図"
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "col 本文｜図"
   shape #3[body#1] "Body1.Left" @3.45,3.05 4.42x3.49 "左カラムの本文⏎二行目"
   figure #4 "g7003" @8.39,1.41 4.34x4.78
   shape #7 "Text 1" @8.39,1.41 4.34x1.52 23.88pt "M"
   shape #10 "Text 3" @8.39,4.67 4.34x1.52 23.88pt "N"
   (+3 untexted group parts)
 s13 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "col 表｜図"
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "col 表｜図"
   figure #3 "g7001" @8.39,3.04 4.34x1.52
   shape #6 "Text 1" @8.39,3.04 4.34x1.52 23.88pt "S"
   table #7 "Table" @3.45,1.05 4.42x1.7 18pt "k | v | a | 1"
   (+1 untexted group parts)
 s14 layout="Media.1Body+1Image"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "col 本文｜画像"
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "col 本文｜画像"
   shape #3[body#1] "Body.Left" @3.45,1.2 4.02x5.29 "画像の説明"
   pic #4 "Image" @7.87,1.36 4.98x4.98
   shape #5 "ImageCaption" @7.87,6.34 4.98x0.3 11pt "右の画像"
 s15 layout="Chart.2Chart.Equal"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "図が 2 つ（現状は先の図が落ちる）"
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "図が 2 つ（現状は先の図が落ちる）"
   figure #3 "g7001" @3.57,3.04 4.02x1.41
   shape #6 "Text 1" @3.57,3.04 4.02x1.41 22.12pt "一つ目"
   figure #7 "g7001" @8.55,3.04 4.02x1.41
   shape #10 "Text 1" @8.55,3.04 4.02x1.41 22.12pt "二つ目"
   (+2 untexted group parts)
 s16 layout="Content.1Body.Single"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "Mermaid""
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "Mermaid""
 `;
 
 exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped template > セールスピッチ_Pitch_TemplateOnly.pptx 1`] = `
 {
   "slide1.xml ビジュアル基準デッキ": "3129441f2fe4723efa2d5e849d908e04a5d1f6f93d3a90246bf1e1d336a78d40",
   "slide1.xml.rels ビジュアル基準デッキ": "b0ff42826d877c8160189529b299cae0cada618096465eb407e16cef501e21c9",
-  "slide10.xml 本文とコード": "a91afecbc7b0aa6c5853a2ef2c1121b1273802e534afc3d64536529c52854d41",
+  "slide10.xml 本文とコード": "ea7251a7ff8119a5ca1553c5ffbc3a9de5027ffec619d3bd4f0cc2d8268ac6c6",
   "slide10.xml.rels 本文とコード": "5757617bcb02c4164ea64819b1efb03ddc0f77e69397d754a1a16a6162bbd3a0",
-  "slide11.xml 表と図（現状は重なる）": "182f3c4104bd34e8bf1f1ab5367c0877b2f2b7dfca09e566674efbeeeedfad48",
+  "slide11.xml 表と図（現状は重なる）": "2fcc247a6145b6acd8048046affe3f51e79a38cf9352dcb070fbb6c6fe530872",
   "slide11.xml.rels 表と図（現状は重なる）": "5757617bcb02c4164ea64819b1efb03ddc0f77e69397d754a1a16a6162bbd3a0",
-  "slide12.xml col 本文｜図": "2005454712d64417d0936540e66d4f0d9eef321767486439a6879cd149da51dd",
+  "slide12.xml col 本文｜図": "c26f007550668f8fbe2e53aba2bd6c868286180723a8aafc282eaf571bd4150a",
   "slide12.xml.rels col 本文｜図": "5757617bcb02c4164ea64819b1efb03ddc0f77e69397d754a1a16a6162bbd3a0",
-  "slide13.xml col 表｜図": "ed6539bf9180a13528b6662cd5b9a10f72bada7a92df2204b3a9ff2abc13bfb3",
+  "slide13.xml col 表｜図": "feed23c6aaf7960c6707e122472f9c6a99a167deadd76cfeb43e04374bdbba68",
   "slide13.xml.rels col 表｜図": "5757617bcb02c4164ea64819b1efb03ddc0f77e69397d754a1a16a6162bbd3a0",
-  "slide14.xml col 本文｜画像": "c60a73d4e86dae4f3d4d04747686c02cb47e651d52829eb9f4f9e1e1df86afb5",
+  "slide14.xml col 本文｜画像": "d91cf1e5f8ea6eadf1ccd17c4c3d872b1c0ebdeeb1599161edebe5b4483ea2aa",
   "slide14.xml.rels col 本文｜画像": "06f5a3bfbc073806591371a2bcb1569e2c75485e09fc0b5bd7294bfeb069e187",
-  "slide15.xml 図が 2 つ（現状は先の図が落ちる）": "e54bcab7a99b14ebbf1ecb23c8279d7435bf23e0d8da5323d47f2ddf947320b2",
+  "slide15.xml 図が 2 つ（現状は先の図が落ちる）": "23a313acf3b9c694e0820ca8aabc6cfd41e9d85051e3630a6faa643526aac10d",
   "slide15.xml.rels 図が 2 つ（現状は先の図が落ちる）": "e7760e018f752f7c557328ce2191332e7edcfd60bccad66a8d7f00f97641a250",
-  "slide16.xml Mermaid": "06eb73e24d56a6bdbc42f2d86fec99063b3f81e28d8e28f7212a7a942e61ceaf",
+  "slide16.xml Mermaid": "75ca5a3f13f8014ce415f46ed1f128b5e806fb226acdbac6176ee30fb40fe624",
   "slide16.xml.rels Mermaid": "0af72e5bb287f4900823317d1a3eaf7192dc15532ead71acae6b000a4fe44418",
-  "slide2.xml 図だけ": "f87d23a944ca6d5801b2ccb17dc0336e3f1f2a593710347d3876ffe876365ea3",
+  "slide2.xml 図だけ": "877e19887ebbe50f09e1745415ab5dbb9b6c0a30da58b69d1e11c8e96ec50ac0",
   "slide2.xml.rels 図だけ": "0af72e5bb287f4900823317d1a3eaf7192dc15532ead71acae6b000a4fe44418",
-  "slide3.xml 表だけ": "664a1c9ed942b6a2de7d1bb2b131cd6445d71d48a488ed5b3099d1aef50992ae",
+  "slide3.xml 表だけ": "72ad29d07937450b5bc6481b88055c5e45e6462851b3be86af23af5628f0e06c",
   "slide3.xml.rels 表だけ": "0af72e5bb287f4900823317d1a3eaf7192dc15532ead71acae6b000a4fe44418",
-  "slide4.xml コードだけ": "5fab0186ba65e98fa689fbc49917e7086d3f28b41cc432a573b790097c8bbf38",
+  "slide4.xml コードだけ": "6637d5e95fbb1121999550dbe80e0ea12d4e71c3fcbbb2be1c63b5c7eeefd6ed",
   "slide4.xml.rels コードだけ": "0af72e5bb287f4900823317d1a3eaf7192dc15532ead71acae6b000a4fe44418",
-  "slide5.xml 画像だけ": "2a94bfade33ecf638d5603e3580b2c79b042acc350de631591868bb603b25ec4",
+  "slide5.xml 画像だけ": "e7ad6a44084c2734995045c8cebf0f11a9afbe03c5d12ff2c8e6c186c9fcb55c",
   "slide5.xml.rels 画像だけ": "717a137c1c7c7dc651f6aa059214a9938f6da555553d860c6304e176cb949ec6",
-  "slide6.xml 画像の属性つき": "472d8a6cd9d17c2aba17b1831724f86e9a4ea9e162cd24f9469db05a684661be",
+  "slide6.xml 画像の属性つき": "4b9a176ecc069cbdab0b37b1cf278cde53b662cf578f05a7ab8e65171995c88c",
   "slide6.xml.rels 画像の属性つき": "4cad4c181b94105d0408314fe6362aec804f7c69de5331f9ca46a1f5e4dd6701",
-  "slide7.xml 背面画像": "e077dd0d768f56767874c4806b743f7883a9db7809fe9c4a476ae31c1e4d3033",
+  "slide7.xml 背面画像": "b8612fc3348f5efb644f7e34f950bbdccb1b9ac948c1ed2b898b7152fce0bf95",
   "slide7.xml.rels 背面画像": "68241ec5adfd88c325d09fe254aa026aee6ee5f0927c537036df87339efa8c08",
-  "slide8.xml 本文と図": "f4d6c05ca93b6cb181182cd443bb0350df28e7d5ba058b83b963ece80fcc884c",
+  "slide8.xml 本文と図": "85e58eb9ee03019048bbf3e24c924e8b8e239b9de3c1eafb7236df66f987d33c",
   "slide8.xml.rels 本文と図": "5757617bcb02c4164ea64819b1efb03ddc0f77e69397d754a1a16a6162bbd3a0",
-  "slide9.xml 本文と表": "5f9882638259638fad7f56781f7080fc5f037b8e53ebc9c001c53c9b2ea227a9",
+  "slide9.xml 本文と表": "881adae2e3f1d12c8186dd41c29238d4707b0dd238882e5d68c2a4df54ad2486",
   "slide9.xml.rels 本文と表": "5757617bcb02c4164ea64819b1efb03ddc0f77e69397d754a1a16a6162bbd3a0",
 }
 `;
@@ -242,114 +242,114 @@ s1 layout="Title.1Title.Single"
   shape #2[ctrTitle#0] "Title.Center" @1.2,2.1 6.8x1.9 "ビジュアル基準デッキ"
   shape #3[subTitle#1] "Subtitle.Center" @1.2,4.15 6.8x0.7 "#392 段 0 の固定用"
 s2 layout="Content.1Body.Single"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "図だけ"
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "図だけ"
   figure #3 "g7003" @4.23,3.22 7.85x1.15
   shape #6 "Text 1" @4.23,3.22 3.27x1.15 18pt "受付"
   shape #9 "Text 3" @8.81,3.22 3.27x1.15 18pt "審査"
   (+3 untexted group parts)
 s3 layout="Content.1Body.Single"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "表だけ"
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "表だけ"
   table #3 "Table" @3.45,1.05 9.41x2.55 18pt "項目 | 値 | 売上 | 100 | 利益 | 20"
 s4 layout="Content.1Body.Single"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "コードだけ"
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "コードだけ"
   shape #3[body#1] "Body.Center" @3.45,1.05 9.41x5.49 "const answer = 42;⏎console.info(answer);"
 s5 layout="Media.1Body+1Image"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "画像だけ"
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "画像だけ"
   pic #3 "Image" @7.87,1.36 4.98x4.98
   shape #4 "ImageCaption" @7.87,6.34 4.98x0.3 11pt "ロゴ"
 s6 layout="Media.1Body+1Image"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "画像の属性つき"
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "画像の属性つき"
   shape #3[body#1] "Body.Left" @3.45,1.2 4.02x5.29 "本文の箇条"
   pic #4 "Image" @1.5,2 4x3
   shape #5 "ImageCaption" @1.5,5 4x0.3 11pt "配置画像"
 s7 layout="Media.1Body+1Image"
   pic #2 "Image" @7.87,1.36 4.98x4.98
-  shape #3[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "背面画像"
+  shape #3[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "背面画像"
   shape #4[body#1] "Body.Left" @3.45,1.2 4.02x5.29 "前面の本文"
 s8 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "本文と図"
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "本文と図"
   shape #3[body#1] "Body1.Left" @3.45,3.05 4.42x3.49 "左の説明⏎もう一行"
   figure #4 "g7003" @8.39,1.41 4.34x4.78
   shape #7 "Text 1" @8.39,1.41 4.34x1.52 23.88pt "X"
   shape #10 "Text 3" @8.39,4.67 4.34x1.52 23.88pt "Y"
   (+3 untexted group parts)
 s9 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "本文と表"
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "本文と表"
   shape #3[body#1] "Body1.Left" @3.45,1.05 4.42x5.49 "表の説明"
   table #4 "Table" @8.27,1.05 4.58x1.7 18pt "列A | 列B | 1 | 2"
 s10 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "本文とコード"
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "本文とコード"
   shape #3[body#1] "Body1.Left" @3.45,1.05 4.42x5.49 "コードの説明"
   shape #4[body#2] "Body2.Right" @8.27,1.05 4.58x5.49 "print("hi")"
 s11 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "表と図（現状は重なる）"
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "表と図（現状は重なる）"
   figure #3 "g7003" @8.39,1.41 4.34x4.78
   shape #6 "Text 1" @8.39,1.41 4.34x1.52 23.88pt "P"
   shape #9 "Text 3" @8.39,4.67 4.34x1.52 23.88pt "Q"
   table #12 "Table" @3.45,1.05 4.42x1.7 18pt "指標 | 値 | A | 1"
   (+3 untexted group parts)
 s12 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "col 本文｜図"
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "col 本文｜図"
   shape #3[body#1] "Body1.Left" @3.45,3.05 4.42x3.49 "左カラムの本文⏎二行目"
   figure #4 "g7003" @8.39,1.41 4.34x4.78
   shape #7 "Text 1" @8.39,1.41 4.34x1.52 23.88pt "M"
   shape #10 "Text 3" @8.39,4.67 4.34x1.52 23.88pt "N"
   (+3 untexted group parts)
 s13 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "col 表｜図"
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "col 表｜図"
   figure #3 "g7001" @8.39,3.04 4.34x1.52
   shape #6 "Text 1" @8.39,3.04 4.34x1.52 23.88pt "S"
   table #7 "Table" @3.45,1.05 4.42x1.7 18pt "k | v | a | 1"
   (+1 untexted group parts)
 s14 layout="Media.1Body+1Image"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "col 本文｜画像"
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "col 本文｜画像"
   shape #3[body#1] "Body.Left" @3.45,1.2 4.02x5.29 "画像の説明"
   pic #4 "Image" @7.87,1.36 4.98x4.98
   shape #5 "ImageCaption" @7.87,6.34 4.98x0.3 11pt "右の画像"
 s15 layout="Chart.2Chart.Equal"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "図が 2 つ（現状は先の図が落ちる）"
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "図が 2 つ（現状は先の図が落ちる）"
   figure #3 "g7001" @3.57,3.04 4.02x1.41
   shape #6 "Text 1" @3.57,3.04 4.02x1.41 22.12pt "一つ目"
   figure #7 "g7001" @8.55,3.04 4.02x1.41
   shape #10 "Text 1" @8.55,3.04 4.02x1.41 22.12pt "二つ目"
   (+2 untexted group parts)
 s16 layout="Content.1Body.Single"
-  shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "Mermaid""
+  shape #2[title#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "Mermaid""
 `;
 
 exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped template > ビジュアルデッキ_マガジン_TemplateOnly.pptx 1`] = `
 {
   "slide1.xml ビジュアル基準デッキ": "9907cfb48ca56bf12e3616fd7959d00907a0092427294cc9580b6b7f52790590",
   "slide1.xml.rels ビジュアル基準デッキ": "b0ff42826d877c8160189529b299cae0cada618096465eb407e16cef501e21c9",
-  "slide10.xml 本文とコード": "a91afecbc7b0aa6c5853a2ef2c1121b1273802e534afc3d64536529c52854d41",
+  "slide10.xml 本文とコード": "ea7251a7ff8119a5ca1553c5ffbc3a9de5027ffec619d3bd4f0cc2d8268ac6c6",
   "slide10.xml.rels 本文とコード": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide11.xml 表と図（現状は重なる）": "37d0c3d35d43141b0e5e6130d89252686a6b882e9a7696fedccef2e8a7e1a6bd",
+  "slide11.xml 表と図（現状は重なる）": "0cc76189d911ccb0e928248a05d5398d8e6171db2a04b00aeb5caafdade31cd4",
   "slide11.xml.rels 表と図（現状は重なる）": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide12.xml col 本文｜図": "b8e4a7db83c569ddfc69a2a46bc91d108081ce53d2be106290f6bdb96270097c",
+  "slide12.xml col 本文｜図": "19b28a58c2cb045aca519d021139577bdcefc90cccd3d249c14fdab0ca6a664f",
   "slide12.xml.rels col 本文｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide13.xml col 表｜図": "7fb96ffa43d39da0571b911abd970ef8a222fc676e71e58960d581a5679d7130",
+  "slide13.xml col 表｜図": "778a67983d87ea36b09e0c888d1fe8620c7a662f4839c07f3bcea5b888416cd4",
   "slide13.xml.rels col 表｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide14.xml col 本文｜画像": "e7107a84adbc138dd97de300e80643c1d3937db172d9475d2828c8da3b28ca6e",
+  "slide14.xml col 本文｜画像": "331907b17d8206ea76ecc135293d1abca49a5aa845161a9c13fa89e7aada3e48",
   "slide14.xml.rels col 本文｜画像": "93caf3945ffa0eeb8cb7264c64083645f84247953203fdd8060327de7f8327e0",
-  "slide15.xml 図が 2 つ（現状は先の図が落ちる）": "edcfa6323b4dbd8adb8f5c12627f86c0eff98efa507d67344faf704c7f0784c8",
+  "slide15.xml 図が 2 つ（現状は先の図が落ちる）": "23f4d3873215c2fe966533e407daa70df03b4565db7b81fe6962340fdb994d5e",
   "slide15.xml.rels 図が 2 つ（現状は先の図が落ちる）": "7ef7c81eae30f98ff1b957a25ef96582c15738236b768397c3aa0cb0d1fb3d54",
-  "slide16.xml Mermaid": "06eb73e24d56a6bdbc42f2d86fec99063b3f81e28d8e28f7212a7a942e61ceaf",
+  "slide16.xml Mermaid": "75ca5a3f13f8014ce415f46ed1f128b5e806fb226acdbac6176ee30fb40fe624",
   "slide16.xml.rels Mermaid": "a50182352bf04b5e3d71550006f05b6b4d3d18997979e545347cfd27d5c84bee",
-  "slide2.xml 図だけ": "b70471d8a10dc7e73af6b85c59094fa678bd14d14c4d4c88097177ffbc7ef245",
+  "slide2.xml 図だけ": "6b700ffb74103feaa168fc5f371bbb418d7345c0954f01de66500363871140ce",
   "slide2.xml.rels 図だけ": "a50182352bf04b5e3d71550006f05b6b4d3d18997979e545347cfd27d5c84bee",
-  "slide3.xml 表だけ": "5436abf82b12887ad45f106ebcb9740d9434a0f87f38838aff9137b52e659a8e",
+  "slide3.xml 表だけ": "dc17b1078e8ff211bc3406827cb6e113aa0a55e2887c5fa7f613d767fc462d2e",
   "slide3.xml.rels 表だけ": "a50182352bf04b5e3d71550006f05b6b4d3d18997979e545347cfd27d5c84bee",
-  "slide4.xml コードだけ": "5fab0186ba65e98fa689fbc49917e7086d3f28b41cc432a573b790097c8bbf38",
+  "slide4.xml コードだけ": "6637d5e95fbb1121999550dbe80e0ea12d4e71c3fcbbb2be1c63b5c7eeefd6ed",
   "slide4.xml.rels コードだけ": "a50182352bf04b5e3d71550006f05b6b4d3d18997979e545347cfd27d5c84bee",
-  "slide5.xml 画像だけ": "0a058b8a48749e5d7fa9a004caaac8eb81c85a4c0a1f62d9e6201bf6ac016915",
+  "slide5.xml 画像だけ": "b15ba62ebf839347d8725be62a82069751b7b954daeafaf26dcc0913a8795bcb",
   "slide5.xml.rels 画像だけ": "028cfe7a141a79bd2637af2a4f1979cc66b6afe8b659d2736b63e44bea1dc025",
-  "slide6.xml 画像の属性つき": "fb2d8a0ee5195886c759fef1dcff6f7203b85e97ece3fd8ea3b53be69b9bd410",
+  "slide6.xml 画像の属性つき": "1634dfc070648e223e72193b387e2a537f162373a069eb379794a819c92a7a6a",
   "slide6.xml.rels 画像の属性つき": "a5eda21c5440c6b07e8271f514aa6aca27c7873d20d1b2e76e94d714993262ef",
-  "slide7.xml 背面画像": "e077dd0d768f56767874c4806b743f7883a9db7809fe9c4a476ae31c1e4d3033",
+  "slide7.xml 背面画像": "b8612fc3348f5efb644f7e34f950bbdccb1b9ac948c1ed2b898b7152fce0bf95",
   "slide7.xml.rels 背面画像": "e5ba3e21ed36a134a76134929b4905e12c0875ec14eba357ba0bea80a3baec79",
-  "slide8.xml 本文と図": "e2fa9672d735be4908539f4daba623de8f8c3b00a979dc60b62684bb66795cc5",
+  "slide8.xml 本文と図": "59e9d0f07699a78dca7668a40bb51525981f72ffca611749f4ba5b8a755949fc",
   "slide8.xml.rels 本文と図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide9.xml 本文と表": "a1d563868c181a205173d0c360d3a5cd390d1672352a7877a886c1bbf6544f95",
+  "slide9.xml 本文と表": "60696a7f96f67cfecce5dbdc9a386a218d7a051357b2d1288926ce28517d233c",
   "slide9.xml.rels 本文と表": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
 }
 `;
@@ -360,114 +360,114 @@ s1 layout="Title.1Title.Single"
   shape #2[ctrTitle#0] "Title.Center" @1.57,2.1 7.8x1.5 "ビジュアル基準デッキ"
   shape #3[subTitle#1] "Subtitle.Center" @1.57,3.85 7.6x0.7 "#392 段 0 の固定用"
 s2 layout="Content.1Body.Single"
-  shape #2[body#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "図だけ"
+  shape #2[title#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "図だけ"
   figure #3 "g7003" @3.16,3.56 6.98x1.02
   shape #6 "Text 1" @3.16,3.56 2.91x1.02 16pt "受付"
   shape #9 "Text 3" @7.23,3.56 2.91x1.02 16pt "審査"
   (+3 untexted group parts)
 s3 layout="Content.1Body.Single"
-  shape #2[body#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "表だけ"
+  shape #2[title#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "表だけ"
   table #3 "Table" @1.2,1.66 10.9x2.3 16pt "項目 | 値 | 売上 | 100 | 利益 | 20"
 s4 layout="Content.1Body.Single"
-  shape #2[body#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "コードだけ"
+  shape #2[title#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "コードだけ"
   shape #3[body#1] "Body.Center" @1.2,1.66 10.9x4.8 "const answer = 42;⏎console.info(answer);"
 s5 layout="Media.1Caption+1Image"
-  shape #2[body#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "画像だけ"
+  shape #2[title#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "画像だけ"
   pic #3 "Image" @5.9,1.62 4.98x4.98
   shape #4 "ImageCaption" @4.65,6.6 7.49x0.3 11pt "ロゴ"
 s6 layout="Media.1Caption+1Image"
-  shape #2[body#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "画像の属性つき"
+  shape #2[title#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "画像の属性つき"
   shape #3[body#1] "Caption.Left" @1.2,1.8 3.07x4.62 "本文の箇条"
   pic #4 "Image" @1.5,2 4x3
   shape #5 "ImageCaption" @1.5,5 4x0.3 11pt "配置画像"
 s7 layout="Media.1Caption+1Image"
   pic #2 "Image" @5.9,1.62 4.98x4.98
-  shape #3[body#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "背面画像"
+  shape #3[title#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "背面画像"
   shape #4[body#1] "Caption.Left" @1.2,1.8 3.07x4.62 "前面の本文"
 s8 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "本文と図"
+  shape #2[title#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "本文と図"
   shape #3[body#1] "Body1.Left" @1.2,3.39 5.12x3.07 "左の説明⏎もう一行"
   figure #4 "g7003" @7.37,1.78 4.15x4.56
   shape #7 "Text 1" @7.37,1.78 4.15x1.45 22.8pt "X"
   shape #10 "Text 3" @7.37,4.89 4.15x1.45 22.8pt "Y"
   (+3 untexted group parts)
 s9 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "本文と表"
+  shape #2[title#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "本文と表"
   shape #3[body#1] "Body1.Left" @1.2,1.66 5.12x4.8 "表の説明"
   table #4 "Table" @6.79,1.66 5.31x1.53 16pt "列A | 列B | 1 | 2"
 s10 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "本文とコード"
+  shape #2[title#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "本文とコード"
   shape #3[body#1] "Body1.Left" @1.2,1.66 5.12x4.8 "コードの説明"
   shape #4[body#2] "Body2.Right" @6.79,1.66 5.31x4.8 "print("hi")"
 s11 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "表と図（現状は重なる）"
+  shape #2[title#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "表と図（現状は重なる）"
   figure #3 "g7003" @7.37,1.78 4.15x4.56
   shape #6 "Text 1" @7.37,1.78 4.15x1.45 22.8pt "P"
   shape #9 "Text 3" @7.37,4.89 4.15x1.45 22.8pt "Q"
   table #12 "Table" @1.2,1.66 5.12x1.53 16pt "指標 | 値 | A | 1"
   (+3 untexted group parts)
 s12 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "col 本文｜図"
+  shape #2[title#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "col 本文｜図"
   shape #3[body#1] "Body1.Left" @1.2,3.39 5.12x3.07 "左カラムの本文⏎二行目"
   figure #4 "g7003" @7.37,1.78 4.15x4.56
   shape #7 "Text 1" @7.37,1.78 4.15x1.45 22.8pt "M"
   shape #10 "Text 3" @7.37,4.89 4.15x1.45 22.8pt "N"
   (+3 untexted group parts)
 s13 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "col 表｜図"
+  shape #2[title#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "col 表｜図"
   figure #3 "g7001" @6.91,3.18 5.07x1.77
   shape #6 "Text 1" @6.91,3.18 5.07x1.77 27.89pt "S"
   table #7 "Table" @1.2,1.66 5.12x1.53 16pt "k | v | a | 1"
   (+1 untexted group parts)
 s14 layout="Media.1Caption+1Image"
-  shape #2[body#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "col 本文｜画像"
+  shape #2[title#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "col 本文｜画像"
   shape #3[body#1] "Caption.Left" @1.2,1.8 3.07x4.62 "画像の説明"
   pic #4 "Image" @5.9,1.62 4.98x4.98
   shape #5 "ImageCaption" @4.65,6.6 7.49x0.3 11pt "右の画像"
 s15 layout="Chart.2Chart.Equal"
-  shape #2[body#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "図が 2 つ（現状は先の図が落ちる）"
+  shape #2[title#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "図が 2 つ（現状は先の図が落ちる）"
   figure #3 "g7001" @1.32,3.2 4.7x1.64
   shape #6 "Text 1" @1.32,3.2 4.7x1.64 25.84pt "一つ目"
   figure #7 "g7001" @7.1,3.2 4.7x1.64
   shape #10 "Text 1" @7.1,3.2 4.7x1.64 25.84pt "二つ目"
   (+2 untexted group parts)
 s16 layout="Content.1Body.Single"
-  shape #2[body#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "Mermaid""
+  shape #2[title#15] "SlideTitle.Header" @1.2,0.06 9.32x0.87 "Mermaid""
 `;
 
 exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped template > マーケ_Campaign_TemplateOnly.pptx 1`] = `
 {
   "slide1.xml ビジュアル基準デッキ": "1241b16c98a0948928cab4c8dc6b93f2a0732b9fb7b005991dec43e34ebe3dde",
   "slide1.xml.rels ビジュアル基準デッキ": "b0ff42826d877c8160189529b299cae0cada618096465eb407e16cef501e21c9",
-  "slide10.xml 本文とコード": "79b5add7515b68eefd615355e4bf450822f1573ad44bc937c1bbd8a50e8f6cb7",
+  "slide10.xml 本文とコード": "7b7f8a0791e9fbf35384da85ae07b353e0041fbf2e98490971bd7b0e1b50aff0",
   "slide10.xml.rels 本文とコード": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide11.xml 表と図（現状は重なる）": "fc9e4f473f31845b45b706ae6aca3eef6777778417e60fa4b198ae37ca909763",
+  "slide11.xml 表と図（現状は重なる）": "7c5cec717483acc92f237232ae5cfe3757ff4924e427bc41005d97283b168b1c",
   "slide11.xml.rels 表と図（現状は重なる）": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide12.xml col 本文｜図": "bd0c7a549bac34ac7f3db53b2e263d08d9d68c11e2cd4aa277c1529862dc74ac",
+  "slide12.xml col 本文｜図": "2cfa23acfd7898a5f82b80683ba47b8ed26aa10a6c877fb8b5ec6ba11411264d",
   "slide12.xml.rels col 本文｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide13.xml col 表｜図": "5558b400ea45b311c2752fb8e643dc991d6b741cecbe2bff5e7412d296d229aa",
+  "slide13.xml col 表｜図": "fe2a209ab628fe07b7bf76a8b82dada380c7831cb20188d17f307eafbfd638fc",
   "slide13.xml.rels col 表｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide14.xml col 本文｜画像": "9ab791eb5a47941bb850b5a33923e90489846529fa1064b4c01c1680c885ee8d",
+  "slide14.xml col 本文｜画像": "d75e25a6e7323a4916db7e2222d200af32dcbf2d259456d03ecd940150eb8928",
   "slide14.xml.rels col 本文｜画像": "a785de23edefaa62a20c1bdfd822bad99fe1747e52685122fe6fe9ca5d241021",
-  "slide15.xml 図が 2 つ（現状は先の図が落ちる）": "10d718e6066151f3099cdae697409ffb6a5dce48b7f7f21433868f0c54c3dc38",
+  "slide15.xml 図が 2 つ（現状は先の図が落ちる）": "d6d5a7fa60c6463ce5a5c5d5391aa82e709a49ce78d293bdc5689fccc576ba63",
   "slide15.xml.rels 図が 2 つ（現状は先の図が落ちる）": "411e2b414285dcc8c30c7ebf0704acb11e828b223afa483662377f58964b4301",
-  "slide16.xml Mermaid": "4678986db20db4235c08c1287d491dc53817ab4193cf3628b1bac06d46cefdf2",
+  "slide16.xml Mermaid": "7e683e2551fed47a778aaeae6ececf909599337ad581caf450e9f916f0e58096",
   "slide16.xml.rels Mermaid": "0af72e5bb287f4900823317d1a3eaf7192dc15532ead71acae6b000a4fe44418",
-  "slide2.xml 図だけ": "c1f914224adad8cc5321a891d2397918f53e5b151b17a5c6564f2827ac781c2e",
+  "slide2.xml 図だけ": "1f3e499d1fc61c8c5ff1c66eb2d2edc4ce65f1138ffd7e48145f1514451d6dcb",
   "slide2.xml.rels 図だけ": "0af72e5bb287f4900823317d1a3eaf7192dc15532ead71acae6b000a4fe44418",
-  "slide3.xml 表だけ": "6837c4d91d86ee0c3edb28e3f660eaaff06f41c7e692066bab07765d70263752",
+  "slide3.xml 表だけ": "902887ebdbcdb416297b94c54126f99ca5cdf51761b7fbe527a27ebe5e77300e",
   "slide3.xml.rels 表だけ": "0af72e5bb287f4900823317d1a3eaf7192dc15532ead71acae6b000a4fe44418",
-  "slide4.xml コードだけ": "0f008875d39a49931be0c1869a2fe2f065d449a6c3f8239b5b869dc5e13943a7",
+  "slide4.xml コードだけ": "6355973c5dbdce8537827e45c94b9a085a4950bb52e49a22ee542c9381132c97",
   "slide4.xml.rels コードだけ": "0af72e5bb287f4900823317d1a3eaf7192dc15532ead71acae6b000a4fe44418",
-  "slide5.xml 画像だけ": "be4a3c2cdace7fb67756952518594902ab0b7e6c9e7ba61a44e882a0240de90f",
+  "slide5.xml 画像だけ": "4563f9fb220fd1aa2065d3a053b9d0e670850bd3e3c9ad22af986a6672a0d7a1",
   "slide5.xml.rels 画像だけ": "82bebee373098bda7cb81fa824cb12f2c025430e2e9c2c87f97829f70883cea2",
-  "slide6.xml 画像の属性つき": "86efc39fcc3706b254fe2c00045075b08ce79210bb49f84a20f4b0674d48e556",
+  "slide6.xml 画像の属性つき": "23bcf65d435eb703cdacf566510defae664ad2dee747c5e5e849be858570e68f",
   "slide6.xml.rels 画像の属性つき": "e5352493857052cc0debdd1ef7f5b09b1b61b2a52e70d05ed3558f930b913637",
-  "slide7.xml 背面画像": "051530ac5e0201adb1a749277df71d7cea26ecf8223235b4319b620046ef2842",
+  "slide7.xml 背面画像": "947551765ddb6472f199fc0bed8eee39d7194f91058bab7e2dc397d885001484",
   "slide7.xml.rels 背面画像": "96ecaa642876f711dedebd90319d301ae61d2f0e4683e501785317a4576b0f07",
-  "slide8.xml 本文と図": "b1b2500da42828c330195563b5c7c312f3a0a67599c762b59eb41a67888f755f",
+  "slide8.xml 本文と図": "27c05c1fc40f3546eef753cb2ac9640e3a97499eb225cad025ca8c0f82963ee5",
   "slide8.xml.rels 本文と図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide9.xml 本文と表": "fce3200abe6ee38355a5496b8eecaddddd8573247cacf8c02fb60e1d6ba75f56",
+  "slide9.xml 本文と表": "e8d1b17608329a3c997a6519f38987e1def534f5c486284c6919ff3bccd240f7",
   "slide9.xml.rels 本文と表": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
 }
 `;
@@ -478,114 +478,114 @@ s1 layout="Title.1Title.Single"
   shape #2[ctrTitle#0] "Title.Center" @1.2,2.1 8.6x1.5 "ビジュアル基準デッキ"
   shape #3[subTitle#1] "Subtitle.Center" @1.2,3.85 8.4x0.7 "#392 段 0 の固定用"
 s2 layout="Content.1Body.Single"
-  shape #2[body#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "図だけ"
+  shape #2[title#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "図だけ"
   figure #3 "g7003" @3.16,3.56 6.98x1.02
   shape #6 "Text 1" @3.16,3.56 2.91x1.02 16pt "受付"
   shape #9 "Text 3" @7.23,3.56 2.91x1.02 16pt "審査"
   (+3 untexted group parts)
 s3 layout="Content.1Body.Single"
-  shape #2[body#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "表だけ"
+  shape #2[title#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "表だけ"
   table #3 "Table" @0.8,1.66 11.7x2.3 16pt "項目 | 値 | 売上 | 100 | 利益 | 20"
 s4 layout="Content.1Body.Single"
-  shape #2[body#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "コードだけ"
+  shape #2[title#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "コードだけ"
   shape #3[body#1] "Body.Center" @0.8,1.66 11.7x4.8 "const answer = 42;⏎console.info(answer);"
 s5 layout="Media.1Body+1Image"
-  shape #2[body#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "画像だけ"
+  shape #2[title#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "画像だけ"
   pic #3 "Image" @7.09,1.8 4.62x4.62
   shape #4 "ImageCaption" @6.3,6.42 6.2x0.3 11pt "ロゴ"
 s6 layout="Media.1Body+1Image"
-  shape #2[body#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "画像の属性つき"
+  shape #2[title#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "画像の属性つき"
   shape #3[body#1] "Body.Left" @0.8,1.8 5x4.62 "本文の箇条"
   pic #4 "Image" @1.5,2 4x3
   shape #5 "ImageCaption" @1.5,5 4x0.3 11pt "配置画像"
 s7 layout="Media.1Body+1Image"
   pic #2 "Image" @7.09,1.8 4.62x4.62
-  shape #3[body#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "背面画像"
+  shape #3[title#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "背面画像"
   shape #4[body#1] "Body.Left" @0.8,1.8 5x4.62 "前面の本文"
 s8 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "本文と図"
+  shape #2[title#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "本文と図"
   shape #3[body#1] "Body1.Left" @0.8,3.39 5.5x3.07 "左の説明⏎もう一行"
   figure #4 "g7003" @7.58,1.78 4.15x4.56
   shape #7 "Text 1" @7.58,1.78 4.15x1.45 22.8pt "X"
   shape #10 "Text 3" @7.58,4.89 4.15x1.45 22.8pt "Y"
   (+3 untexted group parts)
 s9 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "本文と表"
+  shape #2[title#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "本文と表"
   shape #3[body#1] "Body1.Left" @0.8,1.66 5.5x4.8 "表の説明"
   table #4 "Table" @6.8,1.66 5.7x1.53 16pt "列A | 列B | 1 | 2"
 s10 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "本文とコード"
+  shape #2[title#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "本文とコード"
   shape #3[body#1] "Body1.Left" @0.8,1.66 5.5x4.8 "コードの説明"
   shape #4[body#2] "Body2.Right" @6.8,1.66 5.7x4.8 "print("hi")"
 s11 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "表と図（現状は重なる）"
+  shape #2[title#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "表と図（現状は重なる）"
   figure #3 "g7003" @7.58,1.78 4.15x4.56
   shape #6 "Text 1" @7.58,1.78 4.15x1.45 22.8pt "P"
   shape #9 "Text 3" @7.58,4.89 4.15x1.45 22.8pt "Q"
   table #12 "Table" @0.8,1.66 5.5x1.53 16pt "指標 | 値 | A | 1"
   (+3 untexted group parts)
 s12 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "col 本文｜図"
+  shape #2[title#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "col 本文｜図"
   shape #3[body#1] "Body1.Left" @0.8,3.39 5.5x3.07 "左カラムの本文⏎二行目"
   figure #4 "g7003" @7.58,1.78 4.15x4.56
   shape #7 "Text 1" @7.58,1.78 4.15x1.45 22.8pt "M"
   shape #10 "Text 3" @7.58,4.89 4.15x1.45 22.8pt "N"
   (+3 untexted group parts)
 s13 layout="Column.2Body.Equal"
-  shape #2[body#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "col 表｜図"
+  shape #2[title#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "col 表｜図"
   figure #3 "g7001" @6.92,3.11 5.46x1.91
   shape #6 "Text 1" @6.92,3.11 5.46x1.91 30.03pt "S"
   table #7 "Table" @0.8,1.66 5.5x1.53 16pt "k | v | a | 1"
   (+1 untexted group parts)
 s14 layout="Media.1Body+1Image"
-  shape #2[body#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "col 本文｜画像"
+  shape #2[title#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "col 本文｜画像"
   shape #3[body#1] "Body.Left" @0.8,1.8 5x4.62 "画像の説明"
   pic #4 "Image" @7.09,1.8 4.62x4.62
   shape #5 "ImageCaption" @6.3,6.42 6.2x0.3 11pt "右の画像"
 s15 layout="Chart.2Chart.Equal"
-  shape #2[body#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "図が 2 つ（現状は先の図が落ちる）"
+  shape #2[title#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "図が 2 つ（現状は先の図が落ちる）"
   figure #3 "g7001" @0.92,3.13 5.06x1.77
   shape #6 "Text 1" @0.92,3.13 5.06x1.77 27.83pt "一つ目"
   figure #7 "g7001" @7.12,3.13 5.06x1.77
   shape #10 "Text 1" @7.12,3.13 5.06x1.77 27.83pt "二つ目"
   (+2 untexted group parts)
 s16 layout="Content.1Body.Single"
-  shape #2[body#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "Mermaid""
+  shape #2[title#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "Mermaid""
 `;
 
 exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped template > 技術報告_スタンダード水色_TemplateOnly.pptx 1`] = `
 {
   "slide1.xml ビジュアル基準デッキ": "c0c73a07c26e846fbabda62fc43b0af0e6fb52b4694bb022b0bcc0451a38f311",
   "slide1.xml.rels ビジュアル基準デッキ": "b0ff42826d877c8160189529b299cae0cada618096465eb407e16cef501e21c9",
-  "slide10.xml 本文とコード": "11d003ea9df348a5ad44fc619939b9d568e635603db10361576e28352418740f",
+  "slide10.xml 本文とコード": "086b1209087917e91b025041530cdd1304663ca40317c6d1f3a891d7b35b8409",
   "slide10.xml.rels 本文とコード": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide11.xml 表と図（現状は重なる）": "dbe3dc5ef5f9aa83fa7ff3fa1bb8d0910e40392dc34d15f91c9ffbdcd11df7bb",
+  "slide11.xml 表と図（現状は重なる）": "995b5ff93655d624d6920bf9a9663b055d1e238c55c3417b828d53384af7ab2c",
   "slide11.xml.rels 表と図（現状は重なる）": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide12.xml col 本文｜図": "0584e2212be3d74233cf07efff536b092a7d2b2f6fa3c6efb340269fe6502f7a",
+  "slide12.xml col 本文｜図": "b9320890be8b80a04d80b27f466c15e208d8beee525c1a6a8fdd86a583c18fcc",
   "slide12.xml.rels col 本文｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide13.xml col 表｜図": "13be64e5c1de699bbe69d92829999f198247512db828a18d98e2198dfecb0b61",
+  "slide13.xml col 表｜図": "e2cd6d1d5276041c8f2ea96633eef3d00659625c1854e5f9bfce9fe18fc04613",
   "slide13.xml.rels col 表｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide14.xml col 本文｜画像": "507eb9aebb17f86193f760a8da0ec781256a815263702cb7127d5dd61e9487e7",
+  "slide14.xml col 本文｜画像": "69e6b0031a2da935a0462a6bae4e084dee4bfd33d6fb46d1831c51acc64762cd",
   "slide14.xml.rels col 本文｜画像": "bfd16871e686f0a52fd301e2685df3e8a9b376439cd8b5dd97739b1f6cdbaa01",
-  "slide15.xml 図が 2 つ（現状は先の図が落ちる）": "4bfea3493b9a3d55071d4c801c06ad20dc979a87f0f66cc9f9cc306e2f0284df",
+  "slide15.xml 図が 2 つ（現状は先の図が落ちる）": "b0019f34beebb068d3d7965ee6ace12fb32e8f766e6a1c391c9c696e882fc8b5",
   "slide15.xml.rels 図が 2 つ（現状は先の図が落ちる）": "699d45d3e7b2c5669604aa925e68e6fcb822c313861200edf95ea43de3780052",
-  "slide16.xml Mermaid": "9972b06e99980d5f2bcf2a84d1b155b8ed5b78ba282fc2633c94e7a255ea2054",
+  "slide16.xml Mermaid": "ae46efeda478698df6f93342174a7f83d42631fbcdf1e3ba1b7997406c016350",
   "slide16.xml.rels Mermaid": "0c8caeaab7345420f9d119c7f8561db9ff0ad27fb7a02dba73e164c5e96c09c7",
-  "slide2.xml 図だけ": "a8e4a871164e62e6357b9c78a2f4b5cbf8ac8abefdcb66296743c540511554b1",
+  "slide2.xml 図だけ": "07e56c94a221e833b1e80a027515515ae76e1bc89c1ac073a110f87f9d7b223d",
   "slide2.xml.rels 図だけ": "0c8caeaab7345420f9d119c7f8561db9ff0ad27fb7a02dba73e164c5e96c09c7",
-  "slide3.xml 表だけ": "2edd9e24340f2cb4eee620d896fd999e8fcb629b26b994cd78c0fceec44f30f9",
+  "slide3.xml 表だけ": "03d05c2062e2d59b16e98211a0e74d8a76b62fa6470a280b5b5f26f05b22d21c",
   "slide3.xml.rels 表だけ": "0c8caeaab7345420f9d119c7f8561db9ff0ad27fb7a02dba73e164c5e96c09c7",
-  "slide4.xml コードだけ": "69ab4c92a4e7cc0df9638afa66d9d9e6da0de9ecffe7fc3ee547b9e8faa383f4",
+  "slide4.xml コードだけ": "b6c599cfe0b207cc7e71948809d9fbc83e004a675765e03cd32c2734b8038a77",
   "slide4.xml.rels コードだけ": "0c8caeaab7345420f9d119c7f8561db9ff0ad27fb7a02dba73e164c5e96c09c7",
-  "slide5.xml 画像だけ": "953404c03fdbd5a0ce3e8636837ff9eef6bec95a09fc052c6f0fedab306799b4",
+  "slide5.xml 画像だけ": "c5c76a5a69848ecd5f4851c5fadb0534ff11050bcba0314d707c0dfdba46f127",
   "slide5.xml.rels 画像だけ": "50faf1b814e9bdd57328b293aea15ac757392124412fd5f3ff2e505f9d77cae0",
-  "slide6.xml 画像の属性つき": "b663033cc2d952a25c1014967b67f092a1f6d5f55dade8244883915cf0c2c043",
+  "slide6.xml 画像の属性つき": "afb42045f48e04dd98c691b7459e5553e99c61bb9bea78a7d13768073ef9ca1c",
   "slide6.xml.rels 画像の属性つき": "9d57fcd5a51da951bd2c8d2e9560e69754406956eaecb0945010c29250df226f",
-  "slide7.xml 背面画像": "31171681b29ac864563f5c04472f51a49d291b75563546a26ba024931c17b57d",
+  "slide7.xml 背面画像": "15b26499c12567161d2353336abc1038d4eac13a1e420729c962e6060d63c86d",
   "slide7.xml.rels 背面画像": "ac95711569269a549f0b7e46d547836ac413029e537f396f1d9db6948dbca916",
-  "slide8.xml 本文と図": "4de600fcf629b816e1f839c4945097939067fa88bb0e16b3cc1078eae6d4270b",
+  "slide8.xml 本文と図": "28f5ab2dd961273ec7e4189b9302da6024a56dbaf7f77995967da4a4464a1690",
   "slide8.xml.rels 本文と図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide9.xml 本文と表": "c0f126ce302b1087cbafa291540685d8850df941d1b5da2cf04a594a73f2928e",
+  "slide9.xml 本文と表": "d53433393115b3674426c107531ce8ef7fea28ff76ab4b441222dade403d7736",
   "slide9.xml.rels 本文と表": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
 }
 `;
@@ -596,114 +596,114 @@ s1 layout="Title.1Title.Single"
   shape #2[ctrTitle#0] "Title.Center" @1.01,2.1 10.86x1.5 "ビジュアル基準デッキ"
   shape #3[subTitle#1] "Subtitle.Center" @1.01,3.85 9.31x0.7 "#392 段 0 の固定用"
 s2 layout="Content.1Body.Single"
-  shape #2[body#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "図だけ"
+  shape #2[title#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "図だけ"
   figure #3 "g7003" @4.27,3.65 4.8x0.7
   shape #6 "Text 1" @4.27,3.65 2x0.7 11pt "受付"
   shape #9 "Text 3" @7.07,3.65 2x0.7 11pt "審査"
   (+3 untexted group parts)
 s3 layout="Content.1Body.Single"
-  shape #2[body#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "表だけ"
+  shape #2[title#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "表だけ"
   table #3 "Table" @0.6,1.66 12.1x1.8 12pt "項目 | 値 | 売上 | 100 | 利益 | 20"
 s4 layout="Content.1Body.Single"
-  shape #2[body#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "コードだけ"
+  shape #2[title#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "コードだけ"
   shape #3[body#1] "Body.Center" @0.6,1.66 12.1x4.8 "const answer = 42;⏎console.info(answer);"
 s5 layout="Media.1Body+1Image"
-  shape #2[body#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "画像だけ"
+  shape #2[title#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "画像だけ"
   pic #3 "Image" @7.18,1.8 4.62x4.62
   shape #4 "ImageCaption" @6.29,6.42 6.41x0.3 11pt "ロゴ"
 s6 layout="Media.1Body+1Image"
-  shape #2[body#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "画像の属性つき"
+  shape #2[title#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "画像の属性つき"
   shape #3[body#1] "Body.Left" @0.6,1.8 5.17x4.62 "本文の箇条"
   pic #4 "Image" @1.5,2 4x3
   shape #5 "ImageCaption" @1.5,5 4x0.3 11pt "配置画像"
 s7 layout="Media.1Body+1Image"
   pic #2 "Image" @7.18,1.8 4.62x4.62
-  shape #3[body#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "背面画像"
+  shape #3[title#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "背面画像"
   shape #4[body#1] "Body.Left" @0.6,1.8 5.17x4.62 "前面の本文"
 s8 layout="Column.2Body.MainSub"
-  shape #2[body#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "本文と図"
+  shape #2[title#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "本文と図"
   shape #3[body#1] "Body1.Left" @0.6,1.66 7.65x4.8 "左の説明⏎もう一行"
   figure #4 "g7003" @8.99,1.99 3.69x4.06
   shape #7 "Text 1" @8.99,1.99 3.69x1.29 20.29pt "X"
   shape #10 "Text 3" @8.99,4.76 3.69x1.29 20.29pt "Y"
   (+3 untexted group parts)
 s9 layout="Column.2Body.MainSub"
-  shape #2[body#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "本文と表"
+  shape #2[title#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "本文と表"
   shape #3[body#1] "Body1.Left" @0.6,1.66 7.65x4.8 "表の説明"
   table #4 "Table" @8.87,1.75 3.93x1.2 12pt "列A | 列B | 1 | 2"
 s10 layout="Column.2Body.MainSub"
-  shape #2[body#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "本文とコード"
+  shape #2[title#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "本文とコード"
   shape #3[body#1] "Body1.Left" @0.6,1.66 7.65x4.8 "コードの説明"
   shape #4[body#2] "Body2.Right" @8.87,1.75 3.93x4.53 "print("hi")"
 s11 layout="Column.2Body.MainSub"
-  shape #2[body#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "表と図（現状は重なる）"
+  shape #2[title#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "表と図（現状は重なる）"
   figure #3 "g7003" @8.99,1.99 3.69x4.06
   shape #6 "Text 1" @8.99,1.99 3.69x1.29 20.29pt "P"
   shape #9 "Text 3" @8.99,4.76 3.69x1.29 20.29pt "Q"
   table #12 "Table" @0.6,1.66 7.65x1.2 12pt "指標 | 値 | A | 1"
   (+3 untexted group parts)
 s12 layout="Column.2Body.MainSub"
-  shape #2[body#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "col 本文｜図"
+  shape #2[title#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "col 本文｜図"
   shape #3[body#1] "Body1.Left" @0.6,1.66 7.65x4.8 "左カラムの本文⏎二行目"
   figure #4 "g7003" @8.99,1.99 3.69x4.06
   shape #7 "Text 1" @8.99,1.99 3.69x1.29 20.29pt "M"
   shape #10 "Text 3" @8.99,4.76 3.69x1.29 20.29pt "N"
   (+3 untexted group parts)
 s13 layout="Column.2Body.MainSub"
-  shape #2[body#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "col 表｜図"
+  shape #2[title#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "col 表｜図"
   figure #3 "g7001" @8.99,3.37 3.69x1.29
   shape #6 "Text 1" @8.99,3.37 3.69x1.29 20.29pt "S"
   table #7 "Table" @0.6,1.66 7.65x1.2 12pt "k | v | a | 1"
   (+1 untexted group parts)
 s14 layout="Media.1Body+1Image"
-  shape #2[body#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "col 本文｜画像"
+  shape #2[title#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "col 本文｜画像"
   shape #3[body#1] "Body.Left" @0.6,1.8 5.17x4.62 "画像の説明"
   pic #4 "Image" @7.18,1.8 4.62x4.62
   shape #5 "ImageCaption" @6.29,6.42 6.41x0.3 11pt "右の画像"
 s15 layout="Chart.2Chart.Equal"
-  shape #2[body#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "図が 2 つ（現状は先の図が落ちる）"
+  shape #2[title#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "図が 2 つ（現状は先の図が落ちる）"
   figure #3 "g7001" @0.72,3.1 5.24x1.83
   shape #6 "Text 1" @0.72,3.1 5.24x1.83 28.82pt "一つ目"
   figure #7 "g7001" @7.13,3.1 5.24x1.83
   shape #10 "Text 1" @7.13,3.1 5.24x1.83 28.82pt "二つ目"
   (+2 untexted group parts)
 s16 layout="Content.1Body.Single"
-  shape #2[body#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "Mermaid""
+  shape #2[title#15] "SlideTitle.Header" @0.6,0.06 10.34x0.87 "Mermaid""
 `;
 
 exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped template > 配布資料_公文書高密度_TemplateOnly.pptx 1`] = `
 {
   "slide1.xml ビジュアル基準デッキ": "4fd0928816de779d4e4eaff24086cfb65fec7f7c25cdd681e421acbc9485b4d8",
   "slide1.xml.rels ビジュアル基準デッキ": "b0ff42826d877c8160189529b299cae0cada618096465eb407e16cef501e21c9",
-  "slide10.xml 本文とコード": "365971e66042286103cb1c938b2bfb90dfb4a596029deceaf17cbb60cc784c01",
+  "slide10.xml 本文とコード": "d01885c02b9a9ae6bccad0c28f94391f4bc924bbfb36b66eb185142c3a7a50bb",
   "slide10.xml.rels 本文とコード": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide11.xml 表と図（現状は重なる）": "a538938cea4b18dffd7aa08b2d15439821460b8f0350eed073b5aebf01369311",
+  "slide11.xml 表と図（現状は重なる）": "4cff0ae880cfc3581ece43572ed22ab35f53726f6e92f019f4de0f62be17b524",
   "slide11.xml.rels 表と図（現状は重なる）": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide12.xml col 本文｜図": "b45cbf690f81c283f88edde7e75125d00077797b471c33f6c3f90f8ab54670bd",
+  "slide12.xml col 本文｜図": "a3ff0b5edb5a810b0dd7dbe891bb6adef4a846ea0227e27c4740b5fff04d8b61",
   "slide12.xml.rels col 本文｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide13.xml col 表｜図": "876231ee13fc23153ea518b34b84d12cdf5987a61123a5e607a43e2508b69101",
+  "slide13.xml col 表｜図": "26fa601c1fcece656539c3ed555507f4ed306c8a43d3462fadcb79c6bb79bbdd",
   "slide13.xml.rels col 表｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide14.xml col 本文｜画像": "6889be76c797e334b70343aa4ab5e4b504663e8c9cac8c2cd50a37165edfeed8",
+  "slide14.xml col 本文｜画像": "0d21e4a1fda726bad3266b35e3e4136ad2fdb19715d78fb8aceaa7eae5601843",
   "slide14.xml.rels col 本文｜画像": "402ba6c1856b6533d882d318256646bdca5857bc64b6bbdb0e0d00b3d75b49d6",
-  "slide15.xml 図が 2 つ（現状は先の図が落ちる）": "a72aef24cace35791e590f442828bdc7d87e7b10821d4877288a482ece2b7842",
+  "slide15.xml 図が 2 つ（現状は先の図が落ちる）": "b2f105e4677d31b9032826b710e3452f20e06294b4eca75b6d1d9bc64d5827cd",
   "slide15.xml.rels 図が 2 つ（現状は先の図が落ちる）": "e7760e018f752f7c557328ce2191332e7edcfd60bccad66a8d7f00f97641a250",
-  "slide16.xml Mermaid": "2534b888a4dd867325f3169dc1741a3d5245c0bb3d079f88bba86b1923551567",
+  "slide16.xml Mermaid": "ef9ae21c8137fb9a48e2571c8a39a32f3ab31bd85bbb58fc7d68dbdaac91eb91",
   "slide16.xml.rels Mermaid": "f7c86b6c418e8afef3b955a960ff2ab5a00e7fcea1525fe231f8b5550dc913a5",
-  "slide2.xml 図だけ": "0204bef110bce353e5fd1611089e141ec29218d6831766bf4a8a2359868841d0",
+  "slide2.xml 図だけ": "ffe00873f9e3384c4ab6e97268c27319b8d07b8db59e2c88b9ab87a681712a42",
   "slide2.xml.rels 図だけ": "f7c86b6c418e8afef3b955a960ff2ab5a00e7fcea1525fe231f8b5550dc913a5",
-  "slide3.xml 表だけ": "747d269644e75bde245e6d724bdbd4e9e5ef15ac67e9cc20840f14ed83544c78",
+  "slide3.xml 表だけ": "9f62499b9181976cda4449e5753dd362cd36f665300d78db96c25b098e99ad4a",
   "slide3.xml.rels 表だけ": "f7c86b6c418e8afef3b955a960ff2ab5a00e7fcea1525fe231f8b5550dc913a5",
-  "slide4.xml コードだけ": "9d4fde1b1c86aa3f2df793cae026469de55dc24a422a5c8f417a25c48c41939e",
+  "slide4.xml コードだけ": "97eb16066bb87a8317258c94a856c62ea8d6dfbcb81a0d2cfa6716530a758186",
   "slide4.xml.rels コードだけ": "f7c86b6c418e8afef3b955a960ff2ab5a00e7fcea1525fe231f8b5550dc913a5",
-  "slide5.xml 画像だけ": "3ddcbd5c7de740cb96ca3d5e9815123b678b3b9723317af6682572f4df97984e",
+  "slide5.xml 画像だけ": "6f4a357a085313972adc5691aa6132ad19bf64efaa097feaec9e38cd472aa359",
   "slide5.xml.rels 画像だけ": "ea69aa36928219b46d24fc39f457f7952b2995ae669f9a1556f44242a425b1f8",
-  "slide6.xml 画像の属性つき": "fae6096c4ac8aa5d1ec96ee5a2d0da48bd92ef64d49a2af11d1361099c97af80",
+  "slide6.xml 画像の属性つき": "f625727e46514179f2d2ecedbfdae6d87067c15bba9ba45c4238a48397a23a74",
   "slide6.xml.rels 画像の属性つき": "5c3ea4587f8f012389f69a9d69bbaf26e967f467fa83308f84e84924de81a2c3",
-  "slide7.xml 背面画像": "154089fe36b03bf729969f9316b920d144198851f380590c5672787d9cc05769",
+  "slide7.xml 背面画像": "da0b4221837e48207f080d71b91e57411b92c7f3f2f1f8fcda5029123660926e",
   "slide7.xml.rels 背面画像": "b0cdd897859a4acf2fe243f22e8300d1cdb85c3febcbffd869c0f701dcd976a7",
-  "slide8.xml 本文と図": "f3c67f2894aeececfe14067344ea7a248e1f3f625c99832367852ed5cd7bbb57",
+  "slide8.xml 本文と図": "09ad1a0f07bd60fce01bfa3f81388b74d7fb9f00eb86e7574ff7acf1ad72ea00",
   "slide8.xml.rels 本文と図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide9.xml 本文と表": "3c6ba4ac32414d85093f22820042943626eac7842b267131bf220b5f4b3d8bd4",
+  "slide9.xml 本文と表": "1c8fffc4c08bcd1573efb9c5d172a4794613bf66b6d1a71c3524261c20b58673",
   "slide9.xml.rels 本文と表": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
 }
 `;

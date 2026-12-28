@@ -54,7 +54,7 @@ const COL_MD = KPI_MD.replaceAll("<!-- kpi -->", "<!-- col -->");
 // closing slide — a ctrTitle closing would legitimately drop a body, which is a different case).
 const HEALTHY_MD = "# 表紙\n\n## サブ\n\n---\n\n# 中身\n\n- 速度: 0.8秒\n- 重量: 1.2kg";
 
-const isUnbound = (m: string) => m.includes("未束縛");
+const isUnbound = (i: { id?: string }) => i.id === "unbound-content";
 
 async function defaultTemplateBytes(): Promise<Uint8Array> {
   const spec = parseTemplateSpecResponse("{}");
@@ -67,27 +67,27 @@ describe("diagnoseDeck binding-surface — #135 five columns drop", () => {
     const s = S.createSession(null);
     await S.newProject(s, await defaultTemplateBytes(), COL_MD);
     const { issues } = S.getDiagnostics(s);
-    expect(issues.some((x) => x.level === "warn" && isUnbound(x.message))).toBe(true);
+    expect(issues.some((x) => x.level === "warn" && isUnbound(x))).toBe(true);
   });
 
   it("new_project's OWN returned diagnostics surface it too (the new_project → edit loop has no blind spot)", async () => {
     const s = S.createSession(null);
     const r = await S.newProject(s, await defaultTemplateBytes(), COL_MD);
-    expect(r.diagnostics.some((x) => x.level === "warn" && isUnbound(x.message))).toBe(true);
+    expect(r.diagnostics.some((x) => x.level === "warn" && isUnbound(x))).toBe(true);
   });
 
   it("diagnoseDeck(deck, catalog, layouts) surfaces it; without layouts it stays silent", async () => {
     const tpl = await loadTemplate(await defaultTemplateBytes());
     const catalog = buildCatalog(tpl);
     const deck = distillDeck(parseMd(COL_MD), catalog);
-    expect(diagnoseDeck(deck, catalog).some((x) => isUnbound(x.message))).toBe(false); // 2-arg = byte-identical
-    expect(diagnoseDeck(deck, catalog, tpl.layouts).some((x) => isUnbound(x.message))).toBe(true);
+    expect(diagnoseDeck(deck, catalog).some((x) => isUnbound(x))).toBe(false); // 2-arg = byte-identical
+    expect(diagnoseDeck(deck, catalog, tpl.layouts).some((x) => isUnbound(x))).toBe(true);
   });
 
   it("#1109: five KPI are drawn as shapes, so nothing is unbound", async () => {
     const s = S.createSession(null);
     const r = await S.newProject(s, await defaultTemplateBytes(), KPI_MD);
-    expect(r.diagnostics.filter((x) => isUnbound(x.message))).toEqual([]);
+    expect(r.diagnostics.filter((x) => isUnbound(x))).toEqual([]);
   });
 });
 
@@ -97,7 +97,7 @@ describe("diagnoseDeck binding-surface — #128 adversarial cover subtitle drop"
     const catalog = buildCatalog(tpl);
     const deck = distillDeck(parseMd("# タイトル\n\n## サブタイトル"), catalog);
     const issues = diagnoseDeck(deck, catalog, tpl.layouts);
-    expect(issues.some((x) => x.slideIndex === 0 && x.level === "warn" && isUnbound(x.message))).toBe(true);
+    expect(issues.some((x) => x.slideIndex === 0 && x.level === "warn" && isUnbound(x))).toBe(true);
   });
 });
 
@@ -115,7 +115,7 @@ describe("diagnoseDeck binding-surface — healthy decks gain NO new diagnostics
       const plain = diagnoseDeck(deck, catalog);
       const withLayouts = diagnoseDeck(deck, catalog, tpl.layouts);
       expect(withLayouts.length).toBe(plain.length);
-      expect(withLayouts.some((x) => isUnbound(x.message))).toBe(false);
+      expect(withLayouts.some((x) => isUnbound(x))).toBe(false);
     });
   }
 });
