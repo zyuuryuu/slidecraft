@@ -78,3 +78,14 @@ it("a name that is too long for one line breaks after its date", () => {
   expect(lay.periods[1].lines).toEqual(["2015年", "宅配を開始"]);
   expect(computeTimelineLayout(timeline(["2023 企画", "2024 開発"]), 0.8).periods[0].lines).toEqual(["2023 企画"]);
 });
+
+it("a short text on a card breaks where a reader pauses, at 12pt or more on the slide", () => {
+  const s = timeline(COMPANY, (i) => (i ? {} : { attributes: ["商店街の1店から"] }));
+  for (const w of [9, 11]) {
+    const region = { w, h: 4 };
+    const lay = computeTimelineLayout(s, 0.8, region);
+    expect(lay.periods[0].events[0].lines ?? ["商店街の", "1店から"]).toEqual(["商店街の", "1店から"]);
+    const scale = Math.min((w - 0.24) / (lay.bbox.maxX - lay.bbox.minX), (4 - 0.24) / (lay.bbox.maxY - lay.bbox.minY));
+    expect(11 * scale).toBeGreaterThanOrEqual(12);
+  }
+});

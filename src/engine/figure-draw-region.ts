@@ -126,7 +126,7 @@ function cappedAsDrawn(spec: DiagramSpec, frame: Box, textPt: number | undefined
   const c = cappedAsLaidOut(spec, frame, maxPt, maxScale);
   if (!c) return undefined;
   const over = beyond(paintedExtent(spec, { omitTitle: true, useHeaderBar: false, region: { ...c.region, textPt } }), frame);
-  if (over <= REACH) return c;
+  if (over <= FIT_PAD / 2) return c;
   const inner = { x: frame.x + over, y: frame.y + over, w: frame.w - 2 * over, h: frame.h - 2 * over };
   return cappedAsLaidOut(spec, inner, maxPt, maxScale) ?? c;
 }

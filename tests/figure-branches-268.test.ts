@@ -11,7 +11,8 @@ import JSZip from "jszip";
 import { loadDiagramYaml } from "../src/engine/diagram-yaml";
 import { mermaidToDiagramSpec } from "../src/engine/mermaid-to-diagram";
 import { DiagramSpecSchema, type DiagramSpec } from "../src/engine/schema";
-import { diagramNodeBoxes, paintDiagram, type Box, type DrawTarget, type TextOpts, type TextRun } from "../src/engine/diagram-painter";
+import { diagramNodeBoxes, paintDiagram, type Box, type DrawTarget, type FigureBox, type TextOpts, type TextRun } from "../src/engine/diagram-painter";
+import { arrangedIn } from "../src/engine/figure-draw-region";
 import { ownRuns } from "../src/engine/edge-label-fans";
 import { breakLabel } from "../src/engine/figure-label-break";
 import { renderToBuffer } from "../src/engine/pptx-writer";
@@ -19,7 +20,7 @@ import { renderToBuffer } from "../src/engine/pptx-writer";
 type Pt = { x: number; y: number };
 type Text = { runs: TextRun[]; box: Box; opts: TextOpts };
 
-function draw(spec: DiagramSpec, region: Box): { texts: Text[]; lines: [Pt, Pt][]; boxes: Map<string, Box> } {
+function draw(spec: DiagramSpec, region: FigureBox): { texts: Text[]; lines: [Pt, Pt][]; boxes: Map<string, Box> } {
   const texts: Text[] = [];
   const lines: [Pt, Pt][] = [];
   const t: DrawTarget = {
@@ -112,6 +113,27 @@ describe("the labels of branches", () => {
   });
 });
 
+describe("room for the labels beside text", () => {
+  const FLOW = "flowchart TD\nA[申請] --> B{金額は10万円以上か}\nB -->|はい| C[部長の承認]\nB -->|いいえ| D[課長の承認]\nC --> E[経理]\nD --> E";
+  for (const column of [HALF, { x: 7.6, y: 1.25, w: 5.1, h: 5.1 }]) {
+    it(`each stands below the branching line, right beside its arrow (${column.w}in wide)`, () => {
+      const s = mermaid(FLOW);
+      const region = arrangedIn(s, column);
+      const { texts, lines, boxes } = draw(s, region);
+      for (const [label, id] of [["はい", "C"], ["いいえ", "D"]]) {
+        const [t] = said(texts, label);
+        const target = boxes.get(id)!;
+        const arrow = lines.find(([p, q]) => Math.abs(p.x - q.x) < 1e-6 && Math.abs(q.y - target.y) < 0.01 && Math.abs(q.x - mid(target).x) < 0.01)!;
+        expect(t.box.y).toBeGreaterThanOrEqual(arrow[0].y - 1e-6);
+        expect(t.box.x - arrow[0].x).toBeGreaterThan(0);
+        expect(t.box.x - arrow[0].x).toBeLessThan(0.15);
+        expect(arrow[1].y - arrow[0].y).toBeGreaterThan(0.2);
+        expect(t.box.x + t.box.w).toBeLessThanOrEqual(column.x + column.w + 0.1);
+      }
+    });
+  }
+});
+
 describe("text in boxes and frames", () => {
   it("a note stands below the name at 12pt or more, a number above it and larger", () => {
     const { texts } = draw(yaml(`type: flowchart
@@ -149,6 +171,10 @@ describe("the name of a line back, and where names break", () => {
     expect(breakLabel("内容を照合する", 2, (l) => l.length <= 5)).toEqual(["内容を", "照合する"]);
     expect(breakLabel("届いてから14日以内か", 2, (l) => l.length <= 7)).toEqual(["届いてから", "14日以内か"]);
     expect(breakLabel("ロードバランサ", 2, () => true)).toBeUndefined();
+    // a number, its 万 / 億 and its unit are one word
+    expect(breakLabel("金額は10万円以上か", 2, (l) => l.length <= 7)).toEqual(["金額は", "10万円以上か"]);
+    expect(breakLabel("商店街の1店から", 2, (l) => l.length <= 6)).toEqual(["商店街の", "1店から"]);
+    expect(breakLabel("3時間以内に2か月分を送る", 2, (l) => l.length <= 8)).toEqual(["3時間以内に", "2か月分を送る"]);
     expect(breakLabel("申請書類の確認と記録と保管", 3, (l) => l.length <= 6)).toEqual(["申請書類の", "確認と", "記録と保管"]);
     const s = yaml("type: flowchart\nnodes: [{id: a, label: 請求書を受け取って内容を照合する}, {id: b, label: 次}]\nedges: [{from: a, to: b}]\nlayout: {node_width: 1.6}");
     const xml = await (await JSZip.loadAsync(await renderToBuffer(s))).file("ppt/slides/slide1.xml")!.async("string");
