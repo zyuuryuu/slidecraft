@@ -281,7 +281,7 @@ Points to remember:
 - The **alt text in `![alt]` is drawn as a one-line caption directly under the image** (a description or source note), and becomes the picture's alt text in the PPTX. To omit the caption, leave the alt empty: `![](...)`. A backmost (`behind=1`) image gets alt text only, no caption.
 
 ::: details Background images work on column-split slides too
-Even on a slide split with `<!-- col -->` and the like, a standalone image line (especially a `behind=1` background) is not taken into each column's body but is treated as the background of the whole slide.
+Even on a slide split with `<!-- col -->` and the like, a `behind=1` image is the background of the whole slide. An image without `behind=1` goes in the region it is written in (a slide can use a background image or images in regions, not both).
 :::
 
 ### Red circles and boxes on images, tables and diagrams `<!-- mark: ... -->`
@@ -467,7 +467,7 @@ To show "where we are" in a process band, write that step's separator as `<!-- s
 
 ### Placing a figure in a region
 
-Each region can hold a **figure** instead of body text. Writing a ` ```diagram ` or ` ```mermaid ` fence inside a region turns that region into a figure, which sits side by side with the other columns.
+A region can also hold a **figure, table or image**. Write a ` ```diagram ` or ` ```mermaid ` fence, a table or an image line inside the region, and it is placed there, side by side with the other regions. A heading and text can go with it: the text is placed above, the figure below. `<!-- before -->` / `<!-- after -->` and `<!-- card -->` work the same way. Keep to one figure or table per region.
 
 ````markdown
 # 構成と指標

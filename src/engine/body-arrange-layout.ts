@@ -14,29 +14,20 @@
  * byte-identical output. The split itself is body-arrange.arrangeBody; text height uses title-fit's
  * measureLines (the one wrap estimate, R8). Pure (R2).
  */
-import type { SlideIR, FigureBlock } from "./slide-schema";
+import type { SlideIR } from "./slide-schema";
 import type { LayoutInfo, PlaceholderInfo, TemplateData } from "./template-loader";
 import { slideArrange, type ArrangeMarker } from "./figure-placement";
 import { slideFigures } from "./slide-figures";
-import { arrangeBody, type Arranged } from "./body-arrange";
-import { bodyPlaceholders, resolvedImageAspect } from "./visual-placement";
+import type { Arranged } from "./body-arrange";
+import { fitTextAndFigure } from "./body-figure-fit";
+import { bodyPlaceholders } from "./visual-placement";
 import { placeholderRole } from "./template-catalog";
-import { measureLines } from "./title-fit";
-import { baseLineFactor, DEFAULT_MARL_PT, gapAbovePt } from "./list-indent";
-import { estimateTableRowHeightsIn } from "./table-layout";
-import { parseDiagramYaml } from "./diagram-node-shrink";
-import { computeLayout } from "./layout-engine";
 import { balancedLayout } from "./body-balance";
 import { autoStackedLayout } from "./body-auto-stack";
-import { withShapeXfrm } from "./ooxml-geom";
+import { splitBody } from "./body-split";
+import { withColumnFigures } from "./column-figures";
 import { withTakeawayBand } from "./takeaway-band";
 
-const EMU_PER_IN = 914400;
-const INSET_IN = 0.1; // measureLines' box inset (top + bottom)
-const LINE_HEIGHT = 1.2; // measureLines' line height
-const DEFAULT_PT = 18;
-const BULLET_INDENT_IN = DEFAULT_MARL_PT / 72; // the hanging indent of a template that states none (#954)
-const BORDER_IN = 1 / 96; // one 1px cell border at the preview's 96 px/in
 
 export interface SlideArrangement extends Arranged {
   /** The layout's body placeholder that was split. */
@@ -83,25 +74,6 @@ export function arrangeSkipReason(slide: SlideIR, layout: Pick<LayoutInfo, "plac
   }
 }
 
-/** The figure's intrinsic w/h where it can be known without drawing it; undefined = it fits any box.
- *  (A table has a natural height instead — see slideArrangement.) */
-function figureAspect(f: FigureBlock): number | undefined {
-  if (f.kind === "image") return resolvedImageAspect(f);
-  if (f.kind === "mermaid") {
-    const vb = /viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)\s*"/.exec(f.svgCache ?? "");
-    return vb && Number(vb[2]) > 0 ? Number(vb[1]) / Number(vb[2]) : undefined;
-  }
-  if (f.kind === "diagram") {
-    const spec = parseDiagramYaml(f.yaml);
-    const pos = spec ? computeLayout(spec) : [];
-    if (pos.length === 0) return undefined;
-    const w = Math.max(...pos.map((p) => p.x + p.w)) - Math.min(...pos.map((p) => p.x));
-    const h = Math.max(...pos.map((p) => p.y + p.h)) - Math.min(...pos.map((p) => p.y));
-    return w > 0 && h > 0 ? w / h : undefined;
-  }
-  return undefined;
-}
-
 /** The split of the slide's body region on `layout`, or undefined when the marker does not apply there. */
 export function slideArrangement(slide: SlideIR, layout: Pick<LayoutInfo, "placeholders"> | undefined): SlideArrangement | undefined {
   const mode: ArrangeMarker | undefined = slideArrange(slide);
@@ -109,31 +81,9 @@ export function slideArrangement(slide: SlideIR, layout: Pick<LayoutInfo, "place
   const body = bodyPlaceholders(layout.placeholders)[0];
   const st = body.style;
   if (!(st.w > 0 && st.h > 0)) return undefined;
-  const paragraphs = slide.placeholders.find((p) => p.idx === "1")!.paragraphs;
-  const pt = st.fontSize > 0 ? st.fontSize : DEFAULT_PT;
-  // measureLines' wrap estimate (R8) + what PowerPoint adds around it: the bullet's hanging indent narrows
-  // the line, and each paragraph has space before it (bundled masters: 6pt or 20% of a line). Errs tall —
-  // a gap under the text is harmless, text running into the figure is not.
-  const indent = paragraphs.some((p) => p.bullet) ? BULLET_INDENT_IN : 0;
-  // A template that states wider spacing (#977) is taken at its word.
-  const lineEm = LINE_HEIGHT * baseLineFactor(st.levelSpacing);
-  const ownGap = Math.max(0, ...paragraphs.map((_, i) => gapAbovePt(paragraphs, i, st.levelSpacing, pt)));
-  const paraGap = (paragraphs.length * Math.max(6, pt * 0.2, ownGap)) / 72;
-  const textHeight = (w: number) => measureLines(paragraphs, { w: w - indent, h: 0 }, pt).lines * (pt / 72) * lineEm + paraGap + 2 * INSET_IN;
-  const box = { x: st.x, y: st.y, w: st.w, h: st.h };
-  const fig = slideFigures(slide)[0];
-  // A table takes its estimated rows' height (table-layout, the estimate table-overflow reads) plus one cell
-  // border per row line (the preview draws 1px borders that the row estimate leaves out, so a box cut to
-  // the bare estimate clips the last row's bottom edge).
-  const naturalHeight = fig.kind === "table"
-    ? (w: number) => estimateTableRowHeightsIn(fig.rows, w).reduce((a, b) => a + b, 0) + (fig.rows.length + 1) * BORDER_IN
-    : undefined;
-  return { ...arrangeBody({ box, textHeight, aspect: figureAspect(fig), naturalHeight }, mode), body };
+  const text = slide.placeholders.find((p) => p.idx === "1")!.paragraphs;
+  return { ...fitTextAndFigure(body, text, slideFigures(slide)[0], mode), body };
 }
-
-const emu = (b: { x: number; y: number; w: number; h: number }) => ({
-  x: Math.round(b.x * EMU_PER_IN), y: Math.round(b.y * EMU_PER_IN), cx: Math.round(b.w * EMU_PER_IN), cy: Math.round(b.h * EMU_PER_IN),
-});
 
 /** The layout as this slide draws it: for an arranged slide, its body narrowed to the text box plus a
  *  figure-only body region for the visual; a visual-only slide whose Takeaway has no slot makes room for it
@@ -141,22 +91,16 @@ const emu = (b: { x: number; y: number; w: number; h: number }) => ({
 export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">>(slide: SlideIR, layout: L): L;
 export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">>(slide: SlideIR, layout: L | undefined): L | undefined;
 export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">>(slide: SlideIR, layout: L | undefined): L | undefined {
-  const a = layout && slideArrangement(slide, layout);
   if (!layout) return layout;
+  const columns = withColumnFigures(slide, layout); // #1140: a figure written in a column goes to that column's box
+  if (columns !== layout) return withTakeawayBand(slide, columns);
+  const a = slideArrangement(slide, layout);
   // #973: a visual-only slide's Takeaway / #977: 文字だけのスライドの本文を中央寄りに（図の有無で分かれ、両方は掛からない）
   if (!a) {
     const stacked = autoStackedLayout(slide, layout); // #1074: a wide figure that is unreadable beside the text goes below it
     return stacked !== layout ? stacked : balancedLayout(slide, withTakeawayBand(slide, layout));
   }
-  const text: PlaceholderInfo = { ...a.body, style: { ...a.body.style, ...a.text }, shapeXml: withShapeXfrm(a.body.shapeXml, emu(a.text)) };
-  // A longer idx sorts after the body (sortByIdx: length first), so the visual's ordinal 2 lands here.
-  const taken = new Set(layout.placeholders.map((p) => p.idx));
-  let idx = `${a.body.idx}855`;
-  while (taken.has(idx)) idx += "5";
-  // resolvedRole pins it as a body whatever its idx / geometry (placeholderRole's ladder would read a short
-  // typeless box at an unconventional idx as a strip). It is never drawn as a shape: the visual replaces it.
-  const figure: PlaceholderInfo = { ...a.body, idx, name: `${a.body.name} (図)`, style: { ...a.body.style, ...a.figure }, shapeXml: "", resolvedRole: "body" };
-  return { ...layout, placeholders: [...layout.placeholders.map((p) => (p === a.body ? text : p)), figure] };
+  return splitBody(layout, a.body, a.text, a.figure);
 }
 
 /** findLayout for one slide: the named layout of the template, arranged for the slide (#855). The ONE

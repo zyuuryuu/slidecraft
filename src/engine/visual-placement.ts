@@ -21,6 +21,7 @@ import { sortByIdx } from "./placeholder-binding";
 import { intrinsicImageSize } from "./image-intrinsic";
 import { bodyOrdinalIndex } from "./body-ordinal";
 import { placedFigures, type PlacedFigure } from "./figure-placement";
+import { isGroupedSlide } from "./slide-markers";
 import { fitImageInBox } from "./image-fit";
 import { withTitleRoom, type FigureTitle } from "./figure-title";
 
@@ -210,10 +211,12 @@ export interface FigureRegion extends PlacedFigure {
  *  Pure (R2). */
 export function figureRegions(slide: SlideIR, layoutPlaceholders: readonly PlaceholderInfo[]): FigureRegion[] {
   const bodyPhs = bodyPlaceholders(layoutPlaceholders);
-  const regions = placedFigures(slide).map((p) => ({
-    ...p,
-    ph: p.figure.kind === "image" ? imagePlaceholder(layoutPlaceholders, p.ordinal) : nthBody(bodyPhs, p.ordinal),
-  }));
+  // #1140: boxes that column-figures gave to a visual by its column. On a grouped slide they are the only ones: a visual
+  // with no column of its own must not land in another column (it is reported, unboundVisuals).
+  const columns = layoutPlaceholders.filter((p) => p.figureOf !== undefined);
+  const grouped = columns.length > 0 && isGroupedSlide(slide);
+  const byOrdinal = (p: PlacedFigure) => (p.figure.kind === "image" ? imagePlaceholder(layoutPlaceholders, p.ordinal) : nthBody(bodyPhs, p.ordinal));
+  const regions = placedFigures(slide).map((p) => ({ ...p, ph: columns.find((c) => c.figureOf === p.ordinal) ?? (grouped ? undefined : byOrdinal(p)) }));
   return regions.length > 1 ? withTitleRoom(slide, regions.map((r) => withCaptionRoom(r, regions))) : regions;
 }
 

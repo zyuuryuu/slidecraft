@@ -736,9 +736,13 @@ exports[`#392 段 0: slideRoleRegions (template-independent role + body-region c
     "role": "columns",
   },
   "13 col 本文｜画像": {
-    "fallback": "Content.1Body.Single",
-    "regions": 1,
-    "role": "content",
+    "fallback": "Column.2Body.Equal",
+    "regions": 2,
+    "role": "columns",
+    "visual": {
+      "count": 1,
+      "role": "media",
+    },
   },
   "14 図が 2 つ（現状は先の図が落ちる）": {
     "fallback": "Chart.2Chart.Equal",
@@ -876,7 +880,7 @@ exports[`#392 段 0: visual placement per shipped template (auto layout · ordin
       "20": "image",
     },
     "resolved": {
-      "image": "1 → 20",
+      "image": "2 → 20",
     },
     "unbound": [],
   },
@@ -1109,7 +1113,7 @@ exports[`#392 段 0: visual placement per shipped template (auto layout · ordin
       "20": "image",
     },
     "resolved": {
-      "image": "1 → 20",
+      "image": "2 → 20",
     },
     "unbound": [],
   },
@@ -1342,7 +1346,7 @@ exports[`#392 段 0: visual placement per shipped template (auto layout · ordin
       "20": "image",
     },
     "resolved": {
-      "image": "1 → 20",
+      "image": "2 → 20",
     },
     "unbound": [],
   },
@@ -1575,7 +1579,7 @@ exports[`#392 段 0: visual placement per shipped template (auto layout · ordin
       "20": "image",
     },
     "resolved": {
-      "image": "1 → 20",
+      "image": "2 → 20",
     },
     "unbound": [],
   },
@@ -1808,7 +1812,7 @@ exports[`#392 段 0: visual placement per shipped template (auto layout · ordin
       "20": "image",
     },
     "resolved": {
-      "image": "1 → 20",
+      "image": "2 → 20",
     },
     "unbound": [],
   },
@@ -2041,7 +2045,7 @@ exports[`#392 段 0: visual placement per shipped template (auto layout · ordin
       "20": "image",
     },
     "resolved": {
-      "image": "1 → 20",
+      "image": "2 → 20",
     },
     "unbound": [],
   },

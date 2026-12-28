@@ -15,6 +15,7 @@ import { bindContentByRole, resolveBinding, isBlankParagraphs, type BindingPlan,
 import { slideIdxRole, placeholderRole } from "./template-catalog";
 import { detectGroups, bakedText, kpiValueSlot } from "./group-layout";
 import { planFieldRescue } from "./field-rescue";
+import { columnOrdinals } from "./figure-placement";
 import { splitHeadingIcon, headingIconGeometry, frameAround, unionBox, emptyOverlay, type GroupOverlay } from "./group-overlay";
 
 export { detectGroups, isGroupedLayout } from "./group-layout";
@@ -84,7 +85,8 @@ function planGroupCells(slide: SlideIR, layout: LayoutInfo): { content: Map<stri
   for (const [k, v] of bindContentByRole(metaSlide, metaLayoutPhs)) out.set(k, v);
 
   // (b) group content idx 1..N → column slots (heading / body / chrome).
-  const contentGroups = slide.placeholders.filter((c) => isGroupIdx(c.idx)).sort((a, b) => parseInt(a.idx) - parseInt(b.idx));
+  // #1140: a column that holds only a visual counts too, so the text beside it keeps its own column.
+  const contentGroups = columnOrdinals(slide).map((n): PlaceholderContent => slide.placeholders.find((c) => c.idx === String(n)) ?? { idx: String(n), paragraphs: [] });
   const phByIdx = new Map(layout.placeholders.map((p) => [p.idx, p] as const));
   const n = Math.min(shape.groups.length, contentGroups.length); // overflow → extras dropped (decision ②)
   // #401 frame geometry: each column's slot union (slots are detectGroups' picks from this layout).
@@ -194,9 +196,8 @@ function groupBindingPlan(slide: SlideIR, layout: LayoutInfo): BindingPlan {
   const bound = expandGroups(slide, layout);
   const hasCtrTitle = layout.placeholders.some((p) => p.type.toLowerCase().includes("ctrtitle"));
   const isGroupIdx = (i: string) => /^[1-9]$/.test(i);
-  const groupContents = slide.placeholders.filter((c) => isGroupIdx(c.idx)).sort((a, b) => parseInt(a.idx) - parseInt(b.idx));
-  const kept = Math.min(shape.groups.length, groupContents.length);
-  const dropped = new Set(groupContents.slice(kept)); // decision ②: extra groups have no column → dropped
+  const kept = new Set(columnOrdinals(slide).slice(0, shape.groups.length).map(String));
+  const dropped = new Set(slide.placeholders.filter((c) => isGroupIdx(c.idx) && !kept.has(c.idx))); // decision ②: extra groups have no column → dropped
   const placed = new Set(bound.values()); // meta content is bound by reference (originals)
 
   const phRoleByIdx = new Map(layout.placeholders.map((p) => [p.idx, placeholderRole(p)] as const));

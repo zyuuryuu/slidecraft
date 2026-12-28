@@ -5,20 +5,18 @@
  * of md-parser.ts (R1); md-parser owns front-matter + block-splitting orchestration.
  */
 import { readLayoutName } from "./layout-name";
-import type { SlideIR, DiagramBlock, MermaidBlock, ImageBlock, PlaceholderContent, Paragraph, FigureBlock } from "./slide-schema";
-import { isSafeImageSrc } from "./slide-schema";
-import { mermaidToDiagramSpec, diagramSpecToYaml } from "./mermaid-to-diagram";
+import type { SlideIR, DiagramBlock, ImageBlock, PlaceholderContent, FigureBlock } from "./slide-schema";
+import { linesToParagraphs, matchImageLine, mermaidToFigure } from "./md-slide-lines";
+import { parseColumn } from "./md-column";
 import { detectSeparator, splitBySeparator, trimBodyLines, matchSeparator } from "./md-separators";
-import { findTableInLines, extractBodyTables } from "./md-body-table";
+import { extractBodyTables } from "./md-body-table";
 import { figureFields } from "./slide-figures";
-import { createLineAttacher, isFigureLine, linesOf, reportOrphans, takeColumnLines, type FigureLines } from "./figure-line-attach";
+import { createLineAttacher, isFigureLine, linesOf, reportOrphans, type FigureLines } from "./figure-line-attach";
 import { isTableRow } from "./md-table";
 import { isTitleNamespace, metaFieldIdx, TITLE_NS, CONTENT_NS, type LayoutRoleLookup } from "./slide-roles";
 import type { ParseNotice } from "./parse-notice";
-import { levelFromIndent, measureIndent } from "./paragraph-nesting";
 import { FIELD_ROWS, matchFieldRow, type FieldKind } from "./field-rows";
 import { parseInline } from "./md-inline";
-import { matchListItem } from "./list-markers";
 import { stripCommentOnlyLines } from "./md-comments";
 import { unescapeNoteLine } from "./notes-escape";
 import { extractSlideMarker, extractArrangeMarker, splitQuoteAttribution } from "./slide-markers";
@@ -28,133 +26,9 @@ type TableLineHolder = FigureLines & { at: number };
 
 // ── Title slide field → placeholder idx mapping ──
 
-/**
- * A ```mermaid FLOWCHART graduates to the canonical DiagramSpec (editable, native
- * PPTX shapes, one consistent look). Other Mermaid (sequence/class/…) can't yet be
- * modelled, so it stays as a mermaid-image fallback. Keeps a single render path for
- * the common case while nothing breaks for the rest.
- */
-function mermaidToFigure(mmd: string, placeholderIdx: string): FigureBlock {
-  const spec = mermaidToDiagramSpec(mmd);
-  if (spec) return { kind: "diagram", yaml: diagramSpecToYaml(spec), placeholderIdx } satisfies DiagramBlock & { kind: "diagram" };
-  return { kind: "mermaid", mermaid: mmd, placeholderIdx } satisfies MermaidBlock & { kind: "mermaid" };
-}
-
 // Title-slide metadata (Category/Date/Footer) → idx is defined in slide-roles (metaFieldIdx), the
 // single source of truth. (Meta/Summary were previously mapped to "11" too — colliding with Date and
 // dropping one — so they're no longer special-cased; "Meta:"/"Summary:" lines fall through to body.)
-
-// ── Parse lines into paragraphs ──
-
-/** Undo the serializer's `\<!-- … -->` escape (#165): a plain line's leading `\<` is the ONLY
- *  backslash form stripped here — no general backslash-escape mechanism (scope kept minimal, per
- *  the issue's confirmed fix). The serializer only ever emits this lead for a comment-only plain
- *  paragraph, so pre-existing visible text is never produced in this shape by round-tripping. */
-function unescapeCommentLead(trimmed: string): string {
-  return trimmed.startsWith("\\<") ? trimmed.slice(1) : trimmed;
-}
-
-function linesToParagraphs(lines: string[], opts?: { cellHeading?: boolean }): Paragraph[] {
-  const paragraphs: Paragraph[] = [];
-  for (const line of lines) {
-    let trimmed = line.trim();
-    if (trimmed === "") {
-      paragraphs.push({ segments: [{ text: "" }] });
-      continue;
-    }
-    // Blockquote marker → plain body text. Blockquotes consumed as a subtitle
-    // are handled upstream; any that reach here would otherwise render the
-    // literal '>' onto the slide, so strip the leading marker.
-    const quoteMatch = trimmed.match(/^>\s?(.*)$/);
-    if (quoteMatch) {
-      trimmed = quoteMatch[1];
-      if (trimmed === "") {
-        paragraphs.push({ segments: [{ text: "" }] });
-        continue;
-      }
-    }
-    // `### …` → a GROUP heading (card/step) — the group's title line. Inside a group CELL
-    // (opts.cellHeading), `## …` gets the same promotion (#102): the #/##/### convention is
-    // title/subtitle at the slide's top level, but a cell has no subtitle slot, so a bare `##`
-    // there has no valid meaning other than "this cell's heading" and would otherwise print
-    // literally. Round-trip is stable because a heading paragraph always serializes as `### `
-    // (md-serializer-shared), regardless of which marker it was parsed from.
-    const headingMatch = opts?.cellHeading ? trimmed.match(/^#{2,3}\s+(.*)/) : trimmed.match(/^###\s+(.*)/);
-    if (headingMatch) {
-      paragraphs.push({ segments: parseInline(headingMatch[1] || " "), heading: true });
-      continue;
-    }
-    const item = matchListItem(trimmed); // `-`/`*`, or `1.`/`1)` = ordered (#394, list-markers)
-    if (item) {
-      // Nesting depth from the ORIGINAL line's leading whitespace (#103) — clamped to
-      // MAX_NEST_LEVEL rather than dropped (no-silent-drop), 0 stays field-absent (byte-identical
-      // for existing flat decks).
-      const level = levelFromIndent(measureIndent(line));
-      paragraphs.push({
-        segments: parseInline(item.content),
-        bullet: true,
-        ...(level > 0 ? { level } : {}),
-        ...(item.ordered ? { ordered: true } : {}),
-      });
-    } else {
-      paragraphs.push({ segments: parseInline(unescapeCommentLead(trimmed)) });
-    }
-  }
-  return paragraphs;
-}
-
-/** First ```lang … ``` fenced block in a set of lines, or null. */
-function extractFencedBlock(lines: string[]): { lang: string; content: string; end: number } | null {
-  let start = -1;
-  let lang = "";
-  for (let i = 0; i < lines.length; i++) {
-    const t = lines[i].trim();
-    if (start === -1) {
-      if (t.startsWith("```")) {
-        start = i;
-        lang = t.slice(3).trim().toLowerCase();
-      }
-    } else if (t.startsWith("```")) {
-      return { lang, content: lines.slice(start + 1, i).join("\n"), end: i };
-    }
-  }
-  return null;
-}
-
-/** Parse an image's `{x=…,y=…,w=…,h=…,fit=cover,ar=…}` attr suffix → geometry override (案B). rect
- *  is set only when all four of x/y/w/h are present (a partial rect is meaningless). Unknown keys are
- *  ignored; malformed numbers are dropped. Inverse of md-serializer.imageAttrs. */
-function parseImageAttrs(s: string | undefined): Pick<ImageBlock, "rect" | "fit" | "aspect" | "behind"> {
-  if (!s) return {};
-  const kv: Record<string, string> = {};
-  for (const part of s.split(",")) {
-    const eq = part.indexOf("=");
-    if (eq > 0) kv[part.slice(0, eq).trim()] = part.slice(eq + 1).trim();
-  }
-  const num = (k: string): number | undefined => {
-    const v = Number(kv[k]);
-    return kv[k] !== undefined && Number.isFinite(v) ? v : undefined;
-  };
-  const out: Pick<ImageBlock, "rect" | "fit" | "aspect" | "behind"> = {};
-  const [x, y, w, h] = [num("x"), num("y"), num("w"), num("h")];
-  if (x !== undefined && y !== undefined && w !== undefined && h !== undefined) out.rect = { x, y, w, h };
-  if (kv.fit === "contain" || kv.fit === "cover") out.fit = kv.fit;
-  const ar = num("ar");
-  if (ar !== undefined && ar > 0) out.aspect = ar;
-  if (kv.behind === "1") out.behind = true;
-  return out;
-}
-
-/** A line that is ONLY `![alt](src){…}` → an image block (with its geometry/behind attrs), else null.
- *  The src is non-greedy so a trailing `{…}` attr suffix isn't swallowed (data URIs contain no `)`). */
-const IMAGE_LINE_RE = /^!\[([^\]]*)\]\(([^)]+?)\)(?:\{([^}]*)\})?$/;
-function matchImageLine(trimmed: string): ImageBlock | null {
-  const m = trimmed.match(IMAGE_LINE_RE);
-  // Only a SAFE data:image src becomes an image; an unsafe src (javascript:/remote/relative) returns
-  // null → the line falls through to plain text, never a rendered <img> (M6 — see isSafeImageSrc).
-  if (!m || !isSafeImageSrc(m[2])) return null;
-  return { src: m[2], alt: m[1], placeholderIdx: "1", ...parseImageAttrs(m[3]) };
-}
 
 // ── Speaker notes (#150 / ADR-0032 D1) ──
 
@@ -300,13 +174,12 @@ export function parseSlideBlock(
     }
 
     // A standalone image line (e.g. a 最背面 backdrop) can appear on a GROUPED slide too — pull it out
-    // BEFORE section-splitting so it isn't absorbed into the last column's body text (round-trip).
+    // BEFORE section-splitting so it isn't absorbed into the last column (round-trip).
     // Field rows are slide-level, so they're lifted out of the columns the same way (fence-aware: a
     // `source:` key inside a column's ```diagram YAML stays YAML).
     const groupContent: string[] = [];
     let groupFence = false;
     let underImage = false; // the hoisted image is the line above: its marks are lifted with it; a column figure's stay in the column
-    let imagePos = -1; // #392 段 2: the column the body image sat in (source order), -1 = before the 1st
     for (const ln of lines.slice(cursor)) {
       if (ln.trim().startsWith("```")) groupFence = !groupFence;
       if (!groupFence && isFigureLine(ln.trim()) && (underImage || !groupContent.some((l) => matchSeparator(l)))) { marks.take(ln.trim()); continue; }
@@ -314,7 +187,8 @@ export function parseSlideBlock(
       const row = groupFence ? null : matchFieldRow(ln.trim());
       if (row) { fieldRows.push(row); continue; }
       const img = matchImageLine(ln.trim());
-      if (img && !image) { if (!img.behind) marks.target(img); underImage = true; image = img; imagePos = groupContent.filter((l) => matchSeparator(l)?.type === separatorType).length - 1; continue; }
+      // A body image inside a column stays there (parseColumn); a backdrop is the slide's wherever it is written.
+      if (img && !image && (img.behind || !groupContent.some((l) => matchSeparator(l)?.type === separatorType))) { if (!img.behind) marks.target(img); underImage = true; image = img; continue; }
       groupContent.push(ln);
     }
 
@@ -340,32 +214,19 @@ export function parseSlideBlock(
 
     sections.forEach((sectionLines, i) => {
       const colIdx = String(i + 1);
-      const raw = trimBodyLines(sectionLines); // drop the blank lines around each column
-      // A column may be a FIGURE (a ```diagram / ```mermaid block, or a GFM table, #100) instead
-      // of text — bind it to THIS column's idx so the figure coexists beside the other columns.
-      const block = extractFencedBlock(raw);
-      const fig = block && ["diagram", "mermaid-shapes", "mermaid"].includes(block.lang) ? block : null;
-      const found = fig ? null : findTableInLines(raw);
-      // Marks right under the column's figure go to it (what the serializer writes for a figure beside text).
-      const { lines: sl, own } = takeColumnLines(raw, fig ? fig.end : found ? found.start + found.consumed - 1 : -1, !!found, lineDropped);
-      if (fig) {
-        const f: FigureBlock = fig.lang === "mermaid" ? mermaidToFigure(fig.content, colIdx) : { kind: "diagram", yaml: fig.content, placeholderIdx: colIdx };
-        visuals.push({ f: { ...f, ...own }, pos: i });
-      } else {
-        if (found) {
-          visuals.push({ f: { kind: "table", ...found.table, placeholderIdx: colIdx, ...own }, pos: i });
-        } else {
-          const paras = linesToParagraphs(sl, { cellHeading: true });
-          if (paras.length > 0) placeholders.push({ idx: colIdx, paragraphs: paras });
-        }
-      }
+      // A column holds text, visuals (diagram / mermaid / table #100 / image) or both (#1140), all bound to THIS column's idx.
+      const { text, figures } = parseColumn(trimBodyLines(sectionLines), colIdx, !image?.behind, lineDropped);
+      visuals.push(...figures.map((f) => ({ f, pos: i })));
+      const paras = linesToParagraphs(text, { cellHeading: true });
+      if (paras.length > 0) placeholders.push({ idx: colIdx, paragraphs: paras });
     });
     pushFieldRows();
-    // The hoisted image (a body image, not a backdrop) is a visual too — after its column's figure (-1 → -0.5: before the 1st column).
-    if (image && !image.behind) visuals.push({ f: { kind: "image", ...image }, pos: imagePos + 0.5 });
+    // An image written before the 1st separator is a visual of the slide, ahead of the columns' own.
+    if (image && !image.behind) visuals.push({ f: { kind: "image", ...image }, pos: -1 });
 
     if (placeholders.length === 0 && visuals.length === 0 && !image && !notes?.length) return null;
-    const { diagram, mermaidBlock, table, figures } = figureFields(visuals.sort((a, b) => a.pos - b.pos).map((v) => v.f));
+    const { diagram, mermaidBlock, table, figures, image: colImage } = figureFields(visuals.sort((a, b) => a.pos - b.pos).map((v) => v.f));
+    image ??= colImage;
 
     return {
       layout,

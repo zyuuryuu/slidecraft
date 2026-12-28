@@ -27,7 +27,7 @@ import { type Xf, IDENTITY_XF, parseGroupXf, composeXf, transformRect, topLevelB
 import { layoutPinHonored } from "./layout-pin";
 import { readLayoutName } from "./layout-name";
 import { slideRoleRegions, CANONICAL_FALLBACK, pickRoleLayout, tableForPick, roleCountMismatch } from "./slide-role-regions";
-import { slideArrange } from "./figure-placement";
+import { columnOrdinals, slideArrange } from "./figure-placement";
 
 // ── Types ──
 
@@ -67,6 +67,7 @@ export interface PlaceholderInfo {
   // body-typed idx-10..16 placeholders read as REAL content, not meta. Undefined ⇒ true (canonical).
   metaIdxConvention?: boolean;
   anchorBottom?: boolean; // #1014: <a:bodyPr anchor="b"> on a template SlideCraft wrote (the preview draws it)
+  figureOf?: string; // #1140: the ordinal of the visual this box takes on THIS slide (column-figures; never on a loaded template)
   badge?: StepBadge; // #975: a step's numbered arrow, drawn as the box itself (templates SlideCraft wrote only)
   // F0b (master-intake.md §2 部品0): the ACTUAL slide size (inches), stamped ONLY when the template is
   // NOT canonical 16:9 13.333×7.5. geometryRole's role thresholds are ratios of the slide dims, so an
@@ -920,7 +921,7 @@ export function autoSelectLayout(
   // layout (degrades to columns-with-headings via the normal path below).
   if (slide.groupKind && !marker && catalog && catalog.length > 0) {
     const want = GROUP_MATCH[slide.groupKind as keyof typeof GROUP_MATCH];
-    const need = slide.placeholders.filter((p) => /^[1-9]$/.test(p.idx)).length;
+    const need = columnOrdinals(slide).length;
     const cands = catalog.filter((e) => e.groupKind && want.includes(e.groupKind) && (e.groupCount ?? 0) >= need);
     if (cands.length > 0) return [...cands].sort((a, b) => (a.groupCount! - need) - (b.groupCount! - need))[0].name;
   }

@@ -14,7 +14,8 @@ import { loadTemplate, autoSelectLayout, type TemplateData } from "../src/engine
 import { buildCatalog, type LayoutCatalog } from "../src/engine/template-catalog";
 import { parseMd } from "../src/engine/md-parser";
 import { generatePptx } from "../src/engine/placeholder-filler";
-import { bodyPlaceholders, nthBody } from "../src/engine/visual-placement";
+import { bodyPlaceholders, figureRegions, nthBody } from "../src/engine/visual-placement";
+import { findSlideLayout } from "../src/engine/body-arrange-layout";
 import { diagnoseDeck, REVIEW_RULES } from "../src/engine/deck-diagnostics";
 import type { DeckIR } from "../src/engine/slide-schema";
 
@@ -107,14 +108,16 @@ describe("Midnight export — body text AND the table/code both render (#390)", 
     }
   });
 
-  it("never-silent: body text bound to the SAME placeholder a table occupies is reported (warn)", () => {
+  // #1140 で変わった（旧: 表が本文の枠を占有して本文が消え、visual-shadowed-content で知らせるだけだった）。
+  it("body text and a table bound to the SAME placeholder share it: nothing is hidden, nothing is reported", () => {
     // A hand-built / legacy IR (e.g. from JSON) that still has the table at ordinal 1 beside bullets.
     const deck = parseMd(TABLE_MD);
     deck.slides[0] = { ...deck.slides[0], table: { ...deck.slides[0].table!, placeholderIdx: "1" } };
-    const issues = diagnoseDeck(deck, catalog, tpl.layouts).filter((i) => i.id === "visual-shadowed-content");
-    expect(issues).toHaveLength(1);
-    expect(issues[0].slideIndex).toBe(0);
-    expect(issues[0].level).toBe(REVIEW_RULES.find((r) => r.id === "visual-shadowed-content")!.level);
+    expect(diagnoseDeck(deck, catalog, tpl.layouts).filter((i) => i.id === "visual-shadowed-content")).toEqual([]);
+    const layout = findSlideLayout(tpl, deck.slides[0], autoSelectLayout(deck.slides[0], 0, 1, catalog))!;
+    const table = figureRegions(deck.slides[0], layout.placeholders)[0].ph!;
+    const text = layout.placeholders.find((p) => p.idx === "1")!;
+    expect(text.style.y + text.style.h).toBeLessThanOrEqual(table.style.y + 0.001);
   });
 
   it("never-silent: body text overwritten by a code block at the same ordinal is reported", () => {
@@ -122,6 +125,8 @@ describe("Midnight export — body text AND the table/code both render (#390)", 
     deck.slides[0] = { ...deck.slides[0], code: { ...deck.slides[0].code!, placeholderIdx: "1" } };
     const issues = diagnoseDeck(deck, catalog, tpl.layouts).filter((i) => i.id === "visual-shadowed-content");
     expect(issues).toHaveLength(1);
+    expect(issues[0].slideIndex).toBe(0);
+    expect(issues[0].level).toBe(REVIEW_RULES.find((r) => r.id === "visual-shadowed-content")!.level);
   });
 });
 
