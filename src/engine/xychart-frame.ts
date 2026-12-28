@@ -5,8 +5,8 @@
 import type { DiagramSpec, XyChart } from "./schema";
 import { FIT_PAD, chartLayoutSize, estTextWidth } from "./draw-target";
 import { chartTextScale, textRoom } from "./figure-text";
-import { LEGEND_PITCH, NAME_LINE_H, legendColumns, nameSlot } from "./chart-names";
-import { barStyle, hasExtras, hidesAxis, isHorizontal, isRight } from "./xychart-data";
+import { LEGEND_PITCH, NAME_LINE_H, nameSlot, placeLegend } from "./chart-names";
+import { axisText, barStyle, hasExtras, hidesAxis, isHorizontal, isRight, xychartRange } from "./xychart-data";
 import { legendSeries } from "./xychart-extras";
 import { groupsLeft } from "./xychart-groups";
 import { marksHeadroom, marksRight } from "./xychart-marks";
@@ -26,6 +26,8 @@ const NO_TICKS = 0.2;
 const PINNED_TICKS = 0.24;
 const PINNED_RIGHT = 0.05;
 export const LEGEND_ROW = 0.3;
+/** What a legend over the whole frame keeps from its edges. */
+const LEGEND_EDGE = 0.1;
 /** Smallest plot height a region chart is laid out with: up to 6 tick labels stay apart. */
 const MIN_PLOT_H = 0.9;
 /** The same for a plain chart, which can do with 3 or 4 tick labels: shrinking the figure would shrink its text. */
@@ -57,6 +59,11 @@ export function leftOf(x: XyChart | undefined, ticks = LEFT): number {
   if (x && isHorizontal(x)) return groupsLeft(x) + nameWidth(x.categories);
   return Math.max(hidesAxis(x) ? NO_TICKS : ticks, tableUnder(x).nameW);
 }
+/** The width of the axis' longest number: one that reaches 100,000 needs more than a narrow chart leaves. */
+function ticksWidth(x: XyChart | undefined): number {
+  const r = xychartRange(x);
+  return Math.max(...[r.ymin, r.ymax].map((v) => estTextWidth(axisText(v, r), 9) / 72));
+}
 /** Right of the plot, in a chart `chartW` wide. */
 export function rightOf(x: XyChart | undefined, chartW: number, least = RIGHT): number {
   const extra = marksRight(x, !!x && isHorizontal(x), chartW);
@@ -75,12 +82,12 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
   const cats = x?.categories ?? [];
   const sideways = !!x && isHorizontal(x);
   const entries = x ? legendSeries(x).map((i) => legendName(x, i)) : [];
-  const left = leftOf(x, pinnedTicks !== undefined ? pinnedTicks + PINNED_TICKS : fit.w < NARROW_W ? NARROW_LEFT : LEFT);
+  const left = leftOf(x, pinnedTicks !== undefined ? pinnedTicks + PINNED_TICKS : Math.max(fit.w < NARROW_W ? NARROW_LEFT : LEFT, ticksWidth(x) + 0.12));
   const right = rightOf(x, fit.w, sideways ? RIGHT + 0.15 : pinnedTicks !== undefined ? PINNED_RIGHT : RIGHT);
   const names = axisNameRows(x);
-  const columns = (w: number) => legendColumns(entries, w - left - right);
+  const legend = (w: number) => placeLegend(entries, { x: left, w: w - left - right }, { x: LEGEND_EDGE, w: w - 2 * LEGEND_EDGE });
   const under = (w: number) => underHeight(x, (w - left - right) / Math.max(1, cats.length));
-  const bottom = (w: number, rows: 1 | 2) => under(w) + (entries.length ? ticksBelow(x) + Math.ceil(entries.length / columns(w).perRow) * LEGEND_ROW : ticksBelow(x) + 0.03) + names.below + (rows - 1) * NAME_LINE_H;
+  const bottom = (w: number, rows: 1 | 2) => under(w) + (entries.length ? ticksBelow(x) + legend(w).rows * LEGEND_ROW : ticksBelow(x) + 0.03) + names.below + (rows - 1) * NAME_LINE_H;
   // the axis name stands beside the topmost value, over the axis; two axes have their numbers there
   const above = x?.series.some((_, i) => isRight(x, i)) ? names.above + headroom(x) : Math.max(names.above, headroom(x));
   const titleH = (spec.title ? 0.4 : 0.08) + above + marksHeadroom(x, sideways, fit.w);
@@ -95,7 +102,7 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
   const minX = 0.1;
   return {
     x0: minX + left, x1: minX + w - right, yTop: contentTop + titleH, yBot: contentTop - 0.05 + h - bottom(w, rows),
-    titleY: contentTop - 0.02, legend: columns(w), rows,
+    titleY: contentTop - 0.02, legend: legend(w).places, rows,
     bbox: { minX, minY: contentTop - 0.05, maxX: minX + w, maxY: contentTop - 0.05 + h },
   };
 }

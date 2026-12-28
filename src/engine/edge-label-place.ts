@@ -70,18 +70,23 @@ function overlapNode(b: Box, o: LabelObstacles["nodes"][number]): number {
   return overlapArea(b, o);
 }
 
-/** Does the segment pass through the inside of the box? (Liang–Barsky) */
+/** Does the segment pass through the inside of the box? (Liang–Barsky) Asked for every line at every spot tried, so
+ *  a line wholly to one side of the box, as nearly all are, is told apart first. */
 function crosses([p, q]: Segment, b: Box): boolean {
+  const right = b.x + b.w, bottom = b.y + b.h;
+  if ((p.x <= b.x && q.x <= b.x) || (p.x >= right && q.x >= right) || (p.y <= b.y && q.y <= b.y) || (p.y >= bottom && q.y >= bottom)) return false;
+  const dx = q.x - p.x, dy = q.y - p.y;
   let t0 = 0, t1 = 1;
-  for (const [from, d, lo, hi] of [[p.x, q.x - p.x, b.x, b.x + b.w], [p.y, q.y - p.y, b.y, b.y + b.h]]) {
-    if (Math.abs(d) < 1e-9) {
-      if (from <= lo || from >= hi) return false;
-      continue;
-    }
-    const a = (lo - from) / d, z = (hi - from) / d;
+  if (Math.abs(dx) >= 1e-9) {
+    const a = (b.x - p.x) / dx, z = (right - p.x) / dx;
     t0 = Math.max(t0, Math.min(a, z));
     t1 = Math.min(t1, Math.max(a, z));
-  }
+  } else if (p.x <= b.x || p.x >= right) return false;
+  if (Math.abs(dy) >= 1e-9) {
+    const a = (b.y - p.y) / dy, z = (bottom - p.y) / dy;
+    t0 = Math.max(t0, Math.min(a, z));
+    t1 = Math.min(t1, Math.max(a, z));
+  } else if (p.y <= b.y || p.y >= bottom) return false;
   return t1 - t0 > 1e-6;
 }
 
@@ -146,12 +151,14 @@ export function placeEdgeLabels(requests: readonly LabelRequest[], around: Label
   const ys = [...[...around.nodes, ...around.frames].flatMap((b) => [b.y, b.y + b.h]), ...around.lines.flat().map((p) => p.y)];
   const extent = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
 
-  const costOf = (box: Box, mayLeave = false): number => {
+  /** Stops counting at `enough`: the spot has lost by then. */
+  const costOf = (box: Box, mayLeave = false, enough = Infinity): number => {
     let cost = 0;
     for (const o of [...around.nodes, ...taken]) {
       const share = overlapNode(box, o) / (box.w * box.h);
       if (share > 1e-6) cost += COST.onBox + COST.onBoxShare * share;
     }
+    if (cost >= enough) return cost;
     for (const l of around.lines) if (crosses(l, box)) cost += COST.acrossLine;
     for (const l of frameLines) if (crosses(l, box)) cost += COST.acrossFrame;
     if (!mayLeave && (box.x < extent.x0 || box.x + box.w > extent.x1 || box.y < extent.y0 || box.y + box.h > extent.y1)) cost += COST.outside;
@@ -176,7 +183,8 @@ export function placeEdgeLabels(requests: readonly LabelRequest[], around: Label
       (others.some((l) => crosses(l, { x: b.x - apart, y: b.y - apart, w: b.w + 2 * apart, h: b.h + 2 * apart })) ? COST.besideOther : 0);
     const consider = (box: Box, lines: string[], base: number): void => {
       if (best && base >= best.cost - 1e-9) return;
-      const cost = base + costOf(box, back) + beside(box);
+      const covered = base + costOf(box, back, best ? best.cost - base : Infinity);
+      const cost = best && covered >= best.cost ? covered : covered + beside(box);
       if (!best || cost < best.cost - 1e-9) best = { box, lines, cost };
     };
 

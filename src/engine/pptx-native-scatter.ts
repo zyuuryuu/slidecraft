@@ -9,7 +9,8 @@ import { type ThemeConfig, bareTextColor } from "./theme";
 import { computeScatterLayout } from "./diagram-scatter";
 import { dimColor } from "./series-colors";
 import { AXIS_PT, baseOptions, hex, type LabelPosition, type NativeChart, type SeriesFormat } from "./pptx-native-chart-base";
-import { allPoints, isBubble, scatterRanges, xAxisName, type AxisRange } from "./scatter-data";
+import { axisFormat } from "./xychart-data";
+import { allPoints, asValueRange, isBubble, scatterRanges, xAxisName, type AxisRange } from "./scatter-data";
 
 const EMBED_TOP = 0.8; // paintDiagram's start line for an embedded figure (omitTitle)
 const MARKER_PT = 9; // the painter's dot
@@ -21,10 +22,9 @@ function axes(spec: DiagramSpec, theme: ThemeConfig): PptxGenJS.IChartOpts {
   const font = theme.fonts.body;
   const grid = { color: hex(theme.diagram_style.edge_color), style: "dash" as const, size: 0.5 };
   const xName = xAxisName(s);
-  const low = (r: AxisRange) => (r.min < 0 ? { pos: "low" as const } : { pos: "nextTo" as const });
   return {
-    catAxisMinVal: x.min, catAxisMaxVal: x.max, catAxisMajorUnit: x.step, catAxisLabelPos: low(y).pos,
-    valAxisMinVal: y.min, valAxisMaxVal: y.max, valAxisMajorUnit: y.step, valAxisLabelPos: low(x).pos,
+    catAxisMinVal: x.min, catAxisMaxVal: x.max, catAxisMajorUnit: x.step,
+    valAxisMinVal: y.min, valAxisMaxVal: y.max, valAxisMajorUnit: y.step,
     catAxisLabelColor: ink, catAxisLabelFontFace: font, catAxisLabelFontSize: AXIS_PT,
     valAxisLabelColor: ink, valAxisLabelFontFace: font, valAxisLabelFontSize: AXIS_PT,
     showCatAxisTitle: !!xName,
@@ -35,10 +35,14 @@ function axes(spec: DiagramSpec, theme: ThemeConfig): PptxGenJS.IChartOpts {
   };
 }
 
+/** `r` and the axis it crosses: where that one goes below 0, the 0 line runs through the plot. */
+const lookOf = (r: AxisRange, crossed: AxisRange) => ({ format: axisFormat(asValueRange(r)), low: crossed.min < 0 });
+
 export function scatterChart(spec: DiagramSpec, theme: ThemeConfig, region?: Box): NativeChart | null {
   const s = spec.scatter;
   const points = s ? allPoints(s) : [];
   if (!s || points.length === 0) return null;
+  const ranges = scatterRanges(s);
   const { marks } = computeScatterLayout(spec, EMBED_TOP, region, theme.figure?.series, theme.figure?.accents);
   const bubble = isBubble(s);
   const drawn = s.series.map((r, si) => ({ r, si })).filter(({ r }) => r.points.length > 0);
@@ -75,5 +79,6 @@ export function scatterChart(spec: DiagramSpec, theme: ThemeConfig, region?: Box
       ...(bubble ? {} : { lineSize: 0, lineDataSymbol: "circle" as const, lineDataSymbolSize: MARKER_PT }),
     },
     ...(Object.keys(series).length ? { series } : {}),
+    axisLooks: [lookOf(ranges.x, ranges.y), lookOf(ranges.y, ranges.x)],
   };
 }

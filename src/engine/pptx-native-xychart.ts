@@ -38,9 +38,8 @@ function axisOptions(x: XyChart, theme: ThemeConfig, range: ValueRange): PptxGen
     valAxisMinVal: range.ymin / unit,
     ...(x.ymax !== undefined || range.step ? { valAxisMaxVal: (range.step ? range.ymax : x.ymax!) / unit } : {}),
     ...(range.step ? { valAxisMajorUnit: range.step / unit } : {}),
-    ...(range.shownTo !== undefined ? { valAxisLabelFormatCode: partFormat(range) } : {}),
     ...(hidesAxis(x) ? { valAxisHidden: true } : {}),
-    ...(unit > 1 ? { valAxisLabelFormatCode: "0%" } : {}),
+    valAxisLabelFormatCode: unit > 1 ? "0%" : partFormat(range),
     ...(range.ymin < 0 ? { catAxisLabelPos: "low" as const } : {}), // under the plot like the painter, not over the bars
     showCatAxisTitle: !!x.xlabel,
     ...(x.xlabel ? { catAxisTitle: x.xlabel, catAxisTitleColor: ink, catAxisTitleFontFace: font, catAxisTitleFontSize: AXIS_PT } : {}),

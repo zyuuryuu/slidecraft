@@ -5,6 +5,7 @@ import { layoutBlockFigures } from "../src/engine/layout-block-figures";
 import { parseDiagramYaml } from "../src/engine/diagram-node-shrink";
 import { computeXychartLayout } from "../src/engine/diagram-xychart";
 import { EMBED_TOP, nativeChartRect } from "../src/engine/pptx-native-chart";
+import { LEGEND_KEY_W, placeLegend } from "../src/engine/chart-names";
 import type { Laid } from "../src/engine/layout-block-flex";
 
 const BOX = { x: 0.8, y: 1.9, w: 11.7, h: 4.5 };
@@ -67,4 +68,23 @@ describe.each([14, 16, 20])("横向きの棒と数字の列（本文 %ipt）", (
       expect(figure.region.pinned).toBeUndefined();
     }
   });
+});
+
+it("凡例は、名前の幅どおりに並べれば減る行を使わず、棒の描かれる高さに回す", () => {
+  const plot = { x: 0.85, w: 1.7 }, frame = { x: 0.1, w: 2.6 };
+  const five = placeLegend(["その他", "設備", "配送", "人件費", "原材料"], plot, frame);
+  expect(five.rows).toBe(2);
+  const rows = [0, 1].map((r) => five.places.filter((p) => p.row === r));
+  for (const row of rows) row.forEach((p, i) => {
+    expect(p.x + LEGEND_KEY_W + p.w).toBeLessThanOrEqual(frame.x + frame.w + 1e-6);
+    if (i) expect(p.x).toBeGreaterThan(row[i - 1].x + LEGEND_KEY_W + row[i - 1].w);
+  });
+  // 1 行に収まる凡例は、これまでどおりの列に並ぶ。
+  expect(placeLegend(["売上", "費用"], { x: 0.85, w: 4 }, { x: 0.1, w: 5 }).places.map((p) => p.x)).toEqual([0.85, 0.85 + 1.7]);
+});
+
+it("長さの違う名前の凡例があっても、低い枠の本文 20pt の数字が棒からずれない", () => {
+  const three = chart("percent").replace("対応", "問い合わせ").replace("  series:", "  series:\n    - {kind: bar, name: どちらでもない, values: [27, 31, 18, 30, 28, 29]}");
+  const src = row(three, column(["重要", ...NUMBERS]));
+  expect(layoutBlockFigures(src, { ...BOX, w: 8, h: 3.6 }, { basePt: 20 }).figures[0].region.pinned).toBe(true);
 });

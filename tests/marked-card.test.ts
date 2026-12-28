@@ -9,7 +9,7 @@ import { groupItemCount, moveGroupItem, setCurrentStep } from "../src/engine/gro
 import { drawnSlide } from "../src/engine/group-draw";
 import { groupCellOverlay } from "../src/engine/group-binding";
 import { loadTemplate, type LayoutInfo } from "../src/engine/template-loader";
-import { contrastRatio } from "../src/engine/layout-block-paint";
+import { contrastRatio, layoutBlockBox, planLayoutBlock } from "../src/engine/layout-block-paint";
 
 const deck = (kind: string, mark = " *") => `# 表紙\n\n---\n\n# 3つの案\n\n<!-- ${kind} -->\n### 一斉\n- 6,000万円\n\n<!-- ${kind}${mark} -->\n### 2拠点ずつ\n- 1,800万円\n\n<!-- ${kind} -->\n### 今のまま\n- 0円\n`;
 const slideOf = (md: string) => parseMd(md).slides[1];
@@ -43,11 +43,14 @@ describe("`*` on a comparison or a card", () => {
     expect(code(deck("card")).match(/border:3px solid var\(--accent1\)/g)).toHaveLength(1);
   });
 
-  it("drawn cards start at the top of the body and reach down over 80% of it, whatever they hold", () => {
+  it("drawn cards start at the top of the body and end a little under their text, not at a fixed height", () => {
     for (const kind of ["card", "compare"]) {
       const code = drawnSlide(slideOf(deck(kind)), oneBody).code!.content;
       expect(code).not.toMatch(/^<div style="padding/);
-      expect(Number(/height:(\d+)px/.exec(code)![1]) / (4.95 * 96)).toBeCloseTo(0.8, 1);
+      const drawn = Number(/height:(\d+)px/.exec(code)![1]) / 96;
+      const natural = planLayoutBlock(code.replace(/height:\d+px; /, ""), layoutBlockBox(oneBody.placeholders[1]), { basePt: 20, checkContrast: false }).laid.kids[0].h;
+      expect(drawn).toBeGreaterThanOrEqual(natural);
+      expect(drawn).toBeLessThanOrEqual(natural * 1.15);
     }
   });
 
