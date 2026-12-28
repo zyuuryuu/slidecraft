@@ -86,6 +86,7 @@ export function slideViolations(xml: string, layoutXml: string): string[] {
 /** どのパートにも掛かる規則。 */
 export function textViolations(xml: string): string[] {
   const bad: string[] = [];
+  if (all(xml, /<a:p>[\s\S]*?<\/a:p>/g).some((p) => /<\/a:r>[\s\S]*<a:pPr\b|<a:br\/><a:pPr\b/.test(p))) bad.push("段落の途中に pPr がある（CT_TextParagraph は先頭に 1 つだけ。修復を求められる）");
   if (/<a:defPPr\b/.test(xml)) bad.push("defPPr は Office が読まない（2.1.1383）");
   for (const h of all(xml, /<a:hlinkClick\b[^>]*?(?:\/>|>[\s\S]*?<\/a:hlinkClick>)/g)) if (!/hlinkClr\b[^>]*val="tx"/.test(h)) bad.push("リンクがテーマのリンク色になる（hlinkClr が無い）");
   if (/<a:(?:ea|cs) [^>]*charset="-?(?:122|120|134|136)"/.test(xml)) bad.push("日本語の書体に中国語の文字セットが付いている（2.1.1397）");

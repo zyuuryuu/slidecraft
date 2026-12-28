@@ -22,8 +22,8 @@ import { BUILTIN_ROLE_DESCR_PREFIX } from "./template-catalog";
 import { nestedLevelFontSize, nestedLevelIndentPt } from "./nested-level-font";
 import { DEFAULT_EA_FONT } from "./font-stack";
 import { mix } from "./table-colors";
-import { PANEL_NAME } from "./template-panels";
 import { ooxmlBytes } from "./ooxml-zip";
+import { PANEL_NAME } from "./template-panels";
 
 /** A logo image lifted from a source master (Re-make). Injected onto the dark-family layouts
  *  (cover/section/closing) — where corporate templates show their logo — as a native <p:pic>. */

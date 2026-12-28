@@ -206,13 +206,14 @@ class PptxDrawTarget implements DrawTarget {
     if (opts.lineHeight !== undefined) {
       // #854/#857: exact boxes — zero insets, an exact line pitch; a line may hold several styled parts.
       container.margin = 0;
-      const j0 = opts.joins; // #881: one paragraph — the line ends carry the source's join, no break
+      const j0 = opts.forced ? lines.map(() => "") : opts.joins; // #881: one paragraph — the line ends carry the source's join, no break
       const runs = lines.flatMap((r, i) => (r.parts ?? [{ text: r.text }]).map((p, j, ps) => ({
         text: j0 && j === ps.length - 1 ? p.text + (j0[i] ?? "") : p.text,
         options: {
           fontSize: r.fontSize, fontFace: r.fontFace, color: hexToRgb(p.color ?? r.color), bold: p.bold ?? r.bold, ...(p.italic ? { italic: true } : {}),
           lineSpacing: Math.round(r.fontSize * opts.lineHeight! * 100) / 100, align: opts.align,
           ...(!j0 && i < lines.length - 1 && j === ps.length - 1 ? { breakLine: true } : {}), ...(r.before ? { paraSpaceBefore: r.before } : {}),
+          ...(opts.forced && i > 0 && j === 0 ? { softBreakBefore: true } : {}),
           ...(opts.bullet && i === 0 && j === 0 ? { bullet: bulletProps(opts.bullet) } : {}), // on the first run: PptxGenJS starts a paragraph at each bullet
         },
       })));
@@ -321,11 +322,16 @@ export async function paintToShapeXml(paint: (target: DrawTarget) => void): Prom
   return (await paintToShapeXmlWithImages(paint)).xml;
 }
 
+/** One `<a:pPr>` per paragraph, before its first run. PptxGenJS repeats it in front of every run of the same paragraph;
+ *  the schema (CT_TextParagraph) allows one, at the start, so PowerPoint may offer to repair the file. */
+const singleParagraphProps = (xml: string): string =>
+  xml.replace(/(<\/a:r>(?:<a:br\/>)?)<a:pPr\b[^>]*?(?:\/>|>[\s\S]*?<\/a:pPr>)(?=<a:r>)/g, "$1");
+
 /** paintToShapeXml + the pictures drawn (#856), in SlideCraftImage-N order, for the caller to embed. */
 export async function paintToShapeXmlWithImages(paint: (target: DrawTarget) => void): Promise<{ xml: string; images: PptxDrawTarget["images"] }> {
   const { buffer, groups, images } = await paintToBufferWithGroups(paint);
   const slideXml = await (await JSZip.loadAsync(buffer)).file("ppt/slides/slide1.xml")?.async("string");
-  return { xml: slideXml ? markJapaneseRuns(nestShapeXml(withoutCharset(slideXml), groups)) : "", images };
+  return { xml: slideXml ? markJapaneseRuns(nestShapeXml(singleParagraphProps(withoutCharset(slideXml)), groups)) : "", images };
 }
 
 /** Give every <p:cNvPr> in `xml` a fresh id from `start` up, in document order — one pass, so an id

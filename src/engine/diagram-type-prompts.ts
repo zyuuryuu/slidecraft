@@ -82,6 +82,7 @@ Example: {"type":"pie","nodes":[{"id":"a","label":"国内","value":60},{"id":"b"
     label: "ガントチャート",
     hint: "schedule / project plan with tasks over time",
     shape: `Set "nodes":[] and a "gantt" object: "startDate" and "tasks":[{"name":"...","section":"...","start":<dayOffset>,"end":<dayOffset>,"status":"done|active|crit|milestone"}] (start/end are day offsets from startDate).
+Optional in "gantt": "style":"roadmap" (a plan over months or years for a report: names inside the bars, tasks that do not overlap on one row, sections as row heads, years as the heading, a line at each milestone), "yearStart":4 (with roadmap: fiscal years from April).
 Example: {"type":"gantt","nodes":[],"gantt":{"startDate":"2025-01-01","tasks":[{"name":"要件定義","section":"設計","start":0,"end":10,"status":"done"},{"name":"実装","section":"開発","start":10,"end":30,"status":"active"}]}}`,
   },
   journey: {
