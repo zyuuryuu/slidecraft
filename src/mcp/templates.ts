@@ -13,9 +13,10 @@ import { parseTemplateSpecResponse, templateSpecSystemPrompt } from "../engine/t
 import { writeTemplate, MIDNIGHT_PALETTE } from "../engine/template-writer";
 import { loadTemplate } from "../engine/template-loader";
 import { buildCatalog, assessTemplateHealth } from "../engine/template-catalog";
-import { writePresetTemplate, PITCH_PRESET, EXECUTIVE_PRESET, CAMPAIGN_PRESET, type StylePreset } from "../engine/template-presets";
+import { writePresetTemplate, TECHREPORT_PRESET, HANDOUT_PRESET, MAGAZINE_PRESET, PITCH_PRESET, EXECUTIVE_PRESET, CAMPAIGN_PRESET, type StylePreset } from "../engine/template-presets";
 import { listScopedTemplates, readScopedTemplate, SCOPED_TEMPLATES_SUBDIR } from "./fs-scope";
 import { GuardError } from "./guard-errors";
+import { stripTemplateExt } from "../shared/template-file";
 import type { TemplateStore, TemplateInfo } from "./host-core";
 
 /** Build a template-only PPTX from an AI-authored TemplateSpec JSON (name + fonts + 9-colour palette;
@@ -56,12 +57,15 @@ export interface BuiltinTemplateInfo {
   builtin: true;
 }
 
-/** #694: the style presets the GUI ships as TemplateOnly .pptx (BUILTIN_MASTERS) are pure engine output
+/** #694 / #1121: ALL the built-in templates the GUI ships as TemplateOnly .pptx (BUILTIN_MASTERS) are pure engine output
  *  (`writePresetTemplate`, via scripts/gen-preset-templates.ts), so solo mode mints them from the
- *  same function instead of bundling the .pptx. id + display name MUST equal the GUI's
+ *  same function instead of bundling the .pptx. ids, display names and order MUST equal the GUI's
  *  BUILTIN_MASTERS (useMasterRegistry.ts) — same id, same thing; the exported deck is byte-identical
  *  to the GUI route (agreement test: tests/mcp-solo-builtin-presets-694.test.ts). */
 const SOLO_PRESETS: readonly { id: string; name: string; preset: StylePreset }[] = [
+  { id: "builtin-gijutsu", name: "技術報告 スタンダード水色", preset: TECHREPORT_PRESET },
+  { id: "builtin-koubunsho", name: "配布資料 公文書高密度", preset: HANDOUT_PRESET },
+  { id: "builtin-magazine", name: "ビジュアルデッキ マガジン", preset: MAGAZINE_PRESET },
   { id: "builtin-pitch", name: "セールスピッチ Pitch", preset: PITCH_PRESET },
   { id: "builtin-executive", name: "エグゼクティブ Executive", preset: EXECUTIVE_PRESET },
   { id: "builtin-campaign", name: "マーケ Campaign", preset: CAMPAIGN_PRESET },
@@ -104,8 +108,6 @@ export interface ScopedTemplateInfo {
   path: string;
 }
 
-const stripTemplateExt = (filename: string): string => filename.replace(/\.(pptx|potx)$/i, "");
-
 /** Map bare filenames discovered under `<root>/templates/` to list_templates rows. Pure shaping — the
  *  fs readdir lives in fs-scope.listScopedTemplates. */
 export function scopedTemplateInfos(filenames: string[]): ScopedTemplateInfo[] {
@@ -143,8 +145,8 @@ export function listTemplates(registry: TemplateStore | undefined, solo: boolean
 function soloTemplateNote(scopeRoot: string | null): string {
   return scopeRoot
     ? `カスタムテンプレートは --root 配下の \`${SCOPED_TEMPLATES_SUBDIR}/\` に .pptx/.potx を置くと list_templates に現れます。`
-    : "SlideCraft の GUI を起動し（協働のホストは GUI と一緒に自動で起動します）、MCP クライアントを起動し直す（Claude Desktop は完全に終了して起動し直す）と、GUI に出る接続の確認で［許可］した後、GUI のテンプレが一覧に出ます。" +
-      "GUI 未接続のため今は builtin（Midnight と、GUI と同じ Pitch・Executive・Campaign）のみです。" +
+    : "SlideCraft の GUI を起動し（協働のホストは GUI と一緒に自動で起動します）、MCP クライアントを起動し直す（Claude Desktop は完全に終了して起動し直す）と、GUI に出る接続の確認で［許可］した後、GUI のテンプレ（取り込んだものも）が一覧に出ます。" +
+      "GUI 未接続のため今は builtin（Midnight と、GUI の内蔵テンプレ）のみです。" +
       `--root を付けて起動できるクライアント（Claude Code・Cursor など）では、--root <dir> 起動＋その配下の \`${SCOPED_TEMPLATES_SUBDIR}/\` に .pptx/.potx を置くと一覧に現れます（または new_project(templatePath) で直接指定）。`;
 }
 

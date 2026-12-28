@@ -80,6 +80,25 @@ export function ganttColors(series: readonly string[] | undefined): GanttColors 
   return { planned, active: pick([done, planned]) ?? BUILTIN_GANTT.active, done, crit };
 }
 
+/** The bars of a waterfall. Like "done" and "crit", up and down carry a meaning: green and red whatever the template,
+ *  the colours of a KPI's change. */
+export interface StepColors { total: string; up: string; down: string }
+export const BUILTIN_STEPS: StepColors = { total: "#3B82F6", up: "#10B981", down: "#EF4444" };
+
+/** The waterfall colours on `page` (whose opposite is `far`): up and down move toward `far` only as far as they need
+ *  to stand out, and the totals take the first series colour that reads as neither. */
+export function stepColors(series: readonly string[], page: string, far: string): StepColors {
+  const visible = (color: string) => {
+    for (let t = 0; t < 1; t += 0.1) {
+      const c = `#${mix(color.slice(1), far.replace(/^#/, ""), t)}`;
+      if (contrastRatio(c, page) >= ON_PAGE) return c;
+    }
+    return far;
+  };
+  const [up, down] = [visible(BUILTIN_STEPS.up), visible(BUILTIN_STEPS.down)];
+  return { total: [...series, ...BUILTIN_SERIES].find((c) => nearest(c, [up, down]) >= CRIT_DISTINCT) ?? BUILTIN_STEPS.total, up, down };
+}
+
 /** #1062: a bar, slice or point outside the highlight — its colour, mostly faded into the page. */
 export function dimColor(color: string, theme: ThemeConfig): string {
   return `#${mix(color.replace(/^#/, ""), (theme.diagram_style.slide_bg ?? "#FFFFFF").replace(/^#/, ""), 0.65)}`;

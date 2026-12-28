@@ -28,6 +28,7 @@ import i18n from "../src/i18n"; // init side-effect → useTranslation interpola
 import Toolbar from "../src/components/Toolbar";
 import TemplateDialog from "../src/components/TemplateDialog";
 import { MasterMenu } from "../src/components/MasterMenu";
+import { NO_INPUTS } from "../src/components/adjust-inputs";
 import NoticeSlot from "../src/components/NoticeSlot";
 import type { IntakeResult } from "../src/components/IntakeSummaryBar";
 import type { AdjustSession } from "../src/components/useTemplateAdjust";
@@ -251,7 +252,7 @@ describe("UX 予算（ADR-0039）", () => {
           collabLock={collab ? { onEnd: noop } : null}
           update={update ? { latestVersion: "9.9.9", onDismiss: noop } : null}
           intake={{ busy: null, result: intake ? result : null, onDismiss: noop }}
-          adjust={adjusting ? { session, busy: false, onPreview: noop, onApply: noop, onCancel: noop } : null}
+          adjust={adjusting ? { session, busy: false, inputs: NO_INPUTS, onInputs: noop, onPreview: noop, onApply: noop, onCancel: noop } : null}
         />,
       );
       // 帯の根は role="status"（更新通知・取り込み結果）か role="region"（テンプレ調整）。
