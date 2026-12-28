@@ -9,17 +9,10 @@ import { trimBodyLines } from "./md-separators";
 /** A parsed table as the slide keeps it. */
 const tableOf = ({ rows, align }: ParsedTable): Omit<TableBlock, "placeholderIdx"> => ({ rows, header: true, ...(align ? { align } : {}) });
 
-/** Find the first GFM table anywhere in `lines` (a `| … |` row + a `|---|` line), plus WHERE it
- *  starts and how many lines it consumed — so the caller can tell whether anything besides that
- *  table (leading prose, a 2nd table, trailing prose) is left over in `lines`. */
-export function findTableInLines(lines: string[]): { table: Omit<TableBlock, "placeholderIdx">; start: number; consumed: number } | null {
-  for (let i = 0; i + 1 < lines.length; i++) {
-    if (isTableRow(lines[i])) {
-      const parsed = parseMarkdownTable(lines.slice(i));
-      if (parsed) return { table: tableOf(parsed), start: i, consumed: parsed.consumed };
-    }
-  }
-  return null;
+/** The GFM table (a `| … |` row + a `|---|` line) that starts at line `at`, and how many lines it takes. */
+export function tableAt(lines: string[], at: number): { table: Omit<TableBlock, "placeholderIdx">; consumed: number } | null {
+  const parsed = isTableRow(lines[at]) ? parseMarkdownTable(lines.slice(at)) : null;
+  return parsed ? { table: tableOf(parsed), consumed: parsed.consumed } : null;
 }
 
 /**
@@ -36,10 +29,10 @@ export function extractBodyTables(trimmedBody: string[]): { tables: { table: Tab
   const tables: { table: TableBlock; start: number; end: number }[] = [];
   const rest: string[] = [];
   for (let i = 0; i < trimmedBody.length; ) {
-    const parsed = isTableRow(trimmedBody[i]) ? parseMarkdownTable(trimmedBody.slice(i)) : null;
-    if (parsed) {
-      tables.push({ table: { ...tableOf(parsed), placeholderIdx: "1" }, start: i, end: i + parsed.consumed });
-      i += parsed.consumed;
+    const found = tableAt(trimmedBody, i);
+    if (found) {
+      tables.push({ table: { ...found.table, placeholderIdx: "1" }, start: i, end: i + found.consumed });
+      i += found.consumed;
     } else {
       rest.push(trimmedBody[i++]);
     }

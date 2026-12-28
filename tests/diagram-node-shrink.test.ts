@@ -131,13 +131,15 @@ describe("diagnoseDeck — diagram-node-shrink (#473)", () => {
       catalog = buildCatalog(tpl);
     });
     const BESIDE = `# 体制\n\n- 本文\n\n${fence(WBS_9)}`;
+    // #1108: 本文が短ければ、この図は本文の下に大きく置かれて読める。下に置く高さの無い長い本文では横のまま。
+    const LONG = BESIDE.replace("- 本文", Array.from({ length: 11 }, (_, i) => `- 本文 ${i}`).join("\n"));
 
     it("9 nodes beside text → arranged so that they are readable, no warning (#1097)", () => {
       expect(shrinkIssues(BESIDE, catalog, tpl.layouts)).toEqual([]);
     });
 
-    it("9 nodes beside text in the author's own layout → warn (legible solo, illegible in a half-slide region)", () => {
-      const own = BESIDE.replace("type: orgchart", "type: orgchart\nlayout: { node_width: 2.2 }");
+    it("9 nodes beside a long text in the author's own layout → warn (legible solo or below a short text, illegible in a half-slide region)", () => {
+      const own = LONG.replace("type: orgchart", "type: orgchart\nlayout: { node_width: 2.2 }");
       const deck = parseMd(own);
       expect(deck.slides[0].diagram?.placeholderIdx).toBe("2");
       const issues = shrinkIssues(own, catalog, tpl.layouts);

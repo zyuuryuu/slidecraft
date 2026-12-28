@@ -15,7 +15,9 @@ import { bindContentByRole, resolveBinding, isBlankParagraphs, type BindingPlan,
 import { slideIdxRole, placeholderRole } from "./template-catalog";
 import { detectGroups, bakedText, kpiValueSlot } from "./group-layout";
 import { planFieldRescue } from "./field-rescue";
+import { columnOrdinals } from "./figure-placement";
 import { isTightLine } from "./title-fit";
+import { kpiValueIndex } from "./kpi-value-line";
 import { splitHeadingIcon, headingIconGeometry, frameAround, unionBox, emptyOverlay, type GroupOverlay } from "./group-overlay";
 
 export { detectGroups, isGroupedLayout } from "./group-layout";
@@ -57,6 +59,12 @@ export function groupCellOverlay(slide: SlideIR, layout: LayoutInfo): GroupOverl
   return planGroupCells(slide, layout).overlay;
 }
 
+/** The paragraphs from the first one with text on (#1179). */
+function fromText(paragraphs: Paragraph[]): Paragraph[] {
+  const first = paragraphs.findIndex((p) => !isBlankParagraphs([p]));
+  return first < 0 ? [] : paragraphs.slice(first);
+}
+
 /** Bold every run of a current step's heading (#401 — sectionNavParagraphs' "current = bold"). */
 const boldRuns = (p: Paragraph): Paragraph => ({ ...p, segments: p.segments.map((s) => ({ ...s, bold: true })) });
 
@@ -85,7 +93,8 @@ function planGroupCells(slide: SlideIR, layout: LayoutInfo): { content: Map<stri
   for (const [k, v] of bindContentByRole(metaSlide, metaLayoutPhs)) out.set(k, v);
 
   // (b) group content idx 1..N → column slots (heading / body / chrome).
-  const contentGroups = slide.placeholders.filter((c) => isGroupIdx(c.idx)).sort((a, b) => parseInt(a.idx) - parseInt(b.idx));
+  // #1140: a column that holds only a visual counts too, so the text beside it keeps its own column.
+  const contentGroups = columnOrdinals(slide).map((n): PlaceholderContent => slide.placeholders.find((c) => c.idx === String(n)) ?? { idx: String(n), paragraphs: [] });
   const phByIdx = new Map(layout.placeholders.map((p) => [p.idx, p] as const));
   const n = Math.min(shape.groups.length, contentGroups.length); // overflow → extras dropped (decision ②)
   // #401 frame geometry: each column's slot union (slots are detectGroups' picks from this layout).
@@ -106,11 +115,14 @@ function planGroupCells(slide: SlideIR, layout: LayoutInfo): { content: Map<stri
     // #593: a KPI value box (group-layout markKpiValue) takes the FIRST body paragraph — the number; the
     // rest flows through the heading/body slots below exactly as a value-less group's body would.
     const valueSlot = col.find((s) => s.role === "value");
-    const allBody = c.paragraphs.filter((p) => !p.heading);
-    const bodyParas = valueSlot ? allBody.slice(1) : allBody;
-    if (valueSlot && allBody.length) out.set(valueSlot.phIdx, { idx: valueSlot.phIdx, paragraphs: allBody.slice(0, 1) });
     const headSlot = col.find((s) => s.role === "heading");
     const bodySlots = col.filter((s) => s.role === "body");
+    // #1179: the blank line under a heading that moved to a box of its own is not text. One box for the whole item keeps
+    // it. In a KPI it can mean "no number, only a note", so kpiValueIndex says where the number is (#1184).
+    const written = c.paragraphs.filter((p) => !p.heading);
+    const allBody = shape.kind === "kpi" ? written.slice(kpiValueIndex(written)) : bodySlots.length ? fromText(written) : written;
+    const bodyParas = valueSlot ? fromText(allBody.slice(1)) : allBody;
+    if (valueSlot && allBody.length) out.set(valueSlot.phIdx, { idx: valueSlot.phIdx, paragraphs: allBody.slice(0, 1) });
     const chromeSlot = col.find((s) => s.role === "chrome");
 
     // #645: a KPI tile's non-heading lines (ValueDesc / KPI補足 / 補足 — or, on layouts without a description
@@ -145,7 +157,7 @@ function planGroupCells(slide: SlideIR, layout: LayoutInfo): { content: Map<stri
       // KPI: para0 → 数値枠, para1.. → 補足枠 (fill each slot, spilling extras into the last).
       const buckets: Paragraph[][] = bodySlots.map(() => []);
       slotParas.forEach((p, j) => buckets[Math.min(j, buckets.length - 1)].push(p));
-      bodySlots.forEach((s, j) => { if (buckets[j].length) out.set(s.phIdx, { idx: s.phIdx, paragraphs: buckets[j] }); });
+      buckets.map((b, j) => (j ? fromText(b) : b)).forEach((b, j) => { if (b.length) out.set(bodySlots[j].phIdx, { idx: bodySlots[j].phIdx, paragraphs: b }); });
     }
     // #638: the KPI value box shows a number, not a list item — its `- **4.2 億円**` line arrives as a bullet,
     // which would inherit the master's lvl1 glyph ("•4.2 億円"). Unbulleted → export writes <a:buNone/>.
@@ -196,9 +208,8 @@ function groupBindingPlan(slide: SlideIR, layout: LayoutInfo): BindingPlan {
   const bound = expandGroups(slide, layout);
   const hasCtrTitle = layout.placeholders.some((p) => p.type.toLowerCase().includes("ctrtitle"));
   const isGroupIdx = (i: string) => /^[1-9]$/.test(i);
-  const groupContents = slide.placeholders.filter((c) => isGroupIdx(c.idx)).sort((a, b) => parseInt(a.idx) - parseInt(b.idx));
-  const kept = Math.min(shape.groups.length, groupContents.length);
-  const dropped = new Set(groupContents.slice(kept)); // decision ②: extra groups have no column → dropped
+  const kept = new Set(columnOrdinals(slide).slice(0, shape.groups.length).map(String));
+  const dropped = new Set(slide.placeholders.filter((c) => isGroupIdx(c.idx) && !kept.has(c.idx))); // decision ②: extra groups have no column → dropped
   const placed = new Set(bound.values()); // meta content is bound by reference (originals)
 
   const phRoleByIdx = new Map(layout.placeholders.map((p) => [p.idx, placeholderRole(p)] as const));

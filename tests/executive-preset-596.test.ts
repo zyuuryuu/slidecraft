@@ -23,6 +23,7 @@ import { distillDeck } from "../src/engine/distill";
 import { generatePptx } from "../src/engine/placeholder-filler";
 import { BUILTIN_MASTERS } from "../src/components/useMasterRegistry";
 import * as S from "../src/mcp/session";
+import { PANEL_PAD_X } from "../src/engine/template-finish";
 import type { SlideIR, PlaceholderContent } from "../src/engine/slide-schema";
 import { PRESET_ARTIFACTS, buildShowcase } from "../scripts/gen-preset-templates";
 
@@ -173,8 +174,13 @@ describe("出荷テンプレ（public/templates/slide/エグゼクティブ_Exec
       }
       throw new Error(name);
     };
-    const lvl1Pt = (xml: string, ph: string) =>
-      Number(xml.match(new RegExp(`name="${ph.replace(/\./g, "\\.")}"(?:(?!</p:sp>).)*?<a:defRPr\\b[^>]*\\bsz="(\\d+)"`))![1]) / 100;
+    // マスターと同じ大きさの枠は、レイアウトに大きさを書かない（マスターの本文から継ぐ）。
+    const master = await z.file("ppt/slideMasters/slideMaster1.xml")!.async("string");
+    const masterSz = master.match(/<p:bodyStyle><a:lvl1pPr\b(?:(?!<\/a:lvl1pPr>).)*?<a:defRPr\b[^>]*\bsz="(\d+)"/)![1];
+    const lvl1Pt = (xml: string, ph: string) => {
+      const sp = xml.match(new RegExp(`name="${ph.replace(/\./g, "\\.")}"(?:(?!</p:sp>).)*`))![0];
+      return Number(sp.match(/<a:lvl1pPr\b(?:(?!<\/a:lvl1pPr>).)*?<a:defRPr\b[^>]*\bsz="(\d+)"/)?.[1] ?? masterSz) / 100;
+    };
     const cases: [string, string[], string[]][] = [
       ["KPI.1Value.Single", ["Value.Center"], ["ValueLabel.Center"]],
       ["KPI.3Value.Equal", ["Value1", "Value2", "Value3"], ["Label1", "Label2", "Label3"]],
@@ -195,9 +201,11 @@ describe("出荷テンプレ（public/templates/slide/エグゼクティブ_Exec
     }
   });
 
-  it("左右余白 1.0in: 本文枠の左端が 1.0in", () => {
+  it("左右余白 1.0in: 題名とカードの左端が 1.0in（本文はカードの内側）", () => {
     const def = presetToSpec(EXECUTIVE_PRESET, PRESET_LIBRARY).layouts!.find((d) => d.name === "Content.1Body.Single")!;
-    expect(def.placeholders.find((p) => p.name === "Body.Center")!.x).toBeCloseTo(1.0, 6);
+    expect(def.placeholders.find((p) => p.name === "SlideTitle.Header")!.x).toBeCloseTo(1.0, 6);
+    expect(def.decos!.find((d) => d.kind === "card")!.x).toBeCloseTo(1.0, 6);
+    expect(def.placeholders.find((p) => p.name === "Body.Center")!.x).toBeCloseTo(1.0 + PANEL_PAD_X, 6);
   });
 });
 

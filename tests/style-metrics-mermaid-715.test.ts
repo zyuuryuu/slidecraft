@@ -1,7 +1,7 @@
 /**
  * style-metrics-mermaid-715.test.ts — #715 所見 1: 画像面積比（imageArea）は export が描く <p:pic> を
  * すべて数える。非ネイティブ Mermaid（gitGraph 等）を PNG にしたもの（planSlideFigures の
- * `plan.mermaidPics`。export では `<p:pic name="MermaidImage">`）も含める（#671 の趣旨）。
+ * `plan.mermaidPics`。export では `<p:pic name="Git の履歴図 1">` のように種類の名前が付く（#1120））も含める（#671 の趣旨）。
  *
  * svgCache（Mermaid の SVG。GUI クライアントだけが埋める）は md からは来ないので、テストで deck に入れてから
  * 計測（measureSlides）と書き出し（generatePptx）を同じ deck で比べる。
@@ -54,8 +54,8 @@ beforeAll(async () => {
 });
 
 describe("(b') 一致テスト（R8）: Mermaid PNG 入りデッキでも imageArea ＝ <p:pic> の面積", () => {
-  it("前提: Mermaid PNG（MermaidImage）が実際に書き出されている（空振りしない）", () => {
-    expect(slideXml.filter((x) => x.includes('name="MermaidImage"')).length).toBeGreaterThanOrEqual(2);
+  it("前提: Mermaid PNG が実際に書き出されている（空振りしない）", () => {
+    expect(slideXml.filter((x) => x.includes('name="Git の履歴図 1"')).length).toBeGreaterThanOrEqual(2);
   });
 
   it("各スライドの imageArea が <p:pic> の ext の面積の和と一致する", () => {

@@ -55,7 +55,6 @@ PPTX ではノートペイン、HTML では `n` キーのパネルに入りま�
 ```diagram
 type: flowchart
 direction: TB
-title: CRM システム構成
 
 nodes:
   - id: client
@@ -105,7 +104,6 @@ edges:
 ```diagram
 type: flowchart
 direction: TB
-title: 提案構成
 nodes:
   - id: ui
     label: SPA
@@ -368,7 +366,6 @@ timeline
 
 ```mermaid
 quadrantChart
-  title 施策ポートフォリオ
   x-axis 低い実現性 --> 高い実現性
   y-axis 小さい影響 --> 大きい影響
   quadrant-1 最優先
@@ -401,7 +398,6 @@ pie title 売上構成比
 
 ```mermaid
 gantt
-  title 開発計画
   dateFormat YYYY-MM-DD
   section 設計
     要件定義 :a1, 2024-01-01, 10d
@@ -488,7 +484,6 @@ edges: []
 
 ```diagram
 type: kpi
-title: 2026年度 業績
 kpi:
   cards:
     - value: "12.4億"

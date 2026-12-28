@@ -6,9 +6,10 @@
  */
 import type { DiagramSpec, Scatter } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
-import { chartLayoutSize, estTextWidth, type Box, type DrawTarget } from "./draw-target";
+import { chartLayoutSize, estTextWidth, type DrawTarget } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 import { textRoom } from "./figure-text";
+import { LABEL_ALIGN, placePointLabels, type PointLabel } from "./point-labels";
 import { SERIES_COLORS, tickText } from "./diagram-xychart";
 import { dimColor } from "./series-colors";
 import { allPoints, isBubble, isPointDim, scatterRanges, xAxisName, type AxisRange } from "./scatter-data";
@@ -21,8 +22,7 @@ const DOT_R = 0.065;
 const LEGEND_PITCH = 1.7;
 const LEGEND_ROW = 0.3;
 
-export type LabelSide = "r" | "l" | "t" | "b";
-interface Mark { x: number; y: number; r: number; color: string; dim?: boolean; si: number; pi: number; label?: { text: string; side: LabelSide; box: Box } }
+interface Mark { x: number; y: number; r: number; color: string; dim?: boolean; si: number; pi: number; label?: PointLabel & { text: string } }
 
 export interface ScatterLayout {
   x0: number; x1: number; yTop: number; yBot: number;
@@ -45,32 +45,6 @@ const ticks = (r: AxisRange): number[] => {
   const n = Math.floor((r.max - r.min) / r.step + 1e-9);
   return Array.from({ length: n + 1 }, (_, i) => +(r.min + i * r.step).toPrecision(12));
 };
-
-const overlap = (a: Box, b: Box) =>
-  Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
-
-/** The side each name is written on: the first of right, left, above, below that hits nothing, else the one that
- *  hits least. */
-function placeLabels(marks: Mark[], names: readonly string[], plot: Box): void {
-  const dots = marks.map((m): Box => ({ x: m.x - m.r, y: m.y - m.r, w: 2 * m.r, h: 2 * m.r }));
-  const placed: Box[] = [];
-  marks.forEach((m, i) => {
-    const text = names[i];
-    if (!text) return;
-    const w = estTextWidth(text, LABEL_PT) / 72 + 0.06;
-    const gap = m.r + 0.04;
-    const at: Record<LabelSide, Box> = {
-      r: { x: m.x + gap, y: m.y - LABEL_H / 2, w, h: LABEL_H },
-      l: { x: m.x - gap - w, y: m.y - LABEL_H / 2, w, h: LABEL_H },
-      t: { x: m.x - w / 2, y: m.y - gap - LABEL_H, w, h: LABEL_H },
-      b: { x: m.x - w / 2, y: m.y + gap, w, h: LABEL_H },
-    };
-    const cost = (b: Box) => [...dots, ...placed].reduce((sum, o) => sum + overlap(b, o), 0) + 4 * (b.w * b.h - overlap(b, plot));
-    const side = (Object.keys(at) as LabelSide[]).reduce((best, s) => (cost(at[s]) < cost(at[best]) - 1e-6 ? s : best), "r");
-    placed.push(at[side]);
-    m.label = { text, side, box: at[side] };
-  });
-}
 
 /** @param region the region the chart will be fitted into (inches): laid out in that size, so its text stays near full
  *    size. Omitted → the full-slide layout. */
@@ -103,7 +77,11 @@ export function computeScatterLayout(spec: DiagramSpec, contentTop: number, regi
     x: xToPix(p.x), y: yToPix(p.y), r: radius(p.size), color: colors[si % colors.length], si, pi,
     ...(isPointDim(s, si, p.label) ? { dim: true } : {}),
   })));
-  placeLabels(marks, allPoints(s).map((p) => p.label), { x: x0, y: yTop, w: x1 - x0 + RIGHT, h: yBot - yTop });
+  const names = allPoints(s).map((p) => p.label);
+  placePointLabels(
+    marks.map((m, i) => ({ x: m.x, y: m.y, r: m.r, ...(names[i] ? { label: { w: estTextWidth(names[i], LABEL_PT) / 72 + 0.06, h: LABEL_H } } : {}) })),
+    [], { x: x0, y: yTop, w: x1 - x0 + RIGHT, h: yBot - yTop },
+  ).forEach((at, i) => { if (at) marks[i].label = { ...at, text: names[i]! }; });
 
   const legendY = yBot + 0.32 + (xlabel ? 0.24 : 0) + 0.04;
   const legend = items ? s.series.map((r, si) => ({
@@ -146,9 +124,8 @@ export function paintScatter(dt: DrawTarget, lay: ScatterLayout, theme: ThemeCon
   for (const m of [...lay.marks].sort((a, b) => b.r - a.r)) { // a small bubble stays visible on a large one
     dt.shape("circle", { x: m.x - m.r, y: m.y - m.r, w: 2 * m.r, h: 2 * m.r }, { fill: paint(m), line: { color: page, width: 0.75 } });
   }
-  const align = { r: "left", l: "right", t: "center", b: "center" } as const;
   for (const { label } of lay.marks) {
-    if (label) dt.text(run(label.text, LABEL_PT), label.box, { align: align[label.side], valign: "middle", tight: true });
+    if (label) dt.text(run(label.text, LABEL_PT), label.box, { align: LABEL_ALIGN[label.side], valign: "middle", tight: true });
   }
   for (const l of lay.legend) {
     dt.beginGroup();

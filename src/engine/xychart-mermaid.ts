@@ -2,6 +2,7 @@
  * xychart-mermaid.ts — Mermaid `xychart-beta` text ↔ DiagramSpec (type "xychart"). Split from diagram-xychart (R1).
  * Pure logic (R2).
  */
+import { hasExtras } from "./xychart-data";
 import { DiagramSpecSchema, type DiagramSpec, type XyChart } from "./schema";
 
 // ── parser ──
@@ -71,7 +72,7 @@ export function parseMermaidXychart(lines: string[]): DiagramSpec | null {
 
 /** Whether Mermaid can say all of this chart (it has bars side by side and lines, nothing else). */
 export const isPlainXychart = (x: XyChart): boolean =>
-  !x.style && !x.horizontal && !x.labels && !x.totals && !x.highlight && x.series.every((s) => s.kind !== "area");
+  !x.style && !x.horizontal && !x.labels && !x.totals && !x.highlight && !hasExtras(x) && x.series.every((s) => s.kind !== "area" && !s.axis);
 
 /** DiagramSpec(xychart) → Mermaid `xychart-beta` text (round-trips the data). */
 export function xychartSpecToMermaid(spec: DiagramSpec): string {

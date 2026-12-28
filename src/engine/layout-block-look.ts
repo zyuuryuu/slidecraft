@@ -3,8 +3,8 @@
  * (layout-block-text), an edit replaces only the characters of that one value, so everything else stays exactly
  * as written. Pure (R2).
  */
-import { COLOR_ALIAS, type ColorRef } from "./layout-block-color";
-import { parseLayoutBlock } from "./layout-block-parse";
+import { COLOR_ALIAS, parseColor, type ColorRef } from "./layout-block-color";
+import { isEditable, parseLayoutBlock } from "./layout-block-parse";
 import { cardOf } from "./layout-block-text";
 
 /** The theme colours a person can pick. */
@@ -23,11 +23,11 @@ export type LayoutLook = {
   color?: ColorRef;
 } & ({ kind: "ground" | "part" } | { kind: "icon"; name: string });
 
-/** The block's icons and filled boxes in order, or null when the source has anything the parser could not read
+/** The block's icons and filled boxes in order, or null when a tag of the source could not be read
  *  (the same rule as layoutTextFields). */
 export function layoutLooks(src: string): LayoutLook[] | null {
   const { root, issues, tags } = parseLayoutBlock(src);
-  if (issues.length > 0) return null;
+  if (!isEditable(issues)) return null;
   const cards = cardOf(root);
   const opened = new Set<number>(); // cards whose own box has been passed: the boxes that follow are inside it
   return tags.flatMap(({ node, start, end }): LayoutLook[] => {
@@ -71,7 +71,8 @@ export function setLayoutColor(src: string, look: LayoutLook, token: LayoutToken
     let at = style.start;
     let hit: { start: number; end: number } | undefined;
     for (const decl of src.slice(style.start, style.end).split(";")) {
-      const m = prop.test(decl) && decl.match(/var\(--([a-z0-9]+)\)/i);
+      // Only a value that is drawn: `background: linear-gradient(…)` after it does not count.
+      const m = prop.test(decl) && parseColor(decl.slice(decl.indexOf(":") + 1).trim()) && decl.match(/var\(--([a-z0-9]+)\)/i);
       if (m) hit = { start: at + m.index! + "var(--".length, end: at + m.index! + m[0].length - 1 };
       at += decl.length + 1;
     }

@@ -36,15 +36,15 @@ export function AdvancedHttp({
       </button>
       {open && (
         <div className="space-y-2 pl-3 border-l border-edge">
-          <p className="text-[10px] text-amber-300/80 leading-relaxed">{t("collabPanel.httpAntipatternNotice")}</p>
+          <p className="text-[11px] text-warn leading-relaxed">{t("collabPanel.httpAntipatternNotice")}</p>
 
           {url && <Field label={t("collabPanel.endpointLabel")} value={url} />}
 
           {token && (
             <div>
-              <div className="text-[10px] text-faint mb-0.5 flex items-center justify-between">
+              <div className="text-[11px] text-faint mb-0.5 flex items-center justify-between">
                 <span>{t("collabPanel.tokenLabel")}</span>
-                <button onClick={() => setRevealed((v) => !v)} className="text-accent-soft hover:text-fg text-[10px]">
+                <button onClick={() => setRevealed((v) => !v)} className="text-accent-soft hover:text-fg text-[11px]">
                   {revealed ? t("collabPanel.hideToken") : t("collabPanel.revealToken")}
                 </button>
               </div>
@@ -62,7 +62,7 @@ export function AdvancedHttp({
 
           {snippetDisplay && (
             <div>
-              <div className="text-[10px] text-faint mb-0.5">{t("collabPanel.httpSnippetLabel")}</div>
+              <div className="text-[11px] text-faint mb-0.5">{t("collabPanel.httpSnippetLabel")}</div>
               <div className="flex items-start gap-1.5">
                 <textarea
                   readOnly
@@ -77,7 +77,7 @@ export function AdvancedHttp({
           )}
 
           {hostJsonPath && (
-            <div className="text-[10px] text-dim break-all">{t("collabPanel.handshakeLabel", { path: hostJsonPath })}</div>
+            <div className="text-[11px] text-dim break-all">{t("collabPanel.handshakeLabel", { path: hostJsonPath })}</div>
           )}
         </div>
       )}
@@ -121,7 +121,7 @@ export function GrantRows({ grants, onRevoke, documents }: { grants: GrantView[]
               {g.name} <span className="text-dim">{g.version}</span> <span className="font-mono text-dim">{g.fingerprint}</span>
               {g.kind === "session" && <span className="text-dim"> · {t("collabPanel.grantSessionOnly")}</span>}
             </span>
-            <button onClick={() => onRevoke(g.key)} className="shrink-0 text-rose-300 hover:text-rose-200">{t("collabPanel.revoke")}</button>
+            <button onClick={() => onRevoke(g.key)} className="shrink-0 text-danger-soft hover:underline">{t("collabPanel.revoke")}</button>
           </div>
           {documents?.permissions.filter((p) => p.app === g.key).map((p) => {
             const title = documents.titleOf(p.docId);
@@ -132,7 +132,7 @@ export function GrantRows({ grants, onRevoke, documents }: { grants: GrantView[]
                     {t("collabPanel.documentPermission", { title })}
                     {p.label !== p.name && <span className="text-dim">{p.label.slice(p.name.length)}</span>}
                   </span>
-                  <button onClick={() => documents.onRevoke(p.id)} aria-label={t("collabPanel.revokeDocument", { title })} className="shrink-0 text-rose-300 hover:text-rose-200">{t("collabPanel.revoke")}</button>
+                  <button onClick={() => documents.onRevoke(p.id)} aria-label={t("collabPanel.revokeDocument", { title })} className="shrink-0 text-danger-soft hover:underline">{t("collabPanel.revoke")}</button>
                 </div>
                 {p.twoUsers && <p title={t("collabPanel.twoUsersHint")} className="pl-3 text-warn">{t("collabPanel.twoUsers")}</p>}
               </div>
@@ -193,7 +193,7 @@ export default function CollabSetup({ connected, locked, showMcpb, url, token, h
       {connected && (
         <button onClick={onStop} className="text-[11px] text-accent-soft hover:text-fg py-1">{t("connectTargets.stopHost")}</button>
       )}
-      {locked && <p className="text-[10px] text-emerald-300/80 leading-relaxed">{t("collabPanel.coEditNotice")}</p>}
+      {locked && <p className="text-[11px] text-ok leading-relaxed">{t("collabPanel.coEditNotice")}</p>}
     </div>
   );
 }

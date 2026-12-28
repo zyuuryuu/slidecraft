@@ -6,6 +6,7 @@ import { describe, it, expect } from "vitest";
 import { parseMd } from "../src/engine/md-parser";
 import { parseDiagramYaml } from "../src/engine/diagram-node-shrink";
 import { mermaidToDiagramSpec, diagramSpecToMermaid } from "../src/engine/mermaid-to-diagram";
+import { isNested } from "../src/engine/nested-layout";
 
 const flow = (...lines: string[]) => mermaidToDiagramSpec(["flowchart LR", ...lines].join("\n"));
 const shape = (spec: ReturnType<typeof flow>) => ({
@@ -50,7 +51,15 @@ describe("#1136 流れ図の書き方", () => {
     expect(spec!.nodes.map((n) => n.group)).toEqual([spec!.groups[0].id, spec!.groups[0].id, undefined]);
   });
 
-  it.each([["読めない行", ["A --> B", "B ~~~ C"]], ["新しい形の指定", ["A@{ shape: cyl, label: x } --> B"]], ["枠につながる線", ["subgraph one", "A", "end", "one --> B"]], ["行き先の無い線", ["A[受付] -->"]]])(
+  it("枠につながる線は、枠そのものにつながる（#268）", () => {
+    const spec = flow("subgraph one", "A", "end", "one --> B")!;
+    expect(spec.edges.map((e) => [e.from, e.to])).toEqual([["one", "B"]]);
+    expect(spec.groups.map((g) => g.id)).toEqual(["one"]);
+    expect(spec.nodes.find((n) => n.id === "A")!.group).toBe("one");
+    expect(isNested(spec)).toBe(true);
+  });
+
+  it.each([["読めない行", ["A --> B", "B ~~~ C"]], ["新しい形の指定", ["A@{ shape: cyl, label: x } --> B"]], ["行き先の無い線", ["A[受付] -->"]]])(
     "%sがあれば、一部だけの図にせず Mermaid に任せる", (_n, lines) => { expect(flow(...lines)).toBeNull(); });
 
   it("Mermaid に書き戻して読み直しても同じ（改行も）", () => {

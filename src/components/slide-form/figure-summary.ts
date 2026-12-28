@@ -3,6 +3,7 @@ import type { TFunction } from "i18next";
 import type { FigureBlock, SlideIR } from "../../engine/slide-schema";
 import { slideFigures } from "../../engine/slide-figures";
 import { figureNotation, type NotationId } from "../../engine/slide-notations";
+import { isSvgText } from "../../engine/layout-block-media";
 import { isLayoutBlock, parseLayoutBlock, type LNode } from "../../engine/layout-block-parse";
 
 export interface FigureAt { figure: number; block: FigureBlock }
@@ -25,6 +26,7 @@ function layoutTexts(src: string): string {
   const walk = (n: LNode): void => {
     if (n.t === "text") texts.push(n);
     else if (n.t === "box") n.children.forEach(walk);
+    else if (n.t === "svg") for (const x of n.shapes) if (isSvgText(x)) texts.push({ tag: "p", text: x.lines.map((l) => l.parts.map((q) => q.text).join("")).join(" ") });
   };
   walk(parseLayoutBlock(src).root);
   const heads = texts.filter((x) => x.tag !== "p");

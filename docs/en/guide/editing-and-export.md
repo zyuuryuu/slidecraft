@@ -69,6 +69,14 @@ On the desktop Webview (WebKitGTK / WKWebView), the browser's standard HTML5 dra
 
 Your working state can be saved as a `.scft` project file (the deck and its template in one file) and resumed later. If you close the window or a tab with unsaved changes, SlideCraft asks whether to save them (except when you quit from the macOS Dock or log out).
 
+Once a deck has been saved, or was opened from a `.scft`, saving writes back to the same file without asking. To use another file, choose **📁 File → Save As…**.
+
+| Action | Windows / Linux | macOS |
+|---|---|---|
+| Save the project | Ctrl+S | ⌘S |
+| Save as | Ctrl+Shift+S | ⌘⇧S |
+| Open a file | Ctrl+O | ⌘O |
+
 ::: warning `.scft` files with two or more visuals on a slide
 If a `.scft` saved with v0.6.0 or later has a slide with two or more diagrams, tables, code blocks or images, do not open it with v0.5.0 or earlier. Everything after the first visual may be lost.
 :::

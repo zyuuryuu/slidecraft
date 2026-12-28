@@ -282,7 +282,7 @@ Points to remember:
 - The **alt text in `![alt]` is drawn as a one-line caption directly under the image** (a description or source note), and becomes the picture's alt text in the PPTX. To omit the caption, leave the alt empty: `![](...)`. A backmost (`behind=1`) image gets alt text only, no caption.
 
 ::: details Background images work on column-split slides too
-Even on a slide split with `<!-- col -->` and the like, a standalone image line (especially a `behind=1` background) is not taken into each column's body but is treated as the background of the whole slide.
+Even on a slide split with `<!-- col -->` and the like, a `behind=1` image is the background of the whole slide. An image without `behind=1` goes in the region it is written in (a slide can use a background image or images in regions, not both).
 :::
 
 ### Red circles and boxes on images, tables and diagrams `<!-- mark: ... -->`
@@ -384,7 +384,7 @@ Usage notes:
 - Content written **before** the first separator comment does not go into any region, apart from the title/subtitle. The title (`#`) and subtitle (`>`) become the heading for the whole slide, and each region's content is written **between** the separators.
 - In each region, `### 小見出し` becomes the region's header, and bullets or paragraphs go beneath it.
 - Aside from `col` (a plain column), `kpi` / `step` / `card` / `compare` / `before`·`after` act as hints to choose the corresponding layout (KPI tiles, process, cards, comparison). `col` is a plain side-by-side layout with no hint.
-- In each `kpi` region the `### heading` is the **label**, the **first line under it is the value** (the big-number box), and the rest is the note. A slide with a single `<!-- kpi -->` picks a one-big-number layout (`KPI.1Value.Single`).
+- In each `kpi` region the `### heading` is the **label**, the **first line under it is the value** (the big-number box), and the rest is the note. With one blank line under the heading, the next line is still the value if it is short and starts with a number, or is all bold. A slide with a single `<!-- kpi -->` picks a one-big-number layout (`KPI.1Value.Single`).
 - When the last slide's title is a closing word (e.g. "Summary", "Next steps", or Japanese 「次のステップ」「お問い合わせ」「ご相談」), a closing layout is picked.
 
 ### Comparing two options `<!-- compare -->`
@@ -468,7 +468,7 @@ To show "where we are" in a process band, write that step's separator as `<!-- s
 
 ### Placing a figure in a region
 
-Each region can hold a **figure** instead of body text. Writing a ` ```diagram ` or ` ```mermaid ` fence inside a region turns that region into a figure, which sits side by side with the other columns.
+A region can also hold a **figure, table or image**. Write a ` ```diagram ` or ` ```mermaid ` fence, a table or an image line inside the region, and it is placed there, side by side with the other regions. A heading and text can go with it: the text is placed above, the figure below. `<!-- before -->` / `<!-- after -->` and `<!-- card -->` work the same way. Keep to one figure or table per region.
 
 ````markdown
 # 構成と指標
@@ -691,8 +691,34 @@ This notation suits asking an AI app ("make these three points into cards with i
 | Text | `h1`–`h3` and `p`; style part of a line with `<strong>`, `<em>` or `<span style="color:…">` |
 | Icons | `<icon name="…"/>` (a selection of [lucide](https://lucide.dev/icons/) icons) |
 | Images | `<img src="data:image/png;base64,…">` (data URIs only; `border-radius:50%` crops to a circle) |
-| Shapes | `<svg>` with rectangles, circles, lines, polygons and paths |
+| Shapes | `<svg>` with rectangles, circles, lines, polygons, paths and `<text>`; see-through fills, dashed lines and arrows too (see "Draw your own figure" below) |
 | Diagrams and charts | The same YAML as ` ```diagram `, between `<diagram>` and `</diagram>` |
+
+### Draw your own figure
+
+Figures that ` ```diagram ` does not have, such as a cycle, a hub with spokes, a funnel, overlapping circles or callouts, can be drawn with standard SVG inside a layout block. In PowerPoint, every shape and every text stays editable.
+
+````markdown
+```layout
+<svg viewBox="0 0 1000 420">
+  <circle cx="400" cy="210" r="190" fill="var(--accent1)" fill-opacity="0.35"/>
+  <circle cx="620" cy="210" r="190" fill="var(--accent2)" fill-opacity="0.35"/>
+  <text x="310" y="200" text-anchor="middle" font-size="22">Station only<tspan x="310" dy="40" font-size="32" font-weight="bold">3,100</tspan></text>
+  <text x="510" y="200" text-anchor="middle" font-size="22">Both<tspan x="510" dy="40" font-size="32" font-weight="bold">840</tspan></text>
+  <text x="710" y="200" text-anchor="middle" font-size="22">Park only<tspan x="710" dy="40" font-size="32" font-weight="bold">1,900</tspan></text>
+</svg>
+```
+````
+
+| Write | Meaning |
+|---|---|
+| `<text x="…" y="…">` | Text. `text-anchor` aligns it left, centre or right; `dominant-baseline="middle"` centres it on `y`. `font-size` is in viewBox units |
+| `<tspan x="…" dy="1.3em">` | The next line (text does not wrap by itself) |
+| `fill-opacity="0.35"` | See-through fill |
+| `stroke-dasharray="6 4"` | Dashed line (the nearest of PowerPoint's dash styles) |
+| `marker-end="arrow"` | Arrow at the end of a line; `marker-start` for the start, `dot` for a dot |
+
+Text without a `fill` takes a colour that reads on the shape under it. Text that is too small, sticks out or overlaps is listed in the slide's issues. Texts, colours, lines and positions can also be edited in the slide form.
 
 ### Number cards and charts on one slide
 

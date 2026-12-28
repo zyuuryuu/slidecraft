@@ -23,8 +23,12 @@ import {
   type EdgeLineOpts,
   type PaintOptions,
 } from "./diagram-painter";
-import { PX_PER_PT, shrinkScale, wrapToWidth, type ImageOpts } from "./draw-target";
-import { segsBounds, type PathSeg } from "./svg-path-geom";
+import type { ImageOpts } from "./draw-target";
+import { bakedTextSizes } from "./pptx-text-size";
+import type { PathSeg } from "./svg-path-geom";
+import type { PathOpts } from "./path-line";
+import { pathShapeProps } from "./pptx-path";
+import { markJapaneseRuns } from "./text-lang";
 
 // ── Constants ──
 
@@ -162,23 +166,12 @@ class PptxDrawTarget implements DrawTarget {
     this.slide.addShape("pie" as keyof typeof PptxGenJS.ShapeType, shapeOpts as PptxGenJS.ShapeProps);
   }
 
-  /** #854: one `<a:custGeom>` per path; points are relative to the shape's frame (inches). PptxGenJS cannot
-   *  write round caps (`opts.round`) — the caller post-processes (layout-block-ooxml.roundCustGeomLines). */
-  path(segs: PathSeg[], opts: { fill: string | null; line?: LineSpec; round?: boolean }): void {
+  /** #854: one outline (pptx-path); round caps and a drawing's preset shapes are written by the caller
+   *  (layout-block-ooxml), PptxGenJS cannot. */
+  path(segs: PathSeg[], opts: PathOpts): void {
     if (segs.length === 0) return;
     this.addLeaf();
-    const b = segsBounds(segs);
-    const x = b.minX, y = b.minY;
-    const points = segs.map((g) =>
-      g.op === "Z" ? { close: true as const }
-        : g.op === "C" ? { x: g.x - x, y: g.y - y, curve: { type: "cubic" as const, x1: g.x1 - x, y1: g.y1 - y, x2: g.x2 - x, y2: g.y2 - y } }
-          : { x: g.x - x, y: g.y - y, ...(g.op === "M" ? { moveTo: true } : {}) });
-    const props: Record<string, unknown> = {
-      x, y, w: Math.max(b.maxX - x, 0.001), h: Math.max(b.maxY - y, 0.001), points,
-      fill: opts.fill === null ? { type: "none" } : { color: hexToRgb(opts.fill) },
-    };
-    if (opts.line) props.line = { width: opts.line.width, ...(opts.line.color !== undefined ? { color: hexToRgb(opts.line.color) } : {}) };
-    this.slide.addShape("custGeom" as keyof typeof PptxGenJS.ShapeType, props as PptxGenJS.ShapeProps);
+    this.slide.addShape("custGeom" as keyof typeof PptxGenJS.ShapeType, pathShapeProps(segs, opts));
   }
 
   /** #856: a placeholder rect named SlideCraftImage-N (keeps the group tree's leaf order); the caller swaps it
@@ -202,23 +195,7 @@ class PptxDrawTarget implements DrawTarget {
     // 0.1in side insets would re-wrap a line that fits the box but not "box − 0.2in", so such texts carry none.
     if (opts.shrink || opts.wrap) container.margin = 0;
 
-    // #228 (R7): PowerPoint does NOT apply fit:"shrink" until the text is next edited — PptxGenJS
-    // writes a bare <a:normAutofit/> — so an overflowing label rendered full-size and wrapped while
-    // the SVG preview had already shrunk it. Bake the preview's EXACT shrink into the run sizes
-    // (shared shrinkScale, same px rounding, wrap-aware so wrapped blocks measure their widest
-    // line). scale == 1 (fitting text) keeps its size; the normAutofit stays as belt-and-suspenders.
-    if (opts.shrink) {
-      const maxWPx = box.w * 96 - 2; // the preview's available width: box minus its 1px side pads
-      const vlines = lines.flatMap((r) => {
-        const fsPx = Math.round(r.fontSize * PX_PER_PT * 10) / 10; // SvgDrawTarget's rounding
-        return (opts.wrap ? wrapToWidth(r.text, maxWPx, fsPx) : [r.text])
-          .filter((p) => p !== "")
-          .map((p) => ({ text: p, fs: fsPx }));
-      });
-      const s = shrinkScale(vlines, maxWPx);
-      if (s < 1) lines = lines.map((r) => ({ ...r, fontSize: Math.round(r.fontSize * s * 100) / 100 }));
-    }
-
+    lines = bakedTextSizes(lines, box.w, opts);
     if (opts.lineHeight !== undefined) {
       // #854/#857: exact boxes — zero insets, an exact line pitch; a line may hold several styled parts.
       container.margin = 0;
@@ -228,7 +205,7 @@ class PptxDrawTarget implements DrawTarget {
         options: {
           fontSize: r.fontSize, fontFace: r.fontFace, color: hexToRgb(p.color ?? r.color), bold: p.bold ?? r.bold, ...(p.italic ? { italic: true } : {}),
           lineSpacing: Math.round(r.fontSize * opts.lineHeight! * 100) / 100, align: opts.align,
-          ...(!j0 && i < lines.length - 1 && j === ps.length - 1 ? { breakLine: true } : {}),
+          ...(!j0 && i < lines.length - 1 && j === ps.length - 1 ? { breakLine: true } : {}), ...(r.before ? { paraSpaceBefore: r.before } : {}),
         },
       })));
       this.slide.addText(runs, container);
@@ -340,7 +317,7 @@ export async function paintToShapeXml(paint: (target: DrawTarget) => void): Prom
 export async function paintToShapeXmlWithImages(paint: (target: DrawTarget) => void): Promise<{ xml: string; images: PptxDrawTarget["images"] }> {
   const { buffer, groups, images } = await paintToBufferWithGroups(paint);
   const slideXml = await (await JSZip.loadAsync(buffer)).file("ppt/slides/slide1.xml")?.async("string");
-  return { xml: slideXml ? nestShapeXml(withoutCharset(slideXml), groups) : "", images };
+  return { xml: slideXml ? markJapaneseRuns(nestShapeXml(withoutCharset(slideXml), groups)) : "", images };
 }
 
 /** Give every <p:cNvPr> in `xml` a fresh id from `start` up, in document order — one pass, so an id

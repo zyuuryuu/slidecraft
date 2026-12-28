@@ -38,7 +38,8 @@ export function historyReducer<T>(s: HState<T>, a: HAction<T>): HState<T> {
       const coalesce =
         a.mode === "coalesce" && a.ts - s.lastTs < a.coalesceMs && s.past.length > 0;
       const past = coalesce ? s.past : [...s.past, s.present].slice(-HISTORY_LIMIT);
-      return { past, present: a.next, future: [], lastTs: a.ts };
+      // A discrete step stays its own: typing right after an insert or an AI change must not be undone together with it.
+      return { past, present: a.next, future: [], lastTs: a.mode === "coalesce" ? a.ts : 0 };
     }
     case "reset":
       return { past: [], present: a.next, future: [], lastTs: 0 };

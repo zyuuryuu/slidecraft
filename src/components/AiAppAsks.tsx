@@ -71,7 +71,7 @@ export default function AiAppAsks({ lists, hostDocId, activeSlide, selected, com
             <ul className="space-y-1">
               {cannedAsks().map((a) => <CopyAsk key={a.prompt} text={t(a.key)} />)}
             </ul>
-            <p className="text-[10px] text-dim leading-relaxed">{t("aiHub.asksHint")}</p>
+            <p className="text-[11px] text-dim leading-relaxed">{t("aiHub.asksHint")}</p>
             {again}
           </div>
         )}
@@ -92,7 +92,7 @@ export default function AiAppAsks({ lists, hostDocId, activeSlide, selected, com
               placeholder={t("aiHub.memoPlaceholder", { num: activeSlide + 1 })}
               className="flex-1 min-w-0 px-2 py-1 bg-field border border-edge rounded text-xs text-fg"
             />
-            <button onClick={add} disabled={!memo.trim()} className="shrink-0 px-2.5 py-1 rounded text-xs bg-accent hover:bg-accent-hi disabled:bg-accent/30 text-on-accent">
+            <button onClick={add} disabled={!memo.trim()} className="shrink-0 px-2.5 py-1 rounded text-xs bg-accent hover:bg-accent-hi disabled:opacity-40 text-on-accent">
               {t("aiHub.memoAdd")}
             </button>
           </div>
@@ -103,8 +103,8 @@ export default function AiAppAsks({ lists, hostDocId, activeSlide, selected, com
                   <span className="shrink-0 text-muted tabular-nums">{m.slideIndex === null ? "—" : m.slideIndex + 1}</span>
                   <span className={`flex-1 min-w-0 leading-relaxed ${m.status === "resolved" ? "text-dim" : "text-fg2"}`}>
                     {m.text}
-                    {m.slideIndex === null && <span className="text-amber-300/80">{t("aiHub.memoLost", { title: m.slideTitle })}</span>}
-                    {m.status === "resolved" && <span className="text-emerald-300/80">{t("aiHub.memoResolved", { note: m.resolution ?? "" })}</span>}
+                    {m.slideIndex === null && <span className="text-warn">{t("aiHub.memoLost", { title: m.slideTitle })}</span>}
+                    {m.status === "resolved" && <span className="text-ok">{t("aiHub.memoResolved", { note: m.resolution ?? "" })}</span>}
                   </span>
                   <button onClick={() => void lists.removeMemo(m.memoId)} title={t("aiHub.memoRemove")} className="shrink-0 text-muted hover:text-fg leading-none">
                     ×

@@ -80,5 +80,6 @@ export function officeChartParts(parts: NativeChartParts, fonts?: DiagramFonts):
   const frameXml = fonts
     ? plain.replace(/<a:r>[\s\S]*?<\/a:r>/g, (r) => withEaFont(r, run++ ? fonts.bodyEa : fonts.headingEa))
     : plain;
-  return { ...parts, frameXml, chartXml: officeChartXml(parts.chartXml, fonts) };
+  const drawing = fonts && parts.drawingXml ? { drawingXml: withEaFont(parts.drawingXml, fonts.bodyEa) } : {}; // グラフの中の図形の文字
+  return { ...parts, frameXml, chartXml: officeChartXml(parts.chartXml, fonts), ...drawing };
 }

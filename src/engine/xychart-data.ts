@@ -8,7 +8,7 @@
  */
 import type { XyChart } from "./schema-charts";
 
-export type BarStyle = "clustered" | "stacked" | "percent" | "waterfall";
+export type BarStyle = "clustered" | "stacked" | "percent" | "waterfall" | "range";
 export type WaterfallRole = "up" | "down" | "total";
 
 /** One bar piece: series `si`, category `ci`, drawn from `from` to `to` on the value axis. */
@@ -25,14 +25,15 @@ export interface BarSpan {
 }
 export interface AreaBand { si: number; lower: number[]; upper: number[] }
 
-/** Lines and areas have no waterfall form, so that style needs a bar series first. */
+/** Lines and areas have no waterfall form, so that style needs a bar series first; a range needs its low and high. */
 export function barStyle(x: XyChart): BarStyle {
   const s = x.style ?? "clustered";
+  if (s === "range") return x.series.filter((o) => o.kind === "bar").length === 2 ? s : "clustered";
   return s === "waterfall" && x.series[0]?.kind !== "bar" ? "clustered" : s;
 }
 
 /** Lines and areas cannot run sideways (PowerPoint has no such chart). */
-export const isHorizontal = (x: XyChart): boolean => !!x.horizontal && x.series.every((s) => s.kind === "bar");
+export const isHorizontal = (x: XyChart): boolean => !!x.horizontal && x.series.every((s) => s.kind === "bar" || s.kind === "target");
 
 /** #1090: the chart without the values that have no item (a miscounted list): they have no place on the plot. A chart
  *  without any item names keeps them. chart-data-check says so to the author. */
@@ -44,6 +45,12 @@ export function withinCategories(x: XyChart): XyChart {
 
 /** The series that are drawn: a waterfall is one run of amounts. */
 export const drawnSeries = (x: XyChart): XyChart["series"] => (barStyle(x) === "waterfall" ? x.series.slice(0, 1) : x.series);
+
+/** #1126: whether series `si` is a line read on the right axis. The left axis always keeps a series. */
+export function isRight(x: XyChart, si: number): boolean {
+  const right = (s: XyChart["series"][number]) => s.kind === "line" && s.axis === "right";
+  return !!x.series[si] && right(x.series[si]) && !isHorizontal(x) && !["percent", "waterfall"].includes(barStyle(x)) && !x.series.every(right);
+}
 
 /** Whether series `si` (and category `ci`, for a bar) is out of the highlight. */
 export function isDim(x: XyChart, si: number, ci?: number): boolean {
@@ -94,6 +101,11 @@ export function barSpans(x: XyChart): BarSpan[] {
   if (style === "waterfall") return waterfallSpans(x);
   const rows = x.series.flatMap((s, si) => (s.kind === "bar" ? [{ si, values: s.values }] : []));
   const dim = (si: number, ci: number) => isDim(x, si, ci);
+  if (style === "range") {
+    const [a, b] = rows;
+    return a.values.slice(0, b.values.length).map((v, ci) =>
+      ({ si: a.si, ci, slot: 0, slots: 1, from: Math.min(v, b.values[ci]), to: Math.max(v, b.values[ci]), value: b.values[ci], dim: dim(a.si, ci) }));
+  }
   if (style === "clustered") {
     return rows.flatMap(({ si, values }, slot) =>
       values.map((value, ci) => ({ si, ci, slot, slots: rows.length, from: 0, to: value, value, dim: dim(si, ci) })));
@@ -135,29 +147,54 @@ export function niceCeil(v: number): number {
 /** Where each value ends on the value axis, series by series (a stacked piece ends on top of the ones below it). */
 export function reachedValues(x: XyChart): { si: number; ci: number; at: number }[] {
   const at = new Map<number, number[]>();
-  for (const b of barSpans(x)) at.set(b.si, [...(at.get(b.si) ?? []), b.to]);
+  if (barStyle(x) !== "range") for (const b of barSpans(x)) at.set(b.si, [...(at.get(b.si) ?? []), b.to]);
   for (const a of areaBands(x)) at.set(a.si, a.upper);
   return drawnSeries(x).flatMap((s, si) => (at.get(si) ?? s.values).map((v, ci) => ({ si, ci, at: v })));
 }
 
 /** #1062: these charts get whole steps on the axis and a little room for the label over the tallest bar. */
-const hasOwnAxis = (x: XyChart) => barStyle(x) !== "clustered" || !!x.labels || isHorizontal(x) || x.series.some((s) => s.kind === "area");
+const hasOwnAxis = (x: XyChart) => barStyle(x) !== "clustered" || !!x.labels || isHorizontal(x) || x.series.some((s) => s.kind === "area") || hasExtras(x);
+
+/** #1126: a setting that puts something beside the bars and lines. These charts have a fixed plot area and axis, so
+ *  that the native chart and the shapes over it stay where the painter has them. */
+export const hasExtras = (x: XyChart): boolean =>
+  !!(x.lines?.length || x.growth || x.notes?.length || x.legend === "end") || barStyle(x) === "range" || x.series.some((s, i) => s.kind === "target" || isRight(x, i));
+
+/** #1126: lines with their names at the end run from edge to edge of the plot (PowerPoint: axis position "on tick
+ *  marks"), so that the names stand right beside them. With written values they keep their distance: those of the
+ *  first points would lie on the axis. */
+export const edgeToEdge = (x: XyChart): boolean => !x.labels && x.legend === "end" && x.categories.length > 1 && x.series.every((s) => s.kind === "line");
+
+/** Bars below, lines of the right axis above: the share of the height the bars take, and where the lines start. */
+const BARS_TO = 0.58;
+const LINES_FROM = 0.7;
+const twoBands = (x: XyChart, vals: readonly number[]) =>
+  x.series.some((_, i) => isRight(x, i)) && x.series.some((s) => s.kind === "bar") && !x.ymin && [x.ymax, x.ymin2, x.ymax2].every((v) => v === undefined) && vals.every((v) => v >= 0);
+
+/** An axis range; ticks are written only up to `shownTo` / from `shownFrom`. */
+export interface ValueRange { ymin: number; ymax: number; step?: number; shownTo?: number; shownFrom?: number }
 
 /** #1057: the value-axis range. `ymin: 0` is also what an omitted ymin parses to, so 0 with negative data means
  *  "not chosen": the axis then reaches below the lowest value, on a step that puts a tick on 0 (`step` is set only
  *  then, and for the #1062 charts). The painter, the native chart and the diagnostics all read this one function (R8). */
-export function xychartRange(x: XyChart | undefined): { ymin: number; ymax: number; step?: number } {
-  const vals = x ? reachedValues(x).map((r) => r.at) : [];
+export function xychartRange(x: XyChart | undefined): ValueRange {
+  const vals = x ? [...reachedValues(x).filter((r) => !isRight(x, r.si)).map((r) => r.at), ...(x.lines ?? []).map((l) => l.value)] : [];
+  if (x && barStyle(x) === "range" && !x.ymin && x.ymax === undefined && Math.min(...vals) > 0) {
+    const [lo, hi] = [Math.min(...vals), Math.max(...vals)];
+    const step = niceCeil((hi - lo || hi) / 5);
+    return { ymin: clean(Math.floor(lo / step) * step), ymax: clean(Math.ceil(hi / step) * step), step };
+  }
   const lowest = Math.min(0, ...vals);
   const own = !!x && hasOwnAxis(x);
   if (own || ((x?.ymin ?? 0) === 0 && lowest < 0)) {
-    const room = own && x.labels && barStyle(x) !== "percent" ? 1.05 : 1;
+    const room = own && x.labels && barStyle(x) !== "percent" && !hasExtras(x) ? 1.05 : 1; // the extras keep a row for it
     const highest = x?.ymax ?? Math.max(0, ...vals) * room;
     const chosen = x?.ymin ? x.ymin : undefined;
     const step = niceCeil((Math.max(0, highest) - (chosen ?? lowest * room)) / 5);
     const up = (v: number) => +(Math.ceil(v / step - 1e-9) * step).toPrecision(12); // whole steps, float noise removed
     const ymin = chosen ?? (lowest < 0 ? -up(-lowest * room) : 0);
     const ymax = x?.ymax ?? (chosen === undefined ? up(highest) : clean(ymin + up(highest - ymin)));
+    if (x && twoBands(x, vals) && highest > 0) return { ymin, ymax: +(highest / BARS_TO).toPrecision(4), step, shownTo: ymax };
     return { ymin, ymax: ymax <= ymin ? ymin + step : ymax, step };
   }
   const ymin = x?.ymin ?? 0;
@@ -165,12 +202,32 @@ export function xychartRange(x: XyChart | undefined): { ymin: number; ymax: numb
   return { ymin, ymax: ymax <= ymin ? ymin + 1 : ymax };
 }
 
+/** #1126: the right axis; undefined when no series is read on it. Over bars its lines keep to the top of the plot, so
+ *  neither they nor their values run into the bars; its ticks then start at the lines. */
+export function rightRange(x: XyChart): (ValueRange & { step: number }) | undefined {
+  const vals = x.series.flatMap((s, i) => (isRight(x, i) ? s.values : []));
+  if (!vals.length) return undefined;
+  const left = xychartRange(x);
+  const [lo, hi] = [Math.min(...vals), Math.max(...vals)];
+  if (left.shownTo !== undefined) {
+    const step = niceCeil((hi - lo || Math.abs(hi) || 1) / 3);
+    const [from, top] = [Math.floor(lo / step + 1e-9) * step, Math.ceil(hi / step - 1e-9) * step];
+    const span = (Math.max(top, from + step) - from) / (1 - LINES_FROM);
+    const ymax = clean(Math.max(top, from + step));
+    return { ymin: clean(Math.floor((ymax - span) / step + 1e-9) * step), ymax, step, shownFrom: clean(from) };
+  }
+  const ymin = x.ymin2 ?? Math.min(0, lo);
+  const ticks = left.step ? Math.max(1, Math.round((left.ymax - left.ymin) / left.step)) : 5; // the gridlines serve both axes
+  const step = niceCeil(((x.ymax2 ?? Math.max(hi, ymin)) - ymin || 1) / ticks);
+  return { ymin, ymax: x.ymax2 ?? clean(ymin + step * ticks), step };
+}
+
 // ── value labels ──
 
 /** Decimals the chart's amounts are written with: as many as the finest one has (at most 2). */
-export function labelDecimals(x: XyChart): number {
+export function labelDecimals(x: XyChart, right = false): number {
   const places = (v: number) => [0, 1, 2].find((d) => Math.abs(+v.toFixed(d) - v) < 1e-9) ?? 2;
-  return Math.max(0, ...x.series.flatMap((s) => s.values.map(places)));
+  return Math.max(0, ...x.series.flatMap((s, i) => (isRight(x, i) === right ? s.values.map(places) : [])));
 }
 
 /** An amount in full (1,234.5) — a tick may be shortened to 1.2k, a value may not. `signed` = a waterfall step. */

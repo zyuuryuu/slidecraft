@@ -152,10 +152,13 @@ describe("#99 1 つの資料は同じマスターにそろえる", () => {
     expect(cover.index).toBe(1);
     expect(rest.every((l) => l.master)).toBe(true);
   });
-  it("本文ページのマスターに見合うレイアウトが無ければ、内容を落とさず元の選択のまま", () => {
+  it("本文ページのマスターに見合うレイアウトが無ければ、内容を落とさず元の選択のまま", async () => {
+    const t = await loadTemplate(await edited({ // master 1's column layout gets a third column; master 2 still has two
+      "ppt/slideLayouts/slideLayout6.xml": (x) => x.replace(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*?<p:ph[^>]*idx="17"[\s\S]*?<\/p:sp>/, (sp) => sp + sp.replace('idx="17"', 'idx="22"')),
+    }));
     const deck = parseMd("# 表紙\n\n---\n\n<!-- slide: auto -->\n# 三つ\n\n- a\n");
     const slide = { ...deck.slides[1], placeholders: [deck.slides[1].placeholders[0], ...["1", "2", "3"].map((idx) => ({ idx, paragraphs: [{ segments: [{ text: idx }] }] }))] };
-    const name = autoSelectLayout(slide, 1, 3, buildCatalog(velis));
-    expect(buildCatalog(velis).find((e) => e.name === name)!.bodyCount).toBe(3);
+    const catalog = buildCatalog(t);
+    expect(catalog.find((e) => e.name === autoSelectLayout(slide, 1, 3, catalog))!.bodyCount).toBe(3);
   });
 });

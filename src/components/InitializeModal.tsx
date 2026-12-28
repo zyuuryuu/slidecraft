@@ -112,7 +112,7 @@ export default function InitializeModal({
           left={
             <>
               <div className="px-3 py-1 bg-panel text-xs border-b border-edge">
-                <span className="text-muted">Markdown Editor</span>
+                <span className="text-muted">{t("initModal.editorHeader")}</span>
                 <span className="text-dim"> {t("initModal.editorHint")}</span>
               </div>
               <div className="flex-1 min-h-0">
@@ -133,7 +133,7 @@ export default function InitializeModal({
         {/* Commit / discard */}
         <div className="flex items-center gap-2 px-4 py-2 border-t border-edge shrink-0">
           {!deck && (
-            <span className="text-[11px] text-amber-300 truncate">
+            <span className="text-[11px] text-warn truncate">
               {parseError ? t("initModal.parseError", { parseError }) : t("initModal.emptyContent")}
             </span>
           )}
@@ -142,7 +142,7 @@ export default function InitializeModal({
           <button
             onClick={onConfirm}
             disabled={!deck}
-            className="px-4 py-1 text-xs bg-cyan hover:bg-cyan-hi disabled:opacity-40 text-on-accent font-medium rounded"
+            className="px-4 py-1 text-xs bg-accent hover:bg-accent-hi disabled:opacity-40 text-on-accent font-medium rounded"
           >
             {t("initModal.commit")}
           </button>

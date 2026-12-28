@@ -80,7 +80,11 @@ describe("#392 段 0: a v1 .scft saved today opens to the same DeckIR", () => {
     // #392 段 1: 同種 2 つの「図が 2 つ」だけは md の意味が変わった（上記注記）。その 1 枚を除き一致すること。
     const sameKindPair = rawDeck.slides.findIndex((sl) => sl.placeholders.some((p) => p.paragraphs[0]?.segments[0]?.text?.startsWith("図が 2 つ")));
     expect(rawDeck.slides[sameKindPair].diagram!.yaml).toContain("id: two"); // saved by the last-wins parser
-    expect(fromProject.filter((_, i) => i !== sameKindPair)).toEqual(fromMd.filter((_, i) => i !== sameKindPair));
+    // #1140: 「col 本文｜画像」も、保存当時の parser は画像を 1 列目に置いていた。この 1 枚も除く。
+    const imageInColumn = rawDeck.slides.findIndex((sl) => sl.placeholders.some((p) => p.paragraphs[0]?.segments[0]?.text === "col 本文｜画像"));
+    expect(rawDeck.slides[imageInColumn].image!.placeholderIdx).toBe("1");
+    const same = (_: unknown, i: number) => i !== sameKindPair && i !== imageInColumn;
+    expect(fromProject.filter(same)).toEqual(fromMd.filter(same));
     expect(fromProject[sameKindPair]).not.toBe(fromMd[sameKindPair]);
   });
 });
