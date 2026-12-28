@@ -4,6 +4,7 @@
 
 ## 基盤・アーキテクチャ
 
+- **スライドマスターが 2 つ以上のテンプレートに対応** — `slideMaster1.xml`／`theme1.xml` 固定をやめ、レイアウトの .rels が指すマスターとそのテーマを読む（`slide-masters.ts`）。1 つ目以外のマスターの値は `LayoutInfo.master` に持ち、プレビュー・書き出し・診断・配色の検査・書体の埋め込みが同じ値を使う。重なるレイアウト名は「(2)」で区別し、自動選択は本文ページのマスターにそろえる（`master-consistency.ts`）。#99／2026-12-28
 - **内蔵テンプレートの体裁を PowerPoint が読む形に** — Office は `a:lstStyle` の `a:defPPr` を体裁に使わない（[MS-OI29500] 2.1.1383）ため、`lvl1pPr`〜`lvl5pPr` に書く。題名の枠（idx 15）は `type="title"`。0.6.0 までの SlideCraft 製テンプレートは `src/engine/lststyle-level1.ts` が開くときに直す。`tests/office-text-style.test.ts` が、Office の継承だけをたどる読み手とプレビューの読みを全レイアウトで照合する／2026-12-28
 - **上部バーの 🎨 テンプレートを 📁 ファイルに統合（7 → 6 ボタン）** — 操作は `TemplateDialog`（中身は原稿入力の 🎨 と同じ `MasterMenu`。`bar-menu-host.ts` がメニューとダイアログの描き分けを受け持つ）。今の名前はプレビューの見出し（`TemplateName`）に出し、押すと同じダイアログが開くので、テンプレートを変える予測時間（KLM 5.3 秒）は変わらない。（#843／2026-12-28）
 - **グラフの数字をフォームのマス目で直す（#1068・#991 の残り）** — `src/engine/chart-table-edit.ts` が図の原文から名前と数字の表を読み、変えたマスの文字だけを原文に書き戻す（読み直して意図どおりになる置換だけを採る）。行・系列の足し引きと、`highlight`／`totals` の名前の追従も同じ場所。画面は表と同じ `TableGrid` を使う `ChartTables.tsx`（2026-12-28）。

@@ -7,6 +7,7 @@
  * 基準は WCAG: 24pt 以上（太字は 18.66pt 以上）は 3:1、それ未満は 4.5:1。
  */
 import type { DecoRect, LayoutInfo, PlaceholderInfo, TemplateData } from "./template-loader";
+import { masterFor } from "./slide-masters";
 import { contrastRatio } from "./layout-block-paint";
 import { hexToOklch, hueGap, oklchToHex } from "./color-oklch";
 import { expandColorMap, MIN_CHROMA, normalizeHex, shadesOf, type ColorMapEntry, type TemplateColors } from "./template-colors";
@@ -40,13 +41,14 @@ function hit(d: DecoRect, x: number, y: number): boolean {
 function fillsUnder(tpl: TemplateData, l: LayoutInfo, p: PlaceholderInfo): string[] | undefined {
   if (p.badge) return [p.badge.fill];
   const { x, y, w, h } = p.style;
-  const d = [...tpl.masterDecorations, ...l.decorations].reverse().find((r) => hit(r, x + w / 2, y + h / 2));
+  const page = masterFor(tpl, l); // #99
+  const d = [...page.masterDecorations, ...l.decorations].reverse().find((r) => hit(r, x + w / 2, y + h / 2));
   if (d) return d.gradient ? stops(d.gradient) : [d.color];
   if (l.backgroundImage) return undefined;
   if (l.backgroundGradient) return stops(l.backgroundGradient);
   if (l.background) return [l.background];
-  if (tpl.masterBackgroundImage) return undefined;
-  return tpl.masterBackgroundGradient ? stops(tpl.masterBackgroundGradient) : [tpl.masterBgColor];
+  if (page.masterBackgroundImage) return undefined;
+  return page.masterBackgroundGradient ? stops(page.masterBackgroundGradient) : [page.masterBgColor];
 }
 
 /** 全レイアウトの文字の枠について、文字色と下の塗りの組を返す（画像の枠とスライド番号は除く）。 */
