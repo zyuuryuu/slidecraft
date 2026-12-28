@@ -34,6 +34,14 @@ export function barStyle(x: XyChart): BarStyle {
 /** Lines and areas cannot run sideways (PowerPoint has no such chart). */
 export const isHorizontal = (x: XyChart): boolean => !!x.horizontal && x.series.every((s) => s.kind === "bar");
 
+/** #1090: the chart without the values that have no item (a miscounted list): they have no place on the plot. A chart
+ *  without any item names keeps them. chart-data-check says so to the author. */
+export function withinCategories(x: XyChart): XyChart {
+  const n = x.categories.length;
+  if (n === 0 || x.series.every((s) => s.values.length <= n)) return x;
+  return { ...x, series: x.series.map((s) => ({ ...s, values: s.values.slice(0, n) })) };
+}
+
 /** The series that are drawn: a waterfall is one run of amounts. */
 export const drawnSeries = (x: XyChart): XyChart["series"] => (barStyle(x) === "waterfall" ? x.series.slice(0, 1) : x.series);
 

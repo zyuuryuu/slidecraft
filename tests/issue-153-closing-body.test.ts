@@ -22,7 +22,7 @@ const MIDNIGHT = resolve(__dirname, "fixtures/templates/Midnight_Executive_30_Te
 // ("まとめ") AND carries a bullet body.
 const REPRO_MD = "# 表紙\n\n---\n\n# まとめ\n\n- ありがとうございました";
 
-const isUnbound = (m: string) => m.includes("未束縛");
+const isUnbound = (i: { id?: string }) => i.id === "unbound-content";
 
 describe("issue #153 — closing slide with body content", () => {
   it("autoSelectLayout routes a body-carrying closing slide to the body-bearing closing layout", async () => {
@@ -46,7 +46,7 @@ describe("issue #153 — closing slide with body content", () => {
     const catalog = buildCatalog(tpl);
     const deck = distillDeck(parseMd(REPRO_MD), catalog);
     const issues = diagnoseDeck(deck, catalog, tpl.layouts);
-    expect(issues.some((x) => x.slideIndex === 1 && isUnbound(x.message))).toBe(false);
+    expect(issues.some((x) => x.slideIndex === 1 && isUnbound(x))).toBe(false);
   });
 
   it("invariant: a title-only closing slide (no body) still resolves byte-identical to Closing.1Message.Single", async () => {

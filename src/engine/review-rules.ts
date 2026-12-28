@@ -32,6 +32,7 @@ export type ReviewRuleId =
   | "diagram-invalid"
   | "chart-value-outside-axis"
   | "chart-setting"
+  | "chart-data-mismatch"
   | "table-dropped"
   | "image-dropped"
   | "meta-key-dropped"
@@ -62,7 +63,7 @@ export interface ReviewRule {
 export const REVIEW_RULES: readonly ReviewRule[] = [
   { id: "missing-title", level: "warn" },
   { id: "unknown-layout-pin", level: "warn" },
-  { id: "touten-used", level: "warn" },
+  { id: "touten-used", level: "info" },
   { id: "kuten-used", level: "info" },
   { id: "image-markdown-leftover", level: "info" },
   { id: "unrecognized-meta-key", level: "warn" },
@@ -80,6 +81,7 @@ export const REVIEW_RULES: readonly ReviewRule[] = [
   { id: "diagram-invalid", level: "warn" },
   { id: "chart-value-outside-axis", level: "warn" }, // #1057: 棒・折れ線の値が縦軸の範囲（ymin / ymax）の外で、端で切れて描かれる
   { id: "chart-setting", level: "warn" }, // #1062: グラフの指定が効かない・合わない（折れ線があるのに横棒、合計が増減の和と違う、名前が見つからない）
+  { id: "chart-data-mismatch", level: "warn" }, // #1090: 項目と値の数が合わない（`1,200` が 1 と 200 に分かれるなど）。違う数字のグラフになる
   { id: "table-dropped", level: "info" },
   { id: "image-dropped", level: "info" },
   { id: "meta-key-dropped", level: "warn" },
@@ -106,3 +108,20 @@ export const REVIEW_RULES: readonly ReviewRule[] = [
 export const RULE_LEVEL: Record<ReviewRuleId, "warn" | "info"> = Object.fromEntries(
   REVIEW_RULES.map((r) => [r.id, r.level]),
 ) as Record<ReviewRuleId, "warn" | "info">;
+
+/** #1096: what a reader of the output would miss most. Content that is not drawn, or is drawn wrong … */
+const LOST: ReadonlySet<ReviewRuleId> = new Set<ReviewRuleId>([
+  "unbound-content", "visual-shadowed-content", "visual-collision", "diagram-invalid", "chart-data-mismatch", "meta-key-dropped",
+  "pre-separator-dropped", "figure-dropped", "table-dropped", "image-dropped", "mark-dropped", "mark-target-missing",
+]);
+/** … then what runs out of its box or is too small to read. */
+const OVERFLOW: ReadonlySet<ReviewRuleId> = new Set<ReviewRuleId>([
+  "body-overflow", "body-box-overflow", "title-overflow", "table-overflow", "kpi-value-overflow", "layout-block-fit",
+  "chart-value-outside-axis", "diagram-node-shrink", "mark-outside-figure", "arrange-cramped",
+]);
+
+/** The issues with lost content first, then overflow, then the rest; the given (slide) order within each. */
+export function byImportance<T extends { id?: ReviewRuleId }>(issues: readonly T[]): T[] {
+  const rank = ({ id }: T) => (id && LOST.has(id) ? 0 : id && OVERFLOW.has(id) ? 1 : 2);
+  return [...issues].sort((a, b) => rank(a) - rank(b));
+}
