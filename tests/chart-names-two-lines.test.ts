@@ -83,6 +83,18 @@ describe("a chart with one long category name", () => {
     expect(await xml(11)).not.toContain('rot="0" vert="horz"');
   });
 
+  it("an editable chart writes the lines of the figure, so that a name just as wide as its bar does not touch the next", async () => {
+    const cats = ["2026年度", "冷凍の拡大", "品目の削減", "配送の集約", "受注の統合", "設備の費用", "購買の契約", "2029年度"];
+    const spec = chart(cats, { style: "waterfall", ylabel: "", series: [{ kind: "bar", name: "利益", values: [14, 6, 1, 2, 1.5, -2, 3.5, 26] }] });
+    const region = { x: 1, y: 1, w: 633 / 72, h: 213 / 72, textPt: 16 };
+    const nc = chartSpecToNativeChart(spec, theme, region)!;
+    const lines = computeXychartLayout(spec, 0.8, region).xlabels.map((l) => (l.lines ?? [l.label]).join("\n"));
+    expect(lines[1]).toBe("冷凍の\n拡大");
+    const { chartXml } = await buildNativeChartParts(nc, region, 1.6);
+    for (const cat of chartXml.match(/<c:cat>[\s\S]*?<\/c:cat>/g)!) expect([...cat.matchAll(/<c:v>([^<]*)<\/c:v>/g)].map((m) => m[1])).toEqual(lines);
+    expect(nc.data[0].labels).toEqual(cats); // the workbook keeps the names as written
+  });
+
   it("keeps short names, and a place wide enough, on one line", () => {
     for (const t of names(texts(chart(["北部", "中部", "南部", "西部"]), 4.5, 3), ["北部", "中部", "南部", "西部"])) expect(t.lines).toHaveLength(1);
     for (const t of names(texts(chart(LONG), 11, 4), LONG)) expect(t.lines).toHaveLength(1);
