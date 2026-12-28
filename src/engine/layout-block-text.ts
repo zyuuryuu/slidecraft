@@ -3,14 +3,15 @@
  * tree back into source: each field knows which characters of the source it is (parseLayoutBlock's `texts`),
  * and an edit replaces only those, so everything else stays exactly as written. Pure (R2).
  */
-import { decodeText, encodeText, parseLayoutBlock, type LNode } from "./layout-block-parse";
+import { decodeText, encodeText, isEditable, parseLayoutBlock, type LNode } from "./layout-block-parse";
 
 export interface LayoutTextField {
   /** Its characters in the source. */
   start: number;
   end: number;
   text: string;
-  tag: "h1" | "h2" | "h3" | "p";
+  /** "text" = the `<text>` of a drawing. */
+  tag: "h1" | "h2" | "h3" | "p" | "text";
   /** Which heading/paragraph it belongs to: one with bold or coloured words has a field per stretch. */
   element: number;
   bold?: boolean;
@@ -40,18 +41,20 @@ export function cardOf(root: Box): Map<LNode, number> {
   return out;
 }
 
-/** The block's texts in order, or null when the source has anything the parser could not read (it is then
- *  reported as layout-block-unsupported, and must not be edited here). */
+/** The block's texts in order, or null when a tag of the source could not be read (isEditable). CSS etc. that is only
+ *  not drawn is reported as layout-block-unsupported and stays as written. */
 export function layoutTextFields(src: string): LayoutTextField[] | null {
   const { root, issues, texts } = parseLayoutBlock(src);
-  if (issues.length > 0) return null;
+  if (!isEditable(issues)) return null;
   const cards = cardOf(root);
-  return texts.flatMap(({ node, at, spots }, element) => {
-    const base = { tag: node.tag, element, card: cards.get(node) };
+  return texts.flatMap((source, element) => {
+    const { node, at, spots } = source;
+    const base = { tag: source.svg ? "text" as const : source.node.tag, element, card: cards.get(node) };
     const fields = spots.flatMap((s, i): LayoutTextField[] => {
       // The outer white space (line breaks, indent) is not text; between two stretches it is.
       const raw = src.slice(s.start, s.end);
       if (!raw.trim() && (i === 0 || i === spots.length - 1)) return [];
+      if (source.svg) return [{ ...base, start: s.start + raw.length - raw.trimStart().length, end: s.start + raw.trimEnd().length, text: decodeText(raw).trim(), bold: s.style.bold }];
       const start = i === 0 ? s.start + raw.length - raw.trimStart().length : s.start;
       const end = i === spots.length - 1 ? s.start + raw.trimEnd().length : s.end;
       return [{ ...base, start, end, text: decodeText(src.slice(start, end)), bold: s.style.bold, italic: s.style.italic }];

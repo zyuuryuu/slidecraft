@@ -33,13 +33,13 @@ export default function GenerateSlideMenu({ hasActiveSlide, onInsert, onRegenera
         render={<button type="button" />}
         disabled={disabled}
         title={t("generateSlide.buttonTitle")}
-        className="w-5 h-5 -my-0.5 flex items-center justify-center rounded text-muted hover:bg-accent hover:text-on-accent text-sm leading-none disabled:opacity-40"
+        className="-my-0.5 flex items-center justify-center rounded text-muted hover:bg-accent hover:text-on-accent text-sm leading-none disabled:opacity-40"
       >
         📑
       </DropdownMenuTrigger>
 
       <BarMenuContent align="end" className="w-64 p-0 py-2 shadow-2xl">
-        <div className="px-3 pb-2 text-xs text-muted">{t("generateSlide.typeLabel")}: {t("generateSlide.typeToc")}</div>
+        <div className="px-3 pb-2 text-xs font-semibold text-fg">{t("generateSlide.buttonTitle")}</div>
 
         <div className="px-3 pb-1 text-xs text-muted">{t("generateSlide.modeLabel")}</div>
         <div role="group" aria-label={t("generateSlide.modeLabel")} className="px-3 flex gap-1 mb-1">

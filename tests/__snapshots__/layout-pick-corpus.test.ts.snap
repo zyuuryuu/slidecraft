@@ -419,7 +419,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
 exports[`#589 corpus: マガジン以外の全マスターで自動レイアウト選択と分割枚数が不変 > 配布資料_公文書高密度_TemplateOnly.pptx 1`] = `
 {
   "closing": "Closing.1Steps.Single+1Notes ×1",
-  "columns": "Column.2Body.MainSub ×1",
+  "columns": "Column.2Body.Equal ×1",
   "diagram": "Content.1Body.Single ×1",
   "fiveBullets": "Content.1Body.Single ×1",
   "image": "Media.1Body+1Image ×1",
@@ -435,7 +435,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
 exports[`#589 corpus: マガジン以外の全マスターで自動レイアウト選択と分割枚数が不変 > 配布資料_公文書高密度_全レイアウト見本.pptx 1`] = `
 {
   "closing": "Closing.1Steps.Single+1Notes ×1",
-  "columns": "Column.2Body.MainSub ×1",
+  "columns": "Column.2Body.Equal ×1",
   "diagram": "Content.1Body.Single ×1",
   "fiveBullets": "Content.1Body.Single ×1",
   "image": "Media.1Body+1Image ×1",

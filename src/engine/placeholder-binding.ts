@@ -146,10 +146,10 @@ export function bindContentByRole(
     // "other" is listed because of #96: the ladder now resolves an untyped chrome band to "other", which
     // would otherwise move it OUT of this gate's protection — a user's custom-box content (資料番号 etc.)
     // role-binds as "other" whenever Pass-1 idx-exact can't claim it (e.g. after a layout switch) and
-    // would land IN the band. Byte-identical: no corpus placeholder is chrome ∧ role "other" today.
-    // The list must stay ROLE-scoped — a blanket `inferredFunction === "chrome"` skip would strip every
-    // footer/date/slideNumber (341+320+282 corpus placeholders) of its legitimate meta content.
-    if (lph.inferredFunction === "chrome" && (role === "title" || role === "body" || role === "other")) continue;
+    // would land IN the band. Byte-identical: no corpus placeholder is chrome ∧ role "other" today. The list must
+    // stay ROLE-scoped — skipping every "chrome" would strip footer/date/slideNumber (341+320+282) of their meta content.
+    // A one-line label above the content (#1106) is likewise no body: a third column would run over the title.
+    if (lph.inferredFunction === "chrome" ? role === "title" || role === "body" || role === "other" : lph.headerLabel && role === "body") continue;
     roleSeen[role] = (roleSeen[role] ?? 0) + 1;
     const content = contentByRole.get(role)?.[roleSeen[role] - 1];
     if (content) out.set(lph.idx, content);

@@ -13,13 +13,15 @@
  */
 import { findSlideLayout } from "../engine/body-arrange-layout";
 import { renderToStaticMarkup } from "react-dom/server";
-import { SlideCard, SLIDE_W, SLIDE_H } from "./SlidePreview";
+import { SlideCard } from "./SlidePreview";
+import { slideSizeOf } from "./slide-size";
 import { MERMAID_CONFIG } from "./mermaid";
 import { buildCatalog } from "../engine/template-catalog";
 import { autoSelectLayout, type TemplateData } from "../engine/template-loader";
 import { mermaidToDiagramSpec } from "../engine/mermaid-to-diagram";
 import { assembleHtmlDeck, type Transition, type EmbeddedFontFace } from "../engine/html-shell";
 import { materializeDerivedSlides, sectionFooterFor } from "../engine/deck-sections";
+import { slideNumberFor } from "../engine/slide-number";
 import { serializeParagraphs } from "../engine/md-serializer-shared";
 import { collectDeckText, deckUsesBold, deckHasCjkText } from "../engine/deck-text-collect";
 import { resolveFontSubsetSource } from "../engine/font-subset-plan";
@@ -127,7 +129,8 @@ export async function renderDeckToHtml(deck: DeckIR, template: TemplateData, opt
   const slideHtmls = prepared.slides.map((slide, i) => {
     // Resolve the layout exactly as SlidePreview does (autoSelectLayout honors/degrades pins),
     // so slide→layout→placeholder binding matches the on-screen preview.
-    const layout = findSlideLayout(template, slide, autoSelectLayout(slide, i, prepared.slides.length, catalog));
+    const layoutName = autoSelectLayout(slide, i, prepared.slides.length, catalog);
+    const layout = findSlideLayout(template, slide, layoutName);
     return renderToStaticMarkup(
       <SlideCard
         slide={slide}
@@ -144,6 +147,8 @@ export async function renderDeckToHtml(deck: DeckIR, template: TemplateData, opt
         themeFonts={template.themeFonts}
         scale={SCALE}
         sectionFooterText={sectionFooterFor(prepared, i)}
+        slideNumber={slideNumberFor(template, catalog, layoutName, i)}
+        slideSize={template.slideSize}
         exportMode
       />,
     );
@@ -157,8 +162,8 @@ export async function renderDeckToHtml(deck: DeckIR, template: TemplateData, opt
   return assembleHtmlDeck(slideHtmls, {
     title: opts.title,
     transition: opts.transition,
-    stageW: SLIDE_W * SCALE,
-    stageH: SLIDE_H * SCALE,
+    stageW: slideSizeOf(template).w * SCALE,
+    stageH: slideSizeOf(template).h * SCALE,
     cspNonce: makeNonce(), // locks the exported .html under a CSP (ADR-0016 F2)
     // Speaker notes (#150): default-hidden panel, 'n' toggles. Plain Markdown text per slide.
     notes: prepared.slides.map((s) => (s.notes?.length ? serializeParagraphs(s.notes) : undefined)),

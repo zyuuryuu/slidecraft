@@ -55,7 +55,7 @@ describe("#1097 flowcharts are readable where they are placed", () => {
         const apart = (a: Box, b: Box) => Math.max(a.x - b.x - b.w, b.x - a.x - a.w, a.y - b.y - b.h, b.y - a.y - a.h);
         for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) expect(apart(a, b), at).toBeGreaterThan(0.17);
       }
-    });
+    }, 20_000); // tries every arrangement on all templates: 1.5 s alone, over 5 s on a busy runner
 
   it("a branching flow with groups in a half-slide column: names 14pt, nothing under 10pt, all inside the column", () => {
     const s = spec(REVIEW);

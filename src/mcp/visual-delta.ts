@@ -6,8 +6,8 @@
  *
  * Exact, not heuristic: layout is deterministic and the image is a pure function of the slide's
  * rendered markup (`renderSlideBody`, the same string the full sheet and get_slide_image draw), so
- * "changed" ⟺ "that markup's hash was never returned as an image in this session". Content-addressed:
- * a moved slide is not re-sent, a slide whose drawing changed because something else changed (derived
+ * "changed" ⟺ "the hash of that markup without its page number (`shownKey`) was never returned as an image in this
+ * session". Content-addressed: a slide that only moved (and so shows another number) is not re-sent, a slide whose drawing changed because something else changed (derived
  * agenda, template adjust) is. The bookkeeping is keyed by the Session object here (a WeakMap: gone with the
  * session; not in the deck, so not saved and not undoable; session.ts stays untouched — it is on R1's freeze list).
  */
@@ -16,6 +16,7 @@ import type { Session } from "./session";
 import {
   preparedDeck,
   renderSlideBody,
+  shownKey,
   renderCellsPage,
   planDeckSheet,
   fitSheet,
@@ -69,14 +70,14 @@ export function renderChangedDeckHtml(
   const { columns, maxSlides } = sheetRequest(o);
   const all = Array.from({ length: total }, (_, i) => ({ index: i, slideHtml: renderSlideBody(p, i) }));
   const seen = seenRenders(session);
-  const changedAll = all.filter((c) => !seen.has(renderHash(c.slideHtml)));
+  const changedAll = all.filter((c) => !seen.has(renderHash(shownKey(p, c.index))));
   const base = { total, unchanged: total - changedAll.length };
   if (changedAll.length === 0) {
     return { html: null, meta: { ...base, changed: [], remaining: 0, count: 0, truncated: false, columns: 0, rows: 0, cellW: 0, cellH: 0, width: 0, height: 0 }, bodies: [] };
   }
   // Cell size of the full default sheet for this deck (what the AI saw first), not "fill the width":
   // 2 changed slides then cost 2 thumbnails, not a full-width sheet of two big cells.
-  const g = fitSheet(Math.min(maxSlides, changedAll.length), columns, planDeckSheet(total, { columns }).cellW);
+  const g = fitSheet(Math.min(maxSlides, changedAll.length), columns, planDeckSheet(total, { columns }, p.template.slideSize).cellW, p.template.slideSize);
   const cells = changedAll.slice(0, g.count);
   const remaining = changedAll.length - g.count;
   const page = renderCellsPage(p, cells, g, env);

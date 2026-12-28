@@ -24,7 +24,7 @@ function CodeField({ code, onCode }: { code: CodeBlock; onCode: (patch: Partial<
     <>
       <div className="flex items-center gap-2">
         <span className={`${FORM_LABEL} flex-1`}>{t("slideForm.code.content")}</span>
-        <label className="flex items-center gap-1 text-[10px] text-faint">
+        <label className="flex items-center gap-1 text-[11px] text-faint">
           {t("slideForm.code.lang")}
           <input value={lang.text} onChange={(e) => lang.onText(e.target.value)} onBlur={lang.reset} placeholder={t("slideForm.code.langPlaceholder")} className={`${FORM_INPUT} w-28`} />
         </label>

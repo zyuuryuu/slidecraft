@@ -215,16 +215,16 @@ export function persistScopedOrBase64(s: Session, bytes: Uint8Array, ext: "pptx"
  *  silently pick between them. `path` (a bare filename under the scope) is only valid when the
  *  server has a `--root` scope configured; base64 stays valid unconditionally (the byte-identical
  *  default). Called BEFORE a Session exists — takes the server's scope root directly, not `s.root`. */
-export function acquireScopedOrBase64(root: string | null, dataBase64: string | undefined, path: string | undefined, ext: "pptx" | "scft"): Uint8Array {
+export function acquireScopedOrBase64(root: string | null, dataBase64: string | undefined, path: string | undefined, ext: "pptx" | "scft", names = { data: "dataBase64", path: "path" }): Uint8Array { // names: what the caller's tool calls the two
   if (dataBase64 !== undefined && path !== undefined) {
-    throw new GuardError("dataBase64 と path は同時に指定できません（どちらか一方）。", "ambiguous-input");
+    throw new GuardError(`${names.data} と ${names.path} は同時に指定できません（どちらか一方）。`, "ambiguous-input");
   }
   if (path !== undefined) {
-    if (!root) throw new GuardError("path は --root（scope）起動時のみ指定できます（scope 未設定では dataBase64 のみ）。", "scope-not-configured");
+    if (!root) throw new GuardError(`${names.path} は --root（scope）起動時のみ指定できます（scope 未設定では ${names.data} のみ）。`, "scope-not-configured");
     return readScopedFile(root, path, ext);
   }
   if (dataBase64 === undefined) {
-    throw new GuardError("dataBase64 または path のいずれかが必要です。", "missing-input");
+    throw new GuardError(`${names.data} または ${names.path} のいずれかが必要です。`, "missing-input");
   }
   return new Uint8Array(Buffer.from(dataBase64, "base64"));
 }

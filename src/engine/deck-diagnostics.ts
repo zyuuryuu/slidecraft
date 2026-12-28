@@ -16,6 +16,7 @@ import { isSectionFooterTarget } from "./template-catalog";
 import type { LayoutInfo, ThemeFonts } from "./template-loader";
 import { autoSelectLayout, suggestLayouts } from "./template-loader";
 import { slideBindingPlan } from "./group-binding";
+import { drawnSlide } from "./group-draw";
 import { boxFit, contentBodyBox, packParagraphs } from "./distill";
 import { IMAGE_MARKDOWN_RE, unrecognizedMetaKey, type SlideParseNotice } from "./parse-notice";
 import { materializeDerivedSlides, sectionFooterFor } from "./deck-sections";
@@ -27,7 +28,7 @@ import { tableOverflow } from "./table-fit"; // #436/#444: the SAME judgment the
 import { highlightDroppedMessage, tableNotationIssues } from "./table-highlight";
 import { isBlankParagraphs, contentHead } from "./placeholder-binding";
 import { isFieldIdx, fieldRowName, type FieldKind } from "./field-rows";
-import { diagramNodeShrink, diagramNodeShrinkMessage, parseDiagramYaml, invalidDiagrams } from "./diagram-node-shrink";
+import { figureTooSmall, parseDiagramYaml, invalidDiagrams } from "./diagram-node-shrink";
 import { fitTitle, slideRoleContent } from "./title-fit";
 import { kpiValueOverflows } from "./kpi-overflow";
 import { bodyBoxOverflows } from "./body-box-fit";
@@ -40,6 +41,7 @@ import { layoutBlockIssues } from "./layout-block-check";
 import { masterOverrides } from "./slide-masters";
 import { slideMarkLayers, markProblems } from "./figure-marks-layout";
 import { chartIssues } from "./chart-axis-check";
+import { lostTextMessages } from "./figure-lost-text";
 
 export type Lever = "split" | "condense" | "visualize" | "title" | "polish" | "augment";
 
@@ -136,6 +138,7 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
     // report the zod reason instead of skipping it as "not a figure" (same parse path as export, R8).
     for (const { message } of invalidDiagrams([slide])) add("diagram-invalid", message, []);
     for (const c of chartIssues(slide)) add(c.id, c.message, []); // #1057 / #1062 never-silent
+    for (const message of lostTextMessages(slide)) add("figure-text-lost", message, []); // #1118 never-silent
 
     // #473 never-silent: a SOLO figure (a lone diagram at body ordinal 1, figure-placement) fills the slide
     // as laid out — export paints computeLayout's result as-is, so the shrink is readable without a
@@ -144,8 +147,8 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
     const solo = placedFigures(slide).find((p) => p.solo && p.figure.kind === "diagram")?.figure;
     if (solo?.kind === "diagram") {
       const spec = parseDiagramYaml(solo.yaml);
-      const shrink = spec && diagramNodeShrink(spec);
-      if (shrink) add("diagram-node-shrink", diagramNodeShrinkMessage(shrink, "スライド"), ["split"]);
+      const small = spec && figureTooSmall(spec, undefined, "スライド");
+      if (small) add("diagram-node-shrink", small, ["split"]);
     }
 
     if (isVisual || !body) return;
@@ -182,9 +185,10 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
   // #870: the slides walked here are the ones export draws (chapter list / toc filled in, chapter pages pinned).
   if (layouts && layouts.length > 0 && catalog && catalog.length > 0) {
     const layoutByName = new Map(layouts.map((l) => [l.name, l] as const));
-    materializeDerivedSlides(deck, catalog).slides.forEach((slide, i) => {
-      const resolved = layoutByName.get(autoSelectLayout(slide, i, deck.slides.length, catalog));
+    materializeDerivedSlides(deck, catalog).slides.forEach((stored, i) => {
+      const resolved = layoutByName.get(autoSelectLayout(stored, i, deck.slides.length, catalog));
       if (!resolved) return;
+      const slide = drawnSlide(stored, resolved); // #1109: items with no layout of their own are drawn as shapes
       // #855: the layout as the slide draws it (an arranged slide splits its body) — export / preview read the same.
       const layout = arrangedLayout(slide, resolved);
       for (const a of arrangeIssues(slide, resolved)) {
@@ -263,16 +267,16 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
         const region = r.figure.kind === "diagram" ? figureDrawRegion(r) : undefined;
         if (r.figure.kind !== "diagram" || !region) continue;
         const spec = parseDiagramYaml(r.figure.yaml);
-        const shrink = spec && diagramNodeShrink(spec, region);
+        const small = spec && figureTooSmall(spec, region, "枠");
         // #917: a solo figure moved into its frame — this is the size drawn, so it replaces the full-slide reading.
         const full = r.solo ? issues.findIndex((x) => x.slideIndex === i && x.id === "diagram-node-shrink") : -1;
         if (full >= 0) issues.splice(full, 1);
-        if (shrink) {
-          issues.push({ slideIndex: i, title: slideTitle(slide), id: "diagram-node-shrink", level: RULE_LEVEL["diagram-node-shrink"], message: diagramNodeShrinkMessage(shrink, "枠"), levers: ["split"] });
+        if (small) {
+          issues.push({ slideIndex: i, title: slideTitle(slide), id: "diagram-node-shrink", level: RULE_LEVEL["diagram-node-shrink"], message: small, levers: ["split"] });
         }
       }
 
-      for (const it of layoutBlockIssues(regions, layout, masterOverrides(layout)?.themeColors ?? themeColors, layout.master?.themeFonts ?? themeFonts)) { // #854: a ```layout block's own
+      for (const it of layoutBlockIssues(regions, layout, masterOverrides(layout)?.themeColors ?? themeColors, layout.master?.themeFonts ?? themeFonts, slide === stored ? undefined : "並べた項目")) { // #854: a ```layout block's own
         issues.push({ slideIndex: i, title: slideTitle(slide), id: it.id, level: RULE_LEVEL[it.id], message: it.message, levers: it.id === "layout-block-fit" ? ["condense", "split"] : [] });
       }
       // #858 never-silent: a red circle / box outside its figure, or a label with no room in it (same layers export draws).

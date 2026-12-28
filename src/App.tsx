@@ -33,6 +33,7 @@ import { useDeckRefine } from "./components/useDeckRefine";
 import { pickBinaryFile, confirmDialog, runningInTauri } from "./ipc/commands";
 import { takePendingOpenPaths, onOpenFileRequested } from "./ipc/file-open";
 import { openDocs } from "./ipc/docs";
+import { useFileKeys } from "./components/useFileKeys";
 import { describeRepairPlan, describeAugmentPlan } from "./components/apply-template";
 import { planTemplateAugmentation } from "./components/augment-offer";
 import type { AugmentPlan } from "./engine/layout-augment-plan";
@@ -65,7 +66,7 @@ export default function App() {
     slideEditView, setSlideEditView, mdText, deck, templateData, parseError, editNotice, setEditNotice, generating,
     filePath, activeSlide, setActiveSlide, selected, setSelected, selectSlide, gotoLine, templateName,
     undoDeck, redoDeck, canUndo, canRedo, handleEditorChange, applyMasterBytes, applyMasterBytesWithRepair, applyMasterBytesAsRemake, applyMasterBytesAsAugmented, applyMasterBytesAsAdjusted, applyDefaultMaster, linkMaster, restoreTemplate, masterId = "",
-    handleOpen, handleSave, handleGenerate, hasCharts, handleExportHtml, handleExportPdf, handleExportPng, handleSaveProject, handleOpenProject, handleOpenAny, handleOpenProjectFile, hasContent,
+    handleOpen, handleSave, handleGenerate, hasCharts, handleExportHtml, handleExportPdf, handleExportPng, handleSaveProject, handleSaveProjectAs, handleOpenProject, handleOpenAny, handleOpenProjectFile, hasContent,
     handleLlmImport, handleStartEditing, handleEnterImport, handleCancelInitialize,
     handleStructureManuscript, handleSlideUpdate, handleDiagramChange, handleInsertImage, handleImageRectChange, handleApplySlide, previewSlideEdit, deckHint,
     handleAddSlide, handleDeleteSlide, handleDuplicateSlide, handleMoveSlide,
@@ -272,6 +273,15 @@ export default function App() {
     return () => clearTimeout(t);
   }, [toast]);
 
+  // 💾 and Ctrl+S write to the known file without a dialog, so say that it happened.
+  const saveAndSay = async (save: () => Promise<string | undefined>) => {
+    const name = await save();
+    if (name) notify(t("deckIo.saved", { name }));
+  };
+  useFileKeys(subMode === "import" ? null : {
+    save: () => void saveAndSay(handleSaveProject), saveAs: () => void saveAndSay(handleSaveProjectAs ?? handleSaveProject), open: () => void handleOpenProject(),
+  });
+
   // Paste an image (⌘/Ctrl+V) → insert onto the current slide as a data URI. Only intercepts an IMAGE
   // clipboard item; text paste (into the editor / fields) falls through untouched. Robust across webviews.
   useEffect(() => {
@@ -406,7 +416,7 @@ export default function App() {
           onSave={handleSave}
           onGenerate={handleGenerate} hasCharts={hasCharts}
           onExportHtml={handleExportHtml} onExportPdf={handleExportPdf} onExportPng={handleExportPng}
-          onSaveProject={handleSaveProject}
+          onSaveProject={() => void saveAndSay(handleSaveProject)} onSaveProjectAs={handleSaveProjectAs && (() => void saveAndSay(handleSaveProjectAs))}
           onOpenProject={handleOpenProject /* #774: opens a NEW tab — never the host doc */}
           onAiAssist={() => { setShowAiPanel((v) => !v); setAiRequest(undefined); }}
           aiRunning={ai.tasks.filter((t) => t.status === "running").length}
@@ -469,7 +479,7 @@ export default function App() {
         />
         {/* #980: no slides yet → three ways to start instead of three empty panes. */}
         {!deck?.slides.length ? (
-          <StartScreen onWithAi={openAiApp} onPaste={handleEnterImport} onOpenFile={() => void handleOpenAny(importPicked)}
+          <StartScreen notice={editNotice ?? parseError} onWithAi={openAiApp} onPaste={handleEnterImport} onOpenFile={() => void handleOpenAny(importPicked)}
             onSample={() => { handleEnterImport(); handleEditorChange(ONBOARDING_SAMPLE_MD); }} onDocs={handleHelp} />
         ) : (
         <div className="flex-1 flex min-h-0">
@@ -483,7 +493,7 @@ export default function App() {
             maxPct={45}
             left={
               <>
-                <div className="px-3 py-1 bg-panel text-xs text-muted border-b border-edge flex items-center justify-between">
+                <div className="min-h-[33px] px-3 py-1 bg-panel text-xs text-muted border-b border-edge flex items-center justify-between">
                   <span>{t("panel.slides")}</span>
                   {!editLocked && (
                     <div className="flex items-center gap-0.5">
@@ -500,7 +510,7 @@ export default function App() {
                         type="button"
                         onClick={handleAddSlide}
                         title={t("slides.add")}
-                        className="w-5 h-5 -my-0.5 flex items-center justify-center rounded text-muted hover:bg-accent hover:text-on-accent text-sm leading-none"
+                        className="-my-0.5 flex items-center justify-center rounded text-muted hover:bg-accent hover:text-on-accent text-sm leading-none"
                       >
                         ＋
                       </button>
@@ -524,7 +534,7 @@ export default function App() {
             }
             right={
               <>
-                <div className="@container/preview px-3 py-1 bg-panel text-xs text-muted border-b border-edge flex items-center justify-between gap-2">
+                <div className="@container/preview min-h-[33px] px-3 py-1 bg-panel text-xs text-muted border-b border-edge flex items-center justify-between gap-2">
                   <span className="truncate">{t("panel.previewSlide", { n: activeSlide + 1 })}</span>
                   <TemplateName name={masterName} gate={templateGate} onOpen={openTemplates} />
                 </div>
@@ -625,7 +635,7 @@ export default function App() {
         <div
           key={toast.ts}
           role="status"
-          className={`fixed z-[60] px-4 py-2 rounded-lg bg-surface text-sm shadow-2xl ${toast.connected ? "top-[98px] right-4 max-w-[420px] text-fg pointer-events-none" /* below the notice strip and its 停止 */ : "bottom-4 left-1/2 -translate-x-1/2 border border-accent/50 text-amber-100"}`}
+          className={`fixed z-[60] px-4 py-2 rounded-lg bg-surface text-sm shadow-2xl ${toast.connected ? "top-[98px] right-4 max-w-[420px] text-fg pointer-events-none" /* below the notice strip and its 停止 */ : "bottom-4 left-1/2 -translate-x-1/2 border border-accent/50 text-warn"}`}
         >
           {toast.connected && <span className="text-ok">✓ </span>}{toast.message}
         </div>

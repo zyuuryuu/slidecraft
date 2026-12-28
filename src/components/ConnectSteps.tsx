@@ -35,7 +35,7 @@ function HostDown({ collab }: { collab: Collab }) {
   return (
     <Row label={t("connectTargets.row.state")}>
       <p role="alert">{t(`collabPanel.${view.key}`)}</p>
-      {collab.error && <p className="text-xs text-rose-300 break-words">{collab.error}</p>}
+      {collab.error && <p className="text-xs text-danger-soft break-words">{collab.error}</p>}
       <button onClick={() => void collab.start()} className="mt-1 px-3 py-1 rounded border border-edge hover:bg-surface text-xs">{t("collabPanel.startButton")}</button>
     </Row>
   );

@@ -31,7 +31,8 @@ import { basename, join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import * as S from "../src/mcp/session";
 import { parseMdReport } from "../src/engine/md-parser";
-import { autoSelectLayout, findLayout, type LayoutInfo, type TemplateData } from "../src/engine/template-loader";
+import { findSlideLayout } from "../src/engine/body-arrange-layout";
+import { autoSelectLayout, type LayoutInfo, type TemplateData } from "../src/engine/template-loader";
 import { placeholderFitBox, type LayoutCatalog } from "../src/engine/template-catalog";
 import { slideBindingPlan } from "../src/engine/group-binding";
 import { planFieldRescue, applyFieldRescue } from "../src/engine/field-rescue";
@@ -145,7 +146,7 @@ const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.l
  *  (e.g. a Mermaid PNG's svgCache, which only a GUI client fills) to compare against generatePptx. */
 export function measureSlides(deck: DeckIR, catalog: LayoutCatalog, template: TemplateData): SlideMetrics[] {
   return deck.slides.map((slide, i): SlideMetrics => {
-    const layout = findLayout(template, autoSelectLayout(slide, i, deck.slides.length, catalog))!;
+    const layout = findSlideLayout(template, slide, autoSelectLayout(slide, i, deck.slides.length, catalog))!; // 書き出しと同じ置き方（R8）
     const imgArea = imagesDrawn(slide, layout).reduce((n, r) => n + r.w * r.h, 0);
     return {
       layout: layout.name,

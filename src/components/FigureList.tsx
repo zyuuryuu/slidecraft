@@ -28,7 +28,7 @@ export default function FigureList({ slide, onChange }: FigureListProps) {
   const seen = new Set<string>();
   return (
     <div className="border border-edge rounded p-2 flex flex-col gap-1.5">
-      <div className="text-[10px] uppercase tracking-wider text-faint">{t("slideEditor.figureList")}</div>
+      <div className="text-[11px] uppercase tracking-wider text-faint">{t("slideEditor.figureList")}</div>
       {figures.map((f, n) => {
         const primary = !seen.has(f.kind);
         seen.add(f.kind);
@@ -41,7 +41,7 @@ export default function FigureList({ slide, onChange }: FigureListProps) {
               <span className="flex-1 min-w-0 truncate text-faint">{figureSummary(f, t)}</span>
               <button type="button" className={`${BTN} hover:border-accent/60`} disabled={n === 0} title={t("slideEditor.figureUp")} onClick={() => onChange(moveFigure(slide, n, n - 1))}>↑</button>
               <button type="button" className={`${BTN} hover:border-accent/60`} disabled={n === figures.length - 1} title={t("slideEditor.figureDown")} onClick={() => onChange(moveFigure(slide, n, n + 1))}>↓</button>
-              <button type="button" className={`${BTN} hover:bg-danger hover:text-on-accent`} title={t("slideEditor.figureDelete")} onClick={() => onChange(removeFigure(slide, n))}>🗑</button>
+              <button type="button" className={`${BTN} hover:bg-danger hover:text-on-fill`} title={t("slideEditor.figureDelete")} onClick={() => onChange(removeFigure(slide, n))}>🗑</button>
             </div>
             {chart && f.kind === "diagram" && <ChartTables source={f.yaml} chart={chart} onSource={(yaml) => onChange(updateFigure(slide, n, { ...f, yaml }))} />}
             {source !== undefined && (

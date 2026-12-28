@@ -26,6 +26,13 @@ async function main(): Promise<void> {
   };
   process.on("SIGINT", () => shutdown("SIGINT"));
   process.on("SIGTERM", () => shutdown("SIGTERM"));
+  // The app holds the other end of our stdin. However it ends (a crash, the Task Manager), the pipe closes and we go too:
+  // Windows does not end a child with its parent, and a left-over host keeps running with nobody to approve anything.
+  if (process.env.SLIDECRAFT_EXIT_WITH_STDIN === "1") {
+    process.stdin.on("end", () => shutdown("stdin closed"));
+    process.stdin.on("error", () => shutdown("stdin closed"));
+    process.stdin.resume();
+  }
 }
 
 main().catch((e) => {

@@ -8,11 +8,15 @@
 import JSZip from "jszip";
 import { loadZipSafe, readCappedString, readEntryString, ZIP_LIMITS } from "./zip-safe";
 import type { SlideIR } from "./slide-schema";
+import { LAYOUT_NAMES } from "./slide-schema";
 import type { TakeawayBand } from "./takeaway-band";
 import type { SubtitleBand } from "./subtitle-band";
-import { pickLayout, bestBodyBearing, bodiesReadInOrder, quoteTextHasBox, usesMetaIdxConvention, recoverLayoutTitle, recoverLayoutSubtitle, placeholderRole, BUILTIN_ROLE_DESCR_PREFIX, type LayoutCatalog, type PlaceholderRole } from "./template-catalog";
+import { pickLayout, bestBodyBearing, bodiesReadInOrder, quoteTextHasBox, usesMetaIdxConvention, recoverLayoutTitle, recoverLayoutSubtitle, isContentBody, placeholderRole, BUILTIN_ROLE_DESCR_PREFIX, type LayoutCatalog, type PlaceholderRole } from "./template-catalog";
+import { headerLabelOf } from "./header-label";
 import { inferFunction, type ElementFunction } from "./master-scorer";
 import { preferFieldVariant } from "./field-variant";
+import { oneBodyForStack } from "./body-auto-stack";
+import { oneBodyForFigures } from "./body-figures";
 import { hasQuoteText, slideMarker, type SlideMarkerKind } from "./slide-markers";
 import { parseColorRef, resolveColor } from "./ooxml-resolve";
 import { nestedLevelFontSize } from "./nested-level-font";
@@ -34,7 +38,7 @@ import { outerShadow, type DecoShadow } from "./ooxml-shadow";
 import { layoutPinHonored } from "./layout-pin";
 import { readLayoutName } from "./layout-name";
 import { slideRoleRegions, CANONICAL_FALLBACK, pickRoleLayout, tableForPick, roleCountMismatch } from "./slide-role-regions";
-import { slideArrange } from "./figure-placement";
+import { columnOrdinals, drawsGroups, slideArrange } from "./figure-placement";
 import { slideFigures } from "./slide-figures";
 import { pickOnHomeMaster } from "./master-consistency";
 import { listMasters, masterNoOf, masterPath, masterRelsPath, nameApart, type MasterPart } from "./slide-masters";
@@ -76,6 +80,8 @@ export interface PlaceholderInfo {
   // master (no dotted names, no typed sldNum/dt/ftr meta — e.g. CX Sample) sets it false so its
   // body-typed idx-10..16 placeholders read as REAL content, not meta. Undefined ⇒ true (canonical).
   metaIdxConvention?: boolean;
+  figureOf?: string; // #1140: the ordinal of the visual this box takes on THIS slide (column-figures; never on a loaded template)
+  flush?: boolean; // lIns="0" on a template SlideCraft wrote: one whose columns body-figure-split may re-divide
   anchor?: TextAnchor; // #1014 / #1091: middle or bottom, stated here or on the master (the preview draws it); absent = top
   badge?: StepBadge; // #975: a step's numbered arrow, drawn as the box itself (templates SlideCraft wrote only)
   // F0b (master-intake.md §2 部品0): the ACTUAL slide size (inches), stamped ONLY when the template is
@@ -88,6 +94,7 @@ export interface PlaceholderInfo {
   // body/title content even if its (mislabeled) role is body — the header-bug fix. Healthy chrome is
   // already a meta role, so the gate is a no-op on healthy masters (byte-identical).
   inferredFunction?: ElementFunction;
+  headerLabel?: boolean; // #1106: a one-line label above the content (header-label.ts), not a body region
   // #293: a BUILT-IN layout's explicitly declared role (template-layout-library.ts's LayoutPhDef.role),
   // recovered from the `<p:cNvPr descr>` marker template-writer.ts stamps (BUILTIN_ROLE_DESCR_PREFIX).
   // placeholderRole() (template-catalog.ts) honors it over the idx-META convention, since that
@@ -213,6 +220,8 @@ export interface TemplateData extends MasterData {
   layouts: LayoutInfo[];
   zip: JSZip; // retained for PPTX assembly
   presentationXml: string;
+  /** The slide size in inches, only when it is not the canonical 13.333×7.5 (4:3, A4, …), so that preview, HTML, PDF and PNG take the PPTX's shape (#1087). */
+  slideSize?: { w: number; h: number };
   presentationRels: string;
   contentTypes: string;
   styleDensity?: StyleDensity; // #596: the preset's density/targets from docProps/custom.xml (style-meta.ts); absent = no targets
@@ -864,7 +873,11 @@ export async function loadTemplate(
     const name = nameMatch ? readLayoutName(nameMatch[1]) : `Layout${i}`; // #1047
     const placeholders = extractPlaceholders(xml, masterTitleStyle, masterBodyStyle, themeColors, master.geom);
     if (!ownTemplate) for (const p of placeholders) if (p.style.levelSpacing) p.style.levelSpacing = withoutLineSpacing(p.style.levelSpacing);
-    if (ownTemplate) for (const p of placeholders) { const badge = stepBadgeOf(p.name, themeColors); if (badge) p.badge = badge; }
+    if (ownTemplate) for (const p of placeholders) {
+      if (/<a:bodyPr\b[^>]*\blIns="0"/.test(p.shapeXml)) p.flush = true;
+      const badge = stepBadgeOf(p.name, themeColors);
+      if (badge) p.badge = badge;
+    }
     const shapes = drawnShapes(withoutHidden(normalizeNs(xml)));
     const decorations = extractDecorations(shapes, themeColors, master.shapeStyles);
     const staticTexts = extractStaticTexts(shapes, masterTitleStyle, masterBodyStyle, themeColors, master.geom);
@@ -929,6 +942,8 @@ export async function loadTemplate(
       const ph = t && l.placeholders.find((p) => p.idx === t.idx);
       if (ph && (placeholderRole(ph) === "body" || placeholderRole(ph) === "other")) ph.resolvedRole = "title";
     }
+    const label = headerLabelOf(l.placeholders.filter(isContentBody)); // the roles are final here
+    if (label) label.headerLabel = true;
   }
   const presentationRels = await readEntryString(zip, "ppt/_rels/presentation.xml.rels", ZIP_LIMITS.xmlEntry);
   const contentTypes = await readEntryString(zip, "[Content_Types].xml", ZIP_LIMITS.xmlEntry);
@@ -939,6 +954,7 @@ export async function loadTemplate(
     layouts, zip, presentationXml, presentationRels, contentTypes,
     ...primary.data,
     ...(styleDensity ? { styleDensity } : {}),
+    ...(nonCanonical ? { slideSize } : {}),
   };
 }
 
@@ -1004,9 +1020,16 @@ function selectByContent(slide: SlideIR, slideIndex: number, totalSlides: number
   // layout (degrades to columns-with-headings via the normal path below).
   if (slide.groupKind && !marker && catalog && catalog.length > 0) {
     const want = GROUP_MATCH[slide.groupKind as keyof typeof GROUP_MATCH];
-    const need = slide.placeholders.filter((p) => /^[1-9]$/.test(p.idx)).length;
-    const cands = catalog.filter((e) => e.groupKind && want.includes(e.groupKind) && (e.groupCount ?? 0) >= need);
+    const need = columnOrdinals(slide).length;
+    const fitting = catalog.filter((e) => e.groupKind && want.includes(e.groupKind) && (e.groupCount ?? 0) >= need);
+    // #1109: cards without a picture do not take a photo page (they would be captions under empty frames) while one body box can hold them.
+    const oneBody = catalog.some((e) => e.role === "content" && e.bodyCount === 1);
+    const cands = fitting.filter((e) => !(oneBody && drawsGroups(slide, []) && e.placeholders.some((p) => p.role === "picture")));
     if (cands.length > 0) return [...cands].sort((a, b) => (a.groupCount! - need) - (b.groupCount! - need))[0].name;
+    // #1109: no layout for them → the items are drawn as shapes in one body box (group-draw).
+    const plain = catalog.filter((e) => !e.groupKind);
+    const one = drawsGroups(slide, plain.filter((e) => e.role === "columns" && (LAYOUT_NAMES as readonly string[]).includes(e.name)).map((e) => e.bodyCount)) ? pickLayout(plain, "content", 1) : undefined;
+    if (one?.bodyCount === 1) return (preferFieldVariant(catalog, one, slide, 1, false) ?? one).name;
   }
 
   // Classify into a semantic role + number of body regions, then resolve a concrete layout. WITH a
@@ -1040,7 +1063,8 @@ function selectByContent(slide: SlideIR, slideIndex: number, totalSlides: number
       catalog[0];
     // #397/#398: a `Takeaway:`/`Source:` row prefers a variant with a slot for it (no row → `picked`).
     const chosen = preferFieldVariant(catalog, picked, slide, regions, hasImage);
-    if (chosen) return chosen.name;
+    // #1074: a figure that would be unreadable beside the text, on columns that cannot be merged → a 1-body layout. #1111: nor with a box too few.
+    if (chosen) return (oneBodyForStack(slide, chosen, catalog) ?? oneBodyForFigures(slide, chosen, catalog) ?? chosen).name;
   }
   return fallback;
 }

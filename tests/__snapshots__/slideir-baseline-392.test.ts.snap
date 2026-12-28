@@ -216,7 +216,6 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
           "placeholderIdx": "2",
           "yaml": "type: flowchart
 direction: LR
-title: Mirai Flow 処理フロー
 nodes:
   - id: input
     label: 現場データ取込
@@ -284,7 +283,7 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 65,
+        "sourceLineEnd": 64,
         "sourceLineStart": 28,
       },
       {
@@ -449,14 +448,13 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 89,
-        "sourceLineStart": 67,
+        "sourceLineEnd": 88,
+        "sourceLineStart": 66,
       },
       {
         "diagram": {
           "placeholderIdx": "2",
           "yaml": "type: kpi
-title: 市場規模と価格
 kpi:
   cards:
     - value: "8,400億"
@@ -514,8 +512,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 117,
-        "sourceLineStart": 91,
+        "sourceLineEnd": 115,
+        "sourceLineStart": 90,
       },
       {
         "diagram": undefined,
@@ -547,8 +545,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 128,
-        "sourceLineStart": 119,
+        "sourceLineEnd": 126,
+        "sourceLineStart": 117,
         "table": {
           "header": true,
           "placeholderIdx": "1",
@@ -624,8 +622,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 148,
-        "sourceLineStart": 130,
+        "sourceLineEnd": 146,
+        "sourceLineStart": 128,
       },
       {
         "diagram": undefined,
@@ -734,8 +732,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 161,
-        "sourceLineStart": 150,
+        "sourceLineEnd": 159,
+        "sourceLineStart": 148,
       },
       {
         "diagram": undefined,
@@ -803,8 +801,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 171,
-        "sourceLineStart": 163,
+        "sourceLineEnd": 169,
+        "sourceLineStart": 161,
       },
     ],
     "template": undefined,
@@ -891,7 +889,6 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
           "placeholderIdx": "1",
           "yaml": "type: flowchart
 direction: TB
-title: Web三層構成
 nodes:
   - id: client
     label: ブラウザ
@@ -945,7 +942,7 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 43,
+        "sourceLineEnd": 42,
         "sourceLineStart": 10,
       },
       {
@@ -953,7 +950,6 @@ edges:
           "placeholderIdx": "1",
           "yaml": "type: flowchart
 direction: LR
-title: ETL パイプライン
 nodes:
   - id: src
     label: ソース
@@ -1006,8 +1002,8 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 77,
-        "sourceLineStart": 45,
+        "sourceLineEnd": 75,
+        "sourceLineStart": 44,
       },
       {
         "diagram": {
@@ -1071,15 +1067,14 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 115,
-        "sourceLineStart": 79,
+        "sourceLineEnd": 113,
+        "sourceLineStart": 77,
       },
       {
         "diagram": {
           "placeholderIdx": "1",
           "yaml": "type: sequence
 direction: TB
-title: 決済リクエスト
 nodes:
   - id: user
     label: ユーザー
@@ -1138,15 +1133,14 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 155,
-        "sourceLineStart": 117,
+        "sourceLineEnd": 152,
+        "sourceLineStart": 115,
       },
       {
         "diagram": {
           "placeholderIdx": "1",
           "yaml": "type: flowchart
 direction: TB
-title: サービス境界
 nodes:
   - id: gw
     label: API Gateway
@@ -1217,8 +1211,8 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 207,
-        "sourceLineStart": 157,
+        "sourceLineEnd": 203,
+        "sourceLineStart": 154,
       },
       {
         "diagram": undefined,
@@ -1250,8 +1244,8 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 213,
-        "sourceLineStart": 209,
+        "sourceLineEnd": 209,
+        "sourceLineStart": 205,
       },
     ],
     "template": undefined,
@@ -1337,7 +1331,6 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
         "diagram": {
           "placeholderIdx": "1",
           "yaml": "type: kpi
-title: 2026年度 Q2 業績
 kpi:
   cards:
     - value: "14.8億"
@@ -1387,7 +1380,7 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 38,
+        "sourceLineEnd": 37,
         "sourceLineStart": 10,
       },
       {
@@ -1444,8 +1437,8 @@ xychart:
             ],
           },
         ],
-        "sourceLineEnd": 52,
-        "sourceLineStart": 40,
+        "sourceLineEnd": 51,
+        "sourceLineStart": 39,
       },
       {
         "diagram": {
@@ -1491,8 +1484,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 72,
-        "sourceLineStart": 54,
+        "sourceLineEnd": 71,
+        "sourceLineStart": 53,
       },
       {
         "diagram": undefined,
@@ -1524,8 +1517,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 84,
-        "sourceLineStart": 74,
+        "sourceLineEnd": 83,
+        "sourceLineStart": 73,
         "table": {
           "header": true,
           "placeholderIdx": "1",
@@ -1695,8 +1688,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 106,
-        "sourceLineStart": 86,
+        "sourceLineEnd": 105,
+        "sourceLineStart": 85,
       },
       {
         "diagram": undefined,
@@ -1752,8 +1745,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 115,
-        "sourceLineStart": 108,
+        "sourceLineEnd": 114,
+        "sourceLineStart": 107,
       },
     ],
     "template": undefined,
@@ -2764,9 +2757,9 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
       {
         "code": {
           "content": "<div style="flex:1; display:flex; flex-direction:column; gap:14px">
-<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">+20%</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>売上は 144 億円に伸びた</h3><p>クラウドが 52 億円から 80 億円に増えた</p></div></div>
-<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">65 億円</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>営業利益は計画を 5% 上回った</h3><p>価格改定の効果が原価の上昇を上回った</p></div></div>
-<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">1.2%</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>解約率は 0.7 ポイント下がった</h3><p>導入支援を契約後 90 日まで延ばした</p></div></div>
+<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">+20%</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>売上は 144 億円に伸びた</h3><p>クラウドが 52 億円から 80 億円に増えた</p></div></div>
+<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">65 億円</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>営業利益は計画を 5% 上回った</h3><p>価格改定の効果が原価の上昇を上回った</p></div></div>
+<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">1.2%</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>解約率は 0.7 ポイント下がった</h3><p>導入支援を契約後 90 日まで延ばした</p></div></div>
 </div>",
           "lang": "layout",
           "placeholderIdx": "1",
@@ -2807,9 +2800,9 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
         "code": {
           "content": "<div style="flex:1; display:flex; flex-direction:column; gap:16px">
 <div style="display:flex; gap:16px">
-<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 20px"><p>売上</p><h2>144 億円</h2><p>計画比 +8%</p></div>
-<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 20px"><p>営業利益</p><h2>65 億円</h2><p>計画比 +5%</p></div>
-<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 20px"><p>解約率</p><h2>1.2%</h2><p>前期 1.9%</p></div>
+<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 20px"><p>売上</p><h2>144 億円</h2><p>計画比 +8%</p></div>
+<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 20px"><p>営業利益</p><h2>65 億円</h2><p>計画比 +5%</p></div>
+<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 20px"><p>解約率</p><h2>1.2%</h2><p>前期 1.9%</p></div>
 </div>
 <div style="flex:1; display:flex; gap:16px">
 <div style="flex:3; display:flex; flex-direction:column; gap:4px">
@@ -2892,7 +2885,7 @@ xychart:
     - {kind: bar, name: 保守, values: [30, 31, 31, 32]}
     - {kind: bar, name: 機器, values: [40, 38, 37, 32]}
 </diagram>
-<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
+<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
 <div><h3>クラウドは 4 倍</h3><p>20 億円から 80 億円</p></div>
 <div><h3>保守は横ばい</h3><p>30 億円前後を維持</p></div>
 <div><h3>機器は縮小</h3><p>計画どおり 8 億円減</p></div>
@@ -3094,7 +3087,7 @@ xychart:
   series:
     - {kind: bar, name: 社数, values: [48, 26, 20, 16, 10]}
 </diagram>
-<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
+<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
 <div><h3>上位 2 つで 6 割</h3><p>120 社のうち 74 社</p></div>
 <div><h3>価格は 4 番目</h3><p>値下げの効果は小さい</p></div>
 <div><h3>対策は導入支援</h3><p>契約後 90 日まで伴走</p></div>
@@ -3239,7 +3232,7 @@ scatter:
         - {label: 保守, x: 3, y: 62, size: 32}
         - {label: 機器, x: -14, y: 21, size: 32}
 </diagram>
-<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
+<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
 <div><h3>クラウドに集中</h3><p>伸びと利益が両方高い</p></div>
 <div><h3>保守は維持</h3><p>利益率 62% を守る</p></div>
 <div><h3>機器は縮小</h3><p>更新需要だけに絞る</p></div>
@@ -3303,7 +3296,7 @@ quadrant:
     - {label: 資料の統一, x: 0.12, y: 0.22}
     - {label: 独自端末, x: 0.65, y: 0.2}
 </diagram>
-<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
+<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
 <div><h3>すぐ着手</h3><p>導入支援と料金表</p></div>
 <div><h3>計画して実施</h3><p>基盤移行</p></div>
 <div><h3>見送り</h3><p>独自端末</p></div>
@@ -3482,9 +3475,9 @@ gantt:
           "content": "<div style="flex:1; display:flex; flex-direction:column; gap:16px">
 <div style="background:var(--accent1); border-radius:10px; padding:16px 28px"><p style="color:var(--bg1)">ご承認いただきたいこと</p><h2 style="color:var(--bg1)">B 案での移行開始と予算 0.6 億円</h2></div>
 <div style="flex:1; display:flex; gap:16px">
-<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:8px"><p style="text-align:center">投資額</p><h2 style="text-align:center">0.6 億円</h2><p style="text-align:center">初期費用のみ</p></div>
-<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:8px"><p style="text-align:center">効果</p><h2 style="text-align:center">年 0.4 億円</h2><p style="text-align:center">1.5 年で回収</p></div>
-<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:8px"><p style="text-align:center">決定の期限</p><h2 style="text-align:center">4 月 20 日</h2><p style="text-align:center">8 月の切り替えに必要</p></div>
+<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:8px"><p style="text-align:center">投資額</p><h2 style="text-align:center">0.6 億円</h2><p style="text-align:center">初期費用のみ</p></div>
+<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:8px"><p style="text-align:center">効果</p><h2 style="text-align:center">年 0.4 億円</h2><p style="text-align:center">1.5 年で回収</p></div>
+<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:8px"><p style="text-align:center">決定の期限</p><h2 style="text-align:center">4 月 20 日</h2><p style="text-align:center">8 月の切り替えに必要</p></div>
 </div>
 <div style="border:2px solid var(--accent1); border-radius:10px; padding:12px 24px"><p><strong>決まらない場合：</strong>旧契約の延長に月 500 万円かかる</p></div>
 </div>",
@@ -6967,7 +6960,6 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
           "placeholderIdx": "1",
           "yaml": "type: flowchart
 direction: TB
-title: CRM システム構成
 
 nodes:
   - id: client
@@ -7026,7 +7018,7 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 89,
+        "sourceLineEnd": 88,
         "sourceLineStart": 51,
       },
       {
@@ -7060,15 +7052,14 @@ edges:
           },
         ],
         "sectionBreak": true,
-        "sourceLineEnd": 95,
-        "sourceLineStart": 91,
+        "sourceLineEnd": 94,
+        "sourceLineStart": 90,
       },
       {
         "diagram": {
           "placeholderIdx": "2",
           "yaml": "type: flowchart
 direction: TB
-title: 提案構成
 nodes:
   - id: ui
     label: SPA
@@ -7148,8 +7139,8 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 131,
-        "sourceLineStart": 97,
+        "sourceLineEnd": 129,
+        "sourceLineStart": 96,
       },
       {
         "diagram": {
@@ -7223,8 +7214,8 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 179,
-        "sourceLineStart": 133,
+        "sourceLineEnd": 177,
+        "sourceLineStart": 131,
       },
       {
         "diagram": {
@@ -7300,8 +7291,8 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 229,
-        "sourceLineStart": 181,
+        "sourceLineEnd": 227,
+        "sourceLineStart": 179,
       },
       {
         "diagram": {
@@ -7372,8 +7363,8 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 274,
-        "sourceLineStart": 231,
+        "sourceLineEnd": 272,
+        "sourceLineStart": 229,
       },
       {
         "diagram": {
@@ -7440,8 +7431,8 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 288,
-        "sourceLineStart": 276,
+        "sourceLineEnd": 286,
+        "sourceLineStart": 274,
       },
       {
         "diagram": {
@@ -7518,8 +7509,8 @@ fragments:
             ],
           },
         ],
-        "sourceLineEnd": 308,
-        "sourceLineStart": 290,
+        "sourceLineEnd": 306,
+        "sourceLineStart": 288,
       },
       {
         "diagram": {
@@ -7593,8 +7584,8 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 327,
-        "sourceLineStart": 310,
+        "sourceLineEnd": 325,
+        "sourceLineStart": 308,
       },
       {
         "diagram": {
@@ -7668,8 +7659,8 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 347,
-        "sourceLineStart": 329,
+        "sourceLineEnd": 345,
+        "sourceLineStart": 327,
       },
       {
         "diagram": {
@@ -7740,15 +7731,14 @@ edges: []
             ],
           },
         ],
-        "sourceLineEnd": 363,
-        "sourceLineStart": 349,
+        "sourceLineEnd": 361,
+        "sourceLineStart": 347,
       },
       {
         "diagram": {
           "placeholderIdx": "1",
           "yaml": "type: quadrant
 direction: TB
-title: 施策ポートフォリオ
 
 nodes: []
 
@@ -7806,8 +7796,8 @@ quadrant:
             ],
           },
         ],
-        "sourceLineEnd": 383,
-        "sourceLineStart": 365,
+        "sourceLineEnd": 380,
+        "sourceLineStart": 363,
       },
       {
         "diagram": {
@@ -7861,15 +7851,14 @@ edges: []
             ],
           },
         ],
-        "sourceLineEnd": 396,
-        "sourceLineStart": 385,
+        "sourceLineEnd": 393,
+        "sourceLineStart": 382,
       },
       {
         "diagram": {
           "placeholderIdx": "1",
           "yaml": "type: gantt
 direction: TB
-title: 開発計画
 
 nodes: []
 
@@ -7928,8 +7917,8 @@ gantt:
             ],
           },
         ],
-        "sourceLineEnd": 413,
-        "sourceLineStart": 398,
+        "sourceLineEnd": 409,
+        "sourceLineStart": 395,
       },
       {
         "diagram": {
@@ -8010,8 +7999,8 @@ edges: []
             ],
           },
         ],
-        "sourceLineEnd": 431,
-        "sourceLineStart": 415,
+        "sourceLineEnd": 427,
+        "sourceLineStart": 411,
       },
       {
         "diagram": {
@@ -8095,8 +8084,8 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 449,
-        "sourceLineStart": 433,
+        "sourceLineEnd": 445,
+        "sourceLineStart": 429,
       },
       {
         "diagram": {
@@ -8152,8 +8141,8 @@ xychart:
             ],
           },
         ],
-        "sourceLineEnd": 463,
-        "sourceLineStart": 451,
+        "sourceLineEnd": 459,
+        "sourceLineStart": 447,
       },
       {
         "diagram": {
@@ -8199,14 +8188,13 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 483,
-        "sourceLineStart": 465,
+        "sourceLineEnd": 479,
+        "sourceLineStart": 461,
       },
       {
         "diagram": {
           "placeholderIdx": "1",
           "yaml": "type: kpi
-title: 2026年度 業績
 kpi:
   cards:
     - value: "12.4億"
@@ -8256,8 +8244,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 513,
-        "sourceLineStart": 485,
+        "sourceLineEnd": 508,
+        "sourceLineStart": 481,
       },
       {
         "layout": "Column.2Body.Equal",
@@ -8399,8 +8387,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 536,
-        "sourceLineStart": 515,
+        "sourceLineEnd": 531,
+        "sourceLineStart": 510,
       },
       {
         "groupKind": "card",
@@ -8491,8 +8479,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 553,
-        "sourceLineStart": 538,
+        "sourceLineEnd": 548,
+        "sourceLineStart": 533,
       },
       {
         "diagram": undefined,
@@ -8591,8 +8579,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 565,
-        "sourceLineStart": 555,
+        "sourceLineEnd": 560,
+        "sourceLineStart": 550,
       },
       {
         "layout": "Column.2Body.Equal",
@@ -8742,8 +8730,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 589,
-        "sourceLineStart": 567,
+        "sourceLineEnd": 584,
+        "sourceLineStart": 562,
       },
       {
         "diagram": undefined,
@@ -8775,8 +8763,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 601,
-        "sourceLineStart": 591,
+        "sourceLineEnd": 596,
+        "sourceLineStart": 586,
         "table": {
           "header": true,
           "placeholderIdx": "1",
@@ -8855,8 +8843,8 @@ level: high",
             ],
           },
         ],
-        "sourceLineEnd": 616,
-        "sourceLineStart": 603,
+        "sourceLineEnd": 611,
+        "sourceLineStart": 598,
       },
       {
         "diagram": undefined,
@@ -8955,8 +8943,8 @@ level: high",
             ],
           },
         ],
-        "sourceLineEnd": 628,
-        "sourceLineStart": 618,
+        "sourceLineEnd": 623,
+        "sourceLineStart": 613,
       },
       {
         "diagram": undefined,
@@ -9012,8 +9000,8 @@ level: high",
             ],
           },
         ],
-        "sourceLineEnd": 637,
-        "sourceLineStart": 630,
+        "sourceLineEnd": 632,
+        "sourceLineStart": 625,
       },
     ],
     "template": undefined,
@@ -9607,7 +9595,7 @@ nodes:
       {
         "image": {
           "alt": "右の画像",
-          "placeholderIdx": "1",
+          "placeholderIdx": "2",
           "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
         },
         "layout": "auto",
@@ -9759,7 +9747,6 @@ Footer: Confidential — 投資家向け資料
 \`\`\`diagram
 type: flowchart
 direction: LR
-title: Mirai Flow 処理フロー
 nodes:
   - id: input
     label: 現場データ取込
@@ -9825,7 +9812,6 @@ edges:
 <!-- col -->
 \`\`\`diagram
 type: kpi
-title: 市場規模と価格
 kpi:
   cards:
     - value: "8,400億"
@@ -9918,7 +9904,6 @@ Footer: YAML / JSON / Mermaid 切替の動作確認用
 \`\`\`diagram
 type: flowchart
 direction: TB
-title: Web三層構成
 nodes:
   - id: client
     label: ブラウザ
@@ -9953,7 +9938,6 @@ edges:
 \`\`\`diagram
 type: flowchart
 direction: LR
-title: ETL パイプライン
 nodes:
   - id: src
     label: ソース
@@ -10025,7 +10009,6 @@ edges:
 \`\`\`diagram
 type: sequence
 direction: TB
-title: 決済リクエスト
 nodes:
   - id: user
     label: ユーザー
@@ -10065,7 +10048,6 @@ edges:
 \`\`\`diagram
 type: flowchart
 direction: TB
-title: サービス境界
 nodes:
   - id: gw
     label: API Gateway
@@ -10133,7 +10115,6 @@ Footer: Confidential — Internal Use Only
 
 \`\`\`diagram
 type: kpi
-title: 2026年度 Q2 業績
 kpi:
   cards:
     - value: "14.8億"
@@ -10448,9 +10429,9 @@ exports[`#392 段 0: md round-trip is a fixed point over the whole corpus > samp
 
 \`\`\`layout
 <div style="flex:1; display:flex; flex-direction:column; gap:14px">
-<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">+20%</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>売上は 144 億円に伸びた</h3><p>クラウドが 52 億円から 80 億円に増えた</p></div></div>
-<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">65 億円</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>営業利益は計画を 5% 上回った</h3><p>価格改定の効果が原価の上昇を上回った</p></div></div>
-<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">1.2%</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>解約率は 0.7 ポイント下がった</h3><p>導入支援を契約後 90 日まで延ばした</p></div></div>
+<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">+20%</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>売上は 144 億円に伸びた</h3><p>クラウドが 52 億円から 80 億円に増えた</p></div></div>
+<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">65 億円</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>営業利益は計画を 5% 上回った</h3><p>価格改定の効果が原価の上昇を上回った</p></div></div>
+<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">1.2%</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>解約率は 0.7 ポイント下がった</h3><p>導入支援を契約後 90 日まで延ばした</p></div></div>
 </div>
 \`\`\`
 
@@ -10462,9 +10443,9 @@ exports[`#392 段 0: md round-trip is a fixed point over the whole corpus > samp
 \`\`\`layout
 <div style="flex:1; display:flex; flex-direction:column; gap:16px">
 <div style="display:flex; gap:16px">
-<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 20px"><p>売上</p><h2>144 億円</h2><p>計画比 +8%</p></div>
-<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 20px"><p>営業利益</p><h2>65 億円</h2><p>計画比 +5%</p></div>
-<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 20px"><p>解約率</p><h2>1.2%</h2><p>前期 1.9%</p></div>
+<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 20px"><p>売上</p><h2>144 億円</h2><p>計画比 +8%</p></div>
+<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 20px"><p>営業利益</p><h2>65 億円</h2><p>計画比 +5%</p></div>
+<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 20px"><p>解約率</p><h2>1.2%</h2><p>前期 1.9%</p></div>
 </div>
 <div style="flex:1; display:flex; gap:16px">
 <div style="flex:3; display:flex; flex-direction:column; gap:4px">
@@ -10518,7 +10499,7 @@ xychart:
     - {kind: bar, name: 保守, values: [30, 31, 31, 32]}
     - {kind: bar, name: 機器, values: [40, 38, 37, 32]}
 </diagram>
-<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
+<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
 <div><h3>クラウドは 4 倍</h3><p>20 億円から 80 億円</p></div>
 <div><h3>保守は横ばい</h3><p>30 億円前後を維持</p></div>
 <div><h3>機器は縮小</h3><p>計画どおり 8 億円減</p></div>
@@ -10578,7 +10559,7 @@ xychart:
   series:
     - {kind: bar, name: 社数, values: [48, 26, 20, 16, 10]}
 </diagram>
-<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
+<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
 <div><h3>上位 2 つで 6 割</h3><p>120 社のうち 74 社</p></div>
 <div><h3>価格は 4 番目</h3><p>値下げの効果は小さい</p></div>
 <div><h3>対策は導入支援</h3><p>契約後 90 日まで伴走</p></div>
@@ -10622,7 +10603,7 @@ scatter:
         - {label: 保守, x: 3, y: 62, size: 32}
         - {label: 機器, x: -14, y: 21, size: 32}
 </diagram>
-<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
+<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
 <div><h3>クラウドに集中</h3><p>伸びと利益が両方高い</p></div>
 <div><h3>保守は維持</h3><p>利益率 62% を守る</p></div>
 <div><h3>機器は縮小</h3><p>更新需要だけに絞る</p></div>
@@ -10657,7 +10638,7 @@ quadrant:
     - {label: 資料の統一, x: 0.12, y: 0.22}
     - {label: 独自端末, x: 0.65, y: 0.2}
 </diagram>
-<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
+<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
 <div><h3>すぐ着手</h3><p>導入支援と料金表</p></div>
 <div><h3>計画して実施</h3><p>基盤移行</p></div>
 <div><h3>見送り</h3><p>独自端末</p></div>
@@ -10707,9 +10688,9 @@ gantt:
 <div style="flex:1; display:flex; flex-direction:column; gap:16px">
 <div style="background:var(--accent1); border-radius:10px; padding:16px 28px"><p style="color:var(--bg1)">ご承認いただきたいこと</p><h2 style="color:var(--bg1)">B 案での移行開始と予算 0.6 億円</h2></div>
 <div style="flex:1; display:flex; gap:16px">
-<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:8px"><p style="text-align:center">投資額</p><h2 style="text-align:center">0.6 億円</h2><p style="text-align:center">初期費用のみ</p></div>
-<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:8px"><p style="text-align:center">効果</p><h2 style="text-align:center">年 0.4 億円</h2><p style="text-align:center">1.5 年で回収</p></div>
-<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:8px"><p style="text-align:center">決定の期限</p><h2 style="text-align:center">4 月 20 日</h2><p style="text-align:center">8 月の切り替えに必要</p></div>
+<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:8px"><p style="text-align:center">投資額</p><h2 style="text-align:center">0.6 億円</h2><p style="text-align:center">初期費用のみ</p></div>
+<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:8px"><p style="text-align:center">効果</p><h2 style="text-align:center">年 0.4 億円</h2><p style="text-align:center">1.5 年で回収</p></div>
+<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:8px"><p style="text-align:center">決定の期限</p><h2 style="text-align:center">4 月 20 日</h2><p style="text-align:center">8 月の切り替えに必要</p></div>
 </div>
 <div style="border:2px solid var(--accent1); border-radius:10px; padding:12px 24px"><p><strong>決まらない場合：</strong>旧契約の延長に月 500 万円かかる</p></div>
 </div>
@@ -11327,7 +11308,6 @@ PPTX ではノートペイン、HTML では \`n\` キーのパネルに入りま
 \`\`\`diagram
 type: flowchart
 direction: TB
-title: CRM システム構成
 
 nodes:
   - id: client
@@ -11380,7 +11360,6 @@ edges:
 \`\`\`diagram
 type: flowchart
 direction: TB
-title: 提案構成
 nodes:
   - id: ui
     label: SPA
@@ -11789,7 +11768,6 @@ edges: []
 \`\`\`diagram
 type: quadrant
 direction: TB
-title: 施策ポートフォリオ
 
 nodes: []
 
@@ -11856,7 +11834,6 @@ edges: []
 \`\`\`diagram
 type: gantt
 direction: TB
-title: 開発計画
 
 nodes: []
 
@@ -12058,7 +12035,6 @@ edges: []
 
 \`\`\`diagram
 type: kpi
-title: 2026年度 業績
 kpi:
   cards:
     - value: "12.4億"
@@ -12381,9 +12357,12 @@ nodes:
 
 # col 本文｜画像
 
+<!-- col -->
 - 画像の説明
 
+<!-- col -->
 ![右の画像](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==)
+
 
 ---
 

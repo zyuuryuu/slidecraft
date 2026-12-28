@@ -40,7 +40,7 @@ export function withLabel(mark: FigureMark, label: string): FigureMark {
 export function markableNodes(f: FigureBlock): { id: string; label: string }[] {
   const spec = f.kind === "diagram" ? parseDiagramYaml(f.yaml) : f.kind === "mermaid" ? mermaidToDiagramSpec(f.mermaid) : null;
   if (!spec) return [];
-  const names = new Map(spec.nodes.map((n) => [n.id, n.label]));
+  const names = new Map([...spec.nodes, ...spec.groups].map((n) => [n.id, n.label]));
   return [...(diagramNodeBoxes(spec, { omitTitle: true })?.keys() ?? [])]
     .filter((id) => !/[\s"]/.test(id)) // `node=` cannot name it
     .map((id) => ({ id, label: names.get(id)?.replace(/\s*\n\s*/g, " ") || id }));
