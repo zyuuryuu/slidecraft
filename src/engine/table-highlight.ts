@@ -87,8 +87,8 @@ export const OUTLINE_PT = 2;
 
 const READABLE = 4.5;
 const VISIBLE = 10; // least difference (one RGB channel, of 255) between a pale fill and the plain rows
-// PowerPoint's own "lighter 80%", else stronger (60%) or paler; on a dark table "darker 50%", else darker.
-const LIGHTER: SchemeSpec[] = [0.2, 0.4, 0.1].map((p) => ({ val: "", lumMod: p, lumOff: 1 - p }));
+// PowerPoint's own "lighter 80%", else stronger (60%) or paler, else (an accent that is pale itself) "darker 15%"; on a dark table "darker 50%", else darker.
+const LIGHTER: SchemeSpec[] = [...[0.2, 0.4, 0.1].map((p) => ({ val: "", lumMod: p, lumOff: 1 - p })), { val: "", lumMod: 0.85 }];
 const DARKER: SchemeSpec[] = [0.5, 0.35, 0.2].map((p) => ({ val: "", lumMod: p }));
 
 const channelGap = (a: string, b: string): number =>
