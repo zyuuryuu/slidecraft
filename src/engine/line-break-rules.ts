@@ -1,7 +1,7 @@
 /**
  * line-break-rules.ts — which characters PowerPoint keeps off the start / end of a line (#928, 禁則処理). Pure (R2).
  *
- * PowerPoint applies these to a paragraph with `eaLnBrk` on (its default); with `hangingPunct` off the
+ * PowerPoint applies these to a paragraph with `eaLnBrk` on (its default) whose text is recorded as Japanese (text-lang); with `hangingPunct` off the
  * punctuation does not hang past the edge — it moves to the next line together with the character before it.
  * The layout-block export writes both attributes (layout-block-ooxml), so this is the rule its text follows.
  * The lists are the Japanese "standard" level; a template that carries its own `<p:kinsoku>` list is not read.

@@ -25,7 +25,7 @@ import { UserShapesTarget } from "./pptx-native-user-shapes";
 import { paintOverlay } from "./xychart-marks-paint";
 import { officeChartParts } from "./pptx-native-office";
 import type { DiagramFonts } from "./diagram-fonts";
-import { markJapaneseRuns } from "./text-lang";
+import { withLanguages } from "./text-lang";
 import { ooxmlBytes } from "./ooxml-zip";
 
 /** slide rels 上の chart の関係 ID（画像 rId2/3・notes rId4・リンク rId5〜 と衝突しない名前）。1 枚目の chart は
@@ -183,7 +183,7 @@ export async function buildNativeChartParts(nc: NativeChart, rect: Box, scale = 
   const { chartXml, drawingXml } = withMarks(plain, nc, scale, { font: font ?? "", color: color ?? "000000" });
   const book = await read(`ppt/embeddings/${wb}`).async("uint8array");
   return {
-    frameXml: frame.replace(`r:id="${rid}"`, `r:id="${CHART_REL_ID}"`) + markJapaneseRuns(overlay),
+    frameXml: frame.replace(`r:id="${rid}"`, `r:id="${CHART_REL_ID}"`) + withLanguages(overlay),
     chartXml: pieDefaultLabel(nc.pointLabelColors ? paintPointLabels(chartXml, nc.pointLabelColors) : chartXml),
     chartRelsXml: rels.replace(`../embeddings/${wb}`, `../embeddings/${WORKBOOK_TOKEN}`)
       .replace("</Relationships>", drawingXml ? `<Relationship Id="${DRAWING_REL_ID}" Type="${DRAWING_REL_TYPE}" Target="../drawings/${DRAWING_TOKEN}"/>$&` : "$&"),
