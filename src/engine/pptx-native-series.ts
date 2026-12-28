@@ -70,6 +70,10 @@ export function formatSeries(chartXml: string, formats: Readonly<Record<number, 
   return xml.replace(/(<c:legendPos val="\w+"\/>)/, `$1${hidden.join("")}`);
 }
 
+/** #1097: Office turns category names that do not fit side by side; without a turn it breaks them into lines. */
+export const levelCategoryNames = (chartXml: string): string =>
+  chartXml.replace(/<c:catAx>[\s\S]*?<\/c:catAx>/g, (ax) => ax.replace(/(<c:txPr>\s*)<a:bodyPr\s*\/>(?=(?:(?!<c:txPr>)[\s\S])*$)/, '$1<a:bodyPr rot="0" vert="horz"/>'));
+
 /** Sideways bars list the first category on top (a reversed category axis); PowerPoint then moves the value axis to
  *  the top as well, unless it crosses at the far end. */
 export function firstCategoryOnTop(chartXml: string): string {

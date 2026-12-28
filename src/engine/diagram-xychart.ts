@@ -14,6 +14,7 @@ import { type ThemeConfig, bareTextColor } from "./theme";
 import { chartLayoutSize, estTextWidth, type DrawTarget } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 import { textRoom } from "./figure-text";
+import { LEGEND_KEY_W, LEGEND_NAME_MAX, LEGEND_PITCH, NAME_LINE_H, NAME_LINE_MAX, NAME_PT, legendColumns, nameLines, nameSlot } from "./chart-names";
 import { pieLabelInk } from "./diagram-pie";
 import { BUILTIN_STEPS, dimColor, type StepColors } from "./series-colors";
 import {
@@ -48,6 +49,8 @@ export interface XychartLayout {
   x0: number; x1: number; yTop: number; yBot: number;
   /** Where the bars stand and the category axis is drawn: the 0 line, or the plot edge nearest to it (#1057). */
   yBase: number;
+  /** What a second line of the category names takes below the plot; 0 when every name has one line. */
+  nameDrop: number;
   /** #1062: sideways bars — the ticks then run along x, the category names down the left, and the 0 line is at xBase. */
   horizontal?: { xBase: number; labelW: number };
   yticks: { y: number; x?: number; label: string }[];
@@ -55,10 +58,11 @@ export interface XychartLayout {
   areas: ({ upper: Pt[]; lower: Pt[] } & Paint)[];
   polylines: ({ si: number; pts: Pt[] } & Paint)[];
   /** Category names: `x` = the slot's centre, or for sideways bars `y` = its centre. */
-  xlabels: { x: number; y?: number; label: string }[];
+  xlabels: { x: number; y?: number; label: string; /** in a chart with names of two lines (#1097) */ lines?: string[] }[];
   /** #1062: the written values; `on` = the fill the text lies on (absent: the page). */
   values: PlacedValue[];
-  legend: ({ x: number; y: number; label: string; kind: "bar" | "line" | "area" | "target" } & Paint)[];
+  /** `w` = the width of the name */
+  legend: ({ x: number; y: number; w: number; label: string; kind: "bar" | "line" | "area" | "target" } & Paint)[];
   /** #1126: the right axis, and what is drawn beside the bars and lines. */
   /** `apart`: the two axes have a part of the height each, so gridlines would serve neither. */
   right?: { ticks: { y: number; label: string }[]; name: string; apart: boolean };
@@ -77,7 +81,6 @@ const LEFT = 0.85;
 const NARROW_LEFT = 0.6;
 const NARROW_W = 3.2;
 const RIGHT = 0.25;
-const LEGEND_PITCH = 1.7;
 const LEGEND_ROW = 0.3;
 /** Smallest plot height a region chart is laid out with: up to 6 tick labels stay apart. */
 const MIN_PLOT_H = 1.0;
@@ -91,6 +94,7 @@ const NAME_MAX_W = 2.4;
 const NAME_ROW = 0.3;
 
 const nameWidth = (cats: readonly string[]) => Math.min(NAME_MAX_W, Math.max(0.5, ...cats.map((c) => estTextWidth(c, 9) / 72 + 0.2)));
+const legendName = (x: XyChart, i: number) => x.series[i].name || `${x.series[i].kind} ${i + 1}`;
 const legendItems = (x: XyChart | undefined): number => (x ? legendSeries(x).length : 0);
 /** Rows above the plot: the title, the value axis' name (a region chart's own row), the topmost value label. */
 const headroom = (x: XyChart | undefined) => (x?.labels && !isHorizontal(x) ? VALUE_H : 0);
@@ -109,23 +113,27 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
   const x = spec.xychart;
   const cats = x?.categories ?? [];
   const sideways = !!x && isHorizontal(x);
-  const items = legendItems(x);
+  const entries = x ? legendSeries(x).map((i) => legendName(x, i)) : [];
   const left = sideways ? nameWidth(cats) : fit.w < NARROW_W ? NARROW_LEFT : LEFT;
   const extra = marksRight(x, sideways);
   const right = Math.max(sideways ? RIGHT + 0.15 : RIGHT, extra.ticks + extra.names);
   const names = axisNameRows(x);
-  const perRow = (w: number) => Math.max(1, Math.floor((w - left - right) / LEGEND_PITCH));
-  const bottom = (w: number) => (items ? 0.32 + Math.ceil(items / perRow(w)) * LEGEND_ROW : 0.35) + names.below;
+  const columns = (w: number) => legendColumns(entries, w - left - right);
+  const bottom = (w: number, rows: 1 | 2) => (entries.length ? 0.32 + Math.ceil(entries.length / columns(w).perRow) * LEGEND_ROW : 0.35) + names.below + (rows - 1) * NAME_LINE_H;
   const titleH = (spec.title ? 0.4 : 0.08) + names.above + headroom(x) + marksHeadroom(x, sideways);
-  const slot = Math.max(0, ...cats.map((c) => Math.min(1.4, estTextWidth(c, 9) / 72))) + 0.08;
-  const minW = Math.max(left + right + (sideways ? 2 : slot * Math.max(1, cats.length)), left + right + LEGEND_PITCH);
   const plotH = sideways ? Math.max(MIN_PLOT_H, NAME_ROW * cats.length) : MIN_PLOT_H;
-  const min = { w: minW, h: 0.05 + titleH + plotH + bottom(Math.max(minW, fit.w)) };
-  const { w, h } = chartLayoutSize(fit, min, computeXychartLayout(spec, contentTop).bbox);
+  const full = computeXychartLayout(spec, contentTop).bbox;
+  const sized = (rows: 1 | 2) => {
+    const minW = left + right + Math.max(LEGEND_PITCH, sideways ? 2 : nameSlot(cats, rows) * Math.max(1, cats.length));
+    return { rows, ...chartLayoutSize(fit, { w: minW, h: 0.05 + titleH + plotH + bottom(Math.max(minW, fit.w), rows) }, full) };
+  };
+  // the names go on two lines where that lets the chart be drawn larger (a smaller layout is drawn larger)
+  const [one, two] = [sized(1), sized(2)];
+  const { rows, w, h } = !sideways && two.w < one.w - 1e-6 ? two : one;
   const minX = 0.1;
   return {
-    x0: minX + left, x1: minX + w - right, yTop: contentTop + titleH, yBot: contentTop - 0.05 + h - bottom(w),
-    titleY: contentTop - 0.02, perRow: perRow(w),
+    x0: minX + left, x1: minX + w - right, yTop: contentTop + titleH, yBot: contentTop - 0.05 + h - bottom(w, rows),
+    titleY: contentTop - 0.02, legend: columns(w), rows,
     bbox: { minX, minY: contentTop - 0.05, maxX: minX + w, maxY: contentTop - 0.05 + h },
   };
 }
@@ -180,7 +188,9 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
   const edges = !!x && edgeToEdge(x);
   const slotW = (sideways ? yBot - yTop : x1 - x0) / (edges ? n - 1 : n);
   const slotAt = (i: number) => (sideways ? yTop : x0) + (i + (edges ? 0 : 0.5)) * slotW;
-  const xlabels = cats.map((c, i) => (sideways ? { x: x0, y: slotAt(i), label: c } : { x: slotAt(i), label: c }));
+  const nameDrop = ((frame?.rows ?? 1) - 1) * NAME_LINE_H;
+  const inLines = (c: string) => (nameDrop ? { lines: nameLines(c, slotW) } : {});
+  const xlabels = cats.map((c, i) => (sideways ? { x: x0, y: slotAt(i), label: c } : { x: slotAt(i), label: c, ...inLines(c) }));
 
   let values: XychartLayout["values"] = [];
   const decimals = x ? labelDecimals(x) : 0;
@@ -271,11 +281,10 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
       return { si: o.gi, color: colors[o.gi % colors.length], ...dimSeries(o.gi), pts };
     });
 
-  const legendY = yBot + 0.32 + nameBelow;
-  const perRow = frame?.perRow ?? Infinity;
+  const legendY = yBot + 0.32 + nameBelow + nameDrop;
+  const { pitch, perRow } = frame?.legend ?? { pitch: LEGEND_PITCH, perRow: Infinity };
   const legend = (x ? legendSeries(x) : []).map((gi, i): XychartLayout["legend"][number] => {
-    const s = series[gi];
-    return { x: x0 + (i % perRow) * LEGEND_PITCH, y: legendY + Math.floor(i / perRow) * LEGEND_ROW, color: colors[gi % colors.length], ...dimSeries(gi), label: s.name || `${s.kind} ${gi + 1}`, kind: s.kind };
+    return { x: x0 + (i % perRow) * pitch, w: Math.min(LEGEND_NAME_MAX, pitch - LEGEND_KEY_W), y: legendY + Math.floor(i / perRow) * LEGEND_ROW, color: colors[gi % colors.length], ...dimSeries(gi), label: legendName(x!, gi), kind: series[gi].kind };
   });
 
   let marks: XyMarks | undefined;
@@ -290,7 +299,7 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
 
   return {
     ...(right ? { right } : {}), ...(marks ? { marks } : {}), headY: yTop - over - (right && frame ? headroom(x) : 0),
-    x0, x1, yTop, yBot, yBase, yticks, bars, areas, polylines, xlabels, values, legend, title: spec.title, titleY: frame?.titleY ?? yTop - headroom(x) - over - 0.42, ylabel: x?.ylabel ?? "", xlabel: x?.xlabel ?? "",
+    x0, x1, yTop, yBot, yBase, nameDrop, yticks, bars, areas, polylines, xlabels, values, legend, title: spec.title, titleY: frame?.titleY ?? yTop - headroom(x) - over - 0.42, ylabel: x?.ylabel ?? "", xlabel: x?.xlabel ?? "",
     ...(sideways ? { horizontal: { xBase: xToPix(Math.max(ymin, base)), labelW: nameWidth(cats) } } : {}),
     bbox: frame?.bbox ?? { minX: 0.1, minY: top - 0.05, maxX: SLIDE_W - 0.2, maxY: (legend.length ? legendY + 0.3 : yBot + 0.35 + nameBelow) },
   };
@@ -335,9 +344,9 @@ export function paintXychart(dt: DrawTarget, lay: XychartLayout, theme: ThemeCon
   // category names
   for (const xl of lay.xlabels) {
     const box = xl.y === undefined
-      ? { x: xl.x - 0.7, y: lay.yBot + 0.04, w: 1.4, h: 0.26 }
+      ? { x: xl.x - NAME_LINE_MAX / 2, y: lay.yBot + 0.04, w: NAME_LINE_MAX, h: 0.26 + ((xl.lines?.length ?? 1) - 1) * NAME_LINE_H }
       : { x: xl.x - lay.horizontal!.labelW, y: xl.y - 0.13, w: lay.horizontal!.labelW - 0.06, h: 0.26 };
-    dt.text([{ text: xl.label, fontSize: 9, fontFace: fonts.body, color: ink, bold: false }], box, { align: xl.y === undefined ? "center" : "right", valign: "middle", shrink: true });
+    dt.text((xl.lines ?? [xl.label]).map((text) => ({ text, fontSize: NAME_PT, fontFace: fonts.body, color: ink, bold: false })), box, { align: xl.y === undefined ? "center" : "right", valign: "middle", shrink: true });
   }
 
   // legend (multi-series only)
@@ -354,7 +363,7 @@ export function paintXychart(dt: DrawTarget, lay: XychartLayout, theme: ThemeCon
       dt.shape("circle", { x: lx + 0.06, y: ly + 0.07, w: 0.1, h: 0.1 }, { fill: color, line: { color: "#FFFFFF", width: 1 } });
     }
     dt.text([{ text: lg.label, fontSize: 9, fontFace: fonts.body, color: ink, bold: false }],
-      { x: lx + 0.28, y: ly, w: 1.4, h: 0.26 }, { align: "left", valign: "middle", shrink: true });
+      { x: lx + LEGEND_KEY_W, y: ly, w: lg.w, h: 0.26 }, { align: "left", valign: "middle", shrink: true });
     dt.endGroup();
   });
   if (lay.marks) {
