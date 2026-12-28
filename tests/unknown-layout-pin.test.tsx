@@ -173,5 +173,5 @@ describe("unknown-layout-pin agreement over the committed corpus (R8)", () => {
     // Both sides of the iff are actually exercised by the corpus.
     expect(unknownSeen).toBeGreaterThan(0);
     expect(knownPinSeen).toBeGreaterThan(0);
-  });
+  }, 20_000); // every sample on every fixture template: about 3 s here, 5 s on CI
 });
