@@ -1,0 +1,29 @@
+exit 0, 13297 ms
+
+== mcp
+PASS  MCP server starts from the PATH launcher  620 ms {"name":"slidecraft","version":"0.7.0"} slidecraft mcp: ready (solo stdio, saves to Documents/SlideCraft) 
+46 tools: open_project new_project get_deck get_deck_markdown get_slide_markdown get_slide get_deck_issues get_template_capabilities get_project_info get_slide_fix_request get_slide_image get_slide_html get_deck_image get_deck_html export_pdf export_png get_image_grid snap_mark get_authoring_guide set_review_rules get_diagram_types get_diagram_guide get_slide_pattern create_template get_template_spec_guide bootstrap set_slide_markdown set_deck_markdown split_overflowing_slides convert_bullets_to_table set_slide_diagram apply_design_intent insert_slide delete_slide move_slide duplicate_slide validate_deck save_project export_pptx close_document undo redo list_templates use_template augment_template adjust_template
+before approval: null
+PASS  the app asks   ▸ | プレビュー — スライド 1 | 🎨 | 技術報告 スタンダード水色 | 移行計画レビュー | 第2四半期 | − | 100% | ＋ | AI クライアントの接続 | ✕ | 〈trial-ai〉（1）が SlideCraft への接続を求めています。許可すると、この AI は新しい資料を作れます。開いている資料は、使ってよいものを選んで渡すまで見えません。 | クライアント ID の指紋: jtqBO2Q0 | 心当たりが無ければ拒否してください。閉じた場合も拒否になります。 | 開いている『移行計画レビュー』も使えるようにする | この起動中はすべて拒否 | 拒否 | 許可
+after approval: {"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"{\"slideCount\":4,\"diagnostics\":[],\"contract\":{\"layouts\":[\"Title.1Title.Single\",\"Statement.1Message.Single\",\"Content.1Body.Single\",\"Content.1Body.Single+1Callout\",\"KPI.1Value.Single\",\"KPI.3Value.Equal\",\"Compare.2Option.Versus\",\"Process.3Step.Sequential\",\"Column.2Body.Equal\",\"Column.3Body.Equal\",\"Section.1Title.Single\",\"SectionNav.1TitleList.Single\",\"Closing.1Ask+1Decision\",\"Title.1Title.Single+1M
+PASS  the AI's deck shows as a tab  SlideCraft | ↶ | ↷ | 📁 ファイル | ▾ | 📝 原稿入力 | ✨ AI・協働編集中 | ● | ⚙ | 移行計画レビュー | × | AI が作った資料 | × | スライド | 📑 | ＋ | 移行計画レビュー | 第2四半期 | ⧉ | 🗑 | 1 | 現状分析 | •月間アクティブ率は73パーセント | •平均レスポンスは3.2秒 | 2 | ⧉ | 🗑 | 2 | 売上の推移 | 0 | 50 | 100 | 150 | 200 | 4月 | 5月 | 6月 | 3 | ⧉ | 🗑 | 3 | まとめ | •次のステップを合意する | ⧉ | 🗑 
+PASS  export_pptx {}  453 ms {"path":"file:///C:/Users/runneradmin/Documents/SlideCraft/AI-%E3%81%8C%E4%BD%9C%E3%81%A3%E3%81%9F%E8%B3%87%E6%96%99.pptx","file":"C:\\Users\\runneradmin\\Documents\\SlideCraft\\AI-が作った資料.pptx","skipped":[]}
+PASS  export_pptx {}  151 ms {"path":"file:///C:/Users/runneradmin/Documents/SlideCraft/AI-%E3%81%8C%E4%BD%9C%E3%81%A3%E3%81%9F%E8%B3%87%E6%96%99%20(2).pptx","file":"C:\\Users\\runneradmin\\Documents\\SlideCraft\\AI-が作った資料 (2).pptx","skipped":[]}
+PASS  export_pptx {"filename":"提案 第1版.pptx"}  153 ms {"path":"file:///C:/Users/runneradmin/Documents/SlideCraft/%E6%8F%90%E6%A1%88%20%E7%AC%AC1%E7%89%88.pptx","file":"C:\\Users\\runneradmin\\Documents\\SlideCraft\\提案 第1版.pptx","skipped":[]}
+PASS  save_project {}  152 ms {"path":"file:///C:/Users/runneradmin/Documents/SlideCraft/AI-%E3%81%8C%E4%BD%9C%E3%81%A3%E3%81%9F%E8%B3%87%E6%96%99.scft","file":"C:\\Users\\runneradmin\\Documents\\SlideCraft\\AI-が作った資料.scft"}
+PASS  export_pdf {}  7695 ms {"path":"file:///C:/Users/runneradmin/Documents/SlideCraft/AI-%E3%81%8C%E4%BD%9C%E3%81%A3%E3%81%9F%E8%B3%87%E6%96%99.pdf","file":"C:\\Users\\runneradmin\\Documents\\SlideCraft\\AI-が作った資料.pdf","pages":4,"skipped":[]}
+PASS  export_png {}  1820 ms {"path":"file:///C:/Users/runneradmin/Documents/SlideCraft/AI-%E3%81%8C%E4%BD%9C%E3%81%A3%E3%81%9F%E8%B3%87%E6%96%99.zip","file":"C:\\Users\\runneradmin\\Documents\\SlideCraft\\AI-が作った資料.zip","slides":4,"width":1920,"height":1080,"skipped":[]}
+PASS  the first file is unchanged  
+PASS  a number is added  AI-が作った資料.pptx | AI-が作った資料 (2).pptx | 提案 第1版.pptx | AI-が作った資料.scft | AI-が作った資料.pdf | AI-が作った資料.zip
+app after exports: SlideCraft | ↶ | ↷ | 📁 ファイル | ▾ | 📝 原稿入力 | ✨ AI・協働編集中 | ● | ⚙ | 移行計画レビュー | × | AI が作った資料 | × | スライド | 📑 | ＋ | 移行計画レビュー | 第2四半期 | ⧉ | 🗑 | 1 | 現状分析 | •月間アクティブ率は73パーセント | •平均レスポンスは3.2秒 | 2 | ⧉ | 🗑 |
+doctor: SlideCraft MCP 接続診断（--doctor）
+  起動            : C:\Users\runneradmin\AppData\Local\SlideCraft\node.exe（v22.11.0） C:\Users\runneradmin\AppData\Local\SlideCraft\cli.cjs
+  モード          : solo
+  --root          : 未指定（書き出しは「書類」の SlideCraft フォルダへ）
+  協働ホスト      : host.json あり・ping 応答あり（http://127.0.0.1:61080/mcp・startedAt 2026-12-28T11:29:44.587Z） — 最初のツール呼び出しから GUI へ転送
+  server/discover : OK  DiscoverResult（新版 2026-07-28 にも対応）  601ms（起動を含む）
+  initialize      : OK  slidecraft 0.7.0 / protocol 2025-11-25  13ms
+  tools/list      : OK  46 本  14ms
+結果: OK — MCP クライアントはこのサーバに接続できます
+   (65 s)
+11/11 passed; trial-shots
