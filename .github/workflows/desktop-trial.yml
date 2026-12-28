@@ -1,0 +1,45 @@
+# TRIAL ONLY - lives on claude/desktop-trial-*; never merged. Builds the real Windows installers and drives the app.
+name: Desktop trial (Windows)
+on:
+  push:
+    branches: ["claude/desktop-trial-*"]
+permissions:
+  contents: write # results go to a -shots branch
+jobs:
+  win:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - id: inst
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: installers
+          key: win-inst-${{ hashFiles('src/**', 'src-tauri/**/*.rs', 'src-tauri/*.json', 'src-tauri/windows/**', 'public/**', 'package-lock.json') }}
+      - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
+        if: steps.inst.outputs.cache-hit != 'true'
+      - if: steps.inst.outputs.cache-hit != 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: { path: src-tauri/target, key: "win-target-${{ hashFiles('src-tauri/Cargo.lock') }}" }
+      - if: steps.inst.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          npm run build:desktop
+          mkdir -p installers
+          cp src-tauri/target/release/bundle/nsis/*.exe src-tauri/target/release/bundle/msi/*.msi installers/
+      - shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release download v0.6.0 -p '*x64-setup.exe' -D installers060
+      - continue-on-error: true
+        shell: pwsh
+        run: node trial/win.mjs 2>&1 | Tee-Object -FilePath trial-out.txt
+      - if: always()
+        shell: bash
+        run: |
+          mkdir -p trial-shots && cp trial-out.txt trial-shots/ || true
+          git config user.name trial && git config user.email trial@example.invalid
+          git checkout -q --orphan shots && git rm -rqf --cached . && git add -f trial-shots && git commit -qm "trial results"
+          git push --no-verify -qf origin "shots:claude/desktop-shots-win-${{ github.run_number }}"
