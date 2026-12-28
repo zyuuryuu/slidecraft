@@ -81,7 +81,7 @@ describe("#1224 a template with PowerPoint's own space around the text", () => {
     expect(xs.some((x) => Math.abs(x - left) < 0.001 || Math.abs(x / 96 - left) < 0.001 || Math.abs(x / 72 - left) < 0.001)).toBe(true);
   });
 
-  it("the source line starts under the block or the text, and at the edge of a table", async () => {
+  it("the source line starts where the text of the box does, under a table or a chart too", async () => {
     const t = await loadTemplate(await withDefaultInsets());
     const layout = { ...t.layouts.find((l) => l.name === "Content.1Body.Single")! };
     layout.placeholders = layout.placeholders.filter((p) => fieldSlotOf(p) !== "source");
@@ -92,7 +92,8 @@ describe("#1224 a template with PowerPoint's own space around the text", () => {
     };
     expect(at(fence("<div><p>あ</p></div>"))).toBeCloseTo(0.1, 6);
     expect(at("売上は伸びた")).toBeCloseTo(0.1, 6);
-    expect(at("| 地域 | 人口 |\n|---|---|\n| 東京 | 1400 |")).toBeCloseTo(0, 6);
+    expect(at("| 地域 | 人口 |\n|---|---|\n| 東京 | 1400 |")).toBeCloseTo(0.1, 6);
+    expect(at("```diagram\ntype: bar\ncategories: [A, B]\nseries:\n  - {name: 数, values: [1, 2]}\n```")).toBeCloseTo(0.1, 6);
   });
 
   it("cards drawn from the items stand in the same box, and the review measures it", async () => {

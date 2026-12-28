@@ -32,7 +32,6 @@ import { CAPTION_H, CAPTION_COLOR, CAPTION_FONT_PT } from "./image-caption";
 import { slideFigures } from "./slide-figures";
 import { isFootNote, sourceLabelFor } from "./foot-notes";
 import { layoutBlockBox } from "./layout-block-paint";
-import { isLayoutBlock } from "./layout-block-parse";
 import { wrapToWidth } from "./draw-target";
 import { BODY_FONT_XML, escXml } from "./md-to-ooxml";
 
@@ -147,11 +146,8 @@ function sourceNote(
   const contentPhs = phs.filter((p) => !isChrome(p) && !fieldSlotOf(p) && (occupied.has(p.idx) || (bound.has(p.idx) && !isMetaOriginal(bound.get(p.idx)!))));
   if (contentPhs.length === 0) return undefined;
   const boxes = contentPhs.map((p) => p.style);
-  // #1224: under the left edge of what is drawn: a figure or table fills its box, text and a ```layout block start inside it.
-  const x = Math.min(...contentPhs.map((p) => {
-    const f = occupied.get(p.idx)?.figure;
-    return f && !(f.kind === "code" && isLayoutBlock(f)) ? p.style.x : layoutBlockBox(p).x;
-  }));
+  // #1224: where the text of these boxes starts, under a figure or a table too: that is where the title's text stands.
+  const x = Math.min(...contentPhs.map((p) => layoutBlockBox(p).x));
   const right = Math.max(...boxes.map((b) => b.x + b.w));
   let bottom = Math.max(...boxes.map((b) => b.y + b.h));
   // #399 an image's alt caption already sits under a body-figure image — stack the note below it (any

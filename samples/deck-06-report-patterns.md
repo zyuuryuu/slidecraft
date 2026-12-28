@@ -124,10 +124,10 @@ Source: 管理会計（2025・2026 年度）
 <div style="flex:1; display:flex; gap:16px; align-items:center; padding:3px 0px"><div style="flex:1; display:flex"><div style="flex:1; border:3px solid var(--accent1); background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:8px; padding:6px 12px 0px; display:flex; gap:8px; align-items:center"><div style="flex:1"><p>新規契約</p><h3>+18</h3></div><div style="height:48px; display:flex; gap:4px; align-items:end"><div style="width:12px; height:6.67px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="width:12px; height:12.67px; background:var(--accent1)"></div></div></div></div><div style="flex:1"><p><strong>契約社数 1.8 倍</strong></p></div></div>
 <div style="flex:1; display:flex; gap:16px; align-items:center; padding:3px 0px"><div style="flex:1; display:flex"><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:8px; padding:6px 12px 0px; display:flex; gap:8px; align-items:center"><div style="flex:1"><p>既存契約</p><h3>+10</h3></div><div style="height:48px; display:flex; gap:4px; align-items:end"><div style="width:12px; height:10.67px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="width:12px; height:14px; background:var(--accent1)"></div></div></div></div><div style="flex:1"><p>利用部門が増加</p></div></div>
 </div></div>
-<div style="flex:1; display:flex"><div style="flex:1; display:flex; align-items:center"><div style="flex:1; border:2px solid color-mix(in srgb, var(--tx1) 45%, var(--bg1)); background:var(--bg1); border-radius:8px; padding:5px 12px 1px; display:flex; gap:8px; align-items:center"><div style="flex:1"><p>保守と機器</p><h3>−4 ↓</h3></div><div style="height:48px; display:flex; gap:4px; align-items:end"><div style="width:12px; height:22.67px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="width:12px; height:21.33px; background:var(--accent1)"></div></div></div></div><div style="width:26px; display:flex"><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:2px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="flex:2; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:2"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div></div>
+<div style="flex:1; display:flex"><div style="flex:1; display:flex; align-items:center"><div style="flex:1; border:2px solid color-mix(in srgb, var(--tx1) 45%, var(--bg1)); background:var(--bg1); border-radius:8px; padding:5px 12px 1px; display:flex; gap:8px; align-items:center"><div style="flex:1"><p>保守と機器</p><h3>-4 ↓</h3></div><div style="height:48px; display:flex; gap:4px; align-items:end"><div style="width:12px; height:22.67px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="width:12px; height:21.33px; background:var(--accent1)"></div></div></div></div><div style="width:26px; display:flex"><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:2px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="flex:2; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:2"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div></div>
 <div style="flex:2.07; display:flex; flex-direction:column">
 <div style="flex:1; display:flex; gap:16px; align-items:center; padding:3px 0px"><div style="flex:1; display:flex"><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:8px; padding:6px 12px 0px; display:flex; gap:8px; align-items:center"><div style="flex:1"><p>保守</p><h3>+1</h3></div><div style="height:48px; display:flex; gap:4px; align-items:end"><div style="width:12px; height:10.33px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="width:12px; height:10.67px; background:var(--accent1)"></div></div></div></div><div style="flex:1"><p>契約数は横ばい</p></div></div>
-<div style="flex:1; display:flex; gap:16px; align-items:center; padding:3px 0px"><div style="flex:1; display:flex"><div style="flex:1; border:2px solid color-mix(in srgb, var(--tx1) 45%, var(--bg1)); background:var(--bg1); border-radius:8px; padding:5px 12px 1px; display:flex; gap:8px; align-items:center"><div style="flex:1"><p>機器</p><h3>−5 ↓</h3></div><div style="height:48px; display:flex; gap:4px; align-items:end"><div style="width:12px; height:12.33px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="width:12px; height:10.67px; background:var(--accent1)"></div></div></div></div><div style="flex:1"><p>計画どおり縮小</p></div></div>
+<div style="flex:1; display:flex; gap:16px; align-items:center; padding:3px 0px"><div style="flex:1; display:flex"><div style="flex:1; border:2px solid color-mix(in srgb, var(--tx1) 45%, var(--bg1)); background:var(--bg1); border-radius:8px; padding:5px 12px 1px; display:flex; gap:8px; align-items:center"><div style="flex:1"><p>機器</p><h3>-5 ↓</h3></div><div style="height:48px; display:flex; gap:4px; align-items:end"><div style="width:12px; height:12.33px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="width:12px; height:10.67px; background:var(--accent1)"></div></div></div></div><div style="flex:1"><p>計画どおり縮小</p></div></div>
 </div></div>
 </div></div>
 <div style="background:var(--accent1); border-radius:8px; padding:5px 12px"><p style="color:var(--bg1)"><strong>来期の営業は新規契約に人を寄せる</strong></p></div>
@@ -142,9 +142,9 @@ Source: 管理会計（2025・2026 年度）
 | 項目 | 計画 | 実績 | 計画比 | 利益への影響 | 主な理由 |
 | :-- | --: | --: | --: | :-: | :-- |
 | 売上 | 133 | 144 | 108% | +11 | クラウドの新規契約 |
-| 売上原価 | 40 | 43 | 108% | −3 | 売上に連動 |
+| 売上原価 | 40 | 43 | 108% | -3 | 売上に連動 |
 | 粗利 | 93 | 101 | 109% | +8 | 価格改定 |
-| 販管費 | 31 | 36 | 116% | −5 | 採用の前倒し |
+| 販管費 | 31 | 36 | 116% | -5 | 採用の前倒し |
 | 営業利益 | 62 | 65 | 105% | +3 | 粗利の増加 |
 <!-- highlight: col=5 bar -->
 <!-- highlight: row=5 -->
@@ -171,7 +171,7 @@ xychart:
     - {kind: bar, name: 社数, values: [48, 26, 20, 16, 10]}
   table:
     - {name: 割合, values: [40%, 22%, 17%, 13%, 8%]}
-    - {name: 前年差, values: ["+12", "−3", "+2", "0", "−1"]}
+    - {name: 前年差, values: ["+12", "-3", "+2", "0", "-1"]}
 </diagram>
 <div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
 <div><h3>上位 2 つで 6 割</h3><p>120 社のうち 74 社</p></div>
@@ -340,7 +340,7 @@ xychart:
   series:
     - {kind: bar, name: 売上, values: [52, 34, 28, 18, 12]}
   table:
-    - {name: 伸び, values: ["+58%", "+10%", "+4%", "+13%", "−8%"]}
+    - {name: 伸び, values: ["+58%", "+10%", "+4%", "+13%", "-8%"]}
     - {name: 粗利率, values: [74%, 68%, 71%, 66%, 59%]}
     - {name: 解約率, values: [0.6%, 1.9%, 0.9%, 1.2%, 2.4%]}
 </diagram>
@@ -425,7 +425,7 @@ xychart:
     - {kind: bar, name: 人件費, values: [12, 11, 8, 6, 3]}
   table:
     - {name: 打ち手, values: [部品の共通化, 返答を自動化, 訪問を半減, 研修を動画に, 申請を電子化]}
-    - {name: 見込み, values: ["−0.8", "−1.5", "−0.3", "−0.4", "−0.1"]}
+    - {name: 見込み, values: ["-0.8", "-1.5", "-0.3", "-0.4", "-0.1"]}
 </diagram>
 </div>
 </div>
