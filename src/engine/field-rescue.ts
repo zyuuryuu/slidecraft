@@ -27,10 +27,12 @@ import type { SlideIR, PlaceholderContent, Paragraph, ImageRect } from "./slide-
 import type { LayoutInfo, PlaceholderInfo } from "./template-loader";
 import { placeholderRole, slideIdxRole } from "./template-catalog";
 import { fieldSlotOf } from "./field-rows";
-import { visualOccupancy, SLIDE_IN } from "./visual-placement";
+import { figureAt, SLIDE_IN } from "./visual-placement";
 import { CAPTION_H, CAPTION_COLOR, CAPTION_FONT_PT } from "./image-caption";
 import { slideFigures } from "./slide-figures";
 import { isFootNote, sourceLabelFor } from "./foot-notes";
+import { layoutBlockBox } from "./layout-block-paint";
+import { isLayoutBlock } from "./layout-block-parse";
 import { wrapToWidth } from "./draw-target";
 import { BODY_FONT_XML, escXml } from "./md-to-ooxml";
 
@@ -91,7 +93,7 @@ export function planFieldRescue(
   const unplaced = (idx: string) => slide.placeholders.find((c) => c.idx === idx && !placed.has(c) && nonBlank(c));
   const phByIdx = new Map(phs.map((p) => [p.idx, p] as const));
   const originals = new Set(slide.placeholders);
-  const occupied = visualOccupancy(slide, phs);
+  const occupied = figureAt(slide, phs);
   const rescues: FieldRescue[] = [];
 
   // Subtitle → the place subtitle-band gave it on this slide's layout (#1110, #128).
@@ -135,7 +137,7 @@ function sourceNote(
   phs: readonly PlaceholderInfo[],
   bound: ReadonlyMap<string, PlaceholderContent>,
   originals: ReadonlySet<PlaceholderContent>,
-  occupied: ReadonlyMap<string, unknown>,
+  occupied: ReturnType<typeof figureAt>,
   source: PlaceholderContent,
   { sourceGap: gap = 0, sourceLeft }: Pick<LayoutInfo, "sourceGap" | "sourceLeft">,
 ): FieldNote | undefined {
@@ -145,7 +147,11 @@ function sourceNote(
   const contentPhs = phs.filter((p) => !isChrome(p) && !fieldSlotOf(p) && (occupied.has(p.idx) || (bound.has(p.idx) && !isMetaOriginal(bound.get(p.idx)!))));
   if (contentPhs.length === 0) return undefined;
   const boxes = contentPhs.map((p) => p.style);
-  const x = sourceLeft ?? Math.min(...boxes.map((b) => b.x));
+  // #1224: under the left edge of what is drawn: a figure or table fills its box, text and a ```layout block start inside it.
+  const x = sourceLeft ?? Math.min(...contentPhs.map((p) => {
+    const f = occupied.get(p.idx)?.figure;
+    return f && !(f.kind === "code" && isLayoutBlock(f)) ? p.style.x : layoutBlockBox(p).x;
+  }));
   const right = Math.max(...boxes.map((b) => b.x + b.w));
   let bottom = Math.max(...boxes.map((b) => b.y + b.h));
   // #399 an image's alt caption already sits under a body-figure image — stack the note below it (any

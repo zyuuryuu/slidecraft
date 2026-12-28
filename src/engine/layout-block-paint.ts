@@ -18,6 +18,7 @@ import { parseLayoutBlock, type ColorRef, type LIssue } from "./layout-block-par
 import { applyLum, toScheme, type SchemeRefs, type SchemeSpec } from "./layout-block-color";
 import { contrastRatio } from "./contrast";
 export { contrastRatio };
+import { DEFAULT_INSETS, type TextInsets } from "./text-insets";
 import { chartAccents } from "./layout-block-chart-colors";
 import { brokenWord, LAYOUT_LH, type Laid } from "./layout-block-flex";
 import { layoutBlock } from "./layout-block-tighten";
@@ -59,6 +60,15 @@ const MAX_BASE_PT = 20;
  *  the box. One value per box, never per content. Preview, export and diagnostics all read it (R8). */
 export function layoutBlockBasePt(ph: { style: { fontSize: number }; slideSize?: { h: number } }): number {
   return Math.min(ph.style.fontSize, (MAX_BASE_PT * (ph.slideSize?.h ?? SLIDE_IN.h)) / SLIDE_IN.h);
+}
+
+/** #1224: where a ```layout block is drawn in this placeholder: from where its text would start to where it would end.
+ *  A company template keeps space at the left and right (0.1in unless it says otherwise), and a block over the whole box
+ *  would stand left of the title's text. The height stays whole. Preview, export, diagnostics and the drawn groups all
+ *  read it (R8). */
+export function layoutBlockBox({ style }: { style: Box & { insets?: Readonly<TextInsets> } }): Box {
+  const { l, r } = style.insets ?? DEFAULT_INSETS;
+  return { x: style.x + l, y: style.y, w: style.w - l - r, h: style.h };
 }
 
 /** `basePt` = the body text it was laid out with: smaller than asked when the block was tightened to fit. */
@@ -104,10 +114,14 @@ function paintColor(c: ColorRef | undefined, colors: Record<string, string>, fal
   return colors[spec.val] ? refs.token(spec) : paintColor(fallback, colors, fallback === TX1 ? WHITE : TX1, refs);
 }
 
+/** What WCAG asks of large text. Small text between this and 4.5 is still read, so it is only a hint. */
+export const LARGE_CONTRAST = 3;
+
 /** Which review rule an issue belongs to: the block does not fit / read well, or it used something
- *  outside the subset (ignored). */
-export const issueRule = (i: LIssue): "layout-block-fit" | "layout-block-unsupported" =>
-  i.code === "overflow" || i.code === "min-font" || i.code === "contrast" || i.code === "word-break" || i.code === "overlap" ? "layout-block-fit" : "layout-block-unsupported";
+ *  outside the subset (ignored). `tight` = the block reads, with little to spare. */
+const FIT_CODES: ReadonlySet<LIssue["code"]> = new Set(["overflow", "min-font", "contrast", "word-break", "overlap"]);
+export const issueRule = (i: LIssue): "layout-block-fit" | "layout-block-tight" | "layout-block-unsupported" =>
+  !FIT_CODES.has(i.code) ? "layout-block-unsupported" : i.weak ? "layout-block-tight" : "layout-block-fit";
 
 /** The contrast text of any size can be read at. */
 const READABLE = 4.5;
@@ -125,9 +139,9 @@ export function planLayoutBlock(src: string, box: Box, opts: LayoutBlockOpts): L
     const own = fill ? resolveColor(fill, colors, issues, WHITE) : bg;
     if (l.node.t === "text" && l.lines?.length) {
       const cut = brokenWord(l);
-      if (cut) issues.push({ code: "word-break", message: `枠の幅が足りず、数字や単語の途中で改行されます: ${cut}。文字を小さくするか、枠を広げてください` });
+      if (cut) issues.push({ code: "word-break", at: cut, message: `枠の幅が足りず、数字や単語の途中で改行されます: ${cut}。文字を小さくするか、枠を広げてください` });
       const large = (l.pt ?? 0) >= 18 || ((l.pt ?? 0) >= 14 && l.bold);
-      const min = large ? 3 : READABLE;
+      const min = large ? LARGE_CONTRAST : READABLE;
       // #948: text with no colour of its own, on a filled box where the default tx1 is unreadable (a pale card
       // on a dark template), takes bg1 when that reads better. Set on the plan, so preview and PPTX agree.
       // The same limit for every size: a heading and the line under it must not get two colours in one box.
@@ -139,7 +153,7 @@ export function planLayoutBlock(src: string, box: Box, opts: LayoutBlockOpts): L
       const fg = resolveColor(l.color, colors, issues, TX1);
       const fgs = [fg, ...(l.parts ?? []).flat().filter((p) => p.color).map((p) => resolveColor(p.color, colors, issues, l.color ?? TX1))]; // #857: coloured stretches too
       const worst = Math.min(...fgs.map((c) => contrastRatio(c, own)));
-      if (worst < min) issues.push({ code: "contrast", message: `文字と背景のコントラストが低すぎます（${worst.toFixed(1)}:1）: ${l.lines[0].slice(0, 20)}` });
+      if (worst < min) issues.push({ code: "contrast", at: l.lines[0].slice(0, 20), ...(worst >= LARGE_CONTRAST ? { weak: true as const } : {}), message: `文字と背景のコントラストが低すぎます（${worst.toFixed(1)}:1）: ${l.lines[0].slice(0, 20)}` });
     }
     if (l.node.t === "svg") {
       l.drawing = layoutSvg(l.node, l, laid.basePt, opts.fonts);

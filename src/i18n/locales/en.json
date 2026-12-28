@@ -874,6 +874,19 @@
       "row": "Item",
       "series": "Series",
       "seriesName": "Series name",
+      "phases": "Phases",
+      "phase": "Phase",
+      "q1": "Top right area",
+      "q2": "Top left area",
+      "q3": "Bottom left area",
+      "q4": "Bottom right area",
+      "xLow": "Left end",
+      "xHigh": "Right end",
+      "yLow": "Bottom end",
+      "yHigh": "Top end",
+      "useSizes": "Points as circles of a size",
+      "fillArea": "Filled areas",
+      "add": {"colors": "+ Colors by name", "phases": "+ Phases"},
       "refused": {
         "number": "Enter a number (for example 1250 or -3.5). The current value is kept.",
         "last": "The last one can't be deleted."
@@ -933,7 +946,7 @@
         "bar": "Bars",
         "scaleHint": "The higher the value, the stronger the color (words such as low / medium / high work too). With one cell selected, the whole column is used",
         "barHint": "Draws a bar beside each number, as long as its value. With one cell selected, the whole column is used",
-        "byChange": "Colors of change (up green, down red)",
+        "byChange": "Good and bad (up or satisfied green, down or dissatisfied red)",
         "good": {
           "label": "Good or bad",
           "none": "Neither good nor bad",

@@ -13,7 +13,7 @@ import { textRoom } from "./figure-text";
 import { LABEL_ALIGN, placePointLabels, type PointLabel } from "./point-labels";
 import { SERIES_COLORS, tickText } from "./diagram-xychart";
 import { dimColor } from "./series-colors";
-import { allPoints, isBubble, isPointDim, scatterRanges, xAxisName, type AxisRange } from "./scatter-data";
+import { allPoints, bubbleRadius, isBubble, isPointDim, scatterRanges, xAxisName, type AxisRange } from "./scatter-data";
 
 const LEFT = 0.75;
 const RIGHT = 0.3;
@@ -73,8 +73,7 @@ export function computeScatterLayout(spec: DiagramSpec, contentTop: number, regi
   const yToPix = (v: number) => yBot - share(v, y) * (yBot - yTop);
 
   const largest = Math.max(0, ...allPoints(s).map((p) => p.size ?? 0));
-  const maxR = Math.min(x1 - x0, yBot - yTop) / 8;
-  const radius = (size: number | undefined) => (isBubble(s) ? Math.max(0.03, maxR * Math.sqrt(Math.max(0, size ?? 0) / (largest || 1))) : DOT_R);
+  const radius = (size: number | undefined) => (isBubble(s) ? bubbleRadius(size, largest, Math.min(x1 - x0, yBot - yTop)) : DOT_R);
   const marks = s.series.flatMap((r, si) => r.points.map((p, pi): Mark => ({
     x: xToPix(p.x), y: yToPix(p.y), r: radius(p.size), color: colors[si % colors.length], si, pi,
     ...(isPointDim(s, si, p.label) ? { dim: true } : {}),

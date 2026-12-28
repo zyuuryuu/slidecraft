@@ -12,10 +12,9 @@ const FACES: Readonly<Record<string, string>> = { "Yu Gothic Medium": "Yu Gothic
 export const boldFace = (name: string): string => FACES[name] ?? name;
 
 /** 游ゴシック・游明朝の「−」（U+2212）は、数字より細い線を全角の幅の中央に置いた字形で、「−75%」が欠けて見える。数字の前の
- *  「−」だけを、数字と同じ太さと幅の字形を持つ書体で書く。 */
-const SIGN_FACE = "Arial";
-const THIN_SIGN = /^(Yu (Gothic|Mincho)|游(ゴシック|明朝))/;
-export const signFace = (latin: string): string | undefined => (THIN_SIGN.test(latin) ? SIGN_FACE : undefined);
+ *  「−」だけを、数字と同じ太さと幅の字形を持ち、線の形も合う書体（ゴシックには Arial、明朝には Cambria）で書く。 */
+const SIGN_FACES: ReadonlyArray<[RegExp, string]> = [[/^(Yu Gothic|游ゴシック)/, "Arial"], [/^(Yu Mincho|游明朝)/, "Cambria"]];
+export const signFace = (latin: string): string | undefined => SIGN_FACES.find(([re]) => re.test(latin))?.[1];
 /** 数字の前の「−」と、それ以外に分ける。 */
 export const signParts = (text: string): string[] => text.split(/(−(?=\d))/).filter((t) => t !== "");
 export const SIGN = "−";

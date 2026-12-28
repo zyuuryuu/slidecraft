@@ -9,6 +9,8 @@
  */
 
 import type { DiagramSpec } from "./schema";
+import { type AreaKey, areaAt, quadrantPaint } from "./quadrant-data";
+import { QuadrantSchema } from "./schema-charts";
 import { type ThemeConfig, bareTextColor, figureColorsOf } from "./theme";
 import { chartLayoutSize, estTextWidth, wrapToWidth, type Box, type DrawTarget } from "./draw-target";
 import { phraseLines } from "./phrase-break";
@@ -26,7 +28,7 @@ export interface QuadrantLayout {
    *  the other points. */
   points: { px: number; py: number; label: string; at: PointLabel }[];
   /** The quadrants' names as they are drawn, one size for all: `box` holds exactly the written lines. */
-  names: { lines: string[]; box: Box }[];
+  names: { key: AreaKey; lines: string[]; box: Box }[];
   namePt: number;
   bbox: { minX: number; minY: number; maxX: number; maxY: number };
 }
@@ -57,11 +59,13 @@ export function computeQuadrantLayout(spec: DiagramSpec, contentTop: number, reg
   const y0 = contentTop + Math.max(0, (avail - totalH) / 2);
   const x0 = (SLIDE_W - size) / 2 + 0.3; // shift right to leave room for y-axis labels
 
-  const dots = (q?.points ?? []).map((p) => ({ x: x0 + clamp01(p.x) * size, y: y0 + (1 - clamp01(p.y)) * size, label: p.label })); // y inverted: 1 = top
+  const dots = (q?.points ?? []).map((p) => ({ x: x0 + clamp01(p.x) * size, y: y0 + (1 - clamp01(p.y)) * size, label: p.label, area: areaAt(clamp01(p.x), clamp01(p.y)) })); // y inverted: 1 = top
   const half = size / 2;
   const { names, namePt } = placeNames({ x0, y0, size }, q);
   const lines: Box[] = [{ x: x0 + half - LINE_ROOM / 2, y: y0, w: LINE_ROOM, h: size }, { x: x0, y: y0 + half - LINE_ROOM / 2, w: size, h: LINE_ROOM }];
-  const at = placePointLabels(dots.map((d) => ({ x: d.x, y: d.y, r: DOT_R, label: { w: estTextWidth(d.label, POINT_PT) / 72 + 0.06, h: POINT_H } })), [...lines, ...names.map((n) => n.box)], { x: x0, y: y0, w: size, h: size }, true);
+  const cells = quadrantCells({ x0, y0, size }, q);
+  const home = (area: AreaKey): Box => { const { x, y } = cells.find((c) => c.key === area)!; return { x, y, w: half, h: half }; }; // over the line, a name would say another quadrant
+  const at = placePointLabels(dots.map((d) => ({ x: d.x, y: d.y, r: DOT_R, home: home(d.area), label: { w: estTextWidth(d.label, POINT_PT) / 72 + 0.06, h: POINT_H } })), [...lines, ...names.map((n) => n.box)], { x: x0, y: y0, w: size, h: size }, true);
   const points = dots.map((d, i) => ({ px: d.x, py: d.y, label: d.label, at: at[i]! }));
 
   return {
@@ -72,10 +76,10 @@ export function computeQuadrantLayout(spec: DiagramSpec, contentTop: number, reg
 
 /** The four quadrants (q2=TL, q1=TR, q3=BL, q4=BR), each with its name. */
 const quadrantCells = ({ x0, y0, size }: Pick<QuadrantLayout, "x0" | "y0" | "size">, q: DiagramSpec["quadrant"]) => [
-  { x: x0, y: y0, label: q?.q2 ?? "" },
-  { x: x0 + size / 2, y: y0, label: q?.q1 ?? "" },
-  { x: x0, y: y0 + size / 2, label: q?.q3 ?? "" },
-  { x: x0 + size / 2, y: y0 + size / 2, label: q?.q4 ?? "" },
+  { key: "q2" as const, x: x0, y: y0, label: q?.q2 ?? "" },
+  { key: "q1" as const, x: x0 + size / 2, y: y0, label: q?.q1 ?? "" },
+  { key: "q3" as const, x: x0, y: y0 + size / 2, label: q?.q3 ?? "" },
+  { key: "q4" as const, x: x0 + size / 2, y: y0 + size / 2, label: q?.q4 ?? "" },
 ];
 
 /** `w`: the room (points) of a line; phraseLines keeps a margin of its own inside `cell`. */
@@ -93,26 +97,28 @@ function placeNames(lay: Pick<QuadrantLayout, "x0" | "y0" | "size">, q: DiagramS
   const names = cells.map((c) => {
     const lines = width(c.label, namePt, spare) > room ? nameLines(c.label, (room / spare) * 72, half * 72, namePt) : [c.label];
     const w = Math.min(room, Math.max(...lines.map((l) => width(l, namePt, NAME_SPARE))));
-    return { lines, box: { x: c.x + (half - w) / 2, y: c.y + 0.08, w, h: (lines.length * namePt * 1.4) / 72 } };
+    return { key: c.key, lines, box: { x: c.x + (half - w) / 2, y: c.y + 0.08, w, h: (lines.length * namePt * 1.4) / 72 } };
   });
   return { names, namePt };
 }
 
 export function paintQuadrant(dt: DrawTarget, lay: QuadrantLayout, theme: ThemeConfig, q: DiagramSpec["quadrant"]): void {
   const fonts = theme.fonts;
-  const { fill: cellFill, ink: textColor, accent } = figureColorsOf(theme).surface; // all but the axis labels lies ON the cells
+  const { ink: textColor, accent } = figureColorsOf(theme).surface; // all but the axis labels lies ON the cells
   const ink = bareTextColor(theme); // axis labels on the bare slide bg (contrast-derived)
   const { x0, y0, size } = lay;
   const half = size / 2;
+  const paint = quadrantPaint(q ?? QuadrantSchema.parse({}), theme);
 
   for (const c of quadrantCells(lay, q)) {
+    const { fill } = paint.areas[c.key];
     dt.beginGroup();
-    dt.shape("rect", { x: c.x, y: c.y, w: half, h: half }, { fill: cellFill, line: { color: accent, width: 0.75 } });
+    dt.shape("rect", { x: c.x, y: c.y, w: half, h: half }, { fill, line: { color: accent, width: 0.75 } });
     dt.endGroup();
   }
 
   for (const n of lay.names) {
-    dt.text(n.lines.map((text) => ({ text, fontSize: lay.namePt, fontFace: fonts.heading, color: accent, bold: true })), n.box, { align: "center", valign: "top", tight: true });
+    dt.text(n.lines.map((text) => ({ text, fontSize: lay.namePt, fontFace: fonts.heading, color: paint.areas[n.key].ink, bold: true })), n.box, { align: "center", valign: "top", tight: true });
   }
 
   // centre cross (the two axes), bolder than the cell borders
@@ -128,9 +134,10 @@ export function paintQuadrant(dt: DrawTarget, lay: QuadrantLayout, theme: ThemeC
   if (q?.yLow) axisT(q.yLow, { x: x0 - lay.yNameW - 0.06, y: y0 + size - 0.38, w: lay.yNameW, h: 0.34 }, "right");
 
   // plotted points: a dot + its label (each its own sub-group)
-  for (const p of lay.points) {
+  for (const [i, p] of lay.points.entries()) {
+    const { fill } = paint.points[i];
     dt.beginGroup();
-    dt.shape("circle", { x: p.px - DOT_R, y: p.py - DOT_R, w: 2 * DOT_R, h: 2 * DOT_R }, { fill: accent, line: { color: accent, width: 0 } });
+    dt.shape("circle", { x: p.px - DOT_R, y: p.py - DOT_R, w: 2 * DOT_R, h: 2 * DOT_R }, { fill, line: { color: fill, width: 0 } });
     dt.text(
       [{ text: p.label, fontSize: POINT_PT, fontFace: fonts.body, color: textColor, bold: false }],
       p.at.box,

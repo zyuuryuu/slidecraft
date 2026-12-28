@@ -16,7 +16,7 @@ import ja from "../src/i18n/locales/ja.json";
 
 const pc = vi.hoisted(() => {
   (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {}; // commands.ts looks at it when it loads
-  return { files: new Map<string, Uint8Array>(), broken: false };
+  return { files: new Map<string, Uint8Array>(), broken: false, bundling: new Set<Promise<unknown>>() };
 });
 vi.mock("@tauri-apps/plugin-fs", () => {
   const read = (p: string) => { const b = pc.files.get(p); if (!b) throw `not found: ${p}`; return b; };
@@ -32,6 +32,18 @@ vi.mock("@tauri-apps/plugin-fs", () => {
     writeTextFile: (p: string, s: string) => write(p, new TextEncoder().encode(s)),
     remove: async (p: string) => { read(p); pc.files.delete(p); },
   };
+});
+
+// the real one, and the test knows which ones are still being made
+vi.mock("../src/engine/project-io", async (original) => {
+  const real = await original<typeof import("../src/engine/project-io")>();
+  const bundleProject: typeof real.bundleProject = (...args) => {
+    const made = real.bundleProject(...args);
+    const done = made.then(() => {}, () => {}).finally(() => pc.bundling.delete(done));
+    pc.bundling.add(done);
+    return made;
+  };
+  return { ...real, bundleProject };
 });
 
 import { loadTemplate, type TemplateData } from "../src/engine/template-loader";
@@ -62,11 +74,15 @@ function App() {
 }
 const copies = () => [...pc.files.keys()].filter((p) => p.endsWith(".scft"));
 const later = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); await vi.waitFor(() => {}, { timeout: 50 }); });
-/** bundling runs on real timers inside JSZip: turn the fake clock until the round is done. */
-const settle = async (ok: () => boolean) => { for (let i = 0; i < 200 && !ok(); i++) await later(5); expect(ok()).toBe(true); };
+/** bundling runs on real timers inside JSZip: turn the fake clock, and give the machine real time, until the round is done. */
+const settle = async (ok: () => boolean) => { for (let i = 0; i < 200 && !ok(); i++) { await later(5); await act(() => new Promise<void>((go) => realTimeout(go, 2))); } expect(ok()).toBe(true); };
 const start = async () => { box = document.body.appendChild(document.createElement("div")); root = createRoot(box); await act(async () => root!.render(<App />)); await later(1); };
-/** the process dies: nothing gets to clean up */
-const crash = async () => { await act(async () => root!.unmount()); box.remove(); root = null; await new Promise((ok) => realTimeout(ok, 60)); resetRecoveryForTest(); }; // 60 ms: a write under way in the dead "process" must not reach the next one
+/** the process dies: nothing gets to clean up. A copy being made must not reach the next "process", however slow the machine is. */
+const crash = async () => {
+  await act(async () => root!.unmount()); box.remove(); root = null;
+  do { await Promise.all(pc.bundling); await new Promise((ok) => realTimeout(ok, 20)); } while (pc.bundling.size > 0);
+  resetRecoveryForTest();
+};
 const edit = (n: string) => act(async () => s.setDeck(parseMd(md(n)), "commit"));
 const heading = async (p: string) => JSON.stringify((await openProject(pc.files.get(p)!)).deck);
 

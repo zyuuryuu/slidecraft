@@ -19,7 +19,7 @@ import { parseDiagramYaml } from "./diagram-node-shrink";
 import { READABLE_PT } from "./figure-arrange";
 import { arrangedIn } from "./figure-draw-region";
 import { smallestText } from "./layout-block-figure-text";
-import { lay, place, type Laid, type LayoutCtx } from "./layout-block-flex";
+import { OVER_IN, lay, place, type Laid, type LayoutCtx } from "./layout-block-flex";
 import type { LNode } from "./layout-block-parse";
 import { standAtBars } from "./layout-block-beside-chart";
 import { cutsLabel, widthsForLabels, withWidths } from "./layout-block-labels";
@@ -147,7 +147,7 @@ export function layoutBlock(root: Block, box: Box, ctx: LayoutCtx): Laid & { bas
     const under = layNode(withRowPadding(best.laid.node as Block, pads), best.basePt, best.tight);
     if (!under.over || best.over) best = under;
   }
-  ctx.issues.push(...best.issues);
+  ctx.issues.push(...best.issues.filter((i) => i.by === undefined || i.by > OVER_IN));
   const placed = place(best.laid, box.x, box.y);
   if (holdsChart(root)) standAtBars(placed, specOf);
   return { ...placed, basePt: best.basePt };

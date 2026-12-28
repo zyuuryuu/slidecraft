@@ -9,6 +9,9 @@
 
 import { z } from "zod/v4";
 
+/** A colour for a series, category or slice by name: accent1 to accent6 of the template, or "#RRGGBB". */
+const NamedColors = z.array(z.object({ name: z.string(), color: z.string() }));
+
 // Quadrant chart (2x2 matrix): axis labels, 4 quadrant labels, plotted points.
 // q1=top-right, q2=top-left, q3=bottom-left, q4=bottom-right; point x/y in [0,1].
 export const QuadrantSchema = z.object({
@@ -20,7 +23,14 @@ export const QuadrantSchema = z.object({
   q2: z.string().default(""),
   q3: z.string().default(""),
   q4: z.string().default(""),
-  points: z.array(z.object({ label: z.string(), x: z.number(), y: z.number() })).default([]),
+  /** `size`: the AREA of the point's circle. One size written makes the figure as wide as its frame. */
+  points: z.array(z.object({ label: z.string(), x: z.number(), y: z.number(), size: z.number().optional() })).default([]),
+  /** What the size of a circle means. */
+  sizeLabel: z.string().optional(),
+  /** Quadrant or point names kept in colour; the quadrants are filled lightly, the other points fade. */
+  highlight: z.array(z.string()).optional(),
+  /** By point or quadrant name. A colour written stays as it is outside the highlight too. */
+  colors: NamedColors.optional(),
 });
 export type Quadrant = z.infer<typeof QuadrantSchema>;
 
@@ -40,15 +50,16 @@ export const GanttSchema = z.object({
   style: z.enum(["roadmap"]).optional(),
   /** Roadmap: the month a year starts with (4 = fiscal years from April, written 年度). */
   yearStart: z.number().int().min(1).max(12).optional(),
+  /** Roadmap: the bars' colours, by task, section or phase name. */
+  colors: NamedColors.optional(),
+  /** Roadmap: a band of phases under the years, from day `start` to day `end`. */
+  phases: z.array(z.object({ name: z.string(), note: z.string().default(""), start: z.number(), end: z.number() })).optional(),
 });
 export type Gantt = z.infer<typeof GanttSchema>;
 
 // XY chart (Mermaid xychart-beta): categorical x-axis + one or more numeric
 // series, each drawn as bars, a line or an area. ymax auto-computed when omitted.
 // #1062: the optional settings are left undefined when not written, so an older chart parses and prints as it did.
-/** A colour for a series, category or slice by name: accent1 to accent6 of the template, or "#RRGGBB". */
-const NamedColors = z.array(z.object({ name: z.string(), color: z.string() }));
-
 export const XyChartSchema = z.object({
   xlabel: z.string().default(""),
   ylabel: z.string().default(""),

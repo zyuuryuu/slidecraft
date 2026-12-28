@@ -48,9 +48,11 @@ describe("#662 受け入れ基準: section 役レイアウトの無い Pitch で
     expect(found.map((h) => h.slideIndex)).toEqual([1]);
   });
 
-  it("章扉が 2 つなら 2 件（章扉ごとに 1 件）", async () => {
+  it("章扉が 2 つでも指摘は 1 件で、ほかの章扉の番号を添える（テンプレートの事情は 1 度だけ）", async () => {
     const md = REPRO + "\n\n---\n\n<!-- section -->\n# 第2章";
-    expect((await hits(NO_SECTION, md, false)).map((h) => h.slideIndex)).toEqual([1, 3]);
+    const found = await hits(NO_SECTION, md, false);
+    expect(found.map((h) => h.slideIndex)).toEqual([1]);
+    expect(found[0].message).toContain("ほかに 1 枚（4）");
   });
 
   it("テンプレにある pin を付けた章扉には出さない（pin はマーカーより優先する仕様）", async () => {

@@ -110,8 +110,8 @@ describe.each(FILES)("%s", (file) => {
     const theme = await loadTemplate(bytes);
     const html = renderToStaticMarkup(<SlideCard slide={slide} slideIndex={1} totalSlides={3} layout={findSlideLayout(theme, slide, "KPI.3Value.Equal")!} scale={72} exportMode />);
     const face = /<a:ea typeface="([^"]*)"/.exec(run)?.[1];
-    if (/<a:latin typeface="(?:Yu|游)/.test(await themeOf(bytes))) expect(face).toBe("Arial");
-    if (face === "Arial") expect(html).toMatch(/font-family:[^"]*Arial[^"]*"[^>]*>−</);
+    if (/<a:latin typeface="(?:Yu|游)/.test(await themeOf(bytes))) expect(face).toBe(file.includes("Campaign") ? "Cambria" : "Arial"); // 明朝の見出しには、線の形が合う明朝系の書体
+    if (face === "Arial" || face === "Cambria") expect(html).toMatch(new RegExp(`font-family:[^"]*${face}[^"]*"[^>]*>−<`));
   });
 });
 

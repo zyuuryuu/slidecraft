@@ -15,9 +15,10 @@ import { withFootNotes } from "./foot-notes";
 import { itemBody, readGroupItem } from "./group-form";
 import { splitHeadingIcon } from "./group-overlay";
 import { isGroupedLayout } from "./group-layout";
+import { readsBadly } from "./layout-block-lines";
 import { kpiValueIndex } from "./kpi-value-line";
 import { beforeAfterRole, takesMark } from "./md-separators";
-import { planLayoutBlock, contrastRatio, issueRule, layoutBlockBasePt, layoutColorHex, type LayoutBlockPlan } from "./layout-block-paint";
+import { planLayoutBlock, contrastRatio, issueRule, layoutBlockBasePt, layoutBlockBox, layoutColorHex, type LayoutBlockPlan } from "./layout-block-paint";
 import type { Laid } from "./layout-block-flex";
 import { encodeText, LAYOUT_LANG } from "./layout-block-parse";
 import { LUCIDE_ICONS } from "./lucide-icons";
@@ -159,7 +160,7 @@ const PX_PER_IN = 96;
 const CARD_SHARE = 0.8; // of the body's height
 const ROOM = 1.15;
 const heightOf = (plan: LayoutBlockPlan) => plan.laid.kids[0]?.h ?? 0;
-const fits = (plan: LayoutBlockPlan, h: number) => heightOf(plan) <= h && !plan.issues.some((i) => issueRule(i) === "layout-block-fit");
+const fits = (plan: LayoutBlockPlan, h: number) => heightOf(plan) <= h && !plan.issues.some((i) => issueRule(i) !== "layout-block-unsupported");
 /** Big numbers stay on one line, with room to spare (a machine without the template's typeface draws them wider), and so
  *  do short headings. */
 function readsWell(l: Laid): boolean {
@@ -168,6 +169,10 @@ function readsWell(l: Laid): boolean {
   if (l.node.tag === "h2") return lines.length <= 1 && l.natW * 1.12 <= l.w;
   return l.node.tag !== "h3" || lines.length <= 1 || [...l.node.text].length > 8;
 }
+
+/** How many texts of the cards break badly. */
+const badBreaks = (l: Laid): number => (l.node.t === "text" ? Number(!!l.longer || readsBadly((l.lines ?? []).join(""), l.lines ?? [])) : l.kids.reduce((n, k) => n + badBreaks(k), 0));
+const NARROW_PAD = 0.7; // of the look's own padding
 
 /** The slide as it is DRAWN on `layout`: its items as one ```layout block in the only body box, or the slide itself.
  *  `themeColors` only colours it: a caller that reads places alone may leave it out. */
@@ -180,12 +185,19 @@ export function drawnSlide(stored: SlideIR, layout: LayoutInfo | undefined, them
   const kind = slide.groupKind as Kind; // drawsGroups: a repeated group
   const items = itemsOf(slide).map((p) => readItem(kind, p.idx, p.paragraphs, slide.currentSteps ?? []));
   const opts = { basePt: layoutBlockBasePt(bodies[0]), checkContrast: false };
-  const box = bodies[0].style;
+  const box = layoutBlockBox(bodies[0]);
   const fullSize = (p: LayoutBlockPlan) => p.basePt >= opts.basePt; // an arrangement that needs no smaller text comes first
   const ink = kind === "kpi" ? numberInk(themeColors) : "";
-  const tried = looks(kind, items.length).map((l) => ({ ...l, ink })).map((look) => ({ look, plan: planLayoutBlock(blockHtml(kind, items, look, ""), box, opts) }));
-  const { look, plan } = tried.find((t) => fits(t.plan, box.h) && fullSize(t.plan) && readsWell(t.plan.laid)) ?? tried.find((t) => fits(t.plan, box.h) && fullSize(t.plan)) ??
+  const plannedAs = (look: Look) => ({ look, plan: planLayoutBlock(blockHtml(kind, items, look, ""), box, opts) });
+  const tried = looks(kind, items.length).map((l) => ({ ...l, ink })).map((look) => plannedAs(look));
+  /** The same cards with less space beside the text, when that is what the words lack. */
+  const narrower = (t: { look: Look; plan: LayoutBlockPlan }) => {
+    const less = plannedAs({ ...t.look, pad: Math.round(t.look.pad * NARROW_PAD) });
+    return fits(less.plan, box.h) && less.plan.basePt >= t.plan.basePt && badBreaks(less.plan.laid) < badBreaks(t.plan.laid) ? less : t;
+  };
+  const chosen = tried.find((t) => fits(t.plan, box.h) && fullSize(t.plan) && readsWell(t.plan.laid)) ?? tried.find((t) => fits(t.plan, box.h) && fullSize(t.plan)) ??
     tried.find((t) => fits(t.plan, box.h)) ?? tried[tried.length - 1]; // none fits: the review says so (layout-block-fit)
+  const { look, plan } = badBreaks(chosen.plan.laid) > 0 ? narrower(chosen) : chosen;
   // As on the bundled templates' own cards (template-finish, PANEL_H): from the top of the body, at every page the same,
   // down over about 80% of it. Lower cards leave the page looking unfinished below.
   const height = Math.min(box.h, Math.max(heightOf(plan) * ROOM, box.h * CARD_SHARE));

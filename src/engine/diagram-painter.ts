@@ -40,6 +40,8 @@ import { paintShape, paintPath, paintHeaderBar, umlEdgeStyle, paintUmlMarker, pa
 import { computeSequenceLayout, paintSequence } from "./diagram-sequence";
 import { computeTimelineLayout, paintTimeline } from "./diagram-timeline";
 import { computeQuadrantLayout, paintQuadrant } from "./diagram-quadrant";
+import { computeQuadrantBubbles, paintQuadrantBubbles } from "./diagram-quadrant-bubbles";
+import { isBubbleQuadrant } from "./quadrant-data";
 import { computePieLayout, paintPie } from "./diagram-pie";
 import { ganttColors } from "./series-colors";
 import { computeGanttLayout, paintGantt } from "./diagram-gantt";
@@ -175,6 +177,11 @@ export function paintDiagram(
     return;
   }
   if (spec.type === "quadrant") {
+    if (spec.quadrant && isBubbleQuadrant(spec.quadrant)) {
+      const [ql, q] = [computeQuadrantBubbles(spec, contentTop, fit), spec.quadrant];
+      paintFitted(t, options, ql.bbox, (dt) => paintQuadrantBubbles(dt, ql, theme, q));
+      return;
+    }
     const ql = computeQuadrantLayout(spec, contentTop, fit);
     paintFitted(t, options, ql.bbox, (dt) => paintQuadrant(dt, ql, theme, spec.quadrant));
     return;
@@ -186,7 +193,7 @@ export function paintDiagram(
   }
   if (spec.type === "gantt") {
     if (spec.gantt?.style === "roadmap") {
-      const rl = computeRoadmapLayout(spec, contentTop, ganttColors(theme.figure?.series), fit);
+      const rl = computeRoadmapLayout(spec, contentTop, ganttColors(theme.figure?.series), fit, { accents: theme.figure?.accents, page: theme.diagram_style.slide_bg ?? undefined });
       paintFitted(t, options, rl.bbox, (dt) => paintRoadmap(dt, rl, theme));
       return;
     }

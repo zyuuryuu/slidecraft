@@ -24,6 +24,8 @@ import { mermaidToDiagramSpec } from "./mermaid-to-diagram";
 import { computeSequenceLayout } from "./diagram-sequence";
 import { computeTimelineLayout } from "./diagram-timeline";
 import { computeQuadrantLayout } from "./diagram-quadrant";
+import { computeQuadrantBubbles } from "./diagram-quadrant-bubbles";
+import { isBubbleQuadrant } from "./quadrant-data";
 import { computePieLayout } from "./diagram-pie";
 import { computeGanttLayout } from "./diagram-gantt";
 import { computeRoadmapLayout } from "./diagram-roadmap";
@@ -46,7 +48,7 @@ const TOLERANCE = 0.05; // inches: a figure this close to the frame's edge is no
 const ENGINE_LAYOUTS: Record<string, (spec: DiagramSpec) => { bbox: Bounds }> = {
   sequence: (s) => computeSequenceLayout(s, CONTENT_TOP),
   timeline: (s) => computeTimelineLayout(s, CONTENT_TOP),
-  quadrant: (s) => computeQuadrantLayout(s, CONTENT_TOP),
+  quadrant: (s) => (isBubbleQuadrant(s.quadrant) ? computeQuadrantBubbles : computeQuadrantLayout)(s, CONTENT_TOP),
   pie: (s) => computePieLayout(s, CONTENT_TOP),
   gantt: (s) => (s.gantt?.style === "roadmap" ? computeRoadmapLayout(s, CONTENT_TOP, BUILTIN_GANTT) : computeGanttLayout(s, CONTENT_TOP)),
   journey: (s) => computeJourneyLayout(s, CONTENT_TOP),
