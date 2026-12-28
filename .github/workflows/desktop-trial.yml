@@ -90,7 +90,7 @@ jobs:
           npm run build:desktop -- --bundles app,dmg
           mkdir -p macdmg && cp src-tauri/target/release/bundle/dmg/*.dmg macdmg/
       - run: |
-          hdiutil attach macdmg/*.dmg -mountpoint /tmp/dmg -nobrowse
+          yes | PAGER=cat hdiutil attach macdmg/*.dmg -mountpoint /tmp/dmg -nobrowse > /dev/null || true
           ls -la /tmp/dmg && cp -R /tmp/dmg/SlideCraft.app /Applications/
       - continue-on-error: true
         run: sw_vers && node trial/mac.mjs 2>&1 | tee trial-out.txt

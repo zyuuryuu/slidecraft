@@ -21,11 +21,12 @@ public class W{public delegate bool P(IntPtr h,IntPtr l);
 [DllImport("user32.dll")]public static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);
 [DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern IntPtr SendMessage(IntPtr h,uint m,IntPtr w,string l);
 [DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern IntPtr SendMessage(IntPtr h,uint m,IntPtr w,StringBuilder l);
+[DllImport("user32.dll",EntryPoint="SendMessageW")]public static extern IntPtr Sel(IntPtr h,uint m,IntPtr w,IntPtr l);
 [DllImport("user32.dll")]public static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);
 [DllImport("user32.dll")]public static extern IntPtr GetDlgItem(IntPtr h,int id);
 public static string C(IntPtr h){var s=new StringBuilder(256);GetClassName(h,s,256);return s.ToString();}
 public static string T(IntPtr h){var s=new StringBuilder(2048);SendMessage(h,0x0D,(IntPtr)2048,s);return s.ToString();}
-public static List<IntPtr> Top(string cls){var r=new List<IntPtr>();EnumWindows((h,l)=>{if(IsWindowVisible(h)&&C(h)==cls)r.Add(h);return true;},IntPtr.Zero);return r;}
+public static List<IntPtr> Top(string cls){var r=new List<IntPtr>();EnumWindows((h,l)=>{if(IsWindowVisible(h)&&C(h)==cls&&T(h)!="System Properties")r.Add(h);return true;},IntPtr.Zero);return r;}
 public static List<IntPtr> Kids(IntPtr w,string cls){var r=new List<IntPtr>();EnumChildWindows(w,(h,l)=>{if(cls==null||C(h)==cls)r.Add(h);return true;},IntPtr.Zero);return r;}}
 '@
 `;
@@ -39,7 +40,7 @@ export async function fileDialog(path, { overwrite = false } = {}) {
   await sleep(500);
   if (path === null) return seen;
   if (path === "ESC") { win(`$h=[W]::Top('#32770')[0]; [void][W]::PostMessage($h,0x111,[IntPtr]2,[IntPtr]::Zero)`); await sleep(800); return seen; }
-  win(`$h=[W]::Top('#32770')[0]; $e=[W]::Kids($h,'Edit')|select -First 1; [void][W]::SendMessage($e,0x0C,[IntPtr]::Zero,'${path.replace(/'/g, "''")}'); Start-Sleep -m 300; [void][W]::PostMessage($h,0x111,[IntPtr]1,[IntPtr]::Zero)`);
+  win(`$h=[W]::Top('#32770')[0]; $e=[W]::Kids($h,'Edit')|select -First 1; [void][W]::Sel($e,0xB1,[IntPtr]0,[IntPtr](-1)); [void][W]::SendMessage($e,0xC2,[IntPtr]1,'${path.replace(/'/g, "''")}'); Start-Sleep -m 300; [void][W]::PostMessage($h,0x111,[IntPtr]1,[IntPtr]::Zero)`);
   await sleep(1200);
   const left = dialogs();
   if (left) { console.log("   dialog left:", left.slice(0, 400)); if (overwrite) { win(`$h=[W]::Top('#32770')|select -First 1; [void][W]::SetForegroundWindow($h); (New-Object -ComObject WScript.Shell).SendKeys('%y')`); await sleep(1000); console.log("   then:", dialogs().slice(0, 200)); } }
@@ -51,7 +52,7 @@ export const check = (name, ok, info = "") => { results.push(!!ok); console.log(
 export const app = { page: null, browser: null, errors: [], exe: "" };
 export const procs = (n) => ps(`Get-CimInstance Win32_Process -Filter "Name='${n}'" | %{ "$($_.ProcessId) $([int]($_.WorkingSetSize/1MB))MB $($_.CommandLine)" }`);
 export const exeName = () => app.exe.split("\\").pop();
-export async function kill() { try { await app.browser?.close(); } catch { /* gone */ } spawnSync("taskkill", ["/F", "/T", "/IM", exeName()]); await sleep(1200); }
+export async function kill() { try { await app.browser?.close(); } catch { /* gone */ } spawnSync("taskkill", ["/F", "/T", "/IM", exeName()]); await sleep(1200); ps(`Remove-Item "$env:LOCALAPPDATA/com.slidecraft.desktop/recovery/*" -Force -ea 0`); }
 export async function attach(t0 = Date.now()) {
   const b = await until(() => chromium.connectOverCDP("http://127.0.0.1:9222"), 60000);
   if (!b) { check("attach to the app", false, procs(exeName())); console.log("webview:", procs("msedgewebview2.exe").slice(0, 1500), "ports:", ps("Get-NetTCPConnection -State Listen | %{$_.LocalPort}").replace(/\s+/g, " ")); screen("no-attach"); throw new Error("not attached"); }
