@@ -128,6 +128,12 @@ describe("グラフの XML", () => {
     expect(xml.match(/<c:separator>\n<\/c:separator>/g)).toHaveLength(3);
   });
 
+  it("円の値は、1,000 以上があれば 3 桁で区切る。固定の文字でも同じ", () => {
+    expect(new Set(officeChartXml(pie([5600, 600])).match(/formatCode="[^"]*"/g))).toEqual(new Set(['formatCode="[&lt;1]0%;#,##0"']));
+    expect(officeChartXml(pie([1234.5, 600]))).toContain('formatCode="[&lt;1]0%;#,##0.0"');
+    expect([...officeChartXml(pie([5600])).matchAll(/<a:t>([^<]*)/g)].map((m) => m[1])).toEqual(["5,600", "100%"]);
+  });
+
   it("値が 1 未満・扇が 1 つのときは割合と区別できないので、文字を固定で書く", () => {
     expect([...officeChartXml(pie([0.6, 0.2])).matchAll(/<a:t>([^<]*)/g)].map((m) => m[1])).toEqual(["0.6", "75%", "0.2", "25%"]);
     expect([...officeChartXml(pie([60])).matchAll(/<a:t>([^<]*)/g)].map((m) => m[1])).toEqual(["60", "100%"]);

@@ -151,7 +151,7 @@ export function xyChart(spec: DiagramSpec, theme: ThemeConfig, contentTop = 0.8,
   const sideways = isHorizontal(x);
   const bar: PptxGenJS.IChartOpts = {
     ...BAR_OPTS,
-    ...(hasExtras(x) && Math.max(1, ...barSpans(x).map((b) => b.slots)) === 1 ? { barGapWidthPct: Math.round(100 / (barsShare(x) * BAR_FILL) - 100) } : {}), // the painter's bars
+    ...((hasExtras(x) || lay.values.some((v) => v.aside)) && Math.max(1, ...barSpans(x).map((b) => b.slots)) === 1 ? { barGapWidthPct: Math.round(100 / (barsShare(x) * BAR_FILL) - 100) } : {}), // the painter's bars, where something stands beside them
     ...(sideways ? { barDir: "bar" } : {}),
     ...(targets && targetAlone(x) ? { barOverlapPct: 100 } : {}), // the marks lie on the bars
     ...(style === "percent" ? { barGrouping: "percentStacked" } : style !== "clustered" ? { barGrouping: "stacked" } : {}),

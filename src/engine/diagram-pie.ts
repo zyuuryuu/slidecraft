@@ -16,6 +16,7 @@ import type { PathSeg } from "./svg-path-geom";
 import { contrastRatio } from "./contrast";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 import { TEXT_SCALE, textRoom } from "./figure-text";
+import { sliceTexts } from "./xychart-data";
 
 // Distinct, dark-theme-friendly slice colours (cycled), used when there is no template to take them from.
 export const PIE_COLORS = BUILTIN_SERIES;
@@ -82,7 +83,10 @@ const MIN_R = 0.9; // the smallest pie worth drawing before the whole figure is 
 /** In a low region a smaller one, down to where its numbers just fit: shrinking the figure would shrink its text as well. */
 const LOW_MIN_R = 0.58;
 
-const legendText = (s: { label: string; value: number }) => `${s.label}  ${s.value}`;
+const legendTexts = (slices: readonly { label: string; value: number }[]): string[] => {
+  const amounts = sliceTexts(slices.map((s) => s.value));
+  return slices.map((s, i) => `${s.label}  ${amounts[i]}`);
+};
 
 /** #957: the pie and its legend arranged for a region of size `fit`, so the fit keeps the text near full size (as
  *  KPI #893, xychart / radar #918). The legend goes under the pie in one or two columns, or to its right when that
@@ -174,7 +178,7 @@ export function computePieLayout(spec: DiagramSpec, contentTop: number, region?:
 
   const bbox = { minX: cx - r - 0.1, minY: cy - r - 0.1, maxX: SLIDE_W - 0.4, maxY: cy + r + 0.1 };
   if (region) {
-    const texts = slices.map(legendText);
+    const texts = legendTexts(slices);
     const drawnAt = (l: { bbox: typeof bbox }) => fitTransform(l.bbox, { x: 0, y: 0, ...region }).scale;
     const wide = region.w >= WIDE_REGION * region.h;
     // the largest text wins: a legend that breaks into fewer columns in the smaller layout can cost more than it gains
@@ -257,13 +261,14 @@ export function paintPie(dt: DrawTarget, lay: PieLayout, theme: ThemeConfig): vo
       { x: cx - hr, y: cy - hr, w: 2 * hr, h: 2 * hr }, { align: "center", valign: "middle", tight: true });
   }
 
+  const texts = legendTexts(lay.slices);
   // legend: colour swatch + "label  value", one row per slice
   lay.slices.forEach((s, i) => {
     const { x, y, w } = lay.legend[i];
     dt.beginGroup();
     dt.shape("rect", { x, y: y + lay.legendStep / 2 - 0.09, w: 0.18, h: 0.18 }, { fill: paint(s), line: { color: paint(s), width: 0 } });
     dt.text(
-      [{ text: legendText(s), fontSize: TEXT_PT, fontFace: fonts.body, color: ink, bold: false }],
+      [{ text: texts[i], fontSize: TEXT_PT, fontFace: fonts.body, color: ink, bold: false }],
       { x: x + SWATCH_W, y, w: w - SWATCH_W, h: lay.legendStep },
       { align: "left", valign: "middle", shrink: true },
     );

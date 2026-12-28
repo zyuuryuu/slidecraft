@@ -310,6 +310,11 @@ export function labelText(v: number, decimals: number, signed = false): string {
   return (v < 0 ? "-" : signed ? "+" : "") + digits;
 }
 
+/** The amounts of a pie's slices: in groups of three digits (and all with the same decimals) where one reaches 1,000. */
+const slicesGrouped = (values: readonly number[]) => values.some((v) => v >= 1000);
+export const sliceTexts = (values: readonly number[]): string[] => values.map((v) => (slicesGrouped(values) ? labelText(v, Math.max(...values.map(decimalsOf))) : `${v}`));
+export const sliceFormat = (values: readonly number[]): string => (slicesGrouped(values) ? labelFormat(Math.max(...values.map(decimalsOf))) : "General");
+
 /** The same text as a PowerPoint number format. `sign` is written whatever the stored number's own sign is. */
 export function labelFormat(decimals: number, sign?: "+" | "-"): string {
   const digits = `#,##0${decimals ? `.${"0".repeat(decimals)}` : ""}`;

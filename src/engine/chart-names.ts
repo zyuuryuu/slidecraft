@@ -48,14 +48,29 @@ export const LEGEND_KEY_W = 0.28;
 export const LEGEND_NAME_MAX = 1.4;
 const LEGEND_GAP = 0.17;
 
-/** The legend's columns in `room` inches: at the usual distance, or as close as the names allow when that saves a row. */
-export function legendColumns(names: readonly string[], room: number): { pitch: number; perRow: number } {
-  const fit = (pitch: number) => ({ pitch, perRow: Math.max(1, Math.floor(room / pitch + 1e-9)) });
-  const rows = (c: { perRow: number }) => Math.ceil(names.length / c.perRow);
-  const widest = Math.max(0, ...names.map((n) => estTextWidth(n, NAME_PT) / 72));
-  const [usual, close] = [fit(LEGEND_PITCH), fit(Math.min(LEGEND_PITCH, LEGEND_KEY_W + widest + LEGEND_GAP))];
-  return rows(close) < rows(usual) ? close : usual;
+/** An entry's place from the legend's left edge, its row, and the width of its name. */
+export interface LegendPlace { x: number; row: number; w: number }
+
+const inColumns = (names: readonly string[], pitch: number, room: number): LegendPlace[] => {
+  const perRow = Math.max(1, Math.floor(room / pitch + 1e-9));
+  return names.map((_, i) => ({ x: (i % perRow) * pitch, row: Math.floor(i / perRow), w: Math.min(LEGEND_NAME_MAX, pitch - LEGEND_KEY_W) }));
+};
+
+/** The legend in `room` inches: columns at the usual distance; as close as the names allow when that saves a row; one entry
+ *  right after the other, as PowerPoint's own legend, when only that does. */
+export function legendPlaces(names: readonly string[], room: number): LegendPlace[] {
+  const widths = names.map((n) => Math.min(LEGEND_NAME_MAX, estTextWidth(n, NAME_PT) / 72 + 0.03));
+  const close = Math.min(LEGEND_PITCH, LEGEND_KEY_W + Math.max(0, ...widths) + LEGEND_GAP);
+  let [x, row] = [0, 0];
+  const flowing = widths.map((w): LegendPlace => {
+    if (x > 0 && x + LEGEND_KEY_W + w > room) [x, row] = [0, row + 1];
+    const place = { x, row, w };
+    x += LEGEND_KEY_W + w + LEGEND_GAP;
+    return place;
+  });
+  return [inColumns(names, LEGEND_PITCH, room), inColumns(names, close, room), flowing].reduce((best, next) => (legendRows(next) < legendRows(best) ? next : best));
 }
+export const legendRows = (places: readonly LegendPlace[]): number => (places.length ? places[places.length - 1].row + 1 : 0);
 
 /** Words beside or over a chart in lines at most `w` inches wide, broken between phrases: at most one line
  *  more than without, so that a number keeps its unit. PowerPoint does not wrap these boxes again, so the lines may use all of `w`. */

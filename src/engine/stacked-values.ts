@@ -15,6 +15,8 @@ export interface Unwritten { si: number; ci: number; text: string }
 const DIGITS = 0.9;
 /** Between the bar and a number beside it, and between two such numbers. */
 const GAP = 0.03;
+/** The least from a sideways bar to the number over it, where the next bar leaves no more. */
+const LEAST = 0.01;
 
 /** A number itself: its width, and the height of its digits. */
 export function digits(v: PlacedValue): Box {
@@ -43,7 +45,7 @@ function apart(at: readonly number[], sizes: readonly number[], lo: number, hi: 
 
 export function stackedValues(pieces: readonly StackPiece[], o: { sideways: boolean; plot: { lo: number; hi: number }; frame: { lo: number; hi: number }; pt: number; h: number; others: readonly PlacedValue[] }): { values: PlacedValue[]; unwritten: Unwritten[] } {
   const { sideways, pt, h } = o;
-  const above = (pt * DIGITS) / 72 / 2 + 0.01; // from a sideways bar's edge to the middle of a number beside it
+  const above = (pt * DIGITS) / 72 / 2; // from a sideways bar's edge to the middle of a number beside it
   const width = (t: string) => estTextWidth(t, pt) / 72;
   const holds = ({ rect, text }: StackPiece) => (sideways ? rect.w >= width(text) + 0.04 : rect.h * 72 >= pt * DIGITS);
   const values: PlacedValue[] = pieces.filter(holds).map(({ si, ci, rect, paint, text }) => {
@@ -60,9 +62,9 @@ export function stackedValues(pieces: readonly StackPiece[], o: { sideways: bool
     own.forEach((p, i) => {
       const { rect, si, text, paint } = p;
       const w = width(text) + 0.02;
-      const beside = (after: boolean): PlacedValue => ({
+      const beside = (after: boolean, gap = GAP): PlacedValue => ({
         ...(sideways
-          ? { x: places[i] - w / 2, y: (after ? rect.y + rect.h + above : rect.y - above) - h / 2, align: "center" as const }
+          ? { x: places[i] - w / 2, y: (after ? rect.y + rect.h + above + gap : rect.y - above - gap) - h / 2, align: "center" as const }
           : { x: after ? rect.x + rect.w + GAP : rect.x - GAP - w, y: places[i] - h / 2, align: after ? "left" as const : "right" as const }),
         w, h, text, pt, says: paint, piece: { si, ci }, aside: true, beside: { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 },
       });
@@ -73,7 +75,7 @@ export function stackedValues(pieces: readonly StackPiece[], o: { sideways: bool
         return from >= o.frame.lo && to <= o.frame.hi && !pieces.some((q) => cross(box, q.rect))
           && ![...o.others, ...values.filter((q) => !(q.aside && q.piece?.ci === ci))].some((q) => cross(box, digits(q)));
       };
-      const place = [beside(!sideways), beside(sideways)].find(free);
+      const place = (sideways ? [beside(false), beside(false, LEAST), beside(true), beside(true, LEAST)] : [beside(true), beside(false)]).find(free);
       if (place) values.push(place);
       else unwritten.push({ si, ci, text });
     });

@@ -14,6 +14,7 @@
  */
 import { withoutCharset, type DiagramFonts } from "./diagram-fonts";
 import type { NativeChartParts } from "./pptx-native-chart-parts";
+import { sliceFormat, sliceTexts } from "./xychart-data";
 
 const escAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 const GROUP = /<c:(\w+)Chart>[\s\S]*?<\/c:\1Chart>/g;
@@ -36,7 +37,7 @@ const pointValues = (ser: string) =>
 
 /**
  * 値と割合のラベル。値がすべて 1 以上で扇が 2 つ以上なら、割合は必ず 1 未満なので、条件つきの書式
- * `[<1]0%;General` が値にも割合にも正しく働く（データを直すとラベルも付いてくる）。それ以外は区別が付かない
+ * `[<1]0%;General`（1,000 以上があれば桁の区切りも、sliceFormat）が値にも割合にも正しく働く（データを直すとラベルも付いてくる）。それ以外は区別が付かない
  * ので、文字を固定で書く。まとめて書く既定（dLbls 直下）も扇ごとの指定と同じ中身にする。
  */
 function pieLabels(group: string): string {
@@ -49,13 +50,13 @@ function pieLabels(group: string): string {
       const shown = labels
         .replace(/<c:showVal val="\d"\/>/g, '<c:showVal val="1"/>').replace(/<c:showCatName val="\d"\/>/g, '<c:showCatName val="0"/>')
         .replace(/(<c:showBubbleSize val="\d"\/>)(?!\s*<c:separator>)/g, `$1${SEPARATOR}`);
-      if (linked) return shown.replace(/<c:numFmt formatCode="[^"]*"/g, '<c:numFmt formatCode="[&lt;1]0%;General"');
+      if (linked) return shown.replace(/<c:numFmt formatCode="[^"]*"/g, `<c:numFmt formatCode="${`[<1]0%;${sliceFormat(points.map((p) => p.value))}`.replace(/</g, "&lt;")}"`);
       return shown.replace(/<c:dLbl>[\s\S]*?<\/c:dLbl>/g, (label) => {
         const p = points.find((q) => q.idx === label.match(/<c:idx val="(\d+)"/)?.[1]);
         const style = label.match(/<a:defRPr\b([^>]*)>([\s\S]*?)<\/a:defRPr>/);
         if (!p || !style || total <= 0) return label;
         const run = (t: string) => `<a:p><a:r><a:rPr lang="ja-JP"${style[1]}>${style[2]}</a:rPr><a:t>${t}</a:t></a:r></a:p>`;
-        return label.replace(/(<c:idx val="\d+"\/>)/, `$1<c:tx><c:rich><a:bodyPr/><a:lstStyle/>${run(String(p.value))}${run(`${Math.round((p.value / total) * 100)}%`)}</c:rich></c:tx>`);
+        return label.replace(/(<c:idx val="\d+"\/>)/, `$1<c:tx><c:rich><a:bodyPr/><a:lstStyle/>${run(sliceTexts(points.map((q) => q.value))[points.indexOf(p)])}${run(`${Math.round((p.value / total) * 100)}%`)}</c:rich></c:tx>`);
       });
     });
   });

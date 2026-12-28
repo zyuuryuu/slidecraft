@@ -14,6 +14,7 @@ import { chartSpecToNativeChart, nativeChartRect } from "../src/engine/pptx-nati
 import { withTitleRoom } from "../src/engine/figure-title";
 import { midnightExecutive } from "../src/engine/theme";
 import { slideFigures } from "../src/engine/slide-figures";
+import { renderDiagramToSvg } from "../src/engine/svg-writer";
 import { estTextWidth } from "../src/engine/draw-target";
 
 const pie = (title: string) => `pie title ${title}\n  "ピッキング" : 56\n  "返品対応" : 24\n  "残業" : 14\n  "その他" : 6`;
@@ -52,6 +53,13 @@ describe("a pie's heading", () => {
     const two = placed(["2024年度", "2025年度"], [{ x: 0.8, y: 1.5, w: 5.6, h: 4.7 }, { x: 6.9, y: 1.5, w: 5.6, h: 4.7 }]);
     expect(two[0].title!.box.y).toBe(two[1].title!.box.y);
   });
+});
+
+it("amounts from 1,000 are written in groups of three digits in the legend, all alike", () => {
+  const legend = (a: number, b: number) => renderDiagramToSvg(mermaidToDiagramSpec(`pie\n  "国内" : ${a}\n  "海外" : ${b}`)!, {});
+  expect(legend(5600, 600)).toMatch(/5,600[\s\S]*600/);
+  expect(legend(1234.5, 600)).toMatch(/1,234\.5[\s\S]*600\.0/);
+  expect(legend(56, 4.5)).toMatch(/56[\s\S]*4\.5/);
 });
 
 describe("the place of the circle and of the numbers in the native chart", () => {

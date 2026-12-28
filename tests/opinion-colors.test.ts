@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { opinionColors, opinionOf } from "../src/engine/opinion-colors";
 import { contrast } from "../src/engine/table-colors";
+import { colorDistance } from "../src/engine/series-colors";
 
 describe("opinionOf", () => {
   it("knows a name only as a whole, with or without a degree before it", () => {
@@ -22,5 +23,11 @@ describe("opinionColors", () => {
     const [a, b, middle, d, e] = colors.map((c) => contrast(c, page));
     expect([a > b, b > middle, d > middle, e > d, e / a >= 1.95]).toEqual([true, true, true, true, true]);
     expect(opinionColors([...names].reverse(), page)).toEqual([...colors].reverse());
+  });
+  it("on a dark page a mild opinion is as far from the strong one as from the gray between the sides", () => {
+    const [strong, mild, middle] = opinionColors(["とても満足", "満足", "どちらでもない", "不満"], "26262C")!;
+    expect(contrast(strong, mild)).toBeGreaterThan(1.45); // 1.38 before
+    expect(colorDistance(strong, mild) / colorDistance(mild, middle)).toBeCloseTo(1, 0);
+    expect(colorDistance(strong, mild)).toBeGreaterThan(20);
   });
 });
