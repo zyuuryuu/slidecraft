@@ -28,7 +28,7 @@ s3 layout="Column.2Body.Equal"
   (+3 untexted group parts)
 s4 layout="Column.2Body.Equal"
   shape #2[body#15] "SlideTitle.Header" @0.45,2.9 2.15x2.1 "col 本文｜図"
-  shape #3[body#1] "Body1.Left" @3.45,1.05 4.42x5.49 "左カラムの本文⏎二行目"
+  shape #3[body#1] "Body1.Left" @3.45,3.05 4.42x3.49 "左カラムの本文⏎二行目"
   figure #4 "g7003" @8.39,3.48 4.34x0.63
   shape #7 "Text 1" @8.39,3.48 1.81x0.63 9.95pt "右カラムの図"
   shape #10 "Text 3" @10.93,3.48 1.81x0.63 9.95pt "右カラムの図の次"
@@ -41,7 +41,7 @@ exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnl
   "slide2.xml.rels 図が 2 つ": "7ef7c81eae30f98ff1b957a25ef96582c15738236b768397c3aa0cb0d1fb3d54",
   "slide3.xml 表と図": "6dd05f00dd128182bfab5c43fa158ea109452ea5fa35004ed21dfb1e99d68a36",
   "slide3.xml.rels 表と図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide4.xml col 本文｜図": "3d1f8be77be75610e0dd3fb15ae9a36a32adcf066c32094e276d240587c7a8a6",
+  "slide4.xml col 本文｜図": "099752680e66f9623b64edf05b1406870f738dab8f3176491e7d1faf42cddbc2",
   "slide4.xml.rels col 本文｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
 }
 `;
@@ -83,7 +83,7 @@ s3 layout="Column.2Body.Equal"
   (+3 untexted group parts)
 s4 layout="Column.2Body.Equal"
   shape #2[body#15] "SlideTitle.Header" @0.8,0.06 10x0.87 "col 本文｜図"
-  shape #3[body#1] "Body1.Left" @0.8,1.66 5.5x4.8 "左カラムの本文⏎二行目"
+  shape #3[body#1] "Body1.Left" @0.8,3.39 5.5x3.07 "左カラムの本文⏎二行目"
   figure #4 "g7003" @6.92,3.67 5.46x0.8
   shape #7 "Text 1" @6.92,3.67 2.28x0.8 12.51pt "右カラムの図"
   shape #10 "Text 3" @10.11,3.67 2.28x0.8 12.51pt "右カラムの図の次"
@@ -96,7 +96,7 @@ exports[`#392 段 2 golden — 技術報告_スタンダード水色_TemplateOnl
   "slide2.xml.rels 図が 2 つ": "699d45d3e7b2c5669604aa925e68e6fcb822c313861200edf95ea43de3780052",
   "slide3.xml 表と図": "80e5eb8c8bb0e08d650fc277b51b328d901a5285c02dd5a3d4ea22855a5f1bca",
   "slide3.xml.rels 表と図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide4.xml col 本文｜図": "07659d6ef19f7437d01f4f66f87abcf43521bb814b1b89666b6b8a3e9d7ac430",
+  "slide4.xml col 本文｜図": "45a555951091db75d9394f17edae9008758bcf948630bfe90d859f91f4cb0c55",
   "slide4.xml.rels col 本文｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
 }
 `;
