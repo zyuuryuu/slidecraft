@@ -27,7 +27,7 @@ beforeAll(() => {
   templateBytes = readFileSync(resolve(__dirname, "fixtures/templates/Midnight_Executive_30_TemplateOnly.pptx"));
 });
 
-// 読点（touten-used=warn）と句点（kuten-used=info）の両方と、句読点以外の規則（missing-title）を踏む deck。
+// 読点（touten-used）と句点（kuten-used）の両方と、句読点以外の規則（missing-title）を踏む deck。
 const MD = ["# 概要\n\n- 速く、安く、簡単に導入できる\n- 導入は容易です。", "- タイトル無しの箇条書き"].join("\n\n---\n\n");
 const PUNCT: ReviewRuleId[] = ["touten-used", "kuten-used"];
 

@@ -51,11 +51,11 @@ describe("diagnoseDeck", () => {
     expect(diagnoseDeck(parseMd("# まとめ\n\n- 速い\n- 安い\n- 簡単")).length).toBe(0);
   });
 
-  it("flags 読点「、」 as a strong warning (polish lever)", () => {
+  it("flags 読点「、」 as a suggestion, like 句点 (#1096) (polish lever)", () => {
     const issues = diagnoseDeck(parseMd("# 概要\n\n- 速く、安く、簡単に導入できる"));
     const dt = issues.find((x) => x.message.includes("読点"));
     expect(dt).toBeTruthy();
-    expect(dt!.level).toBe("warn");
+    expect(dt!.level).toBe("info");
     expect(dt!.levers).toContain("polish");
   });
 

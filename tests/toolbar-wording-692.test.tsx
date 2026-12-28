@@ -59,7 +59,7 @@ const topBar = () =>
     />,
   );
 /** 原稿入力の画面の 🎨（上部バーの 🎨 は #843 で 📁 ファイルに入った）。 */
-const picker = () => renderToStaticMarkup(<MasterPicker masters={masters} activeId="builtin-gijutsu" onSelect={noop} onImport={noop} />);
+const picker = () => renderToStaticMarkup(<MasterPicker masters={masters} activeId="builtin-gijutsu" name="技術報告 スタンダード水色" onSelect={noop} onImport={noop} />);
 const buttons = (html: string) => [...html.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1].replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").trim());
 
 describe("#692 上部バーのボタン名", () => {

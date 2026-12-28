@@ -15,8 +15,8 @@ import type { MasterEntry } from "../src/components/useMasterRegistry";
 
 const noop = () => {};
 const masters: MasterEntry[] = [{ id: "builtin-gijutsu", name: "技術報告 スタンダード水色", builtin: true }];
-const ariaLabel = (activeId: string) =>
-  renderToStaticMarkup(<MasterPicker masters={masters} activeId={activeId} onSelect={noop} />).match(
+const ariaLabel = (name: string) =>
+  renderToStaticMarkup(<MasterPicker masters={masters} activeId="" name={name} onSelect={noop} />).match(
     /<button[^>]*\saria-label="([^"]*)"/,
   )?.[1];
 
@@ -38,11 +38,11 @@ describe("#741 🎨 テンプレートのボタンのアクセシブルネーム
   });
 
   for (const lang of ["ja", "en"] as const) {
-    it(`${lang}: aria-label ＝ 辞書の buttonLabel にテンプレート名を入れたもの（未選択なら selectMaster）`, async () => {
+    it(`${lang}: aria-label ＝ 辞書の buttonLabel にテンプレート名を入れたもの（一覧に無い、資料が持つテンプレートの名前も・#1084）`, async () => {
       await i18n.changeLanguage(lang);
       const dict = lang === "ja" ? ja : en;
-      expect(ariaLabel("builtin-gijutsu")).toBe(dict.masterPicker.buttonLabel.replace("{{name}}", "技術報告 スタンダード水色"));
-      expect(ariaLabel("missing")).toBe(dict.masterPicker.buttonLabel.replace("{{name}}", dict.masterPicker.selectMaster));
+      expect(ariaLabel("技術報告 スタンダード水色")).toBe(dict.masterPicker.buttonLabel.replace("{{name}}", "技術報告 スタンダード水色"));
+      expect(ariaLabel("わが社の型")).toBe(dict.masterPicker.buttonLabel.replace("{{name}}", "わが社の型"));
     });
   }
 });
