@@ -161,7 +161,8 @@ export function xyChart(spec: DiagramSpec, theme: ThemeConfig, contentTop = 0.8,
   const finish = (drawn: readonly Drawn[], opts: PptxGenJS.IChartOpts): NativeChart => {
     const second = drawingOrder(drawn).flatMap((s, i) => (s.second ? [i] : []));
     const { layout, ...marks } = lay ? marksOf(x, lay, second, theme) : {};
-    return { ...assemble(drawn, layout ? { ...opts, layout } : opts, bar, area), ...marks };
+    const twoLines = (lay ?? computeXychartLayout(spec, contentTop, region)).nameDrop > 0;
+    return { ...assemble(drawn, layout ? { ...opts, layout } : opts, bar, area), ...marks, ...(twoLines ? { levelNames: true } : {}) };
   };
 
   const firstOnTop = sideways ? { firstOnTop: true } : {};

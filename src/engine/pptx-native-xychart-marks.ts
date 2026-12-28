@@ -120,7 +120,7 @@ export function marksOf(x: XyChart, lay: XychartLayout, second: number[], theme:
         ...(right ? { shown: { step: right.step, format: partFormat(right) } } : {}),
       },
     } : {}),
-    ...(x.xlabel ? { categoryName: { text: x.xlabel, ...(sideways ? at(lay.x0 - 0.06 - width(x.xlabel), lay.headY - 0.25) : at((lay.x0 + lay.x1 - width(x.xlabel)) / 2, lay.yBot + 0.28)) } } : {}),
+    ...(x.xlabel ? { categoryName: { text: x.xlabel, ...(sideways ? at(lay.x0 - 0.06 - width(x.xlabel), lay.headY - 0.25) : at((lay.x0 + lay.x1 - width(x.xlabel)) / 2, lay.yBot + 0.28 + lay.nameDrop)) } } : {}),
     ...(lay.marks ? { drawing: { frame: f, marks: lay.marks, names: valueAxisNames(lay), theme } } : {}),
   };
 }

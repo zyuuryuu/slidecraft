@@ -39,7 +39,7 @@ export function paintAxes(dt: DrawTarget, lay: XychartLayout, theme: ThemeConfig
   dt.line({ x: lay.x0, y: lay.yTop }, { x: lay.x0, y: lay.yBot }, { color: ink, width: 1, arrow: false });
   dt.line({ x: lay.x0, y: lay.yBase }, { x: lay.x1, y: lay.yBase }, { color: ink, width: 1, arrow: false });
   names();
-  if (lay.xlabel) dt.text(run(lay.xlabel, 9), { x: lay.x0, y: lay.yBot + 0.28, w: lay.x1 - lay.x0, h: 0.22 }, { align: "center", valign: "middle", shrink: true });
+  if (lay.xlabel) dt.text(run(lay.xlabel, 9), { x: lay.x0, y: lay.yBot + 0.28 + lay.nameDrop, w: lay.x1 - lay.x0, h: 0.22 }, { align: "center", valign: "middle", shrink: true });
   if (!lay.right) return;
   dt.line({ x: lay.x1, y: lay.yTop }, { x: lay.x1, y: lay.yBot }, { color: ink, width: 1, arrow: false });
   for (const tk of lay.right.ticks) dt.text(run(tk.label, 9), { x: lay.x1 + 0.07, y: tk.y - 0.12, w: 0.5, h: 0.24 }, { align: "left", valign: "middle", shrink: true });

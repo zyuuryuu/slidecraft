@@ -19,7 +19,7 @@ import type { ThemeConfig } from "./theme";
 import { parseDiagramYaml } from "./diagram-node-shrink";
 import { chartSpecToNativeChart, nativeChartRect, type NativeChart } from "./pptx-native-chart";
 import { AXIS_PT, VALUE_PT } from "./pptx-native-chart-base";
-import { formatSeries, firstCategoryOnTop } from "./pptx-native-series";
+import { formatSeries, firstCategoryOnTop, levelCategoryNames } from "./pptx-native-series";
 import { addSecondAxis, crossOnCategories, placeAxisNames } from "./pptx-native-second-axis";
 import { UserShapesTarget } from "./pptx-native-user-shapes";
 import { paintOverlay } from "./xychart-marks-paint";
@@ -174,7 +174,8 @@ export async function buildNativeChartParts(nc: NativeChart, rect: Box, scale = 
   const formatted = nc.series ? formatSeries(conformed, nc.series, drawnPt(VALUE_PT, scale)) : conformed;
   const { legendFontFace, catAxisLabelFontFace, legendColor, catAxisLabelColor } = nc.options;
   const [font, color] = [catAxisLabelFontFace ?? legendFontFace, catAxisLabelColor ?? legendColor];
-  const plain = defaultText(nc.firstOnTop ? firstCategoryOnTop(formatted) : formatted, drawnPt(AXIS_PT, scale), font && color ? { font, color } : undefined);
+  const level = nc.levelNames ? levelCategoryNames(formatted) : formatted;
+  const plain = defaultText(nc.firstOnTop ? firstCategoryOnTop(level) : level, drawnPt(AXIS_PT, scale), font && color ? { font, color } : undefined);
   const { chartXml, drawingXml } = withMarks(plain, nc, scale, { font: font ?? "", color: color ?? "000000" });
   const book = await read(`ppt/embeddings/${wb}`).async("uint8array");
   return {
