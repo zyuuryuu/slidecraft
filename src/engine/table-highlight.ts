@@ -171,18 +171,17 @@ const channelGap = (a: string, b: string): number =>
 
 /** The solid colour, the header cell's colours and the pale fill of one accent. The pale fill is the first
  *  step the body text stays readable on and that differs from the plain and banded rows. */
-function accentColors(theme: Readonly<Record<string, string>> | undefined, accent: Accent, head: TableHeaderColors) {
-  const val = theme?.[accent] ? accent : "accent1";
-  const hex = theme?.[val] ?? head.fill;
-  const color = (hexOut: string, spec: SchemeSpec): CellColor => (theme?.[val] ? { hex: hexOut, scheme: { ...spec, val } } : { hex: hexOut });
-  const own = tableHeaderColors(theme?.[val] ? { ...theme, accent1: hex } : undefined);
+function accentColors(theme: Readonly<Record<string, string>> | undefined, accent: CellColor, head: TableHeaderColors) {
+  const { hex, scheme } = accent;
+  const color = (hexOut: string, spec: SchemeSpec): CellColor => (scheme ? { hex: hexOut, scheme: { ...spec, val: scheme.val } } : { hex: hexOut });
+  const own = tableHeaderColors(theme?.accent1 ? { ...theme, accent1: hex } : undefined);
   const ink = head.body?.text ?? BODY_TEXT;
   const base = head.body?.fill ?? "FFFFFF";
   const rows = [base, head.body?.band ?? BAND_FILL];
   const steps = contrast(ink, "FFFFFF") > contrast(ink, "000000") ? LIGHTER : DARKER;
   const tints = steps.map((s) => color(applyLum(hex, s.lumMod, s.lumOff), s)).filter((t) => contrast(ink, t.hex) >= READABLE);
   return {
-    solid: color(hex, { val }),
+    solid: accent,
     headText: { hex: own.text, ...(own.textScheme ? { scheme: { val: own.textScheme } } : {}) } as CellColor,
     tint: tints.find((t) => rows.every((r) => channelGap(t.hex, r) >= VISIBLE)) ?? tints[0] ?? { hex: base, ...(head.body ? { scheme: { val: head.body.fillScheme } } : {}) },
   };
@@ -208,10 +207,17 @@ export const amountAccent = (theme: Readonly<Record<string, string>> | undefined
 export function valueColor(table: TableRows & { highlights?: readonly TableHighlight[] }, theme: Readonly<Record<string, string>> | undefined, line: Pick<TableHighlight, "style" | "color">, head: TableHeaderColors): CellColor {
   const accent = line.color;
   if (line.style === "bar") return amountAccent(theme, accent, head);
-  const judges = (h: TableHighlight) => (h.good ? canJudge(table, h) : h.style !== undefined && !h.color && areChanges(valueCells(table, h)));
-  if (accent || !(table.highlights ?? []).some(judges)) return accentOf(theme, accent, head);
-  return amountAccent(theme, accent, head);
+  return accent || !saysGoodAndBad(table) ? accentOf(theme, accent, head) : amountAccent(theme, accent, head);
 }
+
+/** Whether a line of the table shows good and bad in green and red: changes, `good=`, or shares such as 満足 / 不満. */
+const saysGoodAndBad = (table: TableRows & { highlights?: readonly TableHighlight[] }): boolean =>
+  (table.highlights ?? []).some((h) => (h.good ? canJudge(table, h) : h.style !== undefined && !h.color && (areChanges(valueCells(table, h)) || saysOpinions(table, h))));
+
+/** The colour of an emphasis: the one the line names, else accent1. Beside green and red values it is neither of the two: a
+ *  row over its budget on a pale green would look like a good one. */
+export const emphasisColor = (table: TableRows & { highlights?: readonly TableHighlight[] }, theme: Readonly<Record<string, string>> | undefined, h: TableHighlight, head: TableHeaderColors): CellColor =>
+  h.color || !saysGoodAndBad(table) ? accentOf(theme, h.color, head) : amountAccent(theme, undefined, head);
 
 /** Every position's fill, text colour and outline: header, bands and body as before, then the highlights in the order
  *  written (a later one wins). A merged cell is coloured whole. Shades come first whatever the order: an emphasis on a shaded
@@ -258,7 +264,7 @@ export function tableCellStyles(
   for (const h of highlights) {
     if (h.style || highlightProblem(table, h)) continue;
     const range = wholeCells(table, highlightRange(table, h)!);
-    const c = accentColors(theme, h.color ?? "accent1", head);
+    const c = accentColors(theme, emphasisColor({ ...table, highlights }, theme, h, head), head);
     const whole = h.col !== undefined || h.row !== undefined;
     const cellsOf = styles.slice(range.r1, range.r2 + 1).flatMap((row) => row.slice(range.c1, range.c2 + 1));
     const onShade = cellsOf.some((s) => shaded.has(s));

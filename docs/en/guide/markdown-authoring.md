@@ -271,7 +271,7 @@ Add `scale` or `bar` after the place in a highlight line and the table shows how
 
 - Numbers may carry a unit or a sign, such as `+12%` or `$1,200`. `△` and `▲` mean minus. Empty cells and `-` are skipped.
 - Without `good=`, a `scale` shows amounts only. Add `good=low` to values that can be bad, such as risk. `good=` and a color cannot be combined.
-- Red is drawn deeper than green, so the difference survives a black and white print. Where the template's own color is a red or a green, bars and circles without a named color take another one, so that an amount does not read as good or bad.
+- Red is drawn deeper than green, so the difference survives a black and white print. Where the template's own color is a red or a green, bars and circles without a named color take another one, so that an amount does not read as good or bad. In a table that shows good and bad in green and red, so do highlighted rows and columns.
 - `scale` also reads words: Low / Medium / High, 低 / 中 / 高 and similar.
 - A negative value or a `+` sign makes the values changes: increases are green, decreases red. Bars of negative values run left from the zero line. Where a decrease is the good news, as with costs, name a color (`col=3 bar accent1`): increases take that color and decreases turn gray. With `col=3 bar good=low`, increases are red and decreases green. When a `scale` has negatives, cells get stronger the further they are from zero.
 - When a row is highlighted as well (`row=2`), its bars stay strong and the other bars step back to quieter colors. With `row=2 accent2` its bars take that color.
