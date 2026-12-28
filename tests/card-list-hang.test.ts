@@ -128,6 +128,7 @@ describe("the source note", () => {
     const out = withSourceRoom(slide("Source: 実績"), raw);
     expect(out.placeholders).toBe(raw.placeholders);
     expect(6.55 + out.sourceGap!).toBeCloseTo(6.7 + 0.06, 5);
+    expect(out.sourceLeft).toBe(0.5); // the card's left edge, not the text's
     const ruled = { ...raw, decorations: [...raw.decorations, card(6.8, 0.01)] };
     expect(withSourceRoom(slide("Source: 実績"), ruled)).toBe(ruled);
   });

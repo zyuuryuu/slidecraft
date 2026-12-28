@@ -3,7 +3,7 @@
  * 生成テンプレ（TECHREPORT_PRESET）に作り直した（#841）ときの約束。
  *
  *  (a) 旧手作り版の 13 レイアウトの役割は、すべて新しい名前の受け皿がある（LEGACY_NAMES）。
- *  (b) 旧名で固定した原稿（`<!-- slide: 02_本文（1カラム） -->` 等）は黙って落ちず、unknown-layout-pin の警告で
+ *  (b) 旧名で固定した原稿（`<!-- slide: 02_本文（1カラム） -->` 等）は黙って落ちず、unknown-layout-pin で
  *      案内して自動選択に戻る。
  *  (c) サンプル原稿 7 本＋deck-0* 5 本＋visuals.md で、warn 以上の診断が旧版より増えない（#841 の不変条件）。
  */
@@ -43,10 +43,10 @@ async function layoutNames(path: string): Promise<string[]> {
 }
 
 /** warn 以上の診断（`スライド番号:id`）。原稿の 1 枚はどのテンプレでも 1 枚なので、番号のまま比べられる。 */
-async function warns(path: string, md: string): Promise<string[]> {
+async function warns(path: string, md: string, hints = false): Promise<string[]> {
   const s = createSession();
   await newProject(s, new Uint8Array(readFileSync(path)), md);
-  return getDiagnostics(s).issues.filter((i) => i.level !== "info" && i.id !== "touten-used").map((i) => `${i.slideIndex}:${i.id}`);
+  return getDiagnostics(s).issues.filter((i) => hints || i.level !== "info").map((i) => `${i.slideIndex}:${i.id}`);
 }
 
 describe("#841 (a) 旧手作り版の役割はすべて受け皿がある", () => {
@@ -62,9 +62,9 @@ describe("#841 (a) 旧手作り版の役割はすべて受け皿がある", () =
   });
 });
 
-describe("#841 (b) 旧名の固定は警告つきで自動選択に戻る（黙って落とさない）", () => {
+describe("#841 (b) 旧名の固定は、知らせたうえで自動選択に戻る（黙って落とさない）", () => {
   it("<!-- slide: 02_本文（1カラム） --> は unknown-layout-pin", async () => {
-    expect(await warns(SHIPPED, "<!-- slide: 02_本文（1カラム） -->\n# 見出し\n\n- 本文")).toContain("0:unknown-layout-pin");
+    expect(await warns(SHIPPED, "<!-- slide: 02_本文（1カラム） -->\n# 見出し\n\n- 本文", true)).toContain("0:unknown-layout-pin");
   });
 });
 

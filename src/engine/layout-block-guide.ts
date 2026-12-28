@@ -23,6 +23,7 @@ body box and exported as native, editable PowerPoint shapes (rounded rectangles,
   (start it on a new line). Use it to put number cards and charts on ONE slide: cards in a flex row, then a flex row of
   diagrams below. A diagram takes the room that is left; only \`width\`, \`height\` and \`flex\` may be set on it.
   Charts written as separate \`\`\`diagram fences each take a column of their own and squeeze the cards.
+  Numbers or words that belong to each bar go in the chart's \`table\`, never in a column beside it.
 - CSS (in \`style\` only): display (flex | grid | block), flex-direction, flex, grid-template-columns
   (\`repeat(3, 1fr)\`, \`1fr 2fr\` or \`170px 1fr 90px\`), gap, padding, align-items, justify-content, width, height, background,
   border (\`2px solid …\`), border-radius, color, font-size (small | medium | large | x-large | xx-large | xxx-large | 4em | 5em | 6em),
@@ -37,11 +38,11 @@ body box and exported as native, editable PowerPoint shapes (rounded rectangles,
 - Colours: THEME TOKENS ONLY — \`var(--accent1)\`…\`var(--accent6)\`, \`var(--tx1)\`, \`var(--tx2)\`,
   \`var(--bg1)\`, \`var(--bg2)\`; a quiet tint via \`color-mix(in srgb, var(--accent1) 12%, var(--bg1))\` (pale on a
   light template, dark on a dark one), always lighter / darker via \`… 40%, white)\` / \`… 70%, black)\`
-  (exported as PowerPoint theme colours, so they follow a theme change). No #hex / rgb(), no other mix of two tokens.
+  (they follow a theme change). No #hex / rgb(), no other mix of two tokens.
   Text with no \`color\` is the template's text colour, or \`var(--bg1)\` on a fill where that would be unreadable —
-  so leave \`color\` out unless you need an accent; it then reads on light and dark templates alike.
+  so leave \`color\` out unless you need an accent.
 - Anything else is ignored and reported by get_deck_issues (layout-block-unsupported); overflow, text under
-  10pt, low contrast and a number or word cut across lines are reported as layout-block-fit — fix the block when you see them.
+  10pt, low contrast and a number or word cut across lines are reported as layout-block-fit — fix the block (layout-block-tight = readable, only a hint).
 
 \`\`\`\`
 \`\`\`layout

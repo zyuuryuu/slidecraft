@@ -27,10 +27,11 @@ import type { SlideIR, PlaceholderContent, Paragraph, ImageRect } from "./slide-
 import type { LayoutInfo, PlaceholderInfo } from "./template-loader";
 import { placeholderRole, slideIdxRole } from "./template-catalog";
 import { fieldSlotOf } from "./field-rows";
-import { visualOccupancy, SLIDE_IN } from "./visual-placement";
+import { figureAt, SLIDE_IN } from "./visual-placement";
 import { CAPTION_H, CAPTION_COLOR, CAPTION_FONT_PT } from "./image-caption";
 import { slideFigures } from "./slide-figures";
 import { isFootNote, sourceLabelFor } from "./foot-notes";
+import { layoutBlockBox } from "./layout-block-paint";
 import { wrapToWidth } from "./draw-target";
 import { BODY_FONT_XML, escXml } from "./md-to-ooxml";
 
@@ -91,7 +92,7 @@ export function planFieldRescue(
   const unplaced = (idx: string) => slide.placeholders.find((c) => c.idx === idx && !placed.has(c) && nonBlank(c));
   const phByIdx = new Map(phs.map((p) => [p.idx, p] as const));
   const originals = new Set(slide.placeholders);
-  const occupied = visualOccupancy(slide, phs);
+  const occupied = figureAt(slide, phs);
   const rescues: FieldRescue[] = [];
 
   // Subtitle → the place subtitle-band gave it on this slide's layout (#1110, #128).
@@ -118,7 +119,7 @@ export function planFieldRescue(
 
   // Source → a note under the content area (the boxes that draw body text, group cells or a visual).
   const source = unplaced("source");
-  const note = source ? sourceNote(slide, phs, bound, originals, occupied, source, layout.sourceGap) : undefined;
+  const note = source ? sourceNote(slide, phs, bound, originals, occupied, source, layout) : undefined;
   if (source && note) rescues.push({ kind: "source", via: "note", content: source });
 
   // Sticker / Tracker → the line at the top right (top-strip.ts): their own place on every template.
@@ -135,9 +136,9 @@ function sourceNote(
   phs: readonly PlaceholderInfo[],
   bound: ReadonlyMap<string, PlaceholderContent>,
   originals: ReadonlySet<PlaceholderContent>,
-  occupied: ReadonlyMap<string, unknown>,
+  occupied: ReturnType<typeof figureAt>,
   source: PlaceholderContent,
-  gap = 0,
+  { sourceGap: gap = 0, sourceLeft }: Pick<LayoutInfo, "sourceGap" | "sourceLeft">,
 ): FieldNote | undefined {
   // A content box = one a visual occupies, or one that receives non-meta text (a body original, or a
   // group cell — group cells are copies, so they are never in `originals`). Title/subtitle/meta stay out.
@@ -145,7 +146,8 @@ function sourceNote(
   const contentPhs = phs.filter((p) => !isChrome(p) && !fieldSlotOf(p) && (occupied.has(p.idx) || (bound.has(p.idx) && !isMetaOriginal(bound.get(p.idx)!))));
   if (contentPhs.length === 0) return undefined;
   const boxes = contentPhs.map((p) => p.style);
-  const x = Math.min(...boxes.map((b) => b.x));
+  // #1224: where the text of these boxes starts, under a figure or a table too: that is where the title's text stands.
+  const x = sourceLeft ?? Math.min(...contentPhs.map((p) => layoutBlockBox(p).x));
   const right = Math.max(...boxes.map((b) => b.x + b.w));
   let bottom = Math.max(...boxes.map((b) => b.y + b.h));
   // #399 an image's alt caption already sits under a body-figure image — stack the note below it (any

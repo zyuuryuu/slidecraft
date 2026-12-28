@@ -104,13 +104,13 @@ describe("unknown layout pin — ONE resolution shared by export / preview / rea
 });
 
 describe("diagnoseDeck — unknown-layout-pin (#435)", () => {
-  it("issue repro → exactly 1 warn naming the pin, the substitute, and candidates", () => {
+  it("issue repro → exactly 1 hint naming the pin, the substitute, and candidates", () => {
     const issues = pinIssues(REPRO);
     expect(issues).toHaveLength(1);
     const [x] = issues;
     expect(x.slideIndex).toBe(0);
     expect(x.title).toBe("月次脅威情報報告");
-    expect(x.level).toBe("warn");
+    expect(x.level).toBe("info"); // everything is drawn, on another layout
     expect(x.level).toBe(REVIEW_RULES.find((r) => r.id === "unknown-layout-pin")!.level);
     expect(x.levers).toEqual([]);
     const substitute = autoSelectLayout(parseMd(REPRO).slides[0], 0, 1, catalog);
@@ -127,7 +127,7 @@ describe("diagnoseDeck — unknown-layout-pin (#435)", () => {
     expect(pinIssues(REPRO, true)).toHaveLength(1);
   });
 
-  it("one warn per unknown-pinned slide, on the right slide", () => {
+  it("one hint per unknown name, on the right slide", () => {
     const issues = pinIssues(TWO_COL);
     expect(issues.map((x) => x.slideIndex)).toEqual([1]);
     expect(issues[0].message).toContain("「two-content」");
@@ -149,7 +149,7 @@ describe("diagnoseDeck — unknown-layout-pin (#435)", () => {
 // membership test (pin ∉ catalog names) over every committed fixture template × committed sample deck
 // (committed corpus only — no gitignored templates, so local = CI).
 describe("unknown-layout-pin agreement over the committed corpus (R8)", () => {
-  it("warn fires on a slide iff its pin is absent from that template's catalog", async () => {
+  it("a name is reported once, with its slides counted, iff it is absent from that template's catalog", async () => {
     const tdir = resolve(__dirname, "fixtures/templates");
     const sdir = resolve(__dirname, "../samples");
     const decks = readdirSync(sdir).filter((f) => f.endsWith(".md") && f !== "README.md").map((f) => parseMd(readFileSync(resolve(sdir, f), "utf8")));
@@ -158,12 +158,16 @@ describe("unknown-layout-pin agreement over the committed corpus (R8)", () => {
       const cat = buildCatalog(await loadTemplate(readFileSync(resolve(tdir, tf))));
       const names = new Set(cat.map((e) => e.name));
       for (const deck of decks) {
-        const warned = new Set(diagnoseDeck(deck, cat).filter((x) => x.id === "unknown-layout-pin").map((x) => x.slideIndex));
+        const unknown = new Map<string, number[]>();
         deck.slides.forEach((sl, i) => {
-          const unknown = sl.layout !== "auto" && !names.has(sl.layout);
-          if (unknown) unknownSeen++; else if (sl.layout !== "auto") knownPinSeen++;
-          expect(warned.has(i), `${tf} slide ${i} pin=${sl.layout}`).toBe(unknown);
+          if (sl.layout === "auto") return;
+          if (names.has(sl.layout)) { knownPinSeen++; return; }
+          unknownSeen++;
+          unknown.set(sl.layout, [...(unknown.get(sl.layout) ?? []), i]);
         });
+        const told = diagnoseDeck(deck, cat).filter((x) => x.id === "unknown-layout-pin")
+          .map((x) => [x.slideIndex, x.message.match(/「(.+?)」/)![1], 1 + Number(x.message.match(/ほかに (\d+) 枚/)?.[1] ?? 0)]);
+        expect(told, tf).toEqual([...unknown].map(([name, at]) => [at[0], name, at.length]));
       }
     }
     // Both sides of the iff are actually exercised by the corpus.

@@ -8,7 +8,8 @@
  */
 import { parseInline } from "./md-inline";
 import { escXml } from "./md-to-ooxml";
-import type { DiagramSpec, DiagramType, Quadrant, XyChart } from "./schema";
+import type { DiagramSpec, DiagramType, XyChart } from "./schema";
+import { areaName } from "./quadrant-data";
 import { tableGrid, isAnchor } from "./table-merge";
 import { cellShares } from "./table-values";
 import { barStyle, drawnSeries, isHorizontal } from "./xychart-data";
@@ -75,8 +76,6 @@ function xychartKind(x: XyChart): string {
   return pile + (kinds.has("area") ? "面グラフ" : isHorizontal(x) ? "横棒グラフ" : "棒グラフ");
 }
 
-const quadrantOf = (q: Quadrant, x: number, y: number) =>
-  y >= 0.5 ? (x >= 0.5 ? q.q1 || "右上" : q.q2 || "左上") : (x >= 0.5 ? q.q4 || "右下" : q.q3 || "左下");
 const range = (low: string, high: string) => [low, high].map(clean).filter(Boolean).join("から") + (clean(low) && clean(high) ? "まで" : "");
 
 function kindOf(spec: DiagramSpec): string {
@@ -97,11 +96,11 @@ function partsOf(spec: DiagramSpec): Part[] {
     case "timeline": return [{ items: spec.nodes.map((n) => [n.label, (n.attributes ?? []).join("・")].join(" ")) }];
     case "journey": return [{ items: spec.nodes.map((n) => `${n.label}（満足度 ${n.value ?? 0}）`) }];
     case "pie": return [{ items: spec.nodes.map((n) => `${n.label} ${n.value ?? 0}`) }, { head: "中央", items: [spec.pie?.style === "doughnut" ? spec.pie.center ?? "" : ""] }];
-    case "gantt": return [{ items: (spec.gantt?.tasks ?? []).map((t) => t.name) }];
+    case "gantt": return [{ head: "段階", items: (spec.gantt?.phases ?? []).map((p) => [p.name, p.note].filter(Boolean).join(" ")) }, { items: (spec.gantt?.tasks ?? []).map((t) => t.name) }];
     case "kpi": return [{ items: (spec.kpi?.cards ?? []).map((c) => `${c.label} ${c.value}${c.delta ? `（${c.delta}）` : ""}`) }];
     case "quadrant": {
       const q = spec.quadrant;
-      return q ? [axes(range(q.xLow, q.xHigh), range(q.yLow, q.yHigh)), { items: q.points.map((p) => `${p.label}（${quadrantOf(q, p.x, p.y)}）`) }] : [];
+      return q ? [axes(range(q.xLow, q.xHigh), range(q.yLow, q.yHigh)), { items: q.points.map((p) => `${p.label}（${areaName(q, p.x, p.y)}${p.size === undefined ? "" : `、${q.sizeLabel || "大きさ"} ${p.size}`}）`) }] : [];
     }
     case "xychart": {
       const x = spec.xychart;

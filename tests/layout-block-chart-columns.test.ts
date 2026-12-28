@@ -94,3 +94,10 @@ it("単位の付いた数字は 1 語として扱い、開いたアプリに折�
   const narrow = `<div style="display:flex; gap:8px"><div style="width:62px"><p>+31%</p></div><div style="flex:1"><p>伸び</p></div></div>`;
   expect(texts(planLayoutBlock(narrow, BOX, { basePt: 20 }).laid)[0].lines).toEqual(["+31%"]);
 });
+
+it("せまい列の文は、1 行増えても語の切れ目で折る", () => {
+  const lines = (t: string, w: number, basePt: number) => texts(planLayoutBlock(`<div style="width:${w}px"><p>${t}</p></div>`, BOX, { basePt }).laid)[0].lines;
+  expect(lines("常温を3割減らし、廃棄を減らす", 92, 14)).toEqual(["常温を3割", "減らし、", "廃棄を", "減らす"]);
+  expect(lines("油と米を1年の契約に変える", 116, 16)).toEqual(["油と米を", "1年の", "契約に", "変える"]);
+  expect(lines("製造を2倍にし、売り場を600店へ", 116, 16)!.at(-1)).toBe("600店へ");
+});

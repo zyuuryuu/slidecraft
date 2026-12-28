@@ -39,9 +39,20 @@ export function scatterRanges(s: Scatter): { x: AxisRange; y: AxisRange } {
   };
 }
 
+/** What the size of a circle means, in words. */
+export const sizeNote = (sizeLabel: string): string => `円の大きさ：${sizeLabel}`;
+
+/** Said in the figure when the smallest circles are drawn larger than their size. */
+export const RAISED_NOTE = "（小さい円は実際より大きく表示）";
+
+/** The radius of a circle whose AREA is `size`; the largest is a quarter of the shorter plot side wide, as PowerPoint
+ *  draws bubbles. */
+export const bubbleRadius = (size: number | undefined, largest: number, shorter: number): number =>
+  Math.max(0.03, (shorter / 8) * Math.sqrt(Math.max(0, size ?? 0) / (largest || 1)));
+
 /** The x axis name, followed by what the size of a bubble means. */
 export function xAxisName(s: Scatter): string {
-  const size = isBubble(s) && s.sizeLabel ? `（円の大きさ：${s.sizeLabel}）` : "";
+  const size = isBubble(s) && s.sizeLabel ? `（${sizeNote(s.sizeLabel)}）` : "";
   return `${s.xlabel}${size}`;
 }
 

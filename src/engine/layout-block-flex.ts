@@ -13,6 +13,7 @@
  *
  * Units: inches; font sizes in pt. Pure logic (R2).
  */
+import { isValue, VALUE_SPARE } from "./layout-block-value";
 import { estTextWidth, isCjkCode, wrapToWidth } from "./draw-target";
 import { faceAdvance } from "./text-measure";
 import { splitListMark, type ListMark } from "./layout-block-list";
@@ -25,6 +26,8 @@ import type { LNode, LStyle, LIssue, FontStep, ColorRef, TextPart } from "./layo
 export const LAYOUT_LH = 1.25;
 /** Smallest readable size; anything below is reported (min-font). */
 export const LAYOUT_MIN_PT = 10;
+/** Below LAYOUT_MIN_PT but still read: the floor every figure's own labels are held to (LEGIBLE_LABEL_PT). */
+export const READABLE_PT = 7.95;
 
 export const STEP_SCALE: Record<FontStep, number> = { small: 0.8, medium: 1, large: 1.25, "x-large": 1.6, "xx-large": 2, "xxx-large": 3, "4em": 4, "5em": 5, "6em": 6 };
 const TAG_STEP = { h1: "xx-large", h2: "x-large", h3: "large", p: "medium" } as const;
@@ -209,10 +212,10 @@ function layText(written: LNode & { t: "text" }, availW: number, ctx: LayoutCtx,
   const lineW = (l: string, i: number) => Math.max(estTextWidth(l, pt), em ? HUG_SLACK * pt * [...l].reduce((a, c, k) => a + em(c, starts[i] + k), 0) : 0);
   const natW = spare ? w : Math.min(w, indent + Math.max(0, ...lines.map(lineW)) / 72);
   const h = node.style.height ?? (lines.length * pt * LAYOUT_LH) / 72;
-  if (pt < LAYOUT_MIN_PT) ctx.issues.push({ code: "min-font", message: `文字が小さすぎます（${pt.toFixed(1)}pt < ${LAYOUT_MIN_PT}pt）: ${node.text.slice(0, 20)}` });
+  if (pt < LAYOUT_MIN_PT) ctx.issues.push({ code: "min-font", at: node.text.slice(0, 20), ...(pt >= READABLE_PT ? { weak: true as const } : {}), message: `文字が小さすぎます（${pt.toFixed(1)}pt < ${LAYOUT_MIN_PT}pt）: ${node.text.slice(0, 20)}` });
   return {
     node: written, x: 0, y: 0, w, h, natW: node.style.width ?? natW, kids: [], ...(mark ? { bullet: { mark, indent } } : {}), lines, pt, joins: lineJoins(node.text, lines), ...(whole ? { forced: true } : {}), ...(spare ? { spare: spare / 72 } : {}), ...(node.runs ? { parts: splitParts(node.text, lines, node.runs) } : {}),
-    bold, ...(lines.length === 1 && (pt > ctx.basePt * STEP_SCALE["xx-large"] || isNumberLabel(node.text)) ? { oneLine: true } : {}),
+    bold, ...(lines.length === 1 && (pt > ctx.basePt * STEP_SCALE["xx-large"] || isNumberLabel(node.text) || (isValue(node) && lineW(lines[0], 0) * VALUE_SPARE > maxPt)) ? { oneLine: true } : {}),
     color: node.style.color ?? inh.color, textAlign,
   };
 }
@@ -252,7 +255,7 @@ export function lay(node: LNode, availW: number, ctx: LayoutCtx, inh: Inh = {}, 
     const cols = st.cols ?? [1];
     const room = cw - gap * (cols.length - 1), colW = columnWidths(st, room);
     const wide = colW.reduce((a, b) => a + b, 0) - room;
-    if (wide > 1e-6) ctx.issues.push({ code: "overflow", message: `横並びの要素が枠の幅に収まりません（${wide.toFixed(2)}in はみ出し）` });
+    if (wide > 1e-6) ctx.issues.push({ code: "overflow", by: wide, message: `横並びの要素が枠の幅に収まりません（${wide.toFixed(2)}in はみ出し）` });
     kids = [];
     let y = 0;
     const rows = Array.from({ length: Math.ceil(node.children.length / cols.length) }, (_, r) => node.children.slice(r * cols.length, (r + 1) * cols.length));
@@ -283,7 +286,7 @@ export function lay(node: LNode, availW: number, ctx: LayoutCtx, inh: Inh = {}, 
     const fixed = probe.map((p, i) => (growOf(node.children[i], "width") > 0 ? 0 : node.children[i].style.width ?? p.natW));
     const growSum = node.children.reduce((a, c) => a + growOf(c, "width"), 0);
     const free = cw - gaps - fixed.reduce((a, b) => a + b, 0);
-    if (free < -1e-6) ctx.issues.push({ code: "overflow", message: `横並びの要素が枠の幅に収まりません（${(-free).toFixed(2)}in はみ出し）` });
+    if (free < -1e-6) ctx.issues.push({ code: "overflow", by: -free, message: `横並びの要素が枠の幅に収まりません（${(-free).toFixed(2)}in はみ出し）` });
     const widths = node.children.map((c, i) => (growSum > 0 && growOf(c, "width") > 0 ? (Math.max(free, 0) * growOf(c, "width")) / growSum : fixed[i]));
     const first = node.children.map((c, i) => lay(c, widths[i], ctx, childInh));
     const lineH = Math.max(innerH ?? 0, ...first.map((k) => k.h), 0);
@@ -335,7 +338,7 @@ export function lay(node: LNode, availW: number, ctx: LayoutCtx, inh: Inh = {}, 
   for (const k of kids) { k.x += pl; k.y += pt; }
   const h = Math.max(outerH ?? 0, contentH + pt + pb);
   if (innerH !== undefined && contentH > innerH + 1e-6) {
-    ctx.issues.push({ code: "overflow", message: `中身が枠の高さに収まりません（${(contentH - innerH).toFixed(2)}in はみ出し）` });
+    ctx.issues.push({ code: "overflow", by: contentH - innerH, message: `中身が枠の高さに収まりません（${(contentH - innerH).toFixed(2)}in はみ出し）` });
   }
   return { node, x: 0, y: 0, w, h, natW: st.width ?? natInner + pl + pr, kids };
 }

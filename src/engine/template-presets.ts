@@ -19,7 +19,7 @@ import { writeTemplate, MIDNIGHT_PALETTE, MASTER_BODY_PT, SLIDE_W, type Template
 import { adjustTemplate, bodyFramesWithin, PRESET_BODY_MAX_PT, type TemplateAdjustRecipe } from "./template-adjust";
 import { withStyleDensityMeta, hasDensityTargets, type StyleDensity } from "./style-meta";
 import { applyChrome, type Chrome, SIDEBAR_RIGHT } from "./template-chrome";
-import { flushText, refineGeometry, shortPanels, snugValues, withPanels } from "./template-finish";
+import { flushText, headsUnderTitle, refineGeometry, shortPanels, snugValues, withPanels } from "./template-finish";
 import { mix } from "./table-colors";
 import { applySurfaces, type PresetSurfaces } from "./template-surfaces";
 import type { LayoutDecoDef, LayoutPhDef } from "./template-layout-library";
@@ -128,7 +128,8 @@ export function presetToSpec(preset: StylePreset, library: readonly LayoutDef[] 
     const refined = chrome === "band" ? def : refineGeometry(def);
     const placed = applyChrome(withHorizontalMargin(preset.roomyBody ? withRoomyBody(refined) : refined, preset.density.marginIn), chrome);
     const finished = chrome === "band" ? placed : flushText(shortPanels(alignedNumber(chrome === "card" ? snugValues(placed) : withPanels(snugValues(placed), preset.palette), chrome === "sidebar" ? SIDEBAR_RIGHT : SLIDE_W - preset.density.marginIn)));
-    const shaped = withOverride(finished, preset.overrides?.[name]);
+    const overridden = withOverride(finished, preset.overrides?.[name]);
+    const shaped = chrome === "band" ? overridden : headsUnderTitle(overridden, preset.density.bodyPt / MASTER_BODY_PT);
     const extra = preset.decos?.[name];
     return applySurfaces(extra?.length ? { ...shaped, decos: [...(shaped.decos ?? []), ...extra] } : shaped, preset.surfaces);
   });

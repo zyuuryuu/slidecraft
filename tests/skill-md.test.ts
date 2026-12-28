@@ -135,7 +135,7 @@ beforeAll(async () => {
 /** Item removed from SKILL.md → the needle that proves the server still says it, and where. */
 const MOVED_TO_BOOTSTRAP: Array<[item: string, needle: string]> = [
   ["speaker notes marker", "<!-- note -->"],
-  ["sparse slides + rich notes", "SPARSE slides + RICH notes"],
+  ["one claim per slide with its support; the spoken story in the notes", "One claim per slide, with all it needs"],
   ["section cover tag", "<!-- section -->"],
   ["derived TOC (never hand-written)", "<!-- toc -->"],
   ["compare regions", "<!-- compare -->"],

@@ -45,7 +45,7 @@ describe("what a box says", () => {
   // The bars as they are DRAWN (inches), against the values: a height that is rounded on the way says something else
   // than the number beside it.
   const { laid } = planLayoutBlock(driverTree({ label: "売上", change: "+24", before: 120, now: 144, parts: [
-    { label: "保守", change: "+1", before: 31, now: 32, note: "横ばい" }, { label: "機器", change: "−5", before: 37, now: 32, note: "縮小" },
+    { label: "保守", change: "+1", before: 31, now: 32, note: "横ばい" }, { label: "機器", change: "-5", before: 37, now: 32, note: "縮小" },
   ] }, KEY, "結論"), { x: 0.8, y: 1.9, w: 11, h: 4.3 }, { basePt: 18 });
   const cards = all(laid).filter((l) => l.node.t === "box" && l.node.style.radius && l.kids.length === 2);
   const bars = cards.map((c) => c.kids[1].kids);
@@ -56,8 +56,8 @@ describe("what a box says", () => {
     for (const [a, b] of bars) expect(a.y + a.h).toBeCloseTo(b.y + b.h, 6);
   });
   it("marks a fall by its shape and an arrow, not by colour alone", () => {
-    const html = driverTree({ label: "全体", change: "−4", before: 10, now: 6, parts: [leaf("一部")] }, KEY, "結論");
-    expect(html).toMatch(/border:2px solid [^;]*; background:var\(--bg1\)[^>]*><div style="flex:1"><p>全体<\/p><h3>−4 ↓/);
+    const html = driverTree({ label: "全体", change: "-4", before: 10, now: 6, parts: [leaf("一部")] }, KEY, "結論");
+    expect(html).toMatch(/border:2px solid [^;]*; background:var\(--bg1\)[^>]*><div style="flex:1"><p>全体<\/p><h3>-4 ↓/);
     expect(html.match(/↓/g)).toHaveLength(1);
   });
 });
@@ -65,7 +65,7 @@ describe("what a box says", () => {
 describe("the example's numbers", () => {
   it("the bars' values give the change written in each box, and parts add up to their total", () => {
     const { markdown } = slidePatternById("driver-tree")!;
-    const boxes = [...markdown.matchAll(/<p>([^<]+)<\/p><h3>([+−])(\d+)[^<]*<\/h3><\/div><div style="height:48px[^>]*><div style="[^"]*height:([\d.]+)px[^>]*><\/div><div style="[^"]*height:([\d.]+)px/g)]
+    const boxes = [...markdown.matchAll(/<p>([^<]+)<\/p><h3>([+-])(\d+)[^<]*<\/h3><\/div><div style="height:48px[^>]*><div style="[^"]*height:([\d.]+)px[^>]*><\/div><div style="[^"]*height:([\d.]+)px/g)]
       .map((m) => ({ change: Number(m[3]) * (m[2] === "+" ? 1 : -1), drawn: ((Number(m[5]) - Number(m[4])) / 48) * 144 }));
     expect(boxes).toHaveLength(7);
     for (const b of boxes) expect(Math.abs(b.drawn - b.change)).toBeLessThan(0.05);
