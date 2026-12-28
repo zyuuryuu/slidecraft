@@ -21,18 +21,19 @@ const STANDARD = "Twin_Bunka93897601_TemplateOnly.pptx";
 const VELIS = "lrk-slides-velis_CC0.pptx";
 const deckOf = (section: string) => `# 表紙\n\n---\n\n<!-- section -->\n# 上期の結果\n\n${section}\n\n---\n\n# 本文\n\n- a`;
 
-async function chapter(file: string, section: string) {
+async function chapter(file: string, section: string, pin?: string) {
   const tpl = await loadTemplate(readFileSync(resolve(FIX, file)));
   const catalog = buildCatalog(tpl);
-  const deck = parseMd(deckOf(section));
+  const deck = parseMd(deckOf(section).replace("<!-- section -->", pin ? `<!-- slide: ${pin} -->\n<!-- section -->` : "$&"));
   const slide = materializeDerivedSlides(deck, catalog).slides[1];
   const layout = tpl.layouts.find((l) => l.name === autoSelectLayout(slide, 1, 3, catalog))!;
   return { tpl, catalog, deck, slide, layout, bound: bindContentByRole(slide, layout.placeholders) };
 }
 
-describe.each([[STANDARD, "1"], [VELIS, "14"]])("#1089 %s", (file, box) => {
+// velis はマスターが 2 つあり（#99）、章扉は自動では 2 つ目のマスターの枠 1 に、1 つ目を指定すれば枠 14 に入る。
+describe.each([[STANDARD, "1", undefined], [VELIS, "1", undefined], [VELIS, "14", "Section Title"]])("#1089 %s 枠 %s", (file, box, pin) => {
   it.each(["> 売上は計画を上回った", "## 売上は計画を上回った"])("puts %j in the text box under the title, in the file too", async (md) => {
-    const { tpl, catalog, deck, slide, layout, bound } = await chapter(file, md);
+    const { tpl, catalog, deck, slide, layout, bound } = await chapter(file, md, pin);
     expect(catalog.find((e) => e.name === layout.name)?.role).toBe("section");
     expect(bound.get(box)?.idx).toBe("16");
     expect(unboundContent(slide, layout.placeholders)).toEqual([]);
@@ -42,7 +43,7 @@ describe.each([[STANDARD, "1"], [VELIS, "14"]])("#1089 %s", (file, box) => {
   });
 
   it("the form edits it in the box it is drawn in, and it stays a subtitle in the Markdown", async () => {
-    const { deck, slide, layout } = await chapter(file, "> 副題");
+    const { deck, slide, layout } = await chapter(file, "> 副題", pin);
     const fields = buildFieldMap(slide, layout.placeholders);
     expect(fields).toContainEqual({ phIdx: box, contentIdx: "16" });
     // no other field is lost to it

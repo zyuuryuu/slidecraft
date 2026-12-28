@@ -80,3 +80,8 @@ export function applyDiagramFonts(shapeXml: string, fonts: DiagramFonts): string
     return `<a:${tag} typeface="${escAttr(tag === "ea" ? r.ea ?? r.latin : r.latin)}"`;
   });
 }
+
+/** PptxGenJS stamps every typeface with fixed charsets: GB2312 on `<a:ea>`, Big5 on `<a:cs>`. Office picks a stand-in for a
+ *  missing font by the charset ([MS-OI29500] 2.1.1397), so Japanese text would get a Chinese one. The name alone is enough. */
+export const withoutCharset = (xml: string): string =>
+  xml.replace(/<a:(?:latin|ea|cs) [^>]*>/g, (font) => font.replace(/ (?:charset|pitchFamily)="-?\d+"/g, ""));

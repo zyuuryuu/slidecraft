@@ -6,8 +6,12 @@ import type PptxGenJS from "pptxgenjs";
 import type { Box } from "./draw-target";
 import { type ThemeConfig, bareTextColor } from "./theme";
 
-/** Legend font size (pt) — the same for the native legend (baseOptions) and its width estimate in pptx-native-chart. */
-export const LEGEND_PT = 10;
+/** Text sizes of a native chart (pt), the painter's own: axis texts and legends, the values. They are the sizes before
+ *  the fit; buildNativeChartParts multiplies every size of the chart by the scale the painter's text gets (#1097). */
+export const AXIS_PT = 9;
+export const VALUE_PT = 10;
+/** A pie's legend is written as large as its percentages. */
+export const PIE_LEGEND_PT = 10;
 
 export type NativeChartKind = "pie" | "doughnut" | "bar" | "line" | "area" | "scatter" | "bubble" | "radar";
 
@@ -78,13 +82,13 @@ export interface SeriesFormat {
 export const hex = (c: string) => c.replace(/^#/, "");
 
 /** 全種共通の文字書式（painter と同じ: 本文フォント・素地上の文字色）とタイトル・凡例。 */
-export function baseOptions(theme: ThemeConfig, title: string | undefined, legend: "r" | "b" | null): PptxGenJS.IChartOpts {
+export function baseOptions(theme: ThemeConfig, title: string | undefined, legend: "r" | "b" | null, legendPt = AXIS_PT): PptxGenJS.IChartOpts {
   const ink = hex(bareTextColor(theme));
   const font = theme.fonts.body;
   return {
     showTitle: !!title,
     ...(title ? { title, titleFontFace: theme.fonts.heading, titleFontSize: 13, titleColor: ink } : {}),
     showLegend: legend !== null,
-    ...(legend ? { legendPos: legend, legendFontFace: font, legendFontSize: LEGEND_PT, legendColor: ink } : {}),
+    ...(legend ? { legendPos: legend, legendFontFace: font, legendFontSize: legendPt, legendColor: ink } : {}),
   };
 }

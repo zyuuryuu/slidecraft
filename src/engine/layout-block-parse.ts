@@ -11,7 +11,7 @@
 import { parseColor, type ColorRef } from "./layout-block-color";
 export { parseColor, type ColorRef };
 
-export type FontStep = "small" | "medium" | "large" | "x-large" | "xx-large";
+export type FontStep = "small" | "medium" | "large" | "x-large" | "xx-large" | "xxx-large" | "4em" | "5em" | "6em";
 export type Align = "start" | "center" | "end" | "stretch";
 export type Justify = "start" | "center" | "end" | "space-between";
 
@@ -27,6 +27,8 @@ export interface LStyle {
   grow?: number;
   width?: number; // inches
   height?: number; // inches
+  /** #1117: `width:100%` / `height:100%` — take all the room that is left on that axis. */
+  full?: { width?: boolean; height?: boolean };
   bg?: ColorRef;
   border?: { pt: number; color: ColorRef };
   radius?: number; // inches
@@ -59,7 +61,7 @@ export const LAYOUT_LANG = "layout";
 export const isLayoutBlock = (c: { lang?: string }): boolean => c.lang === LAYOUT_LANG;
 const PX = 1 / 96; // px → inches (the slide is 1280×720 px)
 const TEXT_TAGS = new Set(["h1", "h2", "h3", "p"]);
-const STEPS: readonly FontStep[] = ["small", "medium", "large", "x-large", "xx-large"];
+const STEPS: readonly FontStep[] = ["small", "medium", "large", "x-large", "xx-large", "xxx-large", "4em", "5em", "6em"];
 
 /** #993: one stretch of characters inside a heading/paragraph, as offsets into the source. */
 export interface TextSpot { start: number; end: number; style: Omit<TextPart, "text"> }
@@ -112,7 +114,7 @@ export function parseStyle(src: string, issues: LIssue[]): LStyle {
       case "align-items": ok = lower in ALIGN; if (ok) s.align = ALIGN[lower]; break;
       case "justify-content": ok = lower in JUSTIFY; if (ok) s.justify = JUSTIFY[lower]; break;
       case "flex": { const n = Number(lower.split(/\s+/)[0]); ok = Number.isFinite(n) && n >= 0; if (ok) s.grow = n; break; }
-      case "width": case "height": { const l = parseLength(lower); ok = l !== undefined; if (ok) s[prop] = l; break; }
+      case "width": case "height": { if (lower === "100%") { s.full = { ...s.full, [prop]: true }; ok = true; break; } const l = parseLength(lower); ok = l !== undefined; if (ok) s[prop] = l; break; }
       case "background": case "background-color": { const c = parseColor(val); ok = !!c; if (c) s.bg = c; break; }
       case "color": { const c = parseColor(val); ok = !!c; if (c) s.color = c; break; }
       case "border": {
@@ -151,7 +153,7 @@ function dedent(raw: string): string {
   return lines.map((l) => l.slice(indent)).join("\n");
 }
 /** What a `<diagram>`'s style may say: its size. The figure's own look is in its YAML. */
-const DIAGRAM_STYLE: ReadonlySet<string> = new Set(["width", "height", "grow"]);
+const DIAGRAM_STYLE: ReadonlySet<string> = new Set(["width", "height", "full", "grow"]);
 
 type Tok = { k: "open"; tag: string; attrs: Record<string, string>; self: boolean; start: number; end: number } | { k: "close"; tag: string; end: number } | { k: "text"; text: string; start: number; end: number } | { k: "diagram"; yaml: string; attrs: Record<string, string>; start: number; end: number };
 
@@ -281,6 +283,7 @@ export function parseLayoutBlock(src: string): { root: LNode & { t: "box" }; iss
     } else if (tk.tag === "icon") {
       if (!tk.attrs.name) issues.push({ code: "icon", message: "<icon> には name（lucide のアイコン名）が要ります" });
       else {
+        if (style.full) issues.push({ code: "css", message: "<icon> の大きさは px で書いてください（100% は無視しました）" });
         const node: LNode & { t: "icon" } = { t: "icon", name: tk.attrs.name.toLowerCase(), style };
         addChild(node);
         tags.push({ node, start: tk.start, end: tk.end, outerEnd: tk.end });

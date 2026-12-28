@@ -23,7 +23,7 @@ import { estTextWidth, fitTransform, type Box } from "./draw-target";
 import { HOLE, PIE_COLORS, computePieLayout, isDoughnut, isSliceDim, pieLabelInk } from "./diagram-pie";
 import { computeXychartLayout } from "./diagram-xychart";
 import { SERIES_COLORS as RADAR_COLORS, RINGS as RADAR_RINGS, computeRadarLayout } from "./diagram-radar";
-import { LEGEND_PT, baseOptions, hex, type NativeChart } from "./pptx-native-chart-base";
+import { AXIS_PT, PIE_LEGEND_PT, VALUE_PT, baseOptions, hex, type NativeChart } from "./pptx-native-chart-base";
 import { xyChart } from "./pptx-native-xychart";
 import { scatterChart } from "./pptx-native-scatter";
 import { computeScatterLayout } from "./diagram-scatter";
@@ -53,7 +53,7 @@ function pieChart(spec: DiagramSpec, theme: ThemeConfig, region?: Box): NativeCh
     pointLabelColors: colors.map((c) => hex(pieLabelInk(c, theme))),
     options: {
       // painter の pie は自前のタイトルを描かない（凡例＋% ラベル）— それに合わせる
-      ...baseOptions(theme, undefined, computePieLayout(spec, EMBED_TOP, region).legendBelow ? "b" : "r"),
+      ...baseOptions(theme, undefined, computePieLayout(spec, EMBED_TOP, region).legendBelow ? "b" : "r", PIE_LEGEND_PT),
       chartColors: colors.map(hex),
       dataBorder: { pt: 1.25, color: hex(theme.diagram_style.slide_bg ?? "#0A0E27") },
       // the native legend shows category names only (the painter's legend reads "製品A  42"), so the value
@@ -61,7 +61,7 @@ function pieChart(spec: DiagramSpec, theme: ThemeConfig, region?: Box): NativeCh
       showPercent: true,
       showValue: true,
       dataLabelColor: "FFFFFF", // replaced per slice by pointLabelColors
-      dataLabelFontSize: 10,
+      dataLabelFontSize: VALUE_PT,
       dataLabelFontBold: true,
       dataLabelFontFace: theme.fonts.body,
       ...(ring ? { holeSize: Math.round(HOLE * 100), ...ringPlace(spec, region) } : { dataLabelPosition: "ctr" as const }), // a ring has no label positions
@@ -124,7 +124,7 @@ function radarChart(spec: DiagramSpec, theme: ThemeConfig): NativeChart | null {
       valAxisLabelPos: "none",
       catAxisLabelColor: ink,
       catAxisLabelFontFace: theme.fonts.body,
-      catAxisLabelFontSize: 9,
+      catAxisLabelFontSize: AXIS_PT,
       valGridLine: { color: hex(theme.diagram_style.edge_color), size: 0.5 },
     },
   };
@@ -190,6 +190,6 @@ function frameBounds(spec: DiagramSpec, region?: Box) {
 }
 
 function pieLegendRight(lay: ReturnType<typeof computePieLayout>): number {
-  const longest = Math.max(0, ...lay.slices.map((s) => estTextWidth(s.label, LEGEND_PT) / 72));
+  const longest = Math.max(0, ...lay.slices.map((s) => estTextWidth(s.label, PIE_LEGEND_PT) / 72));
   return Math.max(...lay.legend.map((l) => l.x)) + PIE_LEGEND_INSET + longest;
 }

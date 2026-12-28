@@ -96,6 +96,7 @@ export interface CatalogEntry {
   // Lets the auto pick see whether a table fits (#444, pickLayout's table term) and whether the 2nd box
   // reads after the 1st (#947, bodiesReadInOrder).
   bodyBoxes: Box[];
+  master?: number; // #99: 2, 3 … for a layout of another slide master than the template's primary one
 }
 
 export type LayoutCatalog = CatalogEntry[];
@@ -645,7 +646,8 @@ export function quoteTextHasBox(e: Pick<CatalogEntry, "hasCtrTitle" | "hasSubtit
 
 /** Build the semantic catalog for a loaded template (one entry per layout). */
 export function buildCatalog(template: TemplateData): LayoutCatalog {
-  return template.layouts.map(catalogEntry);
+  const masters = [...new Set(template.layouts.map((l) => l.master))].filter(Boolean); // #99
+  return template.layouts.map((l) => ({ ...catalogEntry(l), ...(l.master ? { master: masters.indexOf(l.master) + 2 } : {}) }));
 }
 
 // ── Layout selection (used by the binder) ──
