@@ -4,7 +4,8 @@
  *  - Figures side by side in equal boxes ("before" and "after") have boxes and text of one size: that of the figure with
  *    the least room. A column of steps then starts at the same height, a row at the same left edge.
  *  - A row of steps right above as many columns of text has each step above its column.
- *  - A bar chart over or under columns of text, one per bar, has each bar at its column (layout-block-under-chart).
+ *  - A bar chart over or under columns of text, one per bar, has each bar at its column (layout-block-under-chart),
+ *    and one beside columns of text has each bar at its text (layout-block-beside-chart).
  *
  * All only choose the figure's box and arrangement (FigureBox), which every reader of the figure follows (R8); a figure
  * whose arrangement the author wrote, and one with lanes or groups, stays as it is. Pure (R2).
@@ -17,6 +18,7 @@ import { diagramExtent } from "./figure-draw-region";
 import { drawnNamePt } from "./diagram-node-shrink";
 import { assignLayers } from "./layout-engine";
 import { chartAtColumns } from "./layout-block-under-chart";
+import { chartBesideTexts } from "./layout-block-beside-chart";
 import type { Laid } from "./layout-block-flex";
 
 export interface PlacedFigure { laid: Laid; parents: readonly Laid[]; spec: DiagramSpec; region: FigureBox }
@@ -34,7 +36,7 @@ const near = (a: number, b: number): boolean => Math.abs(a - b) < SAME;
 
 /** The figures' boxes, with those that have a counterpart fitted to it. */
 export function alignFigures(figures: readonly PlacedFigure[]): FigureBox[] {
-  const out = figures.map((f) => (isPlain(f.spec) ? aboveColumns(f) : chartAtColumns(f.laid, f.parents, f.spec, f.region.textPt)) ?? f.region);
+  const out = figures.map((f) => (isPlain(f.spec) ? aboveColumns(f) : chartAtColumns(f.laid, f.parents, f.spec, f.region.textPt) ?? chartBesideTexts(f.laid, f.parents, f.spec, f.region.textPt)) ?? f.region);
   const done = new Set<number>();
   figures.forEach((f, i) => {
     if (done.has(i) || !isPlain(f.spec) || out[i] !== f.region) return;

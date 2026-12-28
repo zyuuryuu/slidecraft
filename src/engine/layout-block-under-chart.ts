@@ -4,7 +4,7 @@
  * The chart keeps room at its left for the numbers of its axis, so columns over the whole width drift away from the bars.
  *
  *  - A row right under the chart gets a padding that puts the middle of each column under the middle of its bar; the
- *    text is wrapped for the narrower columns (rowsUnderCharts).
+ *    text is wrapped for the narrower columns and centred there unless the author aligned it (rowsUnderCharts).
  *  - In a table-like block (each row a label and its columns, one row a label and the chart) the columns are shared by
  *    several rows, so the chart moves: its axis numbers go into the room the short label leaves (chartOverColumns).
  *
@@ -66,7 +66,7 @@ function padding(chart: Laid, row: Laid, spec: DiagramSpec | undefined, tight: n
 export function withRowPadding<N extends LNode>(root: N, pads: ReadonlyMap<LNode, [number, number]>): N {
   if (root.t !== "box") return root;
   const pad = pads.get(root);
-  return { ...root, ...(pad ? { style: { ...root.style, pad: [0, pad[1], 0, pad[0]] } } : {}), children: root.children.map((c) => withRowPadding(c, pads)) };
+  return { ...root, ...(pad ? { style: { textAlign: "center", ...root.style, pad: [0, pad[1], 0, pad[0]] } } : {}), children: root.children.map((c) => withRowPadding(c, pads)) };
 }
 
 /** The chart's frame may stand this far (inches) out of the block at the right: that part of it is empty. */
