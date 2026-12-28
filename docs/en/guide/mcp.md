@@ -286,6 +286,7 @@ to receive "how to write for this template," then author accordingly. That is th
 | `get_authoring_guide()` | **The entry point for authoring.** Markdown formatting resolved to this template's layout names, separator comments (`<!-- col/kpi/step -->`), tables/code, the body budget, and pointers to the diagram guide |
 | `get_diagram_types()` | The menu of diagram kinds (the **12** authorable types) |
 | `get_diagram_guide(type)` | The syntax plus a JSON example for the chosen diagram type |
+| `get_slide_pattern(id?)` | Page patterns for management reports (12 of them: KPI dashboard, variance bridge, plan vs. actual, option comparison, roadmap, decision request, …). Without an `id`, the menu; with one, a finished slide in Markdown to fill in |
 
 Choosing between diagram styles works the same as in the visual editor. The **12** native types go in ` ```diagram ` (DiagramSpec),
 while `class` / `state` / `ER` / `mindmap` go in ` ```mermaid `. See [Diagrams](/en/guide/diagrams) for details.
