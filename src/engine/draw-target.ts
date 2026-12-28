@@ -12,6 +12,7 @@ import type { ShapeType } from "./schema";
 import type { ThemeConfig } from "./theme";
 import type { ConnectionPoint } from "./layout-engine";
 import { scaleSegs, type PathSeg } from "./svg-path-geom";
+import type { PathOpts } from "./path-line";
 
 export interface Box {
   x: number;
@@ -37,6 +38,8 @@ export interface TextRun {
   /** #857: the line as styled parts (their texts join to `text`); each part may override weight / colour and
    *  add italics. Honoured with TextOpts.lineHeight (layout blocks); absent everywhere else. */
   parts?: Array<{ text: string; bold?: boolean; italic?: boolean; color?: string }>;
+  /** With TextOpts.lineHeight: extra space above this line (pt), a paragraph's "space before". */
+  before?: number;
 }
 
 export interface TextOpts {
@@ -101,7 +104,7 @@ export interface DrawTarget {
    * `<a:custGeom>` shape; SVG: one `<path>`. `round` = round caps/joins (line icons). Optional so the
    * existing recorders need not implement it; a painter checks for it before use.
    */
-  path?(segs: PathSeg[], opts: { fill: string | null; line?: LineSpec; round?: boolean }): void;
+  path?(segs: PathSeg[], opts: PathOpts): void;
   /**
    * #856: an embedded picture (a safe data:image URI) drawn in `box`. `srcRect` crops it (OOXML 1/1000 %,
    * visual-placement.fitImageInBox); `geom` clips it to a rounded rectangle (`radius`, inches) or an ellipse.
@@ -186,7 +189,7 @@ export class TransformedTarget implements DrawTarget {
     this.t.line(this.pt(from), this.pt(to), { ...opts, width: opts.width * this.s });
   }
   text(lines: TextRun[], box: Box, opts: TextOpts): void {
-    this.t.text(lines.map((l) => ({ ...l, fontSize: l.fontSize * this.s })), this.box(box), opts);
+    this.t.text(lines.map((l) => ({ ...l, fontSize: l.fontSize * this.s, ...(l.before ? { before: l.before * this.s } : {}) })), this.box(box), opts);
   }
   // Group boundaries pass straight through — the wrapped target records them and
   // the shapes land grouped in whatever (scaled) coordinates they end up at.
@@ -196,8 +199,8 @@ export class TransformedTarget implements DrawTarget {
   endGroup(): void {
     this.t.endGroup();
   }
-  path(segs: PathSeg[], opts: { fill: string | null; line?: LineSpec; round?: boolean }): void {
-    this.t.path?.(scaleSegs(segs, this.s, this.ox, this.oy), { ...opts, line: opts.line ? { ...opts.line, width: opts.line.width * this.s } : undefined });
+  path(segs: PathSeg[], opts: PathOpts): void {
+    this.t.path?.(scaleSegs(segs, this.s, this.ox, this.oy), { ...opts, line: opts.line ? { ...opts.line, width: opts.line.width * this.s } : undefined, ...(opts.native?.radius ? { native: { ...opts.native, radius: opts.native.radius * this.s } } : {}) });
   }
   image(src: string, box: Box, opts: ImageOpts): void {
     this.t.image?.(src, this.box(box), { ...opts, radius: opts.radius !== undefined ? opts.radius * this.s : undefined });

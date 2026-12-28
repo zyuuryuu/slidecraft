@@ -690,8 +690,34 @@ Mermaid の `gitGraph` / `sankey` / `C4` などは、ネイティブ図に変換
 | 文字 | `h1`〜`h3`・`p`。一部だけの装飾は `<strong>`・`<em>`・`<span style="color:…">` |
 | アイコン | `<icon name="…"/>`（[lucide](https://lucide.dev/icons/) のアイコンの一部） |
 | 画像 | `<img src="data:image/png;base64,…">`（データ URI のみ。`border-radius:50%` で円形に切り抜き） |
-| 図形 | `<svg>` の四角・円・線・多角形・パス |
+| 図形 | `<svg>` の四角・円・線・多角形・パスと、図の中の文字 `<text>`。透ける塗り・破線・矢印も使えます（下の「好きな図を描く」） |
 | 図・グラフ | `<diagram>` と `</diagram>` の間に、` ```diagram ` と同じ YAML |
+
+### 好きな図を描く
+
+循環・中心と周り・じょうご・重なり・引き出し線など、` ```diagram ` に無い図は、layout ブロックの中に標準の SVG で描けます。PowerPoint では、図形も文字も 1 つずつ編集できます。
+
+````markdown
+```layout
+<svg viewBox="0 0 1000 420">
+  <circle cx="400" cy="210" r="190" fill="var(--accent1)" fill-opacity="0.35"/>
+  <circle cx="620" cy="210" r="190" fill="var(--accent2)" fill-opacity="0.35"/>
+  <text x="310" y="200" text-anchor="middle" font-size="22">駅前店だけ<tspan x="310" dy="40" font-size="32" font-weight="bold">3,100 人</tspan></text>
+  <text x="510" y="200" text-anchor="middle" font-size="22">両方<tspan x="510" dy="40" font-size="32" font-weight="bold">840 人</tspan></text>
+  <text x="710" y="200" text-anchor="middle" font-size="22">公園店だけ<tspan x="710" dy="40" font-size="32" font-weight="bold">1,900 人</tspan></text>
+</svg>
+```
+````
+
+| 書き方 | 意味 |
+|---|---|
+| `<text x="…" y="…">` | 文字。`text-anchor` で左・中央・右揃え、`dominant-baseline="middle"` で縦の中央。`font-size` は viewBox の単位 |
+| `<tspan x="…" dy="1.3em">` | 次の行（自動では折り返しません） |
+| `fill-opacity="0.35"` | 透ける塗り |
+| `stroke-dasharray="6 4"` | 破線（PowerPoint の線の種類のうち、近いもの） |
+| `marker-end="arrow"` | 線の終わりの矢印。始まりは `marker-start`、丸は `dot` |
+
+文字の `fill` を書かなければ、下の図形の上で読める色になります。文字が小さい・はみ出す・重なるときは、スライドの課題に出ます。文字・色・線・位置は、スライドのフォームでも直せます。
 
 ### 数字カードとグラフを 1 枚に並べる
 

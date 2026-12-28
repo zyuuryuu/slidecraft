@@ -16,6 +16,7 @@
 import { estTextWidth, isCjkCode, wrapToWidth } from "./draw-target";
 import { faceAdvance } from "./text-measure";
 import type { DiagramFonts } from "./diagram-fonts";
+import type { SvgDrawing } from "./layout-block-svg";
 import type { LNode, LStyle, LIssue, FontStep, ColorRef, TextPart } from "./layout-block-parse";
 
 /** Line pitch as a multiple of the font size — handed to the draw targets as TextOpts.lineHeight. */
@@ -23,7 +24,7 @@ export const LAYOUT_LH = 1.25;
 /** Smallest readable size; anything below is reported (min-font). */
 export const LAYOUT_MIN_PT = 10;
 
-const STEP_SCALE: Record<FontStep, number> = { small: 0.8, medium: 1, large: 1.25, "x-large": 1.6, "xx-large": 2 };
+export const STEP_SCALE: Record<FontStep, number> = { small: 0.8, medium: 1, large: 1.25, "x-large": 1.6, "xx-large": 2 };
 const TAG_STEP = { h1: "xx-large", h2: "x-large", h3: "large", p: "medium" } as const;
 
 /** Inherited text properties (CSS inherits color / text-align; size and weight come from the tag). */
@@ -45,12 +46,14 @@ export interface Laid {
   bold?: boolean;
   color?: ColorRef;
   textAlign?: LStyle["textAlign"];
+  /** A laid-out `<svg>` (layout-block-svg), set by planLayoutBlock. */
+  drawing?: SvgDrawing;
 }
 
 export interface LayoutCtx { basePt: number; issues: LIssue[]; /** #884: the theme's typefaces (heading for h1–h3, body for p). */ fonts?: DiagramFonts }
 
 /** Room a shrink-to-fit text box keeps past its measured text, so PowerPoint's rounding cannot wrap it. */
-const HUG_SLACK = 1.02;
+export const HUG_SLACK = 1.02;
 /** Latin widths are known to 1/1000 em, so a full line can be off by about 0.2%. A line that close to the edge
  *  is broken: a preview with one line too many still leaves the text its room, one too few would not. */
 const WIDTH_TOLERANCE = 1.002;
@@ -65,6 +68,17 @@ const wantsRoom = (node: LNode, axis: "width" | "height"): boolean =>
 const growOf = (node: LNode, axis: "width" | "height"): number => node.style.grow ?? (wantsRoom(node, axis) ? 1 : 0);
 
 const padOf = (s: LStyle) => s.pad ?? [0, 0, 0, 0];
+
+/** A drawing without a height of its own is as tall as its aspect asks; where that is more than the column has, the
+ *  drawings give up the difference (they keep their aspect inside the box). Returns the heights to force. */
+function squeezeDrawings(nodes: readonly LNode[], laid: readonly Laid[], over: number): Array<number | undefined> {
+  const free = nodes.map((n, i) => (n.t === "svg" && n.style.height === undefined ? laid[i].h : 0));
+  const sum = free.reduce((a, b) => a + b, 0);
+  const keep = sum > 0 ? Math.max((sum - over) / sum, 0) : 0;
+  return free.map((h) => (h > 0 && h * keep >= Math.min(h, SVG_MIN_H) ? h * keep : undefined));
+}
+/** Below this height (inches) a drawing is not squeezed further: the overflow is reported. */
+const SVG_MIN_H = 1;
 
 /** Where each wrapped line starts in the source text. Lines are in-order substrings of the text
  *  (wrapToWidth only drops the spaces it breaks at), so each is found from where the previous one ended. */
@@ -241,6 +255,11 @@ export function lay(node: LNode, availW: number, ctx: LayoutCtx, inh: Inh = {}, 
     const gaps = gap * Math.max(0, node.children.length - 1);
     let sumH = first.reduce((a, k) => a + k.h, 0) + gaps;
     const growSum = node.children.reduce((a, c) => a + growOf(c, "height"), 0);
+    const squeezed = innerH !== undefined && sumH > innerH ? squeezeDrawings(node.children, first, sumH - innerH) : [];
+    if (squeezed.some((h) => h !== undefined)) {
+      first = first.map((k, i) => (squeezed[i] === undefined ? k : lay(node.children[i], cw, ctx, childInh, squeezed[i])));
+      sumH = first.reduce((a, k) => a + k.h, 0) + gaps;
+    }
     if (innerH !== undefined && innerH > sumH && growSum > 0) {
       const extra = innerH - sumH;
       first = node.children.map((c, i) => (growOf(c, "height") > 0 ? lay(c, cw, ctx, childInh, first[i].h + (extra * growOf(c, "height")) / growSum) : first[i]));
@@ -251,7 +270,7 @@ export function lay(node: LNode, availW: number, ctx: LayoutCtx, inh: Inh = {}, 
     let y = st.justify === "center" ? slack / 2 : st.justify === "end" ? slack : 0;
     const between = st.justify === "space-between" && n > 1 ? slack / (n - 1) : 0;
     kids = first.map((k, i) => {
-      const fit = align === "stretch" ? k : lay(node.children[i], Math.min(k.natW, cw), ctx, childInh);
+      const fit = align === "stretch" || squeezed[i] !== undefined ? k : lay(node.children[i], Math.min(k.natW, cw), ctx, childInh);
       fit.x = align === "center" ? (cw - fit.w) / 2 : align === "end" ? cw - fit.w : 0;
       fit.y = y;
       y += fit.h + gap + between;
@@ -278,6 +297,9 @@ export function place(l: Laid, ox: number, oy: number): Laid {
 
 /** Lay the whole block into `box` (the bound placeholder rect). Overflow past the box is reported, not scaled. */
 export function layoutBlock(root: LNode & { t: "box" }, box: { x: number; y: number; w: number; h: number }, ctx: LayoutCtx): Laid {
-  const l = lay(root, box.w, ctx, {}, box.h);
+  const only = root.children.length === 1 ? root.children[0] : undefined;
+  // A drawing that is the whole block stands in the middle of the box, as a diagram of its own does.
+  const solo = only?.t === "svg" && only.style.width === undefined && only.style.height === undefined;
+  const l = lay(solo ? { ...root, style: { ...root.style, justify: "center" } } : root, box.w, ctx, {}, box.h);
   return place(l, box.x, box.y);
 }

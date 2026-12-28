@@ -16,7 +16,7 @@ body box and exported as native, editable PowerPoint shapes (rounded rectangles,
 - Tags: \`div\`, \`h1\`–\`h3\` (heading font), \`p\` (body font), \`<icon name="…"/>\`,
   \`<img src="data:image/png;base64,…" alt="…"/>\` (PNG/JPEG/GIF/WebP/BMP data URI only; \`object-fit: cover | contain\`,
   \`border-radius\` or \`50%\` for a circle), \`<svg viewBox="0 0 W H">\` with rect / circle / ellipse / line / polyline /
-  polygon / path (\`fill\` / \`stroke\` = theme tokens or none, \`stroke-width\` in viewBox units).
+  polygon / path / text (\`fill\` / \`stroke\` = theme tokens or none, \`stroke-width\` in viewBox units). See "Drawings" below.
 - Inside \`h1\`–\`h3\` / \`p\`: \`<strong>\` / \`<b>\` (bold), \`<em>\` / \`<i>\` (italic) and
   \`<span style="color:var(--accent2); font-weight:bold">\` for a stretch of one line.
 - \`<diagram>\`YAML\`</diagram>\`: a chart or diagram INSIDE the block, with the same YAML as a \`\`\`diagram fence
@@ -67,6 +67,34 @@ Number cards above two charts:
   </diagram>
   <diagram>…</diagram>
 </div>
+\`\`\`
+\`\`\`\`
+
+### Drawings (\`<svg>\`): cycle, hub and spokes, funnel, overlapping circles, pyramid, chevrons, callouts, flow bands
+
+When no \`\`\`diagram type fits, draw the figure with standard SVG. Every shape and text stays editable in PowerPoint.
+
+- \`<text x y>\`: \`text-anchor\` (start | middle | end), \`dominant-baseline="middle"\` to centre on y, \`font-weight\`, \`font-size\` in
+  viewBox units (or small … xx-large = the template's sizes). It never wraps: start each further line with
+  \`<tspan x="…" dy="1.3em">\`; a \`<tspan fill font-weight>\` without x / dy styles a stretch of the line.
+  Leave \`fill\` out of text: it is then dark or white, whichever reads on the shape under it.
+- See-through fills: \`fill-opacity="0.35"\`. Dashed lines: \`stroke-dasharray="6 4"\`. Arrows: \`marker-end="arrow"\` (also
+  \`marker-start\`, and \`dot\`) on line / polyline / open path; no \`<defs>\` needed.
+  Neutral lines: \`var(--tx1)\` (\`--tx2\` can vanish into the page on some templates). A thick arc with an arrow makes a cycle.
+- A full-width drawing fits a viewBox of about 1000×420; there, font-size 20 is about 16pt and 13 is the 10pt minimum. Beside
+  other content, use a viewBox of that box's shape. Write shapes first, texts last. No \`<g>\`, \`transform\`, gradients or \`style\`.
+- get_deck_issues reports text that is too small, sticks out of its shape or the drawing, overlaps, or is hidden.
+
+\`\`\`\`
+\`\`\`layout
+<svg viewBox="0 0 1000 420">
+  <line x1="320" y1="90" x2="430" y2="160" stroke="var(--accent1)" stroke-width="3" marker-end="arrow"/>
+  <rect x="60" y="30" width="260" height="110" rx="10" fill="color-mix(in srgb, var(--accent1) 12%, white)"/>
+  <circle cx="500" cy="210" r="90" fill="var(--accent1)"/>
+  <text x="500" y="210" text-anchor="middle" dominant-baseline="middle" font-size="30" font-weight="bold">会員証</text>
+  <text x="190" y="78" text-anchor="middle" font-size="24" font-weight="bold">買い物<tspan x="190" dy="32" font-size="19" font-weight="normal">ポイントで払う</tspan></text>
+  …
+</svg>
 \`\`\`
 \`\`\`\`
 
