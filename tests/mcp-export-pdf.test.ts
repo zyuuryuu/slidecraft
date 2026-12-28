@@ -16,6 +16,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { inflateSync } from "node:zlib";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { readPrintReply } from "../src/ipc/print-pdf";
+import { assembleHtmlDeck } from "../src/engine/html-shell";
 import { exportPdfBytes, printPdfFromStdin, renderPrintHtml } from "../src/mcp/pdf-export";
 import { printHtmlToPdf } from "../src/mcp/pdf-print";
 import { buildServer } from "../src/mcp/server";
@@ -110,6 +111,24 @@ describe.skipIf(!REAL_BROWSER)("real browser", () => {
     const text = Buffer.from(bytes).toString("latin1");
     expect(text).toMatch(/\/ToUnicode/); // glyph → character map = selectable, searchable
     expect(text).toMatch(/\/BaseFont\s*\/[A-Z]{6}\+NotoSansJP/);
+  }, 60_000);
+
+  it("a circle running past the bottom edge keeps its shape (#1095)", async () => {
+    const circle = '<div style="position:absolute;left:800px;top:420px;width:400px;height:400px;border-radius:50%;background:#f80"></div>';
+    const card = `<div style="position:relative;width:1280px;height:720px;overflow:hidden">${circle}</div>`;
+    const pdf = await printHtmlToPdf(BROWSER!, assembleHtmlDeck([card, card], { stageW: 1280, stageH: 720, title: "t" }));
+    expect(pages(pdf).count).toBe(2);
+    // The circle is the only curve on a page: its Bézier end points must span as far down as across.
+    const ratios: number[] = [];
+    for (const m of Buffer.from(pdf).toString("latin1").matchAll(/stream\r?\n([\s\S]*?)endstream/g)) {
+      let ops: string;
+      try { ops = inflateSync(Buffer.from(m[1], "latin1")).toString("latin1"); } catch { continue; }
+      const ends = [...ops.matchAll(/([-\d.]+) ([-\d.]+) c$/gm)].map((c) => [Number(c[1]), Number(c[2])]);
+      const span = (k: number) => Math.max(...ends.map((e) => e[k])) - Math.min(...ends.map((e) => e[k]));
+      if (ends.length) ratios.push(span(1) / span(0));
+    }
+    expect(ratios.length).toBe(2);
+    for (const r of ratios) expect(r).toBeCloseTo(1, 2);
   }, 60_000);
 
   it("skip drops the undrawable figure and reports its slide", async () => {

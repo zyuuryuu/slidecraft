@@ -146,12 +146,10 @@ export function bindContentByRole(
     // "other" is listed because of #96: the ladder now resolves an untyped chrome band to "other", which
     // would otherwise move it OUT of this gate's protection — a user's custom-box content (資料番号 etc.)
     // role-binds as "other" whenever Pass-1 idx-exact can't claim it (e.g. after a layout switch) and
-    // would land IN the band. Byte-identical: no corpus placeholder is chrome ∧ role "other" today.
-    // The list must stay ROLE-scoped — a blanket `inferredFunction === "chrome"` skip would strip every
-    // footer/date/slideNumber (341+320+282 corpus placeholders) of its legitimate meta content.
-    // #1106: the one-line label above the content is no body region either: a third column would run over the title.
-    if (lph.headerLabel && role === "body") continue;
-    if (lph.inferredFunction === "chrome" && (role === "title" || role === "body" || role === "other")) continue;
+    // would land IN the band. Byte-identical: no corpus placeholder is chrome ∧ role "other" today. The list must
+    // stay ROLE-scoped — skipping every "chrome" would strip footer/date/slideNumber (341+320+282) of their meta content.
+    // A one-line label above the content (#1106) is likewise no body: a third column would run over the title.
+    if (lph.inferredFunction === "chrome" ? role === "title" || role === "body" || role === "other" : lph.headerLabel && role === "body") continue;
     roleSeen[role] = (roleSeen[role] ?? 0) + 1;
     const content = contentByRole.get(role)?.[roleSeen[role] - 1];
     if (content) out.set(lph.idx, content);
@@ -178,9 +176,13 @@ function joinQuoteAttribution(slide: SlideIR, bound: Map<string, PlaceholderCont
 function placeChapterSubtitle(slide: SlideIR, layoutPlaceholders: readonly PlaceholderInfo[], bound: Map<string, PlaceholderContent>): void {
   const subtitle = slide.placeholders.find((c) => c.idx === "16");
   if (!subtitle || [...bound.values()].includes(subtitle) || slideFigures(slide).length > 0) return;
-  const box = [...layoutPlaceholders].sort(sortByIdx).find((p) =>
-    placeholderRole(p) === "body" && !bound.has(p.idx) && !((p.metaIdxConvention ?? true) && /^1[0-2]$/.test(p.idx)) && p.inferredFunction !== "chrome" && !fieldSlotOf(p) && placeholderFitBox(p.style).charsPerLine >= SENTENCE_CHARS);
+  const box = freeSentenceBox(layoutPlaceholders, bound);
   if (box) bound.set(box.idx, subtitle);
+}
+/** The first empty body box a sentence fits in (#1089, #1110). */
+export function freeSentenceBox(layoutPlaceholders: readonly PlaceholderInfo[], bound: ReadonlyMap<string, unknown>): PlaceholderInfo | undefined {
+  return [...layoutPlaceholders].sort(sortByIdx).find((p) =>
+    placeholderRole(p) === "body" && !bound.has(p.idx) && !((p.metaIdxConvention ?? true) && /^1[0-2]$/.test(p.idx)) && p.inferredFunction !== "chrome" && !fieldSlotOf(p) && placeholderFitBox(p.style).charsPerLine >= SENTENCE_CHARS);
 }
 /** Full-width characters per line: number boxes of real templates hold 2, description boxes 22 or more. */
 const SENTENCE_CHARS = 8;

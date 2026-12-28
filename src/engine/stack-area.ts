@@ -7,7 +7,8 @@
  *
  * カタログ（レイアウトを選ぶとき）と body-auto-stack（置くとき）が同じ答えを読む（R8）。
  */
-import type { LayoutInfo, PlaceholderInfo, PlaceholderStyle } from "./template-loader";
+import type { DecoRect, LayoutInfo, PlaceholderInfo, PlaceholderStyle } from "./template-loader";
+import { decoOverlap } from "./deco-line";
 import type { Box } from "./draw-target";
 
 export interface StackArea {
@@ -25,7 +26,6 @@ const overlap = (a: Box, b: Box) => {
   const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
   return w > 0 && h > 0 ? w * h : 0;
 };
-const covers = (d: Box, b: Box) => overlap(d, b) > 0.5 * b.w * b.h;
 
 /** 左右に並ぶ 2 枠か（上下に並ぶ枠・重なる枠は対象外）。 */
 export function sideBySide(l: Box, r: Box): boolean {
@@ -42,9 +42,15 @@ export function stackArea(bodies: readonly PlaceholderInfo[], layout: Pick<Layou
   const box = { x: a.x, y, w: b.x + b.w - a.x, h: Math.max(a.y + a.h, b.y + b.h) - y };
   const gap = { x: a.x + a.w, y, w: Math.max(0.02, b.x - a.x - a.w), h: box.h };
   // 面の全体に敷かれた飾りはよい。片方の列だけ・列の間だけに掛かるものは、合わせた面を分けて見せる。
-  const splits = (d: Box) => covers(d, a) !== covers(d, b) || (overlap(d, gap) > 0 && !(covers(d, a) && covers(d, b)));
+  const splits = (over: (b: Box) => number) => {
+    const [onA, onB] = [a, b].map((col) => over(col) > 0.5 * col.w * col.h);
+    return onA !== onB || (over(gap) > 0 && !(onA && onB));
+  };
   const others = layout.placeholders.filter((p) => !bodies.includes(p)).map((p) => p.style);
-  if ([...(layout.decorations ?? []), ...(layout.images ?? []), ...others].some(splits)) return undefined;
+  // 傾いた飾りは見える所で測る。枠線だけの囲みや線も、列を分けて見せるので塗りと同じに数える。
+  const shape = ({ x, y, w, h, rot }: DecoRect) => ({ x, y, w, h, rot });
+  if ((layout.decorations ?? []).some((d) => splits((area) => decoOverlap(shape(d), area)))) return undefined;
+  if ([...(layout.images ?? []), ...others].some((d: Box) => splits((area) => overlap(d, area)))) return undefined;
   const headed = { ...box, y: y - HEADING_IN, h: box.h + HEADING_IN };
   if ((layout.staticTexts ?? []).some((s) => overlap(s.style, headed) > 0)) return undefined;
   return { box, style: a };

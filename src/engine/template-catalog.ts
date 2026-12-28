@@ -98,6 +98,7 @@ export interface CatalogEntry {
   // reads after the 1st (#947, bodiesReadInOrder).
   bodyBoxes: Box[];
   stack?: StackArea; // #1074: where a text may be stacked over a figure (stack-area) — not sent to MCP clients
+  master?: number; // #99: 2, 3 … for a layout of another slide master than the template's primary one
 }
 
 export type LayoutCatalog = CatalogEntry[];
@@ -650,7 +651,8 @@ export function quoteTextHasBox(e: Pick<CatalogEntry, "hasCtrTitle" | "hasSubtit
 
 /** Build the semantic catalog for a loaded template (one entry per layout). */
 export function buildCatalog(template: TemplateData): LayoutCatalog {
-  return template.layouts.map(catalogEntry);
+  const masters = [...new Set(template.layouts.map((l) => l.master))].filter(Boolean); // #99
+  return template.layouts.map((l) => ({ ...catalogEntry(l), ...(l.master ? { master: masters.indexOf(l.master) + 2 } : {}) }));
 }
 
 // ── Layout selection (used by the binder) ──

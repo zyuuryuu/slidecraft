@@ -114,17 +114,17 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
 
 exports[`#589 corpus: マガジン以外の全マスターで自動レイアウト選択と分割枚数が不変 > lrk-slides-velis_CC0.pptx 1`] = `
 {
-  "closing": "Title and Content ×1",
-  "columns": "Two Columns ×1",
-  "diagram": "Title and Content ×1",
-  "fiveBullets": "Title and Content ×1",
-  "image": "Two Columns, Picture Right ×1",
-  "oneBullet": "Title and Content ×1",
-  "paragraph": "Title and Content ×1",
-  "section": "Section Title ×1",
-  "table": "Title and Content ×1",
-  "twelveBullets": "Title and Content ×2",
-  "twoBullets": "Title and Content ×1",
+  "closing": "Title and Content (2) ×1",
+  "columns": "Two Columns (2) ×1",
+  "diagram": "Title and Content (2) ×1",
+  "fiveBullets": "Title and Content (2) ×1",
+  "image": "Two Columns, Picture Right (2) ×1",
+  "oneBullet": "Title and Content (2) ×1",
+  "paragraph": "Title and Content (2) ×1",
+  "section": "Section Title (2) ×1",
+  "table": "Title and Content (2) ×1",
+  "twelveBullets": "Title and Content (2) ×2",
+  "twoBullets": "Title and Content (2) ×1",
 }
 `;
 

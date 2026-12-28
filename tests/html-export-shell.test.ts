@@ -62,5 +62,6 @@ describe("HTML export S3: shell assembler", () => {
     expect(print).toContain("break-after:page");
     expect(print).toMatch(/@page\{size:\d+px \d+px;margin:0\}/); // explicit landscape-shaped page
     expect(print).not.toMatch(/@page\{[^}]*landscape/); // the invalid keyword combo is gone
+    expect(print).toMatch(/\.slide\{[^}]*contain:size/); // #1095: a page edge never slices the shapes inside
   });
 });
