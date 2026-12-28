@@ -482,7 +482,7 @@ export default function App() {
             maxPct={45}
             left={
               <>
-                <div className="px-3 py-1 bg-panel text-xs text-muted border-b border-edge flex items-center justify-between">
+                <div className="min-h-[33px] px-3 py-1 bg-panel text-xs text-muted border-b border-edge flex items-center justify-between">
                   <span>{t("panel.slides")}</span>
                   {!editLocked && (
                     <div className="flex items-center gap-0.5">
@@ -523,7 +523,7 @@ export default function App() {
             }
             right={
               <>
-                <div className="@container/preview px-3 py-1 bg-panel text-xs text-muted border-b border-edge flex items-center justify-between gap-2">
+                <div className="@container/preview min-h-[33px] px-3 py-1 bg-panel text-xs text-muted border-b border-edge flex items-center justify-between gap-2">
                   <span className="truncate">{t("panel.previewSlide", { n: activeSlide + 1 })}</span>
                   <TemplateName name={masterName} gate={templateGate} onOpen={openTemplates} />
                 </div>
