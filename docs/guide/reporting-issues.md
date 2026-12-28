@@ -63,7 +63,7 @@ SlideCraft のセキュリティ設計（ローカル実行・画像はデータ
 
 - **OS と版** — 例：Windows 11 23H2 / macOS 14.5（Apple Silicon）/ Ubuntu 24.04
 - **SlideCraft のバージョン** — [Releases](https://github.com/zyuuryuu/slidecraft/releases) のどのビルドか
-  （例：`v0.6.0`、または `.msi` / `.dmg` / `.AppImage` / `.deb` のどれで入れたか）
+  （例：`v0.7.0`、または `.msi` / `.dmg` / `.AppImage` / `.deb` のどれで入れたか）
 - **入手方法** — インストーラ直接 / Homebrew cask / ソースからビルド（`npm run tauri dev`）
 - **AI 関連なら** — 内蔵オフライン AI か、外部プロバイダ（BYOK）か。ティア（Small / Balanced）も。
   → [AI設定](/guide/ai-setup)
@@ -104,7 +104,7 @@ gantt:
 ```
 ````
 
-図まわりの不具合なら、対象が [12 種のネイティブ図](/guide/diagrams)（```diagram```）なのか、
+図まわりの不具合なら、対象が [13 種のネイティブ図](/guide/diagrams)（```diagram```）なのか、
 `mermaid` 経由の図（class / state / ER / mindmap）なのかも書いてください。
 `gitGraph` / `sankey` / `C4` は **PPTX に変換できない**ため、出力が拒否されるのは仕様です
 （バグではありません。詳しくは [図のガイド](/guide/diagrams) と [FAQ](/guide/faq)）。

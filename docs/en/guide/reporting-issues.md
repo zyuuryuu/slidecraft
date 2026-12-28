@@ -62,7 +62,7 @@ If we can reproduce it, we can usually fix it. Please gather the following.
 
 - **OS and version** — e.g., Windows 11 23H2 / macOS 14.5 (Apple Silicon) / Ubuntu 24.04
 - **SlideCraft version** — which build from [Releases](https://github.com/zyuuryuu/slidecraft/releases)
-  (e.g., `v0.6.0`, or which of `.msi` / `.dmg` / `.AppImage` / `.deb` you installed)
+  (e.g., `v0.7.0`, or which of `.msi` / `.dmg` / `.AppImage` / `.deb` you installed)
 - **How you obtained it** — installer directly / Homebrew cask / built from source (`npm run tauri dev`)
 - **If AI-related** — the built-in offline AI or an external provider (BYOK). Also the tier (Small / Balanced).
   → [AI Setup](/en/guide/ai-setup)
@@ -103,7 +103,7 @@ gantt:
 ```
 ````
 
-For diagram-related issues, also note whether the target is one of the [12 native diagrams](/en/guide/diagrams) (```diagram```)
+For diagram-related issues, also note whether the target is one of the [13 native diagrams](/en/guide/diagrams) (```diagram```)
 or a diagram via `mermaid` (class / state / ER / mindmap).
 `gitGraph` / `sankey` / `C4` **cannot be converted to PPTX**, so having their output rejected is by design
 (not a bug; see the [Diagram guide](/en/guide/diagrams) and the [FAQ](/en/guide/faq) for details).

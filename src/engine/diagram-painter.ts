@@ -47,6 +47,7 @@ import { ganttColors } from "./series-colors";
 import { computeGanttLayout, paintGantt } from "./diagram-gantt";
 import { computeJourneyLayout, paintJourney } from "./diagram-journey";
 import { computeXychartLayout, paintXychart } from "./diagram-xychart";
+import { computeScatterLayout, paintScatter } from "./diagram-scatter";
 import { computeRadarLayout, paintRadar } from "./diagram-radar";
 import { computeKpiLayout, paintKpi } from "./diagram-kpi";
 import { paintGroupZones, paintSwimlanes, paintFanInBus, paintFanOutBus } from "./diagram-zones";
@@ -148,7 +149,7 @@ export function diagramNodeBoxes(spec: DiagramSpec, options: PaintOptions = {}):
 
 /** The "second engine" types paintDiagram dispatches away before the node-edge engine (its early returns
  *  below — tests/figure-marks-858 checks the two lists agree). */
-export const SECOND_ENGINE_TYPES: ReadonlySet<string> = new Set(["sequence", "timeline", "quadrant", "pie", "gantt", "journey", "xychart", "radar", "kpi"]);
+export const SECOND_ENGINE_TYPES: ReadonlySet<string> = new Set(["sequence", "timeline", "quadrant", "pie", "gantt", "journey", "xychart", "scatter", "radar", "kpi"]);
 const NODE_EDGE_TYPES = { has: (t: string) => !SECOND_ENGINE_TYPES.has(t) };
 
 export function paintDiagram(
@@ -217,6 +218,11 @@ export function paintDiagram(
   if (spec.type === "xychart") {
     const xl = computeXychartLayout(spec, contentTop, fit, theme.figure?.series);
     paintFitted(t, options, xl.bbox, (dt) => paintXychart(dt, xl, theme));
+    return;
+  }
+  if (spec.type === "scatter") {
+    const sl = computeScatterLayout(spec, contentTop, fit, theme.figure?.series);
+    paintFitted(t, options, sl.bbox, (dt) => paintScatter(dt, sl, theme));
     return;
   }
   if (spec.type === "radar") {

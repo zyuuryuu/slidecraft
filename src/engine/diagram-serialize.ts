@@ -12,7 +12,7 @@ import * as yaml from "js-yaml";
 import type { DiagramSpec } from "./schema";
 import { ganttSpecToMermaid } from "./diagram-gantt";
 import { journeySpecToMermaid } from "./diagram-journey";
-import { xychartSpecToMermaid } from "./diagram-xychart";
+import { isPlainXychart, xychartSpecToMermaid } from "./xychart-mermaid";
 import { sequenceSpecToMermaid } from "./diagram-sequence";
 
 // ── DiagramSpec → Mermaid (reverse) ──
@@ -29,18 +29,18 @@ import { sequenceSpecToMermaid } from "./diagram-sequence";
  *   - plain flowchart: allowed (lossy for styles/lanes, but never type-breaking).
  */
 export function canSerializeToMermaid(spec: DiagramSpec): boolean {
-  // kpi / radar have NO Mermaid form — diagramSpecToMermaid would emit an empty
+  // kpi / radar / scatter have NO Mermaid form — diagramSpecToMermaid would emit an empty
   // "graph TD" stub and silently destroy the spec (unrecoverable). Block the toggle.
-  if (spec.type === "kpi" || spec.type === "radar") return false;
+  if (spec.type === "kpi" || spec.type === "radar" || spec.type === "scatter") return false;
   // Mermaid has no node-icon concept — a round-trip would silently strip every icon.
   if (spec.nodes.some((n) => n.icon)) return false;
   if (spec.type === "sequence") return true;
   if (spec.type === "timeline") return true; // periods/events/sections/title all round-trip
   if (spec.type === "quadrant") return true; // axis/quadrant labels + points all round-trip
-  if (spec.type === "pie") return true; // slices (label + value) + title round-trip
+  if (spec.type === "pie") return !spec.pie; // slices (label + value) + title round-trip; a doughnut has no Mermaid form
   if (spec.type === "gantt") return true; // tasks (offsets) round-trip via explicit dates
   if (spec.type === "journey") return true; // steps (name/score/actors/section) round-trip
-  if (spec.type === "xychart") return true; // categories + series (bar/line) round-trip
+  if (spec.type === "xychart") return !spec.xychart || isPlainXychart(spec.xychart); // categories + series (bar/line) round-trip
   // state diagram (has start/end pseudo-states) — faithful (custom labels via
   // `state "x" as id`); only block when node styles/groups/lanes would be lost.
   if (spec.nodes.some((n) => n.shape === "start" || n.shape === "end")) {
@@ -361,9 +361,25 @@ export function diagramSpecToYaml(spec: DiagramSpec): string {
     const xc = spec.xychart;
     yaml += `\nxychart:\n  xlabel: ${q(xc.xlabel)}\n  ylabel: ${q(xc.ylabel)}\n  ymin: ${xc.ymin}\n`;
     if (xc.ymax !== undefined) yaml += `  ymax: ${xc.ymax}\n`;
+    if (xc.style) yaml += `  style: ${xc.style}\n`;
+    if (xc.horizontal !== undefined) yaml += `  horizontal: ${xc.horizontal}\n`;
+    if (xc.labels !== undefined) yaml += `  labels: ${xc.labels}\n`;
+    if (xc.totals) yaml += `  totals: ${JSON.stringify(xc.totals)}\n`;
+    if (xc.highlight) yaml += `  highlight: ${JSON.stringify(xc.highlight)}\n`;
     yaml += `  categories: ${JSON.stringify(xc.categories)}\n`;
     yaml += xc.series?.length ? `  series:\n` : `  series: []\n`;
     for (const s of xc.series ?? []) yaml += `    - kind: ${s.kind}\n      name: ${q(s.name)}\n      values: ${JSON.stringify(s.values)}\n`;
+  }
+  if (spec.pie) {
+    const { style, center, highlight } = spec.pie;
+    yaml += style || center || highlight ? `\npie:\n` : `\npie: {}\n`;
+    yaml += `${style ? `  style: ${style}\n` : ""}${center ? `  center: ${JSON.stringify(center)}\n` : ""}${highlight ? `  highlight: ${JSON.stringify(highlight)}\n` : ""}`;
+  }
+  if (spec.scatter) {
+    const { series, ...set } = spec.scatter;
+    yaml += `\nscatter:\n${Object.entries(set).filter(([, v]) => v !== undefined).map(([k, v]) => `  ${k}: ${JSON.stringify(v)}\n`).join("")}`;
+    yaml += series.length ? `  series:\n` : `  series: []\n`;
+    for (const s of series) yaml += `    - name: ${q(s.name)}\n      points:${s.points.length ? s.points.map((p) => `\n        - ${JSON.stringify(p)}`).join("") : " []"}\n`;
   }
   if (spec.radar) {
     const rd = spec.radar;

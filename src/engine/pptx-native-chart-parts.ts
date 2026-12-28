@@ -18,6 +18,7 @@ import type { Box } from "./draw-target";
 import type { ThemeConfig } from "./theme";
 import { parseDiagramYaml } from "./diagram-node-shrink";
 import { chartSpecToNativeChart, nativeChartRect, type NativeChart } from "./pptx-native-chart";
+import { formatSeries, firstCategoryOnTop } from "./pptx-native-series";
 
 /** slide rels 上の chart の関係 ID（画像 rId2/3・notes rId4・リンク rId5〜 と衝突しない名前）。1 枚目の chart は
  *  これ、#392 段 2 で同じスライドに 2 つ目以降があれば rIdChart2, rIdChart3 …（placeholder-filler が付け替える）。 */
@@ -28,7 +29,7 @@ const CHART_CT = "application/vnd.openxmlformats-officedocument.drawingml.chart+
 export const XLSX_CT = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 export interface NativeChartParts {
-  /** `<p:graphicFrame>`（r:id は CHART_REL_ID）。shape id は呼び出し側で renumberShapeIds する。 */
+  /** `<p:graphicFrame>`（r:id は CHART_REL_ID）と、ドーナツ中央の文字の `<p:sp>`。shape id は呼び出し側で renumberShapeIds する。 */
   frameXml: string;
   chartXml: string;
   /** chart → 埋め込みワークブックの rels（Target は WORKBOOK_TOKEN を含む — writeNativeChart が置換）。 */
@@ -50,15 +51,22 @@ function paintPointLabels(chartXml: string, colors: readonly string[]): string {
   return xml;
 }
 
-/** #942: PptxGenJS 4.0.1 の棒・折れ線・レーダーの XML を Open XML の規格（dml-chart.xsd）どおりに直す。
+/** #942: PptxGenJS 4.0.1 の棒・折れ線・面・レーダーの XML を Open XML の規格（dml-chart.xsd）どおりに直す。
  *  - 軸の参照 `c:axId` は 2 個まで。3 個目は、存在しない系列軸（3D 棒用）を指しているので外す。
- *  - 折れ線は `c:grouping` が必須。無いので、積み上げなし（standard＝今の描かれ方）を足す。
- *  - 折れ線・レーダーの系列に `c:invertIfNegative`（棒専用）は置けない。`c:marker` は `c:dLbls` より前。
+ *  - 折れ線は（面も）`c:grouping` が必須。無いので、積み上げなし（standard＝今の描かれ方）を足す。
+ *  - 折れ線・面・レーダーの系列に `c:invertIfNegative`（棒専用）は置けない。`c:marker` は `c:dLbls` より前。
  *  円は規格どおりなので触らない。文字列はエスケープ済みなので、タグの一致が本文に当たることはない。 */
-function conformToSchema(chartXml: string): string {
-  return chartXml.replace(/<c:(bar|line|radar)Chart>[\s\S]*?<\/c:\1Chart>/g, (group, kind: string) => {
+function conformToSchema(chartXml: string, percentArea = false): string {
+  // 散布図・バブルの横軸は値軸なのに、項目軸の設定（auto / lblAlgn / noMultiLvlLbl）が付く。crossBetween に替える
+  const valueAxes = chartXml.replace(/<c:auto val="1"\/>\s*<c:lblAlgn val="ctr"\/>\s*<c:noMultiLvlLbl val="\d"\/>(\s*(?:<c:majorUnit val="[^"]*"\/>)?\s*<\/c:valAx>)/g, '<c:crossBetween val="midCat"/>$1');
+  return dropBlankPoints(valueAxes).replace(/<c:(bar|line|area|radar)Chart>[\s\S]*?<\/c:\1Chart>/g, (group, kind: string) => {
     const twoAxes = group.replace(/((?:<c:axId val="\d+"\/>\s*){2})(?:<c:axId val="\d+"\/>\s*)+(?=<\/c:)/, "$1");
     if (kind === "bar") return twoAxes;
+    if (kind === "area") {
+      const plain = twoAxes.replace(/\s*<c:invertIfNegative val="\d"\/>/g, "");
+      const grouping = `<c:grouping val="${percentArea ? "percentStacked" : "standard"}"/>`;
+      return /<c:grouping /.test(plain) ? plain.replace(/<c:grouping val="\w+"\/>/, percentArea ? grouping : "$&") : plain.replace("<c:areaChart>", `<c:areaChart>${grouping}`);
+    }
     const series = twoAxes.replace(/<c:ser>[\s\S]*?<\/c:ser>/g, (ser) =>
       ser
         .replace(/\s*<c:invertIfNegative val="\d"\/>/g, "")
@@ -67,8 +75,18 @@ function conformToSchema(chartXml: string): string {
   });
 }
 
+/** #1062: PptxGenJS writes the rows of other series as empty numbers; a reader may take those for 0, so they go. */
+const dropBlankPoints = (xml: string) => xml.replace(/<c:pt idx="\d+">\s*<c:v>\s*<\/c:v>\s*<\/c:pt>/g, "");
+async function dropBlankCells(book: Uint8Array): Promise<Uint8Array> {
+  const zip = await JSZip.loadAsync(book);
+  const path = "xl/worksheets/sheet1.xml";
+  const sheet = await zip.file(path)!.async("string");
+  zip.file(path, sheet.replace(/<c r="[A-Z]+\d+"><v><\/v><\/c>/g, ""));
+  return zip.generateAsync({ type: "uint8array" });
+}
+
 /** NativeChart を矩形（inch）に置いた scratch PptxGenJS を書き出し、chart 1 個分のパーツを取り出す。 */
-export async function buildNativeChartParts(nc: NativeChart, rect: Box): Promise<NativeChartParts> {
+export async function buildNativeChartParts(nc: NativeChart, rect: Box, scale = 1): Promise<NativeChartParts> {
   const pptx = new PptxGenJS();
   pptx.defineLayout({ name: "WIDE", width: SLIDE_W, height: SLIDE_H });
   pptx.layout = "WIDE";
@@ -79,8 +97,13 @@ export async function buildNativeChartParts(nc: NativeChart, rect: Box): Promise
   const opts = { ...nc2.options, x: rect.x, y: rect.y, w: rect.w, h: rect.h };
   // Multi-type (combo) charts take `addChart(types, options)` — PptxGenJS reads the 2nd argument as the
   // options there (`tmpOpt = data || opt`), so passing a data array would swallow the options.
-  if (nc2.parts) slide.addChart(nc2.parts, opts as unknown as unknown[]);
+  if (nc2.parts) slide.addChart(nc2.parts as PptxGenJS.IChartMulti[], opts as unknown as unknown[]);
   else slide.addChart(nc2.type as PptxGenJS.CHART_NAME, nc2.data, opts);
+  if (nc.overlay) {
+    const { box, lines, color, fonts } = nc.overlay;
+    slide.addText(lines.map((l, i) => ({ text: l.text, options: { fontSize: l.pt * scale, fontFace: fonts[i ? 1 : 0], bold: i === 0, color, breakLine: i < lines.length - 1 } })),
+      { x: rect.x + box.x * rect.w, y: rect.y + box.y * rect.h, w: box.w * rect.w, h: box.h * rect.h, align: "center", valign: "middle", margin: 0, isTextBox: true });
+  }
   const zip = await JSZip.loadAsync((await pptx.write({ outputType: "uint8array" })) as Uint8Array);
   const read = (p: string) => {
     const f = zip.file(p);
@@ -97,14 +120,18 @@ export async function buildNativeChartParts(nc: NativeChart, rect: Box): Promise
   const chartPath = slideRels.match(new RegExp(`Id="${rid}"[^>]*Target="/?(?:\\.\\./)?(?:ppt/)?(charts/chart\\d+\\.xml)"`))?.[1];
   if (!chartPath) throw new Error("native chart: slide rels lack the chart part");
   const rels = await read(`ppt/charts/_rels/${chartPath.slice("charts/".length)}.rels`).async("string");
+  const overlay = slideXml.match(/<p:sp>[\s\S]*?<\/p:sp>/)?.[0] ?? "";
   const wb = rels.match(/Target="\.\.\/embeddings\/([^"]+)"/)?.[1];
   if (!wb) throw new Error("native chart: chart rels lack the embedded workbook");
-  const chartXml = conformToSchema(await read(`ppt/${chartPath}`).async("string"));
+  const conformed = conformToSchema(await read(`ppt/${chartPath}`).async("string"), nc.percentArea);
+  const formatted = nc.series ? formatSeries(conformed, nc.series) : conformed;
+  const chartXml = nc.firstOnTop ? firstCategoryOnTop(formatted) : formatted;
+  const book = await read(`ppt/embeddings/${wb}`).async("uint8array");
   return {
-    frameXml: frame.replace(`r:id="${rid}"`, `r:id="${CHART_REL_ID}"`),
+    frameXml: frame.replace(`r:id="${rid}"`, `r:id="${CHART_REL_ID}"`) + overlay,
     chartXml: nc.pointLabelColors ? paintPointLabels(chartXml, nc.pointLabelColors) : chartXml,
     chartRelsXml: rels.replace(`../embeddings/${wb}`, `../embeddings/${WORKBOOK_TOKEN}`),
-    workbook: await read(`ppt/embeddings/${wb}`).async("uint8array"),
+    workbook: nc.data.some((d) => d.values.includes(null)) ? await dropBlankCells(book) : book,
   };
 }
 
@@ -115,7 +142,7 @@ export async function nativeChartPartsForYaml(yaml: string, theme: ThemeConfig, 
   if (!spec) return null;
   const nc = chartSpecToNativeChart(spec, theme, region);
   const rect = nativeChartRect(spec, region);
-  return nc && rect ? buildNativeChartParts(nc, rect) : null;
+  return nc && rect ? buildNativeChartParts(nc, rect, rect.scale) : null;
 }
 
 /** デッキ内の chart 番号の起点: テンプレートが既に持つ chart / 埋め込みワークブックの最大番号（無ければ 0）。 */

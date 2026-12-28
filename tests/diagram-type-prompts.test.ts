@@ -44,6 +44,7 @@ describe("diagramSystemPrompt(type) — base + ONLY that type's fragment", () =>
     gantt: "tasks",
     journey: "score",
     xychart: "series",
+    scatter: "points",
     radar: "axes",
     kpi: "cards",
   };

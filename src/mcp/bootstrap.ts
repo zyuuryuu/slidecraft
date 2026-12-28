@@ -6,7 +6,7 @@
  * agreement test per section. The legacy 6 stay registered with unchanged I/O (ADR-0008 floor:
  * no read-tool removal; they are the aliases ADR-0037 D4 keeps).
  *
- * Per-type diagram guides are deliberately NOT bundled: 12 types × ~1,900 chars ≈ 22,400 chars
+ * Per-type diagram guides are deliberately NOT bundled: 12 types × ~1,900 chars ≈ 22,400 chars (measured before scatter was added)
  * measured (#464), while a typical deck uses ≤2 types — so bootstrap carries the TYPE MENU
  * (diagramTypes) and points at get_diagram_guide(type) for the per-type pull.
  */
