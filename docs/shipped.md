@@ -4,6 +4,7 @@
 
 ## 基盤・アーキテクチャ
 
+- **日本語の書き方の指摘を外す** — `touten-used`・`kuten-used`・`long-bullet` の 3 規則と、修正手段 `polish` を削除。文章を直すのは AI の役目で、固定の規則は正しい文にも出るため（オーナー決定）。残る規則は出力の見え方だけを見る。前からの AI が `set_review_rules` で 3 規則を切ろうとしても無視する（`src/mcp/review-rules.ts` の `REMOVED_RULES`） （2026-12-28）
 - **題名の枠が無いレイアウトを本文ページに選ばない（#1194）** — `pickLayout` の「題名の枠があるものを優先」（#1050）を content と columns にも広げた。1 つも無いテンプレートでは今までどおり（2026-12-28）
 - **PPTX／XLSX の ZIP の出口を 1 つに（#1199）** — `src/engine/ooxml-zip.ts` の `ooxmlBytes` が、JSZip の作る空のフォルダの項目を書く直前に除く。別の出口が増えると `tests/office-zip-1199.test.ts` が止める （2026-12-28）
 - **年表の補足と帯の名前、AI 向けの図の案内（#1114）** — `diagram-timeline.ts` の `periodCards` が、`sublabel` を 1 枚目のカードにする。案内（`diagram-type-prompts.ts`）の例はすべて、診断とスキーマに通ることと、書いた文字が図に出ることをテストで確かめる（2026-12-28）。
