@@ -11,7 +11,7 @@
 import { contrastRatio } from "./layout-block-paint";
 import { CHANGE_DOWN, CHANGE_UP } from "./table-colors";
 import { mix } from "./table-ooxml";
-import type { ThemeConfig } from "./theme";
+import { type ThemeConfig, bareTextColor } from "./theme";
 
 /** The built-in series colours (a figure with no theme), also what fills up a theme's list. */
 export const BUILTIN_SERIES: readonly string[] = [
@@ -115,7 +115,21 @@ export function stepColors(series: readonly string[], page: string, far: string)
   return { total: [...series, ...BUILTIN_SERIES].find((c) => nearest(c, [up, down]) >= CRIT_DISTINCT) ?? BUILTIN_STEPS.total, up, down };
 }
 
-/** #1062: a bar, slice or point outside the highlight — its colour, mostly faded into the page. */
+/** The colours by series (or slice) with the highlighted ones first in line: the first colour of a theme is its
+ *  strongest, and a later one may be a gray, which would say the opposite of "look here". */
+export function highlightFirst(colors: readonly string[], highlighted: readonly boolean[]): readonly string[] {
+  if (highlighted.every((h) => h === highlighted[0])) return colors;
+  const order = [true, false].flatMap((want) => highlighted.flatMap((h, i) => (h === want ? [i] : [])));
+  return highlighted.map((_, i) => colors[order.indexOf(i) % colors.length]);
+}
+
+/** Contrast with the page that what is out of the highlight keeps. On a dark page a thin line needs more of it. */
+const dimOnPage = (page: string) => (contrastRatio("#FFFFFF", page) > contrastRatio("#000000", page) ? 2.2 : 1.45);
+
+/** #1062: a bar, slice or point outside the highlight — its colour, faded into the page as far as it stays visible. */
 export function dimColor(color: string, theme: ThemeConfig): string {
-  return `#${mix(color.replace(/^#/, ""), (theme.diagram_style.slide_bg ?? "#FFFFFF").replace(/^#/, ""), 0.65)}`;
+  const page = theme.diagram_style.slide_bg ?? "#FFFFFF";
+  const toward = (to: string, t: number) => `#${mix(color.replace(/^#/, ""), to.replace(/^#/, ""), t)}`;
+  const steps = [...[0.65, 0.55, 0.45, 0.35, 0.25, 0.15, 0].map((t) => toward(page, t)), ...[0.15, 0.3, 0.45].map((t) => toward(bareTextColor(theme), t))];
+  return steps.find((c) => contrastRatio(c, page) >= dimOnPage(page)) ?? steps[0];
 }

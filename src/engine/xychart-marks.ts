@@ -28,8 +28,13 @@ export const TARGET_THICK = 0.05;
 /** One bar per category beside the targets: a mark reaches past that bar on both sides, so that it
  *  stands out from any colour; else it spans all bars of the category. */
 export const targetAlone = (x: XyChart) => barStyle(x) === "clustered" && x.series.filter((s) => s.kind === "bar").length <= 1;
-/** Part of a category's width a target's mark takes. */
-export const targetShare = (x: XyChart) => (targetAlone(x) ? 0.74 : 0.8);
+/** Part of a category's width that a target's mark takes. In PowerPoint its length is a line width, which stays when the
+ *  reader makes the chart smaller; so it is short enough to keep off the bars beside it at half the size. */
+export const targetShare = (x: XyChart) => (targetAlone(x) ? 0.6 : 0.66);
+/** Part of a category's width its bars take, gaps between them included: less beside a mark that reaches past the bar. */
+export const barsShare = (x: XyChart) => (targetAlone(x) && x.series.some((s) => s.kind === "target") ? 0.5 : 0.66);
+/** What of that a bar itself fills. */
+export const BAR_FILL = 0.84;
 const ROW = 0.2; // a line of a note or a name at a line end
 const PAD = 0.08;
 const NOTE_MAX_W = 1.9;
@@ -121,7 +126,8 @@ function placeNotes(x: XyChart, p: Plot, solid: readonly Box[], texts: readonly 
         if (from.y > by && from.y < by + h) from.y = by + h / 2;
         const over = taken.filter((t) => cross(box, t, 0.05)).length;
         const path = along(from, to).slice(0, -3);
-        const cut = [...texts, ...out.map((o) => o.box)].filter((t) => path.some((q) => cross(q, t))).length + (p.bars.some((b) => path.some((q) => cross(q, b))) ? 1 : 0);
+        // the last stretch too: the number beside the very point the arrow goes to
+        const cut = [...texts, ...out.map((o) => o.box)].filter((t) => along(from, to).some((q) => cross(q, t, 0.02))).length * 2 + (p.bars.some((b) => path.some((q) => cross(q, b))) ? 1 : 0);
         const through = arrow.some((t) => path.some((q) => cross(q, t))) ? 1 : 0;
         const cost = over * 100 + (cut + through) * 4 + reach + (by > to.y ? 0.4 : 0);
         if (!best || cost < best.cost) best = { cost, box, from };

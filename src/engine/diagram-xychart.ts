@@ -16,13 +16,13 @@ import { SLIDE_W, SLIDE_H } from "./layout-engine";
 import { textRoom } from "./figure-text";
 import { LEGEND_KEY_W, LEGEND_NAME_MAX, LEGEND_PITCH, NAME_LINE_H, NAME_LINE_MAX, NAME_PT, legendColumns, nameLines, nameSlot } from "./chart-names";
 import { pieLabelInk } from "./diagram-pie";
-import { BUILTIN_STEPS, dimColor, type StepColors } from "./series-colors";
+import { BUILTIN_STEPS, dimColor, highlightFirst, type StepColors } from "./series-colors";
 import {
-  areaBands, barSpans, barStyle, drawnSeries, edgeToEdge, hasExtras, isDim, isHorizontal, isRight, labelDecimals, labelText, niceCeil,
-  rightRange, stackTotals, withinCategories, xychartRange,
+  areaBands, barSpans, barStyle, drawnSeries, edgeToEdge, hasExtras, isDim, isHorizontal, isRight, isZeroBar, labelDecimals, labelText, niceCeil,
+  rangeOnPlot, rightRange, stackTotals, withinCategories, type ValueRange,
 } from "./xychart-data";
 import { legendSeries } from "./xychart-extras";
-import { TARGET_THICK, marksHeadroom, marksRight, placeMarks, type XyMarks } from "./xychart-marks";
+import { BAR_FILL, TARGET_THICK, barsShare, marksHeadroom, marksRight, placeMarks, type XyMarks } from "./xychart-marks";
 import { LINE_EDGE_PT, LINE_PT, beside, clearValues, overBars, plateOf, type PlacedValue } from "./xychart-labels";
 import { paintAxes } from "./xychart-axes-paint";
 import { endColor, pageColor, paintEnds, paintOverlay, paintTargets } from "./xychart-marks-paint";
@@ -54,6 +54,8 @@ export interface XychartLayout {
   /** #1062: sideways bars — the ticks then run along x, the category names down the left, and the 0 line is at xBase. */
   horizontal?: { xBase: number; labelW: number };
   yticks: { y: number; x?: number; label: string }[];
+  /** The value axis: xychartRange, with fewer ticks on a low plot. */
+  range: ValueRange;
   /** Written values say what gridlines help to read, and would lie on them. */
   grid: boolean;
   bars: ({ x: number; y: number; w: number; h: number } & Paint)[];
@@ -87,6 +89,8 @@ const RIGHT = 0.25;
 const LEGEND_ROW = 0.3;
 /** Smallest plot height a region chart is laid out with: up to 6 tick labels stay apart. */
 const MIN_PLOT_H = 1.0;
+/** The same for a plain chart, which can do with 3 or 4 tick labels: shrinking the figure would shrink its text. */
+const LOW_PLOT_H = 0.7;
 const AXIS_NAME_H = 0.22;
 /** Value labels: text size, the row one takes, and the smallest size it shrinks to in a small bar. */
 const VALUE_PT = 10;
@@ -124,7 +128,7 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
   const columns = (w: number) => legendColumns(entries, w - left - right);
   const bottom = (w: number, rows: 1 | 2) => (entries.length ? 0.32 + Math.ceil(entries.length / columns(w).perRow) * LEGEND_ROW : 0.35) + names.below + (rows - 1) * NAME_LINE_H;
   const titleH = (spec.title ? 0.4 : 0.08) + names.above + headroom(x) + marksHeadroom(x, sideways);
-  const plotH = sideways ? Math.max(MIN_PLOT_H, NAME_ROW * cats.length) : MIN_PLOT_H;
+  const plotH = sideways ? Math.max(MIN_PLOT_H, NAME_ROW * cats.length) : x && !hasExtras(x) && ["clustered", "waterfall"].includes(barStyle(x)) ? LOW_PLOT_H : MIN_PLOT_H;
   const full = computeXychartLayout(spec, contentTop).bbox;
   const sized = (rows: 1 | 2) => {
     const minW = left + right + Math.max(LEGEND_PITCH, sideways ? 2 : nameSlot(cats, rows) * Math.max(1, cats.length));
@@ -143,7 +147,7 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
 
 /** @param fit the region the chart will be fitted into (inches). Given → laid out for that size, so the text is
  *    readable there (#918, figure-text). Omitted → the full-slide layout, unchanged. */
-export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?: { w: number; h: number }, colors: readonly string[] = SERIES_COLORS, steps: StepColors = BUILTIN_STEPS): XychartLayout {
+export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?: { w: number; h: number }, palette: readonly string[] = SERIES_COLORS, steps: StepColors = BUILTIN_STEPS): XychartLayout {
   const x = spec.xychart && withinCategories(spec.xychart);
   const cats = x?.categories ?? [];
   const series = x ? drawnSeries(x) : [];
@@ -151,8 +155,7 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
   const sideways = !!x && isHorizontal(x);
   const style = x ? barStyle(x) : "clustered";
 
-  const range = xychartRange(x);
-  const { ymin, ymax } = range;
+  const colors = x ? highlightFirst(palette, x.series.map((_, si) => !isDim(x, si))) : palette;
 
   // vertical block, centred so the chart clears the slide title/subtitle
   const over = marksHeadroom(x, sideways);
@@ -169,6 +172,8 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
   const x1 = frame?.x1 ?? SLIDE_W - 0.2 - Math.max(RIGHT, extra.ticks + extra.names);
   const yTop = frame?.yTop ?? top + titleH;
   const yBot = frame?.yBot ?? top + blockH - 0.42 - legendH - nameBelow; // leave room for x labels + legend
+  const range = rangeOnPlot(x, yBot - yTop);
+  const { ymin, ymax } = range;
   const clamp = (v: number) => Math.max(ymin, Math.min(ymax, v));
   const share = (v: number) => (v - ymin) / (ymax - ymin);
   const other = x && rightRange(x);
@@ -217,10 +222,10 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
   const rangeInside = !!x && style === "range" && sideways && barSpans(x).every((b) => xToPix(clamp(b.to)) - xToPix(clamp(b.from)) > estTextWidth(`${write(b.from)}〜${write(b.to)}`, VALUE_PT) / 72 + 0.1);
   for (const b of x ? barSpans(x) : []) {
     if (style !== "clustered" && b.from === b.to) continue;
-    const groupW = slotW * 0.66;
+    const groupW = slotW * barsShare(x!);
     const barW = groupW / b.slots;
-    const start = slotAt(b.ci) - groupW / 2 + b.slot * barW + barW * 0.08;
-    const w = barW * 0.84;
+    const start = slotAt(b.ci) - groupW / 2 + (b.slot + (1 - BAR_FILL) / 2) * barW;
+    const w = barW * BAR_FILL;
     const paint: Paint = { color: b.role ? steps[b.role] : colors[b.si % colors.length], ...(b.dim ? { dim: true } : {}) };
     let rect: { x: number; y: number; w: number; h: number };
     if (sideways) {
@@ -235,7 +240,11 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
       rect = { x: start, y: down ? from : from - h, w, h };
     }
     if (b.from !== b.to) bars.push({ ...rect, ...paint });
-    if (!x?.labels) continue;
+    if (!x?.labels) {
+      // no bar says "missing" as well as "none", so a 0 is written even where the other values are not
+      if (isZeroBar(x, b.value)) atEnd("0", start + w / 2, barW, sideways ? rect.x : yBase, true);
+      continue;
+    }
     if (style === "clustered" || style === "waterfall") {
       const below = Math.max(b.from, b.to) <= 0 && Math.min(b.from, b.to) < 0;
       const end = sideways ? (below ? rect.x : rect.x + rect.w) : below ? rect.y + rect.h : rect.y;
@@ -303,7 +312,7 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
 
   return {
     ...(right ? { right } : {}), ...(marks ? { marks } : {}), headY: yTop - over - (right && frame ? headroom(x) : 0),
-    x0, x1, yTop, yBot, yBase, nameDrop, yticks, grid: !x?.labels && !right?.apart, bars, areas, polylines, xlabels, values, legend, title: spec.title, titleY: frame?.titleY ?? yTop - headroom(x) - over - 0.42, ylabel: x?.ylabel ?? "", xlabel: x?.xlabel ?? "",
+    x0, x1, yTop, yBot, yBase, nameDrop, yticks, range, grid: !x?.labels && !right?.apart, bars, areas, polylines, xlabels, values, legend, title: spec.title, titleY: frame?.titleY ?? yTop - headroom(x) - over - 0.42, ylabel: x?.ylabel ?? "", xlabel: x?.xlabel ?? "",
     ...(sideways ? { horizontal: { xBase: xToPix(Math.max(ymin, base)), labelW: nameWidth(cats) } } : {}),
     bbox: frame?.bbox ?? { minX: 0.1, minY: top - 0.05, maxX: SLIDE_W - 0.2, maxY: (legend.length ? legendY + 0.3 : yBot + 0.35 + nameBelow) },
   };
