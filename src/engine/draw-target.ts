@@ -75,6 +75,8 @@ export interface EdgeLineOpts {
   dash?: boolean;
   /** Open (line) arrowhead instead of a filled triangle — async sequence messages. */
   openArrow?: boolean;
+  /** A larger arrowhead where the target can say so: the arrow is the message, not a connection. */
+  bigArrow?: boolean;
 }
 
 export interface DrawTarget {

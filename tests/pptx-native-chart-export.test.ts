@@ -47,6 +47,7 @@ const text = (zip: JSZip, f: string) => zip.file(f)!.async("string");
 // that word in the deck, the slide hashes to the previous value.
 // #1088 re-pinned slide1-4: the page number box is written; nothing else moved.
 // #1120 re-pinned slide1-4: name / descr of the figures and lang / altLang of Japanese runs; nothing else moved.
+// Re-pinned slide2 (review in PowerPoint 2021): a wider line in the page's colour under the line that runs over bars; nothing else moved.
 const DEFAULT_GOLDEN: Record<string, string> = {
   "[Content_Types].xml": "dfacf6b5137abeab2d9fbb6a8de0f0a1f41f175e38850fa368c76c28d6af571a",
   "ppt/slides/_rels/slide1.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
@@ -54,7 +55,7 @@ const DEFAULT_GOLDEN: Record<string, string> = {
   "ppt/slides/_rels/slide3.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide4.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/slide1.xml": "bc9937d0b63b1f2aa2649f0c3f880bf4dd1cb7b58c73cbeca9fcd7603a3f7257",
-  "ppt/slides/slide2.xml": "962fb9808928157e9ce8390079f45ecc74f365ee4378ddd05506f781bdcd5d09",
+  "ppt/slides/slide2.xml": "dae31d25e841e2d5feca756963858f19d08b642b0f111e096f66a3f43b8e5710",
   "ppt/slides/slide3.xml": "79f0fc1d7b927e926dfd1dd26270ede0275ee85c2b70d3580d1682df4cfd400b",
   "ppt/slides/slide4.xml": "9915142922acaacd527e72df66e907244888d41ffc6ced712c4e8b64e93e473b",
 };
@@ -72,9 +73,11 @@ const DEFAULT_GOLDEN: Record<string, string> = {
 // chart1 (pie): the label a new slice takes is no longer 18pt black Arial.
 // Re-pinned chart1-3 with pptx-native-office.ts (what Office ignores, office-rules.test.ts): Japanese typefaces beside the
 // Latin ones, no rounded frame, the group's dLbls reduced to its show flags, and the pie labels' number format / separator.
+// Re-pinned chart1 and chart2 (review in PowerPoint 2021): the pie's values add up to 100, so only the % is written; the line
+// over bars has a glow and marker edges in the page's colour, and lost PptxGenJS's unused black Arial label settings.
 const NATIVE_CHART_GOLDEN: Record<string, string> = {
-  "ppt/charts/chart1.xml": "e9fa2fbc85b22534a1f615cca2f03f770287eb2f49b69b0709d7f3b3ca412059",
-  "ppt/charts/chart2.xml": "6dd983cf888aa04bd705e42b95a04eb472d2540b597c64da4441ce29609459fd",
+  "ppt/charts/chart1.xml": "228932904f0b7aa1bee4d5816a7779dd031fdcfaa65810c93d8198ede186d0d2",
+  "ppt/charts/chart2.xml": "2f20ae7433e08f89a8a07818c7d4ac9d9285e981ec923bc09bf0b8a91fdf2ff3",
   "ppt/charts/chart3.xml": "a82ea3d11f26478bfd59f8f3baf5b3311336f24fa6a4e5aafe4229a7058a6ef4",
 };
 

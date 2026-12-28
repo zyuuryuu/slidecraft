@@ -61,6 +61,10 @@ export function chartViolations(xml: string): string[] {
       }
     }
   }
+  // 実物の PowerPoint 2021 で確認: 条件つきの空の書式に負の数が当たると、符号の「-」だけが残る
+  for (const ax of all(xml, /<c:valAx>[\s\S]*?<\/c:valAx>/g)) {
+    if (Number(attr(/<c:min\b[^>]*>/.exec(ax)?.[0] ?? "", "val") ?? 0) < 0 && /<c:numFmt formatCode="\[(?:&lt;|&gt;|<|>)/.test(ax)) bad.push("負の数まである軸の目盛りを、条件つきの書式で隠している（「-」が残る）");
+  }
   if (all(xml, /<a:latin [^>]*>(?!\s*<a:ea )/g).length) bad.push("グラフの文字に日本語の書体が無い");
   if (!/<c:roundedCorners val="0"\/>/.test(xml)) bad.push("roundedCorners=0 が無い（省略・1 は角丸の枠）");
   const beforePlot = xml.slice(0, xml.indexOf("<c:plotArea>"));
