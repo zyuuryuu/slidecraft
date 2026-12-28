@@ -18,6 +18,7 @@ const ime = async (kana, kanji) => {
   await s.send("Input.dispatchKeyEvent", { type: "rawKeyDown", windowsVirtualKeyCode: 229, key: "Process", code: "Enter" });
   await s.send("Input.insertText", { text: kanji }); await sleep(150); await s.detach();
 };
+import { exportsLandIn } from "./docs.mjs";
 const TPL = path.join("public/templates/slide", fs.readdirSync("public/templates/slide").find((f) => f.endsWith(".pptx")));
 const scen = {
   async upgrade() {
@@ -104,6 +105,7 @@ const scen = {
     await until(() => app.page.getByRole("dialog", { name: "AI クライアントの接続" }).count(), 8000); await sleep(400); screen("approval"); check("the app asks", await app.page.getByRole("dialog", { name: "AI クライアントの接続" }).count(), (await text()).slice(-300));
     await btn("許可", { exact: true }).click().catch((e) => console.log(String(e).slice(0, 200))); await sleep(1500);
     const r = await call(4, "new_project", { templateBase64: fs.readFileSync(TPL).toString("base64"), markdown: MD.replace("移行計画レビュー", "AI が作った資料") }); console.log("after approval:", JSON.stringify(r).slice(0, 500)); await sleep(1500); check("the AI's deck shows as a tab", (await text()).includes("AI が作った資料") || (await text()).includes("trial-ai"), (await text()).slice(0, 300)); screen("mcp-tab"); errs("mcp");
+    const made = JSON.parse(r?.result?.content?.[0]?.text ?? "{}"); let n = 100; await exportsLandIn(ps(`[Environment]::GetFolderPath('MyDocuments')`), (name, args) => call(++n, name, { ...args, docId: made.docId ?? made.document?.docId }), check); screen("mcp-exported"); console.log("app after exports:", (await text()).slice(0, 200));
     const doc = ps(`$env:Path='${env.Path.replace(/'/g, "''")}'; cmd /c "slidecraft-mcp --doctor" | Out-String`); console.log("doctor:", doc.slice(-600));
     c.kill(); spawnSync("taskkill", ["/F", "/T", "/PID", String(c.pid)]); await kill();
   },
