@@ -47,7 +47,7 @@ const MANY_NODES = 16;
 const FEW_LAYOUTS = LAYOUTS.filter((l) => l.node_width < 4 && (l.node_height === 0.7 || l.node_height === 1) && (l.v_gap === 0.55 || l.v_gap === 1.2));
 
 /** Did the author leave the arrangement to the app? */
-function isFree(spec: DiagramSpec): boolean {
+export function isFree(spec: DiagramSpec): boolean {
   const auto = LayoutConfigSchema.parse({});
   return (Object.keys(auto) as (keyof typeof auto)[]).every((k) => spec.layout[k] === auto[k])
     && !spec.nodes.some((n) => n.override)

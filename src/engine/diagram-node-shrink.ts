@@ -87,6 +87,14 @@ export function invalidDiagrams(slides: readonly SlideIR[]): { slideIndex: numbe
  * resolved body placeholder's style); omit for a solo figure, which fills the slide as laid out.
  */
 export function diagramNodeShrink(written: DiagramSpec, region?: FigureBox): DiagramNodeShrink | undefined {
+  const s = smallestNode(written, region);
+  return s && s.minLabelPt < LEGIBLE_LABEL_PT ? s : undefined;
+}
+
+/** The size (pt) of the smallest name in a box-and-line figure drawn in `region`; undefined when it has none. */
+export const drawnNamePt = (spec: DiagramSpec, region?: FigureBox): number | undefined => smallestNode(spec, region)?.minLabelPt;
+
+function smallestNode(written: DiagramSpec, region?: FigureBox): DiagramNodeShrink | undefined {
   if (!NODE_EDGE_TYPES.has(written.type)) return undefined;
   const spec = arrangedSpec(written, region);
   // Export paints an embedded figure with omitTitle → the painter's default contentTop, which is
@@ -122,7 +130,7 @@ export function diagramNodeShrink(written: DiagramSpec, region?: FigureBox): Dia
     minNodeW = Math.min(minNodeW, pos.w * regionScale);
     minNodeH = Math.min(minNodeH, pos.h * regionScale);
   }
-  if (!Number.isFinite(minLabelPt) || minLabelPt >= LEGIBLE_LABEL_PT) return undefined;
+  if (!Number.isFinite(minLabelPt)) return undefined;
   return { type: spec.type, direction: spec.direction, nodeCount: spec.nodes.length, minNodeW, minNodeH, minLabelPt };
 }
 

@@ -7,7 +7,7 @@
 
 import { type Node, type RelationType, type Cardinality } from "./schema";
 import { paintIcon } from "./diagram-icons";
-import { classNameH, isStateMarker, nodeFonts, nodeLabelBox, nodeTextFit } from "./diagram-node-text";
+import { classNameH, isFigure, isStateMarker, nodeFonts, nodeLabelBox, nodeTextFit } from "./diagram-node-text";
 import type { ThemeConfig } from "./theme";
 import { SLIDE_W, type NodePosition, type ConnectionPoint } from "./layout-engine";
 import {
@@ -92,7 +92,7 @@ export function paintShape(
   layoutScale: number,
   textScale = 1,
 ): void {
-  const base = nodeFonts(style, layoutScale);
+  const base = nodeFonts(node, style, layoutScale);
   const sizes = { name: base.name * textScale, sub: base.sub * textScale, member: base.member * textScale };
   if (node.shape === "class" || node.shape === "entity") {
     paintClassNode(t, node, pos, style, theme, sizes);
@@ -121,7 +121,7 @@ export function paintShape(
   if (node.sublabel) {
     t.text(
       [
-        { text: node.sublabel, fontSize: sizes.sub, fontFace: fonts.body, color: fontColor, bold: false },
+        { text: node.sublabel, fontSize: sizes.sub, fontFace: fonts.body, color: fontColor, bold: isFigure(node.sublabel) },
         { text: node.label, fontSize: sizes.name, fontFace: fonts.heading, color: fontColor, bold: style.font_bold },
       ],
       labelBox,
