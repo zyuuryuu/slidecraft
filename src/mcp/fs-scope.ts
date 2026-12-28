@@ -13,7 +13,7 @@
  * (Windows). Stage 1 (output, #299/PR #304-305) added the write half; stage 3 (input, #299) below
  * adds the symmetric read half for open_project/new_project.
  */
-import { closeSync, constants as fsConstants, existsSync, lstatSync, openSync, readdirSync, readFileSync, realpathSync, statSync, writeSync } from "node:fs";
+import { closeSync, constants as fsConstants, existsSync, lstatSync, openSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { basename, isAbsolute, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { GuardError } from "./guard-errors";
@@ -65,11 +65,7 @@ export interface ScopedWrite {
 /** Write `bytes` under `root` (already realpath-resolved by resolveScopeRoot) as `filenameRaw`.
  *  Never-silent: every rejection throws a GuardError with code "scope-violation". */
 export function writeScopedFile(root: string, filenameRaw: string, ext: string, bytes: Uint8Array): ScopedWrite {
-  const filename = filenameRaw.normalize("NFC");
-  if (!isBareFilename(filename)) {
-    throw new GuardError(`scope 外のファイル名です（サブディレクトリ・絶対パス・"../" は不可）: ${JSON.stringify(filenameRaw)}`, "scope-violation");
-  }
-  assertScopedExt(filename, ext);
+  const filename = checkedOutputName(filenameRaw, ext);
   const absPath = join(root, filename);
   if (existsSync(absPath) && lstatSync(absPath).isSymbolicLink()) {
     throw new GuardError(`symlink 越えは拒否されます: ${filename}`, "scope-violation");
@@ -83,12 +79,45 @@ export function writeScopedFile(root: string, filenameRaw: string, ext: string, 
     }
     throw e;
   }
+  writeAndClose(fd, bytes);
+  return { filename, absPath, uri: pathToFileURL(absPath).href };
+}
+
+function checkedOutputName(filenameRaw: string, ext: string): string {
+  const filename = filenameRaw.normalize("NFC");
+  if (!isBareFilename(filename)) {
+    throw new GuardError(`scope 外のファイル名です（サブディレクトリ・絶対パス・"../" は不可）: ${JSON.stringify(filenameRaw)}`, "scope-violation");
+  }
+  assertScopedExt(filename, ext);
+  return filename;
+}
+
+function writeAndClose(fd: number, bytes: Uint8Array): void {
   try {
-    writeSync(fd, bytes);
+    writeFileSync(fd, bytes); // loops until every byte is written
   } finally {
     closeSync(fd);
   }
-  return { filename, absPath, uri: pathToFileURL(absPath).href };
+}
+
+/** Like writeScopedFile, but NEVER over an existing file: "名前.pptx", then "名前 (2).pptx" … (ADR-0051, the user's own
+ *  documents folder). "wx" creates or fails atomically, and an existing symlink counts as existing. Returns the path. */
+export function writeNewScopedFile(root: string, filenameRaw: string, ext: string, bytes: Uint8Array): string {
+  const filename = checkedOutputName(filenameRaw, ext);
+  const stem = filename.slice(0, -(ext.length + 1));
+  for (let n = 1; n < 1000; n++) {
+    const absPath = join(root, n === 1 ? filename : `${stem} (${n}).${ext}`);
+    let fd: number;
+    try {
+      fd = openSync(absPath, "wx");
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === "EEXIST") continue;
+      throw e;
+    }
+    writeAndClose(fd, bytes);
+    return absPath;
+  }
+  throw new GuardError(`同じ名前のファイルが多すぎます。filename で別の名前を付けてください: ${filename}`, "invalid-argument");
 }
 
 /** Read a file back from under `root` (already realpath-resolved by resolveScopeRoot) by bare
@@ -177,6 +206,9 @@ export function readScopedTemplate(root: string, filenameRaw: string): Uint8Arra
   }
   return readNoFollow(join(root, SCOPED_TEMPLATES_SUBDIR, filename), filename);
 }
+
+/** A title as a file name: no separators or characters an OS refuses. */
+export const fileStem = (title: string | undefined): string => sanitizeStem(title ?? "slidecraft");
 
 function sanitizeStem(input: string): string {
   const cleaned = input

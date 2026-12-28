@@ -42,7 +42,7 @@ Within a single slide, the role of each line is determined by its heading level 
 | Notation | Role |
 |---|---|
 | `# 見出し` | The slide's **title** |
-| `## 見出し` or `> 引用` | **Subtitle** |
+| `## 見出し` or `> 引用` | **Subtitle** (two or more `##` on one page are headings in the body) |
 | `- ` / `* ` bullets, paragraphs | **Body** |
 | `1. ` / `1) ` numbered lists | **Body** (auto-numbered; saved back as a `1.` `2.` … sequence) |
 | `### 見出し` | A **subheading** inside a group (column/card/step) |
@@ -124,7 +124,7 @@ Points to remember:
 
   | Row | Where it goes when there is no box |
   | --- | --- |
-  | `Source:` | A small (9pt) one-line note "出典：…" drawn right under the content (body, table, figure or cards). No second "出典：" is added when the value already starts with 出典 |
+  | `Source:` | A small (11pt) one-line note "出典：…" drawn right under the content (body, table, figure or cards). No second "出典：" is added when the value already starts with 出典 |
   | `Takeaway:` | Added as a bold first line of the body. On a slide with only a table, figure or image, drawn as a bold line above it, and the visual's box gives up that height (#973) |
   | Subtitle (`>` or `##` under the title) | Drawn as a line above the body, table or figure, and the boxes below give up that height. With cards or steps it goes in the gap between the title and the cards. On a slide with only a title and a subtitle it goes into a free box, or below the title (#1110) |
   | `Category:` (cover) | Added as one more line at the end of the subtitle (in the subtitle's place when there is no subtitle) |

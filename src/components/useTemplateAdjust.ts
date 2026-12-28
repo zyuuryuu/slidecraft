@@ -23,6 +23,7 @@ import { loadTemplate } from "../engine/template-loader";
 import type { MasterEntry } from "./useMasterRegistry";
 import type { DocState, TemplateState } from "./useDocumentStore";
 import type { DeckIR } from "../engine/slide-schema";
+import { ooxmlBytes } from "../engine/ooxml-zip";
 
 type Snapshot = TemplateState & { deck: DeckIR | null };
 
@@ -73,7 +74,7 @@ export function useTemplateAdjust({ docs, activeId, registerMaster, linkMaster, 
     const doc = docs.find((d) => d.id === activeId);
     if (!doc?.templateData) return;
     const { templateData, templateName, masterId, history } = doc;
-    const bytes = await templateData.zip.generateAsync({ type: "uint8array" });
+    const bytes = await ooxmlBytes(templateData.zip, "STORE");
     const [slots, colors] = await Promise.all([readThemeFontSlots(bytes), readColorChoices(bytes)]);
     snapshot.current = { templateData, templateName, masterId, deck: history.present };
     closing.current = false;

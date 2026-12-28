@@ -28,14 +28,14 @@ import type { LayoutInfo, PlaceholderInfo } from "./template-loader";
 import { placeholderRole, slideIdxRole } from "./template-catalog";
 import { fieldSlotOf } from "./field-rows";
 import { visualOccupancy, SLIDE_IN } from "./visual-placement";
-import { CAPTION_H, CAPTION_COLOR } from "./image-caption";
+import { CAPTION_H, CAPTION_COLOR, CAPTION_FONT_PT } from "./image-caption";
 import { slideFigures } from "./slide-figures";
 import { BODY_FONT_XML, escXml } from "./md-to-ooxml";
 
 /** Note box height (inches) — one line; fits the 0.25in gap between a report body and its footer band. */
 export const NOTE_H = 0.25;
-/** Note font size (pt) — a footnote size (公文書's own 出典 slot is 8.5pt). */
-export const NOTE_FONT_PT = 9;
+/** Note font size (pt) — as an image's caption: 9pt could not be read on a screen. */
+export const NOTE_FONT_PT = CAPTION_FONT_PT;
 /** The label the source note starts with (skipped when the value already says it). */
 export const SOURCE_LABEL = "出典：";
 

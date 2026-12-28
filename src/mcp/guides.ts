@@ -41,7 +41,7 @@ export function getAuthoringGuide(s: Session) {
       success:
         "成否判定は 1 行：成功＝結果に {ok:false} も isError:true も無いこと。read 系と export_pptx は payload をそのまま返し ok キーを持たない（無い＝成功）。{ok:false, error, code} はモデル化済みの拒否（正常な戻り・クラッシュではない）— error を読んで直して再実行する。isError:true は未モデル化クラッシュ専用",
       mutationEnvelope:
-        "内容 mutation は {ok, changed, beforeMd?, afterMd?, diagnostics, budget?, hints} を返す。changed:false は本当の no-op（undo 対象なし）。hints が次に呼ぶツール（溢れ→split_overflowing_slides・key-value→convert_bullets_to_table）",
+        "編集は {ok, changed, diagnostics, otherIssues?, budget?, hints, afterMd?} を返す。diagnostics は触ったスライドの課題と、この編集で増えた課題だけ（deck 全体を変えたときは全部）。ほかに残る課題は otherIssues の件数で、中身は get_deck_issues。afterMd は渡した Markdown と違う形で入ったときだけ（図の自動保持など。無ければ渡したとおり・layout が選ばれたレイアウト）。changed:false は本当の no-op（undo 対象なし）。hints が次に呼ぶツール（溢れ→split_overflowing_slides・key-value→convert_bullets_to_table）",
       editing: "1 枚直すなら set_slide_markdown（図/mermaid を自動保持）。set_deck_markdown は deck 全体の置換で図を保持しないので単スライド編集には使わない",
       layouts:
         "レイアウト名は上の format の一覧（このテンプレに解決済み）から選ぶ。無指定は role ベースで自動解決（autoSelectLayout）。このテンプレに無い名前を pin しても自動解決に代替され、get_deck_issues が unknown-layout-pin で告知する（役割/レイアウト名は著者が増やせない）",
@@ -52,7 +52,7 @@ export function getAuthoringGuide(s: Session) {
     seeAlso: {
       patterns: "経営報告のページ（KPI・増減要因・予実・案の比較・ロードマップ・承認の依頼など）は、白紙から書く前に get_slide_pattern で型を選び、中身を入れ替える",
       figures: "図を入れるなら get_diagram_types で種類を選び、get_diagram_guide(type) で構文を得る",
-      templateSpec: "新しいテンプレを作るなら get_template_spec_guide（→ create_template）",
+      templateSpec: "新しいテンプレを作るなら get_template_spec_guide（→ create_template → 返った templateId を use_template へ）",
       reviewRules: "activeReviewRules の各 id の詳細は get_deck_issues の指摘メッセージで実例を確認できる",
       toolNotes: "ツール共通の約束（docId 解決・0-based・図/配置の op 文法・構造操作の保持規則）は bootstrap の toolNotes 節",
     },

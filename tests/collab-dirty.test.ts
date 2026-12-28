@@ -98,7 +98,7 @@ describe("#633 collab: GUI の読み取り目的の save_project は dirty を�
 
   it("不変条件: AI クライアント自身の save_project（明示的な保存）は dirty=false・savedAt 更新・close_document は force 不要", async () => {
     const docId = await aiEditedDoc();
-    const r = await ai!.callTool<{ dataBase64: string }>("save_project", { docId });
+    const r = await ai!.callTool<{ dataBase64: string }>("save_project", { docId, includeBase64: true });
     expect(typeof r.dataBase64).toBe("string");
     const meta = await metaOf(docId);
     expect(meta.dirty).toBe(false);

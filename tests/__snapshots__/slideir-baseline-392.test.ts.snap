@@ -3546,20 +3546,23 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
             ],
           },
           {
-            "idx": "16",
+            "idx": "1",
             "paragraphs": [
               {
+                "heading": true,
                 "segments": [
                   {
                     "text": "背景",
                   },
                 ],
               },
-            ],
-          },
-          {
-            "idx": "1",
-            "paragraphs": [
+              {
+                "segments": [
+                  {
+                    "text": "",
+                  },
+                ],
+              },
               {
                 "segments": [
                   {
@@ -3589,9 +3592,10 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
                 ],
               },
               {
+                "heading": true,
                 "segments": [
                   {
-                    "text": "## 課題",
+                    "text": "課題",
                   },
                 ],
               },
@@ -3617,9 +3621,10 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
                 ],
               },
               {
+                "heading": true,
                 "segments": [
                   {
-                    "text": "## 提案",
+                    "text": "提案",
                   },
                 ],
               },
@@ -3645,9 +3650,10 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
                 ],
               },
               {
+                "heading": true,
                 "segments": [
                   {
-                    "text": "## 期待効果",
+                    "text": "期待効果",
                   },
                 ],
               },
@@ -3701,9 +3707,10 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
                 ],
               },
               {
+                "heading": true,
                 "segments": [
                   {
-                    "text": "## 導入スケジュール",
+                    "text": "導入スケジュール",
                   },
                 ],
               },
@@ -3756,18 +3763,6 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
             ],
           },
           {
-            "idx": "16",
-            "paragraphs": [
-              {
-                "segments": [
-                  {
-                    "text": "試験条件と環境",
-                  },
-                ],
-              },
-            ],
-          },
-          {
             "idx": "1",
             "paragraphs": [
               {
@@ -3781,6 +3776,14 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
                 "segments": [
                   {
                     "text": "",
+                  },
+                ],
+              },
+              {
+                "heading": true,
+                "segments": [
+                  {
+                    "text": "試験条件と環境",
                   },
                 ],
               },
@@ -3834,9 +3837,10 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
                 ],
               },
               {
+                "heading": true,
                 "segments": [
                   {
-                    "text": "## 改善前の計測結果",
+                    "text": "改善前の計測結果",
                   },
                 ],
               },
@@ -3904,9 +3908,10 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
                 ],
               },
               {
+                "heading": true,
                 "segments": [
                   {
-                    "text": "## 改善施策",
+                    "text": "改善施策",
                   },
                 ],
               },
@@ -3932,9 +3937,10 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
                 ],
               },
               {
+                "heading": true,
                 "segments": [
                   {
-                    "text": "## 改善後の計測結果",
+                    "text": "改善後の計測結果",
                   },
                 ],
               },
@@ -4002,9 +4008,10 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
                 ],
               },
               {
+                "heading": true,
                 "segments": [
                   {
-                    "text": "## 結論と今後",
+                    "text": "結論と今後",
                   },
                 ],
               },
@@ -4057,18 +4064,6 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
             ],
           },
           {
-            "idx": "16",
-            "paragraphs": [
-              {
-                "segments": [
-                  {
-                    "text": "はじめに",
-                  },
-                ],
-              },
-            ],
-          },
-          {
             "idx": "1",
             "paragraphs": [
               {
@@ -4082,6 +4077,14 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
                 "segments": [
                   {
                     "text": "",
+                  },
+                ],
+              },
+              {
+                "heading": true,
+                "segments": [
+                  {
+                    "text": "はじめに",
                   },
                 ],
               },
@@ -4107,9 +4110,10 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
                 ],
               },
               {
+                "heading": true,
                 "segments": [
                   {
-                    "text": "## 環境を整える",
+                    "text": "環境を整える",
                   },
                 ],
               },
@@ -4192,9 +4196,10 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
                 ],
               },
               {
+                "heading": true,
                 "segments": [
                   {
-                    "text": "## 動作を確認する",
+                    "text": "動作を確認する",
                   },
                 ],
               },
@@ -4220,9 +4225,10 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
                 ],
               },
               {
+                "heading": true,
                 "segments": [
                   {
-                    "text": "## 最初の一歩",
+                    "text": "最初の一歩",
                   },
                 ],
               },
@@ -4275,18 +4281,6 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
             ],
           },
           {
-            "idx": "16",
-            "paragraphs": [
-              {
-                "segments": [
-                  {
-                    "text": "議題",
-                  },
-                ],
-              },
-            ],
-          },
-          {
             "idx": "1",
             "paragraphs": [
               {
@@ -4307,6 +4301,14 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
                 "segments": [
                   {
                     "text": "",
+                  },
+                ],
+              },
+              {
+                "heading": true,
+                "segments": [
+                  {
+                    "text": "議題",
                   },
                 ],
               },
@@ -4363,9 +4365,10 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
                 ],
               },
               {
+                "heading": true,
                 "segments": [
                   {
-                    "text": "## 決定事項",
+                    "text": "決定事項",
                   },
                 ],
               },
@@ -4422,9 +4425,10 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
                 ],
               },
               {
+                "heading": true,
                 "segments": [
                   {
-                    "text": "## 課題",
+                    "text": "課題",
                   },
                 ],
               },
@@ -4475,9 +4479,10 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
                 ],
               },
               {
+                "heading": true,
                 "segments": [
                   {
-                    "text": "## ToDo",
+                    "text": "ToDo",
                   },
                 ],
               },
@@ -4528,9 +4533,10 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
                 ],
               },
               {
+                "heading": true,
                 "segments": [
                   {
-                    "text": "## 次回",
+                    "text": "次回",
                   },
                 ],
               },
@@ -10702,21 +10708,22 @@ gantt:
 
 exports[`#392 段 0: md round-trip is a fixed point over the whole corpus > samples/manuscript-01-business-proposal.md 1`] = `
 "# 社内ナレッジ検索ツール「Hubble」導入提案
-> 背景
+
+### 背景
 
 近年、当社の事業拡大にともない、各部門が蓄積するドキュメントやノウハウの総量は急速に増加しています。営業資料、技術仕様書、過去の提案書、議事録といった情報資産は、いまや会社全体の競争力を支える基盤となっていますが、その保管場所は共有ストレージ、チャットツール、各種SaaS、そして個人のローカル環境へと際限なく分散しているのが実情です。結果として、必要な情報がどこにあるのかを把握している人が限られ、組織としての知識の再利用が十分に進んでいません。
 
 特に入社から日の浅いメンバーにとっては、誰に何を聞けばよいのかという初歩的なハードルが高く、本来であれば数分で解決するはずの疑問に半日を費やしてしまう場面も少なくありません。こうした状況は、個人の生産性を下げるだけでなく、ベテラン社員への問い合わせを集中させ、組織全体の時間を静かに浪費しています。
 
-## 課題
+### 課題
 
 現状の最大の課題は、情報が「探せない」ことにあります。各ツールに個別の検索機能は備わっているものの、横断的に一度で探せる仕組みが存在しないため、利用者は複数のツールを行き来しながら手作業で情報を突き合わせる必要があります。さらに、検索がファイル名やタイトルの完全一致に依存しているため、表現の揺れや言い回しの違いによって、実際には存在する情報にたどり着けないケースが頻発しています。問い合わせ対応に追われる担当者の負担も看過できず、属人化したナレッジが退職とともに失われるリスクも年々高まっています。
 
-## 提案
+### 提案
 
 そこで、社内に散在する情報資産を横断的に検索できるナレッジ検索ツール「Hubble」の導入を提案します。Hubbleは主要な社内ツールと連携し、自然言語による問いかけに対して関連性の高い情報を要約とともに提示します。キーワードの完全一致に頼らず文意を理解した検索を行うため、表現の揺れに強く、目的の情報へ短時間で到達できます。アクセス権限は既存の認証基盤と統合され、各メンバーが本来閲覧できる範囲のみを対象とするため、情報セキュリティを損なうことなく運用できます。
 
-## 期待効果
+### 期待効果
 
 検索時間削減: 1件あたり平均15分から2分へ
 問い合わせ件数: 月間でおよそ40パーセント減
@@ -10724,7 +10731,7 @@ exports[`#392 段 0: md round-trip is a fixed point over the whole corpus > samp
 対象ドキュメント数: 初期連携で約12万件
 想定ROI: 導入12カ月で投資回収
 
-## 導入スケジュール
+### 導入スケジュール
 
 導入は段階的に進める計画です。まず最初の1カ月で対象データソースの棚卸しと権限設計を行い、続く2カ月でパイロット部門を選定して試験運用を実施します。そこで得られたフィードバックをもとに検索精度と運用ルールを調整したうえで、4カ月目以降に全社展開へと移行します。展開後も利用状況を継続的にモニタリングし、四半期ごとに改善サイクルを回していく方針です。
 "
@@ -10732,10 +10739,10 @@ exports[`#392 段 0: md round-trip is a fixed point over the whole corpus > samp
 
 exports[`#392 段 0: md round-trip is a fixed point over the whole corpus > samples/manuscript-02-tech-report.md 1`] = `
 "# 決済API 負荷試験レポート — 2026年Q2
-> 試験条件と環境
 
 本レポートは、決済処理APIに対して実施した負荷試験の結果と、その分析、ならびにキャッシュ層およびコネクションプール設定の見直しによる改善効果をまとめたものである。試験は本番同等のステージング環境で行い、ピーク商戦期を想定したトラフィックを再現した。対象期間中、約3週間にわたって計測と段階的なチューニングを繰り返している。
 
+### 試験条件と環境
 
 試験対象はNode.js製の決済オーケストレーションサービスであり、背後にPostgreSQL 16とRedis 7を配置している。負荷生成にはk6を用い、仮想ユーザを段階的に増加させながら、5分間のランプアップと20分間の定常負荷を組み合わせたシナリオを実行した。各リクエストは認証、在庫引当、与信照会、確定の4ステップを含む現実的なフローを模している。
 
@@ -10743,7 +10750,7 @@ exports[`#392 段 0: md round-trip is a fixed point over the whole corpus > samp
 仮想ユーザ数: 12,000
 試験時間: 25分（ランプ5分＋定常20分）
 
-## 改善前の計測結果
+### 改善前の計測結果
 
 初回計測では、定常負荷の後半で明確な性能劣化が観測された。とくにp99レイテンシが急峻に悪化し、データベースのコネクション枯渇に起因すると見られるエラーが断続的に発生した。長時間にわたるトレースを確認したところ、与信照会ステップで外部APIへの同期待機が積み上がり、プール内の接続が解放されないまま保持され続けるパターンが支配的であった。これがスループットの頭打ちと末尾レイテンシ膨張の主因と判断している。
 
@@ -10753,11 +10760,11 @@ p99レイテンシ: 1,820ms
 エラー率: 3.7%
 推定インフラコスト: 月額 ¥1,480,000
 
-## 改善施策
+### 改善施策
 
 主な変更は三点である。第一に、与信照会を非同期化し、外部API呼び出しにタイムアウトとサーキットブレーカーを導入した。第二に、Redisを用いた在庫引当結果の短期キャッシュを追加し、重複照会を削減した。第三に、PostgreSQLのコネクションプール上限とアイドル回収間隔を再設定し、PgBouncerをトランザクションプーリングモードで前段に配置した。
 
-## 改善後の計測結果
+### 改善後の計測結果
 
 同一シナリオで再計測したところ、末尾レイテンシとエラー率が大幅に改善した。とくにp99の改善幅が大きく、定常負荷の後半でも安定して目標スループットを維持できるようになった。コスト面でもインスタンス台数を削減できたため、月額負担が軽くなっている。
 
@@ -10767,7 +10774,7 @@ p99レイテンシ: 410ms
 エラー率: 0.4%
 推定インフラコスト: 月額 ¥1,060,000
 
-## 結論と今後
+### 結論と今後
 
 今回のチューニングにより、スループットは約1.8倍、p99レイテンシは約4.4分の1に短縮され、想定ピークに対する余裕度が確保できた。残課題として、与信照会の外部依存が依然としてボトルネックの起点になりうる点が挙げられる。次フェーズでは照会結果の予測キャッシュとリージョン分散を検討し、さらなる末尾レイテンシの安定化を目指す。
 "
@@ -10775,14 +10782,14 @@ p99レイテンシ: 410ms
 
 exports[`#392 段 0: md round-trip is a fixed point over the whole corpus > samples/manuscript-03-howto-guide.md 1`] = `
 "# 新メンバーの開発環境セットアップガイド
-> はじめに
 
 このドキュメントは、新しくチームに参加したエンジニアが、最初の一日でローカル開発環境を立ち上げ、最初のプルリクエストを出せるようになるまでの道のりをまとめたものです。手順そのものよりも「なぜそうするのか」を理解してもらうことを大切にしているので、つまずいたときは遠慮なくチームの誰かに声をかけてください。私たちは質問を歓迎する文化を持っています。
 
+### はじめに
 
 私たちのプロダクトはデスクトップアプリケーションであり、ビルドにはいくつかの外部ツールチェーンが必要です。最初は依存関係が多く感じるかもしれませんが、一度そろえてしまえば日々の開発は驚くほど快適になります。焦らず、一歩ずつ進めていきましょう。所要時間はおよそ半日を見込んでおくと安心です。
 
-## 環境を整える
+### 環境を整える
 
 まずは土台となるツール群をインストールします。順番が前後すると後の手順でエラーが出ることがあるため、次の流れに沿って進めてください。
 
@@ -10793,11 +10800,11 @@ exports[`#392 段 0: md round-trip is a fixed point over the whole corpus > samp
 
 ここまで終えると、ローカルでアプリを起動する準備が整います。
 
-## 動作を確認する
+### 動作を確認する
 
 セットアップが正しく完了したかは、実際に動かして確かめるのが一番確実です。開発サーバーを起動し、ブラウザでプレビュー画面が表示されることを確認してください。あわせてテストスイートを一度走らせ、すべて緑になることを見届けます。もしテストが落ちる場合、それは多くの場合あなたのミスではなく、環境のどこかが噛み合っていないサインです。エラーメッセージをそのままチームに共有してくれれば、原因をすぐに切り分けられます。
 
-## 最初の一歩
+### 最初の一歩
 
 環境が動いたら、ウォームアップとして小さな修正に挑戦してみましょう。タイポの修正やコメントの追記など、ごく軽いもので構いません。ブランチを切り、変更をコミットし、プルリクエストを作成する。この一連の流れを体験することが、チームの開発リズムをつかむ何よりの近道です。最初のレビューを楽しみにしています。
 "
@@ -10805,11 +10812,11 @@ exports[`#392 段 0: md round-trip is a fixed point over the whole corpus > samp
 
 exports[`#392 段 0: md round-trip is a fixed point over the whole corpus > samples/manuscript-04-meeting-notes.md 1`] = `
 "# プロジェクトキックオフ 議事録
-> 議題
 
 2026-06-23（火）14:00-15:10　会議室B＋オンライン併用
 出席：田中（PM）、佐藤、鈴木、山本、外部ベンダーの伊藤さん（一部のみ）
 
+### 議題
 
 - 新CRM移行プロジェクトの全体スケジュール確認
 - 役割分担
@@ -10817,7 +10824,7 @@ exports[`#392 段 0: md round-trip is a fixed point over the whole corpus > samp
 
 今回はとりあえずキックオフということで、まず全体像を共有してから細かいタスクに落としていく流れで進めたいという田中さんの提案があり、特に反対もなかったのでその方針で進めることになった。
 
-## 決定事項
+### 決定事項
 
 本番リリースは10月末を目標とするが、データ移行の検証に想定以上に時間がかかる可能性があるため、9月中旬にいったん中間レビューを設けて、そこで間に合わなさそうなら段階リリースに切り替えるかどうかを改めて判断するという形で全員合意した。
 
@@ -10825,21 +10832,21 @@ exports[`#392 段 0: md round-trip is a fixed point over the whole corpus > samp
 - ドキュメントはすべて共有ドライブのprojectフォルダに集約
 - ツールはSlackとNotionを併用
 
-## 課題
+### 課題
 
 - 旧システムの仕様書が一部見当たらない
 - 移行対象データの件数がまだ未確定（情シスに要確認）
 - 伊藤さん「ベンダー側の検証環境は7月後半にならないと用意できない」とのこと、ここがスケジュールのボトルネックになりそう
 - 予算
 
-## ToDo
+### ToDo
 
 - 田中：スケジュール案をたたき台として今週金曜までに展開
 - 佐藤：旧システムのデータ項目一覧を棚卸し
 - 鈴木：情シスへ件数とアカウント権限を確認
 - 山本：Notionにプロジェクトページ作成
 
-## 次回
+### 次回
 
 来週水曜の定例で、各自のToDo進捗とスケジュール案へのフィードバックを持ち寄る。
 "

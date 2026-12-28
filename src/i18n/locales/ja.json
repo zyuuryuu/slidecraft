@@ -138,6 +138,7 @@
     "imagePasted": "画像を貼り付けました",
     "imageInserted": "画像を挿入しました",
     "imageLoadFailed": "画像の読み込みに失敗しました",
+    "dropUnknown": "開けるのは、プロジェクト（.scft）・テンプレート（.pptx / .potx）・画像です",
     "draftGateNewTab": "この資料は AI と共有中なので、原稿は新しいタブで開きます（この資料はそのまま）",
     "draftGateBusy": "テンプレート調整中は原稿を開けません（調整を適用するか取り消すと使えます）",
     "draftButtonTitle": "スライドの原稿（文章）を書く・取り込む・AI で作る（「スライドにする」で今の資料を置き換えます）",
@@ -366,6 +367,14 @@
     "nothingToUndo": "戻せる操作がありません",
     "slideEditSendFailed": "編集を、AI と共有中の資料に反映できませんでした",
     "cannotDeleteLastSlide": "最後の1枚は削除できません（スライドは最低1枚必要です）。"
+  },
+  "recovery": {
+    "title": "保存していなかった資料が残っています",
+    "body": "前回、SlideCraft が途中で終わりました。最後に控えた時点の内容に戻せます。",
+    "restore": "資料を戻す",
+    "discard": "破棄する",
+    "keepFailed": "保存していない資料の控えを作れません。こまめに保存してください: {{error}}",
+    "openFailed": "「{{name}}」を戻せませんでした: {{error}}"
   },
   "deckIo": {
     "openFailed": "ファイルを読み込めません: {{error}}",

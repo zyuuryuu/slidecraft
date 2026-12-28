@@ -30,6 +30,7 @@ import { parseDesignIntent, applyDesignIntentReport } from "../engine/design-int
 import { generatePptx } from "../engine/placeholder-filler";
 import type { ChartsMode } from "../engine/pptx-native-chart";
 import { GuardError } from "./guard-errors";
+import { LAYOUT_LEGEND, summarizeLayouts } from "./layout-summary";
 
 export interface Session {
   root: string | null; // an allow-listed dir for file ops, or null = --no-fs (base64 only)
@@ -166,7 +167,7 @@ export function getCatalog(s: Session) {
   const health = assessTemplateHealth(catalog);
   // Ship the body budget alongside the layout catalog so capabilities is actionable — the agent sees
   // "this template holds ~N bullets/chars" without a separate get_deck_issues call.
-  return { summary: deckCapabilities(catalog, health.status) + augmentCapabilityNote(catalog, template.layouts), health, budget: budgetOf(catalog), entries: catalog.map((e) => ({ ...e, placeholders: e.placeholders.map((p) => ({ ...p, style: undefined })) })) };
+  return { summary: deckCapabilities(catalog, health.status) + augmentCapabilityNote(catalog, template.layouts), health, budget: budgetOf(catalog), legend: LAYOUT_LEGEND, entries: summarizeLayouts(catalog) };
 }
 
 /** Lean accessor for the authoring guides / contract digest: the loaded layout catalog + body budget
@@ -399,13 +400,14 @@ export function validate(s: Session) {
 
 // ── persist / export (caller decides base64-over-stdio vs writing under --root) ──
 /** #633: markSaved=false is a READ (the collab GUI's pull) — the same bytes, but dirty/savedAt stay untouched. */
-export async function saveProjectBytes(s: Session, markSaved = true): Promise<Uint8Array> {
+export async function saveProjectBytes(s: Session, mark = true): Promise<Uint8Array> {
   const { deck, template } = requireLoaded(s);
   const savedAt = new Date().toISOString();
   const bytes = await bundleProject(deck, template, { templateName: s.meta.templateName, savedAt });
-  if (markSaved) { s.meta = { ...s.meta, savedAt }; s.dirty = false; }
+  if (mark) markSaved(s, savedAt);
   return bytes;
 }
+export function markSaved(s: Session, savedAt = new Date().toISOString()): void { s.meta = { ...s.meta, savedAt }; s.dirty = false; }
 
 /** The headless-export gate for Mermaid with no native renderer (export_pptx / export_pdf): reject, or drop and report. */
 export function withoutUnconvertibleMermaid(deck: DeckIR, mode: "reject" | "skip"): { deck: DeckIR; skipped: number[] } {

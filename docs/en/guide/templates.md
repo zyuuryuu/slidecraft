@@ -35,7 +35,7 @@ These come with the app. Pick one under Select in **📁 File → 🎨 Template�
 | Name in the app | Good for | Look | Layouts |
 |------|------|------|------|
 | **技術報告 スタンダード水色** (Tech Report, the default) | Technical and internal reports | White with one bright blue | 34 |
-| **配布資料 公文書高密度** (Handout) | Handouts and official documents meant to be read | White with one deep green; smaller text to fit more | 31 |
+| **配布資料 公文書高密度** (Handout) | Handouts and official documents meant to be read | White with one deep green; slightly smaller text (14pt) to fit more | 31 |
 | **ビジュアルデッキ マガジン** (Magazine) | Decks led by photos or big statements | Headings on an ink-black vertical band; a full coral cover | 35 |
 | **セールスピッチ Pitch** | Proposals and sales | A wine-red vertical band | 35 |
 | **エグゼクティブ Executive** | Executive briefings and decision requests | Charcoal with one gold accent; body text on rounded cards | 31 |

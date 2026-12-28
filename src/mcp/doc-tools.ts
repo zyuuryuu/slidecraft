@@ -14,6 +14,7 @@ export function registerDocTools(tool: McpServer["registerTool"], host: HostCont
     run(() => {
       const rows = a.docId !== undefined ? [listingOf(host.registry.get(a.docId))] : host.registry.list();
       const documents = rows.map((d) => {
+        if (host.sharedOnly) return d; // an AI got the contract with its docId; this read is for the state (ADR-0051)
         const c = safeContract(host.registry.get(d.docId).session); // so the list→operate flow carries the contract
         return c ? { ...d, contract: c } : d;
       });

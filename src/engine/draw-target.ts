@@ -66,6 +66,9 @@ export interface TextOpts {
   /** The runs are the lines of ONE paragraph: the PPTX target writes a line break (Shift+Enter) between them, and
    *  PowerPoint does not wrap them again. */
   softLines?: boolean;
+  /** (with lineHeight, one paragraph) A list line: its mark hangs left of the text, whose lines all start `indent`
+   *  inches in. A real bullet / number in the PPTX, so the text still lines up after an edit. */
+  bullet?: { mark: string; indent: number };
 }
 
 export interface EdgeLineOpts {
@@ -75,6 +78,8 @@ export interface EdgeLineOpts {
   dash?: boolean;
   /** Open (line) arrowhead instead of a filled triangle — async sequence messages. */
   openArrow?: boolean;
+  /** A larger arrowhead where the target can say so: the arrow is the message, not a connection. */
+  bigArrow?: boolean;
 }
 
 export interface DrawTarget {

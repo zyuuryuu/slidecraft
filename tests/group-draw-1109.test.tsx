@@ -170,3 +170,20 @@ describe("#1109 a bundled template keeps its own layouts, and draws what they ca
     for (const h of names) expect(html).toContain(`本文${h}`);
   });
 });
+
+describe("the numbers of a KPI page are the page", () => {
+  const contentOf = async (md: string) => {
+    const t = await loadTemplate(await officeStyle());
+    const slide = parseMd(deckMd(md)).slides[1];
+    return drawnSlide(slide, findSlideLayout(t, slide, autoSelectLayout(slide, 1, 3, buildCatalog(t)))).code!.content;
+  };
+  const kpis = (...values: string[]) => values.map((v, i) => `<!-- kpi -->\n### 指標${i}\n- **${v}**\n- 前年より改善`).join("\n\n");
+  it("three times the text when they fit on one line", async () => {
+    expect(await contentOf(kpis("6.2分", "0.03%", "14か月"))).toContain('<h2 style="font-size:xxx-large');
+  });
+  it("smaller when a long one would wrap", async () => {
+    const html = await contentOf(kpis("1,234,567,890円", "0.03%", "14か月", "92点"));
+    expect(html).not.toContain("xxx-large");
+    expect(html).toContain("1,234,567,890円");
+  });
+});
