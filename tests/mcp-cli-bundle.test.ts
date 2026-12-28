@@ -226,7 +226,9 @@ const MAX_CJK_SLIDE_HTML_CHARS = 1_048_576;
 // 13,701,489 B になり上限を越えた。続く #975（手順の矢印）の約 +1.2KB も含む意図した追加として 13,800,000 へ上げる。
 // #1062 グラフの種類（積み上げ・ウォーターフォール・ドーナツ・散布図など）: 2 本の PR の合計で約 +49KB（13,754,509 → 13,803,363 B） になり、
 // 上限を越えた。意図した機能追加として 13,900,000 へ上げる。
-const MAX_NODE_BUNDLE_BYTES = 13_900_000;
+// #268・#1113・#1115 流れ図の並べ方と線の通し方: 取り込む前の時点で余裕がほぼ無く、入れ子の図で 13,895,701 → 13,916,841 B になり
+// 上限を越えた。続く線・帯・箱の中の文字の PR（約 +15KB）も含む意図した追加として 14,000,000 へ上げる。
+const MAX_NODE_BUNDLE_BYTES = 14_000_000;
 // A string only elkjs contains (its Java-transpiled package names); 362 occurrences when elkjs is inlined.
 const ELK_MARKER = "org.eclipse.elk";
 // mermaid 12.4 added two more lazily imported layouts, "grid" and "layered", as internal chunks
