@@ -501,7 +501,8 @@ To show "where we are" in a process band, write that step's separator as `<!-- s
 ### Build
 ```
 
-- Only `step` accepts the `*` (not `card` / `kpi`).
+- The same `*` sets off the option you recommend or the card to look at first (`<!-- compare * -->` / `<!-- card * -->`). That one gets a frame. On a template with no layout for comparisons, the heading bands of the other options also turn pale.
+- `step`, `card` and `compare` accept the `*` (not `kpi` and others).
 
 ### Placing a figure in a region
 
