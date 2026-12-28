@@ -150,7 +150,8 @@ function card(def: LayoutDef): LayoutDef {
   const mapped = def.placeholders.map((p): LayoutPhDef => head(p) ?? (isContent(p) ? mapContent(p, l, 1.6 + titleOffset(def), 7.0, l, SLIDE_W - l) : p));
   // 本文域の幅の 6 割を超える枠（結論帯・出典・全幅の本文）は列をまたぐので、列のまとまりとは別の 1 枚にする。
   // 結論帯（Callout.*）は本文と同じ幅でも 1 枚に分ける（いちばん伝えたい 1 文を、本文に埋もれさせない）。
-  const placeholders = tightenColumns(def, mapped, (p) => isContent(p) && !wide(p));
+  const placeholders = tightenColumns(def, mapped, (p) => isContent(p) && !wide(p))
+    .map((p): LayoutPhDef => (p.name.startsWith("OptionLabel2") ? { ...p, color: "accent" } : p)); // 第2の強調色は灰色で、比べる片方だけが弱く見える
   const content = placeholders.filter(isContent);
   const callout = content.filter((p) => p.name.startsWith("Callout."));
   // 出典（Source.*）はカードに載せず、本文のカードのすぐ下に置く。

@@ -73,7 +73,7 @@ export default function App() {
     undoDeck, redoDeck, canUndo, canRedo, handleEditorChange, applyMasterBytes, applyMasterBytesWithRepair, applyMasterBytesAsRemake, applyMasterBytesAsAugmented, applyMasterBytesAsAdjusted, applyDefaultMaster, linkMaster, restoreTemplate, masterId = "",
     handleOpen, handleSave, handleGenerate, hasCharts, handleExportHtml, handleExportPdf, handleExportPng, handleSaveProject, handleSaveProjectAs, handleOpenProject, handleOpenAny, handleOpenProjectFile, hasContent,
     handleLlmImport, handleStartEditing, handleEnterImport, handleCancelInitialize,
-    handleStructureManuscript, handleSlideUpdate, handleDiagramChange, handleInsertImage, handleImageRectChange, handleApplySlide, previewSlideEdit, deckHint,
+    handleStructureManuscript, handleTidyFromEdit, canTidy, handleSlideUpdate, handleDiagramChange, handleInsertImage, handleImageRectChange, handleApplySlide, previewSlideEdit, deckHint,
     handleAddSlide, handleDeleteSlide, handleDuplicateSlide, handleMoveSlide,
     handleGenerateToc, handleRegenerateStaticToc,
     diagnostics, handleFixIssue, handleVisualizeSlide, currentSlideMd, currentSlideFields, currentSlideData,
@@ -434,6 +434,7 @@ export default function App() {
           onJump={(i) => selectSlide(i)}
           onFixDeterministic={(issue) => handleVisualizeSlide(issue.slideIndex)}
           onAiFix={handleAiFix}
+          onTidy={canTidy && !editLocked ? () => void handleTidyFromEdit() : undefined}
           onAugment={editLocked || adjustingHere || !templateData ? undefined : () => void handleAugmentMaster(planTemplateAugmentation(templateData))}
         />
         {/* #980: no slides yet → three ways to start instead of three empty panes. */}
@@ -521,6 +522,7 @@ export default function App() {
         onMdChange={handleEditorChange}
         onOpenFile={handleOpen}
         onStructure={handleStructureManuscript}
+        canTidy={canTidy}
         onGenerateAI={() => setShowLlmAssist(true)}
         masters={masters}
         activeMasterId={masterId}

@@ -1,6 +1,6 @@
 /**
  * sparse-slides-977.test.tsx — #977 の残り: 箇条書き 3 行や箱 3 つの図でも、枠の高さと幅を使う。
- * 文字の大きさはページごとに変えない。配布資料と社外テンプレは変えない。
+ * 文字の大きさは変えない（比較・数値・手順の面の中だけは別・panel-settle）。社外テンプレは、項目の間だけを広げる。
  */
 import React from "react";
 import { describe, it, expect } from "vitest";
@@ -141,12 +141,17 @@ it("グループの枠やラベルも枠の中に収まる。グラフは対象�
 });
 
 describe("対象外は変わらない", () => {
-  it("社外のテンプレート", async () => {
+  it("社外のテンプレートは、項目の間を 1 行と 1/4 まで広げ、枠・文字の大きさ・図の置き方は変えない", async () => {
     const zip = await JSZip.loadAsync(bytesOf(FILES.find((f) => f.includes("技術報告"))!));
     zip.file("docProps/core.xml", (await zip.file("docProps/core.xml")!.async("string")).replace("SlideCraft</dc:creator>", "ACME</dc:creator>"));
     const t = await loadTemplate(await zip.generateAsync({ type: "uint8array" }));
     const layout = t.layouts.find((l) => l.name === ONE)!;
-    expect(findSlideLayout(t, slideOf(list(3)), ONE)).toBe(layout);
+    const before = layout.placeholders.find((p) => p.name === "Body.Center")!;
+    const after = ph(t, list(3), ONE, "Body.Center");
+    expect({ ...after.style, levelSpacing: undefined }).toEqual({ ...before.style, levelSpacing: undefined });
+    const gap = gapAbovePt(paras(list(3)), 1, after.style.levelSpacing, after.style.fontSize);
+    expect(gap).toBeGreaterThan(gapAbovePt(paras(list(3)), 1, before.style.levelSpacing, before.style.fontSize));
+    expect(gap).toBeLessThanOrEqual(1.25 * 1.2 * after.style.fontSize + 0.01);
     const { region } = drawn(t, flow(3));
     expect(region).toBeUndefined();
   });

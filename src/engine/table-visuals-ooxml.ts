@@ -6,7 +6,7 @@
 import type { Box } from "./draw-target";
 import { tableAlt, tableVisualsAlt, type FigureNamer } from "./figure-alt";
 import { BODY_FONT_XML, segmentToRun, type LinkResolver } from "./md-to-ooxml";
-import { langAttr } from "./text-lang";
+import { withLanguages } from "./text-lang";
 import type { TableHeaderColors } from "./table-colors";
 import type { CellColor } from "./table-highlight";
 import type { TableBox } from "./table-layout";
@@ -16,8 +16,8 @@ import { RING_PT, type ShapeLabel, type TableShape, type TableSource } from "./t
 const EMU = (inches: number) => Math.round(inches * 914400);
 
 const labelXml = ({ text, pt, color, bold }: ShapeLabel): string =>
-  `<a:bodyPr wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr"/><a:lstStyle/><a:p><a:pPr algn="ctr"/>` +
-  `${segmentToRun({ text }, { baseAttrs: [langAttr(text), `sz="${Math.round(pt * 100)}"`], bold, fillXml: solidFillXml(color), fontXml: BODY_FONT_XML })}</a:p>`;
+  `<a:bodyPr wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr"/><a:lstStyle/>` +
+  withLanguages(`<a:p><a:pPr algn="ctr"/>${segmentToRun({ text }, { baseAttrs: [`sz="${Math.round(pt * 100)}"`], bold, fillXml: solidFillXml(color), fontXml: BODY_FONT_XML })}</a:p>`);
 
 function shapeXml(id: number, name: string, geom: string, box: Box, fill: CellColor | null, line?: CellColor, label?: ShapeLabel): string {
   return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${name}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>` +

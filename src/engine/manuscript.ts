@@ -22,6 +22,11 @@ export function isSlideStructured(md: string): boolean {
   return (md.match(/^---\s*$/gm) ?? []).length >= 2;
 }
 
+/** Whether 「原稿を整形」 would turn this Markdown into several slides: a manuscript with headings, not divided yet. */
+export function dividesByHeading(md: string): boolean {
+  return !isSlideStructured(md) && splitSections(md).filter((s) => s.heading).length > 1;
+}
+
 function splitSections(md: string): Section[] {
   const sections: Section[] = [];
   let cur: Section | null = null;

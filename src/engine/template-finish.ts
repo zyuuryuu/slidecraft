@@ -127,9 +127,9 @@ const GEOMETRY: Readonly<Record<string, Patches>> = {
   "Table.1Table.Single+1Notes": MAIN_SUB_BODY("Body.Left", "Notes.Right"),
   "Compare.2Option.Versus": {
     "OptionLabel1.Left": { ...VERSUS[0], y: TOP, h: 0.5, fontSize: 18, spacing: TIGHT },
-    "OptionContent1.Left": { ...VERSUS[0], y: 2.5, h: BOTTOM - 2.5 },
+    "OptionContent1.Left": { ...VERSUS[0], y: 2.6, h: BOTTOM - 2.6 },
     "OptionLabel2.Right": { ...VERSUS[1], y: TOP, h: 0.5, fontSize: 18, spacing: TIGHT },
-    "OptionContent2.Right": { ...VERSUS[1], y: 2.5, h: BOTTOM - 2.5 },
+    "OptionContent2.Right": { ...VERSUS[1], y: 2.6, h: BOTTOM - 2.6 },
   },
   "Summary.3Block.Equal": {
     ...Object.fromEntries(CARDS.flatMap((c, i): Array<[string, Patch]> => [
@@ -145,10 +145,18 @@ const GEOMETRY: Readonly<Record<string, Patches>> = {
   "Media.1Body+1Image": { "Body.Left": { ...TEXT_IMAGE[0], ...BODY }, "Image.Right": { ...TEXT_IMAGE[1], y: TOP, h: 4.3 } }, // 横長の写真が大きく入り、上端が文とそろう
 };
 
-/** 手順の組を、ほかのページの本文と同じ高さから始め、本文域の下端まで使えるようにする。 */
+/** 手順の組を、ほかのページの本文と同じ高さから始め、本文域の下端まで使えるようにする。手順名と本文の間は、比較の見出しと本文の間にそろえる。 */
 const STEP_LIFT = 1.9 - TOP;
-const liftSteps = (def: LayoutDef): LayoutDef => (def.name.startsWith("Process.")
-  ? { ...def, placeholders: def.placeholders.map((p) => (/^Step/.test(p.name) ? { ...p, y: p.y - STEP_LIFT, ...(/^Step\d/.test(p.name) ? { h: BOTTOM - (p.y - STEP_LIFT) } : {}) } : p)) } : def);
+const STEP_NAME_H = 0.6;
+const STEP_BODY_LIFT = STEP_LIFT + 0.14;
+function liftSteps(def: LayoutDef): LayoutDef {
+  if (!def.name.startsWith("Process.")) return def;
+  return { ...def, placeholders: def.placeholders.map((p) => {
+    if (/^Step\d/.test(p.name)) return { ...p, y: p.y - STEP_BODY_LIFT, h: BOTTOM - (p.y - STEP_BODY_LIFT) };
+    if (!p.name.startsWith("Step")) return p;
+    return { ...p, y: p.y - STEP_LIFT, ...(p.name.startsWith("StepName") ? { h: STEP_NAME_H } : {}) };
+  }) };
+}
 
 /** 題名の下の副題。題名の半分より小さいと、注記に見える（本文の倍率が掛かる前の大きさ）。 */
 const SUBTITLE_PT = 14;
@@ -257,8 +265,11 @@ export function snugValues(def: LayoutDef): LayoutDef {
 const PANEL_H: ReadonlyArray<[RegExp, number]> = [[/^Compare\.2Option/, 4.2], [/^Summary\.3Block/, 3.9], [/^KPI\.[23]/, 4.2], [/^Process\./, 4.2], [/^Column\.3Body/, 4.2], [/^Media\./, Infinity]];
 
 /** 比較・カード・数値・手順の面を PANEL_H まで縮め、伸ばせる印を付ける。文字の枠は縮めない（多い文も同じ枠に入る）。 */
+const panelHeight = (name: string) => PANEL_H.find(([re]) => re.test(name))?.[1];
+/** 高さを PANEL_H で決めた面のあるレイアウトか（少ない内容を面の中で配る・panel-fit）。 */
+export const hasShortPanels = (name: string): boolean => Number.isFinite(panelHeight(name));
 export function shortPanels(def: LayoutDef): LayoutDef {
-  const h = PANEL_H.find(([re]) => re.test(def.name))?.[1];
+  const h = panelHeight(def.name);
   if (!h || !def.decos) return def;
   const isPanel = (d: LayoutDecoDef) => d.tint !== undefined || d.kind === "card";
   return { ...def, decos: def.decos.map((d) => (isPanel(d) ? { ...d, h: Math.min(d.h, h), fit: true } : d)) };
