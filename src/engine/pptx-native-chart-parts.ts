@@ -174,7 +174,7 @@ export async function buildNativeChartParts(nc: NativeChart, rect: Box, scale = 
   const wb = rels.match(/Target="\.\.\/embeddings\/([^"]+)"/)?.[1];
   if (!wb) throw new Error("native chart: chart rels lack the embedded workbook");
   const conformed = conformToSchema(await read(`ppt/${chartPath}`).async("string"), nc.percentArea);
-  const formatted = nc.series ? formatSeries(conformed, nc.series, drawnPt(VALUE_PT, scale)) : conformed;
+  const formatted = nc.series ? formatSeries(conformed, nc.series, drawnPt(VALUE_PT, scale), scale) : conformed;
   const { legendFontFace, catAxisLabelFontFace, legendColor, catAxisLabelColor } = nc.options;
   const [font, color] = [catAxisLabelFontFace ?? legendFontFace, catAxisLabelColor ?? legendColor];
   const level = nc.levelNames ? levelCategoryNames(formatted) : formatted;

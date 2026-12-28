@@ -30,15 +30,16 @@ function must(spec: Parameters<typeof chartSpecToNativeChart>[0]): NativeChart {
 }
 
 describe("chartSpecToNativeChart — snapshot of the 3 chart kinds", () => {
-  it("pie → `pie`: positive slices only, slice colours, value + % labels, legend right, no title", () => {
+  it("pie → `pie`: positive slices only, slice colours, % labels, legend right, no title", () => {
     const nc = must(PIE);
     expect(nc.type).toBe("pie");
     expect(nc.data).toEqual([{ name: "市場シェア", labels: ["製品A", "製品B", "その他"], values: [42, 30, 28] }]);
     expect(nc.options).toMatchObject({
       chartColors: ["3B82F6", "06B6D4", "10B981"],
-      // #566 (a): the native legend shows names only, so the value goes on the slice label with the %
+      // #566 (a): the native legend shows names only, so the value goes on the slice label with the %, unless the
+      // values are shares already (42 + 30 + 28 = 100)
       showPercent: true,
-      showValue: true,
+      showValue: false,
       showLegend: true,
       legendPos: "r",
       legendColor: INK,
@@ -47,6 +48,10 @@ describe("chartSpecToNativeChart — snapshot of the 3 chart kinds", () => {
       firstSliceAng: 0,
     });
     expect(nc.parts).toBeUndefined();
+  });
+
+  it("pie whose values are no shares: the value stands beside its %", () => {
+    expect(must({ ...PIE, nodes: PIE.nodes.map((n) => ({ ...n, value: n.value! * 2 })) }).options).toMatchObject({ showPercent: true, showValue: true });
   });
 
   it("xychart bar+line → combo: bar part (col, clustered) + line part, colours by series index, axes titled", () => {
