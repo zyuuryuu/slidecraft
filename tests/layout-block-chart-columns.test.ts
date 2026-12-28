@@ -43,6 +43,12 @@ describe.each([16, 20])("棒グラフと説明の列（本文 %ipt）", (basePt)
     expect(native.options.layout?.x).toBeGreaterThan(0);
   });
 
+  it("棒の下の文は中央にそろえ、書き手がそろえ方を決めていればそのまま", () => {
+    const lines = (more: string) => texts(planLayoutBlock(column(chart(), `<div style="display:flex; gap:8px${more}">${cols((i) => `${CATS[i]}の説明の文`)}</div>`), BOX, { basePt }).laid);
+    expect(lines("").map((l) => l.textAlign)).toEqual(CATS.map(() => "center"));
+    expect(lines("; text-align:left").map((l) => l.textAlign)).toEqual(CATS.map(() => "left"));
+  });
+
   it("見出しの列がある表のような組み方では、グラフが列に合わせて動く", () => {
     const label = (t: string) => `<div style="width:120px"><p>${t}</p></div>`;
     const row = (t: string, kids: string, more = "") => `<div style="display:flex; ${more}gap:8px">${label(t)}${kids}</div>`;
@@ -80,4 +86,11 @@ it("幅を決めた列に挟まれた図は、まわりを詰めて文字を 10p
   const src = `<div style="display:flex; gap:12px; flex:1">${side}${chart()}${side}</div>`;
   const [figure] = layoutBlockFigures(src, BOX, { basePt: 16 }).figures;
   expect(smallestText(parseDiagramYaml(figure.yaml)!, figure.region)).toBeGreaterThanOrEqual(10);
+});
+
+it("単位の付いた数字は 1 語として扱い、開いたアプリに折らせない", () => {
+  const row = `<div style="display:flex; gap:8px">${["+31%", "−3%", "7.5億円", "品目を減らす"].map((t) => `<div style="flex:1"><p>${t}</p></div>`).join("")}</div>`;
+  expect(texts(planLayoutBlock(row, BOX, { basePt: 16 }).laid).map((l) => !!l.oneLine)).toEqual([true, true, true, false]);
+  const narrow = `<div style="display:flex; gap:8px"><div style="width:62px"><p>+31%</p></div><div style="flex:1"><p>伸び</p></div></div>`;
+  expect(texts(planLayoutBlock(narrow, BOX, { basePt: 20 }).laid)[0].lines).toEqual(["+31%"]);
 });

@@ -16,7 +16,7 @@
 import { estTextWidth, isCjkCode, wrapToWidth } from "./draw-target";
 import { faceAdvance } from "./text-measure";
 import { splitListMark, type ListMark } from "./layout-block-list";
-import { endsWithWord, spareForLastLine, wholeWords } from "./layout-block-lines";
+import { endsWithWord, isNumberLabel, spareForLastLine, wholeWords } from "./layout-block-lines";
 import type { DiagramFonts } from "./diagram-fonts";
 import type { SvgDrawing } from "./layout-block-svg";
 import type { LNode, LStyle, LIssue, FontStep, ColorRef, TextPart } from "./layout-block-parse";
@@ -47,7 +47,7 @@ export interface Laid {
   /** The lines end between words, where neither PowerPoint nor the wrapper would: written as line breaks. */
   forced?: boolean;
   pt?: number;
-  /** #1117: a hero number on one line — the app that opens the PPTX must not wrap it (a wider substitute font). */
+  /** #1117: a hero number, or a number with its unit, on one line — the app that opens the PPTX must not wrap it (a wider substitute font). */
   oneLine?: boolean;
   /** The box is narrower than `w` by this much, so that the last line is not one character. */
   spare?: number;
@@ -212,7 +212,7 @@ function layText(written: LNode & { t: "text" }, availW: number, ctx: LayoutCtx,
   if (pt < LAYOUT_MIN_PT) ctx.issues.push({ code: "min-font", message: `文字が小さすぎます（${pt.toFixed(1)}pt < ${LAYOUT_MIN_PT}pt）: ${node.text.slice(0, 20)}` });
   return {
     node: written, x: 0, y: 0, w, h, natW: node.style.width ?? natW, kids: [], ...(mark ? { bullet: { mark, indent } } : {}), lines, pt, joins: lineJoins(node.text, lines), ...(whole ? { forced: true } : {}), ...(spare ? { spare: spare / 72 } : {}), ...(node.runs ? { parts: splitParts(node.text, lines, node.runs) } : {}),
-    bold, ...(pt > ctx.basePt * STEP_SCALE["xx-large"] && lines.length === 1 ? { oneLine: true } : {}),
+    bold, ...(lines.length === 1 && (pt > ctx.basePt * STEP_SCALE["xx-large"] || isNumberLabel(node.text)) ? { oneLine: true } : {}),
     color: node.style.color ?? inh.color, textAlign,
   };
 }
