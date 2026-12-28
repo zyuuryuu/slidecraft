@@ -49,11 +49,29 @@ export function paragraphLines(p: Paragraph, charsPerLine: number): number {
   return Math.max(1, Math.ceil(chars / charsPerLine));
 }
 
+const isBlank = (p: Paragraph) => p.segments.every((s) => s.text.trim() === "");
+
+/** The full page `cur` without its trailing heading, which moves on with `next` — unless the page would be empty
+ *  without it, or the two do not fit one page either. Blank lines at the break go. */
+function headingsToCarry(cur: Paragraph[], next: Paragraph, box: FitBox): { page: Paragraph[]; carried: Paragraph[] } {
+  let end = cur.length;
+  while (end > 0 && isBlank(cur[end - 1])) end--;
+  let from = end;
+  while (from > 0 && (cur[from - 1].heading || isBlank(cur[from - 1]))) from--;
+  let start = from; // blanks between the page's text and the heading belong to neither
+  while (start < end && isBlank(cur[start])) start++;
+  const carried = cur.slice(start);
+  const fit = boxFit([...carried, next], box);
+  if (from === 0 || start >= end || fit.lines > fit.maxLines) return { page: cur.slice(0, end), carried: [] };
+  return { page: cur.slice(0, from), carried };
+}
+
 /**
  * Greedy line-packing: distribute paragraphs into chunks that each fit `maxLines`.
  * Never splits a paragraph (a single bullet stays whole). A lone paragraph taller
  * than the box becomes its own chunk and overflows — that's the reword lever's job,
  * not this one. Returns at least one chunk.
+ * A page never ends with a heading whose text went on to the next (#1193), and never starts with a blank line.
  */
 export function packParagraphs(paragraphs: Paragraph[], box: FitBox): Paragraph[][] {
   if (box.maxLines <= 0 || box.charsPerLine <= 0) return [paragraphs];
@@ -62,10 +80,12 @@ export function packParagraphs(paragraphs: Paragraph[], box: FitBox): Paragraph[
   for (const p of paragraphs) {
     const fit = boxFit([...cur, p], box);
     if (cur.length > 0 && fit.lines > fit.maxLines) {
-      chunks.push(cur);
-      cur = [];
+      if (isBlank(p)) continue; // the page break stands for it
+      const { page, carried } = headingsToCarry(cur, p, box);
+      if (page.length > 0) chunks.push(page);
+      cur = carried;
     }
-    cur.push(p);
+    if (cur.length > 0 || chunks.length === 0 || !isBlank(p)) cur.push(p);
   }
   if (cur.length > 0) chunks.push(cur);
   return chunks.length > 0 ? chunks : [paragraphs];

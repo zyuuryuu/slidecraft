@@ -4,6 +4,7 @@
  * inline runs (md-inline), and embedded diagram/mermaid figures. Split out
  * of md-parser.ts (R1); md-parser owns front-matter + block-splitting orchestration.
  */
+import { siblingHeadings } from "./sibling-headings";
 import { readLayoutName } from "./layout-name";
 import type { SlideIR, DiagramBlock, MermaidBlock, ImageBlock, PlaceholderContent, Paragraph, FigureBlock } from "./slide-schema";
 import { isSafeImageSrc } from "./slide-schema";
@@ -393,7 +394,7 @@ export function parseSlideBlock(
 
   // Standard parsing (no separators). A quote's attribution line (—/―/--, last line) → idx 2 (#593).
   const quote = markerSplit.marker === "quote" ? splitQuoteAttribution(lines) : undefined;
-  if (quote) lines = quote.content;
+  lines = siblingHeadings(quote ? quote.content : lines); // #1193: several `##` are the page's sections
   let inCodeBlock = false;
   let codeBlockLang = "";
   let codeBlockLines: string[] = [];
