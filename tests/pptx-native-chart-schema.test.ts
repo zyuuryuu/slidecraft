@@ -3,7 +3,7 @@
  * dml-chart.xsd）の並びに従うこと。
  *
  * 規格はグラフ・系列の子要素の種類・順序・必須・個数を決めている。PptxGenJS の出力はそこから外れるので、
- * buildNativeChartParts が直す。ここでは全種類（円・棒・折れ線・混在・レーダー）を規格の表と突き合わせる。
+ * buildNativeChartParts が直す。ここでは全種類（円・棒・折れ線・面・混在・レーダー）を規格の表と突き合わせる。
  * （書き出したデッキ全体の検証は Open XML SDK の OpenXmlValidator で手動。）
  */
 import { describe, it, expect } from "vitest";
@@ -30,6 +30,10 @@ const MODELS: Record<string, { group: Model; ser: Model }> = {
   lineChart: {
     group: [["grouping", 1, 1], ["varyColors", 0, 1], ["ser", 0, N], ["dLbls", 0, 1], ["dropLines", 0, 1], ["hiLowLines", 0, 1], ["upDownBars", 0, 1], ["marker", 0, 1], ["smooth", 0, 1], ["axId", 2, 2], ["extLst", 0, 1]],
     ser: [...SER_HEAD, ["marker", 0, 1], ["dPt", 0, N], ["dLbls", 0, 1], ["trendline", 0, N], ["errBars", 0, 1], ["cat", 0, 1], ["val", 0, 1], ["smooth", 0, 1], ["extLst", 0, 1]],
+  },
+  areaChart: {
+    group: [["grouping", 0, 1], ["varyColors", 0, 1], ["ser", 0, N], ["dLbls", 0, 1], ["dropLines", 0, 1], ["axId", 2, 2], ["extLst", 0, 1]],
+    ser: [...SER_HEAD, ["pictureOptions", 0, 1], ["dPt", 0, N], ["dLbls", 0, 1], ["trendline", 0, N], ["errBars", 0, 2], ["cat", 0, 1], ["val", 0, 1], ["extLst", 0, 1]],
   },
   radarChart: {
     group: [["radarStyle", 1, 1], ["varyColors", 0, 1], ["ser", 0, N], ["dLbls", 0, 1], ["axId", 2, 2], ["extLst", 0, 1]],
@@ -60,13 +64,26 @@ async function plotArea(spec: DiagramSpec): Promise<Element> {
 }
 
 const XY_TWO_LINES: DiagramSpec = { ...XY, xychart: { ...XY.xychart!, series: [...XY.xychart!.series, { kind: "line", name: "目標", values: [50, 60, 70, 80] }] } };
+/** #1062: every setting that writes its own labels, point fills or hidden series. */
+const rich = (set: Partial<NonNullable<DiagramSpec["xychart"]>>): DiagramSpec => ({ ...XY, xychart: { ...XY.xychart!, labels: true, highlight: ["Q2"], ...set } });
+const kindOf = (kind: "bar" | "area") => XY.xychart!.series.map((s) => ({ ...s, kind }));
 const CASES: [string, DiagramSpec, string[]][] = [
   ["pie", PIE, ["pieChart"]],
   ["bar", XY_BAR_ONLY, ["barChart"]],
   ["line", XY_LINE_ONLY, ["lineChart"]],
   ["bar + 2 lines", XY_TWO_LINES, ["barChart", "lineChart", "lineChart"]],
   ["radar", RADAR, ["radarChart"]],
+  ["stacked bars + line", rich({ style: "stacked" }), ["barChart", "lineChart"]],
+  ["100 % sideways", rich({ style: "percent", horizontal: true, series: kindOf("bar") }), ["barChart"]],
+  ["waterfall", rich({ style: "waterfall", totals: ["Q1"], series: kindOf("bar").slice(0, 1) }), ["barChart"]],
+  ["area", rich({ series: kindOf("area") }), ["areaChart"]],
+  ["100 % area", rich({ style: "percent", series: kindOf("area") }), ["areaChart"]],
 ];
+
+/** The children of a series' labels and of one point's label (Group_DLbls / Group_DLbl). */
+const LABEL: Model = [["numFmt", 0, 1], ["spPr", 0, 1], ["txPr", 0, 1], ["dLblPos", 0, 1], ["showLegendKey", 0, 1], ["showVal", 0, 1], ["showCatName", 0, 1], ["showSerName", 0, 1], ["showPercent", 0, 1], ["showBubbleSize", 0, 1], ["separator", 0, 1]];
+const LABELS: Model = [["dLbl", 0, N], ...LABEL, ["showLeaderLines", 0, 1], ["leaderLines", 0, 1], ["extLst", 0, 1]];
+const POINT_LABEL: Model = [["idx", 1, 1], ["layout", 0, 1], ["tx", 0, 1], ...LABEL, ["extLst", 0, 1]];
 
 describe("#942: native chart XML follows the Open XML schema", () => {
   for (const [name, spec, groups] of CASES) {
@@ -76,6 +93,7 @@ describe("#942: native chart XML follows the Open XML schema", () => {
       const bad = found.flatMap((g) => [
         ...violations(g, MODELS[g.localName].group),
         ...kids(g, "ser").flatMap((s) => violations(s, MODELS[g.localName].ser)),
+        ...kids(g, "ser").flatMap((s) => kids(s, "dLbls")).flatMap((l) => [...violations(l, LABELS), ...kids(l, "dLbl").flatMap((p) => violations(p, POINT_LABEL))]),
       ]);
       expect(bad).toEqual([]);
     });

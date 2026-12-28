@@ -85,8 +85,9 @@ Example: {"type":"journey","nodes":[{"id":"s1","label":"検索","value":3,"group
   },
   xychart: {
     label: "折れ線 / 棒グラフ",
-    hint: "numeric series over categories (bar or line chart)",
-    shape: `Set "nodes":[] and an "xychart" object: xlabel/ylabel, "categories":["..."], and "series":[{"kind":"bar|line","name":"...","values":[<number>,...]}] (one value per category).
+    hint: "numeric series over categories (bar, line, area, stacked or waterfall chart)",
+    shape: `Set "nodes":[] and an "xychart" object: xlabel/ylabel, "categories":["..."], and "series":[{"kind":"bar|line|area","name":"...","values":[<number>,...]}] (one value per category).
+Optional in "xychart": "style":"stacked|percent|waterfall" (parts of a whole | shares of 100% | steps between two totals: one bar series, signed steps, "totals":["<category that is a total>"]), "horizontal":true (ranking, long category names; bars only), "labels":true (write the values), "highlight":["<category or series name>"] (keep it in colour, fade the rest).
 Example: {"type":"xychart","nodes":[],"xychart":{"xlabel":"四半期","ylabel":"売上","categories":["Q1","Q2","Q3","Q4"],"series":[{"kind":"bar","name":"2024","values":[10,14,13,18]}]}}`,
   },
   radar: {

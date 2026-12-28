@@ -40,7 +40,7 @@ import { isLayoutBlock } from "./layout-block-parse";
 import { planLayoutBlock, issueRule } from "./layout-block-paint";
 import { diagramFontsFor } from "./diagram-fonts";
 import { slideMarkLayers, markProblems } from "./figure-marks-layout";
-import { chartAxisMessages } from "./chart-axis-check";
+import { chartIssues } from "./chart-axis-check";
 
 export type Lever = "split" | "condense" | "visualize" | "title" | "polish" | "augment";
 
@@ -137,7 +137,7 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
     // report the zod reason instead of skipping it as "not a figure" (same parse path as export, R8).
     const invalid = slide.diagram && diagramInvalidReason(slide.diagram.yaml);
     if (invalid) add("diagram-invalid", invalid, []);
-    for (const m of chartAxisMessages(slide)) add("chart-value-outside-axis", m, []); // #1057 never-silent
+    for (const c of chartIssues(slide)) add(c.id, c.message, []); // #1057 / #1062 never-silent
 
     // #473 never-silent: a SOLO figure (a lone diagram at body ordinal 1, figure-placement) fills the slide
     // as laid out — export paints computeLayout's result as-is, so the shrink is readable without a
