@@ -74,7 +74,7 @@ describe("#643 kpi-value-overflow", () => {
     expect(kpiIssues(diagnose(readFileSync(resolve(ROOT, "samples/manuscript-06-executive-brief.md"), "utf8"), t))).toEqual([]);
   });
 
-  it("同梱コーパスでの発火は、実際に折り返す 1 件だけ（誤検知なし）", async () => {
+  it("同梱コーパスで折り返すと言うものは無く、幅いっぱいの 1 件だけを知らせる", async () => {
     const tpls: [string, TemplateData][] = [
       ["preset:report", report],
       ["preset:executive", await loadTemplate(await writePresetTemplate(EXECUTIVE_PRESET))],
@@ -89,14 +89,14 @@ describe("#643 kpi-value-overflow", () => {
     mds.push(["Pitch 見本", readFileSync(resolve(FIXTURES, "セールスピッチ_Pitch_全レイアウト見本.md"), "utf8")]);
 
     const hits: string[] = [];
-    for (const [tn, t] of tpls) for (const [mn, md] of mds) for (const iss of kpiIssues(diagnose(md, t))) hits.push(`${tn} | ${mn} | ${iss.slideIndex}`);
+    for (const [tn, t] of tpls) for (const [mn, md] of mds) for (const iss of diagnose(md, t).filter((i) => i.id === "kpi-value-overflow" || (i.id === "text-tight" && i.message.startsWith("KPI")))) hits.push(`${tn} | ${mn} | ${iss.slideIndex} | ${iss.level}`);
     // LibreOffice で「4.2 / 億円」と 2 行に折り返し、下の KPI補足 と重なることを確認済み（PR 本文に画像）。
     // Campaign（#598）は同じスライドを KPI.3Value.Equal（値枠 52pt・幅狭）に置くので、同じ「4.2 億円」が
     // 推定 2 行になる＝真陽性（統括が PR #668 マージ時に実測して追加）。#840 で Campaign に KPI.1Value.Single（広い値枠）が
     // 入り、このスライド（KPI 1 つ）はそちらに置かれて折り返さなくなった＝Campaign の 2 件は解消。並びは readdir 依存なので sort で比較。
     expect([...hits].sort()).toEqual(
       [
-        "報告書テンプレート_マガジン_生成りコーラル_全レイアウト見本.pptx | manuscript-06-executive-brief.md | 3",
+        "報告書テンプレート_マガジン_生成りコーラル_全レイアウト見本.pptx | manuscript-06-executive-brief.md | 3 | info", // 書体の実際の幅では 72pt の枠に 73.3pt まで入る。LibreOffice では折り返す
       ].sort(),
     );
   }, 60_000);

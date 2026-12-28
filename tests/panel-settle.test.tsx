@@ -51,7 +51,11 @@ describe.each(FILES)("%s", (file) => {
       expect(row[0].style.y).toBeGreaterThan(base[0].style.y);
       for (const p of row) expect(p.style.y + p.style.h).toBeLessThanOrEqual(panelBottom + 0.001);
     }
-    expect(grown).toBeGreaterThan(0);
+    // 左の帯の型の手順は、見出しがもう題名と同じ大きさで、本文は 1 行のまま大きくできる幅が無い。
+    const sidebar = /Pitch|マガジン/.test(file);
+    if (!(sidebar && name === STEPS)) expect(grown).toBeGreaterThan(0);
+    const title = raw.placeholders.find((p) => p.name === "SlideTitle.Header")!.style.fontSize;
+    if (name !== KPI) expect(inRow(drawn, ROWS[name].at(-2)!)[0].style.fontSize).toBeLessThanOrEqual(title);
     const [heading, body] = ROWS[name].slice(-2).map((re) => inRow(drawn, re)[0].style.fontSize);
     expect(heading).toBeGreaterThan(body * 1.1);
   });

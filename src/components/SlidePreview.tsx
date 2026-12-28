@@ -41,7 +41,7 @@ import { cjkFontFamily } from "../engine/font-stack";
 import { diagramFontsFor } from "../engine/diagram-fonts";
 import { figureBackdrop } from "../engine/figure-backdrop";
 import { isLayoutBlock } from "../engine/layout-block-parse";
-import { layoutBlockBasePt } from "../engine/layout-block-paint";
+import { layoutBlockBasePt, layoutBlockBox } from "../engine/layout-block-paint";
 import { runFonts, cjkClassForStyle, pageFontFamily } from "../engine/cjk-class";
 import { MERMAID_CONFIG } from "./mermaid";
 import { mermaidToDiagramSpec, diagramSpecToYaml } from "../engine/mermaid-to-diagram";
@@ -336,7 +336,7 @@ function SlideCardOnMaster({ slide: stored, slideIndex, layout, masterBgColor, m
 
         // #824: a ```layout block, with the figures written inside it (#1069).
         if (fig?.kind === "code" && isLayoutBlock(fig)) {
-          return <LayoutBlockView key={`layout-${ph.idx}`} source={fig.content} box={s} opts={{ basePt: layoutBlockBasePt(ph), themeColors, pageBg: layout!.background ?? masterBgColor, fonts: diagramFonts }} backdropOf={backdropOf} />;
+          return <LayoutBlockView key={`layout-${ph.idx}`} source={fig.content} box={layoutBlockBox(ph)} opts={{ basePt: layoutBlockBasePt(ph), themeColors, pageBg: layout!.background ?? masterBgColor, fonts: diagramFonts }} backdropOf={backdropOf} />;
         }
 
         // Code/log → monospace text at the code body box (matches the export's code-body fill).

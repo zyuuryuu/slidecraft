@@ -49,7 +49,7 @@ export function getBootstrap(resolveSession: () => Session, templates: TemplateS
     toolNotes: G.TOOL_NOTES,
     authoringGuide,
     diagramTypes: G.getDiagramTypes(),
-    diagramGuides: { note: "各図タイプの構文＋JSON例は get_diagram_guide(type) で個別取得（type は diagramTypes 節から選ぶ）。全12種の同梱は実測約22,400字のため見送り（#464）" },
+    diagramGuides: { note: "構文と JSON 例は get_diagram_guide(type)（type は diagramTypes から選ぶ）" },
     slidePatterns: G.getSlidePattern(), // the menu only; one page's Markdown is get_slide_pattern(id)
     // ADR-0051: needed only by the few sessions that make a template of their own → a pointer.
     templateSpecGuide: { note: "新しいテンプレートを作るときだけ get_template_spec_guide（書式）→ create_template" },

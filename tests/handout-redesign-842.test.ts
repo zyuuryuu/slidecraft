@@ -3,7 +3,7 @@
  * 作り直した（#842）ときの約束。
  *
  *  (a) 旧手作り版の 13 レイアウトの役割は、すべて新しい名前の受け皿がある（LEGACY_NAMES）。
- *  (b) 旧名で固定した原稿（`<!-- slide: 03_サマリと詳細 -->` 等）は黙って落ちず、unknown-layout-pin の警告で
+ *  (b) 旧名で固定した原稿（`<!-- slide: 03_サマリと詳細 -->` 等）は黙って落ちず、unknown-layout-pin で
  *      案内して自動選択に戻る。
  *  (c) サンプル原稿 7 本＋deck-0* 5 本＋visuals.md で、warn 以上の診断が旧版より増えない（#842 の不変条件）。
  */
@@ -42,10 +42,10 @@ async function layoutNames(path: string): Promise<string[]> {
   return Promise.all(files.map(async (n) => /<p:cSld name="([^"]*)"/.exec(await zip.file(n)!.async("string"))![1]));
 }
 
-async function warns(path: string, md: string): Promise<string[]> {
+async function warns(path: string, md: string, hints = false): Promise<string[]> {
   const s = createSession();
   await newProject(s, new Uint8Array(readFileSync(path)), md);
-  return getDiagnostics(s).issues.filter((i) => i.level !== "info").map((i) => `${i.slideIndex}:${i.id}`);
+  return getDiagnostics(s).issues.filter((i) => hints || i.level !== "info").map((i) => `${i.slideIndex}:${i.id}`);
 }
 
 describe("#842 (a) 旧手作り版の役割はすべて受け皿がある", () => {
@@ -71,9 +71,9 @@ describe("#842 等幅の 2 列（旧版の 2 列は左右非対称だった）",
   });
 });
 
-describe("#842 (b) 旧名の固定は警告つきで自動選択に戻る（黙って落とさない）", () => {
+describe("#842 (b) 旧名の固定は、知らせたうえで自動選択に戻る（黙って落とさない）", () => {
   it("<!-- slide: 03_サマリと詳細 --> は unknown-layout-pin", async () => {
-    expect(await warns(SHIPPED, "<!-- slide: 03_サマリと詳細 -->\n# 見出し\n\n- 本文")).toContain("0:unknown-layout-pin");
+    expect(await warns(SHIPPED, "<!-- slide: 03_サマリと詳細 -->\n# 見出し\n\n- 本文", true)).toContain("0:unknown-layout-pin");
   });
 });
 

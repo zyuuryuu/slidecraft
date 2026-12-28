@@ -20,8 +20,9 @@ import { isAnchor, isBandRow, strayMergeMessage, tableGrid, type TableGrid } fro
 import { markCellRange, pointAt, sameRange, wholeCells, type CellRange } from "./table-marks";
 import { parseCellTarget, quote } from "./figure-marks";
 import { applyLum, type SchemeSpec } from "./layout-block-color";
-import { areChanges, cellNumber, cellShares, cellValues, saysNothing, topStep } from "./table-values";
-import { directionColors, judgedShade, scaleSteps, shadeColor, textOn, type CellColor } from "./table-scale";
+import { areChanges, cellNumber, cellShares, cellValues, saysNothing, shareNames, topStep } from "./table-values";
+import { hasSides } from "./opinion-colors";
+import { amountColor, changeShade, directionColors, judgedShade, scaleSteps, shadeColor, textOn, type CellColor } from "./table-scale";
 import { BAND_FILL, BODY_TEXT, BORDER, contrast, tableHeaderColors, type TableHeaderColors } from "./table-colors";
 
 export type Accent = NonNullable<TableHighlight["color"]>;
@@ -193,6 +194,25 @@ export function accentOf(theme: Readonly<Record<string, string>> | undefined, ac
   return theme?.[val] ? { hex: theme[val], scheme: { val } } : { hex: head.fill };
 }
 
+/** Whether the bars of the line are split into parts with a good and a bad side (`満足 / 不満` in the header). */
+export const saysOpinions = (table: TableRows, h: TableHighlight): boolean =>
+  h.style === "bar" && valueCells(table, h).some((v) => hasSides(shareNames(table.rows[0]?.[v.c] ?? "")) && cellShares(v.text));
+
+/** The colour of the bars, the shares or the ratings: the one the line names, else the first accent that is neither green
+ *  nor red, or a gray. An amount in a template's red would read as bad, one in its green as good. */
+export const amountAccent = (theme: Readonly<Record<string, string>> | undefined, accent: Accent | undefined, head: TableHeaderColors): CellColor =>
+  accent ? accentOf(theme, accent, head) : amountColor(ACCENTS.filter((a) => a === "accent1" || theme?.[a]).map((a) => accentOf(theme, a, head)), head.body?.fill ?? "FFFFFF");
+
+/** The colour the values of the line `h` are drawn in: amountAccent for bars. A scale without a named colour takes accent1,
+ *  whose shades show how much; where the table also says good and bad in green and red, amountAccent. */
+export function valueColor(table: TableRows & { highlights?: readonly TableHighlight[] }, theme: Readonly<Record<string, string>> | undefined, line: Pick<TableHighlight, "style" | "color">, head: TableHeaderColors): CellColor {
+  const accent = line.color;
+  if (line.style === "bar") return amountAccent(theme, accent, head);
+  const judges = (h: TableHighlight) => (h.good ? canJudge(table, h) : h.style !== undefined && !h.color && areChanges(valueCells(table, h)));
+  if (accent || !(table.highlights ?? []).some(judges)) return accentOf(theme, accent, head);
+  return amountAccent(theme, accent, head);
+}
+
 /** Every position's fill, text colour and outline: header, bands and body as before, then the highlights in the order
  *  written (a later one wins). A merged cell is coloured whole. Shades come first whatever the order: an emphasis on a shaded
  *  cell is a line around it in the text colour, as a tint there would read as another value. */
@@ -220,12 +240,12 @@ export function tableCellStyles(
   };
   for (const h of highlights.filter((x) => x.style === "scale")) {
     const cells = valueCells(table, h);
-    const { above, below } = directionColors(accentOf(theme, h.color, head), h.color !== undefined, h.good, cells);
+    const { above, below, fixed } = directionColors(valueColor({ ...table, highlights }, theme, h, head), h.color !== undefined, h.good, cells, [paper.hex]);
     const judged = areChanges(cells) ? undefined : h.good;
     scaleSteps(cells.map((c) => c.value), topStep(cells.map((c) => c.text))).forEach((step, i) => {
       if (!step) return;
       const { r, c } = cells[i];
-      const fill = judged ? judgedShade(judged, step.t, paper.hex) : shadeColor(step.negative ? below : above, step.t, paper.hex);
+      const fill = judged ? judgedShade(judged, step.t, paper.hex) : fixed ? changeShade(step.t, step.negative === (h.good !== "low"), paper.hex) : shadeColor(step.negative ? below : above, step.t, paper.hex);
       const whole = wholeCells(table, { r1: r, r2: r, c1: c, c2: c });
       for (let y = whole.r1; y <= whole.r2; y++) for (let x = whole.c1; x <= whole.c2; x++) {
         styles[y][x].fill = fill;

@@ -46,7 +46,7 @@ import { diagramFontsFor, withLatinFonts, applyDiagramFonts, type DiagramFonts }
 import { slideMarkLayers, paintMarks } from "./figure-marks-layout";
 import { isLayoutBlock, layoutBlockShapeXml, imageRidToken } from "./layout-block-ooxml";
 import { layoutBlockFigures } from "./layout-block-figures";
-import { layoutBlockBasePt } from "./layout-block-paint";
+import { layoutBlockBasePt, layoutBlockBox } from "./layout-block-paint";
 import { captionScrims, captionScrimXml } from "./caption-scrim";
 import { cardAlt, diagramAlt, figureNamer, ICON_ALT, markAlt, nameGroups } from "./figure-alt";
 import { parseDiagramYaml } from "./diagram-node-shrink";
@@ -177,8 +177,8 @@ async function buildSlideXml(
     // lstStyle supplies the monospace font / code-box styling — we only swap the text).
     if (occ?.kind === "code" && isLayoutBlock(occ)) { // #824 spike: a ```layout block → native shapes in this box
       const lbOpts = { basePt: layoutBlockBasePt(ph), themeColors: page?.themeColors, pageBg: layout.background ?? page?.masterBgColor, fonts };
-      const lb = await layoutBlockShapeXml(occ.content, ph.style, lbOpts, fonts);
-      fig.diagrams.push(...layoutBlockFigures(occ.content, ph.style, lbOpts).figures.map((f) => ({ ...f, frame: f.region }))); // #1069: drawn below, with the others
+      const lb = await layoutBlockShapeXml(occ.content, layoutBlockBox(ph), lbOpts, fonts);
+      fig.diagrams.push(...layoutBlockFigures(occ.content, layoutBlockBox(ph), lbOpts).figures.map((f) => ({ ...f, frame: f.region }))); // #1069: drawn below, with the others
       let lbXml = lb.xml;
       lb.images.forEach((src, k) => { // #856: its pictures become this slide's media (rIdLayoutN — no clash with rId2..)
         const rId = `rIdLayout${fig.media.length + 1}`;

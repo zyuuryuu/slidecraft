@@ -156,11 +156,11 @@ client ID と、許可後のクライアント別の秘密を持つ。秘密は�
 | 契約 | `set_review_rules(rules)` | レビュー規則の on/off（#247）。`rules` は `{規則id: "on"|"off"}`（例 `{"density-target":"off"}`・書かない id は現状維持）。下記「レビュー規則の on/off」 |
 | 契約 | `get_diagram_types()` | 図の種類メニュー（authorable な13種＝type/label/hint） |
 | 契約 | `get_diagram_guide(type)` | 選んだ図タイプの構文＋JSON例（`` ```diagram `` に書く DiagramSpec。他は `` ```mermaid `` で） |
-| 契約 | `get_slide_pattern(id?)` | 経営報告でよく使うページの型 13 種（結論と根拠・KPI ダッシュボード・推移と構成・増減要因・要因の分解・予実対比・順位・案の比較・事業ポートフォリオ・優先順位・ロードマップ・課題と対策・承認の依頼）。`id` 省略で一覧（どんな問いに答えるページか）、指定でそのまま使える 1 枚分の Markdown と使い方。見本＝`samples/deck-06-report-patterns.md` |
+| 契約 | `get_slide_pattern(id?)` | 経営報告でよく使うページの型 16 種（結論と根拠・KPI ダッシュボード・推移と構成・増減要因・要因の分解・予実対比・順位・案の比較・事業ポートフォリオ・優先順位・ロードマップ・課題と対策・承認の依頼・分析と示唆・工程の診断・全体と内訳）。`id` 省略で一覧（どんな問いに答えるページか）、指定でそのまま使える 1 枚分の Markdown と使い方。見本＝`samples/deck-06-report-patterns.md` |
 | 読む | `get_deck` / `get_deck_markdown` | deck（DeckIR JSON）/ deck 全体の round-trip Markdown |
 | 読む | `get_slide_markdown(index)` | 1スライドの素の Markdown（auto レイアウト解決済み） |
 | 読む | `get_slide(index)` | 1スライドの**構造化 read**：resolvedLayout・hasFigure/figureKind・bulletCount・budget・overBudget・**capacity**（`{usedLines, maxLines}`＝本文容量の実測、残容量% = usedLines/maxLines。図/複数本文スライドは null）・**predictedSplit**（`{chunks, boundaries}`＝`split_overflowing_slides` を実行せず何枚に割れるかの dry-run。溢れなければ undefined。予測は distill.ts の実装関数そのものを呼ぶので実行結果と必ず一致・#149）・当該 issues・notes（`<!-- note -->` スピーカーノート本文、無ければ null）・sectionBreak（章扉宣言）・derived（`"toc"`=導出専用の目次スライド、markdown はマーカー 1 行）・markdown（1呼び出しで編集計画） |
-| 読む | `get_deck_issues` | 診断＝CONTENT レバー（split/condense/visualize/title）＋本文 `budget`＋次の一手 `hints`。` ```layout ` ブロックは `layout-block-fit`（はみ出し・10pt 未満・低コントラスト・数字や単語の途中の改行）と `layout-block-unsupported`（部分集合の外を無視した）で返る。`set_review_rules` で off にした規則があるときだけ `disabledReviewRules`（off の id 一覧）が付く。※ export 可否は `validate_deck` |
+| 読む | `get_deck_issues` | 診断＝CONTENT レバー（split/condense/visualize/title）＋本文 `budget`＋次の一手 `hints`。` ```layout ` ブロックは `layout-block-fit`（はみ出し・読めない小ささや薄さ・数字や単語の途中の改行。読めるが小さめ・薄めの文字は info の `layout-block-tight`）と `layout-block-unsupported`（部分集合の外を無視した）で返る。`set_review_rules` で off にした規則があるときだけ `disabledReviewRules`（off の id 一覧）が付く。※ export 可否は `validate_deck` |
 | 読む | `get_template_capabilities(layout?)` | テンプレ能力サマリ＋レイアウト一覧（1 件 1 行の要約。読み方は `legend`）＋deck budget。`layout` に名前を渡すと、その 1 件の枠と寸法（ADR-0051） |
 | 読む | `get_project_info` | テンプレ名・スライド数・dirty 等 |
 | 読む | `get_slide_fix_request(index)` | 修正リクエスト packet（**エージェントが LLM として埋める**） |
@@ -204,14 +204,20 @@ insert / delete / move / duplicate）は**1つの兄弟 envelope**を返す：
 { ok: true, changed: boolean,          // changed:false = no-op（rev を進めない・deckChanged を出さない）
   beforeMd?, afterMd?,                  // 単一スライド op
   diagnostics: DeckIssue[], budget?,    // 編集後の診断＋本文容量
-  otherIssues?,                         // AI の接続だけ：diagnostics に載せていない課題の件数
+  still?, otherIssues?,                 // AI の接続だけ：伝え済みで残っている課題の番号と id／ほかの警告の件数
   hints: NextStepHint[],                // 次の一手（下記）※ server 層で付与
   skipped?, changedSlides?, created? }  // op 固有（design intent / split / set_slide_diagram）
 ```
 
-**AI の接続（単独起動・協働の AI 側）では、まだ知らないことだけを返す**（ADR-0051・`src/mcp/lean-results.ts`）：`diagnostics` は触ったスライドの課題とその編集で
-増えた課題だけで、残りは `otherIssues` の件数（中身は `get_deck_issues`）。`beforeMd` は付かない。`afterMd`／`insertedMd` は渡した Markdown と違う形で入ったときだけ付き、
-同じなら選ばれた `layout` を返す。`hints` は同じ手を 1 度だけ、理由の文なしで載せる。GUI の接続は上の形のまま。
+**AI の接続（単独起動・協働の AI 側）では、まだ知らないことだけを返す**（ADR-0051・`src/mcp/lean-results.ts`）：`beforeMd` と `budget` は付かない。`afterMd`／`insertedMd` は渡した Markdown と違う形で入ったときだけ付き、
+同じなら選ばれた `layout` を返す。`hints` は同じ手を 1 度だけ、理由の文なしで載せる（`get_slide_fix_request` は載せない）。GUI の接続は上の形のまま。
+
+**課題の文は、AI の接続に 1 度だけ送る**（[ADR-0054](adr/0054-issues-told-once.md)・`src/mcp/issue-teller.ts`）。
+
+| いつ | 返すもの |
+| --- | --- |
+| 編集 | `diagnostics`＝`level` が `warn` の課題のうち、その編集で増えたものと、触ったスライドのまだ伝えていないもの（`{slideIndex, alsoOn?, id, message}`）。伝え済みで触ったスライドに残っているものは `still: [{slideIndex, id}]`。ほかの警告は `otherIssues` の件数 |
+| 資料を開いた・作った、`get_deck_issues` | 全部。同じ文は 1 件にまとめて `alsoOn` に番号を並べ、`warn` を先に、`level`（`warn`＝必ず直す／`info`＝見ておくとよい）を付ける |
 
 **hints**（決定論・同じ deck→同じ hints）：`{ slideIndex, tool, reason, args? }`。overflow→`get_slide_fix_request(index)`（1 枚につき 1 回）、
 key-value→`convert_bullets_to_table(index)`、枠に収まらない文字/タイトル無し→`get_slide_fix_request(index)`、枠が足りずに消える内容（`unbound-content`）が
@@ -325,8 +331,9 @@ AI アプリで選べる定型の依頼を MCP の `prompts` として出す（�
    まとめて受け取れる（ADR-0037 D2・ADR-0051）。
 2. 著作/編集：`set_slide_markdown(i, md)` で1枚ずつ（budget 内に収める）、構造は `insert_/delete_/move_/duplicate_slide`、
    図は `set_slide_diagram`（text スライドにも追加可）。1枚の状態は `get_slide(i)` で構造化して把握。
-3. mutation の戻りの `hints`（次の一手）に従う：key-value→`convert_bullets_to_table(i)`、
-   溢れ・文章の手直し→`get_slide_fix_request(i)` で packet を取得しエージェントが Markdown を書いて再適用。
+3. mutation の戻りの `hints`（次の一手）に従う：key-value→`convert_bullets_to_table(i)`。
+   `diagnostics` の課題は、文に書かれた直し方で Markdown を書き直す（書き直す前の内容と制約をまとめて読みたいときは `get_slide_fix_request(i)`）。
+   一通り済んだら `get_deck_issues` を 1 回。
 4. `validate_deck` で `exportReadiness` を確認。
 5. `export_pptx`（または `save_project`）でファイルにする。保存先は「ファイルの受け取り方」。返った `file` を利用者に伝える。
    サーバが `--root <dir>` scope で起動していれば、代わりに `{path}` が返る（下記「scoped fs 入出力」）。

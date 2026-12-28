@@ -19,6 +19,11 @@ import { sequenceSpecToMermaid } from "./diagram-sequence";
 import { boxNodesOf } from "./nested-layout";
 import { canWriteState, stateSpecToMermaid } from "./mermaid-state";
 import { xychartYaml } from "./xychart-yaml";
+import { isBubbleQuadrant } from "./quadrant-data";
+
+/** Settings of a chart that are written, one line each. */
+const settingLines = (set: object): string =>
+  Object.entries(set).filter(([, v]) => v !== undefined).map(([k, v]) => `  ${k}: ${JSON.stringify(v)}\n`).join("");
 
 // ── DiagramSpec → Mermaid (reverse) ──
 
@@ -41,9 +46,9 @@ export function canSerializeToMermaid(spec: DiagramSpec): boolean {
   if (spec.nodes.some((n) => n.icon)) return false;
   if (spec.type === "sequence") return true;
   if (spec.type === "timeline") return !spec.nodes.some((n) => n.sublabel); // periods/events/sections/title round-trip; a description has no Mermaid form
-  if (spec.type === "quadrant") return true; // axis/quadrant labels + points all round-trip
+  if (spec.type === "quadrant") return !spec.quadrant || !(isBubbleQuadrant(spec.quadrant) || spec.quadrant.sizeLabel || spec.quadrant.highlight || spec.quadrant.colors); // axis/quadrant labels + points all round-trip
   if (spec.type === "pie") return !spec.pie; // slices (label + value) + title round-trip; a doughnut has no Mermaid form
-  if (spec.type === "gantt") return !spec.gantt?.style && !spec.gantt?.yearStart; // tasks (offsets) round-trip via explicit dates
+  if (spec.type === "gantt") return !spec.gantt?.style && !spec.gantt?.yearStart && !spec.gantt?.colors && !spec.gantt?.phases; // tasks (offsets) round-trip via explicit dates
   if (spec.type === "journey") return true; // steps (name/score/actors/section) round-trip
   if (spec.type === "xychart") return !spec.xychart || isPlainXychart(spec.xychart); // categories + series (bar/line) round-trip
   // state diagram (has start/end pseudo-states) — faithful (custom labels via
@@ -328,12 +333,14 @@ export function diagramSpecToYaml(spec: DiagramSpec): string {
     yaml += `\nquadrant:\n`;
     yaml += `  xLow: ${q(qd.xLow)}\n  xHigh: ${q(qd.xHigh)}\n  yLow: ${q(qd.yLow)}\n  yHigh: ${q(qd.yHigh)}\n`;
     yaml += `  q1: ${q(qd.q1)}\n  q2: ${q(qd.q2)}\n  q3: ${q(qd.q3)}\n  q4: ${q(qd.q4)}\n`;
+    yaml += settingLines({ sizeLabel: qd.sizeLabel, highlight: qd.highlight, colors: qd.colors });
     yaml += qd.points?.length ? `  points:\n` : `  points: []\n`;
-    for (const p of qd.points ?? []) yaml += `    - label: ${q(p.label)}\n      x: ${p.x}\n      y: ${p.y}\n`;
+    for (const p of qd.points ?? []) yaml += `    - label: ${q(p.label)}\n      x: ${p.x}\n      y: ${p.y}\n${p.size === undefined ? "" : `      size: ${p.size}\n`}`;
   }
   if (spec.gantt) {
     const gt = spec.gantt;
     yaml += `\ngantt:\n  startDate: ${q(gt.startDate)}\n${gt.style ? `  style: ${gt.style}\n` : ""}${gt.yearStart ? `  yearStart: ${gt.yearStart}\n` : ""}`;
+    yaml += settingLines({ colors: gt.colors, phases: gt.phases });
     yaml += gt.tasks?.length ? `  tasks:\n` : `  tasks: []\n`;
     for (const t of gt.tasks ?? []) {
       yaml += `    - name: ${q(t.name)}\n      section: ${q(t.section)}\n      start: ${t.start}\n      end: ${t.end}\n      status: ${q(t.status)}\n`;
@@ -347,7 +354,7 @@ export function diagramSpecToYaml(spec: DiagramSpec): string {
   }
   if (spec.scatter) {
     const { series, ...set } = spec.scatter;
-    yaml += `\nscatter:\n${Object.entries(set).filter(([, v]) => v !== undefined).map(([k, v]) => `  ${k}: ${JSON.stringify(v)}\n`).join("")}`;
+    yaml += `\nscatter:\n${settingLines(set)}`;
     yaml += series.length ? `  series:\n` : `  series: []\n`;
     for (const s of series) yaml += `    - name: ${q(s.name)}\n      points:${s.points.length ? s.points.map((p) => `\n        - ${JSON.stringify(p)}`).join("") : " []"}\n`;
   }

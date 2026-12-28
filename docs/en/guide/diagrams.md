@@ -174,6 +174,41 @@ quadrant:
     - { label: Initiative A, x: 0.2, y: 0.8 }
 ```
 
+**A 2×2 with cost as circle size** — write a `size` for the points and they become circles whose area is the size, in a wide figure that fills its frame. Short numbers go inside the circles; names that do not fit go beside them.
+
+```diagram
+type: quadrant
+nodes: []
+quadrant:
+  xLow: Hard to start
+  xHigh: Easy to start
+  yLow: Low impact
+  yHigh: High impact
+  q1: Start now
+  q2: Plan
+  q3: Drop
+  q4: Spare time
+  sizeLabel: cost
+  highlight: [Start now]
+  colors:
+    - { name: Start now, color: accent1 }
+    - { name: Plan, color: accent2 }
+  points:
+    - { label: "1", x: 0.86, y: 0.84, size: 300 }
+    - { label: "2", x: 0.7, y: 0.65, size: 200 }
+    - { label: "3", x: 0.22, y: 0.8, size: 3200 }
+    - { label: "4", x: 0.68, y: 0.3, size: 80 }
+    - { label: "5", x: 0.2, y: 0.25, size: 900 }
+```
+
+- `sizeLabel` says what the size means. It is written under the figure (the words before it are Japanese: 円の大きさ).
+- `highlight` fills the quadrants it names lightly and fades the other circles. Point names work too.
+- `colors` sets a colour per quadrant or point name (`accent1` to `accent6`, or `"#RRGGBB"`). Circles with a written colour do not fade outside the highlight.
+- A name is always written inside the quadrant of its point; a long one goes on two or three lines.
+- When sizes differ very much, the smallest circles are drawn at a size that can still be seen (about 11pt across), and the figure says so in Japanese under the axis (小さい円は実際より大きく表示).
+- A circle that would reach out of the figure is moved inward until it fits.
+- `highlight` and `colors` also work without `size`.
+
 ### pie — Pie chart
 
 Give each node a positive numeric `value`. Slices are drawn in proportion to the values.
@@ -229,6 +264,8 @@ gantt:
 ```
 
 - `yearStart` is the month a year starts with: `4` gives Japanese fiscal years (2027年度); without it, calendar years from January (2027年). The heading is written in Japanese.
+- `phases` adds a band of phases right under the years. `start` and `end` are days, as for tasks, so the band lines up with the year columns. Example: `phases: [{ name: Foundations, note: One order screen, start: 0, end: 366 }]`
+- `colors` sets the bar colour per task or `section` name; phase names work too. Example: `colors: [{ name: Plant, color: accent2 }]`. There is no legend for them: when the row heads do not explain a colour, say what it means next to the figure
 - A name that does not fit in its bar goes on two lines, or else beside the bar. The colour legend appears only when there are two or more statuses.
 - The slide form has the same switch: "Write task names inside the bars".
 
