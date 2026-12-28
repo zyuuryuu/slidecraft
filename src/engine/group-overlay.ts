@@ -20,13 +20,15 @@ import { paintIcon } from "./diagram-icons";
 export interface OverlayIcon { name: string; phIdx: string; x: number; y: number; s: number; color: string; }
 export interface OverlayFrame extends Box { color: string; }
 /** Decorations for one grouped slide. `insets` = placeholder idx → the new left text inset (inches)
- *  that makes room for that cell's icon. All empty ⇔ the slide has no icon token / current step. */
-export interface GroupOverlay { icons: OverlayIcon[]; frames: OverlayFrame[]; insets: Map<string, number>; }
+ *  that makes room for that cell's icon. `oneLine` = the boxes whose text must not wrap (a KPI value with little
+ *  width to spare, title-fit's isTightLine). All empty ⇔ no icon token, current step or tight value. */
+export interface GroupOverlay { icons: OverlayIcon[]; frames: OverlayFrame[]; insets: Map<string, number>; oneLine: Set<string>; }
 
 export function emptyOverlay(): GroupOverlay {
-  return { icons: [], frames: [], insets: new Map() };
+  return { icons: [], frames: [], insets: new Map(), oneLine: new Set() };
 }
 
+/** Nothing to PAINT (`insets` / `oneLine` only change how a placeholder's own text is set). */
 export function isEmptyOverlay(o: GroupOverlay): boolean {
   return o.icons.length === 0 && o.frames.length === 0 && o.insets.size === 0;
 }
@@ -84,6 +86,15 @@ export function withLeftInset(shapeXml: string, inches: number): string {
     const next = /\slIns="[^"]*"/.test(attrs) ? attrs.replace(/\slIns="[^"]*"/, ` lIns="${emu}"`) : `${attrs} lIns="${emu}"`;
     return `<a:bodyPr${next}${close}>`;
   });
+}
+
+/** Keep a placeholder's text on one line: `wrap="none"` on its <a:bodyPr> (the preview's `white-space: nowrap`).
+ *  LibreOffice wraps a placeholder all the same, so centred text also gives up its side insets for width: it stays
+ *  where it was. Text set to a side keeps them, or it would leave the edge it shares with its label. */
+export function withNoWrap(shapeXml: string, align: string): string {
+  const own = align === "ctr" ? /\s(?:wrap|lIns|rIns)="[^"]*"/g : /\swrap="[^"]*"/g;
+  return shapeXml.replace(/<a:bodyPr\b([^>]*?)(\/?)>/, (_m, attrs: string, close: string) =>
+    `<a:bodyPr${attrs.replace(own, "")} wrap="none"${align === "ctr" ? ' lIns="0" rIns="0"' : ""}${close}>`);
 }
 
 /** A frame around column `i` (its slots' union box), padded but kept clear of the other columns. */
