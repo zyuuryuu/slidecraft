@@ -23,6 +23,7 @@ import { nestedLevelFontSize, nestedLevelIndentPt } from "./nested-level-font";
 import { DEFAULT_EA_FONT } from "./font-stack";
 import { mix } from "./table-colors";
 import { PANEL_NAME } from "./template-panels";
+import { ooxmlBytes } from "./ooxml-zip";
 
 /** A logo image lifted from a source master (Re-make). Injected onto the dark-family layouts
  *  (cover/section/closing) — where corporate templates show their logo — as a native <p:pic>. */
@@ -394,5 +395,5 @@ export async function writeTemplate(spec: TemplateSpec): Promise<Uint8Array> {
     zip.file(`ppt/slideLayouts/_rels/slideLayout${i + 1}.xml.rels`, relationships(rels));
   });
 
-  return zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+  return ooxmlBytes(zip);
 }

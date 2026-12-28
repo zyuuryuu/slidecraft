@@ -51,11 +51,11 @@ afterEach(() => {
   while (tmpDirs.length) rmSync(tmpDirs.pop()!, { recursive: true, force: true });
 });
 
-describe("no --root (default): base64 is unchanged (non-regression)", () => {
+describe("no --root: the bytes ride in the answer on request (includeBase64)", () => {
   it("save_project returns dataBase64, no path", async () => {
     const client = await connect(null);
     await call(client, "open_project", { dataBase64: bundleB64 });
-    const res = (await call(client, "save_project")).data as Record<string, unknown>;
+    const res = (await call(client, "save_project", { includeBase64: true })).data as Record<string, unknown>;
     expect(typeof res.dataBase64).toBe("string");
     expect(res.path).toBeUndefined();
   });
@@ -63,12 +63,25 @@ describe("no --root (default): base64 is unchanged (non-regression)", () => {
   it("export_pptx returns dataBase64 + skipped, no path", async () => {
     const client = await connect(null);
     await call(client, "open_project", { dataBase64: bundleB64 });
-    const res = (await call(client, "export_pptx")).data as { dataBase64: string; skipped: number[]; path?: string };
+    const res = (await call(client, "export_pptx", { includeBase64: true })).data as { dataBase64: string; skipped: number[]; path?: string };
     const bytes = Buffer.from(res.dataBase64, "base64");
     expect(bytes[0]).toBe(0x50);
     expect(bytes[1]).toBe(0x4b);
     expect(res.skipped).toEqual([]);
     expect(res.path).toBeUndefined();
+  });
+
+  it("without it an AI's call is refused with the ways to get a file, and the deck does not count as saved", async () => {
+    const client = await connect(null);
+    await call(client, "open_project", { dataBase64: bundleB64 });
+    await call(client, "set_slide_markdown", { index: 0, markdown: "# 直した題" });
+    for (const name of ["save_project", "export_pptx", "export_pdf", "export_png"]) {
+      const res = (await call(client, name)).data as { ok: boolean; code: string; error: string };
+      expect(res, name).toMatchObject({ ok: false, code: "no-output-folder" });
+      expect(res.error).toContain("--root");
+      expect(res.error).toContain("includeBase64");
+    }
+    expect((await call(client, "get_project_info")).data).toMatchObject({ dirty: true });
   });
 
   it("passing filename with no scope configured is a never-silent guard rejection", async () => {

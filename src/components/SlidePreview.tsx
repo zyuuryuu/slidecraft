@@ -204,7 +204,7 @@ function SlideCard(props: SlideCardProps) {
 }
 
 function SlideCardOnMaster({ slide: stored, slideIndex, layout, masterBgColor, masterBackgroundImage, masterBackgroundGradient, masterDecorations, masterImages, masterStaticTexts, scale, isActive, selected, onClick, onDiagramChange, onImageRectChange, exportMode, sectionFooterText, slideNumber, slideSize, themeColors, themeFonts }: SlideCardProps) {
-  const slide = useMemo(() => drawnSlide(stored, layout), [stored, layout]); // #1109: the export's same slide
+  const slide = useMemo(() => drawnSlide(stored, layout, themeColors), [stored, layout, themeColors]); // #1109: the export's same slide
   // Bind content to the layout's placeholders BY ROLE via the SAME shared function the PPTX export
   // uses (placeholder-binding), so the preview matches the output even on an ALIEN master (whose
   // idxs differ). A figure/table rides the Nth BODY placeholder, resolved the same way.

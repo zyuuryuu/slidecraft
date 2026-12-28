@@ -20,6 +20,8 @@ import { AXIS_PT, baseOptions, hex, type NativeChart, type NativeChartPart, type
 import { barSpans, barStyle, hasExtras, isDim, isHorizontal, isRight, labelDecimals, labelFormat, rightRange, stackTotals, withinCategories, xychartRange, type WaterfallRole } from "./xychart-data";
 import { marksOf, partFormat, placedLabels, rangeBars, targetMark } from "./pptx-native-xychart-marks";
 import { targetAlone } from "./xychart-marks";
+import { LINE_PT } from "./xychart-labels";
+import { pageColor } from "./xychart-marks-paint";
 
 /** 軸を持つ種（bar / line）の軸書式: 値軸の範囲・軸タイトル・目盛文字・破線グリッド（painter と同色）。 */
 function axisOptions(x: XyChart, theme: ThemeConfig): PptxGenJS.IChartOpts {
@@ -44,13 +46,13 @@ function axisOptions(x: XyChart, theme: ThemeConfig): PptxGenJS.IChartOpts {
     ...(x.xlabel ? { catAxisTitle: x.xlabel, catAxisTitleColor: ink, catAxisTitleFontFace: font, catAxisTitleFontSize: AXIS_PT } : {}),
     showValAxisTitle: !!x.ylabel,
     ...(x.ylabel ? { valAxisTitle: x.ylabel, valAxisTitleColor: ink, valAxisTitleFontFace: font, valAxisTitleFontSize: AXIS_PT } : {}),
-    valGridLine: range.shownTo !== undefined ? { style: "none" } : { color: hex(theme.diagram_style.edge_color), style: "dash", size: 0.5 },
+    valGridLine: range.shownTo !== undefined || x.labels ? { style: "none" } : { color: hex(theme.diagram_style.edge_color), style: "dash", size: 0.5 },
     catGridLine: { style: "none" },
   };
 }
 
 const BAR_OPTS: PptxGenJS.IChartOpts = { barDir: "col", barGrouping: "clustered", barGapWidthPct: 50 };
-const LINE_OPTS: PptxGenJS.IChartOpts = { lineSize: 2, lineDataSymbol: "circle", lineDataSymbolSize: 7 };
+const LINE_OPTS: PptxGenJS.IChartOpts = { lineSize: LINE_PT, lineDataSymbol: "circle", lineDataSymbolSize: 7 };
 const AREA_OPTS: PptxGenJS.IChartOpts = { lineSize: 0 };
 
 const AREA_EDGE_SHIFT = 0.025;
@@ -135,7 +137,7 @@ export function xyChart(spec: DiagramSpec, theme: ThemeConfig, contentTop = 0.8,
   const stacked = style === "stacked" || style === "percent";
   if (style === "percent" && x.series.some((s) => s.kind === "line")) return null; // a line has no place on a 0-1 axis
   const right = rightRange(x);
-  const lay = hasExtras(x) || x.labels ? computeXychartLayout(spec, contentTop, region, theme.figure?.series, theme.figure?.steps) : undefined;
+  const lay = hasExtras(x) || x.labels || new Set(x.series.map((s) => s.kind)).size > 1 ? computeXychartLayout(spec, contentTop, region, theme.figure?.series, theme.figure?.steps) : undefined;
   const targets = x.series.some((s) => s.kind === "target");
   if (targets && (style === "percent" || (right && !targetAlone(x)))) return null; // the marks need the second pair of axes themselves
   if (targets && lay && x.series.some((s, si) => s.kind === "target" && !targetMark(x, si, lay, theme))) return null;
@@ -193,6 +195,7 @@ export function xyChart(spec: DiagramSpec, theme: ThemeConfig, contentTop = 0.8,
       data: { name: s.name || `${s.kind} ${si + 1}`, labels, values }, // painter の凡例と同じ既定名
       format: {
         pointColors: byPoint(dims.map(([ci, c]) => [ci, hex(c)])),
+        ...(lay?.polylines.some((p) => p.si === si && p.over) ? { edge: hex(pageColor(theme)) } : {}),
         labels: lay ? placedLabels(x, si, lay, numbers, theme, label) : numbers,
       },
     };

@@ -72,6 +72,12 @@ function countLeaves(nodes: GroupNode[]): number {
   return n;
 }
 
+/** A list mark as PowerPoint's own bullet (`・`) or number (`3.`), with a hanging indent. */
+const bulletProps = ({ mark, indent }: NonNullable<TextOpts["bullet"]>) => {
+  const n = parseInt(mark, 10);
+  return { indent: indent * 72, ...(n >= 0 ? { type: "number" as const, style: "arabicPeriod" as const, numberStartAt: n } : { characterCode: mark.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0") }) };
+};
+
 // ── PptxGenJS draw target ──
 
 class PptxDrawTarget implements DrawTarget {
@@ -190,6 +196,7 @@ class PptxDrawTarget implements DrawTarget {
     if (opts.valign !== undefined) container.valign = opts.valign;
     if (opts.shrink) container.fit = "shrink";
     if (opts.wrap !== undefined) container.wrap = opts.wrap;
+    if (opts.softLines) container.wrap = false; // the lines are decided: PowerPoint adds no break of its own
     if (opts.tight) Object.assign(container, { margin: 0, wrap: false });
     // #938: the shared shrink / wrap rule measures against the whole box, as the preview does. PowerPoint's default
     // 0.1in side insets would re-wrap a line that fits the box but not "box − 0.2in", so such texts carry none.
@@ -206,6 +213,7 @@ class PptxDrawTarget implements DrawTarget {
           fontSize: r.fontSize, fontFace: r.fontFace, color: hexToRgb(p.color ?? r.color), bold: p.bold ?? r.bold, ...(p.italic ? { italic: true } : {}),
           lineSpacing: Math.round(r.fontSize * opts.lineHeight! * 100) / 100, align: opts.align,
           ...(!j0 && i < lines.length - 1 && j === ps.length - 1 ? { breakLine: true } : {}), ...(r.before ? { paraSpaceBefore: r.before } : {}),
+          ...(opts.bullet && i === 0 && j === 0 ? { bullet: bulletProps(opts.bullet) } : {}), // on the first run: PptxGenJS starts a paragraph at each bullet
         },
       })));
       this.slide.addText(runs, container);
@@ -230,7 +238,7 @@ class PptxDrawTarget implements DrawTarget {
           color: hexToRgb(r.color),
           bold: r.bold,
           align: opts.align,
-          breakLine: i < lines.length - 1,
+          ...(opts.softLines ? { softBreakBefore: i > 0 } : { breakLine: i < lines.length - 1 }),
         },
       }));
       this.slide.addText(runs, container);

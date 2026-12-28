@@ -33,6 +33,7 @@ import { soloImageLayout } from "./solo-image";
 import { drawnSlide } from "./group-draw";
 import { withTakeawayBand } from "./takeaway-band";
 import { withSubtitleBand } from "./subtitle-band";
+import { withSourceRoom } from "./source-room";
 
 export interface SlideArrangement extends Arranged {
   /** The layout's body placeholder that was split. */
@@ -99,7 +100,7 @@ export function arrangedLayout<L extends Arrangeable>(slide: SlideIR, layout: L)
 export function arrangedLayout<L extends Arrangeable>(slide: SlideIR, layout: L | undefined): L | undefined;
 export function arrangedLayout<L extends Arrangeable>(slide: SlideIR, raw: L | undefined): L | undefined {
   if (!raw) return raw;
-  const layout = snugSubtitle(slide, soloImageLayout(slide, withSubtitleBand(slide, raw))); // #1110: first, so everything below lays out in the room that is left
+  const layout = snugSubtitle(slide, soloImageLayout(slide, withSubtitleBand(slide, withSourceRoom(slide, raw)))); // #1110: first, so everything below lays out in the room that is left
   const columns = withColumnFigures(slide, layout); // #1140: a figure written in a column goes to that column's box
   if (columns !== layout) return fitPanels(slide, withTakeawayBand(slide, columns));
   const a = slideArrangement(slide, layout);

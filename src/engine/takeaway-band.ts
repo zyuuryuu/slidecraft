@@ -16,6 +16,7 @@ import { fieldSlotOf } from "./field-rows";
 import { placeholderRole } from "./template-catalog";
 import { figureRegions } from "./visual-placement";
 import { measureLines } from "./title-fit";
+import { contrastRatio } from "./layout-block-paint";
 import { withShapeXfrm } from "./ooxml-geom";
 import { CAPTION_COLOR } from "./image-caption";
 
@@ -29,7 +30,7 @@ const MIN_PT = 14;
 const MAX_PT = 24;
 const DEFAULT_PT = 18;
 const LINE_HEIGHT = 1.2;
-const GAP_IN = 0.12; // band ↔ visual
+const GAP_IN = 0.2; // band ↔ visual
 const MAX_SHARE = 0.4; // of the shortest visual box it is cut from; beyond that the row stays reported as lost
 const EMU_PER_IN = 914400;
 
@@ -50,6 +51,13 @@ function underTitle<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">>
   const need = measureLines(row.paragraphs, { w, h: 0 }, fontPt).lines * (fontPt / 72) * LINE_HEIGHT;
   if (need > h + 0.05) return layout;
   return { ...layout, takeawayBand: { rect: { x, y, w, h: need }, fontPt, color: sub.style.fontColor || CAPTION_COLOR } };
+}
+
+/** The conclusion takes the title's colour, as the page's second headline. `body` is the colour that reads on the content
+ *  area: a title far from it (white, on a band of its own) would not, so the line then keeps the body's. */
+function titleInk(phs: LayoutInfo["placeholders"], body: string): string {
+  const title = phs.find((p) => placeholderRole(p) === "title")?.style.fontColor;
+  return title && contrastRatio(title, body) < 4 ? title : body;
 }
 
 /** `layout` with room for the slide's slot-less Takeaway above its visuals, or the same object. */
@@ -85,5 +93,5 @@ export function withTakeawayBand<L extends Pick<LayoutInfo, "placeholders" | "ta
     const emu = (inches: number) => Math.round(inches * EMU_PER_IN);
     return { ...p, style: { ...p.style, ...box }, shapeXml: withShapeXfrm(p.shapeXml, { x: emu(box.x), y: emu(box.y), cx: emu(box.w), cy: emu(box.h) }) };
   });
-  return { ...layout, placeholders, takeawayBand: { rect, fontPt, color: boxes[0].fontColor || CAPTION_COLOR } };
+  return { ...layout, placeholders, takeawayBand: { rect, fontPt, color: titleInk(phs, boxes[0].fontColor || CAPTION_COLOR) } };
 }

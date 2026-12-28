@@ -15,7 +15,7 @@ import { splitHeadingIcon } from "./group-overlay";
 import { isGroupedLayout } from "./group-layout";
 import { kpiValueIndex } from "./kpi-value-line";
 import { beforeAfterRole } from "./md-separators";
-import { planLayoutBlock, issueRule, layoutBlockBasePt, type LayoutBlockPlan } from "./layout-block-paint";
+import { planLayoutBlock, contrastRatio, issueRule, layoutBlockBasePt, layoutColorHex, type LayoutBlockPlan } from "./layout-block-paint";
 import type { Laid } from "./layout-block-flex";
 import { encodeText, LAYOUT_LANG } from "./layout-block-parse";
 import { LUCIDE_ICONS } from "./lucide-icons";
@@ -24,10 +24,10 @@ import type { LayoutInfo } from "./template-loader";
 import { bodyPlaceholders } from "./visual-placement";
 
 type Kind = "card" | "step" | "kpi" | "compare" | "beforeAfter";
-type Step = "small" | "medium" | "large" | "x-large" | "xx-large";
+type Step = "small" | "medium" | "large" | "x-large" | "xx-large" | "xxx-large";
 interface Item { icon?: string; heading: InlineSegment[]; number?: string; value?: InlineSegment[]; body: Paragraph[]; current: boolean }
 /** One way to draw the items: how many stand in a row (0 = one per line, heading left and text right) and the sizes. */
-interface Look { cols: number; head: Step; text: Step; value: Step; pad: number }
+interface Look { cols: number; head: Step; text: Step; value: Step; pad: number; /** the numbers' colour, as CSS */ ink?: string }
 
 const isItem = (idx: string) => /^[1-9]$/.test(idx);
 const itemsOf = (slide: SlideIR) => slide.placeholders.filter((p) => isItem(p.idx)).sort((a, b) => Number(a.idx) - Number(b.idx));
@@ -69,6 +69,7 @@ const inline = (segs: readonly InlineSegment[]) => segs.map((s) => {
   return s.italic ? `<em>${bold}</em>` : bold;
 }).join("");
 const tint = (pct: number) => `color-mix(in srgb, var(--accent1) ${pct}%, white)`;
+const CARD_TINT = 12;
 const column = (gap: number) => `display:flex; flex-direction:column; gap:${gap}px`;
 
 function bodyHtml(body: readonly Paragraph[], size: Step, align = ""): string {
@@ -76,8 +77,9 @@ function bodyHtml(body: readonly Paragraph[], size: Step, align = ""): string {
   let n = 0;
   return body.map((p) => {
     if (p.heading) return `<h3 style="font-size:${size}${align}">${inline(p.segments)}</h3>`;
-    const mark = !listed || !p.bullet ? "" : "　".repeat(p.level ?? 0) + (p.ordered ? `${++n}. ` : "・");
-    return `<p style="font-size:${size}${align}">${mark}${inline(p.segments)}</p>`;
+    const mark = !listed || !p.bullet ? "" : p.ordered ? `${++n}. ` : "・"; // layout-block-list hangs it
+    const line = `<p style="font-size:${size}${align}">${mark}${inline(p.segments)}</p>`;
+    return listed && p.level ? div(`padding:0 0 0 ${p.level * 20}px`, line) : line;
   }).join("");
 }
 
@@ -87,14 +89,14 @@ const badge = (n: string) => div("background:var(--accent1); border-radius:22px;
 
 /** One item as a card. */
 function cardHtml(kind: Kind, it: Item, i: number, look: Look): string {
-  const card = `flex:1; background:${tint(12)}; border-radius:10px${it.current ? "; border:3px solid var(--accent1)" : ""}`;
+  const card = `flex:1; background:${tint(CARD_TINT)}; border-radius:10px${it.current ? "; border:3px solid var(--accent1)" : ""}`;
   const pad = `padding:${look.pad}px`;
   if (kind === "kpi") {
     const center = "; text-align:center";
     return div(`${card}; ${pad}; ${column(8)}; justify-content:center`,
       it.icon ? div("display:flex; justify-content:center", iconHtml(it)) : "",
       it.heading.length ? `<p style="font-size:${look.head}${center}">${inline(it.heading)}</p>` : "",
-      it.value ? `<h2 style="font-size:${look.value}${center}">${inline(it.value)}</h2>` : "", bodyHtml(it.body, look.text, center));
+      it.value ? `<h2 style="font-size:${look.value}${center}${look.ink ?? ""}">${inline(it.value)}</h2>` : "", bodyHtml(it.body, look.text, center));
   }
   if (kind === "compare" || kind === "beforeAfter") {
     const strong = kind === "beforeAfter" && i > 0;
@@ -110,8 +112,8 @@ function cardHtml(kind: Kind, it: Item, i: number, look: Look): string {
 /** One item as a full-width line: its heading (and KPI value) on the left, its text on the right. */
 function lineHtml(kind: Kind, it: Item, i: number, look: Look): string {
   const lead = kind === "step" ? badge(it.number ?? String(i + 1)) : iconHtml(it);
-  const value = it.value ? `<h2 style="font-size:${look.head}">${inline(it.value)}</h2>` : "";
-  return div(`flex:1; background:${tint(12)}; border-radius:10px; padding:${look.pad}px; display:flex; gap:20px; align-items:center${it.current ? "; border:3px solid var(--accent1)" : ""}`,
+  const value = it.value ? `<h2 style="font-size:${look.head}${look.ink ?? ""}">${inline(it.value)}</h2>` : "";
+  return div(`flex:1; background:${tint(CARD_TINT)}; border-radius:10px; padding:${look.pad}px; display:flex; gap:20px; align-items:center${it.current ? "; border:3px solid var(--accent1)" : ""}`,
     lead, div("flex:2", headingHtml(it, look)), value && div("flex:1", value), div(`flex:5; ${column(4)}`, bodyHtml(it.body, look.text)));
 }
 
@@ -129,8 +131,8 @@ function blockHtml(kind: Kind, items: readonly Item[], look: Look, size: string)
   return div(`${size}${column(16)}`, ...rows);
 }
 
-/** The looks to try, roomiest first. */
-function looks(n: number): Look[] {
+/** The looks to try, roomiest first. A KPI row starts with its numbers three times the text: they are the page. */
+function looks(kind: Kind, n: number): Look[] {
   const wide = n <= 5 ? [n] : [];
   const grid = n >= 7 ? [4, 3] : n >= 5 ? [3] : n === 4 ? [2] : [];
   const lines = n <= 6 ? [0] : [];
@@ -139,7 +141,15 @@ function looks(n: number): Look[] {
     { head: "medium", text: "small", value: "x-large", pad: 16 },
   ];
   const tight: Omit<Look, "cols"> = { head: "medium", text: "small", value: "large", pad: 8 };
-  return [...sizes.flatMap((s) => [...wide, ...grid, ...lines].map((cols) => ({ ...s, cols }))), ...[...wide, ...grid, ...lines].map((cols) => ({ ...tight, cols }))];
+  const hero: Look[] = kind === "kpi" && n <= 4 ? [{ cols: n, head: "large", text: "medium", value: "xxx-large", pad: 24 }] : [];
+  return [...hero, ...sizes.flatMap((s) => [...wide, ...grid, ...lines].map((cols) => ({ ...s, cols }))), ...[...wide, ...grid, ...lines].map((cols) => ({ ...tight, cols }))];
+}
+
+/** KPI numbers take the template's main colour where it reads on the card it tints (WCAG's 3:1 for large text). */
+function numberInk(themeColors: Record<string, string> | undefined): string {
+  if (!themeColors?.accent1) return "";
+  const [ink, card] = [{ token: "accent1" }, { token: "accent1", mix: { pct: CARD_TINT, with: "white" } }].map((c) => layoutColorHex(c, themeColors));
+  return contrastRatio(ink, card) >= 3 ? "; color:var(--accent1)" : "";
 }
 
 const PX_PER_IN = 96;
@@ -155,8 +165,9 @@ function readsWell(l: Laid): boolean {
   return l.node.tag !== "h3" || lines.length <= 1 || [...l.node.text].length > 8;
 }
 
-/** The slide as it is DRAWN on `layout`: its items as one ```layout block in the only body box, or the slide itself. */
-export function drawnSlide(slide: SlideIR, layout: LayoutInfo | undefined): SlideIR {
+/** The slide as it is DRAWN on `layout`: its items as one ```layout block in the only body box, or the slide itself.
+ *  `themeColors` only colours it: a caller that reads places alone may leave it out. */
+export function drawnSlide(slide: SlideIR, layout: LayoutInfo | undefined, themeColors?: Record<string, string>): SlideIR {
   if (!layout || !drawsGroups(slide, []) || isGroupedLayout(layout)) return slide;
   const bodies = bodyPlaceholders(layout.placeholders);
   if (bodies.length !== 1 || !(bodies[0].style.w > 0 && bodies[0].style.h > 0)) return slide;
@@ -164,11 +175,12 @@ export function drawnSlide(slide: SlideIR, layout: LayoutInfo | undefined): Slid
   const items = itemsOf(slide).map((p) => readItem(kind, p.idx, p.paragraphs, slide.currentSteps ?? []));
   const opts = { basePt: layoutBlockBasePt(bodies[0]), checkContrast: false };
   const box = bodies[0].style;
-  const tried = looks(items.length).map((look) => ({ look, plan: planLayoutBlock(blockHtml(kind, items, look, ""), box, opts) }));
+  const ink = kind === "kpi" ? numberInk(themeColors) : "";
+  const tried = looks(kind, items.length).map((l) => ({ ...l, ink })).map((look) => ({ look, plan: planLayoutBlock(blockHtml(kind, items, look, ""), box, opts) }));
   const { look, plan } = tried.find((t) => fits(t.plan, box.h) && readsWell(t.plan.laid)) ?? tried.find((t) => fits(t.plan, box.h)) ?? tried[tried.length - 1]; // none fits: the review says so (layout-block-fit)
   const rows = look.cols === 0 ? items.length : Math.ceil(items.length / look.cols);
   // Cards a little taller than their text; not stretched over the whole box, which leaves a few words in a tall empty card.
-  const height = Math.min(box.h, Math.max(heightOf(plan) * ROOM, box.h * (rows === 1 ? 0.55 : 0.8)));
+  const height = Math.min(box.h, Math.max(heightOf(plan) * ROOM, box.h * (rows === 1 ? 0.62 : 0.8)));
   const content = blockHtml(kind, items, look, `height:${Math.floor(height * PX_PER_IN)}px; `);
   const drawn: SlideIR = { ...slide, placeholders: slide.placeholders.filter((p) => !isItem(p.idx)), code: { lang: LAYOUT_LANG, content, placeholderIdx: "1" } };
   delete drawn.groupKind;

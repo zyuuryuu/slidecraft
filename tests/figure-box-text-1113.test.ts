@@ -7,7 +7,7 @@ import { describe, it, expect } from "vitest";
 import { DiagramSpecSchema, type DiagramSpec } from "../src/engine/schema";
 import { loadYaml } from "../src/engine/yaml-io";
 import type { Box, DrawTarget, FigureBox, TextRun } from "../src/engine/draw-target";
-import { estTextWidth, wrapToWidth } from "../src/engine/draw-target";
+import { estTextWidth } from "../src/engine/draw-target";
 import { diagramNodeBoxes, paintDiagram } from "../src/engine/diagram-painter";
 import { isFigure, nodeTextFit } from "../src/engine/diagram-node-text";
 import { layoutBlockFigures } from "../src/engine/layout-block-figures";
@@ -32,7 +32,7 @@ describe("a label in a diamond", () => {
     const d = diagramNodeBoxes(s, FULL)!.get("a")!;
     const t = texts(s).find((x) => x.runs.map((r) => r.text).join("") === label)!;
     const pt = t.runs[0].fontSize;
-    const lines = t.wrap ? wrapToWidth(label, t.box.w * 72 - 2, pt) : t.runs.map((r) => r.text);
+    const lines = t.runs.map((r) => r.text);
     expect(pt).toBeGreaterThanOrEqual(8);
     const half = (lines.length * pt * 1.2) / 72 / 2; // how far the block of lines reaches from the middle
     for (const line of lines) expect(estTextWidth(line, pt) / 72, line).toBeLessThanOrEqual(d.w * (1 - (2 * half) / d.h) + 0.01);
@@ -45,8 +45,7 @@ describe("a label in a plain box", () => {
     for (const label of ["請求書を受け取る", "請求書を受け取って確かめる", "ネットワークセキュリティ監視"]) for (const w of [1.2, 1.5, 1.8, 2.1]) {
       const node = { ...spec(`type: flowchart\nnodes: [{id: a, label: ${label}}]`).nodes[0] };
       const fit = nodeTextFit(node, { x: 0, y: 0, w, h: 0.9 }, 16);
-      const lines = fit.wrap ? wrapToWidth(label, fit.box.w * 72 - 2, fit.pt) : fit.lines;
-      for (const l of lines) expect(estTextWidth(l, fit.pt) / 72, `${label} ${w}`).toBeLessThanOrEqual(w * 0.87);
+      for (const l of fit.lines) expect(estTextWidth(l, fit.pt) / 72, `${label} ${w}`).toBeLessThanOrEqual(w * 0.87);
     }
   });
 });
@@ -62,7 +61,7 @@ describe("a number in a box", () => {
       texts(spec(`type: orgchart\nnodes: [{id: a, label: 利益, sublabel: "${sublabel}"}, {id: b, label: 売上}]\nedges: [{from: a, to: b}]`)).find((t) => t.runs.length === 2)!.runs.map((r) => r.fontSize);
     const [number, name] = at("−12%");
     expect(number).toBeGreaterThan(name);
-    const [note, named] = at("価格を決める");
+    const [named, note] = at("価格を決める");
     expect(note).toBeLessThan(named);
   });
 });

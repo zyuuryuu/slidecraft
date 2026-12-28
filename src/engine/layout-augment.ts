@@ -19,6 +19,7 @@ import { columnFontSize, type ShrinkRule } from "./column-font-shrink";
 import { columnGutterRatio, planAugmentation, shrinkColumns, type AugmentAddition, type AugmentOptions, type AugmentPlan } from "./layout-augment-plan";
 import { setLevelSizes, setLevelProps, stripRunSizes, explicitLevelSize } from "./layout-augment-xml";
 import { GROUP_STRUCTURES, isGroupStructure, structureGeometry } from "./layout-augment-structures";
+import { ooxmlBytes } from "./ooxml-zip";
 
 const EMU = 914400;
 const LAYOUT_CT = "application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml";
@@ -171,7 +172,7 @@ export async function augmentTemplate(source: ArrayBuffer | Uint8Array, plan: Au
   zip.file(masterPath, master, { date: zip.file(masterPath)!.date, createFolders: false });
   zip.file(masterRelsPath, masterRels, { date: zip.file(masterRelsPath)!.date, createFolders: false });
   zip.file("[Content_Types].xml", ct, { date: zip.file("[Content_Types].xml")!.date, createFolders: false });
-  return { bytes: await zip.generateAsync({ type: "uint8array", compression: "DEFLATE" }), added };
+  return { bytes: await ooxmlBytes(zip), added };
 }
 
 const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
