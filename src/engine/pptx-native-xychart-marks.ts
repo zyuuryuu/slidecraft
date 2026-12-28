@@ -107,6 +107,12 @@ export function placedLabels(x: XyChart, si: number, lay: XychartLayout, own: Se
 
 const frameOf = (lay: XychartLayout) => ({ x: lay.bbox.minX, y: lay.bbox.minY, w: lay.bbox.maxX - lay.bbox.minX, h: lay.bbox.maxY - lay.bbox.minY });
 
+/** The plot area as a share of the chart's frame. */
+export function plotShare(lay: XychartLayout) {
+  const f = frameOf(lay);
+  return { x: (lay.x0 - f.x) / f.w, y: (lay.yTop - f.y) / f.h, w: (lay.x1 - lay.x0) / f.w, h: (lay.yBot - lay.yTop) / f.h };
+}
+
 /** The parts of the native chart that hold the marks; nothing for a chart without any. `second` = the drawn order of
  *  the series on the second pair of axes. */
 export function marksOf(x: XyChart, lay: XychartLayout, second: number[], theme: ThemeConfig): Partial<NativeChart> & { layout?: { x: number; y: number; w: number; h: number } } {
@@ -118,7 +124,7 @@ export function marksOf(x: XyChart, lay: XychartLayout, second: number[], theme:
   const width = (t: string) => estTextWidth(t, AXIS_PT) / 72;
   const sideways = isHorizontal(x);
   return {
-    layout: { ...at(lay.x0, lay.yTop), w: (lay.x1 - lay.x0) / f.w, h: (lay.yBot - lay.yTop) / f.h },
+    layout: plotShare(lay),
     ...(edgeToEdge(x) ? { edgeToEdge: true } : {}),
     ...(second.length ? {
       secondAxis: {

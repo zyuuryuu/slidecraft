@@ -8,7 +8,7 @@ import { resolve } from "path";
 import { loadTemplate, type TemplateData } from "../src/engine/template-loader";
 import { BUILTIN_GANTT, BUILTIN_SERIES, DISTINCT, colorDistance, ganttColors, seriesColors } from "../src/engine/series-colors";
 import { figureTheme } from "../src/engine/figure-backdrop";
-import { contrastRatio } from "../src/engine/layout-block-paint";
+import { contrastRatio } from "../src/engine/contrast";
 import { diagramEditSystemPrompt, diagramSystemPrompt } from "../src/engine/diagram-type-prompts";
 import { VALID_TYPES } from "../src/engine/schema-constants";
 import { DiagramSpecSchema, type DiagramSpec } from "../src/engine/schema";

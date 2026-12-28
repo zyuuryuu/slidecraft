@@ -8,7 +8,7 @@ import { resolve } from "path";
 import { loadTemplate } from "../src/engine/template-loader";
 import { BUILTIN_SERIES, BUILTIN_STEPS, DISTINCT, colorDistance, stepColors } from "../src/engine/series-colors";
 import { figureTheme } from "../src/engine/figure-backdrop";
-import { contrastRatio } from "../src/engine/layout-block-paint";
+import { contrastRatio } from "../src/engine/contrast";
 import { DiagramSpecSchema } from "../src/engine/schema";
 import { paintDiagram } from "../src/engine/diagram-painter";
 import { chartSpecToNativeChart } from "../src/engine/pptx-native-chart";

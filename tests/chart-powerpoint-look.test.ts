@@ -16,7 +16,8 @@ import { buildNativeChartParts } from "../src/engine/pptx-native-chart-parts";
 import { dimColor, highlightFirst } from "../src/engine/series-colors";
 import { endColor } from "../src/engine/xychart-marks-paint";
 import { contrastRatio } from "../src/engine/layout-block-paint";
-import { layoutBlock, type Laid } from "../src/engine/layout-block-flex";
+import type { Laid } from "../src/engine/layout-block-flex";
+import { layoutBlock } from "../src/engine/layout-block-tighten";
 import { parseLayoutBlock } from "../src/engine/layout-block-parse";
 import { chartViolations } from "./helpers/office-rules";
 

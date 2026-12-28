@@ -5,7 +5,8 @@
  */
 import { describe, it, expect } from "vitest";
 import { parseLayoutBlock } from "../src/engine/layout-block-parse";
-import { splitParts, layoutBlock } from "../src/engine/layout-block-flex";
+import { splitParts } from "../src/engine/layout-block-flex";
+import { layoutBlock } from "../src/engine/layout-block-tighten";
 import { paintLayoutBlock } from "../src/engine/layout-block-paint";
 import { layoutBlockShapeXml } from "../src/engine/layout-block-ooxml";
 import { renderPaintToSvg } from "../src/engine/svg-writer";

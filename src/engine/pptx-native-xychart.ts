@@ -13,12 +13,12 @@ import type PptxGenJS from "pptxgenjs";
 import type { DiagramSpec, XyChart } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { pieLabelInk } from "./diagram-pie";
-import type { Box } from "./draw-target";
+import type { FigureBox } from "./draw-target";
 import { SERIES_COLORS as XY_COLORS, computeXychartLayout, ownBarColor, xySeriesColors } from "./diagram-xychart";
 import { BUILTIN_STEPS, dimColor } from "./series-colors";
 import { AXIS_PT, baseOptions, hex, type NativeChart, type NativeChartPart, type NativeChartSeries, type SeriesFormat, type SeriesLabels } from "./pptx-native-chart-base";
 import { barSpans, barStyle, hasExtras, isDim, isHorizontal, isRight, isZeroBar, labelDecimals, labelFormat, rightRange, stackTotals, withinCategories, type ValueRange, type WaterfallRole } from "./xychart-data";
-import { marksOf, partFormat, placedLabels, rangeBars, targetMark } from "./pptx-native-xychart-marks";
+import { marksOf, partFormat, placedLabels, plotShare, rangeBars, targetMark } from "./pptx-native-xychart-marks";
 import { BAR_FILL, barsShare, targetAlone } from "./xychart-marks";
 import { hidesAxis } from "./xychart-table";
 import { LINE_PT } from "./xychart-labels";
@@ -132,7 +132,7 @@ function waterfall(x: XyChart, theme: ThemeConfig, label: (o: Partial<SeriesLabe
 }
 
 /** @param region the box the figure is fitted into, as for the painter: a chart with marks takes its places from there. */
-export function xyChart(spec: DiagramSpec, theme: ThemeConfig, contentTop = 0.8, region?: Box): NativeChart | null {
+export function xyChart(spec: DiagramSpec, theme: ThemeConfig, contentTop = 0.8, region?: FigureBox): NativeChart | null {
   const x = spec.xychart && withinCategories(spec.xychart);
   if (!x || x.series.length === 0 || x.categories.length === 0) return null;
   const labels = x.categories;
@@ -166,7 +166,8 @@ export function xyChart(spec: DiagramSpec, theme: ThemeConfig, contentTop = 0.8,
   /** The chart of these series, with its plot area and marks at the painter's places when it has any. */
   const finish = (drawn: readonly Drawn[], opts: PptxGenJS.IChartOpts): NativeChart => {
     const second = drawingOrder(drawn).flatMap((s, i) => (s.second ? [i] : []));
-    const { layout, ...marks } = marksOf(x, lay, second, theme);
+    const { layout: marked, ...marks } = marksOf(x, lay, second, theme);
+    const layout = marked ?? (region?.pinned ? plotShare(lay) : undefined);
     const twoLines = lay.nameDrop > 0;
     return { ...assemble(drawn, layout ? { ...opts, layout } : opts, bar, area), ...marks, ...(twoLines ? { levelNames: true } : {}) };
   };
