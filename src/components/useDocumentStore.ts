@@ -168,7 +168,9 @@ export function documentReducer(s: Store, a: Action): Store {
     case "releaseHostDoc":
       return { ...s, docs: s.docs.map((d) => (d.hostDocId !== undefined && (a.hostDocId ?? d.hostDocId) === d.hostDocId ? released(d, a.content) : d)) };
     case "newDoc": {
-      const docs = [...s.docs, a.doc];
+      // An opened deck takes the place of the untouched tab in front (as "hostDoc" does): no empty tab stays beside it.
+      const blank = a.activate && a.doc.history.present ? s.docs.find((d) => d.id === s.activeId && isBlank(d)) : undefined;
+      const docs = blank ? s.docs.map((d) => (d === blank ? a.doc : d)) : [...s.docs, a.doc];
       return { docs, activeId: a.activate ? a.doc.id : s.activeId };
     }
     case "switchDoc":

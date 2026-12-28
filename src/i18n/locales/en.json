@@ -138,6 +138,7 @@
     "imagePasted": "Image pasted",
     "imageInserted": "Image inserted",
     "imageLoadFailed": "Failed to load image",
+    "dropUnknown": "You can drop a project (.scft), a template (.pptx / .potx) or an image",
     "draftGateNewTab": "This deck is shared with the AI, so the draft opens in a new tab (this deck stays as it is)",
     "draftGateBusy": "The draft can't be opened while adjusting a template (apply or cancel the adjustment to use it)",
     "draftButtonTitle": "Write, import or AI-generate the deck's draft text (\"Make slides\" replaces the current deck)",
