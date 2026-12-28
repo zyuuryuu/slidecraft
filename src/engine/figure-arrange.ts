@@ -38,11 +38,14 @@ const MIN_GAP_IN = 0.18;
 const LABEL_ROOM_IN = 0.32;
 /** The same for a line with a bend: the label stands beside the half after it. */
 const BENT_LABEL_ROOM_IN = 0.56;
+/** The same for a line without a label, straight and bent: the arrow after the bend must be seen as one. */
+const ARROW_ROOM_IN = 0.25;
+const BENT_ARROW_ROOM_IN = 0.42;
 /** Two boxes this much out of line (inches) are joined by a line with a bend. */
 const ALIGNED_IN = 0.02;
-/** What no room at all for that label costs a readable arrangement (pt of text), and half the room half of it; an unreadable
+/** What no room at all for a line costs a readable arrangement (pt of text), and half the room half of it; an unreadable
  *  arrangement needs its size more. */
-const TIGHT_LABEL_PT = 10;
+const TIGHT_LABEL_PT = 36;
 /** What each pt costs that the names stay below GOOD_NAME_PT: more than the room for a label gains. */
 const SMALL_NAME = 8;
 /** A readable arrangement comes before every other one. */
@@ -50,8 +53,8 @@ const READABLE_FIRST = 100;
 
 const FLIPPED = { LR: "TB", TB: "LR", RL: "BT", BT: "RL" } as const;
 const WIDTHS = [2, 3, 4];
-const HEIGHTS = [0.5, 0.7, 0.85, 1, 1.4];
-const GAPS = [0.4, 0.55, 0.8, 1.2, 1.8];
+const HEIGHTS = [0.5, 0.7, 0.78, 0.85, 1, 1.4];
+const GAPS = [0.4, 0.55, 0.72, 0.8, 1.2, 1.8];
 /** Boxes flatter than this look like bars, squarer ones like tiles. */
 const RATIO = { min: 1.4, max: 6 };
 
@@ -75,11 +78,11 @@ export function isFree(spec: DiagramSpec): boolean {
 /** The smallest text counts most, then the smallest name. */
 const scoreOf = (d: { min: number; name: number }): number => d.min + d.name / 2;
 
-interface Drawn { min: number; name: number; inside: boolean; gap: number; labelRoom: number }
+interface Drawn { min: number; name: number; inside: boolean; gap: number; lineRoom: number }
 
 /** What `spec` looks like in `region`: its smallest text and smallest name of a box (pt), whether everything stays on the slide, and the
  *  distance (inches) between the two boxes that are closest, and the share of the room it needs that the tightest
- *  labelled line has. */
+ *  line has. */
 function drawn(spec: DiagramSpec, region: FigureBox | undefined): Drawn {
   const options = { omitTitle: true, useHeaderBar: false, region };
   const e = paintedExtent(spec, options);
@@ -88,14 +91,14 @@ function drawn(spec: DiagramSpec, region: FigureBox | undefined): Drawn {
   const between = (a: Box, b: Box) => Math.max(a.x - b.x - b.w, b.x - a.x - a.w, a.y - b.y - b.h, b.y - a.y - a.h);
   const holds = (a: Box, b: Box) => a.x <= b.x && a.y <= b.y && a.x + a.w >= b.x + b.w && a.y + a.h >= b.y + b.h; // a group and what is in it
   const gaps = boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => !holds(a, b) && !holds(b, a)).map((b) => between(a, b)));
-  const labelled = spec.edges.filter((l) => l.label && l.from !== l.to).flatMap((l) => {
+  const rooms = spec.edges.filter((l) => l.from !== l.to).flatMap((l) => {
     const [a, b] = [byId?.get(l.from), byId?.get(l.to)];
     if (!a || !b) return [];
     const bent = Math.abs(a.x + a.w / 2 - b.x - b.w / 2) > ALIGNED_IN && Math.abs(a.y + a.h / 2 - b.y - b.h / 2) > ALIGNED_IN;
-    return [between(a, b) / (bent ? BENT_LABEL_ROOM_IN : LABEL_ROOM_IN)];
+    return [between(a, b) / (l.label ? (bent ? BENT_LABEL_ROOM_IN : LABEL_ROOM_IN) : bent ? BENT_ARROW_ROOM_IN : ARROW_ROOM_IN)];
   });
   return {
-    min: e?.minFontPt ?? 0, name: e?.minNamePt ?? 0, gap: Math.min(...gaps), labelRoom: Math.min(...labelled),
+    min: e?.minFontPt ?? 0, name: e?.minNamePt ?? 0, gap: Math.min(...gaps), lineRoom: Math.min(1, ...rooms),
     inside: !!e && e.minX >= 0 && e.minY >= 0 && e.maxX <= SLIDE_W && e.maxY <= SLIDE_H,
   };
 }
@@ -133,7 +136,7 @@ function search(spec: DiagramSpec, written: FigureBox | undefined, place: (spec:
     const s = arrangedSpec(spec, { arranged: at });
     const region = place(s);
     if (!region) return top;
-    const { min, name, inside, gap, labelRoom: free } = drawn(s, region);
+    const { min, name, inside, gap, lineRoom: free } = drawn(s, region);
     const score = scoreOf({ min, name }) + (min < READABLE_PT ? 0 : READABLE_FIRST - TIGHT_LABEL_PT * (1 - Math.min(1, Math.max(0, free))) - SMALL_NAME * Math.max(0, GOOD_NAME_PT - name));
     return inside && gap >= room && score > top.score + 0.01 ? { at, min, name, score } : top;
   }, { min: 0, name: 0, score: 0 });

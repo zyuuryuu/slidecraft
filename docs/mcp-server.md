@@ -153,10 +153,10 @@ client ID と、許可後のクライアント別の秘密を持つ。秘密は�
 | 調達 | `list_templates(query?)` | テンプレ一覧 `{templates:[{id,name,builtin}], total?, note?}`。30 件まで返し、超えた分は `total` と `note` で知らせる。`query` は名前の一部（ADR-0051）。host（GUI が `register_templates` で投入した master レジストリ）が接続済みならそれを、**単独（GUI 未接続の stdio）は組み込みプリセット**（`builtin:true`。`midnight`（#298）と、GUI と同じ id・表示名の 内蔵テンプレート 6 つ `builtin-gijutsu`・`builtin-koubunsho`・`builtin-magazine`・`builtin-pitch`・`builtin-executive`・`builtin-campaign`（#694・#1121）の 7 件）を返す。**`--root` 起動時は `<root>/templates/*.{pptx,potx}` も反映**（`builtin:false`・`id` は `file:` 始まり・`path` にベア名。下記「scope テンプレ discovery」#332）。builtin のみに見える単独では `note` で回避策を案内。id を `use_template` へ |
 | 調達 | `use_template(id, markdown?)` | テンプレ（`list_templates` の id、または `create_template` の `templateId`）から**新規プロジェクトを mint**（bytes 不要・GUI の Draft と同じ整形）。単独の組み込み id は、`midnight` が `create_template` と同じハーネス、`builtin-` で始まる 6 つが GUI の出荷テンプレと同じ生成関数 `writePresetTemplate` で生成（R8。書き出す PPTX は GUI 経路と byte-identical・#694）、**`file:` 始まりの id は `--root` 配下 `templates/` のファイルから起票**（#332）。未知 id は never-silent `{ok:false, code:"unknown-template"}`、`file:` で scope 未設定は `scope-not-configured`・不在は `scope-file-not-found`。既存 doc のテンプレ入替ではない |
 | 契約 | `get_authoring_guide()` | **著作の入口**：このテンプレのレイアウト名に解決した Markdown 書式・`<!-- col/kpi/step -->`・表/コード・` ```layout ` ブロック（HTML/CSS の安全な部分集合・テーマ色トークン・lucide アイコン名の一覧・#854）・`<!-- note -->` スピーカーノート・本文 budget・`activeReviewRules:[{id,level}]`（`get_deck_issues` と同一レジストリ由来のレビュー規則一覧・#244）＋図/spec ガイドへのポインタ |
-| 契約 | `set_review_rules(rules)` | レビュー規則の on/off（lint トグル・#247）。`rules` は `{規則id: "on"|"off"}`（例 `{"touten-used":"off","kuten-used":"off"}`・書かない id は現状維持）。下記「レビュー規則の on/off」 |
+| 契約 | `set_review_rules(rules)` | レビュー規則の on/off（#247）。`rules` は `{規則id: "on"|"off"}`（例 `{"density-target":"off"}`・書かない id は現状維持）。下記「レビュー規則の on/off」 |
 | 契約 | `get_diagram_types()` | 図の種類メニュー（authorable な13種＝type/label/hint） |
 | 契約 | `get_diagram_guide(type)` | 選んだ図タイプの構文＋JSON例（`` ```diagram `` に書く DiagramSpec。他は `` ```mermaid `` で） |
-| 契約 | `get_slide_pattern(id?)` | 経営報告でよく使うページの型 12 種（結論と根拠・KPI ダッシュボード・推移と構成・増減要因・予実対比・順位・案の比較・事業ポートフォリオ・優先順位・ロードマップ・課題と対策・承認の依頼）。`id` 省略で一覧（どんな問いに答えるページか）、指定でそのまま使える 1 枚分の Markdown と使い方。見本＝`samples/deck-06-report-patterns.md` |
+| 契約 | `get_slide_pattern(id?)` | 経営報告でよく使うページの型 13 種（結論と根拠・KPI ダッシュボード・推移と構成・増減要因・要因の分解・予実対比・順位・案の比較・事業ポートフォリオ・優先順位・ロードマップ・課題と対策・承認の依頼）。`id` 省略で一覧（どんな問いに答えるページか）、指定でそのまま使える 1 枚分の Markdown と使い方。見本＝`samples/deck-06-report-patterns.md` |
 | 読む | `get_deck` / `get_deck_markdown` | deck（DeckIR JSON）/ deck 全体の round-trip Markdown |
 | 読む | `get_slide_markdown(index)` | 1スライドの素の Markdown（auto レイアウト解決済み） |
 | 読む | `get_slide(index)` | 1スライドの**構造化 read**：resolvedLayout・hasFigure/figureKind・bulletCount・budget・overBudget・**capacity**（`{usedLines, maxLines}`＝本文容量の実測、残容量% = usedLines/maxLines。図/複数本文スライドは null）・**predictedSplit**（`{chunks, boundaries}`＝`split_overflowing_slides` を実行せず何枚に割れるかの dry-run。溢れなければ undefined。予測は distill.ts の実装関数そのものを呼ぶので実行結果と必ず一致・#149）・当該 issues・notes（`<!-- note -->` スピーカーノート本文、無ければ null）・sectionBreak（章扉宣言）・derived（`"toc"`=導出専用の目次スライド、markdown はマーカー 1 行）・markdown（1呼び出しで編集計画） |
@@ -193,7 +193,7 @@ client ID と、許可後のクライアント別の秘密を持つ。秘密は�
 
 ### レビュー規則の on/off（`set_review_rules`・#247）
 
-句読点（読点 `touten-used`・句点 `kuten-used`。どちらも info）のような規範は、配布資料など文体の違うデッキではノイズになる。`set_review_rules({rules:{"touten-used":"off"}})` で切った規則は、`get_deck_issues`・各 mutation の `diagnostics`・`get_slide(index)` の issues・`get_slide_fix_request` に出なくなり、`get_authoring_guide` の `activeReviewRules` では当該 id の `level` が `"off"` になる（どちらも `REVIEW_RULES` と同じ off 集合からの射影＝食い違わない）。`get_deck_issues` には `disabledReviewRules` が付き、何が off かが分かる。状態は**そのドキュメントのセッション内だけ**（deck には保存しない＝`save_project`/`export_pptx` に載らず、rev・undo の対象でもない）。既定は全 on で、何も off にしていなければ診断は従来と同一。未知の id は何も変えずに `{ok:false, code:"invalid-argument"}` で拒否する（有効な id は `activeReviewRules`）。戻り値は `{ok, changed, disabledReviewRules, activeReviewRules}`。
+密度の目安（`density-target`）のように、資料の性質によっては要らない指摘がある。`set_review_rules({rules:{"density-target":"off"}})` で切った規則は、`get_deck_issues`・各 mutation の `diagnostics`・`get_slide(index)` の issues・`get_slide_fix_request` に出なくなり、`get_authoring_guide` の `activeReviewRules` では当該 id の `level` が `"off"` になる（どちらも `REVIEW_RULES` と同じ off 集合からの射影＝食い違わない）。`get_deck_issues` には `disabledReviewRules` が付き、何が off かが分かる。状態は**そのドキュメントのセッション内だけ**（deck には保存しない＝`save_project`/`export_pptx` に載らず、rev・undo の対象でもない）。既定は全 on で、何も off にしていなければ診断は従来と同一。未知の id は何も変えずに `{ok:false, code:"invalid-argument"}` で拒否する（有効な id は `activeReviewRules`）。0.7.0 で外した日本語の書き方の規則（`touten-used`・`kuten-used`・`long-bullet`）だけは、前からの AI が渡しても拒否せずに無視する。戻り値は `{ok, changed, disabledReviewRules, activeReviewRules}`。
 
 ### mutation の戻り（統一 envelope）
 
@@ -214,7 +214,7 @@ insert / delete / move / duplicate）は**1つの兄弟 envelope**を返す：
 同じなら選ばれた `layout` を返す。`hints` は同じ手を 1 度だけ、理由の文なしで載せる。GUI の接続は上の形のまま。
 
 **hints**（決定論・同じ deck→同じ hints）：`{ slideIndex, tool, reason, args? }`。overflow→`split_overflowing_slides`、
-key-value→`convert_bullets_to_table(index)`、長い箇条書き/タイトル無し→`get_slide_fix_request(index)`、枠が足りずに消える内容（`unbound-content`）が
+key-value→`convert_bullets_to_table(index)`、枠に収まらない文字/タイトル無し→`get_slide_fix_request(index)`、枠が足りずに消える内容（`unbound-content`）が
 テンプレの強化で入るとき→`augment_template`（1 回）。
 
 ### ファイルの受け取り方（ADR-0051 段 3）

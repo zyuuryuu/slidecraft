@@ -10,6 +10,9 @@ const HEADER_TEXT = "FFFFFF";
 export const BODY_TEXT = "1E293B";
 export const BAND_FILL = "F1F4F9";
 export const BORDER = "C8D0DC";
+/** A change up and down: green and red on every template, in tables and in waterfall charts (series-colors.ts). */
+export const CHANGE_UP = "10B981";
+export const CHANGE_DOWN = "EF4444";
 
 /** 表のヘッダの色（#869）。PPTX はテーマ参照（fillScheme / textScheme があれば schemeClr）で書き、プレビューは
  *  fill / text の解決済みの色で描く（同じ関数・R8）。 */

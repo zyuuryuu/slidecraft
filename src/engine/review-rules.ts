@@ -14,13 +14,10 @@
 export type ReviewRuleId =
   | "missing-title"
   | "unknown-layout-pin"
-  | "touten-used"
-  | "kuten-used"
   | "image-markdown-leftover"
   | "unrecognized-meta-key"
   | "body-overflow"
   | "title-overflow"
-  | "long-bullet"
   | "key-value-table"
   | "unbound-content"
   | "visual-shadowed-content"
@@ -64,13 +61,10 @@ export interface ReviewRule {
 export const REVIEW_RULES: readonly ReviewRule[] = [
   { id: "missing-title", level: "warn" },
   { id: "unknown-layout-pin", level: "warn" },
-  { id: "touten-used", level: "info" },
-  { id: "kuten-used", level: "info" },
   { id: "image-markdown-leftover", level: "info" },
   { id: "unrecognized-meta-key", level: "warn" },
   { id: "body-overflow", level: "warn" },
   { id: "title-overflow", level: "warn" },
-  { id: "long-bullet", level: "info" },
   { id: "key-value-table", level: "info" },
   { id: "unbound-content", level: "warn" },
   { id: "visual-shadowed-content", level: "warn" },

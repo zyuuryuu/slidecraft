@@ -139,6 +139,18 @@ describe("#1118 the titles of two figures on one slide", () => {
     expect(native.zip.file("ppt/charts/chart2.xml") && await native.zip.file("ppt/charts/chart2.xml")!.async("string")).not.toContain("技術力");
   });
 
+  it("a lone pie says what it counts, as the other charts do, unless the slide's title says it", async () => {
+    const tpl = await load(PITCH);
+    const md = (head: string) => `# ${head}\n\n- 本文\n\n${fence(pie("売上の内訳（%）"))}`;
+    for (const charts of [undefined, "native"] as const) {
+      const { slide, all } = await slideTexts(tpl, md("国内が 6 割"), charts);
+      expect(slide.split("売上の内訳（%）").length - 1).toBe(1);
+      expect(all.split("売上の内訳（%）").length - 1).toBe(charts ? 2 : 1); // the native chart's workbook names its column with it too
+    }
+    expect(lost(tpl, md("国内が 6 割"))).toEqual([]);
+    expect((await slideTexts(tpl, md("2024 年度の売上の内訳（%）"))).all.split("売上の内訳（%）").length - 1).toBe(1);
+  });
+
   it("without a title in the source nothing moves", async () => {
     const tpl = await load(PITCH);
     const deck = parseMd(two(pie(""), pie("")));
@@ -153,9 +165,10 @@ describe("#1118 the titles of two figures on one slide", () => {
 describe("#1118 what the review says", () => {
   it("a lone figure's title is reported unless the slide says it", async () => {
     const tpl = await load(PITCH);
-    const [message] = lost(tpl, `# 売上\n\n${fence(pie("2024年度"))}`);
+    const steps = "type: flowchart\ntitle: 2024年度\nnodes:\n  - { id: a, label: 受注 }\n  - { id: b, label: 出荷 }\nedges:\n  - { from: a, to: b }";
+    const [message] = lost(tpl, `# 売上\n\n${fence(steps)}`);
     expect(message).toContain("title「2024年度」");
-    expect(lost(tpl, `# 2024年度の売上\n\n${fence(pie("2024年度"))}`)).toEqual([]);
+    expect(lost(tpl, `# 2024年度の売上\n\n${fence(steps)}`)).toEqual([]);
   });
 
   it("a title inside a layout block is reported unless a card says it", async () => {
@@ -171,8 +184,8 @@ describe("#1118 what the review says", () => {
     expect(lost(tpl, "# 状態\n\n```mermaid\nstateDiagram-v2\n  [*] --> 受付\n  受付 --> [*]\n```\n")).toEqual([]);
   });
 
-  it("comes before the hints on wording", () => {
-    const tpl = [{ id: "touten-used" as const }, { id: "figure-text-lost" as const }];
+  it("comes before the hints that lose nothing", () => {
+    const tpl = [{ id: "key-value-table" as const }, { id: "figure-text-lost" as const }];
     expect(byImportance(tpl)[0].id).toBe("figure-text-lost");
   });
 });

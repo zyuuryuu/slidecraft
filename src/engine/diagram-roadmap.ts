@@ -3,8 +3,8 @@
  * its name on the left; tasks that do not overlap share a row; a task's name stands inside its bar; the years and their
  * parts head the time axis; a milestone is a diamond with a line through the plan.
  *
- * Where a name goes: in its bar on one line, else on two, else beside the bar (right, or left where the axis ends),
- * and then no other bar takes that place. The text is never set smaller for one bar: the size is the largest at which
+ * Where a name goes: in its bar on one line, else on two, else beside the bar: on the right, or on the left where the axis
+ * ends or where that saves a row. No other bar takes that place. The text is never set smaller for one bar: the size is the largest at which
  * the whole plan fits, and only a plan too tall for the smallest size is scaled down (the review then says so).
  *
  * Pure (R2).
@@ -30,6 +30,9 @@ interface Air { bar: number; row: number; section: number; cost: number; yearsOn
 const AIR: readonly Air[] = [{ bar: 0.08, row: 0.09, section: 0.06, cost: 0 }, { bar: 0.03, row: 0.05, section: 0.02, cost: 8 }, { bar: 0.03, row: 0.05, section: 0.02, cost: 14, yearsOnly: true }];
 const SECTION_SHARE = 0.18; // of the width, at most, for the section names
 const READABLE = 4.5;
+/** Text of this size is read from a seat; more is a bonus that a name outside its bar or one more row is not worth. */
+const READ_PT = 12;
+const COST = { ptMissing: 10, ptToSpare: 1, beside: 25, row: 8 };
 
 type Tasks = NonNullable<DiagramSpec["gantt"]>["tasks"];
 
@@ -68,6 +71,39 @@ function inTwoLines(name: string, fits: (line: string) => boolean): string[] | u
 
 interface Placed { x0: number; x1: number; lines: string[]; inside: boolean; side: "left" | "right"; nameW: number; row: number; task: Tasks[number] }
 
+const inDays = (heads: { sub: TimeCell[] }): boolean => heads.sub.length > 0 && heads.sub[0].to - heads.sub[0].from === 1;
+
+/** Each task on the first row where its bar and its name are free. */
+function inRows(tasks: Omit<Placed, "row">[]): { placed: Placed[]; rows: number } {
+  const taken: { from: number; to: number }[][] = [];
+  const placed = tasks.map((p): Placed => {
+    const [from, to] = [p.x0 - (p.side === "left" ? p.nameW : 0), p.x1 + (p.side === "right" ? p.nameW : 0)];
+    const free = taken.findIndex((row) => row.every((o) => to <= o.from + 1e-6 || from >= o.to - 1e-6));
+    const row = free < 0 ? taken.length : free;
+    (taken[row] ??= []).push({ from, to });
+    return { ...p, row };
+  });
+  return { placed, rows: taken.length };
+}
+
+/** Every name in its best way, or names moved to their next way, one after the other, where that saves a row. */
+function fewestRows(ways: Omit<Placed, "row">[][]): { placed: Placed[]; rows: number } {
+  let pick = ways.map(() => 0);
+  const rowsOf = (choice: number[]) => inRows(ways.map((w, i) => w[choice[i]]));
+  let best = rowsOf(pick);
+  for (let again = true; again;) {
+    again = false;
+    for (const [i, w] of ways.entries()) {
+      for (let k = 1; k < w.length; k++) {
+        const choice = pick.map((c, j) => (j === i ? k : c));
+        const next = rowsOf(choice);
+        if (next.rows < best.rows) [pick, best, again] = [choice, next, true];
+      }
+    }
+  }
+  return best;
+}
+
 function runsOf(tasks: Tasks): { label: string; tasks: Tasks }[] {
   const out: { label: string; tasks: Tasks }[] = [];
   for (const t of tasks) {
@@ -81,7 +117,7 @@ function runsOf(tasks: Tasks): { label: string; tasks: Tasks }[] {
 /** The plan at one text size in `w` inches; the caller checks its height. */
 function planAt(spec: DiagramSpec, w: number, pt: number, maxLines: 1 | 2, air: Air) {
   const g = spec.gantt!;
-  const smallPt = Math.max(9, pt - 1);
+  const smallPt = pt >= READ_PT ? Math.max(READ_PT, pt - 1) : Math.max(9, pt - 1);
   const runs = runsOf(g.tasks);
   const names = runs.map((r) => {
     const fits = (l: string) => widthOf(l, pt) + 2 * PAD <= Math.max(0.6, w * SECTION_SHARE);
@@ -95,34 +131,37 @@ function planAt(spec: DiagramSpec, w: number, pt: number, maxLines: 1 | 2, air: 
   const mark = Math.min(0.24, barH * 0.75);
   const x0 = LEFT + sectionW + (sectionW ? 0.06 : 0);
   const room = LEFT + w - x0;
-  const all = timeHeads(g.startDate, minDay, maxDay, g.yearStart ?? 1, (label, share) => widthOf(label, pt) + 0.06 <= share * room);
-  const heads = air.yearsOnly && all.top.length ? { ...all, sub: [] } : all;
-  const x1 = LEFT + w - (g.tasks.some((t) => isMilestone(t) && t.end >= heads.to) ? mark / 2 : 0);
+  const headsTo = (day: number) => timeHeads(g.startDate, minDay, day, g.yearStart ?? 1, (label, share) => widthOf(label, pt) + 0.06 <= share * room);
+  const all = headsTo(maxDay);
+  // Under a heading of days a milestone stands in the middle of its day; under a longer one a day has no width.
+  const lastMark = Math.max(-Infinity, ...g.tasks.filter(isMilestone).map((t) => t.start + 1));
+  const daily = inDays(all) ? headsTo(Math.max(maxDay, lastMark)) : all;
+  const heads = air.yearsOnly && all.top.length ? { ...all, sub: [] } : inDays(daily) ? daily : all;
+  const markAt = (t: Tasks[number]) => t.start + (inDays(heads) ? 0.5 : 0);
+  const x1 = LEFT + w - (g.tasks.some((t) => isMilestone(t) && markAt(t) >= heads.to) ? mark / 2 : 0);
   const xOf = (day: number) => x0 + ((day - heads.from) / (heads.to - heads.from)) * (x1 - x0);
 
-  const place = (task: Tasks[number]): Omit<Placed, "row"> => {
-    const [a, b] = isMilestone(task) ? [xOf(task.start) - mark / 2, xOf(task.start) + mark / 2] : [xOf(task.start), Math.max(xOf(task.end), xOf(task.start) + 0.08)];
+  /** The ways to write a task's name, the best first. */
+  const waysOf = (task: Tasks[number]): Omit<Placed, "row">[] => {
+    const [a, b] = isMilestone(task) ? [xOf(markAt(task)) - mark / 2, xOf(markAt(task)) + mark / 2] : [xOf(task.start), Math.max(xOf(task.end), xOf(task.start) + 0.08)];
     const fits = (l: string) => widthOf(l, pt) + 2 * PAD <= b - a;
     const own = isMilestone(task) ? undefined : fits(task.name) ? [task.name] : maxLines > 1 ? inTwoLines(task.name, fits) : undefined;
-    if (own) return { task, x0: a, x1: b, lines: own, inside: true, side: "right", nameW: 0 };
+    if (own) return [{ task, x0: a, x1: b, lines: own, inside: true, side: "right", nameW: 0 }];
     const [right, left] = [x1 - b, a - x0];
-    const need = widthOf(task.name, pt) + 2 * PAD;
-    const side = need <= right || right >= left ? "right" : "left";
-    const nameW = Math.min(need, Math.max(right, left));
-    const lines = nameW < need ? wrapToWidth(task.name, Math.max(0.3, nameW - 2 * PAD) * 72 / SPARE, pt) : [task.name];
-    return { task, x0: a, x1: b, lines, inside: false, side, nameW };
+    const beside = (side: "left" | "right", lines: string[] | undefined) => {
+      const nameW = lines ? Math.max(...lines.map((l) => widthOf(l, pt))) + 2 * PAD : Infinity;
+      return lines && nameW <= (side === "right" ? right : left) ? [{ task, x0: a, x1: b, lines, inside: false, side, nameW }] : [];
+    };
+    const two = maxLines > 1 ? inTwoLines(task.name, (l) => widthOf(l, pt) + 2 * PAD <= right) : undefined;
+    const ways = [...beside("right", [task.name]), ...beside("right", two), ...beside("left", [task.name])];
+    if (ways.length) return ways;
+    const side = right >= left ? "right" : "left"; // no place is wide enough: as many lines as it takes
+    const nameW = Math.max(right, left);
+    return [{ task, x0: a, x1: b, lines: wrapToWidth(task.name, Math.max(0.3, nameW - 2 * PAD) * 72 / SPARE, pt), inside: false, side, nameW }];
   };
   const sections = runs.map((r, i) => {
-    const taken: { from: number; to: number }[][] = [];
-    const placed = r.tasks.map((t): Placed => {
-      const p = place(t);
-      const [from, to] = [p.x0 - (p.side === "left" ? p.nameW : 0), p.x1 + (p.side === "right" ? p.nameW : 0)];
-      const free = taken.findIndex((row) => row.every((o) => to <= o.from + 1e-6 || from >= o.to - 1e-6));
-      const row = free < 0 ? taken.length : free;
-      (taken[row] ??= []).push({ from, to });
-      return { ...p, row };
-    });
-    return { lines: names[i], placed, rows: taken.length, minH: Math.max(taken.length * (barH + air.row), names[i].length * lineH(pt)) + 2 * air.section };
+    const { placed, rows } = fewestRows(r.tasks.map(waysOf));
+    return { lines: names[i], placed, rows, minH: Math.max(rows * (barH + air.row), names[i].length * lineH(pt)) + 2 * air.section };
   });
 
   const used = STATUS_LEGEND.filter((l) => g.tasks.some((t) => !isMilestone(t) && ganttStatusKey(t.status) === l.key));
@@ -131,14 +170,18 @@ function planAt(spec: DiagramSpec, w: number, pt: number, maxLines: 1 | 2, air: 
   const legendH = legend.length ? lineH(smallPt) + 0.08 : 0;
   const height = headH + sections.reduce((s, r) => s + r.minH, 0) + legendH;
   const bars = sections.flatMap((s) => s.placed).filter((p) => !isMilestone(p.task));
+  // Rows that the bars alone would not need.
+  const extraRows = sections.reduce((n, s) => n + s.rows - inRows(s.placed.map((q) => ({ ...q, nameW: 0 }))).rows, 0);
   const beside = bars.filter((p) => !p.inside).length / Math.max(1, bars.length);
-  return { pt, smallPt, air, sectionW, x0, x1, xOf, heads, sections, barH, mark, legend, headH, legendH, height, isMilestone, beside };
+  return { pt, smallPt, air, sectionW, x0, x1, xOf, heads, sections, barH, mark, legend, headH, legendH, height, isMilestone, beside, extraRows };
 }
 type Plan = ReturnType<typeof planAt>;
 
-/** The best plan that fits in w x h: large text first (12pt matters, more is a bonus), then names in their bars. */
+/** The best plan that fits in w x h: text of READ_PT first, then names in their bars and no row that only a name needs
+ *  (tasks one after the other on two rows look like tasks side by side), then larger text. */
 function bestPlan(spec: DiagramSpec, w: number, h: number): Plan | undefined {
-  const cost = (p: Plan) => Math.max(0, 12 - p.pt) * 10 + Math.max(0, 14 - Math.max(12, p.pt)) * 3 + p.beside * 25 + p.air.cost;
+  const cost = (p: Plan) => Math.max(0, READ_PT - p.pt) * COST.ptMissing + (SIZES[0] - Math.max(READ_PT, p.pt)) * COST.ptToSpare
+    + p.beside * COST.beside + p.extraRows * COST.row + p.air.cost;
   return SIZES.flatMap((pt) => ([1, 2] as const).flatMap((lines) => AIR.map((air) => planAt(spec, w, pt, lines, air))))
     .filter((p) => p.height <= h + 1e-6)
     .reduce<Plan | undefined>((best, p) => (best && cost(best) <= cost(p) ? best : p), undefined);

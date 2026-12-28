@@ -26,7 +26,7 @@ describe("condense mode wiring", () => {
 
   it("refineDeck hands the aiFix kind 'condense' (→ Markdown-only prompt)", async () => {
     const kinds: string[] = [];
-    const deck = parseMd("# 表紙\n\n---\n\n# 背景\n\n- これは非常に長い文章のままの箇条書きで、キーフレーズになっておらず読みにくい悪い例です");
+    const deck = parseMd(`# 表紙\n\n---\n\n# 背景\n\n- ${"これは非常に長い文章のままの箇条書きで、キーフレーズになっておらず読みにくい悪い例です。".repeat(60)}`);
     await refineDeck(deck, catalog, {
       level: 3,
       aiFix: async (_r, meta) => { kinds.push(meta.kind); return { ok: true as const, markdown: "# 背景\n\n- 短い要約" }; },

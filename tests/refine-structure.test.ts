@@ -23,8 +23,8 @@ beforeAll(async () => {
   catalog = buildCatalog(tpl);
 });
 
-// A slide with a title + a long number-bearing bullet (triggers the condense lever).
-const NUM_DECK = "# 表紙\n\n---\n\n# 実績\n\n- 売上高は前年同期比23%増の14億2000万円となり四半期として過去最高を更新する見込みです";
+// A slide with a title + a number-bearing bullet taller than the body box (triggers the condense lever).
+const NUM_DECK = `# 表紙\n\n---\n\n# 実績\n\n- 売上高は前年同期比23%増の14億2000万円となり四半期として過去最高を更新する見込みです${"。市場の拡大と新しい販路の開拓が続いている".repeat(100)}`;
 
 describe("refineDeck — structure guard (condense must keep the title)", () => {
   it("rejects a condense that drops the slide title, retries, keeps original on exhaustion", async () => {

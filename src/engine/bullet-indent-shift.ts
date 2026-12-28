@@ -4,14 +4,14 @@
  * Pure logic (R2): given the full textarea text and a cursor/selection, if the CURRENT line is a
  * bullet (`- ` / `* `, optionally indented), computes the line with its nesting level bumped up
  * (Tab) or down (Shift-Tab) by one, clamped to [0, MAX_NEST_LEVEL] — never grows past level 3,
- * never goes negative (#103 clamp semantics, same as levelFromIndent). Reuses the #103 helpers
- * (levelFromIndent / indentForLevel / measureIndent) rather than re-deriving indent↔level mapping
- * (R8 — one path for "what level does this indent mean").
+ * never goes negative (#103 clamp semantics). The level comes from the parser's own reading of the
+ * lines above (listLevels), so the key works the same in text indented by 4 columns or tabs (R8).
  *
  * Returns null when the cursor's line isn't a bullet, so the caller can fall back to the browser's
  * default Tab behavior (focus move) instead of hijacking every keypress.
  */
-import { MAX_NEST_LEVEL, indentForLevel, levelFromIndent, measureIndent } from "./paragraph-nesting";
+import { matchListItem } from "./list-markers";
+import { MAX_NEST_LEVEL, indentForLevel, listLevels } from "./paragraph-nesting";
 
 const BULLET_LINE_RE = /^([ \t]*)([-*])(\s+)(.*)$/;
 
@@ -19,6 +19,26 @@ export interface BulletIndentShiftResult {
   text: string;
   selectionStart: number;
   selectionEnd: number;
+}
+
+/** The level the parser gives `line` below the lines of `above`. */
+function levelBelow(above: string, line: string): number {
+  const levels = listLevels();
+  for (const l of above.split("\n")) {
+    if (matchListItem(l.trim())) levels.item(l);
+    else levels.text(l);
+  }
+  return levels.item(line);
+}
+
+/** The indent that puts an item at `level` below the lines of `above`: the canonical one, or the wider one that text
+ *  indented by more than 2 columns a step needs. No indent reaches a level without a parent; then the canonical one. */
+function indentAt(above: string, level: number): string {
+  const canonical = indentForLevel(level);
+  for (let width = canonical.length; width <= canonical.length + 12; width++) {
+    if (levelBelow(above, `${" ".repeat(width)}- x`) === level) return " ".repeat(width);
+  }
+  return canonical;
 }
 
 /** Shifts the bullet line under `selectionStart` one nesting level (outdent=true → Shift-Tab).
@@ -39,9 +59,10 @@ export function shiftBulletIndent(
   if (!match) return null;
   const [, indent, marker, ws, content] = match;
 
-  const level = levelFromIndent(measureIndent(line));
+  const above = text.slice(0, lineStart);
+  const level = levelBelow(above, line);
   const newLevel = outdent ? Math.max(level - 1, 0) : Math.min(level + 1, MAX_NEST_LEVEL);
-  const newIndent = indentForLevel(newLevel);
+  const newIndent = indentAt(above, newLevel);
   const newLine = `${newIndent}${marker} ${content}`;
 
   const oldPrefixLen = indent.length + marker.length + ws.length;

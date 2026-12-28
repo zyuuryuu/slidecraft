@@ -9,8 +9,9 @@
  * Pure (R2).
  */
 import { contrastRatio } from "./layout-block-paint";
+import { CHANGE_DOWN, CHANGE_UP } from "./table-colors";
 import { mix } from "./table-ooxml";
-import type { ThemeConfig } from "./theme";
+import { type ThemeConfig, bareTextColor } from "./theme";
 
 /** The built-in series colours (a figure with no theme), also what fills up a theme's list. */
 export const BUILTIN_SERIES: readonly string[] = [
@@ -83,22 +84,29 @@ export const STATUS_LEGEND: { key: keyof GanttColors; label: string }[] = [
 ];
 
 const STATUS_DISTINCT = 25;
+const isGreen = (c: string): boolean => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  return g > Math.max(r, b) && g - Math.min(r, b) > 0.15 * g;
+};
 const CRIT_DISTINCT = 35; // a brand red or orange must not read as "critical"
 
 /** The status colours on a template: planned and active take the first two series colours that cannot be mistaken for
- *  done, critical or each other. */
+ *  done, critical or each other. A green says "finished" to a reader: active is the built-in
+ *  cyan then, or the next colour that is none. */
 export function ganttColors(series: readonly string[] | undefined): GanttColors {
   if (!series) return BUILTIN_GANTT;
   const { done, crit } = BUILTIN_GANTT;
-  const pick = (taken: string[]) => [...series, ...BUILTIN_SERIES].find((c) => nearest(c, taken) >= STATUS_DISTINCT && colorDistance(c, crit) >= CRIT_DISTINCT);
+  const pick = (taken: string[], from = [...series, ...BUILTIN_SERIES]) => from.find((c) => nearest(c, taken) >= STATUS_DISTINCT && colorDistance(c, crit) >= CRIT_DISTINCT);
   const planned = pick([done]) ?? BUILTIN_GANTT.planned;
-  return { planned, active: pick([done, planned]) ?? BUILTIN_GANTT.active, done, crit };
+  const next = pick([done, planned]) ?? BUILTIN_GANTT.active;
+  const active = isGreen(next) ? pick([done, planned], [BUILTIN_GANTT.active, ...series, ...BUILTIN_SERIES].filter((c) => !isGreen(c))) ?? next : next;
+  return { planned, active, done, crit };
 }
 
 /** The bars of a waterfall. Like "done" and "crit", up and down carry a meaning: green and red whatever the template,
  *  the colours of a KPI's change. */
 export interface StepColors { total: string; up: string; down: string }
-export const BUILTIN_STEPS: StepColors = { total: "#3B82F6", up: "#10B981", down: "#EF4444" };
+export const BUILTIN_STEPS: StepColors = { total: "#3B82F6", up: `#${CHANGE_UP}`, down: `#${CHANGE_DOWN}` };
 
 /** The waterfall colours on `page` (whose opposite is `far`): up and down move toward `far` only as far as they need
  *  to stand out, and the totals take the first series colour that reads as neither. */
@@ -114,7 +122,21 @@ export function stepColors(series: readonly string[], page: string, far: string)
   return { total: [...series, ...BUILTIN_SERIES].find((c) => nearest(c, [up, down]) >= CRIT_DISTINCT) ?? BUILTIN_STEPS.total, up, down };
 }
 
-/** #1062: a bar, slice or point outside the highlight — its colour, mostly faded into the page. */
+/** The colours by series (or slice) with the highlighted ones first in line: the first colour of a theme is its
+ *  strongest, and a later one may be a gray, which would say the opposite of "look here". */
+export function highlightFirst(colors: readonly string[], highlighted: readonly boolean[]): readonly string[] {
+  if (highlighted.every((h) => h === highlighted[0])) return colors;
+  const order = [true, false].flatMap((want) => highlighted.flatMap((h, i) => (h === want ? [i] : [])));
+  return highlighted.map((_, i) => colors[order.indexOf(i) % colors.length]);
+}
+
+/** Contrast with the page that what is out of the highlight keeps. On a dark page a thin line needs more of it. */
+const dimOnPage = (page: string) => (contrastRatio("#FFFFFF", page) > contrastRatio("#000000", page) ? 2.2 : 1.45);
+
+/** #1062: a bar, slice or point outside the highlight — its colour, faded into the page as far as it stays visible. */
 export function dimColor(color: string, theme: ThemeConfig): string {
-  return `#${mix(color.replace(/^#/, ""), (theme.diagram_style.slide_bg ?? "#FFFFFF").replace(/^#/, ""), 0.65)}`;
+  const page = theme.diagram_style.slide_bg ?? "#FFFFFF";
+  const toward = (to: string, t: number) => `#${mix(color.replace(/^#/, ""), to.replace(/^#/, ""), t)}`;
+  const steps = [...[0.65, 0.55, 0.45, 0.35, 0.25, 0.15, 0].map((t) => toward(page, t)), ...[0.15, 0.3, 0.45].map((t) => toward(bareTextColor(theme), t))];
+  return steps.find((c) => contrastRatio(c, page) >= dimOnPage(page)) ?? steps[0];
 }

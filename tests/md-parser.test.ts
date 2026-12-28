@@ -648,15 +648,31 @@ describe("parseMd — nested bullets (#103)", () => {
     expect(bullets[3].level).toBe(3);
   });
 
-  it("8-space indent CLAMPS to level 3 — content survives, not dropped or errored", () => {
+  it("a 5th level CLAMPS to level 3 — content survives, not dropped or errored", () => {
     const md = `# Title
 
 - Root
+  - 1
+    - 2
+      - 3
         - Eight spaces in`;
     const bullets = bulletsOf(md);
-    expect(bullets).toHaveLength(2);
-    expect(bullets[1].level).toBe(3);
-    expect(bullets[1].segments[0].text).toBe("Eight spaces in");
+    expect(bullets.map((b) => b.level ?? 0)).toEqual([0, 1, 2, 3, 3]);
+    expect(bullets[4].segments[0].text).toBe("Eight spaces in");
+  });
+
+  it("an item goes ONE level below the item above it, however wide the writer's step is", () => {
+    const levels = (list: string) => bulletsOf(`# Title\n\n${list}`).map((b) => b.level ?? 0);
+    expect(levels("- a\n    - b\n        - c\n            - d\n    - e\n- f")).toEqual([0, 1, 2, 3, 1, 0]); // 4 columns
+    expect(levels("- a\n\t- b\n\t\t- c")).toEqual([0, 1, 2]); // tabs
+    expect(levels("1. a\n   - b\n      - c\n2. d")).toEqual([0, 1, 2, 0]); // 3 columns, under a number
+    expect(levels("- a\n        - b")).toEqual([0, 1]);
+    expect(levels("- a\n    - b\n\n    - c")).toEqual([0, 1, 1]); // a blank line does not end the list
+    expect(levels("- a\n  二行目\n    - b")).toEqual([0, 1]); // nor does an item's own second line
+  });
+
+  it("the first item of a list keeps the width rule (nothing above it to compare with)", () => {
+    expect(bulletsOf("# Title\n\n    - a\n      - b").map((b) => b.level)).toEqual([2, 3]);
   });
 
   it("a flat (unindented) bullet deck never gets a level field — byte-identical gate", () => {
@@ -693,11 +709,14 @@ describe("serializeMd(parseMd(...)) — nested bullets round-trip (#103)", () =>
   });
 
   it("an over-indented (clamped) input stabilizes at its rounded form on the NEXT round-trip", () => {
-    // 8 spaces clamps to level 3 on first parse; re-serializing must emit the CANONICAL level-3
+    // The 5th level clamps to level 3 on first parse; re-serializing must emit the CANONICAL level-3
     // indent (6 spaces), which reparses to the same level 3 — no drift on repeated save/load.
     const md = `# Title
 
 - Root
+  - 1
+    - 2
+      - 3
         - Clamped to level 3`;
     const deck1 = parseMd(md);
     const serialized1 = serializeMd(deck1);
@@ -707,7 +726,7 @@ describe("serializeMd(parseMd(...)) — nested bullets round-trip (#103)", () =>
     expect(serialized1).toBe(serialized2); // stable fixpoint after the first round-trip
     const level = deck2.slides[0].placeholders
       .find((p) => p.idx === "1")!
-      .paragraphs.find((p) => p.bullet && p.level)!.level;
+      .paragraphs.filter((p) => p.bullet).at(-1)!.level;
     expect(level).toBe(3);
   });
 

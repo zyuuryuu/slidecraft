@@ -8,7 +8,7 @@ import { setReviewRules } from "../src/mcp/review-rules";
 import { createBuiltinTemplate } from "../src/mcp/templates";
 import type { DeckIssue } from "../src/engine/deck-diagnostics";
 
-const issue = (slideIndex: number, message: string, title = `T${slideIndex}`): DeckIssue => ({ slideIndex, title, message, level: "warn", levers: ["condense"], id: "long-bullet" });
+const issue = (slideIndex: number, message: string, title = `T${slideIndex}`): DeckIssue => ({ slideIndex, title, message, level: "warn", levers: ["condense"], id: "body-box-overflow" });
 
 describe("changedIssues", () => {
   it("keeps the issues of the touched slides and counts the rest", () => {
@@ -75,7 +75,7 @@ describe("issueMemory: the answer to one edit is the 'before' of the next", () =
     m.before(s);
     expect(runs).toBe(1);
     const last = s.deck!.slides.length - 1;
-    for (const edit of [() => applySlideEdit(s, 1, long(2)), () => St.moveSlide(s, 0, last), () => St.duplicateSlide(s, 0), () => St.deleteSlide(s, 1), () => St.insertSlide(s, 0, "# 追加\n\n- 本文")]) {
+    for (const edit of [() => applySlideEdit(s, 1, long(2)), () => St.moveSlide(s, 0, last), () => St.duplicateSlide(s, 0), () => St.deleteSlide(s, 1), () => St.insertSlide(s, 0, "- 題名の無いページ")]) {
       m.after(s, edit());
       expect(m.before(s)).toEqual(fresh(s));
     }
@@ -90,7 +90,7 @@ describe("issueMemory: the answer to one edit is the 'before' of the next", () =
     m.after(s, applySlideEdit(s, 1, long(2)));
     m.before(s);
     expect(runs).toBe(0);
-    setReviewRules(s, { "touten-used": "off" });
+    setReviewRules(s, { "missing-title": "off" });
     m.before(s);
     expect(runs).toBe(1);
     m.after(s, { diagnostics: [] });

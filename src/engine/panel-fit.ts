@@ -7,7 +7,6 @@
  *
  *  - 伸ばす高さは全部の面でそろえる。列に図・表・画像があるときは、枠の下端まで伸ばす。
  *  - カードの下の結論（Callout.Bottom）は、面のすぐ下へ寄せ、淡い帯に載せる（文字だけの 1 行は見落とされる）。
- *  - 面の無い手順は、本文の枠を中身の高さに縮める（今の手順を囲む枠が、空いた所まで伸びない）。
  *
  * 面はテンプレートの XML の名前で見分ける（template-panels）。無いテンプレートと以前の
  * テンプレートでは同じ layout を返す。arrangedLayout から呼ばれ、プレビュー・書き出し・診断が同じ結果を読む（R8）。
@@ -40,10 +39,14 @@ type Layout = Pick<LayoutInfo, "placeholders"> & Partial<Pick<LayoutInfo, "name"
 const emu = (inches: number) => Math.round(inches * 914400);
 const bottomOf = (b: { y: number; h: number }) => b.y + b.h;
 const textHeightIn = (paragraphs: readonly Paragraph[], p: PlaceholderInfo) => bodyTextHeightPt(paragraphs, p.style) / 72 + 2 * INSET_IN;
-const boundParagraphs = (slide: SlideIR, layout: Layout) =>
-  new Map(slideBindingPlan(slide, layout as LayoutInfo).assignments
-    .filter((a) => !isBlankParagraphs(a.content.content.paragraphs))
-    .map((a) => [a.placeholder.idx, a.content.content.paragraphs] as const));
+/** 枠の idx → そこに描く段落（描くときの改行で測る）。 */
+function boundParagraphs(slide: SlideIR, layout: Layout): Map<string, readonly Paragraph[]> {
+  const byIdx = new Map(layout.placeholders.map((p) => [p.idx, p] as const));
+  return new Map(slideBindingPlan(slide, layout as LayoutInfo).assignments.flatMap(({ placeholder, content }) => {
+    const ph = byIdx.get(placeholder.idx);
+    return ph && !isBlankParagraphs(content.content.paragraphs) ? [[ph.idx, drawnText(slide, content.content, ph).paragraphs] as const] : [];
+  }));
+}
 
 /** 面の列に入る枠（見出し・本文など）を上から順に。 */
 const slotsOn = (panel: DecoRect, phs: readonly PlaceholderInfo[]) => phs

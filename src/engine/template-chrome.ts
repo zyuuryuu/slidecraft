@@ -20,7 +20,7 @@
 import type { LayoutDef, LayoutDecoDef, LayoutPhDef } from "./template-layout-library";
 import { SLIDE_W } from "./template-writer";
 import { titleBoxHeight } from "./title-fit";
-import { boundsOf, insetInto, panelBounds } from "./template-finish";
+import { boundsOf, insetInto } from "./template-finish";
 
 export const CHROMES = ["band", "editorial", "sidebar", "card"] as const;
 export type Chrome = (typeof CHROMES)[number];
@@ -94,6 +94,8 @@ function editorial(def: LayoutDef): LayoutDef {
 }
 
 const PANEL_W = 3.3;
+/** 帯の右に置く本文域の右端。 */
+export const SIDEBAR_RIGHT = SLIDE_W - 0.5;
 const SIDEBAR_TITLE_PT = 22; // 帯の中に 8 文字が 1 行で入る
 function sidebar(def: LayoutDef): LayoutDef {
   const l = marginOf(def);
@@ -102,7 +104,7 @@ function sidebar(def: LayoutDef): LayoutDef {
     if (p.name === "SlideSubtitle.Header") return { ...p, x: 0.45, y: 3.75, w: PANEL_W - 0.8, h: 1.2, color: "subtle" };
     // #1027: 見出しの上の枠（キッカー）も帯の中へ。線のすぐ上に下寄せで置く（2 行まで。12pt 以下の上端の枠は、本文でなく飾りの帯と読まれる）
     if (isAboveTitle(p)) return { ...p, x: 0.45, y: 0.34, w: PANEL_W - 0.8, h: 0.6, fontSize: 13, color: "subtle", anchor: "b" };
-    return isContent(p) ? mapContent(p, l, 1.0, 6.95, PANEL_W + 0.5, SLIDE_W - 0.5) : p;
+    return isContent(p) ? mapContent(p, l, 1.0, 6.95, PANEL_W + 0.5, SIDEBAR_RIGHT) : p;
   });
   const decos: LayoutDecoDef[] = [
     { x: 0, y: 0, w: PANEL_W, h: SLIDE_H, color: "background", kind: "panel" }, // 左の色帯
@@ -155,7 +157,7 @@ function card(def: LayoutDef): LayoutDef {
   const rest = content.filter((p) => !callout.includes(p) && !p.name.startsWith("Source."));
   const spanning = rest.filter(wide);
   const boxes = [
-    ...(spanning.length && spanning.length < rest.length ? [...contentColumns(rest.filter((p) => !wide(p))), ...spanning.map((p) => boundsOf([p]))] : contentColumns(rest)).map((b) => (def.name.startsWith("Compare.2Option") ? { ...b, ...panelBounds(rest.filter((p) => p.x >= b.x - 0.01 && p.x < b.x + b.w)) } : b)),
+    ...(spanning.length && spanning.length < rest.length ? [...contentColumns(rest.filter((p) => !wide(p))), ...spanning.map((p) => boundsOf([p]))] : contentColumns(rest)),
     ...callout.map((p) => boundsOf([p])),
   ];
   // カードの端を題名の左端とそろえ、文字はカードの内側へ寄せる。

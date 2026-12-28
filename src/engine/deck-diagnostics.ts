@@ -2,9 +2,8 @@
  * deck-diagnostics.ts — NON-DESTRUCTIVE review of a deck against the template.
  *
  * The "差し戻し" half of the last-mile harness: instead of silently transforming
- * ambiguous content, flag slide-design issues (overflow, sentence-length bullets,
- * missing title, table-able key-value lists) + the LEVERS that would fix each, so
- * the human (or upstream AI) decides. Changes nothing — it only advises. The 3
+ * ambiguous content, flag slide-design issues (overflow, missing title,
+ * table-able key-value lists) + the LEVERS that would fix each, so the human (or upstream AI) decides. Changes nothing — it only advises. The 3
  * intensity levels are meant to layer on top (which issues auto-fix vs are flagged).
  *
  * Pure logic (R2): no DOM / Tauri.
@@ -24,6 +23,7 @@ import { arrangedLayout, arrangeIssues } from "./body-arrange-layout";
 import { visualOccupancy, visualCollisions, figureRegions, unboundVisuals, type VisualKind } from "./visual-placement";
 import { figureDrawRegion } from "./figure-draw-region";
 import { placedFigures } from "./figure-placement";
+import { barColumns, shareIssues } from "./table-visuals";
 import { tableOverflow } from "./table-fit"; // #436/#444: the SAME judgment the auto pick uses (R8)
 import { highlightDroppedMessage, tableNotationIssues } from "./table-highlight";
 import { isBlankParagraphs, contentHead } from "./placeholder-binding";
@@ -43,7 +43,7 @@ import { slideMarkLayers, markProblems } from "./figure-marks-layout";
 import { chartIssues } from "./chart-axis-check";
 import { lostTextMessages } from "./figure-lost-text";
 
-export type Lever = "split" | "condense" | "visualize" | "title" | "polish" | "augment";
+export type Lever = "split" | "condense" | "visualize" | "title" | "augment";
 
 export { REVIEW_RULES, type ReviewRuleId, type ReviewRule } from "./review-rules"; // registry split out for R1 (#593)
 
@@ -59,9 +59,6 @@ export interface DeckIssue {
 }
 
 const VISUAL_LABEL: Record<VisualKind, string> = { diagram: "図", mermaid: "図", table: "表", code: "コード", image: "画像" };
-
-// Full-width chars: a bullet longer than this reads as a sentence, not a key phrase.
-const SENTENCE_BULLET = 28;
 
 function textOf(p: Paragraph | undefined): string {
   return p ? p.segments.map((s) => s.text).join("") : "";
@@ -113,12 +110,7 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
     const markerHint = catalog && markerLayoutMissingHint(slide, i, deck.slides.length, catalog); // #593 never-silent
     if (markerHint) add("marker-layout-missing", markerHint, []);
 
-    // 句読点はスライドでは prose に見える（体言止めが読みやすい）。どちらも書き方の提案（info）。
-    // 文章で書く日本語の題名では「、」は普通なので、内容が消える指摘と並べない（#1096）。タイトル＋本文を走査。
     const allParas = slide.placeholders.flatMap((ph) => ph.paragraphs);
-    const prose = allParas.map(textOf).join("\n");
-    if (prose.includes("、")) add("touten-used", "読点「、」が使われている（中黒「・」や改行で整えると読みやすい）", ["polish"]);
-    if (prose.includes("。")) add("kuten-used", "句点「。」が使われている（スライドでは省くのが一般的）", ["polish"]);
 
     // #148: a paragraph carrying literal `![alt](src)` Markdown means an image line fell through to
     // body text (a 2nd+ image, or one with an unsupported src) — never rendered, just dead text.
@@ -163,8 +155,6 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
     }
 
     const bullets = body.paragraphs.filter((p) => p.bullet);
-    const longs = bullets.filter((p) => [...textOf(p)].length > SENTENCE_BULLET).length;
-    if (longs > 0) add("long-bullet", `長い箇条書き ${longs}件（文章のまま）`, ["condense"]);
 
     // Suggest a table only for a real spec list on a SINGLE-body slide: 3+ bullets,
     // all clean short pairs. Skip multi-region layouts (columns / comparison / KPI /
@@ -253,10 +243,10 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
       // past its box. Same box the export places it in (figureRegions), estimate from table-layout (R8).
       for (const r of regions) {
         if (r.figure.kind !== "table") continue;
-        const over = r.ph && tableOverflow(r.figure.rows, r.ph.style);
+        const over = r.ph && tableOverflow(r.figure.rows, r.ph.style, barColumns(r.figure));
         if (over) issues.push({ slideIndex: i, title: slideTitle(slide), id: "table-overflow", level: RULE_LEVEL["table-overflow"], message: `表 ${r.figure.rows.length} 行（見出し含む）はこのレイアウト（${layout.name}）の枠に収まりません（推定 ${over.fit} 行まで）。出力（PPTX）では行が文字に合わせて伸び枠の下へはみ出します。スライドの分割を検討してください`, levers: ["split"] });
         // Never-silent: `<<` / `^^` that joins nothing (ADR-0046), a highlight that points nowhere (ADR-0050).
-        for (const { id, message } of tableNotationIssues(r.figure)) issues.push({ slideIndex: i, title: slideTitle(slide), id, level: RULE_LEVEL[id], message, levers: [] });
+        for (const { id, message } of [...tableNotationIssues(r.figure), ...shareIssues(r.figure, r.ph?.style)]) issues.push({ slideIndex: i, title: slideTitle(slide), id, level: RULE_LEVEL[id], message, levers: [] });
       }
 
       // #473 never-silent: a region-bound figure is confined to its body placeholder (placeholder-filler

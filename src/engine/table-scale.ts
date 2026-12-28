@@ -1,0 +1,96 @@
+/**
+ * table-scale.ts — the colours that stand for values in a table (ADR-0052): the shades of a colour scale, and the one
+ * colour the in-row bars and the drawn ratings use. Every colour is a theme colour with PowerPoint's own brightness
+ * change, so another template recolours it. Changes are green and red on every template, as in a waterfall chart. Pure (R2).
+ */
+import { applyLum, type SchemeSpec } from "./layout-block-color";
+import { areChanges } from "./table-values";
+import { CHANGE_DOWN, CHANGE_UP, contrast, mix } from "./table-colors";
+
+/** A colour as the preview draws it, and as PowerPoint refers to it (absent = a fixed colour). */
+export interface CellColor { hex: string; scheme?: SchemeSpec }
+
+const NEUTRAL = "64748B"; // negatives beside a theme colour the author named: another direction, neither good nor bad
+const NEUTRAL_BESIDE_GRAY = "B08D57";
+const VISIBLE = 3; // contrast of a bar, a circle or the strongest shade with the rows
+const READABLE = 4.5;
+const PALEST = 0.12; // how much of the colour the lowest value keeps
+
+const round = (v: number) => Math.round(v * 1000) / 1000;
+const grayish = (hex: string) => {
+  const rgb = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return Math.max(...rgb) - Math.min(...rgb) < 40;
+};
+
+const onDark = (base: string) => contrast(base, "FFFFFF") > contrast(base, "000000");
+
+/** `color` with PowerPoint's brightness change. */
+function lum(color: CellColor, lumMod: number, lumOff: number): CellColor {
+  const [m, o] = [round(lumMod), round(lumOff)];
+  if (m === 1 && o === 0) return color;
+  const hex = applyLum(color.hex, m, o);
+  return color.scheme ? { hex, scheme: { val: color.scheme.val, lumMod: m, ...(o ? { lumOff: o } : {}) } } : { hex };
+}
+
+/** How far `color` has to go deeper (on a dark table: lighter) to stand out from every one of the `bases`. */
+function strongStep(color: CellColor, ...bases: string[]): [lumMod: number, lumOff: number] {
+  const steps: [number, number][] = onDark(bases[0]) ? [[1, 0], [0.75, 0.25], [0.55, 0.45], [0.35, 0.65]] : [[1, 0], [0.75, 0], [0.5, 0], [0.35, 0]];
+  return steps.find(([m, o]) => bases.every((base) => contrast(lum(color, m, o).hex, base) >= VISIBLE)) ?? steps[steps.length - 1];
+}
+
+/** The colour itself where it stands out from all the fills it is drawn on, else a deeper / lighter one: bars, circles, the
+ *  highest value. */
+export const strongColor = (color: CellColor, ...bases: string[]): CellColor => lum(color, ...strongStep(color, ...bases));
+
+/** Which end of the values is the good one, as the line says (`good=low`). */
+export type GoodEnd = "high" | "low" | undefined;
+
+// From the good end to the bad one. Each step also differs more from the rows than the one before, so that the bad end
+// is found without telling red from green.
+const JUDGED_ON_LIGHT = ["CDEFDC", "F6B26B", "C62828"];
+const JUDGED_ON_DARK = ["1F5A3D", "9A6B1F", "FF8A80"];
+
+/** The shade of a judged amount: `t` as in shadeColor. */
+export function judgedShade(good: "high" | "low", t: number, base: string): CellColor {
+  const [best, middle, worst] = onDark(base) ? JUDGED_ON_DARK : JUDGED_ON_LIGHT;
+  const bad = good === "low" ? t : 1 - t;
+  return { hex: bad <= 0.5 ? mix(best, middle, bad * 2) : mix(middle, worst, bad * 2 - 1) };
+}
+
+/** The two colours of a scale or of a line of bars. Changes are green above zero and red below, whatever the template: its
+ *  own green or red would say the opposite on another one. Where the line names a colour (`named`), up is not simply good
+ *  (costs, say): that colour above, a gray below; `good=low` turns green and red round instead. Plain amounts take `accent`. */
+export function directionColors(accent: CellColor, named: boolean, good: GoodEnd, cells: Parameters<typeof areChanges>[0]): { above: CellColor; below: CellColor; fixed: boolean } {
+  if ((good || !named) && areChanges(cells)) {
+    const [above, below] = good === "low" ? [CHANGE_DOWN, CHANGE_UP] : [CHANGE_UP, CHANGE_DOWN];
+    return { above: { hex: above }, below: { hex: below }, fixed: true };
+  }
+  return { above: accent, below: { hex: grayish(accent.hex) ? NEUTRAL_BESIDE_GRAY : NEUTRAL }, fixed: false };
+}
+
+/** The shade for `t` (0 = lowest, 1 = highest): from near the rows' own brightness to strongColor. */
+export function shadeColor(color: CellColor, t: number, base: string): CellColor {
+  const [m, o] = strongStep(color, base);
+  const p = PALEST + (1 - PALEST) * t;
+  return onDark(base) ? lum(color, m * p, o * p) : lum(color, m * p, o * p + 1 - p);
+}
+
+/** The text on a shade: the rows' text colour or its opposite where readable, else plain white or black. */
+export function textOn(fill: string, ink: CellColor, paper: CellColor): CellColor {
+  const own = [ink, paper].find((c) => contrast(c.hex, fill) >= READABLE);
+  return own ?? { hex: contrast("FFFFFF", fill) >= contrast("000000", fill) ? "FFFFFF" : "000000" };
+}
+
+/** Where each value lies on the scale: `t` 0..1, and whether it is drawn as a negative. Mixed or all-negative values are
+ *  measured from zero, so that both directions compare; positive ones from the lowest to the highest, words (`top` = topStep)
+ *  over their whole scale. */
+export function scaleSteps(values: readonly (number | undefined)[], top?: number): ({ t: number; negative: boolean } | undefined)[] {
+  const known = values.filter((v): v is number => v !== undefined);
+  const [min, max] = top ? [0, top] : [Math.min(...known), Math.max(...known)];
+  const far = Math.max(Math.abs(min), Math.abs(max));
+  return values.map((v) => {
+    if (v === undefined) return undefined;
+    if (min < 0) return { t: Math.abs(v) / far, negative: v < 0 };
+    return { t: max > min ? (v - min) / (max - min) : 0.5, negative: false };
+  });
+}

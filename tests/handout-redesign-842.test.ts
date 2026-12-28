@@ -44,7 +44,7 @@ async function layoutNames(path: string): Promise<string[]> {
 async function warns(path: string, md: string): Promise<string[]> {
   const s = createSession();
   await newProject(s, new Uint8Array(readFileSync(path)), md);
-  return getDiagnostics(s).issues.filter((i) => i.level !== "info" && i.id !== "touten-used").map((i) => `${i.slideIndex}:${i.id}`);
+  return getDiagnostics(s).issues.filter((i) => i.level !== "info").map((i) => `${i.slideIndex}:${i.id}`);
 }
 
 async function pages(path: string, md: string): Promise<number> {

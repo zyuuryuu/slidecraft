@@ -102,8 +102,8 @@ describe("(a) batchEditDeck applies ops replies through routeSlideEdit", () => {
   });
 });
 
-// A slide whose bullet is a long sentence (condense lever) — same as refine.test.ts LONG_DECK.
-const LONG_DECK = "# 表紙\n\n---\n\n# 背景\n\n- これは非常に長い文章のままの箇条書きで、キーフレーズになっておらず読みにくい悪い例です";
+// A slide whose one bullet is taller than the body box (condense lever) — same as refine.test.ts LONG_DECK.
+const LONG_DECK = `# 表紙\n\n---\n\n# 背景\n\n- ${"これは非常に長い文章のままの箇条書きで、キーフレーズになっておらず読みにくい悪い例です。".repeat(60)}`;
 
 describe("(c) refineDeck Lv3 accepts a setField condense reply", () => {
   it("scores and adopts the merged slide, then converges", async () => {

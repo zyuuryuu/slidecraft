@@ -22,17 +22,18 @@ import { isGroupedSlide } from "./slide-markers";
 import { withBadgeFill } from "./step-badge";
 import { isEmptyOverlay, paintGroupOverlay, withLeftInset, withNoWrap } from "./group-overlay";
 import { beforeAfterOverlay, beforeAfterShapesXml } from "./before-after";
-import { paragraphsToOoxml, type LinkResolver } from "./md-to-ooxml";
+import { paragraphsToOoxml, type LinkResolver, type RunFontXml } from "./md-to-ooxml";
 import { baseLineFactor, type LevelSpacing } from "./list-indent";
 import { createLinkRegistry } from "./hyperlink-rels";
 import { drawnText } from "./drawn-text";
 import { withRealBold } from "./real-bold";
-import { boldRunFonts } from "./cjk-class";
+import { runFonts } from "./cjk-class";
 import { slidePanelXml } from "./panel-fit";
 import { paintToShapeXml, renumberShapeIds } from "./pptx-writer";
 import type { ChartsMode } from "./pptx-native-chart";
 import { nativeChartPartsForYaml, writeNativeChart, maxChartNumber, XLSX_CT, CHART_REL_ID, type NativeChartParts } from "./pptx-native-chart-parts";
-import { tableGraphicFrameXml, tableHeaderColors, type TableHeaderColors } from "./table-ooxml";
+import { drawnTableXml } from "./table-visuals-ooxml";
+import { tableHeaderColors, type TableHeaderColors } from "./table-colors";
 import { notesSlideXml, notesSlideRels, notesMasterXml, slideAspect, notesMasterRels, NOTES_SLIDE_CT, NOTES_MASTER_CT, NOTES_FIRST_LINK_RID } from "./notes-ooxml";
 import { materializeDerivedSlides, sectionFooterFor } from "./deck-sections";
 import { isSlideNumberBox, slideNumberFor, slideNumberShapeXml } from "./slide-number";
@@ -44,7 +45,7 @@ import { isLayoutBlock, layoutBlockShapeXml, imageRidToken } from "./layout-bloc
 import { layoutBlockFigures } from "./layout-block-figures";
 import { layoutBlockBasePt } from "./layout-block-paint";
 import { captionScrims, captionScrimXml } from "./caption-scrim";
-import { cardAlt, diagramAlt, figureNamer, ICON_ALT, markAlt, nameGroups, tableAlt } from "./figure-alt";
+import { cardAlt, diagramAlt, figureNamer, ICON_ALT, markAlt, nameGroups } from "./figure-alt";
 import { parseDiagramYaml } from "./diagram-node-shrink";
 import { ooxmlBytes } from "./ooxml-zip";
 
@@ -74,9 +75,9 @@ function replaceTextInShape(
   link?: LinkResolver,
   szPt?: number, // #437: pre-computed title size (title-fit) baked into the runs; absent → inherit
   levels?: readonly LevelSpacing[], // #954: indents the template leaves out are written per paragraph
-  boldFontXml?: string, // real-bold: typefaces of bold runs
+  fontXml?: RunFontXml, // real-bold: typefaces of bold runs and minus signs
 ): string {
-  const newParagraphs = paragraphsToOoxml(content.paragraphs, link, szPt, levels, boldFontXml);
+  const newParagraphs = paragraphsToOoxml(content.paragraphs, link, szPt, levels, fontXml);
 
   const txStart = shapeXml.indexOf("<p:txBody>");
   const txEnd = shapeXml.indexOf("</p:txBody>");
@@ -196,7 +197,8 @@ async function buildSlideXml(
 
     // #437 (R7): an over-long title is shrunk to its box here — the SAME fitTitle preview and review read.
     const drawn = drawnText(slide, content, ph);
-    let shapeXml = replaceTextInShape(ph.shapeXml, { ...content, paragraphs: drawn.paragraphs }, links.rIdFor, drawn.titlePt, ph.style.levelSpacing, boldRunFonts(ph.style, fonts && { minorLatin: fonts.body, minorEa: fonts.bodyEa, majorLatin: fonts.heading, majorEa: fonts.headingEa })?.xml);
+    const face = runFonts(ph, fonts && { minorLatin: fonts.body, minorEa: fonts.bodyEa, majorLatin: fonts.heading, majorEa: fonts.headingEa });
+    let shapeXml = replaceTextInShape(ph.shapeXml, { ...content, paragraphs: drawn.paragraphs }, links.rIdFor, drawn.titlePt, ph.style.levelSpacing, { bold: face.bold?.xml, sign: face.sign?.xml });
     const inset = overlay?.insets.get(ph.idx);
     if (inset !== undefined) shapeXml = withLeftInset(shapeXml, inset); // room for the #400 icon
     if (overlay?.oneLine.has(ph.idx)) shapeXml = withNoWrap(shapeXml, ph.style.align);
@@ -250,8 +252,9 @@ async function buildSlideXml(
 
   // Native tables (each fills its body region; editable in PowerPoint).
   for (const t of fig.tables) {
-    shapes += named(tableGraphicFrameXml(t.table.rows, t.table.header, t.box, id, links.rIdFor, tableHead, { align: t.table.align, highlights: t.table.highlights, theme: page?.themeColors }), tableAlt(t.table.rows, t.table.header));
-    id++;
+    const r = drawnTableXml(t.table, t.box, id, links.rIdFor, tableHead, page?.themeColors, named);
+    shapes += r.xml;
+    id = r.next;
   }
 
   // #402: a Before/After pair's direction arrow + role labels, frontmost — the SAME geometry the preview
