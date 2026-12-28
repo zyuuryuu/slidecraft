@@ -121,7 +121,7 @@ exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped templat
   "slide3.xml.rels 表だけ": "0af72e5bb287f4900823317d1a3eaf7192dc15532ead71acae6b000a4fe44418",
   "slide4.xml コードだけ": "0b74cfa3c173bf14237822723b9888006da5f0a8e13d0043e681b72e5b25ae79",
   "slide4.xml.rels コードだけ": "0af72e5bb287f4900823317d1a3eaf7192dc15532ead71acae6b000a4fe44418",
-  "slide5.xml 画像だけ": "1da13876fdc452410d265c90843eb832edacb0b64222b067f4072866cc3d42d6",
+  "slide5.xml 画像だけ": "65523a91355bc44e62c178dffaf50b93cbf12438d9bcfbb55e8fa5a8d30a9765",
   "slide5.xml.rels 画像だけ": "8a5f2cd23a06e7be240e6889dd7192c936208287c2fa2d02264fdd9c56cf5797",
   "slide6.xml 画像の属性つき": "97905d5cc26da38a60bfb41a992ffb012b41ea8da9a4f7f2e82b4c65dd146c7f",
   "slide6.xml.rels 画像の属性つき": "2196b9cb12f62e8a9bc7baa3aa49b9cd8b10b415e5c55855c6ab845e1ba65f38",
