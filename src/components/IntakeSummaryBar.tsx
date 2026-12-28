@@ -19,7 +19,8 @@
 import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { phaseFraction, type IntakeSummary, type IntakeProgress } from "./apply-template";
-import { SlideCard, SLIDE_W, SLIDE_H } from "./SlidePreview";
+import { SlideCard } from "./SlidePreview";
+import { slideSizeOf } from "./slide-size";
 import { findLayout, type TemplateData } from "../engine/template-loader";
 import { parseMd } from "../engine/md-parser";
 import type { DeckIR } from "../engine/slide-schema";
@@ -30,16 +31,16 @@ import { useLayoutLabel } from "./layout-label";
 // A mini WYSIWYG preview of a re-made layout: the SAME SlideCard the editor uses, rendered tiny with a
 // dummy-filled sample slide — so the user SEES what each mapped layout looks like, not just its name.
 const THUMB_W = 208; // px
-const THUMB_SCALE = THUMB_W / SLIDE_W;
-const THUMB_H = SLIDE_H * THUMB_SCALE;
 const THUMB_CAP = 16; // cap the rendered thumbnails (30-layout templates would be heavy); note the rest
 
 function LayoutThumb({ template, sample, name }: { template: TemplateData; sample: DeckIR; name: string }) {
   const layout = findLayout(template, name);
   const label = useLayoutLabel()(name);
+  const size = slideSizeOf(template);
+  const scale = THUMB_W / size.w;
   return (
     <div className="shrink-0" style={{ width: THUMB_W }}>
-      <div className="rounded overflow-hidden border border-edge bg-canvas" style={{ width: THUMB_W, height: THUMB_H }}>
+      <div className="rounded overflow-hidden border border-edge bg-canvas" style={{ width: THUMB_W, height: size.h * scale }}>
         <SlideCard
           slide={sample.slides[0]}
           slideIndex={0}
@@ -53,7 +54,8 @@ function LayoutThumb({ template, sample, name }: { template: TemplateData; sampl
           masterStaticTexts={template.masterStaticTexts}
           themeColors={template.themeColors}
           themeFonts={template.themeFonts}
-          scale={THUMB_SCALE}
+          scale={scale}
+          slideSize={template.slideSize}
           isActive={false}
           exportMode
         />

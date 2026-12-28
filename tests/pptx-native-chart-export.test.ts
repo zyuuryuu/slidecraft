@@ -45,16 +45,17 @@ const text = (zip: JSZip, f: string) => zip.file(f)!.async("string");
 // slide1-4.xml re-pinned: PptxGenJS's charset / pitchFamily on the typefaces are gone (withoutCharset); nothing else moved.
 // #1133 re-pinned slide2.xml: the xychart's xlabel (「四半期」) is drawn, and the plot is one text row lower for it. Without
 // that word in the deck, the slide hashes to the previous value.
+// #1088 re-pinned slide1-4: the page number box is written; nothing else moved.
 const DEFAULT_GOLDEN: Record<string, string> = {
   "[Content_Types].xml": "dfacf6b5137abeab2d9fbb6a8de0f0a1f41f175e38850fa368c76c28d6af571a",
   "ppt/slides/_rels/slide1.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide2.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide3.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide4.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
-  "ppt/slides/slide1.xml": "b437653b2a10ab1ec305fe9ef651c1e09b64f7a7578c8a73c7da0eaf6387e657",
-  "ppt/slides/slide2.xml": "dadb985c4ab02ec950eb96a69dba60fe7732c93df37f774f9ea82401778953b2",
-  "ppt/slides/slide3.xml": "30f332f9664c66f87cb746570ae3798d6bc799b6babb0301b11e2014db34d423",
-  "ppt/slides/slide4.xml": "442a3983aa77315ef2b66630615990a4bed7991fbf034752da56ed8eda75be2c",
+  "ppt/slides/slide1.xml": "c4c3169321b457cd5bc83d802e2477c8b179fb9856bc898aa439ac57ee1cae8b",
+  "ppt/slides/slide2.xml": "5a28d3c7e364b68f40c819fac22b40ade12c07fd4d84e98a2dd2f70c89297776",
+  "ppt/slides/slide3.xml": "f7fd150bdd7877b00205fbbb3937b4455fb197f2b2b63ef1e8aad88f3640d19c",
+  "ppt/slides/slide4.xml": "de8b316659403f25f26e231a8ef6827dad05b78d8311c841ae44ccbb85e889b9",
 };
 
 // native chart XML golden (pie / combo bar+line / radar) — pinned after a by-hand read of the XML and a

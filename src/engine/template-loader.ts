@@ -204,6 +204,8 @@ export interface TemplateData extends MasterData {
   layouts: LayoutInfo[];
   zip: JSZip; // retained for PPTX assembly
   presentationXml: string;
+  /** The slide size in inches, only when it is not the canonical 13.333×7.5 (4:3, A4, …), so that preview, HTML, PDF and PNG take the PPTX's shape (#1087). */
+  slideSize?: { w: number; h: number };
   presentationRels: string;
   contentTypes: string;
   styleDensity?: StyleDensity; // #596: the preset's density/targets from docProps/custom.xml (style-meta.ts); absent = no targets
@@ -979,6 +981,7 @@ export async function loadTemplate(
     layouts, zip, presentationXml, presentationRels, contentTypes,
     ...primary.data,
     ...(styleDensity ? { styleDensity } : {}),
+    ...(nonCanonical ? { slideSize } : {}),
   };
 }
 
