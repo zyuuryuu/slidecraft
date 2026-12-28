@@ -30,6 +30,7 @@ import { createLinkRegistry } from "./hyperlink-rels";
 import { drawnText } from "./drawn-text";
 import { withRealBold } from "./real-bold";
 import { runFonts } from "./cjk-class";
+import { templateLang, withLanguages } from "./text-lang";
 import { slidePanelXml } from "./panel-fit";
 import { paintToShapeXml, renumberShapeIds } from "./pptx-writer";
 import type { ChartsMode } from "./pptx-native-chart";
@@ -373,6 +374,10 @@ export async function generatePptx(
   ].map((m) => parseInt(m[1]));
   let nextRId = Math.max(...existingRIds, 0) + 1;
 
+  // The language of every text the deck writes (text-lang): the one rule, applied to whole parts, so no writer can miss it.
+  const otherLang = templateLang((await zip.file("ppt/slideMasters/slideMaster1.xml")?.async("string")) ?? "");
+  const inLanguage = (xml: string) => withLanguages(xml, otherLang);
+
   const sldIdEntries: string[] = [];
   const relEntries: string[] = [];
   const ctEntries: string[] = [];
@@ -445,7 +450,7 @@ export async function generatePptx(
     const bodyFace = diagramFontsFor(page.themeFonts);
     const realBold = (xml: string) => withRealBold(xml, { latin: bodyFace.body, ea: bodyFace.bodyEa });
     for (const c of built.charts) {
-      const w = writeNativeChart(zip, { ...c.parts, chartXml: realBold(c.parts.chartXml) }, ++chartNum, c.relId);
+      const w = writeNativeChart(zip, { ...c.parts, chartXml: inLanguage(realBold(c.parts.chartXml)), ...(c.parts.drawingXml ? { drawingXml: inLanguage(c.parts.drawingXml) } : {}) }, ++chartNum, c.relId);
       linkRels += w.slideRel;
       ctEntries.push(w.ctOverride);
       mediaDefaults.set("xlsx", XLSX_CT);
@@ -460,7 +465,7 @@ export async function generatePptx(
     const notesSlideNum = slide.notes?.length ? slideNum : undefined;
     if (notesSlideNum !== undefined) {
       const noteLinks = createLinkRegistry(NOTES_FIRST_LINK_RID);
-      zip.file(`ppt/notesSlides/notesSlide${notesSlideNum}.xml`, notesSlideXml(slide.notes!, noteLinks.rIdFor));
+      zip.file(`ppt/notesSlides/notesSlide${notesSlideNum}.xml`, inLanguage(notesSlideXml(slide.notes!, noteLinks.rIdFor)));
       zip.file(
         `ppt/notesSlides/_rels/notesSlide${notesSlideNum}.xml.rels`,
         notesSlideRels(slideNum, notesMasterNum, noteLinks.relsXml()),
@@ -472,7 +477,7 @@ export async function generatePptx(
 
     const slideRels = buildSlideRels(layout.index, written.rels, notesSlideNum, linkRels);
 
-    zip.file(`ppt/slides/slide${slideNum}.xml`, written.slideXml);
+    zip.file(`ppt/slides/slide${slideNum}.xml`, inLanguage(written.slideXml));
     zip.file(
       `ppt/slides/_rels/slide${slideNum}.xml.rels`,
       slideRels,
