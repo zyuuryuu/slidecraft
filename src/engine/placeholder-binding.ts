@@ -148,6 +148,8 @@ export function bindContentByRole(
     // would land IN the band. Byte-identical: no corpus placeholder is chrome ∧ role "other" today.
     // The list must stay ROLE-scoped — a blanket `inferredFunction === "chrome"` skip would strip every
     // footer/date/slideNumber (341+320+282 corpus placeholders) of its legitimate meta content.
+    // #1106: the one-line label above the content is no body region either: a third column would run over the title.
+    if (lph.headerLabel && role === "body") continue;
     if (lph.inferredFunction === "chrome" && (role === "title" || role === "body" || role === "other")) continue;
     roleSeen[role] = (roleSeen[role] ?? 0) + 1;
     const content = contentByRole.get(role)?.[roleSeen[role] - 1];
