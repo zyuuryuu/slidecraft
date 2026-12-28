@@ -16,7 +16,7 @@
 import { estTextWidth, isCjkCode, wrapToWidth } from "./draw-target";
 import { faceAdvance } from "./text-measure";
 import { splitListMark, type ListMark } from "./layout-block-list";
-import { breaksBadly, phraseLines, phrases } from "./phrase-break";
+import { endsWithWord, spareForLastLine, wholeWords } from "./layout-block-lines";
 import type { DiagramFonts } from "./diagram-fonts";
 import type { SvgDrawing } from "./layout-block-svg";
 import type { LNode, LStyle, LIssue, FontStep, ColorRef, TextPart } from "./layout-block-parse";
@@ -188,39 +188,6 @@ function fitHero(basePt: number, scale: number, oneLine: (pt: number) => boolean
   let pt = Math.floor(asked * 2) / 2;
   while (pt > floor && !oneLine(pt)) pt -= 0.5;
   return Math.max(pt, floor);
-}
-
-const MAX_FORCED_LINES = 3; // a longer text is left to reflow when it is edited
-const JAPANESE = /[ぁ-ヺ一-鿿々]/;
-/** The last line is one whole word of two characters or more. */
-const endsWithWord = (text: string, lines: readonly string[]) => {
-  const last = lines[lines.length - 1].trim();
-  return [...last].length > 1 && phrases(text).pop()?.trim() === last;
-};
-/** A short Japanese text whose lines would cut a word (「手配す／る」) or leave one or two characters alone: as many lines,
- *  ended between words (phrase-break). undefined = the wrapped lines read well, or no such lines fit. */
-function wholeWords(text: string, wrapped: readonly string[], maxPt: number, pt: number): string[] | undefined {
-  if (wrapped.length < 2 || wrapped.length > MAX_FORCED_LINES || !JAPANESE.test(text) || !breaksBadly(text, wrapped)) return undefined;
-  // A last line of one whole word (「先行拠点から／応援」) is fine in a card: a shorter first line would look worse.
-  if (endsWithWord(text, wrapped) && !breaksBadly(text.slice(0, text.lastIndexOf(wrapped[wrapped.length - 1].trim())), wrapped.slice(0, -1))) return undefined;
-  const lines = phraseLines(text, maxPt, pt, wrapped.length, false)?.map((l) => l.trim());
-  return lines && lines.length > 1 && lines.every(Boolean) ? lines : undefined;
-}
-
-const LAST_LINE_MIN = 3; // characters
-const LAST_LINE_GIVE = 0.15; // the most a line gives up for that
-
-/** For a text `wholeWords` leaves alone: how much narrower (pt) the lines are to break so that the last one is not left
- *  with one or two characters. PowerPoint still wraps it, so an edited text reflows. */
-function spareForLastLine(lines: readonly string[], maxPt: number, pt: number, wrap: (narrower: number) => string[]): number {
-  const short = (l: readonly string[]) => [...l[l.length - 1]].length < LAST_LINE_MIN;
-  if (lines.length < 2 || !short(lines) || !isCjkCode(lines[lines.length - 1].charCodeAt(0))) return 0;
-  for (let less = pt / 2; less <= maxPt * LAST_LINE_GIVE; less += pt / 2) {
-    const next = wrap(less);
-    if (next.length > lines.length) return 0;
-    if (!short(next)) return less;
-  }
-  return 0;
 }
 
 function layText(written: LNode & { t: "text" }, availW: number, ctx: LayoutCtx, inh: Inh): Laid {
