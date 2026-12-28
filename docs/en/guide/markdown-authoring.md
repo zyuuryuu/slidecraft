@@ -42,7 +42,7 @@ Within a single slide, the role of each line is determined by its heading level 
 | Notation | Role |
 |---|---|
 | `# 見出し` | The slide's **title** |
-| `## 見出し` or `> 引用` | **Subtitle** |
+| `## 見出し` or `> 引用` | **Subtitle** (two or more `##` on one page are headings in the body) |
 | `- ` / `* ` bullets, paragraphs | **Body** |
 | `1. ` / `1) ` numbered lists | **Body** (auto-numbered; saved back as a `1.` `2.` … sequence) |
 | `### 見出し` | A **subheading** inside a group (column/card/step) |
