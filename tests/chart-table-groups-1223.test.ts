@@ -183,7 +183,7 @@ describe("colors: one colour per name", () => {
     const { accents, series } = figureColors({ lt1: "FFFFFF", dk1: "1A2330", accent1: "0B6FB0", accent2: "2F7D5B", accent3: "0B6FB0", accent4: "5E6E7D", accent5: "FFFFFF", accent6: "1A2330" })!;
     expect([accents!.accent1, accents!.accent2, accents!.accent4]).toEqual(["#0B6FB0", "#2F7D5B", "#5E6E7D"]);
     expect(new Set(Object.values(accents!)).size).toBe(6);
-    for (const k of ["accent3", "accent5"]) expect(series).toContain(accents![k]);
+    expect(series).not.toContain(accents!.accent3); // a shade of accent1, not a colour from outside the template
   });
 
   it("lines, slices and points: the shapes and the native chart agree", async () => {

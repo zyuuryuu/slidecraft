@@ -9,7 +9,7 @@ import { placeholderRole, slideIdxRole } from "../../engine/template-catalog";
 import { fieldSlotOf } from "../../engine/field-rows";
 
 /** Roles with a word of their own, in the order the form lists them. */
-const ROLES = ["title", "subtitle", "body", "callout", "source", "kicker", "category", "date", "footer"] as const;
+const ROLES = ["title", "subtitle", "body", "callout", "source", "kicker", "sticker", "tracker", "category", "date", "footer"] as const;
 export type TextRole = (typeof ROLES)[number];
 
 const isTextRole = (r: string): r is TextRole => (ROLES as readonly string[]).includes(r);

@@ -6,7 +6,7 @@
  * together before they take another row. Pure (R2).
  */
 import { estTextWidth, isCjkCode, wrapToWidth } from "./draw-target";
-import { phraseLines } from "./phrase-break";
+import { phraseLines, SLACK } from "./phrase-break";
 
 export const NAME_PT = 9;
 /** Widest line of a name (inches); a longer one is shrunk into it. */
@@ -57,10 +57,11 @@ export function legendColumns(names: readonly string[], room: number): { pitch: 
   return rows(close) < rows(usual) ? close : usual;
 }
 
-/** Words beside or over a chart in lines at most `w` inches wide, broken between phrases where that takes no more lines. */
+/** Words beside or over a chart in lines at most `w` inches wide, broken between phrases: at most one line
+ *  more than without, so that a number keeps its unit. PowerPoint does not wrap these boxes again, so the lines may use all of `w`. */
 export function wrapWords(text: string, w: number, pt: number): string[] {
   return text.split("\n").flatMap((l) => {
     const plain = wrapToWidth(l.trim(), w * 72, pt);
-    return plain.length < 2 ? plain : (phraseLines(l.trim(), w * 72, pt, plain.length, false) ?? plain).map((t) => t.trim());
+    return plain.length < 2 ? plain : (phraseLines(l.trim(), (w * 72) / SLACK, pt, plain.length + 1, false) ?? plain).map((t) => t.trim());
   }).filter(Boolean);
 }

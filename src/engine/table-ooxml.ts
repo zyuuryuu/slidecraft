@@ -96,8 +96,8 @@ export function tableXml(
 ): { xml: string; shapes: TableShape[] } {
   const { rows, header } = table;
   const box = { ...at, bars: barColumns(table) };
-  const colWidths = computeColumnWidthsEmu(rows, box.w, box.bars);
   const fit = tableFit(rows, box);
+  const colWidths = computeColumnWidthsEmu(rows, box.w, box.bars, fit.fontPt);
   const rowH = tableRowHeightsEmu(rows, box, fit);
   const height = fit.roomy ? rowH.reduce((a, b) => a + b, 0) : EMU(box.h);
   const cellGrid = tableGrid(rows, header);

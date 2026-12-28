@@ -12,6 +12,7 @@ import { arrangedLayout } from "../../engine/body-arrange-layout";
 import { visualOccupancy } from "../../engine/visual-placement";
 import { groupEditorPlan, slideBindingPlan } from "../../engine/group-binding";
 import { drawnSlide } from "../../engine/group-draw";
+import { writtenLayout } from "../../engine/body-sections";
 import { paragraphsToText, textToParagraphs } from "../../engine/field-text";
 import { slideNotations, textNotation } from "../../engine/slide-notations";
 import { FIELD_ROWS, fieldRowName, fieldSlotOf, isFieldIdx } from "../../engine/field-rows";
@@ -69,7 +70,7 @@ export default function TextFields({ slide, layout, onChange, onEditMarkdown }: 
   const grouped = isGroupedSlide(slide);
   const groupPlan = layout ? groupEditorPlan(slide, layout) : null;
   const map: FieldSlot[] = (layout
-    ? buildFieldMap(slide, groupPlan?.metaPhs ?? layout.placeholders)
+    ? buildFieldMap(slide, groupPlan?.metaPhs ?? writtenLayout(slide, layout).placeholders)
     : slide.placeholders.map((p) => ({ phIdx: p.idx, contentIdx: p.idx }))
   ).filter((f) => !(grouped && isItemIdx(f.contentIdx)));
 

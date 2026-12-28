@@ -4,7 +4,7 @@ SlideCraft ships a **headless stdio MCP server** (`slidecraft serve`) that lets
 **upstream AI agents** such as Claude Desktop or Claude Code assemble slides.
 
 The agent (the LLM) decides what goes into the slides, while SlideCraft's
-**deterministic engine** handles layout selection, body-text splitting, validation,
+**deterministic engine** handles layout selection, the fit check, validation,
 and PPTX generation. Separating these roles lets you hand slide creation to an AI
 that produces polished decks without breaking your template's fonts or color scheme.
 
@@ -30,7 +30,7 @@ and the [built-in offline AI](/en/guide/ai-setup), MCP adds value in situations 
   and the agent calls SlideCraft's tools to assemble them and write out a `.pptx`.
 - **You want to run batches without launching the GUI** — Because it is headless, you can generate
   deterministically from a script or agent without starting a webview.
-- **You want the engine's guarantees as-is** — The engine guarantees automatic layout selection, splitting of overflowing body text,
+- **You want the engine's guarantees as-is** — The engine guarantees automatic layout selection, a warning when body text overflows,
   and template compliance, so the agent can **focus on content** (harness-over-model).
 
 Because of this division of labor, the server exposes only deterministic operations — "read," "edit," "validate," "output" —
@@ -332,7 +332,7 @@ tofu-ing. It is an **optional** feature — authoring and export work fine witho
 
 | Tool | Role |
 |---|---|
-| `split_overflowing_slides()` | Splits overflowing body text across multiple slides **without shrinking the font** |
+| `split_overflowing_slides()` | Mechanically splits every overflowing text slide **without shrinking the font**. Never runs by itself |
 | `convert_bullets_to_table(index)` | Key-value bullets → GFM table (succeeds with "nothing applicable" when there is no target) |
 
 ### Adjusting templates and diagnostics
@@ -394,7 +394,7 @@ The flow an agent follows is roughly as follows.
 2. **Author / edit** — One slide at a time with `set_slide_markdown(i, md)` (stay within the budget). For structure,
    `insert_/delete_/move_/duplicate_slide`; for diagrams, `set_slide_diagram`. Check state as a structured read with `get_slide(i)`.
 3. **Follow the next move** — Follow the `hints` attached to each edit's return (deterministic — the same deck yields the same hints).
-   Overflow → `split_overflowing_slides`; key-value → `convert_bullets_to_table(i)`.
+   Overflow → `get_slide_fix_request(i)` (no slide is split automatically: shorten, rearrange or divide, whichever suits the content); key-value → `convert_bullets_to_table(i)`.
 4. **Validate** — Check `exportReadiness` with `validate_deck`.
 5. **Output** — `export_pptx` (or `save_project`) makes the file, in the SlideCraft folder in Documents.
 

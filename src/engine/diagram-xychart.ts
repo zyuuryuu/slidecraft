@@ -271,7 +271,7 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
 export function paintXychart(dt: DrawTarget, lay: XychartLayout, theme: ThemeConfig): void {
   const fonts = theme.fonts;
   const ink = bareTextColor(theme);
-  const paint = (p: Paint) => (p.dim ? dimColor(p.color, theme) : p.color);
+  const paint = (p: Paint, thin = false) => (p.dim ? dimColor(p.color, theme, thin) : p.color);
 
   if (lay.title) {
     dt.text([{ text: lay.title, fontSize: 13, fontFace: fonts.heading, color: ink, bold: true }],
@@ -292,10 +292,10 @@ export function paintXychart(dt: DrawTarget, lay: XychartLayout, theme: ThemeCon
     dt.beginGroup();
     if (pl.over) for (let i = 1; i < pl.pts.length; i++) dt.line(pl.pts[i - 1], pl.pts[i], { color: pageColor(theme), width: LINE_PT + 2 * LINE_EDGE_PT, arrow: false });
     for (let i = 1; i < pl.pts.length; i++) {
-      dt.line(pl.pts[i - 1], pl.pts[i], { color: paint(pl), width: LINE_PT, arrow: false });
+      dt.line(pl.pts[i - 1], pl.pts[i], { color: paint(pl, true), width: LINE_PT, arrow: false });
     }
     for (const p of pl.pts) {
-      dt.shape("circle", { x: p.x - 0.05, y: p.y - 0.05, w: 0.1, h: 0.1 }, { fill: paint(pl), line: { color: "#FFFFFF", width: 1 } });
+      dt.shape("circle", { x: p.x - 0.05, y: p.y - 0.05, w: 0.1, h: 0.1 }, { fill: paint(pl, true), line: { color: "#FFFFFF", width: 1 } });
     }
     dt.endGroup();
   }
@@ -317,7 +317,7 @@ export function paintXychart(dt: DrawTarget, lay: XychartLayout, theme: ThemeCon
   // legend (multi-series only)
   lay.legend.forEach((lg) => {
     const { x: lx, y: ly } = lg;
-    const color = paint(lg);
+    const color = paint(lg, lg.kind === "line");
     dt.beginGroup();
     if (lg.kind === "target") {
       dt.shape("rect", { x: lx, y: ly + 0.12, w: 0.2, h: TARGET_THICK }, { fill: ink, line: { color: ink, width: 0 } });

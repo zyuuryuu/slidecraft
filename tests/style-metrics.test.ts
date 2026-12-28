@@ -23,17 +23,17 @@ describe("(c) style-metrics: 3 templates × the report baseline deck → JSON", 
     for (const t of report.templates) {
       expect(t.slides).toBe(7);
       expect(t.perSlide).toHaveLength(t.slides);
-      for (const k of ["charsPerSlide", "imageAreaRatio", "whitespaceRatio", "lossIssues", "autoSplit", "rescued"]) expect(Number.isFinite(t[k])).toBe(true);
+      for (const k of ["charsPerSlide", "imageAreaRatio", "whitespaceRatio", "lossIssues", "overflows", "rescued"]) expect(Number.isFinite(t[k])).toBe(true);
       expect(t.whitespaceRatio).toBeGreaterThan(0);
       expect(t.whitespaceRatio).toBeLessThan(1);
     }
   });
 
-  it("the baseline deck loses nothing and is not auto-split on any shipped template (report band)", async () => {
+  it("the baseline deck loses nothing and fits on every shipped template (report band)", async () => {
     const report = await styleMetrics("deck-05", readFileSync(DECK, "utf8"), DEFAULT_TEMPLATES.map((p) => ({ name: p, bytes: read(p) })));
     for (const t of report.templates) {
       expect(t.lossIssues).toBe(0);
-      expect(t.autoSplit).toBe(0);
+      expect(t.overflows).toBe(0);
       expect(t.imageAreaRatio).toBe(0); // the report form carries no image
     }
     expect(evaluateTargets(report, "report").every((e) => e.misses.length === 0)).toBe(true);

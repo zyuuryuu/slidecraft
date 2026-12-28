@@ -18,6 +18,8 @@ export const CELL_PT = 9;
 const LINE = 0.17;
 const PAD_Y = 0.08;
 const PAD_X = 0.18;
+/** Between the cells of two neighbours under an upright chart, where width decides how a sentence breaks. */
+const UNDER_PAD = 0.1;
 /** Widest column beside sideways bars, and the share of the chart's width all of them take at most. */
 const COLUMN_MAX = 2.6;
 const TABLE_SHARE = 0.6;
@@ -82,11 +84,11 @@ export function tableUnder(x: XyChart | undefined): { nameW: number; slot: numbe
   if (!x || isHorizontal(x)) return { nameW: 0, slot: 0 };
   const rows = tableOf(x);
   if (!rows.length) return { nameW: 0, slot: 0 };
-  return { nameW: Math.min(ROW_NAME_MAX, widest(rows.map((r) => r.name))) + 0.1, slot: Math.min(CELL_MIN, widest(rows.flatMap((r) => r.values)) + PAD_X) };
+  return { nameW: Math.min(ROW_NAME_MAX, widest(rows.map((r) => r.name))) + 0.1, slot: Math.min(CELL_MIN, widest(rows.flatMap((r) => r.values)) + UNDER_PAD) };
 }
 const underRows = (x: XyChart, slotW: number) => tableOf(x).map((r) => {
   const head = wrap(r.name, ROW_NAME_MAX);
-  const cells = r.values.map((v) => wrap(v, slotW - PAD_X));
+  const cells = r.values.map((v) => wrap(v, slotW - UNDER_PAD));
   return { head, cells, h: lines([head, ...cells]) * LINE + PAD_Y };
 });
 /** Height of the rows under an upright chart. */
@@ -131,7 +133,7 @@ export function placeTable(x: XyChart, p: TablePlot, lit: (ci: number) => string
   out.rules.push({ from: { x: p.left, y }, to: { x: p.x1, y } });
   for (const r of underRows(x, p.slotW)) {
     if (r.head.length) out.cells.push({ box: { x: p.left, y, w: p.x0 - p.left - 0.06, h: r.h }, lines: r.head, align: "left", head: true });
-    r.cells.forEach((l, ci) => { if (l.length) out.cells.push({ box: { x: p.slotAt(ci) - p.slotW / 2 + PAD_X / 2, y, w: p.slotW - PAD_X, h: r.h }, lines: l, align: r.cells.some((c) => c.length > 2) ? "left" : "center", ...strong(ci) }); });
+    r.cells.forEach((l, ci) => { if (l.length) out.cells.push({ box: { x: p.slotAt(ci) - p.slotW / 2 + UNDER_PAD / 2, y, w: p.slotW - UNDER_PAD, h: r.h }, lines: l, align: r.cells.some((c) => c.length > 2) ? "left" : "center", ...strong(ci) }); });
     y += r.h;
     out.rules.push({ from: { x: p.left, y }, to: { x: p.x1, y } });
   }

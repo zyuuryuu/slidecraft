@@ -6,7 +6,7 @@
  * to THAT layout's box, which can be far smaller (技術報告 06_まとめ: the first body was a 1-line lead
  * strip), so the text was clipped while every diagnostic stayed silent. This reads the box the body
  * actually binds to — the SAME BindingPlan export/preview draw from (ADR-0030, R8) — and measures the text
- * in it as drawn (#954, text-fit.bodyTextFit — the estimate body-overflow and the auto split read too).
+ * in it as drawn (#954, text-fit.bodyTextFit — the estimate body-overflow and the split on request read too).
  *
  * Pure logic (R2).
  */
@@ -51,7 +51,7 @@ export function bodyBoxOverflows(
     if (isBlankParagraphs(paragraphs)) continue;
     const box = entry.placeholders.find((p) => p.idx === a.placeholder.idx);
     const ph = layout.placeholders.find((p) => p.idx === a.placeholder.idx);
-    if (!box || !ph || box.charsPerLine <= 0 || box.maxLines < 1) continue;
+    if (!ph || !(box ? box.charsPerLine > 0 && box.maxLines >= 1 : ph.ownStyle)) continue; // ownStyle: a box made for this slide
     const fit = bodyTextFit(paragraphs, ph.style);
     if (fit.lines > fit.maxLines) out.push({ placeholder: ph, lines: Math.ceil(fit.lines), maxLines: Math.floor(fit.maxLines), what: "本文" });
   }

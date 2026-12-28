@@ -8,7 +8,7 @@
  *
  * Pure (R2).
  */
-import { contrastRatio } from "./layout-block-paint";
+import { contrastRatio } from "./contrast";
 import { CHANGE_DOWN, CHANGE_UP } from "./table-colors";
 import { mix } from "./table-ooxml";
 import { type ThemeConfig, bareTextColor } from "./theme";
@@ -23,6 +23,8 @@ export const BUILTIN_SERIES: readonly string[] = [
 export const DISTINCT = 18;
 const NOT_INK = 12; // a series is an area or a thick line, so it may come closer to the text colour than to another series
 const ON_PAGE = 1.9; // contrast with the page: a bar or line lighter than this fades into it
+const THIN = 3; // contrast of a thin line, or of a heading in its colour
+const SHADE_STEPS = [0.1, 0.2, 0.3, 0.4, 0.5];
 const ACCENTS = ["accent1", "accent2", "accent3", "accent4", "accent5", "accent6"];
 
 function lab(hex: string): [number, number, number] {
@@ -41,8 +43,16 @@ export function colorDistance(a: string, b: string): number {
   return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
 }
 
-/** Whether two series in these colours can be told apart. */
-export const tellApart = (a: string, b: string): boolean => colorDistance(a, b) >= DISTINCT;
+const CLEAR = 15;
+/** Whether two series in these colours can be told apart at a glance. Two shades of one yellow are far apart in CIE76 by
+ *  their strength alone, so strength counts less than lightness and hue here (CIE94). */
+export function tellApart(a: string, b: string): boolean {
+  const [p, q] = [lab(a), lab(b)];
+  const [strongA, strongB] = [p, q].map((c) => Math.hypot(c[1], c[2]));
+  const mean = Math.sqrt(strongA * strongB);
+  const hue2 = Math.max(0, (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2 - (strongA - strongB) ** 2);
+  return Math.hypot(p[0] - q[0], (strongA - strongB) / (1 + 0.045 * mean), Math.sqrt(hue2) / (1 + 0.015 * mean)) >= CLEAR;
+}
 
 const nearest = (c: string, others: readonly string[]) => Math.min(Infinity, ...others.map((o) => colorDistance(c, o)));
 
@@ -57,7 +67,7 @@ export function seriesColors(themeColors: Readonly<Record<string, string>>, page
   // The candidate that differs most from the colours already taken, until none is different enough.
   const fill = (candidates: readonly string[]) => {
     for (;;) {
-      const next = candidates.filter(usable).sort((a, b) => nearest(b, out) - nearest(a, out))[0];
+      const next = candidates.filter((c) => usable(c) && out.every((o) => tellApart(o, c))).sort((a, b) => nearest(b, out) - nearest(a, out))[0];
       if (!next) return;
       out.push(next);
     }
@@ -67,19 +77,27 @@ export function seriesColors(themeColors: Readonly<Record<string, string>>, page
   return out.length ? out : [...BUILTIN_SERIES];
 }
 
-/** The accents an author can name for a series. A template may repeat one, or keep the page's colour in it; that name
- *  then stands for the next of the `series` colours, so that two names are never one colour. */
+/** The accents an author can name for a series, each to be told from the others. A name whose colour the template repeats
+ *  or nearly repeats, or that sinks into the page, stands for a lighter or darker shade of it, else of another accent,
+ *  and only then for one of the `series` colours. */
 export function namedAccents(themeColors: Readonly<Record<string, string>>, series: readonly string[], page: string): Record<string, string> {
-  const kept: Record<string, string> = {};
+  const own = (k: string) => themeColors[k] && `#${themeColors[k].replace(/^#/, "").toUpperCase()}`;
+  const taken: Record<string, string> = {};
+  const apart = (c: string) => Object.values(taken).every((o) => tellApart(o, c));
+  const clear = (c: string) => contrastRatio(c, page) >= THIN;
   for (const k of ACCENTS) {
-    const c = themeColors[k] && `#${themeColors[k].replace(/^#/, "").toUpperCase()}`;
-    if (c && contrastRatio(c, page) >= ON_PAGE && nearest(c, Object.values(kept)) >= DISTINCT) kept[k] = c;
+    const c = own(k);
+    if (c && contrastRatio(c, page) >= ON_PAGE && apart(c)) taken[k] = c;
   }
-  const left = series.filter((c) => nearest(c, Object.values(kept)) >= DISTINCT);
-  return Object.fromEntries(ACCENTS.flatMap((k) => {
-    const color = kept[k] ?? left.shift();
-    return color ? [[k, color]] : [];
-  }));
+  const shades = (c: string) => SHADE_STEPS.flatMap((t) => ["FFFFFF", "000000"].map((to) => `#${mix(c.slice(1), to, t)}`));
+  const kept = Object.values(taken);
+  for (const k of ACCENTS.filter((a) => !taken[a])) {
+    const c = own(k);
+    const free = [...(c ? shades(c) : []), ...kept.flatMap(shades), ...series].filter(apart);
+    const color = free.find(clear) ?? free[0];
+    if (color) taken[k] = color;
+  }
+  return taken;
 }
 
 /** Gantt bars by status. "done" stays gray and "crit" red whatever the template: they carry a meaning. */
@@ -150,11 +168,14 @@ export function highlightFirst(colors: readonly string[], highlighted: readonly 
 
 /** Contrast with the page that what is out of the highlight keeps. On a dark page a thin line needs more of it. */
 const dimOnPage = (page: string) => (contrastRatio("#FFFFFF", page) > contrastRatio("#000000", page) ? 2.2 : 1.45);
+const DIM_AREA = [0.65, 0.55, 0.45, 0.35, 0.25, 0.15, 0];
+const DIM_LINE = Array.from({ length: 14 }, (_, i) => 0.65 - i * 0.05);
 
-/** #1062: a bar, slice or point outside the highlight — its colour, faded into the page as far as it stays visible. */
-export function dimColor(color: string, theme: ThemeConfig): string {
+/** #1062: a bar, slice or point outside the highlight — its colour, faded into the page as far as it stays visible.
+ *  `thin`: a line, which needs more contrast than an area to be followed. */
+export function dimColor(color: string, theme: ThemeConfig, thin = false): string {
   const page = theme.diagram_style.slide_bg ?? "#FFFFFF";
   const toward = (to: string, t: number) => `#${mix(color.replace(/^#/, ""), to.replace(/^#/, ""), t)}`;
-  const steps = [...[0.65, 0.55, 0.45, 0.35, 0.25, 0.15, 0].map((t) => toward(page, t)), ...[0.15, 0.3, 0.45].map((t) => toward(bareTextColor(theme), t))];
-  return steps.find((c) => contrastRatio(c, page) >= dimOnPage(page)) ?? steps[0];
+  const steps = [...(thin ? DIM_LINE : DIM_AREA).map((t) => toward(page, t)), ...[0.15, 0.3, 0.45].map((t) => toward(bareTextColor(theme), t))];
+  return steps.find((c) => contrastRatio(c, page) >= (thin ? THIN : dimOnPage(page))) ?? steps[0];
 }

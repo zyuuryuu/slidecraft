@@ -180,7 +180,7 @@ export function xyChart(spec: DiagramSpec, theme: ThemeConfig, contentTop = 0.8,
   const plain = (s: XyChart["series"][number], si: number): Drawn => {
     const values = s.values.slice(0, labels.length);
     const own = palette[si % palette.length];
-    const paint = isDim(x, si) ? dimColor(own, theme) : own;
+    const paint = isDim(x, si) ? dimColor(own, theme, s.kind === "line") : own;
     const points = s.kind !== "bar" ? [] : values.flatMap((_, ci): [number, string][] => {
       const base = ownBarColor(x, ci, theme.figure?.accents) ?? own;
       const shown = isDim(x, si, ci) ? dimColor(base, theme) : base;

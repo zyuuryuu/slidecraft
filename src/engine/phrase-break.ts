@@ -73,7 +73,7 @@ export function phrases(text: string): string[] {
 
 /** 行の幅に残す余裕。英数字の幅は開くソフトと書体で数 % 違う。全角だけの行はどの書体でも文字数 × 大きさだが、枠いっぱい
  *  （余りが 1% ほど）だと、最後の 1 文字が落ちるソフトがある（LibreOffice で確認）。 */
-const SLACK = 0.96;
+export const SLACK = 0.96;
 const SLACK_FULL_WIDTH = 0.985;
 const HAS_HALF_WIDTH = /[ -~]/;
 
