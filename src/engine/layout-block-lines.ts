@@ -6,6 +6,9 @@ import { isCjkCode } from "./draw-target";
 import { breaksBadly, phraseLines, phrases } from "./phrase-break";
 
 const MAX_FORCED_LINES = 3; // a longer text is left to reflow when it is edited
+/** In a column this narrow (characters per line) nearly every wrapped line cuts a word, so the text may take one line more. */
+const NARROW_CHARS = 8;
+const MAX_NARROW_LINES = 5;
 const JAPANESE = /[ぁ-ヺ一-鿿々]/;
 /** The last line is one whole word of two characters or more. */
 export const endsWithWord = (text: string, lines: readonly string[]) => {
@@ -18,11 +21,15 @@ export function readsBadly(text: string, lines: readonly string[]): boolean {
   if (lines.length < 2 || !JAPANESE.test(text) || !breaksBadly(text, lines)) return false;
   return !endsWithWord(text, lines) || breaksBadly(text.slice(0, text.lastIndexOf(lines[lines.length - 1].trim())), lines.slice(0, -1));
 }
-/** A short Japanese text whose lines would cut a word (「手配す／る」) or leave one or two characters alone: as many lines,
- *  ended between words (phrase-break). undefined = the wrapped lines read well, or no such lines fit. */
+/** A short Japanese text whose lines would cut a word (「手配す／る」) or leave one or two characters alone: as many lines
+ *  (one more in a narrow column), ended between words (phrase-break). undefined = the wrapped lines read well, or no such lines fit. */
 export function wholeWords(text: string, wrapped: readonly string[], maxPt: number, pt: number): string[] | undefined {
-  if (wrapped.length > MAX_FORCED_LINES || !readsBadly(text, wrapped)) return undefined;
-  const lines = phraseLines(text, maxPt, pt, wrapped.length, false)?.map((l) => l.trim());
+  const narrow = maxPt < NARROW_CHARS * pt;
+  if (wrapped.length > (narrow ? MAX_NARROW_LINES : MAX_FORCED_LINES) || !readsBadly(text, wrapped)) return undefined;
+  const whole = (count: number) => phraseLines(text, maxPt, pt, count, false)?.map((l) => l.trim());
+  const more = narrow && wrapped.length < MAX_NARROW_LINES ? wrapped.length + 1 : wrapped.length;
+  const longer = () => { const l = whole(more); return l?.every((o) => [...o].length > 1) ? l : undefined; };
+  const lines = whole(wrapped.length) ?? longer();
   return lines && lines.length > 1 && lines.every(Boolean) ? lines : undefined;
 }
 
@@ -41,3 +48,8 @@ export function spareForLastLine(lines: readonly string[], maxPt: number, pt: nu
   }
   return 0;
 }
+
+const NUMBER_LABEL = /^\s*[+＋−–±△▲-]?\d[\d.,]*\s?[^\d\s]{0,3}\s*$/;
+
+/** A number with its sign and unit (「+31%」「7.5億円」): it is one word, and an app that opens the PPTX must not wrap it. */
+export const isNumberLabel = (text: string): boolean => NUMBER_LABEL.test(text);

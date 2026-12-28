@@ -13,17 +13,17 @@ import type { DiagramSpec, XyChart } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { estTextWidth, type DrawTarget } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
-import { textRoom } from "./figure-text";
 import { LEGEND_KEY_W, LEGEND_NAME_MAX, LEGEND_PITCH, NAME_LINE_H, NAME_LINE_MAX, NAME_PT, nameLines } from "./chart-names";
 import { pieLabelInk } from "./diagram-pie";
-import { BUILTIN_STEPS, dimColor, type StepColors } from "./series-colors";
+import { BUILTIN_STEPS, dimColor, dimSet, type StepColors } from "./series-colors";
 import {
-  areaBands, barSpans, barStyle, drawnSeries, edgeToEdge, hasExtras, isDim, isHorizontal, isRight, isZeroBar, labelDecimals, labelText, niceCeil, oneBarEach,
+  areaBands, barSpans, barStyle, drawnSeries, edgeToEdge, hasExtras, isDim, isHorizontal, isRight, isZeroBar, decimalsOf, hidesAxis, labelDecimals, labelText, niceCeil, oneBarEach,
   rangeOnPlot, rightRange, stackTotals, withinCategories, type ValueRange,
 } from "./xychart-data";
 import { legendSeries } from "./xychart-extras";
-import { LEGEND_ROW, VALUE_H, VALUE_MIN_PT, VALUE_PT, axisNameRows, headroom, leftOf, legendItems, legendName, nameWidth, regionFrame, rightOf } from "./xychart-frame";
-import { hidesAxis, underHeight } from "./xychart-table";
+import { stackedValues, type StackPiece, type Unwritten } from "./stacked-values";
+import { LEGEND_ROW, VALUE_H, VALUE_MIN_PT, VALUE_PT, axisNameRows, headroom, leftOf, legendItems, legendName, nameWidth, largestFrame, rightOf, ticksBelow } from "./xychart-frame";
+import { underHeight } from "./xychart-table";
 import { colorsByName, ownColor, type Accents } from "./chart-own-colors";
 import { BAR_FILL, TARGET_THICK, barsShare, marksHeadroom, placeMarks, type XyMarks } from "./xychart-marks";
 import { LINE_EDGE_PT, LINE_PT, beside, clearValues, overBars, plateOf, type PlacedValue } from "./xychart-labels";
@@ -71,6 +71,8 @@ export interface XychartLayout {
   xlabels: { x: number; y?: number; label: string; /** in a chart with names of two lines (#1097) */ lines?: string[] }[];
   /** #1062: the written values; `on` = the fill the text lies on (absent: the page). */
   values: PlacedValue[];
+  /** #1223: numbers of thin stacked pieces that found no room. */
+  unwritten: Unwritten[];
   /** `w` = the width of the name */
   legend: ({ x: number; y: number; w: number; label: string; kind: "bar" | "line" | "area" | "target" } & Paint)[];
   /** #1126: the right axis, and what is drawn beside the bars and lines. */
@@ -93,7 +95,7 @@ export const ownBarColor = (x: XyChart, ci: number, accents?: Accents): string |
 
 /** @param fit the region the chart will be fitted into (inches). Given → laid out for that size, so the text is
  *    readable there (#918, figure-text). Omitted → the full-slide layout, unchanged. */
-export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?: { w: number; h: number }, palette: readonly string[] = SERIES_COLORS, steps: StepColors = BUILTIN_STEPS, accents?: Accents): XychartLayout {
+export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?: { w: number; h: number; textPt?: number; pinned?: boolean }, palette: readonly string[] = SERIES_COLORS, steps: StepColors = BUILTIN_STEPS, accents?: Accents): XychartLayout {
   const x = spec.xychart && withinCategories(spec.xychart);
   const cats = x?.categories ?? [];
   const series = x ? drawnSeries(x) : [];
@@ -104,8 +106,10 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
   const colors = x ? xySeriesColors(x, palette, accents) : palette;
 
   // vertical block, centred so the chart clears the slide title/subtitle
-  const room = fit ? textRoom(fit) : undefined;
-  const chartW = room?.w ?? SLIDE_W;
+  const whole = fit && computeXychartLayout(spec, contentTop);
+  const pinnedTicks = whole && fit?.pinned ? Math.max(0, ...whole.yticks.map((t) => estTextWidth(t.label, 9) / 72)) : undefined;
+  const best = fit && whole && largestFrame(spec, contentTop, fit, whole.bbox, pinnedTicks);
+  const chartW = best?.chartW ?? SLIDE_W;
   const over = marksHeadroom(x, sideways, chartW);
   const titleH = (spec.title ? 0.4 : 0.08) + headroom(x) + over + (sideways ? axisNameRows(x).above : 0);
   const legendH = legendItems(x) ? 0.42 : 0.0;
@@ -114,7 +118,7 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
   const top = contentTop + Math.max(0, (avail - blockH) / 2);
   const nameBelow = axisNameRows(x).below;
 
-  const frame = room && regionFrame(spec, contentTop, room, computeXychartLayout(spec, contentTop).bbox);
+  const frame = best?.frame;
   const x0 = frame?.x0 ?? 0.1 + leftOf(x);
   const x1 = frame?.x1 ?? SLIDE_W - 0.2 - rightOf(x, chartW);
   const underH = underHeight(x, (x1 - x0) / n);
@@ -151,7 +155,8 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
 
   let values: XychartLayout["values"] = [];
   const decimals = x ? labelDecimals(x) : 0;
-  const write = (v: number, signed = false) => labelText(v, decimals, signed);
+  // a waterfall's numbers are read one by one, so each is written as it is given
+  const write = (v: number, signed = false) => labelText(v, style === "waterfall" ? decimalsOf(v) : decimals, signed);
   const decimals2 = x && other ? labelDecimals(x, true) : 0;
   /** A value beside the end of a bar (`after` = past its upper / right end), centred on `mid` along the categories. */
   const atEnd = (text: string, mid: number, room: number, end: number, after: boolean, bold = false) => {
@@ -168,6 +173,7 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
 
   // bars: side by side within each category slot, or one pile / step per slot
   const bars: XychartLayout["bars"] = [];
+  const pieces: StackPiece[] = [];
   const rangeInside = !!x && style === "range" && sideways && barSpans(x).every((b) => xToPix(clamp(b.to)) - xToPix(clamp(b.from)) > estTextWidth(`${write(b.from)}〜${write(b.to)}`, VALUE_PT) / 72 + 0.1);
   for (const b of x ? barSpans(x) : []) {
     if (style !== "clustered" && b.from === b.to) continue;
@@ -207,16 +213,14 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
       if (rangeInside) values.push({ x: rect.x, y: rect.y + rect.h / 2 - VALUE_H / 2, w: rect.w, h: VALUE_H, text, pt: VALUE_PT, align: "center", on: paint });
       else atEnd(text, start + w / 2, slotW, sideways ? rect.x + rect.w : rect.y, true);
     } else {
-      const pt = sideways
-        ? Math.max(VALUE_MIN_PT, Math.min(VALUE_PT, (VALUE_PT * rect.w) / (estTextWidth(write(b.value), VALUE_PT) / 72 + 0.04)))
-        : Math.max(VALUE_MIN_PT, Math.min(VALUE_PT, rect.h * 72 * 0.8));
-      const boxW = Math.max(rect.w, 0.7);
-      values.push({ x: rect.x + rect.w / 2 - boxW / 2, y: rect.y + rect.h / 2 - VALUE_H / 2, w: boxW, h: VALUE_H, text: write(b.value), pt, align: "center", on: paint });
+      pieces.push({ si: b.si, ci: b.ci, rect, paint, text: write(b.value) });
     }
   }
   for (const t of x ? stackTotals(x) : []) {
     atEnd(write(t.value), slotAt(t.ci), slotW, sideways ? xToPix(clamp(t.at)) : yToPix(clamp(t.at)), true, true);
   }
+  const stack = stackedValues(pieces, { sideways, plot: sideways ? { lo: x0, hi: x1 } : { lo: yTop, hi: yBot }, frame: sideways ? { lo: yTop, hi: yBot } : { lo: x0, hi: frame?.bbox.maxX ?? SLIDE_W - 0.2 }, pt: VALUE_PT, h: VALUE_H, others: values });
+  values.push(...stack.values);
 
   const dimSeries = (si: number) => (x && isDim(x, si) ? { dim: true } : {});
   const centred = (px: number, py: number, text: string, on?: Paint, align: "left" | "center" | "right" = "center") =>
@@ -243,7 +247,7 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
       return { si: o.gi, color: colors[o.gi % colors.length], ...dimSeries(o.gi), pts, ...(overBars(pts, bars) ? { over: true } : {}) };
     });
 
-  const under = yBot + 0.32 + nameBelow + nameDrop;
+  const under = yBot + ticksBelow(x) + nameBelow + nameDrop;
   const legendY = under + underH;
   const { pitch, perRow } = frame?.legend ?? { pitch: LEGEND_PITCH, perRow: Infinity };
   const legend = (x ? legendSeries(x) : []).map((gi, i): XychartLayout["legend"][number] => {
@@ -262,16 +266,20 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
 
   return {
     ...(right ? { right } : {}), ...(marks ? { marks } : {}), headY: yTop - over - (right && frame ? headroom(x) : 0),
-    x0, x1, yTop, yBot, yBase, nameDrop, yticks, range, ...(noTicks ? { noTicks } : {}), grid: !x?.labels && !right?.apart, bars, areas, polylines, xlabels, values, legend, title: spec.title, titleY: frame?.titleY ?? yTop - headroom(x) - over - 0.42, ylabel: x?.ylabel ?? "", xlabel: x?.xlabel ?? "",
+    x0, x1, yTop, yBot, yBase, nameDrop, yticks, range, ...(noTicks ? { noTicks } : {}), grid: !x?.labels && !right?.apart, bars, areas, polylines, xlabels, values, unwritten: stack.unwritten, legend, title: spec.title, titleY: frame?.titleY ?? yTop - headroom(x) - over - 0.42, ylabel: x?.ylabel ?? "", xlabel: x?.xlabel ?? "",
     ...(sideways ? { horizontal: { xBase: xToPix(Math.max(ymin, base)), labelW: nameWidth(cats) } } : {}),
     bbox: frame?.bbox ?? { minX: 0.1, minY: top - 0.05, maxX: SLIDE_W - 0.2, maxY: (legend.length ? legendY + 0.3 : under + underH + 0.03) },
   };
 }
 
+/** The fills of what is out of the highlight, in the shapes and in the native chart. */
+export const fadesOf = (lay: Pick<XychartLayout, "bars" | "areas">, theme: ThemeConfig) => dimSet([...lay.bars, ...lay.areas].flatMap((p) => (p.dim ? [p.color] : [])), theme);
+
 export function paintXychart(dt: DrawTarget, lay: XychartLayout, theme: ThemeConfig): void {
   const fonts = theme.fonts;
   const ink = bareTextColor(theme);
-  const paint = (p: Paint, thin = false) => (p.dim ? dimColor(p.color, theme, thin) : p.color);
+  const fade = fadesOf(lay, theme);
+  const paint = (p: Paint, thin = false) => (!p.dim ? p.color : thin ? dimColor(p.color, theme, true) : fade(p.color));
 
   if (lay.title) {
     dt.text([{ text: lay.title, fontSize: 13, fontFace: fonts.heading, color: ink, bold: true }],

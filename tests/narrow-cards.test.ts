@@ -25,9 +25,12 @@ describe("cards on a company template", () => {
       const body = l.placeholders[1];
       return { pad: Number(/padding:(\d+)px/.exec(code)![1]), lines: texts(planLayoutBlock(code, layoutBlockBox(body), { basePt: layoutBlockBasePt(body) }).laid) };
     };
-    const cut = lines("第2・第3倉庫で開始");
+    const cut = lines("第2・第3倉庫で開始し、第4・第5倉庫で端末を配る");
     expect(cut.lines.filter((x) => readsBadly(x.join(""), x))).toEqual([]);
     expect(cut.pad).toBe(14);
+    const short = lines("第2・第3倉庫で開始"); // one line more is enough here, so the space stays
+    expect(short.lines.filter((x) => readsBadly(x.join(""), x))).toEqual([]);
+    expect(short.pad).toBe(20);
     expect(lines("2倉庫で開始").pad).toBe(20);
   });
 

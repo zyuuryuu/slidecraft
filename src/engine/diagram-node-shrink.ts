@@ -20,6 +20,7 @@ import { resolveNodeStyle } from "./diagram-painter";
 import { nodeLabelBox, nodeTextFit, nodeTextScale } from "./diagram-node-text";
 import { boxNodesOf } from "./nested-layout";
 import { slideBlockDiagrams } from "./slide-diagrams";
+import { computeXychartLayout } from "./diagram-xychart";
 import { paintedExtent } from "./figure-painted-extent";
 
 /**
@@ -137,9 +138,24 @@ function smallestNode(written: DiagramSpec, region?: FigureBox): DiagramNodeShri
   return { type: spec.type, direction: spec.direction, nodeCount: spec.nodes.length, minNodeW, minNodeH, minLabelPt };
 }
 
+const SHOWN = 3;
+/** What the review list says about numbers left out of a chart drawn in `region` (undefined = the full slide). */
+export function unwrittenMessage(spec: DiagramSpec, region?: { w: number; h: number; textPt?: number }): string | undefined {
+  const x = spec.type === "xychart" ? spec.xychart : undefined;
+  if (!x?.labels) return undefined;
+  const { unwritten } = computeXychartLayout(spec, 0.8, region);
+  if (!unwritten.length) return undefined;
+  const named = unwritten.slice(0, SHOWN).map((u) => `${x.categories[u.ci] ?? u.ci + 1}・${x.series[u.si].name || `${u.si + 1} 番目`} = ${u.text}`);
+  return `積み上げ棒の薄い段の数字 ${unwritten.length} 件が、段にも棒の横にも入らず、描かれません: ${named.join(" / ")}${unwritten.length > SHOWN ? " ほか" : ""}。図の幅を広げるか、項目を減らすか、小さい系列をまとめてください`;
+}
+
 /** The `diagram-node-shrink` message for a figure too small to read where it is drawn (`region`; undefined = the full
  *  slide), of any type (#1141): the types with a layout of their own are read off what the painter draws. */
 export function figureTooSmall(spec: DiagramSpec, region: FigureBox | undefined, where: "スライド" | "枠"): string | undefined {
+  return [tooSmall(spec, region, where), unwrittenMessage(spec, region)].filter(Boolean).join("。") || undefined;
+}
+
+function tooSmall(spec: DiagramSpec, region: FigureBox | undefined, where: "スライド" | "枠"): string | undefined {
   const s = diagramNodeShrink(spec, region);
   if (s) return diagramNodeShrinkMessage(s, where);
   if (NODE_EDGE_TYPES.has(spec.type)) return undefined;

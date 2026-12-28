@@ -4,15 +4,14 @@
  * of its own (so `charts: "native"` works too), and deck-diagnostics reads the same boxes (R8). Pure (R2).
  */
 import type { Box, FigureBox } from "./draw-target";
-import { SECOND_ENGINE_TYPES } from "./diagram-painter";
 import { arrangedIn, isChartSpec } from "./figure-draw-region";
-import { paintedExtent } from "./figure-painted-extent";
-import type { DiagramSpec } from "./schema";
 import { contentFillOf, planLayoutBlock, type LayoutBlockOpts } from "./layout-block-paint";
 import { alignFigures, type PlacedFigure } from "./layout-block-figure-align";
 import type { Laid } from "./layout-block-flex";
-import { diagramNodeShrink, LEGIBLE_LABEL_PT, parseDiagramYaml } from "./diagram-node-shrink";
-import { nativeChartRect } from "./pptx-native-chart";
+import { unwrittenMessage, LEGIBLE_LABEL_PT, parseDiagramYaml } from "./diagram-node-shrink";
+import { smallestText } from "./layout-block-figure-text";
+import { paintedExtent } from "./figure-painted-extent";
+import { nodeTextPt } from "./figure-text";
 
 export interface BlockFigure {
   yaml: string;
@@ -21,25 +20,17 @@ export interface BlockFigure {
   backdrop?: string;
 }
 
-/** The smallest text of a chart (its axis labels, pt) before the chart is fitted into its box. */
-const CHART_PT = 9;
+/** Below this (pt) a figure's text is read with effort beside the text of a page: the block says so as a hint. */
+const COMFORTABLE_PT = 10;
 
-/** The smallest text (pt) of a figure drawn in `region`. A chart may become a native one, whose labels follow its own
- *  scale; every other type is read off what the painter draws there (#1215: a gantt chart was taken for 9pt). */
-function smallestText(spec: DiagramSpec, region: FigureBox): number {
-  const boxes = diagramNodeShrink(spec, region)?.minLabelPt;
-  if (boxes !== undefined) return boxes;
-  if (isChartSpec(spec)) return CHART_PT * (nativeChartRect(spec, region)?.scale ?? 1);
-  return SECOND_ENGINE_TYPES.has(spec.type) ? paintedExtent(spec, { omitTitle: true, useHeaderBar: false, region })?.minFontPt ?? Infinity : Infinity;
-}
-
-/** The figures of `src` laid out in `box`; `issues` = those too small to read there. One whose YAML cannot be read is
+/** The figures of `src` laid out in `box`; `issues` = those too small to read there, `small` = those read with effort. One whose YAML cannot be read is
  *  left out (diagram-invalid reports it). */
-export function layoutBlockFigures(src: string, box: Box, opts: LayoutBlockOpts): { figures: BlockFigure[]; issues: string[] } {
-  if (!src.includes("<diagram")) return { figures: [], issues: [] };
+export function layoutBlockFigures(src: string, box: Box, opts: LayoutBlockOpts): { figures: BlockFigure[]; issues: string[]; small: string[] } {
+  if (!src.includes("<diagram")) return { figures: [], issues: [], small: [] };
   const plan = planLayoutBlock(src, box, opts);
   const figures: BlockFigure[] = [];
   const issues: string[] = [];
+  const small: string[] = [];
   const found: (PlacedFigure & { yaml: string; backdrop?: string })[] = [];
   const walk = (l: Laid, parents: readonly Laid[], backdrop?: string): void => {
     const on = contentFillOf(l, plan.colors) ?? backdrop;
@@ -47,7 +38,7 @@ export function layoutBlockFigures(src: string, box: Box, opts: LayoutBlockOpts)
     if (l.node.t !== "diagram") return;
     const spec = parseDiagramYaml(l.node.yaml);
     if (!spec) return;
-    found.push({ laid: l, parents, spec, yaml: l.node.yaml, backdrop, region: arrangedIn(spec, { x: l.x, y: l.y, w: l.w, h: l.h }) });
+    found.push({ laid: l, parents, spec, yaml: l.node.yaml, backdrop, region: arrangedIn(spec, { x: l.x, y: l.y, w: l.w, h: l.h, ...(isChartSpec(spec) ? { textPt: nodeTextPt(plan.basePt) } : {}) }) });
   };
   walk(plan.laid, []);
   alignFigures(found).forEach((region, i) => {
@@ -55,6 +46,12 @@ export function layoutBlockFigures(src: string, box: Box, opts: LayoutBlockOpts)
     figures.push({ yaml, region, backdrop });
     const pt = smallestText(spec, region);
     if (pt < LEGIBLE_LABEL_PT - 0.05) issues.push(`図（${spec.type}）の置き場所が小さく、文字が約 ${pt.toFixed(1)}pt まで縮みます（可読の目安 ${LEGIBLE_LABEL_PT}pt）。図の幅か高さを広げるか、並べる数を減らしてください`);
+    else {
+      const drawn = isChartSpec(spec) ? paintedExtent(spec, { omitTitle: true, useHeaderBar: false, region })?.minFontPt ?? Infinity : pt;
+      if (drawn < COMFORTABLE_PT - 0.25) small.push(`図（${spec.type}）の文字が約 ${drawn.toFixed(1)}pt と小さめです。図の幅か高さを広げるか、項目を減らすと読みやすくなります`);
+    }
+    const unwritten = unwrittenMessage(spec, region);
+    if (unwritten) issues.push(unwritten);
   });
-  return { figures, issues };
+  return { figures, issues, small };
 }

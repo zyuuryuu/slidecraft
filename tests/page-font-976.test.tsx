@@ -10,7 +10,7 @@ import { findSlideLayout } from "../src/engine/body-arrange-layout";
 import { buildCatalog } from "../src/engine/template-catalog";
 import { pageFontFamily } from "../src/engine/cjk-class";
 import { collectDeckText } from "../src/engine/deck-text-collect";
-import { contrastRatio } from "../src/engine/layout-block-paint";
+import { contrastRatio } from "../src/engine/contrast";
 import { planFieldRescue } from "../src/engine/field-rescue";
 import { expandGroups } from "../src/engine/group-binding";
 import { parseMd } from "../src/engine/md-parser";

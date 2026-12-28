@@ -3,13 +3,14 @@
  * frame when it is laid out for a region (#918). diagram-xychart places everything inside. Inches. Pure logic (R2).
  */
 import type { DiagramSpec, XyChart } from "./schema";
-import { chartLayoutSize, estTextWidth } from "./draw-target";
+import { FIT_PAD, chartLayoutSize, estTextWidth } from "./draw-target";
+import { chartTextScale, textRoom } from "./figure-text";
 import { LEGEND_PITCH, NAME_LINE_H, legendColumns, nameSlot } from "./chart-names";
-import { barStyle, hasExtras, isHorizontal } from "./xychart-data";
+import { barStyle, hasExtras, hidesAxis, isHorizontal, isRight } from "./xychart-data";
 import { legendSeries } from "./xychart-extras";
 import { groupsLeft } from "./xychart-groups";
 import { marksHeadroom, marksRight } from "./xychart-marks";
-import { hidesAxis, tableBeside, tableUnder, underHeight } from "./xychart-table";
+import { tableBeside, tableUnder, underHeight } from "./xychart-table";
 
 interface Bounds { minX: number; minY: number; maxX: number; maxY: number }
 
@@ -20,9 +21,13 @@ const NARROW_LEFT = 0.6;
 const NARROW_W = 3.2;
 const RIGHT = 0.25;
 const NO_TICKS = 0.2;
+/** A chart whose bars stand at columns of text (FigureBox.pinned): what the axis takes besides its numbers, and the
+ *  margin at the right. */
+const PINNED_TICKS = 0.24;
+const PINNED_RIGHT = 0.05;
 export const LEGEND_ROW = 0.3;
 /** Smallest plot height a region chart is laid out with: up to 6 tick labels stay apart. */
-const MIN_PLOT_H = 1.0;
+const MIN_PLOT_H = 0.9;
 /** The same for a plain chart, which can do with 3 or 4 tick labels: shrinking the figure would shrink its text. */
 const LOW_PLOT_H = 0.7;
 const AXIS_NAME_H = 0.22;
@@ -32,7 +37,7 @@ export const VALUE_H = 0.2;
 export const VALUE_MIN_PT = 7;
 /** Sideways bars: the widest column of category names, and the height a category needs. */
 const NAME_MAX_W = 2.4;
-const NAME_ROW = 0.3;
+const NAME_ROW = 0.24;
 
 export const nameWidth = (cats: readonly string[]) => Math.min(NAME_MAX_W, Math.max(0.5, ...cats.map((c) => estTextWidth(c, 9) / 72 + 0.2)));
 export const legendName = (x: XyChart, i: number) => x.series[i].name || `${x.series[i].kind} ${i + 1}`;
@@ -58,24 +63,30 @@ export function rightOf(x: XyChart | undefined, chartW: number, least = RIGHT): 
   return Math.max(least, extra.ticks + extra.names);
 }
 
+/** The row under the plot: the category names, or the numbers of sideways bars, which may be left out. */
+export const ticksBelow = (x: XyChart | undefined): number => (x && isHorizontal(x) && hidesAxis(x) ? 0.14 : 0.32);
+
 /** #918: the frame of a chart laid out in a region of size `fit`: as wide as the region, wider only when the category
  *  names would run into each other. The axis name gets a row of its own under the title (a narrow chart's centred
- *  title would reach it), and the legend wraps into rows. */
-export function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h: number }, full: Bounds) {
+ *  title would reach it), and the legend wraps into rows. `pinnedTicks`: the width of the axis'
+ *  numbers of a pinned chart, whose axis takes no more than them. */
+function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h: number }, full: Bounds, pinnedTicks?: number) {
   const x = spec.xychart;
   const cats = x?.categories ?? [];
   const sideways = !!x && isHorizontal(x);
   const entries = x ? legendSeries(x).map((i) => legendName(x, i)) : [];
-  const left = leftOf(x, fit.w < NARROW_W ? NARROW_LEFT : LEFT);
-  const right = rightOf(x, fit.w, sideways ? RIGHT + 0.15 : RIGHT);
+  const left = leftOf(x, pinnedTicks !== undefined ? pinnedTicks + PINNED_TICKS : fit.w < NARROW_W ? NARROW_LEFT : LEFT);
+  const right = rightOf(x, fit.w, sideways ? RIGHT + 0.15 : pinnedTicks !== undefined ? PINNED_RIGHT : RIGHT);
   const names = axisNameRows(x);
   const columns = (w: number) => legendColumns(entries, w - left - right);
   const under = (w: number) => underHeight(x, (w - left - right) / Math.max(1, cats.length));
-  const bottom = (w: number, rows: 1 | 2) => under(w) + (entries.length ? 0.32 + Math.ceil(entries.length / columns(w).perRow) * LEGEND_ROW : 0.35) + names.below + (rows - 1) * NAME_LINE_H;
-  const titleH = (spec.title ? 0.4 : 0.08) + names.above + headroom(x) + marksHeadroom(x, sideways, fit.w);
+  const bottom = (w: number, rows: 1 | 2) => under(w) + (entries.length ? ticksBelow(x) + Math.ceil(entries.length / columns(w).perRow) * LEGEND_ROW : ticksBelow(x) + 0.03) + names.below + (rows - 1) * NAME_LINE_H;
+  // the axis name stands beside the topmost value, over the axis; two axes have their numbers there
+  const above = x?.series.some((_, i) => isRight(x, i)) ? names.above + headroom(x) : Math.max(names.above, headroom(x));
+  const titleH = (spec.title ? 0.4 : 0.08) + above + marksHeadroom(x, sideways, fit.w);
   const plotH = sideways ? Math.max(MIN_PLOT_H, Math.max(NAME_ROW, tableBeside(x, fit.w).row) * cats.length) : x && !hasExtras(x) && ["clustered", "waterfall"].includes(barStyle(x)) ? LOW_PLOT_H : MIN_PLOT_H;
   const sized = (rows: 1 | 2) => {
-    const minW = left + right + Math.max(LEGEND_PITCH, sideways ? 2 : Math.max(tableUnder(x).slot, nameSlot(cats, rows)) * Math.max(1, cats.length));
+    const minW = left + right + Math.max(entries.length ? LEGEND_PITCH : 0, sideways ? 1.3 : Math.max(tableUnder(x).slot, nameSlot(cats, rows)) * Math.max(1, cats.length));
     return { rows, ...chartLayoutSize(fit, { w: minW, h: 0.05 + titleH + plotH + bottom(Math.max(minW, fit.w), rows) }, full) };
   };
   // the names go on two lines where that lets the chart be drawn larger (a smaller layout is drawn larger)
@@ -87,4 +98,20 @@ export function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: num
     titleY: contentTop - 0.02, legend: columns(w), rows,
     bbox: { minX, minY: contentTop - 0.05, maxX: minX + w, maxY: contentTop - 0.05 + h },
   };
+}
+
+/** The frame whose text comes out largest in a region of size `fit`, up to chartTextScale. A table beside the bars gets a
+ *  share of the width: laid out for a smaller chart, its sentences take more lines and may need more height than the
+ *  larger text is worth. */
+export function largestFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h: number; textPt?: number }, full: Bounds, pinnedTicks?: number) {
+  const most = chartTextScale(fit.textPt);
+  const drawn = ({ bbox }: { bbox: Bounds }) => Math.min((fit.w - 2 * FIT_PAD) / (bbox.maxX - bbox.minX), (fit.h - 2 * FIT_PAD) / (bbox.maxY - bbox.minY));
+  const at = (scale: number) => { const room = textRoom(fit, scale); return { chartW: room.w, frame: regionFrame(spec, contentTop, room, full, pinnedTicks) }; };
+  let best = at(most);
+  if (!spec.xychart?.table?.length) return best;
+  for (let scale = most - 0.05; scale > 0.8 && drawn(best.frame) < scale; scale -= 0.05) {
+    const next = at(scale);
+    if (drawn(next.frame) > drawn(best.frame) + 0.01) best = next;
+  }
+  return best;
 }

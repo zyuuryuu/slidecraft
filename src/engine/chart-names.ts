@@ -61,7 +61,7 @@ export function legendColumns(names: readonly string[], room: number): { pitch: 
  *  more than without, so that a number keeps its unit. PowerPoint does not wrap these boxes again, so the lines may use all of `w`. */
 export function wrapWords(text: string, w: number, pt: number): string[] {
   return text.split("\n").flatMap((l) => {
-    const plain = wrapToWidth(l.trim(), w * 72, pt);
+    const plain = wrapToWidth(l.trim(), w * 72, pt, {}); // {}: no line begins with 、
     return plain.length < 2 ? plain : (phraseLines(l.trim(), (w * 72) / SLACK, pt, plain.length + 1, false) ?? plain).map((t) => t.trim());
   }).filter(Boolean);
 }

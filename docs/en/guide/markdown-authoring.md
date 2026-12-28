@@ -124,7 +124,7 @@ Points to remember:
 
   | Row | Where it goes when there is no box |
   | --- | --- |
-  | `Source:` | A small (11pt) one-line note "出典：…" drawn right under the content (body, table, figure or cards). No second "出典：" is added when the value already starts with 出典 |
+  | `Source:` | A small (11pt) one-line note "出典：…" drawn right under the content (body, table, figure or cards). No second "出典：" is added when the value already names itself (出典, 資料, 注, Source, Note …), and a slide without Japanese text gets "Source: " instead |
   | `Takeaway:` | Added as a bold first line of the body. On a slide with only a table, figure or image, drawn as a bold line above it, and the visual's box gives up that height (#973) |
   | Subtitle (`>` or `##` under the title) | Drawn as a line above the body, table or figure, and the boxes below give up that height. With cards or steps it goes in the gap between the title and the cards. On a slide with only a title and a subtitle it goes into a free box, or below the title (#1110) |
   | `Category:` (cover) | Added as one more line at the end of the subtitle (in the subtitle's place when there is no subtitle) |
@@ -189,7 +189,7 @@ These forms, common in official documents and reports, render as intended (measu
 | "1.1 …" in the body | `1.1 背景` or `- 1.1 背景` | Shown literally (not auto-numbered) |
 | Auto-numbered list | `1. item` / indented `1. sub-item` | A PowerPoint auto-numbered list |
 | Notes | `※ 数値は 10 月時点` / `※1 …` / `注）…` | At the end of the body: small, in the place of the source, above it. In the middle of the body: an ordinary paragraph |
-| Source | `Source: 総務省 2025` | Goes into the source box; on a template without one, a small "出典：" line under the content (table above) |
+| Source | `Source: 総務省 2025` | Goes into the source box, headed "出典：" ("Source: " on a slide without Japanese text); on a template without one, a small "出典：" line under the content (table above) |
 
 Watch out for:
 
@@ -271,7 +271,7 @@ Add `scale` or `bar` after the place in a highlight line and the table shows how
 
 - Numbers may carry a unit or a sign, such as `+12%` or `$1,200`. `△` and `▲` mean minus. Empty cells and `-` are skipped.
 - Without `good=`, a `scale` shows amounts only. Add `good=low` to values that can be bad, such as risk. `good=` and a color cannot be combined.
-- Red is drawn deeper than green, so the difference survives a black and white print. Where the template's own color is a red or a green, bars and circles without a named color take another one, so that an amount does not read as good or bad.
+- Red is drawn deeper than green, so the difference survives a black and white print. Where the template's own color is a red or a green, bars and circles without a named color take another one, so that an amount does not read as good or bad. In a table that shows good and bad in green and red, so do highlighted rows and columns.
 - `scale` also reads words: Low / Medium / High, 低 / 中 / 高 and similar.
 - A negative value or a `+` sign makes the values changes: increases are green, decreases red. Bars of negative values run left from the zero line. Where a decrease is the good news, as with costs, name a color (`col=3 bar accent1`): increases take that color and decreases turn gray. With `col=3 bar good=low`, increases are red and decreases green. When a `scale` has negatives, cells get stronger the further they are from zero.
 - When a row is highlighted as well (`row=2`), its bars stay strong and the other bars step back to quieter colors. With `row=2 accent2` its bars take that color.
@@ -389,7 +389,7 @@ Percentages judged by eye tend to miss buttons and fields in a screenshot. When 
 - The label goes to the right, left, bottom or top of the mark, wherever it does not cover table text, diagram nodes or other marks.
 - In PowerPoint, marks are ordinary ellipses, rounded rectangles, arrows and text boxes, grouped per mark so you can move them.
 - Marks are always red (`#D32F2F`), not a theme color, because they mean "look here".
-- The review tells you when a mark points at a missing cell, text or node (`mark-target-missing`), falls outside the image (`mark-outside-figure`), has a label that does not fit (`mark-label-outside`), or has a syntax error or nothing above it to mark (`mark-dropped`).
+- The review tells you when a mark points at a missing cell, text or node (`mark-target-missing`), falls outside the image (`mark-outside-figure`), has a label that does not fit (`mark-label-outside`) or that hides the text beside it (`mark-label-covers`), or has a syntax error or nothing above it to mark (`mark-dropped`).
 - Marks do not work on tables and diagrams inside regions split with `<!-- col -->` and the like, on backmost (`behind=1`) images, or on diagram types without nodes (pie, Gantt and so on).
 
 ### Image-only slides (pairs, grids and full-bleed)
@@ -759,7 +759,9 @@ This notation suits asking an AI app ("make these three points into cards with i
 
 Column widths may be `repeat(3, 1fr)`, `1fr 2fr`, or px mixed with fr (`170px 1fr 1fr 90px`). A box with a `height` (a number circle, say) is not stretched in a row.
 
-When the content does not fit, text and gaps get smaller together (text down to 11pt), and a chart keeps its height first. If it still does not fit, the review says so.
+When the content does not fit, text and gaps get smaller together (text down to 11pt), and a chart keeps its height first. When the text in a figure would fall under 10pt, the columns and the text around it give way first. If it still does not fit, the review says so.
+
+A `display:flex` row right under a bar chart, with one column per bar, has each text under its bar.
 
 ### Draw your own figure
 

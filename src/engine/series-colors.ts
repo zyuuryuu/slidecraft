@@ -22,6 +22,7 @@ export const BUILTIN_SERIES: readonly string[] = [
 export const DISTINCT = 18;
 const NOT_INK = 12; // a series is an area or a thick line, so it may come closer to the text colour than to another series
 const ON_PAGE = 1.9; // contrast with the page: a bar or line lighter than this fades into it
+const THIN_DIM = 3.4; // a thin line out of the highlight: its soft edges read about a tenth weaker than its colour
 const THIN = 3; // contrast of a thin line, or of a heading in its colour
 const SHADE_STEPS = [0.1, 0.2, 0.3, 0.4, 0.5];
 const ACCENTS = ["accent1", "accent2", "accent3", "accent4", "accent5", "accent6"];
@@ -43,14 +44,21 @@ export function colorDistance(a: string, b: string): number {
 }
 
 const CLEAR = 15;
+/** Two grays have only their lightness to tell them apart, which a small key in a legend hardly shows. */
+const GRAY = 12;
+const CLEAR_GRAYS = 18;
 /** Whether two series in these colours can be told apart at a glance. Two shades of one yellow are far apart in CIE76 by
  *  their strength alone, so strength counts less than lightness and hue here (CIE94). */
-export function tellApart(a: string, b: string): boolean {
+export const tellApart = (a: string, b: string): boolean => difference(a, b).by >= CLEAR;
+/** The same with more between two grays: what the accents of a template are held to as far as its own shades go. */
+const wellApart = (a: string, b: string): boolean => { const { by, grays } = difference(a, b); return by >= (grays ? CLEAR_GRAYS : CLEAR); };
+
+function difference(a: string, b: string): { by: number; grays: boolean } {
   const [p, q] = [lab(a), lab(b)];
   const [strongA, strongB] = [p, q].map((c) => Math.hypot(c[1], c[2]));
   const mean = Math.sqrt(strongA * strongB);
   const hue2 = Math.max(0, (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2 - (strongA - strongB) ** 2);
-  return Math.hypot(p[0] - q[0], (strongA - strongB) / (1 + 0.045 * mean), Math.sqrt(hue2) / (1 + 0.015 * mean)) >= CLEAR;
+  return { by: Math.hypot(p[0] - q[0], (strongA - strongB) / (1 + 0.045 * mean), Math.sqrt(hue2) / (1 + 0.015 * mean)), grays: Math.max(strongA, strongB) < GRAY };
 }
 
 const nearest = (c: string, others: readonly string[]) => Math.min(Infinity, ...others.map((o) => colorDistance(c, o)));
@@ -82,17 +90,18 @@ export function seriesColors(themeColors: Readonly<Record<string, string>>, page
 export function namedAccents(themeColors: Readonly<Record<string, string>>, series: readonly string[], page: string): Record<string, string> {
   const own = (k: string) => themeColors[k] && `#${themeColors[k].replace(/^#/, "").toUpperCase()}`;
   const taken: Record<string, string> = {};
-  const apart = (c: string) => Object.values(taken).every((o) => tellApart(o, c));
+  const apart = (by: typeof tellApart) => (c: string) => Object.values(taken).every((o) => by(o, c));
   const clear = (c: string) => contrastRatio(c, page) >= THIN;
   for (const k of ACCENTS) {
     const c = own(k);
-    if (c && contrastRatio(c, page) >= ON_PAGE && apart(c)) taken[k] = c;
+    if (c && contrastRatio(c, page) >= ON_PAGE && apart(wellApart)(c)) taken[k] = c;
   }
   const shades = (c: string) => SHADE_STEPS.flatMap((t) => ["FFFFFF", "000000"].map((to) => `#${mix(c.slice(1), to, t)}`));
   const kept = Object.values(taken);
   for (const k of ACCENTS.filter((a) => !taken[a])) {
     const c = own(k);
-    const free = [...(c ? shades(c) : []), ...kept.flatMap(shades), ...series].filter(apart);
+    const close = [...(c ? shades(c) : []), ...kept.flatMap(shades)];
+    const free = [...close.filter(apart(wellApart)), ...close.filter(apart(tellApart)), ...series.filter(apart(tellApart))];
     const color = free.find(clear) ?? free[0];
     if (color) taken[k] = color;
   }
@@ -165,8 +174,8 @@ export function highlightFirst(colors: readonly string[], highlighted: readonly 
   return highlighted.map((_, i) => colors[order.indexOf(i) % colors.length]);
 }
 
-/** Contrast with the page that what is out of the highlight keeps. On a dark page a thin line needs more of it. */
-const dimOnPage = (page: string) => (contrastRatio("#FFFFFF", page) > contrastRatio("#000000", page) ? 2.2 : 1.45);
+/** Contrast with the page that what is out of the highlight keeps. On a dark page what is dark sinks sooner. */
+const dimOnPage = (page: string) => (contrastRatio("#FFFFFF", page) > contrastRatio("#000000", page) ? 3 : 1.45);
 const DIM_AREA = [0.65, 0.55, 0.45, 0.35, 0.25, 0.15, 0];
 const DIM_LINE = Array.from({ length: 14 }, (_, i) => 0.65 - i * 0.05);
 
@@ -176,7 +185,31 @@ export function dimColor(color: string, theme: ThemeConfig, thin = false): strin
   const page = theme.diagram_style.slide_bg ?? "#FFFFFF";
   const toward = (to: string, t: number) => `#${mix(color.replace(/^#/, ""), to.replace(/^#/, ""), t)}`;
   const steps = [...(thin ? DIM_LINE : DIM_AREA).map((t) => toward(page, t)), ...[0.15, 0.3, 0.45].map((t) => toward(bareTextColor(theme), t))];
-  return steps.find((c) => contrastRatio(c, page) >= (thin ? THIN : dimOnPage(page))) ?? steps[0];
+  return steps.find((c) => contrastRatio(c, page) >= (thin ? THIN_DIM : dimOnPage(page))) ?? steps[0];
+}
+
+/** Contrast between two faded colours: with another hue, and by itself (two strengths of one gold). */
+const STEP_APART = 1.25;
+const STEP_ALONE = 1.5;
+/** Pieces side by side need some of the range between page and highlight for their own difference. */
+const DIM_PIECE = 2.2;
+
+/** The fill of each of `colors` out of the highlight, in a chart that shows them side by side. Each faded as far as it
+ *  goes alone, a blue and a green end as one pale gray: the stronger of two is faded less, so that the pieces of a bar
+ *  stay two, in the order of strength that the legend shows. */
+export function dimSet(colors: readonly string[], theme: ThemeConfig): (color: string) => string {
+  const page = theme.diagram_style.slide_bg ?? "#FFFFFF";
+  const strong = (c: string) => contrastRatio(c, page);
+  const floor = Math.min(dimOnPage(page), DIM_PIECE);
+  if (new Set(colors).size < 2) return (color) => dimColor(color, theme);
+  const faded = new Map<string, string>();
+  for (const color of [...new Set(colors)].sort((a, b) => strong(a) - strong(b))) {
+    const taken = [...faded.values()];
+    const lighter = DIM_AREA.filter((t) => t > 0).map((t) => `#${mix(color.replace(/^#/, ""), page.replace(/^#/, ""), t)}`).filter((c) => strong(c) >= floor);
+    const apart = (c: string) => taken.every((o) => contrastRatio(c, o) >= STEP_ALONE || (tellApart(c, o) && contrastRatio(c, o) >= STEP_APART));
+    faded.set(color, lighter.find(apart) ?? lighter.find((c) => taken.every((o) => tellApart(c, o))) ?? dimColor(color, theme));
+  }
+  return (color) => faded.get(color) ?? dimColor(color, theme);
 }
 
 const CARRIES = 4.5;

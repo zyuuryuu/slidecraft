@@ -5,7 +5,8 @@
  */
 import { describe, it, expect } from "vitest";
 import { parseLayoutBlock, parseColor } from "../src/engine/layout-block-parse";
-import { planLayoutBlock, paintLayoutBlock, contrastRatio } from "../src/engine/layout-block-paint";
+import { contrastRatio } from "../src/engine/contrast";
+import { planLayoutBlock, paintLayoutBlock } from "../src/engine/layout-block-paint";
 import { parsePathD, svgNodeToSegs } from "../src/engine/svg-path-geom";
 import { renderPaintToSvg } from "../src/engine/svg-writer";
 import { paintToShapeXml } from "../src/engine/pptx-writer";
