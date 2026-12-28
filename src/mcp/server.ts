@@ -198,7 +198,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   );
   tool(
     "new_project",
-    { description: ".pptx テンプレートと（任意の）Markdown から新規作成（新ドキュメントを mint）。GUI の Draft と同じ整形。書式は get_authoring_guide・図は get_diagram_types。既定は base64（templateBase64）。--root（scope）起動時は代わりに templatePath（scope 配下のファイル名）で渡せる（両方指定はエラー）。テンプレ bytes が無ければ create_template で生成できる", inputSchema: { templateBase64: z.string().optional(), templatePath: z.string().optional().describe("scope 配下のテンプレファイル名（.pptx・scope 起動時のみ有効・templateBase64 と排他）"), markdown: z.string().optional() } },
+    { description: ".pptx テンプレートと（任意の）Markdown から新規作成（新ドキュメントを mint）。GUI の Draft と同じ整形。書式は get_authoring_guide・図は get_diagram_types。既定は base64（templateBase64）。--root（scope）起動時は代わりに templatePath（scope 配下のファイル名）で渡せる（両方指定はエラー）。テンプレ bytes が無ければ create_template で生成できる", inputSchema: { templateBase64: z.string().optional(), templatePath: z.string().optional().describe("scope 配下のテンプレ名（.pptx/.potx・scope 起動時のみ・templateBase64 と排他）"), markdown: z.string().optional() } },
     (a, extra) => openInHost("new_project", withContract((s) => S.newProject(s, acquireScopedOrBase64(scopeRoot, a.templateBase64, a.templatePath, "pptx"), a.markdown)), extra),
   );
 

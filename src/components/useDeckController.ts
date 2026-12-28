@@ -20,12 +20,8 @@ import { parseMd } from "../engine/md-parser";
 import { deckMarkdown, slideMarkdown, serializeTpl } from "./deck-markdown";
 import { autoSelectLayout, suggestLayouts } from "../engine/template-loader";
 import { readoutLayout } from "../engine/readout-layout";
-import type { AugmentOptions } from "../engine/layout-augment-plan";
-import { applyTemplateBytes, applyTemplateBytesWithRepair, applyTemplateBytesAsFaithfulRemake, applyTemplateBytesAsAugmented, applyTemplateBytesAsAdjusted } from "./apply-template";
-import type { TemplateAdjustRecipe } from "../engine/template-adjust";
-import type { RepairPlan } from "../engine/template-repair";
+import { useTemplateApply } from "./useTemplateApply";
 import type { DeckIR, SlideIR, ImageRect } from "../engine/slide-schema";
-import { pickBinaryFile } from "../ipc/commands";
 import { BUILTIN_MASTER } from "./useMasterRegistry";
 import { useDeckRevise } from "./useDeckRevise";
 import { useDeckIO } from "./useDeckIO";
@@ -69,11 +65,11 @@ export function useDeckController() {
   // are all per-document so opening a 2nd project never destroys the 1st).
   const {
     deck, setDeck, resetDeck, undoDeck, redoDeck, canUndo, canRedo,
-    mdText, setMdText, templateData, setTemplateData, templateName, setTemplateName,
+    mdText, setMdText, templateData, templateName, masterId,
     parseError, setParseError, activeSlide, setActiveSlide, selected, setSelected,
     gotoLine, setGotoLine, subMode, setSubMode, filePath, setFilePath,
     initSnapshot, setInitSnapshot,
-    docs, activeId, createDoc, openDoc, switchDoc, closeDoc, linkHostDoc, markSaved, setHostDocTemplate, setHostDeck, openHostDoc, releaseHostDoc,
+    docs, activeId, createDoc, openDoc, switchDoc, closeDoc, linkHostDoc, patchDoc, fillTemplate, restoreTemplate, markSaved, setHostDocTemplate, setHostDeck, openHostDoc, releaseHostDoc,
   } = useDocumentStore({ mdText: "", templateName: BUILTIN_MASTER.name, subMode: "edit", selected: new Set([0]), title: i18n.t("controller.untitledDoc") });
 
   // A NON-blocking advisory about the last applied AI edit (structure restored / numbers changed /
@@ -180,49 +176,8 @@ export function useDeckController() {
     }
   }, [catalog, setDeck]);
 
-  // Apply .pptx bytes as the active document's template, through the shared acceptance gate
-  // (apply-template.ts). Reused by the top-bar loader AND the draft master picker (registry).
-  const applyMasterBytes = useCallback(
-    (buf: ArrayBuffer | Uint8Array, name: string) => applyTemplateBytes(buf, name, { setTemplateData, setTemplateName, setParseError }),
-    [setTemplateData, setTemplateName, setParseError],
-  );
-  // 修復オファーつき（テーマ2 スライス1）: rejected でも修復可能なら confirm に諮り「整形して取り込む」。
-  // インポート経路（新しい .pptx を取り込む時）だけが使う — レジストリ選択済みマスターは従来ゲートのまま。
-  const applyMasterBytesWithRepair = useCallback(
-    (buf: ArrayBuffer | Uint8Array, name: string, confirm: (plan: RepairPlan) => Promise<boolean>) =>
-      applyTemplateBytesWithRepair(buf, name, { setTemplateData, setTemplateName, setParseError }, confirm),
-    [setTemplateData, setTemplateName, setParseError],
-  );
-  // Re-make（第2の取り込み口）: 入力マスターのテーマ（フォント・配色）だけ抽出し SlideCraft 自前の
-  // レイアウトで作り直す。第三者マスターの idx/テーマの癖（ADR-0023）を構造的に回避する。
-  // Re-make v2 (ADR-0027): the "テーマだけ取り込む（Re-make）" button now preserves the source's visual
-  // layer (decorations/geometry/backgrounds) and only normalises fonts — so the brand design survives.
-  const applyMasterBytesAsRemake = useCallback(
-    (buf: ArrayBuffer | Uint8Array, name: string) =>
-      applyTemplateBytesAsFaithfulRemake(buf, name, { setTemplateData, setTemplateName, setParseError }),
-    [setTemplateData, setTemplateName, setParseError],
-  );
-  // テンプレ調整（#570 段 2）: 元テンプレ bytes ＋レシピ → 派生を同じゲートで適用（元 bytes は不変）。
-  const applyMasterBytesAsAdjusted = useCallback(
-    (buf: ArrayBuffer | Uint8Array, recipe: TemplateAdjustRecipe, name: string) =>
-      applyTemplateBytesAsAdjusted(buf, recipe, name, { setTemplateData, setTemplateName, setParseError }),
-    [setTemplateData, setTemplateName, setParseError],
-  );
-
-  // #568「テンプレを強化」: 無い構造（N 列・比較・カード・KPI）を合成した派生 bytes を、検査ゲートを通して適用する。
-  const applyMasterBytesAsAugmented = useCallback(
-    (buf: ArrayBuffer | Uint8Array, name: string, opts?: AugmentOptions) =>
-      applyTemplateBytesAsAugmented(buf, name, { setTemplateData, setTemplateName, setParseError }, opts),
-    [setTemplateData, setTemplateName, setParseError],
-  );
-
-  // Load a custom template (.pptx) — native Open dialog on desktop, file picker in browser
-  const handleLoadTemplate = useCallback(async () => {
-    if (editLockedRef.current) return; // observe-only: changing template would diverge from host
-    const picked = await pickBinaryFile(["pptx"], "PowerPoint");
-    if (!picked) return;
-    await applyMasterBytes(picked.bytes.buffer as ArrayBuffer, picked.name);
-  }, [applyMasterBytes]);
+  // Putting a template on a document (import / select / adjust / augment / the startup default).
+  const templateApply = useTemplateApply({ activeId, patchDoc, fillTemplate });
 
   // File & PPTX I/O (open / save / generate / project) — split out to keep this ≤400 (R1).
   const onSaved = useCallback(() => markSaved(activeId, { deck, templateData }), [markSaved, activeId, deck, templateData]);
@@ -293,7 +248,7 @@ export function useDeckController() {
     // #774: this tab is the deck shared with the AI (locked) → never rewrite it; start the draft in a NEW local tab
     // (same template, so the Markdown parses the same way). App unlocks it there (it mirrors no host doc).
     if (editLockedRef.current) {
-      createDoc({ subMode: "import", templateData, templateName, title: i18n.t("controller.untitledDoc") });
+      createDoc({ subMode: "import", templateData, templateName, masterId, title: i18n.t("controller.untitledDoc") });
       return;
     }
     if (subMode === "edit") {
@@ -303,7 +258,7 @@ export function useDeckController() {
       if (deck) setMdText(deckMarkdown(deck, catalog, templateData));
     }
     setSubMode("import");
-  }, [subMode, deck, catalog, templateData, templateName, createDoc, setMdText, setSubMode, setInitSnapshot]);
+  }, [subMode, deck, catalog, templateData, templateName, masterId, createDoc, setMdText, setSubMode, setInitSnapshot]);
 
   // Cancel Initialize: kill any pending parse (so a trailing debounce can't re-apply
   // the discarded edits), restore the deck AND mdText to the pre-open snapshot, → Edit.
@@ -653,7 +608,7 @@ export function useDeckController() {
     subMode, setSubMode, showLlmAssist, setShowLlmAssist, showAiPanel, setShowAiPanel,
     slideEditView, setSlideEditView, mdText, deck, templateData, parseError, editNotice, setEditNotice, generating,
     filePath, activeSlide, setActiveSlide, selected, setSelected, selectSlide, gotoLine, templateName,
-    undoDeck, redoDeck, canUndo, canRedo, handleEditorChange, handleLoadTemplate, applyMasterBytes, applyMasterBytesWithRepair, applyMasterBytesAsRemake, applyMasterBytesAsAugmented, applyMasterBytesAsAdjusted,
+    undoDeck, redoDeck, canUndo, canRedo, handleEditorChange, ...templateApply, restoreTemplate, masterId,
     handleOpen, handleSave, handleGenerate, hasCharts, handleExportHtml, handleExportPdf, handleExportPng, handleSaveProject, handleOpenProject, handleOpenAny, handleOpenProjectFile, hasContent,
     handleLlmImport, handleAiApply, handleStartEditing, handleEnterImport, handleCancelInitialize, handleStructureManuscript, handleSlideUpdate,
     handleDiagramChange, handleInsertImage, handleImageRectChange, handleApplySlide, previewSlideEdit, deckHint, diagnostics, contentBox, activeSlideIssues, handleFixIssue, handleVisualizeSlide, currentSlideMd, currentSlideFields, currentSlideData, handleSlideMdChange,
