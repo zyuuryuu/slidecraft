@@ -132,9 +132,11 @@ export function tableResolver(table: TableBlock, at: Box & TableBox): { resolve:
     const h = Math.min((t.h + 2 * CIRCLE_PAD.y) * SQRT2, cells.h + 2 * CIRCLE_PAD.y);
     // Beside a neighbouring value the circle gives way on that side: "72%" at the right end of a wide cell, "95%" next to it.
     const beside = texts.slice(r1, r2 + 1).flatMap((row) => row.filter((b, c) => b.w > 0 && (c < c1 || c > c2)));
-    const room = (gaps: number[]) => Math.max(Math.min((w - t.w) / 2, ...gaps.filter((g) => g >= 0).map((g) => g - NEXT_TEXT_IN)), CIRCLE_MIN_PAD);
-    const left = room(beside.map((b) => t.x - (b.x + b.w)));
-    const right = room(beside.map((b) => b.x - (t.x + t.w)));
+    // In the first / last column it ends, line and all, at the table's edge.
+    const room = (gaps: number[], toEdge: number) =>
+      Math.max(Math.min((w - t.w) / 2, toEdge - MARK_LINE_PT / 144, ...gaps.filter((g) => g >= 0).map((g) => g - NEXT_TEXT_IN)), CIRCLE_MIN_PAD);
+    const left = room(beside.map((b) => t.x - (b.x + b.w)), t.x - figure.x);
+    const right = room(beside.map((b) => b.x - (t.x + t.w)), figure.x + figure.w - (t.x + t.w));
     return { x: t.x - left, y: t.y + t.h / 2 - h / 2, w: left + t.w + right, h };
   };
   return { resolve, figure, obstacles: texts.flat().filter((b) => b.w > 0) };

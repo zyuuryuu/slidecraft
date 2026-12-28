@@ -110,6 +110,20 @@ describe("layout block: what cannot be read must be fixed, what only looks weak 
   });
 });
 
+it("a circle in the first or last column stays inside the table, around its text", () => {
+  const rows = [["地域", "拠点", "目標"], ["東日本", "仙台", "90%"], ["^^", "東京", "88%"]];
+  const table = { kind: "table", header: true, rows } as unknown as Parameters<typeof tableResolver>[0];
+  const t = tableResolver(table, { x: 1, y: 1, w: 9, h: 3 });
+  for (const text of ["東日本", "88%"]) {
+    const c = t.resolve({ shape: "circle", text } as Parameters<typeof t.resolve>[0]) as { x: number; y: number; w: number; h: number };
+    const own = t.obstacles.find((o) => o.x >= c.x && o.x + o.w <= c.x + c.w && o.y >= c.y - 0.02 && o.y + o.h <= c.y + c.h + 0.02);
+    expect(own, text).toBeDefined();
+    const line = 3 / 144; // half of the 3pt outline
+    expect(c.x - line, text).toBeGreaterThanOrEqual(t.figure.x - 1e-6);
+    expect(c.x + c.w + line, text).toBeLessThanOrEqual(t.figure.x + t.figure.w + 1e-6);
+  }
+});
+
 it("a circle on a merged cell keeps off the number in the next cell", () => {
   const table = { rows: [["項目", "今", "後", "", "目標"], ["復旧率", "61%", "72%", "<<", "95%"]], header: true } as unknown as TableBlock;
   const { resolve: place, obstacles } = tableResolver(table, { x: 1, y: 1, w: 4, h: 0.7, fontSize: 14 } as Parameters<typeof tableResolver>[1]);
