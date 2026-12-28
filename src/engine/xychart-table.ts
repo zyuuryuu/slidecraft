@@ -8,6 +8,8 @@
 import type { XyChart } from "./schema-charts";
 import { wrapWords } from "./chart-names";
 import { estTextWidth, type Box } from "./draw-target";
+import { digits } from "./stacked-values";
+import type { PlacedValue } from "./xychart-labels";
 import { isHorizontal, labelDecimals, labelText, stackTotals, tableOf } from "./xychart-data";
 
 type Pt = { x: number; y: number };
@@ -92,6 +94,8 @@ export interface TablePlot {
   chartW: number;
   /** Where the names left of the plot begin, and the first row under the category names. */
   left: number; under: number;
+  /** The numbers written so far. */
+  values: readonly PlacedValue[];
 }
 
 /** @param lit the colour of a highlighted category (undefined = not one of them) */
@@ -128,7 +132,14 @@ export function placeTable(x: XyChart, p: TablePlot, lit: (ci: number) => string
     y += r.h;
     out.rules.push({ from: { x: p.left, y }, to: { x: p.x1, y } });
   }
-  x.categories.forEach((_, ci) => { const c = lit(ci); if (c) out.bands.push({ color: c, box: { x: p.slotAt(ci) - p.slotW * 0.49, y: p.yTop, w: p.slotW * 0.98, h: y - p.yTop } }); });
+  x.categories.forEach((_, ci) => {
+    const c = lit(ci);
+    if (!c) return;
+    // as wide as the slot, or a little more where a number beside the bar needs it
+    const reach = p.values.filter((v) => v.aside && v.piece?.ci === ci).map(digits).map((d) => Math.max(p.slotAt(ci) - d.x, d.x + d.w - p.slotAt(ci)) + 0.03);
+    const half = Math.max(p.slotW * 0.49, ...reach);
+    out.bands.push({ color: c, box: { x: p.slotAt(ci) - half, y: p.yTop, w: 2 * half, h: y - p.yTop } });
+  });
   return out;
 }
 
