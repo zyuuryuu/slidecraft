@@ -15,6 +15,9 @@ mod model_tier; // 環境適応の既定モデル選択（RAM/コア → Small|B
 mod app_quit; // #1033: every macOS quit (⌘Q, Dock, log out) goes through the window's close, so unsaved work is asked about
 mod file_open; // ADR-0024: `.scft` OS file association — open a project on double-click / "open with"
 
+#[tauri::command]
+fn trial_report(text: String) { let _ = std::fs::write("/tmp/trial/out.txt", text); }
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // Boot trace (temporary) — pinpoints how far startup gets when the window won't show:
@@ -41,6 +44,7 @@ pub fn run() {
         .manage(local_ai::LocalAiState::default())
         .manage(file_open::PendingOpen::default())
         .invoke_handler(tauri::generate_handler![
+            trial_report,
             app_quit::bring_to_front,
             app_quit::quit_cancelled,
             collab::start_collab,
@@ -67,7 +71,17 @@ pub fn run() {
         .setup(|app| {
             eprintln!("[slidecraft] setup() reached — main window created, entering event loop");
             #[cfg(target_os = "macos")]
-            app_quit::macos::install(app.handle());
+            if std::env::var("TRIAL_NOHOOK").is_err() && !std::path::Path::new("/tmp/trial/nohook").exists() {
+                app_quit::macos::install(app.handle());
+            }
+            let trial = app.handle().clone();
+            std::thread::spawn(move || loop {
+                std::thread::sleep(std::time::Duration::from_millis(200));
+                if let Ok(js) = std::fs::read_to_string("/tmp/trial/in.js") {
+                    let _ = std::fs::remove_file("/tmp/trial/in.js");
+                    if let Some(w) = tauri::Manager::get_webview_window(&trial, "main") { let _ = w.eval(js); }
+                }
+            });
             // Cold launch on Windows/Linux: a .scft path (if the app was opened WITH a file)
             // arrives in argv. On macOS it arrives later via RunEvent::Opened, so this no-ops.
             file_open::queue_from_args(app.handle(), std::env::args());
