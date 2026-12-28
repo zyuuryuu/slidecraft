@@ -138,6 +138,7 @@
     "imagePasted": "画像を貼り付けました",
     "imageInserted": "画像を挿入しました",
     "imageLoadFailed": "画像の読み込みに失敗しました",
+    "dropUnknown": "開けるのは、プロジェクト（.scft）・テンプレート（.pptx / .potx）・画像です",
     "draftGateNewTab": "このデッキは AI と共有中なので、原稿は新しいタブで開きます（このデッキはそのまま）",
     "draftGateBusy": "テンプレート調整中は原稿を開けません（調整を適用するか取り消すと使えます）",
     "draftButtonTitle": "スライドの原稿（文章）を書く・取り込む・AI で作る（「スライドにする」で今のデッキを置き換えます）",
