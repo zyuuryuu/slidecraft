@@ -153,7 +153,7 @@ function dedent(raw: string): string {
 /** What a `<diagram>`'s style may say: its size. The figure's own look is in its YAML. */
 const DIAGRAM_STYLE: ReadonlySet<string> = new Set(["width", "height", "grow"]);
 
-type Tok = { k: "open"; tag: string; attrs: Record<string, string>; self: boolean; start: number; end: number } | { k: "close"; tag: string; end: number } | { k: "text"; text: string; start: number; end: number } | { k: "diagram"; yaml: string; attrs: Record<string, string> };
+type Tok = { k: "open"; tag: string; attrs: Record<string, string>; self: boolean; start: number; end: number } | { k: "close"; tag: string; end: number } | { k: "text"; text: string; start: number; end: number } | { k: "diagram"; yaml: string; attrs: Record<string, string>; start: number; end: number };
 
 function tokenize(src: string, issues: LIssue[]): Tok[] {
   const out: Tok[] = [];
@@ -170,7 +170,7 @@ function tokenize(src: string, issues: LIssue[]): Tok[] {
       const close = src.indexOf("</diagram>", re.lastIndex);
       if (close < 0) issues.push({ code: "parse", message: "<diagram> が閉じていません（</diagram> が要ります）" });
       const end = close < 0 ? src.length : close;
-      out.push({ k: "diagram", yaml: dedent(src.slice(re.lastIndex, end)), attrs });
+      out.push({ k: "diagram", yaml: dedent(src.slice(re.lastIndex, end)), attrs, start: re.lastIndex, end });
       re.lastIndex = close < 0 ? src.length : close + "</diagram>".length;
       continue;
     }
@@ -299,4 +299,17 @@ export function parseLayoutBlock(src: string): { root: LNode & { t: "box" }; iss
 export function layoutBlockDiagrams(src: string): string[] {
   const walk = (n: LNode): string[] => (n.t === "diagram" ? [n.yaml] : n.t === "box" ? n.children.flatMap(walk) : []);
   return walk(parseLayoutBlock(src).root);
+}
+
+/** #1068: the block with the YAML of its `index`-th `<diagram>` replaced, at the indent it stands in; null when the
+ *  result would not read back as that YAML (a text holding `</diagram>`). */
+export function setLayoutBlockDiagram(src: string, index: number, yaml: string): string | null {
+  const tok = tokenize(src, []).filter((tk) => tk.k === "diagram")[index];
+  if (!tok) return null;
+  const raw = src.slice(tok.start, tok.end);
+  const lead = /^(?:[ \t]*\r?\n)?/.exec(raw)![0];
+  const indent = /^[ \t]*/.exec(raw.slice(lead.length))![0];
+  const body = yaml.trimEnd().split("\n").map((l) => (l === "" ? l : indent + l)).join("\n");
+  const next = src.slice(0, tok.start) + lead + body + raw.slice(raw.trimEnd().length) + src.slice(tok.end);
+  return layoutBlockDiagrams(next)[index] === yaml.trimEnd() ? next : null;
 }

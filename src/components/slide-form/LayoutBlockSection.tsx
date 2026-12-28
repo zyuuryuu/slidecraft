@@ -1,6 +1,6 @@
 /**
  * LayoutBlockSection.tsx — the slide form's ```layout blocks (cards etc.): the text of each card (#993)
- * its icons and colours, and the cards themselves (#1002). A block the parser cannot fully read stays a line that leads to its Markdown.
+ * its icons and colours, the cards themselves (#1002), and the numbers / box names of its `<diagram>`s (#1068). A block the parser cannot fully read stays a line that leads to its Markdown.
  */
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,9 +8,14 @@ import type { FigureBlock } from "../../engine/slide-schema";
 import { updateFigure } from "../../engine/slide-figure-edit";
 import { layoutTextFields, setLayoutText, type LayoutTextField } from "../../engine/layout-block-text";
 import { addLayoutCard, deleteLayoutCard, layoutCards, MAX_COLUMNS, MIN_CARDS, moveLayoutCard, setLayoutColumns } from "../../engine/layout-block-cards";
-import { layoutBlockDiagrams } from "../../engine/layout-block-parse";
+import { layoutBlockDiagrams, setLayoutBlockDiagram } from "../../engine/layout-block-parse";
+import { readChartTables } from "../../engine/chart-table-edit";
+import { readDiagramTexts } from "../../engine/diagram-text-edit";
+import { validateDiagramSource } from "../../engine/mermaid-to-diagram";
 import { layoutLooks, type LayoutLook } from "../../engine/layout-block-look";
 import { isImeKey } from "../ime";
+import ChartTables from "./ChartTables";
+import DiagramTexts from "./DiagramTexts";
 import FigureGuides from "./FigureGuides";
 import { figuresOf, figureSummary } from "./figure-summary";
 import { ADD_BTN, ItemButtons } from "./ItemList";
@@ -42,6 +47,23 @@ function runsBy<T>(items: readonly T[], key: (x: T) => unknown): T[][] {
   return out;
 }
 
+/** One `<diagram>` of the block: its numbers or box names; a figure with neither is a line that says where to edit it. */
+function BlockDiagram({ yaml, onYaml }: { yaml: string; onYaml: (yaml: string) => void }) {
+  const { t } = useTranslation();
+  const readable = !validateDiagramSource(yaml, "yaml");
+  const chart = readable ? readChartTables(yaml) : null;
+  const texts = readable && !chart ? readDiagramTexts(yaml) : null;
+  if (chart) return <ChartTables source={yaml} chart={chart} onSource={onYaml} />;
+  if (texts && texts.nodes.length > 0) return <DiagramTexts source={yaml} texts={texts} onSource={onYaml} />;
+  return (
+    <div className="flex items-baseline gap-2 text-xs text-fg2">
+      <span className="font-semibold">{t("slideEditor.figureKind.diagram")}</span>
+      <span className="flex-1 truncate">{figureSummary({ kind: "diagram", placeholderIdx: "1", yaml }, t)}</span>
+      <span className="shrink-0 text-muted">{t("slideForm.layoutBlock.diagram")}</span>
+    </div>
+  );
+}
+
 /** One control of the block: a stretch of text, or something whose look can be picked. */
 type Item = { start: number; card?: number; text?: LayoutTextField; look?: LayoutLook };
 
@@ -51,7 +73,8 @@ function LayoutCards({ slide, context, figure, block, onChange, onEditMarkdown }
   const [typed, setTyped] = useState(() => ({ src: block.content, fields: layoutTextFields(block.content) }));
   const fields = typed.src === block.content ? typed.fields : layoutTextFields(block.content);
   const looks = layoutLooks(block.content) ?? [];
-  if (!fields || fields.length + looks.length === 0) return <FigureGuides figures={[{ figure, block }]} onEditMarkdown={onEditMarkdown} />;
+  const diagrams = layoutBlockDiagrams(block.content);
+  if (!fields || fields.length + looks.length + diagrams.length === 0) return <FigureGuides figures={[{ figure, block }]} onEditMarkdown={onEditMarkdown} />;
 
   const setSource = (content: string | null) => { if (content !== null && content !== block.content) onChange(updateFigure(slide, figure, { ...block, content })); };
   const { count = 0, deletable = [], columns } = layoutCards(block.content) ?? {};
@@ -123,13 +146,7 @@ function LayoutCards({ slide, context, figure, block, onChange, onEditMarkdown }
             </div>
           );
       })}
-      {layoutBlockDiagrams(block.content).map((yaml, i) => (
-        <div key={`d${i}`} className="flex items-baseline gap-2 text-xs text-fg2">
-          <span className="font-semibold">{t("slideEditor.figureKind.diagram")}</span>
-          <span className="flex-1 truncate">{figureSummary({ kind: "diagram", placeholderIdx: "1", yaml }, t)}</span>
-          <span className="shrink-0 text-muted">{t("slideForm.layoutBlock.diagram")}</span>
-        </div>
-      ))}
+      {diagrams.map((yaml, i) => <BlockDiagram key={`d${i}`} yaml={yaml} onYaml={(next) => setSource(setLayoutBlockDiagram(block.content, i, next))} />)}
       {count > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg2">
           <button type="button" className={ADD_BTN} onClick={() => setSource(addLayoutCard(block.content, { heading: t("slideForm.layoutBlock.heading"), body: t("slideForm.layoutBlock.body") }))}>

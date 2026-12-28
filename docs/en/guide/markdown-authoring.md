@@ -726,7 +726,7 @@ Two ` ```diagram ` fences beside a block of cards each take a column of their ow
 
 - A diagram takes the width and height that are left. Set `width`, `height` or `flex` to decide them yourself.
 - It can also be exported as an [editable chart](/en/guide/diagrams).
-- Its contents are edited in Markdown. The form only shows what kind of diagram it is.
+- In the form you can edit the numbers of a chart and the box names of a diagram. A figure with neither (a timeline, for example) only shows its kind; edit it in Markdown.
 
 - **Only the template's theme colors work** (`var(--accent1)`–`var(--accent6)`, `var(--tx1)`, `var(--bg1)` and so on), so they follow a color change in PowerPoint. Colors such as `#ff0000` are not accepted.
 - `px` lengths are measured on a 1280×720 slide.
