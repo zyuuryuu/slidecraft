@@ -12,7 +12,6 @@ import { loadTemplate } from "../src/engine/template-loader";
 import { findSlideLayout } from "../src/engine/body-arrange-layout";
 import { detectGroups } from "../src/engine/group-layout";
 import { parseMd } from "../src/engine/md-parser";
-import { baseLineFactor } from "../src/engine/list-indent";
 import { SlideCard } from "../src/components/SlidePreview";
 import * as S from "../src/mcp/session";
 
@@ -38,7 +37,8 @@ describe.each(FILES)("%s", (f) => {
       expect(num.shapeXml.split("</p:spPr>")[0]).not.toMatch(/<a:solidFill>|<a:prstGeom/); // 書くとレイアウトの枠まで描くアプリがある（step-badge.ts）
       expect([name.style.bold, body.style.bold]).toEqual([true, false]);
       expect(name.style.fontSize).toBeGreaterThan(body.style.fontSize * 1.1);
-      expect(name.style.fontColor).not.toBe(body.style.fontColor);
+      // Magazine の朱色は淡い面の上で 4.5:1 に届かないので、3 段の手順名は本文の色で書く（色は番号の矢印に残る）
+      if (!(f.includes("マガジン") && n === 3)) expect(name.style.fontColor).not.toBe(body.style.fontColor);
       expect(body.shapeXml).not.toMatch(/<a:latin|<a:ea/); // 書体はテーマから継承する
       // 太字の手順名と番号だけは、太字のある書体を名指しする（本文の Yu Gothic Medium には太字が無い・real-bold.ts）
       for (const xml of [name.shapeXml, num.shapeXml]) expect(xml).toContain('<a:ea typeface="Yu Gothic"');
@@ -65,15 +65,13 @@ describe.each(FILES)("%s", (f) => {
     expect((html.match(/<polygon points="0,0 /g) ?? []).length).toBe(n);
   });
 
-  it("手順名と本文と番号は同じ量だけ下がる（カードに載る Executive は動かない）", async () => {
+  it("手順の組は、箇条書きのページの本文と同じ高さから始まり、短くても動かない", async () => {
     const t = await load(f);
     const raw = t.layouts.find((l) => l.name === "Process.3Step.Sequential")!;
-    const moved = findSlideLayout(t, parseMd(md(3)).slides[0], raw.name)!;
-    const dy = raw.placeholders.filter((p) => p.name.startsWith("Step")).map((p) => moved.placeholders.find((q) => q.idx === p.idx)!.style.y - p.style.y);
-    expect(Math.max(...dy) - Math.min(...dy)).toBeLessThan(0.001);
-    const roomy = raw.placeholders.some((p) => baseLineFactor(p.style.levelSpacing) > 1);
-    expect(roomy).toBe(true);
-    if (!f.includes("Executive")) expect(dy[0]).toBeGreaterThan(0.2);
-    else expect(dy[0]).toBe(0);
+    const drawn = findSlideLayout(t, parseMd(md(3)).slides[0], raw.name)!;
+    for (const p of raw.placeholders.filter((q) => q.name.startsWith("Step"))) expect(drawn.placeholders.find((q) => q.idx === p.idx)!.style.y).toBe(p.style.y);
+    const body = t.layouts.find((l) => l.name === "Content.1Body.Single")!.placeholders.find((p) => p.name === "Body.Center")!.style;
+    const top = Math.min(...raw.decorations!.filter((d) => d.panelXml).map((d) => d.y));
+    expect(Math.abs(top - body.y)).toBeLessThan(0.15); // カードに載る Executive は、本文がカードの内側にある分だけ違う
   });
 });

@@ -59,7 +59,8 @@ const textOf = (p: Paragraph) => p.segments.map((s) => s.text).join("");
  *  kpi-overflow (#643: a KPI value must stay on one line) so there is ONE width estimate (R8). */
 export function measureLines(paragraphs: readonly Paragraph[], style: { w: number; h: number }, pt: number): { lines: number; maxLines: number } {
   const maxW = (style.w - 2 * INSET_IN) * 72; // pt, same unit as estTextWidth(…, pt)
-  const lines = paragraphs.reduce((n, p) => n + (textOf(p) ? wrapToWidth(textOf(p), maxW, pt).length : 1), 0);
+  const linesOf = (t: string) => (t ? wrapToWidth(t, maxW, pt).length : 1);
+  const lines = paragraphs.reduce((n, p) => n + textOf(p).split("\n").reduce((k, t) => k + linesOf(t), 0), 0); // "\n" = a line break inside the paragraph
   // A title box shorter than one line still shows one line (title bands are often < 1.2em tall).
   const maxLines = Math.max(1, Math.floor(Math.max(style.h - 2 * INSET_IN, 0) / ((pt / 72) * LINE_HEIGHT)));
   return { lines, maxLines };

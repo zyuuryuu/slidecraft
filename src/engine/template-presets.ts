@@ -18,7 +18,7 @@ import { PRESET_LAYOUTS } from "./template-layout-library-style";
 import { writeTemplate, MIDNIGHT_PALETTE, MASTER_BODY_PT, SLIDE_W, type TemplateSpec } from "./template-writer";
 import { adjustTemplate, bodyFramesWithin, PRESET_BODY_MAX_PT, type TemplateAdjustRecipe } from "./template-adjust";
 import { withStyleDensityMeta, hasDensityTargets, type StyleDensity } from "./style-meta";
-import { applyChrome, type Chrome } from "./template-chrome";
+import { applyChrome, type Chrome, SIDEBAR_RIGHT } from "./template-chrome";
 import { flushText, refineGeometry, shortPanels, snugValues, withPanels } from "./template-finish";
 import { mix } from "./table-colors";
 import { applySurfaces, type PresetSurfaces } from "./template-surfaces";
@@ -110,6 +110,10 @@ export function withHorizontalMargin(def: LayoutDef, marginIn: number): LayoutDe
   return { ...def, placeholders: def.placeholders.map((p) => (fullWidth(p) ? p : { ...p, x: c + (p.x - c) * k, w: p.w * k })) };
 }
 
+/** ページ番号の右端を、本文の右端（余白）にそろえる。元の位置（右端 13.2in）は、余白の狭いテンプレートでスライドの外へ出る。 */
+const alignedNumber = (def: LayoutDef, right: number): LayoutDef =>
+  ({ ...def, placeholders: def.placeholders.map((p) => (p.type === "sldNum" ? { ...p, x: right - p.w } : p)) });
+
 /** 「背景 2」の色＝本文の地に、本文の色をこの割合だけ混ぜる。どのテンプレートでも `--bg2` の箱が、地よりわずかに濃い
  *  （暗い地ではわずかに明るい）面になる。補助の文字の色（subtle）を入れると、白い地の上で濃い灰色の箱になる。 */
 const SURFACE_TINT = 0.07;
@@ -123,7 +127,7 @@ export function presetToSpec(preset: StylePreset, library: readonly LayoutDef[] 
     const chrome = preset.chrome ?? "band";
     const refined = chrome === "band" ? def : refineGeometry(def);
     const placed = applyChrome(withHorizontalMargin(preset.roomyBody ? withRoomyBody(refined) : refined, preset.density.marginIn), chrome);
-    const finished = chrome === "band" ? placed : flushText(shortPanels(chrome === "card" ? snugValues(placed) : withPanels(snugValues(placed), preset.palette)));
+    const finished = chrome === "band" ? placed : flushText(shortPanels(alignedNumber(chrome === "card" ? snugValues(placed) : withPanels(snugValues(placed), preset.palette), chrome === "sidebar" ? SIDEBAR_RIGHT : SLIDE_W - preset.density.marginIn)));
     const shaped = withOverride(finished, preset.overrides?.[name]);
     const extra = preset.decos?.[name];
     return applySurfaces(extra?.length ? { ...shaped, decos: [...(shaped.decos ?? []), ...extra] } : shaped, preset.surfaces);
