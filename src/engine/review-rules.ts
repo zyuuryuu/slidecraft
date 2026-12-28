@@ -63,7 +63,7 @@ export interface ReviewRule {
 export const REVIEW_RULES: readonly ReviewRule[] = [
   { id: "missing-title", level: "warn" },
   { id: "unknown-layout-pin", level: "warn" },
-  { id: "touten-used", level: "warn" },
+  { id: "touten-used", level: "info" },
   { id: "kuten-used", level: "info" },
   { id: "image-markdown-leftover", level: "info" },
   { id: "unrecognized-meta-key", level: "warn" },
@@ -108,3 +108,20 @@ export const REVIEW_RULES: readonly ReviewRule[] = [
 export const RULE_LEVEL: Record<ReviewRuleId, "warn" | "info"> = Object.fromEntries(
   REVIEW_RULES.map((r) => [r.id, r.level]),
 ) as Record<ReviewRuleId, "warn" | "info">;
+
+/** #1096: what a reader of the output would miss most. Content that is not drawn, or is drawn wrong … */
+const LOST: ReadonlySet<ReviewRuleId> = new Set<ReviewRuleId>([
+  "unbound-content", "visual-shadowed-content", "visual-collision", "diagram-invalid", "chart-data-mismatch", "meta-key-dropped",
+  "pre-separator-dropped", "figure-dropped", "table-dropped", "image-dropped", "mark-dropped", "mark-target-missing",
+]);
+/** … then what runs out of its box or is too small to read. */
+const OVERFLOW: ReadonlySet<ReviewRuleId> = new Set<ReviewRuleId>([
+  "body-overflow", "body-box-overflow", "title-overflow", "table-overflow", "kpi-value-overflow", "layout-block-fit",
+  "chart-value-outside-axis", "diagram-node-shrink", "mark-outside-figure", "arrange-cramped",
+]);
+
+/** The issues with lost content first, then overflow, then the rest; the given (slide) order within each. */
+export function byImportance<T extends { id?: ReviewRuleId }>(issues: readonly T[]): T[] {
+  const rank = ({ id }: T) => (id && LOST.has(id) ? 0 : id && OVERFLOW.has(id) ? 1 : 2);
+  return [...issues].sort((a, b) => rank(a) - rank(b));
+}

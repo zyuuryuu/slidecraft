@@ -191,7 +191,7 @@ client ID と、許可後のクライアント別の秘密を持つ。秘密は�
 
 ### レビュー規則の on/off（`set_review_rules`・#247）
 
-句読点（読点 `touten-used`=warn／句点 `kuten-used`=info）のような規範は、配布資料など文体の違うデッキではノイズになる。`set_review_rules({rules:{"touten-used":"off"}})` で切った規則は、`get_deck_issues`・各 mutation の `diagnostics`・`get_slide(index)` の issues・`get_slide_fix_request` に出なくなり、`get_authoring_guide` の `activeReviewRules` では当該 id の `level` が `"off"` になる（どちらも `REVIEW_RULES` と同じ off 集合からの射影＝食い違わない）。`get_deck_issues` には `disabledReviewRules` が付き、何が off かが分かる。状態は**そのドキュメントのセッション内だけ**（deck には保存しない＝`save_project`/`export_pptx` に載らず、rev・undo の対象でもない）。既定は全 on で、何も off にしていなければ診断は従来と同一。未知の id は何も変えずに `{ok:false, code:"invalid-argument"}` で拒否する（有効な id は `activeReviewRules`）。戻り値は `{ok, changed, disabledReviewRules, activeReviewRules}`。
+句読点（読点 `touten-used`・句点 `kuten-used`。どちらも info）のような規範は、配布資料など文体の違うデッキではノイズになる。`set_review_rules({rules:{"touten-used":"off"}})` で切った規則は、`get_deck_issues`・各 mutation の `diagnostics`・`get_slide(index)` の issues・`get_slide_fix_request` に出なくなり、`get_authoring_guide` の `activeReviewRules` では当該 id の `level` が `"off"` になる（どちらも `REVIEW_RULES` と同じ off 集合からの射影＝食い違わない）。`get_deck_issues` には `disabledReviewRules` が付き、何が off かが分かる。状態は**そのドキュメントのセッション内だけ**（deck には保存しない＝`save_project`/`export_pptx` に載らず、rev・undo の対象でもない）。既定は全 on で、何も off にしていなければ診断は従来と同一。未知の id は何も変えずに `{ok:false, code:"invalid-argument"}` で拒否する（有効な id は `activeReviewRules`）。戻り値は `{ok, changed, disabledReviewRules, activeReviewRules}`。
 
 ### mutation の戻り（統一 envelope）
 
