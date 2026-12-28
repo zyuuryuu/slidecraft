@@ -9,7 +9,7 @@
 import { isSurface, unturn } from "./deco-line";
 import type { DecoRect, LayoutInfo, PlaceholderInfo, TemplateData } from "./template-loader";
 import { masterFor } from "./slide-masters";
-import { contrastRatio } from "./layout-block-paint";
+import { contrastRatio } from "./contrast";
 import { hexToOklch, hueGap, oklchToHex } from "./color-oklch";
 import { expandColorMap, MIN_CHROMA, normalizeHex, shadesOf, type ColorMapEntry, type TemplateColors } from "./template-colors";
 

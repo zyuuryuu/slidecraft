@@ -118,8 +118,18 @@ describe("the source note", () => {
     expect(NOTE_FONT_PT).toBe(11);
     const raw = layoutWith();
     const out = withSourceRoom(slide("Source: 実績"), raw).placeholders.find((p) => p.idx === "1")!;
-    expect(out.style.y + out.style.h).toBeCloseTo(6.55 - 0.12, 5);
-    expect(out.shapeXml).toContain(`cy="${Math.round((4.95 - 0.12) * 914400)}"`);
+    expect(out.style.y + out.style.h).toBeCloseTo(6.55 - 0.18, 5);
+    expect(out.shapeXml).toContain(`cy="${Math.round((4.95 - 0.18) * 914400)}"`);
+  });
+
+  it("stands right under a card the template draws behind the text, unless something is there", () => {
+    const card = (y: number, h: number) => ({ x: 0.5, y, w: 12, h }) as NonNullable<LayoutInfo["decorations"]>[number];
+    const raw = { ...layoutWith(), decorations: [card(1, 5.7)] };
+    const out = withSourceRoom(slide("Source: 実績"), raw);
+    expect(out.placeholders).toBe(raw.placeholders);
+    expect(6.55 + out.sourceGap!).toBeCloseTo(6.7 + 0.06, 5);
+    const ruled = { ...raw, decorations: [...raw.decorations, card(6.8, 0.01)] };
+    expect(withSourceRoom(slide("Source: 実績"), ruled)).toBe(ruled);
   });
 
   it("a slide without the row, or a layout with its own box, keeps the same layout", () => {

@@ -16,7 +16,7 @@
 import { estTextWidth, isCjkCode, wrapToWidth } from "./draw-target";
 import { faceAdvance } from "./text-measure";
 import { splitListMark, type ListMark } from "./layout-block-list";
-import { endsWithWord, spareForLastLine, wholeWords } from "./layout-block-lines";
+import { endsWithWord, isNumberLabel, spareForLastLine, wholeWords } from "./layout-block-lines";
 import type { DiagramFonts } from "./diagram-fonts";
 import type { SvgDrawing } from "./layout-block-svg";
 import type { LNode, LStyle, LIssue, FontStep, ColorRef, TextPart } from "./layout-block-parse";
@@ -27,8 +27,6 @@ export const LAYOUT_LH = 1.25;
 export const LAYOUT_MIN_PT = 10;
 /** Below LAYOUT_MIN_PT but still read: the floor every figure's own labels are held to (LEGIBLE_LABEL_PT). */
 export const READABLE_PT = 7.95;
-/** Less than this out of the frame (3.6pt) is the estimate's rounding: nobody sees it. */
-const OVER_IN = 0.05;
 
 export const STEP_SCALE: Record<FontStep, number> = { small: 0.8, medium: 1, large: 1.25, "x-large": 1.6, "xx-large": 2, "xxx-large": 3, "4em": 4, "5em": 5, "6em": 6 };
 const TAG_STEP = { h1: "xx-large", h2: "x-large", h3: "large", p: "medium" } as const;
@@ -51,7 +49,7 @@ export interface Laid {
   /** The lines end between words, where neither PowerPoint nor the wrapper would: written as line breaks. */
   forced?: boolean;
   pt?: number;
-  /** #1117: a hero number on one line — the app that opens the PPTX must not wrap it (a wider substitute font). */
+  /** #1117: a hero number, or a number with its unit, on one line — the app that opens the PPTX must not wrap it (a wider substitute font). */
   oneLine?: boolean;
   /** The box is narrower than `w` by this much, so that the last line is not one character. */
   spare?: number;
@@ -216,7 +214,7 @@ function layText(written: LNode & { t: "text" }, availW: number, ctx: LayoutCtx,
   if (pt < LAYOUT_MIN_PT) ctx.issues.push({ code: "min-font", at: node.text.slice(0, 20), ...(pt >= READABLE_PT ? { weak: true as const } : {}), message: `文字が小さすぎます（${pt.toFixed(1)}pt < ${LAYOUT_MIN_PT}pt）: ${node.text.slice(0, 20)}` });
   return {
     node: written, x: 0, y: 0, w, h, natW: node.style.width ?? natW, kids: [], ...(mark ? { bullet: { mark, indent } } : {}), lines, pt, joins: lineJoins(node.text, lines), ...(whole ? { forced: true } : {}), ...(spare ? { spare: spare / 72 } : {}), ...(node.runs ? { parts: splitParts(node.text, lines, node.runs) } : {}),
-    bold, ...(pt > ctx.basePt * STEP_SCALE["xx-large"] && lines.length === 1 ? { oneLine: true } : {}),
+    bold, ...(lines.length === 1 && (pt > ctx.basePt * STEP_SCALE["xx-large"] || isNumberLabel(node.text)) ? { oneLine: true } : {}),
     color: node.style.color ?? inh.color, textAlign,
   };
 }
@@ -349,38 +347,4 @@ export function place(l: Laid, ox: number, oy: number): Laid {
   l.x += ox; l.y += oy;
   for (const k of l.kids) place(k, l.x, l.y);
   return l;
-}
-
-/** The steps a block with too much in it is tightened by, and the smallest body text (pt) they may lead to. */
-const TIGHTEN = [0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55, 0.5, 0.45, 0.4];
-const TIGHT_MIN_PT = 11;
-/** Gaps stop here; on a template with very large text (28pt) only the text goes on getting smaller. */
-const TIGHT_MIN_GAP = 0.7;
-/** The height (inches) a chart is kept at while the text around it can still give way, and how far it does. */
-const CHART_GOOD_H = 2.2;
-const CHART_STEPS = 3;
-
-const holdsChart = (n: LNode): boolean => (n.t === "diagram" && /^\s*type:\s*(xychart|pie)\b/m.test(n.yaml)) || (n.t === "box" && n.children.some(holdsChart));
-
-/** Lay the whole block into `box` (the bound placeholder rect). What does not fit is drawn with smaller text AND
- *  smaller gaps, by one factor (gaps down to 70%), so the block keeps its proportions; a chart keeps its height first. What still does
- *  not fit at the floor is reported. `basePt` = the body text it was laid out with. */
-export function layoutBlock(root: LNode & { t: "box" }, box: { x: number; y: number; w: number; h: number }, ctx: LayoutCtx): Laid & { basePt: number } {
-  const only = root.children.length === 1 ? root.children[0] : undefined;
-  // A drawing that is the whole block stands in the middle of the box, as a diagram of its own does.
-  const solo = only?.t === "svg" && only.style.width === undefined && only.style.height === undefined;
-  const node = solo ? { ...root, style: { ...root.style, justify: "center" as const } } : root;
-  const tryAt = (k: number, chartH?: number) => {
-    const own: LayoutCtx = { ...ctx, basePt: ctx.basePt * k, tight: Math.max(k, TIGHT_MIN_GAP), chartH, issues: [] };
-    const laid = lay(node, box.w, own, {}, box.h);
-    return { laid, basePt: own.basePt, issues: own.issues, over: own.issues.some((i) => i.code === "overflow") };
-  };
-  const steps = [1, ...TIGHTEN.filter((k) => ctx.basePt * k >= Math.min(TIGHT_MIN_PT, ctx.basePt))];
-  const first = (ks: readonly number[], chartH?: number) => {
-    for (const k of ks) { const t = tryAt(k, chartH); if (!t.over) return t; }
-    return undefined;
-  };
-  const best = (holdsChart(root) ? first(steps.slice(0, CHART_STEPS + 1), CHART_GOOD_H) : undefined) ?? first(steps) ?? tryAt(steps[steps.length - 1]);
-  ctx.issues.push(...best.issues.filter((i) => i.by === undefined || i.by > OVER_IN));
-  return { ...place(best.laid, box.x, box.y), basePt: best.basePt };
 }

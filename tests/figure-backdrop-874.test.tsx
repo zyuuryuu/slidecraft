@@ -14,7 +14,7 @@ import { planSlideFigures } from "../src/engine/slide-figure-ooxml";
 import { renderDiagramToSvg } from "../src/engine/svg-writer";
 import { parseDiagramYaml } from "../src/engine/diagram-node-shrink";
 import { midnightExecutive } from "../src/engine/theme";
-import { contrastRatio } from "../src/engine/layout-block-paint";
+import { contrastRatio } from "../src/engine/contrast";
 import { diagramFontsFor } from "../src/engine/diagram-fonts";
 import { loadTemplate, findLayout, type TemplateData } from "../src/engine/template-loader";
 import { parseMd } from "../src/engine/md-parser";

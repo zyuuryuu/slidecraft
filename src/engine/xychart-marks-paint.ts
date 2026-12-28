@@ -4,7 +4,7 @@
  * labels of the native chart, so they are painted only for the shapes. Pure logic (R2).
  */
 import type { DrawTarget, TextOpts } from "./draw-target";
-import { contrastRatio } from "./layout-block-paint";
+import { contrastRatio } from "./contrast";
 import { mix } from "./table-ooxml";
 import { dimColor } from "./series-colors";
 import { type ThemeConfig, bareTextColor } from "./theme";

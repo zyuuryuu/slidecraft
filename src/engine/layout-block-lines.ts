@@ -41,3 +41,8 @@ export function spareForLastLine(lines: readonly string[], maxPt: number, pt: nu
   }
   return 0;
 }
+
+const NUMBER_LABEL = /^\s*[+＋−–±△▲-]?\d[\d.,]*\s?[^\d\s]{0,3}\s*$/;
+
+/** A number with its sign and unit (「+31%」「7.5億円」): it is one word, and an app that opens the PPTX must not wrap it. */
+export const isNumberLabel = (text: string): boolean => NUMBER_LABEL.test(text);

@@ -19,7 +19,7 @@ import { slideBlockDiagrams } from "./slide-diagrams";
 import { parseDiagramYaml } from "./diagram-node-shrink";
 import { mermaidToDiagramSpec } from "./mermaid-to-diagram";
 import { type ThemeConfig, bareTextColor } from "./theme";
-import { estTextWidth, fitTransform, type Box } from "./draw-target";
+import { estTextWidth, fitTransform, type Box, type FigureBox } from "./draw-target";
 import { HOLE, PIE_COLORS, SMALL_R, computePieLayout, holeShare, isDoughnut, isSliceDim, sliceColors, pieLabelInk, roomForBoth } from "./diagram-pie";
 import { computeXychartLayout } from "./diagram-xychart";
 import { SERIES_COLORS as RADAR_COLORS, RINGS as RADAR_RINGS, computeRadarLayout } from "./diagram-radar";
@@ -37,7 +37,7 @@ export type ChartsMode = "shapes" | "native";
 export const EMU_PER_INCH = 914400;
 
 /** paintDiagram's start line for an embedded figure (omitTitle). */
-const EMBED_TOP = 0.8;
+export const EMBED_TOP = 0.8;
 
 function pieChart(spec: DiagramSpec, theme: ThemeConfig, region?: Box): NativeChart | null {
   // painter と同じ規則（value > 0 のみ）で slice を取る — 同じ配色を index で巡回
@@ -138,7 +138,7 @@ function radarChart(spec: DiagramSpec, theme: ThemeConfig): NativeChart | null {
 }
 
 /** 段 1 の対象（pie / xychart / radar）なら addChart の入力（region ＝図形版と同じ枠。円の凡例の位置が決まる）、対象外・データ無しは null（＝図形描画へフォールバック）。 */
-export function chartSpecToNativeChart(spec: DiagramSpec, theme: ThemeConfig, region?: Box): NativeChart | null {
+export function chartSpecToNativeChart(spec: DiagramSpec, theme: ThemeConfig, region?: FigureBox): NativeChart | null {
   if (spec.type === "pie") return pieChart(spec, theme, region);
   if (spec.type === "xychart") return xyChart(spec, theme, EMBED_TOP, region);
   if (spec.type === "scatter") return scatterChart(spec, theme, region);
@@ -166,7 +166,7 @@ export function deckHasCharts(deck: DeckIR): boolean {
  *  pie だけは右端を「凡例の右端の見積もり」で切る（#566）: 図形版の bbox は凡例の文字のため SLIDE_W - 0.4 まで
  *  取るが、ネイティブ chart は枠いっぱいに広がり凡例を枠の右端に置くので、そのままでは円と凡例が離れる。
  *  縮尺・左上は図形版と同じ（円は図形版の円の位置に描かれる）。 */
-export function nativeChartRect(spec: DiagramSpec, region?: Box): (Box & { scale: number }) | null {
+export function nativeChartRect(spec: DiagramSpec, region?: FigureBox): (Box & { scale: number }) | null {
   const b = frameBounds(spec, region);
   if (!b) return null;
   const t = region ? fitTransform(b.full, region) : { scale: 1, offsetX: 0, offsetY: 0 };
@@ -180,7 +180,7 @@ export function nativeChartRect(spec: DiagramSpec, region?: Box): (Box & { scale
 }
 
 /** The frame before the fit: the layout's bounds (`full`), for a pie cut at the legend's right end. */
-function frameBounds(spec: DiagramSpec, region?: Box) {
+function frameBounds(spec: DiagramSpec, region?: FigureBox) {
   const contentTop = EMBED_TOP;
   const pie = spec.type === "pie" ? computePieLayout(spec, contentTop, region) : null;
   const bbox =

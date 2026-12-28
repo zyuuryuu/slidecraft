@@ -15,9 +15,26 @@ import { isGroupedSlide, slideMarker } from "./slide-markers";
 const NOTE_RE = /^\s*(?:※|[＊*]\s?\d|注\s?\d*\s?[)）:：]|[（(]注\s?\d*[)）])/;
 const text = (p: Paragraph) => p.segments.map((s) => s.text).join("");
 const blank = (p: Paragraph) => text(p).trim() === "";
-/** 出典の行の前に付ける名前（値が自分で名乗っているときは付けない）。 */
-const SOURCE_LABEL = "出典：";
-const NAMED = /^\s*(?:出典|source\b)/i;
+/** 出典の行の前に付ける名前。出典の枠があるテンプレートでも無いテンプレートでも同じに書く（値が自分で名乗っていれば付けない）。 */
+export const SOURCE_LABEL = "出典：";
+const NAMED = /^\s*(?:出典|出所|資料|引用|参考|[（(]?注|※|(?:sources?|notes?|data|ref(?:erence)?s?)\b)/i;
+const JAPANESE = /[ぁ-ヿ一-鿿]/;
+
+/** `value` の前に付ける名前。日本語の無いスライドでは "Source: "、名乗っている値と空の値には付けない。 */
+export function sourceLabelFor(value: string, slide: SlideIR): string {
+  if (value.trim() === "" || NAMED.test(value)) return "";
+  return slide.placeholders.some((p) => p.paragraphs.some((q) => JAPANESE.test(text(q)))) ? SOURCE_LABEL : "Source: ";
+}
+
+/** 出典の行に名前を付けたスライド（描くときだけ）。付けるものが無ければ同じ object。 */
+export function withNamedSource(slide: SlideIR): SlideIR {
+  const source = slide.placeholders.find((p) => p.idx === "source");
+  const at = source?.paragraphs.findIndex((p) => !blank(p)) ?? -1;
+  const label = source && at >= 0 ? sourceLabelFor(text(source.paragraphs[at]), slide) : "";
+  if (!source || !label) return slide;
+  const paragraphs = source.paragraphs.map((p, i) => (i === at ? { ...p, segments: [{ text: label }, ...p.segments] } : p));
+  return { ...slide, placeholders: slide.placeholders.map((p) => (p === source ? { ...source, paragraphs } : p)) };
+}
 
 /** 注記の行か。 */
 export const isFootNote = (p: Paragraph): boolean => !p.bullet && !p.heading && NOTE_RE.test(text(p));
@@ -33,6 +50,10 @@ export function splitFootNotes(paragraphs: readonly Paragraph[]): { body: Paragr
 
 /** 注記を出典の欄へ移したスライド。移すものが無ければ同じ object。 */
 export function withFootNotes(slide: SlideIR): SlideIR {
+  return movedNotes(withNamedSource(slide));
+}
+
+function movedNotes(slide: SlideIR): SlideIR {
   if (isGroupedSlide(slide) || slideMarker(slide) || slide.sectionBreak || slide.placeholders.some((p) => p.idx === "0")) return slide;
   const bodies = slide.placeholders.filter((p) => /^[1-9]$/.test(p.idx));
   const last = bodies.reduce<(typeof bodies)[number] | undefined>((a, b) => (!a || Number(b.idx) > Number(a.idx) ? b : a), undefined);
@@ -42,9 +63,9 @@ export function withFootNotes(slide: SlideIR): SlideIR {
   const empty = body.every(blank);
   if (empty && (bodies.length > 1 || slideFigures(slide).length === 0)) return slide;
   const source = slide.placeholders.find((p) => p.idx === "source");
-  const named = (source?.paragraphs ?? []).filter((p) => !blank(p)).map((p, i) => (i > 0 || NAMED.test(text(p)) ? p : { ...p, segments: [{ text: SOURCE_LABEL }, ...p.segments] }));
+  const cited = (source?.paragraphs ?? []).filter((p) => !blank(p));
   const kept = slide.placeholders.filter((p) => p !== source && !(empty && p === last)).map((p) => (p === last ? { ...p, paragraphs: body } : p));
-  const moved = { ...slide, placeholders: [...kept, { idx: "source", paragraphs: [...notes, ...named] }] };
+  const moved = { ...slide, placeholders: [...kept, { idx: "source", paragraphs: [...notes, ...cited] }] };
   return empty ? withoutTextColumn(moved) : moved;
 }
 

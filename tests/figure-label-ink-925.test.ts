@@ -12,7 +12,7 @@ import { labelInk } from "../src/engine/diagram-label-ink";
 import { figureTheme } from "../src/engine/figure-backdrop";
 import { generatePptx } from "../src/engine/placeholder-filler";
 import { loadTemplate, findLayout } from "../src/engine/template-loader";
-import { contrastRatio } from "../src/engine/layout-block-paint";
+import { contrastRatio } from "../src/engine/contrast";
 import { parseMd } from "../src/engine/md-parser";
 import { extractDeck } from "../scripts/visual-check/lib/pptx-structure.mjs";
 import { lowContrast } from "../scripts/visual-check/lib/pptx-checks.mjs";

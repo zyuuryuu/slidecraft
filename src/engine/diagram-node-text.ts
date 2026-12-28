@@ -82,7 +82,7 @@ const lineH = (pt: number): number => (pt * TEXT_LINE_EM) / 72;
 const widthOf = (text: string, pt: number): number => estTextWidth(text, pt) / 72;
 
 /** What the writer's own spaces separate; a number stays with the word after it ("600 台"). */
-const partsOf = (label: string): string[] => label.trim().match(/(?:[\d.,]+\s+)*\S+/g) ?? [];
+const partsOf = (label: string): string[] => label.trim().match(/(?:[+\-−±▲△▼約¥$€]*[\d.,]+\s+)*\S+/g) ?? [];
 
 /** The parts in lines of at most `width` (inches); undefined when one is longer. */
 function atSpaces(parts: readonly string[], width: number, pt: number): string[] | undefined {

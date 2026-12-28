@@ -93,7 +93,7 @@ export const ownBarColor = (x: XyChart, ci: number, accents?: Accents): string |
 
 /** @param fit the region the chart will be fitted into (inches). Given → laid out for that size, so the text is
  *    readable there (#918, figure-text). Omitted → the full-slide layout, unchanged. */
-export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?: { w: number; h: number }, palette: readonly string[] = SERIES_COLORS, steps: StepColors = BUILTIN_STEPS, accents?: Accents): XychartLayout {
+export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?: { w: number; h: number; pinned?: boolean }, palette: readonly string[] = SERIES_COLORS, steps: StepColors = BUILTIN_STEPS, accents?: Accents): XychartLayout {
   const x = spec.xychart && withinCategories(spec.xychart);
   const cats = x?.categories ?? [];
   const series = x ? drawnSeries(x) : [];
@@ -114,7 +114,9 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
   const top = contentTop + Math.max(0, (avail - blockH) / 2);
   const nameBelow = axisNameRows(x).below;
 
-  const frame = room && regionFrame(spec, contentTop, room, computeXychartLayout(spec, contentTop).bbox);
+  const whole = room && computeXychartLayout(spec, contentTop);
+  const pinnedTicks = whole && fit?.pinned ? Math.max(0, ...whole.yticks.map((t) => estTextWidth(t.label, 9) / 72)) : undefined;
+  const frame = room && whole && regionFrame(spec, contentTop, room, whole.bbox, pinnedTicks);
   const x0 = frame?.x0 ?? 0.1 + leftOf(x);
   const x1 = frame?.x1 ?? SLIDE_W - 0.2 - rightOf(x, chartW);
   const underH = underHeight(x, (x1 - x0) / n);
