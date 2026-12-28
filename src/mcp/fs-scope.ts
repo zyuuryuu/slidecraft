@@ -18,6 +18,7 @@ import { basename, isAbsolute, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { GuardError } from "./guard-errors";
 import { deckTitle } from "../engine/md-serializer";
+import { isTemplateFile } from "../shared/template-file";
 import type { Session } from "./session";
 
 /** Validate `--root` at startup: must exist and be a directory. Returns its canonical
@@ -102,7 +103,7 @@ export function readScopedFile(root: string, filenameRaw: string, ext: string): 
   if (!isBareFilename(filename)) {
     throw new GuardError(`scope 外のファイル名です（サブディレクトリ・絶対パス・"../" は不可）: ${JSON.stringify(filenameRaw)}`, "scope-violation");
   }
-  assertScopedExt(filename, ext);
+  if (!(ext === "pptx" && isTemplateFile(filename))) assertScopedExt(filename, ext); // a PowerPoint input is a template: .potx too (#1092)
   return readNoFollow(join(root, filename), filename);
 }
 
@@ -143,15 +144,6 @@ function readNoFollow(absPath: string, filename: string): Uint8Array {
  *  never caller-controlled, so it adds no traversal surface — only the filenames WITHIN it are user
  *  input, and those stay bare-name + extension-allowlisted + O_NOFOLLOW like every other scoped read. */
 export const SCOPED_TEMPLATES_SUBDIR = "templates";
-/** Templates carry .pptx OR .potx (both are the same OOXML package; .potx is the PowerPoint template
- *  content-type). Decks written back to the scope are .pptx/.scft directly under `<root>`, so the
- *  dedicated sub-directory keeps an exported deck from masquerading as a template. */
-const TEMPLATE_EXTS = ["pptx", "potx"] as const;
-
-function hasTemplateExt(filename: string): boolean {
-  return TEMPLATE_EXTS.some((ext) => filename.toLowerCase().endsWith(`.${ext}`));
-}
-
 /** Discover bare `*.pptx` / `*.potx` filenames under `<root>/templates/`. Symlinks (Dirent.isFile()
  *  is false for a link), sub-directories, and non-allowlisted extensions are skipped; the read half
  *  (readScopedTemplate) re-rejects a symlink via O_NOFOLLOW even if one slips the listing. A missing
@@ -167,7 +159,7 @@ export function listScopedTemplates(root: string): string[] {
   return entries
     .filter((e) => e.isFile()) // excludes sub-directories AND symlinks (a link's Dirent.isFile() is false)
     .map((e) => e.name.normalize("NFC"))
-    .filter((name) => isBareFilename(name) && hasTemplateExt(name))
+    .filter((name) => isBareFilename(name) && isTemplateFile(name))
     .sort();
 }
 
@@ -180,7 +172,7 @@ export function readScopedTemplate(root: string, filenameRaw: string): Uint8Arra
   if (!isBareFilename(filename)) {
     throw new GuardError(`scope 外のテンプレート名です（サブディレクトリ・絶対パス・"../" は不可）: ${JSON.stringify(filenameRaw)}`, "scope-violation");
   }
-  if (!hasTemplateExt(filename)) {
+  if (!isTemplateFile(filename)) {
     throw new GuardError(`テンプレートの拡張子が不正です（.pptx / .potx のいずれか）: ${filename}`, "scope-violation");
   }
   return readNoFollow(join(root, SCOPED_TEMPLATES_SUBDIR, filename), filename);
