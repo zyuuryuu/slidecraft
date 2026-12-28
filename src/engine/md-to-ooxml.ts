@@ -54,16 +54,18 @@ export function segmentToRun(seg: InlineSegment, style: RunStyle = {}): string {
   const open = `<a:rPr${attrs.map((a) => ` ${a}`).join("")}`;
   const rPr = children ? `${open}>${children}</a:rPr>` : attrs.length > 0 ? `${open}/>` : "";
 
-  return `<a:r>${rPr}<a:t>${escXml(seg.text)}</a:t></a:r>`;
+  // "\n" = a line break inside the paragraph (Shift+Enter), chosen by drawn-text.
+  return seg.text.split("\n").map((t) => (t ? `<a:r>${rPr}<a:t>${escXml(t)}</a:t></a:r>` : "")).join(rPr ? `<a:br>${rPr}</a:br>` : "<a:br/>") || `<a:r>${rPr}<a:t></a:t></a:r>`;
 }
 
 /** `szPt` (#437): a pre-computed run size (title-fit) — absent → no sz attribute (master inherits).
  *  `levels` (#954): the box's inherited indents — written on the paragraph only where the template leaves them out.
  *  A `### heading` line is bold (#1091): inside a body box nothing else tells it from the text below it.
+ *  `boldFontXml`: the typefaces of bold runs, when the box's own typeface has no bold (real-bold).
  *  `spcBef`: the wider gap above this paragraph on a sparse slide (spreadXml), else "" = inherited. */
-export function paragraphToOoxml(para: Paragraph, link?: LinkResolver, szPt?: number, levels?: readonly LevelSpacing[], spcBef = ""): string {
+export function paragraphToOoxml(para: Paragraph, link?: LinkResolver, szPt?: number, levels?: readonly LevelSpacing[], spcBef = "", boldFontXml?: string): string {
   const baseAttrs = szPt !== undefined ? [`sz="${Math.round(szPt * 100)}"`] : undefined;
-  const runs = para.segments.map((seg) => segmentToRun(seg, { link, baseAttrs, bold: para.heading })).join("");
+  const runs = para.segments.map((seg) => segmentToRun(seg, { link, baseAttrs, bold: para.heading, ...(seg.bold || para.heading ? { fontXml: boldFontXml } : {}) })).join("");
   // Follow the slide master's bullet style — never force a glyph. Bullet lines
   // inherit the placeholder/master list style; non-bullet lines suppress it.
   // Nesting (#103): lvl="1..3" selects the master's lvl2pPr..lvl4pPr list style — PowerPoint
@@ -84,6 +86,6 @@ export function paragraphToOoxml(para: Paragraph, link?: LinkResolver, szPt?: nu
   return `<a:p>${pPr}${runs}</a:p>`;
 }
 
-export function paragraphsToOoxml(paragraphs: Paragraph[], link?: LinkResolver, szPt?: number, levels?: readonly LevelSpacing[]): string {
-  return paragraphs.map((p, i) => paragraphToOoxml(p, link, szPt, levels, spreadXml(paragraphs, i, levels))).join("");
+export function paragraphsToOoxml(paragraphs: Paragraph[], link?: LinkResolver, szPt?: number, levels?: readonly LevelSpacing[], boldFontXml?: string): string {
+  return paragraphs.map((p, i) => paragraphToOoxml(p, link, szPt, levels, spreadXml(paragraphs, i, levels), boldFontXml)).join("");
 }

@@ -124,7 +124,7 @@ Points to remember:
 
   | Row | Where it goes when there is no box |
   | --- | --- |
-  | `Source:` | A small (9pt) one-line note "出典：…" drawn right under the content (body, table, figure or cards). No second "出典：" is added when the value already starts with 出典 |
+  | `Source:` | A small (11pt) one-line note "出典：…" drawn right under the content (body, table, figure or cards). No second "出典：" is added when the value already starts with 出典 |
   | `Takeaway:` | Added as a bold first line of the body. On a slide with only a table, figure or image, drawn as a bold line above it, and the visual's box gives up that height (#973) |
   | Subtitle (`>` or `##` under the title) | Drawn as a line above the body, table or figure, and the boxes below give up that height. With cards or steps it goes in the gap between the title and the cards. On a slide with only a title and a subtitle it goes into a free box, or below the title (#1110) |
   | `Category:` (cover) | Added as one more line at the end of the subtitle (in the subtitle's place when there is no subtitle) |
@@ -194,6 +194,8 @@ A standard GFM (GitHub Flavored Markdown) table becomes a **native PPTX table** 
 
 The delimiter row sets each column's alignment: `:--` left, `:-:` center, `--:` right. With plain `---`, a column of numbers is right-aligned and the rest left-aligned.
 
+Write `<br>` to start a new line inside a cell.
+
 ### Highlighted columns, rows and cells `<!-- highlight: … -->`
 
 One line right below a table makes the recommended option or the total row stand out in a pale color. In PowerPoint it is ordinary table shading and borders.
@@ -218,6 +220,38 @@ One line right below a table makes the recommended option or the total row stand
 - You can write several lines. Where they overlap, the later one wins.
 - A line that has no effect, such as one pointing outside the table, is reported by the review as `table-highlight-invalid`.
 - In the form, select a cell and use the "Align" and "Highlight" buttons. Highlights stay on their cells when you add rows or columns.
+
+### Tables that show values (shades, bars, ratings)
+
+Add `scale` or `bar` after the place in a highlight line and the table shows how large its values are. For ratings, just write circle characters in the cells.
+
+```markdown
+# Staffing comes first
+
+| Risk              | Impact | Response           | Expected loss |
+|-------------------|--------|--------------------|---------------|
+| Staff shortage    | High   | ◔ Plan in progress | 320           |
+| Data leak         | Medium | ◑ Monitoring added | 240           |
+| Equipment failure | Low    | ● Checked          | 35            |
+<!-- highlight: col=2 scale accent2 -->
+<!-- highlight: col=4 bar -->
+```
+
+| Notation | Effect |
+|---|---|
+| `cell=2,2:6,7 scale` | Shades the range: the higher the value, the stronger the color (`col=3 scale` and `row=2 scale` work too) |
+| `col=3 bar` | Draws a bar beside each number, as long as its value |
+| `61 / 27 / 12` (a cell in a `bar` column) | Splits one bar into shares with the numbers inside. Write the header the same way (`Yes / Neutral / No`) and it becomes the color key |
+| `○` `◔` `◑` `◕` `●` (cell text) | Draws a circle filled to 0, 25, 50, 75 or 100%. Words may follow after a space, as in `◕ Proven` |
+
+- Numbers may carry a unit or a sign, such as `+12%` or `$1,200`. `△` and `▲` mean minus. Empty cells and `-` are skipped.
+- `scale` also reads words: Low / Medium / High, 低 / 中 / 高 and similar.
+- Negative values are red (gray when the theme color is red itself), and their bars run left from the zero line. When a `scale` has negatives, cells get stronger the further they are from zero.
+- When a row is highlighted as well (`row=2`), its bars stay strong and the other bars turn pale. With `row=2 accent2` its bars take that color.
+- Circles are drawn only when the table has a `◔`, `◑` or `◕` somewhere. A table with only `○` and `●` keeps them as text.
+- In PowerPoint, shades are ordinary cell fills; bars and circles are ordinary shapes on top of the table. Drag a circle's yellow handle to change how much is filled. When you move the table, select the group of shapes with it.
+- Cells that cannot be read as a number are reported by the review as `table-highlight-invalid`.
+- In the form, use the "Show values" and "Rating" buttons.
 
 ### Merged cells `<<` / `^^`
 

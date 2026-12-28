@@ -27,10 +27,13 @@ import { autoStackedLayout } from "./body-auto-stack";
 import { figureSplitLayout } from "./body-figure-split";
 import { figuresLayout } from "./body-figures";
 import { splitBody } from "./body-split";
+import { fitPanels, snugSteps, snugSubtitle } from "./panel-fit";
 import { withColumnFigures } from "./column-figures";
+import { soloImageLayout } from "./solo-image";
 import { drawnSlide } from "./group-draw";
 import { withTakeawayBand } from "./takeaway-band";
 import { withSubtitleBand } from "./subtitle-band";
+import { withSourceRoom } from "./source-room";
 
 export interface SlideArrangement extends Arranged {
   /** The layout's body placeholder that was split. */
@@ -88,23 +91,25 @@ export function slideArrangement(slide: SlideIR, layout: Pick<LayoutInfo, "place
   return { ...fitTextAndFigure(body, text, slideFigures(slide)[0], mode), body };
 }
 
+type Arrangeable = Pick<LayoutInfo, "placeholders" | "takeawayBand" | "subtitleBand"> & Partial<Pick<LayoutInfo, "decorations">>;
+
 /** The layout as this slide draws it: for an arranged slide, its body narrowed to the text box plus a
  *  figure-only body region for the visual; a visual-only slide whose Takeaway has no slot makes room for it
  *  (takeaway-band); a subtitle without a box gets its place (subtitle-band); otherwise the SAME object (byte-identical). */
-export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand" | "subtitleBand">>(slide: SlideIR, layout: L): L;
-export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand" | "subtitleBand">>(slide: SlideIR, layout: L | undefined): L | undefined;
-export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand" | "subtitleBand">>(slide: SlideIR, raw: L | undefined): L | undefined {
+export function arrangedLayout<L extends Arrangeable>(slide: SlideIR, layout: L): L;
+export function arrangedLayout<L extends Arrangeable>(slide: SlideIR, layout: L | undefined): L | undefined;
+export function arrangedLayout<L extends Arrangeable>(slide: SlideIR, raw: L | undefined): L | undefined {
   if (!raw) return raw;
-  const layout = withSubtitleBand(slide, raw); // #1110: first, so everything below lays out in the room that is left
+  const layout = snugSubtitle(slide, soloImageLayout(slide, withSubtitleBand(slide, withSourceRoom(slide, raw)))); // #1110: first, so everything below lays out in the room that is left
   const columns = withColumnFigures(slide, layout); // #1140: a figure written in a column goes to that column's box
-  if (columns !== layout) return withTakeawayBand(slide, columns);
+  if (columns !== layout) return fitPanels(slide, withTakeawayBand(slide, columns));
   const a = slideArrangement(slide, layout);
   // #973: a visual-only slide's Takeaway / #977: 文字だけのスライドの本文を中央寄りに（図の有無で分かれ、両方は掛からない）
   if (!a) {
     const split = figureSplitLayout(slide, layout, figureAspect); // short text beside a figure: the figure's column is the wider one
     const stacked = autoStackedLayout(slide, split); // #1074: a wide figure that is unreadable beside the text goes below it
     // #1111: more figures than boxes → the body area is divided for them (body-figures).
-    return stacked !== split ? stacked : balancedLayout(slide, withTakeawayBand(slide, figuresLayout(slide, split)));
+    return stacked !== split ? stacked : snugSteps(slide, balancedLayout(slide, fitPanels(slide, withTakeawayBand(slide, figuresLayout(slide, split)))));
   }
   return splitBody(layout, a.body, a.text, a.figure);
 }

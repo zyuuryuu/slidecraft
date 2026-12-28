@@ -8,7 +8,7 @@
  * one field's text, never re-parsed as a whole slide.
  */
 import type { Paragraph } from "./slide-schema";
-import { levelFromIndent, measureIndent } from "./paragraph-nesting";
+import { listLevels } from "./paragraph-nesting";
 import { matchListItem, orderedNumbers, listItemLine } from "./list-markers";
 import { parseInline, serializeInline } from "./md-inline";
 
@@ -32,11 +32,13 @@ export function paragraphsToText(paragraphs: Paragraph[]): string {
 // ── Convert plain text back to paragraphs ──
 
 export function textToParagraphs(text: string): Paragraph[] {
+  const levels = listLevels();
   return text.split("\n").map((line) => {
     const headingMatch = line.match(/^###\s+(.*)/);
     const bulletMatch = headingMatch ? null : matchListItem(line.replace(/^[ \t]*/, "")); // `-`/`*`/`1.` (#394)
     const content = headingMatch ? headingMatch[1] : bulletMatch ? bulletMatch.content : line;
-    const level = bulletMatch ? levelFromIndent(measureIndent(line)) : 0;
+    const level = bulletMatch ? levels.item(line) : 0;
+    if (!bulletMatch) levels.text(line);
 
     // Inline formatting via the engine's single inline parser (R8 — md-inline.ts, #393).
     const segments = parseInline(content);

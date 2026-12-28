@@ -6,7 +6,7 @@
  *    深緑 1E6B52 の 1 色（罫線・ラベル・章扉の地。白地で 6.4:1）。見出しは墨、本文は濃いグレー。
  *  - 型: chrome "editorial"（帯なしで本文の面積を確保。見出しの下に短い緑の罫線、下端に細いフッター罫線）。
  *  - 表紙は二重罫の枠（公文書の体裁）。資料番号・日付は表紙 2（+1Meta）の右の枠に入る。
- *  - 密度: 本文 12pt・左右 0.6in（配布用に情報量を優先）。2 列は等幅（Column.2Body.Equal）と主従（MainSub＝旧 03_サマリと詳細）の両方を持つ。
+ *  - 密度: 本文 14pt・左右 0.6in（同梱の中でいちばん詰まった組み。12pt は、普通の量の原稿だと小さく下が大きく空いた）。2 列は等幅（Column.2Body.Equal）と主従（MainSub＝旧 03_サマリと詳細）の両方を持つ。
  *  - 旧手作り版（13 レイアウト・番号つきの日本語名）の役割はすべて受け皿を残す。旧名→新名の対応は
  *    tests/handout-redesign-842.test.ts の LEGACY_NAMES。旧版は tests/fixtures/templates に「旧手作り」として残す。
  */
@@ -77,7 +77,8 @@ export const HANDOUT_PRESET: StylePreset = Object.freeze({
     "Chart.2Chart.Equal",
     "Quote.1Message.Single+1Attribution",
   ]),
-  density: Object.freeze({ bodyPt: 12, marginIn: 0.6 }),
+  density: Object.freeze({ bodyPt: 14, marginIn: 0.6 }),
+  roomyBody: true,
   flatContent: true,
   chrome: "editorial",
   // 面のグラデーション（2026-12-19 オーナー依頼）。白から下へごく淡い緑灰（印刷でも汚れない濃さ）、緑の面は上から下へ深く。

@@ -6,7 +6,7 @@
 import type { DiagramBlock, MermaidBlock, ImageBlock, Paragraph, FigureBlock } from "./slide-schema";
 import { isSafeImageSrc } from "./slide-schema";
 import { mermaidToDiagramSpec, diagramSpecToYaml } from "./mermaid-to-diagram";
-import { levelFromIndent, measureIndent } from "./paragraph-nesting";
+import { listLevels } from "./paragraph-nesting";
 import { parseInline } from "./md-inline";
 import { matchListItem } from "./list-markers";
 
@@ -34,6 +34,7 @@ function unescapeCommentLead(trimmed: string): string {
 
 export function linesToParagraphs(lines: string[], opts?: { cellHeading?: boolean }): Paragraph[] {
   const paragraphs: Paragraph[] = [];
+  const levels = listLevels();
   for (const line of lines) {
     let trimmed = line.trim();
     if (trimmed === "") {
@@ -59,6 +60,7 @@ export function linesToParagraphs(lines: string[], opts?: { cellHeading?: boolea
     // (md-serializer-shared), regardless of which marker it was parsed from.
     const headingMatch = opts?.cellHeading ? trimmed.match(/^#{2,3}\s+(.*)/) : trimmed.match(/^###\s+(.*)/);
     if (headingMatch) {
+      levels.text(trimmed);
       paragraphs.push({ segments: parseInline(headingMatch[1] || " "), heading: true });
       continue;
     }
@@ -67,7 +69,7 @@ export function linesToParagraphs(lines: string[], opts?: { cellHeading?: boolea
       // Nesting depth from the ORIGINAL line's leading whitespace (#103) — clamped to
       // MAX_NEST_LEVEL rather than dropped (no-silent-drop), 0 stays field-absent (byte-identical
       // for existing flat decks).
-      const level = levelFromIndent(measureIndent(line));
+      const level = levels.item(line);
       paragraphs.push({
         segments: parseInline(item.content),
         bullet: true,
@@ -75,6 +77,7 @@ export function linesToParagraphs(lines: string[], opts?: { cellHeading?: boolea
         ...(item.ordered ? { ordered: true } : {}),
       });
     } else {
+      levels.text(line);
       paragraphs.push({ segments: parseInline(unescapeCommentLead(trimmed)) });
     }
   }

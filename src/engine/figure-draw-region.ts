@@ -26,6 +26,8 @@ import { computeTimelineLayout } from "./diagram-timeline";
 import { computeQuadrantLayout } from "./diagram-quadrant";
 import { computePieLayout } from "./diagram-pie";
 import { computeGanttLayout } from "./diagram-gantt";
+import { computeRoadmapLayout } from "./diagram-roadmap";
+import { BUILTIN_GANTT } from "./series-colors";
 import { computeJourneyLayout } from "./diagram-journey";
 import { computeXychartLayout } from "./diagram-xychart";
 import { computeScatterLayout } from "./diagram-scatter";
@@ -46,7 +48,7 @@ const ENGINE_LAYOUTS: Record<string, (spec: DiagramSpec) => { bbox: Bounds }> = 
   timeline: (s) => computeTimelineLayout(s, CONTENT_TOP),
   quadrant: (s) => computeQuadrantLayout(s, CONTENT_TOP),
   pie: (s) => computePieLayout(s, CONTENT_TOP),
-  gantt: (s) => computeGanttLayout(s, CONTENT_TOP),
+  gantt: (s) => (s.gantt?.style === "roadmap" ? computeRoadmapLayout(s, CONTENT_TOP, BUILTIN_GANTT) : computeGanttLayout(s, CONTENT_TOP)),
   journey: (s) => computeJourneyLayout(s, CONTENT_TOP),
   xychart: (s) => computeXychartLayout(s, CONTENT_TOP),
   scatter: (s) => computeScatterLayout(s, CONTENT_TOP),
@@ -126,7 +128,7 @@ function cappedAsDrawn(spec: DiagramSpec, frame: Box, textPt: number | undefined
   const c = cappedAsLaidOut(spec, frame, maxPt, maxScale);
   if (!c) return undefined;
   const over = beyond(paintedExtent(spec, { omitTitle: true, useHeaderBar: false, region: { ...c.region, textPt } }), frame);
-  if (over <= REACH) return c;
+  if (over <= FIT_PAD / 2) return c;
   const inner = { x: frame.x + over, y: frame.y + over, w: frame.w - 2 * over, h: frame.h - 2 * over };
   return cappedAsLaidOut(spec, inner, maxPt, maxScale) ?? c;
 }

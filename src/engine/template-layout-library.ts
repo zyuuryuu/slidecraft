@@ -82,6 +82,7 @@ export interface LayoutDecoDef {
   radius?: number; // corner radius (inches)
   shape?: DecoShape; // #835: 楕円・三角形など。省略時は四角（radius があれば角丸）
   gradient?: GradientDef;
+  fit?: boolean; // 中身が多いスライドで下へ伸ばす面（panel-fit.ts）。図形の名前で読み戻す（PANEL_NAME）
   kind?: "panel" | "card"; // デザインの型（template-chrome）が置いた面。プリセットの面のグラデーションの対象
 }
 

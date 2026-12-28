@@ -43,7 +43,7 @@ export function canSerializeToMermaid(spec: DiagramSpec): boolean {
   if (spec.type === "timeline") return !spec.nodes.some((n) => n.sublabel); // periods/events/sections/title round-trip; a description has no Mermaid form
   if (spec.type === "quadrant") return true; // axis/quadrant labels + points all round-trip
   if (spec.type === "pie") return !spec.pie; // slices (label + value) + title round-trip; a doughnut has no Mermaid form
-  if (spec.type === "gantt") return true; // tasks (offsets) round-trip via explicit dates
+  if (spec.type === "gantt") return !spec.gantt?.style && !spec.gantt?.yearStart; // tasks (offsets) round-trip via explicit dates
   if (spec.type === "journey") return true; // steps (name/score/actors/section) round-trip
   if (spec.type === "xychart") return !spec.xychart || isPlainXychart(spec.xychart); // categories + series (bar/line) round-trip
   // state diagram (has start/end pseudo-states) — faithful (custom labels via
@@ -333,7 +333,7 @@ export function diagramSpecToYaml(spec: DiagramSpec): string {
   }
   if (spec.gantt) {
     const gt = spec.gantt;
-    yaml += `\ngantt:\n  startDate: ${q(gt.startDate)}\n`;
+    yaml += `\ngantt:\n  startDate: ${q(gt.startDate)}\n${gt.style ? `  style: ${gt.style}\n` : ""}${gt.yearStart ? `  yearStart: ${gt.yearStart}\n` : ""}`;
     yaml += gt.tasks?.length ? `  tasks:\n` : `  tasks: []\n`;
     for (const t of gt.tasks ?? []) {
       yaml += `    - name: ${q(t.name)}\n      section: ${q(t.section)}\n      start: ${t.start}\n      end: ${t.end}\n      status: ${q(t.status)}\n`;
