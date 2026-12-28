@@ -30,7 +30,8 @@ import { findSlideLayout } from "../engine/body-arrange-layout";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
-import { SlideCard, SLIDE_W, SLIDE_H } from "../components/SlidePreview";
+import { SlideCard } from "../components/SlidePreview";
+import { slideSizeOf, type SlideSize } from "../components/slide-size";
 import { buildCatalog } from "../engine/template-catalog";
 import { autoSelectLayout } from "../engine/template-loader";
 import { materializeDerivedSlides, sectionFooterFor } from "../engine/deck-sections";
@@ -50,6 +51,19 @@ const STAGE_PX_H = 720;
 /** get_slide_image's picture (#850): 700 image tokens instead of 1,196 at 1280×720; body text stays readable. */
 export const RASTER_W = 960;
 export const RASTER_H = 540;
+
+/** The slide's own page in px at SCALE (a template that is not 16:9 keeps its shape, #1087). */
+export function stageOf(template: { slideSize?: SlideSize }): { stageW: number; stageH: number } {
+  const { w, h } = slideSizeOf(template);
+  return { stageW: w * SCALE, stageH: h * SCALE };
+}
+
+/** get_slide_image's size for a slide of this shape: as many pixels (so as many image tokens) as the 16:9 picture. */
+export function rasterSize(size?: SlideSize): { width: number; height: number } {
+  if (!size) return { width: RASTER_W, height: RASTER_H };
+  const k = Math.sqrt((RASTER_W * RASTER_H) / (size.w * size.h));
+  return { width: Math.floor(size.w * k), height: Math.floor(size.h * k) };
+}
 
 // ── Browser discovery: env override → system Chrome/Edge → null ──
 
@@ -127,6 +141,7 @@ export function renderSlideBody(p: PreparedDeck, index: number, numbered = true)
       themeFonts={template.themeFonts}
       scale={SCALE}
       sectionFooterText={sectionFooterFor(prepared, index)}
+      slideSize={template.slideSize}
       slideNumber={numbered ? slideNumberFor(template, catalog, layoutName, index) : null}
       exportMode
     />,
@@ -150,7 +165,7 @@ function renderSlidePage(session: Session, index: number, env: NodeJS.ProcessEnv
   assertIndex(p.prepared, index);
   const body = renderSlideBody(p, index);
   return {
-    html: assembleSlidePage(body, { stageW: SLIDE_W * SCALE, stageH: SLIDE_H * SCALE, shownW, embeddedFonts: embeddedFontsFor([body], p.template, env) }),
+    html: assembleSlidePage(body, { ...stageOf(p.template), shownW, embeddedFonts: embeddedFontsFor([body], p.template, env) }),
     body: shownKey(p, index),
   };
 }
@@ -188,13 +203,13 @@ export interface DeckSheetPlan {
 
 /** Pure geometry: window the deck (start/maxSlides), then lay it out with fitSheet. The browser window is set to
  *  exactly width×height. */
-export function planDeckSheet(total: number, o: DeckSheetOptions): DeckSheetPlan {
+export function planDeckSheet(total: number, o: DeckSheetOptions, size?: SlideSize): DeckSheetPlan {
   const from = o.start ?? 0;
   if (!Number.isInteger(from) || from < 0 || from >= total) {
     throw new GuardError(`スライド番号が範囲外です（0..${total - 1}）: ${from}`, "index-out-of-range");
   }
   const { columns, maxSlides } = sheetRequest(o);
-  const sheet = fitSheet(Math.min(maxSlides, total - from), columns);
+  const sheet = fitSheet(Math.min(maxSlides, total - from), columns, RASTER_W, size);
   // truncated = slides remain AFTER this window (the caller pages on with start = from + count).
   return { from, total, truncated: from + sheet.count < total, ...sheet };
 }
@@ -210,14 +225,15 @@ export function sheetRequest(o: Pick<DeckSheetOptions, "columns" | "maxSlides">)
 /** Pure grid geometry shared by the full sheet and the only-changed sheet (R8: ONE sizing meaning): the largest
  *  whole-pixel cells, up to `maxCellW`, that keep the sheet inside IMAGE_LIMIT. When even minCellW cells do not fit,
  *  slides are left out (`count` < asked) — the caller reports them. */
-export function fitSheet(asked: number, wantCols: number, maxCellW: number = RASTER_W): Pick<DeckSheetPlan, "count" | "columns" | "rows" | "cellW" | "cellH" | "width" | "height"> {
+export function fitSheet(asked: number, wantCols: number, maxCellW: number = RASTER_W, size?: SlideSize): Pick<DeckSheetPlan, "count" | "columns" | "rows" | "cellW" | "cellH" | "width" | "height"> {
   const { labelH, gap, pad, minCellW } = DECK_SHEET;
+  const { w, h } = slideSizeOf({ slideSize: size });
   for (let count = asked; ; count--) {
     // More columns than fit side by side at minCellW would never fit, whatever the count.
     const columns = Math.min(wantCols, count, Math.floor((IMAGE_LIMIT.edge - 2 * pad + gap) / (minCellW + gap)));
     const rows = Math.ceil(count / columns);
     for (let cellW = maxCellW; cellW >= Math.min(minCellW, maxCellW); cellW--) {
-      const cellH = Math.round((cellW * SLIDE_H) / SLIDE_W);
+      const cellH = Math.round((cellW * h) / w);
       const width = 2 * pad + columns * cellW + (columns - 1) * gap;
       const height = 2 * pad + rows * (labelH + cellH) + (rows - 1) * gap;
       if (fitsImageLimit(width, height)) return { count, columns, rows, cellW, cellH, width, height };
@@ -229,7 +245,7 @@ export function fitSheet(asked: number, wantCols: number, maxCellW: number = RAS
  *  byte-identical markup renderSlideHtml puts in its <body> (R8: no second render path). */
 export function renderDeckHtml(session: Session, o: DeckSheetOptions, env: NodeJS.ProcessEnv = process.env): { html: string; meta: DeckSheetPlan; bodies: string[] } {
   const p = preparedDeck(session);
-  const meta = planDeckSheet(p.prepared.slides.length, o);
+  const meta = planDeckSheet(p.prepared.slides.length, o, p.template.slideSize);
   const indices = Array.from({ length: meta.count }, (_, k) => meta.from + k);
   return { ...renderCellsPage(p, indices.map((i) => ({ index: i, slideHtml: renderSlideBody(p, i) })), meta, env), meta };
 }
@@ -242,8 +258,7 @@ export function renderCellsPage(
   env: NodeJS.ProcessEnv,
 ): { html: string; bodies: string[] } {
   const html = assembleContactSheetPage(cells, {
-    stageW: SLIDE_W * SCALE,
-    stageH: SLIDE_H * SCALE,
+    ...stageOf(p.template),
     columns: g.columns,
     cellW: g.cellW,
     cellH: g.cellH,
@@ -302,9 +317,10 @@ export function requireBrowser(env: NodeJS.ProcessEnv): string {
  *  screenshot. */
 export async function rasterizeSlide(session: Session, index: number, env: NodeJS.ProcessEnv = process.env): Promise<SlideImage & { shownBodies: string[] }> {
   const browserPath = requireBrowser(env);
-  const { html, body } = renderSlidePage(session, index, env, RASTER_W);
-  const png = await rasterizeHtml(browserPath, html, { env, width: RASTER_W, height: RASTER_H });
-  return { pngBase64: png.toString("base64"), mimeType: "image/png", width: RASTER_W, height: RASTER_H, browserPath, shownBodies: [body] };
+  const { width, height } = rasterSize(requireLoaded(session).template.slideSize);
+  const { html, body } = renderSlidePage(session, index, env, width);
+  const png = await rasterizeHtml(browserPath, html, { env, width, height });
+  return { pngBase64: png.toString("base64"), mimeType: "image/png", width, height, browserPath, shownBodies: [body] };
 }
 
 export type DeckImage = SlideImage & DeckSheetPlan & { shownBodies: string[] };

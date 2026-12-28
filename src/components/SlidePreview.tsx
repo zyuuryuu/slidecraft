@@ -18,7 +18,8 @@ import { bindContentByRole } from "../engine/placeholder-binding";
 import { planFieldRescue, applyFieldRescue } from "../engine/field-rescue";
 import { FieldNoteLayer } from "./FieldNoteLayer";
 import { insetPadding } from "./text-inset-css";
-import { SLIDE_H, SLIDE_W } from "./slide-size";
+import { SLIDE_H, SLIDE_W, slideSizeOf, type SlideSize } from "./slide-size";
+import SlideFrame from "./SlideFrame";
 import SlideTable from "./SlideTable";
 import { renderSegments } from "./inline-segments";
 import { figureDrawRegion } from "../engine/figure-draw-region";
@@ -178,6 +179,8 @@ interface SlideCardProps {
   /** The page number for the template's number box (slide-number.slideNumberFor, the export's judgment, #1088).
    *  null / omitted = none (a cover). */
   slideNumber?: number | null;
+  /** The template's slide size when it is not 16:9 (TemplateData.slideSize, #1087). Omitted = 13.33×7.5. */
+  slideSize?: SlideSize;
   /** The template's resolved scheme colors (TemplateData.themeColors) — the #402 Before/After overlay
    *  paints in accent1/lt1 like the export's schemeClr. Omitted → neutral fallbacks. */
   themeColors?: Record<string, string>;
@@ -268,7 +271,7 @@ function renderDeco(d: DecoRect, key: string, scale: number): React.ReactNode {
   );
 }
 
-function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundImage, masterBackgroundGradient, masterDecorations, masterImages, masterStaticTexts, scale, isActive, selected, onClick, onDiagramChange, onImageRectChange, exportMode, sectionFooterText, slideNumber, themeColors, themeFonts }: SlideCardProps) {
+function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundImage, masterBackgroundGradient, masterDecorations, masterImages, masterStaticTexts, scale, isActive, selected, onClick, onDiagramChange, onImageRectChange, exportMode, sectionFooterText, slideNumber, slideSize, themeColors, themeFonts }: SlideCardProps) {
   // Bind content to the layout's placeholders BY ROLE via the SAME shared function the PPTX export
   // uses (placeholder-binding), so the preview matches the output even on an ALIEN master (whose
   // idxs differ). A figure/table rides the Nth BODY placeholder, resolved the same way.
@@ -295,12 +298,11 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
     [slide, layout],
   );
   const soloDiagram = figureRegions(slide, layoutPhs).find((r) => r.figure.kind === "diagram" && r.solo && !r.ph);
-  const pxW = SLIDE_W * scale;
-  const pxH = SLIDE_H * scale;
+  const size = slideSizeOf({ slideSize });
 
   // Image box + drag/resize editing (案B) — one gesture path for a body figure AND a behind layer (#122).
   const { renderImageBox, renderImageChrome, renderImageCaption, renderStaticImage } = useSlideImageLayer({
-    slide, layoutPhs, scale, isActive, onImageRectChange, slideW: SLIDE_W, slideH: SLIDE_H,
+    slide, layoutPhs, scale, isActive, onImageRectChange, slideW: size.w, slideH: size.h,
   });
   const behindRect = slide.image?.behind ? imageRect(slide.image, imagePlaceholder(layoutPhs, slide.image.placeholderIdx)) : undefined;
 
@@ -319,8 +321,8 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
     <div
       onClick={exportMode ? undefined : onClick}
       style={{
-        width: pxW,
-        height: pxH,
+        width: size.w * scale,
+        height: size.h * scale,
         backgroundColor: bgColor,
         position: "relative",
         overflow: "hidden",
@@ -344,6 +346,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
       {!bgImage && bgGradient && (
         <div style={{ position: "absolute", inset: 0, backgroundImage: bgGradient, pointerEvents: "none" }} />
       )}
+      <SlideFrame size={slideSize}>
 
       {/* Decorative shapes: the MASTER's own shapes first (a base layer under every layout), then the
           layout's. Rect/round-rect/ellipse render as divs; preset polygons (arrows/triangles/…) and
@@ -591,6 +594,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
 
       {/* #122: a BEHIND image's editing chrome (outline + handles) — frontmost so it stays grabbable. */}
       {behindRect && renderImageChrome(behindRect)}
+      </SlideFrame>
     </div>
   );
 }
@@ -662,8 +666,8 @@ export default function SlidePreview({
   }, []);
 
   const PAD = 40; // p-4 padding + scrollbar/zoom-control headroom
-  const fitW = Math.max(1, box.w - PAD) / SLIDE_W;
-  const fitH = Math.max(1, box.h - PAD) / SLIDE_H;
+  const fitW = Math.max(1, box.w - PAD) / slideSizeOf(template).w;
+  const fitH = Math.max(1, box.h - PAD) / slideSizeOf(template).h;
   // single slide → fit BOTH dims (whole slide visible); multi → fit width (scroll vertically)
   const fitScale = singleSlide ? Math.min(fitW, fitH) : fitW;
   const base = scaleProp ?? (box.w > 0 ? fitScale : 72);
@@ -696,6 +700,7 @@ export default function SlidePreview({
         isActive={active}
         sectionFooterText={sectionFooterFor(deck!, i)}
         slideNumber={slideNumberFor(template, catalog, layoutName, i)}
+        slideSize={template?.slideSize}
         onClick={singleSlide ? undefined : () => onSlideClick?.(i)}
         onDiagramChange={singleSlide ? onDiagramChange : undefined}
         onImageRectChange={singleSlide && active ? onImageRectChange : undefined}

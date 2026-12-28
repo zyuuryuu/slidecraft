@@ -161,6 +161,8 @@ export interface TemplateData {
   layouts: LayoutInfo[];
   zip: JSZip; // retained for PPTX assembly
   presentationXml: string;
+  /** The slide size in inches, only when it is not the canonical 13.333×7.5 (4:3, A4, …), so that preview, HTML, PDF and PNG take the PPTX's shape (#1087). */
+  slideSize?: { w: number; h: number };
   presentationRels: string;
   contentTypes: string;
   masterTitleStyle: MasterStyle;
@@ -859,6 +861,7 @@ export async function loadTemplate(
     masterTitleStyle, masterBodyStyle, masterBgColor, masterDecorations, masterStaticTexts, masterImages,
     masterBackgroundImage, masterBackgroundGradient, themeColors, themeFonts,
     ...(styleDensity ? { styleDensity } : {}),
+    ...(nonCanonical ? { slideSize } : {}),
   };
 }
 

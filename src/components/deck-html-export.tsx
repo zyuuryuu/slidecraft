@@ -13,7 +13,8 @@
  */
 import { findSlideLayout } from "../engine/body-arrange-layout";
 import { renderToStaticMarkup } from "react-dom/server";
-import { SlideCard, SLIDE_W, SLIDE_H } from "./SlidePreview";
+import { SlideCard } from "./SlidePreview";
+import { slideSizeOf } from "./slide-size";
 import { MERMAID_CONFIG } from "./mermaid";
 import { buildCatalog } from "../engine/template-catalog";
 import { autoSelectLayout, type TemplateData } from "../engine/template-loader";
@@ -147,6 +148,7 @@ export async function renderDeckToHtml(deck: DeckIR, template: TemplateData, opt
         scale={SCALE}
         sectionFooterText={sectionFooterFor(prepared, i)}
         slideNumber={slideNumberFor(template, catalog, layoutName, i)}
+        slideSize={template.slideSize}
         exportMode
       />,
     );
@@ -160,8 +162,8 @@ export async function renderDeckToHtml(deck: DeckIR, template: TemplateData, opt
   return assembleHtmlDeck(slideHtmls, {
     title: opts.title,
     transition: opts.transition,
-    stageW: SLIDE_W * SCALE,
-    stageH: SLIDE_H * SCALE,
+    stageW: slideSizeOf(template).w * SCALE,
+    stageH: slideSizeOf(template).h * SCALE,
     cspNonce: makeNonce(), // locks the exported .html under a CSP (ADR-0016 F2)
     // Speaker notes (#150): default-hidden panel, 'n' toggles. Plain Markdown text per slide.
     notes: prepared.slides.map((s) => (s.notes?.length ? serializeParagraphs(s.notes) : undefined)),

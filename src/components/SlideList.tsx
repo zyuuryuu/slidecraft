@@ -9,13 +9,13 @@ import type { DeckIR } from "../engine/slide-schema";
 import type { TemplateData } from "../engine/template-loader";
 import { autoSelectLayout } from "../engine/template-loader";
 import { buildCatalog } from "../engine/template-catalog";
-import { SlideCard, SLIDE_W } from "./SlidePreview";
+import { SlideCard } from "./SlidePreview";
+import { slideSizeOf } from "./slide-size";
 import { slideNumberFor } from "../engine/slide-number";
 import SlideMemoComposer from "./SlideMemoComposer";
 import { useMemoDraft } from "./useMemoDraft";
 
 const THUMB_SCALE = 15;
-const CARD_W = SLIDE_W * THUMB_SCALE; // thumbnail px width — sizes the insertion indicator to match
 
 interface SlideListProps {
   /** 呼び出し側（App）が materializeDerivedSlides 済みの表示用 deck を渡す（#275）— 目次/章扉の
@@ -121,8 +121,9 @@ export default function SlideList({
   };
   // Show the indicator at a gap unless dropping there is a no-op (right where the slide already is).
   const showBar = (gap: number) => canDrag && dragIdx !== null && insIdx === gap && gap !== dragIdx && gap !== dragIdx + 1;
+  const cardW = slideSizeOf(template).w * THUMB_SCALE; // thumbnail px width — the insertion indicator and the memo match it
   const insertionBar = (
-    <div className="pointer-events-none flex items-center gap-1 my-0.5" style={{ width: CARD_W }} aria-hidden>
+    <div className="pointer-events-none flex items-center gap-1 my-0.5" style={{ width: cardW }} aria-hidden>
       <div className="w-2 h-2 rounded-full bg-accent shrink-0" />
       <div className="h-[3px] flex-1 rounded-full bg-accent" />
     </div>
@@ -131,7 +132,7 @@ export default function SlideList({
   const canMemo = !!memoDocId && !!onAddMemo;
   const draft = canMemo ? memoDraft.draft : null;
   const composer = draft && (
-    <SlideMemoComposer key="memo" draft={draft} width={CARD_W} onText={memoDraft.setText} onClose={memoDraft.close}
+    <SlideMemoComposer key="memo" draft={draft} width={cardW} onText={memoDraft.setText} onClose={memoDraft.close}
       onSubmit={async (index, text) => {
         const ok = await onAddMemo!(index, text);
         if (ok) memoDraft.close(draft.id);
@@ -185,6 +186,7 @@ export default function SlideList({
                 themeFonts={template?.themeFonts}
                 scale={THUMB_SCALE}
                 slideNumber={slideNumberFor(template, catalog, layoutName, i)}
+                slideSize={template?.slideSize}
                 isActive={activeIndex === i}
                 selected={selected?.has(i)}
                 onClick={(e) => onSelect(i, { shift: e.shiftKey, meta: e.metaKey || e.ctrlKey })}

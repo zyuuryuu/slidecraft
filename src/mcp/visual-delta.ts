@@ -77,7 +77,7 @@ export function renderChangedDeckHtml(
   }
   // Cell size of the full default sheet for this deck (what the AI saw first), not "fill the width":
   // 2 changed slides then cost 2 thumbnails, not a full-width sheet of two big cells.
-  const g = fitSheet(Math.min(maxSlides, changedAll.length), columns, planDeckSheet(total, { columns }).cellW);
+  const g = fitSheet(Math.min(maxSlides, changedAll.length), columns, planDeckSheet(total, { columns }, p.template.slideSize).cellW, p.template.slideSize);
   const cells = changedAll.slice(0, g.count);
   const remaining = changedAll.length - g.count;
   const page = renderCellsPage(p, cells, g, env);

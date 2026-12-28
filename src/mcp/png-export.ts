@@ -1,5 +1,5 @@
 /**
- * png-export.ts — `export_png`: every slide of the open deck as a numbered 1920×1080 PNG, all in one ZIP.
+ * png-export.ts — `export_png`: every slide of the open deck as a numbered PNG (1920×1080 for 16:9), all in one ZIP.
  *
  * The PDF export's sibling (R8): the same printable document (pdf-export's renderPrintHtml), opened by the same confined
  * browser run (pdf-print), photographed slide by slide instead of printed. One ZIP keeps it one operation: one Save
@@ -14,7 +14,7 @@ import { z } from "zod";
 import { persistScopedOrBase64 } from "./fs-scope";
 import { GuardError } from "./guard-errors";
 import { renderPrintHtml, replyFromStdin, type PrintReply } from "./pdf-export";
-import { PNG_H, PNG_W, printHtmlToPngs } from "./pdf-print";
+import { pngSize, printHtmlToPngs } from "./pdf-print";
 import { withoutUnconvertibleMermaid, requireLoaded, type Session } from "./session";
 import { requireBrowser } from "./slide-raster";
 import { run } from "./tool-result";
@@ -35,11 +35,12 @@ export async function exportPngZip(
   s: Session,
   onUnsupportedMermaid: "reject" | "skip" = "reject",
   env: NodeJS.ProcessEnv = process.env,
-): Promise<{ bytes: Uint8Array; slides: number; skipped: number[] }> {
+): Promise<{ bytes: Uint8Array; slides: number; width: number; height: number; skipped: number[] }> {
   const { deck, skipped } = withoutUnconvertibleMermaid(requireLoaded(s).deck, onUnsupportedMermaid);
   const browserPath = requireBrowser(env);
-  const pngs = await printHtmlToPngs(browserPath, renderPrintHtml({ ...s, deck }, env), { env });
-  return { bytes: await zipPngs(pngs), slides: pngs.length, skipped };
+  const html = renderPrintHtml({ ...s, deck }, env);
+  const pngs = await printHtmlToPngs(browserPath, html, { env });
+  return { bytes: await zipPngs(pngs), slides: pngs.length, ...pngSize(html), skipped };
 }
 
 /** The MCP TypeScript SDK client drops a stdio connection whose line passes 10MB (#833); pictures get there quickly. */
@@ -59,15 +60,15 @@ export function registerPngTool(tool: McpServer["registerTool"], sessionOf: (ext
   tool(
     "export_png",
     {
-      description: `全スライドを 1 枚ずつ PNG（${PNG_W}×${PNG_H}）にし、連番の ZIP 1 つに書き出す（人に渡す用。見た目の確認は get_deck_image）。要件・戻り・filename は export_pdf と同じ`,
+      description: "全スライドを 1 枚ずつ PNG（1920×1080・16:9 以外は同じ倍率でテンプレートの縦横比）にし、連番の ZIP 1 つに書き出す（人に渡す用。見た目の確認は get_deck_image）。要件・戻り・filename は export_pdf と同じ",
       inputSchema: { onUnsupportedMermaid: z.enum(["reject", "skip"]).optional(), filename: z.string().optional().describe("拡張子 .zip 必須"), ...doc },
     },
     (a, extra) =>
       run(async () => {
         const s = sessionOf(extra, a.docId);
-        const { bytes, slides, skipped } = await exportPngZip(s, a.onUnsupportedMermaid);
+        const { bytes, slides, width, height, skipped } = await exportPngZip(s, a.onUnsupportedMermaid);
         assertSendable(s.root, bytes.length);
-        return { ...persistScopedOrBase64(s, bytes, "zip", a.filename), slides, width: PNG_W, height: PNG_H, skipped };
+        return { ...persistScopedOrBase64(s, bytes, "zip", a.filename), slides, width, height, skipped };
       }),
   );
 }

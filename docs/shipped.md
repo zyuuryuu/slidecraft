@@ -4,6 +4,7 @@
 
 ## 基盤・アーキテクチャ
 
+- **16:9 でないテンプレートの大きさ（#1087）** — `TemplateData.slideSize`（16:9 のときは無し）を、プレビュー・HTML・PDF・PNG・AI 用の画像が読む。スライドの中は 13.33×7.5in の座標のまま描き、`src/components/SlideFrame.tsx` が左上を合わせて実寸の紙に重ねる。印刷の紙は `src/engine/printed-page.ts`／2026-12-28
 - **ページ番号（#1088）** — レイアウトに `sldNum` の枠があるスライドへ、番号のフィールド（`<a:fld type="slidenum">`）を書く。プレビュー・HTML・PDF・PNG も同じ番号を同じ枠に描く。表紙（title 役）には出さず、テンプレートの `firstSlideNum` に従う。判断は `src/engine/slide-number.ts` の 1 か所。AI に送り直すスライドの判定（`onlyChanged`）は番号を除いて比べる／2026-12-28
 - **プレビュー・PDF の文字を、マスターから継承して描く（#1086・#1091）** — 枠自身の `lvl1pPr` → マスターの同じ種類の枠 → `titleStyle`／`bodyStyle` の順に太さ・揃え・色を決め、縦の位置（`anchor`）も同じ順で読む（`src/engine/placeholder-inherit.ts`）。色の `tint`／`shade`／`lumMod`／`lumOff` は `ooxml-color-mods.ts`。`<p:spPr>` の中（`a14:hiddenFill` など）は文字の色と読まない／2026-12-28
 - **内蔵テンプレートの体裁を PowerPoint が読む形に** — Office は `a:lstStyle` の `a:defPPr` を体裁に使わない（[MS-OI29500] 2.1.1383）ため、`lvl1pPr`〜`lvl5pPr` に書く。題名の枠（idx 15）は `type="title"`。0.6.0 までの SlideCraft 製テンプレートは `src/engine/lststyle-level1.ts` が開くときに直す。`tests/office-text-style.test.ts` が、Office の継承だけをたどる読み手とプレビューの読みを全レイアウトで照合する／2026-12-28

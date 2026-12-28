@@ -12,7 +12,6 @@ import { randomBytes } from "node:crypto";
 import type { Readable } from "node:stream";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { SLIDE_W, SLIDE_H } from "../components/SlidePreview";
 import { assembleHtmlDeck } from "../engine/html-shell";
 import { deckTitle } from "../engine/md-serializer";
 import { embeddedFontsFor } from "./font-subset-node";
@@ -20,7 +19,7 @@ import { persistScopedOrBase64 } from "./fs-scope";
 import { GuardError, guardEnvelope } from "./guard-errors";
 import { printHtmlToPdf } from "./pdf-print";
 import { withoutUnconvertibleMermaid, requireLoaded, type Session } from "./session";
-import { preparedDeck, renderSlideBody, requireBrowser, SCALE } from "./slide-raster";
+import { preparedDeck, renderSlideBody, requireBrowser, stageOf } from "./slide-raster";
 import { run } from "./tool-result";
 
 /** The deck as the printable HTML document (exported for tests: everything but the browser). */
@@ -29,8 +28,7 @@ export function renderPrintHtml(session: Session, env: NodeJS.ProcessEnv = proce
   const bodies = p.prepared.slides.map((_, i) => renderSlideBody(p, i));
   return assembleHtmlDeck(bodies, {
     title: deckTitle(p.prepared),
-    stageW: SLIDE_W * SCALE,
-    stageH: SLIDE_H * SCALE,
+    ...stageOf(p.template),
     cspNonce: randomBytes(16).toString("hex"),
     embeddedFonts: embeddedFontsFor(bodies, p.template, env, true),
   });
