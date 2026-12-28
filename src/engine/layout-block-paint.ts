@@ -75,6 +75,10 @@ function resolveColor(c: ColorRef | undefined, colors: Record<string, string>, i
 export const layoutColorHex = (c: ColorRef, themeColors?: Record<string, string>): string =>
   resolveColor(c, { ...FALLBACK_THEME, ...themeColors }, [], TX1);
 
+/** #1069: the hex ("#RRGGBB") a laid box is filled with, or undefined when it has no fill. */
+export const contentFillOf = (l: Laid, colors: Record<string, string>): string | undefined =>
+  l.node.t === "box" && l.node.style.bg ? `#${resolveColor(l.node.style.bg, colors, [], WHITE)}` : undefined;
+
 /** The colour a draw call gets: the rendered hex, or — exporting — the theme reference's placeholder. */
 function paintColor(c: ColorRef | undefined, colors: Record<string, string>, fallback: ColorRef, refs?: SchemeRefs): string {
   const ref = c ?? fallback;
@@ -183,6 +187,7 @@ function paintLaid(dt: DrawTarget, l: Laid, colors: Record<string, string>, refs
     if (n.shapes.length > 1) dt.endGroup();
     return;
   }
+  if (n.t === "diagram") return; // #1069: drawn by the figure path (layout-block-figures)
   const icon = LUCIDE_ICONS[n.name];
   if (!icon || !dt.path) return;
   const s = l.w / 24; // lucide's 24-unit grid → the icon box

@@ -17,6 +17,7 @@ import { openProject, projectTitleFromFileName, PROJECT_EXT } from "../engine/pr
 import { saveProjectFile } from "./save-document";
 import { readProjectFileBytes } from "../ipc/file-open";
 import type { DeckIR } from "../engine/slide-schema";
+import { deckHasCharts, type ChartsMode } from "../engine/pptx-native-chart";
 import type { TemplateData } from "../engine/template-loader";
 import type { LayoutCatalog } from "../engine/template-catalog";
 
@@ -58,11 +59,11 @@ export function useDeckIO({ mdText, deck, templateData, catalog, parseMdText, se
   }, [deck, catalog, templateData, mdText, filePath, onSaved]);
 
   // Generate + save the .pptx (mermaid pre-render + WYSIWYG rasterise in deck-export.ts).
-  const handleGenerate = useCallback(async () => {
+  const handleGenerate = useCallback(async (charts?: ChartsMode) => {
     if (!deck || !templateData) return;
     setGenerating(true);
     try {
-      const bytes = await renderDeckToPptxBytes(deck, templateData);
+      const bytes = await renderDeckToPptxBytes(deck, templateData, charts);
       await saveBinaryFile(bytes, "slides_output.pptx", ["pptx"], "PowerPoint");
     } catch (e) {
       setParseError(`PPTX generation failed: ${e instanceof Error ? e.message : String(e)}`);
@@ -70,6 +71,8 @@ export function useDeckIO({ mdText, deck, templateData, catalog, parseMdText, se
       setGenerating(false);
     }
   }, [deck, templateData, setParseError]);
+
+  const hasCharts = useCallback(() => !!deck && deckHasCharts(deck), [deck]);
 
   // Export a self-contained standalone HTML presentation (docs/design/html-output.md).
   // Reuses the SAME SlideCard the preview mounts (SSR), so the .html matches the deck 1:1.
@@ -163,5 +166,5 @@ export function useDeckIO({ mdText, deck, templateData, catalog, parseMdText, se
     }
   }, [openProjectBytes, setParseError]);
 
-  return { generating, handleOpen, handleSave, handleGenerate, handleExportHtml, handleExportPdf, handleExportPng: runningInTauri() ? handleExportPng : undefined, handleSaveProject, handleOpenProject, handleOpenAny, handleOpenProjectFile };
+  return { generating, handleOpen, handleSave, handleGenerate, hasCharts, handleExportHtml, handleExportPdf, handleExportPng: runningInTauri() ? handleExportPng : undefined, handleSaveProject, handleOpenProject, handleOpenAny, handleOpenProjectFile };
 }

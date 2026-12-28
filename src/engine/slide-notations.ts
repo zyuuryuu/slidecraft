@@ -19,10 +19,11 @@ import { slideFigures } from "./slide-figures";
 import { arrangeLine, isGroupedSlide, markerLine, slideMarker } from "./slide-markers";
 import { figureMd, getPlaceholderText, notesLines, fieldRowLines } from "./md-serializer-shared";
 import { markLine } from "./figure-marks";
+import { highlightLine } from "./table-highlight";
 
 export type NotationId =
   | "layoutPin" | "text" | "fieldRow" | "group"
-  | "diagram" | "mermaid" | "table" | "code" | "layoutBlock" | "image" | "marks"
+  | "diagram" | "mermaid" | "table" | "highlight" | "code" | "layoutBlock" | "image" | "marks"
   | "arrange" | "section" | "statement" | "quote" | "currentSteps" | "notes" | "toc";
 
 /** Every SlideIR field → the notations it stores. */
@@ -31,7 +32,7 @@ export const SLIDE_FIELD_NOTATIONS = {
   placeholders: ["text", "fieldRow"],
   diagram: ["diagram"],
   mermaidBlock: ["mermaid"],
-  table: ["table"],
+  table: ["table", "highlight"],
   code: ["code", "layoutBlock"],
   image: ["image"],
   figures: ["diagram", "mermaid", "table", "code", "layoutBlock", "image"],
@@ -57,7 +58,7 @@ type BlockFields<K extends FigureKind> = Record<Exclude<keyof Extract<FigureBloc
 export const FIGURE_FIELD_NOTATION = {
   diagram: { yaml: "diagram", placeholderIdx: null, marks: "marks" },
   mermaid: { mermaid: "mermaid", placeholderIdx: null, svgCache: null, marks: "marks" },
-  table: { rows: "table", header: null, placeholderIdx: null, marks: "marks" },
+  table: { rows: "table", header: null, align: "table", highlights: "highlight", placeholderIdx: null, marks: "marks" },
   code: { content: "code", lang: "code", placeholderIdx: null },
   image: { src: "image", alt: "image", placeholderIdx: null, rect: "image", fit: "image", aspect: null, behind: "image", marks: "marks" },
 } as const satisfies { [K in FigureKind]: BlockFields<K> };
@@ -65,7 +66,7 @@ export const FIGURE_FIELD_NOTATION = {
 /** Every word of md-comments' DIRECTIVE_COMMENT_RE → its notation (null = plain columns: the split itself
  *  shows as one text field per column). */
 export const DIRECTIVE_NOTATION: Readonly<Record<string, NotationId | null>> = {
-  slide: "layoutPin", mark: "marks",
+  slide: "layoutPin", mark: "marks", highlight: "highlight",
   col: null, kpi: "group", step: "group", card: "group", compare: "group", before: "group", after: "group",
   note: "notes", section: "section", toc: "toc", statement: "statement", quote: "quote",
   arrange: "arrange", stack: "arrange", fill: "arrange",
@@ -98,6 +99,7 @@ export function slideNotations(slide: SlideIR): NotationUse[] {
   }
   slideFigures(slide).forEach((f, figure) => {
     out.push({ id: figureNotation(f), figure });
+    if (f.kind === "table" && f.highlights?.length) out.push({ id: "highlight", figure });
     if ("marks" in f && f.marks?.length) out.push({ id: "marks", figure });
   });
   if (slide.image?.behind) {
@@ -135,6 +137,7 @@ export function notationOffset(slide: SlideIR, md: string, use: NotationUse): nu
     for (let k = 0; k < nth && at >= 0; k++) at = md.indexOf(src, at + src.length);
     if (at < 0) return 0;
     if (use.id === "marks" && "marks" in f && f.marks?.length) return at + src.lastIndexOf(f.marks.map(markLine).join("\n"));
+    if (use.id === "highlight" && f.kind === "table" && f.highlights?.length) return at + src.indexOf(f.highlights.map(highlightLine).join("\n"));
     return src.startsWith("```") ? at + src.indexOf("\n") + 1 : at;
   }
   switch (use.id) {

@@ -13,7 +13,7 @@ Plenty of tools let you "write slides in Markdown." What makes SlideCraft differ
 - **🧠 A deterministic engine handles placement** — Layouts are auto-selected from the template's roles (**works with any master**), body text is fit within capacity, overflow is automatically split instead of shrinking fonts, and color choices guarantee contrast.
 - **⚡ Minimal computation, guaranteed quality** — Because a **deterministic engine** handles formatting, placement, and validation, all the AI needs to do is write Markdown. That means **a small local model is enough, and tokens stay minimal**. What's more, the AI's output is **validated by an "adoption gate" before it is applied**, and the engine guarantees overflow, formatting, and contrast. The design bets on "the harness guaranteeing quality" rather than "betting on a smart model" (*harness over model*).
 - **👁 Preview = output** — The preview, PPTX, and HTML all share the **same rendering engine**. There's no "the preview looked different from the real thing."
-- **📊 12 native diagram types + Mermaid** — Flowcharts, Gantt charts, KPIs, radar charts, and more, from a few lines of YAML as editable shapes.
+- **📊 13 native diagram types + Mermaid** — Flowcharts, Gantt charts, KPIs, radar charts, and more, from a few lines of YAML as editable shapes.
 - **🔒 Local-first + AI** — Desktop plus a built-in offline AI (llamafile). Your data stays with you. You can also drive it from an upstream AI via [MCP](/en/guide/mcp).
 
 ::: tip Haven't installed it yet?
@@ -94,7 +94,7 @@ xychart:
 On the title slide, lines like `Category:` / `Date:` / `Footer:` are treated as metadata. A `## Heading` or `> Quote` becomes the subtitle.
 :::
 
-The full picture of the syntax (tables, images, multi-column, KPIs, code fences) is collected in the [Markdown Authoring Guide](/en/guide/markdown-authoring). For the 12 diagram types and the 4 available via `mermaid`, see [Diagrams](/en/guide/diagrams).
+The full picture of the syntax (tables, images, multi-column, KPIs, code fences) is collected in the [Markdown Authoring Guide](/en/guide/markdown-authoring). For the 13 diagram types and the 4 available via `mermaid`, see [Diagrams](/en/guide/diagrams).
 
 ::: tip Try the full showcase deck
 For a richer example, there's a **full showcase deck** (~30 slides covering native diagrams, `mermaid`, tables, multi-column, and every layout). Paste [**`samples/sample-deck.md`**](https://github.com/zyuuryuu/slidecraft/blob/main/samples/sample-deck.md) into the Write draft screen and hit "Turn it into slides" to see SlideCraft's full range at once. (This is the sample that used to load on startup through v0.2.0. Its content is in Japanese — feel free to replace the text.)
@@ -162,7 +162,7 @@ Other questions are collected in the [FAQ](/en/guide/faq).
 Once you've run through the full flow, dive deeper.
 
 - [Markdown Authoring Guide](/en/guide/markdown-authoring) — the full picture of the syntax, including tables, images, multi-column, KPIs, and separator comments
-- [Diagrams](/en/guide/diagrams) — the 12 native `diagram` types and the 4 available via `mermaid`
+- [Diagrams](/en/guide/diagrams) — the 13 native `diagram` types and the 4 available via `mermaid`
 - [Templates](/en/guide/templates) — importing an existing `.pptx`, repair-import, and creating from scratch
 - [Two-Stage Editing and Export](/en/guide/editing-and-export) — the two-layer content/design editing model, and exporting to PPTX / PDF / PNG / HTML
 - [AI Setup Guide](/en/guide/ai-setup) — assisting generation and editing with the built-in offline AI

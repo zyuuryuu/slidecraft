@@ -375,7 +375,7 @@ AI apps that support MCP prompts offer these in a menu or as slash commands.
 | `export_png(onUnsupportedMermaid?)` | Turns every slide into a PNG (1920×1080) in one ZIP, numbered in order, and returns `{dataBase64, slides, width, height, skipped}` (needs a local Chrome/Edge; for a long deck, start with `--root` to write a file instead) |
 
 ::: tip Handling un-convertible Mermaid
-The 12 native diagram types and tables come out as editable PPTX shapes. Convertible Mermaid also becomes native diagrams automatically.
+The 13 native diagram types and tables come out as editable PPTX shapes. Convertible Mermaid also becomes native diagrams automatically.
 On the other hand, **`gitGraph` / `sankey` / `C4` and the like cannot be drawn headlessly**, so `export_pptx` rejects them by default
 (it does not silently drop them). Passing `onUnsupportedMermaid: "skip"` omits those slides and reports them in `skipped`.
 You can check in advance via `exportReadiness` from `validate_deck`.

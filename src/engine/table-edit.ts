@@ -1,14 +1,15 @@
 /**
  * table-edit.ts — #989: the slide form's edits of one table: a cell's text, adding / deleting rows and
  * columns, undoing a merge. Every edit returns the whole TableBlock with its merged cells (table-merge) still
- * the same cells and its marks still on theirs (table-marks.followMarks), or why it cannot be made. The cell text goes through
+ * the same cells, its marks and highlights still on theirs (followMarks / followHighlights) and each column its alignment, or why it cannot be made. The cell text goes through
  * the AI's own setCell (chart-edit-ops), so there is one rule for what a cell may hold (R8).
  * Rows / columns are 0-based, row 0 = the header. Pure (R2).
  */
-import type { TableBlock } from "./slide-schema";
+import type { TableBlock, TableHighlight } from "./slide-schema";
 import { applyDataEditOps } from "./chart-edit-ops";
-import { isSeparatorCells } from "./md-table";
+import { isSeparatorCells, type ColumnAlign } from "./md-table";
 import { isAnchor, tableGrid, MERGE_LEFT, MERGE_UP } from "./table-merge";
+import { followHighlights } from "./table-highlight";
 import { followMarks, type CellRange } from "./table-marks";
 
 /** dashes = a row of only `-` cells reads back as the table's separator line; header = the header row stays;
@@ -23,11 +24,35 @@ function squared(rows: readonly string[][]): string[][] {
 }
 
 /** `row` with `drop` cells from `at` replaced by `add`. */
-const spliced = (row: readonly string[], at: number, drop: number, ...add: string[]): string[] => [...row.slice(0, at), ...add, ...row.slice(at + drop)];
+const spliced = <T,>(row: readonly T[], at: number, drop: number, ...add: T[]): T[] => [...row.slice(0, at), ...add, ...row.slice(at + drop)];
+
+/** The table with these column alignments (all auto = none written). */
+function withAlign(t: TableBlock, align: ColumnAlign[]): TableBlock {
+  const out = { ...t };
+  if (align.some((a) => a !== "auto")) out.align = align;
+  else delete out.align;
+  return out;
+}
+
+/** Every column's alignment, spelled out. */
+export const columnAligns = (t: TableBlock): ColumnAlign[] =>
+  Array.from({ length: Math.max(1, ...t.rows.map((r) => r.length)) }, (_, c) => t.align?.[c] ?? "auto");
+
+/** Align columns first..last. */
+export const alignTableColumns = (t: TableBlock, first: number, last: number, to: ColumnAlign): TableBlock =>
+  withAlign(t, columnAligns(t).map((a, c) => (c >= first && c <= last ? to : a)));
+
+/** The table with exactly these highlights. */
+export function withHighlights(t: TableBlock, highlights: readonly TableHighlight[]): TableBlock {
+  const out = { ...t };
+  if (highlights.length > 0) out.highlights = [...highlights];
+  else delete out.highlights;
+  return out;
+}
 
 function finish(before: TableBlock, rows: string[][], move: (r: CellRange) => CellRange | undefined): TableEdit {
   if (rows.some(isSeparatorCells)) return { refused: "dashes" };
-  const table: TableBlock = { ...before, rows };
+  const table = withHighlights({ ...before, rows }, followHighlights(before, rows, move));
   const marks = followMarks(before, rows, move);
   if (marks.length > 0) table.marks = marks;
   else delete table.marks;
@@ -60,7 +85,8 @@ export function insertTableColumn(t: TableBlock, at: number): TableEdit {
   const rows = squared(t.rows);
   const grid = tableGrid(rows, t.header).at;
   const next = rows.map((row, r) => spliced(row, at, 0, at > 0 && at < row.length && grid[r][at] === grid[r][at - 1] ? MERGE_LEFT : ""));
-  return finish(t, next, (x) => { const [c1, c2] = grown(x.c1, x.c2, at); return { ...x, c1, c2 }; });
+  const wider = t.align ? withAlign(t, spliced(columnAligns(t), at, 0, "auto")) : t;
+  return finish(wider, next, (x) => { const [c1, c2] = grown(x.c1, x.c2, at); return { ...x, c1, c2 }; });
 }
 
 /** Where from..to lies once first..last are gone; undefined = gone too. */
@@ -92,7 +118,8 @@ export function deleteTableColumns(t: TableBlock, first: number, last: number): 
     if (cell.c >= first && cell.c + cell.colSpan - 1 > last) rows[r][last + 1] = r === cell.r ? cell.text : MERGE_UP;
   });
   const next = rows.map((row) => spliced(row, first, last - first + 1));
-  return finish(t, next, (x) => { const c = shrunk(x.c1, x.c2, first, last); return c && { ...x, c1: c[0], c2: c[1] }; });
+  const narrower = t.align ? withAlign(t, spliced(columnAligns(t), first, last - first + 1)) : t;
+  return finish(narrower, next, (x) => { const c = shrunk(x.c1, x.c2, first, last); return c && { ...x, c1: c[0], c2: c[1] }; });
 }
 
 /** Split the merged cell at (row, col): its text stays in the first cell, the others become empty. */

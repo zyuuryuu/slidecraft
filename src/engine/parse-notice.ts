@@ -47,13 +47,14 @@ export type ParseNoticeKind =
   | "image-dropped"
   | "meta-key-dropped"
   | "pre-separator-dropped"
-  | "mark-dropped";
+  | "mark-dropped"
+  | "highlight-dropped";
 
 export interface ParseNotice {
   kind: ParseNoticeKind;
   /** meta-key-dropped: the unrecognized key (e.g. "Meta").
    *  pre-separator-dropped: the slide's SeparatorType (e.g. "col", "beforeAfter").
-   *  mark-dropped: why the mark line was not used. */
+   *  mark-dropped / highlight-dropped (a `<!-- highlight: … -->` line, ADR-0050): why the line was not used. */
   detail?: string;
 }
 

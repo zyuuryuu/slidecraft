@@ -27,9 +27,11 @@ export type ReviewRuleId =
   | "visual-collision"
   | "table-overflow"
   | "table-merge-invalid"
+  | "table-highlight-invalid"
   | "diagram-node-shrink"
   | "diagram-invalid"
   | "chart-value-outside-axis"
+  | "chart-setting"
   | "table-dropped"
   | "image-dropped"
   | "meta-key-dropped"
@@ -73,9 +75,11 @@ export const REVIEW_RULES: readonly ReviewRule[] = [
   { id: "visual-collision", level: "warn" },
   { id: "table-overflow", level: "warn" },
   { id: "table-merge-invalid", level: "warn" }, // ADR-0046: `<<` / `^^` が結合できず文字のまま描かれる
+  { id: "table-highlight-invalid", level: "warn" }, // ADR-0050: `<!-- highlight -->` の書式違い・表の外・無いセルで、色が付かない
   { id: "diagram-node-shrink", level: "warn" },
   { id: "diagram-invalid", level: "warn" },
   { id: "chart-value-outside-axis", level: "warn" }, // #1057: 棒・折れ線の値が縦軸の範囲（ymin / ymax）の外で、端で切れて描かれる
+  { id: "chart-setting", level: "warn" }, // #1062: グラフの指定が効かない・合わない（折れ線があるのに横棒、合計が増減の和と違う、名前が見つからない）
   { id: "table-dropped", level: "info" },
   { id: "image-dropped", level: "info" },
   { id: "meta-key-dropped", level: "warn" },

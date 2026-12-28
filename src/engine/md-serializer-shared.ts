@@ -10,6 +10,7 @@ import { slideFigures } from "./slide-figures";
 import { slideArrange } from "./figure-placement";
 import { serializeInline } from "./md-inline";
 import { tableToMarkdown } from "./md-table";
+import { highlightLine } from "./table-highlight";
 import { orderedNumbers, listItemLine } from "./list-markers";
 import { FIELD_ROWS } from "./field-rows";
 import { beforeAfterRole } from "./md-separators";
@@ -169,7 +170,7 @@ export function figureMd(f: FigureBlock): string {
 
 function figureBody(f: FigureBlock): string {
   switch (f.kind) {
-    case "table": return tableToMarkdown(f.rows);
+    case "table": return [tableToMarkdown(f.rows, f.align), ...(f.highlights ?? []).map(highlightLine)].join("\n"); // right below, above the marks
     case "diagram": return "```diagram\n" + f.yaml + "\n```";
     case "mermaid": return "```mermaid\n" + f.mermaid + "\n```";
     case "code": return "```" + (f.lang ?? "") + "\n" + f.content + "\n```";

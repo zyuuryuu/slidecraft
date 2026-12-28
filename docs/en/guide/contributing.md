@@ -272,7 +272,7 @@ individually). For the detailed procedure, see the repository's `RELEASING.md`.
 
 - [Installation](/en/guide/installation) — Getting the distributed build (for users who don't need to develop)
 - [Markdown](/en/guide/markdown-authoring) — Syntax and constraints
-- [Diagrams](/en/guide/diagrams) — 12 native diagram types plus 4 via `mermaid`
+- [Diagrams](/en/guide/diagrams) — 13 native diagram types plus 4 via `mermaid`
 - [Templates](/en/guide/templates) — The source of the look
 - [AI Setup](/en/guide/ai-setup) — Built-in offline AI
 - [MCP](/en/guide/mcp) — Upstream agent integration
