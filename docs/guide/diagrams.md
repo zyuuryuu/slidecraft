@@ -365,6 +365,19 @@ stateDiagram-v2
   Running --> [*]: stop
 ```
 
+`state 名前 { … }` と書くと、中の状態を枠で囲みます。枠は何段でも重ねられ、枠そのものへの矢印も引けます。`direction LR` を先頭の近くに書くと、左から右へ並びます。
+
+```mermaid
+stateDiagram-v2
+  [*] --> Active
+  state Active {
+    [*] --> Idle
+    Idle --> Running: start
+    Running --> Idle: stop
+  }
+  Active --> [*]
+```
+
 ### ER — ER 図
 
 エンティティと、crow's-foot 記法のカーディナリティ（1 対多など）を描きます。

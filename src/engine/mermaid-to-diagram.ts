@@ -222,6 +222,7 @@ function parseEdgeLine(line: string): { nodes: ParsedNode[]; edges: ParsedEdge[]
 interface ParsedGroup {
   id: string;
   label: string;
+  parent?: string;
   nodeIds: string[];
 }
 
@@ -299,6 +300,7 @@ function mermaidBodyToSpec(mermaidSyntax: string): DiagramSpec | null {
       const group: ParsedGroup = {
         id: subgraphMatch[1],
         label: subgraphMatch[2] || subgraphMatch[1],
+        ...(groupStack.length > 0 ? { parent: groupStack[groupStack.length - 1].id } : {}),
         nodeIds: [],
       };
       groupStack.push(group);
@@ -348,6 +350,12 @@ function mermaidBodyToSpec(mermaidSyntax: string): DiagramSpec | null {
 
   if (allNodes.size === 0) return null;
 
+  // A line may end at a subgraph: its node is then the frame itself (nested-layout) and stands where the frame does.
+  for (const g of groups) {
+    if (g.parent) nodeToGroup.set(g.id, g.parent);
+    else nodeToGroup.delete(g.id);
+  }
+
   const raw = {
     type: "flowchart",
     direction,
@@ -367,6 +375,7 @@ function mermaidBodyToSpec(mermaidSyntax: string): DiagramSpec | null {
     groups: groups.map(g => ({
       id: g.id,
       label: g.label,
+      ...(g.parent ? { parent: g.parent } : {}),
     })),
   };
 

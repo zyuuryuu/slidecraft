@@ -211,7 +211,7 @@ export function routeLevel(level: Level, { boxes, holds, pointed, unit }: Surrou
         const n = total.get(key)!;
         const k = used.get(key) ?? 0;
         used.set(key, k + 1);
-        const m = mid(b).m + (pointed(id) ? 0 : (k - (n - 1) / 2) * Math.min(0.2 * unit, (b.ml * 0.6) / n));
+        const m = mid(b).m + (pointed(id) ? 0 : (k - (n - 1) / 2) * Math.min(0.4 * unit, (b.ml * 0.6) / n));
         return [{ m, c: far ? end(b).c : b.c }, { m, c }];
       }
       const gap = gapAfter(towardsEnd ? row(item) : row(item) - 1);

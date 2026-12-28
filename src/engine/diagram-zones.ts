@@ -14,7 +14,7 @@ import {
   type NodePosition,
   type LaneInfo,
 } from "./layout-engine";
-import { isNested } from "./nested-layout";
+import { isNested, NAME_H } from "./nested-layout";
 import { estTextWidth, scaledFontSize, type Box, type DrawTarget } from "./draw-target";
 import { TEXT_LINE_EM } from "./figure-text";
 import type { Segment } from "./edge-label-place";
@@ -33,7 +33,8 @@ export function paintGroupZones(
   const fonts = theme.fonts;
 
   const BASE_DEPTH_PAD: Record<number, number> = { 0: 0.25, 1: 0.18, 2: 0.12 };
-  const BASE_LABEL_H = tallNames ? 0.4 : 0.25; // a figure arranged for a small box keeps room for readable group names
+  const placed = isNested(spec); // the layout has placed the frames themselves
+  const BASE_LABEL_H = placed ? NAME_H : tallNames ? 0.4 : 0.25; // a figure arranged for a small box keeps room for readable group names
   const padScale = Math.max(layoutScale, 0.4);
   const DEPTH_PAD: Record<number, number> = {};
   for (const [k, v] of Object.entries(BASE_DEPTH_PAD)) {
@@ -62,7 +63,6 @@ export function paintGroupZones(
   );
 
   const groupBboxes = new Map<string, [number, number, number, number]>();
-  const placed = isNested(spec); // the layout has placed the frames themselves
 
   for (const grp of sortedGroups) {
     const depth = getGroupDepth(grp.id);

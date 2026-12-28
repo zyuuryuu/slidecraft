@@ -82,10 +82,14 @@ export function stateSpecToMermaid(spec: DiagramSpec): string {
   const byId = new Map(spec.nodes.map((n) => [n.id, n]));
   const parentOf = (id: string): string | undefined => spec.groups.find((g) => g.id === id)?.parent ?? byId.get(id)?.group;
   const ref = (id: string): string => (isDot(byId.get(id)) ? "[*]" : id);
-  /** The composite state a line is written in: the dot's own, else the innermost one around its source. */
+  const around = (id: string): (string | undefined)[] => {
+    const up = parentOf(id);
+    return up === undefined ? [undefined] : [up, ...around(up)];
+  };
+  /** The composite state a line is written in: the dot's own, else the innermost one that holds both ends. */
   const placeOf = (e: DiagramSpec["edges"][number]): string | undefined => {
     const dot = [e.from, e.to].find((id) => isDot(byId.get(id)));
-    return parentOf(dot ?? e.from);
+    return dot ? parentOf(dot) : around(e.from).find((g) => around(e.to).includes(g));
   };
   const write = (group: string | undefined, pad: string): string => {
     let s = "";

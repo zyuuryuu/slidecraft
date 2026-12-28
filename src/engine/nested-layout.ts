@@ -19,9 +19,10 @@ import { estTextWidth } from "./draw-target";
 const MARGIN_X = 0.8;
 const MARGIN_BOTTOM = 0.3;
 const PAD = 0.22; // inside a frame
-const NAME_H = 0.25; // the strip a frame's name stands in
+/** The strip a frame's name stands in (inches, before scaling): it holds 12pt down to two thirds of the size. */
+export const NAME_H = 0.34;
 const FRAME_NAME_PT = 11;
-const LABEL_PT = 10; // what the lanes keep free for a line's label
+const LABEL_PT = 13; // what is kept free for a line's label: 12pt on the slide, in a figure drawn a little smaller
 const LABEL_H = 0.22;
 const MAX_LABEL = 1.8;
 
@@ -43,6 +44,9 @@ export function isNested(spec: DiagramSpec): boolean {
   return (frames.length > 0 || spec.groups.some((g) => g.parent !== undefined))
     && spec.nodes.every((n) => n.group === undefined || ids.has(n.group)) && parentsAreSound(spec);
 }
+
+/** The nodes that are drawn as boxes: all but the frames. */
+export const boxNodesOf = (spec: DiagramSpec): Node[] => (isNested(spec) ? spec.nodes.filter((n) => !isFrameNode(spec, n)) : spec.nodes);
 
 function parentsAreSound(spec: DiagramSpec): boolean {
   const parent = new Map(spec.groups.map((g) => [g.id, g.parent]));

@@ -31,7 +31,7 @@ import {
   type NodePosition,
   type LaneInfo,
 } from "./layout-engine";
-import { isFrameNode, isNested, nestedRoutes } from "./nested-layout";
+import { boxNodesOf, isNested, nestedRoutes } from "./nested-layout";
 import {
   scaledFontSize,
   TransformedTarget,
@@ -221,7 +221,7 @@ export function paintDiagram(
   const { positions, laneInfos, transform } = nodeEdgeLayout(spec, contentTop, options);
   // A nested diagram (#268) brings its frames with the boxes, and its own lines.
   const nested = isNested(spec);
-  const boxNodes = nested ? spec.nodes.filter((n) => !isFrameNode(spec, n)) : spec.nodes;
+  const boxNodes = boxNodesOf(spec);
   const nodeMap = new Map(boxNodes.map((n) => [n.id, n]));
   const boxPositions = positions.filter((p) => nodeMap.has(p.nodeId));
   const posMap = new Map(positions.map((p) => [p.nodeId, p]));
@@ -242,7 +242,7 @@ export function paintDiagram(
 
   const laneMarks = paintSwimlanes(dt, laneInfos, spec.direction, contentTop, theme);
 
-  const { boxes: groupBboxes, names: groupNames } = paintGroupZones(dt, spec, posMap, theme, layoutScale, Math.max(1, Math.min(textScale, EDGE_TEXT_PT / (ds.group_label_font_size * layoutScale * drawScale))), !!options.region?.arranged);
+  const { boxes: groupBboxes, names: groupNames } = paintGroupZones(dt, spec, posMap, theme, layoutScale, Math.max(1, Math.min(nested ? Infinity : textScale, EDGE_TEXT_PT / (ds.group_label_font_size * layoutScale * drawScale))), !!options.region?.arranged);
 
 
   for (const pos of positions) {

@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- **入れ子の状態図** — Mermaid の `state 名前 { … }` を、中の状態を囲む枠として描きます。枠の中の枠、枠そのものへ引いた矢印、枠ごとの開始と終了、`direction LR` に対応します。これまでは枠が消えて、中の状態が外に並んでいました（[#268](https://github.com/zyuuryuu/slidecraft/issues/268)）。
+
 ### Changed
 
 - **グラフと Mermaid 図の文字を大きく** — グラフの目盛り・凡例・項目名は 8〜10pt から 12pt 以上に、流れ図の箱の文字は箱に入る範囲で本文に近い大きさ（14〜18pt まで）になります。ガントチャート・年表・ジャーニー・4 象限は、本文の横や枠の中でも縮めずに並べ直すので、2〜7pt まで小さくなることがなくなりました。箱が多くて文字が 8pt より小さくなる図は、レビューで知らせます（これまでは 7pt）。編集できるグラフも同じ大きさで書き出します。すでにある資料も、開き直すと図の見た目が変わります（[#1097](https://github.com/zyuuryuu/slidecraft/issues/1097)・[#1094](https://github.com/zyuuryuu/slidecraft/issues/1094)）。
@@ -16,6 +20,8 @@
 - **AI の見た目の確認を速く** — AI アプリにスライドの画像を渡すとき（MCP `get_slide_image` など）、2 枚目からの待ち時間が約 0.4 秒から約 0.07 秒になりました（開発用の Linux で計測。最初の 1 枚は約 0.4 秒のままです）。確認に使うブラウザを毎回起動し直さず、最後の画像から 2 分だけ開いておきます。画像の中身は変わりません（[#852](https://github.com/zyuuryuu/slidecraft/issues/852)）。
 
 ### Fixed
+
+- 入れ子のグループ（`parent` のあるグループや `subgraph` の中の `subgraph`）を、枠の中に枠が並ぶ形で描くようにしました。これまでは内側の枠が離れて置かれ、外側の枠が題名に重なることがありました。`subgraph` へ引いた矢印も、別の箱を作らず枠につながります（[#268](https://github.com/zyuuryuu/slidecraft/issues/268)・[#1113](https://github.com/zyuuryuu/slidecraft/issues/1113)）。
 
 - 流れ図などの水平・垂直な矢印が、PowerPoint でわずかに傾いて見えることがあったのを直しました（[#1097](https://github.com/zyuuryuu/slidecraft/issues/1097)）。
 - 流れ図の「前の工程へ戻る」線がスライドの下や右へはみ出すことがあったのを直しました。線は図のすぐ外を通ります（[#1098](https://github.com/zyuuryuu/slidecraft/issues/1098)）。

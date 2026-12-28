@@ -366,6 +366,19 @@ stateDiagram-v2
   Running --> [*]: stop
 ```
 
+`state Name { … }` draws a frame around the states in it. Frames can be nested, and a transition may start or end at the frame itself. `direction LR` near the top lays the diagram out from left to right.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Active
+  state Active {
+    [*] --> Idle
+    Idle --> Running: start
+    Running --> Idle: stop
+  }
+  Active --> [*]
+```
+
 ### ER — ER diagram
 
 Draws entities and their cardinality in crow's-foot notation (one-to-many, etc.).

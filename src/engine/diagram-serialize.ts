@@ -14,6 +14,7 @@ import { ganttSpecToMermaid } from "./diagram-gantt";
 import { journeySpecToMermaid } from "./diagram-journey";
 import { isPlainXychart, xychartSpecToMermaid } from "./xychart-mermaid";
 import { sequenceSpecToMermaid } from "./diagram-sequence";
+import { boxNodesOf } from "./nested-layout";
 import { canWriteState, stateSpecToMermaid } from "./mermaid-state";
 
 // ── DiagramSpec → Mermaid (reverse) ──
@@ -209,28 +210,19 @@ export function diagramSpecToMermaid(spec: DiagramSpec): string {
   const dir = spec.direction === "LR" || spec.direction === "RL" ? "LR" : "TD";
   let mmd = `graph ${dir}\n`;
 
-  // Build group membership map
-  const nodeGroupMap = new Map<string, string>();
-  for (const node of spec.nodes) {
-    if (node.group) nodeGroupMap.set(node.id, node.group);
-  }
-
-  // Nodes not in any group
-  const ungroupedNodes = spec.nodes.filter(n => !n.group);
-  for (const node of ungroupedNodes) {
-    mmd += `  ${nodeToMermaid(node.id, node.label, node.shape)}\n`;
-  }
-
-  // Subgraphs
-  for (const group of spec.groups) {
-    const groupNodes = spec.nodes.filter(n => n.group === group.id);
-    if (groupNodes.length === 0) continue;
-    mmd += `  subgraph ${group.id}["${group.label}"]\n`;
-    for (const node of groupNodes) {
-      mmd += `    ${nodeToMermaid(node.id, node.label, node.shape)}\n`;
+  const boxes = boxNodesOf(spec); // a frame is written as its subgraph alone
+  const holds = (id: string): boolean => boxes.some((n) => n.group === id) || spec.groups.some((g) => g.parent === id && holds(g.id));
+  const known = new Set(spec.groups.map((g) => g.id));
+  const write = (group: string | undefined, pad: string): void => {
+    for (const node of boxes) if (node.group === group) mmd += `${pad}${nodeToMermaid(node.id, node.label, node.shape)}\n`;
+    for (const g of spec.groups) {
+      if ((known.has(g.parent ?? "") ? g.parent : undefined) !== group || !holds(g.id)) continue;
+      mmd += `${pad}subgraph ${g.id}["${g.label}"]\n`;
+      write(g.id, `${pad}  `);
+      mmd += `${pad}end\n`;
     }
-    mmd += `  end\n`;
-  }
+  };
+  write(undefined, "  ");
 
   // Edges
   for (const edge of spec.edges) {

@@ -16,6 +16,7 @@ import { computeLayout } from "./layout-engine";
 import { arrangedSpec, fitTransform, scaledFontSize, type FigureBox } from "./draw-target";
 import { resolveNodeStyle } from "./diagram-painter";
 import { nodeLabelBox, nodeTextFit, nodeTextScale } from "./diagram-node-text";
+import { boxNodesOf } from "./nested-layout";
 import { slideBlockDiagrams } from "./slide-diagrams";
 
 /**
@@ -104,12 +105,13 @@ export function diagramNodeShrink(written: DiagramSpec, region?: FigureBox): Dia
     regionScale = fitTransform(bbox, region).scale; // TransformedTarget multiplies boxes AND font sizes by this
   }
 
+  const nodes = boxNodesOf(spec);
   const posById = new Map(positions.map((p) => [p.nodeId, p]));
-  const textScale = nodeTextScale(spec.nodes, positions, (n) => resolveNodeStyle(spec, n), regionScale, region?.textPt);
+  const textScale = nodeTextScale(nodes, positions, (n) => resolveNodeStyle(spec, n), regionScale, region?.textPt);
   let minLabelPt = Infinity;
   let minNodeW = Infinity;
   let minNodeH = Infinity;
-  for (const node of spec.nodes) {
+  for (const node of nodes) {
     // start/end pseudo-states paint as a dot without a label (paintStateMarker) — nothing to read.
     if (node.shape === "start" || node.shape === "end" || !node.label.trim()) continue;
     const pos = posById.get(node.id);
