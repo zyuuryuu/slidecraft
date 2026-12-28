@@ -1,0 +1,59 @@
+/** phrase-break.test.ts — 日本語の題名と短い本文を、語の途中や 1〜2 文字だけの行で折らない。 */
+import { describe, it, expect } from "vitest";
+import { breaksBadly, phraseLines, phrases, withLineBreaks } from "../src/engine/phrase-break";
+import { estTextWidth } from "../src/engine/draw-target";
+import type { Paragraph } from "../src/engine/slide-schema";
+
+const TEXTS = [
+  "窓口は業務改善チームに一本化", "画面と会計システムのやり取り", "現状の課題は転記・待ち時間・属人化の 3 つに絞られる", "2 年目から費用が下がる",
+  "スマートフォンで承認する", "「差し戻し」の理由を（必ず）書く", "新制度の説明会を全国5か所で開く", "導入費用は120万円、効果は年間480万円です", "SlideCraft の使い方をチームに共有する",
+];
+
+describe("phrases", () => {
+  it("つなぐと元の文字列に戻る", () => {
+    for (const t of [...TEXTS, "", " ", "English only text", "a"]) expect(phrases(t).join("")).toBe(t);
+  });
+
+  it.each([
+    ["スマートフォンで承認する", "スマート"], ["384 時間を減らす", "384 "], ["全国5か所で開く", "全国5"], ["属人化を防ぐ", "属人"], ["新制度の説明会", "新"], ["入れるだけ", "入れ"],
+  ])("「%s」の「%s」の後では折らない", (text, head) => {
+    let at = 0;
+    const cuts = phrases(text).map((u) => (at += u.length));
+    expect(cuts).not.toContain(head.length);
+  });
+});
+
+describe("phraseLines", () => {
+  it("文節の切れ目だけで、枠の幅に収まる行に分ける", () => {
+    expect(phraseLines("画面と会計システムのやり取り", 200, 22, 3, true)).toEqual(["画面と", "会計システムの", "やり取り"]);
+    for (const t of TEXTS) for (const w of [160, 200, 300, 500]) {
+      const lines = phraseLines(t, w, 22, 6, true);
+      if (!lines) continue;
+      expect(lines.join("")).toBe(t);
+      for (const l of lines) expect(estTextWidth(l.trimEnd(), 22), l).toBeLessThanOrEqual(w);
+      expect(breaksBadly(t, lines), lines.join("/")).toBe(false);
+    }
+  });
+
+  it("いちばん少ない行数にする。渡した行数で収まらなければ undefined", () => {
+    expect(phraseLines("やり取り", 200, 22, 3, true)).toEqual(["やり取り"]);
+    expect(phraseLines("画面と会計システムのやり取り", 200, 22, 1, true)).toBeUndefined();
+    expect(phraseLines("あ", 5, 22, 3, true)).toBeUndefined();
+  });
+});
+
+describe("breaksBadly", () => {
+  it("語の途中・最後の 1〜2 文字だけの行を見つける", () => {
+    expect(breaksBadly("会計システムを見直す", ["会計システ", "ムを見直す"])).toBe(true);
+    expect(breaksBadly("申請業務の見直し案", ["申請業務の見直し", "案"])).toBe(true);
+    expect(breaksBadly("申請業務の見直し案", ["申請業務の", "見直し案"])).toBe(false);
+    expect(breaksBadly("見直し案", ["見直し案"])).toBe(false);
+  });
+});
+
+it("改行を入れても、太字の範囲と文字は変わらない", () => {
+  const p: Paragraph = { bullet: true, segments: [{ text: "申請" }, { text: "業務の見", bold: true }, { text: "直し案" }] };
+  const out = withLineBreaks(p, ["申請業務の", "見直し案"]);
+  expect(out).toEqual({ bullet: true, segments: [{ text: "申請" }, { text: "業務の\n見", bold: true }, { text: "直し案" }] });
+  expect(withLineBreaks(p, ["申請業務の見直し案"])).toEqual(p);
+});

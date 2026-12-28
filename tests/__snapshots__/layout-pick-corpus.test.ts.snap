@@ -427,7 +427,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
   "paragraph": "Content.1Body.Single ×1",
   "section": "Section.1Title.ColorField ×1",
   "table": "Content.1Body.Single ×1",
-  "twelveBullets": "Content.1Body.Single ×1",
+  "twelveBullets": "Content.1Body.Single ×2",
   "twoBullets": "Content.1Body.Single ×1",
 }
 `;
@@ -443,7 +443,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
   "paragraph": "Content.1Body.Single ×1",
   "section": "Section.1Title.ColorField ×1",
   "table": "Content.1Body.Single ×1",
-  "twelveBullets": "Content.1Body.Single ×1",
+  "twelveBullets": "Content.1Body.Single ×2",
   "twoBullets": "Content.1Body.Single ×1",
 }
 `;

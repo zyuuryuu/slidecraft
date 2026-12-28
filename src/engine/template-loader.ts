@@ -25,6 +25,7 @@ import { masterParentType, statedText, type StatedText, type TextAnchor } from "
 import { staticTextFlow, textAngle, type StaticTextFlow } from "./static-text";
 import { presetAdj, roundRectRadius } from "./ooxml-round-rect";
 import { repairOwnLayout } from "./lststyle-level1";
+import { markPanels } from "./template-panels";
 import { stepBadgeOf, type StepBadge } from "./step-badge";
 import { withoutLineSpacing, parseLevelSpacing, type LevelSpacing } from "./list-indent";
 import { buildRelMap, resolveBlipFillSrc, gradFillCss, fillAlpha, pictureCrop, backgroundImageSrc, backgroundGradientCss } from "./ooxml-fill";
@@ -127,6 +128,7 @@ export interface DecoRect {
   flipV?: boolean;
   rot?: number; // #1119: degrees clockwise about the centre of x/y/w/h (the box before turning). Absent = upright
   apex?: number; // #1135: a triangle's top corner, 0 (left) – 1 (right). Absent = the middle
+  panelXml?: string; // a panel panel-fit may lengthen on a slide (templates SlideCraft wrote): its shape, to be copied
   line?: DecoLine; // #1119: a slanted line; x/y/w/h = the box around it, `color` = its colour
 }
 
@@ -169,6 +171,7 @@ export interface LayoutInfo {
   hidesMasterShapes?: boolean; // #1135: showMasterSp="0" — the master's shapes, pictures and texts are not drawn here
   master?: MasterData; // #99: this layout's own master, when that is NOT the template's primary one (slide-masters.ts)
   subtitleBand?: SubtitleBand; // set per slide by subtitle-band.ts (#1110), never by the loader
+  slidePanels?: DecoRect[]; // set per slide by panel-fit.ts, never by the loader: panels drawn behind everything on the slide
 }
 
 export interface MasterStyle {
@@ -910,6 +913,7 @@ export async function loadTemplate(
       if (badge) p.badge = badge;
     }
     const decorations = extractDecorations(xml, themeColors, master.shapeStyles);
+    if (ownTemplate) markPanels(decorations, xml);
     const staticTexts = extractStaticTexts(xml, masterTitleStyle, masterBodyStyle, themeColors, master.geom);
     const background = extractBackground(xml, themeColors);
     const relMap = buildRelMap(relsXml);

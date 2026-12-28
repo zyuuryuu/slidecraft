@@ -25,7 +25,10 @@ import { beforeAfterOverlay, beforeAfterShapesXml } from "./before-after";
 import { paragraphsToOoxml, type LinkResolver } from "./md-to-ooxml";
 import { baseLineFactor, type LevelSpacing } from "./list-indent";
 import { createLinkRegistry } from "./hyperlink-rels";
-import { titleFontPt } from "./title-fit";
+import { drawnText } from "./drawn-text";
+import { withRealBold } from "./real-bold";
+import { boldRunFonts } from "./cjk-class";
+import { slidePanelXml } from "./panel-fit";
 import { paintToShapeXml, renumberShapeIds } from "./pptx-writer";
 import type { ChartsMode } from "./pptx-native-chart";
 import { nativeChartPartsForYaml, writeNativeChart, maxChartNumber, XLSX_CT, CHART_REL_ID, type NativeChartParts } from "./pptx-native-chart-parts";
@@ -70,8 +73,9 @@ function replaceTextInShape(
   link?: LinkResolver,
   szPt?: number, // #437: pre-computed title size (title-fit) baked into the runs; absent → inherit
   levels?: readonly LevelSpacing[], // #954: indents the template leaves out are written per paragraph
+  boldFontXml?: string, // real-bold: typefaces of bold runs
 ): string {
-  const newParagraphs = paragraphsToOoxml(content.paragraphs, link, szPt, levels);
+  const newParagraphs = paragraphsToOoxml(content.paragraphs, link, szPt, levels, boldFontXml);
 
   const txStart = shapeXml.indexOf("<p:txBody>");
   const txEnd = shapeXml.indexOf("</p:txBody>");
@@ -143,6 +147,7 @@ async function buildSlideXml(
 
   let shapes = "";
   let id = 2;
+  for (const d of layout.slidePanels ?? []) shapes += slidePanelXml(id++, d);
   // Backmost: the behind backdrop paints FIRST — before the placeholder shapes — never as <p:bg>.
   if (fig.behind) { shapes += imagePicXml(id, fig.behind.image, fig.behind.box, fig.behind.rId); id++; }
   // #715: a translucent band right above the backdrop, under its caption (image-structure layouts only).
@@ -189,7 +194,8 @@ async function buildSlideXml(
     if (!content) continue;
 
     // #437 (R7): an over-long title is shrunk to its box here — the SAME fitTitle preview and review read.
-    let shapeXml = replaceTextInShape(ph.shapeXml, content, links.rIdFor, titleFontPt(slide, content, ph.style, ph.flush), ph.style.levelSpacing);
+    const drawn = drawnText(slide, content, ph);
+    let shapeXml = replaceTextInShape(ph.shapeXml, { ...content, paragraphs: drawn.paragraphs }, links.rIdFor, drawn.titlePt, ph.style.levelSpacing, boldRunFonts(ph.style, fonts && { minorLatin: fonts.body, minorEa: fonts.bodyEa, majorLatin: fonts.heading, majorEa: fonts.headingEa })?.xml);
     const inset = overlay?.insets.get(ph.idx);
     if (inset !== undefined) shapeXml = withLeftInset(shapeXml, inset); // room for the #400 icon
     if (overlay?.oneLine.has(ph.idx)) shapeXml = withNoWrap(shapeXml, ph.style.align);
@@ -410,15 +416,17 @@ export async function generatePptx(
     const built = await buildSlideXml(layout, slide, sectionFooterFor(deck, i), opts.charts, diagramFontsFor(page.themeFonts), page, tableHeaderColors(page.themeColors), slideNumberFor(template, catalog, layoutName, i));
     for (const f of built.figures) opts.onFigure?.(f);
     let linkRels = built.linkRels;
+    const bodyFace = diagramFontsFor(page.themeFonts);
+    const realBold = (xml: string) => withRealBold(xml, { latin: bodyFace.body, ea: bodyFace.bodyEa });
     for (const c of built.charts) {
-      const w = writeNativeChart(zip, c.parts, ++chartNum, c.relId);
+      const w = writeNativeChart(zip, { ...c.parts, chartXml: realBold(c.parts.chartXml) }, ++chartNum, c.relId);
       linkRels += w.slideRel;
       ctEntries.push(w.ctOverride);
       mediaDefaults.set("xlsx", XLSX_CT);
     }
 
     // Each referenced image has its OWN rId (a behind backdrop can coexist with a mermaid PNG). SVG / WebP: slide-media.
-    const written = await writeSlideMedia(zip, slideNum, built.xml, built.media, rasterizeSvg, opts.imageToPng);
+    const written = await writeSlideMedia(zip, slideNum, realBold(built.xml), built.media, rasterizeSvg, opts.imageToPng);
     for (const [ext, mime] of written.types) mediaDefaults.set(ext, mime);
     if (written.svgWithoutPng) opts.onSvgWithoutPng?.(i);
 

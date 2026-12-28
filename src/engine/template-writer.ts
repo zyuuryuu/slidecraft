@@ -22,6 +22,7 @@ import { BUILTIN_ROLE_DESCR_PREFIX } from "./template-catalog";
 import { nestedLevelFontSize, nestedLevelIndentPt } from "./nested-level-font";
 import { DEFAULT_EA_FONT } from "./font-stack";
 import { mix } from "./table-colors";
+import { PANEL_NAME } from "./template-panels";
 
 /** A logo image lifted from a source master (Re-make). Injected onto the dark-family layouts
  *  (cover/section/closing) — where corporate templates show their logo — as a native <p:pic>. */
@@ -37,6 +38,7 @@ export interface TemplateSpec {
   // masters the brand font usually lives HERE (theme <a:ea>), so it must round-trip or JP text loses it.
   fonts: { major: string; minor: string; majorEa?: string; minorEa?: string };
   palette: Record<PaletteKey, string>; // hex（# なし）
+  surface?: string; // テーマの「背景 2」（lt2）＝地に近い淡い面の色（hex）。省略時は palette.subtle
   layouts?: LayoutDef[]; // 省略時は組み込み 30 レイアウト
   logo?: LogoSpec; // Re-make: 元マスターのロゴを dark 系レイアウトへ載せる
   // Re-make: ソースが「フラット設計」（本文スライドは白地＋暗い見出し・ヘッダーバー無し。CX 等）なら true。
@@ -81,8 +83,6 @@ const EMU = (inches: number) => Math.round(inches * 914400);
 export const SLIDE_W = 13.333;
 const HEADER_BAR_H = 1.18; // light 系レイアウトのヘッダーバー（idx15/16 ヘッダーを覆う）
 
-// 日本語ファーストの既定: majorEa/minorEa の指定が無いときに theme <a:ea> へ焼くフォント（#137）。Windows/Office 標準・図の <a:ea> の既定と同じ 1 名（#605）。
-
 // タイトルがサブタイトル枠と重ならないかの検査に使う行送り近似係数（実測フォントに依らない安全側の目安）。
 export const TITLE_LINE_HEIGHT_FACTOR = 1.2;
 // タイトル本文の下端とサブタイトル枠の間に最低限確保する余白（inch）。
@@ -119,7 +119,7 @@ function themeXml(spec: TemplateSpec): string {
   return `${XML_DECL}<a:theme ${NS_A} name="${escXml(spec.name)}"><a:themeElements>` +
     `<a:clrScheme name="${escXml(spec.name)}">` +
     `<a:dk1>${solid(c.bodyText)}</a:dk1><a:lt1>${solid(c.canvas)}</a:lt1>` +
-    `<a:dk2>${solid(c.background)}</a:dk2><a:lt2>${solid(c.subtle)}</a:lt2>` +
+    `<a:dk2>${solid(c.background)}</a:dk2><a:lt2>${solid(spec.surface ?? c.subtle)}</a:lt2>` +
     `<a:accent1>${solid(c.accent)}</a:accent1><a:accent2>${solid(c.accent2)}</a:accent2>` +
     `<a:accent3>${solid(c.emphasis)}</a:accent3><a:accent4>${solid(c.muted)}</a:accent4>` +
     `<a:accent5>${solid(c.subtle)}</a:accent5><a:accent6>${solid(c.titleText)}</a:accent6>` +
@@ -237,7 +237,8 @@ function phLstStyle(ph: LayoutPhDef, spec: TemplateSpec): string {
   if (sz !== base.sz) rPrAttrs += ` sz="${sz}"`;
   if (ph.bold !== base.bold) rPrAttrs += ` b="${ph.bold ? "1" : "0"}"`;
   if (ph.color !== base.color) rPrChildren += `<a:solidFill><a:srgbClr val="${spec.palette[ph.color]}"/></a:solidFill>`;
-  if (ph.font !== base.font) rPrChildren += typefaceXml(spec.fonts, ph.font);
+  const face = typefaceXml(spec.fonts, ph.font, ph.bold);
+  if (ph.font !== base.font || face !== typefaceXml(spec.fonts, ph.font)) rPrChildren += face;
   if (ph.align !== "l") pPrAttrs += ` algn="${ph.align}"`;
   // #574: 本文系の枠が lvl1 サイズを master から変えるなら、入れ子段もその枠の lvl1 から導いて書く。
   // 書かないと master の lvl2〜5（14pt 基準）を継承し、10〜12pt の枠では入れ子が親より大きくなる（#449 と同じ逆転）。
@@ -265,7 +266,7 @@ function phShapeXml(ph: LayoutPhDef, spec: TemplateSpec, shapeId: number): strin
 function decoShapeXml(d: LayoutDecoDef, spec: TemplateSpec, shapeId: number): string {
   const fill = d.tint === undefined ? spec.palette[d.color] : mix(spec.palette.canvas, spec.palette[d.color], d.tint);
   const prst = d.shape ?? (d.radius ? "roundRect" : "rect"); // #835: 楕円・三角形など（DECO_SHAPES）
-  return `<p:sp><p:nvSpPr><p:cNvPr id="${shapeId}" name="Deco${shapeId}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>` +
+  return `<p:sp><p:nvSpPr><p:cNvPr id="${shapeId}" name="${d.fit ? PANEL_NAME : "Deco"}${shapeId}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>` +
     `<p:spPr><a:xfrm><a:off x="${EMU(d.x)}" y="${EMU(d.y)}"/><a:ext cx="${EMU(d.w)}" cy="${EMU(d.h)}"/></a:xfrm>` +
     `<a:prstGeom prst="${prst}">${prst === "roundRect" ? roundRectAdjXml(d.radius ?? 0, d.w, d.h) : "<a:avLst/>"}</a:prstGeom>` +
     (d.gradient ? gradFillXml(d.gradient, spec.palette) : `<a:solidFill><a:srgbClr val="${fill}"/></a:solidFill>`) +
