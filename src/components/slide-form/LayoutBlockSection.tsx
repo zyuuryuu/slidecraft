@@ -1,6 +1,6 @@
 /**
  * LayoutBlockSection.tsx — the slide form's ```layout blocks (cards etc.): the text of each card (#993)
- * its icons and colours, the cards themselves (#1002), and the numbers / box names of its `<diagram>`s (#1068). A block the parser cannot fully read stays a line that leads to its Markdown.
+ * its icons and colours, the cards themselves (#1002), and the numbers / box names of its `<diagram>`s (#1068). A block with a tag the parser cannot read stays a line that leads to its Markdown.
  */
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
