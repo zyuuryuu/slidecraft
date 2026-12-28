@@ -119,11 +119,11 @@ export function paintShape(
   if (icon) paintIcon(t, icon.name, icon.x, pos.y + (pos.h - icon.size) / 2, icon.size, fontColor);
 
   if (node.sublabel) {
+    const number = isFigure(node.sublabel);
+    const second = { text: node.sublabel, fontSize: sizes.sub, fontFace: fonts.body, color: fontColor, bold: number };
+    const name = { text: node.label, fontSize: sizes.name, fontFace: fonts.heading, color: fontColor, bold: style.font_bold };
     t.text(
-      [
-        { text: node.sublabel, fontSize: sizes.sub, fontFace: fonts.body, color: fontColor, bold: isFigure(node.sublabel) },
-        { text: node.label, fontSize: sizes.name, fontFace: fonts.heading, color: fontColor, bold: style.font_bold },
-      ],
+      number ? [second, name] : [name, second], // a number is what the box shows, a note explains the name
       labelBox,
       { align: labelAlign, valign: "middle", shrink: true },
     );
@@ -137,8 +137,8 @@ export function paintShape(
     const label = nodeTextFit(node, labelBox, sizes.name);
     t.text(
       label.lines.map((text) => ({ text, fontSize: label.pt, fontFace: fontName, color: fontColor, bold: style.font_bold })),
-      label.box,
-      { align: labelAlign, valign: "middle", shrink: true, ...(label.wrap ? { wrap: true } : {}) },
+      labelBox,
+      { align: labelAlign, valign: "middle", shrink: true, ...(label.lines.length > 1 ? { softLines: true } : {}) },
     );
   }
 }

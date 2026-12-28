@@ -28,6 +28,7 @@ import { DEFAULT_SHRINK_RULE, type ShrinkRule } from "../engine/column-font-shri
 import type { DeckIssue } from "../engine/deck-diagnostics";
 import type { DeckIR } from "../engine/slide-schema";
 import { countOverflows, overflowScaleIssue, suggestBodyScale, type OverflowScaleSuggestion } from "../engine/overflow-scale-hint";
+import { ooxmlBytes } from "../engine/ooxml-zip";
 
 interface Derivation {
   source: Uint8Array; // 元テンプレ（不変）
@@ -38,7 +39,7 @@ interface Derivation {
 }
 const derivations = new WeakMap<Session, Derivation>();
 
-const bytesOf = (t: TemplateData) => t.zip.generateAsync({ type: "uint8array" });
+const bytesOf = (t: TemplateData) => ooxmlBytes(t.zip, "STORE");
 
 async function derivationOf(s: Session): Promise<Derivation> {
   const { template } = requireLoaded(s);

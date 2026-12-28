@@ -140,7 +140,9 @@ export function paintGroupZones(
     const baseFs = scaledFontSize(Math.max(ds.group_label_font_size - depth, 7), layoutScale, 5.0);
     // enlarged with the nodes' text, as far as the strip above them holds it (figure-text)
     const roomFs = Math.min((LABEL_HEIGHT * 72) / TEXT_LINE_EM, (baseFs * labelW * 72) / Math.max(1, estTextWidth(grp.label, baseFs)));
-    const labelFs = Math.max(baseFs, Math.min(baseFs * textScale, roomFs));
+    // enlarged names are one size at every depth
+    const wantedFs = textScale > 1 ? scaledFontSize(ds.group_label_font_size, layoutScale) * textScale : baseFs;
+    const labelFs = Math.max(baseFs, Math.min(wantedFs, roomFs));
 
     const labelBox = { x: minX + 0.08, y: minY + 0.04, w: Math.max(labelW, 0.3), h: LABEL_HEIGHT };
     const labelColor = labelInk(gs.border, { x: labelBox.x + labelBox.w / 2, y: labelBox.y + labelBox.h / 2 }, { spec, groups: groupBboxes }, theme);

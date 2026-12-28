@@ -101,8 +101,8 @@ describe("slidecraft serve --root <dir>", () => {
     }
   });
 
-  it("no --root still starts in the default --no-fs / base64 mode (non-regression)", IT_OPTS, async () => {
-    const { stderr } = await spawnCliUntilStderr([], /--no-fs \/ base64/);
-    expect(stderr).toMatch(/--no-fs \/ base64/);
+  it("no --root: says that exports go to the SlideCraft folder (ADR-0051); --no-fs: that it writes no file", IT_OPTS, async () => {
+    expect((await spawnCliUntilStderr([], /saves to/)).stderr).toMatch(/saves to Documents\/SlideCraft/);
+    expect((await spawnCliUntilStderr(["--no-fs"], /--no-fs \/ base64/)).stderr).toMatch(/--no-fs \/ base64/);
   });
 });

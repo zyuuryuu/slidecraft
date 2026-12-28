@@ -5,9 +5,11 @@
 ## 基盤・アーキテクチャ
 
 - **題名の枠が無いレイアウトを本文ページに選ばない（#1194）** — `pickLayout` の「題名の枠があるものを優先」（#1050）を content と columns にも広げた。1 つも無いテンプレートでは今までどおり（2026-12-28）
+- **PPTX／XLSX の ZIP の出口を 1 つに（#1199）** — `src/engine/ooxml-zip.ts` の `ooxmlBytes` が、JSZip の作る空のフォルダの項目を書く直前に除く。別の出口が増えると `tests/office-zip-1199.test.ts` が止める （2026-12-28）
 - **年表の補足と帯の名前、AI 向けの図の案内（#1114）** — `diagram-timeline.ts` の `periodCards` が、`sublabel` を 1 枚目のカードにする。案内（`diagram-type-prompts.ts`）の例はすべて、診断とスキーマに通ることと、書いた文字が図に出ることをテストで確かめる（2026-12-28）。
 - **箱の中の文字と、並べた流れ図の大きさ（#1113 の周辺）** — ひし形は 1 行ぶんの高さでの幅に収める（`diagram-node-text.ts`）。数字の `sublabel` は名前の 1.25 倍。`layout-block-figure-align.ts` が、並んだ図の箱と文字を小さいほうにそろえ、流れ図の各段を下の列にそろえる。図の枠（`FigureBox`）を選ぶだけなので、書き出し・プレビュー・診断は同じ図を見る（2026-12-28）。
 - **流れ図の線と、帯・グループの収まり（#1115・#1113）** — `src/engine/diagram-lines.ts` が線の通り道を決める。斜めの線・他の箱を横切る線・往復の線がある図だけ、入れ子の図と同じ `level-routes.ts` で引き直す。往復・2 段以上の飛び越し・グループ＋戻り線の図は、並べ方も `nested-layout.ts` に任せて線の場所を空ける。枠への当てはめは、箱だけでなく描いたもの全部で測る（`figure-draw-region.ts` の `keptInside`）。狭い場所の帯は `lane-pack.ts` が箱に合わせて詰める。それ以外の図の座標は変わらない（2026-12-28）。
+- **流れ図・組織図・年表の仕上げ** — 線の名前は、その線だけが通る所の横に、枝どうしそろえて置く（`src/engine/edge-label-fans.ts`）。ほかの線の近くは避け、戻る線の名前は外側。名前だけの線は 1 か所から出る（`diagram-lines.ts`）。箱の名前の折れ目はここで決め、PPTX には段落内の改行で書く（`figure-label-break.ts`）。年表は名前の日付に間隔を合わせる（`timeline-dates.ts`） （PR #1209・2026-12-28）
 - **入れ子の状態図と入れ子のグループ（#268・#1113 の一部）** — 枠を 1 つずつ並べてから、親の枠の列に 1 つの箱として置く（`src/engine/nested-layout.ts`）。線は `level-routes.ts` が、余白の見積もりと描画の両方を受け持つ。枠へ引く線は「グループと同じ id のノード」で表し、`schema.ts` は変えていない。入れ子でない図の座標は変わらない。
 - **グラフの強調と小さなグラフ（#1213）** — PowerPoint 2021 での 2 回目の見直し。強調した系列が配色の先頭を取り、ほかは背景に対する最低の明暗差を保つ。低いグラフは目盛りを減らして文字を保つ。0 の棒は「0」。目標の印は半分に縮めても隣の棒に届かない長さ。文章の最後の行に 1〜2 文字だけを残さない。（ADR-0049 D7・D8／2026-12-28）
 - **グラフの数字の置き方（#1205）** — 実物の PowerPoint 2021 での見直しを受けた決まり。同じ系列の棒の数字は同じ場所、折れ線の数字は線の色、棒に乗る数字と線には地の色の面と縁、数字を書いたグラフに目盛り線は無し。隠す目盛りに負の数があるときは条件つきの書式を使わない（`office-rules` が見張る）。（ADR-0049 D8／2026-12-28）
@@ -29,7 +31,6 @@
 - **16:9 でないテンプレートの大きさ（#1087）** — `TemplateData.slideSize`（16:9 のときは無し）を、プレビュー・HTML・PDF・PNG・AI 用の画像が読む。スライドの中は 13.33×7.5in の座標のまま描き、`src/components/SlideFrame.tsx` が左上を合わせて実寸の紙に重ねる。印刷の紙は `src/engine/printed-page.ts`／2026-12-28
 - **図・グラフ・表の代替テキスト（#1120）** — 書き出しの一番外側の図形に、`DiagramSpec`・表・Mermaid の絵の文字から作った説明（`descr`）と「流れ図 1」のような名前を付ける（`src/engine/figure-alt.ts`、250 字まで）。日本語を含む文字は `ja-JP` と記録する（`src/engine/text-lang.ts`）。`schema.ts` は変えない。／PR #1142／2026-12-28
 - **まとまりの代替テキストと、1pt 未満の文字（#1144・#1141）** — カードと赤い印は中の文字を説明にし、見出しのアイコンは PowerPoint の「装飾用」の印を付ける（`figure-alt.ts` の `nameGroups`）。書き出す文字に Open XML の下限 1pt を置き（`MIN_TEXT_PT`）、独自の並べ方を持つ図も 8pt を下回れば `diagram-node-shrink` で知らせる。／PR #1161／2026-12-28
-- **1 ページに並んだ `##` を小見出しに（#1193）** — `src/engine/sibling-headings.ts` が、中身のある `##` が 2 つ以上のページでそれらを `###` として読む（1 つだけなら副題のまま）。ページ分割（`distill.ts` の `packParagraphs`）は、小見出しをその本文と同じページへ送り、分け目の空行を落とす（2026-12-28）
 - **ページ番号（#1088）** — レイアウトに `sldNum` の枠があるスライドへ、番号のフィールド（`<a:fld type="slidenum">`）を書く。プレビュー・HTML・PDF・PNG も同じ番号を同じ枠に描く。表紙（title 役）には出さず、テンプレートの `firstSlideNum` に従う。判断は `src/engine/slide-number.ts` の 1 か所。AI に送り直すスライドの判定（`onlyChanged`）は番号を除いて比べる／2026-12-28
 - **スライドマスターが 2 つ以上のテンプレートに対応** — `slideMaster1.xml`／`theme1.xml` 固定をやめ、レイアウトの .rels が指すマスターとそのテーマを読む（`slide-masters.ts`）。1 つ目以外のマスターの値は `LayoutInfo.master` に持ち、プレビュー・書き出し・診断・配色の検査・書体の埋め込みが同じ値を使う。重なるレイアウト名は「(2)」で区別し、自動選択は本文ページのマスターにそろえる（`master-consistency.ts`）。テンプレート調整の書体の置き換えも、マスターが使う全部の theme に掛け、画面のアクセント色は各マスターのアクセントを一緒に替える（`template-adjust.ts`・`template-color-check.ts`）。#99・#1131・#1198／2026-12-28
 - **プレビュー・PDF の文字を、マスターから継承して描く（#1086・#1091）** — 枠自身の `lvl1pPr` → マスターの同じ種類の枠 → `titleStyle`／`bodyStyle` の順に太さ・揃え・色を決め、縦の位置（`anchor`）も同じ順で読む（`src/engine/placeholder-inherit.ts`）。色の `tint`／`shade`／`lumMod`／`lumOff` は `ooxml-color-mods.ts`。`<p:spPr>` の中（`a14:hiddenFill` など）は文字の色と読まない／2026-12-28
@@ -286,6 +287,7 @@
 
 ## 協働・MCP
 
+- **AI に渡す量の削減（段 1〜3）** — 編集の返事は `src/mcp/lean-results.ts`（触ったスライドの課題と増えた課題・残りは件数）、レイアウトの一覧は `layout-summary.ts`（1 件 1 行）、道具の入力の書式は `tool-schema.ts`、接続時の手順は `instructions.ts`。`create_template` は中身の代わりに `templateId` を返し、`templates.ts` の `resolveTemplate` が引く。書き出しは `deliver.ts`（`--root` が無ければ `output-folder.ts` の「書類」の SlideCraft フォルダへ・上書きしない）、HTML は `light-page.ts`（書体と大きな画像を省く）。上限は `tests/mcp-context-budget.test.ts`（ADR-0051／2026-12-28）。
 - **複数の AI の同時作業と、資料ごとの許可（ADR-0047）** — 同じアプリの接続を並べて持ち、AI に見えるのは渡した資料と自分で作った資料だけにする。`docId` を毎回必須にし、`request_document` と共有コードで渡す（`src/mcp/doc-access.ts`・`doc-requests.ts`）。読んでいない変更への上書きを断り、変えた AI の名前を出す（`src/mcp/slide-views.ts`） （#1006〜#1012・#1019・#1034・PR #1037 #1040 #1042・2026-12-27）
 - **つなぐ画面の 3 つの手順と、デスクトップアプリ内の Claude Code の検出** — 「登録する → 話しかける → 許可する」と今の位置を出す。`claude` コマンドの無い PC でもアプリに入っている Claude Code を探して登録する （#988・#1005・2026-12-26）
 - **協働の接続を「接続先を選んで主ボタン 1 つ」に（部品 ConnectTargetPicker）** — Claude（Code／Desktop を claude の有無と OS で出し分け）・GitHub Copilot（`copilot mcp add`）・VS Code + Copilot（共通の `~/.copilot/mcp-config.json`・Local ハーネスの `servers` 形式は使わない）・Cursor（Grok Build の install link・opener の許可リストに追加）。登録内容はどれも `serverArgv` の同じ起動を指す（R8）。手で貼る文字列・HTTP 直結・許可の一覧は「詳細」へ。ADR-0042 の未接続の顔でも同じ部品を使う （#823・PR #879・2026-12-19）

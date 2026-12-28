@@ -190,6 +190,7 @@ class PptxDrawTarget implements DrawTarget {
     if (opts.valign !== undefined) container.valign = opts.valign;
     if (opts.shrink) container.fit = "shrink";
     if (opts.wrap !== undefined) container.wrap = opts.wrap;
+    if (opts.softLines) container.wrap = false; // the lines are decided: PowerPoint adds no break of its own
     if (opts.tight) Object.assign(container, { margin: 0, wrap: false });
     // #938: the shared shrink / wrap rule measures against the whole box, as the preview does. PowerPoint's default
     // 0.1in side insets would re-wrap a line that fits the box but not "box − 0.2in", so such texts carry none.
@@ -230,7 +231,7 @@ class PptxDrawTarget implements DrawTarget {
           color: hexToRgb(r.color),
           bold: r.bold,
           align: opts.align,
-          breakLine: i < lines.length - 1,
+          ...(opts.softLines ? { softBreakBefore: i > 0 } : { breakLine: i < lines.length - 1 }),
         },
       }));
       this.slide.addText(runs, container);
