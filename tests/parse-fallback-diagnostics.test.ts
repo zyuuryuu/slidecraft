@@ -1,6 +1,6 @@
 /**
  * parse-fallback-diagnostics.test.ts — #148 acceptance: previously-silent parse-time fallbacks
- * (2nd+ table, 2nd+ image, unrecognized `Key:` line, distill auto-split) now show up in
+ * (2nd+ table, 2nd+ image, unrecognized `Key:` line, a split the AI asked for) now show up in
  * get_deck_issues. Since #392 a 2nd table / image is kept (段 1) and drawn in its own region (段 2); what
  * is still reported is a visual the layout has no region for (here the 4th visual — the 2nd table — on a
  * 3-column layout: `figure-dropped`). Synthetic template fixture (ADR-0030's stated policy for this "層2"
@@ -99,18 +99,22 @@ describe("#148 — healthy sample decks gain ZERO new false-positive fallback wa
   }
 });
 
-describe("#148 — distill auto-split surfaces an info diagnostic", () => {
-  it("new_project reports which slide(s) an overflowing intake was split into", async () => {
+describe("#148 — a requested split surfaces an info diagnostic", () => {
+  it("split_overflowing_slides reports which slide(s) it split; new_project itself adds none", async () => {
     const bullets = Array.from({ length: 40 }, (_, i) => `- 項目${i} の説明テキストをそれなりの長さで書いてオーバーフローさせる`).join("\n");
     const s = S.createSession(null);
     const r = await S.newProject(s, await defaultTemplateBytes(), `# 詰め込み\n\n${bullets}`);
-    expect(r.slideCount).toBeGreaterThan(1); // the split actually happened
-    expect(r.diagnostics.some((x) => x.level === "info" && /分割/.test(x.message))).toBe(true);
+    expect(r.slideCount).toBe(1);
+    expect(r.diagnostics.some((x) => /分割/.test(x.message))).toBe(false);
+    const split = S.distill(s);
+    expect(split.after).toBeGreaterThan(1); // the split actually happened
+    expect(split.diagnostics.some((x) => x.level === "info" && /分割/.test(x.message))).toBe(true);
   });
 
   it("a deck that fits in one slide gets no split-info diagnostic", async () => {
     const s = S.createSession(null);
-    const r = await S.newProject(s, await defaultTemplateBytes(), "# まとめ\n\n- 速い\n- 安い");
+    await S.newProject(s, await defaultTemplateBytes(), "# まとめ\n\n- 速い\n- 安い");
+    const r = S.distill(s);
     expect(r.diagnostics.some((x) => /分割/.test(x.message))).toBe(false);
   });
 
@@ -121,8 +125,8 @@ describe("#148 — distill auto-split surfaces an info diagnostic", () => {
   it("two ADJACENT overflowing slides each get their OWN split-info diagnostic (not fused into one)", async () => {
     const bullets = Array.from({ length: 40 }, (_, i) => `- 項目${i} の説明テキストをそれなりの長さで書いてオーバーフローさせる`).join("\n");
     const s = S.createSession(null);
-    const r = await S.newProject(s, await defaultTemplateBytes(), `# 一\n\n${bullets}\n\n---\n\n# 二\n\n${bullets}`);
-    const splits = r.diagnostics.filter((x) => x.level === "info" && /分割/.test(x.message));
+    await S.newProject(s, await defaultTemplateBytes(), `# 一\n\n${bullets}\n\n---\n\n# 二\n\n${bullets}`);
+    const splits = S.distill(s).diagnostics.filter((x) => x.level === "info" && /分割/.test(x.message));
     expect(splits.length).toBe(2);
     expect(new Set(splits.map((x) => x.slideIndex)).size).toBe(2); // two DISTINCT origin slides
   });

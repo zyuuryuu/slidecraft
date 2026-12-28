@@ -11,6 +11,7 @@
  * Read-only: no schema change, no mutation of the template.
  */
 
+import { extraInsetWidthIn, insetHeightIn, type TextInsets } from "./text-insets";
 import type { FitStyle } from "./text-fit";
 import { stackArea, type StackArea } from "./stack-area";
 import type { LayoutInfo, PlaceholderInfo, TemplateData } from "./template-loader";
@@ -534,15 +535,14 @@ export function recoverLayoutSubtitle(placeholders: PlaceholderInfo[]): void {
  * NOT for shrinking. Half-width (latin) text fits more, so this errs toward early
  * splitting rather than overflow.
  */
-export function placeholderFitBox(style: { w: number; h: number; fontSize: number; levelSpacing?: readonly LevelSpacing[] }): {
+export function placeholderFitBox(style: { w: number; h: number; fontSize: number; levelSpacing?: readonly LevelSpacing[]; insets?: Readonly<TextInsets> }): {
   charsPerLine: number;
   maxLines: number;
 } {
   const fontIn = style.fontSize / 72;
   if (fontIn <= 0) return { charsPerLine: 0, maxLines: 0 };
-  const pad = 0.1;
-  const charsPerLine = Math.floor(Math.max(style.w - 2 * pad, 0) / fontIn);
-  const maxLines = Math.floor(Math.max(style.h - 2 * pad, 0) / (fontIn * 1.2 * baseLineFactor(style.levelSpacing)));
+  const charsPerLine = Math.floor(Math.max(style.w - 0.2 - extraInsetWidthIn(style), 0) / fontIn);
+  const maxLines = Math.floor(Math.max(style.h - insetHeightIn(style), 0) / (fontIn * 1.2 * baseLineFactor(style.levelSpacing)));
   return { charsPerLine, maxLines };
 }
 
@@ -580,6 +580,15 @@ export function slideIdxRole(idx: string, hasCtrTitle: boolean): PlaceholderRole
   }
 }
 
+/** The role of a layout whatever its name: the catalog's and body-balance's one reading (R8). */
+export function roleOfLayout(layout: Pick<LayoutInfo, "name" | "placeholders">): LayoutRole {
+  const has = (role: string) => layout.placeholders.some((p) => placeholderRole(p) === role);
+  // Body geometry lets classifyLayout tell true side-by-side columns from a primary+sidebar
+  // or 1-body content layout (only matters on the name-less/degraded path).
+  const bodyBoxes = layout.placeholders.filter(isContentBody).map(({ style: { x, y, w, h } }) => ({ x, y, w, h }));
+  return classifyLayout(layout.name, { hasTitle: has("title"), hasSubtitle: has("subtitle"), bodyCount: bodyBoxes.length, bodyBoxes });
+}
+
 function catalogEntry(layout: LayoutInfo): CatalogEntry {
   const roleCounts: Record<string, number> = {};
   const placeholders: CatalogPlaceholder[] = layout.placeholders
@@ -608,9 +617,6 @@ function catalogEntry(layout: LayoutInfo): CatalogEntry {
   const bodyCount = bodyPhs.length;
   const hasTitle = placeholders.some((p) => p.role === "title");
   const hasSubtitle = placeholders.some((p) => p.role === "subtitle");
-  // Body geometry lets classifyLayout tell true side-by-side columns from a primary+sidebar
-  // or 1-body content layout (only matters on the name-less/degraded path).
-  const bodyBoxes = bodyPhs.map((ph) => ({ x: ph.style.x, y: ph.style.y, w: ph.style.w, h: ph.style.h }));
   const shape = detectGroups(layout); // geometric group detection (on-demand; never mutates the above)
   // Ordinal in idx order — the SAME order visual-placement.bodyPlaceholders rides (sortByIdx), so this
   // agrees with where a figure at that ordinal would land (field-rows.test locks the agreement, R8).
@@ -623,7 +629,7 @@ function catalogEntry(layout: LayoutInfo): CatalogEntry {
   const stack = stackArea(bodyByIdx, layout);
   return {
     name: layout.name,
-    role: classifyLayout(layout.name, { hasTitle, hasSubtitle, bodyCount, bodyBoxes }),
+    role: roleOfLayout(layout),
     bodyCount,
     hasTitle,
     hasSubtitle,

@@ -25,7 +25,7 @@ Plenty of tools let you "write slides in Markdown." What makes SlideCraft differ
 
 - 🎯 **Fill the template, never break it** — Pour Markdown into the placeholders of your existing `.pptx` template. Fonts, colors, layouts, and master styling stay exactly as they were.
 - ✏️ **Not images — editable shapes** — Diagrams, tables, and charts are emitted as **native PPTX shapes**. Whoever receives the deck can tweak them right inside PowerPoint.
-- 🧠 **A deterministic engine handles placement** — Layouts are chosen automatically from the template's roles (**works with any master**), body text is fit within its capacity, overflow is split automatically without shrinking body text, and color contrast is guaranteed.
+- 🧠 **A deterministic engine handles placement** — Layouts are chosen automatically from the template's roles (**works with any master**), body text is fit within its capacity, text that does not fit is reported instead of being cut or moved to a new slide, and color contrast is guaranteed.
 - ⚡ **Minimal computation, guaranteed quality** — Because a deterministic engine handles formatting, placement, and validation, all the AI has to do is write Markdown. **A small local model is enough, and token use stays minimal.** AI output is checked by an adoption gate before it's applied (*harness over model*).
 - 👁 **Preview = output** — Preview, PPTX, and HTML share the **same rendering engine**. No more "the preview didn't match the real thing."
 - 📊 **13 native diagram types + Mermaid** — Flowcharts, Gantt charts, KPIs, radar charts, and more — from a few lines of YAML, as editable shapes.

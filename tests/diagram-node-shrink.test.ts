@@ -132,7 +132,7 @@ describe("diagnoseDeck — diagram-node-shrink (#473)", () => {
     });
     const BESIDE = `# 体制\n\n- 本文\n\n${fence(WBS_9)}`;
     // #1108: 本文が短ければ、この図は本文の下に大きく置かれて読める。下に置く高さの無い長い本文では横のまま。
-    const LONG = BESIDE.replace("- 本文", Array.from({ length: 11 }, (_, i) => `- 本文 ${i}`).join("\n"));
+    const LONG = BESIDE.replace("- 本文", Array.from({ length: 24 }, (_, i) => `- 本文 ${i}`).join("\n"));
 
     it("9 nodes beside text → arranged so that they are readable, no warning (#1097)", () => {
       expect(shrinkIssues(BESIDE, catalog, tpl.layouts)).toEqual([]);

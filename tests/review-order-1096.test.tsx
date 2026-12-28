@@ -15,7 +15,8 @@ import { buildCatalog } from "../src/engine/template-catalog";
 import { loadTemplate } from "../src/engine/template-loader";
 import { parseMd } from "../src/engine/md-parser";
 
-const THREE = "<!-- col -->\n- あ\n\n<!-- col -->\n- い\n\n<!-- col -->\n- う";
+// Three columns with more text than the one body box can be divided for.
+const THREE = ["あ", "い", "う"].map((t) => `<!-- col -->\n${`- ${t.repeat(20)}\n`.repeat(16)}`).join("\n");
 const MD = `# 表紙\n\n---\n\n# 仕様\n\n- 速度: 0.8秒\n- 重量: 1.2kg\n- 料金: 1200円\n\n---\n\n# 3つの柱\n\n${THREE}`;
 
 async function rows(issues: DeckIssue[]): Promise<string[]> {

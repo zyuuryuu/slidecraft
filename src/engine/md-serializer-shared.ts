@@ -13,7 +13,7 @@ import { tableToMarkdown } from "./md-table";
 import { highlightLine } from "./table-highlight";
 import { orderedNumbers, listItemLine } from "./list-markers";
 import { FIELD_ROWS } from "./field-rows";
-import { beforeAfterRole } from "./md-separators";
+import { beforeAfterRole, takesMark } from "./md-separators";
 import { opensComment } from "./md-comments";
 import { slideMarker, isGroupedSlide } from "./slide-markers";
 import { escapeNoteLines } from "./notes-escape";
@@ -69,11 +69,11 @@ export function slideSeparatorType(
 }
 
 /** The separator line opening region `col` (1-based) — the ONE marker writer for both readouts (R8):
- *  `<!-- step * -->` for a current step (#401); the #402 before/after pair writes the region's
+ *  `<!-- step * -->` for a marked item (#401); the #402 before/after pair writes the region's
  *  positional role (beforeAfterRole — the same mapping the overlay labels draw); every other family
  *  repeats its own word. */
 export function separatorLine(sepType: string, slide: SlideIR, col: number): string {
-  if (sepType === "step" && slide.currentSteps?.includes(col)) return "<!-- step * -->";
+  if (takesMark(sepType) && slide.currentSteps?.includes(col)) return `<!-- ${sepType} * -->`;
   const word = sepType === "beforeAfter" ? beforeAfterRole(col) : sepType;
   return `<!-- ${word} -->`;
 }
@@ -81,7 +81,7 @@ export function separatorLine(sepType: string, slide: SlideIR, col: number): str
 /** The highest current-step column to keep when emitting a step band — so a starred EMPTY trailing
  *  step still round-trips (#401). 0 when nothing applies; capped at the 1..10 body-region range. */
 export function maxCurrentStepCol(sepType: string, slide: SlideIR): number {
-  if (sepType !== "step") return 0;
+  if (!takesMark(sepType)) return 0;
   return Math.max(0, ...(slide.currentSteps ?? []).filter((n) => n <= 10));
 }
 
@@ -221,6 +221,7 @@ export function fieldRowLines(slide: SlideIR): string[] {
   const out: string[] = [];
   for (const { name, kind } of FIELD_ROWS) {
     const ph = getPlaceholder(slide, kind);
+    if (kind === "tracker" && (ph?.paragraphs.length ?? 0) > 1 && ph!.paragraphs.some((p) => p.segments.some((s) => s.bold))) continue; // the derived chapter list (deck-sections)
     for (const p of ph?.paragraphs ?? []) {
       const text = serializeInline(p.segments).trim();
       if (text) out.push(`${name}: ${text}`);

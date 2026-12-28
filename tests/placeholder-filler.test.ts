@@ -2,6 +2,7 @@
  * placeholder-filler.test.ts — Tests for PPTX generation from DeckIR + template.
  */
 
+import { withoutLang } from "./helpers/without-lang";
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync } from "fs";
 import { resolve } from "path";
@@ -316,6 +317,6 @@ describe("generatePptx — nested bullets (#103)", () => {
     const slideXml = await zip.file("ppt/slides/slide1.xml")!.async("string");
     expect(slideXml).not.toMatch(/<a:pPr[^>]* lvl=/);
     // The glyph is inherited; only the hanging indent this template leaves out is written (#954).
-    expect(slideXml).toContain('<a:p><a:pPr marL="342900" indent="-342900"/><a:r><a:t>項目A</a:t></a:r></a:p>');
+    expect(withoutLang(slideXml)).toContain('<a:p><a:pPr marL="342900" indent="-342900"/><a:r><a:t>項目A</a:t></a:r></a:p>');
   });
 });

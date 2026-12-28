@@ -228,6 +228,25 @@ export function computeGanttLayout(spec: DiagramSpec, contentTop: number, colors
   };
 }
 
+const DAYS_GAP = 0.06; // between a bar and its "20日"
+const daysText = (b: GanttLayout["bars"][number]) => `${b.days}日`;
+
+/** The parts of the dashed line at `x` that run through no words: it stops at the "20日" beside a bar and ends above a
+ *  legend below the rows. */
+function gridSpans(lay: GanttLayout, x: number, from: number): [number, number][] {
+  const spans: [number, number][] = [];
+  let y = from;
+  for (const b of lay.bars) {
+    const left = b.x + b.w + DAYS_GAP;
+    const right = left + (estTextWidth(daysText(b), 9) / 72) * 1.15; // the reader's font may be wider
+    if (b.milestone || x < left - 0.04 || x > right + 0.04) continue;
+    if (b.y > y) spans.push([y, b.y]);
+    y = b.y + b.h;
+  }
+  const end = lay.legend.length && lay.legendX === undefined ? lay.legendY : lay.bbox.maxY - 0.05;
+  return end > y ? [...spans, [y, end]] : spans;
+}
+
 export function paintGantt(dt: DrawTarget, lay: GanttLayout, theme: ThemeConfig): void {
   const fonts = theme.fonts;
   const accent = theme.palette.accent;
@@ -238,7 +257,7 @@ export function paintGantt(dt: DrawTarget, lay: GanttLayout, theme: ThemeConfig)
   const baseY = lay.axisY + 0.3;
   dt.line({ x: lay.axisX0, y: baseY }, { x: lay.axisX1, y: baseY }, { color: ink, width: 1, arrow: false });
   for (const tk of lay.ticks) {
-    dt.line({ x: tk.x, y: baseY }, { x: tk.x, y: lay.bbox.maxY - 0.05 }, { color: grid, width: 0.5, dash: true, arrow: false });
+    for (const [y0, y1] of gridSpans(lay, tk.x, baseY)) dt.line({ x: tk.x, y: y0 }, { x: tk.x, y: y1 }, { color: grid, width: 0.5, dash: true, arrow: false });
     dt.line({ x: tk.x, y: baseY }, { x: tk.x, y: baseY + 0.06 }, { color: ink, width: 1, arrow: false });
     dt.text([{ text: tk.label, fontSize: 9, fontFace: fonts.body, color: ink, bold: false }],
       { x: tk.x - 0.4, y: lay.axisY - 0.02, w: 0.8, h: 0.24 }, { align: "center", valign: "middle", shrink: true });
@@ -265,8 +284,8 @@ export function paintGantt(dt: DrawTarget, lay: GanttLayout, theme: ThemeConfig)
     } else {
       dt.shape("rounded_rect", { x: b.x, y: b.y, w: b.w, h: b.h }, { fill: b.color, line: { color: b.color, width: 0 }, rectRadius: Math.min(b.h / 2, 0.08) });
       // duration label just to the right of the bar
-      dt.text([{ text: `${b.days}日`, fontSize: 9, fontFace: fonts.body, color: ink, bold: false }],
-        { x: b.x + b.w + 0.06, y: b.rowY, w: 0.7, h: b.rowH }, { align: "left", valign: "middle", shrink: true });
+      dt.text([{ text: daysText(b), fontSize: 9, fontFace: fonts.body, color: ink, bold: false }],
+        { x: b.x + b.w + DAYS_GAP, y: b.rowY, w: 0.7, h: b.rowH }, { align: "left", valign: "middle", shrink: true });
     }
     dt.endGroup();
   }

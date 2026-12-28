@@ -101,7 +101,7 @@ describe("#820 never-silent: 本文が実際に入る枠に収まらなければ
 
   it("テンプレ全体の枠で body-overflow が出たスライドには重ねて出さない", async () => {
     const tpl = await preFix(LEGACY_TECH);
-    const md = `# 次のステップ\n\n${Array.from({ length: 30 }, (_, k) => `- 行動 ${k + 1}`).join("\n")}`;
+    const md = `# 次のステップ\n\n${Array.from({ length: 60 }, (_, k) => `- 行動 ${k + 1}`).join("\n")}`;
     const ids = diagnoseDeck(parseMd(md), buildCatalog(tpl), tpl.layouts).map((i) => i.id);
     expect(ids).toContain("body-overflow");
     expect(ids).not.toContain("body-box-overflow");

@@ -2,6 +2,7 @@
  * card-list-hang.test.ts — what real PowerPoint showed on a company template: a card's bullet wrapped back under its
  * mark, the numbers and the conclusion were plain black, and the source note stood on the footer rule.
  */
+import { withoutLang } from "./helpers/without-lang";
 import { describe, it, expect } from "vitest";
 import { renderPaintToSvg } from "../src/engine/svg-writer";
 import { planLayoutBlock, paintLayoutBlock } from "../src/engine/layout-block-paint";
@@ -77,7 +78,7 @@ describe("a short Japanese text in a narrow card", () => {
     expect(l.lines).toEqual(["端末を", "手配する"]);
     const { xml } = await layoutBlockShapeXml(src, box, opts);
     expect(xml.match(/<a:p>/g)).toHaveLength(1);
-    expect(xml.match(/<a:br\/>/g)).toHaveLength(1);
+    expect(withoutLang(xml).match(/<a:br\/>/g)).toHaveLength(1);
     expect(xml.match(/<a:pPr/g)).toHaveLength(1);
     const svg = renderPaintToSvg((dt) => { paintLayoutBlock(dt, src, box, opts); });
     expect([...svg.matchAll(/<tspan[^>]*>([^<]*)/g)].map((m) => m[1])).toEqual(["•", "端末を", "手配する"]);

@@ -77,13 +77,13 @@ interface SlideTableProps {
 
 export default function SlideTable({ table: t, box: s, scale, themeColors, themeFonts }: SlideTableProps) {
   const box = { ...s, bars: barColumns(t) };
-  const colWidthsEmu = computeColumnWidthsEmu(t.rows, s.w, box.bars);
+  const tFit = tableFit(t.rows, box);
+  const colWidthsEmu = computeColumnWidthsEmu(t.rows, s.w, box.bars, tFit.fontPt);
   const totalEmu = colWidthsEmu.reduce((a, b) => a + b, 0);
   const head = tableHeaderColors(themeColors);
   const grid = tableGrid(t.rows, t.header);
   const styles = tableCellStyles(t, grid, head, t.highlights, themeColors);
   const { cells, shapes } = tableVisuals(t, box, styles, head, themeColors);
-  const tFit = tableFit(t.rows, box);
   const boldFamily = runFonts({ style: themeFonts ? { fontName: "+mn-lt", eaFontName: themeFonts.minorEa } : s }, themeFonts).bold?.css; // real-bold
   const rowPx = tableRowHeightsEmu(t.rows, box, tFit).map((h) => (h / 914400) * scale); // the export's <a:tr h>
   return (

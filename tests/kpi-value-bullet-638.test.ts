@@ -14,6 +14,7 @@
  *    箇条を外す（buNone）。KPI タイルの説明はキャプションであって箇条ではない。判定は group-layout の kind のみ（R8）。
  *  - KPI 以外のグループ（card / step / compare）の段落は変えない（slide XML は byte-identical）。
  */
+import { withoutLang } from "./helpers/without-lang";
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync } from "fs";
 import { resolve } from "path";
@@ -41,7 +42,7 @@ const BU_NONE = "<a:pPr><a:buNone/></a:pPr>";
 async function lastSlideParas(md: string, tpl: TemplateData): Promise<Map<string, string[]>> {
   const deck = parseMd(md);
   const zip = await JSZip.loadAsync(await generatePptx(deck, tpl));
-  const xml = await zip.file(`ppt/slides/slide${deck.slides.length}.xml`)!.async("string");
+  const xml = withoutLang(await zip.file(`ppt/slides/slide${deck.slides.length}.xml`)!.async("string"));
   const out = new Map<string, string[]>();
   for (const sp of xml.split("<p:sp>").slice(1)) {
     const name = /<p:cNvPr id="\d+" name="([^"]*)"/.exec(sp)?.[1];

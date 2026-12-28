@@ -4,8 +4,8 @@
  * 箇条書き 3 行のようなスライドは、下半分が空き、「途中で終わっている」ように見える。文字の大きさは変えず（ページごとに
  * 大きさが変わると資料の統一感が落ちる・オーナー決定）、項目の間を広げる。
  *
- *  - 対象: ゆったり組む指定（行間 100% 超）の本文枠を持つ同梱テンプレ。社外のテンプレは loader が行間を読まないので対象に
- *    ならず、同じ layout をそのまま返す。
+ *  - 対象: 段落のあき（spcBef）が指定してある本文枠。会社のテンプレートも、文字の大きさと始まる高さはそのままで、項目の間
+ *    だけを広げる（実物の PowerPoint で、3 行だけのページの下が大きく空いて見えたため）。広げても、あきは MAX_GAP_LINES 行まで。
  *  - 本文の始まる高さは、どのページでも枠の上端のまま動かさない。
  *  - 本文が枠の FILL を占めるまで広げる。上限 MAX_SPREAD を低くして、続けて見たときに行の間隔がページで大きく変わらない
  *    ようにする。図・表・グラフの横や上の文も同じ規則。並ぶ列は同じ倍率にして行をそろえる。
@@ -13,6 +13,7 @@
  *
  * arrangedLayout（body-arrange-layout）から呼ばれ、プレビュー・書き出し・診断が同じ layout を読む（R8）。純粋（R2）。
  */
+import { insetHeightIn } from "./text-insets";
 import type { SlideIR } from "./slide-schema";
 import type { LayoutInfo, PlaceholderInfo } from "./template-loader";
 import { isBlankParagraphs } from "./placeholder-binding";
@@ -20,44 +21,55 @@ import { isGroupedLayout, slideBindingPlan } from "./group-binding";
 import { isGroupedSlide } from "./slide-markers";
 import { slideFigures } from "./slide-figures";
 import { fieldSlotOf } from "./field-rows";
-import { layoutRole, placeholderRole } from "./template-catalog";
+import { placeholderRole, roleOfLayout } from "./template-catalog";
 import { baseLineFactor } from "./list-indent";
 import { bodyTextHeightPt } from "./text-fit";
 
 /** 本文がこの割合を占めるまで、項目の間を広げる。 */
-const FILL = 0.65;
+export const FILL = 0.65;
 /** 広げる上限（テンプレの段落のあき＝半行の何倍か）。 */
 export const MAX_SPREAD = 2.5;
+/** 広げたあきの上限（行）。同梱テンプレート（半行 × MAX_SPREAD）と同じ。 */
+const MAX_GAP_LINES = 1.25;
 /** 余りがこれより少なければ広げない（ほぼ詰まったスライドを数ポイントだけ広げても意味がない）。 */
 const MIN_FREE_IN = 0.8;
-const INSET_IN = 0.1; // text-fit の枠の内側の余白
+const LINE_EM = 1.2;
 const ROLES = new Set(["content", "columns", "compare", "summary", "process"]);
 
 const AGENDA = /^Summary\.1Agenda/;
 
-const isRoomy = (p: PlaceholderInfo) => baseLineFactor(p.style.levelSpacing) > 1;
+/** 段落のあきがある枠だけ広げられる（あき 0 は何倍しても 0）。 */
+const canSpread = (p: PlaceholderInfo) => { const b = p.style.levelSpacing?.[0]?.before; return !!b && ("pt" in b ? b.pt : b.lines) > 0; };
+
+/** 見出しの枠（1 段落）は、間が無いので余りの判定から外す。同梱テンプレートでは、行間の広い枠だけが本文。 */
+const isList = (p: PlaceholderInfo, paragraphs: number) => baseLineFactor(p.style.levelSpacing) > 1 || paragraphs > 1;
 
 /** 項目の間の倍率と、広げる枠の idx。広げないときは undefined。 */
 function plan(slide: SlideIR, layout: Pick<LayoutInfo, "name" | "placeholders">): { spread: number; idxs: Set<string> } | undefined {
-  if (!ROLES.has(layoutRole(layout.name)) || !layout.placeholders.some(isRoomy)) return undefined;
+  const role = roleOfLayout(layout);
+  if (!ROLES.has(role) || !layout.placeholders.some(canSpread)) return undefined;
   if (slideFigures(slide).some((f) => f.kind === "code")) return undefined;
   const full = layout as LayoutInfo; // 束縛は枠だけを読む
-  if (layoutRole(layout.name) === "summary" && !(isGroupedSlide(slide) && isGroupedLayout(full)) && !AGENDA.test(layout.name)) return undefined;
+  if (role === "summary" && !(isGroupedSlide(slide) && isGroupedLayout(full)) && !AGENDA.test(layout.name)) return undefined;
   const bound = new Map(slideBindingPlan(slide, full).assignments.map((a) => [a.placeholder.idx, a.content.content] as const)); // 束縛の正本（ADR-0030）
   const bodies = layout.placeholders.filter((p) => {
     const c = bound.get(p.idx);
-    return !!c && !isBlankParagraphs(c.paragraphs) && isRoomy(p) && placeholderRole(p) === "body" && !fieldSlotOf(p);
+    return !!c && !isBlankParagraphs(c.paragraphs) && canSpread(p) && isList(p, c.paragraphs.length) && placeholderRole(p) === "body" && !fieldSlotOf(p);
   });
   if (bodies.length === 0) return undefined;
   const heightIn = (p: PlaceholderInfo, spread = 1) => bodyTextHeightPt(bound.get(p.idx)!.paragraphs, spreadStyle(p.style, spread)) / 72;
-  const room = (p: PlaceholderInfo) => p.style.h - 2 * INSET_IN;
+  const room = (p: PlaceholderInfo) => p.style.h - insetHeightIn(p.style);
   if (Math.min(...bodies.map((p) => room(p) - heightIn(p))) < MIN_FREE_IN) return undefined;
   // 高さは倍率の 1 次式なので、倍率 1 と 2 の差から、枠の FILL に届く倍率が出る。項目が 1 つの枠は制約しない。
   const reach = bodies.flatMap((p) => {
     const perUnit = heightIn(p, 2) - heightIn(p);
     return perUnit > 0 ? [1 + (room(p) * FILL - heightIn(p)) / perUnit] : [];
   });
-  const spread = Math.min(MAX_SPREAD, ...reach);
+  const caps = bodies.map((p) => {
+    const b = p.style.levelSpacing![0].before!;
+    return MAX_GAP_LINES / ("pt" in b ? b.pt / (p.style.fontSize * LINE_EM) : b.lines);
+  });
+  const spread = Math.min(MAX_SPREAD, ...caps, ...reach);
   return reach.length > 0 && spread > 1 ? { spread, idxs: new Set(bodies.map((p) => p.idx)) } : undefined;
 }
 
