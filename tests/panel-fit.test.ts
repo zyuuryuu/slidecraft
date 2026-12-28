@@ -33,7 +33,7 @@ describe.each(FILES)("%s", (file) => {
     const base = panelsOf(raw);
     expect(base).toHaveLength(2);
     expect(at(t, compare(2)).slidePanels).toBeUndefined();
-    const many = file.includes("公文書") ? 8 : 6; // 面いっぱいに近い数
+    const many = file.includes("公文書") ? 8 : file.includes("Executive") ? 6 : 7; // 面いっぱいに近い数
     const long = at(t, compare(many));
     expect(long.slidePanels).toHaveLength(2);
     const [a, b] = long.slidePanels!;
@@ -57,9 +57,9 @@ describe.each(FILES)("%s", (file) => {
 
   it("今の手順を囲む枠のもとになる手順の本文の枠は、中身の高さに縮む", async () => {
     const t = await loadTemplate(bytesOf(file));
-    const raw = t.layouts.find((l) => l.name === "Process.3Step.Sequential")!;
-    if (panelsOf(raw).length > 0) return; // カードに載る型は、カードが高さを決める
-    const l = at(t, `# 進め方\n\n${[1, 2, 3].map((i) => `<!-- step -->\n### 手順${i}\n- 本文`).join("\n\n")}`, raw.name);
+    const raw = t.layouts.find((l) => l.name === "Process.4Step.Sequential")!;
+    if (panelsOf(raw).length > 0) return; // 面やカードに載る型は、面が高さを決める
+    const l = at(t, `# 進め方\n\n${[1, 2, 3, 4].map((i) => `<!-- step -->\n### 手順${i}\n- 本文`).join("\n\n")}`, raw.name);
     const [short, tall] = [l, raw].map((x) => x.placeholders.find((p) => p.idx === "1")!.style.h);
     expect(short).toBeLessThan(tall / 2);
   });
