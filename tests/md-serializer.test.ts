@@ -51,7 +51,7 @@ describe("text + figure COEXISTENCE round-trips (stage ①)", () => {
         { idx: "15", paragraphs: [{ segments: [{ text: "T" }] }] },
         { idx: "1", paragraphs: bullets(["x"]) },
       ],
-      mermaidBlock: { mermaid: "graph LR\n A-->B", placeholderIdx: "2" },
+      mermaidBlock: { mermaid: "graph LR\n A-->B\n B ~~~ C", placeholderIdx: "2" },
     }] });
     expect(back.mermaidBlock?.placeholderIdx).toBe("2");
     expect(back.mermaidBlock?.mermaid).toContain("A-->B");
@@ -115,7 +115,7 @@ describe("text + figure COEXISTENCE round-trips (stage ①)", () => {
       slides: [{
         layout: "Content.1Body.Single",
         placeholders: [{ idx: "15", paragraphs: [{ segments: [{ text: "M" }] }] }],
-        mermaidBlock: { mermaid: "---\ntitle: My Graph\n---\ngraph TD\n A-->B", placeholderIdx: "1" },
+        mermaidBlock: { mermaid: "---\ntitle: My Graph\n---\ngraph TD\n A-->B\n B ~~~ C", placeholderIdx: "1" },
       }],
     };
     const out = parseMd(serializeMd(deck));
