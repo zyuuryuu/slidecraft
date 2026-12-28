@@ -1,0 +1,12 @@
+exit 0, 12413 ms
+
+== mcp
+FAIL  attach to the app  7072 36MB C:\Users\runneradmin\AppData\Local\SlideCraft\diagram-pipeline-desktop.exe
+FAIL  mcp threw  TypeError: Cannot read properties of null (reading 'getByRole') at btn (file:///D:/a/slidecraft/slidecraft/trial/lib.mjs:75:47) at seed (file:///D:/a/slidecraft/slidecraft/trial/lib.mjs:80:9) at mcp (file:///D:/a/slidecraft/slidecraft/trial/win.mjs:94:46) at async file:///D:/a/slidecraft/slidecraft/trial/win.mjs:140:148
+   (67 s)
+
+== crash
+FAIL  attach to the app  2064 39MB C:\Users\runneradmin\AppData\Local\SlideCraft\diagram-pipeline-desktop.exe
+FAIL  crash threw  TypeError: Cannot read properties of null (reading 'getByRole') at btn (file:///D:/a/slidecraft/slidecraft/trial/lib.mjs:75:47) at seed (file:///D:/a/slidecraft/slidecraft/trial/lib.mjs:80:9) at crash (file:///D:/a/slidecraft/slidecraft/trial/win.mjs:109:46) at async file:///D:/a/slidecraft/slidecraft/trial/win.mjs:140:148
+   (66 s)
+0/4 passed; trial-shots
