@@ -25,6 +25,7 @@ import { cappedDiagramRegion, figureDrawRegion, isChartSpec, nativeDiagramSpec }
 import { paintedExtent, type PaintedExtent } from "./figure-painted-extent";
 import type { Box, FigureBox } from "./draw-target";
 import { nodeTextPt } from "./figure-text";
+import { slideFieldKinds } from "./field-rows";
 import { isGroupedSlide, slideMarker } from "./slide-markers";
 import { bodyTextHeightPt } from "./text-fit";
 
@@ -102,6 +103,9 @@ export function oneBodyForStack(slide: SlideIR, chosen: CatalogEntry, catalog: L
   if (chosen.bodyCount !== 2 || chosen.stack || !textAndFigure(slide)) return undefined;
   const [l, r] = chosen.bodyBoxes;
   if (!sideBySide(l, r)) return undefined;
-  const one = pickLayout(catalog.filter((e) => e.bodyCount === 1 && e.stack && e.hasTitle), "content", 1);
+  // 同じマスターの中で選び、まとめ・出典の行が入る枠を失わない（#99・#397）。
+  const rows = slideFieldKinds(slide).filter((k) => chosen.fieldSlots?.some((f) => f.kind === k));
+  const holds = (e: CatalogEntry) => rows.every((k) => e.fieldSlots?.some((f) => f.kind === k && f.bodyOrdinal === undefined));
+  const one = pickLayout(catalog.filter((e) => e.bodyCount === 1 && e.stack && e.hasTitle && e.master === chosen.master && holds(e)), "content", 1);
   return one && plan(slide, one.stack!, r) ? one : undefined;
 }

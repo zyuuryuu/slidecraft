@@ -8,8 +8,9 @@ import { EMU_PER_INCH } from "./ooxml-resolve";
 
 const round = (n: number): number => Math.round(n * 100) / 100;
 
-/** An affine EMU transform, per axis: slideEmu = s·localEmu + t. */
-export interface Xf { sx: number; sy: number; tx: number; ty: number }
+/** An affine EMU transform, per axis: slideEmu = s·localEmu + t. `rot` (#1119, a rotated ancestor group): the result is
+ *  then turned by `rot` degrees, clockwise, about (px, py). Absent = not rotated. */
+export interface Xf { sx: number; sy: number; tx: number; ty: number; rot?: number; px?: number; py?: number }
 export const IDENTITY_XF: Xf = { sx: 1, sy: 1, tx: 0, ty: 0 };
 
 /** The child→parent transform of a `<p:grpSp>` from its `<a:xfrm>` (off/ext + chOff/chExt): a child
@@ -32,15 +33,61 @@ export function parseGroupXf(grpSpPr: string): Xf | undefined {
   const flipH = /\bflipH="1"/.test(openTag), flipV = /\bflipV="1"/.test(openTag);
   const scaleX = +ext[1] / (+chExt[1] || 1), scaleY = +ext[2] / (+chExt[2] || 1);
   const sx = flipH ? -scaleX : scaleX, sy = flipV ? -scaleY : scaleY;
+  const { rot } = parseSpin(openTag);
   return {
     sx, sy,
     tx: +off[1] + (flipH ? +ext[1] : 0) - +chOff[1] * sx,
     ty: +off[2] + (flipV ? +ext[2] : 0) - +chOff[2] * sy,
+    ...(rot ? { rot, px: +off[1] + +ext[1] / 2, py: +off[2] + +ext[2] / 2 } : {}),
   };
+}
+
+/** How a shape is turned in its box: mirrored first, then rotated `rot` degrees clockwise about the box's centre. */
+export interface Spin { rot: number; flipH: boolean; flipV: boolean }
+const UPRIGHT: Spin = { rot: 0, flipH: false, flipV: false };
+
+const normDeg = (deg: number): number => { const d = Math.round((((deg % 360) + 360) % 360) * 1000) / 1000; return d === 360 ? 0 : d; };
+
+/** rot / flipH / flipV of the first `<a:xfrm>` in `xml` (rot is written in 60000ths of a degree). */
+export function parseSpin(xml: string): Spin {
+  const tag = xml.match(/<a:xfrm\b[^>]*>/)?.[0] ?? "";
+  const on = (name: string) => new RegExp(`\\b${name}="(?:1|true)"`).test(tag);
+  return { rot: normDeg(+(tag.match(/\brot="(-?\d+)"/)?.[1] ?? 0) / 60000), flipH: on("flipH"), flipV: on("flipV") };
+}
+
+/** (x, y) turned `deg` degrees clockwise (y points down) about (px, py). */
+export function rotatePoint(x: number, y: number, px: number, py: number, deg: number): { x: number; y: number } {
+  const a = (deg * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a), dx = x - px, dy = y - py;
+  return { x: px + dx * cos - dy * sin, y: py + dx * sin + dy * cos };
+}
+
+/** A child's own angle as seen on the slide: under a mirrored parent it turns the other way. */
+const netRot = (xf: Xf, own: number): number => normDeg((xf.rot ?? 0) + (xf.sx < 0 !== xf.sy < 0 ? -own : own));
+/** Lying on its side (45°..135°, 225°..315°): its width runs along the parent's y axis, so it takes the y scale. */
+const sideways = (deg: number): boolean => deg % 180 >= 45 && deg % 180 < 135;
+
+/** Where a shape lands on the slide (inches): its box BEFORE turning, and how it is turned about the box's centre.
+ *  Without any rotation the box is exactly `transformRect`'s. */
+export function placeShape(xf: Xf, xEmu: number, yEmu: number, cxEmu: number, cyEmu: number, own: Spin = UPRIGHT): { x: number; y: number; w: number; h: number } & Spin {
+  const spin = { rot: netRot(xf, own.rot), flipH: own.flipH !== xf.sx < 0, flipV: own.flipV !== xf.sy < 0 };
+  if (!xf.rot && !sideways(own.rot)) return { ...transformRect(xf, xEmu, yEmu, cxEmu, cyEmu), ...spin };
+  const [kx, ky] = sideways(own.rot) ? [xf.sy, xf.sx] : [xf.sx, xf.sy];
+  const w = Math.abs(kx * cxEmu), h = Math.abs(ky * cyEmu);
+  const c = rotatePoint(xf.sx * (xEmu + cxEmu / 2) + xf.tx, xf.sy * (yEmu + cyEmu / 2) + xf.ty, xf.px ?? 0, xf.py ?? 0, xf.rot ?? 0);
+  return { x: (c.x - w / 2) / EMU_PER_INCH, y: (c.y - h / 2) / EMU_PER_INCH, w: w / EMU_PER_INCH, h: h / EMU_PER_INCH, ...spin };
 }
 
 /** Compose parent∘child so a nested group's children map straight to slide space. */
 export function composeXf(p: Xf, g: Xf): Xf {
+  if (p.rot || g.rot) {
+    // #1119: follow the group's centre (any point does when the group itself is upright: take its child origin).
+    const side = sideways(g.rot ?? 0);
+    const sx = Math.sign(p.sx) * Math.abs(side ? p.sy : p.sx) * g.sx, sy = Math.sign(p.sy) * Math.abs(side ? p.sx : p.sy) * g.sy;
+    const gx = g.px ?? g.tx, gy = g.py ?? g.ty;
+    const local = { x: g.sx ? (gx - g.tx) / g.sx : 0, y: g.sy ? (gy - g.ty) / g.sy : 0 };
+    const c = rotatePoint(p.sx * gx + p.tx, p.sy * gy + p.ty, p.px ?? 0, p.py ?? 0, p.rot ?? 0);
+    return { sx, sy, tx: c.x - sx * local.x, ty: c.y - sy * local.y, rot: netRot(p, g.rot ?? 0), px: c.x, py: c.y };
+  }
   return { sx: p.sx * g.sx, sy: p.sy * g.sy, tx: p.sx * g.tx + p.tx, ty: p.sy * g.ty + p.ty };
 }
 
@@ -101,6 +148,22 @@ export function topLevelBlocks(xml: string, tag: string): string[] {
     else if (depth > 0) { depth--; if (depth === 0 && start >= 0) { blocks.push(xml.slice(start, t.i + t.len)); start = -1; } }
   }
   return blocks;
+}
+
+/** `xml` without the shapes, pictures and groups the author hid in PowerPoint's selection pane (#1135). */
+export function withoutHidden(xml: string): string {
+  const HIDDEN = /^<p:cNvPr\b[^>]*\bhidden="(?:1|true)"/;
+  if (!/<p:cNvPr\b[^>]*\bhidden="/.test(xml)) return xml;
+  const isHidden = (block: string) => HIDDEN.test(block.slice(block.indexOf("<p:cNvPr"))); // a group's own name comes first
+  let out = "", at = 0;
+  const flat = (s: string) => s.replace(/<p:(sp|pic|cxnSp)>[\s\S]*?<\/p:\1>/g, (b) => (isHidden(b) ? "" : b));
+  for (const grp of topLevelBlocks(xml, "p:grpSp")) {
+    const start = xml.indexOf(grp, at);
+    const inner = grp.indexOf(">") + 1, end = grp.lastIndexOf("</p:grpSp>");
+    out += flat(xml.slice(at, start)) + (isHidden(grp) ? "" : grp.slice(0, inner) + withoutHidden(grp.slice(inner, end)) + grp.slice(end));
+    at = start + grp.length;
+  }
+  return out + flat(xml.slice(at));
 }
 
 /** custGeom `<a:arcTo wR hR stAng swAng>` → an SVG "A …" segment + the new current point. OOXML: the
