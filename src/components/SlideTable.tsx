@@ -40,13 +40,13 @@ interface SlideTableProps {
 }
 
 export default function SlideTable({ table: t, box: s, scale, themeColors, themeFonts }: SlideTableProps) {
-  const colWidthsEmu = computeColumnWidthsEmu(t.rows, s.w);
+  const tFit = tableFit(t.rows, s);
+  const colWidthsEmu = computeColumnWidthsEmu(t.rows, s.w, tFit.fontPt);
   const totalEmu = colWidthsEmu.reduce((a, b) => a + b, 0);
   const numericCols = computeNumericColumns(t.rows, t.header);
   const head = tableHeaderColors(themeColors);
   const grid = tableGrid(t.rows, t.header);
   const styles = tableCellStyles(t, grid, head, t.highlights, themeColors);
-  const tFit = tableFit(t.rows, s);
   const rowPx = tableRowHeightsEmu(t.rows, s, tFit).map((h) => (h / 914400) * scale); // the export's <a:tr h>
   return (
     <div

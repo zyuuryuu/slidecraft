@@ -85,9 +85,9 @@ export function tableGraphicFrameXml(
   head: TableHeaderColors = LEGACY_HEADER, // #869: tableHeaderColors(template.themeColors)
   look: TableLook = {},
 ): string {
-  const colWidths = computeColumnWidthsEmu(rows, box.w);
-  const numericCols = computeNumericColumns(rows, header);
   const fit = tableFit(rows, box);
+  const colWidths = computeColumnWidthsEmu(rows, box.w, fit.fontPt);
+  const numericCols = computeNumericColumns(rows, header);
   const rowH = tableRowHeightsEmu(rows, box, fit);
   const height = fit.roomy ? rowH.reduce((a, b) => a + b, 0) : EMU(box.h);
   const cellGrid = tableGrid(rows, header);

@@ -9,7 +9,7 @@ import { resolve } from "path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SlideCard } from "../src/components/SlidePreview";
 import { loadTemplate, findLayout, type TemplateData } from "../src/engine/template-loader";
-import { computeColumnWidthsEmu, computeNumericColumns } from "../src/engine/table-layout";
+import { computeColumnWidthsEmu, computeNumericColumns, tableFit } from "../src/engine/table-layout";
 import type { SlideIR } from "../src/engine/slide-schema";
 
 const TPL_PATH = resolve(__dirname, "fixtures/templates/Midnight_Executive_30_TemplateOnly.pptx");
@@ -59,7 +59,9 @@ describe("#139 / #138 SlidePreview table rendering", () => {
 
   it("#138: <col> widths are non-uniform and match computeColumnWidthsEmu exactly", () => {
     const html = render();
-    const widthsEmu = computeColumnWidthsEmu(RISK_TABLE, 12.3);
+    // The widths depend on the text size: at the size the table is drawn with, its short labels stay whole.
+    const box = findLayout(tpl, LAYOUT_NAME)!.placeholders.find((p) => p.idx === "1")!.style;
+    const widthsEmu = computeColumnWidthsEmu(RISK_TABLE, box.w, tableFit(RISK_TABLE, box).fontPt);
     const totalEmu = widthsEmu.reduce((a, b) => a + b, 0);
     const expectedPct = widthsEmu.map((w) => (w / totalEmu) * 100);
 

@@ -12,6 +12,8 @@
 
 import type { DeckIR, SlideIR, Paragraph } from "./slide-schema";
 import type { CatalogPlaceholder, LayoutCatalog } from "./template-catalog";
+import { onePage } from "./body-sections";
+import { splitFootNotes } from "./foot-notes";
 import { bodyTextFit, type FitStyle } from "./text-fit";
 import { pickLayout, slideIdxRole } from "./template-catalog";
 
@@ -40,6 +42,14 @@ export function maxBullets(box: FitBox): number {
     n++;
   }
   return n;
+}
+
+/** Does the text fit one page as it is drawn there: in the box, set in columns or rows, or one step smaller (body-sections)?
+ *  The notes under it go to the source line (foot-notes). */
+export function fitsOnePage(paragraphs: readonly Paragraph[], box: FitBox): boolean {
+  if (box.style) return !!onePage(splitFootNotes(paragraphs).body, box.style);
+  const { lines, maxLines } = boxFit(paragraphs, box);
+  return lines <= maxLines;
 }
 
 /** Lines a paragraph occupies in a box `charsPerLine` wide (≥1). */
@@ -82,6 +92,7 @@ function sectionToCarry(cur: Paragraph[], rest: readonly Paragraph[], box: FitBo
  */
 export function packParagraphs(paragraphs: Paragraph[], box: FitBox): Paragraph[][] {
   if (box.maxLines <= 0 || box.charsPerLine <= 0) return [paragraphs];
+  if (fitsOnePage(paragraphs, box)) return [paragraphs];
   const chunks: Paragraph[][] = [];
   let cur: Paragraph[] = [];
   for (const [i, p] of paragraphs.entries()) {

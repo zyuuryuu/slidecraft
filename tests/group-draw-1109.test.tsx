@@ -142,7 +142,7 @@ describe("#1109 a template without card / step / KPI layouts", () => {
   });
 
   it("too much text is reported in the author's words, not as a layout block they never wrote", () => {
-    const long = Array.from({ length: 6 }, (_, i) => `<!-- card -->\n### 項目${i}\n- ${"長い説明の文が続く".repeat(25)}`).join("\n\n");
+    const long = Array.from({ length: 6 }, (_, i) => `<!-- card -->\n### 項目${i}\n- ${"長い説明の文が続く".repeat(60)}`).join("\n\n");
     const fit = diagnoseDeck(parseMd(deckMd(long)), buildCatalog(t), t.layouts).filter((x) => x.id === "layout-block-fit");
     expect(fit.length).toBeGreaterThan(0);
     for (const x of fit) expect(x.message).toMatch(/^並べた項目: /);

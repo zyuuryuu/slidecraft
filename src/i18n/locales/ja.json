@@ -726,6 +726,8 @@
       "callout": "結論",
       "source": "出典",
       "kicker": "題名の上の小見出し",
+      "sticker": "右上の札（試案など）",
+      "tracker": "右上の章の一覧（on で始める、off で止める）",
       "category": "分類",
       "date": "日付",
       "footer": "フッター",

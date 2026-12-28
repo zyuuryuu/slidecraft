@@ -24,12 +24,14 @@ body box and exported as native, editable PowerPoint shapes (rounded rectangles,
   diagrams below. A diagram takes the room that is left; only \`width\`, \`height\` and \`flex\` may be set on it.
   Charts written as separate \`\`\`diagram fences each take a column of their own and squeeze the cards.
 - CSS (in \`style\` only): display (flex | grid | block), flex-direction, flex, grid-template-columns
-  (\`repeat(3, 1fr)\` or \`1fr 2fr\`), gap, padding, align-items, justify-content, width, height, background,
+  (\`repeat(3, 1fr)\`, \`1fr 2fr\` or \`170px 1fr 90px\`), gap, padding, align-items, justify-content, width, height, background,
   border (\`2px solid …\`), border-radius, color, font-size (small | medium | large | x-large | xx-large | xxx-large | 4em | 5em | 6em),
   font-weight, text-align, object-fit. Lengths are px on a 1280×720 slide; \`width\` / \`height\` also take \`100%\`.
 - Sizes are multiples of the template's body text: xx-large = 2×, xxx-large = 3×, 4em / 5em / 6em = 4× / 5× / 6×. Above xx-large
   is for ONE short hero number (\`<h1 style="font-size:4em; color:var(--accent1)">89%</h1>\`), not for a sentence:
   it stays on one line and gets smaller (down to xx-large) when the column is too narrow.
+- A block with more in it than fits is drawn with smaller text and gaps together (never under 11pt) before
+  layout-block-fit reports it. A chart keeps a readable height first.
 - A block is as tall as its content unless told to fill: \`flex:1\` or \`height:100%\` on a top-level \`div\` takes the height
   left in the body box, and grid rows share it equally. \`justify-content:center\` centres what is inside a tall card.
 - Colours: THEME TOKENS ONLY — \`var(--accent1)\`…\`var(--accent6)\`, \`var(--tx1)\`, \`var(--tx2)\`,
