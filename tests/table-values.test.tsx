@@ -135,10 +135,11 @@ describe("changes", () => {
       expect([1, 2].map((r) => lead(styles[r][1].fill.hex))).toEqual(["green", "red"]);
     }
   });
-  it("a plus sign alone says so too; plain amounts keep the theme's colour", () => {
+  it("a plus sign alone says so too; a plain amount never takes a template's red", () => {
     const first = (v: string) => draw(src([["k", "v"], ["a", v], ["b", "3"]], [{ col: 2, style: "bar" }]), RED).shapes[0].color;
     expect(lead(first("+5%").hex)).toBe("green");
-    expect(first("5%").scheme?.val).toBe("accent1");
+    expect(colorDistance(first("5%").hex, RED.accent1)).toBeGreaterThan(35);
+    expect(draw(src([["k", "v"], ["a", "5%"]], [{ col: 2, style: "bar" }])).shapes[0].color.scheme?.val).toBe("accent1"); // a blue may stay
   });
   it("a named colour says neither good nor bad: that colour and a gray, never the same one", () => {
     for (const accent of ["0B6FB0", "64748B"]) {
@@ -171,18 +172,42 @@ describe("green and red beside the rest of the table", () => {
         const [fine, bad] = good ? [pair[1], pair[0]] : pair;
         expect(contrast(fine, bad), f).toBeGreaterThanOrEqual(1.95);
         expect(contrast(bad, colors.lt1), f).toBeGreaterThan(contrast(fine, colors.lt1));
-        expect(contrast(fine, colors.lt1), f).toBeGreaterThanOrEqual(3);
+        expect(contrast(fine, colors.lt1), f).toBeGreaterThanOrEqual(pair === bars ? 3 : 1.6); // a cell also has its number
       }
     }
   });
-  it("plain bars and circles there take neither colour; a named colour and a table without judgement stay as they are", async () => {
+  it("plain bars and circles there take neither colour; so do they in any other table; a named colour stays", async () => {
     for (const { f, colors } of await themes()) {
       const { shapes } = draw(src(MOVES, [{ col: 2, style: "bar" }, { col: 3, style: "bar" }]), colors);
       const judged = shapes.filter((s) => s.c === 1 && s.box.w > 0.02).map((s) => s.color.hex);
       for (const s of shapes.filter((x) => x.c > 1)) for (const j of judged) expect(colorDistance(s.color.hex, j), f).toBeGreaterThanOrEqual(25);
       const named = draw(src(MOVES, [{ col: 2, style: "bar" }, { col: 3, style: "bar", color: "accent1" }]), colors).shapes.find((s) => s.c === 2)!;
       const alone = draw(src(MOVES, [{ col: 3, style: "bar" }]), colors).shapes;
-      for (const s of [named, ...alone]) expect(s.color.scheme?.val, f).toBe("accent1");
+      expect(named.color.scheme?.val, f).toBe("accent1");
+      for (const s of alone) for (const c of [CHANGE_UP, CHANGE_DOWN]) expect(colorDistance(s.color.hex, c), f).toBeGreaterThanOrEqual(35);
+    }
+  });
+  it("in a grid of changes a middling bad cell is further from the rows than the best good one; none is a hole", async () => {
+    const GRID = [["k", "v"], ...["+5.3", "+0.4", "-0.6", "-3.2", "-6.2"].map((v) => ["a", v])];
+    for (const { f, colors } of await themes()) {
+      const cells = draw(src(GRID, [{ col: 2, style: "scale" }]), colors).styles.slice(1).map((r) => r[1]);
+      const [best, small, smallBad, middling, worst] = cells.map((c) => contrast(c.fill.hex, colors.lt1));
+      expect(middling / best, f).toBeGreaterThan(1.4);
+      expect([small < best, smallBad < middling, middling < worst], f).toEqual([true, true, true]);
+      for (const c of cells) expect(contrast(c.fill.hex, c.text.hex), f).toBeGreaterThanOrEqual(4.5);
+      const dark = contrast(colors.lt1, "FFFFFF") > contrast(colors.lt1, "000000");
+      const plain = draw(src([["k", "v"], ["a", "1"], ["b", "9"]], [{ col: 2, style: "scale" }]), colors).styles[1][1].fill.hex;
+      if (dark) for (const hex of [plain, ...cells.map((c) => c.fill.hex)]) expect(contrast(hex, "000000"), f).toBeGreaterThan(contrast(colors.lt1, "000000"));
+    }
+  });
+  it("shares named 満足 / 不満: green, pale, red, the bad one seen best; a named colour turns that off", async () => {
+    const ASKED = [["項目", "満足 / どちらでもない / 不満"], ["味", "61 / 27 / 12"]];
+    for (const { f, colors } of await themes()) {
+      const parts = (rows: string[][], h: Partial<TableHighlight> = {}) => draw(src(rows, [{ col: 2, style: "bar", ...h }]), colors).shapes.filter((s) => s.r === 1).map((s) => s.color);
+      const [good, middle, bad] = parts(ASKED).map((c) => contrast(c.hex, colors.lt1));
+      expect([middle < good, good >= 3, bad / good >= 1.95], f).toEqual([true, true, true]);
+      expect(parts([["項目", "不満 / どちらでもない / 満足"], ASKED[1]])[0], f).toEqual(parts(ASKED)[2]);
+      expect(parts(ASKED, { color: "accent1" }).every((c) => c.scheme?.val === "accent1"), f).toBe(true);
     }
   });
 });

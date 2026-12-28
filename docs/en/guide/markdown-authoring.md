@@ -266,12 +266,12 @@ Add `scale` or `bar` after the place in a highlight line and the table shows how
 | `cell=2,2:6,7 scale` | Shades the range: the higher the value, the stronger the color (`col=3 scale` and `row=2 scale` work too) |
 | `col=3 bar` | Draws a bar beside each number, as long as its value |
 | `col=2 scale good=low` | Shades values where low is good: the worse, the deeper the red; the good end is pale green. Use `good=high` where high is good |
-| `61 / 27 / 12` (a cell in a `bar` column) | Splits one bar into shares with the numbers inside. Write the header the same way (`Yes / Neutral / No`) and it becomes the color key |
+| `61 / 27 / 12` (a cell in a `bar` column) | Splits one bar into shares with the numbers inside. Write the header the same way (`Yes / Neutral / No`) and it becomes the color key. When the names have a good and a bad side (`Yes` / `No`, `Satisfied` / `Dissatisfied`), the shares are green, pale gray and red; name a color to get shades of it instead |
 | `○` `◔` `◑` `◕` `●` (cell text) | Draws a circle filled to 0, 25, 50, 75 or 100%. Words may follow after a space, as in `◕ Proven` |
 
 - Numbers may carry a unit or a sign, such as `+12%` or `$1,200`. `△` and `▲` mean minus. Empty cells and `-` are skipped.
 - Without `good=`, a `scale` shows amounts only. Add `good=low` to values that can be bad, such as risk. `good=` and a color cannot be combined.
-- Red is drawn deeper than green, so the difference survives a black and white print. In a table that uses green and red, bars and circles without a color of their own take one that is neither.
+- Red is drawn deeper than green, so the difference survives a black and white print. Where the template's own color is a red or a green, bars and circles without a named color take another one, so that an amount does not read as good or bad.
 - `scale` also reads words: Low / Medium / High, 低 / 中 / 高 and similar.
 - A negative value or a `+` sign makes the values changes: increases are green, decreases red. Bars of negative values run left from the zero line. Where a decrease is the good news, as with costs, name a color (`col=3 bar accent1`): increases take that color and decreases turn gray. With `col=3 bar good=low`, increases are red and decreases green. When a `scale` has negatives, cells get stronger the further they are from zero.
 - When a row is highlighted as well (`row=2`), its bars stay strong and the other bars step back to quieter colors. With `row=2 accent2` its bars take that color.
