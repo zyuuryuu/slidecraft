@@ -117,10 +117,15 @@ export interface GanttLayout {
   axisX0: number;
   axisX1: number;
   ticks: { x: number; label: string }[];
-  sections: { y: number; h: number; label: string }[];
+  /** A band's name on a row of its own, or (w given) in a column left of its tasks. */
+  sections: { y: number; h: number; label: string; w?: number }[];
   bars: { x: number; y: number; w: number; h: number; rowY: number; rowH: number; label: string; color: string; milestone: boolean; days: number }[];
   legend: { color: string; label: string }[];
   legendY: number;
+  /** Legend items one below the other from here, to the right of the bars; absent = side by side below them. */
+  legendX?: number;
+  /** Where the task names start. */
+  labelX: number;
   labelColW: number;
   legendPitch: number;
   bbox: { minX: number; minY: number; maxX: number; maxY: number };
@@ -133,8 +138,11 @@ function niceInterval(maxDay: number, most: number): number {
 }
 
 /** In a region: the narrowest bar area, and the lowest row (inches). */
-const MIN_CHART_W = 2.2;
-const MIN_ROW_H = 0.26;
+const MIN_CHART_W = 1.6;
+const MIN_ROW_H = 0.25;
+/** The legend beside the bars: its width, and the height of an item. */
+const LEGEND_COL_W = 0.95;
+const LEGEND_ROW_H = 0.26;
 
 const STATUS_LEGEND: { key: keyof GanttColors; label: string }[] = [
   { key: "planned", label: "予定" },
@@ -148,10 +156,9 @@ const STATUS_LEGEND: { key: keyof GanttColors; label: string }[] = [
 export function computeGanttLayout(spec: DiagramSpec, contentTop: number, colors: GanttColors = BUILTIN_GANTT, region?: { w: number; h: number }): GanttLayout {
   const g = spec.gantt;
   const tasks = g?.tasks ?? [];
-  // count rows (a section header row precedes each section's tasks) + row height
-  let nRows = 0;
   let lastSec: string | null = null;
-  for (const t of tasks) { if (t.section !== lastSec) { nRows++; lastSec = t.section; } nRows++; }
+  let nHeads = 0; // a section header row precedes each section's tasks
+  for (const t of tasks) if (t.section !== lastSec) { nHeads++; lastSec = t.section; }
 
   // status legend — only the statuses actually used (computed early for block height)
   const used = new Set<keyof GanttColors>();
@@ -164,16 +171,30 @@ export function computeGanttLayout(spec: DiagramSpec, contentTop: number, colors
   // the width, and the row height: a region gives both (the names' column only as wide as its names)
   const labelColW = region ? Math.min(2.0, Math.max(0.6, ...tasks.map((t) => estTextWidth(t.name, 9) / 72 + 0.1))) : 2.0;
   const legendPitch = region ? 0.85 : 1.5;
-  const chrome = legend.length ? 1.19 : 0.89; // the bounds' height without the rows
-  const size = region && chartLayoutSize(
-    textRoom(region),
-    { w: Math.max(labelColW + 0.9 + MIN_CHART_W, 0.4 + legend.length * legendPitch), h: chrome + nRows * MIN_ROW_H },
-    computeGanttLayout(spec, contentTop, colors).bbox,
-  );
-  const right = size ? 0.1 + size.w : SLIDE_W - 0.2;
+  const room = region && textRoom(region);
+  const full = region && computeGanttLayout(spec, contentTop, colors).bbox;
+  /** `side`: section names and legend beside the bars instead of on rows of their own, for a wide, low region. */
+  const frame = (side: boolean) => {
+    const names = tasks.map((t) => t.section).filter(Boolean);
+    const sectionW = side && names.length ? Math.min(1.6, Math.max(...names.map((n) => estTextWidth(n, 11) / 72)) + 0.2) : 0;
+    const legendW = side && legend.length ? LEGEND_COL_W : 0;
+    const nRows = tasks.length + (side ? 0 : nHeads);
+    const chrome = legend.length && !side ? 1.19 : 0.89; // the bounds' height without the rows
+    const minH = Math.max(chrome + nRows * MIN_ROW_H, side ? 0.7 + legend.length * LEGEND_ROW_H : 0);
+    const size = room && full && chartLayoutSize(room, {
+      w: Math.max(labelColW + 0.9 + MIN_CHART_W + sectionW + legendW, side ? 0 : 0.4 + legend.length * legendPitch), h: minH,
+    }, full);
+    return { side, sectionW, legendW, nRows, chrome, size };
+  };
+  const rowsFrame = frame(false);
+  const sideFrame = region && frame(true);
+  // both are laid out for the same room, so the narrower one is drawn larger
+  const { side, sectionW, legendW, nRows, chrome, size } = sideFrame?.size && sideFrame.size.w < rowsFrame.size!.w - 0.01 ? sideFrame : rowsFrame;
+  const right = (size ? 0.1 + size.w : SLIDE_W - 0.2);
   const rowH = Math.max(MIN_ROW_H, Math.min(0.42, (size ? size.h - chrome : SLIDE_H - contentTop - 1.2) / Math.max(nRows, 1)));
-  const chartX0 = labelColW + 0.4;
-  const chartX1 = right - (size ? 0.4 : 0.2); // in a region, room for the "30日" after the last bar
+  const labelX = 0.3 + sectionW;
+  const chartX0 = labelX + labelColW + 0.1;
+  const chartX1 = right - legendW - (size ? 0.4 : 0.2); // in a region, room for the "30日" after the last bar
   const chartW = chartX1 - chartX0;
   const maxDay = Math.max(1, ...tasks.map((t) => t.end));
   const interval = niceInterval(maxDay, size ? Math.max(2, Math.min(8, Math.floor(chartW / 0.5))) : 8);
@@ -182,7 +203,7 @@ export function computeGanttLayout(spec: DiagramSpec, contentTop: number, colors
 
   // Centre the whole block vertically so the date axis at the TOP clears the
   // slide's title/subtitle (top-aligning put the date labels over the header).
-  const blockH = 0.6 + nRows * rowH + (legend.length ? 0.5 : 0.15);
+  const blockH = 0.6 + nRows * rowH + (legend.length && !side ? 0.5 : 0.15);
   const avail = SLIDE_H - contentTop - 0.3;
   const top = blockH < avail ? contentTop + (avail - blockH) / 2 : contentTop;
   const axisY = top + 0.15;
@@ -197,8 +218,8 @@ export function computeGanttLayout(spec: DiagramSpec, contentTop: number, colors
   lastSec = null;
   for (const t of tasks) {
     if (t.section !== lastSec) {
-      if (t.section) sections.push({ y: rowsTop + row * rowH, h: rowH, label: t.section });
-      row++;
+      if (t.section) sections.push({ y: rowsTop + row * rowH, h: rowH, label: t.section, ...(side ? { w: sectionW } : {}) });
+      if (!side) row++;
       lastSec = t.section;
     }
     const rowY = rowsTop + row * rowH;
@@ -211,11 +232,16 @@ export function computeGanttLayout(spec: DiagramSpec, contentTop: number, colors
     row++;
   }
 
-  const legendY = rowsTop + nRows * rowH + 0.14;
+  const rowsEnd = rowsTop + nRows * rowH;
+  const legendY = side ? rowsTop : rowsEnd + 0.14;
 
   return {
-    axisY, axisX0: chartX0, axisX1: chartX1, ticks, sections, bars, legend, legendY, labelColW, legendPitch,
-    bbox: { minX: 0.1, minY: top - 0.05, maxX: right, maxY: legendY + (legend.length ? 0.4 : 0.1) },
+    axisY, axisX0: chartX0, axisX1: chartX1, ticks, sections, bars, legend, legendY, labelX, labelColW, legendPitch,
+    ...(side ? { legendX: right - legendW + 0.05 } : {}),
+    bbox: {
+      minX: 0.1, minY: top - 0.05, maxX: right,
+      maxY: side ? Math.max(rowsEnd + 0.24, legendY + legend.length * LEGEND_ROW_H) : legendY + (legend.length ? 0.4 : 0.1),
+    },
   };
 }
 
@@ -239,8 +265,9 @@ export function paintGantt(dt: DrawTarget, lay: GanttLayout, theme: ThemeConfig)
   for (const s of lay.sections) {
     dt.beginGroup();
     dt.text([{ text: s.label, fontSize: 11, fontFace: fonts.heading, color: ink, bold: true }],
-      { x: 0.3, y: s.y, w: Math.min(4, lay.axisX1 - 0.3), h: s.h }, { align: "left", valign: "middle", shrink: true });
-    dt.line({ x: 0.3, y: s.y + s.h - 0.05 }, { x: lay.axisX1, y: s.y + s.h - 0.05 }, { color: accent, width: 1.25, arrow: false });
+      { x: 0.3, y: s.y - (s.w ? 0 : 0.03), w: s.w ? s.w - 0.1 : Math.min(4, lay.axisX1 - 0.3), h: s.h }, { align: "left", valign: "middle", shrink: true });
+    const lineY = s.w ? s.y : s.y + s.h - 0.02; // over its first task, or under the name and clear of it
+    dt.line({ x: 0.3, y: lineY }, { x: lay.axisX1, y: lineY }, { color: accent, width: 1.25, arrow: false });
     dt.endGroup();
   }
 
@@ -248,7 +275,7 @@ export function paintGantt(dt: DrawTarget, lay: GanttLayout, theme: ThemeConfig)
   for (const b of lay.bars) {
     dt.beginGroup();
     dt.text([{ text: b.label, fontSize: 9, fontFace: fonts.body, color: ink, bold: false }],
-      { x: 0.3, y: b.rowY, w: lay.labelColW, h: b.rowH }, { align: "left", valign: "middle", shrink: true });
+      { x: lay.labelX, y: b.rowY, w: lay.labelColW, h: b.rowH }, { align: "left", valign: "middle", shrink: true });
     if (b.milestone) {
       const m = Math.min(b.rowH * 0.7, 0.24);
       dt.shape("diamond", { x: b.x - m / 2, y: b.rowY + b.rowH / 2 - m / 2, w: m, h: m }, { fill: b.color, line: { color: b.color, width: 0 } });
@@ -263,11 +290,12 @@ export function paintGantt(dt: DrawTarget, lay: GanttLayout, theme: ThemeConfig)
 
   // status legend (only the statuses used)
   lay.legend.forEach((lg, i) => {
-    const lx = 0.3 + i * lay.legendPitch;
+    const lx = lay.legendX ?? 0.3 + i * lay.legendPitch;
+    const ly = lay.legendY + (lay.legendX === undefined ? 0 : i * LEGEND_ROW_H);
     dt.beginGroup();
-    dt.shape("rect", { x: lx, y: lay.legendY + 0.05, w: 0.18, h: 0.18 }, { fill: lg.color, line: { color: lg.color, width: 0 } });
+    dt.shape("rect", { x: lx, y: ly + 0.05, w: 0.18, h: 0.18 }, { fill: lg.color, line: { color: lg.color, width: 0 } });
     dt.text([{ text: lg.label, fontSize: 9, fontFace: fonts.body, color: ink, bold: false }],
-      { x: lx + 0.26, y: lay.legendY, w: lay.legendPitch - 0.3, h: 0.28 }, { align: "left", valign: "middle", shrink: true });
+      { x: lx + 0.26, y: ly, w: lay.legendPitch - 0.3, h: 0.28 }, { align: "left", valign: "middle", shrink: true });
     dt.endGroup();
   });
 }
