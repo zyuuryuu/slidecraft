@@ -4,6 +4,7 @@
 
 ## 基盤・アーキテクチャ
 
+- **異常終了のあとに、保存していない資料を戻す** — `useRecovery.ts` が編集の 3 秒後（続けて編集中でも 20 秒ごと）に `.scft` の控えを `$APPLOCALDATA/recovery` へ書き、次の起動で `RecoveryDialog` が聞く。保存・タブを閉じる・正常に終わる、のどれかで控えを消す。（2026-12-28）
 - **保存の作り直し：同じファイルへの上書き・失敗の知らせ・Ctrl+S** — 保存先を覚えるのは文書ストア（`markSaved`）、書き込みは `save-document.ts` の `saveProjectFile` 1 つ。失敗は `useDeckIO.ts` がすべて画面に出す。協働ホストは標準入力が閉じたら終わり、アプリの異常終了で残らない（`host-main.ts`・`collab.rs`）。（2026-12-28）
 - **内蔵テンプレートの体裁を PowerPoint が読む形に** — Office は `a:lstStyle` の `a:defPPr` を体裁に使わない（[MS-OI29500] 2.1.1383）ため、`lvl1pPr`〜`lvl5pPr` に書く。題名の枠（idx 15）は `type="title"`。0.6.0 までの SlideCraft 製テンプレートは `src/engine/lststyle-level1.ts` が開くときに直す。`tests/office-text-style.test.ts` が、Office の継承だけをたどる読み手とプレビューの読みを全レイアウトで照合する／2026-12-28
 - **増減要因のグラフの増は緑、減は赤** — 判断は `series-colors.ts` の `stepColors` 1 つで、図形と編集できるグラフが同じ色を使う。合計はテンプレートの系列の色のうち、緑とも赤とも紛れない最初の色。（#1080／2026-12-28）
