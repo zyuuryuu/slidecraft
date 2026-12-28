@@ -96,6 +96,8 @@ export function percentResolver(figure: Box): MarkResolver {
 }
 
 const CIRCLE_PAD = { x: 0.12, y: 0.08 }; // an ellipse around text: room so its curve clears the glyphs
+const CIRCLE_MIN_PAD = 0.05;
+const NEXT_TEXT_IN = 0.06; // clear space between the outline and the next cell's text
 const SQRT2 = Math.SQRT2; // the ellipse that passes through a box's corners is √2 × the box
 
 /** A mark's box on a table drawn in `box`: by cell / range / text, else by percent of the table. A rect
@@ -127,7 +129,12 @@ export function tableResolver(table: TableBlock, at: Box & TableBox): { resolve:
     const cells = union(pick(rects));
     const w = Math.min((t.w + 2 * CIRCLE_PAD.x) * SQRT2, cells.w + 2 * CIRCLE_PAD.x);
     const h = Math.min((t.h + 2 * CIRCLE_PAD.y) * SQRT2, cells.h + 2 * CIRCLE_PAD.y);
-    return { x: t.x + t.w / 2 - w / 2, y: t.y + t.h / 2 - h / 2, w, h };
+    // Beside a neighbouring value the circle gives way on that side: "72%" at the right end of a wide cell, "95%" next to it.
+    const beside = texts.slice(r1, r2 + 1).flatMap((row) => row.filter((b, c) => b.w > 0 && (c < c1 || c > c2)));
+    const room = (gaps: number[]) => Math.max(Math.min((w - t.w) / 2, ...gaps.filter((g) => g >= 0).map((g) => g - NEXT_TEXT_IN)), CIRCLE_MIN_PAD);
+    const left = room(beside.map((b) => t.x - (b.x + b.w)));
+    const right = room(beside.map((b) => b.x - (t.x + t.w)));
+    return { x: t.x - left, y: t.y + t.h / 2 - h / 2, w: left + t.w + right, h };
   };
   return { resolve, figure, obstacles: texts.flat().filter((b) => b.w > 0) };
 }

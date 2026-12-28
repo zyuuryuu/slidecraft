@@ -44,7 +44,8 @@ import { realEntryOf } from "./entry-mask";
 import { noteShown, refuseStep, refuseUnseen, type Slides } from "./slide-views";
 import { registerPrompts } from "./prompts";
 import { SERVER_INSTRUCTIONS } from "./instructions";
-import { isLean, issueMemory, leanEdit, hinter } from "./lean-results";
+import { isLean, leanEdit, hinter } from "./lean-results";
+import { issueTeller } from "./issue-teller";
 // The ONE result envelope (tool-result.ts): ok / fail (GuardError → {ok:false,code}; else isError) / run.
 import { type ToolResult, ok, fail, run } from "./tool-result";
 
@@ -69,8 +70,8 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   // (stdio and any caller that doesn't bring its own multi-doc registry).
   const host: HostContext = opts.host ?? createSoloHostContext(session);
   const lean = isLean(host); // a model reads the results → only what it does not know yet (lean-results.ts)
-  const { hintsOf, withHints } = hinter(lean);
-  const memory = issueMemory((s) => S.getDiagnostics(s).issues);
+  const hintsOf = hinter(lean);
+  const teller = issueTeller((s) => S.getDiagnostics(s).issues); // which issues this AI has read (ADR-0053)
   // ADR-0037 D2 (#465): どのプロファイルに見せるかは tool-profiles.ts の表 1 箇所が決める（R8）— 以下の全登録はこのゲートを通る。
   // #512: 計測 ON のときだけ同じゲートで全 handler を包む（差し込み点はここ 1 箇所）。
   const rec = opts.metrics;
@@ -126,19 +127,25 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
       let before: readonly DeckIssue[] = [];
       const { result: full, changed, rev } = await commitMutation(entry, (s) => {
         const refused = refuseUnseen(entry, cc?.target ?? cc?.index);
-        if (!refused && lean) before = memory.before(s);
+        if (!refused && lean) before = teller.before(s);
         return refused ?? fn(s);
       });
       if (changed) host.registry.assertOpen(entry); // #1012: the human ended sharing while the edit ran
       const changedIndices = changed ? changedIndicesOf(tool, cc?.index, full) : undefined;
-      const result = lean ? leanEdit(memory.after(entry.session, full), { sent: cc?.sent, before, touched: changed ? changedIndices : [cc?.index ?? -1] }) : full;
+      const issues = (full as { diagnostics?: DeckIssue[] } | undefined)?.diagnostics;
+      let result = issues ? { ...(full as object), hints: hintsOf(issues) } : full;
+      if (lean && issues) {
+        teller.after(entry.session, issues);
+        const { shown, ...told } = teller.edit(entry.session, issues, before, changed ? changedIndices : [cc?.index ?? -1]);
+        result = { ...(leanEdit(full, cc?.sent) as object), ...told, hints: hintsOf(shown) };
+      }
       noteChange("edit", changed, changedIndices); // #512: 増分性（D5-3）は GUI 追随と同じ写像から
       if (changed) {
         opts.onMutate?.(tool);
         host.onMutated?.(entry, tool, cc?.opId, changedIndices); // fan out deckChanged (opId: echo suppression; changedIndices: GUI follow #407); no-op in solo
       }
-      if (changed && result && typeof result === "object") return ok(withHints({ ...(result as object), rev, docId: entry.docId, opId: cc?.opId }));
-      return ok(withHints(result));
+      if (changed && result && typeof result === "object") return ok({ ...(result as object), rev, docId: entry.docId, opId: cc?.opId });
+      return ok(result);
     } catch (e) {
       return fail(e);
     }
@@ -178,7 +185,8 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
       noteChange("mint", true);
       host.notifyOpened?.(entry);
       opts.onMutate?.(tool); // minting a doc always changes state — unlike an in-place edit, there's no no-op case here
-      return { ...(res as object), docId: entry.docId };
+      const issues = (res as { diagnostics?: DeckIssue[] }).diagnostics;
+      return { ...(res as object), ...(lean && issues ? { diagnostics: teller.all(s, issues) } : {}), docId: entry.docId };
     });
 
   // The authoring-contract digest rides EVERY path by which the AI enters a loaded doc: the stdio
@@ -211,7 +219,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   tool("get_deck_markdown", { description: "deck 全体を round-trip 可能な Markdown で。`deck://markdown` のミラー", inputSchema: doc }, (a, extra) => run(() => S.getDeckMarkdown(sessionOf(extra, a.docId, "all"))));
   tool("get_slide_markdown", { description: "1スライドの Markdown（auto レイアウト解決済み）", inputSchema: { ...index, ...doc } }, (a, extra) => run(() => S.getSlideMarkdown(sessionOf(extra, a.docId, a.index), a.index)));
   tool("get_slide", { description: "1スライドの構造化 read＝編集計画（capacity・predictedSplit・issues・markdown 等。項目は bootstrap）", inputSchema: { ...index, ...doc } }, (a, extra) => run(() => R.getSlide(sessionOf(extra, a.docId, a.index), a.index)));
-  tool("get_deck_issues", { description: "deck の診断（split/condense/visualize/title レバー・budget・次の一手 hints）。export 可否は validate_deck", inputSchema: doc }, (a, extra) => run(async () => { const s = sessionOf(extra, a.docId); const d = S.getDiagnostics(s); const h = await TT.withOverflowScaleHint(s, d.issues); return { ...d, issues: h.issues, hints: hintsOf(h.issues, h.recipe) }; }));
+  tool("get_deck_issues", { description: "deck の診断（split/condense/visualize/title レバー・budget・次の一手 hints）。export 可否は validate_deck", inputSchema: doc }, (a, extra) => run(async () => { const s = sessionOf(extra, a.docId); const d = S.getDiagnostics(s); const h = await TT.withOverflowScaleHint(s, d.issues); return { ...d, issues: lean ? teller.all(s, h.issues) : h.issues, hints: hintsOf(h.issues, h.recipe) }; }));
   tool("get_template_capabilities", { description: "テンプレートの能力サマリ＋レイアウト一覧（生成のプロンプト文脈）。`deck://capabilities` のミラー。layout 指定でその 1 つの寸法", inputSchema: { layout: z.string().optional(), ...doc } }, (a, extra) => run(() => { const s = sessionOf(extra, a.docId); return a.layout !== undefined ? R.getLayout(s, a.layout) : S.getCatalog(s); }));
   tool("get_project_info", { description: "現在のプロジェクトのメタ情報。`deck://info` のミラー", inputSchema: doc }, (a, extra) => run(() => S.getProjectMeta(sessionOf(extra, a.docId))));
   tool("get_slide_fix_request", { description: "1スライドの修正 packet（埋めて set_slide_markdown で適用）", inputSchema: { ...index, ...doc } }, (a, extra) => run(() => { const f = S.getSlideFix(sessionOf(extra, a.docId, a.index), a.index); return lean ? { ...f, currentMarkdown: undefined } : f; })); // requestText opens with it
