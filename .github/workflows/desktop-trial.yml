@@ -11,7 +11,7 @@ jobs:
   mac:
     strategy:
       fail-fast: false
-      matrix: { os: [macos-latest, macos-15, macos-15-intel] }
+      matrix: { os: [macos-15-intel, macos-latest] }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -25,6 +25,9 @@ jobs:
           key: ${{ matrix.os }}-dmg-${{ hashFiles('src/**', 'src-tauri/**/*.rs', 'src-tauri/*.json', 'public/**', 'package-lock.json', 'trial/mac.patch.mjs') }}
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
         if: steps.app.outputs.cache-hit != 'true'
+      - if: steps.app.outputs.cache-hit != 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: { path: src-tauri/target, key: "${{ matrix.os }}-target-${{ hashFiles('src-tauri/Cargo.lock') }}" }
       - if: steps.app.outputs.cache-hit != 'true'
         run: |
           npm ci

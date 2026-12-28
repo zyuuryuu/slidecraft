@@ -14,3 +14,6 @@ rep("file_open::queue_from_args(app.handle(), std::env::args());", `let trial = 
             });
             file_open::queue_from_args(app.handle(), std::env::args());`);
 fs.writeFileSync(f, s);
+if (process.arch === "x64") { // Intel is not a release target: its llamafile cannot be signed. The trial does not use the local AI.
+  const c = "src-tauri/tauri.bundle.conf.json", j = JSON.parse(fs.readFileSync(c, "utf8")); j.bundle.externalBin = ["binaries/node"]; fs.writeFileSync(c, JSON.stringify(j, null, 2));
+}
