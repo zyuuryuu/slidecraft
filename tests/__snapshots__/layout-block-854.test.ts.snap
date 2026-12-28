@@ -2,7 +2,7 @@
 
 exports[`wired as a \`\`\`layout fence (no SlideIR change) > exports native shapes (roundRect / custGeom / text) and the preview draws the same texts; golden 1`] = `
 {
-  "previewSvg": "92267bfa0121999afdaa7189e4c0acc8d36eab1ddb666b03ba39319c8343db9e",
-  "slideXml": "57936784d0026d7969ac9f1f39239d3c825f9c4af1debd8e62ea0a89979b8b15",
+  "previewSvg": "d29ea5f7fcdc770f70e9e739e7e1043e27993cb2e9ed9d8848676a4761c849e0",
+  "slideXml": "ee8377309339d6dcae732955c1c0198f7b6deaf8af7a1311f6cc610f023071f3",
 }
 `;

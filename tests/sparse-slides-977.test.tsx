@@ -105,7 +105,8 @@ describe.each(ROOMY)("%s", (file) => {
     const { style } = ph(t, md, TWO, "Body1.Left");
     const mid = style.y + 0.1 + bodyTextHeightPt(paras(list(2)), style) / 144;
     expect(mid).toBeCloseTo(raw.y + raw.h / 2, 1);
-    expect(ph(t, `${list(2)}\n\n| A | B |\n|---|---|\n| 1 | 2 |`, TWO, "Body1.Left").style).toBe(raw);
+    const { y, h } = ph(t, `${list(2)}\n\n| A | B |\n|---|---|\n| 1 | 2 |`, TWO, "Body1.Left").style; // 幅は表の側へ寄せる（body-figure-split）
+    expect({ y, h }).toEqual({ y: raw.y, h: raw.h });
   });
 });
 

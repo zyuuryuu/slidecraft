@@ -165,7 +165,7 @@ nodes:
 <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:16px">
   <div style="background:color-mix(in srgb, var(--accent1) 14%, white); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:6px">
     <h3>道が混みすぎないように</h3>
-    <p>1 本の道に同時に入る人数の目安を 60 人とし、超えた道は携帯電話の地図で色を変えて、近くの空いている道を薦める。住宅の前を通る 7 本は、朝 8 時より前と夕方 6 時より後は案内しない。連休は駐車場から港まで 15 分おきに無料のバスを走らせる。</p>
+    <p>1 本の道に同時に入る人数の目安を 60 人とし、超えた道は携帯電話の地図で色を変えて、近くの空いている道を薦める。住宅の前を通る 7 本は、朝 8 時より前と夕方 6 時より後は案内しない。</p>
   </div>
   <div style="background:color-mix(in srgb, var(--accent1) 14%, white); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:6px">
     <h3>けがと体調の急変に</h3>
@@ -173,11 +173,11 @@ nodes:
   </div>
   <div style="background:color-mix(in srgb, var(--accent1) 14%, white); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:6px">
     <h3>台風と大雨のときは</h3>
-    <p>前の日の 15 時に開催を決め、予約した人全員へ 16 時までに連絡する。中止の場合は全額を返すか、別の週の席へ移れる。船が止まった日は、代わりのバスを 1 時間に 1 本走らせる。避難の場所は地図の裏に 5 か国語で載せる。</p>
+    <p>前の日の 15 時に開催を決め、予約した人全員へ 16 時までに連絡する。中止の場合は全額を返すか、別の週の席へ移れる。船が止まった日は、代わりのバスを 1 時間に 1 本走らせる。</p>
   </div>
   <div style="background:color-mix(in srgb, var(--accent1) 14%, white); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:6px">
     <h3>食の安全とごみ</h3>
-    <p>夕暮れの食堂は保健所と一緒に毎回点検し、食物アレルギーの有無を予約のときに尋ねる。器は 5 回まで洗って使える物に統一し、残ったごみは翌朝 9 時までに協会がすべて回収する。売れ残りは 11 軒の食堂が翌日の献立に使う。</p>
+    <p>夕暮れの食堂は保健所と一緒に毎回点検し、食物アレルギーの有無を予約のときに尋ねる。器は 5 回まで洗って使える物に統一し、残ったごみは翌朝 9 時までに協会がすべて回収する。</p>
   </div>
 </div>
 ```

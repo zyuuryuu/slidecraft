@@ -50,7 +50,7 @@ const GOLDEN: Record<string, Record<string, string>> = {
   },
   "Midnight_Executive_30_TemplateOnly.pptx": {
     "layout:card-3": "fdef7d111dec22a2865f9a25bb2dff379e89b2c7c8d6fbaf50039ede3d51b280",
-    "deck:ppt/slides/slide3.xml": "ead4e98904ab65fe91e97591d8331dec77582fc98aaac8314f84c151e7095e29",
+    "deck:ppt/slides/slide3.xml": "31bedd1cc6f0023f386e4a8eaadf85f0d29a93bed81381b4caa9355aed5750e5",
   },
 };
 

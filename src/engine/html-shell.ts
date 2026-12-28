@@ -22,6 +22,7 @@
  * document is locked under a CSP via `opts.cspNonce` (default-src 'none', script only by nonce).
  * See ADR-0016 F2.
  */
+import { pageRule } from "./printed-page";
 
 const TRANSITIONS = ["fade", "slide", "zoom", "push", "none"] as const;
 export type Transition = (typeof TRANSITIONS)[number];
@@ -149,7 +150,7 @@ html,body{width:100%;height:100%;background:#0a0e1a;overflow:hidden;font-family:
   .slide>*{transform:none!important}
   /* Explicit 1280x720 IS landscape-shaped; the landscape KEYWORD cannot be combined with
      explicit lengths (invalid, ignored, defaults to portrait), so omit it. */
-  @page{size:${Math.round(stageW)}px ${Math.round(stageH)}px;margin:0}
+  ${pageRule(stageW, stageH)}
 }`;
 }
 

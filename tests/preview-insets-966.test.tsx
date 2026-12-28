@@ -22,6 +22,8 @@ async function edited(part: RegExp, edit: (xml: string) => string): Promise<Temp
   for (const f of Object.keys(zip.files).filter((x) => part.test(x))) zip.file(f, edit(await zip.file(f)!.async("string")), { createFolders: false });
   return loadTemplate(await zip.generateAsync({ type: "nodebuffer" }));
 }
+/** Pitch の枠が自分で書いている左右の余白（0）を外してから、試す値を書く。 */
+const withInsets = (xml: string, attrs: string) => xml.replace(/<a:bodyPr\b[^>]*>/g, (t) => t.replace(/ [lr]Ins="0"/g, "").replace("<a:bodyPr", `<a:bodyPr${attrs}`));
 const LAYOUT = "Content.1Body.Single";
 const body = (tpl: TemplateData) => findLayout(tpl, LAYOUT)!.placeholders.find((p) => p.type === "body" && p.style.h > 3)!;
 const render = (tpl: TemplateData, md: string, layout = LAYOUT) => renderToStaticMarkup(
@@ -47,9 +49,9 @@ describe("#966 textInsets", () => {
     expect(textInsets('<p:sp><a:bodyPr rIns="0"/></p:sp>', { l: 0.3, t: 0.3, r: 0.3, b: 0.3 })).toEqual({ l: 0.3, t: 0.3, r: 0, b: 0.3 });
   });
   it("レイアウトに無ければマスターの同じ役割の枠から、レイアウトにあればそれを使う", async () => {
-    const master = await edited(/slideMasters\/slideMaster\d+\.xml$/, (x) => x.replace(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*?type="body"[\s\S]*?<\/p:sp>/, (sp) => sp.replace(/<a:bodyPr\b/, '<a:bodyPr lIns="274320"')));
+    const master = await edited(/slide(Master|Layout)s\/slide\1\d+\.xml$/, (x) => (x.includes("<p:sldLayout") ? withInsets(x, "") : x).replace(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*?type="body"[\s\S]*?<\/p:sp>/, (sp) => sp.replace(/<a:bodyPr\b/, '<a:bodyPr lIns="274320"')));
     expect(body(master).style.insets).toEqual({ ...DEFAULT_INSETS, l: 0.3 });
-    const both = await edited(/slideLayouts\/slideLayout\d+\.xml$/, (x) => x.replace(/<a:bodyPr\b/g, '<a:bodyPr lIns="457200"'));
+    const both = await edited(/slideLayouts\/slideLayout\d+\.xml$/, (x) => withInsets(x, ' lIns="457200"'));
     expect(body(both).style.insets).toEqual({ ...DEFAULT_INSETS, l: 0.5 });
   });
 });
@@ -61,14 +63,14 @@ describe("#966 プレビューの枠", () => {
       const html = render(pitch, md);
       for (const t of texts) {
         const css = boxStyle(html, t);
-        expect(padding(css), t).toEqual([0.1, 0.05, 0.1, 0.05]);
+        expect(padding(css), t).toEqual([0, 0.05, 0, 0.05]); // Pitch は左右の余白を 0 にして、文字を枠の左端にそろえる
         expect([css["box-sizing"], css.overflow], t).toEqual(["border-box", "visible"]);
         if (t !== "題名です") expect([css.left, css.height]).toEqual([`${(st.x / SLIDE_W) * 100}%`, `${(st.h / SLIDE_H) * 100}%`]);
       }
     }
   });
   it("テンプレートが書いた余白は、プレビューと書き出したスライドで同じ", async () => {
-    const tpl = await edited(/slideLayouts\/slideLayout\d+\.xml$/, (x) => x.replace(/<a:bodyPr\b/g, '<a:bodyPr lIns="457200" tIns="0"'));
+    const tpl = await edited(/slideLayouts\/slideLayout\d+\.xml$/, (x) => withInsets(x, ' lIns="457200" tIns="0"'));
     const md = `<!-- slide: ${LAYOUT} -->\n# 題名です\n\n- 本文です\n`;
     expect(padding(boxStyle(render(tpl, md), "本文です"))).toEqual([0.5, 0, 0.1, 0.05]);
     const xml = await (await JSZip.loadAsync(await generatePptx(parseMd(md), tpl))).file("ppt/slides/slide1.xml")!.async("string");

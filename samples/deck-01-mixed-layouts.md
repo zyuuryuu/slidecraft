@@ -34,7 +34,6 @@ Footer: Confidential — 投資家向け資料
 ```diagram
 type: flowchart
 direction: LR
-title: Mirai Flow 処理フロー
 nodes:
   - id: input
     label: 現場データ取込
@@ -96,7 +95,6 @@ edges:
 
 ```diagram
 type: kpi
-title: 市場規模と価格
 kpi:
   cards:
     - value: "8,400億"

@@ -180,14 +180,14 @@ export function useDeckController() {
   const templateApply = useTemplateApply({ activeId, patchDoc, fillTemplate });
 
   // File & PPTX I/O (open / save / generate / project) — split out to keep this ≤400 (R1).
-  const onSaved = useCallback(() => markSaved(activeId, { deck, templateData }), [markSaved, activeId, deck, templateData]);
+  const onSaved = useCallback((file?: { filePath: string; title: string }) => markSaved(activeId, { deck, templateData }, file), [markSaved, activeId, deck, templateData]);
   const notify = useCallback((message: string, slideIndex?: number) => {
     if (slideIndex !== undefined) { setActiveSlide(slideIndex); setSelected(new Set([slideIndex])); }
     setEditNotice(message);
   }, [setActiveSlide, setSelected]);
-  const { generating, handleOpen, handleSave, handleGenerate, hasCharts, handleExportHtml, handleExportPdf, handleExportPng, handleSaveProject, handleOpenProject, handleOpenAny, handleOpenProjectFile } = useDeckIO({
+  const { generating, handleOpen, handleSave, handleGenerate, hasCharts, handleExportHtml, handleExportPdf, handleExportPng, handleSaveProject, handleSaveProjectAs, handleOpenProject, handleOpenAny, handleOpenProjectFile } = useDeckIO({
     mdText, deck, templateData, catalog, parseMdText, setMdText, setParseError, notify,
-    templateName, filePath, setFilePath, onSaved, openDoc,
+    templateName, filePath, setFilePath, onSaved, openDoc, docs, activeId, switchDoc,
   });
 
   const hasContent = deck !== null && templateData !== null;
@@ -613,7 +613,7 @@ export function useDeckController() {
     slideEditView, setSlideEditView, mdText, deck, templateData, parseError, editNotice, setEditNotice, generating,
     filePath, activeSlide, setActiveSlide, selected, setSelected, selectSlide, gotoLine, templateName,
     undoDeck, redoDeck, canUndo, canRedo, handleEditorChange, ...templateApply, restoreTemplate, masterId,
-    handleOpen, handleSave, handleGenerate, hasCharts, handleExportHtml, handleExportPdf, handleExportPng, handleSaveProject, handleOpenProject, handleOpenAny, handleOpenProjectFile, hasContent,
+    handleOpen, handleSave, handleGenerate, hasCharts, handleExportHtml, handleExportPdf, handleExportPng, handleSaveProject, handleSaveProjectAs, handleOpenProject, handleOpenAny, handleOpenProjectFile, hasContent,
     handleLlmImport, handleAiApply, handleStartEditing, handleEnterImport, handleCancelInitialize, handleStructureManuscript, handleSlideUpdate,
     handleDiagramChange, handleInsertImage, handleImageRectChange, handleApplySlide, previewSlideEdit, deckHint, diagnostics, contentBox, activeSlideIssues, handleFixIssue, handleVisualizeSlide, currentSlideMd, currentSlideFields, currentSlideData, handleSlideMdChange,
     handleAddSlide, handleDeleteSlide, handleDuplicateSlide, handleMoveSlide,

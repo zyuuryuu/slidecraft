@@ -10,7 +10,8 @@
  *     area — the same band a template's own 出典 slot occupies (公文書高密度: 8.5pt just below the
  *     body). A drawn text box, so it also works when a table/figure replaces the only body box;
  *   - `Takeaway:` → a bold line at the HEAD of the slide's first text body; on a visual-only slide a bold
- *     line above the visuals, which give up its height (takeaway-band.ts, #973). Neither possible (a grouped
+ *     line above the visuals, which give up its height, and on a slide with several text columns a bold line under
+ *     the title (takeaway-band.ts, #973). Neither possible (a grouped
  *     card/KPI slide) → no rescue: the row stays unbound (warn) as before.
  *
  * Render-only: the SlideIR is never rewritten, so the row stays a row (serializer round-trip, editor
@@ -109,8 +110,8 @@ export function planFieldRescue(
     .filter(([idx, c]) => originals.has(c) && !hasCtrTitle && slideIdxRole(c.idx, false) === "body" && !occupied.has(idx) && !isChrome(phByIdx.get(idx)!))
     .map(([idx]) => idx)
     .sort((a, b) => a.length - b.length || a.localeCompare(b))[0];
-  if (callout && bodyPh) rescues.push({ kind: "callout", via: "body-head", content: callout, phIdx: bodyPh });
-  const at = callout && !bodyPh ? layout.takeawayBand : undefined;
+  if (callout && bodyPh && !layout.takeawayBand) rescues.push({ kind: "callout", via: "body-head", content: callout, phIdx: bodyPh });
+  const at = callout ? layout.takeawayBand : undefined;
   const band = callout && at ? { text: valueOf(callout), rect: at.rect, fontPt: at.fontPt, color: at.color, bold: true, wrap: true } : undefined;
   if (callout && band) rescues.push({ kind: "callout", via: "band", content: callout });
 

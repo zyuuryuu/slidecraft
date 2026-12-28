@@ -18,7 +18,9 @@ import { computeLayout } from "./layout-engine";
 import { arrangedSpec, fitTransform, scaledFontSize, type FigureBox } from "./draw-target";
 import { resolveNodeStyle } from "./diagram-painter";
 import { nodeLabelBox, nodeTextFit, nodeTextScale } from "./diagram-node-text";
+import { boxNodesOf } from "./nested-layout";
 import { slideBlockDiagrams } from "./slide-diagrams";
+import { paintedExtent } from "./figure-painted-extent";
 
 /**
  * The smallest label (pt) a figure may have without a warning: the visual check's limit for the text of a figure
@@ -88,6 +90,14 @@ export const invalidDiagrams = (slides: readonly SlideIR[]): { slideIndex: numbe
  * resolved body placeholder's style); omit for a solo figure, which fills the slide as laid out.
  */
 export function diagramNodeShrink(written: DiagramSpec, region?: FigureBox): DiagramNodeShrink | undefined {
+  const s = smallestNode(written, region);
+  return s && s.minLabelPt < LEGIBLE_LABEL_PT ? s : undefined;
+}
+
+/** The size (pt) of the smallest name in a box-and-line figure drawn in `region`; undefined when it has none. */
+export const drawnNamePt = (spec: DiagramSpec, region?: FigureBox): number | undefined => smallestNode(spec, region)?.minLabelPt;
+
+function smallestNode(written: DiagramSpec, region?: FigureBox): DiagramNodeShrink | undefined {
   if (!NODE_EDGE_TYPES.has(written.type)) return undefined;
   const spec = arrangedSpec(written, region);
   // Export paints an embedded figure with omitTitle → the painter's default contentTop, which is
@@ -106,12 +116,13 @@ export function diagramNodeShrink(written: DiagramSpec, region?: FigureBox): Dia
     regionScale = fitTransform(bbox, region).scale; // TransformedTarget multiplies boxes AND font sizes by this
   }
 
+  const nodes = boxNodesOf(spec);
   const posById = new Map(positions.map((p) => [p.nodeId, p]));
-  const textScale = nodeTextScale(spec.nodes, positions, (n) => resolveNodeStyle(spec, n), regionScale, region?.textPt);
+  const textScale = nodeTextScale(nodes, positions, (n) => resolveNodeStyle(spec, n), regionScale, region?.textPt);
   let minLabelPt = Infinity;
   let minNodeW = Infinity;
   let minNodeH = Infinity;
-  for (const node of spec.nodes) {
+  for (const node of nodes) {
     // start/end pseudo-states paint as a dot without a label (paintStateMarker) — nothing to read.
     if (node.shape === "start" || node.shape === "end" || !node.label.trim()) continue;
     const pos = posById.get(node.id);
@@ -122,8 +133,20 @@ export function diagramNodeShrink(written: DiagramSpec, region?: FigureBox): Dia
     minNodeW = Math.min(minNodeW, pos.w * regionScale);
     minNodeH = Math.min(minNodeH, pos.h * regionScale);
   }
-  if (!Number.isFinite(minLabelPt) || minLabelPt >= LEGIBLE_LABEL_PT) return undefined;
+  if (!Number.isFinite(minLabelPt)) return undefined;
   return { type: spec.type, direction: spec.direction, nodeCount: spec.nodes.length, minNodeW, minNodeH, minLabelPt };
+}
+
+/** The `diagram-node-shrink` message for a figure too small to read where it is drawn (`region`; undefined = the full
+ *  slide), of any type (#1141): the types with a layout of their own are read off what the painter draws. */
+export function figureTooSmall(spec: DiagramSpec, region: FigureBox | undefined, where: "スライド" | "枠"): string | undefined {
+  const s = diagramNodeShrink(spec, region);
+  if (s) return diagramNodeShrinkMessage(s, where);
+  if (NODE_EDGE_TYPES.has(spec.type)) return undefined;
+  const pt = paintedExtent(spec, { omitTitle: true, useHeaderBar: false, region })?.minFontPt ?? Infinity;
+  if (!(pt < LEGIBLE_LABEL_PT - 0.05)) return undefined; // the message says one decimal
+  return `図（${spec.type}）は${where}に収めるため自動縮小され、いちばん小さい文字が約 ${pt.toFixed(1)}pt（可読の目安 ${LEGIBLE_LABEL_PT}pt）になります。` +
+    `図だけのスライドに分ける、項目を減らす、または文字を短くすることを検討してください`;
 }
 
 /** The warn text deck-diagnostics attaches to `diagram-node-shrink`. `where` names the fit target. */

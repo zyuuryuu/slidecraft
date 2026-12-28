@@ -85,15 +85,15 @@ export const TECHREPORT_PRESET: StylePreset = Object.freeze({
     accent: { angle: 90, stops: [{ pos: 0, color: "accent" }, { pos: 100, color: "085A8F" }] },
   }),
   decos: Object.freeze({
-    // 表紙: 右に青の縦長の面と白の点の並び、タイトルの上に短い青の罫線
+    // 表紙: 右に青の縦長の面と白の点の並び、副題の下に短い青の罫線
     "Title.1Title.Single": [
       { x: 9.9, y: 0, w: 3.433, h: 7.5, color: "accent", gradient: BLUE_PANEL },
       ...DOTS,
-      { x: 0.8, y: 1.2, w: 0.7, h: 0.07, color: "accent" },
+      { x: 0.8, y: 5.2, w: 0.7, h: 0.07, color: "accent" }, // 副題と日付の間
     ],
     "Title.1Title.Single+1Meta": [{ x: 0.8, y: 1.0, w: 0.7, h: 0.07, color: "accent" }],
-    "Statement.1Message.Single": [{ x: 0.8, y: 1.2, w: 0.7, h: 0.07, color: "accent" }],
-    "Quote.1Message.Single+1Attribution": [{ x: 0.8, y: 1.75, w: 0.07, h: 2.6, color: "accent" }],
+    "Statement.1Message.Single": [{ x: 0.8, y: 4.5, w: 0.7, h: 0.07, color: "accent" }],
+    "Quote.1Message.Single+1Attribution": [{ x: 0.8, y: 2.0, w: 0.07, h: 3.6, color: "accent" }],
     // 章扉（青の地）: 右下に淡い光の円
     "Section.1Title.ColorField": [
       { x: 9.2, y: 3.4, w: 5.6, h: 5.6, color: "accent", shape: "ellipse", gradient: { radial: { cx: 0.35, cy: 0.3 }, stops: [{ pos: 0, color: "2B8FD0" }, { pos: 100, color: "0B6FB0" }] } },

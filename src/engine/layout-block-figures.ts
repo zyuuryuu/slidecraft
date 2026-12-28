@@ -6,6 +6,7 @@
 import type { Box, FigureBox } from "./draw-target";
 import { arrangedIn } from "./figure-draw-region";
 import { contentFillOf, planLayoutBlock, type LayoutBlockOpts } from "./layout-block-paint";
+import { alignFigures, type PlacedFigure } from "./layout-block-figure-align";
 import type { Laid } from "./layout-block-flex";
 import { diagramNodeShrink, LEGIBLE_LABEL_PT, parseDiagramYaml } from "./diagram-node-shrink";
 import { nativeChartRect } from "./pptx-native-chart";
@@ -27,17 +28,21 @@ export function layoutBlockFigures(src: string, box: Box, opts: LayoutBlockOpts)
   const plan = planLayoutBlock(src, box, opts);
   const figures: BlockFigure[] = [];
   const issues: string[] = [];
-  const walk = (l: Laid, backdrop?: string): void => {
+  const found: (PlacedFigure & { yaml: string; backdrop?: string })[] = [];
+  const walk = (l: Laid, parents: readonly Laid[], backdrop?: string): void => {
     const on = contentFillOf(l, plan.colors) ?? backdrop;
-    l.kids.forEach((k) => walk(k, on));
+    l.kids.forEach((k) => walk(k, [...parents, l], on));
     if (l.node.t !== "diagram") return;
     const spec = parseDiagramYaml(l.node.yaml);
     if (!spec) return;
-    const region = arrangedIn(spec, { x: l.x, y: l.y, w: l.w, h: l.h });
-    figures.push({ yaml: l.node.yaml, region, backdrop });
+    found.push({ laid: l, parents, spec, yaml: l.node.yaml, backdrop, region: arrangedIn(spec, { x: l.x, y: l.y, w: l.w, h: l.h }) });
+  };
+  walk(plan.laid, []);
+  alignFigures(found).forEach((region, i) => {
+    const { spec, yaml, backdrop } = found[i];
+    figures.push({ yaml, region, backdrop });
     const pt = diagramNodeShrink(spec, region)?.minLabelPt ?? CHART_PT * (nativeChartRect(spec, region)?.scale ?? 1);
     if (pt < LEGIBLE_LABEL_PT) issues.push(`図（${spec.type}）の置き場所が小さく、文字が約 ${pt.toFixed(1)}pt まで縮みます（可読の目安 ${LEGIBLE_LABEL_PT}pt）。図の幅か高さを広げるか、並べる数を減らしてください`);
-  };
-  walk(plan.laid);
+  });
   return { figures, issues };
 }

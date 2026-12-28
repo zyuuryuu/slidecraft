@@ -1,0 +1,31 @@
+/** #1175: 4 象限の点の名前が、中央の線・象限の名前・ほかの点・ほかの名前に重ならない。 */
+import { describe, it, expect } from "vitest";
+import { mermaidToDiagramSpec } from "../src/engine/mermaid-to-diagram";
+import { computeQuadrantLayout } from "../src/engine/diagram-quadrant";
+import { overlapArea } from "../src/engine/point-labels";
+
+const POINTS: [string, number, number][] = [
+  ["転記の自動化", 0.3, 0.8], ["帳票の統一", 0.78, 0.7], ["承認の代理", 0.42, 0.6], ["色の変更", 0.35, 0.2], ["中央の案", 0.52, 0.47], ["端の案", 0.98, 0.1],
+];
+const spec = mermaidToDiagramSpec(`quadrantChart\n  x-axis 手間が小さい --> 手間が大きい\n  y-axis 効果が小さい --> 効果が大きい\n  quadrant-1 計画して進める\n  quadrant-2 すぐに着手\n  quadrant-3 見送る\n  quadrant-4 後で考える\n${POINTS.map(([n, x, y]) => `  ${n}: [${x}, ${y}]`).join("\n")}`)!;
+
+describe.each([["全面", undefined], ["文の横", { w: 6.5, h: 5 }], ["せまい列", { w: 5, h: 4.5 }]] as const)("%s", (_n, region) => {
+  const lay = computeQuadrantLayout(spec, 1, region);
+  const mid = lay.size / 2;
+  it("中央の線をまたがず、枠の中に収まる", () => {
+    for (const p of lay.points) {
+      const b = p.at.box;
+      expect(overlapArea(b, { x: lay.x0 + mid - 0.01, y: lay.y0, w: 0.02, h: lay.size }), p.label).toBeCloseTo(0, 6);
+      expect(overlapArea(b, { x: lay.x0, y: lay.y0 + mid - 0.01, w: lay.size, h: 0.02 }), p.label).toBeCloseTo(0, 6);
+      expect(b.x, p.label).toBeGreaterThanOrEqual(lay.x0 - 1e-6);
+      expect(b.x + b.w, p.label).toBeLessThanOrEqual(lay.x0 + lay.size + 1e-6);
+    }
+  });
+  it("名前どうし・ほかの点と重ならない", () => {
+    lay.points.forEach((p, i) => lay.points.forEach((o, j) => {
+      if (i === j) return;
+      expect(overlapArea(p.at.box, o.at.box), `${p.label} / ${o.label}`).toBeCloseTo(0, 6);
+      expect(overlapArea(p.at.box, { x: o.px - 0.07, y: o.py - 0.07, w: 0.14, h: 0.14 }), `${p.label} / ${o.label}`).toBeCloseTo(0, 6);
+    }));
+  });
+});

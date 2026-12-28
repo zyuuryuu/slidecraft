@@ -63,13 +63,14 @@ pub struct CollabState {
     starting: Mutex<()>,
 }
 
-/// The sidecar's whole environment contract (#727): an ephemeral port and where to write host.json. There is
+/// The sidecar's whole environment contract (#727): an ephemeral port, where to write host.json, and to end with us. There is
 /// deliberately NO bind-address variable — the host is loopback-only (src/mcp/host-options.ts), and nothing
 /// the GUI passes can move it to 0.0.0.0 / a LAN address.
 fn sidecar_env(host_json: &std::path::Path) -> Vec<(&'static str, std::ffi::OsString)> {
     vec![
         ("SLIDECRAFT_PORT", "0".into()), // ephemeral → no port conflicts; the real url comes via READY
         ("SLIDECRAFT_HOST_JSON", host_json.as_os_str().to_owned()),
+        ("SLIDECRAFT_EXIT_WITH_STDIN", "1".into()), // the host ends when our end of its stdin closes (host-main.ts)
     ]
 }
 
@@ -247,6 +248,7 @@ fn start_collab_blocking(app: &tauri::AppHandle) -> Result<CollabInfo, String> {
     let mut cmd = Command::new(resolve_node());
     cmd.arg(&host_cjs)
         .envs(sidecar_env(&host_json))
+        .stdin(Stdio::piped()) // never written to: `Child` keeps it open for as long as this app lives, even if it crashes
         .stdout(Stdio::piped())
         .stderr(Stdio::inherit()); // host logs flow to the dev console for debugging
     #[cfg(windows)]
@@ -354,7 +356,7 @@ mod tests {
     fn sidecar_env_carries_no_bind_address() {
         let env = sidecar_env(Path::new("/tmp/x/host.json"));
         let keys: Vec<&str> = env.iter().map(|(k, _)| *k).collect();
-        assert_eq!(keys, ["SLIDECRAFT_PORT", "SLIDECRAFT_HOST_JSON"]);
+        assert_eq!(keys, ["SLIDECRAFT_PORT", "SLIDECRAFT_HOST_JSON", "SLIDECRAFT_EXIT_WITH_STDIN"]);
         assert_eq!(env[0].1, "0");
     }
 

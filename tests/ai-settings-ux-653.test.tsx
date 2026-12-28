@@ -6,7 +6,7 @@
  *  3. 「AIで生成」ダイアログ（全デッキ生成）の中では、効かない「候補数（Best-of-N）」を出さない。
  *  4. 接続が使えない（connection.ok=false）ときは、ダイアログを開いた時点で設定を展開しておく。
  *  R8. 接続状態の色（tone → 色クラス）の写像は toneClass 1 か所。
- *  重大度 1: 「スライド一式」→「デッキ」・展開時に接続状態を 2 回出さない・truncate に min-w-0。
+ *  重大度 1: 「スライド一式」→「スライド」・展開時に接続状態を 2 回出さない・truncate に min-w-0。
  * DOM 環境は無いので react-dom/server で描画して確かめる（先例 tests/ux-details-615.test.tsx）。
  */
 import { describe, it, expect, afterAll } from "vitest";
@@ -168,10 +168,10 @@ describe("#653-4 接続が使えないときは開いた時点で設定を展開
 
 describe("#653-R8 接続状態の色は toneClass 1 か所", () => {
   it("toneClass の写像", () => {
-    expect(toneClass("ok")).toBe("text-green-400");
-    expect(toneClass("err")).toBe("text-red-400");
+    expect(toneClass("ok")).toBe("text-ok");
+    expect(toneClass("err")).toBe("text-danger-soft");
     expect(toneClass("checking")).toBe("text-muted");
-    expect(toneClass("warn")).toBe("text-amber-400");
+    expect(toneClass("warn")).toBe("text-warn");
   });
 
   it("tone を色に直す分岐は toneClass の定義だけ（3 画面は toneClass を呼ぶ）", () => {
@@ -186,8 +186,8 @@ describe("#653-R8 接続状態の色は toneClass 1 か所", () => {
 });
 
 describe("#653 重大度 1", () => {
-  it("「スライド一式」をやめて「デッキ」に揃える（タイトルの「デッキを生成」と同じ語）", () => {
-    expect(ja.llmAssist.modeSlides).toBe("デッキ");
+  it("「スライド一式」をやめて「スライド」に揃える（タイトルの「スライドを作る」と同じ語）", () => {
+    expect(ja.llmAssist.modeSlides).toBe("スライド");
     expect(JSON.stringify(ja)).not.toContain("スライド一式");
   });
 

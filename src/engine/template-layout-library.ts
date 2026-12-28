@@ -50,7 +50,8 @@ export interface LayoutPhDef {
   // #975: 手順の番号の枠（文字は上下中央）。値はレイアウトに焼く番号で、束縛が番号の枠と判定する目印。
   // 矢印の形と塗りはスライド側に書く（step-badge.ts）。
   badge?: string;
-  anchor?: "b"; // #1014: 文字を枠の下端に寄せる（省略＝上寄せ）
+  anchor?: "b" | "ctr"; // #1014: 文字を枠の下端（b）か中央（ctr）に寄せる（省略＝上寄せ）
+  flush?: boolean; // 左右の内側の余白を 0 にする（文字の左端を、線・表・図の左端とそろえる。template-finish）
 }
 
 export interface BodySpacing {
@@ -77,6 +78,7 @@ export interface GradientDef {
 export interface LayoutDecoDef {
   x: number; y: number; w: number; h: number; // inches
   color: PaletteKey; // 単色の塗り。gradient があればそちらで塗る（読み戻しの単色の代わり＝最初の停止色）
+  tint?: number; // 0〜1。canvas に color をこの割合だけ混ぜた淡い色で塗る（面・細い線。template-finish）
   radius?: number; // corner radius (inches)
   shape?: DecoShape; // #835: 楕円・三角形など。省略時は四角（radius があれば角丸）
   gradient?: GradientDef;

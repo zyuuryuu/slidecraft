@@ -23,6 +23,7 @@
  */
 import type { SlideIR, FigureBlock } from "./slide-schema";
 import { slideFigures } from "./slide-figures";
+import { isGroupedSlide } from "./slide-markers";
 
 export interface PlacedFigure {
   figure: FigureBlock;
@@ -35,6 +36,15 @@ export interface PlacedFigure {
 }
 
 const ordinalOf = (idx: string) => parseInt(idx) || 1;
+
+/** #1140: the columns of a slide split by `<!-- before -->` / `<!-- compare -->` / `<!-- card -->` …, by the ordinals that
+ *  have text or a visual, in order: the i-th one goes to the layout's i-th column. The ONE count the layout choice, the text
+ *  (group-binding), the visuals (column-figures) and the Before / After labels read (R8). As written: a 2nd visual of one
+ *  column does not make a column of its own. */
+export function columnOrdinals(slide: SlideIR): number[] {
+  const text = slide.placeholders.filter((p) => /^[1-9]$/.test(p.idx)).map((p) => Number(p.idx));
+  return [...new Set([...text, ...slideFigures(slide).map((f) => ordinalOf(f.placeholderIdx))])].sort((a, b) => a - b);
+}
 
 export type ArrangeMarker = NonNullable<SlideIR["arrange"]>;
 
@@ -56,15 +66,19 @@ export function placedFigures(slide: SlideIR): PlacedFigure[] {
   if (slideArrange(slide)) return [{ figure: figs[0], ordinal: "2", solo: false, primary: true }];
   if (figs.length === 1) {
     const f = figs[0];
-    return [{ figure: f, ordinal: f.placeholderIdx, solo: (f.kind === "diagram" || f.kind === "mermaid") && ordinalOf(f.placeholderIdx) === 1, primary: true }];
+    // Text at ordinal 1 too = the same column (#1140): the figure shares its box, it does not fill the slide.
+    const alone = !slide.placeholders.some((p) => p.idx === "1");
+    return [{ figure: f, ordinal: f.placeholderIdx, solo: alone && (f.kind === "diagram" || f.kind === "mermaid") && ordinalOf(f.placeholderIdx) === 1, primary: true }];
   }
   const text = new Set(slide.placeholders.filter((p) => /^[1-9]$/.test(p.idx)).map((p) => Number(p.idx)));
   const used = new Set<number>();
   const kinds = new Set<string>();
+  // In columns the author chose each visual's place: a 2nd visual of one column never takes another column's (#1140).
+  const own = isGroupedSlide(slide) ? new Set(figs.map((f) => ordinalOf(f.placeholderIdx))) : new Set<number>();
   return figs.map((f) => {
     let n = ordinalOf(f.placeholderIdx);
     if (used.has(n)) {
-      do n++; while (used.has(n) || text.has(n));
+      do n++; while (used.has(n) || text.has(n) || own.has(n));
     }
     used.add(n);
     const primary = !kinds.has(f.kind);
@@ -72,4 +86,13 @@ export function placedFigures(slide: SlideIR): PlacedFigure[] {
     // An unmoved visual keeps its stored string (nthBody reads both the same way).
     return { figure: f, ordinal: n === ordinalOf(f.placeholderIdx) ? f.placeholderIdx : String(n), solo: false, primary };
   });
+}
+
+/** #1109: whether the slide's items can be drawn as shapes. `columns` = the body counts of the template's SlideCraft column
+ *  layouts (Column.3Body.Equal …): three or more cards / options keep one made for that many. Another template's columns are
+ *  no such promise (three boxes are often the captions under three photos). An item that holds a figure needs a box of its own. */
+export function drawsGroups(slide: SlideIR, columns: readonly number[]): boolean {
+  if (!isGroupedSlide(slide) || slideFigures(slide).length > 0) return false;
+  const n = slide.placeholders.filter((p) => /^[1-9]$/.test(p.idx)).length;
+  return n > 0 && !(n >= 3 && columns.includes(n) && (slide.groupKind === "compare" || slide.groupKind === "card"));
 }

@@ -10,7 +10,8 @@ import { diagramIssueText } from "./diagram-issue-text";
 import { loadDiagramYaml, parseDiagramJsonText } from "./diagram-yaml";
 import { mapStrings } from "./map-strings";
 import { DiagramSpecSchema, validateDiagramSpec, type DiagramSpec } from "./schema";
-import { parseMermaidClassDiagram, parseMermaidSequence, parseMermaidState, parseMermaidER, parseMermaidTimeline, parseMermaidQuadrant, parseMermaidPie, parseMermaidMindmap } from "./mermaid-uml-parser";
+import { parseMermaidClassDiagram, parseMermaidSequence, parseMermaidER, parseMermaidTimeline, parseMermaidQuadrant, parseMermaidPie, parseMermaidMindmap } from "./mermaid-uml-parser";
+import { parseMermaidState } from "./mermaid-state";
 import { parseMermaidGantt } from "./diagram-gantt";
 import { parseMermaidJourney } from "./diagram-journey";
 import { parseMermaidXychart } from "./xychart-mermaid";
@@ -59,6 +60,7 @@ export function validateDiagramSource(text: string, format: DiagramFormat): stri
 interface ParsedGroup {
   id: string;
   label: string;
+  parent?: string;
   nodeIds: string[];
 }
 
@@ -131,7 +133,7 @@ function mermaidBodyToSpec(mermaidSyntax: string): DiagramSpec | null {
     if (isFlowStyling(statement)) continue;
     const sub = parseSubgraph(statement);
     if (sub) {
-      const group: ParsedGroup = { ...sub, nodeIds: [] };
+      const group: ParsedGroup = { ...sub, ...(groupStack.length > 0 ? { parent: groupStack[groupStack.length - 1].id } : {}), nodeIds: [] };
       groupStack.push(group);
       groups.push(group);
       continue;
@@ -145,10 +147,14 @@ function mermaidBodyToSpec(mermaidSyntax: string): DiagramSpec | null {
     read.nodes.forEach(addNode);
     allEdges.push(...read.edges);
   }
-  // A line that ends at a subgraph (not at a box in it) has no counterpart here.
-  if (groups.some((g) => allNodes.has(g.id))) return null;
 
   if (allNodes.size === 0) return null;
+
+  // A line may end at a subgraph: its node is then the frame itself (nested-layout) and stands where the frame does.
+  for (const g of groups) {
+    if (g.parent) nodeToGroup.set(g.id, g.parent);
+    else nodeToGroup.delete(g.id);
+  }
 
   const raw = {
     type: "flowchart",
@@ -169,6 +175,7 @@ function mermaidBodyToSpec(mermaidSyntax: string): DiagramSpec | null {
     groups: groups.map(g => ({
       id: g.id,
       label: g.label,
+      ...(g.parent ? { parent: g.parent } : {}),
     })),
   };
 

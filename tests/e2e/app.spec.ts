@@ -27,16 +27,16 @@ test.describe("SlideCraft", () => {
 
   test("Draft opens the modal (Markdown editor + split preview)", async ({ page }) => {
     await page.getByRole("button", { name: "📝 原稿入力", exact: true }).click();
-    await expect(page.getByText("Markdown Editor")).toBeVisible();
-    await expect(page.getByText(/Slide Preview/)).toBeVisible();
+    await expect(page.getByText("原稿（Markdown）")).toBeVisible();
+    await expect(page.getByText(/プレビュー（スライドへの分かれ方）/)).toBeVisible();
     await expect(page.getByRole("button", { name: /スライドにする/ })).toBeVisible();
   });
 
   test("Draft: スライドにする commits and returns to Edit", async ({ page }) => {
     await page.getByRole("button", { name: "📝 原稿入力", exact: true }).click();
-    await expect(page.getByText("Markdown Editor")).toBeVisible();
+    await expect(page.getByText("原稿（Markdown）")).toBeVisible();
     await page.getByRole("button", { name: /スライドにする/ }).click();
-    await expect(page.getByText("Markdown Editor")).toHaveCount(0);
+    await expect(page.getByText("原稿（Markdown）")).toHaveCount(0);
     await expect(page.getByText("スライド", { exact: true })).toBeVisible();
   });
 
@@ -287,12 +287,12 @@ test.describe("SlideCraft", () => {
     const html = page.locator("html");
     await expect(html).toHaveAttribute("data-theme", "dark"); // default
     await settings.click();
-    await page.getByTitle("Light").click();
+    await page.getByTitle("明るい").click();
     await expect(html).toHaveAttribute("data-theme", "light");
     await page.reload(); // persisted (applied before first paint → no flash)
     await expect(html).toHaveAttribute("data-theme", "light");
     await settings.click();
-    await page.getByTitle(/Modern/).click();
+    await page.getByTitle("青").click();
     await expect(html).toHaveAttribute("data-theme", "modern");
   });
 
@@ -309,7 +309,7 @@ test.describe("SlideCraft", () => {
     await bar.getByRole("button", { name: "設定", exact: true }).click();
     await expect(page.getByRole("menuitem", { name: /ヘルプ（ドキュメント）/ })).toBeVisible();
     await expect(page.getByRole("menuitem", { name: /AI/ })).toHaveCount(0); // #950: AI settings live in the ✨ AI panel only
-    await expect(page.getByTitle("Light")).toBeVisible();
+    await expect(page.getByTitle("明るい")).toBeVisible();
   });
 
   test("⚙ → language switches the UI to English and back (#614)", async ({ page }) => {

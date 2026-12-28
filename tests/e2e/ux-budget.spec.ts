@@ -2,53 +2,26 @@
  * ux-budget.spec.ts — the UX budgets that need a real browser (#649, ADR-0039; the principles are in
  * docs/design/ux-principles.md §3/§7, the budgets that need no browser in tests/ux-budget.test.tsx).
  *
- * Ratchet, as in tests/ux-budget.test.tsx: today's violations are frozen below; a new one fails, and so does an
- * entry that is no longer violated (delete it when you fix the place). Never add an entry to get green.
+ * There are no known violations left (#649 follow-up, 2026-12-28), so nothing is frozen: a new one fails. Fix the place; do
+ * not add an exception list to get green. The colours themselves are checked in tests/theme-contrast.test.ts.
  */
 import { test, expect, type Page } from "@playwright/test";
 import { seedDeck } from "./_seed";
 import { Klm, lowContrast, smallTargets } from "./_ux-probes";
 
-/** The places measured. The ✨ AI panel is not here yet. */
-const PLACES: { name: string; root: string; open: (page: Page) => Promise<void> }[] = [
-  { name: "編集画面", root: "body", open: async () => {} },
-  { name: "ファイル", root: "[role=menu]", open: (page) => page.getByRole("button", { name: /^📁 ファイル/ }).click() },
-  { name: "テンプレート", root: "[role=dialog]", open: (page) => page.getByRole("button", { name: /^テンプレート：/ }).click() },
-  { name: "設定", root: "[role=menu]", open: (page) => page.getByRole("button", { name: "設定", exact: true }).click() },
-  { name: "原稿入力", root: "[role=dialog]", open: (page) => page.getByRole("button", { name: "📝 原稿入力", exact: true }).click() },
+const button = (page: Page, name: RegExp | string) => page.getByRole("button", { name, exact: typeof name === "string" }).first();
+/** The places measured. Those with `leave` are part of the page (no dialog or menu that Esc closes). */
+const PLACES: { name: string; root: string; open: (page: Page) => Promise<void>; leave?: (page: Page) => Promise<void> }[] = [
+  { name: "編集画面", root: "body", open: async () => {}, leave: async () => {} },
+  { name: "課題の一覧", root: "body", open: (page) => button(page, /詳細を見る/).click(), leave: (page) => page.mouse.click(640, 700) },
+  { name: "フォームの折りたたみ", root: "body", open: async (page) => { await button(page, /^レイアウト/).click(); await button(page, /^スライドの設定/).click(); }, leave: async (page) => { await button(page, /^レイアウト/).click(); await button(page, /^スライドの設定/).click(); } },
+  { name: "目次", root: "[role=menu]", open: (page) => page.locator("button[title=目次のスライドを作る]").click() },
+  { name: "ファイル", root: "[role=menu]", open: (page) => button(page, /^📁 ファイル/).click() },
+  { name: "テンプレート", root: "[role=dialog]", open: (page) => button(page, /^テンプレート：/).click() },
+  { name: "設定", root: "[role=menu]", open: (page) => button(page, "設定").click() },
+  { name: "原稿入力", root: "[role=dialog]", open: (page) => button(page, "📝 原稿入力").click() },
+  { name: "AI アプリなしで使う", root: "[data-testid=ai-hub]", open: (page) => button(page, /✨ AI/).click(), leave: (page) => button(page, /✨ AI/).click() },
 ];
-
-/** Targets under 24×24 px without room around them, as "place | label". */
-const FROZEN_SMALL: string[] = [
-  "ファイル | スライド", "ファイル | ズーム", "ファイル | フェード", "ファイル | プッシュ", "編集画面 | 📑", "編集画面 | ＋",
-];
-
-/** Small or not by a pixel or two, depending on the fonts installed (a button is as wide as its letter), so these may
- *  be found or not: seen on CI's Ubuntu or in a development container, not on both. */
-const FROZEN_SMALL_BY_FONT: string[] = ["原稿入力 | −", "編集画面 | −", "設定 | ◐", "設定 | ☀", "設定 | JA"];
-
-/** Text under 4.5:1 (3:1 when large), as "place | text", per theme. */
-const FROZEN_CONTRAST: Record<"dark" | "light" | "modern", string[]> = {
-  dark: [
-    "ファイル | .md", "ファイル | .pdf", "ファイル | .pptx", "ファイル | .scft", "ファイル | スライド", "ファイル | 書き出す", "ファイル | 遷移",
-    "ファイル | 開く・保存", "原稿入力 | ✓ スライドにする", "原稿入力 | ・ ここに直接貼り付け／入力してもOK", "原稿入力 | （原稿の文字）", "原稿入力 | （行番号）",
-    "編集画面 | ✨ AI", "編集画面 | フォーム", "編集画面 | レイアウト", "編集画面 | 詳細を見る", "編集画面 | 📁 ファイル", "編集画面 | （番号）", "設定 | JA",
-  ],
-  light: [
-    "テンプレート | 加工する", "テンプレート | 取り込む", "テンプレート | 技術報告 スタンダード水色", "テンプレート | 新規", "テンプレート | 選ぶ", "テンプレート | （内蔵）",
-    "ファイル | .md", "ファイル | .pdf", "ファイル | .pptx", "ファイル | .scft", "ファイル | ズーム", "ファイル | フェード", "ファイル | プッシュ",
-    "ファイル | 書き出す", "ファイル | 遷移", "ファイル | 開く・保存", "原稿入力 | Markdown Editor", "原稿入力 | Slide Preview（分割結果）",
-    "原稿入力 | ✓ スライドにする", "原稿入力 | ✨ AIで生成", "原稿入力 | ・ ここに直接貼り付け／入力してもOK", "原稿入力 | 📄 Markdown を取込む",
-    "原稿入力 | 📝 原稿入力", "原稿入力 | 🧹 原稿を整形", "原稿入力 | （原稿の文字）", "原稿入力 | （行番号）", "編集画面 | Markdown", "編集画面 | スライド",
-    "編集画面 | スライドエディタ", "編集画面 | プレビュー — スライド 1", "編集画面 | レイアウト", "編集画面 | 並べ方・見せ方・章・ノート",
-    "編集画面 | 自動 → Title.1Title.Single", "編集画面 | 詳細を見る", "編集画面 | 足せる欄", "編集画面 | 💡 提案 1", "編集画面 | （番号）", "設定 | EN",
-    "設定 | 言語", "設定 | 配色",
-  ],
-  modern: [
-    "ファイル | スライド", "原稿入力 | ✓ スライドにする", "原稿入力 | ・ ここに直接貼り付け／入力してもOK", "原稿入力 | （原稿の文字）", "原稿入力 | （行番号）",
-    "編集画面 | フォーム", "編集画面 | 詳細を見る", "編集画面 | 📁 ファイル", "設定 | JA",
-  ],
-};
 
 /** Predicted seconds of the three tasks, measured on 2026-12-26. A shorter one: lower the number. */
 const KLM_SECONDS = { pasteToPptx: 15.8, changeTemplate: 5.3, askAi: 10.6 };
@@ -63,11 +36,13 @@ async function start(page: Page, theme: string): Promise<void> {
 
 async function inEveryPlace(page: Page, measure: (root: ReturnType<Page["locator"]>) => Promise<string[]>): Promise<string[]> {
   const found: string[] = [];
-  for (const { name, root, open } of PLACES) {
+  for (const { name, root, open, leave } of PLACES) {
     await open(page);
     await expect(page.locator(root)).toBeVisible();
     found.push(...(await measure(page.locator(root))).map((l) => `${name} | ${l}`));
-    if (root !== "body") {
+    if (leave) {
+      await leave(page);
+    } else {
       await page.keyboard.press("Escape");
       await expect(page.locator(root)).toHaveCount(0);
     }
@@ -98,16 +73,25 @@ test.describe("測り方の確認: わざと違反させた画面で見つかる
   });
 });
 
-test("WCAG 2.2 2.5.8: 押すところは 24×24 px 以上（今ある違反は凍結）", async ({ page }) => {
+test("始める画面: 押すところの大きさと、3 つの配色のコントラスト", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("start-screen")).toBeVisible();
+  expect(await smallTargets(page.locator("body"))).toEqual([]);
+  for (const theme of ["dark", "light", "modern"]) {
+    await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
+    await expect.poll(() => lowContrast(page.locator("body")), { message: theme }).toEqual([]); // the buttons fade to the new colours
+  }
+});
+
+test("WCAG 2.2 2.5.8: 押すところは 24×24 px 以上", async ({ page }) => {
   await start(page, "dark");
-  const found = await inEveryPlace(page, async (root) => (await smallTargets(root)).map((t) => t.label));
-  expect(found.filter((l) => !FROZEN_SMALL_BY_FONT.includes(l))).toEqual([...FROZEN_SMALL].sort());
+  expect(await inEveryPlace(page, async (root) => (await smallTargets(root)).map((t) => `${t.label} ${t.size}`))).toEqual([]);
 });
 
 for (const theme of ["dark", "light", "modern"] as const) {
-  test(`WCAG 2.2 1.4.3: 文字のコントラストは 4.5:1 以上・${theme}（今ある違反は凍結）`, async ({ page }) => {
+  test(`WCAG 2.2 1.4.3: 文字のコントラストは 4.5:1 以上・${theme}`, async ({ page }) => {
     await start(page, theme);
-    expect(await inEveryPlace(page, async (root) => (await lowContrast(root)).map((t) => t.label))).toEqual([...FROZEN_CONTRAST[theme]].sort());
+    expect(await inEveryPlace(page, async (root) => (await lowContrast(root)).map((t) => `${t.label} ${t.ratio}`))).toEqual([]);
   });
 }
 

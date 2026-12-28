@@ -19,25 +19,28 @@
 import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { phaseFraction, type IntakeSummary, type IntakeProgress } from "./apply-template";
-import { SlideCard, SLIDE_W, SLIDE_H } from "./SlidePreview";
+import { SlideCard } from "./SlidePreview";
+import { slideSizeOf } from "./slide-size";
 import { findLayout, type TemplateData } from "../engine/template-loader";
 import { parseMd } from "../engine/md-parser";
 import type { DeckIR } from "../engine/slide-schema";
 import type { DeckIssue } from "../engine/deck-diagnostics";
 import { planTemplateAugmentation, augmentWhat } from "./augment-offer";
+import { useLayoutLabel } from "./layout-label";
 
 // A mini WYSIWYG preview of a re-made layout: the SAME SlideCard the editor uses, rendered tiny with a
 // dummy-filled sample slide — so the user SEES what each mapped layout looks like, not just its name.
 const THUMB_W = 208; // px
-const THUMB_SCALE = THUMB_W / SLIDE_W;
-const THUMB_H = SLIDE_H * THUMB_SCALE;
 const THUMB_CAP = 16; // cap the rendered thumbnails (30-layout templates would be heavy); note the rest
 
 function LayoutThumb({ template, sample, name }: { template: TemplateData; sample: DeckIR; name: string }) {
   const layout = findLayout(template, name);
+  const label = useLayoutLabel()(name);
+  const size = slideSizeOf(template);
+  const scale = THUMB_W / size.w;
   return (
     <div className="shrink-0" style={{ width: THUMB_W }}>
-      <div className="rounded overflow-hidden border border-edge bg-canvas" style={{ width: THUMB_W, height: THUMB_H }}>
+      <div className="rounded overflow-hidden border border-edge bg-canvas" style={{ width: THUMB_W, height: size.h * scale }}>
         <SlideCard
           slide={sample.slides[0]}
           slideIndex={0}
@@ -51,12 +54,13 @@ function LayoutThumb({ template, sample, name }: { template: TemplateData; sampl
           masterStaticTexts={template.masterStaticTexts}
           themeColors={template.themeColors}
           themeFonts={template.themeFonts}
-          scale={THUMB_SCALE}
+          scale={scale}
+          slideSize={template.slideSize}
           isActive={false}
           exportMode
         />
       </div>
-      <div className="mt-0.5 text-[10px] text-fg2 truncate" title={name}>{name}</div>
+      <div className="mt-0.5 text-[11px] text-fg2 truncate" title={name}>{label}</div>
     </div>
   );
 }
@@ -129,8 +133,8 @@ export function Detail({ result, template, sample, unbound = [] }: { result: Int
     <div className="px-3 pb-2.5 pt-1 text-xs text-fg2 space-y-2 max-h-[46vh] overflow-y-auto">
       {unbound.length > 0 && (
         <div>
-          <div className="text-red-400">{t("intake.unboundTitle")}</div>
-          <ul className="list-disc list-inside text-red-300/90 space-y-0.5">
+          <div className="text-danger-soft">{t("intake.unboundTitle")}</div>
+          <ul className="list-disc list-inside text-danger-soft space-y-0.5">
             {unbound.map((u, i) => <li key={i}>{t("intake.unboundItem", { slide: u.slideIndex + 1, message: u.message })}</li>)}
           </ul>
         </div>
@@ -153,7 +157,7 @@ export function Detail({ result, template, sample, unbound = [] }: { result: Int
             ))}
           </div>
           {layouts.length > shown.length && (
-            <div className="text-dim text-[10px] mt-1">{t("intake.moreLayouts", { count: layouts.length - shown.length })}</div>
+            <div className="text-dim text-[11px] mt-1">{t("intake.moreLayouts", { count: layouts.length - shown.length })}</div>
           )}
         </div>
       )}
@@ -164,7 +168,7 @@ export function Detail({ result, template, sample, unbound = [] }: { result: Int
         <div><span className="text-muted">{t("intake.repairs")}:</span> {t("intake.repairsCount", { count: s.repairs })}</div>
       )}
       {s.findings.length > 0 && (
-        <ul className="list-disc list-inside text-amber-300/90 space-y-0.5">
+        <ul className="list-disc list-inside text-warn space-y-0.5">
           {s.findings.map((f, i) => <li key={i}>{f}</li>)}
         </ul>
       )}
@@ -226,15 +230,15 @@ export default function IntakeSummaryBar({
               <span className="text-fg2">{t(`intake.mode.${result.mode}`)}</span>
               <span
                 className={
-                  result.summary.status === "ok" ? "text-emerald-400"
-                  : result.summary.status === "degraded" ? "text-amber-300" : "text-red-400"
+                  result.summary.status === "ok" ? "text-ok"
+                  : result.summary.status === "degraded" ? "text-warn" : "text-danger-soft"
                 }
               >
                 {result.summary.status === "ok" ? "✓" : result.summary.status === "degraded" ? "△" : "✕"} {t(`intake.status.${result.summary.status}`)}
               </span>
               <span className="text-fg2">{t("intake.layoutCount", { count: result.summary.layoutCount })}</span>
               {unbound.length > 0 && (
-                <span data-testid="intake-unbound" className="text-red-400 font-semibold">
+                <span data-testid="intake-unbound" className="text-danger-soft font-semibold">
                   ⚠ {t("intake.unboundChip", { count: unboundSlideCount(unbound) })}
                 </span>
               )}

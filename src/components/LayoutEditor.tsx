@@ -56,7 +56,7 @@ export default function LayoutEditor({ layouts, onChange }: { layouts: LayoutDef
               <option value="light">{t("layoutEditor.familyLight")}</option>
               <option value="dark">{t("layoutEditor.familyDark")}</option>
             </select>
-            <button onClick={() => onChange(layouts.filter((_, k) => k !== i))} className="text-muted hover:text-red-400" title={t("layoutEditor.deleteLayout")}>✕</button>
+            <button onClick={() => onChange(layouts.filter((_, k) => k !== i))} className="text-muted hover:text-danger-soft" title={t("layoutEditor.deleteLayout")}>✕</button>
           </div>
           <div className="flex flex-col gap-1">
             {lay.placeholders.map((ph, j) => (
@@ -89,7 +89,7 @@ export default function LayoutEditor({ layouts, onChange }: { layouts: LayoutDef
                   <input type="checkbox" checked={ph.bold} onChange={(e) => updatePh(i, j, { bold: e.target.checked })} />
                   <span className="text-faint">{t("layoutEditor.bold")}</span>
                 </label>
-                <button onClick={() => removePh(i, j)} className="text-muted hover:text-red-400" title={t("layoutEditor.deletePlaceholder")}>－</button>
+                <button onClick={() => removePh(i, j)} className="text-muted hover:text-danger-soft" title={t("layoutEditor.deletePlaceholder")}>－</button>
               </div>
             ))}
             <button onClick={() => update(i, { placeholders: [...lay.placeholders, newPlaceholder(lay.placeholders.length)] })} className="self-start text-accent-soft hover:text-fg">

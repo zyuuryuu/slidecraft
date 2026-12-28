@@ -20,6 +20,8 @@ export const NODE_TEXT_PT = 16;
 export const nodeTextPt = (bodyPt: number): number => Math.min(18, Math.max(14, bodyPt));
 /** The same for its line labels and group names. */
 export const EDGE_TEXT_PT = 12;
+/** The names of lanes head whole rows or columns. */
+export const LANE_TEXT_PT = 14;
 
 /** Height of one line of text in em, for "does it fit" checks: Japanese typefaces need more than Latin ones. */
 export const TEXT_LINE_EM = 1.4;
