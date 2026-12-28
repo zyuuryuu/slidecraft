@@ -1,0 +1,14 @@
+exit 0, 10559 ms
+
+== exports
+   dialog left: [System Properties]
+FAIL  出力.pptx  Save As :: slides 0 bytes 25146 ms
+   dialog left: [System Properties]
+FAIL  出力.pdf  ERR:Argument types do not match At line:20 char:89 + ... =[W]::Kids($h,'Edit')|select -First 1; [W]::T($h)+' :: '+[W]::T($e) } + ~~~~~~~~~~~~~~~~~~~~~~~~~~~~ + CategoryInfo : OperationStopped: (:) [], ArgumentException + FullyQualifiedErrorId : System.ArgumentException 0 bytes 24628 ms
+FAIL  exports threw  locator.click: Timeout 15000ms exceeded. Call log: [2m - waiting for getByRole('button', { name: /📁 ファイル/ })[22m at menu (D:\a\slidecraft\slidecraft\trial\lib.mjs:77:57) at exports (D:\a\slidecraft\slidecraft\trial\win.mjs:70:154) at async file:///D:/a/slidecraft/slidecraft/trial/win.mjs:141:148
+   (92 s)
+
+== ime
+FAIL  ime threw  locator.click: Timeout 15000ms exceeded. Call log: [2m - waiting for getByRole('button', { name: '📝 原稿入力', exact: true })[22m [2m - locator resolved to <button tabindex="0" type="button" data-slot="button" aria-describedby="_r_g_" class="group/button inline-flex shrink-0 items-center justify-center rounded-(--radius) border border-transparent bg-clip-padding text-sm whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark…>📝 原稿入力</button>[22m [2m - attempt
+   (20 s)
+0/4 passed; trial-shots
