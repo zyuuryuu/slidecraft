@@ -15,7 +15,7 @@ test.describe("SlideCraft", () => {
   test("shell: title + core toolbar buttons", async ({ page }) => {
     await expect(page.getByText("SlideCraft").first()).toBeVisible();
     await expect(page.getByRole("button", { name: /📁 ファイル/ })).toBeVisible();
-    // The template button is the master picker (🎨 …); its accessible name is 「テンプレート：<name>」 (aria-label, #741).
+    // The template name above the preview (#843); its accessible name is 「テンプレート：<name>」 (aria-label, #741).
     await expect(page.getByRole("button", { name: /^テンプレート：/ })).toBeVisible();
   });
 

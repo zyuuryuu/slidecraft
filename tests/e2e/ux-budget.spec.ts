@@ -13,7 +13,7 @@ import { Klm, lowContrast, smallTargets } from "./_ux-probes";
 const PLACES: { name: string; root: string; open: (page: Page) => Promise<void> }[] = [
   { name: "編集画面", root: "body", open: async () => {} },
   { name: "ファイル", root: "[role=menu]", open: (page) => page.getByRole("button", { name: /^📁 ファイル/ }).click() },
-  { name: "テンプレート", root: "[role=menu]", open: (page) => page.getByTestId("top-bar").getByRole("button", { name: /^テンプレート：/ }).click() },
+  { name: "テンプレート", root: "[role=dialog]", open: (page) => page.getByRole("button", { name: /^テンプレート：/ }).click() },
   { name: "設定", root: "[role=menu]", open: (page) => page.getByRole("button", { name: "設定", exact: true }).click() },
   { name: "原稿入力", root: "[role=dialog]", open: (page) => page.getByRole("button", { name: "📝 原稿入力", exact: true }).click() },
 ];
@@ -145,9 +145,9 @@ test.describe("KLM: 代表タスク 3 本の予測時間が固定値を超えな
     await page.goto("/");
     await seedDeck(page);
     const klm = new Klm(page);
-    await klm.press(page.getByTestId("top-bar").getByRole("button", { name: /^テンプレート：/ }));
-    await klm.press(page.getByRole("menuitem", { name: /エグゼクティブ/ }));
-    await expect(page.getByTestId("top-bar").getByRole("button", { name: /^テンプレート：エグゼクティブ/ })).toBeVisible();
+    await klm.press(page.getByRole("button", { name: /^テンプレート：/ }));
+    await klm.press(page.getByRole("dialog", { name: "テンプレート" }).getByRole("button", { name: /エグゼクティブ/ }));
+    await expect(page.getByRole("button", { name: /^テンプレート：エグゼクティブ/ })).toBeVisible();
     expect(klm.seconds, klm.operators).toBe(KLM_SECONDS.changeTemplate);
   });
 

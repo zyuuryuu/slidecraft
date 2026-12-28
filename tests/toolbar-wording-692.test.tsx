@@ -2,7 +2,7 @@
  * toolbar-wording-692.test.tsx — #692: 上部バーの 3 つのボタン（ファイル・📝 原稿・🎨 <テンプレ名>）を、押す前に
  * 用途が分かる名前にし、テンプレートの呼び名を「テンプレート」1 つに揃える（UX 原則 4「語は利用者の語で」）。
  *
- *  1. 上部バーのボタン名は辞書の新しい値：「📁 ファイル ▾」（#713 で「開く・保存・書き出し」にしたのを #821 で戻した・ユーザ決定）「📝 原稿入力」「🎨 テンプレート：<名前> ▾」。
+ *  1. 上部バーのボタン名は辞書の新しい値：「📁 ファイル ▾」（#713 で「開く・保存・書き出し」にしたのを #821 で戻した・ユーザ決定）「📝 原稿入力」。「🎨 テンプレート」は #843 で 📁 ファイルのメニューに入った。
  *  2. 保存・書き出しのメニューは、区画ごとに見える見出し（開く・保存／書き出す）を持ち、見出しは区画の名前と同じ。
  *  3. 辞書（ja）の値に「マスター」「スライドマスター」「テンプレ（テンプレートでない略称）」「Draft」が残っていない。
  *     辞書（en）の値に「master」が残っていない。
@@ -55,26 +55,28 @@ const topBar = () =>
       canRedo
       onHelp={noop}
       onDraft={noop}
-      master={<MasterPicker masters={masters} activeId="builtin-gijutsu" onSelect={noop} onImport={noop} />}
+      template={{ name: "技術報告 スタンダード水色", onOpen: noop }}
     />,
   );
+/** 原稿入力の画面の 🎨（上部バーの 🎨 は #843 で 📁 ファイルに入った）。 */
+const picker = () => renderToStaticMarkup(<MasterPicker masters={masters} activeId="builtin-gijutsu" onSelect={noop} onImport={noop} />);
 const buttons = (html: string) => [...html.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1].replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").trim());
 
 describe("#692 上部バーのボタン名", () => {
-  it("日本語: 📁 ファイル ▾ ／ 📝 原稿入力 ／ 🎨 テンプレート：<名前> ▾", () => {
+  it("日本語: 📁 ファイル ▾ ／ 📝 原稿入力 （🎨 テンプレートは 📁 ファイルの中・#843）", () => {
     const b = buttons(topBar());
     expect(b).toContain("📁 ファイル▾"); // #821: 「開く・保存・書き出し」から戻した（ユーザ決定）
     expect(b).toContain("📝 原稿入力");
-    expect(b).toContain("🎨テンプレート：技術報告 スタンダード水色▾");
+    expect(b.some((x) => x.includes("🎨"))).toBe(false);
   });
 
-  it("英語: 📁 File ▾ ／ 📝 Write draft ／ 🎨 Template:<name> ▾", async () => {
+  it("英語: 📁 File ▾ ／ 📝 Write draft （🎨 Template は 📁 File の中）", async () => {
     await i18n.changeLanguage("en");
     try {
       const b = buttons(topBar());
       expect(b).toContain("📁 File▾"); // #821
       expect(b).toContain("📝 Write draft");
-      expect(b).toContain("🎨Template:技術報告 スタンダード水色▾");
+      expect(b.some((x) => x.includes("🎨"))).toBe(false);
     } finally {
       await i18n.changeLanguage("ja");
     }
@@ -82,7 +84,7 @@ describe("#692 上部バーのボタン名", () => {
 
   it("テンプレートのボタン: 幅が足りないときは名前の側を先に省略する（名前の flex-shrink が前置きより大きい）", () => {
     const shrink = (cls: string) => Number(cls.match(/shrink-\[(\d+)\]/)?.[1] ?? (/\bshrink-0\b/.test(cls) ? 0 : 1));
-    const cls = (text: string) => topBar().match(new RegExp(`<span class="([^"]*)">${text}</span>`))?.[1] ?? "";
+    const cls = (text: string) => picker().match(new RegExp(`<span class="([^"]*)">${text}</span>`))?.[1] ?? "";
     const prefix = cls("テンプレート：");
     const name = cls("技術報告 スタンダード水色");
     expect(name).toContain("truncate");

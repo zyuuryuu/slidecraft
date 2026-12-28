@@ -27,11 +27,8 @@
  * host's existing resolution — this module takes a Session and holds nothing (ADR-0033 D1).
  */
 import { findSlideLayout } from "../engine/body-arrange-layout";
-import { spawn } from "node:child_process";
-import { mkdtempSync, writeFileSync, rmSync, readFileSync, existsSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SlideCard, SLIDE_W, SLIDE_H } from "../components/SlidePreview";
 import { buildCatalog } from "../engine/template-catalog";
@@ -40,7 +37,7 @@ import { materializeDerivedSlides, sectionFooterFor } from "../engine/deck-secti
 import { assembleSlidePage, assembleContactSheetPage } from "../engine/html-shell";
 import { type Session, requireLoaded, assertIndex } from "./session";
 import { GuardError } from "./guard-errors";
-import { confinedBrowserArgs } from "./browser-confine";
+import { shootHtml } from "./shot-browser";
 import { IMAGE_LIMIT, fitsImageLimit } from "./ai-image-budget";
 import { embeddedFontsFor } from "./font-subset-node";
 
@@ -257,55 +254,20 @@ export function renderCellsPage(
 
 /** Screenshot `html` in the given Chromium-family browser. Network is DEAD (closed-port proxy +
  *  NOTFOUND DNS), profile is disposable, sandbox stays on unless explicitly opted out (root
- *  containers). Returns the PNG bytes; any failure is a modeled, never-silent GuardError.
+ *  containers); the browser stays open briefly for the next picture (shot-browser, #852). Returns the PNG
+ *  bytes; any failure is a modeled, never-silent GuardError.
  *  `width`/`height` size the window (default: the full-size slide page). */
-export async function rasterizeHtml(
+export function rasterizeHtml(
   browserPath: string,
   html: string,
   opts: { timeoutMs?: number; env?: NodeJS.ProcessEnv; width?: number; height?: number } = {},
 ): Promise<Buffer> {
-  const env = opts.env ?? process.env;
-  const work = mkdtempSync(join(tmpdir(), "slidecraft-raster-"));
-  const pagePath = join(work, "slide.html");
-  const pngPath = join(work, "slide.png");
-  writeFileSync(pagePath, html, "utf8");
-  const args = [
-    ...confinedBrowserArgs(join(work, "profile"), env),
-    `--screenshot=${pngPath}`,
-    `--window-size=${opts.width ?? STAGE_PX_W},${opts.height ?? STAGE_PX_H}`,
-    // Deterministic settle for the data:-URI fonts/images before the shot, and force every
-    // compositor stage so the screenshot can never capture a partially painted frame (CI's
-    // chrome produced a text-less shot without it).
-    "--virtual-time-budget=10000",
-    "--run-all-compositor-stages-before-draw",
-    pathToFileURL(pagePath).href,
-  ];
-  try {
-    const stderr = await new Promise<string>((resolve, reject) => {
-      const child = spawn(browserPath, args, { stdio: ["ignore", "ignore", "pipe"] });
-      let err = "";
-      const timer = setTimeout(() => {
-        child.kill("SIGKILL");
-        reject(new GuardError(`ブラウザの描画がタイムアウトしました（${opts.timeoutMs ?? 30000}ms）: ${browserPath}`, "raster-timeout"));
-      }, opts.timeoutMs ?? 30000);
-      child.stderr.on("data", (d: Buffer) => (err += d.toString()));
-      child.on("error", (e) => {
-        clearTimeout(timer);
-        reject(new GuardError(`ブラウザを起動できませんでした: ${browserPath}（${e.message}）`, "browser-launch-failed"));
-      });
-      child.on("exit", () => {
-        clearTimeout(timer);
-        resolve(err);
-      });
-    });
-    if (!existsSync(pngPath)) {
-      const tail = stderr.split("\n").filter(Boolean).slice(-3).join(" / ");
-      throw new GuardError(`スクリーンショットを生成できませんでした（${browserPath}）。${tail ? `ブラウザ出力: ${tail}` : ""}`, "raster-failed");
-    }
-    return readFileSync(pngPath);
-  } finally {
-    rmSync(work, { recursive: true, force: true });
-  }
+  return shootHtml(browserPath, html, {
+    timeoutMs: opts.timeoutMs ?? 30_000,
+    env: opts.env ?? process.env,
+    width: opts.width ?? STAGE_PX_W,
+    height: opts.height ?? STAGE_PX_H,
+  });
 }
 
 export interface SlideImage {

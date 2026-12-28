@@ -9,8 +9,7 @@ import { findSlideLayout } from "../engine/body-arrange-layout";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import mermaid from "mermaid";
-import type { DeckIR, SlideIR, Paragraph, InlineSegment, ImageRect } from "../engine/slide-schema";
-import { parseInline } from "../engine/md-inline";
+import type { DeckIR, SlideIR, Paragraph, ImageRect } from "../engine/slide-schema";
 import type { TemplateData, LayoutInfo, DecoRect, StaticText, ImageDeco, PlaceholderStyle, ThemeFonts } from "../engine/template-loader";
 import { resolveFontToken } from "../engine/master-remake";
 import { autoSelectLayout } from "../engine/template-loader";
@@ -19,9 +18,9 @@ import { bindContentByRole } from "../engine/placeholder-binding";
 import { planFieldRescue, applyFieldRescue } from "../engine/field-rescue";
 import { FieldNoteLayer } from "./FieldNoteLayer";
 import { insetPadding } from "./text-inset-css";
-import { cellAlign, computeColumnWidthsEmu, computeNumericColumns, tableFit, tableRowHeightsEmu, TABLE_CELL_IN } from "../engine/table-layout";
-import { isAnchor, isBandRow, tableGrid } from "../engine/table-merge";
-import { tableHeaderColors } from "../engine/table-ooxml";
+import { SLIDE_H, SLIDE_W } from "./slide-size";
+import SlideTable from "./SlideTable";
+import { renderSegments } from "./inline-segments";
 import { figureDrawRegion } from "../engine/figure-draw-region";
 import { imagePlaceholder, imageRect, figureAt, figureRegions } from "../engine/visual-placement";
 import { isGroupedLayout, expandGroups, groupCellOverlay } from "../engine/group-binding";
@@ -33,11 +32,11 @@ import { cjkFontFamily } from "../engine/font-stack";
 import { diagramFontsFor } from "../engine/diagram-fonts";
 import { figureBackdrop } from "../engine/figure-backdrop";
 import { isLayoutBlock } from "../engine/layout-block-parse";
-import { paintLayoutBlock } from "../engine/layout-block-paint";
-import { cjkClassForStyle, pageFontFamily, staticFontFamily, tableFontFamily } from "../engine/cjk-class";
+import { cjkClassForStyle, pageFontFamily, staticFontFamily } from "../engine/cjk-class";
 import { MERMAID_CONFIG } from "./mermaid";
 import { mermaidToDiagramSpec, diagramSpecToYaml } from "../engine/mermaid-to-diagram";
 import DiagramSvgOverlay from "./DiagramSvgOverlay";
+import LayoutBlockView from "./LayoutBlockView";
 import BeforeAfterOverlay from "./BeforeAfterOverlay";
 import FigureMarksLayer from "./FigureMarksLayer";
 import { useSlideImageLayer } from "./SlideImageLayer";
@@ -45,6 +44,8 @@ import { orderedNumbers } from "../engine/list-markers";
 import { titleFontPt } from "../engine/title-fit";
 import { gapAbovePt, lineFactor, paragraphIndent } from "../engine/list-indent";
 import { captionScrims } from "../engine/caption-scrim";
+
+export { SLIDE_H, SLIDE_W };
 
 // ── Mermaid initialization (shared with the PPTX export for WYSIWYG parity) ──
 mermaid.initialize(MERMAID_CONFIG);
@@ -99,39 +100,8 @@ function MermaidDirect({ mermaidSyntax, width, height, instanceId, svgCache }: {
   );
 }
 
-// ── Slide dimensions (inches) — exported so the HTML exporter sizes its stage to the
-//    EXACT px the card renders at (SLIDE_W × scale), keeping the stage flush with the slide. ──
-export const SLIDE_W = 13.33;
-export const SLIDE_H = 7.5;
-
 /** Line height (em) of placeholder text at 100% line spacing. */
 const PREVIEW_LINE_HEIGHT = 1.3;
-
-// ── Render inline segments ──
-
-function renderSegments(segments: InlineSegment[]) {
-  return segments.map((seg, i) => {
-    const style: React.CSSProperties = {};
-    if (seg.bold) style.fontWeight = "bold";
-    if (seg.italic) style.fontStyle = "italic";
-    // #393: strike / link mirror the export's strike="sngStrike" / hlinkClick (underlined, not
-    // navigable in the preview). Code carries no font pin — the export doesn't either (master fonts).
-    const deco = [seg.href && "underline", seg.strike && "line-through"].filter(Boolean).join(" ");
-    if (deco) style.textDecoration = deco;
-    return (
-      <span key={i} style={style}>
-        {seg.text}
-      </span>
-    );
-  });
-}
-
-/** A table cell's inline markdown (#395 — same parser as the export's table-ooxml). A markup-free
- *  cell stays a bare text node, so existing tables' preview/HTML export markup is unchanged. */
-function renderCell(cell: string) {
-  const segs = parseInline(cell);
-  return segs.length === 1 && Object.keys(segs[0]).length === 1 ? cell : renderSegments(segs);
-}
 
 /** `num` — the item's number when it is an ordered (#394) bullet (list-markers.orderedNumbers, the same
  *  count the serializer writes), else 0. A numbered item shows `N.` even when the master has no glyph,
@@ -515,86 +485,13 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
         }
 
         // Native table → an HTML <table> at the placeholder box (matches the export).
-        // Column widths + numeric alignment come from table-layout's shared computation
-        // (R8) so the preview never drifts from what table-ooxml actually exports (#138).
         if (fig?.kind === "table") {
-          const t = fig;
-          const colWidthsEmu = computeColumnWidthsEmu(t.rows, s.w);
-          const totalEmu = colWidthsEmu.reduce((a, b) => a + b, 0);
-          const numericCols = computeNumericColumns(t.rows, t.header);
-          const head = tableHeaderColors(themeColors); // #869: PPTX と同じ色（R8）
-          const grid = tableGrid(t.rows, t.header); // ADR-0046: `<<` / `^^` = merged cells
-          const tFit = tableFit(t.rows, s); // #949: the text size and row floor, shared with the export (R8)
-          const rowPx = tableRowHeightsEmu(t.rows, s, tFit).map((h) => (h / 914400) * scale); // the export's <a:tr h> (R8)
-          return (
-            <div
-              key={`table-${ph.idx}`}
-              style={{
-                position: "absolute",
-                left: `${(s.x / SLIDE_W) * 100}%`,
-                top: `${(s.y / SLIDE_H) * 100}%`,
-                width: `${(s.w / SLIDE_W) * 100}%`,
-                height: `${(s.h / SLIDE_H) * 100}%`,
-                // Not clipped: PowerPoint grows a row past its floor and the table runs below the box
-                // (table-overflow warns) — the preview shows the same instead of hiding the last rows.
-                overflow: "visible",
-              }}
-            >
-              {/* #443: font size / line height / cell padding all derive from table-layout (tableFit, TABLE_CELL)
-                  so a row is the same height here and in the export's overflow estimate (R8).
-                  pt → px is pt × scale/72 (like font sizes); in → px is in × scale. */}
-              <table
-                style={{
-                  width: "100%",
-                  borderCollapse: "collapse",
-                  fontFamily: tableFontFamily(s, themeFonts), // #969: the page's font otherwise
-                  fontSize: tFit.fontPt * (scale / 72),
-                  lineHeight: TABLE_CELL_IN.lineSpacing,
-                  tableLayout: "fixed",
-                }}
-              >
-                <colgroup>
-                  {colWidthsEmu.map((w, ci) => (
-                    <col key={ci} style={{ width: `${(w / totalEmu) * 100}%` }} />
-                  ))}
-                </colgroup>
-                <tbody>
-                  {grid.at.map((row, ri) => {
-                    const isHeader = ri < grid.headerRows;
-                    const band = isBandRow(grid, ri);
-                    return (
-                      <tr key={ri} style={{ height: `${rowPx[ri]}px` }}>
-                        {row.map((cell, ci) => isAnchor(cell, ri, ci) && (
-                          <td
-                            key={ci}
-                            colSpan={cell.colSpan > 1 ? cell.colSpan : undefined}
-                            rowSpan={cell.rowSpan > 1 ? cell.rowSpan : undefined}
-                            style={{
-                              border: `1px solid #${head.body?.border ?? "C8D0DC"}`,
-                              padding: `${TABLE_CELL_IN.padTB * scale}px ${TABLE_CELL_IN.padLR * scale}px`,
-                              background: `#${isHeader ? head.fill : band ? head.body?.band ?? "F1F4F9" : head.body?.fill ?? "FFFFFF"}`,
-                              color: `#${isHeader ? head.text : head.body?.text ?? "1E293B"}`,
-                              fontWeight: isHeader ? 700 : 400,
-                              textAlign: cellAlign(grid, cell, numericCols),
-                              wordBreak: "break-word",
-                            }}
-                          >
-                            {renderCell(cell.text)}
-                          </td>
-                        ))}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          );
+          return <SlideTable key={`table-${ph.idx}`} table={fig} box={s} scale={scale} themeColors={themeColors} themeFonts={themeFonts} />;
         }
 
-        // #824 spike: a ```layout block → the SAME painter as the export, as a full-slide transparent SVG.
+        // #824: a ```layout block, with the figures written inside it (#1069).
         if (fig?.kind === "code" && isLayoutBlock(fig)) {
-          const svg = renderPaintToSvg((t) => { paintLayoutBlock(t, fig.content, s, { basePt: s.fontSize, themeColors, pageBg: layout!.background ?? masterBgColor, fonts: diagramFonts }); }, diagramFonts);
-          return <div key={`layout-${ph.idx}`} style={{ position: "absolute", inset: 0, pointerEvents: "none" }} dangerouslySetInnerHTML={{ __html: svg }} />;
+          return <LayoutBlockView key={`layout-${ph.idx}`} source={fig.content} box={s} opts={{ basePt: s.fontSize, themeColors, pageBg: layout!.background ?? masterBgColor, fonts: diagramFonts }} backdropOf={backdropOf} />;
         }
 
         // Code/log → monospace text at the code body box (matches the export's code-body fill).

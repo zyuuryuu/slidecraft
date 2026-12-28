@@ -14,7 +14,7 @@ import { type ThemeConfig, bareTextColor } from "./theme";
 import { chartLayoutSize, estTextWidth, type DrawTarget } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 import { pieLabelInk } from "./diagram-pie";
-import { mix } from "./table-ooxml";
+import { dimColor } from "./series-colors";
 import {
   areaBands, barSpans, barStyle, drawnSeries, isDim, isHorizontal, labelDecimals, labelText, niceCeil, stackTotals,
   xychartRange, type WaterfallRole,
@@ -32,16 +32,11 @@ function fmtNum(v: number): string {
 }
 
 /** A tick on a whole step (#1057), with all its decimals: fmtNum would write both 0.05 and 0.1 as "0.1". */
-const fmtStep = (v: number) => (Math.abs(v) >= 1000 ? `${+(v / 1000).toFixed(6)}k` : `${+v.toFixed(6)}`);
+export const tickText = (v: number) => (Math.abs(v) >= 1000 ? `${+(v / 1000).toFixed(6)}k` : `${+v.toFixed(6)}`);
 
 /** Waterfall colours: totals take the first series colour, steps up and down the next two. */
 export const waterfallColor = (role: WaterfallRole, colors: readonly string[]): string =>
   colors[{ total: 0, up: 1, down: 2 }[role] % colors.length];
-
-/** #1062: a series or bar outside the highlight — its colour, mostly faded into the page. */
-export function dimColor(color: string, theme: ThemeConfig): string {
-  return `#${mix(color.replace(/^#/, ""), (theme.diagram_style.slide_bg ?? "#FFFFFF").replace(/^#/, ""), 0.65)}`;
-}
 
 type Pt = { x: number; y: number };
 /** A colour, faded by the painter when `dim` (only the painter knows the page). */
@@ -157,7 +152,7 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
   const yticks: XychartLayout["yticks"] = [];
   const unit = style === "percent" ? "%" : "";
   for (let v = ymin; v <= ymax + 1e-9; v += step) {
-    yticks.push({ y: sideways ? yBot : yToPix(v), ...(sideways ? { x: xToPix(v) } : {}), label: (range.step ? fmtStep(v) : fmtNum(v)) + unit });
+    yticks.push({ y: sideways ? yBot : yToPix(v), ...(sideways ? { x: xToPix(v) } : {}), label: (range.step ? tickText(v) : fmtNum(v)) + unit });
   }
 
   const slotW = (sideways ? yBot - yTop : x1 - x0) / n;

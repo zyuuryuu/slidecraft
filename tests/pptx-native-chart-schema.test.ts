@@ -35,6 +35,18 @@ const MODELS: Record<string, { group: Model; ser: Model }> = {
     group: [["grouping", 0, 1], ["varyColors", 0, 1], ["ser", 0, N], ["dLbls", 0, 1], ["dropLines", 0, 1], ["axId", 2, 2], ["extLst", 0, 1]],
     ser: [...SER_HEAD, ["pictureOptions", 0, 1], ["dPt", 0, N], ["dLbls", 0, 1], ["trendline", 0, N], ["errBars", 0, 2], ["cat", 0, 1], ["val", 0, 1], ["extLst", 0, 1]],
   },
+  doughnutChart: {
+    group: [["varyColors", 0, 1], ["ser", 0, N], ["dLbls", 0, 1], ["firstSliceAng", 0, 1], ["holeSize", 0, 1], ["extLst", 0, 1]],
+    ser: [...SER_HEAD, ["explosion", 0, 1], ["dPt", 0, N], ["dLbls", 0, 1], ["cat", 0, 1], ["val", 0, 1], ["extLst", 0, 1]],
+  },
+  scatterChart: {
+    group: [["scatterStyle", 1, 1], ["varyColors", 0, 1], ["ser", 0, N], ["dLbls", 0, 1], ["axId", 2, 2], ["extLst", 0, 1]],
+    ser: [...SER_HEAD, ["marker", 0, 1], ["dPt", 0, N], ["dLbls", 0, 1], ["trendline", 0, N], ["errBars", 0, 2], ["xVal", 0, 1], ["yVal", 0, 1], ["smooth", 0, 1], ["extLst", 0, 1]],
+  },
+  bubbleChart: {
+    group: [["varyColors", 0, 1], ["ser", 0, N], ["dLbls", 0, 1], ["bubble3D", 0, 1], ["bubbleScale", 0, 1], ["showNegBubbles", 0, 1], ["sizeRepresents", 0, 1], ["axId", 2, 2], ["extLst", 0, 1]],
+    ser: [...SER_HEAD, ["invertIfNegative", 0, 1], ["dPt", 0, N], ["dLbls", 0, 1], ["trendline", 0, N], ["errBars", 0, 2], ["xVal", 0, 1], ["yVal", 0, 1], ["bubbleSize", 0, 1], ["bubble3D", 0, 1], ["extLst", 0, 1]],
+  },
   radarChart: {
     group: [["radarStyle", 1, 1], ["varyColors", 0, 1], ["ser", 0, N], ["dLbls", 0, 1], ["axId", 2, 2], ["extLst", 0, 1]],
     ser: [...SER_HEAD, ["marker", 0, 1], ["dPt", 0, N], ["dLbls", 0, 1], ["cat", 0, 1], ["val", 0, 1], ["extLst", 0, 1]],
@@ -67,6 +79,13 @@ const XY_TWO_LINES: DiagramSpec = { ...XY, xychart: { ...XY.xychart!, series: [.
 /** #1062: every setting that writes its own labels, point fills or hidden series. */
 const rich = (set: Partial<NonNullable<DiagramSpec["xychart"]>>): DiagramSpec => ({ ...XY, xychart: { ...XY.xychart!, labels: true, highlight: ["Q2"], ...set } });
 const kindOf = (kind: "bar" | "area") => XY.xychart!.series.map((s) => ({ ...s, kind }));
+const SCATTER = (sized: boolean): DiagramSpec => ({
+  ...PIE, type: "scatter", nodes: [],
+  scatter: {
+    xlabel: "x", ylabel: "y", highlight: ["a"],
+    series: ["p", "q"].map((name, i) => ({ name, points: [{ label: i ? "b" : "a", x: i, y: -i, ...(sized ? { size: 3 } : {}) }, { label: "", x: 4 + i, y: 2, ...(sized ? { size: 1 } : {}) }] })),
+  },
+});
 const CASES: [string, DiagramSpec, string[]][] = [
   ["pie", PIE, ["pieChart"]],
   ["bar", XY_BAR_ONLY, ["barChart"]],
@@ -77,8 +96,13 @@ const CASES: [string, DiagramSpec, string[]][] = [
   ["100 % sideways", rich({ style: "percent", horizontal: true, series: kindOf("bar") }), ["barChart"]],
   ["waterfall", rich({ style: "waterfall", totals: ["Q1"], series: kindOf("bar").slice(0, 1) }), ["barChart"]],
   ["area", rich({ series: kindOf("area") }), ["areaChart"]],
+  ["doughnut", { ...PIE, pie: { style: "doughnut", center: "100", highlight: ["製品A"] } }, ["doughnutChart"]],
+  ["scatter", SCATTER(false), ["scatterChart"]],
+  ["bubble", SCATTER(true), ["bubbleChart"]],
   ["100 % area", rich({ style: "percent", series: kindOf("area") }), ["areaChart"]],
 ];
+
+const VALUE_AXIS: Model = [["axId", 1, 1], ["scaling", 1, 1], ["delete", 0, 1], ["axPos", 1, 1], ["majorGridlines", 0, 1], ["minorGridlines", 0, 1], ["title", 0, 1], ["numFmt", 0, 1], ["majorTickMark", 0, 1], ["minorTickMark", 0, 1], ["tickLblPos", 0, 1], ["spPr", 0, 1], ["txPr", 0, 1], ["crossAx", 1, 1], ["crosses", 0, 1], ["crossesAt", 0, 1], ["crossBetween", 0, 1], ["majorUnit", 0, 1], ["minorUnit", 0, 1], ["dispUnits", 0, 1], ["extLst", 0, 1]];
 
 /** The children of a series' labels and of one point's label (Group_DLbls / Group_DLbl). */
 const LABEL: Model = [["numFmt", 0, 1], ["spPr", 0, 1], ["txPr", 0, 1], ["dLblPos", 0, 1], ["showLegendKey", 0, 1], ["showVal", 0, 1], ["showCatName", 0, 1], ["showSerName", 0, 1], ["showPercent", 0, 1], ["showBubbleSize", 0, 1], ["separator", 0, 1]];
@@ -96,6 +120,10 @@ describe("#942: native chart XML follows the Open XML schema", () => {
         ...kids(g, "ser").flatMap((s) => kids(s, "dLbls")).flatMap((l) => [...violations(l, LABELS), ...kids(l, "dLbl").flatMap((p) => violations(p, POINT_LABEL))]),
       ]);
       expect(bad).toEqual([]);
+    });
+
+    it(`${name}: a value axis has only allowed children, in schema order`, async () => {
+      expect(kids(await plotArea(spec), "valAx").flatMap((a) => violations(a, VALUE_AXIS))).toEqual([]);
     });
 
     it(`${name}: every axId used by a chart group is an axis of the plot area`, async () => {

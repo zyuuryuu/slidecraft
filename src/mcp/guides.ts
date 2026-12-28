@@ -117,7 +117,7 @@ export function contractDigest(s: Session) {
 
 /** L2 stage-1 — the diagram TYPE menu (label + one-line routing hint) so the AI knows the full
  *  vocabulary exists (not just flowchart), then pulls one type's shape via getDiagramGuide. Only the
- *  12 authorable DiagramSpec types; class/state/ER/mindmap are reachable via ```mermaid, not as types. */
+ *  13 authorable DiagramSpec types; class/state/ER/mindmap are reachable via ```mermaid, not as types. */
 export function getDiagramTypes() {
   return { types: VALID_TYPES.map((type) => ({ type, label: DIAGRAM_TYPES[type].label, hint: DIAGRAM_TYPES[type].hint })) };
 }

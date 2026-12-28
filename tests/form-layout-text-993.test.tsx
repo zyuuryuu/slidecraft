@@ -123,3 +123,30 @@ it("#1002 カードを足す・動かす・消す・1 行の数を変える。�
   await act(async () => { select.value = "1"; select.dispatchEvent(new Event("change", { bubbles: true })); });
   expect(md()).toBe(before.replace("repeat(2, 1fr)", "repeat(1, 1fr)"));
 });
+
+const inBlock = (yaml: string) => `# 題\n\n\`\`\`layout\n<div style="display:flex">\n  <p>売上</p>\n  <diagram style="flex:1">\n${yaml.replace(/^/gm, "    ")}\n  </diagram>\n</div>\n\`\`\`\n`;
+
+it("#1068: the numbers of a chart inside the block are edited in the form; only they change", async () => {
+  await open(inBlock("type: xychart\nnodes: []\nxychart:\n  labels: true  # 値\n  categories: [Q1, Q2]\n  series:\n    - {kind: bar, name: 売上, values: [1, 1]}"));
+  const before = md();
+  const cell = (r: number, c: number) => document.querySelector<HTMLTextAreaElement>(`[data-notation="layoutBlock"] [data-cell="${r},${c}"]`)!;
+  await type(cell(2, 1), "7");
+  expect(md()).toBe(before.replace("[1, 1]", "[1, 7]"));
+  await type(cell(1, 0), "</diagram>"); // would end the block's figure early: refused
+  expect(md()).toBe(before.replace("[1, 1]", "[1, 7]"));
+});
+
+it("#1068: the box names of a diagram inside the block; a block with nothing but a figure too", async () => {
+  await open("# 題\n\n```layout\n<diagram>\ntype: flowchart\nnodes:\n  - {id: a, label: 受付}\n</diagram>\n```\n");
+  await type([...document.querySelectorAll<HTMLTextAreaElement>('[data-notation="layoutBlock"] textarea')][0], "窓口");
+  expect(md()).toContain("label: 窓口");
+});
+
+it("#1069: a figure without numbers or boxes is listed, and the block's texts stay editable", async () => {
+  await open(inBlock("type: timeline\nnodes: []\ntimeline:\n  sections:\n    - {name: 4月, items: [開始]}"));
+  const block = document.querySelector('[data-notation="layoutBlock"]')!;
+  expect(block.getAttribute("data-form")).toBe("edit");
+  expect(block.querySelectorAll("textarea")).toHaveLength(1);
+  expect(block.textContent).toContain("timeline");
+  expect(block.textContent).toContain(ja.slideForm.layoutBlock.diagram);
+});

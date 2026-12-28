@@ -12,7 +12,7 @@ import { loadTemplate, type TemplateData } from "../src/engine/template-loader";
 import { findSlideLayout } from "../src/engine/body-arrange-layout";
 import { gapAbovePt, spreadXml } from "../src/engine/list-indent";
 import { bodyTextHeightPt } from "../src/engine/text-fit";
-import { nativeDiagramSpec, figureDrawRegion, enlargedDiagramRegion, diagramExtent } from "../src/engine/figure-draw-region";
+import { nativeDiagramSpec, figureDrawRegion, enlargedDiagramRegion, diagramExtent, isChartSpec } from "../src/engine/figure-draw-region";
 import { paintedExtent } from "../src/engine/figure-painted-extent";
 import { fitTransform } from "../src/engine/draw-target";
 import { figureRegions } from "../src/engine/visual-placement";
@@ -118,6 +118,11 @@ it("小見出しの直後のあきは、項目どうしのあきより狭い", (
   expect([1, 2].map((i) => gapAbovePt(blank, i, levels, 10))).toEqual([6, 6]); // 空行の前後は広げない
   expect(spreadXml(p, 0, levels)).toBe("");
   expect(spreadXml(p, 1, levels)).toBe('<a:spcBef><a:spcPct val="100000"/></a:spcBef>');
+});
+
+it("散布図もグラフとして扱い、横の本文を動かさない（#1062）", () => {
+  const scatter = parseDiagramYaml("type: scatter\nnodes: []\nscatter:\n  series:\n    - points:\n        - {label: a, x: 1, y: 2}")!;
+  expect(isChartSpec(scatter)).toBe(true);
 });
 
 it("グループの枠やラベルも枠の中に収まる。グラフは対象にしない", () => {

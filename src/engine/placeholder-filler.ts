@@ -34,6 +34,7 @@ import { figureBackdrop, figureTheme, type MasterPage } from "./figure-backdrop"
 import { diagramFontsFor, withLatinFonts, applyDiagramFonts, type DiagramFonts } from "./diagram-fonts";
 import { slideMarkLayers, paintMarks } from "./figure-marks-layout";
 import { isLayoutBlock, layoutBlockShapeXml, imageRidToken } from "./layout-block-ooxml";
+import { layoutBlockFigures } from "./layout-block-figures";
 import { captionScrims, captionScrimXml } from "./caption-scrim";
 
 /**
@@ -142,7 +143,9 @@ async function buildSlideXml(
     // A code/log block FILLS its body placeholder with monospace text (the placeholder's own
     // lstStyle supplies the monospace font / code-box styling — we only swap the text).
     if (occ?.kind === "code" && isLayoutBlock(occ)) { // #824 spike: a ```layout block → native shapes in this box
-      const lb = await layoutBlockShapeXml(occ.content, ph.style, { basePt: ph.style.fontSize, themeColors: page?.themeColors, pageBg: layout.background ?? page?.masterBgColor }, fonts);
+      const lbOpts = { basePt: ph.style.fontSize, themeColors: page?.themeColors, pageBg: layout.background ?? page?.masterBgColor, fonts };
+      const lb = await layoutBlockShapeXml(occ.content, ph.style, lbOpts, fonts);
+      fig.diagrams.push(...layoutBlockFigures(occ.content, ph.style, lbOpts).figures.map((f) => ({ ...f, frame: f.region }))); // #1069: drawn below, with the others
       let lbXml = lb.xml;
       lb.images.forEach((src, k) => { // #856: its pictures become this slide's media (rIdLayoutN — no clash with rId2..)
         const rId = `rIdLayout${fig.media.length + 1}`;
@@ -206,7 +209,7 @@ async function buildSlideXml(
   const chartParts: { parts: NativeChartParts; relId: string }[] = [];
   const figures: ("native" | "shapes")[] = [];
   for (const d of fig.diagrams) {
-    const theme = figureTheme(page && figureBackdrop(page, layout, d.frame, fig.behind?.box), page?.themeColors);
+    const theme = figureTheme(d.backdrop ?? (page && figureBackdrop(page, layout, d.frame, fig.behind?.box)), page?.themeColors);
     const chart = charts === "native" ? await nativeChartPartsForYaml(d.yaml, fonts ? withLatinFonts(theme, fonts) : theme, d.region) : null;
     const relId = chartParts.length === 0 ? CHART_REL_ID : `${CHART_REL_ID}${chartParts.length + 1}`;
     const diagramShapes = chart ? chart.frameXml.replace(`r:id="${CHART_REL_ID}"`, `r:id="${relId}"`) : await extractDiagramShapes(d.yaml, d.region, fonts, theme);
@@ -221,7 +224,7 @@ async function buildSlideXml(
 
   // Native tables (each fills its body region; editable in PowerPoint).
   for (const t of fig.tables) {
-    shapes += tableGraphicFrameXml(t.table.rows, t.table.header, t.box, id, links.rIdFor, tableHead);
+    shapes += tableGraphicFrameXml(t.table.rows, t.table.header, t.box, id, links.rIdFor, tableHead, { align: t.table.align, highlights: t.table.highlights, theme: page?.themeColors });
     id++;
   }
 

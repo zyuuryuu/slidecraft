@@ -3,7 +3,7 @@
  * toolbar-overlays-724.test.tsx — #724 段 1 PR-B: 上部バーのメニュー・AI 接続設定・2 つのダイアログを shadcn/ui
  * （Base UI）の DropdownMenu／Popover／Dialog に置き換える。部品が担う挙動を、置き換えた画面で確かめる。
  *
- *  1. メニュー（📁 ファイル／🎨 テンプレート／⚙）: 入口を押すと、上部バーの外（Portal）に role="menu" が出る。
+ *  1. メニュー（📁 ファイル／⚙）: 入口を押すと、上部バーの外（Portal）に role="menu" が出る。
  *     区画（role="group"＋aria-label）と項目の数は置き換え前と同じ（区画名と数を固定）。項目は role="menuitem"。
  *  2. Esc で閉じ、フォーカスが入口に戻る。外側のクリックで閉じる。項目を押すとハンドラを 1 回呼んで閉じる。
  *     項目でない行（言語の切り替え）を押してもメニューは閉じない。
@@ -19,7 +19,6 @@ import { act, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import i18n from "../src/i18n";
 import Toolbar from "../src/components/Toolbar";
-import MasterPicker from "../src/components/MasterPicker";
 import AiPanel from "../src/components/AiPanel";
 import InitializeModal from "../src/components/InitializeModal";
 import TemplateCreator from "../src/components/TemplateCreator";
@@ -68,8 +67,7 @@ const bar = (p: Partial<Parameters<typeof Toolbar>[0]> = {}) => (
   <Toolbar
     onSave={noop} onGenerate={noop} onExportHtml={noop} onSaveProject={noop} onOpenProject={noop} onAiAssist={noop}
     generating={false} hasSpec onUndo={noop} onRedo={noop} canUndo canRedo onHelp={noop} onDraft={noop}
-    master={<MasterPicker masters={masters} activeId="builtin-gijutsu" onSelect={noop} onImport={noop} onRemake={noop}
-      onAdjust={noop} onShowInfo={noop} onCreate={noop} onRemove={noop} />}
+    template={{ name: "技術報告 スタンダード水色", onOpen: noop }}
     {...p}
   />
 );
@@ -98,7 +96,7 @@ const itemNamed = (start: string) =>
   [...menu()!.querySelectorAll<HTMLElement>("[role=menuitem]")].find((x) => (x.textContent ?? "").trim().startsWith(start))!;
 
 describe("#724 PR-B 1: メニューは Portal に出て、区画と項目は置き換え前と同じ", () => {
-  it("📁 ファイル: 開く・保存（2）／書き出す（PPTX・HTML・Markdown の 3＋遷移の行）", async () => {
+  it("📁 ファイル: 開く・保存（2）／テンプレート（1・#843）／書き出す（PPTX・HTML・Markdown の 3＋遷移の行）", async () => {
     await mount(bar());
     expect(menu()).toBeNull(); // 閉じているときは描かない
     await press(trigger(t("toolbar.file")));
@@ -106,21 +104,10 @@ describe("#724 PR-B 1: メニューは Portal に出て、区画と項目は置�
     expect(topBar().contains(menu())).toBe(false); // Portal（上部バーの外）
     expect(sections()).toEqual([
       { label: t("toolbar.projectSection"), items: 2 },
+      { label: t("masterPicker.dialogTitle"), items: 1 },
       { label: t("toolbar.exportSection"), items: 3 },
     ]);
     expect(menu()!.querySelector(`[role=group][aria-label="${t("toolbar.transitionGroup")}"]`)).not.toBeNull(); // 遷移の行は残る
-  });
-
-  it("🎨 テンプレート: 選ぶ（2 件＋取り込んだものの 🗑）／取り込む（2）／加工する（2）／新規（1）", async () => {
-    await mount(bar());
-    await press(trigger("🎨"));
-    expect(topBar().contains(menu())).toBe(false);
-    expect(sections()).toEqual([
-      { label: t("masterPicker.section.select"), items: 3 },
-      { label: t("masterPicker.section.intake"), items: 2 },
-      { label: t("masterPicker.section.modify"), items: 2 },
-      { label: t("masterPicker.section.create"), items: 1 },
-    ]);
   });
 
   it("⚙: 表示（言語・配色の行。項目でない）／ヘルプ（1・#950 で AI 接続設定を外した）", async () => {
@@ -168,9 +155,9 @@ describe("#724 PR-B 2: 閉じ方（Esc・外側のクリック・項目）", () 
     expect(tip()?.textContent).toContain(t("settings.buttonTitle"));
   });
 
-  it("外側のクリックで閉じる（3 つのメニューとも）", async () => {
+  it("外側のクリックで閉じる（2 つのメニューとも）", async () => {
     await mount(bar());
-    for (const start of [t("toolbar.file"), "🎨", "⚙"]) {
+    for (const start of [t("toolbar.file"), "⚙"]) {
       await press(trigger(start));
       expect(menu(), start).not.toBeNull();
       await outside();
@@ -181,17 +168,17 @@ describe("#724 PR-B 2: 閉じ方（Esc・外側のクリック・項目）", () 
 
   it("項目を押すとハンドラを 1 回呼んで閉じる（onClose の連鎖は無い）", async () => {
     const onSave = vi.fn();
-    const onCreate = vi.fn();
-    await mount(bar({ onSave, master: <MasterPicker masters={masters} activeId="builtin-gijutsu" onSelect={noop} onCreate={onCreate} /> }));
+    const onOpen = vi.fn();
+    await mount(bar({ onSave, template: { name: "会社", onOpen } }));
     await press(trigger(t("toolbar.file")));
     await press(itemNamed("📄 Markdown"));
     await settle();
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(menu()).toBeNull();
-    await press(trigger("🎨"));
-    await press(itemNamed("＋"));
+    await press(trigger(t("toolbar.file")));
+    await press(itemNamed("🎨"));
     await settle();
-    expect(onCreate).toHaveBeenCalledTimes(1);
+    expect(onOpen).toHaveBeenCalledTimes(1);
     expect(menu()).toBeNull();
   });
 

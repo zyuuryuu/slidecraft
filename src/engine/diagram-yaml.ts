@@ -14,7 +14,7 @@ import { DiagramSpecSchema } from "./schema";
 import { loadYaml } from "./yaml-io";
 
 /** Fields that hold displayed text (the list items of `categories` / `axes`, or the field itself). */
-const TEXT_FIELDS = new Set(["categories", "axes", "totals", "highlight", "title", "label", "sublabel", "name", "xlabel", "ylabel", "value", "delta"]);
+const TEXT_FIELDS = new Set(["categories", "axes", "totals", "highlight", "center", "sizeLabel", "title", "label", "sublabel", "name", "xlabel", "ylabel", "value", "delta"]);
 
 type Path = readonly PropertyKey[];
 const at = (v: unknown, path: Path): unknown =>
