@@ -225,9 +225,10 @@ function renderDeco(d: DecoRect, key: string, scale: number): React.ReactNode {
     width: `${(d.w / SLIDE_W) * 100}%`,
     height: `${(d.h / SLIDE_H) * 100}%`,
   };
-  const fill = `#${d.color}`;
+  const alphaHex = d.alpha !== undefined && !d.gradient ? Math.round(d.alpha * 255).toString(16).padStart(2, "0") : "";
+  const fill = d.hollow ? "none" : `#${d.color}${alphaHex}`;
   const stroke = d.border ? `#${d.border}` : "none";
-  const strokeWidth = d.border ? Math.max(1, 0.014 * scale) : 0;
+  const strokeWidth = d.border ? Math.max(1, (d.borderWidth ?? 0.014) * scale) : 0;
   // #241: a custGeom path / preset polygon is drawn from its own local geometry, which a net-flipped
   // ancestor group's transform (already folded into x/y/w/h above) does NOT mirror — only an
   // asymmetric shape (rightArrow, a Freeform brand mark, …) actually looks wrong un-mirrored, but
@@ -248,7 +249,7 @@ function renderDeco(d: DecoRect, key: string, scale: number): React.ReactNode {
   if (d.path && d.pathViewBox) {
     return (
       <svg key={key} style={{ ...pos, transform: flipTransform }} viewBox={d.pathViewBox} preserveAspectRatio="none">
-        <path d={d.path} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />
+        <path d={d.path} fill={fill} stroke={stroke} strokeWidth={strokeWidth} {...(d.border ? { vectorEffect: "non-scaling-stroke" } : {})} />
       </svg>
     );
   }
@@ -261,7 +262,7 @@ function renderDeco(d: DecoRect, key: string, scale: number): React.ReactNode {
   if (polygon) {
     return (
       <svg key={key} style={{ ...pos, transform: flipTransform }} viewBox="0 0 100 100" preserveAspectRatio="none">
-        <polygon points={polygon} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />
+        <polygon points={polygon} fill={fill} stroke={stroke} strokeWidth={strokeWidth} {...(d.border ? { vectorEffect: "non-scaling-stroke" } : {})} />
       </svg>
     );
   }
@@ -272,12 +273,34 @@ function renderDeco(d: DecoRect, key: string, scale: number): React.ReactNode {
       style={{
         ...pos,
         // A gradient panel/bar paints its CSS gradient; a plain shape its solid fill (A3).
-        ...(d.gradient ? { backgroundImage: d.gradient } : { backgroundColor: fill }),
+        ...(d.gradient ? { backgroundImage: d.gradient } : d.hollow ? {} : { backgroundColor: fill }),
         ...(borderRadius ? { borderRadius } : {}),
         ...(d.rot || (d.gradient && flipTransform) ? { transform: flipTransform } : {}), // a flat box looks the same mirrored
         ...(d.border ? { border: `${strokeWidth}px solid #${d.border}` } : {}),
       }}
     />
+  );
+}
+
+/** One picture of the template. #1153: a cropped one is drawn larger behind a frame that cuts it. */
+function renderImageDeco(im: ImageDeco, key: string): React.ReactNode {
+  const transform = spinTransform(im);
+  const box: React.CSSProperties = {
+    position: "absolute",
+    left: `${(im.x / SLIDE_W) * 100}%`,
+    top: `${(im.y / SLIDE_H) * 100}%`,
+    width: `${(im.w / SLIDE_W) * 100}%`,
+    height: `${(im.h / SLIDE_H) * 100}%`,
+  };
+  const look: React.CSSProperties = { ...(transform ? { transform } : {}), ...(im.alpha !== undefined ? { opacity: im.alpha } : {}) };
+  if (!im.crop) return <img key={key} src={im.src} alt="" draggable={false} style={{ ...box, objectFit: "contain", pointerEvents: "none", ...look }} />;
+  const { l, t, r, b } = im.crop;
+  const [w, h] = [1 - l - r, 1 - t - b];
+  return (
+    <div key={key} data-crop="" style={{ ...box, overflow: "hidden", pointerEvents: "none", ...look }}>
+      <img src={im.src} alt="" draggable={false}
+        style={{ position: "absolute", left: `${(-l / w) * 100}%`, top: `${(-t / h) * 100}%`, width: `${100 / w}%`, height: `${100 / h}%`, maxWidth: "none" }} />
+    </div>
   );
 }
 
@@ -371,24 +394,7 @@ function SlideCardOnMaster({ slide, slideIndex, layout, masterBgColor, masterBac
 
       {/* Logos / graphics (<p:pic>): master's first, then the layout's — data-URI images painted above
           the decorative bars (so a corner logo sits on top), below the content placeholders. */}
-      {[...(masterImages ?? []), ...(layout?.images ?? [])].map((im, i) => (
-        <img
-          key={`img-${i}`}
-          src={im.src}
-          alt=""
-          draggable={false}
-          style={{
-            position: "absolute",
-            left: `${(im.x / SLIDE_W) * 100}%`,
-            top: `${(im.y / SLIDE_H) * 100}%`,
-            width: `${(im.w / SLIDE_W) * 100}%`,
-            height: `${(im.h / SLIDE_H) * 100}%`,
-            objectFit: "contain",
-            pointerEvents: "none",
-            ...(spinTransform(im) ? { transform: spinTransform(im) } : {}),
-          }}
-        />
-      ))}
+      {[...(masterImages ?? []), ...(layout?.images ?? [])].map((im, i) => renderImageDeco(im, `img-${i}`))}
 
       {/* Static (non-placeholder) text labels from the master, then the layout — e.g. a cover's
           "日付 / 部署 / 作成者". PowerPoint renders these; they aren't placeholders or filled decos. */}

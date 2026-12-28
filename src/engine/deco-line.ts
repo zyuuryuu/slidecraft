@@ -103,24 +103,27 @@ export function slantedLine(spPr: string, placed: Box & Spin, color: string): (B
 
 // ── What a decoration covers ──
 
-export type DecoBox = Box & { rot?: number; line?: DecoLine };
+export type DecoBox = Box & { rot?: number; line?: DecoLine; hollow?: boolean; alpha?: number };
+
+/** Whether the decoration is a surface at all: not a line, not a bare outline, not mostly see-through. */
+export const isSurface = (d: Pick<DecoBox, "line" | "hollow" | "alpha">): boolean => !d.line && !d.hollow && (d.alpha ?? 1) >= 0.5;
 
 /** A point of the slide in the shape's own box before it was turned. */
 export function unturn(d: DecoBox, x: number, y: number): Point {
   return d.rot ? rotatePoint(x, y, d.x + d.w / 2, d.y + d.h / 2, -d.rot) : { x, y };
 }
 
-/** Whether the point lies in the shape's (turned) box. A line holds nothing. */
+/** Whether the point lies in the shape's (turned) box. What is no surface holds nothing. */
 export function decoHolds(d: DecoBox, x: number, y: number): boolean {
   const p = unturn(d, x, y);
-  return !d.line && p.x >= d.x && p.x <= d.x + d.w && p.y >= d.y && p.y <= d.y + d.h;
+  return isSurface(d) && p.x >= d.x && p.x <= d.x + d.w && p.y >= d.y && p.y <= d.y + d.h;
 }
 
 const GRID = 24;
 
 /** The area of `box` under the shape: exact for an upright shape, counted on a grid for a turned one. */
 export function decoOverlap(d: DecoBox, box: Box): number {
-  if (d.line) return 0;
+  if (!isSurface(d)) return 0;
   if (!d.rot) {
     const w = Math.min(d.x + d.w, box.x + box.w) - Math.max(d.x, box.x);
     const h = Math.min(d.y + d.h, box.y + box.h) - Math.max(d.y, box.y);

@@ -26,7 +26,7 @@ type LayoutPage = Pick<LayoutInfo, "background" | "backgroundImage" | "backgroun
 
 /** One colour ("#RRGGBB") for a fill: a gradient's stops averaged, else the solid colour. */
 function fillColor(solid: string, gradient: string | undefined): string {
-  const stops = [...(gradient ?? "").matchAll(/#([0-9a-f]{6})\b/gi)].map((m) => parseInt(m[1], 16));
+  const stops = [...(gradient ?? "").matchAll(/#([0-9a-f]{6})(?:[0-9a-f]{2})?\b/gi)].map((m) => parseInt(m[1], 16));
   if (stops.length === 0) return `#${solid}`;
   const mean = (shift: number) => Math.round(stops.reduce((sum, c) => sum + ((c >> shift) & 255), 0) / stops.length);
   return `#${[16, 8, 0].map((sh) => mean(sh).toString(16).padStart(2, "0")).join("").toUpperCase()}`;

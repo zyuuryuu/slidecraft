@@ -22,10 +22,11 @@ import { presetAdj, roundRectRadius } from "./ooxml-round-rect";
 import { repairOwnLayout } from "./lststyle-level1";
 import { stepBadgeOf, type StepBadge } from "./step-badge";
 import { withoutLineSpacing, parseLevelSpacing, type LevelSpacing } from "./list-indent";
-import { buildRelMap, resolveBlipFillSrc, gradFillCss, backgroundImageSrc, backgroundGradientCss } from "./ooxml-fill";
+import { buildRelMap, resolveBlipFillSrc, gradFillCss, fillAlpha, pictureCrop, backgroundImageSrc, backgroundGradientCss } from "./ooxml-fill";
 import { readStyleDensity, type StyleDensity } from "./style-meta";
 import { type Xf, IDENTITY_XF, parseGroupXf, composeXf, transformRect, topLevelBlocks, groupChildren, arcToSvg, propBlock, withoutHidden, parseSpin, placeShape, type Spin } from "./ooxml-geom";
 import { lineBounds, lineWidth, slantedLine, type DecoLine } from "./deco-line";
+import { themeShapeStyles, withThemeStyle, type ShapeStyles } from "./shape-style";
 import { layoutPinHonored } from "./layout-pin";
 import { readLayoutName } from "./layout-name";
 import { slideRoleRegions, CANONICAL_FALLBACK, pickRoleLayout, tableForPick, roleCountMismatch } from "./slide-role-regions";
@@ -100,6 +101,9 @@ export interface DecoRect {
   color: string; // fill hex without #
   radius?: number; // corner radius in inches (roundRect / ellipse) — for a faithful preview
   border?: string; // outline color hex without # (a bordered/white card would otherwise vanish)
+  borderWidth?: number; // #1153: inches; absent = 1pt
+  hollow?: boolean; // #1153: outline only — what lies behind shows (`color` means nothing)
+  alpha?: number; // #1153: how opaque the fill is, 0–1 (a gradient: its stops' mean; the CSS carries each). Absent = 1
   prst?: string; // prstGeom preset (ellipse / triangle / rightArrow / chevron …). undefined ⇒ rect.
   path?: string; // custGeom → an SVG path drawn in a viewBox stretched to w×h (preserveAspectRatio=none)
   pathViewBox?: string; // "0 0 W H" for `path` (the custGeom path space)
@@ -136,6 +140,8 @@ export interface ImageDeco {
   w: number;
   h: number;
   src: string; // data:<mime>;base64,… (self-contained; no external fetch)
+  crop?: { l: number; t: number; r: number; b: number }; // #1153: the share of the picture cut off at each edge (<a:srcRect>)
+  alpha?: number; // #1153: absent = opaque
   rot?: number; // #1119: as in DecoRect
   flipH?: boolean;
   flipV?: boolean;
@@ -312,10 +318,12 @@ function extractTextColor(sp: string, theme: Record<string, string>): string | u
   // Never the shape's own fill / outline — nor the unused a14:hiddenFill (white) that PowerPoint leaves in <p:spPr>
   // when it converts an old .ppt (#1086).
   const spPrBlk = propBlock(sp, "p:spPr"); // attribute-tolerant (#225)
-  const txScope = spPrBlk ? sp.replace(spPrBlk, "") : sp;
+  // Nor <p:style>, whose colours are the shape's own but for <a:fontRef>, the colour of a text that states none (#1153).
+  const style = sp.match(/<p:style>[\s\S]*?<\/p:style>/)?.[0] ?? "";
+  const txScope = (spPrBlk ? sp.replace(spPrBlk, "") : sp).replace(style, "");
   const srgb = txScope.match(/srgbClr val="([A-Fa-f0-9]{6})"/)?.[1];
   if (srgb) return srgb;
-  return resolveColor(parseColorRef(txScope), { theme });
+  return resolveColor(parseColorRef(txScope), { theme }) ?? resolveColor(parseColorRef(style.match(/<a:fontRef\b[\s\S]*?<\/a:fontRef>/)?.[0] ?? ""), { theme });
 }
 
 /**
@@ -548,9 +556,9 @@ function parseCustGeom(spPr: string): { path: string; viewBox: string } | undefi
 
 /** One panel/bar/card (<p:sp>) → a DecoRect, its off/ext mapped through `xf` (identity for a top-level
  *  shape; a group's composed transform for a child). undefined = a placeholder or a bare text box. */
-function spToDeco(sp: string, theme: Record<string, string>, xf: Xf): DecoRect | undefined {
+function spToDeco(sp: string, theme: Record<string, string>, styles: ShapeStyles, xf: Xf): DecoRect | undefined {
   if (sp.includes("<p:ph")) return undefined; // placeholders are rendered separately
-  const spPr = propBlock(sp, "p:spPr") ?? "";
+  const spPr = withThemeStyle(propBlock(sp, "p:spPr") ?? "", sp, styles);
   const offMatch = spPr.match(/<a:off x="(-?\d+)" y="(-?\d+)"/);
   const extMatch = spPr.match(/<a:ext cx="(\d+)" cy="(\d+)"/);
   if (!offMatch || !extMatch) return undefined;
@@ -564,7 +572,10 @@ function spToDeco(sp: string, theme: Record<string, string>, xf: Xf): DecoRect |
   }
   // A gradient-filled panel/bar has no solidFill → scope to the fill region (before <a:ln>) so a
   // gradient LINE isn't mistaken for the fill, and keep the shape instead of dropping it (A3).
-  const grad = fill ? undefined : gradFillCss(spPr.split(/<a:ln\b/)[0], theme);
+  const region = spPr.split(/<a:ln\b/)[0];
+  const grad = fill ? undefined : gradFillCss(region, theme);
+  const alpha = fill || grad ? fillAlpha(region) : 1;
+  const lnW = spPr.match(/<a:ln\b[^>]*\bw="(\d+)"/)?.[1];
   if (!fill && !border && !grad) return undefined; // a noFill text box with no outline is not decoration
 
   const r = placeShape(xf, +offMatch[1], +offMatch[2], +extMatch[1], +extMatch[2], own);
@@ -573,9 +584,12 @@ function spToDeco(sp: string, theme: Record<string, string>, xf: Xf): DecoRect |
   const cust = !prst || prst === "custGeom" ? parseCustGeom(spPr) : undefined;
   return {
     x: r.x, y: r.y, w: r.w, h: r.h,
-    color: fill ?? grad?.first ?? "FFFFFF", // gradient → first stop (SVG shapes); border-only → white
+    color: fill ?? grad?.first ?? "FFFFFF", // gradient → first stop (SVG shapes)
+    ...(!fill && !grad && !/<a:(?:blip|patt|grp)Fill\b/.test(region) ? { hollow: true } : {}),
+    ...(alpha < 1 ? { alpha } : {}),
     radius: cornerRadius(spPr, r.w, r.h),
     border,
+    ...(border && lnW && lnW !== "12700" ? { borderWidth: emuToInch(lnW) } : {}),
     ...(prst && prst !== "rect" && prst !== "roundRect" ? { prst } : {}),
     ...(prst === "triangle" && adj !== undefined && adj !== 50000 ? { apex: Math.max(0, Math.min(1, adj / 100000)) } : {}),
     ...(cust ? { path: cust.path, pathViewBox: cust.viewBox } : {}),
@@ -590,8 +604,8 @@ const spinFields = (s: Spin) => ({ ...(s.flipH ? { flipH: true } : {}), ...(s.fl
 /** One connector line (<p:cxnSp>) → a DecoRect, mapped through `xf`. A horizontal line has cy=0, so
  *  give it a visible thickness from <a:ln w>. Colored by the LINE fill, not a shape fill. #1119: a slanted one is
  *  drawn from end to end (deco-line.ts); an elbow or curved connector as the straight line between its ends. */
-function cxnToDeco(cx: string, theme: Record<string, string>, xf: Xf): DecoRect | undefined {
-  const spPr = propBlock(cx, "p:spPr") ?? cx;
+function cxnToDeco(cx: string, theme: Record<string, string>, styles: ShapeStyles, xf: Xf): DecoRect | undefined {
+  const spPr = withThemeStyle(propBlock(cx, "p:spPr") ?? cx, cx, styles);
   const offMatch = spPr.match(/<a:off x="(-?\d+)" y="(-?\d+)"/);
   const extMatch = spPr.match(/<a:ext cx="(\d+)" cy="(\d+)"/);
   const color = shapeLineColor(spPr, theme);
@@ -608,22 +622,22 @@ function cxnToDeco(cx: string, theme: Record<string, string>, xf: Xf): DecoRect 
  *  transform (so a group's children land at their real slide positions instead of raw child-space
  *  coords — they used to be matched by the flat <p:sp> regex and mis-placed), then process the
  *  top-level <p:sp>/<p:cxnSp> left after the groups are removed. */
-function walkShapes(xml: string, theme: Record<string, string>, xf: Xf, out: DecoRect[]): void {
+function walkShapes(xml: string, theme: Record<string, string>, styles: ShapeStyles, xf: Xf, out: DecoRect[]): void {
   let rest = xml;
   for (const grp of topLevelBlocks(xml, "p:grpSp")) {
     rest = rest.replace(grp, "");
     const grpSpPr = propBlock(grp, "p:grpSpPr") ?? "";
     const gx = parseGroupXf(grpSpPr);
     if (!gx) continue; // no child coordinate system → can't place its children reliably; skip
-    walkShapes(groupChildren(grp, grpSpPr), theme, composeXf(xf, gx), out); // children minus the group's own wrapper+xfrm
+    walkShapes(groupChildren(grp, grpSpPr), theme, styles, composeXf(xf, gx), out); // children minus the group's own wrapper+xfrm
   }
-  for (const sp of rest.match(/<p:sp>[\s\S]*?<\/p:sp>/g) || []) { const d = spToDeco(sp, theme, xf); if (d) out.push(d); }
-  for (const cx of rest.match(/<p:cxnSp>[\s\S]*?<\/p:cxnSp>/g) || []) { const d = cxnToDeco(cx, theme, xf); if (d) out.push(d); }
+  for (const sp of rest.match(/<p:sp>[\s\S]*?<\/p:sp>/g) || []) { const d = spToDeco(sp, theme, styles, xf); if (d) out.push(d); }
+  for (const cx of rest.match(/<p:cxnSp>[\s\S]*?<\/p:cxnSp>/g) || []) { const d = cxnToDeco(cx, theme, styles, xf); if (d) out.push(d); }
 }
 
-function extractDecorations(layoutXml: string, theme: Record<string, string>): DecoRect[] {
+function extractDecorations(layoutXml: string, theme: Record<string, string>, styles: ShapeStyles): DecoRect[] {
   const decos: DecoRect[] = [];
-  walkShapes(withoutHidden(normalizeNs(layoutXml)), theme, IDENTITY_XF, decos);
+  walkShapes(withoutHidden(normalizeNs(layoutXml)), theme, styles, IDENTITY_XF, decos);
 
   return decos;
 }
@@ -645,7 +659,9 @@ async function extractImages(xml: string, relsXml: string, relDir: string, zip: 
     const src = await resolveBlipFillSrc(pic, relMap, relDir, zip);
     if (!src) continue;
     const { x, y, w, h, ...spin } = placeShape(xf, +off[1], +off[2], +ext[1], +ext[2], parseSpin(propBlock(pic, "p:spPr") ?? ""));
-    out.push({ x, y, w, h, src, ...spinFields(spin) });
+    const crop = pictureCrop(pic);
+    const amt = pic.match(/<a:alphaModFix\b[^>]*\bamt="(\d+)"/)?.[1];
+    out.push({ x, y, w, h, src, ...(crop ? { crop } : {}), ...(amt && amt !== "100000" ? { alpha: Number(amt) / 100000 } : {}), ...spinFields(spin) });
   }
   return out;
 }
@@ -771,6 +787,7 @@ function extractPlaceholders(
 interface LoadedMaster {
   data: MasterData;
   geom: Record<string, Geom>; // inherited geometry + font
+  shapeStyles: ShapeStyles; // #1153
   bodyStyleXml: string;
 }
 
@@ -784,6 +801,7 @@ async function loadMaster(zip: JSZip, part: MasterPart, ownTemplate: boolean): P
   const themeXml = await readEntryString(zip, part.themePath, ZIP_LIMITS.xmlEntry);
   const themeColors = buildThemeColors(themeXml, masterXml);
   const themeFonts = extractThemeFonts(themeXml);
+  const shapeStyles = themeShapeStyles(themeXml);
   const titleStyleXml = masterXml.match(/<p:titleStyle>[\s\S]*?<\/p:titleStyle>/)?.[0];
   const bodyStyleXml = masterXml.match(/<p:bodyStyle>[\s\S]*?<\/p:bodyStyle>/)?.[0];
   const masterTitleStyle = parseMasterStyle(titleStyleXml, {
@@ -802,7 +820,7 @@ async function loadMaster(zip: JSZip, part: MasterPart, ownTemplate: boolean): P
   const masterBgColor = extractBackground(masterXml, themeColors) ?? themeColors.bg1 ?? themeColors.lt1 ?? "FFFFFF";
   // The master's OWN non-placeholder shapes (logos, header/footer bars) — the same extractor as the
   // layouts, run on the master. Shown as a base layer under every layout (previously never read).
-  const masterDecorations = extractDecorations(masterXml, themeColors);
+  const masterDecorations = extractDecorations(masterXml, themeColors, shapeStyles);
   const masterStaticTexts = extractStaticTexts(masterXml, masterTitleStyle, masterBodyStyle, themeColors, geom);
   const masterRelsXml = (await zip.file(masterRelsPath(part.no))?.async("string")) ?? "";
   const masterRelMap = buildRelMap(masterRelsXml);
@@ -818,6 +836,7 @@ async function loadMaster(zip: JSZip, part: MasterPart, ownTemplate: boolean): P
       masterBackgroundImage, masterBackgroundGradient, themeColors, themeFonts,
     },
     geom,
+    shapeStyles,
     bodyStyleXml: bodyStyleXml ?? "",
   };
 }
@@ -875,7 +894,7 @@ export async function loadTemplate(
     const placeholders = extractPlaceholders(xml, masterTitleStyle, masterBodyStyle, themeColors, master.geom);
     if (!ownTemplate) for (const p of placeholders) if (p.style.levelSpacing) p.style.levelSpacing = withoutLineSpacing(p.style.levelSpacing);
     if (ownTemplate) for (const p of placeholders) { const badge = stepBadgeOf(p.name, themeColors); if (badge) p.badge = badge; }
-    const decorations = extractDecorations(xml, themeColors);
+    const decorations = extractDecorations(xml, themeColors, master.shapeStyles);
     const staticTexts = extractStaticTexts(xml, masterTitleStyle, masterBodyStyle, themeColors, master.geom);
     const background = extractBackground(xml, themeColors);
     const relMap = buildRelMap(relsXml);
