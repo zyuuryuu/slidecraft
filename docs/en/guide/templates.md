@@ -20,7 +20,7 @@ Template operations live in one window (the template window). Open it with **�
 | Section | Items |
 |---------|-------|
 | **Select** | the registered templates (✓ marks the current one; 🗑 deletes imported ones only) |
-| **Import** | 📥 Import template (.pptx) / 🔁 Import and tidy the fonts only (Re-make) |
+| **Import** | 📥 Import template (.pptx / .potx) / 🔁 Import and tidy the fonts only (Re-make) |
 | **Modify** | 🔤 Adjust template (fonts / sizes / colors)… / 🧩 Augment template… / ⓘ Show the latest intake result |
 | **New** | ＋ Create template… |
 
@@ -66,14 +66,14 @@ When your Markdown is parsed, the engine automatically selects the best layout f
 
 ---
 
-## 1. Importing an existing template (.pptx)
+## 1. Importing an existing template (.pptx / .potx)
 
 When you load a `.pptx` you have on hand (such as a company-standard empty template), its **colors, fonts, and decoration** are applied to your slides.
 
 ### Steps
 
-1. In the template window's Import section, choose **Import template (.pptx)**.
-2. Select the `.pptx` file.
+1. In the template window's Import section, choose **Import template (.pptx / .potx)**.
+2. Select the `.pptx` or `.potx` file.
 3. A health check runs, and if there are no problems it is registered and applied as-is.
 
 The imported template is reflected in the main preview immediately (WYSIWYG). From then on, this template's colors, fonts, and layouts are used in every conversion.
@@ -94,7 +94,7 @@ Images placed on a layout or master (such as a company logo) are rendered as-is 
 
 ## 1-b. Importing and tidying the fonts only (Re-make)
 
-**"🔁 Import and tidy the fonts only (Re-make)"**, next to "Import template (.pptx)", keeps the company template's **layouts, decoration, backgrounds, pictures and colors as they are**, tidies only how its fonts are named, and adds the result as a new template.
+**"🔁 Import and tidy the fonts only (Re-make)"**, next to "Import template (.pptx / .potx)", keeps the company template's **layouts, decoration, backgrounds, pictures and colors as they are**, tidies only how its fonts are named, and adds the result as a new template.
 
 Use it when the fonts do not come out as expected with "Import template". Both keep the source's layouts and placeholder positions, so try "Import template" first. The source file is not changed.
 
