@@ -8,7 +8,7 @@ import { midnightExecutive } from "../src/engine/theme";
 import { parseDiagramJson, type DiagramSpec } from "../src/engine/schema";
 import { computeXychartLayout } from "../src/engine/diagram-xychart";
 import { dimColor } from "../src/engine/series-colors";
-import { barSpans, labelFormat, labelText, settingProblems, stackTotals, xychartRange } from "../src/engine/xychart-data";
+import { MINUS, barSpans, labelFormat, labelText, settingProblems, stackTotals, xychartRange } from "../src/engine/xychart-data";
 import { canSerializeToMermaid, diagramSpecToYaml } from "../src/engine/diagram-serialize";
 import { chartSpecToNativeChart, nativeChartRect } from "../src/engine/pptx-native-chart";
 import { buildNativeChartParts } from "../src/engine/pptx-native-chart-parts";
@@ -52,7 +52,7 @@ describe("#1062 amounts", () => {
     expect(barSpans(WATERFALL.xychart!).map((b) => [b.from, b.to, b.role])).toEqual([
       [0, 50, "total"], [50, 68, "up"], [68, 77, "up"], [77, 70, "down"], [70, 65, "down"], [0, 65, "total"],
     ]);
-    expect(computeXychartLayout(WATERFALL, 0.8).values.map((v) => v.text)).toEqual(["50", "+18", "+9", "-7", "-5", "65"]);
+    expect(computeXychartLayout(WATERFALL, 0.8).values.map((v) => v.text)).toEqual(["50", "+18", "+9", "−7", "−5", "65"]);
   });
 
   it("an axis reaches the top of the stack, not of the largest value", () => {
@@ -60,8 +60,8 @@ describe("#1062 amounts", () => {
   });
 
   it("labels are written in full, with the decimals of the data", () => {
-    expect([labelText(1234567, 0), labelText(12.5, 1), labelText(-3, 0, true), labelText(3, 0, true)]).toEqual(["1,234,567", "12.5", "-3", "+3"]);
-    expect([labelFormat(1), labelFormat(0, "-")]).toEqual(["#,##0.0", '"-"#,##0;"-"#,##0']);
+    expect([labelText(1234567, 0), labelText(12.5, 1), labelText(-3, 0, true), labelText(3, 0, true)]).toEqual(["1,234,567", "12.5", "−3", "+3"]);
+    expect([labelFormat(1), labelFormat(0, MINUS)]).toEqual(['#,##0.0;"−"#,##0.0', '"−"#,##0;"−"#,##0']);
   });
 });
 
@@ -132,7 +132,7 @@ describe("#1062 native chart (R8: the same amounts as the shapes)", () => {
   it("100 %: the axis is 0 to 1 shown as %, for bars and areas", async () => {
     for (const kind of ["bar", "area"] as const) {
       const s = chart({ style: "percent" }, ["a", "b"], [{ kind, values: [1, 2] }, { kind, values: [3, 4] }]);
-      expect(chartSpecToNativeChart(s, theme)!.options).toMatchObject({ valAxisMaxVal: 1, valAxisLabelFormatCode: "0%" });
+      expect(chartSpecToNativeChart(s, theme)!.options).toMatchObject({ valAxisMaxVal: 1, valAxisLabelFormatCode: '0%;"−"0%' });
       expect(await xmlOf(s)).toContain('<c:grouping val="percentStacked"/>');
     }
   });

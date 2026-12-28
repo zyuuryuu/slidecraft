@@ -52,6 +52,8 @@ export interface NativeChart {
   /** #1126: series on PowerPoint's second pair of axes (pptx-native-second-axis). */
   secondAxis?: SecondAxis;
   edgeToEdge?: boolean;
+  /** The number formats of a scatter chart's axes: x, then y. */
+  axisFormats?: readonly [string, string];
   /** #1097: the category names go on two lines, never at a slant. */
   levelNames?: boolean;
   /** #1126: the category axis' title, at a place of the frame (shares). */

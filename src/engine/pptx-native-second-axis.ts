@@ -33,6 +33,15 @@ export function addSecondAxis(chartXml: string, axis: SecondAxis): string {
   return groups.replace(/(<\/c:(?:valAx|catAx|serAx)>)(?![\s\S]*<\/c:(?:valAx|catAx|serAx)>)/, (end) => `${end}${val2}${cat2}`);
 }
 
+/** Each value axis with a number format of its own, in the order of the file. */
+export function formatAxes(chartXml: string, formats: readonly string[]): string {
+  let n = 0;
+  return chartXml.replace(/<c:valAx>[\s\S]*?<\/c:valAx>/g, (ax) => {
+    const format = formats[n++];
+    return format === undefined ? ax : ax.replace(/<c:numFmt [^>]*\/>/, () => `<c:numFmt formatCode="${esc(format)}" sourceLinked="0"/>`);
+  });
+}
+
 /** Takes the axis titles out and writes the category axis' at a place of its own. The value axes' names stand level
  *  above their numbers, where LibreOffice wraps a title in a narrow chart: they are drawn as shapes. */
 export function placeAxisNames(chartXml: string, category: AxisName | undefined, look: { pt: number; font: string; color: string }): string {

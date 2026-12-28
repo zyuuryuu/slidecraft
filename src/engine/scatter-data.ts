@@ -9,6 +9,7 @@ import { niceCeil } from "./xychart-data";
 
 type Point = Scatter["series"][number]["points"][number];
 export interface AxisRange { min: number; max: number; step: number }
+export const asValueRange = (r: AxisRange) => ({ ymin: r.min, ymax: r.max, step: r.step });
 
 export const allPoints = (s: Scatter): (Point & { si: number })[] => s.series.flatMap((r, si) => r.points.map((p) => ({ ...p, si })));
 

@@ -13,7 +13,7 @@ import { valueAxisNames } from "./xychart-axes-paint";
 import { pieLabelInk } from "./diagram-pie";
 import { dimColor } from "./series-colors";
 import { AXIS_PT, hex, type NativeChart, type NativeChartSeries, type SeriesFormat, type SeriesLabels } from "./pptx-native-chart-base";
-import { barSpans, edgeToEdge, hasExtras, isDim, isHorizontal, isRight, labelDecimals, labelFormat, rightRange, xychartRange, type ValueRange } from "./xychart-data";
+import { axisFormat, barSpans, edgeToEdge, hasExtras, isDim, isHorizontal, isRight, labelDecimals, labelFormat, rightRange, withMinus, xychartRange, type ValueRange } from "./xychart-data";
 import { inked } from "./xychart-labels";
 import { TARGET_THICK, targetAlone } from "./xychart-marks";
 import { endColor, pageColor } from "./xychart-marks-paint";
@@ -24,9 +24,10 @@ type Label = (o: Partial<SeriesLabels>) => SeriesLabels;
 /** The value axis' numbers on an axis that has only a part of the height. */
 export function partFormat(r: ValueRange): string {
   const near = (r.step ?? 1) * 0.001;
-  if (r.shownTo !== undefined) return `[>${+(r.shownTo + near).toPrecision(6)}]"";General`;
-  if (r.shownFrom !== undefined && r.ymin < 0) return r.shownFrom > 0 ? "General;;" : "General;;General"; // rightRange: no other tick above 0 is hidden
-  return r.shownFrom !== undefined ? `[<${+(r.shownFrom - near).toPrecision(6)}]"";General` : "General";
+  const n = axisFormat(r);
+  if (r.shownTo !== undefined) return `[>${+(r.shownTo + near).toPrecision(6)}]"";${n}`; // a condition leaves no part for numbers below 0: their sign is PowerPoint's
+  if (r.shownFrom !== undefined && r.ymin < 0) return r.shownFrom > 0 ? `${n};;` : `${n};;${n}`; // rightRange: no other tick above 0 is hidden
+  return r.shownFrom !== undefined ? `[<${+(r.shownFrom - near).toPrecision(6)}]"";${n}` : withMinus(n);
 }
 
 /** A target per category: a bar as long as the target, of which only the end shows. Null when some are above 0 and some

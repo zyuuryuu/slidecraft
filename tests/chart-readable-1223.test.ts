@@ -70,9 +70,9 @@ describe("numbers of thin stacked pieces", () => {
 
 it("a waterfall's numbers are written as they are given, in both forms", () => {
   const spec = chart("  style: waterfall\n  labels: true\n  totals: [始, 終]\n  categories: [始, 増, 減, 終]\n  series:\n    - {kind: bar, name: 利益, values: [14, 1.5, -2, 13.5]}");
-  expect(computeXychartLayout(spec, 0.8).values.map((v) => v.text)).toEqual(["14", "+1.5", "-2", "13.5"]);
+  expect(computeXychartLayout(spec, 0.8).values.map((v) => v.text)).toEqual(["14", "+1.5", "−2", "13.5"]);
   const labels = Object.values(chartSpecToNativeChart(spec, THEME)!.series!).find((s) => s.labels)!.labels!;
-  expect(labels.pointFormats).toEqual({ 0: "#,##0", 1: '"+"#,##0.0;"+"#,##0.0', 2: '"-"#,##0;"-"#,##0', 3: "#,##0.0" });
+  expect(labels.pointFormats).toEqual({ 0: '#,##0;"−"#,##0', 1: '"+"#,##0.0;"+"#,##0.0', 2: '"−"#,##0;"−"#,##0', 3: '#,##0.0;"−"#,##0.0' });
 });
 
 describe("size", () => {

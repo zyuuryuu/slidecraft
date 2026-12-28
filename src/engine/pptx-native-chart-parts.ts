@@ -20,7 +20,7 @@ import { parseDiagramYaml } from "./diagram-node-shrink";
 import { chartSpecToNativeChart, nativeChartRect, type NativeChart } from "./pptx-native-chart";
 import { AXIS_PT, VALUE_PT } from "./pptx-native-chart-base";
 import { formatSeries, firstCategoryOnTop, levelCategoryNames } from "./pptx-native-series";
-import { addSecondAxis, crossOnCategories, placeAxisNames } from "./pptx-native-second-axis";
+import { addSecondAxis, crossOnCategories, formatAxes, placeAxisNames } from "./pptx-native-second-axis";
 import { UserShapesTarget } from "./pptx-native-user-shapes";
 import { paintOverlay } from "./xychart-marks-paint";
 import { officeChartParts } from "./pptx-native-office";
@@ -53,7 +53,7 @@ const DRAWING_CT = "application/vnd.openxmlformats-officedocument.drawingml.char
 
 /** #1126: what the marks of a chart need in its XML: the second axes, the axis names, and the shapes inside it. */
 function withMarks(xml: string, nc: NativeChart, scale: number, look: { font: string; color: string }): { chartXml: string; drawingXml?: string } {
-  let chartXml = nc.secondAxis ? addSecondAxis(xml, nc.secondAxis) : xml;
+  let chartXml = nc.secondAxis ? addSecondAxis(xml, nc.secondAxis) : nc.axisFormats ? formatAxes(xml, nc.axisFormats) : xml;
   if (nc.drawing) chartXml = placeAxisNames(chartXml, nc.categoryName, { pt: drawnPt(AXIS_PT, scale), ...look });
   if (nc.secondAxis || nc.edgeToEdge) chartXml = chartXml.replace(/<c:majorTickMark val="out"\s*\/>/g, '<c:majorTickMark val="none"/>'); // the painter has none, and a part of an axis would keep ticks without numbers
   if (nc.edgeToEdge) chartXml = crossOnCategories(chartXml);

@@ -227,7 +227,7 @@ series:
     const region: Box = { x: 8.6, y: 4.7, w: 3.57, h: 1.78 };
     const l = computeXychartLayout(spec(body), 0.8, region);
     expect(9 * fitTransform(l.bbox, region).scale).toBeGreaterThanOrEqual(11);
-    expect(l.yticks.map((t) => t.label)).toEqual(["0", "500", "1k"]);
+    expect(l.yticks.map((t) => t.label)).toEqual(["0", "500", "1,000"]);
     expect(chartSpecToNativeChart(spec(body), theme, region)!.options).toMatchObject({ valAxisMaxVal: 1000, valAxisMajorUnit: 500 });
     expect(rangeOnPlot(spec(body).xychart, 3)).toEqual(xychartRange(spec(body).xychart));
   });

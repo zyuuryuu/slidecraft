@@ -191,6 +191,9 @@ export function tableOf(x: XyChart | undefined): { name: string; values: string[
 /** With the values written at the bars and more figures in line with them, the axis' numbers say nothing new. */
 export const hidesAxis = (x: XyChart | undefined): boolean => !!x?.labels && tableOf(x).length > 0 && !x.series.some((_, i) => isRight(x, i));
 
+/** Share of the axis that the number under a bar takes. */
+const UNDER_BAR = 0.09;
+
 /** #1057: the value-axis range. `ymin: 0` is also what an omitted ymin parses to, so 0 with negative data means
  *  "not chosen": the axis then reaches below the lowest value, on a step that puts a tick on 0 (`step` is set only
  *  then, and for the #1062 charts). The painter, the native chart and the diagnostics all read this one function (R8). */
@@ -209,7 +212,9 @@ export function xychartRange(x: XyChart | undefined): ValueRange {
     const chosen = x?.ymin ? x.ymin : undefined;
     const step = niceCeil((Math.max(0, highest) - (chosen ?? lowest * room)) / 5);
     const up = (v: number) => +(Math.ceil(v / step - 1e-9) * step).toPrecision(12); // whole steps, float noise removed
-    const ymin = chosen ?? (lowest < 0 ? -up(-lowest * room) : 0);
+    // the number of a bar that hangs down stands under it, above the category names
+    const under = x?.labels && barStyle(x) === "clustered" && barSpans(x).some((b) => b.to === lowest) ? UNDER_BAR * (Math.max(0, highest) - lowest) : 0;
+    const ymin = chosen ?? (lowest < 0 ? -up(-lowest * room + under) : 0);
     const ymax = x?.ymax ?? (chosen === undefined ? up(highest) : clean(ymin + up(highest - ymin)));
     // no number is written on the axis, so it need not end on a whole step: the bars take the height
     if (hidesAxis(x) && x?.ymax === undefined && highest > ymin) return { ymin, ymax: highest, step };
@@ -257,7 +262,12 @@ export function rightRange(x: XyChart): (ValueRange & { step: number }) | undefi
   }
   const ymin = x.ymin2 ?? Math.min(0, lo);
   const ticks = left.step ? Math.max(1, Math.round((left.ymax - left.ymin) / left.step)) : 5; // the gridlines serve both axes
-  const step = niceCeil(((x.ymax2 ?? Math.max(hi, ymin)) - ymin || 1) / ticks);
+  let step = niceCeil(((x.ymax2 ?? Math.max(hi, ymin)) - ymin || 1) / ticks);
+  if (lo < 0 && x.ymin2 === undefined && x.ymax2 === undefined) {
+    const from = () => clean(Math.floor(lo / step + 1e-9) * step); // whole steps, so that one of the ticks is 0
+    while (from() + step * ticks < hi - 1e-9 * step) step = niceCeil(step * 1.01);
+    return { ymin: from(), ymax: clean(from() + step * ticks), step };
+  }
   return { ymin, ymax: x.ymax2 ?? clean(ymin + step * ticks), step };
 }
 
@@ -271,18 +281,39 @@ export function labelDecimals(x: XyChart, right = false): number {
   return Math.max(0, ...x.series.flatMap((s, i) => (isRight(x, i) === right ? s.values.map(decimalsOf) : [])));
 }
 
-/** An amount in full (1,234.5) — a tick may be shortened to 1.2k, a value may not. `signed` = a waterfall step. */
+/** The minus sign of the text around a chart; a hyphen is shorter than the "+" of the next number. */
+export const MINUS = "\u2212";
+
+/** An amount in full (1,234.5), like the numbers of the axis. `signed` = a waterfall step. */
 export function labelText(v: number, decimals: number, signed = false): string {
   const [int, frac] = Math.abs(v).toFixed(decimals).split(".");
   const digits = int.replace(/\B(?=(\d{3})+$)/g, ",") + (frac ? `.${frac}` : "");
-  return (v < 0 ? "-" : signed ? "+" : "") + digits;
+  return (v < 0 ? MINUS : signed ? "+" : "") + digits;
 }
 
 /** The same text as a PowerPoint number format. `sign` is written whatever the stored number's own sign is. */
-export function labelFormat(decimals: number, sign?: "+" | "-"): string {
+export function labelFormat(decimals: number, sign?: "+" | typeof MINUS): string {
   const digits = `#,##0${decimals ? `.${"0".repeat(decimals)}` : ""}`;
-  return sign ? `"${sign}"${digits};"${sign}"${digits}` : digits;
+  return sign ? `"${sign}"${digits};"${sign}"${digits}` : withMinus(digits);
 }
+
+/** A number format that writes the numbers below 0 with that minus sign. PowerPoint's own sign is a hyphen, which only
+ *  a part for such numbers replaces. */
+export const withMinus = (format: string): string => `${format};"${MINUS}"${format}`;
+
+/** Whether an axis writes its numbers in groups of three digits: whole numbers that reach 1,000. (A format with groups
+ *  has a fixed number of decimals, so an axis on parts of 1 keeps its plain numbers.) */
+function grouped(r: { ymin: number; ymax: number; step?: number }): boolean {
+  if (Math.max(Math.abs(r.ymin), Math.abs(r.ymax)) < 1000) return false;
+  return r.step === undefined ? r.ymax - r.ymin >= 10 : Number.isInteger(r.step) && Number.isInteger(r.ymin);
+}
+/** A number of the axis, with all its decimals (#1057: 0.05 and 0.1 are two ticks). */
+export function axisText(v: number, r: { ymin: number; ymax: number; step?: number }): string {
+  const plain = +Math.abs(v).toFixed(6);
+  return grouped(r) ? labelText(Math.round(v), 0) : `${v < 0 && plain ? MINUS : ""}${plain}`;
+}
+/** The same text as a PowerPoint number format, for the numbers from 0 up. */
+export const axisFormat = (r: { ymin: number; ymax: number; step?: number }): string => (grouped(r) ? "#,##0" : "General");
 
 // ── settings that cannot take effect ──
 

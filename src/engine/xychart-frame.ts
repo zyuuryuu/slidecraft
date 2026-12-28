@@ -6,7 +6,7 @@ import type { DiagramSpec, XyChart } from "./schema";
 import { FIT_PAD, chartLayoutSize, estTextWidth } from "./draw-target";
 import { chartTextScale, textRoom } from "./figure-text";
 import { LEGEND_PITCH, NAME_LINE_H, legendColumns, nameSlot } from "./chart-names";
-import { barStyle, hasExtras, hidesAxis, isHorizontal, isRight } from "./xychart-data";
+import { axisText, barStyle, hasExtras, hidesAxis, isHorizontal, isRight, xychartRange } from "./xychart-data";
 import { legendSeries } from "./xychart-extras";
 import { groupsLeft } from "./xychart-groups";
 import { marksHeadroom, marksRight } from "./xychart-marks";
@@ -57,6 +57,11 @@ export function leftOf(x: XyChart | undefined, ticks = LEFT): number {
   if (x && isHorizontal(x)) return groupsLeft(x) + nameWidth(x.categories);
   return Math.max(hidesAxis(x) ? NO_TICKS : ticks, tableUnder(x).nameW);
 }
+/** The width of the axis' longest number: one that reaches 100,000 needs more than a narrow chart leaves. */
+function ticksWidth(x: XyChart | undefined): number {
+  const r = xychartRange(x);
+  return Math.max(...[r.ymin, r.ymax].map((v) => estTextWidth(axisText(v, r), 9) / 72));
+}
 /** Right of the plot, in a chart `chartW` wide. */
 export function rightOf(x: XyChart | undefined, chartW: number, least = RIGHT): number {
   const extra = marksRight(x, !!x && isHorizontal(x), chartW);
@@ -75,7 +80,7 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
   const cats = x?.categories ?? [];
   const sideways = !!x && isHorizontal(x);
   const entries = x ? legendSeries(x).map((i) => legendName(x, i)) : [];
-  const left = leftOf(x, pinnedTicks !== undefined ? pinnedTicks + PINNED_TICKS : fit.w < NARROW_W ? NARROW_LEFT : LEFT);
+  const left = leftOf(x, pinnedTicks !== undefined ? pinnedTicks + PINNED_TICKS : Math.max(fit.w < NARROW_W ? NARROW_LEFT : LEFT, ticksWidth(x) + 0.12));
   const right = rightOf(x, fit.w, sideways ? RIGHT + 0.15 : pinnedTicks !== undefined ? PINNED_RIGHT : RIGHT);
   const names = axisNameRows(x);
   const columns = (w: number) => legendColumns(entries, w - left - right);
