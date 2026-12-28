@@ -180,8 +180,11 @@ describe("layout block: a value and its unit", () => {
   });
   it("one that just fits is written as a line that no app wraps", () => {
     const wide = heading("123,456 億円", 4), close = Array.from({ length: 30 }, (_, i) => 4 - i / 10).map((w) => heading("123,456 億円", w)).filter((l) => l.lines?.length === 1).pop()!;
-    expect(wide.oneLine).toBeUndefined();
+    expect(wide.oneLine).toBe(true); // a number with its unit is one word at any width (isNumberLabel)
     expect(close.oneLine).toBe(true);
+    const date = (w: number) => heading("2027 年 4 月 20 日", w);
+    expect(date(6).oneLine).toBeUndefined();
+    expect(Array.from({ length: 50 }, (_, i) => date(6 - i / 10)).filter((l) => l.lines?.length === 1).pop()!.oneLine).toBe(true);
   });
 });
 
