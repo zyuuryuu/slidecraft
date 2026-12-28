@@ -42,19 +42,24 @@ function tokens(payload: string): string[] | null {
 
 const POS_ERROR = "場所は x y 幅 高さ の 4 つを % で書くか、表なら cell=行,列 / cell=\"文字\"、図なら node=ノードid で指します（例: 62% 40% 14% 10%）";
 
-/** The WHERE part: 4 percentages, or one cell target. */
-function parseWhere(toks: string[]): { where: Omit<FigureMark, "shape" | "label">; used: number } | { error: string } {
-  const cellPos = toks[0] ? CELL_POS_RE.exec(toks[0]) : null;
+/** A table cell target (`cell=2,3`, `cell=2,1:2,3`, `cell="文字"`), or why it is malformed; null = not one. */
+export function parseCellTarget(tok: string): { where: Pick<FigureMark, "cell" | "text"> } | { error: string } | null {
+  const cellPos = CELL_POS_RE.exec(tok);
   if (cellPos) {
     const [row, col, row2, col2] = cellPos.slice(1).map((v) => (v === undefined ? undefined : Number(v)));
     if (!row || !col || row2 === 0 || col2 === 0) return { error: "行と列は 1 から数えます（見出しの行が 1 行目）" };
-    return { where: { cell: { row, col, ...(row2 ? { row2, col2 } : {}) } }, used: 1 };
+    return { where: { cell: { row, col, ...(row2 ? { row2, col2 } : {}) } } };
   }
-  const cellText = toks[0] ? CELL_TEXT_RE.exec(toks[0]) : null;
-  if (cellText) {
-    const text = cellText[1].trim();
-    return text ? { where: { text }, used: 1 } : { error: "cell=\"…\" の文字が空です" };
-  }
+  const cellText = CELL_TEXT_RE.exec(tok);
+  if (!cellText) return null;
+  const text = cellText[1].trim();
+  return text ? { where: { text } } : { error: "cell=\"…\" の文字が空です" };
+}
+
+/** The WHERE part: 4 percentages, or one cell target. */
+function parseWhere(toks: string[]): { where: Omit<FigureMark, "shape" | "label">; used: number } | { error: string } {
+  const cell = toks[0] ? parseCellTarget(toks[0]) : null;
+  if (cell) return "error" in cell ? cell : { ...cell, used: 1 };
   const node = toks[0] ? NODE_RE.exec(toks[0]) : null;
   if (node) return { where: { node: node[1] }, used: 1 };
   const nums = toks.slice(0, 4).map((t) => PCT_RE.exec(t)?.[1]);
