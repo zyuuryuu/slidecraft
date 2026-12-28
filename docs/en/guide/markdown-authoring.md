@@ -271,9 +271,10 @@ Add `scale` or `bar` after the place in a highlight line and the table shows how
 
 - Numbers may carry a unit or a sign, such as `+12%` or `$1,200`. `△` and `▲` mean minus. Empty cells and `-` are skipped.
 - Without `good=`, a `scale` shows amounts only. Add `good=low` to values that can be bad, such as risk. `good=` and a color cannot be combined.
+- Red is drawn deeper than green, so the difference survives a black and white print. In a table that uses green and red, bars and circles without a color of their own take one that is neither.
 - `scale` also reads words: Low / Medium / High, 低 / 中 / 高 and similar.
 - A negative value or a `+` sign makes the values changes: increases are green, decreases red. Bars of negative values run left from the zero line. Where a decrease is the good news, as with costs, name a color (`col=3 bar accent1`): increases take that color and decreases turn gray. With `col=3 bar good=low`, increases are red and decreases green. When a `scale` has negatives, cells get stronger the further they are from zero.
-- When a row is highlighted as well (`row=2`), its bars stay strong and the other bars turn pale. With `row=2 accent2` its bars take that color.
+- When a row is highlighted as well (`row=2`), its bars stay strong and the other bars step back to quieter colors. With `row=2 accent2` its bars take that color.
 - Say in the header or nearby what a full circle means, such as "fuller = better" in the top left cell.
 - Circles are drawn only when the table has a `◔`, `◑` or `◕` somewhere. A table with only `○` and `●` keeps them as text.
 - In PowerPoint, shades are ordinary cell fills; bars and circles are ordinary shapes on top of the table. Drag a circle's yellow handle to change how much is filled. When you move the table, select the group of shapes with it.

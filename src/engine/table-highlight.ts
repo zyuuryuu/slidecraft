@@ -21,7 +21,7 @@ import { markCellRange, pointAt, sameRange, wholeCells, type CellRange } from ".
 import { parseCellTarget, quote } from "./figure-marks";
 import { applyLum, type SchemeSpec } from "./layout-block-color";
 import { areChanges, cellNumber, cellShares, cellValues, saysNothing, topStep } from "./table-values";
-import { directionColors, judgedShade, scaleSteps, shadeColor, textOn, type CellColor } from "./table-scale";
+import { amountColor, directionColors, judgedShade, scaleSteps, shadeColor, textOn, type CellColor } from "./table-scale";
 import { BAND_FILL, BODY_TEXT, BORDER, contrast, tableHeaderColors, type TableHeaderColors } from "./table-colors";
 
 export type Accent = NonNullable<TableHighlight["color"]>;
@@ -193,6 +193,14 @@ export function accentOf(theme: Readonly<Record<string, string>> | undefined, ac
   return theme?.[val] ? { hex: theme[val], scheme: { val } } : { hex: head.fill };
 }
 
+/** The colour of a scale, a line of bars or the ratings: the one the line names, else accent1. A table that also says good
+ *  and bad in green and red leaves those two to them: there the first accent that is neither, or a gray. */
+export function valueColor(table: TableRows & { highlights?: readonly TableHighlight[] }, theme: Readonly<Record<string, string>> | undefined, accent: Accent | undefined, head: TableHeaderColors): CellColor {
+  const judges = (h: TableHighlight) => (h.good ? canJudge(table, h) : h.style !== undefined && !h.color && areChanges(valueCells(table, h)));
+  if (accent || !(table.highlights ?? []).some(judges)) return accentOf(theme, accent, head);
+  return amountColor(ACCENTS.filter((a) => a === "accent1" || theme?.[a]).map((a) => accentOf(theme, a, head)), head.body?.fill ?? "FFFFFF");
+}
+
 /** Every position's fill, text colour and outline: header, bands and body as before, then the highlights in the order
  *  written (a later one wins). A merged cell is coloured whole. Shades come first whatever the order: an emphasis on a shaded
  *  cell is a line around it in the text colour, as a tint there would read as another value. */
@@ -220,7 +228,7 @@ export function tableCellStyles(
   };
   for (const h of highlights.filter((x) => x.style === "scale")) {
     const cells = valueCells(table, h);
-    const { above, below } = directionColors(accentOf(theme, h.color, head), h.color !== undefined, h.good, cells);
+    const { above, below } = directionColors(valueColor({ ...table, highlights }, theme, h.color, head), h.color !== undefined, h.good, cells, [paper.hex]);
     const judged = areChanges(cells) ? undefined : h.good;
     scaleSteps(cells.map((c) => c.value), topStep(cells.map((c) => c.text))).forEach((step, i) => {
       if (!step) return;
