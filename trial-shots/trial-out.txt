@@ -1,0 +1,22 @@
+exit 0, 12484 ms
+
+== uninstall
+uninstall: 0
+PASS  nothing left in the install folder  
+PASS  PATH entry removed  
+.scft after uninstall: True
+Japanese folder: 0
+Save As :: slides
+FAIL  PDF from a Japanese folder  7892 ms 0
+launcher, code page 437: （http://127.0.0.1:61397/mcp・startedAt 2026-12-28T09:27:58.834Z） — 最初のツール呼び出しから GUI へ転送
+  server/discover : OK  DiscoverResult（新版 2026-07-28 にも対応）  502ms（起動を含む）
+  initialize      : OK  slidecraft 0.7.0 / protocol 2025-11-25  14ms
+  tools/list      : OK  46 本  15ms
+結果: OK — MCP クライアントはこのサーバに接続できます
+launcher, code page 932: （http://127.0.0.1:61397/mcp・startedAt 2026-12-28T09:27:58.834Z） — 最初のツール呼び出しから GUI へ転送
+  server/discover : OK  DiscoverResult（新版 2026-07-28 にも対応）  476ms（起動を含む）
+  initialize      : OK  slidecraft 0.7.0 / protocol 2025-11-25  14ms
+  tools/list      : OK  46 本  13ms
+結果: OK — MCP クライアントはこのサーバに接続できます
+   (49 s)
+2/3 passed; trial-shots
