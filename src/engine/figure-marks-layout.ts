@@ -49,7 +49,7 @@ const LABEL_GAP = 0.3; // mark ↔ chip distance (in), the arrow's length
 const EPS = 1e-6;
 
 type Pt = { x: number; y: number };
-export interface MarkLabel { text: string; box: Box; from: Pt; to: Pt; insideFigure: boolean; insideSlide: boolean }
+export interface MarkLabel { text: string; box: Box; from: Pt; to: Pt; insideFigure: boolean; insideSlide: boolean; /** No side was free: it hides other text of the figure, or another mark. */ covers: boolean }
 /** A mark placed over its figure — or, when its target does not exist, only the reason (`missing`). */
 export interface PlacedMark { mark: FigureMark; box?: Box; missing?: string; label?: MarkLabel; insideFigure: boolean }
 /** Where a mark goes on one figure: its box, or why it has none. */
@@ -63,8 +63,8 @@ const inside = (b: Box, outer: Box) =>
 const overlaps = (a: Box, b: Box) => a.x < b.x + b.w - EPS && b.x < a.x + a.w - EPS && a.y < b.y + b.h - EPS && b.y < a.y + a.h - EPS;
 
 /** The chip beside mark box `m`: the first side (right, left, below, above) that stays inside `bounds`
- *  and covers none of the `obstacles` (other content of the figure: a table's other cell texts); then one
- *  inside bounds; then one inside the slide. */
+ *  and covers none of the `obstacles` (other content of the figure: a table's other cell texts); then the one
+ *  inside bounds that covers least; then one inside the slide. */
 function placeLabel(text: string, m: Box, bounds: Box, slide: Box, obstacles: readonly Box[]): MarkLabel {
   const w = estTextWidth(text, MARK_LABEL_PT) / 72 + 2 * LABEL_PAD_X;
   const h = LABEL_H;
@@ -77,12 +77,13 @@ function placeLabel(text: string, m: Box, bounds: Box, slide: Box, obstacles: re
     { box: { x: cx - w / 2, y: m.y - LABEL_GAP - h, w, h }, from: { x: cx, y: m.y - LABEL_GAP }, to: { x: cx, y: m.y } },
   ];
   const others = obstacles.filter((o) => !overlaps(o, m)); // the target's own content is meant to be covered
-  const clear = (s: { box: Box }) => !others.some((o) => overlaps(o, s.box));
-  const pick = sides.find((s) => inside(s.box, bounds) && clear(s))
-    ?? sides.find((s) => inside(s.box, bounds))
+  // The texts' widths are estimates: a chip that would just touch one is not clear of it.
+  const near = others.map((o) => ({ x: o.x - NEXT_TEXT_IN, y: o.y, w: o.w + 2 * NEXT_TEXT_IN, h: o.h }));
+  const hidden = ({ box: b }: { box: Box }) => near.reduce((sum, o) => sum + (overlaps(o, b) ? (Math.min(o.x + o.w, b.x + b.w) - Math.max(o.x, b.x)) * (Math.min(o.y + o.h, b.y + b.h) - Math.max(o.y, b.y)) : 0), 0);
+  const pick = sides.filter((s) => inside(s.box, bounds)).reduce<(typeof sides)[number] | undefined>((a, s) => (!a || hidden(s) < hidden(a) ? s : a), undefined)
     ?? sides.find((s) => inside(s.box, slide))
     ?? sides[0];
-  return { text, ...pick, insideFigure: inside(pick.box, bounds), insideSlide: inside(pick.box, slide) };
+  return { text, ...pick, insideFigure: inside(pick.box, bounds), insideSlide: inside(pick.box, slide), covers: others.some((o) => overlaps(o, pick.box)) };
 }
 
 /** A mark's box by percent of `figure` (the drawn box). */
@@ -221,7 +222,7 @@ export function paintMarks(dt: DrawTarget, layers: readonly MarkLayer[], color: 
  *  drawn), a percent mark reaching outside its figure (it points at nothing there), and a label that found no room
  *  inside the figure (it covers the slide around it, or even runs off the slide). Read off the SAME layers
  *  export draws (R8). */
-export type MarkProblemId = "mark-target-missing" | "mark-outside-figure" | "mark-label-outside";
+export type MarkProblemId = "mark-target-missing" | "mark-outside-figure" | "mark-label-outside" | "mark-label-covers";
 export function markProblems(layers: readonly MarkLayer[]): Array<{ id: MarkProblemId; message: string }> {
   const out: Array<{ id: MarkProblemId; message: string }> = [];
   const name = (m: FigureMark) => `${m.shape === "circle" ? "赤丸" : "赤枠"}（${markLine(m).replace(/^<!-- mark: \S+ | -->$/g, "")}）`;
@@ -232,6 +233,7 @@ export function markProblems(layers: readonly MarkLayer[]): Array<{ id: MarkProb
         continue;
       }
       if (!m.insideFigure) out.push({ id: "mark-outside-figure", message: `${name(m.mark)}が図の外にはみ出しています。% で書くときは x+幅・y+高さが 100% 以内になるようにしてください` });
+      if (m.label?.covers) out.push({ id: "mark-label-covers", message: `${name(m.mark)}のラベル「${m.label.text}」を置く空きが無く、隣の文字を隠します。ラベルを外して本文に書くか、短くしてください` });
       if (m.label && !m.label.insideFigure) {
         const where = m.label.insideSlide ? "図の外（周りの本文や図の上）に置かれます" : "スライドの外にはみ出します";
         out.push({ id: "mark-label-outside", message: `${name(m.mark)}のラベル「${m.label.text}」が図の中に収まらず、${where}。ラベルを短くするか、印を図の内側へ寄せてください` });

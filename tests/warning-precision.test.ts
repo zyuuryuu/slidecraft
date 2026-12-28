@@ -10,11 +10,11 @@ import { buildCatalog } from "../src/engine/template-catalog";
 import { diagnoseDeck, type DeckIssue } from "../src/engine/deck-diagnostics";
 import { textBoxOverflows } from "../src/engine/body-box-fit";
 import { slideBindingPlan } from "../src/engine/group-binding";
-import { REVIEW_RULES } from "../src/engine/review-rules";
+import { REVIEW_RULES, RULE_LEVEL } from "../src/engine/review-rules";
 import { oncePerDeck } from "../src/engine/deck-notices";
 import { parseMd } from "../src/engine/md-parser";
 import { titleSpills, fitTitle } from "../src/engine/title-fit";
-import { tableResolver } from "../src/engine/figure-marks-layout";
+import { layoutMarks, markProblems, tableResolver } from "../src/engine/figure-marks-layout";
 import type { Paragraph, TableBlock } from "../src/engine/slide-schema";
 
 const p = (text: string): Paragraph => ({ segments: [{ text }] }) as Paragraph;
@@ -124,5 +124,24 @@ describe("a code block longer than its box", () => {
   });
   it("counts the lines a long line wraps to", () => {
     expect(of(code(10, "x".repeat(400)), "body-overflow")).toHaveLength(1);
+  });
+});
+
+describe("the label of a mark on a table", () => {
+  const at = { x: 1, y: 1, w: 8, h: 2, fontSize: 14 } as Parameters<typeof tableResolver>[1];
+  const marks = (rows: string[][], text: string) => {
+    const table = { rows, header: true } as unknown as TableBlock;
+    const t = tableResolver(table, at);
+    return [{ figureBox: t.figure, marks: layoutMarks([{ shape: "circle", text, label: "要確認" }], t.figure, { resolve: t.resolve, labelBounds: { x: 0, y: 0, w: 13.33, h: 7.5 }, obstacles: t.obstacles }) }];
+  };
+  it("goes to a free side", () => {
+    const layers = marks([["項目", "率", "備考"], ["復旧率", "72%", ""]], "72%");
+    expect(markProblems(layers)).toEqual([]);
+  });
+  it("is reported when every side is taken and it hides a neighbour", () => {
+    const long = "長い説明の文が続いて枠の幅をほとんど使い切るセルの文字です".repeat(2);
+    const layers = marks([["項目", "率", "備考"], [long, "61%", long], [long, "72%", long], [long, "88%", long]], "72%");
+    expect(markProblems(layers).map((i) => i.id)).toEqual(["mark-label-covers"]);
+    expect(RULE_LEVEL["mark-label-covers"]).toBe("warn");
   });
 });
