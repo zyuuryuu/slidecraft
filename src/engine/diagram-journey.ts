@@ -12,7 +12,8 @@
 
 import { DiagramSpecSchema, type DiagramSpec } from "./schema";
 import { type ThemeConfig, bareTextColor, figureColorsOf } from "./theme";
-import type { DrawTarget } from "./draw-target";
+import { chartLayoutSize, wrapToWidth, type DrawTarget } from "./draw-target";
+import { TEXT_LINE_EM, textRoom } from "./figure-text";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 
 // ── parser ──
@@ -74,19 +75,37 @@ export interface JourneyLayout {
   bbox: { minX: number; minY: number; maxX: number; maxY: number };
 }
 
-export function computeJourneyLayout(spec: DiagramSpec, contentTop: number): JourneyLayout {
+const NAME_PT = 9;
+/** Narrowest column of a step, and the lowest curve, in a region (inches). */
+const MIN_COL_W = 0.85;
+const MIN_CURVE_H = 1.0;
+
+/** @param region the region the journey will be fitted into (inches): laid out for that size, with as many lines as
+ *    the names need there (figure-text). Omitted → the full-slide layout. */
+export function computeJourneyLayout(spec: DiagramSpec, contentTop: number, region?: { w: number; h: number }): JourneyLayout {
   const steps = spec.nodes;
   const n = Math.max(steps.length, 1);
-  const margin = 0.7;
-  const colW = (SLIDE_W - 2 * margin) / n;
-  const cx = (i: number) => margin + colW * i + colW / 2;
+  const margin = region ? 0.1 : 0.7;
 
   const hasSections = steps.some((p) => p.group);
   const sectionBandH = hasSections ? 0.4 : 0;
-  const chartH = 1.8;
-  const labelH = 0.3;
-  const actorH = 0.26;
-  const blockH = sectionBandH + 0.1 + chartH + 0.15 + labelH + actorH;
+  const actorsOf = (p: (typeof steps)[number]) => (p.attributes ?? []).join(", ");
+  const rowsH = (texts: string[], col: number) =>
+    (Math.max(1, ...texts.map((t) => wrapToWidth(t, (col - 0.1) * 72 - 2, NAME_PT).length)) * NAME_PT * TEXT_LINE_EM) / 72 + 0.04;
+  const colsW = (w: number) => (w - 0.2) / n; // the bounds below reach 0.1 past the columns on each side
+  const around = (labels: number, actors: number) => sectionBandH + 0.1 + 0.15 + labels + actors;
+  const room = region && textRoom(region);
+  const minCol = Math.max(MIN_COL_W, room ? colsW(room.w) : 0);
+  const size = room && chartLayoutSize(room, {
+    w: MIN_COL_W * n + 0.2,
+    h: around(rowsH(steps.map((p) => p.label), minCol), rowsH(steps.map(actorsOf), minCol)) + MIN_CURVE_H + 0.1,
+  }, computeJourneyLayout(spec, contentTop).bbox);
+  const colW = size ? colsW(size.w) : (SLIDE_W - 2 * margin) / n;
+  const cx = (i: number) => margin + colW * i + colW / 2;
+  const labelH = size ? rowsH(steps.map((p) => p.label), colW) : 0.3;
+  const actorH = size ? rowsH(steps.map(actorsOf), colW) : 0.26;
+  const chartH = size ? Math.max(MIN_CURVE_H, Math.min(2.4, size.h - 0.1 - around(labelH, actorH))) : 1.8;
+  const blockH = around(labelH, actorH) + chartH;
   const avail = SLIDE_H - contentTop - 0.4;
   const top = blockH < avail ? contentTop + (avail - blockH) / 2 : contentTop;
 
@@ -101,7 +120,7 @@ export function computeJourneyLayout(spec: DiagramSpec, contentTop: number): Jou
     const score = p.value ?? 3;
     return {
       cx: c, py: scoreY(score), color: scoreColor(score),
-      name: p.label, actors: (p.attributes ?? []).join(", "),
+      name: p.label, actors: actorsOf(p),
       nameBox: { x: c - colW / 2 + 0.05, y: labelY, w: colW - 0.1, h: labelH },
       actorBox: { x: c - colW / 2 + 0.05, y: actorY, w: colW - 0.1, h: actorH },
     };
@@ -126,7 +145,7 @@ export function computeJourneyLayout(spec: DiagramSpec, contentTop: number): Jou
   return {
     steps: stepsL, sections,
     gridYs: [1, 2, 3, 4, 5].map(scoreY),
-    bbox: { minX: margin - 0.1, minY: top - 0.05, maxX: SLIDE_W - margin + 0.1, maxY: actorY + actorH + 0.05 },
+    bbox: { minX: margin - 0.1, minY: top - 0.05, maxX: margin + colW * n + 0.1, maxY: actorY + actorH + 0.05 },
   };
 }
 
@@ -161,11 +180,11 @@ export function paintJourney(dt: DrawTarget, lay: JourneyLayout, theme: ThemeCon
     dt.beginGroup();
     const r = 0.1;
     dt.shape("circle", { x: st.cx - r, y: st.py - r, w: 2 * r, h: 2 * r }, { fill: st.color, line: { color: "#FFFFFF", width: 1 } });
-    dt.text([{ text: st.name, fontSize: 9, fontFace: fonts.heading, color: ink, bold: true }],
+    dt.text([{ text: st.name, fontSize: NAME_PT, fontFace: fonts.heading, color: ink, bold: true }],
       st.nameBox, { align: "center", valign: "middle", shrink: true, wrap: true });
     if (st.actors) {
-      dt.text([{ text: st.actors, fontSize: 8, fontFace: fonts.body, color: ink, bold: false }],
-        st.actorBox, { align: "center", valign: "middle", shrink: true });
+      dt.text([{ text: st.actors, fontSize: NAME_PT, fontFace: fonts.body, color: ink, bold: false }],
+        st.actorBox, { align: "center", valign: "middle", shrink: true, wrap: true });
     }
     dt.endGroup();
   }

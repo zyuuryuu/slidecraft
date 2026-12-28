@@ -14,7 +14,8 @@
  */
 import type { DiagramSpec } from "./schema";
 import type { FigureBlock } from "./slide-schema";
-import { FIT_PAD, type Box } from "./draw-target";
+import { FIT_PAD, type Box, type FigureBox } from "./draw-target";
+import { nodeTextPt } from "./figure-text";
 import type { FigureRegion } from "./visual-placement";
 import { nodeEdgeLayout } from "./diagram-painter";
 import { parseDiagramYaml } from "./diagram-node-shrink";
@@ -82,6 +83,9 @@ export function soloDiagramRegion(spec: DiagramSpec, frame: Box): Box | undefine
 /** The types whose size is their own choice of plot area, not a row of boxes: enlarging them only thickens bars. */
 const CHARTS: ReadonlySet<string> = new Set(["pie", "xychart", "scatter", "radar", "kpi"]);
 export const isChartSpec = (spec: DiagramSpec): boolean => CHARTS.has(spec.type);
+/** The types that arrange themselves in the box they get (bars, rows and columns follow its size, #1097). A solo one is
+ *  laid out in the body frame itself; only sequence and box-and-line figures have a size of their own to keep. */
+const SELF_ARRANGING: ReadonlySet<string> = new Set([...CHARTS, "gantt", "journey", "timeline", "quadrant"]);
 const MIN_ENLARGE = 1.05; // less than this is not visible
 
 /** The region that draws a box-and-line diagram as large as `frame` allows, centred, with its largest text at most
@@ -117,13 +121,20 @@ export function nativeDiagramSpec(f: FigureBlock): DiagramSpec | undefined {
 }
 
 /** Where a placed ```diagram / native ```mermaid is drawn (see the module doc). */
-export function figureDrawRegion(r: FigureRegion): Box | undefined {
+export function figureDrawRegion(r: FigureRegion): FigureBox | undefined {
   if (!r.ph) return undefined;
-  const { x, y, w, h } = r.ph.style;
+  const textPt = nodeTextPt(r.ph.style.fontSize);
+  const box = drawBox(r, r.ph);
+  return box && { ...box, textPt };
+}
+
+function drawBox(r: FigureRegion, ph: NonNullable<FigureRegion["ph"]>): Box | undefined {
+  const { x, y, w, h } = ph.style;
   const frame = { x, y, w, h };
   if (!r.solo) return frame;
   const spec = nativeDiagramSpec(r.figure);
   if (!spec) return undefined;
-  const roomy = baseLineFactor(r.ph.style.levelSpacing) > 1; // the same mark body-balance reads (#977)
-  return (roomy ? enlargedDiagramRegion(spec, frame, r.ph.style.fontSize) : undefined) ?? soloDiagramRegion(spec, frame);
+  if (SELF_ARRANGING.has(spec.type)) return frame;
+  const roomy = baseLineFactor(ph.style.levelSpacing) > 1; // the same mark body-balance reads (#977)
+  return (roomy ? enlargedDiagramRegion(spec, frame, ph.style.fontSize) : undefined) ?? soloDiagramRegion(spec, frame);
 }

@@ -7,11 +7,10 @@
 
 import { type Node, type RelationType, type Cardinality } from "./schema";
 import { paintIcon } from "./diagram-icons";
-import { normalizeIconName } from "./icon-catalog";
+import { classNameH, isStateMarker, nodeFonts, nodeLabelBox, nodeTextFit } from "./diagram-node-text";
 import type { ThemeConfig } from "./theme";
 import { SLIDE_W, type NodePosition, type ConnectionPoint } from "./layout-engine";
 import {
-  scaledFontSize,
   type DrawTarget,
   type Box,
   type LineSpec,
@@ -26,21 +25,20 @@ function paintClassNode(
   pos: NodePosition,
   style: ResolvedStyle,
   theme: ThemeConfig,
-  layoutScale: number,
+  sizes: ReturnType<typeof nodeFonts>,
 ): void {
   const fill = style.fill ?? theme.palette.navy;
   const lineColor = style.border ?? style.font_color;
   const fonts = theme.fonts;
   const fc = style.font_color;
-  const nameFs = scaledFontSize(style.font_size, layoutScale);
-  const memFs = scaledFontSize(Math.max(style.font_size - 2, 7), layoutScale);
+  const { name: nameFs, member: memFs } = sizes;
   const attrs = node.attributes ?? [];
   const methods = node.methods ?? [];
   const total = attrs.length + methods.length;
 
   t.shape("rect", { x: pos.x, y: pos.y, w: pos.w, h: pos.h }, { fill, line: { color: lineColor, width: style.border_width || 1 } });
 
-  const nameH = total > 0 ? Math.min(0.4, pos.h * 0.4) : pos.h;
+  const nameH = classNameH(node, pos.h);
   t.text(
     [{ text: node.label, fontSize: nameFs, fontFace: fonts.heading, color: fc, bold: true }],
     { x: pos.x, y: pos.y, w: pos.w, h: nameH },
@@ -92,18 +90,20 @@ export function paintShape(
   style: ResolvedStyle,
   theme: ThemeConfig,
   layoutScale: number,
+  textScale = 1,
 ): void {
+  const base = nodeFonts(style, layoutScale);
+  const sizes = { name: base.name * textScale, sub: base.sub * textScale, member: base.member * textScale };
   if (node.shape === "class" || node.shape === "entity") {
-    paintClassNode(t, node, pos, style, theme, layoutScale);
+    paintClassNode(t, node, pos, style, theme, sizes);
     return;
   }
-  if (node.shape === "start" || node.shape === "end") {
+  if (isStateMarker(node)) {
     paintStateMarker(t, node, pos, theme);
     return;
   }
   const fillColor = style.fill ?? theme.palette.navy;
   const fonts = theme.fonts;
-  const fontSize = scaledFontSize(style.font_size, layoutScale);
   const fontColor = style.font_color;
 
   const line: LineSpec = style.border
@@ -114,23 +114,15 @@ export function paintShape(
 
   // A built-in icon sits at the LEFT of the node; the label shifts right beside it.
   // Resolve aliases / loose casing ("db" → "database") so upstream output is forgiven.
-  let labelBox = { x: pos.x, y: pos.y, w: pos.w, h: pos.h };
-  let labelAlign: "center" | "left" = "center";
-  const iconName = normalizeIconName(node.icon);
-  if (iconName) {
-    const iconS = Math.min(pos.h - 0.16, 0.55);
-    const iconX = pos.x + 0.12;
-    paintIcon(t, iconName, iconX, pos.y + (pos.h - iconS) / 2, iconS, fontColor);
-    labelBox = { x: iconX + iconS + 0.1, y: pos.y, w: Math.max(0.3, pos.w - (iconS + 0.34)), h: pos.h };
-    labelAlign = "left";
-  }
+  const { box: labelBox, icon } = nodeLabelBox(node, pos);
+  const labelAlign = icon ? "left" : "center";
+  if (icon) paintIcon(t, icon.name, icon.x, pos.y + (pos.h - icon.size) / 2, icon.size, fontColor);
 
   if (node.sublabel) {
-    const subFs = scaledFontSize(Math.max(style.font_size - 3, 7), layoutScale);
     t.text(
       [
-        { text: node.sublabel, fontSize: subFs, fontFace: fonts.body, color: fontColor, bold: false },
-        { text: node.label, fontSize, fontFace: fonts.heading, color: fontColor, bold: style.font_bold },
+        { text: node.sublabel, fontSize: sizes.sub, fontFace: fonts.body, color: fontColor, bold: false },
+        { text: node.label, fontSize: sizes.name, fontFace: fonts.heading, color: fontColor, bold: style.font_bold },
       ],
       labelBox,
       { align: labelAlign, valign: "middle", shrink: true },
@@ -142,10 +134,11 @@ export function paintShape(
           ? fonts.heading
           : fonts.body
         : fonts.body;
+    const label = nodeTextFit(node, labelBox, sizes.name);
     t.text(
-      [{ text: node.label, fontSize, fontFace: fontName, color: fontColor, bold: style.font_bold }],
-      labelBox,
-      { align: labelAlign, valign: "middle", shrink: true },
+      label.lines.map((text) => ({ text, fontSize: label.pt, fontFace: fontName, color: fontColor, bold: style.font_bold })),
+      label.box,
+      { align: labelAlign, valign: "middle", shrink: true, ...(label.wrap ? { wrap: true } : {}) },
     );
   }
 }

@@ -15,7 +15,7 @@ import { type ThemeConfig, bareTextColor } from "./theme";
 import { pieLabelInk } from "./diagram-pie";
 import { SERIES_COLORS as XY_COLORS, waterfallColor } from "./diagram-xychart";
 import { dimColor } from "./series-colors";
-import { baseOptions, hex, type NativeChart, type NativeChartPart, type NativeChartSeries, type SeriesFormat, type SeriesLabels } from "./pptx-native-chart-base";
+import { AXIS_PT, baseOptions, hex, type NativeChart, type NativeChartPart, type NativeChartSeries, type SeriesFormat, type SeriesLabels } from "./pptx-native-chart-base";
 import { barSpans, barStyle, isDim, isHorizontal, labelDecimals, labelFormat, stackTotals, xychartRange, type WaterfallRole } from "./xychart-data";
 
 /** 軸を持つ種（bar / line）の軸書式: 値軸の範囲・軸タイトル・目盛文字・破線グリッド（painter と同色）。 */
@@ -28,19 +28,19 @@ function axisOptions(spec: DiagramSpec, theme: ThemeConfig): PptxGenJS.IChartOpt
   return {
     catAxisLabelColor: ink,
     catAxisLabelFontFace: font,
-    catAxisLabelFontSize: 9,
+    catAxisLabelFontSize: AXIS_PT,
     valAxisLabelColor: ink,
     valAxisLabelFontFace: font,
-    valAxisLabelFontSize: 8,
+    valAxisLabelFontSize: AXIS_PT,
     valAxisMinVal: range.ymin / unit,
     ...(x.ymax !== undefined || range.step ? { valAxisMaxVal: (x.ymax ?? range.ymax) / unit } : {}),
     ...(range.step ? { valAxisMajorUnit: range.step / unit } : {}),
     ...(unit > 1 ? { valAxisLabelFormatCode: "0%" } : {}),
     ...(range.ymin < 0 ? { catAxisLabelPos: "low" as const } : {}), // under the plot like the painter, not over the bars
     showCatAxisTitle: !!x.xlabel,
-    ...(x.xlabel ? { catAxisTitle: x.xlabel, catAxisTitleColor: ink, catAxisTitleFontFace: font, catAxisTitleFontSize: 9 } : {}),
+    ...(x.xlabel ? { catAxisTitle: x.xlabel, catAxisTitleColor: ink, catAxisTitleFontFace: font, catAxisTitleFontSize: AXIS_PT } : {}),
     showValAxisTitle: !!x.ylabel,
-    ...(x.ylabel ? { valAxisTitle: x.ylabel, valAxisTitleColor: ink, valAxisTitleFontFace: font, valAxisTitleFontSize: 9 } : {}),
+    ...(x.ylabel ? { valAxisTitle: x.ylabel, valAxisTitleColor: ink, valAxisTitleFontFace: font, valAxisTitleFontSize: AXIS_PT } : {}),
     valGridLine: { color: hex(theme.diagram_style.edge_color), style: "dash", size: 0.5 },
     catGridLine: { style: "none" },
   };

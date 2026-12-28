@@ -27,6 +27,6 @@ export function paintedExtent(spec: DiagramSpec): PaintedExtent | undefined {
     wedge: (cx, cy, r) => add(cx - r, cy - r, 2 * r, 2 * r),
     path: (segs) => { for (const s of segs) if ("x" in s) add(s.x, s.y); },
   };
-  paintDiagram(target, spec, { omitTitle: true, useHeaderBar: false });
+  paintDiagram(target, spec, { omitTitle: true, useHeaderBar: false, plainText: true });
   return Number.isFinite(e.minX) ? e : undefined;
 }
