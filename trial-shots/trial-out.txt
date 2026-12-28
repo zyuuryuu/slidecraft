@@ -1,0 +1,12 @@
+exit 0, 10110 ms
+
+== uninstall
+uninstall: 0
+PASS  nothing left in the install folder  
+PASS  PATH entry removed  
+.scft after uninstall: True
+Japanese folder: 0
+FAIL  attach to the app  2744 39MB "C:\テスト 太郎\スライド\diagram-pipeline-desktop.exe"
+FAIL  uninstall threw  TypeError: Cannot read properties of null (reading 'getByRole') at btn (file:///D:/a/slidecraft/slidecraft/trial/lib.mjs:75:47) at seed (file:///D:/a/slidecraft/slidecraft/trial/lib.mjs:80:9) at uninstall (file:///D:/a/slidecraft/slidecraft/trial/win.mjs:133:174) at async file:///D:/a/slidecraft/slidecraft/trial/win.mjs:140:148
+   (83 s)
+2/4 passed; trial-shots
