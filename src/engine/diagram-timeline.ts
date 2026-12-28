@@ -12,6 +12,7 @@ import type { DiagramSpec, Node } from "./schema";
 import { type ThemeConfig, bareTextColor, figureColorsOf } from "./theme";
 import { chartLayoutSize, estTextWidth, FIT_PAD, wrapToWidth, type DrawTarget } from "./draw-target";
 import { TEXT_LINE_EM, textRoom } from "./figure-text";
+import { readableLines } from "./figure-label-break";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 import { datedNames, timeScale } from "./timeline-dates";
 
@@ -21,7 +22,7 @@ export interface TimelineLayout {
   axisY: number;
   axisX1: number;
   axisX2: number;
-  periods: { cx: number; label: string; lines: string[]; labelBox: Box; events: { box: Box; text: string }[] }[];
+  periods: { cx: number; label: string; lines: string[]; labelBox: Box; events: { box: Box; text: string; lines?: string[] }[] }[];
   sections: { x: number; w: number; y: number; h: number; label: string }[];
   bbox: { minX: number; minY: number; maxX: number; maxY: number };
 }
@@ -29,9 +30,9 @@ export interface TimelineLayout {
 /** The cards under a period, top to bottom: its `sublabel` (a one-line description, #1114), then its events. */
 export const periodCards = (p: Pick<Node, "sublabel" | "attributes">): string[] => [...(p.sublabel?.trim() ? [p.sublabel] : []), ...(p.attributes ?? [])];
 
-const EVENT_PT = 10;
+const EVENT_PT = 11;
 const LABEL_PT = 12;
-const LABEL_SPARE = 1.15; // typefaces set a name wider than estimated
+const TEXT_SPARE = 1.15; // typefaces set a text wider than estimated
 const CARD_PAD = 0.08; // each side of a card's text
 /** Narrowest column of a period in a region (inches). */
 const MIN_COL_W = 0.8;
@@ -53,12 +54,17 @@ export function computeTimelineLayout(spec: DiagramSpec, contentTop: number, reg
     : { axisGap: 0.45, lineH: 0.36, labelGap: 0.12, cardGap: 0.1 };
   const room = region && textRoom(region);
   const cardWOf = (col: number) => Math.min(col * (region ? 0.92 : 0.86), 2.4);
-  const linesIn = (text: string, col: number) => wrapToWidth(text, (cardWOf(col) - 2 * CARD_PAD) * 72 - 2, EVENT_PT).length;
+  const cardLines = (text: string, col: number): { lines: string[]; decided: boolean } => {
+    const w = (cardWOf(col) - 2 * CARD_PAD) * 72 - 2;
+    const lines = readableLines(text, (l) => estTextWidth(l, EVENT_PT) * TEXT_SPARE <= w);
+    return lines ? { lines, decided: true } : { lines: wrapToWidth(text, w, EVENT_PT), decided: false };
+  };
+  const linesIn = (text: string, col: number) => cardLines(text, col).lines.length;
 
   // Dates in the names: the periods stand where the dates say, as long as the closest two leave room for their texts.
   const labels = periods.map((p) => p.label);
   const names = datedNames(labels);
-  const widthIn = (lines: readonly string[]) => Math.max(0, ...lines.map((l) => (estTextWidth(l, LABEL_PT) / 72) * LABEL_SPARE)) + 0.1;
+  const widthIn = (lines: readonly string[]) => Math.max(0, ...lines.map((l) => (estTextWidth(l, LABEL_PT) / 72) * TEXT_SPARE)) + 0.1;
   const fullW = region ? region.w - 2 * FIT_PAD - 0.2 : SLIDE_W - 2 * margin;
   const roomW = room ? room.w - 0.2 : fullW;
   const scale = timeScale(labels);
@@ -94,11 +100,16 @@ export function computeTimelineLayout(spec: DiagramSpec, contentTop: number, reg
   const labelY = axisY + 0.14;
   const eventsTop = labelY + labelH + labelGap;
 
+  const linesOf = (text: string) => {
+    const { lines, decided } = cardLines(text, colW);
+    return decided && lines.length > 1 ? { lines } : {};
+  };
   const periodsL = periods.map((p, i) => {
     const c = cx(i);
     const events = periodCards(p).map((text, k) => ({
       box: { x: c - cardW / 2, y: eventsTop + k * (cardH + cardGap), w: cardW, h: cardH },
       text,
+      ...linesOf(text),
     }));
     return {
       cx: c,
@@ -173,9 +184,9 @@ export function paintTimeline(dt: DrawTarget, lay: TimelineLayout, theme: ThemeC
     for (const e of p.events) {
       dt.shape("rounded_rect", e.box, { fill: navy, line: { color: accent, width: 1 } });
       dt.text(
-        [{ text: e.text, fontSize: EVENT_PT, fontFace: fonts.body, color: box.ink, bold: false }],
+        (e.lines ?? [e.text]).map((text) => ({ text, fontSize: EVENT_PT, fontFace: fonts.body, color: box.ink, bold: false })),
         { x: e.box.x + CARD_PAD, y: e.box.y, w: e.box.w - 2 * CARD_PAD, h: e.box.h },
-        { align: "center", valign: "middle", shrink: true, wrap: true },
+        { align: "center", valign: "middle", shrink: true, ...(e.lines ? { softLines: true } : { wrap: true }) },
       );
     }
     dt.endGroup();

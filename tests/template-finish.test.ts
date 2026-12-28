@@ -83,10 +83,29 @@ describe.each(PRESETS.map((p) => [p.name, p] as const))("%s", (_name, preset) =>
         expect(p.x, at).toBeGreaterThan(panel.x + 0.1);
         expect(p.x + p.w, at).toBeLessThan(panel.x + panel.w - 0.1);
         expect(p.y, at).toBeGreaterThan(panel.y);
-        expect(p.y + p.h, at).toBeLessThan(panel.y + panel.h);
+        // 高さが中身に合う面（fit）は普通の量の高さで置いてあり、多いときは枠と一緒に伸びる（panel-fit.test.ts）
+        if (!panel.fit) expect(p.y + p.h, at).toBeLessThan(panel.y + panel.h);
         if (!/^(Value|Step)/.test(p.name) && p.fontSize < 24) expect(contrastRatio(preset.palette[p.color], fill), at).toBeGreaterThanOrEqual(4.5);
       }
     }
+  });
+
+  it("本文は、どのレイアウトでも同じ高さから始まる", () => {
+    const tops = defs.filter((d) => /^(Content\.1Body\.Single$|Column\.[23]Body|Chart|Table)/.test(d.name))
+      .map((d) => [d.name, Math.min(...d.placeholders.filter((p) => /^(Body|Table|Chart)/.test(p.name)).map((p) => p.y))] as const);
+    for (const [name, y] of tops) expect(y - tops[0][1], name).toBeLessThan(0.3); // カードに載る Executive は、面の余白ぶんだけ低い
+  });
+
+  it("淡い面の色（--bg2）は、地の色に近く、本文が読める", () => {
+    const { palette: c } = preset;
+    const surface = presetToSpec(preset).surface!;
+    expect(surface).not.toBe(c.canvas);
+    expect(contrastRatio(surface, c.canvas)).toBeLessThan(1.35);
+    expect(contrastRatio(surface, c.bodyText)).toBeGreaterThan(4.5);
+  });
+
+  it("副題は 14pt 以上", () => {
+    for (const d of defs) for (const p of d.placeholders.filter((q) => q.name === "SlideSubtitle.Header")) expect(p.fontSize, d.name).toBeGreaterThanOrEqual(14);
   });
 
   it("題名は 2 行でも上端からはみ出さず、下の枠と重ならない", () => {
@@ -151,11 +170,11 @@ describe("文と図・表を並べたスライド", () => {
     expect(layout.name).toBe(raw.name);
   });
 
-  it("文が長いときと、列にカードがあるテンプレートでは等幅のまま", async () => {
+  it("文が長いときは文の列を狭めず、列にカードがあるテンプレートでは等幅のまま", async () => {
     const tech = await loadTemplate(bytesOf(FILES.find((f) => f.includes("技術報告"))!));
     const long = Array.from({ length: 9 }, (_, i) => `- 項目${i + 1}の説明は、この幅では 2 行になる長さの文章です`).join("\n");
     const l = pair(tech, `${long}\n\n${TABLE}`);
-    if (l.boxes.every(Boolean)) expect(l.boxes[0].style.w).toBeCloseTo(l.boxes[1].style.w, 6);
+    expect(l.boxes[0].style.w).toBeGreaterThanOrEqual(l.boxes[1].style.w - 1e-6); // 等幅でも入らない量なら、文の列が広がる（body-place）
     const exec = pair(await loadTemplate(bytesOf(FILES.find((f) => f.includes("Executive"))!)), `- 初年度は高い\n\n${TABLE}`);
     expect(exec.layout.placeholders.map((p) => [p.style.x, p.style.w])).toEqual(exec.raw.placeholders.map((p) => [p.style.x, p.style.w]));
   });

@@ -13,7 +13,7 @@
  * (Windows). Stage 1 (output, #299/PR #304-305) added the write half; stage 3 (input, #299) below
  * adds the symmetric read half for open_project/new_project.
  */
-import { closeSync, constants as fsConstants, existsSync, lstatSync, openSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import { closeSync, constants as fsConstants, existsSync, lstatSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, isAbsolute, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { GuardError } from "./guard-errors";
@@ -114,7 +114,12 @@ export function writeNewScopedFile(root: string, filenameRaw: string, ext: strin
       if ((e as NodeJS.ErrnoException).code === "EEXIST") continue;
       throw e;
     }
-    writeAndClose(fd, bytes);
+    try {
+      writeAndClose(fd, bytes);
+    } catch (e) {
+      rmSync(absPath, { force: true }); // half a file (a full disk), made by this very call
+      throw e;
+    }
     return absPath;
   }
   throw new GuardError(`同じ名前のファイルが多すぎます。filename で別の名前を付けてください: ${filename}`, "invalid-argument");
@@ -206,9 +211,6 @@ export function readScopedTemplate(root: string, filenameRaw: string): Uint8Arra
   }
   return readNoFollow(join(root, SCOPED_TEMPLATES_SUBDIR, filename), filename);
 }
-
-/** A title as a file name: no separators or characters an OS refuses. */
-export const fileStem = (title: string | undefined): string => sanitizeStem(title ?? "slidecraft");
 
 function sanitizeStem(input: string): string {
   const cleaned = input

@@ -14,6 +14,8 @@
  * master-remake.
  */
 import { cjkFontFamily, classifyCjkFont, DEFAULT_EA_FONT, type CjkClass } from "./font-stack";
+import { boldFace } from "./real-bold";
+import { escXml } from "./md-to-ooxml";
 import { resolveFontToken } from "./master-remake";
 import type { TemplateData, ThemeFonts } from "./template-loader";
 
@@ -51,6 +53,16 @@ export function staticFontFamily(own: { latin?: string; ea?: string } | undefine
 
 function styleFontFamily(style: { fontName: string; eaFontName?: string }, themeFonts: ThemeFonts | undefined): string {
   return cjkFontFamily(resolveFontToken(style.fontName, themeFonts), style.eaFontName, cjkClassForStyle(style, themeFonts));
+}
+
+/** The typefaces of a box's bold runs when its own have no bold (real-bold): the XML for the PPTX and the CSS for the
+ *  preview. undefined = the box's own typefaces, inherited. */
+export function boldRunFonts(style: { fontName: string; eaFontName?: string }, themeFonts: ThemeFonts | undefined): { xml: string; css: string } | undefined {
+  const latin = resolveFontToken(style.fontName, themeFonts);
+  const ea = style.eaFontName ?? latin;
+  const bold = { fontName: boldFace(latin), eaFontName: boldFace(ea) };
+  if (bold.fontName === latin && bold.eaFontName === ea) return undefined;
+  return { xml: `<a:latin typeface="${escXml(bold.fontName)}"/><a:ea typeface="${escXml(bold.eaFontName)}"/>`, css: styleFontFamily(bold, themeFonts) };
 }
 
 type MasterFonts = Pick<TemplateData, "masterTitleStyle" | "masterBodyStyle" | "themeFonts">;

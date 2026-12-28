@@ -5,7 +5,7 @@
  *
  * What it implements (and only this): block/column stacks, flex rows with `flex: N` growth and fixed
  * widths, `align-items` (start/center/end/stretch), `justify-content` (start/center/end/space-between),
- * equal-or-weighted `grid-template-columns` (fr) with auto row heights, `gap`, `padding`, fixed
+ * `grid-template-columns` (fr weights, px, or both) with auto row heights, `gap`, `padding`, fixed
  * `width`/`height`. No wrapping rows, no min/max sizes, no absolute positioning (the point: a block can
  * never overlap itself). Text is pre-wrapped by the ONE wrapper (draw-target.wrapToWidth, R8), measured by the
  * theme typeface's own widths (#884, text-measure) so the preview breaks lines where PowerPoint does; a
@@ -15,6 +15,8 @@
  */
 import { estTextWidth, isCjkCode, wrapToWidth } from "./draw-target";
 import { faceAdvance } from "./text-measure";
+import { splitListMark, type ListMark } from "./layout-block-list";
+import { breaksBadly, phraseLines, phrases } from "./phrase-break";
 import type { DiagramFonts } from "./diagram-fonts";
 import type { SvgDrawing } from "./layout-block-svg";
 import type { LNode, LStyle, LIssue, FontStep, ColorRef, TextPart } from "./layout-block-parse";
@@ -42,9 +44,13 @@ export interface Laid {
   parts?: TextPart[][];
   /** #881: the source text between consecutive lines (lineJoins). */
   joins?: string[];
+  /** The lines end between words, where neither PowerPoint nor the wrapper would: written as line breaks. */
+  forced?: boolean;
   pt?: number;
   /** #1117: a hero number on one line — the app that opens the PPTX must not wrap it (a wider substitute font). */
   oneLine?: boolean;
+  /** A list line (`・` / `1.`): its mark, and how far (inches) every line of its text stands in. `lines` are without it. */
+  bullet?: ListMark;
   bold?: boolean;
   color?: ColorRef;
   textAlign?: LStyle["textAlign"];
@@ -52,7 +58,16 @@ export interface Laid {
   drawing?: SvgDrawing;
 }
 
-export interface LayoutCtx { basePt: number; issues: LIssue[]; /** #884: the theme's typefaces (heading for h1–h3, body for p). */ fonts?: DiagramFonts }
+export interface LayoutCtx {
+  basePt: number;
+  /** What every gap and padding is multiplied by (default 1); a block with too much in it is drawn tighter. */
+  tight?: number;
+  /** The height a chart keeps at least (default FIGURE_MIN_H). */
+  chartH?: number;
+  issues: LIssue[];
+  /** #884: the theme's typefaces (heading for h1–h3, body for p). */
+  fonts?: DiagramFonts;
+}
 
 /** Room a shrink-to-fit text box keeps past its measured text, so PowerPoint's rounding cannot wrap it. */
 export const HUG_SLACK = 1.02;
@@ -71,7 +86,18 @@ const wantsRoom = (node: LNode, axis: "width" | "height"): boolean =>
 const fills = (node: LNode, axis: "width" | "height"): boolean => !!node.style.full?.[axis] || wantsRoom(node, axis);
 const growOf = (node: LNode, axis: "width" | "height"): number => node.style.grow ?? (fills(node, axis) ? 1 : 0);
 
-const padOf = (s: LStyle) => s.pad ?? [0, 0, 0, 0];
+const padOf = (s: LStyle, tight = 1) => (s.pad ?? [0, 0, 0, 0]).map((v) => v * tight);
+
+/** #1217: whether a parent that stretches its children stretches this one: as in CSS, not one that says its height. */
+const stretches = (node: LNode): boolean => node.style.height === undefined;
+
+/** The widths of a grid's columns: the px ones as written, the fr ones share what is left. */
+function columnWidths(st: LStyle, room: number): number[] {
+  const cols = st.cols ?? [1], fixed = cols.map((_, i) => st.colIn?.[i]);
+  const share = Math.max(room - fixed.reduce<number>((a, w) => a + (w ?? 0), 0), 0);
+  const sum = cols.reduce((a, f, i) => a + (fixed[i] === undefined ? f : 0), 0);
+  return cols.map((f, i) => fixed[i] ?? (share * f) / sum);
+}
 
 /** A drawing without a height of its own is as tall as its aspect asks; where that is more than the column has, the
  *  drawings give up the difference (they keep their aspect inside the box). Returns the heights to force. */
@@ -162,24 +188,42 @@ function fitHero(basePt: number, scale: number, oneLine: (pt: number) => boolean
   return Math.max(pt, floor);
 }
 
-function layText(node: LNode & { t: "text" }, availW: number, ctx: LayoutCtx, inh: Inh): Laid {
-  const w = node.style.width ?? availW; // the box the text is drawn (and PowerPoint wraps) in
-  const maxPt = Math.max(w * 72, 1); // wrap width in pt (estTextWidth is unit-agnostic)
+const MAX_FORCED_LINES = 3; // a longer text is left to reflow when it is edited
+const JAPANESE = /[ぁ-ヺ一-鿿々]/;
+/** A short Japanese text whose lines would cut a word (「手配す／る」) or leave one or two characters alone: as many lines,
+ *  ended between words (phrase-break). undefined = the wrapped lines read well, or no such lines fit. */
+function wholeWords(text: string, wrapped: readonly string[], maxPt: number, pt: number): string[] | undefined {
+  if (wrapped.length < 2 || wrapped.length > MAX_FORCED_LINES || !JAPANESE.test(text) || !breaksBadly(text, wrapped)) return undefined;
+  // A last line of one whole word (「先行拠点から／応援」) is fine in a card: a shorter first line would look worse.
+  const last = wrapped[wrapped.length - 1].trim();
+  if ([...last].length > 1 && phrases(text).pop()?.trim() === last && !breaksBadly(text.slice(0, text.lastIndexOf(last)), wrapped.slice(0, -1))) return undefined;
+  const lines = phraseLines(text, maxPt, pt, wrapped.length, false)?.map((l) => l.trim());
+  return lines && lines.length > 1 && lines.every(Boolean) ? lines : undefined;
+}
+
+function layText(written: LNode & { t: "text" }, availW: number, ctx: LayoutCtx, inh: Inh): Laid {
+  const w = written.style.width ?? availW; // the box the text is drawn (and PowerPoint wraps) in
+  const textAlign = written.style.textAlign ?? inh.textAlign;
+  const { node, mark, em: markEm } = splitListMark(written, textAlign);
+  const indent = (markEm * ctx.basePt * STEP_SCALE[written.style.size ?? TAG_STEP[written.tag]]) / 72;
+  const maxPt = Math.max((w - indent) * 72, 1); // wrap width in pt (estTextWidth is unit-agnostic)
   const bold = node.style.bold ?? node.tag !== "p";
   const em = nodeEm(node, bold, ctx.fonts);
   const wrap = (size: number) => wrapToWidth(node.text, maxPt, size, { em });
   const pt = fitHero(ctx.basePt, STEP_SCALE[node.style.size ?? TAG_STEP[node.tag]], (size) => wrap(size).length <= 1);
-  const lines = node.text ? wrap(pt) : [];
+  const wrapped = node.text ? wrap(pt) : [];
+  const whole = wholeWords(node.text, wrapped, maxPt, pt);
+  const lines = whole ?? wrapped;
   const starts = em ? lineStarts(node.text, lines) : [];
   // The box a non-stretched parent gives the text: never narrower than the shared estimate, nor than the real text.
   const lineW = (l: string, i: number) => Math.max(estTextWidth(l, pt), em ? HUG_SLACK * pt * [...l].reduce((a, c, k) => a + em(c, starts[i] + k), 0) : 0);
-  const natW = Math.min(w, Math.max(0, ...lines.map(lineW)) / 72);
+  const natW = Math.min(w, indent + Math.max(0, ...lines.map(lineW)) / 72);
   const h = node.style.height ?? (lines.length * pt * LAYOUT_LH) / 72;
   if (pt < LAYOUT_MIN_PT) ctx.issues.push({ code: "min-font", message: `文字が小さすぎます（${pt.toFixed(1)}pt < ${LAYOUT_MIN_PT}pt）: ${node.text.slice(0, 20)}` });
   return {
-    node, x: 0, y: 0, w, h, natW: node.style.width ?? natW, kids: [], lines, pt, joins: lineJoins(node.text, lines), ...(node.runs ? { parts: splitParts(node.text, lines, node.runs) } : {}),
+    node: written, x: 0, y: 0, w, h, natW: node.style.width ?? natW, kids: [], ...(mark ? { bullet: { mark, indent } } : {}), lines, pt, joins: lineJoins(node.text, lines), ...(whole ? { forced: true } : {}), ...(node.runs ? { parts: splitParts(node.text, lines, node.runs) } : {}),
     bold, ...(pt > ctx.basePt * STEP_SCALE["xx-large"] && lines.length === 1 ? { oneLine: true } : {}),
-    color: node.style.color ?? inh.color, textAlign: node.style.textAlign ?? inh.textAlign,
+    color: node.style.color ?? inh.color, textAlign,
   };
 }
 
@@ -200,13 +244,13 @@ export function lay(node: LNode, availW: number, ctx: LayoutCtx, inh: Inh = {}, 
   }
   if (node.t === "diagram") {
     const w = node.style.width ?? availW;
-    return { node, x: 0, y: 0, w, h: node.style.height ?? forcedH ?? FIGURE_MIN_H, natW: w, kids: [] };
+    return { node, x: 0, y: 0, w, h: node.style.height ?? forcedH ?? (/^\s*type:\s*(xychart|pie)\b/m.test(node.yaml) ? ctx.chartH : undefined) ?? FIGURE_MIN_H, natW: w, kids: [] };
   }
   const st = node.style;
-  const [pt, pr, pb, pl] = padOf(st);
+  const [pt, pr, pb, pl] = padOf(st, ctx.tight);
   const w = st.width ?? availW;
   const cw = Math.max(w - pl - pr, 0);
-  const gap = st.gap ?? 0;
+  const gap = (st.gap ?? 0) * (ctx.tight ?? 1);
   const childInh: Inh = { color: st.color ?? inh.color, textAlign: st.textAlign ?? inh.textAlign };
   const outerH = forcedH ?? st.height;
   const innerH = outerH !== undefined ? Math.max(outerH - pt - pb, 0) : undefined;
@@ -216,8 +260,9 @@ export function lay(node: LNode, availW: number, ctx: LayoutCtx, inh: Inh = {}, 
 
   if (st.display === "grid") {
     const cols = st.cols ?? [1];
-    const sum = cols.reduce((a, b) => a + b, 0);
-    const colW = cols.map((f) => ((cw - gap * (cols.length - 1)) * f) / sum);
+    const room = cw - gap * (cols.length - 1), colW = columnWidths(st, room);
+    const wide = colW.reduce((a, b) => a + b, 0) - room;
+    if (wide > 1e-6) ctx.issues.push({ code: "overflow", message: `横並びの要素が枠の幅に収まりません（${wide.toFixed(2)}in はみ出し）` });
     kids = [];
     let y = 0;
     const rows = Array.from({ length: Math.ceil(node.children.length / cols.length) }, (_, r) => node.children.slice(r * cols.length, (r + 1) * cols.length));
@@ -231,7 +276,7 @@ export function lay(node: LNode, availW: number, ctx: LayoutCtx, inh: Inh = {}, 
       const rowH = heights[r] + (roomy[r] || sharing === rows.length ? spare / sharing : 0);
       let x = 0;
       row.forEach((c, i) => {
-        const k = st.align && st.align !== "stretch" && !fills(c, "height") ? first[i] : lay(c, colW[i], ctx, childInh, rowH);
+        const k = (!stretches(c) || (st.align && st.align !== "stretch")) && !fills(c, "height") ? first[i] : lay(c, colW[i], ctx, childInh, rowH);
         k.x = x + (st.align === "center" ? (colW[i] - k.w) / 2 : st.align === "end" ? colW[i] - k.w : 0);
         k.y = y + (st.align === "center" ? (rowH - k.h) / 2 : st.align === "end" ? rowH - k.h : 0);
         kids.push(k);
@@ -258,7 +303,7 @@ export function lay(node: LNode, availW: number, ctx: LayoutCtx, inh: Inh = {}, 
     const between = st.justify === "space-between" && n > 1 ? slack / (n - 1) : 0;
     const align = st.align ?? "stretch";
     kids = node.children.map((c, i) => {
-      const k = align === "stretch" || fills(c, "height") ? lay(c, widths[i], ctx, childInh, lineH) : first[i];
+      const k = (align === "stretch" && stretches(c)) || fills(c, "height") ? lay(c, widths[i], ctx, childInh, lineH) : first[i];
       k.x = x;
       k.y = align === "center" ? (lineH - k.h) / 2 : align === "end" ? lineH - k.h : 0;
       x += widths[i] + gap + between;
@@ -312,11 +357,36 @@ export function place(l: Laid, ox: number, oy: number): Laid {
   return l;
 }
 
-/** Lay the whole block into `box` (the bound placeholder rect). Overflow past the box is reported, not scaled. */
-export function layoutBlock(root: LNode & { t: "box" }, box: { x: number; y: number; w: number; h: number }, ctx: LayoutCtx): Laid {
+/** The steps a block with too much in it is tightened by, and the smallest body text (pt) they may lead to. */
+const TIGHTEN = [0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55, 0.5, 0.45, 0.4];
+const TIGHT_MIN_PT = 11;
+/** Gaps stop here; on a template with very large text (28pt) only the text goes on getting smaller. */
+const TIGHT_MIN_GAP = 0.7;
+/** The height (inches) a chart is kept at while the text around it can still give way, and how far it does. */
+const CHART_GOOD_H = 2.2;
+const CHART_STEPS = 3;
+
+const holdsChart = (n: LNode): boolean => (n.t === "diagram" && /^\s*type:\s*(xychart|pie)\b/m.test(n.yaml)) || (n.t === "box" && n.children.some(holdsChart));
+
+/** Lay the whole block into `box` (the bound placeholder rect). What does not fit is drawn with smaller text AND
+ *  smaller gaps, by one factor (gaps down to 70%), so the block keeps its proportions; a chart keeps its height first. What still does
+ *  not fit at the floor is reported. `basePt` = the body text it was laid out with. */
+export function layoutBlock(root: LNode & { t: "box" }, box: { x: number; y: number; w: number; h: number }, ctx: LayoutCtx): Laid & { basePt: number } {
   const only = root.children.length === 1 ? root.children[0] : undefined;
   // A drawing that is the whole block stands in the middle of the box, as a diagram of its own does.
   const solo = only?.t === "svg" && only.style.width === undefined && only.style.height === undefined;
-  const l = lay(solo ? { ...root, style: { ...root.style, justify: "center" } } : root, box.w, ctx, {}, box.h);
-  return place(l, box.x, box.y);
+  const node = solo ? { ...root, style: { ...root.style, justify: "center" as const } } : root;
+  const tryAt = (k: number, chartH?: number) => {
+    const own: LayoutCtx = { ...ctx, basePt: ctx.basePt * k, tight: Math.max(k, TIGHT_MIN_GAP), chartH, issues: [] };
+    const laid = lay(node, box.w, own, {}, box.h);
+    return { laid, basePt: own.basePt, issues: own.issues, over: own.issues.some((i) => i.code === "overflow") };
+  };
+  const steps = [1, ...TIGHTEN.filter((k) => ctx.basePt * k >= Math.min(TIGHT_MIN_PT, ctx.basePt))];
+  const first = (ks: readonly number[], chartH?: number) => {
+    for (const k of ks) { const t = tryAt(k, chartH); if (!t.over) return t; }
+    return undefined;
+  };
+  const best = (holdsChart(root) ? first(steps.slice(0, CHART_STEPS + 1), CHART_GOOD_H) : undefined) ?? first(steps) ?? tryAt(steps[steps.length - 1]);
+  ctx.issues.push(...best.issues);
+  return { ...place(best.laid, box.x, box.y), basePt: best.basePt };
 }

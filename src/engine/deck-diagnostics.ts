@@ -17,7 +17,7 @@ import type { LayoutInfo, ThemeFonts } from "./template-loader";
 import { autoSelectLayout, suggestLayouts } from "./template-loader";
 import { slideBindingPlan } from "./group-binding";
 import { drawnSlide } from "./group-draw";
-import { boxFit, contentBodyBox, packParagraphs } from "./distill";
+import { boxFit, contentBodyBox, packParagraphs, fitsOnePage, mostLines } from "./distill";
 import { IMAGE_MARKDOWN_RE, unrecognizedMetaKey, type SlideParseNotice } from "./parse-notice";
 import { materializeDerivedSlides, sectionFooterFor } from "./deck-sections";
 import { arrangedLayout, arrangeIssues } from "./body-arrange-layout";
@@ -34,6 +34,7 @@ import { fitTitle, slideRoleContent } from "./title-fit";
 import { kpiValueOverflows } from "./kpi-overflow";
 import { bodyBoxOverflows } from "./body-box-fit";
 import { augmentFixFor, columnAugmentHint } from "./layout-augment-plan";
+import { frameRowIssues } from "./frame-row-hint";
 import { rescueMessage } from "./field-rescue";
 import { FIGURE_KIND_LABEL } from "./slide-figures";
 import { markerLayoutMissingHint } from "./slide-marker-hint";
@@ -155,11 +156,11 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
     if (isVisual || !body) return;
 
     // Overflow: the body needs more than one box, or a single bullet is taller than the box.
-    if (box) {
+    if (box && !fitsOnePage(body.paragraphs, box)) {
       const chunks = packParagraphs(body.paragraphs, box);
       const only = boxFit(chunks[0], box);
       if (chunks.length > 1 || only.lines > only.maxLines) {
-        add("body-overflow", `本文がテンプレート容量を超過（最大${box.maxLines}行）`, ["split", "condense", "visualize"]);
+        add("body-overflow", `本文がテンプレート容量を超過（文字を下限まで小さくしても最大${mostLines(box)}行）`, ["split", "condense", "visualize"]);
       }
     }
 
@@ -209,7 +210,7 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
       const fix = others.length > 0 && others.every((u) => /^[1-9]$/.test(u.idx)) ? augmentFixFor(slide, i, deck.slides.length, catalog, layouts) : undefined;
       if (others.length > 0) add("unbound-content", `内容 ${others.length} 件（先頭「${contentHead(others[0].content)}」）がこのレイアウト（${layout.name}）に入りません（出力時に消えます）${fix ? `。「テンプレートを強化」で ${fix}のレイアウトを追加すると入ります` : ""}`, fix ? ["augment"] : []);
       if (rows.length > 0) add("unbound-content", `${rows.map((u) => `${fieldRowName(u.idx as FieldKind)}:`).join(" / ")} 行の置き場（専用枠）がこのレイアウト（${layout.name}）にありません（出力時に消えます）。本文に書くか、枠のあるテンプレートを使ってください`);
-      for (const r of plan.rescued ?? []) add("field-row-rescued", rescueMessage(r, layout.name));
+      for (const r of plan.rescued ?? []) if (r.via !== "strip") add("field-row-rescued", rescueMessage(r, layout.name));
 
       // #390 never-silent: body text that DID bind, but to a placeholder a visual replaces (table /
       // figure / image) or overwrites (code) — export never draws it. Reads the SAME occupancy map the
@@ -304,7 +305,7 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
       }
 
       // #568: an N-column slide on a template with no N-column layout → guide to 「テンプレを強化」 (guide only).
-      const hint = columnAugmentHint(slide, i, deck.slides.length, catalog, layouts, layout.name);
+      const hint = layout.sectionsOf ? undefined : columnAugmentHint(slide, i, deck.slides.length, catalog, layouts, layout.name);
       if (hint) issues.push({ slideIndex: i, title: slideTitle(slide), id: "missing-column-layout", level: RULE_LEVEL["missing-column-layout"], message: hint, levers: [] });
 
       // #437 never-silent: an over-long title is SHRUNK to its box by export/preview (title-fit, R7) —
@@ -332,7 +333,7 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
     });
   }
 
-  return issues;
+  return [...issues, ...frameRowIssues(deck)];
 }
 
 /** Turn the parser's ParseNotice[] (#148 — drops only IT could see, e.g. a dropped 2nd table) into

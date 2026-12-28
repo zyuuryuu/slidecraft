@@ -6,6 +6,8 @@
  * replace text content while preserving lstStyle/spPr from the layout.
  */
 
+import { topStrip } from "./top-strip";
+import { RULE_ALPHA } from "./body-sections";
 import { findSlideLayout } from "./body-arrange-layout";
 import JSZip from "jszip";
 import type { DeckIR, SlideIR, PlaceholderContent } from "./slide-schema";
@@ -25,7 +27,10 @@ import { beforeAfterOverlay, beforeAfterShapesXml } from "./before-after";
 import { paragraphsToOoxml, type LinkResolver } from "./md-to-ooxml";
 import { baseLineFactor, type LevelSpacing } from "./list-indent";
 import { createLinkRegistry } from "./hyperlink-rels";
-import { titleFontPt } from "./title-fit";
+import { drawnText } from "./drawn-text";
+import { withRealBold } from "./real-bold";
+import { boldRunFonts } from "./cjk-class";
+import { slidePanelXml } from "./panel-fit";
 import { paintToShapeXml, renumberShapeIds } from "./pptx-writer";
 import type { ChartsMode } from "./pptx-native-chart";
 import { nativeChartPartsForYaml, writeNativeChart, maxChartNumber, XLSX_CT, CHART_REL_ID, type NativeChartParts } from "./pptx-native-chart-parts";
@@ -64,6 +69,9 @@ const tightCodeLines = (shapeXml: string) => shapeXml.replace(
   `<a:pPr$1><a:lnSpc><a:spcPct val="100000"/></a:lnSpc><a:spcBef><a:spcPts val="0"/></a:spcBef><a:buNone/>`,
 );
 
+
+
+
 // ── Replace text in a placeholder shape XML ──
 
 function replaceTextInShape(
@@ -72,8 +80,10 @@ function replaceTextInShape(
   link?: LinkResolver,
   szPt?: number, // #437: pre-computed title size (title-fit) baked into the runs; absent → inherit
   levels?: readonly LevelSpacing[], // #954: indents the template leaves out are written per paragraph
+  ownStyle = false, // a box the layout does not have (body-split.extraBody): it cannot inherit, so it keeps the style
+  boldFontXml?: string, // real-bold: typefaces of bold runs
 ): string {
-  const newParagraphs = paragraphsToOoxml(content.paragraphs, link, szPt, levels);
+  const newParagraphs = paragraphsToOoxml(content.paragraphs, link, szPt, levels, boldFontXml);
 
   const txStart = shapeXml.indexOf("<p:txBody>");
   const txEnd = shapeXml.indexOf("</p:txBody>");
@@ -92,7 +102,8 @@ function replaceTextInShape(
   // normal inheritance while looking identical, since the layout supplies exactly the same lstStyle.
   // bodyPr is a required first child of txBody — keep the layout's (anchor/autofit) or a minimal one.
   const bodyPr = inner.match(/<a:bodyPr\b[^>]*(?:\/>|>[\s\S]*?<\/a:bodyPr>)/)?.[0] ?? "<a:bodyPr/>";
-  const preserved = bodyPr + "<a:lstStyle/>";
+  const lstStyle = ownStyle ? inner.match(/<a:lstStyle>[\s\S]*?<\/a:lstStyle>/)?.[0] : undefined;
+  const preserved = bodyPr + (lstStyle ?? "<a:lstStyle/>");
   return (
     shapeXml.substring(0, txStart) +
     "<p:txBody>" +
@@ -101,6 +112,13 @@ function replaceTextInShape(
     "</p:txBody>" +
     shapeXml.substring(txEnd + "</p:txBody>".length)
   );
+}
+
+/** A thin line between two sections of the body (body-sections). */
+function ruleXml(id: number, r: { x: number; y: number; w: number; color: string }): string {
+  const emu = (v: number) => Math.round(v * 914400);
+  return `<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="${id}" name="Rule"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr><a:xfrm><a:off x="${emu(r.x)}" y="${emu(r.y)}"/><a:ext cx="${emu(r.w)}" cy="0"/></a:xfrm>`
+    + `<a:prstGeom prst="line"><a:avLst/></a:prstGeom><a:ln w="9525"><a:solidFill><a:srgbClr val="${r.color}"><a:alpha val="${RULE_ALPHA * 1000}"/></a:srgbClr></a:solidFill></a:ln></p:spPr></p:cxnSp>`;
 }
 
 // ── Build slide XML from layout placeholders + content ──
@@ -117,7 +135,7 @@ async function buildSlideXml(
   tableHead?: TableHeaderColors, // #869: table header colors from the template theme (tableHeaderColors)
   slideNumber: number | null = null, // #1088: for the layout's number box; null = a cover
 ): Promise<{ xml: string; media: SlideMedia[]; linkRels: string; charts: { parts: NativeChartParts; relId: string }[]; figures: ("native" | "shapes")[] }> {
-  const slide = drawnSlide(stored, layout); // #1109
+  const slide = drawnSlide(stored, layout, page?.themeColors); // #1109
   // Bind content to placeholders BY ROLE (not idx) via the SHARED binding — the SAME function the
   // live preview uses, so export and preview can't diverge (WYSIWYG), and any template's idx
   // convention binds correctly (an alien master's title/body idxs match through their role).
@@ -145,6 +163,7 @@ async function buildSlideXml(
 
   let shapes = "";
   let id = 2;
+  for (const d of layout.slidePanels ?? []) shapes += slidePanelXml(id++, d);
   // Backmost: the behind backdrop paints FIRST — before the placeholder shapes — never as <p:bg>.
   if (fig.behind) { shapes += imagePicXml(id, fig.behind.image, fig.behind.box, fig.behind.rId); id++; }
   // #715: a translucent band right above the backdrop, under its caption (image-structure layouts only).
@@ -191,7 +210,8 @@ async function buildSlideXml(
     if (!content) continue;
 
     // #437 (R7): an over-long title is shrunk to its box here — the SAME fitTitle preview and review read.
-    let shapeXml = replaceTextInShape(ph.shapeXml, content, links.rIdFor, titleFontPt(slide, content, ph.style, ph.flush), ph.style.levelSpacing);
+    const drawn = drawnText(slide, content, ph);
+    let shapeXml = replaceTextInShape(ph.shapeXml, { ...content, paragraphs: drawn.paragraphs }, links.rIdFor, drawn.titlePt, ph.style.levelSpacing, ph.ownStyle, boldRunFonts(ph.style, fonts && { minorLatin: fonts.body, minorEa: fonts.bodyEa, majorLatin: fonts.heading, majorEa: fonts.headingEa })?.xml);
     const inset = overlay?.insets.get(ph.idx);
     if (inset !== undefined) shapeXml = withLeftInset(shapeXml, inset); // room for the #400 icon
     if (overlay?.oneLine.has(ph.idx)) shapeXml = withNoWrap(shapeXml, ph.style.align);
@@ -211,7 +231,15 @@ async function buildSlideXml(
     shapes += r.xml;
     id = r.next;
   }
+  for (const r of layout.rules ?? []) { shapes += ruleXml(id, r); id++; }
   for (const n of [rescue.subtitle, rescue.band, rescue.note]) if (n) { shapes += fieldNoteShapeXml(id, n); id++; }
+
+  const strip = page && topStrip(slide, layout, bound, page, fonts);
+  if (strip) {
+    const r = renumberShapeIds((await layoutBlockShapeXml(strip.source, strip.box, strip.opts, fonts)).xml, id);
+    shapes += r.xml;
+    id = r.next;
+  }
 
   if (overlay && !isEmptyOverlay(overlay)) {
     const r = renumberShapeIds(nameGroups(await paintToShapeXml((t) => paintGroupOverlay(t, overlay)), named, () => ICON_ALT), id);
@@ -413,15 +441,17 @@ export async function generatePptx(
     const built = await buildSlideXml(layout, slide, sectionFooterFor(deck, i), opts.charts, diagramFontsFor(page.themeFonts), page, tableHeaderColors(page.themeColors), slideNumberFor(template, catalog, layoutName, i));
     for (const f of built.figures) opts.onFigure?.(f);
     let linkRels = built.linkRels;
+    const bodyFace = diagramFontsFor(page.themeFonts);
+    const realBold = (xml: string) => withRealBold(xml, { latin: bodyFace.body, ea: bodyFace.bodyEa });
     for (const c of built.charts) {
-      const w = writeNativeChart(zip, c.parts, ++chartNum, c.relId);
+      const w = writeNativeChart(zip, { ...c.parts, chartXml: realBold(c.parts.chartXml) }, ++chartNum, c.relId);
       linkRels += w.slideRel;
       ctEntries.push(w.ctOverride);
       mediaDefaults.set("xlsx", XLSX_CT);
     }
 
     // Each referenced image has its OWN rId (a behind backdrop can coexist with a mermaid PNG). SVG / WebP: slide-media.
-    const written = await writeSlideMedia(zip, slideNum, built.xml, built.media, rasterizeSvg, opts.imageToPng);
+    const written = await writeSlideMedia(zip, slideNum, realBold(built.xml), built.media, rasterizeSvg, opts.imageToPng);
     for (const [ext, mime] of written.types) mediaDefaults.set(ext, mime);
     if (written.svgWithoutPng) opts.onSvgWithoutPng?.(i);
 

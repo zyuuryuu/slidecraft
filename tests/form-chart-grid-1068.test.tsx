@@ -5,6 +5,7 @@ import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import i18n from "../src/i18n";
 import SlideEditor from "../src/components/SlideEditor";
+import { parseDiagramYaml } from "../src/engine/diagram-node-shrink";
 import { parseMd } from "../src/engine/md-parser";
 import { serializeMd } from "../src/engine/md-serializer";
 import type { SlideIR } from "../src/engine/slide-schema";
@@ -102,5 +103,19 @@ describe("#1068 フォームのグラフ", () => {
     await type(cellAt(1, 1, second), "65");
     expect(f.md()).toContain("65");
     expect(f.md()).toContain("1250");
+  });
+  it("#1215 ガントチャート：作業名を棒の中に書く指定と、年の始まりを選べて、外すと元に戻る", async () => {
+    const { md, before } = await open('# 計画\n\n```diagram\ntype: gantt\nnodes: []\ngantt:\n  startDate: "2027-04-01"\n  tasks:\n    - { name: 設計, start: 0, end: 90 }\n```');
+    const box = () => [...document.querySelectorAll("label")].find((l) => l.textContent?.includes("作業名を棒の中に書く"))!.querySelector("input")!;
+    const months = () => [...document.querySelectorAll("label")].find((l) => l.textContent?.includes("年の始まり"))?.querySelector("select");
+    expect(months()).toBeUndefined();
+    await act(async () => box().click());
+    expect(md()).toContain("style: roadmap");
+    expect(md()).not.toContain("yearStart");
+    await act(async () => { months()!.value = "4"; months()!.dispatchEvent(new Event("change", { bubbles: true })); });
+    expect(md()).toContain("yearStart: 4");
+    await act(async () => box().click());
+    const spec = (text: string) => parseDiagramYaml(parseMd(text).slides[0].diagram!.yaml);
+    expect(spec(md())).toEqual(spec(before));
   });
 });

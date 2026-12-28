@@ -221,6 +221,7 @@ export function fieldRowLines(slide: SlideIR): string[] {
   const out: string[] = [];
   for (const { name, kind } of FIELD_ROWS) {
     const ph = getPlaceholder(slide, kind);
+    if (kind === "tracker" && (ph?.paragraphs.length ?? 0) > 1 && ph!.paragraphs.some((p) => p.segments.some((s) => s.bold))) continue; // the derived chapter list (deck-sections)
     for (const p of ph?.paragraphs ?? []) {
       const text = serializeInline(p.segments).trim();
       if (text) out.push(`${name}: ${text}`);

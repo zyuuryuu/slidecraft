@@ -11,7 +11,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
   "paragraph": "レイアウト 3 ×1",
   "section": "カスタム 4 ×1",
   "table": "レイアウト 3 ×1",
-  "twelveBullets": "レイアウト 3 ×2",
+  "twelveBullets": "レイアウト 3 ×1",
   "twoBullets": "レイアウト 3 ×1",
 }
 `;
@@ -107,7 +107,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
   "paragraph": "タイトルとコンテンツ ×1",
   "section": "セクション見出し ×1",
   "table": "タイトルとコンテンツ ×1",
-  "twelveBullets": "タイトルとコンテンツ ×2",
+  "twelveBullets": "タイトルとコンテンツ ×1",
   "twoBullets": "タイトルとコンテンツ ×1",
 }
 `;
@@ -123,7 +123,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
   "paragraph": "Title and Content (2) ×1",
   "section": "Section Title (2) ×1",
   "table": "Title and Content (2) ×1",
-  "twelveBullets": "Title and Content (2) ×2",
+  "twelveBullets": "Title and Content (2) ×1",
   "twoBullets": "Title and Content (2) ×1",
 }
 `;
@@ -139,7 +139,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
   "paragraph": "Content.1Body.Single ×1",
   "section": "Section.1Title.Single ×1",
   "table": "Content.1Body.Single ×1",
-  "twelveBullets": "Content.1Body.Single ×2",
+  "twelveBullets": "Content.1Body.Single ×1",
   "twoBullets": "Content.1Body.Single ×1",
 }
 `;
@@ -155,7 +155,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
   "paragraph": "Content.1Body.Single ×1",
   "section": "Section.1Title.Single ×1",
   "table": "Content.1Body.Single ×1",
-  "twelveBullets": "Content.1Body.Single ×2",
+  "twelveBullets": "Content.1Body.Single ×1",
   "twoBullets": "Content.1Body.Single ×1",
 }
 `;
@@ -171,7 +171,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
   "paragraph": "Content.1Body.Single ×1",
   "section": "Section.1Title.Single ×1",
   "table": "Content.1Body.Single ×1",
-  "twelveBullets": "Content.1Body.Single ×2",
+  "twelveBullets": "Content.1Body.Single ×1",
   "twoBullets": "Content.1Body.Single ×1",
 }
 `;
@@ -187,7 +187,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
   "paragraph": "Content.1Body.Single ×1",
   "section": "Section.1Title.Single ×1",
   "table": "Content.1Body.Single ×1",
-  "twelveBullets": "Content.1Body.Single ×2",
+  "twelveBullets": "Content.1Body.Single ×1",
   "twoBullets": "Content.1Body.Single ×1",
 }
 `;
@@ -203,7 +203,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
   "paragraph": "Content.1Body.Single ×1",
   "section": "Section.1Title.Single ×1",
   "table": "Content.1Body.Single ×1",
-  "twelveBullets": "Content.1Body.Single ×2",
+  "twelveBullets": "Content.1Body.Single ×1",
   "twoBullets": "Content.1Body.Single ×1",
 }
 `;
@@ -219,7 +219,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
   "paragraph": "Content.1Body.Single ×1",
   "section": "Section.1Title.Single ×1",
   "table": "Content.1Body.Single ×1",
-  "twelveBullets": "Content.1Body.Single ×2",
+  "twelveBullets": "Content.1Body.Single ×1",
   "twoBullets": "Content.1Body.Single ×1",
 }
 `;
@@ -235,7 +235,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
   "paragraph": "Content.1Body.Single ×1",
   "section": "Section.1Title.ColorField ×1",
   "table": "Content.1Body.Single ×1",
-  "twelveBullets": "Content.1Body.Single ×2",
+  "twelveBullets": "Content.1Body.Single ×1",
   "twoBullets": "Content.1Body.Single ×1",
 }
 `;
@@ -251,7 +251,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
   "paragraph": "Content.1Body.Single ×1",
   "section": "Section.1Title.ColorField ×1",
   "table": "Content.1Body.Single ×1",
-  "twelveBullets": "Content.1Body.Single ×2",
+  "twelveBullets": "Content.1Body.Single ×1",
   "twoBullets": "Content.1Body.Single ×1",
 }
 `;
@@ -363,7 +363,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
   "paragraph": "Content.1Body.Single ×1",
   "section": "Section.1Title.ColorField ×1",
   "table": "Content.1Body.Single ×1",
-  "twelveBullets": "Content.1Body.Single ×2",
+  "twelveBullets": "Content.1Body.Single ×1",
   "twoBullets": "Content.1Body.Single ×1",
 }
 `;
@@ -379,7 +379,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
   "paragraph": "Content.1Body.Single ×1",
   "section": "Section.1Title.ColorField ×1",
   "table": "Content.1Body.Single ×1",
-  "twelveBullets": "Content.1Body.Single ×2",
+  "twelveBullets": "Content.1Body.Single ×1",
   "twoBullets": "Content.1Body.Single ×1",
 }
 `;

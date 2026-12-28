@@ -35,6 +35,11 @@ export const GanttSchema = z.object({
     end: z.number(),
     status: z.string().default(""),
   })).default([]),
+  /** #1215: "roadmap" = names inside the bars, tasks that do not overlap on one row, sections as row heads, years and
+   *  their parts as the heading. Left out, one row per task with its name on the left. */
+  style: z.enum(["roadmap"]).optional(),
+  /** Roadmap: the month a year starts with (4 = fiscal years from April, written 年度). */
+  yearStart: z.number().int().min(1).max(12).optional(),
 });
 export type Gantt = z.infer<typeof GanttSchema>;
 

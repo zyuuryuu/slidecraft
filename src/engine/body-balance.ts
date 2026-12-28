@@ -1,16 +1,15 @@
 /**
- * body-balance.ts — 内容の少ないスライドの本文を、枠の高さに合わせて広げ、上下の中央寄りに置く（#977）。
+ * body-balance.ts — 内容の少ないスライドの本文を、枠の高さに合わせて広げる（#977）。
  *
  * 箇条書き 3 行のようなスライドは、本文が枠の上端に張り付いて下半分が空き、「途中で終わっている」ように見える。
- * 文字の大きさは変えず（ページごとに大きさが変わると資料の統一感が落ちる・オーナー決定）、項目の間と置く高さを整える。
+ * 文字の大きさは変えず（ページごとに大きさが変わると資料の統一感が落ちる・オーナー決定）、項目の間を整える。
  *
  *  - 対象: ゆったり組む指定（行間 100% 超）の本文枠を持つテンプレ＝配布資料を除く同梱テンプレ。社外のテンプレは
  *    loader が行間を読まないので対象にならず、同じ layout をそのまま返す。
- *  - 列・比較・カードは全部の列を同じだけ下げる（列どうしの頭がそろったまま）。すぐ上の見出しラベルも一緒に動く。
+ *  - 本文の始まる高さは、どのページでも枠の上端のまま動かさない（図の横・図の上の文も同じ）。
  *  - 手順は番号の矢印・手順名・本文の組ごと下げる（#975）。
  *  - 項目の間は、本文が枠の FILL を占めるまで広げる（上限 MAX_SPREAD 倍）。列は同じ倍率にして行をそろえる。手順は
  *    組ごとの並びが決まっているので広げない。
- *  - 図（箱と線の図）の横の本文は、枠の中央に描かれる図と高さがそろうように真ん中へ置く。
  *  - 列ごとに面や区切り線があるレイアウトと目次は、下げずに項目の間だけを広げる（面の上端から読ませる）。
  *  - 表・グラフ・画像・コードのあるスライド、章扉・締めは動かさない。
  *
@@ -31,10 +30,8 @@ import { baseLineFactor } from "./list-indent";
 import { bodyTextHeightPt } from "./text-fit";
 import { withShapeXfrm } from "./ooxml-geom";
 
-/** 余った高さのうち、本文の上に回す割合。続けて見たときに本文の始まる高さがページごとに動かないよう、わずかに下げるだけにする。 */
-const TOP_SHARE = 0.12;
-/** 図の横の本文は、枠の中央に描かれる図と高さをそろえる。 */
-const TOP_SHARE_BESIDE_FIGURE = 0.5;
+/** 手順の組を下げる割合（余った高さのうち）。文章の本文は下げない: 続けて見たときに、始まる高さがページごとに動く。 */
+const STEP_TOP_SHARE = 0.25;
 /** 本文がこの割合を占めるまで、項目の間を広げる。 */
 const FILL = 0.65;
 /** 広げる上限（テンプレの段落のあき＝半行の何倍か）。これを超えると、ひとまとまりの箇条書きに見えない。 */
@@ -52,7 +49,7 @@ function hasColumnFrames(layout: Pick<LayoutInfo, "placeholders"> & { decoration
   const cols = layout.placeholders.filter((p) => placeholderRole(p) === "body" && /^[1-9]$/.test(p.idx)).map((p) => p.style);
   if (cols.length < 2) return false;
   return (layout.decorations ?? []).some((d) => {
-    const on = cols.filter((c) => c.x >= d.x - 0.01 && c.x + c.w <= d.x + d.w + 0.01 && c.y >= d.y - 0.01 && c.y + c.h <= d.y + d.h + 0.01).length;
+    const on = cols.filter((c) => c.x >= d.x - 0.01 && c.x + c.w <= d.x + d.w + 0.01 && c.y >= d.y - 0.01 && c.y < d.y + d.h).length;
     const between = d.w < 0.05 && cols.some((c) => c.x + c.w <= d.x) && cols.some((c) => c.x >= d.x + d.w);
     return between || (on > 0 && on < cols.length);
   });
@@ -97,7 +94,7 @@ function plan(slide: SlideIR, layout: Pick<LayoutInfo, "name" | "placeholders">)
   const labels = filled.filter((l) => cells.has(l.idx) || !isRoomy(l) && placeholderRole(l) === "body" && !fieldSlotOf(l)
     && bodies.some((b) => l.style.x < b.style.x + b.style.w && b.style.x < l.style.x + l.style.w && l.style.y < b.style.y && b.style.y - (l.style.y + l.style.h) < 0.4));
   if (figures.length === 0 && (agenda || (slide.groupKind !== "step" && hasColumnFrames(layout)))) return { dy: 0, spread, idxs: new Set(bodies.map((p) => p.idx)) };
-  return { dy: free * (figures.length ? TOP_SHARE_BESIDE_FIGURE : TOP_SHARE), spread, idxs: new Set([...bodies, ...labels].map((p) => p.idx)) };
+  return { dy: slide.groupKind === "step" ? free * STEP_TOP_SHARE : 0, spread, idxs: new Set([...bodies, ...labels].map((p) => p.idx)) };
 }
 
 /** 項目の間を `spread` 倍にした枠の体裁。プレビュー・書き出し・溢れの見積もりは、これを list-indent で読む。 */

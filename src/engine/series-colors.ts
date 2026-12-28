@@ -67,6 +67,21 @@ export function seriesColors(themeColors: Readonly<Record<string, string>>, page
 export interface GanttColors { planned: string; active: string; done: string; crit: string }
 export const BUILTIN_GANTT: GanttColors = { planned: "#3B82F6", active: "#06B6D4", done: "#64748B", crit: "#EF4444" };
 
+/** The key of a task's `status` in the colours. */
+export function ganttStatusKey(status: string): keyof GanttColors {
+  if (status.includes("crit")) return "crit";
+  if (status.includes("active")) return "active";
+  if (status.includes("done")) return "done";
+  return "planned";
+}
+
+export const STATUS_LEGEND: { key: keyof GanttColors; label: string }[] = [
+  { key: "planned", label: "予定" },
+  { key: "active", label: "進行中" },
+  { key: "done", label: "完了" },
+  { key: "crit", label: "重要" },
+];
+
 const STATUS_DISTINCT = 25;
 export const CRIT_DISTINCT = 35; // a brand red or orange must not read as "critical"
 

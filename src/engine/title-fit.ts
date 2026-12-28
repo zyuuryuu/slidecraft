@@ -5,8 +5,7 @@
  * bodyPr carries no autofit at all (Midnight: `wrap="square" anchor="t"` → the wrapped line spills out
  * of the box), so the size is computed HERE and baked into the title runs (`sz`). ONE function
  * (fitTitle) is read by all three consumers so they cannot disagree (R8):
- *   - export   — placeholder-filler bakes `titleRunSz` into the title runs
- *   - preview  — SlidePreview renders the title placeholder at `titleFontPt`
+ *   - export and preview — drawn-text gives both the size of the title runs
  *   - review   — deck-diagnostics warns `title-overflow` iff `fits` is false (never-silent)
  * A title that already fits returns its base size → nothing is baked → output stays byte-identical.
  *
@@ -30,7 +29,7 @@ import { wrapToWidth } from "./draw-target";
 export const TITLE_MIN_SCALE = 0.7;
 
 export const INSET_IN = 0.1; // placeholderFitBox's pad (template-catalog)
-const LINE_HEIGHT = 1.2; // placeholderFitBox's line height (template-catalog)
+export const LINE_HEIGHT = 1.2; // placeholderFitBox's line height (template-catalog)
 const STEP_PT = 1;
 
 export interface TitleFit {
@@ -101,8 +100,6 @@ export function fitTitle(paragraphs: readonly Paragraph[], style: { w: number; h
 
 /** A last line of this many characters or fewer looks like a mistake ("システム構 / 成"). */
 const WIDOW_CHARS = 2;
-/** How far the title may shrink to pull such a line up. */
-const WIDOW_MIN_SCALE = 0.85;
 
 /** Does the text break in a box so that its last line holds only one or two characters? */
 export function endsInWidow(paragraph: Paragraph, style: { w: number }, pt: number): boolean {
@@ -110,23 +107,10 @@ export function endsInWidow(paragraph: Paragraph, style: { w: number }, pt: numb
   return wrapped.length > 1 && [...wrapped[wrapped.length - 1].trim()].length <= WIDOW_CHARS;
 }
 
-/** The largest size, down to WIDOW_MIN_SCALE of the template's, at which a title whose last line holds only one or two
- *  characters takes a line less; undefined when it has no such line, or no size helps. */
-function withoutWidow(paragraphs: readonly Paragraph[], style: { w: number; h: number; fontSize: number }, fontPt: number): number | undefined {
-  if (paragraphs.length !== 1 || !endsInWidow(paragraphs[0], style, fontPt)) return undefined;
-  const { lines } = measureLines(paragraphs, style, fontPt);
-  for (let pt = fontPt - STEP_PT; pt >= style.fontSize * WIDOW_MIN_SCALE; pt -= STEP_PT) {
-    if (measureLines(paragraphs, style, pt).lines < lines) return pt;
-  }
-  return undefined;
-}
-
 /** The pt the title box is drawn at when `content` is the slide's title and it had to shrink; else
- *  undefined (= the template's size, untouched). Shared by export and preview.
- *  @param noWidow also shrink a little rather than leave one or two characters on the last line (bundled templates). */
-export function titleFontPt(slide: SlideIR, content: PlaceholderContent, style: { w: number; h: number; fontSize: number }, noWidow = false): number | undefined {
+ *  undefined (= the template's size, untouched). Read through drawn-text, which export and preview share. */
+export function titleFontPt(slide: SlideIR, content: PlaceholderContent, style: { w: number; h: number; fontSize: number }): number | undefined {
   if (content !== slideRoleContent(slide, "title")) return undefined;
   const fit = fitTitle(content.paragraphs, style);
-  const fontPt = (noWidow && fit.lines > 1 ? withoutWidow(content.paragraphs, style, fit.fontPt) : undefined) ?? fit.fontPt;
-  return fontPt < fit.basePt ? fontPt : undefined;
+  return fit.fontPt < fit.basePt ? fit.fontPt : undefined;
 }
