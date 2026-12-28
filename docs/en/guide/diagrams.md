@@ -66,6 +66,21 @@ edges:
   - { from: b, to: c, label: OK }
 ```
 
+A box can carry a short extra line in `sublabel` (a number such as "−12%" is drawn larger than the name). Use `lanes` to split the flow by who does what, and `groups` to put a frame around some boxes. A group with a `parent` is a frame inside another frame.
+
+```diagram
+type: flowchart
+direction: LR
+lanes:
+  - { id: sales, label: Sales }
+  - { id: acc, label: Accounting }
+nodes:
+  - { id: r, label: Receive invoice, lane: sales }
+  - { id: c, label: Check it, sublabel: 2 days, lane: acc }
+edges:
+  - { from: r, to: c }
+```
+
 ### network — Network diagram
 
 Same structure as `flowchart`, but each node carries an `icon`. Many built-in icons are available, such as `server` / `database` / `cloud`, and they are drawn as native glyphs in PPTX too.
@@ -123,12 +138,12 @@ fragments:
 
 ### timeline — Timeline
 
-Arrange `nodes` in chronological order. Grouping consecutive periods with `group:` creates phase bands. No edges are needed.
+Arrange `nodes` in chronological order. The cards below a period hold its events (`attributes`, one card each) or a single description (`sublabel`). Grouping consecutive periods with `group:` creates phase bands. No edges are needed.
 
 ```diagram
 type: timeline
 nodes:
-  - { id: p1, label: 2023 Planning, group: Phase 1 }
+  - { id: p1, label: 2023 Planning, attributes: [Market research, Budget approved], group: Phase 1 }
   - { id: p2, label: 2024 Development, group: Phase 1 }
   - { id: p3, label: 2025 Launch, group: Phase 2 }
 ```

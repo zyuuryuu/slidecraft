@@ -37,7 +37,7 @@ export function canSerializeToMermaid(spec: DiagramSpec): boolean {
   // Mermaid has no node-icon concept — a round-trip would silently strip every icon.
   if (spec.nodes.some((n) => n.icon)) return false;
   if (spec.type === "sequence") return true;
-  if (spec.type === "timeline") return true; // periods/events/sections/title all round-trip
+  if (spec.type === "timeline") return !spec.nodes.some((n) => n.sublabel); // periods/events/sections/title round-trip; a description has no Mermaid form
   if (spec.type === "quadrant") return true; // axis/quadrant labels + points all round-trip
   if (spec.type === "pie") return !spec.pie; // slices (label + value) + title round-trip; a doughnut has no Mermaid form
   if (spec.type === "gantt") return true; // tasks (offsets) round-trip via explicit dates
@@ -149,11 +149,12 @@ function erSpecToMermaid(spec: DiagramSpec): string {
 function timelineSpecToMermaid(spec: DiagramSpec): string {
   let s = "timeline\n";
   if (spec.title) s += `  title ${spec.title}\n`;
+  const nameOf = new Map(spec.groups.map((g) => [g.id, g.label]));
   let section: string | undefined;
   for (const n of spec.nodes) {
     if (n.group !== section) {
       section = n.group;
-      if (section) s += `  section ${section}\n`;
+      if (section) s += `  section ${nameOf.get(section) || section}\n`;
     }
     s += `  ${n.label} : ${(n.attributes ?? []).join(" : ")}\n`;
   }
