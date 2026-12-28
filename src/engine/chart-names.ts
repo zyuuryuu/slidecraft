@@ -22,12 +22,13 @@ function breaksBetween(head: string, tail: string): boolean {
   return start === " " || end === "-" || isCjkCode(end.charCodeAt(0)) || isCjkCode(start.charCodeAt(0));
 }
 
-/** The name in two lines as even as the line-break rules allow; [name] when it has no place to break. */
+/** The name in two lines as even as the line-break rules allow; [name] when it has no place to break, or would leave one
+ *  character on a line of its own (「販管／費」). */
 export function twoLines(name: string): string[] {
   const full = estTextWidth(name, NAME_PT);
   for (let w = full / 2; w < full; w += NAME_PT / 4) {
     const lines = wrapToWidth(name, w, NAME_PT, {});
-    if (lines.length === 2 && breaksBetween(lines[0], name.slice(lines[0].length))) return lines;
+    if (lines.length === 2 && lines.every((l) => [...l.trim()].length > 1) && breaksBetween(lines[0], name.slice(lines[0].length))) return lines;
   }
   return [name];
 }

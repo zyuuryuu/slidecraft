@@ -237,7 +237,13 @@ export function paintPie(dt: DrawTarget, lay: PieLayout, theme: ThemeConfig): vo
   const fade = dimSet(lay.slices.flatMap((s) => (s.dim ? [s.color] : [])), theme);
   const paint = (s: { color: string; dim?: boolean }) => (s.dim ? fade(s.color) : s.color);
   const labelR = lay.hole ? (r + lay.hole.r) / 2 : r * 0.62;
-  const minPct = Math.max(4, 6.6 / r); // a slice too thin for its label at this radius gets none (4% on a full-size pie)
+  const minPct = Math.max(4, 6.6 / r); // wide enough whatever the slice's direction; a thinner one is measured
+  /** Whether a slice is as wide as its number, across its own direction, `at` this far from the centre. */
+  const holds = (s: PieLayout["slices"][number], at: number) => {
+    const [w, h] = [((`${Math.round(s.pct)}`.length * 0.6 + 1) * lay.valuePt) / 72, (lay.valuePt * 0.9) / 72];
+    const across = Math.abs(Math.sin((s.midDeg * Math.PI) / 180)) * w + Math.abs(Math.cos((s.midDeg * Math.PI) / 180)) * h;
+    return 2 * at * Math.tan((s.pct * Math.PI) / 100) >= across * 1.05;
+  };
 
   // slices: each wedge + its % label, grouped
   for (const s of lay.slices) {
@@ -248,9 +254,9 @@ export function paintPie(dt: DrawTarget, lay: PieLayout, theme: ThemeConfig): vo
       const cuts = whole ? [s.startDeg, s.midDeg, s.endDeg] : [s.startDeg, s.endDeg];
       cuts.slice(1).forEach((end, i) => dt.path?.(ringSegs(cx, cy, r, lay.hole!.r, cuts[i], end), { fill: paint(s), line: { color: whole ? paint(s) : sep, width: whole ? 0.5 : 1.25 } }));
     } else dt.wedge(cx, cy, r, s.startDeg, s.endDeg, { fill: paint(s), line: { color: sep, width: 1.25 } });
-    if (s.pct >= minPct) {
+    const at = r * (nearRim(lay, s) ?? labelR / r);
+    if (s.pct >= minPct || holds(s, at)) {
       const rad = (s.midDeg * Math.PI) / 180;
-      const at = r * (nearRim(lay, s) ?? labelR / r);
       const lx = cx + at * Math.cos(rad);
       const ly = cy + at * Math.sin(rad);
       dt.text(

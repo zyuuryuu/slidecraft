@@ -11,7 +11,10 @@ import { readFileSync, readdirSync } from "fs";
 import { resolve } from "path";
 import JSZip from "jszip";
 import { renderToStaticMarkup } from "react-dom/server";
-import { loadTemplate, type PlaceholderInfo } from "../src/engine/template-loader";
+import { loadTemplate, type PlaceholderInfo, type PlaceholderStyle } from "../src/engine/template-loader";
+import { drawnText } from "../src/engine/drawn-text";
+import { parseMd } from "../src/engine/md-parser";
+import { slideRoleContent } from "../src/engine/title-fit";
 import { findSlideLayout } from "../src/engine/body-arrange-layout";
 import { paragraphWidthIn } from "../src/engine/text-fit";
 import type { Paragraph } from "../src/engine/slide-schema";
@@ -115,13 +118,13 @@ describe.each(FILES)("%s", (file) => {
   });
 });
 
-it("社外のテンプレートでは、題名に改行を入れず、本文は語の途中か 1〜2 文字で折れるときだけ文節で折る", async () => {
+it("社外のテンプレートでは、題名も本文も、語の途中か 1〜2 文字で折れるときだけ文節で折る", async () => {
   const zip = await JSZip.loadAsync(readFileSync(resolve(DIR, FILES.find((f) => f.includes("Pitch"))!)));
   zip.file("docProps/core.xml", (await zip.file("docProps/core.xml")!.async("string")).replace("SlideCraft</dc:creator>", "ACME</dc:creator>"));
   const acme = await zip.generateAsync({ type: "uint8array" });
   const body = async (text: string) => textIn((await exported(acme, `<!-- slide: Column.3Body.Equal -->\n# ${TITLE}\n\n<!-- col -->\n- ${text}\n\n<!-- col -->\n- 短い\n\n<!-- col -->\n- 短い`)).xml, "Body1.Left");
   const { xml } = await exported(acme, `<!-- slide: Content.1Body.Single -->\n# ${TITLE}\n\n- 本文`);
-  expect(textIn(xml, "SlideTitle.Header")).toBe(TITLE);
+  expect(textIn(xml, "SlideTitle.Header")).toBe("画面と会計システムの\nやり取りを見直して\n入力の回数を\n減らす取り組み"); // そのままでは「システ／ム」と折れる
   const t = await loadTemplate(acme);
   const { style } = t.layouts.find((l) => l.name === "Column.3Body.Equal")!.placeholders.find((p) => p.name === "Body1.Left")!;
   const chars = Math.floor((paragraphWidthIn({ segments: [], bullet: true } as unknown as Paragraph, style) * 72) / style.fontSize);
@@ -130,6 +133,18 @@ it("社外のテンプレートでは、題名に改行を入れず、本文は�
   expect(broken).toContain("\n");
   for (const line of broken.split("\n").slice(1)) expect(line).not.toMatch(/^(い合わせ|合わせ|わせ|せ|る|くなる|なる)/);
   expect(await body("短い文")).toBe("短い文");
+});
+
+it("社外のテンプレートの題名: 「テンプレー／ト」「入ってい／る」とは折らず、1 行に入る題名はそのまま", () => {
+  const drawn = (text: string, style: { w: number; h: number; fontSize: number }) => {
+    const { slides } = parseMd(`# ${text}\n\n- 本文`);
+    const content = slideRoleContent(slides[0], "title")!;
+    return drawnText(slides[0], content, { style: { x: 0, y: 0, ...style } as PlaceholderStyle }).paragraphs[0].segments.map((s) => s.text).join("");
+  };
+  const cover = { w: 10, h: 2.61, fontSize: 60 }, page = { w: 11.5, h: 1.45, fontSize: 44 }; // Office の標準のテンプレート
+  expect(drawn("日本語の標準テンプレート", cover)).toBe("日本語の\n標準テンプレート");
+  expect(drawn("1. 箇条書きがスライドの幅いっぱいに入っている", page)).toBe("1. 箇条書きがスライドの\n幅いっぱいに入っている");
+  expect(drawn("まとめ", page)).toBe("まとめ");
 });
 
 describe("real-bold", () => {

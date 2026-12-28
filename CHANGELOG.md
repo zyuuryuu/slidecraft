@@ -97,7 +97,7 @@
 - **文と図の置き場所** — 横に並べる場合と下に置く場合の、実際に描く大きさを比べて選びます。横に並べるときは、図・グラフ・表に広い側を割り当てます。会社のテンプレートにも効きます（#1074・#1108）。
 - **グラフと Mermaid 図の文字を大きく** — グラフの目盛りと項目名は本文の 8 割ほど、流れ図の箱の文字は 14〜18pt を目安にします。読めない大きさになる図は、箱の形・間隔・向きを変えて並べ直します。長い項目名は 2 行に分けます（[#1097](https://github.com/zyuuryuu/slidecraft/issues/1097)）。
 - **グラフの色** — 系列の色を、テンプレートのテーマの色から取ります。増減要因のグラフは増が緑・減が赤、「満足／不満」のような割合は良い側が緑・悪い側が赤です。自分で決めた色はそのまま使います（[#960](https://github.com/zyuuryuu/slidecraft/issues/960)・[#1080](https://github.com/zyuuryuu/slidecraft/issues/1080)・[#1223](https://github.com/zyuuryuu/slidecraft/issues/1223)）。
-- **題名と短い文を、語の途中で折らない** — 「システ／ム」のように切れたり、最後の 1 文字だけが次の行に落ちたりしていた文を、文節の切れ目で折ります。表のセル、カード、グラフの項目名も同じです。原稿は変わりません。
+- **題名と短い文を、語の途中で折らない** — 「システ／ム」のように切れたり、最後の 1 文字だけが次の行に落ちたりしていた文を、文節の切れ目で折ります。表のセル、カード、グラフの項目名も同じです。会社のテンプレートでは、悪い所で折れるときだけ直します。原稿は変わりません。
 - **表の列の幅** — 担当や期限のような短い言葉が折れないように幅を配ります。縦の罫線をなくし、「1,200 円」のような単位の付いた数も右にそろえます。
 - **結論（`Takeaway:`）がどのレイアウトでも出る** — 置き場の無いレイアウトでは出ていませんでした。箱の並ぶページでは箱の下、それ以外では題名のすぐ下などに出します（[#1266](https://github.com/zyuuryuu/slidecraft/issues/1266)・[#1282](https://github.com/zyuuryuu/slidecraft/issues/1282)）。
 
@@ -158,7 +158,7 @@
 #### 図・グラフの読みやすさ
 
 - **流れ図** — 線が関係のない箱を横切らず、「はい」「いいえ」は自分の線のすぐ横に出ます。担当の帯・グループの枠・戻る線が、題名やスライドの外にはみ出しません（[#1098](https://github.com/zyuuryuu/slidecraft/issues/1098)・[#1113](https://github.com/zyuuryuu/slidecraft/issues/1113)・[#1115](https://github.com/zyuuryuu/slidecraft/issues/1115)）。
-- **グラフの数字** — 数字どうし、線、棒と重なりません。軸の数字は「50,000」の書き方にそろえ、左右の目盛りの 0 を同じ高さに置きます。円グラフの題名は円の真上に出ます（[#1129](https://github.com/zyuuryuu/slidecraft/issues/1129)・[#1205](https://github.com/zyuuryuu/slidecraft/issues/1205)・[#1213](https://github.com/zyuuryuu/slidecraft/issues/1213)・[#1223](https://github.com/zyuuryuu/slidecraft/issues/1223)）。
+- **グラフの数字** — 数字どうし、線、棒と重なりません。軸の数字は「50,000」の書き方にそろえ、左右の目盛りの 0 を同じ高さに置きます。円グラフの題名は円の真上に出て、6% ほどの狭い扇にも割合を書きます（[#1129](https://github.com/zyuuryuu/slidecraft/issues/1129)・[#1205](https://github.com/zyuuryuu/slidecraft/issues/1205)・[#1213](https://github.com/zyuuryuu/slidecraft/issues/1213)・[#1223](https://github.com/zyuuryuu/slidecraft/issues/1223)）。
 - **4 象限の図** — 点の名前が、中央の線や領域の名前に重なりません（[#1175](https://github.com/zyuuryuu/slidecraft/issues/1175)）。
 - **数字カード** — 「420時間」「123,456 億円」のような値が、途中で折れて下の行に重なる問題を直しました。
 
