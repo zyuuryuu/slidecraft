@@ -12,7 +12,7 @@
  */
 import { mix, tableHeaderColors } from "./table-ooxml";
 import { contrastRatio } from "./layout-block-paint";
-import { seriesColors } from "./series-colors";
+import { seriesColors, stepColors } from "./series-colors";
 import type { FigureColors, ThemeConfig } from "./theme";
 
 const BOX_VISIBLE = 1.5; // a box closer than this to what lies behind it sinks into the page
@@ -49,12 +49,14 @@ export function figureColors(themeColors: Readonly<Record<string, string>> | und
   const box = contrastRatio(fill, page) >= BOX_VISIBLE ? { fill, ink: text } : { fill: far, ink: near };
   const surface = body.band;
   const on = (color: string) => `#${readableOn(color, surface, body.text)}`;
+  const series = seriesColors(themeColors, `#${page}`, `#${far}`);
   return {
     box: { fill: `#${box.fill}`, ink: `#${box.ink}`, accent: `#${box.ink}` },
     surface: { fill: `#${surface}`, ink: `#${body.text}`, sub: `#${body.text}`, accent: on(fill), up: on("10B981"), down: on("EF4444") },
     line: `#${mix(page, far, 0.5)}`,
     lane: { bands: [`#${mix(body.fill, body.text, 0.03)}`, `#${body.band}`], border: `#${body.border}` },
-    series: seriesColors(themeColors, `#${page}`, `#${far}`),
+    series,
+    steps: stepColors(series, `#${page}`, `#${far}`),
   };
 }
 

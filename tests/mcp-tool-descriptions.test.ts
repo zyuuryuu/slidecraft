@@ -81,7 +81,9 @@ const HOT_CHAR_LIMIT = 7999;
 // get_deck_image の引数 `onlyChanged` 追加（意図した inputSchema の拡張・編集後の再確認で変わったスライドだけ返す。
 // 画像 1 回あたり約 3,600 → 数百トークンの削減に対し、固定費は説明文を詰めて +48 字に抑えた）で全体 24,453 → 24,501 字（#858 段 3 の後に積算）。
 // 宣言して上限を実測値に更新。
-const ALL_CHAR_LIMIT = 24501;
+// ページの型（get_slide_pattern 追加・意図したツール面の拡張。一覧は bootstrap に、本文は 1 枚ずつ引く）で全体 24,501 → 24,756 字。
+// ホット 16 本は不変。宣言して上限を実測値に更新。
+const ALL_CHAR_LIMIT = 24756;
 
 type Tool = { name: string; description?: string; inputSchema: Record<string, unknown> };
 type CallRes = { content: Array<{ text?: string }>; isError?: boolean };
