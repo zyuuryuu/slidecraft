@@ -49,7 +49,7 @@ DiagramSpec has two families.
 :::
 
 ::: tip Figure titles, and text that is not drawn
-A figure's `title` appears as a small heading above it **when the slide holds two or more figures, tables or images** (two pies for "FY2024" and "FY2025", for example). A lone figure's title is not drawn, so put it in the slide title (`xychart` / `scatter` / `radar` draw theirs even alone).
+A figure's `title` appears as a small heading above it **when the slide holds two or more figures, tables or images** (two pies for "FY2024" and "FY2025", for example). A lone figure's title is not drawn, so put it in the slide title (pies, `xychart`, `scatter` and `radar` draw theirs even alone).
 
 Text in a field that the type does not use, such as `groups` on a pie, is not drawn. The review reports it as `figure-text-lost` and names the text.
 :::

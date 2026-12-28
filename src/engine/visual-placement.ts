@@ -214,7 +214,7 @@ export function figureRegions(slide: SlideIR, layoutPlaceholders: readonly Place
   const grouped = columns.length > 0 && isGroupedSlide(slide);
   const byOrdinal = (p: PlacedFigure) => (p.figure.kind === "image" ? imagePlaceholder(layoutPlaceholders, p.ordinal) : nthBody(bodyPhs, p.ordinal));
   const regions = placedFigures(slide).map((p) => ({ ...p, ph: columns.find((c) => c.figureOf === p.ordinal) ?? (grouped ? undefined : byOrdinal(p)) }));
-  return regions.length > 1 ? withTitleRoom(slide, regions.map((r) => withCaptionRoom(r, regions))) : regions;
+  return withTitleRoom(slide, regions.length > 1 ? regions.map((r) => withCaptionRoom(r, regions)) : regions);
 }
 
 /** Caption box height (inches) — one line at image-caption's CAPTION_FONT_PT with room for descenders. */

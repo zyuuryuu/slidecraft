@@ -48,13 +48,14 @@ const text = (zip: JSZip, f: string) => zip.file(f)!.async("string");
 // #1088 re-pinned slide1-4: the page number box is written; nothing else moved.
 // #1120 re-pinned slide1-4: name / descr of the figures and lang / altLang of Japanese runs; nothing else moved.
 // Re-pinned slide2 (review in PowerPoint 2021): a wider line in the page's colour under the line that runs over bars; nothing else moved.
+// Re-pinned slide1: a lone pie's title (「市場シェア」) is written over it, and the pie is that much smaller; same shapes, texts and sizes otherwise.
 const DEFAULT_GOLDEN: Record<string, string> = {
   "[Content_Types].xml": "dfacf6b5137abeab2d9fbb6a8de0f0a1f41f175e38850fa368c76c28d6af571a",
   "ppt/slides/_rels/slide1.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide2.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide3.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide4.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
-  "ppt/slides/slide1.xml": "bc9937d0b63b1f2aa2649f0c3f880bf4dd1cb7b58c73cbeca9fcd7603a3f7257",
+  "ppt/slides/slide1.xml": "aad6d5d6c284d8a514a48b118d422647253edbabb52b302cc7828e65c56c44a1",
   "ppt/slides/slide2.xml": "dae31d25e841e2d5feca756963858f19d08b642b0f111e096f66a3f43b8e5710",
   "ppt/slides/slide3.xml": "79f0fc1d7b927e926dfd1dd26270ede0275ee85c2b70d3580d1682df4cfd400b",
   "ppt/slides/slide4.xml": "9915142922acaacd527e72df66e907244888d41ffc6ced712c4e8b64e93e473b",
