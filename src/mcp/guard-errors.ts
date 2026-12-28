@@ -31,6 +31,7 @@ export type GuardCode =
   | "invalid-argument" // get_deck_image/html (#522): columns / maxSlides outside 1..n; set_slide_markdown (#220): a broken ```diagram / (#764) mixed op families
   // ADR-0035 stage 1 (scoped fs output) — export_pptx / save_project:
   | "scope-violation" // filename escapes the --root scope (traversal / absolute / symlink / bad ext)
+  | "no-output-folder" // an AI asked for a file without a --root scope (ADR-0051): how to get one is in the message
   | "scope-not-configured" // a filename/path was supplied but the server has no --root scope
   // ADR-0035 stage 3 (scoped fs input, #299) — open_project / new_project:
   | "scope-file-not-found" // path names no file under the --root scope

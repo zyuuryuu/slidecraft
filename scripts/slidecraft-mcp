@@ -10,8 +10,8 @@
 #   claude mcp add slidecraft -- slidecraft-mcp
 #   # or, in a mcp.json:  {"command": "slidecraft-mcp"}
 #
-# The MCP server talks stdio JSON-RPC (--no-fs: .slidecraft/.pptx bytes flow as base64), so the
-# trust boundary is just the agent that spawned it — no network, no filesystem writes.
+# The MCP server talks stdio JSON-RPC, so the
+# trust boundary is just the agent that spawned it — no network. The one place it writes is the folder of exported files (Documents/SlideCraft).
 #
 # Shipped layouts this script must resolve (Tauri v2 bundler, layout verified against the v0.5.0 .deb):
 #   macOS .app     Contents/Resources/slidecraft-mcp  node=../MacOS/node                cli=./cli.cjs

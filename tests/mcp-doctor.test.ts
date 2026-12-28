@@ -110,7 +110,8 @@ describe("mode banner — the line cli.ts prints is the line doctor reads (R8)",
     expect(parseModeBanner("")).toEqual({ kind: "unknown" });
   });
   it("the solo banner text is unchanged (byte-identical to the pre-#517 cli.ts line)", () => {
-    expect(soloReadyBanner(null, undefined)).toBe("slidecraft mcp: ready (solo stdio, --no-fs / base64)\n");
+    expect(soloReadyBanner(null, undefined, true)).toBe("slidecraft mcp: ready (solo stdio, --no-fs / base64)\n");
+    expect(parseModeBanner(soloReadyBanner(null, "/m.jsonl"))).toEqual({ kind: "solo", root: null });
     expect(soloReadyBanner("/r", "/m")).toBe("slidecraft mcp: ready (solo stdio, scoped fs — root=/r, metrics → /m)\n");
     expect(forwardBanner("http://h")).toBe("slidecraft mcp: forwarding to live host at http://h\n");
   });
