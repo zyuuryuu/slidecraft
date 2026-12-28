@@ -48,14 +48,18 @@ export function isNumericCell(cell: string): boolean {
 /** Room a cell needs beside its text (in displayWidth columns, half an em each): an in-row bar beside a number, a
  *  drawn rating larger than its glyph. `bars` = the columns with in-row bars. (ADR-0052) */
 const BAR_ROOM = 14;
-const RATING_ROOM = 2;
+/** Words after a rating are indented on every line, past the circle: its size and the gap (table-visuals draws them so). */
+export const RATED_CIRCLE_EM = 1.3;
+export const RATED_GAP_EM = 0.4;
+const RATED_INDENT = 2 * (RATED_CIRCLE_EM + RATED_GAP_EM);
 
 /** How wide each line of a cell is, with the room for what is drawn beside it. */
 export function lineMeter(rows: string[][], bars: readonly number[] = []): (cell: TableCell) => number[] {
   const rated = hasRatings(rows);
   return (cell) => {
-    const room = (cell.r > 0 && bars.includes(cell.c) && (cellNumber(cell.text) !== undefined || cellShares(cell.text)) ? BAR_ROOM : 0) +
-      (rated && cellRating(cell.text)?.rest ? RATING_ROOM : 0);
+    const room = (cell.r > 0 && bars.includes(cell.c) && (cellNumber(cell.text) !== undefined || cellShares(cell.text)) ? BAR_ROOM : 0);
+    const rest = rated && cell.r > 0 ? cellRating(cell.text)?.rest : undefined;
+    if (rest) return cellPlainLines(rest).map((l) => displayWidth(l) + RATED_INDENT);
     return cellPlainLines(cell.text).map((l) => displayWidth(l) + room);
   };
 }
@@ -84,7 +88,7 @@ export function measuredCells(rows: string[][], bars?: readonly number[]): Measu
       const text = raw.trim();
       const em = displayWidth(text) / 2 + (text.match(DIGIT_EDGE) ?? []).length * DIGIT_GAP_EM + room[i];
       const longest = Math.max(0, ...(text.match(/[\x21-\x7e]+/g) ?? []).map((w) => w.length / 2));
-      return { em, word: whole || em <= label ? em : Math.max(longest, Math.min(em, r === 0 ? LABEL_EM : PROSE_EM)) };
+      return { em, word: whole || em <= label ? em : room[i] + Math.max(longest, Math.min(em - room[i], r === 0 ? LABEL_EM : PROSE_EM)) };
     });
     return [{ row: r, col: c, colSpan: cell.colSpan, rowSpan: cell.rowSpan, em: Math.max(...lines.map((l) => l.em)), word: Math.max(...lines.map((l) => l.word)), lines: lines.map((l) => l.em) }];
   }));

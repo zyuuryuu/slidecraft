@@ -59,6 +59,7 @@
 
 ### Fixed
 
+- 表のセルで折り返す日本語が、「値／引き」のように語の途中で折れていたのを、文節の切れ目で折るようにしました。
 - layout ブロックで、高さを決めた箱（番号の丸など）が横並びで縦に伸びていたのを直しました（[#1217](https://github.com/zyuuryuu/slidecraft/issues/1217)）。
 - 入れ子のグループ（`parent` のあるグループや `subgraph` の中の `subgraph`）を、枠の中に枠が並ぶ形で描くようにしました。これまでは内側の枠が離れて置かれ、外側の枠が題名に重なることがありました。`subgraph` へ引いた矢印も、別の箱を作らず枠につながります（[#268](https://github.com/zyuuryuu/slidecraft/issues/268)・[#1113](https://github.com/zyuuryuu/slidecraft/issues/1113)）。
 - 流れ図で、工程を飛び越す線が途中の箱を横切ったり、短い線が斜めになったりしていたのを直しました。線は直角に曲がり、関係のない箱を避けて通ります。2 つの箱を行き来する線は、間に平行に 2 本引きます。すでにある資料でも、こうした線のある図は線や箱の位置が変わります（[#1115](https://github.com/zyuuryuu/slidecraft/issues/1115)）。

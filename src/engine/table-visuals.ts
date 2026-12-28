@@ -8,7 +8,9 @@ import { estTextWidth, type Box } from "./draw-target";
 import type { ColumnAlign } from "./md-table";
 import type { TableBlock } from "./slide-schema";
 import { cellAlign, computeNumericColumns, numberZoneIn, tableCellRects, tableFit, TABLE_CELL_IN, type CellAlign, type TableBox } from "./table-layout";
+import { RATED_CIRCLE_EM, RATED_GAP_EM } from "./table-measure";
 import { isAnchor, tableGrid } from "./table-merge";
+import { phrasedCell } from "./table-phrases";
 import { accentOf, tableBorder, tableCellStyles, valueCells, valueColor, type CellStyle } from "./table-highlight";
 import { directionColors, shadeColor, strongColor, textOn, type CellColor } from "./table-scale";
 import { cellNumber, cellRating, cellShares, hasRatings, saysNothing, shareNames } from "./table-values";
@@ -27,7 +29,6 @@ const SMALLEST_LABEL = 7; // pt
 const DIMMED = 0.35; // how strong the bars beside a highlighted row stay (0..1 of the colour scale)
 const AXIS_IN = 1 / 72;
 const CIRCLE_EM = 1.75;
-const CIRCLE_BESIDE_TEXT_EM = 1.3;
 const CIRCLE_EDGE = 0.04; // least distance (in) between a circle and its cell's edge
 /** The ring of a rating circle (pt). */
 export const RING_PT = 1.25;
@@ -83,9 +84,17 @@ export function tableVisuals(
     text: isAnchor(cell, r, c) ? cell.text : "", align: cellAlign(grid, cell, numeric, aligns), padL: pad, padR: pad,
   })));
   const rated = hasRatings(rows);
-  if (bars.length === 0 && !rated) return { cells, shapes: [] };
-
   const rects = tableCellRects(rows, sized);
+  const drawn = bars.length > 0 || rated;
+  const done = (shapes: TableShape[]): TableVisuals => ({
+    shapes,
+    cells: cells.map((row, r) => row.map((t, c) => {
+      const room = Math.floor((rects[r][c].h - 2 * TABLE_CELL_IN.padTB) / (em * TABLE_CELL_IN.lineSpacing) + 1e-6);
+      return { ...t, text: phrasedCell(t.text, (rects[r][c].w - t.padL - t.padR) * 72, em * 72, room, drawn) };
+    })),
+  });
+  if (!drawn) return done([]);
+
   const shapes: TableShape[] = [];
   const paper: CellColor = head.body ? { hex: head.body.fill, scheme: { val: head.body.fillScheme } } : { hex: "FFFFFF" };
   // One colour for all the bars of a line / all the circles, whatever band or highlight each lies on.
@@ -185,13 +194,13 @@ export function tableVisuals(
   const color = colorOn(valueColor(table, theme, undefined, head), ratings);
   for (const { r, c, rating } of ratings) {
     const { x, y, w, h } = rects[r][c];
-    const d = Math.min((rating.rest ? CIRCLE_BESIDE_TEXT_EM : CIRCLE_EM) * em, h - 2 * CIRCLE_EDGE, w - 2 * CIRCLE_EDGE);
+    const d = Math.min((rating.rest ? RATED_CIRCLE_EM : CIRCLE_EM) * em, h - 2 * CIRCLE_EDGE, w - 2 * CIRCLE_EDGE);
     const align = rating.rest ? "left" : cells[r][c].align;
     const left = align === "center" ? x + (w - d) / 2 : align === "right" ? x + w - pad - d : x + pad;
     shapes.push({ kind: "circle", r, c, box: { x: left, y: y + (h - d) / 2, w: d, h: d }, quarters: rating.quarters, color, paper });
-    cells[r][c] = { ...cells[r][c], text: rating.rest, align, padL: rating.rest ? pad + d + 0.4 * em : pad };
+    cells[r][c] = { ...cells[r][c], text: rating.rest, align, padL: rating.rest ? pad + d + RATED_GAP_EM * em : pad };
   }
-  return { cells, shapes };
+  return done(shapes);
 }
 
 /** Never-silent: the shares too narrow for their amount (drawn without it), or none. */

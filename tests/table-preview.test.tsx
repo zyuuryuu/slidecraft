@@ -53,7 +53,7 @@ describe("#139 / #138 SlidePreview table rendering", () => {
 
   it("#139: cell style has no nowrap — long text is free to wrap, not truncated", () => {
     const html = render();
-    expect(html).toContain(LONG_CELL); // full text present (never truncated in the DOM)
+    expect(html.replaceAll("<br/>", "")).toContain(LONG_CELL); // broken between phrases (table-phrases), full text present (never truncated in the DOM)
     expect(html).not.toMatch(/white-space:\s*nowrap/);
   });
 

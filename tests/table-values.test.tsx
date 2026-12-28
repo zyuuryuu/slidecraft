@@ -26,6 +26,8 @@ import { BUILTIN_STEPS, colorDistance } from "../src/engine/series-colors";
 import { CHANGE_DOWN, CHANGE_UP, contrast, tableHeaderColors } from "../src/engine/table-colors";
 import { highlightLine, highlightProblem, parseHighlightLine, tableCellStyles, tableNotationIssues, type TableHighlight } from "../src/engine/table-highlight";
 import { tableCellRects, computeColumnWidthsEmu, estimateTableRowHeightsIn, tableFit } from "../src/engine/table-layout";
+import { cellPlainLines } from "../src/engine/md-inline";
+import { phrasedCell } from "../src/engine/table-phrases";
 import { tableGrid } from "../src/engine/table-merge";
 import { barColumns, shareIssues, tableAligns, tableVisuals, type TableSource } from "../src/engine/table-visuals";
 import { textViolations } from "./helpers/office-rules";
@@ -242,6 +244,27 @@ describe("text size", () => {
     const { fontPt } = tableFit(rows, box);
     const room = (computeColumnWidthsEmu(rows, box.w, box.bars, fontPt)[2] / 914400 - 0.2) * 72;
     expect(room).toBeGreaterThan((0.6 + 0.56 * 2 + 0.9) * fontPt); // "+31%" in a sans-serif font
+  });
+  const CHOICES = [["観点", "案A　全部を一度に", "案B　段階的に（推奨）", "案C　いまのまま直す"], ["**費用**<br>5年の合計", "◔ **8.2億円**<br>1度に発注して値引き", "● **6.4億円**<br>支払いを分ける", "● **4.9億円**<br>保守の費用が毎年増える"], ["**早さ**<br>全拠点で使えるまで", "◕ **4か月**<br>人手が集中", "◑ **9か月**<br>最初の拠点は3か月", "● **3か月**<br>番号の統一は残る"]];
+  it("counts the indent beside a circle on every line, so that no row grows past what its circle was placed for", () => {
+    for (const w of [9, 7.5, 6, 5]) {
+      const box = { ...BOX, w };
+      const { fontPt } = tableFit(CHOICES, box);
+      const rects = tableCellRects(CHOICES, box);
+      const { cells } = tableVisuals(src(CHOICES), box, draw(src(CHOICES)).styles, tableHeaderColors(LIGHT), LIGHT);
+      cells.forEach((row, r) => row.forEach((c, i) => {
+        const inner = (rects[r][i].w - c.padL - c.padR) * 72;
+        const full = (t: string) => [...t].reduce((n, ch) => n + (/[ -~]/.test(ch) ? 0.5 : 1), 0) * fontPt;
+        const lines = cellPlainLines(c.text).reduce((n, l) => n + Math.max(1, Math.ceil(full(l) / inner)), 0);
+        expect((lines * fontPt * 1.2) / 72 + 0.1, `${w} in, ${r},${i} ${c.text}`).toBeLessThanOrEqual(rects[r][i].h + 1e-6);
+      }));
+    }
+  });
+  it("a wrapped cell breaks between phrases, not inside a word; the marks for bold stay", () => {
+    expect(phrasedCell("1度に発注して値引き", 104, 14, 2, true)).toBe("1度に発注して<br>値引き");
+    expect(phrasedCell("**番号の統一は残る**<br>毎朝", 104, 14, 3, false)).toBe("**番号の**<br>**統一は残る**<br>毎朝");
+    for (const same of ["短い", "`ログの監査を強化する途中`", "Audit logs are being reviewed", "[在庫の数え方](https://a.b)が違うところ"]) expect(phrasedCell(same, 104, 14, 3, true)).toBe(same);
+    expect(phrasedCell("1度に発注して値引き", 400, 14, 2, true)).toBe("1度に発注して値引き");
   });
   it("a circle or a triangle in the text counts as a full-width sign, so that a header with one is not cut into one more line", () => {
     const rows = (mark: string) => [["項目", `評価<br>${mark}＝良い`], ["品質", "◕"]];
