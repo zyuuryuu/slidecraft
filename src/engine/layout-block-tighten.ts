@@ -17,6 +17,7 @@
 import type { DiagramSpec } from "./schema";
 import { parseDiagramYaml } from "./diagram-node-shrink";
 import { READABLE_PT } from "./figure-arrange";
+import { nodeTextPt } from "./figure-text";
 import { arrangedIn } from "./figure-draw-region";
 import { smallestText } from "./layout-block-figure-text";
 import { lay, place, type Laid, type LayoutCtx } from "./layout-block-flex";
@@ -144,14 +145,14 @@ export function layoutBlock(root: Block, box: Box, ctx: LayoutCtx): Laid & { bas
     const worse = whole.issues.length > best.issues.length || ptOf(whole.laid) < Math.min(LABEL_FIGURE_PT, ptOf(best.laid));
     if (!worse) best = whole;
   }
-  const pads = holdsChart(root) ? rowsUnderCharts(best.laid, specOf, best.tight) : undefined;
+  const pads = holdsChart(root) ? rowsUnderCharts(best.laid, specOf, best.tight, nodeTextPt(best.basePt)) : undefined;
   if (pads?.size) {
     const under = layNode(withRowPadding(best.laid.node as Block, pads), best.basePt, best.tight);
     if (!under.over || best.over) best = under;
   }
   ctx.issues.push(...best.issues.filter((i) => i.by === undefined || i.by > OVER_IN));
   const placed = place(best.laid, box.x, box.y);
-  if (holdsChart(root)) standAtBars(placed, specOf);
+  if (holdsChart(root)) standAtBars(placed, specOf, nodeTextPt(best.basePt));
   return { ...placed, basePt: best.basePt };
 }
 

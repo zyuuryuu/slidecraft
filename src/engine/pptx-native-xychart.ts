@@ -14,13 +14,12 @@ import type { DiagramSpec, XyChart } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { pieLabelInk } from "./diagram-pie";
 import type { FigureBox } from "./draw-target";
-import { SERIES_COLORS as XY_COLORS, computeXychartLayout, ownBarColor, xySeriesColors } from "./diagram-xychart";
+import { SERIES_COLORS as XY_COLORS, computeXychartLayout, fadesOf, ownBarColor, xySeriesColors } from "./diagram-xychart";
 import { BUILTIN_STEPS, dimColor } from "./series-colors";
 import { AXIS_PT, baseOptions, hex, type NativeChart, type NativeChartPart, type NativeChartSeries, type SeriesFormat, type SeriesLabels } from "./pptx-native-chart-base";
-import { barSpans, barStyle, hasExtras, isDim, isHorizontal, isRight, isZeroBar, labelDecimals, labelFormat, rightRange, stackTotals, withinCategories, type ValueRange, type WaterfallRole } from "./xychart-data";
-import { marksOf, partFormat, placedLabels, plotShare, rangeBars, targetMark } from "./pptx-native-xychart-marks";
+import { barSpans, barStyle, hasExtras, isDim, isHorizontal, isRight, isZeroBar, decimalsOf, hidesAxis, labelDecimals, labelFormat, rightRange, stackTotals, withinCategories, type ValueRange, type WaterfallRole } from "./xychart-data";
+import { marksOf, partFormat, asideLabels, placedLabels, plotShare, rangeBars, targetMark } from "./pptx-native-xychart-marks";
 import { BAR_FILL, barsShare, targetAlone } from "./xychart-marks";
-import { hidesAxis } from "./xychart-table";
 import { LINE_PT } from "./xychart-labels";
 import { pageColor } from "./xychart-marks-paint";
 
@@ -107,22 +106,21 @@ const byPoint = <T>(entries: [number, T][]): Record<number, T> | undefined => (e
 
 /** Steps from total to total: a base without a fill, one series per kind of step (so each keeps its colour when the
  *  data is edited), and the values above. Below 0 a stacked base cannot hold them — null, drawn as shapes. */
-function waterfall(x: XyChart, theme: ThemeConfig, label: (o: Partial<SeriesLabels>) => SeriesLabels): Drawn[] | null {
+function waterfall(x: XyChart, theme: ThemeConfig, fade: (color: string) => string, label: (o: Partial<SeriesLabels>) => SeriesLabels): Drawn[] | null {
   const spans = barSpans(x);
   if (spans.some((b) => b.from < 0 || b.to < 0)) return null;
   const labels = x.categories;
-  const decimals = labelDecimals(x);
   const size = (b: (typeof spans)[number]) => +Math.abs(b.to - b.from).toPrecision(12);
   const bar = (name: string, values: number[], color: string, format: SeriesFormat): Drawn => ({ kind: "bar", color, data: { name, labels, values }, format });
   const step = (role: WaterfallRole, name: string): Drawn => {
     const color = (theme.figure?.steps ?? BUILTIN_STEPS)[role];
     const dims = spans.flatMap((b): [number, string][] => {
       const own = ownBarColor(x, b.ci, theme.figure?.accents);
-      return b.role === role && (b.dim || own) ? [[b.ci, hex(b.dim ? dimColor(own ?? color, theme) : own ?? color)]] : [];
+      return b.role === role && (b.dim || own) ? [[b.ci, hex(b.dim ? fade(own ?? color) : own ?? color)]] : [];
     });
     return bar(name, spans.map((b) => (b.role === role ? size(b) : 0)), hex(color), { pointColors: byPoint(dims) });
   };
-  const signs = spans.flatMap((b): [number, string][] => (b.role === "total" ? [] : [[b.ci, labelFormat(decimals, b.role === "down" ? "-" : "+")]]));
+  const signs = spans.flatMap((b): [number, string][] => ([[b.ci, labelFormat(decimalsOf(b.value), b.role === "total" ? undefined : b.role === "down" ? "-" : "+")]]));
   const values = label({ position: "inBase", pointFormats: byPoint(signs) });
   return [
     bar("土台", spans.map((b) => Math.min(b.from, b.to)), "FFFFFF", { hidden: true }),
@@ -142,6 +140,7 @@ export function xyChart(spec: DiagramSpec, theme: ThemeConfig, contentTop = 0.8,
   if (style === "percent" && x.series.some((s) => s.kind === "line")) return null; // a line has no place on a 0-1 axis
   const right = rightRange(x);
   const lay = computeXychartLayout(spec, contentTop, region, theme.figure?.series, theme.figure?.steps, theme.figure?.accents);
+  const fade = fadesOf(lay, theme);
   const targets = x.series.some((s) => s.kind === "target");
   if (targets && (style === "percent" || (right && !targetAlone(x)))) return null; // the marks need the second pair of axes themselves
   if (targets && x.series.some((s, si) => s.kind === "target" && !targetMark(x, si, lay, theme))) return null;
@@ -174,17 +173,17 @@ export function xyChart(spec: DiagramSpec, theme: ThemeConfig, contentTop = 0.8,
 
   const firstOnTop = sideways ? { firstOnTop: true } : {};
   if (style === "waterfall") {
-    const drawn = waterfall(x, theme, label);
+    const drawn = waterfall(x, theme, fade, label);
     return drawn && { ...finish(drawn, options(false)), ...firstOnTop };
   }
 
   const plain = (s: XyChart["series"][number], si: number): Drawn => {
     const values = s.values.slice(0, labels.length);
     const own = palette[si % palette.length];
-    const paint = isDim(x, si) ? dimColor(own, theme, s.kind === "line") : own;
+    const paint = !isDim(x, si) ? own : s.kind === "line" ? dimColor(own, theme, true) : fade(own);
     const points = s.kind !== "bar" ? [] : values.flatMap((_, ci): [number, string][] => {
       const base = ownBarColor(x, ci, theme.figure?.accents) ?? own;
-      const shown = isDim(x, si, ci) ? dimColor(base, theme) : base;
+      const shown = isDim(x, si, ci) ? fade(base) : base;
       return shown === paint ? [] : [[ci, shown]];
     });
     const onFill = s.kind === "area" || (s.kind === "bar" && stacked);
@@ -205,7 +204,7 @@ export function xyChart(spec: DiagramSpec, theme: ThemeConfig, contentTop = 0.8,
       format: {
         pointColors: byPoint(points.map(([ci, c]) => [ci, hex(c)])),
         ...(lay.polylines.some((p) => p.si === si && p.over) ? { edge: hex(pageColor(theme)) } : {}),
-        labels: placedLabels(x, si, lay, numbers, theme, label),
+        labels: asideLabels(si, lay, placedLabels(x, si, lay, numbers, theme, label), theme),
       },
     };
   };

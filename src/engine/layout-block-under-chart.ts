@@ -20,14 +20,14 @@ import type { LNode } from "./layout-block-parse";
 const SAME = 0.02; // inches
 const isRow = (l: Laid) => l.node.t === "box" && l.node.style.display === "flex" && (l.node.style.dir ?? "row") === "row";
 
-/** The paddings (inches, before `tight`) of the rows to be put under a chart, by node. */
-export function rowsUnderCharts(root: Laid, specOf: (yaml: string) => DiagramSpec | undefined, tight: number): Map<LNode, [number, number]> {
+/** The paddings (inches, before `tight`) of the rows to be put under a chart, by node. `textPt`: as for FigureBox. */
+export function rowsUnderCharts(root: Laid, specOf: (yaml: string) => DiagramSpec | undefined, tight: number, textPt?: number): Map<LNode, [number, number]> {
   const out = new Map<LNode, [number, number]>();
   const visit = (l: Laid): void => {
     l.kids.forEach((k, i) => {
       const row = l.kids[i + 1];
       const column = l.node.t === "box" && !isRow(l) && l.node.style.display !== "grid";
-      const pad = column && row && k.node.t === "diagram" ? padding(k, row, specOf(k.node.yaml), tight) : undefined;
+      const pad = column && row && k.node.t === "diagram" ? padding(k, row, specOf(k.node.yaml), tight, textPt) : undefined;
       if (pad) out.set(row.node, pad);
       visit(k);
     });
@@ -53,9 +53,9 @@ function isColumnsOf(chart: Laid, row: Laid, spec: DiagramSpec): boolean {
   return (st.display === "grid" ? st.cols?.length === n : isRow(row)) && cols.every((c) => Math.abs(c.w - cols[0].w) <= SAME);
 }
 
-function padding(chart: Laid, row: Laid, spec: DiagramSpec | undefined, tight: number): [number, number] | undefined {
+function padding(chart: Laid, row: Laid, spec: DiagramSpec | undefined, tight: number, textPt?: number): [number, number] | undefined {
   if (!spec || row.node.t !== "box" || row.node.style.pad || !isColumnsOf(chart, row, spec)) return undefined;
-  const plot = plotOf(spec, { x: 0, y: 0, w: chart.w, h: chart.h, pinned: true });
+  const plot = plotOf(spec, { x: 0, y: 0, w: chart.w, h: chart.h, textPt, pinned: true });
   if (!plot) return undefined;
   const half = ((row.node.style.gap ?? 0) * tight) / 2;
   const [left, right] = [plot.left + half, chart.w - plot.right + half];
@@ -75,20 +75,20 @@ const LABEL_GAP = 0.08;
 const ROUNDS = 6;
 
 /** The box of a chart whose bars stand at columns of text, below it or in a table around it. */
-export function chartAtColumns(chart: Laid, parents: readonly Laid[], spec: DiagramSpec): FigureBox | undefined {
+export function chartAtColumns(chart: Laid, parents: readonly Laid[], spec: DiagramSpec, textPt?: number): FigureBox | undefined {
   const siblings = parents[parents.length - 1]?.kids ?? [];
   const row = siblings[siblings.indexOf(chart) + 1];
-  const plot = row && isColumnsOf(chart, row, spec) ? plotOf(spec, { x: 0, y: 0, w: chart.w, h: chart.h, pinned: true }) : undefined;
+  const plot = row && isColumnsOf(chart, row, spec) ? plotOf(spec, { x: 0, y: 0, w: chart.w, h: chart.h, textPt, pinned: true }) : undefined;
   const n = row?.kids.length ?? 0;
   const under = plot && [0, n - 1].every((i) => {
     const bar = chart.x + plot.left + ((i + 0.5) * (plot.right - plot.left)) / n;
     return Math.abs(row.kids[i].x + row.kids[i].w / 2 - bar) < 2 * SAME;
   });
-  return under ? { x: chart.x, y: chart.y, w: chart.w, h: chart.h, pinned: true } : chartOverColumns(chart, parents, spec);
+  return under ? { x: chart.x, y: chart.y, w: chart.w, h: chart.h, textPt, pinned: true } : chartOverColumns(chart, parents, spec, textPt) ?? chartOverColumns(chart, parents, spec); // larger numbers on the axis may not fit beside the label
 }
 
 /** The box of a chart in a row "label, chart" whose neighbour rows are "label, one column per bar". */
-function chartOverColumns(chart: Laid, parents: readonly Laid[], spec: DiagramSpec): FigureBox | undefined {
+function chartOverColumns(chart: Laid, parents: readonly Laid[], spec: DiagramSpec, textPt?: number): FigureBox | undefined {
   const [table, row] = parents.slice(-2);
   const n = spec.type === "xychart" ? spec.xychart?.categories.length ?? 0 : 0;
   if (n < 2 || !row || !isRow(row) || row.kids.length !== 2 || row.kids[1] !== chart) return undefined;
@@ -99,7 +99,7 @@ function chartOverColumns(chart: Laid, parents: readonly Laid[], spec: DiagramSp
   if (!cols) return undefined;
   const half = (cols[1].x - cols[0].x - cols[0].w) / 2;
   const want = { left: chart.x - half, right: chart.x + chart.w + half };
-  let box: FigureBox = { x: chart.x, y: chart.y, w: chart.w, h: chart.h, pinned: true };
+  let box: FigureBox = { x: chart.x, y: chart.y, w: chart.w, h: chart.h, textPt, pinned: true };
   for (let i = 0; i < ROUNDS; i++) { // the room for the numbers follows the size of the box, so it settles in a few rounds
     const plot = plotOf(spec, box);
     if (!plot) return undefined;

@@ -27,7 +27,7 @@ import { AXIS_PT, PIE_LEGEND_PT, baseOptions, hex, type NativeChart } from "./pp
 import { xyChart } from "./pptx-native-xychart";
 import { scatterChart } from "./pptx-native-scatter";
 import { computeScatterLayout } from "./diagram-scatter";
-import { dimColor } from "./series-colors";
+import { dimSet } from "./series-colors";
 
 export type { NativeChart } from "./pptx-native-chart-base";
 
@@ -44,7 +44,9 @@ function pieChart(spec: DiagramSpec, theme: ThemeConfig, region?: Box): NativeCh
   const slices = spec.nodes.filter((n) => (n.value ?? 0) > 0);
   if (slices.length === 0) return null;
   const palette = sliceColors(spec, slices.map((n) => n.label), theme.figure?.series ?? PIE_COLORS, theme.figure?.accents);
-  const colors = slices.map((n, i) => (isSliceDim(spec, n.label) ? dimColor(palette[i % palette.length], theme) : palette[i % palette.length]));
+  const plain = slices.map((_, i) => palette[i % palette.length]);
+  const fade = dimSet(plain.filter((_, i) => isSliceDim(spec, slices[i].label)), theme);
+  const colors = slices.map((n, i) => (isSliceDim(spec, n.label) ? fade(plain[i]) : plain[i]));
   const ring = isDoughnut(spec);
   const lay = computePieLayout(spec, EMBED_TOP, region);
   const total = slices.reduce((n, s) => n + s.value!, 0);

@@ -4,12 +4,13 @@
  * of its own (so `charts: "native"` works too), and deck-diagnostics reads the same boxes (R8). Pure (R2).
  */
 import type { Box, FigureBox } from "./draw-target";
-import { arrangedIn } from "./figure-draw-region";
+import { arrangedIn, isChartSpec } from "./figure-draw-region";
 import { contentFillOf, planLayoutBlock, type LayoutBlockOpts } from "./layout-block-paint";
 import { alignFigures, type PlacedFigure } from "./layout-block-figure-align";
 import type { Laid } from "./layout-block-flex";
-import { LEGIBLE_LABEL_PT, parseDiagramYaml } from "./diagram-node-shrink";
+import { unwrittenMessage, LEGIBLE_LABEL_PT, parseDiagramYaml } from "./diagram-node-shrink";
 import { smallestText } from "./layout-block-figure-text";
+import { nodeTextPt } from "./figure-text";
 
 export interface BlockFigure {
   yaml: string;
@@ -32,7 +33,7 @@ export function layoutBlockFigures(src: string, box: Box, opts: LayoutBlockOpts)
     if (l.node.t !== "diagram") return;
     const spec = parseDiagramYaml(l.node.yaml);
     if (!spec) return;
-    found.push({ laid: l, parents, spec, yaml: l.node.yaml, backdrop, region: arrangedIn(spec, { x: l.x, y: l.y, w: l.w, h: l.h }) });
+    found.push({ laid: l, parents, spec, yaml: l.node.yaml, backdrop, region: arrangedIn(spec, { x: l.x, y: l.y, w: l.w, h: l.h, ...(isChartSpec(spec) ? { textPt: nodeTextPt(plan.basePt) } : {}) }) });
   };
   walk(plan.laid, []);
   alignFigures(found).forEach((region, i) => {
@@ -40,6 +41,8 @@ export function layoutBlockFigures(src: string, box: Box, opts: LayoutBlockOpts)
     figures.push({ yaml, region, backdrop });
     const pt = smallestText(spec, region);
     if (pt < LEGIBLE_LABEL_PT - 0.05) issues.push(`図（${spec.type}）の置き場所が小さく、文字が約 ${pt.toFixed(1)}pt まで縮みます（可読の目安 ${LEGIBLE_LABEL_PT}pt）。図の幅か高さを広げるか、並べる数を減らしてください`);
+    const unwritten = unwrittenMessage(spec, region);
+    if (unwritten) issues.push(unwritten);
   });
   return { figures, issues };
 }

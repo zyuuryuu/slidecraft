@@ -36,7 +36,7 @@ const near = (a: number, b: number): boolean => Math.abs(a - b) < SAME;
 
 /** The figures' boxes, with those that have a counterpart fitted to it. */
 export function alignFigures(figures: readonly PlacedFigure[]): FigureBox[] {
-  const out = figures.map((f) => (isPlain(f.spec) ? aboveColumns(f) : chartAtColumns(f.laid, f.parents, f.spec) ?? chartBesideTexts(f.laid, f.parents, f.spec)) ?? f.region);
+  const out = figures.map((f) => (isPlain(f.spec) ? aboveColumns(f) : chartAtColumns(f.laid, f.parents, f.spec, f.region.textPt) ?? chartBesideTexts(f.laid, f.parents, f.spec, f.region.textPt)) ?? f.region);
   const done = new Set<number>();
   figures.forEach((f, i) => {
     if (done.has(i) || !isPlain(f.spec) || out[i] !== f.region) return;

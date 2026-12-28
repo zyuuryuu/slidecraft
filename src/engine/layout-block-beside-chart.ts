@@ -45,12 +45,12 @@ function barsOf(spec: DiagramSpec, region: FigureBox): { mid: number[]; top: num
 interface Beside extends Columns { region: FigureBox; mid: number[]; top: number; bottom: number }
 
 /** The box of a chart with such columns beside it, and where its bars are; undefined when the texts do not fit there. */
-function besideChart(chart: Laid, parents: readonly Laid[], spec: DiagramSpec): Beside | undefined {
+function besideChart(chart: Laid, parents: readonly Laid[], spec: DiagramSpec, textPt?: number): Beside | undefined {
   const n = spec.type === "xychart" ? spec.xychart?.categories.length ?? 0 : 0;
   const { texts, bands } = n > 1 ? columnsOf(parents, n) : { texts: [], bands: [] };
   if (texts.length === 0) return undefined;
   const heads = texts.filter((c) => c.kids.length > n).map((c) => c.kids[0].y + c.kids[0].h);
-  let region: FigureBox = { x: chart.x, y: chart.y, w: chart.w, h: chart.h, pinned: true };
+  let region: FigureBox = { x: chart.x, y: chart.y, w: chart.w, h: chart.h, textPt, pinned: true };
   const first = (bars: { mid: number[] }) => Math.max(0, ...heads.map((h) => h - (bars.mid[0] - Math.max(...texts.map((c) => c.kids[c.kids.length - n].h)) / 2)));
   let bars = barsOf(spec, region);
   for (let i = 0; bars && i < ROUNDS && first(bars) > NEAR; i++) { // the bars come closer together in a lower box
@@ -64,8 +64,8 @@ function besideChart(chart: Laid, parents: readonly Laid[], spec: DiagramSpec): 
   return texts.every(apart) ? { texts, bands, region, ...bars } : undefined;
 }
 
-/** The box of a chart whose bars stand at the texts beside it. */
-export const chartBesideTexts = (chart: Laid, parents: readonly Laid[], spec: DiagramSpec): FigureBox | undefined => besideChart(chart, parents, spec)?.region;
+/** The box of a chart whose bars stand at the texts beside it. `textPt`: the size of the text around it, as it is drawn with. */
+export const chartBesideTexts = (chart: Laid, parents: readonly Laid[], spec: DiagramSpec, textPt?: number): FigureBox | undefined => besideChart(chart, parents, spec, textPt)?.region;
 
 function move(l: Laid, dy: number): void {
   l.y += dy;
@@ -73,11 +73,11 @@ function move(l: Laid, dy: number): void {
 }
 
 /** Puts the texts and the boxes beside the charts of a placed block at their bars (changes `root`). */
-export function standAtBars(root: Laid, specOf: (yaml: string) => DiagramSpec | undefined): void {
+export function standAtBars(root: Laid, specOf: (yaml: string) => DiagramSpec | undefined, textPt?: number): void {
   const visit = (l: Laid, parents: readonly Laid[]): void => {
     l.kids.forEach((k) => visit(k, [...parents, l]));
     const spec = l.node.t === "diagram" ? specOf(l.node.yaml) : undefined;
-    const at = spec && besideChart(l, parents, spec);
+    const at = spec && besideChart(l, parents, spec, textPt);
     if (!at) return;
     const n = at.mid.length;
     for (const c of at.texts) c.kids.slice(-n).forEach((k, i) => move(k, at.mid[i] - k.y - k.h / 2));
