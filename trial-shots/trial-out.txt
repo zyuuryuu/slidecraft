@@ -1,0 +1,27 @@
+exit 0, 12636 ms
+
+== long
+50 slides: draft -> slides 3122 ms
+   one key in the form: 84 ms
+   one key in the form: 77 ms
+   one key in the form: 63 ms
+   undo: 124 ms
+   memory: 508 MB
+PASS  長い50.scft  ready in 2087 ms, 331970 bytes
+PASS  長い50.pptx  ready in 1734 ms, 134707 bytes
+PASS  長い50.pdf  ready in 8986 ms, 846645 bytes
+PASS  長い50.zip  ready in 8018 ms, 2933443 bytes
+   open the .scft from Explorer: 1467 ms to the window
+200 slides: draft -> slides 10261 ms
+   one key in the form: 160 ms
+   one key in the form: 171 ms
+   one key in the form: 139 ms
+   undo: 264 ms
+   memory: 795 MB
+PASS  長い200.scft  ready in 1175 ms, 444267 bytes
+PASS  長い200.pptx  ready in 2547 ms, 357423 bytes
+PASS  長い200.pdf  ready in 4241 ms, 3007632 bytes
+PASS  長い200.zip  ready in 24392 ms, 11920040 bytes
+   open the .scft from Explorer: 1408 ms to the window
+   (126 s)
+8/8 passed; trial-shots
