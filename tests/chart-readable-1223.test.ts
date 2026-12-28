@@ -3,7 +3,8 @@
 import { describe, expect, it } from "vitest";
 import { wrapWords } from "../src/engine/chart-names";
 import { figureTooSmall, parseDiagramYaml } from "../src/engine/diagram-node-shrink";
-import { computeXychartLayout } from "../src/engine/diagram-xychart";
+import { computeScatterLayout } from "../src/engine/diagram-scatter";
+import { computeXychartLayout, fadesOf } from "../src/engine/diagram-xychart";
 import { fitTransform } from "../src/engine/draw-target";
 import { figureTheme } from "../src/engine/figure-backdrop";
 import { chartSpecToNativeChart } from "../src/engine/pptx-native-chart";
@@ -104,4 +105,29 @@ it("two light grays of a template are not two series, and a faded thin line keep
   expect(contrastRatio(named.accent2, named.accent4)).toBeGreaterThan(1.8);
   const theme = figureTheme("#26262C", { ...dark, tx1: "FFFFFF", bg1: "26262C" });
   for (const c of Object.values(named)) expect(contrastRatio(dimColor(c, theme, true), "#26262C"), c).toBeGreaterThanOrEqual(3.3);
+});
+
+describe("out of the highlight", () => {
+  const spec = chart("  style: stacked\n  horizontal: true\n  labels: true\n  highlight: [審査]\n  categories: [審査, 設定, 教育]\n  series:\n    - {kind: bar, name: 作業, values: [3, 5, 4]}\n    - {kind: bar, name: 待ち, values: [14, 4, 2]}");
+  for (const [page, colors] of [["#FFFFFF", { tx1: "2E3A46", bg1: "FFFFFF", accent1: "0B6FB0", accent2: "2F7D5B" }], ["#26262C", { tx1: "FFFFFF", bg1: "26262C", accent1: "E3A63A", accent2: "CFC9BC" }]] as const) {
+    it(`the pieces of a bar stay apart, in both forms (${page})`, () => {
+      const theme = figureTheme(page, colors);
+      const nc = chartSpecToNativeChart(spec, theme, REGION)!;
+      const [a, b] = [0, 1].map((si) => `#${nc.series![si].pointColors![1]}`);
+      expect(tellApart(a, b)).toBe(true);
+      expect(contrastRatio(a, b)).toBeGreaterThanOrEqual(1.25);
+      for (const c of [a, b]) expect(contrastRatio(c, page)).toBeGreaterThanOrEqual(page === "#FFFFFF" ? 1.45 : 3);
+      const fills: string[] = [];
+      const lay = computeXychartLayout(spec, 0.8, REGION, theme.figure?.series, theme.figure?.steps, theme.figure?.accents);
+      const fade = fadesOf(lay, theme);
+      for (const bar of lay.bars) if (bar.dim) fills.push(fade(bar.color).toUpperCase());
+      expect(new Set(fills)).toEqual(new Set([a.toUpperCase(), b.toUpperCase()]));
+    });
+  }
+});
+
+it("the name of a point keeps off the axis that runs through the plot", () => {
+  const spec = parseDiagramYaml("type: scatter\nnodes: []\nscatter:\n  xlabel: 成長率\n  ylabel: 利益率\n  series:\n    - {name: 事業, points: [{x: -14, y: 20, label: 機器, size: 30}, {x: 55, y: 48, label: クラウド, size: 80}, {x: 3, y: 62, label: 保守, size: 30}]}")!;
+  const lay = computeScatterLayout(spec, 0.8, { w: 7, h: 4.5 });
+  for (const { label } of lay.marks) expect(label!.box.x < lay.axisX && label!.box.x + label!.box.w > lay.axisX, label!.text).toBe(false);
 });

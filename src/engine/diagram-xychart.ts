@@ -15,7 +15,7 @@ import { estTextWidth, type DrawTarget } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 import { LEGEND_KEY_W, LEGEND_NAME_MAX, LEGEND_PITCH, NAME_LINE_H, NAME_LINE_MAX, NAME_PT, nameLines } from "./chart-names";
 import { pieLabelInk } from "./diagram-pie";
-import { BUILTIN_STEPS, dimColor, type StepColors } from "./series-colors";
+import { BUILTIN_STEPS, dimColor, dimSet, type StepColors } from "./series-colors";
 import {
   areaBands, barSpans, barStyle, drawnSeries, edgeToEdge, hasExtras, isDim, isHorizontal, isRight, isZeroBar, decimalsOf, hidesAxis, labelDecimals, labelText, niceCeil, oneBarEach,
   rangeOnPlot, rightRange, stackTotals, withinCategories, type ValueRange,
@@ -270,10 +270,14 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
   };
 }
 
+/** The fills of what is out of the highlight, in the shapes and in the native chart. */
+export const fadesOf = (lay: Pick<XychartLayout, "bars" | "areas">, theme: ThemeConfig) => dimSet([...lay.bars, ...lay.areas].flatMap((p) => (p.dim ? [p.color] : [])), theme);
+
 export function paintXychart(dt: DrawTarget, lay: XychartLayout, theme: ThemeConfig): void {
   const fonts = theme.fonts;
   const ink = bareTextColor(theme);
-  const paint = (p: Paint, thin = false) => (p.dim ? dimColor(p.color, theme, thin) : p.color);
+  const fade = fadesOf(lay, theme);
+  const paint = (p: Paint, thin = false) => (!p.dim ? p.color : thin ? dimColor(p.color, theme, true) : fade(p.color));
 
   if (lay.title) {
     dt.text([{ text: lay.title, fontSize: 13, fontFace: fonts.heading, color: ink, bold: true }],

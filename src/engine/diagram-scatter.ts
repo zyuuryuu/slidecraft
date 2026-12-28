@@ -82,7 +82,9 @@ export function computeScatterLayout(spec: DiagramSpec, contentTop: number, regi
   const names = allPoints(s).map((p) => p.label);
   placePointLabels(
     marks.map((m, i) => ({ x: m.x, y: m.y, r: m.r, ...(names[i] ? { label: { w: estTextWidth(names[i], LABEL_PT) / 72 + 0.06, h: LABEL_H } } : {}) })),
-    [], { x: x0, y: yTop, w: x1 - x0 + RIGHT, h: yBot - yTop },
+    // the axis lines, which may run through the middle of the plot
+    [{ x: xToPix(0) - 0.02, y: yTop, w: 0.04, h: yBot - yTop }, { x: x0, y: yToPix(0) - 0.02, w: x1 - x0, h: 0.04 }],
+    { x: x0, y: yTop, w: x1 - x0 + RIGHT, h: yBot - yTop },
   ).forEach((at, i) => { if (at) marks[i].label = { ...at, text: names[i]! }; });
 
   const legendY = yBot + 0.32 + (xlabel ? 0.24 : 0) + 0.04;

@@ -167,8 +167,8 @@ export function highlightFirst(colors: readonly string[], highlighted: readonly 
   return highlighted.map((_, i) => colors[order.indexOf(i) % colors.length]);
 }
 
-/** Contrast with the page that what is out of the highlight keeps. On a dark page a thin line needs more of it. */
-const dimOnPage = (page: string) => (contrastRatio("#FFFFFF", page) > contrastRatio("#000000", page) ? 2.2 : 1.45);
+/** Contrast with the page that what is out of the highlight keeps. On a dark page what is dark sinks sooner. */
+const dimOnPage = (page: string) => (contrastRatio("#FFFFFF", page) > contrastRatio("#000000", page) ? 3 : 1.45);
 const DIM_AREA = [0.65, 0.55, 0.45, 0.35, 0.25, 0.15, 0];
 const DIM_LINE = Array.from({ length: 14 }, (_, i) => 0.65 - i * 0.05);
 
@@ -179,4 +179,23 @@ export function dimColor(color: string, theme: ThemeConfig, thin = false): strin
   const toward = (to: string, t: number) => `#${mix(color.replace(/^#/, ""), to.replace(/^#/, ""), t)}`;
   const steps = [...(thin ? DIM_LINE : DIM_AREA).map((t) => toward(page, t)), ...[0.15, 0.3, 0.45].map((t) => toward(bareTextColor(theme), t))];
   return steps.find((c) => contrastRatio(c, page) >= (thin ? THIN_DIM : dimOnPage(page))) ?? steps[0];
+}
+
+/** What tells two faded colours apart without their hue, too. */
+const STEP_APART = 1.25;
+
+/** The fill of each of `colors` out of the highlight, in a chart that shows them side by side. Each faded as far as it
+ *  goes alone, a blue and a green end as one pale gray: the stronger of two is faded less, so that the pieces of a bar
+ *  stay two, in the order of strength that the legend shows. */
+export function dimSet(colors: readonly string[], theme: ThemeConfig): (color: string) => string {
+  const page = theme.diagram_style.slide_bg ?? "#FFFFFF";
+  const strong = (c: string) => contrastRatio(c, page);
+  const faded = new Map<string, string>();
+  for (const color of [...new Set(colors)].sort((a, b) => strong(a) - strong(b))) {
+    const taken = [...faded.values()];
+    const lighter = DIM_AREA.filter((t) => t > 0).map((t) => `#${mix(color.replace(/^#/, ""), page.replace(/^#/, ""), t)}`).filter((c) => strong(c) >= dimOnPage(page));
+    const apart = (least: number) => lighter.find((c) => taken.every((o) => tellApart(c, o) && contrastRatio(c, o) >= least));
+    faded.set(color, (taken.length ? apart(STEP_APART) ?? apart(1) : undefined) ?? dimColor(color, theme));
+  }
+  return (color) => faded.get(color) ?? dimColor(color, theme);
 }
