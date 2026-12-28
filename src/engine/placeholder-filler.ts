@@ -16,6 +16,7 @@ import { bindContentByRole } from "./placeholder-binding";
 import { planSlideFigures, dataUriToImage, imagePicXml, mermaidPicXml, imageWithCaptionXml, extractDiagramShapes, type SlideMedia } from "./slide-figure-ooxml";
 import { planFieldRescue, applyFieldRescue, fieldNoteShapeXml } from "./field-rescue";
 import { isGroupedLayout, expandGroups, groupCellOverlay } from "./group-binding";
+import { drawnSlide } from "./group-draw";
 import { isGroupedSlide } from "./slide-markers";
 import { withBadgeFill } from "./step-badge";
 import { isEmptyOverlay, paintGroupOverlay, withLeftInset } from "./group-overlay";
@@ -99,7 +100,7 @@ function replaceTextInShape(
 
 async function buildSlideXml(
   layout: LayoutInfo,
-  slide: SlideIR,
+  stored: SlideIR,
   // 所属章名（#168・案A）。null＝章扉より前 or section 無しデッキ＝注入なし。chrome 経路（sldNum と
   // 同じ「テンプレに枠が無ければテンプレの意思」扱い）— 明示 Footer: が束縛済みの ftr 枠には触れない。
   sectionFooterText: string | null = null,
@@ -108,6 +109,7 @@ async function buildSlideXml(
   page?: MasterPage & { themeColors: Record<string, string> }, // the template: a ```layout block's colours (#824), what lies behind a figure (#874)
   tableHead?: TableHeaderColors, // #869: table header colors from the template theme (tableHeaderColors)
 ): Promise<{ xml: string; media: SlideMedia[]; linkRels: string; charts: { parts: NativeChartParts; relId: string }[]; figures: ("native" | "shapes")[] }> {
+  const slide = drawnSlide(stored, layout); // #1109
   // Bind content to placeholders BY ROLE (not idx) via the SHARED binding — the SAME function the
   // live preview uses, so export and preview can't diverge (WYSIWYG), and any template's idx
   // convention binds correctly (an alien master's title/body idxs match through their role).

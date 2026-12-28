@@ -8,7 +8,8 @@ import { readFileSync } from "fs";
 import { resolve } from "path";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { loadTemplate, type TemplateData } from "../src/engine/template-loader";
+import { drawnSlide } from "../src/engine/group-draw";
+import { autoSelectLayout, findLayout, loadTemplate, type TemplateData } from "../src/engine/template-loader";
 import { buildCatalog } from "../src/engine/template-catalog";
 import { diagnoseDeck } from "../src/engine/deck-diagnostics";
 import { augmentAndVerify } from "../src/engine/layout-augment";
@@ -46,9 +47,17 @@ describe("#972 案内と、実際に強化した結果の一致", () => {
     expect(hinted).toBe(!!after && lost(after, md).length === 0);
   });
 
-  it.each(["kpi", "step", "card", "col"])("%s 3 つは、複数列の無い社外テンプレで案内される（空振りの照合にしない）", (kind) => {
+  it("列 3 つは、複数列の無い社外テンプレで案内される（空振りの照合にしない）", () => {
     const { before } = loaded.get("Dirty_Legacy43_TemplateOnly.pptx")!;
-    expect(lost(before, cells(kind, 3)).map((d) => d.levers)).toEqual([["augment"]]);
+    expect(lost(before, cells("col", 3)).map((d) => d.levers)).toEqual([["augment"]]);
+  });
+
+  it.each(["kpi", "step", "card"])("%s 3 つは、同じテンプレで図形として描かれるので消えず、案内も要らない（#1109）", (kind) => {
+    const { before } = loaded.get("Dirty_Legacy43_TemplateOnly.pptx")!;
+    const slide = deckOf(cells(kind, 3)).slides[1];
+    const drawn = drawnSlide(slide, findLayout(before, autoSelectLayout(slide, 1, 3, buildCatalog(before))));
+    for (const n of [1, 2, 3]) expect(drawn.code?.content).toContain(`項目${n}`);
+    expect(lost(before, cells(kind, 3))).toEqual([]);
   });
 
   it("レイアウトを名指ししたスライドは、強化しても選び直されないので案内しない", () => {

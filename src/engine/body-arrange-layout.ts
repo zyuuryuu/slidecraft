@@ -28,6 +28,7 @@ import { parseDiagramYaml } from "./diagram-node-shrink";
 import { computeLayout } from "./layout-engine";
 import { balancedLayout } from "./body-balance";
 import { autoStackedLayout } from "./body-auto-stack";
+import { drawnSlide } from "./group-draw";
 import { withShapeXfrm } from "./ooxml-geom";
 import { withTakeawayBand } from "./takeaway-band";
 
@@ -162,7 +163,8 @@ export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "take
 /** findLayout for one slide: the named layout of the template, arranged for the slide (#855). The ONE
  *  lookup the export, the preview, the thumbnails, the HTML export and the MCP raster share. */
 export function findSlideLayout(tpl: Pick<TemplateData, "layouts">, slide: SlideIR, name: string): LayoutInfo | undefined {
-  return arrangedLayout(slide, tpl.layouts.find((l) => l.name === name));
+  const layout = tpl.layouts.find((l) => l.name === name);
+  return arrangedLayout(drawnSlide(slide, layout), layout);
 }
 
 export interface ArrangeIssue {

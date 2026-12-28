@@ -8,6 +8,7 @@
 import JSZip from "jszip";
 import { loadZipSafe, readCappedString, readEntryString, ZIP_LIMITS } from "./zip-safe";
 import type { SlideIR } from "./slide-schema";
+import { LAYOUT_NAMES } from "./slide-schema";
 import type { TakeawayBand } from "./takeaway-band";
 import { pickLayout, bestBodyBearing, bodiesReadInOrder, quoteTextHasBox, usesMetaIdxConvention, recoverLayoutTitle, recoverLayoutSubtitle, placeholderRole, BUILTIN_ROLE_DESCR_PREFIX, type LayoutCatalog, type PlaceholderRole } from "./template-catalog";
 import { inferFunction, type ElementFunction } from "./master-scorer";
@@ -26,7 +27,7 @@ import { type Xf, IDENTITY_XF, parseGroupXf, composeXf, transformRect, topLevelB
 import { layoutPinHonored } from "./layout-pin";
 import { readLayoutName } from "./layout-name";
 import { slideRoleRegions, CANONICAL_FALLBACK, pickRoleLayout, tableForPick, roleCountMismatch } from "./slide-role-regions";
-import { slideArrange } from "./figure-placement";
+import { drawsGroups, slideArrange } from "./figure-placement";
 
 // ── Types ──
 
@@ -916,8 +917,15 @@ export function autoSelectLayout(
   if (slide.groupKind && !marker && catalog && catalog.length > 0) {
     const want = GROUP_MATCH[slide.groupKind as keyof typeof GROUP_MATCH];
     const need = slide.placeholders.filter((p) => /^[1-9]$/.test(p.idx)).length;
-    const cands = catalog.filter((e) => e.groupKind && want.includes(e.groupKind) && (e.groupCount ?? 0) >= need);
+    const fitting = catalog.filter((e) => e.groupKind && want.includes(e.groupKind) && (e.groupCount ?? 0) >= need);
+    // #1109: cards without a picture do not take a photo page (they would be captions under empty frames) while one body box can hold them.
+    const oneBody = catalog.some((e) => e.role === "content" && e.bodyCount === 1);
+    const cands = fitting.filter((e) => !(oneBody && drawsGroups(slide, []) && e.placeholders.some((p) => p.role === "picture")));
     if (cands.length > 0) return [...cands].sort((a, b) => (a.groupCount! - need) - (b.groupCount! - need))[0].name;
+    // #1109: no layout for them → the items are drawn as shapes in one body box (group-draw).
+    const plain = catalog.filter((e) => !e.groupKind);
+    const one = drawsGroups(slide, plain.filter((e) => e.role === "columns" && (LAYOUT_NAMES as readonly string[]).includes(e.name)).map((e) => e.bodyCount)) ? pickLayout(plain, "content", 1) : undefined;
+    if (one?.bodyCount === 1) return (preferFieldVariant(catalog, one, slide, 1, false) ?? one).name;
   }
 
   // Classify into a semantic role + number of body regions, then resolve a concrete layout. WITH a

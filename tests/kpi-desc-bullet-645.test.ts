@@ -154,7 +154,7 @@ const NON_KPI_DIGEST: Record<string, string> = {
   // writer と REPORT_PRESET は slide XML が同じ（配色・フォントは theme/master 側）なので digest も同じ。
   writerDefault: "4d5e5dc88714b26b7821a5c1df6939dece70561f5c821c92f2dafd46418ab674", // #975: 手順のスライドが番号つき矢印に変わったため再記録
   reportPreset: "4d5e5dc88714b26b7821a5c1df6939dece70561f5c821c92f2dafd46418ab674", // #975: 手順のスライドが番号つき矢印に変わったため再記録
-  report: "e28599777d019c42c78c5f326562b4fcf3fa2002021eabf3c306acdde331eaa3",
+  report: "ef4a0458d3c1ae15b2fe150ee14fa9fac43b5692d4a7820194527221b816ffa7", // #1109: 枠の無い組が図形で描かれるため再記録
 };
 
 describe("#645 kpi 以外のスライドの slide XML は byte-identical", () => {

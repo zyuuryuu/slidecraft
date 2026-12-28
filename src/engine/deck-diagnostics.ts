@@ -16,6 +16,7 @@ import { isSectionFooterTarget } from "./template-catalog";
 import type { LayoutInfo, ThemeFonts } from "./template-loader";
 import { autoSelectLayout, suggestLayouts } from "./template-loader";
 import { slideBindingPlan } from "./group-binding";
+import { drawnSlide } from "./group-draw";
 import { boxFit, contentBodyBox, packParagraphs } from "./distill";
 import { IMAGE_MARKDOWN_RE, unrecognizedMetaKey, type SlideParseNotice } from "./parse-notice";
 import { materializeDerivedSlides, sectionFooterFor } from "./deck-sections";
@@ -181,9 +182,10 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
   // #870: the slides walked here are the ones export draws (chapter list / toc filled in, chapter pages pinned).
   if (layouts && layouts.length > 0 && catalog && catalog.length > 0) {
     const layoutByName = new Map(layouts.map((l) => [l.name, l] as const));
-    materializeDerivedSlides(deck, catalog).slides.forEach((slide, i) => {
-      const resolved = layoutByName.get(autoSelectLayout(slide, i, deck.slides.length, catalog));
+    materializeDerivedSlides(deck, catalog).slides.forEach((stored, i) => {
+      const resolved = layoutByName.get(autoSelectLayout(stored, i, deck.slides.length, catalog));
       if (!resolved) return;
+      const slide = drawnSlide(stored, resolved); // #1109: items with no layout of their own are drawn as shapes
       // #855: the layout as the slide draws it (an arranged slide splits its body) — export / preview read the same.
       const layout = arrangedLayout(slide, resolved);
       for (const a of arrangeIssues(slide, resolved)) {
@@ -271,7 +273,7 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
         }
       }
 
-      for (const it of layoutBlockIssues(regions, layout, themeColors, themeFonts)) { // #854: a ```layout block's own
+      for (const it of layoutBlockIssues(regions, layout, themeColors, themeFonts, slide === stored ? undefined : "並べた項目")) { // #854: a ```layout block's own
         issues.push({ slideIndex: i, title: slideTitle(slide), id: it.id, level: RULE_LEVEL[it.id], message: it.message, levers: it.id === "layout-block-fit" ? ["condense", "split"] : [] });
       }
       // #858 never-silent: a red circle / box outside its figure, or a label with no room in it (same layers export draws).
