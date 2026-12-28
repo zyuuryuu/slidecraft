@@ -281,8 +281,8 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
     (a, extra) =>
       run(async () => {
         const s = sessionOf(extra, a.docId);
-        const { bytes, skipped, charts } = await S.exportPptxBytes(s, a.onUnsupportedMermaid ?? "reject", a.charts ?? "shapes");
-        return { ...persistScopedOrBase64(s, bytes, "pptx", a.filename), skipped, ...(charts ? { charts } : {}) };
+        const { bytes, svgOnly, ...report } = await S.exportPptxBytes(s, a.onUnsupportedMermaid ?? "reject", a.charts ?? "shapes");
+        return { ...persistScopedOrBase64(s, bytes, "pptx", a.filename), ...report, ...(svgOnly ? { svgOnly: { slides: svgOnly, note: "SVG の画像は PowerPoint 2019 以降・Microsoft 365 で表示される。SVG を読めないアプリでは空白になるので、必要なら PNG に替える" } } : {}) };
       }),
   );
 

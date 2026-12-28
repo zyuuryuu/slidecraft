@@ -1,18 +1,21 @@
 /**
  * mermaid-to-diagram.ts — Convert Mermaid graph syntax to DiagramSpec YAML.
  *
- * Supports: graph TD/LR/TB/BT with node definitions and edges.
- * Limitations: subgraphs, styling, click handlers not supported.
+ * Supports: graph TD/LR/TB/BT with node definitions, edges and subgraphs (one statement: mermaid-flow-line).
+ * Styling and click handlers are ignored. A flowchart with anything else in it returns null: the caller then has
+ * Mermaid draw it, so no box or line is lost (#1136).
  */
 
 import { diagramIssueText } from "./diagram-issue-text";
 import { loadDiagramYaml, parseDiagramJsonText } from "./diagram-yaml";
+import { mapStrings } from "./map-strings";
 import { DiagramSpecSchema, validateDiagramSpec, type DiagramSpec } from "./schema";
 import { parseMermaidClassDiagram, parseMermaidSequence, parseMermaidER, parseMermaidTimeline, parseMermaidQuadrant, parseMermaidPie, parseMermaidMindmap } from "./mermaid-uml-parser";
 import { parseMermaidState } from "./mermaid-state";
 import { parseMermaidGantt } from "./diagram-gantt";
 import { parseMermaidJourney } from "./diagram-journey";
 import { parseMermaidXychart } from "./xychart-mermaid";
+import { flowStatements, isFlowStyling, parseFlowStatement, parseSubgraph, type ParsedEdge, type ParsedNode } from "./mermaid-flow-line";
 
 export type DiagramFormat = "yaml" | "json" | "mermaid";
 
@@ -52,166 +55,6 @@ export function validateDiagramSource(text: string, format: DiagramFormat): stri
   return null;
 }
 
-interface ParsedNode {
-  id: string;
-  label: string;
-  shape: string;
-}
-
-interface ParsedEdge {
-  from: string;
-  to: string;
-  label?: string;
-  dash?: boolean;
-  // Endpoint marker at the `to` side: arrowhead / open circle / cross. `none` = open link (e.g. ---, ===).
-  // Not yet wired into rendering (drawing new endpoint markers is a follow-up) — captured for correctness only.
-  endMarker?: "arrow" | "circle" | "cross" | "none";
-  // <--> / <-.-> etc: arrowhead at both ends.
-  bidirectional?: boolean;
-}
-
-// ── Node shape detection from Mermaid syntax ──
-
-function parseNodeDef(raw: string): ParsedNode | null {
-  const s = raw.trim();
-  if (!s) return null;
-
-  let m: RegExpMatchArray | null;
-
-  // id(("label")) → circle (must be before rounded_rect)
-  m = s.match(/^(\w+)\(\("?(.+?)"?\)\)/);
-  if (m) return { id: m[1], label: m[2], shape: "circle" };
-
-  // id(["label"]) → stadium (pill/terminal — must be before rounded_rect)
-  m = s.match(/^(\w+)\(\["?(.+?)"?\]\)/);
-  if (m) return { id: m[1], label: m[2], shape: "stadium" };
-
-  // id{{"label"}} → hexagon (double brace; #269 — was mis-mapped to diamond)
-  m = s.match(/^(\w+)\{\{"?(.+?)"?\}\}/);
-  if (m) return { id: m[1], label: m[2], shape: "hexagon" };
-
-  // id[("label")] → cylinder/database (#269 — was flattened to rect)
-  m = s.match(/^(\w+)\[\("?(.+?)"?\)\]/);
-  if (m) return { id: m[1], label: m[2], shape: "cylinder" };
-
-  // id[["label"]] → subroutine (must be before the generic rect bracket)
-  m = s.match(/^(\w+)\[\["?(.+?)"?\]\]/);
-  if (m) return { id: m[1], label: m[2], shape: "subroutine" };
-
-  // id[/"label"/] → parallelogram (must be before the generic rect bracket)
-  m = s.match(/^(\w+)\[\/"?(.+?)"?\/\]/);
-  if (m) return { id: m[1], label: m[2], shape: "parallelogram" };
-
-  // id["label"] → rect
-  m = s.match(/^(\w+)\["(.+?)"\]/);
-  if (m) return { id: m[1], label: m[2], shape: "rect" };
-
-  // id[label] → rect (no quotes)
-  m = s.match(/^(\w+)\[(.+?)\]/);
-  if (m) return { id: m[1], label: m[2], shape: "rect" };
-
-  // id("label") → rounded_rect
-  m = s.match(/^(\w+)\("(.+?)"\)/);
-  if (m) return { id: m[1], label: m[2], shape: "rounded_rect" };
-
-  // id(label) → rounded_rect (no quotes)
-  m = s.match(/^(\w+)\((.+?)\)/);
-  if (m) return { id: m[1], label: m[2], shape: "rounded_rect" };
-
-  // id{label} → diamond (single brace, quotes optional)
-  m = s.match(/^(\w+)\{"?(.+?)"?\}/);
-  if (m) return { id: m[1], label: m[2], shape: "diamond" };
-
-  // id>label] → asymmetric
-  m = s.match(/^(\w+)>(.+?)\]/);
-  if (m) return { id: m[1], label: m[2], shape: "rect" };
-
-  // bare id (no shape syntax)
-  m = s.match(/^(\w+)$/);
-  if (m) return { id: m[1], label: m[1], shape: "rect" };
-
-  return null;
-}
-
-// ── Parse edge line ──
-// Handles: A --> B, A -->|label| B, A -.-> B, chained A --> B --> C
-
-function parseEdgeLine(line: string): { nodes: ParsedNode[]; edges: ParsedEdge[] } | null {
-  const nodes: ParsedNode[] = [];
-  const edges: ParsedEdge[] = [];
-
-  // Regex to match: nodeExpr (arrow with optional label) nodeExpr ...
-  // Line body: dotted (-.-+), plain dashes (-{2,}, any length — e.g. --->, ----->), or thick (={2,}, e.g. ==>).
-  // Optional leading `<` and trailing endpoint char (>/o/x) — e.g. <-->, --o, --x, ==>.
-  // Label patterns: -->|label|, ==>|label|
-  const arrowRe = /\s+(<)?(-\.-+|-{2,}|={2,})([>ox])?\s*(?:\|([^|]*)\|\s*)?/g;
-
-  // Find all arrows and their positions
-  const arrows: {
-    index: number;
-    end: number;
-    label?: string;
-    dash?: boolean;
-    endMarker: "arrow" | "circle" | "cross" | "none";
-    bidirectional: boolean;
-  }[] = [];
-  let m: RegExpExecArray | null;
-  while ((m = arrowRe.exec(line)) !== null) {
-    const startArrow = m[1] === "<";
-    const body = m[2];
-    const endMarker = m[3] === ">" ? "arrow" : m[3] === "o" ? "circle" : m[3] === "x" ? "cross" : "none";
-    arrows.push({
-      index: m.index,
-      end: m.index + m[0].length,
-      label: m[4] || undefined,
-      dash: body.includes("."), // -.-> = a dashed/dotted edge
-      endMarker,
-      bidirectional: startArrow && endMarker === "arrow",
-    });
-  }
-
-  if (arrows.length === 0) return null;
-
-  // Extract node expressions between arrows
-  const nodeExprs: string[] = [];
-  const edgeLabels: (string | undefined)[] = [];
-
-  // First node: from start of line to first arrow
-  nodeExprs.push(line.substring(0, arrows[0].index).trim());
-
-  for (let i = 0; i < arrows.length; i++) {
-    edgeLabels.push(arrows[i].label);
-    const start = arrows[i].end;
-    const end = i + 1 < arrows.length ? arrows[i + 1].index : line.length;
-    nodeExprs.push(line.substring(start, end).trim());
-  }
-
-  // Parse each node expression
-  const parsedNodes: (ParsedNode | null)[] = nodeExprs.map(expr => parseNodeDef(expr));
-
-  for (const pn of parsedNodes) {
-    if (pn) nodes.push(pn);
-  }
-
-  // Create edges
-  for (let i = 0; i < parsedNodes.length - 1; i++) {
-    const from = parsedNodes[i];
-    const to = parsedNodes[i + 1];
-    if (from && to) {
-      edges.push({
-        from: from.id,
-        to: to.id,
-        label: edgeLabels[i],
-        dash: arrows[i]?.dash,
-        endMarker: arrows[i]?.endMarker,
-        bidirectional: arrows[i]?.bidirectional,
-      });
-    }
-  }
-
-  return { nodes, edges };
-}
-
 // ── Main converter ──
 
 interface ParsedGroup {
@@ -221,19 +64,22 @@ interface ParsedGroup {
   nodeIds: string[];
 }
 
+/** Mermaid's `<br/>` in any text is a line break, not letters to draw (#1136). */
+const withBreaks = (spec: DiagramSpec | null) => spec && mapStrings(spec, (t) => t.replace(/\s*<br\s*\/?>\s*/gi, "\n"));
+
 /** Public entry: strip optional Mermaid frontmatter (`---\ntitle: …\n---`), capture the
  *  title, parse the body, then inject the title (graph-family diagrams have no native
  *  title slot, so it's carried in frontmatter — see diagramSpecToMermaid). */
 export function mermaidToDiagramSpec(mermaidSyntax: string): DiagramSpec | null {
   const trimmed = mermaidSyntax.trim();
   const fm = trimmed.match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);
-  if (!fm) return mermaidBodyToSpec(trimmed);
+  if (!fm) return withBreaks(mermaidBodyToSpec(trimmed));
   const tm = fm[1].match(/^\s*title:\s*(.+?)\s*$/m);
   let title: string | undefined;
   if (tm) {
     try { title = JSON.parse(tm[1].trim()); } catch { title = tm[1].trim().replace(/^["']|["']$/g, ""); }
   }
-  const spec = mermaidBodyToSpec(trimmed.slice(fm[0].length));
+  const spec = withBreaks(mermaidBodyToSpec(trimmed.slice(fm[0].length)));
   if (spec && title && !spec.title) spec.title = title;
   return spec;
 }
@@ -271,9 +117,8 @@ function mermaidBodyToSpec(mermaidSyntax: string): DiagramSpec | null {
   const nodeToGroup = new Map<string, string>();
 
   function addNode(node: ParsedNode) {
-    if (!allNodes.has(node.id)) {
-      allNodes.set(node.id, node);
-    }
+    const known = allNodes.get(node.id);
+    if (!known || (known.bare && !node.bare)) allNodes.set(node.id, node); // `A --> B`, then `B["名前"]` names it
     // Assign to current group if inside a subgraph
     if (groupStack.length > 0 && !nodeToGroup.has(node.id)) {
       const currentGroup = groupStack[groupStack.length - 1];
@@ -282,65 +127,25 @@ function mermaidBodyToSpec(mermaidSyntax: string): DiagramSpec | null {
     }
   }
 
-  for (let i = 1; i < lines.length; i++) {
-    const line = lines[i];
-    if (!line || line.startsWith("%%") || line.startsWith("style") || line.startsWith("classDef") || line.startsWith("class ")) {
-      continue;
-    }
-
-    // subgraph id["label"] or subgraph id[label] or subgraph label
-    const subgraphMatch = line.match(/^subgraph\s+(\w+)\s*\["?(.+?)"?\]/) ||
-      line.match(/^subgraph\s+(\w+)\s*$/);
-    if (subgraphMatch) {
-      const group: ParsedGroup = {
-        id: subgraphMatch[1],
-        label: subgraphMatch[2] || subgraphMatch[1],
-        ...(groupStack.length > 0 ? { parent: groupStack[groupStack.length - 1].id } : {}),
-        nodeIds: [],
-      };
+  const [header, ...inline] = flowStatements(lines[0]);
+  if (header !== headerMatch[0]) return null;
+  for (const statement of [...inline, ...lines.slice(1).flatMap((l) => (isFlowStyling(l) ? [] : flowStatements(l)))]) {
+    if (isFlowStyling(statement)) continue;
+    const sub = parseSubgraph(statement);
+    if (sub) {
+      const group: ParsedGroup = { ...sub, ...(groupStack.length > 0 ? { parent: groupStack[groupStack.length - 1].id } : {}), nodeIds: [] };
       groupStack.push(group);
       groups.push(group);
       continue;
     }
-
-    // end (close subgraph)
-    if (line === "end") {
+    if (statement === "end") {
       groupStack.pop();
       continue;
     }
-
-    // Try as edge line first
-    const result = parseEdgeLine(line);
-    if (result && (result.edges.length > 0 || result.nodes.length > 0)) {
-      for (const node of result.nodes) {
-        addNode(node);
-      }
-      for (const edge of result.edges) {
-        allEdges.push(edge);
-      }
-      continue;
-    }
-
-    // Try as standalone node definition
-    const node = parseNodeDef(line);
-    if (node) {
-      addNode(node);
-      continue;
-    }
-
-    // Try as bare node id reference inside subgraph
-    const bareRef = line.match(/^(\w+)$/);
-    if (bareRef && groupStack.length > 0) {
-      // Just a node reference inside subgraph, assign to group
-      if (!allNodes.has(bareRef[1])) {
-        allNodes.set(bareRef[1], { id: bareRef[1], label: bareRef[1], shape: "rect" });
-      }
-      const currentGroup = groupStack[groupStack.length - 1];
-      if (!nodeToGroup.has(bareRef[1])) {
-        currentGroup.nodeIds.push(bareRef[1]);
-        nodeToGroup.set(bareRef[1], currentGroup.id);
-      }
-    }
+    const read = parseFlowStatement(statement);
+    if (!read) return null;
+    read.nodes.forEach(addNode);
+    allEdges.push(...read.edges);
   }
 
   if (allNodes.size === 0) return null;
