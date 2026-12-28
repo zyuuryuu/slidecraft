@@ -132,7 +132,7 @@ async function buildSlideXml(
   const rescue = planFieldRescue(slide, layout, bound);
   const contentFor = applyFieldRescue(bound, rescue);
   // Group-cell decorations (#400 heading icons / #401 current-step frame) from the same pass.
-  const overlay = isGroupedSlide(slide) && isGroupedLayout(layout) ? groupCellOverlay(slide, layout) : undefined;
+  const overlay = isGroupedSlide(slide) ? groupCellOverlay(slide, layout) : undefined;
 
   // Every visual's region, media rel and draw form (#392 段 2: all of them, not just the first of each
   // kind) — the SAME placement the preview and deck-diagnostics read (figureRegions, R8). A Mermaid block

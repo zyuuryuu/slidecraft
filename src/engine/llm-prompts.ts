@@ -141,7 +141,7 @@ ${layoutRules}
 ## Group Cells (steps / cards / KPI)
 
 Inside a region, a \`### heading\` may lead with a built-in icon \`:name:\` — drawn left of the heading
-(an unknown name stays as text). Mark the CURRENT step with \`<!-- step * -->\` (its heading is emphasized):
+(an unknown name stays as text). Mark the CURRENT step with \`<!-- step * -->\` (its heading is emphasized), the recommended option with \`<!-- compare * -->\`:
 
 \`\`\`
 <!-- step -->

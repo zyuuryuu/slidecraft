@@ -31,7 +31,7 @@ import { bodyTextHeightPt } from "./text-fit";
 import { withShapeXfrm } from "./ooxml-geom";
 
 /** 手順の組を下げる割合（余った高さのうち）。文章の本文は下げない: 続けて見たときに、始まる高さがページごとに動く。 */
-const STEP_TOP_SHARE = 0.25;
+export const STEP_TOP_SHARE = 0.25;
 /** 本文がこの割合を占めるまで、項目の間を広げる。 */
 const FILL = 0.65;
 /** 広げる上限（テンプレの段落のあき＝半行の何倍か）。これを超えると、ひとまとまりの箇条書きに見えない。 */

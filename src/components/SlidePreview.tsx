@@ -218,7 +218,7 @@ function SlideCardOnMaster({ slide: stored, slideIndex, layout, masterBgColor, m
   const rescue = layout ? planFieldRescue(slide, layout, bound) : { rescues: [], note: undefined, band: undefined, subtitle: undefined };
   const contentFor = applyFieldRescue(bound, rescue);
   // Group-cell decorations (#400 icons / #401 current-step frame) — the export's same overlay + painter.
-  const overlay = isGroupedSlide(slide) && layout && isGroupedLayout(layout) ? groupCellOverlay(slide, layout) : undefined;
+  const overlay = isGroupedSlide(slide) && layout ? groupCellOverlay(slide, layout) : undefined;
   // #392 段 2: the visual drawn at each placeholder — EVERY body visual (not just the first of each kind),
   // placed by the SAME resolution the export uses (figureAt / figureRegions, R8). An image prefers a
   // PICTURE frame (else the Nth body); a BEHIND image binds to NO placeholder (it's a backmost layer), so

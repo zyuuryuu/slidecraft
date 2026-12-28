@@ -248,7 +248,7 @@ export const SlideIRSchema = z.object({
   // （`<!-- statement -->`/`<!-- quote -->`）で、選択のヒントとしてここに相乗りする。グループかどうかは
   // slide-markers.isGroupedSlide で判定する。expandGroups はグループ型レイアウトのときだけ動くので影響しない。
   groupKind: z.enum(["card", "step", "kpi", "compare", "beforeAfter", "statement", "quote"]).optional(),
-  // `<!-- step * -->` 現在ステップ（#401）: 1 始まりのグループ序数（昇順）。step のみ・無印なら欠落＝byte-identical
+  // `<!-- step * -->` 現在ステップ、card・compare なら目立たせる 1 つ（#401）: 1 始まりのグループ序数（昇順）。無印なら欠落＝byte-identical
   currentSteps: z.array(z.number().int().min(1)).optional(),
   notes: z.array(ParagraphSchema).optional(), // `<!-- note -->` 以降のスピーカーノート（ADR-0032 D1、R4 承認済み）
   sectionBreak: z.boolean().optional(), // `<!-- section -->` 章境界の宣言（ADR-0032 D2、R4 承認済み）— 章一覧は毎回スキャン導出（R8）

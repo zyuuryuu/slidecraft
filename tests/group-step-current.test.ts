@@ -129,10 +129,10 @@ describe("#401 render: current step heading bold + frame", () => {
     expect(f.color).toBe(proc.placeholders.find((p) => p.idx === headIdx)!.style.fontColor);
   });
 
-  it("no star → empty overlay; currentSteps on a CARD slide is ignored (no bold, no frame)", () => {
+  it("no star → empty overlay; currentSteps on a KIND that takes no mark is ignored (no bold, no frame)", () => {
     expect(isEmptyOverlay(groupCellOverlay(slideOf(STEPS([])), proc))).toBe(true);
     const card = tpl.layouts.find((l) => l.name === "10_カード3列")!;
-    const cardSlide: SlideIR = { ...slideOf("# T\n\n<!-- card -->\n### A\nx\n\n<!-- card -->\n### B\ny"), currentSteps: [1] };
+    const cardSlide: SlideIR = { ...slideOf("# T\n\n<!-- kpi -->\n### A\nx\n\n<!-- kpi -->\n### B\ny"), currentSteps: [1] };
     expect(isEmptyOverlay(groupCellOverlay(cardSlide, card))).toBe(true);
     const { currentSteps: _drop, ...noMark } = cardSlide;
     void _drop;

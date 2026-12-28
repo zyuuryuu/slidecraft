@@ -6,6 +6,7 @@ import {
   MAX_GROUP_ITEMS, addGroupItem, deleteGroupItem, groupItemCount, groupItemHasFigure, itemBody, moveGroupItem, readGroupItem, setCurrentStep, setGroupItem,
   type BodyMode,
 } from "../../engine/group-form";
+import { takesMark } from "../../engine/md-separators";
 import { commonRows, rowsFit } from "../../engine/item-rows";
 import GroupField from "./GroupField";
 import ItemList from "./ItemList";
@@ -38,7 +39,7 @@ export default function GroupItems({ slide, onChange, notDrawn }: Props) {
 
   return (
     // `step *` has one switch per step, so the notation's element is the list itself.
-    <div className="flex flex-col gap-2" {...(slide.currentSteps?.length && kind === "step" ? { "data-notation": "currentSteps", "data-form": "edit" } : {})}>
+    <div className="flex flex-col gap-2" {...(slide.currentSteps?.length && takesMark(kind) ? { "data-notation": "currentSteps", "data-form": "edit" } : {})}>
       <ItemList
         title={t(`slideForm.group.list.${kind}`, { n: count })}
         count={count}
@@ -61,10 +62,10 @@ export default function GroupItems({ slide, onChange, notDrawn }: Props) {
             slot={{ n, notDrawn: notDrawn.has(String(n)), hasFigure: groupItemHasFigure(slide, n) }}
             {...(rows && asRows ? { rows } : {})}
             emptyMode={emptyMode}
-            mark={kind === "step" && (
+            mark={takesMark(kind) && (
               <label className="flex items-center gap-1 text-fg2">
                 <input type="checkbox" className="accent-accent" checked={!!slide.currentSteps?.includes(n)} onChange={(e) => onChange(setCurrentStep(slide, n, e.target.checked))} />
-                {t("slideForm.group.current")}
+                {t(kind === "step" ? "slideForm.group.current" : "slideForm.group.marked")}
               </label>
             )}
             buttons={buttons}
