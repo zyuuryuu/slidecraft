@@ -1,4 +1,4 @@
-/** 題名の最後の行に 1〜2 文字だけ残さない（drawn-text。内蔵テンプレートの枠だけ）。 */
+/** 題名の最後の行に 1〜2 文字だけ残さない（drawn-text）。 */
 import { describe, it, expect } from "vitest";
 import { measureLines } from "../src/engine/title-fit";
 import { drawnText } from "../src/engine/drawn-text";
@@ -22,8 +22,9 @@ describe("題名の最後の 1〜2 文字だけの行", () => {
     expect(at("関係者から集めた意見と要望", true)).toEqual({ lines: ["関係者から", "集めた意見と要望"], titlePt: undefined });
     expect(at("題名", true)).toEqual({ lines: ["題名"], titlePt: undefined });
   });
-  it("印の無い枠（会社のテンプレート）では変えない", () => {
-    expect(at("申請業務の見直し案", false)).toEqual({ lines: ["申請業務の見直し案"], titlePt: undefined });
+  it("印の無い枠（会社のテンプレート）では、1〜2 文字だけが残るときだけ折り、きれいに折れる題名は変えない", () => {
+    expect(at("申請業務の見直し案", false)).toEqual({ lines: ["申請業務の", "見直し案"], titlePt: undefined });
+    expect(at("申請業務の見直し案と予算", false)).toEqual({ lines: ["申請業務の見直し案と予算"], titlePt: undefined });
   });
   it("左帯の題名は、8 文字までテンプレートの大きさのまま 1 行に入る", async () => {
     for (const f of readdirSync(DIR).filter((n) => /Pitch|マガジン/.test(n))) {
