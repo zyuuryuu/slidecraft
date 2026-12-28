@@ -39,7 +39,7 @@ import { readBodyFrames, type BodyFrames, type StyleDensity } from "./style-meta
 import { placeholderRole } from "./template-catalog";
 import { rewriteThemeFonts } from "./faithful-remake";
 import { colorEntries, expandColorMap, rewriteColors, templateColorsOf, type ColorMapEntry } from "./template-colors";
-import { listMasters } from "./slide-masters";
+import { masterThemes } from "./slide-masters";
 import { loadZipSafe, readEntryString, ZIP_LIMITS } from "./zip-safe";
 
 export interface FontMapEntry {
@@ -255,10 +255,6 @@ export interface ThemeFontSlots {
   others?: Pick<ThemeFontSlots, "major" | "minor">[];
 }
 
-/** The themes the slide masters use, the primary master's first (a theme only the notes use is not listed). */
-async function masterThemes(zip: JSZip): Promise<string[]> {
-  return [...new Set((await listMasters(zip)).map((m) => m.themePath))].filter((p) => zip.file(p));
-}
 
 export function themeFontSlots(themeXml: string): ThemeFontSlots {
   const slot = (tag: string): ThemeFontSlot => {

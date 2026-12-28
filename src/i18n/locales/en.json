@@ -138,6 +138,7 @@
     "imagePasted": "Image pasted",
     "imageInserted": "Image inserted",
     "imageLoadFailed": "Failed to load image",
+    "dropUnknown": "You can drop a project (.scft), a template (.pptx / .potx) or an image",
     "draftGateNewTab": "This deck is shared with the AI, so the draft opens in a new tab (this deck stays as it is)",
     "draftGateBusy": "The draft can't be opened while adjusting a template (apply or cancel the adjustment to use it)",
     "draftButtonTitle": "Write, import or AI-generate the deck's draft text (\"Make slides\" replaces the current deck)",
@@ -366,6 +367,14 @@
     "nothingToUndo": "Nothing to undo",
     "slideEditSendFailed": "Could not send the edit to the host",
     "cannotDeleteLastSlide": "You can't delete the last slide (a deck needs at least one slide)."
+  },
+  "recovery": {
+    "title": "Unsaved documents are still here",
+    "body": "SlideCraft ended unexpectedly last time. You can bring the documents back as they were when last backed up.",
+    "restore": "Bring them back",
+    "discard": "Discard",
+    "keepFailed": "Couldn't back up your unsaved documents. Save often: {{error}}",
+    "openFailed": "Couldn't bring back “{{name}}”: {{error}}"
   },
   "deckIo": {
     "openFailed": "Couldn't read the file: {{error}}",

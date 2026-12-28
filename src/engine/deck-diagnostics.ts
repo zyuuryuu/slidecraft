@@ -39,6 +39,7 @@ import { FIGURE_KIND_LABEL } from "./slide-figures";
 import { markerLayoutMissingHint } from "./slide-marker-hint";
 import { RULE_LEVEL, type ReviewRuleId } from "./review-rules";
 import { layoutBlockIssues } from "./layout-block-check";
+import { masterOverrides } from "./slide-masters";
 import { slideMarkLayers, markProblems } from "./figure-marks-layout";
 import { chartIssues } from "./chart-axis-check";
 import { lostTextMessages } from "./figure-lost-text";
@@ -276,7 +277,7 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
         }
       }
 
-      for (const it of layoutBlockIssues(regions, layout, layout.master?.themeColors ?? themeColors, layout.master?.themeFonts ?? themeFonts, slide === stored ? undefined : "並べた項目")) { // #854: a ```layout block's own
+      for (const it of layoutBlockIssues(regions, layout, masterOverrides(layout)?.themeColors ?? themeColors, layout.master?.themeFonts ?? themeFonts, slide === stored ? undefined : "並べた項目")) { // #854: a ```layout block's own
         issues.push({ slideIndex: i, title: slideTitle(slide), id: it.id, level: RULE_LEVEL[it.id], message: it.message, levers: it.id === "layout-block-fit" ? ["condense", "split"] : [] });
       }
       // #858 never-silent: a red circle / box outside its figure, or a label with no room in it (same layers export draws).
