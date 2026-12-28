@@ -62,8 +62,11 @@ function figureQuality(r: FigureRegion): number | undefined {
   if (!box || !(box.w > 0 && box.h > 0)) return undefined;
   const f: FigureBlock = r.figure;
   if (f.kind === "table") {
-    const t = tableReadability(f.rows, { ...box, bars: barColumns(f) });
-    return t.over || t.broken ? undefined : (t.tight ? 0.7 : 1) * ramp(t.fontPt, 9, GOOD_TABLE_PT, 0.6);
+    const bars = barColumns(f);
+    return remembered(`${box.w.toFixed(3)}|${box.h.toFixed(3)}|${box.fontSize}|${bars}|${JSON.stringify(f.rows)}`, () => {
+      const t = tableReadability(f.rows, { ...box, bars });
+      return t.over || t.broken ? undefined : (t.tight ? 0.7 : 1) * ramp(t.fontPt, 9, GOOD_TABLE_PT, 0.6);
+    });
   }
   if (f.kind === "image") {
     const ar = resolvedImageAspect(f) ?? box.w / box.h;

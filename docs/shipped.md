@@ -4,6 +4,7 @@
 
 ## 基盤・アーキテクチャ
 
+- **要素の多い 1 枚の置き方（#1217）** — `body-place.ts` が面の分け方の候補（横・下・積む・格子）を作り、`placement-quality.ts` の 1 つの尺度（文が入るか、グラフの大きさ、表の文字と折れ、図の最小の文字）で比べる。今の置き方が読めるなら触らない。`body-sections.ts` は小見出しごとの列か行、`dense-text.ts` はテンプレートの次の段の大きさ、`foot-notes.ts` は ※ の行を出典へ、`table-columns.ts` は表がいちばん低くなる列幅、`top-strip.ts` は `Sticker:` と `Tracker:`、`frame-row-hint.ts` は `source-missing`。layout ブロックは `layoutBlock` が文字と余白を同じ割合で詰める （2026-12-28）
 - **題名の枠が無いレイアウトを本文ページに選ばない（#1194）** — `pickLayout` の「題名の枠があるものを優先」（#1050）を content と columns にも広げた。1 つも無いテンプレートでは今までどおり（2026-12-28）
 - **PPTX／XLSX の ZIP の出口を 1 つに（#1199）** — `src/engine/ooxml-zip.ts` の `ooxmlBytes` が、JSZip の作る空のフォルダの項目を書く直前に除く。別の出口が増えると `tests/office-zip-1199.test.ts` が止める （2026-12-28）
 - **年表の補足と帯の名前、AI 向けの図の案内（#1114）** — `diagram-timeline.ts` の `periodCards` が、`sublabel` を 1 枚目のカードにする。案内（`diagram-type-prompts.ts`）の例はすべて、診断とスキーマに通ることと、書いた文字が図に出ることをテストで確かめる（2026-12-28）。
