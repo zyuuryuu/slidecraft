@@ -1,0 +1,15 @@
+exit 0, 9528 ms
+
+== exports
+FAIL  出力.pptx  NO DIALOG 0 bytes 66641 ms
+PASS  出力.pdf  Save As :: 移行計画レビュー 47943 bytes 11771 ms
+PASS  出力.zip  Save As :: 移行計画レビュー 223203 bytes 5505 ms
+   (96 s)
+
+== ime
+PASS  typing Japanese in the draft editor  "# 計画\n\n\n- 要点\n- 次"
+form fields: 2
+PASS  form field "題名"  "計画" -> "計画追加"
+PASS  form field "本文"  "- 要点\n- 次" -> "- 要点\n- 次追加"
+   (10 s)
+5/6 passed; trial-shots
