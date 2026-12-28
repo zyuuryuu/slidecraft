@@ -95,11 +95,13 @@ describe("estimateTableRowHeightsIn — reuses table-layout's widths + table-oox
     expect(xml).not.toMatch(/sz="(?!1100")\d+"/);
   });
 
+  // Re-pinned when the cells got their theme font references and the link its colour rule (office-rules.test.ts):
+  // with those two taken out again, the XML still hashes to the pre-#436 f1495301….
   it("table-ooxml output is byte-identical to before the metrics were named (pre-#436 sha256)", () => {
     const rows = [["項目", "値", "備考"], ["応答時間", "120", "**重要**"], ["", "3.5%", "[仕様](https://example.com)"], ["長い説明テキストを含むセル", "1,200", ""]];
     const xml = tableGraphicFrameXml(rows, true, { x: 0.8, y: 1.45, w: 11.7, h: 5.4 }, 7, () => "rId5");
     // #1120: Japanese cells are recorded as Japanese; without that the output is still the one of before.
     expect(xml).toContain(`lang="ja-JP" altLang="en-US"`);
-    expect(createHash("sha256").update(xml.replaceAll(`lang="ja-JP" altLang="en-US"`, `lang="en-US"`)).digest("hex")).toBe("f1495301bf8024718c4fdfa4774bd27cfb9432b2b671d5cd7e231c881035cc2a");
+    expect(createHash("sha256").update(xml.replaceAll(`lang="ja-JP" altLang="en-US"`, `lang="en-US"`)).digest("hex")).toBe("423884285275be5fb5e2f25c75fe6aff143afe1e797207e323fae3651835f3a8");
   });
 });

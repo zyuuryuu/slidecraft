@@ -8,7 +8,7 @@
 import { cellAlign, computeColumnWidthsEmu, computeNumericColumns, tableFit, tableRowHeightsEmu, TABLE_CELL, type CellAlign, type TableBox } from "./table-layout";
 import { isAnchor, tableGrid, type TableCell } from "./table-merge";
 import { parseInline } from "./md-inline";
-import { segmentToRun, type LinkResolver } from "./md-to-ooxml";
+import { BODY_FONT_XML, segmentToRun, type LinkResolver } from "./md-to-ooxml";
 import type { ColumnAlign } from "./md-table";
 import type { SchemeSpec } from "./layout-block-color";
 import { langAttr } from "./text-lang";
@@ -53,6 +53,7 @@ function cellXml(text: string, isHeader: boolean, look: CellStyle, align: CellAl
     baseAttrs: [langAttr(text), `sz="${sz}"`],
     bold: isHeader,
     fillXml: solid(look.text),
+    fontXml: BODY_FONT_XML,
     link,
   };
   const run = text

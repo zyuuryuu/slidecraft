@@ -8,6 +8,7 @@
  */
 
 import PptxGenJS from "pptxgenjs";
+import { withoutCharset } from "./diagram-fonts";
 import JSZip from "jszip";
 import type { DiagramSpec, ShapeType } from "./schema";
 import type { ThemeConfig } from "./theme";
@@ -340,7 +341,7 @@ export async function paintToShapeXml(paint: (target: DrawTarget) => void): Prom
 export async function paintToShapeXmlWithImages(paint: (target: DrawTarget) => void): Promise<{ xml: string; images: PptxDrawTarget["images"] }> {
   const { buffer, groups, images } = await paintToBufferWithGroups(paint);
   const slideXml = await (await JSZip.loadAsync(buffer)).file("ppt/slides/slide1.xml")?.async("string");
-  return { xml: slideXml ? markJapaneseRuns(nestShapeXml(slideXml, groups)) : "", images };
+  return { xml: slideXml ? markJapaneseRuns(nestShapeXml(withoutCharset(slideXml), groups)) : "", images };
 }
 
 /** Give every <p:cNvPr> in `xml` a fresh id from `start` up, in document order — one pass, so an id
