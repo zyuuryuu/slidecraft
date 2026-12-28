@@ -1,0 +1,24 @@
+exit 0, 10049 ms
+
+== mcp
+PASS  MCP server starts from the PATH launcher  472 ms {"name":"slidecraft","version":"0.7.0"} slidecraft mcp: ready (solo stdio, --no-fs / base64) 
+46 tools: open_project new_project get_deck get_deck_markdown get_slide_markdown get_slide get_deck_issues get_template_capabilities get_project_info get_slide_fix_request get_slide_image get_slide_html get_deck_image get_deck_html export_pdf export_png get_image_grid snap_mark get_authoring_guide set_review_rules get_diagram_types get_diagram_guide get_slide_pattern create_template get_template_spec_guide bootstrap set_slide_markdown set_deck_markdown split_overflowing_slides convert_bullets_to_table set_slide_diagram apply_design_intent insert_slide delete_slide move_slide duplicate_slide validate_deck save_project export_pptx close_document undo redo list_templates use_template augment_template adjust_template
+before approval: null
+PASS  the app asks   プレビュー — スライド 1 | 🎨 | 技術報告 スタンダード水色 | 移行計画レビュー | 第2四半期 | 1 | − | 100% | ＋ | AI クライアントの接続 | ✕ | 〈trial-ai〉（1）が SlideCraft への接続を求めています。許可すると、この AI は新しい資料を作れます。開いている資料は、使ってよいものを選んで渡すまで見えません。 | クライアント ID の指紋: 2NlC7dfG | 心当たりが無ければ拒否してください。閉じた場合も拒否になります。 | 開いている『移行計画レビュー』も使えるようにする | この起動中はすべて拒否 | 拒否 | 許可
+after approval: {"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"{\n  \"ok\": false,\n  \"error\": \"dataBase64 または path のいずれかが必要です。\",\n  \"code\": \"missing-input\"\n}"}]}}
+PASS  the AI's deck shows as a tab  SlideCraft | ↶ | ↷ | 📁 ファイル | ▾ | 📝 原稿入力 | ✨ AI・協働編集中 | ● | ⚙ | スライド | 📑 | ＋ | 移行計画レビュー | 第2四半期 | 1 | ⧉ | 🗑 | 1 | 現状分析 | •月間アクティブ率は73パーセント | •平均レスポンスは3.2秒 | 2 | ⧉ | 🗑 | 2 | 売上の推移 | type: bar | categories: [4月, 5月, 6月] | series: | - name: 売上 | values: [120, 150, 180] | 3 | ⧉ | 🗑 | 3 | まとめ | •次の
+doctor: MCP 接続診断（--doctor）
+  起動            : C:\Users\runneradmin\AppData\Local\SlideCraft\node.exe（v22.11.0） C:\Users\runneradmin\AppData\Local\SlideCraft\cli.cjs
+  モード          : solo（--no-fs / base64）
+  --root          : 未指定（--no-fs: .scft / .pptx は base64 で受け渡し）
+  協働ホスト      : host.json あり・ping 応答あり（http://127.0.0.1:60688/mcp・startedAt 2026-12-28T09:24:38.196Z） — 最初のツール呼び出しから GUI へ転送
+  server/discover : OK  DiscoverResult（新版 2026-07-28 にも対応）  427ms（起動を含む）
+  initialize      : OK  slidecraft 0.7.0 / protocol 2025-11-25  11ms
+  tools/list      : OK  46 本  13ms
+結果: OK — MCP クライアントはこのサーバに接続できます
+   (55 s)
+
+== crash
+FAIL  crash threw  locator.click: Timeout 15000ms exceeded. Call log: [2m - waiting for getByRole('button', { name: '📝 原稿入力', exact: true })[22m [2m - locator resolved to <button tabindex="0" type="button" data-slot="button" aria-describedby="_r_g_" class="group/button inline-flex shrink-0 items-center justify-center rounded-(--radius) border border-transparent bg-clip-padding text-sm whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark…>📝 原稿入力</button>[22m [2m - attempt
+   (24 s)
+3/4 passed; trial-shots
