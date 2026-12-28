@@ -29,7 +29,7 @@ import { wrapToWidth } from "./draw-target";
  */
 export const TITLE_MIN_SCALE = 0.7;
 
-const INSET_IN = 0.1; // placeholderFitBox's pad (template-catalog)
+export const INSET_IN = 0.1; // placeholderFitBox's pad (template-catalog)
 const LINE_HEIGHT = 1.2; // placeholderFitBox's line height (template-catalog)
 const STEP_PT = 1;
 
@@ -104,14 +104,19 @@ const WIDOW_CHARS = 2;
 /** How far the title may shrink to pull such a line up. */
 const WIDOW_MIN_SCALE = 0.85;
 
+/** Does the text break in a box so that its last line holds only one or two characters? */
+export function endsInWidow(paragraph: Paragraph, style: { w: number }, pt: number): boolean {
+  const wrapped = wrapToWidth(textOf(paragraph), (style.w - 2 * INSET_IN) * 72, pt);
+  return wrapped.length > 1 && [...wrapped[wrapped.length - 1].trim()].length <= WIDOW_CHARS;
+}
+
 /** The largest size, down to WIDOW_MIN_SCALE of the template's, at which a title whose last line holds only one or two
  *  characters takes a line less; undefined when it has no such line, or no size helps. */
 function withoutWidow(paragraphs: readonly Paragraph[], style: { w: number; h: number; fontSize: number }, fontPt: number): number | undefined {
-  if (paragraphs.length !== 1) return undefined;
-  const wrapped = wrapToWidth(textOf(paragraphs[0]), (style.w - 2 * INSET_IN) * 72, fontPt);
-  if (wrapped.length < 2 || [...wrapped[wrapped.length - 1].trim()].length > WIDOW_CHARS) return undefined;
+  if (paragraphs.length !== 1 || !endsInWidow(paragraphs[0], style, fontPt)) return undefined;
+  const { lines } = measureLines(paragraphs, style, fontPt);
   for (let pt = fontPt - STEP_PT; pt >= style.fontSize * WIDOW_MIN_SCALE; pt -= STEP_PT) {
-    if (measureLines(paragraphs, style, pt).lines < wrapped.length) return pt;
+    if (measureLines(paragraphs, style, pt).lines < lines) return pt;
   }
   return undefined;
 }

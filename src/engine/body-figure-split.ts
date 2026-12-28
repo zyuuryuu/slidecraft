@@ -8,7 +8,8 @@
  *    スライドで置き直す。どちらが左かも原稿のまま。
  *  - 対象: 左右の余白を 0 にした同梱テンプレ（template-finish の flushText）で、列に専用の面（カード）が無いもの。
  *    社外のテンプレと、以前の版で作った資料は変わらない。
- *  - 図の縦横比が分かるときは、枠の高さいっぱいに描ける幅までしか広げない（縦長の図に余分な幅を渡さない）。
+ *  - 図の縦横比が分かるときは、枠の高さいっぱいに描ける幅までしか広げない（縦長の図に余分な幅を渡さない）。ただし、
+ *    その幅では文字が小さい流れ図には、並べ直して大きくできるように幅を全部渡す。
  *
  * arrangedLayout から呼ばれ、プレビュー・書き出し・診断が同じ layout を読む（R8）。純粋（R2）。
  */
@@ -18,11 +19,16 @@ import { placedFigures } from "./figure-placement";
 import { bodyPlaceholders } from "./visual-placement";
 import { isGroupedSlide, slideMarker } from "./slide-markers";
 import { SELF_ARRANGING, diagramExtent, nativeDiagramSpec } from "./figure-draw-region";
-import { bodyTextHeightPt } from "./text-fit";
+import { GOOD_NAME_PT, runsDown } from "./figure-arrange";
+import { paintedExtent } from "./figure-painted-extent";
+import { nodeTextPt } from "./figure-text";
+import type { Box } from "./draw-target";
+import { bodyTextHeightPt, hasWidow } from "./text-fit";
+import { INSET_IN } from "./title-fit";
 import { decoOverlap } from "./deco-line";
 import { withShapeXfrm } from "./ooxml-geom";
 
-/** 文の列の幅（2 列とすき間を除いた幅に対する割合）。狭いほうから試し、読める最初の幅を採る。 */
+/** 文の列の幅（2 列とすき間を除いた幅に対する割合）。狭いほうから試し、最後の 1〜2 文字だけが次の行に落ちない、読める最初の幅を採る。 */
 const TEXT_SHARES = [0.34, 0.38, 0.42, 0.46];
 const GAP_IN = 0.6;
 /** 文がこの割合の高さに収まり、1 段落あたりの行数が平均で MAX_LINES 以下なら「読める幅」。 */
@@ -47,6 +53,14 @@ function drawnAspect(f: FigureBlock, aspectOf: (f: FigureBlock) => number | unde
   return b && b.maxY > b.minY ? (b.maxX - b.minX) / (b.maxY - b.minY) : undefined;
 }
 
+/** 高さで決まる縦の流れ図の文字が、その枠では小さいか。小さい図は横に広い箱に並べ直せる（figure-arrange）ので、幅をもらう。 */
+function isSmallIn(f: FigureBlock, box: Box & { fontSize: number }): boolean {
+  const spec = nativeDiagramSpec(f);
+  if (!spec || !runsDown(spec)) return false;
+  const region = { x: box.x, y: box.y, w: box.w, h: box.h, textPt: nodeTextPt(box.fontSize) };
+  return (paintedExtent(spec, { omitTitle: true, useHeaderBar: false, region })?.minNamePt ?? Infinity) < GOOD_NAME_PT;
+}
+
 interface Split { idx: Map<string, { x: number; w: number }> }
 
 function plan(slide: SlideIR, layout: Pick<LayoutInfo, "placeholders" | "decorations">, aspectOf: (f: FigureBlock) => number | undefined): Split | undefined {
@@ -64,14 +78,14 @@ function plan(slide: SlideIR, layout: Pick<LayoutInfo, "placeholders" | "decorat
 
   const usable = r.x + r.w - l.x - GAP_IN;
   const aspect = drawnAspect(placed[0].figure, aspectOf);
-  const wanted = aspect ? aspect * figure.h : Infinity;
+  const wanted = aspect && !isSmallIn(placed[0].figure, { ...figure, w: Math.max(figure.w, aspect * figure.h) }) ? aspect * figure.h : Infinity;
   if (figure.w >= wanted) return undefined; // 高さで決まる図は、広げても大きくならない
   const paragraphs = body[0].paragraphs;
   const oneLine = bodyTextHeightPt(paragraphs, { ...text, w: 1000 });
-  const share = TEXT_SHARES.find((s) => {
-    const height = bodyTextHeightPt(paragraphs, { ...text, w: usable * s });
-    return height <= text.h * 72 * FILL && height <= oneLine * MAX_LINES;
-  });
+  const heightAt = (s: number) => bodyTextHeightPt(paragraphs, { ...text, w: usable * s });
+  const readable = TEXT_SHARES.filter((s) => heightAt(s) <= text.h * 72 * FILL && heightAt(s) <= oneLine * MAX_LINES);
+  // 見積もりは左右の余白を引いて折り返す。この枠の余白は 0（flush）なので、その分を足す
+  const share = readable.find((s) => !hasWidow(paragraphs, { ...text, w: usable * s + 2 * INSET_IN })) ?? readable[0];
   if (share === undefined) return undefined;
   const figureW = Math.min(usable * (1 - share), wanted);
   if (figureW <= figure.w + 0.1) return undefined;
