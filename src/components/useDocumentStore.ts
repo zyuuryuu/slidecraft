@@ -74,8 +74,8 @@ export interface SharedContent {
 }
 
 /** Nothing in it yet and nothing being typed → a deck the AI made may use this tab (#1034). */
-const isBlank = (d: DocState): boolean =>
-  !d.history.present && !d.history.past.length && !d.mdText.trim() && d.subMode === "edit" && d.hostDocId === undefined;
+export const isBlank = (d: DocState): boolean =>
+  d.hostDocId === undefined && !d.history.present && !d.history.past.length && !d.mdText.trim() && d.subMode === "edit";
 
 /** The tab goes on as a local document. An AI change it had not shown yet becomes one undo step. */
 export function released(d: DocState, c: SharedContent | undefined): DocState {
@@ -244,6 +244,8 @@ export function useDocumentStore(initialDoc: Partial<DocState> = {}) {
       mdText?: string;
       filePath?: string | null;
       title?: string;
+      /** brought back after a crash: it has a file, but that file does not hold this yet */
+      unsaved?: boolean;
     }) => {
       const doc = makeDoc({
         history: { past: [], present: init.deck, future: [], lastTs: 0 },
@@ -252,7 +254,7 @@ export function useDocumentStore(initialDoc: Partial<DocState> = {}) {
         mdText: init.mdText ?? "",
         filePath: init.filePath ?? null,
         title: init.title ?? "Untitled",
-        saved: init.filePath ? { deck: init.deck, templateData: init.templateData ?? null } : null, // came from a file = saved
+        saved: init.filePath && !init.unsaved ? { deck: init.deck, templateData: init.templateData ?? null } : null, // came from a file = saved
       });
       dispatch({ type: "newDoc", doc, activate: true });
       return doc.id;

@@ -30,9 +30,12 @@ import { useCollabDocs } from "./components/useCollabDocs";
 import { useFollowAi } from "./components/useFollowAi";
 import { useAiGeneration, classifyAiFailure } from "./components/useAiGeneration";
 import { useDeckRefine } from "./components/useDeckRefine";
-import { pickBinaryFile, confirmDialog, runningInTauri } from "./ipc/commands";
+import { pickBinaryFile, confirmDialog } from "./ipc/commands";
 import { takePendingOpenPaths, onOpenFileRequested } from "./ipc/file-open";
 import { openDocs } from "./ipc/docs";
+import { useRecovery } from "./components/useRecovery";
+import RecoveryDialog from "./components/RecoveryDialog";
+import { useFileDrop } from "./components/useFileDrop";
 import { useFileKeys } from "./components/useFileKeys";
 import { describeRepairPlan, describeAugmentPlan } from "./components/apply-template";
 import { planTemplateAugmentation } from "./components/augment-offer";
@@ -46,6 +49,7 @@ import TemplateCreator from "./components/TemplateCreator";
 import { useTemplateAdjust } from "./components/useTemplateAdjust";
 import { writeTemplate, type TemplateSpec } from "./engine/template-writer";
 import { materializeDerivedSlides } from "./engine/deck-sections";
+import { masterOverrides } from "./engine/slide-masters";
 
 /** Measure an image's intrinsic aspect (w/h) from a data URL, for aspect-lock + cover cropping (案B).
  *  Resolves undefined if it can't decode (e.g. SVG without intrinsic size) — the image still inserts. */
@@ -72,7 +76,7 @@ export default function App() {
     handleGenerateToc, handleRegenerateStaticToc,
     diagnostics, handleFixIssue, handleVisualizeSlide, currentSlideMd, currentSlideFields, currentSlideData,
     handleSlideMdChange, currentSlide, currentLayoutName, currentLayout, layoutSuggestions, handleCursorLine, handleSlideClick,
-    catalog, setDeck, docs, activeId, switchDoc, editLockedRef, collabRef,
+    catalog, setDeck, docs, activeId, switchDoc, openDoc, editLockedRef, collabRef,
   } = controller;
   const { t } = useTranslation();
   // 表示用の materialize 済み deck（#275）: 左サムネイル一覧（SlideList）と右プレビュー（SlidePreview）
@@ -272,6 +276,7 @@ export default function App() {
     return () => clearTimeout(t);
   }, [toast]);
 
+  const recovery = useRecovery({ docs, openDoc, notify });
   // 💾 and Ctrl+S write to the known file without a dialog, so say that it happened.
   const saveAndSay = async (save: () => Promise<string | undefined>) => {
     const name = await save();
@@ -323,54 +328,11 @@ export default function App() {
     return () => { cancelled = true; unlisten?.(); };
   }, [handleOpenProjectFile]);
 
-  // Drag & drop an image FILE onto the app → insert onto the current slide as a data URI. Desktop: the
-  // OS drop is intercepted by Tauri (HTML5 'drop' doesn't fire) → use the native onDragDropEvent + fs
-  // read. Browser: the HTML5 'drop' with dataTransfer.files. (Native HTML5 file-drop is unreliable in the
-  // Tauri webviews — same reason the slide reorder uses pointer events.)
-  useEffect(() => {
-    const IMG_MIME: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml", bmp: "image/bmp" };
-    if (runningInTauri()) {
-      let unlisten: (() => void) | undefined;
-      let cancelled = false;
-      void (async () => {
-        const { getCurrentWebview } = await import("@tauri-apps/api/webview");
-        const un = await getCurrentWebview().onDragDropEvent(async (e) => {
-          if (e.payload.type !== "drop") return;
-          const { readFile } = await import("@tauri-apps/plugin-fs");
-          for (const p of e.payload.paths) {
-            const mime = IMG_MIME[p.split(".").pop()?.toLowerCase() ?? ""];
-            if (!mime) continue;
-            try {
-              const bytes = await readFile(p);
-              let bin = ""; for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-              const url = `data:${mime};base64,${btoa(bin)}`;
-              handleInsertImage(url, "", await measureImageAspect(url));
-              notify(t("app.imageInserted"));
-            } catch { notify(t("app.imageLoadFailed")); }
-            break; // one image per drop
-          }
-        });
-        if (cancelled) un(); else unlisten = un;
-      })();
-      return () => { cancelled = true; unlisten?.(); };
-    }
-    const onDragOver = (e: DragEvent) => { if (e.dataTransfer?.types.includes("Files")) e.preventDefault(); };
-    const onDrop = (e: DragEvent) => {
-      const files = e.dataTransfer?.files;
-      if (!files?.length) return;
-      for (const f of Array.from(files)) {
-        if (!f.type.startsWith("image/")) continue;
-        e.preventDefault();
-        const reader = new FileReader();
-        reader.onload = async () => { if (typeof reader.result === "string") { handleInsertImage(reader.result, "", await measureImageAspect(reader.result)); notify(t("app.imageInserted")); } };
-        reader.readAsDataURL(f);
-        break;
-      }
-    };
-    window.addEventListener("dragover", onDragOver);
-    window.addEventListener("drop", onDrop);
-    return () => { window.removeEventListener("dragover", onDragOver); window.removeEventListener("drop", onDrop); };
-  }, [handleInsertImage, notify, t]);
+  // Files dropped on the window. In the draft dialog a drop changes nothing behind it.
+  useFileDrop({
+    openProject: handleOpenProjectFile, importTemplate: importPicked, blocked: subMode === "import", notify,
+    insertImage: async (url) => { handleInsertImage(url, "", await measureImageAspect(url)); notify(t("app.imageInserted")); },
+  });
 
   // AI-fix handoff (ReviewBar "✨直す"): select the slide + open AI Assist with a fix
   // prompt pre-filled, so the human sees/edits the instruction before generating. `ts`
@@ -529,7 +491,7 @@ export default function App() {
             storageKey="slidecraft_split_edit"
             initialLeftPct={55}
             left={
-              <SlideEditPane slide={currentSlide} slideKey={activeSlide} md={currentSlideMd ?? ""} view={slideEditView} onViewChange={setSlideEditView} onMdChange={handleSlideMdChange} layout={currentLayout} layoutNames={templateData?.layouts.map((l) => l.name)} resolvedLayout={currentLayoutName} suggestions={layoutSuggestions} context={{ slideIndex: activeSlide, totalSlides: deck?.slides.length ?? 0, catalog, layouts: templateData?.layouts, themeColors: (currentLayout?.master ?? templateData)?.themeColors }} onChange={(updated) => handleSlideUpdate(activeSlide, updated)} />
+              <SlideEditPane slide={currentSlide} slideKey={activeSlide} md={currentSlideMd ?? ""} view={slideEditView} onViewChange={setSlideEditView} onMdChange={handleSlideMdChange} layout={currentLayout} layoutNames={templateData?.layouts.map((l) => l.name)} resolvedLayout={currentLayoutName} suggestions={layoutSuggestions} context={{ slideIndex: activeSlide, totalSlides: deck?.slides.length ?? 0, catalog, layouts: templateData?.layouts, themeColors: masterOverrides(currentLayout)?.themeColors ?? templateData?.themeColors }} onChange={(updated) => handleSlideUpdate(activeSlide, updated)} />
             }
             right={
               <>
@@ -618,6 +580,7 @@ export default function App() {
         aiReady={ai.connection.ok}
       />
 
+      <RecoveryDialog {...recovery} />
       <SaveBeforeCloseDialog ask={closeGuard.ask} onAnswer={closeGuard.answer} />
       <CollabApprovalDialog request={collab.approvals?.pending[0] ?? null} waiting={pendingApprovals} openTab={sharing.tabs[0]} onDecide={(id, d, tab) => void sharing.decideApp(id, d, tab)} />
       <DocumentRequestDialog request={pendingApprovals ? null : collab.approvals?.sharing?.requests[0] ?? null} tabs={sharing.tabs} onAnswer={(id, tab) => void sharing.answer(id, tab)} />
