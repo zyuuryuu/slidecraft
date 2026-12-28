@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import mermaid from "mermaid";
 import type { DeckIR, SlideIR, Paragraph, ImageRect } from "../engine/slide-schema";
+import { masterOverrides } from "../engine/slide-masters";
 import type { TemplateData, LayoutInfo, DecoRect, StaticText, ImageDeco, PlaceholderStyle, ThemeFonts } from "../engine/template-loader";
 import { resolveFontToken } from "../engine/master-remake";
 import { autoSelectLayout } from "../engine/template-loader";
@@ -34,6 +35,7 @@ import { cjkFontFamily } from "../engine/font-stack";
 import { diagramFontsFor } from "../engine/diagram-fonts";
 import { figureBackdrop } from "../engine/figure-backdrop";
 import { isLayoutBlock } from "../engine/layout-block-parse";
+import { layoutBlockBasePt } from "../engine/layout-block-paint";
 import { cjkClassForStyle, pageFontFamily, staticFontFamily } from "../engine/cjk-class";
 import { MERMAID_CONFIG } from "./mermaid";
 import { mermaidToDiagramSpec, diagramSpecToYaml } from "../engine/mermaid-to-diagram";
@@ -210,10 +212,15 @@ const DECO_POLYGONS: Record<string, string> = {
  *  (adj 50%), not a share of the width, so a wide one keeps a short tip (#975). */
 function decoPolygon(d: DecoRect): string | undefined {
   if (!d.prst) return undefined;
+  if (d.prst === "triangle" && d.apex !== undefined) return `${d.apex * 100},0 100,100 0,100`; // #1135
   if (d.prst !== "homePlate" && d.prst !== "chevron") return DECO_POLYGONS[d.prst];
   const tip = d.w > 0 ? (Math.min(d.w, d.h) * 50) / d.w : 0;
   return `0,0 ${100 - tip},0 100,50 ${100 - tip},100 0,100${d.prst === "chevron" ? ` ${tip},50` : ""}`;
 }
+
+/** The CSS for how a template's shape or picture is turned in its box. */
+const spinTransform = (d: { rot?: number; flipH?: boolean; flipV?: boolean }): string | undefined =>
+  [d.rot && `rotate(${d.rot}deg)`, d.flipH && "scaleX(-1)", d.flipV && "scaleY(-1)"].filter(Boolean).join(" ") || undefined;
 
 /** Render one decorative shape. custGeom → SVG path; preset polygon → SVG polygon; ellipse → a true
  *  ellipse (border-radius 50%); rect/round-rect (and unknown presets) → a div. Shared by preview +
@@ -226,20 +233,31 @@ function renderDeco(d: DecoRect, key: string, scale: number): React.ReactNode {
     width: `${(d.w / SLIDE_W) * 100}%`,
     height: `${(d.h / SLIDE_H) * 100}%`,
   };
-  const fill = `#${d.color}`;
+  const alphaHex = d.alpha !== undefined && !d.gradient ? Math.round(d.alpha * 255).toString(16).padStart(2, "0") : "";
+  const fill = d.hollow ? "none" : `#${d.color}${alphaHex}`;
   const stroke = d.border ? `#${d.border}` : "none";
-  const strokeWidth = d.border ? Math.max(1, 0.014 * scale) : 0;
+  const strokeWidth = d.border ? Math.max(1, (d.borderWidth ?? 0.014) * scale) : 0;
   // #241: a custGeom path / preset polygon is drawn from its own local geometry, which a net-flipped
   // ancestor group's transform (already folded into x/y/w/h above) does NOT mirror — only an
   // asymmetric shape (rightArrow, a Freeform brand mark, …) actually looks wrong un-mirrored, but
   // scaleX/Y(-1) is a no-op on symmetric ones, so it's safe to apply unconditionally. `pos` is
   // absolutely positioned with an explicit width/height, so the default center transform-origin
   // mirrors the shape in place rather than shifting it off its (already-correct) rect.
-  const flipTransform = [d.flipH && "scaleX(-1)", d.flipV && "scaleY(-1)"].filter(Boolean).join(" ") || undefined;
+  // #1119: OOXML mirrors first and rotates after, both about the centre — the order CSS applies right to left.
+  const flipTransform = spinTransform(d);
+  if (d.line) {
+    const { x1, y1, x2, y2, dash, cap } = d.line;
+    return (
+      <svg key={key} data-deco-line="" style={{ ...pos, overflow: "visible" }} viewBox={`0 0 ${d.w} ${d.h}`} preserveAspectRatio="none">
+        <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={fill} strokeWidth={d.line.width} strokeDasharray={dash?.join(" ")} strokeLinecap={cap} />
+        {d.line.heads?.map((h, i) => <path key={i} d={h.path} fill={h.open ? "none" : fill} stroke={h.open ? fill : "none"} strokeWidth={h.open ? d.line!.width : 0} />)}
+      </svg>
+    );
+  }
   if (d.path && d.pathViewBox) {
     return (
       <svg key={key} style={{ ...pos, transform: flipTransform }} viewBox={d.pathViewBox} preserveAspectRatio="none">
-        <path d={d.path} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />
+        <path d={d.path} fill={fill} stroke={stroke} strokeWidth={strokeWidth} {...(d.border ? { vectorEffect: "non-scaling-stroke" } : {})} />
       </svg>
     );
   }
@@ -252,7 +270,7 @@ function renderDeco(d: DecoRect, key: string, scale: number): React.ReactNode {
   if (polygon) {
     return (
       <svg key={key} style={{ ...pos, transform: flipTransform }} viewBox="0 0 100 100" preserveAspectRatio="none">
-        <polygon points={polygon} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />
+        <polygon points={polygon} fill={fill} stroke={stroke} strokeWidth={strokeWidth} {...(d.border ? { vectorEffect: "non-scaling-stroke" } : {})} />
       </svg>
     );
   }
@@ -263,15 +281,44 @@ function renderDeco(d: DecoRect, key: string, scale: number): React.ReactNode {
       style={{
         ...pos,
         // A gradient panel/bar paints its CSS gradient; a plain shape its solid fill (A3).
-        ...(d.gradient ? { backgroundImage: d.gradient } : { backgroundColor: fill }),
+        ...(d.gradient ? { backgroundImage: d.gradient } : d.hollow ? {} : { backgroundColor: fill }),
         ...(borderRadius ? { borderRadius } : {}),
+        ...(d.rot || (d.gradient && flipTransform) ? { transform: flipTransform } : {}), // a flat box looks the same mirrored
         ...(d.border ? { border: `${strokeWidth}px solid #${d.border}` } : {}),
       }}
     />
   );
 }
 
-function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundImage, masterBackgroundGradient, masterDecorations, masterImages, masterStaticTexts, scale, isActive, selected, onClick, onDiagramChange, onImageRectChange, exportMode, sectionFooterText, slideNumber, slideSize, themeColors, themeFonts }: SlideCardProps) {
+/** One picture of the template. #1153: a cropped one is drawn larger behind a frame that cuts it. */
+function renderImageDeco(im: ImageDeco, key: string): React.ReactNode {
+  const transform = spinTransform(im);
+  const box: React.CSSProperties = {
+    position: "absolute",
+    left: `${(im.x / SLIDE_W) * 100}%`,
+    top: `${(im.y / SLIDE_H) * 100}%`,
+    width: `${(im.w / SLIDE_W) * 100}%`,
+    height: `${(im.h / SLIDE_H) * 100}%`,
+  };
+  const look: React.CSSProperties = { ...(transform ? { transform } : {}), ...(im.alpha !== undefined ? { opacity: im.alpha } : {}) };
+  if (!im.crop) return <img key={key} src={im.src} alt="" draggable={false} style={{ ...box, objectFit: "contain", pointerEvents: "none", ...look }} />;
+  const { l, t, r, b } = im.crop;
+  const [w, h] = [1 - l - r, 1 - t - b];
+  return (
+    <div key={key} data-crop="" style={{ ...box, overflow: "hidden", pointerEvents: "none", ...look }}>
+      <img src={im.src} alt="" draggable={false}
+        style={{ position: "absolute", left: `${(-l / w) * 100}%`, top: `${(-t / h) * 100}%`, width: `${100 / w}%`, height: `${100 / h}%`, maxWidth: "none" }} />
+    </div>
+  );
+}
+
+/** One slide. The master props are the template's primary master; a layout of another slide master brings that one's
+ *  background, logos, colours and fonts instead (#99), and one that hides the master's shapes drops them (#1135). */
+function SlideCard(props: SlideCardProps) {
+  return <SlideCardOnMaster {...props} {...masterOverrides(props.layout)} />;
+}
+
+function SlideCardOnMaster({ slide, slideIndex, layout, masterBgColor, masterBackgroundImage, masterBackgroundGradient, masterDecorations, masterImages, masterStaticTexts, scale, isActive, selected, onClick, onDiagramChange, onImageRectChange, exportMode, sectionFooterText, slideNumber, slideSize, themeColors, themeFonts }: SlideCardProps) {
   // Bind content to the layout's placeholders BY ROLE via the SAME shared function the PPTX export
   // uses (placeholder-binding), so the preview matches the output even on an ALIEN master (whose
   // idxs differ). A figure/table rides the Nth BODY placeholder, resolved the same way.
@@ -282,7 +329,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
     ? expandGroups(slide, layout)
     : bindContentByRole(slide, layoutPhs);
   // #597: the export's same slot-less row fallback (field-rescue) — merged text + the source note.
-  const rescue = layout ? planFieldRescue(slide, layout, bound) : { rescues: [], note: undefined, band: undefined };
+  const rescue = layout ? planFieldRescue(slide, layout, bound) : { rescues: [], note: undefined, band: undefined, subtitle: undefined };
   const contentFor = applyFieldRescue(bound, rescue);
   // Group-cell decorations (#400 icons / #401 current-step frame) — the export's same overlay + painter.
   const overlay = isGroupedSlide(slide) && layout && isGroupedLayout(layout) ? groupCellOverlay(slide, layout) : undefined;
@@ -355,23 +402,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
 
       {/* Logos / graphics (<p:pic>): master's first, then the layout's — data-URI images painted above
           the decorative bars (so a corner logo sits on top), below the content placeholders. */}
-      {[...(masterImages ?? []), ...(layout?.images ?? [])].map((im, i) => (
-        <img
-          key={`img-${i}`}
-          src={im.src}
-          alt=""
-          draggable={false}
-          style={{
-            position: "absolute",
-            left: `${(im.x / SLIDE_W) * 100}%`,
-            top: `${(im.y / SLIDE_H) * 100}%`,
-            width: `${(im.w / SLIDE_W) * 100}%`,
-            height: `${(im.h / SLIDE_H) * 100}%`,
-            objectFit: "contain",
-            pointerEvents: "none",
-          }}
-        />
-      ))}
+      {[...(masterImages ?? []), ...(layout?.images ?? [])].map((im, i) => renderImageDeco(im, `img-${i}`))}
 
       {/* Static (non-placeholder) text labels from the master, then the layout — e.g. a cover's
           "日付 / 部署 / 作成者". PowerPoint renders these; they aren't placeholders or filled decos. */}
@@ -395,6 +426,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
               // one line. Flex, because an overflowing line ignores text-align: a right-aligned one must spill left.
               overflow: st.flow?.clip ? "hidden" : "visible",
               lineHeight: 1.2,
+              ...(st.rot ? { transform: `rotate(${st.rot}deg)` } : {}), // #1119
               ...insetPadding(s.insets, scale), // #966
               ...(st.flow?.oneLine
                 ? { whiteSpace: "pre" as const, display: "flex", justifyContent: s.align === "ctr" ? "center" : s.align === "r" ? "flex-end" : "flex-start" }
@@ -498,7 +530,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
 
         // #824: a ```layout block, with the figures written inside it (#1069).
         if (fig?.kind === "code" && isLayoutBlock(fig)) {
-          return <LayoutBlockView key={`layout-${ph.idx}`} source={fig.content} box={s} opts={{ basePt: s.fontSize, themeColors, pageBg: layout!.background ?? masterBgColor, fonts: diagramFonts }} backdropOf={backdropOf} />;
+          return <LayoutBlockView key={`layout-${ph.idx}`} source={fig.content} box={s} opts={{ basePt: layoutBlockBasePt(ph), themeColors, pageBg: layout!.background ?? masterBgColor, fonts: diagramFonts }} backdropOf={backdropOf} />;
         }
 
         // Code/log → monospace text at the code body box (matches the export's code-body fill).
@@ -569,6 +601,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
               // that needs more than its box spills out, as in PowerPoint — cutting it would hide words the PPTX shows.
               ...insetPadding(s.insets, scale, overlay?.insets.get(ph.idx)),
               overflow: "visible",
+              ...(overlay?.oneLine.has(ph.idx) ? { whiteSpace: "nowrap" as const } : {}), // the export's wrap="none"
               lineHeight: PREVIEW_LINE_HEIGHT,
               ...(ph.badge ? { display: "flex", flexDirection: "column" as const, justifyContent: "center" } : {}), // #975: anchor="ctr"
               // #1014 / #1091: anchor="b" / "ctr". The margins come from insetPadding, so the text sits where PowerPoint puts it.
@@ -587,7 +620,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
           dangerouslySetInnerHTML={{ __html: renderPaintToSvg((t) => paintGroupOverlay(t, overlay)) }}
         />
       )}
-      {[rescue.band, rescue.note].map((n, i) => n && <FieldNoteLayer key={`note-${i}`} note={n} scale={scale} slideW={SLIDE_W} slideH={SLIDE_H} />)}
+      {[rescue.subtitle, rescue.band, rescue.note].map((n, i) => n && <FieldNoteLayer key={`note-${i}`} note={n} scale={scale} slideW={SLIDE_W} slideH={SLIDE_H} />)}
       <FigureMarksLayer slide={slide} layout={layout} fonts={diagramFonts} />{/* #858 red circle / box over a figure */}
       {/* #402 Before/After arrow + role labels — frontmost, the export's geometry (renders null otherwise) */}
       <BeforeAfterOverlay slide={slide} layout={layout} themeColors={themeColors} scale={scale} slideW={SLIDE_W} slideH={SLIDE_H} />
