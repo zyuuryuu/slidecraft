@@ -47,6 +47,7 @@ export const LEGEND_PITCH = 1.7;
 export const LEGEND_KEY_W = 0.28;
 export const LEGEND_NAME_MAX = 1.4;
 const LEGEND_GAP = 0.17;
+const LEGEND_SPARE = 0.04; // a typeface a little wider than the estimate
 
 /** The legend's columns in `room` inches: at the usual distance, or as close as the names allow when that saves a row. */
 export function legendColumns(names: readonly string[], room: number): { pitch: number; perRow: number } {
@@ -55,6 +56,28 @@ export function legendColumns(names: readonly string[], room: number): { pitch: 
   const widest = Math.max(0, ...names.map((n) => estTextWidth(n, NAME_PT) / 72));
   const [usual, close] = [fit(LEGEND_PITCH), fit(Math.min(LEGEND_PITCH, LEGEND_KEY_W + widest + LEGEND_GAP))];
   return rows(close) < rows(usual) ? close : usual;
+}
+
+export interface LegendPlace { x: number; w: number; row: number }
+
+/** Where the entries of a legend stand, x from the frame's left edge: in columns under the plot (`plot`), or, when that
+ *  saves rows, each as wide as its own name, under the plot or under the whole frame (as PowerPoint sets a legend). */
+export function placeLegend(names: readonly string[], plot: { x: number; w: number }, frame: { x: number; w: number }): { rows: number; places: LegendPlace[] } {
+  const { pitch, perRow } = legendColumns(names, plot.w);
+  const columns = names.map((_, i) => ({ x: plot.x + (i % perRow) * pitch, w: Math.min(LEGEND_NAME_MAX, pitch - LEGEND_KEY_W), row: Math.floor(i / perRow) }));
+  const flow = (room: { x: number; w: number }): LegendPlace[] => {
+    let [x, row] = [0, 0];
+    return names.map((n) => {
+      const w = Math.min(LEGEND_NAME_MAX, estTextWidth(n, NAME_PT) / 72 + LEGEND_SPARE);
+      if (x > 0 && x + LEGEND_KEY_W + w > room.w) [x, row] = [0, row + 1];
+      const at = { x: room.x + x, w, row };
+      x += LEGEND_KEY_W + w + LEGEND_GAP;
+      return at;
+    });
+  };
+  const rowsOf = (l: readonly LegendPlace[]) => (l.length ? l[l.length - 1].row + 1 : 0);
+  const places = [columns, flow(plot), flow(frame)].reduce((a, b) => (rowsOf(b) < rowsOf(a) ? b : a));
+  return { rows: rowsOf(places), places };
 }
 
 /** Words beside or over a chart in lines at most `w` inches wide, broken between phrases: at most one line
