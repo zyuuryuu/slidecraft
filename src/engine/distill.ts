@@ -51,19 +51,25 @@ export function paragraphLines(p: Paragraph, charsPerLine: number): number {
 
 const isBlank = (p: Paragraph) => p.segments.every((s) => s.text.trim() === "");
 
-/** The full page `cur` without its trailing heading, which moves on with `next` — unless the page would be empty
- *  without it, or the two do not fit one page either. Blank lines at the break go. */
-function headingsToCarry(cur: Paragraph[], next: Paragraph, box: FitBox): { page: Paragraph[]; carried: Paragraph[] } {
+/** The full page `cur` without its last section, which moves on with `next` when the break would cut it: a heading
+ *  alone at the foot of a page, or one stray line on the next. It stays when the page would be empty without it, when
+ *  the section (`rest` = what follows `cur`) does not fit one page either, or when `next` opens a new section.
+ *  Blank lines at the break go. */
+function sectionToCarry(cur: Paragraph[], rest: readonly Paragraph[], box: FitBox): { page: Paragraph[]; carried: Paragraph[] } {
   let end = cur.length;
   while (end > 0 && isBlank(cur[end - 1])) end--;
-  let from = end;
-  while (from > 0 && (cur[from - 1].heading || isBlank(cur[from - 1]))) from--;
-  let start = from; // blanks between the page's text and the heading belong to neither
-  while (start < end && isBlank(cur[start])) start++;
+  const page = { page: cur.slice(0, end), carried: [] };
+  let start = end - 1;
+  while (start > 0 && !cur[start].heading) start--;
+  while (start > 0 && cur[start - 1].heading) start--; // headings one under the other go together
+  let from = start;
+  while (from > 0 && isBlank(cur[from - 1])) from--;
+  if (from <= 0 || (rest[0].heading && !cur[end - 1].heading)) return page;
+  const stop = rest.findIndex((p, i) => i > 0 && p.heading);
   const carried = cur.slice(start);
-  const fit = boxFit([...carried, next], box);
-  if (from === 0 || start >= end || fit.lines > fit.maxLines) return { page: cur.slice(0, end), carried: [] };
-  return { page: cur.slice(0, from), carried };
+  const fit = (more: readonly Paragraph[]) => { const f = boxFit([...carried, ...more], box); return f.lines <= f.maxLines; };
+  const whole = fit(rest.slice(0, stop < 0 ? undefined : stop));
+  return whole || (cur[end - 1].heading && fit(rest.slice(0, 1))) ? { page: cur.slice(0, from), carried } : page;
 }
 
 /**
@@ -71,17 +77,18 @@ function headingsToCarry(cur: Paragraph[], next: Paragraph, box: FitBox): { page
  * Never splits a paragraph (a single bullet stays whole). A lone paragraph taller
  * than the box becomes its own chunk and overflows — that's the reword lever's job,
  * not this one. Returns at least one chunk.
- * A page never ends with a heading whose text went on to the next (#1193), and never starts with a blank line.
+ * A section (a heading and what is under it) that fits one page is not cut in two, a page never ends with a heading
+ * whose text went on to the next, and never starts with a blank line (#1193).
  */
 export function packParagraphs(paragraphs: Paragraph[], box: FitBox): Paragraph[][] {
   if (box.maxLines <= 0 || box.charsPerLine <= 0) return [paragraphs];
   const chunks: Paragraph[][] = [];
   let cur: Paragraph[] = [];
-  for (const p of paragraphs) {
+  for (const [i, p] of paragraphs.entries()) {
     const fit = boxFit([...cur, p], box);
     if (cur.length > 0 && fit.lines > fit.maxLines) {
       if (isBlank(p)) continue; // the page break stands for it
-      const { page, carried } = headingsToCarry(cur, p, box);
+      const { page, carried } = sectionToCarry(cur, paragraphs.slice(i), box);
       if (page.length > 0) chunks.push(page);
       cur = carried;
     }
