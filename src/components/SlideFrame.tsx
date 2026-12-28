@@ -7,12 +7,14 @@
 import type { ReactNode } from "react";
 import { SLIDE_H, SLIDE_W, type SlideSize } from "./slide-size";
 
+/** A page taller or wider than the canvas (A4 portrait) goes on past it: figures must not be cut there. */
+const UNCUT = "[data-slide-frame] svg{overflow:visible}";
+
 export default function SlideFrame({ size, children }: { size?: SlideSize; children: ReactNode }) {
   if (!size) return <>{children}</>;
   return (
     <div data-slide-frame="" style={{ position: "absolute", left: 0, top: 0, width: `${(SLIDE_W / size.w) * 100}%`, height: `${(SLIDE_H / size.h) * 100}%` }}>
-      {/* A page taller or wider than the canvas (A4 portrait) goes on past it: figures must not be cut there. */}
-      <style>{"[data-slide-frame] svg{overflow:visible}"}</style>
+      <style>{UNCUT}</style>
       {children}
     </div>
   );
