@@ -223,6 +223,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   tool("set_review_rules", { description: "レビュー規則の on/off（例 rules:{\"touten-used\":\"off\"}・id は activeReviewRules）。off は get_deck_issues に出ない", inputSchema: { rules: z.record(z.string(), z.enum(["on", "off"])), ...doc } }, (a, extra) => run(() => setReviewRules(entryOf(extra, a.docId, true).session, a.rules)));
   tool("get_diagram_types", { description: "図の種類メニュー（authorable な13種＝type/label/hint）。図を入れるならまずここで種類を選ぶ（flowchart 以外に12種ある）" }, () => run(() => G.getDiagramTypes()));
   tool("get_diagram_guide", { description: "選んだ図タイプの構文＋JSON例（```diagram に書く DiagramSpec）。class/state/ER/mindmap は type ではなく ```mermaid で描く", inputSchema: { type: z.string().describe("get_diagram_types の type") } }, (a) => run(() => G.getDiagramGuide(a.type)));
+  tool("get_slide_pattern", { description: "経営報告でよく使うページの型。id 省略で一覧（どんな問いに答えるページか）、id 指定で中身を入れ替えて使う 1 枚分の Markdown", inputSchema: { id: z.string().optional() } }, (a) => run(() => G.getSlidePattern(a.id)));
 
   // ── template provisioning (T3/S2) ── acquire a template with no bytes: create one from a spec (or the
   // MIDNIGHT preset). Session-independent; hand the returned templateBase64 to new_project to start.
@@ -231,7 +232,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
 
   // ── cold bootstrap (ADR-0037 D2) ── ONE call returns the whole cold set; each section is composed
   // from the SAME functions as the 6 legacy tools (R8), which stay registered unchanged (ADR-0008 floor).
-  tool("bootstrap", { description: "セッション開始時に1回：コールド系（調達・契約）を1レスポンスで返す＝authoringGuide・diagramTypes・templateSpecGuide・templateCapabilities・templates・toolNotes（ツール共通の約束）（各節は同名の旧 get_*/list_* ツールと同一内容・図タイプ別構文のみ get_diagram_guide(type) で個別取得）。doc 未オープン時は doc 依存節が {ok:false, code} で埋まる（他節は返る）", inputSchema: doc }, (a, extra) => run(() => getBootstrap(() => sessionOf(extra, a.docId), host.templates, !!host.solo, scopeRoot)));
+  tool("bootstrap", { description: "セッション開始時に1回：コールド系（調達・契約）を1レスポンスで返す＝authoringGuide・diagramTypes・slidePatterns・templateSpecGuide・templateCapabilities・templates・toolNotes（ツール共通の約束）（各節は同名の旧 get_*/list_* ツールと同一内容・図タイプ別構文のみ get_diagram_guide(type) で個別取得）。doc 未オープン時は doc 依存節が {ok:false, code} で埋まる（他節は返る）", inputSchema: doc }, (a, extra) => run(() => getBootstrap(() => sessionOf(extra, a.docId), host.templates, !!host.solo, scopeRoot)));
 
   // ── deterministic mutations ──
   tool("set_slide_markdown", { description: "1スライドを Markdown で差し替え（図/表/コードは自動保持・不正は never-silent 拒否）。書式は bootstrap。ops の JSON 配列は差分適用", inputSchema: { ...index, markdown: z.string(), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "set_slide_markdown", (s) => E.applySlideEdit(s, a.index, a.markdown), { opId: a.opId, expectedRev: a.expectedRev, index: a.index }));

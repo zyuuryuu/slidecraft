@@ -18,7 +18,7 @@ The server speaks the full contract itself (tool descriptions + `bootstrap`); th
    only when you place that type.
 3. **Start a deck**: `list_templates` → `use_template(id, markdown?)`; or `new_project(templateBase64 |
    templatePath, markdown?)` when the user supplies a `.pptx`; or `create_template(spec)` → `new_project`.
-4. **Author**: `set_slide_markdown(index, md)` per slide (figures preserved); `set_slide_diagram(index, source,
+4. **Author**: for report pages pick a pattern first (`get_slide_pattern()` = menu, `(id)` = Markdown to fill in); `set_slide_markdown(index, md)` per slide (figures preserved); `set_slide_diagram(index, source,
    format)` for figures; `insert_slide` / `delete_slide` / `move_slide` / `duplicate_slide` for structure.
    Avoid `set_deck_markdown` (whole-deck replace, drops figures).
 5. **Fix by diagnosis, not by eye**: call `get_deck_issues` and apply the deterministic levers first —
