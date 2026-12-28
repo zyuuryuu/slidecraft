@@ -660,7 +660,7 @@ Things to remember:
 - When an AI divides an overflowing slide with `split_overflowing_slides`, the notes stay on the **first slide only** (they are not duplicated).
 - A payload form like `<!-- note: memo -->` does **not** become notes (it stays a discarded comment, as before). Write the note body on the lines after the marker.
 
-This suits the briefing style of "sparse slides, rich notes": move narration that would overflow the body budget into the notes instead.
+Let each slide state one claim together with what supports it, and keep what you say aloud in the notes: move narration that would overflow the body budget into the notes instead.
 
 ---
 

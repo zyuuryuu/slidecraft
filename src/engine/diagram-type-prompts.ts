@@ -61,7 +61,7 @@ Example: {"type":"sequence","nodes":[{"id":"u","label":"User"},{"id":"s","label"
   },
   timeline: {
     label: "タイムライン",
-    hint: "history / roadmap / chronological periods",
+    hint: "history / chronological periods",
     shape: `"nodes" = periods in chronological order (id, label). What happened in a period goes on cards below it: "attributes":["...","..."] (one card each), or "sublabel":"..." for a single description. Optionally group consecutive periods into a phase with "group":"<section name>". No edges needed.
 Example: {"type":"timeline","nodes":[{"id":"p1","label":"2023 企画","attributes":["市場調査","予算の承認"],"group":"Phase 1"},{"id":"p2","label":"2024 開発","group":"Phase 1"},{"id":"p3","label":"2025 公開","group":"Phase 2"}]}`,
   },
@@ -80,7 +80,7 @@ Example: {"type":"pie","nodes":[{"id":"a","label":"国内","value":60},{"id":"b"
   },
   gantt: {
     label: "ガントチャート",
-    hint: "schedule / project plan with tasks over time",
+    hint: "schedule / project plan with tasks over time; roadmap over years",
     shape: `Set "nodes":[] and a "gantt" object: "startDate" and "tasks":[{"name":"...","section":"...","start":<dayOffset>,"end":<dayOffset>,"status":"done|active|crit|milestone"}] (start/end are day offsets from startDate).
 Optional in "gantt": "style":"roadmap" (a plan over months or years for a report: names inside the bars, tasks that do not overlap on one row, sections as row heads, years as the heading, a line at each milestone), "yearStart":4 (with roadmap: fiscal years from April).
 Example: {"type":"gantt","nodes":[],"gantt":{"startDate":"2025-01-01","tasks":[{"name":"要件定義","section":"設計","start":0,"end":10,"status":"done"},{"name":"実装","section":"開発","start":10,"end":30,"status":"active"}]}}`,
@@ -93,7 +93,7 @@ Example: {"type":"journey","nodes":[{"id":"s1","label":"検索","value":3,"group
   },
   xychart: {
     label: "折れ線 / 棒グラフ",
-    hint: "numeric series over categories (bar, line, area, stacked, waterfall or range chart; two axes, targets, growth arrow, notes)",
+    hint: "numeric series over categories (bar, line, area, stacked, waterfall or range chart; two axes, targets, growth arrow, notes; table columns and brackets in line with the bars)",
     shape: `Set "nodes":[] and an "xychart" object: xlabel/ylabel, "categories":["..."], and "series":[{"kind":"bar|line|area|target","name":"...","values":[<number>,...]}] (one value per category).
 Optional in "xychart": "style":"stacked|percent|waterfall" (parts of a whole | shares of 100% | steps between two totals: one bar series, signed steps, "totals":["<category that is a total>"]), "horizontal":true (ranking, long category names; bars only), "labels":true (write the values), "highlight":["<category or series name>"] (keep it in colour, fade the rest).
 What a finished report shows beside the data (optional in "xychart"): a second unit on the right axis: "axis":"right" on that line series and "ylabel2":"<its name>" (e.g. sales as bars, margin % as a line) | "legend":"end" (names at the line ends, for 2 or more lines) | "lines":[{"value":<number>,"label":"目標"}] (a level across the chart) | a series of "kind":"target" (one target per bar) | "growth":{} (arrow from the first to the last category with the change in %; "from"/"to"/"label" to choose) | "notes":[{"at":"<category>","text":"<why it moved, short>"}] | "style":"range" with two bar series, lowest and highest values (price or time ranges).

@@ -9,6 +9,7 @@ import * as S from "../src/mcp/session";
 import * as G from "../src/mcp/guides";
 import { getBootstrap } from "../src/mcp/bootstrap";
 import { SLIDE_PATTERNS, slidePatternMenu } from "../src/engine/slide-patterns";
+import JSZip from "jszip";
 import { slideFigures } from "../src/engine/slide-figures";
 
 const TEMPLATES = resolve(__dirname, "../public/templates/slide");
@@ -34,13 +35,19 @@ describe("page patterns", () => {
     await S.newProject(s, readFileSync(resolve(TEMPLATES, file)), DECK);
     expect(S.getDeck(s).slides).toHaveLength(SLIDE_PATTERNS.length);
     expect(S.getDiagnostics(s).issues.map((i) => `${SLIDE_PATTERNS[i.slideIndex].id}: ${i.message}`)).toEqual([]);
-    const { skipped, charts } = await S.exportPptxBytes(s, "reject", "native");
+    const { bytes, skipped, charts } = await S.exportPptxBytes(s, "reject", "native");
     expect(skipped).toEqual([]);
-    expect(charts?.native).toBe(6); // bridge, two on the dashboard, trend, ranking, portfolio
+    expect(charts?.native).toBe(10); // bridge, two on the dashboard, trend, ranking, portfolio, analysis, process, two for whole and part
+    // Text in the charts, and in what is drawn on them (table columns, brackets), stays readable: 10pt or more.
+    for (const [name, data] of Object.entries((await JSZip.loadAsync(bytes)).files)) {
+      if (!/^ppt\/(charts\/chart|drawings\/)[^/]*\.xml$/.test(name)) continue;
+      const sizes = [...(await data.async("string")).matchAll(/\bsz="(\d+)"/g)].map((m) => Number(m[1]) / 100);
+      expect([name, Math.min(...sizes, 99)]).toSatisfy(([, pt]: [string, number]) => pt >= 10);
+    }
     for (const [i, slide] of S.getDeck(s).slides.entries()) {
       expect([SLIDE_PATTERNS[i].id, slideFigures(slide).length]).toEqual([SLIDE_PATTERNS[i].id, 1]);
     }
-  });
+  }, 30_000); // 16 pages drawn and exported: close to the default 5 s on a busy machine
 });
 
 describe("get_slide_pattern", () => {

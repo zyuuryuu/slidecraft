@@ -23,6 +23,7 @@ body box and exported as native, editable PowerPoint shapes (rounded rectangles,
   (start it on a new line). Use it to put number cards and charts on ONE slide: cards in a flex row, then a flex row of
   diagrams below. A diagram takes the room that is left; only \`width\`, \`height\` and \`flex\` may be set on it.
   Charts written as separate \`\`\`diagram fences each take a column of their own and squeeze the cards.
+  Numbers or words that belong to each bar go in the chart's \`table\`, never in a column beside it.
 - CSS (in \`style\` only): display (flex | grid | block), flex-direction, flex, grid-template-columns
   (\`repeat(3, 1fr)\`, \`1fr 2fr\` or \`170px 1fr 90px\`), gap, padding, align-items, justify-content, width, height, background,
   border (\`2px solid …\`), border-radius, color, font-size (small | medium | large | x-large | xx-large | xxx-large | 4em | 5em | 6em),
