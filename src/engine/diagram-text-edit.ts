@@ -8,7 +8,7 @@
  * with the same ends (edgeUpdate's from / to would change the first). Pure (R2).
  */
 import { loadYaml } from "./yaml-io";
-import { loadDiagramYaml } from "./diagram-yaml";
+import { loadDiagramYaml, typedLineBreaks } from "./diagram-yaml";
 import { dumpDiagramLikeSource } from "./diagram-serialize";
 
 export type DiagramTextTarget = { list: "nodes"; index: number; key: "label" | "sublabel" } | { list: "edges"; index: number; key: "label" };
@@ -95,7 +95,7 @@ export function setDiagramText(source: string, t: DiagramTextTarget, value: stri
   }
   const list = raw && typeof raw === "object" ? raw[t.list] : undefined;
   const item = Array.isArray(list) ? objects(list)[t.index] : undefined;
-  if (!item || str(item[t.key]) === value) return source;
+  if (!item || typedLineBreaks(str(item[t.key])) === value) return source;
   const had = item[t.key] !== undefined;
   const keepEmpty = t.list === "nodes" && t.key === "label";
   if (value === "" && !keepEmpty) delete item[t.key];

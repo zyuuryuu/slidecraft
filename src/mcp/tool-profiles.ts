@@ -68,6 +68,7 @@ export const TOOL_PROFILES: Record<string, readonly McpProfile[]> = {
   set_review_rules: ALL, // #247: レビュー規則の on/off（診断の見え方の設定・全プロファイル）
   get_diagram_types: ALL,
   get_diagram_guide: ALL,
+  get_slide_pattern: ALL, // 経営報告のページの型（一覧 → 1 枚分の Markdown）
   // テンプレ調達
   create_template: ALL,
   get_template_spec_guide: ALL,
@@ -144,7 +145,7 @@ export function isToolVisible(name: string, profile: McpProfile): boolean {
  *  付けない＝MCP の既定（書き換え・削除がありうる）のまま。 */
 const READS = new Set([
   "get_deck", "get_deck_markdown", "get_slide_markdown", "get_slide", "get_deck_issues", "get_template_capabilities", "get_project_info", "get_slide_fix_request",
-  "get_slide_image", "get_slide_html", "get_deck_image", "get_deck_html", "get_image_grid", "snap_mark", "get_authoring_guide", "get_diagram_types", "get_diagram_guide",
+  "get_slide_image", "get_slide_html", "get_deck_image", "get_deck_html", "get_image_grid", "snap_mark", "get_authoring_guide", "get_diagram_types", "get_diagram_guide", "get_slide_pattern",
   "get_template_spec_guide", "bootstrap", "validate_deck", "list_documents", "list_templates", "get_user_focus", "list_request_memos",
 ]);
 const ADDS = new Set(["open_project", "new_project", "use_template", "insert_slide", "duplicate_slide", "request_document"]);
