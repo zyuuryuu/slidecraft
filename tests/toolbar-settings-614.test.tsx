@@ -90,12 +90,12 @@ describe("#614 ⚙ のメニュー: 言語・テーマ・ヘルプ", () => {
   const panel = (p: Partial<Parameters<typeof SettingsPanel>[0]> = {}) =>
     renderToStaticMarkup(<DropdownMenu><SettingsPanel onHelp={noop} {...p} /></DropdownMenu>);
 
-  it("言語（JA / EN）とテーマ（Dark / Light / Modern）を変えられる", () => {
+  it("言語（JA / EN）とテーマ（暗い / 明るい / 青）を変えられる", () => {
     const html = panel();
     const b = buttons(html);
     expect(b).toEqual(expect.arrayContaining(["JA", "EN", "🌙", "☀", "◐"]));
-    expect(html).toContain('title="Light"');
-    expect(html).toContain('title="Modern（Slate）"');
+    expect(html).toContain('title="明るい"');
+    expect(html).toContain('title="青"');
     expect(html).toContain("言語");
     expect(html).toContain("配色");
   });

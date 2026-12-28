@@ -111,7 +111,7 @@ Once you've written your Markdown, pick a template and run "Turn it into slides.
 After conversion, you get a WYSIWYG preview with the template's colors and fonts applied as-is. Fonts don't shrink and layouts don't break, because styling is left to the template.
 
 ::: details Which template should I choose?
-Six [built-in templates](/en/guide/templates#built-in-templates) are ready to use (the default is Tech Report, 「技術報告 スタンダード水色」). If you have your company's standard `.pptx` on hand, you can import and use it. A `.pptx` with broken roles can be repaired on import with "Clean up and import." For a template with an unusual frame structure that doesn't pour in cleanly, use "**Import theme only (Re-make)**" to inherit just its colors, fonts, and logo. If you're starting from scratch, you can also create a new one by simply choosing a color scheme (a 9-color palette) and fonts. For details, see [Templates](/en/guide/templates).
+Six [built-in templates](/en/guide/templates#built-in-templates) are ready to use (the default is Tech Report, 「技術報告 スタンダード水色」). If you have your company's standard `.pptx` on hand, you can import and use it. A `.pptx` with broken roles can be repaired on import with "Clean up and import." If the imported template's fonts do not come out as expected, use "**Import and tidy the fonts only (Re-make)**". If you're starting from scratch, you can also create a new one by simply choosing a color scheme (a 9-color palette) and fonts. For details, see [Templates](/en/guide/templates).
 :::
 
 ::: tip When you want to specify a layout
