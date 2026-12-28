@@ -15,7 +15,7 @@ import { useRef, useState } from "react";
 import type { SlideIR, ImageRect, ImageBlock } from "../engine/slide-schema";
 import type { PlaceholderInfo } from "../engine/template-loader";
 import { imageObjectFit, slideImagePlaceholder, slideImageEditGeometry } from "../engine/visual-placement";
-import { imageCaption } from "../engine/image-caption";
+import { CAPTION_TOP_IN, imageCaption } from "../engine/image-caption";
 import { startImageGesture, moveImageGesture, endImageGesture, type ImageDragMode, type ImageGesture } from "./image-gesture";
 
 type Corner = Exclude<ImageDragMode, "move">;
@@ -175,6 +175,7 @@ export function useSlideImageLayer({ slide, layoutPhs, scale, isActive, onImageR
         style={{
           position: "absolute",
           ...pct(cap.rect),
+          paddingTop: CAPTION_TOP_IN * scale,
           fontSize: cap.fontPt * (scale / 72),
           color: `#${cap.color}`,
           textAlign: "center",

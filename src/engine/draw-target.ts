@@ -66,6 +66,11 @@ export interface TextOpts {
   /** The runs are the lines of ONE paragraph: the PPTX target writes a line break (Shift+Enter) between them, and
    *  PowerPoint does not wrap them again. */
   softLines?: boolean;
+  /** (with joins) The lines are to end where they do: the PPTX target writes a line break (`<a:br/>`) at each. */
+  forced?: boolean;
+  /** (with lineHeight, one paragraph) A list line: its mark hangs left of the text, whose lines all start `indent`
+   *  inches in. A real bullet / number in the PPTX, so the text still lines up after an edit. */
+  bullet?: { mark: string; indent: number };
 }
 
 export interface EdgeLineOpts {

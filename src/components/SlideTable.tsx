@@ -7,7 +7,7 @@ import type { CSSProperties } from "react";
 import type { TableBlock } from "../engine/slide-schema";
 import type { PlaceholderStyle, ThemeFonts } from "../engine/template-loader";
 import { parseInline } from "../engine/md-inline";
-import { tableFontFamily } from "../engine/cjk-class";
+import { boldRunFonts, tableFontFamily } from "../engine/cjk-class";
 import { cellAlign, computeColumnWidthsEmu, computeNumericColumns, tableFit, tableRowHeightsEmu, TABLE_CELL_IN } from "../engine/table-layout";
 import { isAnchor, tableGrid, type TableCell } from "../engine/table-merge";
 import { tableHeaderColors } from "../engine/table-ooxml";
@@ -17,9 +17,9 @@ import { SLIDE_H, SLIDE_W } from "./slide-size";
 
 /** A cell's inline markdown (#395 — same parser as the export's table-ooxml). A markup-free
  *  cell stays a bare text node, so existing tables' preview/HTML export markup is unchanged. */
-function renderCell(cell: string) {
+function renderCell(cell: string, boldFamily?: string) {
   const segs = parseInline(cell);
-  return segs.length === 1 && Object.keys(segs[0]).length === 1 ? cell : renderSegments(segs);
+  return segs.length === 1 && Object.keys(segs[0]).length === 1 ? cell : renderSegments(segs, boldFamily);
 }
 
 /** The emphasised sides of a (merged) cell; nothing for a cell without any. */
@@ -47,6 +47,7 @@ export default function SlideTable({ table: t, box: s, scale, themeColors, theme
   const grid = tableGrid(t.rows, t.header);
   const styles = tableCellStyles(t, grid, head, t.highlights, themeColors);
   const tFit = tableFit(t.rows, s);
+  const boldFamily = boldRunFonts(themeFonts ? { fontName: "+mn-lt", eaFontName: themeFonts.minorEa } : s, themeFonts)?.css; // real-bold
   const rowPx = tableRowHeightsEmu(t.rows, s, tFit).map((h) => (h / 914400) * scale); // the export's <a:tr h>
   return (
     <div
@@ -93,11 +94,12 @@ export default function SlideTable({ table: t, box: s, scale, themeColors, theme
                     background: `#${styles[ri][ci].fill.hex}`,
                     color: `#${styles[ri][ci].text.hex}`,
                     fontWeight: ri < grid.headerRows ? 700 : 400,
+                    ...(ri < grid.headerRows && boldFamily ? { fontFamily: boldFamily } : {}),
                     textAlign: cellAlign(grid, cell, numericCols, t.align),
                     wordBreak: "break-word",
                   }}
                 >
-                  {renderCell(cell.text)}
+                  {renderCell(cell.text, boldFamily)}
                 </td>
               ))}
             </tr>

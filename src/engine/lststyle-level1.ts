@@ -11,12 +11,14 @@
  * 目次に題名が出ない）。今は `type="title"`。開くときに型を直し、継承元が titleStyle に変わる分の体裁を枠に書く。
  */
 import { DEFAULT_EA_FONT } from "./font-stack";
+import { boldFace } from "./real-bold";
 import { escXml } from "./md-to-ooxml";
 
 /** 見出し／本文の書体。日本語の書体も書く: `<a:ea>` がどの段にも無いと、日本語の文字の書体は開くソフト任せになる
  *  （見出しだけ明朝のテンプレートで、見出しの日本語がゴシックになり得る）。 */
-export function typefaceXml(fonts: { major: string; minor: string; majorEa?: string; minorEa?: string }, role: "major" | "minor"): string {
-  return `<a:latin typeface="${escXml(fonts[role])}"/><a:ea typeface="${escXml(fonts[`${role}Ea`] ?? DEFAULT_EA_FONT)}"/>`;
+export function typefaceXml(fonts: { major: string; minor: string; majorEa?: string; minorEa?: string }, role: "major" | "minor", bold = false): string {
+  const face = (name: string) => escXml(bold ? boldFace(name) : name); // real-bold
+  return `<a:latin typeface="${face(fonts[role])}"/><a:ea typeface="${face(fonts[`${role}Ea`] ?? DEFAULT_EA_FONT)}"/>`;
 }
 
 /** lvl2〜5 に、lvl1 と同じ揃え・太字・色・書体を足す。段は互いに継承しないので、書かないと入れ子の行だけマスターの色に

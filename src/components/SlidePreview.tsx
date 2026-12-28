@@ -39,7 +39,7 @@ import { diagramFontsFor } from "../engine/diagram-fonts";
 import { figureBackdrop } from "../engine/figure-backdrop";
 import { isLayoutBlock } from "../engine/layout-block-parse";
 import { layoutBlockBasePt } from "../engine/layout-block-paint";
-import { cjkClassForStyle, pageFontFamily } from "../engine/cjk-class";
+import { boldRunFonts, cjkClassForStyle, pageFontFamily } from "../engine/cjk-class";
 import { MERMAID_CONFIG } from "./mermaid";
 import { mermaidToDiagramSpec, diagramSpecToYaml } from "../engine/mermaid-to-diagram";
 import DiagramSvgOverlay from "./DiagramSvgOverlay";
@@ -49,7 +49,7 @@ import FigureMarksLayer from "./FigureMarksLayer";
 import FigureTitleLayer from "./FigureTitleLayer";
 import { useSlideImageLayer } from "./SlideImageLayer";
 import { orderedNumbers } from "../engine/list-markers";
-import { titleFontPt } from "../engine/title-fit";
+import { drawnText } from "../engine/drawn-text";
 import { gapAbovePt, lineFactor, paragraphIndent } from "../engine/list-indent";
 import { captionScrims } from "../engine/caption-scrim";
 
@@ -114,7 +114,7 @@ const PREVIEW_LINE_HEIGHT = 1.3;
 /** `num` — the item's number when it is an ordered (#394) bullet (list-markers.orderedNumbers, the same
  *  count the serializer writes), else 0. A numbered item shows `N.` even when the master has no glyph,
  *  matching the export's buAutoNum, which overrides the master's bullet (or its absence). */
-function renderParagraph(paras: Paragraph[], idx: number, s: PlaceholderStyle, scale: number, num = 0) {
+function renderParagraph(paras: Paragraph[], idx: number, s: PlaceholderStyle, scale: number, num = 0, boldFamily?: string) {
   const para = paras[idx];
   const level = para.bullet ? (para.level ?? 0) : 0;
   // Font size for a nested level: the layout/master's own lvl2-4 style when extractStyle found one,
@@ -140,6 +140,7 @@ function renderParagraph(paras: Paragraph[], idx: number, s: PlaceholderStyle, s
         ...(indent ? { textIndent: px(indent) } : {}),
         ...(nestedSize ? { fontSize: nestedSize * (scale / 72) } : {}),
         ...(para.heading ? { fontWeight: "bold" } : {}),
+        ...(para.segments.some((g) => g.text.includes("\n")) ? { whiteSpace: "pre-line" } : {}), // a break drawn-text put in
       }}
     >
       {num > 0 ? (
@@ -147,7 +148,7 @@ function renderParagraph(paras: Paragraph[], idx: number, s: PlaceholderStyle, s
       ) : (
         para.bullet && s.bulletChar && <span style={marker}>{s.bulletChar}</span>
       )}
-      {isBlankParagraphs([para]) ? <br /> : renderSegments(para.segments)}{/* #1145: a blank line is one line tall, as in the PPTX */}
+      {isBlankParagraphs([para]) ? <br /> : renderSegments(para.segments, boldFamily)}{/* #1145: a blank line is one line tall, as in the PPTX */}
     </div>
   );
 }
@@ -203,7 +204,7 @@ function SlideCard(props: SlideCardProps) {
 }
 
 function SlideCardOnMaster({ slide: stored, slideIndex, layout, masterBgColor, masterBackgroundImage, masterBackgroundGradient, masterDecorations, masterImages, masterStaticTexts, scale, isActive, selected, onClick, onDiagramChange, onImageRectChange, exportMode, sectionFooterText, slideNumber, slideSize, themeColors, themeFonts }: SlideCardProps) {
-  const slide = useMemo(() => drawnSlide(stored, layout), [stored, layout]); // #1109: the export's same slide
+  const slide = useMemo(() => drawnSlide(stored, layout, themeColors), [stored, layout, themeColors]); // #1109: the export's same slide
   // Bind content to the layout's placeholders BY ROLE via the SAME shared function the PPTX export
   // uses (placeholder-binding), so the preview matches the output even on an ALIEN master (whose
   // idxs differ). A figure/table rides the Nth BODY placeholder, resolved the same way.
@@ -283,6 +284,7 @@ function SlideCardOnMaster({ slide: stored, slideIndex, layout, masterBgColor, m
       {/* The template's own shapes, pictures and fixed texts, stacked as the template stacks them. */}
       <TemplateLayer decorations={masterDecorations} images={masterImages} texts={masterStaticTexts} scale={scale} themeFonts={themeFonts} />
       <TemplateLayer decorations={layout?.decorations} images={layout?.images} texts={layout?.staticTexts} scale={scale} themeFonts={themeFonts} />
+      <TemplateLayer decorations={layout?.slidePanels} scale={scale} themeFonts={themeFonts} />
 
       {/* BEHIND (最背面) image: a normal-sized figure painted AFTER the master/layout decorations but
           BEFORE the placeholder shapes, so existing title/body/figures stay on top (never the slide bg,
@@ -422,8 +424,8 @@ function SlideCardOnMaster({ slide: stored, slideIndex, layout, masterBgColor, m
         }
         if (!content && slideNumber != null && isSlideNumberBox(ph)) content = slideNumberContent(ph, slideNumber); // #1088
         if (!content) return null;
-        const nums = orderedNumbers(content.paragraphs); // `1.` items (#394)
-        const titlePt = titleFontPt(slide, content, s, ph.flush); // #437: the export's shrunk title size (R8)
+        const { paragraphs, titlePt } = drawnText(slide, content, ph); // the export's title size and line breaks (R8)
+        const nums = orderedNumbers(paragraphs); // `1.` items (#394)
 
         const box = (
           <div
@@ -454,7 +456,7 @@ function SlideCardOnMaster({ slide: stored, slideIndex, layout, masterBgColor, m
               ...(ph.anchor ? { display: "flex", flexDirection: "column" as const, justifyContent: ph.anchor === "b" ? "flex-end" : "center" } : {}),
             }}
           >
-            {content.paragraphs.map((_, i) => renderParagraph(content.paragraphs, i, s, scale, nums[i]))}
+            {paragraphs.map((_, i) => renderParagraph(paragraphs, i, s, scale, nums[i], boldRunFonts(s, themeFonts)?.css))}
           </div>
         );
         return ph.badge ? [renderDeco({ x: s.x, y: s.y, w: s.w, h: s.h, prst: ph.badge.prst, color: ph.badge.fill }, `badge-${ph.idx}`, scale), box] : box;
