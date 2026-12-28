@@ -33,11 +33,17 @@ const STEP = 1.04;
 export const isStateMarker = (node: Node): boolean => node.shape === "start" || node.shape === "end";
 const isClassBox = (node: Node): boolean => node.shape === "class" || node.shape === "entity";
 
-/** The three text sizes of a node before enlargement: its name, the small line above it, a class member. */
-export function nodeFonts(style: FontStyle, layoutScale: number): { name: number; sub: number; member: number } {
+/** A number with a short unit ("−12%", "1,200万円", "▲3"): what the box is there to show, not a note on its name. */
+export const isFigure = (sublabel: string): boolean => /^[\s+\-−±▲△▼↑↓¥$€約]*\d[\d.,]*\s*[^\s\d]{0,4}$/.test(sublabel);
+const FIGURE_SIZE = 1.25; // of the name
+
+/** The three text sizes of a node before enlargement: its name, the line above it (small, but a number is larger than
+ *  the name), a class member. */
+export function nodeFonts(node: Pick<Node, "sublabel">, style: FontStyle, layoutScale: number): { name: number; sub: number; member: number } {
+  const name = scaledFontSize(style.font_size, layoutScale);
   return {
-    name: scaledFontSize(style.font_size, layoutScale),
-    sub: scaledFontSize(Math.max(style.font_size - 3, 7), layoutScale),
+    name,
+    sub: isFigure(node.sublabel ?? "") ? name * FIGURE_SIZE : scaledFontSize(Math.max(style.font_size - 3, 7), layoutScale),
     member: scaledFontSize(Math.max(style.font_size - 2, 7), layoutScale),
   };
 }
@@ -71,9 +77,12 @@ const innerHeight = (node: Node, box: Box): number => box.h * (node.shape === "c
 const lineH = (pt: number): number => (pt * TEXT_LINE_EM) / 72;
 const widthOf = (text: string, pt: number): number => estTextWidth(text, pt) / 72;
 
-/** Words that a break must not cut: Latin ones, and katakana ones of up to WORD characters. */
+/** What a break must not cut: Latin words, a number and the character after it ("14日"), and katakana words of up to
+ *  WORD characters. */
 const uncut = (label: string): string[] =>
-  label.match(/[\x21-\x7e]+|[ァ-ヶー]+/g)?.filter((s) => s.length <= WORD || /^[\x21-\x7e]/.test(s)) ?? [];
+  label.match(/[\d.,]+[^ -~]|[\x21-\x7e]+|[ァ-ヶー]+/g)?.filter((s) => s.length <= WORD || /^[\x21-\x7e]/.test(s)) ?? [];
+/** A label that breaks badly at the full width may break well in a slightly narrower box. */
+const NARROWER = [1, 0.92, 0.84, 0.76];
 
 /** What the writer's own spaces separate; a number stays with the word after it ("600 台"). */
 const partsOf = (label: string): string[] => label.trim().match(/(?:[\d.,]+\s+)*\S+/g) ?? [];
@@ -102,17 +111,26 @@ function broken(node: Node, box: Box, pt: number): { w: number; lines?: string[]
     if (h > innerHeight(node, box)) return undefined;
     const w = innerWidth(node, box, h);
     if (w * 72 < 2 * pt) continue;
-    const lines = spaced ? atSpaces(parts, w, pt) : wrapToWidth(node.label, w * 72 - 2, pt);
-    if (!lines || lines.length > n) continue;
-    if (spaced) return { w, lines };
-    if ([...lines[lines.length - 1]].length < 2 || uncut(node.label).some((s) => !lines.some((l) => l.includes(s)))) continue;
-    return { w };
+    if (spaced) {
+      const lines = atSpaces(parts, w, pt);
+      if (lines && lines.length <= n) return { w, lines };
+      continue;
+    }
+    const good = NARROWER.map((k) => k * w).find((narrow) => {
+      const lines = wrapToWidth(node.label, narrow * 72 - 2, pt);
+      return lines.length <= n && [...lines[lines.length - 1]].length > 1 && uncut(node.label).every((s) => lines.some((l) => l.includes(s)));
+    });
+    if (good) return { w: good };
   }
   return undefined;
 }
 
+/** The width of one line inside the shape. In a diamond the corners of the text must not touch the sides. */
+const lineWidth = (node: Node, box: Box, pt: number): number =>
+  (node.shape === "diamond" ? innerWidth(node, box, lineH(pt)) - box.w * SIDE_PAD : innerWidth(node, box, 0));
+
 const oneLine = (node: Node, box: Box, pt: number): boolean =>
-  lineH(pt) <= innerHeight(node, box) && widthOf(node.label, pt) <= innerWidth(node, box, node.shape === "diamond" ? lineH(pt) * 0.6 : 0);
+  lineH(pt) <= innerHeight(node, box) && widthOf(node.label, pt) <= lineWidth(node, box, pt);
 
 /** Do the node's texts fit at `k` times their size? `wrap` = its label may break into lines. */
 function fits(node: Node, pos: Box, fonts: ReturnType<typeof nodeFonts>, k: number, wrap: boolean): boolean {
@@ -142,7 +160,7 @@ export function nodeTextScale(
   const at = new Map(positions.map((p) => [p.nodeId, p]));
   const items = nodes.flatMap((node) => {
     const pos = at.get(node.id);
-    return pos && node.label.trim() && !isStateMarker(node) ? [{ node, pos, fonts: nodeFonts(styleOf(node), pos.scale) }] : [];
+    return pos && node.label.trim() && !isStateMarker(node) ? [{ node, pos, fonts: nodeFonts(node, styleOf(node), pos.scale) }] : [];
   });
   if (items.length === 0) return 1;
   const largest = Math.max(...items.map((i) => i.fonts.name));
@@ -166,13 +184,14 @@ export function nodeTextScale(
 export function nodeTextFit(node: Node, box: Box, size: number): { pt: number; box: Box; lines: string[]; wrap: boolean } {
   const pt = Math.min(size, (innerHeight(node, box) * 72) / 1.2); // never taller than the box, whatever the others reach
   const asOne = { pt, box, lines: [node.label], wrap: false };
-  if (widthOf(node.label, pt) <= innerWidth(node, box, node.shape === "diamond" ? lineH(pt) * 0.6 : 0)) return asOne;
-  const shrunk = Math.min(pt, (pt * box.w) / widthOf(node.label, pt));
+  if (widthOf(node.label, pt) <= lineWidth(node, box, pt)) return asOne;
+  let shrunk = pt; // the size at which one line keeps its margins
+  while (shrunk > 1 && widthOf(node.label, shrunk) > lineWidth(node, box, shrunk)) shrunk /= STEP;
   for (let p = pt; p > shrunk * 1.02; p /= STEP) {
     const b = broken(node, box, p);
     if (!b) continue;
     const x = normalizeIconName(node.icon) ? box.x : box.x + (box.w - b.w) / 2;
     return { pt: p, lines: b.lines ?? [node.label], wrap: !b.lines, box: { x, y: box.y, w: b.w, h: box.h } };
   }
-  return asOne;
+  return { ...asOne, pt: shrunk };
 }

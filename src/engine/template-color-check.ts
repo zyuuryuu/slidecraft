@@ -6,7 +6,9 @@
  * 探すことの両方に使える。作り直したテンプレから読んだ組と一致することはテストで固定する（R8）。
  * 基準は WCAG: 24pt 以上（太字は 18.66pt 以上）は 3:1、それ未満は 4.5:1。
  */
+import { isSurface, unturn } from "./deco-line";
 import type { DecoRect, LayoutInfo, PlaceholderInfo, TemplateData } from "./template-loader";
+import { masterFor } from "./slide-masters";
 import { contrastRatio } from "./layout-block-paint";
 import { hexToOklch, hueGap, oklchToHex } from "./color-oklch";
 import { expandColorMap, MIN_CHROMA, normalizeHex, shadesOf, type ColorMapEntry, type TemplateColors } from "./template-colors";
@@ -29,9 +31,10 @@ export interface ContrastIssue {
 
 const stops = (css: string) => [...css.matchAll(/#([0-9A-Fa-f]{6})/g)].map((m) => m[1].toUpperCase());
 
-function hit(d: DecoRect, x: number, y: number): boolean {
-  if (d.path || !d.color) return false; // 自由な形は、文字の下に来るかを枠だけでは決められない
+function hit(d: DecoRect, atX: number, atY: number): boolean {
+  if (d.path || !isSurface(d) || !d.color) return false; // 自由な形は、文字の下に来るかを枠だけでは決められない
   const [rx, ry] = [d.w / 2, d.h / 2];
+  const { x, y } = unturn(d, atX, atY);
   if (d.prst === "ellipse") return ((x - d.x - rx) / rx) ** 2 + ((y - d.y - ry) / ry) ** 2 <= 1;
   return (!d.prst || /rect/i.test(d.prst)) && x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.h;
 }
@@ -40,13 +43,14 @@ function hit(d: DecoRect, x: number, y: number): boolean {
 function fillsUnder(tpl: TemplateData, l: LayoutInfo, p: PlaceholderInfo): string[] | undefined {
   if (p.badge) return [p.badge.fill];
   const { x, y, w, h } = p.style;
-  const d = [...tpl.masterDecorations, ...l.decorations].reverse().find((r) => hit(r, x + w / 2, y + h / 2));
+  const page = masterFor(tpl, l); // #99
+  const d = [...page.masterDecorations, ...l.decorations].reverse().find((r) => hit(r, x + w / 2, y + h / 2));
   if (d) return d.gradient ? stops(d.gradient) : [d.color];
   if (l.backgroundImage) return undefined;
   if (l.backgroundGradient) return stops(l.backgroundGradient);
   if (l.background) return [l.background];
-  if (tpl.masterBackgroundImage) return undefined;
-  return tpl.masterBackgroundGradient ? stops(tpl.masterBackgroundGradient) : [tpl.masterBgColor];
+  if (page.masterBackgroundImage) return undefined;
+  return page.masterBackgroundGradient ? stops(page.masterBackgroundGradient) : [page.masterBgColor];
 }
 
 /** 全レイアウトの文字の枠について、文字色と下の塗りの組を返す（画像の枠とスライド番号は除く）。 */
@@ -117,7 +121,7 @@ function fillAreas(tpl: TemplateData): Map<string, number> {
   for (const l of tpl.layouts) {
     if (l.backgroundGradient) add(stops(l.backgroundGradient), PAGE);
     else if (l.background && !l.backgroundImage) add([l.background], PAGE);
-    for (const d of l.decorations) if (d.color) add(d.gradient ? stops(d.gradient) : [d.color], d.w * d.h);
+    for (const d of l.decorations) if (d.color && isSurface(d)) add(d.gradient ? stops(d.gradient) : [d.color], d.w * d.h);
   }
   return out;
 }

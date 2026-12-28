@@ -177,11 +177,12 @@ describe("#392 段 2: never-silent — 置けないものだけ告知", () => {
       expect(issues(deckOf(DD), tpl).filter((x) => x.id === "figure-dropped")).toEqual([]);
     }
   });
-  it("図×2 を 1 枠のレイアウトに固定 → 置けない 2 つ目を figure-dropped（info）で告知", () => {
-    const d = parseMd(`# 表紙\n\n---\n\n<!-- slide: Content.1Body.Single -->\n# 対象\n\n${DD}\n`);
-    const dropped = issues(d, midnight).filter((x) => x.id === "figure-dropped");
+  it("図×2 を 1 枠のレイアウトに固定 → 枠を分けて両方描く（#1111）。図×6 は分けず、置けない分を figure-dropped（warn）で告知", () => {
+    const lost = (body: string) => issues(parseMd(`# 表紙\n\n---\n\n<!-- slide: Content.1Body.Single -->\n# 対象\n\n${body}\n`), midnight).filter((x) => x.id === "figure-dropped");
+    expect(lost(DD)).toEqual([]);
+    const dropped = lost([DD, DD, DD].join("\n\n"));
     expect(dropped).toHaveLength(1);
-    expect(dropped[0]).toMatchObject({ slideIndex: 1, level: "info" });
+    expect(dropped[0]).toMatchObject({ slideIndex: 1, level: "warn" });
     expect(dropped[0].message).toContain("図");
   });
 });

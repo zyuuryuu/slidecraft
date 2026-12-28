@@ -18,7 +18,7 @@ import { arrangedSpec, FIT_PAD, type Box, type FigureBox } from "./draw-target";
 import { readableArrangement } from "./figure-arrange";
 import { NODE_TEXT_PT, nodeTextPt } from "./figure-text";
 import type { FigureRegion } from "./visual-placement";
-import { nodeEdgeLayout } from "./diagram-painter";
+import { nodeEdgeLayout, SECOND_ENGINE_TYPES } from "./diagram-painter";
 import { parseDiagramYaml } from "./diagram-node-shrink";
 import { mermaidToDiagramSpec } from "./mermaid-to-diagram";
 import { computeSequenceLayout } from "./diagram-sequence";
@@ -38,6 +38,7 @@ import { paintedExtent } from "./figure-painted-extent";
 type Bounds = { minX: number; minY: number; maxX: number; maxY: number };
 
 const CONTENT_TOP = 0.8; // paintDiagram's start line for an embedded figure (omitTitle)
+const REACH = 0.1; // inches: a label or line this far outside the frame is not worth a smaller figure
 const TOLERANCE = 0.05; // inches: a figure this close to the frame's edge is not worth moving
 
 const ENGINE_LAYOUTS: Record<string, (spec: DiagramSpec) => { bbox: Bounds }> = {
@@ -72,7 +73,7 @@ export function diagramExtent(spec: DiagramSpec): Bounds | undefined {
  *  centre part of the frame, cut to the figure's own size so that the fit never enlarges it. A figure that is too
  *  small to read there gets the arrangement that is not, not enlarged either. */
 export function soloDiagramRegion(spec: DiagramSpec, frame: Box, textPt?: number): FigureBox | undefined {
-  const written = soloAsLaidOut(spec, frame);
+  const written = keptInside(spec, soloAsLaidOut(spec, frame), frame, 1, textPt);
   return arrangedInFrame(spec, written, frame, { textPt, maxPt: Infinity, maxScale: 1 })?.region ?? written;
 }
 
@@ -92,7 +93,7 @@ const CHARTS: ReadonlySet<string> = new Set(["pie", "xychart", "scatter", "radar
 export const isChartSpec = (spec: DiagramSpec): boolean => CHARTS.has(spec.type);
 /** The types that arrange themselves in the box they get (bars, rows and columns follow its size, #1097). A solo one is
  *  laid out in the body frame itself; only sequence and box-and-line figures have a size of their own to keep. */
-const SELF_ARRANGING: ReadonlySet<string> = new Set([...CHARTS, "gantt", "journey", "timeline", "quadrant"]);
+export const SELF_ARRANGING: ReadonlySet<string> = new Set([...CHARTS, "gantt", "journey", "timeline", "quadrant"]);
 const MIN_ENLARGE = 1.05; // less than this is not visible
 
 /** The region that draws a box-and-line diagram as large as `frame` allows, centred, with its largest text at most
@@ -127,8 +128,19 @@ function arrangedInFrame(spec: DiagramSpec, written: FigureBox | undefined, fram
 /** The box a diagram beside text or in a layout block is drawn in: `box` itself, or the part of it that a more readable
  *  arrangement takes. */
 export function arrangedIn(spec: DiagramSpec, box: FigureBox): FigureBox {
-  const c = arrangedInFrame(spec, box, box, { textPt: box.textPt, maxPt: box.textPt ?? NODE_TEXT_PT });
-  return c ? { ...c.region, textPt: box.textPt } : box;
+  const written = keptInside(spec, box, box, Infinity, box.textPt) ?? box;
+  const c = arrangedInFrame(spec, written, box, { textPt: box.textPt, maxPt: box.textPt ?? NODE_TEXT_PT });
+  return c ? { ...c.region, textPt: box.textPt } : written;
+}
+
+/** `region`, or the largest one that keeps what stands around the boxes in `frame` too: the fit goes by the boxes alone,
+ *  and lanes, group frames and lines beside them reach further (#1113). */
+function keptInside(spec: DiagramSpec, region: Box | undefined, frame: Box, maxScale: number, textPt?: number): FigureBox | undefined {
+  if (SECOND_ENGINE_TYPES.has(spec.type)) return region;
+  const e = paintedExtent(spec, { omitTitle: true, useHeaderBar: false, region: region && { ...region, textPt } });
+  const inside = !e || (e.minX >= frame.x - REACH && e.minY >= frame.y - REACH && e.maxX <= frame.x + frame.w + REACH && e.maxY <= frame.y + frame.h + REACH);
+  const c = inside ? undefined : cappedAsLaidOut(spec, frame, Infinity, maxScale);
+  return c ? { ...c.region, textPt } : region;
 }
 
 function cappedAsLaidOut(spec: DiagramSpec, frame: Box, maxPt: number, maxScale = Infinity): Capped | undefined {
@@ -165,7 +177,7 @@ export function figureDrawRegion(r: FigureRegion): FigureBox | undefined {
   if (!r.ph) return undefined;
   const textPt = nodeTextPt(r.ph.style.fontSize);
   const box = drawBox(r, r.ph, textPt);
-  return box && { ...box, textPt };
+  return box && { ...box, textPt, ...(r.title && !r.solo ? { headed: true } : {}) };
 }
 
 function drawBox(r: FigureRegion, ph: NonNullable<FigureRegion["ph"]>, textPt: number): FigureBox | undefined {

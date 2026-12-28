@@ -13,7 +13,6 @@ Footer: Confidential — Internal Use Only
 
 ```diagram
 type: kpi
-title: 2026年度 Q2 業績
 kpi:
   cards:
     - value: "14.8億"

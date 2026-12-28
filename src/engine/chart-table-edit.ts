@@ -5,7 +5,7 @@
  * One changed cell changes only its characters: like diagram-text-edit, every place that spells the old value is
  * tried and a result is kept only when it reads back as exactly the intended data, so comments, number spelling and
  * settings (style, labels, center …) stay. Adding or deleting a row / column re-dumps the source. A renamed or
- * deleted item is followed by the lists that point at it by name (`highlight`, `totals`). Pure (R2).
+ * deleted item is followed by what points at it by name (`highlight`, `totals`, and #1126 `growth` and `notes`). Pure (R2).
  */
 import { loadDiagramYaml } from "./diagram-yaml";
 import { dumpDiagramLikeSource } from "./diagram-serialize";
@@ -15,11 +15,13 @@ type Path = (string | number)[];
 
 /** Column / field words the form translates (`slideForm.chart.<key>`). */
 export type ChartWord = "item" | "axis" | "value" | "point" | "x" | "y" | "size" | "label" | "delta" | "task" | "start" | "end"
-  | "title" | "xlabel" | "ylabel" | "sizeLabel" | "center";
+  | "title" | "xlabel" | "ylabel" | "ylabel2" | "sizeLabel" | "center" | "growth" | "lines" | "line" | "notes" | "at" | "note";
 
 /** A cell: a fixed heading (`word`), or a value of the source at `path`. */
 export interface ChartCell { text: string; word?: ChartWord; path?: Path; number?: boolean; optional?: boolean }
 export interface ChartTable {
+  /** #1126: what the table lists, when it is not the chart's own numbers. */
+  heading?: ChartWord;
   /** The series a table of points belongs to; its name is a field of its own. */
   name?: ChartCell;
   /** Row 0 is the heading. */
@@ -50,10 +52,19 @@ const ITEMS: Record<string, { list: Path; columns: Column[]; blank: Obj }> = {
   kpi: { list: ["kpi", "cards"], columns: [{ key: "label", word: "item" }, { key: "value", word: "value" }, { key: "delta", word: "delta" }], blank: { value: "", label: "" } },
   gantt: { list: ["gantt", "tasks"], columns: [{ key: "name", word: "task" }, num("start", "start"), num("end", "end")], blank: { name: "", start: 0, end: 1 } },
 };
+/** #1126: lists beside the numbers of an xychart, each a table of its own after them. */
+const BESIDE: { list: Path; heading: ChartWord; columns: Column[]; blank: Obj }[] = [
+  { list: ["xychart", "lines"], heading: "lines", columns: [{ key: "label", word: "line" }, num("value", "value")], blank: { value: 0, label: "" } },
+  { list: ["xychart", "notes"], heading: "notes", columns: [{ key: "at", word: "at" }, { key: "text", word: "note" }], blank: { at: "", text: "" } },
+];
+const besideOf = (raw: Obj) => (str(raw.type) === "xychart" ? BESIDE.filter((b) => list(at(raw, b.list)).length > 0) : []);
+
 const FIELDS: { path: (type: string) => Path; word: ChartWord }[] = [
   { path: () => ["title"], word: "title" },
   { path: (t) => [t, "xlabel"], word: "xlabel" },
   { path: (t) => [t, "ylabel"], word: "ylabel" },
+  { path: (t) => [t, "ylabel2"], word: "ylabel2" },
+  { path: (t) => [t, "growth", "label"], word: "growth" },
   { path: (t) => [t, "sizeLabel"], word: "sizeLabel" },
   { path: (t) => [t, "center"], word: "center" },
 ];
@@ -108,12 +119,15 @@ function tablesOf(raw: Obj): ChartTable[] {
 /** The tables of a chart; null for a figure that is not a chart (or cannot be read). */
 export function readChartTables(source: string): ChartTables | null {
   const raw = read(source);
-  const tables = raw ? tablesOf(raw) : [];
-  if (!raw || tables.length === 0) return null;
+  const own = raw ? tablesOf(raw) : [];
+  if (!raw || own.length === 0) return null;
+  const tables = [...own, ...besideOf(raw).map((b): ChartTable => ({ series: false, heading: b.heading, rows: itemRows(raw, b.list, b.columns) }))];
   const fields = FIELDS.flatMap(({ path, word }) => {
     const p = path(str(raw.type));
     const text = str(at(raw, p));
-    return text === "" ? [] : [{ text, word, path: p }];
+    // An arrow without words says the change in %; the words can be written here.
+    const offered = text !== "" || (word === "growth" && isObj(at(raw, p.slice(0, -1))));
+    return !offered ? [] : [{ text, word, path: p }];
   });
   return { fields, tables };
 }
@@ -173,9 +187,15 @@ function setAt(source: string, path: Path, value: string | number | undefined): 
 
 const namesIn = (raw: Obj): string[] => tablesOf(raw).flatMap((t) => [t.name, ...t.rows.map((r) => r[0]), ...(t.series ? t.rows[0] : [])].flatMap((c) => (c?.path ? [c.text] : [])));
 
-/** Paths in `highlight` / `totals` that name `name`. */
+/** Paths that point at `name`: in `highlight` / `totals`, and #1126 in `growth` and `notes`. */
 function references(raw: Obj, name: string): Path[] {
-  return ["highlight", "totals"].flatMap((key) => list(at(raw, [str(raw.type), key])).flatMap((v, i) => (str(v) === name ? [[str(raw.type), key, i]] : [])));
+  const type = str(raw.type);
+  const paths: Path[] = [
+    ...["highlight", "totals"].flatMap((key) => list(at(raw, [type, key])).map((_, i) => [type, key, i])),
+    ...["from", "to", "series"].map((key) => [type, "growth", key]),
+    ...list(at(raw, [type, "notes"])).flatMap((_, i) => [[type, "notes", i, "at"], [type, "notes", i, "series"]]),
+  ];
+  return paths.filter((p) => at(raw, p) !== undefined && str(at(raw, p)) === name);
 }
 
 /** Change one cell (or field) of the chart. */
@@ -206,6 +226,11 @@ function reshape(source: string, change: (raw: Obj) => void): string {
     settings[key] = list(settings[key]).filter((n) => !gone.has(str(n)));
     if (list(settings[key]).length === 0) delete settings[key];
   }
+  if (isObj(settings) && isObj(settings.growth)) for (const key of ["from", "to", "series"]) if (gone.has(str(settings.growth[key]))) delete settings.growth[key];
+  if (isObj(settings) && Array.isArray(settings.notes)) {
+    settings.notes = settings.notes.filter((n) => !isObj(n) || (!gone.has(str(n.at)) && !(n.series !== undefined && gone.has(str(n.series)))));
+    if (list(settings.notes).length === 0) delete settings.notes;
+  }
   return dumpDiagramLikeSource(raw, source);
 }
 
@@ -228,9 +253,17 @@ function freeId(items: unknown[]): string {
   return `s${n}`;
 }
 
+/** The list table `table` shows, when it is one beside the numbers. */
+const besideAt = (raw: Obj, table: number) => besideOf(raw)[table - tablesOf(raw).length];
+
 /** Add an empty row before `row` (1 = right under the heading). */
 export function insertChartRow(source: string, table: number, row: number): ChartEdit {
   return { source: reshape(source, (raw) => {
+    const beside = besideAt(raw, table);
+    if (beside) {
+      list(at(raw, beside.list)).splice(row - 1, 0, { ...beside.blank });
+      return;
+    }
     const m = matrixOf(raw);
     if (m) {
       for (const s of m.series) pad(s, m.names.length).splice(row - 1, 0, 0);
@@ -247,8 +280,16 @@ export function insertChartRow(source: string, table: number, row: number): Char
 
 export function deleteChartRow(source: string, table: number, row: number): ChartEdit {
   const rows = readChartTables(source)?.tables[table]?.rows.length ?? 0;
-  if (rows <= 2) return { refused: "last" };
+  const now = read(source);
+  const beside = now && besideAt(now, table);
+  if (rows <= 2 && !beside) return { refused: "last" };
   return { source: reshape(source, (raw) => {
+    if (beside) {
+      const items = list(at(raw, beside.list));
+      items.splice(row - 1, 1);
+      if (items.length === 0) delete (at(raw, beside.list.slice(0, -1)) as Obj)[beside.list[beside.list.length - 1]]; // the last target line or note may go
+      return;
+    }
     const m = matrixOf(raw);
     if (m) {
       for (const s of m.series) pad(s, m.names.length).splice(row - 1, 1);

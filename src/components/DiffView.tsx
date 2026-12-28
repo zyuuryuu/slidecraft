@@ -17,7 +17,7 @@ export default function DiffView({ before, after, fill }: { before: string; afte
       style={fill ? undefined : { maxHeight: 160 }}
     >
       <div className="px-3 py-0.5 text-faint sticky top-0 bg-void">
-        {t("diffView.changes")} <span className="text-red-400">−{del}</span> <span className="text-green-400">+{add}</span>
+        {t("diffView.changes")} <span className="text-danger-soft">−{del}</span> <span className="text-ok">+{add}</span>
         {del === 0 && add === 0 && <span className="text-dim"> {t("diffView.noChanges")}</span>}
       </div>
       <div className="px-3 pb-2">
@@ -26,9 +26,9 @@ export default function DiffView({ before, after, fill }: { before: string; afte
             key={i}
             className={
               r.type === "del"
-                ? "text-red-300 bg-red-900/20"
+                ? "text-danger-soft bg-danger/10"
                 : r.type === "add"
-                  ? "text-green-200 bg-green-900/20"
+                  ? "text-ok bg-ok/10"
                   : "text-faint"
             }
           >

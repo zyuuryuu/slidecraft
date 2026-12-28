@@ -27,6 +27,7 @@
 - 図系ブロックと同じ束縛/描画/エクスポート経路を再利用＝WYSIWYG（プレビュー＝HTML＝PPTX）。
 - パス src は非埋め込み（PPTX に出ない）＝将来パス→data URI 化 or fs 解決を足す余地。
 - SVG data URI は ext/mime を持つが PowerPoint の SVG 対応は限定的（fallback PNG 未実装）＝当面 png/jpg/gif/webp 前提。
+  （追記 2026-12-28: 実装済み。`src/engine/slide-media.ts` が PNG を `r:embed` に、SVG を `asvg:svgBlip` に置く。）
 
 ## 追記（2026-07-06）: 画像は PICTURE 枠を優先（B）
 

@@ -28,7 +28,7 @@ export function ItemButtons({ n, count, label, blocked, onMove, onDelete }: Item
       <button type="button" className={`${BTN} hover:border-accent/60`} disabled={n === count} title={t("slideForm.group.down", { name: label })} onClick={() => onMove(n, 1)}>↓</button>
       <button
         type="button"
-        className={`${BTN} enabled:hover:bg-danger enabled:hover:text-on-accent`}
+        className={`${BTN} enabled:hover:bg-danger enabled:hover:text-on-fill`}
         disabled={count === 1 || !!blocked}
         title={blocked ?? t("slideForm.group.delete", { name: label })}
         onClick={() => onDelete(n)}

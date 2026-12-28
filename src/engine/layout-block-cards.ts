@@ -41,7 +41,7 @@ function gridOf(b: Block): Box | undefined {
 }
 
 /** How many cards there are, which can be deleted, and how many stand in a row (undefined = not laid in one grid). null = the source
- *  has something the parser could not read. */
+ *  has a tag the parser could not read. */
 export function layoutCards(src: string): { count: number; deletable: boolean[]; columns: number | undefined } | null {
   const b = read(src);
   if (!b) return null;

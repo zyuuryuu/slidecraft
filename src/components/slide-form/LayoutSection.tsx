@@ -3,6 +3,7 @@
  */
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useLayoutLabel } from "../layout-label";
 import type { SectionProps } from "./section";
 
 interface LayoutSectionProps extends SectionProps {
@@ -16,12 +17,14 @@ interface LayoutSectionProps extends SectionProps {
 
 export default function LayoutSection({ slide, layoutNames, resolvedLayout, suggestions, onChange }: LayoutSectionProps) {
   const { t } = useTranslation();
+  const labelOf = useLayoutLabel();
   // Layout is meta/structural (which master layout), changed rarely — collapse it by default so the
   // content fields lead; the header still shows the active layout, expand to change it.
   const [layoutOpen, setLayoutOpen] = useState(false);
   const updateLayout = (layout: string) => onChange({ ...slide, layout });
   // What the collapsed Layout header shows: the ACTIVE layout (Auto resolves to a concrete name).
-  const layoutLabel = slide.layout === "auto" ? (resolvedLayout ? t("slideEditor.autoResolvedTo", { layout: resolvedLayout }) : t("slideEditor.auto")) : slide.layout;
+  const autoLabel = resolvedLayout ? t("slideEditor.autoResolvedTo", { layout: labelOf(resolvedLayout) }) : t("slideEditor.auto");
+  const layoutLabel = slide.layout === "auto" ? autoLabel : labelOf(slide.layout);
 
   return (
     <div data-notation="layoutPin" data-form="edit">
@@ -31,9 +34,9 @@ export default function LayoutSection({ slide, layoutNames, resolvedLayout, sugg
         aria-expanded={layoutOpen}
         className="w-full flex items-center justify-between gap-2 py-0.5 text-left group"
       >
-        <span className="text-[10px] text-faint uppercase tracking-wider">{t("slideEditor.layout")}</span>
+        <span className="text-[11px] text-faint uppercase tracking-wider">{t("slideEditor.layout")}</span>
         <span className="flex items-center gap-1 min-w-0 text-[11px] text-muted group-hover:text-fg2">
-          <span className="truncate">{layoutLabel}</span>
+          <span className="truncate" title={slide.layout === "auto" ? resolvedLayout : slide.layout}>{layoutLabel}</span>
           <span className="shrink-0 text-dim">{layoutOpen ? "▾" : "▸"}</span>
         </span>
       </button>
@@ -45,10 +48,10 @@ export default function LayoutSection({ slide, layoutNames, resolvedLayout, sugg
             onChange={(e) => updateLayout(e.target.value)}
             className="w-full px-2 py-1.5 bg-field border border-edge rounded text-sm text-fg"
           >
-            <option value="auto">{resolvedLayout ? t("slideEditor.autoResolvedTo", { layout: resolvedLayout }) : t("slideEditor.auto")}</option>
+            <option value="auto">{autoLabel}</option>
             {/* Only the LOADED template's layouts — with no template there is nothing to pin, so just Auto (#117). */}
             {(layoutNames ?? []).map((name) => (
-              <option key={name} value={name}>{name}</option>
+              <option key={name} value={name} title={name}>{labelOf(name)}</option>
             ))}
           </select>
 
@@ -56,7 +59,7 @@ export default function LayoutSection({ slide, layoutNames, resolvedLayout, sugg
               toggle. Picking a candidate PINS it; ⟳Auto re-adapts (keeps slide.layout === "auto"). */}
           {suggestions && suggestions.length > 1 && (
             <div className="mt-1.5 flex flex-wrap gap-1 items-center">
-              <span className="text-[10px] text-faint">{t("slideEditor.candidates")}</span>
+              <span className="text-[11px] text-faint">{t("slideEditor.candidates")}</span>
               {suggestions.map((name, i) => {
                 const active = slide.layout === name;
                 return (
@@ -64,12 +67,12 @@ export default function LayoutSection({ slide, layoutNames, resolvedLayout, sugg
                     key={name}
                     type="button"
                     onClick={() => updateLayout(name)}
-                    title={i === 0 ? t("slideEditor.topCandidateTitle") : t("slideEditor.nextCandidateTitle")}
-                    className={`px-1.5 py-0.5 rounded text-[10px] border ${
+                    title={`${i === 0 ? t("slideEditor.topCandidateTitle") : t("slideEditor.nextCandidateTitle")}\n${name}`}
+                    className={`px-1.5 py-0.5 rounded text-[11px] border ${
                       active ? "bg-accent border-accent text-on-accent" : "bg-field border-edge text-fg2 hover:border-accent/60"
                     }`}
                   >
-                    {i === 0 && "★ "}{name}
+                    {i === 0 && "★ "}{labelOf(name)}
                   </button>
                 );
               })}
@@ -77,7 +80,7 @@ export default function LayoutSection({ slide, layoutNames, resolvedLayout, sugg
                 type="button"
                 onClick={() => updateLayout("auto")}
                 title={t("slideEditor.resetToAutoTitle")}
-                className={`px-1.5 py-0.5 rounded text-[10px] border ${
+                className={`px-1.5 py-0.5 rounded text-[11px] border ${
                   slide.layout === "auto" ? "bg-accent border-accent text-on-accent" : "bg-field border-edge text-fg2 hover:border-accent/60"
                 }`}
               >

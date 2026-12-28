@@ -52,7 +52,7 @@ export default function ReviewBar({ warnIssues, tipIssues, onJump, onFixDetermin
           title={t("reviewBar.recommend", { levers: d.levers.join(" / ") })}
           className="flex items-baseline gap-1.5 flex-1 min-w-0 text-left"
         >
-          <span className={`shrink-0 ${warn ? "text-amber-300" : "text-faint"}`}>S{d.slideIndex + 1}</span>
+          <span className={`shrink-0 ${warn ? "text-warn" : "text-faint"}`}>S{d.slideIndex + 1}</span>
           <span className={`truncate ${warn ? "text-fg2" : "text-muted"}`}>{d.message}</span>
         </button>
         {canTable && (
@@ -90,11 +90,11 @@ export default function ReviewBar({ warnIssues, tipIssues, onJump, onFixDetermin
     <div className="relative shrink-0 bg-canvas border-b border-edge text-[11px]">
       {/* Thin always-visible summary */}
       <button onClick={() => setOpen((v) => !v)} className="flex items-center gap-2.5 w-full px-3 py-1.5 hover:bg-canvas">
-        {warnIssues.length > 0 && <span className="text-amber-400 font-medium">{t("reviewBar.warnCount", { n: warnIssues.length })}</span>}
+        {warnIssues.length > 0 && <span className="text-warn font-medium">{t("reviewBar.warnCount", { n: warnIssues.length })}</span>}
         {tipIssues.length > 0 && <span className="text-muted">{t("reviewBar.tipCount", { n: tipIssues.length })}</span>}
         <span className="text-dim">{open ? "▴" : "▾"}</span>
         <div className="flex-1" />
-        <span className="text-dim text-[10px]">{open ? t("reviewBar.collapse") : t("reviewBar.showDetails")}</span>
+        <span className="text-dim text-[11px]">{open ? t("reviewBar.collapse") : t("reviewBar.showDetails")}</span>
       </button>
 
       {/* Dropdown list (on demand) */}

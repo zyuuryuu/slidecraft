@@ -12,7 +12,7 @@ import {
   BUILTIN_LAYOUTS,
   type LayoutDef, type LayoutPhDef,
   type PaletteKey,
-  type GradientDef, type BodySpacing,
+  type GradientDef, type BodySpacing, type LayoutDecoDef,
 } from "./template-layout-library";
 import { gradFillXml } from "./template-gradient";
 import { roundRectAdjXml } from "./ooxml-round-rect";
@@ -21,6 +21,7 @@ import { roomyLstStyle, spacingXml } from "./template-spacing";
 import { BUILTIN_ROLE_DESCR_PREFIX } from "./template-catalog";
 import { nestedLevelFontSize, nestedLevelIndentPt } from "./nested-level-font";
 import { DEFAULT_EA_FONT } from "./font-stack";
+import { mix } from "./table-colors";
 
 /** A logo image lifted from a source master (Re-make). Injected onto the dark-family layouts
  *  (cover/section/closing) — where corporate templates show their logo — as a native <p:pic>. */
@@ -257,20 +258,17 @@ function phShapeXml(ph: LayoutPhDef, spec: TemplateSpec, shapeId: number): strin
     `<p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr>` +
     `<p:nvPr><p:ph type="${ph.type}" idx="${ph.idx}"/></p:nvPr></p:nvSpPr>` +
     `<p:spPr><a:xfrm><a:off x="${EMU(ph.x)}" y="${EMU(ph.y)}"/><a:ext cx="${EMU(ph.w)}" cy="${EMU(ph.h)}"/></a:xfrm></p:spPr>` +
-    `<p:txBody><a:bodyPr wrap="square" anchor="${ph.badge ? "ctr" : (ph.anchor ?? "t")}" anchorCtr="0"/>${phLstStyle(ph, spec)}` +
+    `<p:txBody><a:bodyPr wrap="square" anchor="${ph.badge ? "ctr" : (ph.anchor ?? "t")}" anchorCtr="0"${ph.flush ? ` lIns="0" rIns="0"` : ""}/>${phLstStyle(ph, spec)}` +
     `<a:p><a:r><a:rPr lang="ja-JP"/><a:t>${ph.badge ?? " "}</a:t></a:r></a:p></p:txBody></p:sp>`;
 }
 
-function decoShapeXml(
-  d: { x: number; y: number; w: number; h: number; color: PaletteKey; radius?: number; shape?: string; gradient?: GradientDef },
-  spec: TemplateSpec,
-  shapeId: number,
-): string {
+function decoShapeXml(d: LayoutDecoDef, spec: TemplateSpec, shapeId: number): string {
+  const fill = d.tint === undefined ? spec.palette[d.color] : mix(spec.palette.canvas, spec.palette[d.color], d.tint);
   const prst = d.shape ?? (d.radius ? "roundRect" : "rect"); // #835: 楕円・三角形など（DECO_SHAPES）
   return `<p:sp><p:nvSpPr><p:cNvPr id="${shapeId}" name="Deco${shapeId}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>` +
     `<p:spPr><a:xfrm><a:off x="${EMU(d.x)}" y="${EMU(d.y)}"/><a:ext cx="${EMU(d.w)}" cy="${EMU(d.h)}"/></a:xfrm>` +
     `<a:prstGeom prst="${prst}">${prst === "roundRect" ? roundRectAdjXml(d.radius ?? 0, d.w, d.h) : "<a:avLst/>"}</a:prstGeom>` +
-    (d.gradient ? gradFillXml(d.gradient, spec.palette) : `<a:solidFill><a:srgbClr val="${spec.palette[d.color]}"/></a:solidFill>`) +
+    (d.gradient ? gradFillXml(d.gradient, spec.palette) : `<a:solidFill><a:srgbClr val="${fill}"/></a:solidFill>`) +
     `<a:ln><a:noFill/></a:ln></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr/></a:p></p:txBody></p:sp>`;
 }
 

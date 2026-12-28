@@ -76,6 +76,7 @@ const CAMPAIGN_LAYOUTS = [
   "Chart.1Chart.Single",
   "Chart.1Chart.Single+1Analysis",
   "Chart.2Chart.Equal",
+  "Summary.3Block.Equal", "Content.1Body.Single+1Callout", // カードと結論を、ほかの内蔵テンプレートとそろえる
 ];
 
 /** 全パートの名前＋内容（zip のエントリ日時は含めない）。 */
@@ -353,7 +354,7 @@ describe("(d) 選択の規則と退化（既存テンプレの選択は不変）
       "Content.1Body.Single",
       "Section.1Title.Single",
       "Content.1Body.Single",
-      "Column.3Body.Equal",
+      "Content.1Body.Single", // #1111: 画像 4 枚は 3 列に入らず 1 枚消えていた → 1 枠を分けて 4 枚とも描く
       "Column.2Body.Equal",
       "KPI.3Value.Equal",
       "Process.3Step.Sequential",

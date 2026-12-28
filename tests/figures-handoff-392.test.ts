@@ -60,8 +60,8 @@ describe("申し送り 1: 出典行はどの画像のキャプションの下に
 });
 
 describe("申し送り 2: figure-dropped は unboundVisuals を読む（R8）", () => {
-  it("1 枠のレイアウトに固定した図×2 → figure-dropped の個数 = unboundVisuals の件数", () => {
-    const deck = deckOf(`<!-- slide: Content.1Body.Single -->\n# 図 2 つ\n\n${DIAG("a")}\n\n${DIAG("b")}`);
+  it("1 枠のレイアウトに固定した図×5（分けて描けるのは 4 つまで・#1111）→ figure-dropped の個数 = unboundVisuals の件数", () => {
+    const deck = deckOf(`<!-- slide: Content.1Body.Single -->\n# 図 5 つ\n\n${["a", "b", "c", "d", "e"].map(DIAG).join("\n\n")}`);
     const layout = layoutOf(midnight, deck, 1);
     const unbound = unboundVisuals(deck.slides[1], layout.placeholders);
     expect(unbound.length).toBeGreaterThan(0);

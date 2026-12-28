@@ -21,7 +21,7 @@ export interface SlidePattern {
 
 const fence = (lang: string, body: string): string => `\`\`\`${lang}\n${body}\n\`\`\``;
 
-const PANEL = "background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px";
+const PANEL = "background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px";
 
 /** One number card: label, value, and what it is compared with. */
 const card = (label: string, value: string, note: string): string =>

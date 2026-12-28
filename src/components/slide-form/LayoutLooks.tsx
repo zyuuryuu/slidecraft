@@ -30,9 +30,9 @@ function IconGlyph({ name }: { name: string }) {
   );
 }
 
-interface Option { value: string; label: string; face: ReactNode }
+export interface Option { value: string; label: string; face: ReactNode }
 
-function Picker({ what, now, face, options, cols, onPick }: { what: string; now: Option | undefined; face: ReactNode; options: Option[]; cols: string; onPick: (value: string) => void }) {
+export function Picker({ what, now, face, options, cols, onPick }: { what: string; now: Option | undefined; face: ReactNode; options: Option[]; cols: string; onPick: (value: string) => void }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const name = t("slideForm.layoutLook.pick", { what, now: now?.label ?? t("slideForm.layoutLook.inherited") });
@@ -62,17 +62,21 @@ function Picker({ what, now, face, options, cols, onPick }: { what: string; now:
   );
 }
 
-export default function LayoutLooks({ src, looks, themeColors, onSource }: LayoutLooksProps) {
-  const { t } = useTranslation();
-  if (looks.length === 0) return null;
-  const hex = (c: ColorRef) => `#${layoutColorHex(c, themeColors)}`;
-  // A tint is hard to tell from the next one, so it wears a ring of its full colour.
-  const swatch = (c: ColorRef | undefined) => (
+/** A colour as the slide gets it. A tint is hard to tell from the next one, so it wears a ring of its full colour. */
+export function Swatch({ color: c, themeColors }: { color: ColorRef | undefined; themeColors?: Record<string, string> }) {
+  const hex = (x: ColorRef) => `#${layoutColorHex(x, themeColors)}`;
+  return (
     <span
       className={`inline-block size-[18px] rounded-full ${c ? (c.mix ? "border-3" : "border border-edge") : "border border-dashed border-muted"}`}
       style={c && { background: hex(c), ...(c.mix ? { borderColor: hex({ token: c.token }) } : {}) }}
     />
   );
+}
+
+export default function LayoutLooks({ src, looks, themeColors, onSource }: LayoutLooksProps) {
+  const { t } = useTranslation();
+  if (looks.length === 0) return null;
+  const swatch = (c: ColorRef | undefined) => <Swatch color={c} themeColors={themeColors} />;
   const icons = Object.keys(LUCIDE_ICONS).map((name) => ({ value: name, label: t(`slideForm.layoutLook.icons.${name as IconName}`), face: <IconGlyph name={name} /> }));
   return (
     <div className="flex flex-wrap gap-1.5">

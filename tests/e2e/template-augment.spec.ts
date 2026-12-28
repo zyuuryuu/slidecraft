@@ -112,7 +112,8 @@ test.describe("テンプレを強化 (#568 / #612 menu entry)", () => {
   });
 
   test("#972: the warning about content that would vanish runs 強化 from its own row, and then clears", async ({ page }) => {
-    const step = (n: number) => `<!-- step -->\n### 手順${n}\n- 内容${n}`;
+    // 手順・カードは、枠が無ければ図形で描かれて消えない（#1109）。ただの 3 列は、今も 3 列のレイアウトが要る。
+    const step = (n: number) => `<!-- col -->\n### 手順${n}\n- 内容${n}`;
     await seedDeck(page, `${SEED_MD}\n\n---\n\n# 進め方\n\n${[1, 2, 3].map(step).join("\n\n")}\n\n---\n\n# 最後に\n\n- 以上`);
     await importMaster(page, "Dirty_Legacy43_TemplateOnly.pptx", "legacy.pptx");
     const summary = page.getByRole("button", { name: /詳細を見る|課題/ }).first();
@@ -126,8 +127,9 @@ test.describe("テンプレを強化 (#568 / #612 menu entry)", () => {
     await expect(masterButton(page)).toContainText("（強化）", { timeout: 15000 });
     expect(asked).toContain("3 列");
     await summary.click();
-    // What is left is this old template's cover (no box for its subtitle) — no layout 強化 adds would hold it, so no such hint.
-    await expect(page.getByText(/「第2四半期」.*出力時に消えます）$/)).toBeVisible();
+    // This old template's cover has no box typed as a subtitle: the subtitle goes into its free box and the list says so (#128).
+    await expect(page.getByText(/^副題: .*空いている本文の枠に入れて出力します/)).toBeVisible();
+    await expect(page.getByText(/出力時に消えます/)).toHaveCount(0);
     await expect(page.getByText(/手順.*出力時に消えます/)).toHaveCount(0);
     await expect(page.getByText(/を追加すると入ります/)).toHaveCount(0);
   });
