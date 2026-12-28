@@ -277,7 +277,7 @@ to receive "how to write for this template," then author accordingly. That is th
 |---|---|
 | `open_project(dataBase64)` | Loads a base64 `.scft`. Returns `{slideCount, diagnostics, contract}` |
 | `new_project(templateBase64, markdown?)` | Creates a new project from a base64 `.pptx` template (plus optional Markdown). Goes through the same formatting path as the GUI's Write draft |
-| `create_template(spec?)` | When there are no template bytes, **generates a template PPTX** from a name, fonts, and a 9-color palette and returns it. Missing pieces are filled from a preset |
+| `create_template(spec?)` | When there are no template bytes, **generates a template** from a name, fonts, and a 9-color palette and returns a `templateId` for `use_template`. Missing pieces are filled from a preset |
 
 ### Read the contract (learn how to write)
 
@@ -389,7 +389,7 @@ You can check in advance via `exportReadiness` from `validate_deck`.
 The flow an agent follows is roughly as follows.
 
 0. **Provision a template** — Pass an existing `.scft` to `open_project`, or a `.pptx` to `new_project`.
-   If there are no bytes, generate one with `create_template(...)` and pass the returned `templateBase64` to `new_project`.
+   If there are no bytes, generate one with `create_template(...)` and pass the returned `templateId` to `use_template` as `id`.
 1. **Read the contract** — Grasp the formatting from the `contract` returned on open and from `get_authoring_guide`. To include a diagram,
    get the syntax via `get_diagram_types` → `get_diagram_guide(type)`.
 2. **Author / edit** — One slide at a time with `set_slide_markdown(i, md)` (stay within the budget). For structure,

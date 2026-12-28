@@ -274,7 +274,7 @@ MCP 接続で渡るのは**ツール**（エンジンの操作）です。加え
 |---|---|
 | `open_project(dataBase64)` | base64 の `.scft` を読み込む。`{slideCount, diagnostics, contract}` を返す |
 | `new_project(templateBase64, markdown?)` | base64 の `.pptx` テンプレ（＋任意の Markdown）から新規作成。GUI の原稿入力（📝 原稿入力）と同じ整形パスを通る |
-| `create_template(spec?)` | テンプレの bytes が無いとき、名前＋フォント＋9 色パレットから**テンプレ PPTX を生成**して返す。欠落は preset で補完 |
+| `create_template(spec?)` | テンプレの bytes が無いとき、名前＋フォント＋9 色パレットから**テンプレを生成**し、`use_template` に渡す `templateId` を返す。欠落は preset で補完 |
 
 ### 契約を読む（書き方を知る）
 
@@ -385,7 +385,7 @@ MCP プロンプトに対応した AI アプリでは、メニューやスラッ
 エージェントが辿る流れは概ね次のとおりです。
 
 0. **テンプレを調達** — 既存 `.scft` を `open_project`、または `.pptx` を `new_project` に渡す。
-   bytes が無ければ `create_template(...)` で生成し、返った `templateBase64` を `new_project` へ。
+   bytes が無ければ `create_template(...)` で生成し、返った `templateId` を `use_template` の `id` に渡します。
 1. **契約を読む** — 開いた戻りの `contract` と `get_authoring_guide` で書式を把握。図を入れるなら
    `get_diagram_types` → `get_diagram_guide(type)` で構文を得る。
 2. **著作／編集** — `set_slide_markdown(i, md)` で 1 枚ずつ（budget 内に収める）。構造は

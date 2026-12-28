@@ -52,7 +52,7 @@ export function getAuthoringGuide(s: Session) {
     seeAlso: {
       patterns: "経営報告のページ（KPI・増減要因・予実・案の比較・ロードマップ・承認の依頼など）は、白紙から書く前に get_slide_pattern で型を選び、中身を入れ替える",
       figures: "図を入れるなら get_diagram_types で種類を選び、get_diagram_guide(type) で構文を得る",
-      templateSpec: "新しいテンプレを作るなら get_template_spec_guide（→ create_template）",
+      templateSpec: "新しいテンプレを作るなら get_template_spec_guide（→ create_template → 返った templateId を use_template へ）",
       reviewRules: "activeReviewRules の各 id の詳細は get_deck_issues の指摘メッセージで実例を確認できる",
       toolNotes: "ツール共通の約束（docId 解決・0-based・図/配置の op 文法・構造操作の保持規則）は bootstrap の toolNotes 節",
     },

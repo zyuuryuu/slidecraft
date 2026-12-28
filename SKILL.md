@@ -17,10 +17,10 @@ The server speaks the full contract itself (tool descriptions + `bootstrap`); th
    contract) and never `bootstrap` again. Pull one type's syntax with `get_diagram_guide(type)` only when you place it.
    What you read stays in the conversation: never re-read the same thing.
 3. **Start a deck**: `list_templates` → `use_template(id, markdown?)`; or `new_project(templateBase64 |
-   templatePath, markdown?)` when the user supplies a `.pptx`; or `create_template(spec)` → `new_project`.
+   templatePath, markdown?)` when the user supplies a `.pptx`; or `create_template(spec)` → `use_template(templateId)`.
 4. **Author**: for report pages pick a pattern first (`get_slide_pattern()` = menu, `(id)` = Markdown to fill in); `set_slide_markdown(index, md)` per slide (figures preserved); `set_slide_diagram(index, source,
    format)` for figures; `insert_slide` / `delete_slide` / `move_slide` / `duplicate_slide` for structure.
-   Avoid `set_deck_markdown` (whole-deck replace, drops figures).
+   `set_deck_markdown` only for the first draft (whole-deck replace, drops figures).
 5. **Fix by diagnosis, not by eye**: call `get_deck_issues` and apply the deterministic levers first —
    `split_overflowing_slides` for overflow, `convert_bullets_to_table(index)` for key-value bullets — then
    rewrite what remains as content. An edit answers with the issues of the slide it touched plus new ones; `otherIssues` counts the rest. Repeat until the list is empty. The diagnostics are never-silent

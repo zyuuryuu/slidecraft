@@ -28,7 +28,6 @@ import { setReviewRules } from "./review-rules";
 import type { DeckIssue } from "../engine/deck-diagnostics";
 import { deckTitle } from "../engine/md-serializer";
 import { defaultDocId, type HostContext, type DocEntry, type TemplateStore, commitMutation, commitTemplateChange, changedIndicesOf, undoDoc, redoDoc, createSoloHostContext } from "./host-core";
-import { GuardError } from "./guard-errors";
 import { getBootstrap } from "./bootstrap";
 import { gatedToolRegistrar } from "./tool-profiles";
 import type { MetricsRecorder } from "./metrics-sink";
@@ -202,7 +201,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   );
   tool(
     "new_project",
-    { description: ".pptx テンプレートと（任意の）Markdown から新規作成（新ドキュメントを mint）。GUI の Draft と同じ整形。書式は get_authoring_guide・図は get_diagram_types。既定は base64（templateBase64）。--root（scope）起動時は代わりに templatePath（scope 配下のファイル名）で渡せる（両方指定はエラー）。テンプレ bytes が無ければ create_template で生成できる", inputSchema: { templateBase64: z.string().optional(), templatePath: z.string().optional().describe("scope 配下のテンプレ名（.pptx/.potx・scope 起動時のみ・templateBase64 と排他）"), markdown: z.string().optional() } },
+    { description: ".pptx テンプレートと（任意の）Markdown から新規作成（新ドキュメントを mint）。GUI の Draft と同じ整形。書式は get_authoring_guide・図は get_diagram_types。既定は base64（templateBase64）。--root（scope）起動時は代わりに templatePath（scope 配下のファイル名）で渡せる（両方指定はエラー）。bytes が無ければ create_template", inputSchema: { templateBase64: z.string().optional(), templatePath: z.string().optional().describe("scope 配下のテンプレ名（.pptx/.potx・scope 起動時のみ・templateBase64 と排他）"), markdown: z.string().optional() } },
     (a, extra) => openInHost("new_project", withContract((s) => S.newProject(s, acquireScopedOrBase64(scopeRoot, a.templateBase64, a.templatePath, "pptx", { data: "templateBase64", path: "templatePath" }), a.markdown)), extra),
   );
 
@@ -230,8 +229,8 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   tool("get_slide_pattern", { description: "経営報告でよく使うページの型。id 省略で一覧（どんな問いに答えるページか）、id 指定で中身を入れ替えて使う 1 枚分の Markdown", inputSchema: { id: z.string().optional() } }, (a) => run(() => G.getSlidePattern(a.id)));
 
   // ── template provisioning (T3/S2) ── acquire a template with no bytes: create one from a spec (or the
-  // MIDNIGHT preset). Session-independent; hand the returned templateBase64 to new_project to start.
-  tool("create_template", { description: "TemplateSpec の JSON 文字列（name＋fonts＋9色 palette・layouts 既定30）からテンプレ PPTX を生成し base64 で返す。欠落は MIDNIGHT preset で補完＋低コントラストは自動修正（notices で告知）。書式は get_template_spec_guide。返した templateBase64 を new_project に渡して着手", inputSchema: { spec: z.string().optional().describe("TemplateSpec の JSON 文字列（オブジェクトではなく文字列で渡す・部分可・省略で MIDNIGHT preset）。例: spec: '{}'") } }, (a) => run(() => T.createTemplate(a.spec)));
+  // MIDNIGHT preset). Session-independent; hand the returned templateId to use_template to start.
+  tool("create_template", { description: "TemplateSpec の JSON 文字列（name＋fonts＋9色 palette・layouts 既定30）からテンプレを生成し templateId を返す。欠落は MIDNIGHT preset で補完＋低コントラストは自動修正（notices で告知）。書式は get_template_spec_guide。templateId を use_template の id に渡して着手", inputSchema: { spec: z.string().optional().describe("TemplateSpec の JSON 文字列（オブジェクトではなく文字列で渡す・部分可・省略で MIDNIGHT preset）。例: spec: '{}'"), includeBase64: z.boolean().optional().describe("PPTX の中身も返す（約 5 万トークン。ファイルに保存するときだけ）") } }, (a) => run(() => T.provideTemplate(a.spec, a.includeBase64)));
   tool("get_template_spec_guide", { description: "create_template 用 TemplateSpec の書式ガイド＋MIDNIGHT preset 値（開始点）" }, () => run(() => T.getTemplateSpecGuide()));
 
   // ── cold bootstrap (ADR-0037 D2) ── ONE call returns the whole cold set; each section is composed
@@ -341,29 +340,15 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   );
   tool(
     "use_template",
-    { description: "テンプレ（list_templates の id）から新規プロジェクトを開始（新ドキュメントを mint・任意の Markdown）。builtin id は create_template と同じハーネスで生成、file: 始まりの id は --root 配下 templates/ のファイルから起票。既存 doc のテンプレ入替ではない。書式は get_authoring_guide", inputSchema: { id: z.string().describe("list_templates の template id（builtin または file: 始まり）"), markdown: z.string().optional() } },
+    { description: "テンプレ（list_templates の id）から新規プロジェクトを開始（新ドキュメントを mint・任意の Markdown）。file: 始まりの id は --root 配下 templates/ のファイル。既存 doc のテンプレ入替ではない。書式は get_authoring_guide", inputSchema: { id: z.string().describe("list_templates の id、または create_template の templateId"), markdown: z.string().optional() } },
     (a, extra) =>
       openInHost(
         "use_template",
         withContract(async (s) => {
-          if (host.templates) {
-            const store = host.templates;
-            const bytes = store.getBytes(a.id);
-            if (!bytes) throw new GuardError(`テンプレが見つかりません: ${a.id}（list_templates で id を確認）`, "unknown-template");
-            const res = await S.newProject(s, bytes, a.markdown);
-            const name = store.list().find((t) => t.id === a.id)?.name;
-            if (name) s.meta.templateName = name; // the minted doc's tab is named after the template
-            return res;
-          }
-          if (host.solo) {
-            // Built-in preset OR a `file:` id naming a template under <root>/templates/ (#332).
-            const { bytes, name } = await T.resolveSoloTemplate(a.id, scopeRoot);
-            const res = await S.newProject(s, bytes, a.markdown);
-            s.meta.templateName = name;
-            return res;
-          }
-          requireTemplates(); // no registry and not solo: always throws template-registry-unavailable
-          throw new Error("unreachable");
+          const { bytes, name } = await T.resolveTemplate(a.id, host.templates, !!host.solo, scopeRoot);
+          const res = await S.newProject(s, bytes, a.markdown);
+          if (name) s.meta.templateName = name; // the minted doc's tab is named after the template
+          return res;
         }),
         extra,
       ),
