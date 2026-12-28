@@ -124,14 +124,16 @@ export interface FigureBox extends Box {
   textPt?: number;
   /** Set when the figure is not drawn as written but in a more readable arrangement (figure-arrange). */
   arranged?: Arrangement;
+  /** #1118: the slide writes the figure's title over this box (figure-title), so no type draws its own. */
+  headed?: boolean;
 }
 
 /** How a box-and-line figure flows, and the sizes of its boxes and gaps. */
 export type Arrangement = Pick<DiagramSpec, "direction" | "layout">;
 
-/** The figure that is drawn in `region`. */
-export const arrangedSpec = (spec: DiagramSpec, region: Pick<FigureBox, "arranged"> | undefined): DiagramSpec =>
-  (region?.arranged ? { ...spec, ...region.arranged } : spec);
+/** The figure that is drawn in `region`: in its arrangement, and without the title the slide writes over it. */
+export const arrangedSpec = (spec: DiagramSpec, region: Pick<FigureBox, "arranged" | "headed"> | undefined): DiagramSpec =>
+  (region?.arranged || region?.headed ? { ...spec, ...region.arranged, ...(region.headed ? { title: undefined } : {}) } : spec);
 
 export interface PaintOptions {
   theme?: ThemeConfig;

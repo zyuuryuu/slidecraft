@@ -20,7 +20,7 @@ import { brokenWord, layoutBlock, LAYOUT_LH, type Laid } from "./layout-block-fl
 import { checkDrawing, layoutSvg, paintDrawing } from "./layout-block-svg";
 import { LUCIDE_ICONS } from "./lucide-icons";
 import { scaleSegs, svgNodeToSegs } from "./svg-path-geom";
-import { fitImageInBox, SLIDE_IN } from "./visual-placement";
+import { fitImageInBox, SLIDE_IN } from "./image-fit";
 
 type Box = { x: number; y: number; w: number; h: number };
 

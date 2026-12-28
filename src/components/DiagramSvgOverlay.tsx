@@ -11,11 +11,12 @@ import { loadDiagramYaml } from "../engine/diagram-yaml";
 import { dumpDiagramLikeSource } from "../engine/mermaid-to-diagram";
 import { renderDiagramToSvg } from "../engine/svg-writer";
 import type { DiagramFonts } from "../engine/diagram-fonts";
+import type { FigureBox } from "../engine/draw-target";
 import { DiagramSpecSchema, EdgeStyleSchema } from "../engine/schema";
 import { computeLayout, detectCp, cpCoords, SLIDE_W as DIAGRAM_W, SLIDE_H as DIAGRAM_H, type NodePosition } from "../engine/layout-engine";
 import { boxNodesOf, isNested } from "../engine/nested-layout";
 import { overlayBaseTransform, overlaySvgOptions } from "./diagram-overlay-transform";
-import { arrangedSpec, type FigureBox } from "../engine/draw-target";
+import { arrangedSpec } from "../engine/draw-target";
 import SequenceDragOverlay from "./SequenceDragOverlay";
 
 type OverlayProps = {

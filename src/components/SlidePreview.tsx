@@ -42,6 +42,7 @@ import DiagramSvgOverlay from "./DiagramSvgOverlay";
 import LayoutBlockView from "./LayoutBlockView";
 import BeforeAfterOverlay from "./BeforeAfterOverlay";
 import FigureMarksLayer from "./FigureMarksLayer";
+import FigureTitleLayer from "./FigureTitleLayer";
 import { useSlideImageLayer } from "./SlideImageLayer";
 import { orderedNumbers } from "../engine/list-markers";
 import { titleFontPt } from "../engine/title-fit";
@@ -615,6 +616,7 @@ function SlideCardOnMaster({ slide: stored, slideIndex, layout, masterBgColor, m
         />
       )}
       {[rescue.subtitle, rescue.band, rescue.note].map((n, i) => n && <FieldNoteLayer key={`note-${i}`} note={n} scale={scale} slideW={SLIDE_W} slideH={SLIDE_H} />)}
+      <FigureTitleLayer regions={figAt.values()} fonts={diagramFonts} themeColors={themeColors} backdropOf={backdropOf} />{/* #1118 a figure's own title */}
       <FigureMarksLayer slide={slide} layout={layout} fonts={diagramFonts} />{/* #858 red circle / box over a figure */}
       {/* #402 Before/After arrow + role labels — frontmost, the export's geometry (renders null otherwise) */}
       <BeforeAfterOverlay slide={slide} layout={layout} themeColors={themeColors} scale={scale} slideW={SLIDE_W} slideH={SLIDE_H} />

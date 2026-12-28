@@ -48,6 +48,12 @@ DiagramSpec has two families.
 `nodes` is always a required field. When a chart-based diagram does not use nodes, write `nodes: []` explicitly.
 :::
 
+::: tip Figure titles, and text that is not drawn
+A figure's `title` appears as a small heading above it **when the slide holds two or more figures, tables or images** (two pies for "FY2024" and "FY2025", for example). A lone figure's title is not drawn, so put it in the slide title (`xychart` / `scatter` / `radar` draw theirs even alone).
+
+Text in a field that the type does not use, such as `groups` on a pie, is not drawn. The review reports it as `figure-text-lost` and names the text.
+:::
+
 Below are minimal examples of all 13 types. Paste them straight into a fence and they render.
 
 ### flowchart — Flowchart
@@ -174,7 +180,6 @@ Give each node a positive numeric `value`. Slices are drawn in proportion to the
 
 ```diagram
 type: pie
-title: Composition
 nodes:
   - { id: a, label: Domestic, value: 60 }
   - { id: b, label: Overseas, value: 40 }

@@ -14,7 +14,7 @@
 import PptxGenJS from "pptxgenjs";
 import JSZip from "jszip";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
-import type { Box } from "./draw-target";
+import type { Box, FigureBox } from "./draw-target";
 import type { ThemeConfig } from "./theme";
 import { parseDiagramYaml } from "./diagram-node-shrink";
 import { chartSpecToNativeChart, nativeChartRect, type NativeChart } from "./pptx-native-chart";
@@ -192,9 +192,11 @@ export async function buildNativeChartParts(nc: NativeChart, rect: Box, scale = 
 
 /** 埋め込み図の YAML → ネイティブ chart のパーツ。段 1 の対象外・データ無し・不正 YAML は null
  *  （呼び出し側は従来の図形描画へフォールバックする — 不正 YAML はそちらが従来どおりエラーにする）。 */
-export async function nativeChartPartsForYaml(yaml: string, theme: ThemeConfig, region?: Box, fonts?: DiagramFonts): Promise<NativeChartParts | null> {
-  const spec = parseDiagramYaml(yaml);
-  if (!spec) return null;
+export async function nativeChartPartsForYaml(yaml: string, theme: ThemeConfig, region?: FigureBox, fonts?: DiagramFonts): Promise<NativeChartParts | null> {
+  const written = parseDiagramYaml(yaml);
+  if (!written) return null;
+  // #1118: the slide writes the title over the chart. A pie never draws its own; it names the workbook's column with it.
+  const spec = region?.headed && written.type !== "pie" ? { ...written, title: undefined } : written;
   const nc = chartSpecToNativeChart(spec, theme, region);
   const rect = nativeChartRect(spec, region);
   return nc && rect ? officeChartParts(await buildNativeChartParts(nc, rect, rect.scale), fonts) : null;

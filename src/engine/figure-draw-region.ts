@@ -177,7 +177,7 @@ export function figureDrawRegion(r: FigureRegion): FigureBox | undefined {
   if (!r.ph) return undefined;
   const textPt = nodeTextPt(r.ph.style.fontSize);
   const box = drawBox(r, r.ph, textPt);
-  return box && { ...box, textPt };
+  return box && { ...box, textPt, ...(r.title && !r.solo ? { headed: true } : {}) };
 }
 
 function drawBox(r: FigureRegion, ph: NonNullable<FigureRegion["ph"]>, textPt: number): FigureBox | undefined {
