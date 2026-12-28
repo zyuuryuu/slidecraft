@@ -244,6 +244,8 @@ export function useDocumentStore(initialDoc: Partial<DocState> = {}) {
       mdText?: string;
       filePath?: string | null;
       title?: string;
+      /** brought back after a crash: it has a file, but that file does not hold this yet */
+      unsaved?: boolean;
     }) => {
       const doc = makeDoc({
         history: { past: [], present: init.deck, future: [], lastTs: 0 },
@@ -252,7 +254,7 @@ export function useDocumentStore(initialDoc: Partial<DocState> = {}) {
         mdText: init.mdText ?? "",
         filePath: init.filePath ?? null,
         title: init.title ?? "Untitled",
-        saved: init.filePath ? { deck: init.deck, templateData: init.templateData ?? null } : null, // came from a file = saved
+        saved: init.filePath && !init.unsaved ? { deck: init.deck, templateData: init.templateData ?? null } : null, // came from a file = saved
       });
       dispatch({ type: "newDoc", doc, activate: true });
       return doc.id;

@@ -77,6 +77,10 @@ Once a deck has been saved, or was opened from a `.scft`, saving writes back to 
 | Save as | Ctrl+Shift+S | ⌘⇧S |
 | Open a file | Ctrl+O | ⌘O |
 
+::: tip If the app ends unexpectedly
+The desktop app keeps a backup copy of unsaved decks as you edit. After a power cut or a crash, the next start tells you that unsaved documents are still here and can bring them back as they were at the last backup. The copies stay on your computer and are deleted when you save, close the deck, or choose to discard them. They do not replace saving.
+:::
+
 ::: warning `.scft` files with two or more visuals on a slide
 If a `.scft` saved with v0.6.0 or later has a slide with two or more diagrams, tables, code blocks or images, do not open it with v0.5.0 or earlier. Everything after the first visual may be lost.
 :::

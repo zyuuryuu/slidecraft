@@ -33,6 +33,8 @@ import { useDeckRefine } from "./components/useDeckRefine";
 import { pickBinaryFile, confirmDialog, runningInTauri } from "./ipc/commands";
 import { takePendingOpenPaths, onOpenFileRequested } from "./ipc/file-open";
 import { openDocs } from "./ipc/docs";
+import { useRecovery } from "./components/useRecovery";
+import RecoveryDialog from "./components/RecoveryDialog";
 import { useFileKeys } from "./components/useFileKeys";
 import { describeRepairPlan, describeAugmentPlan } from "./components/apply-template";
 import { planTemplateAugmentation } from "./components/augment-offer";
@@ -73,7 +75,7 @@ export default function App() {
     handleGenerateToc, handleRegenerateStaticToc,
     diagnostics, handleFixIssue, handleVisualizeSlide, currentSlideMd, currentSlideFields, currentSlideData,
     handleSlideMdChange, currentSlide, currentLayoutName, currentLayout, layoutSuggestions, handleCursorLine, handleSlideClick,
-    catalog, setDeck, docs, activeId, switchDoc, editLockedRef, collabRef,
+    catalog, setDeck, docs, activeId, switchDoc, openDoc, editLockedRef, collabRef,
   } = controller;
   const { t } = useTranslation();
   // 表示用の materialize 済み deck（#275）: 左サムネイル一覧（SlideList）と右プレビュー（SlidePreview）
@@ -273,6 +275,7 @@ export default function App() {
     return () => clearTimeout(t);
   }, [toast]);
 
+  const recovery = useRecovery({ docs, openDoc, notify });
   // 💾 and Ctrl+S write to the known file without a dialog, so say that it happened.
   const saveAndSay = async (save: () => Promise<string | undefined>) => {
     const name = await save();
@@ -619,6 +622,7 @@ export default function App() {
         aiReady={ai.connection.ok}
       />
 
+      <RecoveryDialog {...recovery} />
       <SaveBeforeCloseDialog ask={closeGuard.ask} onAnswer={closeGuard.answer} />
       <CollabApprovalDialog request={collab.approvals?.pending[0] ?? null} waiting={pendingApprovals} openTab={sharing.tabs[0]} onDecide={(id, d, tab) => void sharing.decideApp(id, d, tab)} />
       <DocumentRequestDialog request={pendingApprovals ? null : collab.approvals?.sharing?.requests[0] ?? null} tabs={sharing.tabs} onAnswer={(id, tab) => void sharing.answer(id, tab)} />

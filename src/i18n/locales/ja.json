@@ -367,6 +367,14 @@
     "slideEditSendFailed": "編集を、AI と共有中の資料に反映できませんでした",
     "cannotDeleteLastSlide": "最後の1枚は削除できません（スライドは最低1枚必要です）。"
   },
+  "recovery": {
+    "title": "保存していなかった資料が残っています",
+    "body": "前回、SlideCraft が途中で終わりました。最後に控えた時点の内容に戻せます。",
+    "restore": "資料を戻す",
+    "discard": "破棄する",
+    "keepFailed": "保存していない資料の控えを作れません。こまめに保存してください: {{error}}",
+    "openFailed": "「{{name}}」を戻せませんでした: {{error}}"
+  },
   "deckIo": {
     "openFailed": "ファイルを読み込めません: {{error}}",
     "saveFailed": "保存できませんでした。ファイルがほかのアプリで開かれていないか、書き込める場所かを確かめるか、「名前を付けて保存」で別の場所に保存してください。\n{{error}}",
