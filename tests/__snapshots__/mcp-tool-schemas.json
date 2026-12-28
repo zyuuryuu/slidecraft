@@ -573,6 +573,15 @@
     ],
     "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
+  "get_slide_pattern": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
+  },
   "get_template_capabilities": {
     "type": "object",
     "properties": {
