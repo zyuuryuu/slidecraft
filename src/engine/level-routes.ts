@@ -9,10 +9,29 @@
  *
  * Pure (R2).
  */
+import type { Direction } from "./schema";
+import type { ConnectionPoint } from "./layout-graph";
+import type { Box } from "./draw-target";
 
 /** A box in flow coordinates. */
 export interface FlowBox { m: number; c: number; ml: number; cl: number }
 export interface FlowPoint { m: number; c: number }
+
+/** Between the slide and flow coordinates. */
+export function flowAxes(direction: Direction): { box: (b: Box) => FlowBox; point: (p: FlowPoint) => ConnectionPoint } {
+  const across = direction === "LR" || direction === "RL";
+  const backwards = direction === "BT" || direction === "RL";
+  return {
+    box: ({ x, y, w, h }) => {
+      const [m, c, ml, cl] = across ? [x, y, w, h] : [y, x, h, w];
+      return { m: backwards ? -m - ml : m, c, ml, cl };
+    },
+    point: ({ m, c }) => {
+      const along = backwards ? -m : m;
+      return across ? { x: along, y: c } : { x: c, y: along };
+    },
+  };
+}
 
 export interface LevelEdge {
   /** The two ends as written: a node, or a frame. */
@@ -44,6 +63,8 @@ export interface Surroundings {
   pointed: (id: string) => boolean;
   /** 1 inch of the unscaled layout. */
   unit: number;
+  /** What else the lanes go around: the outlines of groups. */
+  beside?: readonly FlowBox[];
 }
 
 const LANE_GAP = 0.25; // from the boxes to the first lane, and between lanes
@@ -59,11 +80,11 @@ const end = (b: FlowBox): FlowPoint => ({ m: b.m + b.ml, c: b.c + b.cl });
 /** How far a box's line to itself reaches out of it, its label included. */
 export const loopRoom = (e: Pick<LevelEdge, "labelRoom">): number => LOOP + (e.labelRoom > 0 ? 0.08 + e.labelRoom : 0);
 
-export function routeLevel(level: Level, { boxes, holds, pointed, unit }: Surroundings): { points: FlowPoint[][]; from: number; to: number } {
+export function routeLevel(level: Level, { boxes, holds, pointed, unit, beside = [] }: Surroundings): { points: FlowPoint[][]; from: number; to: number } {
   const box = (id: string): FlowBox => boxes.get(id)!;
   const rowOf = new Map(level.rows.flatMap((ids, r) => ids.map((id): [string, number] => [id, r])));
   const extent = level.rows.map((ids) => ({ from: Math.min(...ids.map((id) => box(id).m)), to: Math.max(...ids.map((id) => end(box(id)).m)) }));
-  const all = level.rows.flat().map(box);
+  const all = [...level.rows.flat().map(box), ...beside];
   const side = { from: Math.min(...all.map((b) => b.c)), to: Math.max(...all.map((b) => end(b).c)) };
   let { from: reachFrom, to: reachTo } = side;
   const points: FlowPoint[][] = level.edges.map(() => []);
@@ -131,8 +152,11 @@ export function routeLevel(level: Level, { boxes, holds, pointed, unit }: Surrou
   const portC = new Map<string, number>(); // `${edge} ${id}` → where on the side
   for (const ends of faces.values()) {
     ends.sort((a, b) => mid(box(a.other)).c - mid(box(b.other)).c || a.edge - b.edge);
+    // Plain lines that all lead away (or all arrive) share one place and part in the gap, like a tree's.
+    const plain = ends.every(({ edge }) => !level.edges[edge].labelRoom);
+    const trunk = plain && (ends.every(({ edge, id }) => level.edges[edge].from === id) || ends.every(({ edge, id }) => level.edges[edge].to === id));
     ends.forEach(({ edge, id, own }, k) => {
-      const share = own ?? (pointed(id) || ends.length === 1 ? 0 : -PORT_SPREAD + (2 * PORT_SPREAD * k) / (ends.length - 1));
+      const share = own ?? (pointed(id) || trunk || ends.length === 1 ? 0 : -PORT_SPREAD + (2 * PORT_SPREAD * k) / (ends.length - 1));
       portC.set(`${edge} ${id}`, mid(box(id)).c + share * box(id).cl);
     });
   }
@@ -186,7 +210,10 @@ export function routeLevel(level: Level, { boxes, holds, pointed, unit }: Surrou
     const e = level.edges[i];
     const free = (far: boolean) => ({ a: wayOut(e.from, far, [e.from]), b: wayOut(e.to, far, [e.to]) });
     const [right, left] = [free(true), free(false)];
-    const far = !(left.a && left.b) || (right.a && right.b);
+    // the nearer side, when both are open
+    const out = (id: string) => ({ far: side.to - end(box(id)).c, near: box(id).c - side.from });
+    const nearer = Math.max(out(e.from).far, out(e.to).far) <= Math.max(out(e.from).near, out(e.to).near) + EPS;
+    const far = left.a && left.b && right.a && right.b ? nearer : !(left.a && left.b);
     return { i, e, far, free: far ? right : left };
   });
   const used = new Map<string, number>(); // lines that already leave this side of this box

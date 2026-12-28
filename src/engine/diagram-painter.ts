@@ -17,21 +17,17 @@ import { type DiagramSpec, type EdgeStyle } from "./schema";
 import { DEFAULT_THEME } from "./theme";
 import { chosenColor, labelInk } from "./diagram-label-ink";
 import { placeEdgeLabelsLarge, type Segment } from "./edge-label-place";
-import { nearDetour } from "./diagram-detour";
+import { planLines } from "./diagram-lines";
 import {
   computeLayout,
   computeLayoutWithLanes,
-  assignLayers,
   buildAdjacency,
   findBackEdges,
   isBackEdge,
-  classifyEdgeRoute,
-  computePortOffsets,
-  planEdgeRoute,
   type NodePosition,
   type LaneInfo,
 } from "./layout-engine";
-import { boxNodesOf, isNested, nestedRoutes } from "./nested-layout";
+import { boxNodesOf, isNested } from "./nested-layout";
 import {
   scaledFontSize,
   TransformedTarget,
@@ -54,8 +50,8 @@ import { computeRadarLayout, paintRadar } from "./diagram-radar";
 import { computeKpiLayout, paintKpi } from "./diagram-kpi";
 import { nodeTextScale } from "./diagram-node-text";
 import { resolveNodeStyle } from "./diagram-node-style";
-import { EDGE_TEXT_PT } from "./figure-text";
-import { paintGroupZones, paintSwimlanes, paintFanInBus, paintFanOutBus } from "./diagram-zones";
+import { EDGE_TEXT_PT, LANE_TEXT_PT } from "./figure-text";
+import { LANE_NAME_PT, paintGroupZones, paintSwimlanes, paintFanInBus, paintFanOutBus } from "./diagram-zones";
 
 export { resolveNodeStyle };
 // Re-export the draw abstraction so backends import everything from one place.
@@ -240,7 +236,7 @@ export function paintDiagram(
   // single PowerPoint object; each node/edge/bus below is a grabbable sub-group.
   dt.beginGroup();
 
-  const laneMarks = paintSwimlanes(dt, laneInfos, spec.direction, contentTop, theme);
+  const laneMarks = paintSwimlanes(dt, laneInfos, spec.direction, contentTop, theme, options.plainText ? 1 : LANE_TEXT_PT / (LANE_NAME_PT * drawScale));
 
   const { boxes: groupBboxes, names: groupNames } = paintGroupZones(dt, spec, posMap, theme, layoutScale, Math.max(1, Math.min(nested ? Infinity : textScale, EDGE_TEXT_PT / (ds.group_label_font_size * layoutScale * drawScale))), !!options.region?.arranged);
 
@@ -258,13 +254,10 @@ export function paintDiagram(
   // Connectors
   const isFlowchart = spec.type === "flowchart";
   const direction = spec.direction;
-  const layers = assignLayers(spec);
   const { fwd } = buildAdjacency(spec);
   const backEdges = findBackEdges(fwd, spec.nodes.map((n) => n.id));
 
-  const nodeToGroup = new Map<string, string | undefined>();
-  for (const n of spec.nodes) nodeToGroup.set(n.id, n.group);
-
+  const planned = planLines(spec, positions, groupBboxes);
   const drawnLines: Segment[] = [];
   const busHandled = new Set<string>();
   const fanoutCandidates = new Map<string, typeof spec.edges>();
@@ -279,7 +272,7 @@ export function paintDiagram(
   }
 
   function isAutoMergeable(edges: typeof spec.edges): boolean {
-    if (nested || edges.length < 3) return false;
+    if (planned.routed || edges.length < 3) return false;
     if (edges.some((e) => e.label)) return false;
     return true;
   }
@@ -302,37 +295,14 @@ export function paintDiagram(
     for (const k of h) busHandled.add(k);
   }
 
-  const nestedLines = nested ? nestedRoutes(spec, positions) : undefined;
-  const portOffsets = computePortOffsets(spec, posMap, layers, backEdges);
   const drawn = { spec, groups: groupBboxes, nodes: boxPositions.flatMap((p) => {
     const n = nodeMap.get(p.nodeId);
     return n && (n.shape === "rect" || n.shape === "rounded_rect") ? [{ x: p.x, y: p.y, w: p.w, h: p.h, fill: resolveNodeStyle(spec, n, theme).fill ?? theme.palette.navy }] : [];
   }) };
 
   // Route every edge first: a label has to keep clear of the lines drawn after it too (#875).
-  const routed = spec.edges.flatMap((edge) => {
-    const edgeKey = `${edge.from}->${edge.to}`;
-    const fromPos = posMap.get(edge.from);
-    const toPos = posMap.get(edge.to);
-    if (busHandled.has(edgeKey) || !fromPos || !toPos) return [];
-    if (nestedLines) {
-      const points = nestedLines.get(edge) ?? [];
-      drawnLines.push(...points.slice(1).map((p, i): Segment => [points[i], p]));
-      return points.length > 1 ? [{ edge, routeType: "direct", points }] : [];
-    }
-    const routeType = classifyEdgeRoute(edge.from, edge.to, posMap, layers, nodeToGroup, groupBboxes, direction, backEdges);
-    const [autoSrc, autoTgt] = portOffsets.get(edgeKey) ?? [0, 0];
-    // A manual srcPort/tgtPort overrides the auto port spread (move the start/end).
-    const planned = planEdgeRoute(
-      fromPos, toPos,
-      nodeShapeMap.get(edge.from) ?? "rect",
-      nodeShapeMap.get(edge.to) ?? "rect",
-      direction, routeType, edge.style?.srcPort ?? autoSrc, edge.style?.tgtPort ?? autoTgt,
-    );
-    const points = routeType === "back_edge" ? nearDetour(planned, [...positions.map((p) => [p.x, p.y, p.x + p.w, p.y + p.h] as const), ...groupBboxes.values()], direction) : planned;
-    drawnLines.push(...points.slice(1).map((p, i): Segment => [points[i], p]));
-    return [{ edge, routeType, points }];
-  });
+  const routed = planned.lines.filter(({ edge }) => !busHandled.has(`${edge.from}->${edge.to}`));
+  for (const { points } of routed) drawnLines.push(...points.slice(1).map((p, i): Segment => [points[i], p]));
   const edgeFs = scaledFontSize(ds.edge_label_font_size, layoutScale);
   const marks = routed.flatMap(({ edge, points }) => {
     if (points.length < 2) return [];

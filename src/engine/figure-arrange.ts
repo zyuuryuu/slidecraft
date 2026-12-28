@@ -17,7 +17,7 @@
  * diagnostics draw and read the same figure. Pure (R2).
  */
 import { LayoutConfigSchema, type DiagramSpec } from "./schema";
-import { arrangedSpec, type Arrangement, type FigureBox } from "./draw-target";
+import { arrangedSpec, type Arrangement, type Box, type FigureBox } from "./draw-target";
 import { diagramNodeBoxes, SECOND_ENGINE_TYPES } from "./diagram-painter";
 import { paintedExtent } from "./figure-painted-extent";
 import { SLIDE_H, SLIDE_W } from "./layout-engine";
@@ -64,7 +64,8 @@ function drawn(spec: DiagramSpec, region: FigureBox | undefined): Drawn {
   const options = { omitTitle: true, useHeaderBar: false, region };
   const e = paintedExtent(spec, options);
   const boxes = [...(diagramNodeBoxes(spec, options)?.values() ?? [])];
-  const gaps = boxes.flatMap((a, i) => boxes.slice(i + 1).map((b) =>
+  const holds = (a: Box, b: Box) => a.x <= b.x && a.y <= b.y && a.x + a.w >= b.x + b.w && a.y + a.h >= b.y + b.h; // a group and what is in it
+  const gaps = boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => !holds(a, b) && !holds(b, a)).map((b) =>
     Math.max(a.x - b.x - b.w, b.x - a.x - a.w, a.y - b.y - b.h, b.y - a.y - a.h)));
   return {
     min: e?.minFontPt ?? 0, max: e?.maxFontPt ?? 0, gap: Math.min(...gaps),

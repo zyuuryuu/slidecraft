@@ -15,7 +15,7 @@ import {
   type LaneInfo,
 } from "./layout-engine";
 import { isNested, NAME_H } from "./nested-layout";
-import { estTextWidth, scaledFontSize, type Box, type DrawTarget } from "./draw-target";
+import { estTextWidth, scaledFontSize, wrapToWidth, type Box, type DrawTarget } from "./draw-target";
 import { TEXT_LINE_EM } from "./figure-text";
 import type { Segment } from "./edge-label-place";
 import { chosenColor, labelInk } from "./diagram-label-ink";
@@ -156,6 +156,8 @@ export function paintGroupZones(
   return { boxes: groupBboxes, names };
 }
 
+/** The size of a lane's name before it is enlarged. */
+export const LANE_NAME_PT = 11;
 const LANE_DEFAULTS = LaneStyleSchema.parse({});
 
 /** A lane's style, with the template's colours where it still has the schema's (= not chosen, #945). */
@@ -176,12 +178,22 @@ export function paintSwimlanes(
   direction: string,
   contentTop: number,
   theme: ThemeConfig,
+  textScale = 1,
 ): Box[] {
   const marks: Box[] = [];
   const isHorizontal = direction === "LR" || direction === "RL";
   const fonts = theme.fonts;
   const laneHeaderSize = 0.6;
   const { lane } = figureColorsOf(theme);
+  // one size for all lanes: as large as asked, while every name fits its header
+  const bands = laneInfos.filter((l) => l.laneId !== "__default__");
+  const fits = (pt: number) => bands.every((l) => {
+    const [w, h] = isHorizontal ? [laneHeaderSize - 0.1, l.crossSize] : [l.crossSize, laneHeaderSize - 0.2];
+    const lines = isHorizontal ? wrapToWidth(l.label, w * 72, pt) : [l.label];
+    return lines.every((s) => estTextWidth(s, pt) <= w * 72) && (lines.length * pt * TEXT_LINE_EM) / 72 <= h;
+  });
+  let nameFs = LANE_NAME_PT * Math.max(1, textScale);
+  while (nameFs > LANE_NAME_PT && !fits(nameFs)) nameFs = Math.max(LANE_NAME_PT, nameFs / 1.04);
 
   for (let i = 0; i < laneInfos.length; i++) {
     const li = laneInfos[i];
@@ -196,10 +208,10 @@ export function paintSwimlanes(
       : [{ x: li.crossOrigin, y: contentTop, w: li.crossSize, h: laneHeaderSize }, { x: end, y: contentTop, w: gap, h: SLIDE_H - contentTop }]));
 
     if (isHorizontal) {
-      t.shape("rect", { x: 0, y: li.crossOrigin, w: SLIDE_W, h: li.crossSize }, { fill: bandFill, line: { width: 0 } });
-      t.shape("rect", { x: 0, y: li.crossOrigin, w: laneHeaderSize, h: li.crossSize }, { fill: ls.header_fill, line: { width: 0 } });
+      t.shape("rect", { x: 0, y: li.crossOrigin, w: SLIDE_W, h: li.crossSize }, { fill: bandFill });
+      t.shape("rect", { x: 0, y: li.crossOrigin, w: laneHeaderSize, h: li.crossSize }, { fill: ls.header_fill });
       t.text(
-        [{ text: li.label, fontSize: 11, fontFace: fonts.heading, color: ls.header_font_color, bold: true }],
+        [{ text: li.label, fontSize: nameFs, fontFace: fonts.heading, color: ls.header_font_color, bold: true }],
         { x: 0.05, y: li.crossOrigin, w: laneHeaderSize - 0.1, h: li.crossSize },
         { align: "center", valign: "middle", wrap: true },
       );
@@ -210,10 +222,10 @@ export function paintSwimlanes(
     } else {
       const bandTop = contentTop;
       const bandHeight = SLIDE_H - bandTop;
-      t.shape("rect", { x: li.crossOrigin, y: bandTop, w: li.crossSize, h: bandHeight }, { fill: bandFill, line: { width: 0 } });
-      t.shape("rect", { x: li.crossOrigin, y: contentTop, w: li.crossSize, h: laneHeaderSize }, { fill: ls.header_fill, line: { width: 0 } });
+      t.shape("rect", { x: li.crossOrigin, y: bandTop, w: li.crossSize, h: bandHeight }, { fill: bandFill });
+      t.shape("rect", { x: li.crossOrigin, y: contentTop, w: li.crossSize, h: laneHeaderSize }, { fill: ls.header_fill });
       t.text(
-        [{ text: li.label, fontSize: 11, fontFace: fonts.heading, color: ls.header_font_color, bold: true }],
+        [{ text: li.label, fontSize: nameFs, fontFace: fonts.heading, color: ls.header_font_color, bold: true }],
         { x: li.crossOrigin, y: contentTop + 0.1, w: li.crossSize, h: laneHeaderSize - 0.2 },
         { align: "center" },
       );

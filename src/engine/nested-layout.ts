@@ -13,7 +13,7 @@ import {
   SLIDE_W, SLIDE_H, MARKER_SIZE, assignLayers, isMarker, nodeHeights, orderWithinLayers,
   type ConnectionPoint, type NodePosition,
 } from "./layout-graph";
-import { loopRoom, routeLevel, type FlowBox, type FlowPoint, type Level, type LevelEdge, type Surroundings } from "./level-routes";
+import { flowAxes, loopRoom, routeLevel, type FlowBox, type Level, type LevelEdge, type Surroundings } from "./level-routes";
 import { estTextWidth } from "./draw-target";
 
 const MARGIN_X = 0.8;
@@ -35,14 +35,26 @@ export function isFrameNode(spec: DiagramSpec, node: Node): boolean {
     && (spec.nodes.some((n) => n.group === node.id) || spec.groups.some((g) => g.parent === node.id));
 }
 
-/** Does this module lay the diagram out? */
+/** Does this module lay the diagram out? Besides nested diagrams it takes flows whose lines need room between or beside
+ *  the boxes: there and back between two of them, past a step (#1115), or back around groups. */
 export function isNested(spec: DiagramSpec): boolean {
-  if (spec.groups.length === 0 || spec.lanes.length > 0) return false;
+  if (spec.lanes.length > 0) return false;
+  if (spec.groups.length === 0) return needsRoom(spec);
   const frames = spec.nodes.filter((n) => spec.groups.some((g) => g.id === n.id));
   if (!frames.every((n) => isFrameNode(spec, n))) return false;
   const ids = new Set(spec.groups.map((g) => g.id));
-  return (frames.length > 0 || spec.groups.some((g) => g.parent !== undefined))
+  return (frames.length > 0 || spec.groups.some((g) => g.parent !== undefined) || needsRoom(spec))
     && spec.nodes.every((n) => n.group === undefined || ids.has(n.group)) && parentsAreSound(spec);
+}
+
+function needsRoom(spec: DiagramSpec): boolean {
+  if ((spec.type !== "flowchart" && spec.type !== "network") || spec.nodes.some((n) => n.shape === "class" || n.shape === "entity")) return false;
+  const edges = spec.edges.filter((e) => e.from !== e.to);
+  const pairs = new Set(edges.map((e) => `${e.from}->${e.to}`));
+  if (edges.some((e) => pairs.has(`${e.to}->${e.from}`))) return true;
+  const layer = assignLayers(spec);
+  const steps = edges.map((e) => (layer.get(e.to) ?? 0) - (layer.get(e.from) ?? 0));
+  return steps.some((s) => s > 1 || (s < 0 && spec.groups.length > 0));
 }
 
 /** The nodes that are drawn as boxes: all but the frames. */
@@ -60,6 +72,13 @@ function parentsAreSound(spec: DiagramSpec): boolean {
   });
 }
 
+const isAcross = (spec: DiagramSpec): boolean => spec.direction === "LR" || spec.direction === "RL";
+const labelWidth = (text: string): number => Math.min(MAX_LABEL, (estTextWidth(text, LABEL_PT) + LABEL_PT * 0.4) / 72);
+/** Room across the flow for a line's label beside a lane. */
+export const labelRoomOf = (spec: DiagramSpec, e: Edge): number => (!e.label ? 0 : isAcross(spec) ? LABEL_H : labelWidth(e.label));
+/** Can lines only meet the middle of a side of this shape? */
+export const isPointed = (n: Node | undefined): boolean => ["diamond", "circle", "oval", "start", "end"].includes(n?.shape ?? "");
+
 /** The diagram as a tree of levels; "" is the slide itself. */
 interface Tree {
   parent: (id: string) => string;
@@ -68,9 +87,6 @@ interface Tree {
   edgesOf: Map<string, Edge[]>;
   around: Omit<Surroundings, "boxes" | "unit">;
 }
-
-const isAcross = (spec: DiagramSpec): boolean => spec.direction === "LR" || spec.direction === "RL";
-const labelWidth = (text: string): number => Math.min(MAX_LABEL, (estTextWidth(text, LABEL_PT) + LABEL_PT * 0.4) / 72);
 
 function treeOf(spec: DiagramSpec): Tree {
   const groups = new Map(spec.groups.map((g) => [g.id, g]));
@@ -81,16 +97,17 @@ function treeOf(spec: DiagramSpec): Tree {
     return outer === "";
   };
   const filled = (id: string): boolean => spec.nodes.some((n) => !groups.has(n.id) && holds(id, n.id));
-  const itemsOf = (level: string): string[] => {
-    const own = spec.nodes.filter((n) => !groups.has(n.id) && parent(n.id) === level);
-    return [...own.filter((n) => n.shape === "start"), ...own.filter((n) => n.shape !== "start")].map((n) => n.id)
-      .concat(spec.groups.filter((g) => parent(g.id) === level && filled(g.id)).map((g) => g.id));
-  };
   /** The box of `level` that holds `id`. */
   const itemIn = (level: string, id: string): string => {
     let cur = id;
     while (parent(cur) !== level) cur = parent(cur);
     return cur;
+  };
+  const itemsOf = (level: string): string[] => {
+    // In the order written, a frame where the first thing in it stands: a line back is told by what came first.
+    const written = spec.nodes.filter((n) => !groups.has(n.id) && holds(level, n.id));
+    const items = [...written.filter((n) => n.shape === "start"), ...written.filter((n) => n.shape !== "start")];
+    return [...new Set(items.map((n) => itemIn(level, n.id)))];
   };
 
   const edgesOf = new Map<string, Edge[]>([["", []], ...spec.groups.map((g): [string, Edge[]] => [g.id, []])]);
@@ -107,7 +124,7 @@ function treeOf(spec: DiagramSpec): Tree {
     const items = itemsOf(level);
     const edges = own.map((e): LevelEdge => ({
       from: e.from, to: e.to, fromItem: itemIn(level, e.from), toItem: itemIn(level, e.to),
-      labelRoom: !e.label ? 0 : isAcross(spec) ? LABEL_H : labelWidth(e.label),
+      labelRoom: labelRoomOf(spec, e),
       srcPort: e.style?.srcPort, tgtPort: e.style?.tgtPort,
     }));
     const graph: DiagramSpec = {
@@ -121,8 +138,21 @@ function treeOf(spec: DiagramSpec): Tree {
       .map((l) => items.filter((id) => layer.get(id) === l).sort((a, b) => order.get(a)! - order.get(b)!));
     levels.set(level, { rows, edges });
   }
-  const pointed = (id: string): boolean => !groups.has(id) && ["diamond", "circle", "oval", "start", "end"].includes(nodes.get(id)?.shape ?? "");
+  const pointed = (id: string): boolean => !groups.has(id) && isPointed(nodes.get(id));
   return { parent, levels, edgesOf, around: { holds, pointed } };
+}
+
+/** The boxes from the one start to the one end of a level, one in each row: they stand in a straight line, and what
+ *  branches off stands beside it. Empty when the level has no such line (a tree, regions side by side). */
+function spineOf({ rows, edges }: Level): ReadonlySet<string> {
+  if (rows.length < 3 || rows[0].length > 1 || rows[rows.length - 1].length > 1) return new Set();
+  const path = [rows[rows.length - 1][0]];
+  for (let r = rows.length - 2; r >= 0; r--) {
+    const before = rows[r].find((id) => edges.some((e) => e.fromItem === id && e.toItem === path[0]));
+    if (before === undefined) return new Set();
+    path.unshift(before);
+  }
+  return new Set(path);
 }
 
 interface Placed {
@@ -165,13 +195,16 @@ export function nestedLayout(spec: DiagramSpec, contentTop: number): NodePositio
     }
     const level = tree.levels.get(id)!;
     const boxes = new Map<string, FlowBox>();
+    const spine = spineOf(level);
     let m = 0;
     level.rows.forEach((ids, r) => {
       const alone = ids.length === 1;
       const items = ids.map((item) => ({ ...inCell(place(item), alone), loop: Math.max(0, ...level.edges.filter((e) => e.from === item && e.to === item).map(loopRoom)) }));
       const depth = Math.max(...items.map((i) => i.ml));
       const width = items.reduce((sum, i) => sum + i.cl + i.loop, 0) - items[items.length - 1].loop + itemGap * (items.length - 1);
-      let c = items.length === 1 ? -items[0].axis : -width / 2;
+      const main = ids.findIndex((item) => spine.has(item));
+      const before = items.slice(0, Math.max(0, main)).reduce((sum, i) => sum + i.cl + i.loop + itemGap, 0);
+      let c = items.length === 1 ? -items[0].axis : main >= 0 ? -before - items[main].axis : -width / 2;
       for (const item of items) {
         for (const [key, b] of item.boxes) boxes.set(key, { ...b, m: b.m + m + (depth - item.ml) / 2, c: b.c + c });
         c += item.cl + item.loop + itemGap;
@@ -246,21 +279,13 @@ function holdingMembers(positions: NodePosition[], tree: Tree, frames: ReadonlyM
 /** The line of every edge, for boxes where `nestedLayout` put them. */
 export function nestedRoutes(spec: DiagramSpec, positions: readonly NodePosition[]): Map<Edge, ConnectionPoint[]> {
   const tree = treeOf(spec);
-  const across = isAcross(spec);
-  const backwards = spec.direction === "BT" || spec.direction === "RL";
-  const boxes = new Map(positions.map((p): [string, FlowBox] => {
-    const [m, c, ml, cl] = across ? [p.x, p.y, p.w, p.h] : [p.y, p.x, p.h, p.w];
-    return [p.nodeId, { m: backwards ? -m - ml : m, c, ml, cl }];
-  }));
-  const onSlide = ({ m, c }: FlowPoint): ConnectionPoint => {
-    const along = backwards ? -m : m;
-    return across ? { x: along, y: c } : { x: c, y: along };
-  };
+  const axes = flowAxes(spec.direction);
+  const boxes = new Map(positions.map((p): [string, FlowBox] => [p.nodeId, axes.box(p)]));
   const out = new Map<Edge, ConnectionPoint[]>();
   for (const [id, level] of tree.levels) {
     if (level.rows.length === 0) continue;
     const { points } = routeLevel(level, { ...tree.around, boxes, unit: positions[0].scale });
-    tree.edgesOf.get(id)!.forEach((e, i) => out.set(e, points[i].map(onSlide)));
+    tree.edgesOf.get(id)!.forEach((e, i) => out.set(e, points[i].map(axes.point)));
   }
   return out;
 }
