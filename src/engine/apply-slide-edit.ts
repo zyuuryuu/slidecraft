@@ -21,6 +21,7 @@ import { slideFigures } from "./slide-figures";
 import { carryOmittedVisuals, diagramFigureNumbers, updateFigure } from "./slide-figure-edit";
 import { autoSelectLayout } from "./template-loader";
 import type { LayoutCatalog } from "./template-catalog";
+import { parseDiagramJsonText } from "./diagram-yaml";
 
 /** True when any body region (idx 1..9) carries text — the trigger for coexist placement. */
 export function hasBodyText(slide: SlideIR): boolean {
@@ -37,7 +38,7 @@ export function figureSourceToYaml(source: string, format: DiagramFormat): { yam
     if (!spec) return { error: "この Mermaid はネイティブ図に変換できません（gitGraph / sankey / C4 等）。" };
     return { yaml: diagramSpecToYaml(spec) };
   }
-  if (format === "json") return { yaml: diagramSpecToYaml(DiagramSpecSchema.parse(JSON.parse(source))) };
+  if (format === "json") return { yaml: diagramSpecToYaml(DiagramSpecSchema.parse(parseDiagramJsonText(source))) };
   return { yaml: source };
 }
 

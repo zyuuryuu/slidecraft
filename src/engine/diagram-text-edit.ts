@@ -8,6 +8,7 @@
  * with the same ends (edgeUpdate's from / to would change the first). Pure (R2).
  */
 import { loadYaml } from "./yaml-io";
+import { loadDiagramYaml } from "./diagram-yaml";
 import { dumpDiagramLikeSource } from "./diagram-serialize";
 
 export type DiagramTextTarget = { list: "nodes"; index: number; key: "label" | "sublabel" } | { list: "edges"; index: number; key: "label" };
@@ -24,7 +25,7 @@ const objects = (v: unknown): Obj[] => (Array.isArray(v) ? v.filter((x): x is Ob
 /** The texts of a diagram source; null when it cannot be read. */
 export function readDiagramTexts(source: string): DiagramTexts | null {
   try {
-    const raw = loadYaml(source) as Obj | undefined;
+    const raw = loadDiagramYaml(source) as Obj | undefined;
     if (!raw || typeof raw !== "object") return null;
     return {
       nodes: objects(raw.nodes).map((n) => ({ id: str(n.id), label: str(n.label), sublabel: str(n.sublabel) })),

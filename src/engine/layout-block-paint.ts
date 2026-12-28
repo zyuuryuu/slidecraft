@@ -16,7 +16,7 @@ import type { DrawTarget, TextRun } from "./draw-target";
 import { MAJOR_FONT_REF, MINOR_FONT_REF, type DiagramFonts } from "./diagram-fonts";
 import { parseLayoutBlock, type ColorRef, type LIssue } from "./layout-block-parse";
 import { applyLum, toScheme, type SchemeRefs } from "./layout-block-color";
-import { layoutBlock, LAYOUT_LH, type Laid } from "./layout-block-flex";
+import { brokenWord, layoutBlock, LAYOUT_LH, type Laid } from "./layout-block-flex";
 import { LUCIDE_ICONS } from "./lucide-icons";
 import { scaleSegs, svgNodeToSegs } from "./svg-path-geom";
 import { fitImageInBox } from "./visual-placement";
@@ -99,7 +99,7 @@ export function contrastRatio(a: string, b: string): number {
 /** Which review rule an issue belongs to: the block does not fit / read well, or it used something
  *  outside the subset (ignored). */
 export const issueRule = (i: LIssue): "layout-block-fit" | "layout-block-unsupported" =>
-  i.code === "overflow" || i.code === "min-font" || i.code === "contrast" ? "layout-block-fit" : "layout-block-unsupported";
+  i.code === "overflow" || i.code === "min-font" || i.code === "contrast" || i.code === "word-break" ? "layout-block-fit" : "layout-block-unsupported";
 
 /** Parse + lay out + check. What both the painter and the diagnostics read. */
 export function planLayoutBlock(src: string, box: Box, opts: LayoutBlockOpts): LayoutBlockPlan {
@@ -111,6 +111,8 @@ export function planLayoutBlock(src: string, box: Box, opts: LayoutBlockOpts): L
     const fill = l.node.t === "box" ? l.node.style.bg : undefined;
     const own = fill ? resolveColor(fill, colors, issues, WHITE) : bg;
     if (l.node.t === "text" && l.lines?.length) {
+      const cut = brokenWord(l);
+      if (cut) issues.push({ code: "word-break", message: `枠の幅が足りず、数字や単語の途中で改行されます: ${cut}。文字を小さくするか、枠を広げてください` });
       const large = (l.pt ?? 0) >= 18 || ((l.pt ?? 0) >= 14 && l.bold);
       const min = large ? 3 : 4.5;
       // #948: text with no colour of its own, on a filled box where the default tx1 is unreadable (a pale card

@@ -9,7 +9,7 @@
  * Pure logic (R2): no DOM / Tauri.
  */
 
-import { loadYaml } from "./yaml-io";
+import { loadDiagramYaml } from "./diagram-yaml";
 import { DiagramSpecSchema, type DiagramSpec } from "./schema";
 import type { SlideIR } from "./slide-schema";
 import { computeLayout } from "./layout-engine";
@@ -43,13 +43,13 @@ export interface DiagramNodeShrink {
 
 export type DiagramParseResult = { ok: true; spec: DiagramSpec } | { ok: false; error: string };
 
-/** #587: parse a slide's ```diagram YAML the way export does (loadYaml + DiagramSpecSchema), KEEPING the
+/** #587: parse a slide's ```diagram YAML the way export does (loadDiagramYaml + DiagramSpecSchema), KEEPING the
  *  failure reason (zod `path: message` per issue, or the YAML load error) so a figure that would not
  *  render is reported, never silently skipped. The ONE parse path — parseDiagramYaml wraps it (R8). */
 export function parseDiagramYamlResult(yaml: string): DiagramParseResult {
   let raw: unknown;
   try {
-    raw = loadYaml(yaml);
+    raw = loadDiagramYaml(yaml);
   } catch (e) {
     return { ok: false, error: `YAML: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}` };
   }

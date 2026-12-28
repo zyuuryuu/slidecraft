@@ -5,7 +5,7 @@
  * Limitations: subgraphs, styling, click handlers not supported.
  */
 
-import { loadYaml } from "./yaml-io";
+import { loadDiagramYaml, parseDiagramJsonText } from "./diagram-yaml";
 import { DiagramSpecSchema, validateDiagramSpec, type DiagramSpec } from "./schema";
 import { parseMermaidClassDiagram, parseMermaidSequence, parseMermaidState, parseMermaidER, parseMermaidTimeline, parseMermaidQuadrant, parseMermaidPie, parseMermaidMindmap } from "./mermaid-uml-parser";
 import { parseMermaidGantt } from "./diagram-gantt";
@@ -24,7 +24,7 @@ export function validateDiagramSource(text: string, format: DiagramFormat): stri
 
   let data: unknown;
   try {
-    data = format === "json" ? JSON.parse(text) : loadYaml(text);
+    data = format === "json" ? parseDiagramJsonText(text) : loadDiagramYaml(text);
   } catch (e) {
     return `Parse error: ${e instanceof Error ? e.message : String(e)}`;
   }

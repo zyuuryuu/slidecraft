@@ -13,7 +13,7 @@
  *
  * Pure logic (R2): no DOM / Tauri.
  */
-import { loadYaml } from "./yaml-io";
+import { loadDiagramYaml } from "./diagram-yaml";
 import type { SlideIR, ImageBlock, ImageRect, TableBlock } from "./slide-schema";
 import { DiagramSpecSchema, type DiagramSpec } from "./schema";
 import type { PlaceholderInfo } from "./template-loader";
@@ -158,7 +158,7 @@ export function imageWithCaptionXml(shapeId: number, img: SlideFigurePlan["image
  *  template's typefaces — painted as theme references, then written as latin / ea names (diagram-fonts.ts).
  *  `base`: the theme for the colour behind the figure (figureTheme, #874). */
 export async function extractDiagramShapes(diagramYaml: string, region: Box | undefined, fonts: DiagramFonts | undefined, base: ThemeConfig): Promise<string> {
-  const data = loadYaml(diagramYaml);
+  const data = loadDiagramYaml(diagramYaml);
   const result = DiagramSpecSchema.safeParse(data);
   if (!result.success) {
     throw new Error("Invalid diagram YAML: " + result.error.issues[0]?.message);
