@@ -12,8 +12,7 @@ mod collab; // P2.3: spawn / supervise / reap the Node collab sidecar (start_col
 mod local_ai; // roadmap #2: spawn / supervise / reap the bundled llamafile in-app AI runtime
 mod secret_store; // ADR-0016 F3: OS keychain for the BYOK API key (secret_set/get/delete)
 mod model_tier; // 環境適応の既定モデル選択（RAM/コア → Small|Balanced tier）
-#[cfg(target_os = "macos")]
-mod app_menu; // #1033: ⌘Q goes through the window's close, so unsaved work is asked about
+mod app_quit; // #1033: every macOS quit (⌘Q, Dock, log out) goes through the window's close, so unsaved work is asked about
 mod file_open; // ADR-0024: `.scft` OS file association — open a project on double-click / "open with"
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -33,10 +32,6 @@ pub fn run() {
             file_open::queue_from_args(app, argv);
         }));
     }
-    #[cfg(target_os = "macos")]
-    {
-        builder = builder.menu(app_menu::build).on_menu_event(app_menu::on_event);
-    }
     let app = builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_http::init())
@@ -46,6 +41,8 @@ pub fn run() {
         .manage(local_ai::LocalAiState::default())
         .manage(file_open::PendingOpen::default())
         .invoke_handler(tauri::generate_handler![
+            app_quit::bring_to_front,
+            app_quit::quit_cancelled,
             collab::start_collab,
             collab::stop_collab,
             collab::mcp_install_info,
@@ -69,6 +66,8 @@ pub fn run() {
         ])
         .setup(|app| {
             eprintln!("[slidecraft] setup() reached — main window created, entering event loop");
+            #[cfg(target_os = "macos")]
+            app_quit::macos::install(app.handle());
             // Cold launch on Windows/Linux: a .scft path (if the app was opened WITH a file)
             // arrives in argv. On macOS it arrives later via RunEvent::Opened, so this no-ops.
             file_open::queue_from_args(app.handle(), std::env::args());
@@ -79,9 +78,15 @@ pub fn run() {
 
     // run-loop: reap the collab sidecar on quit so node never orphans (no Drop on std Child).
     app.run(|app_handle, event| match event {
-        tauri::RunEvent::ExitRequested { .. } => {
+        #[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
+        tauri::RunEvent::ExitRequested { api, .. } => {
             collab::reap(app_handle);
             local_ai::reap(app_handle);
+            // The system asked us to quit and is waiting: let it end the app (RunEvent::Exit follows).
+            #[cfg(target_os = "macos")]
+            if app_quit::macos::answer(true) {
+                api.prevent_exit();
+            }
         }
         tauri::RunEvent::Exit => {
             collab::reap(app_handle);
