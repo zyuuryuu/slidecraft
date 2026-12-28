@@ -41,6 +41,19 @@ export function markGlyph(mark: LevelMark | undefined): string {
   return SYMBOLS[font]?.[code >= 0xf000 && code <= 0xf0ff ? code - 0xf000 : code] ?? "•";
 }
 
+/** 日本語の書体の ■●◆ は全角いっぱいに描かれ、Wingdings の同じ記号（実物の PowerPoint で約 7 割の幅）より大きい。 */
+const FULL_WIDTH = /^[■□●○◆◉◎]$/;
+const FULL_WIDTH_SCALE = 0.7;
+
+/** 記号を描く大きさ。テンプレートの指定（buSzPct / buSzPts）に、読み替えた文字の大きさの差を掛ける。undefined ＝ 文字と同じ。 */
+export function markSize(mark: LevelMark | undefined): LevelMark["size"] {
+  const glyph = markGlyph(mark);
+  const scale = glyph !== mark?.char && FULL_WIDTH.test(glyph) ? FULL_WIDTH_SCALE : 1;
+  const size = mark?.size;
+  if (scale === 1) return size;
+  return size && "pt" in size ? { pt: size.pt * scale } : { em: Math.round((size?.em ?? 1) * scale * 100) / 100 };
+}
+
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 const unescapeXml = (s: string) =>
   s.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(\w+));/gi, (all, hex?: string, dec?: string, name?: string) =>
