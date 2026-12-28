@@ -34,6 +34,7 @@ import { SlideCard, SLIDE_W, SLIDE_H } from "../components/SlidePreview";
 import { buildCatalog } from "../engine/template-catalog";
 import { autoSelectLayout } from "../engine/template-loader";
 import { materializeDerivedSlides, sectionFooterFor } from "../engine/deck-sections";
+import { slideNumberFor } from "../engine/slide-number";
 import { assembleSlidePage, assembleContactSheetPage } from "../engine/html-shell";
 import { type Session, requireLoaded, assertIndex } from "./session";
 import { GuardError } from "./guard-errors";
@@ -105,10 +106,11 @@ export function preparedDeck(session: Session) {
 /** SSR ONE slide's markup (SlideCard, exportMode, 96dpi) — THE single render path (R8): the
  *  single-slide page and the deck contact sheet both wrap exactly this string. */
 export type PreparedDeck = ReturnType<typeof preparedDeck>;
-export function renderSlideBody(p: PreparedDeck, index: number): string {
+export function renderSlideBody(p: PreparedDeck, index: number, numbered = true): string {
   const { prepared, template, catalog } = p;
   const slide = prepared.slides[index];
-  const layout = findSlideLayout(template, slide, autoSelectLayout(slide, index, prepared.slides.length, catalog));
+  const layoutName = autoSelectLayout(slide, index, prepared.slides.length, catalog);
+  const layout = findSlideLayout(template, slide, layoutName);
   return renderToStaticMarkup(
     <SlideCard
       slide={slide}
@@ -125,10 +127,15 @@ export function renderSlideBody(p: PreparedDeck, index: number): string {
       themeFonts={template.themeFonts}
       scale={SCALE}
       sectionFooterText={sectionFooterFor(prepared, index)}
+      slideNumber={numbered ? slideNumberFor(template, catalog, layoutName, index) : null}
       exportMode
     />,
   );
 }
+
+/** What get_deck_image `onlyChanged` remembers of a slide the AI was shown: its drawing without the page number, so
+ *  that slides which only moved are not sent again (#1088). */
+export const shownKey = (p: PreparedDeck, index: number): string => renderSlideBody(p, index, false);
 
 /** SSR ONE slide to a self-contained, script-free page — the SAME SlideCard + layout resolution +
  *  derived-slide materialization as the preview and the HTML export (WYSIWYG single source). */
@@ -136,7 +143,7 @@ export function renderSlideHtml(session: Session, index: number, env: NodeJS.Pro
   return renderSlidePage(session, index, env).html;
 }
 
-/** renderSlideHtml plus the slide's body markup (the only-changed bookkeeping hashes exactly this).
+/** renderSlideHtml plus the slide's shownKey (what the only-changed bookkeeping hashes).
  *  `shownW` = draw the finished slide at this width (get_slide_image). */
 function renderSlidePage(session: Session, index: number, env: NodeJS.ProcessEnv, shownW?: number): { html: string; body: string } {
   const p = preparedDeck(session);
@@ -144,7 +151,7 @@ function renderSlidePage(session: Session, index: number, env: NodeJS.ProcessEnv
   const body = renderSlideBody(p, index);
   return {
     html: assembleSlidePage(body, { stageW: SLIDE_W * SCALE, stageH: SLIDE_H * SCALE, shownW, embeddedFonts: embeddedFontsFor([body], p.template, env) }),
-    body,
+    body: shownKey(p, index),
   };
 }
 
@@ -247,7 +254,7 @@ export function renderCellsPage(
     height: g.height,
     embeddedFonts: embeddedFontsFor(cells.map((c) => c.slideHtml), p.template, env),
   });
-  return { html, bodies: cells.map((c) => c.slideHtml) };
+  return { html, bodies: cells.map((c) => shownKey(p, c.index)) };
 }
 
 // ── Headless rasterization (confined) ──

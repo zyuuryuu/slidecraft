@@ -10,6 +10,7 @@ import type { TemplateData } from "../engine/template-loader";
 import { autoSelectLayout } from "../engine/template-loader";
 import { buildCatalog } from "../engine/template-catalog";
 import { SlideCard, SLIDE_W } from "./SlidePreview";
+import { slideNumberFor } from "../engine/slide-number";
 import SlideMemoComposer from "./SlideMemoComposer";
 import { useMemoDraft } from "./useMemoDraft";
 
@@ -183,6 +184,7 @@ export default function SlideList({
                 themeColors={template?.themeColors}
                 themeFonts={template?.themeFonts}
                 scale={THUMB_SCALE}
+                slideNumber={slideNumberFor(template, catalog, layoutName, i)}
                 isActive={activeIndex === i}
                 selected={selected?.has(i)}
                 onClick={(e) => onSelect(i, { shift: e.shiftKey, meta: e.metaKey || e.ctrlKey })}

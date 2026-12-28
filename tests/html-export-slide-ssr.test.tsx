@@ -5,7 +5,7 @@
  * and HTML can't diverge. This locks the new `exportMode` prop:
  *   - the card SSRs to positioned HTML (% geometry) with the slide's content, and
  *   - `exportMode` strips every editor-only affordance (hover cursor, selection
- *     border, click handler, synthetic slide-number) while staying purely additive
+ *     border, click handler) while staying purely additive
  *     (preview render is byte-for-byte unchanged when exportMode is off).
  */
 import { describe, it, expect, beforeAll } from "vitest";
@@ -71,7 +71,8 @@ describe("HTML export S1: SlideCard exportMode (SSR)", () => {
   it("is purely additive — preview render (exportMode off) keeps the chrome", () => {
     const html = render(MD, false);
     expect(html).toContain("cursor:pointer");
-    expect(html).toContain("bottom:4px"); // slide-number chip present in preview
+    // #1088: no preview-only slide-number chip any more; the number is in the template's own box, in every output.
+    expect(html).not.toContain("bottom:4px");
   });
 
   // The crux of the whole approach: DiagramSvgOverlay uses hooks (useMemo/useRef) and

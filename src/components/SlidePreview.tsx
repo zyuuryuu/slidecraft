@@ -24,6 +24,7 @@ import { renderSegments } from "./inline-segments";
 import { figureDrawRegion } from "../engine/figure-draw-region";
 import { imagePlaceholder, imageRect, figureAt, figureRegions } from "../engine/visual-placement";
 import { isGroupedLayout, expandGroups, groupCellOverlay } from "../engine/group-binding";
+import { isSlideNumberBox, slideNumberContent, slideNumberFor } from "../engine/slide-number";
 import { isGroupedSlide } from "../engine/slide-markers";
 import { isEmptyOverlay, paintGroupOverlay } from "../engine/group-overlay";
 import { renderPaintToSvg } from "../engine/svg-writer";
@@ -174,6 +175,9 @@ interface SlideCardProps {
    *  で導出して渡す — PPTX export（placeholder-filler.buildSlideXml）と同じ導出関数（R8）。
    *  null＝章扉より前 or section 無しデッキ＝注入なし。 */
   sectionFooterText?: string | null;
+  /** The page number for the template's number box (slide-number.slideNumberFor, the export's judgment, #1088).
+   *  null / omitted = none (a cover). */
+  slideNumber?: number | null;
   /** The template's resolved scheme colors (TemplateData.themeColors) — the #402 Before/After overlay
    *  paints in accent1/lt1 like the export's schemeClr. Omitted → neutral fallbacks. */
   themeColors?: Record<string, string>;
@@ -264,7 +268,7 @@ function renderDeco(d: DecoRect, key: string, scale: number): React.ReactNode {
   );
 }
 
-function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundImage, masterBackgroundGradient, masterDecorations, masterImages, masterStaticTexts, scale, isActive, selected, onClick, onDiagramChange, onImageRectChange, exportMode, sectionFooterText, themeColors, themeFonts }: SlideCardProps) {
+function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundImage, masterBackgroundGradient, masterDecorations, masterImages, masterStaticTexts, scale, isActive, selected, onClick, onDiagramChange, onImageRectChange, exportMode, sectionFooterText, slideNumber, themeColors, themeFonts }: SlideCardProps) {
   // Bind content to the layout's placeholders BY ROLE via the SAME shared function the PPTX export
   // uses (placeholder-binding), so the preview matches the output even on an ALIEN master (whose
   // idxs differ). A figure/table rides the Nth BODY placeholder, resolved the same way.
@@ -535,6 +539,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
         if (!content && sectionFooterText != null && isSectionFooterTarget(ph, layout!.name)) {
           content = { idx: ph.idx, paragraphs: [{ segments: [{ text: sectionFooterText }] }] };
         }
+        if (!content && slideNumber != null && isSlideNumberBox(ph)) content = slideNumberContent(ph, slideNumber); // #1088
         if (!content) return null;
         const nums = orderedNumbers(content.paragraphs); // `1.` items (#394)
         const titlePt = titleFontPt(slide, content, s); // #437: the export's shrunk title size (R8)
@@ -586,21 +591,6 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
 
       {/* #122: a BEHIND image's editing chrome (outline + handles) — frontmost so it stays grabbable. */}
       {behindRect && renderImageChrome(behindRect)}
-
-      {/* Slide number — preview only; the standalone-HTML shell provides its own counter */}
-      {!exportMode && (
-        <div
-          style={{
-            position: "absolute",
-            right: 6,
-            bottom: 4,
-            fontSize: 9 * (scale / 72),
-            color: "#94A3B8",
-          }}
-        >
-          {slideIndex + 1}
-        </div>
-      )}
     </div>
   );
 }
@@ -705,6 +695,7 @@ export default function SlidePreview({
         scale={scale}
         isActive={active}
         sectionFooterText={sectionFooterFor(deck!, i)}
+        slideNumber={slideNumberFor(template, catalog, layoutName, i)}
         onClick={singleSlide ? undefined : () => onSlideClick?.(i)}
         onDiagramChange={singleSlide ? onDiagramChange : undefined}
         onImageRectChange={singleSlide && active ? onImageRectChange : undefined}

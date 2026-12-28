@@ -4,6 +4,7 @@
 
 ## 基盤・アーキテクチャ
 
+- **ページ番号（#1088）** — レイアウトに `sldNum` の枠があるスライドへ、番号のフィールド（`<a:fld type="slidenum">`）を書く。プレビュー・HTML・PDF・PNG も同じ番号を同じ枠に描く。表紙（title 役）には出さず、テンプレートの `firstSlideNum` に従う。判断は `src/engine/slide-number.ts` の 1 か所。AI に送り直すスライドの判定（`onlyChanged`）は番号を除いて比べる／2026-12-28
 - **プレビュー・PDF の文字を、マスターから継承して描く（#1086・#1091）** — 枠自身の `lvl1pPr` → マスターの同じ種類の枠 → `titleStyle`／`bodyStyle` の順に太さ・揃え・色を決め、縦の位置（`anchor`）も同じ順で読む（`src/engine/placeholder-inherit.ts`）。色の `tint`／`shade`／`lumMod`／`lumOff` は `ooxml-color-mods.ts`。`<p:spPr>` の中（`a14:hiddenFill` など）は文字の色と読まない／2026-12-28
 - **内蔵テンプレートの体裁を PowerPoint が読む形に** — Office は `a:lstStyle` の `a:defPPr` を体裁に使わない（[MS-OI29500] 2.1.1383）ため、`lvl1pPr`〜`lvl5pPr` に書く。題名の枠（idx 15）は `type="title"`。0.6.0 までの SlideCraft 製テンプレートは `src/engine/lststyle-level1.ts` が開くときに直す。`tests/office-text-style.test.ts` が、Office の継承だけをたどる読み手とプレビューの読みを全レイアウトで照合する／2026-12-28
 - **上部バーの 🎨 テンプレートを 📁 ファイルに統合（7 → 6 ボタン）** — 操作は `TemplateDialog`（中身は原稿入力の 🎨 と同じ `MasterMenu`。`bar-menu-host.ts` がメニューとダイアログの描き分けを受け持つ）。今の名前はプレビューの見出し（`TemplateName`）に出し、押すと同じダイアログが開くので、テンプレートを変える予測時間（KLM 5.3 秒）は変わらない。（#843／2026-12-28）

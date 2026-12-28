@@ -30,6 +30,7 @@ import { nativeChartPartsForYaml, writeNativeChart, maxChartNumber, XLSX_CT, CHA
 import { tableGraphicFrameXml, tableHeaderColors, type TableHeaderColors } from "./table-ooxml";
 import { notesSlideXml, notesSlideRels, notesMasterXml, notesMasterRels, NOTES_SLIDE_CT, NOTES_MASTER_CT, NOTES_FIRST_LINK_RID } from "./notes-ooxml";
 import { materializeDerivedSlides, sectionFooterFor } from "./deck-sections";
+import { isSlideNumberBox, slideNumberFor, slideNumberShapeXml } from "./slide-number";
 import { figureBackdrop, figureTheme, type MasterPage } from "./figure-backdrop";
 import { diagramFontsFor, withLatinFonts, applyDiagramFonts, type DiagramFonts } from "./diagram-fonts";
 import { slideMarkLayers, paintMarks } from "./figure-marks-layout";
@@ -106,6 +107,7 @@ async function buildSlideXml(
   fonts?: DiagramFonts, // #605: the template's diagram typefaces (diagramFontsFor) — else Midnight's
   page?: MasterPage & { themeColors: Record<string, string> }, // the template: a ```layout block's colours (#824), what lies behind a figure (#874)
   tableHead?: TableHeaderColors, // #869: table header colors from the template theme (tableHeaderColors)
+  slideNumber: number | null = null, // #1088: for the layout's number box; null = a cover
 ): Promise<{ xml: string; media: SlideMedia[]; linkRels: string; charts: { parts: NativeChartParts; relId: string }[]; figures: ("native" | "shapes")[] }> {
   // Bind content to placeholders BY ROLE (not idx) via the SHARED binding — the SAME function the
   // live preview uses, so export and preview can't diverge (WYSIWYG), and any template's idx
@@ -169,6 +171,11 @@ async function buildSlideXml(
     // 章名フッタの自動注入（#168）: ftr 枠が未束縛（明示 Footer: 無し）のときだけ、所属章名を書く。
     if (!content && sectionFooterText != null && isSectionFooterTarget(ph, layout.name)) {
       content = { idx: ph.idx, paragraphs: [{ segments: [{ text: sectionFooterText }] }] };
+    }
+    if (!content && slideNumber != null && isSlideNumberBox(ph)) {
+      shapes += slideNumberShapeXml(ph, slideNumber).replace(/(<p:cNvPr[^>]*id=")\d+"/, `$1${id}"`);
+      id++;
+      continue;
     }
     if (!content) continue;
 
@@ -387,7 +394,7 @@ export async function generatePptx(
     }
 
     // Build slide XML
-    const built = await buildSlideXml(layout, slide, sectionFooterFor(deck, i), opts.charts, diagramFontsFor(template.themeFonts), template, tableHeaderColors(template.themeColors));
+    const built = await buildSlideXml(layout, slide, sectionFooterFor(deck, i), opts.charts, diagramFontsFor(template.themeFonts), template, tableHeaderColors(template.themeColors), slideNumberFor(template, catalog, layoutName, i));
     const slideXml = built.xml;
     for (const f of built.figures) opts.onFigure?.(f);
     let linkRels = built.linkRels;

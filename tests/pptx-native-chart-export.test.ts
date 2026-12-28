@@ -46,10 +46,10 @@ const DEFAULT_GOLDEN: Record<string, string> = {
   "ppt/slides/_rels/slide2.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide3.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide4.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
-  "ppt/slides/slide1.xml": "ac6403e5858fe38062a589f040d4343565e24e7acdd0b2d201635c5b5a396863",
-  "ppt/slides/slide2.xml": "3ba0e7e2454d025c3cb0bca999de65416ffe81c81bfb50d2cde48f0de8470eb1",
-  "ppt/slides/slide3.xml": "37cedf5e0dfbec2ea20cd3aa4cc55908ea0e5ade770bb758e176bafd58670001",
-  "ppt/slides/slide4.xml": "ff34994ed78efcff0f945122d05b2629816c13afa933591bd78380c1c90729bd",
+  "ppt/slides/slide1.xml": "142ee5d44cd4e2cfe71ed65b0ecd25afddd0c63cdcbbcfd7970cab73113500f5",
+  "ppt/slides/slide2.xml": "135631ce4502370d3f6a192300cfab100bfb7386975e1f7b4e7f8a937b1e6c4e",
+  "ppt/slides/slide3.xml": "151e117a85972136754b3ac732092fbf8eb53d28ffb5c0199c35545bc14c383f",
+  "ppt/slides/slide4.xml": "2f3ad5a6f0b3717c0f5fe57d918b40045cf9b6eb27a899b7ef110a25132880db",
 };
 
 // native chart XML golden (pie / combo bar+line / radar) — pinned after a by-hand read of the XML and a

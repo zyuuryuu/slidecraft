@@ -20,6 +20,7 @@ import { autoSelectLayout, type TemplateData } from "../engine/template-loader";
 import { mermaidToDiagramSpec } from "../engine/mermaid-to-diagram";
 import { assembleHtmlDeck, type Transition, type EmbeddedFontFace } from "../engine/html-shell";
 import { materializeDerivedSlides, sectionFooterFor } from "../engine/deck-sections";
+import { slideNumberFor } from "../engine/slide-number";
 import { serializeParagraphs } from "../engine/md-serializer-shared";
 import { collectDeckText, deckUsesBold, deckHasCjkText } from "../engine/deck-text-collect";
 import { resolveFontSubsetSource } from "../engine/font-subset-plan";
@@ -127,7 +128,8 @@ export async function renderDeckToHtml(deck: DeckIR, template: TemplateData, opt
   const slideHtmls = prepared.slides.map((slide, i) => {
     // Resolve the layout exactly as SlidePreview does (autoSelectLayout honors/degrades pins),
     // so slide→layout→placeholder binding matches the on-screen preview.
-    const layout = findSlideLayout(template, slide, autoSelectLayout(slide, i, prepared.slides.length, catalog));
+    const layoutName = autoSelectLayout(slide, i, prepared.slides.length, catalog);
+    const layout = findSlideLayout(template, slide, layoutName);
     return renderToStaticMarkup(
       <SlideCard
         slide={slide}
@@ -144,6 +146,7 @@ export async function renderDeckToHtml(deck: DeckIR, template: TemplateData, opt
         themeFonts={template.themeFonts}
         scale={SCALE}
         sectionFooterText={sectionFooterFor(prepared, i)}
+        slideNumber={slideNumberFor(template, catalog, layoutName, i)}
         exportMode
       />,
     );
