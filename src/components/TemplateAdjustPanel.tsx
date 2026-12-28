@@ -7,22 +7,25 @@
  * 配色（アクセント・帯や背景の色。TemplateColorFields・#860）。値が変わるたびに少し待ってから
  * レシピ（engine/template-adjust の recipeFor）を onPreview へ渡す。適用・取り消しは呼び出し側（useTemplateAdjust）。
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { fontsLinked, isNoopRecipe, recipeFor, type FontScope, type SizeClass, type TemplateAdjustRecipe } from "../engine/template-adjust";
-import { chosenColors, type ColorInputs } from "../engine/template-color-check";
+import { chosenColors } from "../engine/template-color-check";
 import TemplateColorFields from "./TemplateColorFields";
+import { NO_INPUTS, type AdjustInputs } from "./adjust-inputs";
 import type { AdjustSession } from "./useTemplateAdjust";
 
 const FONT_SUGGESTIONS = [
-  "Yu Gothic", "Yu Mincho", "Meiryo", "BIZ UDPGothic", "BIZ UDPMincho", "MS PGothic", "MS PMincho",
+  "Yu Gothic Medium", "Yu Gothic", "Yu Mincho", "Meiryo", "BIZ UDPGothic", "BIZ UDPMincho", "MS PGothic", "MS PMincho",
   "Noto Sans JP", "Noto Serif JP", "Arial", "Calibri", "Georgia", "Segoe UI", "Times New Roman",
 ];
 const DEBOUNCE_MS = 250;
-const DEFAULT_PCT: Record<SizeClass, number> = { title: 100, body: 100, other: 100 };
 
 interface Props {
   session: AdjustSession;
+  /** Kept outside: the band leaves the screen while another tab (or a more urgent notice) is in front. */
+  inputs: AdjustInputs;
+  onInputs: (inputs: AdjustInputs) => void;
   busy: boolean;
   onPreview: (recipe: TemplateAdjustRecipe) => void;
   onApply: (recipe: TemplateAdjustRecipe) => void;
@@ -31,15 +34,12 @@ interface Props {
 
 const inputCls = "w-40 px-2 py-1 rounded bg-canvas border border-edge text-sm text-fg focus:border-accent outline-none";
 
-export default function TemplateAdjustPanel({ session, busy, onPreview, onApply, onCancel }: Props) {
+export default function TemplateAdjustPanel({ session, inputs, onInputs, busy, onPreview, onApply, onCancel }: Props) {
   const { t } = useTranslation();
   const { slots } = session;
   const linked = fontsLinked(slots);
-  const [heading, setHeading] = useState("");
-  const [body, setBody] = useState("");
-  const [scope, setScope] = useState<FontScope>("theme+inline");
-  const [colors, setColors] = useState<ColorInputs>({});
-  const [pct, setPct] = useState<Record<SizeClass, number>>(DEFAULT_PCT);
+  const { heading, body, scope, colors, pct } = inputs;
+  const set = (patch: Partial<AdjustInputs>) => onInputs({ ...inputs, ...patch });
 
   const recipe = useMemo(() => recipeFor(slots, {
     heading: heading.trim(),
@@ -49,19 +49,14 @@ export default function TemplateAdjustPanel({ session, busy, onPreview, onApply,
     colors: chosenColors(session.colors, colors),
   }), [slots, session.colors, heading, body, scope, pct, colors]);
 
-  // Live preview, debounced. Until the user first changes something the source as-is is already applied,
-  // so the initial recipe is not sent (compared by value — StrictMode re-runs effects, so no "first" flag).
-  const initialKey = useRef(JSON.stringify(recipe));
-  const touched = useRef(false);
+  // Live preview, debounced. A recipe that is already on the document is skipped by useTemplateAdjust.
   useEffect(() => {
-    if (!touched.current && JSON.stringify(recipe) === initialKey.current) return;
-    touched.current = true;
     const h = setTimeout(() => onPreview(recipe), DEBOUNCE_MS);
     return () => clearTimeout(h);
   }, [recipe, onPreview]);
 
   const visible = (s: { latin: string; ea: string; jpan: string }) => s.jpan || s.ea || s.latin;
-  const fontField = (label: string, value: string, set: (v: string) => void, current: string) => (
+  const fontField = (label: string, value: string, onValue: (v: string) => void, current: string) => (
     <label className="flex items-center gap-1.5">
       <span className="text-fg2">{label}</span>
       <input
@@ -69,7 +64,7 @@ export default function TemplateAdjustPanel({ session, busy, onPreview, onApply,
         list="template-adjust-fonts"
         value={value}
         placeholder={t("templateAdjust.fontPlaceholder", { name: current })}
-        onChange={(e) => set(e.target.value)}
+        onChange={(e) => onValue(e.target.value)}
       />
     </label>
   );
@@ -83,7 +78,7 @@ export default function TemplateAdjustPanel({ session, busy, onPreview, onApply,
         step={5}
         value={pct[c]}
         aria-label={label}
-        onChange={(e) => setPct((p) => ({ ...p, [c]: Number(e.target.value) }))}
+        onChange={(e) => set({ pct: { ...pct, [c]: Number(e.target.value) } })}
         className="w-24 accent-accent"
       />
       <span className="w-10 tabular-nums text-fg">{pct[c]}%</span>
@@ -94,7 +89,7 @@ export default function TemplateAdjustPanel({ session, busy, onPreview, onApply,
       type="button"
       aria-pressed={scope === s}
       title={title}
-      onClick={() => setScope(s)}
+      onClick={() => set({ scope: s })}
       className={`px-2 py-1 text-xs ${scope === s ? "bg-accent/30 text-fg" : "bg-canvas text-fg2 hover:bg-edge"}`}
     >
       {label}
@@ -111,11 +106,11 @@ export default function TemplateAdjustPanel({ session, busy, onPreview, onApply,
           <span className="text-xs text-muted truncate max-w-[220px]" title={t("templateAdjust.source", { name: session.sourceName })}>{t("templateAdjust.source", { name: session.sourceName })}</span>
         </div>
         {linked ? (
-          <span title={t("templateAdjust.sharedHint")}>{fontField(t("templateAdjust.sharedFont"), heading, setHeading, visible(slots.major))}</span>
+          <span title={t("templateAdjust.sharedHint")}>{fontField(t("templateAdjust.sharedFont"), heading, (v) => set({ heading: v }), visible(slots.major))}</span>
         ) : (
           <>
-            {fontField(t("templateAdjust.headingFont"), heading, setHeading, visible(slots.major))}
-            {fontField(t("templateAdjust.bodyFont"), body, setBody, visible(slots.minor))}
+            {fontField(t("templateAdjust.headingFont"), heading, (v) => set({ heading: v }), visible(slots.major))}
+            {fontField(t("templateAdjust.bodyFont"), body, (v) => set({ body: v }), visible(slots.minor))}
           </>
         )}
         <div className="flex items-center gap-1.5">
@@ -134,7 +129,7 @@ export default function TemplateAdjustPanel({ session, busy, onPreview, onApply,
           {busy && <span role="status" className="text-xs text-muted">{t("templateAdjust.updating")}</span>}
           <button
             type="button"
-            onClick={() => { setHeading(""); setBody(""); setScope("theme+inline"); setPct(DEFAULT_PCT); setColors({}); }}
+            onClick={() => onInputs(NO_INPUTS)}
             className="px-2 py-1 rounded text-fg2 hover:bg-edge"
           >
             {t("templateAdjust.reset")}
@@ -153,7 +148,7 @@ export default function TemplateAdjustPanel({ session, busy, onPreview, onApply,
           </button>
         </div>
         {session.colors && session.colors.fields.length > 0 && (
-          <TemplateColorFields choices={session.colors} inputs={colors} onChange={setColors} />
+          <TemplateColorFields choices={session.colors} inputs={colors} onChange={(c) => set({ colors: c })} />
         )}
       </div>
     </section>

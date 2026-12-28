@@ -5,6 +5,7 @@
  * Limitations: subgraphs, styling, click handlers not supported.
  */
 
+import { diagramIssueText } from "./diagram-issue-text";
 import { loadDiagramYaml, parseDiagramJsonText } from "./diagram-yaml";
 import { DiagramSpecSchema, validateDiagramSpec, type DiagramSpec } from "./schema";
 import { parseMermaidClassDiagram, parseMermaidSequence, parseMermaidER, parseMermaidTimeline, parseMermaidQuadrant, parseMermaidPie, parseMermaidMindmap } from "./mermaid-uml-parser";
@@ -41,13 +42,7 @@ export function validateDiagramSource(text: string, format: DiagramFormat): stri
 
   const result = DiagramSpecSchema.safeParse(data);
   if (!result.success) {
-    return (
-      "Invalid spec — " +
-      result.error.issues
-        .slice(0, 3)
-        .map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`)
-        .join("; ")
-    );
+    return result.error.issues.slice(0, 3).map((i) => diagramIssueText(i, data)).join(" / "); // #1093: the review list's words
   }
 
   const errors = validateDiagramSpec(result.data);

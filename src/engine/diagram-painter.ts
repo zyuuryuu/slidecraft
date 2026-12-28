@@ -194,7 +194,7 @@ export function paintDiagram(
     return;
   }
   if (spec.type === "xychart") {
-    const xl = computeXychartLayout(spec, contentTop, fit, theme.figure?.series);
+    const xl = computeXychartLayout(spec, contentTop, fit, theme.figure?.series, theme.figure?.steps);
     paintFitted(t, options, xl.bbox, (dt) => paintXychart(dt, xl, theme));
     return;
   }

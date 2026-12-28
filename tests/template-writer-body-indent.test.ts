@@ -8,7 +8,7 @@
  *  (a) master bodyStyle の lvl2〜5 に marL が単調増加で書かれ、lvl1 の描画位置より右。lvl2 以降にも buChar がある。
  *  (b) 1 段あたりの字下げ幅はプレビューと同じ規則（nested-level-font.nestedLevelIndentPt）から導かれる
  *      （R8 一致テスト。プレビュー側の一致は nested-indent-preview-agreement.test.tsx が見る）。
- *  (c) lvl1pPr は修正前と byte-identical。lvl1 に marL/indent を書くと、buNone しか書かない記号なし段落
+ *  (c) lvl1pPr は修正前と同じ（のちに日本語の書体 `<a:ea>` だけ足した）。lvl1 に marL/indent を書くと、buNone しか書かない記号なし段落
  *      （見出し SlideTitle.Header・本文の普通の段落。md-to-ooxml #103）まで継承して +8.5pt ずれるため。
  *      lvl1 の描画位置は省略時の既定に任せる（LibreOffice 実測で記号 +8.5pt＝0.3cm・本文 +34.0pt＝1.2cm）。
  */
@@ -43,7 +43,7 @@ function levelAttr(bodyStyle: string, n: number, attr: "marL" | "indent"): numbe
 const LVL1_BEFORE_FIX =
   `<a:lvl1pPr algn="l"><a:spcBef><a:spcPts val="600"/></a:spcBef>` +
   `<a:buFont typeface="Arial" pitchFamily="34" charset="0"/><a:buChar char="•"/>` +
-  `<a:defRPr sz="1400"><a:solidFill><a:srgbClr val="1E293B"/></a:solidFill><a:latin typeface="Calibri"/></a:defRPr>` +
+  `<a:defRPr sz="1400"><a:solidFill><a:srgbClr val="1E293B"/></a:solidFill><a:latin typeface="Calibri"/><a:ea typeface="Yu Gothic"/></a:defRPr>` +
   `</a:lvl1pPr>`;
 
 // lvl1 の描画位置（marL 省略時の既定）。LibreOffice 実測の本文 1.2cm・記号 0.3cm と等価な EMU。
