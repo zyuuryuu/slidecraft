@@ -13,6 +13,7 @@
 import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import "../src/i18n"; // init side-effect → useTranslation interpolates (ja default)
+import { NO_INPUTS } from "../src/components/adjust-inputs";
 import NoticeSlot from "../src/components/NoticeSlot";
 import { noticeSlotPlan, type NoticeKind } from "../src/components/notice-slot-plan";
 import type { IntakeResult } from "../src/components/IntakeSummaryBar";
@@ -40,7 +41,7 @@ const render = (s: { adjusting: boolean; intake: boolean; update: boolean }) =>
     <NoticeSlot
       update={s.update ? { latestVersion: "9.9.9", onDismiss: noop } : null}
       intake={{ busy: null, result: s.intake ? result : null, onDismiss: noop }}
-      adjust={s.adjusting ? { session, busy: false, onPreview: noop, onApply: noop, onCancel: noop } : null}
+      adjust={s.adjusting ? { session, inputs: NO_INPUTS, onInputs: noop, busy: false, onPreview: noop, onApply: noop, onCancel: noop } : null}
     />,
   );
 
