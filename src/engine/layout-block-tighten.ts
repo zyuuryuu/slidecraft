@@ -42,6 +42,8 @@ const WIDEN = [1, 1.2, 1.4];
 const NARROW_COST = 0.4, WIDEN_COST = 0.1;
 /** A whole word in a label is worth a figure whose smallest text is this (pt), a little under READABLE_PT. */
 const LABEL_FIGURE_PT = 9;
+/** Less than this out of the frame (3.6pt) is the estimate's rounding: nobody sees it. */
+const OVER_IN = 0.05;
 /** Sizes are compared to 1/20 inch. */
 const SIZE_STEPS = 20;
 /** Less gain than this (pt) is not worth a block that looks different from what was written. */
@@ -146,7 +148,7 @@ export function layoutBlock(root: Block, box: Box, ctx: LayoutCtx): Laid & { bas
     const under = layNode(withRowPadding(best.laid.node as Block, pads), best.basePt, best.tight);
     if (!under.over || best.over) best = under;
   }
-  ctx.issues.push(...best.issues);
+  ctx.issues.push(...best.issues.filter((i) => i.by === undefined || i.by > OVER_IN));
   return { ...place(best.laid, box.x, box.y), basePt: best.basePt };
 }
 

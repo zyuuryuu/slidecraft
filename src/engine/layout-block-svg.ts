@@ -6,7 +6,7 @@
 import { estTextWidth, type Box, type DrawTarget, type TextRun } from "./draw-target";
 import { MINOR_FONT_REF, type DiagramFonts } from "./diagram-fonts";
 import type { ColorRef } from "./layout-block-color";
-import { HUG_SLACK, LAYOUT_LH, LAYOUT_MIN_PT, STEP_SCALE } from "./layout-block-flex";
+import { HUG_SLACK, LAYOUT_LH, LAYOUT_MIN_PT, READABLE_PT, STEP_SCALE } from "./layout-block-flex";
 import { isSvgText, type MediaNode, type SvgShape } from "./layout-block-media";
 import type { LIssue, TextPart } from "./layout-block-parse";
 import type { SvgLine, SvgText } from "./layout-block-svg-text";
@@ -146,7 +146,7 @@ const short = (s: string) => (s.length > 20 ? `${s.slice(0, 20)}…` : s);
  *  shape it stands in, over another text, under a shape, too close to its background. */
 export function checkDrawing(d: SvgDrawing, frame: Box, ink: InkCtx): LIssue[] {
   const issues: LIssue[] = [];
-  const add = (code: LIssue["code"], message: string) => issues.push({ code, message });
+  const add = (code: LIssue["code"], message: string, at?: string, weak = false) => issues.push({ code, message, ...(at ? { at } : {}), ...(weak ? { weak: true as const } : {}) });
   const out = (b: Box, tol = 0.03) => b.x < frame.x - tol || b.y < frame.y - tol || b.x + b.w > frame.x + frame.w + tol || b.y + b.h > frame.y + frame.h + tol;
   const placed: Array<{ line: SvgTextLine; of: SvgText }> = [];
   const shapes = (list: SvgPiece[]) => list.filter((q): q is SvgPiece & { k: "shape" } => q.k === "shape");
@@ -171,7 +171,7 @@ export function checkDrawing(d: SvgDrawing, frame: Box, ink: InkCtx): LIssue[] {
     }
     for (const l of p.lines) {
       const name = `図の文字「${short(l.text)}」`;
-      if (l.pt < LAYOUT_MIN_PT - 0.05) add("min-font", `${name}が小さすぎます（${l.pt.toFixed(1)}pt < ${LAYOUT_MIN_PT}pt）。font-size を大きくするか、図を大きくしてください`);
+      if (l.pt < LAYOUT_MIN_PT - 0.05) add("min-font", `${name}が小さすぎます（${l.pt.toFixed(1)}pt < ${LAYOUT_MIN_PT}pt）。font-size を大きくするか、図を大きくしてください`, short(l.text), l.pt >= READABLE_PT);
       if (out(l.glyphs)) add("overflow", `${name}が <svg> の枠からはみ出しています。短くするか、位置を直してください`);
       const c = centre(l.glyphs);
       const under = below(at, c);
@@ -200,7 +200,7 @@ export function checkDrawing(d: SvgDrawing, frame: Box, ink: InkCtx): LIssue[] {
       if (!ink.checkContrast) continue;
       const inks = l.parts.map((q) => q.color ?? l.color);
       const worst = Math.min(...inks.map((t) => ink.contrast(ink.hexOf(t, TX1), bg)));
-      if (worst < min) add("contrast", `${name}と背景のコントラストが低すぎます（${worst.toFixed(1)}:1）。${written ? "文字の fill を書かなければ、読める色になります" : "下の図形の色を、もっと薄くするか濃くしてください"}`);
+      if (worst < min) add("contrast", `${name}と背景のコントラストが低すぎます（${worst.toFixed(1)}:1）。${written ? "文字の fill を書かなければ、読める色になります" : "下の図形の色を、もっと薄くするか濃くしてください"}`, short(l.text), worst >= 3);
     }
   });
   return issues;

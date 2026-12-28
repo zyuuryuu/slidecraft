@@ -825,7 +825,7 @@ Mermaid の `gitGraph` / `sankey` / `C4` などは、ネイティブ図に変換
 
 - **色はテンプレートのテーマ色だけ**です（`var(--accent1)`〜`var(--accent6)`・`var(--tx1)`・`var(--bg1)` など）。PowerPoint で配色を替えると一緒に変わります。`#ff0000` のような色は使えません。
 - 長さの `px` は、1280×720 のスライド上の大きさです。
-- 使えないタグや書き方は無視し、`layout-block-unsupported` で知らせます。はみ出し・小さすぎる文字・読みにくい配色・数字や単語の途中での改行は `layout-block-fit` で知らせます。
+- 使えないタグや書き方は無視し、`layout-block-unsupported` で知らせます。はみ出し・読めない小ささの文字・読みにくい配色・数字や単語の途中での改行は `layout-block-fit` で知らせます。読めるが小さめ・薄めの文字は、確認用の `layout-block-tight` です。
 
 ---
 

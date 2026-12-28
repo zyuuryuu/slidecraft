@@ -4,6 +4,7 @@
 
 ## 基盤・アーキテクチャ
 
+- **課題は見える害があるものだけを警告にし、AI には 1 度だけ伝える（ADR-0054）** — あふれの判定は `src/engine/body-box-fit.ts`（文字の終わりの位置と、ほかの文字・図・ページの端との重なり）。`src/engine/kpi-overflow.ts` は実際の書体の幅で測る。資料全体で 1 つの事実は `src/engine/deck-notices.ts` が 1 件にする。AI の接続へは `src/mcp/issue-teller.ts` が接続ごとに読んだ文を覚え、増えた課題と読んでいない課題だけを返す。守る試験は `tests/warning-precision.test.ts` と `tests/issue-teller.test.ts`（2026-12-28）
 - **日本語の書き方の指摘を外す** — `touten-used`・`kuten-used`・`long-bullet` の 3 規則と、修正手段 `polish` を削除。文章を直すのは AI の役目で、固定の規則は正しい文にも出るため（オーナー決定）。残る規則は出力の見え方だけを見る。前からの AI が `set_review_rules` で 3 規則を切ろうとしても無視する（`src/mcp/review-rules.ts` の `REMOVED_RULES`） （2026-12-28）
 - **スライドを自動では分けない（ADR-0053）** — 原稿の読み込み・テンプレートの変更・「原稿を整形」・MCP `new_project` から `distillDeck` を外した。分割は `split_overflowing_slides` を呼んだときだけ。編集画面の課題の一覧に、あふれの警告も出す（`useDeckRevise.issuesByPhase`）。ページの下端で切れる文字は、書き出したときに 1 回知らせる（`cut-text.ts`）。守る試験は `tests/no-auto-split.test.ts`・`tests/cut-text.test.tsx`（2026-12-28）
 - **図と文を並べたページの見直し（#1217 の続き）** — `layout-block-tighten.ts` が、図の最小の文字（`layout-block-figure-text.ts`）が 10pt を下回る間だけ、図の横の列・文字・余白を小さい損から順に詰める。`layout-block-under-chart.ts` は説明の列と棒の中心を合わせ、そのグラフは `FigureBox.pinned` で、編集できるグラフでも描く場所を固定する。`layout-block-labels.ts` は語が切れる短い見出しの列を広げる。4 象限の名前は `diagram-quadrant.ts` が置き場所と描く行を同じ計算で決める。出典の名前は `foot-notes.ts` の `withNamedSource` の 1 か所で付ける（2026-12-28）

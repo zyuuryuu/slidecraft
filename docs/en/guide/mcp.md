@@ -394,7 +394,9 @@ The flow an agent follows is roughly as follows.
 2. **Author / edit** — One slide at a time with `set_slide_markdown(i, md)` (stay within the budget). For structure,
    `insert_/delete_/move_/duplicate_slide`; for diagrams, `set_slide_diagram`. Check state as a structured read with `get_slide(i)`.
 3. **Follow the next move** — Follow the `hints` attached to each edit's return (deterministic — the same deck yields the same hints).
-   Overflow → `get_slide_fix_request(i)` (no slide is split automatically: shorten, rearrange or divide, whichever suits the content); key-value → `convert_bullets_to_table(i)`.
+   Key-value → `convert_bullets_to_table(i)`. The `diagnostics` of an edit hold only the must-fix issues that have not been sent yet.
+   For overflow, shorten, rearrange or divide, whichever suits the content (no slide is split automatically). The same issue is never sent twice, so leaving one on purpose is fine.
+   When done, call `get_deck_issues` once to check the whole deck.
 4. **Validate** — Check `exportReadiness` with `validate_deck`.
 5. **Output** — `export_pptx` (or `save_project`) makes the file, in the SlideCraft folder in Documents.
 
