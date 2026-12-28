@@ -51,8 +51,8 @@ function lineSpacing(block: string): number | undefined {
 }
 
 /**
- * 行間の倍率を外した写し（#977）。社外のテンプレは、行間を読むと溢れの見積もりと自動分割が変わる（会社の資料の枚数や
- * 見た目が変わる）ので、SlideCraft が作ったテンプレ以外ではこれまでどおり 100% とみなす。
+ * 行間の倍率を外した写し（#977）。社外のテンプレは、行間を読むと溢れの見積もりが変わる（会社の資料の警告が
+ * 変わる）ので、SlideCraft が作ったテンプレ以外ではこれまでどおり 100% とみなす。
  */
 export const withoutLineSpacing = (levels: readonly LevelSpacing[]): LevelSpacing[] => levels.map((l) => ({ ...l, line: undefined }));
 

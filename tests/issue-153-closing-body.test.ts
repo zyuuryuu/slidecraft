@@ -12,7 +12,6 @@ import { resolve } from "path";
 import { loadTemplate, autoSelectLayout, type TemplateData } from "../src/engine/template-loader";
 import { buildCatalog } from "../src/engine/template-catalog";
 import { parseMd } from "../src/engine/md-parser";
-import { distillDeck } from "../src/engine/distill";
 import { diagnoseDeck } from "../src/engine/deck-diagnostics";
 import * as S from "../src/mcp/session";
 
@@ -44,7 +43,7 @@ describe("issue #153 — closing slide with body content", () => {
   it("no #145 unbound warning is raised for the closing slide", async () => {
     const tpl: TemplateData = await loadTemplate(readFileSync(MIDNIGHT));
     const catalog = buildCatalog(tpl);
-    const deck = distillDeck(parseMd(REPRO_MD), catalog);
+    const deck = parseMd(REPRO_MD, catalog);
     const issues = diagnoseDeck(deck, catalog, tpl.layouts);
     expect(issues.some((x) => x.slideIndex === 1 && isUnbound(x))).toBe(false);
   });

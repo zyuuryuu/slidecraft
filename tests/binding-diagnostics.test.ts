@@ -13,7 +13,6 @@ import { resolve } from "path";
 import { loadTemplate, autoSelectLayout, findLayout, type TemplateData } from "../src/engine/template-loader";
 import { buildCatalog } from "../src/engine/template-catalog";
 import { parseMd } from "../src/engine/md-parser";
-import { distillDeck } from "../src/engine/distill";
 import { diagnoseDeck } from "../src/engine/deck-diagnostics";
 import { bindContentByRole, resolveBinding } from "../src/engine/placeholder-binding";
 import { writeTemplate } from "../src/engine/template-writer";
@@ -79,7 +78,7 @@ describe("diagnoseDeck binding-surface — #135 five columns drop", () => {
   it("diagnoseDeck(deck, catalog, layouts) surfaces it; without layouts it stays silent", async () => {
     const tpl = await loadTemplate(await defaultTemplateBytes());
     const catalog = buildCatalog(tpl);
-    const deck = distillDeck(parseMd(COL_MD), catalog);
+    const deck = parseMd(COL_MD, catalog);
     expect(diagnoseDeck(deck, catalog).some((x) => isUnbound(x))).toBe(false); // 2-arg = byte-identical
     expect(diagnoseDeck(deck, catalog, tpl.layouts).some((x) => isUnbound(x))).toBe(true);
   });
@@ -95,7 +94,7 @@ describe("diagnoseDeck binding-surface — #128 adversarial cover subtitle drop"
   it("warns that the cover's subtitle content is unbound (silent-drop today)", async () => {
     const tpl = await loadTemplate(readFileSync(DIRTY));
     const catalog = buildCatalog(tpl);
-    const deck = distillDeck(parseMd("# タイトル\n\n## サブタイトル"), catalog);
+    const deck = parseMd("# タイトル\n\n## サブタイトル", catalog);
     const issues = diagnoseDeck(deck, catalog, tpl.layouts);
     expect(issues.some((x) => x.slideIndex === 0 && x.level === "warn" && isUnbound(x))).toBe(true);
   });
@@ -111,7 +110,7 @@ describe("diagnoseDeck binding-surface — healthy decks gain NO new diagnostics
     it(`${label}: layouts-aware diagnose == plain diagnose (no added issue)`, async () => {
       const tpl = await loadTemplate(readFileSync(path));
       const catalog = buildCatalog(tpl);
-      const deck = distillDeck(parseMd(HEALTHY_MD), catalog);
+      const deck = parseMd(HEALTHY_MD, catalog);
       const plain = diagnoseDeck(deck, catalog);
       const withLayouts = diagnoseDeck(deck, catalog, tpl.layouts);
       expect(withLayouts.length).toBe(plain.length);
@@ -125,7 +124,7 @@ describe("resolveBinding is pure observation — export input (bytes) unchanged"
     for (const path of [MIDNIGHT, REPORT, ALIEN]) {
       const tpl: TemplateData = await loadTemplate(readFileSync(path));
       const catalog = buildCatalog(tpl);
-      const deck = distillDeck(parseMd(HEALTHY_MD), catalog);
+      const deck = parseMd(HEALTHY_MD, catalog);
       deck.slides.forEach((slide, i) => {
         const layout = findLayout(tpl, autoSelectLayout(slide, i, deck.slides.length, catalog))!;
         if (slide.groupKind) return; // grouped path covered by slideBindingPlan tests

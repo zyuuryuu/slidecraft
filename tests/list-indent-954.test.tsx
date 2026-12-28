@@ -1,7 +1,7 @@
 /**
  * list-indent-954.test.tsx — #954: 箇条書きがプレビューでは収まるのに PPTX ではみ出す。
  *
- * 字下げ（marL / indent）と段落の間隔（spcBef / spcAft）を、プレビュー・書き出し・溢れの見積もり・自動分割が
+ * 字下げ（marL / indent）と段落の間隔（spcBef / spcAft）を、プレビュー・書き出し・溢れの見積もり・分割が
  * 同じ値（list-indent.ts）で扱うことを固定する。
  */
 import { describe, it, expect } from "vitest";
@@ -84,7 +84,7 @@ describe.each(TEMPLATES)("%s", (file) => {
     expect(out.split("二つ目")[0]).toContain(`${style(line, `margin-top:${gap}px`, indent)}<span`);
   });
 
-  it("1 行の箇条書きを maxBullets 個入れても警告は出ず、段組にしても下限の大きさにしても入らない数で body-overflow が出て、分割で消える", async () => {
+  it("1 行の箇条書きを maxBullets 個入れても警告は出ず、段組にしても下限の大きさにしても入らない数で body-overflow が出て、分割を頼むと消える", async () => {
     const tpl = await load(file);
     const catalog = buildCatalog(tpl);
     const n = maxBullets(contentBodyBox(catalog)!);

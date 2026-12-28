@@ -11,7 +11,6 @@ import { resolve } from "path";
 import { loadTemplate, autoSelectLayout, findLayout, type TemplateData } from "../src/engine/template-loader";
 import { buildCatalog, type LayoutCatalog } from "../src/engine/template-catalog";
 import { parseMd } from "../src/engine/md-parser";
-import { distillDeck } from "../src/engine/distill";
 import { writeTemplate } from "../src/engine/template-writer";
 import { parseTemplateSpecResponse } from "../src/engine/template-spec-prompts";
 import { bindContentByRole, resolveBinding } from "../src/engine/placeholder-binding";
@@ -118,7 +117,7 @@ describe("resolveBinding — pure observation over the binding primitives", () =
   it("surfaces overflow as unbound: 5 bodies onto a 3-body layout drops the overflow", async () => {
     const tpl = await defaultTemplate();
     const catalog = buildCatalog(tpl);
-    const deck = distillDeck(parseMd(KPI_MD), catalog);
+    const deck = parseMd(KPI_MD, catalog);
     const slide = deck.slides[0];
     const layout = findLayout(tpl, autoSelectLayout(slide, 0, deck.slides.length, catalog))!;
     // #135: a 5-group kpi slide exceeds even the largest built-in kpi layout (KPI.4Value.Grid, 4
@@ -137,7 +136,7 @@ describe("slideBindingPlan — mirrors the export/preview dispatch", () => {
   beforeAll(async () => { report = await loadTemplate(readFileSync(REPORT)); catalog = buildCatalog(report); });
 
   it("a grouped slide's assignments mirror expandGroups verbatim", () => {
-    const deck = distillDeck(parseMd(CARD_MD), catalog);
+    const deck = parseMd(CARD_MD, catalog);
     const slide = deck.slides[0];
     const layout = findLayout(report, autoSelectLayout(slide, 0, deck.slides.length, catalog))!;
     expect(slide.groupKind).toBeTruthy();
@@ -155,7 +154,7 @@ describe("slideBindingPlan — mirrors the export/preview dispatch", () => {
   });
 
   it("delegates a non-group slide to resolveBinding (identical plan)", () => {
-    const deck = distillDeck(parseMd("# 概要\n\n- 速い\n- 安い"), catalog);
+    const deck = parseMd("# 概要\n\n- 速い\n- 安い", catalog);
     const slide = deck.slides[0];
     const layout = findLayout(report, autoSelectLayout(slide, 0, deck.slides.length, catalog))!;
     const viaPlan = slideBindingPlan(slide, layout);

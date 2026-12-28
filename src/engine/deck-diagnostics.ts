@@ -355,8 +355,8 @@ export function parseNoticesToIssues(deck: DeckIR, notices: readonly SlideParseN
 }
 
 /** #148: turn distillDeckReport's `offsets` (offsets[k] = where ORIGINAL slide k's first resulting
- *  part landed) into one info DeckIssue per split — "this overflowing slide became N slides" — so an
- *  auto-split at intake (new_project) or via the `distill` lever isn't silent. `deck` must be the
+ *  part landed) into one info DeckIssue per split — "this overflowing slide became N slides" — so a
+ *  split (split_overflowing_slides) isn't silent. `deck` must be the
  *  POST-split deck (title reads clean off the run's first slide — only continuations past it carry
  *  the "（続き）" marker).
  *

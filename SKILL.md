@@ -21,9 +21,9 @@ The server speaks the full contract itself (tool descriptions + `bootstrap`); th
 4. **Author**: for report pages pick a pattern first (`get_slide_pattern()` = menu, `(id)` = Markdown to fill in); `set_slide_markdown(index, md)` per slide (figures preserved); `set_slide_diagram(index, source,
    format)` for figures; `insert_slide` / `delete_slide` / `move_slide` / `duplicate_slide` for structure.
    `set_deck_markdown` only for the first draft (whole-deck replace, drops figures).
-5. **Fix by diagnosis, not by eye**: call `get_deck_issues` and apply the deterministic levers first —
-   `split_overflowing_slides` for overflow, `convert_bullets_to_table(index)` for key-value bullets — then
-   rewrite what remains as content. An edit answers with the issues of the slide it touched plus new ones; `otherIssues` counts the rest. Repeat until the list is empty. The diagnostics are never-silent
+5. **Fix by diagnosis, not by eye**: call `get_deck_issues`; `convert_bullets_to_table(index)` turns key-value bullets into a table.
+   No slide is ever split for you: text that does not fit is a warning. Shorten it, change the arrangement or divide the slide yourself,
+   whichever suits the content (`split_overflowing_slides` cuts every overflowing slide mechanically). Then rewrite what remains. An edit answers with the issues of the slide it touched plus new ones; `otherIssues` counts the rest. Repeat until the list is empty. The diagnostics are never-silent
    (overflow, collisions, unbound content and unknown layout pins all surface): do NOT screenshot each round.
 6. **Look once**: when `get_deck_issues` is clean, do ONE visual pass — `get_deck_image()` (whole deck, one labeled sheet;
    `get_deck_html()` without a browser), `get_slide_image(index)` only to zoom in; after a fix, `get_deck_image({onlyChanged:true})` (changed slides only). Then stop.
