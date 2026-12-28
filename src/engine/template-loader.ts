@@ -103,7 +103,7 @@ export interface DecoRect extends DecoShape {
   w: number;
   h: number;
   color: string; // fill hex without #
-  border?: string; // outline color hex without # (a bordered/white card would otherwise vanish)
+  border?: string; // outline color hex without #, RRGGBBAA when see-through (a bordered/white card would otherwise vanish)
   borderWidth?: number; // #1153: inches; absent = 1pt
   hollow?: boolean; // #1153: outline only — what lies behind shows (`color` means nothing)
   alpha?: number; // #1153: how opaque the fill is, 0–1 (a gradient: its stops' mean; the CSS carries each). Absent = 1
@@ -173,6 +173,7 @@ export interface LayoutInfo {
   backgroundGradient?: string; // layout <p:bg> GRADIENT fill as a CSS linear-gradient
   takeawayBand?: TakeawayBand; // set per slide by takeaway-band.ts (#973), never by the loader
   hidesMasterShapes?: boolean; // #1135: showMasterSp="0" — the master's shapes, pictures and texts are not drawn here
+  recolored?: MasterData; // #1188: its master read with the colour mapping the layout states, when that is a different one
   master?: MasterData; // #99: this layout's own master, when that is NOT the template's primary one (slide-masters.ts)
   subtitleBand?: SubtitleBand; // set per slide by subtitle-band.ts (#1110), never by the loader
 }
@@ -301,7 +302,7 @@ function buildThemeColors(themeXml: string, masterXml: string): Record<string, s
     const hex = m[2].match(/lastClr="([A-Fa-f0-9]{6})"/)?.[1] ?? m[2].match(/srgbClr val="([A-Fa-f0-9]{6})"/)?.[1];
     if (hex) colors[m[1]] = hex.toUpperCase();
   }
-  const clrMap = masterXml.match(/<p:clrMap\b[^>]*\/>/)?.[0] ?? "";
+  const clrMap = masterXml.match(/<(?:p:clrMap|a:overrideClrMapping)\b[^>]*\/>/)?.[0] ?? "";
   for (const alias of ["bg1", "tx1", "bg2", "tx2"]) {
     const slot = clrMap.match(new RegExp(`\\b${alias}="(\\w+)"`))?.[1];
     if (slot && colors[slot]) colors[alias] = colors[slot];
@@ -529,11 +530,13 @@ function shapeFillColor(spPr: string, theme: Record<string, string>): string | u
   return solidFillColor(fillRegion, theme);
 }
 
-/** The shape's outline color (inside <a:ln>), or undefined for noFill / no line. */
-function shapeLineColor(spPr: string, theme: Record<string, string>): string | undefined {
+/** The shape's outline (inside <a:ln>), or undefined for noFill / no line. A gradient one is drawn in its first colour. */
+function shapeLine(spPr: string, theme: Record<string, string>): { color: string; alpha?: number } | undefined {
   const ln = spPr.match(/<a:ln\b[^>]*>[\s\S]*?<\/a:ln>/)?.[0];
   if (!ln) return undefined;
-  return solidFillColor(ln, theme);
+  const color = solidFillColor(ln, theme) ?? gradFillCss(ln, theme)?.first;
+  const alpha = fillAlpha(ln);
+  return color ? { color, ...(alpha < 1 ? { alpha } : {}) } : undefined;
 }
 
 /** The outline of a shape or picture that is not a plain rectangle, and its shadow (#1163). */
@@ -560,11 +563,12 @@ function spToDeco(sp: string, theme: Record<string, string>, styles: ShapeStyles
   if (!offMatch || !extMatch) return undefined;
 
   const fill = shapeFillColor(spPr, theme);
-  const border = shapeLineColor(spPr, theme);
+  const line = shapeLine(spPr, theme);
+  const border = line && line.color + (line.alpha === undefined ? "" : Math.round(line.alpha * 255).toString(16).padStart(2, "0").toUpperCase());
   const own = parseSpin(spPr);
-  if (border && /<a:prstGeom prst="(?:line|straightConnector1)"/.test(spPr)) {
-    const slanted = slantedLine(spPr, placeShape(xf, +offMatch[1], +offMatch[2], +extMatch[1], +extMatch[2], own), border);
-    if (slanted) return slanted;
+  if (line && /<a:prstGeom prst="(?:line|straightConnector1)"/.test(spPr)) {
+    const slanted = slantedLine(spPr, placeShape(xf, +offMatch[1], +offMatch[2], +extMatch[1], +extMatch[2], own), line.color);
+    if (slanted) return { ...slanted, ...line };
   }
   // A gradient-filled panel/bar has no solidFill → scope to the fill region (before <a:ln>) so a
   // gradient LINE isn't mistaken for the fill, and keep the shape instead of dropping it (A3).
@@ -601,14 +605,14 @@ function cxnToDeco(cx: string, theme: Record<string, string>, styles: ShapeStyle
   const spPr = withThemeStyle(propBlock(cx, "p:spPr") ?? cx, cx, styles);
   const offMatch = spPr.match(/<a:off x="(-?\d+)" y="(-?\d+)"/);
   const extMatch = spPr.match(/<a:ext cx="(\d+)" cy="(\d+)"/);
-  const color = shapeLineColor(spPr, theme);
-  if (!offMatch || !extMatch || !color) return undefined;
+  const line = shapeLine(spPr, theme);
+  if (!offMatch || !extMatch || !line) return undefined;
   const placed = placeShape(xf, +offMatch[1], +offMatch[2], +extMatch[1], +extMatch[2], parseSpin(spPr));
-  const slanted = slantedLine(spPr, placed, color);
-  if (slanted) return slanted;
+  const slanted = slantedLine(spPr, placed, line.color);
+  if (slanted) return { ...slanted, ...line };
   const thick = lineWidth(spPr);
   const r = lineBounds(placed); // a horizontal line turned 90° is a vertical one
-  return { x: r.x, y: r.y, w: Math.max(r.w, thick), h: Math.max(r.h, thick), color };
+  return { x: r.x, y: r.y, w: Math.max(r.w, thick), h: Math.max(r.h, thick), ...line };
 }
 
 /** The filled shapes and lines of a layout or master, from the one at the bottom of the stack up. */
@@ -740,7 +744,8 @@ interface LoadedMaster {
   bodyStyleXml: string;
 }
 
-async function loadMaster(zip: JSZip, part: MasterPart, ownTemplate: boolean): Promise<LoadedMaster> {
+/** `colorMap`: the layout's <a:overrideClrMapping> to read the master with, in place of its own <p:clrMap> (#1188). */
+async function loadMaster(zip: JSZip, part: MasterPart, ownTemplate: boolean, colorMap?: string): Promise<LoadedMaster> {
   const defaultStyle: MasterStyle = {
     fontSize: 14, fontColor: "1E293B", fontName: "Calibri", bold: false, align: "l", bulletChar: "",
   };
@@ -748,7 +753,7 @@ async function loadMaster(zip: JSZip, part: MasterPart, ownTemplate: boolean): P
   // Theme colors first — master + placeholder text may color via `schemeClr` (a theme reference),
   // which we resolve to hex so a theme-colored title isn't lost to the white master fallback.
   const themeXml = await readEntryString(zip, part.themePath, ZIP_LIMITS.xmlEntry);
-  const themeColors = buildThemeColors(themeXml, masterXml);
+  const themeColors = buildThemeColors(themeXml, colorMap ?? masterXml);
   const themeFonts = extractThemeFonts(themeXml);
   const shapeStyles = themeShapeStyles(themeXml);
   const titleStyleXml = masterXml.match(/<p:titleStyle>[\s\S]*?<\/p:titleStyle>/)?.[0];
@@ -815,6 +820,20 @@ export async function loadTemplate(
     loaded.set(part.no, m);
     return m;
   };
+  /** #1188: the layout's master in the layout's own colour mapping, or undefined when that maps as the master does. */
+  const recolored = new Map<string, LoadedMaster | undefined>();
+  const inOwnColors = async (master: LoadedMaster, relsXml: string, xml: string): Promise<LoadedMaster | undefined> => {
+    const map = xml.match(/<a:overrideClrMapping\b[^>]*\/>/)?.[0];
+    if (!map) return undefined;
+    const part = parts.find((p) => p.no === masterNoOf(relsXml)) ?? parts[0];
+    const key = `${part.no} ${map}`;
+    if (!recolored.has(key)) {
+      const m = await loadMaster(zip, part, ownTemplate, map);
+      const same = ["bg1", "tx1", "bg2", "tx2"].every((k) => m.data.themeColors[k] === master.data.themeColors[k]);
+      recolored.set(key, same ? undefined : m);
+    }
+    return recolored.get(key);
+  };
 
   // ── Extract layouts ──
   const layouts: LayoutInfo[] = [];
@@ -835,7 +854,9 @@ export async function loadTemplate(
 
     const raw = await readCappedString(file, ZIP_LIMITS.xmlEntry);
     const relsXml = (await zip.file(`ppt/slideLayouts/_rels/slideLayout${i}.xml.rels`)?.async("string")) ?? "";
-    const master = await masterOf(relsXml);
+    const home = await masterOf(relsXml);
+    const own = await inOwnColors(home, relsXml, normalizeNs(raw));
+    const master = own ?? home;
     const { masterTitleStyle, masterBodyStyle, themeColors } = master.data;
     const xml = ownTemplate ? repairOwnLayout(raw, master.bodyStyleXml) : raw; // what PowerPoint misreads in templates of 0.6.0 and older
     if (xml !== raw) zip.file(file.name, xml, { createFolders: false }); // the export copies this zip
@@ -857,7 +878,8 @@ export async function loadTemplate(
 
     layouts.push({ index: i, name, placeholders, decorations, images, staticTexts, background, backgroundImage, backgroundGradient,
       ...(/<p:sldLayout\b[^>]*\bshowMasterSp="(?:0|false)"/.test(xml) ? { hidesMasterShapes: true } : {}),
-      ...(master !== primary ? { master: master.data } : {}) });
+      ...(home !== primary ? { master: home.data } : {}),
+      ...(own ? { recolored: own.data } : {}) });
   }
   nameApart(layouts); // #99: before anything reads a name
 

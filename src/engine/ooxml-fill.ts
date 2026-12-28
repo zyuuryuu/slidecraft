@@ -146,6 +146,7 @@ export function gradFillCss(
     if (color) stops.push({ color: a < 255 ? color + a.toString(16).padStart(2, "0") : color, pos: parseInt(gs[1]) / 1000 }); // pos = 1000ths of a percent
   }
   if (stops.length < 2) return undefined;
+  stops.sort((a, b) => a.pos - b.pos); // PowerPoint does not always write them in order (#1188)
   // OOXML `<a:lin ang>` is 60000ths of a degree, clockwise from 3 o'clock (east). CSS gradient angle
   // is clockwise from 12 o'clock, so east(0°)→CSS 90deg ⇒ cssDeg = oxmlDeg + 90. Absent `<a:lin>`
   // (e.g. a path/radial gradient) → default to top→bottom (CSS 180deg).
@@ -153,7 +154,7 @@ export function gradFillCss(
   // radial-gradient(circle farthest-corner at cx cy)。中心は fillToRect の l と (100%−r) の中点（t / b も同じ）。
   const path = grad.match(/<a:path\b[^>]*\bpath="circle"[^>]*>([\s\S]*?)<\/a:path>/);
   if (path) {
-    const ftr = (k: string) => parseInt(path[1].match(new RegExp(`\\b${k}="(-?\\d+)"`))?.[1] ?? "50000") / 1000;
+    const ftr = (k: string) => parseInt(path[1].match(new RegExp(`\\b${k}="(-?\\d+)"`))?.[1] ?? "0") / 1000; // a side left out is 0
     const cx = (ftr("l") + (100 - ftr("r"))) / 2;
     const cy = (ftr("t") + (100 - ftr("b"))) / 2;
     const css = `radial-gradient(circle farthest-corner at ${round(cx)}% ${round(cy)}%, ${mixedStops(stops).map((s) => `#${s.color} ${round(s.pos)}%`).join(", ")})`;

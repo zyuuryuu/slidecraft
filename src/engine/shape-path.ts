@@ -41,7 +41,7 @@ export function customPath(spPr: string, ext: Ext): ShapePath | undefined {
 }
 
 const presetOf = (spPr: string): { prst?: string; adj: (name: string, otherwise: number) => number } => {
-  const geom = spPr.match(/<a:prstGeom\b[\s\S]*?(?:<\/a:prstGeom>|\/>)/)?.[0] ?? "";
+  const geom = spPr.match(/<a:prstGeom\b(?:[^>]*\/>|[\s\S]*?<\/a:prstGeom>)/)?.[0] ?? "";
   const given = new Map(guidesIn(geom).map(([k, f]) => [k, Number(f.replace(/^val\s+/, ""))]));
   return { prst: geom.match(/\bprst="(\w+)"/)?.[1], adj: (name, otherwise) => given.get(name) ?? otherwise };
 };

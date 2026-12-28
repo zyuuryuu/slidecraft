@@ -150,6 +150,7 @@
 - **template-writer に画像枠（pic）・レイアウト別背景色・スタイルプリセット表** — 生成テンプレの LayoutDef が `pic` placeholder と `background` を持てるようになり、`StylePreset`（配色・書体・密度・レイアウト集合）から `writePresetTemplate` で決定論に書き出す。既存 TemplateSpec 経路の出力は `LEGACY_DIGEST` で byte-identical を固定 （#594・PR #609・2026-11-08）
 - **テンプレの飾りの塗り・枠線・切り抜き（#1153）** — `<p:style>` の `fillRef`／`lnRef` をテーマの塗り・線として図形に書き出してから読む（`src/engine/shape-style.ts`）。枠線だけの図形は透かし、枠線の太さ・塗りと画像の透明度・画像の切り抜き（`srcRect`）を反映。面かどうかの判定は `deco-line.ts` の `isSurface` 1 つ（2026-12-28）
 - **テンプレの飾りの重なり順・画像の塗り・自由な形・影（#1163）** — 図形・画像・文字を 1 回の走査（`src/engine/shape-walk.ts`）で読み、書かれた順（`z`）に `src/components/TemplateLayer.tsx` が描く。形は `shape-path.ts`＋`ooxml-guides.ts`（式で書いた点）、影は `ooxml-shadow.ts`。PPTX は不変／2026-12-28
+- **レイアウトごとの配色の入れ替え（#1188）** — `<a:overrideClrMapping>` がマスターと違うレイアウトは、その配色で読み直したマスターの値を `LayoutInfo.recolored` に持ち、`masterOverrides` を通して使う。書き出すスライドの配色の指定は不変／2026-12-28
 - **テンプレの見えないはずの飾り（#1135）** — `showMasterSp="0"` のレイアウトではマスターの飾り・画像・固定文字を描かず、隠した図形（`hidden="1"`）を読まない。三角形の頂点は調整値の位置に描く。描画と背景色の判定は `masterOverrides` を共に通る（2026-12-28）
 - **テンプレの斜めの線と、回転・反転した飾り（#1119）** — 斜めの線を塗りつぶした四角でなく線（太さ・破線・矢じり）で描き、図形・画像・固定文字の回転と反転を、入れ子のグループの分も含めてプレビュー・PDF・PNG に反映。PPTX は不変（2026-12-28）
 - **テンプレの固定文字を枠で切らない（#987）** — マスターとレイアウトの固定文字（右下の機密表示など）を、`bodyPr` が切る設定のときだけ切り、1 行ぶんの高さの枠では折り返さず、図形に書いた書体で描く（`static-text.ts`・`staticFontFamily`）。#976 で根の書体を引き継いで幅が広がり、2 行目が隠れていた後退の修正。PPTX は不変（2026-12-26）
