@@ -42,16 +42,17 @@ const text = (zip: JSZip, f: string) => zip.file(f)!.async("string");
 // and the pie's % labels take the ink that reads on them; with srgbClr values masked, nothing else moved.
 // #1097 re-pinned slide1-4.xml: the charts' texts are a third larger (9 → 12pt) and their plots leave room for it; the
 // flowchart's labels rise from 11pt to the size their boxes hold, and its straight lines have a side of exactly 0 EMU.
+// slide1-4.xml re-pinned: PptxGenJS's charset / pitchFamily on the typefaces are gone (withoutCharset); nothing else moved.
 const DEFAULT_GOLDEN: Record<string, string> = {
   "[Content_Types].xml": "dfacf6b5137abeab2d9fbb6a8de0f0a1f41f175e38850fa368c76c28d6af571a",
   "ppt/slides/_rels/slide1.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide2.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide3.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide4.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
-  "ppt/slides/slide1.xml": "5b937178b281ab5b96feb772cae2ba20d354aa920846cfd4afe7bd544fe4de0b",
-  "ppt/slides/slide2.xml": "0006fdaab356d22c55782979e662b4e6f1a31ae8fb6737b368b4232d64aa98b3",
-  "ppt/slides/slide3.xml": "6745c64e25f7b880ab37500ba28c816d7fa1a38db1a882d9c16aba76fac10de7",
-  "ppt/slides/slide4.xml": "b1f31b3157aa85e43d2a77b12b7265cc745cc319416a6088d4e3fe42bcdf996d",
+  "ppt/slides/slide1.xml": "b437653b2a10ab1ec305fe9ef651c1e09b64f7a7578c8a73c7da0eaf6387e657",
+  "ppt/slides/slide2.xml": "486891cd4633cc855e067c8f375071e4c317c4db9910392273179120eb724033",
+  "ppt/slides/slide3.xml": "30f332f9664c66f87cb746570ae3798d6bc799b6babb0301b11e2014db34d423",
+  "ppt/slides/slide4.xml": "442a3983aa77315ef2b66630615990a4bed7991fbf034752da56ed8eda75be2c",
 };
 
 // native chart XML golden (pie / combo bar+line / radar) — pinned after a by-hand read of the XML and a
@@ -65,10 +66,12 @@ const DEFAULT_GOLDEN: Record<string, string> = {
 // #960 re-pinned chart1-3: the same series colours and pie label ink as the shapes; nothing else moved.
 // #1097 re-pinned chart1-3: every text size is the shapes chart's, and <c:chartSpace> gained the default <c:txPr>;
 // chart1 (pie): the label a new slice takes is no longer 18pt black Arial.
+// Re-pinned chart1-3 with pptx-native-office.ts (what Office ignores, office-rules.test.ts): Japanese typefaces beside the
+// Latin ones, no rounded frame, the group's dLbls reduced to its show flags, and the pie labels' number format / separator.
 const NATIVE_CHART_GOLDEN: Record<string, string> = {
-  "ppt/charts/chart1.xml": "acb1730bf9f56cea20641fd894f42bd684c9272144914325eb3d0ab2aed7c3c0",
-  "ppt/charts/chart2.xml": "a53b8a0a4235909beda034c8a26afe53cf9cbaaeb1d98771248e0aa0eed1ab29",
-  "ppt/charts/chart3.xml": "52b8ad948769406b272b3b4e3078b61f391d08c8a099f465ed9137f2193b251a",
+  "ppt/charts/chart1.xml": "e9fa2fbc85b22534a1f615cca2f03f770287eb2f49b69b0709d7f3b3ca412059",
+  "ppt/charts/chart2.xml": "6dd983cf888aa04bd705e42b95a04eb472d2540b597c64da4441ce29609459fd",
+  "ppt/charts/chart3.xml": "a82ea3d11f26478bfd59f8f3baf5b3311336f24fa6a4e5aafe4229a7058a6ef4",
 };
 
 let tpl: TemplateData;

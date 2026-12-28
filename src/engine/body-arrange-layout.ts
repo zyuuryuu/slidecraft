@@ -27,6 +27,7 @@ import { autoStackedLayout } from "./body-auto-stack";
 import { splitBody } from "./body-split";
 import { withColumnFigures } from "./column-figures";
 import { withTakeawayBand } from "./takeaway-band";
+import { withSubtitleBand } from "./subtitle-band";
 
 
 export interface SlideArrangement extends Arranged {
@@ -87,11 +88,12 @@ export function slideArrangement(slide: SlideIR, layout: Pick<LayoutInfo, "place
 
 /** The layout as this slide draws it: for an arranged slide, its body narrowed to the text box plus a
  *  figure-only body region for the visual; a visual-only slide whose Takeaway has no slot makes room for it
- *  (takeaway-band); otherwise the SAME object (byte-identical). */
-export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">>(slide: SlideIR, layout: L): L;
-export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">>(slide: SlideIR, layout: L | undefined): L | undefined;
-export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">>(slide: SlideIR, layout: L | undefined): L | undefined {
-  if (!layout) return layout;
+ *  (takeaway-band); a subtitle without a box gets its place (subtitle-band); otherwise the SAME object (byte-identical). */
+export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand" | "subtitleBand">>(slide: SlideIR, layout: L): L;
+export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand" | "subtitleBand">>(slide: SlideIR, layout: L | undefined): L | undefined;
+export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand" | "subtitleBand">>(slide: SlideIR, raw: L | undefined): L | undefined {
+  if (!raw) return raw;
+  const layout = withSubtitleBand(slide, raw); // #1110: first, so everything below lays out in the room that is left
   const columns = withColumnFigures(slide, layout); // #1140: a figure written in a column goes to that column's box
   if (columns !== layout) return withTakeawayBand(slide, columns);
   const a = slideArrangement(slide, layout);
@@ -121,5 +123,5 @@ export function arrangeIssues(slide: SlideIR, layout: Pick<LayoutInfo, "placehol
   if (!slide.arrange) return [];
   const skip = arrangeSkipReason(slide, layout);
   if (skip) return [{ kind: "not-applied", message: skip }];
-  return (slideArrangement(slide, layout)?.issues ?? []).map((message) => ({ kind: "cramped" as const, message }));
+  return (slideArrangement(slide, withSubtitleBand(slide, layout))?.issues ?? []).map((message) => ({ kind: "cramped" as const, message }));
 }

@@ -7,6 +7,7 @@
  * as that line, so the label is one line however wide our substitute typeface draws it.
  */
 import { estTextWidth } from "./draw-target";
+import type { Spin } from "./ooxml-geom";
 import { textInsets } from "./text-insets";
 
 const PT_PER_IN = 72;
@@ -44,4 +45,13 @@ export function staticTextFlow(sp: string, text: string, box: { w: number; h: nu
     ...([attr("vertOverflow"), attr("horzOverflow")].some((v) => v === "clip" || v === "ellipsis") ? { clip: true } : {}),
     ...(attr("wrap") === "none" || (lineHigh && nearlyFits) ? { oneLine: true } : {}),
   };
+}
+
+/** #1119: how many degrees (clockwise) the text is turned on the slide. It turns with its shape and by <a:bodyPr rot>,
+ *  is never mirrored (an upside-down shape turns it by 180°), and stays level when the shape says upright. */
+export function textAngle(sp: string, spin: Spin): number {
+  const bodyPr = sp.match(/<a:bodyPr\b[^>]*>/)?.[0] ?? "";
+  if (/\bupright="(?:1|true)"/.test(bodyPr)) return 0;
+  const own = +(bodyPr.match(/\brot="(-?\d+)"/)?.[1] ?? 0) / 60000;
+  return (((spin.rot + own + (spin.flipV ? 180 : 0)) % 360) + 360) % 360;
 }

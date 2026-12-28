@@ -126,6 +126,7 @@ Points to remember:
   | --- | --- |
   | `Source:` | A small (9pt) one-line note "出典：…" drawn right under the content (body, table, figure or cards). No second "出典：" is added when the value already starts with 出典 |
   | `Takeaway:` | Added as a bold first line of the body. On a slide with only a table, figure or image, drawn as a bold line above it, and the visual's box gives up that height (#973) |
+  | Subtitle (`>` or `##` under the title) | Drawn as a line above the body, table or figure, and the boxes below give up that height. With cards or steps it goes in the gap between the title and the cards. On a slide with only a title and a subtitle it goes into a free box, or below the title (#1110) |
   | `Category:` (cover) | Added as one more line at the end of the subtitle (in the subtitle's place when there is no subtitle) |
 
 - When there is no fallback place either (e.g. `Takeaway:` on a cards/KPI-only slide — there is no body or visual to add it to), the row is **not exported** and `get_deck_issues` warns that the layout has no box for the `Takeaway:` row. Move it into the body, or use a template that has the box.

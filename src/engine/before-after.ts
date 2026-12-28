@@ -35,7 +35,7 @@ import { detectGroups } from "./group-layout";
 import { slideBindingPlan } from "./group-binding";
 import { bodyPlaceholders, nthBody } from "./visual-placement";
 import { columnOrdinals, placedFigures } from "./figure-placement";
-import { escXml } from "./md-to-ooxml";
+import { BODY_FONT_XML, escXml } from "./md-to-ooxml";
 import { beforeAfterRole } from "./md-separators";
 
 export const BA_LABEL_TEXT = { before: "Before", after: "After" } as const;
@@ -190,7 +190,7 @@ export function beforeAfterShapesXml(firstId: number, o: BeforeAfterOverlay): { 
       + `${scheme(l.filled ? "accent1" : "lt1")}<a:ln w="12700">${scheme(l.filled ? "lt1" : "accent1")}</a:ln></p:spPr>`
       + `<p:txBody><a:bodyPr wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr"><a:noAutofit/></a:bodyPr><a:lstStyle/>`
       + `<a:p><a:pPr algn="ctr"/><a:r><a:rPr lang="en-US" sz="${BA_LABEL_FONT_PT * 100}" b="1" dirty="0">`
-      + `${scheme(l.filled ? "lt1" : "accent1")}</a:rPr><a:t>${escXml(l.text)}</a:t></a:r></a:p></p:txBody></p:sp>`;
+      + `${scheme(l.filled ? "lt1" : "accent1")}${BODY_FONT_XML}</a:rPr><a:t>${escXml(l.text)}</a:t></a:r></a:p></p:txBody></p:sp>`;
   });
   return { xml, nextId: id };
 }

@@ -273,7 +273,7 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
         }
       }
 
-      for (const it of layoutBlockIssues(regions, layout, themeColors, themeFonts)) { // #854: a ```layout block's own
+      for (const it of layoutBlockIssues(regions, layout, layout.master?.themeColors ?? themeColors, layout.master?.themeFonts ?? themeFonts)) { // #854: a ```layout block's own
         issues.push({ slideIndex: i, title: slideTitle(slide), id: it.id, level: RULE_LEVEL[it.id], message: it.message, levers: it.id === "layout-block-fit" ? ["condense", "split"] : [] });
       }
       // #858 never-silent: a red circle / box outside its figure, or a label with no room in it (same layers export draws).
