@@ -14,7 +14,7 @@ import type { TemplateData, LayoutInfo, DecoRect, StaticText, ImageDeco, Placeho
 import { resolveFontToken } from "../engine/master-remake";
 import { autoSelectLayout } from "../engine/template-loader";
 import { buildCatalog, isSectionFooterTarget } from "../engine/template-catalog";
-import { bindContentByRole } from "../engine/placeholder-binding";
+import { bindContentByRole, isBlankParagraphs } from "../engine/placeholder-binding";
 import { planFieldRescue, applyFieldRescue } from "../engine/field-rescue";
 import { FieldNoteLayer } from "./FieldNoteLayer";
 import { insetPadding } from "./text-inset-css";
@@ -141,7 +141,7 @@ function renderParagraph(paras: Paragraph[], idx: number, s: PlaceholderStyle, s
       ) : (
         para.bullet && s.bulletChar && <span style={marker}>{s.bulletChar}</span>
       )}
-      {renderSegments(para.segments)}
+      {isBlankParagraphs([para]) ? <br /> : renderSegments(para.segments)}{/* #1145: a blank line is one line tall, as in the PPTX */}
     </div>
   );
 }
