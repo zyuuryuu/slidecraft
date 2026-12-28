@@ -15,6 +15,9 @@ pub fn bring_to_front(app: AppHandle) -> Result<(), String> {
         window.unminimize().map_err(|e| e.to_string())?;
         window.set_focus().map_err(|e| e.to_string())?;
     }
+    // `set_focus` does nothing while the window is still coming back from the Dock or from hiding.
+    #[cfg(target_os = "macos")]
+    macos::activate();
     Ok(())
 }
 
@@ -105,6 +108,15 @@ pub mod macos {
         // SAFETY: the main queue is a system global; `reply` matches dispatch_function_t and reads `context` as a flag.
         unsafe { dispatch_async_f(&raw const _dispatch_main_q, quit as usize as *mut c_void, reply) };
         true
+    }
+
+    /// Make this the frontmost app. Main thread only (where Tauri runs non-async commands).
+    pub fn activate() {
+        // SAFETY: the signature is -[NSApplication activateIgnoringOtherApps:(BOOL)].
+        unsafe {
+            let msg: extern "C" fn(Id, Sel, bool) = std::mem::transmute(objc_msgSend as *const c_void);
+            msg(shared_application(), sel_registerName(c"activateIgnoringOtherApps:".as_ptr()), true);
+        }
     }
 
     extern "C" fn reply(context: *mut c_void) {
