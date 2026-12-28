@@ -15,6 +15,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import type { DeckIssue } from "../engine/deck-diagnostics";
+import { byImportance } from "../engine/review-rules";
 
 /** A human-readable, editable fix instruction derived from the issue's levers. */
 function fixPromptForIssue(d: DeckIssue, t: TFunction): string {
@@ -101,8 +102,8 @@ export default function ReviewBar({ warnIssues, tipIssues, onJump, onFixDetermin
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div className="absolute left-0 right-0 top-full z-50 max-h-72 overflow-y-auto bg-canvas border-b border-edge shadow-2xl">
-            {warnIssues.map((d, i) => row(d, `w${i}`, true))}
-            {tipIssues.map((d, i) => row(d, `t${i}`, false))}
+            {byImportance(warnIssues).map((d, i) => row(d, `w${i}`, true))}
+            {byImportance(tipIssues).map((d, i) => row(d, `t${i}`, false))}
           </div>
         </>
       )}

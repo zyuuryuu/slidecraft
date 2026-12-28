@@ -18,6 +18,7 @@ import { saveProjectFile } from "./save-document";
 import { readProjectFileBytes } from "../ipc/file-open";
 import { TEMPLATE_EXTS, isTemplateFile } from "../shared/template-file";
 import type { DeckIR } from "../engine/slide-schema";
+import { brokenFigures } from "../engine/diagram-node-shrink";
 import { deckHasCharts, type ChartsMode } from "../engine/pptx-native-chart";
 import type { TemplateData } from "../engine/template-loader";
 import type { LayoutCatalog } from "../engine/template-catalog";
@@ -31,6 +32,8 @@ interface IODeps {
   parseMdText: (text: string, mode?: "commit" | "silent" | "reset") => void;
   setMdText: (s: string) => void;
   setParseError: (e: string | null) => void;
+  /** Say something above the preview without hiding it; with a slide, go there. */
+  notify: (message: string, slideIndex?: number) => void;
   templateName: string;
   /** Current file path is per-document (lives in the document store). */
   filePath: string | null;
@@ -41,7 +44,7 @@ interface IODeps {
   openDoc: (init: { deck: DeckIR | null; templateData?: TemplateData | null; templateName?: string; mdText?: string; filePath?: string | null; title?: string }) => string;
 }
 
-export function useDeckIO({ mdText, deck, templateData, catalog, parseMdText, setMdText, setParseError, templateName, filePath, setFilePath, onSaved, openDoc }: IODeps) {
+export function useDeckIO({ mdText, deck, templateData, catalog, parseMdText, setMdText, setParseError, notify, templateName, filePath, setFilePath, onSaved, openDoc }: IODeps) {
   const [generating, setGenerating] = useState(false);
 
   // Open a Markdown file → a brand-new deck (Initialize).
@@ -59,19 +62,29 @@ export function useDeckIO({ mdText, deck, templateData, catalog, parseMdText, se
     if (await saveTextFile(deck ? deckMarkdown(deck, catalog, templateData) : mdText, filePath ?? "slidecraft.md")) onSaved();
   }, [deck, catalog, templateData, mdText, filePath, onSaved]);
 
+  // #1093: a figure that is not valid is left out of the file (PDF / PNG / HTML) or stops it (PPTX). Say which slide, and go there.
+  const reportBrokenFigures = useCallback((format: "PPTX" | "PDF" | "PNG" | "HTML"): boolean => {
+    const broken = brokenFigures(deck?.slides ?? []);
+    if (broken.length === 0) return false;
+    const slides = [...new Set(broken.map((b) => b.slideIndex + 1))].join(", ");
+    notify(i18n.t(format === "PPTX" ? "deckIo.figureStopsExport" : "deckIo.figureLeftOut", { slides, format, reason: broken[0].reason }), broken[0].slideIndex);
+    return true;
+  }, [deck, notify]);
+
   // Generate + save the .pptx (mermaid pre-render + WYSIWYG rasterise in deck-export.ts).
   const handleGenerate = useCallback(async (charts?: ChartsMode) => {
-    if (!deck || !templateData) return;
+    if (!deck || !templateData || reportBrokenFigures("PPTX")) return;
     setGenerating(true);
     try {
+      const base = (filePath ?? "slides").replace(/\.[^./\\]+$/, "");
       const bytes = await renderDeckToPptxBytes(deck, templateData, charts);
-      await saveBinaryFile(bytes, "slides_output.pptx", ["pptx"], "PowerPoint");
+      await saveBinaryFile(bytes, `${base}.pptx`, ["pptx"], "PowerPoint");
     } catch (e) {
-      setParseError(`PPTX generation failed: ${e instanceof Error ? e.message : String(e)}`);
+      notify(i18n.t("deckIo.pptxFailed", { error: e instanceof Error ? e.message : String(e) }));
     } finally {
       setGenerating(false);
     }
-  }, [deck, templateData, setParseError]);
+  }, [deck, templateData, filePath, notify, reportBrokenFigures]);
 
   const hasCharts = useCallback(() => !!deck && deckHasCharts(deck), [deck]);
 
@@ -81,8 +94,8 @@ export function useDeckIO({ mdText, deck, templateData, catalog, parseMdText, se
     if (!deck || !templateData) return;
     const base = (filePath ?? "slides").replace(/\.[^./\\]+$/, "");
     const html = await renderDeckToHtml(deck, templateData, { title: base, transition });
-    await saveTextFile(html, `${base}.html`, ["html"], "HTML");
-  }, [deck, templateData, filePath]);
+    if (await saveTextFile(html, `${base}.html`, ["html"], "HTML")) reportBrokenFigures("HTML");
+  }, [deck, templateData, filePath, reportBrokenFigures]);
 
   // Export a PDF: the 🌐 HTML document (its print CSS = one slide per page), printed by the user's own Chrome/Edge.
   const handleExportPdf = useCallback(async () => {
@@ -91,14 +104,15 @@ export function useDeckIO({ mdText, deck, templateData, catalog, parseMdText, se
     try {
       const base = (filePath ?? "slides").replace(/\.[^./\\]+$/, "");
       const result = await printHtmlAsPdf(await renderDeckToHtml(deck, templateData, { title: base }));
-      if (result.kind === "file") await saveBinaryFile(result.bytes, `${base}.pdf`, ["pdf"], "PDF");
-      else if (result.kind === "noBrowser") setParseError(i18n.t("deckIo.pdfNoBrowser"));
+      if (result.kind === "file") {
+        if (await saveBinaryFile(result.bytes, `${base}.pdf`, ["pdf"], "PDF")) reportBrokenFigures("PDF");
+      } else if (result.kind === "noBrowser") notify(i18n.t("deckIo.pdfNoBrowser"));
     } catch (e) {
-      setParseError(i18n.t("deckIo.pdfFailed", { error: e instanceof Error ? e.message : String(e) }));
+      notify(i18n.t("deckIo.pdfFailed", { error: e instanceof Error ? e.message : String(e) }));
     } finally {
       setGenerating(false);
     }
-  }, [deck, templateData, filePath, setParseError]);
+  }, [deck, templateData, filePath, notify, reportBrokenFigures]);
 
   // Export every slide as a PNG (one ZIP): the same document and browser as the PDF, photographed slide by slide.
   const handleExportPng = useCallback(async () => {
@@ -107,14 +121,15 @@ export function useDeckIO({ mdText, deck, templateData, catalog, parseMdText, se
     try {
       const base = (filePath ?? "slides").replace(/\.[^./\\]+$/, "");
       const result = await printHtmlAsPngZip(await renderDeckToHtml(deck, templateData, { title: base }));
-      if (result.kind === "file") await saveBinaryFile(result.bytes, `${base}.zip`, ["zip"], "ZIP");
-      else setParseError(i18n.t("deckIo.pngNoBrowser"));
+      if (result.kind === "file") {
+        if (await saveBinaryFile(result.bytes, `${base}.zip`, ["zip"], "ZIP")) reportBrokenFigures("PNG");
+      } else notify(i18n.t("deckIo.pngNoBrowser"));
     } catch (e) {
-      setParseError(i18n.t("deckIo.pngFailed", { error: e instanceof Error ? e.message : String(e) }));
+      notify(i18n.t("deckIo.pngFailed", { error: e instanceof Error ? e.message : String(e) }));
     } finally {
       setGenerating(false);
     }
-  }, [deck, templateData, filePath, setParseError]);
+  }, [deck, templateData, filePath, notify, reportBrokenFigures]);
 
   // Save the PROJECT — deck + template in one self-contained .scft (reopen losslessly).
   const handleSaveProject = useCallback(async () => {

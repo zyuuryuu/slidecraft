@@ -369,6 +369,9 @@
   },
   "deckIo": {
     "projectOpenFailed": "プロジェクトを開けません: {{error}}",
+    "pptxFailed": "PPTX を書き出せません: {{error}}",
+    "figureStopsExport": "スライド {{slides}} の図が正しくないため、{{format}} を書き出せません。図を直してから、もう一度書き出してください。\n{{reason}}",
+    "figureLeftOut": "{{format}} を書き出しましたが、スライド {{slides}} の図は正しくないため入っていません。\n{{reason}}",
     "pdfNoBrowser": "PDF の書き出しには Google Chrome か Microsoft Edge が必要です。どちらかを入れてから、もう一度書き出してください。すぐに必要なときは「🌐 HTML」で書き出し、ブラウザの印刷で PDF に保存できます。",
     "pdfFailed": "PDF を書き出せません: {{error}}",
     "pngNoBrowser": "PNG の書き出しには Google Chrome か Microsoft Edge が必要です。どちらかを入れてから、もう一度書き出してください。",
@@ -481,7 +484,7 @@
     "moreLayouts": "ほか {{count}} レイアウト",
     "sampleTitle": "タイトル",
     "sampleBody": "本文テキストの例",
-    "unboundChip": "未束縛の内容があるスライド {{count}} 枚（出力時に消えます）",
+    "unboundChip": "枠に入らない内容があるスライド {{count}} 枚（出力時に消えます）",
     "unboundTitle": "どの枠にも入らない内容（このテンプレートでは出力時に消えます）",
     "unboundItem": "スライド {{slide}}: {{message}}",
     "augmentUnavailable": "テンプレートの強化はできません: {{reason}}",
