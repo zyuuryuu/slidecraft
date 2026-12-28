@@ -122,7 +122,7 @@ describe("対象外は変わらない", () => {
     const t = await loadTemplate(await zip.generateAsync({ type: "uint8array" }));
     expect(roomyBoxes(t)).toEqual([]);
     const layout = t.layouts.find((l) => l.name === "Content.1Body.Single")!;
-    // 項目の間だけは広げる。枠と文字の大きさは変えない。
-    expect(withoutSpread(findSlideLayout(t, slideOf(THREE), layout.name)!)).toEqual(layout);
+    // 項目の間だけは広げる。枠と文字の大きさは変えない（arranged は、置き方を決め終えた印。見た目には出ない）。
+    expect(withoutSpread(findSlideLayout(t, slideOf(THREE), layout.name)!)).toEqual({ ...layout, arranged: true });
   });
 });
