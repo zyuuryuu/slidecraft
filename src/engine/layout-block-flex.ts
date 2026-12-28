@@ -24,7 +24,7 @@ export const LAYOUT_LH = 1.25;
 /** Smallest readable size; anything below is reported (min-font). */
 export const LAYOUT_MIN_PT = 10;
 
-export const STEP_SCALE: Record<FontStep, number> = { small: 0.8, medium: 1, large: 1.25, "x-large": 1.6, "xx-large": 2 };
+export const STEP_SCALE: Record<FontStep, number> = { small: 0.8, medium: 1, large: 1.25, "x-large": 1.6, "xx-large": 2, "xxx-large": 3, "4em": 4, "5em": 5, "6em": 6 };
 const TAG_STEP = { h1: "xx-large", h2: "x-large", h3: "large", p: "medium" } as const;
 
 /** Inherited text properties (CSS inherits color / text-align; size and weight come from the tag). */
@@ -43,6 +43,8 @@ export interface Laid {
   /** #881: the source text between consecutive lines (lineJoins). */
   joins?: string[];
   pt?: number;
+  /** #1117: a hero number on one line — the app that opens the PPTX must not wrap it (a wider substitute font). */
+  oneLine?: boolean;
   bold?: boolean;
   color?: ColorRef;
   textAlign?: LStyle["textAlign"];
@@ -65,7 +67,9 @@ const FIGURE_MIN_H = 1.4;
  *  left (as with `flex: 1`), so a figure is not squeezed into its smallest size when the author wrote none. */
 const wantsRoom = (node: LNode, axis: "width" | "height"): boolean =>
   node.style[axis] === undefined && (node.t === "diagram" || (node.t === "box" && node.children.some((c) => wantsRoom(c, axis))));
-const growOf = (node: LNode, axis: "width" | "height"): number => node.style.grow ?? (wantsRoom(node, axis) ? 1 : 0);
+/** Whether `node` takes the room left on this axis: a figure with no size, or `width:100%` / `height:100%` (#1117). */
+const fills = (node: LNode, axis: "width" | "height"): boolean => !!node.style.full?.[axis] || wantsRoom(node, axis);
+const growOf = (node: LNode, axis: "width" | "height"): number => node.style.grow ?? (fills(node, axis) ? 1 : 0);
 
 const padOf = (s: LStyle) => s.pad ?? [0, 0, 0, 0];
 
@@ -147,13 +151,24 @@ function nodeEm(node: LNode & { t: "text" }, bold: boolean, fonts: DiagramFonts 
   };
 }
 
+/** #1117: a hero step (above xx-large) keeps its number on one line: it gives up size, down to xx-large, where the
+ *  template's body text is larger or the column narrower than the author had in mind. */
+function fitHero(basePt: number, scale: number, oneLine: (pt: number) => boolean): number {
+  const asked = basePt * scale, floor = basePt * STEP_SCALE["xx-large"];
+  if (asked <= floor || oneLine(asked)) return asked;
+  let pt = Math.floor(asked * 2) / 2;
+  while (pt > floor && !oneLine(pt)) pt -= 0.5;
+  return Math.max(pt, floor);
+}
+
 function layText(node: LNode & { t: "text" }, availW: number, ctx: LayoutCtx, inh: Inh): Laid {
-  const pt = ctx.basePt * STEP_SCALE[node.style.size ?? TAG_STEP[node.tag]];
   const w = node.style.width ?? availW; // the box the text is drawn (and PowerPoint wraps) in
   const maxPt = Math.max(w * 72, 1); // wrap width in pt (estTextWidth is unit-agnostic)
   const bold = node.style.bold ?? node.tag !== "p";
   const em = nodeEm(node, bold, ctx.fonts);
-  const lines = node.text ? wrapToWidth(node.text, maxPt, pt, { em }) : [];
+  const wrap = (size: number) => wrapToWidth(node.text, maxPt, size, { em });
+  const pt = fitHero(ctx.basePt, STEP_SCALE[node.style.size ?? TAG_STEP[node.tag]], (size) => wrap(size).length <= 1);
+  const lines = node.text ? wrap(pt) : [];
   const starts = em ? lineStarts(node.text, lines) : [];
   // The box a non-stretched parent gives the text: never narrower than the shared estimate, nor than the real text.
   const lineW = (l: string, i: number) => Math.max(estTextWidth(l, pt), em ? HUG_SLACK * pt * [...l].reduce((a, c, k) => a + em(c, starts[i] + k), 0) : 0);
@@ -162,7 +177,7 @@ function layText(node: LNode & { t: "text" }, availW: number, ctx: LayoutCtx, in
   if (pt < LAYOUT_MIN_PT) ctx.issues.push({ code: "min-font", message: `文字が小さすぎます（${pt.toFixed(1)}pt < ${LAYOUT_MIN_PT}pt）: ${node.text.slice(0, 20)}` });
   return {
     node, x: 0, y: 0, w, h, natW: node.style.width ?? natW, kids: [], lines, pt, joins: lineJoins(node.text, lines), ...(node.runs ? { parts: splitParts(node.text, lines, node.runs) } : {}),
-    bold,
+    bold, ...(pt > ctx.basePt * STEP_SCALE["xx-large"] && lines.length === 1 ? { oneLine: true } : {}),
     color: node.style.color ?? inh.color, textAlign: node.style.textAlign ?? inh.textAlign,
   };
 }
@@ -207,14 +222,15 @@ export function lay(node: LNode, availW: number, ctx: LayoutCtx, inh: Inh = {}, 
     const rows = Array.from({ length: Math.ceil(node.children.length / cols.length) }, (_, r) => node.children.slice(r * cols.length, (r + 1) * cols.length));
     const firsts = rows.map((row) => row.map((c, i) => lay(c, colW[i], ctx, childInh)));
     const heights = firsts.map((first) => Math.max(...first.map((k) => k.h)));
-    const roomy = rows.map((row) => row.some((c) => wantsRoom(c, "height"))); // #1069: these rows share the height left
+    const roomy = rows.map((row) => row.some((c) => fills(c, "height"))); // #1069: these rows share the height left; with none, all do (#1117, as in CSS)
+    const sharing = roomy.some(Boolean) ? roomy.filter(Boolean).length : rows.length;
     const spare = innerH === undefined ? 0 : Math.max(0, innerH - heights.reduce((a, b) => a + b, 0) - gap * Math.max(0, rows.length - 1));
     for (const [r, row] of rows.entries()) {
       const first = firsts[r];
-      const rowH = heights[r] + (roomy[r] ? spare / roomy.filter(Boolean).length : 0);
+      const rowH = heights[r] + (roomy[r] || sharing === rows.length ? spare / sharing : 0);
       let x = 0;
       row.forEach((c, i) => {
-        const k = st.align && st.align !== "stretch" && !wantsRoom(c, "height") ? first[i] : lay(c, colW[i], ctx, childInh, rowH);
+        const k = st.align && st.align !== "stretch" && !fills(c, "height") ? first[i] : lay(c, colW[i], ctx, childInh, rowH);
         k.x = x + (st.align === "center" ? (colW[i] - k.w) / 2 : st.align === "end" ? colW[i] - k.w : 0);
         k.y = y + (st.align === "center" ? (rowH - k.h) / 2 : st.align === "end" ? rowH - k.h : 0);
         kids.push(k);
@@ -241,7 +257,7 @@ export function lay(node: LNode, availW: number, ctx: LayoutCtx, inh: Inh = {}, 
     const between = st.justify === "space-between" && n > 1 ? slack / (n - 1) : 0;
     const align = st.align ?? "stretch";
     kids = node.children.map((c, i) => {
-      const k = align === "stretch" || wantsRoom(c, "height") ? lay(c, widths[i], ctx, childInh, lineH) : first[i];
+      const k = align === "stretch" || fills(c, "height") ? lay(c, widths[i], ctx, childInh, lineH) : first[i];
       k.x = x;
       k.y = align === "center" ? (lineH - k.h) / 2 : align === "end" ? lineH - k.h : 0;
       x += widths[i] + gap + between;
@@ -270,7 +286,7 @@ export function lay(node: LNode, availW: number, ctx: LayoutCtx, inh: Inh = {}, 
     let y = st.justify === "center" ? slack / 2 : st.justify === "end" ? slack : 0;
     const between = st.justify === "space-between" && n > 1 ? slack / (n - 1) : 0;
     kids = first.map((k, i) => {
-      const fit = align === "stretch" || squeezed[i] !== undefined ? k : lay(node.children[i], Math.min(k.natW, cw), ctx, childInh);
+      const fit = align === "stretch" || squeezed[i] !== undefined ? k : lay(node.children[i], node.children[i].style.full?.width ? cw : Math.min(k.natW, cw), ctx, childInh);
       fit.x = align === "center" ? (cw - fit.w) / 2 : align === "end" ? cw - fit.w : 0;
       fit.y = y;
       y += fit.h + gap + between;

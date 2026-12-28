@@ -25,8 +25,13 @@ body box and exported as native, editable PowerPoint shapes (rounded rectangles,
   Charts written as separate \`\`\`diagram fences each take a column of their own and squeeze the cards.
 - CSS (in \`style\` only): display (flex | grid | block), flex-direction, flex, grid-template-columns
   (\`repeat(3, 1fr)\` or \`1fr 2fr\`), gap, padding, align-items, justify-content, width, height, background,
-  border (\`2px solid …\`), border-radius, color, font-size (small | medium | large | x-large | xx-large),
-  font-weight, text-align, object-fit. Lengths are px on a 1280×720 slide.
+  border (\`2px solid …\`), border-radius, color, font-size (small | medium | large | x-large | xx-large | xxx-large | 4em | 5em | 6em),
+  font-weight, text-align, object-fit. Lengths are px on a 1280×720 slide; \`width\` / \`height\` also take \`100%\`.
+- Sizes are multiples of the template's body text: xx-large = 2×, xxx-large = 3×, 4em / 5em / 6em = 4× / 5× / 6×. Above xx-large
+  is for ONE short hero number (\`<h1 style="font-size:4em; color:var(--accent1)">89%</h1>\`), not for a sentence:
+  it stays on one line and gets smaller (down to xx-large) when the column is too narrow.
+- A block is as tall as its content unless told to fill: \`flex:1\` or \`height:100%\` on a top-level \`div\` takes the height
+  left in the body box, and grid rows share it equally. \`justify-content:center\` centres what is inside a tall card.
 - Colours: THEME TOKENS ONLY — \`var(--accent1)\`…\`var(--accent6)\`, \`var(--tx1)\`, \`var(--tx2)\`,
   \`var(--bg1)\`, \`var(--bg2)\`; lighter / darker via \`color-mix(in srgb, var(--accent1) 12%, white)\` or \`… 70%, black)\`
   (exported as PowerPoint theme colours, so they follow a theme change). No #hex / rgb(), no mix of two tokens.

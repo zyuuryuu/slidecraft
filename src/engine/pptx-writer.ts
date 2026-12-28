@@ -20,6 +20,7 @@ import {
   type TextRun,
   type TextOpts,
   type EdgeLineOpts,
+  type PaintOptions,
 } from "./diagram-painter";
 import { PX_PER_PT, shrinkScale, wrapToWidth, type ImageOpts } from "./draw-target";
 import type { PathSeg } from "./svg-path-geom";
@@ -128,8 +129,9 @@ class PptxDrawTarget implements DrawTarget {
     this.addLeaf();
     const x = Math.min(from.x, to.x);
     const y = Math.min(from.y, to.y);
-    const w = Math.abs(to.x - from.x) || 0.001;
-    const h = Math.abs(to.y - from.y) || 0.001;
+    // A straight line has a side of exactly 0: with 0.001in instead, PowerPoint drew it one pixel askew (#1097).
+    const w = Math.abs(to.x - from.x);
+    const h = Math.abs(to.y - from.y);
     this.slide.addShape("line", {
       x,
       y,
@@ -184,7 +186,7 @@ class PptxDrawTarget implements DrawTarget {
     container.align = opts.align;
     if (opts.valign !== undefined) container.valign = opts.valign;
     if (opts.shrink) container.fit = "shrink";
-    if (opts.wrap) container.wrap = true;
+    if (opts.wrap !== undefined) container.wrap = opts.wrap;
     if (opts.tight) Object.assign(container, { margin: 0, wrap: false });
     // #938: the shared shrink / wrap rule measures against the whole box, as the preview does. PowerPoint's default
     // 0.1in side insets would re-wrap a line that fits the box but not "box − 0.2in", so such texts carry none.
@@ -256,7 +258,7 @@ export interface RenderOptions {
   useHeaderBar?: boolean;
   omitTitle?: boolean;
   /** Confine the diagram to a slide region (inches) — diagram-beside-text. */
-  region?: { x: number; y: number; w: number; h: number };
+  region?: PaintOptions["region"];
   templatePath?: string;
 }
 
