@@ -53,6 +53,7 @@ export function chartIssues(slide: SlideIR): ChartIssue[] {
       const axis = right && isRight(x, si) ? right : left;
       return at < axis.ymin || at > axis.ymax ? [`${x.series[si].name || `${x.series[si].kind} ${si + 1}`}・${x.categories[ci] ?? ci + 1} = ${at}`] : [];
     });
+    for (const l of x.lines ?? []) if (l.value < ymin || l.value > ymax) out.push(`lines の ${l.label || "線"} = ${l.value}`);
     if (out.length === 0) return settings;
     return [...settings, { id: "chart-value-outside-axis", message: `グラフの値 ${out.length} 件が縦軸の範囲（${ymin}〜${ymax}）の外にあり、端で切れて描かれます: ${listed(out)}。ymin / ymax${right ? "（右の軸は ymin2 / ymax2）" : ""} を広げるか、書かずに自動にしてください` }];
   });

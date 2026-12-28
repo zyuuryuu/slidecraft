@@ -31,14 +31,15 @@ export const HOLE = 0.58;
 export const isDoughnut = (spec: DiagramSpec): boolean => spec.pie?.style === "doughnut";
 export const isSliceDim = (spec: DiagramSpec, label: string): boolean => !!spec.pie?.highlight?.length && !spec.pie.highlight.includes(label);
 
-/** The text in the hole: a large first line, smaller ones after it, sized so that the widest line fits. */
+/** The text in the hole: a large first line, smaller ones after it, sized so that the widest line fits with air on
+ *  both sides (a program that draws the hole at 50% whatever the file says still leaves it clear). */
 export function centerText(spec: DiagramSpec, r: number): { text: string; pt: number }[] {
   if (!isDoughnut(spec) || !spec.pie?.center) return [];
   const lines = spec.pie.center.split("\n").map((l) => l.trim()).filter(Boolean);
   const share = (i: number) => (i === 0 ? 1 : 0.5);
   const widest = Math.max(...lines.map((l, i) => estTextWidth(l, 1) * share(i)));
   const height = lines.reduce((h, _, i) => h + 1.2 * share(i), 0);
-  const pt = Math.min(32, (2 * r * HOLE * 0.72 * 72) / widest, (2 * r * HOLE * 0.7 * 72) / height);
+  const pt = Math.min(32, (2 * r * HOLE * 0.6 * 72) / widest, (2 * r * HOLE * 0.7 * 72) / height);
   return lines.map((text, i) => ({ text, pt: Math.max(7, pt * share(i)) }));
 }
 

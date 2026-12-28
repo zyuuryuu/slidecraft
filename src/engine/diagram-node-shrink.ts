@@ -13,7 +13,7 @@ import { loadDiagramYaml } from "./diagram-yaml";
 import { DiagramSpecSchema, type DiagramSpec } from "./schema";
 import type { SlideIR } from "./slide-schema";
 import { computeLayout } from "./layout-engine";
-import { fitTransform, scaledFontSize, type FigureBox } from "./draw-target";
+import { arrangedSpec, fitTransform, scaledFontSize, type FigureBox } from "./draw-target";
 import { resolveNodeStyle } from "./diagram-painter";
 import { nodeLabelBox, nodeTextFit, nodeTextScale } from "./diagram-node-text";
 import { slideBlockDiagrams } from "./slide-diagrams";
@@ -80,13 +80,14 @@ export function invalidDiagrams(slides: readonly SlideIR[]): { slideIndex: numbe
 }
 
 /**
- * The shrink export applies to `spec`'s labeled nodes, or undefined when the smallest painted label
+ * The shrink export applies to `written`'s labeled nodes, or undefined when the smallest painted label
  * stays at/above LEGIBLE_LABEL_PT (or the figure is not node-edge / has no labeled nodes).
  * `region` = the placeholder box a beside-text figure is confined to (placeholder-filler passes the
  * resolved body placeholder's style); omit for a solo figure, which fills the slide as laid out.
  */
-export function diagramNodeShrink(spec: DiagramSpec, region?: FigureBox): DiagramNodeShrink | undefined {
-  if (!NODE_EDGE_TYPES.has(spec.type)) return undefined;
+export function diagramNodeShrink(written: DiagramSpec, region?: FigureBox): DiagramNodeShrink | undefined {
+  if (!NODE_EDGE_TYPES.has(written.type)) return undefined;
+  const spec = arrangedSpec(written, region);
   // Export paints an embedded figure with omitTitle → the painter's default contentTop, which is
   // computeLayout's own default — so the bare call IS the export geometry.
   const positions = computeLayout(spec);

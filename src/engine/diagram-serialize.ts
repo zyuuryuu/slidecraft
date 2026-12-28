@@ -14,6 +14,7 @@ import { ganttSpecToMermaid } from "./diagram-gantt";
 import { journeySpecToMermaid } from "./diagram-journey";
 import { isPlainXychart, xychartSpecToMermaid } from "./xychart-mermaid";
 import { sequenceSpecToMermaid } from "./diagram-sequence";
+import { xychartYaml } from "./xychart-yaml";
 
 // ── DiagramSpec → Mermaid (reverse) ──
 
@@ -357,19 +358,7 @@ export function diagramSpecToYaml(spec: DiagramSpec): string {
       yaml += `    - name: ${q(t.name)}\n      section: ${q(t.section)}\n      start: ${t.start}\n      end: ${t.end}\n      status: ${q(t.status)}\n`;
     }
   }
-  if (spec.xychart) {
-    const xc = spec.xychart;
-    yaml += `\nxychart:\n  xlabel: ${q(xc.xlabel)}\n  ylabel: ${q(xc.ylabel)}\n  ymin: ${xc.ymin}\n`;
-    if (xc.ymax !== undefined) yaml += `  ymax: ${xc.ymax}\n`;
-    if (xc.style) yaml += `  style: ${xc.style}\n`;
-    if (xc.horizontal !== undefined) yaml += `  horizontal: ${xc.horizontal}\n`;
-    if (xc.labels !== undefined) yaml += `  labels: ${xc.labels}\n`;
-    if (xc.totals) yaml += `  totals: ${JSON.stringify(xc.totals)}\n`;
-    if (xc.highlight) yaml += `  highlight: ${JSON.stringify(xc.highlight)}\n`;
-    yaml += `  categories: ${JSON.stringify(xc.categories)}\n`;
-    yaml += xc.series?.length ? `  series:\n` : `  series: []\n`;
-    for (const s of xc.series ?? []) yaml += `    - kind: ${s.kind}\n      name: ${q(s.name)}\n      values: ${JSON.stringify(s.values)}\n`;
-  }
+  if (spec.xychart) yaml += xychartYaml(spec.xychart);
   if (spec.pie) {
     const { style, center, highlight } = spec.pie;
     yaml += style || center || highlight ? `\npie:\n` : `\npie: {}\n`;

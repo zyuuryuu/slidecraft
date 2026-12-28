@@ -33,6 +33,7 @@ const ARRANGED: Record<string, string> = {
   pie: mermaid('pie\n "自社" : 45\n "競合A" : 30\n "競合B" : 15\n "その他" : 10'),
   gantt: mermaid(ROADMAP),
   timeline: mermaid("timeline\n 2020 : 創業\n 2022 : 資金調達 : 製品公開\n 2024 : 海外展開\n 2026 : 上場準備"),
+  sequence: mermaid("sequenceDiagram\n participant U as 利用者\n participant A as API\n participant D as DB\n U->>A: 注文確定\n A->>D: 保存\n D-->>A: 完了\n A-->>U: 完了通知"),
   journey: mermaid("journey\n section 検討\n 検索する: 4: 利用者\n 比較する: 2: 利用者\n section 購入\n 申し込む: 3: 利用者, 営業"),
   quadrant: mermaid("quadrantChart\n x-axis 低い --> 高い\n y-axis 小 --> 大\n quadrant-1 すぐ着手\n quadrant-2 計画\n quadrant-3 見送り\n quadrant-4 余力で\n 施策A: [0.3, 0.6]\n 施策B: [0.95, 0.8]"),
 };
@@ -78,8 +79,8 @@ function placed(tpl: TemplateData, body: string, figure: string): { spec: Diagra
 const BESIDE = "- 売上は前年を上回った\n- 新規の顧客が増えた\n- 解約は減っている";
 
 describe("#1097 charts and calendars on every bundled template", () => {
-  it.each(Object.entries(ARRANGED))("%s: 12pt or more alone, 8.5pt or more beside text, inside its region, no text over another", (_n, figure) => {
-    for (const { name, tpl } of templates) for (const [where, body, floor] of [["alone", "", 12], ["beside", BESIDE, 8.5]] as const) {
+  it.each(Object.entries(ARRANGED))("%s: 12pt or more alone, 10pt or more beside text, inside its region, no text over another", (_n, figure) => {
+    for (const { name, tpl } of templates) for (const [where, body, floor] of [["alone", "", 12], ["beside", BESIDE, 10]] as const) {
       const { spec, region } = placed(tpl, body, figure);
       const { texts, shapes } = draw(spec, region);
       const at = `${name} ${where}`;
@@ -125,6 +126,13 @@ describe("#1097 the labels of box-and-line figures fill their boxes", () => {
 
   it("a label breaks at the writer's own spaces", () => {
     expect(nodeTextFit(node("倉庫端末 6 倉庫 600 台"), { ...box, w: 1.1 }, 12).lines).toEqual(["倉庫端末", "6 倉庫 600 台"]);
+  });
+
+  it("where no label fits, none is drawn larger than its box", () => {
+    const flat = { x: 0, y: 0, w: 0.4, h: 0.09 };
+    expect(nodeTextFit(node("工程12"), flat, 18).pt * 1.2 / 72).toBeLessThanOrEqual(flat.h);
+    const s = mermaidToDiagramSpec("flowchart LR\n" + Array.from({ length: 39 }, (_, i) => ` N${i}[工程${i + 1}] --> N${i + 1}[工程${i + 2}]`).join("\n"))!;
+    expect(nodeTextScale(s.nodes, computeLayout(s), () => ({ font_size: 11 }), 0.9)).toBe(1);
   });
 
   it("one label too long for its box does not hold back the others", () => {

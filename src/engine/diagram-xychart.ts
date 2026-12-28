@@ -21,7 +21,8 @@ import {
   rightRange, stackTotals, xychartRange,
 } from "./xychart-data";
 import { legendSeries } from "./xychart-extras";
-import { TARGET_THICK, marksHeadroom, marksRight, placeMarks, type PlacedValue, type XyMarks } from "./xychart-marks";
+import { TARGET_THICK, marksHeadroom, marksRight, placeMarks, type XyMarks } from "./xychart-marks";
+import { beside, clearValues, type PlacedValue } from "./xychart-labels";
 import { paintEnds, paintOverlay, paintTargets } from "./xychart-marks-paint";
 
 export { xychartRange } from "./xychart-data";
@@ -51,25 +52,29 @@ export interface XychartLayout {
   yticks: { y: number; x?: number; label: string }[];
   bars: ({ x: number; y: number; w: number; h: number } & Paint)[];
   areas: ({ upper: Pt[]; lower: Pt[] } & Paint)[];
-  polylines: ({ pts: Pt[] } & Paint)[];
+  polylines: ({ si: number; pts: Pt[] } & Paint)[];
   /** Category names: `x` = the slot's centre, or for sideways bars `y` = its centre. */
   xlabels: { x: number; y?: number; label: string }[];
   /** #1062: the written values; `on` = the fill the text lies on (absent: the page). */
   values: PlacedValue[];
   legend: ({ x: number; y: number; label: string; kind: "bar" | "line" | "area" | "target" } & Paint)[];
   /** #1126: the right axis, and what is drawn beside the bars and lines. */
-  right?: { ticks: { y: number; label: string }[]; name: string };
+  /** `apart`: the two axes have a part of the height each, so gridlines would serve neither. */
+  right?: { ticks: { y: number; label: string }[]; name: string; apart: boolean };
   marks?: XyMarks;
   /** Where the rows above the plot begin (the axis names stand on it). */
   headY: number;
   title?: string;
   titleY: number;
-  ylabel: string;
+  ylabel: string; xlabel: string;
   bbox: { minX: number; minY: number; maxX: number; maxY: number };
 }
 
 /** Bounds around the plot (inches): tick labels on the left, a margin on the right. */
 const LEFT = 0.85;
+/** The same in a narrow region, where the plot needs the width more than the tick labels do. */
+const NARROW_LEFT = 0.6;
+const NARROW_W = 3.2;
 const RIGHT = 0.25;
 const LEGEND_PITCH = 1.7;
 const LEGEND_ROW = 0.3;
@@ -89,6 +94,13 @@ const legendItems = (x: XyChart | undefined): number => (x ? legendSeries(x).len
 /** Rows above the plot: the title, the value axis' name (a region chart's own row), the topmost value label. */
 const headroom = (x: XyChart | undefined) => (x?.labels && !isHorizontal(x) ? VALUE_H : 0);
 
+/** Rows for the names of the axes: above the plot (left and right), and under what is written below it. Sideways bars
+ *  have the value axis below, and the categories' name above their column. */
+function axisNameRows(x: XyChart | undefined): { above: number; below: number } {
+  const [above, below] = x && isHorizontal(x) ? [x.xlabel, x.ylabel] : [x?.ylabel || x?.ylabel2, x?.xlabel];
+  return { above: above ? AXIS_NAME_H : 0, below: below ? AXIS_NAME_H : 0 };
+}
+
 /** #918: the frame of a chart laid out in a region of size `fit`: as wide as the region, wider only when the category
  *  names would run into each other. The axis name gets a row of its own under the title (a narrow chart's centred
  *  title would reach it), and the legend wraps into rows. */
@@ -97,13 +109,13 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
   const cats = x?.categories ?? [];
   const sideways = !!x && isHorizontal(x);
   const items = legendItems(x);
-  const left = sideways ? nameWidth(cats) : LEFT;
+  const left = sideways ? nameWidth(cats) : fit.w < NARROW_W ? NARROW_LEFT : LEFT;
   const extra = marksRight(x, sideways);
   const right = Math.max(sideways ? RIGHT + 0.15 : RIGHT, extra.ticks + extra.names);
-  const nameH = x?.ylabel || x?.ylabel2 ? AXIS_NAME_H : 0;
+  const names = axisNameRows(x);
   const perRow = (w: number) => Math.max(1, Math.floor((w - left - right) / LEGEND_PITCH));
-  const bottom = (w: number) => (items ? 0.32 + Math.ceil(items / perRow(w)) * LEGEND_ROW : 0.35) + (sideways ? nameH : 0);
-  const titleH = (spec.title ? 0.4 : 0.08) + (sideways ? 0 : nameH + headroom(x)) + marksHeadroom(x, sideways);
+  const bottom = (w: number) => (items ? 0.32 + Math.ceil(items / perRow(w)) * LEGEND_ROW : 0.35) + names.below;
+  const titleH = (spec.title ? 0.4 : 0.08) + names.above + headroom(x) + marksHeadroom(x, sideways);
   const slot = Math.max(0, ...cats.map((c) => Math.min(1.4, estTextWidth(c, 9) / 72))) + 0.08;
   const minW = Math.max(left + right + (sideways ? 2 : slot * Math.max(1, cats.length)), left + right + LEGEND_PITCH);
   const plotH = sideways ? Math.max(MIN_PLOT_H, NAME_ROW * cats.length) : MIN_PLOT_H;
@@ -132,12 +144,12 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
 
   // vertical block, centred so the chart clears the slide title/subtitle
   const over = marksHeadroom(x, sideways);
-  const titleH = (spec.title ? 0.4 : 0.08) + headroom(x) + over;
+  const titleH = (spec.title ? 0.4 : 0.08) + headroom(x) + over + (sideways ? axisNameRows(x).above : 0);
   const legendH = legendItems(x) ? 0.42 : 0.0;
   const avail = SLIDE_H - contentTop - 0.3;
   const blockH = Math.min(avail, 5.0);
   const top = contentTop + Math.max(0, (avail - blockH) / 2);
-  const nameBelow = sideways && x.ylabel ? AXIS_NAME_H : 0;
+  const nameBelow = axisNameRows(x).below;
 
   const frame = fit && regionFrame(spec, contentTop, textRoom(fit));
   const x0 = frame?.x0 ?? (sideways ? 0.1 + nameWidth(cats) : 0.95);
@@ -216,7 +228,7 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
       const v = values[values.length - 1];
       if (style === "waterfall" || below) continue;
       v.of = { si: b.si, ci: b.ci };
-      if (sideways ? rect.w > v.w : rect.h > VALUE_H + 0.05) v.alt = { on: paint, ...(sideways ? { x: end - 0.04 - v.w, align: "right" } : { y: end + 0.03 }) };
+      if (sideways ? rect.w > v.w : rect.h > VALUE_H + 0.05) v.alts = [{ place: "inEnd", ...(sideways ? { x: end - 0.04 - v.w, align: "right" } : { y: end + 0.03 }) }, { place: "ctr", ...(sideways ? { x: rect.x + (rect.w - v.w) / 2, align: "center" } : { y: rect.y + (rect.h - v.h) / 2 }) }];
     } else if (style === "range") {
       const text = `${write(b.from)}〜${write(b.to)}`;
       if (rangeInside) values.push({ x: rect.x, y: rect.y + rect.h / 2 - VALUE_H / 2, w: rect.w, h: VALUE_H, text, pt: VALUE_PT, align: "center", on: paint });
@@ -253,9 +265,9 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
       const pts = o.s.values.map((val, i) => ({ x: slotAt(i), y: yToPix(val, o.gi) }));
       if (x?.labels) pts.forEach((p, i) => {
         centred(p.x, p.y - VALUE_H - 0.06, other && isRight(x, o.gi) ? labelText(o.s.values[i], decimals2) : write(o.s.values[i]));
-        Object.assign(values[values.length - 1], { of: { si: o.gi, ci: i }, alt: { y: p.y + 0.06 } });
+        Object.assign(values[values.length - 1], { of: { si: o.gi, ci: i }, alts: beside(p) });
       });
-      return { color: colors[o.gi % colors.length], ...dimSeries(o.gi), pts };
+      return { si: o.gi, color: colors[o.gi % colors.length], ...dimSeries(o.gi), pts };
     });
 
   const legendY = yBot + 0.32 + nameBelow;
@@ -269,13 +281,15 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
   if (x && hasExtras(x)) {
     const at = (v: number, si?: number) => (sideways ? xToPix(clamp(v)) : yToPix(v, si));
     ({ marks, values } = placeMarks(x, { x0, x1, yTop, yBot, sideways, slotAt, slotW, at, ceiling: yTop - headroom(x) - over + 0.02, colors, bars, polylines, values }));
+  } else if (x?.labels && polylines.length) {
+    values = clearValues(values, { blocks: [], bars, points: polylines.flatMap((l) => l.pts) });
   }
-  const right: XychartLayout["right"] = other && { name: x.ylabel2 ?? "", ticks: [] };
+  const right: XychartLayout["right"] = other && { name: x.ylabel2 ?? "", ticks: [], apart: range.shownTo !== undefined };
   for (let v = other?.shownFrom ?? other?.ymin ?? 0; other && v <= other.ymax + 1e-9; v += other.step) right?.ticks.push({ y: yBot - ((v - other.ymin) / (other.ymax - other.ymin)) * (yBot - yTop), label: tickText(v) });
 
   return {
     ...(right ? { right } : {}), ...(marks ? { marks } : {}), headY: yTop - over,
-    x0, x1, yTop, yBot, yBase, yticks, bars, areas, polylines, xlabels, values, legend, title: spec.title, titleY: frame?.titleY ?? yTop - headroom(x) - over - 0.42, ylabel: x?.ylabel ?? "",
+    x0, x1, yTop, yBot, yBase, yticks, bars, areas, polylines, xlabels, values, legend, title: spec.title, titleY: frame?.titleY ?? yTop - headroom(x) - over - 0.42, ylabel: x?.ylabel ?? "", xlabel: x?.xlabel ?? "",
     ...(sideways ? { horizontal: { xBase: xToPix(Math.max(ymin, base)), labelW: nameWidth(cats) } } : {}),
     bbox: frame?.bbox ?? { minX: 0.1, minY: top - 0.05, maxX: SLIDE_W - 0.2, maxY: (legend.length ? legendY + 0.3 : yBot + 0.35 + nameBelow) },
   };
@@ -287,20 +301,23 @@ function paintAxes(dt: DrawTarget, lay: XychartLayout, theme: ThemeConfig): void
   const ink = bareTextColor(theme);
   const run = (text: string, fontSize: number) => [{ text, fontSize, fontFace: theme.fonts.body, color: ink, bold: false }];
   const side = lay.horizontal;
+  const labelW = Math.min(0.78, lay.x0 - lay.bbox.minX - 0.07);
   for (const tk of lay.yticks) {
     const [from, to] = tk.x === undefined ? [{ x: lay.x0, y: tk.y }, { x: lay.x1, y: tk.y }] : [{ x: tk.x, y: lay.yTop }, { x: tk.x, y: lay.yBot }];
-    if (!lay.right) dt.line(from, to, { color: grid, width: 0.5, dash: true, arrow: false }); // two axes: a line would belong to one of them only
-    if (tk.x === undefined) dt.text(run(tk.label, 9), { x: lay.x0 - 0.85, y: tk.y - 0.12, w: 0.78, h: 0.24 }, { align: "right", valign: "middle", shrink: true });
+    if (!lay.right?.apart) dt.line(from, to, { color: grid, width: 0.5, dash: true, arrow: false });
+    if (tk.x === undefined) dt.text(run(tk.label, 9), { x: lay.x0 - labelW - 0.07, y: tk.y - 0.12, w: labelW, h: 0.24 }, { align: "right", valign: "middle", shrink: true });
     else dt.text(run(tk.label, 9), { x: tk.x - 0.4, y: lay.yBot + 0.04, w: 0.8, h: 0.24 }, { align: "center", valign: "middle", shrink: true });
   }
   if (side) {
     dt.line({ x: side.xBase, y: lay.yTop }, { x: side.xBase, y: lay.yBot }, { color: ink, width: 1, arrow: false });
+    if (lay.xlabel) dt.text(run(lay.xlabel, 9), { x: lay.x0 - side.labelW, y: lay.headY - 0.26, w: side.labelW - 0.06, h: 0.22 }, { align: "right", valign: "middle", shrink: true });
     if (lay.ylabel) dt.text(run(lay.ylabel, 9), { x: lay.x1 - 1.6, y: lay.yBot + 0.28, w: 1.6, h: 0.22 }, { align: "right", valign: "middle", shrink: true });
     return;
   }
   dt.line({ x: lay.x0, y: lay.yTop }, { x: lay.x0, y: lay.yBot }, { color: ink, width: 1, arrow: false });
   dt.line({ x: lay.x0, y: lay.yBase }, { x: lay.x1, y: lay.yBase }, { color: ink, width: 1, arrow: false });
   if (lay.ylabel) dt.text(run(lay.ylabel, 9), { x: lay.x0 - 0.4, y: lay.headY - 0.26, w: 1.6, h: 0.22 }, { align: "left", valign: "middle", shrink: true });
+  if (lay.xlabel) dt.text(run(lay.xlabel, 9), { x: lay.x0, y: lay.yBot + 0.28, w: lay.x1 - lay.x0, h: 0.22 }, { align: "center", valign: "middle", shrink: true });
   if (!lay.right) return;
   dt.line({ x: lay.x1, y: lay.yTop }, { x: lay.x1, y: lay.yBot }, { color: ink, width: 1, arrow: false });
   for (const tk of lay.right.ticks) dt.text(run(tk.label, 9), { x: lay.x1 + 0.07, y: tk.y - 0.12, w: 0.5, h: 0.24 }, { align: "left", valign: "middle", shrink: true });

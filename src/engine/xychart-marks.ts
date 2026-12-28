@@ -8,7 +8,8 @@
  */
 import type { XyChart } from "./schema";
 import { estTextWidth, wrapToWidth, type Box } from "./draw-target";
-import { labelDecimals, labelText, isDim, isRight } from "./xychart-data";
+import { barStyle, labelDecimals, labelText, isDim, isRight } from "./xychart-data";
+import { clearValues, cross, inked, type LabelledBar, type PlacedValue } from "./xychart-labels";
 import { endNames, growthOf, notePoints } from "./xychart-extras";
 
 type Pt = { x: number; y: number };
@@ -21,20 +22,13 @@ export interface XyMarks {
   ends: (MarkText & { si: number; ci: number; color: string; dim?: boolean })[];
 }
 
-/** A written value; `alt` is where it goes when a line would cross it. `moved` = it went there. */
-export interface PlacedValue extends Box {
-  text: string; pt: number; align: "left" | "center" | "right"; bold?: boolean;
-  on?: { color: string; dim?: boolean };
-  of?: { si: number; ci: number };
-  alt?: Partial<PlacedValue>;
-  moved?: boolean;
-}
-
 export const MARK_PT = 9;
 export const GROWTH_PT = 10;
-export const TARGET_THICK = 0.035;
-/** The mark of a target reaches a little past the bars, which take 2/3 of the category. */
-export const TARGET_SHARE = 0.8;
+export const TARGET_THICK = 0.05;
+/** One bar per category beside the targets: a mark is as wide as that bar; else it spans all bars of the category. */
+export const targetAlone = (x: XyChart) => barStyle(x) === "clustered" && x.series.filter((s) => s.kind === "bar").length <= 1;
+/** Part of a category's width a target's mark takes. */
+export const targetShare = (x: XyChart) => (targetAlone(x) ? 1 / 1.8 : 0.8);
 const ROW = 0.2; // a line of a note or a name at a line end
 const PAD = 0.08;
 const NOTE_MAX_W = 1.9;
@@ -70,34 +64,17 @@ export interface Plot {
   /** Top of the free rows above the plot. */
   ceiling: number;
   colors: readonly string[];
-  bars: readonly Box[];
+  bars: readonly LabelledBar[];
   polylines: readonly { pts: readonly Pt[] }[];
   values: PlacedValue[];
 }
 
-/** The text itself inside its box. */
-function inked(v: PlacedValue): Box {
-  const w = width(v.text, v.pt);
-  const x = v.align === "left" ? v.x : v.align === "right" ? v.x + v.w - w : v.x + (v.w - w) / 2;
-  return { x, y: v.y + 0.02, w, h: v.h - 0.04 };
-}
-const cross = (a: Box, b: Box, gap = 0) => a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
 const boxOf = (a: Pt, b: Pt): Box => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
 /** A slanted line as small boxes. */
 const along = (a: Pt, b: Pt): Box[] => {
   const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.08));
   return Array.from({ length: n + 1 }, (_, i) => ({ x: a.x + ((b.x - a.x) * i) / n - 0.02, y: a.y + ((b.y - a.y) * i) / n - 0.02, w: 0.04, h: 0.04 }));
 };
-
-/** The values, each one out of the way of the lines and target marks. */
-function clearValues(values: readonly PlacedValue[], blocks: readonly Box[]): PlacedValue[] {
-  const hit = (v: PlacedValue) => blocks.filter((b) => cross(inked(v), b)).length;
-  return values.map((v) => {
-    if (!v.alt || hit(v) === 0) return v;
-    const other: PlacedValue = { ...v, ...v.alt, alt: undefined, moved: true };
-    return hit(other) < hit(v) ? other : v;
-  });
-}
 
 function growthArrow(x: XyChart, p: Plot, values: readonly PlacedValue[], targets: readonly Box[], lines: readonly Box[]): XyMarks["growth"] {
   const g = growthOf(x);
@@ -175,8 +152,10 @@ export function placeMarks(x: XyChart, p: Plot): { marks: XyMarks; values: Place
     return { from: { x: v, y: p.yTop - 0.04 }, to: { x: v, y: p.yBot }, label: { x: Math.min(p.x1 + 0.2 - w, v - w / 2), y: p.yTop - 0.04 - ROW, w, h: ROW, text } };
   });
   const targets = x.series.flatMap((s, si) => (s.kind !== "target" ? [] : s.values.slice(0, x.categories.length).map((v, ci) => {
-    const [a, start, size] = [p.at(v), p.slotAt(ci) - (p.slotW * TARGET_SHARE) / 2, p.slotW * TARGET_SHARE];
-    const box = p.sideways ? { x: a, y: start, w: TARGET_THICK, h: size } : { x: start, y: a - TARGET_THICK, w: size, h: TARGET_THICK };
+    const size = p.slotW * targetShare(x);
+    const [a, start] = [p.at(v), p.slotAt(ci) - size / 2];
+    // The mark ends at the value.
+    const box = p.sideways ? { x: v < 0 ? a : a - TARGET_THICK, y: start, w: TARGET_THICK, h: size } : { x: start, y: v < 0 ? a - TARGET_THICK : a, w: size, h: TARGET_THICK };
     return { ...box, ...(isDim(x, si, ci) ? { dim: true } : {}) };
   })));
   const ends = endNames(x).map(({ si, ci, text }) => {
@@ -187,7 +166,7 @@ export function placeMarks(x: XyChart, p: Plot): { marks: XyMarks; values: Place
 
   const lineBoxes = lines.map((l) => boxOf(l.from, l.to));
   const named = new Set(ends.map((e) => `${e.si},${e.ci}`)); // the name at the end already says this value
-  const values = clearValues(p.values.filter((v) => !v.of || !named.has(`${v.of.si},${v.of.ci}`)), [...lineBoxes, ...targets]);
+  const values = clearValues(p.values.filter((v) => !v.of || !named.has(`${v.of.si},${v.of.ci}`)), { blocks: [...lineBoxes, ...targets], bars: p.bars, points: p.polylines.flatMap((l) => l.pts) });
   const growth = growthArrow(x, p, values, targets, lineBoxes);
   const texts = [...values.map(inked), ...ends, ...(growth ? [growth.pill] : []), ...lines.flatMap((l) => (l.label ? [l.label] : []))];
   const solid = [

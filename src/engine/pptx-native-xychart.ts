@@ -13,10 +13,13 @@ import type PptxGenJS from "pptxgenjs";
 import type { DiagramSpec, XyChart } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { pieLabelInk } from "./diagram-pie";
-import { SERIES_COLORS as XY_COLORS } from "./diagram-xychart";
+import type { Box } from "./draw-target";
+import { SERIES_COLORS as XY_COLORS, computeXychartLayout } from "./diagram-xychart";
 import { BUILTIN_STEPS, dimColor } from "./series-colors";
 import { AXIS_PT, baseOptions, hex, type NativeChart, type NativeChartPart, type NativeChartSeries, type SeriesFormat, type SeriesLabels } from "./pptx-native-chart-base";
-import { barSpans, barStyle, isDim, isHorizontal, labelDecimals, labelFormat, stackTotals, xychartRange, type WaterfallRole } from "./xychart-data";
+import { barSpans, barStyle, hasExtras, isDim, isHorizontal, isRight, labelDecimals, labelFormat, rightRange, stackTotals, xychartRange, type WaterfallRole } from "./xychart-data";
+import { marksOf, partFormat, placedLabels, rangeBars, targetMark } from "./pptx-native-xychart-marks";
+import { targetAlone } from "./xychart-marks";
 
 /** 軸を持つ種（bar / line）の軸書式: 値軸の範囲・軸タイトル・目盛文字・破線グリッド（painter と同色）。 */
 function axisOptions(spec: DiagramSpec, theme: ThemeConfig): PptxGenJS.IChartOpts {
@@ -35,13 +38,14 @@ function axisOptions(spec: DiagramSpec, theme: ThemeConfig): PptxGenJS.IChartOpt
     valAxisMinVal: range.ymin / unit,
     ...(x.ymax !== undefined || range.step ? { valAxisMaxVal: (x.ymax ?? range.ymax) / unit } : {}),
     ...(range.step ? { valAxisMajorUnit: range.step / unit } : {}),
+    ...(range.shownTo !== undefined ? { valAxisLabelFormatCode: partFormat(range) } : {}),
     ...(unit > 1 ? { valAxisLabelFormatCode: "0%" } : {}),
     ...(range.ymin < 0 ? { catAxisLabelPos: "low" as const } : {}), // under the plot like the painter, not over the bars
     showCatAxisTitle: !!x.xlabel,
     ...(x.xlabel ? { catAxisTitle: x.xlabel, catAxisTitleColor: ink, catAxisTitleFontFace: font, catAxisTitleFontSize: AXIS_PT } : {}),
     showValAxisTitle: !!x.ylabel,
     ...(x.ylabel ? { valAxisTitle: x.ylabel, valAxisTitleColor: ink, valAxisTitleFontFace: font, valAxisTitleFontSize: AXIS_PT } : {}),
-    valGridLine: { color: hex(theme.diagram_style.edge_color), style: "dash", size: 0.5 },
+    valGridLine: range.shownTo !== undefined ? { style: "none" } : { color: hex(theme.diagram_style.edge_color), style: "dash", size: 0.5 },
     catGridLine: { style: "none" },
   };
 }
@@ -52,22 +56,33 @@ const AREA_OPTS: PptxGenJS.IChartOpts = { lineSize: 0 };
 
 const AREA_EDGE_SHIFT = 0.025;
 
-interface Drawn { kind: "bar" | "line" | "area"; color: string; data: NativeChartSeries; format: SeriesFormat }
+interface Drawn {
+  kind: "bar" | "line" | "area"; color: string; data: NativeChartSeries; format: SeriesFormat;
+  /** #1126: on the second pair of axes: a line read on the right, or a part of a target's mark (a bar). */
+  second?: boolean;
+}
 
 /** Drawing order of the chart types in one plot: areas at the back, lines in front. */
 const ORDER = ["area", "bar", "line"] as const;
 
 const present = (f: SeriesFormat) => Object.values(f).some((v) => v !== undefined);
 
+/** Gap between the marks of targets that span all bars of a category (0.8 of its width). */
+const MARK_GAP = 25;
+
+const isMark = (s: Drawn) => !!s.second && s.kind === "bar";
+const drawingOrder = (drawn: readonly Drawn[]) => [...ORDER.flatMap((k) => drawn.filter((s) => s.kind === k && !isMark(s))), ...drawn.filter(isMark)];
+
 /** The series in drawing order → one chart, or one part per type when they are mixed. */
 function assemble(drawn: readonly Drawn[], options: PptxGenJS.IChartOpts, bar: PptxGenJS.IChartOpts, area: PptxGenJS.IChartOpts): NativeChart {
   const own = { bar, line: LINE_OPTS, area };
   const data = drawn.map((s) => s.data);
-  const inOrder = ORDER.flatMap((k) => drawn.filter((s) => s.kind === k));
+  const marks = drawn.filter(isMark);
+  const inOrder = drawingOrder(drawn);
   const formats = Object.fromEntries(inOrder.flatMap((s, i) => (present(s.format) ? [[i, s.format]] : [])));
   const series = Object.keys(formats).length ? { series: formats } : {};
-  const kinds = ORDER.filter((k) => drawn.some((s) => s.kind === k));
-  if (kinds.length === 1) return { type: kinds[0], data, options: { ...options, ...own[kinds[0]], chartColors: drawn.map((s) => s.color) }, ...series };
+  const kinds = ORDER.filter((k) => drawn.some((s) => s.kind === k && !isMark(s)));
+  if (kinds.length === 1 && !drawn.some((s) => s.second)) return { type: kinds[0], data, options: { ...options, ...own[kinds[0]], chartColors: drawn.map((s) => s.color) }, ...series };
   return {
     type: "combo",
     data,
@@ -77,8 +92,9 @@ function assemble(drawn: readonly Drawn[], options: PptxGenJS.IChartOpts, bar: P
     // PptxGenJS strokes a line by its index WITHIN the part but fills its marker by its index across ALL
     // parts (and picks Math.random() when that overruns the list) — a uniform list makes both the same colour
     // and keeps the chart XML deterministic.
-    parts: kinds.flatMap((k): NativeChartPart[] => {
-      const of = drawn.filter((s) => s.kind === k);
+    parts: [...kinds, ...(marks.length ? ["marks" as const] : [])].flatMap((k): NativeChartPart[] => {
+      if (k === "marks") return [{ type: "bar", data: marks.map((s) => s.data), options: { ...bar, barGrouping: "clustered", barOverlapPct: 100, barGapWidthPct: MARK_GAP, chartColors: marks.map((s) => s.color) } }];
+      const of = drawn.filter((s) => s.kind === k && !isMark(s));
       if (k === "line") return of.map((s) => ({ type: k, data: [s.data], options: { ...LINE_OPTS, chartColors: drawn.map(() => s.color) } }));
       return [{ type: k, data: of.map((s) => s.data), options: { ...own[k], chartColors: of.map((s) => s.color) } }];
     }),
@@ -110,7 +126,8 @@ function waterfall(x: XyChart, theme: ThemeConfig, label: (o: Partial<SeriesLabe
   ];
 }
 
-export function xyChart(spec: DiagramSpec, theme: ThemeConfig): NativeChart | null {
+/** @param region the box the figure is fitted into, as for the painter: a chart with marks takes its places from there. */
+export function xyChart(spec: DiagramSpec, theme: ThemeConfig, contentTop = 0.8, region?: Box): NativeChart | null {
   const x = spec.xychart;
   if (!x || x.series.length === 0 || x.categories.length === 0) return null;
   const labels = x.categories;
@@ -118,12 +135,21 @@ export function xyChart(spec: DiagramSpec, theme: ThemeConfig): NativeChart | nu
   const style = barStyle(x);
   const stacked = style === "stacked" || style === "percent";
   if (style === "percent" && x.series.some((s) => s.kind === "line")) return null; // a line has no place on a 0-1 axis
+  const right = rightRange(x);
+  const lay = hasExtras(x) || x.labels ? computeXychartLayout(spec, contentTop, region, theme.figure?.series, theme.figure?.steps) : undefined;
+  const targets = x.series.some((s) => s.kind === "target");
+  if (targets && (style === "percent" || (right && !targetAlone(x)))) return null; // the marks need the second pair of axes themselves
+  if (targets && lay && x.series.some((s, si) => s.kind === "target" && !targetMark(x, si, lay, theme))) return null;
+  const range = style === "range" ? barSpans(x) : [];
+  if (range.some((b) => b.from < 0)) return null; // like a waterfall below 0
   const decimals = labelDecimals(x);
   const label = (o: Partial<SeriesLabels>): SeriesLabels => ({ format: labelFormat(decimals), color: hex(bareTextColor(theme)), font: theme.fonts.body, ...o });
   const sideways = isHorizontal(x);
   const bar: PptxGenJS.IChartOpts = {
     ...BAR_OPTS,
+    ...(hasExtras(x) && Math.max(1, ...barSpans(x).map((b) => b.slots)) === 1 ? { barGapWidthPct: 80 } : {}), // the painter's bars
     ...(sideways ? { barDir: "bar" } : {}),
+    ...(targets && targetAlone(x) ? { barOverlapPct: 100 } : {}), // the marks lie on the bars
     ...(style === "percent" ? { barGrouping: "percentStacked" } : style !== "clustered" ? { barGrouping: "stacked" } : {}),
   };
   const area: PptxGenJS.IChartOpts = { ...AREA_OPTS, ...(stacked ? { barGrouping: "stacked" } : {}) };
@@ -132,43 +158,62 @@ export function xyChart(spec: DiagramSpec, theme: ThemeConfig): NativeChart | nu
     ...axisOptions(spec, theme),
   });
 
+  /** The chart of these series, with its plot area and marks at the painter's places when it has any. */
+  const finish = (drawn: readonly Drawn[], opts: PptxGenJS.IChartOpts): NativeChart => {
+    const second = drawingOrder(drawn).flatMap((s, i) => (s.second ? [i] : []));
+    const { layout, ...marks } = lay ? marksOf(x, lay, second, theme) : {};
+    return { ...assemble(drawn, layout ? { ...opts, layout } : opts, bar, area), ...marks };
+  };
+
   const firstOnTop = sideways ? { firstOnTop: true } : {};
   if (style === "waterfall") {
     const drawn = waterfall(x, theme, label);
-    return drawn && { ...assemble(drawn, options(false), bar, area), ...firstOnTop };
+    return drawn && { ...finish(drawn, options(false)), ...firstOnTop };
   }
 
-  const drawn = x.series.map((s, si): Drawn => {
+  const plain = (s: XyChart["series"][number], si: number): Drawn => {
     const values = s.values.slice(0, labels.length);
     const own = palette[si % palette.length];
     const paint = isDim(x, si) ? dimColor(own, theme) : own;
     const dims = s.kind === "bar" && !isDim(x, si)
       ? values.flatMap((_, ci): [number, string][] => (isDim(x, si, ci) ? [[ci, dimColor(own, theme)]] : [])) : [];
     const onFill = s.kind === "area" || (s.kind === "bar" && stacked);
+    const numbers = !x.labels ? undefined : label({
+      ...(s.kind === "line" ? { position: "t" as const } : s.kind === "bar" ? { position: stacked ? "ctr" as const : "outEnd" as const } : {}),
+      // half of the first and last label would lie beside the area, in a colour chosen for the area
+      ...(s.kind === "area" && values.length > 1 ? { shiftX: { 0: AREA_EDGE_SHIFT, [values.length - 1]: -AREA_EDGE_SHIFT } } : {}),
+      ...(onFill ? { color: hex(pieLabelInk(paint, theme)), pointColors: byPoint(dims.map(([ci, c]) => [ci, hex(pieLabelInk(c, theme))])) } : {}),
+      // a piece of 0 has no room for its "0"
+      ...(onFill ? { format: `${labelFormat(decimals)};-${labelFormat(decimals)};;` } : {}),
+    });
     return {
-      kind: s.kind,
+      kind: s.kind === "target" ? "bar" : s.kind,
+      ...(isRight(x, si) ? { second: true } : {}),
       color: hex(paint),
       data: { name: s.name || `${s.kind} ${si + 1}`, labels, values }, // painter の凡例と同じ既定名
       format: {
         pointColors: byPoint(dims.map(([ci, c]) => [ci, hex(c)])),
-        labels: !x.labels ? undefined : label({
-          ...(s.kind === "line" ? { position: "t" as const } : s.kind === "bar" ? { position: stacked ? "ctr" as const : "outEnd" as const } : {}),
-          // half of the first and last label would lie beside the area, in a colour chosen for the area
-          ...(s.kind === "area" && values.length > 1 ? { shiftX: { 0: AREA_EDGE_SHIFT, [values.length - 1]: -AREA_EDGE_SHIFT } } : {}),
-          ...(onFill ? { color: hex(pieLabelInk(paint, theme)), pointColors: byPoint(dims.map(([ci, c]) => [ci, hex(pieLabelInk(c, theme))])) } : {}),
-          // a piece of 0 has no room for its "0"
-          ...(onFill ? { format: `${labelFormat(decimals)};-${labelFormat(decimals)};;` } : {}),
-        }),
+        labels: lay ? placedLabels(x, si, lay, numbers, theme, label) : numbers,
       },
     };
+  };
+
+  const drawn = x.series.flatMap((s, si): Drawn[] => {
+    if (s.kind === "target") {
+      const mark = lay && targetMark(x, si, lay, theme);
+      return mark ? [mark] : [];
+    }
+    if (style === "range" && s.kind === "bar") return lay && si === range[0]?.si ? rangeBars(x, lay, palette[si % palette.length], theme, label) : [];
+    return [plain(s, si)];
   });
+
   const totals = stackTotals(x);
   if (totals.length) {
     const values = labels.map((_, ci) => totals.find((t) => t.ci === ci)?.value ?? 0);
     drawn.push({ kind: "bar", color: "FFFFFF", data: { name: "合計", labels, values }, format: { hidden: true, labels: label({ position: "inBase", bold: true }) } });
   }
   return {
-    ...assemble(drawn, options(x.series.length > 1), bar, area),
+    ...finish(drawn, options(x.series.length > 1 && (!lay?.marks || lay.legend.length > 0))),
     ...firstOnTop,
     ...(style === "percent" && x.series.some((s) => s.kind === "area") ? { percentArea: true } : {}),
   };

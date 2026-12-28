@@ -50,7 +50,7 @@ const DEFAULT_GOLDEN: Record<string, string> = {
   "ppt/slides/_rels/slide4.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/slide1.xml": "5b937178b281ab5b96feb772cae2ba20d354aa920846cfd4afe7bd544fe4de0b",
   "ppt/slides/slide2.xml": "0006fdaab356d22c55782979e662b4e6f1a31ae8fb6737b368b4232d64aa98b3",
-  "ppt/slides/slide3.xml": "7467abbe7703946fb5b1681657d8aade00771674cca6d75fe04353e0ebd56536",
+  "ppt/slides/slide3.xml": "6745c64e25f7b880ab37500ba28c816d7fa1a38db1a882d9c16aba76fac10de7",
   "ppt/slides/slide4.xml": "b1f31b3157aa85e43d2a77b12b7265cc745cc319416a6088d4e3fe42bcdf996d",
 };
 

@@ -17,7 +17,15 @@ export class UserShapesTarget implements DrawTarget {
   private count = 0;
 
   /** @param frame the chart's frame in the layout's inches; @param scale how much larger than that it is drawn. */
-  constructor(private readonly frame: Box, private readonly scale: number, private readonly names: { line: string; shape: string; text: string }) {}
+  private readonly frame: Box;
+  private readonly scale: number;
+  private readonly names: { line: string; shape: string; text: string };
+
+  constructor(frame: Box, scale: number, names: { line: string; shape: string; text: string }) {
+    this.frame = frame;
+    this.scale = scale;
+    this.names = names;
+  }
 
   background(): void {}
   beginGroup(): void {}
