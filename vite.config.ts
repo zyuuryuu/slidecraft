@@ -26,6 +26,8 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    // 既定の 5 秒は、共有の CI ランナーが混むと、4 秒台で通るテスト（書き出し・ホスト連携）が落ちる。固まったテストはこれで止まる。
+    testTimeout: 20_000,
     include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],
   },
 })
