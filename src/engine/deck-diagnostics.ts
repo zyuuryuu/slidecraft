@@ -27,7 +27,7 @@ import { tableOverflow } from "./table-fit"; // #436/#444: the SAME judgment the
 import { strayMergeMessage } from "./table-merge";
 import { isBlankParagraphs, contentHead } from "./placeholder-binding";
 import { isFieldIdx, fieldRowName, type FieldKind } from "./field-rows";
-import { diagramNodeShrink, diagramNodeShrinkMessage, parseDiagramYaml, diagramInvalidReason } from "./diagram-node-shrink";
+import { diagramNodeShrink, diagramNodeShrinkMessage, parseDiagramYaml, invalidDiagrams } from "./diagram-node-shrink";
 import { fitTitle, slideRoleContent } from "./title-fit";
 import { kpiValueOverflows } from "./kpi-overflow";
 import { bodyBoxOverflows } from "./body-box-fit";
@@ -36,9 +36,7 @@ import { rescueMessage } from "./field-rescue";
 import { FIGURE_KIND_LABEL } from "./slide-figures";
 import { markerLayoutMissingHint } from "./slide-marker-hint";
 import { RULE_LEVEL, type ReviewRuleId } from "./review-rules";
-import { isLayoutBlock } from "./layout-block-parse";
-import { planLayoutBlock, issueRule } from "./layout-block-paint";
-import { diagramFontsFor } from "./diagram-fonts";
+import { layoutBlockIssues } from "./layout-block-check";
 import { slideMarkLayers, markProblems } from "./figure-marks-layout";
 import { chartIssues } from "./chart-axis-check";
 
@@ -135,8 +133,7 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
 
     // #587 never-silent: a figure DiagramSpecSchema rejects (e.g. `type: flow`) renders as nothing —
     // report the zod reason instead of skipping it as "not a figure" (same parse path as export, R8).
-    const invalid = slide.diagram && diagramInvalidReason(slide.diagram.yaml);
-    if (invalid) add("diagram-invalid", invalid, []);
+    for (const { message } of invalidDiagrams([slide])) add("diagram-invalid", message, []);
     for (const c of chartIssues(slide)) add(c.id, c.message, []); // #1057 / #1062 never-silent
 
     // #473 never-silent: a SOLO figure (a lone diagram at body ordinal 1, figure-placement) fills the slide
@@ -279,15 +276,8 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
         }
       }
 
-      // #854: a ```layout block's own diagnostics, from the SAME plan its painter draws (planLayoutBlock,
-      // R8) in the SAME region. Contrast needs the template's colours (themeColors); without them it is skipped.
-      for (const r of regions) {
-        if (r.figure.kind !== "code" || !isLayoutBlock(r.figure) || !r.ph) continue;
-        const plan = planLayoutBlock(r.figure.content, r.ph.style, { basePt: r.ph.style.fontSize, themeColors, pageBg: layout.background ?? themeColors?.bg1, checkContrast: !!themeColors, fonts: themeFonts && diagramFontsFor(themeFonts) });
-        for (const it of plan.issues) {
-          const id = issueRule(it);
-          issues.push({ slideIndex: i, title: slideTitle(slide), id, level: RULE_LEVEL[id], message: `layout ブロック: ${it.message}`, levers: id === "layout-block-fit" ? ["condense", "split"] : [] });
-        }
+      for (const it of layoutBlockIssues(regions, layout, themeColors, themeFonts)) { // #854: a ```layout block's own
+        issues.push({ slideIndex: i, title: slideTitle(slide), id: it.id, level: RULE_LEVEL[it.id], message: it.message, levers: it.id === "layout-block-fit" ? ["condense", "split"] : [] });
       }
       // #858 never-silent: a red circle / box outside its figure, or a label with no room in it (same layers export draws).
       for (const p of markProblems(slideMarkLayers(slide, layout.placeholders))) issues.push({ slideIndex: i, title: slideTitle(slide), id: p.id, level: RULE_LEVEL[p.id], message: p.message, levers: [] });

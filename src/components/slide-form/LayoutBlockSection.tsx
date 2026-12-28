@@ -8,10 +8,11 @@ import type { FigureBlock } from "../../engine/slide-schema";
 import { updateFigure } from "../../engine/slide-figure-edit";
 import { layoutTextFields, setLayoutText, type LayoutTextField } from "../../engine/layout-block-text";
 import { addLayoutCard, deleteLayoutCard, layoutCards, MAX_COLUMNS, MIN_CARDS, moveLayoutCard, setLayoutColumns } from "../../engine/layout-block-cards";
+import { layoutBlockDiagrams } from "../../engine/layout-block-parse";
 import { layoutLooks, type LayoutLook } from "../../engine/layout-block-look";
 import { isImeKey } from "../ime";
 import FigureGuides from "./FigureGuides";
-import { figuresOf } from "./figure-summary";
+import { figuresOf, figureSummary } from "./figure-summary";
 import { ADD_BTN, ItemButtons } from "./ItemList";
 import { FORM_INPUT } from "./form-styles";
 import LayoutLooks from "./LayoutLooks";
@@ -122,6 +123,13 @@ function LayoutCards({ slide, context, figure, block, onChange, onEditMarkdown }
             </div>
           );
       })}
+      {layoutBlockDiagrams(block.content).map((yaml, i) => (
+        <div key={`d${i}`} className="flex items-baseline gap-2 text-xs text-fg2">
+          <span className="font-semibold">{t("slideEditor.figureKind.diagram")}</span>
+          <span className="flex-1 truncate">{figureSummary({ kind: "diagram", placeholderIdx: "1", yaml }, t)}</span>
+          <span className="shrink-0 text-muted">{t("slideForm.layoutBlock.diagram")}</span>
+        </div>
+      ))}
       {count > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg2">
           <button type="button" className={ADD_BTN} onClick={() => setSource(addLayoutCard(block.content, { heading: t("slideForm.layoutBlock.heading"), body: t("slideForm.layoutBlock.body") }))}>

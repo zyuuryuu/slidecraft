@@ -662,6 +662,42 @@ Mermaid の `gitGraph` / `sankey` / `C4` などは、ネイティブ図に変換
 | アイコン | `<icon name="…"/>`（[lucide](https://lucide.dev/icons/) のアイコンの一部） |
 | 画像 | `<img src="data:image/png;base64,…">`（データ URI のみ。`border-radius:50%` で円形に切り抜き） |
 | 図形 | `<svg>` の四角・円・線・多角形・パス |
+| 図・グラフ | `<diagram>` と `</diagram>` の間に、` ```diagram ` と同じ YAML |
+
+### 数字カードとグラフを 1 枚に並べる
+
+` ```diagram ` を 2 つ書くと、カード・グラフ・グラフがそれぞれ別の列になります。カードの下や横にグラフを置きたいときは、layout ブロックの中に `<diagram>` で書きます。
+
+````markdown
+```layout
+<div style="display:flex; gap:16px">
+  <div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 20px"><p>売上</p><h2>144 億</h2></div>
+  <div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 20px"><p>営業利益</p><h2>65 億</h2></div>
+</div>
+<div style="display:flex; gap:16px">
+  <diagram style="flex:2">
+    type: xychart
+    nodes: []
+    xychart:
+      labels: true
+      categories: [Q1, Q2, Q3, Q4]
+      series:
+        - {kind: bar, name: 売上, values: [31, 34, 37, 42]}
+  </diagram>
+  <diagram>
+    type: pie
+    pie: {style: doughnut, center: 144億}
+    nodes:
+      - {id: a, label: クラウド, value: 112}
+      - {id: b, label: 機器, value: 32}
+  </diagram>
+</div>
+```
+````
+
+- 図は、残った幅と高さを使います。決めたいときは `width`・`height`・`flex` を書きます。
+- [編集できるグラフ](/guide/diagrams)としても書き出せます。
+- 図の中身は Markdown で直します。フォームには図の種類だけが出ます。
 
 - **色はテンプレートのテーマ色だけ**です（`var(--accent1)`〜`var(--accent6)`・`var(--tx1)`・`var(--bg1)` など）。PowerPoint で配色を替えると一緒に変わります。`#ff0000` のような色は使えません。
 - 長さの `px` は、1280×720 のスライド上の大きさです。

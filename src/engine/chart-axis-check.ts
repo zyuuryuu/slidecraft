@@ -10,6 +10,7 @@ import { scatterOutside, scatterProblems } from "./scatter-data";
 import { reachedValues, settingProblems, xychartRange } from "./xychart-data";
 import { parseDiagramYaml } from "./diagram-node-shrink";
 import { placedFigures } from "./figure-placement";
+import { slideBlockDiagrams } from "./slide-diagrams";
 
 const SHOWN = 3;
 
@@ -36,8 +37,9 @@ function scatterIssues(s: Scatter): ChartIssue[] {
 
 /** Per chart of the slide: the values outside its axis, and (#1062) each setting that does not take effect. */
 export function chartIssues(slide: SlideIR): ChartIssue[] {
-  return placedFigures(slide).flatMap(({ figure }) => {
-    const spec = figure.kind === "diagram" ? parseDiagramYaml(figure.yaml) : undefined;
+  const yamls = [...placedFigures(slide).flatMap(({ figure }) => (figure.kind === "diagram" ? [figure.yaml] : [])), ...slideBlockDiagrams(slide)];
+  return yamls.flatMap((yaml) => {
+    const spec = parseDiagramYaml(yaml);
     if (spec?.type === "pie") return pieIssues(spec);
     if (spec?.type === "scatter" && spec.scatter) return scatterIssues(spec.scatter);
     const x = spec?.type === "xychart" ? spec.xychart : undefined;

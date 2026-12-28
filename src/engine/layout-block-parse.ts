@@ -43,6 +43,7 @@ export type LNode =
   | { t: "box"; style: LStyle; children: LNode[] }
   | { t: "text"; tag: "h1" | "h2" | "h3" | "p"; text: string; style: LStyle; runs?: TextPart[] }
   | { t: "icon"; name: string; style: LStyle }
+  | { t: "diagram"; yaml: string; style: LStyle }
   | MediaNode;
 
 /** #857: one styled stretch of a heading/paragraph (`<strong>` / `<em>` / `<span style>`); texts join to `text`. */
@@ -143,7 +144,16 @@ export function parseStyle(src: string, issues: LIssue[]): LStyle {
 export const decodeText = (raw: string): string => decode(raw.replace(/\s+/g, " "));
 export const encodeText = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-type Tok = { k: "open"; tag: string; attrs: Record<string, string>; self: boolean; start: number; end: number } | { k: "close"; tag: string; end: number } | { k: "text"; text: string; start: number; end: number };
+/** #1069: the YAML of a `<diagram>` without the blank lines around it and the indent it stands in. */
+function dedent(raw: string): string {
+  const lines = raw.replace(/^[ \t]*\r?\n/, "").trimEnd().split(/\r?\n/);
+  const indent = Math.min(...lines.filter((l) => l.trim()).map((l) => l.length - l.trimStart().length));
+  return lines.map((l) => l.slice(indent)).join("\n");
+}
+/** What a `<diagram>`'s style may say: its size. The figure's own look is in its YAML. */
+const DIAGRAM_STYLE: ReadonlySet<string> = new Set(["width", "height", "grow"]);
+
+type Tok = { k: "open"; tag: string; attrs: Record<string, string>; self: boolean; start: number; end: number } | { k: "close"; tag: string; end: number } | { k: "text"; text: string; start: number; end: number } | { k: "diagram"; yaml: string; attrs: Record<string, string> };
 
 function tokenize(src: string, issues: LIssue[]): Tok[] {
   const out: Tok[] = [];
@@ -156,6 +166,14 @@ function tokenize(src: string, issues: LIssue[]): Tok[] {
     if (m[0].startsWith("</")) { out.push({ k: "close", tag, end: re.lastIndex }); continue; }
     const attrs: Record<string, string> = {};
     for (const a of (m[2] ?? "").matchAll(/([a-zA-Z][a-zA-Z0-9-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) attrs[a[1].toLowerCase()] = decode(a[2] ?? a[3] ?? "");
+    if (tag === "diagram") { // #1069: its content is YAML, read as written (no tags, no entities)
+      const close = src.indexOf("</diagram>", re.lastIndex);
+      if (close < 0) issues.push({ code: "parse", message: "<diagram> が閉じていません（</diagram> が要ります）" });
+      const end = close < 0 ? src.length : close;
+      out.push({ k: "diagram", yaml: dedent(src.slice(re.lastIndex, end)), attrs });
+      re.lastIndex = close < 0 ? src.length : close + "</diagram>".length;
+      continue;
+    }
     out.push({ k: "open", tag, attrs, self: m[3] === "/" || tag === "icon" || tag === "img", start: m.index, end: re.lastIndex });
   }
   return out;
@@ -218,6 +236,13 @@ export function parseLayoutBlock(src: string): { root: LNode & { t: "box" }; iss
       stack.length = at;
       continue;
     }
+    if (tk.k === "diagram") {
+      const style = parseStyle(tk.attrs.style ?? "", issues);
+      for (const a of Object.keys(tk.attrs)) if (a !== "style") issues.push({ code: "tag", message: `使えない属性です（無視しました）: <diagram ${a}>` });
+      if (Object.keys(style).some((k) => !DIAGRAM_STYLE.has(k))) issues.push({ code: "css", message: "<diagram> の style に書けるのは width・height・flex だけです（ほかは無視しました）" });
+      addChild({ t: "diagram", yaml: tk.yaml, style });
+      continue;
+    }
     const parent = top().node;
     if (parent?.t === "svg") { // #856: inside a drawing only shapes are allowed
       const shape = SVG_SHAPE_TAGS.has(tk.tag) ? svgShape(tk.tag, tk.attrs, issues) : (issues.push({ code: "tag", message: `<svg> の中では使えないタグです（無視しました）: <${tk.tag}>` }), undefined);
@@ -268,4 +293,10 @@ export function parseLayoutBlock(src: string): { root: LNode & { t: "box" }; iss
   if (stack.length > 1) issues.push({ code: "parse", message: `閉じていないタグがあります: <${top().tag}>` });
   normalizeText(root);
   return { root, issues, texts, tags };
+}
+
+/** #1069: the YAML of every `<diagram>` in a ```layout source, in order. */
+export function layoutBlockDiagrams(src: string): string[] {
+  const walk = (n: LNode): string[] => (n.t === "diagram" ? [n.yaml] : n.t === "box" ? n.children.flatMap(walk) : []);
+  return walk(parseLayoutBlock(src).root);
 }

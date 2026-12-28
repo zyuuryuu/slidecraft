@@ -874,7 +874,8 @@
       "parts": "(one field per bold or coloured part)",
       "columns": "Cards in a row",
       "minCards": "To leave fewer than {{n}} cards, edit the Markdown",
-      "editTitle": "Finer arrangement is edited in Markdown"
+      "editTitle": "Finer arrangement is edited in Markdown",
+      "diagram": "Edit its contents in Markdown"
     },
     "layoutLook": {
       "icon": "Icon",

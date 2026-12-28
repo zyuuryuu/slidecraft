@@ -123,3 +123,12 @@ it("#1002 カードを足す・動かす・消す・1 行の数を変える。�
   await act(async () => { select.value = "1"; select.dispatchEvent(new Event("change", { bubbles: true })); });
   expect(md()).toBe(before.replace("repeat(2, 1fr)", "repeat(1, 1fr)"));
 });
+
+it("#1069: a chart inside the block is listed, and the block's texts stay editable", async () => {
+  await open('# 題\n\n```layout\n<div style="display:flex"><p>売上</p></div>\n<diagram>\ntype: xychart\nnodes: []\nxychart:\n  categories: [Q1]\n  series:\n    - {kind: bar, name: 売上, values: [1]}\n</diagram>\n```\n');
+  const block = document.querySelector('[data-notation="layoutBlock"]')!;
+  expect(block.getAttribute("data-form")).toBe("edit");
+  expect(block.querySelectorAll("textarea")).toHaveLength(1);
+  expect(block.textContent).toContain("xychart");
+  expect(block.textContent).toContain(ja.slideForm.layoutBlock.diagram);
+});
