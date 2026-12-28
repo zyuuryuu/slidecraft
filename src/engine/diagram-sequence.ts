@@ -41,7 +41,7 @@ export interface SeqFit {
 
 /** Columns never get narrower than their texts need, up to MAX (inches): a narrower column would push the message
  *  labels into the per-label shrink path (#228) and trade one tiny-font failure for another. */
-const MIN_COL_W = { min: 1.1, max: 1.8 };
+const MIN_COL_W = { min: 1.0, max: 1.8 };
 const minColW = (spec: DiagramSpec): number => {
   const need = [...spec.edges.map((e) => estTextWidth(e.label ?? "", 9) / 72 + 0.3), ...spec.nodes.map((n) => (estTextWidth(n.label, 11) / 72 + 0.1) / 0.78)];
   return Math.min(MIN_COL_W.max, Math.max(MIN_COL_W.min, ...need));
@@ -54,10 +54,10 @@ export function computeSequenceLayout(spec: DiagramSpec, contentTop: number, fit
   // floor), so whitespace in the natural layout directly costs font size. With a fit target the
   // layout tightens its vertical constants and narrows the column spread toward the region's
   // aspect ratio; without one, the historical constants apply unchanged.
-  const margin = fit ? 0.3 : 0.6;
+  const margin = fit ? 0.1 : 0.6;
   const boxH = fit ? 0.42 : 0.5;
-  const gap = fit ? 0.34 : 0.5;
-  const headGap = 0.45; // participant box → first message row
+  const gap = fit ? 0.32 : 0.5;
+  const headGap = fit ? 0.36 : 0.45; // participant box → first message row
   const noteH = 0.4;
   const noteStack = 0.12; // gap between stacked notes (or a note and whatever follows in the same slot)
   // A message's label is drawn 0.28in ABOVE its line (see the msgs loop below) — a
@@ -86,7 +86,7 @@ export function computeSequenceLayout(spec: DiagramSpec, contentTop: number, fit
         cursorY += gap;
       }
     }
-    return { noteYs, msgYs, lifelineBottom: cursorY + 0.3 };
+    return { noteYs, msgYs, lifelineBottom: cursorY + (fit ? 0.1 : 0.3) };
   }
 
   let colW = (SLIDE_W - 2 * margin) / n;

@@ -26,12 +26,13 @@ export function paintGroupZones(
   theme: ThemeConfig,
   layoutScale: number,
   textScale = 1,
+  tallNames = false,
 ): { boxes: Map<string, [number, number, number, number]>; names: Box[] } {
   const ds = theme.diagram_style;
   const fonts = theme.fonts;
 
   const BASE_DEPTH_PAD: Record<number, number> = { 0: 0.25, 1: 0.18, 2: 0.12 };
-  const BASE_LABEL_H = 0.25;
+  const BASE_LABEL_H = tallNames ? 0.4 : 0.25; // a figure arranged for a small box keeps room for readable group names
   const padScale = Math.max(layoutScale, 0.4);
   const DEPTH_PAD: Record<number, number> = {};
   for (const [k, v] of Object.entries(BASE_DEPTH_PAD)) {

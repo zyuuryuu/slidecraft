@@ -8,7 +8,7 @@
  */
 
 import { joinUnbreakable } from "./line-break-rules";
-import type { ShapeType } from "./schema";
+import type { DiagramSpec, ShapeType } from "./schema";
 import type { ThemeConfig } from "./theme";
 import type { ConnectionPoint } from "./layout-engine";
 import { scaleSegs, type PathSeg } from "./svg-path-geom";
@@ -119,7 +119,16 @@ export interface ImageOpts {
 /** The box a figure is drawn in, and what the slide's body text says about the size of its text. */
 export interface FigureBox extends Box {
   textPt?: number;
+  /** Set when the figure is not drawn as written but in a more readable arrangement (figure-arrange). */
+  arranged?: Arrangement;
 }
+
+/** How a box-and-line figure flows, and the sizes of its boxes and gaps. */
+export type Arrangement = Pick<DiagramSpec, "direction" | "layout">;
+
+/** The figure that is drawn in `region`. */
+export const arrangedSpec = (spec: DiagramSpec, region: Pick<FigureBox, "arranged"> | undefined): DiagramSpec =>
+  (region?.arranged ? { ...spec, ...region.arranged } : spec);
 
 export interface PaintOptions {
   theme?: ThemeConfig;

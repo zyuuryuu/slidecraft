@@ -132,10 +132,15 @@ describe("diagnoseDeck — diagram-node-shrink (#473)", () => {
     });
     const BESIDE = `# 体制\n\n- 本文\n\n${fence(WBS_9)}`;
 
-    it("9 nodes beside text → warn (legible solo, illegible in a half-slide region)", () => {
-      const deck = parseMd(BESIDE);
+    it("9 nodes beside text → arranged so that they are readable, no warning (#1097)", () => {
+      expect(shrinkIssues(BESIDE, catalog, tpl.layouts)).toEqual([]);
+    });
+
+    it("9 nodes beside text in the author's own layout → warn (legible solo, illegible in a half-slide region)", () => {
+      const own = BESIDE.replace("type: orgchart", "type: orgchart\nlayout: { node_width: 2.2 }");
+      const deck = parseMd(own);
       expect(deck.slides[0].diagram?.placeholderIdx).toBe("2");
-      const issues = shrinkIssues(BESIDE, catalog, tpl.layouts);
+      const issues = shrinkIssues(own, catalog, tpl.layouts);
       expect(issues).toHaveLength(1);
       expect(issues[0].message).toContain("9");
     });
