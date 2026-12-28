@@ -185,13 +185,13 @@ export function nodeTextFit(node: Node, box: Box, size: number): { pt: number; b
   const pt = Math.min(size, (innerHeight(node, box) * 72) / 1.2); // never taller than the box, whatever the others reach
   const asOne = { pt, box, lines: [node.label], wrap: false };
   if (widthOf(node.label, pt) <= lineWidth(node, box, pt)) return asOne;
-  let shrunk = Math.min(pt, (pt * box.w) / widthOf(node.label, pt));
-  if (node.shape === "diamond") while (shrunk > 1 && widthOf(node.label, shrunk) > lineWidth(node, box, shrunk)) shrunk /= STEP; // its sides close in
+  let shrunk = pt; // the size at which one line keeps its margins
+  while (shrunk > 1 && widthOf(node.label, shrunk) > lineWidth(node, box, shrunk)) shrunk /= STEP;
   for (let p = pt; p > shrunk * 1.02; p /= STEP) {
     const b = broken(node, box, p);
     if (!b) continue;
     const x = normalizeIconName(node.icon) ? box.x : box.x + (box.w - b.w) / 2;
     return { pt: p, lines: b.lines ?? [node.label], wrap: !b.lines, box: { x, y: box.y, w: b.w, h: box.h } };
   }
-  return node.shape === "diamond" ? { ...asOne, pt: shrunk } : asOne;
+  return { ...asOne, pt: shrunk };
 }
