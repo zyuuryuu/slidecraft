@@ -16,6 +16,8 @@ import { BAR_HOVER } from "./bar-button";
 interface MasterPickerProps {
   masters: MasterEntry[];
   activeId: string;
+  /** The document's template: not always an entry of the list (a .scft carries its own, #1084). */
+  name: string;
   onSelect: (id: string) => void;
   /** Import a new master (.pptx) FAITHFULLY — keep its own layouts/placeholders. Omit → SELECT only. */
   onImport?: () => void;
@@ -26,11 +28,9 @@ interface MasterPickerProps {
   onRemove?: (id: string) => void;
 }
 
-export default function MasterPicker({ masters, activeId, onSelect, onImport, onRemake, onRemove }: MasterPickerProps) {
+export default function MasterPicker({ masters, activeId, name, onSelect, onImport, onRemake, onRemove }: MasterPickerProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const active = masters.find((m) => m.id === activeId);
-  const name = active ? active.name : t("masterPicker.selectMaster");
 
   return (
     // #724: the shadcn DropdownMenu (Base UI) — Portal, arrow keys, Esc / outside click, an item closes the menu itself.
