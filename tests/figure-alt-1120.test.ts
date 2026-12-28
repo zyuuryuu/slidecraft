@@ -11,7 +11,7 @@ import { parseMd } from "../src/engine/md-parser";
 import { loadTemplate, type TemplateData } from "../src/engine/template-loader";
 import { generatePptx } from "../src/engine/placeholder-filler";
 import { ALT_MAX, diagramAlt, figureNamer, mermaidPictureAlt, tableAlt } from "../src/engine/figure-alt";
-import { langAttr, markJapaneseRuns } from "../src/engine/text-lang";
+import { withLanguages } from "../src/engine/text-lang";
 import { parseDiagramYaml } from "../src/engine/diagram-node-shrink";
 import { mermaidToDiagramSpec } from "../src/engine/mermaid-to-diagram";
 import { DiagramSpecSchema, VALID_TYPES } from "../src/engine/schema";
@@ -68,7 +68,7 @@ describe("#1120 書き出した図・グラフ・表の代替テキスト", () =
     for (const run of docs.flatMap((d) => [...d.getElementsByTagName("a:r")])) {
       const rPr = run.getElementsByTagName("a:rPr")[0];
       const text = run.getElementsByTagName("a:t")[0].textContent!;
-      if (!rPr?.hasAttribute("lang")) continue; // the body text leaves the language to the reader's PowerPoint
+      expect([text, rPr?.hasAttribute("lang")]).toEqual([text, true]);
       if (JA.test(text)) { japanese++; expect([text, rPr.getAttribute("lang"), rPr.getAttribute("altLang")]).toEqual([text, "ja-JP", "en-US"]); }
     }
     expect(japanese).toBeGreaterThan(10);
@@ -134,7 +134,7 @@ describe("#1120 XML の書き換え", () => {
 
   it("段落の終わりは最後の文字の言語に合わせる", () => {
     const p = (a: string, b: string, end: string) => `<a:p><a:r><a:rPr ${a}/><a:t>ABC</a:t></a:r><a:r><a:rPr ${b}/><a:t>売上</a:t></a:r><a:endParaRPr ${end} dirty="0"/></a:p>`;
-    const [en, ja] = [langAttr("ABC"), langAttr("売上")];
-    expect(markJapaneseRuns(p(en, en, en))).toBe(p(en, ja, ja));
+    const [en, ja] = [`lang="en-US"`, `lang="ja-JP" altLang="en-US"`];
+    expect(withLanguages(p(en, en, en))).toBe(p(en, ja, ja));
   });
 });

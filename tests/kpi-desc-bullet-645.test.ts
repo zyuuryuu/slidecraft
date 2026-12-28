@@ -12,6 +12,7 @@
  *  - kpi 以外のスライドの slide XML が修正前と byte-identical（digest＝XML の sha256 を修正前の main で固定）
  * を確かめる。
  */
+import { withoutLang } from "./helpers/without-lang";
 import { describe, it, expect, beforeAll } from "vitest";
 import { createHash } from "crypto";
 import { readFileSync } from "fs";
@@ -104,7 +105,7 @@ async function lastSlide(md: string, tpl: TemplateData): Promise<{ layout: strin
   const deck = parseMd(md);
   const zip = await JSZip.loadAsync(await generatePptx(deck, tpl));
   const n = deck.slides.length;
-  const xml = await zip.file(`ppt/slides/slide${n}.xml`)!.async("string");
+  const xml = withoutLang(await zip.file(`ppt/slides/slide${n}.xml`)!.async("string"));
   const rels = await zip.file(`ppt/slides/_rels/slide${n}.xml.rels`)!.async("string");
   const layoutPart = /slideLayouts\/(slideLayout\d+\.xml)/.exec(rels)![1];
   const layoutXml = await zip.file(`ppt/slideLayouts/${layoutPart}`)!.async("string");
@@ -152,9 +153,9 @@ describe("#645 裁定 A: ラベル枠へ流れる kpi の説明行も buNone", (
  */
 const NON_KPI_DIGEST: Record<string, string> = {
   // writer と REPORT_PRESET は slide XML が同じ（配色・フォントは theme/master 側）なので digest も同じ。
-  writerDefault: "63175148bac69076a1454b19f987aaca0256521d6af1c4ea0ec98533ec5854cf", // 本文枠の ### 見出しを太字で書くため再記録（#1091。その b="1" を除くと前の値と一致）。#1088 のページ番号の枠が増えたため再記録
-  reportPreset: "63175148bac69076a1454b19f987aaca0256521d6af1c4ea0ec98533ec5854cf", // 本文枠の ### 見出しを太字で書くため再記録（#1091。その b="1" を除くと前の値と一致）。#1088 のページ番号の枠が増えたため再記録
-  report: "9f1d430bb86abadfb045f04855692ebbc5280298deda42498bd834a4b6d30026", // カードの箇条書きを本物の箇条書き（2 行目が記号の右にそろう）で書くため再記録。1 段のカードの高さを 55% から 62% にしたため再記録。 #1109: 枠の無い組が図形で描かれるため再記録（その前は #1091 の見出しの太字）。#1088 のページ番号の枠が増えたため再記録。#1120・#1141 でカードの名前と代替テキスト、図形の日本語の lang="ja-JP" が付いたため再記録
+  writerDefault: "286af1ff89dcac731a4d8bcd856b105a20824dfa010b7d5c7b78ec0a1d9720a7", // 本文枠の ### 見出しを太字で書くため再記録（#1091。その b="1" を除くと前の値と一致）。#1088 のページ番号の枠が増えたため再記録
+  reportPreset: "286af1ff89dcac731a4d8bcd856b105a20824dfa010b7d5c7b78ec0a1d9720a7", // 本文枠の ### 見出しを太字で書くため再記録（#1091。その b="1" を除くと前の値と一致）。#1088 のページ番号の枠が増えたため再記録
+  report: "bc5b60b8c2d6a2669366ebb7589fec6050e48a268b72f3a9ae02a91159208130", // カードの箇条書きを本物の箇条書き（2 行目が記号の右にそろう）で書くため再記録。1 段のカードの高さを 55% から 62% にしたため再記録。 #1109: 枠の無い組が図形で描かれるため再記録（その前は #1091 の見出しの太字）。#1088 のページ番号の枠が増えたため再記録。#1120・#1141 でカードの名前と代替テキスト、図形の日本語の lang="ja-JP" が付いたため再記録
 };
 
 describe("#645 kpi 以外のスライドの slide XML は byte-identical", () => {
@@ -164,7 +165,7 @@ describe("#645 kpi 以外のスライドの slide XML は byte-identical", () =>
       const zip = await JSZip.loadAsync(await generatePptx(deck, tpls[key]));
       const h = createHash("sha256");
       for (let i = 1; i < deck.slides.length; i++) {
-        h.update(await zip.file(`ppt/slides/slide${i}.xml`)!.async("string"));
+        h.update(withoutLang(await zip.file(`ppt/slides/slide${i}.xml`)!.async("string")));
       }
       expect(h.digest("hex")).toBe(NON_KPI_DIGEST[key]);
     });

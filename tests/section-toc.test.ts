@@ -8,6 +8,7 @@
  * - 宣言なし md は新コードパスに入らず byte-identical
  */
 
+import { withoutLang } from "./helpers/without-lang";
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync } from "fs";
 import { resolve } from "path";
@@ -395,7 +396,7 @@ describe("generatePptx — 章扉の全章リスト再掲が PPTX に出力さ�
     const slideFiles = Object.keys(zip.files).filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n));
     let chapter2Xml = "";
     for (const name of slideFiles) {
-      const xml = await zip.files[name].async("string");
+      const xml = withoutLang(await zip.files[name].async("string"));
       // the slide whose TITLE is "解決策" — not just any slide whose recap
       // list happens to mention it (every chapter's recap lists all chapter names).
       if (/idx="15"(?:(?!<\/p:sp>)[\s\S])*<a:t>解決策<\/a:t>/.test(xml)) chapter2Xml = xml;

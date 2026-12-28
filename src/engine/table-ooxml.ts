@@ -11,7 +11,7 @@ import { parseInline } from "./md-inline";
 import { BODY_FONT_XML, segmentToRun, type LinkResolver } from "./md-to-ooxml";
 import type { ColumnAlign } from "./md-table";
 import type { SchemeSpec } from "./layout-block-color";
-import { langAttr } from "./text-lang";
+import { withLanguages } from "./text-lang";
 import { tableHeaderColors, type TableHeaderColors } from "./table-colors";
 import { OUTLINE_PT, tableBorder, tableCellStyles, type CellColor, type CellStyle, type TableHighlight } from "./table-highlight";
 
@@ -53,7 +53,7 @@ function mergeAttrs(cell: TableCell, r: number, c: number): string {
 function cellXml(text: string, isHeader: boolean, look: CellStyle, align: CellAlign, thin: string, sz: number, link?: LinkResolver, merge = ""): string {
   const pPr = ALIGN_PPR[align];
   const style = {
-    baseAttrs: [langAttr(text), `sz="${sz}"`],
+    baseAttrs: [`sz="${sz}"`],
     bold: isHeader,
     fillXml: solid(look.text),
     fontXml: BODY_FONT_XML,
@@ -63,7 +63,7 @@ function cellXml(text: string, isHeader: boolean, look: CellStyle, align: CellAl
     ? parseInline(text).map((seg) => segmentToRun(seg, style)).join("")
     : `<a:endParaRPr lang="en-US" sz="${sz}"/>`;
   return (
-    `<a:tc${merge}><a:txBody><a:bodyPr/><a:lstStyle/><a:p>${pPr}${run}</a:p></a:txBody>` +
+    `<a:tc${merge}><a:txBody><a:bodyPr/><a:lstStyle/>${withLanguages(`<a:p>${pPr}${run}</a:p>`)}</a:txBody>` +
     `<a:tcPr marL="${TABLE_CELL.marLREmu}" marR="${TABLE_CELL.marLREmu}" marT="${TABLE_CELL.marTBEmu}" marB="${TABLE_CELL.marTBEmu}" anchor="ctr">` +
     sideBorder("lnL", look.outline.l) + sideBorder("lnR", look.outline.r) + border("lnT", thin, look.outline.t) + border("lnB", thin, look.outline.b) +
     `${solid(look.fill)}</a:tcPr></a:tc>`

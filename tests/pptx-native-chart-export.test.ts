@@ -54,10 +54,10 @@ const DEFAULT_GOLDEN: Record<string, string> = {
   "ppt/slides/_rels/slide2.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide3.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide4.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
-  "ppt/slides/slide1.xml": "bc9937d0b63b1f2aa2649f0c3f880bf4dd1cb7b58c73cbeca9fcd7603a3f7257",
-  "ppt/slides/slide2.xml": "dae31d25e841e2d5feca756963858f19d08b642b0f111e096f66a3f43b8e5710",
-  "ppt/slides/slide3.xml": "79f0fc1d7b927e926dfd1dd26270ede0275ee85c2b70d3580d1682df4cfd400b",
-  "ppt/slides/slide4.xml": "9915142922acaacd527e72df66e907244888d41ffc6ced712c4e8b64e93e473b",
+  "ppt/slides/slide1.xml": "28b8bc82ee2936d9cb7fe048ea0b3c4ab4e1c5a4a2e399f69f0ea2f804a1e25d",
+  "ppt/slides/slide2.xml": "60dcfa50c32536685553bfdbfb2020f5b8e8be0658de4b5f216394f89695d21a",
+  "ppt/slides/slide3.xml": "ac7b1ea01a0c104d3b9483c8268f7fdb9995c3350c44265c046393fefb362ecc",
+  "ppt/slides/slide4.xml": "1a0ba84ededd0fbae9c9f2cbfa098a97c6d1f2237a6bd72d74b0390e86e5e453",
 };
 
 // native chart XML golden (pie / combo bar+line / radar) — pinned after a by-hand read of the XML and a
@@ -77,8 +77,8 @@ const DEFAULT_GOLDEN: Record<string, string> = {
 // over bars has a glow and marker edges in the page's colour, and lost PptxGenJS's unused black Arial label settings.
 const NATIVE_CHART_GOLDEN: Record<string, string> = {
   "ppt/charts/chart1.xml": "228932904f0b7aa1bee4d5816a7779dd031fdcfaa65810c93d8198ede186d0d2",
-  "ppt/charts/chart2.xml": "2f20ae7433e08f89a8a07818c7d4ac9d9285e981ec923bc09bf0b8a91fdf2ff3",
-  "ppt/charts/chart3.xml": "a82ea3d11f26478bfd59f8f3baf5b3311336f24fa6a4e5aafe4229a7058a6ef4",
+  "ppt/charts/chart2.xml": "fe990f3810b49069a85834cc219ad27c458d6a62bb250409273531e87af59a71",
+  "ppt/charts/chart3.xml": "13719163247db4ead2f994084c08a6f8e6dd3fbf769323ac4342eb23fbab49c9",
 };
 
 let tpl: TemplateData;
