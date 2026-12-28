@@ -37,6 +37,11 @@ describe("a name in two lines", () => {
     expect(twoLines("New customers")).toEqual(["New", "customers"]);
     expect(twoLines("データセンター")[1]).not.toMatch(/^[ー、。]/);
   });
+  it("never leaves one character on a line of its own", () => {
+    expect(twoLines("販管費")).toEqual(["販管費"]);
+    expect(twoLines("2026年")).toEqual(["2026年"]);
+    expect(twoLines("2026年度")).toEqual(["2026", "年度"]);
+  });
   it("never breaks inside a word or a number", () => {
     expect(twoLines("Internationalization")).toEqual(["Internationalization"]);
     expect(twoLines("2026")).toEqual(["2026"]);
