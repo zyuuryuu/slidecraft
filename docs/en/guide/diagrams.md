@@ -306,14 +306,13 @@ radar:
 ```
 
 ::: tip Exporting as native PowerPoint charts (`pie` / `xychart` / `scatter` / `radar`)
-By default charts are exported as groups of shapes, so the preview and the PPTX look the same. Passing
-`charts: "native"` to the MCP `export_pptx` tool turns these four types into native PowerPoint charts (with
+By default charts are exported as groups of shapes, so the preview and the PPTX look the same. Choosing
+"Editable charts" in **📁 File**, or passing `charts: "native"` to the MCP `export_pptx` tool, turns these four types into native PowerPoint charts (with
 their data embedded), so the recipient can fix numbers or colours via "Edit Data" in PowerPoint. The preview,
 HTML export and `get_slide_image` keep drawing them as shapes, so they are an **approximation** of what
 PowerPoint shows (PowerPoint draws native charts itself). All other diagrams are still exported as shapes,
 and so are a `waterfall` that goes below 0 and a `percent` chart with a line. The sums of a stacked chart and the values of
 a `waterfall` are the columns 「合計」 and 「値」 of the data sheet: update them too when you change the numbers.
-For now this is available from MCP only.
 :::
 
 ### kpi — KPI cards

@@ -95,6 +95,17 @@ Exports as `.pptx`. The key point is that **diagrams and tables are exported as 
 - Images (data URIs) are decoded and embedded as media.
 - [Speaker notes](/en/guide/markdown-authoring#speaker-notes-note) written with `<!-- note -->` land in PowerPoint's **native notes pane**. Slides without notes get no notes part at all, so a deck without notes exports exactly as before.
 
+#### Exporting charts as PowerPoint charts
+
+When the deck has a chart (`pie`, `xychart`, `scatter`, `radar`), a "Charts" choice appears under "📊 PPTX" in **📁 File**.
+
+| Choice | Output |
+|---|---|
+| **Shapes** (default) | Shapes that look the same as the preview. The numbers cannot be changed |
+| **Editable charts** | PowerPoint charts. Right-click and choose "Edit Data" to change the numbers. They look slightly different from the preview |
+
+What cannot become a PowerPoint chart is listed on the [Diagrams](/en/guide/diagrams) page.
+
 ### PDF
 
 **📁 File → 📕 PDF** saves a `.pdf`. **One slide is one page**, and it looks the same as the preview. The text is not an image, so it can be selected, searched and copied. [Speaker notes](/en/guide/markdown-authoring#speaker-notes-note) are not included.

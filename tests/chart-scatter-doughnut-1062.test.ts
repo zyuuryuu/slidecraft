@@ -11,7 +11,8 @@ import { computePieLayout, HOLE, ringSegs } from "../src/engine/diagram-pie";
 import { computeScatterLayout } from "../src/engine/diagram-scatter";
 import { scatterProblems, scatterRanges } from "../src/engine/scatter-data";
 import { canSerializeToMermaid, diagramSpecToYaml } from "../src/engine/diagram-serialize";
-import { chartSpecToNativeChart, nativeChartRect } from "../src/engine/pptx-native-chart";
+import { chartSpecToNativeChart, deckHasCharts, nativeChartRect } from "../src/engine/pptx-native-chart";
+import { parseMd } from "../src/engine/md-parser";
 import { buildNativeChartParts } from "../src/engine/pptx-native-chart-parts";
 import * as S from "../src/mcp/session";
 import { templateBytes } from "./native-chart-fixtures";
@@ -118,5 +119,16 @@ describe("#1062 text form and review", () => {
     expect((await issues({ ...BUBBLE, scatter: { ...BUBBLE.scatter!, xmax: 10 } }))[0].id).toBe("chart-value-outside-axis");
     const mixed = spec({ type: "scatter", scatter: { series: [{ points: [{ label: "a", x: 1, y: 1, size: 2 }, { label: "b", x: 2, y: 2 }] }] } });
     expect(scatterProblems(mixed.scatter!).join()).toContain("b");
+  });
+});
+
+describe("#1062 the File menu's chart choice appears only for charts PowerPoint can hold", () => {
+  it.each([
+    ["```diagram\ntype: pie\nnodes:\n  - { id: a, label: A, value: 1 }\n```", true],
+    ["```mermaid\npie\n  \"A\" : 1\n```", true],
+    ["```diagram\ntype: kpi\nnodes: []\nkpi: { cards: [{ value: \"1\" }] }\n```", false],
+    ["- 本文", false],
+  ])("%s → %s", (body, expected) => {
+    expect(deckHasCharts(parseMd(`# 図\n\n${body}\n`))).toBe(expected);
   });
 });

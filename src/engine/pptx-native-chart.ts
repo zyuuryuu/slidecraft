@@ -13,6 +13,10 @@
  */
 
 import type { DiagramSpec } from "./schema";
+import type { DeckIR } from "./slide-schema";
+import { slideFigures } from "./slide-figures";
+import { parseDiagramYaml } from "./diagram-node-shrink";
+import { mermaidToDiagramSpec } from "./mermaid-to-diagram";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { estTextWidth, fitTransform, type Box } from "./draw-target";
 import { HOLE, PIE_COLORS, computePieLayout, isDoughnut, isSliceDim, pieLabelInk } from "./diagram-pie";
@@ -138,6 +142,16 @@ export function chartSpecToNativeChart(spec: DiagramSpec, theme: ThemeConfig, re
  *  painter's legend) + the longest category name; plus a margin for the chart's own inner padding. */
 const PIE_LEGEND_INSET = 0.46;
 const PIE_FRAME_MARGIN = 0.3;
+
+const NATIVE_TYPES: ReadonlySet<string> = new Set(["pie", "xychart", "scatter", "radar"]);
+
+/** Whether the deck has a figure of a type that chartSpecToNativeChart can turn into a native chart. */
+export function deckHasCharts(deck: DeckIR): boolean {
+  return deck.slides.some((slide) => slideFigures(slide).some((f) => {
+    const spec = f.kind === "diagram" ? parseDiagramYaml(f.yaml) : f.kind === "mermaid" ? mermaidToDiagramSpec(f.mermaid) : null;
+    return !!spec && NATIVE_TYPES.has(spec.type);
+  }));
+}
 
 /** 埋め込み図（omitTitle＝painter の contentTop 0.8）の配置矩形（inch）: layout の bbox を、region があれば
  *  painter と同じ fitTransform で region に収めたもの。図形版の図が占める矩形と同じ。対象外は null。
