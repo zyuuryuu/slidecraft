@@ -44,7 +44,7 @@ test("ファイルを開く takes a PowerPoint file (→ the template) or a proj
     const chooser = page.waitForEvent("filechooser");
     await page.locator("[data-start=open]").click();
     const c = await chooser;
-    expect(await c.element().getAttribute("accept")).toBe(".scft,.pptx");
+    expect(await c.element().getAttribute("accept")).toBe(".scft,.pptx,.potx");
     await c.setFiles({ name, mimeType: "application/octet-stream", buffer });
   };
   const template = resolve("tests/fixtures/templates/技術報告_スタンダード水色_全レイアウト見本.pptx");

@@ -15,10 +15,10 @@ import { chartLayoutSize, estTextWidth, type DrawTarget } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 import { textRoom } from "./figure-text";
 import { pieLabelInk } from "./diagram-pie";
-import { dimColor } from "./series-colors";
+import { BUILTIN_STEPS, dimColor, type StepColors } from "./series-colors";
 import {
   areaBands, barSpans, barStyle, drawnSeries, isDim, isHorizontal, labelDecimals, labelText, niceCeil, stackTotals,
-  xychartRange, type WaterfallRole,
+  withinCategories, xychartRange,
 } from "./xychart-data";
 
 export { xychartRange } from "./xychart-data";
@@ -34,10 +34,6 @@ function fmtNum(v: number): string {
 
 /** A tick on a whole step (#1057), with all its decimals: fmtNum would write both 0.05 and 0.1 as "0.1". */
 export const tickText = (v: number) => (Math.abs(v) >= 1000 ? `${+(v / 1000).toFixed(6)}k` : `${+v.toFixed(6)}`);
-
-/** Waterfall colours: totals take the first series colour, steps up and down the next two. */
-export const waterfallColor = (role: WaterfallRole, colors: readonly string[]): string =>
-  colors[{ total: 0, up: 1, down: 2 }[role] % colors.length];
 
 type Pt = { x: number; y: number };
 /** A colour, faded by the painter when `dim` (only the painter knows the page). */
@@ -120,11 +116,11 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
 
 /** @param fit the region the chart will be fitted into (inches). Given → laid out for that size, so the text is
  *    readable there (#918, figure-text). Omitted → the full-slide layout, unchanged. */
-export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?: { w: number; h: number }, colors: readonly string[] = SERIES_COLORS): XychartLayout {
-  const x = spec.xychart;
+export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?: { w: number; h: number }, colors: readonly string[] = SERIES_COLORS, steps: StepColors = BUILTIN_STEPS): XychartLayout {
+  const x = spec.xychart && withinCategories(spec.xychart);
   const cats = x?.categories ?? [];
   const series = x ? drawnSeries(x) : [];
-  const n = Math.max(1, cats.length);
+  const n = Math.max(1, cats.length || Math.max(0, ...series.map((s) => s.values.length))); // #1090: unnamed items keep their place
   const sideways = !!x && isHorizontal(x);
   const style = x ? barStyle(x) : "clustered";
 
@@ -187,7 +183,7 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
     const barW = groupW / b.slots;
     const start = slotAt(b.ci) - groupW / 2 + b.slot * barW + barW * 0.08;
     const w = barW * 0.84;
-    const paint: Paint = { color: b.role ? waterfallColor(b.role, colors) : colors[b.si % colors.length], ...(b.dim ? { dim: true } : {}) };
+    const paint: Paint = { color: b.role ? steps[b.role] : colors[b.si % colors.length], ...(b.dim ? { dim: true } : {}) };
     let rect: { x: number; y: number; w: number; h: number };
     if (sideways) {
       const [a, z] = [xToPix(clamp(b.from)), xToPix(clamp(b.to))];

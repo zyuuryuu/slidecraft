@@ -28,7 +28,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const cliJs = join(root, "dist/mcp/cli.js");
 const templateB64 = readFileSync(join(root, "tests/fixtures/templates/Midnight_Executive_30_TemplateOnly.pptx")).toString("base64");
 /** 単独モードの組み込み一覧（#694: midnight ＋ 3 プリセット）。 */
-const BUILTIN_IDS = ["midnight", "builtin-pitch", "builtin-executive", "builtin-campaign"];
+const BUILTIN_IDS = ["midnight", "builtin-gijutsu", "builtin-koubunsho", "builtin-magazine", "builtin-pitch", "builtin-executive", "builtin-campaign"];
 /** GUI 役がホストへ載せる（seed する）テンプレ。単独の組み込みと区別できる id にする。 */
 const GUI_TEMPLATE = { id: "gui-company-1", name: "GUI の社内テンプレ", builtin: false, bytesBase64: templateB64 };
 const AI_INFO = { name: "Claude Desktop", version: "0.9.0" };

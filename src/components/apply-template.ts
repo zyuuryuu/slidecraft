@@ -19,6 +19,7 @@ import { augmentAndVerify } from "../engine/layout-augment";
 import type { AugmentPlan, AugmentOptions } from "../engine/layout-augment-plan";
 import type { AugmentStructure } from "../engine/layout-augment-structures";
 import { adjustTemplate, type TemplateAdjustRecipe } from "../engine/template-adjust";
+import { stripTemplateExt } from "../shared/template-file";
 
 export interface TemplateSetters {
   setTemplateData: (t: TemplateData) => void;
@@ -88,7 +89,7 @@ export interface ApplyTemplateResult {
 /**
  * Load bytes → build catalog → assess health. REJECTED (no title/body role) surfaces a parse error
  * and is not applied; ok/degraded is set as the active template. Returns the health so the caller
- * (master picker) can show findings + usable kinds. `name` is stripped of a trailing `.pptx`.
+ * (master picker) can show findings + usable kinds. `name` is stripped of its template extension.
  */
 export async function applyTemplateBytes(
   buf: ArrayBuffer | Uint8Array,
@@ -114,7 +115,7 @@ export async function applyTemplateBytesWithRepair(
     const health = assessTemplateHealth(buildCatalog(tpl));
     if (health.status !== "rejected") {
       setters.setTemplateData(tpl);
-      setters.setTemplateName(name.replace(/\.pptx$/i, ""));
+      setters.setTemplateName(stripTemplateExt(name));
       return {
         ok: true,
         health,
@@ -128,7 +129,7 @@ export async function applyTemplateBytesWithRepair(
       if (r.healthAfter.status !== "rejected") {
         const repaired = await loadTemplate(r.bytes);
         setters.setTemplateData(repaired);
-        setters.setTemplateName(name.replace(/\.pptx$/i, ""));
+        setters.setTemplateName(stripTemplateExt(name));
         return {
           ok: true,
           health: r.healthAfter,
@@ -166,7 +167,7 @@ export async function applyTemplateBytesAsRemake(
 ): Promise<RemakeResult> {
   try {
     const source = await loadTemplate(buf);
-    const cleanName = name.replace(/\.pptx$/i, "");
+    const cleanName = stripTemplateExt(name);
     const spec = masterToTemplateSpec(source, {
       name: i18n.t("applyTemplate.remakeName", { name: cleanName }),
     });
@@ -219,7 +220,7 @@ export async function applyTemplateBytesAsFaithfulRemake(
       return { ok: false, health };
     }
     setters.setTemplateData(remade);
-    setters.setTemplateName(i18n.t("applyTemplate.remakeName", { name: name.replace(/\.pptx$/i, "") }));
+    setters.setTemplateName(i18n.t("applyTemplate.remakeName", { name: stripTemplateExt(name) }));
     const hasLogo = remade.masterImages.length > 0 || remade.layouts.some((l) => l.images.length > 0);
     return {
       ok: true,
@@ -326,7 +327,7 @@ export async function applyTemplateBytesAsAugmented(
     const health = assessTemplateHealth(buildCatalog(augmented));
     if (health.status === "rejected") return { ok: false, health, reason: i18n.t("applyTemplate.augmentFailed", { reason: health.status }) };
     setters.setTemplateData(augmented);
-    setters.setTemplateName(name.replace(/\.pptx$/i, "") + i18n.t("app.augmentSuffix"));
+    setters.setTemplateName(stripTemplateExt(name) + i18n.t("app.augmentSuffix"));
     return {
       ok: true,
       health,

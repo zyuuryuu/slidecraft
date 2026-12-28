@@ -110,8 +110,8 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
     const markerHint = catalog && markerLayoutMissingHint(slide, i, deck.slides.length, catalog); // #593 never-silent
     if (markerHint) add("marker-layout-missing", markerHint, []);
 
-    // 句読点はスライドでは prose に見える（体言止めが読みやすい）。読点「、」が最も可読性を落とすので
-    // 強い警告（warn）、句点「。」は末尾を落とせば済むことが多いので軽い注意（info）。タイトル＋本文を走査。
+    // 句読点はスライドでは prose に見える（体言止めが読みやすい）。どちらも書き方の提案（info）。
+    // 文章で書く日本語の題名では「、」は普通なので、内容が消える指摘と並べない（#1096）。タイトル＋本文を走査。
     const allParas = slide.placeholders.flatMap((ph) => ph.paragraphs);
     const prose = allParas.map(textOf).join("\n");
     if (prose.includes("、")) add("touten-used", "読点「、」が使われている（中黒「・」や改行で整えると読みやすい）", ["polish"]);
@@ -201,7 +201,7 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
       // #97: name WHAT vanishes (head of the first unbound item), not just how many.
       // #972: when 「テンプレートを強化」 adds a layout that holds them all, say so (only body cells: it adds no other box).
       const fix = others.length > 0 && others.every((u) => /^[1-9]$/.test(u.idx)) ? augmentFixFor(slide, i, deck.slides.length, catalog, layouts) : undefined;
-      if (others.length > 0) add("unbound-content", `内容 ${others.length} 件（先頭「${contentHead(others[0].content)}」）がこのレイアウト（${layout.name}）に入りません（未束縛・出力時に消えます）${fix ? `。「テンプレートを強化」で ${fix}のレイアウトを追加すると入ります` : ""}`, fix ? ["augment"] : []);
+      if (others.length > 0) add("unbound-content", `内容 ${others.length} 件（先頭「${contentHead(others[0].content)}」）がこのレイアウト（${layout.name}）に入りません（出力時に消えます）${fix ? `。「テンプレートを強化」で ${fix}のレイアウトを追加すると入ります` : ""}`, fix ? ["augment"] : []);
       if (rows.length > 0) add("unbound-content", `${rows.map((u) => `${fieldRowName(u.idx as FieldKind)}:`).join(" / ")} 行の置き場（専用枠）がこのレイアウト（${layout.name}）にありません（出力時に消えます）。本文に書くか、枠のあるテンプレートを使ってください`);
       for (const r of plan.rescued ?? []) add("field-row-rescued", rescueMessage(r, layout.name));
 
