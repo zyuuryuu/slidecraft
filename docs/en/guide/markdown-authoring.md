@@ -244,6 +244,7 @@ Add `scale` or `bar` after the place in a highlight line and the table shows how
 - Numbers may carry a unit or a sign, such as `+12%` or `$1,200`. `△` and `▲` mean minus. Empty cells and `-` are skipped.
 - `scale` also reads words: Low / Medium / High, 低 / 中 / 高 and similar.
 - Negative values are red (gray when the theme color is red itself), and their bars run left from the zero line. When a `scale` has negatives, cells get stronger the further they are from zero.
+- When a row is highlighted as well (`row=2`), its bars stay strong and the other bars turn pale. With `row=2 accent2` its bars take that color.
 - Circles are drawn only when the table has a `◔`, `◑` or `◕` somewhere. A table with only `○` and `●` keeps them as text.
 - In PowerPoint, shades are ordinary cell fills; bars and circles are ordinary shapes on top of the table. Drag a circle's yellow handle to change how much is filled. When you move the table, select the group of shapes with it.
 - Cells that cannot be read as a number are reported by the review as `table-highlight-invalid`.

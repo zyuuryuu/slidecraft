@@ -139,6 +139,17 @@ describe("placement", () => {
     expect(cells[1][1]).toMatchObject({ text: "128", align: "right" });
     expect(tableAligns(t)).toEqual(["auto", "left", "left"]);
   });
+  it("a highlighted row keeps full bars, in its own colour if it names one; the others step back", () => {
+    const bars = (hs: TableHighlight[]) => draw(src(SALES, [{ col: 2, style: "bar" }, ...hs])).shapes.map((s) => s.color.hex);
+    const [plain] = bars([]);
+    expect(bars([])).toEqual([plain, plain]);
+    const [on, off] = bars([{ row: 2 }]);
+    expect(on).toBe(plain);
+    expect(contrast(off, "FFFFFF")).toBeLessThan(contrast(on, "FFFFFF"));
+    expect(bars([{ row: 2, color: "accent2" }])[0]).toBe(LIGHT.accent2);
+    expect(bars([{ row: 4 }])).toEqual([plain, plain]); // 0 and "-": that row has a value, but no bar
+    expect(bars([{ col: 1 }])).toEqual([plain, plain]);
+  });
   it("a rating takes the glyph's place; words after it stay beside the circle", () => {
     const { shapes, cells } = draw(src(RATES));
     expect(shapes.map((s) => s.kind === "circle" && s.quarters)).toEqual([1, 4, 0, 3]);

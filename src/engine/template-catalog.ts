@@ -748,7 +748,7 @@ export function pickLayout(
   role: LayoutRole,
   regions?: number,
   hasImage?: boolean,
-  table?: Pick<TableBlock, "rows" | "header" | "placeholderIdx">,
+  table?: Pick<TableBlock, "rows" | "placeholderIdx">,
 ): CatalogEntry | undefined {
   let candidates = catalog.filter((e) => e.role === role);
   if (candidates.length === 0) return undefined;
@@ -791,7 +791,7 @@ export function pickLayout(
     // than one body-count step (10), stronger than the addon/name tie-breaks; a table overflowing
     // EVERY candidate demotes them all equally → the old order (byte-identical).
     const box = table && e.bodyBoxes[bodyOrdinalIndex(table.placeholderIdx)];
-    if (box && tableOverflow(table.rows, box, barColumns(table))) s += 5;
+    if (box && tableOverflow(table.rows, box, barColumns({ header: true, ...table }))) s += 5;
     return s;
   };
   return [...candidates].sort((a, b) => score(a) - score(b))[0];

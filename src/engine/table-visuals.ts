@@ -10,7 +10,7 @@ import type { TableBlock } from "./slide-schema";
 import { cellAlign, computeNumericColumns, numberZoneIn, tableCellRects, tableFit, TABLE_CELL_IN, type CellAlign, type TableBox } from "./table-layout";
 import { isAnchor, tableGrid } from "./table-merge";
 import { accentOf, tableBorder, valueCells, type CellStyle } from "./table-highlight";
-import { negativeOf, strongColor, type CellColor } from "./table-scale";
+import { negativeOf, shadeColor, strongColor, type CellColor } from "./table-scale";
 import { cellNumber, cellRating, hasRatings, saysNothing } from "./table-values";
 import type { TableHeaderColors } from "./table-colors";
 
@@ -19,6 +19,7 @@ export type TableSource = Pick<TableBlock, "rows" | "header" | "align" | "highli
 const BAR_GAP_EM = 0.7; // number to bar
 const BAR_EM = 0.95; // a bar's thickness, at most this share of the row:
 const BAR_ROW = 0.55;
+const DIMMED = 0.35; // how strong the bars beside a highlighted row stay (0..1 of the colour scale)
 const AXIS_IN = 1 / 72;
 const CIRCLE_EM = 1.75;
 const CIRCLE_BESIDE_TEXT_EM = 1.3;
@@ -88,6 +89,7 @@ export function tableVisuals(
     if (!zone.has(c) || r < grid.headerRows || !isAnchor(cell, r, c) || cellNumber(cell.text) === undefined) return;
     cells[r][c] = { ...cells[r][c], align: "right", padR: Math.max(pad, rects[r][c].w - pad - zone.get(c)!) };
   }));
+  const focus = new Map((table.highlights ?? []).filter((h) => !h.style && h.row !== undefined).map((h) => [h.row! - 1, h]));
   for (const h of (table.highlights ?? []).filter((x) => x.style === "bar")) {
     const values = valueCells(table, h).filter((v): v is typeof v & { value: number } => v.value !== undefined);
     if (values.length === 0) continue;
@@ -97,6 +99,13 @@ export function tableVisuals(
     const unit = hi > lo ? room / (hi - lo) : 0; // one length per unit over all the cells of the line
     const accent = accentOf(theme, h.color, head);
     const [color, negative] = [accent, negativeOf(accent)].map((c) => colorOn(c, values));
+    // A highlighted row stands out in its bars too: they take its colour, and the other rows' bars step back.
+    const inFocus = values.some((v) => v.value !== 0 && focus.has(v.r));
+    const barColor = (r: number, below: boolean): CellColor => {
+      const own = focus.get(r);
+      if (own) return below ? negative : own.color ? colorOn(accentOf(theme, own.color, head), values) : color;
+      return inFocus ? shadeColor(below ? negativeOf(accent) : accent, DIMMED, paper.hex) : below ? negative : color;
+    };
     // With values on both sides of zero, a thin line down each column says where zero is.
     if (lo < 0 && hi > 0 && unit > 0) for (const c of new Set(values.map((v) => v.c))) {
       const own = values.filter((v) => v.c === c);
@@ -108,7 +117,7 @@ export function tableVisuals(
       const { y, h: rowH } = rects[r][c];
       const height = Math.min(BAR_EM * em, BAR_ROW * rowH);
       const x = start({ r, c }) + (Math.min(0, value) - lo) * unit;
-      shapes.push({ kind: "bar", r, c, box: { x, y: y + (rowH - height) / 2, w: Math.abs(value) * unit, h: height }, color: value < 0 ? negative : color });
+      shapes.push({ kind: "bar", r, c, box: { x, y: y + (rowH - height) / 2, w: Math.abs(value) * unit, h: height }, color: barColor(r, value < 0) });
     }
   }
 
