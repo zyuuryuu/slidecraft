@@ -1,0 +1,59 @@
+/**
+ * slide-patterns.test.ts — the page patterns the AI picks for management reports: every one must work as it is on
+ * every bundled template (no diagnostic, one slide, every figure drawn), and the sample deck is the same text.
+ */
+import { describe, it, expect } from "vitest";
+import { readFileSync, readdirSync } from "fs";
+import { resolve } from "path";
+import * as S from "../src/mcp/session";
+import * as G from "../src/mcp/guides";
+import { getBootstrap } from "../src/mcp/bootstrap";
+import { SLIDE_PATTERNS, slidePatternMenu } from "../src/engine/slide-patterns";
+import { slideFigures } from "../src/engine/slide-figures";
+
+const TEMPLATES = resolve(__dirname, "../public/templates/slide");
+const bundled = readdirSync(TEMPLATES).filter((f) => f.endsWith(".pptx")).sort();
+const DECK = SLIDE_PATTERNS.map((p) => p.markdown).join("\n\n---\n\n");
+
+describe("page patterns", () => {
+  it("ids are unique, and each says when to use it and how to fill it", () => {
+    expect(new Set(SLIDE_PATTERNS.map((p) => p.id)).size).toBe(SLIDE_PATTERNS.length);
+    for (const p of SLIDE_PATTERNS) expect([p.id, !!p.when && !!p.tips && !!p.label]).toEqual([p.id, true]);
+  });
+
+  it("no pattern pins a layout or writes a colour of its own (it has to follow any template)", () => {
+    for (const p of SLIDE_PATTERNS) expect([p.id, p.markdown.match(/<!-- slide:|#[0-9a-f]{6}\b|rgb\(/i)]).toEqual([p.id, null]);
+  });
+
+  it("samples/deck-06-report-patterns.md is the same slides", () => {
+    expect(readFileSync(resolve(__dirname, "../samples/deck-06-report-patterns.md"), "utf8").trimEnd()).toBe(DECK);
+  });
+
+  it.each(bundled)("%s: one slide per pattern, no diagnostic, all exported as editable charts", async (file) => {
+    const s = S.createSession(null);
+    await S.newProject(s, readFileSync(resolve(TEMPLATES, file)), DECK);
+    expect(S.getDeck(s).slides).toHaveLength(SLIDE_PATTERNS.length);
+    expect(S.getDiagnostics(s).issues.map((i) => `${SLIDE_PATTERNS[i.slideIndex].id}: ${i.message}`)).toEqual([]);
+    const { skipped, charts } = await S.exportPptxBytes(s, "reject", "native");
+    expect(skipped).toEqual([]);
+    expect(charts?.native).toBe(6); // bridge, two on the dashboard, trend, ranking, portfolio
+    for (const [i, slide] of S.getDeck(s).slides.entries()) {
+      expect([SLIDE_PATTERNS[i].id, slideFigures(slide).length]).toEqual([SLIDE_PATTERNS[i].id, 1]);
+    }
+  });
+});
+
+describe("get_slide_pattern", () => {
+  it("lists the menu without an id, returns one page with it, and refuses an unknown one with the ids", () => {
+    expect(G.getSlidePattern()).toMatchObject({ patterns: slidePatternMenu() });
+    for (const p of SLIDE_PATTERNS) expect(G.getSlidePattern(p.id)).toMatchObject(p);
+    const bad = G.getSlidePattern("nope");
+    expect(bad).toMatchObject({ ok: false });
+    for (const p of SLIDE_PATTERNS) expect((bad as { error: string }).error).toContain(p.id);
+  });
+
+  it("bootstrap carries the same menu, before a deck is open", () => {
+    const s = S.createSession(null);
+    expect(getBootstrap(() => s, undefined, true, null).slidePatterns).toEqual(G.getSlidePattern());
+  });
+});

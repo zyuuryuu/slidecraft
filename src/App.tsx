@@ -20,6 +20,7 @@ import InitializeModal from "./components/InitializeModal";
 import RefineProposal from "./components/RefineProposal";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useDeckController } from "./components/useDeckController";
+import { stripTemplateExt, TEMPLATE_EXTS } from "./shared/template-file";
 import { useMasterRegistry, BUILTIN_MASTER } from "./components/useMasterRegistry";
 import { loadDefaultMaster } from "./components/default-master";
 import TemplateDialog from "./components/TemplateDialog";
@@ -62,7 +63,7 @@ export default function App() {
     subMode, showLlmAssist, setShowLlmAssist, showAiPanel, setShowAiPanel,
     slideEditView, setSlideEditView, mdText, deck, templateData, parseError, editNotice, setEditNotice, generating,
     filePath, activeSlide, setActiveSlide, selected, setSelected, selectSlide, gotoLine, templateName,
-    undoDeck, redoDeck, canUndo, canRedo, handleEditorChange, applyMasterBytes, applyMasterBytesWithRepair, applyMasterBytesAsRemake, applyMasterBytesAsAugmented, applyMasterBytesAsAdjusted,
+    undoDeck, redoDeck, canUndo, canRedo, handleEditorChange, applyMasterBytes, applyMasterBytesWithRepair, applyMasterBytesAsRemake, applyMasterBytesAsAugmented, applyMasterBytesAsAdjusted, applyDefaultMaster, linkMaster, restoreTemplate, masterId = "",
     handleOpen, handleSave, handleGenerate, hasCharts, handleExportHtml, handleExportPdf, handleExportPng, handleSaveProject, handleOpenProject, handleOpenAny, handleOpenProjectFile, hasContent,
     handleLlmImport, handleStartEditing, handleEnterImport, handleCancelInitialize,
     handleStructureManuscript, handleSlideUpdate, handleDiagramChange, handleInsertImage, handleImageRectChange, handleApplySlide, previewSlideEdit, deckHint,
@@ -81,9 +82,9 @@ export default function App() {
   const { show: showUpdateBanner, latestVersion, dismiss: dismissUpdateBanner } = useUpdateBanner();
 
   // Master registry (Slice 1a): the global set of slide masters the draft can pick from (bundled
-  // sample + any imported this session). Selecting/importing applies it to the active doc (gated).
+  // sample + any imported this session). Selecting/importing applies it to the active doc (gated). Which entry a document
+  // uses (✓) is the document's own `masterId`: none for a .scft, which carries its template with it (#1084).
   const { masters, importMaster: registerMaster, getBytes: getMasterBytes, removeMaster } = useMasterRegistry();
-  const [masterId, setMasterId] = useState(BUILTIN_MASTER.id);
   // Intake transparency: `busy` drives the live progress bar during an import/remake; `result` is the
   // last completed intake. The summary bar is dismissable (`dismissed`) yet the result persists so the
   // template dialog's ⓘ can re-show it. A new intake un-dismisses.
@@ -97,8 +98,8 @@ export default function App() {
     const bytes = await getMasterBytes(id).catch(() => null);
     if (!bytes) return;
     const r = await applyMasterBytes(bytes, entry.name);
-    if (r.ok) setMasterId(id);
-  }, [masters, getMasterBytes, applyMasterBytes]);
+    if (r.ok) linkMaster(activeId, entry);
+  }, [masters, getMasterBytes, applyMasterBytes, linkMaster, activeId]);
   // Delete an imported master (built-ins are protected in the registry → the ✓ default always survives).
   // If the deleted one was active, re-select the default built-in so the deck never mirrors a gone master.
   const handleRemoveMaster = useCallback((id: string) => {
@@ -114,31 +115,31 @@ export default function App() {
       const r = await applyMasterBytesWithRepair(picked.bytes, picked.name, (plan) =>
         confirmDialog(describeRepairPlan(plan), t("app.repairTemplateTitle")));
       if (!r.ok) return;
-      const entry = registerMaster(picked.name, r.repairedBytes ?? picked.bytes);
-      setMasterId(entry.id);
-      if (r.summary) showIntake({ mode: "import", name: picked.name.replace(/\.pptx$/i, ""), summary: r.summary, ts: Date.now() });
+      const name = stripTemplateExt(picked.name);
+      linkMaster(activeId, registerMaster(name, r.repairedBytes ?? picked.bytes));
+      if (r.summary) showIntake({ mode: "import", name, summary: r.summary, ts: Date.now() });
     } finally {
       setIntakeBusy(null);
     }
-  }, [intakeBusy, registerMaster, applyMasterBytesWithRepair, showIntake, t]);
-  const handleImportMaster = useCallback(async () => { if (!intakeBusy) await importPicked(await pickBinaryFile(["pptx"], "PowerPoint")); }, [intakeBusy, importPicked]);
+  }, [intakeBusy, registerMaster, applyMasterBytesWithRepair, linkMaster, activeId, showIntake, t]);
+  const handleImportMaster = useCallback(async () => { if (!intakeBusy) await importPicked(await pickBinaryFile([...TEMPLATE_EXTS], "PowerPoint")); }, [intakeBusy, importPicked]);
   // Re-make（第2の口）: .pptx を取り込むが、フォント・配色・背景だけ受け継いで SlideCraft 自前の
   // レイアウトで作り直す。生成された canonical テンプレの bytes をレジストリに登録する。
   const handleRemakeMaster = useCallback(async () => {
     if (intakeBusy) return;
-    const picked = await pickBinaryFile(["pptx"], "PowerPoint");
+    const picked = await pickBinaryFile([...TEMPLATE_EXTS], "PowerPoint");
     if (!picked) return;
     setIntakeBusy({ mode: "remake", phase: { phase: "composing" } });
     try {
       const r = await applyMasterBytesAsRemake(picked.bytes, picked.name);
       if (!r.ok || !r.remadeBytes) return;
-      const entry = registerMaster(picked.name.replace(/\.pptx$/i, "") + t("app.remakeSuffix"), r.remadeBytes);
-      setMasterId(entry.id);
-      if (r.summary) showIntake({ mode: "remake", name: picked.name.replace(/\.pptx$/i, ""), summary: r.summary, ts: Date.now() });
+      const name = stripTemplateExt(picked.name);
+      linkMaster(activeId, registerMaster(name + t("app.remakeSuffix"), r.remadeBytes));
+      if (r.summary) showIntake({ mode: "remake", name, summary: r.summary, ts: Date.now() });
     } finally {
       setIntakeBusy(null);
     }
-  }, [intakeBusy, registerMaster, applyMasterBytesAsRemake, showIntake, t]);
+  }, [intakeBusy, registerMaster, applyMasterBytesAsRemake, linkMaster, activeId, showIntake, t]);
   // #568「テンプレを強化」: 有効なテンプレに無い N 列レイアウトを合成 → 確認 → 検査ゲート → 派生 bytes を登録。
   const handleAugmentMaster = useCallback(async (plan: AugmentPlan) => {
     if (intakeBusy || !templateData) return;
@@ -149,17 +150,17 @@ export default function App() {
       // Apply exactly what the confirmation listed (the plan's structures + rule), not a fresh default plan.
       const r = await applyMasterBytesAsAugmented(await templateData.zip.generateAsync({ type: "uint8array" }), name, { structures: plan.add.map((a) => a.structure), rule: plan.rule });
       if (!r.ok || !r.augmentedBytes) { if (r.reason) setEditNotice(r.reason); return; }
-      setMasterId(registerMaster(name + t("app.augmentSuffix"), r.augmentedBytes).id);
+      linkMaster(activeId, registerMaster(name + t("app.augmentSuffix"), r.augmentedBytes));
       if (r.summary) showIntake({ mode: "augment", name, summary: r.summary, ts: Date.now() });
     } finally {
       setIntakeBusy(null);
     }
-  }, [intakeBusy, templateData, templateName, applyMasterBytesAsAugmented, registerMaster, showIntake, setEditNotice, t]);
-  // テンプレ調整（#570 段 2）: 今のマスター＋レシピ → 派生をプレビューに即反映し、適用で「（調整）」として登録。
+  }, [intakeBusy, templateData, templateName, applyMasterBytesAsAugmented, registerMaster, linkMaster, activeId, showIntake, setEditNotice, t]);
+  // テンプレ調整（#570 段 2）: 今の資料のテンプレート＋レシピ → 派生をプレビューに即反映し、適用で「（調整）」として登録。
   const adjust = useTemplateAdjust({
-    masters, masterId, getMasterBytes, registerMaster, setMasterId, deck,
-    applySource: applyMasterBytes, applyAdjusted: applyMasterBytesAsAdjusted, restoreDeck: (d) => setDeck(d, "silent"),
+    docs, activeId, registerMaster, linkMaster, applyAdjusted: applyMasterBytesAsAdjusted, restore: restoreTemplate,
   });
+  const adjustingHere = adjust.session?.docId === activeId; // the band and the locks belong to that tab only
   // 新規テンプレ作成（テーマ2 S4）: スペック → template-writer で生成 → 通常のゲート経由で適用＋登録。
   const [showTemplateCreator, setShowTemplateCreator] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
@@ -168,12 +169,9 @@ export default function App() {
   const handleCreateTemplate = useCallback(async (spec: TemplateSpec) => {
     const bytes = await writeTemplate(spec);
     const r = await applyMasterBytes(bytes, spec.name);
-    if (r.ok) {
-      const entry = registerMaster(spec.name, bytes);
-      setMasterId(entry.id);
-    }
+    if (r.ok) linkMaster(activeId, registerMaster(spec.name, bytes));
     setShowTemplateCreator(false);
-  }, [registerMaster, applyMasterBytes]);
+  }, [registerMaster, applyMasterBytes, linkMaster, activeId]);
 
   // One shared AI instance for every surface (AiPanel / LlmAssist) so provider + key
   // config can never diverge.
@@ -195,14 +193,19 @@ export default function App() {
   // the collab bridge below can both depend on `notify` without a temporal-dead-zone reference.
   const [toast, setToast] = useState<{ message: string; ts: number; connected?: boolean } | undefined>(undefined);
   const notify = useCallback((message: string) => setToast({ message, ts: Date.now() }), []);
+  const startAdjust = () => {
+    if (!adjust.session) return void adjust.start();
+    switchDoc(adjust.session.docId); // one at a time → to the one that is open
+    notify(t("app.adjustElsewhere"));
+  };
   // Startup: load the default built-in through the registry (#117) — once (StrictMode-guarded), and
   // never silent: a fetch/gate failure surfaces as a toast instead of a blank template-less preview.
   const startupLoadRef = useRef(false);
   useEffect(() => {
     if (startupLoadRef.current) return;
     startupLoadRef.current = true;
-    void loadDefaultMaster({ getBytes: getMasterBytes, apply: applyMasterBytes, notify });
-  }, [getMasterBytes, applyMasterBytes, notify]);
+    void loadDefaultMaster({ getBytes: getMasterBytes, apply: (bytes) => applyDefaultMaster(bytes, BUILTIN_MASTER), notify });
+  }, [getMasterBytes, applyDefaultMaster, notify]);
   // Help/? (issue #114) — never-silent: if opener/window.open can't actually open the docs
   // site, surface the URL instead of failing quietly.
   const handleHelp = useCallback(async () => {
@@ -246,7 +249,7 @@ export default function App() {
   const slideMemos = useMemo(() => memoBadges(aiLists.memos), [aiLists.memos]);
   const pendingApprovals = collab.approvals?.pending.length ?? 0; // #689: the band, the dialog and the 協働 status line
   // 📝 原稿 gate — shared by the toolbar button and the AI dock's no-slide hint (#690) so they never diverge.
-  const draftGate = adjust.session ? "busy" : editLocked ? "newTab" : undefined; // #774: locked → the draft opens a new tab
+  const draftGate = adjustingHere ? "busy" : editLocked ? "newTab" : undefined; // #774: locked → the draft opens a new tab
 
   // Sync the latest observe-lock + bridge into the controller's refs from an EFFECT (not during
   // render → satisfies react-hooks/refs). Handlers read them at event time, after this effect runs.
@@ -388,8 +391,8 @@ export default function App() {
   const tip = (list: typeof diagnostics) => list.filter((d) => d.level === "info");
 
   // #843: the template dialog (📁 File → 🎨, or the name above the preview); gated as the 🎨 button was.
-  const templateGate = editLocked ? "shared" : adjust.session ? "busy" : undefined;
-  const masterName = masters.find((m) => m.id === masterId)?.name ?? t("masterPicker.selectMaster");
+  const templateGate = editLocked ? "shared" : adjustingHere ? "busy" : undefined;
+  const masterName = templateName || t("masterPicker.selectMaster");
 
   // While the Initialize modal is open, make the background non-interactive so Tab /
   // clicks can't reach the (visually obscured) Edit surface behind the dimmer.
@@ -426,8 +429,8 @@ export default function App() {
         approval={{ count: pendingApprovals, unsaved: collab.grantsUnsaved, onDismissUnsaved: collab.dismissGrantsUnsaved }} collabLock={editLocked ? { onEnd: sharing.end } : null}
         update={showUpdateBanner && latestVersion ? { latestVersion, onDismiss: dismissUpdateBanner } : null}
         intake={{ busy: intakeBusy, result: intakeDismissed ? null : intakeResult, onDismiss: () => setIntakeDismissed(true),
-          template: templateData, unbound: diagnostics.filter((d) => d.id === "unbound-content"), augmentHint: !editLocked && !adjust.session }}
-        adjust={adjust.session ? { session: adjust.session, busy: adjust.busy, onPreview: adjust.preview,
+          template: templateData, unbound: diagnostics.filter((d) => d.id === "unbound-content"), augmentHint: !editLocked && !adjustingHere }}
+        adjust={adjustingHere && adjust.session ? { session: adjust.session, inputs: adjust.inputs, onInputs: adjust.setInputs, busy: adjust.busy, onPreview: adjust.preview,
           onApply: (r) => void adjust.apply(r), onCancel: () => void adjust.cancel() } : null}
       />
 
@@ -461,7 +464,7 @@ export default function App() {
           onJump={(i) => selectSlide(i)}
           onFixDeterministic={(issue) => handleVisualizeSlide(issue.slideIndex)}
           onAiFix={handleAiFix}
-          onAugment={editLocked || adjust.session || !templateData ? undefined : () => void handleAugmentMaster(planTemplateAugmentation(templateData))}
+          onAugment={editLocked || adjustingHere || !templateData ? undefined : () => void handleAugmentMaster(planTemplateAugmentation(templateData))}
         />
         {/* #980: no slides yet → three ways to start instead of three empty panes. */}
         {!deck?.slides.length ? (
@@ -551,6 +554,7 @@ export default function App() {
         onGenerateAI={() => setShowLlmAssist(true)}
         masters={masters}
         activeMasterId={masterId}
+        templateName={masterName}
         onSelectMaster={handleSelectMaster}
         onImportMaster={handleImportMaster}
         onRemakeMaster={handleRemakeMaster}
@@ -588,7 +592,7 @@ export default function App() {
         onSelect={handleSelectMaster}
         onImport={handleImportMaster}
         onRemake={handleRemakeMaster}
-        onAdjust={() => void adjust.start()}
+        onAdjust={startAdjust}
         onAugment={handleAugmentMaster}
         template={templateData}
         onCreate={() => setShowTemplateCreator(true)}
