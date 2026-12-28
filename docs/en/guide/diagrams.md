@@ -251,7 +251,7 @@ xychart:
     - { kind: bar, name: Overseas, values: [31, 42, 56] }
 ```
 
-A waterfall has one bar series. Name its total bars in `totals`, and write the steps between them as positive (up) or negative (down) amounts.
+A waterfall has one bar series. Name its total bars in `totals`, and write the steps between them as positive (up) or negative (down) amounts. Steps up are green, steps down are red, and totals take a colour of the template.
 
 ```diagram
 type: xychart

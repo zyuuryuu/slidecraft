@@ -524,6 +524,8 @@ export async function generatePptx(
     "</Types>",
     `${mediaDefaultXml}${ctEntries.join("")}</Types>`,
   );
+  // A .potx declares its main part as a template; the exported deck is a presentation (#1092). A .pptx is unaffected.
+  ct = ct.replace("presentationml.template.main+xml", "presentationml.presentation.main+xml");
   zip.file("[Content_Types].xml", ct);
 
   const buf = await zip.generateAsync({

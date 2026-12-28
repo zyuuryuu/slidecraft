@@ -147,6 +147,7 @@
     "helpUrlFallback": "ドキュメントを開けませんでした。こちらの URL をお使いください: {{url}}",
     "augmentTemplateTitle": "テンプレートの強化",
     "augmentSuffix": "（強化）",
+    "adjustElsewhere": "この資料のテンプレート調整が終わっていません。先に、適用するか取り消してください",
     "adjustSuffix": "（調整）",
     "viewMarkdown": "Markdown"
   },
@@ -560,7 +561,7 @@
     "selectMaster": "未選択",
     "builtinSuffix": "（内蔵）",
     "importTitle": ".pptx のレイアウト・プレースホルダをそのまま活かして取り込む",
-    "importLabel": "テンプレートを取り込む（.pptx）",
+    "importLabel": "テンプレートを取り込む（.pptx / .potx）",
     "remakeTitle": "元のテンプレートの装飾・背景・レイアウトをそのまま保持し、フォントだけ整えて取り込む（ADR-0027）",
     "remakeLabel": "デザインを保持して取り込む（Re-make）",
     "createTitle": "配色とフォントを選んで新しいテンプレートを生成する",
