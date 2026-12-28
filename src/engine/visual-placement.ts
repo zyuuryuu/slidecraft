@@ -22,7 +22,7 @@ import { intrinsicImageSize } from "./image-intrinsic";
 import { bodyOrdinalIndex } from "./body-ordinal";
 import { placedFigures, type PlacedFigure } from "./figure-placement";
 import { isGroupedSlide } from "./slide-markers";
-import { fitImageInBox } from "./image-fit";
+import { fitImageInBox, SLIDE_IN } from "./image-fit";
 import { withTitleRoom, type FigureTitle } from "./figure-title";
 
 /**
@@ -74,9 +74,6 @@ export function imagePlaceholder(
   if (pics.length) return pics[Math.max(1, parseInt(placeholderIdx) || 1) - 1] ?? pics[0];
   return nthBody(bodyPlaceholders(layoutPlaceholders), placeholderIdx);
 }
-
-/** 16:9 slide size in inches (12192000×6858000 EMU). */
-export const SLIDE_IN = { w: 12192000 / 914400, h: 6858000 / 914400 };
 
 /**
  * The image's box (inches): the manual `rect` override, else its target placeholder's box. A BEHIND
@@ -153,7 +150,7 @@ export function slideImageEditGeometry(slide: SlideIR, layoutPlaceholders: reado
   return slide.image ? editGeometry(slide.image, slideImagePlaceholder(slide, layoutPlaceholders)) : undefined;
 }
 
-export { fitImageInBox };
+export { fitImageInBox, SLIDE_IN };
 
 /** New image rect for a preview drag gesture (案B): "move" translates the box (clamped onto the slide);
  *  a corner handle resizes from the OPPOSITE (fixed) corner, width-driven with the height following the

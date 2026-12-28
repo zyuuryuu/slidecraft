@@ -13,6 +13,7 @@ import type { DiagramSpec } from "./schema";
 import { figureColorsOf, type ThemeConfig } from "./theme";
 import { FIT_PAD, estTextWidth, type DrawTarget } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
+import { TEXT_SCALE, textRoom } from "./figure-text";
 
 export interface KpiCardBox {
   x: number; y: number; w: number; h: number;
@@ -30,8 +31,10 @@ function deltaColor(trend: string, theme: ThemeConfig): string {
   return figureColorsOf(theme).surface.accent;
 }
 
-/** Narrowest card (inches), and the value font the painter draws (pt). */
+/** Smallest card and the gap between cards (inches), and the value font the painter draws (pt). */
 const MIN_CARD_W = 1.6;
+const MIN_CARD_H = 1.1;
+const GAP = 0.3;
 const VALUE_PT = 30;
 /** Card width the widest value needs on one line: its estimated width + the value box's 0.2in + text insets. */
 const valueCardW = (cards: { value: string }[]) =>
@@ -50,24 +53,43 @@ function fitColumns(n: number, maxCols: number, availH: number, gap: number): nu
   return maxCols;
 }
 
+/** How the cards of a region are arranged: as many columns as keep the widest value on one line, and then the text as
+ *  large (up to TEXT_SCALE) as that arrangement holds. Fewer, wider cards for the sake of larger text would undo it. */
+function fitCards(cards: { value: string }[], region: { w: number; h: number }): { cols: number; totalW: number; avail: number } {
+  const n = Math.max(1, cards.length);
+  const need = valueCardW(cards);
+  const roomAt = (scale: number) => {
+    const { w, h } = textRoom(region, scale);
+    return { totalW: Math.max(MIN_CARD_W, w - 2 * FIT_PAD - 0.1), avail: h - 2 * FIT_PAD - 0.1 };
+  };
+  const plain = roomAt(1);
+  const cols = fitColumns(n, Math.max(1, Math.min(n, 4, Math.floor((plain.totalW + GAP) / (need + GAP)))), plain.avail, GAP);
+  const rows = Math.ceil(n / cols);
+  for (let scale = TEXT_SCALE; scale > 1; scale -= 0.02) {
+    const room = roomAt(scale);
+    if (cols * (need + GAP) - GAP <= room.totalW && rows * (MIN_CARD_H + GAP) - GAP <= room.avail) return { cols, ...room };
+  }
+  return { cols, ...plain };
+}
+
 /**
- * @param fit the region the cards will be fitted into (diagram beside text). Given → the cards are laid out in
- *   that width (as many columns as keep the widest value on one line), so the fit draws them near full size instead of
- *   shrinking a full-slide row. Omitted → the full-slide layout, unchanged.
+ * @param region the region the cards will be fitted into (diagram beside text). Given → the cards are laid out in
+ *   that width (fitCards), so the fit draws them at full size or larger instead of shrinking a full-slide row.
+ *   Omitted → the full-slide layout, unchanged.
  */
-export function computeKpiLayout(spec: DiagramSpec, contentTop: number, theme: ThemeConfig, fit?: { w: number; h: number }): KpiLayout {
+export function computeKpiLayout(spec: DiagramSpec, contentTop: number, theme: ThemeConfig, region?: { w: number; h: number }): KpiLayout {
   const cards = spec.kpi?.cards ?? [];
   const n = Math.max(1, cards.length);
-  const gap = 0.3;
-  const margin = fit ? 0 : 0.5;
-  const totalW = fit ? Math.max(MIN_CARD_W, fit.w - 2 * FIT_PAD - 0.1) : SLIDE_W - 2 * margin;
-  const avail = fit ? fit.h - 2 * FIT_PAD - 0.1 : SLIDE_H - contentTop - 0.4;
-  const cols = fit ? fitColumns(n, Math.max(1, Math.min(n, 4, Math.floor((totalW + gap) / (valueCardW(cards) + gap)))), avail, gap) : Math.min(n, 4);
+  const gap = GAP;
+  const margin = region ? 0 : 0.5;
+  const { cols, totalW, avail } = region
+    ? fitCards(cards, region)
+    : { cols: Math.min(n, 4), totalW: SLIDE_W - 2 * margin, avail: SLIDE_H - contentTop - 0.4 };
   const rows = Math.ceil(n / cols);
   const cardW = (totalW - gap * (cols - 1)) / cols;
-  const cardH = Math.max(1.1, Math.min(2.0, (avail - gap * (rows - 1)) / rows));
+  const cardH = Math.max(MIN_CARD_H, Math.min(2.0, (avail - gap * (rows - 1)) / rows));
   const gridH = rows * cardH + (rows - 1) * gap;
-  const top = fit ? contentTop : contentTop + Math.max(0, (avail - gridH) / 2);
+  const top = region ? contentTop : contentTop + Math.max(0, (avail - gridH) / 2);
 
   const boxes: KpiCardBox[] = cards.map((c, i) => {
     const col = i % cols;

@@ -132,10 +132,13 @@ describe("#957 2 枠の片側に置いた円グラフの文字が読める", () 
   it("円が小さくなりすぎない（直径は枠の短い辺の 4 割以上）", () => {
     for (const [name, region] of twoBoxRegions()) expect(draw(BUDGET, region).circle.w, name).toBeGreaterThanOrEqual(0.4 * Math.min(region.w, region.h));
   });
-  it("枠なし・9pt 以上で描ける横長の枠の配置は変わらない（低い枠は #964）", () => {
+  it("枠なしの配置は変わらない。横長の枠では凡例を右に置き、文字を 12pt 以上で描く（低い枠は #964）", () => {
     const { legend: _l, ...full } = computePieLayout(BUDGET, 0.8);
     expect(_l.every((x) => x.x === full.legendX)).toBe(true);
-    for (const fit of [{ w: 12.43, h: 5.24 }, { w: 12.1, h: 4.9 }]) expect(computePieLayout(BUDGET, 0.8, fit)).toEqual(computePieLayout(BUDGET, 0.8));
+    for (const fit of [{ w: 12.43, h: 5.24 }, { w: 12.1, h: 4.9 }]) {
+      expect(computePieLayout(BUDGET, 0.8, fit).legendBelow).toBe(false);
+      expect(Math.min(...draw(BUDGET, { x: 0.6, y: 1.4, ...fit }).texts.map((t) => t.pt))).toBeGreaterThanOrEqual(12);
+    }
   });
   it("編集できるグラフ（charts: native）も同じ枠に、凡例を同じ側に置く", () => {
     const narrow = { x: 7, y: 1.2, w: 3.1, h: 5.2 }, square = { x: 7, y: 1.7, w: 7.1, h: 4.4 };

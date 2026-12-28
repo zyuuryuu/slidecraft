@@ -10,6 +10,14 @@
  * 題名の枠も同じ扱い: 0.6.0 までは `type="body"` で、PowerPoint には「タイトルなし」と見えた（アウトライン・読み上げ・
  * 目次に題名が出ない）。今は `type="title"`。開くときに型を直し、継承元が titleStyle に変わる分の体裁を枠に書く。
  */
+import { DEFAULT_EA_FONT } from "./font-stack";
+import { escXml } from "./md-to-ooxml";
+
+/** 見出し／本文の書体。日本語の書体も書く: `<a:ea>` がどの段にも無いと、日本語の文字の書体は開くソフト任せになる
+ *  （見出しだけ明朝のテンプレートで、見出しの日本語がゴシックになり得る）。 */
+export function typefaceXml(fonts: { major: string; minor: string; majorEa?: string; minorEa?: string }, role: "major" | "minor"): string {
+  return `<a:latin typeface="${escXml(fonts[role])}"/><a:ea typeface="${escXml(fonts[`${role}Ea`] ?? DEFAULT_EA_FONT)}"/>`;
+}
 
 /** lvl2〜5 に、lvl1 と同じ揃え・太字・色・書体を足す。段は互いに継承しないので、書かないと入れ子の行だけマスターの色に
  *  戻る。`nested` は段ごとの行間や大きさだけを書いた lvlNpPr の並び（何も変えない枠では空）。足すものが無ければそのまま。 */

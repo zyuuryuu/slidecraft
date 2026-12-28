@@ -16,6 +16,7 @@ import { slideIdxRole, placeholderRole } from "./template-catalog";
 import { detectGroups, bakedText, kpiValueSlot } from "./group-layout";
 import { planFieldRescue } from "./field-rescue";
 import { columnOrdinals } from "./figure-placement";
+import { isTightLine } from "./title-fit";
 import { splitHeadingIcon, headingIconGeometry, frameAround, unionBox, emptyOverlay, type GroupOverlay } from "./group-overlay";
 
 export { detectGroups, isGroupedLayout } from "./group-layout";
@@ -154,6 +155,7 @@ function planGroupCells(slide: SlideIR, layout: LayoutInfo): { content: Map<stri
     const kpiValuePh = kpiValueSlot(shape, col, layout)?.phIdx;
     const kpiValue = kpiValuePh ? out.get(kpiValuePh) : undefined;
     if (kpiValue) out.set(kpiValue.idx, { ...kpiValue, paragraphs: kpiValue.paragraphs.map(unbullet) });
+    if (kpiValue && isTightLine(kpiValue.paragraphs, phByIdx.get(kpiValue.idx)!.style)) overlay.oneLine.add(kpiValue.idx);
 
     // chrome number → EDITABLE slide content (decision ③), preserving the baked format's number
     // ("1"→"i+1", "STEP 1"→"STEP i+1"). Empty groups get no chrome → clean.
