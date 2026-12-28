@@ -10,7 +10,8 @@ import { loadZipSafe, readCappedString, readEntryString, ZIP_LIMITS } from "./zi
 import type { SlideIR } from "./slide-schema";
 import type { TakeawayBand } from "./takeaway-band";
 import type { SubtitleBand } from "./subtitle-band";
-import { pickLayout, bestBodyBearing, bodiesReadInOrder, quoteTextHasBox, usesMetaIdxConvention, recoverLayoutTitle, recoverLayoutSubtitle, placeholderRole, BUILTIN_ROLE_DESCR_PREFIX, type LayoutCatalog, type PlaceholderRole } from "./template-catalog";
+import { pickLayout, bestBodyBearing, bodiesReadInOrder, quoteTextHasBox, usesMetaIdxConvention, recoverLayoutTitle, recoverLayoutSubtitle, isContentBody, placeholderRole, BUILTIN_ROLE_DESCR_PREFIX, type LayoutCatalog, type PlaceholderRole } from "./template-catalog";
+import { headerLabelOf } from "./header-label";
 import { inferFunction, type ElementFunction } from "./master-scorer";
 import { preferFieldVariant } from "./field-variant";
 import { oneBodyForStack } from "./body-auto-stack";
@@ -87,6 +88,7 @@ export interface PlaceholderInfo {
   // body/title content even if its (mislabeled) role is body — the header-bug fix. Healthy chrome is
   // already a meta role, so the gate is a no-op on healthy masters (byte-identical).
   inferredFunction?: ElementFunction;
+  headerLabel?: boolean; // #1106: a one-line label above the content (header-label.ts), not a body region
   // #293: a BUILT-IN layout's explicitly declared role (template-layout-library.ts's LayoutPhDef.role),
   // recovered from the `<p:cNvPr descr>` marker template-writer.ts stamps (BUILTIN_ROLE_DESCR_PREFIX).
   // placeholderRole() (template-catalog.ts) honors it over the idx-META convention, since that
@@ -964,6 +966,8 @@ export async function loadTemplate(
       const ph = t && l.placeholders.find((p) => p.idx === t.idx);
       if (ph && (placeholderRole(ph) === "body" || placeholderRole(ph) === "other")) ph.resolvedRole = "title";
     }
+    const label = headerLabelOf(l.placeholders.filter(isContentBody)); // the roles are final here
+    if (label) label.headerLabel = true;
   }
   const presentationRels = await readEntryString(zip, "ppt/_rels/presentation.xml.rels", ZIP_LIMITS.xmlEntry);
   const contentTypes = await readEntryString(zip, "[Content_Types].xml", ZIP_LIMITS.xmlEntry);
