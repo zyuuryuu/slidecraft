@@ -5,6 +5,7 @@
 ## 基盤・アーキテクチャ
 
 - **内蔵テンプレートの体裁を PowerPoint が読む形に** — Office は `a:lstStyle` の `a:defPPr` を体裁に使わない（[MS-OI29500] 2.1.1383）ため、`lvl1pPr`〜`lvl5pPr` に書く。題名の枠（idx 15）は `type="title"`。0.6.0 までの SlideCraft 製テンプレートは `src/engine/lststyle-level1.ts` が開くときに直す。`tests/office-text-style.test.ts` が、Office の継承だけをたどる読み手とプレビューの読みを全レイアウトで照合する／2026-12-28
+- **内蔵テンプレートの本文を游ゴシック Medium に** — 標準の太さは PowerPoint で細く見えた。見出しは本物の太字がある Yu Gothic のまま。`<a:ea>` をマスターの各段と枠に書く（`lststyle-level1.typefaceXml`）／2026-12-28
 - **KPI の値を 1 行に保つ** — 見積りで 1 行・幅の 75% を超える値の枠に `wrap="none"`（中央揃えは左右の余白も 0。LibreOffice は枠の `wrap` を読まないため）。判定は `title-fit.isTightLine`、書き出しとプレビューは `GroupOverlay.oneLine` を読む／2026-12-28
 - **上部バーの 🎨 テンプレートを 📁 ファイルに統合（7 → 6 ボタン）** — 操作は `TemplateDialog`（中身は原稿入力の 🎨 と同じ `MasterMenu`。`bar-menu-host.ts` がメニューとダイアログの描き分けを受け持つ）。今の名前はプレビューの見出し（`TemplateName`）に出し、押すと同じダイアログが開くので、テンプレートを変える予測時間（KLM 5.3 秒）は変わらない。（#843／2026-12-28）
 - **グラフの数字をフォームのマス目で直す（#1068・#991 の残り）** — `src/engine/chart-table-edit.ts` が図の原文から名前と数字の表を読み、変えたマスの文字だけを原文に書き戻す（読み直して意図どおりになる置換だけを採る）。行・系列の足し引きと、`highlight`／`totals` の名前の追従も同じ場所。画面は表と同じ `TableGrid` を使う `ChartTables.tsx`（2026-12-28）。

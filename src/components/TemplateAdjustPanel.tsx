@@ -15,7 +15,7 @@ import TemplateColorFields from "./TemplateColorFields";
 import type { AdjustSession } from "./useTemplateAdjust";
 
 const FONT_SUGGESTIONS = [
-  "Yu Gothic", "Yu Mincho", "Meiryo", "BIZ UDPGothic", "BIZ UDPMincho", "MS PGothic", "MS PMincho",
+  "Yu Gothic Medium", "Yu Gothic", "Yu Mincho", "Meiryo", "BIZ UDPGothic", "BIZ UDPMincho", "MS PGothic", "MS PMincho",
   "Noto Sans JP", "Noto Serif JP", "Arial", "Calibri", "Georgia", "Segoe UI", "Times New Roman",
 ];
 const DEBOUNCE_MS = 250;
