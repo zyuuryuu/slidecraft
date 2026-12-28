@@ -6,7 +6,7 @@
  * to THAT layout's box, which can be far smaller (技術報告 06_まとめ: the first body was a 1-line lead
  * strip), so the text was clipped while every diagnostic stayed silent. This reads the box the body
  * actually binds to — the SAME BindingPlan export/preview draw from (ADR-0030, R8) — and measures the text
- * in it as drawn (#954, text-fit.bodyTextFit — the estimate body-overflow and the auto split read too).
+ * in it as drawn (#954, text-fit.bodyTextFit — the estimate body-overflow and the split on request read too).
  *
  * Pure logic (R2).
  */

@@ -143,9 +143,9 @@ For details, see the [Installation Guide](/en/guide/installation).
 
 **Cause**: You've put more text on a single slide than can fit.
 
-**Fix**: SlideCraft's engine **splits overflow deterministically** (dividing the content across multiple slides).
-If it's still too packed even then, cut down the content with one of the following:
+**Fix**: **No slide is added automatically**. The review list reports a slide that does not fit; fix it with one of the following:
 
+- Write `---` where you want to divide it into two slides
 - Summarize the content (by hand, or ask the built-in AI → [AI Setup Guide](/en/guide/ai-setup))
 - Tidy up the bullets and aim for one message per slide
 - Convert scannable data into a **GFM table** (it becomes an editable native table)
@@ -159,7 +159,7 @@ If it's still too packed even then, cut down the content with one of the followi
 
 ::: tip Body text is never shrunk
 SlideCraft does not "shrink the body font to force everything in."
-To keep the look intact, its policy is to add more slides for whatever doesn't fit.
+It does not cut text or add slides on its own either: it warns you that the text does not fit.
 Titles are the exception: a title that does not fit is shrunk by up to 30%, and you get a warning if it still overflows. For details, see the
 [Markdown Authoring Guide](/en/guide/markdown-authoring).
 :::

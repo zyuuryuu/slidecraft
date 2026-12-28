@@ -58,3 +58,4 @@ SlideCraft の **決定済み＆実装済み**アーキテクチャ決定の記�
 | [0049](0049-chart-settings.md) | グラフの種類の足し方（`xychart` に `style`・`horizontal`・`labels`・`totals`・`highlight` を省略可能な項目として足す。ドーナツは `pie` の項目、`type` を増やすのはデータの形が違う `scatter` だけ。PowerPoint のグラフに無い合計と増減の表示は、塗りの無い系列で作る。Excel 2016 以降のウォーターフォール専用グラフは使わない） | Accepted（2026-12-28・オーナー承認） |
 | [0050](0050-table-alignment-and-highlights.md) | 表の列の揃えと強調（区切り行の `:-:` を効かせる・表のすぐ下の `<!-- highlight: col=3 -->` で列／行／セルをテーマの薄い色で塗り、列と行は線で囲む・表の型に省略できる `align` / `highlights` を足す・効かない指定は診断で知らせる） | Accepted（2026-12-28・型の変更はオーナー承認） |
 | [0051](0051-ai-context-budget.md) | AI に渡す量を、テンプレートや資料の大きさに比例させない（一覧は 1 件 1 行か件数の上限・詳しい中身は 1 件ずつ・編集の返事は AI がまだ知らないことだけ・省いた分は件数で必ず知らせる・GUI の接続は完全な応答のまま・上限をテストで守る） | Accepted（2026-12-28・段 1 を実装） |
+| [0053](0053-no-automatic-slide-split.md) | スライドを自動では分けない（原稿の 1 枚は資料の 1 枚・収まらない本文は警告・分割は AI が `split_overflowing_slides` を呼んだときだけ） | Accepted |

@@ -254,7 +254,7 @@ describe("(c) 受け入れ: マーケ 10 枚を Campaign で取り込む", () =>
     "Closing.1Notes.Bottom", // 下寄せ小文字の締め
   ];
 
-  it("10 枚のまま（自動分割 0）・get_deck_issues の消失系 0・画像の重なり 0", async () => {
+  it("10 枚のまま（収まらない本文 0）・get_deck_issues の消失系 0・画像の重なり 0", async () => {
     const s = S.createSession(null);
     await S.newProject(s, generated, md());
     expect(s.deck!.slides).toHaveLength(10);
@@ -266,7 +266,7 @@ describe("(c) 受け入れ: マーケ 10 枚を Campaign で取り込む", () =>
   it("各スライドが意図のレイアウトに入る", async () => {
     const m = await measureTemplate(md(), "campaign", generated);
     expect(m.slides).toBe(10);
-    expect(m.autoSplit).toBe(0);
+    expect(m.overflows).toBe(0);
     expect(m.lossIssues).toBe(0);
     expect(m.perSlide.map((p) => p.layout)).toEqual(EXPECTED);
   });

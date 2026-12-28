@@ -443,7 +443,7 @@
     "generateAi": "✨ Generate with AI",
     "generateAiTitle": "Generate a deck with AI",
     "tidyDraft": "🧹 Tidy draft",
-    "tidyDraftTitle": "Split the raw draft into slides by heading, break up overpacked slides, and turn key-value pairs into tables (no AI, undoable)",
+    "tidyDraftTitle": "Split the raw draft into slides by heading and turn key-value pairs into tables (no AI, undoable)",
     "editorHint": "• You can paste or type directly here",
     "previewHeader": "Preview (how it splits into slides)",
     "parseError": "Couldn't parse Markdown: {{parseError}}",

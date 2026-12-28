@@ -11,12 +11,8 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import JSZip from "jszip";
-import { parseMd } from "../src/engine/md-parser";
-import { loadTemplate } from "../src/engine/template-loader";
-import { buildCatalog } from "../src/engine/template-catalog";
-import { distillDeckReport } from "../src/engine/distill";
 import { TECHREPORT_PRESET } from "../src/engine/template-presets";
-import { createSession, newProject, getDeck, getDiagnostics } from "../src/mcp/session";
+import { createSession, newProject, getDiagnostics } from "../src/mcp/session";
 
 const ROOT = resolve(__dirname, "..");
 const SHIPPED = resolve(ROOT, "public/templates/slide/技術報告_スタンダード水色_TemplateOnly.pptx");
@@ -45,16 +41,11 @@ async function layoutNames(path: string): Promise<string[]> {
   return Promise.all(files.map(async (n) => /<p:cSld name="([^"]*)"/.exec(await zip.file(n)!.async("string"))![1]));
 }
 
-/** warn 以上の診断（`元のスライド番号:id`）。自動分割で増えたスライドは元のスライドとして数える（#977 で本文の枠に入る
- *  行数が変わり、分割の枚数が旧版と違うため。番号のままだと後ろが全部ずれて比べられない）。 */
+/** warn 以上の診断（`スライド番号:id`）。原稿の 1 枚はどのテンプレでも 1 枚なので、番号のまま比べられる。 */
 async function warns(path: string, md: string): Promise<string[]> {
   const s = createSession();
-  const bytes = new Uint8Array(readFileSync(path));
-  await newProject(s, bytes, md);
-  const { deck, offsets } = distillDeckReport(parseMd(md), buildCatalog(await loadTemplate(bytes)));
-  expect(getDeck(s).slides).toHaveLength(deck.slides.length); // 開くときの自動分割と同じ対応表
-  const source = deck.slides.map((_, i) => offsets.filter((o) => o <= i).length - 1);
-  return getDiagnostics(s).issues.filter((i) => i.level !== "info" && i.id !== "touten-used").map((i) => `${source[i.slideIndex]}:${i.id}`);
+  await newProject(s, new Uint8Array(readFileSync(path)), md);
+  return getDiagnostics(s).issues.filter((i) => i.level !== "info" && i.id !== "touten-used").map((i) => `${i.slideIndex}:${i.id}`);
 }
 
 describe("#841 (a) 旧手作り版の役割はすべて受け皿がある", () => {
@@ -81,13 +72,16 @@ describe("#841 (c) 代表デッキで warn 以上の診断が旧版より増え�
     ...readdirSync(resolve(ROOT, "samples")).filter((f) => /^(manuscript|deck)-0\d.*\.md$/.test(f)).map((f) => resolve(ROOT, "samples", f)),
     resolve(ROOT, "tests/fixtures/slideir-baseline/visuals.md"),
   ].sort();
+  /** 旧版より増えてよい診断。わざと詰めた原稿の 5 枚目は、本文の枠が 18 行から 14 行になった新版（#977）に入りきらない。
+   *  以前は開くときの自動分割で 2 枚になり、この差が見えなかった。 */
+  const KNOWN: Readonly<Record<string, string[]>> = { "deck-04-stress-edgecases.md": ["4:body-overflow"] };
   it("対象は 14 本", () => expect(decks).toHaveLength(14));
   for (const deck of decks) {
     it(deck.split("/").pop()!, async () => {
       const md = readFileSync(deck, "utf8");
       const before = await warns(LEGACY, md);
       const after = await warns(SHIPPED, md);
-      expect(after.filter((w) => !before.includes(w))).toEqual([]);
+      expect(after.filter((w) => !before.includes(w))).toEqual(KNOWN[deck.split("/").pop()!] ?? []);
     });
   }
 });

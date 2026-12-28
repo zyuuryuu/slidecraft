@@ -443,7 +443,7 @@
     "generateAi": "✨ AIで生成",
     "generateAiTitle": "AI で原稿を作る",
     "tidyDraft": "🧹 原稿を整形",
-    "tidyDraftTitle": "見出しごとにスライドへ分け、詰まったスライドを分割し、「項目: 値」の行を表にします（AI は使いません。元に戻せます）",
+    "tidyDraftTitle": "見出しごとにスライドへ分け、「項目: 値」の行を表にします（AI は使いません。元に戻せます）",
     "editorHint": "・ ここに直接貼り付け／入力してもOK",
     "previewHeader": "プレビュー（スライドへの分かれ方）",
     "parseError": "Markdown を解析できません: {{parseError}}",

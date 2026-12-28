@@ -22,9 +22,9 @@ beforeAll(() => {
 const iss = (slideIndex: number, levers: DeckIssue["levers"], message = "m"): DeckIssue => ({ slideIndex, title: "", level: "warn", message, levers });
 
 describe("nextStepHints — deterministic issue→lever→tool table", () => {
-  it("overflow (split lever) → split_overflowing_slides, emitted ONCE for the deck", () => {
-    const h = nextStepHints([iss(1, ["split", "condense", "visualize"]), iss(3, ["split", "condense", "visualize"])]);
-    expect(h.filter((x) => x.tool === "split_overflowing_slides").length).toBe(1);
+  it("overflow (split lever) → get_slide_fix_request, once per slide; splitting is never proposed as the one answer", () => {
+    const h = nextStepHints([iss(1, ["split", "condense", "visualize"]), iss(1, ["condense"]), iss(3, ["split", "condense", "visualize"])]);
+    expect(h.map((x) => [x.tool, x.args])).toEqual([["get_slide_fix_request", { index: 1 }], ["get_slide_fix_request", { index: 3 }]]);
   });
   it("key-value (visualize) → convert_bullets_to_table with args.index", () => {
     expect(nextStepHints([iss(2, ["visualize"])])).toEqual([{ slideIndex: 2, tool: "convert_bullets_to_table", reason: "m", args: { index: 2 } }]);

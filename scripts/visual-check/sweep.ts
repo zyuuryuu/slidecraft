@@ -1,7 +1,7 @@
 /**
  * sweep.ts — #830 の 2: 同梱テンプレ × サンプル原稿の総当たりで、書き出した PPTX に規則チェックを回す。
  *
- * MCP の単独モードと同じ経路（newProject → 自動分割など → exportPptxBytes）で書き出し、
+ * MCP の単独モードと同じ経路（newProject → exportPptxBytes）で書き出し、
  * scripts/visual-check の checkDeck（はみ出し・重なり・小さい文字・文字あふれの推定 ほか）を当てる。
  * 同じスライドに get_deck_issues の診断が出ているかも並べる＝「アプリの診断が拾っていない崩れ」を探すのが目的。
  * 規則は推定を含むので、結果は Issue 化の前に必ず目で確かめる（visual-check の段 4 で切り出して見る）。

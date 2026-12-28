@@ -1,11 +1,10 @@
 /**
- * distill.ts — Fit content to the template WITHOUT shrinking its fonts.
+ * distill.ts — Does the text fit the template, and the split that is made ON REQUEST when it does not.
  *
- * The core "last-mile" value: when a slide's body holds more than the template's
- * placeholder can show, we DISTILL it to fit the design. The first, deterministic
- * lever is SPLIT — repack the bullets across as many slides as needed (the design
- * is respected; the deck just gets longer). Rewording/visualizing are later,
- * AI-assisted levers; this module never touches font size.
+ * boxFit / contentBodyBox are the fit judgment the diagnostics read. Splitting repacks the bullets across as many
+ * slides as needed without touching font size. It runs only when the AI asks for it (MCP split_overflowing_slides):
+ * reading a manuscript, changing the template and tidying a draft never add slides — text that does not fit is
+ * reported instead.
  *
  * Pure logic (R2): no DOM / Tauri / PptxGenJS. Operates on SlideIR only.
  */
@@ -183,8 +182,7 @@ export function contentBodyBox(catalog: LayoutCatalog): FitBox | undefined {
 
 /**
  * Distill a whole deck to fit the template: split overflowing content slides.
- * No-op when the template exposes no usable content body. Preview and export both
- * consume the distilled deck, so what you see is what's exported (WYSIWYG).
+ * No-op when the template exposes no usable content body. Only for an explicit request (see the module header).
  */
 export function distillDeck(deck: DeckIR, catalog: LayoutCatalog): DeckIR {
   return distillDeckReport(deck, catalog).deck;

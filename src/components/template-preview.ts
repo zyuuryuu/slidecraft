@@ -2,7 +2,7 @@
  * template-preview.ts — the data path behind the TemplateCreator's in-modal LIVE preview (テーマ2 後続).
  *
  * buildTemplatePreview(spec) round-trips a TemplateSpec through the REAL engine (writeTemplate →
- * loadTemplate → distill a small sample deck) so the modal preview is WYSIWYG with the template that
+ * loadTemplate → parse a small sample deck) so the modal preview is WYSIWYG with the template that
  * "生成して適用" will actually produce. No DOM/Tauri here — just engine composition; the React hook
  * (useTemplatePreview) debounces regeneration so it doesn't rebuild the PPTX on every keystroke.
  */
@@ -10,8 +10,6 @@ import { useEffect, useRef, useState } from "react";
 import i18n from "../i18n";
 import { writeTemplate, type TemplateSpec } from "../engine/template-writer";
 import { loadTemplate, type TemplateData } from "../engine/template-loader";
-import { buildCatalog } from "../engine/template-catalog";
-import { distillDeck } from "../engine/distill";
 import { parseMd } from "../engine/md-parser";
 import type { DeckIR } from "../engine/slide-schema";
 import type { LayoutDef } from "../engine/template-layout-library";
@@ -66,12 +64,11 @@ export const PREVIEW_SAMPLE_MD = [
  *  role-based selection wouldn't otherwise reach is still visible while it's being edited. */
 export async function buildTemplatePreview(spec: TemplateSpec, showcaseLayouts: string[] = []): Promise<{ deck: DeckIR; template: TemplateData }> {
   const template = await loadTemplate(await writeTemplate(spec));
-  const catalog = buildCatalog(template);
-  const deck = distillDeck(parseMd(PREVIEW_SAMPLE_MD), catalog);
+  const deck = parseMd(PREVIEW_SAMPLE_MD);
   const have = new Set(template.layouts.map((l) => l.name));
   for (const name of showcaseLayouts) {
     if (!have.has(name)) continue; // a not-yet-generated / renamed layout: skip rather than degrade
-    const slide = distillDeck(parseMd(`# ${name}\n\n- 見出しと本文のサンプル\n- 箇条書き項目\n- 3行目`), catalog).slides[0];
+    const slide = parseMd(`# ${name}\n\n- 見出しと本文のサンプル\n- 箇条書き項目\n- 3行目`).slides[0];
     if (slide) deck.slides.push({ ...slide, layout: name }); // pin to the custom layout
   }
   return { deck, template };

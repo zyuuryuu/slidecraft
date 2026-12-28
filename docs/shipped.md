@@ -4,6 +4,7 @@
 
 ## 基盤・アーキテクチャ
 
+- **スライドを自動では分けない（ADR-0053）** — 原稿の読み込み・テンプレートの変更・「原稿を整形」・MCP `new_project` から `distillDeck` を外した。分割は `split_overflowing_slides` を呼んだときだけ。編集画面の課題の一覧に、あふれの警告も出す（`useDeckRevise.issuesByPhase`）。守る試験は `tests/no-auto-split.test.ts`（2026-12-28）
 - **題名の枠が無いレイアウトを本文ページに選ばない（#1194）** — `pickLayout` の「題名の枠があるものを優先」（#1050）を content と columns にも広げた。1 つも無いテンプレートでは今までどおり（2026-12-28）
 - **PPTX／XLSX の ZIP の出口を 1 つに（#1199）** — `src/engine/ooxml-zip.ts` の `ooxmlBytes` が、JSZip の作る空のフォルダの項目を書く直前に除く。別の出口が増えると `tests/office-zip-1199.test.ts` が止める （2026-12-28）
 - **年表の補足と帯の名前、AI 向けの図の案内（#1114）** — `diagram-timeline.ts` の `periodCards` が、`sublabel` を 1 枚目のカードにする。案内（`diagram-type-prompts.ts`）の例はすべて、診断とスキーマに通ることと、書いた文字が図に出ることをテストで確かめる（2026-12-28）。
