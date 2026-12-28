@@ -809,6 +809,32 @@
         "heading": "Heading"
       }
     },
+    "chart": {
+      "label": "Chart numbers",
+      "item": "Item",
+      "axis": "Axis",
+      "value": "Value",
+      "point": "Point",
+      "x": "Across (X)",
+      "y": "Up (Y)",
+      "size": "Size",
+      "delta": "Change",
+      "task": "Task",
+      "start": "Start (days)",
+      "end": "End (days)",
+      "title": "Chart title",
+      "xlabel": "X axis name",
+      "ylabel": "Y axis name",
+      "sizeLabel": "What size means",
+      "center": "Text in the hole",
+      "row": "Item",
+      "series": "Series",
+      "seriesName": "Series name",
+      "refused": {
+        "number": "Enter a number (for example 1250 or -3.5). The current value is kept.",
+        "last": "The last one can't be deleted."
+      }
+    },
     "diagram": {
       "boxes": "Boxes ({{n}})",
       "name": "Name",
