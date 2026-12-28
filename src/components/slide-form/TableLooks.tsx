@@ -51,7 +51,7 @@ export function TableLookButtons({ table, selected: sel, onTable }: ButtonsProps
             <button
               key={a} type="button" disabled={!sel} aria-pressed={on} title={a === "auto" ? t("slideForm.table.align.autoHint") : undefined}
               onClick={() => { if (sel && !on) onTable(alignTableColumns(table, sel.c1, sel.c2, a)); }}
-              className={`${FORM_BTN} ${on ? "border-accent text-fg" : ""}`}
+              className={`${FORM_BTN} ${on ? "ring-1 ring-accent" : ""}`}
             >
               {t(`slideForm.table.align.${a}`)}
             </button>
