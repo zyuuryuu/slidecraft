@@ -6,9 +6,10 @@ import { useTranslation } from "react-i18next";
 import type { TableBlock, TableHighlight } from "../../engine/slide-schema";
 import type { ColumnAlign } from "../../engine/md-table";
 import { alignTableColumns, columnAligns, rateCells, withHighlights } from "../../engine/table-edit";
-import { ACCENTS, highlightRange, valueCells } from "../../engine/table-highlight";
+import { ACCENTS, canJudge, highlightRange, valueCells } from "../../engine/table-highlight";
 import { pointAt, sameRange, wholeCells, type CellRange } from "../../engine/table-marks";
-import { RATING_GLYPHS } from "../../engine/table-values";
+import { CHANGE_DOWN, CHANGE_UP } from "../../engine/table-colors";
+import { areChanges, RATING_GLYPHS } from "../../engine/table-values";
 import { RatingIcon } from "../rating-circle";
 import { FORM_BTN } from "./form-styles";
 
@@ -117,19 +118,29 @@ export function HighlightList({ figure, table, themeColors, onTable, onSelect, d
         const place = h.col !== undefined ? t("slideForm.table.highlight.columnN", { n: h.col })
           : h.row !== undefined ? t("slideForm.table.highlight.rowN", { n: h.row }) : inside ? describe(r) : "";
         const name = h.style ? t("slideForm.table.values.named", { place, style: t(`slideForm.table.values.${h.style}`) }) : place;
-        const now = h.color ?? "accent1";
+        const changes = h.style !== undefined && areChanges(valueCells(table, h)); // green and red unless a colour is chosen
+        const now = h.good ? undefined : h.color ?? (changes ? undefined : "accent1");
+        const byChange = t("slideForm.table.values.byChange");
         return (
           <li key={i} data-highlight={i} className="flex flex-wrap items-center gap-1.5 text-xs text-fg2">
             {inside
               ? <button type="button" onClick={() => onSelect(wholeCells(table, r))} className="text-fg2 underline decoration-dotted max-w-60 truncate">{name}</button>
               : <span className="text-danger-soft">{name} {t("slideForm.marks.missing")}</span>}
             <span role="group" aria-label={t("slideForm.table.highlight.color")} className="flex items-center gap-1">
+              {changes && (
+                <button
+                  type="button" title={byChange} aria-label={byChange} aria-pressed={!now && !h.good} onClick={() => { if (now || h.good) set(i, { ...h, color: undefined, good: undefined }); }}
+                  className={`grid place-items-center size-6 rounded border ${now || h.good ? "border-edge hover:border-accent/60" : "border-accent ring-1 ring-accent"}`}
+                >
+                  <span className="inline-block size-3.5 rounded-full border border-edge" style={{ background: `linear-gradient(90deg, #${CHANGE_UP} 50%, #${CHANGE_DOWN} 50%)` }} />
+                </button>
+              )}
               {ACCENTS.map((a) => {
                 const label = t(`slideForm.layoutLook.colors.${a}`);
                 return (
                   <button
                     key={a} type="button" title={label} aria-label={label} aria-pressed={a === now}
-                    onClick={() => { if (a !== now) set(i, { ...h, color: a }); }}
+                    onClick={() => { if (a !== now) set(i, { ...h, color: a, good: undefined }); }}
                     className={`grid place-items-center size-6 rounded border ${a === now ? "border-accent ring-1 ring-accent" : "border-edge hover:border-accent/60"}`}
                   >
                     {themeColors?.[a]
@@ -139,6 +150,14 @@ export function HighlightList({ figure, table, themeColors, onTable, onSelect, d
                 );
               })}
             </span>
+            {canJudge(table, h) && (
+              <select
+                aria-label={t("slideForm.table.values.good.label")} value={h.good ?? ""} className={FORM_BTN}
+                onChange={(e) => { const good = e.target.value as "" | "high" | "low"; set(i, good ? { ...h, good, color: undefined } : { ...h, good: undefined }); }}
+              >
+                {(["", "high", "low"] as const).map((g) => <option key={g} value={g}>{t(`slideForm.table.values.good.${g || "none"}`)}</option>)}
+              </select>
+            )}
             <button type="button" title={t("slideForm.table.highlight.delete")} aria-label={t("slideForm.table.highlight.delete")} onClick={() => onTable(withHighlights(table, highlights.filter((_, k) => k !== i)))} className={`${FORM_BTN} hover:bg-danger hover:text-on-fill`}>🗑</button>
           </li>
         );

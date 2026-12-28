@@ -9,6 +9,7 @@
  * Pure (R2).
  */
 import { contrastRatio } from "./layout-block-paint";
+import { CHANGE_DOWN, CHANGE_UP } from "./table-colors";
 import { mix } from "./table-ooxml";
 import type { ThemeConfig } from "./theme";
 
@@ -83,7 +84,7 @@ export function ganttColors(series: readonly string[] | undefined): GanttColors 
 /** The bars of a waterfall. Like "done" and "crit", up and down carry a meaning: green and red whatever the template,
  *  the colours of a KPI's change. */
 export interface StepColors { total: string; up: string; down: string }
-export const BUILTIN_STEPS: StepColors = { total: "#3B82F6", up: "#10B981", down: "#EF4444" };
+export const BUILTIN_STEPS: StepColors = { total: "#3B82F6", up: `#${CHANGE_UP}`, down: `#${CHANGE_DOWN}` };
 
 /** The waterfall colours on `page` (whose opposite is `far`): up and down move toward `far` only as far as they need
  *  to stand out, and the totals take the first series colour that reads as neither. */

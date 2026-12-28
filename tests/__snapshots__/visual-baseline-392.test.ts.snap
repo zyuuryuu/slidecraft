@@ -680,7 +680,7 @@ s2 layout="Content.1Body.Single"
 s3 layout="Content.1Body.Single"
   shape #2[title#15] "SlideTitle.Header" @0.6,0.16 10.34x0.87 "表だけ"
   shape #3[sldNum#50] "SlideNum.Footer" @12.18,7.05 1.24x0.3 "3"
-  table #4 "表 1" @0.6,1.83 12.13x1.8 12pt "項目 | 値 | 売上 | 100 | 利益 | 20"
+  table #4 "表 1" @0.6,1.83 12.13x2.05 14pt "項目 | 値 | 売上 | 100 | 利益 | 20"
 s4 layout="Content.1Body.Single"
   shape #2[title#15] "SlideTitle.Header" @0.6,0.16 10.34x0.87 "コードだけ"
   shape #3[body#1] "Body.Center" @0.6,1.83 12.13x4.64 "const answer = 42;⏎console.info(answer);"
@@ -781,7 +781,7 @@ exports[`#392 段 0: PPTX golden — slide XML / rels sha256 per shipped templat
   "slide16.xml.rels Mermaid": "32ea3d7e3a838d506caa5a4e304f5575a41c41f8a65177a799c776e8eee0396c",
   "slide2.xml 図だけ": "41db8cd47d8eb189feb9e33dc947f520634345611bc1a30cb82947f5d8f65881",
   "slide2.xml.rels 図だけ": "32ea3d7e3a838d506caa5a4e304f5575a41c41f8a65177a799c776e8eee0396c",
-  "slide3.xml 表だけ": "21b61660d3029d5e5b95bf42dcd633c677a00d454e08fed767e2ef83dfcd0c97",
+  "slide3.xml 表だけ": "75492775756b024a381b723903f263087d8034344120744961ab18c868464b59",
   "slide3.xml.rels 表だけ": "32ea3d7e3a838d506caa5a4e304f5575a41c41f8a65177a799c776e8eee0396c",
   "slide4.xml コードだけ": "6d89cf3a912fb80e21e200c3caff099304a328de1bb81cbabafd7e223641fc65",
   "slide4.xml.rels コードだけ": "32ea3d7e3a838d506caa5a4e304f5575a41c41f8a65177a799c776e8eee0396c",
