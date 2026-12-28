@@ -95,12 +95,17 @@ export function notesMasterViolations(xml: string): string[] {
   return bad;
 }
 
+/** ZIP の中の空のフォルダの項目（Office が作るファイルには無い・#1199）。 */
+export async function folderEntries(bytes: Uint8Array): Promise<string[]> {
+  return Object.values((await JSZip.loadAsync(bytes)).files).filter((f) => f.dir).map((f) => f.name);
+}
+
 /** 書き出した PPTX 全体 → 違反の一覧（パート名つき）。 */
 export async function officeViolations(bytes: Uint8Array): Promise<string[]> {
   const zip = await JSZip.loadAsync(bytes);
   const parts: Parts = new Map();
   for (const p of Object.keys(zip.files)) if (/\.(?:xml|rels)$/.test(p)) parts.set(p, await zip.file(p)!.async("string"));
-  const out: string[] = [];
+  const out = (await folderEntries(bytes)).map((f) => `${f}: 空のフォルダの項目がある（#1199）`);
   for (const [path, xml] of parts) {
     if (path.endsWith(".rels")) continue;
     const found = textViolations(xml);
