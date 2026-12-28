@@ -10,14 +10,19 @@ and versioning follows [Semantic Versioning](https://semver.org/) (**the 0.x lin
 
 ## [0.7.0] — 2026-12-28
 
-A minor release centered on **working with several AI sessions at once, form fields that follow how you wrote the body, editing cards in the form, and changing a template's colors**.
+A minor release centered on **working with several AI sessions at once, more chart types, charts next to number cards, form fields that follow how you wrote the body, and changing a template's colors**.
 
 > **If you use an AI app with SlideCraft:** open documents are no longer visible to the AI automatically. Hand them over one by one from ✨ AI (see the [MCP guide](guide/mcp.md)). After updating, quit and reopen your AI app as well.
 >
-> Title positions in four built-in templates and chart series colors have changed. The `.scft` format is the same as in v0.6.0.
+> Title positions in four built-in templates and chart series colors have changed. Slides with little content get wider spacing and larger diagrams. `:-:` and `--:` in a table's separator row now take effect, so tables already written with them change alignment. The `.scft` format is the same as in v0.6.0.
 
 ### Added
 
+- **More chart types** — stacked, 100%, horizontal and waterfall bars, area, doughnut, scatter and bubble charts. Show values and totals on the bars, and keep color only on what matters (see [Diagrams](guide/diagrams.md)).
+- **Export charts as PowerPoint charts** — choose "Editable charts" under PPTX in 📁 File, and the recipient can change the numbers in PowerPoint.
+- **Number cards and charts on one slide** — place charts and diagrams below, beside or inside cards.
+- **Edit chart numbers in the form** — change numbers and names in a grid, and add or delete items and series.
+- **Table alignment and highlights** — center or right-align columns, and make a recommended column, row or cell stand out with color and lines.
 - **Several AI sessions at once** — separate conversations can build separate documents side by side. When two conversations edit the same document, neither overwrites the other's changes unknowingly, and the list of AI changes shows which AI made each one.
 - **Stop sharing one document** — take a single document back while the others stay shared.
 - **Form fields that follow the body** — lines such as "Tanaka: schedule draft", dates with events, and numbered steps are split into a field per item. You can switch back to a single field.
@@ -28,11 +33,13 @@ A minor release centered on **working with several AI sessions at once, form fie
 
 ### Changed
 
+- **🎨 Template moved from the top bar into 📁 File.** Clicking the template name above the preview opens the same window.
+- **Slides with little content** — in five built-in templates (all but the handout), item spacing and diagrams grow to fit the frame. A wide diagram that would be tiny next to a short text goes below it at a larger size.
 - **The AI sees only the documents you hand over.** Each permission can be revoked separately and expires 24 hours after its last use.
 - **MCP calls must pass `docId`** (compatibility note) — while connected to the SlideCraft window, calls without it are refused. Use `request_document` to ask for a document.
 - **Connecting an AI app** is shown as three steps: register, talk to the AI app, allow.
 - **Chart series colors** now come from the template's theme.
-- **Smaller images for AI visual checks**, which use fewer image tokens.
+- **Smaller images for AI visual checks**, which use fewer image tokens. Repeated checks also start faster.
 
 ### Fixed
 
