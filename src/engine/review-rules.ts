@@ -87,7 +87,7 @@ export const REVIEW_RULES: readonly ReviewRule[] = [
   { id: "table-dropped", level: "info" },
   { id: "image-dropped", level: "info" },
   { id: "meta-key-dropped", level: "warn" },
-  { id: "figure-dropped", level: "info" },
+  { id: "figure-dropped", level: "warn" },
   { id: "pre-separator-dropped", level: "warn" },
   { id: "section-footer-injected", level: "info" },
   { id: "missing-column-layout", level: "info" },

@@ -25,6 +25,7 @@ import { placeholderRole } from "./template-catalog";
 import { balancedLayout } from "./body-balance";
 import { autoStackedLayout } from "./body-auto-stack";
 import { figureSplitLayout } from "./body-figure-split";
+import { figuresLayout } from "./body-figures";
 import { splitBody } from "./body-split";
 import { withColumnFigures } from "./column-figures";
 import { drawnSlide } from "./group-draw";
@@ -102,7 +103,8 @@ export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "take
   if (!a) {
     const split = figureSplitLayout(slide, layout, figureAspect); // short text beside a figure: the figure's column is the wider one
     const stacked = autoStackedLayout(slide, split); // #1074: a wide figure that is unreadable beside the text goes below it
-    return stacked !== split ? stacked : balancedLayout(slide, withTakeawayBand(slide, split));
+    // #1111: more figures than boxes → the body area is divided for them (body-figures).
+    return stacked !== split ? stacked : balancedLayout(slide, withTakeawayBand(slide, figuresLayout(slide, split)));
   }
   return splitBody(layout, a.body, a.text, a.figure);
 }
