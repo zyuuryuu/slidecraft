@@ -53,7 +53,7 @@ export function renderParagraph(paras: Paragraph[], idx: number, s: PlaceholderS
           {inner ? <span style={inner}>{marker}</span> : marker}
         </span>
       )}
-      {isBlankParagraphs([para]) ? <br /> : renderSegments(para.segments, fonts?.bold?.css, fonts?.sign?.css)}{/* #1145: a blank line is one line tall, as in the PPTX */}
+      {isBlankParagraphs([para]) ? <br /> : renderSegments(para.segments, fonts?.bold?.css, fonts?.sign && (() => ({ fontFamily: fonts.sign!.css })))}{/* #1145: a blank line is one line tall, as in the PPTX */}
     </div>
   );
 }

@@ -300,6 +300,8 @@ describe("text size", () => {
   it("a wrapped cell breaks between phrases, not inside a word; the marks for bold stay", () => {
     expect(phrasedCell("1度に発注して値引き", 104, 14, 2, true)).toBe("1度に発注して<br>値引き");
     expect(phrasedCell("**番号の統一は残る**<br>毎朝", 104, 14, 3, false)).toBe("**番号の**<br>**統一は残る**<br>毎朝");
+    // the estimate breaks well, but a line that takes one more character would not (「補強も要／らない」)
+    expect(phrasedCell("高い。出荷量が最大で、床の補強も要らない", 240, 14, 3, false)).toBe("高い。出荷量が最大で、床の補強も<br>要らない");
     for (const same of ["短い", "`ログの監査を強化する途中`", "Audit logs are being reviewed", "[在庫の数え方](https://a.b)が違うところ"]) expect(phrasedCell(same, 104, 14, 3, true)).toBe(same);
     expect(phrasedCell("1度に発注して値引き", 400, 14, 2, true)).toBe("1度に発注して値引き");
   });

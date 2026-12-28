@@ -16,6 +16,7 @@
 import { isValue, VALUE_SPARE } from "./layout-block-value";
 import { estTextWidth, isCjkCode, wrapToWidth } from "./draw-target";
 import { faceAdvance } from "./text-measure";
+import { SLACK } from "./phrase-break";
 import { splitListMark, type ListMark } from "./layout-block-list";
 import { endsWithWord, isNumberLabel, spareForLastLine, wholeWords } from "./layout-block-lines";
 import type { DiagramFonts } from "./diagram-fonts";
@@ -206,7 +207,9 @@ function layText(written: LNode & { t: "text" }, availW: number, ctx: LayoutCtx,
   const wrap = (size: number, less = 0) => wrapToWidth(node.text, maxPt - less, size, { em });
   const pt = fitHero(ctx.basePt, STEP_SCALE[node.style.size ?? TAG_STEP[node.tag]], (size) => wrap(size).length <= 1);
   const wrapped = node.text ? wrap(pt) : [];
-  const whole = wholeWords(node.text, wrapped, maxPt, pt);
+  // Letters and digits come out a little wider or narrower by the app: a line that only just fits may lose its last word's end.
+  const tight = wrapped.length > 1 && /[!-~]/.test(node.text) ? wrap(pt, maxPt * (1 - SLACK)) : wrapped;
+  const whole = wholeWords(node.text, wrapped, maxPt, pt) ?? (tight.join("\n") !== wrapped.join("\n") ? wholeWords(node.text, tight, maxPt, pt) : undefined);
   const spare = whole || !wrapped.length || endsWithWord(node.text, wrapped) ? 0 : spareForLastLine(wrapped, maxPt, pt, (less) => wrap(pt, less));
   const lines = whole ?? (spare ? wrap(pt, spare) : wrapped);
   const starts = em ? lineStarts(node.text, lines) : [];

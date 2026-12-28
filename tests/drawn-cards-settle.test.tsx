@@ -5,6 +5,8 @@
 import { describe, expect, it } from "vitest";
 import { parseMd } from "../src/engine/md-parser";
 import { drawnSlide } from "../src/engine/group-draw";
+import { wrapToWidth } from "../src/engine/draw-target";
+import { planLayoutBlock } from "../src/engine/layout-block-paint";
 import { wholeWords } from "../src/engine/layout-block-lines";
 import { withTableSigns } from "../src/engine/real-bold";
 import type { LayoutInfo } from "../src/engine/template-loader";
@@ -46,10 +48,26 @@ describe("lines and signs", () => {
     expect(wholeWords("先行拠点から応援", ["先行拠点から応", "援"], 148, 20)).toEqual(["先行拠点から", "応援"]);
   });
 
+  it("a number stays with the word it belongs to, and a word at a line's edge is not cut", () => {
+    const lines = (text: string, w: number, pt: number) => wholeWords(text, wrapToWidth(text, w, pt), w, pt);
+    expect(lines("写し間違いは月12件", 113, 14.4)).toEqual(["写し間違いは", "月12件"]);
+    expect(lines("投資の回収は4年。撤退の目安は2年目の稼働60%", 296, 14.4)).toEqual(["投資の回収は4年。撤退の目安は2年目の", "稼働60%"]);
+    expect(lines("平均6%の値上げ。数量は2%減", 199, 16)).toEqual(["平均6%の値上げ。", "数量は2%減"]);
+    // 「平均6%の値上げ。」 fills the line to its last point, and PowerPoint's wider digits push 「げ。」 down
+    const { laid } = planLayoutBlock(`<div style="width:199px"><p>平均6%の値上げ。数量は2%減</p></div>`, { x: 0, y: 0, w: 5, h: 3 }, { basePt: 18, checkContrast: false });
+    expect(laid.kids[0].kids[0].lines).toEqual(["平均6%の", "値上げ。", "数量は2%減"]);
+  });
+
   it("the minus of a number in a table cell is written in a face whose minus is as strong as its digits", () => {
     const run = (t: string) => `<a:r><a:rPr sz="2000" b="1"><a:latin typeface="+mn-lt"/><a:ea typeface="+mn-ea"/></a:rPr><a:t>${t}</a:t></a:r>`;
     const sign = `<a:r><a:rPr sz="2000" b="1"><a:latin typeface="Arial"/><a:ea typeface="Arial"/></a:rPr><a:t>−</a:t></a:r>`;
     expect(withTableSigns(`<a:tbl>${run("−2.2")}${run("差")}</a:tbl>`, "Yu Gothic")).toBe(`<a:tbl>${sign}${run("2.2")}${run("差")}</a:tbl>`);
+    const thin = run("−0.1").replace(' b="1"', "");
+    expect(withTableSigns(`<a:tbl>${thin}</a:tbl>`, "Yu Gothic Medium")).toContain('typeface="Arial"/></a:rPr><a:t>−<');
+    // Yu Gothic's regular weight: Arial's sign would be heavier than the digits, so its own is kept and drawn closer
+    const own = withTableSigns(`<a:tbl>${thin}</a:tbl>`, "Yu Gothic");
+    expect(own).not.toContain("Arial");
+    expect(own).toContain('<a:rPr spc="-320" sz="2000">');
     for (const [xml, face] of [[run("−2.2"), "Yu Gothic"], [`<a:tbl>${run("−2.2")}</a:tbl>`, "Meiryo"]]) expect(withTableSigns(xml, face)).toBe(xml);
   });
 });

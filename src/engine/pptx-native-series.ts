@@ -82,9 +82,14 @@ export function formatSeries(chartXml: string, formats: Readonly<Record<number, 
   return xml.replace(/(<c:legendPos val="\w+"\/>)/, `$1${hidden.join("")}`);
 }
 
-/** #1097: Office turns category names that do not fit side by side; without a turn it breaks them into lines. */
-export const levelCategoryNames = (chartXml: string): string =>
-  chartXml.replace(/<c:catAx>[\s\S]*?<\/c:catAx>/g, (ax) => ax.replace(/(<c:txPr>\s*)<a:bodyPr\s*\/>(?=(?:(?!<c:txPr>)[\s\S])*$)/, '$1<a:bodyPr rot="0" vert="horz"/>'));
+const escText = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** #1097: Office turns category names that do not fit side by side; without a turn it breaks them into lines, but only
+ *  a name wider than its slot, so names just as wide run into each other. The painter's lines are written into the names
+ *  the chart shows; the workbook keeps them whole. */
+export const levelCategoryNames = (chartXml: string, names: readonly (readonly string[])[]): string =>
+  chartXml.replace(/<c:cat>[\s\S]*?<\/c:cat>/g, (cat) => cat.replace(/(<c:pt idx="(\d+)">\s*<c:v>)[^<]*(?=<\/c:v>)/g, (pt, head: string, i: string) => (names[+i]?.length > 1 ? head + names[+i].map(escText).join("\n") : pt)))
+    .replace(/<c:catAx>[\s\S]*?<\/c:catAx>/g, (ax) => ax.replace(/(<c:txPr>\s*)<a:bodyPr\s*\/>(?=(?:(?!<c:txPr>)[\s\S])*$)/, '$1<a:bodyPr rot="0" vert="horz"/>'));
 
 /** Sideways bars list the first category on top (a reversed category axis); PowerPoint then moves the value axis to
  *  the top as well, unless it crosses at the far end. */

@@ -10,7 +10,7 @@ import { breaksBadly, phraseLines } from "./phrase-break";
 
 const BREAK = /<br\s*\/?>/i;
 const JAPANESE = /[ぁ-ヺ一-鿿]/;
-const TIGHT = 0.95; // a line this close to the full width may wrap in another font
+const TIGHT = 0.95; // a line this close to the full width may wrap in another font: a cell must break well at both widths
 const MAX_LINES = 3; // longer text is left to the application, as in body text
 const BOLD = /^\*\*([^*]+)\*\*$/;
 
@@ -28,7 +28,7 @@ export function phrasedCell(cell: string, widthPt: number, pt: number, room: num
   let changed = false;
   const out = parts.flatMap(({ raw, bold, text, wrapped, plain }) => {
     const n = wrapped.length;
-    if (!plain || n < 2 || n > MAX_LINES || !(always || breaksBadly(text, wrapped))) return [raw];
+    if (!plain || n < 2 || n > MAX_LINES || !(always || breaksBadly(text, wrapped) || breaksBadly(text, wrapToWidth(text, widthPt, pt)))) return [raw];
     const lines = phraseLines(text, widthPt * TIGHT, pt, n + (spare > 0 ? 1 : 0), false);
     if (!lines) return [raw];
     spare -= Math.max(0, lines.length - n);

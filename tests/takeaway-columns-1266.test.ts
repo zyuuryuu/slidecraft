@@ -59,12 +59,25 @@ describe.each(FILES)("%s", (file) => {
     expectOutside(t, slideOf(items("compare", 2), SHORT, "> 経理部への聞き取り\n\n", "<!-- slide: Compare.2Option.Versus -->\n"), "比較");
   });
 
-  it("副題の無いスライドは、これまでどおり副題の場所", async () => {
+  it("副題の無い列のスライドは、これまでどおり副題の場所", async () => {
     const t = await load(DIR, file);
     const s = slideOf(items("col", 2), SHORT, "");
     const { l } = planOf(t, s);
     const sub = t.layouts.find((x) => x.name === l.name)!.placeholders.find((p) => /Subtitle/.test(p.name))!.style;
     expect([l.takeawayBand!.rect.x, l.takeawayBand!.rect.y]).toEqual([sub.x, sub.y]);
+  });
+
+  it("カード・比較・数字・手順は、副題が無くても結論を箱の下に置く（専用の帯があればそこ）", async () => {
+    const t = await load(DIR, file);
+    for (const [mark, n] of [["card", 3], ["compare", 2], ["kpi", 3], ["step", 3]] as const) {
+      const s = slideOf(items(mark, n), SHORT, "");
+      const { l, plan } = planOf(t, s);
+      expectOutside(t, s, `${mark} ${n}`);
+      const slot = plan.assignments.find((a) => a.content.content === s.placeholders.find((p) => p.idx === "callout"))?.placeholder;
+      const y = slot ? l.placeholders.find((p) => p.idx === slot.idx)!.style.y : l.takeawayBand!.rect.y;
+      expect(y, `${mark} ${n}`).toBeGreaterThan(4);
+      if (!slot) for (const d of l.slidePanels ?? l.decorations.filter((x) => x.panelXml)) expect(y, `${mark} ${n}`).toBeGreaterThanOrEqual(d.y + d.h);
+    }
   });
 
   it("書き出した 1 つ目の列に結論が入らない", async () => {

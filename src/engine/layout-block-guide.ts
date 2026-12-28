@@ -29,18 +29,19 @@ body box and exported as native, editable PowerPoint shapes (rounded rectangles,
   border (\`2px solid …\`), border-radius, color, font-size (small | medium | large | x-large | xx-large | xxx-large | 4em | 5em | 6em),
   font-weight, text-align, object-fit. Lengths are px on a 1280×720 slide; \`width\` / \`height\` also take \`100%\`.
 - Sizes are multiples of the template's body text: xx-large = 2×, xxx-large = 3×, 4em / 5em / 6em = 4× / 5× / 6×. Above xx-large
-  is for ONE short hero number (\`<h1 style="font-size:4em; color:var(--accent1)">89%</h1>\`), not for a sentence:
-  it stays on one line and gets smaller (down to xx-large) when the column is too narrow.
+  is for ONE short hero number (\`<h1 style="font-size:4em; color:var(--accent1)">89%</h1>\`): it
+  stays on one line and gets smaller (down to xx-large) in a narrow column.
 - A block with more in it than fits is drawn with smaller text and gaps together (never under 11pt) before
   layout-block-fit reports it. A chart keeps a readable height first.
 - A block is as tall as its content unless told to fill: \`flex:1\` or \`height:100%\` on a top-level \`div\` takes the height
   left in the body box, and grid rows share it equally. \`justify-content:center\` centres what is inside a tall card.
 - Colours: THEME TOKENS ONLY — \`var(--accent1)\`…\`var(--accent6)\`, \`var(--tx1)\`, \`var(--tx2)\`,
   \`var(--bg1)\`, \`var(--bg2)\`; a quiet tint via \`color-mix(in srgb, var(--accent1) 12%, var(--bg1))\` (pale on a
-  light template, dark on a dark one), always lighter / darker via \`… 40%, white)\` / \`… 70%, black)\`
-  (they follow a theme change). No #hex / rgb(), no other mix of two tokens.
-  Text with no \`color\` is the template's text colour, or \`var(--bg1)\` on a fill where that would be unreadable —
-  so leave \`color\` out unless you need an accent.
+  light template, dark on a dark one), always lighter / darker via \`… 40%, white)\` / \`… 70%, black)\`.
+  No #hex / rgb(), no other mix of two tokens.
+  Text with no \`color\` is readable on the page and on any fill, so leave it out unless you need an accent.
+  An accent never means good / bad (accent1 is red in one template, green in another): write + / −, or use a table
+  with \`highlight: … scale good=high\`.
 - Anything else is ignored and reported by get_deck_issues (layout-block-unsupported); overflow, text under
   10pt, low contrast and a number or word cut across lines are reported as layout-block-fit — fix the block (layout-block-tight = readable, only a hint).
 

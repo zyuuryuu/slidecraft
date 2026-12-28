@@ -35,15 +35,26 @@ export function withRealBold(xml: string, body?: { latin: string; ea: string }):
     }));
 }
 
-/** 表のセルの数字の前の「−」を signFace の書体で書く。文字の色・大きさ・太字は、もとの数字のまま。 */
+/** 太字でない游ゴシックの標準の太さ（Regular）では、Arial の「−」は数字より太く見える（線の太さは文字の大きさの 0.082 倍で、数字の
+ *  縦線は 0.062 倍。游ゴシックの「−」は 0.045 倍で、数字の中央の高さに合う。Windows のフォントの実測）。書体はそのまま、
+ *  全角の字形の右の空き（0.22 倍）を、Arial と同じ 0.06 倍まで詰める。Medium の数字は 0.081 倍なので Arial が合う。 */
+const OWN_SIGN = /^(Yu Gothic|游ゴシック)$/;
+const OWN_SIGN_SPACE = -0.16; // 文字の大きさに対する割合
+/** 表のセルの「−」の書き方: 替える書体か、字形の後ろを詰める割合。書き出しとプレビューが同じ結果を読む（R8）。 */
+export const tableSign = (latin: string, bold: boolean): { face?: string; space?: number } | undefined =>
+  !bold && OWN_SIGN.test(latin) ? { space: OWN_SIGN_SPACE } : signFace(latin) ? { face: signFace(latin) } : undefined;
+
+/** 表のセルの数字の前の「−」を tableSign のとおりに書く。文字の色・大きさ・太字は、もとの数字のまま。 */
 export function withTableSigns(xml: string, latin: string): string {
-  const sign = signFace(latin);
-  if (!sign || !xml.includes("<a:tbl>")) return xml;
+  if (!tableSign(latin, true) || !xml.includes("<a:tbl>")) return xml;
   return xml.replace(/<a:tbl>[\s\S]*?<\/a:tbl>/g, (tbl) =>
     tbl.replace(/<a:r>(<a:rPr\b[^>]*[^/]>[\s\S]*?<\/a:rPr>)<a:t>([^<]*)<\/a:t><\/a:r>/g, (all, rPr: string, text: string) => {
       const parts = signParts(text);
       if (!parts.includes(SIGN)) return all;
-      const signPr = rPr.replace(/(<a:(?:latin|ea) typeface=")[^"]*"/g, `$1${sign}"`);
+      const open = /^<a:rPr\b[^>]*>/.exec(rPr)![0];
+      const { face, space } = tableSign(latin, /\sb="1"/.test(open))!;
+      const pt100 = Number(/\ssz="(\d+)"/.exec(open)?.[1] ?? 0);
+      const signPr = face ? rPr.replace(/(<a:(?:latin|ea) typeface=")[^"]*"/g, `$1${face}"`) : rPr.replace("<a:rPr", `<a:rPr spc="${Math.round(pt100 * space!)}"`);
       return parts.map((t) => `<a:r>${t === SIGN ? signPr : rPr}<a:t>${t}</a:t></a:r>`).join("");
     }));
 }

@@ -8,20 +8,21 @@ import type { TableBlock } from "../engine/slide-schema";
 import type { PlaceholderStyle, ThemeFonts } from "../engine/template-loader";
 import { inlineLines } from "../engine/md-inline";
 import { runFonts, tableFontFamily } from "../engine/cjk-class";
+import { resolveFontToken } from "../engine/master-remake";
 import { computeColumnWidthsEmu, tableFit, tableRowHeightsEmu, TABLE_CELL_IN } from "../engine/table-layout";
 import { isAnchor, tableGrid, type TableCell } from "../engine/table-merge";
 import { tableHeaderColors } from "../engine/table-ooxml";
 import { OUTLINE_PT, tableBorder, tableCellStyles, type CellStyle } from "../engine/table-highlight";
 import { barColumns, filledPart, RING_PT, tableVisuals, type TableShape } from "../engine/table-visuals";
-import { SIGN } from "../engine/real-bold";
+import { SIGN, tableSign } from "../engine/real-bold";
 import { renderSegments } from "./inline-segments";
 import { SLIDE_H, SLIDE_W } from "./slide-size";
 
 /** A cell's inline markdown (#395 — same parser as the export's table-ooxml). A markup-free
  *  cell stays a bare text node, so existing tables' preview/HTML export markup is unchanged. */
-function renderCell(cell: string, boldFamily?: string, signFamily?: string) {
+function renderCell(cell: string, boldFamily?: string, signCss?: (bold: boolean) => CSSProperties | undefined) {
   const lines = inlineLines(cell);
-  const line = (segs: (typeof lines)[number]) => (segs.length === 1 && Object.keys(segs[0]).length === 1 && !(signFamily && segs[0].text.includes(SIGN)) ? segs[0].text : renderSegments(segs, boldFamily, signFamily));
+  const line = (segs: (typeof lines)[number]) => (segs.length === 1 && Object.keys(segs[0]).length === 1 && !(signCss?.(false) && segs[0].text.includes(SIGN)) ? segs[0].text : renderSegments(segs, boldFamily, signCss));
   return lines.length === 1 ? line(lines[0]) : lines.map((segs, i) => <Fragment key={i}>{i > 0 && <br />}{line(segs)}</Fragment>); // #1216
 }
 
@@ -85,8 +86,12 @@ export default function SlideTable({ table: t, box: s, scale, themeColors, theme
   const grid = tableGrid(t.rows, t.header);
   const styles = tableCellStyles(t, grid, head, t.highlights, themeColors);
   const { cells, shapes } = tableVisuals(t, box, styles, head, themeColors);
-  const face = runFonts({ style: themeFonts ? { fontName: "+mn-lt", eaFontName: themeFonts.minorEa } : s, flush: true }, themeFonts); // real-bold
-  const boldFamily = face.bold?.css;
+  const own = themeFonts ? { fontName: "+mn-lt", eaFontName: themeFonts.minorEa } : s;
+  const boldFamily = runFonts({ style: own }, themeFonts).bold?.css; // real-bold
+  const signCss = (bold: boolean): CSSProperties | undefined => {
+    const sign = tableSign(resolveFontToken(own.fontName, themeFonts), bold);
+    return sign && (sign.face ? { fontFamily: sign.face } : { letterSpacing: `${sign.space}em` });
+  };
   const rowPx = tableRowHeightsEmu(t.rows, box, tFit).map((h) => (h / 914400) * scale); // the export's <a:tr h>
   return (
     <div
@@ -139,7 +144,7 @@ export default function SlideTable({ table: t, box: s, scale, themeColors, theme
                     wordBreak: "break-word",
                   }}
                 >
-                  {renderCell(cells[ri][ci].text, boldFamily, face.sign?.css)}
+                  {renderCell(cells[ri][ci].text, boldFamily, (bold) => signCss(bold || ri < grid.headerRows))}
                 </td>
               ))}
             </tr>
