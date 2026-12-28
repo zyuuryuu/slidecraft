@@ -11,7 +11,7 @@ import type { DiagramSpec } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { chartLayoutSize, estTextWidth, FIT_PAD, fitTransform, type DrawTarget } from "./draw-target";
 import { colorsByName, type Accents } from "./chart-own-colors";
-import { BUILTIN_SERIES, dimColor } from "./series-colors";
+import { BUILTIN_SERIES, dimSet } from "./series-colors";
 import type { PathSeg } from "./svg-path-geom";
 import { contrastRatio } from "./layout-block-paint";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
@@ -205,7 +205,8 @@ export function paintPie(dt: DrawTarget, lay: PieLayout, theme: ThemeConfig): vo
   const sep = theme.diagram_style.slide_bg ?? "#0A0E27"; // thin separator between slices
   const ink = bareTextColor(theme); // bare text on the slide bg (contrast-derived)
   const { cx, cy, r } = lay;
-  const paint = (s: { color: string; dim?: boolean }) => (s.dim ? dimColor(s.color, theme) : s.color);
+  const fade = dimSet(lay.slices.flatMap((s) => (s.dim ? [s.color] : [])), theme);
+  const paint = (s: { color: string; dim?: boolean }) => (s.dim ? fade(s.color) : s.color);
   const labelR = lay.hole ? (r + lay.hole.r) / 2 : r * 0.62;
   const minPct = Math.max(4, 6.6 / r); // a slice too thin for its label at this radius gets none (4% on a full-size pie)
 

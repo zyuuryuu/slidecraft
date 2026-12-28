@@ -11,7 +11,8 @@ import type { DiagramSpec } from "./schema";
 import { contentFillOf, planLayoutBlock, type LayoutBlockOpts } from "./layout-block-paint";
 import { alignFigures, type PlacedFigure } from "./layout-block-figure-align";
 import type { Laid } from "./layout-block-flex";
-import { diagramNodeShrink, LEGIBLE_LABEL_PT, parseDiagramYaml } from "./diagram-node-shrink";
+import { unwrittenMessage, diagramNodeShrink, LEGIBLE_LABEL_PT, parseDiagramYaml } from "./diagram-node-shrink";
+import { nodeTextPt } from "./figure-text";
 import { nativeChartRect } from "./pptx-native-chart";
 
 export interface BlockFigure {
@@ -47,7 +48,7 @@ export function layoutBlockFigures(src: string, box: Box, opts: LayoutBlockOpts)
     if (l.node.t !== "diagram") return;
     const spec = parseDiagramYaml(l.node.yaml);
     if (!spec) return;
-    found.push({ laid: l, parents, spec, yaml: l.node.yaml, backdrop, region: arrangedIn(spec, { x: l.x, y: l.y, w: l.w, h: l.h }) });
+    found.push({ laid: l, parents, spec, yaml: l.node.yaml, backdrop, region: arrangedIn(spec, { x: l.x, y: l.y, w: l.w, h: l.h, ...(isChartSpec(spec) ? { textPt: nodeTextPt(opts.basePt) } : {}) }) });
   };
   walk(plan.laid, []);
   alignFigures(found).forEach((region, i) => {
@@ -55,6 +56,8 @@ export function layoutBlockFigures(src: string, box: Box, opts: LayoutBlockOpts)
     figures.push({ yaml, region, backdrop });
     const pt = smallestText(spec, region);
     if (pt < LEGIBLE_LABEL_PT - 0.05) issues.push(`図（${spec.type}）の置き場所が小さく、文字が約 ${pt.toFixed(1)}pt まで縮みます（可読の目安 ${LEGIBLE_LABEL_PT}pt）。図の幅か高さを広げるか、並べる数を減らしてください`);
+    const unwritten = unwrittenMessage(spec, region);
+    if (unwritten) issues.push(unwritten);
   });
   return { figures, issues };
 }
