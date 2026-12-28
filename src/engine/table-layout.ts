@@ -76,7 +76,10 @@ function proportionalWidthsEmu(rows: string[][], boxWidthIn: number, bars?: read
   const clampedTotal = clamped.reduce((a, b) => a + b, 0);
 
   const boxWidthEmu = Math.round(boxWidthIn * EMU_PER_INCH);
-  const widths = clamped.map((f) => Math.round((f / clampedTotal) * boxWidthEmu));
+  // With bars or ratings the side margins come first and only the rest is shared out: a narrow column of numbers then
+  // no longer holds the text size down while the columns with bars have room to spare.
+  const margin = bars?.length || hasRatings(rows) ? Math.min(2 * TABLE_CELL.marLREmu, boxWidthEmu / ncol / 2) : 0;
+  const widths = clamped.map((f) => Math.round(margin + (f / clampedTotal) * (boxWidthEmu - ncol * margin)));
   widths[widths.length - 1] += boxWidthEmu - widths.reduce((a, b) => a + b, 0);
   return widths;
 }
@@ -139,7 +142,7 @@ export function tableRowFloorEmu(rows: readonly unknown[], boxHeightIn: number):
   return Math.round(Math.round(boxHeightIn * EMU_PER_INCH) / Math.max(1, rows.length));
 }
 
-/** A table's box (inches). `fontSize` = the placeholder's body size (pt), the largest a roomy table's text may get;
+/** A table's box (inches). `fontSize` = the placeholder's body size (pt), the largest a roomy table's text may get (but see SMALL_BODY);
  *  without it the table keeps the base size and fills its box. */
 export interface TableBox { w: number; h: number; fontSize?: number; /** The columns with in-row bars (table-visuals.barColumns). */ bars?: readonly number[] }
 
@@ -148,6 +151,8 @@ export interface TableFit { fontPt: number; floorEmu: number; roomy: boolean }
 
 const ROOMY = 0.9; // the text at the base size leaves at least a tenth of the box free
 const ROW_LINES = 2.5; // a roomy table's one-line row is at most this many lines tall, plus the cell margins
+const SMALL_BODY = { grow: 1.25, upTo: 14 }; // where the body is small (a handout), a roomy table wide as the page may pass it
+const PAGE_WIDE = 8; // in
 const PROSE_LINES = 3; // a sentence in a cell of an enlarged table takes at most this many lines
 const PROSE_MAX_PT = 14; // larger than this, a table of sentences reads as body text
 const PROSE_FILL = 0.72; // and it fills at most this much of the box, because a sentence may wrap once more than estimated
@@ -188,8 +193,9 @@ export function tableFit(rows: string[][], box: TableBox): TableFit {
   const keepsLines = (pt: number) => (prose && lowestAt(rows, box, pt)
     ? pt <= PROSE_MAX_PT && sum(estimateTableRowHeightsIn(rows, box.w, 0, pt, box.bars)) <= box.h * PROSE_FILL && maxLines(pt) <= Math.max(PROSE_LINES, maxLines(base.fontPt)) && !tableBreaksLabels(rows, box, pt)
     : oneLiners.every((c) => c.em * pt * WRAP_MARGIN <= c.innerPt));
+  const largest = box.w >= PAGE_WIDE ? Math.max(box.fontSize, Math.min(SMALL_BODY.upTo, box.fontSize * SMALL_BODY.grow)) : box.fontSize;
   let fontPt: number = base.fontPt;
-  while (fontPt + 1 <= box.fontSize && fits(fontPt + 1) && keepsLines(fontPt + 1)) fontPt++;
+  while (fontPt + 1 <= largest && fits(fontPt + 1) && keepsLines(fontPt + 1)) fontPt++;
 
   const cap = (ROW_LINES * fontPt * LINE_SPACING) / PT_PER_INCH + 2 * TABLE_CELL_IN.padTB;
   const need = estimateTableRowHeightsIn(rows, box.w, 0, fontPt, box.bars);

@@ -9,6 +9,7 @@
  *
  *   <!-- highlight: cell=2,2:6,7 scale -->   the higher the number (or 低・中・高 …), the stronger the shade
  *   <!-- highlight: col=3 bar accent2 -->    a bar beside each number of the column (drawn by table-visuals.ts)
+ *   <!-- highlight: cell=2,2:6,7 scale good=low -->   low is good: red at the high end, green at the low one
  *
  * Rows and columns are 1-based with the header as row 1, like `<!-- mark: … -->`. The colour is one of the
  * theme's accents (accent1 unless named), never a literal. tableCellStyles is the ONE place a cell's fill, text
@@ -19,14 +20,15 @@ import { isAnchor, isBandRow, strayMergeMessage, tableGrid, type TableGrid } fro
 import { markCellRange, pointAt, sameRange, wholeCells, type CellRange } from "./table-marks";
 import { parseCellTarget, quote } from "./figure-marks";
 import { applyLum, type SchemeSpec } from "./layout-block-color";
-import { cellNumber, cellShares, cellValues, saysNothing } from "./table-values";
-import { negativeOf, scaleSteps, shadeColor, textOn, type CellColor } from "./table-scale";
+import { areChanges, cellNumber, cellShares, cellValues, saysNothing, topStep } from "./table-values";
+import { directionColors, judgedShade, scaleSteps, shadeColor, textOn, type CellColor } from "./table-scale";
 import { BAND_FILL, BODY_TEXT, BORDER, contrast, tableHeaderColors, type TableHeaderColors } from "./table-colors";
 
 export type Accent = NonNullable<TableHighlight["color"]>;
 export const ACCENTS: readonly Accent[] = TableHighlightSchema.shape.color.unwrap().options;
 
 const STYLES = TableHighlightSchema.shape.style.unwrap().options;
+const GOODS = TableHighlightSchema.shape.good.unwrap().options;
 
 const HIGHLIGHT_LINE_RE = /^<!--\s*highlight:([\s\S]*?)-->$/;
 const LINE_TARGET_RE = /^(col|row)=(\d+)$/;
@@ -43,10 +45,12 @@ export function parseHighlightLine(trimmed: string): { highlight: TableHighlight
   if (!where) return { error: "場所は col=列、row=行、cell=行,列、cell=\"文字\" のどれかで書きます" };
   if ("error" in where) return where;
   const style = STYLES.find((s) => words.includes(s));
-  const [color, ...rest] = words.filter((w) => w !== style);
-  if (rest.length > 0) return { error: "場所の後に書けるのは、scale か bar のどちらかと、色 1 つだけです" };
-  if (color !== undefined && !ACCENTS.some((a) => a === color)) return { error: `「${color}」は使えません（書けるのはテーマの色 accent1〜accent6 と scale / bar）` };
-  return { highlight: { ...where.where, ...(color ? { color: color as Accent } : {}), ...(style ? { style } : {}) } };
+  const good = GOODS.find((g) => words.includes(`good=${g}`));
+  if (good && !style) return { error: `good=${good} は scale か bar と一緒に書きます` };
+  const [color, ...rest] = words.filter((w) => w !== style && w !== `good=${good}`);
+  if (rest.length > 0) return { error: "場所の後に書けるのは、scale か bar のどちらか、good=high か good=low、色 1 つだけです" };
+  if (color !== undefined && !ACCENTS.some((a) => a === color)) return { error: `「${color}」は使えません（書けるのはテーマの色 accent1〜accent6 と scale / bar / good=high / good=low）` };
+  return { highlight: { ...where.where, ...(color ? { color: color as Accent } : {}), ...(style ? { style } : {}), ...(good ? { good } : {}) } };
 }
 
 /** The line for a highlight — the parser's inverse. */
@@ -56,7 +60,7 @@ export function highlightLine(h: TableHighlight): string {
     : h.row !== undefined ? `row=${h.row}`
       : c ? `cell=${c.row},${c.col}${c.row2 !== undefined && c.col2 !== undefined ? `:${c.row2},${c.col2}` : ""}`
         : `cell="${quote(h.text ?? "")}"`;
-  return `<!-- highlight: ${where}${h.style ? ` ${h.style}` : ""}${h.color ? ` ${h.color}` : ""} -->`;
+  return `<!-- highlight: ${where}${h.style ? ` ${h.style}` : ""}${h.good ? ` good=${h.good}` : ""}${h.color ? ` ${h.color}` : ""} -->`;
 }
 
 export type { TableHighlight };
@@ -82,7 +86,7 @@ export function followHighlights(before: TableBlock, rows: string[][], move: (r:
     if (h.col !== undefined) return [{ ...h, col: to.c1 + 1 }];
     if (h.row !== undefined) return [{ ...h, row: to.r1 + 1 }];
     const now = highlightRange({ rows, header: before.header }, h);
-    return [now && sameRange(now, to) ? h : { cell: pointAt({ shape: "rect" }, to).cell, ...(h.color ? { color: h.color } : {}), ...(h.style ? { style: h.style } : {}) }];
+    return [now && sameRange(now, to) ? h : { cell: pointAt({ shape: "rect" }, to).cell, ...(h.color ? { color: h.color } : {}), ...(h.style ? { style: h.style } : {}), ...(h.good ? { good: h.good } : {}) }];
   });
 }
 
@@ -124,6 +128,10 @@ function valueProblem(table: TableRows, h: TableHighlight): string | undefined {
   return lost.length > 0 ? `${lost.slice(0, 3).map((c) => `「${c.text}」`).join("、")}は${what}として読めません` : undefined;
 }
 
+/** Whether green and red can say which of these values are good: shades always, bars only of changes. */
+export const canJudge = (table: TableRows, h: TableHighlight): boolean =>
+  h.style === "scale" || (h.style === "bar" && areChanges(valueCells(table, h)));
+
 /** What the review says about a table's notations that draw nothing: a merge that joins nothing, a highlight that
  *  points nowhere. */
 export function tableNotationIssues(table: TableRows & { highlights?: readonly TableHighlight[] }): { id: "table-merge-invalid" | "table-highlight-invalid"; message: string }[] {
@@ -132,7 +140,9 @@ export function tableNotationIssues(table: TableRows & { highlights?: readonly T
     ...(stray ? [{ id: "table-merge-invalid" as const, message: stray }] : []),
     ...(table.highlights ?? []).flatMap((h) => {
       const why = highlightProblem(table, h);
-      return why ? [{ id: "table-highlight-invalid" as const, message: `表の色の指定 ${highlightLine(h)} ${h.style && valueCells(table, h).some((c) => c.value !== undefined) ? "に色や棒の付かないセルがあります" : "は効きません"}: ${why}` }] : [];
+      return why ? [{ id: "table-highlight-invalid" as const, message: `表の色の指定 ${highlightLine(h)} ${h.style && valueCells(table, h).some((c) => c.value !== undefined) ? "に色や棒の付かないセルがあります" : "は効きません"}: ${why}` }]
+        : h.good && !canJudge(table, h) ? [{ id: "table-highlight-invalid" as const, message: `表の色の指定 ${highlightLine(h)} の good は効きません: 棒では、「+」か「-」の付いた増減の数だけに付きます` }]
+        : h.good && h.color ? [{ id: "table-highlight-invalid" as const, message: `表の色の指定 ${highlightLine(h)} の色は使われません: good を書くと、緑と赤になります` }] : [];
     }),
   ];
 }
@@ -209,12 +219,13 @@ export function tableCellStyles(
     if (x === range.c2) { styles[r][x].outline.r = line; if (x + 1 < styles[r].length) styles[r][x + 1].outline.l = line; }
   };
   for (const h of highlights.filter((x) => x.style === "scale")) {
-    const color = accentOf(theme, h.color, head);
     const cells = valueCells(table, h);
-    scaleSteps(cells.map((c) => c.value)).forEach((step, i) => {
+    const { above, below } = directionColors(accentOf(theme, h.color, head), h.color !== undefined, h.good, cells);
+    const judged = areChanges(cells) ? undefined : h.good;
+    scaleSteps(cells.map((c) => c.value), topStep(cells.map((c) => c.text))).forEach((step, i) => {
       if (!step) return;
       const { r, c } = cells[i];
-      const fill = shadeColor(step.negative ? negativeOf(color) : color, step.t, paper.hex);
+      const fill = judged ? judgedShade(judged, step.t, paper.hex) : shadeColor(step.negative ? below : above, step.t, paper.hex);
       const whole = wholeCells(table, { r1: r, r2: r, c1: c, c2: c });
       for (let y = whole.r1; y <= whole.r2; y++) for (let x = whole.c1; x <= whole.c2; x++) {
         styles[y][x].fill = fill;

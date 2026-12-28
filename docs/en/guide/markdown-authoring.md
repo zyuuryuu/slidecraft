@@ -257,7 +257,7 @@ Add `scale` or `bar` after the place in a highlight line and the table shows how
 | Staff shortage    | High   | ◔ Plan in progress | 320           |
 | Data leak         | Medium | ◑ Monitoring added | 240           |
 | Equipment failure | Low    | ● Checked          | 35            |
-<!-- highlight: col=2 scale accent2 -->
+<!-- highlight: col=2 scale good=low -->
 <!-- highlight: col=4 bar -->
 ```
 
@@ -265,13 +265,16 @@ Add `scale` or `bar` after the place in a highlight line and the table shows how
 |---|---|
 | `cell=2,2:6,7 scale` | Shades the range: the higher the value, the stronger the color (`col=3 scale` and `row=2 scale` work too) |
 | `col=3 bar` | Draws a bar beside each number, as long as its value |
+| `col=2 scale good=low` | Shades values where low is good: the worse, the deeper the red; the good end is pale green. Use `good=high` where high is good |
 | `61 / 27 / 12` (a cell in a `bar` column) | Splits one bar into shares with the numbers inside. Write the header the same way (`Yes / Neutral / No`) and it becomes the color key |
 | `○` `◔` `◑` `◕` `●` (cell text) | Draws a circle filled to 0, 25, 50, 75 or 100%. Words may follow after a space, as in `◕ Proven` |
 
 - Numbers may carry a unit or a sign, such as `+12%` or `$1,200`. `△` and `▲` mean minus. Empty cells and `-` are skipped.
+- Without `good=`, a `scale` shows amounts only. Add `good=low` to values that can be bad, such as risk. `good=` and a color cannot be combined.
 - `scale` also reads words: Low / Medium / High, 低 / 中 / 高 and similar.
-- Negative values are red (gray when the theme color is red itself), and their bars run left from the zero line. When a `scale` has negatives, cells get stronger the further they are from zero.
+- A negative value or a `+` sign makes the values changes: increases are green, decreases red. Bars of negative values run left from the zero line. Where a decrease is the good news, as with costs, name a color (`col=3 bar accent1`): increases take that color and decreases turn gray. With `col=3 bar good=low`, increases are red and decreases green. When a `scale` has negatives, cells get stronger the further they are from zero.
 - When a row is highlighted as well (`row=2`), its bars stay strong and the other bars turn pale. With `row=2 accent2` its bars take that color.
+- Say in the header or nearby what a full circle means, such as "fuller = better" in the top left cell.
 - Circles are drawn only when the table has a `◔`, `◑` or `◕` somewhere. A table with only `○` and `●` keeps them as text.
 - In PowerPoint, shades are ordinary cell fills; bars and circles are ordinary shapes on top of the table. Drag a circle's yellow handle to change how much is filled. When you move the table, select the group of shapes with it.
 - Cells that cannot be read as a number are reported by the review as `table-highlight-invalid`.

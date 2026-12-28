@@ -224,9 +224,9 @@ In a comparison of options, center the option columns and highlight the recommen
 
 \`col=n\` / \`row=n\` tint and outline a whole column / row, \`cell=row,col\` (header = row 1), \`cell=2,1:2,3\` or \`cell="text"\` only tint cells.
 An optional theme colour follows (\`accent1\` to \`accent6\`, default accent1). Highlight one thing per table, two at most.
-To show values instead, add a word: \`cell=2,2:6,7 scale\` shades numbers (or 低 / 中 / 高) from low to high, \`col=3 bar\` draws a bar beside each number (cells like \`61 / 27 / 12\` become a bar split into shares; name them in the header the same way).
+To show values instead, add a word: \`cell=2,2:6,7 scale\` shades numbers (or 低 / 中 / 高) from low to high, \`col=3 bar\` draws a bar beside each number (cells like \`61 / 27 / 12\` become a bar split into shares; name them in the header the same way). Where high is bad (risk, cost) add \`good=low\`, where high is good \`good=high\`: bad turns red, good green.
 In a cell, \`<br>\` starts a new line.
-For ratings, write \`○\` \`◔\` \`◑\` \`◕\` \`●\` in the cells (optionally followed by a few words): they are drawn as filled circles.
+For ratings, write \`○\` \`◔\` \`◑\` \`◕\` \`●\` in the cells (optionally followed by a few words): they are drawn as filled circles. Say in the top left cell what a full one means (e.g. 塗りが多いほど良い).
 
 ${layoutBlockPrompt()}
 
