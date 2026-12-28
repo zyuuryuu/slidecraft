@@ -52,6 +52,10 @@ describe("#1193 ページ分割と小見出し", () => {
     expect(packed("# 題\n\n### 一\n- a\n- b\n### 二\n- c\n- d\n")).toEqual([["一", "a", "b"], ["二", "c", "d"]]);
     expect(packed("# 題\n\n### 一\n- a\n- b\n\n### 二\n\n- c\n")).toEqual([["一", "a", "b"], ["二", "", "c"]]);
   });
+  it("1 ページに入る小見出しのまとまりは、途中で切らない", () => {
+    expect(packed("# 題\n\n### 一\n- a\n### 二\n- b\n- c\n### 三\n- d\n")).toEqual([["一", "a"], ["二", "b", "c"], ["三", "d"]]);
+    expect(packed("# 題\n\n### 一\n- a\n### 二\n- b\n- c\n- d\n- e\n")).toEqual([["一", "a", "二", "b"], ["c", "d", "e"]]); // 1 ページに入らないまとまりは詰める
+  });
   it("空行だけのページを作らない", () => {
     const line = (text: string) => ({ segments: [{ text }] });
     expect(packParagraphs([line(""), line("長".repeat(90)), line("")], box).map((c) => c.length)).toEqual([1]);
