@@ -15,8 +15,7 @@ import { z } from "zod";
 import { assembleHtmlDeck } from "../engine/html-shell";
 import { deckTitle } from "../engine/md-serializer";
 import { embeddedFontsFor } from "./font-subset-node";
-import { persistScopedOrBase64 } from "./fs-scope";
-import { inline, type AssertDeliverable } from "./deliver";
+import { inline, type OutletOf } from "./deliver";
 import { GuardError, guardEnvelope } from "./guard-errors";
 import { printHtmlToPdf } from "./pdf-print";
 import { missingFigures, withoutUnconvertibleMermaid, requireLoaded, type Session } from "./session";
@@ -46,7 +45,7 @@ export async function exportPdfBytes(
   return { bytes, pages: deck.slides.length, skipped };
 }
 
-export function registerPdfTool(tool: McpServer["registerTool"], sessionOf: (extra: unknown, docId?: string) => Session, doc: { docId: z.ZodOptional<z.ZodString> }, assertDeliverable: AssertDeliverable): void {
+export function registerPdfTool(tool: McpServer["registerTool"], sessionOf: (extra: unknown, docId?: string) => Session, doc: { docId: z.ZodOptional<z.ZodString> }, outlet: OutletOf): void {
   tool(
     "export_pdf",
     {
@@ -56,9 +55,9 @@ export function registerPdfTool(tool: McpServer["registerTool"], sessionOf: (ext
     (a, extra) =>
       run(async () => {
         const s = sessionOf(extra, a.docId);
-        assertDeliverable(s, a);
+        const out = outlet(s, a, "pdf");
         const { bytes, pages, skipped } = await exportPdfBytes(s, a.onUnsupportedMermaid);
-        return { ...persistScopedOrBase64(s, bytes, "pdf", a.filename), pages, skipped, ...missingFigures(requireLoaded(s).deck) };
+        return { ...out.put(bytes), pages, skipped, ...missingFigures(requireLoaded(s).deck) };
       }),
   );
 }

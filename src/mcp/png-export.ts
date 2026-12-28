@@ -11,8 +11,7 @@ import type { Readable } from "node:stream";
 import type { McpServer } from "@modelcontextprotocol/server";
 import JSZip from "jszip";
 import { z } from "zod";
-import { persistScopedOrBase64 } from "./fs-scope";
-import { inline, type AssertDeliverable } from "./deliver";
+import { inline, type OutletOf } from "./deliver";
 import { GuardError } from "./guard-errors";
 import { renderPrintHtml, replyFromStdin, type PrintReply } from "./pdf-export";
 import { pngSize, printHtmlToPngs } from "./pdf-print";
@@ -57,7 +56,7 @@ export function assertSendable(root: string | null, byteLength: number): void {
   );
 }
 
-export function registerPngTool(tool: McpServer["registerTool"], sessionOf: (extra: unknown, docId?: string) => Session, doc: { docId: z.ZodOptional<z.ZodString> }, assertDeliverable: AssertDeliverable): void {
+export function registerPngTool(tool: McpServer["registerTool"], sessionOf: (extra: unknown, docId?: string) => Session, doc: { docId: z.ZodOptional<z.ZodString> }, outlet: OutletOf): void {
   tool(
     "export_png",
     {
@@ -67,10 +66,10 @@ export function registerPngTool(tool: McpServer["registerTool"], sessionOf: (ext
     (a, extra) =>
       run(async () => {
         const s = sessionOf(extra, a.docId);
-        assertDeliverable(s, a);
+        const out = outlet(s, a, "zip");
         const { bytes, slides, width, height, skipped } = await exportPngZip(s, a.onUnsupportedMermaid);
-        assertSendable(s.root, bytes.length);
-        return { ...persistScopedOrBase64(s, bytes, "zip", a.filename), slides, width, height, skipped, ...missingFigures(requireLoaded(s).deck) };
+        if (out.inline) assertSendable(null, bytes.length);
+        return { ...out.put(bytes), slides, width, height, skipped, ...missingFigures(requireLoaded(s).deck) };
       }),
   );
 }

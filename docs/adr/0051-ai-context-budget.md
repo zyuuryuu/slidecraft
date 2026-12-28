@@ -67,9 +67,9 @@ Claude Code は、道具の結果を既定で 25,000 トークンまでに制限
 
 ## 段 3 の内容
 
-- **書き出し**（`export_pptx`・`export_pdf`・`export_png`・`save_project`）：`--root` があればこれまでどおりファイルを書く。無いときの AI の接続では、作る前に `no-output-folder` で断り、ファイルを受け取る手段を知らせる。中身は `includeBase64:true` のときだけ返す。以前は 32 枚の資料で `export_pptx` が約 64,000、`save_project` が約 288,000 トークンだった。チャットの AI は受け取っても保存する場所が無い。
+- **書き出し**（`export_pptx`・`export_pdf`・`export_png`・`save_project`）：`--root` があればこれまでどおりファイルを書く。無いときの AI の接続では、利用者の「書類」の `SlideCraft` フォルダに新しいファイルとして保存し、場所だけを返す（オーナー承認・2026-12-28）。書く場所はここだけで、上書きはしない。`--no-fs` を付けると書かず、受け取る手段を知らせる。中身は `includeBase64:true` のときだけ返す。以前は 32 枚の資料で `export_pptx` が約 64,000、`save_project` が約 288,000 トークンだった。チャットの AI は受け取っても保存する場所が無い。
 - **HTML**（`get_slide_html`・`get_deck_html`）：書体と大きな画像を省き、省いたことをページに書く。1 枚は約 211,000 字から約 8,000 字（中央値）に。全枚のシートは約 45,000 字に収まる枚数で区切り、続きは `nextStart` で取る。全部入りは `full:true`。
-- [ADR-0035](0035-mcp-bulk-data-exchange.md) の「base64 の既定はそのまま残す」を、AI の接続についてだけ置き換える。GUI の接続は変えない。
+- [ADR-0035](0035-mcp-bulk-data-exchange.md) の「base64 の既定はそのまま残す」と、[ADR-0007](0007-mcp-server-design.md) の「既定ではファイルに触れない」を、AI の接続の出力についてだけ置き換える。入力（ファイルを読むこと）は変えない。GUI の接続は変えない。
 - MCP の `roots`（ADR-0035 が保存先の候補にしていた）は、[2026-07-28 版で非推奨](https://modelcontextprotocol.io/seps/2577-deprecate-roots-sampling-and-logging)になったので使わない。
 
 ## 採らなかった案
@@ -82,6 +82,7 @@ Claude Code は、道具の結果を既定で 25,000 トークンまでに制限
 
 - 応答の形が変わる。`beforeMd` は AI の接続には出ず、`afterMd` は出ないことがある。`get_template_capabilities` の `entries` は要約になる。`create_template` と書き出しの道具は、頼まれないかぎり base64 を返さない。これらを読む自作のスクリプトは直しが要る。
 - AI が「ほかの課題」を見落とすおそれがある。`otherIssues` の件数と `SKILL.md` の手順で補う。実際の AI での確認は段 4。
+- 既定でも、利用者の「書類」にファイルを書くようになる。AI に許可を求められるのは道具の呼び出しごとの確認だけなので、場所を 1 つに限り、上書きをしないことで害を防ぐ。macOS では最初の書き込みで OS が許可を求めることがある。
 - 会社のテンプレートのレイアウトが増えても、増えるのは 1 件 1 行分。
 
 ## References

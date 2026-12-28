@@ -6,11 +6,12 @@
 
 - **エージェント＝LLM**：サーバ自身は LLM を呼ばない。公開するのは決定論的な engine 操作だけ。
 - **headless**：webview もブラウザも不要（Node プロセス）。WSL2 の GUI 問題とは無関係。
-- **--no-fs（既定）**：`.scft` / `.pptx` のバイト列は **base64 で stdio をやり取り**する。
-  サーバはファイルシステムに一切触れない（信頼境界は「起動した親エージェント」＝OSユーザ）。
+- **既定**：資料のファイルは読まない。書くのは、AI が書き出し・保存をしたときの**新しいファイルだけ**で、場所は「書類」の `SlideCraft` フォルダ 1 か所
+  （下記「ファイルの受け取り方」・ADR-0051）。信頼境界は「起動した親エージェント」＝OSユーザ。
+- **`--no-fs`**：資料のファイルを一切読み書きしない。中身は頼まれたときだけ base64 で返す。
 - **`--root <dir>`（opt-in・ADR-0035）**：指定すると `export_pptx`/`save_project`（出力）と
   `open_project`/`new_project`（入力）は base64 の代わりに **`<dir>` 配下のファイルで受け渡し**できる
-  （大きいデッキで base64 の +33% と AI コンテキスト圧迫を避ける）。既定（`--no-fs`）は非破壊で温存。
+  （大きいデッキで base64 の +33% と AI コンテキスト圧迫を避ける）。
   詳細は下記「scoped fs 入出力」。
 
 ---
@@ -66,7 +67,7 @@ Windows の注意点：
 - ユーザ PATH が極端に長い（約 1,000 文字超）場合、NSIS インストーラは **PATH を壊さないために編集を見送り**、追加すべきフォルダをダイアログで案内します。その場合は手で追加してください。
 - ランチャを使わず直接登録するなら `command` = `<インストール先>\node.exe`、`args` = `["<インストール先>\cli.cjs"]`（両方とも同じフォルダ）。
 
-**Claude Desktop（`.mcpb`・#517）** — リリースの Assets に Claude Desktop 用バンドル `slidecraft-darwin-arm64.mcpb`（macOS Apple Silicon）/ `slidecraft-win32-x64.mcpb`（Windows x64）が付きます（このファイルが載ったリリース以降）。ダウンロードして Claude Desktop の「設定 → 拡張機能」から入れる（設定画面へのドラッグでも可）と導入され、JSON の手編集は要りません。GUI のテンプレを使うには GUI を起動します。起動の順番は問いません（協働のホストは GUI と一緒に自動で起動・ADR-0040 D1。サーバはツール呼び出しのたびに GUI を探し直す・ADR-0040 D2・#728。Claude Desktop の再起動は要らない）。初めてつなぐときだけ GUI のダイアログで［許可］します（既定は拒否・ADR-0040 D3。許可は資格情報ファイルに覚えるので、起動し直しても再び聞かれない）。許可前の呼び出しは `authorization-pending`、拒否は `authorization-denied`、取り消し後は `authorization-revoked`、GUI の deck をホストへ載せている途中は `host-not-ready` が返ります（どれも `{ok:false, code}`）。中身は MCPB 形式（manifest ＋ `cli.cjs` ＋ **同梱 Node**）で、アプリ本体のインストールとは独立に動きます（Claude Desktop 内蔵の Node には依存しない・ADR-0022）。既定は `--no-fs`（base64）のままです。Linux には Claude Desktop が無いため `.mcpb` はありません。GUI の 協働 パネルにも、この OS 用の `.mcpb` のダウンロードボタンが出ます（最新リリースに無ければその旨を表示）。
+**Claude Desktop（`.mcpb`・#517）** — リリースの Assets に Claude Desktop 用バンドル `slidecraft-darwin-arm64.mcpb`（macOS Apple Silicon）/ `slidecraft-win32-x64.mcpb`（Windows x64）が付きます（このファイルが載ったリリース以降）。ダウンロードして Claude Desktop の「設定 → 拡張機能」から入れる（設定画面へのドラッグでも可）と導入され、JSON の手編集は要りません。GUI のテンプレを使うには GUI を起動します。起動の順番は問いません（協働のホストは GUI と一緒に自動で起動・ADR-0040 D1。サーバはツール呼び出しのたびに GUI を探し直す・ADR-0040 D2・#728。Claude Desktop の再起動は要らない）。初めてつなぐときだけ GUI のダイアログで［許可］します（既定は拒否・ADR-0040 D3。許可は資格情報ファイルに覚えるので、起動し直しても再び聞かれない）。許可前の呼び出しは `authorization-pending`、拒否は `authorization-denied`、取り消し後は `authorization-revoked`、GUI の deck をホストへ載せている途中は `host-not-ready` が返ります（どれも `{ok:false, code}`）。中身は MCPB 形式（manifest ＋ `cli.cjs` ＋ **同梱 Node**）で、アプリ本体のインストールとは独立に動きます（Claude Desktop 内蔵の Node には依存しない・ADR-0022）。書き出しは「書類」の SlideCraft フォルダに保存されます。Linux には Claude Desktop が無いため `.mcpb` はありません。GUI の 協働 パネルにも、この OS 用の `.mcpb` のダウンロードボタンが出ます（最新リリースに無ければその旨を表示）。
 
 **接続診断（`--doctor`・#517）** — 登録したのにツールが見えないときは、登録したコマンドに `--doctor` を付けて実行します：
 
@@ -92,7 +93,7 @@ node dist/mcp/cli.js      # stdio で MCP サーバとして待機（通常は�
 
 > **`build:mcp`（B）** は node_modules を外部化した開発用（リポジトリ内でのみ動く）。**アプリ同梱（A）** は `build:mcp:bundled` で全依存を内包した `cli.cjs`。用途が違うので混同しないこと。
 
-既定は `--no-fs`（base64）。`--root <dir>` を渡すと scoped fs 入出力（下記）が有効になる。登録後、エージェントから下記ツールが見える。
+書き出しの既定の保存先は「書類」の `SlideCraft` フォルダ。`--root <dir>` を渡すと scoped fs 入出力（下記）が有効になる。登録後、エージェントから下記ツールが見える。
 
 ---
 
@@ -180,7 +181,7 @@ client ID と、許可後のクライアント別の秘密を持つ。秘密は�
 | 構造 | `move_slide(fromIndex, toIndex)` | 純並べ替え（図/レイアウト保持・from===to は no-op） |
 | 構造 | `duplicate_slide(index, position?)` | 複製（structuredClone で図/表/コードを byte-identical に） |
 | 検証 | `validate_deck` | deck 検証＋`exportReadiness`（変換不能 mermaid スキャン） |
-| 保存 | `save_project(filename?, includeBase64?)` | `.scft` を生成。`--root` scope 起動時は scope 配下へ書き出し `{path}`（下記「scoped fs 出力」）。scope が無いときの扱いは下記「ファイルの受け取り方」 |
+| 保存 | `save_project(filename?, includeBase64?)` | `.scft` を生成。`--root` scope 起動時は scope 配下へ書き出し `{path}`（下記「scoped fs 出力」）。既定の保存先は下記「ファイルの受け取り方」 |
 | 出力 | `export_pptx(onUnsupportedMermaid?, charts?, filename?, includeBase64?)` | `.pptx` を **native-vector で headless 生成**。`includeBase64:true` なら `{dataBase64, skipped}`。`--root` scope 起動時は `{path, skipped}`。SVG 画像のあるスライドは `svgOnly: {slides, note}`（0 始まり）で知らせる（SVG を読めないアプリでは空白になる）。`charts: "native"` で pie/xychart/scatter/radar をネイティブ chart にし `charts: {native, shapes}` を足す（下記） |
 | 出力 | `export_pdf(onUnsupportedMermaid?, filename?, includeBase64?)` | deck を **PDF** に書き出す（1 スライド 1 ページ・13.33×7.5in・文字は選択／検索可・ノートは入らない）。`includeBase64:true` なら `{dataBase64, pages, skipped}`。`--root` scope 起動時は `{path, pages, skipped}`。描くのは `get_slide_image` と同じ共有描画で、ローカルの Chrome/Edge が要る（下記「スクショの前提」。未検出は `browser-not-found`） |
 | 出力 | `export_png(onUnsupportedMermaid?, filename?, includeBase64?)` | 全スライドを 1 枚ずつ **PNG**（16:9 は 1920×1080。4:3 などのテンプレートは同じ倍率で、その縦横比）にし、`slide-01.png` からの連番で **ZIP 1 つ**に書き出す（人に渡す画像。AI の見た目確認は `get_deck_image`／`get_slide_image`）。既定 `{dataBase64, slides, width, height, skipped}`。`--root` scope 起動時は `dataBase64` の代わりに `path`（拡張子は `.zip`）。`--root` 無しで base64 が 9.5MB を超えるときは、接続が切れる前に `scope-not-configured` で断って代わりの方法を案内する。ブラウザの前提は `export_pdf` と同じ |
@@ -218,10 +219,16 @@ key-value→`convert_bullets_to_table(index)`、長い箇条書き/タイトル�
 
 ### ファイルの受け取り方（ADR-0051 段 3）
 
-`export_pptx`・`export_pdf`・`export_png`・`save_project` は、`--root <dir>` があればファイルを書いて `{path}` を返す。無いときの AI の接続では、
-ファイルを作らずに `{ok:false, code:"no-output-folder"}` を返し、手段を知らせる：協働中は利用者に SlideCraft の「📁 ファイル」から書き出してもらう、
-単独起動は `--root` を付けて起動し直してもらう。AI が自分でファイルに書けるなら `includeBase64:true` で中身（`dataBase64`・数万トークン）を受け取れる。
-GUI の接続はこれまでどおり `dataBase64` を受け取る。断られた `save_project` は「保存済み」にしない。
+`export_pptx`・`export_pdf`・`export_png`・`save_project` は、AI の接続ではファイルに保存して場所を返す。
+
+| 起動のしかた | 保存先 | 返るもの |
+| --- | --- | --- |
+| 既定（単独起動・協働とも） | 利用者の「書類」（ドキュメント）の `SlideCraft` フォルダ。最初の書き出しで作る。**同じ名前があれば上書きせず**「名前 (2).pptx」にする | `{path, file}`（`file` は利用者に伝える普通のパス） |
+| `--root <dir>` | `<dir>`（下記「scoped fs 入出力」。同じ名前は上書き） | `{path}` |
+| `--no-fs` | 書かない | `{ok:false, code:"no-output-folder"}`（受け取る手段を知らせる） |
+
+`includeBase64:true` なら、どれでもなく中身（`dataBase64`・数万トークン）を返す（`--root` のときは無視）。GUI の接続はこれまでどおり `dataBase64` を受け取る。
+「書類」の場所は OS に聞く（Windows の OneDrive への移動や、Linux の「ドキュメント」という名前に合わせる）。ファイルを渡せなかった `save_project` は「保存済み」にしない。
 
 ### 資料ごとの許可（協働のみ・ADR-0047 D2/D3）
 
@@ -321,7 +328,7 @@ AI アプリで選べる定型の依頼を MCP の `prompts` として出す（�
 3. mutation の戻りの `hints`（次の一手）に従う：溢れ→`split_overflowing_slides`、key-value→`convert_bullets_to_table(i)`、
    文章の手直し→`get_slide_fix_request(i)` で packet を取得しエージェントが Markdown を書いて再適用。
 4. `validate_deck` で `exportReadiness` を確認。
-5. `export_pptx`（または `save_project`）でファイルにする。`--root` があれば `{path}` が返る。無ければ下の「ファイルの受け取り方」。
+5. `export_pptx`（または `save_project`）でファイルにする。保存先は「ファイルの受け取り方」。返った `file` を利用者に伝える。
    サーバが `--root <dir>` scope で起動していれば、代わりに `{path}` が返る（下記「scoped fs 入出力」）。
 
 > エンジンが「正しいレイアウト・フォント維持・テンプレ準拠」を保証するので、エージェントは
@@ -368,7 +375,7 @@ AI アプリで選べる定型の依頼を MCP の `prompts` として出す（�
   `file:///<filename>` のような bare 形式は RFC 8089／`new URL()` 解釈では「絶対パス `/<filename>`」になり
   fs ルート直下を誤って指すため使わない。標準パーサ（`new URL(path).pathname` / Node の
   `fileURLToPath(path)`）でそのまま実ファイルに解決できる。`root` は呼び出し側が自分で渡した `--root` の
-  値なので、絶対パスの echo はリークにならない。`path` フィールドは scope 起動時のみ現れ、`includeBase64:true` では
+  値なので、絶対パスの echo はリークにならない。`includeBase64:true` では
   代わりに `dataBase64` が現れる（両方が同時に返ることはない）。
 - **入力の `path`／`templatePath` はベア名**（出力の `filename` と同じ形式）：scope 直下のファイル名を渡す
   （`save_project` が返す絶対 `path` をそのまま渡すのではなく、書いた時の `filename` を渡す — write→read の

@@ -15,7 +15,7 @@ import { run, fail } from "./tool-result";
 import { registerPdfTool } from "./pdf-export";
 import { registerPngTool } from "./png-export";
 import { lightPage, lightSheet } from "./light-page";
-import type { AssertDeliverable } from "./deliver";
+import type { OutletOf } from "./deliver";
 import { markSeen, rasterizeChangedDeck } from "./visual-delta";
 
 export interface VisualToolDeps {
@@ -27,10 +27,10 @@ export interface VisualToolDeps {
   doc: { docId: z.ZodOptional<z.ZodString> };
   /** a model reads the results → the HTML pages come light unless asked: light-page.ts (ADR-0051) */
   lean: boolean;
-  assertDeliverable: AssertDeliverable;
+  outlet: OutletOf;
 }
 
-export function registerVisualTools({ tool, sessionOf, index, doc, lean, assertDeliverable }: VisualToolDeps): void {
+export function registerVisualTools({ tool, sessionOf, index, doc, lean, outlet }: VisualToolDeps): void {
   const full = { full: z.boolean().optional().describe("書体と大きな画像も埋め込む（数万トークン）") };
   // #109: the AI's visual design check — screenshot the SHARED HTML rendering (SlideCard SSR,
   // fonts embedded) in a locally installed headless Chrome/Edge, network-dead and script-free.
@@ -111,6 +111,6 @@ export function registerVisualTools({ tool, sessionOf, index, doc, lean, assertD
         return { html, from, count, total, columns, width, height, truncated, ...(truncated ? { nextStart: from + count } : {}) };
       }),
   );
-  registerPdfTool(tool, sessionOf, doc, assertDeliverable); // the same drawing, printed: one slide per page
-  registerPngTool(tool, sessionOf, doc, assertDeliverable); // the same document, photographed: one PNG per slide
+  registerPdfTool(tool, sessionOf, doc, outlet); // the same drawing, printed: one slide per page
+  registerPngTool(tool, sessionOf, doc, outlet); // the same document, photographed: one PNG per slide
 }
