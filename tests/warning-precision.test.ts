@@ -13,6 +13,8 @@ import { slideBindingPlan } from "../src/engine/group-binding";
 import { REVIEW_RULES, RULE_LEVEL } from "../src/engine/review-rules";
 import { oncePerDeck } from "../src/engine/deck-notices";
 import { parseMd } from "../src/engine/md-parser";
+import { planLayoutBlock } from "../src/engine/layout-block-paint";
+import type { Laid } from "../src/engine/layout-block-flex";
 import { titleSpills, fitTitle } from "../src/engine/title-fit";
 import { layoutMarks, markProblems, tableResolver } from "../src/engine/figure-marks-layout";
 import type { Paragraph, TableBlock } from "../src/engine/slide-schema";
@@ -144,4 +146,34 @@ describe("the label of a mark on a table", () => {
     expect(markProblems(layers).map((i) => i.id)).toEqual(["mark-label-covers"]);
     expect(RULE_LEVEL["mark-label-covers"]).toBe("warn");
   });
+});
+
+describe("layout block: a value and its unit", () => {
+  const cards = (value: string, n: number) => run(`# 指標\n\n\`\`\`layout\n<div style="display:flex; gap:16px">${Array.from({ length: n }, () => `<div style="flex:1; background:var(--bg2); padding:12px 20px"><p>売上</p><h2>${value}</h2><p>計画比 +8%</p></div>`).join("")}</div>\n\`\`\``);
+  const box = { x: 0, y: 0, w: 3, h: 3 };
+  const heading = (html: string, w: number) => {
+    const find = (l: Laid): Laid | undefined => (l.node.t === "text" ? l : l.kids.map(find).find(Boolean));
+    return find(planLayoutBlock(`<div><h2>${html}</h2></div>`, { ...box, w }, { basePt: 18 }).laid)!;
+  };
+  it("parted by the wrap is reported, three cards of the same value are not", () => {
+    expect(of(cards("144 億円", 3), "layout-block-fit", "layout-block-tight")).toEqual([]);
+    const found = of(cards("144 億円", 6), "layout-block-fit", "layout-block-tight");
+    expect(found).toHaveLength(1);
+    expect(found[0].message).toContain("数字と単位が 2 行に分かれます");
+  });
+  it("a sentence that wraps is not a value", () => {
+    expect(of(cards("売上は 3 年で 1.6 倍に伸びた", 3), "layout-block-fit", "layout-block-tight")).toEqual([]);
+  });
+  it("one that just fits is written as a line that no app wraps", () => {
+    const wide = heading("123,456 億円", 4), close = Array.from({ length: 30 }, (_, i) => 4 - i / 10).map((w) => heading("123,456 億円", w)).filter((l) => l.lines?.length === 1).pop()!;
+    expect(wide.oneLine).toBeUndefined();
+    expect(close.oneLine).toBe(true);
+  });
+});
+
+it("a chart whose text is under 10pt is a hint, not a fault", () => {
+  const chart = (w: number, h: number) => run(`# 売上\n\n\`\`\`layout\n<diagram style="width:${w}px; height:${h}px">\ntype: xychart\nnodes: []\nxychart:\n  categories: [Q1, Q2, Q3, Q4]\n  series:\n    - {kind: bar, name: 売上, values: [31, 34, 37, 42]}\n</diagram>\n\`\`\``);
+  expect(of(chart(900, 380), "layout-block-fit", "layout-block-tight")).toEqual([]);
+  const levels = [300, 270, 240, 220, 200, 180, 160].map((w) => of(chart(w, w * 0.6), "layout-block-fit", "layout-block-tight").filter((i) => i.message.includes("図（")).map((i) => i.id)[0]);
+  expect(levels).toContain("layout-block-tight");
 });

@@ -38,7 +38,8 @@ export function layoutBlockIssues(regions: readonly FigureRegion[], layout: Layo
     const own = mergeSame(planLayoutBlock(r.figure.content, r.ph.style, opts).issues).map((it) => ({
       id: issueRule(it), message: `${what}: ${it.message}${besideFigure && it.code === "word-break" ? `。${BESIDE}` : ""}`,
     }));
-    const small = layoutBlockFigures(r.figure.content, r.ph.style, opts).issues.map((m) => ({ id: "layout-block-fit" as const, message: `${what}: ${m}` }));
-    return [...own, ...small];
+    const figures = layoutBlockFigures(r.figure.content, r.ph.style, opts);
+    const said = (id: "layout-block-fit" | "layout-block-tight") => (m: string) => ({ id, message: `${what}: ${m}` });
+    return [...own, ...figures.issues.map(said("layout-block-fit")), ...figures.small.map(said("layout-block-tight"))];
   });
 }

@@ -34,13 +34,17 @@ function smallestText(spec: DiagramSpec, region: FigureBox): number {
   return SECOND_ENGINE_TYPES.has(spec.type) ? paintedExtent(spec, { omitTitle: true, useHeaderBar: false, region })?.minFontPt ?? Infinity : Infinity;
 }
 
-/** The figures of `src` laid out in `box`; `issues` = those too small to read there. One whose YAML cannot be read is
+/** Below this (pt) a figure's text is read with effort beside the text of a page: the block says so as a hint. */
+const COMFORTABLE_PT = 10;
+
+/** The figures of `src` laid out in `box`; `issues` = those too small to read there, `small` = those read with effort. One whose YAML cannot be read is
  *  left out (diagram-invalid reports it). */
-export function layoutBlockFigures(src: string, box: Box, opts: LayoutBlockOpts): { figures: BlockFigure[]; issues: string[] } {
-  if (!src.includes("<diagram")) return { figures: [], issues: [] };
+export function layoutBlockFigures(src: string, box: Box, opts: LayoutBlockOpts): { figures: BlockFigure[]; issues: string[]; small: string[] } {
+  if (!src.includes("<diagram")) return { figures: [], issues: [], small: [] };
   const plan = planLayoutBlock(src, box, opts);
   const figures: BlockFigure[] = [];
   const issues: string[] = [];
+  const small: string[] = [];
   const found: (PlacedFigure & { yaml: string; backdrop?: string })[] = [];
   const walk = (l: Laid, parents: readonly Laid[], backdrop?: string): void => {
     const on = contentFillOf(l, plan.colors) ?? backdrop;
@@ -56,8 +60,12 @@ export function layoutBlockFigures(src: string, box: Box, opts: LayoutBlockOpts)
     figures.push({ yaml, region, backdrop });
     const pt = smallestText(spec, region);
     if (pt < LEGIBLE_LABEL_PT - 0.05) issues.push(`図（${spec.type}）の置き場所が小さく、文字が約 ${pt.toFixed(1)}pt まで縮みます（可読の目安 ${LEGIBLE_LABEL_PT}pt）。図の幅か高さを広げるか、並べる数を減らしてください`);
+    else {
+      const drawn = isChartSpec(spec) ? paintedExtent(spec, { omitTitle: true, useHeaderBar: false, region })?.minFontPt ?? Infinity : pt;
+      if (drawn < COMFORTABLE_PT - 0.25) small.push(`図（${spec.type}）の文字が約 ${drawn.toFixed(1)}pt と小さめです。図の幅か高さを広げるか、項目を減らすと読みやすくなります`);
+    }
     const unwritten = unwrittenMessage(spec, region);
     if (unwritten) issues.push(unwritten);
   });
-  return { figures, issues };
+  return { figures, issues, small };
 }
