@@ -105,6 +105,15 @@ describe("--root <dir> configured: scoped-fs reference input", () => {
     expect((res.data as { slideCount: number }).slideCount).toBeGreaterThan(1);
   });
 
+  it("new_project(templatePath, markdown) reads a .potx too (#1092): template placed in the scope", async () => {
+    const dir = scratchDir();
+    writeFileSync(join(dir, "tpl.potx"), templateBytes);
+    const client = await connect(dir);
+    const res = await call(client, "new_project", { templatePath: "tpl.potx", markdown: "# A\n\n---\n\n# B\n\n- x\n- y" });
+    expect(res.isError).toBe(false);
+    expect((res.data as { slideCount: number }).slideCount).toBeGreaterThan(1);
+  });
+
   it("write→read round-trip: save_project(filename) then open_project(path) reads the SAME file back", async () => {
     const dir = scratchDir();
     const client = await connect(dir);

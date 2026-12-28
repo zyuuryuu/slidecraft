@@ -59,6 +59,7 @@ const SHARED_TOOLS = [
   "get_slide_html",
   "get_slide_image",
   "get_slide_markdown",
+  "get_slide_pattern",
   "get_template_capabilities",
   "get_template_spec_guide",
   "insert_slide",
