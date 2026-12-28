@@ -157,10 +157,12 @@ export function parseSlideBlock(
 
   if (separatorType) {
     // Parse heading first
+    let early: string | undefined; // #1137: a marker written before the title
     for (let i = cursor; i < lines.length; i++) {
       const line = lines[i].trim();
       if (line.match(/^#\s+/)) {
         title = line.replace(/^#+\s+/, "");
+        early = lines.slice(cursor, i).find((l) => matchSeparator(l)?.type === separatorType);
         cursor = i + 1;
         break;
       }
@@ -193,6 +195,8 @@ export function parseSlideBlock(
     }
 
     // Split remaining content by separator
+    const first = groupContent.find((l) => l.trim() !== "");
+    if (early && first && !matchSeparator(first)) groupContent.unshift(early); // it opens the first cell, which has no marker of its own
     const { sections, currentSections, leading } = splitBySeparator(groupContent, separatorType);
     // #451: body before the FIRST separator is dropped (each section starts at its marker) — title/
     // subtitle/field rows/backdrop are already consumed above, so any non-blank line left here is
