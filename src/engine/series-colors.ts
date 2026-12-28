@@ -9,6 +9,7 @@
  * Pure (R2).
  */
 import { contrastRatio } from "./contrast";
+import { CHANGE_DOWN, CHANGE_UP } from "./table-colors";
 import { mix } from "./table-ooxml";
 import { type ThemeConfig, bareTextColor } from "./theme";
 
@@ -128,22 +129,29 @@ export const STATUS_LEGEND: { key: keyof GanttColors; label: string }[] = [
 ];
 
 const STATUS_DISTINCT = 25;
+const isGreen = (c: string): boolean => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  return g > Math.max(r, b) && g - Math.min(r, b) > 0.15 * g;
+};
 const CRIT_DISTINCT = 35; // a brand red or orange must not read as "critical"
 
 /** The status colours on a template: planned and active take the first two series colours that cannot be mistaken for
- *  done, critical or each other. */
+ *  done, critical or each other. A green says "finished" to a reader: active is the built-in
+ *  cyan then, or the next colour that is none. */
 export function ganttColors(series: readonly string[] | undefined): GanttColors {
   if (!series) return BUILTIN_GANTT;
   const { done, crit } = BUILTIN_GANTT;
-  const pick = (taken: string[]) => [...series, ...BUILTIN_SERIES].find((c) => nearest(c, taken) >= STATUS_DISTINCT && colorDistance(c, crit) >= CRIT_DISTINCT);
+  const pick = (taken: string[], from = [...series, ...BUILTIN_SERIES]) => from.find((c) => nearest(c, taken) >= STATUS_DISTINCT && colorDistance(c, crit) >= CRIT_DISTINCT);
   const planned = pick([done]) ?? BUILTIN_GANTT.planned;
-  return { planned, active: pick([done, planned]) ?? BUILTIN_GANTT.active, done, crit };
+  const next = pick([done, planned]) ?? BUILTIN_GANTT.active;
+  const active = isGreen(next) ? pick([done, planned], [BUILTIN_GANTT.active, ...series, ...BUILTIN_SERIES].filter((c) => !isGreen(c))) ?? next : next;
+  return { planned, active, done, crit };
 }
 
 /** The bars of a waterfall. Like "done" and "crit", up and down carry a meaning: green and red whatever the template,
  *  the colours of a KPI's change. */
 export interface StepColors { total: string; up: string; down: string }
-export const BUILTIN_STEPS: StepColors = { total: "#3B82F6", up: "#10B981", down: "#EF4444" };
+export const BUILTIN_STEPS: StepColors = { total: "#3B82F6", up: `#${CHANGE_UP}`, down: `#${CHANGE_DOWN}` };
 
 /** The waterfall colours on `page` (whose opposite is `far`): up and down move toward `far` only as far as they need
  *  to stand out, and the totals take the first series colour that reads as neither. */
@@ -181,8 +189,11 @@ export function dimColor(color: string, theme: ThemeConfig, thin = false): strin
   return steps.find((c) => contrastRatio(c, page) >= (thin ? THIN_DIM : dimOnPage(page))) ?? steps[0];
 }
 
-/** What tells two faded colours apart without their hue, too. */
+/** Contrast between two faded colours: with another hue, and by itself (two strengths of one gold). */
 const STEP_APART = 1.25;
+const STEP_ALONE = 1.5;
+/** Pieces side by side need some of the range between page and highlight for their own difference. */
+const DIM_PIECE = 2.2;
 
 /** The fill of each of `colors` out of the highlight, in a chart that shows them side by side. Each faded as far as it
  *  goes alone, a blue and a green end as one pale gray: the stronger of two is faded less, so that the pieces of a bar
@@ -190,12 +201,14 @@ const STEP_APART = 1.25;
 export function dimSet(colors: readonly string[], theme: ThemeConfig): (color: string) => string {
   const page = theme.diagram_style.slide_bg ?? "#FFFFFF";
   const strong = (c: string) => contrastRatio(c, page);
+  const floor = Math.min(dimOnPage(page), DIM_PIECE);
+  if (new Set(colors).size < 2) return (color) => dimColor(color, theme);
   const faded = new Map<string, string>();
   for (const color of [...new Set(colors)].sort((a, b) => strong(a) - strong(b))) {
     const taken = [...faded.values()];
-    const lighter = DIM_AREA.filter((t) => t > 0).map((t) => `#${mix(color.replace(/^#/, ""), page.replace(/^#/, ""), t)}`).filter((c) => strong(c) >= dimOnPage(page));
-    const apart = (least: number) => lighter.find((c) => taken.every((o) => tellApart(c, o) && contrastRatio(c, o) >= least));
-    faded.set(color, (taken.length ? apart(STEP_APART) ?? apart(1) : undefined) ?? dimColor(color, theme));
+    const lighter = DIM_AREA.filter((t) => t > 0).map((t) => `#${mix(color.replace(/^#/, ""), page.replace(/^#/, ""), t)}`).filter((c) => strong(c) >= floor);
+    const apart = (c: string) => taken.every((o) => contrastRatio(c, o) >= STEP_ALONE || (tellApart(c, o) && contrastRatio(c, o) >= STEP_APART));
+    faded.set(color, lighter.find(apart) ?? lighter.find((c) => taken.every((o) => tellApart(c, o))) ?? dimColor(color, theme));
   }
   return (color) => faded.get(color) ?? dimColor(color, theme);
 }

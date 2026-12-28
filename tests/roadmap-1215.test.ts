@@ -91,8 +91,33 @@ describe("rows and names", () => {
     expect(layout(plan(tasks), { w: 8, h: 4 }).bars[0].name.lines).toHaveLength(2);
   });
   it("puts a name beside its bar rather than cut a word", () => {
-    const lay = layout(plan("    - {name: 出欠の取りまとめと席の割り当て, start: 0, end: 30}\n    - {name: 当日, start: 90, end: 180}"), { w: 9, h: 4 });
+    const lay = layout(plan("    - {name: 出欠の取りまとめと席の割り当て, start: 0, end: 15}\n    - {name: 当日, start: 90, end: 180}"), { w: 9, h: 4 });
     expect(lay.bars[0]).toMatchObject({ inside: false, name: { lines: ["出欠の取りまとめと席の割り当て"] } });
+  });
+  it("sets the text at 12pt rather than spread tasks that follow each other over two rows", () => {
+    const tasks = "    - {name: 推進チーム, section: 人と体制, start: 0, end: 183}\n    - {name: 各拠点に担当を置く, section: 人と体制, start: 183, end: 731}\n    - {name: 教える側を育てる, section: 人と体制, start: 731, end: 1096}";
+    for (const w of [5.6, 6, 8]) {
+      const lay = layout(plan(tasks, "  yearStart: 4\n"), { w, h: 4 });
+      expect(new Set(lay.bars.map((b) => b.box.y)).size, `${w}`).toBe(1);
+      expect(lay.bars.every((b) => b.inside)).toBe(true);
+      expect(Math.min(lay.pt, lay.smallPt), `${w}`).toBeGreaterThanOrEqual(12);
+      expectClean(lay);
+    }
+  });
+  it("moves a name to the other side of its mark where that saves a row", () => {
+    const lay = layout(plan("    - {name: 投資の判断, start: 366, end: 366, status: milestone}\n    - {name: 投資の判断, start: 480, end: 480, status: milestone}\n    - {name: 終わり, section: 末, start: 0, end: 731}"), { w: 6, h: 3 });
+    expect(new Set(lay.milestones.map((m) => m.box.y)).size).toBe(1);
+    expect(lay.milestones.map((m) => m.name.align)).toEqual(["right", "left"]);
+    expectClean(lay);
+  });
+  it("stands a milestone in the middle of its day under days, and at the start of its day under months", () => {
+    const days = layout(plan("    - {name: 設営, start: 0, end: 10}\n    - {name: 当日, start: 11, end: 11, status: milestone}"));
+    const cells = days.heads[1].cells;
+    const [mark] = days.milestones;
+    expect(cells.map((c) => c.label)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]); // April 12 = start + 11
+    expect(mark.box.x + mark.box.w / 2).toBeCloseTo(cells[11].x + cells[11].w / 2, 6);
+    const months = layout(plan("    - {name: 移行, start: 0, end: 122}\n    - {name: 切り替え, start: 61, end: 61, status: milestone}"));
+    expect(months.milestones[0].box.x + months.milestones[0].box.w / 2).toBeCloseTo(months.heads[1].cells[2].x, 6); // June 1
   });
   it.each([[12.3, 5.2], [11.7, 2], [8.6, 5], [6, 4.4], [5.3, 4.7]])("stays clean in a place of %f x %f in", (w, h) => expectClean(layout(ROADMAP, { w, h })));
 });
@@ -145,8 +170,13 @@ describe("around it", () => {
 describe("a figure too small in a layout block is reported (#1215)", () => {
   const block = (src: string) => `<div style="display:flex; flex-direction:column; gap:12px"><div style="height:120px"><p>帯</p></div><diagram>\n${src}\n</diagram><div style="height:60px"><p>数字</p></div></div>`;
   const BOX = { x: 0.8, y: 1.9, w: 11.7, h: 4.2 };
-  it("for one row per task, and not for the roadmap in the same place", () => {
-    expect(layoutBlockFigures(block(PLAIN), BOX, { basePt: 16 }).issues.join()).toContain("gantt");
+  it("one row per task is drawn with the names in the bars where its text would be too small, and reported where that is too small as well", () => {
+    const plain = layoutBlockFigures(block(PLAIN), BOX, { basePt: 16 });
+    expect(plain.figures[0].region.arranged?.gantt?.style).toBe("roadmap");
+    expect(plain.issues).toEqual([]);
+    expect(layoutBlockFigures(block(PLAIN), { ...BOX, w: 3 }, { basePt: 16 }).issues.join()).toContain("gantt");
+  });
+  it("not for the roadmap in the same place", () => {
     const { figures, issues } = layoutBlockFigures(block(ROADMAP), BOX, { basePt: 16 });
     expect(issues).toEqual([]);
     expect(paintedExtent(spec(ROADMAP), { omitTitle: true, useHeaderBar: false, region: figures[0].region })!.minFontPt).toBeGreaterThanOrEqual(9);

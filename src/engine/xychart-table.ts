@@ -124,11 +124,11 @@ export function placeTable(x: XyChart, p: TablePlot, lit: (ci: number) => string
   out.rules.push({ from: { x: p.left, y }, to: { x: p.x1, y } });
   for (const r of underRows(x, p.slotW)) {
     if (r.head.length) out.cells.push({ box: { x: p.left, y, w: p.x0 - p.left - 0.06, h: r.h }, lines: r.head, align: "left", head: true });
-    r.cells.forEach((l, ci) => { if (l.length) out.cells.push({ box: { x: p.slotAt(ci) - p.slotW / 2 + UNDER_PAD / 2, y, w: p.slotW - UNDER_PAD, h: r.h }, lines: l, align: r.cells.some((c) => c.length > 2) ? "left" : "center", ...strong(ci) }); });
+    r.cells.forEach((l, ci) => { if (l.length) out.cells.push({ box: { x: p.slotAt(ci) - p.slotW / 2 + UNDER_PAD / 2, y, w: p.slotW - UNDER_PAD, h: r.h }, lines: l, align: "center", ...strong(ci) }); });
     y += r.h;
     out.rules.push({ from: { x: p.left, y }, to: { x: p.x1, y } });
   }
-  x.categories.forEach((_, ci) => { const c = lit(ci); if (c) out.bands.push({ color: c, box: { x: p.slotAt(ci) - p.slotW * 0.47, y: p.yTop, w: p.slotW * 0.94, h: y - p.yTop } }); });
+  x.categories.forEach((_, ci) => { const c = lit(ci); if (c) out.bands.push({ color: c, box: { x: p.slotAt(ci) - p.slotW * 0.49, y: p.yTop, w: p.slotW * 0.98, h: y - p.yTop } }); });
   return out;
 }
 

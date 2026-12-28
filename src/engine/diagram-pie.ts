@@ -13,7 +13,7 @@ import { chartLayoutSize, estTextWidth, FIT_PAD, fitTransform, type DrawTarget }
 import { colorsByName, type Accents } from "./chart-own-colors";
 import { BUILTIN_SERIES, dimSet } from "./series-colors";
 import type { PathSeg } from "./svg-path-geom";
-import { contrastRatio } from "./layout-block-paint";
+import { contrastRatio } from "./contrast";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 import { TEXT_SCALE, textRoom } from "./figure-text";
 

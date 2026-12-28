@@ -163,7 +163,7 @@ export function paintDiagram(
   // computes its own layout + bbox, then paints inside a single fitted group.
   // The region size, for the layouts that arrange themselves in it so the fit keeps their text near full size
   // (sequence #388, kpi #893, xychart / radar #918, pie #957).
-  const fit = options.layoutFit ?? (options.region ? { w: options.region.w, h: options.region.h, textPt: options.region.textPt } : undefined);
+  const fit = options.layoutFit ?? (options.region ? { w: options.region.w, h: options.region.h, textPt: options.region.textPt, pinned: options.region.pinned } : undefined);
   if (spec.type === "sequence") {
     const seq = computeSequenceLayout(spec, contentTop, fit);
     paintFitted(t, options, seq.bbox, (dt) => paintSequence(dt, seq, theme));

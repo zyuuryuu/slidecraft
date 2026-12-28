@@ -12,13 +12,15 @@
  */
 import type { DrawTarget, Box } from "./draw-target";
 import type { Paragraph } from "./slide-schema";
-import type { PlaceholderInfo } from "./template-loader";
+import type { DecoRect, PlaceholderInfo } from "./template-loader";
 import { normalizeIconName } from "./icon-catalog";
+import { contrastRatio } from "./layout-block-paint";
 import { textInsets } from "./text-insets";
 import { paintIcon } from "./diagram-icons";
 
 export interface OverlayIcon { name: string; phIdx: string; x: number; y: number; s: number; color: string; }
-export interface OverlayFrame extends Box { color: string; }
+/** `radius` is set on a frame drawn along the edge of a card the template paints. */
+export interface OverlayFrame extends Box { color: string; radius?: number }
 /** Decorations for one grouped slide. `insets` = placeholder idx → the new left text inset (inches)
  *  that makes room for that cell's icon. `oneLine` = the boxes whose text must not wrap (a KPI value with little
  *  width to spare, title-fit's isTightLine). All empty ⇔ no icon token, current step or tight value. */
@@ -106,6 +108,19 @@ export function frameAround(unions: Box[], i: number, color: string): OverlayFra
   return { x: c.x - pad, y: c.y - pad, w: c.w + 2 * pad, h: c.h + 2 * pad, color };
 }
 
+/** The frame of a marked card or option: along the edge of the panel the layout paints under `column`, in the heading's
+ *  colour, or the text's where the heading would not show on the panel (white on a band of its own). Undefined when the
+ *  layout paints no panel there. */
+export function panelFrame(decorations: readonly DecoRect[], column: Box, inks: readonly string[]): OverlayFrame | undefined {
+  const EPS = 0.05;
+  const under = decorations.filter((d) => d.x <= column.x + EPS && d.x + d.w >= column.x + column.w - EPS && d.w < column.w * 1.5
+    && d.h > column.h / 3 && d.y <= column.y + EPS && d.y + d.h > column.y);
+  const p = under.sort((a, b) => a.w - b.w)[0];
+  if (!p) return undefined;
+  const color = inks.find((ink) => contrastRatio(ink, p.color) >= 3) ?? inks[inks.length - 1];
+  return { x: p.x, y: p.y, w: p.w, h: Math.max(p.h, column.y + column.h - p.y), color, radius: p.radius ?? 0 }; // a panel grown for the slide reaches lower
+}
+
 /** The union box of placeholder styles. */
 export function unionBox(boxes: Box[]): Box {
   const x0 = Math.min(...boxes.map((b) => b.x));
@@ -115,13 +130,23 @@ export function unionBox(boxes: Box[]): Box {
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
+/** What a current-step frame goes round: the panel the column's slots sit on, else the slots themselves. */
+export function columnBox(slots: Box, layout: { decorations?: readonly DecoRect[]; slidePanels?: readonly DecoRect[] }): Box {
+  const cx = slots.x + slots.w / 2;
+  const panel = [...(layout.slidePanels ?? []), ...(layout.decorations ?? [])].find((d) => d.panelXml && cx > d.x && cx < d.x + d.w && slots.y >= d.y - 0.01 && slots.y < d.y + d.h);
+  return panel ? { x: panel.x, y: panel.y, w: panel.w, h: panel.h } : slots;
+}
+
 // ── Painter (shared by the SVG preview and the PPTX export) ──
 
 const FRAME_LINE_PT = 1.5;
+const PANEL_LINE_PT = 2.25;
 
 export function paintGroupOverlay(dt: DrawTarget, o: GroupOverlay): void {
   for (const f of o.frames) {
-    dt.shape("rect", { x: f.x, y: f.y, w: f.w, h: f.h }, { fill: null, line: { color: f.color, width: FRAME_LINE_PT } });
+    dt.shape(f.radius ? "rounded_rect" : "rect", { x: f.x, y: f.y, w: f.w, h: f.h }, {
+      fill: null, line: { color: f.color, width: f.radius === undefined ? FRAME_LINE_PT : PANEL_LINE_PT }, ...(f.radius ? { rectRadius: f.radius } : {}),
+    });
   }
   for (const ic of o.icons) {
     dt.beginGroup(); // one grabbable object per icon

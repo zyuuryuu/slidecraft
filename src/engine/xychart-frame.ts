@@ -21,6 +21,10 @@ const NARROW_LEFT = 0.6;
 const NARROW_W = 3.2;
 const RIGHT = 0.25;
 const NO_TICKS = 0.2;
+/** A chart whose bars stand at columns of text (FigureBox.pinned): what the axis takes besides its numbers, and the
+ *  margin at the right. */
+const PINNED_TICKS = 0.24;
+const PINNED_RIGHT = 0.05;
 export const LEGEND_ROW = 0.3;
 /** Smallest plot height a region chart is laid out with: up to 6 tick labels stay apart. */
 const MIN_PLOT_H = 0.9;
@@ -64,14 +68,15 @@ export const ticksBelow = (x: XyChart | undefined): number => (x && isHorizontal
 
 /** #918: the frame of a chart laid out in a region of size `fit`: as wide as the region, wider only when the category
  *  names would run into each other. The axis name gets a row of its own under the title (a narrow chart's centred
- *  title would reach it), and the legend wraps into rows. */
-function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h: number }, full: Bounds) {
+ *  title would reach it), and the legend wraps into rows. `pinnedTicks`: the width of the axis'
+ *  numbers of a pinned chart, whose axis takes no more than them. */
+function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h: number }, full: Bounds, pinnedTicks?: number) {
   const x = spec.xychart;
   const cats = x?.categories ?? [];
   const sideways = !!x && isHorizontal(x);
   const entries = x ? legendSeries(x).map((i) => legendName(x, i)) : [];
-  const left = leftOf(x, fit.w < NARROW_W ? NARROW_LEFT : LEFT);
-  const right = rightOf(x, fit.w, sideways ? RIGHT + 0.15 : RIGHT);
+  const left = leftOf(x, pinnedTicks !== undefined ? pinnedTicks + PINNED_TICKS : fit.w < NARROW_W ? NARROW_LEFT : LEFT);
+  const right = rightOf(x, fit.w, sideways ? RIGHT + 0.15 : pinnedTicks !== undefined ? PINNED_RIGHT : RIGHT);
   const names = axisNameRows(x);
   const columns = (w: number) => legendColumns(entries, w - left - right);
   const under = (w: number) => underHeight(x, (w - left - right) / Math.max(1, cats.length));
@@ -98,10 +103,10 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
 /** The frame whose text comes out largest in a region of size `fit`, up to chartTextScale. A table beside the bars gets a
  *  share of the width: laid out for a smaller chart, its sentences take more lines and may need more height than the
  *  larger text is worth. */
-export function largestFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h: number; textPt?: number }, full: Bounds) {
+export function largestFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h: number; textPt?: number }, full: Bounds, pinnedTicks?: number) {
   const most = chartTextScale(fit.textPt);
   const drawn = ({ bbox }: { bbox: Bounds }) => Math.min((fit.w - 2 * FIT_PAD) / (bbox.maxX - bbox.minX), (fit.h - 2 * FIT_PAD) / (bbox.maxY - bbox.minY));
-  const at = (scale: number) => { const room = textRoom(fit, scale); return { chartW: room.w, frame: regionFrame(spec, contentTop, room, full) }; };
+  const at = (scale: number) => { const room = textRoom(fit, scale); return { chartW: room.w, frame: regionFrame(spec, contentTop, room, full, pinnedTicks) }; };
   let best = at(most);
   if (!spec.xychart?.table?.length) return best;
   for (let scale = most - 0.05; scale > 0.8 && drawn(best.frame) < scale; scale -= 0.05) {

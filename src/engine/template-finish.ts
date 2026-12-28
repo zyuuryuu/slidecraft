@@ -16,7 +16,7 @@
  */
 import type { BodySpacing, LayoutDecoDef, LayoutDef, LayoutPhDef, PaletteKey } from "./template-layout-library";
 import { mix } from "./table-colors";
-import { contrastRatio } from "./layout-block-paint";
+import { contrastRatio } from "./contrast";
 
 const LEFT = 0.8;
 const CONTENT_W = 11.733; // スライド幅 13.333 − 左右 0.8
@@ -112,9 +112,9 @@ const GEOMETRY: Readonly<Record<string, Patches>> = {
     "ValueLabel.Center": { ...HERO, y: 4.0, h: 0.6, fontSize: 20, align: "l" },
     "ValueDesc.Center": { ...HERO, y: 4.65, h: 1.4, fontSize: 14, align: "l" },
   },
-  "KPI.2Value.Equal": { ...kpi(HALF[0], "Value1.Left", "ValueLabel1.Left", 2.35, 1.5, 3.0, 66), ...kpi(HALF[1], "Value2.Right", "ValueLabel2.Right", 2.35, 1.5, 3.0, 66) },
+  "KPI.2Value.Equal": { ...kpi(HALF[0], "Value1.Left", "ValueLabel1.Left", TOP, 1.5, BOTTOM - TOP - 1.5, 66), ...kpi(HALF[1], "Value2.Right", "ValueLabel2.Right", TOP, 1.5, BOTTOM - TOP - 1.5, 66) },
   "KPI.3Value.Equal": {
-    ...kpi(FIGURES[0], "Value1", "Label1", 2.35, 1.35, 3.15, 54), ...kpi(FIGURES[1], "Value2", "Label2", 2.35, 1.35, 3.15, 54), ...kpi(FIGURES[2], "Value3", "Label3", 2.35, 1.35, 3.15, 54),
+    ...kpi(FIGURES[0], "Value1", "Label1", TOP, 1.35, BOTTOM - TOP - 1.35, 54), ...kpi(FIGURES[1], "Value2", "Label2", TOP, 1.35, BOTTOM - TOP - 1.35, 54), ...kpi(FIGURES[2], "Value3", "Label3", TOP, 1.35, BOTTOM - TOP - 1.35, 54),
   },
   "KPI.4Value.Grid": {
     ...kpi(HALF[0], "Value1.TL", "Label1.TL", 1.6, 1.05, 1.2, 44), ...kpi(HALF[1], "Value2.TR", "Label2.TR", 1.6, 1.05, 1.2, 44),
@@ -126,10 +126,10 @@ const GEOMETRY: Readonly<Record<string, Patches>> = {
   "Table.1Table.Single+1Source": { "Body.Center": { ...FULL, y: TOP, h: 4.85 }, "Source.Bottom": { ...FULL, y: 6.5, h: 0.4, fontSize: 11 } },
   "Table.1Table.Single+1Notes": MAIN_SUB_BODY("Body.Left", "Notes.Right"),
   "Compare.2Option.Versus": {
-    "OptionLabel1.Left": { ...VERSUS[0], y: TOP + LABEL_ROOM, h: 0.5, fontSize: 18, spacing: TIGHT },
-    "OptionContent1.Left": { ...VERSUS[0], y: 2.5, h: BOTTOM - 2.5 },
-    "OptionLabel2.Right": { ...VERSUS[1], y: TOP + LABEL_ROOM, h: 0.5, fontSize: 18, spacing: TIGHT },
-    "OptionContent2.Right": { ...VERSUS[1], y: 2.5, h: BOTTOM - 2.5 },
+    "OptionLabel1.Left": { ...VERSUS[0], y: TOP, h: 0.5, fontSize: 18, spacing: TIGHT },
+    "OptionContent1.Left": { ...VERSUS[0], y: 2.6, h: BOTTOM - 2.6 },
+    "OptionLabel2.Right": { ...VERSUS[1], y: TOP, h: 0.5, fontSize: 18, spacing: TIGHT },
+    "OptionContent2.Right": { ...VERSUS[1], y: 2.6, h: BOTTOM - 2.6 },
   },
   "Summary.3Block.Equal": {
     ...Object.fromEntries(CARDS.flatMap((c, i): Array<[string, Patch]> => [
@@ -145,6 +145,19 @@ const GEOMETRY: Readonly<Record<string, Patches>> = {
   "Media.1Body+1Image": { "Body.Left": { ...TEXT_IMAGE[0], ...BODY }, "Image.Right": { ...TEXT_IMAGE[1], y: TOP, h: 4.3 } }, // 横長の写真が大きく入り、上端が文とそろう
 };
 
+/** 手順の組を、ほかのページの本文と同じ高さから始め、本文域の下端まで使えるようにする。手順名と本文の間は、比較の見出しと本文の間にそろえる。 */
+const STEP_LIFT = 1.9 - TOP;
+const STEP_NAME_H = 0.6;
+const STEP_BODY_LIFT = STEP_LIFT + 0.14;
+function liftSteps(def: LayoutDef): LayoutDef {
+  if (!def.name.startsWith("Process.")) return def;
+  return { ...def, placeholders: def.placeholders.map((p) => {
+    if (/^Step\d/.test(p.name)) return { ...p, y: p.y - STEP_BODY_LIFT, h: BOTTOM - (p.y - STEP_BODY_LIFT) };
+    if (!p.name.startsWith("Step")) return p;
+    return { ...p, y: p.y - STEP_LIFT, ...(p.name.startsWith("StepName") ? { h: STEP_NAME_H } : {}) };
+  }) };
+}
+
 /** 題名の下の副題。題名の半分より小さいと、注記に見える（本文の倍率が掛かる前の大きさ）。 */
 const SUBTITLE_PT = 14;
 const withSubtitle = (def: LayoutDef): LayoutDef => ({ ...def, placeholders: def.placeholders.map((p) => (p.name === "SlideSubtitle.Header" ? { ...p, fontSize: SUBTITLE_PT } : p)) });
@@ -152,7 +165,7 @@ const withSubtitle = (def: LayoutDef): LayoutDef => ({ ...def, placeholders: def
 /** 名前で引いた座標・大きさに置き換える。表に無いレイアウトはそのまま。未知の枠名は throw（書き間違いを通さない）。 */
 export function refineGeometry(def: LayoutDef): LayoutDef {
   const patches = GEOMETRY[def.name];
-  if (!patches) return withSubtitle(def);
+  if (!patches) return withSubtitle(liftSteps(def));
   for (const n of Object.keys(patches)) if (!def.placeholders.some((p) => p.name === n)) throw new Error(`finish: "${def.name}" has no placeholder "${n}"`);
   return withSubtitle({ ...def, placeholders: def.placeholders.map((p) => ({ ...p, ...patches[p.name] })) });
 }
@@ -164,21 +177,16 @@ export function boundsOf(ps: readonly Box[]): Box {
   return { x, y, w: Math.max(...ps.map((p) => p.x + p.w)) - x, h: Math.max(...ps.map((p) => p.y + p.h)) - y };
 }
 
-/** 面の外接矩形。比較の見出しの上には「Before / After」の札が入る分を足す（before-after が枠のすぐ上に描く）。 */
-export function panelBounds(ps: readonly LayoutPhDef[]): Box {
-  const b = boundsOf(ps);
-  return ps.some((p) => p.name.startsWith("OptionLabel")) ? { ...b, y: b.y - LABEL_ROOM, h: b.h + LABEL_ROOM } : b;
-}
-
 export const PANEL_PAD_X = 0.2;
 export const PANEL_PAD_Y = 0.14;
 
 /** 面に載る枠を、面の内側へ寄せる。上下に並ぶ枠は並びのまま下げ、面の下端に届く枠だけ縮める。特大の数字（40pt 超）は、
- *  狭くなった分だけ縮めて 1 行に保つ（下限 40pt は template-chrome の mapContent と同じ）。 */
-export function insetInto(panel: Box, p: LayoutPhDef): LayoutPhDef {
+ *  狭くなった分だけ縮めて 1 行に保つ（下限 40pt は template-chrome の mapContent と同じ）。比較の見出しは、面の上端との間に
+ *  「Before / After」の札（before-after が枠のすぐ上に描く）が入る分も下げる。 */
+export function insetInto(panel: Box, p: LayoutPhDef, padX = PANEL_PAD_X): LayoutPhDef {
   const reachesBottom = p.y + p.h > panel.y + panel.h - PANEL_PAD_Y - 0.01;
-  return { ...p, x: p.x + PANEL_PAD_X, w: p.w - 2 * PANEL_PAD_X, y: p.y + PANEL_PAD_Y, h: reachesBottom ? p.h - 2 * PANEL_PAD_Y : p.h,
-    ...(p.fontSize > 40 ? { fontSize: Math.max(40, Math.round((p.fontSize * (p.w - 2 * PANEL_PAD_X)) / p.w)) } : {}) };
+  return { ...p, x: p.x + padX, w: p.w - 2 * padX, y: p.y + PANEL_PAD_Y + (p.name.startsWith("OptionLabel") ? LABEL_ROOM : 0), h: reachesBottom ? p.h - 2 * PANEL_PAD_Y : p.h,
+    ...(p.fontSize > 40 ? { fontSize: Math.max(40, Math.round((p.fontSize * (p.w - 2 * padX)) / p.w)) } : {}) };
 }
 
 /** 1 枚の面に載せる枠の組。 */
@@ -189,27 +197,47 @@ const PANELS: Readonly<Record<string, ReadonlyArray<{ names: readonly string[]; 
   ],
   "Summary.3Block.Equal": [1, 2, 3].map((i) => ({ names: [`CardHeading${i}`, `CardBody${i}`], color: "accent" as const, edge: "top" as const })),
   "Content.1Body.Single+1Callout": [{ names: ["Callout.Top"], color: "accent", edge: "left" }],
+  "KPI.2Value.Equal": [["Value1.Left", "ValueLabel1.Left"], ["Value2.Right", "ValueLabel2.Right"]].map((names) => ({ names, color: "accent" as const, edge: "top" as const })),
+  "KPI.3Value.Equal": [1, 2, 3].map((i) => ({ names: [`Value${i}`, `Label${i}`], color: "accent" as const, edge: "top" as const })),
+  ...Object.fromEntries([3, 4].map((n) => [`Process.${n}Step.Sequential`, Array.from({ length: n }, (_, i) => ({ names: [`StepNumber${i + 1}`, `StepName${i + 1}`, `Step${i + 1}`], color: "accent" as const }))])),
 };
 const PANEL_TINT = 0.06;
-const TEXT_CONTRAST = 4.5; // 面の上の見出しの下限（WCAG AA）。届かない配色では本文の色で書き、色は面の辺に残す
+
+/** 手順と数値 3 つの列は、面に載せた分だけ文字の幅が減るので、列のあきと内側の余白を詰めて取り戻す。 */
+const TIGHT_PANELS = /^(Process\.|KPI\.3)/;
+const TIGHT_GAP = 0.18;
+const TIGHT_PAD_X = 0.15;
+/** 面の中の文字の幅がこれより狭くなる列（左に帯のある型の 4 段）は、面を敷かない。手順名「4 週目：切替」が 1 行に入らなくなる。 */
+const MIN_PANEL_TEXT_W = 2;
+function tightColumns(def: LayoutDef): LayoutDef | undefined {
+  if (!TIGHT_PANELS.test(def.name)) return def;
+  const cells = def.placeholders.filter((p) => /^(Step|Value|Label)/.test(p.name));
+  const xs = [...new Set(cells.map((p) => p.x))].sort((a, b) => a - b);
+  const w = (Math.max(...cells.map((p) => p.x + p.w)) - xs[0] - TIGHT_GAP * (xs.length - 1)) / xs.length;
+  if (w - 2 * TIGHT_PAD_X < MIN_PANEL_TEXT_W) return undefined;
+  return { ...def, placeholders: def.placeholders.map((p) => (cells.includes(p) ? { ...p, x: xs[0] + xs.indexOf(p.x) * (w + TIGHT_GAP), w } : p)) };
+}
+const TEXT_CONTRAST = 4.5; // 面の上の文字の下限（WCAG AA）。届かない配色では本文の色で書き、色は面の辺と番号の矢印に残す
 export const EDGE = 0.06;
 
 /** 面と、数値の上の線を足す（デザインの型 card は本文をカードに載せるので対象外）。 */
-export function withPanels(def: LayoutDef, palette: Readonly<Record<PaletteKey, string>>): LayoutDef {
-  if (def.family !== "light") return def;
+export function withPanels(raw: LayoutDef, palette: Readonly<Record<PaletteKey, string>>): LayoutDef {
+  if (raw.family !== "light") return raw;
+  const def = tightColumns(raw);
+  if (!def) return raw;
   const byName = new Map(def.placeholders.map((p) => [p.name, p] as const));
   const decos: LayoutDecoDef[] = [];
   const moved = new Map<string, LayoutPhDef>();
   for (const { names, color, edge } of PANELS[def.name] ?? []) {
     const phs = names.map((n) => byName.get(n)!);
-    const b = panelBounds(phs);
+    const b = boundsOf(phs);
     decos.push({ ...b, color, tint: PANEL_TINT });
     if (edge === "top") decos.push({ ...b, h: EDGE, color });
     if (edge === "left") decos.push({ ...b, w: EDGE, color });
     const fill = mix(palette.canvas, palette[color], PANEL_TINT);
-    for (const p of phs) moved.set(p.name, { ...insetInto(b, p), ...(contrastRatio(palette[p.color], fill) < TEXT_CONTRAST ? { color: "bodyText" as const } : {}) });
+    for (const p of phs) moved.set(p.name, { ...insetInto(b, p, TIGHT_PANELS.test(def.name) ? TIGHT_PAD_X : PANEL_PAD_X), ...(contrastRatio(palette[p.color], fill) < TEXT_CONTRAST ? { color: "bodyText" as const } : {}) });
   }
-  if (/^KPI\.[234]/.test(def.name)) {
+  if (/^KPI\.4/.test(def.name)) {
     for (const p of def.placeholders) if (/^Value\d/.test(p.name)) decos.push({ x: p.x, y: p.y - 0.12, w: p.w, h: 0.03, color: "accent" });
   }
   return decos.length ? { ...def, placeholders: def.placeholders.map((p) => moved.get(p.name) ?? p), decos: [...(def.decos ?? []), ...decos] } : def;
@@ -232,13 +260,16 @@ export function snugValues(def: LayoutDef): LayoutDef {
   }) };
 }
 
-/** 面の高さ（普通の量＝見出しと箇条書き 3 つほどが入る）。もっと多いスライドでは panel-fit が伸ばす。
+/** 面の高さ（本文域の 8 割ほど。これより低いと、ページの下が空いて見える）。もっと多いスライドでは panel-fit が伸ばす。
  *  画像の横のカードは縮めず、文の無いスライドで 1 枚につなぐための印だけ付ける（solo-image）。 */
-const PANEL_H: ReadonlyArray<[RegExp, number]> = [[/^Compare\.2Option/, 3.6], [/^Summary\.3Block/, 3.4], [/^KPI\.[23]/, 2.8], [/^Process\./, 2.9], [/^Column\.3Body/, 3.6], [/^Media\./, Infinity]];
+const PANEL_H: ReadonlyArray<[RegExp, number]> = [[/^Compare\.2Option/, 4.2], [/^Summary\.3Block/, 3.9], [/^KPI\.[23]/, 4.2], [/^Process\./, 4.2], [/^Column\.3Body/, 4.2], [/^Media\./, Infinity]];
 
 /** 比較・カード・数値・手順の面を PANEL_H まで縮め、伸ばせる印を付ける。文字の枠は縮めない（多い文も同じ枠に入る）。 */
+const panelHeight = (name: string) => PANEL_H.find(([re]) => re.test(name))?.[1];
+/** 高さを PANEL_H で決めた面のあるレイアウトか（少ない内容を面の中で配る・panel-fit）。 */
+export const hasShortPanels = (name: string): boolean => Number.isFinite(panelHeight(name));
 export function shortPanels(def: LayoutDef): LayoutDef {
-  const h = PANEL_H.find(([re]) => re.test(def.name))?.[1];
+  const h = panelHeight(def.name);
   if (!h || !def.decos) return def;
   const isPanel = (d: LayoutDecoDef) => d.tint !== undefined || d.kind === "card";
   return { ...def, decos: def.decos.map((d) => (isPanel(d) ? { ...d, h: Math.min(d.h, h), fit: true } : d)) };

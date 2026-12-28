@@ -19,7 +19,8 @@ import { applyLum, toScheme, type SchemeRefs, type SchemeSpec } from "./layout-b
 import { contrastRatio } from "./contrast";
 export { contrastRatio };
 import { chartAccents } from "./layout-block-chart-colors";
-import { brokenWord, layoutBlock, LAYOUT_LH, type Laid } from "./layout-block-flex";
+import { brokenWord, LAYOUT_LH, type Laid } from "./layout-block-flex";
+import { layoutBlock } from "./layout-block-tighten";
 import { checkDrawing, layoutSvg, paintDrawing } from "./layout-block-svg";
 import { LUCIDE_ICONS } from "./lucide-icons";
 import { scaleSegs, svgNodeToSegs } from "./svg-path-geom";
@@ -60,8 +61,9 @@ export function layoutBlockBasePt(ph: { style: { fontSize: number }; slideSize?:
   return Math.min(ph.style.fontSize, (MAX_BASE_PT * (ph.slideSize?.h ?? SLIDE_IN.h)) / SLIDE_IN.h);
 }
 
+/** `basePt` = the body text it was laid out with: smaller than asked when the block was tightened to fit. */
 /** `charted`: the accents drawn in another colour than the theme's, that of the block's charts (chartAccents). */
-export interface LayoutBlockPlan { laid: Laid; issues: LIssue[]; colors: Record<string, string>; charted: Record<string, string> }
+export interface LayoutBlockPlan { laid: Laid; basePt: number; issues: LIssue[]; colors: Record<string, string>; charted: Record<string, string> }
 
 const hex = (h: string) => h.replace(/^#/, "").toUpperCase();
 
@@ -107,6 +109,9 @@ function paintColor(c: ColorRef | undefined, colors: Record<string, string>, fal
 export const issueRule = (i: LIssue): "layout-block-fit" | "layout-block-unsupported" =>
   i.code === "overflow" || i.code === "min-font" || i.code === "contrast" || i.code === "word-break" || i.code === "overlap" ? "layout-block-fit" : "layout-block-unsupported";
 
+/** The contrast text of any size can be read at. */
+const READABLE = 4.5;
+
 /** Parse + lay out + check. What both the painter and the diagnostics read. */
 export function planLayoutBlock(src: string, box: Box, opts: LayoutBlockOpts): LayoutBlockPlan {
   const { root, issues } = parseLayoutBlock(src);
@@ -122,12 +127,13 @@ export function planLayoutBlock(src: string, box: Box, opts: LayoutBlockOpts): L
       const cut = brokenWord(l);
       if (cut) issues.push({ code: "word-break", message: `枠の幅が足りず、数字や単語の途中で改行されます: ${cut}。文字を小さくするか、枠を広げてください` });
       const large = (l.pt ?? 0) >= 18 || ((l.pt ?? 0) >= 14 && l.bold);
-      const min = large ? 3 : 4.5;
+      const min = large ? 3 : READABLE;
       // #948: text with no colour of its own, on a filled box where the default tx1 is unreadable (a pale card
       // on a dark template), takes bg1 when that reads better. Set on the plan, so preview and PPTX agree.
+      // The same limit for every size: a heading and the line under it must not get two colours in one box.
       if (!l.color && filled) {
         const [tx, bg1] = [TX1, BG1].map((c) => contrastRatio(resolveColor(c, colors, [], TX1), own));
-        if (tx < min && bg1 > tx) l.color = BG1;
+        if (tx < READABLE && bg1 > tx) l.color = BG1;
       }
       if (opts.checkContrast === false) return;
       const fg = resolveColor(l.color, colors, issues, TX1);
@@ -136,7 +142,7 @@ export function planLayoutBlock(src: string, box: Box, opts: LayoutBlockOpts): L
       if (worst < min) issues.push({ code: "contrast", message: `文字と背景のコントラストが低すぎます（${worst.toFixed(1)}:1）: ${l.lines[0].slice(0, 20)}` });
     }
     if (l.node.t === "svg") {
-      l.drawing = layoutSvg(l.node, l, opts.basePt, opts.fonts);
+      l.drawing = layoutSvg(l.node, l, laid.basePt, opts.fonts);
       issues.push(...checkDrawing(l.drawing, l, { hexOf: (c, fallback) => resolveColor(c, colors, issues, fallback), contrast: contrastRatio, bg: own, checkContrast: opts.checkContrast !== false }));
     }
     if (l.node.t === "icon" && !LUCIDE_ICONS[l.node.name]) issues.push({ code: "icon", message: `使えないアイコン名です: ${l.node.name}` });
@@ -144,7 +150,7 @@ export function planLayoutBlock(src: string, box: Box, opts: LayoutBlockOpts): L
   };
   walk(laid, hex(opts.pageBg ?? colors.bg1), false);
   const seen = new Set<string>();
-  return { laid, colors, charted, issues: issues.filter((i) => (seen.has(i.message) ? false : (seen.add(i.message), true))) };
+  return { laid, basePt: laid.basePt, colors, charted, issues: issues.filter((i) => (seen.has(i.message) ? false : (seen.add(i.message), true))) };
 }
 
 function paintLaid(dt: DrawTarget, l: Laid, colors: Record<string, string>, refs?: Pick<SchemeRefs, "token">): void {

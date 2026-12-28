@@ -20,6 +20,10 @@ export function cellNumber(text: string): number | undefined {
   return (m[1] && "-−△▲".includes(m[1]) ? -1 : 1) * Number(m[2].replace(/,/g, "")) * unit;
 }
 
+/** Whether the values say how something changed: one is negative, or written with a plus sign. */
+export const areChanges = (cells: readonly { text: string; value?: number }[]): boolean =>
+  cells.some((c) => c.value !== undefined && (c.value < 0 || /^\+/.test(inlinePlainText(c.text).trim())));
+
 /** The parts of a bar split into shares, written `61 / 27 / 12`; undefined when the cell is not two or more amounts. */
 export function cellShares(text: string): { value: number; text: string }[] | undefined {
   const parts = shareNames(text).map((t) => ({ text: t, value: cellNumber(t) }));
@@ -46,14 +50,24 @@ const WORD_SCALES: readonly (readonly (readonly string[])[])[] = [
 export function cellValues(texts: readonly string[]): (number | undefined)[] {
   const numbers = texts.map(cellNumber);
   if (numbers.some((n) => n !== undefined)) return numbers;
-  const words = texts.map((t) => inlinePlainText(t).trim().toLowerCase());
-  const said = words.filter((w) => !saysNothing(w));
-  const scale = said.length > 0 && WORD_SCALES.find((s) => said.every((w) => s.some((step) => step.includes(w))));
-  return words.map((w) => {
+  const scale = wordScale(texts);
+  return plainWords(texts).map((w) => {
     const i = scale ? scale.findIndex((step) => step.includes(w)) : -1;
     return i < 0 ? undefined : i;
   });
 }
+
+const plainWords = (texts: readonly string[]) => texts.map((t) => inlinePlainText(t).trim().toLowerCase());
+function wordScale(texts: readonly string[]) {
+  const said = plainWords(texts).filter((w) => !saysNothing(w));
+  return said.length > 0 ? WORD_SCALES.find((s) => said.every((w) => s.some((step) => step.includes(w)))) : undefined;
+}
+
+/** The highest step of the words' scale: 中 stays in the middle where no cell says 高. undefined for numbers. */
+export const topStep = (texts: readonly string[]): number | undefined => {
+  const scale = texts.some((t) => cellNumber(t) !== undefined) ? undefined : wordScale(texts);
+  return scale && scale.length - 1;
+};
 
 /** The rating glyphs, by how much of the circle is filled (quarters). */
 export const RATING_GLYPHS = ["○", "◔", "◑", "◕", "●"] as const;

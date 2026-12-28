@@ -12,6 +12,7 @@
  *
  * arrangedLayout から呼ばれ、プレビュー・書き出し・診断が同じ layout を読む（R8）。純粋（R2）。
  */
+import { insetHeightIn } from "./text-insets";
 import type { FigureBlock, Paragraph, SlideIR } from "./slide-schema";
 import type { LayoutInfo, PlaceholderInfo } from "./template-loader";
 import { pickLayout, placeholderRole, type CatalogEntry, type LayoutCatalog } from "./template-catalog";
@@ -24,7 +25,6 @@ import { bodyTextHeightPt } from "./text-fit";
 import { bodyPlaceholders } from "./visual-placement";
 
 const GAP_IN = 0.3;
-const INSET_IN = 0.1; // text-fit の枠の内側の余白
 /** 本文を左に置くときの幅（面の幅に対する割合）。 */
 const TEXT_SHARE = 0.36;
 /** 上に本文、下に図を置いて、図の高さが面のこの割合以上なら、その並べ方にする。 */
@@ -34,10 +34,10 @@ const MIN_W_SHARE = 0.18;
 const MIN_H_SHARE = 0.25;
 const MAX_FIGURES = 4;
 
-interface Page { text?: Paragraph[]; figures: FigureBlock[] }
+export interface Page { text?: Paragraph[]; figures: FigureBlock[] }
 
 /** 本文（あれば 1 つ）と図のページ。図は書いた順。項目ごとの組・印・コードのあるページは対象外。 */
-function textAndFigures(slide: SlideIR): Page | undefined {
+export function textAndFigures(slide: SlideIR): Page | undefined {
   if (isGroupedSlide(slide) || slideMarker(slide)) return undefined;
   const body = slide.placeholders.filter((p) => /^[1-9]$/.test(p.idx));
   if (body.length > 1 || (body.length === 1 && body[0].idx !== "1")) return undefined;
@@ -51,7 +51,7 @@ function textAndFigures(slide: SlideIR): Page | undefined {
 const regionsOf = (page: Page) => page.figures.length + (page.text ? 1 : 0);
 
 /** `box` を同じ大きさのマスに分ける（左上から右へ）。 */
-function cells(box: Box, count: number, cols: number): Box[] {
+export function cells(box: Box, count: number, cols: number): Box[] {
   const rows = Math.ceil(count / cols);
   const w = (box.w - GAP_IN * (cols - 1)) / cols, h = (box.h - GAP_IN * (rows - 1)) / rows;
   return Array.from({ length: count }, (_, i) => ({ x: box.x + (i % cols) * (w + GAP_IN), y: box.y + Math.floor(i / cols) * (h + GAP_IN), w, h }));
@@ -66,7 +66,7 @@ function divide(page: Page, { box, style }: StackArea): Box[] | undefined {
     const only = cells(box, n, across);
     return ok(only) ? only : undefined;
   }
-  const textH = (w: number) => bodyTextHeightPt(page.text!, { ...style, w }) / 72 + 2 * INSET_IN;
+  const textH = (w: number) => bodyTextHeightPt(page.text!, { ...style, w }) / 72 + insetHeightIn(style);
   const top = textH(box.w);
   const below = cells({ ...box, y: box.y + top + GAP_IN, h: box.h - top - GAP_IN }, n, across);
   const over = ok(below) ? [{ ...box, h: top + GAP_IN / 2 }, ...below] : undefined;
@@ -88,6 +88,11 @@ export function figuresLayout<L extends Pick<LayoutInfo, "placeholders">>(slide:
   const area = stackArea(bodies, layout);
   const boxes = area && divide(page, area);
   if (!boxes) return layout;
+  return withBoxes(layout, bodies, boxes);
+}
+
+/** 本文の枠を `boxes`（番号順）に置き直した layout。足りない枠は足す。 */
+export function withBoxes<L extends Pick<LayoutInfo, "placeholders">>(layout: L, bodies: readonly PlaceholderInfo[], boxes: readonly Box[]): L {
   const last = bodies[bodies.length - 1];
   const taken = new Set(layout.placeholders.map((p) => p.idx));
   let next = Number(`${last.idx}855`); // 本文より長い番号は、本文の後に並ぶ（sortByIdx: 桁数が先）

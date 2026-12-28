@@ -1,6 +1,6 @@
 /**
  * useDeckController.ts — All App-level state, effects and action handlers for the
- * deck (parse/distill, file/template IO, PPTX generation, slide + diagram editing,
+ * deck (parse, file/template IO, PPTX generation, slide + diagram editing,
  * AI apply, undo/redo). Extracted from App.tsx so that file stays a thin view
  * within the 400-line rule (R1). App.tsx renders; this hook owns the behaviour.
  */
@@ -11,7 +11,6 @@ import i18n from "../i18n";
 import { type HistoryMode } from "./useHistoryState";
 import { useDocumentStore } from "./useDocumentStore";
 import { buildCatalog, deckCapabilities, assessTemplateHealth } from "../engine/template-catalog";
-import { distillDeck } from "../engine/distill";
 import { routeSlideEdit, reviewPreviewOf, editNoticeOf, type SlideEditPreview } from "../engine/slide-edit-route";
 import { describeEditableFields } from "../engine/field-edit-ops";
 import { describeEditableData } from "../engine/chart-edit-ops";
@@ -91,17 +90,16 @@ export function useDeckController() {
     }
   }, []);
 
-  // Parse + distill + commit synchronously (the body of the debounced parse). Reused
+  // Parse + commit synchronously (the body of the debounced parse). Reused
   // to FLUSH a pending parse on 確定 so the committed deck matches the visible Markdown.
   const commitParse = useCallback(
     (text: string, mode: HistoryMode | "reset") => {
       if (editLockedRef.current) return; // observe-only: host = truth (covers every parseMdText caller)
       try {
         const parsed = text.trim() ? parseMd(text, catalog) : null;
-        // Distill to fit the template: split overflowing content slides (no shrink).
-        const fitted = parsed && catalog ? distillDeck(parsed, catalog) : parsed;
-        if (mode === "reset") resetDeck(fitted);
-        else setDeck(fitted, mode);
+        // One slide in the manuscript = one slide in the deck: text that does not fit is reported, never moved to a new slide.
+        if (mode === "reset") resetDeck(parsed);
+        else setDeck(parsed, mode);
         setParseError(null);
       } catch (e) {
         setParseError(e instanceof Error ? e.message : String(e));
@@ -160,21 +158,10 @@ export function useDeckController() {
   // #117) — one path, one URL definition, never-silent on failure. The app starts EMPTY (no default
   // sample deck); the preview shows its "type Markdown…" placeholder until the user writes or imports.
 
-  // When the template (catalog) loads or changes, re-fit the current deck to it —
-  // split slides that overflow the new template. Length-guarded so it only fires
-  // on an actual split (idempotent → no render loop). Covers the initial sample,
-  // which is parsed before the template finishes loading.
   const deckRef = useRef(deck);
   useEffect(() => {
     deckRef.current = deck;
   }, [deck]);
-  useEffect(() => {
-    if (editLockedRef.current || !catalog || !deckRef.current) return; // observe-only: no indirect re-fit
-    const fitted = distillDeck(deckRef.current, catalog);
-    if (fitted.slides.length !== deckRef.current.slides.length) {
-      setDeck(fitted, "silent");
-    }
-  }, [catalog, setDeck]);
 
   // Putting a template on a document (import / select / adjust / augment / the startup default).
   const templateApply = useTemplateApply({ activeId, patchDoc, fillTemplate });
@@ -234,10 +221,9 @@ export function useDeckController() {
     clearParse();
     try {
       const parsed = mdText.trim() ? parseMd(mdText, catalog) : null;
-      const fitted = parsed && catalog ? distillDeck(parsed, catalog) : parsed;
-      if (!fitted) return;
+      if (!parsed) return;
       setDeck(initSnapshot, "silent"); // present = pre-Initialize…
-      setDeck(fitted, "commit"); // …then one undoable step to the committed result
+      setDeck(parsed, "commit"); // …then one undoable step to the committed result
       setParseError(null);
       setSubMode("edit");
     } catch (e) {
@@ -509,9 +495,9 @@ export function useDeckController() {
     [catalog],
   );
 
-  // The 整形 (distill) cluster: review + manuscript structuring + per-issue fixes.
-  const { diagnostics, contentBox, activeSlideIssues, handleStructureManuscript, handleFixIssue } = useDeckRevise({
-    mdText, setMdText, parseMdText, deck, catalog, templateData, activeSlide,
+  // The 整形 cluster: review + manuscript structuring + per-issue fixes.
+  const { diagnostics, contentBox, activeSlideIssues, handleStructureManuscript, handleTidyFromEdit, canTidy, handleFixIssue } = useDeckRevise({
+    mdText, setMdText, parseMdText, deck, catalog, templateData, activeSlide, openDraft: handleEnterImport,
   });
 
   const currentSlideMd = (() => {
@@ -614,7 +600,7 @@ export function useDeckController() {
     filePath, activeSlide, setActiveSlide, selected, setSelected, selectSlide, gotoLine, templateName,
     undoDeck, redoDeck, canUndo, canRedo, handleEditorChange, ...templateApply, restoreTemplate, masterId,
     handleOpen, handleSave, handleGenerate, hasCharts, handleExportHtml, handleExportPdf, handleExportPng, handleSaveProject, handleSaveProjectAs, handleOpenProject, handleOpenAny, handleOpenProjectFile, hasContent,
-    handleLlmImport, handleAiApply, handleStartEditing, handleEnterImport, handleCancelInitialize, handleStructureManuscript, handleSlideUpdate,
+    handleLlmImport, handleAiApply, handleStartEditing, handleEnterImport, handleCancelInitialize, handleStructureManuscript, handleTidyFromEdit, canTidy, handleSlideUpdate,
     handleDiagramChange, handleInsertImage, handleImageRectChange, handleApplySlide, previewSlideEdit, deckHint, diagnostics, contentBox, activeSlideIssues, handleFixIssue, handleVisualizeSlide, currentSlideMd, currentSlideFields, currentSlideData, handleSlideMdChange,
     handleAddSlide, handleDeleteSlide, handleDuplicateSlide, handleMoveSlide,
     handleGenerateToc, handleRegenerateStaticToc,

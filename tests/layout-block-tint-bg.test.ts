@@ -4,7 +4,8 @@
  */
 import { describe, it, expect } from "vitest";
 import { parseColor } from "../src/engine/layout-block-color";
-import { contrastRatio, planLayoutBlock, layoutColorHex } from "../src/engine/layout-block-paint";
+import { contrastRatio } from "../src/engine/contrast";
+import { planLayoutBlock, layoutColorHex } from "../src/engine/layout-block-paint";
 import { layoutBlockShapeXml } from "../src/engine/layout-block-ooxml";
 import { layoutBlockPrompt } from "../src/engine/layout-block-guide";
 
@@ -54,4 +55,11 @@ describe("font-size: small", () => {
   it("never gets larger than a body text that is itself smaller, which is reported", () => {
     expect(pt(9)).toEqual([9, 1]);
   });
+});
+
+it("a heading and the line under it take the same colour on one filled box, whatever their size", () => {
+  const colors = { tx1: "2B2724", bg1: "FFFFFF", accent1: "C4451A" }; // tx1 reads at 3.0:1, white at 4.9:1
+  const { laid } = planLayoutBlock(`<div style="background:var(--accent1); padding:8px"><p><strong>広げる</strong></p><p style="font-size:small">全拠点が同じやり方</p></div>`, BOX, { basePt: 18, themeColors: colors });
+  const texts = (l: typeof laid): (typeof laid)[] => (l.lines?.length ? [l] : l.kids.flatMap(texts));
+  expect(texts(laid).map((t) => t.color && layoutColorHex(t.color, colors))).toEqual(["FFFFFF", "FFFFFF"]);
 });

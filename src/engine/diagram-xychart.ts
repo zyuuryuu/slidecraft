@@ -95,7 +95,7 @@ export const ownBarColor = (x: XyChart, ci: number, accents?: Accents): string |
 
 /** @param fit the region the chart will be fitted into (inches). Given → laid out for that size, so the text is
  *    readable there (#918, figure-text). Omitted → the full-slide layout, unchanged. */
-export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?: { w: number; h: number; textPt?: number }, palette: readonly string[] = SERIES_COLORS, steps: StepColors = BUILTIN_STEPS, accents?: Accents): XychartLayout {
+export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?: { w: number; h: number; textPt?: number; pinned?: boolean }, palette: readonly string[] = SERIES_COLORS, steps: StepColors = BUILTIN_STEPS, accents?: Accents): XychartLayout {
   const x = spec.xychart && withinCategories(spec.xychart);
   const cats = x?.categories ?? [];
   const series = x ? drawnSeries(x) : [];
@@ -106,7 +106,9 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
   const colors = x ? xySeriesColors(x, palette, accents) : palette;
 
   // vertical block, centred so the chart clears the slide title/subtitle
-  const best = fit && largestFrame(spec, contentTop, fit, computeXychartLayout(spec, contentTop).bbox);
+  const whole = fit && computeXychartLayout(spec, contentTop);
+  const pinnedTicks = whole && fit?.pinned ? Math.max(0, ...whole.yticks.map((t) => estTextWidth(t.label, 9) / 72)) : undefined;
+  const best = fit && whole && largestFrame(spec, contentTop, fit, whole.bbox, pinnedTicks);
   const chartW = best?.chartW ?? SLIDE_W;
   const over = marksHeadroom(x, sideways, chartW);
   const titleH = (spec.title ? 0.4 : 0.08) + headroom(x) + over + (sideways ? axisNameRows(x).above : 0);

@@ -18,7 +18,8 @@ import { embeddedFontsFor } from "./font-subset-node";
 import { inline, type OutletOf } from "./deliver";
 import { GuardError, guardEnvelope } from "./guard-errors";
 import { printHtmlToPdf } from "./pdf-print";
-import { missingFigures, withoutUnconvertibleMermaid, requireLoaded, type Session } from "./session";
+import { withoutUnconvertibleMermaid, requireLoaded, type Session } from "./session";
+import { leftOut } from "./left-out";
 import { preparedDeck, renderSlideBody, requireBrowser, stageOf } from "./slide-raster";
 import { run } from "./tool-result";
 
@@ -57,7 +58,7 @@ export function registerPdfTool(tool: McpServer["registerTool"], sessionOf: (ext
         const s = sessionOf(extra, a.docId);
         const out = outlet(s, a, "pdf");
         const { bytes, pages, skipped } = await exportPdfBytes(s, a.onUnsupportedMermaid);
-        return { ...out.put(bytes), pages, skipped, ...missingFigures(requireLoaded(s).deck) };
+        return { ...out.put(bytes), pages, skipped, ...leftOut(s) };
       }),
   );
 }

@@ -11,8 +11,10 @@ import { readFileSync, readdirSync } from "fs";
 import { resolve } from "path";
 import JSZip from "jszip";
 import { renderToStaticMarkup } from "react-dom/server";
-import { loadTemplate } from "../src/engine/template-loader";
+import { loadTemplate, type PlaceholderInfo } from "../src/engine/template-loader";
 import { findSlideLayout } from "../src/engine/body-arrange-layout";
+import { paragraphWidthIn } from "../src/engine/text-fit";
+import type { Paragraph } from "../src/engine/slide-schema";
 import { boldFace, withRealBold } from "../src/engine/real-bold";
 import { SlideCard } from "../src/components/SlidePreview";
 import * as S from "../src/mcp/session";
@@ -32,6 +34,7 @@ const textIn = (xml: string, name: string) => {
   const sp = xml.match(/<p:sp>[\s\S]*?<\/p:sp>/g)!.find((x) => x.includes(`name="${name}"`))!;
   return (sp.match(/<a:p>[\s\S]*?<\/a:p>/g) ?? []).map((p) => (p.match(/<a:br\b|<a:t>[^<]*/g) ?? []).map((t) => (t.startsWith("<a:br") ? "\n" : t.slice(5))).join("")).join("¶");
 };
+const themeOf = async (b: Uint8Array) => /<a:majorFont>[\s\S]*?<\/a:majorFont>/.exec(await (await JSZip.loadAsync(b)).file("ppt/theme/theme1.xml")!.async("string"))![0];
 const TITLE = "画面と会計システムのやり取りを見直して入力の回数を減らす取り組み";
 const COLS = `<!-- slide: Column.3Body.Equal -->\n# 三つの柱\n\n${["入力は一度だけで済むようにする", "承認の代理を決めておくようにする", "状況を画面で確かめられるようにする"].map((t) => `<!-- col -->\n- ${t}`).join("\n\n")}`;
 
@@ -78,13 +81,55 @@ describe.each(FILES)("%s", (file) => {
     expect(Math.abs(a - b)).toBeLessThan(10);
     expect(Math.abs(a - c)).toBeLessThan(10);
   });
+
+  it("ページ番号の枠はスライドの内側にあり、右端が本文の右端とそろう", async () => {
+    const t = await loadTemplate(bytes);
+    const right = (p?: PlaceholderInfo) => (p ? p.style.x + p.style.w : NaN);
+    const rights = t.layouts.map((l) => right(l.placeholders.find((p) => p.type === "sldNum"))).filter((r) => !Number.isNaN(r));
+    expect(rights.length).toBeGreaterThan(5);
+    const body = t.layouts.find((l) => l.name === "Content.1Body.Single")!;
+    const edge = Math.max(right(body.placeholders.find((p) => p.name === "Body.Center")), ...(body.decorations ?? []).filter((d) => d.panelXml).map((d) => d.x + d.w));
+    for (const r of rights) { expect(r).toBeLessThanOrEqual(13.333 - 0.4); expect(Math.abs(r - edge)).toBeLessThan(0.25); }
+  });
+
+  it("比較・カード・数値・手順の面は同じ高さから始まり、本文域の 7 割以上を占める", async () => {
+    const t = await loadTemplate(bytes);
+    const panels = ["Compare.2Option.Versus", "KPI.3Value.Equal", "Summary.3Block.Equal", "Process.3Step.Sequential"]
+      .map((n) => t.layouts.find((l) => l.name === n)).filter((l) => l !== undefined)
+      .map((l) => ({ name: l.name, panel: l.decorations!.find((d) => d.panelXml)! }));
+    expect(panels.length).toBeGreaterThan(2);
+    for (const { name, panel } of panels) {
+      expect(panel.y, name).toBeCloseTo(panels[0].panel.y, 2);
+      if (!name.startsWith("Summary")) expect(panel.h, name).toBeGreaterThan(4.1); // カードの下には結論の帯が入る
+    }
+  });
+
+  it("数値の「−」は半角の幅の書体で書き、プレビューも同じ書体で描く", async () => {
+    const { xml, slide } = await exported(bytes, "<!-- slide: KPI.3Value.Equal -->\n# 効果\n\n<!-- kpi -->\n### 削減\n- 384 時間\n\n<!-- kpi -->\n### 承認\n- 1 日\n\n<!-- kpi -->\n### 差し戻し\n- −75%");
+    const run = xml.match(/<a:r>(?:(?!<\/a:r>)[\s\S])*?−(?:(?!<\/a:r>)[\s\S])*?<\/a:r>/)![0];
+    const theme = await loadTemplate(bytes);
+    const html = renderToStaticMarkup(<SlideCard slide={slide} slideIndex={1} totalSlides={3} layout={findSlideLayout(theme, slide, "KPI.3Value.Equal")!} scale={72} exportMode />);
+    const face = /<a:ea typeface="([^"]*)"/.exec(run)?.[1];
+    if (/<a:latin typeface="(?:Yu|游)/.test(await themeOf(bytes))) expect(face).toBe("Arial");
+    if (face === "Arial") expect(html).toMatch(/font-family:[^"]*Arial[^"]*"[^>]*>−</);
+  });
 });
 
-it("社外のテンプレートには改行を入れない", async () => {
+it("社外のテンプレートでは、題名に改行を入れず、本文は語の途中か 1〜2 文字で折れるときだけ文節で折る", async () => {
   const zip = await JSZip.loadAsync(readFileSync(resolve(DIR, FILES.find((f) => f.includes("Pitch"))!)));
   zip.file("docProps/core.xml", (await zip.file("docProps/core.xml")!.async("string")).replace("SlideCraft</dc:creator>", "ACME</dc:creator>"));
-  const { xml } = await exported(await zip.generateAsync({ type: "uint8array" }), `<!-- slide: Content.1Body.Single -->\n# ${TITLE}\n\n- 本文`);
+  const acme = await zip.generateAsync({ type: "uint8array" });
+  const body = async (text: string) => textIn((await exported(acme, `<!-- slide: Column.3Body.Equal -->\n# ${TITLE}\n\n<!-- col -->\n- ${text}\n\n<!-- col -->\n- 短い\n\n<!-- col -->\n- 短い`)).xml, "Body1.Left");
+  const { xml } = await exported(acme, `<!-- slide: Content.1Body.Single -->\n# ${TITLE}\n\n- 本文`);
   expect(textIn(xml, "SlideTitle.Header")).toBe(TITLE);
+  const t = await loadTemplate(acme);
+  const { style } = t.layouts.find((l) => l.name === "Column.3Body.Equal")!.placeholders.find((p) => p.name === "Body1.Left")!;
+  const chars = Math.floor((paragraphWidthIn({ segments: [], bullet: true } as unknown as Paragraph, style) * 72) / style.fontSize);
+  const filler = "確認と承認と転記と点検と集計と".slice(0, chars - 1); // 「問い合わせ」の途中で折れる長さ
+  const broken = await body(`${filler}問い合わせも少なくなる`);
+  expect(broken).toContain("\n");
+  for (const line of broken.split("\n").slice(1)) expect(line).not.toMatch(/^(い合わせ|合わせ|わせ|せ|る|くなる|なる)/);
+  expect(await body("短い文")).toBe("短い文");
 });
 
 describe("real-bold", () => {

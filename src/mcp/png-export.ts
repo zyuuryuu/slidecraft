@@ -15,7 +15,8 @@ import { inline, type OutletOf } from "./deliver";
 import { GuardError } from "./guard-errors";
 import { renderPrintHtml, replyFromStdin, type PrintReply } from "./pdf-export";
 import { pngSize, printHtmlToPngs } from "./pdf-print";
-import { missingFigures, withoutUnconvertibleMermaid, requireLoaded, type Session } from "./session";
+import { withoutUnconvertibleMermaid, requireLoaded, type Session } from "./session";
+import { leftOut } from "./left-out";
 import { requireBrowser } from "./slide-raster";
 import { run } from "./tool-result";
 
@@ -69,7 +70,7 @@ export function registerPngTool(tool: McpServer["registerTool"], sessionOf: (ext
         const out = outlet(s, a, "zip");
         const { bytes, slides, width, height, skipped } = await exportPngZip(s, a.onUnsupportedMermaid);
         if (out.inline) assertSendable(null, bytes.length);
-        return { ...out.put(bytes), slides, width, height, skipped, ...missingFigures(requireLoaded(s).deck) };
+        return { ...out.put(bytes), slides, width, height, skipped, ...leftOut(s) };
       }),
   );
 }

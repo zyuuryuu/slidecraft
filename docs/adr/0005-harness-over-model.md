@@ -15,7 +15,7 @@
 - **閉ループ（generate → diagnose → 決定論レバー → AI 残余 → 再診断 → 収束）** を実装する。各段の役割を固定：
   - **A. フィードフォワード**：生成前にテンプレ容量/kind/文字・行予算を AI へ渡す（粗く実装）。
   - **B. 診断（非破壊）**：`diagnoseDeck` が課題＋推奨 `Lever`（split/condense/visualize/title）を提示するのみで**変形しない＝差し戻し**（`deck-diagnostics.ts`）。
-  - **C. 自動修復（Lv3）**：`refineDeck`（`refine.ts`）が、まず**決定論レバー**で直せる物を直し（visualize→ネイティブ表、split は parse 時に自動）、**残余だけ** AI（condense/title）へ回し、再診断して反復収束。
+  - **C. 自動修復（Lv3）**：`refineDeck`（`refine.ts`）が、まず**決定論レバー**で直せる物を直し（visualize→ネイティブ表、split は parse 時に自動〔[ADR-0053](0053-no-automatic-slide-split.md) で廃止〕）、**残余だけ** AI（condense/title）へ回し、再診断して反復収束。
 - **3 段階強度に明示的に紐付ける**：Lv1=診断のみ（flag、変形しない）／Lv2=＋決定論／Lv3=＋AI。distill の物語の一部とし、独立機能にしない。
 - **AI 出力を信用しすぎない**：返り Markdown は `parseMd` を通し、空/同一/失敗は採用しない。slide-fix の instruction は**行や事実を丸ごと削除させない**ガードを明文化（過去の「丸ごと Omit」是正、298832c）。
 - **「制約＋診断 ⇄ AI」を再利用可能なコントラクト（feedback packet）として実装**：`slide-fix.ts` の `SlideFix`/`slideFixRequest`。`refineDeck` は AI を**注入**（`AiSlideFix`）するため純ロジックでテスト可能。同じ契約を in-app ループ・バッチ編集（`batchEditDeck`）・将来の **D. MCP** が**再露出だけで再利用**する（作り直し不要）。
@@ -28,6 +28,7 @@
 - C を正しく作れば D（MCP/外部化）は**契約の再露出**で済む。複数 AI 呼び出しが要るため AI タスク管理（履歴/並列/キャンセル）がこの機能で必要化（[[backlog_ai_request_mgmt]] 連動）。
 - **やってはいけない（do-NOT-undo）**：
   - placeholder のフォントを content に合わせて自動縮小しない（テンプレ typography を破壊。過去にユーザが REVERT 済み）。Overflow は distill（分割/凝縮/可視化）で解く。
+    - 補足（2026-12-28）: 本文が枠に入りきらないページだけ、**テンプレート自身の次の段の大きさ**（12pt 以上・もとの 2/3 以上、`dense-text.ts`）を使う。内容に合わせて任意の大きさへ縮めることは、いまもしない。入るページの大きさは変わらない。
   - 上流の SUBSTANCE（何を言うか・新主張）には踏み込まない。ツールは PRESENTATION（どう伝えるか）のみ。
   - 「ワンクリック再生成ボタン」として作らない（構造化コントラクトとして作る）。
   - `refineDeck` の AI 注入設計（純ロジック）を壊さない＝engine に DOM/Tauri/AI 呼び出しを持ち込まない（R2）。

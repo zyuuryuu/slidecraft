@@ -14,7 +14,7 @@ export interface Unwritten { si: number; ci: number; text: string }
 /** Part of the text's height that digits need of a piece: they have no descenders. */
 const DIGITS = 0.9;
 /** Between the bar and a number beside it, and between two such numbers. */
-const GAP = 0.05;
+const GAP = 0.03;
 
 /** A number itself: its width, and the height of its digits. */
 export function digits(v: PlacedValue): Box {

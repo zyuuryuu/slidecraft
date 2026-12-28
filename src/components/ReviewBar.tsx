@@ -8,7 +8,7 @@
  *  - an AI-needing issue (condense / title) → "✨直す", which hands off to the AI dock:
  *    selects the slide + opens AI Assist with a fix prompt pre-filled (human edits, then
  *    generates — never a silent auto-AI).
- * Deck-wide deterministic tidy lives in the Draft modal's "✨ 原稿を整形" button, not here.
+ * 「原稿を整形」 is also here while the whole manuscript sits on one slide (`onTidy`); otherwise only in the Draft modal.
  */
 
 import { useState } from "react";
@@ -22,7 +22,6 @@ function fixPromptForIssue(d: DeckIssue, t: TFunction): string {
   if (d.levers.includes("title")) return t("reviewBar.promptTitle");
   if (d.levers.includes("split")) return t("reviewBar.promptSplit");
   if (d.levers.includes("condense")) return t("reviewBar.promptCondense");
-  if (d.levers.includes("polish")) return t("reviewBar.promptPolish");
   return t("reviewBar.promptTidy");
 }
 
@@ -33,18 +32,20 @@ interface ReviewBarProps {
   onFixDeterministic: (issue: DeckIssue) => void;
   /** Hand off an AI-needing issue to the AI dock (select slide + pre-fill the prompt). */
   onAiFix?: (slideIndex: number, prompt: string) => void;
+  /** 「原稿を整形」 for a manuscript that sits on one slide. Omitted when its headings cannot divide it. */
+  onTidy?: () => void;
   /** #972: run 「テンプレートを強化」 (it asks first). Omitted while the template cannot be changed. */
   onAugment?: () => void;
 }
 
-export default function ReviewBar({ warnIssues, tipIssues, onJump, onFixDeterministic, onAiFix, onAugment }: ReviewBarProps) {
+export default function ReviewBar({ warnIssues, tipIssues, onJump, onFixDeterministic, onAiFix, onTidy, onAugment }: ReviewBarProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   if (warnIssues.length === 0 && tipIssues.length === 0) return null;
 
   const row = (d: DeckIssue, key: string, warn: boolean) => {
     const canTable = d.levers.includes("visualize") && !d.levers.includes("split");
-    const needsAi = onAiFix && (d.levers.includes("condense") || d.levers.includes("title") || d.levers.includes("polish"));
+    const needsAi = onAiFix && (d.levers.includes("condense") || d.levers.includes("title"));
     return (
       <div key={key} className="flex items-center gap-2 px-3 py-1.5 border-t border-canvas hover:bg-canvas">
         <button
@@ -62,6 +63,15 @@ export default function ReviewBar({ warnIssues, tipIssues, onJump, onFixDetermin
             className="shrink-0 px-2 py-0.5 rounded border border-surface text-cyan hover:bg-edge"
           >
             {t("reviewBar.toTable")}
+          </button>
+        )}
+        {onTidy && d.levers.includes("split") && (
+          <button
+            onClick={() => { onTidy(); setOpen(false); }}
+            title={t("initModal.tidyDraftTitle")}
+            className="shrink-0 px-2 py-0.5 rounded border border-surface text-cyan hover:bg-edge"
+          >
+            {t("initModal.tidyDraft")}
           </button>
         )}
         {onAugment && d.levers.includes("augment") && (

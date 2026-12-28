@@ -2,6 +2,7 @@
  * card-list-hang.test.ts — what real PowerPoint showed on a company template: a card's bullet wrapped back under its
  * mark, the numbers and the conclusion were plain black, and the source note stood on the footer rule.
  */
+import { withoutLang } from "./helpers/without-lang";
 import { describe, it, expect } from "vitest";
 import { renderPaintToSvg } from "../src/engine/svg-writer";
 import { planLayoutBlock, paintLayoutBlock } from "../src/engine/layout-block-paint";
@@ -77,7 +78,7 @@ describe("a short Japanese text in a narrow card", () => {
     expect(l.lines).toEqual(["端末を", "手配する"]);
     const { xml } = await layoutBlockShapeXml(src, box, opts);
     expect(xml.match(/<a:p>/g)).toHaveLength(1);
-    expect(xml.match(/<a:br\/>/g)).toHaveLength(1);
+    expect(withoutLang(xml).match(/<a:br\/>/g)).toHaveLength(1);
     expect(xml.match(/<a:pPr/g)).toHaveLength(1);
     const svg = renderPaintToSvg((dt) => { paintLayoutBlock(dt, src, box, opts); });
     expect([...svg.matchAll(/<tspan[^>]*>([^<]*)/g)].map((m) => m[1])).toEqual(["•", "端末を", "手配する"]);
@@ -117,8 +118,8 @@ describe("the source note", () => {
     expect(NOTE_FONT_PT).toBe(11);
     const raw = layoutWith();
     const out = withSourceRoom(slide("Source: 実績"), raw).placeholders.find((p) => p.idx === "1")!;
-    expect(out.style.y + out.style.h).toBeCloseTo(6.55 - 0.12, 5);
-    expect(out.shapeXml).toContain(`cy="${Math.round((4.95 - 0.12) * 914400)}"`);
+    expect(out.style.y + out.style.h).toBeCloseTo(6.55 - 0.18, 5);
+    expect(out.shapeXml).toContain(`cy="${Math.round((4.95 - 0.18) * 914400)}"`);
   });
 
   it("a slide without the row, or a layout with its own box, keeps the same layout", () => {

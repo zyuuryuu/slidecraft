@@ -11,7 +11,7 @@ import { renderDiagramToSvg } from "../src/engine/svg-writer";
 import { parseMd } from "../src/engine/md-parser";
 import { PIE_COLORS, pieLabelInk } from "../src/engine/diagram-pie";
 import { midnightExecutive } from "../src/engine/theme";
-import { contrastRatio } from "../src/engine/layout-block-paint";
+import { contrastRatio } from "../src/engine/contrast";
 import * as yaml from "js-yaml";
 
 const MMD = `pie title ペット

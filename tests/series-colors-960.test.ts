@@ -8,7 +8,7 @@ import { resolve } from "path";
 import { loadTemplate, type TemplateData } from "../src/engine/template-loader";
 import { BUILTIN_GANTT, BUILTIN_SERIES, DISTINCT, colorDistance, ganttColors, seriesColors } from "../src/engine/series-colors";
 import { figureTheme } from "../src/engine/figure-backdrop";
-import { contrastRatio } from "../src/engine/layout-block-paint";
+import { contrastRatio } from "../src/engine/contrast";
 import { diagramEditSystemPrompt, diagramSystemPrompt } from "../src/engine/diagram-type-prompts";
 import { VALID_TYPES } from "../src/engine/schema-constants";
 import { DiagramSpecSchema, type DiagramSpec } from "../src/engine/schema";
@@ -57,6 +57,14 @@ describe("#960 系列の色", () => {
       for (let i = 0; i < 4; i++) for (let j = 0; j < i; j++) expect(colorDistance(all[i], all[j]), `${name} ${all[j]} ${all[i]}`).toBeGreaterThanOrEqual(25);
     }
     expect(ganttColors(undefined)).toBe(BUILTIN_GANTT);
+  });
+  it("ガント: 進行中は緑にしない（完了に見えるため）。予定がどの色でも見分けられる", () => {
+    const green = ["#8AB6A4", "#10B981", "#2F7A75"];
+    for (const g of green) expect(ganttColors(["#0B6FB0", g]).active).toBe(BUILTIN_GANTT.active);
+    const near = ganttColors(["#0891B2", "#10B981"]).active; // the built-in cyan is too close to the first colour
+    expect([BUILTIN_GANTT.active, ...green]).not.toContain(near);
+    expect(colorDistance(near, "#0891B2")).toBeGreaterThanOrEqual(25);
+    expect(ganttColors(["#0B6FB0", "#8A5A1E"]).active).toBe("#8A5A1E");
   });
 });
 

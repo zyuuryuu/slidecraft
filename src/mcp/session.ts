@@ -108,25 +108,23 @@ export async function openProjectBytes(s: Session, bytes: Uint8Array) {
 }
 
 /** Start a FRESH project from the agent's own .pptx template + optional Markdown. Reuses the exact
- *  engine path as the GUI's Draft flow (parseMd → distillDeck), so "submit Markdown, get well-fitted
- *  slides on this template" works with zero new layout logic. With no Markdown, yields a valid
+ *  engine path as the GUI's Draft flow (parseMd): one slide in the Markdown = one slide in the deck. A slide
+ *  whose text does not fit is reported in the diagnostics, never split. With no Markdown, yields a valid
  *  single-slide deck the agent can then fill.
- *  #148: parseMdReport/distillDeckReport (report variants of the same parseMd/distillDeck) additionally
- *  surface parse-time fallbacks (dropped 2nd table) + auto-split info as diagnostics — the deck itself
- *  is byte-identical either way. */
+ *  #148: parseMdReport (the report variant of the same parseMd) also surfaces parse-time fallbacks
+ *  (dropped 2nd table) as diagnostics — the deck itself is byte-identical either way. */
 export async function newProject(s: Session, templateBytes: Uint8Array, markdown?: string) {
   const template = await loadTemplate(templateBytes);
   const catalog = buildCatalog(template);
   assertTemplateUsable(catalog); // reject a structurally-unusable master, never-silent
-  const { deck: parsed, notices } = parseMdReport(markdown?.trim() ? markdown : "# Untitled", catalog);
-  const { deck, offsets } = distillDeckReport(parsed, catalog);
+  const { deck, notices } = parseMdReport(markdown?.trim() ? markdown : "# Untitled", catalog);
   s.template = template;
   s.catalog = catalog;
   s.deck = deck;
   s.meta = { templateName: "", savedAt: undefined };
   s.dirty = true; // a fresh, unsaved project
-  s.parseNotices = notices.map((n) => ({ ...n, slideIndex: offsets[n.slideIndex] ?? n.slideIndex }));
-  const diagnostics = rulesOn([...diagnoseDeck(deck, catalog, template.layouts, template.themeColors, template.themeFonts), ...parseNoticesToIssues(deck, s.parseNotices), ...splitInfoIssues(deck, offsets)], s.disabledReviewRules);
+  s.parseNotices = notices;
+  const diagnostics = rulesOn([...diagnoseDeck(deck, catalog, template.layouts, template.themeColors, template.themeFonts), ...parseNoticesToIssues(deck, s.parseNotices)], s.disabledReviewRules);
   return { slideCount: deck.slides.length, diagnostics };
 }
 
@@ -255,13 +253,13 @@ export function applyDeckMarkdown(s: Session, markdown: string) {
   if (!check.success) return { ok: false as const, error: zodErr(check.error.issues) };
   const changed = serializeMd(check.data, tpl) !== before;
   s.deck = check.data;
-  s.parseNotices = parsedNotices; // #148: the WHOLE deck is fresh-parsed, so notices reset 1:1 (no remap needed — no distill here)
+  s.parseNotices = parsedNotices; // #148: the WHOLE deck is fresh-parsed, so notices reset 1:1
   s.dirty = s.dirty || changed;
   return { ok: true as const, changed, slideCount: s.deck.slides.length, ...fitTail(s, s.deck, catalog, template.layouts) };
 }
 
-/** Deterministic lever: split overflowing content slides across more slides WITHOUT
- *  shrinking fonts. The whole point of harness-over-model — never make the agent re-do it. */
+/** Deterministic lever: split overflowing content slides across more slides WITHOUT shrinking fonts.
+ *  Runs only when the AI calls split_overflowing_slides — nothing splits a deck by itself. */
 export function distill(s: Session) {
   const { deck, catalog, template } = requireLoaded(s);
   const { deck: fitted, newIndices, offsets } = distillDeckReport(deck, catalog);

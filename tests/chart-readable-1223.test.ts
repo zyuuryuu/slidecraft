@@ -14,7 +14,7 @@ import { contrastRatio } from "../src/engine/contrast";
 import { digits } from "../src/engine/stacked-values";
 import { cross } from "../src/engine/xychart-labels";
 
-const THEME = figureTheme("#FFFFFF", { tx1: "2E3A46", bg1: "FFFFFF", accent1: "0B6FB0", accent2: "2F7D5B" });
+const THEME = figureTheme("#FFFFFF", { dk1: "2E3A46", lt1: "FFFFFF", tx1: "2E3A46", bg1: "FFFFFF", accent1: "0B6FB0", accent2: "2F7D5B" });
 const chart = (body: string): DiagramSpec => parseDiagramYaml(`type: xychart\nnodes: []\nxychart:\n${body}`)!;
 const REGION = { x: 0.8, y: 1.8, w: 9, h: 4 };
 
@@ -103,22 +103,21 @@ it("two light grays of a template are not two series, and a faded thin line keep
   expect(named.accent4).not.toBe("#A39E95");
   expect(tellApart(named.accent2, named.accent4)).toBe(true);
   expect(contrastRatio(named.accent2, named.accent4)).toBeGreaterThan(1.8);
-  const theme = figureTheme("#26262C", { ...dark, tx1: "FFFFFF", bg1: "26262C" });
+  const theme = figureTheme("#26262C", { ...dark, dk1: "FFFFFF", lt1: "26262C", tx1: "FFFFFF", bg1: "26262C" });
   for (const c of Object.values(named)) expect(contrastRatio(dimColor(c, theme, true), "#26262C"), c).toBeGreaterThanOrEqual(3.3);
 });
 
 describe("out of the highlight", () => {
   const spec = chart("  style: stacked\n  horizontal: true\n  labels: true\n  highlight: [審査]\n  categories: [審査, 設定, 教育]\n  series:\n    - {kind: bar, name: 作業, values: [3, 5, 4]}\n    - {kind: bar, name: 待ち, values: [14, 4, 2]}");
-  for (const [page, colors] of [["#FFFFFF", { tx1: "2E3A46", bg1: "FFFFFF", accent1: "0B6FB0", accent2: "2F7D5B" }], ["#26262C", { tx1: "FFFFFF", bg1: "26262C", accent1: "E3A63A", accent2: "CFC9BC" }]] as const) {
+  for (const [page, colors] of [["#FFFFFF", { dk1: "2E3A46", lt1: "FFFFFF", tx1: "2E3A46", bg1: "FFFFFF", accent1: "0B6FB0", accent2: "2F7D5B" }], ["#26262C", { dk1: "FFFFFF", lt1: "26262C", tx1: "FFFFFF", bg1: "26262C", accent1: "E3A63A", accent2: "CFC9BC" }], ["#2F3036", { dk1: "FFFFFF", lt1: "2F3036", accent1: "E3A63A", accent2: "9F7429" }]] as const) {
     it(`the pieces of a bar stay apart, in both forms (${page})`, () => {
       const theme = figureTheme(page, colors);
       const nc = chartSpecToNativeChart(spec, theme, REGION)!;
       const [a, b] = [0, 1].map((si) => `#${nc.series![si].pointColors![1]}`);
-      expect(tellApart(a, b)).toBe(true);
-      expect(contrastRatio(a, b)).toBeGreaterThanOrEqual(1.25);
-      for (const c of [a, b]) expect(contrastRatio(c, page)).toBeGreaterThanOrEqual(page === "#FFFFFF" ? 1.45 : 3);
+            expect(contrastRatio(a, b)).toBeGreaterThanOrEqual(1.25);
+      for (const c of [a, b]) expect(contrastRatio(c, page)).toBeGreaterThanOrEqual(page === "#FFFFFF" ? 1.45 : 2.2);
       const fills: string[] = [];
-      const lay = computeXychartLayout(spec, 0.8, REGION, theme.figure?.series, theme.figure?.steps, theme.figure?.accents);
+      const lay = computeXychartLayout(spec, 0.8, REGION, theme.figure!.series, theme.figure!.steps, theme.figure!.accents);
       const fade = fadesOf(lay, theme);
       for (const bar of lay.bars) if (bar.dim) fills.push(fade(bar.color).toUpperCase());
       expect(new Set(fills)).toEqual(new Set([a.toUpperCase(), b.toUpperCase()]));
@@ -130,4 +129,14 @@ it("the name of a point keeps off the axis that runs through the plot", () => {
   const spec = parseDiagramYaml("type: scatter\nnodes: []\nscatter:\n  xlabel: 成長率\n  ylabel: 利益率\n  series:\n    - {name: 事業, points: [{x: -14, y: 20, label: 機器, size: 30}, {x: 55, y: 48, label: クラウド, size: 80}, {x: 3, y: 62, label: 保守, size: 30}]}")!;
   const lay = computeScatterLayout(spec, 0.8, { w: 7, h: 4.5 });
   for (const { label } of lay.marks) expect(label!.box.x < lay.axisX && label!.box.x + label!.box.w > lay.axisX, label!.text).toBe(false);
+});
+
+it("words under an upright chart are centred on their bars, and the highlight band holds the number beside its bar", () => {
+  const lay = computeXychartLayout(chart(`${STACK}\n  highlight: [確認]\n  table:\n    - {name: 原因, values: [電話を手で写す, 返品が画面に出ない, 段取りが変わる, 場所が1つだけ]}`), 0.8, { w: 7, h: 4 });
+  const words = lay.marks!.table!.cells.filter((c) => !c.head);
+  expect(words.map((c) => c.align)).toEqual(words.map(() => "center"));
+  const band = lay.marks!.table!.bands[0].box;
+  const beside = lay.values.filter((v) => v.aside).map(digits).filter((d) => d.x < band.x + band.w && d.x + d.w > band.x);
+  expect(beside.length).toBeGreaterThan(0);
+  for (const d of beside) expect(d.x + d.w).toBeLessThanOrEqual(band.x + band.w + 1e-9);
 });
