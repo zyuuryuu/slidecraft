@@ -36,7 +36,7 @@ Claude Code は、道具の結果を既定で 25,000 トークンまでに制限
 | --- | --- | --- |
 | 1 | 案内・レイアウトの要約・編集の返事・道具の一覧・テンプレートの一覧 | 実装 |
 | 2 | `create_template` が返す base64（約 50,000 トークン）を、番号（`templateId`）での受け渡しに替える | 実装 |
-| 3 | `export_pptx`・`save_project` の base64 と、`get_slide_html`・`get_deck_html` | Issue |
+| 3 | `export_pptx`・`save_project` などの base64 と、`get_slide_html`・`get_deck_html` | 実装 |
 | 4 | 実際の AI アプリでの確認（トークン数・仕上がり・往復の数） | 未実施 |
 
 ## 段 1 の内容
@@ -65,15 +65,22 @@ Claude Code は、道具の結果を既定で 25,000 トークンまでに制限
 
 `create_template` は `templateId` を返し、`use_template` がそれを受け取る。応答は約 50,000 トークンから数百に減り、AI が base64 を `new_project` に書き写すことも無くなる。中身は `includeBase64:true` のときだけ返す。覚えておくのは中身ではなく作り方（`spec`、約 1KB）で、使うときに同じ生成関数で作り直す。プロセスが動いている間だけ有効で、100 件を超えたら古いものから消える。消えた番号を使うと、もう一度 `create_template` を呼ぶよう知らせる。
 
+## 段 3 の内容
+
+- **書き出し**（`export_pptx`・`export_pdf`・`export_png`・`save_project`）：`--root` があればこれまでどおりファイルを書く。無いときの AI の接続では、作る前に `no-output-folder` で断り、ファイルを受け取る手段を知らせる。中身は `includeBase64:true` のときだけ返す。以前は 32 枚の資料で `export_pptx` が約 64,000、`save_project` が約 288,000 トークンだった。チャットの AI は受け取っても保存する場所が無い。
+- **HTML**（`get_slide_html`・`get_deck_html`）：書体と大きな画像を省き、省いたことをページに書く。1 枚は約 211,000 字から約 8,000 字（中央値）に。全枚のシートは約 45,000 字に収まる枚数で区切り、続きは `nextStart` で取る。全部入りは `full:true`。
+- [ADR-0035](0035-mcp-bulk-data-exchange.md) の「base64 の既定はそのまま残す」を、AI の接続についてだけ置き換える。GUI の接続は変えない。
+- MCP の `roots`（ADR-0035 が保存先の候補にしていた）は、[2026-07-28 版で非推奨](https://modelcontextprotocol.io/seps/2577-deprecate-roots-sampling-and-logging)になったので使わない。
+
 ## 採らなかった案
 
 - **道具を大きくまとめて数を減らす**：一覧は小さくなるが、名前と使い方が変わり、今つないでいる AI の手順が壊れる。段 1 で一覧は全体の一部になったので、見合わない。
 - **layout ブロックの書き方（約 2,000 トークン）を案内から外す**：図の表現力が製品の軸で、AI が存在に気づかないと使われない。外したときの仕上がりへの影響を測っていないので残す。
-- **MCP のファイル受け渡し拡張**：試験的な段階で、対象は遠隔のサーバ。安定したら段 3 の候補にする。
+- **MCP のファイル受け渡し拡張**：試験的な段階で、対象は遠隔のサーバ。安定したら、`includeBase64` の代わりとして見直す。
 
 ## Consequences
 
-- 応答の形が変わる。`beforeMd` は AI の接続には出ず、`afterMd` は出ないことがある。`get_template_capabilities` の `entries` は要約になる。`create_template` は頼まれないかぎり `templateBase64` を返さない。これらを読む自作のスクリプトは直しが要る。
+- 応答の形が変わる。`beforeMd` は AI の接続には出ず、`afterMd` は出ないことがある。`get_template_capabilities` の `entries` は要約になる。`create_template` と書き出しの道具は、頼まれないかぎり base64 を返さない。これらを読む自作のスクリプトは直しが要る。
 - AI が「ほかの課題」を見落とすおそれがある。`otherIssues` の件数と `SKILL.md` の手順で補う。実際の AI での確認は段 4。
 - 会社のテンプレートのレイアウトが増えても、増えるのは 1 件 1 行分。
 

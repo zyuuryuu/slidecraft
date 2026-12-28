@@ -66,6 +66,26 @@ describe("ceilings per answer", () => {
     expect(r.length).toBeLessThanOrEqual(LIMIT.edit);
   });
 
+  it("a slide's HTML, the deck's HTML and an export stay readable: no fonts, no file contents, unless asked", async () => {
+    await text(c, "use_template", { id: "builtin-gijutsu", markdown: read("samples/sample-deck.md") });
+    const slide = JSON.parse(await text(c, "get_slide_html", { index: 1 })) as string;
+    expect(slide.length).toBeLessThanOrEqual(LIMIT.slideHtml);
+    expect(slide).toContain("full:true"); // it says what was left out
+    expect(slide).not.toContain("@font-face{");
+    const body = (h: string) => h.slice(h.indexOf("<body>"));
+    expect(body(JSON.parse(await text(c, "get_slide_html", { index: 1, full: true })) as string)).toBe(body(slide)); // the same drawing
+    const seen: number[] = [];
+    for (let start: number | undefined = 0; start !== undefined; ) {
+      const r = await text(c, "get_deck_html", { start });
+      expect(r.length).toBeLessThanOrEqual(LIMIT.deckHtml);
+      const m = JSON.parse(r) as { from: number; count: number; nextStart?: number };
+      for (let i = 0; i < m.count; i++) seen.push(m.from + i);
+      start = m.nextStart;
+    }
+    expect(seen).toEqual(Array.from({ length: 32 }, (_, i) => i)); // every slide once
+    for (const name of ["export_pptx", "save_project"]) expect((await text(c, name)).length).toBeLessThanOrEqual(LIMIT.exportFile);
+  });
+
   it("the shown schema hides the GUI's fields, and a call that passes them is still accepted", async () => {
     const { tools } = await c.listTools();
     expect(JSON.stringify(tools)).not.toMatch(/expectedRev|\$schema|9007199254740991/);
@@ -76,7 +96,7 @@ describe("ceilings per answer", () => {
 });
 
 /** Measured 2026-12-28 (ADR-0051) + a little room. */
-const LIMIT = { toolsList: 16_500, bootstrapFirst: 8_500, useTemplate: 2_200, guide: 20_000, bootstrapOpen: 32_000, edit: 400 };
+const LIMIT = { toolsList: 16_550, bootstrapFirst: 8_500, useTemplate: 2_200, guide: 20_000, bootstrapOpen: 32_000, edit: 400, slideHtml: 15_000, deckHtml: 52_000, exportFile: 400 };
 
 describe("more templates, more layouts", () => {
   const store = (n: number) => {

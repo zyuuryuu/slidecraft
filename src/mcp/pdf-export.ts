@@ -16,6 +16,7 @@ import { assembleHtmlDeck } from "../engine/html-shell";
 import { deckTitle } from "../engine/md-serializer";
 import { embeddedFontsFor } from "./font-subset-node";
 import { persistScopedOrBase64 } from "./fs-scope";
+import { inline, type AssertDeliverable } from "./deliver";
 import { GuardError, guardEnvelope } from "./guard-errors";
 import { printHtmlToPdf } from "./pdf-print";
 import { missingFigures, withoutUnconvertibleMermaid, requireLoaded, type Session } from "./session";
@@ -45,16 +46,17 @@ export async function exportPdfBytes(
   return { bytes, pages: deck.slides.length, skipped };
 }
 
-export function registerPdfTool(tool: McpServer["registerTool"], sessionOf: (extra: unknown, docId?: string) => Session, doc: { docId: z.ZodOptional<z.ZodString> }): void {
+export function registerPdfTool(tool: McpServer["registerTool"], sessionOf: (extra: unknown, docId?: string) => Session, doc: { docId: z.ZodOptional<z.ZodString> }, assertDeliverable: AssertDeliverable): void {
   tool(
     "export_pdf",
     {
       description: "deck を PDF に書き出す（1 スライド 1 ページ・文字は選択可・ローカル Chrome/Edge 要）。戻りと filename は export_pptx と同じ",
-      inputSchema: { onUnsupportedMermaid: z.enum(["reject", "skip"]).optional(), filename: z.string().optional().describe("拡張子 .pdf 必須"), ...doc },
+      inputSchema: { onUnsupportedMermaid: z.enum(["reject", "skip"]).optional(), filename: z.string().optional().describe("拡張子 .pdf 必須"), ...inline, ...doc },
     },
     (a, extra) =>
       run(async () => {
         const s = sessionOf(extra, a.docId);
+        assertDeliverable(s, a);
         const { bytes, pages, skipped } = await exportPdfBytes(s, a.onUnsupportedMermaid);
         return { ...persistScopedOrBase64(s, bytes, "pdf", a.filename), pages, skipped, ...missingFigures(requireLoaded(s).deck) };
       }),

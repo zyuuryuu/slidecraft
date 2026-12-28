@@ -14,6 +14,8 @@ import { rasterizeSlide, renderSlideHtml, rasterizeDeck, renderDeckHtml, DECK_SH
 import { run, fail } from "./tool-result";
 import { registerPdfTool } from "./pdf-export";
 import { registerPngTool } from "./png-export";
+import { lightPage, lightSheet } from "./light-page";
+import type { AssertDeliverable } from "./deliver";
 import { markSeen, rasterizeChangedDeck } from "./visual-delta";
 
 export interface VisualToolDeps {
@@ -23,9 +25,13 @@ export interface VisualToolDeps {
   sessionOf: (extra: unknown, docId?: string) => Session;
   index: { index: z.ZodNumber };
   doc: { docId: z.ZodOptional<z.ZodString> };
+  /** a model reads the results → the HTML pages come light unless asked: light-page.ts (ADR-0051) */
+  lean: boolean;
+  assertDeliverable: AssertDeliverable;
 }
 
-export function registerVisualTools({ tool, sessionOf, index, doc }: VisualToolDeps): void {
+export function registerVisualTools({ tool, sessionOf, index, doc, lean, assertDeliverable }: VisualToolDeps): void {
+  const full = { full: z.boolean().optional().describe("書体と大きな画像も埋め込む（数万トークン）") };
   // #109: the AI's visual design check — screenshot the SHARED HTML rendering (SlideCard SSR,
   // fonts embedded) in a locally installed headless Chrome/Edge, network-dead and script-free.
   tool(
@@ -47,8 +53,8 @@ export function registerVisualTools({ tool, sessionOf, index, doc }: VisualToolD
   // path — `renderSlideHtml` IS the exact page get_slide_image screenshots.
   tool(
     "get_slide_html",
-    { description: "get_slide_image と同一描画の自己完結 HTML（Chrome/Edge が無い環境向け）", inputSchema: { ...index, ...doc } },
-    (a, extra) => run(() => renderSlideHtml(sessionOf(extra, a.docId), a.index)),
+    { description: "get_slide_image と同一描画の自己完結 HTML（Chrome/Edge が無い環境向け）", inputSchema: { ...index, ...full, ...doc } },
+    (a, extra) => run(() => { const html = renderSlideHtml(sessionOf(extra, a.docId), a.index); return a.full ?? !lean ? html : lightPage(html); }),
   );
   // #522 (ADR-0037 D3, hot loop): the WHOLE deck as ONE contact sheet — the finishing check that
   // used to cost one get_slide_image per slide (29 calls measured in #516) becomes one round trip.
@@ -95,14 +101,16 @@ export function registerVisualTools({ tool, sessionOf, index, doc }: VisualToolD
   );
   tool(
     "get_deck_html",
-    { description: "get_deck_image と同一のコンタクトシートを自己完結 HTML 文字列で返す（script ゼロ・CSP・フォント埋め込み済）＝ローカルに Chrome/Edge が無い環境向け。{html, from, count, total, columns, width, height, truncated}", inputSchema: sheet },
+    { description: "get_deck_image と同一のコンタクトシートを自己完結 HTML 文字列で返す＝ローカルに Chrome/Edge が無い環境向け。{html, from, count, total, columns, width, height, truncated}", inputSchema: { ...sheet, ...full } },
     (a, extra) =>
       run(() => {
-        const { html, meta } = renderDeckHtml(sessionOf(extra, a.docId), { start: a.start, columns: a.columns, maxSlides: a.maxSlides });
+        const s = sessionOf(extra, a.docId);
+        const draw = (maxSlides = a.maxSlides) => renderDeckHtml(s, { start: a.start, columns: a.columns, maxSlides });
+        const { html, meta } = a.full ?? !lean ? draw() : lightSheet(draw, a.maxSlides !== undefined);
         const { from, count, total, columns, width, height, truncated } = meta;
         return { html, from, count, total, columns, width, height, truncated, ...(truncated ? { nextStart: from + count } : {}) };
       }),
   );
-  registerPdfTool(tool, sessionOf, doc); // the same drawing, printed: one slide per page
-  registerPngTool(tool, sessionOf, doc); // the same document, photographed: one PNG per slide
+  registerPdfTool(tool, sessionOf, doc, assertDeliverable); // the same drawing, printed: one slide per page
+  registerPngTool(tool, sessionOf, doc, assertDeliverable); // the same document, photographed: one PNG per slide
 }

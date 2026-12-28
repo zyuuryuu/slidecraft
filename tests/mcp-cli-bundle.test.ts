@@ -196,7 +196,7 @@ describe("MCP CLI bundling — the bundled server actually runs standalone", () 
         arguments: { templateBase64: template.toString("base64"), markdown },
       })) as ToolReply;
       expect(created.isError, created.content[0]?.text).toBeFalsy();
-      const res = (await client.callTool({ name: "get_slide_html", arguments: { index: 1 } })) as ToolReply;
+      const res = (await client.callTool({ name: "get_slide_html", arguments: { index: 1, full: true } })) as ToolReply;
       expect(res.isError, res.content[0]?.text).toBeFalsy();
       const text = res.content[0]!.text!;
       expect(text.length).toBeLessThan(MAX_CJK_SLIDE_HTML_CHARS);

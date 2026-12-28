@@ -12,6 +12,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import JSZip from "jszip";
 import { z } from "zod";
 import { persistScopedOrBase64 } from "./fs-scope";
+import { inline, type AssertDeliverable } from "./deliver";
 import { GuardError } from "./guard-errors";
 import { renderPrintHtml, replyFromStdin, type PrintReply } from "./pdf-export";
 import { pngSize, printHtmlToPngs } from "./pdf-print";
@@ -56,16 +57,17 @@ export function assertSendable(root: string | null, byteLength: number): void {
   );
 }
 
-export function registerPngTool(tool: McpServer["registerTool"], sessionOf: (extra: unknown, docId?: string) => Session, doc: { docId: z.ZodOptional<z.ZodString> }): void {
+export function registerPngTool(tool: McpServer["registerTool"], sessionOf: (extra: unknown, docId?: string) => Session, doc: { docId: z.ZodOptional<z.ZodString> }, assertDeliverable: AssertDeliverable): void {
   tool(
     "export_png",
     {
       description: "全スライドを 1 枚ずつ PNG（1920×1080）にし、連番の ZIP 1 つに書き出す（人に渡す用。見た目の確認は get_deck_image）。要件・戻り・filename は export_pdf と同じ",
-      inputSchema: { onUnsupportedMermaid: z.enum(["reject", "skip"]).optional(), filename: z.string().optional().describe("拡張子 .zip 必須"), ...doc },
+      inputSchema: { onUnsupportedMermaid: z.enum(["reject", "skip"]).optional(), filename: z.string().optional().describe("拡張子 .zip 必須"), ...inline, ...doc },
     },
     (a, extra) =>
       run(async () => {
         const s = sessionOf(extra, a.docId);
+        assertDeliverable(s, a);
         const { bytes, slides, width, height, skipped } = await exportPngZip(s, a.onUnsupportedMermaid);
         assertSendable(s.root, bytes.length);
         return { ...persistScopedOrBase64(s, bytes, "zip", a.filename), slides, width, height, skipped, ...missingFigures(requireLoaded(s).deck) };

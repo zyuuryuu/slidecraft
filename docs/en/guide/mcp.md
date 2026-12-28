@@ -370,7 +370,7 @@ AI apps that support MCP prompts offer these in a menu or as slash commands.
 | Tool | Role |
 |---|---|
 | `validate_deck()` | Deck validation plus `exportReadiness` (scans for un-convertible Mermaid) |
-| `save_project()` | Generates a `.scft` and returns `{dataBase64}` |
+| `save_project()` | Saves a `.scft`. Under `--root` it returns `{path}`; otherwise it tells how to get the file (`includeBase64: true` returns the contents as `{dataBase64}`). The three below work the same way |
 | `export_pptx(onUnsupportedMermaid?, charts?)` | Generates a `.pptx` headlessly as native vectors and returns `{dataBase64, skipped}`. `charts: "native"` turns pie, bar, line and radar charts into PowerPoint charts whose data can be edited |
 | `export_pdf(onUnsupportedMermaid?)` | Prints the deck to PDF and returns `{dataBase64, pages, skipped}` (one slide per page, selectable text; needs a local Chrome/Edge) |
 | `export_png(onUnsupportedMermaid?)` | Turns every slide into a PNG (1920×1080) in one ZIP, numbered in order, and returns `{dataBase64, slides, width, height, skipped}` (needs a local Chrome/Edge; for a long deck, start with `--root` to write a file instead) |
@@ -397,7 +397,7 @@ The flow an agent follows is roughly as follows.
 3. **Follow the next move** — Follow the `hints` attached to each edit's return (deterministic — the same deck yields the same hints).
    Overflow → `split_overflowing_slides`; key-value → `convert_bullets_to_table(i)`.
 4. **Validate** — Check `exportReadiness` with `validate_deck`.
-5. **Output** — Write out the `dataBase64` from `export_pptx` to a `.pptx` yourself (or save a `.scft` with `save_project`).
+5. **Output** — `export_pptx` (or `save_project`) makes the file. Without `--root`, export it from **📁 File** in SlideCraft.
 
 ::: details How errors are returned (overview)
 Every rejection returns as JSON with `{ ok: false }`, and only unexpected exceptions become `isError: true`.

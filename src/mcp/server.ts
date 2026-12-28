@@ -35,6 +35,7 @@ import { instrumentTool, noteDoc, noteChange } from "./metrics-probe";
 import { registerVisualTools } from "./visual-tools";
 import { registerMarkTools } from "./mark-tools";
 import { persistScopedOrBase64, acquireScopedOrBase64 } from "./fs-scope";
+import { deliverable, inline, inlineExplained } from "./deliver";
 import { registerApprovalTools } from "./approval-tools";
 import { registerFocusTools } from "./focus-tools";
 import { registerDocTools } from "./doc-tools";
@@ -216,7 +217,8 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   tool("get_slide_fix_request", { description: "1スライドの修正 packet（埋めて set_slide_markdown で適用）", inputSchema: { ...index, ...doc } }, (a, extra) => run(() => { const f = S.getSlideFix(sessionOf(extra, a.docId, a.index), a.index); return lean ? { ...f, currentMarkdown: undefined } : f; })); // requestText opens with it
   // Visual reads (#109 get_slide_image / #242 get_slide_html / #522 get_deck_image+html) — one shared
   // rendering, one confined rasterizer; registered here so the profile table's order holds.
-  registerVisualTools({ tool, sessionOf, index, doc });
+  const assertDeliverable = deliverable(host);
+  registerVisualTools({ tool, sessionOf, index, doc, lean, assertDeliverable });
   registerMarkTools({ tool, sessionOf, index, doc }); // #858: screenshot marks without hand coordinates
 
   // ── authoring contract (self-describing surface; T3/S1) ── the single entry the AI reads BEFORE
@@ -268,22 +270,24 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   // ── persist / export (base64 over stdio by default; scoped fs when the server has --root, ADR-0035) ──
   tool(
     "save_project",
-    { description: ".scft を生成。既定は base64（{dataBase64}）。サーバが --root（scope）起動時は scope 配下へファイル出力し {path} を返す（filename 省略時は自動命名）", inputSchema: { filename: z.string().optional().describe("scope 配下のファイル名（scope 起動時のみ有効・拡張子 .scft 必須・サブディレクトリ/絶対パス不可）"), ...doc } },
+    { description: ".scft を保存。戻りと filename は export_pptx と同じ", inputSchema: { filename: z.string().optional().describe("拡張子 .scft 必須"), ...inline, ...doc } },
     (a, extra) =>
       run(async () => {
         const s = sessionOf(extra, a.docId);
+        assertDeliverable(s, a); // before the bytes are made: a deck nobody received is not "saved"
         return persistScopedOrBase64(s, await S.saveProjectBytes(s, !host.guiClient), "scft", a.filename) // #633: GUI = read;
       }),
   );
   tool(
     "export_pptx",
     {
-      description: ".pptx を native-vector で headless 生成（変換不能 mermaid は default reject / skip）。既定は base64（{dataBase64, skipped}）。サーバが --root（scope）起動時は scope 配下へファイル出力し {path, skipped} を返す（filename 省略時は自動命名）",
-      inputSchema: { onUnsupportedMermaid: z.enum(["reject", "skip"]).optional(), charts: z.enum(["shapes", "native"]).optional().describe("native＝pie/xychart/scatter/radar を PowerPoint ネイティブ chart で出す（編集可・プレビューは近似）。結果に charts:{native,shapes}。既定 shapes"), filename: z.string().optional().describe("scope 配下のファイル名（scope 起動時のみ有効・拡張子 .pptx 必須・サブディレクトリ/絶対パス不可）"), ...doc },
+      description: ".pptx を native-vector で headless 生成（変換不能 mermaid は default reject / skip）。--root（scope）起動時は scope 配下へファイル出力し {path, skipped} を返す（filename 省略時は自動命名）。scope が無ければ手段を返す",
+      inputSchema: { onUnsupportedMermaid: z.enum(["reject", "skip"]).optional(), charts: z.enum(["shapes", "native"]).optional().describe("native＝pie/xychart/scatter/radar を PowerPoint ネイティブ chart で出す（編集可・プレビューは近似）。結果に charts:{native,shapes}。既定 shapes"), filename: z.string().optional().describe("scope 配下のファイル名（scope 起動時のみ有効・拡張子 .pptx 必須・サブディレクトリ/絶対パス不可）"), ...inlineExplained, ...doc },
     },
     (a, extra) =>
       run(async () => {
         const s = sessionOf(extra, a.docId);
+        assertDeliverable(s, a);
         const { bytes, svgOnly, ...report } = await S.exportPptxBytes(s, a.onUnsupportedMermaid ?? "reject", a.charts ?? "shapes");
         return { ...persistScopedOrBase64(s, bytes, "pptx", a.filename), ...report, ...(svgOnly ? { svgOnly: { slides: svgOnly, note: "SVG の画像は PowerPoint 2019 以降・Microsoft 365 で表示される。SVG を読めないアプリでは空白になるので、必要なら PNG に替える" } } : {}) };
       }),
