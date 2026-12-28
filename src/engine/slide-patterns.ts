@@ -29,7 +29,7 @@ const card = (label: string, value: string, note: string): string =>
 
 /** One reason: the number that proves it on the left, the claim and its detail on the right. */
 const reason = (value: string, claim: string, detail: string): string =>
-  `<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center">${value}</h2></div><div style="flex:1; ${PANEL}; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>${claim}</h3><p>${detail}</p></div></div>`;
+  `<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">${value}</h2></div><div style="flex:1; ${PANEL}; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>${claim}</h3><p>${detail}</p></div></div>`;
 
 /** A number card that fills a tall row: the same three lines, centred. */
 const fact = (label: string, value: string, note: string): string =>
@@ -293,7 +293,7 @@ gantt:
 > 本日の決議事項
 
 ${fence("layout", `<div style="flex:1; display:flex; flex-direction:column; gap:16px">
-<div style="background:var(--accent1); border-radius:10px; padding:16px 28px"><p>ご承認いただきたいこと</p><h2>B 案での移行開始と予算 0.6 億円</h2></div>
+<div style="background:var(--accent1); border-radius:10px; padding:16px 28px"><p style="color:var(--bg1)">ご承認いただきたいこと</p><h2 style="color:var(--bg1)">B 案での移行開始と予算 0.6 億円</h2></div>
 <div style="flex:1; display:flex; gap:16px">
 ${fact("投資額", "0.6 億円", "初期費用のみ")}
 ${fact("効果", "年 0.4 億円", "1.5 年で回収")}

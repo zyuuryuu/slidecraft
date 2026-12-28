@@ -3,9 +3,9 @@
 
 ```layout
 <div style="flex:1; display:flex; flex-direction:column; gap:14px">
-<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center">+20%</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>売上は 144 億円に伸びた</h3><p>クラウドが 52 億円から 80 億円に増えた</p></div></div>
-<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center">65 億円</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>営業利益は計画を 5% 上回った</h3><p>価格改定の効果が原価の上昇を上回った</p></div></div>
-<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center">1.2%</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>解約率は 0.7 ポイント下がった</h3><p>導入支援を契約後 90 日まで延ばした</p></div></div>
+<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">+20%</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>売上は 144 億円に伸びた</h3><p>クラウドが 52 億円から 80 億円に増えた</p></div></div>
+<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">65 億円</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>営業利益は計画を 5% 上回った</h3><p>価格改定の効果が原価の上昇を上回った</p></div></div>
+<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">1.2%</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>解約率は 0.7 ポイント下がった</h3><p>導入支援を契約後 90 日まで延ばした</p></div></div>
 </div>
 ```
 
@@ -260,7 +260,7 @@ gantt:
 
 ```layout
 <div style="flex:1; display:flex; flex-direction:column; gap:16px">
-<div style="background:var(--accent1); border-radius:10px; padding:16px 28px"><p>ご承認いただきたいこと</p><h2>B 案での移行開始と予算 0.6 億円</h2></div>
+<div style="background:var(--accent1); border-radius:10px; padding:16px 28px"><p style="color:var(--bg1)">ご承認いただきたいこと</p><h2 style="color:var(--bg1)">B 案での移行開始と予算 0.6 億円</h2></div>
 <div style="flex:1; display:flex; gap:16px">
 <div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:8px"><p style="text-align:center">投資額</p><h2 style="text-align:center">0.6 億円</h2><p style="text-align:center">初期費用のみ</p></div>
 <div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:8px"><p style="text-align:center">効果</p><h2 style="text-align:center">年 0.4 億円</h2><p style="text-align:center">1.5 年で回収</p></div>
