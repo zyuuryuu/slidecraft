@@ -39,7 +39,10 @@ describe.each(FILES)("%s", (f) => {
       expect([name.style.bold, body.style.bold]).toEqual([true, false]);
       expect(name.style.fontSize).toBeGreaterThan(body.style.fontSize * 1.1);
       expect(name.style.fontColor).not.toBe(body.style.fontColor);
-      expect(name.shapeXml + num.shapeXml + body.shapeXml).not.toMatch(/<a:latin|<a:ea/); // 書体はテーマから継承する
+      expect(body.shapeXml).not.toMatch(/<a:latin|<a:ea/); // 書体はテーマから継承する
+      // 太字の手順名と番号だけは、太字のある書体を名指しする（本文の Yu Gothic Medium には太字が無い・real-bold.ts）
+      for (const xml of [name.shapeXml, num.shapeXml]) expect(xml).toContain('<a:ea typeface="Yu Gothic"');
+      expect(name.shapeXml + num.shapeXml).not.toMatch(/typeface="[^"]*Medium"/);
       expect(num.style.y + num.style.h).toBeLessThanOrEqual(name.style.y);
       expect(name.style.y + name.style.h).toBeLessThanOrEqual(body.style.y + 0.001);
     }
@@ -62,15 +65,15 @@ describe.each(FILES)("%s", (f) => {
     expect((html.match(/<polygon points="0,0 /g) ?? []).length).toBe(n);
   });
 
-  it("手順名と本文と番号は同じ量だけ下がる（配布資料は動かない）", async () => {
+  it("手順名と本文と番号は同じ量だけ下がる（カードに載る Executive は動かない）", async () => {
     const t = await load(f);
     const raw = t.layouts.find((l) => l.name === "Process.3Step.Sequential")!;
     const moved = findSlideLayout(t, parseMd(md(3)).slides[0], raw.name)!;
     const dy = raw.placeholders.filter((p) => p.name.startsWith("Step")).map((p) => moved.placeholders.find((q) => q.idx === p.idx)!.style.y - p.style.y);
     expect(Math.max(...dy) - Math.min(...dy)).toBeLessThan(0.001);
     const roomy = raw.placeholders.some((p) => baseLineFactor(p.style.levelSpacing) > 1);
-    expect(roomy).toBe(!f.includes("公文書"));
-    if (roomy) expect(dy[0]).toBeGreaterThan(0.2);
+    expect(roomy).toBe(true);
+    if (!f.includes("Executive")) expect(dy[0]).toBeGreaterThan(0.2);
     else expect(dy[0]).toBe(0);
   });
 });

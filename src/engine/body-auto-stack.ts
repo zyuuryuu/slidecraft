@@ -35,10 +35,9 @@ const EASY_PT = 14;
 const EPS = 1e-6;
 const INSET_IN = 0.1; // text-fit の枠の内側の余白
 const MIN_GAP_IN = 0.2;
-/** 余った高さの分け方: 本文と図の間（上限つき。離れすぎると別の話に見える）と、残りのうち本文の上。 */
+/** 余った高さの分け方: 本文と図の間（上限つき。離れすぎると別の話に見える）。本文はほかのページと同じ高さから始め、残りは図の下に置く。 */
 const GAP_SHARE = 0.35;
 const MAX_GAP_IN = 0.9;
-const TOP_SHARE = 0.4;
 
 interface Stacked { text: Box; figure: Box }
 
@@ -78,10 +77,9 @@ function plan(slide: SlideIR, area: StackArea, beside: Box | undefined): Stacked
   }
   const free = room.h - below.paintedH;
   const gap = Math.min(MAX_GAP_IN, free * GAP_SHARE);
-  const top = (free - gap) * TOP_SHARE;
   return {
-    text: { x: box.x, y: box.y + top, w: box.w, h: textH + MIN_GAP_IN / 2 + gap / 2 }, // 図との間の半分まで＝見積もりより少し折り返しが増えても枠に入る
-    figure: { ...below.region, y: below.region.y - free / 2 + top + gap },
+    text: { x: box.x, y: box.y, w: box.w, h: textH + MIN_GAP_IN / 2 + gap / 2 }, // 図との間の半分まで＝見積もりより少し折り返しが増えても枠に入る
+    figure: { ...below.region, y: below.region.y - free / 2 + gap },
   };
 }
 

@@ -50,12 +50,13 @@ export function ownRuns(points: readonly ConnectionPoint[], lines: readonly Segm
 
 export interface Branch { runs: readonly Run[]; w: number; h: number; gap: number }
 
-/** One place on a branch: beside the sideways run (on the side it comes from, or goes to), or beside the last run. */
+/** One place on a branch: beside the last run, the arrow into its own box, or else beside the sideways run (on the side
+ *  it comes from, or goes to). */
 type Spot = { on: "across"; side: "source" | "target" } | { on: "last"; side: "plain" | "outer" | "other"; at: number };
 const SPOTS: readonly Spot[] = [
-  { on: "across", side: "source" },
   ...([0.5, 0.35, 0.65] as const).flatMap((at): Spot[] => [{ on: "last", side: "plain", at }, { on: "last", side: "outer", at }, { on: "last", side: "other", at }]),
   { on: "last", side: "outer", at: 0 },
+  { on: "across", side: "source" },
   { on: "across", side: "target" },
 ];
 

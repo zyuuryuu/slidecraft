@@ -72,6 +72,12 @@ function countLeaves(nodes: GroupNode[]): number {
   return n;
 }
 
+/** A list mark as PowerPoint's own bullet (`・`) or number (`3.`), with a hanging indent. */
+const bulletProps = ({ mark, indent }: NonNullable<TextOpts["bullet"]>) => {
+  const n = parseInt(mark, 10);
+  return { indent: indent * 72, ...(n >= 0 ? { type: "number" as const, style: "arabicPeriod" as const, numberStartAt: n } : { characterCode: mark.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0") }) };
+};
+
 // ── PptxGenJS draw target ──
 
 class PptxDrawTarget implements DrawTarget {
@@ -200,13 +206,15 @@ class PptxDrawTarget implements DrawTarget {
     if (opts.lineHeight !== undefined) {
       // #854/#857: exact boxes — zero insets, an exact line pitch; a line may hold several styled parts.
       container.margin = 0;
-      const j0 = opts.joins; // #881: one paragraph — the line ends carry the source's join, no break
+      const j0 = opts.forced ? lines.map(() => "") : opts.joins; // #881: one paragraph — the line ends carry the source's join, no break
       const runs = lines.flatMap((r, i) => (r.parts ?? [{ text: r.text }]).map((p, j, ps) => ({
         text: j0 && j === ps.length - 1 ? p.text + (j0[i] ?? "") : p.text,
         options: {
           fontSize: r.fontSize, fontFace: r.fontFace, color: hexToRgb(p.color ?? r.color), bold: p.bold ?? r.bold, ...(p.italic ? { italic: true } : {}),
           lineSpacing: Math.round(r.fontSize * opts.lineHeight! * 100) / 100, align: opts.align,
           ...(!j0 && i < lines.length - 1 && j === ps.length - 1 ? { breakLine: true } : {}), ...(r.before ? { paraSpaceBefore: r.before } : {}),
+          ...(opts.forced && i > 0 && j === 0 ? { softBreakBefore: true } : {}),
+          ...(opts.bullet && i === 0 && j === 0 ? { bullet: bulletProps(opts.bullet) } : {}), // on the first run: PptxGenJS starts a paragraph at each bullet
         },
       })));
       this.slide.addText(runs, container);

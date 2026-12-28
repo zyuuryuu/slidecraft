@@ -36,15 +36,21 @@ const MIN_GAP_IN = 0.18;
 
 /** The distance (inches) a line with a label on it needs between its boxes, so that the label is clear of both. */
 const LABEL_ROOM_IN = 0.32;
+/** The same for a line with a bend: the label stands beside the half after it. */
+const BENT_LABEL_ROOM_IN = 0.56;
+/** Two boxes this much out of line (inches) are joined by a line with a bend. */
+const ALIGNED_IN = 0.02;
 /** What no room at all for that label costs a readable arrangement (pt of text), and half the room half of it; an unreadable
  *  arrangement needs its size more. */
 const TIGHT_LABEL_PT = 10;
+/** What each pt costs that the names stay below GOOD_NAME_PT: more than the room for a label gains. */
+const SMALL_NAME = 8;
 /** A readable arrangement comes before every other one. */
 const READABLE_FIRST = 100;
 
 const FLIPPED = { LR: "TB", TB: "LR", RL: "BT", BT: "RL" } as const;
 const WIDTHS = [2, 3, 4];
-const HEIGHTS = [0.5, 0.7, 1, 1.4];
+const HEIGHTS = [0.5, 0.7, 0.85, 1, 1.4];
 const GAPS = [0.4, 0.55, 0.8, 1.2, 1.8];
 /** Boxes flatter than this look like bars, squarer ones like tiles. */
 const RATIO = { min: 1.4, max: 6 };
@@ -72,7 +78,8 @@ const scoreOf = (d: { min: number; name: number }): number => d.min + d.name / 2
 interface Drawn { min: number; name: number; inside: boolean; gap: number; labelRoom: number }
 
 /** What `spec` looks like in `region`: its smallest text and smallest name of a box (pt), whether everything stays on the slide, and the
- *  distance (inches) between the two boxes that are closest, and between the closest two that a labelled line joins. */
+ *  distance (inches) between the two boxes that are closest, and the share of the room it needs that the tightest
+ *  labelled line has. */
 function drawn(spec: DiagramSpec, region: FigureBox | undefined): Drawn {
   const options = { omitTitle: true, useHeaderBar: false, region };
   const e = paintedExtent(spec, options);
@@ -83,7 +90,9 @@ function drawn(spec: DiagramSpec, region: FigureBox | undefined): Drawn {
   const gaps = boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => !holds(a, b) && !holds(b, a)).map((b) => between(a, b)));
   const labelled = spec.edges.filter((l) => l.label && l.from !== l.to).flatMap((l) => {
     const [a, b] = [byId?.get(l.from), byId?.get(l.to)];
-    return a && b ? [between(a, b)] : [];
+    if (!a || !b) return [];
+    const bent = Math.abs(a.x + a.w / 2 - b.x - b.w / 2) > ALIGNED_IN && Math.abs(a.y + a.h / 2 - b.y - b.h / 2) > ALIGNED_IN;
+    return [between(a, b) / (bent ? BENT_LABEL_ROOM_IN : LABEL_ROOM_IN)];
   });
   return {
     min: e?.minFontPt ?? 0, name: e?.minNamePt ?? 0, gap: Math.min(...gaps), labelRoom: Math.min(...labelled),
@@ -125,7 +134,7 @@ function search(spec: DiagramSpec, written: FigureBox | undefined, place: (spec:
     const region = place(s);
     if (!region) return top;
     const { min, name, inside, gap, labelRoom: free } = drawn(s, region);
-    const score = scoreOf({ min, name }) + (min < READABLE_PT ? 0 : READABLE_FIRST - TIGHT_LABEL_PT * (1 - Math.min(1, Math.max(0, free) / LABEL_ROOM_IN)));
+    const score = scoreOf({ min, name }) + (min < READABLE_PT ? 0 : READABLE_FIRST - TIGHT_LABEL_PT * (1 - Math.min(1, Math.max(0, free))) - SMALL_NAME * Math.max(0, GOOD_NAME_PT - name));
     return inside && gap >= room && score > top.score + 0.01 ? { at, min, name, score } : top;
   }, { min: 0, name: 0, score: 0 });
   const same = best(spec.direction);

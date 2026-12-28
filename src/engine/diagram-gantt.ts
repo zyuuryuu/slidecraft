@@ -9,18 +9,15 @@
  * Pure logic (R2): no DOM / Tauri. Dates via Date.UTC (deterministic, TZ-free).
  */
 
-import { BUILTIN_GANTT, type GanttColors } from "./series-colors";
+import { BUILTIN_GANTT, ganttStatusKey, STATUS_LEGEND, type GanttColors } from "./series-colors";
 import { DiagramSpecSchema, type DiagramSpec } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { chartLayoutSize, estTextWidth, type DrawTarget } from "./draw-target";
 import { textRoom } from "./figure-text";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
+import { dateToDay } from "./roadmap-dates";
 
 // ── date helpers (deterministic, timezone-independent) ──
-function dateToDay(s: string): number | null {
-  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  return m ? Math.floor(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000) : null;
-}
 function dayToISO(day: number): string {
   const d = new Date(day * 86400000);
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
@@ -105,13 +102,6 @@ export function ganttSpecToMermaid(spec: DiagramSpec): string {
 }
 
 // ── layout + paint ──
-function statusKey(status: string): keyof GanttColors {
-  if (status.includes("crit")) return "crit";
-  if (status.includes("active")) return "active";
-  if (status.includes("done")) return "done";
-  return "planned";
-}
-
 export interface GanttLayout {
   axisY: number;
   axisX0: number;
@@ -144,13 +134,6 @@ const MIN_ROW_H = 0.25;
 const LEGEND_COL_W = 0.95;
 const LEGEND_ROW_H = 0.26;
 
-const STATUS_LEGEND: { key: keyof GanttColors; label: string }[] = [
-  { key: "planned", label: "予定" },
-  { key: "active", label: "進行中" },
-  { key: "done", label: "完了" },
-  { key: "crit", label: "重要" },
-];
-
 /** @param region the region the chart will be fitted into (inches): laid out for that size, so its text is readable
  *    there (figure-text). Omitted → the full-slide layout. */
 export function computeGanttLayout(spec: DiagramSpec, contentTop: number, colors: GanttColors = BUILTIN_GANTT, region?: { w: number; h: number }): GanttLayout {
@@ -164,7 +147,7 @@ export function computeGanttLayout(spec: DiagramSpec, contentTop: number, colors
   const used = new Set<keyof GanttColors>();
   for (const t of tasks) {
     if (t.status.includes("milestone")) continue;
-    used.add(statusKey(t.status));
+    used.add(ganttStatusKey(t.status));
   }
   const legend = STATUS_LEGEND.filter((l) => used.has(l.key)).map(({ key, label }) => ({ label, color: colors[key] }));
 
@@ -227,7 +210,7 @@ export function computeGanttLayout(spec: DiagramSpec, contentTop: number, colors
     const w = Math.max(0.08, dayToX(t.end) - x);
     bars.push({
       x, y: rowY + rowH * 0.18, w, h: rowH * 0.64, rowY, rowH,
-      label: t.name, color: colors[statusKey(t.status)], milestone: t.status.includes("milestone"), days: t.end - t.start,
+      label: t.name, color: colors[ganttStatusKey(t.status)], milestone: t.status.includes("milestone"), days: t.end - t.start,
     });
     row++;
   }
