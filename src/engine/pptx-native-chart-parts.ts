@@ -20,6 +20,8 @@ import { parseDiagramYaml } from "./diagram-node-shrink";
 import { chartSpecToNativeChart, nativeChartRect, type NativeChart } from "./pptx-native-chart";
 import { AXIS_PT, VALUE_PT } from "./pptx-native-chart-base";
 import { formatSeries, firstCategoryOnTop } from "./pptx-native-series";
+import { officeChartParts } from "./pptx-native-office";
+import type { DiagramFonts } from "./diagram-fonts";
 
 /** slide rels 上の chart の関係 ID（画像 rId2/3・notes rId4・リンク rId5〜 と衝突しない名前）。1 枚目の chart は
  *  これ、#392 段 2 で同じスライドに 2 つ目以降があれば rIdChart2, rIdChart3 …（placeholder-filler が付け替える）。 */
@@ -162,14 +164,14 @@ export async function buildNativeChartParts(nc: NativeChart, rect: Box, scale = 
 
 /** 埋め込み図の YAML → ネイティブ chart のパーツ。段 1 の対象外・データ無し・不正 YAML は null
  *  （呼び出し側は従来の図形描画へフォールバックする — 不正 YAML はそちらが従来どおりエラーにする）。 */
-export async function nativeChartPartsForYaml(yaml: string, theme: ThemeConfig, region?: FigureBox): Promise<NativeChartParts | null> {
+export async function nativeChartPartsForYaml(yaml: string, theme: ThemeConfig, region?: FigureBox, fonts?: DiagramFonts): Promise<NativeChartParts | null> {
   const written = parseDiagramYaml(yaml);
   if (!written) return null;
   // #1118: the slide writes the title over the chart. A pie never draws its own; it names the workbook's column with it.
   const spec = region?.headed && written.type !== "pie" ? { ...written, title: undefined } : written;
   const nc = chartSpecToNativeChart(spec, theme, region);
   const rect = nativeChartRect(spec, region);
-  return nc && rect ? buildNativeChartParts(nc, rect, rect.scale) : null;
+  return nc && rect ? officeChartParts(await buildNativeChartParts(nc, rect, rect.scale), fonts) : null;
 }
 
 /** デッキ内の chart 番号の起点: テンプレートが既に持つ chart / 埋め込みワークブックの最大番号（無ければ 0）。 */
