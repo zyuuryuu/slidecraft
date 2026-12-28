@@ -151,6 +151,16 @@ describe("3. 次の起動", () => {
 });
 
 describe("4. 失敗", () => {
+  it("書いている途中で落ちた: 書き終えた控えのうち新しいものを出し、残りは片づける", async () => {
+    await crash();
+    const info = new TextEncoder().encode(JSON.stringify({ title: "提案", filePath: FILE }));
+    pc.files.set("recovery/x-5.scft", new Uint8Array([1])); pc.files.set("recovery/x-5.json", info); // replaced, not yet removed
+    pc.files.set("recovery/x-7.scft", new Uint8Array([1])); pc.files.set("recovery/x-7.json", info);
+    pc.files.set("recovery/x-9.scft", new Uint8Array([1])); // cut off
+    await start(); await settle(() => r.offer !== null);
+    expect(r.offer).toEqual([{ id: "x", at: 7, file: "x-7.scft", title: "提案", filePath: FILE }]);
+    expect([...pc.files.keys()].sort()).toEqual(["recovery/x-7.json", "recovery/x-7.scft"]);
+  });
   it("書けないときは 1 回だけ知らせる", async () => {
     await openFile();
     pc.broken = true;
