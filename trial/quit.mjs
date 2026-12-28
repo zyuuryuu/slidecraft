@@ -28,14 +28,14 @@ async function launch(dirty) {
   await until(async () => (await js(`document.querySelectorAll("button").length`)) > 3);
   await sleep(1500);
   if (!dirty) return;
-  await click("Paste a manuscript"); await sleep(700);
+  await click("原稿を貼る"); await sleep(700);
   const typed = await js(`(()=>{const t=document.querySelector("[role=dialog] .cm-content");if(!t)return "NO EDITOR";t.focus();const d=new DataTransfer();d.setData("text/plain","# Plan\\n\\n- one\\n\\n---\\n\\n# Budget\\n\\n- two\\n");t.dispatchEvent(new ClipboardEvent("paste",{clipboardData:d,bubbles:true,cancelable:true}));return t.innerText.slice(0,40)})()`);
   if (!typed?.includes("Plan")) console.log("   editor:", typed);
   await sleep(500);
-  const c = await click("Make slides"); await sleep(1000);
+  const c = await click("スライドにする"); await sleep(1000);
   if (c !== "clicked") console.log("   setup:", c);
 }
-const asked = () => until(async () => { const d = await dialog(); return d && d.includes("Save changes") ? d : null; }, 10000);
+const asked = () => until(async () => { const d = await dialog(); return d && d.includes("保存") ? d : null; }, 10000);
 const front = () => osa('tell application "System Events" to name of first process whose frontmost is true');
 const QUIT = 'tell application "SlideCraft" to quit';
 const scen = {
@@ -49,9 +49,9 @@ const scen = {
   },
   async cancelThenDiscard() {
     await launch(true); osaBg(QUIT); const d = await asked(); shot("1-quit-asks");
-    check("quit event: asks", d, d ?? await dialog()); await click("Cancel"); await sleep(1500);
+    check("quit event: asks", d, d ?? await dialog()); await click("キャンセル"); await sleep(1500);
     check("cancel: still running, slides still there", pid() && (await js("document.body.innerText")).includes("Budget"), "osascript said: " + fs.readFileSync(`${T}/osa.txt`, "utf8").trim());
-    osaBg(QUIT); check("second quit asks again", await asked()); await click("Don't save"); check("don't save: quits", await gone(8000));
+    osaBg(QUIT); check("second quit asks again", await asked()); await click("保存しない"); check("don't save: quits", await gone(8000));
   },
   async dock() {
     for (const how of ["behind", "minimized", "hidden"]) {
@@ -70,23 +70,23 @@ const scen = {
 end tell`);
       const d = await asked(); await sleep(1000); const f = front(); shot(`2-dock-${how}`);
       check(`Dock > Quit, window ${how}: asks`, d, r); check(`   and the window is in front`, f === "SlideCraft" || f.includes("diagram"), f + " min=" + osa('tell application "System Events" to tell process "SlideCraft" to get value of attribute "AXMinimized" of window 1'));
-      await click("Cancel"); await sleep(800); check("   cancel keeps it", pid());
+      await click("キャンセル"); await sleep(800); check("   cancel keeps it", pid());
     }
   },
   async cmdQ() {
     await launch(true); osa('tell application "SlideCraft" to activate'); await sleep(800);
-    osa('tell application "System Events" to keystroke "q" using command down'); check("Cmd+Q asks", await asked()); await click("Don't save"); check("   don't save: quits", await gone(8000));
+    osa('tell application "System Events" to keystroke "q" using command down'); check("Cmd+Q asks", await asked()); await click("保存しない"); check("   don't save: quits", await gone(8000));
   },
   async closeButton() {
     await launch(true); const b = 'tell application "System Events" to tell process "SlideCraft" to click (first button of window 1 whose subrole is "AXCloseButton")';
     console.log("  ", osa(b)); check("close button asks", await asked());
     osaBg(QUIT); await sleep(2000); check("quit while the question is up: one question, still running", pid() && !(await dialog()).includes("##"));
-    await click("Don't save"); check("   don't save: quits", await gone(8000));
+    await click("保存しない"); check("   don't save: quits", await gone(8000));
   },
   async save() {
-    await launch(true); osaBg(QUIT); await asked(); await click("Save"); await sleep(3000); shot("3-save-panel");
+    await launch(true); osaBg(QUIT); await asked(); await click("保存する"); await sleep(3000); shot("3-save-panel");
     osa('tell application "System Events" to key code 53'); await sleep(1500); check("backing out of the save panel keeps the app", pid() && (await dialog()) === "none", await dialog());
-    osaBg(QUIT); await asked(); await click("Save"); await sleep(3000);
+    osaBg(QUIT); await asked(); await click("保存する"); await sleep(3000);
     osa('tell application "System Events" to keystroke return'); const g = await gone(10000); if (!g) shot("3-save-stuck");
     const found = spawnSync("bash", ["-c", "find ~ -name '*.scft' -mmin -2 -size +0 2>/dev/null | head"], { encoding: "utf8" }).stdout.trim();
     check("save: the file is written, then the app quits", g && found, found);
@@ -94,7 +94,7 @@ end tell`);
   async logout() {
     await launch(true); osa('tell application "Finder" to activate');
     osaBg('tell application "loginwindow" to «event aevtrlgo»'); const d = await asked(); await sleep(1000); shot("4-logout-asks");
-    check("log out: asks", d, fs.readFileSync(`${T}/osa.txt`, "utf8")); await click("Cancel"); await sleep(4000); shot("5-logout-cancelled");
+    check("log out: asks", d, fs.readFileSync(`${T}/osa.txt`, "utf8")); await click("キャンセル"); await sleep(4000); shot("5-logout-cancelled");
     check("   cancel: app and session stay", pid() && spawnSync("pgrep", ["-x", "Dock"]).status === 0);
   },
 };
