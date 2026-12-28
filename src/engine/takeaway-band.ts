@@ -15,6 +15,7 @@ import type { LayoutInfo } from "./template-loader";
 import { fieldSlotOf } from "./field-rows";
 import { placeholderRole } from "./template-catalog";
 import { figureRegions } from "./visual-placement";
+import { lineOverColumns } from "./takeaway-columns";
 import { measureLines } from "./title-fit";
 import { contrastRatio, layoutBlockBox } from "./layout-block-paint";
 import { isLayoutBlock } from "./layout-block-parse";
@@ -41,17 +42,19 @@ const overlaps = (a: ImageRect, b: ImageRect) => a.x < b.x + b.w && b.x < a.x + 
 const UNDER_TITLE_PT = 16; // the conclusion of the slide: never as small as a subtitle
 
 /** Several text columns: merged into the first one, the row would read as that column's own content. It goes where the
- *  slide's unused subtitle would be, across the columns, when it fits there. */
-function underTitle<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">>(slide: SlideIR, layout: L, row: SlideIR["placeholders"][number]): L {
+ *  slide's unused subtitle would be when it fits there, else across the columns (takeaway-columns.ts, #1266). */
+function overColumns<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">>(slide: SlideIR, layout: L, row: SlideIR["placeholders"][number]): L {
   const phs = layout.placeholders;
   if (phs.some((p) => fieldSlotOf(p) === "callout" || p.type.toLowerCase().includes("ctrtitle"))) return layout;
   const sub = phs.find((p) => placeholderRole(p) === "subtitle");
-  if (!sub || slide.placeholders.some((c) => c.idx === "16" && textOf(c))) return layout;
-  const { x, y, w, h } = sub.style;
-  const fontPt = Math.max(UNDER_TITLE_PT, sub.style.fontSize);
-  const need = measureLines(row.paragraphs, { w, h: 0 }, fontPt).lines * (fontPt / 72) * LINE_HEIGHT;
-  if (need > h + 0.05) return layout;
-  return { ...layout, takeawayBand: { rect: { x, y, w, h: need }, fontPt, color: sub.style.fontColor || CAPTION_COLOR } };
+  if (sub && !slide.placeholders.some((c) => c.idx === "16" && textOf(c))) {
+    const { x, y, w, h } = sub.style;
+    const fontPt = Math.max(UNDER_TITLE_PT, sub.style.fontSize);
+    const need = measureLines(row.paragraphs, { w, h: 0 }, fontPt).lines * (fontPt / 72) * LINE_HEIGHT;
+    if (need <= h + 0.05) return { ...layout, takeawayBand: { rect: { x, y, w, h: need }, fontPt, color: sub.style.fontColor || CAPTION_COLOR } };
+  }
+  const line = lineOverColumns(slide, layout, row.paragraphs);
+  return line ? { ...layout, placeholders: line.placeholders, takeawayBand: { rect: line.rect, fontPt: line.fontPt, color: titleInk(phs, line.ink || CAPTION_COLOR) } } : layout;
 }
 
 /** The conclusion takes the title's colour, as the page's second headline. `body` is the colour that reads on the content
@@ -67,7 +70,7 @@ export function withTakeawayBand<L extends Pick<LayoutInfo, "placeholders" | "ta
   if (!row) return layout;
   const phs = layout.placeholders;
   const texts = slide.placeholders.filter((c) => /^[1-9]$/.test(c.idx) && textOf(c)).length;
-  if (texts > 1) return underTitle(slide, layout, row);
+  if (texts > 1) return overColumns(slide, layout, row);
   if (texts === 1) return layout;
   if (phs.some((p) => fieldSlotOf(p) === "callout" || p.type.toLowerCase().includes("ctrtitle"))) return layout;
 

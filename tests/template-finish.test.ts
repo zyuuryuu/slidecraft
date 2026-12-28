@@ -194,7 +194,7 @@ describe("文と図・表を並べたスライド", () => {
   });
 });
 
-it("結論（Takeaway）は、置き場の無い列のレイアウトでは題名の下に出る。副題があれば出さずに知らせる", async () => {
+it("結論（Takeaway）は、置き場の無い列のレイアウトでは題名の下に出る。副題があれば列の外に出る", async () => {
   const t = await loadTemplate(bytesOf(FILES.find((f) => f.includes("技術報告"))!));
   const cards = "<!-- card -->\n### A\n- a\n\n<!-- card -->\n### B\n- b\n\nTakeaway: 結論はこれ";
   const xmlOf = async (md: string) => {
@@ -204,7 +204,7 @@ it("結論（Takeaway）は、置き場の無い列のレイアウトでは題�
   const shown = (await xmlOf(`# 3 つ\n\n${cards}`)).match(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*結論はこれ/)![0];
   expect(shown).toContain(`name="FieldNote"`);
   expect(Number(shown.match(/<a:off x="\d+" y="(\d+)"/)![1]) / 914400).toBeCloseTo(1.03, 2); // 題名のすぐ下（副題の枠の位置）
-  expect(await xmlOf(`# 3 つ\n> 副題\n\n${cards}`)).not.toContain("結論はこれ");
+  expect((await xmlOf(`# 3 つ\n> 副題\n\n${cards}`)).match(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*結論はこれ/)![0]).toContain(`name="FieldNote"`); // #1266
 });
 
 it("本文の小見出し（###）は、PPTX でもプレビューと同じ太字", async () => {

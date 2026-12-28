@@ -11,6 +11,7 @@
  * export（placeholder-filler）・プレビュー（SlideCard）・診断（slideBindingPlan）は同じ
  * planFieldRescue を通る（R8）ので、ここで 3 経路の一致を確かめる。
  */
+import { arrangedLayout } from "../src/engine/body-arrange-layout";
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync } from "fs";
 import { resolve } from "path";
@@ -120,11 +121,20 @@ describe("Takeaway: → 本文先頭の太字行", () => {
     expect(cardHtml(gijutsu, deck, 1)).toContain("結論はこれ");
   });
 
-  it("a grouped (card) slide has no body to prepend to → stays an unbound-content warn (never-silent)", () => {
+  it("a grouped (card) slide has no body to prepend to → the row is drawn outside the cards (#1266)", () => {
     const deck = deckOf(COVER, CARD_TAKEAWAY);
-    const plan = slideBindingPlan(deck.slides[1], layoutOf(gijutsu, deck, 1));
-    expect(plan.rescued ?? []).toEqual([]);
+    const plan = slideBindingPlan(deck.slides[1], arrangedLayout(deck.slides[1], layoutOf(gijutsu, deck, 1)));
+    expect(plan.rescued?.map((r) => [r.kind, r.via])).toEqual([["callout", "band"]]);
     const issues = issuesOf(gijutsu, deck).filter((x) => x.slideIndex === 1);
+    expect(issues.filter((x) => x.id === "unbound-content")).toEqual([]);
+    expect(issues.filter((x) => x.id === "field-row-rescued")).toHaveLength(1);
+    expect(renderToStaticMarkup(<SlideCard slide={deck.slides[1]} slideIndex={1} layout={arrangedLayout(deck.slides[1], layoutOf(gijutsu, deck, 1))} scale={96} exportMode />)).toContain("再利用できていない");
+  });
+
+  it("no free height above or below the cards → stays an unbound-content warn (never-silent)", () => {
+    const deck = deckOf(COVER, "<!-- slide: Compare.2Option.Versus -->\n# 比較\n\n> 副題\n\n<!-- compare -->\n### 前\n- a\n\n<!-- compare -->\n### 後\n- b\n\nTakeaway: 再利用できていない");
+    expect(slideBindingPlan(deck.slides[1], arrangedLayout(deck.slides[1], layoutOf(midnight, deck, 1))).rescued ?? []).toEqual([]);
+    const issues = issuesOf(midnight, deck).filter((x) => x.slideIndex === 1);
     expect(issues.filter((x) => x.id === "unbound-content")).toHaveLength(1);
     expect(issues.filter((x) => x.id === "field-row-rescued")).toEqual([]);
   });
