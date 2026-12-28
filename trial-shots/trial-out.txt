@@ -1,0 +1,12 @@
+exit 0, 11652 ms
+
+== long
+50 slides: draft -> slides 2691 ms
+   one key in the form: 83 ms
+   one key in the form: 85 ms
+   one key in the form: 119 ms
+   undo: 107 ms
+   memory: 501 MB
+FAIL  long threw  locator.click: Timeout 15000ms exceeded. Call log: [2m - waiting for getByRole('menuitem', { name: /プロジェクトを保存/ })[22m [2m - locator resolved to <button type="button" tabindex="-1" role="menuitem" data-disabled="" id="base-ui-_r_1s_" aria-disabled="true" data-variant="default" data-slot="dropdown-menu-item" class="group/dropdown-menu-item relative flex cursor-default items-center gap-1.5 rounded-[calc(var(--radius)*0.8)] text-sm outline-hidden select-none focus:bg-edge focus:text-fg not-data-[variant=destructive]:focus:**:text-fg data-inset:pl-7 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data…>…</button>[22m [2m - attempting click actio
+   (33 s)
+0/1 passed; trial-shots
