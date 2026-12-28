@@ -14,12 +14,13 @@ import type { LayoutInfo, PlaceholderInfo } from "./template-loader";
 import type { BindingPlan } from "./placeholder-binding";
 import { isBlankParagraphs } from "./placeholder-binding";
 import { bodyTextFit, paragraphSizePt, paragraphWidthIn, type FitStyle } from "./text-fit";
+import { baseLineFactor } from "./list-indent";
 import { isFieldIdx } from "./field-rows";
 import { isGroupedSlide } from "./slide-markers";
 import { detectGroups, kpiValueSlot } from "./group-layout";
 import { planFieldRescue, applyFieldRescue } from "./field-rescue";
 import { placeholderRole } from "./template-catalog";
-import { measureLines, slideRoleContent } from "./title-fit";
+import { LINE_HEIGHT, measureLines, slideRoleContent } from "./title-fit";
 import { drawnText } from "./drawn-text";
 import { DEFAULT_INSETS } from "./text-insets";
 
@@ -32,6 +33,9 @@ export interface TextBoxOverflow {
   main: boolean;
   /** Under one line over: it hangs a little below its box, and on most templates nothing is there. */
   slight: boolean;
+  /** Where the estimated text ends (inches from the slide's top): past 0 or the slide's height it is cut off in a PDF or a picture. */
+  textTop: number;
+  textBottom: number;
 }
 
 /** Less than this over (in lines) is inside the estimate's own error: 92 boxes drawn that way, 7 showed it, none touched
@@ -54,6 +58,14 @@ function brokenLines(written: readonly Paragraph[], drawn: readonly Paragraph[],
 function atFullWidth(style: PlaceholderInfo["style"]): PlaceholderInfo["style"] {
   const { l, r } = style.insets ?? DEFAULT_INSETS;
   return { ...style, w: style.w + Math.max(0, DEFAULT_INSETS.l + DEFAULT_INSETS.r - l - r) };
+}
+
+/** Text taller than its box runs out at the side its anchor leaves open: down, up (bottom), or both (middle). */
+function textSpan({ style, anchor }: PlaceholderInfo, height: number): { textTop: number; textBottom: number } {
+  const { t, b } = style.insets ?? DEFAULT_INSETS;
+  const room = style.h - t - b;
+  const textTop = style.y + t + (anchor === "b" ? room - height : anchor === "ctr" ? (room - height) / 2 : 0);
+  return { textTop, textBottom: textTop + height };
 }
 
 /**
@@ -89,6 +101,7 @@ export function textBoxOverflows(slide: SlideIR, layout: LayoutInfo, plan: Bindi
       placeholder: ph, lines: Math.ceil(lines - 1e-6), maxLines: Math.floor(maxLines + 1e-6),
       what: slots.get(ph.idx) ?? (isBody ? "本文" : role === "subtitle" ? "副題" : "文字"),
       main: isBody && bodies.length === 1, slight: over <= SLIGHT,
+      ...textSpan(ph, (ph.style.fontSize * LINE_HEIGHT * baseLineFactor(ph.style.levelSpacing) * lines) / 72),
     });
   }
   return out;
