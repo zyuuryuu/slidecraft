@@ -150,6 +150,14 @@ export function tableAlt(rows: readonly string[][], header: boolean): FigureAlt 
   ]);
 }
 
+/** The shapes over a table (ADR-0052): the ratings, which its cells no longer say. Bars repeat the numbers beside them. */
+export function tableVisualsAlt(rows: readonly string[][], header: boolean, shapes: readonly { kind: string; r: number; c: number; quarters?: number }[]): FigureAlt {
+  const { at } = tableGrid(rows, header);
+  const said = (r: number, c: number) => parseInline(at[r][c].text).map((seg) => seg.text).join("");
+  const items = shapes.filter((s) => s.kind === "circle").map((s) => `${[s.c > 0 ? said(s.r, 0) : "", header ? said(0, s.c) : ""].filter(Boolean).join(" ")} ${s.quarters! * 25}%`);
+  return items.length > 0 ? compose("表の評価", [{ items }]) : { kind: "表の棒", descr: "" };
+}
+
 /** A shape that says nothing by itself: PowerPoint's own mark for it, so that neither a screen reader nor the
  *  accessibility checker stops there. */
 const DECORATIVE = `<a:extLst><a:ext uri="{C183D7F6-B498-43B3-948B-1728B52AA6E4}"><adec:decorative xmlns:adec="http://schemas.microsoft.com/office/drawing/2017/decorative" val="1"/></a:ext></a:extLst>`;

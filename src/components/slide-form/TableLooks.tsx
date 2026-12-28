@@ -1,13 +1,14 @@
 /**
- * TableLooks.tsx — the slide form's column alignment and highlights of one table (ADR-0050): buttons for the selected
- * cells, and the list of what is highlighted, each with its theme colour. The edits are engine/table-edit's.
+ * TableLooks.tsx — the slide form's column alignment, highlights (ADR-0050), and shades, bars and ratings (ADR-0052) of
+ * one table: buttons for the selected cells, and the list of what is highlighted, each with its theme colour. The edits are engine/table-edit's.
  */
 import { useTranslation } from "react-i18next";
 import type { TableBlock, TableHighlight } from "../../engine/slide-schema";
 import type { ColumnAlign } from "../../engine/md-table";
-import { alignTableColumns, columnAligns, withHighlights } from "../../engine/table-edit";
-import { ACCENTS, highlightRange } from "../../engine/table-highlight";
+import { alignTableColumns, columnAligns, rateCells, withHighlights } from "../../engine/table-edit";
+import { ACCENTS, highlightRange, valueCells } from "../../engine/table-highlight";
 import { pointAt, sameRange, wholeCells, type CellRange } from "../../engine/table-marks";
+import { RATING_GLYPHS } from "../../engine/table-values";
 import { FORM_BTN } from "./form-styles";
 
 const ALIGNS: readonly ColumnAlign[] = ["auto", "left", "center", "right"];
@@ -26,19 +27,25 @@ function targets(kind: "column" | "row" | "cell", sel: CellRange): TableHighligh
   return [{ cell: pointAt({ shape: "rect" }, sel).cell }];
 }
 
+/** What a value button covers: the columns of the selected cells of one row (each on its own scale), or the selected cells together. */
+function valueTargets(style: "scale" | "bar", sel: CellRange): TableHighlight[] {
+  const at = sel.r1 === sel.r2 ? targets("column", sel) : targets("cell", sel);
+  return at.map((h) => ({ ...h, style }));
+}
+
 /** The buttons for the selected cells. */
 export function TableLookButtons({ table, selected: sel, onTable }: ButtonsProps) {
   const { t } = useTranslation();
   const aligns = sel ? columnAligns(table).slice(sel.c1, sel.c2 + 1) : [];
   const highlights = table.highlights ?? [];
-  const add = (kind: "column" | "row" | "cell") => {
-    if (!sel) return;
+  const readable = (hs: TableHighlight[]) => hs.filter((h) => valueCells(table, h).some((c) => c.value !== undefined));
+  const add = (hs: TableHighlight[]) => {
     // The same place is not listed twice.
     const same = (h: TableHighlight) => highlights.some((x) => {
       const [a, b] = [highlightRange(table, x), highlightRange(table, h)];
-      return (x.col !== undefined) === (h.col !== undefined) && (x.row !== undefined) === (h.row !== undefined) && !!a && !!b && sameRange(a, b);
+      return x.style === h.style && (x.col !== undefined) === (h.col !== undefined) && (x.row !== undefined) === (h.row !== undefined) && !!a && !!b && sameRange(a, b);
     });
-    const next = targets(kind, sel).filter((h) => !same(h));
+    const next = hs.filter((h) => !same(h));
     if (next.length > 0) onTable(withHighlights(table, [...highlights, ...next]));
   };
   return (
@@ -61,8 +68,24 @@ export function TableLookButtons({ table, selected: sel, onTable }: ButtonsProps
       <span role="group" aria-label={t("slideForm.table.highlight.label")} className="flex items-center gap-1">
         {t("slideForm.table.highlight.label")}
         {(["column", "row", "cell"] as const).map((kind) => (
-          <button key={kind} type="button" disabled={!sel} onClick={() => add(kind)} className={FORM_BTN}>{t(`slideForm.table.highlight.${kind}`)}</button>
+          <button key={kind} type="button" disabled={!sel} onClick={() => { if (sel) add(targets(kind, sel)); }} className={FORM_BTN}>{t(`slideForm.table.highlight.${kind}`)}</button>
         ))}
+      </span>
+      <span role="group" aria-label={t("slideForm.table.values.label")} className="flex items-center gap-1">
+        {t("slideForm.table.values.label")}
+        {(["scale", "bar"] as const).map((style) => {
+          const places = sel ? readable(valueTargets(style, sel)) : [];
+          return (
+            <button key={style} type="button" disabled={places.length === 0} title={t(`slideForm.table.values.${style}Hint`)} onClick={() => add(places)} className={FORM_BTN}>{t(`slideForm.table.values.${style}`)}</button>
+          );
+        })}
+      </span>
+      <span role="group" aria-label={t("slideForm.table.rating.label")} className="flex items-center gap-1">
+        {t("slideForm.table.rating.label")}
+        {RATING_GLYPHS.map((glyph, quarters) => {
+          const name = t("slideForm.table.rating.filled", { percent: quarters * 25 });
+          return <button key={glyph} type="button" disabled={!sel || sel.r2 === 0} title={name} aria-label={name} onClick={() => { if (sel) onTable(rateCells(table, sel, glyph)); }} className={FORM_BTN}>{glyph}</button>;
+        })}
       </span>
     </>
   );
@@ -90,8 +113,9 @@ export function HighlightList({ figure, table, themeColors, onTable, onSelect, d
       {highlights.map((h, i) => {
         const r = highlightRange(table, h);
         const inside = r && r.r2 < table.rows.length && r.c2 < cols;
-        const name = h.col !== undefined ? t("slideForm.table.highlight.columnN", { n: h.col })
+        const place = h.col !== undefined ? t("slideForm.table.highlight.columnN", { n: h.col })
           : h.row !== undefined ? t("slideForm.table.highlight.rowN", { n: h.row }) : inside ? describe(r) : "";
+        const name = h.style ? t("slideForm.table.values.named", { place, style: t(`slideForm.table.values.${h.style}`) }) : place;
         const now = h.color ?? "accent1";
         return (
           <li key={i} data-highlight={i} className="flex flex-wrap items-center gap-1.5 text-xs text-fg2">

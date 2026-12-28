@@ -19,6 +19,7 @@ import { isChromeBand } from "./master-scorer";
 import { isTitleLayout } from "./slide-roles";
 import { fieldSlotOf, isFieldIdx, type FieldKind } from "./field-rows";
 import { baseLineFactor, type LevelSpacing } from "./list-indent";
+import { barColumns } from "./table-visuals";
 import { tableOverflow } from "./table-fit";
 import { bodyOrdinalIndex } from "./body-ordinal";
 import type { TableBlock } from "./slide-schema";
@@ -746,7 +747,7 @@ export function pickLayout(
   role: LayoutRole,
   regions?: number,
   hasImage?: boolean,
-  table?: Pick<TableBlock, "rows" | "placeholderIdx">,
+  table?: Pick<TableBlock, "rows" | "header" | "placeholderIdx">,
 ): CatalogEntry | undefined {
   let candidates = catalog.filter((e) => e.role === role);
   if (candidates.length === 0) return undefined;
@@ -788,7 +789,7 @@ export function pickLayout(
     // than one body-count step (10), stronger than the addon/name tie-breaks; a table overflowing
     // EVERY candidate demotes them all equally → the old order (byte-identical).
     const box = table && e.bodyBoxes[bodyOrdinalIndex(table.placeholderIdx)];
-    if (box && tableOverflow(table.rows, box)) s += 5;
+    if (box && tableOverflow(table.rows, box, barColumns(table))) s += 5;
     return s;
   };
   return [...candidates].sort((a, b) => score(a) - score(b))[0];

@@ -5,19 +5,28 @@
  *   <!-- highlight: row=4 accent2 -->      the whole row, in another theme colour
  *   <!-- highlight: cell=2,3 -->           one cell; `cell=2,1:2,3` a range; `cell="◎"` by its text
  *
+ * With a word after the place the line shows values instead (ADR-0052):
+ *
+ *   <!-- highlight: cell=2,2:6,7 scale -->   the higher the number (or 低・中・高 …), the stronger the shade
+ *   <!-- highlight: col=3 bar accent2 -->    a bar beside each number of the column (drawn by table-visuals.ts)
+ *
  * Rows and columns are 1-based with the header as row 1, like `<!-- mark: … -->`. The colour is one of the
  * theme's accents (accent1 unless named), never a literal. tableCellStyles is the ONE place a cell's fill, text
  * colour and outline are decided: the PPTX export and the preview both draw what it returns (R8). Pure (R2).
  */
 import { TableHighlightSchema, type TableBlock, type TableHighlight } from "./slide-schema";
-import { isBandRow, strayMergeMessage, type TableGrid } from "./table-merge";
+import { isAnchor, isBandRow, strayMergeMessage, tableGrid, type TableGrid } from "./table-merge";
 import { markCellRange, pointAt, sameRange, wholeCells, type CellRange } from "./table-marks";
 import { parseCellTarget, quote } from "./figure-marks";
 import { applyLum, type SchemeSpec } from "./layout-block-color";
+import { cellNumber, cellValues, saysNothing } from "./table-values";
+import { negativeOf, scaleSteps, shadeColor, textOn, type CellColor } from "./table-scale";
 import { BAND_FILL, BODY_TEXT, BORDER, contrast, tableHeaderColors, type TableHeaderColors } from "./table-colors";
 
 export type Accent = NonNullable<TableHighlight["color"]>;
 export const ACCENTS: readonly Accent[] = TableHighlightSchema.shape.color.unwrap().options;
+
+const STYLES = TableHighlightSchema.shape.style.unwrap().options;
 
 const HIGHLIGHT_LINE_RE = /^<!--\s*highlight:([\s\S]*?)-->$/;
 const LINE_TARGET_RE = /^(col|row)=(\d+)$/;
@@ -26,16 +35,18 @@ const LINE_TARGET_RE = /^(col|row)=(\d+)$/;
 export function parseHighlightLine(trimmed: string): { highlight: TableHighlight } | { error: string } | null {
   const m = HIGHLIGHT_LINE_RE.exec(trimmed);
   if (!m) return null;
-  const [target, color, ...rest] = m[1].trim().match(/[^\s"]*"[^"]*"|\S+/g) ?? [];
+  const [target, ...words] = m[1].trim().match(/[^\s"]*"[^"]*"|\S+/g) ?? [];
   const line = LINE_TARGET_RE.exec(target ?? "");
   const n = Number(line?.[2]);
   if (line && n === 0) return { error: "行と列は 1 から数えます（見出しの行が 1 行目）" };
   const where = line ? { where: line[1] === "col" ? { col: n } : { row: n } } : parseCellTarget(target ?? "");
   if (!where) return { error: "場所は col=列、row=行、cell=行,列、cell=\"文字\" のどれかで書きます" };
   if ("error" in where) return where;
-  if (rest.length > 0) return { error: "場所の後に書けるのは色 1 つだけです" };
-  if (color !== undefined && !ACCENTS.some((a) => a === color)) return { error: `色「${color}」は使えません（テーマの色 accent1〜accent6）` };
-  return { highlight: { ...where.where, ...(color ? { color: color as Accent } : {}) } };
+  const style = STYLES.find((s) => words.includes(s));
+  const [color, ...rest] = words.filter((w) => w !== style);
+  if (rest.length > 0) return { error: "場所の後に書けるのは、scale か bar のどちらかと、色 1 つだけです" };
+  if (color !== undefined && !ACCENTS.some((a) => a === color)) return { error: `「${color}」は使えません（書けるのはテーマの色 accent1〜accent6 と scale / bar）` };
+  return { highlight: { ...where.where, ...(color ? { color: color as Accent } : {}), ...(style ? { style } : {}) } };
 }
 
 /** The line for a highlight — the parser's inverse. */
@@ -45,7 +56,7 @@ export function highlightLine(h: TableHighlight): string {
     : h.row !== undefined ? `row=${h.row}`
       : c ? `cell=${c.row},${c.col}${c.row2 !== undefined && c.col2 !== undefined ? `:${c.row2},${c.col2}` : ""}`
         : `cell="${quote(h.text ?? "")}"`;
-  return `<!-- highlight: ${where}${h.color ? ` ${h.color}` : ""} -->`;
+  return `<!-- highlight: ${where}${h.style ? ` ${h.style}` : ""}${h.color ? ` ${h.color}` : ""} -->`;
 }
 
 export type { TableHighlight };
@@ -64,24 +75,53 @@ export function highlightRange(table: TableRows, h: TableHighlight): CellRange |
  *  table-marks.followMarks); one whose cells are gone goes too, one that pointed nowhere stays as it is. */
 export function followHighlights(before: TableBlock, rows: string[][], move: (r: CellRange) => CellRange | undefined): TableHighlight[] {
   return (before.highlights ?? []).flatMap((h) => {
-    if (highlightProblem(before, h)) return [h];
+    if (placeProblem(before, h)) return [h];
     const from = highlightRange(before, h)!;
     const to = move(from) ?? (h.col === undefined && h.row === undefined ? move(wholeCells(before, from)) : undefined);
     if (!to) return [];
     if (h.col !== undefined) return [{ ...h, col: to.c1 + 1 }];
     if (h.row !== undefined) return [{ ...h, row: to.r1 + 1 }];
     const now = highlightRange({ rows, header: before.header }, h);
-    return [now && sameRange(now, to) ? h : { cell: pointAt({ shape: "rect" }, to).cell, ...(h.color ? { color: h.color } : {}) }];
+    return [now && sameRange(now, to) ? h : { cell: pointAt({ shape: "rect" }, to).cell, ...(h.color ? { color: h.color } : {}), ...(h.style ? { style: h.style } : {}) }];
   });
 }
 
-/** Never-silent: why `h` draws nothing on this table, or undefined. */
-export function highlightProblem(table: TableRows, h: TableHighlight): string | undefined {
+/** Never-silent: why `h` draws nothing on this table, or leaves some of its cells out; else undefined. */
+export const highlightProblem = (table: TableRows, h: TableHighlight): string | undefined =>
+  placeProblem(table, h) ?? (h.style && valueProblem(table, h));
+
+/** Why `h` points at no cell of this table, or undefined. */
+function placeProblem(table: TableRows, h: TableHighlight): string | undefined {
   const range = highlightRange(table, h);
   if (!range) return `「${h.text}」を含むセルがありません`;
   const cols = Math.max(1, ...table.rows.map((r) => r.length));
   if (range.r2 < table.rows.length && range.c2 < cols) return undefined;
   return `${range.r2 >= table.rows.length ? `${range.r2 + 1} 行目` : `${range.c2 + 1} 列目`}がありません（表は ${table.rows.length} 行 × ${cols} 列）`;
+}
+
+/** One body cell a scale or bar covers, with its value (undefined = none). */
+export interface ValueCell { r: number; c: number; text: string; value?: number }
+
+/** The body cells `h` covers with what they say as values: read together, as words mean a step only beside each other. */
+export function valueCells(table: TableRows, h: TableHighlight): ValueCell[] {
+  const range = highlightRange(table, h);
+  const grid = tableGrid(table.rows, table.header);
+  if (!range || range.r2 >= grid.at.length || range.c2 >= grid.at[0].length) return [];
+  const cells: { r: number; c: number; text: string }[] = [];
+  for (let r = Math.max(range.r1, grid.headerRows); r <= range.r2; r++) for (let c = range.c1; c <= range.c2; c++) {
+    if (isAnchor(grid.at[r][c], r, c)) cells.push({ r, c, text: grid.at[r][c].text });
+  }
+  const values = cellValues(cells.map((x) => x.text));
+  return cells.map((x, i) => ({ ...x, value: h.style === "bar" && cellNumber(x.text) === undefined ? undefined : values[i] }));
+}
+
+/** Why a scale or bar leaves cells out, or undefined. A row's first cell is its name, not a value. */
+function valueProblem(table: TableRows, h: TableHighlight): string | undefined {
+  const cells = valueCells(table, h);
+  const what = h.style === "bar" ? "数" : "数（または 低・中・高 などの段階）";
+  if (!cells.some((c) => c.value !== undefined)) return `${what}として読めるセルがありません`;
+  const lost = cells.filter((c) => c.value === undefined && !saysNothing(c.text) && !(h.row !== undefined && c.c === 0));
+  return lost.length > 0 ? `${lost.slice(0, 3).map((c) => `「${c.text}」`).join("、")}は${what}として読めません` : undefined;
 }
 
 /** What the review says about a table's notations that draw nothing: a merge that joins nothing, a highlight that
@@ -92,7 +132,7 @@ export function tableNotationIssues(table: TableRows & { highlights?: readonly T
     ...(stray ? [{ id: "table-merge-invalid" as const, message: stray }] : []),
     ...(table.highlights ?? []).flatMap((h) => {
       const why = highlightProblem(table, h);
-      return why ? [{ id: "table-highlight-invalid" as const, message: `表の色の指定 ${highlightLine(h)} は効きません: ${why}` }] : [];
+      return why ? [{ id: "table-highlight-invalid" as const, message: `表の色の指定 ${highlightLine(h)} ${h.style && valueCells(table, h).some((c) => c.value !== undefined) ? "に色や棒の付かないセルがあります" : "は効きません"}: ${why}` }] : [];
     }),
   ];
 }
@@ -101,8 +141,7 @@ export function tableNotationIssues(table: TableRows & { highlights?: readonly T
 export const highlightDroppedMessage = (detail = "書式が違います"): string =>
   `表の色の指定（<!-- highlight: … -->）が効きません: ${detail}。書式は <!-- highlight: col=3 --> や <!-- highlight: cell=2,3 accent2 --> で、表のすぐ下に置きます`;
 
-/** A colour as the preview draws it, and as PowerPoint refers to it (absent = a fixed colour). */
-export interface CellColor { hex: string; scheme?: SchemeSpec }
+export type { CellColor };
 type Side = "l" | "r" | "t" | "b";
 /** `outline` = the emphasised sides; the others keep the table's thin line. */
 export interface CellStyle { fill: CellColor; text: CellColor; outline: Partial<Record<Side, CellColor>> }
@@ -138,8 +177,15 @@ function accentColors(theme: Readonly<Record<string, string>> | undefined, accen
   };
 }
 
+/** The theme colour a highlight names, as the theme has it (without a theme: the header's). */
+export function accentOf(theme: Readonly<Record<string, string>> | undefined, accent: Accent = "accent1", head: TableHeaderColors): CellColor {
+  const val = theme?.[accent] ? accent : "accent1";
+  return theme?.[val] ? { hex: theme[val], scheme: { val } } : { hex: head.fill };
+}
+
 /** Every position's fill, text colour and outline: header, bands and body as before, then the highlights in the order
- *  written (a later one wins). A merged cell is coloured whole. */
+ *  written (a later one wins). A merged cell is coloured whole. Shades come first whatever the order: an emphasis on a shaded
+ *  cell is a line around it in the text colour, as a tint there would read as another value. */
 export function tableCellStyles(
   table: TableRows, grid: TableGrid, head: TableHeaderColors,
   highlights: readonly TableHighlight[] = [], theme?: Readonly<Record<string, string>>,
@@ -152,22 +198,47 @@ export function tableCellStyles(
     const fill = b ? (band ? { hex: b.band } : { hex: b.fill, ...scheme(b.fillScheme) }) : { hex: band ? BAND_FILL : "FFFFFF" };
     return { fill, text: b ? { hex: b.text, ...scheme(b.textScheme) } : { hex: BODY_TEXT }, outline: {} };
   }));
+  const paper: CellColor = { hex: b?.fill ?? "FFFFFF", ...scheme(b?.fillScheme) };
+  const ink: CellColor = { hex: b?.text ?? BODY_TEXT, ...scheme(b?.textScheme) };
+  const shaded = new Set<CellStyle>();
+  // Both cells sharing an edge carry it, so neither PowerPoint nor the browser has to choose between two lines.
+  const outline = (range: CellRange, r: number, x: number, line: CellColor) => {
+    if (r === range.r1) { styles[r][x].outline.t = line; if (r > 0) styles[r - 1][x].outline.b = line; }
+    if (r === range.r2) { styles[r][x].outline.b = line; if (r + 1 < styles.length) styles[r + 1][x].outline.t = line; }
+    if (x === range.c1) { styles[r][x].outline.l = line; if (x > 0) styles[r][x - 1].outline.r = line; }
+    if (x === range.c2) { styles[r][x].outline.r = line; if (x + 1 < styles[r].length) styles[r][x + 1].outline.l = line; }
+  };
+  for (const h of highlights.filter((x) => x.style === "scale")) {
+    const color = accentOf(theme, h.color, head);
+    const cells = valueCells(table, h);
+    scaleSteps(cells.map((c) => c.value)).forEach((step, i) => {
+      if (!step) return;
+      const { r, c } = cells[i];
+      const fill = shadeColor(step.negative ? negativeOf(color) : color, step.t, paper.hex);
+      const whole = wholeCells(table, { r1: r, r2: r, c1: c, c2: c });
+      for (let y = whole.r1; y <= whole.r2; y++) for (let x = whole.c1; x <= whole.c2; x++) {
+        styles[y][x].fill = fill;
+        styles[y][x].text = textOn(fill.hex, ink, paper);
+        shaded.add(styles[y][x]);
+        outline(whole, y, x, paper);
+      }
+    });
+  }
   for (const h of highlights) {
-    if (highlightProblem(table, h)) continue;
+    if (h.style || highlightProblem(table, h)) continue;
     const range = wholeCells(table, highlightRange(table, h)!);
     const c = accentColors(theme, h.color ?? "accent1", head);
     const whole = h.col !== undefined || h.row !== undefined;
+    const cellsOf = styles.slice(range.r1, range.r2 + 1).flatMap((row) => row.slice(range.c1, range.c2 + 1));
+    const onShade = cellsOf.some((s) => shaded.has(s));
+    const line = onShade ? (h.color ? c.solid : ink) : c.solid;
     for (let r = range.r1; r <= range.r2; r++) for (let x = range.c1; x <= range.c2; x++) {
       const s = styles[r][x];
       const header = grid.at[r][x].r < grid.headerRows;
-      s.fill = header ? c.solid : c.tint;
+      if (!shaded.has(s)) s.fill = header ? c.solid : c.tint;
       if (header) s.text = c.headText;
-      if (!whole || (header && c.solid.hex === head.fill)) continue; // on a header of the same colour a line would only hide the cell's edges
-      // Both cells sharing an edge carry it, so neither PowerPoint nor the browser has to choose between two lines.
-      if (r === range.r1) { s.outline.t = c.solid; if (r > 0) styles[r - 1][x].outline.b = c.solid; }
-      if (r === range.r2) { s.outline.b = c.solid; if (r + 1 < styles.length) styles[r + 1][x].outline.t = c.solid; }
-      if (x === range.c1) { s.outline.l = c.solid; if (x > 0) styles[r][x - 1].outline.r = c.solid; }
-      if (x === range.c2) { s.outline.r = c.solid; if (x + 1 < styles[r].length) styles[r][x + 1].outline.l = c.solid; }
+      if (!(whole || onShade) || (header && line.hex === head.fill)) continue; // on a header of the same colour a line would only hide the cell's edges
+      outline(range, r, x, line);
     }
   }
   return styles;

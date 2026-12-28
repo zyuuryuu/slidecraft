@@ -8,10 +8,11 @@ import type { TableBlock } from "../engine/slide-schema";
 import type { PlaceholderStyle, ThemeFonts } from "../engine/template-loader";
 import { parseInline } from "../engine/md-inline";
 import { tableFontFamily } from "../engine/cjk-class";
-import { cellAlign, computeColumnWidthsEmu, computeNumericColumns, tableFit, tableRowHeightsEmu, TABLE_CELL_IN } from "../engine/table-layout";
+import { computeColumnWidthsEmu, tableFit, tableRowHeightsEmu, TABLE_CELL_IN } from "../engine/table-layout";
 import { isAnchor, tableGrid, type TableCell } from "../engine/table-merge";
 import { tableHeaderColors } from "../engine/table-ooxml";
 import { OUTLINE_PT, tableBorder, tableCellStyles, type CellStyle } from "../engine/table-highlight";
+import { barColumns, RING_PT, tableVisuals, type TableShape } from "../engine/table-visuals";
 import { renderSegments } from "./inline-segments";
 import { SLIDE_H, SLIDE_W } from "./slide-size";
 
@@ -31,6 +32,33 @@ function outlineCss(styles: CellStyle[][], cell: TableCell, scale: number): CSSP
   return Object.fromEntries(Object.entries(css).filter(([, v]) => v));
 }
 
+/** The bars and rating circles over the cells, in inches from the table's corner: the shapes the export writes. */
+function TableShapes({ shapes, box, scale }: { shapes: TableShape[]; box: PlaceholderStyle; scale: number }) {
+  return (
+    <svg data-table-shapes="" aria-hidden="true" width={box.w * scale} height={box.h * scale} viewBox={`0 0 ${box.w} ${box.h}`} style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none" }}>
+      {shapes.map((s, i) => {
+        const [x, y] = [s.box.x - box.x, s.box.y - box.y];
+        const color = `#${s.color.hex}`;
+        if (s.kind === "bar") return <rect key={i} x={x} y={y} width={s.box.w} height={s.box.h} fill={color} />;
+        const r = s.box.w / 2;
+        const [cx, cy] = [x + r, y + r];
+        const a = (s.quarters / 4) * 2 * Math.PI;
+        return (
+          <g key={i} data-rating={s.quarters}>
+            <circle cx={cx} cy={cy} r={r} fill={s.quarters === 4 ? color : `#${s.paper.hex}`} stroke={color} strokeWidth={RING_PT / 72} />
+            {s.quarters > 0 && s.quarters < 4 && <path fill={color} d={`M${cx} ${cy}V${cy - r}A${r} ${r} 0 ${s.quarters > 2 ? 1 : 0} 1 ${cx + r * Math.sin(a)} ${cy - r * Math.cos(a)}Z`} />}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function cellPadding({ padL, padR }: { padL: number; padR: number }, scale: number): string {
+  const tb = `${TABLE_CELL_IN.padTB * scale}px`;
+  return padL === padR ? `${tb} ${padR * scale}px` : `${tb} ${padR * scale}px ${tb} ${padL * scale}px`;
+}
+
 interface SlideTableProps {
   table: TableBlock;
   box: PlaceholderStyle;
@@ -40,14 +68,15 @@ interface SlideTableProps {
 }
 
 export default function SlideTable({ table: t, box: s, scale, themeColors, themeFonts }: SlideTableProps) {
-  const colWidthsEmu = computeColumnWidthsEmu(t.rows, s.w);
+  const box = { ...s, bars: barColumns(t) };
+  const colWidthsEmu = computeColumnWidthsEmu(t.rows, s.w, box.bars);
   const totalEmu = colWidthsEmu.reduce((a, b) => a + b, 0);
-  const numericCols = computeNumericColumns(t.rows, t.header);
   const head = tableHeaderColors(themeColors);
   const grid = tableGrid(t.rows, t.header);
   const styles = tableCellStyles(t, grid, head, t.highlights, themeColors);
-  const tFit = tableFit(t.rows, s);
-  const rowPx = tableRowHeightsEmu(t.rows, s, tFit).map((h) => (h / 914400) * scale); // the export's <a:tr h>
+  const { cells, shapes } = tableVisuals(t, box, styles, head, themeColors);
+  const tFit = tableFit(t.rows, box);
+  const rowPx = tableRowHeightsEmu(t.rows, box, tFit).map((h) => (h / 914400) * scale); // the export's <a:tr h>
   return (
     <div
       style={{
@@ -89,21 +118,22 @@ export default function SlideTable({ table: t, box: s, scale, themeColors, theme
                     borderTop: `1px solid #${tableBorder(head)}`, // rules between rows only, as in the export
                     borderBottom: `1px solid #${tableBorder(head)}`,
                     ...outlineCss(styles, cell, scale),
-                    padding: `${TABLE_CELL_IN.padTB * scale}px ${TABLE_CELL_IN.padLR * scale}px`,
+                    padding: cellPadding(cells[ri][ci], scale),
                     background: `#${styles[ri][ci].fill.hex}`,
                     color: `#${styles[ri][ci].text.hex}`,
                     fontWeight: ri < grid.headerRows ? 700 : 400,
-                    textAlign: cellAlign(grid, cell, numericCols, t.align),
+                    textAlign: cells[ri][ci].align,
                     wordBreak: "break-word",
                   }}
                 >
-                  {renderCell(cell.text)}
+                  {renderCell(cells[ri][ci].text)}
                 </td>
               ))}
             </tr>
           ))}
         </tbody>
       </table>
+      {shapes.length > 0 && <TableShapes shapes={shapes} box={s} scale={scale} />}
     </div>
   );
 }

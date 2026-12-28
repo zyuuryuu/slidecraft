@@ -219,6 +219,36 @@ One line right below a table makes the recommended option or the total row stand
 - A line that has no effect, such as one pointing outside the table, is reported by the review as `table-highlight-invalid`.
 - In the form, select a cell and use the "Align" and "Highlight" buttons. Highlights stay on their cells when you add rows or columns.
 
+### Tables that show values (shades, bars, ratings)
+
+Add `scale` or `bar` after the place in a highlight line and the table shows how large its values are. For ratings, just write circle characters in the cells.
+
+```markdown
+# Staffing comes first
+
+| Risk              | Impact | Response           | Expected loss |
+|-------------------|--------|--------------------|---------------|
+| Staff shortage    | High   | ◔ Plan in progress | 320           |
+| Data leak         | Medium | ◑ Monitoring added | 240           |
+| Equipment failure | Low    | ● Checked          | 35            |
+<!-- highlight: col=2 scale accent2 -->
+<!-- highlight: col=4 bar -->
+```
+
+| Notation | Effect |
+|---|---|
+| `cell=2,2:6,7 scale` | Shades the range: the higher the value, the stronger the color (`col=3 scale` and `row=2 scale` work too) |
+| `col=3 bar` | Draws a bar beside each number, as long as its value |
+| `○` `◔` `◑` `◕` `●` (cell text) | Draws a circle filled to 0, 25, 50, 75 or 100%. Words may follow after a space, as in `◕ Proven` |
+
+- Numbers may carry a unit or a sign, such as `+12%` or `$1,200`. `△` and `▲` mean minus. Empty cells and `-` are skipped.
+- `scale` also reads words: Low / Medium / High, 低 / 中 / 高 and similar.
+- Negative values are red (gray when the theme color is red itself), and their bars run left from the zero line. When a `scale` has negatives, cells get stronger the further they are from zero.
+- Circles are drawn only when the table has a `◔`, `◑` or `◕` somewhere. A table with only `○` and `●` keeps them as text.
+- In PowerPoint, shades are ordinary cell fills; bars and circles are ordinary shapes on top of the table. Drag a circle's yellow handle to change how much is filled. When you move the table, select the group of shapes with it.
+- Cells that cannot be read as a number are reported by the review as `table-highlight-invalid`.
+- In the form, use the "Show values" and "Rating" buttons.
+
 ### Merged cells `<<` / `^^`
 
 To merge cells, write only `<<` (join the cell on the left) or `^^` (join the cell above) in the cell being absorbed. They become real merged cells in PowerPoint, where "Split Cells" undoes them.
