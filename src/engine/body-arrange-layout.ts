@@ -30,6 +30,7 @@ import { denseColumns, placedLayout } from "./body-place";
 import { sectionsLayout } from "./body-sections";
 import { splitBody } from "./body-split";
 import { fitPanels, snugSteps, snugSubtitle } from "./panel-fit";
+import { enlargePanelText, settlePanels } from "./panel-settle";
 import { withColumnFigures } from "./column-figures";
 import { soloImageLayout } from "./solo-image";
 import { drawnSlide } from "./group-draw";
@@ -118,7 +119,7 @@ function placedFor<L extends Arrangeable>(slide: SlideIR, raw: L): L {
     const split = figureSplitLayout(slide, layout, figureAspect); // short text beside a figure: the figure's column is the wider one
     const stacked = autoStackedLayout(slide, split); // #1074: a wide figure that is unreadable beside the text goes below it
     // #1111: more figures than boxes → the body area is divided for them (body-figures).
-    const base = stacked !== split ? stacked : snugSteps(slide, balancedLayout(slide, fitPanels(slide, withTakeawayBand(slide, figuresLayout(slide, split)))));
+    const base = stacked !== split ? stacked : snugSteps(slide, settlePanels(slide, balancedLayout(slide, enlargePanelText(slide, fitPanels(slide, withTakeawayBand(slide, figuresLayout(slide, split)))))));
     return placedLayout(slide, layout, base); // text and figures that do not read well there are placed anew (body-place)
   }
   return splitBody(layout, a.body, a.text, a.figure);

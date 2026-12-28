@@ -118,7 +118,7 @@ export function panelFrame(decorations: readonly DecoRect[], column: Box, inks: 
   const p = under.sort((a, b) => a.w - b.w)[0];
   if (!p) return undefined;
   const color = inks.find((ink) => contrastRatio(ink, p.color) >= 3) ?? inks[inks.length - 1];
-  return { x: p.x, y: p.y, w: p.w, h: p.h, color, radius: p.radius ?? 0 };
+  return { x: p.x, y: p.y, w: p.w, h: Math.max(p.h, column.y + column.h - p.y), color, radius: p.radius ?? 0 }; // a panel grown for the slide reaches lower
 }
 
 /** The union box of placeholder styles. */
@@ -128,6 +128,13 @@ export function unionBox(boxes: Box[]): Box {
   const x1 = Math.max(...boxes.map((b) => b.x + b.w));
   const y1 = Math.max(...boxes.map((b) => b.y + b.h));
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+
+/** What a current-step frame goes round: the panel the column's slots sit on, else the slots themselves. */
+export function columnBox(slots: Box, layout: { decorations?: readonly DecoRect[]; slidePanels?: readonly DecoRect[] }): Box {
+  const cx = slots.x + slots.w / 2;
+  const panel = [...(layout.slidePanels ?? []), ...(layout.decorations ?? [])].find((d) => d.panelXml && cx > d.x && cx < d.x + d.w && slots.y >= d.y - 0.01 && slots.y < d.y + d.h);
+  return panel ? { x: panel.x, y: panel.y, w: panel.w, h: panel.h } : slots;
 }
 
 // ── Painter (shared by the SVG preview and the PPTX export) ──

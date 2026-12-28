@@ -27,7 +27,7 @@ const GOLDEN: Record<string, Record<string, string>> = {
     "ppt/slideMasters/slideMaster1.xml": "57288f614a2102276e8a19bd6f149f78ea22e178626e3d2a6be9fa07cda84f64",
     "ppt/slideMasters/_rels/slideMaster1.xml.rels": MASTER_RELS,
     "[Content_Types].xml": "04826b58f692fa5312a5f3e7d232571f47a55c453a2b92ec40f9ea91a0baa6f2",
-    "deck:ppt/slides/slide2.xml": "316da64292797f11c8d4cabe62f64dfe8f33bc81d5abc57b45600262f4eff1e2",
+    "deck:ppt/slides/slide2.xml": "b25344688b3ac7ddab6fddb99f315721f73e056bd7859e092a6f1028242073fb", // 項目の間を広げる spcBef を足したため再記録（それを除くと前と一致）
     "deck:ppt/slides/_rels/slide2.xml.rels": DECK_RELS,
   },
   // マガジンは #589 で 13_本文（1カラム） が slideLayout18 に入ったため、合成レイアウトは 19 番・master の
@@ -38,7 +38,7 @@ const GOLDEN: Record<string, Record<string, string>> = {
     "ppt/slideMasters/slideMaster1.xml": "33aa6884b756121ddd72fa3860e7d62dbca4bdc36be23e6ceb3bcbff634d9516",
     "ppt/slideMasters/_rels/slideMaster1.xml.rels": "0b92822145151e8553afb945a8e06145bd3f303e027b699b5545e3a4fd7b2b20",
     "[Content_Types].xml": "281351ad7a8048b4cbbd8934477cd3d8cd82b6ea0428529601e68f494a72955e",
-    "deck:ppt/slides/slide2.xml": "3056ebfe61dcf3e473155aa94c783d9a38f3b66a287a7640988a7755f9e939f8",
+    "deck:ppt/slides/slide2.xml": "fcde27cacc8492c5d6c34af7551a73522255a2bdbd8a8c488059c59573a59a40", // 項目の間を広げる spcBef を足したため再記録（それを除くと前と一致）
     "deck:ppt/slides/_rels/slide2.xml.rels": "2ebad57f4acacdd5b85424d8e80e535a3785b00a7805f8eb367b7a406d278df4",
   },
   "技術報告_スタンダード水色_旧手作り_全レイアウト見本.pptx": {
@@ -46,7 +46,7 @@ const GOLDEN: Record<string, Record<string, string>> = {
     "ppt/slideMasters/slideMaster1.xml": "45521210de0889e006e0d69afa38bc882be88fead8d579868f172d26f9d7d6fc",
     "ppt/slideMasters/_rels/slideMaster1.xml.rels": MASTER_RELS,
     "[Content_Types].xml": "38e0ceab2c48ef0124ecfbb2a66169a3d6d3a4960c7ec07c20d16582e8afefc8",
-    "deck:ppt/slides/slide2.xml": "e00d562c647489b512551920f3edc9e6e27a148296fc0b5d2d86c5fa4f7906e9",
+    "deck:ppt/slides/slide2.xml": "1c766c9b2ea1b9c62659419fc484b134b02c2a7b78c653d5c9955203b0f730a4", // 項目の間を広げる spcBef を足したため再記録（それを除くと前と一致）
     "deck:ppt/slides/_rels/slide2.xml.rels": DECK_RELS,
   },
 };
