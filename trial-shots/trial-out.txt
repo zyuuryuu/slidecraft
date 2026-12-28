@@ -1,0 +1,31 @@
+exit 0, 13460 ms
+
+== mcp
+PASS  MCP server starts from the PATH launcher  609 ms {"name":"slidecraft","version":"0.7.0"} slidecraft mcp: ready (solo stdio, --no-fs / base64) 
+46 tools: open_project new_project get_deck get_deck_markdown get_slide_markdown get_slide get_deck_issues get_template_capabilities get_project_info get_slide_fix_request get_slide_image get_slide_html get_deck_image get_deck_html export_pdf export_png get_image_grid snap_mark get_authoring_guide set_review_rules get_diagram_types get_diagram_guide get_slide_pattern create_template get_template_spec_guide bootstrap set_slide_markdown set_deck_markdown split_overflowing_slides convert_bullets_to_table set_slide_diagram apply_design_intent insert_slide delete_slide move_slide duplicate_slide validate_deck save_project export_pptx close_document undo redo list_templates use_template augment_template adjust_template
+before approval: null
+PASS  the app asks   プレビュー — スライド 1 | 🎨 | 技術報告 スタンダード水色 | 移行計画レビュー | 第2四半期 | 1 | − | 100% | ＋ | AI クライアントの接続 | ✕ | 〈trial-ai〉（1）が SlideCraft への接続を求めています。許可すると、この AI は新しい資料を作れます。開いている資料は、使ってよいものを選んで渡すまで見えません。 | クライアント ID の指紋: eHyLj1Zv | 心当たりが無ければ拒否してください。閉じた場合も拒否になります。 | 開いている『移行計画レビュー』も使えるようにする | この起動中はすべて拒否 | 拒否 | 許可
+after approval: {"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"{\n  \"slideCount\": 4,\n  \"diagnostics\": [\n    {\n      \"slideIndex\": 2,\n      \"title\": \"売上の推移\",\n      \"id\": \"diagram-invalid\",\n      \"level\": \"warn\",\n      \"message\": \"図（```diagram）が不正なため描画されません: type: 「bar」は使えません。使えるもの: flowchart / network / orgchart / sequence / timeline / quadrant / pie / gantt / journey / xychart / scatter / radar / kpi / nodes: 並び（[ ] か行頭の -）が必要ですが、書かれていません（構文は get_diagram_guide）\"
+PASS  the AI's deck shows as a tab  SlideCraft | ↶ | ↷ | 📁 ファイル | ▾ | 📝 原稿入力 | ✨ AI・協働編集中 | ● | ⚙ | 移行計画レビュー | × | AI が作った資料 | × | ⚠ 課題 1 | ▾ | 詳細を見る | スライド | 📑 | ＋ | 移行計画レビュー | 第2四半期 | 1 | ⧉ | 🗑 | 1 | 現状分析 | •月間アクティブ率は73パーセント | •平均レスポンスは3.2秒 | 2 | ⧉ | 🗑 | 2 | 売上の推移 | 3 | ⧉ | 🗑 | 3 | まとめ | •次のステップを合意する | 4 | ⧉ | 🗑 | 4 | スライドエディ
+doctor: MCP 接続診断（--doctor）
+  起動            : C:\Users\runneradmin\AppData\Local\SlideCraft\node.exe（v22.11.0） C:\Users\runneradmin\AppData\Local\SlideCraft\cli.cjs
+  モード          : solo（--no-fs / base64）
+  --root          : 未指定（--no-fs: .scft / .pptx は base64 で受け渡し）
+  協働ホスト      : host.json あり・ping 応答あり（http://127.0.0.1:54623/mcp・startedAt 2026-12-28T09:45:09.444Z） — 最初のツール呼び出しから GUI へ転送
+  server/discover : OK  DiscoverResult（新版 2026-07-28 にも対応）  557ms（起動を含む）
+  initialize      : OK  slidecraft 0.7.0 / protocol 2025-11-25  13ms
+  tools/list      : OK  46 本  17ms
+結果: OK — MCP クライアントはこのサーバに接続できます
+   (56 s)
+
+== crash
+data folder: EBWebView, recovery, .cookies, host.json, mcp-client-trial-ai-56c2b3f1.json
+PASS  no helper process left after a crash  
+host.json left: False
+reinstall now: exit 0, 10385 ms
+PASS  starts again after a crash  1419 ms
+PASS  asks about the unsaved deck  | ↷ | 📁 ファイル | ▾ | 📝 原稿入力 | ✨ AI | ⚙ | 資料を作り始める | AI と作る | ふだんの AI アプリに頼んで作ります | 原稿を貼る | Markdown の原稿をスライドにします | ファイルを開く | PowerPoint（テンプレートとして使う）か SlideCraft のプロジェクト | サンプルを見る | ドキュメントを見る | 保存していなかった資料が残っています | 前回、SlideCraft が途中で終わりました。最後に控えた時点の内容に戻せます。 | 移行計画レビュー | 2026/12/28 9:46 | 破棄する | 資料を戻す
+PASS  the unsaved deck is offered again  SlideCraft | ↶ | ↷ | 📁 ファイル | ▾ | 📝 原稿入力 | ✨ AI | ⚙ | 無題 | × | 移行計画レビュー | × | ⚠ 課題 1 | ▾ | 詳細を見る | スライド | 📑 | ＋ | 移行計画レビュー | 第2四半期 | 1 | ⧉ | 🗑 | 1 | 現状分析 | •月間アクティブ率は73パーセント | •平均レスポンスは3.2秒 | 2 | ⧉ | 🗑 | 2 | 売上の推移 | 3 | ⧉ | 🗑 | 3 | まとめ | •次のステップを合意する | 4 | ⧉ | 🗑 | 4 | スライドエディタ | フォーム | Markdo
+renderer killed: 2904 app: running
+   (43 s)
+7/7 passed; trial-shots
