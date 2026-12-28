@@ -11,6 +11,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { loadTemplate } from "../src/engine/template-loader";
 import { findSlideLayout } from "../src/engine/body-arrange-layout";
 import { detectGroups } from "../src/engine/group-layout";
+import { groupCellOverlay } from "../src/engine/group-binding";
 import { parseMd } from "../src/engine/md-parser";
 import { SlideCard } from "../src/components/SlidePreview";
 import * as S from "../src/mcp/session";
@@ -65,11 +66,29 @@ describe.each(FILES)("%s", (f) => {
     expect((html.match(/<polygon points="0,0 /g) ?? []).length).toBe(n);
   });
 
-  it("手順の組は、箇条書きのページの本文と同じ高さから始まり、短くても動かない", async () => {
+  it("いまの手順の囲み線は、面を外側から囲む（面の途中に線が入らない）", async () => {
+    const t = await load(f);
+    const slide = parseMd(md(3, 2)).slides[0];
+    const layout = findSlideLayout(t, slide, "Process.3Step.Sequential")!;
+    const [frame] = groupCellOverlay(slide, layout).frames;
+    const panel = layout.decorations!.filter((d) => d.panelXml).sort((a, b) => a.x - b.x)[1];
+    expect(frame.y).toBeLessThan(panel.y);
+    expect(frame.y + frame.h).toBeGreaterThan(panel.y + panel.h);
+    expect(frame.x).toBeLessThan(panel.x);
+    expect(frame.x + frame.w).toBeGreaterThan(panel.x + panel.w);
+  });
+
+  it("手順の組は、面が箇条書きのページの本文と同じ高さから始まり、短い中身は並びのまま面の中で下げる", async () => {
     const t = await load(f);
     const raw = t.layouts.find((l) => l.name === "Process.3Step.Sequential")!;
     const drawn = findSlideLayout(t, parseMd(md(3)).slides[0], raw.name)!;
-    for (const p of raw.placeholders.filter((q) => q.name.startsWith("Step"))) expect(drawn.placeholders.find((q) => q.idx === p.idx)!.style.y).toBe(p.style.y);
+    const down = (name: string) => { const y = (l: typeof raw) => l.placeholders.find((q) => q.name === name)!.style.y; return y(drawn) - y(raw); };
+    for (const name of ["StepNumber", "StepName", "Step"]) {
+      expect(down(`${name}2`)).toBeCloseTo(down(`${name}1`), 6);
+      expect(down(`${name}3`)).toBeCloseTo(down(`${name}1`), 6);
+      expect(down(`${name}1`)).toBeGreaterThan(0);
+    }
+    expect(drawn.slidePanels).toBeUndefined(); // 面そのものは動かさず、伸ばさない
     const body = t.layouts.find((l) => l.name === "Content.1Body.Single")!.placeholders.find((p) => p.name === "Body.Center")!.style;
     const top = Math.min(...raw.decorations!.filter((d) => d.panelXml).map((d) => d.y));
     expect(Math.abs(top - body.y)).toBeLessThan(0.15); // カードに載る Executive は、本文がカードの内側にある分だけ違う

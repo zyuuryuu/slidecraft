@@ -16,7 +16,7 @@ import type { LayoutInfo, ThemeFonts } from "./template-loader";
 import { autoSelectLayout, suggestLayouts } from "./template-loader";
 import { slideBindingPlan } from "./group-binding";
 import { drawnSlide } from "./group-draw";
-import { boxFit, contentBodyBox, packParagraphs, fitsOnePage, mostLines } from "./distill";
+import { contentBodyBox, fitsOnePage, mostLines } from "./distill";
 import { IMAGE_MARKDOWN_RE, unrecognizedMetaKey, type SlideParseNotice } from "./parse-notice";
 import { materializeDerivedSlides, sectionFooterFor } from "./deck-sections";
 import { arrangedLayout, arrangeIssues } from "./body-arrange-layout";
@@ -146,13 +146,10 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
 
     if (isVisual || !body) return;
 
-    // Overflow: the body needs more than one box, or a single bullet is taller than the box.
-    if (box && !fitsOnePage(body.paragraphs, box)) {
-      const chunks = packParagraphs(body.paragraphs, box);
-      const only = boxFit(chunks[0], box);
-      if (chunks.length > 1 || only.lines > only.maxLines) {
-        add("body-overflow", `本文がテンプレート容量を超過（文字を下限まで小さくしても最大${mostLines(box)}行）`, ["split", "condense", "visualize"]);
-      }
+    // Overflow: the body does not fit one page however it is set (blank lines at its end are not text).
+    const written = body.paragraphs.slice(0, body.paragraphs.findLastIndex((p) => textOf(p).trim() !== "") + 1);
+    if (box && !fitsOnePage(written, box)) {
+      add("body-overflow", `本文がテンプレート容量を超過（文字を下限まで小さくしても最大${mostLines(box)}行）`, ["split", "condense", "visualize"]);
     }
 
     const bullets = body.paragraphs.filter((p) => p.bullet);
