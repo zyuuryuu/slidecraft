@@ -2,8 +2,8 @@
  * layout-block-lines.ts — where a short Japanese text in a layout block breaks, when plain wrapping would cut a word or
  * leave one or two characters on the last line. Called by the text layout (layout-block-flex). Pure (R2).
  */
-import { isCjkCode } from "./draw-target";
-import { breaksBadly, phraseLines, phrases } from "./phrase-break";
+import { estTextWidth, isCjkCode } from "./draw-target";
+import { SLACK, breaksBadly, phraseLines, phrases } from "./phrase-break";
 
 const MAX_FORCED_LINES = 3; // a longer text is left to reflow when it is edited
 /** In a column this narrow (characters per line) nearly every wrapped line cuts a word, so the text may take one line more. */
@@ -50,6 +50,12 @@ function lastWordAlone(text: string, maxPt: number, pt: number, count: number): 
   const lines = [...(phraseLines(rest, maxPt, pt, count - 1, false) ?? [])].map((l) => l.trim());
   return lines.length && !splitsCompound([...lines, last]) ? [...lines, last] : undefined;
 }
+/** Two lines that end before a noun leaning on 「の」 (「テンプレートの／まま仕上がる」). phrase-break keeps the two together, and
+ *  should; but where that leaves no two lines that fit, this still beats a word cut in the middle (「ま／ま」). */
+function beforeLeaningNoun(text: string, maxPt: number, pt: number): string[] | undefined {
+  const fits = (line: string) => estTextWidth(line, pt) <= maxPt * SLACK;
+  return [...text.matchAll(/の(?=まま|とき|ため|ほう|こと|もの)/g)].map((m) => [text.slice(0, m.index + 1), text.slice(m.index + 1)]).reverse().find((l) => l.every(fits));
+}
 /** A short Japanese text whose lines would cut a word (「手配す／る」) or leave one or two characters alone: as many lines
  *  (one more in a narrow column), ended between words (phrase-break). undefined = the wrapped lines read well, or no such lines fit. */
 export function wholeWords(text: string, wrapped: readonly string[], maxPt: number, pt: number): string[] | undefined {
@@ -62,7 +68,7 @@ export function wholeWords(text: string, wrapped: readonly string[], maxPt: numb
   const more = narrow && wrapped.length < MAX_NARROW_LINES ? wrapped.length + 1 : wrapped.length;
   const longer = () => { const l = whole(more); return l?.every((o) => [...o].length > 1) ? l : undefined; };
   const found = whole(wrapped.length);
-  const lines = found && splitsCompound(found) ? lastWordAlone(text, maxPt, pt, wrapped.length) ?? found : found ?? longer();
+  const lines = found && splitsCompound(found) ? lastWordAlone(text, maxPt, pt, wrapped.length) ?? found : found ?? (wrapped.length === 2 ? beforeLeaningNoun(text, maxPt, pt) : undefined) ?? longer();
   return lines && lines.length > 1 && lines.every(Boolean) ? lines : undefined;
 }
 
