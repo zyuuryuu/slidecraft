@@ -53,7 +53,10 @@ function styleFontFamily(style: { fontName: string; eaFontName?: string }, theme
   return cjkFontFamily(resolveFontToken(style.fontName, themeFonts), style.eaFontName, cjkClassForStyle(style, themeFonts));
 }
 
+type MasterFonts = Pick<TemplateData, "masterTitleStyle" | "masterBodyStyle" | "themeFonts">;
+
 /** The CJK classes a template's master title + body text need (what an export must embed). */
-export function cjkClassesForTemplate(tpl: Pick<TemplateData, "masterTitleStyle" | "masterBodyStyle" | "themeFonts">): Set<CjkClass> {
-  return new Set([cjkClassForStyle(tpl.masterTitleStyle, tpl.themeFonts), cjkClassForStyle(tpl.masterBodyStyle, tpl.themeFonts)]);
+export function cjkClassesForTemplate(tpl: MasterFonts & { layouts?: readonly { master?: MasterFonts }[] }): Set<CjkClass> {
+  const masters = new Set([tpl, ...(tpl.layouts ?? []).flatMap((l) => l.master ?? [])]); // #99: every master a page may use
+  return new Set([...masters].flatMap((m) => [cjkClassForStyle(m.masterTitleStyle, m.themeFonts), cjkClassForStyle(m.masterBodyStyle, m.themeFonts)]));
 }
