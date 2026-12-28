@@ -93,7 +93,7 @@ class SvgDrawTarget implements DrawTarget {
   shape(
     kind: ShapeType,
     box: Box,
-    opts: { fill: string | null; line?: LineSpec; rectRadius?: number },
+    opts: { fill: string | null; line?: LineSpec; rectRadius?: number; opacity?: number },
   ): void {
     const x = px(box.x);
     const y = px(box.y);
@@ -107,6 +107,7 @@ class SvgDrawTarget implements DrawTarget {
       stroke = ` stroke="${col(opts.line.color)}" stroke-width="${sw}"`;
       if (opts.line.dash) stroke += ` stroke-dasharray="6,4"`;
     }
+    if (opts.opacity !== undefined) stroke += ` fill-opacity="${opts.opacity}"`;
 
     this.parts.push(this.shapeEl(kind, x, y, w, h, fill, stroke, opts.rectRadius));
   }

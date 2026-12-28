@@ -179,7 +179,7 @@ export function paintDiagram(
     return;
   }
   if (spec.type === "pie") {
-    const pl = computePieLayout(spec, contentTop, fit, theme.figure?.series);
+    const pl = computePieLayout(spec, contentTop, fit, theme.figure?.series, theme.figure?.accents);
     paintFitted(t, options, pl.bbox, (dt) => paintPie(dt, pl, theme));
     return;
   }
@@ -194,12 +194,12 @@ export function paintDiagram(
     return;
   }
   if (spec.type === "xychart") {
-    const xl = computeXychartLayout(spec, contentTop, fit, theme.figure?.series, theme.figure?.steps);
+    const xl = computeXychartLayout(spec, contentTop, fit, theme.figure?.series, theme.figure?.steps, theme.figure?.accents);
     paintFitted(t, options, xl.bbox, (dt) => paintXychart(dt, xl, theme));
     return;
   }
   if (spec.type === "scatter") {
-    const sl = computeScatterLayout(spec, contentTop, fit, theme.figure?.series);
+    const sl = computeScatterLayout(spec, contentTop, fit, theme.figure?.series, theme.figure?.accents);
     paintFitted(t, options, sl.bbox, (dt) => paintScatter(dt, sl, theme));
     return;
   }

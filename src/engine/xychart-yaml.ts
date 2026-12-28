@@ -16,7 +16,7 @@ export function xychartYaml(xc: XyChart): string {
   if (xc.highlight) set("highlight", JSON.stringify);
   set("ylabel2", JSON.stringify);
   for (const key of ["ymin2", "ymax2", "legend"] as const) set(key);
-  for (const key of ["lines", "growth", "notes"] as const) set(key, JSON.stringify);
+  for (const key of ["lines", "growth", "notes", "table", "groups", "colors"] as const) set(key, JSON.stringify);
   yaml += `  categories: ${JSON.stringify(xc.categories)}\n`;
   yaml += xc.series?.length ? `  series:\n` : `  series: []\n`;
   for (const s of xc.series ?? []) yaml += `    - kind: ${s.kind}\n      name: ${q(s.name)}\n${s.axis ? `      axis: ${s.axis}\n` : ""}      values: ${JSON.stringify(s.values)}\n`;

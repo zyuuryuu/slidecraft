@@ -3,6 +3,7 @@
  * the native chart both cut them at the plot's edge, so a reader sees a wrong amount. Same range as the drawing
  * (xychartRange, R8). #1062 adds the settings that cannot take effect, #1090 the data and setting names that were not read as written (chart-data-check). Pure logic (R2).
  */
+import { colorProblems } from "./chart-own-colors";
 import type { SlideIR } from "./slide-schema";
 import type { DiagramSpec, Scatter } from "./schema";
 import { isDoughnut } from "./diagram-pie";
@@ -25,6 +26,7 @@ function pieIssues(spec: DiagramSpec): ChartIssue[] {
   const lost = (spec.pie?.highlight ?? []).filter((n) => !spec.nodes.some((s) => s.label === n));
   return [
     ...(lost.length ? [setting(`highlight の名前が項目にありません: ${lost.join(" / ")}`)] : []),
+    ...colorProblems(spec.pie?.colors, spec.nodes.map((s) => s.label)).map(setting),
     ...(spec.pie?.center && !isDoughnut(spec) ? [setting("center（中央の文字）は style: doughnut（ドーナツ）のときだけ表示します")] : []),
   ];
 }

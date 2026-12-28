@@ -107,7 +107,7 @@ class PptxDrawTarget implements DrawTarget {
   shape(
     kind: ShapeType,
     box: Box,
-    opts: { fill: string | null; line?: LineSpec; rectRadius?: number },
+    opts: { fill: string | null; line?: LineSpec; rectRadius?: number; opacity?: number },
   ): void {
     this.addLeaf();
     const pptxShape = PPTX_SHAPE_MAP[kind] ?? "rect";
@@ -116,7 +116,7 @@ class PptxDrawTarget implements DrawTarget {
       y: box.y,
       w: box.w,
       h: box.h,
-      fill: opts.fill === null ? { type: "none" } : { color: hexToRgb(opts.fill) },
+      fill: opts.fill === null ? { type: "none" } : { color: hexToRgb(opts.fill), ...(opts.opacity === undefined ? {} : { transparency: Math.round((1 - opts.opacity) * 100) }) },
     };
     if (opts.line) {
       const line: Record<string, unknown> = { width: opts.line.width };

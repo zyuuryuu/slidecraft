@@ -32,6 +32,10 @@ export function barStyle(x: XyChart): BarStyle {
   return s === "waterfall" && x.series[0]?.kind !== "bar" ? "clustered" : s;
 }
 
+/** One bar per category at most, so that a colour given to a category is its bar's. */
+export const oneBarEach = (x: XyChart): boolean =>
+  ["waterfall", "range"].includes(barStyle(x)) || x.series.filter((s) => s.kind === "bar").length === 1;
+
 /** Lines and areas cannot run sideways (PowerPoint has no such chart). */
 export const isHorizontal = (x: XyChart): boolean => !!x.horizontal && x.series.every((s) => s.kind === "bar" || s.kind === "target");
 
@@ -161,7 +165,7 @@ const hasOwnAxis = (x: XyChart) => barStyle(x) !== "clustered" || !!x.labels || 
 /** #1126: a setting that puts something beside the bars and lines. These charts have a fixed plot area and axis, so
  *  that the native chart and the shapes over it stay where the painter has them. */
 export const hasExtras = (x: XyChart): boolean =>
-  !!(x.lines?.length || x.growth || x.notes?.length || x.legend === "end") || barStyle(x) === "range" || x.series.some((s, i) => s.kind === "target" || isRight(x, i));
+  !!(x.lines?.length || x.growth || x.table?.length || x.groups?.length || x.notes?.length || x.legend === "end") || barStyle(x) === "range" || x.series.some((s, i) => s.kind === "target" || isRight(x, i));
 
 /** #1126: lines with their names at the end run from edge to edge of the plot (PowerPoint: axis position "on tick
  *  marks"), so that the names stand right beside them. With written values they keep their distance: those of the

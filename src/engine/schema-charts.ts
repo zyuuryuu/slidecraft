@@ -41,6 +41,9 @@ export type Gantt = z.infer<typeof GanttSchema>;
 // XY chart (Mermaid xychart-beta): categorical x-axis + one or more numeric
 // series, each drawn as bars, a line or an area. ymax auto-computed when omitted.
 // #1062: the optional settings are left undefined when not written, so an older chart parses and prints as it did.
+/** A colour for a series, category or slice by name: accent1 to accent6 of the template, or "#RRGGBB". */
+const NamedColors = z.array(z.object({ name: z.string(), color: z.string() }));
+
 export const XyChartSchema = z.object({
   xlabel: z.string().default(""),
   ylabel: z.string().default(""),
@@ -69,6 +72,11 @@ export const XyChartSchema = z.object({
   growth: z.object({ from: z.string().optional(), to: z.string().optional(), series: z.string().optional(), label: z.string().optional() }).optional(),
   /** Short texts pointing at the value of a category (of the first series unless `series` names one). */
   notes: z.array(z.object({ at: z.string(), series: z.string().optional(), text: z.string() })).optional(),
+  /** Figures or words in line with the bars, one text per category: columns right of sideways bars, else rows below. */
+  table: z.array(z.object({ name: z.string().default(""), values: z.array(z.string()).default([]) })).optional(),
+  /** A bracket over the bars from one category to another, with a few words. */
+  groups: z.array(z.object({ from: z.string(), to: z.string(), label: z.string().default("") })).optional(),
+  colors: NamedColors.optional(),
   categories: z.array(z.string()).default([]),
   series: z.array(z.object({
     /** "target" (#1126): a mark across the bar of each category. */
@@ -88,6 +96,7 @@ export const PieSettingsSchema = z.object({
   center: z.string().optional(),
   /** Slice names kept in colour; the rest fades. */
   highlight: z.array(z.string()).optional(),
+  colors: NamedColors.optional(),
 });
 export type PieSettings = z.infer<typeof PieSettingsSchema>;
 
@@ -103,6 +112,7 @@ export const ScatterSchema = z.object({
   ymax: z.number().optional(),
   /** Point or series names kept in colour; the rest fades. */
   highlight: z.array(z.string()).optional(),
+  colors: NamedColors.optional(),
   series: z.array(z.object({
     name: z.string().default(""),
     points: z.array(z.object({ label: z.string().default(""), x: z.number(), y: z.number(), size: z.number().optional() })).default([]),

@@ -8,7 +8,7 @@
 import type { XyChart } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { estTextWidth } from "./draw-target";
-import type { XychartLayout } from "./diagram-xychart";
+import { ownBarColor, type XychartLayout } from "./diagram-xychart";
 import { valueAxisNames } from "./xychart-axes-paint";
 import { pieLabelInk } from "./diagram-pie";
 import { dimColor } from "./series-colors";
@@ -57,7 +57,10 @@ export function rangeBars(x: XyChart, lay: XychartLayout, color: string, theme: 
   const [low] = x.series.filter((s) => s.kind === "bar");
   const inside = lay.values.some((v) => v.on);
   const texts = Object.fromEntries(spans.map((b, i) => [b.ci, lay.values[i]?.text ?? ""]));
-  const dims = spans.filter((b) => b.dim).map((b) => [b.ci, dimColor(color, theme)] as const);
+  const dims = spans.flatMap((b) => {
+    const own = ownBarColor(x, b.ci, theme.figure?.accents);
+    return b.dim || own ? [[b.ci, b.dim ? dimColor(own ?? color, theme) : own ?? color] as const] : [];
+  });
   const bar = (name: string, values: number[], c: string, format: SeriesFormat): Bar => ({ kind: "bar", color: hex(c), data: { name, labels: x.categories, values }, format });
   const size = (b: (typeof spans)[number]) => +(b.to - b.from).toPrecision(12);
   return [

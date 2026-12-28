@@ -40,6 +40,9 @@ export function colorDistance(a: string, b: string): number {
   return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
 }
 
+/** Whether two series in these colours can be told apart. */
+export const tellApart = (a: string, b: string): boolean => colorDistance(a, b) >= DISTINCT;
+
 const nearest = (c: string, others: readonly string[]) => Math.min(Infinity, ...others.map((o) => colorDistance(c, o)));
 
 /** The series colours for a theme on `page`, whose text is `ink`. */
@@ -61,6 +64,21 @@ export function seriesColors(themeColors: Readonly<Record<string, string>>, page
   fill([page, ink].flatMap((toward) => out.map((c) => `#${mix(c.slice(1), toward.replace(/^#/, ""), 0.45)}`)));
   fill(BUILTIN_SERIES);
   return out.length ? out : [...BUILTIN_SERIES];
+}
+
+/** The accents an author can name for a series. A template may repeat one, or keep the page's colour in it; that name
+ *  then stands for the next of the `series` colours, so that two names are never one colour. */
+export function namedAccents(themeColors: Readonly<Record<string, string>>, series: readonly string[], page: string): Record<string, string> {
+  const kept: Record<string, string> = {};
+  for (const k of ACCENTS) {
+    const c = themeColors[k] && `#${themeColors[k].replace(/^#/, "").toUpperCase()}`;
+    if (c && contrastRatio(c, page) >= ON_PAGE && nearest(c, Object.values(kept)) >= DISTINCT) kept[k] = c;
+  }
+  const left = series.filter((c) => nearest(c, Object.values(kept)) >= DISTINCT);
+  return Object.fromEntries(ACCENTS.flatMap((k) => {
+    const color = kept[k] ?? left.shift();
+    return color ? [[k, color]] : [];
+  }));
 }
 
 /** Gantt bars by status. "done" stays gray and "crit" red whatever the template: they carry a meaning. */
