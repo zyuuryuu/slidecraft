@@ -12,6 +12,7 @@
  */
 import type JSZip from "jszip";
 import { loadZipSafe, readEntryString, ZIP_LIMITS } from "./zip-safe";
+import { masterThemes } from "./slide-masters";
 import { hexToOklch, hueGap, oklchToHex } from "./color-oklch";
 
 export interface ColorMapEntry {
@@ -38,9 +39,10 @@ const CLR_SCHEME = /<(\w+:)?clrScheme\b[\s\S]*?<\/\1clrScheme>/;
 const SRGB = /(<(?:\w+:)?srgbClr\b[^>]*?\bval=")([0-9A-Fa-f]{6})(")/g;
 const SYS = /<(\w+:)?sysClr\b[^>]*?\blastClr="([0-9A-Fa-f]{6})"[^>]*?(\/?)>/g;
 
-/** テンプレが使っている色。`slots` は配色表（accent1 など → hex）、`literals` は直書きの色。 */
+/** テンプレが使っている色。`slots` は 1 つ目のマスターの配色表（accent1 など → hex）、`literals` は直書きの色。 */
 export interface TemplateColors {
   slots: Record<string, string>;
+  others?: Record<string, string>[]; // 2 つ目以降のマスターの配色表（#1198。マスターが 1 つなら無い）
   literals: ReadonlySet<string>;
 }
 
@@ -48,7 +50,7 @@ const PART = /^ppt\/(theme\/theme|slideMasters\/slideMaster|slideLayouts\/slideL
 /** 色を持つ part（theme・master・レイアウト）を名前順に。 */
 export const colorParts = (zip: JSZip) => Object.keys(zip.files).filter((p) => PART.test(p)).sort();
 
-/** 配色表の色を読む（1 枚目の theme。loader の themeColors と同じ part）。 */
+/** 1 つの theme の配色表の色を読む。 */
 function schemeSlots(themeXml: string): Record<string, string> {
   const slots: Record<string, string> = {};
   const scheme = themeXml.match(CLR_SCHEME)?.[0] ?? "";
@@ -60,14 +62,13 @@ function schemeSlots(themeXml: string): Record<string, string> {
 }
 
 export async function templateColorsOf(zip: JSZip): Promise<TemplateColors> {
-  const slots: Record<string, string> = {};
+  const [slots = {}, ...others] = await Promise.all((await masterThemes(zip)).map(async (p) => schemeSlots(await readEntryString(zip, p, ZIP_LIMITS.xmlEntry))));
   const literals = new Set<string>();
   for (const path of colorParts(zip)) {
     const xml = await readEntryString(zip, path, ZIP_LIMITS.xmlEntry);
-    if (path === "ppt/theme/theme1.xml") Object.assign(slots, schemeSlots(xml));
     for (const m of xml.replace(CLR_SCHEME, "").matchAll(SRGB)) literals.add(m[2].toUpperCase());
   }
-  return { slots, literals };
+  return { slots, ...(others.length ? { others } : {}), literals };
 }
 
 export async function readTemplateColors(bytes: ArrayBuffer | Uint8Array): Promise<TemplateColors> {
@@ -84,7 +85,7 @@ const LIGHT_RANGE = 0.2; // 濃淡とみなす明るさの差。青いアクセ�
 export function shadesOf(from: string, colors: TemplateColors): string[] {
   const base = hexToOklch(from);
   if (base.c < MIN_CHROMA) return [];
-  const slots = new Set(Object.values(colors.slots));
+  const slots = new Set([colors.slots, ...(colors.others ?? [])].flatMap((s) => Object.values(s)));
   return [...colors.literals].sort().filter((hex) => {
     if (hex === from || slots.has(hex)) return false;
     const o = hexToOklch(hex);

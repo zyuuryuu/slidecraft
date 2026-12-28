@@ -9,7 +9,7 @@ import JSZip from "jszip";
 import { headerLabelOf } from "../src/engine/header-label";
 import { parseMd } from "../src/engine/md-parser";
 import { bindContentByRole, unboundContent } from "../src/engine/placeholder-binding";
-import { buildCatalog, isContentBody } from "../src/engine/template-catalog";
+import { buildCatalog, isContentBody, nameKeywordRole, pickLayout } from "../src/engine/template-catalog";
 import { autoSelectLayout, findLayout, loadTemplate, type PlaceholderInfo, type TemplateData } from "../src/engine/template-loader";
 import { bodyPlaceholders } from "../src/engine/visual-placement";
 
@@ -67,6 +67,28 @@ describe("#1106 the one-line label above the content", () => {
     expect([...bindContentByRole(slide, phs).keys()]).not.toContain("13");
     expect(unboundContent(slide, phs).map((u) => u.content.idx)).toEqual(["3"]);
   });
+});
+
+describe("#1194 a layout with no title box is no body page", () => {
+  const HEADING = ["内容页_2", box("10", "文本占位符 4", "body", 0.4, 0.4, 4.4, 0.8, 20)];
+  const slide = parseMd("# 表紙\n\n---\n\n# 題名\n\n- 一\n- 二\n\n---\n\n# 次\n\n- 終").slides[1];
+  it("the page takes title + content, though the untitled one comes first", async () => {
+    const t = await master(HEADING, ["标题和内容", TITLE + box("1", "内容占位符 2", "", 0.5, 1.6, 9, 5, 18)]);
+    const picked = findLayout(t, autoSelectLayout(slide, 1, 3, buildCatalog(t)))!;
+    expect(picked.placeholders.some((p) => p.type === "title")).toBe(true);
+    expect(picked.name).not.toBe("内容页_2");
+    expect(unboundContent(slide, picked.placeholders)).toEqual([]);
+  });
+  it("without a titled one, the untitled layout still serves", () => {
+    const entry = (name: string) => ({ ...buildCatalog(untitled)[1], name, role: "content" as const, hasTitle: false });
+    expect(pickLayout([entry("A"), entry("B 本文")], "content", 1)?.name).toBe("B 本文");
+  });
+  it.each([
+    ["标题幻灯片", "title"], ["节标题", "section"], ["末尾幻灯片", "closing"], ["标题和内容", "other"], // Office's Chinese names
+    ["1_Title Slide 2", "title"], ["Section_Solid_Lilac", "section"], // a copied layout, words joined by _
+  ])("the name %s says %s", (name, role) => expect(nameKeywordRole(name)).toBe(role));
+  let untitled: TemplateData;
+  beforeAll(async () => { untitled = await master(HEADING, HEADING); });
 });
 
 describe("#1106 headerLabelOf leaves the other thin boxes alone", () => {

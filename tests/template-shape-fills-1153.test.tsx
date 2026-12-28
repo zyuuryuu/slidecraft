@@ -118,7 +118,7 @@ describe("#1153 画像の切り抜き", () => {
   it("切り抜きの無い画像は今までどおり。透明度は画像全体に掛ける", async () => {
     const { layout } = await withShapes(pic("<a:srcRect/>") + pic("", `<a:alphaModFix amt="30000"/>`));
     const [plain, faint] = layout.images.slice(-2);
-    expect(Object.keys(plain).sort()).toEqual(["h", "src", "w", "x", "y"]);
+    expect(Object.keys(plain).sort()).toEqual(["h", "src", "w", "x", "y", "z"]);
     expect(faint.alpha).toBe(0.3);
     expect(pictureCrop(`<a:srcRect l="60000" r="40000"/>`)).toBeUndefined(); // 何も残らない指定は無視する
   });
