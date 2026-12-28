@@ -22,7 +22,7 @@
 <div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 20px"><p>解約率</p><h2>1.2%</h2><p>計画 1.5%</p></div>
 </div>
 <div style="flex:1; display:flex; gap:16px">
-<div style="flex:3; display:flex; flex-direction:column; gap:4px">
+<div style="flex:1; display:flex; flex-direction:column; gap:4px">
 <p><strong>四半期の売上（億円）</strong></p>
 <diagram>
 type: xychart
@@ -35,7 +35,7 @@ xychart:
     - {kind: bar, name: 売上, values: [31, 34, 37, 42]}
 </diagram>
 </div>
-<div style="flex:2; display:flex; flex-direction:column; gap:4px">
+<div style="flex:1; display:flex; flex-direction:column; gap:4px">
 <p><strong>売上の内訳（%）</strong></p>
 <diagram>
 type: pie
@@ -50,6 +50,8 @@ nodes:
 </div>
 </div>
 ```
+
+Source: 管理会計（2026 年度）
 
 ---
 
@@ -81,6 +83,8 @@ xychart:
 </div>
 ```
 
+Source: 販売管理データ（2023〜2026 年度）
+
 ---
 
 # 増益の主因は新規の契約で費用の増加を補った
@@ -104,6 +108,8 @@ xychart:
     - {from: 数量, to: 価格改定, label: 売上で +24}
     - {from: 原価, to: 為替, label: 費用で -9}
 ```
+
+Source: 管理会計（2025・2026 年度）
 
 ---
 
@@ -143,6 +149,8 @@ xychart:
 <!-- highlight: col=5 bar -->
 <!-- highlight: row=5 -->
 
+Source: 管理会計（2026 年度）
+
 ---
 
 # 解約理由の 4 割は導入の遅れ
@@ -173,6 +181,8 @@ xychart:
 </div>
 ```
 
+Source: 解約時の聞き取り（2026 年度の 120 社）
+
 ---
 
 # 費用と期間で優位な B 案を推奨
@@ -186,6 +196,8 @@ xychart:
 | 運用の人数 | ◔ 5 人 | ● 2 人 | ◕ 3 人 |
 | 総合 | ◔ | ● | ◑ |
 <!-- highlight: col=3 -->
+
+Source: 3 社の見積もり（2027 年 3 月）
 
 ---
 
@@ -216,6 +228,8 @@ scatter:
 </div>
 </div>
 ```
+
+Source: 管理会計（2025・2026 年度）
 
 ---
 
@@ -286,6 +300,8 @@ gantt:
 | 旧契約の終了日が近い | 小 | 1 か月の延長を交渉する | 購買部 | 6/15 |
 <!-- highlight: col=2 scale good=low -->
 <!-- highlight: row=2 -->
+
+Source: 移行の会議の記録（2027 年 4 月）
 
 ---
 
