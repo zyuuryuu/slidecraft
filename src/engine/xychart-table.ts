@@ -8,7 +8,7 @@
 import type { XyChart } from "./schema-charts";
 import { wrapWords } from "./chart-names";
 import { estTextWidth, type Box } from "./draw-target";
-import { isHorizontal, isRight, labelDecimals, labelText, stackTotals } from "./xychart-data";
+import { isHorizontal, labelDecimals, labelText, stackTotals, tableOf } from "./xychart-data";
 
 type Pt = { x: number; y: number };
 export interface TableCell { box: Box; lines: string[]; align: "left" | "center" | "right"; /** the colour of its highlighted category */ strong?: string; head?: boolean }
@@ -16,7 +16,7 @@ export interface TableMarks { cells: TableCell[]; rules: { from: Pt; to: Pt }[];
 
 export const CELL_PT = 9;
 const LINE = 0.17;
-const PAD_Y = 0.08;
+const PAD_Y = 0.06;
 const PAD_X = 0.18;
 /** Between the cells of two neighbours under an upright chart, where width decides how a sentence breaks. */
 const UNDER_PAD = 0.1;
@@ -34,15 +34,6 @@ const wrap = (text: string, w: number) => wrapWords(text, w, CELL_PT);
 const widest = (lines: readonly string[]) => Math.max(0, ...lines.flatMap((t) => t.split("\n")).map(width));
 /** A figure, with its sign, unit or arrow: these line up at the right. */
 const isFigure = (t: string) => /^[+\-−–±▲△▼¥$€約]?\s*[+\-−]?[\d０-９][\d,.，．]*\s*\D{0,3}$/.test(t.trim()) || /^[-−–]?$/.test(t.trim());
-
-/** The columns (rows of an upright chart) with something in them, cut to the categories. */
-export function tableOf(x: XyChart | undefined): { name: string; values: string[] }[] {
-  const n = x?.categories.length ?? 0;
-  return (x?.table ?? []).filter((t) => n > 0 && t.values.slice(0, n).some((v) => v.trim())).map((t) => ({ name: t.name, values: Array.from({ length: n }, (_, i) => t.values[i] ?? "") }));
-}
-
-/** With the values written at the bars and more figures in line with them, the axis' numbers say nothing new. */
-export const hidesAxis = (x: XyChart | undefined): boolean => !!x?.labels && tableOf(x).length > 0 && !x.series.some((_, i) => isRight(x, i));
 
 const lines = (cells: readonly string[][]) => Math.max(1, ...cells.map((c) => c.length));
 

@@ -14,6 +14,7 @@ import { pieLabelInk } from "./diagram-pie";
 import { dimColor } from "./series-colors";
 import { AXIS_PT, hex, type NativeChart, type NativeChartSeries, type SeriesFormat, type SeriesLabels } from "./pptx-native-chart-base";
 import { barSpans, edgeToEdge, hasExtras, isDim, isHorizontal, isRight, labelDecimals, labelFormat, rightRange, xychartRange, type ValueRange } from "./xychart-data";
+import { inked } from "./xychart-labels";
 import { TARGET_THICK, targetAlone } from "./xychart-marks";
 import { endColor, pageColor } from "./xychart-marks-paint";
 
@@ -105,12 +106,30 @@ export function placedLabels(x: XyChart, si: number, lay: XychartLayout, own: Se
   };
 }
 
+/** The numbers of a stacked series at the painter's places (stacked-values): beside the bar where the piece is thin,
+ *  none where there is no room. A moved label is counted from the middle of its piece. */
+export function asideLabels(si: number, lay: XychartLayout, own: SeriesLabels | undefined, theme: ThemeConfig): SeriesLabels | undefined {
+  const aside = lay.values.flatMap((v) => (v.aside && v.piece?.si === si ? [{ v, ci: v.piece.ci, from: v.beside! }] : []));
+  const none = lay.unwritten.filter((u) => u.si === si).map((u) => u.ci);
+  if (!own || (!aside.length && !none.length)) return own;
+  const { w, h } = frameOf(lay);
+  const each = <T>(of: (a: (typeof aside)[number]) => T) => Object.fromEntries(aside.map((a) => [a.ci, of(a)]));
+  return {
+    ...own,
+    shiftX: { ...own.shiftX, ...each(({ v, from }) => { const t = inked(v); return +((t.x + t.w / 2 - from.x) / w).toFixed(5); }) },
+    shiftY: { ...own.shiftY, ...each(({ v, from }) => +((v.y + v.h / 2 - from.y) / h).toFixed(5)) },
+    pointColors: { ...own.pointColors, ...each(({ v }) => hex(endColor(v.says!.color, v.says!.dim, theme))) },
+    pointFormats: { ...own.pointFormats, ...Object.fromEntries(none.map((ci) => [ci, ";;;"])) },
+  };
+}
+
 const frameOf = (lay: XychartLayout) => ({ x: lay.bbox.minX, y: lay.bbox.minY, w: lay.bbox.maxX - lay.bbox.minX, h: lay.bbox.maxY - lay.bbox.minY });
 
 /** The parts of the native chart that hold the marks; nothing for a chart without any. `second` = the drawn order of
  *  the series on the second pair of axes. */
 export function marksOf(x: XyChart, lay: XychartLayout, second: number[], theme: ThemeConfig): Partial<NativeChart> & { layout?: { x: number; y: number; w: number; h: number } } {
-  if (!hasExtras(x)) return {};
+  const thin = lay.values.some((v) => v.aside); // the numbers beside the bars need the painter's plot
+  if (!hasExtras(x) && !thin) return {};
   const f = frameOf(lay);
   const at = (px: number, py: number) => ({ x: (px - f.x) / f.w, y: (py - f.y) / f.h });
   const left = xychartRange(x);

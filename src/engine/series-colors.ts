@@ -22,6 +22,7 @@ export const BUILTIN_SERIES: readonly string[] = [
 export const DISTINCT = 18;
 const NOT_INK = 12; // a series is an area or a thick line, so it may come closer to the text colour than to another series
 const ON_PAGE = 1.9; // contrast with the page: a bar or line lighter than this fades into it
+const THIN_DIM = 3.4; // a thin line out of the highlight: its soft edges read about a tenth weaker than its colour
 const THIN = 3; // contrast of a thin line, or of a heading in its colour
 const SHADE_STEPS = [0.1, 0.2, 0.3, 0.4, 0.5];
 const ACCENTS = ["accent1", "accent2", "accent3", "accent4", "accent5", "accent6"];
@@ -43,14 +44,21 @@ export function colorDistance(a: string, b: string): number {
 }
 
 const CLEAR = 15;
+/** Two grays have only their lightness to tell them apart, which a small key in a legend hardly shows. */
+const GRAY = 12;
+const CLEAR_GRAYS = 18;
 /** Whether two series in these colours can be told apart at a glance. Two shades of one yellow are far apart in CIE76 by
  *  their strength alone, so strength counts less than lightness and hue here (CIE94). */
-export function tellApart(a: string, b: string): boolean {
+export const tellApart = (a: string, b: string): boolean => difference(a, b).by >= CLEAR;
+/** The same with more between two grays: what the accents of a template are held to as far as its own shades go. */
+const wellApart = (a: string, b: string): boolean => { const { by, grays } = difference(a, b); return by >= (grays ? CLEAR_GRAYS : CLEAR); };
+
+function difference(a: string, b: string): { by: number; grays: boolean } {
   const [p, q] = [lab(a), lab(b)];
   const [strongA, strongB] = [p, q].map((c) => Math.hypot(c[1], c[2]));
   const mean = Math.sqrt(strongA * strongB);
   const hue2 = Math.max(0, (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2 - (strongA - strongB) ** 2);
-  return Math.hypot(p[0] - q[0], (strongA - strongB) / (1 + 0.045 * mean), Math.sqrt(hue2) / (1 + 0.015 * mean)) >= CLEAR;
+  return { by: Math.hypot(p[0] - q[0], (strongA - strongB) / (1 + 0.045 * mean), Math.sqrt(hue2) / (1 + 0.015 * mean)), grays: Math.max(strongA, strongB) < GRAY };
 }
 
 const nearest = (c: string, others: readonly string[]) => Math.min(Infinity, ...others.map((o) => colorDistance(c, o)));
@@ -82,17 +90,18 @@ export function seriesColors(themeColors: Readonly<Record<string, string>>, page
 export function namedAccents(themeColors: Readonly<Record<string, string>>, series: readonly string[], page: string): Record<string, string> {
   const own = (k: string) => themeColors[k] && `#${themeColors[k].replace(/^#/, "").toUpperCase()}`;
   const taken: Record<string, string> = {};
-  const apart = (c: string) => Object.values(taken).every((o) => tellApart(o, c));
+  const apart = (by: typeof tellApart) => (c: string) => Object.values(taken).every((o) => by(o, c));
   const clear = (c: string) => contrastRatio(c, page) >= THIN;
   for (const k of ACCENTS) {
     const c = own(k);
-    if (c && contrastRatio(c, page) >= ON_PAGE && apart(c)) taken[k] = c;
+    if (c && contrastRatio(c, page) >= ON_PAGE && apart(wellApart)(c)) taken[k] = c;
   }
   const shades = (c: string) => SHADE_STEPS.flatMap((t) => ["FFFFFF", "000000"].map((to) => `#${mix(c.slice(1), to, t)}`));
   const kept = Object.values(taken);
   for (const k of ACCENTS.filter((a) => !taken[a])) {
     const c = own(k);
-    const free = [...(c ? shades(c) : []), ...kept.flatMap(shades), ...series].filter(apart);
+    const close = [...(c ? shades(c) : []), ...kept.flatMap(shades)];
+    const free = [...close.filter(apart(wellApart)), ...close.filter(apart(tellApart)), ...series.filter(apart(tellApart))];
     const color = free.find(clear) ?? free[0];
     if (color) taken[k] = color;
   }
@@ -169,5 +178,5 @@ export function dimColor(color: string, theme: ThemeConfig, thin = false): strin
   const page = theme.diagram_style.slide_bg ?? "#FFFFFF";
   const toward = (to: string, t: number) => `#${mix(color.replace(/^#/, ""), to.replace(/^#/, ""), t)}`;
   const steps = [...(thin ? DIM_LINE : DIM_AREA).map((t) => toward(page, t)), ...[0.15, 0.3, 0.45].map((t) => toward(bareTextColor(theme), t))];
-  return steps.find((c) => contrastRatio(c, page) >= (thin ? THIN : dimOnPage(page))) ?? steps[0];
+  return steps.find((c) => contrastRatio(c, page) >= (thin ? THIN_DIM : dimOnPage(page))) ?? steps[0];
 }
