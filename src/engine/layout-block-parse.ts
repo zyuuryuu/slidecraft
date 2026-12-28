@@ -11,7 +11,7 @@
 import { parseColor, type ColorRef } from "./layout-block-color";
 export { parseColor, type ColorRef };
 
-export type FontStep = "small" | "medium" | "large" | "x-large" | "xx-large" | "xxx-large" | "4em" | "5em" | "6em";
+export type FontStep = "small" | "medium" | "large" | "1.5em" | "x-large" | "xx-large" | "xxx-large" | "4em" | "5em" | "6em";
 export type Align = "start" | "center" | "end" | "stretch";
 export type Justify = "start" | "center" | "end" | "space-between";
 
@@ -70,7 +70,7 @@ export const LAYOUT_LANG = "layout";
 export const isLayoutBlock = (c: { lang?: string }): boolean => c.lang === LAYOUT_LANG;
 const PX = 1 / 96; // px → inches (the slide is 1280×720 px)
 const TEXT_TAGS = new Set(["h1", "h2", "h3", "p"]);
-const STEPS: readonly FontStep[] = ["small", "medium", "large", "x-large", "xx-large", "xxx-large", "4em", "5em", "6em"];
+const STEPS: readonly FontStep[] = ["small", "medium", "large", "1.5em", "x-large", "xx-large", "xxx-large", "4em", "5em", "6em"];
 
 /** #993: one stretch of characters inside a heading/paragraph, as offsets into the source. */
 export interface TextSpot { start: number; end: number; style: Omit<TextPart, "text"> }

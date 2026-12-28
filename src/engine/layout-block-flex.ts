@@ -29,7 +29,7 @@ export const LAYOUT_MIN_PT = 10;
 /** Below LAYOUT_MIN_PT but still read: the floor every figure's own labels are held to (LEGIBLE_LABEL_PT). */
 export const READABLE_PT = 7.95;
 
-export const STEP_SCALE: Record<FontStep, number> = { small: 0.8, medium: 1, large: 1.25, "x-large": 1.6, "xx-large": 2, "xxx-large": 3, "4em": 4, "5em": 5, "6em": 6 };
+export const STEP_SCALE: Record<FontStep, number> = { small: 0.8, medium: 1, large: 1.25, "1.5em": 1.5, "x-large": 1.6, "xx-large": 2, "xxx-large": 3, "4em": 4, "5em": 5, "6em": 6 };
 const TAG_STEP = { h1: "xx-large", h2: "x-large", h3: "large", p: "medium" } as const;
 
 /** Inherited text properties (CSS inherits color / text-align; size and weight come from the tag). */
