@@ -158,6 +158,12 @@ describe("--root <dir> configured: scoped-fs reference input", () => {
     expect(d.code).toBe("missing-input");
   });
 
+  it("new_project names its own arguments when both are missing", async () => {
+    const client = await connect(scratchDir());
+    const d = (await call(client, "new_project", { markdown: "# a" })).data as { error: string };
+    expect(d.error).toBe("templateBase64 または templatePath のいずれかが必要です。");
+  });
+
   it("../ traversal in path is rejected never-silently, no file escapes the scope", async () => {
     const dir = scratchDir();
     const outside = scratchDir();

@@ -33,6 +33,7 @@ import { useDeckRefine } from "./components/useDeckRefine";
 import { pickBinaryFile, confirmDialog, runningInTauri } from "./ipc/commands";
 import { takePendingOpenPaths, onOpenFileRequested } from "./ipc/file-open";
 import { openDocs } from "./ipc/docs";
+import { useFileKeys } from "./components/useFileKeys";
 import { describeRepairPlan, describeAugmentPlan } from "./components/apply-template";
 import { planTemplateAugmentation } from "./components/augment-offer";
 import type { AugmentPlan } from "./engine/layout-augment-plan";
@@ -64,7 +65,7 @@ export default function App() {
     slideEditView, setSlideEditView, mdText, deck, templateData, parseError, editNotice, setEditNotice, generating,
     filePath, activeSlide, setActiveSlide, selected, setSelected, selectSlide, gotoLine, templateName,
     undoDeck, redoDeck, canUndo, canRedo, handleEditorChange, applyMasterBytes, applyMasterBytesWithRepair, applyMasterBytesAsRemake, applyMasterBytesAsAugmented, applyMasterBytesAsAdjusted, applyDefaultMaster, linkMaster, restoreTemplate, masterId = "",
-    handleOpen, handleSave, handleGenerate, hasCharts, handleExportHtml, handleExportPdf, handleExportPng, handleSaveProject, handleOpenProject, handleOpenAny, handleOpenProjectFile, hasContent,
+    handleOpen, handleSave, handleGenerate, hasCharts, handleExportHtml, handleExportPdf, handleExportPng, handleSaveProject, handleSaveProjectAs, handleOpenProject, handleOpenAny, handleOpenProjectFile, hasContent,
     handleLlmImport, handleStartEditing, handleEnterImport, handleCancelInitialize,
     handleStructureManuscript, handleSlideUpdate, handleDiagramChange, handleInsertImage, handleImageRectChange, handleApplySlide, previewSlideEdit, deckHint,
     handleAddSlide, handleDeleteSlide, handleDuplicateSlide, handleMoveSlide,
@@ -271,6 +272,15 @@ export default function App() {
     return () => clearTimeout(t);
   }, [toast]);
 
+  // 💾 and Ctrl+S write to the known file without a dialog, so say that it happened.
+  const saveAndSay = async (save: () => Promise<string | undefined>) => {
+    const name = await save();
+    if (name) notify(t("deckIo.saved", { name }));
+  };
+  useFileKeys(subMode === "import" ? null : {
+    save: () => void saveAndSay(handleSaveProject), saveAs: () => void saveAndSay(handleSaveProjectAs ?? handleSaveProject), open: () => void handleOpenProject(),
+  });
+
   // Paste an image (⌘/Ctrl+V) → insert onto the current slide as a data URI. Only intercepts an IMAGE
   // clipboard item; text paste (into the editor / fields) falls through untouched. Robust across webviews.
   useEffect(() => {
@@ -405,7 +415,7 @@ export default function App() {
           onSave={handleSave}
           onGenerate={handleGenerate} hasCharts={hasCharts}
           onExportHtml={handleExportHtml} onExportPdf={handleExportPdf} onExportPng={handleExportPng}
-          onSaveProject={handleSaveProject}
+          onSaveProject={() => void saveAndSay(handleSaveProject)} onSaveProjectAs={handleSaveProjectAs && (() => void saveAndSay(handleSaveProjectAs))}
           onOpenProject={handleOpenProject /* #774: opens a NEW tab — never the host doc */}
           onAiAssist={() => { setShowAiPanel((v) => !v); setAiRequest(undefined); }}
           aiRunning={ai.tasks.filter((t) => t.status === "running").length}
@@ -468,7 +478,7 @@ export default function App() {
         />
         {/* #980: no slides yet → three ways to start instead of three empty panes. */}
         {!deck?.slides.length ? (
-          <StartScreen onWithAi={openAiApp} onPaste={handleEnterImport} onOpenFile={() => void handleOpenAny(importPicked)}
+          <StartScreen notice={editNotice ?? parseError} onWithAi={openAiApp} onPaste={handleEnterImport} onOpenFile={() => void handleOpenAny(importPicked)}
             onSample={() => { handleEnterImport(); handleEditorChange(ONBOARDING_SAMPLE_MD); }} onDocs={handleHelp} />
         ) : (
         <div className="flex-1 flex min-h-0">

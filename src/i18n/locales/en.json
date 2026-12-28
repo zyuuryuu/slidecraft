@@ -368,6 +368,10 @@
     "cannotDeleteLastSlide": "You can't delete the last slide (a deck needs at least one slide)."
   },
   "deckIo": {
+    "openFailed": "Couldn't read the file: {{error}}",
+    "saveFailed": "Couldn't save. Check that the file isn't open in another app and that the folder can be written to, or save it somewhere else with Save As.\n{{error}}",
+    "saved": "Saved: {{name}}",
+    "htmlFailed": "Couldn't export the HTML: {{error}}",
     "projectOpenFailed": "Couldn't open the project: {{error}}",
     "pptxFailed": "Couldn't export the PPTX: {{error}}",
     "figureStopsExport": "Couldn't export the {{format}}: a figure on slide {{slides}} isn't valid. Fix it and export again.\n{{reason}}",
@@ -1226,6 +1230,7 @@
     "draft": "📝 Write draft",
     "openProject": "Open Project",
     "saveProject": "Save Project",
+    "saveProjectAs": "Save As",
     "template": "🎨 Template",
     "projectSection": "Open / Save",
     "exportSection": "Export",

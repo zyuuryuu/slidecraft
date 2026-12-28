@@ -6,7 +6,7 @@
 import { useTranslation } from "react-i18next";
 import type { DocState } from "./useDocumentStore";
 import type { TabMark } from "./collab-tab-lock";
-import { tabTitle } from "./useCollabSharing";
+import { tabTitle } from "./tab-title";
 
 interface Props {
   docs: DocState[];

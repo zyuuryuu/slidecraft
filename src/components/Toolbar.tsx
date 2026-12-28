@@ -25,6 +25,8 @@ interface ToolbarProps {
   onExportPng?: () => void;
   /** Save / open the editable PROJECT (.scft = deck + template). */
   onSaveProject?: () => void;
+  /** Save under another name. Given only when saving goes back to a file without asking. */
+  onSaveProjectAs?: () => void;
   onOpenProject?: () => void;
   onAiAssist?: () => void;
   /** Number of AI tasks currently running → a live badge on the AI button. */
@@ -57,6 +59,7 @@ export default function Toolbar({
   onExportPdf,
   onExportPng,
   onSaveProject,
+  onSaveProjectAs,
   onOpenProject,
   onAiAssist,
   aiRunning = 0,
@@ -128,7 +131,7 @@ export default function Toolbar({
         </BarTip>
         <BarMenuContent className="w-80">
           <FileMenuPanel
-            onSave={onSave} onGenerate={onGenerate} hasCharts={hasCharts} charts={charts} onCharts={setCharts} onExportHtml={onExportHtml} onExportPdf={onExportPdf} onExportPng={onExportPng} onSaveProject={onSaveProject} onOpenProject={onOpenProject} template={template}
+            onSave={onSave} onGenerate={onGenerate} hasCharts={hasCharts} charts={charts} onCharts={setCharts} onExportHtml={onExportHtml} onExportPdf={onExportPdf} onExportPng={onExportPng} onSaveProject={onSaveProject} onSaveProjectAs={onSaveProjectAs} onOpenProject={onOpenProject} template={template}
             generating={generating} hasSpec={hasSpec} htmlTransition={htmlTransition} onHtmlTransition={setHtmlTransition}
           />
         </BarMenuContent>
@@ -185,7 +188,7 @@ export default function Toolbar({
   );
 }
 
-type FileMenuProps = Pick<ToolbarProps, "onSave" | "onGenerate" | "hasCharts" | "onExportHtml" | "onExportPdf" | "onExportPng" | "onSaveProject" | "onOpenProject" | "template" | "generating" | "hasSpec"> & {
+type FileMenuProps = Pick<ToolbarProps, "onSave" | "onGenerate" | "hasCharts" | "onExportHtml" | "onExportPdf" | "onExportPng" | "onSaveProject" | "onSaveProjectAs" | "onOpenProject" | "template" | "generating" | "hasSpec"> & {
   htmlTransition: Transition;
   onHtmlTransition: (v: Transition) => void;
   charts?: ChartsMode;
@@ -194,7 +197,7 @@ type FileMenuProps = Pick<ToolbarProps, "onSave" | "onGenerate" | "hasCharts" | 
 
 /** The File menu's body (rendered inside the DropdownMenu; on its own it needs a `DropdownMenu` root around it). */
 export function FileMenuPanel({
-  onSave, onGenerate, onExportHtml, onExportPdf, onExportPng, onSaveProject, onOpenProject, template, generating, hasSpec, htmlTransition, onHtmlTransition, hasCharts, charts = "shapes", onCharts,
+  onSave, onGenerate, onExportHtml, onExportPdf, onExportPng, onSaveProject, onSaveProjectAs, onOpenProject, template, generating, hasSpec, htmlTransition, onHtmlTransition, hasCharts, charts = "shapes", onCharts,
 }: FileMenuProps) {
   const { t } = useTranslation();
   return (
@@ -212,6 +215,11 @@ export function FileMenuPanel({
           <BarMenuItem onClick={() => onSaveProject()} disabled={!hasSpec} className="justify-between">
             <span>💾 {t("toolbar.saveProject")}</span>
             <span className="text-faint text-xs">.scft</span>
+          </BarMenuItem>
+        )}
+        {onSaveProjectAs && (
+          <BarMenuItem onClick={() => onSaveProjectAs()} disabled={!hasSpec}>
+            <span>{t("menu.opensDialog", { title: t("toolbar.saveProjectAs") })}</span>
           </BarMenuItem>
         )}
       </BarMenuSection>
