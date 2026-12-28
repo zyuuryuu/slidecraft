@@ -32,6 +32,7 @@ export type ReviewRuleId =
   | "diagram-invalid"
   | "chart-value-outside-axis"
   | "chart-setting"
+  | "chart-data-mismatch"
   | "table-dropped"
   | "image-dropped"
   | "meta-key-dropped"
@@ -80,6 +81,7 @@ export const REVIEW_RULES: readonly ReviewRule[] = [
   { id: "diagram-invalid", level: "warn" },
   { id: "chart-value-outside-axis", level: "warn" }, // #1057: 棒・折れ線の値が縦軸の範囲（ymin / ymax）の外で、端で切れて描かれる
   { id: "chart-setting", level: "warn" }, // #1062: グラフの指定が効かない・合わない（折れ線があるのに横棒、合計が増減の和と違う、名前が見つからない）
+  { id: "chart-data-mismatch", level: "warn" }, // #1090: 項目と値の数が合わない（`1,200` が 1 と 200 に分かれるなど）。違う数字のグラフになる
   { id: "table-dropped", level: "info" },
   { id: "image-dropped", level: "info" },
   { id: "meta-key-dropped", level: "warn" },

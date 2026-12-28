@@ -224,6 +224,7 @@ Mixing `kind: bar` and `kind: line` in `series` lets you draw a combo chart (e.g
 
 - A negative bar hangs down from the 0 line, and the value axis is chosen to fit the values. To choose it yourself, write `ymin` / `ymax`; values outside that range are cut at the edge and reported as `chart-value-outside-axis`.
 - Numbers such as years work as category names without quotes: `categories: [2023, 2024]`.
+- Write numbers without commas (`1200`, not `1,200`), and put a category name that contains a comma in quotes, as in `"Under 1,000"`. When the number of `values` does not match the `categories`, the review reports `chart-data-mismatch`; values beyond the last category are not drawn.
 
 #### Stacked, sideways and waterfall charts
 
@@ -265,7 +266,7 @@ xychart:
     - { kind: bar, name: Profit, values: [50, 18, 9, -7, -5, 65] }
 ```
 
-Settings that have no effect and numbers that do not add up are reported as `chart-setting`: for example `horizontal` with a line series, a total that differs from the sum of the steps, or a `highlight` name that is not in the chart.
+Settings that have no effect and numbers that do not add up are reported as `chart-setting`, and so are setting names that do not exist (`stacked: true` should be `style: stacked`): for example `horizontal` with a line series, a total that differs from the sum of the steps, or a `highlight` name that is not in the chart.
 
 ### scatter — Scatter and bubble charts
 
