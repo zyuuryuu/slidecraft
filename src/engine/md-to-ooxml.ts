@@ -6,6 +6,7 @@
 
 import type { Paragraph, InlineSegment } from "./slide-schema";
 import { isSafeHref } from "./md-inline";
+import { SIGN, signParts } from "./real-bold";
 import { indentAttrs, spreadXml, type LevelSpacing } from "./list-indent";
 
 /** XML text/attribute escape (& < > ") — shared by every OOXML writer that inlines user text. */
@@ -40,7 +41,15 @@ export interface RunStyle {
   fillXml?: string;
   /** rPr typeface children (BODY_FONT_XML) — between the fill and the link. */
   fontXml?: string;
+  /** Typeface children for the minus sign of a number (real-bold.signFace). */
+  signFontXml?: string;
   link?: LinkResolver;
+}
+
+/** The typefaces of a box's runs that differ from the box's own (cjk-class.runFonts). */
+export interface RunFontXml {
+  bold?: string;
+  sign?: string;
 }
 
 /** One <a:r> for a segment — the ONE run writer for body/notes paragraphs and table cells. */
@@ -50,22 +59,27 @@ export function segmentToRun(seg: InlineSegment, style: RunStyle = {}): string {
   if (seg.italic) attrs.push('i="1"');
   if (seg.strike) attrs.push('strike="sngStrike"');
   const rId = seg.href && style.link && isSafeHref(seg.href) ? style.link(seg.href) : undefined;
-  const children = (style.fillXml ?? "") + (style.fontXml ?? "") + (rId ? hlinkXml(rId) : "");
   const open = `<a:rPr${attrs.map((a) => ` ${a}`).join("")}`;
-  const rPr = children ? `${open}>${children}</a:rPr>` : attrs.length > 0 ? `${open}/>` : "";
+  const props = (fontXml = "") => {
+    const children = (style.fillXml ?? "") + fontXml + (rId ? hlinkXml(rId) : "");
+    return children ? `${open}>${children}</a:rPr>` : attrs.length > 0 ? `${open}/>` : "";
+  };
+  const rPr = props(style.fontXml);
+  const run = (t: string) => `<a:r>${t === SIGN && style.signFontXml ? props(style.signFontXml) : rPr}<a:t>${escXml(t)}</a:t></a:r>`;
+  const runs = (t: string) => (style.signFontXml ? signParts(t) : t ? [t] : []).map(run).join("");
 
   // "\n" = a line break inside the paragraph (Shift+Enter), chosen by drawn-text.
-  return seg.text.split("\n").map((t) => (t ? `<a:r>${rPr}<a:t>${escXml(t)}</a:t></a:r>` : "")).join(rPr ? `<a:br>${rPr}</a:br>` : "<a:br/>") || `<a:r>${rPr}<a:t></a:t></a:r>`;
+  return seg.text.split("\n").map(runs).join(rPr ? `<a:br>${rPr}</a:br>` : "<a:br/>") || `<a:r>${rPr}<a:t></a:t></a:r>`;
 }
 
 /** `szPt` (#437): a pre-computed run size (title-fit) — absent → no sz attribute (master inherits).
  *  `levels` (#954): the box's inherited indents — written on the paragraph only where the template leaves them out.
  *  A `### heading` line is bold (#1091): inside a body box nothing else tells it from the text below it.
- *  `boldFontXml`: the typefaces of bold runs, when the box's own typeface has no bold (real-bold).
+ *  `fonts`: the typefaces of bold runs and of a number's minus sign, when the box's own do not do (real-bold).
  *  `spcBef`: the wider gap above this paragraph on a sparse slide (spreadXml), else "" = inherited. */
-export function paragraphToOoxml(para: Paragraph, link?: LinkResolver, szPt?: number, levels?: readonly LevelSpacing[], spcBef = "", boldFontXml?: string): string {
+export function paragraphToOoxml(para: Paragraph, link?: LinkResolver, szPt?: number, levels?: readonly LevelSpacing[], spcBef = "", fonts?: RunFontXml): string {
   const baseAttrs = szPt !== undefined ? [`sz="${Math.round(szPt * 100)}"`] : undefined;
-  const runs = para.segments.map((seg) => segmentToRun(seg, { link, baseAttrs, bold: para.heading, ...(seg.bold || para.heading ? { fontXml: boldFontXml } : {}) })).join("");
+  const runs = para.segments.map((seg) => segmentToRun(seg, { link, baseAttrs, signFontXml: fonts?.sign, bold: para.heading, ...(seg.bold || para.heading ? { fontXml: fonts?.bold } : {}) })).join("");
   // Follow the slide master's bullet style — never force a glyph. Bullet lines
   // inherit the placeholder/master list style; non-bullet lines suppress it.
   // Nesting (#103): lvl="1..3" selects the master's lvl2pPr..lvl4pPr list style — PowerPoint
@@ -86,6 +100,6 @@ export function paragraphToOoxml(para: Paragraph, link?: LinkResolver, szPt?: nu
   return `<a:p>${pPr}${runs}</a:p>`;
 }
 
-export function paragraphsToOoxml(paragraphs: Paragraph[], link?: LinkResolver, szPt?: number, levels?: readonly LevelSpacing[], boldFontXml?: string): string {
-  return paragraphs.map((p, i) => paragraphToOoxml(p, link, szPt, levels, spreadXml(paragraphs, i, levels), boldFontXml)).join("");
+export function paragraphsToOoxml(paragraphs: Paragraph[], link?: LinkResolver, szPt?: number, levels?: readonly LevelSpacing[], fonts?: RunFontXml): string {
+  return paragraphs.map((p, i) => paragraphToOoxml(p, link, szPt, levels, spreadXml(paragraphs, i, levels), fonts)).join("");
 }

@@ -19,6 +19,8 @@ const KANJI_END = /[一-鿿々ァ-ヺー]$/;
 const KANJI_START = /^[一-鿿々]/;
 const JAPANESE = /[ぁ-ヺ一-鿿々]/;
 const NUMBER_END = /[0-9０-９.,%％]$/;
+/** 数の前に付く 1 文字（第3・約20）。 */
+const NUMBER_PREFIX = /[第約計全各]$/;
 /** 後ろで折ってよい助詞（後に長いひらがなの語が続くとき）。「では」「には」の途中では折らない。 */
 const PARTICLE = /^[がをにはのでとへ]$/;
 const PARTICLE_START = /^[はもがのをに]/;
@@ -51,7 +53,7 @@ export function phrases(text: string): string[] {
         let rest = w;
         for (let k = i + 1; k < ws.length && HIRAGANA.test(ws[k]); k++) rest += ws[k];
         join = !(prev.endsWith("て") && AUXILIARY.test(rest)) && !(PARTICLE.test(lastWord) && hiraganaRun === lastWord && !PARTICLE_START.test(rest) && [...rest].length >= 3);
-      } else if (NUMBER_END.test(prev)) join = true; // 数と単位
+      } else if (NUMBER_END.test(prev) || (NUMBER_PREFIX.test(prev) && /^[0-9０-９]/.test(w))) join = true; // 数と単位・第3
       else if (/[ァ-ヺー]$/.test(prev) && /^[ァ-ヺー]/.test(w)) join = true; // スマートフォン
       else if (KANJI_1.test(w)) { // 1 文字の漢字: 前が漢字・カタカナなら接尾（属人化・効率化）、でなければ次の語の頭
         join = KANJI_END.test(prev) && !HIRAGANA.test([...prev].pop()!) || /[0-9０-９] ?[かヶカケ]$/.test(prev); // 5か所
@@ -66,8 +68,11 @@ export function phrases(text: string): string[] {
   return joinUnbreakable(out);
 }
 
-/** 行の幅に残す余裕（開くソフトと書体で行の幅が数 % 違うため）。 */
+/** 行の幅に残す余裕。英数字の幅は開くソフトと書体で数 % 違う。全角だけの行はどの書体でも文字数 × 大きさだが、枠いっぱい
+ *  （余りが 1% ほど）だと、最後の 1 文字が落ちるソフトがある（LibreOffice で確認）。 */
 const SLACK = 0.96;
+const SLACK_FULL_WIDTH = 0.985;
+const HAS_HALF_WIDTH = /[ -~]/;
 
 /** 熟語の間（「会計／システム」）で折る損。助詞の後で折れるなら、そちらを選ぶ。 */
 const COMPOUND_COST = 0.15;
@@ -82,9 +87,10 @@ const SHORT_LAST = 2;
 
 /**
  * `text` を文節の切れ目だけで分けた行。`lines` 行までの、いちばん少ない行数を選ぶ。収まらなければ undefined。
+ * `from` を渡すと、その行数より少なくはしない。
  * `even`: 行の長さをそろえる（題名）。でなければ前の行から詰める（本文）。
  */
-export function phraseLines(text: string, maxW: number, pt: number, lines: number, even: boolean): string[] | undefined {
+export function phraseLines(text: string, maxW: number, pt: number, lines: number, even: boolean, from = 1): string[] | undefined {
   const units = phrases(text);
   const n = units.length;
   const joined = (from: number, to: number) => units.slice(from, to).join("");
@@ -96,7 +102,7 @@ export function phraseLines(text: string, maxW: number, pt: number, lines: numbe
     for (let to = from + 1; to <= n; to++) {
       const line = joined(from, to).trimEnd();
       const w = estTextWidth(line, pt);
-      if (w > maxW * SLACK) break;
+      if (w > maxW * (HAS_HALF_WIDTH.test(line) ? SLACK : SLACK_FULL_WIDTH)) break;
       const rest = best(to, left - 1);
       if (!rest) continue;
       const slack = to === n && !even ? 0 : (1 - w / maxW) ** 2;
@@ -106,12 +112,15 @@ export function phraseLines(text: string, maxW: number, pt: number, lines: numbe
     }
     return found;
   };
-  for (let k = 1; k <= lines; k++) {
+  for (let k = from; k <= lines; k++) {
     const cut = best(0, k)?.cut;
     if (cut) return cut.map((to, i) => joined(i ? cut[i - 1] : 0, to));
   }
   return undefined;
 }
+
+/** 「止まって／いる」で折れている行があるか。 */
+export const splitsAuxiliary = (lines: readonly string[]): boolean => lines.slice(1).some((l, i) => lines[i].endsWith("て") && AUXILIARY.test(l));
 
 /** `wrapped`（折り返した行）が、語の途中で切れるか、1〜2 文字だけの行で終わるか。 */
 export function breaksBadly(text: string, wrapped: readonly string[]): boolean {
