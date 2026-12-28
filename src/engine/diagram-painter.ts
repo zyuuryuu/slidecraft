@@ -17,6 +17,7 @@ import { type DiagramSpec, type EdgeStyle } from "./schema";
 import { DEFAULT_THEME } from "./theme";
 import { chosenColor, labelInk } from "./diagram-label-ink";
 import { placeEdgeLabelsLarge, type Segment } from "./edge-label-place";
+import { nearDetour } from "./diagram-detour";
 import {
   computeLayout,
   computeLayoutWithLanes,
@@ -33,6 +34,7 @@ import {
 import {
   scaledFontSize,
   TransformedTarget,
+  arrangedSpec,
   fitTransform,
   type DrawTarget,
   type PaintOptions,
@@ -117,8 +119,9 @@ function contentTopOf(spec: DiagramSpec, options: PaintOptions): number {
 
 /** #858: each node's box (slide inches) exactly as paintDiagram draws it with `options`, or undefined for a
  *  diagram type that has no node-edge layout (sequence / pie / gantt …). */
-export function diagramNodeBoxes(spec: DiagramSpec, options: PaintOptions = {}): Map<string, { x: number; y: number; w: number; h: number }> | undefined {
-  if (!NODE_EDGE_TYPES.has(spec.type)) return undefined;
+export function diagramNodeBoxes(written: DiagramSpec, options: PaintOptions = {}): Map<string, { x: number; y: number; w: number; h: number }> | undefined {
+  if (!NODE_EDGE_TYPES.has(written.type)) return undefined;
+  const spec = arrangedSpec(written, options.region);
   const { positions, transform: tr } = nodeEdgeLayout(spec, contentTopOf(spec, options), options);
   const map = (v: number, o: number) => (tr ? v * tr.scale + o : v);
   return new Map(positions.map((p) => [p.nodeId, { x: map(p.x, tr?.offsetX ?? 0), y: map(p.y, tr?.offsetY ?? 0), w: tr ? p.w * tr.scale : p.w, h: tr ? p.h * tr.scale : p.h }]));
@@ -131,9 +134,10 @@ const NODE_EDGE_TYPES = { has: (t: string) => !SECOND_ENGINE_TYPES.has(t) };
 
 export function paintDiagram(
   t: DrawTarget,
-  spec: DiagramSpec,
+  written: DiagramSpec,
   options: PaintOptions = {},
 ): void {
+  const spec = arrangedSpec(written, options.region);
   const theme = options.theme ?? DEFAULT_THEME;
   const useHeaderBar = options.useHeaderBar ?? true;
   const ds = theme.diagram_style;
@@ -232,7 +236,7 @@ export function paintDiagram(
 
   const laneMarks = paintSwimlanes(dt, laneInfos, spec.direction, contentTop, theme);
 
-  const { boxes: groupBboxes, names: groupNames } = paintGroupZones(dt, spec, posMap, theme, layoutScale, Math.max(1, Math.min(textScale, EDGE_TEXT_PT / (ds.group_label_font_size * layoutScale * drawScale))));
+  const { boxes: groupBboxes, names: groupNames } = paintGroupZones(dt, spec, posMap, theme, layoutScale, Math.max(1, Math.min(textScale, EDGE_TEXT_PT / (ds.group_label_font_size * layoutScale * drawScale))), !!options.region?.arranged);
 
   const nodeMap = new Map(spec.nodes.map((n) => [n.id, n]));
 
@@ -308,12 +312,13 @@ export function paintDiagram(
     const routeType = classifyEdgeRoute(edge.from, edge.to, posMap, layers, nodeToGroup, groupBboxes, direction, backEdges);
     const [autoSrc, autoTgt] = portOffsets.get(edgeKey) ?? [0, 0];
     // A manual srcPort/tgtPort overrides the auto port spread (move the start/end).
-    const points = planEdgeRoute(
+    const planned = planEdgeRoute(
       fromPos, toPos,
       nodeShapeMap.get(edge.from) ?? "rect",
       nodeShapeMap.get(edge.to) ?? "rect",
       direction, routeType, edge.style?.srcPort ?? autoSrc, edge.style?.tgtPort ?? autoTgt,
     );
+    const points = routeType === "back_edge" ? nearDetour(planned, [...positions.map((p) => [p.x, p.y, p.x + p.w, p.y + p.h] as const), ...groupBboxes.values()], direction) : planned;
     drawnLines.push(...points.slice(1).map((p, i): Segment => [points[i], p]));
     return [{ edge, routeType, points }];
   });

@@ -78,7 +78,7 @@ export interface JourneyLayout {
 const NAME_PT = 9;
 /** Narrowest column of a step, and the lowest curve, in a region (inches). */
 const MIN_COL_W = 0.85;
-const MIN_CURVE_H = 1.0;
+const MIN_CURVE_H = 0.7;
 
 /** @param region the region the journey will be fitted into (inches): laid out for that size, with as many lines as
  *    the names need there (figure-text). Omitted → the full-slide layout. */

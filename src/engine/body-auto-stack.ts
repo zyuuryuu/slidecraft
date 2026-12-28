@@ -20,6 +20,7 @@ import { bodyPlaceholders } from "./visual-placement";
 import { SELF_ARRANGING, cappedDiagramRegion, diagramExtent, isChartSpec, nativeDiagramSpec } from "./figure-draw-region";
 import { paintedExtent } from "./figure-painted-extent";
 import { SECOND_ENGINE_TYPES } from "./diagram-painter";
+import { nodeTextPt } from "./figure-text";
 import { fitTransform, type Box } from "./draw-target";
 import { isGroupedSlide, slideMarker } from "./slide-markers";
 import { baseLineFactor } from "./list-indent";
@@ -65,7 +66,7 @@ function plan(slide: SlideIR, layout: Pick<LayoutInfo, "placeholders" | "decorat
   const own = SELF_ARRANGING.has(spec.type) || SECOND_ENGINE_TYPES.has(spec.type);
   const below = SELF_ARRANGING.has(spec.type) ? { region: under, scale: 1, paintedH: room } : cappedDiagramRegion(spec, under, l.fontSize);
   if (!below) return undefined;
-  const sizeIn = (b: Box) => paintedExtent(spec, b)?.minFontPt ?? 0;
+  const sizeIn = (b: Box) => paintedExtent(spec, { omitTitle: true, useHeaderBar: false, region: { ...b, textPt: nodeTextPt(l.fontSize) } })?.minFontPt ?? 0;
   const [besidePt, belowPt] = own ? [sizeIn(r), sizeIn(below.region)] : [fitTransform(extent, r).scale * maxFontPt, below.scale * maxFontPt];
   if (besidePt >= (phs.every(isFlush) ? SMALL_FLUSH_PT : SMALL_PT) || belowPt < besidePt * GAIN) return undefined;
 
