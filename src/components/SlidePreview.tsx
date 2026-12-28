@@ -35,6 +35,7 @@ import { cjkFontFamily } from "../engine/font-stack";
 import { diagramFontsFor } from "../engine/diagram-fonts";
 import { figureBackdrop } from "../engine/figure-backdrop";
 import { isLayoutBlock } from "../engine/layout-block-parse";
+import { layoutBlockBasePt } from "../engine/layout-block-paint";
 import { cjkClassForStyle, pageFontFamily } from "../engine/cjk-class";
 import { MERMAID_CONFIG } from "./mermaid";
 import { mermaidToDiagramSpec, diagramSpecToYaml } from "../engine/mermaid-to-diagram";
@@ -203,7 +204,7 @@ function SlideCardOnMaster({ slide, slideIndex, layout, masterBgColor, masterBac
     ? expandGroups(slide, layout)
     : bindContentByRole(slide, layoutPhs);
   // #597: the export's same slot-less row fallback (field-rescue) — merged text + the source note.
-  const rescue = layout ? planFieldRescue(slide, layout, bound) : { rescues: [], note: undefined, band: undefined };
+  const rescue = layout ? planFieldRescue(slide, layout, bound) : { rescues: [], note: undefined, band: undefined, subtitle: undefined };
   const contentFor = applyFieldRescue(bound, rescue);
   // Group-cell decorations (#400 icons / #401 current-step frame) — the export's same overlay + painter.
   const overlay = isGroupedSlide(slide) && layout && isGroupedLayout(layout) ? groupCellOverlay(slide, layout) : undefined;
@@ -365,7 +366,7 @@ function SlideCardOnMaster({ slide, slideIndex, layout, masterBgColor, masterBac
 
         // #824: a ```layout block, with the figures written inside it (#1069).
         if (fig?.kind === "code" && isLayoutBlock(fig)) {
-          return <LayoutBlockView key={`layout-${ph.idx}`} source={fig.content} box={s} opts={{ basePt: s.fontSize, themeColors, pageBg: layout!.background ?? masterBgColor, fonts: diagramFonts }} backdropOf={backdropOf} />;
+          return <LayoutBlockView key={`layout-${ph.idx}`} source={fig.content} box={s} opts={{ basePt: layoutBlockBasePt(ph), themeColors, pageBg: layout!.background ?? masterBgColor, fonts: diagramFonts }} backdropOf={backdropOf} />;
         }
 
         // Code/log → monospace text at the code body box (matches the export's code-body fill).
@@ -435,6 +436,7 @@ function SlideCardOnMaster({ slide, slideIndex, layout, masterBgColor, masterBac
               // that needs more than its box spills out, as in PowerPoint — cutting it would hide words the PPTX shows.
               ...insetPadding(s.insets, scale, overlay?.insets.get(ph.idx)),
               overflow: "visible",
+              ...(overlay?.oneLine.has(ph.idx) ? { whiteSpace: "nowrap" as const } : {}), // the export's wrap="none"
               lineHeight: PREVIEW_LINE_HEIGHT,
               ...(ph.badge ? { display: "flex", flexDirection: "column" as const, justifyContent: "center" } : {}), // #975: anchor="ctr"
               // #1014 / #1091: anchor="b" / "ctr". The margins come from insetPadding, so the text sits where PowerPoint puts it.
@@ -453,7 +455,7 @@ function SlideCardOnMaster({ slide, slideIndex, layout, masterBgColor, masterBac
           dangerouslySetInnerHTML={{ __html: renderPaintToSvg((t) => paintGroupOverlay(t, overlay)) }}
         />
       )}
-      {[rescue.band, rescue.note].map((n, i) => n && <FieldNoteLayer key={`note-${i}`} note={n} scale={scale} slideW={SLIDE_W} slideH={SLIDE_H} />)}
+      {[rescue.subtitle, rescue.band, rescue.note].map((n, i) => n && <FieldNoteLayer key={`note-${i}`} note={n} scale={scale} slideW={SLIDE_W} slideH={SLIDE_H} />)}
       <FigureMarksLayer slide={slide} layout={layout} fonts={diagramFonts} />{/* #858 red circle / box over a figure */}
       {/* #402 Before/After arrow + role labels — frontmost, the export's geometry (renders null otherwise) */}
       <BeforeAfterOverlay slide={slide} layout={layout} themeColors={themeColors} scale={scale} slideW={SLIDE_W} slideH={SLIDE_H} />

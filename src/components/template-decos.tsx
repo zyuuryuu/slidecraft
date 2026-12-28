@@ -77,6 +77,7 @@ function shapeNode(d: DecoRect, key: string, scale: number): React.ReactNode {
   const alphaHex = d.alpha !== undefined && !d.gradient ? Math.round(d.alpha * 255).toString(16).padStart(2, "0") : "";
   const fill = d.hollow ? "none" : `#${d.color}${alphaHex}`;
   const stroke = d.border ? `#${d.border}` : "none";
+  // Half of a border lies outside the shape: the SVG below must not cut it off (#1163).
   const strokeWidth = d.border ? Math.max(1, (d.borderWidth ?? 0.014) * scale) : 0;
   // #241: a custGeom path / preset polygon is drawn from its own local geometry, which a net-flipped
   // ancestor group's transform (already folded into x/y/w/h above) does NOT mirror — only an
@@ -97,7 +98,7 @@ function shapeNode(d: DecoRect, key: string, scale: number): React.ReactNode {
   }
   if (d.path && d.pathViewBox) {
     const outline = (
-      <svg key={key} style={{ ...pos, transform: flipTransform }} viewBox={d.pathViewBox} preserveAspectRatio="none">
+      <svg key={key} style={{ ...pos, transform: flipTransform, ...(d.border ? { overflow: "visible" } : {}) }} viewBox={d.pathViewBox} preserveAspectRatio="none">
         <path d={d.path} fill={d.gradient ? "none" : fill} stroke={stroke} strokeWidth={strokeWidth} {...(d.border ? { vectorEffect: "non-scaling-stroke" } : {})} />
       </svg>
     );
@@ -113,7 +114,7 @@ function shapeNode(d: DecoRect, key: string, scale: number): React.ReactNode {
   }
   if (polygon) {
     return (
-      <svg key={key} style={{ ...pos, transform: flipTransform }} viewBox="0 0 100 100" preserveAspectRatio="none">
+      <svg key={key} style={{ ...pos, transform: flipTransform, ...(d.border ? { overflow: "visible" } : {}) }} viewBox="0 0 100 100" preserveAspectRatio="none">
         <polygon points={polygon} fill={fill} stroke={stroke} strokeWidth={strokeWidth} {...(d.border ? { vectorEffect: "non-scaling-stroke" } : {})} />
       </svg>
     );
@@ -144,19 +145,32 @@ function pictureNode(im: ImageDeco, key: string, scale: number): React.ReactNode
   const box = boxOf(im);
   const look: React.CSSProperties = { ...(transform ? { transform } : {}), ...(im.alpha !== undefined ? { opacity: im.alpha } : {}) };
   const outline = outlineCss(im, scale);
-  if (im.tile) {
-    const { x, y, w, h } = im.tile;
-    const px = (v: number) => `${Math.round(v * scale * 1000) / 1000}px`;
-    return <div key={key} style={{ ...box, pointerEvents: "none", backgroundImage: `url(${im.src})`, backgroundRepeat: "repeat", backgroundPosition: `${px(x)} ${px(y)}`, backgroundSize: `${px(w)} ${px(h)}`, ...outline, ...look }} />;
+  if (!im.crop && !im.tile && !im.level && Object.keys(outline).length === 0) {
+    return <img key={key} src={im.src} alt="" draggable={false} style={{ ...box, objectFit: "contain", pointerEvents: "none", ...look }} />;
   }
-  const outlined = Object.keys(outline).length > 0;
-  if (!im.crop && !outlined) return <img key={key} src={im.src} alt="" draggable={false} style={{ ...box, objectFit: "contain", pointerEvents: "none", ...look }} />;
+  const inner = im.level ? <div style={levelBox(im)}>{fillingPicture(im, scale)}</div> : fillingPicture(im, scale);
+  return <div key={key} data-crop="" style={{ ...box, overflow: "hidden", pointerEvents: "none", ...outline, ...look }}>{inner}</div>;
+}
+
+/** The upright box around a turned shape, seen from inside it: a picture that does not turn with its shape fills this. */
+function levelBox({ w, h, rot = 0, flipH, flipV }: ImageDeco): React.CSSProperties {
+  const a = (rot * Math.PI) / 180, cos = Math.abs(Math.cos(a)), sin = Math.abs(Math.sin(a));
+  const [bw, bh] = [((w * cos + h * sin) / w) * 100, ((w * sin + h * cos) / h) * 100].map((v) => Math.round(v * 1000) / 1000);
+  // The shape's own transform backwards.
+  const transform = [flipV && "scaleY(-1)", flipH && "scaleX(-1)", `rotate(${-rot}deg)`].filter(Boolean).join(" ");
+  return { position: "absolute", left: `${(100 - bw) / 2}%`, top: `${(100 - bh) / 2}%`, width: `${bw}%`, height: `${bh}%`, transform };
+}
+
+function fillingPicture(im: ImageDeco, scale: number): React.ReactNode {
+  if (im.tile) {
+    const px = (v: number) => `${Math.round(v * scale * 1000) / 1000}px`;
+    const { x, y, w, h } = im.tile;
+    return <div style={{ position: "absolute", inset: 0, backgroundImage: `url(${im.src})`, backgroundRepeat: "repeat", backgroundPosition: `${px(x)} ${px(y)}`, backgroundSize: `${px(w)} ${px(h)}` }} />;
+  }
   const { l, t, r, b } = im.crop ?? { l: 0, t: 0, r: 0, b: 0 };
   const [w, h] = [1 - l - r, 1 - t - b];
   return (
-    <div key={key} data-crop="" style={{ ...box, overflow: "hidden", pointerEvents: "none", ...outline, ...look }}>
-      <img src={im.src} alt="" draggable={false}
-        style={{ position: "absolute", left: `${(-l / w) * 100}%`, top: `${(-t / h) * 100}%`, width: `${100 / w}%`, height: `${100 / h}%`, maxWidth: "none" }} />
-    </div>
+    <img src={im.src} alt="" draggable={false}
+      style={{ position: "absolute", left: `${(-l / w) * 100}%`, top: `${(-t / h) * 100}%`, width: `${100 / w}%`, height: `${100 / h}%`, maxWidth: "none" }} />
   );
 }

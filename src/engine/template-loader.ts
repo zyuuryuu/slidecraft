@@ -9,6 +9,7 @@ import JSZip from "jszip";
 import { loadZipSafe, readCappedString, readEntryString, ZIP_LIMITS } from "./zip-safe";
 import type { SlideIR } from "./slide-schema";
 import type { TakeawayBand } from "./takeaway-band";
+import type { SubtitleBand } from "./subtitle-band";
 import { pickLayout, bestBodyBearing, bodiesReadInOrder, quoteTextHasBox, usesMetaIdxConvention, recoverLayoutTitle, recoverLayoutSubtitle, placeholderRole, BUILTIN_ROLE_DESCR_PREFIX, type LayoutCatalog, type PlaceholderRole } from "./template-catalog";
 import { inferFunction, type ElementFunction } from "./master-scorer";
 import { preferFieldVariant } from "./field-variant";
@@ -155,6 +156,7 @@ export interface ImageDeco extends DecoShape {
   tile?: { x: number; y: number; w: number; h: number }; // #1163: repeated at this size, one copy starting at x/y (inches from the box)
   alpha?: number; // #1153: absent = opaque
   rot?: number; // #1119: as in DecoRect
+  level?: boolean; // #1163: the shape is turned, the picture in it is not
   flipH?: boolean;
   flipV?: boolean;
 }
@@ -172,6 +174,7 @@ export interface LayoutInfo {
   takeawayBand?: TakeawayBand; // set per slide by takeaway-band.ts (#973), never by the loader
   hidesMasterShapes?: boolean; // #1135: showMasterSp="0" — the master's shapes, pictures and texts are not drawn here
   master?: MasterData; // #99: this layout's own master, when that is NOT the template's primary one (slide-masters.ts)
+  subtitleBand?: SubtitleBand; // set per slide by subtitle-band.ts (#1110), never by the loader
 }
 
 export interface MasterStyle {
@@ -645,6 +648,8 @@ async function extractImages(shapes: readonly DrawnShape[], theme: Record<string
       ...(amt && amt !== "100000" ? { alpha: Number(amt) / 100000 } : {}),
       ...decoShape(withThemeStyle(own, xml, styles), { cx: +ext[1], cy: +ext[2] }, { w, h, rot: spin.rot }, theme),
       ...spinFields(spin),
+      // rotWithShape left out = the picture stays level (LibreOffice reads it so too).
+      ...(kind === "sp" && spin.rot && !/<a:blipFill\b[^>]*\brotWithShape="(?:1|true)"/.test(blip) ? { level: true } : {}),
     });
   }
   return out;

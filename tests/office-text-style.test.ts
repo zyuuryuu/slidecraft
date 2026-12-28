@@ -18,7 +18,7 @@ const FILES = readdirSync(DIR).filter((f) => f.endsWith(".pptx")).sort();
 const bytesOf = (f: string) => new Uint8Array(readFileSync(resolve(DIR, f)));
 const TITLE_TYPES = ["title", "ctrTitle"];
 
-interface TextStyle { fontSize?: number; fontColor?: string; bold?: boolean; align?: string; fontName?: string }
+interface TextStyle { fontSize?: number; fontColor?: string; bold?: boolean; align?: string; fontName?: string; eaFontName?: string }
 
 /** `<a:lvlNpPr>` に書いてある値だけ。defPPr は見ない。 */
 function levelProps(listStyle: string, level: number): TextStyle {
@@ -34,6 +34,7 @@ function levelProps(listStyle: string, level: number): TextStyle {
   set("bold", b === undefined ? undefined : b === "1");
   set("align", /\balgn="(\w+)"/.exec(m[1])?.[1]);
   set("fontName", /<a:latin typeface="([^"]+)"/.exec(r?.[2] ?? "")?.[1]);
+  set("eaFontName", /<a:ea typeface="([^"]+)"/.exec(r?.[2] ?? "")?.[1]);
   return out;
 }
 
@@ -60,8 +61,8 @@ describe.each(FILES)("%s", (file) => {
     const t = await loadTemplate(bytes);
     const bad: string[] = [];
     for (const l of t.layouts) for (const ph of l.placeholders) {
-      const { fontSize, fontColor, bold, align, fontName } = ph.style;
-      const want = { fontSize, fontColor, bold, align, fontName };
+      const { fontSize, fontColor, bold, align, fontName, eaFontName } = ph.style;
+      const want = { fontSize, fontColor, bold, align, fontName, eaFontName }; // 日本語の書体には既定が無い＝書いてあること
       const got = officeStyle(master, theme, ph, 1);
       for (const k of Object.keys(want) as (keyof typeof want)[]) if (want[k] !== got[k]) bad.push(`${l.name} ${ph.name} ${k}: アプリ ${want[k]} / Office ${got[k]}`);
     }
@@ -77,6 +78,7 @@ describe.each(FILES)("%s", (file) => {
       for (const level of [2, 3, 4]) {
         const got = officeStyle(master, theme, ph, level);
         if (got.fontSize !== ph.style.levelFontSizes?.[level - 2]) bad.push(`${l.name} ${ph.name} lvl${level}: ${ph.style.levelFontSizes?.[level - 2]} / ${got.fontSize}`);
+        if (got.fontName !== ph.style.fontName || got.eaFontName !== ph.style.eaFontName) bad.push(`${l.name} ${ph.name} lvl${level}: ${ph.style.eaFontName} / ${got.eaFontName}`);
         if (got.fontColor !== ph.style.fontColor) bad.push(`${l.name} ${ph.name} lvl${level}: ${ph.style.fontColor} / ${got.fontColor}`);
       }
     }
@@ -100,15 +102,19 @@ describe("0.6.0 までに作ったテンプレート", () => {
   /** 直す前の内蔵テンプレートそのもの（書き方は 0.6.0 と同じ）。 */
   const oldBytes = (name: string) => new Uint8Array(readFileSync(resolve(__dirname, `fixtures/old-templates/${name}.pptx`)));
 
-  it.each(["Pitch", "Executive"])("%s: 開くだけで今のテンプレートと同じになる", async (name) => {
-    const file = FILES.find((f) => f.includes(name))!;
+  /** 作成者を変えると、開くときの修復が掛からない＝アプリがこれまで見せていた体裁が読める。 */
+  async function unrepaired(old: Uint8Array) {
+    const { zip, text } = await partsOf(old);
+    zip.file("docProps/core.xml", (await text("docProps/core.xml")).replace("SlideCraft</dc:creator>", "ACME</dc:creator>"));
+    return loadTemplate(await zip.generateAsync({ type: "uint8array" }));
+  }
+
+  it.each(["Pitch", "Executive"])("%s: 開くだけで、これまでアプリが見せていた体裁を PowerPoint も読むようになる", async (name) => {
     const old = oldBytes(name);
     expect(await (await partsOf(old)).text("ppt/slideLayouts/slideLayout1.xml")).toContain("<a:defPPr");
-    const [a, b] = [await loadTemplate(old), await loadTemplate(bytesOf(file))];
-    // XML は書き方が違ってよい（題名の枠は、継承元との差分ではなく全部の体裁を書く）。値と、Office の読み方が同じ。
-    // 全面画像の説明だけは、内蔵テンプレート側の大きさの決め方が変わった。
-    const values = (t: typeof a) => t.layouts.filter((l) => !l.name.startsWith("Image.FullBleed")).map((l) => ({ ...l, placeholders: l.placeholders.map((p) => ({ ...p, shapeXml: "" })) }));
-    expect(values(a)).toEqual(values(b));
+    const [a, before] = [await loadTemplate(old), await unrepaired(old)];
+    const values = (t: typeof a) => t.layouts.flatMap((l) => l.placeholders.map(({ name: ph, style: { x, y, w, h, fontSize, fontColor, bold, align, fontName } }) => ({ l: l.name, ph, x, y, w, h, fontSize, fontColor, bold, align, fontName })));
+    expect(values(a)).toEqual(values(before));
     const { theme, master } = await partsOf(old);
     for (const l of a.layouts) for (const ph of l.placeholders) {
       const { fontSize, fontColor, bold, align, fontName } = ph.style;
@@ -118,9 +124,7 @@ describe("0.6.0 までに作ったテンプレート", () => {
   });
 
   it("社外のテンプレートは書き換えない", async () => {
-    const { zip, text } = await partsOf(oldBytes("Pitch"));
-    zip.file("docProps/core.xml", (await text("docProps/core.xml")).replace("SlideCraft</dc:creator>", "ACME</dc:creator>"));
-    const t = await loadTemplate(await zip.generateAsync({ type: "uint8array" }));
+    const t = await unrepaired(oldBytes("Pitch"));
     expect(await t.zip.file("ppt/slideLayouts/slideLayout1.xml")!.async("string")).toContain("<a:defPPr");
   });
 

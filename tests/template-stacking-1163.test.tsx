@@ -9,8 +9,10 @@ import JSZip from "jszip";
 import { renderDeckToHtml } from "../src/components/deck-html-export";
 import { loadTemplate, type LayoutInfo } from "../src/engine/template-loader";
 import { parseMd } from "../src/engine/md-parser";
+import { gradFillCss } from "../src/engine/ooxml-fill";
 import { customPath, presetPath } from "../src/engine/shape-path";
 import { guideValues } from "../src/engine/ooxml-guides";
+import { parseColorRef, resolveColor } from "../src/engine/ooxml-resolve";
 import { drawnShapes } from "../src/engine/shape-walk";
 
 const BASE = readFileSync(resolve(__dirname, "fixtures/templates/Twin_Bunka93897601_TemplateOnly.pptx"));
@@ -92,6 +94,25 @@ describe("#1163 画像で塗った図形", () => {
   });
 });
 
+describe("#1163 図形と一緒に回さない写真", () => {
+  it("回した図形の中でも水平に置く。rotWithShape=\"1\" なら一緒に回す", async () => {
+    const of = async (attr: string) => withShapes(sp(blip().replace("<a:blipFill", `<a:blipFill${attr}`), { attrs: ` rot="5400000"` }));
+    const upright = await of("");
+    expect(upright.layout.images.at(-1)).toMatchObject({ rot: 90, level: true });
+    expect(upright.html).toMatch(/rotate\(90deg\)[^>]*><div style="[^"]*rotate\(-90deg\)/);
+    expect((await of(` rotWithShape="1"`)).layout.images.at(-1)).not.toHaveProperty("level");
+  });
+});
+
+describe("#1163 色の名前", () => {
+  it("prstClr と sysClr を読む", () => {
+    expect(resolveColor(parseColorRef(`<a:prstClr val="black"><a:alpha val="40000"/></a:prstClr>`), { theme: {} })).toBe("000000");
+    expect(resolveColor(parseColorRef(`<a:prstClr val="dkBlue"/>`), { theme: {} })).toBe("00008B");
+    expect(resolveColor(parseColorRef(`<a:sysClr val="window" lastClr="FFFFFF"/>`), { theme: {} })).toBe("FFFFFF");
+    expect(resolveColor(parseColorRef(`<a:prstClr val="noSuchColor"/>`), { theme: {} })).toBeUndefined();
+  });
+});
+
 describe("#1163 自由な形", () => {
   const EXT = { cx: E(4), cy: E(2) };
 
@@ -126,6 +147,20 @@ describe("#1163 自由な形", () => {
     expect(layout.decorations.at(-1)).not.toHaveProperty("path");
     expect(html).toMatch(/border-radius:[\d.]+px [\d.]+px 0px 0px/);
     for (const prst of ["donut", "frame"]) expect(presetPath(`<a:prstGeom prst="${prst}"><a:avLst/></a:prstGeom>`, EXT)!.path.match(/M/g)).toHaveLength(2);
+  });
+});
+
+describe("#1163 透けていくグラデーション", () => {
+  const grad = (a: string, b: string) => gradFillCss(`<a:gradFill><a:gsLst><a:gs pos="0">${a}</a:gs><a:gs pos="100000">${b}</a:gs></a:gsLst><a:lin ang="0"/></a:gradFill>`, {})!.css;
+  const clr = (c: string, alpha?: number) => `<a:srgbClr val="${c}">${alpha === undefined ? "" : `<a:alpha val="${alpha}"/>`}</a:srgbClr>`;
+
+  it("色も透明度も変わるなら、透明な側の色も混ざる（CSS は透明な側の色を混ぜない）", () => {
+    expect(grad(clr("0000FF", 0), clr("000000"))).toContain("#00008080 50%");
+  });
+
+  it("色か透明度の片方だけが変わるなら、点は増やさない", () => {
+    expect(grad(clr("0000FF"), clr("000000"))).toBe("linear-gradient(90deg, #0000FF 0%, #000000 100%)");
+    expect(grad(clr("0000FF", 0), clr("0000FF"))).toBe("linear-gradient(90deg, #0000FF00 0%, #0000FF 100%)");
   });
 });
 

@@ -111,6 +111,25 @@ export function pictureTile(blipFill: string, src: string, w: number, h: number)
   return { x: x + at("tx", 0) / EMU_PER_INCH, y: y + at("ty", 0) / EMU_PER_INCH, w: tw, h: th };
 }
 
+type Stop = { color: string; pos: number }; // color = RRGGBB or RRGGBBAA
+const STEPS = 8;
+
+/** PowerPoint mixes the colours of two stops whatever their opacity; CSS leaves the colour of a see-through one out.
+ *  Where both the colour and the opacity change, the mix is written out as stops in between (#1163). */
+function mixedStops(stops: readonly Stop[]): Stop[] {
+  const channels = (c: string) => [0, 2, 4, 6].map((i) => parseInt(c.slice(i, i + 2) || "FF", 16));
+  return stops.flatMap((s, i) => {
+    const next = stops[i + 1];
+    if (!next || s.color.slice(0, 6) === next.color.slice(0, 6) || s.color.slice(6) === next.color.slice(6)) return [s];
+    const [a, b] = [channels(s.color), channels(next.color)];
+    const between = Array.from({ length: STEPS - 1 }, (_, k) => {
+      const t = (k + 1) / STEPS;
+      return { pos: s.pos + (next.pos - s.pos) * t, color: a.map((v, j) => Math.round(v + (b[j] - v) * t).toString(16).padStart(2, "0")).join("").toUpperCase() };
+    });
+    return [s, ...between];
+  });
+}
+
 /** Convert the FIRST `<a:gradFill>` in `fragment` (scope it yourself) into a CSS `linear-gradient` +
  *  its first stop color (a representative solid for a shape rendered as an SVG polygon/path). Returns
  *  undefined when there is no gradient or fewer than two resolvable stops. */
@@ -119,7 +138,7 @@ export function gradFillCss(
 ): { css: string; first: string } | undefined {
   const grad = fragment.match(/<a:gradFill\b[\s\S]*?<\/a:gradFill>/)?.[0];
   if (!grad) return undefined;
-  const stops: { color: string; pos: number }[] = [];
+  const stops: Stop[] = [];
   for (const gs of grad.matchAll(/<a:gs\b[^>]*\bpos="(\d+)"[^>]*>([\s\S]*?)<\/a:gs>/g)) {
     const color = resolveColor(parseColorRef(gs[2]), { theme });
     // A see-through stop as #RRGGBBAA (#1153).
@@ -137,13 +156,13 @@ export function gradFillCss(
     const ftr = (k: string) => parseInt(path[1].match(new RegExp(`\\b${k}="(-?\\d+)"`))?.[1] ?? "50000") / 1000;
     const cx = (ftr("l") + (100 - ftr("r"))) / 2;
     const cy = (ftr("t") + (100 - ftr("b"))) / 2;
-    const css = `radial-gradient(circle farthest-corner at ${round(cx)}% ${round(cy)}%, ${stops.map((s) => `#${s.color} ${round(s.pos)}%`).join(", ")})`;
+    const css = `radial-gradient(circle farthest-corner at ${round(cx)}% ${round(cy)}%, ${mixedStops(stops).map((s) => `#${s.color} ${round(s.pos)}%`).join(", ")})`;
     return { css, first: stops[0].color.slice(0, 6) };
   }
   const angRaw = grad.match(/<a:lin\b[^>]*\bang="(-?\d+)"/)?.[1];
   const oxmlDeg = angRaw ? parseInt(angRaw) / 60000 : 90;
   const cssDeg = (((oxmlDeg + 90) % 360) + 360) % 360;
-  const css = `linear-gradient(${round(cssDeg)}deg, ${stops.map((s) => `#${s.color} ${round(s.pos)}%`).join(", ")})`;
+  const css = `linear-gradient(${round(cssDeg)}deg, ${mixedStops(stops).map((s) => `#${s.color} ${round(s.pos)}%`).join(", ")})`;
   return { css, first: stops[0].color.slice(0, 6) };
 }
 
