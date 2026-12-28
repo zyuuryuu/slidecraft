@@ -63,6 +63,9 @@ export interface TextOpts {
    * PPTX target writes one paragraph (lines + joins) and lets PowerPoint wrap it, so editing reflows.
    */
   joins?: string[];
+  /** The runs are the lines of ONE paragraph: the PPTX target writes a line break (Shift+Enter) between them, and
+   *  PowerPoint does not wrap them again. */
+  softLines?: boolean;
 }
 
 export interface EdgeLineOpts {
