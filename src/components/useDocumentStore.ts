@@ -74,8 +74,8 @@ export interface SharedContent {
 }
 
 /** Nothing in it yet and nothing being typed → a deck the AI made may use this tab (#1034). */
-const isBlank = (d: DocState): boolean =>
-  !d.history.present && !d.history.past.length && !d.mdText.trim() && d.subMode === "edit" && d.hostDocId === undefined;
+export const isBlank = (d: DocState): boolean =>
+  d.hostDocId === undefined && !d.history.present && !d.history.past.length && !d.mdText.trim() && d.subMode === "edit";
 
 /** The tab goes on as a local document. An AI change it had not shown yet becomes one undo step. */
 export function released(d: DocState, c: SharedContent | undefined): DocState {

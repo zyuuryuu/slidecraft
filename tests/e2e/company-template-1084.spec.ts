@@ -43,8 +43,14 @@ async function companyProject(page: Page): Promise<Buffer> {
 test("#1084: adjusting a reopened deck starts from its own template, and cancel gives it back", async ({ page }) => {
   const scft = await companyProject(page);
   await page.waitForTimeout(1000); // the default template is in
-  await openFromStart(page, "deck.scft", scft);
+  await openFromStart(page, "other.scft", scft); // a second document: the empty tab from the start is not shown beside a file
   await expect(templateName(page)).toHaveText(/わが社の型/);
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: /📁 ファイル/ }).click();
+  await page.getByRole("menuitem", { name: /プロジェクトを開く/ }).click();
+  await (await chooser).setFiles({ name: "deck.scft", mimeType: "application/octet-stream", buffer: scft });
+  const tabs = page.locator("div.cursor-pointer[title]");
+  await expect(tabs).toHaveCount(2);
 
   await templateName(page).click();
   await page.getByRole("dialog", { name: "テンプレート" }).getByRole("button", { name: /テンプレート調整/ }).click();
@@ -54,7 +60,6 @@ test("#1084: adjusting a reopened deck starts from its own template, and cancel 
   expect(await themeInside(await saveProject(page))).toBe(await theme(COMPANY)); // only the sizes changed
 
   // The other tab keeps its own template name; the band belongs to the deck being adjusted.
-  const tabs = page.locator("div.cursor-pointer[title]");
   await tabs.nth(0).click();
   await expect(panel).toBeHidden();
   await tabs.nth(1).click();
