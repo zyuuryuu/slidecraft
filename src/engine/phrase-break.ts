@@ -39,6 +39,9 @@ function words(text: string): string[] {
 /** 「前の」「その」のような短い修飾。後ろの 1 文字の漢字（年・日・人）と離すと、「年より」だけが次の行に残る。 */
 const SHORT_NO = /^[^\s]の$/;
 
+/** 動詞に付く「方」（数え方・使い方・進め方）の前の部分。区切る辞書に無い語は「数え／方」と分かれて届く。 */
+const VERB_STEM = /[一-鿿々ぁ-ゖ][いえきぎけげしじせちてでねびべみめりれ]$/;
+
 /** 途中で折らないひとまとまり。つなぐと元の文字列に戻る。空白は前のまとまりの末尾に付く。 */
 export function phrases(text: string): string[] {
   const out: string[] = [];
@@ -59,7 +62,7 @@ export function phrases(text: string): string[] {
       } else if (NUMBER_END.test(prev) || (NUMBER_PREFIX.test(prev) && /^[0-9０-９]/.test(w))) join = true; // 数と単位・第3
       else if (/[ァ-ヺー]$/.test(prev) && /^[ァ-ヺー]/.test(w)) join = true; // スマートフォン
       else if (KANJI_1.test(w)) { // 1 文字の漢字: 前が漢字・カタカナなら接尾（属人化・効率化）、でなければ次の語の頭
-        join = KANJI_END.test(prev) && !HIRAGANA.test([...prev].pop()!) || /[0-9０-９] ?[かヶカケ]$/.test(prev) || SHORT_NO.test(prev); // 5か所・前の年
+        join = KANJI_END.test(prev) && !HIRAGANA.test([...prev].pop()!) || /[0-9０-９] ?[かヶカケ]$/.test(prev) || SHORT_NO.test(prev) || (w === "方" && VERB_STEM.test(prev)); // 5か所・前の年・数え方
       } else if (KANJI_1.test(prev) && KANJI_START.test(w)) join = true; // 1 文字の接頭（新制度）
       else join = !JAPANESE.test(w) && !/^[0-9０-９A-Za-z]/.test(w) && !/^[（「『【〔［(]/.test(w);
     }
@@ -81,8 +84,11 @@ const HAS_HALF_WIDTH = /[ -~]/;
 const COMPOUND_COST = 0.15;
 /** 補助の動詞の前（「止まって／いる」）で折る損。短い行ができても、ほかで折れるならそちらを選ぶ。 */
 const AUXILIARY_COST = 0.5;
+/** 「入荷の／集中」のように、修飾と名詞の間で折る損。ほぼ同じ長さで折れる「・」や読点の後があれば、そちらを選ぶ。 */
+const MODIFIER_COST = 0.05;
 const breakCost = (line: string, next: string) => {
   if (line.endsWith("て") && AUXILIARY.test(next)) return AUXILIARY_COST;
+  if (/[^も]の$/.test(line)) return MODIFIER_COST;
   return HIRAGANA.test([...line].pop()!) || PAUSE_END.test(line) ? 0 : COMPOUND_COST;
 };
 /** 最後の行がこの文字数以下だと、間違いに見える。 */

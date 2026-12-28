@@ -243,6 +243,14 @@ export function withPanels(raw: LayoutDef, palette: Readonly<Record<PaletteKey, 
   return decos.length ? { ...def, placeholders: def.placeholders.map((p) => moved.get(p.name) ?? p), decos: [...(def.decos ?? []), ...decos] } : def;
 }
 
+/** 箱の見出しを、ページの題名より大きくしない（題名が小さい左の帯の型では、段階の倍率だけだと追い越す）。`scale`: 書き出すときに本文の帯の文字へ掛かる倍率（題名には掛からない）。 */
+export function headsUnderTitle(def: LayoutDef, scale: number): LayoutDef {
+  const title = def.placeholders.find((p) => p.name === "SlideTitle.Header")?.fontSize;
+  if (!title) return def;
+  const max = Math.floor((title / scale) * 2) / 2;
+  return { ...def, placeholders: def.placeholders.map((p) => (/^(OptionLabel|StepName|CardHeading)/.test(p.name) && p.fontSize > max ? { ...p, fontSize: max } : p)) };
+}
+
 /** 数値の枠を文字の高さに合わせ、ラベルをすぐ下へ寄せる（型を掛けると数値が縮み、枠の中に余りが出るため）。 */
 export function snugValues(def: LayoutDef): LayoutDef {
   if (!/^KPI\.[234]/.test(def.name)) return def;
