@@ -13,8 +13,8 @@ import type PptxGenJS from "pptxgenjs";
 import type { DiagramSpec, XyChart } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { pieLabelInk } from "./diagram-pie";
-import { SERIES_COLORS as XY_COLORS, waterfallColor } from "./diagram-xychart";
-import { dimColor } from "./series-colors";
+import { SERIES_COLORS as XY_COLORS } from "./diagram-xychart";
+import { BUILTIN_STEPS, dimColor } from "./series-colors";
 import { baseOptions, hex, type NativeChart, type NativeChartPart, type NativeChartSeries, type SeriesFormat, type SeriesLabels } from "./pptx-native-chart-base";
 import { barSpans, barStyle, isDim, isHorizontal, labelDecimals, labelFormat, stackTotals, withinCategories, xychartRange, type WaterfallRole } from "./xychart-data";
 
@@ -88,7 +88,7 @@ const byPoint = <T>(entries: [number, T][]): Record<number, T> | undefined => (e
 
 /** Steps from total to total: a base without a fill, one series per kind of step (so each keeps its colour when the
  *  data is edited), and the values above. Below 0 a stacked base cannot hold them — null, drawn as shapes. */
-function waterfall(x: XyChart, theme: ThemeConfig, palette: readonly string[], label: (o: Partial<SeriesLabels>) => SeriesLabels): Drawn[] | null {
+function waterfall(x: XyChart, theme: ThemeConfig, label: (o: Partial<SeriesLabels>) => SeriesLabels): Drawn[] | null {
   const spans = barSpans(x);
   if (spans.some((b) => b.from < 0 || b.to < 0)) return null;
   const labels = x.categories;
@@ -96,7 +96,7 @@ function waterfall(x: XyChart, theme: ThemeConfig, palette: readonly string[], l
   const size = (b: (typeof spans)[number]) => +Math.abs(b.to - b.from).toPrecision(12);
   const bar = (name: string, values: number[], color: string, format: SeriesFormat): Drawn => ({ kind: "bar", color, data: { name, labels, values }, format });
   const step = (role: WaterfallRole, name: string): Drawn => {
-    const color = waterfallColor(role, palette);
+    const color = (theme.figure?.steps ?? BUILTIN_STEPS)[role];
     const dims = spans.flatMap((b): [number, string][] => (b.role === role && b.dim ? [[b.ci, hex(dimColor(color, theme))]] : []));
     return bar(name, spans.map((b) => (b.role === role ? size(b) : 0)), hex(color), { pointColors: byPoint(dims) });
   };
@@ -133,7 +133,7 @@ export function xyChart(spec: DiagramSpec, theme: ThemeConfig): NativeChart | nu
 
   const firstOnTop = sideways ? { firstOnTop: true } : {};
   if (style === "waterfall") {
-    const drawn = waterfall(x, theme, palette, label);
+    const drawn = waterfall(x, theme, label);
     return drawn && { ...assemble(drawn, options(false), bar, area), ...firstOnTop };
   }
 
