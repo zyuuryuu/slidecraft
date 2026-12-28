@@ -63,6 +63,9 @@ export interface TextOpts {
    * PPTX target writes one paragraph (lines + joins) and lets PowerPoint wrap it, so editing reflows.
    */
   joins?: string[];
+  /** (with lineHeight, one paragraph) A list line: its mark hangs left of the text, whose lines all start `indent`
+   *  inches in. A real bullet / number in the PPTX, so the text still lines up after an edit. */
+  bullet?: { mark: string; indent: number };
 }
 
 export interface EdgeLineOpts {

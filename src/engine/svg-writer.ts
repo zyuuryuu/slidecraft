@@ -227,6 +227,11 @@ class SvgDrawTarget implements DrawTarget {
    */
   text(lines: TextRun[], box: Box, opts: TextOpts): void {
     if (lines.length === 0) return;
+    const { bullet, ...rest } = opts;
+    if (bullet) { // a list line: its mark at the left edge, its text standing in
+      this.text([{ ...lines[0], text: bullet.mark, parts: undefined }], { ...box, w: bullet.indent }, rest);
+      box = { ...box, x: box.x + bullet.indent, w: box.w - bullet.indent };
+    }
     const x = px(box.x);
     const y = px(box.y);
     const w = px(box.w);

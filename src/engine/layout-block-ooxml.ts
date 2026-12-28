@@ -31,6 +31,9 @@ export const withLineBreakRules = (xml: string): string =>
 export const singleParagraphProps = (xml: string): string =>
   xml.replace(/(<\/a:r>)<a:pPr\b[^>]*?(?:\/>|>[\s\S]*?<\/a:pPr>)(?=<a:r>)/g, "$1");
 
+/** The bullet of a list line in PowerPoint's usual bullet font: the one inherited may lack the mark (an empty box). */
+const withBulletFont = (xml: string): string => xml.replace(/<a:buChar /g, '<a:buFont typeface="Arial"/><a:buChar ');
+
 const EMU = (inches: number) => Math.round(inches * 914400);
 const escAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -56,7 +59,7 @@ export async function layoutBlockShapeXml(src: string, box: { x: number; y: numb
   const refs = new SchemeRefs(); // ADR-0044 D0: colours leave as theme references (#880)
   const r = await paintToShapeXmlWithImages((t) => { paintLayoutBlock(t, src, box, { ...opts, fonts, schemeRefs: refs }); });
   let xml = roundCustGeomLines(finishNativePaths(refs.apply(r.xml))).replace(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*?name="SlideCraftImage-(\d+)"[\s\S]*?<\/p:sp>/g, (_m, n: string) => picXml(Number(n), r.images[Number(n)]));
-  xml = withLineBreakRules(singleParagraphProps(xml));
+  xml = withBulletFont(withLineBreakRules(singleParagraphProps(xml)));
   if (fonts) xml = applyDiagramFonts(xml, fonts);
   return { xml, images: r.images.map((im) => im.src) };
 }

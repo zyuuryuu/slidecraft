@@ -115,7 +115,7 @@ async function buildSlideXml(
   tableHead?: TableHeaderColors, // #869: table header colors from the template theme (tableHeaderColors)
   slideNumber: number | null = null, // #1088: for the layout's number box; null = a cover
 ): Promise<{ xml: string; media: SlideMedia[]; linkRels: string; charts: { parts: NativeChartParts; relId: string }[]; figures: ("native" | "shapes")[] }> {
-  const slide = drawnSlide(stored, layout); // #1109
+  const slide = drawnSlide(stored, layout, page?.themeColors); // #1109
   // Bind content to placeholders BY ROLE (not idx) via the SHARED binding — the SAME function the
   // live preview uses, so export and preview can't diverge (WYSIWYG), and any template's idx
   // convention binds correctly (an alien master's title/body idxs match through their role).

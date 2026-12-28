@@ -74,13 +74,13 @@ describe("(a) 技術報告: Source: 付きの表スライド → 内容の下に
     expect(info[0].message).toContain("Source:");
   });
 
-  it("the PPTX carries the source line as a small text box right under the content box (y = 6.70in)", async () => {
+  it("the PPTX carries the source line as a small text box right under the content box (y = 6.58in: the box gives up 0.12in for it)", async () => {
     const deck = deckOf(COVER, TABLE_SOURCE);
     const sp = spWith(await slideXml(gijutsu, deck, 1), "出典：総務省 2025");
     expect(sp).toBeDefined();
     expect(sp).toContain('name="FieldNote"');
-    expect(sp).toContain(`<a:off x="${Math.round(0.6 * 914400)}" y="${Math.round(6.7 * 914400)}"/>`);
-    expect(sp).toMatch(/sz="900"/);
+    expect(sp).toContain(`<a:off x="${Math.round(0.6 * 914400)}" y="${Math.round(6.58 * 914400)}"/>`);
+    expect(sp).toMatch(/sz="1100"/);
   });
 
   it("the preview (SlideCard SSR) draws the same line", () => {
