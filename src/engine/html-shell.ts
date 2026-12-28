@@ -144,7 +144,8 @@ html,body{width:100%;height:100%;background:#0a0e1a;overflow:hidden;font-family:
      slide onto the first printed page (the "all slides on one sheet" bug). */
   .viewport{position:static;overflow:visible;inset:auto}
   .stage{position:static;transform:none!important;width:${stageW}px;height:auto}
-  .slide{position:static;inset:auto;opacity:1!important;visibility:visible!important;transform:none!important;width:${stageW}px;height:${stageH}px;break-after:page;page-break-after:always;break-inside:avoid}
+  /* contain:size = printed as one piece; else the page edge slices a shape running past it and re-rounds the slice (#1095). */
+  .slide{position:static;inset:auto;opacity:1!important;visibility:visible!important;transform:none!important;width:${stageW}px;height:${stageH}px;break-after:page;page-break-after:always;break-inside:avoid;contain:size}
   .slide>*{transform:none!important}
   /* Explicit 1280x720 IS landscape-shaped; the landscape KEYWORD cannot be combined with
      explicit lengths (invalid, ignored, defaults to portrait), so omit it. */
