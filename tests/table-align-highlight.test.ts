@@ -82,6 +82,11 @@ describe("tableCellStyles", () => {
     expect(s.map((r) => [Object.keys(r[1].outline), Object.keys(r[3].outline)])).toEqual(Array(4).fill([["r"], ["l"]]));
     expect(s[1][1].fill).toEqual(styles([], LIGHT)[1][1].fill);
   });
+  it("in the header's own colour the header keeps its thin lines, so its cells stay apart", () => {
+    const s = styles([{ col: 3 }], LIGHT);
+    expect(s[0].map((c) => c.outline)).toEqual([{}, {}, {}, {}]);
+    expect(Object.keys(s[1][2].outline).sort().join("")).toBe("lr");
+  });
   it("a cell: only its fill, no outline; the later one wins", () => {
     const s = styles([{ col: 3 }, { cell: { row: 2, col: 3 }, color: "accent2" }, { text: "80" }], LIGHT);
     expect(s[1][2].fill.scheme!.val).toBe("accent2");

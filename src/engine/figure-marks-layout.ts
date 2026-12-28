@@ -102,7 +102,7 @@ const SQRT2 = Math.SQRT2; // the ellipse that passes through a box's corners is 
  *  left-aligned value is inside the ellipse instead of at its edge. Obstacles = every cell's text. */
 export function tableResolver(table: TableBlock, box: Box & TableBox): { resolve: MarkResolver; figure: Box; obstacles: Box[] } {
   const rects = tableCellRects(table.rows, box);
-  const texts = tableCellTextRects(table.rows, table.header, box);
+  const texts = tableCellTextRects(table.rows, table.header, box, table.align);
   const last = rects[rects.length - 1]?.[0];
   const drawnH = last ? last.y + last.h - box.y : box.h; // grown rows run below the box, a roomy table ends above its foot (#949)
   const figure = { x: box.x, y: box.y, w: box.w, h: tableFit(table.rows, box).roomy ? drawnH : Math.max(box.h, drawnH) };

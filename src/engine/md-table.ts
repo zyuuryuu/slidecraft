@@ -38,11 +38,13 @@ export function isTableRow(line: string): boolean {
   return t.startsWith("|") && t.indexOf("|", 1) !== -1 && !isSeparator(line);
 }
 
+export interface ParsedTable { rows: string[][]; align?: ColumnAlign[]; consumed: number }
+
 /**
  * Parse a contiguous GFM table starting at lines[0]; returns the rectangular rows
  * (header first), the columns' alignment (absent when no column names one) + how many lines it consumed, or null if lines[0..1] aren't a table.
  */
-export function parseMarkdownTable(lines: string[]): { rows: string[][]; align?: ColumnAlign[]; consumed: number } | null {
+export function parseMarkdownTable(lines: string[]): ParsedTable | null {
   if (lines.length < 2 || !isTableRow(lines[0]) || !isSeparator(lines[1])) return null;
   const header = splitRow(lines[0]);
   const ncol = header.length;
