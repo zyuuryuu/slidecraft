@@ -625,7 +625,7 @@ server:
 Fences not used for figures (`yaml` / `python` / `bash` / `log`, no language specified, and so on) are placed on the slide as-is as a monospace code block. The language name is preserved as a display hint.
 
 ::: warning Mermaid that can't be converted to a figure
-Mermaid's `gitGraph` / `sankey` / `C4` and the like cannot be converted to native figures and **cannot be output to PPTX either**. By default they are rejected at export time, and they never disappear silently. Replace them with a supported figure (the 12 types in [Diagrams](/en/guide/diagrams), or convertible Mermaid). For details, see the [FAQ](/en/guide/faq).
+Mermaid's `gitGraph` / `sankey` / `C4` and the like cannot be converted to native figures and **cannot be output to PPTX either**. By default they are rejected at export time, and they never disappear silently. Replace them with a supported figure (the 13 types in [Diagrams](/en/guide/diagrams), or convertible Mermaid). For details, see the [FAQ](/en/guide/faq).
 :::
 
 ---
@@ -679,7 +679,7 @@ Titles work differently: a title that does not fit is shrunk by up to 30%, and i
 
 ## Related pages
 
-- [Diagrams](/en/guide/diagrams) — 12 native types drawable with `diagram` / `mermaid` fences, plus 4 more via Mermaid
+- [Diagrams](/en/guide/diagrams) — 13 native types drawable with `diagram` / `mermaid` fences, plus 4 more via Mermaid
 - [Templates](/en/guide/templates) — the source of the look (color scheme, fonts, layouts)
 - [AI Setup](/en/guide/ai-setup) — the built-in offline AI for generation and editing
 - [MCP](/en/guide/mcp) — integration from an upstream AI agent

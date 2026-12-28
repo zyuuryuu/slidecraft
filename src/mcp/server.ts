@@ -221,7 +221,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   tool("get_authoring_guide", { description: "スライド Markdown の書き方（このテンプレのレイアウト名に解決した書式・`<!-- col/kpi/step -->` 区切り・表(GFM)・コード）＋本文 budget＋図/テンプレ作成ガイドへの入口。スライドを書く前にまずこれを読む", inputSchema: doc }, (a, extra) => run(() => G.getAuthoringGuide(sessionOf(extra, a.docId))));
   // #247: レビュー規則の on/off（セッション＝doc 単位・deck には保存しない）。id の検証は review-rules.ts（REVIEW_RULES 由来・R8）。
   tool("set_review_rules", { description: "レビュー規則の on/off（例 rules:{\"touten-used\":\"off\"}・id は activeReviewRules）。off は get_deck_issues に出ない", inputSchema: { rules: z.record(z.string(), z.enum(["on", "off"])), ...doc } }, (a, extra) => run(() => setReviewRules(entryOf(extra, a.docId, true).session, a.rules)));
-  tool("get_diagram_types", { description: "図の種類メニュー（authorable な12種＝type/label/hint）。図を入れるならまずここで種類を選ぶ（flowchart 以外に11種ある）" }, () => run(() => G.getDiagramTypes()));
+  tool("get_diagram_types", { description: "図の種類メニュー（authorable な13種＝type/label/hint）。図を入れるならまずここで種類を選ぶ（flowchart 以外に12種ある）" }, () => run(() => G.getDiagramTypes()));
   tool("get_diagram_guide", { description: "選んだ図タイプの構文＋JSON例（```diagram に書く DiagramSpec）。class/state/ER/mindmap は type ではなく ```mermaid で描く", inputSchema: { type: z.string().describe("get_diagram_types の type") } }, (a) => run(() => G.getDiagramGuide(a.type)));
 
   // ── template provisioning (T3/S2) ── acquire a template with no bytes: create one from a spec (or the
@@ -275,7 +275,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
     "export_pptx",
     {
       description: ".pptx を native-vector で headless 生成（変換不能 mermaid は default reject / skip）。既定は base64（{dataBase64, skipped}）。サーバが --root（scope）起動時は scope 配下へファイル出力し {path, skipped} を返す（filename 省略時は自動命名）",
-      inputSchema: { onUnsupportedMermaid: z.enum(["reject", "skip"]).optional(), charts: z.enum(["shapes", "native"]).optional().describe("native＝pie/xychart/radar を PowerPoint ネイティブ chart で出す（編集可・プレビューは近似）。結果に charts:{native,shapes}。既定 shapes"), filename: z.string().optional().describe("scope 配下のファイル名（scope 起動時のみ有効・拡張子 .pptx 必須・サブディレクトリ/絶対パス不可）"), ...doc },
+      inputSchema: { onUnsupportedMermaid: z.enum(["reject", "skip"]).optional(), charts: z.enum(["shapes", "native"]).optional().describe("native＝pie/xychart/scatter/radar を PowerPoint ネイティブ chart で出す（編集可・プレビューは近似）。結果に charts:{native,shapes}。既定 shapes"), filename: z.string().optional().describe("scope 配下のファイル名（scope 起動時のみ有効・拡張子 .pptx 必須・サブディレクトリ/絶対パス不可）"), ...doc },
     },
     (a, extra) =>
       run(async () => {

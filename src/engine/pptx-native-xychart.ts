@@ -13,7 +13,8 @@ import type PptxGenJS from "pptxgenjs";
 import type { DiagramSpec, XyChart } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { pieLabelInk } from "./diagram-pie";
-import { SERIES_COLORS as XY_COLORS, dimColor, waterfallColor } from "./diagram-xychart";
+import { SERIES_COLORS as XY_COLORS, waterfallColor } from "./diagram-xychart";
+import { dimColor } from "./series-colors";
 import { baseOptions, hex, type NativeChart, type NativeChartPart, type NativeChartSeries, type SeriesFormat, type SeriesLabels } from "./pptx-native-chart-base";
 import { barSpans, barStyle, isDim, isHorizontal, labelDecimals, labelFormat, stackTotals, xychartRange, type WaterfallRole } from "./xychart-data";
 

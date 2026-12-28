@@ -145,7 +145,7 @@ In addition, only embedded images that are **data URIs (`data:image/...;base64,.
 ## Related Pages
 
 - [Writing in Markdown](/en/guide/markdown-authoring) — the syntax of the content layer
-- [Diagrams](/en/guide/diagrams) — the 12 native diagram types and Mermaid
+- [Diagrams](/en/guide/diagrams) — the 13 native diagram types and Mermaid
 - [Templates](/en/guide/templates) — the source of the look
 - [AI Setup](/en/guide/ai-setup) — AI assistance for both the content and design layers
 - [MCP](/en/guide/mcp) — integration from an upstream AI agent

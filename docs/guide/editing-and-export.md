@@ -91,7 +91,7 @@ v0.6.0 以降で保存し、図・表・コード・画像を 2 つ以上並べ�
 `.pptx` として書き出します。ポイントは、**図・表が編集可能なネイティブ図形として出力される**ことです。画像として貼り付けられるのではないので、PowerPoint 側で箱・矢印・グラフ・表のセルをそのまま手直しできます。
 
 - テンプレートの色・フォント・レイアウトはそのまま維持されます。
-- `diagram` の 12 種と、変換可能な `mermaid`（class / state / ER / mindmap）はネイティブ図形になります。
+- `diagram` の 13 種と、変換可能な `mermaid`（class / state / ER / mindmap）はネイティブ図形になります。
 - 画像（データ URI）はデコードされ、メディアとして貼り込まれます。
 - `<!-- note -->` で書いた[スピーカーノート](/guide/markdown-authoring#スピーカーノート-note)は、PowerPoint の**ネイティブなノートペイン**に入ります。ノートの無いスライドにはノートパートを作らないので、ノート無しデッキの出力は従来と変わりません。
 
@@ -135,7 +135,7 @@ HTML をブラウザで印刷（または PDF 保存）すると、**1 スライ
 ::: warning gitGraph / sankey / C4 は PPTX に描けません
 変換可能な Mermaid（`class` / `state` / `ER` / `mindmap`）は自動でネイティブ図になりますが、**`gitGraph` / `sankey` / `C4` などの変換不能な Mermaid は PPTX に変換できません**。
 
-これらは**無言で消えることはなく**、既定では出力が拒否されます。該当するスライドは、対応する図——[`diagram` フェンスの 12 種](/guide/diagrams)、または変換可能な Mermaid——に置き換えてから出力してください。
+これらは**無言で消えることはなく**、既定では出力が拒否されます。該当するスライドは、対応する図——[`diagram` フェンスの 13 種](/guide/diagrams)、または変換可能な Mermaid——に置き換えてから出力してください。
 :::
 
 また、埋め込み画像は**データ URI（`data:image/...;base64,...`）のみ**が画像化されます。リモート URL やローカルパスは安全のため画像にならず、本文テキストとして扱われます（[Markdown 記法](/guide/markdown-authoring) 参照）。
@@ -145,7 +145,7 @@ HTML をブラウザで印刷（または PDF 保存）すると、**1 スライ
 ## 関連ページ
 
 - [Markdown で書く](/guide/markdown-authoring) — 内容層の記法
-- [図（ダイアグラム）](/guide/diagrams) — 12 種のネイティブ図と Mermaid
+- [図（ダイアグラム）](/guide/diagrams) — 13 種のネイティブ図と Mermaid
 - [テンプレート](/guide/templates) — 見た目の源
 - [AI設定](/guide/ai-setup) — 内容・デザイン両層の AI 補助
 - [MCP](/guide/mcp) — 上流 AI エージェントからの連携

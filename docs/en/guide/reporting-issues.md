@@ -103,7 +103,7 @@ gantt:
 ```
 ````
 
-For diagram-related issues, also note whether the target is one of the [12 native diagrams](/en/guide/diagrams) (```diagram```)
+For diagram-related issues, also note whether the target is one of the [13 native diagrams](/en/guide/diagrams) (```diagram```)
 or a diagram via `mermaid` (class / state / ER / mindmap).
 `gitGraph` / `sankey` / `C4` **cannot be converted to PPTX**, so having their output rejected is by design
 (not a bug; see the [Diagram guide](/en/guide/diagrams) and the [FAQ](/en/guide/faq) for details).

@@ -3,17 +3,20 @@
  * pptx-native-chart so the bar / line / area mapping can have a file of its own (R1). Pure logic (R2).
  */
 import type PptxGenJS from "pptxgenjs";
+import type { Box } from "./draw-target";
 import { type ThemeConfig, bareTextColor } from "./theme";
 
 /** Legend font size (pt) — the same for the native legend (baseOptions) and its width estimate in pptx-native-chart. */
 export const LEGEND_PT = 10;
 
-export type NativeChartKind = "pie" | "bar" | "line" | "area" | "radar";
+export type NativeChartKind = "pie" | "doughnut" | "bar" | "line" | "area" | "scatter" | "bubble" | "radar";
 
 export interface NativeChartSeries {
   name: string;
   labels: string[];
-  values: number[];
+  /** Scatter / bubble: null where the row belongs to another series. */
+  values: (number | null)[];
+  sizes?: (number | null)[];
 }
 
 export interface NativeChartPart {
@@ -41,15 +44,22 @@ export interface NativeChart {
   firstOnTop?: boolean;
   /** Areas as shares of 100 % (PptxGenJS writes this grouping for bars only). */
   percentArea?: boolean;
+  /** Text over the chart (a doughnut's centre); the box is in shares of the chart's frame. */
+  overlay?: { box: Box; lines: { text: string; pt: number }[]; color: string; fonts: [first: string, rest: string] };
 }
 
-/** Value labels of one series: linked to the cells, so they follow an edit of the data. */
+export type LabelPosition = "outEnd" | "ctr" | "inBase" | "t" | "b" | "l" | "r";
+
+/** Labels of one series: the values, linked to the cells so that they follow an edit of the data. */
 export interface SeriesLabels {
   /** Number format, and the points that use another one (a waterfall's "+" and "-"). */
   format: string;
   pointFormats?: Record<number, string>;
   /** Absent for an area: the format allows no position there. */
-  position?: "outEnd" | "ctr" | "inBase" | "t";
+  position?: LabelPosition;
+  pointPositions?: Record<number, LabelPosition>;
+  /** Fixed texts (a point's name). Given → only these points have a label. */
+  pointTexts?: Record<number, string>;
   color: string;
   pointColors?: Record<number, string>;
   /** Points whose label moves sideways, as a share of the chart's width. */

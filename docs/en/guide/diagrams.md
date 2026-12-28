@@ -6,8 +6,8 @@ There are two ways to author a diagram.
 
 | Method | Notation | Available types |
 |---|---|---|
-| ` ```diagram ` | **DiagramSpec** (YAML / JSON) | **12 native types** |
-| ` ```mermaid ` | Mermaid notation | The 12 types above plus **class / state / ER / mindmap** |
+| ` ```diagram ` | **DiagramSpec** (YAML / JSON) | **13 native types** |
+| ` ```mermaid ` | Mermaid notation | The 13 types above plus **class / state / ER / mindmap** |
 
 A diagram can take the place of body text on a single slide, and can also be placed inside [column dividers](/en/guide/markdown-authoring) such as `<!-- col -->`.
 
@@ -17,11 +17,11 @@ When in doubt, use ` ```diagram `. It is the canonical format SlideCraft was des
 
 ---
 
-## The `diagram` fence — 12 native types
+## The `diagram` fence — 13 native types
 
 Inside a ` ```diagram ` fence, write a **DiagramSpec** with a `type:` in YAML (or JSON).
 
-The following **12 native diagrams** can be authored (the values you specify for `type`):
+The following **13 native diagrams** can be authored (the values you specify for `type`):
 
 | `type` | Purpose |
 |---|---|
@@ -35,19 +35,20 @@ The following **12 native diagrams** can be authored (the values you specify for
 | `gantt` | Gantt chart (schedule) |
 | `journey` | Customer journey (with satisfaction scores) |
 | `xychart` | Bar, line and area charts, waterfall |
+| `scatter` | Scatter / bubble chart (relation of two numbers) |
 | `radar` | Radar chart (multi-axis comparison) |
 | `kpi` | KPI cards (large number tiles) |
 
-::: details The 12 types at a glance — node-based vs. chart-based
+::: details The 13 types at a glance — node-based vs. chart-based
 DiagramSpec has two families.
 
 - **Node-based** (`flowchart` / `network` / `orgchart` / `sequence` / `timeline`) share the vocabulary of `nodes` (`id` / `label` / `shape` / `icon` / `class` / `group` …) and `edges` (`from` / `to` / `label` …).
-- **Chart-based** (`quadrant` / `pie` / `gantt` / `xychart` / `radar` / `kpi`) usually set `nodes: []` and write their data in a top-level field dedicated to each `type` (`quadrant:` / `gantt:` / `xychart:` / `radar:` / `kpi:`). (Only `pie` also carries values on its nodes.)
+- **Chart-based** (`quadrant` / `pie` / `gantt` / `xychart` / `scatter` / `radar` / `kpi`) usually set `nodes: []` and write their data in a top-level field dedicated to each `type` (`quadrant:` / `gantt:` / `xychart:` / `scatter:` / `radar:` / `kpi:`). (Only `pie` also carries values on its nodes.)
 
 `nodes` is always a required field. When a chart-based diagram does not use nodes, write `nodes: []` explicitly.
 :::
 
-Below are minimal examples of all 12 types. Paste them straight into a fence and they render.
+Below are minimal examples of all 13 types. Paste them straight into a fence and they render.
 
 ### flowchart — Flowchart
 
@@ -164,6 +165,19 @@ nodes:
   - { id: b, label: Overseas, value: 40 }
 ```
 
+Write `style: doughnut` in `pie` for a doughnut. `center` is the text in the hole; after a line break (`\n`) it is smaller. `highlight` lists the slices that keep their colour (also on a plain pie).
+
+```diagram
+type: pie
+pie:
+  style: doughnut
+  center: "144m\nFY25"
+nodes:
+  - { id: a, label: Domestic, value: 72 }
+  - { id: b, label: Overseas, value: 56 }
+  - { id: c, label: New, value: 16 }
+```
+
 ### gantt — Gantt chart
 
 Set `nodes: []`, and in the `gantt` object write `startDate` and `tasks`. `start` / `end` are the number of days elapsed since `startDate`. `status` is `done` / `active` / `crit` / `milestone`.
@@ -253,6 +267,29 @@ xychart:
 
 Settings that have no effect and numbers that do not add up are reported as `chart-setting`: for example `horizontal` with a line series, a total that differs from the sum of the steps, or a `highlight` name that is not in the chart.
 
+### scatter — Scatter and bubble charts
+
+Points on two number axes. Each point in `series` has `x`, `y` and an optional name (`label`). With `size`, the area of the circle shows a third number (a bubble chart).
+
+```diagram
+type: scatter
+nodes: []
+scatter:
+  xlabel: Market growth (%)
+  ylabel: Margin (%)
+  sizeLabel: Sales
+  highlight: [Overseas]
+  series:
+    - points:
+        - { label: Domestic, x: 2, y: 12, size: 72 }
+        - { label: Overseas, x: 14, y: 9, size: 56 }
+        - { label: New, x: 22, y: 3, size: 16 }
+```
+
+- To colour groups differently, write one series per group and give it a `name`.
+- `sizeLabel` says what the bubble size means and is written after the x axis name. `highlight` takes point or series names.
+- The axis ranges are chosen to fit the values. To choose them yourself, write `xmin`, `xmax`, `ymin`, `ymax`.
+
 ### radar — Radar chart
 
 Set `nodes: []`, and in the `radar` object write `axes` (axis labels), `max` (the maximum axis value), and `series`. Each series' `values` must have the same number of entries as `axes`.
@@ -268,9 +305,9 @@ radar:
     - { name: Competitor, values: [3, 3, 5, 2] }
 ```
 
-::: tip Exporting as native PowerPoint charts (`pie` / `xychart` / `radar`)
+::: tip Exporting as native PowerPoint charts (`pie` / `xychart` / `scatter` / `radar`)
 By default charts are exported as groups of shapes, so the preview and the PPTX look the same. Passing
-`charts: "native"` to the MCP `export_pptx` tool turns these three types into native PowerPoint charts (with
+`charts: "native"` to the MCP `export_pptx` tool turns these four types into native PowerPoint charts (with
 their data embedded), so the recipient can fix numbers or colours via "Edit Data" in PowerPoint. The preview,
 HTML export and `get_slide_image` keep drawing them as shapes, so they are an **approximation** of what
 PowerPoint shows (PowerPoint draws native charts itself). All other diagrams are still exported as shapes,
@@ -296,7 +333,7 @@ kpi:
 
 ## The `mermaid` fence — 4 more types
 
-When you write Mermaid notation in a ` ```mermaid ` fence, SlideCraft converts it to a native diagram as far as it can. In addition to the 12 types above, the following 4 types are available **only via `mermaid`**:
+When you write Mermaid notation in a ` ```mermaid ` fence, SlideCraft converts it to a native diagram as far as it can. In addition to the 13 types above, the following 4 types are available **only via `mermaid`**:
 
 | Type | Mermaid notation |
 |---|---|
@@ -359,8 +396,8 @@ Mermaid diagrams such as `gitGraph` / `sankey` / `C4` (`C4Context` and the like)
 
 By default, slides containing these are **rejected on PPTX export** (they never disappear silently). Replace them with one of the following:
 
-- Any of the 12 native types (` ```diagram `)
-- Convertible Mermaid (`class` / `state` / `ER` / `mindmap`, and notations equivalent to the 12 types)
+- Any of the 13 native types (` ```diagram `)
+- Convertible Mermaid (`class` / `state` / `ER` / `mindmap`, and notations equivalent to the 13 types)
 
 See the [FAQ](/en/guide/faq) and [output constraints](/en/guide/faq) for details.
 :::

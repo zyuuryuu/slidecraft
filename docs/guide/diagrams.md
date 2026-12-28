@@ -6,8 +6,8 @@ SlideCraft の図は、**PPTX 上でも編集可能なネイティブ図形**と
 
 | 書き方 | 記法 | 使える種類 |
 |---|---|---|
-| ` ```diagram ` | **DiagramSpec**（YAML / JSON） | ネイティブ **12 種** |
-| ` ```mermaid ` | Mermaid 記法 | 上記 12 種に相当するもの＋ **class / state / ER / mindmap** |
+| ` ```diagram ` | **DiagramSpec**（YAML / JSON） | ネイティブ **13 種** |
+| ` ```mermaid ` | Mermaid 記法 | 上記 13 種に相当するもの＋ **class / state / ER / mindmap** |
 
 図は本文の代わりとして 1 スライドに置けるほか、`<!-- col -->` などの[カラム区切り](/guide/markdown-authoring)の中にも置けます。
 
@@ -17,11 +17,11 @@ SlideCraft の図は、**PPTX 上でも編集可能なネイティブ図形**と
 
 ---
 
-## `diagram` フェンス — ネイティブ 12 種
+## `diagram` フェンス — ネイティブ 13 種
 
 ` ```diagram ` の中に、`type:` を持つ **DiagramSpec** を YAML（または JSON）で書きます。
 
-著作できるネイティブ図は次の **12 種**です（`type` に指定する値）：
+著作できるネイティブ図は次の **13 種**です（`type` に指定する値）：
 
 | `type` | 用途 |
 |---|---|
@@ -31,23 +31,24 @@ SlideCraft の図は、**PPTX 上でも編集可能なネイティブ図形**と
 | `sequence` | シーケンス図（時系列のやり取り） |
 | `timeline` | タイムライン・年表・ロードマップ |
 | `quadrant` | 四象限マトリクス（2×2） |
-| `pie` | 円グラフ（構成比） |
+| `pie` | 円グラフ・ドーナツ（構成比） |
 | `gantt` | ガントチャート（スケジュール） |
 | `journey` | カスタマージャーニー（満足度つき） |
 | `xychart` | 棒・折れ線・面グラフ、増減の内訳（ウォーターフォール） |
+| `scatter` | 散布図・バブルチャート（2 つの数の関係） |
 | `radar` | レーダーチャート（多軸比較） |
 | `kpi` | KPI カード（大きな数字タイル） |
 
-::: details 12 種の全体像 — ノード系とチャート系
+::: details 13 種の全体像 — ノード系とチャート系
 DiagramSpec には 2 系統があります。
 
 - **ノード系**（`flowchart` / `network` / `orgchart` / `sequence` / `timeline`）は `nodes`（`id` / `label` / `shape` / `icon` / `class` / `group` …）と `edges`（`from` / `to` / `label` …）の語彙を共有します。
-- **チャート系**（`quadrant` / `pie` / `gantt` / `xychart` / `radar` / `kpi`）は多くの場合 `nodes: []` にして、`type` ごとの専用トップレベルフィールド（`quadrant:` / `gantt:` / `xychart:` / `radar:` / `kpi:`）にデータを書きます（`pie` だけはノードにも値を持たせます）。
+- **チャート系**（`quadrant` / `pie` / `gantt` / `xychart` / `scatter` / `radar` / `kpi`）は多くの場合 `nodes: []` にして、`type` ごとの専用トップレベルフィールド（`quadrant:` / `gantt:` / `xychart:` / `scatter:` / `radar:` / `kpi:`）にデータを書きます（`pie` だけはノードにも値を持たせます）。
 
 `nodes` は常に必須フィールドです。チャート系でノードを使わない場合は明示的に `nodes: []` と書いてください。
 :::
 
-以下、12 種すべての最小例です。そのままフェンスに貼れば描画されます。
+以下、13 種すべての最小例です。そのままフェンスに貼れば描画されます。
 
 ### flowchart — フローチャート
 
@@ -152,7 +153,7 @@ quadrant:
     - { label: 施策A, x: 0.2, y: 0.8 }
 ```
 
-### pie — 円グラフ
+### pie — 円グラフ・ドーナツ
 
 各ノードに正の数値 `value` を持たせます。値の比率で扇形が描かれます。
 
@@ -162,6 +163,19 @@ title: 構成比
 nodes:
   - { id: a, label: 国内, value: 60 }
   - { id: b, label: 海外, value: 40 }
+```
+
+`pie` に `style: doughnut` を書くとドーナツになります。`center` は中央に置く文字で、改行（`\n`）の後は小さく出ます。`highlight` に項目名を並べると、その項目だけ色を残します（円グラフでも使えます）。
+
+```diagram
+type: pie
+pie:
+  style: doughnut
+  center: "144億円\n2025年度"
+nodes:
+  - { id: a, label: 国内, value: 72 }
+  - { id: b, label: 海外, value: 56 }
+  - { id: c, label: 新規, value: 16 }
 ```
 
 ### gantt — ガントチャート
@@ -253,6 +267,29 @@ xychart:
 
 効かない指定や合わない数字は、レビューの `chart-setting` で知らせます。たとえば、折れ線があるのに `horizontal` を書いたとき、合計の棒が増減の和と違うとき、`highlight` の名前が見つからないときです。
 
+### scatter — 散布図・バブルチャート
+
+2 つの数の関係を点で描きます。`series` の `points` に、名前（`label`・省略可）と `x`・`y` を書きます。`size` を書くと、円の面積で 3 つ目の数を表すバブルチャートになります。
+
+```diagram
+type: scatter
+nodes: []
+scatter:
+  xlabel: 市場成長率（%）
+  ylabel: 利益率（%）
+  sizeLabel: 売上
+  highlight: [海外]
+  series:
+    - points:
+        - { label: 国内, x: 2, y: 12, size: 72 }
+        - { label: 海外, x: 14, y: 9, size: 56 }
+        - { label: 新規, x: 22, y: 3, size: 16 }
+```
+
+- 種類で色を分けるときは、`series` を分けて `name` を付けます。
+- `sizeLabel` は円の大きさの意味で、横軸の名前の後ろに出ます。`highlight` には点の名前か系列名を書きます。
+- 軸の範囲は値に合わせて自動で決まります。自分で決めるときは `xmin`・`xmax`・`ymin`・`ymax` を書きます。
+
 ### radar — レーダーチャート
 
 `nodes: []` とし、`radar` オブジェクトに `axes`（軸ラベル）・`max`（軸の最大値）・`series` を書きます。各シリーズの `values` は `axes` と同じ個数。
@@ -268,9 +305,9 @@ radar:
     - { name: 競合, values: [3, 3, 5, 2] }
 ```
 
-::: tip PowerPoint のネイティブグラフで書き出す（`pie` / `xychart` / `radar`）
+::: tip PowerPoint のネイティブグラフで書き出す（`pie` / `xychart` / `scatter` / `radar`）
 既定ではグラフも図形の集まりとして書き出され、プレビューと PPTX の見た目が一致します。MCP の `export_pptx` に
-`charts: "native"` を渡すと、この 3 種は PowerPoint のネイティブグラフ（データ埋め込み）になり、受け手が
+`charts: "native"` を渡すと、この 4 種は PowerPoint のネイティブグラフ（データ埋め込み）になり、受け手が
 PowerPoint 上で「データの編集」から数値や色を直せます。ただしプレビュー・HTML 書き出し・`get_slide_image` は
 図形描画のままなので、PowerPoint 上の見た目とは**近似**です（ネイティブグラフは PowerPoint が描きます）。
 それ以外の図は従来どおり図形で出ます。0 を下回る `waterfall` と、折れ線を混ぜた `percent` も図形で出ます。
@@ -295,7 +332,7 @@ kpi:
 
 ## `mermaid` フェンス — さらに 4 種
 
-` ```mermaid ` に Mermaid 記法を書くと、SlideCraft が可能な範囲でネイティブ図に変換します。上の 12 種に加えて、**`mermaid` 経由でのみ**次の 4 種が使えます：
+` ```mermaid ` に Mermaid 記法を書くと、SlideCraft が可能な範囲でネイティブ図に変換します。上の 13 種に加えて、**`mermaid` 経由でのみ**次の 4 種が使えます：
 
 | 種類 | Mermaid 記法 |
 |---|---|
@@ -358,8 +395,8 @@ mindmap
 
 これらを含むスライドは、既定では **PPTX 出力時に拒否されます**（無言で消えることはありません）。対応する図に置き換えてください：
 
-- ネイティブ 12 種のいずれか（` ```diagram `）
-- 変換可能な Mermaid（`class` / `state` / `ER` / `mindmap`、および 12 種に相当する記法）
+- ネイティブ 13 種のいずれか（` ```diagram `）
+- 変換可能な Mermaid（`class` / `state` / `ER` / `mindmap`、および 13 種に相当する記法）
 
 詳細は [FAQ](/guide/faq) と[出力の制約](/guide/faq)を参照してください。
 :::

@@ -104,7 +104,7 @@ gantt:
 ```
 ````
 
-図まわりの不具合なら、対象が [12 種のネイティブ図](/guide/diagrams)（```diagram```）なのか、
+図まわりの不具合なら、対象が [13 種のネイティブ図](/guide/diagrams)（```diagram```）なのか、
 `mermaid` 経由の図（class / state / ER / mindmap）なのかも書いてください。
 `gitGraph` / `sankey` / `C4` は **PPTX に変換できない**ため、出力が拒否されるのは仕様です
 （バグではありません。詳しくは [図のガイド](/guide/diagrams) と [FAQ](/guide/faq)）。
