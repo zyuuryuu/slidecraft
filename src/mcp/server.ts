@@ -23,13 +23,11 @@ import * as G from "./guides";
 import * as T from "./templates";
 import * as St from "./structure";
 import * as R from "./reads";
-import * as N from "./next-steps";
 import * as TT from "./template-tools";
 import { setReviewRules } from "./review-rules";
 import type { DeckIssue } from "../engine/deck-diagnostics";
 import { deckTitle } from "../engine/md-serializer";
 import { defaultDocId, type HostContext, type DocEntry, type TemplateStore, commitMutation, commitTemplateChange, changedIndicesOf, undoDoc, redoDoc, createSoloHostContext } from "./host-core";
-import { GuardError } from "./guard-errors";
 import { getBootstrap } from "./bootstrap";
 import { gatedToolRegistrar } from "./tool-profiles";
 import type { MetricsRecorder } from "./metrics-sink";
@@ -44,17 +42,13 @@ import { registerSharingTools } from "./sharing-tools";
 import { realEntryOf } from "./entry-mask";
 import { noteShown, refuseStep, refuseUnseen, type Slides } from "./slide-views";
 import { registerPrompts } from "./prompts";
+import { SERVER_INSTRUCTIONS } from "./instructions";
+import { isLean, issueMemory, leanEdit, hinter } from "./lean-results";
 // The ONE result envelope (tool-result.ts): ok / fail (GuardError → {ok:false,code}; else isError) / run.
 import { type ToolResult, ok, fail, run } from "./tool-result";
 
 const unb64 = (s: string): Uint8Array => new Uint8Array(Buffer.from(s, "base64"));
 
-/** Attach deterministic next-step hints (MCP layer — references tool names) to any result carrying a
- *  post-edit `diagnostics` array, so a mutation's envelope tells the AI which tool fixes what (S6). */
-const withHints = (v: unknown): unknown => {
-  const r = v as { diagnostics?: unknown };
-  return v && typeof v === "object" && Array.isArray(r.diagnostics) ? { ...(v as object), hints: N.nextStepHints(r.diagnostics as DeckIssue[]) } : v;
-};
 
 /** Build options. `onMutate` fires AFTER a mutating tool actually changed the deck — the seam the
  *  collab host uses to broadcast deckChanged. `host` supplies the control plane (DocRegistry +
@@ -69,10 +63,13 @@ export interface BuildServerOptions {
 }
 
 export function buildServer(session: Session, opts: BuildServerOptions = {}): McpServer {
-  const server = new McpServer({ name: "slidecraft", version: "0.7.0" });
+  const server = new McpServer({ name: "slidecraft", version: "0.7.0" }, { instructions: SERVER_INSTRUCTIONS });
   // ONE control plane always: an explicit host (collab) or a solo one minted around `session`
   // (stdio and any caller that doesn't bring its own multi-doc registry).
   const host: HostContext = opts.host ?? createSoloHostContext(session);
+  const lean = isLean(host); // a model reads the results → only what it does not know yet (lean-results.ts)
+  const { hintsOf, withHints } = hinter(lean);
+  const memory = issueMemory((s) => S.getDiagnostics(s).issues);
   // ADR-0037 D2 (#465): どのプロファイルに見せるかは tool-profiles.ts の表 1 箇所が決める（R8）— 以下の全登録はこのゲートを通る。
   // #512: 計測 ON のときだけ同じゲートで全 handler を包む（差し込み点はここ 1 箇所）。
   const rec = opts.metrics;
@@ -115,7 +112,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
     docId: string | undefined,
     tool: string,
     fn: (s: Session) => unknown | Promise<unknown>,
-    cc?: { opId?: string; expectedRev?: number; index?: number; target?: Slides }, // index: the slide arg → changedIndices (#407); target (default = index): what it aims at (#1019)
+    cc?: { opId?: string; expectedRev?: number; index?: number; target?: Slides; sent?: string }, // sent: the Markdown the AI wrote; index: the slide arg → changedIndices (#407); target (default = index): what it aims at (#1019)
   ): Promise<ToolResult> => {
     try {
       const entry = entryOf(extra, docId, true);
@@ -125,9 +122,15 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
       if (cc?.expectedRev !== undefined && cc.expectedRev !== entry.rev) {
         return ok({ ok: false as const, stale: true as const, expectedRev: cc.expectedRev, currentRev: entry.rev, docId: entry.docId });
       }
-      const { result, changed, rev } = await commitMutation(entry, (s) => refuseUnseen(entry, cc?.target ?? cc?.index) ?? fn(s));
+      let before: readonly DeckIssue[] = [];
+      const { result: full, changed, rev } = await commitMutation(entry, (s) => {
+        const refused = refuseUnseen(entry, cc?.target ?? cc?.index);
+        if (!refused && lean) before = memory.before(s);
+        return refused ?? fn(s);
+      });
       if (changed) host.registry.assertOpen(entry); // #1012: the human ended sharing while the edit ran
-      const changedIndices = changed ? changedIndicesOf(tool, cc?.index, result) : undefined;
+      const changedIndices = changed ? changedIndicesOf(tool, cc?.index, full) : undefined;
+      const result = lean ? leanEdit(memory.after(entry.session, full), { sent: cc?.sent, before, touched: changed ? changedIndices : [cc?.index ?? -1] }) : full;
       noteChange("edit", changed, changedIndices); // #512: 増分性（D5-3）は GUI 追随と同じ写像から
       if (changed) {
         opts.onMutate?.(tool);
@@ -198,7 +201,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   );
   tool(
     "new_project",
-    { description: ".pptx テンプレートと（任意の）Markdown から新規作成（新ドキュメントを mint）。GUI の Draft と同じ整形。書式は get_authoring_guide・図は get_diagram_types。既定は base64（templateBase64）。--root（scope）起動時は代わりに templatePath（scope 配下のファイル名）で渡せる（両方指定はエラー）。テンプレ bytes が無ければ create_template で生成できる", inputSchema: { templateBase64: z.string().optional(), templatePath: z.string().optional().describe("scope 配下のテンプレ名（.pptx/.potx・scope 起動時のみ・templateBase64 と排他）"), markdown: z.string().optional() } },
+    { description: ".pptx テンプレートと（任意の）Markdown から新規作成（新ドキュメントを mint）。GUI の Draft と同じ整形。書式は get_authoring_guide・図は get_diagram_types。既定は base64（templateBase64）。--root（scope）起動時は代わりに templatePath（scope 配下のファイル名）で渡せる（両方指定はエラー）。bytes が無ければ create_template", inputSchema: { templateBase64: z.string().optional(), templatePath: z.string().optional().describe("scope 配下のテンプレ名（.pptx/.potx・scope 起動時のみ・templateBase64 と排他）"), markdown: z.string().optional() } },
     (a, extra) => openInHost("new_project", withContract((s) => S.newProject(s, acquireScopedOrBase64(scopeRoot, a.templateBase64, a.templatePath, "pptx", { data: "templateBase64", path: "templatePath" }), a.markdown)), extra),
   );
 
@@ -207,10 +210,10 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   tool("get_deck_markdown", { description: "deck 全体を round-trip 可能な Markdown で。`deck://markdown` のミラー", inputSchema: doc }, (a, extra) => run(() => S.getDeckMarkdown(sessionOf(extra, a.docId, "all"))));
   tool("get_slide_markdown", { description: "1スライドの Markdown（auto レイアウト解決済み）", inputSchema: { ...index, ...doc } }, (a, extra) => run(() => S.getSlideMarkdown(sessionOf(extra, a.docId, a.index), a.index)));
   tool("get_slide", { description: "1スライドの構造化 read＝編集計画（capacity・predictedSplit・issues・markdown 等。項目は bootstrap）", inputSchema: { ...index, ...doc } }, (a, extra) => run(() => R.getSlide(sessionOf(extra, a.docId, a.index), a.index)));
-  tool("get_deck_issues", { description: "deck の診断（split/condense/visualize/title レバー・budget・次の一手 hints）。export 可否は validate_deck", inputSchema: doc }, (a, extra) => run(async () => { const s = sessionOf(extra, a.docId); const d = S.getDiagnostics(s); const h = await TT.withOverflowScaleHint(s, d.issues); return { ...d, issues: h.issues, hints: N.nextStepHints(h.issues, h.recipe) }; }));
-  tool("get_template_capabilities", { description: "テンプレートの能力サマリ＋レイアウト一覧（生成のプロンプト文脈）。`deck://capabilities` のミラー", inputSchema: doc }, (a, extra) => run(() => S.getCatalog(sessionOf(extra, a.docId))));
+  tool("get_deck_issues", { description: "deck の診断（split/condense/visualize/title レバー・budget・次の一手 hints）。export 可否は validate_deck", inputSchema: doc }, (a, extra) => run(async () => { const s = sessionOf(extra, a.docId); const d = S.getDiagnostics(s); const h = await TT.withOverflowScaleHint(s, d.issues); return { ...d, issues: h.issues, hints: hintsOf(h.issues, h.recipe) }; }));
+  tool("get_template_capabilities", { description: "テンプレートの能力サマリ＋レイアウト一覧（生成のプロンプト文脈）。`deck://capabilities` のミラー。layout 指定でその 1 つの寸法", inputSchema: { layout: z.string().optional(), ...doc } }, (a, extra) => run(() => { const s = sessionOf(extra, a.docId); return a.layout !== undefined ? R.getLayout(s, a.layout) : S.getCatalog(s); }));
   tool("get_project_info", { description: "現在のプロジェクトのメタ情報。`deck://info` のミラー", inputSchema: doc }, (a, extra) => run(() => S.getProjectMeta(sessionOf(extra, a.docId))));
-  tool("get_slide_fix_request", { description: "1スライドの修正 packet（埋めて set_slide_markdown で適用）", inputSchema: { ...index, ...doc } }, (a, extra) => run(() => S.getSlideFix(sessionOf(extra, a.docId, a.index), a.index)));
+  tool("get_slide_fix_request", { description: "1スライドの修正 packet（埋めて set_slide_markdown で適用）", inputSchema: { ...index, ...doc } }, (a, extra) => run(() => { const f = S.getSlideFix(sessionOf(extra, a.docId, a.index), a.index); return lean ? { ...f, currentMarkdown: undefined } : f; })); // requestText opens with it
   // Visual reads (#109 get_slide_image / #242 get_slide_html / #522 get_deck_image+html) — one shared
   // rendering, one confined rasterizer; registered here so the profile table's order holds.
   registerVisualTools({ tool, sessionOf, index, doc });
@@ -226,16 +229,16 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   tool("get_slide_pattern", { description: "経営報告でよく使うページの型。id 省略で一覧（どんな問いに答えるページか）、id 指定で中身を入れ替えて使う 1 枚分の Markdown", inputSchema: { id: z.string().optional() } }, (a) => run(() => G.getSlidePattern(a.id)));
 
   // ── template provisioning (T3/S2) ── acquire a template with no bytes: create one from a spec (or the
-  // MIDNIGHT preset). Session-independent; hand the returned templateBase64 to new_project to start.
-  tool("create_template", { description: "TemplateSpec の JSON 文字列（name＋fonts＋9色 palette・layouts 既定30）からテンプレ PPTX を生成し base64 で返す。欠落は MIDNIGHT preset で補完＋低コントラストは自動修正（notices で告知）。書式は get_template_spec_guide。返した templateBase64 を new_project に渡して着手", inputSchema: { spec: z.string().optional().describe("TemplateSpec の JSON 文字列（オブジェクトではなく文字列で渡す・部分可・省略で MIDNIGHT preset）。例: spec: '{}'") } }, (a) => run(() => T.createTemplate(a.spec)));
+  // MIDNIGHT preset). Session-independent; hand the returned templateId to use_template to start.
+  tool("create_template", { description: "TemplateSpec の JSON 文字列（name＋fonts＋9色 palette・layouts 既定30）からテンプレを生成し templateId を返す。欠落は MIDNIGHT preset で補完＋低コントラストは自動修正（notices で告知）。書式は get_template_spec_guide。templateId を use_template の id に渡して着手", inputSchema: { spec: z.string().optional().describe("TemplateSpec の JSON 文字列（オブジェクトではなく文字列で渡す・部分可・省略で MIDNIGHT preset）。例: spec: '{}'"), includeBase64: z.boolean().optional().describe("PPTX の中身も返す（約 5 万トークン。ファイルに保存するときだけ）") } }, (a) => run(() => T.provideTemplate(a.spec, a.includeBase64)));
   tool("get_template_spec_guide", { description: "create_template 用 TemplateSpec の書式ガイド＋MIDNIGHT preset 値（開始点）" }, () => run(() => T.getTemplateSpecGuide()));
 
   // ── cold bootstrap (ADR-0037 D2) ── ONE call returns the whole cold set; each section is composed
   // from the SAME functions as the 6 legacy tools (R8), which stay registered unchanged (ADR-0008 floor).
-  tool("bootstrap", { description: "セッション開始時に1回：コールド系（調達・契約）を1レスポンスで返す＝authoringGuide・diagramTypes・slidePatterns・templateSpecGuide・templateCapabilities・templates・toolNotes（ツール共通の約束）（各節は同名の旧 get_*/list_* ツールと同一内容・図タイプ別構文のみ get_diagram_guide(type) で個別取得）。doc 未オープン時は doc 依存節が {ok:false, code} で埋まる（他節は返る）", inputSchema: doc }, (a, extra) => run(() => getBootstrap(() => sessionOf(extra, a.docId), host.templates, !!host.solo, scopeRoot)));
+  tool("bootstrap", { description: "セッション開始時に1回：コールド系（調達・契約）を1レスポンスで返す＝authoringGuide・diagramTypes・slidePatterns・templateCapabilities・templates・toolNotes（ツール共通の約束）（各節は同名の旧 get_*/list_* ツールと同一内容）。doc 未オープン時は doc 依存節が {ok:false, code} で埋まる（他節は返る）", inputSchema: doc }, (a, extra) => run(() => getBootstrap(() => sessionOf(extra, a.docId), host.templates, !!host.solo, scopeRoot)));
 
   // ── deterministic mutations ──
-  tool("set_slide_markdown", { description: "1スライドを Markdown で差し替え（図/表/コードは自動保持・不正は never-silent 拒否）。書式は bootstrap。ops の JSON 配列は差分適用", inputSchema: { ...index, markdown: z.string(), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "set_slide_markdown", (s) => E.applySlideEdit(s, a.index, a.markdown), { opId: a.opId, expectedRev: a.expectedRev, index: a.index }));
+  tool("set_slide_markdown", { description: "1スライドを Markdown で差し替え（図/表/コードは自動保持・不正は never-silent 拒否）。書式は bootstrap。ops の JSON 配列は差分適用", inputSchema: { ...index, markdown: z.string(), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "set_slide_markdown", (s) => E.applySlideEdit(s, a.index, a.markdown), { opId: a.opId, expectedRev: a.expectedRev, index: a.index, sent: a.markdown }));
   tool("set_deck_markdown", { description: "⚠️ deck 全体を置換（スライド数が変わりうる・図は自動保持されない）。1枚なら set_slide_markdown", inputSchema: { markdown: z.string(), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "set_deck_markdown", (s) => S.applyDeckMarkdown(s, a.markdown), { opId: a.opId, expectedRev: a.expectedRev, target: "all" }));
   tool("split_overflowing_slides", { description: "決定論レバー: 溢れた本文スライドをフォント縮小なしで分割", inputSchema: { ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "split_overflowing_slides", (s) => S.distill(s), { opId: a.opId, expectedRev: a.expectedRev }));
   tool("convert_bullets_to_table", { description: "決定論レバー: key-value 箇条書きを GFM 表に", inputSchema: { ...index, ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "convert_bullets_to_table", (s) => S.visualizeKeyValue(s, a.index), { opId: a.opId, expectedRev: a.expectedRev, index: a.index }));
@@ -255,7 +258,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   // ── structure ops (T2/S4) ── surgical add/remove/reorder/duplicate a slide; the SURVIVING slides'
   // figures/layouts stay byte-identical (set_deck_markdown drops them). Prefix insert_/delete_/move_/
   // duplicate_ = structure vs set_/apply_/convert_/split_ = content, so the verb alone routes the AI.
-  tool("insert_slide", { description: "Markdown から新スライドを index の前/後に挿入（他スライドの図は保持）", inputSchema: { ...index, markdown: z.string(), position: z.enum(["before", "after"]).optional().describe("既定 before"), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "insert_slide", (s) => St.insertSlide(s, a.index, a.markdown, a.position), { opId: a.opId, expectedRev: a.expectedRev, target: a.index }));
+  tool("insert_slide", { description: "Markdown から新スライドを index の前/後に挿入（他スライドの図は保持）", inputSchema: { ...index, markdown: z.string(), position: z.enum(["before", "after"]).optional().describe("既定 before"), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "insert_slide", (s) => St.insertSlide(s, a.index, a.markdown, a.position), { opId: a.opId, expectedRev: a.expectedRev, target: a.index, sent: a.markdown }));
   tool("delete_slide", { description: "index のスライドを削除（最後の1枚は拒否・deletedMd を返す）", inputSchema: { ...index, ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "delete_slide", (s) => St.deleteSlide(s, a.index), { opId: a.opId, expectedRev: a.expectedRev, target: a.index }));
   tool("move_slide", { description: "スライドを fromIndex から toIndex へ移動（図/レイアウト保持）", inputSchema: { fromIndex: z.number().int().describe("0-based"), toIndex: z.number().int().describe("0-based"), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "move_slide", (s) => St.moveSlide(s, a.fromIndex, a.toIndex), { opId: a.opId, expectedRev: a.expectedRev, target: a.fromIndex }));
   tool("duplicate_slide", { description: "index のスライドを byte-identical に複製", inputSchema: { ...index, position: z.enum(["before", "after"]).optional().describe("既定 after"), ...doc, ...cc } }, (a, extra) => mutate(extra, a.docId, "duplicate_slide", (s) => St.duplicateSlide(s, a.index, a.position), { opId: a.opId, expectedRev: a.expectedRev, target: a.index }));
@@ -332,34 +335,20 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   };
   tool(
     "list_templates",
-    { description: "テンプレの一覧＝{id,name,builtin}。id を use_template に渡して着手。GUI の master レジストリが接続済みならそれを、単独（GUI 未接続）は組み込みプリセット（builtin:true）を返す。--root 起動時は <root>/templates/ 配下の .pptx/.potx（builtin:false・id は file: 始まり）も一覧に含む。bytes を自分で持っているなら create_template でも生成できる" },
-    () => run(() => T.listTemplates(host.templates, !!host.solo, scopeRoot)),
+    { description: "テンプレの一覧＝{id,name,builtin}。id を use_template に渡して着手。GUI の master レジストリが接続済みならそれを、単独（GUI 未接続）は組み込みプリセット（builtin:true）を返す。--root 起動時は <root>/templates/ 配下の .pptx/.potx（builtin:false・id は file: 始まり）も一覧に含む。多いときは query（名前の一部）で絞る", inputSchema: { query: z.string().optional() } },
+    (a) => run(() => T.listTemplates(host.templates, !!host.solo, scopeRoot, a.query)),
   );
   tool(
     "use_template",
-    { description: "テンプレ（list_templates の id）から新規プロジェクトを開始（新ドキュメントを mint・任意の Markdown）。builtin id は create_template と同じハーネスで生成、file: 始まりの id は --root 配下 templates/ のファイルから起票。既存 doc のテンプレ入替ではない。書式は get_authoring_guide", inputSchema: { id: z.string().describe("list_templates の template id（builtin または file: 始まり）"), markdown: z.string().optional() } },
+    { description: "テンプレ（list_templates の id）から新規プロジェクトを開始（新ドキュメントを mint・任意の Markdown）。file: 始まりの id は --root 配下 templates/ のファイル。既存 doc のテンプレ入替ではない。書式は get_authoring_guide", inputSchema: { id: z.string().describe("list_templates の id、または create_template の templateId"), markdown: z.string().optional() } },
     (a, extra) =>
       openInHost(
         "use_template",
         withContract(async (s) => {
-          if (host.templates) {
-            const store = host.templates;
-            const bytes = store.getBytes(a.id);
-            if (!bytes) throw new GuardError(`テンプレが見つかりません: ${a.id}（list_templates で id を確認）`, "unknown-template");
-            const res = await S.newProject(s, bytes, a.markdown);
-            const name = store.list().find((t) => t.id === a.id)?.name;
-            if (name) s.meta.templateName = name; // the minted doc's tab is named after the template
-            return res;
-          }
-          if (host.solo) {
-            // Built-in preset OR a `file:` id naming a template under <root>/templates/ (#332).
-            const { bytes, name } = await T.resolveSoloTemplate(a.id, scopeRoot);
-            const res = await S.newProject(s, bytes, a.markdown);
-            s.meta.templateName = name;
-            return res;
-          }
-          requireTemplates(); // no registry and not solo: always throws template-registry-unavailable
-          throw new Error("unreachable");
+          const { bytes, name } = await T.resolveTemplate(a.id, host.templates, !!host.solo, scopeRoot);
+          const res = await S.newProject(s, bytes, a.markdown);
+          if (name) s.meta.templateName = name; // the minted doc's tab is named after the template
+          return res;
         }),
         extra,
       ),

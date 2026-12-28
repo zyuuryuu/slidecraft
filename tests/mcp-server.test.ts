@@ -74,9 +74,9 @@ describe("mcp server (in-memory client↔server pair)", () => {
     const slideMd = (await call(client, "get_slide_markdown", { index: 1 })).data as string;
     expect(slideMd).toContain("速度");
 
-    const applied = (await call(client, "set_slide_markdown", { index: 1, markdown: "# 差替\n\n- 一点" })).data as { ok: boolean; afterMd: string };
+    const applied = (await call(client, "set_slide_markdown", { index: 1, markdown: "# 差替\n\n- 一点" })).data as { ok: boolean };
     expect(applied.ok).toBe(true);
-    expect(applied.afterMd).toContain("差替");
+    expect((await call(client, "get_slide_markdown", { index: 1 })).data).toContain("差替"); // the answer no longer echoes what was sent (ADR-0051)
 
     const v = (await call(client, "validate_deck")).data as { ok: boolean; exportReadiness: string };
     expect(v.ok).toBe(true);
@@ -165,9 +165,9 @@ describe("mcp server (in-memory client↔server pair)", () => {
     const beforeEdit = (await call(client, "get_slide_markdown", { index: 1 })).data as string;
     expect(beforeEdit).toContain("速度");
 
-    const applied = (await call(client, "set_slide_markdown", { index: 1, markdown: "# 差替\n\n- 一点" })).data as { ok: boolean; afterMd: string };
+    const applied = (await call(client, "set_slide_markdown", { index: 1, markdown: "# 差替\n\n- 一点" })).data as { ok: boolean };
     expect(applied.ok).toBe(true);
-    expect(applied.afterMd).toContain("差替");
+    expect((await call(client, "get_slide_markdown", { index: 1 })).data).toContain("差替"); // the answer no longer echoes what was sent (ADR-0051)
 
     const v = (await call(client, "validate_deck")).data as { ok: boolean };
     expect(v.ok).toBe(true);

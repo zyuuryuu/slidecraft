@@ -30,6 +30,7 @@ import { parseDesignIntent, applyDesignIntentReport } from "../engine/design-int
 import { generatePptx } from "../engine/placeholder-filler";
 import type { ChartsMode } from "../engine/pptx-native-chart";
 import { GuardError } from "./guard-errors";
+import { LAYOUT_LEGEND, summarizeLayouts } from "./layout-summary";
 
 export interface Session {
   root: string | null; // an allow-listed dir for file ops, or null = --no-fs (base64 only)
@@ -166,7 +167,7 @@ export function getCatalog(s: Session) {
   const health = assessTemplateHealth(catalog);
   // Ship the body budget alongside the layout catalog so capabilities is actionable — the agent sees
   // "this template holds ~N bullets/chars" without a separate get_deck_issues call.
-  return { summary: deckCapabilities(catalog, health.status) + augmentCapabilityNote(catalog, template.layouts), health, budget: budgetOf(catalog), entries: catalog.map((e) => ({ ...e, placeholders: e.placeholders.map((p) => ({ ...p, style: undefined })) })) };
+  return { summary: deckCapabilities(catalog, health.status) + augmentCapabilityNote(catalog, template.layouts), health, budget: budgetOf(catalog), legend: LAYOUT_LEGEND, entries: summarizeLayouts(catalog) };
 }
 
 /** Lean accessor for the authoring guides / contract digest: the loaded layout catalog + body budget

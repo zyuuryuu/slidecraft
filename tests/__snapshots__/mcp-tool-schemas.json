@@ -161,6 +161,9 @@
     "properties": {
       "spec": {
         "type": "string"
+      },
+      "includeBase64": {
+        "type": "boolean"
       }
     },
     "$schema": "https://json-schema.org/draft/2020-12/schema"
@@ -585,6 +588,9 @@
   "get_template_capabilities": {
     "type": "object",
     "properties": {
+      "layout": {
+        "type": "string"
+      },
       "docId": {
         "type": "string"
       }
@@ -679,7 +685,12 @@
   },
   "list_templates": {
     "type": "object",
-    "properties": {}
+    "properties": {
+      "query": {
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   },
   "load_client_grants": {
     "type": "object",
