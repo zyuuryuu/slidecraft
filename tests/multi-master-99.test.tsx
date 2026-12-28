@@ -153,13 +153,12 @@ describe("#99 1 つの資料は同じマスターにそろえる", () => {
     expect(rest.every((l) => l.master)).toBe(true);
   });
   it("本文ページのマスターに見合うレイアウトが無ければ、内容を落とさず元の選択のまま", async () => {
-    const t = await loadTemplate(await edited({}, (zip) => { // master 2 without its layouts of two bodies
-      for (const n of [22, 27]) zip.remove(`ppt/slideLayouts/slideLayout${n}.xml`);
+    const t = await loadTemplate(await edited({ // master 1's column layout gets a third column; master 2 still has two
+      "ppt/slideLayouts/slideLayout6.xml": (x) => x.replace(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*?<p:ph[^>]*idx="17"[\s\S]*?<\/p:sp>/, (sp) => sp + sp.replace('idx="17"', 'idx="22"')),
     }));
-    const deck = parseMd("# 表紙\n\n---\n\n<!-- slide: auto -->\n# 二つ\n\n- a\n");
-    const slide = { ...deck.slides[1], placeholders: [deck.slides[1].placeholders[0], ...["1", "2"].map((idx) => ({ idx, paragraphs: [{ segments: [{ text: idx }] }] }))] };
-    const picked = findLayout(t, autoSelectLayout(slide, 1, 3, buildCatalog(t)))!;
-    expect(buildCatalog(t).find((e) => e.name === picked.name)!.bodyCount).toBe(2);
-    expect(picked.master).toBeUndefined();
+    const deck = parseMd("# 表紙\n\n---\n\n<!-- slide: auto -->\n# 三つ\n\n- a\n");
+    const slide = { ...deck.slides[1], placeholders: [deck.slides[1].placeholders[0], ...["1", "2", "3"].map((idx) => ({ idx, paragraphs: [{ segments: [{ text: idx }] }] }))] };
+    const catalog = buildCatalog(t);
+    expect(catalog.find((e) => e.name === autoSelectLayout(slide, 1, 3, catalog))!.bodyCount).toBe(3);
   });
 });
