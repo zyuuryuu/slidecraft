@@ -21,7 +21,7 @@
  */
 import type { ImageBlock, ImageRect } from "./slide-schema";
 import { captionRect, SLIDE_IN } from "./visual-placement";
-import { escXml } from "./md-to-ooxml";
+import { BODY_FONT_XML, escXml } from "./md-to-ooxml";
 
 export { CAPTION_H } from "./visual-placement";
 /** Caption font size (pt) — smaller than body text, like a figure note. */
@@ -65,6 +65,6 @@ export function imageCaptionShapeXml(shapeId: number, cap: ImageCaption): string
     + `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>`
     + `<p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="t"><a:noAutofit/></a:bodyPr><a:lstStyle/>`
     + `<a:p><a:pPr algn="ctr"/><a:r><a:rPr lang="ja-JP" sz="${Math.round(cap.fontPt * 100)}" dirty="0">`
-    + `<a:solidFill><a:srgbClr val="${cap.color}"/></a:solidFill></a:rPr><a:t>${escXml(cap.text)}</a:t></a:r></a:p>`
+    + `<a:solidFill><a:srgbClr val="${cap.color}"/></a:solidFill>${BODY_FONT_XML}</a:rPr><a:t>${escXml(cap.text)}</a:t></a:r></a:p>`
     + `</p:txBody></p:sp>`;
 }

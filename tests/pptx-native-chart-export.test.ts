@@ -40,16 +40,19 @@ const text = (zip: JSZip, f: string) => zip.file(f)!.async("string");
 // 94A3B8 → 808080. slide4 (flowchart): those lines, the boxes 1E2761 → 4F81BD (accent1) and their text FFFFFF → 000000.
 // #960 re-pinned slide1-3.xml (charts): the series colours come from the template (accent1.. = 4F81BD, C0504D, 9BBB59)
 // and the pie's % labels take the ink that reads on them; with srgbClr values masked, nothing else moved.
+// #1097 re-pinned slide1-4.xml: the charts' texts are a third larger (9 → 12pt) and their plots leave room for it; the
+// flowchart's labels rise from 11pt to the size their boxes hold, and its straight lines have a side of exactly 0 EMU.
+// slide1-4.xml re-pinned: PptxGenJS's charset / pitchFamily on the typefaces are gone (withoutCharset); nothing else moved.
 const DEFAULT_GOLDEN: Record<string, string> = {
   "[Content_Types].xml": "dfacf6b5137abeab2d9fbb6a8de0f0a1f41f175e38850fa368c76c28d6af571a",
   "ppt/slides/_rels/slide1.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide2.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide3.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide4.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
-  "ppt/slides/slide1.xml": "142ee5d44cd4e2cfe71ed65b0ecd25afddd0c63cdcbbcfd7970cab73113500f5",
-  "ppt/slides/slide2.xml": "135631ce4502370d3f6a192300cfab100bfb7386975e1f7b4e7f8a937b1e6c4e",
-  "ppt/slides/slide3.xml": "151e117a85972136754b3ac732092fbf8eb53d28ffb5c0199c35545bc14c383f",
-  "ppt/slides/slide4.xml": "2f3ad5a6f0b3717c0f5fe57d918b40045cf9b6eb27a899b7ef110a25132880db",
+  "ppt/slides/slide1.xml": "c4c3169321b457cd5bc83d802e2477c8b179fb9856bc898aa439ac57ee1cae8b",
+  "ppt/slides/slide2.xml": "2709831b8c161cae6c071d14def9f9898b0675b2e7cb8f456363b66719f318cb",
+  "ppt/slides/slide3.xml": "f7fd150bdd7877b00205fbbb3937b4455fb197f2b2b63ef1e8aad88f3640d19c",
+  "ppt/slides/slide4.xml": "de8b316659403f25f26e231a8ef6827dad05b78d8311c841ae44ccbb85e889b9",
 };
 
 // native chart XML golden (pie / combo bar+line / radar) — pinned after a by-hand read of the XML and a
@@ -61,10 +64,14 @@ const DEFAULT_GOLDEN: Record<string, string> = {
 // <c:invertIfNegative> gone from line / radar series, <c:marker> moved before <c:dLbls>. chart1 (pie) did not move.
 // #945 re-pinned chart2 and chart3: the grid lines' colour, 94A3B8 → 808080; nothing else moved.
 // #960 re-pinned chart1-3: the same series colours and pie label ink as the shapes; nothing else moved.
+// #1097 re-pinned chart1-3: every text size is the shapes chart's, and <c:chartSpace> gained the default <c:txPr>;
+// chart1 (pie): the label a new slice takes is no longer 18pt black Arial.
+// Re-pinned chart1-3 with pptx-native-office.ts (what Office ignores, office-rules.test.ts): Japanese typefaces beside the
+// Latin ones, no rounded frame, the group's dLbls reduced to its show flags, and the pie labels' number format / separator.
 const NATIVE_CHART_GOLDEN: Record<string, string> = {
-  "ppt/charts/chart1.xml": "1e0bed7b7e469151cd0f387be0966a336f4102b89864e210e59715de5321ffcf",
-  "ppt/charts/chart2.xml": "41bcb406b79f5d9f8a359058ffe20bc511d2f0b65606f2ae8912f9fedf5f8c73",
-  "ppt/charts/chart3.xml": "dc7d030760fe9281d4677d3491cc3eb4ceb6550752aae6dabc386015635672cf",
+  "ppt/charts/chart1.xml": "e9fa2fbc85b22534a1f615cca2f03f770287eb2f49b69b0709d7f3b3ca412059",
+  "ppt/charts/chart2.xml": "6dd983cf888aa04bd705e42b95a04eb472d2540b597c64da4441ce29609459fd",
+  "ppt/charts/chart3.xml": "a82ea3d11f26478bfd59f8f3baf5b3311336f24fa6a4e5aafe4229a7058a6ef4",
 };
 
 let tpl: TemplateData;

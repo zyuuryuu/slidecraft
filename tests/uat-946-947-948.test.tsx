@@ -60,7 +60,7 @@ describe("#946 arrange-cramped は、枠の幅いっぱいに描けた横長の�
     for (const { name, tpl } of bundled) expect(issuesOf(arranged(14, 4), tpl).map((i) => i.id), name).toContain("arrange-cramped");
   });
   it("幅いっぱいでも文字が読めないほど小さい図は diagram-node-shrink が知らせる", () => {
-    for (const { name, tpl } of bundled) expect(issuesOf(arranged(2, 16), tpl).map((i) => i.id), name).toContain("diagram-node-shrink");
+    for (const { name, tpl } of bundled) expect(issuesOf(arranged(2, 24), tpl).map((i) => i.id), name).toContain("diagram-node-shrink");
   });
   it("fill で本文の横の狭い列に入った図は、列の幅いっぱいでも警告する（幅を狭めたのは本文）", () => {
     const box = { x: 0, y: 0, w: 12, h: 5 };

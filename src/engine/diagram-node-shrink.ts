@@ -15,19 +15,17 @@ import type { SlideIR } from "./slide-schema";
 import { diagramIssueText, yamlErrorText } from "./diagram-issue-text";
 import { slideFigures } from "./slide-figures";
 import { computeLayout } from "./layout-engine";
-import { fitTransform, scaledFontSize, type Box } from "./draw-target";
+import { arrangedSpec, fitTransform, scaledFontSize, type FigureBox } from "./draw-target";
 import { resolveNodeStyle } from "./diagram-painter";
+import { nodeLabelBox, nodeTextFit, nodeTextScale } from "./diagram-node-text";
 import { slideBlockDiagrams } from "./slide-diagrams";
 
 /**
- * Smallest label font (pt) the painter sets ON PURPOSE: sublabels and class-member rows floor at
- * `Math.max(font_size - 3, 7)` / `Math.max(font_size - 2, 7)` (diagram-draw.ts), so 7pt is the renderer's
- * own notion of "smallest intentional text". Auto-shrink driving the MAIN label under it means the
- * figure is below what the renderer itself considers minimal — scaledFontSize's 5pt floor is a
- * draw guard, not a legibility target. Calibration (default 11pt label, Midnight layout 2.0×0.7in,
- * solo figure): 9–10 nodes → 8.9–7.6pt (silent), 13 nodes → 5.9pt, 20 nodes → 5pt (warn).
+ * The smallest label (pt) a figure may have without a warning: the visual check's limit for the text of a figure
+ * (`minFigureFontPt`, scripts/visual-check). It was 7pt while labels shrank with their boxes; since they fill the
+ * boxes (diagram-node-text), what is still smaller needs another arrangement.
  */
-export const LEGIBLE_LABEL_PT = 7;
+export const LEGIBLE_LABEL_PT = 8;
 
 /** Figure types the node-edge engine lays out (everything else is a "second engine" with its own
  *  layout — sequence / timeline / … — and is out of scope here). */
@@ -84,13 +82,14 @@ export const invalidDiagrams = (slides: readonly SlideIR[]): { slideIndex: numbe
   brokenFigures(slides).map(({ slideIndex, where, reason }) => ({ slideIndex, message: `図（${where}）が不正なため描画されません: ${reason}（構文は get_diagram_guide）` }));
 
 /**
- * The shrink export applies to `spec`'s labeled nodes, or undefined when the smallest painted label
+ * The shrink export applies to `written`'s labeled nodes, or undefined when the smallest painted label
  * stays at/above LEGIBLE_LABEL_PT (or the figure is not node-edge / has no labeled nodes).
  * `region` = the placeholder box a beside-text figure is confined to (placeholder-filler passes the
  * resolved body placeholder's style); omit for a solo figure, which fills the slide as laid out.
  */
-export function diagramNodeShrink(spec: DiagramSpec, region?: Box): DiagramNodeShrink | undefined {
-  if (!NODE_EDGE_TYPES.has(spec.type)) return undefined;
+export function diagramNodeShrink(written: DiagramSpec, region?: FigureBox): DiagramNodeShrink | undefined {
+  if (!NODE_EDGE_TYPES.has(written.type)) return undefined;
+  const spec = arrangedSpec(written, region);
   // Export paints an embedded figure with omitTitle → the painter's default contentTop, which is
   // computeLayout's own default — so the bare call IS the export geometry.
   const positions = computeLayout(spec);
@@ -108,6 +107,7 @@ export function diagramNodeShrink(spec: DiagramSpec, region?: Box): DiagramNodeS
   }
 
   const posById = new Map(positions.map((p) => [p.nodeId, p]));
+  const textScale = nodeTextScale(spec.nodes, positions, (n) => resolveNodeStyle(spec, n), regionScale, region?.textPt);
   let minLabelPt = Infinity;
   let minNodeW = Infinity;
   let minNodeH = Infinity;
@@ -116,7 +116,8 @@ export function diagramNodeShrink(spec: DiagramSpec, region?: Box): DiagramNodeS
     if (node.shape === "start" || node.shape === "end" || !node.label.trim()) continue;
     const pos = posById.get(node.id);
     if (!pos) continue;
-    const pt = scaledFontSize(resolveNodeStyle(spec, node).font_size, layoutScale) * regionScale;
+    const own = scaledFontSize(resolveNodeStyle(spec, node).font_size, layoutScale) * textScale;
+    const pt = nodeTextFit(node, nodeLabelBox(node, pos).box, own).pt * regionScale;
     minLabelPt = Math.min(minLabelPt, pt);
     minNodeW = Math.min(minNodeW, pos.w * regionScale);
     minNodeH = Math.min(minNodeH, pos.h * regionScale);
