@@ -48,7 +48,7 @@ describe("#1119 斜めの線", () => {
   it("囲む範囲の四角ではなく、端から端までの線として読み、描く", async () => {
     const { layout, html } = await withShapes(cxn(xfrm(1, 1, 4, 2)));
     const d = last(layout.decorations);
-    expect(d).toEqual({ x: 1, y: 1, w: 4, h: 2, color: "FF0000", line: { x1: 0, y1: 0, x2: 4, y2: 2, width: 38100 / 914400 } });
+    expect(d).toEqual({ x: 1, y: 1, w: 4, h: 2, color: "FF0000", z: expect.any(Number), line: { x1: 0, y1: 0, x2: 4, y2: 2, width: 38100 / 914400 } });
     const out = await html();
     expect(out).toMatch(/<line x1="0" y1="0" x2="4" y2="2" stroke="#FF0000"/);
     expect(out).not.toMatch(/background-color:\s*#FF0000/i);
@@ -81,8 +81,8 @@ describe("#1119 斜めの線", () => {
   it("水平・垂直の線は今までどおり細い四角。90 度回した水平線は垂直の四角", async () => {
     const of = async (x: string) => last((await withShapes(cxn(x))).layout.decorations);
     const thick = 38100 / 914400;
-    expect(await of(xfrm(1, 1, 4, 0))).toEqual({ x: 1, y: 1, w: 4, h: thick, color: "FF0000" });
-    expect(await of(xfrm(1, 1, 0, 4, `flipV="1"`))).toEqual({ x: 1, y: 1, w: thick, h: 4, color: "FF0000" });
+    expect(await of(xfrm(1, 1, 4, 0))).toEqual({ x: 1, y: 1, w: 4, h: thick, color: "FF0000", z: expect.any(Number) });
+    expect(await of(xfrm(1, 1, 0, 4, `flipV="1"`))).toEqual({ x: 1, y: 1, w: thick, h: 4, color: "FF0000", z: expect.any(Number) });
     const turned = await of(xfrm(1, 3, 4, 0, deg(90)));
     expect(turned.line).toBeUndefined();
     expect([turned.x, turned.y, turned.w, turned.h].map((v) => +v.toFixed(6))).toEqual([3, 1, +thick.toFixed(6), 4]);

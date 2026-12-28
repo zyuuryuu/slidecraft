@@ -61,13 +61,15 @@ export function nameApart(layouts: readonly LayoutInfo[]): void {
   }
 }
 
-type OnMaster = Pick<LayoutInfo, "master" | "hidesMasterShapes">;
+type OnMaster = Pick<LayoutInfo, "master" | "recolored" | "hidesMasterShapes">;
 
-/** What a layout changes about the page it is drawn on: its own master's values (#99), and none of the master's shapes
+/** What a layout changes about the page it is drawn on: its own master's values (#99), in its own
+ *  colour mapping (#1188), and none of the master's shapes
  *  when it says so (#1135, showMasterSp="0"; the background still shows). undefined = the primary master as it is. */
 export function masterOverrides(layout: OnMaster | undefined): Partial<MasterData> | undefined {
-  if (!layout?.hidesMasterShapes) return layout?.master;
-  return { ...layout.master, masterDecorations: [], masterImages: [], masterStaticTexts: [] };
+  const own = layout?.recolored ?? layout?.master;
+  if (!layout?.hidesMasterShapes) return own;
+  return { ...own, masterDecorations: [], masterImages: [], masterStaticTexts: [] };
 }
 
 /** What a page on `layout` takes from its master and theme: the layout's own master, else the template's primary. */
