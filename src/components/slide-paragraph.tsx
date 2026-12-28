@@ -5,10 +5,8 @@ import { isBlankParagraphs } from "../engine/placeholder-binding";
 import { gapAbovePt, lineFactor, paragraphIndent } from "../engine/list-indent";
 import type { runFonts } from "../engine/cjk-class";
 import { markSize } from "../engine/list-marker-style";
+import { LINE_HEIGHT } from "../engine/title-fit";
 import { renderSegments } from "./inline-segments";
-
-/** Line height (em) of placeholder text at 100% line spacing. */
-export const PREVIEW_LINE_HEIGHT = 1.3;
 
 /** `marker` — what stands before the text (list-marker-style.markerTexts): the level's own bullet, or the item's number.
  *  A numbered item shows `N.` even when the master has no glyph, matching the export's buAutoNum. */
@@ -39,7 +37,7 @@ export function renderParagraph(paras: Paragraph[], idx: number, s: PlaceholderS
     <div
       key={idx}
       style={{
-        ...(line !== 1 ? { lineHeight: PREVIEW_LINE_HEIGHT * line } : {}),
+        ...(line !== 1 ? { lineHeight: LINE_HEIGHT * line } : {}),
         ...(gap > 0 ? { marginTop: px(gap) } : {}),
         ...(marL ? { paddingLeft: px(marL) } : {}),
         ...(indent ? { textIndent: px(indent) } : {}),

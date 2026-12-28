@@ -11,6 +11,7 @@
  * 面はテンプレートの XML の名前で見分ける（template-panels）。無いテンプレートと以前の
  * テンプレートでは同じ layout を返す。arrangedLayout から呼ばれ、プレビュー・書き出し・診断が同じ結果を読む（R8）。
  */
+import { insetHeightIn } from "./text-insets";
 import type { Paragraph, SlideIR } from "./slide-schema";
 import type { DecoRect, LayoutInfo, PlaceholderInfo } from "./template-loader";
 import { detectGroups } from "./group-layout";
@@ -26,7 +27,7 @@ import { EDGE, PANEL_PAD_X, PANEL_PAD_Y } from "./template-finish";
 import { roundRectAdjXml } from "./ooxml-round-rect";
 import { withShapeXfrm } from "./ooxml-geom";
 
-const INSET_IN = 0.1; // text-fit の枠の内側の余白
+const INSET_IN = 0.1; // 題名の枠の内側の余白（title-fit と同じ）
 const EPS = 0.02;
 const CALLOUT = "Callout.Bottom";
 const CALLOUT_GAP = 0.25;
@@ -38,7 +39,7 @@ type Layout = Pick<LayoutInfo, "placeholders"> & Partial<Pick<LayoutInfo, "name"
 
 const emu = (inches: number) => Math.round(inches * 914400);
 const bottomOf = (b: { y: number; h: number }) => b.y + b.h;
-const textHeightIn = (paragraphs: readonly Paragraph[], p: PlaceholderInfo) => bodyTextHeightPt(paragraphs, p.style) / 72 + 2 * INSET_IN;
+const textHeightIn = (paragraphs: readonly Paragraph[], p: PlaceholderInfo) => bodyTextHeightPt(paragraphs, p.style) / 72 + insetHeightIn(p.style);
 /** 枠の idx → そこに描く段落（描くときの改行で測る）。 */
 function boundParagraphs(slide: SlideIR, layout: Layout): Map<string, readonly Paragraph[]> {
   const byIdx = new Map(layout.placeholders.map((p) => [p.idx, p] as const));

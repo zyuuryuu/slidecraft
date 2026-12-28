@@ -24,7 +24,8 @@ import SlideFrame from "./SlideFrame";
 import { renderDeco } from "./template-decos";
 import TemplateLayer from "./TemplateLayer";
 import SlideTable from "./SlideTable";
-import { PREVIEW_LINE_HEIGHT, renderParagraph } from "./slide-paragraph";
+import { renderParagraph } from "./slide-paragraph";
+import { LINE_HEIGHT } from "../engine/title-fit";
 import { figureDrawRegion } from "../engine/figure-draw-region";
 import { imagePlaceholder, imageRect, figureAt, figureRegions } from "../engine/visual-placement";
 import { isGroupedLayout, expandGroups, groupCellOverlay } from "../engine/group-binding";
@@ -404,7 +405,7 @@ function SlideCardOnMaster({ slide: stored, slideIndex, layout, masterBgColor, m
               ...insetPadding(s.insets, scale, overlay?.insets.get(ph.idx)),
               overflow: "visible",
               ...(overlay?.oneLine.has(ph.idx) ? { whiteSpace: "nowrap" as const } : {}), // the export's wrap="none"
-              lineHeight: PREVIEW_LINE_HEIGHT,
+              lineHeight: LINE_HEIGHT,
               ...(ph.badge ? { display: "flex", flexDirection: "column" as const, justifyContent: "center" } : {}), // #975: anchor="ctr"
               // #1014 / #1091: anchor="b" / "ctr". The margins come from insetPadding, so the text sits where PowerPoint puts it.
               ...(ph.anchor ? { display: "flex", flexDirection: "column" as const, justifyContent: ph.anchor === "b" ? "flex-end" : "center" } : {}),

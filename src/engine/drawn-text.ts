@@ -6,6 +6,7 @@
  * 1 文字だけで折れる文に改行を入れる（phrase-break）。本文の行の数は、枠に
  * 余りがあるときに、段落ごとに 1 行だけ増やしてよい。題名は、枠に入る行数まで使う。
  */
+import { insetHeightIn } from "./text-insets";
 import type { Paragraph, PlaceholderContent, SlideIR } from "./slide-schema";
 import type { PlaceholderInfo } from "./template-loader";
 import { fitTitle, INSET_IN, LINE_HEIGHT, measureLines, slideRoleContent, titleFontPt } from "./title-fit";
@@ -60,7 +61,7 @@ function brokenBody(p: Paragraph, style: PlaceholderInfo["style"], spare: boolea
 
 /** 本文の段落。増やした行の分まで、枠に収まる。 */
 function brokenBodies(paragraphs: readonly Paragraph[], style: PlaceholderInfo["style"]): Paragraph[] {
-  let free = style.h * 72 - 2 * INSET_IN * 72 - bodyTextHeightPt(paragraphs, style);
+  let free = style.h * 72 - insetHeightIn(style) * 72 - bodyTextHeightPt(paragraphs, style);
   return paragraphs.map((p) => {
     const lineH = paragraphSizePt(p, style) * LINE_HEIGHT * baseLineFactor(style.levelSpacing);
     const { paragraph, extra } = brokenBody(p, style, free >= lineH);
