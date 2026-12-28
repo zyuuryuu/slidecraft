@@ -5,6 +5,7 @@
 import type PptxGenJS from "pptxgenjs";
 import type { Box } from "./draw-target";
 import { type ThemeConfig, bareTextColor } from "./theme";
+import type { XyMarks } from "./xychart-marks";
 
 /** Text sizes of a native chart (pt), the painter's own: axis texts and legends, the values. They are the sizes before
  *  the fit; buildNativeChartParts multiplies every size of the chart by the scale the painter's text gets (#1097). */
@@ -48,11 +49,27 @@ export interface NativeChart {
   firstOnTop?: boolean;
   /** Areas as shares of 100 % (PptxGenJS writes this grouping for bars only). */
   percentArea?: boolean;
+  /** #1126: series on PowerPoint's second pair of axes (pptx-native-second-axis). */
+  secondAxis?: SecondAxis;
+  edgeToEdge?: boolean;
+  /** #1126: the category axis' title, at a place of the frame (shares). */
+  categoryName?: AxisName;
+  /** #1126: shapes inside the chart: what the painter draws beside the data (pptx-native-user-shapes). */
+  drawing?: { frame: Box; marks: XyMarks; names: { text: string; box: Box; align: "left" | "right" }[]; theme: ThemeConfig };
   /** Text over the chart (a doughnut's centre); the box is in shares of the chart's frame. */
   overlay?: { box: Box; lines: { text: string; pt: number }[]; color: string; fonts: [first: string, rest: string] };
 }
 
-export type LabelPosition = "outEnd" | "ctr" | "inBase" | "t" | "b" | "l" | "r";
+export interface AxisName { text: string; x: number; y: number }
+export interface SecondAxis {
+  /** Index of each series in the chart. */
+  series: number[];
+  min: number; max: number;
+  /** Absent: the axis is there but not drawn. */
+  shown?: { step: number; format: string };
+}
+
+export type LabelPosition = "outEnd" | "inEnd" | "ctr" | "inBase" | "t" | "b" | "l" | "r";
 
 /** Labels of one series: the values, linked to the cells so that they follow an edit of the data. */
 export interface SeriesLabels {
@@ -68,6 +85,9 @@ export interface SeriesLabels {
   pointColors?: Record<number, string>;
   /** Points whose label moves sideways, as a share of the chart's width. */
   shiftX?: Record<number, number>;
+  shiftY?: Record<number, number>;
+  /** #1126: the point whose label also says the series' name; `only` = the other points have none. */
+  named?: { point: number; only: boolean; bold: boolean };
   bold?: boolean;
   font: string;
 }
@@ -76,6 +96,9 @@ export interface SeriesFormat {
   hidden?: boolean;
   /** Fill of single points ("RRGGBB"). */
   pointColors?: Record<number, string>;
+  /** #1126: bars of which only the last `share` of the length is filled, towards the angle `ang` (degrees, clockwise
+   *  from the right); the number in the sheet stays the bar's whole length. `gap` is a strip of another colour before it. */
+  tips?: { ang: number; points: Record<number, { share: number; color: string; gap?: { share: number; color: string } }> };
   labels?: SeriesLabels;
 }
 

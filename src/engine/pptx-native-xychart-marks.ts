@@ -1,0 +1,126 @@
+/**
+ * pptx-native-xychart-marks.ts — #1126, #1129: what the marks of xychart-marks are in a native chart. Data stays data:
+ * a target's mark and a range are bars on a base without a fill, a line's name is the label of its last point, and a
+ * value that made way takes PowerPoint's label position for that place. Lines at a value, the growth arrow and the
+ * notes become shapes inside the chart. The plot area is fixed at the painter's, so all of it stays in place.
+ * Pure logic (R2).
+ */
+import type { XyChart } from "./schema";
+import { type ThemeConfig, bareTextColor } from "./theme";
+import { estTextWidth } from "./draw-target";
+import type { XychartLayout } from "./diagram-xychart";
+import { valueAxisNames } from "./xychart-axes-paint";
+import { pieLabelInk } from "./diagram-pie";
+import { dimColor } from "./series-colors";
+import { AXIS_PT, hex, type NativeChart, type NativeChartSeries, type SeriesFormat, type SeriesLabels } from "./pptx-native-chart-base";
+import { barSpans, edgeToEdge, hasExtras, isDim, isHorizontal, isRight, labelDecimals, labelFormat, rightRange, xychartRange } from "./xychart-data";
+import { TARGET_GAP, TARGET_THICK, targetAlone } from "./xychart-marks";
+import { endColor, pageColor } from "./xychart-marks-paint";
+
+interface Bar { kind: "bar"; color: string; data: NativeChartSeries; format: SeriesFormat; second?: boolean }
+type Label = (o: Partial<SeriesLabels>) => SeriesLabels;
+
+/** The value axis' numbers on an axis that has only a part of the height. */
+export function partFormat(r: { step?: number; shownTo?: number; shownFrom?: number }): string {
+  const near = (r.step ?? 1) * 0.001;
+  if (r.shownTo !== undefined) return `[>${+(r.shownTo + near).toPrecision(6)}]"";General`;
+  return r.shownFrom !== undefined ? `[<${+(r.shownFrom - near).toPrecision(6)}]"";General` : "General";
+}
+
+/** A target per category: a bar as long as the target, of which only the end is filled. Null when one is too short to
+ *  have an end. A bar the same slot has only one of shares its axis and width with it; otherwise the marks span all
+ *  bars of the slot, on the second pair of axes. */
+export function targetMark(x: XyChart, si: number, lay: XychartLayout, theme: ThemeConfig): Bar | null {
+  const s = x.series[si];
+  const { ymin, ymax } = xychartRange(x);
+  const sideways = isHorizontal(x);
+  const thick = ((ymax - ymin) * TARGET_THICK) / (sideways ? lay.x1 - lay.x0 : lay.yBot - lay.yTop);
+  const values = s.values.slice(0, x.categories.length);
+  const base = Math.min(ymax, Math.max(ymin, 0));
+  const down = values.every((v) => v < base);
+  if (values.some((v) => Math.abs(v - base) < thick || (v < base) !== down)) return null;
+  const ink = bareTextColor(theme);
+  // the painter lists the marks series by series
+  const first = x.series.slice(0, si).filter((o) => o.kind === "target").reduce((n, o) => n + Math.min(o.values.length, x.categories.length), 0);
+  const points = Object.fromEntries(values.map((v, ci) => [ci, {
+    share: thick / Math.abs(v - base), color: hex(isDim(x, si, ci) ? dimColor(ink, theme) : ink),
+    ...(lay.marks?.targets[first + ci]?.gap ? { gap: { share: (thick * TARGET_GAP) / TARGET_THICK / Math.abs(v - base), color: hex(pageColor(theme)) } } : {}),
+  }]));
+  return {
+    kind: "bar", ...(targetAlone(x) ? {} : { second: true }), color: hex(ink),
+    data: { name: s.name || `target ${si + 1}`, labels: x.categories, values },
+    format: { tips: { ang: (sideways ? 0 : 270) - (down ? 180 : 0) + (sideways && down ? 360 : 0), points } },
+  };
+}
+
+/** From the low to the high value: a base without a fill, and the range on it. */
+export function rangeBars(x: XyChart, lay: XychartLayout, color: string, theme: ThemeConfig, label: Label): Bar[] {
+  const spans = barSpans(x);
+  const [low] = x.series.filter((s) => s.kind === "bar");
+  const inside = lay.values.some((v) => v.on);
+  const texts = Object.fromEntries(spans.map((b, i) => [b.ci, lay.values[i]?.text ?? ""]));
+  const dims = spans.filter((b) => b.dim).map((b) => [b.ci, dimColor(color, theme)] as const);
+  const bar = (name: string, values: number[], c: string, format: SeriesFormat): Bar => ({ kind: "bar", color: hex(c), data: { name, labels: x.categories, values }, format });
+  const size = (b: (typeof spans)[number]) => +(b.to - b.from).toPrecision(12);
+  return [
+    bar(low.name || "下限", spans.map((b) => b.from), "FFFFFF", { hidden: true }),
+    bar("幅", spans.map(size), color, {
+      ...(dims.length ? { pointColors: Object.fromEntries(dims.map(([i, c]) => [i, hex(c)])) } : {}),
+      ...(x.labels && inside ? { labels: label({ position: "ctr", pointTexts: texts, color: hex(pieLabelInk(color, theme)), pointColors: Object.fromEntries(dims.map(([i, c]) => [i, hex(pieLabelInk(c, theme))])) }) } : {}),
+    }),
+    ...(x.labels && !inside ? [bar("文字", spans.map(size), "FFFFFF", { hidden: true, labels: label({ position: "inBase", pointTexts: texts }) })] : []),
+  ];
+}
+
+/** The labels of series `si` at the painter's places: values that made way, and the name at the end of a line. */
+export function placedLabels(x: XyChart, si: number, lay: XychartLayout, own: SeriesLabels | undefined, theme: ThemeConfig, label: Label): SeriesLabels | undefined {
+  const end = lay.marks?.ends.find((e) => e.si === si);
+  if (!own && !end) return undefined;
+  const base = own ?? label({ position: "r" });
+  const right = isRight(x, si);
+  const moved = lay.values.filter((v) => v.place && v.of?.si === si);
+  const ink = (on: { color: string; dim?: boolean }) => hex(pieLabelInk(on.dim ? dimColor(on.color, theme) : on.color, theme));
+  const places = Object.fromEntries(moved.map((v) => [v.of!.ci, v.place!]));
+  const colors = Object.fromEntries(moved.flatMap((v) => (v.on ? [[v.of!.ci, ink(v.on)]] : [])));
+  const { w, h } = frameOf(lay);
+  const point = end && lay.polylines.find((p) => p.si === si)?.pts[end.ci];
+  return {
+    ...base,
+    ...(right ? { format: labelFormat(labelDecimals(x, true)) } : {}),
+    ...(moved.length || end ? {
+      pointPositions: { ...base.pointPositions, ...places, ...(end ? { [end.ci]: "r" as const } : {}) },
+      pointColors: { ...base.pointColors, ...colors, ...(end ? { [end.ci]: hex(endColor(end.color, end.dim, theme)) } : {}) },
+    } : {}),
+    ...(end && point ? {
+      named: { point: end.ci, only: !own, bold: !end.dim },
+      shiftX: { [end.ci]: +((end.x - 0.08 - point.x) / w).toFixed(5) },
+      shiftY: { [end.ci]: +((end.y + end.h / 2 - point.y) / h).toFixed(5) },
+    } : {}),
+  };
+}
+
+const frameOf = (lay: XychartLayout) => ({ x: lay.bbox.minX, y: lay.bbox.minY, w: lay.bbox.maxX - lay.bbox.minX, h: lay.bbox.maxY - lay.bbox.minY });
+
+/** The parts of the native chart that hold the marks; nothing for a chart without any. `second` = the drawn order of
+ *  the series on the second pair of axes. */
+export function marksOf(x: XyChart, lay: XychartLayout, second: number[], theme: ThemeConfig): Partial<NativeChart> & { layout?: { x: number; y: number; w: number; h: number } } {
+  if (!hasExtras(x)) return {};
+  const f = frameOf(lay);
+  const at = (px: number, py: number) => ({ x: (px - f.x) / f.w, y: (py - f.y) / f.h });
+  const left = xychartRange(x);
+  const right = rightRange(x);
+  const width = (t: string) => estTextWidth(t, AXIS_PT) / 72;
+  const sideways = isHorizontal(x);
+  return {
+    layout: { ...at(lay.x0, lay.yTop), w: (lay.x1 - lay.x0) / f.w, h: (lay.yBot - lay.yTop) / f.h },
+    ...(edgeToEdge(x) ? { edgeToEdge: true } : {}),
+    ...(second.length ? {
+      secondAxis: {
+        series: second, min: right?.ymin ?? left.ymin, max: right?.ymax ?? left.ymax,
+        ...(right ? { shown: { step: right.step, format: partFormat(right) } } : {}),
+      },
+    } : {}),
+    ...(x.xlabel ? { categoryName: { text: x.xlabel, ...(sideways ? at(lay.x0 - 0.06 - width(x.xlabel), lay.headY - 0.25) : at((lay.x0 + lay.x1 - width(x.xlabel)) / 2, lay.yBot + 0.28)) } } : {}),
+    ...(lay.marks ? { drawing: { frame: f, marks: lay.marks, names: valueAxisNames(lay), theme } } : {}),
+  };
+}
