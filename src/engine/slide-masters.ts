@@ -35,6 +35,11 @@ export async function listMasters(zip: JSZip): Promise<MasterPart[]> {
   }));
 }
 
+/** The themes the slide masters use, the primary master's first (a theme only the notes use is not listed). */
+export async function masterThemes(zip: JSZip): Promise<string[]> {
+  return [...new Set((await listMasters(zip)).map((m) => m.themePath))].filter((p) => zip.file(p));
+}
+
 /** The master a layout's .rels names, or undefined (a broken .rels → the caller keeps the primary). */
 export function masterNoOf(layoutRels: string): number | undefined {
   const no = layoutRels.match(/slideMasters\/slideMaster(\d+)\.xml"/)?.[1];
