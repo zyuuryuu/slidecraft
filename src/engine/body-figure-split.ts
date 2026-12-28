@@ -17,6 +17,7 @@ import type { DecoRect, LayoutInfo, PlaceholderInfo } from "./template-loader";
 import { placedFigures } from "./figure-placement";
 import { bodyPlaceholders } from "./visual-placement";
 import { isGroupedSlide, slideMarker } from "./slide-markers";
+import { SELF_ARRANGING, diagramExtent, nativeDiagramSpec } from "./figure-draw-region";
 import { bodyTextHeightPt } from "./text-fit";
 import { withShapeXfrm } from "./ooxml-geom";
 
@@ -40,6 +41,14 @@ export function hasColumnPanels(decos: readonly DecoRect[], a: PlaceholderInfo["
   return decos.some((d) => covers(d, a) !== covers(d, b));
 }
 
+/** 図の縦横比。枠に合わせて組み直す図（グラフ・日程表・年表）は、どんな枠にも合うので undefined。 */
+function drawnAspect(f: FigureBlock, aspectOf: (f: FigureBlock) => number | undefined): number | undefined {
+  const spec = nativeDiagramSpec(f);
+  if (!spec) return aspectOf(f);
+  const b = SELF_ARRANGING.has(spec.type) ? undefined : diagramExtent(spec);
+  return b && b.maxY > b.minY ? (b.maxX - b.minX) / (b.maxY - b.minY) : undefined;
+}
+
 interface Split { idx: Map<string, { x: number; w: number }> }
 
 function plan(slide: SlideIR, layout: Pick<LayoutInfo, "placeholders" | "decorations">, aspectOf: (f: FigureBlock) => number | undefined): Split | undefined {
@@ -56,7 +65,7 @@ function plan(slide: SlideIR, layout: Pick<LayoutInfo, "placeholders" | "decorat
   if (l.x + l.w > r.x + 0.01 || Math.abs(l.y - r.y) > 0.01 || hasColumnPanels(layout.decorations, l, r)) return undefined;
 
   const usable = r.x + r.w - l.x - GAP_IN;
-  const aspect = aspectOf(placed[0].figure);
+  const aspect = drawnAspect(placed[0].figure, aspectOf);
   const wanted = aspect ? aspect * figure.h : Infinity;
   if (figure.w >= wanted) return undefined; // 高さで決まる図は、広げても大きくならない
   const paragraphs = body[0].paragraphs;
