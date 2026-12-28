@@ -10,7 +10,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { createSession, newProject, getDeck, getCatalog, getDiagnostics } from "../src/mcp/session";
+import { createSession, newProject, getDeck, entriesAndBudget, getDiagnostics } from "../src/mcp/session";
 import { autoSelectLayout } from "../src/engine/template-loader";
 
 const ROOT = resolve(__dirname, "..");
@@ -32,7 +32,7 @@ describe("#836 グループでない画像スライドはグループ用レイ�
     it(`${file}#${index}`, async () => {
       const s = await open(readFileSync(resolve(ROOT, "samples", file), "utf8"));
       const d = getDeck(s);
-      const catalog = getCatalog(s).entries;
+      const catalog = entriesAndBudget(s).entries;
       const name = autoSelectLayout(d.slides[index], index, d.slides.length, catalog);
       expect(catalog.find((e) => e.name === name)?.groupKind).toBeUndefined();
       expect(name).toBe("13_本文（1カラム）");

@@ -2,7 +2,7 @@
  * cli-banner.ts — the one stderr line cli.ts prints once it knows its mode, and the parser `--doctor` uses
  * to read that line back from the child it spawned (#517 子 4). Format and parse live side by side so the
  * mode a diagnosis reports is the mode the server announced — one meaning, one place (R8; the round trip is
- * pinned in tests/mcp-doctor.test.ts). The text is byte-identical to the pre-#517 cli.ts lines.
+ * pinned in tests/mcp-doctor.test.ts).
  */
 
 const SOLO_PREFIX = "slidecraft mcp: ready (solo stdio, ";
@@ -10,8 +10,8 @@ const FORWARD_PREFIX = "slidecraft mcp: forwarding to live host at ";
 const ROOT_MARK = "scoped fs — root=";
 const METRICS_MARK = ", metrics → ";
 
-export function soloReadyBanner(root: string | null, metricsPath: string | undefined): string {
-  return `${SOLO_PREFIX}${root ? `${ROOT_MARK}${root}` : "--no-fs / base64"}${metricsPath ? `${METRICS_MARK}${metricsPath}` : ""})\n`;
+export function soloReadyBanner(root: string | null, metricsPath: string | undefined, noFs = false): string {
+  return `${SOLO_PREFIX}${root ? `${ROOT_MARK}${root}` : noFs ? "--no-fs / base64" : "saves to Documents/SlideCraft"}${metricsPath ? `${METRICS_MARK}${metricsPath}` : ""})\n`;
 }
 
 export function forwardBanner(url: string): string {

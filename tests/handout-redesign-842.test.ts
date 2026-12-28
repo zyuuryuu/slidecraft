@@ -12,7 +12,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import JSZip from "jszip";
 import { HANDOUT_PRESET } from "../src/engine/template-presets";
-import { createSession, newProject, getDiagnostics } from "../src/mcp/session";
+import { createSession, newProject, getDeck, getDiagnostics } from "../src/mcp/session";
 
 const ROOT = resolve(__dirname, "..");
 const SHIPPED = resolve(ROOT, "public/templates/slide/配布資料_公文書高密度_TemplateOnly.pptx");
@@ -45,6 +45,12 @@ async function warns(path: string, md: string): Promise<string[]> {
   const s = createSession();
   await newProject(s, new Uint8Array(readFileSync(path)), md);
   return getDiagnostics(s).issues.filter((i) => i.level !== "info" && i.id !== "touten-used").map((i) => `${i.slideIndex}:${i.id}`);
+}
+
+async function pages(path: string, md: string): Promise<number> {
+  const s = createSession();
+  await newProject(s, new Uint8Array(readFileSync(path)), md);
+  return getDeck(s).slides.length;
 }
 
 describe("#842 (a) 旧手作り版の役割はすべて受け皿がある", () => {
@@ -85,9 +91,13 @@ describe("#842 (c) 代表デッキで warn 以上の診断が旧版より増え�
   for (const deck of decks) {
     it(deck.split("/").pop()!, async () => {
       const md = readFileSync(deck, "utf8");
-      const before = await warns(LEGACY, md);
-      const after = await warns(SHIPPED, md);
-      expect(after.filter((w) => !before.includes(w))).toEqual([]);
+      // 本文 14pt（旧版 12pt）で分割が増えるとページ番号がずれるので、種類ごとの件数で比べる。
+      // 題名の無いスライドが分かれると、続きにも missing-title が付く。これだけは増えた枚数まで許す。
+      const count = (all: string[]) => all.map((w) => w.split(":")[1]).reduce((m, id) => m.set(id, (m.get(id) ?? 0) + 1), new Map<string, number>());
+      const before = count(await warns(LEGACY, md));
+      const after = count(await warns(SHIPPED, md));
+      const more = (await pages(SHIPPED, md)) - (await pages(LEGACY, md));
+      expect([...after].filter(([id, n]) => n > (before.get(id) ?? 0) + (id === "missing-title" ? more : 0))).toEqual([]);
     });
   }
 });

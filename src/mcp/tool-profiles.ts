@@ -28,7 +28,9 @@
  *    solo undo→redo round-trip が実測）。Issue #465 の基準「迷ったら見せる側へ倒す」。
  */
 import type { McpServer } from "@modelcontextprotocol/server";
+import type { z } from "zod";
 import { fail, withNote, type ToolResult } from "./tool-result";
+import { shownSchema } from "./tool-schema";
 
 export type McpProfile = "solo" | "collab-gui" | "collab-gui-modern" | "collab-ai" | "collab-ai-modern";
 
@@ -187,7 +189,11 @@ export function gatedToolRegistrar(
   return ((name: string, cfg: { inputSchema?: unknown }, cb: never) => {
     if (!isToolVisible(name, profile)) return undefined;
     const inner = (wrap ? wrap(name, profile, cfg, cb) : cb) as Handler;
-    const annotations = GUI.includes(profile) ? undefined : annotationsOf(name); // the GUI asks nobody
-    return register(name, annotations ? { ...cfg, annotations } : cfg, host.admitCall ? gateCall(host.admitCall, inner) : inner);
+    // The GUI asks nobody and reads the schema as a program; an AI gets the hints and the short schema (tool-schema.ts).
+    const annotations = annotationsOf(name);
+    const shown = GUI.includes(profile)
+      ? cfg
+      : { ...cfg, ...(cfg.inputSchema ? { inputSchema: shownSchema(cfg.inputSchema as z.ZodRawShape) } : {}), ...(annotations ? { annotations } : {}) };
+    return register(name, shown, host.admitCall ? gateCall(host.admitCall, inner) : inner);
   }) as McpServer["registerTool"];
 }

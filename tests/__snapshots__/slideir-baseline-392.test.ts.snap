@@ -3345,6 +3345,7 @@ title: ""
 nodes: []
 gantt:
   startDate: "2027-04-01"
+  style: roadmap
   tasks:
     - {name: 現行の棚卸し, section: 準備, start: 0, end: 21, status: done}
     - {name: 方式の決定, section: 準備, start: 21, end: 40, status: active}
@@ -3381,7 +3382,7 @@ gantt:
             ],
           },
         ],
-        "sourceLineEnd": 242,
+        "sourceLineEnd": 243,
         "sourceLineStart": 224,
       },
       {
@@ -3414,8 +3415,8 @@ gantt:
             ],
           },
         ],
-        "sourceLineEnd": 255,
-        "sourceLineStart": 244,
+        "sourceLineEnd": 256,
+        "sourceLineStart": 245,
         "table": {
           "align": [
             "left",
@@ -3513,8 +3514,8 @@ gantt:
             ],
           },
         ],
-        "sourceLineEnd": 272,
-        "sourceLineStart": 257,
+        "sourceLineEnd": 273,
+        "sourceLineStart": 258,
       },
     ],
     "template": undefined,
@@ -10663,6 +10664,7 @@ title: ""
 nodes: []
 gantt:
   startDate: "2027-04-01"
+  style: roadmap
   tasks:
     - {name: 現行の棚卸し, section: 準備, start: 0, end: 21, status: done}
     - {name: 方式の決定, section: 準備, start: 21, end: 40, status: active}

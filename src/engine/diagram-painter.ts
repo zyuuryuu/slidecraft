@@ -43,6 +43,7 @@ import { computeQuadrantLayout, paintQuadrant } from "./diagram-quadrant";
 import { computePieLayout, paintPie } from "./diagram-pie";
 import { ganttColors } from "./series-colors";
 import { computeGanttLayout, paintGantt } from "./diagram-gantt";
+import { computeRoadmapLayout, paintRoadmap } from "./diagram-roadmap";
 import { computeJourneyLayout, paintJourney } from "./diagram-journey";
 import { computeXychartLayout, paintXychart } from "./diagram-xychart";
 import { computeScatterLayout, paintScatter } from "./diagram-scatter";
@@ -184,6 +185,11 @@ export function paintDiagram(
     return;
   }
   if (spec.type === "gantt") {
+    if (spec.gantt?.style === "roadmap") {
+      const rl = computeRoadmapLayout(spec, contentTop, ganttColors(theme.figure?.series), fit);
+      paintFitted(t, options, rl.bbox, (dt) => paintRoadmap(dt, rl, theme));
+      return;
+    }
     const gl = computeGanttLayout(spec, contentTop, ganttColors(theme.figure?.series), fit);
     paintFitted(t, options, gl.bbox, (dt) => paintGantt(dt, gl, theme));
     return;
@@ -315,8 +321,8 @@ export function paintDiagram(
   });
   const labelled = routed.filter((r) => r.edge.label);
   const labels = new Map(placeEdgeLabelsLarge(
-    labelled.map((r) => ({ text: r.edge.label ?? "", points: r.points, fontSize: edgeFs })),
-    { nodes: boxPositions, lines: drawnLines, marks: [...laneMarks, ...groupNames, ...marks], frames: [...groupBboxes.values()].map(([x, y, x1, y1]) => ({ x, y, w: x1 - x, h: y1 - y })) },
+    labelled.map((r) => ({ text: r.edge.label ?? "", points: r.points, fontSize: edgeFs, ...(r.routeType === "back_edge" ? { back: true } : { from: r.edge.from }) })),
+    { nodes: boxPositions.map(({ nodeId, x, y, w, h }) => ({ x, y, w, h, diamond: nodeMap.get(nodeId)?.shape === "diamond" })), lines: drawnLines, marks: [...laneMarks, ...groupNames, ...marks], frames: [...groupBboxes.values()].map(([x, y, x1, y1]) => ({ x, y, w: x1 - x, h: y1 - y })) },
     options.plainText ? 1 : EDGE_TEXT_PT / (edgeFs * drawScale),
   ).map((l, i) => [labelled[i].edge, l]));
 

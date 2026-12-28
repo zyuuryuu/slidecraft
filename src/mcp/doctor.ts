@@ -204,14 +204,14 @@ export function doctorChildArgs(argv: string[]): { args: string[]; dropped: stri
 
 function modeLine(m: ModeBanner): string {
   if (m.kind === "forward") return `forward → ${m.url}（起動中の GUI ホストへ転送）`;
-  if (m.kind === "solo") return m.root ? `solo（scoped fs — root=${m.root}）` : "solo（--no-fs / base64）";
+  if (m.kind === "solo") return m.root ? `solo（scoped fs — root=${m.root}）` : "solo";
   return "不明（起動行がありません — 下の stderr を参照）";
 }
 
 function rootLine(r: DoctorReport): string {
   const i = r.launch.args.indexOf("--root");
   const asked = i === -1 ? undefined : r.launch.args[i + 1];
-  if (r.mode.kind === "solo") return r.mode.root ?? "未指定（--no-fs: .scft / .pptx は base64 で受け渡し）";
+  if (r.mode.kind === "solo") return r.mode.root ?? (r.launch.args.includes("--no-fs") ? "なし（--no-fs: ファイルは作らない）" : "未指定（書き出しは「書類」の SlideCraft フォルダへ）");
   if (r.mode.kind === "forward") return asked ? `${asked}（forward 中は無視 — デッキは GUI ホスト側）` : "未指定";
   return asked ? `${asked}（指定あり・起動を確認できず）` : "未指定";
 }

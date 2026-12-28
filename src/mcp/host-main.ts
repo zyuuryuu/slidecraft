@@ -5,12 +5,13 @@
  */
 import { createCollabHost } from "./host";
 import { formatReadyLine } from "./host-handshake";
+import { outputFolder } from "./output-folder";
 import { hostOptionsFromEnv } from "./host-options";
 
 async function main(): Promise<void> {
   // #727: no bind-address input exists — the host is 127.0.0.1 only (host-options.ts).
   const { port, hostJsonPath, metricsPath } = hostOptionsFromEnv(process.env);
-  const host = await createCollabHost({ port, hostJsonPath, metricsPath });
+  const host = await createCollabHost({ port, hostJsonPath, metricsPath, outputDir: outputFolder() });
   // Machine-readable handshake on STDOUT for the Tauri supervisor (P2.3) to read {url,token,guiToken}
   // directly off the child's pipe — no race against the host.json write. One tagged line. The GUI
   // token (#730) goes ONLY here (Rust's private pipe) — never to host.json or the stderr log below.

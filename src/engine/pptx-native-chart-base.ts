@@ -91,6 +91,8 @@ export interface SeriesLabels {
   /** #1126: the point whose label also says the series' name; `only` = the other points have none. */
   named?: { point: number; only: boolean; bold: boolean };
   bold?: boolean;
+  /** Points whose label has a ground of its own: a line's value over a bar. */
+  plates?: { color: string; points: number[] };
   font: string;
 }
 export interface SeriesFormat {
@@ -98,10 +100,12 @@ export interface SeriesFormat {
   hidden?: boolean;
   /** Fill of single points ("RRGGBB"). */
   pointColors?: Record<number, string>;
-  /** #1126: bars of which only the last `share` of the length is filled, towards the angle `ang` (degrees, clockwise
-   *  from the right); the number in the sheet stays the bar's whole length. `gap` is a strip of another colour before it. */
-  tips?: { ang: number; points: Record<number, { share: number; color: string; gap?: { share: number; color: string } }> };
+  /** #1126: bars without a fill of which only the end shows, as a mark `size` thick (on the value axis), `back` towards
+   *  smaller values, and `widthPt` long across it; the number in the sheet stays the bar's whole length. */
+  mark?: { size: number; back: boolean; widthPt: number };
   labels?: SeriesLabels;
+  /** A line that runs over bars: an edge in this colour (the page's). */
+  edge?: string;
 }
 
 export const hex = (c: string) => c.replace(/^#/, "");

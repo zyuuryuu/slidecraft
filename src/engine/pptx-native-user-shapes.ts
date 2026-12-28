@@ -57,7 +57,7 @@ export class UserShapesTarget implements DrawTarget {
   line(from: { x: number; y: number }, to: { x: number; y: number }, opts: Parameters<DrawTarget["line"]>[2]): void {
     const box = { x: Math.min(from.x, to.x), y: Math.min(from.y, to.y), w: Math.abs(from.x - to.x), h: Math.abs(from.y - to.y) };
     const flip = (to.x < from.x ? ' flipH="1"' : "") + (to.y < from.y ? ' flipV="1"' : "");
-    const ln = this.outline(opts.color, opts.width, (opts.dash ? '<a:prstDash val="dash"/>' : "") + (opts.arrow ? '<a:tailEnd type="triangle"/>' : ""));
+    const ln = this.outline(opts.color, opts.width, (opts.dash ? '<a:prstDash val="dash"/>' : "") + (opts.arrow ? `<a:tailEnd type="triangle"${opts.bigArrow ? ' w="lg" len="lg"' : ""}/>` : ""));
     this.items.push(this.anchor(box, `<cdr:cxnSp macro=""><cdr:nvCxnSpPr><cdr:cNvPr id="${this.id()}" name="${esc(this.names.line)}"/><cdr:cNvCxnSpPr/></cdr:nvCxnSpPr>`
       + `<cdr:spPr>${this.xfrm(box, flip)}<a:prstGeom prst="line"><a:avLst/></a:prstGeom>${ln}</cdr:spPr></cdr:cxnSp>`));
   }

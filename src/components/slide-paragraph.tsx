@@ -11,7 +11,7 @@ export const PREVIEW_LINE_HEIGHT = 1.3;
 
 /** `marker` — what stands before the text (list-marker-style.markerTexts): the level's own bullet, or the item's number.
  *  A numbered item shows `N.` even when the master has no glyph, matching the export's buAutoNum. */
-export function renderParagraph(paras: Paragraph[], idx: number, s: PlaceholderStyle, scale: number, marker: string) {
+export function renderParagraph(paras: Paragraph[], idx: number, s: PlaceholderStyle, scale: number, marker: string, boldFamily?: string) {
   const para = paras[idx];
   const level = para.bullet ? (para.level ?? 0) : 0;
   const look = para.bullet ? s.levelMarks?.[level] : undefined;
@@ -46,6 +46,7 @@ export function renderParagraph(paras: Paragraph[], idx: number, s: PlaceholderS
         ...(color ? { color: `#${color}` } : {}),
         ...(bold !== undefined ? { fontWeight: bold ? "bold" : "normal" } : {}),
         ...(para.heading ? { fontWeight: "bold" } : {}),
+        ...(para.segments.some((g) => g.text.includes("\n")) ? { whiteSpace: "pre-line" } : {}), // a break drawn-text put in
       }}
     >
       {marker && (
@@ -53,7 +54,7 @@ export function renderParagraph(paras: Paragraph[], idx: number, s: PlaceholderS
           {inner ? <span style={inner}>{marker}</span> : marker}
         </span>
       )}
-      {isBlankParagraphs([para]) ? <br /> : renderSegments(para.segments)}{/* #1145: a blank line is one line tall, as in the PPTX */}
+      {isBlankParagraphs([para]) ? <br /> : renderSegments(para.segments, boldFamily)}{/* #1145: a blank line is one line tall, as in the PPTX */}
     </div>
   );
 }

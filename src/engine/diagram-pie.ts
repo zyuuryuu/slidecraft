@@ -28,6 +28,12 @@ export function pieLabelInk(sliceColor: string, theme: ThemeConfig): string {
 
 /** #1062: a doughnut's hole, as a share of the radius (the native chart's holeSize too). */
 export const HOLE = 0.58;
+/** A small ring without a text in its hole is thicker, so that its numbers fit on it. */
+const SMALL_HOLE = 0.38;
+export const SMALL_R = 0.9;
+export const holeShare = (spec: DiagramSpec, r: number): number => (r < SMALL_R && !spec.pie?.center ? SMALL_HOLE : HOLE);
+/** Room for the value and the share, one over the other, on a slice. */
+export const roomForBoth = (spec: DiagramSpec, r: number): boolean => r >= (isDoughnut(spec) ? 1.1 : SMALL_R);
 export const isDoughnut = (spec: DiagramSpec): boolean => spec.pie?.style === "doughnut";
 export const isSliceDim = (spec: DiagramSpec, label: string): boolean => !!spec.pie?.highlight?.length && !spec.pie.highlight.includes(label);
 
@@ -70,6 +76,8 @@ const LEGEND_ROW = 0.3;
 const LEGEND_GAP = 0.3; // pie → legend, and between legend columns
 const RIM = 0.1; // room around the circle
 const MIN_R = 0.9; // the smallest pie worth drawing before the whole figure is shrunk instead
+/** In a low region a smaller one, down to where its numbers just fit: shrinking the figure would shrink its text as well. */
+const LOW_MIN_R = 0.58;
 
 const legendText = (s: { label: string; value: number }) => `${s.label}  ${s.value}`;
 
@@ -81,7 +89,7 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
   const colW = SWATCH_W + 0.05 + Math.max(0, ...texts.map((t) => (estTextWidth(t, TEXT_PT) / 72) * 1.05));
   const colsIn = (w: number) => (n > 1 && 2 * colW + LEGEND_GAP <= w ? 2 : 1);
   const below = (w: number) => ({ w: 0, h: LEGEND_GAP / 2 + Math.ceil(n / colsIn(w)) * LEGEND_ROW });
-  const pie = 2 * (MIN_R + RIM);
+  const pie = 2 * (Math.max(LOW_MIN_R, Math.min(MIN_R, Math.min(fit.w, fit.h) / 2 - RIM - FIT_PAD)) + RIM);
   const besideW = (cols: number) => cols * (LEGEND_GAP + colW);
   const besideH = (cols: number) => Math.ceil(n / cols) * LEGEND_ROW;
   let besideCols = 1;
@@ -163,7 +171,7 @@ export function computePieLayout(spec: DiagramSpec, contentTop: number, region?:
   };
 }
 
-const holeOf = (spec: DiagramSpec, r: number) => (isDoughnut(spec) ? { hole: { r: r * HOLE, lines: centerText(spec, r) } } : {});
+const holeOf = (spec: DiagramSpec, r: number) => (isDoughnut(spec) ? { hole: { r: r * holeShare(spec, r), lines: centerText(spec, r) } } : {});
 
 /** One slice of a ring, clockwise from `a0` to `a1` (degrees), as cubic arcs of at most 90°. */
 export function ringSegs(cx: number, cy: number, r: number, inner: number, a0: number, a1: number): PathSeg[] {
