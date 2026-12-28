@@ -12,10 +12,10 @@ description: >-
 The server speaks the full contract itself (tool descriptions + `bootstrap`); this file is only the order of operations.
 
 1. **Connect**: register `slidecraft serve` (stdio) once; prefer `--root <dir>` so files stay on the user's machine.
-2. **Bootstrap**: call `bootstrap` once per session. It returns this template's authoring guide (layout names,
-   Markdown rules, body budget, review rules, result contract), the diagram type menu, the template-spec
-   guide, template capabilities and the template list. Pull one type's syntax with `get_diagram_guide(type)`
-   only when you place that type.
+2. **Bootstrap**: call `bootstrap` once, before a deck is open: template list, diagram type menu, page patterns, shared notes.
+   Once a deck is open, call `get_authoring_guide` once (this template's layouts, Markdown rules, budget, review rules, result
+   contract) and never `bootstrap` again. Pull one type's syntax with `get_diagram_guide(type)` only when you place it.
+   What you read stays in the conversation: never re-read the same thing.
 3. **Start a deck**: `list_templates` → `use_template(id, markdown?)`; or `new_project(templateBase64 |
    templatePath, markdown?)` when the user supplies a `.pptx`; or `create_template(spec)` → `new_project`.
 4. **Author**: for report pages pick a pattern first (`get_slide_pattern()` = menu, `(id)` = Markdown to fill in); `set_slide_markdown(index, md)` per slide (figures preserved); `set_slide_diagram(index, source,
@@ -23,7 +23,7 @@ The server speaks the full contract itself (tool descriptions + `bootstrap`); th
    Avoid `set_deck_markdown` (whole-deck replace, drops figures).
 5. **Fix by diagnosis, not by eye**: call `get_deck_issues` and apply the deterministic levers first —
    `split_overflowing_slides` for overflow, `convert_bullets_to_table(index)` for key-value bullets — then
-   rewrite what remains as content. Repeat until the list is empty. The diagnostics are never-silent
+   rewrite what remains as content. An edit answers with the issues of the slide it touched plus new ones; `otherIssues` counts the rest. Repeat until the list is empty. The diagnostics are never-silent
    (overflow, collisions, unbound content and unknown layout pins all surface): do NOT screenshot each round.
 6. **Look once**: when `get_deck_issues` is clean, do ONE visual pass — `get_deck_image()` (whole deck, one labeled sheet;
    `get_deck_html()` without a browser), `get_slide_image(index)` only to zoom in; after a fix, `get_deck_image({onlyChanged:true})` (changed slides only). Then stop.

@@ -276,6 +276,7 @@
 
 ## 協働・MCP
 
+- **AI に渡す量の削減（段 1）** — 編集の返事は `src/mcp/lean-results.ts`（触ったスライドの課題と増えた課題・残りは件数）、レイアウトの一覧は `layout-summary.ts`（1 件 1 行）、道具の入力の書式は `tool-schema.ts`、接続時の手順は `instructions.ts`。上限は `tests/mcp-context-budget.test.ts`（ADR-0051／2026-12-28）。
 - **複数の AI の同時作業と、資料ごとの許可（ADR-0047）** — 同じアプリの接続を並べて持ち、AI に見えるのは渡した資料と自分で作った資料だけにする。`docId` を毎回必須にし、`request_document` と共有コードで渡す（`src/mcp/doc-access.ts`・`doc-requests.ts`）。読んでいない変更への上書きを断り、変えた AI の名前を出す（`src/mcp/slide-views.ts`） （#1006〜#1012・#1019・#1034・PR #1037 #1040 #1042・2026-12-27）
 - **つなぐ画面の 3 つの手順と、デスクトップアプリ内の Claude Code の検出** — 「登録する → 話しかける → 許可する」と今の位置を出す。`claude` コマンドの無い PC でもアプリに入っている Claude Code を探して登録する （#988・#1005・2026-12-26）
 - **協働の接続を「接続先を選んで主ボタン 1 つ」に（部品 ConnectTargetPicker）** — Claude（Code／Desktop を claude の有無と OS で出し分け）・GitHub Copilot（`copilot mcp add`）・VS Code + Copilot（共通の `~/.copilot/mcp-config.json`・Local ハーネスの `servers` 形式は使わない）・Cursor（Grok Build の install link・opener の許可リストに追加）。登録内容はどれも `serverArgv` の同じ起動を指す（R8）。手で貼る文字列・HTTP 直結・許可の一覧は「詳細」へ。ADR-0042 の未接続の顔でも同じ部品を使う （#823・PR #879・2026-12-19）

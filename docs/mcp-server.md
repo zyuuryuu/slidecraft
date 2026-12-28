@@ -144,12 +144,12 @@ client ID と、許可後のクライアント別の秘密を持つ。秘密は�
 |---|---|---|
 | 入口 | `open_project(dataBase64?, path?)` | `.scft` を読み込み。既定は base64。`--root` scope 起動時は `path`（scope 配下のファイル名）でも渡せる（両方指定はエラー・下記「scoped fs 入出力」）。`{slideCount, diagnostics, contract}` |
 | 入口 | `new_project(templateBase64?, templatePath?, markdown?)` | `.pptx` テンプレ＋（任意）Markdown から新規（GUI の Draft と同じ parseMd→distill）。既定は base64。`--root` scope 起動時は `templatePath` でも渡せる（両方指定はエラー）。`{slideCount, diagnostics, contract}` |
-| コールド一括 | `bootstrap(docId?)` | **セッション開始時に1回**：コールド系（調達・契約）を1レスポンスで返す＝`authoringGuide`・`diagramTypes`・`slidePatterns`・`templateSpecGuide`・`templateCapabilities`・`templates` の各節（内容は同名の旧 `get_*`/`list_*` ツールと deep-equal 同一・R8）＋ `toolNotes`（ツール説明文から移したツール共通の約束＝docId 解決・opId/expectedRev・0-based・get_slide の返却項目・図/配置の op 文法・構造操作の保持規則。doc 未オープンでも返る・#513）。図タイプ別構文のみ `get_diagram_guide(type)` で個別取得（12種同梱は実測約22,400字のため見送り・#464）。doc 未オープン時は doc 依存節（`authoringGuide`/`templateCapabilities`）が `{ok:false, code}` で埋まり他節は返る。旧6ツールは alias として存続（ADR-0037 D2/D4・ADR-0008 フロア） |
+| コールド一括 | `bootstrap(docId?)` | **セッション開始時に1回（資料を開く前が最も軽い）**：コールド系（調達・契約）を1レスポンスで返す＝`authoringGuide`・`diagramTypes`・`slidePatterns`・`templateSpecGuide`・`templateCapabilities`・`templates` の各節（内容は同名の旧 `get_*`/`list_*` ツールと deep-equal 同一・R8。ただし `templateSpecGuide` と、資料を開いた後の `templates` は、取りに行くツールの名前だけ・ADR-0051）＋ `next`（次に呼ぶもの）＋ `toolNotes`（ツール説明文から移したツール共通の約束＝docId 解決・opId/expectedRev・0-based・get_slide の返却項目・図/配置の op 文法・構造操作の保持規則。doc 未オープンでも返る・#513）。図タイプ別構文のみ `get_diagram_guide(type)` で個別取得（12種同梱は実測約22,400字のため見送り・#464）。doc 未オープン時は doc 依存節（`authoringGuide`/`templateCapabilities`）が `{ok:false, code}` で埋まり他節は返る。旧6ツールは alias として存続（ADR-0037 D2/D4・ADR-0008 フロア） |
 | 調達 | `create_template(spec?)` | `spec` は `TemplateSpec` の **JSON 文字列**（オブジェクト不可・例 `spec: '{}'`。name＋fonts＋9色 palette・layouts 既定30）からテンプレ PPTX を生成し `{templateBase64, health, notices}`。欠落は MIDNIGHT preset 補完＋コントラスト自動修正。返り値を `new_project` に渡す |
 | 調達 | `get_template_spec_guide()` | `create_template` 用 spec の書式ガイド＋MIDNIGHT preset 値 |
 | テンプレ派生 | `augment_template(structures?, rule?)` | 開いている doc のテンプレに**無い構造**（`columns-2/3`・`compare-2`・`card-3`・`kpi-3/4`。省略で全部）を、その体裁のまま合成した派生テンプレに差し替える（#568 段 3）。`{changed, added:[{structure,name}], skipped:[{structure,reason}], templateName, overflow:{before,after}}`。元にできない・ゲート不合格は適用せず理由（never-silent）。元テンプレ不変・deck は変えない（undo の外）。**両ツールとも単独・協働の両方で使える**（協働では差し替えたテンプレが GUI にも反映される・#616） |
 | テンプレ派生 | `adjust_template(recipe)` | `recipe`（JSON 文字列 `{fonts?,scale?,colors?}`・書式は `bootstrap.toolNotes.templateDerive`）で書体置換・文字サイズ倍率・配色置換（#860。読みにくくなる枠は `colorWarnings`）を掛けた派生テンプレに差し替える（#570 段 3）。毎回「元テンプレ＋レシピ」から 書体置換→倍率→合成 の固定順で作り直すので倍率は重ならない。不正は `{ok:false, code:"invalid-argument"}`。`get_deck_issues` の `overflow-scale-hint` は渡すべき recipe を hints に載せる。実効レシピが今と同じ（`{}` 等）なら `changed:false`＋reason |
-| 調達 | `list_templates()` | テンプレ一覧 `{templates:[{id,name,builtin}], note?}`。host（GUI が `register_templates` で投入した master レジストリ）が接続済みならそれを、**単独（GUI 未接続の stdio）は組み込みプリセット**（`builtin:true`。`midnight`（#298）と、GUI と同じ id・表示名の 内蔵テンプレート 6 つ `builtin-gijutsu`・`builtin-koubunsho`・`builtin-magazine`・`builtin-pitch`・`builtin-executive`・`builtin-campaign`（#694・#1121）の 7 件）を返す。**`--root` 起動時は `<root>/templates/*.{pptx,potx}` も反映**（`builtin:false`・`id` は `file:` 始まり・`path` にベア名。下記「scope テンプレ discovery」#332）。builtin のみに見える単独では `note` で回避策を案内。id を `use_template` へ |
+| 調達 | `list_templates(query?)` | テンプレ一覧 `{templates:[{id,name,builtin}], total?, note?}`。30 件まで返し、超えた分は `total` と `note` で知らせる。`query` は名前の一部（ADR-0051）。host（GUI が `register_templates` で投入した master レジストリ）が接続済みならそれを、**単独（GUI 未接続の stdio）は組み込みプリセット**（`builtin:true`。`midnight`（#298）と、GUI と同じ id・表示名の 内蔵テンプレート 6 つ `builtin-gijutsu`・`builtin-koubunsho`・`builtin-magazine`・`builtin-pitch`・`builtin-executive`・`builtin-campaign`（#694・#1121）の 7 件）を返す。**`--root` 起動時は `<root>/templates/*.{pptx,potx}` も反映**（`builtin:false`・`id` は `file:` 始まり・`path` にベア名。下記「scope テンプレ discovery」#332）。builtin のみに見える単独では `note` で回避策を案内。id を `use_template` へ |
 | 調達 | `use_template(id, markdown?)` | テンプレ（`list_templates` の id）から**新規プロジェクトを mint**（bytes 不要・GUI の Draft と同じ整形）。単独の組み込み id は、`midnight` が `create_template` と同じハーネス、`builtin-` で始まる 6 つが GUI の出荷テンプレと同じ生成関数 `writePresetTemplate` で生成（R8。書き出す PPTX は GUI 経路と byte-identical・#694）、**`file:` 始まりの id は `--root` 配下 `templates/` のファイルから起票**（#332）。未知 id は never-silent `{ok:false, code:"unknown-template"}`、`file:` で scope 未設定は `scope-not-configured`・不在は `scope-file-not-found`。既存 doc のテンプレ入替ではない |
 | 契約 | `get_authoring_guide()` | **著作の入口**：このテンプレのレイアウト名に解決した Markdown 書式・`<!-- col/kpi/step -->`・表/コード・` ```layout ` ブロック（HTML/CSS の安全な部分集合・テーマ色トークン・lucide アイコン名の一覧・#854）・`<!-- note -->` スピーカーノート・本文 budget・`activeReviewRules:[{id,level}]`（`get_deck_issues` と同一レジストリ由来のレビュー規則一覧・#244）＋図/spec ガイドへのポインタ |
 | 契約 | `set_review_rules(rules)` | レビュー規則の on/off（lint トグル・#247）。`rules` は `{規則id: "on"|"off"}`（例 `{"touten-used":"off","kuten-used":"off"}`・書かない id は現状維持）。下記「レビュー規則の on/off」 |
@@ -160,7 +160,7 @@ client ID と、許可後のクライアント別の秘密を持つ。秘密は�
 | 読む | `get_slide_markdown(index)` | 1スライドの素の Markdown（auto レイアウト解決済み） |
 | 読む | `get_slide(index)` | 1スライドの**構造化 read**：resolvedLayout・hasFigure/figureKind・bulletCount・budget・overBudget・**capacity**（`{usedLines, maxLines}`＝本文容量の実測、残容量% = usedLines/maxLines。図/複数本文スライドは null）・**predictedSplit**（`{chunks, boundaries}`＝`split_overflowing_slides` を実行せず何枚に割れるかの dry-run。溢れなければ undefined。予測は distill.ts の実装関数そのものを呼ぶので実行結果と必ず一致・#149）・当該 issues・notes（`<!-- note -->` スピーカーノート本文、無ければ null）・sectionBreak（章扉宣言）・derived（`"toc"`=導出専用の目次スライド、markdown はマーカー 1 行）・markdown（1呼び出しで編集計画） |
 | 読む | `get_deck_issues` | 診断＝CONTENT レバー（split/condense/visualize/title）＋本文 `budget`＋次の一手 `hints`。` ```layout ` ブロックは `layout-block-fit`（はみ出し・10pt 未満・低コントラスト・数字や単語の途中の改行）と `layout-block-unsupported`（部分集合の外を無視した）で返る。`set_review_rules` で off にした規則があるときだけ `disabledReviewRules`（off の id 一覧）が付く。※ export 可否は `validate_deck` |
-| 読む | `get_template_capabilities` | テンプレ能力サマリ＋レイアウト一覧＋deck budget |
+| 読む | `get_template_capabilities(layout?)` | テンプレ能力サマリ＋レイアウト一覧（1 件 1 行の要約。読み方は `legend`）＋deck budget。`layout` に名前を渡すと、その 1 件の枠と寸法（ADR-0051） |
 | 読む | `get_project_info` | テンプレ名・スライド数・dirty 等 |
 | 読む | `get_slide_fix_request(index)` | 修正リクエスト packet（**エージェントが LLM として埋める**） |
 | 視覚 | `get_slide_image(index)` | 1スライドの**現在の描画を PNG**（image content）で返す＝AI の視覚デザインチェック用。共有 HTML 描画（フォント埋め込み済・preview/HTML 書き出しと同一の painter）をローカルの Chrome/Edge で撮る。960×540px（700 トークン）で、折り返しは 1280×720 の描画と同じ（#850）。ブラウザ調達・閉じ込めは下記「スクショの前提」参照。tool-only（`deck://` ミラー無し・ADR-0008） |
@@ -203,9 +203,14 @@ insert / delete / move / duplicate）は**1つの兄弟 envelope**を返す：
 { ok: true, changed: boolean,          // changed:false = no-op（rev を進めない・deckChanged を出さない）
   beforeMd?, afterMd?,                  // 単一スライド op
   diagnostics: DeckIssue[], budget?,    // 編集後の診断＋本文容量
+  otherIssues?,                         // AI の接続だけ：diagnostics に載せていない課題の件数
   hints: NextStepHint[],                // 次の一手（下記）※ server 層で付与
   skipped?, changedSlides?, created? }  // op 固有（design intent / split / set_slide_diagram）
 ```
+
+**AI の接続（単独起動・協働の AI 側）では、まだ知らないことだけを返す**（ADR-0051・`src/mcp/lean-results.ts`）：`diagnostics` は触ったスライドの課題とその編集で
+増えた課題だけで、残りは `otherIssues` の件数（中身は `get_deck_issues`）。`beforeMd` は付かない。`afterMd`／`insertedMd` は渡した Markdown と違う形で入ったときだけ付き、
+同じなら選ばれた `layout` を返す。`hints` は同じ手を 1 度だけ、理由の文なしで載せる。GUI の接続は上の形のまま。
 
 **hints**（決定論・同じ deck→同じ hints）：`{ slideIndex, tool, reason, args? }`。overflow→`split_overflowing_slides`、
 key-value→`convert_bullets_to_table(index)`、長い箇条書き/タイトル無し→`get_slide_fix_request(index)`、枠が足りずに消える内容（`unbound-content`）が
@@ -302,8 +307,8 @@ AI アプリで選べる定型の依頼を MCP の `prompts` として出す（�
    `new_project({templatePath})` で scope 配下のファイルを直接開ける（下記「scoped fs 入出力」）。
 1. 開いた戻りの `contract`（レイアウト名・区切り・budget・ポインタ）を読み、`get_authoring_guide` で全書式を、
    図を入れるなら `get_diagram_types` → `get_diagram_guide(type)` で構文を得る。
-   **往復を減らすなら `bootstrap()` 1回**で 0〜1 のコールド読み（書式・図メニュー・spec ガイド・能力・テンプレ一覧）を
-   まとめて受け取れる（各節は旧ツールと同一内容・ADR-0037 D2）。
+   **往復を減らすなら、資料を開く前に `bootstrap()` 1回**（開いた後は `get_authoring_guide` だけ読む）で 0〜1 のコールド読み（書式・図メニュー・spec ガイド・能力・テンプレ一覧）を
+   まとめて受け取れる（ADR-0037 D2・ADR-0051）。
 2. 著作/編集：`set_slide_markdown(i, md)` で1枚ずつ（budget 内に収める）、構造は `insert_/delete_/move_/duplicate_slide`、
    図は `set_slide_diagram`（text スライドにも追加可）。1枚の状態は `get_slide(i)` で構造化して把握。
 3. mutation の戻りの `hints`（次の一手）に従う：溢れ→`split_overflowing_slides`、key-value→`convert_bullets_to_table(i)`、

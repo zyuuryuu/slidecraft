@@ -19,7 +19,7 @@ import { withOverflowScaleHint } from "./template-tools";
 
 type ReadResult = { contents: { uri: string; mimeType?: string; text: string }[] };
 const asJson = (uri: URL, data: unknown): ReadResult => ({
-  contents: [{ uri: uri.href, mimeType: "application/json", text: JSON.stringify(data, null, 2) }],
+  contents: [{ uri: uri.href, mimeType: "application/json", text: JSON.stringify(data) }],
 });
 const asMd = (uri: URL, text: string): ReadResult => ({
   contents: [{ uri: uri.href, mimeType: "text/markdown", text }],

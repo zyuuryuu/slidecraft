@@ -123,18 +123,37 @@ export function templateRegistryUnavailable(): GuardError {
 export interface TemplateListResult {
   templates: (TemplateInfo | BuiltinTemplateInfo | ScopedTemplateInfo)[];
   note?: string;
+  /** How many there are, when the list below was cut or filtered. */
+  total?: number;
+}
+
+/** A list longer than this is cut (ADR-0051: the answer must not grow with the number of templates); `query` reaches the rest. */
+export const TEMPLATE_LIST_MAX = 30;
+
+const fold = (s: string): string => s.normalize("NFKC").toLowerCase();
+
+/** The templates whose name contains `query` (all without one), at most TEMPLATE_LIST_MAX; what is left out is said. */
+function shortList(r: TemplateListResult, query?: string): TemplateListResult {
+  const q = fold(query?.trim() ?? "");
+  const hits = q ? r.templates.filter((t) => fold(t.name).includes(q)) : r.templates;
+  const templates = hits.slice(0, TEMPLATE_LIST_MAX);
+  if (templates.length === r.templates.length) return r;
+  const cut = hits.length > templates.length ? `該当 ${hits.length} 件のうち ${templates.length} 件です。query（名前の一部）で絞ってください。` : undefined;
+  const none = hits.length === 0 ? "名前に合うテンプレートがありません。query を短くするか、省いてください。" : undefined;
+  const note = cut ?? none;
+  return { templates, total: r.templates.length, ...(note ? { note } : {}) };
 }
 
 /** Resolve `list_templates`: the GUI registry when one is pushed (register_templates); else, in solo
  *  mode, the built-in presets PLUS any `<root>/templates/*.{pptx,potx}` when `--root` is set; else
  *  (no registry, not solo) never-silent template-registry-unavailable. `note` guides a solo client
  *  that would otherwise see only built-ins toward surfacing its own templates (proposal #2). */
-export function listTemplates(registry: TemplateStore | undefined, solo: boolean, scopeRoot: string | null): TemplateListResult {
-  if (registry) return { templates: registry.list() };
+export function listTemplates(registry: TemplateStore | undefined, solo: boolean, scopeRoot: string | null, query?: string): TemplateListResult {
+  if (registry) return shortList({ templates: registry.list() }, query);
   if (!solo) throw templateRegistryUnavailable();
   const scoped = scopeRoot ? scopedTemplateInfos(listScopedTemplates(scopeRoot)) : [];
   const templates = [...BUILTIN_TEMPLATES, ...scoped];
-  return scoped.length ? { templates } : { templates, note: soloTemplateNote(scopeRoot) };
+  return shortList(scoped.length ? { templates } : { templates, note: soloTemplateNote(scopeRoot) }, query);
 }
 
 /** Proposal #2: when a solo client would see only built-ins, tell it HOW to surface its own
