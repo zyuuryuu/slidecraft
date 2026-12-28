@@ -40,7 +40,7 @@ export const HANDOUT_PRESET: StylePreset = Object.freeze({
     accent2: "8A5A1E", // 比較の 2 つ目（焦げ茶）
     emphasis: "1E6B52",
   }),
-  fonts: Object.freeze({ major: "Yu Gothic", minor: "Yu Gothic" }),
+  fonts: Object.freeze({ major: "Yu Gothic", minor: "Yu Gothic Medium", minorEa: "Yu Gothic Medium" }),
   layouts: Object.freeze([
     // ── 旧手作り版の役割（旧名は LEGACY_NAMES）──
     "Title.1Title.Single", // 00_表紙

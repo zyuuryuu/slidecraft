@@ -27,7 +27,7 @@ export const EXECUTIVE_PRESET: StylePreset = Object.freeze({
     accent2: "CFC9BC", // 比較の 2 つ目（彩度を落とし、accent を 1 色に保つ）
     emphasis: "E3A63A", // 大数字・Takeaway は accent と同じ色
   }),
-  fonts: Object.freeze({ major: "Arial Black", minor: "Arial", majorEa: "Yu Gothic", minorEa: "Yu Gothic" }),
+  fonts: Object.freeze({ major: "Arial Black", minor: "Arial", majorEa: "Yu Gothic", minorEa: "Yu Gothic Medium" }),
   layouts: Object.freeze([
     // ── 旧 Executive（#597〜#822）の 13 枚・同じ順 ──
     "Title.1Title.Single", // 結論先出しの表紙（タイトル＋サブタイトルに 1 文の結論）

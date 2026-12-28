@@ -16,7 +16,7 @@ import {
 } from "./template-layout-library";
 import { gradFillXml } from "./template-gradient";
 import { roundRectAdjXml } from "./ooxml-round-rect";
-import { level1LstStyle } from "./lststyle-level1";
+import { level1LstStyle, typefaceXml } from "./lststyle-level1";
 import { roomyLstStyle, spacingXml } from "./template-spacing";
 import { BUILTIN_ROLE_DESCR_PREFIX } from "./template-catalog";
 import { nestedLevelFontSize, nestedLevelIndentPt } from "./nested-level-font";
@@ -189,8 +189,8 @@ function masterStyleXml(tag: string, base: MasterStyle, spec: TemplateSpec): str
   const pPrExtra = isBody ? BODY_BULLET_PPR : `<a:buNone/>`;
   return `<p:${tag}><a:lvl1pPr algn="l">${pPrExtra}<a:defRPr sz="${base.sz}"${base.bold ? ` b="1"` : ""}>` +
     `<a:solidFill><a:srgbClr val="${spec.palette[base.color]}"/></a:solidFill>` +
-    `<a:latin typeface="${escXml(spec.fonts[base.font])}"/></a:defRPr></a:lvl1pPr>` +
-    `${isBody ? nestedLevelsXml(base.sz, true) : ""}</p:${tag}>`;
+    `${typefaceXml(spec.fonts, base.font)}</a:defRPr></a:lvl1pPr>` +
+    `${isBody ? nestedLevelsXml(base.sz, true).replace(/(<a:defRPr sz="\d+")\/>/g, (_m, a: string) => `${a}>${typefaceXml(spec.fonts, base.font)}</a:defRPr>`) : ""}</p:${tag}>`;
 }
 
 // マスターの標準 placeholder 5種（継承の祖先）。レイアウト側 ph は全て明示 xfrm を持つため
@@ -237,7 +237,7 @@ function phLstStyle(ph: LayoutPhDef, spec: TemplateSpec): string {
   if (sz !== base.sz) rPrAttrs += ` sz="${sz}"`;
   if (ph.bold !== base.bold) rPrAttrs += ` b="${ph.bold ? "1" : "0"}"`;
   if (ph.color !== base.color) rPrChildren += `<a:solidFill><a:srgbClr val="${spec.palette[ph.color]}"/></a:solidFill>`;
-  if (ph.font !== base.font) rPrChildren += `<a:latin typeface="${escXml(spec.fonts[ph.font])}"/>`;
+  if (ph.font !== base.font) rPrChildren += typefaceXml(spec.fonts, ph.font);
   if (ph.align !== "l") pPrAttrs += ` algn="${ph.align}"`;
   // #574: 本文系の枠が lvl1 サイズを master から変えるなら、入れ子段もその枠の lvl1 から導いて書く。
   // 書かないと master の lvl2〜5（14pt 基準）を継承し、10〜12pt の枠では入れ子が親より大きくなる（#449 と同じ逆転）。

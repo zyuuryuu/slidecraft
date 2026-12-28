@@ -5,6 +5,7 @@
 ## 基盤・アーキテクチャ
 
 - **内蔵テンプレートの体裁を PowerPoint が読む形に** — Office は `a:lstStyle` の `a:defPPr` を体裁に使わない（[MS-OI29500] 2.1.1383）ため、`lvl1pPr`〜`lvl5pPr` に書く。題名の枠（idx 15）は `type="title"`。0.6.0 までの SlideCraft 製テンプレートは `src/engine/lststyle-level1.ts` が開くときに直す。`tests/office-text-style.test.ts` が、Office の継承だけをたどる読み手とプレビューの読みを全レイアウトで照合する／2026-12-28
+- **内蔵テンプレートの本文を游ゴシック Medium に** — 標準の太さは PowerPoint で細く見えた。見出しは本物の太字がある Yu Gothic のまま。`<a:ea>` をマスターの各段と枠に書く（`lststyle-level1.typefaceXml`）／2026-12-28
 - **KPI の値を 1 行に保つ** — 見積りで 1 行・幅の 75% を超える値の枠に `wrap="none"`（中央揃えは左右の余白も 0。LibreOffice は枠の `wrap` を読まないため）。判定は `title-fit.isTightLine`、書き出しとプレビューは `GroupOverlay.oneLine` を読む／2026-12-28
 - **グラフと Mermaid 図の文字の大きさ（#1097・#1094）** — 図を実際の枠の 3/4 の大きさで並べ、枠に合わせて 4/3 倍に描く（`src/engine/figure-text.ts`）。文字・行・余白が一緒に大きくなり、入らないときは拡大を先にあきらめる。ガント・年表・ジャーニー・4 象限も枠の大きさで並べ直す。流れ図は箱と線を動かさず、箱に入るだけ文字を大きくする（`diagram-node-text.ts`、`diagram-node-shrink` の警告も同じ計算を読む・目安 8pt）。まっすぐな線の `ext` は 0。編集できるグラフは図形版と同じ大きさ＋既定の `c:txPr`。実機の PowerPoint は未確認／PR #1101／2026-12-28
 - **上部バーの 🎨 テンプレートを 📁 ファイルに統合（7 → 6 ボタン）** — 操作は `TemplateDialog`（中身は原稿入力の 🎨 と同じ `MasterMenu`。`bar-menu-host.ts` がメニューとダイアログの描き分けを受け持つ）。今の名前はプレビューの見出し（`TemplateName`）に出し、押すと同じダイアログが開くので、テンプレートを変える予測時間（KLM 5.3 秒）は変わらない。（#843／2026-12-28）

@@ -34,7 +34,7 @@ export const TECHREPORT_PRESET: StylePreset = Object.freeze({
     accent2: "2F7D5B", // 比較の 2 つ目（緑。地の上で 4.5:1 以上）
     emphasis: "0B6FB0", // 大数字は青
   }),
-  fonts: Object.freeze({ major: "Yu Gothic", minor: "Yu Gothic" }),
+  fonts: Object.freeze({ major: "Yu Gothic", minor: "Yu Gothic Medium", minorEa: "Yu Gothic Medium" }),
   layouts: Object.freeze([
     // ── 旧手作り版の役割（旧名は LEGACY_NAMES）──
     "Title.1Title.Single", // 00_表紙

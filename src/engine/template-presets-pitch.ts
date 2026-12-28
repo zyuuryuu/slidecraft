@@ -26,7 +26,7 @@ export const PITCH_PRESET: StylePreset = Object.freeze({
     accent2: "8A3B5C", // 比較の 2 つ目
     emphasis: "C4461A",
   }),
-  fonts: Object.freeze({ major: "Yu Gothic", minor: "Yu Gothic" }),
+  fonts: Object.freeze({ major: "Yu Gothic", minor: "Yu Gothic Medium", minorEa: "Yu Gothic Medium" }),
   layouts: Object.freeze([
     // ── 旧 Pitch（#595〜#822）の 16 枚・同じ順 ──
     "Title.1Title.Single",
