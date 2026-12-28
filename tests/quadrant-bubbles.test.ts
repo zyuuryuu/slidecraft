@@ -12,12 +12,13 @@ import { computeQuadrantBubbles } from "../src/engine/diagram-quadrant-bubbles";
 import { quadrantPaint, quadrantProblems } from "../src/engine/quadrant-data";
 import { paintDiagram } from "../src/engine/diagram-painter";
 import { diagramExtent } from "../src/engine/figure-draw-region";
-import { overlapArea } from "../src/engine/point-labels";
+import { overlapArea, unclear } from "../src/engine/point-labels";
 import { lostTexts } from "../src/engine/figure-lost-text";
 import { diagramAlt } from "../src/engine/figure-alt";
 import { contrastRatio } from "../src/engine/contrast";
 import { figureColors } from "../src/engine/figure-colors";
 import { createSession, exportPptxBytes, newProject } from "../src/mcp/session";
+import { estTextWidth } from "../src/engine/draw-target";
 import type { Box, DrawTarget, TextRun } from "../src/engine/draw-target";
 
 const POINTS: [string, number, number, number][] = [
@@ -92,6 +93,33 @@ describe("枠の大きさを変えても", () => {
       const { points } = computeQuadrantBubbles(spec(FULL), 1, region);
       points.forEach((a, i) => points.slice(0, i).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y), `${region.w}x${region.h} ${a.label} ${b.label}`).toBeGreaterThan(a.r + b.r)));
     }
+  });
+});
+
+describe("小さい円を大きめに描いたときの断り", () => {
+  const said = (points: typeof POINTS, region?: { w: number; h: number }) => computeQuadrantBubbles(spec(FULL, points), 1, region).words.filter((w) => w.lines.join("").includes("実際より大きく"));
+  it("底上げした円があるときだけ、図の中に 1 回出る", () => {
+    const even: typeof POINTS = [["a", 0.2, 0.8, 100], ["b", 0.8, 0.8, 60], ["c", 0.8, 0.2, 80]];
+    expect(said(even)).toEqual([]);
+    for (const region of [undefined, { w: 3.6, h: 4 }, { w: 8, h: 4 }]) expect(said([...even, ["d", 0.2, 0.2, 0.1]], region)).toHaveLength(1);
+  });
+  it("ほかの字とも図とも重ならず、図の幅に収まる", () => {
+    for (const w of [3.6, 4.2, 6.5, 11]) {
+      const lay = computeQuadrantBubbles(spec(FULL), 1, { w, h: 4 });
+      const note = said(POINTS, { w, h: 4 })[0];
+      expect(note, `${w}`).toBeDefined();
+      for (const o of [lay.plot, ...lay.words.filter((x) => x.lines.join() !== note.lines.join()).map((x) => x.box)]) expect(overlapArea(note.box, o), `${w}`).toBeLessThan(1e-6);
+      expect(estTextWidth(note.lines[0], 9) / 72, `${w}`).toBeLessThanOrEqual(note.box.w);
+      expect(note.box.y + note.box.h).toBeLessThanOrEqual(lay.bbox.maxY + 1e-6);
+    }
+  });
+});
+
+describe("名前は、自分の円にはっきり近い", () => {
+  it.each([[8, 4.4], [9, 4], [11, 5], [6.5, 4.5]])("%d x %d", (w, h) => {
+    const { points } = computeQuadrantBubbles(spec(FULL, NAMED), 1, { w, h });
+    const out = points.filter((p) => !p.inside && unclear(p.box, p, points.filter((o) => o !== p)) > 1e-6).map((p) => p.label);
+    expect(out).toEqual([]);
   });
 });
 
@@ -181,6 +209,10 @@ describe("色", () => {
       for (const o of p.points) expect(contrastRatio(o.ink, o.fill), `${c} ${o.fill}`).toBeGreaterThanOrEqual(4.5);
       for (const a of Object.values(p.areas)) expect(contrastRatio(a.ink, a.fill ?? theme.diagram_style.slide_bg ?? "#FFFFFF"), c).toBeGreaterThanOrEqual(4.5);
     }
+  });
+  it("size が無い図で、目立たせない領域の名前は、目立たせる領域の色にならない", () => {
+    const p = quadrantPaint(parseDiagramYaml(yaml("  highlight: [すぐに始める]\n").replace(/, size: \d+/g, ""))!.quadrant!, theme);
+    expect(p.areas.q4.ink).not.toBe(p.areas.q1.ink);
   });
   it("size が無い図でも色と塗りが効き、書かない図は今のまま", () => {
     const bare = (set: string) => parseDiagramYaml(yaml(set).replace(/, size: \d+/g, ""))!;

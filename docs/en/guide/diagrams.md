@@ -205,7 +205,7 @@ quadrant:
 - `highlight` fills the quadrants it names lightly and fades the other circles. Point names work too.
 - `colors` sets a colour per quadrant or point name (`accent1` to `accent6`, or `"#RRGGBB"`). Circles with a written colour do not fade outside the highlight.
 - A name is always written inside the quadrant of its point; a long one goes on two or three lines.
-- When sizes differ very much, the smallest circles are drawn at a size that can still be seen (about 11pt across), so their area is no longer exact.
+- When sizes differ very much, the smallest circles are drawn at a size that can still be seen (about 11pt across), and the figure says so in Japanese under the axis (小さい円は実際より大きく表示).
 - A circle that would reach out of the figure is moved inward until it fits.
 - `highlight` and `colors` also work without `size`.
 

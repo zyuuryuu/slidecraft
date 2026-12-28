@@ -7,9 +7,9 @@ import { chartLayoutSize, estTextWidth, wrapToWidth, type Box, type DrawTarget }
 import { readableLines } from "./figure-label-break";
 import { TEXT_SCALE, textRoom } from "./figure-text";
 import { SLIDE_H, SLIDE_W } from "./layout-engine";
-import { LABEL_ALIGN, overlapArea, placePointLabels, type LabelSide } from "./point-labels";
+import { LABEL_ALIGN, overlapArea, placePointLabels, unclear, type LabelSide } from "./point-labels";
 import { areaAt, AREAS, quadrantPaint, type AreaKey } from "./quadrant-data";
-import { bubbleRadius, sizeNote } from "./scatter-data";
+import { bubbleRadius, RAISED_NOTE, sizeNote } from "./scatter-data";
 import type { DiagramSpec } from "./schema";
 import { bareTextColor, type ThemeConfig } from "./theme";
 
@@ -18,6 +18,8 @@ const AREA_PT = 11;
 const AXIS_PT = 10;
 const LINE = 1.4 / 72; // inches per pt of a line
 const EDGE = 0.04;
+const CAVEAT_PT = 9;
+const CAVEAT_H = CAVEAT_PT * LINE + 0.03;
 const AREA_PAD = 0.07; // between a quadrant's name and its edges
 const SMALLEST = 0.06; // the radius of the smallest circle: a smaller one is overlooked, and its size not read anyway
 const MIN_PLOT = { w: 2.25, h: 1.8 };
@@ -33,7 +35,7 @@ export interface QuadrantBubbles {
   /** `box`: the name, inside the circle or beside it. */
   points: { x: number; y: number; r: number; label: string; lines: string[]; inside: boolean; side: LabelSide; box: Box }[];
   /** The names at the ends of the axes, and what the size means. */
-  words: { lines: string[]; box: Box; align: "left" | "center" | "right" }[];
+  words: { lines: string[]; pt?: number; box: Box; align: "left" | "center" | "right" }[];
   bbox: { minX: number; minY: number; maxX: number; maxY: number };
 }
 
@@ -46,8 +48,8 @@ type Quadrant = NonNullable<DiagramSpec["quadrant"]>;
  *  not find a free place between them. */
 function placed(q: Quadrant, plot: Box) {
   let best = placedAt(q, plot, 1);
-  const bad = (p: typeof best) => p.over + p.touching;
-  for (let k = 0.95; bad(best) > 1e-6 && k > 0.5; k -= 0.05) {
+  const bad = (p: typeof best) => p.over + p.touching + p.vague;
+  for (let k = 0.93; bad(best) > 1e-6 && k > 0.5; k -= 0.07) {
     const next = placedAt(q, plot, k);
     if (bad(next) < bad(best) - 1e-6) best = next;
   }
@@ -103,22 +105,30 @@ function placedAt(q: Quadrant, plot: Box, k: number) {
   const names = points.filter((p) => p.label);
   over += points.reduce((sum, p, i) => sum + (p.inside ? 0 : p.box.w * p.box.h - overlapArea(p.box, homes[i])), 0);
   over += names.reduce((sum, p, i) => sum + [...circles.filter((_, j) => !p.inside || points[j] !== p), ...areas.map((a) => a.text), ...names.slice(0, i).map((o) => o.box)].reduce((o, b) => o + overlapArea(p.box, b), 0), 0);
-  return { areas, points, over, touching };
+  const raised = q.points.some((p) => (p.size ?? 0) > 0 && bubbleRadius(p.size, largest, Math.min(plot.w, plot.h)) * k < SMALLEST);
+  // Names that are not clearly nearer to their own circle than to another one.
+  const vague = names.reduce((sum, p) => sum + (p.inside ? 0 : unclear(p.box, p, points.filter((o) => o !== p))), 0);
+  return { areas, points, over, touching, vague, raised };
 }
 
 /** @param region the region the figure will be fitted into (inches). Omitted → the full-slide layout. Where names find no
  *    free place, the text gives up its enlargement (figure-text) step by step. */
 export function computeQuadrantBubbles(spec: DiagramSpec, contentTop: number, region?: { w: number; h: number }): QuadrantBubbles {
-  let best = layoutAt(spec, contentTop, region, 1);
+  // Circles drawn larger than their size are said to be so; that line takes room from the plot.
+  const layoutAt = (grow: number) => {
+    const plain = layoutOf(spec, contentTop, region, grow, false);
+    return plain.raised ? layoutOf(spec, contentTop, region, grow, true) : plain;
+  };
+  let best = layoutAt(1);
   for (const grow of region ? [1.1, 1.2, TEXT_SCALE] : []) {
     if (best.over <= 1e-6) break;
-    const next = layoutAt(spec, contentTop, region, grow);
+    const next = layoutAt(grow);
     if (next.over < best.over - 1e-6) best = next;
   }
   return best.lay;
 }
 
-function layoutAt(spec: DiagramSpec, contentTop: number, region: { w: number; h: number } | undefined, grow: number): { lay: QuadrantBubbles; over: number } {
+function layoutOf(spec: DiagramSpec, contentTop: number, region: { w: number; h: number } | undefined, grow: number, caveat: boolean): { lay: QuadrantBubbles; over: number; raised: boolean } {
   const q = spec.quadrant!;
   const yNames = [q.yHigh, q.yLow].map((t) => (t ? readableLines(t, (l) => widthOf(l, AXIS_PT) <= Y_NAME_W) ?? wrapToWidth(t, 72 * 1.2, AXIS_PT) : []));
   const yW = Math.max(0, ...yNames.flat().map((l) => widthOf(l, AXIS_PT))) + (yNames.flat().length ? 0.1 : 0);
@@ -127,7 +137,7 @@ function layoutAt(spec: DiagramSpec, contentTop: number, region: { w: number; h:
   const rowH = AXIS_PT * LINE + 0.06;
   /** The note stands between the names of the x axis, or on a row of its own. */
   const noteBelow = (w: number) => !!note && xNames.some(Boolean) && w < widthOf(note, AXIS_PT) + 2 * Math.max(...xNames.map((t) => widthOf(t, AXIS_PT))) + 0.3;
-  const footH = (w: number) => (xNames.some(Boolean) || note ? rowH : 0) + (noteBelow(w) ? rowH : 0);
+  const footH = (w: number) => (xNames.some(Boolean) || note ? rowH : 0) + (noteBelow(w) ? rowH : 0) + (caveat ? CAVEAT_H : 0);
 
   const fullH = Math.min(SLIDE_H - contentTop - 0.4, 5.4);
   const full = { minX: 0, minY: 0, maxX: SLIDE_W - 0.6, maxY: fullH };
@@ -137,7 +147,7 @@ function layoutAt(spec: DiagramSpec, contentTop: number, region: { w: number; h:
   const w = size.w - yW - 2 * EDGE;
   const plot: Box = { x: left + EDGE + yW, y: top + EDGE, w, h: size.h - footH(w) - 2 * EDGE };
 
-  const { areas, points, over } = placed(q, plot);
+  const { areas, points, over, raised } = placed(q, plot);
 
   const footY = plot.y + plot.h + 0.06;
   const words: QuadrantBubbles["words"] = [];
@@ -156,7 +166,12 @@ function layoutAt(spec: DiagramSpec, contentTop: number, region: { w: number; h:
     const to = plot.x + plot.w - (own || !q.xHigh ? 0 : ends[1] + 0.1);
     words.push({ lines: [note], align: "center", box: { x: from, y: footY + (own ? rowH : 0), w: to - from, h: rowH - 0.06 } });
   }
-  return { over, lay: { plot, areas, points, words, bbox: { minX: left, minY: top, maxX: left + size.w, maxY: top + size.h } } };
+  if (caveat) {
+    const cw = Math.min(size.w - 2 * EDGE, widthOf(RAISED_NOTE, CAVEAT_PT) + 0.1);
+    const x = Math.max(left + EDGE, plot.x + (plot.w - cw) / 2);
+    words.push({ lines: [RAISED_NOTE], pt: CAVEAT_PT, align: "center", box: { x, y: plot.y + plot.h + footH(plot.w) - CAVEAT_H + 0.03, w: cw, h: CAVEAT_H - 0.03 } });
+  }
+  return { over, raised, lay: { plot, areas, points, words, bbox: { minX: left, minY: top, maxX: left + size.w, maxY: top + size.h } } };
 }
 
 export function paintQuadrantBubbles(dt: DrawTarget, lay: QuadrantBubbles, theme: ThemeConfig, q: Quadrant): void {
@@ -182,7 +197,7 @@ export function paintQuadrantBubbles(dt: DrawTarget, lay: QuadrantBubbles, theme
   const axis = { color: ink, width: 1.25, arrow: true };
   dt.line({ x, y: y + h }, { x: x + w, y: y + h }, axis);
   dt.line({ x, y: y + h }, { x, y }, axis);
-  for (const t of lay.words) write(t.lines, t.box, { pt: AXIS_PT, color: ink, align: t.align });
+  for (const t of lay.words) write(t.lines, t.box, { pt: t.pt ?? AXIS_PT, color: ink, align: t.align });
 
   const order = lay.points.map((p, i) => ({ p, c: paint.points[i] })).sort((a, b) => b.p.r - a.p.r); // a small circle stays visible on a large one
   for (const { p, c } of order) {

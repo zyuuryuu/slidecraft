@@ -49,7 +49,7 @@ export function quadrantPaint(q: Quadrant, theme: ThemeConfig): QuadrantPaint {
     const color = own(q[k]);
     const fill = lit ? `#${mix(bare(page), bare(color ?? base), TINT)}` : bubbles ? null : surface.fill;
     const on = fill ?? page;
-    const ink = color || lit || bubbles ? `#${readableOn(bare(color ?? (lit ? base : text)), bare(on), bare(text))}` : surface.accent;
+    const ink = color || lit || bubbles ? `#${readableOn(bare(color ?? (lit ? base : text)), bare(on), bare(text))}` : q.highlight?.length || q.colors?.length ? surface.ink : surface.accent;
     return [k, { fill, ink, lit }];
   })) as QuadrantPaint["areas"];
   /** A faded circle: its colour in the page as far as it still stands out from it, however small it is. */

@@ -48,10 +48,20 @@ export function placePointLabels(points: readonly LabelledPoint[], taken: readon
 /** `at` moved so that `size` lies in the stretch from `from`; a name that is too long starts there. */
 const within = (at: number, size: number, from: number, room: number): number => (room === Infinity ? at : Math.max(from, Math.min(from + room - size, at)));
 const STEPS = [0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75, 1, -1];
-/** A name this close (inches) to the dot of another point could be taken for its name; that weighs this share of lying on it. */
-const CLOSE = 0.08;
-const NEAR = 0.1;
+/** A name must lie clearly nearer to its own dot than to any other: this many times as near, and by this much (inches). */
+const NEARER = { times: 1.5, by: 0.05 };
+const UNCLEAR = 0.05; // what an inch short of that weighs; any overlap weighs more (HIT)
+const HIT = 0.05;
 const FAR = 2.5; // how much further out than DOT_GAP a name may stand, in line heights
+
+const covered = (a: Box, b: Box): number => { const area = overlapArea(a, b); return area > 1e-9 ? area + HIT : 0; };
+type Dot = Pick<LabelledPoint, "x" | "y" | "r">;
+/** From the edge of a dot to a box (inches). */
+export const dotDistance = (b: Box, p: Dot): number =>
+  Math.max(0, Math.hypot(Math.max(b.x - p.x, 0, p.x - b.x - b.w), Math.max(b.y - p.y, 0, p.y - b.y - b.h)) - p.r);
+/** How far (inches) a name is from being clearly nearer to its own dot than to the others. */
+export const unclear = (b: Box, own: Dot, others: readonly Dot[]): number =>
+  Math.max(0, NEARER.times * dotDistance(b, own) + NEARER.by - Math.min(Infinity, ...others.map((o) => dotDistance(b, o))));
 
 /** Every name at its best place anywhere around its dot, given the others; repeated while a name can still move to a
  *  freer place. Large circles leave few places, so the order of the points must not decide. */
@@ -59,7 +69,7 @@ function placeAround(points: readonly LabelledPoint[], taken: readonly Box[], fr
   const fixed: Box[] = [...points.map((p) => ({ x: p.x - p.r, y: p.y - p.r, w: 2 * p.r, h: 2 * p.r })), ...taken];
   const choices = points.map((p, i) => {
     if (!p.label) return [];
-    const others = fixed.slice(0, points.length).filter((_, j) => j !== i);
+    const others = points.filter((_, j) => j !== i);
     const { w, h } = p.label;
     const home = p.home ?? { x: -Infinity, y: -Infinity, w: Infinity, h: Infinity };
     return [0, 0.5, 1, 1.75, FAR].flatMap((out) => STEPS.flatMap((s) => {
@@ -68,15 +78,23 @@ function placeAround(points: readonly LabelledPoint[], taken: readonly Box[], fr
       const off = Math.abs(s) * 0.5 + out; // the plain sides first
       return ([["r", p.x + gap, down, 0], ["l", p.x - gap - w, down, 0.1], ["t", across, p.y - gap - h, 0.2], ["b", across, p.y + gap, 0.3]] as const)
         .map(([side, x, y, rank]) => ({ side, box: { x: within(x, w, home.x, home.w), y: within(y, h, home.y, home.h), w, h }, off: off + rank }));
-    })).map((c) => ({ ...c, cost: fixed.reduce((sum, o) => sum + overlapArea(c.box, o), 0) + 4 * (w * h - overlapArea(c.box, p.home ?? frame)) + NEAR * others.reduce((sum, o) => sum + overlapArea({ x: c.box.x - CLOSE, y: c.box.y - CLOSE, w: w + 2 * CLOSE, h: h + 2 * CLOSE }, o), 0) + c.off * 1e-4 }));
+    })).map((c) => {
+      const hit = fixed.reduce((sum, o) => sum + covered(c.box, o), 0) + 4 * (w * h - overlapArea(c.box, p.home ?? frame));
+      return { ...c, cost: hit + c.off * 1e-4 + (hit < HIT ? UNCLEAR * unclear(c.box, p, others) : UNCLEAR) };
+    }).sort((a, b) => a.cost - b.cost);
   });
-  const at = choices.map((c): (typeof c)[number] | undefined => c.length ? c.reduce((a, b) => (b.cost < a.cost ? b : a)) : undefined);
+  const at = choices.map((c): (typeof c)[number] | undefined => c[0]);
   for (let round = 0, moved = true; moved && round < 8; round++) {
     moved = false;
     at.forEach((now, i) => {
       if (!now) return;
-      const cost = (c: typeof now) => c.cost + at.reduce((sum, o, j) => (o && j !== i ? sum + overlapArea(c.box, o.box) : sum), 0);
-      const best = choices[i].reduce((a, b) => (cost(b) < cost(a) - 1e-9 ? b : a), now);
+      const cost = (c: typeof now) => c.cost + at.reduce((sum, o, j) => (o && j !== i ? sum + covered(c.box, o.box) : sum), 0);
+      let [best, least] = [now, cost(now)];
+      for (const c of choices[i]) {
+        if (c.cost >= least - 1e-9) break; // the rest costs more even without the other names
+        const own = cost(c);
+        if (own < least - 1e-9) [best, least] = [c, own];
+      }
       if (best !== now) [at[i], moved] = [best, true];
     });
   }
