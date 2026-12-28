@@ -32,7 +32,7 @@ export function chartAccents(root: LNode, themeColors: Readonly<Record<string, s
     }
     if (n.t !== "diagram") return;
     const spec = specOf(n.yaml);
-    const named = [spec?.xychart, spec?.pie, spec?.scatter].flatMap((c) => c?.colors ?? []).flatMap((c) => accentOf(c.color) ?? []);
+    const named = [spec?.xychart, spec?.pie, spec?.scatter, spec?.quadrant, spec?.gantt].flatMap((c) => c?.colors ?? []).flatMap((c) => accentOf(c.color) ?? []);
     if (!named.length) return;
     const drawn = figureColors(themeColors, `#${behind}`)?.accents ?? {};
     for (const k of named) {

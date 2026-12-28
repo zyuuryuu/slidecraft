@@ -21,9 +21,11 @@ export const overlapArea = (a: Box, b: Box): number =>
  * @param points the dots (centre and radius) with the size of each name (inches); no `label` = no name.
  * @param taken what else a name must not cover.
  * @param frame a name stays inside it when it can.
- * @param corners also try beside the dot and higher or lower (the chart PowerPoint draws itself knows only four sides).
+ * @param corners also try beside the dot and higher or lower (the chart PowerPoint draws itself knows only four sides);
+ *    "around": anywhere around the dot, and names already written move once more when that frees one.
  */
-export function placePointLabels(points: readonly { x: number; y: number; r: number; label?: { w: number; h: number } }[], taken: readonly Box[], frame: Box, corners = false): (PointLabel | undefined)[] {
+export function placePointLabels(points: readonly { x: number; y: number; r: number; label?: { w: number; h: number } }[], taken: readonly Box[], frame: Box, corners: boolean | "around" = false): (PointLabel | undefined)[] {
+  if (corners === "around") return placeAround(points, taken, frame);
   const hit: Box[] = [...points.map((p) => ({ x: p.x - p.r, y: p.y - p.r, w: 2 * p.r, h: 2 * p.r })), ...taken];
   return points.map((p) => {
     if (!p.label) return undefined;
@@ -38,4 +40,35 @@ export function placePointLabels(points: readonly { x: number; y: number; r: num
     hit.push(best.box);
     return best;
   });
+}
+
+const STEPS = [0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75, 1, -1];
+const FAR = 2.5; // how much further out than DOT_GAP a name may stand, in line heights
+
+/** Every name at its best place anywhere around its dot, given the others; repeated while a name can still move to a
+ *  freer place. Large circles leave few places, so the order of the points must not decide. */
+function placeAround(points: readonly { x: number; y: number; r: number; label?: { w: number; h: number } }[], taken: readonly Box[], frame: Box): (PointLabel | undefined)[] {
+  const fixed: Box[] = [...points.map((p) => ({ x: p.x - p.r, y: p.y - p.r, w: 2 * p.r, h: 2 * p.r })), ...taken];
+  const choices = points.map((p) => {
+    if (!p.label) return [];
+    const { w, h } = p.label;
+    return [0, 0.5, 1, 1.75, FAR].flatMap((out) => STEPS.flatMap((s) => {
+      const gap = p.r + DOT_GAP + out * h;
+      const [across, down] = [p.x - w / 2 + s * (w / 2 + p.r), p.y - h / 2 + s * (h / 2 + p.r)];
+      const off = Math.abs(s) * 0.5 + out; // the plain sides first
+      return ([["r", p.x + gap, down, 0], ["l", p.x - gap - w, down, 0.1], ["t", across, p.y - gap - h, 0.2], ["b", across, p.y + gap, 0.3]] as const)
+        .map(([side, x, y, rank]) => ({ side, box: { x, y, w, h }, off: off + rank }));
+    })).map((c) => ({ ...c, cost: fixed.reduce((sum, o) => sum + overlapArea(c.box, o), 0) + 4 * (w * h - overlapArea(c.box, frame)) + c.off * 1e-4 }));
+  });
+  const at = choices.map((c): (typeof c)[number] | undefined => c.length ? c.reduce((a, b) => (b.cost < a.cost ? b : a)) : undefined);
+  for (let round = 0, moved = true; moved && round < 8; round++) {
+    moved = false;
+    at.forEach((now, i) => {
+      if (!now) return;
+      const cost = (c: typeof now) => c.cost + at.reduce((sum, o, j) => (o && j !== i ? sum + overlapArea(c.box, o.box) : sum), 0);
+      const best = choices[i].reduce((a, b) => (cost(b) < cost(a) - 1e-9 ? b : a), now);
+      if (best !== now) [at[i], moved] = [best, true];
+    });
+  }
+  return at.map((c) => c && { side: c.side, box: c.box });
 }

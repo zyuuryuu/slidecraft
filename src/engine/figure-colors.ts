@@ -28,7 +28,7 @@ function pageBody(backdrop: string | undefined) {
 }
 
 /** `color`, moved toward `ink` only as far as text on `surface` needs to be readable. */
-function readableOn(color: string, surface: string, ink: string): string {
+export function readableOn(color: string, surface: string, ink: string): string {
   for (let t = 0; t < 1; t += 0.1) {
     const c = mix(color, ink, t);
     if (contrastRatio(c, surface) >= READABLE) return c;

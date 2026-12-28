@@ -9,6 +9,8 @@
  */
 
 import type { DiagramSpec } from "./schema";
+import { quadrantPaint } from "./quadrant-data";
+import { QuadrantSchema } from "./schema-charts";
 import { type ThemeConfig, bareTextColor, figureColorsOf } from "./theme";
 import { chartLayoutSize, estTextWidth, type Box, type DrawTarget } from "./draw-target";
 import { textRoom } from "./figure-text";
@@ -68,25 +70,27 @@ export function computeQuadrantLayout(spec: DiagramSpec, contentTop: number, reg
 
 /** The four quadrants (q2=TL, q1=TR, q3=BL, q4=BR), each with its name. */
 const quadrantCells = ({ x0, y0, size }: Pick<QuadrantLayout, "x0" | "y0" | "size">, q: DiagramSpec["quadrant"]) => [
-  { x: x0, y: y0, label: q?.q2 ?? "" },
-  { x: x0 + size / 2, y: y0, label: q?.q1 ?? "" },
-  { x: x0, y: y0 + size / 2, label: q?.q3 ?? "" },
-  { x: x0 + size / 2, y: y0 + size / 2, label: q?.q4 ?? "" },
+  { key: "q2" as const, x: x0, y: y0, label: q?.q2 ?? "" },
+  { key: "q1" as const, x: x0 + size / 2, y: y0, label: q?.q1 ?? "" },
+  { key: "q3" as const, x: x0, y: y0 + size / 2, label: q?.q3 ?? "" },
+  { key: "q4" as const, x: x0 + size / 2, y: y0 + size / 2, label: q?.q4 ?? "" },
 ];
 
 export function paintQuadrant(dt: DrawTarget, lay: QuadrantLayout, theme: ThemeConfig, q: DiagramSpec["quadrant"]): void {
   const fonts = theme.fonts;
-  const { fill: cellFill, ink: textColor, accent } = figureColorsOf(theme).surface; // all but the axis labels lies ON the cells
+  const { ink: textColor, accent } = figureColorsOf(theme).surface; // all but the axis labels lies ON the cells
   const ink = bareTextColor(theme); // axis labels on the bare slide bg (contrast-derived)
   const { x0, y0, size } = lay;
   const half = size / 2;
+  const paint = quadrantPaint(q ?? QuadrantSchema.parse({}), theme);
 
   for (const c of quadrantCells(lay, q)) {
+    const { fill, ink: nameColor } = paint.areas[c.key];
     dt.beginGroup();
-    dt.shape("rect", { x: c.x, y: c.y, w: half, h: half }, { fill: cellFill, line: { color: accent, width: 0.75 } });
+    dt.shape("rect", { x: c.x, y: c.y, w: half, h: half }, { fill, line: { color: accent, width: 0.75 } });
     if (c.label) {
       dt.text(
-        [{ text: c.label, fontSize: NAME_PT, fontFace: fonts.heading, color: accent, bold: true }],
+        [{ text: c.label, fontSize: NAME_PT, fontFace: fonts.heading, color: nameColor, bold: true }],
         { x: c.x + 0.1, y: c.y + 0.1, w: half - 0.2, h: 0.5 },
         { align: "center", valign: "top", shrink: true, wrap: true },
       );
@@ -107,9 +111,10 @@ export function paintQuadrant(dt: DrawTarget, lay: QuadrantLayout, theme: ThemeC
   if (q?.yLow) axisT(q.yLow, { x: x0 - lay.yNameW - 0.06, y: y0 + size - 0.38, w: lay.yNameW, h: 0.34 }, "right");
 
   // plotted points: a dot + its label (each its own sub-group)
-  for (const p of lay.points) {
+  for (const [i, p] of lay.points.entries()) {
+    const { fill } = paint.points[i];
     dt.beginGroup();
-    dt.shape("circle", { x: p.px - DOT_R, y: p.py - DOT_R, w: 2 * DOT_R, h: 2 * DOT_R }, { fill: accent, line: { color: accent, width: 0 } });
+    dt.shape("circle", { x: p.px - DOT_R, y: p.py - DOT_R, w: 2 * DOT_R, h: 2 * DOT_R }, { fill, line: { color: fill, width: 0 } });
     dt.text(
       [{ text: p.label, fontSize: POINT_PT, fontFace: fonts.body, color: textColor, bold: false }],
       p.at.box,
