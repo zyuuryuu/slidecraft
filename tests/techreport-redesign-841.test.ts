@@ -11,6 +11,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import JSZip from "jszip";
+import { structureManuscript } from "../src/engine/manuscript";
 import { TECHREPORT_PRESET } from "../src/engine/template-presets";
 import { createSession, newProject, getDiagnostics } from "../src/mcp/session";
 
@@ -72,16 +73,15 @@ describe("#841 (c) 代表デッキで warn 以上の診断が旧版より増え�
     ...readdirSync(resolve(ROOT, "samples")).filter((f) => /^(manuscript|deck)-0\d.*\.md$/.test(f)).map((f) => resolve(ROOT, "samples", f)),
     resolve(ROOT, "tests/fixtures/slideir-baseline/visuals.md"),
   ].sort();
-  /** 旧版より増えてよい診断。わざと詰めた原稿の 5 枚目は、本文の枠が 18 行から 14 行になった新版（#977）に入りきらない。
-   *  以前は開くときの自動分割で 2 枚になり、この差が見えなかった。 */
-  const KNOWN: Readonly<Record<string, string[]>> = { "deck-04-stress-edgecases.md": ["4:body-overflow"] };
   it("対象は 14 本", () => expect(decks).toHaveLength(14));
   for (const deck of decks) {
     it(deck.split("/").pop()!, async () => {
-      const md = readFileSync(deck, "utf8");
+      // 区切りの無い生原稿は、案内どおり「原稿を整形」で見出しごとに分けてから比べる（自動では分かれない・ADR-0053）。
+      const raw = readFileSync(deck, "utf8");
+      const md = /manuscript-0[1-4]/.test(deck) ? structureManuscript(raw) : raw;
       const before = await warns(LEGACY, md);
       const after = await warns(SHIPPED, md);
-      expect(after.filter((w) => !before.includes(w))).toEqual(KNOWN[deck.split("/").pop()!] ?? []);
+      expect(after.filter((w) => !before.includes(w))).toEqual([]);
     });
   }
 });
