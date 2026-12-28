@@ -91,8 +91,18 @@ describe("rows and names", () => {
     expect(layout(plan(tasks), { w: 8, h: 4 }).bars[0].name.lines).toHaveLength(2);
   });
   it("puts a name beside its bar rather than cut a word", () => {
-    const lay = layout(plan("    - {name: 出欠の取りまとめと席の割り当て, start: 0, end: 30}\n    - {name: 当日, start: 90, end: 180}"), { w: 9, h: 4 });
+    const lay = layout(plan("    - {name: 出欠の取りまとめと席の割り当て, start: 0, end: 15}\n    - {name: 当日, start: 90, end: 180}"), { w: 9, h: 4 });
     expect(lay.bars[0]).toMatchObject({ inside: false, name: { lines: ["出欠の取りまとめと席の割り当て"] } });
+  });
+  it("sets the text at 12pt rather than spread tasks that follow each other over two rows", () => {
+    const tasks = "    - {name: 推進チーム, section: 人と体制, start: 0, end: 183}\n    - {name: 各拠点に担当を置く, section: 人と体制, start: 183, end: 731}\n    - {name: 教える側を育てる, section: 人と体制, start: 731, end: 1096}";
+    for (const w of [5.6, 6, 8]) {
+      const lay = layout(plan(tasks, "  yearStart: 4\n"), { w, h: 4 });
+      expect(new Set(lay.bars.map((b) => b.box.y)).size, `${w}`).toBe(1);
+      expect(lay.bars.every((b) => b.inside)).toBe(true);
+      expect(Math.min(lay.pt, lay.smallPt), `${w}`).toBeGreaterThanOrEqual(12);
+      expectClean(lay);
+    }
   });
   it("moves a name to the other side of its mark where that saves a row", () => {
     const lay = layout(plan("    - {name: 投資の判断, start: 366, end: 366, status: milestone}\n    - {name: 投資の判断, start: 480, end: 480, status: milestone}\n    - {name: 終わり, section: 末, start: 0, end: 731}"), { w: 6, h: 3 });

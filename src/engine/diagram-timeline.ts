@@ -42,6 +42,12 @@ const MAX_CARD_LINES = 3;
 /** A timeline with room to spare is drawn with its period names at 18pt, the largest text of a figure (figure-text). */
 const LARGE = 18 / LABEL_PT;
 const LARGE_LINES = 2;
+/** On a time scale a section starts this far before the middle of its first period's dot, and ends this far before the
+ *  next one (inches): a band that starts earlier would say an earlier date. */
+const SECTION_LEAD = 0.1;
+const SECTION_GAP = 0.06;
+const SECTION_PT = 11;
+const SECTION_PAD = 0.1; // each side of a section's name
 /** How much of the height left over goes to the axis, the names and each card, and at most how much of their own size. */
 const SPREAD = { axis: 0.15, name: 0.1, cards: 0.45, maxAxis: 0.3, maxName: 0.12, maxCard: 0.8 };
 
@@ -57,6 +63,8 @@ function layoutAt(spec: DiagramSpec, contentTop: number, region: { w: number; h:
   const periods = spec.nodes;
   const equal = 1 / Math.max(periods.length, 1); // one period's share of the width
   const margin = region ? 0.1 : 0.7;
+  const nameOf = new Map(spec.groups.map((g) => [g.id, g.label])); // `group` may also be the name itself
+  const sectionName = (group: string) => nameOf.get(group) || group;
 
   const hasSections = periods.some((p) => p.group);
   const sectionBandH = hasSections ? 0.42 : 0;
@@ -81,7 +89,10 @@ function layoutAt(spec: DiagramSpec, contentTop: number, region: { w: number; h:
   const roomW = room ? room.w - 0.2 : fullW;
   const scale = timeScale(labels);
   const timedShare = scale ? scale.step / (1 + scale.step) : 0; // the first and the last period need half a column outside
-  const nameW = Math.max(MIN_COL_W, widthIn(names?.flat() ?? []));
+  // On a time scale a section runs from its first period to the next section's: one that is the last period needs its name there.
+  const n = periods.length;
+  const lastAlone = n > 0 && !!periods[n - 1].group && periods[n - 1].group !== periods[n - 2]?.group ? estTextWidth(sectionName(periods[n - 1].group!), SECTION_PT) / 72 + 2 * SECTION_PAD : 0;
+  const nameW = Math.max(MIN_COL_W, widthIn(names?.flat() ?? []), 2 * (lastAlone - SECTION_LEAD + 0.05));
   const timed = scale && nameW <= fullW * timedShare
     && periods.flatMap(periodCards).every((t) => linesIn(t, Math.max(nameW, roomW * timedShare)) <= MAX_CARD_LINES) ? scale : undefined;
   const share = timed ? timedShare : equal;
@@ -136,7 +147,6 @@ function layoutAt(spec: DiagramSpec, contentTop: number, region: { w: number; h:
   });
 
   // sections = consecutive runs of periods sharing the same group
-  const nameOf = new Map(spec.groups.map((g) => [g.id, g.label])); // `group` may also be the name itself
   const sections: TimelineLayout["sections"] = [];
   if (hasSections) {
     let i = 0;
@@ -145,9 +155,9 @@ function layoutAt(spec: DiagramSpec, contentTop: number, region: { w: number; h:
       let j = i;
       while (j < periods.length && periods[j].group === g) j++;
       if (g) {
-        const x1 = (i > 0 ? (cx(i - 1) + cx(i)) / 2 : cx(i) - colW / 2) + 0.05;
-        const x2 = (j < periods.length ? (cx(j - 1) + cx(j)) / 2 : cx(j - 1) + colW / 2) - 0.05;
-        sections.push({ x: x1, w: x2 - x1, y: top, h: sectionBandH - 0.08, label: nameOf.get(g) || g });
+        const x1 = timed ? cx(i) - SECTION_LEAD : (i > 0 ? (cx(i - 1) + cx(i)) / 2 : cx(i) - colW / 2) + 0.05;
+        const x2 = timed && j < periods.length ? cx(j) - SECTION_LEAD - SECTION_GAP : (j < periods.length ? (cx(j - 1) + cx(j)) / 2 : cx(j - 1) + colW / 2) - 0.05;
+        sections.push({ x: x1, w: x2 - x1, y: top, h: sectionBandH - 0.08, label: sectionName(g) });
       }
       i = j;
     }
@@ -178,8 +188,8 @@ export function paintTimeline(dt: DrawTarget, lay: TimelineLayout, theme: ThemeC
     dt.beginGroup();
     dt.shape("rounded_rect", { x: s.x, y: s.y, w: s.w, h: s.h }, { fill: navy, line: { color: accent, width: 1 } });
     dt.text(
-      [{ text: s.label, fontSize: 11, fontFace: fonts.heading, color: box.accent, bold: true }],
-      { x: s.x + 0.1, y: s.y, w: s.w - 0.2, h: s.h },
+      [{ text: s.label, fontSize: SECTION_PT, fontFace: fonts.heading, color: box.accent, bold: true }],
+      { x: s.x + SECTION_PAD, y: s.y, w: s.w - 2 * SECTION_PAD, h: s.h },
       { align: "center", valign: "middle", shrink: true },
     );
     dt.endGroup();

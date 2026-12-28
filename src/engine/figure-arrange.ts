@@ -45,7 +45,7 @@ const BENT_ARROW_ROOM_IN = 0.42;
 const ALIGNED_IN = 0.02;
 /** What no room at all for a line costs a readable arrangement (pt of text), and half the room half of it; an unreadable
  *  arrangement needs its size more. */
-const TIGHT_LABEL_PT = 10;
+const TIGHT_LABEL_PT = 36;
 /** What each pt costs that the names stay below GOOD_NAME_PT: more than the room for a label gains. */
 const SMALL_NAME = 8;
 /** A readable arrangement comes before every other one. */
@@ -53,8 +53,8 @@ const READABLE_FIRST = 100;
 
 const FLIPPED = { LR: "TB", TB: "LR", RL: "BT", BT: "RL" } as const;
 const WIDTHS = [2, 3, 4];
-const HEIGHTS = [0.5, 0.7, 0.85, 1, 1.4];
-const GAPS = [0.4, 0.55, 0.8, 1.2, 1.8];
+const HEIGHTS = [0.5, 0.7, 0.78, 0.85, 1, 1.4];
+const GAPS = [0.4, 0.55, 0.72, 0.8, 1.2, 1.8];
 /** Boxes flatter than this look like bars, squarer ones like tiles. */
 const RATIO = { min: 1.4, max: 6 };
 
