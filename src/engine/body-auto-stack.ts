@@ -8,8 +8,8 @@
  *  - 列ごとにカードなどの飾りがあるレイアウトは、合わせると飾りをまたぐ。レイアウトを選ぶ所（autoSelectLayout）が
  *    oneBodyForStack に聞いて、本文 1 枠のレイアウトに替える。1 枚だけの読み出しはその名前に固定されるので、
  *    本文 1 枠のレイアウトに載った「本文＋図 1 つ」は、いつもここで上下に置く（置かないと図の枠が無い）。
- *  - 条件: 下に置くと、図のいちばん小さい文字が GAIN 倍以上になる。図の文字は本文の大きさで頭打ちなので、横でも
- *    読める図は横のまま。
+ *  - 条件: 下に置いても図の文字が小さくならず（EASY_PT 以上あれば少し小さくてもよい）、文字か図の大きさ（縦横の平均）が GAIN 倍以上になる。横では向きを変えないと
+ *    読めない図（figure-arrange）は、書いた向きのまま下に置けるなら下に置く。
  *  - `<!-- arrange -->` を書いたスライドは、その指定（body-arrange-layout）に従う。
  *
  * arrangedLayout から呼ばれ、プレビュー・書き出し・診断が同じ layout を読む（R8）。純粋（R2）。
@@ -22,12 +22,16 @@ import { placeAt, splitBody } from "./body-split";
 import { placedFigures } from "./figure-placement";
 import { bodyPlaceholders } from "./visual-placement";
 import { cappedDiagramRegion, figureDrawRegion, isChartSpec, nativeDiagramSpec } from "./figure-draw-region";
-import { paintedExtent } from "./figure-painted-extent";
-import type { Box } from "./draw-target";
+import { paintedExtent, type PaintedExtent } from "./figure-painted-extent";
+import type { Box, FigureBox } from "./draw-target";
+import { nodeTextPt } from "./figure-text";
 import { isGroupedSlide, slideMarker } from "./slide-markers";
 import { bodyTextHeightPt } from "./text-fit";
 
 const GAIN = 1.3;
+/** この大きさがあれば、横に置いたときより文字が少し小さくても、図が大きく見えるほうを選ぶ。 */
+const EASY_PT = 14;
+const EPS = 1e-6;
 const INSET_IN = 0.1; // text-fit の枠の内側の余白
 const MIN_GAP_IN = 0.2;
 /** 余った高さの分け方: 本文と図の間（上限つき。離れすぎると別の話に見える）と、残りのうち本文の上。 */
@@ -58,13 +62,18 @@ function plan(slide: SlideIR, area: StackArea, beside: Box | undefined): Stacked
   const textH = bodyTextHeightPt(s.paragraphs, { ...style, w: box.w }) / 72 + 2 * INSET_IN;
   const room = { ...box, y: box.y + textH + MIN_GAP_IN, h: box.h - textH - MIN_GAP_IN };
   if (room.h <= 0) return undefined;
-  const below = FILLS_BOX.has(s.spec.type) ? { region: room, paintedH: room.h } : cappedDiagramRegion(s.spec, room, style.fontSize);
+  const below = FILLS_BOX.has(s.spec.type) ? { region: { ...room, textPt: nodeTextPt(style.fontSize) } as FigureBox, paintedH: room.h } : cappedDiagramRegion(s.spec, room, style.fontSize);
   if (!below) return undefined;
   if (beside) {
-    // 図は枠に合わせて組み直されることがあるので、縮尺の計算ではなく、実際に描いた文字の大きさで比べる。
-    const drawn = (b: Box) => paintedExtent(s.spec, figureDrawRegion({ ...s.placed, ph: { idx: "2", name: "", type: "body", shapeXml: "", style: { ...style, ...b } } }));
-    const [now, then] = [drawn(beside), drawn(below.region)];
-    if (!now || !then || then.minFontPt < now.minFontPt * GAIN || then.maxFontPt < now.maxFontPt) return undefined;
+    // 図は枠に合わせて組み直され、文字も読める大きさまで上げられる（figure-arrange・figure-text）。縮尺の計算ではなく、
+    // 実際に描いた文字と図の大きさで比べる。
+    const besideAt = figureDrawRegion({ ...s.placed, ph: { idx: "2", name: "", type: "body", shapeXml: "", style: { ...style, ...beside } } });
+    const [now, then] = [besideAt, below.region].map((region) => paintedExtent(s.spec, { omitTitle: true, useHeaderBar: false, region }));
+    const turned = (at: FigureBox | undefined) => (at?.arranged?.direction ?? s.spec.direction) !== s.spec.direction;
+    if (!now || !then || turned(below.region)) return undefined;
+    if (then.minFontPt < Math.min(now.minFontPt, EASY_PT) - EPS) return undefined;
+    const size = (e: PaintedExtent) => Math.sqrt((e.maxX - e.minX) * (e.maxY - e.minY));
+    if (!turned(besideAt) && then.minFontPt < now.minFontPt * GAIN && size(then) < size(now) * GAIN) return undefined;
   }
   const free = room.h - below.paintedH;
   const gap = Math.min(MAX_GAP_IN, free * GAP_SHARE);

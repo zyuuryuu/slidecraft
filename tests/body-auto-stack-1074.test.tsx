@@ -11,9 +11,8 @@ import { loadTemplate, autoSelectLayout, type DecoRect, type LayoutInfo, type Pl
 import { buildCatalog } from "../src/engine/template-catalog";
 import { findSlideLayout } from "../src/engine/body-arrange-layout";
 import { stackArea } from "../src/engine/stack-area";
-import { diagramExtent, figureDrawRegion, nativeDiagramSpec } from "../src/engine/figure-draw-region";
+import { figureDrawRegion, nativeDiagramSpec } from "../src/engine/figure-draw-region";
 import { paintedExtent } from "../src/engine/figure-painted-extent";
-import { fitTransform } from "../src/engine/draw-target";
 import { bodyPlaceholders, figureRegions } from "../src/engine/visual-placement";
 import { diagramNodeBoxes } from "../src/engine/diagram-painter";
 import { renderDiagramToSvg } from "../src/engine/svg-writer";
@@ -41,18 +40,17 @@ const drawn = (t: TemplateData, deck: ReturnType<typeof deckOf>) => {
   const [r] = figureRegions(slide, layout.placeholders);
   const spec = nativeDiagramSpec(r.figure)!;
   const region = figureDrawRegion(r)!;
-  return { slide, raw, layout, r, spec, region, labelPt: fitTransform(diagramExtent(spec)!, region).scale * paintedExtent(spec)!.maxFontPt };
+  return { slide, raw, layout, r, spec, region, labelPt: paintedExtent(spec, { omitTitle: true, useHeaderBar: false, region })!.minFontPt };
 };
 const issues = (t: TemplateData, body: string) => diagnoseDeck(deckOf(body), buildCatalog(t), t.layouts).filter((x) => x.slideIndex === 1).map((x) => x.id);
 const textBox = (d: ReturnType<typeof drawn>) => d.layout.placeholders.find((p) => p.name === "Body1.Left")!.style;
 
 describe.each(TARGETS)("%s", (file) => {
-  it("箱 3 つの横長の図は本文の下へ。文字は 9pt 以上、本文の大きさ以下で、元の 2 枠の範囲に収まる", async () => {
+  it("箱 3 つの横長の図は本文の下へ。図の文字は 14pt 以上で、元の 2 枠の範囲に収まる", async () => {
     const d = drawn(await loadTemplate(bytesOf(file)), deckOf(`${TEXT}\n\n${flow(3)}`));
     const [a, b] = ["Body1.Left", "Body2.Right"].map((n) => d.raw.placeholders.find((p) => p.name === n)!.style);
     const text = textBox(d);
-    expect(d.labelPt).toBeGreaterThanOrEqual(9);
-    expect(d.labelPt).toBeLessThanOrEqual(a.fontSize + 1e-6);
+    expect(d.labelPt).toBeGreaterThanOrEqual(14 - 1e-6);
     expect(d.region.y).toBeGreaterThanOrEqual(text.y + text.h - 1e-6);
     expect(text.w).toBeCloseTo(b.x + b.w - a.x, 6);
     for (const n of diagramNodeBoxes(d.spec, { omitTitle: true, region: d.region })!.values()) {
@@ -121,7 +119,7 @@ describe("列ごとにカードがあるレイアウト（Executive）", () => {
     expect(d.raw.name).toBe("Content.1Body.Single");
     const card = d.raw.placeholders.find((p) => p.idx === "1")!.style;
     const text = d.layout.placeholders.find((p) => p.idx === "1")!.style;
-    expect(d.labelPt).toBeGreaterThanOrEqual(9);
+    expect(d.labelPt).toBeGreaterThanOrEqual(14 - 1e-6);
     expect(d.region.y).toBeGreaterThanOrEqual(text.y + text.h - 1e-6);
     expect(d.region.x).toBeGreaterThanOrEqual(card.x);
     expect(d.region.y + d.region.h).toBeLessThanOrEqual(card.y + card.h + 1e-6);
@@ -171,7 +169,7 @@ const TYPES: Record<string, string> = {
   タイムライン: "```mermaid\ntimeline\n  2022 : 試作\n  2023 : 部門で利用\n  2024 : 全社へ\n  2025 : 社外へ\n```",
 };
 describe.each(readdirSync(CORPUS).filter((f) => f.endsWith(".pptx")))("会社のテンプレートの形: %s", (file) => {
-  it("どの図も、横に置いたときより文字が小さくならない。横長の図は 1.3 倍以上になる", async () => {
+  it("どの図も、文字は横に置いたときより小さくならないか 14pt 以上ある。下に置いた図は、書いた向きのままで、横より文字か図が 1.3 倍以上大きいか、横では向きが変わる図", async () => {
     const t = await loadTemplate(new Uint8Array(readFileSync(resolve(CORPUS, file))));
     const catalog = buildCatalog(t);
     const before = catalog.map((e) => ({ ...e, stack: { box: { x: 0, y: 0, w: 1, h: 1 }, style: {} as never } })); // 1 枠への切り替えをしない＝直す前の選択
@@ -180,14 +178,21 @@ describe.each(readdirSync(CORPUS).filter((f) => f.endsWith(".pptx")))("会社の
       const slide = deck.slides[1];
       const size = (layout: LayoutInfo | undefined) => {
         const r = layout && figureRegions(slide, layout.placeholders)[0];
-        return r?.ph ? paintedExtent(nativeDiagramSpec(r.figure)!, figureDrawRegion(r))!.minFontPt : 0; // 0 = 枠が無く、描かれない
+        const spec = r?.ph && nativeDiagramSpec(r.figure);
+        const region = r?.ph && figureDrawRegion(r);
+        const e = spec && paintedExtent(spec, { omitTitle: true, useHeaderBar: false, region });
+        const turned = !!spec && (region?.arranged?.direction ?? spec.direction) !== spec.direction;
+        return e ? { pt: e.minFontPt, area: (e.maxX - e.minX) * (e.maxY - e.minY), turned } : { pt: 0, area: 0, turned: false }; // 0 = 枠が無く、描かれない
       };
       const was = size(t.layouts.find((l) => l.name === autoSelectLayout(slide, 1, 3, before)));
       const layout = findSlideLayout(t, slide, autoSelectLayout(slide, 1, 3, catalog))!;
       const now = size(layout);
-      expect(now, name).toBeGreaterThanOrEqual(was - 1e-6);
+      expect(now.pt, name).toBeGreaterThanOrEqual(Math.min(was.pt, 14) - 1e-6);
       const [text, figure] = bodyPlaceholders(layout.placeholders).map((x) => x.style);
-      if (figure && figure.y >= text.y + text.h - 0.01) expect(now, name).toBeGreaterThanOrEqual(was * 1.3); // 下に置いた
+      const below = figure && figure.y >= text.y + text.h - 0.01;
+      if (!below) continue;
+      expect(now.turned, name).toBe(false); // 書いた向きのまま
+      if (!was.turned) expect(Math.max(now.pt / was.pt, Math.sqrt(now.area / was.area)), name).toBeGreaterThanOrEqual(1.3 - 1e-6);
     }
   });
 });

@@ -12,9 +12,10 @@ import { readFileSync } from "fs";
 import { resolve } from "path";
 import { parseMd } from "../src/engine/md-parser";
 import { diagnoseDeck, REVIEW_RULES } from "../src/engine/deck-diagnostics";
-import { DiagramSpecSchema } from "../src/engine/schema";
+import { DiagramSpecSchema, type DiagramSpec } from "../src/engine/schema";
 import { computeLayout } from "../src/engine/layout-engine";
-import { fitTransform, scaledFontSize } from "../src/engine/draw-target";
+import { fitTransform, scaledFontSize, type DrawTarget, type FigureBox } from "../src/engine/draw-target";
+import { paintDiagram } from "../src/engine/diagram-painter";
 import { loadTemplate, autoSelectLayout, type TemplateData } from "../src/engine/template-loader";
 import { buildCatalog, type LayoutCatalog } from "../src/engine/template-catalog";
 import { bodyPlaceholders, nthBody } from "../src/engine/visual-placement";
@@ -44,6 +45,18 @@ const WBS_9 = orgchartYaml([3, 3]);
 const fence = (yaml: string) => "```diagram\n" + yaml + "\n```";
 const shrinkIssues = (md: string, catalog?: LayoutCatalog, layouts?: TemplateData["layouts"]) =>
   diagnoseDeck(parseMd(md), catalog, layouts).filter((i) => i.id === "diagram-node-shrink");
+
+/** The smallest node label the painter really draws (pt), read off a recording target. */
+function smallestLabel(spec: DiagramSpec, region?: FigureBox): number {
+  const labels = new Set(spec.nodes.map((n) => n.label));
+  let pt = Infinity;
+  const t: DrawTarget = {
+    background() {}, beginGroup() {}, endGroup() {}, wedge() {}, shape() {}, line() {},
+    text: (runs) => { if (labels.has(runs[0].text)) pt = Math.min(pt, runs[0].fontSize); },
+  };
+  paintDiagram(t, spec, { omitTitle: true, region });
+  return pt;
+}
 
 describe("diagnoseDeck — diagram-node-shrink (#473)", () => {
   it("is a registered warn rule (single registry, R8)", () => {
@@ -83,8 +96,9 @@ describe("diagnoseDeck — diagram-node-shrink (#473)", () => {
     expect(s!.minNodeW).toBeCloseTo(minW, 6);
     expect(s!.minNodeH).toBeCloseTo(minH, 6);
     expect(s!.nodeCount).toBe(20);
-    // The threshold is the painter's own label font: default 11pt × layout scale (floor 5pt).
-    expect(s!.minLabelPt).toBeCloseTo(scaledFontSize(11, pos[0].scale), 6);
+    // The threshold is compared with what the painter draws (#1097: the label raised to fill its box).
+    expect(s!.minLabelPt).toBeCloseTo(smallestLabel(spec), 6);
+    expect(s!.minLabelPt).toBeGreaterThan(scaledFontSize(11, pos[0].scale));
     expect(s!.minLabelPt).toBeLessThan(LEGIBLE_LABEL_PT);
     // The issue's measured figures (main 9344a94): 0.68×0.24in.
     expect(minW).toBeCloseTo(0.68, 2);
@@ -92,15 +106,16 @@ describe("diagnoseDeck — diagram-node-shrink (#473)", () => {
     // 9 nodes stay legible → undefined (not a near-miss object).
     const spec9 = DiagramSpecSchema.parse(loadYaml(WBS_9));
     expect(diagramNodeShrink(spec9)).toBeUndefined();
-    expect(scaledFontSize(11, computeLayout(spec9)[0].scale)).toBeGreaterThanOrEqual(LEGIBLE_LABEL_PT);
+    expect(smallestLabel(spec9)).toBeGreaterThanOrEqual(LEGIBLE_LABEL_PT);
   });
 
   it("a node's own font_size (classDefs / style) is what gets compared, as the painter resolves it", () => {
-    // 9 nodes pass at the default 11pt; a class setting 7pt is below the floor once ANY shrink applies.
-    const small = WBS_9.replace("type: orgchart", "type: orgchart\nclassDefs:\n  tiny:\n    font_size: 7").replace(/label: "(\d\.\d)/g, 'class: tiny\n    label: "$1');
-    const spec = DiagramSpecSchema.parse(loadYaml(small));
-    expect(computeLayout(spec)[0].scale).toBeLessThan(1);
-    expect(diagramNodeShrink(spec)?.minLabelPt).toBeCloseTo(scaledFontSize(7, computeLayout(spec)[0].scale), 6);
+    // 13 nodes pass at the default 11pt; a root of 40pt takes up the enlargement, and the other labels stay small.
+    const chart = orgchartYaml([3, 3, 3]);
+    const big = chart.replace("type: orgchart", "type: orgchart\nclassDefs:\n  big:\n    font_size: 40").replace("  - id: root\n", "  - id: root\n    class: big\n");
+    const spec = DiagramSpecSchema.parse(loadYaml(big));
+    expect(diagramNodeShrink(DiagramSpecSchema.parse(loadYaml(chart)))).toBeUndefined();
+    expect(diagramNodeShrink(spec)?.minLabelPt).toBeCloseTo(smallestLabel(spec), 6);
   });
 
   it("non node-edge figures (sequence / timeline / kpi …) are out of scope — no computeLayout, no warn", () => {
@@ -119,11 +134,15 @@ describe("diagnoseDeck — diagram-node-shrink (#473)", () => {
     // #1108: 本文が短ければ、この図は本文の下に大きく置かれて読める。下に置く高さの無い長い本文では横のまま。
     const LONG = BESIDE.replace("- 本文", Array.from({ length: 11 }, (_, i) => `- 本文 ${i}`).join("\n"));
 
-    it("9 nodes beside a long text → warn (legible solo or below a short text, illegible in a half-slide region)", () => {
-      const deck = parseMd(BESIDE);
+    it("9 nodes beside text → arranged so that they are readable, no warning (#1097)", () => {
+      expect(shrinkIssues(BESIDE, catalog, tpl.layouts)).toEqual([]);
+    });
+
+    it("9 nodes beside a long text in the author's own layout → warn (legible solo or below a short text, illegible in a half-slide region)", () => {
+      const own = LONG.replace("type: orgchart", "type: orgchart\nlayout: { node_width: 2.2 }");
+      const deck = parseMd(own);
       expect(deck.slides[0].diagram?.placeholderIdx).toBe("2");
-      expect(shrinkIssues(BESIDE, catalog, tpl.layouts)).toHaveLength(0);
-      const issues = shrinkIssues(LONG, catalog, tpl.layouts);
+      const issues = shrinkIssues(own, catalog, tpl.layouts);
       expect(issues).toHaveLength(1);
       expect(issues[0].message).toContain("9");
     });
@@ -141,7 +160,7 @@ describe("diagnoseDeck — diagram-node-shrink (#473)", () => {
       const { scale } = fitTransform(bbox, region);
       const s = diagramNodeShrink(spec, region)!;
       expect(s.minNodeH).toBeCloseTo(Math.min(...pos.map((p) => p.h)) * scale, 6);
-      expect(s.minLabelPt).toBeCloseTo(scaledFontSize(11, pos[0].scale) * scale, 6);
+      expect(s.minLabelPt).toBeCloseTo(smallestLabel(spec, region), 6);
     });
 
     it("without a template the region is unknown → silent (export drops/ reports it elsewhere), no 2nd warn with one", () => {

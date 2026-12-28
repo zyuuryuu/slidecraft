@@ -263,10 +263,10 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
         if (r.figure.kind !== "diagram" || !region) continue;
         const spec = parseDiagramYaml(r.figure.yaml);
         const shrink = spec && diagramNodeShrink(spec, region);
+        // #917: a solo figure moved into its frame — this is the size drawn, so it replaces the full-slide reading.
+        const full = r.solo ? issues.findIndex((x) => x.slideIndex === i && x.id === "diagram-node-shrink") : -1;
+        if (full >= 0) issues.splice(full, 1);
         if (shrink) {
-          // #917: a solo figure moved into its frame — this is the size drawn, so it replaces the full-slide reading.
-          const full = r.solo ? issues.findIndex((x) => x.slideIndex === i && x.id === "diagram-node-shrink") : -1;
-          if (full >= 0) issues.splice(full, 1);
           issues.push({ slideIndex: i, title: slideTitle(slide), id: "diagram-node-shrink", level: RULE_LEVEL["diagram-node-shrink"], message: diagramNodeShrinkMessage(shrink, "枠"), levers: ["split"] });
         }
       }
