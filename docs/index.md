@@ -21,8 +21,8 @@ features:
     title: Markdown で書く
     details: 見出し・箇条書き・表・図を Markdown で。カードや番号付きの手順、赤丸・赤枠での強調も書けます。配置や装飾はテンプレートとエンジンにまかせて、内容に集中できます。
   - icon: 📊
-    title: 12 種のネイティブ図＋Mermaid
-    details: フローチャート・シーケンス・ガント・KPI ほか 12 種を編集可能な PPTX 図形として出力。class/state/ER/mindmap は Mermaid 経由で。
+    title: 13 種のネイティブ図＋Mermaid
+    details: フローチャート・シーケンス・ガント・KPI ほか 13 種を編集可能な PPTX 図形として出力。class/state/ER/mindmap は Mermaid 経由で。
   - icon: 🎨
     title: 会社のテンプレートも、内蔵の 6 種も
     details: 会社の .pptx を取り込むと、色・フォント・レイアウトをそのまま適用。手元にテンプレートが無ければ、報告書・配布資料・提案・経営会議・マーケなど用途別の内蔵 6 種から選べます。

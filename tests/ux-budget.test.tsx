@@ -26,7 +26,7 @@ import { join, resolve, relative } from "path";
 import { renderToStaticMarkup } from "react-dom/server";
 import i18n from "../src/i18n"; // init side-effect → useTranslation interpolates (ja default)
 import Toolbar from "../src/components/Toolbar";
-import MasterPicker from "../src/components/MasterPicker";
+import TemplateDialog from "../src/components/TemplateDialog";
 import { MasterMenu } from "../src/components/MasterMenu";
 import NoticeSlot from "../src/components/NoticeSlot";
 import type { IntakeResult } from "../src/components/IntakeSummaryBar";
@@ -45,8 +45,8 @@ import GenerateSlideMenu from "../src/components/GenerateSlideMenu";
 
 /** 予算（上限）。§7 の初期値＝現在値。 */
 const BUDGET = {
-  /** Hick: 上部バーに常に見えるボタン（#614 で 12 → 7）。 */
-  topBarButtons: 7,
+  /** Hick: 上部バーに常に見えるボタン（#614 で 12 → 7、#843 で 🎨 を 📁 ファイルに入れて 6）。 */
+  topBarButtons: 6,
   /** 認知負荷: 本文を押し下げる帯の同時表示（#613）。 */
   noticeBands: 1,
   /** Cowan: マスターのメニューの区画（#612）。 */
@@ -133,9 +133,8 @@ afterAll(() => {
   void i18n.changeLanguage("ja");
 });
 
-/** The top bar exactly as App wires it (every optional entry present → the worst case).
- *  withMaster=false drops the 🎨 slot so the File and ⚙ menus can be counted on their own. */
-const topBarEl = (withMaster = true) => (
+/** The top bar exactly as App wires it (every optional entry present → the worst case). */
+const topBarEl = () => (
     <Toolbar
       onSave={noop}
       onGenerate={noop}
@@ -151,13 +150,10 @@ const topBarEl = (withMaster = true) => (
       canRedo
       onHelp={noop}
       onDraft={noop}
-      master={withMaster && (
-        <MasterPicker masters={masters} activeId="builtin-gijutsu" onSelect={noop} onImport={noop} onRemake={noop}
-          onAdjust={noop} onShowInfo={noop} onCreate={noop} onRemove={noop} />
-      )}
+      template={{ name: "技術報告 スタンダード水色", onOpen: noop }}
     />
 );
-const topBar = (withMaster = true) => renderToStaticMarkup(topBarEl(withMaster));
+const topBar = () => renderToStaticMarkup(topBarEl());
 const buttons = (html: string) => [...html.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1].replace(/<[^>]+>/g, "").trim());
 
 const walk = (dir: string, ext: RegExp, out: string[] = []): string[] => {
@@ -280,12 +276,20 @@ describe("UX 予算（ADR-0039）", () => {
     for (const g of groups) expect(g.items, g.label).toBeLessThanOrEqual(BUDGET.itemsPerSection);
   });
 
+  it("テンプレートのダイアログ（#843）は、メニューと同じ区画を同じ数え方で持つ（予算はメニューと同じ）", async () => {
+    const all = { masters, activeId: "builtin-gijutsu", onSelect: noop, onImport: noop, onRemake: noop, onAdjust: noop, onShowInfo: noop, onCreate: noop, onRemove: noop };
+    const inMenu = groupItems(renderToStaticMarkup(<DropdownMenu><MasterMenu {...all} augment={{ plan: null, onAugment: noop }} /></DropdownMenu>));
+    const inDialog = await withMounted(<TemplateDialog open onClose={noop} template={null} onAugment={noop} {...all} />, (body) => groupItems(body.innerHTML));
+    expect(inDialog.length).toBeGreaterThan(0);
+    expect(inDialog).toEqual(inMenu);
+  });
+
   it(`Cowan/Miller: ファイルと ⚙ のメニューも ${BUDGET.menuSections} 区画以下・1 区画 ${BUDGET.itemsPerSection} 項目以下（#674）`, async () => {
-    // 入口を 1 つずつ開いた上部バー（🎨 を除く）＝ファイル ▾ と ⚙ のメニューの中身。セグメント行（HTML の遷移・
+    // 入口を 1 つずつ開いた上部バー＝ファイル ▾ と ⚙ のメニューの中身。セグメント行（HTML の遷移・
     // 言語・配色）は 1 項目で、区画としては現れない（§3）。区画名の一覧を固定するのは数え漏れの防止。
-    const files = [t("toolbar.projectSection"), t("toolbar.exportSection")];
+    const files = [t("toolbar.projectSection"), t("masterPicker.dialogTitle"), t("toolbar.exportSection")];
     const settings = [t("settings.displaySection"), t("settings.helpSection")];
-    const groups = await openedGroups(topBarEl(false));
+    const groups = await openedGroups(topBarEl());
     expect(groups.map((g) => g.label)).toEqual([...files, ...settings]);
     expect(files.length).toBeLessThanOrEqual(BUDGET.menuSections);
     expect(settings.length).toBeLessThanOrEqual(BUDGET.menuSections);
@@ -298,7 +302,7 @@ describe("UX 予算（ADR-0039）", () => {
   it(`Hick: セグメント行 1 行の選択肢は ${BUDGET.segmentOptions} 個以下（#716）`, async () => {
     // ファイル ▾（HTML の遷移）・⚙（言語・配色）・📑 便利スライド（モード）を開いた状態で数える。行の一覧を
     // 固定するのは数え漏れの防止（拾えなければ道具が壊れている）。
-    const rows = [...(await openedSegments(topBarEl(false))), ...(await openedSegments(
+    const rows = [...(await openedSegments(topBarEl())), ...(await openedSegments(
       <GenerateSlideMenu hasActiveSlide onInsert={noop} onRegenerateActive={noop} />,
     ))];
     expect(rows.map((r) => r.label)).toEqual([
@@ -308,12 +312,12 @@ describe("UX 予算（ADR-0039）", () => {
   });
 
   it(`段階的開示: メニューのネストは ${BUDGET.menuDepth} 段まで（凍結リストの項目を除く）`, async () => {
-    // 入口を押して開いた＝ファイル・🎨・⚙ のメニューが実際に出ている（数え漏れの防止）。
+    // 入口を押して開いた＝ファイル・⚙ のメニューが実際に出ている（数え漏れの防止）。
     const opened = (await openPaths(topBarEl())).filter((p) => p.path.length === 1);
-    expect(opened.map((p) => p.path[0])).toEqual(["📁 ファイル▾", "🎨テンプレート：技術報告 スタンダード水色▾", "⚙"]);
+    expect(opened.map((p) => p.path[0])).toEqual(["📁 ファイル▾", "⚙"]);
     expect(opened[0].html).toContain("📊 PPTX");
-    expect(opened[1].html).toContain('data-testid="master-section-select"');
-    expect(opened[2].html).toContain("ヘルプ（ドキュメント）");
+    expect(opened[0].html).toContain('data-testid="file-template"');
+    expect(opened[1].html).toContain("ヘルプ（ドキュメント）");
     const r = await openDepth(topBarEl());
     const tooDeep = (budget: number) => (r.depth > budget ? r.deepest : []);
     expect(tooDeep(BUDGET.menuDepth)).toEqual(FROZEN_DEEP_ITEMS);

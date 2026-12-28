@@ -26,7 +26,6 @@ const bar = (aiCollabActive: boolean): ReactElement => (
   <Toolbar
     onSave={noop} onGenerate={noop} onExportHtml={noop} onSaveProject={noop} onOpenProject={noop} onAiAssist={noop}
     generating={false} hasSpec onHelp={noop} aiCollabActive={aiCollabActive}
-    master={<span>🎨</span>}
   />
 );
 async function mount(node: ReactElement) {

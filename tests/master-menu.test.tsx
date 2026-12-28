@@ -129,7 +129,7 @@ describe("#612 取り込み結果の帯: 強化のボタンを外し、メニュ
     const what = augmentWhat(planTemplateAugmentation(gijutsu));
     expect(what).toBe("3 列・KPI 4 個");
     expect(html).toContain('data-testid="intake-augment-hint"');
-    expect(html).toContain(`🎨 テンプレートのメニューの「テンプレートを強化」で ${what} を追加できます`);
+    expect(html).toContain(`🎨 テンプレートの画面の「テンプレートを強化」で ${what} を追加できます`);
   });
 
   it("協働中・調整中（augmentHint なし）は案内も出さない", () => {

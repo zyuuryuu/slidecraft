@@ -26,6 +26,7 @@ import { computePieLayout } from "./diagram-pie";
 import { computeGanttLayout } from "./diagram-gantt";
 import { computeJourneyLayout } from "./diagram-journey";
 import { computeXychartLayout } from "./diagram-xychart";
+import { computeScatterLayout } from "./diagram-scatter";
 import { computeRadarLayout } from "./diagram-radar";
 import { computeKpiLayout } from "./diagram-kpi";
 import { DEFAULT_THEME } from "./theme";
@@ -45,6 +46,7 @@ const ENGINE_LAYOUTS: Record<string, (spec: DiagramSpec) => { bbox: Bounds }> = 
   gantt: (s) => computeGanttLayout(s, CONTENT_TOP),
   journey: (s) => computeJourneyLayout(s, CONTENT_TOP),
   xychart: (s) => computeXychartLayout(s, CONTENT_TOP),
+  scatter: (s) => computeScatterLayout(s, CONTENT_TOP),
   radar: (s) => computeRadarLayout(s, CONTENT_TOP),
   kpi: (s) => computeKpiLayout(s, CONTENT_TOP, DEFAULT_THEME),
 };

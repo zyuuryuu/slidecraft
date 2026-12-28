@@ -17,7 +17,7 @@ Editing in SlideCraft is split into two independent layers. This division of lab
 
 ### Content = Markdown
 
-Content is edited as Markdown at the granularity of "this whole slide." Both text and diagrams (`diagram` / `mermaid` fences) live in the same Markdown. Select a slide in the visual editor and you can edit that single slide's Markdown directly. In the Form view you can change, without writing Markdown: the title, body and takeaway; each item of a KPI / step / card / comparison slide; the box names and arrow text of a diagram; tables, as a grid (select a cell to add or delete rows and columns or to put a red circle or box on it; Shift-click selects a range); code; red marks on diagrams and images; and slide settings such as the arrangement and speaker notes. The body splits into fields that match how it is written: lines such as "Tanaka: draft the schedule" become Name and Text, and a numbered list becomes one card per step ("Edit as one field" switches back). Anything without an input is listed there as one line; "Edit in Markdown" opens the matching line.
+Content is edited as Markdown at the granularity of "this whole slide." Both text and diagrams (`diagram` / `mermaid` fences) live in the same Markdown. Select a slide in the visual editor and you can edit that single slide's Markdown directly. In the Form view you can change, without writing Markdown: the title, body and takeaway; each item of a KPI / step / card / comparison slide; the box names and arrow text of a diagram; the names and numbers of a chart, KPI cards or a Gantt chart, as a grid where you can also add and delete items and series; tables, as a grid (select a cell to add or delete rows and columns or to put a red circle or box on it; Shift-click selects a range); code; red marks on diagrams and images; and slide settings such as the arrangement and speaker notes. The body splits into fields that match how it is written: lines such as "Tanaka: draft the schedule" become Name and Text, and a numbered list becomes one card per step ("Edit as one field" switches back). Anything without an input is listed there as one line; "Edit in Markdown" opens the matching line.
 
 ```markdown
 # Quarterly Summary
@@ -95,6 +95,17 @@ Exports as `.pptx`. The key point is that **diagrams and tables are exported as 
 - Images (data URIs) are decoded and embedded as media.
 - [Speaker notes](/en/guide/markdown-authoring#speaker-notes-note) written with `<!-- note -->` land in PowerPoint's **native notes pane**. Slides without notes get no notes part at all, so a deck without notes exports exactly as before.
 
+#### Exporting charts as PowerPoint charts
+
+When the deck has a chart (`pie`, `xychart`, `scatter`, `radar`), a "Charts" choice appears under "📊 PPTX" in **📁 File**.
+
+| Choice | Output |
+|---|---|
+| **Shapes** (default) | Shapes that look the same as the preview. The numbers cannot be changed |
+| **Editable charts** | PowerPoint charts. Right-click and choose "Edit Data" to change the numbers. They look slightly different from the preview |
+
+What cannot become a PowerPoint chart is listed on the [Diagrams](/en/guide/diagrams) page.
+
 ### PDF
 
 **📁 File → 📕 PDF** saves a `.pdf`. **One slide is one page**, and it looks the same as the preview. The text is not an image, so it can be selected, searched and copied. [Speaker notes](/en/guide/markdown-authoring#speaker-notes-note) are not included.
@@ -145,7 +156,7 @@ In addition, only embedded images that are **data URIs (`data:image/...;base64,.
 ## Related Pages
 
 - [Writing in Markdown](/en/guide/markdown-authoring) — the syntax of the content layer
-- [Diagrams](/en/guide/diagrams) — the 12 native diagram types and Mermaid
+- [Diagrams](/en/guide/diagrams) — the 13 native diagram types and Mermaid
 - [Templates](/en/guide/templates) — the source of the look
 - [AI Setup](/en/guide/ai-setup) — AI assistance for both the content and design layers
 - [MCP](/en/guide/mcp) — integration from an upstream AI agent

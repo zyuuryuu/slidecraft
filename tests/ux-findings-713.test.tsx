@@ -63,7 +63,7 @@ const topBar = (p: BarProps = {}) =>
   renderToStaticMarkup(
     <Toolbar onSave={noop} onGenerate={noop} onExportHtml={noop} onSaveProject={noop} onOpenProject={noop} onAiAssist={noop}
       generating={false} hasSpec onUndo={noop} onRedo={noop} canUndo canRedo onHelp={noop} onDraft={noop}
-      master={<MasterPicker masters={masters} activeId="builtin-gijutsu" onSelect={noop} onImport={noop} />} {...p} />,
+      template={{ name: "技術報告 スタンダード水色", onOpen: noop }} {...p} />,
   );
 /** BarTip の説明要素（hidden span）のうち、📝 原稿入力ボタンに付いたもの。 */
 const draftTip = (html: string) => {
@@ -223,17 +223,18 @@ describe("#713-6 → #821 ファイルのボタン名（ユーザ決定）", () 
   });
 });
 
-describe("#713-7 テンプレートのボタンの前置き", () => {
+describe("#713-7 原稿入力の 🎨 テンプレートのボタンの前置き・上部バーの幅", () => {
   it("前置きは省略記号付きで切れ（truncate）、860px 未満では出さない", () => {
-    const cls = topBar().match(new RegExp(`<span class="([^"]*)">${ja.masterPicker.buttonPrefix}</span>`))?.[1] ?? "";
+    const picker = renderToStaticMarkup(<MasterPicker masters={masters} activeId="builtin-gijutsu" onSelect={noop} onImport={noop} />);
+    const cls = picker.match(new RegExp(`<span class="([^"]*)">${ja.masterPicker.buttonPrefix}</span>`))?.[1] ?? "";
     expect(cls).toContain("truncate");
     expect(cls).toContain("max-[860px]:hidden");
   });
 
-  it("上部バーのボタンの包み（BarTip）は縮まない。縮むのは 🎨 だけ（狭い窓で隣のボタンに重ならない）", () => {
+  it("上部バーのボタンの包み（BarTip）は縮まない（狭い窓で隣のボタンに重ならない）", () => {
     const wraps = [...topBar().matchAll(/<span class="(inline-flex[^"]*)"[^>]*>\s*<button[^>]*>([\s\S]*?)<\/button>/g)]
       .map((m) => ({ cls: m[1], label: text(m[2]).trim() }));
-    expect(wraps.length).toBe(7); // #821: 📁 ファイルも説明を持つ（7 ボタンすべて BarTip で包む）
-    for (const w of wraps) expect(w.cls, w.label).toContain(w.label.startsWith("🎨") ? "min-w-0" : "shrink-0");
+    expect(wraps.length).toBe(6); // #821: 📁 ファイルも説明を持つ（6 ボタンすべて BarTip で包む）
+    for (const w of wraps) expect(w.cls, w.label).toContain("shrink-0");
   });
 });

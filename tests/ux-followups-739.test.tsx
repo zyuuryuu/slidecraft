@@ -19,7 +19,6 @@ import { readFileSync, readdirSync } from "fs";
 import { join, resolve } from "path";
 import i18n from "../src/i18n";
 import Toolbar from "../src/components/Toolbar";
-import MasterPicker from "../src/components/MasterPicker";
 import { MasterMenu } from "../src/components/MasterMenu";
 import { DropdownMenu } from "../src/components/ui/dropdown-menu";
 import InitializeModal from "../src/components/InitializeModal";
@@ -77,7 +76,7 @@ const bar = () => (
   <Toolbar
     onSave={noop} onGenerate={noop} onExportHtml={noop} onSaveProject={noop} onOpenProject={noop} onAiAssist={noop}
     generating={false} hasSpec onUndo={noop} onRedo={noop} canUndo canRedo onHelp={noop} onDraft={noop}
-    master={<MasterPicker masters={masters} activeId="builtin-gijutsu" onSelect={noop} onImport={noop} />}
+    template={{ name: "技術報告 スタンダード水色", onOpen: noop }}
   />
 );
 function barButton(start: string): HTMLButtonElement {

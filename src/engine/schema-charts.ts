@@ -1,6 +1,6 @@
 /**
  * schema-charts.ts — Data-visualisation sub-object schemas for DiagramSpec
- * (quadrant / gantt / xychart / radar / kpi). Each is a standalone z.object with
+ * (quadrant / gantt / xychart / scatter / radar / kpi, and the pie settings). Each is a standalone z.object with
  * no node/edge dependency, so this file only needs zod — no import cycle with
  * schema.ts, which imports these for DiagramSpecSchema and re-exports them
  * (`export *`) so `from "./schema"` keeps resolving them. Split out for R1.
@@ -65,6 +65,35 @@ export const XyChartSchema = z.object({
   })).default([]),
 });
 export type XyChart = z.infer<typeof XyChartSchema>;
+
+/** #1062: settings of a pie (its slices stay the nodes). All optional, so an older pie prints as it did. */
+export const PieSettingsSchema = z.object({
+  style: z.enum(["pie", "doughnut"]).optional(),
+  /** Doughnut: text in the hole; a line break starts a smaller second line. */
+  center: z.string().optional(),
+  /** Slice names kept in colour; the rest fades. */
+  highlight: z.array(z.string()).optional(),
+});
+export type PieSettings = z.infer<typeof PieSettingsSchema>;
+
+// #1062 scatter chart: points on two number axes; a point with a `size` makes it a bubble chart (size = area).
+export const ScatterSchema = z.object({
+  xlabel: z.string().default(""),
+  ylabel: z.string().default(""),
+  /** What the bubble size means; written with the x axis name. */
+  sizeLabel: z.string().optional(),
+  xmin: z.number().optional(),
+  xmax: z.number().optional(),
+  ymin: z.number().optional(),
+  ymax: z.number().optional(),
+  /** Point or series names kept in colour; the rest fades. */
+  highlight: z.array(z.string()).optional(),
+  series: z.array(z.object({
+    name: z.string().default(""),
+    points: z.array(z.object({ label: z.string().default(""), x: z.number(), y: z.number(), size: z.number().optional() })).default([]),
+  })).default([]),
+});
+export type Scatter = z.infer<typeof ScatterSchema>;
 
 // Radar / spider chart: N axes, each series gives one value per axis (0..max).
 export const RadarSchema = z.object({

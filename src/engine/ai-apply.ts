@@ -17,7 +17,7 @@ import { reconcileEdit } from "./ai-reconcile";
 import { validateStructure, validateCondense } from "./ai-validate";
 
 /** DiagramSpec YAML anchors — the first meaningful line of a spec is one of these top-level keys. */
-const SPEC_KEY = /^\s*(type|nodes|edges|direction|title|classDefs|groups|lanes|fragments|activations|quadrant|gantt|xychart|radar|kpi|layout)\s*:/;
+const SPEC_KEY = /^\s*(type|nodes|edges|direction|title|classDefs|groups|lanes|fragments|activations|quadrant|gantt|xychart|pie|scatter|radar|kpi|layout)\s*:/;
 
 /** Remove fenced ```diagram / ```mermaid blocks from Markdown — for text-only comparisons (the figure
  *  is validated/carried separately, so its numbers must not count as text-condense facts). */

@@ -1,7 +1,7 @@
 /**
  * diagram-type-prompts.ts — Two-stage diagram generation.
  *
- * The DiagramSpec supports 12 types with different shapes (node-edge graphs, plus chart-field types
+ * The DiagramSpec supports 13 types with different shapes (node-edge graphs, plus chart-field types
  * like gantt/xychart/radar/kpi/quadrant). Cramming all of them into one prompt is slow (tokens) and
  * unmaintainable (every new type bloats it). Instead:
  *   Stage 1 — decide the TYPE (a UI pick, or an AI route call via `diagramRoutePrompt`).
@@ -69,6 +69,7 @@ Example: {"type":"quadrant","nodes":[],"quadrant":{"xLow":"低コスト","xHigh"
     label: "円グラフ",
     hint: "proportions / share of a whole",
     shape: `"nodes" = slices, each with a positive numeric "value": {"id":"...","label":"...","value":<number>}. No edges.
+Optional: "pie":{"style":"doughnut","center":"<text in the hole, e.g. the total>","highlight":["<slice label>"]} (highlight keeps those in colour, fades the rest).
 Example: {"type":"pie","title":"構成比","nodes":[{"id":"a","label":"国内","value":60},{"id":"b","label":"海外","value":40}]}`,
   },
   gantt: {
@@ -89,6 +90,13 @@ Example: {"type":"journey","nodes":[{"id":"s1","label":"検索","value":3,"group
     shape: `Set "nodes":[] and an "xychart" object: xlabel/ylabel, "categories":["..."], and "series":[{"kind":"bar|line|area","name":"...","values":[<number>,...]}] (one value per category).
 Optional in "xychart": "style":"stacked|percent|waterfall" (parts of a whole | shares of 100% | steps between two totals: one bar series, signed steps, "totals":["<category that is a total>"]), "horizontal":true (ranking, long category names; bars only), "labels":true (write the values), "highlight":["<category or series name>"] (keep it in colour, fade the rest).
 Example: {"type":"xychart","nodes":[],"xychart":{"xlabel":"四半期","ylabel":"売上","categories":["Q1","Q2","Q3","Q4"],"series":[{"kind":"bar","name":"2024","values":[10,14,13,18]}]}}`,
+  },
+  scatter: {
+    label: "散布図 / バブルチャート",
+    hint: "points on two number axes, optionally sized (bubble chart)",
+    shape: `Set "nodes":[] and a "scatter" object: xlabel/ylabel, and "series":[{"name":"...","points":[{"label":"...","x":<number>,"y":<number>,"size":<number, optional: bubble area>}]}]. Use one series per group; for a single group leave "name" empty.
+Optional in "scatter": "sizeLabel":"<what size means>", "highlight":["<point label or series name>"] (keep it in colour, fade the rest), "xmin"/"xmax"/"ymin"/"ymax".
+Example: {"type":"scatter","nodes":[],"scatter":{"xlabel":"市場成長率（%）","ylabel":"利益率（%）","sizeLabel":"売上","series":[{"name":"","points":[{"label":"国内","x":2,"y":12,"size":72},{"label":"海外","x":14,"y":9,"size":56}]}]}}`,
   },
   radar: {
     label: "レーダーチャート",

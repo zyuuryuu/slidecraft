@@ -183,8 +183,8 @@ describe("図の欄", () => {
     expect(md()).toContain("Takeaway: 窓口は 1 つ");
     expect(document.querySelector('[data-idx="callout"]')!.textContent).not.toContain("スライドに出ません");
   });
-  it("箱の無い図は、元の記述を開いて出す", async () => {
-    await open("# T\n\n```diagram\ntype: kpi\nnodes: []\nkpi:\n  cards:\n    - {label: 売上, value: 120}\n```\n");
-    expect([...document.querySelectorAll("textarea")].some((a) => a.value.includes("type: kpi"))).toBe(true);
+  it("箱も数字の欄も無い図は、元の記述を開いて出す", async () => { // グラフと数字カードは #1068 で升目の欄になった
+    await open("# T\n\n```diagram\ntype: timeline\nnodes: []\ntimeline:\n  sections:\n    - {name: 4月, items: [開始]}\n```\n");
+    expect([...document.querySelectorAll("textarea")].some((a) => a.value.includes("type: timeline"))).toBe(true);
   });
 });
