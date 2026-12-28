@@ -182,6 +182,15 @@ const twoBands = (x: XyChart, vals: readonly number[]) =>
 /** An axis range; ticks are written only up to `shownTo` / from `shownFrom`. */
 export interface ValueRange { ymin: number; ymax: number; step?: number; shownTo?: number; shownFrom?: number }
 
+/** The columns (rows of an upright chart) with something in them, cut to the categories. */
+export function tableOf(x: XyChart | undefined): { name: string; values: string[] }[] {
+  const n = x?.categories.length ?? 0;
+  return (x?.table ?? []).filter((t) => n > 0 && t.values.slice(0, n).some((v) => v.trim())).map((t) => ({ name: t.name, values: Array.from({ length: n }, (_, i) => t.values[i] ?? "") }));
+}
+
+/** With the values written at the bars and more figures in line with them, the axis' numbers say nothing new. */
+export const hidesAxis = (x: XyChart | undefined): boolean => !!x?.labels && tableOf(x).length > 0 && !x.series.some((_, i) => isRight(x, i));
+
 /** #1057: the value-axis range. `ymin: 0` is also what an omitted ymin parses to, so 0 with negative data means
  *  "not chosen": the axis then reaches below the lowest value, on a step that puts a tick on 0 (`step` is set only
  *  then, and for the #1062 charts). The painter, the native chart and the diagnostics all read this one function (R8). */
@@ -202,6 +211,8 @@ export function xychartRange(x: XyChart | undefined): ValueRange {
     const up = (v: number) => +(Math.ceil(v / step - 1e-9) * step).toPrecision(12); // whole steps, float noise removed
     const ymin = chosen ?? (lowest < 0 ? -up(-lowest * room) : 0);
     const ymax = x?.ymax ?? (chosen === undefined ? up(highest) : clean(ymin + up(highest - ymin)));
+    // no number is written on the axis, so it need not end on a whole step: the bars take the height
+    if (hidesAxis(x) && x?.ymax === undefined && highest > ymin) return { ymin, ymax: highest, step };
     if (x && twoBands(x, vals) && highest > 0) return { ymin, ymax: +(highest / BARS_TO).toPrecision(4), step, shownTo: ymax };
     return { ymin, ymax: ymax <= ymin ? ymin + step : ymax, step };
   }
@@ -252,10 +263,12 @@ export function rightRange(x: XyChart): (ValueRange & { step: number }) | undefi
 
 // ── value labels ──
 
+/** Decimals an amount has (at most 2). */
+export const decimalsOf = (v: number): number => [0, 1, 2].find((d) => Math.abs(+v.toFixed(d) - v) < 1e-9) ?? 2;
+
 /** Decimals the chart's amounts are written with: as many as the finest one has (at most 2). */
 export function labelDecimals(x: XyChart, right = false): number {
-  const places = (v: number) => [0, 1, 2].find((d) => Math.abs(+v.toFixed(d) - v) < 1e-9) ?? 2;
-  return Math.max(0, ...x.series.flatMap((s, i) => (isRight(x, i) === right ? s.values.map(places) : [])));
+  return Math.max(0, ...x.series.flatMap((s, i) => (isRight(x, i) === right ? s.values.map(decimalsOf) : [])));
 }
 
 /** An amount in full (1,234.5) — a tick may be shortened to 1.2k, a value may not. `signed` = a waterfall step. */

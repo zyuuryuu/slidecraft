@@ -17,6 +17,7 @@ import type { LayoutInfo, PlaceholderInfo } from "./template-loader";
 import type { Box } from "./draw-target";
 import { bodyTextFit, type FitStyle } from "./text-fit";
 import { figureDrawRegion, isChartSpec, nativeDiagramSpec } from "./figure-draw-region";
+import { smallestText } from "./layout-block-figure-text";
 import { paintedExtent } from "./figure-painted-extent";
 import { figureRegions, bodyPlaceholders, resolvedImageAspect, type FigureRegion } from "./visual-placement";
 import { tableReadability } from "./table-fit";
@@ -32,6 +33,9 @@ const MIN_FIGURE_PT = 8;
 const GOOD_FIGURE_PT = 12;
 /** 表の文字が、これ以上なら十分。 */
 const GOOD_TABLE_PT = 13;
+/** グラフの軸の文字: これ以上なら十分。下回るほど点を下げ、ほかの置き方を試させる。 */
+const MIN_CHART_PT = 8;
+const GOOD_CHART_PT = 10;
 /** グラフの枠（インチ）: 軸の文字と凡例を除いて絵が残る下限と、十分な大きさ。 */
 const MIN_CHART = { w: 2.6, h: 1.5 };
 const GOOD_CHART = { w: 4.4, h: 3 };
@@ -93,7 +97,9 @@ function drawnQuality(r: FigureRegion, box: Box): number | undefined {
   const spec = nativeDiagramSpec(r.figure);
   if (!spec || isChartSpec(spec)) {
     if (box.w < MIN_CHART.w || box.h < MIN_CHART.h) return undefined;
-    return Math.min(ramp(box.w, MIN_CHART.w, GOOD_CHART.w, 0.5), ramp(box.h, MIN_CHART.h, GOOD_CHART.h, 0.5), ramp(box.w / box.h, 0.4, UPRIGHT, 0.3));
+    const region = spec && figureDrawRegion(r);
+    const pt = region ? smallestText(spec, region) : GOOD_CHART_PT;
+    return Math.min(ramp(pt, MIN_CHART_PT, GOOD_CHART_PT, 0.4), ramp(box.w, MIN_CHART.w, GOOD_CHART.w, 0.5), ramp(box.h, MIN_CHART.h, GOOD_CHART.h, 0.5), ramp(box.w / box.h, 0.4, UPRIGHT, 0.3));
   }
   const region = figureDrawRegion(r);
   const pt = region && paintedExtent(spec, { omitTitle: true, useHeaderBar: false, region })?.minFontPt;

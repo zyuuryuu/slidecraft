@@ -256,7 +256,9 @@ const MAX_CJK_SLIDE_HTML_CHARS = 1_048_576;
 // 0.7.0 に続けて入る PR の分も見て 14,100,000 へ上げる（elkjs 級の無言の +4MB は引き続き赤になる）。
 // 0.7.0 の 5 組目（ページ番号・代替テキスト・図の置き場所の分け直しなど、自前のコードだけ。依存の追加なし）で 14,129,172 bytes。
 // 残りの 0.7.0 の PR の分も見て 14,300,000 へ上げる。
-const MAX_NODE_BUNDLE_BYTES = 14_300_000;
+// 0.7.0 の 12 組目（図と文の置き方・2×2 と計画の図・警告の判定など、自前のコードだけ。依存の追加なし）で 14,306,866 bytes。
+// 残りの 0.7.0 の PR の分も見て 14,500,000 へ上げる。
+const MAX_NODE_BUNDLE_BYTES = 14_500_000;
 // A string only elkjs contains (its Java-transpiled package names); 362 occurrences when elkjs is inlined.
 const ELK_MARKER = "org.eclipse.elk";
 // mermaid 12.4 added two more lazily imported layouts, "grid" and "layered", as internal chunks

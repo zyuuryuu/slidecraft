@@ -14,6 +14,10 @@ import { FIT_PAD } from "./draw-target";
 /** 9pt, the size of axis labels in the layouts, is drawn at 12pt. */
 export const TEXT_SCALE = 4 / 3;
 
+/** The enlargement of a bar or line chart beside text of `textPt` (the region's, nodeTextPt): its names and numbers come
+ *  to about 0.8 of that text, and never below the 12pt above. */
+export const chartTextScale = (textPt?: number): number => Math.max(TEXT_SCALE, (0.8 * (textPt ?? 0)) / 9);
+
 /** The size a box-and-line figure's labels are raised to where their boxes allow it: the slide's body text within these
  *  limits (18pt is PowerPoint's own text in a new shape), 16pt when the body size is not known. */
 export const NODE_TEXT_PT = 16;

@@ -8,7 +8,9 @@
 import type { XyChart } from "./schema-charts";
 import { wrapWords } from "./chart-names";
 import { estTextWidth, type Box } from "./draw-target";
-import { isHorizontal, isRight, labelDecimals, labelText, stackTotals } from "./xychart-data";
+import { digits } from "./stacked-values";
+import type { PlacedValue } from "./xychart-labels";
+import { isHorizontal, labelDecimals, labelText, stackTotals, tableOf } from "./xychart-data";
 
 type Pt = { x: number; y: number };
 export interface TableCell { box: Box; lines: string[]; align: "left" | "center" | "right"; /** the colour of its highlighted category */ strong?: string; head?: boolean }
@@ -16,7 +18,7 @@ export interface TableMarks { cells: TableCell[]; rules: { from: Pt; to: Pt }[];
 
 export const CELL_PT = 9;
 const LINE = 0.17;
-const PAD_Y = 0.08;
+const PAD_Y = 0.06;
 const PAD_X = 0.18;
 /** Between the cells of two neighbours under an upright chart, where width decides how a sentence breaks. */
 const UNDER_PAD = 0.1;
@@ -34,15 +36,6 @@ const wrap = (text: string, w: number) => wrapWords(text, w, CELL_PT);
 const widest = (lines: readonly string[]) => Math.max(0, ...lines.flatMap((t) => t.split("\n")).map(width));
 /** A figure, with its sign, unit or arrow: these line up at the right. */
 const isFigure = (t: string) => /^[+\-−–±▲△▼¥$€約]?\s*[+\-−]?[\d０-９][\d,.，．]*\s*\D{0,3}$/.test(t.trim()) || /^[-−–]?$/.test(t.trim());
-
-/** The columns (rows of an upright chart) with something in them, cut to the categories. */
-export function tableOf(x: XyChart | undefined): { name: string; values: string[] }[] {
-  const n = x?.categories.length ?? 0;
-  return (x?.table ?? []).filter((t) => n > 0 && t.values.slice(0, n).some((v) => v.trim())).map((t) => ({ name: t.name, values: Array.from({ length: n }, (_, i) => t.values[i] ?? "") }));
-}
-
-/** With the values written at the bars and more figures in line with them, the axis' numbers say nothing new. */
-export const hidesAxis = (x: XyChart | undefined): boolean => !!x?.labels && tableOf(x).length > 0 && !x.series.some((_, i) => isRight(x, i));
 
 const lines = (cells: readonly string[][]) => Math.max(1, ...cells.map((c) => c.length));
 
@@ -101,6 +94,8 @@ export interface TablePlot {
   chartW: number;
   /** Where the names left of the plot begin, and the first row under the category names. */
   left: number; under: number;
+  /** The numbers written so far. */
+  values: readonly PlacedValue[];
 }
 
 /** @param lit the colour of a highlighted category (undefined = not one of them) */
@@ -133,11 +128,18 @@ export function placeTable(x: XyChart, p: TablePlot, lit: (ci: number) => string
   out.rules.push({ from: { x: p.left, y }, to: { x: p.x1, y } });
   for (const r of underRows(x, p.slotW)) {
     if (r.head.length) out.cells.push({ box: { x: p.left, y, w: p.x0 - p.left - 0.06, h: r.h }, lines: r.head, align: "left", head: true });
-    r.cells.forEach((l, ci) => { if (l.length) out.cells.push({ box: { x: p.slotAt(ci) - p.slotW / 2 + UNDER_PAD / 2, y, w: p.slotW - UNDER_PAD, h: r.h }, lines: l, align: r.cells.some((c) => c.length > 2) ? "left" : "center", ...strong(ci) }); });
+    r.cells.forEach((l, ci) => { if (l.length) out.cells.push({ box: { x: p.slotAt(ci) - p.slotW / 2 + UNDER_PAD / 2, y, w: p.slotW - UNDER_PAD, h: r.h }, lines: l, align: "center", ...strong(ci) }); });
     y += r.h;
     out.rules.push({ from: { x: p.left, y }, to: { x: p.x1, y } });
   }
-  x.categories.forEach((_, ci) => { const c = lit(ci); if (c) out.bands.push({ color: c, box: { x: p.slotAt(ci) - p.slotW * 0.47, y: p.yTop, w: p.slotW * 0.94, h: y - p.yTop } }); });
+  x.categories.forEach((_, ci) => {
+    const c = lit(ci);
+    if (!c) return;
+    // as wide as the slot, or a little more where a number beside the bar needs it
+    const reach = p.values.filter((v) => v.aside && v.piece?.ci === ci).map(digits).map((d) => Math.max(p.slotAt(ci) - d.x, d.x + d.w - p.slotAt(ci)) + 0.03);
+    const half = Math.max(p.slotW * 0.49, ...reach);
+    out.bands.push({ color: c, box: { x: p.slotAt(ci) - half, y: p.yTop, w: 2 * half, h: y - p.yTop } });
+  });
   return out;
 }
 

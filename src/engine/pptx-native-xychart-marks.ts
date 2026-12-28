@@ -8,12 +8,13 @@
 import type { XyChart } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { estTextWidth } from "./draw-target";
-import { ownBarColor, type XychartLayout } from "./diagram-xychart";
+import { fadesOf, ownBarColor, type XychartLayout } from "./diagram-xychart";
 import { valueAxisNames } from "./xychart-axes-paint";
 import { pieLabelInk } from "./diagram-pie";
 import { dimColor } from "./series-colors";
 import { AXIS_PT, hex, type NativeChart, type NativeChartSeries, type SeriesFormat, type SeriesLabels } from "./pptx-native-chart-base";
 import { barSpans, edgeToEdge, hasExtras, isDim, isHorizontal, isRight, labelDecimals, labelFormat, rightRange, xychartRange, type ValueRange } from "./xychart-data";
+import { inked } from "./xychart-labels";
 import { TARGET_THICK, targetAlone } from "./xychart-marks";
 import { endColor, pageColor } from "./xychart-marks-paint";
 
@@ -59,7 +60,7 @@ export function rangeBars(x: XyChart, lay: XychartLayout, color: string, theme: 
   const texts = Object.fromEntries(spans.map((b, i) => [b.ci, lay.values[i]?.text ?? ""]));
   const dims = spans.flatMap((b) => {
     const own = ownBarColor(x, b.ci, theme.figure?.accents);
-    return b.dim || own ? [[b.ci, b.dim ? dimColor(own ?? color, theme) : own ?? color] as const] : [];
+    return b.dim || own ? [[b.ci, b.dim ? fadesOf(lay, theme)(own ?? color) : own ?? color] as const] : [];
   });
   const bar = (name: string, values: number[], c: string, format: SeriesFormat): Bar => ({ kind: "bar", color: hex(c), data: { name, labels: x.categories, values }, format });
   const size = (b: (typeof spans)[number]) => +(b.to - b.from).toPrecision(12);
@@ -80,7 +81,7 @@ export function placedLabels(x: XyChart, si: number, lay: XychartLayout, own: Se
   const base = own ?? label({ position: "r" });
   const right = isRight(x, si);
   const moved = lay.values.filter((v) => v.place && v.of?.si === si);
-  const ink = (on: { color: string; dim?: boolean }) => hex(pieLabelInk(on.dim ? dimColor(on.color, theme) : on.color, theme));
+  const ink = (on: { color: string; dim?: boolean }) => hex(pieLabelInk(on.dim ? fadesOf(lay, theme)(on.color) : on.color, theme));
   const places = Object.fromEntries(moved.map((v) => [v.of!.ci, v.place!]));
   const colors = Object.fromEntries(moved.flatMap((v) => (v.on ? [[v.of!.ci, ink(v.on)]] : [])));
   const mine = lay.values.filter((v) => v.of?.si === si);
@@ -105,12 +106,36 @@ export function placedLabels(x: XyChart, si: number, lay: XychartLayout, own: Se
   };
 }
 
+/** The numbers of a stacked series at the painter's places (stacked-values): beside the bar where the piece is thin,
+ *  none where there is no room. A moved label is counted from the middle of its piece. */
+export function asideLabels(si: number, lay: XychartLayout, own: SeriesLabels | undefined, theme: ThemeConfig): SeriesLabels | undefined {
+  const aside = lay.values.flatMap((v) => (v.aside && v.piece?.si === si ? [{ v, ci: v.piece.ci, from: v.beside! }] : []));
+  const none = lay.unwritten.filter((u) => u.si === si).map((u) => u.ci);
+  if (!own || (!aside.length && !none.length)) return own;
+  const { w, h } = frameOf(lay);
+  const each = <T>(of: (a: (typeof aside)[number]) => T) => Object.fromEntries(aside.map((a) => [a.ci, of(a)]));
+  return {
+    ...own,
+    shiftX: { ...own.shiftX, ...each(({ v, from }) => { const t = inked(v); return +((t.x + t.w / 2 - from.x) / w).toFixed(5); }) },
+    shiftY: { ...own.shiftY, ...each(({ v, from }) => +((v.y + v.h / 2 - from.y) / h).toFixed(5)) },
+    pointColors: { ...own.pointColors, ...each(({ v }) => hex(endColor(v.says!.color, v.says!.dim, theme))) },
+    pointFormats: { ...own.pointFormats, ...Object.fromEntries(none.map((ci) => [ci, ";;;"])) },
+  };
+}
+
 const frameOf = (lay: XychartLayout) => ({ x: lay.bbox.minX, y: lay.bbox.minY, w: lay.bbox.maxX - lay.bbox.minX, h: lay.bbox.maxY - lay.bbox.minY });
+
+/** The plot area as a share of the chart's frame. */
+export function plotShare(lay: XychartLayout) {
+  const f = frameOf(lay);
+  return { x: (lay.x0 - f.x) / f.w, y: (lay.yTop - f.y) / f.h, w: (lay.x1 - lay.x0) / f.w, h: (lay.yBot - lay.yTop) / f.h };
+}
 
 /** The parts of the native chart that hold the marks; nothing for a chart without any. `second` = the drawn order of
  *  the series on the second pair of axes. */
 export function marksOf(x: XyChart, lay: XychartLayout, second: number[], theme: ThemeConfig): Partial<NativeChart> & { layout?: { x: number; y: number; w: number; h: number } } {
-  if (!hasExtras(x)) return {};
+  const thin = lay.values.some((v) => v.aside); // the numbers beside the bars need the painter's plot
+  if (!hasExtras(x) && !thin) return {};
   const f = frameOf(lay);
   const at = (px: number, py: number) => ({ x: (px - f.x) / f.w, y: (py - f.y) / f.h });
   const left = xychartRange(x);
@@ -118,7 +143,7 @@ export function marksOf(x: XyChart, lay: XychartLayout, second: number[], theme:
   const width = (t: string) => estTextWidth(t, AXIS_PT) / 72;
   const sideways = isHorizontal(x);
   return {
-    layout: { ...at(lay.x0, lay.yTop), w: (lay.x1 - lay.x0) / f.w, h: (lay.yBot - lay.yTop) / f.h },
+    layout: plotShare(lay),
     ...(edgeToEdge(x) ? { edgeToEdge: true } : {}),
     ...(second.length ? {
       secondAxis: {

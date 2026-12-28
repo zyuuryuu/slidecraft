@@ -54,6 +54,7 @@ export type ReviewRuleId =
   | "mark-target-missing"
   | "mark-outside-figure"
   | "mark-label-outside"
+  | "mark-label-covers"
   | "arrange-not-applied"
   | "arrange-cramped";
 
@@ -104,6 +105,7 @@ export const REVIEW_RULES: readonly ReviewRule[] = [
   { id: "mark-dropped", level: "warn" }, // #858: `<!-- mark -->` が書式違反か直前に画像が無く、描かれない（parse notice）
   { id: "mark-target-missing", level: "warn" }, // #858: 指したセル・文字が無く、描かれない
   { id: "mark-outside-figure", level: "warn" }, // #858: 赤丸・赤枠が図の外にはみ出す（figure-marks-layout.ts）
+  { id: "mark-label-covers", level: "warn" }, // 印のラベルが、隣のセルや図の文字を隠す
   { id: "mark-label-outside", level: "info" }, // #858: 印のラベルが画像の中に収まらない
   { id: "arrange-not-applied", level: "info" }, // #855: `<!-- arrange: … -->` が効かず横並びで描いた（理由つき）
   { id: "arrange-cramped", level: "warn" }, // #855: 並べた結果、図の余白が小さすぎる／本文が枠に収まらない
@@ -116,7 +118,7 @@ export const RULE_LEVEL: Record<ReviewRuleId, "warn" | "info"> = Object.fromEntr
 /** #1096: what a reader of the output would miss most. Content that is not drawn, or is drawn wrong … */
 const LOST: ReadonlySet<ReviewRuleId> = new Set<ReviewRuleId>([
   "unbound-content", "visual-shadowed-content", "visual-collision", "diagram-invalid", "chart-data-mismatch", "figure-text-lost", "meta-key-dropped",
-  "pre-separator-dropped", "figure-dropped", "table-dropped", "image-dropped", "mark-dropped", "mark-target-missing",
+  "pre-separator-dropped", "figure-dropped", "table-dropped", "image-dropped", "mark-dropped", "mark-target-missing", "mark-label-covers",
   "image-markdown-leftover", "markdown-leftover",
 ]);
 /** … then what runs out of its box or is too small to read. */

@@ -21,7 +21,7 @@ import { arrangedLayout, findSlideLayout } from "../src/engine/body-arrange-layo
 import { titleBoxHeight } from "../src/engine/title-fit";
 import { bodyTextFit } from "../src/engine/text-fit";
 import { generatePptx } from "../src/engine/placeholder-filler";
-import { contrastRatio } from "../src/engine/layout-block-paint";
+import { contrastRatio } from "../src/engine/contrast";
 import { mix } from "../src/engine/table-colors";
 import { figureRegions } from "../src/engine/visual-placement";
 import { figureDrawRegion, nativeDiagramSpec } from "../src/engine/figure-draw-region";

@@ -165,3 +165,8 @@ describe("#1097 what is written into the PPTX", () => {
     }
   });
 });
+
+it("符号の付いた数は単位と離さない（「残業／+4 億円」）", () => {
+  const plain = { id: "a", label: "残業 +4 億円", shape: "rect" } as unknown as Parameters<typeof nodeTextFit>[0];
+  expect(nodeTextFit(plain, { x: 0, y: 0, w: 1.15, h: 0.8 }, 16).lines).toEqual(["残業", "+4 億円"]);
+});

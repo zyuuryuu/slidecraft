@@ -4,7 +4,8 @@
  */
 import { describe, it, expect } from "vitest";
 import { parseColor } from "../src/engine/layout-block-color";
-import { contrastRatio, planLayoutBlock, layoutColorHex } from "../src/engine/layout-block-paint";
+import { contrastRatio } from "../src/engine/contrast";
+import { planLayoutBlock, layoutColorHex } from "../src/engine/layout-block-paint";
 import { layoutBlockShapeXml } from "../src/engine/layout-block-ooxml";
 import { layoutBlockPrompt } from "../src/engine/layout-block-guide";
 

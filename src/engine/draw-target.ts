@@ -137,10 +137,13 @@ export interface FigureBox extends Box {
   arranged?: Arrangement;
   /** #1118: the slide writes the figure's title over this box (figure-title), so no type draws its own. */
   headed?: boolean;
+  /** Columns of text stand at the bars of this chart: its plot keeps its place in the editable chart too, and its axis
+   *  takes no more room than its numbers need (layout-block-under-chart). */
+  pinned?: boolean;
 }
 
-/** How a box-and-line figure flows, and the sizes of its boxes and gaps. */
-export type Arrangement = Pick<DiagramSpec, "direction" | "layout">;
+/** How a box-and-line figure flows, and the sizes of its boxes and gaps; for a gantt chart, the style it is drawn in. */
+export type Arrangement = Pick<DiagramSpec, "direction" | "layout"> & Partial<Pick<DiagramSpec, "gantt">>;
 
 /** The figure that is drawn in `region`: in its arrangement, and without the title the slide writes over it. */
 export const arrangedSpec = (spec: DiagramSpec, region: Pick<FigureBox, "arranged" | "headed"> | undefined): DiagramSpec =>

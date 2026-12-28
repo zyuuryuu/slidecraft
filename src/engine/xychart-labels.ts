@@ -15,6 +15,11 @@ export interface PlacedValue extends Box {
   text: string; pt: number; align: "left" | "center" | "right"; bold?: boolean;
   on?: Fill;
   of?: { si: number; ci: number };
+  /** The piece of a stacked bar it says; `aside` = it stands beside the bar (stacked-values). */
+  piece?: { si: number; ci: number };
+  aside?: true;
+  /** The middle of the piece it stands beside. */
+  beside?: { x: number; y: number };
   /** Other places it can go, best first. */
   alts?: (Partial<Box> & { align?: PlacedValue["align"]; place: LabelPosition })[];
   /** Set when it went to one of them. */

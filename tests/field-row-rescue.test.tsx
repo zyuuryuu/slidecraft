@@ -17,6 +17,7 @@ import { readFileSync } from "fs";
 import { resolve } from "path";
 import JSZip from "jszip";
 import { renderToStaticMarkup } from "react-dom/server";
+import { findSlideLayout } from "../src/engine/body-arrange-layout";
 import { loadTemplate, autoSelectLayout, findLayout, type TemplateData } from "../src/engine/template-loader";
 import { buildCatalog } from "../src/engine/template-catalog";
 import { parseMd } from "../src/engine/md-parser";
@@ -75,12 +76,15 @@ describe("(a) 技術報告: Source: 付きの表スライド → 内容の下に
     expect(info[0].message).toContain("Source:");
   });
 
-  it("the PPTX carries the source line as a small text box right under the content box (y = 6.58in: the box gives up 0.12in for it)", async () => {
+  it("the PPTX carries the source line as a small text box right under the content box, in line with the title's text (y = 6.58in: the box gives up 0.12in for it)", async () => {
     const deck = deckOf(COVER, TABLE_SOURCE);
     const sp = spWith(await slideXml(gijutsu, deck, 1), "出典：総務省 2025");
     expect(sp).toBeDefined();
     expect(sp).toContain('name="FieldNote"');
-    expect(sp).toContain(`<a:off x="${Math.round(0.6 * 914400)}" y="${Math.round(6.58 * 914400)}"/>`);
+    const title = findSlideLayout(gijutsu, deck.slides[1], autoSelectLayout(deck.slides[1], 1, 2, buildCatalog(gijutsu)))!.placeholders.find((p) => p.type === "title")!.style;
+    const textX = title.x + title.insets!.l;
+    expect(textX).toBeCloseTo(0.7, 3);
+    expect(sp).toContain(`<a:off x="${Math.round(textX * 914400)}" y="${Math.round(6.58 * 914400)}"/>`);
     expect(sp).toMatch(/sz="1100"/);
   });
 

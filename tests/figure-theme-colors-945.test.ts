@@ -11,7 +11,7 @@ import { renderDiagramToSvg } from "../src/engine/svg-writer";
 import { figureTheme } from "../src/engine/figure-backdrop";
 import { figureColors } from "../src/engine/figure-colors";
 import { tableHeaderColors } from "../src/engine/table-ooxml";
-import { contrastRatio } from "../src/engine/layout-block-paint";
+import { contrastRatio } from "../src/engine/contrast";
 import { loadTemplate } from "../src/engine/template-loader";
 import { generatePptx } from "../src/engine/placeholder-filler";
 import { overlaySvgOptions } from "../src/components/diagram-overlay-transform";

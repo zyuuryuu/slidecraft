@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import type { TableBlock, TableHighlight } from "../../engine/slide-schema";
 import type { ColumnAlign } from "../../engine/md-table";
 import { alignTableColumns, columnAligns, rateCells, withHighlights } from "../../engine/table-edit";
-import { ACCENTS, canJudge, highlightRange, saysOpinions, valueCells, valueColor } from "../../engine/table-highlight";
+import { ACCENTS, canJudge, emphasisColor, highlightRange, saysOpinions, valueCells, valueColor } from "../../engine/table-highlight";
 import { pointAt, sameRange, wholeCells, type CellRange } from "../../engine/table-marks";
 import { CHANGE_DOWN, CHANGE_UP, tableHeaderColors } from "../../engine/table-colors";
 import { areChanges, RATING_GLYPHS } from "../../engine/table-values";
@@ -119,7 +119,7 @@ export function HighlightList({ figure, table, themeColors, onTable, onSelect, d
           : h.row !== undefined ? t("slideForm.table.highlight.rowN", { n: h.row }) : inside ? describe(r) : "";
         const name = h.style ? t("slideForm.table.values.named", { place, style: t(`slideForm.table.values.${h.style}`) }) : place;
         const changes = h.style !== undefined && (areChanges(valueCells(table, h)) || saysOpinions(table, h)); // green and red unless a colour is chosen
-        const now = h.good ? undefined : h.color ?? (changes ? undefined : h.style ? valueColor(table, themeColors, h, tableHeaderColors(themeColors)).scheme?.val ?? (themeColors ? undefined : "accent1") : "accent1");
+        const now = h.good ? undefined : h.color ?? (changes ? undefined : (h.style ? valueColor : emphasisColor)(table, themeColors, h, tableHeaderColors(themeColors)).scheme?.val ?? (themeColors ? undefined : "accent1"));
         const byChange = t("slideForm.table.values.byChange");
         return (
           <li key={i} data-highlight={i} className="flex flex-wrap items-center gap-1.5 text-xs text-fg2">
@@ -140,7 +140,7 @@ export function HighlightList({ figure, table, themeColors, onTable, onSelect, d
                 return (
                   <button
                     key={a} type="button" title={label} aria-label={label} aria-pressed={a === now}
-                    onClick={() => { if (a !== now) set(i, { ...h, color: a, good: undefined }); else if (h.style && h.color) set(i, { ...h, color: undefined }); }}
+                    onClick={() => { if (a !== now) set(i, { ...h, color: a, good: undefined }); else if (h.color) set(i, { ...h, color: undefined }); }}
                     className={`grid place-items-center size-6 rounded border ${a === now ? "border-accent ring-1 ring-accent" : "border-edge hover:border-accent/60"}`}
                   >
                     {themeColors?.[a]
