@@ -12,6 +12,7 @@ import type { Session } from "./session";
 import * as S from "./session";
 import { slideSystemPrompt } from "../engine/llm-prompts";
 import { diagramSystemPrompt, DIAGRAM_TYPES, parseDiagramType } from "../engine/diagram-type-prompts";
+import { slidePatternById, slidePatternMenu } from "../engine/slide-patterns";
 import { VALID_TYPES } from "../engine/schema-constants";
 import { reviewRuleStates } from "../engine/review-rule-toggle";
 
@@ -49,6 +50,7 @@ export function getAuthoringGuide(s: Session) {
         "export_pptx は native-vector のみ。変換不能な Mermaid（gitGraph / sankey / C4 等）は onUnsupportedMermaid=reject（既定・正確なエラー）か skip（そのスライドを落として skipped で報告）— 黙って消えることはない。事前に validate_deck の exportReadiness で確認できる",
     },
     seeAlso: {
+      patterns: "経営報告のページ（KPI・増減要因・予実・案の比較・ロードマップ・承認の依頼など）は、白紙から書く前に get_slide_pattern で型を選び、中身を入れ替える",
       figures: "図を入れるなら get_diagram_types で種類を選び、get_diagram_guide(type) で構文を得る",
       templateSpec: "新しいテンプレを作るなら get_template_spec_guide（→ create_template）",
       reviewRules: "activeReviewRules の各 id の詳細は get_deck_issues の指摘メッセージで実例を確認できる",
@@ -111,7 +113,7 @@ export function contractDigest(s: Session) {
       "スピーカーノートは `<!-- note -->` を単独行で置き、以降スライド末尾（次の `---`）までが素の Markdown のノート本文（#150）。スライドは疎に・詳細はノートへ",
     sections:
       "章は著者が書く章扉スライドに `<!-- section -->` タグ（章名は `#` 見出しのまま）。`<!-- toc -->` のみのブロックは目次の派生スライドで、内容は常に章一覧から自動導出（手書き不可・#151）",
-    seeAlso: { format: "get_authoring_guide", figures: "get_diagram_types" },
+    seeAlso: { format: "get_authoring_guide", figures: "get_diagram_types", patterns: "get_slide_pattern" },
   };
 }
 
@@ -130,4 +132,17 @@ export function getDiagramGuide(typeRaw: string) {
     return { ok: false as const, error: `未知の図タイプです: ${typeRaw}。get_diagram_types の type を使ってください。` };
   }
   return { type, guide: diagramSystemPrompt(type) };
+}
+
+/** Page patterns, the same two steps as the diagram types: no id → the menu (what question each page answers);
+ *  an id → that page's finished Markdown to fill in. An unknown id is refused with the ids that exist. */
+export function getSlidePattern(id?: string) {
+  if (!id?.trim()) {
+    return { patterns: slidePatternMenu(), next: "ページごとに答える問いを決め、when の合う型の id で get_slide_pattern(id) を呼ぶ。合う型が無ければ authoringGuide の書式で書く" };
+  }
+  const p = slidePatternById(id);
+  if (!p) {
+    return { ok: false as const, error: `未知の型です: ${id}。使える id: ${slidePatternMenu().map((m) => m.id).join(" / ")}` };
+  }
+  return { ...p, next: "題名・数字・項目を利用者の内容に替え（例の数字は架空。残さない）、insert_slide か set_slide_markdown で入れて get_deck_issues で確かめる。題名は言いたいことを 1 文で書く" };
 }
