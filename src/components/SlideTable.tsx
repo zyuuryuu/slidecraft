@@ -13,14 +13,15 @@ import { isAnchor, tableGrid, type TableCell } from "../engine/table-merge";
 import { tableHeaderColors } from "../engine/table-ooxml";
 import { OUTLINE_PT, tableBorder, tableCellStyles, type CellStyle } from "../engine/table-highlight";
 import { barColumns, filledPart, RING_PT, tableVisuals, type TableShape } from "../engine/table-visuals";
+import { SIGN } from "../engine/real-bold";
 import { renderSegments } from "./inline-segments";
 import { SLIDE_H, SLIDE_W } from "./slide-size";
 
 /** A cell's inline markdown (#395 — same parser as the export's table-ooxml). A markup-free
  *  cell stays a bare text node, so existing tables' preview/HTML export markup is unchanged. */
-function renderCell(cell: string, boldFamily?: string) {
+function renderCell(cell: string, boldFamily?: string, signFamily?: string) {
   const lines = inlineLines(cell);
-  const line = (segs: (typeof lines)[number]) => (segs.length === 1 && Object.keys(segs[0]).length === 1 ? segs[0].text : renderSegments(segs, boldFamily));
+  const line = (segs: (typeof lines)[number]) => (segs.length === 1 && Object.keys(segs[0]).length === 1 && !(signFamily && segs[0].text.includes(SIGN)) ? segs[0].text : renderSegments(segs, boldFamily, signFamily));
   return lines.length === 1 ? line(lines[0]) : lines.map((segs, i) => <Fragment key={i}>{i > 0 && <br />}{line(segs)}</Fragment>); // #1216
 }
 
@@ -84,7 +85,8 @@ export default function SlideTable({ table: t, box: s, scale, themeColors, theme
   const grid = tableGrid(t.rows, t.header);
   const styles = tableCellStyles(t, grid, head, t.highlights, themeColors);
   const { cells, shapes } = tableVisuals(t, box, styles, head, themeColors);
-  const boldFamily = runFonts({ style: themeFonts ? { fontName: "+mn-lt", eaFontName: themeFonts.minorEa } : s }, themeFonts).bold?.css; // real-bold
+  const face = runFonts({ style: themeFonts ? { fontName: "+mn-lt", eaFontName: themeFonts.minorEa } : s, flush: true }, themeFonts); // real-bold
+  const boldFamily = face.bold?.css;
   const rowPx = tableRowHeightsEmu(t.rows, box, tFit).map((h) => (h / 914400) * scale); // the export's <a:tr h>
   return (
     <div
@@ -137,7 +139,7 @@ export default function SlideTable({ table: t, box: s, scale, themeColors, theme
                     wordBreak: "break-word",
                   }}
                 >
-                  {renderCell(cells[ri][ci].text, boldFamily)}
+                  {renderCell(cells[ri][ci].text, boldFamily, face.sign?.css)}
                 </td>
               ))}
             </tr>

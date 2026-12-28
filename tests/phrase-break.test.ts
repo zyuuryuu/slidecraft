@@ -77,3 +77,20 @@ it("改行を入れても、太字の範囲と文字は変わらない", () => {
   expect(out).toEqual({ bullet: true, segments: [{ text: "申請" }, { text: "業務の\n見", bold: true }, { text: "直し案" }] });
   expect(withLineBreaks(p, ["申請業務の見直し案"])).toEqual(p);
 });
+
+describe("形容詞と名詞の間（近い／棚）では、ほかで折れるなら折らない", () => {
+  const lines = (text: string, chars: number, max = 3) => phraseLines(text, chars * 14, 14, max, false);
+  it("同じ行数のまま、読点や助詞の後で折る", () => {
+    const text = "受注のたびに歩くのをやめ、近い棚の注文をまとめて取る";
+    for (const chars of [16, 17]) expect(lines(text, chars), `${chars} 字`).toEqual(["受注のたびに歩くのをやめ、", "近い棚の注文をまとめて取る"]);
+    for (const chars of [18, 19, 20]) expect(lines(text, chars), `${chars} 字`).toEqual(["受注のたびに歩くのをやめ、近い棚の", "注文をまとめて取る"]);
+    expect(lines("関東の倉庫を閉めて、新しい拠点を埼玉に置く", 15)).toEqual(["関東の倉庫を閉めて、", "新しい拠点を埼玉に置く"]);
+    expect(lines("荷物の置き場を変え、大きな倉庫にまとめる", 14)).toEqual(["荷物の置き場を変え、", "大きな倉庫にまとめる"]);
+  });
+  it("ほかで折れなければ、行を増やさずそこで折る", () => {
+    expect(lines("とても新しい配送拠点", 7, 2)).toEqual(["とても新しい", "配送拠点"]);
+  });
+  it("後ろの熟語の途中で折るよりは、形容詞の後を選ぶ", () => {
+    expect(lines("表現の揺れに強い自然言語検索", 11.5, 2)).toEqual(["表現の揺れに強い", "自然言語検索"]);
+  });
+});

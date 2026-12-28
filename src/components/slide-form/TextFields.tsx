@@ -11,6 +11,7 @@ import { buildFieldMap, applyFieldEdit, type FieldSlot } from "../../engine/plac
 import { arrangedLayout } from "../../engine/body-arrange-layout";
 import { visualOccupancy } from "../../engine/visual-placement";
 import { groupEditorPlan, slideBindingPlan } from "../../engine/group-binding";
+import { columnsAsGroups } from "../../engine/col-groups";
 import { drawnSlide } from "../../engine/group-draw";
 import { writtenLayout } from "../../engine/body-sections";
 import { paragraphsToText, textToParagraphs } from "../../engine/field-text";
@@ -46,7 +47,14 @@ function rowIsDrawn(slide: SlideIR, layout: LayoutInfo | undefined, idx: string)
 
 interface TextField { phIdx?: string; contentIdx: string; name: FieldName; filled: boolean }
 
-export default function TextFields({ slide, layout, onChange, onEditMarkdown }: SectionProps) {
+/** `<!-- col -->` columns drawn as the layout's items (#1267) get the items' fields; the slide itself stays plain columns. */
+export default function TextFields({ slide: stored, layout, onChange: onStored, onEditMarkdown }: SectionProps) {
+  const slide = columnsAsGroups(stored, layout);
+  const onChange = (updated: SlideIR) => {
+    const next = { ...updated };
+    if (!stored.groupKind) delete next.groupKind;
+    onStored(next);
+  };
   const { t } = useTranslation();
   // Optional fields the user opened or typed in stay, even while empty.
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
@@ -138,7 +146,7 @@ export default function TextFields({ slide, layout, onChange, onEditMarkdown }: 
   return (
     <>
       {shown.filter(isHead).map(row)}
-      {grouped && <GroupItems slide={slide} onChange={onChange} notDrawn={notDrawn} />}
+      {grouped && <GroupItems slide={slide} onChange={onChange} notDrawn={notDrawn} {...(!stored.groupKind ? { plainColumns: groupPlan?.columns } : {})} />}
       {shown.filter((f) => !isHead(f)).map(row)}
       {uses.filter((u) => covered.has(u.idx)).map((u) => (
         <GuideRow key={`covered-${u.idx}`} use={u} label={t("slideForm.text.noField")} detail={coveredText(u.idx)} onEditMarkdown={onEditMarkdown} />

@@ -28,7 +28,7 @@ import { paragraphsToOoxml, type LinkResolver, type RunFontXml } from "./md-to-o
 import { baseLineFactor, type LevelSpacing } from "./list-indent";
 import { createLinkRegistry } from "./hyperlink-rels";
 import { drawnText } from "./drawn-text";
-import { withRealBold } from "./real-bold";
+import { withRealBold, withTableSigns } from "./real-bold";
 import { runFonts } from "./cjk-class";
 import { templateLang, withLanguages } from "./text-lang";
 import { slidePanelXml } from "./panel-fit";
@@ -457,7 +457,7 @@ export async function generatePptx(
     }
 
     // Each referenced image has its OWN rId (a behind backdrop can coexist with a mermaid PNG). SVG / WebP: slide-media.
-    const written = await writeSlideMedia(zip, slideNum, realBold(built.xml), built.media, rasterizeSvg, opts.imageToPng);
+    const written = await writeSlideMedia(zip, slideNum, withTableSigns(realBold(built.xml), bodyFace.body), built.media, rasterizeSvg, opts.imageToPng);
     for (const [ext, mime] of written.types) mediaDefaults.set(ext, mime);
     if (written.svgWithoutPng) opts.onSvgWithoutPng?.(i);
 

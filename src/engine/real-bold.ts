@@ -34,3 +34,16 @@ export function withRealBold(xml: string, body?: { latin: string; ea: string }):
       return bold === real ? all : `${head}${bold}"`;
     }));
 }
+
+/** 表のセルの数字の前の「−」を signFace の書体で書く。文字の色・大きさ・太字は、もとの数字のまま。 */
+export function withTableSigns(xml: string, latin: string): string {
+  const sign = signFace(latin);
+  if (!sign || !xml.includes("<a:tbl>")) return xml;
+  return xml.replace(/<a:tbl>[\s\S]*?<\/a:tbl>/g, (tbl) =>
+    tbl.replace(/<a:r>(<a:rPr\b[^>]*[^/]>[\s\S]*?<\/a:rPr>)<a:t>([^<]*)<\/a:t><\/a:r>/g, (all, rPr: string, text: string) => {
+      const parts = signParts(text);
+      if (!parts.includes(SIGN)) return all;
+      const signPr = rPr.replace(/(<a:(?:latin|ea) typeface=")[^"]*"/g, `$1${sign}"`);
+      return parts.map((t) => `<a:r>${t === SIGN ? signPr : rPr}<a:t>${t}</a:t></a:r>`).join("");
+    }));
+}

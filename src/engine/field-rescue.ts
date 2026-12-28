@@ -11,8 +11,8 @@
  *     body). A drawn text box, so it also works when a table/figure replaces the only body box;
  *   - `Takeaway:` → a bold line at the HEAD of the slide's first text body; on a visual-only slide a bold
  *     line above the visuals, which give up its height, and on a slide with several text columns a bold line under
- *     the title (takeaway-band.ts, #973). Neither possible (a grouped
- *     card/KPI slide) → no rescue: the row stays unbound (warn) as before.
+ *     the title or across the columns (takeaway-band.ts #973, takeaway-columns.ts #1266). None possible (a grouped
+ *     card/KPI slide with no free height) → no rescue: the row stays unbound (warn).
  *
  * Render-only: the SlideIR is never rewritten, so the row stays a row (serializer round-trip, editor
  * field map untouched) and BindingPlan.unbound still lists it — `rescued` says where it was drawn.
@@ -51,6 +51,8 @@ export interface FieldRescue {
   content: PlaceholderContent;
   /** Text routes: the layout placeholder the line was merged into. */
   phIdx?: string;
+  /** The body it was merged into is one of several columns: the row reads as that column's own (#1266). */
+  inColumn?: true;
 }
 
 export interface FieldNote {
@@ -112,7 +114,7 @@ export function planFieldRescue(
     .filter(([idx, c]) => originals.has(c) && !hasCtrTitle && slideIdxRole(c.idx, false) === "body" && !occupied.has(idx) && !isChrome(phByIdx.get(idx)!))
     .map(([idx]) => idx)
     .sort((a, b) => a.length - b.length || a.localeCompare(b))[0];
-  if (callout && bodyPh && !layout.takeawayBand) rescues.push({ kind: "callout", via: "body-head", content: callout, phIdx: bodyPh });
+  if (callout && bodyPh && !layout.takeawayBand) rescues.push({ kind: "callout", via: "body-head", content: callout, phIdx: bodyPh, ...(slide.placeholders.filter((c) => /^[1-9]$/.test(c.idx) && nonBlank(c)).length > 1 ? { inColumn: true as const } : {}) });
   const at = callout ? layout.takeawayBand : undefined;
   const band = callout && at ? { text: valueOf(callout), rect: at.rect, fontPt: at.fontPt, color: at.color, bold: true, wrap: true } : undefined;
   if (callout && band) rescues.push({ kind: "callout", via: "band", content: callout });
@@ -211,12 +213,12 @@ const WHERE: Record<RescueVia, string> = {
   "title-below": "題名の下、内容の上に 1 行として",
   "subtitle-tail": "副題の末尾に 1 行足して",
   "body-head": "本文の先頭に太字の 1 行として",
-  band: "図・表の上に太字の 1 行として",
+  band: "図・表や列の外に太字の 1 行として",
   note: "内容の下に小さな出典行として",
   strip: "ページの右上に",
 };
 
 /** The `field-row-rescued` (info) message for one rescue — names the row and where it was drawn. */
 export function rescueMessage(r: FieldRescue, layoutName: string): string {
-  return `${ROW_NAME[r.kind]}: ${r.kind === "subtitle" ? "" : "行の"}専用枠がこのレイアウト（${layoutName}）に無いため、${WHERE[r.via]}出力します（専用枠のあるテンプレートではその枠に入ります）`;
+  return `${ROW_NAME[r.kind]}: ${r.kind === "subtitle" ? "" : "行の"}専用枠がこのレイアウト（${layoutName}）に無いため、${r.inColumn ? "1 つ目の列の先頭に太字の 1 行として" : WHERE[r.via]}出力します（専用枠のあるテンプレートではその枠に入ります）${r.inColumn ? "。列の外に空きがありません。結論を短くすると、列の外に入ることがあります" : ""}`;
 }
