@@ -42,10 +42,10 @@ describe("(a) 回帰: 1 枚目だけを数えていた旧値が再現しない",
     expect(cm.perSlide[6].imageArea).not.toBeCloseTo(0.288, 3);
     // #840: editorial の本文域（y 1.62〜6.82）に合わせて画像枠も縮んだ（旧 0.565 / 0.575 / 平均 0.256）
     // #955: 上段の 2 枚は説明文の高さ（0.3in）を枠の中で譲る（旧 0.502。差 0.032 ＝ 幅 5.33 × 0.3 × 2 枚 ÷ スライド面積）
-    expect(cm.perSlide[5].imageArea).toBeCloseTo(0.47, 3);
-    expect(cm.perSlide[6].imageArea).toBeCloseTo(0.511, 3);
+    expect(cm.perSlide[5].imageArea).toBeCloseTo(0.462, 3); // 2 行の題名の分、本文域の上端を 0.08in 下げた（旧 0.47）
+    expect(cm.perSlide[6].imageArea).toBeCloseTo(0.503, 3);
     expect(cm.imageAreaRatio).not.toBeCloseTo(0.185, 3);
-    expect(cm.imageAreaRatio).toBeCloseTo(0.235, 3); // #955: 旧 0.239（上の 0.032 をスライド数で割った分）
+    expect(cm.imageAreaRatio).toBeCloseTo(0.233, 3); // #955: 旧 0.239（上の 0.032 をスライド数で割った分）
   });
 });
 
@@ -78,8 +78,8 @@ describe("(d) golden: 他スタイルの目標デッキは不変", () => {
     const report = await styleMetrics("manuscript-05", md(PITCH_MD), [{ name: "pitch", bytes: pitch }]);
     const t = report.templates[0];
     // #838: Pitch をサイドバー型（左に色帯）に作り直し、画像枠が帯の右に入って小さくなった（0.025 → 0.016）。
-    expect(t.imageAreaRatio).toBe(0.016);
-    expect(t.perSlide.map((p) => p.imageArea)).toEqual([0, 0, 0, 0, 0.14, 0, 0, 0, 0, 0, 0.083, 0, 0, 0]);
+    expect(t.imageAreaRatio).toBe(0.017); // 写真の列を文より広くした（0.016 → 0.017）
+    expect(t.perSlide.map((p) => p.imageArea)).toEqual([0, 0, 0, 0, 0.149, 0, 0, 0, 0, 0, 0.088, 0, 0, 0]);
     expect(evaluateTargets(report, "pitch")).toEqual([{ template: "pitch", misses: [] }]);
     expect(evaluateTargets(report, "report")).toEqual([{ template: "pitch", misses: [] }]);
   });

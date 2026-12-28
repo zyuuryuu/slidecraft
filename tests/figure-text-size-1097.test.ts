@@ -18,7 +18,8 @@ import { computeLayout } from "../src/engine/layout-engine";
 import { mermaidToDiagramSpec } from "../src/engine/mermaid-to-diagram";
 import { generatePptx } from "../src/engine/placeholder-filler";
 import { planSlideFigures } from "../src/engine/slide-figure-ooxml";
-import { autoSelectLayout, findLayout, loadTemplate, type TemplateData } from "../src/engine/template-loader";
+import { autoSelectLayout, loadTemplate, type TemplateData } from "../src/engine/template-loader";
+import { findSlideLayout } from "../src/engine/body-arrange-layout";
 import { buildCatalog } from "../src/engine/template-catalog";
 
 const mermaid = (s: string) => "```mermaid\n" + s + "\n```";
@@ -72,7 +73,7 @@ beforeAll(async () => {
 function placed(tpl: TemplateData, body: string, figure: string): { spec: DiagramSpec; region: FigureBox } {
   const deck = parseMd(`# 表紙\n\n---\n\n# 図\n\n${body}\n\n${figure}\n\n---\n\n# 終わり`);
   const slide = deck.slides[1];
-  const layout = findLayout(tpl, autoSelectLayout(slide, 1, 3, buildCatalog(tpl)))!;
+  const layout = findSlideLayout(tpl, slide, autoSelectLayout(slide, 1, 3, buildCatalog(tpl)))!;
   const [fig] = planSlideFigures(slide, layout.placeholders).diagrams;
   return { spec: DiagramSpecSchema.parse(loadYaml(fig.yaml)), region: fig.region! };
 }
@@ -87,8 +88,6 @@ describe("#1097 charts and calendars on every bundled template", () => {
       expect(minPt(texts), at).toBeGreaterThanOrEqual(floor - 0.01);
       for (const b of [...shapes, ...texts.map((t) => t.ink)]) expect(inside(b, region), `${at} ${JSON.stringify(b)}`).toBe(true);
       for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) {
-        // the values of the bar and of the line above it may meet; the axis, names and legends may not
-        if (/^\d+$/.test(texts[i].text) && /^\d+$/.test(texts[j].text)) continue;
         expect(overlap(texts[i].ink, texts[j].ink), `${at} ${texts[i].text} × ${texts[j].text}`).toBe(false);
       }
     }

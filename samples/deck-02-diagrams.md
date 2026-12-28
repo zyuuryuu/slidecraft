@@ -14,7 +14,6 @@ Footer: YAML / JSON / Mermaid 切替の動作確認用
 ```diagram
 type: flowchart
 direction: TB
-title: Web三層構成
 nodes:
   - id: client
     label: ブラウザ
@@ -49,7 +48,6 @@ edges:
 ```diagram
 type: flowchart
 direction: LR
-title: ETL パイプライン
 nodes:
   - id: src
     label: ソース
@@ -121,7 +119,6 @@ edges:
 ```diagram
 type: sequence
 direction: TB
-title: 決済リクエスト
 nodes:
   - id: user
     label: ユーザー
@@ -161,7 +158,6 @@ edges:
 ```diagram
 type: flowchart
 direction: TB
-title: サービス境界
 nodes:
   - id: gw
     label: API Gateway

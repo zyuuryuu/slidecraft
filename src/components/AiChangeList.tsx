@@ -57,15 +57,15 @@ function ChangeRow({ c, lists, onJump }: { c: HubChange; lists: AiHostLists; onJ
         >
           {t(changeSummaryKey(c), { slide: slideLabel(c) })}
         </button>
-        {c.status === "reverted" && <span className="text-[10px] text-dim shrink-0">{t("aiHub.status.reverted")}</span>}
-        {c.status === "changed-later" && <span className="text-[10px] text-amber-300/80 shrink-0" title={t("aiHub.status.changedLaterHint")}>{t("aiHub.status.changedLater")}</span>}
+        {c.status === "reverted" && <span className="text-[11px] text-dim shrink-0">{t("aiHub.status.reverted")}</span>}
+        {c.status === "changed-later" && <span className="text-[11px] text-warn shrink-0" title={t("aiHub.status.changedLaterHint")}>{t("aiHub.status.changedLater")}</span>}
         {c.status === "applied" && (
           <button onClick={revert} disabled={!c.canRevert} className={smallBtn}>
             {t("aiHub.revert")}
           </button>
         )}
       </div>
-      {failed && <p role="alert" className="ml-6 mt-0.5 text-[10px] text-amber-300/80">{failed}</p>}
+      {failed && <p role="alert" className="ml-6 mt-0.5 text-[11px] text-warn">{failed}</p>}
       {open && diff && (
         <div className="ml-6 mt-1 space-y-1">
           {diff.map((d, i) => (
@@ -101,7 +101,7 @@ export default function AiChangeList({ lists, followAi, onFollowAiChange, onJump
         )}
       </div>
       <p className="text-[11px] text-muted leading-relaxed">{t("aiHub.changesHint")}</p>
-      {batchError && <p role="alert" className="text-[11px] text-amber-300/80">{batchError}</p>}
+      {batchError && <p role="alert" className="text-[11px] text-warn">{batchError}</p>}
       <ol className="space-y-2">
         {batches.map((b) => (
           <li key={b.batchId} className="rounded border border-edge bg-canvas px-2 py-1.5">

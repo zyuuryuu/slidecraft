@@ -93,8 +93,9 @@ describe("the preview draws what the export writes (R8)", () => {
       const algn = tc.match(/algn="(\w+)"/)?.[1] ?? "l";
       expect(tds[i].style.textAlign, `cell ${i}`).toBe({ l: "left", ctr: "center", r: "right" }[algn]);
       for (const [tag, side] of [["lnL", "Left"], ["lnR", "Right"], ["lnT", "Top"], ["lnB", "Bottom"]] as const) {
-        const thick = tc.match(new RegExp(`<a:${tag} w="(\\d+)"`))![1] === "25400";
-        expect(tds[i].style[`border${side}Width`], `cell ${i} ${side}`).toBe(thick ? "2px" : "1px");
+        const line = tc.match(new RegExp(`<a:${tag} w="(\\d+)"[^>]*>(?:<a:(noFill)/>)?`))!;
+        const want = line[2] ? "" : line[1] === "25400" ? "2px" : "1px"; // 縦の罫線は引かない
+        expect(tds[i].style[`border${side}Width`], `cell ${i} ${side}`).toBe(want);
       }
     });
     expect(tcs[2]).toContain(`<a:schemeClr val="accent1"/></a:solidFill></a:tcPr>`);

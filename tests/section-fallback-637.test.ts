@@ -30,12 +30,12 @@ const GOLDEN_MD = "# 表紙\n\n---\n\n<!-- section -->\n# 第1章\n\n---\n\n# �
 const load = async (path: string) => loadTemplate(readFileSync(path));
 
 /** 書き出した PPTX のスライド n（1 始まり）が使ったレイアウト名と、スライド XML。 */
-async function exportedSlide(pptx: Uint8Array, n: number): Promise<{ layout: string; xml: string }> {
+async function exportedSlide(pptx: Uint8Array, n: number): Promise<{ layout: string; index: number; xml: string }> {
   const z = await JSZip.loadAsync(pptx);
   const rel = await z.file(`ppt/slides/_rels/slide${n}.xml.rels`)!.async("string");
   const file = rel.match(/slideLayouts\/(slideLayout\d+\.xml)/)![1];
   const layout = (await z.file(`ppt/slideLayouts/${file}`)!.async("string")).match(/<p:cSld name="([^"]*)"/)![1];
-  return { layout, xml: await z.file(`ppt/slides/slide${n}.xml`)!.async("string") };
+  return { layout, index: Number(file.match(/\d+/)![0]), xml: await z.file(`ppt/slides/slide${n}.xml`)!.async("string") };
 }
 
 /** 中身の指紋: 全パートの名前＋内容（zip のエントリ日時は含めない）。executive-preset-596 と同じ定義。 */
@@ -76,9 +76,9 @@ describe("#637 受け入れ基準: 出荷 3 本の章扉は書き出しでも章
 describe("#637 不変条件: SectionNav.1TitleList.Single を持つテンプレの出力は byte-identical（golden）", () => {
   const GOLDEN: Record<string, string> = {
     [resolve(SHIPPED_DIR, "エグゼクティブ_Executive_TemplateOnly.pptx")]:
-      "e02736c295943d774ea2c748554fe178a3db9b30a600a37b9cef8f516aeea3dc", // 枠の体裁を lvl1pPr へ、題名の枠を title 型へ変え、日本語の書体（a:ea）を足し、本文を游ゴシック Medium にしたため再記録。その前は #1028 のカードの角の半径・#1014 の見出しの枠の高さと #872 の引用レイアウトで再記録。その前は #977 の本文の行間・縦位置と #975 の手順の枠で再記録。その前は #837 の作り直し＋面のグラデーション（2026-12-19）で再記録（章扉が SectionNav になる不変条件は下の 2 つ目の expect で引き続き検査）
+      "2ef0e328d76db749e42ebe34996fd3120d1e8f735881e2c8835f214509a2738b", // 枠の揃えとカードの内側の余白を整え、章の番号を段落番号にしたため再記録。その前は枠の体裁を lvl1pPr へ、題名の枠を title 型へ変え、日本語の書体（a:ea）を足し、本文を游ゴシック Medium にしたため再記録。その前は #1028 のカードの角の半径・#1014 の見出しの枠の高さと #872 の引用レイアウトで再記録。その前は #977 の本文の行間・縦位置と #975 の手順の枠で再記録。その前は #837 の作り直し＋面のグラデーション（2026-12-19）で再記録（章扉が SectionNav になる不変条件は下の 2 つ目の expect で引き続き検査）。#1088 のページ番号の枠が増えたため再記録
     [resolve(FIXTURE_DIR, "Midnight_Executive_30_TemplateOnly.pptx")]:
-      "da337507a087049cd8f0bcc6036ab4b43a339d03673e794cc0569844d3f5d5f8",
+      "4ff45c9ab31a60d60fc2b1493b7274d96251987f79c31a498a5e27d501ee43bf", // 章の番号を文字でなく段落番号で書くため再記録（文字に戻すと前の値に戻ることを確認）。#1088 のページ番号の枠が増えたため再記録
   };
   for (const [path, digest] of Object.entries(GOLDEN)) {
     it(path.split("/").pop()!, async () => {
@@ -101,7 +101,9 @@ describe("#637 R8: committed corpus の全マスターで、章扉の選択（�
         const picked = autoSelectLayout(deck.slides[1], 1, deck.slides.length, catalog);
         const materialized = materializeDerivedSlides(deck, catalog);
         const viaMaterialize = autoSelectLayout(materialized.slides[1], 1, deck.slides.length, catalog);
-        const exported = (await exportedSlide(await generatePptx(deck, tpl), 2)).layout;
+        // #99: 別のマスターの重なる名前には番号が付くので、パートの番号からアプリでの名前を引く。
+        const { index } = await exportedSlide(await generatePptx(deck, tpl), 2);
+        const exported = tpl.layouts.find((l) => l.index === index)!.name;
         // 書き出し・プレビュー（どちらも materialize(deck, catalog) → autoSelectLayout）は同じレイアウトを描く。
         expect(exported).toBe(viaMaterialize);
         // 章一覧つき章扉が無いテンプレでは、選択だけを見た結果とも一致する（固定も注入もしない）。

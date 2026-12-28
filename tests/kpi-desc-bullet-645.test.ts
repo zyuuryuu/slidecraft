@@ -152,9 +152,9 @@ describe("#645 裁定 A: ラベル枠へ流れる kpi の説明行も buNone", (
  */
 const NON_KPI_DIGEST: Record<string, string> = {
   // writer と REPORT_PRESET は slide XML が同じ（配色・フォントは theme/master 側）なので digest も同じ。
-  writerDefault: "b1e263660d435a2fbc43cd77d2bdc4bac257b5b813e8730b4342aa17e455b048", // 枠の体裁を lvl1pPr へ、題名の枠を title 型へ変えたため再記録（その前は #975 の番号つき矢印）
-  reportPreset: "b1e263660d435a2fbc43cd77d2bdc4bac257b5b813e8730b4342aa17e455b048", // 枠の体裁を lvl1pPr へ、題名の枠を title 型へ変えたため再記録（その前は #975 の番号つき矢印）
-  report: "e28599777d019c42c78c5f326562b4fcf3fa2002021eabf3c306acdde331eaa3",
+  writerDefault: "63175148bac69076a1454b19f987aaca0256521d6af1c4ea0ec98533ec5854cf", // 本文枠の ### 見出しを太字で書くため再記録（#1091。その b="1" を除くと前の値と一致）。#1088 のページ番号の枠が増えたため再記録
+  reportPreset: "63175148bac69076a1454b19f987aaca0256521d6af1c4ea0ec98533ec5854cf", // 本文枠の ### 見出しを太字で書くため再記録（#1091。その b="1" を除くと前の値と一致）。#1088 のページ番号の枠が増えたため再記録
+  report: "2f4312e3684cc45888883ac174d33f9b9d4cf179d28ff0acb507c3193249faf3", // #1109: 枠の無い組が図形で描かれるため再記録（その前は #1091 の見出しの太字）。#1088 のページ番号の枠が増えたため再記録。#1120・#1141 でカードの名前と代替テキスト、図形の日本語の lang="ja-JP" が付いたため再記録
 };
 
 describe("#645 kpi 以外のスライドの slide XML は byte-identical", () => {

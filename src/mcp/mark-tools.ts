@@ -19,7 +19,8 @@ import { GuardError } from "./guard-errors";
 import { preparedDeck, requireBrowser, rasterizeHtml } from "./slide-raster";
 import { decodePng } from "./png-decode";
 import { run, fail } from "./tool-result";
-import { autoSelectLayout, findLayout } from "../engine/template-loader";
+import { autoSelectLayout } from "../engine/template-loader";
+import { findSlideLayout } from "../engine/body-arrange-layout";
 import { figureRegions, imageRect, drawnImage } from "../engine/visual-placement";
 import { intrinsicImageSize } from "../engine/image-intrinsic";
 import { snapMarkOnImage, visibleWindow, circleAround } from "../engine/image-mark-snap";
@@ -39,7 +40,7 @@ export function slideImage(session: Session, index: number, n = 1): { image: Ima
   const p = preparedDeck(session);
   assertIndex(p.prepared, index);
   const slide = p.prepared.slides[index];
-  const layout = findLayout(p.template, autoSelectLayout(slide, index, p.prepared.slides.length, p.catalog));
+  const layout = findSlideLayout(p.template, slide, autoSelectLayout(slide, index, p.prepared.slides.length, p.catalog));
   const images: { image: ImageBlock; box: ImageRect }[] = [];
   for (const r of figureRegions(slide, layout?.placeholders ?? [])) {
     if (r.figure.kind !== "image" || !r.ph) continue;

@@ -32,6 +32,8 @@ let tpl: TemplateData;
 beforeAll(async () => {
   tpl = await loadTemplate(await defaultTemplateBytes());
 });
+/** More figures than a page can be divided for (#1111: up to four are all drawn). */
+const FIVE = Array.from({ length: 5 }, () => DIAG_A).join("\n\n");
 const PIN_ONE_BODY = "<!-- slide: Content.1Body.Single -->\n";
 
 describe("parseMdReport — a 2nd figure of one kind is KEPT, not dropped (#392 段 1)", () => {
@@ -45,10 +47,14 @@ describe("parseMdReport — a 2nd figure of one kind is KEPT, not dropped (#392 
     expect(issuesOf(`# T\n\n${DIAG_A}\n\n${DIAG_B}`)).toEqual([]);
   });
 
-  it("2 ```diagram pinned to a 1-body layout → the 2nd has no region → 1 figure-dropped", () => {
-    const iss = issuesOf(`${PIN_ONE_BODY}# T\n\n${DIAG_A}\n\n${DIAG_B}`);
+  it("2 ```diagram pinned to a 1-body layout → its body area is divided and both are drawn (#1111)", () => {
+    expect(issuesOf(`${PIN_ONE_BODY}# T\n\n${DIAG_A}\n\n${DIAG_B}`)).toEqual([]);
+  });
+
+  it("5 ```diagram pinned to a 1-body layout → too many to divide it for: 1 figure-dropped counting the 4 undrawn ones", () => {
+    const iss = issuesOf(`${PIN_ONE_BODY}# T\n\n${FIVE}`);
     expect(iss).toHaveLength(1);
-    expect(iss[0].message).toContain("図（1個）");
+    expect(iss[0].message).toContain("図（4個）");
     expect(iss[0].message).toContain("Content.1Body.Single");
   });
 
@@ -58,30 +64,29 @@ describe("parseMdReport — a 2nd figure of one kind is KEPT, not dropped (#392 
     expect(deck.slides[0].figures?.map((f) => f.kind)).toEqual(["diagram", "diagram"]);
   });
 
-  it("3 diagrams → 3 kept and drawn (Column.3Body); pinned to 1 body → one issue per slide counting the 2 undrawn ones", () => {
+  it("3 diagrams → 3 kept and drawn, pinned to 1 body too (#1111)", () => {
     const md = `# T\n\n${DIAG_A}\n\n${DIAG_B}\n\n${DIAG_A}`;
     expect(parseMd(md).slides[0].figures).toHaveLength(3);
     expect(issuesOf(md)).toEqual([]);
-    const iss = issuesOf(PIN_ONE_BODY + md);
+    expect(issuesOf(PIN_ONE_BODY + md)).toEqual([]);
+  });
+
+  it("an image with no region is named too (5 images pinned to a 1-body layout)", () => {
+    const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    const iss = issuesOf(`${PIN_ONE_BODY}# T\n\n${Array.from({ length: 5 }, () => `![a](${PNG})`).join("\n\n")}`);
+    expect(iss).toHaveLength(1);
+    expect(iss[0].message).toContain("画像（4個）");
+  });
+
+  it("4 diagrams → more than the widest (3-column) layout holds: all drawn in one divided body (#1111); 5 → 2 undrawn", () => {
+    expect(issuesOf(`# T\n\n${DIAG_A}\n\n${DIAG_B}\n\n${DIAG_A}\n\n${DIAG_B}`)).toEqual([]);
+    const iss = issuesOf(`# T\n\n${FIVE}`);
     expect(iss).toHaveLength(1);
     expect(iss[0].message).toContain("図（2個）");
   });
 
-  it("an image with no region is named too (2 images pinned to a 1-body layout)", () => {
-    const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
-    const iss = issuesOf(`${PIN_ONE_BODY}# T\n\n![a](${PNG})\n\n![b](${PNG})`);
-    expect(iss).toHaveLength(1);
-    expect(iss[0].message).toContain("画像（1個）");
-  });
-
-  it("4 diagrams → the 4th has no region even on the widest (3-column) layout → 1 undrawn", () => {
-    const iss = issuesOf(`# T\n\n${DIAG_A}\n\n${DIAG_B}\n\n${DIAG_A}\n\n${DIAG_B}`);
-    expect(iss).toHaveLength(1);
-    expect(iss[0].message).toContain("図（1個）");
-  });
-
   it("2-arg diagnoseDeck (no template) never reports it — the drop depends on the resolved layout", () => {
-    expect(diagnoseDeck(parseMd(`${PIN_ONE_BODY}# T\n\n${DIAG_A}\n\n${DIAG_B}`)).filter((x) => x.id === "figure-dropped")).toEqual([]);
+    expect(diagnoseDeck(parseMd(`${PIN_ONE_BODY}# T\n\n${FIVE}`)).filter((x) => x.id === "figure-dropped")).toEqual([]);
   });
 
   it("the <!-- col --> path keeps one diagram per column at its column idx", () => {
@@ -91,7 +96,7 @@ describe("parseMdReport — a 2nd figure of one kind is KEPT, not dropped (#392 
   });
 
   it("tags the correct slideIndex across multiple slides", () => {
-    expect(issuesOf(`# 一\n\n- a\n\n---\n\n${PIN_ONE_BODY}# 二\n\n${DIAG_A}\n\n${DIAG_B}`).map((x) => x.slideIndex)).toEqual([1]);
+    expect(issuesOf(`# 一\n\n- a\n\n---\n\n${PIN_ONE_BODY}# 二\n\n${FIVE}`).map((x) => x.slideIndex)).toEqual([1]);
   });
 
   it("nothing for a single-figure slide (byte-identical deck, no `figures`)", () => {
@@ -112,7 +117,7 @@ describe("parseMdReport — a 2nd figure of one kind is KEPT, not dropped (#392 
 
 describe("figure-dropped → DeckIssue (#391 → #392 段 2: derived from the placement on the resolved layout)", () => {
   it("diagnoseDeck maps it to the registered review rule id/level", () => {
-    const [iss] = diagnoseDeck(parseMd(`${PIN_ONE_BODY}# T\n\n${DIAG_A}\n\n${DIAG_B}`), buildCatalog(tpl), tpl.layouts).filter((x) => x.id === "figure-dropped");
+    const [iss] = diagnoseDeck(parseMd(`${PIN_ONE_BODY}# T\n\n${FIVE}`), buildCatalog(tpl), tpl.layouts).filter((x) => x.id === "figure-dropped");
     const rule = REVIEW_RULES.find((r) => r.id === "figure-dropped");
     expect(rule).toBeDefined();
     expect(iss.level).toBe(rule!.level);
@@ -122,7 +127,7 @@ describe("figure-dropped → DeckIssue (#391 → #392 段 2: derived from the pl
 
   it("new_project → get_deck_issues surfaces it (and persists across reads)", async () => {
     const s = S.createSession(null);
-    const r = await S.newProject(s, await defaultTemplateBytes(), `${PIN_ONE_BODY}# 図2つ\n\n${DIAG_A}\n\n${DIAG_B}`);
+    const r = await S.newProject(s, await defaultTemplateBytes(), `${PIN_ONE_BODY}# 図5つ\n\n${FIVE}`);
     expect(r.diagnostics.filter((x) => x.id === "figure-dropped")).toHaveLength(1);
     const issues = S.getDiagnostics(s).issues.filter((x) => x.id === "figure-dropped");
     expect(issues).toHaveLength(1);

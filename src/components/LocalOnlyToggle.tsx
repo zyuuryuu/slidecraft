@@ -20,7 +20,7 @@ export default function LocalOnlyToggle({ ai, children, open = false }: { ai: Ai
       <summary className="cursor-pointer select-none text-faint hover:text-fg2 flex items-center gap-1.5">
         <span>⚙ {t("localOnly.advancedSettings")}</span>
         {ai.localBlocked && (
-          <span className="px-1.5 py-0.5 rounded bg-danger text-danger-soft text-[10px]">
+          <span className="px-1.5 py-0.5 rounded bg-danger text-on-fill text-[11px]">
             {t("localOnly.cloudBlockedBadge")}
           </span>
         )}

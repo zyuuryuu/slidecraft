@@ -67,11 +67,11 @@ export default function EdgeStyleControls({
     }
   };
 
-  const lbl = "text-[10px] text-faint";
+  const lbl = "text-[11px] text-faint";
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center gap-2">
-        <span className="text-[10px] text-faint uppercase tracking-wider">{t("edgeStyle.arrowStyle")}</span>
+        <span className="text-[11px] text-faint uppercase tracking-wider">{t("edgeStyle.arrowStyle")}</span>
         <select
           value={idx}
           onChange={(e) => setSel(Number(e.target.value))}
@@ -132,7 +132,7 @@ export default function EdgeStyleControls({
         />
         <button
           onClick={() => patch({ srcPort: 0 })}
-          className="text-[10px] text-muted hover:text-fg px-1"
+          className="text-[11px] text-muted hover:text-fg px-1"
           title={t("edgeStyle.resetStartPosition")}
         >
           ⟲

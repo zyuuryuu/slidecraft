@@ -8,9 +8,10 @@
 import { cellAlign, computeColumnWidthsEmu, computeNumericColumns, tableFit, tableRowHeightsEmu, TABLE_CELL, type CellAlign, type TableBox } from "./table-layout";
 import { isAnchor, tableGrid, type TableCell } from "./table-merge";
 import { parseInline } from "./md-inline";
-import { segmentToRun, type LinkResolver } from "./md-to-ooxml";
+import { BODY_FONT_XML, segmentToRun, type LinkResolver } from "./md-to-ooxml";
 import type { ColumnAlign } from "./md-table";
 import type { SchemeSpec } from "./layout-block-color";
+import { langAttr } from "./text-lang";
 import { tableHeaderColors, type TableHeaderColors } from "./table-colors";
 import { OUTLINE_PT, tableBorder, tableCellStyles, type CellColor, type CellStyle, type TableHighlight } from "./table-highlight";
 
@@ -32,6 +33,9 @@ function border(tag: string, thin: string, outline?: CellColor): string {
   return `<a:${tag} w="${outline ? OUTLINE_PT * 12700 : 6350}" cap="flat">${solid(outline ?? { hex: thin })}</a:${tag}>`;
 }
 
+/** The left and right sides carry no thin line: rows are read across, and the rules between them are enough. */
+const sideBorder = (tag: string, outline?: CellColor): string => (outline ? border(tag, "", outline) : `<a:${tag} w="0"><a:noFill/></a:${tag}>`);
+
 const ALIGN_PPR: Record<CellAlign, string> = { left: "", center: `<a:pPr algn="ctr"/>`, right: `<a:pPr algn="r"/>` };
 
 /** The merge attributes of position (r, c), as PowerPoint writes them (ECMA-376 §21.1.3.16): spans on the
@@ -49,9 +53,10 @@ function mergeAttrs(cell: TableCell, r: number, c: number): string {
 function cellXml(text: string, isHeader: boolean, look: CellStyle, align: CellAlign, thin: string, sz: number, link?: LinkResolver, merge = ""): string {
   const pPr = ALIGN_PPR[align];
   const style = {
-    baseAttrs: [`lang="en-US"`, `sz="${sz}"`],
+    baseAttrs: [langAttr(text), `sz="${sz}"`],
     bold: isHeader,
     fillXml: solid(look.text),
+    fontXml: BODY_FONT_XML,
     link,
   };
   const run = text
@@ -60,7 +65,7 @@ function cellXml(text: string, isHeader: boolean, look: CellStyle, align: CellAl
   return (
     `<a:tc${merge}><a:txBody><a:bodyPr/><a:lstStyle/><a:p>${pPr}${run}</a:p></a:txBody>` +
     `<a:tcPr marL="${TABLE_CELL.marLREmu}" marR="${TABLE_CELL.marLREmu}" marT="${TABLE_CELL.marTBEmu}" marB="${TABLE_CELL.marTBEmu}" anchor="ctr">` +
-    border("lnL", thin, look.outline.l) + border("lnR", thin, look.outline.r) + border("lnT", thin, look.outline.t) + border("lnB", thin, look.outline.b) +
+    sideBorder("lnL", look.outline.l) + sideBorder("lnR", look.outline.r) + border("lnT", thin, look.outline.t) + border("lnB", thin, look.outline.b) +
     `${solid(look.fill)}</a:tcPr></a:tc>`
   );
 }

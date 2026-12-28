@@ -6,6 +6,7 @@
  * プリセットの全レイアウトについて、各文字枠の中心の下にある塗り（最前面の装飾、無ければ地）の**すべての
  * 停止色**に対して比を測る。基準は WCAG: 24pt 以上（太字は 18.66pt 以上）は 3:1、それ未満は 4.5:1。
  */
+import { mix } from "../src/engine/table-colors";
 import { describe, it, expect } from "vitest";
 import { presetToSpec } from "../src/engine/template-presets";
 import { gradientColor } from "../src/engine/template-gradient";
@@ -30,6 +31,7 @@ function fillsUnder(l: LayoutDef, p: LayoutPhDef, palette: Palette): string[] {
   });
   const g = hit ? hit.gradient : l.bgGradient;
   if (g) return g.stops.map((s) => gradientColor(s.color, palette));
+  if (hit?.tint !== undefined) return [mix(palette.canvas, palette[hit.color], hit.tint)]; // 淡い面（template-finish）は混ぜた色で塗る
   return [palette[hit ? hit.color : (l.bg ?? (l.family === "dark" ? "background" : "canvas"))]];
 }
 

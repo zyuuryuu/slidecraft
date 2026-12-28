@@ -45,6 +45,7 @@ function Grid({ source, table, index, onSource }: { source: string; table: Chart
 
   return (
     <div ref={root} className="flex flex-col gap-2">
+      {table.heading && <span className="text-[11px] text-muted">{t(`slideForm.chart.${table.heading}`)}</span>}
       {table.name && (table.name.text !== "" || index > 0) && (
         <label className="flex items-center gap-2 text-[11px] text-muted">
           <span className="shrink-0">{t("slideForm.chart.seriesName")}</span>

@@ -37,7 +37,7 @@ export default function SlideMemoComposer({ draft, width, onText, onSubmit, onCl
   return (
     // select-text: the list is select-none, which WebKit (the Tauri webviews) also applies to typing in a field.
     <div ref={boxRef} data-testid="slide-memo-composer" style={{ width }} className="shrink-0 select-text p-1.5 space-y-1 rounded border border-accent bg-surface">
-      {index === null && <p role="alert" className="text-[10px] text-fg leading-relaxed">{t("slideList.memoSlideGone", { title: draft.title })}</p>}
+      {index === null && <p role="alert" className="text-[11px] text-fg leading-relaxed">{t("slideList.memoSlideGone", { title: draft.title })}</p>}
       <textarea
         ref={inputRef}
         rows={3}
@@ -57,10 +57,10 @@ export default function SlideMemoComposer({ draft, width, onText, onSubmit, onCl
         placeholder={index === null ? undefined : t("aiHub.memoPlaceholder", { num: index + 1 })}
         className="block w-full resize-none px-1.5 py-1 bg-field border border-edge rounded text-[11px] leading-snug text-fg"
       />
-      {failed && <p role="alert" className="text-[10px] text-fg leading-relaxed">{t("slideList.memoFailed")}</p>}
+      {failed && <p role="alert" className="text-[11px] text-fg leading-relaxed">{t("slideList.memoFailed")}</p>}
       <div className="flex justify-end gap-1">
         <button type="button" onClick={() => onClose()} className="px-2 py-0.5 rounded text-[11px] bg-field hover:bg-edge text-fg2">{t("slideList.memoCancel")}</button>
-        <button type="button" onClick={() => void submit()} disabled={!canSend} className="px-2 py-0.5 rounded text-[11px] bg-accent hover:bg-accent-hi disabled:bg-accent/30 text-on-accent">{t("aiHub.memoAdd")}</button>
+        <button type="button" onClick={() => void submit()} disabled={!canSend} className="px-2 py-0.5 rounded text-[11px] bg-accent hover:bg-accent-hi disabled:opacity-40 text-on-accent">{t("aiHub.memoAdd")}</button>
       </div>
     </div>
   );

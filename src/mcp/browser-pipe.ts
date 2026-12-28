@@ -67,15 +67,29 @@ export interface PipedBrowser {
   unref: () => void;
 }
 
+/** On Linux and macOS the browser leads a process group of its own, so that all of it can be ended at once. (On Windows
+ *  `detached` means a console window instead.) It still quits by itself when this process dies: the pipe closes. */
+const OWN_GROUP = process.platform !== "win32";
+
 /** Start the user's browser, confined, with a throwaway profile named `<prefix>…` in the temp directory. `extraArgs` must
  *  not touch the confinement. */
 export function startPipedBrowser(browserPath: string, env: NodeJS.ProcessEnv, prefix: string, extraArgs: string[] = []): PipedBrowser {
   const profile = mkdtempSync(join(tmpdir(), prefix));
   const args = [...confinedBrowserArgs(profile, env), ...extraArgs, "--remote-debugging-pipe", "about:blank"];
-  const child = spawn(browserPath, args, { stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"], windowsHide: true });
+  const child = spawn(browserPath, args, { stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"], windowsHide: true, detached: OWN_GROUP });
   const pipes = [child.stderr, child.stdio[3], child.stdio[4]] as Socket[];
   let stderr = "";
   child.stderr?.on("data", (d: Buffer) => (stderr = (stderr + d.toString()).slice(-4000)));
+  /** End the browser AND its helper processes. Killing only the main process leaves the network helper running for a
+   *  moment, and it writes its state into the profile while that is being deleted (#1158). */
+  const killAll = () => {
+    if (!OWN_GROUP || child.pid === undefined) return void child.kill("SIGKILL");
+    try {
+      process.kill(-child.pid, "SIGKILL"); // the whole group
+    } catch {
+      // nothing of it is left
+    }
+  };
   let ending: { launchError?: Error; exitCode?: number | null } | undefined;
   const ended = new Promise<void>((resolve) => {
     child.once("error", (launchError) => {
@@ -84,6 +98,7 @@ export function startPipedBrowser(browserPath: string, env: NodeJS.ProcessEnv, p
     });
     child.once("exit", (exitCode) => {
       ending ??= { exitCode };
+      if (OWN_GROUP) killAll(); // helpers that outlived it; only now, while the group id cannot belong to anyone else yet
       resolve();
     });
   });
@@ -122,13 +137,13 @@ export function startPipedBrowser(browserPath: string, env: NodeJS.ProcessEnv, p
     close: (how) =>
       (closed ??= (async () => {
         if (how === "quit") send("Browser.close").catch(() => {});
-        const kill = setTimeout(() => child.kill("SIGKILL"), how === "quit" ? 5000 : 0);
+        const kill = setTimeout(killAll, how === "quit" ? 5000 : 0);
         await ended; // the profile is in use until then (Windows refuses to delete open files)
         clearTimeout(kill);
         removeProfile();
       })()),
     killNow: () => {
-      child.kill("SIGKILL");
+      if (!ending) killAll();
       removeProfile();
     },
     unref: () => {

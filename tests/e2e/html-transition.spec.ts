@@ -28,7 +28,7 @@ test.describe("HTML export: transition picked in the File menu (#650)", () => {
 
     // 1) Untouched → the default (slide) is pressed and is what gets exported.
     let htmlBtn = await exportHtml();
-    const group = page.getByRole("group", { name: "HTML の遷移" });
+    const group = page.getByRole("group", { name: "HTML のスライドの切り替え方" });
     await expect(group.getByRole("button", { name: "スライド" })).toHaveAttribute("aria-pressed", "true");
     expect(await transitionOf(() => htmlBtn.click())).toBe("slide");
 

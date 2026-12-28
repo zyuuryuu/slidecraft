@@ -114,17 +114,17 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
 
 exports[`#589 corpus: マガジン以外の全マスターで自動レイアウト選択と分割枚数が不変 > lrk-slides-velis_CC0.pptx 1`] = `
 {
-  "closing": "Title and Content ×1",
-  "columns": "Two Columns ×1",
-  "diagram": "Title and Content ×1",
-  "fiveBullets": "Title and Content ×1",
-  "image": "Two Pictures ×1",
-  "oneBullet": "Title and Content ×1",
-  "paragraph": "Title and Content ×1",
-  "section": "Section Title ×1",
-  "table": "Title and Content ×1",
-  "twelveBullets": "Title and Content ×2",
-  "twoBullets": "Title and Content ×1",
+  "closing": "Title and Content (2) ×1",
+  "columns": "Two Columns (2) ×1",
+  "diagram": "Title and Content (2) ×1",
+  "fiveBullets": "Title and Content (2) ×1",
+  "image": "Two Columns, Picture Right (2) ×1",
+  "oneBullet": "Title and Content (2) ×1",
+  "paragraph": "Title and Content (2) ×1",
+  "section": "Section Title (2) ×1",
+  "table": "Title and Content (2) ×1",
+  "twelveBullets": "Title and Content (2) ×2",
+  "twoBullets": "Title and Content (2) ×1",
 }
 `;
 
@@ -419,7 +419,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
 exports[`#589 corpus: マガジン以外の全マスターで自動レイアウト選択と分割枚数が不変 > 配布資料_公文書高密度_TemplateOnly.pptx 1`] = `
 {
   "closing": "Closing.1Steps.Single+1Notes ×1",
-  "columns": "Column.2Body.MainSub ×1",
+  "columns": "Column.2Body.Equal ×1",
   "diagram": "Content.1Body.Single ×1",
   "fiveBullets": "Content.1Body.Single ×1",
   "image": "Media.1Body+1Image ×1",
@@ -435,7 +435,7 @@ exports[`#589 corpus: マガジン以外の全マスターで自動レイアウ�
 exports[`#589 corpus: マガジン以外の全マスターで自動レイアウト選択と分割枚数が不変 > 配布資料_公文書高密度_全レイアウト見本.pptx 1`] = `
 {
   "closing": "Closing.1Steps.Single+1Notes ×1",
-  "columns": "Column.2Body.MainSub ×1",
+  "columns": "Column.2Body.Equal ×1",
   "diagram": "Content.1Body.Single ×1",
   "fiveBullets": "Content.1Body.Single ×1",
   "image": "Media.1Body+1Image ×1",

@@ -6,8 +6,8 @@
  *
  *  - manuscript-07 の KPI 3 つ（8 枚目）→ KPI.3Value.Equal。
  *  - manuscript-05 の KPI 4 つ（9 枚目）→ KPI.4Value.Grid のまま（#695）。
- *  - KPI 5 つ → main と同じ Column.3Body.Equal のまま（kpi 枠が 5 以上のレイアウトが無いので group 経路を
- *    抜けて通常の選択へ。KPI.3Value.Equal を足しても「枠数 ≥ グループ数」の条件で候補にならない）。
+ *  - KPI 5 つ → Content.1Body.Single（kpi 枠が 5 以上のレイアウトが無いので、1 つの本文枠に 5 つとも図形で描く・#1109。
+ *    以前は Column.3Body.Equal で、4・5 つ目が消えていた）。
  */
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync } from "fs";
@@ -42,12 +42,12 @@ describe("#719 Pitch の KPI レイアウト選択はグループ数に合う", 
     expect(m.perSlide[8].layout).toBe("KPI.4Value.Grid");
   });
 
-  it("KPI 3・4・5 つ → 3Value.Equal・4Value.Grid・Column.3Body.Equal（4・5 は main と同じ）", () => {
+  it("KPI 3・4・5 つ → 3Value.Equal・4Value.Grid・Content.1Body.Single（5 つは枠が無く図形で描く・#1109）", () => {
     const catalog = buildCatalog(tpl);
     const pick = (n: number) => {
       const slides = parseMd(kpiDeck(n)).slides;
       return autoSelectLayout(slides[1], 1, slides.length, catalog);
     };
-    expect([3, 4, 5].map(pick)).toEqual(["KPI.3Value.Equal", "KPI.4Value.Grid", "Column.3Body.Equal"]);
+    expect([3, 4, 5].map(pick)).toEqual(["KPI.3Value.Equal", "KPI.4Value.Grid", "Content.1Body.Single"]);
   });
 });

@@ -17,6 +17,16 @@ export function escXml(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
+/** The theme's body typefaces, as references: what a run outside a placeholder (table cell, caption, note) must say
+ *  itself, because it inherits no typeface from a layout. Goes after the fill in `<a:rPr>`. */
+export const BODY_FONT_XML = `<a:latin typeface="+mn-lt"/><a:ea typeface="+mn-ea"/>`;
+
+/** A link keeps the text's own colour. Without this extension PowerPoint paints every link in the theme's hyperlink
+ *  colour whatever the run says ([MS-ODRAWXML] hlinkClr), while the preview and LibreOffice keep the text's: on a
+ *  dark band or a coloured table header the words would vanish. */
+const hlinkXml = (rId: string) => `<a:hlinkClick r:id="${rId}"><a:extLst><a:ext uri="{A12FA001-AC4F-418D-AE19-62706E023703}">`
+  + `<ahyp:hlinkClr xmlns:ahyp="http://schemas.microsoft.com/office/drawing/2018/hyperlinkcolor" val="tx"/></a:ext></a:extLst></a:hlinkClick>`;
+
 /** href → the relationship id of an External hyperlink rel in the part being written
  *  (hyperlink-rels.ts). Absent → a linked segment renders as its plain label. */
 export type LinkResolver = (href: string) => string;
@@ -28,6 +38,8 @@ export interface RunStyle {
   bold?: boolean;
   /** rPr fill child (e.g. `<a:solidFill>…`) — precedes hlinkClick per the CT_TextCharacterProperties order. */
   fillXml?: string;
+  /** rPr typeface children (BODY_FONT_XML) — between the fill and the link. */
+  fontXml?: string;
   link?: LinkResolver;
 }
 
@@ -38,7 +50,7 @@ export function segmentToRun(seg: InlineSegment, style: RunStyle = {}): string {
   if (seg.italic) attrs.push('i="1"');
   if (seg.strike) attrs.push('strike="sngStrike"');
   const rId = seg.href && style.link && isSafeHref(seg.href) ? style.link(seg.href) : undefined;
-  const children = (style.fillXml ?? "") + (rId ? `<a:hlinkClick r:id="${rId}"/>` : "");
+  const children = (style.fillXml ?? "") + (style.fontXml ?? "") + (rId ? hlinkXml(rId) : "");
   const open = `<a:rPr${attrs.map((a) => ` ${a}`).join("")}`;
   const rPr = children ? `${open}>${children}</a:rPr>` : attrs.length > 0 ? `${open}/>` : "";
 
@@ -47,10 +59,11 @@ export function segmentToRun(seg: InlineSegment, style: RunStyle = {}): string {
 
 /** `szPt` (#437): a pre-computed run size (title-fit) — absent → no sz attribute (master inherits).
  *  `levels` (#954): the box's inherited indents — written on the paragraph only where the template leaves them out.
+ *  A `### heading` line is bold (#1091): inside a body box nothing else tells it from the text below it.
  *  `spcBef`: the wider gap above this paragraph on a sparse slide (spreadXml), else "" = inherited. */
 export function paragraphToOoxml(para: Paragraph, link?: LinkResolver, szPt?: number, levels?: readonly LevelSpacing[], spcBef = ""): string {
   const baseAttrs = szPt !== undefined ? [`sz="${Math.round(szPt * 100)}"`] : undefined;
-  const runs = para.segments.map((seg) => segmentToRun(seg, { link, baseAttrs })).join("");
+  const runs = para.segments.map((seg) => segmentToRun(seg, { link, baseAttrs, bold: para.heading })).join("");
   // Follow the slide master's bullet style — never force a glyph. Bullet lines
   // inherit the placeholder/master list style; non-bullet lines suppress it.
   // Nesting (#103): lvl="1..3" selects the master's lvl2pPr..lvl4pPr list style — PowerPoint

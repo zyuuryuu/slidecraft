@@ -79,11 +79,11 @@ export const MAGAZINE_PRESET: StylePreset = Object.freeze({
   decos: Object.freeze({
     // 表紙: 全面コーラル（bg 上書き）に、右へはみ出す大きな墨の円
     "Title.1Title.Single": [{ x: 8.4, y: 1.2, w: 7.0, h: 7.0, color: "background", shape: "ellipse", gradient: { radial: { cx: 0.3, cy: 0.25 }, stops: [{ pos: 0, color: "3A3431" }, { pos: 100, color: "141211" }] } }],
-    "Title.1Title.Single+1Summary": [{ x: 1.2, y: 1.1, w: 0.9, h: 0.09, color: "accent" }],
+    "Title.1Title.Single+1Summary": [{ x: 0.8, y: 1.1, w: 0.9, h: 0.09, color: "accent" }],
     "Statement.1Message.Single": [{ x: 10.6, y: 4.7, w: 4.2, h: 4.2, color: "accent", shape: "ellipse", gradient: { radial: { cx: 0.3, cy: 0.25 }, stops: [{ pos: 0, color: "F0644E" }, { pos: 100, color: "B32D20" }] } }],
     "Section.1Title.Single": [{ x: 8.2, y: 2.0, w: 6.8, h: 6.8, color: "accent", shape: "ellipse", gradient: { radial: { cx: 0.3, cy: 0.25 }, stops: [{ pos: 0, color: "F0644E" }, { pos: 100, color: "B32D20" }] } }],
     "SectionNav.1TitleList.Single": [{ x: 10.8, y: 4.6, w: 4.0, h: 4.0, color: "accent", shape: "ellipse", gradient: { radial: { cx: 0.3, cy: 0.25 }, stops: [{ pos: 0, color: "F0644E" }, { pos: 100, color: "B32D20" }] } }],
-    "Closing.1Steps.Single+1Notes": [{ x: 1.2, y: 1.05, w: 0.9, h: 0.09, color: "accent" }],
+    "Closing.1Steps.Single+1Notes": [{ x: 0.8, y: 1.05, w: 0.9, h: 0.09, color: "accent" }],
     "Closing.1CTA+1Contact": [{ x: 10.4, y: 4.6, w: 4.2, h: 4.2, color: "accent", shape: "ellipse", gradient: { radial: { cx: 0.3, cy: 0.25 }, stops: [{ pos: 0, color: "F0644E" }, { pos: 100, color: "B32D20" }] } }],
   }),
   overrides: Object.freeze({

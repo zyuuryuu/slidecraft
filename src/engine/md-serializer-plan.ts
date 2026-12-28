@@ -17,7 +17,7 @@ import type { LayoutCatalog, PlaceholderRole } from "./template-catalog";
 import { slideBindingPlan } from "./group-binding";
 import { sortByIdx } from "./placeholder-binding";
 import { TITLE_NS, META_FIELDS } from "./slide-roles";
-import { serializeParagraphs, getPlaceholderText, figureBlock, figureMd, slideSeparatorType, columnFigures, singleBodyFigure, separatorLine, maxCurrentStepCol } from "./md-serializer-shared";
+import { serializeParagraphs, getPlaceholderText, figureBlock, columnMd, slideSeparatorType, columnFigures, singleBodyFigure, separatorLine, maxCurrentStepCol } from "./md-serializer-shared";
 
 /**
  * The template context that lets the serializer read a slide back out through the SAME binding
@@ -82,13 +82,7 @@ export function serializeByPlan(slide: SlideIR, layout: string, layoutInfo: Layo
 
     for (let col = 1; col <= maxCol; col++) {
       lines.push(separatorLine(sepType, slide, col));
-      const fig = colFigs.find((f) => parseInt(f.placeholderIdx) === col);
-      if (fig) {
-        lines.push(figureMd(fig));
-      } else {
-        const ph = slide.placeholders.find((p) => p.idx === String(col));
-        if (ph && roleOf.get(ph.idx) === "body") lines.push(serializeParagraphs(ph.paragraphs));
-      }
+      lines.push(...columnMd(col, colFigs, slide.placeholders.find((p) => p.idx === String(col) && roleOf.get(p.idx) === "body")));
       lines.push("");
     }
     return;
