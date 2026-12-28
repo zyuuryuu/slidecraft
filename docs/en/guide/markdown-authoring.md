@@ -691,6 +691,42 @@ This notation suits asking an AI app ("make these three points into cards with i
 | Icons | `<icon name="…"/>` (a selection of [lucide](https://lucide.dev/icons/) icons) |
 | Images | `<img src="data:image/png;base64,…">` (data URIs only; `border-radius:50%` crops to a circle) |
 | Shapes | `<svg>` with rectangles, circles, lines, polygons and paths |
+| Diagrams and charts | The same YAML as ` ```diagram `, between `<diagram>` and `</diagram>` |
+
+### Number cards and charts on one slide
+
+Two ` ```diagram ` fences beside a block of cards each take a column of their own. To put the charts below or beside the cards, write them inside the layout block with `<diagram>`.
+
+````markdown
+```layout
+<div style="display:flex; gap:16px">
+  <div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 20px"><p>Revenue</p><h2>$144M</h2></div>
+  <div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 20px"><p>Profit</p><h2>$65M</h2></div>
+</div>
+<div style="display:flex; gap:16px">
+  <diagram style="flex:2">
+    type: xychart
+    nodes: []
+    xychart:
+      labels: true
+      categories: [Q1, Q2, Q3, Q4]
+      series:
+        - {kind: bar, name: Revenue, values: [31, 34, 37, 42]}
+  </diagram>
+  <diagram>
+    type: pie
+    pie: {style: doughnut, center: $144M}
+    nodes:
+      - {id: a, label: Cloud, value: 112}
+      - {id: b, label: Hardware, value: 32}
+  </diagram>
+</div>
+```
+````
+
+- A diagram takes the width and height that are left. Set `width`, `height` or `flex` to decide them yourself.
+- It can also be exported as an [editable chart](/en/guide/diagrams).
+- Its contents are edited in Markdown. The form only shows what kind of diagram it is.
 
 - **Only the template's theme colors work** (`var(--accent1)`–`var(--accent6)`, `var(--tx1)`, `var(--bg1)` and so on), so they follow a color change in PowerPoint. Colors such as `#ff0000` are not accepted.
 - `px` lengths are measured on a 1280×720 slide.

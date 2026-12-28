@@ -15,6 +15,7 @@
 import type { DiagramSpec } from "./schema";
 import type { DeckIR } from "./slide-schema";
 import { slideFigures } from "./slide-figures";
+import { slideBlockDiagrams } from "./slide-diagrams";
 import { parseDiagramYaml } from "./diagram-node-shrink";
 import { mermaidToDiagramSpec } from "./mermaid-to-diagram";
 import { type ThemeConfig, bareTextColor } from "./theme";
@@ -147,10 +148,10 @@ const NATIVE_TYPES: ReadonlySet<string> = new Set(["pie", "xychart", "scatter", 
 
 /** Whether the deck has a figure of a type that chartSpecToNativeChart can turn into a native chart. */
 export function deckHasCharts(deck: DeckIR): boolean {
-  return deck.slides.some((slide) => slideFigures(slide).some((f) => {
-    const spec = f.kind === "diagram" ? parseDiagramYaml(f.yaml) : f.kind === "mermaid" ? mermaidToDiagramSpec(f.mermaid) : null;
-    return !!spec && NATIVE_TYPES.has(spec.type);
-  }));
+  const isChart = (spec: DiagramSpec | null | undefined) => !!spec && NATIVE_TYPES.has(spec.type);
+  return deck.slides.some((slide) =>
+    slideFigures(slide).some((f) => isChart(f.kind === "diagram" ? parseDiagramYaml(f.yaml) : f.kind === "mermaid" ? mermaidToDiagramSpec(f.mermaid) : null))
+    || slideBlockDiagrams(slide).some((yaml) => isChart(parseDiagramYaml(yaml))));
 }
 
 /** 埋め込み図（omitTitle＝painter の contentTop 0.8）の配置矩形（inch）: layout の bbox を、region があれば
