@@ -29,6 +29,9 @@ import { layoutPinHonored } from "./layout-pin";
 import { readLayoutName } from "./layout-name";
 import { slideRoleRegions, CANONICAL_FALLBACK, pickRoleLayout, tableForPick, roleCountMismatch } from "./slide-role-regions";
 import { slideArrange } from "./figure-placement";
+import { slideFigures } from "./slide-figures";
+import { pickOnHomeMaster } from "./master-consistency";
+import { listMasters, masterNoOf, masterPath, masterRelsPath, nameApart, type MasterPart } from "./slide-masters";
 
 // ── Types ──
 
@@ -147,6 +150,7 @@ export interface LayoutInfo {
   backgroundImage?: string; // layout <p:bg> PICTURE fill as a data: URI (full-bleed brand background)
   backgroundGradient?: string; // layout <p:bg> GRADIENT fill as a CSS linear-gradient
   takeawayBand?: TakeawayBand; // set per slide by takeaway-band.ts (#973), never by the loader
+  master?: MasterData; // #99: this layout's own master, when that is NOT the template's primary one (slide-masters.ts)
 }
 
 export interface MasterStyle {
@@ -164,12 +168,8 @@ export interface MasterStyle {
   levelSpacing?: LevelSpacing[]; // #954
 }
 
-export interface TemplateData {
-  layouts: LayoutInfo[];
-  zip: JSZip; // retained for PPTX assembly
-  presentationXml: string;
-  presentationRels: string;
-  contentTypes: string;
+/** What a slide master and its theme give the pages on it. */
+export interface MasterData {
   masterTitleStyle: MasterStyle;
   masterBodyStyle: MasterStyle;
   masterBgColor: string; // hex without #, from theme bg1/lt1
@@ -181,6 +181,15 @@ export interface TemplateData {
   masterImages: ImageDeco[]; // the master's own <p:pic> logos/graphics (base layer, data URIs)
   themeColors: Record<string, string>; // scheme token → hex (bg1/bg2/tx1/tx2/accent1-6…), clrMap-resolved
   themeFonts: ThemeFonts; // theme fontScheme major/minor typefaces — resolves +mj-lt/+mn-lt references
+}
+
+/** The master fields are the PRIMARY master's; a layout of another master carries its own (LayoutInfo.master, #99). */
+export interface TemplateData extends MasterData {
+  layouts: LayoutInfo[];
+  zip: JSZip; // retained for PPTX assembly
+  presentationXml: string;
+  presentationRels: string;
+  contentTypes: string;
   styleDensity?: StyleDensity; // #596: the preset's density/targets from docProps/custom.xml (style-meta.ts); absent = no targets
 }
 
@@ -753,6 +762,63 @@ function extractPlaceholders(
   return placeholders.filter((p) => (seen.has(p.idx) ? false : (seen.add(p.idx), true)));
 }
 
+// ── Load one master ──
+
+/** A master as the layouts on it are read: what pages take from it, plus what placeholders inherit. */
+interface LoadedMaster {
+  data: MasterData;
+  geom: Record<string, Geom>; // inherited geometry + font
+  bodyStyleXml: string;
+}
+
+async function loadMaster(zip: JSZip, part: MasterPart, ownTemplate: boolean): Promise<LoadedMaster> {
+  const defaultStyle: MasterStyle = {
+    fontSize: 14, fontColor: "1E293B", fontName: "Calibri", bold: false, align: "l", bulletChar: "",
+  };
+  const masterXml = await readEntryString(zip, masterPath(part.no), ZIP_LIMITS.xmlEntry);
+  // Theme colors first — master + placeholder text may color via `schemeClr` (a theme reference),
+  // which we resolve to hex so a theme-colored title isn't lost to the white master fallback.
+  const themeXml = await readEntryString(zip, part.themePath, ZIP_LIMITS.xmlEntry);
+  const themeColors = buildThemeColors(themeXml, masterXml);
+  const themeFonts = extractThemeFonts(themeXml);
+  const titleStyleXml = masterXml.match(/<p:titleStyle>[\s\S]*?<\/p:titleStyle>/)?.[0];
+  const bodyStyleXml = masterXml.match(/<p:bodyStyle>[\s\S]*?<\/p:bodyStyle>/)?.[0];
+  const masterTitleStyle = parseMasterStyle(titleStyleXml, {
+    ...defaultStyle, fontSize: 44, fontName: "Georgia", bold: true, fontColor: "FFFFFF", eaFontName: themeFonts.majorEa,
+  }, themeColors);
+  const masterBodyStyle = parseMasterStyle(bodyStyleXml, { ...defaultStyle, eaFontName: themeFonts.minorEa }, themeColors);
+  if (!ownTemplate && masterBodyStyle.levelSpacing) masterBodyStyle.levelSpacing = withoutLineSpacing(masterBodyStyle.levelSpacing);
+  const geom = extractMasterPlaceholderGeometry(masterXml, themeColors);
+
+  // ── Master background color ──
+  // The master's OWN <p:bg> is authoritative (it resolves through the clrMap). A template can INVERT
+  // the theme — CX Sample maps bg1→lt1=dark-navy while its real master bg is bg2→lt2=white — so
+  // guessing from themeColors.bg1 paints inheriting content slides dark even though the master and the
+  // exported PPTX are white. Read the real <p:bg> first; fall back to the theme's light slot only when
+  // the master declares no background. (Layouts with their OWN <p:bg> already override this per-layout.)
+  const masterBgColor = extractBackground(masterXml, themeColors) ?? themeColors.bg1 ?? themeColors.lt1 ?? "FFFFFF";
+  // The master's OWN non-placeholder shapes (logos, header/footer bars) — the same extractor as the
+  // layouts, run on the master. Shown as a base layer under every layout (previously never read).
+  const masterDecorations = extractDecorations(masterXml, themeColors);
+  const masterStaticTexts = extractStaticTexts(masterXml, masterTitleStyle, masterBodyStyle, themeColors, geom);
+  const masterRelsXml = (await zip.file(masterRelsPath(part.no))?.async("string")) ?? "";
+  const masterRelMap = buildRelMap(masterRelsXml);
+  const masterImages = await extractImages(masterXml, masterRelsXml, "ppt/slideMasters", zip);
+  // The master's OWN <p:bg> picture/gradient — shown as the base background under any layout that
+  // doesn't declare its own (A1). Preview/HTML-only, same as masterBgColor.
+  const masterBackgroundImage = await backgroundImageSrc(masterXml, masterRelMap, "ppt/slideMasters", zip);
+  const masterBackgroundGradient = masterBackgroundImage ? undefined : backgroundGradientCss(masterXml, themeColors);
+
+  return {
+    data: {
+      masterTitleStyle, masterBodyStyle, masterBgColor, masterDecorations, masterStaticTexts, masterImages,
+      masterBackgroundImage, masterBackgroundGradient, themeColors, themeFonts,
+    },
+    geom,
+    bodyStyleXml: bodyStyleXml ?? "",
+  };
+}
+
 // ── Load template ──
 
 export async function loadTemplate(
@@ -762,27 +828,21 @@ export async function loadTemplate(
   // Template" or the nested template.pptx in a .scft). See [[zip-safe]].
   const zip = await loadZipSafe(pptxBuffer, { maxInputBytes: ZIP_LIMITS.templatePptx });
 
-  // ── Extract master styles ──
-  const defaultStyle: MasterStyle = {
-    fontSize: 14, fontColor: "1E293B", fontName: "Calibri", bold: false, align: "l", bulletChar: "",
-  };
-  const masterXml = await readEntryString(zip, "ppt/slideMasters/slideMaster1.xml", ZIP_LIMITS.xmlEntry);
-  // Theme colors first — master + placeholder text may color via `schemeClr` (a theme reference),
-  // which we resolve to hex so a theme-colored title isn't lost to the white master fallback.
-  const themeXml = await readEntryString(zip, "ppt/theme/theme1.xml", ZIP_LIMITS.xmlEntry);
-  const themeColors = buildThemeColors(themeXml, masterXml);
-  const themeFonts = extractThemeFonts(themeXml);
-  const titleStyleXml = masterXml.match(/<p:titleStyle>[\s\S]*?<\/p:titleStyle>/)?.[0];
-  const bodyStyleXml = masterXml.match(/<p:bodyStyle>[\s\S]*?<\/p:bodyStyle>/)?.[0];
-  const masterTitleStyle = parseMasterStyle(titleStyleXml, {
-    ...defaultStyle, fontSize: 44, fontName: "Georgia", bold: true, fontColor: "FFFFFF", eaFontName: themeFonts.majorEa,
-  }, themeColors);
-  const masterBodyStyle = parseMasterStyle(bodyStyleXml, { ...defaultStyle, eaFontName: themeFonts.minorEa }, themeColors);
   // #977: <a:lnSpc> is honoured only on a template SlideCraft wrote (dc:creator, which PowerPoint keeps on save).
   const coreXml = zip.file("docProps/core.xml") ? await readEntryString(zip, "docProps/core.xml", ZIP_LIMITS.xmlEntry) : "";
   const ownTemplate = /<dc:creator>SlideCraft<\/dc:creator>/.test(coreXml);
-  if (!ownTemplate && masterBodyStyle.levelSpacing) masterBodyStyle.levelSpacing = withoutLineSpacing(masterBodyStyle.levelSpacing);
-  const masterGeom = extractMasterPlaceholderGeometry(masterXml, themeColors); // inherited geometry + font
+
+  // ── Masters (#99): the primary now, the others when a layout names them ──
+  const parts = await listMasters(zip);
+  const primary = await loadMaster(zip, parts[0], ownTemplate);
+  const loaded = new Map([[parts[0].no, primary]]);
+  const masterOf = async (relsXml: string): Promise<LoadedMaster> => {
+    const part = parts.find((p) => p.no === masterNoOf(relsXml));
+    if (!part) return primary;
+    const m = loaded.get(part.no) ?? await loadMaster(zip, part, ownTemplate);
+    loaded.set(part.no, m);
+    return m;
+  };
 
   // ── Extract layouts ──
   const layouts: LayoutInfo[] = [];
@@ -802,18 +862,20 @@ export async function loadTemplate(
     if (!file) continue;
 
     const raw = await readCappedString(file, ZIP_LIMITS.xmlEntry);
-    const xml = ownTemplate ? repairOwnLayout(raw, bodyStyleXml ?? "") : raw; // what PowerPoint misreads in templates of 0.6.0 and older
+    const relsXml = (await zip.file(`ppt/slideLayouts/_rels/slideLayout${i}.xml.rels`)?.async("string")) ?? "";
+    const master = await masterOf(relsXml);
+    const { masterTitleStyle, masterBodyStyle, themeColors } = master.data;
+    const xml = ownTemplate ? repairOwnLayout(raw, master.bodyStyleXml) : raw; // what PowerPoint misreads in templates of 0.6.0 and older
     if (xml !== raw) zip.file(file.name, xml, { createFolders: false }); // the export copies this zip
     const nameMatch = xml.match(/name="([^"]+)"/);
     const name = nameMatch ? readLayoutName(nameMatch[1]) : `Layout${i}`; // #1047
-    const placeholders = extractPlaceholders(xml, masterTitleStyle, masterBodyStyle, themeColors, masterGeom);
+    const placeholders = extractPlaceholders(xml, masterTitleStyle, masterBodyStyle, themeColors, master.geom);
     if (!ownTemplate) for (const p of placeholders) if (p.style.levelSpacing) p.style.levelSpacing = withoutLineSpacing(p.style.levelSpacing);
     if (ownTemplate) for (const p of placeholders) if (/<a:bodyPr\b[^>]*\banchor="b"/.test(p.shapeXml)) p.anchorBottom = true;
     if (ownTemplate) for (const p of placeholders) { const badge = stepBadgeOf(p.name, themeColors); if (badge) p.badge = badge; }
     const decorations = extractDecorations(xml, themeColors);
-    const staticTexts = extractStaticTexts(xml, masterTitleStyle, masterBodyStyle, themeColors, masterGeom);
+    const staticTexts = extractStaticTexts(xml, masterTitleStyle, masterBodyStyle, themeColors, master.geom);
     const background = extractBackground(xml, themeColors);
-    const relsXml = (await zip.file(`ppt/slideLayouts/_rels/slideLayout${i}.xml.rels`)?.async("string")) ?? "";
     const relMap = buildRelMap(relsXml);
     const images = await extractImages(xml, relsXml, "ppt/slideLayouts", zip);
     // A full-bleed brand background can be a PICTURE or GRADIENT fill in <p:bg>, not just a solid color
@@ -821,8 +883,10 @@ export async function loadTemplate(
     const backgroundImage = await backgroundImageSrc(xml, relMap, "ppt/slideLayouts", zip);
     const backgroundGradient = backgroundImage ? undefined : backgroundGradientCss(xml, themeColors);
 
-    layouts.push({ index: i, name, placeholders, decorations, images, staticTexts, background, backgroundImage, backgroundGradient });
+    layouts.push({ index: i, name, placeholders, decorations, images, staticTexts, background, backgroundImage, backgroundGradient,
+      ...(master !== primary ? { master: master.data } : {}) });
   }
+  nameApart(layouts); // #99: before anything reads a name
 
   const presentationXml = await readEntryString(zip, "ppt/presentation.xml", ZIP_LIMITS.xmlEntry);
   // F0b (§2 部品0): the real slide size, needed to relativize geometryRole's role thresholds. Stamp it
@@ -874,30 +938,11 @@ export async function loadTemplate(
   const presentationRels = await readEntryString(zip, "ppt/_rels/presentation.xml.rels", ZIP_LIMITS.xmlEntry);
   const contentTypes = await readEntryString(zip, "[Content_Types].xml", ZIP_LIMITS.xmlEntry);
 
-  // ── Master background color ──
-  // The master's OWN <p:bg> is authoritative (it resolves through the clrMap). A template can INVERT
-  // the theme — CX Sample maps bg1→lt1=dark-navy while its real master bg is bg2→lt2=white — so
-  // guessing from themeColors.bg1 paints inheriting content slides dark even though the master and the
-  // exported PPTX are white. Read the real <p:bg> first; fall back to the theme's light slot only when
-  // the master declares no background. (Layouts with their OWN <p:bg> already override this per-layout.)
-  const masterBgColor = extractBackground(masterXml, themeColors) ?? themeColors.bg1 ?? themeColors.lt1 ?? "FFFFFF";
-  // The master's OWN non-placeholder shapes (logos, header/footer bars) — the same extractor as the
-  // layouts, run on the master. Shown as a base layer under every layout (previously never read).
-  const masterDecorations = extractDecorations(masterXml, themeColors);
-  const masterStaticTexts = extractStaticTexts(masterXml, masterTitleStyle, masterBodyStyle, themeColors, masterGeom);
-  const masterRelsXml = (await zip.file("ppt/slideMasters/_rels/slideMaster1.xml.rels")?.async("string")) ?? "";
-  const masterRelMap = buildRelMap(masterRelsXml);
-  const masterImages = await extractImages(masterXml, masterRelsXml, "ppt/slideMasters", zip);
-  // The master's OWN <p:bg> picture/gradient — shown as the base background under any layout that
-  // doesn't declare its own (A1). Preview/HTML-only, same as masterBgColor.
-  const masterBackgroundImage = await backgroundImageSrc(masterXml, masterRelMap, "ppt/slideMasters", zip);
-  const masterBackgroundGradient = masterBackgroundImage ? undefined : backgroundGradientCss(masterXml, themeColors);
   const styleDensity = await readStyleDensity(zip);
 
   return {
     layouts, zip, presentationXml, presentationRels, contentTypes,
-    masterTitleStyle, masterBodyStyle, masterBgColor, masterDecorations, masterStaticTexts, masterImages,
-    masterBackgroundImage, masterBackgroundGradient, themeColors, themeFonts,
+    ...primary.data,
     ...(styleDensity ? { styleDensity } : {}),
   };
 }
@@ -928,7 +973,13 @@ export function autoSelectLayout(
   // A deck pinned to ANOTHER template's names (e.g. canonical names loaded onto a
   // different master) degrades like "auto" below instead of crashing the renderer.
   if (slide.layout !== "auto" && layoutPinHonored(catalog, slide.layout)) return slide.layout;
+  const { regions } = slideRoleRegions(slide, slideIndex, totalSlides);
+  const images = slideFigures(slide).filter((f) => f.kind === "image").length;
+  return pickOnHomeMaster(catalog, { regions, images }, (c) => selectByContent(slide, slideIndex, totalSlides, c)); // #99
+}
 
+/** autoSelectLayout for a slide with no (honored) pin: what its content asks of `catalog`. */
+function selectByContent(slide: SlideIR, slideIndex: number, totalSlides: number, catalog?: LayoutCatalog): string {
   // #593: a `<!-- statement -->` / `<!-- quote -->` slide routes to a layout of that ROLE (Statement.* /
   // マガジン 02_ステートメント, Quote.* / 07_引用 — no unmarked slide role targets these). Only fires on the
   // marker, so unmarked selection is byte-identical. A template without one degrades (never-silent:

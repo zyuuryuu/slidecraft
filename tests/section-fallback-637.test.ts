@@ -30,12 +30,12 @@ const GOLDEN_MD = "# 表紙\n\n---\n\n<!-- section -->\n# 第1章\n\n---\n\n# �
 const load = async (path: string) => loadTemplate(readFileSync(path));
 
 /** 書き出した PPTX のスライド n（1 始まり）が使ったレイアウト名と、スライド XML。 */
-async function exportedSlide(pptx: Uint8Array, n: number): Promise<{ layout: string; xml: string }> {
+async function exportedSlide(pptx: Uint8Array, n: number): Promise<{ layout: string; index: number; xml: string }> {
   const z = await JSZip.loadAsync(pptx);
   const rel = await z.file(`ppt/slides/_rels/slide${n}.xml.rels`)!.async("string");
   const file = rel.match(/slideLayouts\/(slideLayout\d+\.xml)/)![1];
   const layout = (await z.file(`ppt/slideLayouts/${file}`)!.async("string")).match(/<p:cSld name="([^"]*)"/)![1];
-  return { layout, xml: await z.file(`ppt/slides/slide${n}.xml`)!.async("string") };
+  return { layout, index: Number(file.match(/\d+/)![0]), xml: await z.file(`ppt/slides/slide${n}.xml`)!.async("string") };
 }
 
 /** 中身の指紋: 全パートの名前＋内容（zip のエントリ日時は含めない）。executive-preset-596 と同じ定義。 */
@@ -101,7 +101,9 @@ describe("#637 R8: committed corpus の全マスターで、章扉の選択（�
         const picked = autoSelectLayout(deck.slides[1], 1, deck.slides.length, catalog);
         const materialized = materializeDerivedSlides(deck, catalog);
         const viaMaterialize = autoSelectLayout(materialized.slides[1], 1, deck.slides.length, catalog);
-        const exported = (await exportedSlide(await generatePptx(deck, tpl), 2)).layout;
+        // #99: 別のマスターの重なる名前には番号が付くので、パートの番号からアプリでの名前を引く。
+        const { index } = await exportedSlide(await generatePptx(deck, tpl), 2);
+        const exported = tpl.layouts.find((l) => l.index === index)!.name;
         // 書き出し・プレビュー（どちらも materialize(deck, catalog) → autoSelectLayout）は同じレイアウトを描く。
         expect(exported).toBe(viaMaterialize);
         // 章一覧つき章扉が無いテンプレでは、選択だけを見た結果とも一致する（固定も注入もしない）。
