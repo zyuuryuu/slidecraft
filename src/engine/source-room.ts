@@ -19,14 +19,14 @@ const NOTE_ROOM_IN = 0.25; // a line of the note (field-rescue NOTE_H)
 const EMU_PER_IN = 914400;
 const emu = (inches: number) => Math.round(inches * EMU_PER_IN);
 
-export function withSourceRoom<L extends Pick<LayoutInfo, "placeholders" | "sourceGap">>(slide: SlideIR, layout: L): L {
+export function withSourceRoom<L extends Pick<LayoutInfo, "placeholders" | "sourceGap" | "sourceLeft">>(slide: SlideIR, layout: L): L {
   const row = slide.placeholders.find((c) => c.idx === "source");
   if (!row?.paragraphs.some((p) => p.segments.some((s) => s.text.trim())) || layout.placeholders.some((p) => fieldSlotOf(p) === "source")) return layout;
   const bodies = bodyPlaceholders(layout.placeholders);
   const low = Math.max(...bodies.map((p) => p.style.y + p.style.h));
   // A text inside a card of the template: the note stands under the card, and the text keeps its box.
   const panels = ((layout as Partial<LayoutInfo>).decorations ?? []).filter((d) => bodies.some((p) => d.w < p.style.w * 1.5 && d.y <= p.style.y && d.y + d.h >= p.style.y + p.style.h));
-  if (panels.length > 0) return underPanels(layout, low, Math.max(...panels.map((d) => d.y + d.h)));
+  if (panels.length > 0) return underPanels(layout, low, { left: Math.min(...panels.map((d) => d.x)), bottom: Math.max(...panels.map((d) => d.y + d.h)) });
   const cut = new Set(bodies.filter((p) => p.style.y + p.style.h > low - ROOM_IN && p.style.h > 1).map((p) => p.idx));
   if (cut.size === 0) return layout;
   return {
@@ -41,10 +41,10 @@ export function withSourceRoom<L extends Pick<LayoutInfo, "placeholders" | "sour
   };
 }
 
-/** The note right under the cards that end at `bottom`, when nothing of the template stands there. */
-function underPanels<L extends Pick<LayoutInfo, "placeholders" | "sourceGap">>(layout: L, low: number, bottom: number): L {
+/** The note right under the cards, from their left edge (where the title of such a template starts too), when nothing of the template stands there. */
+function underPanels<L extends Pick<LayoutInfo, "placeholders" | "sourceGap" | "sourceLeft">>(layout: L, low: number, { left, bottom }: { left: number; bottom: number }): L {
   const end = bottom + GAP_IN + NOTE_ROOM_IN;
   const taken = [...layout.placeholders.map((p) => p.style), ...((layout as Partial<LayoutInfo>).decorations ?? [])]
     .some((b) => b.y >= bottom - GAP_IN && b.y < end);
-  return taken || end > SLIDE_IN.h ? layout : { ...layout, sourceGap: bottom - low + GAP_IN };
+  return taken || end > SLIDE_IN.h ? layout : { ...layout, sourceGap: bottom - low + GAP_IN, sourceLeft: left };
 }
