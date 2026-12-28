@@ -12,7 +12,7 @@
  */
 
 /** 1 つのセル。`em` ＝ 1 行に書いたときの幅、`word` ＝ 途中で折らないひと続きの幅。 */
-export interface MeasuredCell { row: number; col: number; colSpan: number; rowSpan: number; em: number; word: number }
+export interface MeasuredCell { row: number; col: number; colSpan: number; rowSpan: number; em: number; word: number; /** 改行のあるセルの、行ごとの幅（無ければ 1 行＝`em`）。 */ lines?: readonly number[] }
 
 /** 列の間で動かす幅（em）。大きく動かしてから細かく詰める。 */
 const MOVES = [4, 2, 1, 0.5];
@@ -25,12 +25,15 @@ const sum = (list: readonly number[]) => list.reduce((a, b) => a + b, 0);
 /** `width` em に入れたときの行数。 */
 export const linesIn = (em: number, width: number) => Math.max(1, Math.ceil(em / Math.max(0.5, Math.floor(width * 2 + 1e-6) / 2)));
 
+/** セルが `width` em に入れたときに取る行数（改行した行ごとに数える）。 */
+export const cellLines = (c: Pick<MeasuredCell, "em" | "lines">, width: number) => sum((c.lines ?? [c.em]).map((em) => linesIn(em, width)));
+
 /** 折り返した表の悪さ。まず行の高さの合計、次に全セルの行数（同じ高さなら、折れるセルが少ないほう）。 */
 function cost(cells: readonly MeasuredCell[], widths: readonly number[], padEm: number, nrow: number): number {
   const rows = new Array<number>(nrow).fill(1);
   let all = 0;
   for (const c of cells) {
-    const lines = linesIn(c.em, sum(widths.slice(c.col, c.col + c.colSpan)) + (c.colSpan - 1) * padEm);
+    const lines = cellLines(c, sum(widths.slice(c.col, c.col + c.colSpan)) + (c.colSpan - 1) * padEm);
     all += lines;
     for (let r = c.row; r < c.row + c.rowSpan && r < nrow; r++) rows[r] = Math.max(rows[r], lines / c.rowSpan);
   }

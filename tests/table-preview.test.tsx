@@ -61,7 +61,7 @@ describe("#139 / #138 SlidePreview table rendering", () => {
     const html = render();
     // The widths depend on the text size: at the size the table is drawn with, its short labels stay whole.
     const box = findLayout(tpl, LAYOUT_NAME)!.placeholders.find((p) => p.idx === "1")!.style;
-    const widthsEmu = computeColumnWidthsEmu(RISK_TABLE, box.w, tableFit(RISK_TABLE, box).fontPt);
+    const widthsEmu = computeColumnWidthsEmu(RISK_TABLE, box.w, undefined, tableFit(RISK_TABLE, box).fontPt);
     const totalEmu = widthsEmu.reduce((a, b) => a + b, 0);
     const expectedPct = widthsEmu.map((w) => (w / totalEmu) * 100);
 

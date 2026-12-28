@@ -24,6 +24,7 @@ import { arrangedLayout, arrangeIssues } from "./body-arrange-layout";
 import { visualOccupancy, visualCollisions, figureRegions, unboundVisuals, type VisualKind } from "./visual-placement";
 import { figureDrawRegion } from "./figure-draw-region";
 import { placedFigures } from "./figure-placement";
+import { barColumns, shareIssues } from "./table-visuals";
 import { tableOverflow } from "./table-fit"; // #436/#444: the SAME judgment the auto pick uses (R8)
 import { highlightDroppedMessage, tableNotationIssues } from "./table-highlight";
 import { isBlankParagraphs, contentHead } from "./placeholder-binding";
@@ -254,10 +255,10 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
       // past its box. Same box the export places it in (figureRegions), estimate from table-layout (R8).
       for (const r of regions) {
         if (r.figure.kind !== "table") continue;
-        const over = r.ph && tableOverflow(r.figure.rows, r.ph.style);
+        const over = r.ph && tableOverflow(r.figure.rows, r.ph.style, barColumns(r.figure));
         if (over) issues.push({ slideIndex: i, title: slideTitle(slide), id: "table-overflow", level: RULE_LEVEL["table-overflow"], message: `表 ${r.figure.rows.length} 行（見出し含む）はこのレイアウト（${layout.name}）の枠に収まりません（推定 ${over.fit} 行まで）。出力（PPTX）では行が文字に合わせて伸び枠の下へはみ出します。スライドの分割を検討してください`, levers: ["split"] });
         // Never-silent: `<<` / `^^` that joins nothing (ADR-0046), a highlight that points nowhere (ADR-0050).
-        for (const { id, message } of tableNotationIssues(r.figure)) issues.push({ slideIndex: i, title: slideTitle(slide), id, level: RULE_LEVEL[id], message, levers: [] });
+        for (const { id, message } of [...tableNotationIssues(r.figure), ...shareIssues(r.figure, r.ph?.style)]) issues.push({ slideIndex: i, title: slideTitle(slide), id, level: RULE_LEVEL[id], message, levers: [] });
       }
 
       // #473 never-silent: a region-bound figure is confined to its body placeholder (placeholder-filler

@@ -11,6 +11,7 @@
  *
  * 文字数をたくさん入れられることは点にしない。部品のそれぞれが、読める大きさと行の長さで置けているかだけを見る。
  */
+import { barColumns } from "./table-visuals";
 import type { FigureBlock, Paragraph, SlideIR } from "./slide-schema";
 import type { LayoutInfo, PlaceholderInfo } from "./template-loader";
 import type { Box } from "./draw-target";
@@ -61,7 +62,7 @@ function figureQuality(r: FigureRegion): number | undefined {
   if (!box || !(box.w > 0 && box.h > 0)) return undefined;
   const f: FigureBlock = r.figure;
   if (f.kind === "table") {
-    const t = tableReadability(f.rows, box);
+    const t = tableReadability(f.rows, { ...box, bars: barColumns(f) });
     return t.over || t.broken ? undefined : (t.tight ? 0.7 : 1) * ramp(t.fontPt, 9, GOOD_TABLE_PT, 0.6);
   }
   if (f.kind === "image") {

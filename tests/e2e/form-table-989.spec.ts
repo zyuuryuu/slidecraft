@@ -75,3 +75,19 @@ test("列の揃えと強調をフォームで付けると、プレビューの�
   await expect(shown).toHaveCSS("border-left-width", "2px");
   expect(await markdown(page)).toContain("| --- | :-: | --- |");
 });
+
+test("数字を見せるボタンと円の評価を押すと、プレビューの表に棒と円が出る（ADR-0052）", async ({ page }) => {
+  await page.goto("/");
+  await seedDeck(page, "# 表紙\n\n---\n\n# 事業\n\n| 事業 | 売上 | 評価 |\n|---|---|---|\n| 法人 | 128 | 済 |\n| 個人 | 64 | 済 |\n\n---\n\n# まとめ\n\n- 終わり");
+  await select(page, "事業");
+  await cell(page, 1, 1).click();
+  await page.getByRole("group", { name: "数字を見せる" }).getByRole("button", { name: "棒" }).click();
+  await cell(page, 1, 2).click();
+  await page.getByRole("button", { name: "75% 塗った円" }).click();
+  await expect(cell(page, 1, 2)).toHaveValue("◕");
+  const shapes = page.locator("[data-table-shapes]").last();
+  await expect(shapes.locator("rect")).toHaveCount(2);
+  await expect(shapes.locator("[data-rating='3']")).toHaveCount(1);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  expect(await markdown(page)).toContain("| 法人 | 128 | ◕ |\n| 個人 | 64 | 済 |\n<!-- highlight: col=2 bar -->");
+});

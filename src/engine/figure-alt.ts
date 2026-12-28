@@ -10,6 +10,7 @@ import { parseInline } from "./md-inline";
 import { escXml } from "./md-to-ooxml";
 import type { DiagramSpec, DiagramType, Quadrant, XyChart } from "./schema";
 import { tableGrid, isAnchor } from "./table-merge";
+import { cellShares } from "./table-values";
 import { barStyle, drawnSeries, isHorizontal } from "./xychart-data";
 
 /** Longest alternative text (characters): a listener has to sit through all of it. */
@@ -148,6 +149,16 @@ export function tableAlt(rows: readonly string[][], header: boolean): FigureAlt 
     { head: "見出し", items: cells.filter((c) => c.r < grid.headerRows).map((c) => plain(c.text)) },
     { head: "1 列目", items: cells.filter((c) => c.r >= grid.headerRows && c.c === 0).map((c) => plain(c.text)) },
   ]);
+}
+
+/** The shapes over a table (ADR-0052): the ratings and the split bars, which its cells no longer say. Bars repeat the numbers beside them. */
+export function tableVisualsAlt(rows: readonly string[][], header: boolean, shapes: readonly { kind: string; r: number; c: number; quarters?: number }[]): FigureAlt {
+  const { at } = tableGrid(rows, header);
+  const said = (r: number, c: number) => parseInline(at[r][c].text).map((seg) => seg.text).join("");
+  const place = (r: number, c: number) => [c > 0 ? said(r, 0) : "", header ? said(0, c) : ""].filter(Boolean).join(" ");
+  const shares = new Map(shapes.filter((s) => s.kind === "bar" && cellShares(at[s.r][s.c].text)).map((s) => [`${s.r},${s.c}`, `${place(s.r, s.c)} ${said(s.r, s.c)}`]));
+  const items = [...shares.values(), ...shapes.filter((s) => s.kind === "circle").map((s) => `${place(s.r, s.c)} ${s.quarters! * 25}%`)];
+  return items.length > 0 ? compose("表の評価", [{ items }]) : { kind: "表の棒", descr: "" };
 }
 
 /** A shape that says nothing by itself: PowerPoint's own mark for it, so that neither a screen reader nor the
