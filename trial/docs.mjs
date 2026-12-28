@@ -1,6 +1,6 @@
 // TRIAL ONLY: where the AI's exports go (PR 1210), with the bundled server alone. argv: node cli.cjs template expected-documents [user]
 import { spawn } from "node:child_process"; import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
-export const MD = "# 移行計画レビュー\n\n---\n\n# 現状分析\n\n- 月間は73パーセント\n- 応答は3.2秒\n";
+export const MD = "# AI が作った資料: 第2四半期（案）\n\n---\n\n# 現状分析\n\n- 月間は73パーセント\n- 応答は3.2秒\n";
 const answer = (r) => { try { return JSON.parse(r.result.content[0].text); } catch { return { raw: JSON.stringify(r)?.slice(0, 400) }; } };
 /** Exports twice and saves once through `call`, and looks at the files. */
 export async function exportsLandIn(documents, call, check) {
@@ -20,6 +20,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "trial-ai", version: "1" } }); c.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
   console.log("  new:", JSON.stringify(answer(await call("new_project", { templateBase64: fs.readFileSync(tpl).toString("base64"), markdown: MD }))).slice(0, 150));
   if (mode === "refused") { const a = answer(await call("export_pptx", {})); check("a folder that cannot be written is explained", a.ok === false && /保存先|書/.test(a.error ?? ""), JSON.stringify(a)); }
-  else await exportsLandIn(documents, call, check);
+  else {
+    await exportsLandIn(documents, call, check);
+    fs.rmSync(path.join(documents, "SlideCraft"), { recursive: true }); const a = answer(await call("export_pptx", {})); check("the folder was deleted meanwhile", !!a.file && fs.existsSync(a.file), JSON.stringify(a));
+  }
   c.kill(); process.exit(bad ? 1 : 0);
 }

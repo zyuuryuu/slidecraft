@@ -4,6 +4,11 @@ $t = 'C:\trial'; New-Item -ItemType Directory -Force $t, "$t\dist" | Out-Null
 Copy-Item (Get-Command node).Source $t; Copy-Item -Recurse dist/mcp/* "$t\dist"; Copy-Item trial/docs.mjs $t
 Copy-Item (Get-ChildItem public/templates/slide/*.pptx | Select-Object -First 1).FullName "$t\t.pptx"
 $run = { param($docs, $mode) & "$t\node.exe" "$t\docs.mjs" "$t\dist\cli.cjs" "$t\t.pptx" $docs $mode 2>&1 }
+"== usual"; & $run ([Environment]::GetFolderPath('MyDocuments'))
+$k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders'; $old = (Get-Item $k).GetValue('Personal', $null, 'DoNotExpandEnvironmentNames')
+"== not allowed to write"; $ro = "$env:USERPROFILE\読み取り専用"; New-Item -ItemType Directory -Force "$ro\SlideCraft" | Out-Null; Set-ItemProperty $k Personal $ro -Type ExpandString
+icacls "$ro\SlideCraft" /deny "$($env:USERNAME):(OI)(CI)(W)" | Out-Null; & $run $ro refused; icacls "$ro\SlideCraft" /remove:d $env:USERNAME | Out-Null
+Set-ItemProperty $k Personal $old -Type ExpandString
 "== Japanese user name"; $n = '山田 太郎'; $pw = ConvertTo-SecureString ("Aa1!" + [guid]::NewGuid()) -AsPlainText -Force
 New-LocalUser $n -Password $pw | Out-Null; Add-LocalGroupMember Administrators $n; icacls $t /grant "Everyone:(OI)(CI)F" /T | Out-Null
 @"
