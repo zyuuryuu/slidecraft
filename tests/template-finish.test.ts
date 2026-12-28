@@ -23,6 +23,9 @@ import { bodyTextFit } from "../src/engine/text-fit";
 import { generatePptx } from "../src/engine/placeholder-filler";
 import { contrastRatio } from "../src/engine/layout-block-paint";
 import { mix } from "../src/engine/table-colors";
+import { figureRegions } from "../src/engine/visual-placement";
+import { figureDrawRegion, nativeDiagramSpec } from "../src/engine/figure-draw-region";
+import { paintedExtent } from "../src/engine/figure-painted-extent";
 import { parseMd } from "../src/engine/md-parser";
 import { PRESET_ARTIFACTS } from "../scripts/gen-preset-templates";
 
@@ -194,4 +197,16 @@ it("本文の小見出し（###）は、PPTX でもプレビューと同じ太�
 
 it("本文はスライドの右端の余白を越えない", () => {
   for (const p of PRESETS) for (const d of light(p)) for (const b of d.placeholders.filter((q) => q.type !== "sldNum")) expect(b.x + b.w, `${p.name} ${d.name} ${b.name}`).toBeLessThanOrEqual(SLIDE_W - 0.4);
+});
+
+describe.each(FILES.filter((f) => !f.includes("Executive")))("%s: 文の横の、枝分かれのある縦の流れ図", (file) => {
+  it("箱の文字は 14pt 以上で、書いた向きのまま", async () => {
+    const t = await loadTemplate(bytesOf(file));
+    const slide = slideOf("- 差し戻しは 1 回で済む\n- 金額で経路が分かれる\n\n```mermaid\nflowchart TD\n  A[申請] --> B{金額は 10 万円以上か}\n  B -->|はい| C[部長の承認]\n  B -->|いいえ| D[課長の承認]\n  C --> E[経理]\n  D --> E\n```");
+    const layout = findSlideLayout(t, slide, autoSelectLayout(slide, 1, 3, buildCatalog(t)))!;
+    const [r] = figureRegions(slide, layout.placeholders);
+    const region = figureDrawRegion(r)!;
+    expect(paintedExtent(nativeDiagramSpec(r.figure)!, { omitTitle: true, useHeaderBar: false, region })!.maxFontPt).toBeGreaterThanOrEqual(14 - 1e-6);
+    expect(region.arranged?.direction ?? "TB").toBe("TB");
+  });
 });
