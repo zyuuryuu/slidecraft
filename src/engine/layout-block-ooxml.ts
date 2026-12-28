@@ -8,12 +8,13 @@ import { paintToShapeXmlWithImages } from "./pptx-writer";
 import type { ImageOpts } from "./draw-target";
 import { applyDiagramFonts, type DiagramFonts } from "./diagram-fonts";
 import { paintLayoutBlock, type LayoutBlockOpts } from "./layout-block-paint";
+import { finishNativePaths } from "./pptx-path";
 import { SchemeRefs } from "./layout-block-color";
 export { isLayoutBlock } from "./layout-block-parse";
 
 /** Give every custGeom outline round caps/joins (lucide line icons rely on them — a zero-length segment
- *  is a dot only with a round cap). PptxGenJS cannot write `cap="rnd"`; in a layout block every custGeom
- *  is an icon outline, so all of them get it. */
+ *  is a dot only with a round cap). PptxGenJS cannot write `cap="rnd"`; every custGeom whose line has no cap yet is
+ *  an icon outline (finishNativePaths has given a drawing's shapes theirs), so all of them get it. */
 export function roundCustGeomLines(xml: string): string {
   return xml.replace(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*?<a:custGeom>[\s\S]*?<\/p:sp>/g, (sp) =>
     sp.replace(/<a:ln w="(\d+)">([\s\S]*?)<\/a:ln>/, '<a:ln w="$1" cap="rnd">$2<a:round/></a:ln>'));
@@ -54,7 +55,7 @@ function picXml(n: number, im: { box: { x: number; y: number; w: number; h: numb
 export async function layoutBlockShapeXml(src: string, box: { x: number; y: number; w: number; h: number }, opts: LayoutBlockOpts, fonts?: DiagramFonts): Promise<{ xml: string; images: string[] }> {
   const refs = new SchemeRefs(); // ADR-0044 D0: colours leave as theme references (#880)
   const r = await paintToShapeXmlWithImages((t) => { paintLayoutBlock(t, src, box, { ...opts, fonts, schemeRefs: refs }); });
-  let xml = roundCustGeomLines(refs.apply(r.xml)).replace(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*?name="SlideCraftImage-(\d+)"[\s\S]*?<\/p:sp>/g, (_m, n: string) => picXml(Number(n), r.images[Number(n)]));
+  let xml = roundCustGeomLines(finishNativePaths(refs.apply(r.xml))).replace(/<p:sp>(?:(?!<\/p:sp>)[\s\S])*?name="SlideCraftImage-(\d+)"[\s\S]*?<\/p:sp>/g, (_m, n: string) => picXml(Number(n), r.images[Number(n)]));
   xml = withLineBreakRules(singleParagraphProps(xml));
   if (fonts) xml = applyDiagramFonts(xml, fonts);
   return { xml, images: r.images.map((im) => im.src) };

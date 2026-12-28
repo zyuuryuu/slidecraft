@@ -691,8 +691,34 @@ This notation suits asking an AI app ("make these three points into cards with i
 | Text | `h1`–`h3` and `p`; style part of a line with `<strong>`, `<em>` or `<span style="color:…">` |
 | Icons | `<icon name="…"/>` (a selection of [lucide](https://lucide.dev/icons/) icons) |
 | Images | `<img src="data:image/png;base64,…">` (data URIs only; `border-radius:50%` crops to a circle) |
-| Shapes | `<svg>` with rectangles, circles, lines, polygons and paths |
+| Shapes | `<svg>` with rectangles, circles, lines, polygons, paths and `<text>`; see-through fills, dashed lines and arrows too (see "Draw your own figure" below) |
 | Diagrams and charts | The same YAML as ` ```diagram `, between `<diagram>` and `</diagram>` |
+
+### Draw your own figure
+
+Figures that ` ```diagram ` does not have, such as a cycle, a hub with spokes, a funnel, overlapping circles or callouts, can be drawn with standard SVG inside a layout block. In PowerPoint, every shape and every text stays editable.
+
+````markdown
+```layout
+<svg viewBox="0 0 1000 420">
+  <circle cx="400" cy="210" r="190" fill="var(--accent1)" fill-opacity="0.35"/>
+  <circle cx="620" cy="210" r="190" fill="var(--accent2)" fill-opacity="0.35"/>
+  <text x="310" y="200" text-anchor="middle" font-size="22">Station only<tspan x="310" dy="40" font-size="32" font-weight="bold">3,100</tspan></text>
+  <text x="510" y="200" text-anchor="middle" font-size="22">Both<tspan x="510" dy="40" font-size="32" font-weight="bold">840</tspan></text>
+  <text x="710" y="200" text-anchor="middle" font-size="22">Park only<tspan x="710" dy="40" font-size="32" font-weight="bold">1,900</tspan></text>
+</svg>
+```
+````
+
+| Write | Meaning |
+|---|---|
+| `<text x="…" y="…">` | Text. `text-anchor` aligns it left, centre or right; `dominant-baseline="middle"` centres it on `y`. `font-size` is in viewBox units |
+| `<tspan x="…" dy="1.3em">` | The next line (text does not wrap by itself) |
+| `fill-opacity="0.35"` | See-through fill |
+| `stroke-dasharray="6 4"` | Dashed line (the nearest of PowerPoint's dash styles) |
+| `marker-end="arrow"` | Arrow at the end of a line; `marker-start` for the start, `dot` for a dot |
+
+Text without a `fill` takes a colour that reads on the shape under it. Text that is too small, sticks out or overlaps is listed in the slide's issues. Texts, colours, lines and positions can also be edited in the slide form.
 
 ### Number cards and charts on one slide
 

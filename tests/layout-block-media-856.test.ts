@@ -84,7 +84,8 @@ describe("<svg>", () => {
     const svg = svgOf(DRAW);
     const { xml } = await layoutBlockShapeXml(DRAW, BOX, { basePt: 18 });
     expect((svg.match(/<path /g) ?? []).length).toBe(4); // attribute names with digits (x1, y2) parse
-    expect((xml.match(/<a:custGeom>/g) ?? []).length).toBe(4);
+    // Each leaves as PowerPoint's own shape where it has one, and as a free-form outline otherwise.
+    expect([...xml.matchAll(/<a:prstGeom prst="(\w+)"|<a:(custGeom)>/g)].map((m) => m[1] ?? m[2])).toEqual(["roundRect", "ellipse", "custGeom", "line"]);
     expect(xml).toContain("<p:grpSp>");
     expect(planLayoutBlock(DRAW, BOX, { basePt: 18 }).issues).toEqual([]);
   });
