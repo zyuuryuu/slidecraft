@@ -31,7 +31,7 @@ import { isFieldIdx, fieldRowName, type FieldKind } from "./field-rows";
 import { figureTooSmall, parseDiagramYaml, invalidDiagrams } from "./diagram-node-shrink";
 import { fitTitle, slideRoleContent, titleSpills } from "./title-fit";
 import { kpiValueOverflows } from "./kpi-overflow";
-import { textBoxOverflows } from "./body-box-fit";
+import { codeOverflow, textBoxOverflows } from "./body-box-fit";
 import { MARKDOWN_HEADING_RE, oncePerDeck } from "./deck-notices";
 import { augmentFixFor, columnAugmentHint } from "./layout-augment-plan";
 import { frameRowIssues } from "./frame-row-hint";
@@ -40,6 +40,7 @@ import { FIGURE_KIND_LABEL } from "./slide-figures";
 import { markerLayoutMissingHint } from "./slide-marker-hint";
 import { RULE_LEVEL, type ReviewRuleId } from "./review-rules";
 import { layoutBlockIssues } from "./layout-block-check";
+import { isLayoutBlock } from "./layout-block-parse";
 import { masterOverrides } from "./slide-masters";
 import { slideMarkLayers, markProblems } from "./figure-marks-layout";
 import { chartIssues } from "./chart-axis-check";
@@ -250,6 +251,10 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
       // #436 never-silent: PowerPoint grows each table row to fit its 11pt text, so a long table runs
       // past its box. Same box the export places it in (figureRegions), estimate from table-layout (R8).
       for (const r of regions) {
+        if (r.figure.kind === "code" && r.ph && !isLayoutBlock(r.figure)) {
+          const long = codeOverflow(r.figure.content, r.ph.style);
+          if (long) add("body-overflow", `コードがこのレイアウト（${layout.name}）の枠に収まりません（推定 ${long.lines} 行 > 枠 ${long.maxLines} 行）。大事な行だけにするか、スライドを分けてください`, ["condense"]);
+        }
         if (r.figure.kind !== "table") continue;
         const over = r.ph && tableOverflow(r.figure.rows, r.ph.style, barColumns(r.figure));
         if (over) issues.push({ slideIndex: i, title: slideTitle(slide), id: "table-overflow", level: RULE_LEVEL["table-overflow"], message: `表 ${r.figure.rows.length} 行（見出し含む）はこのレイアウト（${layout.name}）の枠に収まりません（推定 ${over.fit} 行まで）。出力（PPTX）では行が文字に合わせて伸び枠の下へはみ出します。スライドの分割を検討してください`, levers: ["split"] });

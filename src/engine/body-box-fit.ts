@@ -118,12 +118,36 @@ export function textBoxOverflows(slide: SlideIR, layout: LayoutInfo, plan: Bindi
     if (!(over > TOLERANCE)) continue;
     const role = placeholderRole(ph);
     const isBody = bodies.includes(ph);
+    const caption = !isBody && !slots.has(ph.idx); // a source, date or subtitle line: its box is one line tall by design, notes run on below it
     out.push({
       placeholder: ph, lines: Math.ceil(lines - 1e-6), maxLines: Math.floor(maxLines + 1e-6),
       what: slots.get(ph.idx) ?? (isBody ? "本文" : role === "subtitle" ? "副題" : "文字"),
-      main: isBody && bodies.length === 1, slight: sure <= TOLERANCE || (over <= SLIGHT && !collides(ph, { textTop, textBottom })),
+      main: isBody && bodies.length === 1, slight: sure <= TOLERANCE || ((over <= SLIGHT || caption) && !collides(ph, { textTop, textBottom })),
       textTop, textBottom,
     });
   }
   return out;
+}
+
+/** Line height of a code block, as the preview and the export set it. */
+export const CODE_LINE_EM = 1.35;
+
+/** Width (em) of a half-width letter in the narrowest common code font (Consolas). A full-width one is 1em. */
+const CODE_CHAR_EM = 0.55;
+
+/** The lines a code block takes in its box, long lines wrapped: never more than are drawn. */
+export function codeLines(content: string, { w, fontSize, insets = DEFAULT_INSETS }: PlaceholderInfo["style"]): number {
+  const room = ((w - insets.l - insets.r) * 72) / fontSize;
+  return content.replace(/\n+$/, "").split("\n").reduce((n, line) => {
+    const em = [...line].reduce((sum, c) => sum + (c.codePointAt(0)! < 0x2000 ? CODE_CHAR_EM : 1), 0);
+    return n + Math.max(1, Math.ceil(em / room - 1e-6));
+  }, 0);
+}
+
+/** A code block that runs out of its box by more than a line: its lines and the lines the box holds. */
+export function codeOverflow(content: string, style: PlaceholderInfo["style"]): { lines: number; maxLines: number } | undefined {
+  const { h, fontSize, insets = DEFAULT_INSETS } = style;
+  const lines = codeLines(content, style);
+  const maxLines = ((h - insets.t - insets.b) * 72) / (fontSize * CODE_LINE_EM);
+  return lines - maxLines > SLIGHT ? { lines, maxLines: Math.floor(maxLines + 1e-6) } : undefined;
 }

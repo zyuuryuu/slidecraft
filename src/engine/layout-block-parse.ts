@@ -57,7 +57,9 @@ export interface LIssue { code: "parse" | "tag" | "attr" | "css" | "color" | "ic
   /** The text the message is about: the same fault on several texts is reported as one (layout-block-check). */
   at?: string;
   /** Readable as it is, only worth a look. */
-  weak?: true }
+  weak?: true;
+  /** How far (inches) it runs over. */
+  by?: number }
 
 import { imgNode, svgNode, svgShape, SVG_SHAPE_TAGS, type MediaNode, type SvgItem } from "./layout-block-media";
 import { addSvgText, closeSvgText, openSvgText, openTspan, type SvgInk, type SvgText } from "./layout-block-svg-text";

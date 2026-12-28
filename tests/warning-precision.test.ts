@@ -94,11 +94,11 @@ describe("a fact about the template is told once per deck", () => {
 });
 
 describe("layout block: what cannot be read must be fixed, what only looks weak is a hint", () => {
-  const card = (color: string, n = 1) => run(`# カード\n\n\`\`\`layout\n<div style="background:var(--bg1);padding:12px">${Array.from({ length: n }, (_, k) => `<p style="color:${color}">説明の文 ${k + 1}</p>`).join("")}</div>\n\`\`\``);
+  const card = (color: string, n = 1) => run(`# カード\n\n\`\`\`layout\n<div style="background:var(--bg1);padding:12px">${Array.from({ length: n }, (_, k) => `<p style="font-size:small;color:${color}">説明の文 ${k + 1}</p>`).join("")}</div>\n\`\`\``);
   const grey = (share: number) => `color-mix(in srgb, var(--tx1) ${share}%, white)`;
   it("contrast under 3:1 / between 3 and 4.5", () => {
     expect(of(card(grey(25)), "layout-block-fit", "layout-block-tight").map((i) => i.level)).toEqual(["warn"]);
-    expect(of(card(grey(58)), "layout-block-fit", "layout-block-tight").map((i) => i.id)).toEqual(["layout-block-tight"]);
+    expect(of(card(grey(50)), "layout-block-fit", "layout-block-tight").map((i) => i.id)).toEqual(["layout-block-tight"]);
     expect(of(card(grey(85)), "layout-block-fit", "layout-block-tight")).toEqual([]);
   });
   it("the same fault on many texts is one message", () => {
@@ -114,4 +114,15 @@ it("a circle on a merged cell keeps off the number in the next cell", () => {
   const circle = place({ shape: "circle", text: "72%" } as Parameters<typeof place>[0]) as { x: number; w: number };
   const text = obstacles.filter((o) => o.y > 1.3 && o.x > circle.x + circle.w / 2 && o.x > circle.x + 0.3).map((o) => o.x);
   for (const x of text) expect(circle.x + circle.w).toBeLessThanOrEqual(x);
+});
+
+describe("a code block longer than its box", () => {
+  const code = (n: number, line = "echo step") => run(`# 手順\n\n\`\`\`bash\n${Array.from({ length: n }, (_, i) => `${line} ${i}`).join("\n")}\n\`\`\``);
+  it("is reported when it runs out of the box, not when it fits", () => {
+    expect(of(code(6), "body-overflow")).toEqual([]);
+    expect(of(code(40), "body-overflow").map((i) => i.level)).toEqual(["warn"]);
+  });
+  it("counts the lines a long line wraps to", () => {
+    expect(of(code(10, "x".repeat(400)), "body-overflow")).toHaveLength(1);
+  });
 });

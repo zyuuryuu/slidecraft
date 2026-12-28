@@ -266,7 +266,7 @@ export function lay(node: LNode, availW: number, ctx: LayoutCtx, inh: Inh = {}, 
     const cols = st.cols ?? [1];
     const room = cw - gap * (cols.length - 1), colW = columnWidths(st, room);
     const wide = colW.reduce((a, b) => a + b, 0) - room;
-    if (wide > 1e-6) ctx.issues.push({ code: "overflow", message: `横並びの要素が枠の幅に収まりません（${wide.toFixed(2)}in はみ出し）` });
+    if (wide > 1e-6) ctx.issues.push({ code: "overflow", by: wide, message: `横並びの要素が枠の幅に収まりません（${wide.toFixed(2)}in はみ出し）` });
     kids = [];
     let y = 0;
     const rows = Array.from({ length: Math.ceil(node.children.length / cols.length) }, (_, r) => node.children.slice(r * cols.length, (r + 1) * cols.length));
@@ -297,7 +297,7 @@ export function lay(node: LNode, availW: number, ctx: LayoutCtx, inh: Inh = {}, 
     const fixed = probe.map((p, i) => (growOf(node.children[i], "width") > 0 ? 0 : node.children[i].style.width ?? p.natW));
     const growSum = node.children.reduce((a, c) => a + growOf(c, "width"), 0);
     const free = cw - gaps - fixed.reduce((a, b) => a + b, 0);
-    if (free < -OVER_IN) ctx.issues.push({ code: "overflow", message: `横並びの要素が枠の幅に収まりません（${(-free).toFixed(2)}in はみ出し）` });
+    if (free < -1e-6) ctx.issues.push({ code: "overflow", by: -free, message: `横並びの要素が枠の幅に収まりません（${(-free).toFixed(2)}in はみ出し）` });
     const widths = node.children.map((c, i) => (growSum > 0 && growOf(c, "width") > 0 ? (Math.max(free, 0) * growOf(c, "width")) / growSum : fixed[i]));
     const first = node.children.map((c, i) => lay(c, widths[i], ctx, childInh));
     const lineH = Math.max(innerH ?? 0, ...first.map((k) => k.h), 0);
@@ -348,8 +348,8 @@ export function lay(node: LNode, availW: number, ctx: LayoutCtx, inh: Inh = {}, 
 
   for (const k of kids) { k.x += pl; k.y += pt; }
   const h = Math.max(outerH ?? 0, contentH + pt + pb);
-  if (innerH !== undefined && contentH > innerH + OVER_IN) {
-    ctx.issues.push({ code: "overflow", message: `中身が枠の高さに収まりません（${(contentH - innerH).toFixed(2)}in はみ出し）` });
+  if (innerH !== undefined && contentH > innerH + 1e-6) {
+    ctx.issues.push({ code: "overflow", by: contentH - innerH, message: `中身が枠の高さに収まりません（${(contentH - innerH).toFixed(2)}in はみ出し）` });
   }
   return { node, x: 0, y: 0, w, h, natW: st.width ?? natInner + pl + pr, kids };
 }
@@ -391,6 +391,6 @@ export function layoutBlock(root: LNode & { t: "box" }, box: { x: number; y: num
     return undefined;
   };
   const best = (holdsChart(root) ? first(steps.slice(0, CHART_STEPS + 1), CHART_GOOD_H) : undefined) ?? first(steps) ?? tryAt(steps[steps.length - 1]);
-  ctx.issues.push(...best.issues);
+  ctx.issues.push(...best.issues.filter((i) => i.by === undefined || i.by > OVER_IN));
   return { ...place(best.laid, box.x, box.y), basePt: best.basePt };
 }

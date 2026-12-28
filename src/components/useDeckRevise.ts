@@ -14,7 +14,7 @@ import { useCallback, useMemo } from "react";
 import { contentBodyBox } from "../engine/distill";
 import { diagnoseDeck, type DeckIssue } from "../engine/deck-diagnostics";
 import { visualizeKeyValueMd } from "../engine/slide-rewrite";
-import { structureManuscript } from "../engine/manuscript";
+import { dividesByHeading, structureManuscript } from "../engine/manuscript";
 import { refineDeck } from "../engine/refine";
 import { parseMd } from "../engine/md-parser";
 import { deckMarkdown, serializeTpl } from "./deck-markdown";
@@ -32,6 +32,8 @@ interface ReviseDeps {
   /** Feeds the deck-level readout the binding authority (ADR-0030 stage B, #155). */
   templateData: TemplateData | null;
   activeSlide: number;
+  /** Opens the manuscript window on the current deck (キャンセル there brings the deck back). */
+  openDraft: () => void;
 }
 
 /**
@@ -68,7 +70,15 @@ export async function tidyManuscript(mdText: string, catalog: LayoutCatalog | un
   return deckMarkdown(deck, catalog, templateData);
 }
 
-export function useDeckRevise({ mdText, setMdText, parseMdText, deck, catalog, templateData, activeSlide }: ReviseDeps) {
+/**
+ * Whether the review bar offers 「原稿を整形」 beside "does not fit": the whole manuscript is on one slide (no `---`) and
+ * its headings can divide it. A deck that is already several slides is left to its author.
+ */
+export function offersTidy(deck: DeckIR | null, catalog: LayoutCatalog | undefined, templateData: TemplateData | null): boolean {
+  return deck?.slides.length === 1 && dividesByHeading(deckMarkdown(deck, catalog, templateData));
+}
+
+export function useDeckRevise({ mdText, setMdText, parseMdText, deck, catalog, templateData, activeSlide, openDraft }: ReviseDeps) {
   // Non-destructive deck review (overflow / long bullets / key-value / missing title / unbound — #419).
   const diagnostics = useMemo(() => reviseDiagnostics(deck, catalog, templateData), [deck, catalog, templateData]);
   // The template's content-body capacity → the budget half of the slide-fix contract.
@@ -104,6 +114,16 @@ export function useDeckRevise({ mdText, setMdText, parseMdText, deck, catalog, t
     }
   }, [mdText, catalog, templateData, setMdText, parseMdText]);
 
+  // The same from the edit screen: the manuscript window opens with the divided manuscript, to be confirmed or cancelled.
+  const handleTidyFromEdit = useCallback(async () => {
+    if (!deck) return;
+    const result = await tidyManuscript(deckMarkdown(deck, catalog, templateData), catalog, templateData);
+    openDraft();
+    setMdText(result);
+    parseMdText(result, "silent");
+  }, [deck, catalog, templateData, openDraft, setMdText, parseMdText]);
+  const canTidy = useMemo(() => offersTidy(deck, catalog, templateData), [deck, catalog, templateData]);
+
   // ── Fix ONE diagnostic, mechanically (deterministic lever: visualize → table) ──
   const handleFixIssue = useCallback(
     (issue: DeckIssue) => {
@@ -117,5 +137,5 @@ export function useDeckRevise({ mdText, setMdText, parseMdText, deck, catalog, t
     [deck, mdText, replaceSlideSpan],
   );
 
-  return { diagnostics, contentBox, activeSlideIssues, handleStructureManuscript, handleFixIssue };
+  return { diagnostics, contentBox, activeSlideIssues, handleStructureManuscript, handleTidyFromEdit, canTidy, handleFixIssue };
 }

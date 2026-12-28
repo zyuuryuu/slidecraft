@@ -16,8 +16,8 @@ import type { DeckIssue } from "../src/engine/deck-diagnostics";
 const issue = (slideIndex: number, message: string, level: DeckIssue["level"] = "warn"): DeckIssue => ({ slideIndex, title: `T${slideIndex}`, message, level, levers: ["condense"], id: "body-box-overflow" });
 const told = (slideIndex: number, message: string) => ({ slideIndex, id: "body-box-overflow", message });
 const edit = (now: DeckIssue[], before: DeckIssue[], touched: number[] | undefined, read = new Set<string>()) => {
-  const { shown: _, ...answer } = editIssues(now, before, touched, read);
-  return answer;
+  const { diagnostics, still, otherIssues } = editIssues(now, before, touched, read);
+  return { diagnostics, ...(still ? { still } : {}), ...(otherIssues ? { otherIssues } : {}) };
 };
 
 describe("editIssues: what the answer to one edit says", () => {
