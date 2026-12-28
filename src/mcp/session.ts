@@ -424,12 +424,22 @@ export function withoutUnconvertibleMermaid(deck: DeckIR, mode: "reject" | "skip
  *  become editable PPTX shapes). Unconvertible Mermaid would silently VANISH, so reject by
  *  default (never-silent); "skip" omits + reports those slides. charts "native" (#554) exports
  *  pie/xychart/radar as native charts and reports {native, shapes} figure counts (never-silent). */
+const brokenSlides = (broken: readonly { slideIndex: number }[]) => `スライド ${[...new Set(broken.map((b) => b.slideIndex + 1))].join("・")} `;
+
+/** #1093: PDF / PNG are written without a figure that is not valid; the result names it. Nothing when all are drawn. */
+export function missingFigures(deck: DeckIR): { diagramErrors?: { slideIndex: number; message: string }[] } {
+  const broken = invalidDiagrams(deck.slides);
+  return broken.length ? { diagramErrors: broken } : {};
+}
+
 export async function exportPptxBytes(
   s: Session,
   onUnsupportedMermaid: "reject" | "skip" = "reject",
   charts: ChartsMode = "shapes",
 ): Promise<{ bytes: Uint8Array; skipped: number[]; charts?: { native: number; shapes: number }; svgOnly?: number[] }> {
   const { deck, template } = requireLoaded(s);
+  const broken = invalidDiagrams(deck.slides); // #1093: say which slide, before the painter stops on it
+  if (broken.length) throw new GuardError(`${brokenSlides(broken)}の図が正しくないため、PPTX を書き出せません。${broken[0].message}`, "diagram-invalid", { slideIndex: broken[0].slideIndex, diagramErrors: broken });
   const { deck: exportDeck, skipped: blocked } = withoutUnconvertibleMermaid(deck, onUnsupportedMermaid);
   const svgOnly: number[] = []; // slides whose SVG picture has no PNG beside it (no renderer here): blank in apps that can't read SVG
   const onSvgWithoutPng = (i: number) => svgOnly.push(i);

@@ -81,7 +81,7 @@ describe("#842 (c) 代表デッキで warn 以上の診断が旧版より増え�
     ...readdirSync(resolve(ROOT, "samples")).filter((f) => /^(manuscript|deck)-0\d.*\.md$/.test(f)).map((f) => resolve(ROOT, "samples", f)),
     resolve(ROOT, "tests/fixtures/slideir-baseline/visuals.md"),
   ].sort();
-  it("対象は 13 本", () => expect(decks).toHaveLength(13));
+  it("対象は 14 本", () => expect(decks).toHaveLength(14));
   for (const deck of decks) {
     it(deck.split("/").pop()!, async () => {
       const md = readFileSync(deck, "utf8");
