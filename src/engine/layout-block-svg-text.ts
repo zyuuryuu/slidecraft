@@ -55,7 +55,7 @@ function read(tag: string, attrs: Record<string, string>, issues: LIssue[], from
       }
       default: ok = false;
     }
-    if (!ok) issues.push({ code: "tag", message: `使えない属性です（無視しました）: <${tag} ${k}="${v}">` });
+    if (!ok) issues.push({ code: "attr", message: `使えない属性です（無視しました）: <${tag} ${k}="${v}">` });
   }
   return { ink, at, anchor, baseline };
 }

@@ -56,7 +56,7 @@ const PATH_VALUE = /^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\s+-]*$/;
 
 /** `<img>` → node, or undefined (reported) when the src is not a safe embedded image. */
 export function imgNode(attrs: Record<string, string>, style: LStyle, issues: LIssue[]): MediaNode | undefined {
-  for (const a of Object.keys(attrs)) if (a !== "src" && a !== "alt" && a !== "style") issues.push({ code: "tag", message: `使えない属性です（無視しました）: <img ${a}>` });
+  for (const a of Object.keys(attrs)) if (a !== "src" && a !== "alt" && a !== "style") issues.push({ code: "attr", message: `使えない属性です（無視しました）: <img ${a}>` });
   const src = attrs.src ?? "";
   if (!isSafeImageSrc(src) || !RASTER_B64.test(src)) {
     issues.push({ code: "tag", message: "画像は PNG・JPEG・GIF・WebP・BMP の base64 データ URI だけ使えます（<img> を無視しました）" });
@@ -68,7 +68,7 @@ export function imgNode(attrs: Record<string, string>, style: LStyle, issues: LI
 
 /** `<svg>` opening tag → an empty drawing frame, or undefined (reported) without a usable viewBox. */
 export function svgNode(attrs: Record<string, string>, style: LStyle, issues: LIssue[]): (MediaNode & { t: "svg" }) | undefined {
-  for (const a of Object.keys(attrs)) if (a !== "viewbox" && a !== "style") issues.push({ code: "tag", message: `使えない属性です（無視しました）: <svg ${a}>` });
+  for (const a of Object.keys(attrs)) if (a !== "viewbox" && a !== "style") issues.push({ code: "attr", message: `使えない属性です（無視しました）: <svg ${a}>` });
   const vb = (attrs.viewbox ?? "").trim().split(/[\s,]+/).map(Number);
   if (vb.length !== 4 || vb.some((v) => !Number.isFinite(v)) || vb[2] <= 0 || vb[3] <= 0) {
     issues.push({ code: "tag", message: "<svg> には viewBox=\"0 0 幅 高さ\" が要ります（無視しました）" });
@@ -122,7 +122,7 @@ export function svgShape(tag: string, attrs: Record<string, string>, issues: LIs
     if (allowed.includes(k)) {
       if (!(k === "d" ? PATH_VALUE : GEOM_VALUE).test(v)) { issues.push({ code: "tag", message: `図形の値が読めません: <${tag} ${k}>` }); return undefined; }
       geom[k] = v;
-    } else if (!PAINT_ATTRS.includes(k) && !(LINE_TAGS.has(tag) && MARKER_ATTRS.includes(k))) issues.push({ code: "tag", message: `使えない属性です（無視しました）: <${tag} ${k}>` });
+    } else if (!PAINT_ATTRS.includes(k) && !(LINE_TAGS.has(tag) && MARKER_ATTRS.includes(k))) issues.push({ code: "attr", message: `使えない属性です（無視しました）: <${tag} ${k}>` });
   }
   const fill = paint(attrs.fill, issues, "fill");
   const stroke = paint(attrs.stroke, issues, "stroke");

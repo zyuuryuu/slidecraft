@@ -3,7 +3,7 @@
  * tree back into source: each field knows which characters of the source it is (parseLayoutBlock's `texts`),
  * and an edit replaces only those, so everything else stays exactly as written. Pure (R2).
  */
-import { decodeText, encodeText, parseLayoutBlock, type LNode } from "./layout-block-parse";
+import { decodeText, encodeText, isEditable, parseLayoutBlock, type LNode } from "./layout-block-parse";
 
 export interface LayoutTextField {
   /** Its characters in the source. */
@@ -41,11 +41,11 @@ export function cardOf(root: Box): Map<LNode, number> {
   return out;
 }
 
-/** The block's texts in order, or null when the source has anything the parser could not read (it is then
- *  reported as layout-block-unsupported, and must not be edited here). */
+/** The block's texts in order, or null when a tag of the source could not be read (isEditable). CSS etc. that is only
+ *  not drawn is reported as layout-block-unsupported and stays as written. */
 export function layoutTextFields(src: string): LayoutTextField[] | null {
   const { root, issues, texts } = parseLayoutBlock(src);
-  if (issues.length > 0) return null;
+  if (!isEditable(issues)) return null;
   const cards = cardOf(root);
   return texts.flatMap((source, element) => {
     const { node, at, spots } = source;

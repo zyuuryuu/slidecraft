@@ -51,7 +51,7 @@ export type LNode =
 /** #857: one styled stretch of a heading/paragraph (`<strong>` / `<em>` / `<span style>`); texts join to `text`. */
 export interface TextPart { text: string; bold?: boolean; italic?: boolean; color?: ColorRef }
 
-export interface LIssue { code: "parse" | "tag" | "css" | "color" | "icon" | "overflow" | "min-font" | "contrast" | "word-break" | "overlap"; message: string }
+export interface LIssue { code: "parse" | "tag" | "attr" | "css" | "color" | "icon" | "overflow" | "min-font" | "contrast" | "word-break" | "overlap"; message: string }
 
 import { imgNode, svgNode, svgShape, SVG_SHAPE_TAGS, type MediaNode, type SvgItem } from "./layout-block-media";
 import { addSvgText, closeSvgText, openSvgText, openTspan, type SvgInk, type SvgText } from "./layout-block-svg-text";
@@ -146,6 +146,10 @@ export function parseStyle(src: string, issues: LIssue[]): LStyle {
   }
   return s;
 }
+
+/** Whether the source can be edited in place in spite of `issues`: what is only not drawn (CSS, a colour, an icon, an
+ *  attribute outside the subset) leaves every text and tag where it is; a tag that could not be read does not. */
+export const isEditable = (issues: readonly LIssue[]): boolean => issues.every((i) => i.code !== "parse" && i.code !== "tag");
 
 /** Source characters → the text they mean (white space collapses, as in HTML). encodeText is the inverse. */
 export const decodeText = (raw: string): string => decode(raw.replace(/\s+/g, " "));
@@ -252,7 +256,7 @@ export function parseLayoutBlock(src: string): { root: LNode & { t: "box" }; iss
     }
     if (tk.k === "diagram") {
       const style = parseStyle(tk.attrs.style ?? "", issues);
-      for (const a of Object.keys(tk.attrs)) if (a !== "style") issues.push({ code: "tag", message: `使えない属性です（無視しました）: <diagram ${a}>` });
+      for (const a of Object.keys(tk.attrs)) if (a !== "style") issues.push({ code: "attr", message: `使えない属性です（無視しました）: <diagram ${a}>` });
       if (Object.keys(style).some((k) => !DIAGRAM_STYLE.has(k))) issues.push({ code: "css", message: "<diagram> の style に書けるのは width・height・flex だけです（ほかは無視しました）" });
       addChild({ t: "diagram", yaml: tk.yaml, style });
       continue;
@@ -290,7 +294,7 @@ export function parseLayoutBlock(src: string): { root: LNode & { t: "box" }; iss
     }
     if (parent?.t === "text" && INLINE_TAGS.has(tk.tag)) { // #857: a styled stretch inside a heading/paragraph
       const st = tk.tag === "span" ? parseStyle(tk.attrs.style ?? "", issues) : {};
-      for (const a of Object.keys(tk.attrs)) if (!(tk.tag === "span" && a === "style")) issues.push({ code: "tag", message: `使えない属性です（無視しました）: <${tk.tag} ${a}>` });
+      for (const a of Object.keys(tk.attrs)) if (!(tk.tag === "span" && a === "style")) issues.push({ code: "attr", message: `使えない属性です（無視しました）: <${tk.tag} ${a}>` });
       const add: Inline = tk.tag === "strong" || tk.tag === "b" ? { bold: true } : tk.tag === "em" || tk.tag === "i" ? { italic: true } : { ...(st.bold !== undefined ? { bold: st.bold } : {}), ...(st.color ? { color: st.color } : {}) };
       if (!tk.self) stack.push({ tag: tk.tag, node: parent, inline: { ...top().inline, ...add } });
       continue;
@@ -303,7 +307,7 @@ export function parseLayoutBlock(src: string): { root: LNode & { t: "box" }; iss
       if (!tk.self) stack.push({ tag: "svg", node: n ?? null });
       continue;
     }
-    for (const a of Object.keys(tk.attrs)) if (a !== "style" && !(tk.tag === "icon" && a === "name")) issues.push({ code: "tag", message: `使えない属性です（無視しました）: <${tk.tag} ${a}>` });
+    for (const a of Object.keys(tk.attrs)) if (a !== "style" && !(tk.tag === "icon" && a === "name")) issues.push({ code: "attr", message: `使えない属性です（無視しました）: <${tk.tag} ${a}>` });
     if (tk.tag === "div") {
       const node: LNode & { t: "box" } = { t: "box", style, children: [] };
       addChild(node);
