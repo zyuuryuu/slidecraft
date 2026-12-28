@@ -170,8 +170,8 @@ function readsWell(l: Laid): boolean {
   return l.node.tag !== "h3" || lines.length <= 1 || [...l.node.text].length > 8;
 }
 
-/** How many texts of the cards break badly. */
-const badBreaks = (l: Laid): number => (l.node.t === "text" ? Number(readsBadly((l.lines ?? []).join(""), l.lines ?? [])) : l.kids.reduce((n, k) => n + badBreaks(k), 0));
+/** How badly the texts of the cards break: 2 for a cut word, 1 for a line more than plain wrapping needs. */
+const badBreaks = (l: Laid): number => (l.node.t === "text" ? (readsBadly((l.lines ?? []).join(""), l.lines ?? []) ? 2 : Number(!!l.longer)) : l.kids.reduce((n, k) => n + badBreaks(k), 0));
 const NARROW_PAD = 0.7; // of the look's own padding
 
 /** The slide as it is DRAWN on `layout`: its items as one ```layout block in the only body box, or the slide itself.

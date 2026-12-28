@@ -49,6 +49,8 @@ export interface Laid {
   joins?: string[];
   /** The lines end between words, where neither PowerPoint nor the wrapper would: written as line breaks. */
   forced?: boolean;
+  /** Those breaks took a line more than plain wrapping: a little more width would be better. */
+  longer?: boolean;
   pt?: number;
   /** #1117: a hero number, or a number with its unit, on one line — the app that opens the PPTX must not wrap it (a wider substitute font). */
   oneLine?: boolean;
@@ -214,7 +216,7 @@ function layText(written: LNode & { t: "text" }, availW: number, ctx: LayoutCtx,
   const h = node.style.height ?? (lines.length * pt * LAYOUT_LH) / 72;
   if (pt < LAYOUT_MIN_PT) ctx.issues.push({ code: "min-font", at: node.text.slice(0, 20), ...(pt >= READABLE_PT ? { weak: true as const } : {}), message: `文字が小さすぎます（${pt.toFixed(1)}pt < ${LAYOUT_MIN_PT}pt）: ${node.text.slice(0, 20)}` });
   return {
-    node: written, x: 0, y: 0, w, h, natW: node.style.width ?? natW, kids: [], ...(mark ? { bullet: { mark, indent } } : {}), lines, pt, joins: lineJoins(node.text, lines), ...(whole ? { forced: true } : {}), ...(spare ? { spare: spare / 72 } : {}), ...(node.runs ? { parts: splitParts(node.text, lines, node.runs) } : {}),
+    node: written, x: 0, y: 0, w, h, natW: node.style.width ?? natW, kids: [], ...(mark ? { bullet: { mark, indent } } : {}), lines, pt, joins: lineJoins(node.text, lines), ...(whole ? { forced: true } : {}), ...(whole && whole.length > wrapped.length ? { longer: true } : {}), ...(spare ? { spare: spare / 72 } : {}), ...(node.runs ? { parts: splitParts(node.text, lines, node.runs) } : {}),
     bold, ...(lines.length === 1 && (pt > ctx.basePt * STEP_SCALE["xx-large"] || isNumberLabel(node.text) || (isValue(node) && lineW(lines[0], 0) * VALUE_SPARE > maxPt)) ? { oneLine: true } : {}),
     color: node.style.color ?? inh.color, textAlign,
   };
