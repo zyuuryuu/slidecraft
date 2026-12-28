@@ -2,7 +2,7 @@
  * Shared e2e deck seed. The app starts EMPTY (the default sample deck was removed in v0.2.1), so
  * tests that exercise a populated deck seed one through the real Draft flow. The seed is crafted to
  * satisfy the content assertions: ≥3 slides, slide 2 = agenda (body has 概要/アジェンダ/システム), a cover
- * with content (so a dropped image goes BEHIND), and a long-bullet slide that trips the condense lever
+ * with content (so a dropped image goes BEHIND), and a slide without a title
  * (so the review offers an ✨直す AI fix). UI default language is Japanese (i18n).
  */
 import { expect, type Page } from "@playwright/test";
@@ -30,8 +30,6 @@ Date: 2026-07-08
 - モバイルは非対応
 
 ---
-
-# 詳細な考察
 
 - 現行システムは月間アクティブユーザー率が目標を大きく下回っており抜本的な改善が必要である
 - 平均レスポンス時間が業界平均の三倍に達しておりユーザー体験を著しく損なっている状況が続いている

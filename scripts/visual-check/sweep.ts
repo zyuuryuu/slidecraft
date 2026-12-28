@@ -34,7 +34,7 @@ const short = (t: string) => t.replace(/_TemplateOnly\.pptx$/, "");
 /** get_deck_issues ids that speak about the same kind of problem as a visual-check rule. */
 const RELATED: Record<string, string[]> = {
   OVERLAP: ["visual-collision", "visual-shadowed-content", "unbound-content"],
-  TEXT_OVERFLOW_EST: ["body-overflow", "title-overflow", "table-overflow", "kpi-value-overflow", "diagram-node-shrink", "long-bullet"],
+  TEXT_OVERFLOW_EST: ["body-overflow", "title-overflow", "table-overflow", "kpi-value-overflow", "diagram-node-shrink"],
   SMALL_FONT: ["diagram-node-shrink", "density-target"],
   OFF_SLIDE: ["visual-collision"],
 };

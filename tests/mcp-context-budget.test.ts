@@ -56,8 +56,8 @@ describe("ceilings per answer", () => {
     expect((await text(c, "bootstrap")).length).toBeLessThanOrEqual(LIMIT.bootstrapOpen);
   });
 
-  it("one edit of a 32-slide deck answers with that slide, not with the deck", async () => {
-    await text(c, "use_template", { id: "builtin-gijutsu", markdown: read("samples/sample-deck.md") });
+  it("one edit of a long deck with many issues answers with that slide, not with the deck", async () => {
+    await text(c, "use_template", { id: "builtin-gijutsu", markdown: read("samples/sample-deck.md") + "\n\n---\n\n- 題名の無いページ".repeat(6) });
     const issues = JSON.parse(await text(c, "get_deck_issues")) as { issues: unknown[] };
     expect(issues.issues.length).toBeGreaterThan(5);
     const r = await text(c, "set_slide_markdown", { index: 1, markdown: "# 背景\n\n- 需要が増えた\n- 人手が足りない" });

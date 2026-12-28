@@ -171,8 +171,8 @@ describe("#1118 what the review says", () => {
     expect(lost(tpl, "# 状態\n\n```mermaid\nstateDiagram-v2\n  [*] --> 受付\n  受付 --> [*]\n```\n")).toEqual([]);
   });
 
-  it("comes before the hints on wording", () => {
-    const tpl = [{ id: "touten-used" as const }, { id: "figure-text-lost" as const }];
+  it("comes before the hints that lose nothing", () => {
+    const tpl = [{ id: "key-value-table" as const }, { id: "figure-text-lost" as const }];
     expect(byImportance(tpl)[0].id).toBe("figure-text-lost");
   });
 });
