@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Transition } from "../engine/html-shell";
+import type { ChartsMode } from "../engine/pptx-native-chart";
 import SettingsMenu from "./SettingsMenu";
 import HtmlTransitionPicker from "./HtmlTransitionPicker";
+import MenuChoiceRow from "./MenuChoiceRow";
 import BarTip from "./BarTip";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -12,7 +14,9 @@ import { templateGateReason, type TemplateGate } from "./template-gate";
 
 interface ToolbarProps {
   onSave: () => void;
-  onGenerate: () => void;
+  onGenerate: (charts?: ChartsMode) => void;
+  /** Whether the deck has a chart PowerPoint can hold as its own (asked when the menu opens): shows the chart choice. */
+  hasCharts?: () => boolean;
   /** Export a self-contained standalone HTML presentation (.html) with the chosen transition. */
   onExportHtml?: (transition?: Transition) => void;
   /** Export a PDF (one slide per page). */
@@ -48,6 +52,7 @@ interface ToolbarProps {
 export default function Toolbar({
   onSave,
   onGenerate,
+  hasCharts,
   onExportHtml,
   onExportPdf,
   onExportPng,
@@ -70,6 +75,7 @@ export default function Toolbar({
   const { t } = useTranslation();
   const [exportOpen, setExportOpen] = useState(false);
   const [htmlTransition, setHtmlTransition] = useState<Transition>("slide"); // #650: chosen in the File menu itself
+  const [charts, setCharts] = useState<ChartsMode>("shapes"); // #1062: likewise
   // #724: the bar's 6 buttons are shadcn/ui Buttons (Base UI); their descriptions are Tooltips (was `title=`, see BarTip).
   // The TooltipProvider (delay BAR_TOOLTIP_DELAY) wraps the whole app in main.tsx (the draft dialog's 🎨 shares it).
   // secondary = bg-edge (the old look); the app's hover (accent/40) is kept. Height = the Button's 32px (as before).
@@ -122,7 +128,7 @@ export default function Toolbar({
         </BarTip>
         <BarMenuContent className="w-80">
           <FileMenuPanel
-            onSave={onSave} onGenerate={onGenerate} onExportHtml={onExportHtml} onExportPdf={onExportPdf} onExportPng={onExportPng} onSaveProject={onSaveProject} onOpenProject={onOpenProject} template={template}
+            onSave={onSave} onGenerate={onGenerate} hasCharts={hasCharts} charts={charts} onCharts={setCharts} onExportHtml={onExportHtml} onExportPdf={onExportPdf} onExportPng={onExportPng} onSaveProject={onSaveProject} onOpenProject={onOpenProject} template={template}
             generating={generating} hasSpec={hasSpec} htmlTransition={htmlTransition} onHtmlTransition={setHtmlTransition}
           />
         </BarMenuContent>
@@ -179,14 +185,16 @@ export default function Toolbar({
   );
 }
 
-type FileMenuProps = Pick<ToolbarProps, "onSave" | "onGenerate" | "onExportHtml" | "onExportPdf" | "onExportPng" | "onSaveProject" | "onOpenProject" | "template" | "generating" | "hasSpec"> & {
+type FileMenuProps = Pick<ToolbarProps, "onSave" | "onGenerate" | "hasCharts" | "onExportHtml" | "onExportPdf" | "onExportPng" | "onSaveProject" | "onOpenProject" | "template" | "generating" | "hasSpec"> & {
   htmlTransition: Transition;
   onHtmlTransition: (v: Transition) => void;
+  charts?: ChartsMode;
+  onCharts?: (v: ChartsMode) => void;
 };
 
 /** The File menu's body (rendered inside the DropdownMenu; on its own it needs a `DropdownMenu` root around it). */
 export function FileMenuPanel({
-  onSave, onGenerate, onExportHtml, onExportPdf, onExportPng, onSaveProject, onOpenProject, template, generating, hasSpec, htmlTransition, onHtmlTransition,
+  onSave, onGenerate, onExportHtml, onExportPdf, onExportPng, onSaveProject, onOpenProject, template, generating, hasSpec, htmlTransition, onHtmlTransition, hasCharts, charts = "shapes", onCharts,
 }: FileMenuProps) {
   const { t } = useTranslation();
   return (
@@ -217,10 +225,14 @@ export function FileMenuPanel({
         </BarMenuSection>
       )}
       <BarMenuSection label={t("toolbar.exportSection")} first={false} heading>
-        <BarMenuItem onClick={() => onGenerate()} disabled={!hasSpec || generating} className="justify-between">
+        <BarMenuItem onClick={() => onGenerate(charts)} disabled={!hasSpec || generating} className="justify-between">
           <span>📊 PPTX</span>
           <span className="text-faint text-xs">.pptx</span>
         </BarMenuItem>
+        {onCharts && hasCharts?.() && (
+          <MenuChoiceRow label={t("toolbar.charts")} group={t("toolbar.chartsGroup")} value={charts} onChange={onCharts} disabled={!hasSpec || generating}
+            options={[{ v: "shapes", label: t("toolbar.chartsShapes") }, { v: "native", label: t("toolbar.chartsNative") }]} />
+        )}
         {onExportPdf && (
           <BarMenuItem onClick={() => onExportPdf()} disabled={!hasSpec || generating} className="justify-between">
             <span>{t("toolbar.exportPdf")}</span>

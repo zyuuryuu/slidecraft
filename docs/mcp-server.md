@@ -153,7 +153,7 @@ client ID と、許可後のクライアント別の秘密を持つ。秘密は�
 | 調達 | `use_template(id, markdown?)` | テンプレ（`list_templates` の id）から**新規プロジェクトを mint**（bytes 不要・GUI の Draft と同じ整形）。単独の組み込み id は、`midnight` が `create_template` と同じハーネス、Pitch・Executive・Campaign が GUI の出荷テンプレと同じ生成関数 `writePresetTemplate` で生成（R8。書き出す PPTX は GUI 経路と byte-identical・#694）、**`file:` 始まりの id は `--root` 配下 `templates/` のファイルから起票**（#332）。未知 id は never-silent `{ok:false, code:"unknown-template"}`、`file:` で scope 未設定は `scope-not-configured`・不在は `scope-file-not-found`。既存 doc のテンプレ入替ではない |
 | 契約 | `get_authoring_guide()` | **著作の入口**：このテンプレのレイアウト名に解決した Markdown 書式・`<!-- col/kpi/step -->`・表/コード・` ```layout ` ブロック（HTML/CSS の安全な部分集合・テーマ色トークン・lucide アイコン名の一覧・#854）・`<!-- note -->` スピーカーノート・本文 budget・`activeReviewRules:[{id,level}]`（`get_deck_issues` と同一レジストリ由来のレビュー規則一覧・#244）＋図/spec ガイドへのポインタ |
 | 契約 | `set_review_rules(rules)` | レビュー規則の on/off（lint トグル・#247）。`rules` は `{規則id: "on"|"off"}`（例 `{"touten-used":"off","kuten-used":"off"}`・書かない id は現状維持）。下記「レビュー規則の on/off」 |
-| 契約 | `get_diagram_types()` | 図の種類メニュー（authorable な12種＝type/label/hint） |
+| 契約 | `get_diagram_types()` | 図の種類メニュー（authorable な13種＝type/label/hint） |
 | 契約 | `get_diagram_guide(type)` | 選んだ図タイプの構文＋JSON例（`` ```diagram `` に書く DiagramSpec。他は `` ```mermaid `` で） |
 | 読む | `get_deck` / `get_deck_markdown` | deck（DeckIR JSON）/ deck 全体の round-trip Markdown |
 | 読む | `get_slide_markdown(index)` | 1スライドの素の Markdown（auto レイアウト解決済み） |
@@ -180,7 +180,7 @@ client ID と、許可後のクライアント別の秘密を持つ。秘密は�
 | 構造 | `duplicate_slide(index, position?)` | 複製（structuredClone で図/表/コードを byte-identical に） |
 | 検証 | `validate_deck` | deck 検証＋`exportReadiness`（変換不能 mermaid スキャン） |
 | 保存 | `save_project(filename?)` | `.scft` を生成。既定 `{dataBase64}`。`--root` scope 起動時は scope 配下へ書き出し `{path}`（下記「scoped fs 出力」） |
-| 出力 | `export_pptx(onUnsupportedMermaid?, charts?, filename?)` | `.pptx` を **native-vector で headless 生成**。既定 `{dataBase64, skipped}`。`--root` scope 起動時は `{path, skipped}`。`charts: "native"` で pie/xychart/radar をネイティブ chart にし `charts: {native, shapes}` を足す（下記） |
+| 出力 | `export_pptx(onUnsupportedMermaid?, charts?, filename?)` | `.pptx` を **native-vector で headless 生成**。既定 `{dataBase64, skipped}`。`--root` scope 起動時は `{path, skipped}`。`charts: "native"` で pie/xychart/scatter/radar をネイティブ chart にし `charts: {native, shapes}` を足す（下記） |
 | 出力 | `export_pdf(onUnsupportedMermaid?, filename?)` | deck を **PDF** に書き出す（1 スライド 1 ページ・13.33×7.5in・文字は選択／検索可・ノートは入らない）。既定 `{dataBase64, pages, skipped}`。`--root` scope 起動時は `{path, pages, skipped}`。描くのは `get_slide_image` と同じ共有描画で、ローカルの Chrome/Edge が要る（下記「スクショの前提」。未検出は `browser-not-found`） |
 | 出力 | `export_png(onUnsupportedMermaid?, filename?)` | 全スライドを 1 枚ずつ **PNG**（1920×1080）にし、`slide-01.png` からの連番で **ZIP 1 つ**に書き出す（人に渡す画像。AI の見た目確認は `get_deck_image`／`get_slide_image`）。既定 `{dataBase64, slides, width, height, skipped}`。`--root` scope 起動時は `dataBase64` の代わりに `path`（拡張子は `.zip`）。`--root` 無しで base64 が 9.5MB を超えるときは、接続が切れる前に `scope-not-configured` で断って代わりの方法を案内する。ブラウザの前提は `export_pdf` と同じ |
 | lifecycle | `list_documents(docId?)` / `request_document(shareCode?, reason?, requestId?)` / `close_document(docId)` / `undo` / `redo` | 複数ドキュメント lifecycle＋サーバ側 undo/redo。各ドキュメント行/戻りに `contract` 同梱。**資料の 3 本は collab 専用**（solo は常に 1 doc。solo にあるのは `close_document` だけ・ADR-0037 D2／#465）。AI の `list_documents` は渡した `docId` の資料だけを返し、省くと空の一覧と `hint` を返す。`request_document` と AI の `close_document` は下記「資料ごとの許可」。資料を切り替える `select_document` は AI には出ない（GUI の 2025 版の口だけ）。**`undo`/`redo` は solo でも登録され本当に効く**（ADR-0033 D1） |
@@ -318,13 +318,13 @@ AI アプリで選べる定型の依頼を MCP の `prompts` として出す（�
 
 ## PPTX 出力の制約（headless）
 
-- 12 種の authorable ネイティブ図（`VALID_TYPES`）と表は **編集可能な PPTX シェイプ**として出る（ラスタライザ不要）。
+- 13 種の authorable ネイティブ図（`VALID_TYPES`）と表は **編集可能な PPTX シェイプ**として出る（ラスタライザ不要）。
 - 変換可能な Mermaid は自動でネイティブ図になる。
 - **変換不能な Mermaid（gitGraph / sankey / C4 等）は headless では描けない**ため、
   `export_pptx` は既定で **reject**（無言消失させない）。`onUnsupportedMermaid: "skip"` を
   渡すと当該スライドを省略し `skipped` で報告する。`validate_deck` の `exportReadiness` で事前に分かる。
 - **グラフのネイティブ出力（`charts: "native"`・#554）**：既定 `"shapes"` はグラフも図形で出す（従来と
-  byte-identical）。`"native"` を渡すと `pie` / `xychart`（棒・折れ線・混在）/ `radar` を PowerPoint の
+  byte-identical）。`"native"` を渡すと `pie`（ドーナツを含む）/ `xychart`（棒・折れ線・面・混在・積み上げ・横棒・増減の内訳）/ `scatter`（散布図・バブル）/ `radar` を PowerPoint の
   ネイティブ chart（埋め込みワークブック付き＝受け手が「データの編集」で数値や色を直せる）として出し、位置と
   大きさは図形版と同じ矩形を使う。対象外の図（flowchart 等）とデータの無いグラフは図形のまま出て、結果の
   `charts: {native, shapes}` に件数が載る（黙って変わらない）。**プレビュー・HTML・`get_slide_image` は図形描画の
@@ -425,6 +425,9 @@ use_template({id:"file:tech-report.potx"})    → {slideCount, diagnostics, cont
 - **閉じ込め**：使い捨てプロファイル・拡張/sync オフ・**ネット遮断**（外部リクエストが飛ばないことをテストで担保）。
   サンドボックス既定 ON（root コンテナ向けに `SLIDECRAFT_BROWSER_NO_SANDBOX=1` の明示 opt-out）。ページ側 CSP で
   JS ゼロ（`script-src 'none'`）。
+- **確認用の画像では、ブラウザを少しの間だけ使い回す**（#852・`src/mcp/shot-browser.ts`）：起動と終了が 1 枚の時間の大半だったため、
+  最後の画像から 2 分は同じブラウザを使う。画像ごとに新しい閉じた領域（Cookie・キャッシュなどを共有しない）を作って 1 回で捨てる。
+  使わなければ 2 分で、サーバーが終われば同時に終了し、使い捨てプロファイルも消す（強制終了で残った分は次の起動時に消す）。
 - **PDF（`export_pdf`・GUI の「📕 PDF」）と PNG の ZIP（`export_png`・GUI の「🖼 PNG（全スライド）」）も同じブラウザ・同じ閉じ込めで作る**（`src/mcp/pdf-print.ts`）。開く HTML は
   `about:blank` に流し込むので `file://` の権限を持たず、手元のファイルを取り込めない。ページのスクリプトも動かさない。
   GUI は「🌐 HTML」と同じ HTML を同梱の `cli.cjs --print-pdf`／`--print-png` に渡す（ブラウザを動かす実装は 1 つ）。

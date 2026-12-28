@@ -812,6 +812,32 @@
         "heading": "見出し"
       }
     },
+    "chart": {
+      "label": "グラフの数字",
+      "item": "項目",
+      "axis": "軸",
+      "value": "値",
+      "point": "点の名前",
+      "x": "横（X）",
+      "y": "縦（Y）",
+      "size": "大きさ",
+      "delta": "増減",
+      "task": "作業",
+      "start": "開始（日数）",
+      "end": "終了（日数）",
+      "title": "グラフの題名",
+      "xlabel": "横軸の名前",
+      "ylabel": "縦軸の名前",
+      "sizeLabel": "大きさの意味",
+      "center": "中央の文字",
+      "row": "項目",
+      "series": "系列",
+      "seriesName": "系列の名前",
+      "refused": {
+        "number": "数字を入れてください（例：1250、-3.5）。今の値はそのままです。",
+        "last": "最後の 1 つは消せません。"
+      }
+    },
     "diagram": {
       "boxes": "図の箱（{{n}} つ）",
       "name": "名前",
@@ -827,7 +853,7 @@
     "table": {
       "size": "見出し＋{{rows}} 行 × {{cols}} 列",
       "cell": "{{row}} 行 {{col}} 列",
-      "hint": "マスを選ぶと、行・列の追加や赤丸・赤枠が使えます。Shift を押しながら別のマスを押すと、範囲で選べます。",
+      "hint": "マスを選ぶと、行・列の追加、揃え、色、赤丸・赤枠が使えます。Shift を押しながら別のマスを押すと、範囲で選べます。",
       "row": "行",
       "column": "列",
       "above": "＋上に",
@@ -840,6 +866,25 @@
         "dashes": "行のすべてのマスが「-」だけになる変更はできません。表の区切り線と見分けがつかなくなります。",
         "header": "見出しの行は消せません。",
         "last": "見出しのほかに 1 行、列は 1 列が必要です。"
+      },
+      "align": {
+        "label": "揃え",
+        "auto": "自動",
+        "autoHint": "数字の列は右、ほかは左",
+        "left": "左",
+        "center": "中央",
+        "right": "右"
+      },
+      "highlight": {
+        "label": "色で強調",
+        "column": "列",
+        "row": "行",
+        "cell": "マス",
+        "list": "色を付けたところ",
+        "columnN": "{{n}} 列目",
+        "rowN": "{{n}} 行目",
+        "color": "色",
+        "delete": "この色を消す"
       }
     },
     "marks": {
@@ -877,7 +922,8 @@
       "parts": "（太字や色の部分ごと）",
       "columns": "1 行に並べる数",
       "minCards": "{{n}} 枚より少なくするときは、Markdown で直します",
-      "editTitle": "細かい配置は Markdown で直します"
+      "editTitle": "細かい配置は Markdown で直します",
+      "diagram": "中身は Markdown で直します"
     },
     "layoutLook": {
       "icon": "アイコン",
@@ -1104,6 +1150,10 @@
     "exportPdfExt": ".pdf",
     "exportPng": "🖼 PNG（全スライド）",
     "exportPngExt": ".zip",
+    "charts": "グラフ",
+    "chartsGroup": "PPTX のグラフの形式",
+    "chartsShapes": "図形",
+    "chartsNative": "編集できるグラフ",
     "transition": "遷移",
     "transitionGroup": "HTML の遷移",
     "transitionSlide": "スライド",

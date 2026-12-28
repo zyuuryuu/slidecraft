@@ -1,133 +1,62 @@
 /**
- * diagram-xychart.ts — Bar / line chart parser + layout + painter (a "second
+ * diagram-xychart.ts — Bar / line / area chart layout + painter (a "second
  * engine"). Mirrors Mermaid `xychart-beta`: a categorical x-axis with one or
  * more numeric series, each rendered as grouped bars or a polyline. Drawn with
  * native shapes (axes, gridlines, bars, line + dots, legend) — not an image.
+ * #1062 adds stacked / 100 % / waterfall / sideways bars, areas, value labels and a highlight; the amounts they
+ * draw come from xychart-data, this file only places them. The Mermaid text form is in xychart-mermaid.
  *
  * Pure logic (R2): no DOM / Tauri.
  */
 
-import { DiagramSpecSchema, type DiagramSpec, type XyChart } from "./schema";
+import type { DiagramSpec, XyChart } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { chartLayoutSize, estTextWidth, type DrawTarget } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
+import { pieLabelInk } from "./diagram-pie";
+import { dimColor } from "./series-colors";
+import {
+  areaBands, barSpans, barStyle, drawnSeries, isDim, isHorizontal, labelDecimals, labelText, niceCeil, stackTotals,
+  xychartRange, type WaterfallRole,
+} from "./xychart-data";
+
+export { xychartRange } from "./xychart-data";
 
 // Distinct series colours (bars + lines share the palette by series index).
 export const SERIES_COLORS = ["#3B82F6", "#06B6D4", "#F59E0B", "#10B981", "#EF4444", "#8B5CF6"];
 
-// ── parser ──
-function bracketList(s: string): string[] {
-  const m = s.match(/\[([^\]]*)\]/);
-  return m ? m[1].split(",").map((x) => x.trim()).filter((x) => x.length > 0) : [];
-}
-function unquote(s: string): string {
-  return s.replace(/^["']|["']$/g, "").trim();
-}
-
-/** Parse a Mermaid `xychart-beta` into a DiagramSpec (type "xychart"). */
-export function parseMermaidXychart(lines: string[]): DiagramSpec | null {
-  let title: string | undefined;
-  let xlabel = "";
-  let ylabel = "";
-  let ymin = 0;
-  let ymax: number | undefined;
-  let categories: string[] = [];
-  const series: { kind: "bar" | "line"; name: string; values: number[] }[] = [];
-
-  for (let i = 1; i < lines.length; i++) {
-    const line = lines[i];
-    if (!line || line.startsWith("%%")) continue;
-    const tm = line.match(/^title\s+(.+)$/i);
-    if (tm) { title = unquote(tm[1].trim()); continue; }
-    if (/^x-axis\b/i.test(line)) {
-      const lbl = line.match(/"([^"]*)"/);
-      if (lbl) xlabel = lbl[1];
-      categories = bracketList(line).map(unquote);
-      continue;
-    }
-    if (/^y-axis\b/i.test(line)) {
-      const lbl = line.match(/"([^"]*)"/);
-      if (lbl) ylabel = lbl[1];
-      const rng = line.match(/(-?\d+(?:\.\d+)?)\s*-->\s*(-?\d+(?:\.\d+)?)/);
-      if (rng) { ymin = +rng[1]; ymax = +rng[2]; }
-      continue;
-    }
-    const bm = line.match(/^(bar|line)\b(.*)$/i);
-    if (bm) {
-      const nm = bm[2].match(/"([^"]*)"/);
-      const values = bracketList(bm[2]).map(Number).filter((v) => !Number.isNaN(v));
-      series.push({ kind: bm[1].toLowerCase() as "bar" | "line", name: nm ? nm[1] : "", values });
-    }
-  }
-  if (series.length === 0) return null;
-  const n = Math.max(categories.length, ...series.map((s) => s.values.length));
-  if (categories.length === 0) categories = Array.from({ length: n }, (_, i) => String(i + 1));
-
-  const r = DiagramSpecSchema.safeParse({
-    type: "xychart", direction: "TB", title, nodes: [], edges: [],
-    xychart: { xlabel, ylabel, ymin, ymax, categories, series },
-  });
-  return r.success ? r.data : null;
-}
-
-/** DiagramSpec(xychart) → Mermaid `xychart-beta` text (round-trips the data). */
-export function xychartSpecToMermaid(spec: DiagramSpec): string {
-  const x = spec.xychart;
-  let s = "xychart-beta\n";
-  if (spec.title) s += `  title "${spec.title}"\n`;
-  if (!x) return s;
-  const xl = x.xlabel ? `"${x.xlabel}" ` : "";
-  s += `  x-axis ${xl}[${x.categories.join(", ")}]\n`;
-  const yr = x.ymax !== undefined ? ` ${x.ymin} --> ${x.ymax}` : "";
-  s += `  y-axis "${x.ylabel}"${yr}\n`;
-  for (const ser of x.series) s += `  ${ser.kind} [${ser.values.join(", ")}]\n`;
-  return s;
-}
-
 // ── layout + paint ──
-function niceCeil(v: number): number {
-  if (v <= 0) return 1;
-  const mag = Math.pow(10, Math.floor(Math.log10(v)));
-  const n = v / mag;
-  const nice = n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10;
-  return nice * mag;
-}
 function fmtNum(v: number): string {
   if (Math.abs(v) >= 1000) return `${+(v / 1000).toFixed(1)}k`;
   return `${+v.toFixed(Math.abs(v) < 10 && v % 1 !== 0 ? 1 : 0)}`;
 }
 
 /** A tick on a whole step (#1057), with all its decimals: fmtNum would write both 0.05 and 0.1 as "0.1". */
-const fmtStep = (v: number) => (Math.abs(v) >= 1000 ? `${+(v / 1000).toFixed(6)}k` : `${+v.toFixed(6)}`);
+export const tickText = (v: number) => (Math.abs(v) >= 1000 ? `${+(v / 1000).toFixed(6)}k` : `${+v.toFixed(6)}`);
 
-/** #1057: the value-axis range. `ymin: 0` is also what an omitted ymin parses to, so 0 with negative data means
- *  "not chosen": the axis then reaches below the lowest value, on a step that puts a tick on 0 (`step` is set only
- *  then). The painter, the native chart and the diagnostics all read this one function (R8). */
-export function xychartRange(x: XyChart | undefined): { ymin: number; ymax: number; step?: number } {
-  const vals = (x?.series ?? []).flatMap((s) => s.values);
-  const lowest = Math.min(0, ...vals);
-  if ((x?.ymin ?? 0) === 0 && lowest < 0) {
-    const highest = x?.ymax ?? Math.max(0, ...vals);
-    const step = niceCeil((Math.max(0, highest) - lowest) / 5);
-    const up = (v: number) => +(Math.ceil(v / step - 1e-9) * step).toPrecision(12); // whole steps, float noise removed
-    const ymin = -up(-lowest);
-    const ymax = x?.ymax ?? up(highest);
-    return { ymin, ymax: ymax <= ymin ? ymin + step : ymax, step };
-  }
-  const ymin = x?.ymin ?? 0;
-  const ymax = x?.ymax ?? niceCeil(Math.max(1, ...vals));
-  return { ymin, ymax: ymax <= ymin ? ymin + 1 : ymax };
-}
+/** Waterfall colours: totals take the first series colour, steps up and down the next two. */
+export const waterfallColor = (role: WaterfallRole, colors: readonly string[]): string =>
+  colors[{ total: 0, up: 1, down: 2 }[role] % colors.length];
+
+type Pt = { x: number; y: number };
+/** A colour, faded by the painter when `dim` (only the painter knows the page). */
+interface Paint { color: string; dim?: boolean }
 
 export interface XychartLayout {
   x0: number; x1: number; yTop: number; yBot: number;
   /** Where the bars stand and the category axis is drawn: the 0 line, or the plot edge nearest to it (#1057). */
   yBase: number;
-  yticks: { y: number; label: string }[];
-  bars: { x: number; y: number; w: number; h: number; color: string }[];
-  polylines: { pts: { x: number; y: number }[]; color: string }[];
-  xlabels: { x: number; label: string }[];
-  legend: { x: number; y: number; color: string; label: string; kind: "bar" | "line" }[];
+  /** #1062: sideways bars — the ticks then run along x, the category names down the left, and the 0 line is at xBase. */
+  horizontal?: { xBase: number; labelW: number };
+  yticks: { y: number; x?: number; label: string }[];
+  bars: ({ x: number; y: number; w: number; h: number } & Paint)[];
+  areas: ({ upper: Pt[]; lower: Pt[] } & Paint)[];
+  polylines: ({ pts: Pt[] } & Paint)[];
+  /** Category names: `x` = the slot's centre, or for sideways bars `y` = its centre. */
+  xlabels: { x: number; y?: number; label: string }[];
+  /** #1062: the written values; `on` = the fill the text lies on (absent: the page). */
+  values: { x: number; y: number; w: number; h: number; text: string; pt: number; align: "left" | "center" | "right"; bold?: boolean; on?: Paint }[];
+  legend: ({ x: number; y: number; label: string; kind: "bar" | "line" | "area" } & Paint)[];
   title?: string;
   titleY: number;
   ylabel: string;
@@ -141,23 +70,45 @@ const LEGEND_PITCH = 1.7;
 const LEGEND_ROW = 0.3;
 /** Smallest plot height a region chart is laid out with: up to 6 tick labels stay apart. */
 const MIN_PLOT_H = 1.0;
+const AXIS_NAME_H = 0.22;
+/** Value labels: text size, the row one takes, and the smallest size it shrinks to in a small bar. */
+const VALUE_PT = 10;
+const VALUE_H = 0.2;
+const VALUE_MIN_PT = 7;
+/** Sideways bars: the widest column of category names, and the height a category needs. */
+const NAME_MAX_W = 2.4;
+const NAME_ROW = 0.3;
+
+const nameWidth = (cats: readonly string[]) => Math.min(NAME_MAX_W, Math.max(0.5, ...cats.map((c) => estTextWidth(c, 9) / 72 + 0.2)));
+const legendItems = (x: XyChart | undefined): number => {
+  const n = x ? drawnSeries(x).length : 0;
+  return n > 1 ? n : 0;
+};
+/** Rows above the plot: the title, the value axis' name (a region chart's own row), the topmost value label. */
+const headroom = (x: XyChart | undefined) => (x?.labels ? VALUE_H : 0);
 
 /** #918: the frame of a chart laid out in a region of size `fit`: as wide as the region, wider only when the category
  *  names would run into each other. The axis name gets a row of its own under the title (a narrow chart's centred
  *  title would reach it), and the legend wraps into rows. */
 function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h: number }) {
-  const cats = spec.xychart?.categories ?? [];
-  const items = (spec.xychart?.series.length ?? 0) > 1 ? spec.xychart!.series.length : 0;
-  const perRow = (w: number) => Math.max(1, Math.floor((w - LEFT - RIGHT) / LEGEND_PITCH));
-  const bottom = (w: number) => (items ? 0.32 + Math.ceil(items / perRow(w)) * LEGEND_ROW : 0.35);
-  const titleH = (spec.title ? 0.4 : 0.08) + (spec.xychart?.ylabel ? 0.22 : 0);
+  const x = spec.xychart;
+  const cats = x?.categories ?? [];
+  const sideways = !!x && isHorizontal(x);
+  const items = legendItems(x);
+  const left = sideways ? nameWidth(cats) : LEFT;
+  const right = sideways ? RIGHT + 0.15 : RIGHT;
+  const nameH = x?.ylabel ? AXIS_NAME_H : 0;
+  const perRow = (w: number) => Math.max(1, Math.floor((w - left - right) / LEGEND_PITCH));
+  const bottom = (w: number) => (items ? 0.32 + Math.ceil(items / perRow(w)) * LEGEND_ROW : 0.35) + (sideways ? nameH : 0);
+  const titleH = (spec.title ? 0.4 : 0.08) + (sideways ? 0 : nameH + headroom(x));
   const slot = Math.max(0, ...cats.map((c) => Math.min(1.4, estTextWidth(c, 9) / 72))) + 0.08;
-  const minW = Math.max(LEFT + RIGHT + slot * Math.max(1, cats.length), LEFT + RIGHT + LEGEND_PITCH);
-  const min = { w: minW, h: 0.05 + titleH + MIN_PLOT_H + bottom(Math.max(minW, fit.w)) };
+  const minW = Math.max(left + right + (sideways ? 2 : slot * Math.max(1, cats.length)), left + right + LEGEND_PITCH);
+  const plotH = sideways ? Math.max(MIN_PLOT_H, NAME_ROW * cats.length) : MIN_PLOT_H;
+  const min = { w: minW, h: 0.05 + titleH + plotH + bottom(Math.max(minW, fit.w)) };
   const { w, h } = chartLayoutSize(fit, min, computeXychartLayout(spec, contentTop).bbox);
   const minX = 0.1;
   return {
-    x0: minX + LEFT, x1: minX + w - RIGHT, yTop: contentTop + titleH, yBot: contentTop - 0.05 + h - bottom(w),
+    x0: minX + left, x1: minX + w - right, yTop: contentTop + titleH, yBot: contentTop - 0.05 + h - bottom(w),
     titleY: contentTop - 0.02, perRow: perRow(w),
     bbox: { minX, minY: contentTop - 0.05, maxX: minX + w, maxY: contentTop - 0.05 + h },
   };
@@ -168,125 +119,210 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
 export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?: { w: number; h: number }, colors: readonly string[] = SERIES_COLORS): XychartLayout {
   const x = spec.xychart;
   const cats = x?.categories ?? [];
-  const series = x?.series ?? [];
+  const series = x ? drawnSeries(x) : [];
   const n = Math.max(1, cats.length);
+  const sideways = !!x && isHorizontal(x);
+  const style = x ? barStyle(x) : "clustered";
 
   const range = xychartRange(x);
   const { ymin, ymax } = range;
 
   // vertical block, centred so the chart clears the slide title/subtitle
-  const titleH = spec.title ? 0.4 : 0.08;
-  const legendH = series.length > 1 ? 0.42 : 0.0;
+  const titleH = (spec.title ? 0.4 : 0.08) + (sideways ? 0 : headroom(x));
+  const legendH = legendItems(x) ? 0.42 : 0.0;
   const avail = SLIDE_H - contentTop - 0.3;
   const blockH = Math.min(avail, 5.0);
   const top = contentTop + Math.max(0, (avail - blockH) / 2);
+  const nameBelow = sideways && x.ylabel ? AXIS_NAME_H : 0;
 
   const frame = fit && regionFrame(spec, contentTop, fit);
-  const x0 = frame?.x0 ?? 0.95;
+  const x0 = frame?.x0 ?? (sideways ? 0.1 + nameWidth(cats) : 0.95);
   const x1 = frame?.x1 ?? SLIDE_W - 0.45;
   const yTop = frame?.yTop ?? top + titleH;
-  const yBot = frame?.yBot ?? top + blockH - 0.42 - legendH; // leave room for x labels + legend
-  const yToPix = (v: number) => yBot - ((v - ymin) / (ymax - ymin)) * (yBot - yTop);
-  const yBase = ymin >= 0 ? yBot : yToPix(Math.min(0, ymax));
+  const yBot = frame?.yBot ?? top + blockH - 0.42 - legendH - nameBelow; // leave room for x labels + legend
+  const clamp = (v: number) => Math.max(ymin, Math.min(ymax, v));
+  const share = (v: number) => (v - ymin) / (ymax - ymin);
+  const yToPix = (v: number) => yBot - share(v) * (yBot - yTop);
+  const xToPix = (v: number) => x0 + share(v) * (x1 - x0);
+  const base = Math.min(0, ymax);
+  const yBase = ymin >= 0 ? yBot : yToPix(base);
 
-  // y ticks
+  // value ticks
   const step = range.step ?? niceCeil((ymax - ymin) / 5);
   const yticks: XychartLayout["yticks"] = [];
-  for (let v = ymin; v <= ymax + 1e-9; v += step) yticks.push({ y: yToPix(v), label: range.step ? fmtStep(v) : fmtNum(v) });
+  const unit = style === "percent" ? "%" : "";
+  for (let v = ymin; v <= ymax + 1e-9; v += step) {
+    yticks.push({ y: sideways ? yBot : yToPix(v), ...(sideways ? { x: xToPix(v) } : {}), label: (range.step ? tickText(v) : fmtNum(v)) + unit });
+  }
 
-  const slotW = (x1 - x0) / n;
-  const xlabels = cats.map((c, i) => ({ x: x0 + (i + 0.5) * slotW, label: c }));
+  const slotW = (sideways ? yBot - yTop : x1 - x0) / n;
+  const slotAt = (i: number) => (sideways ? yTop : x0) + (i + 0.5) * slotW;
+  const xlabels = cats.map((c, i) => (sideways ? { x: x0, y: slotAt(i), label: c } : { x: slotAt(i), label: c }));
 
-  // bars: grouped within each category slot
-  const barSeries = series.map((s, gi) => ({ s, gi })).filter((o) => o.s.kind === "bar");
-  const groupW = slotW * 0.66;
-  const barW = barSeries.length ? groupW / barSeries.length : groupW;
+  const values: XychartLayout["values"] = [];
+  const decimals = x ? labelDecimals(x) : 0;
+  const write = (v: number, signed = false) => labelText(v, decimals, signed);
+  /** A value beside the end of a bar (`after` = past its upper / right end), centred on `mid` along the categories. */
+  const atEnd = (text: string, mid: number, room: number, end: number, after: boolean, bold = false) => {
+    if (sideways) {
+      const w = estTextWidth(text, VALUE_PT) / 72 + 0.15;
+      values.push({ x: after ? end + 0.04 : end - 0.04 - w, y: mid - VALUE_H / 2, w, h: VALUE_H, text, pt: VALUE_PT, align: after ? "left" : "right", bold });
+      return;
+    }
+    const w = estTextWidth(text, VALUE_PT) / 72;
+    const pt = Math.max(VALUE_MIN_PT, Math.min(VALUE_PT, (VALUE_PT * room) / w));
+    const boxW = Math.max(room, w) + 0.2;
+    values.push({ x: mid - boxW / 2, y: after ? end - VALUE_H - 0.01 : end + 0.01, w: boxW, h: VALUE_H, text, pt, align: "center", bold });
+  };
+
+  // bars: side by side within each category slot, or one pile / step per slot
   const bars: XychartLayout["bars"] = [];
-  barSeries.forEach((o, bi) => {
-    o.s.values.forEach((val, i) => {
-      const cx = x0 + (i + 0.5) * slotW;
-      const bx = cx - groupW / 2 + bi * barW;
-      const vy = yToPix(Math.max(ymin, Math.min(ymax, val)));
-      const down = vy > yBase; // #1057: a value below 0 hangs from the 0 line
-      bars.push({ x: bx + barW * 0.08, y: down ? yBase : vy, w: barW * 0.84, h: Math.max(0.02, down ? vy - yBase : yBase - vy), color: colors[o.gi % colors.length] });
-    });
+  for (const b of x ? barSpans(x) : []) {
+    if (style !== "clustered" && b.from === b.to) continue;
+    const groupW = slotW * 0.66;
+    const barW = groupW / b.slots;
+    const start = slotAt(b.ci) - groupW / 2 + b.slot * barW + barW * 0.08;
+    const w = barW * 0.84;
+    const paint: Paint = { color: b.role ? waterfallColor(b.role, colors) : colors[b.si % colors.length], ...(b.dim ? { dim: true } : {}) };
+    let rect: { x: number; y: number; w: number; h: number };
+    if (sideways) {
+      const [a, z] = [xToPix(clamp(b.from)), xToPix(clamp(b.to))];
+      rect = { x: Math.min(a, z), y: start, w: Math.max(0.02, Math.abs(z - a)), h: w };
+    } else {
+      // #1057: a value below 0 hangs from the 0 line; a side-by-side bar on an axis above 0 stands on the plot's edge
+      const from = style === "clustered" ? yBase : yToPix(clamp(b.from));
+      const to = yToPix(clamp(b.to));
+      const down = to > from;
+      rect = { x: start, y: down ? from : to, w, h: Math.max(0.02, down ? to - from : from - to) };
+    }
+    bars.push({ ...rect, ...paint });
+    if (!x?.labels) continue;
+    if (style === "clustered" || style === "waterfall") {
+      const below = Math.max(b.from, b.to) <= 0 && Math.min(b.from, b.to) < 0;
+      const end = sideways ? (below ? rect.x : rect.x + rect.w) : below ? rect.y + rect.h : rect.y;
+      atEnd(write(b.value, b.role === "up" || b.role === "down"), start + w / 2, barW, end, !below);
+    } else {
+      const pt = sideways
+        ? Math.max(VALUE_MIN_PT, Math.min(VALUE_PT, (VALUE_PT * rect.w) / (estTextWidth(write(b.value), VALUE_PT) / 72 + 0.04)))
+        : Math.max(VALUE_MIN_PT, Math.min(VALUE_PT, rect.h * 72 * 0.8));
+      const boxW = Math.max(rect.w, 0.7);
+      values.push({ x: rect.x + rect.w / 2 - boxW / 2, y: rect.y + rect.h / 2 - VALUE_H / 2, w: boxW, h: VALUE_H, text: write(b.value), pt, align: "center", on: paint });
+    }
+  }
+  for (const t of x ? stackTotals(x) : []) {
+    atEnd(write(t.value), slotAt(t.ci), slotW, sideways ? xToPix(clamp(t.at)) : yToPix(clamp(t.at)), true, true);
+  }
+
+  const dimSeries = (si: number) => (x && isDim(x, si) ? { dim: true } : {});
+  const centred = (px: number, py: number, text: string, on?: Paint, align: "left" | "center" | "right" = "center") =>
+    values.push({ x: px + { left: 0.04, center: -0.45, right: -0.94 }[align], y: py, w: 0.9, h: VALUE_H, text, pt: VALUE_PT, align, ...(on ? { on } : {}) });
+
+  const areas: XychartLayout["areas"] = (x && style !== "waterfall" ? areaBands(x) : []).map((a) => {
+    const paint: Paint = { color: colors[a.si % colors.length], ...dimSeries(a.si) };
+    const line = (vs: number[]) => vs.map((v, i) => ({ x: slotAt(i), y: yToPix(clamp(v)) }));
+    const [upper, lower] = [line(a.upper), line(a.lower)];
+    if (x?.labels) upper.forEach((p, i) => centred(p.x, (p.y + lower[i].y) / 2 - VALUE_H / 2, write(x.series[a.si].values[i]), paint,
+      upper.length < 2 ? "center" : i === 0 ? "left" : i === upper.length - 1 ? "right" : "center")); // the end labels stay on the area
+    return { upper, lower, ...paint };
   });
 
   // line series → polylines through category centres
   const polylines: XychartLayout["polylines"] = series.map((s, gi) => ({ s, gi }))
     .filter((o) => o.s.kind === "line")
-    .map((o) => ({
-      color: colors[o.gi % colors.length],
-      pts: o.s.values.map((val, i) => ({ x: x0 + (i + 0.5) * slotW, y: yToPix(Math.max(ymin, Math.min(ymax, val))) })),
-    }));
+    .map((o) => {
+      const pts = o.s.values.map((val, i) => ({ x: slotAt(i), y: yToPix(clamp(val)) }));
+      if (x?.labels) pts.forEach((p, i) => centred(p.x, p.y - VALUE_H - 0.06, write(o.s.values[i])));
+      return { color: colors[o.gi % colors.length], ...dimSeries(o.gi), pts };
+    });
 
-  const legendY = yBot + 0.32;
+  const legendY = yBot + 0.32 + nameBelow;
   const perRow = frame?.perRow ?? Infinity;
-  const legend: XychartLayout["legend"] = series.length > 1
-    ? series.map((s, gi) => ({ x: x0 + (gi % perRow) * LEGEND_PITCH, y: legendY + Math.floor(gi / perRow) * LEGEND_ROW, color: colors[gi % colors.length], label: s.name || `${s.kind} ${gi + 1}`, kind: s.kind }))
+  const legend: XychartLayout["legend"] = legendItems(x)
+    ? series.map((s, gi) => ({ x: x0 + (gi % perRow) * LEGEND_PITCH, y: legendY + Math.floor(gi / perRow) * LEGEND_ROW, color: colors[gi % colors.length], ...dimSeries(gi), label: s.name || `${s.kind} ${gi + 1}`, kind: s.kind }))
     : [];
 
   return {
-    x0, x1, yTop, yBot, yBase, yticks, bars, polylines, xlabels, legend, title: spec.title, titleY: frame?.titleY ?? yTop - 0.42, ylabel: x?.ylabel ?? "",
-    bbox: frame?.bbox ?? { minX: 0.1, minY: top - 0.05, maxX: SLIDE_W - 0.2, maxY: (legend.length ? legendY + 0.3 : yBot + 0.35) },
+    x0, x1, yTop, yBot, yBase, yticks, bars, areas, polylines, xlabels, values, legend, title: spec.title, titleY: frame?.titleY ?? yTop - (sideways ? 0 : headroom(x)) - 0.42, ylabel: x?.ylabel ?? "",
+    ...(sideways ? { horizontal: { xBase: xToPix(Math.max(ymin, base)), labelW: nameWidth(cats) } } : {}),
+    bbox: frame?.bbox ?? { minX: 0.1, minY: top - 0.05, maxX: SLIDE_W - 0.2, maxY: (legend.length ? legendY + 0.3 : yBot + 0.35 + nameBelow) },
   };
+}
+
+/** The gridlines, tick labels, axes, axis name and category names. */
+function paintAxes(dt: DrawTarget, lay: XychartLayout, theme: ThemeConfig): void {
+  const grid = theme.diagram_style.edge_color;
+  const ink = bareTextColor(theme);
+  const run = (text: string, fontSize: number) => [{ text, fontSize, fontFace: theme.fonts.body, color: ink, bold: false }];
+  const side = lay.horizontal;
+  for (const tk of lay.yticks) {
+    const [from, to] = tk.x === undefined ? [{ x: lay.x0, y: tk.y }, { x: lay.x1, y: tk.y }] : [{ x: tk.x, y: lay.yTop }, { x: tk.x, y: lay.yBot }];
+    dt.line(from, to, { color: grid, width: 0.5, dash: true, arrow: false });
+    if (tk.x === undefined) dt.text(run(tk.label, 8), { x: lay.x0 - 0.85, y: tk.y - 0.12, w: 0.78, h: 0.24 }, { align: "right", valign: "middle", shrink: true });
+    else dt.text(run(tk.label, 8), { x: tk.x - 0.4, y: lay.yBot + 0.04, w: 0.8, h: 0.24 }, { align: "center", valign: "middle", shrink: true });
+  }
+  if (side) {
+    dt.line({ x: side.xBase, y: lay.yTop }, { x: side.xBase, y: lay.yBot }, { color: ink, width: 1, arrow: false });
+    if (lay.ylabel) dt.text(run(lay.ylabel, 8), { x: lay.x1 - 1.6, y: lay.yBot + 0.28, w: 1.6, h: 0.22 }, { align: "right", valign: "middle", shrink: true });
+    return;
+  }
+  dt.line({ x: lay.x0, y: lay.yTop }, { x: lay.x0, y: lay.yBot }, { color: ink, width: 1, arrow: false });
+  dt.line({ x: lay.x0, y: lay.yBase }, { x: lay.x1, y: lay.yBase }, { color: ink, width: 1, arrow: false });
+  if (lay.ylabel) dt.text(run(lay.ylabel, 8), { x: lay.x0 - 0.4, y: lay.yTop - 0.26, w: 1.6, h: 0.22 }, { align: "left", valign: "middle", shrink: true });
 }
 
 export function paintXychart(dt: DrawTarget, lay: XychartLayout, theme: ThemeConfig): void {
   const fonts = theme.fonts;
-  const grid = theme.diagram_style.edge_color;
   const ink = bareTextColor(theme);
+  const paint = (p: Paint) => (p.dim ? dimColor(p.color, theme) : p.color);
 
   if (lay.title) {
     dt.text([{ text: lay.title, fontSize: 13, fontFace: fonts.heading, color: ink, bold: true }],
       { x: lay.x0 - 0.4, y: lay.titleY, w: lay.x1 - lay.x0 + 0.4, h: 0.36 }, { align: "center", valign: "middle", shrink: true });
   }
+  paintAxes(dt, lay, theme);
 
-  // y gridlines + labels
-  for (const tk of lay.yticks) {
-    dt.line({ x: lay.x0, y: tk.y }, { x: lay.x1, y: tk.y }, { color: grid, width: 0.5, dash: true, arrow: false });
-    dt.text([{ text: tk.label, fontSize: 8, fontFace: fonts.body, color: ink, bold: false }],
-      { x: lay.x0 - 0.85, y: tk.y - 0.12, w: 0.78, h: 0.24 }, { align: "right", valign: "middle", shrink: true });
+  for (const a of lay.areas) {
+    if (a.upper.length < 2) continue;
+    const ring = [...a.upper, ...[...a.lower].reverse()];
+    dt.path?.([...ring.map((p, i) => ({ op: i ? "L" as const : "M" as const, x: p.x, y: p.y })), { op: "Z" as const }], { fill: paint(a) });
   }
-  // axes
-  dt.line({ x: lay.x0, y: lay.yTop }, { x: lay.x0, y: lay.yBot }, { color: ink, width: 1, arrow: false });
-  dt.line({ x: lay.x0, y: lay.yBase }, { x: lay.x1, y: lay.yBase }, { color: ink, width: 1, arrow: false });
-  if (lay.ylabel) {
-    dt.text([{ text: lay.ylabel, fontSize: 8, fontFace: fonts.body, color: ink, bold: false }],
-      { x: lay.x0 - 0.4, y: lay.yTop - 0.26, w: 1.6, h: 0.22 }, { align: "left", valign: "middle", shrink: true });
-  }
-
-  // bars
   for (const b of lay.bars) {
-    dt.shape("rect", { x: b.x, y: b.y, w: b.w, h: b.h }, { fill: b.color, line: { color: b.color, width: 0 } });
+    dt.shape("rect", { x: b.x, y: b.y, w: b.w, h: b.h }, { fill: paint(b), line: { color: paint(b), width: 0 } });
   }
   // line series: segments + dots
   for (const pl of lay.polylines) {
     dt.beginGroup();
     for (let i = 1; i < pl.pts.length; i++) {
-      dt.line(pl.pts[i - 1], pl.pts[i], { color: pl.color, width: 2, arrow: false });
+      dt.line(pl.pts[i - 1], pl.pts[i], { color: paint(pl), width: 2, arrow: false });
     }
     for (const p of pl.pts) {
-      dt.shape("circle", { x: p.x - 0.05, y: p.y - 0.05, w: 0.1, h: 0.1 }, { fill: pl.color, line: { color: "#FFFFFF", width: 1 } });
+      dt.shape("circle", { x: p.x - 0.05, y: p.y - 0.05, w: 0.1, h: 0.1 }, { fill: paint(pl), line: { color: "#FFFFFF", width: 1 } });
     }
     dt.endGroup();
   }
+  for (const v of lay.values) {
+    dt.text([{ text: v.text, fontSize: v.pt, fontFace: fonts.body, color: v.on ? pieLabelInk(paint(v.on), theme) : ink, bold: v.bold ?? false }],
+      { x: v.x, y: v.y, w: v.w, h: v.h }, { align: v.align, valign: "middle", tight: true });
+  }
 
-  // x labels
+  // category names
   for (const xl of lay.xlabels) {
-    dt.text([{ text: xl.label, fontSize: 9, fontFace: fonts.body, color: ink, bold: false }],
-      { x: xl.x - 0.7, y: lay.yBot + 0.04, w: 1.4, h: 0.26 }, { align: "center", valign: "middle", shrink: true });
+    const box = xl.y === undefined
+      ? { x: xl.x - 0.7, y: lay.yBot + 0.04, w: 1.4, h: 0.26 }
+      : { x: xl.x - lay.horizontal!.labelW, y: xl.y - 0.13, w: lay.horizontal!.labelW - 0.06, h: 0.26 };
+    dt.text([{ text: xl.label, fontSize: 9, fontFace: fonts.body, color: ink, bold: false }], box, { align: xl.y === undefined ? "center" : "right", valign: "middle", shrink: true });
   }
 
   // legend (multi-series only)
   lay.legend.forEach((lg) => {
     const { x: lx, y: ly } = lg;
+    const color = paint(lg);
     dt.beginGroup();
-    if (lg.kind === "bar") {
-      dt.shape("rect", { x: lx, y: ly + 0.04, w: 0.2, h: 0.16 }, { fill: lg.color, line: { color: lg.color, width: 0 } });
+    if (lg.kind !== "line") {
+      dt.shape("rect", { x: lx, y: ly + 0.04, w: 0.2, h: 0.16 }, { fill: color, line: { color, width: 0 } });
     } else {
-      dt.line({ x: lx, y: ly + 0.12 }, { x: lx + 0.2, y: ly + 0.12 }, { color: lg.color, width: 2, arrow: false });
-      dt.shape("circle", { x: lx + 0.06, y: ly + 0.07, w: 0.1, h: 0.1 }, { fill: lg.color, line: { color: "#FFFFFF", width: 1 } });
+      dt.line({ x: lx, y: ly + 0.12 }, { x: lx + 0.2, y: ly + 0.12 }, { color, width: 2, arrow: false });
+      dt.shape("circle", { x: lx + 0.06, y: ly + 0.07, w: 0.1, h: 0.1 }, { fill: color, line: { color: "#FFFFFF", width: 1 } });
     }
     dt.text([{ text: lg.label, fontSize: 9, fontFace: fonts.body, color: ink, bold: false }],
       { x: lx + 0.28, y: ly, w: 1.4, h: 0.26 }, { align: "left", valign: "middle", shrink: true });

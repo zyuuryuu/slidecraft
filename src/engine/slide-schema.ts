@@ -109,9 +109,25 @@ export type MermaidBlock = z.infer<typeof MermaidBlockSchema>;
 
 // ── Table block (embedded in a slide) ──
 
+// One emphasis inside a table, written `<!-- highlight: … -->` right below it (table-highlight.ts, ADR-0050): a
+// tinted column, row or cell in one of the theme's accents. Rows and columns are 1-based, the header is row 1.
+export const TableHighlightSchema = z.object({
+  col: z.number().int().min(1).optional(),
+  row: z.number().int().min(1).optional(),
+  cell: z.lazy(() => MarkCellSchema).optional(), // a cell / range by position
+  text: z.string().optional(), // a cell by its text
+  color: z.enum(["accent1", "accent2", "accent3", "accent4", "accent5", "accent6"]).optional(), // absent = accent1
+}).refine((h) => [h.col, h.row, h.cell, h.text].filter((v) => v !== undefined).length === 1, {
+  message: "highlight は場所（col / row / cell / text）を 1 つだけ指定します",
+});
+export type TableHighlight = z.infer<typeof TableHighlightSchema>;
+
 export const TableBlockSchema = z.object({
   rows: z.array(z.array(z.string())), // [ [h1,h2], [a,b], ... ] — first row is the header when `header`
   header: z.boolean().default(true),
+  // The separator row's `:--` / `:-:` / `--:` per column ("auto" = `---`: numbers right, the rest left). Absent = all auto.
+  align: z.array(z.enum(["auto", "left", "center", "right"])).optional(),
+  highlights: z.array(TableHighlightSchema).optional(), // tinted columns / rows / cells (ADR-0050); absent = none
   placeholderIdx: z.string().default("1"), // which BODY region the table fills
   marks: z.array(z.lazy(() => FigureMarkSchema)).optional(), // #858: red circle / box over cells; absent = none
 });

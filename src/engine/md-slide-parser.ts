@@ -5,13 +5,13 @@
  * of md-parser.ts (R1); md-parser owns front-matter + block-splitting orchestration.
  */
 import { readLayoutName } from "./layout-name";
-import type { SlideIR, DiagramBlock, MermaidBlock, ImageBlock, PlaceholderContent, Paragraph, FigureBlock, FigureMark } from "./slide-schema";
+import type { SlideIR, DiagramBlock, MermaidBlock, ImageBlock, PlaceholderContent, Paragraph, FigureBlock } from "./slide-schema";
 import { isSafeImageSrc } from "./slide-schema";
 import { mermaidToDiagramSpec, diagramSpecToYaml } from "./mermaid-to-diagram";
 import { detectSeparator, splitBySeparator, trimBodyLines, matchSeparator } from "./md-separators";
 import { findTableInLines, extractBodyTables } from "./md-body-table";
 import { figureFields } from "./slide-figures";
-import { createMarkAttacher, isMarkLine, takeColumnMarks } from "./figure-marks";
+import { createLineAttacher, isFigureLine, linesOf, reportOrphans, takeColumnLines, type FigureLines } from "./figure-line-attach";
 import { isTableRow } from "./md-table";
 import { isTitleNamespace, metaFieldIdx, TITLE_NS, CONTENT_NS, type LayoutRoleLookup } from "./slide-roles";
 import type { ParseNotice } from "./parse-notice";
@@ -23,8 +23,8 @@ import { stripCommentOnlyLines } from "./md-comments";
 import { unescapeNoteLine } from "./notes-escape";
 import { extractSlideMarker, extractArrangeMarker, splitQuoteAttribution } from "./slide-markers";
 
-/** #858: the marks written under a body table row (`at` = its bodyLines index), matched to the table later. */
-type TableMarkHolder = { at: number; marks?: FigureMark[] };
+/** The mark / highlight lines under a body table row (`at` = its bodyLines index), matched to the table later. */
+type TableLineHolder = FigureLines & { at: number };
 
 // ── Title slide field → placeholder idx mapping ──
 
@@ -261,10 +261,10 @@ export function parseSlideBlock(
       if (rows.length) placeholders.push({ idx: kind, paragraphs: rows.map((r) => ({ segments: parseInline(r.value) })) });
     }
   };
-  // #858: `<!-- mark: … -->` lines attach to the body image just above (figure-marks).
-  const markDropped = (reason: string) => notices?.push({ kind: "mark-dropped", detail: reason });
-  const marks = createMarkAttacher(markDropped);
-  const tableMarks: TableMarkHolder[] = []; // marks under a body table row, by its bodyLines index
+  // #858 / ADR-0050: `<!-- mark: … -->` / `<!-- highlight: … -->` lines attach to the figure just above (figure-line-attach).
+  const lineDropped = (n: ParseNotice) => { notices?.push(n); };
+  const marks = createLineAttacher(lineDropped);
+  const tableLines: TableLineHolder[] = []; // lines under a body table row, by its bodyLines index
   let cursor = 0;
 
   // Skip leading blank lines — a "---" split leaves one at the top of each block,
@@ -309,7 +309,7 @@ export function parseSlideBlock(
     let imagePos = -1; // #392 段 2: the column the body image sat in (source order), -1 = before the 1st
     for (const ln of lines.slice(cursor)) {
       if (ln.trim().startsWith("```")) groupFence = !groupFence;
-      if (!groupFence && isMarkLine(ln.trim()) && (underImage || !groupContent.some((l) => matchSeparator(l)))) { marks.take(ln.trim()); continue; }
+      if (!groupFence && isFigureLine(ln.trim()) && (underImage || !groupContent.some((l) => matchSeparator(l)))) { marks.take(ln.trim()); continue; }
       if (ln.trim()) { marks.other(); underImage = false; }
       const row = groupFence ? null : matchFieldRow(ln.trim());
       if (row) { fieldRows.push(row); continue; }
@@ -347,13 +347,13 @@ export function parseSlideBlock(
       const fig = block && ["diagram", "mermaid-shapes", "mermaid"].includes(block.lang) ? block : null;
       const found = fig ? null : findTableInLines(raw);
       // Marks right under the column's figure go to it (what the serializer writes for a figure beside text).
-      const { lines: sl, marks: own } = takeColumnMarks(raw, fig ? fig.end : found ? found.start + found.consumed - 1 : -1, markDropped);
+      const { lines: sl, own } = takeColumnLines(raw, fig ? fig.end : found ? found.start + found.consumed - 1 : -1, !!found, lineDropped);
       if (fig) {
         const f: FigureBlock = fig.lang === "mermaid" ? mermaidToFigure(fig.content, colIdx) : { kind: "diagram", yaml: fig.content, placeholderIdx: colIdx };
         visuals.push({ f: { ...f, ...own }, pos: i });
       } else {
         if (found) {
-          visuals.push({ f: { kind: "table", rows: found.rows, header: true, placeholderIdx: colIdx, ...own }, pos: i });
+          visuals.push({ f: { kind: "table", ...found.table, placeholderIdx: colIdx, ...own }, pos: i });
         } else {
           const paras = linesToParagraphs(sl, { cellHeading: true });
           if (paras.length > 0) placeholders.push({ idx: colIdx, paragraphs: paras });
@@ -498,9 +498,9 @@ export function parseSlideBlock(
 
     // Everything else → body. A table row may be followed by marks (#858) — matched to its table below.
     if (isTableRow(trimmed)) {
-      const holder: TableMarkHolder = { at: bodyLines.length };
-      tableMarks.push(holder);
-      marks.target(holder);
+      const holder: TableLineHolder = { at: bodyLines.length };
+      tableLines.push(holder);
+      marks.tableTarget(holder);
     }
     bodyLines.push(line);
   }
@@ -536,14 +536,12 @@ export function parseSlideBlock(
   const trimmedBody = trimBodyLines(bodyLines);
   const { tables, leftover } = extractBodyTables(trimmedBody);
   const lead = bodyLines.findIndex((l) => l.trim() !== ""); // trimBodyLines' offset into bodyLines
+  const under = (h: TableLineHolder, t: { start: number; end: number }) => h.at >= lead + t.start && h.at < lead + t.end;
   for (const t of tables) {
-    const own = tableMarks.filter((h) => h.marks && h.at >= lead + t.start && h.at < lead + t.end).flatMap((h) => h.marks!);
-    visuals.push({ f: { kind: "table", ...t.table, ...(own.length ? { marks: own } : {}) }, pos: lead + t.start });
+    visuals.push({ f: { kind: "table", ...t.table, ...linesOf(tableLines.filter((h) => under(h, t))) }, pos: lead + t.start });
   }
-  // A `|…|` line that was not a table after all: its marks have nothing to sit on (never silent).
-  if (tableMarks.some((h) => h.marks && !tables.some((t) => h.at >= lead + t.start && h.at < lead + t.end))) {
-    notices?.push({ kind: "mark-dropped", detail: "直前の行は表になっていません（mark は表のすぐ下に書きます）" });
-  }
+  // A `|…|` line that was not a table after all: its lines have nothing to sit on (never silent).
+  reportOrphans(tableLines.filter((h) => !tables.some((t) => under(h, t))), lineDropped);
   if (leftover.length > 0) {
     const bodyParas = linesToParagraphs(leftover);
     const existing = placeholders.find((p) => p.idx === "1");

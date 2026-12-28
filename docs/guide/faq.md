@@ -61,7 +61,7 @@ SlideCraft を使っていてつまずきやすいポイントと、その対処
 
 **直し方**：
 
-1. `type:` が指定されているか確認する（12 種のいずれか）。
+1. `type:` が指定されているか確認する（13 種のいずれか）。
 2. そのタイプの必須フィールド（`nodes` / `edges` など）が揃っているか確認する。
 3. エディタが描画できない理由を表示するので、そのメッセージに従って修正する。
 
@@ -86,8 +86,8 @@ edges:
 
 **直し方**：対応する図に置き換えます。
 
-- ネイティブ **12 種**（` ```diagram ` フェンス）：`flowchart` / `network` / `orgchart` /
-  `sequence` / `timeline` / `quadrant` / `pie` / `gantt` / `journey` / `xychart` / `radar` / `kpi`
+- ネイティブ **13 種**（` ```diagram ` フェンス）：`flowchart` / `network` / `orgchart` /
+  `sequence` / `timeline` / `quadrant` / `pie` / `gantt` / `journey` / `xychart` / `scatter` / `radar` / `kpi`
 - ` ```mermaid ` フェンス経由でのみ使える **4 種**：`class` / `state` / `ER` / `mindmap`
 
 ```mermaid

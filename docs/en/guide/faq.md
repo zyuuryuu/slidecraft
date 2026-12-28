@@ -61,7 +61,7 @@ You can also drag to move and resize the image in the visual editor, and the res
 
 **Fix**:
 
-1. Check that `type:` is specified (one of the 12 types).
+1. Check that `type:` is specified (one of the 13 types).
 2. Check that the required fields for that type (`nodes` / `edges`, etc.) are all present.
 3. The editor shows why it can't render, so follow that message to fix it.
 
@@ -86,8 +86,8 @@ These are rejected at PPTX export time (they never silently disappear).
 
 **Fix**: Replace them with a supported diagram.
 
-- The **12 native types** (the ` ```diagram ` fence): `flowchart` / `network` / `orgchart` /
-  `sequence` / `timeline` / `quadrant` / `pie` / `gantt` / `journey` / `xychart` / `radar` / `kpi`
+- The **13 native types** (the ` ```diagram ` fence): `flowchart` / `network` / `orgchart` /
+  `sequence` / `timeline` / `quadrant` / `pie` / `gantt` / `journey` / `xychart` / `scatter` / `radar` / `kpi`
 - The **4 types** available only via the ` ```mermaid ` fence: `class` / `state` / `ER` / `mindmap`
 
 ```mermaid

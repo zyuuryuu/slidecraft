@@ -10,6 +10,7 @@
  */
 import { contrastRatio } from "./layout-block-paint";
 import { mix } from "./table-ooxml";
+import type { ThemeConfig } from "./theme";
 
 /** The built-in series colours (a figure with no theme), also what fills up a theme's list. */
 export const BUILTIN_SERIES: readonly string[] = [
@@ -77,4 +78,9 @@ export function ganttColors(series: readonly string[] | undefined): GanttColors 
   const pick = (taken: string[]) => [...series, ...BUILTIN_SERIES].find((c) => nearest(c, taken) >= STATUS_DISTINCT && colorDistance(c, crit) >= CRIT_DISTINCT);
   const planned = pick([done]) ?? BUILTIN_GANTT.planned;
   return { planned, active: pick([done, planned]) ?? BUILTIN_GANTT.active, done, crit };
+}
+
+/** #1062: a bar, slice or point outside the highlight — its colour, mostly faded into the page. */
+export function dimColor(color: string, theme: ThemeConfig): string {
+  return `#${mix(color.replace(/^#/, ""), (theme.diagram_style.slide_bg ?? "#FFFFFF").replace(/^#/, ""), 0.65)}`;
 }
