@@ -6,6 +6,7 @@
  * together before they take another row. Pure (R2).
  */
 import { estTextWidth, isCjkCode, wrapToWidth } from "./draw-target";
+import { phraseLines } from "./phrase-break";
 
 export const NAME_PT = 9;
 /** Widest line of a name (inches); a longer one is shrunk into it. */
@@ -54,4 +55,12 @@ export function legendColumns(names: readonly string[], room: number): { pitch: 
   const widest = Math.max(0, ...names.map((n) => estTextWidth(n, NAME_PT) / 72));
   const [usual, close] = [fit(LEGEND_PITCH), fit(Math.min(LEGEND_PITCH, LEGEND_KEY_W + widest + LEGEND_GAP))];
   return rows(close) < rows(usual) ? close : usual;
+}
+
+/** Words beside or over a chart in lines at most `w` inches wide, broken between phrases where that takes no more lines. */
+export function wrapWords(text: string, w: number, pt: number): string[] {
+  return text.split("\n").flatMap((l) => {
+    const plain = wrapToWidth(l.trim(), w * 72, pt);
+    return plain.length < 2 ? plain : (phraseLines(l.trim(), w * 72, pt, plain.length, false) ?? plain).map((t) => t.trim());
+  }).filter(Boolean);
 }

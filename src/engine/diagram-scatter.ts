@@ -4,6 +4,7 @@
  * scatter-data; the bubbles follow PowerPoint's default (area = size, the largest a quarter of the shorter plot
  * side), so the preview looks like the native chart (ADR-0044 D0). Pure logic (R2).
  */
+import { colorsByName, type Accents } from "./chart-own-colors";
 import type { DiagramSpec, Scatter } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { chartLayoutSize, estTextWidth, type DrawTarget } from "./draw-target";
@@ -48,9 +49,10 @@ const ticks = (r: AxisRange): number[] => {
 
 /** @param region the region the chart will be fitted into (inches): laid out in that size, so its text stays near full
  *    size. Omitted → the full-slide layout. */
-export function computeScatterLayout(spec: DiagramSpec, contentTop: number, region?: { w: number; h: number }, colors: readonly string[] = SERIES_COLORS): ScatterLayout {
+export function computeScatterLayout(spec: DiagramSpec, contentTop: number, region?: { w: number; h: number }, palette: readonly string[] = SERIES_COLORS, accents?: Accents): ScatterLayout {
   const fit = region && textRoom(region);
   const s = spec.scatter ?? EMPTY;
+  const colors = s.colors ? colorsByName(palette, s.series.map((r) => r.name), s.series.map(() => true), s.colors, accents) : palette;
   const xlabel = xAxisName(s);
   const items = s.series.length > 1 ? s.series.length : 0;
   const titleH = (spec.title ? 0.4 : 0.08) + (s.ylabel ? 0.24 : 0.04);

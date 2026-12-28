@@ -12,7 +12,7 @@
  */
 import { mix, tableHeaderColors } from "./table-ooxml";
 import { contrastRatio } from "./layout-block-paint";
-import { seriesColors, stepColors } from "./series-colors";
+import { namedAccents, seriesColors, stepColors } from "./series-colors";
 import type { FigureColors, ThemeConfig } from "./theme";
 
 const BOX_VISIBLE = 1.5; // a box closer than this to what lies behind it sinks into the page
@@ -57,6 +57,7 @@ export function figureColors(themeColors: Readonly<Record<string, string>> | und
     lane: { bands: [`#${mix(body.fill, body.text, 0.03)}`, `#${body.band}`], border: `#${body.border}` },
     series,
     steps: stepColors(series, `#${page}`, `#${far}`),
+    accents: namedAccents(themeColors, series, `#${page}`),
   };
 }
 

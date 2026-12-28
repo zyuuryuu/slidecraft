@@ -341,9 +341,9 @@ export function diagramSpecToYaml(spec: DiagramSpec): string {
   }
   if (spec.xychart) yaml += xychartYaml(spec.xychart);
   if (spec.pie) {
-    const { style, center, highlight } = spec.pie;
-    yaml += style || center || highlight ? `\npie:\n` : `\npie: {}\n`;
-    yaml += `${style ? `  style: ${style}\n` : ""}${center ? `  center: ${JSON.stringify(center)}\n` : ""}${highlight ? `  highlight: ${JSON.stringify(highlight)}\n` : ""}`;
+    const { style, center, highlight, colors } = spec.pie;
+    yaml += style || center || highlight || colors ? `\npie:\n` : `\npie: {}\n`;
+    yaml += `${style ? `  style: ${style}\n` : ""}${center ? `  center: ${JSON.stringify(center)}\n` : ""}${highlight ? `  highlight: ${JSON.stringify(highlight)}\n` : ""}${colors ? `  colors: ${JSON.stringify(colors)}\n` : ""}`;
   }
   if (spec.scatter) {
     const { series, ...set } = spec.scatter;

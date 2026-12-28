@@ -69,6 +69,8 @@ export interface FigureColors {
   series?: readonly string[];
   /** #1080: the bars of a waterfall (series-colors.ts). Absent = the built-in colours. */
   steps?: { total: string; up: string; down: string };
+  /** accent1 … accent6 for a colour an author names (series-colors.namedAccents). */
+  accents?: Readonly<Record<string, string>>;
 }
 
 export interface ThemeConfig {

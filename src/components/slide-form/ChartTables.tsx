@@ -41,7 +41,7 @@ function Grid({ source, table, index, onSource }: { source: string; table: Chart
     setPicked({ r1: row, c1: col, r2: row, c2: col });
     requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(`[data-cell="${row},${col}"]`)?.focus());
   };
-  const [rowWord, seriesWord] = [t("slideForm.chart.row"), t("slideForm.chart.series")];
+  const [rowWord, seriesWord] = [t("slideForm.chart.row"), t(table.fixedRows ? "slideForm.table.column" : "slideForm.chart.series")];
 
   return (
     <div ref={root} className="flex flex-col gap-2">
@@ -64,17 +64,17 @@ function Grid({ source, table, index, onSource }: { source: string; table: Chart
       />
       {refused && <div role="alert" className="text-xs text-danger-soft">{t(`slideForm.chart.refused.${refused}`)}</div>}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-faint">
-        <span className="flex items-center gap-1">
+        {!table.fixedRows && <span className="flex items-center gap-1">
           {rowWord}
           <GroupButton group={rowWord} label={t("slideForm.table.above")} disabled={!sel || sel.r1 === 0} onClick={() => sel && reshape(insertChartRow(source, index, sel.r1), sel.r1, sel.c1)} />
           <GroupButton group={rowWord} label={t("slideForm.table.below")} disabled={false} onClick={() => { const at = sel ? sel.r1 + 1 : rows; reshape(insertChartRow(source, index, at), at, 0); }} />
           <GroupButton group={rowWord} label={t("slideForm.table.delete")} disabled={!sel || sel.r1 === 0} onClick={() => sel && reshape(deleteChartRow(source, index, sel.r1), sel.r1, sel.c1)} />
-        </span>
+        </span>}
         {table.series && (
           <span className="flex items-center gap-1">
             {seriesWord}
-            <GroupButton group={seriesWord} label={t("slideForm.table.right")} disabled={false} onClick={() => { const at = sel ? sel.c1 + 1 : cols; reshape(insertChartSeries(source, at), 0, at); }} />
-            <GroupButton group={seriesWord} label={t("slideForm.table.delete")} disabled={!sel || sel.c1 === 0} onClick={() => sel && reshape(deleteChartSeries(source, sel.c1), sel.r1, sel.c1)} />
+            <GroupButton group={seriesWord} label={t("slideForm.table.right")} disabled={false} onClick={() => { const at = sel ? sel.c1 + 1 : cols; reshape(insertChartSeries(source, at, index), 0, at); }} />
+            <GroupButton group={seriesWord} label={t("slideForm.table.delete")} disabled={!sel || sel.c1 === 0} onClick={() => sel && reshape(deleteChartSeries(source, sel.c1, index), sel.r1, sel.c1)} />
           </span>
         )}
       </div>

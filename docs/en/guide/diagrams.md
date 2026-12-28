@@ -318,6 +318,9 @@ What a report usually adds to a chart. All fields are optional and can be combin
 | `kind: target` (a kind of series) | `{ kind: target, name: Target, values: [90, 85, 80] }` | A short mark on each bar for a target of its own |
 | `growth` | `{}` or `{ from: 2022, to: 2026, label: "+15% a year" }` | An arrow from the first to the last category with the change in %; `label` replaces the words |
 | `notes` | `[{ at: Apr, text: Price raised }]` | A short note pointing at the value of a category; `series` picks a series |
+| `table` | `[{ name: Growth, values: ["+31%", "+4%"] }]` | Figures or words in line with the bars: columns to the right of horizontal bars, rows under the names of upright ones, in the order of the categories. With `labels: true` the numbers of the value axis are left out. A `highlight`ed category gets a band and bold text all the way across |
+| `groups` | `[{ from: Price, to: New stores, label: Sales +7 }]` | A bracket over several bars, with a few words |
+| `colors` | `[{ name: West, color: accent2 }]` | The color of a series, or of a category when there is one bar series: `accent1` to `accent6` or `"#RRGGBB"`. `accent2` is the color of `var(--accent2)` in a layout block, so text and other slides can match (where a template repeats an accent, the later one becomes a color that can be told apart). Also for `pie`, and for `scatter` series |
 | `style: range` | two bar series: low values, high values | Bars that do not start at 0, such as price ranges |
 
 ```diagram
