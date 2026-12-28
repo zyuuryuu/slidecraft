@@ -71,14 +71,13 @@ describe.each(TEMPLATES)("%s", (file) => {
     return renderToStaticMarkup(<SlideCard slide={parseMd(md).slides[0]} slideIndex={0} totalSlides={1} layout={layout} scale={72} exportMode />);
   };
 
-  // #977: 配布資料以外は行間 115%・段落の前のあき 1 行の 50%（配布資料はマスターの 6pt のまま）。
-  it("プレビューの箇条書きは PPTX と同じ字下げ（27pt）と間隔（配布資料は 6pt・ほかは 1 行の半分）で描く", async () => {
+  // #977: 行間 115%・段落の前のあき 1 行の 50%（配布資料も 14pt にしたとき同じ組みにそろえた）。
+  it("プレビューの箇条書きは PPTX と同じ字下げ（27pt）と間隔（1 行の半分）で描く", async () => {
     const tpl = await load(file);
     const pt = tpl.layouts.find((l) => l.name === "Content.1Body.Single")!.placeholders.find((p) => p.name === "Body.Center")!.style.fontSize;
-    const roomy = !file.includes("公文書");
     const out = html(tpl, "# 見出し\n\n- 一つ目\n- 二つ目");
-    const line = roomy ? `line-height:${1.3 * 1.15}` : "";
-    const gap = roomy ? 0.5 * pt * 1.2 : 6;
+    const line = `line-height:${1.3 * 1.15}`;
+    const gap = 0.5 * pt * 1.2;
     const style = (...parts: string[]) => `<div style="${parts.filter(Boolean).join(";")}">`;
     const indent = "padding-left:27px;text-indent:-27px";
     expect(out).toContain(`${style(line, indent)}<span`);

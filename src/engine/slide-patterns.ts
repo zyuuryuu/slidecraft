@@ -251,7 +251,7 @@ quadrant:
     id: "roadmap",
     label: "ロードマップ",
     when: "いつ何をするか。並行する作業と節目を時間の上に置く",
-    tips: "start / end は startDate からの日数。作業は 5〜10 本、section は 2〜4 つ。節目は status: milestone で start と end を同じにする",
+    tips: "start / end は startDate からの日数。作業は 5〜10 本、section は 2〜4 つ。節目は status: milestone で start と end を同じにする。日本の年度で区切る長い計画には yearStart: 4 を足す",
     markdown: `# 基盤移行は 4 か月で終え 8 月に切り替える
 > 2027 年 4〜8 月の計画
 
@@ -260,6 +260,7 @@ title: ""
 nodes: []
 gantt:
   startDate: "2027-04-01"
+  style: roadmap
   tasks:
     - {name: 現行の棚卸し, section: 準備, start: 0, end: 21, status: done}
     - {name: 方式の決定, section: 準備, start: 21, end: 40, status: active}

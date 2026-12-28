@@ -7,7 +7,7 @@ import { Fragment, type CSSProperties } from "react";
 import type { TableBlock } from "../engine/slide-schema";
 import type { PlaceholderStyle, ThemeFonts } from "../engine/template-loader";
 import { inlineLines } from "../engine/md-inline";
-import { tableFontFamily } from "../engine/cjk-class";
+import { boldRunFonts, tableFontFamily } from "../engine/cjk-class";
 import { computeColumnWidthsEmu, tableFit, tableRowHeightsEmu, TABLE_CELL_IN } from "../engine/table-layout";
 import { isAnchor, tableGrid, type TableCell } from "../engine/table-merge";
 import { tableHeaderColors } from "../engine/table-ooxml";
@@ -18,9 +18,9 @@ import { SLIDE_H, SLIDE_W } from "./slide-size";
 
 /** A cell's inline markdown (#395 — same parser as the export's table-ooxml). A markup-free
  *  cell stays a bare text node, so existing tables' preview/HTML export markup is unchanged. */
-function renderCell(cell: string) {
+function renderCell(cell: string, boldFamily?: string) {
   const lines = inlineLines(cell);
-  const line = (segs: (typeof lines)[number]) => (segs.length === 1 && Object.keys(segs[0]).length === 1 ? segs[0].text : renderSegments(segs));
+  const line = (segs: (typeof lines)[number]) => (segs.length === 1 && Object.keys(segs[0]).length === 1 ? segs[0].text : renderSegments(segs, boldFamily));
   return lines.length === 1 ? line(lines[0]) : lines.map((segs, i) => <Fragment key={i}>{i > 0 && <br />}{line(segs)}</Fragment>); // #1216
 }
 
@@ -84,6 +84,7 @@ export default function SlideTable({ table: t, box: s, scale, themeColors, theme
   const grid = tableGrid(t.rows, t.header);
   const styles = tableCellStyles(t, grid, head, t.highlights, themeColors);
   const { cells, shapes } = tableVisuals(t, box, styles, head, themeColors);
+  const boldFamily = boldRunFonts(themeFonts ? { fontName: "+mn-lt", eaFontName: themeFonts.minorEa } : s, themeFonts)?.css; // real-bold
   const rowPx = tableRowHeightsEmu(t.rows, box, tFit).map((h) => (h / 914400) * scale); // the export's <a:tr h>
   return (
     <div
@@ -131,11 +132,12 @@ export default function SlideTable({ table: t, box: s, scale, themeColors, theme
                     background: `#${styles[ri][ci].fill.hex}`,
                     color: `#${styles[ri][ci].text.hex}`,
                     fontWeight: ri < grid.headerRows ? 700 : 400,
+                    ...(ri < grid.headerRows && boldFamily ? { fontFamily: boldFamily } : {}),
                     textAlign: cells[ri][ci].align,
                     wordBreak: "break-word",
                   }}
                 >
-                  {renderCell(cells[ri][ci].text)}
+                  {renderCell(cells[ri][ci].text, boldFamily)}
                 </td>
               ))}
             </tr>

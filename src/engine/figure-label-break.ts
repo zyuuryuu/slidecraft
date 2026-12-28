@@ -28,7 +28,7 @@ function badness(before: string, after: string): number {
 /** The places where `label` may break, and how badly. */
 function places(label: string): { at: number; bad: number }[] {
   const held = new Set<number>(); // inside a word, or between a number and its unit
-  for (const m of label.matchAll(/[\d.,]+[^ -~]|[\x21-\x7e]+|[ァ-ヶー]+/g)) {
+  for (const m of label.matchAll(/[\d.,]+ ?[十百千万億兆]*(?:[時日週年]間|[かヶカ]月|[^ -~])|[\x21-\x7e]+|[ァ-ヶー]+/g)) {
     if (/^[ァ-ヶー]/.test(m[0]) && m[0].length > WORD) continue;
     for (let i = 1; i < m[0].length; i++) held.add(m.index + i);
   }
@@ -37,6 +37,11 @@ function places(label: string): { at: number; bad: number }[] {
     if (i > 1 && i < all.length - 1 && !held.has(at) && joinUnbreakable([all[i - 1], ch]).length === 2) out.push({ at, bad: badness(all[i - 1], ch) });
     return out;
   }, []);
+}
+
+/** `text` in as few lines as fit (up to 3), broken where it reads best; undefined when it needs more. */
+export function readableLines(text: string, fits: (line: string) => boolean): string[] | undefined {
+  return fits(text) ? [text] : breakLabel(text, 2, fits) ?? breakLabel(text, 3, fits);
 }
 
 /** `label` in exactly `n` lines (2 or 3) that all fit, broken where it reads best, the lines about equally long; undefined

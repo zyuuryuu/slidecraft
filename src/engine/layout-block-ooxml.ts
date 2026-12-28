@@ -29,7 +29,7 @@ export const withLineBreakRules = (xml: string): string =>
 /** One `<a:pPr>` per paragraph, before its first run. PptxGenJS repeats it in front of every run of the same paragraph;
  *  the schema (CT_TextParagraph) allows one, at the start, so PowerPoint may offer to repair the file. */
 export const singleParagraphProps = (xml: string): string =>
-  xml.replace(/(<\/a:r>)<a:pPr\b[^>]*?(?:\/>|>[\s\S]*?<\/a:pPr>)(?=<a:r>)/g, "$1");
+  xml.replace(/(<\/a:r>(?:<a:br\/>)?)<a:pPr\b[^>]*?(?:\/>|>[\s\S]*?<\/a:pPr>)(?=<a:r>)/g, "$1");
 
 /** The bullet of a list line in PowerPoint's usual bullet font: the one inherited may lack the mark (an empty box). */
 const withBulletFont = (xml: string): string => xml.replace(/<a:buChar /g, '<a:buFont typeface="Arial"/><a:buChar ');

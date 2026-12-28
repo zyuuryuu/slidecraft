@@ -112,9 +112,9 @@ const GEOMETRY: Readonly<Record<string, Patches>> = {
     "ValueLabel.Center": { ...HERO, y: 4.0, h: 0.6, fontSize: 20, align: "l" },
     "ValueDesc.Center": { ...HERO, y: 4.65, h: 1.4, fontSize: 14, align: "l" },
   },
-  "KPI.2Value.Equal": { ...kpi(HALF[0], "Value1.Left", "ValueLabel1.Left", 2.1, 1.5, 3.0, 66), ...kpi(HALF[1], "Value2.Right", "ValueLabel2.Right", 2.1, 1.5, 3.0, 66) },
+  "KPI.2Value.Equal": { ...kpi(HALF[0], "Value1.Left", "ValueLabel1.Left", 2.35, 1.5, 3.0, 66), ...kpi(HALF[1], "Value2.Right", "ValueLabel2.Right", 2.35, 1.5, 3.0, 66) },
   "KPI.3Value.Equal": {
-    ...kpi(FIGURES[0], "Value1", "Label1", 2.1, 1.35, 3.1, 54), ...kpi(FIGURES[1], "Value2", "Label2", 2.1, 1.35, 3.1, 54), ...kpi(FIGURES[2], "Value3", "Label3", 2.1, 1.35, 3.1, 54),
+    ...kpi(FIGURES[0], "Value1", "Label1", 2.35, 1.35, 3.15, 54), ...kpi(FIGURES[1], "Value2", "Label2", 2.35, 1.35, 3.15, 54), ...kpi(FIGURES[2], "Value3", "Label3", 2.35, 1.35, 3.15, 54),
   },
   "KPI.4Value.Grid": {
     ...kpi(HALF[0], "Value1.TL", "Label1.TL", 1.6, 1.05, 1.2, 44), ...kpi(HALF[1], "Value2.TR", "Label2.TR", 1.6, 1.05, 1.2, 44),
@@ -126,9 +126,9 @@ const GEOMETRY: Readonly<Record<string, Patches>> = {
   "Table.1Table.Single+1Source": { "Body.Center": { ...FULL, y: TOP, h: 4.85 }, "Source.Bottom": { ...FULL, y: 6.5, h: 0.4, fontSize: 11 } },
   "Table.1Table.Single+1Notes": MAIN_SUB_BODY("Body.Left", "Notes.Right"),
   "Compare.2Option.Versus": {
-    "OptionLabel1.Left": { ...VERSUS[0], y: TOP + LABEL_ROOM, h: 0.5, fontSize: 17, spacing: TIGHT },
+    "OptionLabel1.Left": { ...VERSUS[0], y: TOP + LABEL_ROOM, h: 0.5, fontSize: 18, spacing: TIGHT },
     "OptionContent1.Left": { ...VERSUS[0], y: 2.5, h: BOTTOM - 2.5 },
-    "OptionLabel2.Right": { ...VERSUS[1], y: TOP + LABEL_ROOM, h: 0.5, fontSize: 17, spacing: TIGHT },
+    "OptionLabel2.Right": { ...VERSUS[1], y: TOP + LABEL_ROOM, h: 0.5, fontSize: 18, spacing: TIGHT },
     "OptionContent2.Right": { ...VERSUS[1], y: 2.5, h: BOTTOM - 2.5 },
   },
   "Summary.3Block.Equal": {
@@ -136,7 +136,7 @@ const GEOMETRY: Readonly<Record<string, Patches>> = {
       [`CardHeading${i + 1}`, { ...c, y: TOP, h: 0.6, fontSize: 16 }],
       [`CardBody${i + 1}`, { ...c, y: 2.2, h: 3.6 }],
     ])),
-    "Callout.Bottom": { ...FULL, y: 6.0, h: 0.85, fontSize: 14, bold: true },
+    "Callout.Bottom": { ...FULL, y: 6.0, h: 0.85, fontSize: 16, bold: true, spacing: TIGHT, anchor: "ctr" },
   },
   "Quote.1Message.Single+1Attribution": {
     "Quote.Center": { x: 1.25, y: 1.6, w: 11.0, h: 3.2, fontSize: 30, anchor: "b" },
@@ -145,12 +145,16 @@ const GEOMETRY: Readonly<Record<string, Patches>> = {
   "Media.1Body+1Image": { "Body.Left": { ...TEXT_IMAGE[0], ...BODY }, "Image.Right": { ...TEXT_IMAGE[1], y: TOP, h: 4.3 } }, // 横長の写真が大きく入り、上端が文とそろう
 };
 
+/** 題名の下の副題。題名の半分より小さいと、注記に見える（本文の倍率が掛かる前の大きさ）。 */
+const SUBTITLE_PT = 14;
+const withSubtitle = (def: LayoutDef): LayoutDef => ({ ...def, placeholders: def.placeholders.map((p) => (p.name === "SlideSubtitle.Header" ? { ...p, fontSize: SUBTITLE_PT } : p)) });
+
 /** 名前で引いた座標・大きさに置き換える。表に無いレイアウトはそのまま。未知の枠名は throw（書き間違いを通さない）。 */
 export function refineGeometry(def: LayoutDef): LayoutDef {
   const patches = GEOMETRY[def.name];
-  if (!patches) return def;
+  if (!patches) return withSubtitle(def);
   for (const n of Object.keys(patches)) if (!def.placeholders.some((p) => p.name === n)) throw new Error(`finish: "${def.name}" has no placeholder "${n}"`);
-  return { ...def, placeholders: def.placeholders.map((p) => ({ ...p, ...patches[p.name] })) };
+  return withSubtitle({ ...def, placeholders: def.placeholders.map((p) => ({ ...p, ...patches[p.name] })) });
 }
 
 interface Box { x: number; y: number; w: number; h: number }
@@ -188,7 +192,7 @@ const PANELS: Readonly<Record<string, ReadonlyArray<{ names: readonly string[]; 
 };
 const PANEL_TINT = 0.06;
 const TEXT_CONTRAST = 4.5; // 面の上の見出しの下限（WCAG AA）。届かない配色では本文の色で書き、色は面の辺に残す
-const EDGE = 0.06;
+export const EDGE = 0.06;
 
 /** 面と、数値の上の線を足す（デザインの型 card は本文をカードに載せるので対象外）。 */
 export function withPanels(def: LayoutDef, palette: Readonly<Record<PaletteKey, string>>): LayoutDef {
@@ -226,6 +230,18 @@ export function snugValues(def: LayoutDef): LayoutDef {
     const d = n ? slack.get(n) ?? 0 : 0;
     return d ? { ...p, y: p.y - d, h: p.h + d } : p;
   }) };
+}
+
+/** 面の高さ（普通の量＝見出しと箇条書き 3 つほどが入る）。もっと多いスライドでは panel-fit が伸ばす。
+ *  画像の横のカードは縮めず、文の無いスライドで 1 枚につなぐための印だけ付ける（solo-image）。 */
+const PANEL_H: ReadonlyArray<[RegExp, number]> = [[/^Compare\.2Option/, 3.6], [/^Summary\.3Block/, 3.4], [/^KPI\.[23]/, 2.8], [/^Process\./, 2.9], [/^Column\.3Body/, 3.6], [/^Media\./, Infinity]];
+
+/** 比較・カード・数値・手順の面を PANEL_H まで縮め、伸ばせる印を付ける。文字の枠は縮めない（多い文も同じ枠に入る）。 */
+export function shortPanels(def: LayoutDef): LayoutDef {
+  const h = PANEL_H.find(([re]) => re.test(def.name))?.[1];
+  if (!h || !def.decos) return def;
+  const isPanel = (d: LayoutDecoDef) => d.tint !== undefined || d.kind === "card";
+  return { ...def, decos: def.decos.map((d) => (isPanel(d) ? { ...d, h: Math.min(d.h, h), fit: true } : d)) };
 }
 
 /** 左右の内側の余白を 0 にする（写真の上のキャプションは、帯の中で文字が端に付かないよう既定のまま）。 */
