@@ -11,9 +11,11 @@
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
 import { deckTitle } from "../engine/md-serializer";
-import { fileStem, persistScopedOrBase64, writeNewScopedFile } from "./fs-scope";
+import { safeName } from "../shared/file-name";
+import { persistScopedOrBase64, writeNewScopedFile } from "./fs-scope";
 import { GuardError } from "./guard-errors";
 import { isLean } from "./lean-results";
+import { folderRefused } from "./output-folder";
 import type { Session } from "./session";
 
 /** Explained once, on export_pptx; the other three say "the same as export_pptx". */
@@ -40,8 +42,13 @@ export const outletOf = (host: { solo?: boolean; sharedOnly: boolean; outputDir?
   return {
     inline: false,
     put: (bytes) => {
-      const file = writeNewScopedFile(dir, asked.filename ?? `${fileStem(deckTitle(s.deck) ?? s.meta.templateName)}.${ext}`, ext, bytes);
-      return { path: pathToFileURL(file).href, file };
+      const name = asked.filename ?? `${safeName(deckTitle(s.deck) ?? s.meta.templateName) || "slidecraft"}.${ext}`;
+      try {
+        const file = writeNewScopedFile(dir, name, ext, bytes);
+        return { path: pathToFileURL(file).href, file };
+      } catch (e) {
+        throw e instanceof GuardError ? e : folderRefused(dir, e);
+      }
     },
   };
 };

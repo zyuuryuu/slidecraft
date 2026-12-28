@@ -10,6 +10,7 @@ import { createSession } from "../src/mcp/session";
 import { createSoloHostContext, DocRegistry, MemTemplateStore, type HostContext } from "../src/mcp/host-core";
 import { writeNewScopedFile } from "../src/mcp/fs-scope";
 import { documentsDir, outputFolder, xdgDocuments } from "../src/mcp/output-folder";
+import { safeName } from "../src/shared/file-name";
 import { builtinDeck } from "./helpers/builtin-deck";
 
 const dirs: string[] = [];
@@ -82,6 +83,40 @@ describe("exports of an AI without --root", () => {
     expect(await call("export_pptx")).toMatchObject({ ok: false, code: "no-output-folder", error: expect.stringContaining("SlideCraft") });
     rmSync(join(docs, "SlideCraft"));
     expect(await call("export_pptx")).toHaveProperty("file");
+  });
+});
+
+describe("a folder that stops taking files", () => {
+  // Vitest may run as root, which no permission bit stops: a folder that is not there makes the same open() fail.
+  it("a refused write is said the same way, not thrown as a crash, and the deck stays unsaved", async () => {
+    const docs = tmp();
+    const s = createSession(null);
+    const gone = join(docs, "gone");
+    const call = await connect({ ...createSoloHostContext(s), outputDir: () => gone }, s);
+    await call("use_template", builtinDeck("報告"));
+    for (const name of ["export_pptx", "save_project"]) {
+      expect(await call(name), name).toMatchObject({ ok: false, code: "no-output-folder", error: expect.stringContaining("--root") });
+    }
+    expect(await call("get_project_info")).toMatchObject({ dirty: true });
+  });
+
+  it("the user deletes the folder while the server runs: the next export makes it again", async () => {
+    const docs = tmp();
+    const call = await solo(docs);
+    await call("use_template", builtinDeck("報告"));
+    await call("export_pptx");
+    rmSync(join(docs, "SlideCraft"), { recursive: true });
+    expect((await call("export_pptx")).file).toBe(join(docs, "SlideCraft", "報告.pptx"));
+  });
+});
+
+describe("the file name", () => {
+  it("is the title as the app's own save dialog writes it: spaces stay, what Windows refuses goes", async () => {
+    const docs = tmp();
+    const call = await solo(docs);
+    await call("use_template", builtinDeck("AI が作った資料: 1/2"));
+    expect((await call("export_pptx")).file).toBe(join(docs, "SlideCraft", "AI が作った資料 1 2.pptx"));
+    expect(safeName(" ?*\u0000 ")).toBe("");
   });
 });
 
