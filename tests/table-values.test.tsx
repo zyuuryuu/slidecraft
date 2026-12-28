@@ -230,6 +230,19 @@ describe("text size", () => {
     expect(tableFit(RISKS, { w: 12.1, h: 4.6, fontSize: 12, bars: [4] }).fontPt).toBe(14);
     expect(tableFit(RISKS.map((r) => r.slice(0, 3)), { w: 7.6, h: 4.6, fontSize: 12 }).fontPt).toBe(12);
   });
+  it("bars, circles and a written line break are no sentences: such a table grows to the body's size", () => {
+    const fit = (rows: string[][], bars?: number[]) => tableFit(rows, { w: 11.7, h: 4.6, fontSize: 18, ...(bars ? { bars } : {}) }).fontPt;
+    expect(fit([["項目", "点数"], ["品質", "4.1"]], [1])).toBe(18);
+    expect(fit([["観点", "A 案"], ["費用", "◔"]])).toBe(18);
+    expect(fit([["観点<br>（多いほど良い）", "A 案"], ["費用", "高い"]])).toBe(18);
+  });
+  it("does not grow until a percentage breaks before its sign", () => {
+    const rows = [["分野", "2026年度の売上（億円）", "伸び", "粗利率", "シェア", "読み取り"], ["冷凍", "62", "+31%", "38%", "24%", "まとめ買いが増えた"], ["常温", "23", "+1%", "26%", "9%", "値下げしても動かない"]];
+    const box = { w: 10.9, h: 4.6, fontSize: 20, bars: [1] };
+    const { fontPt } = tableFit(rows, box);
+    const room = (computeColumnWidthsEmu(rows, box.w, box.bars, fontPt)[2] / 914400 - 0.2) * 72;
+    expect(room).toBeGreaterThan((0.6 + 0.56 * 2 + 0.9) * fontPt); // "+31%" in a sans-serif font
+  });
   it("a circle or a triangle in the text counts as a full-width sign, so that a header with one is not cut into one more line", () => {
     const rows = (mark: string) => [["項目", `評価<br>${mark}＝良い`], ["品質", "◕"]];
     expect(computeColumnWidthsEmu(rows("●"), 5)).toEqual(computeColumnWidthsEmu(rows("丸"), 5));
