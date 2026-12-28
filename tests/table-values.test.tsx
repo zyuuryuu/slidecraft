@@ -22,7 +22,7 @@ import { generatePptx } from "../src/engine/placeholder-filler";
 import { deleteTableRows, insertTableColumn, rateCells } from "../src/engine/table-edit";
 import { cellNumber, cellRating, cellShares, cellValues, hasRatings } from "../src/engine/table-values";
 import { scaleSteps, shadeColor, strongColor } from "../src/engine/table-scale";
-import { BUILTIN_STEPS } from "../src/engine/series-colors";
+import { BUILTIN_STEPS, colorDistance } from "../src/engine/series-colors";
 import { CHANGE_DOWN, CHANGE_UP, contrast, tableHeaderColors } from "../src/engine/table-colors";
 import { highlightLine, highlightProblem, parseHighlightLine, tableCellStyles, tableNotationIssues, type TableHighlight } from "../src/engine/table-highlight";
 import { tableCellRects, computeColumnWidthsEmu, estimateTableRowHeightsIn, tableFit } from "../src/engine/table-layout";
@@ -154,6 +154,34 @@ describe("changes", () => {
   it("keep green and red in a highlighted row with a colour of its own", () => {
     const [on] = draw(src(SALES, [{ col: 3, style: "bar" }, { row: 2, color: "accent2" }])).shapes.filter((s) => s.box.w > 0.02);
     expect(lead(on.color.hex)).toBe("green");
+  });
+});
+
+describe("green and red beside the rest of the table", () => {
+  const themes = async () => Promise.all(readdirSync(dir).filter((f) => f.endsWith(".pptx")).map(async (f) => ({ f, colors: (await loadTemplate(readFileSync(join(dir, f)))).themeColors as Record<string, string> })));
+  const MOVES = [["k", "v", "w", "x"], ["a", "+12%", "128", "◔"], ["b", "△8%", "61", "●"]];
+  it("differ in a black and white print on all 6 templates: the bad one is further from the rows", async () => {
+    for (const { f, colors } of await themes()) for (const good of [undefined, "low"] as const) {
+      const flag = good ? { good } : {};
+      const bars = draw(src(MOVES, [{ col: 2, style: "bar", ...flag }]), colors).shapes.filter((s) => s.c === 1 && s.box.w > 0.02).map((s) => s.color.hex);
+      const { styles } = draw(src([["k", "v"], ["a", "5"], ["b", "-5"]], [{ col: 2, style: "scale", ...flag }]), colors);
+      for (const pair of [bars, [styles[1][1].fill.hex, styles[2][1].fill.hex]]) {
+        const [fine, bad] = good ? [pair[1], pair[0]] : pair;
+        expect(contrast(fine, bad), f).toBeGreaterThanOrEqual(1.95);
+        expect(contrast(bad, colors.lt1), f).toBeGreaterThan(contrast(fine, colors.lt1));
+        expect(contrast(fine, colors.lt1), f).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+  it("plain bars and circles there take neither colour; a named colour and a table without judgement stay as they are", async () => {
+    for (const { f, colors } of await themes()) {
+      const { shapes } = draw(src(MOVES, [{ col: 2, style: "bar" }, { col: 3, style: "bar" }]), colors);
+      const judged = shapes.filter((s) => s.c === 1 && s.box.w > 0.02).map((s) => s.color.hex);
+      for (const s of shapes.filter((x) => x.c > 1)) for (const j of judged) expect(colorDistance(s.color.hex, j), f).toBeGreaterThanOrEqual(25);
+      const named = draw(src(MOVES, [{ col: 2, style: "bar" }, { col: 3, style: "bar", color: "accent1" }]), colors).shapes.find((s) => s.c === 2)!;
+      const alone = draw(src(MOVES, [{ col: 3, style: "bar" }]), colors).shapes;
+      for (const s of [named, ...alone]) expect(s.color.scheme?.val, f).toBe("accent1");
+    }
   });
 });
 

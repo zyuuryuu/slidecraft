@@ -9,7 +9,7 @@ import type { ColumnAlign } from "./md-table";
 import type { TableBlock } from "./slide-schema";
 import { cellAlign, computeNumericColumns, numberZoneIn, tableCellRects, tableFit, TABLE_CELL_IN, type CellAlign, type TableBox } from "./table-layout";
 import { isAnchor, tableGrid } from "./table-merge";
-import { accentOf, tableBorder, tableCellStyles, valueCells, type CellStyle } from "./table-highlight";
+import { accentOf, tableBorder, tableCellStyles, valueCells, valueColor, type CellStyle } from "./table-highlight";
 import { directionColors, shadeColor, strongColor, textOn, type CellColor } from "./table-scale";
 import { cellNumber, cellRating, cellShares, hasRatings, saysNothing, shareNames } from "./table-values";
 import { BODY_TEXT, tableHeaderColors, type TableHeaderColors } from "./table-colors";
@@ -105,7 +105,7 @@ export function tableVisuals(
     if (own.length === 0) return;
     const n = Math.max(...own.map((v) => v.parts.length));
     const unit = Math.min(...own.map((v) => rects[v.r][v.c].w - 2 * pad)) / Math.max(...own.map((v) => v.value));
-    const accent = accentOf(theme, h.color, head);
+    const accent = valueColor(table, theme, h.color, head);
     const colors = Array.from({ length: n }, (_, i) => shadeColor(accent, 1 - (i / (n - 1)) * (1 - PALEST_SHARE), paper.hex));
     const label = (text: string, color: CellColor, w: number, bold: boolean): { label: ShapeLabel } | undefined => {
       const pt = Math.min(em * 72, (w * 72) / estTextWidth(text, 1.05));
@@ -154,7 +154,7 @@ export function tableVisuals(
     const start = (v: { r: number; c: number }) => rects[v.r][v.c].x + pad + zone.get(v.c)! + BAR_GAP_EM * em;
     const room = Math.max(0, Math.min(...values.map((v) => rects[v.r][v.c].x + rects[v.r][v.c].w - pad - start(v))));
     const unit = hi > lo ? room / (hi - lo) : 0; // one length per unit over all the cells of the line
-    const { above, below, fixed } = directionColors(accentOf(theme, h.color, head), h.color !== undefined, h.good, values);
+    const { above, below, fixed } = directionColors(valueColor(table, theme, h.color, head), h.color !== undefined, h.good, values, values.map((v) => styles[v.r][v.c].fill.hex));
     const [color, negative] = [above, below].map((c) => colorOn(c, values));
     // A highlighted row stands out in its bars too: they take its colour (green and red stay), and the other rows' bars step back.
     const inFocus = values.some((v) => v.value !== 0 && focus.has(v.r));
@@ -182,7 +182,7 @@ export function tableVisuals(
     const rating = r >= grid.headerRows && isAnchor(cell, r, c) ? cellRating(cell.text) : undefined;
     return rating ? [{ r, c, rating }] : [];
   })) : [];
-  const color = colorOn(accentOf(theme, "accent1", head), ratings);
+  const color = colorOn(valueColor(table, theme, undefined, head), ratings);
   for (const { r, c, rating } of ratings) {
     const { x, y, w, h } = rects[r][c];
     const d = Math.min((rating.rest ? CIRCLE_BESIDE_TEXT_EM : CIRCLE_EM) * em, h - 2 * CIRCLE_EDGE, w - 2 * CIRCLE_EDGE);

@@ -9,8 +9,7 @@
  * Pure (R2).
  */
 import { contrastRatio } from "./layout-block-paint";
-import { CHANGE_DOWN, CHANGE_UP } from "./table-colors";
-import { mix } from "./table-ooxml";
+import { CHANGE_DOWN, CHANGE_UP, mix } from "./table-colors";
 import type { ThemeConfig } from "./theme";
 
 /** The built-in series colours (a figure with no theme), also what fills up a theme's list. */
@@ -69,7 +68,7 @@ export interface GanttColors { planned: string; active: string; done: string; cr
 export const BUILTIN_GANTT: GanttColors = { planned: "#3B82F6", active: "#06B6D4", done: "#64748B", crit: "#EF4444" };
 
 const STATUS_DISTINCT = 25;
-const CRIT_DISTINCT = 35; // a brand red or orange must not read as "critical"
+export const CRIT_DISTINCT = 35; // a brand red or orange must not read as "critical"
 
 /** The status colours on a template: planned and active take the first two series colours that cannot be mistaken for
  *  done, critical or each other. */

@@ -4,6 +4,7 @@
  * change, so another template recolours it. Changes are green and red on every template, as in a waterfall chart. Pure (R2).
  */
 import { applyLum, type SchemeSpec } from "./layout-block-color";
+import { colorDistance, CRIT_DISTINCT } from "./series-colors";
 import { areChanges } from "./table-values";
 import { CHANGE_DOWN, CHANGE_UP, contrast, mix } from "./table-colors";
 
@@ -14,6 +15,7 @@ const NEUTRAL = "64748B"; // negatives beside a theme colour the author named: a
 const NEUTRAL_BESIDE_GRAY = "B08D57";
 const VISIBLE = 3; // contrast of a bar, a circle or the strongest shade with the rows
 const READABLE = 4.5;
+const GRAY_APART = 2; // contrast between the good and the bad colour: they differ in a black and white print too
 const PALEST = 0.12; // how much of the colour the lowest value keeps
 
 const round = (v: number) => Math.round(v * 1000) / 1000;
@@ -57,12 +59,32 @@ export function judgedShade(good: "high" | "low", t: number, base: string): Cell
   return { hex: bad <= 0.5 ? mix(best, middle, bad * 2) : mix(middle, worst, bad * 2 - 1) };
 }
 
+/** Green and red as drawn on the `bases`: the green just strong enough to be seen, the red clearly deeper (on a dark
+ *  table: brighter), so that the bad ones stand out without telling the hues apart. */
+export function judgedColors(...bases: string[]): { good: string; bad: string } {
+  const [near, far] = onDark(bases[0]) ? ["000000", "FFFFFF"] : ["FFFFFF", "000000"];
+  const least = (c: string) => Math.min(...bases.map((b) => contrast(c, b)));
+  const steps = Array.from({ length: 19 }, (_, i) => i * 0.05);
+  const greens = steps.flatMap((t) => [mix(CHANGE_UP, near, t), mix(CHANGE_UP, far, t)]).sort((a, b) => least(a) - least(b));
+  const good = greens.find((c) => least(c) >= VISIBLE) ?? greens[greens.length - 1];
+  const reds = steps.map((t) => mix(CHANGE_DOWN, far, t));
+  return { good, bad: reds.find((c) => least(c) >= VISIBLE && contrast(c, good) >= GRAY_APART && least(c) > least(good)) ?? reds[reds.length - 1] };
+}
+
+/** The first of `accents` that nobody takes for the green or the red beside it, else a gray: amounts in a table that judges. */
+export const amountColor = (accents: readonly CellColor[], paper: string): CellColor => {
+  const { good, bad } = judgedColors(paper);
+  return accents.find((a) => [CHANGE_UP, CHANGE_DOWN, good, bad].every((c) => colorDistance(a.hex, c) >= CRIT_DISTINCT)) ?? { hex: NEUTRAL };
+};
+
 /** The two colours of a scale or of a line of bars. Changes are green above zero and red below, whatever the template: its
  *  own green or red would say the opposite on another one. Where the line names a colour (`named`), up is not simply good
- *  (costs, say): that colour above, a gray below; `good=low` turns green and red round instead. Plain amounts take `accent`. */
-export function directionColors(accent: CellColor, named: boolean, good: GoodEnd, cells: Parameters<typeof areChanges>[0]): { above: CellColor; below: CellColor; fixed: boolean } {
+ *  (costs, say): that colour above, a gray below; `good=low` turns green and red round instead. Plain amounts take `accent`.
+ *  `on` = the fills they are drawn on. */
+export function directionColors(accent: CellColor, named: boolean, good: GoodEnd, cells: Parameters<typeof areChanges>[0], on: readonly string[]): { above: CellColor; below: CellColor; fixed: boolean } {
   if ((good || !named) && areChanges(cells)) {
-    const [above, below] = good === "low" ? [CHANGE_DOWN, CHANGE_UP] : [CHANGE_UP, CHANGE_DOWN];
+    const c = judgedColors(...on);
+    const [above, below] = good === "low" ? [c.bad, c.good] : [c.good, c.bad];
     return { above: { hex: above }, below: { hex: below }, fixed: true };
   }
   return { above: accent, below: { hex: grayish(accent.hex) ? NEUTRAL_BESIDE_GRAY : NEUTRAL }, fixed: false };
