@@ -12,7 +12,7 @@
  * The first arrangement in which every figure is readable wins, the least change first; with none, the one with the
  * largest text in its figures. A block whose figures are readable is laid out as ever. At the end a column that cuts a
  * word of its label is widened (layout-block-labels), and the columns of text under a chart are put under its bars
- * (layout-block-under-chart). What still does not fit is reported (layout-block-paint, layout-block-figures). Pure (R2).
+ * (layout-block-under-chart), the texts beside sideways bars at them (layout-block-beside-chart). What still does not fit is reported (layout-block-paint, layout-block-figures). Pure (R2).
  */
 import type { DiagramSpec } from "./schema";
 import { parseDiagramYaml } from "./diagram-node-shrink";
@@ -22,6 +22,7 @@ import { arrangedIn } from "./figure-draw-region";
 import { smallestText } from "./layout-block-figure-text";
 import { lay, place, type Laid, type LayoutCtx } from "./layout-block-flex";
 import type { LNode } from "./layout-block-parse";
+import { standAtBars } from "./layout-block-beside-chart";
 import { cutsLabel, widthsForLabels, withWidths } from "./layout-block-labels";
 import { rowsUnderCharts, withRowPadding } from "./layout-block-under-chart";
 
@@ -148,7 +149,9 @@ export function layoutBlock(root: Block, box: Box, ctx: LayoutCtx): Laid & { bas
     if (!under.over || best.over) best = under;
   }
   ctx.issues.push(...best.issues);
-  return { ...place(best.laid, box.x, box.y), basePt: best.basePt };
+  const placed = place(best.laid, box.x, box.y);
+  if (holdsChart(root)) standAtBars(placed, specOf, nodeTextPt(best.basePt));
+  return { ...placed, basePt: best.basePt };
 }
 
 interface Change { k: number; narrow: number; widen: number }

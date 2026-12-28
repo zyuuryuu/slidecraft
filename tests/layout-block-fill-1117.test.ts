@@ -93,6 +93,7 @@ describe("export", () => {
   const xml = (src: string) => paintToShapeXml((dt) => { paintLayoutBlock(dt, src, BOX, { basePt: 14 }); });
   it("a hero number is written so that PowerPoint does not wrap it; other text still wraps", async () => {
     expect(await xml(`<h1 style="font-size:4em">89%</h1>`)).toContain('wrap="none"');
-    expect(await xml(`<h1>89%</h1><p>前の年より高い</p>`)).not.toContain('wrap="none"');
+    expect(await xml(`<h1>89%</h1>`)).toContain('wrap="none"'); // a number with its unit is one word at any size
+    expect(await xml(`<h1>前年比 89%</h1><p>前の年より高い</p>`)).not.toContain('wrap="none"');
   });
 });
