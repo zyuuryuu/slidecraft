@@ -125,6 +125,9 @@ function radarChart(spec: DiagramSpec, theme: ThemeConfig): NativeChart | null {
       catAxisLabelColor: ink,
       catAxisLabelFontFace: theme.fonts.body,
       catAxisLabelFontSize: AXIS_PT,
+      // both hidden, but the reader can turn them on: not PptxGenJS's own 12pt
+      valAxisLabelFontSize: AXIS_PT,
+      dataLabelFontSize: AXIS_PT,
       valGridLine: { color: hex(theme.diagram_style.edge_color), size: 0.5 },
     },
   };

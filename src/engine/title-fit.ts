@@ -99,10 +99,29 @@ export function fitTitle(paragraphs: readonly Paragraph[], style: { w: number; h
   return { basePt, fontPt: last.pt, minPt, fits: false, lines: last.lines, maxLines: last.maxLines };
 }
 
+/** A last line of this many characters or fewer looks like a mistake ("システム構 / 成"). */
+const WIDOW_CHARS = 2;
+/** How far the title may shrink to pull such a line up. */
+const WIDOW_MIN_SCALE = 0.85;
+
+/** The largest size, down to WIDOW_MIN_SCALE of the template's, at which a title whose last line holds only one or two
+ *  characters takes a line less; undefined when it has no such line, or no size helps. */
+function withoutWidow(paragraphs: readonly Paragraph[], style: { w: number; h: number; fontSize: number }, fontPt: number): number | undefined {
+  if (paragraphs.length !== 1) return undefined;
+  const wrapped = wrapToWidth(textOf(paragraphs[0]), (style.w - 2 * INSET_IN) * 72, fontPt);
+  if (wrapped.length < 2 || [...wrapped[wrapped.length - 1].trim()].length > WIDOW_CHARS) return undefined;
+  for (let pt = fontPt - STEP_PT; pt >= style.fontSize * WIDOW_MIN_SCALE; pt -= STEP_PT) {
+    if (measureLines(paragraphs, style, pt).lines < wrapped.length) return pt;
+  }
+  return undefined;
+}
+
 /** The pt the title box is drawn at when `content` is the slide's title and it had to shrink; else
- *  undefined (= the template's size, untouched). Shared by export and preview. */
-export function titleFontPt(slide: SlideIR, content: PlaceholderContent, style: { w: number; h: number; fontSize: number }): number | undefined {
+ *  undefined (= the template's size, untouched). Shared by export and preview.
+ *  @param noWidow also shrink a little rather than leave one or two characters on the last line (bundled templates). */
+export function titleFontPt(slide: SlideIR, content: PlaceholderContent, style: { w: number; h: number; fontSize: number }, noWidow = false): number | undefined {
   if (content !== slideRoleContent(slide, "title")) return undefined;
   const fit = fitTitle(content.paragraphs, style);
-  return fit.fontPt < fit.basePt ? fit.fontPt : undefined;
+  const fontPt = (noWidow && fit.lines > 1 ? withoutWidow(content.paragraphs, style, fit.fontPt) : undefined) ?? fit.fontPt;
+  return fontPt < fit.basePt ? fontPt : undefined;
 }

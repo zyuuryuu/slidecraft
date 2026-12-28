@@ -73,7 +73,9 @@ describe.each(ROOMY)("%s", (file) => {
     const t = await load(file);
     const from = raw(t, "Content.1Body.Single", "Body.Center").style;
     const to = box(t, THREE, "Content.1Body.Single", "Body.Center");
-    expect(to.style.y).toBeGreaterThan(from.y + 0.5);
+    // 続けて見たときに本文の始まる高さがそろうよう、下げるのは余りの 12% だけ（以前は 40%）。
+    expect(to.style.y).toBeGreaterThan(from.y + 0.1);
+    expect(to.style.y).toBeLessThan(from.y + 0.5);
     expect(to.style.y + to.style.h).toBeCloseTo(from.y + from.h, 6);
     const s = S.createSession(null);
     await S.newProject(s, bytesOf(file), `# 表紙\n\n---\n\n<!-- slide: Content.1Body.Single -->\n# 要点\n\n${THREE}\n\n---\n\n# 次\n\n- 終わり`);
@@ -87,13 +89,19 @@ describe.each(ROOMY)("%s", (file) => {
     const md = `<!-- col -->\n- 一つ\n\n<!-- col -->\n${THREE}`;
     const [a, b] = ["Body1.Left", "Body2.Right"].map((n) => box(t, md, "Column.2Body.Equal", n).style.y);
     expect(a).toBeCloseTo(b, 6);
-    expect(a).toBeGreaterThan(raw(t, "Column.2Body.Equal", "Body1.Left").style.y + 0.5);
+    // カードに載る Executive は、カードの上端から読ませるので下げない。
+    const top = raw(t, "Column.2Body.Equal", "Body1.Left").style.y;
+    if (file.includes("Executive")) expect(a).toBe(top);
+    else expect(a).toBeGreaterThan(top + 0.1);
   });
 
-  it("図・表・コードのあるスライドと、枠がほぼ埋まったスライドは動かさない（同じ layout）", async () => {
+  it("表・コードのあるスライドと、枠がほぼ埋まったスライドの本文は下げない", async () => {
     const t = await load(file);
     const layout = t.layouts.find((l) => l.name === "Column.2Body.Equal")!;
-    expect(findSlideLayout(t, slideOf(`${THREE}\n\n| A | B |\n|---|---|\n| 1 | 2 |`), layout.name)).toBe(layout);
+    // 表の列は広げる（body-figure-split）。上下の位置と高さはそのまま。
+    const beside = findSlideLayout(t, slideOf(`${THREE}\n\n| A | B |\n|---|---|\n| 1 | 2 |`), layout.name)!;
+    const vertical = (l: typeof layout) => l.placeholders.map((p) => [p.name, p.style.y, p.style.h]);
+    expect(vertical(beside)).toEqual(vertical(layout));
     const one = t.layouts.find((l) => l.name === "Content.1Body.Single")!;
     expect(findSlideLayout(t, slideOf("```\nlog\n```"), one.name)).toBe(one);
     const { style } = raw(t, one.name, "Body.Center");

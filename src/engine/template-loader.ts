@@ -74,6 +74,7 @@ export interface PlaceholderInfo {
   // master (no dotted names, no typed sldNum/dt/ftr meta — e.g. CX Sample) sets it false so its
   // body-typed idx-10..16 placeholders read as REAL content, not meta. Undefined ⇒ true (canonical).
   metaIdxConvention?: boolean;
+  flush?: boolean; // lIns="0" on a template SlideCraft wrote: one whose columns body-figure-split may re-divide
   anchor?: TextAnchor; // #1014 / #1091: middle or bottom, stated here or on the master (the preview draws it); absent = top
   badge?: StepBadge; // #975: a step's numbered arrow, drawn as the box itself (templates SlideCraft wrote only)
   // F0b (master-intake.md §2 部品0): the ACTUAL slide size (inches), stamped ONLY when the template is
@@ -896,7 +897,11 @@ export async function loadTemplate(
     const name = nameMatch ? readLayoutName(nameMatch[1]) : `Layout${i}`; // #1047
     const placeholders = extractPlaceholders(xml, masterTitleStyle, masterBodyStyle, themeColors, master.geom);
     if (!ownTemplate) for (const p of placeholders) if (p.style.levelSpacing) p.style.levelSpacing = withoutLineSpacing(p.style.levelSpacing);
-    if (ownTemplate) for (const p of placeholders) { const badge = stepBadgeOf(p.name, themeColors); if (badge) p.badge = badge; }
+    if (ownTemplate) for (const p of placeholders) {
+      if (/<a:bodyPr\b[^>]*\blIns="0"/.test(p.shapeXml)) p.flush = true;
+      const badge = stepBadgeOf(p.name, themeColors);
+      if (badge) p.badge = badge;
+    }
     const decorations = extractDecorations(xml, themeColors, master.shapeStyles);
     const staticTexts = extractStaticTexts(xml, masterTitleStyle, masterBodyStyle, themeColors, master.geom);
     const background = extractBackground(xml, themeColors);

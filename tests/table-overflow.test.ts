@@ -97,9 +97,10 @@ describe("estimateTableRowHeightsIn — reuses table-layout's widths + table-oox
 
   // Re-pinned when the cells got their theme font references and the link its colour rule (office-rules.test.ts):
   // with those two taken out again, the XML still hashes to the pre-#436 f1495301….
-  it("table-ooxml output is byte-identical to before the metrics were named (pre-#436 sha256)", () => {
+  // And again when the table lost its vertical rules and right-aligned columns of numbers with a unit.
+  it("table-ooxml output is pinned (sha256)", () => {
     const rows = [["項目", "値", "備考"], ["応答時間", "120", "**重要**"], ["", "3.5%", "[仕様](https://example.com)"], ["長い説明テキストを含むセル", "1,200", ""]];
     const xml = tableGraphicFrameXml(rows, true, { x: 0.8, y: 1.45, w: 11.7, h: 5.4 }, 7, () => "rId5");
-    expect(createHash("sha256").update(xml).digest("hex")).toBe("423884285275be5fb5e2f25c75fe6aff143afe1e797207e323fae3651835f3a8");
+    expect(createHash("sha256").update(xml).digest("hex")).toBe("450c9b3ab425bcff2ca5b608b2a139f83575e356826197f7b0368ee9e4e47e13");
   });
 });

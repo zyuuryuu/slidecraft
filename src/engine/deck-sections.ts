@@ -63,11 +63,12 @@ export function sectionFooterFor(deck: DeckIR, slideIndex: number): string | nul
   return current ? current.title : null;
 }
 
-/** 章一覧 → 目次の本文段落（`1. 章名` の箇条書き）。 */
+/** 章一覧 → 目次の本文段落（番号つきの箇条書き。番号は PowerPoint の段落番号で、記号「•」と二重に付かない）。 */
 export function tocParagraphs(sections: SectionEntry[]): Paragraph[] {
   return sections.map((s) => ({
-    segments: [{ text: `${s.number}. ${s.title}` }],
+    segments: [{ text: s.title }],
     bullet: true,
+    ordered: true,
   }));
 }
 
@@ -96,11 +97,12 @@ export function tocTitleFor(sections: SectionEntry[]): string {
   return deckHasCjkText(sections.map((s) => s.title).join("")) ? TOC_TITLE_JA : TOC_TITLE_EN;
 }
 
-/** 章一覧 → 章扉の再掲用段落（`1. 章名` の箇条書き・現在章のみ bold で強調）。 */
+/** 章一覧 → 章扉の再掲用段落（番号つきの箇条書き・現在章のみ bold で強調）。 */
 export function sectionNavParagraphs(sections: SectionEntry[], currentNumber: number): Paragraph[] {
   return sections.map((s) => ({
-    segments: [{ text: `${s.number}. ${s.title}`, bold: s.number === currentNumber }],
+    segments: [{ text: s.title, bold: s.number === currentNumber }],
     bullet: true,
+    ordered: true,
   }));
 }
 
