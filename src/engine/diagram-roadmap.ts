@@ -9,14 +9,15 @@
  *
  * Pure (R2).
  */
+import type { Accents } from "./chart-own-colors";
 import type { DiagramSpec } from "./schema";
 import { estTextWidth, FIT_PAD, wrapToWidth, type Box, type DrawTarget } from "./draw-target";
 import { breakLabel, readableLines } from "./figure-label-break";
 import { TEXT_LINE_EM } from "./figure-text";
 import { SLIDE_H, SLIDE_W } from "./layout-engine";
 import { timeHeads, type TimeCell } from "./roadmap-dates";
-import { ganttStatusKey, STATUS_LEGEND, type GanttColors } from "./series-colors";
-import { contrast, mix } from "./table-colors";
+import { barColors, phaseBand, phaseBox, phaseColors, taskColor } from "./roadmap-phases";
+import { carryText, ganttStatusKey, inkOn, STATUS_LEGEND, type GanttColors } from "./series-colors";
 import { bareTextColor, figureColorsOf, type ThemeConfig } from "./theme";
 
 const SIZES = [14, 13, 12, 11, 10, 9];
@@ -29,7 +30,6 @@ const MAX_BAR_H = 0.5;
 interface Air { bar: number; row: number; section: number; cost: number; yearsOnly?: boolean }
 const AIR: readonly Air[] = [{ bar: 0.08, row: 0.09, section: 0.06, cost: 0 }, { bar: 0.03, row: 0.05, section: 0.02, cost: 8 }, { bar: 0.03, row: 0.05, section: 0.02, cost: 14, yearsOnly: true }];
 const SECTION_SHARE = 0.18; // of the width, at most, for the section names
-const READABLE = 4.5;
 /** Text of this size is read from a seat; more is a bonus that a name outside its bar or one more row is not worth. */
 const READ_PT = 12;
 const COST = { ptMissing: 10, ptToSpare: 1, beside: 25, row: 8 };
@@ -42,6 +42,7 @@ export interface RoadmapLayout {
   smallPt: number;
   axis: { x0: number; x1: number; y0: number; y1: number };
   heads: { cells: (Box & { label: string })[]; top: boolean }[];
+  phases: { box: Box; color: string; name: string[]; note: string[] }[];
   /** Vertical lines: where a cell of the heading ends, and at the milestones. */
   rules: { x: number; y0: number; y1: number; kind: "top" | "sub" | "milestone" }[];
   sections: { cell: Box; lines: string[]; box: Box }[];
@@ -53,15 +54,6 @@ export interface RoadmapLayout {
 
 const widthOf = (text: string, pt: number): number => (estTextWidth(text, pt) / 72) * SPARE;
 const lineH = (pt: number): number => (pt * TEXT_LINE_EM) / 72;
-
-/** A bar's colour, a little darker where that lets white text be read on it. */
-function barFill(color: string): string {
-  const c = color.replace("#", "");
-  if (contrast(c, "FFFFFF") < 3) return `#${c}`; // a light colour carries dark text
-  let t = 0;
-  while (contrast(mix(c, "000000", t), "FFFFFF") < READABLE) t += 0.05;
-  return t ? `#${mix(c, "000000", t)}` : `#${c}`;
-}
 
 /** `name` on two lines, unless the only way cuts a word (まと／め): then it reads better beside the bar. */
 function inTwoLines(name: string, fits: (line: string) => boolean): string[] | undefined {
@@ -124,8 +116,9 @@ function planAt(spec: DiagramSpec, w: number, pt: number, maxLines: 1 | 2, air: 
     return r.label ? readableLines(r.label, fits) ?? wrapToWidth(r.label, (w * SECTION_SHARE - 2 * PAD) * 72 / SPARE, pt) : [];
   });
   const sectionW = runs.some((r) => r.label) ? Math.max(...names.flat().map((l) => widthOf(l, pt))) + 2 * PAD + 0.06 : 0;
-  const minDay = Math.min(0, ...g.tasks.map((t) => t.start));
-  const maxDay = Math.max(1, ...g.tasks.map((t) => t.end));
+  const phases = g.phases ?? [];
+  const minDay = Math.min(0, ...[...g.tasks, ...phases].map((t) => t.start));
+  const maxDay = Math.max(1, ...[...g.tasks, ...phases].map((t) => t.end));
   const isMilestone = (t: Tasks[number]) => t.status.includes("milestone");
   const barH = maxLines * lineH(pt) + air.bar;
   const mark = Math.min(0.24, barH * 0.75);
@@ -164,16 +157,17 @@ function planAt(spec: DiagramSpec, w: number, pt: number, maxLines: 1 | 2, air: 
     return { lines: names[i], placed, rows, minH: Math.max(rows * (barH + air.row), names[i].length * lineH(pt)) + 2 * air.section };
   });
 
-  const used = STATUS_LEGEND.filter((l) => g.tasks.some((t) => !isMilestone(t) && ganttStatusKey(t.status) === l.key));
+  const used = STATUS_LEGEND.filter((l) => g.tasks.some((t) => !isMilestone(t) && ganttStatusKey(t.status) === l.key && !taskColor(g, t)));
   const legend = used.length > 1 ? used : [];
-  const headH = (heads.top.length ? lineH(pt) + air.bar : 0) + (heads.sub.length ? lineH(smallPt) + air.bar / 2 : 0) + 0.04;
+  const band = phaseBand(phases, (f) => xOf(f.end) - xOf(f.start) - 0.03, pt, smallPt);
+  const headH = band.height + (heads.top.length ? lineH(pt) + air.bar : 0) + (heads.sub.length ? lineH(smallPt) + air.bar / 2 : 0) + 0.04;
   const legendH = legend.length ? lineH(smallPt) + 0.08 : 0;
   const height = headH + sections.reduce((s, r) => s + r.minH, 0) + legendH;
   const bars = sections.flatMap((s) => s.placed).filter((p) => !isMilestone(p.task));
   // Rows that the bars alone would not need.
   const extraRows = sections.reduce((n, s) => n + s.rows - inRows(s.placed.map((q) => ({ ...q, nameW: 0 }))).rows, 0);
   const beside = bars.filter((p) => !p.inside).length / Math.max(1, bars.length);
-  return { pt, smallPt, air, sectionW, x0, x1, xOf, heads, sections, barH, mark, legend, headH, legendH, height, isMilestone, beside, extraRows };
+  return { pt, smallPt, band, air, sectionW, x0, x1, xOf, heads, sections, barH, mark, legend, headH, legendH, height, isMilestone, beside, extraRows };
 }
 type Plan = ReturnType<typeof planAt>;
 
@@ -188,7 +182,9 @@ function bestPlan(spec: DiagramSpec, w: number, h: number): Plan | undefined {
 }
 
 /** @param region the region the chart will be fitted into (inches). Omitted → the full-slide layout. */
-export function computeRoadmapLayout(spec: DiagramSpec, contentTop: number, colors: GanttColors, region?: { w: number; h: number }): RoadmapLayout {
+export function computeRoadmapLayout(spec: DiagramSpec, contentTop: number, colors: GanttColors, region?: { w: number; h: number }, look: { accents?: Accents; page?: string } = {}): RoadmapLayout {
+  const g = spec.gantt!;
+  const status = barColors(g, colors, look.accents);
   const w = Math.max(1, region ? region.w - 2 * FIT_PAD : SLIDE_W - 2 * LEFT);
   const h = Math.max(0.5, region ? region.h - 2 * FIT_PAD : SLIDE_H - contentTop - 0.4);
   let [k, plan] = [1, bestPlan(spec, w, h)];
@@ -219,15 +215,16 @@ export function computeRoadmapLayout(spec: DiagramSpec, contentTop: number, colo
     const first = y + (sh - s.rows * rowH) / 2;
     for (const t of s.placed) {
       const cy = first + (t.row + 0.5) * rowH;
+      const own = taskColor(g, t.task, look.accents);
       const nameBox = t.inside
         ? { x: t.x0 + PAD / 2, y: cy - barH / 2, w: t.x1 - t.x0 - PAD, h: barH }
         : { x: t.side === "right" ? t.x1 + PAD : t.x0 - t.nameW + PAD / 2, y: cy - rowH / 2, w: t.nameW - PAD * 1.5, h: rowH };
       const name: RoadmapText = { lines: t.lines, box: nameBox, align: t.inside ? "center" : t.side === "right" ? "left" : "right" };
       if (p.isMilestone(t.task)) {
-        milestones.push({ box: { x: t.x0, y: cy - p.mark / 2, w: p.mark, h: p.mark }, name, ...(t.task.status.includes("crit") ? { color: barFill(colors.crit) } : {}) });
+        milestones.push({ box: { x: t.x0, y: cy - p.mark / 2, w: p.mark, h: p.mark }, name, ...(own || t.task.status.includes("crit") ? { color: carryText(own ?? status.crit) } : {}) });
       } else {
         const gap = Math.min(0.015, (t.x1 - t.x0) / 8); // two tasks that follow each other stay two bars
-        bars.push({ box: { x: t.x0 + gap, y: cy - barH / 2, w: t.x1 - t.x0 - 2 * gap, h: barH }, color: barFill(colors[ganttStatusKey(t.task.status)]), inside: t.inside, name });
+        bars.push({ box: { x: t.x0 + gap, y: cy - barH / 2, w: t.x1 - t.x0 - 2 * gap, h: barH }, color: carryText(own ?? status[ganttStatusKey(t.task.status)]), inside: t.inside, name });
       }
     }
     y += sh;
@@ -260,12 +257,17 @@ export function computeRoadmapLayout(spec: DiagramSpec, contentTop: number, colo
   const legend = p.legend.map((l) => {
     const box = { x: lx, y: y1 + 0.06, w: itemW(l.label), h: lineH(p.smallPt) };
     lx += box.w;
-    return { box, color: barFill(colors[l.key]), label: l.label };
+    return { box, color: carryText(status[l.key]), label: l.label };
+  });
+  const phaseFill = phaseColors(g, look.accents?.accent1 ?? status.planned, look.page ?? "#FFFFFF", look.accents);
+  const phases = p.band.texts.map((t, i) => {
+    const f = g.phases![i];
+    return { box: phaseBox(p.band, t.row, y0 - 0.02 - p.band.height, xOf(f.start), xOf(f.end)), color: phaseFill[i], name: t.name, note: t.note };
   });
   return {
     pt: p.pt, smallPt: p.smallPt, axis: { x0, x1, y0, y1 },
     heads: [{ cells: cellsOf(heads.top, top, topH), top: true }, { cells: cellsOf(heads.sub, top + topH, subH), top: false }],
-    rules, sections, bars, milestones, legend,
+    phases, rules, sections, bars, milestones, legend,
     bbox: { minX: LEFT, minY: top, maxX: LEFT + w * k, maxY: top + height },
   };
 }
@@ -287,6 +289,14 @@ export function paintRoadmap(dt: DrawTarget, lay: RoadmapLayout, theme: ThemeCon
       dt.endGroup();
     }
   }
+  for (const f of lay.phases) {
+    const color = inkOn(f.color);
+    dt.beginGroup();
+    dt.shape("rect", f.box, { fill: f.color, line: none(f.color) });
+    dt.text([...f.name.map((t) => ({ text: t, fontSize: lay.pt, fontFace: heading, color, bold: true })), ...f.note.map((t) => ({ text: t, fontSize: lay.smallPt, fontFace: body, color, bold: false }))],
+      { x: f.box.x + 0.035, y: f.box.y, w: f.box.w - 0.07, h: f.box.h }, { align: "center", valign: "middle", shrink: true });
+    dt.endGroup();
+  }
   for (const r of lay.rules) {
     dt.line({ x: r.x, y: r.y0 }, { x: r.x, y: r.y1 }, r.kind === "milestone" ? { color: ink, width: 1.25, dash: true, arrow: false } : { color: line, width: r.kind === "top" ? 1 : 0.5, dash: r.kind === "sub", arrow: false });
   }
@@ -298,7 +308,7 @@ export function paintRoadmap(dt: DrawTarget, lay: RoadmapLayout, theme: ThemeCon
     dt.endGroup();
   });
   for (const b of lay.bars) {
-    const on = contrast(b.color.slice(1), "FFFFFF") >= READABLE ? "#FFFFFF" : "#1E293B";
+    const on = inkOn(b.color);
     dt.beginGroup();
     dt.shape("rect", b.box, { fill: b.color, line: none(b.color) });
     text(b.name.lines, b.name.box, { pt: lay.pt, color: b.inside ? on : ink, bold: b.inside, align: b.name.align });

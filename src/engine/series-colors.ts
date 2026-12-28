@@ -178,3 +178,15 @@ export function dimColor(color: string, theme: ThemeConfig, thin = false): strin
   const steps = [...(thin ? DIM_LINE : DIM_AREA).map((t) => toward(page, t)), ...[0.15, 0.3, 0.45].map((t) => toward(bareTextColor(theme), t))];
   return steps.find((c) => contrastRatio(c, page) >= (thin ? THIN : dimOnPage(page))) ?? steps[0];
 }
+
+const CARRIES = 4.5;
+/** A colour that carries text: a little darker where that lets white be read on it; a light one stays, for dark text. */
+export function carryText(color: string): string {
+  const c = color.replace("#", "");
+  if (contrastRatio(c, "FFFFFF") < 3) return `#${c}`;
+  let t = 0;
+  while (contrastRatio(mix(c, "000000", t), "FFFFFF") < CARRIES) t += 0.05;
+  return t ? `#${mix(c, "000000", t)}` : `#${c}`;
+}
+/** The text on such a colour. */
+export const inkOn = (color: string): string => (contrastRatio(color, "#FFFFFF") >= CARRIES ? "#FFFFFF" : "#1E293B");

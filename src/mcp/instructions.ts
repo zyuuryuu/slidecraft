@@ -10,6 +10,6 @@ export const SERVER_INSTRUCTIONS = [
   "2. use_template(id) で始め、返った docId を以後のすべてに渡す。get_authoring_guide を 1 回読む（bootstrap は呼び直さない）。",
   "3. 図は get_diagram_guide(type)、報告書のページは get_slide_pattern(id) を、使う種類だけ読む。",
   "4. 初稿は set_deck_markdown で全体を 1 回で入れ、その後は set_slide_markdown で直すスライドだけ書く。",
-  "5. 編集の返事は、触ったスライドの課題と新しい課題だけを載せる（ほかは otherIssues の件数）。全体は get_deck_issues で。",
+  "5. 編集の返事の diagnostics は、必ず直す課題のうち、まだ伝えていないものだけ。直してから次へ進む。一通り済んだら get_deck_issues を 1 回。",
   "6. 課題が片付いたら get_deck_image を 1 回。直した後は onlyChanged:true、細部だけ get_slide_image。",
 ].join("\n");

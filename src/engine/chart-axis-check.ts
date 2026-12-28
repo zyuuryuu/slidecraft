@@ -4,6 +4,8 @@
  * (xychartRange, R8). #1062 adds the settings that cannot take effect, #1090 the data and setting names that were not read as written (chart-data-check). Pure logic (R2).
  */
 import { colorProblems } from "./chart-own-colors";
+import { quadrantProblems } from "./quadrant-data";
+import { roadmapProblems } from "./roadmap-phases";
 import type { SlideIR } from "./slide-schema";
 import type { DiagramSpec, Scatter } from "./schema";
 import { isDoughnut } from "./diagram-pie";
@@ -55,6 +57,8 @@ export function chartIssues(slide: SlideIR): ChartIssue[] {
     const source = sourceIssues(spec, yaml);
     if (spec.type === "pie") return [...source, ...pieIssues(spec)];
     if (spec.type === "scatter" && spec.scatter) return [...source, ...scatterIssues(spec.scatter)];
+    if (spec.type === "quadrant" && spec.quadrant) return [...source, ...quadrantProblems(spec.quadrant).map(setting)];
+    if (spec.type === "gantt" && spec.gantt) return [...source, ...roadmapProblems(spec.gantt).map(setting)];
     if (spec.type !== "xychart" || !spec.xychart) return source;
     const x = withinCategories(spec.xychart);
     const left = xychartRange(x);

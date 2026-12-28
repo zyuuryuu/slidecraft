@@ -282,7 +282,7 @@ MCP 接続で渡るのは**ツール**（エンジンの操作）です。加え
 | `get_authoring_guide()` | **著作の入口**。このテンプレのレイアウト名に解決した Markdown 書式、区切りコメント（`<!-- col/kpi/step -->`）、表/コード、本文 budget、図ガイドへのポインタ |
 | `get_diagram_types()` | 図の種類メニュー（authorable な **13 種**） |
 | `get_diagram_guide(type)` | 選んだ図タイプの構文＋JSON 例 |
-| `get_slide_pattern(id?)` | 経営報告でよく使うページの型（KPI・増減要因・要因の分解・予実・案の比較・ロードマップ・承認の依頼など 13 種）。省略で一覧、`id` を渡すと中身を入れ替えて使う 1 枚分の Markdown |
+| `get_slide_pattern(id?)` | 経営報告でよく使うページの型（KPI・増減要因・要因の分解・予実・案の比較・ロードマップ・承認の依頼など 16 種）。省略で一覧、`id` を渡すと中身を入れ替えて使う 1 枚分の Markdown |
 
 図の書き分けは視覚エディタと同じです。ネイティブ **13 種**は ` ```diagram `（DiagramSpec）に、
 `class` / `state` / `ER` / `mindmap` は ` ```mermaid ` に書きます。詳しくは [図](/guide/diagrams) を参照してください。
@@ -390,7 +390,9 @@ MCP プロンプトに対応した AI アプリでは、メニューやスラッ
 2. **著作／編集** — `set_slide_markdown(i, md)` で 1 枚ずつ（budget 内に収める）。構造は
    `insert_/delete_/move_/duplicate_slide`、図は `set_slide_diagram`。状態は `get_slide(i)` で構造化して確認。
 3. **次の一手に従う** — 編集の戻りに付く `hints`（決定論・同じ deck なら同じ hints）に従う。
-   あふれ→`get_slide_fix_request(i)`（スライドは自動では分かれない。短くする・配置を変える・分ける、から内容で選ぶ）、key-value→`convert_bullets_to_table(i)`。
+   key-value→`convert_bullets_to_table(i)`。編集の戻りの `diagnostics` には、必ず直す課題のうちまだ伝えていないものだけが載る。
+   あふれは、短くする・配置を変える・分ける、から内容で選ぶ（スライドは自動では分かれない）。同じ課題は 2 度届かないので、わざと残してもよい。
+   直し終えたら `get_deck_issues` を 1 回呼び、全体を確かめる。
 4. **検証** — `validate_deck` で `exportReadiness` を確認。
 5. **出力** — `export_pptx`（または `save_project`）でファイルにします。「書類」の SlideCraft フォルダに入ります。
 

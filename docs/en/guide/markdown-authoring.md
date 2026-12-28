@@ -660,7 +660,7 @@ Things to remember:
 - When an AI divides an overflowing slide with `split_overflowing_slides`, the notes stay on the **first slide only** (they are not duplicated).
 - A payload form like `<!-- note: memo -->` does **not** become notes (it stays a discarded comment, as before). Write the note body on the lines after the marker.
 
-This suits the briefing style of "sparse slides, rich notes": move narration that would overflow the body budget into the notes instead.
+Let each slide state one claim together with what supports it, and keep what you say aloud in the notes: move narration that would overflow the body budget into the notes instead.
 
 ---
 
@@ -824,7 +824,7 @@ Two ` ```diagram ` fences beside a block of cards each take a column of their ow
 
 - **Only the template's theme colors work** (`var(--accent1)`–`var(--accent6)`, `var(--tx1)`, `var(--bg1)` and so on), so they follow a color change in PowerPoint. Colors such as `#ff0000` are not accepted.
 - `px` lengths are measured on a 1280×720 slide.
-- Tags and styles outside the subset are ignored and reported as `layout-block-unsupported`. Overflow, text that is too small, hard-to-read colors, and a number or word broken across lines are reported as `layout-block-fit`.
+- Tags and styles outside the subset are ignored and reported as `layout-block-unsupported`. Overflow, text that is too small, hard-to-read colors, and a number or word broken across lines are reported as `layout-block-fit`. Text that reads but is rather small or pale is only a suggestion (`layout-block-tight`).
 
 ---
 
