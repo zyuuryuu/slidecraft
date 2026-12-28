@@ -111,7 +111,8 @@ function search(spec: DiagramSpec, written: FigureBox | undefined, place: (spec:
     return inside && gap >= room && score > top.score + 0.01 ? { at, min, max, score } : top;
   }, { min: 0, max: 0, score: 0 });
   const same = best(spec.direction);
-  const other = same.min >= READABLE_PT && same.max >= GOOD_NAME_PT ? same : best(FLIPPED[spec.direction]);
+  const readable = now.min >= READABLE_PT && now.inside; // then the author's direction stays
+  const other = readable || (same.min >= READABLE_PT && same.max >= GOOD_NAME_PT) ? same : best(FLIPPED[spec.direction]);
   const chosen = other.score > same.score ? other : same;
   const enough = now.inside ? chosen.score >= scoreOf(now) * MIN_GAIN && chosen.min >= now.min * 0.95 : chosen.min >= Math.min(now.min, READABLE_PT);
   return enough ? chosen.at : undefined;

@@ -121,6 +121,12 @@ describe("#1113 lanes and groups stay in the frame of the figure", () => {
     });
 });
 
+describe("#1113 lanes keep the direction they were written in", () => {
+  it.each(["LR", "TB"])("%s: on a slide of their own, on every template", (dir) => {
+    for (const { name, tpl } of templates) expect(placed(tpl, "", LANES(dir)).region?.arranged?.direction ?? dir, name).toBe(dir);
+  });
+});
+
 describe("#1113 lanes that hug their boxes (lane-pack)", () => {
   it.each(["LR", "RL", "TB", "BT"])("%s: every box stays in its lane, boxes keep their size, and a wide gap changes nothing", (dir) => {
     const wide = spec(LANES(dir)), tight = { ...wide, layout: { ...wide.layout, h_gap: 0.3 } };
