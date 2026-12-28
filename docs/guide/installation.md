@@ -46,25 +46,25 @@ Windows は WebView2（自動更新されるので通常は対応済み）、Lin
 
 ### Linux
 
-配布形式は 3 種類です。ディストリビューションに合わせて選びます。ファイル名の `0.6.0` は、ダウンロードした版の番号に読み替えてください。
+配布形式は 3 種類です。ディストリビューションに合わせて選びます。ファイル名の `0.7.0` は、ダウンロードした版の番号に読み替えてください。
 
 **AppImage（どのディストリでも動く。推奨）**
 
 ```bash
-chmod +x SlideCraft_0.6.0_amd64.AppImage
-./SlideCraft_0.6.0_amd64.AppImage
+chmod +x SlideCraft_0.7.0_amd64.AppImage
+./SlideCraft_0.7.0_amd64.AppImage
 ```
 
 **Debian / Ubuntu 系（.deb）**
 
 ```bash
-sudo apt install ./SlideCraft_0.6.0_amd64.deb
+sudo apt install ./SlideCraft_0.7.0_amd64.deb
 ```
 
 **Fedora / RHEL 系（.rpm）**
 
 ```bash
-sudo dnf install ./SlideCraft-0.6.0-1.x86_64.rpm
+sudo dnf install ./SlideCraft-0.7.0-1.x86_64.rpm
 ```
 
 ::: details AppImage が起動しない場合
@@ -73,7 +73,7 @@ sudo dnf install ./SlideCraft-0.6.0-1.x86_64.rpm
 
 ```bash
 sudo apt install libfuse2          # Debian/Ubuntu
-./SlideCraft_0.6.0_amd64.AppImage --appimage-extract-and-run
+./SlideCraft_0.7.0_amd64.AppImage --appimage-extract-and-run
 ```
 :::
 
