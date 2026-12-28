@@ -3,7 +3,7 @@
  * The reducer is pure, so we drive it directly (no React).
  */
 import { describe, it, expect } from "vitest";
-import { documentReducer, makeDoc, type DocState, type Store } from "../src/components/useDocumentStore";
+import { documentReducer, makeDoc, type Store } from "../src/components/useDocumentStore";
 import type { DeckIR } from "../src/engine/slide-schema";
 
 const deck = (n: number) => ({ slides: Array.from({ length: n }, () => ({})) }) as unknown as DeckIR;
@@ -106,19 +106,6 @@ describe("documentReducer — document collection + ISOLATION", () => {
       const all = documentReducer(start, { type: "releaseHostDoc" });
       expect(all.docs.map((d) => [d.hostDocId, d.history.present])).toEqual([[undefined, deckOf("x")], [undefined, deckOf("y")]]);
     });
-  });
-
-  it("an opened deck replaces the untouched tab in front, and only that", () => {
-    const deck = { slides: [] } as unknown as DocState["history"]["present"];
-    const doc = makeDoc({ id: "file", history: { past: [], present: deck, future: [], lastTs: 0 } });
-    const open = (first: Partial<DocState>, d = doc) => {
-      const a = makeDoc({ id: "a", ...first });
-      return documentReducer({ docs: [a], activeId: "a" }, { type: "newDoc", doc: d, activate: true });
-    };
-    expect(open({})).toEqual({ docs: [doc], activeId: "file" });
-    for (const touched of [{ mdText: "# a" }, { subMode: "import" as const }, { hostDocId: "h" }])
-      expect(open(touched).docs.map((d) => d.id)).toEqual(["a", "file"]);
-    expect(open({}, makeDoc({ id: "new" })).docs).toHaveLength(2); // a new empty tab is not an opened deck
   });
 
   it("newDoc with activate:false opens a BACKGROUND tab (collab mode b — no view switch)", () => {

@@ -74,8 +74,8 @@ export interface SharedContent {
 }
 
 /** Nothing in it yet and nothing being typed → a deck the AI made may use this tab (#1034). */
-const isBlank = (d: DocState): boolean =>
-  !d.history.present && !d.history.past.length && !d.mdText.trim() && d.subMode === "edit" && d.hostDocId === undefined;
+export const isBlank = (d: DocState): boolean =>
+  d.hostDocId === undefined && !d.history.present && !d.history.past.length && !d.mdText.trim() && d.subMode === "edit";
 
 /** The tab goes on as a local document. An AI change it had not shown yet becomes one undo step. */
 export function released(d: DocState, c: SharedContent | undefined): DocState {
@@ -168,9 +168,7 @@ export function documentReducer(s: Store, a: Action): Store {
     case "releaseHostDoc":
       return { ...s, docs: s.docs.map((d) => (d.hostDocId !== undefined && (a.hostDocId ?? d.hostDocId) === d.hostDocId ? released(d, a.content) : d)) };
     case "newDoc": {
-      // An opened deck takes the place of the untouched tab in front (as "hostDoc" does): no empty tab stays beside it.
-      const blank = a.activate && a.doc.history.present ? s.docs.find((d) => d.id === s.activeId && isBlank(d)) : undefined;
-      const docs = blank ? s.docs.map((d) => (d === blank ? a.doc : d)) : [...s.docs, a.doc];
+      const docs = [...s.docs, a.doc];
       return { docs, activeId: a.activate ? a.doc.id : s.activeId };
     }
     case "switchDoc":

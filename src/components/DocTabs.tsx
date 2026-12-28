@@ -1,10 +1,11 @@
 /**
  * DocTabs — the multi-document tab strip. Appears ONLY when more than one project is
  * open, so the common single-document case keeps zero chrome (simpler-UI north star).
+ * The untouched tab the app starts with is not shown beside an opened file; closing that file goes back to it.
  * Click a tab to switch the active document; × closes it (the last one never closes).
  */
 import { useTranslation } from "react-i18next";
-import type { DocState } from "./useDocumentStore";
+import { isBlank, type DocState } from "./useDocumentStore";
 import type { TabMark } from "./collab-tab-lock";
 import { tabTitle } from "./tab-title";
 
@@ -22,7 +23,7 @@ export default function DocTabs({ docs, activeId, onSwitch, onClose, marks }: Pr
   if (docs.length <= 1) return null;
   return (
     <div className="flex items-stretch bg-panel border-b border-edge overflow-x-auto">
-      {docs.map((d) => {
+      {docs.filter((d) => d.id === activeId || !isBlank(d)).map((d) => {
         const active = d.id === activeId;
         const mark = d.hostDocId ? marks?.get(d.hostDocId) : undefined;
         const news = !active && !!mark?.unseen;
