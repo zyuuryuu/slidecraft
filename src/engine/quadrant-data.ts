@@ -7,6 +7,7 @@
  * its quadrant) is written in `colors` keeps it. Pure (R2).
  */
 import { colorProblems, ownColor } from "./chart-own-colors";
+import { contrastRatio } from "./contrast";
 import { readableOn } from "./figure-colors";
 import type { Quadrant } from "./schema-charts";
 import { carryText, dimColor, inkOn } from "./series-colors";
@@ -17,6 +18,7 @@ export type AreaKey = "q1" | "q2" | "q3" | "q4";
 export const AREAS: readonly AreaKey[] = ["q2", "q1", "q3", "q4"]; // from the top left
 const bare = (c: string) => c.replace(/^#/, "");
 const PLACE: Record<AreaKey, string> = { q1: "右上", q2: "左上", q3: "左下", q4: "右下" };
+const VISIBLE = 3; // contrast of a circle with the page
 const TINT = 0.16; // of its colour in the fill of a highlighted quadrant
 
 export const areaAt = (x: number, y: number): AreaKey => (y >= 0.5 ? (x >= 0.5 ? "q1" : "q2") : x >= 0.5 ? "q4" : "q3");
@@ -50,13 +52,19 @@ export function quadrantPaint(q: Quadrant, theme: ThemeConfig): QuadrantPaint {
     const ink = color || lit || bubbles ? `#${readableOn(bare(color ?? (lit ? base : text)), bare(on), bare(text))}` : surface.accent;
     return [k, { fill, ink, lit }];
   })) as QuadrantPaint["areas"];
+  /** A faded circle: its colour in the page as far as it still stands out from it, however small it is. */
+  const visible = (color: string) => {
+    const steps = [0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0].map((t) => `#${mix(bare(color), bare(page), t)}`);
+    const fill = carryText(steps.find((c) => contrastRatio(c, page) >= VISIBLE) ?? `#${mix(bare(color), bare(text), 0.4)}`);
+    return { fill, ink: inkOn(fill) };
+  };
   const points = q.points.map((p) => {
     const area = q[areaAt(p.x, p.y)];
     const color = own(p.label) ?? own(area);
     const faded = !!q.highlight?.length && !color && !named(p.label) && !named(area);
     const drawn = color ?? base;
-    const fill = faded ? dimColor(drawn, bubbles ? theme : { ...theme, diagram_style: { ...theme.diagram_style, slide_bg: under } }) : drawn;
-    return bubbles ? { fill: carryText(fill), ink: inkOn(carryText(fill)) } : { fill, ink: surface.ink };
+    if (bubbles) return faded ? visible(drawn) : { fill: carryText(drawn), ink: inkOn(carryText(drawn)) };
+    return { fill: faded ? dimColor(drawn, { ...theme, diagram_style: { ...theme.diagram_style, slide_bg: under } }) : drawn, ink: surface.ink };
   });
   return { areas, points };
 }

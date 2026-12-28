@@ -2,6 +2,8 @@
  * quadrant-bubbles.test.ts — the 2x2 figure with `size`, `sizeLabel`, `highlight` and `colors`: a wide figure with
  * circles whose area is the size, short names inside them, and nothing written over anything else.
  */
+import { readFileSync, readdirSync } from "node:fs";
+import JSZip from "jszip";
 import { describe, it, expect } from "vitest";
 import { midnightExecutive, type ThemeConfig } from "../src/engine/theme";
 import { parseDiagramYaml } from "../src/engine/diagram-node-shrink";
@@ -15,6 +17,7 @@ import { lostTexts } from "../src/engine/figure-lost-text";
 import { diagramAlt } from "../src/engine/figure-alt";
 import { contrastRatio } from "../src/engine/contrast";
 import { figureColors } from "../src/engine/figure-colors";
+import { createSession, exportPptxBytes, newProject } from "../src/mcp/session";
 import type { Box, DrawTarget, TextRun } from "../src/engine/draw-target";
 
 const POINTS: [string, number, number, number][] = [
@@ -47,6 +50,9 @@ function draw(s = spec(FULL), theme: ThemeConfig = midnightExecutive(), region?:
   return out;
 }
 
+/** The quadrant of a point, as a box. */
+const cellOf = (lay: ReturnType<typeof computeQuadrantBubbles>, x: number, y: number) => lay.areas[(y >= 0.5 ? 0 : 2) + (x >= 0.5 ? 1 : 0)].cell;
+const LONG = NAMED.map(([n, ...p], i) => [i % 2 ? `${n}と取引先への説明` : `全国の拠点で進める${n}`, ...p] as [string, number, number, number]);
 const PLACES = [["全面", undefined], ["文の横", { w: 7, h: 4.6 }], ["せまい列", { w: 5, h: 4 }], ["低い枠", { w: 8, h: 3 }]] as const;
 describe.each(PLACES)("円の大きさを書いた 2×2 の図: %s", (_n, region) => {
   it.each([["番号", POINTS], ["名前", NAMED]] as const)("%s: 字と円、字と字が重ならず、枠の中に収まる", (_l, points) => {
@@ -60,6 +66,8 @@ describe.each(PLACES)("円の大きさを書いた 2×2 の図: %s", (_n, region
       lay.points.forEach((o, j) => { if (j !== i) expect(overlapArea(p.box, o.box), `${p.label} / ${o.label}`).toBeLessThan(1e-6); });
       expect(p.box.x).toBeGreaterThanOrEqual(lay.plot.x - 1e-6);
       expect(p.box.x + p.box.w).toBeLessThanOrEqual(lay.plot.x + lay.plot.w + 1e-6);
+      const [, x, y] = points[i]; // over the line, the name would say another quadrant
+      if (!p.inside) expect(overlapArea(p.box, cellOf(lay, x, y)), p.label).toBeCloseTo(p.box.w * p.box.h, 6);
     });
     for (const n of names) for (const [i, c] of circles.entries()) expect(overlapArea(n, c), points[i][0]).toBeLessThan(1e-6);
   });
@@ -70,7 +78,61 @@ describe.each(PLACES)("円の大きさを書いた 2×2 の図: %s", (_n, region
   });
 });
 
+describe("枠の大きさを変えても", () => {
+  const sizes = [3.6, 4.2, 5, 6.5, 8, 11].flatMap((w) => [3, 3.8, 5].map((h) => ({ w, h })));
+  it.each([["番号", POINTS], ["名前", NAMED], ["長い名前", LONG]] as const)("%s は自分の領域から出ない", (_l, points) => {
+    const out = sizes.flatMap((region) => {
+      const lay = computeQuadrantBubbles(spec(FULL, points as typeof POINTS), 1, region);
+      return lay.points.flatMap((p, i) => (p.inside || overlapArea(p.box, cellOf(lay, points[i][1], points[i][2])) > p.box.w * p.box.h - 1e-6 ? [] : [`${region.w}x${region.h} ${p.label}`]));
+    });
+    expect(out).toEqual([]);
+  });
+  it("離れた点の円は、重ならない", () => {
+    for (const region of sizes) {
+      const { points } = computeQuadrantBubbles(spec(FULL), 1, region);
+      points.forEach((a, i) => points.slice(0, i).forEach((b) => expect(Math.hypot(a.x - b.x, a.y - b.y), `${region.w}x${region.h} ${a.label} ${b.label}`).toBeGreaterThan(a.r + b.r)));
+    }
+  });
+});
+
+describe("内蔵テンプレートの PPTX で", () => {
+  const DIR = "public/templates/slide/";
+  const files = readdirSync(DIR).filter((f) => f.endsWith(".pptx"));
+  const fence = (points: typeof POINTS) => `\`\`\`diagram\n${yaml(FULL, points)}\n\`\`\``;
+  const md = `# 1 枚に\n\n${fence(NAMED)}\n\n---\n\n# 文の横に\n\n- 最初の半年は 4 件に絞る\n- 残りは結果を見て決める\n\n${fence(NAMED)}\n\n---\n\n# 長い名前\n\n${fence(LONG)}\n`;
+  it.each(files)("%s: 名前が中央の線をまたがず、点と同じ側にある", async (file) => {
+    const s = createSession(null);
+    await newProject(s, readFileSync(DIR + file), md);
+    const zip = await JSZip.loadAsync((await exportPptxBytes(s, "skip")).bytes);
+    for (const [n, points] of [[1, NAMED], [2, NAMED], [3, LONG]] as const) {
+      const xml = await zip.file(`ppt/slides/slide${n}.xml`)!.async("string");
+      const shapes = [...xml.matchAll(/<p:(sp|cxnSp)>[\s\S]*?<\/p:\1>/g)].map(([x]) => {
+        const [, a, b] = /<a:off x="(-?\d+)" y="(-?\d+)"/.exec(x)?.map(Number) ?? [0, 0, 0];
+        const [, w, h] = /<a:ext cx="(\d+)" cy="(\d+)"/.exec(x)?.map(Number) ?? [0, 0, 0];
+        return { x: a, y: b, w, h, dash: x.includes("<a:prstDash val=\"dash") || x.includes("sysDash"), text: [...x.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((t) => t[1]).join("") };
+      });
+      const [across, down] = [shapes.find((o) => o.dash && o.w === 0)!.x, shapes.find((o) => o.dash && o.h === 0)!.y];
+      for (const [name, x, y] of points) {
+        const t = shapes.find((o) => o.text === name)!;
+        expect(t, `${n} 枚目 ${name}`).toBeDefined();
+        expect(x >= 0.5 ? t.x >= across : t.x + t.w <= across, `${n} 枚目 ${name} の左右`).toBe(true);
+        expect(y >= 0.5 ? t.y + t.h <= down : t.y >= down, `${n} 枚目 ${name} の上下`).toBe(true);
+      }
+    }
+  });
+});
+
 describe("円", () => {
+  it("小さい円も見落とさない大きさで、薄くした円も背景との比が 3 以上", () => {
+    const { points } = computeQuadrantBubbles(spec(FULL, [["大", 0.2, 0.2, 100000], ["小", 0.8, 0.2, 1]]), 1);
+    expect(points[1].r * 72).toBeGreaterThan(4);
+    for (const bg of ["#FFFFFF", "#1C1D22", "#F5F0E8"]) for (const accent1 of ["E3A63A", "0B6FB8", "C94A1C", "F7D154"]) {
+      const theme: ThemeConfig = { ...midnightExecutive(), diagram_style: { ...midnightExecutive().diagram_style, slide_bg: bg }, figure: figureColors({ accent1, accent2: "888888", lt1: "FFFFFF", dk1: "1E293B" }, bg.slice(1))! };
+      const p = quadrantPaint(spec("  highlight: [すぐに始める]\n").quadrant!, theme);
+      expect(contrastRatio(p.points[7].fill, bg), `${accent1} / ${bg}`).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(p.points[4].ink, p.points[4].fill)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
   it("面積が size に比例する", () => {
     const { points } = computeQuadrantBubbles(spec(FULL), 1);
     const r = (l: string) => points.find((p) => p.label === l)!.r;

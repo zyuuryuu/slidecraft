@@ -8,7 +8,7 @@ import { readableLines } from "./figure-label-break";
 import { TEXT_SCALE, textRoom } from "./figure-text";
 import { SLIDE_H, SLIDE_W } from "./layout-engine";
 import { LABEL_ALIGN, overlapArea, placePointLabels, type LabelSide } from "./point-labels";
-import { AREAS, quadrantPaint, type AreaKey } from "./quadrant-data";
+import { areaAt, AREAS, quadrantPaint, type AreaKey } from "./quadrant-data";
 import { bubbleRadius, sizeNote } from "./scatter-data";
 import type { DiagramSpec } from "./schema";
 import { bareTextColor, type ThemeConfig } from "./theme";
@@ -17,9 +17,12 @@ const POINT_PT = 9;
 const AREA_PT = 11;
 const AXIS_PT = 10;
 const LINE = 1.4 / 72; // inches per pt of a line
-const EDGE = 0.1;
-const MIN_PLOT = { w: 2.6, h: 1.8 };
+const EDGE = 0.04;
+const AREA_PAD = 0.07; // between a quadrant's name and its edges
+const SMALLEST = 0.06; // the radius of the smallest circle: a smaller one is overlooked, and its size not read anyway
+const MIN_PLOT = { w: 2.25, h: 1.8 };
 const Y_NAME_W = 0.62; // the names of the y axis are broken into lines about this long
+const AIR = 0.02; // between two circles
 const LINE_ROOM = 0.06; // a name keeps half of this from a centre line
 const SPARE = 1.08; // typefaces set a text wider than estimated
 const widthOf = (t: string, pt: number) => (estTextWidth(t, pt) / 72) * SPARE;
@@ -28,7 +31,7 @@ export interface QuadrantBubbles {
   plot: Box;
   areas: { key: AreaKey; cell: Box; lines: string[]; text: Box; align: "left" | "right" }[];
   /** `box`: the name, inside the circle or beside it. */
-  points: { x: number; y: number; r: number; label: string; inside: boolean; side: LabelSide; box: Box }[];
+  points: { x: number; y: number; r: number; label: string; lines: string[]; inside: boolean; side: LabelSide; box: Box }[];
   /** The names at the ends of the axes, and what the size means. */
   words: { lines: string[]; box: Box; align: "left" | "center" | "right" }[];
   bbox: { minX: number; minY: number; maxX: number; maxY: number };
@@ -39,13 +42,14 @@ const boxOf = (p: { x: number; y: number; r: number }): Box => ({ x: p.x - p.r, 
 
 type Quadrant = NonNullable<DiagramSpec["quadrant"]>;
 
-/** The circles as large as PowerPoint draws bubbles, or smaller (all by the same share) where names would not find a
- *  free place between them. */
+/** The circles as large as PowerPoint draws bubbles, or smaller (all by the same share) where they touch or names would
+ *  not find a free place between them. */
 function placed(q: Quadrant, plot: Box) {
   let best = placedAt(q, plot, 1);
-  for (let k = 0.92; best.over > 1e-6 && k > 0.5; k -= 0.08) {
+  const bad = (p: typeof best) => p.over + p.touching;
+  for (let k = 0.95; bad(best) > 1e-6 && k > 0.5; k -= 0.05) {
     const next = placedAt(q, plot, k);
-    if (next.over < best.over - 1e-6) best = next;
+    if (bad(next) < bad(best) - 1e-6) best = next;
   }
   return best;
 }
@@ -53,43 +57,53 @@ function placed(q: Quadrant, plot: Box) {
 function placedAt(q: Quadrant, plot: Box, k: number) {
   const largest = Math.max(0, ...q.points.map((p) => p.size ?? 0));
   const dots = q.points.map((p) => {
-    const r = bubbleRadius(p.size, largest, Math.min(plot.w, plot.h)) * k;
+    const r = Math.max(SMALLEST, bubbleRadius(p.size, largest, Math.min(plot.w, plot.h)) * k);
     // A circle at an edge moves inward until it lies in the figure.
     return { r, x: clamp(plot.x + p.x * plot.w, plot.x + r, plot.x + plot.w - r), y: clamp(plot.y + (1 - p.y) * plot.h, plot.y + r, plot.y + plot.h - r) };
   });
   const circles = dots.map(boxOf);
+  // How far circles lie on each other (inches). Points that are nearly the same are left so: smaller circles do not help.
+  const touching = dots.reduce((sum, a, i) => sum + dots.slice(0, i).reduce((s, b) => {
+    const [apart, reach] = [Math.hypot(a.x - b.x, a.y - b.y), a.r + b.r + AIR];
+    return apart < reach && apart > (reach * 0.6) / k ? s + reach - apart : s;
+  }, 0), 0);
 
   const [half, halfH] = [plot.w / 2, plot.h / 2];
   let over = 0; // how much is written over something (square inches)
   const areas = AREAS.map((key, i) => {
     const cell = { x: plot.x + (i % 2) * half, y: plot.y + Math.floor(i / 2) * halfH, w: half, h: halfH };
-    const lines = q[key] ? readableLines(q[key], (l) => widthOf(l, AREA_PT) <= half - 0.2) ?? wrapToWidth(q[key], (half - 0.2) * 72, AREA_PT) : [];
-    const [tw, th] = [Math.min(half - 0.2, Math.max(0, ...lines.map((l) => widthOf(l, AREA_PT))) + 0.04), lines.length * AREA_PT * LINE];
-    const at = (right: boolean, below: boolean) => ({ align: right ? "right" as const : "left" as const, text: { x: right ? cell.x + half - 0.1 - tw : cell.x + 0.1, y: below ? cell.y + halfH - 0.06 - th : cell.y + 0.06, w: tw, h: th } });
+    const lines = q[key] ? readableLines(q[key], (l) => widthOf(l, AREA_PT) <= half - 2 * AREA_PAD) ?? wrapToWidth(q[key], (half - 2 * AREA_PAD) * 72, AREA_PT) : [];
+    const [tw, th] = [Math.min(half - 2 * AREA_PAD, Math.max(0, ...lines.map((l) => widthOf(l, AREA_PT))) + 0.04), lines.length * AREA_PT * LINE];
+    const at = (right: boolean, below: boolean) => ({ align: right ? "right" as const : "left" as const, text: { x: right ? cell.x + half - AREA_PAD - tw : cell.x + AREA_PAD, y: below ? cell.y + halfH - 0.06 - th : cell.y + 0.06, w: tw, h: th } });
     const hit = (b: Box) => circles.reduce((sum, c) => sum + overlapArea(b, c), 0);
     // The corners first, then along the top and the bottom.
     const along = [0.25, 0.5, 0.75].flatMap((s) => [false, true].map((below) => {
       const { text } = at(false, below);
-      return { align: "left" as const, text: { ...text, x: text.x + s * (half - 0.2 - tw) } };
+      return { align: "left" as const, text: { ...text, x: text.x + s * (half - 2 * AREA_PAD - tw) } };
     }));
     const best = [at(false, false), at(true, false), at(false, true), at(true, true), ...along].reduce((a, b) => (hit(b.text) < hit(a.text) - 1e-6 ? b : a));
     over += hit(best.text);
     return { key, cell, lines, ...best };
   });
 
-  const nameW = (label: string) => estTextWidth(label, POINT_PT) / 72 + 0.06;
-  const h = POINT_PT * LINE;
+  // A name longer than most of its quadrant is wide goes on two or three lines.
+  const textW = (t: string) => estTextWidth(t, POINT_PT) / 72 + 0.06;
+  const broken = q.points.map((p) => readableLines(p.label, (l) => textW(l) <= half * 0.62) ?? wrapToWidth(p.label, half * 0.62 * 72, POINT_PT));
+  const sizeOf = (ls: string[]) => ({ w: Math.max(0, ...ls.map(textW)), h: Math.max(1, ls.length) * POINT_PT * LINE });
   const inside = q.points.map((p, i) => {
-    const box = { x: dots[i].x - nameW(p.label) / 2, y: dots[i].y - h / 2, w: nameW(p.label), h };
+    const { w, h } = sizeOf([p.label]);
+    const box = { x: dots[i].x - w / 2, y: dots[i].y - h / 2, w, h };
     const free = circles.every((c, j) => j === i || overlapArea(box, c) === 0);
     return p.label && free && Math.hypot(box.w / 2, (POINT_PT / 72) * 0.45) <= dots[i].r ? box : undefined;
   });
   const lines: Box[] = [{ x: plot.x + half - LINE_ROOM / 2, y: plot.y, w: LINE_ROOM, h: plot.h }, { x: plot.x, y: plot.y + halfH - LINE_ROOM / 2, w: plot.w, h: LINE_ROOM }];
-  const beside = placePointLabels(dots.map((d, i) => ({ ...d, ...(inside[i] || !q.points[i].label ? {} : { label: { w: nameW(q.points[i].label), h } }) })), [...areas.filter((a) => a.lines.length).map((a) => a.text), ...lines], plot, "around");
-  const points = q.points.map((p, i) => ({ ...dots[i], label: p.label, inside: !beside[i], side: beside[i]?.side ?? "r" as const, box: beside[i]?.box ?? inside[i] ?? circles[i] }));
+  const homes = q.points.map((p) => areas.find((a) => a.key === areaAt(p.x, p.y))!.cell); // over the line, a name would say another quadrant
+  const beside = placePointLabels(dots.map((d, i) => ({ ...d, home: homes[i], ...(inside[i] || !q.points[i].label ? {} : { label: sizeOf(broken[i]) }) })), [...areas.filter((a) => a.lines.length).map((a) => a.text), ...lines], plot, "around");
+  const points = q.points.map((p, i) => ({ ...dots[i], label: p.label, lines: beside[i] ? broken[i] : [p.label], inside: !beside[i], side: beside[i]?.side ?? "r" as const, box: beside[i]?.box ?? inside[i] ?? circles[i] }));
   const names = points.filter((p) => p.label);
+  over += points.reduce((sum, p, i) => sum + (p.inside ? 0 : p.box.w * p.box.h - overlapArea(p.box, homes[i])), 0);
   over += names.reduce((sum, p, i) => sum + [...circles.filter((_, j) => !p.inside || points[j] !== p), ...areas.map((a) => a.text), ...names.slice(0, i).map((o) => o.box)].reduce((o, b) => o + overlapArea(p.box, b), 0), 0);
-  return { areas, points, over };
+  return { areas, points, over, touching };
 }
 
 /** @param region the region the figure will be fitted into (inches). Omitted → the full-slide layout. Where names find no
@@ -177,5 +191,5 @@ export function paintQuadrantBubbles(dt: DrawTarget, lay: QuadrantBubbles, theme
     if (p.label && p.inside) write([p.label], p.box, { pt: POINT_PT, color: c.ink, bold: true, align: "center" });
     dt.endGroup();
   }
-  for (const { p } of order) if (p.label && !p.inside) write([p.label], p.box, { pt: POINT_PT, color: ink, align: LABEL_ALIGN[p.side] });
+  for (const { p } of order) if (p.label && !p.inside) write(p.lines, p.box, { pt: POINT_PT, color: ink, align: LABEL_ALIGN[p.side] });
 }
