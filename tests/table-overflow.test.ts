@@ -95,9 +95,9 @@ describe("estimateTableRowHeightsIn — reuses table-layout's widths + table-oox
     expect(xml).not.toMatch(/sz="(?!1100")\d+"/);
   });
 
-  it("table-ooxml output is byte-identical to before the metrics were named (pre-#436 sha256)", () => {
+  it("table-ooxml output is pinned (sha256)", () => {
     const rows = [["項目", "値", "備考"], ["応答時間", "120", "**重要**"], ["", "3.5%", "[仕様](https://example.com)"], ["長い説明テキストを含むセル", "1,200", ""]];
     const xml = tableGraphicFrameXml(rows, true, { x: 0.8, y: 1.45, w: 11.7, h: 5.4 }, 7, () => "rId5");
-    expect(createHash("sha256").update(xml).digest("hex")).toBe("f1495301bf8024718c4fdfa4774bd27cfb9432b2b671d5cd7e231c881035cc2a");
+    expect(createHash("sha256").update(xml).digest("hex")).toBe("4d5695438b0004c0f62a8548c585027f5a408d17cd894bf18d2865943eca96fd"); // 縦の罫線を引かず、単位の付いた数値の列も右に揃えるため再記録
   });
 });

@@ -30,7 +30,7 @@ const MAX_LINES = 2;
 const EMU_PER_IN = 914400;
 
 /** template-finish の flushText を通った枠か（同梱テンプレの印）。 */
-export const isFlush = (p: PlaceholderInfo) => /<a:bodyPr\b[^>]*\blIns="0"/.test(p.shapeXml);
+export const isFlush = (p: PlaceholderInfo) => p.flush === true;
 
 /** 列ごとに面が敷かれているか（面は動かせないので、枠だけを動かすと外れる）。 */
 export function hasColumnPanels(decos: readonly DecoRect[], a: PlaceholderInfo["style"], b: PlaceholderInfo["style"]): boolean {

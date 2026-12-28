@@ -12,7 +12,7 @@ import {
   BUILTIN_LAYOUTS,
   type LayoutDef, type LayoutPhDef,
   type PaletteKey,
-  type GradientDef, type BodySpacing,
+  type GradientDef, type BodySpacing, type LayoutDecoDef,
 } from "./template-layout-library";
 import { gradFillXml } from "./template-gradient";
 import { roundRectAdjXml } from "./ooxml-round-rect";
@@ -262,11 +262,7 @@ function phShapeXml(ph: LayoutPhDef, spec: TemplateSpec, shapeId: number): strin
     `<a:p><a:r><a:rPr lang="ja-JP"/><a:t>${ph.badge ?? " "}</a:t></a:r></a:p></p:txBody></p:sp>`;
 }
 
-function decoShapeXml(
-  d: { x: number; y: number; w: number; h: number; color: PaletteKey; tint?: number; radius?: number; shape?: string; gradient?: GradientDef },
-  spec: TemplateSpec,
-  shapeId: number,
-): string {
+function decoShapeXml(d: LayoutDecoDef, spec: TemplateSpec, shapeId: number): string {
   const fill = d.tint === undefined ? spec.palette[d.color] : mix(spec.palette.canvas, spec.palette[d.color], d.tint);
   const prst = d.shape ?? (d.radius ? "roundRect" : "rect"); // #835: 楕円・三角形など（DECO_SHAPES）
   return `<p:sp><p:nvSpPr><p:cNvPr id="${shapeId}" name="Deco${shapeId}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>` +

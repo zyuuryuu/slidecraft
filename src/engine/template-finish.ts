@@ -26,7 +26,7 @@ const FULL = { x: LEFT, w: CONTENT_W };
 const HERO = { x: LEFT, w: 10.2 };
 const TIGHT: BodySpacing = Object.freeze({ line: 1, paragraph: 0 });
 
-const LABEL_ROOM = 0.3; // 比較の見出しの上に「Before / After」の札が入る高さ
+const LABEL_ROOM = 0.4; // 比較の見出しの上に「Before / After」の札が入る高さ
 
 type Patch = Partial<Pick<LayoutPhDef, "x" | "y" | "w" | "h" | "fontSize" | "color" | "bold" | "align" | "anchor" | "spacing">>;
 type Patches = Record<string, Patch>;
@@ -86,7 +86,7 @@ const GEOMETRY: Readonly<Record<string, Patches>> = {
   "Section.1Title.Single": { "SectionLabel.Top": { x: LEFT }, "Title.Center": { x: LEFT, anchor: "b" }, "Description.Bottom": { x: LEFT, y: 4.25 } },
   "Section.1Title.ColorField": { "Title.Center": { x: LEFT, y: 2.2, h: 1.9, bold: true, anchor: "b" }, "Subtitle.Center": { x: LEFT } },
   "SectionNav.1TitleList.Single": { "Title.Top": { x: LEFT }, "Subtitle.Top": { x: LEFT }, "ChapterList.Bottom": { x: LEFT, y: 3.3, h: 3.6 } },
-  "Closing.1Steps.Single+1Notes": { "Title.Left": { x: LEFT }, "ActionSteps.Left": { x: LEFT, y: 2.35, w: 7.4 } },
+  "Closing.1Steps.Single+1Notes": { "Title.Left": { ...FULL }, "ActionSteps.Left": { x: LEFT, y: 2.35, w: 7.4, h: 4.4 }, "Notes.Right": { y: 2.35, h: 4.4 } },
   "Closing.1CTA+1Contact": { "SlideTitle.Header": { x: LEFT }, "CTA.Center": { x: LEFT }, "Contact.Bottom": { x: LEFT } },
   "Closing.1Ask+1Decision": { "SlideTitle.Header": { x: LEFT }, "Ask.Center": { x: LEFT }, "Decision.Bottom": { x: LEFT } },
   "Closing.1Notes.Bottom": { "Title.Left": { x: LEFT, bold: true }, "Notes.Bottom": { x: LEFT } },
@@ -126,17 +126,17 @@ const GEOMETRY: Readonly<Record<string, Patches>> = {
   "Table.1Table.Single+1Source": { "Body.Center": { ...FULL, y: TOP, h: 4.85 }, "Source.Bottom": { ...FULL, y: 6.5, h: 0.4, fontSize: 11 } },
   "Table.1Table.Single+1Notes": MAIN_SUB_BODY("Body.Left", "Notes.Right"),
   "Compare.2Option.Versus": {
-    "OptionLabel1.Left": { ...VERSUS[0], y: TOP + LABEL_ROOM, h: 0.55, fontSize: 17, spacing: TIGHT },
+    "OptionLabel1.Left": { ...VERSUS[0], y: TOP + LABEL_ROOM, h: 0.5, fontSize: 17, spacing: TIGHT },
     "OptionContent1.Left": { ...VERSUS[0], y: 2.5, h: BOTTOM - 2.5 },
-    "OptionLabel2.Right": { ...VERSUS[1], y: TOP + LABEL_ROOM, h: 0.55, fontSize: 17, spacing: TIGHT },
+    "OptionLabel2.Right": { ...VERSUS[1], y: TOP + LABEL_ROOM, h: 0.5, fontSize: 17, spacing: TIGHT },
     "OptionContent2.Right": { ...VERSUS[1], y: 2.5, h: BOTTOM - 2.5 },
   },
   "Summary.3Block.Equal": {
     ...Object.fromEntries(CARDS.flatMap((c, i): Array<[string, Patch]> => [
       [`CardHeading${i + 1}`, { ...c, y: TOP, h: 0.6, fontSize: 16 }],
-      [`CardBody${i + 1}`, { ...c, y: 2.2, h: 3.8 }],
+      [`CardBody${i + 1}`, { ...c, y: 2.2, h: 3.6 }],
     ])),
-    "Callout.Bottom": { ...FULL, y: 6.2, h: 0.65 },
+    "Callout.Bottom": { ...FULL, y: 6.0, h: 0.85, fontSize: 14, bold: true },
   },
   "Quote.1Message.Single+1Attribution": {
     "Quote.Center": { x: 1.25, y: 1.6, w: 11.0, h: 3.2, fontSize: 30, anchor: "b" },
@@ -166,8 +166,8 @@ export function panelBounds(ps: readonly LayoutPhDef[]): Box {
   return ps.some((p) => p.name.startsWith("OptionLabel")) ? { ...b, y: b.y - LABEL_ROOM, h: b.h + LABEL_ROOM } : b;
 }
 
-export const PANEL_PAD_X = 0.25;
-export const PANEL_PAD_Y = 0.16;
+export const PANEL_PAD_X = 0.2;
+export const PANEL_PAD_Y = 0.14;
 
 /** 面に載る枠を、面の内側へ寄せる。上下に並ぶ枠は並びのまま下げ、面の下端に届く枠だけ縮める。特大の数字（40pt 超）は、
  *  狭くなった分だけ縮めて 1 行に保つ（下限 40pt は template-chrome の mapContent と同じ）。 */

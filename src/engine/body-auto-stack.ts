@@ -8,7 +8,7 @@
  *    束縛・Markdown・「固定」の扱いは 2 列のまま（1 枚だけ読み出して書き戻しても見た目が変わらない）。
  *  - 対象: 行間を広げた、または左右の余白を 0 にした同梱テンプレで、列に専用の面（カード）が敷かれていないレイアウト。
  *    社外テンプレと Executive は変わらない。
- *  - 条件: 横に置くと図の文字が SMALL_PT より小さく、下に置くと GAIN 倍以上になる。どちらかを欠けば横のまま。
+ *  - 条件: 横に置くと図の文字が SMALL_PT（同梱テンプレは SMALL_FLUSH_PT）より小さく、下に置くと GAIN 倍以上になる。どちらかを欠けば横のまま。
  *  - `<!-- arrange -->` を書いたスライドは、その指定（body-arrange-layout）に従う。
  *
  * arrangedLayout から呼ばれ、プレビュー・書き出し・診断が同じ layout を読む（R8）。純粋（R2）。
@@ -28,6 +28,8 @@ import { withShapeXfrm } from "./ooxml-geom";
 import { hasColumnPanels, isFlush } from "./body-figure-split";
 
 const SMALL_PT = 9;
+/** 左右の余白を 0 にした同梱テンプレでは、文の下で本文に近い大きさまで描けるなら、横の小さい図より下を選ぶ。 */
+const SMALL_FLUSH_PT = 12;
 const GAIN = 1.3;
 const INSET_IN = 0.1; // text-fit の枠の内側の余白
 const MIN_GAP_IN = 0.2;
@@ -65,7 +67,7 @@ function plan(slide: SlideIR, layout: Pick<LayoutInfo, "placeholders" | "decorat
   if (!below) return undefined;
   const sizeIn = (b: Box) => paintedExtent(spec, b)?.minFontPt ?? 0;
   const [besidePt, belowPt] = own ? [sizeIn(r), sizeIn(below.region)] : [fitTransform(extent, r).scale * maxFontPt, below.scale * maxFontPt];
-  if (besidePt >= SMALL_PT || belowPt < besidePt * GAIN) return undefined;
+  if (besidePt >= (phs.every(isFlush) ? SMALL_FLUSH_PT : SMALL_PT) || belowPt < besidePt * GAIN) return undefined;
 
   const free = room - below.paintedH;
   const gap = Math.min(MAX_GAP_IN, free * GAP_SHARE);

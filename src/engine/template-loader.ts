@@ -68,6 +68,7 @@ export interface PlaceholderInfo {
   metaIdxConvention?: boolean;
   anchorBottom?: boolean; // #1014: <a:bodyPr anchor="b"> on a template SlideCraft wrote (the preview draws it)
   anchorMiddle?: boolean; // the same for anchor="ctr" (a Takeaway in its panel)
+  flush?: boolean; // lIns="0" on a template SlideCraft wrote: one whose columns body-figure-split may re-divide
   badge?: StepBadge; // #975: a step's numbered arrow, drawn as the box itself (templates SlideCraft wrote only)
   // F0b (master-intake.md §2 部品0): the ACTUAL slide size (inches), stamped ONLY when the template is
   // NOT canonical 16:9 13.333×7.5. geometryRole's role thresholds are ratios of the slide dims, so an
@@ -775,8 +776,10 @@ export async function loadTemplate(
       const anchor = p.shapeXml.match(/<a:bodyPr\b[^>]*\banchor="(b|ctr)"/)?.[1];
       if (anchor === "b") p.anchorBottom = true;
       if (anchor === "ctr") p.anchorMiddle = true;
+      if (/<a:bodyPr\b[^>]*\blIns="0"/.test(p.shapeXml)) p.flush = true;
+      const badge = stepBadgeOf(p.name, themeColors);
+      if (badge) p.badge = badge;
     }
-    if (ownTemplate) for (const p of placeholders) { const badge = stepBadgeOf(p.name, themeColors); if (badge) p.badge = badge; }
     const decorations = extractDecorations(xml, themeColors);
     const staticTexts = extractStaticTexts(xml, masterTitleStyle, masterBodyStyle, themeColors, masterGeom);
     const background = extractBackground(xml, themeColors);

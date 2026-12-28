@@ -26,7 +26,7 @@ import * as S from "../src/mcp/session";
 
 const DIR = resolve(__dirname, "../public/templates/slide");
 const FILES = readdirSync(DIR).filter((f) => f.endsWith(".pptx")).sort();
-const KEPT = ["Executive", "公文書"]; // 列ごとの面がある・対象外の配布資料
+const KEPT = ["Executive"]; // 列ごとの面（カード）がある
 const TARGETS = FILES.filter((f) => !KEPT.some((k) => f.includes(k)));
 const bytesOf = (f: string) => new Uint8Array(readFileSync(resolve(DIR, f)));
 const TEXT = "- 申請は画面から行う\n- 確認は 1 日以内";
@@ -47,17 +47,19 @@ const textBox = (d: ReturnType<typeof drawn>) => d.layout.placeholders.find((p) 
 
 describe.each(TARGETS)("%s", (file) => {
   it("箱 3 つの横長の図は本文の下へ。文字は 9pt 以上、本文の大きさ以下で、元の 2 枠の範囲に収まる", async () => {
-    const d = drawn(await loadTemplate(bytesOf(file)), deckOf(`${TEXT}\n\n${flow(3)}`));
+    // 配布資料は本文が 12pt なので、箱 3 つは横に広げた列で足り、箱 5 つから下へ置く。
+    const n = file.includes("公文書") ? 5 : 3;
+    const d = drawn(await loadTemplate(bytesOf(file)), deckOf(`${TEXT}\n\n${flow(n)}`));
     const [a, b] = ["Body1.Left", "Body2.Right"].map((n) => d.raw.placeholders.find((p) => p.name === n)!.style);
     const text = textBox(d);
     expect(d.labelPt).toBeGreaterThanOrEqual(9);
     expect(d.labelPt).toBeLessThanOrEqual(a.fontSize + 1e-6);
     expect(d.region.y).toBeGreaterThanOrEqual(text.y + text.h - 1e-6);
     expect(text.w).toBeCloseTo(b.x + b.w - a.x, 6);
-    for (const n of diagramNodeBoxes(d.spec, { omitTitle: true, region: d.region })!.values()) {
-      expect(n.x).toBeGreaterThanOrEqual(a.x);
-      expect(n.x + n.w).toBeLessThanOrEqual(b.x + b.w);
-      expect(n.y + n.h).toBeLessThanOrEqual(Math.max(a.y + a.h, b.y + b.h));
+    for (const box of diagramNodeBoxes(d.spec, { omitTitle: true, region: d.region })!.values()) {
+      expect(box.x).toBeGreaterThanOrEqual(a.x);
+      expect(box.x + box.w).toBeLessThanOrEqual(b.x + b.w);
+      expect(box.y + box.h).toBeLessThanOrEqual(Math.max(a.y + a.h, b.y + b.h));
     }
   });
 
@@ -104,7 +106,12 @@ describe.each(TARGETS)("%s", (file) => {
     for (const v of ["| A | B |\n|---|---|\n| 1 | 2 |", "```diagram\ntype: pie\nnodes:\n  - {id: a, label: a, value: 1}\n  - {id: b, label: b, value: 2}\n```"]) {
       const deck = deckOf(`${TEXT}\n\n${v}`);
       const raw = t.layouts.find((l) => l.name === "Column.2Body.Equal")!;
-      expect(findSlideLayout(t, deck.slides[1], raw.name)).toBe(raw);
+      // 左右に並べたまま。幅は図の側へ寄せる（body-figure-split）。
+      const [a, b] = ["Body1.Left", "Body2.Right"].map((n) => findSlideLayout(t, deck.slides[1], raw.name)!.placeholders.find((p) => p.name === n)!.style);
+      const from = raw.placeholders.find((p) => p.name === "Body2.Right")!.style;
+      expect([a.y, b.y, b.h]).toEqual([from.y, from.y, from.h]);
+      expect(b.x).toBeGreaterThan(a.x + a.w);
+      expect(b.w).toBeGreaterThan(from.w);
     }
     const marked = deckOf(`<!-- arrange: stack -->\n${TEXT}\n\n${flow(3)}`).slides[1];
     const one = t.layouts.find((l) => l.name === "Content.1Body.Single")!;

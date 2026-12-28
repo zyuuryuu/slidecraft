@@ -4,6 +4,7 @@
 
 ## 基盤・アーキテクチャ
 
+- **内蔵テンプレートの仕上げと、文と図の幅の割り当て** — 本文域を 1 つの幅にそろえ、列・数値・比較・カード・結論の枠と面を `src/engine/template-finish.ts`（デザインの型を持つ 6 種だけ）で整える。左右の内側の余白は 0（`flush`）。文と図を並べたスライドは `body-figure-split.ts` が文の読める最小の幅（34〜46%）を選び、残りを図に渡す。SlideCraft 製で `flush` の枠だけが対象／2026-12-28
 - **内蔵テンプレートの体裁を PowerPoint が読む形に** — Office は `a:lstStyle` の `a:defPPr` を体裁に使わない（[MS-OI29500] 2.1.1383）ため、`lvl1pPr`〜`lvl5pPr` に書く。題名の枠（idx 15）は `type="title"`。0.6.0 までの SlideCraft 製テンプレートは `src/engine/lststyle-level1.ts` が開くときに直す。`tests/office-text-style.test.ts` が、Office の継承だけをたどる読み手とプレビューの読みを全レイアウトで照合する／2026-12-28
 - **内蔵テンプレートの本文を游ゴシック Medium に** — 標準の太さは PowerPoint で細く見えた。見出しは本物の太字がある Yu Gothic のまま。`<a:ea>` をマスターの各段と枠に書く（`lststyle-level1.typefaceXml`）／2026-12-28
 - **KPI の値を 1 行に保つ** — 見積りで 1 行・幅の 75% を超える値の枠に `wrap="none"`（中央揃えは左右の余白も 0。LibreOffice は枠の `wrap` を読まないため）。判定は `title-fit.isTightLine`、書き出しとプレビューは `GroupOverlay.oneLine` を読む／2026-12-28
