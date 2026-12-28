@@ -51,11 +51,11 @@ export interface NativeChart {
   percentArea?: boolean;
   /** #1126: series on PowerPoint's second pair of axes (pptx-native-second-axis). */
   secondAxis?: SecondAxis;
-  /** #1126: names of the value axes, written level at a place of the frame (shares), as the painter has them. */
   edgeToEdge?: boolean;
-  axisNames?: { left?: AxisName; right?: AxisName; category?: AxisName };
+  /** #1126: the category axis' title, at a place of the frame (shares). */
+  categoryName?: AxisName;
   /** #1126: shapes inside the chart: what the painter draws beside the data (pptx-native-user-shapes). */
-  drawing?: { frame: Box; marks: XyMarks; theme: ThemeConfig };
+  drawing?: { frame: Box; marks: XyMarks; names: { text: string; box: Box; align: "left" | "right" }[]; theme: ThemeConfig };
   /** Text over the chart (a doughnut's centre); the box is in shares of the chart's frame. */
   overlay?: { box: Box; lines: { text: string; pt: number }[]; color: string; fonts: [first: string, rest: string] };
 }

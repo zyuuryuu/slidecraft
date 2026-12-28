@@ -139,14 +139,14 @@ describe("#1126 second axis", () => {
 
   it("the native chart has the same two ranges and a line on the second pair of axes", async () => {
     const x = spec(TWO_AXES).xychart!;
-    const { doc } = await native(TWO_AXES);
+    const { doc, drawing } = await native(TWO_AXES);
     const axes = all(doc, "c:valAx");
     expect(axes.map((a) => [Number(val(a, "c:min")), Number(val(a, "c:max"))])).toEqual([xychartRange(x), rightRange(x)!].map((r) => [r.ymin, r.ymax]));
     expect(axes.map((a) => val(a, "c:delete"))).toEqual(["0", "0"]);
     expect(val(axes[1], "c:crosses")).toBe("max");
     const own = all(all(doc, "c:lineChart")[0], "c:axId").map((a) => a.getAttribute("val"));
     expect(own).toContain(val(axes[1], "c:axId"));
-    expect(all(doc, "a:t").map((t) => t.textContent)).toEqual(["売上（億円）", "利益率（%）"]);
+    expect(all(drawing!, "a:t").map((t) => t.textContent)).toEqual(["売上（億円）", "利益率（%）"]);
   });
 });
 

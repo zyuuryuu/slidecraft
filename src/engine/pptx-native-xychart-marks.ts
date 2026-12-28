@@ -9,6 +9,7 @@ import type { XyChart } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { estTextWidth } from "./draw-target";
 import type { XychartLayout } from "./diagram-xychart";
+import { valueAxisNames } from "./xychart-axes-paint";
 import { pieLabelInk } from "./diagram-pie";
 import { dimColor } from "./series-colors";
 import { AXIS_PT, hex, type NativeChart, type NativeChartSeries, type SeriesFormat, type SeriesLabels } from "./pptx-native-chart-base";
@@ -119,11 +120,7 @@ export function marksOf(x: XyChart, lay: XychartLayout, second: number[], theme:
         ...(right ? { shown: { step: right.step, format: partFormat(right) } } : {}),
       },
     } : {}),
-    axisNames: {
-      ...(x.ylabel ? { left: { text: x.ylabel, ...(sideways ? at(lay.x1 - width(x.ylabel) - 0.05, lay.yBot + 0.28) : at(lay.x0 - 0.35, lay.headY - 0.25)) } } : {}),
-      ...(x.xlabel ? { category: { text: x.xlabel, ...(sideways ? at(lay.x0 - 0.06 - width(x.xlabel), lay.headY - 0.25) : at((lay.x0 + lay.x1 - width(x.xlabel)) / 2, lay.yBot + 0.28)) } } : {}),
-      ...(right && x.ylabel2 ? { right: { text: x.ylabel2, ...at(lay.x1 + 0.35 - width(x.ylabel2), lay.headY - 0.25) } } : {}),
-    },
-    ...(lay.marks ? { drawing: { frame: f, marks: lay.marks, theme } } : {}),
+    ...(x.xlabel ? { categoryName: { text: x.xlabel, ...(sideways ? at(lay.x0 - 0.06 - width(x.xlabel), lay.headY - 0.25) : at((lay.x0 + lay.x1 - width(x.xlabel)) / 2, lay.yBot + 0.28)) } } : {}),
+    ...(lay.marks ? { drawing: { frame: f, marks: lay.marks, names: valueAxisNames(lay), theme } } : {}),
   };
 }

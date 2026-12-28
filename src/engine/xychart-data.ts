@@ -161,8 +161,9 @@ export const hasExtras = (x: XyChart): boolean =>
   !!(x.lines?.length || x.growth || x.notes?.length || x.legend === "end") || barStyle(x) === "range" || x.series.some((s, i) => s.kind === "target" || isRight(x, i));
 
 /** #1126: lines with their names at the end run from edge to edge of the plot (PowerPoint: axis position "on tick
- *  marks"), so that the names stand right beside them. */
-export const edgeToEdge = (x: XyChart): boolean => x.legend === "end" && x.categories.length > 1 && x.series.every((s) => s.kind === "line");
+ *  marks"), so that the names stand right beside them. With written values they keep their distance: those of the
+ *  first points would lie on the axis. */
+export const edgeToEdge = (x: XyChart): boolean => !x.labels && x.legend === "end" && x.categories.length > 1 && x.series.every((s) => s.kind === "line");
 
 /** Bars below, lines of the right axis above: the share of the height the bars take, and where the lines start. */
 const BARS_TO = 0.58;

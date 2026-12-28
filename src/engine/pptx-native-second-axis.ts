@@ -4,7 +4,7 @@
  * only together with options that change the first one, so the pair is written here as a copy of the first.
  * Pure logic (R2).
  */
-import type { AxisName, NativeChart, SecondAxis } from "./pptx-native-chart-base";
+import type { AxisName, SecondAxis } from "./pptx-native-chart-base";
 
 const CAT = "2094734600";
 const VAL = "2094734601";
@@ -33,22 +33,16 @@ export function addSecondAxis(chartXml: string, axis: SecondAxis): string {
   return groups.replace(/(<\/c:(?:valAx|catAx|serAx)>)(?![\s\S]*<\/c:(?:valAx|catAx|serAx)>)/, (end) => `${end}${val2}${cat2}`);
 }
 
-/** Writes the names of the value axes level and at a place of their own; PowerPoint would turn them and put them
- *  beside the numbers, where a fixed plot area leaves no room. */
-export function placeAxisNames(chartXml: string, names: NonNullable<NativeChart["axisNames"]>, look: { pt: number; font: string; color: string }): string {
-  const title = (n: AxisName) => {
-    const run = `<a:solidFill><a:srgbClr val="${look.color}"/></a:solidFill><a:latin typeface="${esc(look.font)}"/><a:ea typeface="${esc(look.font)}"/>`;
-    const sz = Math.round(look.pt * 100);
-    return `<c:title><c:tx><c:rich><a:bodyPr rot="0" vert="horz"/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${sz}" b="0">${run}</a:defRPr></a:pPr><a:r><a:rPr lang="ja-JP" sz="${sz}" b="0">${run}</a:rPr><a:t>${esc(n.text)}</a:t></a:r></a:p></c:rich></c:tx>`
-      + `<c:layout><c:manualLayout><c:xMode val="edge"/><c:yMode val="edge"/><c:x val="${n.x.toFixed(5)}"/><c:y val="${n.y.toFixed(5)}"/></c:manualLayout></c:layout><c:overlay val="0"/></c:title>`;
-  };
-  let seen = 0;
-  return chartXml.replace(/<c:(cat|val)Ax>[\s\S]*?<\/c:\1Ax>/g, (ax, kind) => {
-    if (kind === "cat" && ax.includes('<c:delete val="1"/>')) return ax;
-    const name = kind === "cat" ? names.category : seen++ === 0 ? names.left : names.right;
-    const bare = ax.replace(/<c:title>[\s\S]*?<\/c:title>/, "");
-    return name ? bare.replace(/<c:numFmt /, () => `${title(name)}<c:numFmt `) : bare;
-  });
+/** Takes the axis titles out and writes the category axis' at a place of its own. The value axes' names stand level
+ *  above their numbers, where LibreOffice wraps a title in a narrow chart: they are drawn as shapes. */
+export function placeAxisNames(chartXml: string, category: AxisName | undefined, look: { pt: number; font: string; color: string }): string {
+  const bare = chartXml.replace(/<c:(cat|val)Ax>[\s\S]*?<\/c:\1Ax>/g, (ax) => ax.replace(/<c:title>[\s\S]*?<\/c:title>/, ""));
+  if (!category) return bare;
+  const run = `<a:solidFill><a:srgbClr val="${look.color}"/></a:solidFill><a:latin typeface="${esc(look.font)}"/><a:ea typeface="${esc(look.font)}"/>`;
+  const sz = Math.round(look.pt * 100);
+  const title = `<c:title><c:tx><c:rich><a:bodyPr rot="0" vert="horz"/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${sz}" b="0">${run}</a:defRPr></a:pPr><a:r><a:rPr lang="ja-JP" sz="${sz}" b="0">${run}</a:rPr><a:t>${esc(category.text)}</a:t></a:r></a:p></c:rich></c:tx>`
+    + `<c:layout><c:manualLayout><c:xMode val="edge"/><c:yMode val="edge"/><c:x val="${category.x.toFixed(5)}"/><c:y val="${category.y.toFixed(5)}"/></c:manualLayout></c:layout><c:overlay val="0"/></c:title>`;
+  return bare.replace(/<c:catAx>[\s\S]*?<\/c:catAx>/, (ax) => ax.replace(/<c:numFmt /, () => `${title}<c:numFmt `)); // the first one is the visible one
 }
 
 /** Lines from edge to edge of the plot: the value axis crosses on the categories instead of between them. */

@@ -102,7 +102,7 @@ function growthArrow(x: XyChart, p: Plot, values: readonly PlacedValue[], target
 }
 
 /** Each note at the free place nearest to its point; the line to it does not run over a text or another note. */
-function placeNotes(x: XyChart, p: Plot, solid: readonly Box[], texts: readonly Box[]): XyMarks["notes"] {
+function placeNotes(x: XyChart, p: Plot, solid: readonly Box[], texts: readonly Box[], arrow: readonly Box[]): XyMarks["notes"] {
   const out: XyMarks["notes"] = [];
   for (const n of notePoints(x)) {
     const at = p.at(n.value, n.si);
@@ -123,7 +123,8 @@ function placeNotes(x: XyChart, p: Plot, solid: readonly Box[], texts: readonly 
         const over = taken.filter((t) => cross(box, t, 0.05)).length;
         const path = along(from, to).slice(0, -3);
         const cut = [...texts, ...out.map((o) => o.box)].filter((t) => path.some((q) => cross(q, t))).length + (p.bars.some((b) => path.some((q) => cross(q, b))) ? 1 : 0);
-        const cost = over * 100 + cut * 4 + reach + (by > to.y ? 0.4 : 0);
+        const through = arrow.some((t) => path.some((q) => cross(q, t))) ? 1 : 0;
+        const cost = over * 100 + (cut + through) * 4 + reach + (by > to.y ? 0.4 : 0);
         if (!best || cost < best.cost) best = { cost, box, from };
       }
     }
@@ -173,9 +174,10 @@ export function placeMarks(x: XyChart, p: Plot): { marks: XyMarks; values: Place
   const values = clearValues(p.values.filter((v) => !v.of || !named.has(`${v.of.si},${v.of.ci}`)), { blocks: [...lineBoxes, ...targets], bars: p.bars, points: p.polylines.flatMap((l) => l.pts) });
   const growth = growthArrow(x, p, values, targets, lineBoxes);
   const texts = [...values.map(inked), ...ends, ...(growth ? [growth.pill] : []), ...lines.flatMap((l) => (l.label ? [l.label] : []))];
+  const arrow = growth ? along(growth.from, growth.to) : [];
   const solid = [
-    ...p.bars, ...lineBoxes, ...targets, ...(growth ? along(growth.from, growth.to) : []),
+    ...p.bars, ...lineBoxes, ...targets, ...arrow,
     ...p.polylines.flatMap((l) => l.pts.slice(1).flatMap((q, i) => along(l.pts[i], q))),
   ];
-  return { marks: { lines, targets, growth, notes: placeNotes(x, p, solid, texts), ends }, values };
+  return { marks: { lines, targets, growth, notes: placeNotes(x, p, solid, texts, arrow), ends }, values };
 }

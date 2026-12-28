@@ -3,7 +3,7 @@
  * fill of single points, and data labels with their own position, colour and number format per series and point.
  * Element order follows dml-chart.xsd (dPt, dLbls, then cat or xVal). Pure logic (R2).
  */
-import { VALUE_PT, type SeriesFormat, type SeriesLabels } from "./pptx-native-chart-base";
+import { AXIS_PT, VALUE_PT, type SeriesFormat, type SeriesLabels } from "./pptx-native-chart-base";
 
 const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 const solid = (rgb: string) => `<a:solidFill><a:srgbClr val="${rgb}"/></a:solidFill>`;
@@ -27,7 +27,7 @@ function labelsXml(l: SeriesLabels, pt: number): string {
     ? `<c:tx><c:rich><a:bodyPr wrap="none"/><a:lstStyle/><a:p><a:r><a:rPr lang="ja-JP" sz="${Math.round(pt * 100)}" b="${l.bold ? 1 : 0}">${solid(l.pointColors?.[i] ?? l.color)}<a:latin typeface="${attr(l.font)}"/><a:ea typeface="${attr(l.font)}"/></a:rPr><a:t>${attr(l.pointTexts[i])}</a:t></a:r></a:p></c:rich></c:tx>`
     : "");
   const own = [...new Set([l.pointFormats, l.pointColors, l.pointPositions, l.shiftX, l.shiftY, l.pointTexts, l.named && { [l.named.point]: 1 }].flatMap((m) => Object.keys(m ?? {})).map(Number))].sort((a, b) => a - b);
-  const points = own.map((i) => `<c:dLbl><c:idx val="${i}"/>${shift(i)}${text(i)}${labelBody(l, pt, l.pointFormats?.[i] ?? l.format, l.pointColors?.[i] ?? l.color, l.pointPositions?.[i] ?? l.position, true, l.named?.point === i ? l.named : undefined)}</c:dLbl>`);
+  const points = own.map((i) => `<c:dLbl><c:idx val="${i}"/>${shift(i)}${text(i)}${labelBody(l, l.named?.point === i ? (pt * AXIS_PT) / VALUE_PT : pt, l.pointFormats?.[i] ?? l.format, l.pointColors?.[i] ?? l.color, l.pointPositions?.[i] ?? l.position, true, l.named?.point === i ? l.named : undefined)}</c:dLbl>`);
   return `<c:dLbls>${points.join("")}${labelBody(l, pt, l.format, l.color, l.position, !l.pointTexts && !l.named?.only)}${l.shiftX || l.shiftY ? NO_LEADER_LINES : ""}</c:dLbls>`;
 }
 

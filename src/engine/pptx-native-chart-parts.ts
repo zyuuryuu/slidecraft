@@ -50,11 +50,12 @@ const DRAWING_CT = "application/vnd.openxmlformats-officedocument.drawingml.char
 /** #1126: what the marks of a chart need in its XML: the second axes, the axis names, and the shapes inside it. */
 function withMarks(xml: string, nc: NativeChart, scale: number, look: { font: string; color: string }): { chartXml: string; drawingXml?: string } {
   let chartXml = nc.secondAxis ? addSecondAxis(xml, nc.secondAxis) : xml;
-  if (nc.axisNames) chartXml = placeAxisNames(chartXml, nc.axisNames, { pt: drawnPt(AXIS_PT, scale), ...look });
+  if (nc.drawing) chartXml = placeAxisNames(chartXml, nc.categoryName, { pt: drawnPt(AXIS_PT, scale), ...look });
   if (nc.secondAxis || nc.edgeToEdge) chartXml = chartXml.replace(/<c:majorTickMark val="out"\s*\/>/g, '<c:majorTickMark val="none"/>'); // the painter has none, and a part of an axis would keep ticks without numbers
   if (nc.edgeToEdge) chartXml = crossOnCategories(chartXml);
   if (!nc.drawing) return { chartXml };
   const target = new UserShapesTarget(nc.drawing.frame, scale, { line: "線", shape: "注釈", text: "文字" });
+  for (const n of nc.drawing.names) target.text([{ text: n.text, fontSize: AXIS_PT, fontFace: look.font, color: look.color, bold: false }], n.box, { align: n.align, valign: "middle" });
   paintOverlay(target, nc.drawing.marks, nc.drawing.theme);
   const drawingXml = target.xml();
   return drawingXml ? { chartXml: chartXml.replace("</c:chartSpace>", `<c:userShapes r:id="${DRAWING_REL_ID}"/></c:chartSpace>`), drawingXml } : { chartXml };

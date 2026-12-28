@@ -23,6 +23,7 @@ import {
 import { legendSeries } from "./xychart-extras";
 import { TARGET_THICK, marksHeadroom, marksRight, placeMarks, type XyMarks } from "./xychart-marks";
 import { beside, clearValues, type PlacedValue } from "./xychart-labels";
+import { paintAxes } from "./xychart-axes-paint";
 import { paintEnds, paintOverlay, paintTargets } from "./xychart-marks-paint";
 
 export { xychartRange } from "./xychart-data";
@@ -293,35 +294,6 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
     ...(sideways ? { horizontal: { xBase: xToPix(Math.max(ymin, base)), labelW: nameWidth(cats) } } : {}),
     bbox: frame?.bbox ?? { minX: 0.1, minY: top - 0.05, maxX: SLIDE_W - 0.2, maxY: (legend.length ? legendY + 0.3 : yBot + 0.35 + nameBelow) },
   };
-}
-
-/** The gridlines, tick labels, axes, axis name and category names. */
-function paintAxes(dt: DrawTarget, lay: XychartLayout, theme: ThemeConfig): void {
-  const grid = theme.diagram_style.edge_color;
-  const ink = bareTextColor(theme);
-  const run = (text: string, fontSize: number) => [{ text, fontSize, fontFace: theme.fonts.body, color: ink, bold: false }];
-  const side = lay.horizontal;
-  const labelW = Math.min(0.78, lay.x0 - lay.bbox.minX - 0.07);
-  for (const tk of lay.yticks) {
-    const [from, to] = tk.x === undefined ? [{ x: lay.x0, y: tk.y }, { x: lay.x1, y: tk.y }] : [{ x: tk.x, y: lay.yTop }, { x: tk.x, y: lay.yBot }];
-    if (!lay.right?.apart) dt.line(from, to, { color: grid, width: 0.5, dash: true, arrow: false });
-    if (tk.x === undefined) dt.text(run(tk.label, 9), { x: lay.x0 - labelW - 0.07, y: tk.y - 0.12, w: labelW, h: 0.24 }, { align: "right", valign: "middle", shrink: true });
-    else dt.text(run(tk.label, 9), { x: tk.x - 0.4, y: lay.yBot + 0.04, w: 0.8, h: 0.24 }, { align: "center", valign: "middle", shrink: true });
-  }
-  if (side) {
-    dt.line({ x: side.xBase, y: lay.yTop }, { x: side.xBase, y: lay.yBot }, { color: ink, width: 1, arrow: false });
-    if (lay.xlabel) dt.text(run(lay.xlabel, 9), { x: lay.x0 - side.labelW, y: lay.headY - 0.26, w: side.labelW - 0.06, h: 0.22 }, { align: "right", valign: "middle", shrink: true });
-    if (lay.ylabel) dt.text(run(lay.ylabel, 9), { x: lay.x1 - 1.6, y: lay.yBot + 0.28, w: 1.6, h: 0.22 }, { align: "right", valign: "middle", shrink: true });
-    return;
-  }
-  dt.line({ x: lay.x0, y: lay.yTop }, { x: lay.x0, y: lay.yBot }, { color: ink, width: 1, arrow: false });
-  dt.line({ x: lay.x0, y: lay.yBase }, { x: lay.x1, y: lay.yBase }, { color: ink, width: 1, arrow: false });
-  if (lay.ylabel) dt.text(run(lay.ylabel, 9), { x: lay.x0 - 0.4, y: lay.headY - 0.26, w: 1.6, h: 0.22 }, { align: "left", valign: "middle", shrink: true });
-  if (lay.xlabel) dt.text(run(lay.xlabel, 9), { x: lay.x0, y: lay.yBot + 0.28, w: lay.x1 - lay.x0, h: 0.22 }, { align: "center", valign: "middle", shrink: true });
-  if (!lay.right) return;
-  dt.line({ x: lay.x1, y: lay.yTop }, { x: lay.x1, y: lay.yBot }, { color: ink, width: 1, arrow: false });
-  for (const tk of lay.right.ticks) dt.text(run(tk.label, 9), { x: lay.x1 + 0.07, y: tk.y - 0.12, w: 0.5, h: 0.24 }, { align: "left", valign: "middle", shrink: true });
-  if (lay.right.name) dt.text(run(lay.right.name, 9), { x: lay.x1 - 1.2, y: lay.headY - 0.26, w: 1.6, h: 0.22 }, { align: "right", valign: "middle", shrink: true });
 }
 
 export function paintXychart(dt: DrawTarget, lay: XychartLayout, theme: ThemeConfig): void {
