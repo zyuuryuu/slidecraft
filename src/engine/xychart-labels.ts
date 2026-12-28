@@ -66,6 +66,8 @@ interface Around { blocks: readonly Box[]; bars: readonly LabelledBar[]; lines: 
 const MOST = 1024; // combinations tried per category
 /** Values of one series of bars in different places cost this much: less than any two things on each other. */
 const UNEVEN = 7;
+/** A number on its own line: more than any move away from it. */
+const OWN_LINE = 2;
 
 /** Each category's movable values at their cheapest places. */
 function settle(values: readonly PlacedValue[], { blocks, bars, lines }: Around): { values: PlacedValue[]; cost: number } {
@@ -75,6 +77,8 @@ function settle(values: readonly PlacedValue[], { blocks, bars, lines }: Around)
   const out = [...values];
   const own = (v: PlacedValue) => things.filter((t) => cross(inked(v), t)).length + runs.filter((r) => r.si !== v.of?.si && r.boxes.some((b) => cross(inked(v), b))).length;
   const ofLine = (v: PlacedValue) => lines.some((l) => l.si === v.of?.si);
+  // the line of the number itself, on its way to the next point
+  const onOwn = (v: PlacedValue) => (runs.some((r) => r.si === v.of?.si && r.boxes.some((b) => cross(inked(v), b))) ? OWN_LINE : 0);
   // a line's number brings a ground along, which would cut a notch into the bar's end
   const edge = (v: PlacedValue) => { const t = ofLine(v) ? plateOf(v) : inked(v); return bars.filter((b) => cross(t, b) && !within(t, b)).length; };
   let total = 0;
@@ -84,12 +88,12 @@ function settle(values: readonly PlacedValue[], { blocks, bars, lines }: Around)
     const near = (v: PlacedValue) => fixed.filter((f) => cross(inked(v), inked(f))).length;
     const pairs = (set: readonly PlacedValue[]) => set.reduce((n, v, i) => n + set.slice(i + 1).filter((o) => cross(inked(v), inked(o))).length, 0);
     const now = movable.map((i) => out[i]);
-    if (pairs(now) + now.reduce((n, v) => n + own(v) + near(v) + (ofLine(v) ? edge(v) : 0), 0) === 0) continue;
+    if (pairs(now) + now.reduce((n, v) => n + own(v) + near(v) + onOwn(v) + (ofLine(v) ? edge(v) : 0), 0) === 0) continue;
     const options = now.map((v) => [v, ...v.alts!.map((a): PlacedValue => ({ ...v, ...a }))]);
     let sets: PlacedValue[][] = [[]];
     for (const o of options) sets = sets.flatMap((s) => (sets.length * o.length > MOST ? [[...s, o[0]]] : o.map((v) => [...s, v])));
     const cost = (set: readonly PlacedValue[]) => pairs(set) * 10
-      + set.reduce((n, v, i) => n + (own(v) + near(v)) * 8 + edge(v) * 3 + options[i].indexOf(v) * 0.5, 0);
+      + set.reduce((n, v, i) => n + (own(v) + near(v)) * 8 + edge(v) * 3 + onOwn(v) + options[i].indexOf(v) * 0.5, 0);
     const best = sets.map((s) => ({ s, c: cost(s) })).reduce((a, b) => (b.c < a.c ? b : a));
     total += best.c;
     best.s.forEach((v, k) => (out[movable[k]] = v));

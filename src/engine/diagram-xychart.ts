@@ -11,7 +11,7 @@
 
 import type { DiagramSpec, XyChart } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
-import { estTextWidth, type DrawTarget } from "./draw-target";
+import { estTextWidth, type Box, type DrawTarget } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 import { LEGEND_KEY_W, LEGEND_NAME_MAX, LEGEND_PITCH, NAME_LINE_H, NAME_LINE_MAX, NAME_PT, nameLines } from "./chart-names";
 import { pieLabelInk } from "./diagram-pie";
@@ -24,7 +24,7 @@ import { legendSeries } from "./xychart-extras";
 import { stackedValues, type StackPiece, type Unwritten } from "./stacked-values";
 import { LEGEND_ROW, VALUE_H, VALUE_MIN_PT, VALUE_PT, axisNameRows, headroom, leftOf, legendItems, legendName, nameWidth, largestFrame, rightOf, ticksBelow } from "./xychart-frame";
 import { underHeight } from "./xychart-table";
-import { colorsByName, ownColor, type Accents } from "./chart-own-colors";
+import { colorsByName, ownColor, partColors, type Accents } from "./chart-own-colors";
 import { BAR_FILL, TARGET_THICK, barsShare, marksHeadroom, placeMarks, type XyMarks } from "./xychart-marks";
 import { LINE_EDGE_PT, LINE_PT, beside, clearValues, overBars, plateOf, type PlacedValue } from "./xychart-labels";
 import { paintAxes } from "./xychart-axes-paint";
@@ -81,7 +81,7 @@ export interface XychartLayout {
 
 /** The colours of the series: the given ones, then the palette's (chart-own-colors). */
 export const xySeriesColors = (x: XyChart, palette: readonly string[], accents?: Accents): readonly string[] =>
-  colorsByName(palette, x.series.map((s) => s.name), x.series.map((_, si) => !isDim(x, si)), x.colors, accents);
+  (["stacked", "percent"].includes(barStyle(x)) && x.series.every((s) => s.kind === "bar") ? partColors : colorsByName)(palette, x.series.map((s) => s.name), x.series.map((_, si) => !isDim(x, si)), x.colors, accents);
 /** The colour given to a category, where its bar is the only one or one step of a run. */
 export const ownBarColor = (x: XyChart, ci: number, accents?: Accents): string | undefined => (oneBarEach(x) ? ownColor(x.colors, x.categories[ci], accents) : undefined);
 
@@ -246,12 +246,13 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
     return { x: at ? frame.bbox.minX + at.x : x0 + i * LEGEND_PITCH, w: at?.w ?? LEGEND_NAME_MAX, y: legendY + (at?.row ?? 0) * LEGEND_ROW, color: colors[gi % colors.length], ...dimSeries(gi), label: legendName(x!, gi), kind: series[gi].kind };
   });
 
+  const names: Box[] = sideways || !cats.length ? [] : [{ x: x0, y: yBot + 0.06, w: x1 - x0, h: 0.2 }]; // the row of category names
   let marks: XyMarks | undefined;
   if (x && hasExtras(x)) {
     const at = (v: number, si?: number) => (sideways ? xToPix(clamp(v)) : yToPix(v, si));
-    ({ marks, values } = placeMarks(x, { x0, x1, yTop, yBot, sideways, slotAt, slotW, at, ceiling: yTop - headroom(x) - over + 0.02, chartW, left: (frame?.bbox.minX ?? 0.1), namesW: sideways ? nameWidth(cats) : 0, under, colors, own: (ci) => ownBarColor(x, ci, accents), bars, polylines, values }));
+    ({ marks, values } = placeMarks(x, { x0, x1, yTop, yBot, sideways, slotAt, slotW, at, ceiling: yTop - headroom(x) - over + 0.02, chartW, left: (frame?.bbox.minX ?? 0.1), namesW: sideways ? nameWidth(cats) : 0, under, colors, own: (ci) => ownBarColor(x, ci, accents), bars, polylines, values, names }));
   } else if (x?.labels && polylines.length) {
-    values = clearValues(values, { blocks: [], bars, lines: polylines });
+    values = clearValues(values, { blocks: names, bars, lines: polylines });
   }
   const right: XychartLayout["right"] = other && { name: x.ylabel2 ?? "", ticks: [], apart: range.shownTo !== undefined };
   for (let v = other?.shownFrom ?? other?.ymin ?? 0; other && v <= other.ymax + 1e-9; v += other.step) right?.ticks.push({ y: yBot - ((v - other.ymin) / (other.ymax - other.ymin)) * (yBot - yTop), label: axisText(v, other) });

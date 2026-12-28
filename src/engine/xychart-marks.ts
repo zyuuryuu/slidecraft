@@ -88,6 +88,8 @@ export interface Plot {
   bars: readonly LabelledBar[];
   polylines: readonly { si: number; pts: readonly Pt[] }[];
   values: PlacedValue[];
+  /** The category names under the plot. */
+  names: readonly Box[];
 }
 
 const boxOf = (a: Pt, b: Pt): Box => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
@@ -190,7 +192,7 @@ export function placeMarks(x: XyChart, p: Plot): { marks: XyMarks; values: Place
 
   const lineBoxes = lines.map((l) => boxOf(l.from, l.to));
   const named = new Set(ends.map((e) => `${e.si},${e.ci}`)); // the name at the end already says this value
-  const values = clearValues(p.values.filter((v) => !v.of || !named.has(`${v.of.si},${v.of.ci}`)), { blocks: [...lineBoxes, ...targets], bars: p.bars, lines: p.polylines });
+  const values = clearValues(p.values.filter((v) => !v.of || !named.has(`${v.of.si},${v.of.ci}`)), { blocks: [...p.names, ...lineBoxes, ...targets], bars: p.bars, lines: p.polylines });
   const things = [...values.map(inked), ...p.bars, ...targets, ...p.polylines.flatMap((l) => l.pts.map((q) => ({ x: q.x, y: q.y - 0.05, w: 0, h: 0.1 })))];
   const topOf = (a: number, b: number) => Math.min(p.yBot, ...things.filter((t) => t.x < b && t.x + t.w > a).map((t) => t.y));
   const groups = placeGroups(x, { slotAt: p.slotAt, slotW: p.slotW, left: p.x0 - p.namesW }, topOf);

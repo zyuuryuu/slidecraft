@@ -56,6 +56,28 @@ describe("numbers of thin stacked pieces", () => {
     }
     expect(nc.options.layout).toBeDefined(); // the places count from the painter's plot
   });
+  // PowerPoint draws the bars itself, from the gap between them: once thicker than the painter's, they ran under the numbers
+  it.each([["upright", ""], ["sideways", "\n  horizontal: true"]])("stand clear of the bars PowerPoint draws, on either side (%s)", (_, extra) => {
+    for (const region of [REGION, { x: 1, y: 1, w: 7, h: 3 }, { x: 1, y: 1, w: 5, h: 4.5 }]) {
+      const spec = chart(STACK + extra);
+      const lay = computeXychartLayout(spec, 0.8, region);
+      const nc = chartSpecToNativeChart(spec, THEME, region)!;
+      const bars = nc.types?.find((t) => t.type === "bar")?.options ?? nc.options;
+      const across = extra ? lay.yBot - lay.yTop : lay.x1 - lay.x0;
+      const thick = across / spec.xychart!.categories.length / (1 + bars.barGapWidthPct! / 100);
+      const frame = extra ? lay.bbox.maxY - lay.bbox.minY : lay.bbox.maxX - lay.bbox.minX;
+      let seen = 0;
+      Object.values(nc.series!).forEach(({ labels }, si) => {
+        for (const v of lay.values.filter((a) => a.aside && a.piece?.si === si)) {
+          const shift = Math.abs((extra ? labels!.shiftY! : labels!.shiftX!)[v.piece!.ci]) * frame;
+          const half = (extra ? digits(v).h : digits(v).w) / 2;
+          expect(shift - half, `${v.text} in ${region.w} x ${region.h}`).toBeGreaterThan(thick / 2);
+          seen++;
+        }
+      });
+      expect(seen).toBeGreaterThan(0);
+    }
+  });
   it("say so when there is no room for them at all", () => {
     const spec = chart(many(14));
     const region = { x: 1, y: 1, w: 4.5, h: 3 };
