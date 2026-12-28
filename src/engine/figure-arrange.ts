@@ -147,3 +147,18 @@ function search(spec: DiagramSpec, written: FigureBox | undefined, place: (spec:
   const enough = now.inside ? larger && chosen.min >= now.min * 0.95 : chosen.min >= Math.min(now.min, READABLE_PT);
   return enough ? chosen.at : undefined;
 }
+
+/** A gantt chart whose names would be too small to read in `box`, one row a task: as a plan with the names inside the bars,
+ *  where tasks that do not overlap share a row (diagram-roadmap), when that is larger. A style the author wrote stays. */
+export function planArrangement(spec: DiagramSpec, box: FigureBox): Arrangement | undefined {
+  if (spec.type !== "gantt" || !spec.gantt || spec.gantt.style) return undefined;
+  const key = JSON.stringify([spec, box.w, box.h]);
+  const known = seen.get(key);
+  if (known) return known.at;
+  const smallest = (s: DiagramSpec) => paintedExtent(s, { omitTitle: true, useHeaderBar: false, region: box })?.minFontPt ?? 0;
+  const now = smallest(spec), gantt = { ...spec.gantt, style: "roadmap" as const };
+  const at = now < READABLE_PT && smallest({ ...spec, gantt }) >= now * MIN_GAIN ? { direction: spec.direction, layout: spec.layout, gantt } : undefined;
+  if (seen.size >= KEPT) seen.delete(seen.keys().next().value!);
+  seen.set(key, { at });
+  return at;
+}

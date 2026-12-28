@@ -55,7 +55,7 @@ Source: 販売管理データ（2026 年度）`,
     id: "process-diagnosis",
     label: "工程の診断",
     when: "どこで止まり、どう直すか。工程別の日数・原因・打ち手",
-    tips: "工程は 4〜6 個、順番どおりに書く。日数は 2 桁まで（桁が多いと細い棒の数字が重なる）。原因と打ち手は 1 つ 7 字まで。highlight は止まっている工程 1 つ。待ちに accent1、作業に控えめな色を付ける。示唆には直した後の合計を書く",
+    tips: "工程は 4〜6 個、順番どおりに書く。日数は 2 桁まで（桁が多いと細い棒の数字が重なる）。原因と打ち手は 1 つ 7 字まで。highlight は止まっている工程 1 つ。colors は待ちに accent1、作業に accent2（accent3 は accent1 の濃淡のテンプレートがあり、薄くなる行で見分けにくい）。示唆には直した後の合計を書く",
     markdown: `# 導入までの 40 日のうち 14 日は審査の順番待ち
 > 工程ごとの日数と原因・打ち手
 
@@ -70,7 +70,7 @@ xychart:
   highlight: [審査]
   colors:
     - {name: 待ち, color: accent1}
-    - {name: 作業, color: accent3}
+    - {name: 作業, color: accent2}
   categories: [申し込み, 審査, 設定, 教育, 切り替え]
   series:
     - {kind: bar, name: 作業, values: [2, 3, 5, 4, 2]}

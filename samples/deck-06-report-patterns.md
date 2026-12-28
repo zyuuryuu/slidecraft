@@ -374,7 +374,7 @@ xychart:
   highlight: [審査]
   colors:
     - {name: 待ち, color: accent1}
-    - {name: 作業, color: accent3}
+    - {name: 作業, color: accent2}
   categories: [申し込み, 審査, 設定, 教育, 切り替え]
   series:
     - {kind: bar, name: 作業, values: [2, 3, 5, 4, 2]}

@@ -15,7 +15,7 @@
 import type { DiagramSpec } from "./schema";
 import type { FigureBlock } from "./slide-schema";
 import { arrangedSpec, FIT_PAD, type Box, type FigureBox } from "./draw-target";
-import { readableArrangement } from "./figure-arrange";
+import { planArrangement, readableArrangement } from "./figure-arrange";
 import { NODE_TEXT_PT, nodeTextPt } from "./figure-text";
 import type { FigureRegion } from "./visual-placement";
 import { nodeEdgeLayout, SECOND_ENGINE_TYPES } from "./diagram-painter";
@@ -146,6 +146,8 @@ function arrangedInFrame(spec: DiagramSpec, written: FigureBox | undefined, fram
 /** The box a diagram beside text or in a layout block is drawn in: `box` itself, or the part of it that a more readable
  *  arrangement takes. */
 export function arrangedIn(spec: DiagramSpec, box: FigureBox): FigureBox {
+  const plan = planArrangement(spec, box);
+  if (plan) return { ...box, arranged: plan };
   const written = keptInside(spec, box, box, Infinity, box.textPt) ?? box;
   const c = arrangedInFrame(spec, written, box, { textPt: box.textPt, maxPt: box.textPt ?? NODE_TEXT_PT });
   return c ? { ...c.region, textPt: box.textPt } : written;
@@ -203,6 +205,7 @@ function drawBox(r: FigureRegion, ph: NonNullable<FigureRegion["ph"]>, textPt: n
   const spec = nativeDiagramSpec(r.figure);
   if (!r.solo) return spec ? arrangedIn(spec, { ...frame, textPt }) : frame;
   if (!spec) return undefined;
+  if (spec.type === "gantt") return arrangedIn(spec, frame);
   if (SELF_ARRANGING.has(spec.type)) return frame;
   const roomy = baseLineFactor(ph.style.levelSpacing) > 1; // the same mark body-balance reads (#977)
   return (roomy ? enlargedDiagramRegion(spec, frame, ph.style.fontSize) : undefined) ?? soloDiagramRegion(spec, frame, textPt);

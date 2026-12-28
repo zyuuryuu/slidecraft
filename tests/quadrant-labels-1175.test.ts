@@ -21,6 +21,12 @@ describe.each([["全面", undefined], ["文の横", { w: 6.5, h: 5 }], ["せま�
       expect(b.x + b.w, p.label).toBeLessThanOrEqual(lay.x0 + lay.size + 1e-6);
     }
   });
+  it("象限の名前は 1 行で書かれ、点とその名前に重ならない", () => {
+    expect(lay.names.map((n) => n.lines)).toEqual([["すぐに着手"], ["計画して進める"], ["見送る"], ["後で考える"]]);
+    for (const n of lay.names) for (const p of lay.points) {
+      expect(overlapArea(n.box, p.at.box), `${n.lines[0]} / ${p.label}`).toBeCloseTo(0, 6);
+    }
+  });
   it("名前どうし・ほかの点と重ならない", () => {
     lay.points.forEach((p, i) => lay.points.forEach((o, j) => {
       if (i === j) return;
@@ -28,4 +34,12 @@ describe.each([["全面", undefined], ["文の横", { w: 6.5, h: 5 }], ["せま�
       expect(overlapArea(p.at.box, { x: o.px - 0.07, y: o.py - 0.07, w: 0.14, h: 0.14 }), `${p.label} / ${o.label}`).toBeCloseTo(0, 6);
     }));
   });
+});
+
+it("いちばん小さい枠では、象限の名前を語の切れ目で 2 行にし、点の名前はその下を避ける", () => {
+  const lay = computeQuadrantLayout(spec, 1, { w: 3.4, h: 3.4 });
+  const wrapped = lay.names.find((n) => n.lines.length > 1)!;
+  expect(wrapped.lines).toEqual(["計画して", "進める"]);
+  expect(wrapped.box.h).toBeGreaterThanOrEqual((2 * lay.namePt * 1.2) / 72);
+  for (const p of lay.points) expect(overlapArea(wrapped.box, p.at.box), p.label).toBeCloseTo(0, 2);
 });

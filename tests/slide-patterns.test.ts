@@ -10,6 +10,7 @@ import * as G from "../src/mcp/guides";
 import { getBootstrap } from "../src/mcp/bootstrap";
 import { SLIDE_PATTERNS, slidePatternMenu } from "../src/engine/slide-patterns";
 import JSZip from "jszip";
+import { tellApart } from "../src/engine/series-colors";
 import { slideFigures } from "../src/engine/slide-figures";
 
 const TEMPLATES = resolve(__dirname, "../public/templates/slide");
@@ -48,6 +49,20 @@ describe("page patterns", () => {
       expect([SLIDE_PATTERNS[i].id, slideFigures(slide).length]).toEqual([SLIDE_PATTERNS[i].id, 1]);
     }
   }, 30_000); // 16 pages drawn and exported: close to the default 5 s on a busy machine
+
+  it.each(bundled)("%s: the two parts of a process bar never look alike, in the highlighted row or out of it", async (file) => {
+    const s = S.createSession(null);
+    await S.newProject(s, readFileSync(resolve(TEMPLATES, file)), SLIDE_PATTERNS.find((p) => p.id === "process-diagnosis")!.markdown);
+    const zip = await JSZip.loadAsync((await S.exportPptxBytes(s, "reject", "native")).bytes);
+    const series = (await zip.file("ppt/charts/chart1.xml")!.async("string")).split("<c:ser>");
+    const fills = (name: string) => {
+      const ser = series.find((x) => x.includes(`<c:v>${name}</c:v>`))!;
+      return [...new Set([...ser.matchAll(/<c:spPr><a:solidFill><a:srgbClr val="([0-9A-F]{6})"/g)].map((m) => `#${m[1]}`))];
+    };
+    const [wait, work] = [fills("待ち"), fills("作業")];
+    expect([wait.length, work.length]).toEqual([2, 2]); // the highlighted row, and the faded ones
+    for (const a of wait) for (const b of work) expect([a, b, tellApart(a, b)]).toEqual([a, b, true]);
+  });
 });
 
 describe("get_slide_pattern", () => {

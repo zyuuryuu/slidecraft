@@ -124,7 +124,7 @@ Points to remember:
 
   | Row | Where it goes when there is no box |
   | --- | --- |
-  | `Source:` | A small (11pt) one-line note "出典：…" drawn right under the content (body, table, figure or cards). No second "出典：" is added when the value already starts with 出典 |
+  | `Source:` | A small (11pt) one-line note "出典：…" drawn right under the content (body, table, figure or cards). No second "出典：" is added when the value already names itself (出典, 資料, 注, Source, Note …), and a slide without Japanese text gets "Source: " instead |
   | `Takeaway:` | Added as a bold first line of the body. On a slide with only a table, figure or image, drawn as a bold line above it, and the visual's box gives up that height (#973) |
   | Subtitle (`>` or `##` under the title) | Drawn as a line above the body, table or figure, and the boxes below give up that height. With cards or steps it goes in the gap between the title and the cards. On a slide with only a title and a subtitle it goes into a free box, or below the title (#1110) |
   | `Category:` (cover) | Added as one more line at the end of the subtitle (in the subtitle's place when there is no subtitle) |
@@ -189,7 +189,7 @@ These forms, common in official documents and reports, render as intended (measu
 | "1.1 …" in the body | `1.1 背景` or `- 1.1 背景` | Shown literally (not auto-numbered) |
 | Auto-numbered list | `1. item` / indented `1. sub-item` | A PowerPoint auto-numbered list |
 | Notes | `※ 数値は 10 月時点` / `※1 …` / `注）…` | At the end of the body: small, in the place of the source, above it. In the middle of the body: an ordinary paragraph |
-| Source | `Source: 総務省 2025` | Goes into the source box; on a template without one, a small "出典：" line under the content (table above) |
+| Source | `Source: 総務省 2025` | Goes into the source box, headed "出典：" ("Source: " on a slide without Japanese text); on a template without one, a small "出典：" line under the content (table above) |
 
 Watch out for:
 
@@ -758,7 +758,9 @@ This notation suits asking an AI app ("make these three points into cards with i
 
 Column widths may be `repeat(3, 1fr)`, `1fr 2fr`, or px mixed with fr (`170px 1fr 1fr 90px`). A box with a `height` (a number circle, say) is not stretched in a row.
 
-When the content does not fit, text and gaps get smaller together (text down to 11pt), and a chart keeps its height first. If it still does not fit, the review says so.
+When the content does not fit, text and gaps get smaller together (text down to 11pt), and a chart keeps its height first. When the text in a figure would fall under 10pt, the columns and the text around it give way first. If it still does not fit, the review says so.
+
+A `display:flex` row right under a bar chart, with one column per bar, has each text under its bar.
 
 ### Draw your own figure
 

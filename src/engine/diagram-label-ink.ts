@@ -9,7 +9,7 @@
  */
 import { EdgeStyleSchema, GroupStyleSchema, type DiagramSpec } from "./schema";
 import { figureColorsOf, type ThemeConfig } from "./theme";
-import { contrastRatio } from "./layout-block-paint";
+import { contrastRatio } from "./contrast";
 
 /** What a node-edge figure has drawn under its labels. `nodes` = the boxes that fill their whole rectangle. */
 export interface Drawn {

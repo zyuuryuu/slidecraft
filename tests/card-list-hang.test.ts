@@ -118,8 +118,8 @@ describe("the source note", () => {
     expect(NOTE_FONT_PT).toBe(11);
     const raw = layoutWith();
     const out = withSourceRoom(slide("Source: 実績"), raw).placeholders.find((p) => p.idx === "1")!;
-    expect(out.style.y + out.style.h).toBeCloseTo(6.55 - 0.12, 5);
-    expect(out.shapeXml).toContain(`cy="${Math.round((4.95 - 0.12) * 914400)}"`);
+    expect(out.style.y + out.style.h).toBeCloseTo(6.55 - 0.18, 5);
+    expect(out.shapeXml).toContain(`cy="${Math.round((4.95 - 0.18) * 914400)}"`);
   });
 
   it("a slide without the row, or a layout with its own box, keeps the same layout", () => {
