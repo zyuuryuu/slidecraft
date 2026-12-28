@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { mermaidToDiagramSpec } from "../src/engine/mermaid-to-diagram";
 import { computeQuadrantLayout } from "../src/engine/diagram-quadrant";
 import { areaAt } from "../src/engine/quadrant-data";
-import { overlapArea } from "../src/engine/point-labels";
+import { dotDistance, overlapArea, unclear } from "../src/engine/point-labels";
 
 const POINTS: [string, number, number][] = [
   ["転記の自動化", 0.3, 0.8], ["帳票の統一", 0.78, 0.7], ["承認の代理", 0.42, 0.6], ["色の変更", 0.35, 0.2], ["中央の案", 0.52, 0.47], ["端の案", 0.98, 0.1],
@@ -73,5 +73,21 @@ describe.each(Object.entries(FOURS).flatMap(([name, points]) => FRAMES.map(([w, 
       expect(n.lines).toHaveLength(1);
       for (const p of lay.points) expect(overlapArea(n.box, p.at.box), `${n.lines[0]} / ${p.label}`).toBeCloseTo(0, 6);
     }
+  });
+});
+
+/** 番号だけを書き、名前は横の一覧に置く図（情報の多い 1 枚の見本）。 */
+const NUMBERED: [string, number, number][] = [
+  ["1", 0.86, 0.84], ["2", 0.74, 0.65], ["3", 0.63, 0.8], ["4", 0.9, 0.6], ["5", 0.22, 0.8], ["6", 0.36, 0.66],
+  ["7", 0.12, 0.62], ["8", 0.68, 0.34], ["9", 0.84, 0.22], ["10", 0.58, 0.18], ["11", 0.2, 0.3], ["12", 0.35, 0.16],
+];
+it.each([[3, 3], [3.6, 2.9], [4.2, 4], [5, 4.5], [6.5, 5]])("枠 %s x %s: どの番号も、ほかの丸より自分の丸にはっきり近い", (w, h) => {
+  const quadrant = { ...spec.quadrant!, q1: "すぐに始める", q2: "計画して進める", q3: "見送る", q4: "空いた時間で", points: NUMBERED.map(([label, x, y]) => ({ label, x, y })) };
+  const lay = computeQuadrantLayout({ ...spec, quadrant }, 1, { w, h });
+  const dots = lay.points.map((p) => ({ x: p.px, y: p.py, r: 0.07 }));
+  lay.points.forEach((p, i) => {
+    expect(unclear(p.at.box, dots[i], dots.filter((_, j) => j !== i)), p.label).toBe(0);
+    expect(dotDistance(p.at.box, dots[i]), `${p.label} は丸に触れない`).toBeGreaterThan(0.02);
+    for (const n of lay.names) expect(overlapArea(n.box, p.at.box), `${n.lines[0]} / ${p.label}`).toBeCloseTo(0, 6);
   });
 });
