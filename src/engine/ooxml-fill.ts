@@ -6,7 +6,8 @@
  * and the HTML export share ONE implementation and can never diverge.
  */
 import type JSZip from "jszip";
-import { parseColorRef, resolveColor } from "./ooxml-resolve";
+import { EMU_PER_INCH, parseColorRef, resolveColor } from "./ooxml-resolve";
+import { intrinsicImageSize } from "./image-intrinsic";
 
 /** Web-renderable image extensions → MIME. Non-web formats (emf/wmf/wdp/tiff) are intentionally
  *  ABSENT: a browser `<img>` can't paint them, so a pic whose primary blip is one of those must fall
@@ -72,13 +73,42 @@ export function fillAlpha(fill: string): number {
   return stops ? stops.reduce((sum, gs) => sum + colorAlpha(gs), 0) / stops.length : colorAlpha(fill);
 }
 
-/** <a:srcRect> as shares of the picture (0–1), or undefined when nothing is cut off. A negative edge (the picture is
- *  smaller than its frame) is kept: the picture is then drawn inside the frame. */
+/** The share of the picture (0–1) that falls outside its frame at each edge, or undefined when it just fills it: what
+ *  <a:srcRect> cuts off, then where <a:fillRect> puts the rest (#1163). A negative share (the picture is smaller than
+ *  its frame) is kept: the picture is then drawn inside the frame. */
 export function pictureCrop(pic: string): { l: number; t: number; r: number; b: number } | undefined {
-  const tag = pic.match(/<a:srcRect\b[^>]*>/)?.[0] ?? "";
-  const at = (k: string) => Number(tag.match(new RegExp(`\\b${k}="(-?\\d+)"`))?.[1] ?? 0) / 100000;
-  const c = { l: at("l"), t: at("t"), r: at("r"), b: at("b") };
-  return (c.l || c.t || c.r || c.b) && c.l + c.r < 1 && c.t + c.b < 1 ? c : undefined;
+  const rect = (name: string) => {
+    const tag = pic.match(new RegExp(`<a:${name}\\b[^>]*>`))?.[0] ?? "";
+    const at = (k: string) => Number(tag.match(new RegExp(`\\b${k}="(-?\\d+)"`))?.[1] ?? 0) / 100000;
+    return { l: at("l"), t: at("t"), r: at("r"), b: at("b") };
+  };
+  const c = rect("srcRect"), f = rect("fillRect");
+  if (c.l + c.r >= 1 || c.t + c.b >= 1) return undefined;
+  if (!(f.l || f.t || f.r || f.b) || f.l + f.r >= 1 || f.t + f.b >= 1) return c.l || c.t || c.r || c.b ? c : undefined;
+  /** One axis: the frame spans `span` of the picture and starts at `from`. */
+  const axis = (c0: number, c1: number, f0: number, f1: number) => {
+    const span = (1 - c0 - c1) / (1 - f0 - f1), from = c0 - f0 * span;
+    return [from, 1 - from - span].map((v) => Math.round(v * 1e5) / 1e5);
+  };
+  const [l, r] = axis(c.l, c.r, f.l, f.r), [t, b] = axis(c.t, c.b, f.t, f.b);
+  return { l, t, r, b };
+}
+
+const TILE_DPI = 96;
+
+/** Where the copies of a tiled picture (<a:tile>) lie in a box of `w`×`h` inches: the size and place of one of them.
+ *  undefined = not tiled, or a picture whose size cannot be read (it is stretched instead). */
+export function pictureTile(blipFill: string, src: string, w: number, h: number): { x: number; y: number; w: number; h: number } | undefined {
+  const tag = blipFill.match(/<a:tile\b[^>]*>/)?.[0];
+  const px = tag && intrinsicImageSize(src);
+  if (!tag || !px) return undefined;
+  const at = (k: string, otherwise: number) => Number(tag.match(new RegExp(`\\b${k}="(-?\\d+)"`))?.[1] ?? otherwise);
+  const tw = (px.w / TILE_DPI) * (at("sx", 100000) / 100000), th = (px.h / TILE_DPI) * (at("sy", 100000) / 100000);
+  if (!(tw > 0 && th > 0)) return undefined;
+  const algn = tag.match(/\balgn="(\w+)"/)?.[1] ?? "tl";
+  const x = /l$/.test(algn) ? 0 : /r$/.test(algn) ? w - tw : (w - tw) / 2;
+  const y = /^t/.test(algn) ? 0 : /^b/.test(algn) ? h - th : (h - th) / 2;
+  return { x: x + at("tx", 0) / EMU_PER_INCH, y: y + at("ty", 0) / EMU_PER_INCH, w: tw, h: th };
 }
 
 /** Convert the FIRST `<a:gradFill>` in `fragment` (scope it yourself) into a CSS `linear-gradient` +
