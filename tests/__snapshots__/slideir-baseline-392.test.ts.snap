@@ -2974,21 +2974,21 @@ xychart:
       },
       {
         "code": {
-          "content": "<div style="flex:1; display:flex; flex-direction:column; gap:12px">
-<div style="flex:1; display:flex"><div style="flex:1; display:flex; align-items:center"><svg viewBox="0 0 200 56" style="flex:1"><rect x="0" y="0" width="200" height="56" rx="6" fill="color-mix(in srgb, var(--accent1) 12%, var(--bg1))"/><rect x="166" y="13" width="10" height="37" fill="color-mix(in srgb, var(--accent1) 45%, var(--bg1))"/><rect x="179" y="6" width="10" height="44" fill="var(--accent1)"/><text x="10" y="21" font-size="19">売上</text><text x="10" y="47" font-size="25" font-weight="bold">+24</text></svg></div><div style="width:26px; display:flex"><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:2px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="flex:2; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:2"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div></div>
+          "content": "<div style="flex:1; display:flex; flex-direction:column; gap:10px">
+<div style="flex:1; display:flex"><div style="flex:1; display:flex; align-items:center"><div style="flex:1; height:100%; display:flex; flex-direction:column"><div style="flex:1; display:flex; gap:16px; align-items:center"><div style="display:flex; gap:6px; align-items:center"><div style="width:12px; height:12px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><p>前年</p></div><div style="display:flex; gap:6px; align-items:center"><div style="width:12px; height:12px; background:var(--accent1)"></div><p>今年</p></div></div><div style="display:flex"><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:8px; padding:3px 12px; display:flex; gap:8px; align-items:center"><div style="flex:1"><p>売上</p><h3>+24</h3></div><div style="height:48px; display:flex; gap:4px; align-items:end"><div style="width:12px; height:40px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="width:12px; height:48px; background:var(--accent1)"></div></div></div></div><div style="flex:1; display:flex; align-items:center"><p>前年差（億円）</p></div></div></div><div style="width:26px; display:flex"><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:2px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="flex:2; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:2"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div></div>
 <div style="flex:3.2; display:flex; flex-direction:column">
-<div style="flex:1; display:flex"><div style="flex:1; display:flex; align-items:center"><svg viewBox="0 0 200 56" style="flex:1"><rect x="0" y="0" width="200" height="56" rx="6" fill="color-mix(in srgb, var(--accent1) 12%, var(--bg1))"/><rect x="166" y="34" width="10" height="16" fill="color-mix(in srgb, var(--accent1) 45%, var(--bg1))"/><rect x="179" y="26" width="10" height="24" fill="var(--accent1)"/><text x="10" y="21" font-size="19">クラウド</text><text x="10" y="47" font-size="25" font-weight="bold">+28</text></svg></div><div style="width:26px; display:flex"><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:2px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="flex:2; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:2"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div></div>
+<div style="flex:1; display:flex"><div style="flex:1; display:flex; align-items:center"><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:8px; padding:3px 12px; display:flex; gap:8px; align-items:center"><div style="flex:1"><p>クラウド</p><h3>+28</h3></div><div style="height:48px; display:flex; gap:4px; align-items:end"><div style="width:12px; height:17.33px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="width:12px; height:26.67px; background:var(--accent1)"></div></div></div></div><div style="width:26px; display:flex"><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:2px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="flex:2; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:2"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div></div>
 <div style="flex:2.07; display:flex; flex-direction:column">
-<div style="flex:1; display:flex; gap:16px; align-items:center; padding:4px 0px"><svg viewBox="0 0 200 56" style="flex:1"><rect x="2" y="2" width="196" height="52" rx="6" fill="color-mix(in srgb, var(--accent1) 12%, var(--bg1))" stroke="var(--accent1)" stroke-width="3"/><rect x="166" y="44" width="10" height="6" fill="color-mix(in srgb, var(--accent1) 45%, var(--bg1))"/><rect x="179" y="38" width="10" height="12" fill="var(--accent1)"/><text x="10" y="21" font-size="19">新規契約</text><text x="10" y="47" font-size="25" font-weight="bold">+18</text></svg><svg viewBox="0 0 200 56" style="flex:1"><text x="0" y="28" dominant-baseline="middle" font-size="19" font-weight="bold">契約社数 1.8 倍</text></svg></div>
-<div style="flex:1; display:flex; gap:16px; align-items:center; padding:4px 0px"><svg viewBox="0 0 200 56" style="flex:1"><rect x="0" y="0" width="200" height="56" rx="6" fill="color-mix(in srgb, var(--accent1) 12%, var(--bg1))"/><rect x="166" y="40" width="10" height="10" fill="color-mix(in srgb, var(--accent1) 45%, var(--bg1))"/><rect x="179" y="37" width="10" height="13" fill="var(--accent1)"/><text x="10" y="21" font-size="19">既存契約</text><text x="10" y="47" font-size="25" font-weight="bold">+10</text></svg><svg viewBox="0 0 200 56" style="flex:1"><text x="0" y="28" dominant-baseline="middle" font-size="19">利用部門が増加</text></svg></div>
+<div style="flex:1; display:flex; gap:16px; align-items:center; padding:3px 0px"><div style="flex:1; display:flex"><div style="flex:1; border:3px solid var(--accent1); background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:8px; padding:3px 12px; display:flex; gap:8px; align-items:center"><div style="flex:1"><p>新規契約</p><h3>+18</h3></div><div style="height:48px; display:flex; gap:4px; align-items:end"><div style="width:12px; height:6.67px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="width:12px; height:12.67px; background:var(--accent1)"></div></div></div></div><div style="flex:1"><p><strong>契約社数 1.8 倍</strong></p></div></div>
+<div style="flex:1; display:flex; gap:16px; align-items:center; padding:3px 0px"><div style="flex:1; display:flex"><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:8px; padding:3px 12px; display:flex; gap:8px; align-items:center"><div style="flex:1"><p>既存契約</p><h3>+10</h3></div><div style="height:48px; display:flex; gap:4px; align-items:end"><div style="width:12px; height:10.67px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="width:12px; height:14px; background:var(--accent1)"></div></div></div></div><div style="flex:1"><p>利用部門が増加</p></div></div>
 </div></div>
-<div style="flex:1; display:flex"><div style="flex:1; display:flex; align-items:center"><svg viewBox="0 0 200 56" style="flex:1"><rect x="1" y="1" width="198" height="54" rx="6" fill="var(--bg1)" stroke="var(--tx1)" stroke-width="1.5" stroke-dasharray="5 3"/><rect x="166" y="29" width="10" height="21" fill="color-mix(in srgb, var(--accent1) 45%, var(--bg1))"/><rect x="179" y="30" width="10" height="20" fill="var(--accent1)"/><text x="10" y="21" font-size="19">保守と機器</text><text x="10" y="47" font-size="25" font-weight="bold">−4 ↓</text></svg></div><div style="width:26px; display:flex"><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:2px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="flex:2; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:2"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div></div>
+<div style="flex:1; display:flex"><div style="flex:1; display:flex; align-items:center"><div style="flex:1; border:2px solid color-mix(in srgb, var(--tx1) 45%, var(--bg1)); background:var(--bg1); border-radius:8px; padding:3px 12px; display:flex; gap:8px; align-items:center"><div style="flex:1"><p>保守と機器</p><h3>−4 ↓</h3></div><div style="height:48px; display:flex; gap:4px; align-items:end"><div style="width:12px; height:22.67px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="width:12px; height:21.33px; background:var(--accent1)"></div></div></div></div><div style="width:26px; display:flex"><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:2px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="flex:2; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:2"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div></div>
 <div style="flex:2.07; display:flex; flex-direction:column">
-<div style="flex:1; display:flex; gap:16px; align-items:center; padding:4px 0px"><svg viewBox="0 0 200 56" style="flex:1"><rect x="0" y="0" width="200" height="56" rx="6" fill="color-mix(in srgb, var(--accent1) 12%, var(--bg1))"/><rect x="166" y="41" width="10" height="9" fill="color-mix(in srgb, var(--accent1) 45%, var(--bg1))"/><rect x="179" y="40" width="10" height="10" fill="var(--accent1)"/><text x="10" y="21" font-size="19">保守</text><text x="10" y="47" font-size="25" font-weight="bold">+1</text></svg><svg viewBox="0 0 200 56" style="flex:1"><text x="0" y="28" dominant-baseline="middle" font-size="19">契約数は横ばい</text></svg></div>
-<div style="flex:1; display:flex; gap:16px; align-items:center; padding:4px 0px"><svg viewBox="0 0 200 56" style="flex:1"><rect x="1" y="1" width="198" height="54" rx="6" fill="var(--bg1)" stroke="var(--tx1)" stroke-width="1.5" stroke-dasharray="5 3"/><rect x="166" y="39" width="10" height="11" fill="color-mix(in srgb, var(--accent1) 45%, var(--bg1))"/><rect x="179" y="40" width="10" height="10" fill="var(--accent1)"/><text x="10" y="21" font-size="19">機器</text><text x="10" y="47" font-size="25" font-weight="bold">−5 ↓</text></svg><svg viewBox="0 0 200 56" style="flex:1"><text x="0" y="28" dominant-baseline="middle" font-size="19">計画どおり縮小</text></svg></div>
+<div style="flex:1; display:flex; gap:16px; align-items:center; padding:3px 0px"><div style="flex:1; display:flex"><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:8px; padding:3px 12px; display:flex; gap:8px; align-items:center"><div style="flex:1"><p>保守</p><h3>+1</h3></div><div style="height:48px; display:flex; gap:4px; align-items:end"><div style="width:12px; height:10.33px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="width:12px; height:10.67px; background:var(--accent1)"></div></div></div></div><div style="flex:1"><p>契約数は横ばい</p></div></div>
+<div style="flex:1; display:flex; gap:16px; align-items:center; padding:3px 0px"><div style="flex:1; display:flex"><div style="flex:1; border:2px solid color-mix(in srgb, var(--tx1) 45%, var(--bg1)); background:var(--bg1); border-radius:8px; padding:3px 12px; display:flex; gap:8px; align-items:center"><div style="flex:1"><p>機器</p><h3>−5 ↓</h3></div><div style="height:48px; display:flex; gap:4px; align-items:end"><div style="width:12px; height:12.33px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="width:12px; height:10.67px; background:var(--accent1)"></div></div></div></div><div style="flex:1"><p>計画どおり縮小</p></div></div>
 </div></div>
 </div></div>
-<div style="background:var(--accent1); border-radius:8px; padding:6px 20px"><p style="color:var(--bg1)"><strong>来期の営業は新規契約に人を寄せる</strong></p></div>
+<div style="background:var(--accent1); border-radius:8px; padding:5px 12px"><p style="color:var(--bg1)"><strong>来期の営業は新規契約に人を寄せる</strong></p></div>
 </div>",
           "lang": "layout",
           "placeholderIdx": "1",
@@ -3009,20 +3009,8 @@ xychart:
               },
             ],
           },
-          {
-            "idx": "16",
-            "paragraphs": [
-              {
-                "segments": [
-                  {
-                    "text": "前年との差（億円） 棒は前年と今年",
-                  },
-                ],
-              },
-            ],
-          },
         ],
-        "sourceLineEnd": 126,
+        "sourceLineEnd": 125,
         "sourceLineStart": 104,
       },
       {
@@ -3055,8 +3043,8 @@ xychart:
             ],
           },
         ],
-        "sourceLineEnd": 140,
-        "sourceLineStart": 128,
+        "sourceLineEnd": 139,
+        "sourceLineStart": 127,
         "table": {
           "align": [
             "left",
@@ -3178,8 +3166,8 @@ xychart:
             ],
           },
         ],
-        "sourceLineEnd": 167,
-        "sourceLineStart": 142,
+        "sourceLineEnd": 166,
+        "sourceLineStart": 141,
       },
       {
         "diagram": undefined,
@@ -3211,8 +3199,8 @@ xychart:
             ],
           },
         ],
-        "sourceLineEnd": 181,
-        "sourceLineStart": 169,
+        "sourceLineEnd": 180,
+        "sourceLineStart": 168,
         "table": {
           "align": [
             "left",
@@ -3323,8 +3311,8 @@ scatter:
             ],
           },
         ],
-        "sourceLineEnd": 211,
-        "sourceLineStart": 183,
+        "sourceLineEnd": 210,
+        "sourceLineStart": 182,
       },
       {
         "code": {
@@ -3387,8 +3375,8 @@ quadrant:
             ],
           },
         ],
-        "sourceLineEnd": 246,
-        "sourceLineStart": 213,
+        "sourceLineEnd": 245,
+        "sourceLineStart": 212,
       },
       {
         "diagram": {
@@ -3434,8 +3422,8 @@ gantt:
             ],
           },
         ],
-        "sourceLineEnd": 266,
-        "sourceLineStart": 248,
+        "sourceLineEnd": 265,
+        "sourceLineStart": 247,
       },
       {
         "diagram": undefined,
@@ -3467,8 +3455,8 @@ gantt:
             ],
           },
         ],
-        "sourceLineEnd": 279,
-        "sourceLineStart": 268,
+        "sourceLineEnd": 278,
+        "sourceLineStart": 267,
         "table": {
           "align": [
             "left",
@@ -3566,8 +3554,8 @@ gantt:
             ],
           },
         ],
-        "sourceLineEnd": 296,
-        "sourceLineStart": 281,
+        "sourceLineEnd": 295,
+        "sourceLineStart": 280,
       },
     ],
     "template": undefined,
@@ -10588,24 +10576,23 @@ xychart:
 ---
 
 # 売上を伸ばしたのはクラウドの新規契約
-> 前年との差（億円） 棒は前年と今年
 
 \`\`\`layout
-<div style="flex:1; display:flex; flex-direction:column; gap:12px">
-<div style="flex:1; display:flex"><div style="flex:1; display:flex; align-items:center"><svg viewBox="0 0 200 56" style="flex:1"><rect x="0" y="0" width="200" height="56" rx="6" fill="color-mix(in srgb, var(--accent1) 12%, var(--bg1))"/><rect x="166" y="13" width="10" height="37" fill="color-mix(in srgb, var(--accent1) 45%, var(--bg1))"/><rect x="179" y="6" width="10" height="44" fill="var(--accent1)"/><text x="10" y="21" font-size="19">売上</text><text x="10" y="47" font-size="25" font-weight="bold">+24</text></svg></div><div style="width:26px; display:flex"><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:2px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="flex:2; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:2"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div></div>
+<div style="flex:1; display:flex; flex-direction:column; gap:10px">
+<div style="flex:1; display:flex"><div style="flex:1; display:flex; align-items:center"><div style="flex:1; height:100%; display:flex; flex-direction:column"><div style="flex:1; display:flex; gap:16px; align-items:center"><div style="display:flex; gap:6px; align-items:center"><div style="width:12px; height:12px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><p>前年</p></div><div style="display:flex; gap:6px; align-items:center"><div style="width:12px; height:12px; background:var(--accent1)"></div><p>今年</p></div></div><div style="display:flex"><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:8px; padding:3px 12px; display:flex; gap:8px; align-items:center"><div style="flex:1"><p>売上</p><h3>+24</h3></div><div style="height:48px; display:flex; gap:4px; align-items:end"><div style="width:12px; height:40px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="width:12px; height:48px; background:var(--accent1)"></div></div></div></div><div style="flex:1; display:flex; align-items:center"><p>前年差（億円）</p></div></div></div><div style="width:26px; display:flex"><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:2px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="flex:2; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:2"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div></div>
 <div style="flex:3.2; display:flex; flex-direction:column">
-<div style="flex:1; display:flex"><div style="flex:1; display:flex; align-items:center"><svg viewBox="0 0 200 56" style="flex:1"><rect x="0" y="0" width="200" height="56" rx="6" fill="color-mix(in srgb, var(--accent1) 12%, var(--bg1))"/><rect x="166" y="34" width="10" height="16" fill="color-mix(in srgb, var(--accent1) 45%, var(--bg1))"/><rect x="179" y="26" width="10" height="24" fill="var(--accent1)"/><text x="10" y="21" font-size="19">クラウド</text><text x="10" y="47" font-size="25" font-weight="bold">+28</text></svg></div><div style="width:26px; display:flex"><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:2px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="flex:2; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:2"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div></div>
+<div style="flex:1; display:flex"><div style="flex:1; display:flex; align-items:center"><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:8px; padding:3px 12px; display:flex; gap:8px; align-items:center"><div style="flex:1"><p>クラウド</p><h3>+28</h3></div><div style="height:48px; display:flex; gap:4px; align-items:end"><div style="width:12px; height:17.33px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="width:12px; height:26.67px; background:var(--accent1)"></div></div></div></div><div style="width:26px; display:flex"><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:2px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="flex:2; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:2"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div></div>
 <div style="flex:2.07; display:flex; flex-direction:column">
-<div style="flex:1; display:flex; gap:16px; align-items:center; padding:4px 0px"><svg viewBox="0 0 200 56" style="flex:1"><rect x="2" y="2" width="196" height="52" rx="6" fill="color-mix(in srgb, var(--accent1) 12%, var(--bg1))" stroke="var(--accent1)" stroke-width="3"/><rect x="166" y="44" width="10" height="6" fill="color-mix(in srgb, var(--accent1) 45%, var(--bg1))"/><rect x="179" y="38" width="10" height="12" fill="var(--accent1)"/><text x="10" y="21" font-size="19">新規契約</text><text x="10" y="47" font-size="25" font-weight="bold">+18</text></svg><svg viewBox="0 0 200 56" style="flex:1"><text x="0" y="28" dominant-baseline="middle" font-size="19" font-weight="bold">契約社数 1.8 倍</text></svg></div>
-<div style="flex:1; display:flex; gap:16px; align-items:center; padding:4px 0px"><svg viewBox="0 0 200 56" style="flex:1"><rect x="0" y="0" width="200" height="56" rx="6" fill="color-mix(in srgb, var(--accent1) 12%, var(--bg1))"/><rect x="166" y="40" width="10" height="10" fill="color-mix(in srgb, var(--accent1) 45%, var(--bg1))"/><rect x="179" y="37" width="10" height="13" fill="var(--accent1)"/><text x="10" y="21" font-size="19">既存契約</text><text x="10" y="47" font-size="25" font-weight="bold">+10</text></svg><svg viewBox="0 0 200 56" style="flex:1"><text x="0" y="28" dominant-baseline="middle" font-size="19">利用部門が増加</text></svg></div>
+<div style="flex:1; display:flex; gap:16px; align-items:center; padding:3px 0px"><div style="flex:1; display:flex"><div style="flex:1; border:3px solid var(--accent1); background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:8px; padding:3px 12px; display:flex; gap:8px; align-items:center"><div style="flex:1"><p>新規契約</p><h3>+18</h3></div><div style="height:48px; display:flex; gap:4px; align-items:end"><div style="width:12px; height:6.67px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="width:12px; height:12.67px; background:var(--accent1)"></div></div></div></div><div style="flex:1"><p><strong>契約社数 1.8 倍</strong></p></div></div>
+<div style="flex:1; display:flex; gap:16px; align-items:center; padding:3px 0px"><div style="flex:1; display:flex"><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:8px; padding:3px 12px; display:flex; gap:8px; align-items:center"><div style="flex:1"><p>既存契約</p><h3>+10</h3></div><div style="height:48px; display:flex; gap:4px; align-items:end"><div style="width:12px; height:10.67px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="width:12px; height:14px; background:var(--accent1)"></div></div></div></div><div style="flex:1"><p>利用部門が増加</p></div></div>
 </div></div>
-<div style="flex:1; display:flex"><div style="flex:1; display:flex; align-items:center"><svg viewBox="0 0 200 56" style="flex:1"><rect x="1" y="1" width="198" height="54" rx="6" fill="var(--bg1)" stroke="var(--tx1)" stroke-width="1.5" stroke-dasharray="5 3"/><rect x="166" y="29" width="10" height="21" fill="color-mix(in srgb, var(--accent1) 45%, var(--bg1))"/><rect x="179" y="30" width="10" height="20" fill="var(--accent1)"/><text x="10" y="21" font-size="19">保守と機器</text><text x="10" y="47" font-size="25" font-weight="bold">−4 ↓</text></svg></div><div style="width:26px; display:flex"><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:2px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="flex:2; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:2"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div></div>
+<div style="flex:1; display:flex"><div style="flex:1; display:flex; align-items:center"><div style="flex:1; border:2px solid color-mix(in srgb, var(--tx1) 45%, var(--bg1)); background:var(--bg1); border-radius:8px; padding:3px 12px; display:flex; gap:8px; align-items:center"><div style="flex:1"><p>保守と機器</p><h3>−4 ↓</h3></div><div style="height:48px; display:flex; gap:4px; align-items:end"><div style="width:12px; height:22.67px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="width:12px; height:21.33px; background:var(--accent1)"></div></div></div></div><div style="width:26px; display:flex"><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:2px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="flex:2; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div><div style="width:12px; display:flex; flex-direction:column"><div style="flex:1"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:2"></div><div style="height:2px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="flex:1"></div></div></div>
 <div style="flex:2.07; display:flex; flex-direction:column">
-<div style="flex:1; display:flex; gap:16px; align-items:center; padding:4px 0px"><svg viewBox="0 0 200 56" style="flex:1"><rect x="0" y="0" width="200" height="56" rx="6" fill="color-mix(in srgb, var(--accent1) 12%, var(--bg1))"/><rect x="166" y="41" width="10" height="9" fill="color-mix(in srgb, var(--accent1) 45%, var(--bg1))"/><rect x="179" y="40" width="10" height="10" fill="var(--accent1)"/><text x="10" y="21" font-size="19">保守</text><text x="10" y="47" font-size="25" font-weight="bold">+1</text></svg><svg viewBox="0 0 200 56" style="flex:1"><text x="0" y="28" dominant-baseline="middle" font-size="19">契約数は横ばい</text></svg></div>
-<div style="flex:1; display:flex; gap:16px; align-items:center; padding:4px 0px"><svg viewBox="0 0 200 56" style="flex:1"><rect x="1" y="1" width="198" height="54" rx="6" fill="var(--bg1)" stroke="var(--tx1)" stroke-width="1.5" stroke-dasharray="5 3"/><rect x="166" y="39" width="10" height="11" fill="color-mix(in srgb, var(--accent1) 45%, var(--bg1))"/><rect x="179" y="40" width="10" height="10" fill="var(--accent1)"/><text x="10" y="21" font-size="19">機器</text><text x="10" y="47" font-size="25" font-weight="bold">−5 ↓</text></svg><svg viewBox="0 0 200 56" style="flex:1"><text x="0" y="28" dominant-baseline="middle" font-size="19">計画どおり縮小</text></svg></div>
+<div style="flex:1; display:flex; gap:16px; align-items:center; padding:3px 0px"><div style="flex:1; display:flex"><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:8px; padding:3px 12px; display:flex; gap:8px; align-items:center"><div style="flex:1"><p>保守</p><h3>+1</h3></div><div style="height:48px; display:flex; gap:4px; align-items:end"><div style="width:12px; height:10.33px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="width:12px; height:10.67px; background:var(--accent1)"></div></div></div></div><div style="flex:1"><p>契約数は横ばい</p></div></div>
+<div style="flex:1; display:flex; gap:16px; align-items:center; padding:3px 0px"><div style="flex:1; display:flex"><div style="flex:1; border:2px solid color-mix(in srgb, var(--tx1) 45%, var(--bg1)); background:var(--bg1); border-radius:8px; padding:3px 12px; display:flex; gap:8px; align-items:center"><div style="flex:1"><p>機器</p><h3>−5 ↓</h3></div><div style="height:48px; display:flex; gap:4px; align-items:end"><div style="width:12px; height:12.33px; background:color-mix(in srgb, var(--tx1) 45%, var(--bg1))"></div><div style="width:12px; height:10.67px; background:var(--accent1)"></div></div></div></div><div style="flex:1"><p>計画どおり縮小</p></div></div>
 </div></div>
 </div></div>
-<div style="background:var(--accent1); border-radius:8px; padding:6px 20px"><p style="color:var(--bg1)"><strong>来期の営業は新規契約に人を寄せる</strong></p></div>
+<div style="background:var(--accent1); border-radius:8px; padding:5px 12px"><p style="color:var(--bg1)"><strong>来期の営業は新規契約に人を寄せる</strong></p></div>
 </div>
 \`\`\`
 
