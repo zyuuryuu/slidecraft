@@ -206,11 +206,11 @@ quadrant:
   q3: 余力で実施
   q4: 見送り
   points:
-    - {label: 導入支援, x: 0.2, y: 0.85}
-    - {label: 料金表, x: 0.3, y: 0.65}
-    - {label: 基盤移行, x: 0.75, y: 0.8}
-    - {label: 資料の統一, x: 0.2, y: 0.25}
-    - {label: 独自端末, x: 0.8, y: 0.2}
+    - {label: 導入支援, x: 0.15, y: 0.77}
+    - {label: 料金表, x: 0.25, y: 0.6}
+    - {label: 基盤移行, x: 0.65, y: 0.74}
+    - {label: 資料の統一, x: 0.12, y: 0.22}
+    - {label: 独自端末, x: 0.65, y: 0.2}
 </diagram>
 <div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
 <div><h3>すぐ着手</h3><p>導入支援と料金表</p></div>
