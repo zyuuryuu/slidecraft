@@ -14,6 +14,7 @@ import { BUILTIN_SERIES, dimColor } from "./series-colors";
 import type { PathSeg } from "./svg-path-geom";
 import { contrastRatio } from "./layout-block-paint";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
+import { TEXT_SCALE, textRoom } from "./figure-text";
 
 // Distinct, dark-theme-friendly slice colours (cycled), used when there is no template to take them from.
 export const PIE_COLORS = BUILTIN_SERIES;
@@ -58,12 +59,11 @@ export interface PieLayout {
   bbox: { minX: number; minY: number; maxX: number; maxY: number };
 }
 
-/** #957: a region at least this wide for its height keeps the full-slide arrangement (pie left, legend right) while
- *  that is still readable there (#964). Every bundled two-box layout is narrower (up to 1.61) and every full-width
+/** #957: a region at least this wide for its height takes more legend columns on the right, and keeps the full-slide
+ *  arrangement (pie left, legend right) where that draws the text as large (#964). Every bundled two-box layout is narrower (up to 1.61) and every full-width
  *  body, solo pies included, wider. */
 const WIDE_REGION = 1.7;
 const TEXT_PT = 10;
-const READABLE_PT = 9; // #964: a wide region where the full-slide arrangement would draw smaller text gets its own
 const SWATCH_W = 0.28; // swatch + the gap before its text
 const LEGEND_ROW = 0.3;
 const LEGEND_GAP = 0.3; // pie → legend, and between legend columns
@@ -111,10 +111,10 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
   };
 }
 
-/** @param fit the region the pie will be fitted into (inches). A region that is not wide (WIDE_REGION), or too low for
- *    readable text, gets its own arrangement (#957, #964); any other, and none, the full-slide layout, unchanged.
+/** @param region the region the pie will be fitted into (inches). The pie gets its own arrangement there (#957,
+ *    #964); without a region, and in a wide one that holds it as well, the full-slide layout.
  *  @param colors slice colours, cycled (the template's, #960). */
-export function computePieLayout(spec: DiagramSpec, contentTop: number, fit?: { w: number; h: number }, colors: readonly string[] = PIE_COLORS): PieLayout {
+export function computePieLayout(spec: DiagramSpec, contentTop: number, region?: { w: number; h: number }, colors: readonly string[] = PIE_COLORS): PieLayout {
   const raw = spec.nodes.filter((n) => (n.value ?? 0) > 0).map((n) => ({ label: n.label, value: n.value! }));
   const total = raw.reduce((s, x) => s + x.value, 0) || 1;
   const availH = SLIDE_H - contentTop - 0.4;
@@ -138,13 +138,17 @@ export function computePieLayout(spec: DiagramSpec, contentTop: number, fit?: { 
   });
 
   const bbox = { minX: cx - r - 0.1, minY: cy - r - 0.1, maxX: SLIDE_W - 0.4, maxY: cy + r + 0.1 };
-  if (fit) {
-    const wide = fit.w >= WIDE_REGION * fit.h;
-    const readable = TEXT_PT * fitTransform(bbox, { x: 0, y: 0, ...fit }).scale >= READABLE_PT;
-    if (!wide || !readable) {
-      const frame = regionFrame(spec, contentTop, fit, slices.map(legendText), wide);
-      return { slices, ...frame, ...holeOf(spec, frame.r) };
+  if (region) {
+    const texts = slices.map(legendText);
+    const drawnAt = (l: { bbox: typeof bbox }) => fitTransform(l.bbox, { x: 0, y: 0, ...region }).scale;
+    const wide = region.w >= WIDE_REGION * region.h;
+    // the largest text wins: a legend that breaks into fewer columns in the smaller layout can cost more than it gains
+    let best: ReturnType<typeof regionFrame> | undefined;
+    for (let scale = TEXT_SCALE; scale > 0.99; scale -= TEXT_SCALE / 32) {
+      const frame = regionFrame(spec, contentTop, textRoom(region, scale), texts, wide);
+      if (!best || drawnAt(frame) > drawnAt(best) * 1.01) best = frame;
     }
+    if (best && !(wide && drawnAt({ bbox }) >= drawnAt(best))) return { slices, ...best, ...holeOf(spec, best.r) };
   }
 
   const legendStep = Math.min(0.42, Math.max(0.3, (2 * r) / Math.max(slices.length, 1)));
