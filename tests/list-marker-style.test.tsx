@@ -12,7 +12,7 @@ import { loadTemplate, findLayout } from "../src/engine/template-loader";
 import { parseMd } from "../src/engine/md-parser";
 import { paragraphToOoxml } from "../src/engine/md-to-ooxml";
 import { paragraphIndent, parseLevelSpacing } from "../src/engine/list-indent";
-import { autoNumber, markGlyph, markerTexts, parseLevelMarks } from "../src/engine/list-marker-style";
+import { autoNumber, markGlyph, markSize, markerTexts, parseLevelMarks } from "../src/engine/list-marker-style";
 import type { Paragraph } from "../src/engine/slide-schema";
 
 const THEME = { accent1: "1F5C8B", tx1: "111111" };
@@ -53,7 +53,7 @@ describe.each(["bodyStyle", "box"] as const)("段の指定がマスターの %s 
     const [one, two, three, four] = ["一", "二", "三", "四"].map(line);
     expect([one, two, three, four].map((m) => m[2].replace(/<[^>]+>/g, ""))).toEqual(["■", "➢", "–", ""]);
     expect(one[2]).toContain("color:#1F5C8B");
-    expect(one[2]).toContain("font-size:0.8em");
+    expect(one[2]).toContain("font-size:0.56em"); // 指定の 80% × 全角の ■ と Wingdings の差;
     expect(two[2]).not.toContain("color:"); // 記号の色も段ごと。lvl1 の色は使わない
     expect(two[1]).toContain("color:#333333");
     expect(two[1]).toContain("font-weight:normal"); // lvl1 だけ太字
@@ -82,6 +82,14 @@ describe("記号の読み取り", () => {
     expect(markGlyph(parseLevelMarks(`<a:lvl1pPr><a:buChar char="&gt;"/></a:lvl1pPr>`, {})[0])).toBe(">");
   });
 
+  it("記号の大きさ: 割合とポイントの指定を読み、全角の文字に読み替えたときだけ小さくする", () => {
+    const sized = (bu: string) => markSize(parseLevelMarks(`<a:lvl1pPr>${bu}</a:lvl1pPr>`, {})[0]);
+    expect(sized(`<a:buSzPts val="1200"/><a:buChar char="–"/>`)).toEqual({ pt: 12 });
+    expect(sized(`<a:buSzPct val="80%"/><a:buChar char="■"/>`)).toEqual({ em: 0.8 }); // 本文の書体の ■ は PowerPoint でも全角
+    expect(sized(wing("l"))).toEqual({ em: 0.7 });
+    expect(sized(wing("ü"))).toBeUndefined();
+  });
+
   it("テンプレートが番号の段と決めた項目は、その形の番号で数える", () => {
     const marks = parseLevelMarks(`<a:lvl1pPr><a:buAutoNum type="circleNumDbPlain"/></a:lvl1pPr><a:lvl2pPr><a:buChar char="–"/></a:lvl2pPr>`, {});
     const b = (level?: number): Paragraph => ({ bullet: true, segments: [{ text: "x" }], ...(level ? { level } : {}) });
@@ -94,6 +102,12 @@ describe("記号なしの段に置いた番号", () => {
   const levels = parseLevelSpacing(`<a:lvl1pPr marL="0" indent="0"/><a:lvl2pPr marL="342900" indent="-342900"/>`);
   const item = (ordered: boolean, level?: number): Paragraph => ({ bullet: true, segments: [{ text: "x" }], ...(ordered ? { ordered } : {}), ...(level ? { level } : {}) });
 
+  it("1 つ下の段の文字より右には出ない（段が逆に見えない）", () => {
+    const narrow = parseLevelSpacing(`<a:lvl1pPr marL="0" indent="0"/><a:lvl2pPr marL="266700" indent="-266700"/>`);
+    expect(paragraphIndent(item(true), narrow)).toEqual({ marL: 21, indent: -21 });
+    const tooNarrow = parseLevelSpacing(`<a:lvl1pPr marL="0" indent="0"/><a:lvl2pPr marL="9525" indent="0"/>`);
+    expect(paragraphIndent(item(true), tooNarrow)).toEqual({ marL: 27, indent: -27 });
+  });
   it("番号の幅を空けて書き出し、プレビューも同じ値を使う", () => {
     expect(paragraphIndent(item(true), levels)).toEqual({ marL: 27, indent: -27 });
     expect(paragraphToOoxml(item(true), undefined, undefined, levels)).toContain(`marL="342900" indent="-342900"`);
