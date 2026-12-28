@@ -118,7 +118,7 @@ export function planFieldRescue(
 
   // Source → a note under the content area (the boxes that draw body text, group cells or a visual).
   const source = unplaced("source");
-  const note = source ? sourceNote(slide, phs, bound, originals, occupied, source, layout.sourceGap) : undefined;
+  const note = source ? sourceNote(slide, phs, bound, originals, occupied, source, layout) : undefined;
   if (source && note) rescues.push({ kind: "source", via: "note", content: source });
 
   // Sticker / Tracker → the line at the top right (top-strip.ts): their own place on every template.
@@ -137,7 +137,7 @@ function sourceNote(
   originals: ReadonlySet<PlaceholderContent>,
   occupied: ReadonlyMap<string, unknown>,
   source: PlaceholderContent,
-  gap = 0,
+  { sourceGap: gap = 0, sourceLeft }: Pick<LayoutInfo, "sourceGap" | "sourceLeft">,
 ): FieldNote | undefined {
   // A content box = one a visual occupies, or one that receives non-meta text (a body original, or a
   // group cell — group cells are copies, so they are never in `originals`). Title/subtitle/meta stay out.
@@ -145,7 +145,7 @@ function sourceNote(
   const contentPhs = phs.filter((p) => !isChrome(p) && !fieldSlotOf(p) && (occupied.has(p.idx) || (bound.has(p.idx) && !isMetaOriginal(bound.get(p.idx)!))));
   if (contentPhs.length === 0) return undefined;
   const boxes = contentPhs.map((p) => p.style);
-  const x = Math.min(...boxes.map((b) => b.x));
+  const x = sourceLeft ?? Math.min(...boxes.map((b) => b.x));
   const right = Math.max(...boxes.map((b) => b.x + b.w));
   let bottom = Math.max(...boxes.map((b) => b.y + b.h));
   // #399 an image's alt caption already sits under a body-figure image — stack the note below it (any
