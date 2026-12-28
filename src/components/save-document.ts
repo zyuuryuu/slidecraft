@@ -21,7 +21,7 @@ export function projectFileOf(filePath: string | null): string | null {
 }
 
 /** Characters Windows does not take in a file name. */
-const safeName = (s: string): string => s.replace(/[\\/:*?"<>|\s]+/g, " ").trim().slice(0, 60);
+export const safeName = (s: string): string => s.replace(/[\\/:*?"<>|\s]+/g, " ").trim().slice(0, 60);
 
 export interface ProjectSource { deck: DeckIR; templateData: TemplateData; templateName: string; filePath: string | null; title: string }
 

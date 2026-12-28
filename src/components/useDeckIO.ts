@@ -12,9 +12,10 @@ import { renderDeckToPptxBytes } from "./deck-export";
 import { printHtmlAsPdf, printHtmlAsPngZip } from "../ipc/print-pdf";
 import { renderDeckToHtml } from "./deck-html-export";
 import type { Transition } from "../engine/html-shell";
+import { deckTitle } from "../engine/md-serializer";
 import { deckMarkdown, deckMarkdownForTemplate } from "./deck-markdown";
 import { openProject, projectTitleFromFileName, PROJECT_EXT } from "../engine/project-io";
-import { fileStem, projectFileOf, saveProjectFile, stripExt } from "./save-document";
+import { fileStem, projectFileOf, safeName, saveProjectFile, stripExt } from "./save-document";
 import { tabTitle } from "./tab-title";
 import type { DocState } from "./useDocumentStore";
 import { readProjectFileBytes } from "../ipc/file-open";
@@ -72,15 +73,17 @@ export function useDeckIO({ mdText, deck, templateData, catalog, parseMdText, se
   // changes are always included; fall back to mdText only when there's no deck yet.
   const handleSave = useCallback(async () => {
     try {
-      if (await saveTextFile(deck ? deckMarkdown(deck, catalog, templateData) : mdText, `${filePath ? stripExt(filePath) : "slidecraft"}.md`)) onSaved();
+      if (await saveTextFile(deck ? deckMarkdown(deck, catalog, templateData) : mdText, `${base}.md`)) onSaved();
     } catch (e) {
       notify(i18n.t("deckIo.saveFailed", { error: reasonOf(e) }));
     }
-  }, [deck, catalog, templateData, mdText, filePath, onSaved, notify]);
+  }, [deck, catalog, templateData, mdText, base, onSaved, notify]);
 
   // What the exports are called: beside the source file, and only its name (never its folders) as the title inside.
-  const base = filePath ? stripExt(filePath) : "slides";
-  const title = filePath ? fileStem(filePath) : "slides";
+  // A deck that has no file yet goes by its first slide's title, as the project does.
+  const named = deckTitle(deck);
+  const base = filePath ? stripExt(filePath) : safeName(named ?? "") || "slides";
+  const title = filePath ? fileStem(filePath) : named ?? "slides";
 
   // #1093: a figure that is not valid is left out of the file (PDF / PNG / HTML) or stops it (PPTX). Say which slide, and go there.
   const reportBrokenFigures = useCallback((format: "PPTX" | "PDF" | "PNG" | "HTML"): boolean => {

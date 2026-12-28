@@ -24,10 +24,19 @@ describe("history-core reducer", () => {
 
   it("coalesce merges rapid edits within the window into one step", () => {
     let s = seed("a");
-    s = set(s, "b", "commit", 100); // past=["a"], lastTs=100
+    s = set(s, "b", "coalesce", 100); // past=["a"], lastTs=100
     s = set(s, "b2", "coalesce", 200, 600); // 100ms < 600 → merge, past unchanged
     expect(s.present).toBe("b2");
     expect(s.past).toEqual(["a"]);
+  });
+
+  it("typing right after a discrete step is undone on its own (the step itself stays)", () => {
+    let s = seed("a");
+    s = set(s, "b", "commit", 100_000);
+    s = set(s, "b2", "coalesce", 100_100, 600);
+    s = set(s, "b3", "coalesce", 100_200, 600);
+    expect(s.past).toEqual(["a", "b"]);
+    expect(historyReducer(s, { type: "undo" }).present).toBe("b");
   });
 
   it("coalesce outside the window pushes a new step", () => {
