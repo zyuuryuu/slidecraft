@@ -33,8 +33,9 @@ body box and exported as native, editable PowerPoint shapes (rounded rectangles,
 - A block is as tall as its content unless told to fill: \`flex:1\` or \`height:100%\` on a top-level \`div\` takes the height
   left in the body box, and grid rows share it equally. \`justify-content:center\` centres what is inside a tall card.
 - Colours: THEME TOKENS ONLY — \`var(--accent1)\`…\`var(--accent6)\`, \`var(--tx1)\`, \`var(--tx2)\`,
-  \`var(--bg1)\`, \`var(--bg2)\`; lighter / darker via \`color-mix(in srgb, var(--accent1) 12%, white)\` or \`… 70%, black)\`
-  (exported as PowerPoint theme colours, so they follow a theme change). No #hex / rgb(), no mix of two tokens.
+  \`var(--bg1)\`, \`var(--bg2)\`; a quiet tint via \`color-mix(in srgb, var(--accent1) 12%, var(--bg1))\` (pale on a
+  light template, dark on a dark one), always lighter / darker via \`… 40%, white)\` / \`… 70%, black)\`
+  (exported as PowerPoint theme colours, so they follow a theme change). No #hex / rgb(), no other mix of two tokens.
   Text with no \`color\` is the template's text colour, or \`var(--bg1)\` on a fill where that would be unreadable —
   so leave \`color\` out unless you need an accent; it then reads on light and dark templates alike.
 - Anything else is ignored and reported by get_deck_issues (layout-block-unsupported); overflow, text under
@@ -43,7 +44,7 @@ body box and exported as native, editable PowerPoint shapes (rounded rectangles,
 \`\`\`\`
 \`\`\`layout
 <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:24px">
-  <div style="background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:12px; padding:24px; display:flex; flex-direction:column; gap:12px">
+  <div style="background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:12px; padding:24px; display:flex; flex-direction:column; gap:12px">
     <icon name="rocket" style="color:var(--accent1); width:56px"/>
     <h3>速く作る</h3>
     <p>原稿から数分でスライドに</p>
@@ -58,7 +59,7 @@ Number cards above two charts:
 \`\`\`\`
 \`\`\`layout
 <div style="display:flex; gap:16px">
-  <div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 20px"><p>売上</p><h2>144 億</h2></div>
+  <div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 20px"><p>売上</p><h2>144 億</h2></div>
   …more cards…
 </div>
 <div style="display:flex; gap:16px">

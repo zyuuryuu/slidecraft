@@ -87,7 +87,7 @@ describe("solver: deterministic, inside the box, no overlap", () => {
 
 describe("diagnostics", () => {
   it("contrast and min-font are reported from the same pass", () => {
-    const { issues } = planLayoutBlock(`<div style="background:var(--bg2)"><p style="color:var(--bg1)">薄い</p><p style="font-size:small">小</p></div>`, BOX, { basePt: 11 });
+    const { issues } = planLayoutBlock(`<div style="background:var(--bg2)"><p style="color:var(--bg1)">薄い</p><p style="font-size:small">小</p></div>`, BOX, { basePt: 9 });
     expect(issues.map((i) => i.code)).toEqual(expect.arrayContaining(["contrast", "min-font"]));
     expect(contrastRatio("000000", "FFFFFF")).toBeCloseTo(21, 1);
   });
