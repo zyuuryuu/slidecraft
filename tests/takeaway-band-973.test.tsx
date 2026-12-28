@@ -82,7 +82,7 @@ describe("#973 図表だけのスライドの Takeaway", () => {
     const deck = deckOf(TABLE);
     const issues = diagnoseDeck(deck, buildCatalog(tpl), tpl.layouts).filter((d) => d.slideIndex === 1);
     expect(issues.filter((d) => d.id === "unbound-content")).toEqual([]);
-    expect(issues.filter((d) => d.id === "field-row-rescued").map((d) => d.message)).toEqual([expect.stringContaining("図・表の上に")]);
+    expect(issues.filter((d) => d.id === "field-row-rescued").map((d) => d.message)).toEqual([expect.stringContaining("図・表や列の外に")]);
   });
 
   it("Source: と両方あれば、結論は上、出典は下", async () => {

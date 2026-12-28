@@ -9,6 +9,7 @@
  * function, R8). The stored slide, its Markdown and the editor's fields keep the items as written. A slide it does not
  * apply to comes back as the same object, so a template that has the layout is untouched. Pure (R2).
  */
+import { columnsAsGroups } from "./col-groups";
 import { drawsGroups } from "./figure-placement";
 import { sectionedSlide } from "./body-sections";
 import { withFootNotes } from "./foot-notes";
@@ -178,7 +179,7 @@ const NARROW_PAD = 0.7; // of the look's own padding
  *  `themeColors` only colours it: a caller that reads places alone may leave it out. */
 export function drawnSlide(stored: SlideIR, layout: LayoutInfo | undefined, themeColors?: Record<string, string>): SlideIR {
   if (!layout) return stored;
-  const slide = sectionedSlide(withFootNotes(stored), layout); // notes under the body, and long text in sections
+  const slide = sectionedSlide(withFootNotes(columnsAsGroups(stored, layout)), layout); // notes under the body, and long text in sections
   if (!drawsGroups(slide, []) || isGroupedLayout(layout)) return slide;
   const bodies = bodyPlaceholders(layout.placeholders);
   if (bodies.length !== 1 || !(bodies[0].style.w > 0 && bodies[0].style.h > 0)) return slide;
