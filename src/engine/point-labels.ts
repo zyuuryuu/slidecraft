@@ -12,7 +12,7 @@ export interface PointLabel { side: LabelSide; box: Box }
 /** How a name is aligned in its box, so that it stays next to the dot. */
 export const LABEL_ALIGN = { r: "left", l: "right", t: "center", b: "center" } as const;
 
-/** `home`: the part of the frame the name belongs to ("around" only): outside it, it would say something else. */
+/** `home`: the part of the frame the name belongs to (not for the four plain sides): outside it, it would say something else. */
 export interface LabelledPoint { x: number; y: number; r: number; label?: { w: number; h: number }; home?: Box }
 
 const DOT_GAP = 0.04;
@@ -25,12 +25,14 @@ export const overlapArea = (a: Box, b: Box): number =>
  * @param taken what else a name must not cover.
  * @param frame a name stays inside it when it can.
  * @param corners also try beside the dot and higher or lower (the chart PowerPoint draws itself knows only four sides);
- *    "around": anywhere around the dot, and names already written move once more when that frees one.
+ *    "around": anywhere around the dot, and names already written move once more when that frees one. With `corners`,
+ *    points that have a `home` are placed that way too as soon as one of the eight places does not suffice.
  */
 export function placePointLabels(points: readonly LabelledPoint[], taken: readonly Box[], frame: Box, corners: boolean | "around" = false): (PointLabel | undefined)[] {
   if (corners === "around") return placeAround(points, taken, frame);
   const hit: Box[] = [...points.map((p) => ({ x: p.x - p.r, y: p.y - p.r, w: 2 * p.r, h: 2 * p.r })), ...taken];
-  return points.map((p) => {
+  let crowded = false;
+  const plain = points.map((p) => {
     if (!p.label) return undefined;
     const { w, h } = p.label;
     const gap = p.r + DOT_GAP;
@@ -38,11 +40,13 @@ export function placePointLabels(points: readonly LabelledPoint[], taken: readon
     const [right, left, mid, above, below] = [p.x + gap, p.x - gap - w, p.y - h / 2, p.y - gap - h, p.y + gap];
     const all = [box("r", right, mid), box("l", left, mid), box("t", p.x - w / 2, above), box("b", p.x - w / 2, below),
       ...(corners ? [box("r", right - p.r, below), box("r", right - p.r, above), box("l", left + p.r, below), box("l", left + p.r, above)] : [])];
-    const cost = (b: Box) => hit.reduce((sum, o) => sum + overlapArea(b, o), 0) + 4 * (b.w * b.h - overlapArea(b, frame));
+    const cost = (b: Box) => hit.reduce((sum, o) => sum + overlapArea(b, o), 0) + 4 * (b.w * b.h - overlapArea(b, (corners && p.home) || frame));
     const best = all.reduce((top, c) => (cost(c.box) < cost(top.box) - 1e-6 ? c : top));
+    if (p.home && cost(best.box) > 1e-6) crowded = true;
     hit.push(best.box);
     return best;
   });
+  return corners && crowded ? placeAround(points, taken, frame) : plain;
 }
 
 /** `at` moved so that `size` lies in the stretch from `from`; a name that is too long starts there. */
