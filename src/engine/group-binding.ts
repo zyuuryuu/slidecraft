@@ -17,6 +17,7 @@ import { detectGroups, bakedText, kpiValueSlot } from "./group-layout";
 import { planFieldRescue } from "./field-rescue";
 import { columnOrdinals } from "./figure-placement";
 import { isTightLine } from "./title-fit";
+import { kpiValueIndex } from "./kpi-value-line";
 import { splitHeadingIcon, headingIconGeometry, frameAround, unionBox, emptyOverlay, type GroupOverlay } from "./group-overlay";
 
 export { detectGroups, isGroupedLayout } from "./group-layout";
@@ -117,9 +118,9 @@ function planGroupCells(slide: SlideIR, layout: LayoutInfo): { content: Map<stri
     const headSlot = col.find((s) => s.role === "heading");
     const bodySlots = col.filter((s) => s.role === "body");
     // #1179: the blank line under a heading that moved to a box of its own is not text. One box for the whole item keeps
-    // it, and so does a KPI, where a blank line is how the form writes "no number, only a note" (group-form).
+    // it. In a KPI it can mean "no number, only a note", so kpiValueIndex says where the number is (#1184).
     const written = c.paragraphs.filter((p) => !p.heading);
-    const allBody = shape.kind !== "kpi" && bodySlots.length ? fromText(written) : written;
+    const allBody = shape.kind === "kpi" ? written.slice(kpiValueIndex(written)) : bodySlots.length ? fromText(written) : written;
     const bodyParas = valueSlot ? fromText(allBody.slice(1)) : allBody;
     if (valueSlot && allBody.length) out.set(valueSlot.phIdx, { idx: valueSlot.phIdx, paragraphs: allBody.slice(0, 1) });
     const chromeSlot = col.find((s) => s.role === "chrome");
