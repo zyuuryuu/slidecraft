@@ -198,7 +198,7 @@ PR / Issue の作成や API 呼び出しは `gh` CLI を使います。対話フ
 - テストのアサーション弱体化（`toEqual` → `toBeTruthy` への格下げなど）
 - ワークアラウンドで済ませること — **原因を特定して根本修正**します（R6）
 
-図の仕様や種類（`diagram` の 12 種＋`mermaid` 経由の 4 種）については[図](/guide/diagrams)を参照してください。
+図の仕様や種類（`diagram` の 13 種＋`mermaid` 経由の 4 種）については[図](/guide/diagrams)を参照してください。
 埋め込み画像は `data:` URI のみ、`gitGraph` / `sankey` / `C4` は PPTX に出力できない、といった制約は
 [Markdown](/guide/markdown-authoring) と [FAQ](/guide/faq) にまとまっています。
 
@@ -271,7 +271,7 @@ NEXT: image-layer.ts のリセットボタン挙動をラベルと一致させ�
 
 - [インストール](/guide/installation) — 配布版の入手（開発不要のユーザー向け）
 - [Markdown](/guide/markdown-authoring) — 記法と制約
-- [図](/guide/diagrams) — 12 種のネイティブ図＋`mermaid` 経由の 4 種
+- [図](/guide/diagrams) — 13 種のネイティブ図＋`mermaid` 経由の 4 種
 - [テンプレート](/guide/templates) — 見た目の源
 - [AI設定](/guide/ai-setup) — 内蔵オフライン AI
 - [MCP](/guide/mcp) — 上流エージェント連携

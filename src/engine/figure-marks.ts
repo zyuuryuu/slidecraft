@@ -42,19 +42,24 @@ function tokens(payload: string): string[] | null {
 
 const POS_ERROR = "場所は x y 幅 高さ の 4 つを % で書くか、表なら cell=行,列 / cell=\"文字\"、図なら node=ノードid で指します（例: 62% 40% 14% 10%）";
 
-/** The WHERE part: 4 percentages, or one cell target. */
-function parseWhere(toks: string[]): { where: Omit<FigureMark, "shape" | "label">; used: number } | { error: string } {
-  const cellPos = toks[0] ? CELL_POS_RE.exec(toks[0]) : null;
+/** A table cell target (`cell=2,3`, `cell=2,1:2,3`, `cell="文字"`), or why it is malformed; null = not one. */
+export function parseCellTarget(tok: string): { where: Pick<FigureMark, "cell" | "text"> } | { error: string } | null {
+  const cellPos = CELL_POS_RE.exec(tok);
   if (cellPos) {
     const [row, col, row2, col2] = cellPos.slice(1).map((v) => (v === undefined ? undefined : Number(v)));
     if (!row || !col || row2 === 0 || col2 === 0) return { error: "行と列は 1 から数えます（見出しの行が 1 行目）" };
-    return { where: { cell: { row, col, ...(row2 ? { row2, col2 } : {}) } }, used: 1 };
+    return { where: { cell: { row, col, ...(row2 ? { row2, col2 } : {}) } } };
   }
-  const cellText = toks[0] ? CELL_TEXT_RE.exec(toks[0]) : null;
-  if (cellText) {
-    const text = cellText[1].trim();
-    return text ? { where: { text }, used: 1 } : { error: "cell=\"…\" の文字が空です" };
-  }
+  const cellText = CELL_TEXT_RE.exec(tok);
+  if (!cellText) return null;
+  const text = cellText[1].trim();
+  return text ? { where: { text } } : { error: "cell=\"…\" の文字が空です" };
+}
+
+/** The WHERE part: 4 percentages, or one cell target. */
+function parseWhere(toks: string[]): { where: Omit<FigureMark, "shape" | "label">; used: number } | { error: string } {
+  const cell = toks[0] ? parseCellTarget(toks[0]) : null;
+  if (cell) return "error" in cell ? cell : { ...cell, used: 1 };
   const node = toks[0] ? NODE_RE.exec(toks[0]) : null;
   if (node) return { where: { node: node[1] }, used: 1 };
   const nums = toks.slice(0, 4).map((t) => PCT_RE.exec(t)?.[1]);
@@ -97,56 +102,4 @@ export function markLine(mark: FigureMark): string {
         : `${n(mark.x)} ${n(mark.y)} ${n(mark.w)} ${n(mark.h)}`;
   const label = mark.label ? ` "${quote(mark.label)}"` : "";
   return `<!-- mark: ${mark.shape} ${where}${label} -->`;
-}
-
-/**
- * The parser's side of attachment: while a slide's lines are scanned, remembers the body image just
- * above (blank lines may sit between) and hands each mark line to it. Any other non-blank line ends that
- * image's run. `report` receives the reason a mark line could not be used (→ mark-dropped notice).
- */
-export function createMarkAttacher(report: (reason: string) => void) {
-  let targets: Array<{ marks?: FigureMark[] }> | null = null;
-  return {
-    /** A body image line / table row: the marks that follow go to it (every copy shares one array). */
-    target(...objs: Array<{ marks?: FigureMark[] }>): void {
-      targets = objs;
-    },
-    /** Any other non-blank line: the next mark has nothing above it. */
-    other(): void {
-      targets = null;
-    },
-    /** True iff `trimmed` is a mark line (consumed: attached, or reported). */
-    take(trimmed: string): boolean {
-      const r = parseMarkLine(trimmed);
-      if (!r) return false;
-      if ("error" in r) report(r.error);
-      else if (!targets) report("直前に画像・表・図がありません（mark は画像の行・表・図のすぐ下に書きます）");
-      else {
-        const list = targets[0].marks ?? [];
-        list.push(r.mark);
-        for (const t of targets) t.marks = list;
-      }
-      return true;
-    },
-  };
-}
-
-/**
- * One column's marks (`<!-- col -->` / card / … slides): the lines without them, plus the marks that sit right
- * under the column's figure, whose last line is `end` (-1 = the column has none). A mark anywhere else in the
- * column is reported. Fenced content is left alone.
- */
-export function takeColumnMarks(lines: readonly string[], end: number, report: (reason: string) => void): { lines: string[]; marks: { marks?: FigureMark[] } } {
-  const holder: { marks?: FigureMark[] } = {};
-  const attacher = createMarkAttacher(report);
-  let inFence = false;
-  const rest = lines.filter((line, i) => {
-    const t = line.trim();
-    if (!inFence && attacher.take(t)) return false;
-    if (t.startsWith("```")) inFence = !inFence;
-    if (i === end) attacher.target(holder);
-    else if (t) attacher.other();
-    return true;
-  });
-  return { lines: rest, marks: holder };
 }

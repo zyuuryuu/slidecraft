@@ -169,11 +169,7 @@ export type Note = z.infer<typeof NoteSchema>;
 // schema-charts.ts (R1); re-export + import them for DiagramSpecSchema below.
 export * from "./schema-charts";
 import {
-  QuadrantSchema,
-  GanttSchema,
-  XyChartSchema,
-  RadarSchema,
-  KpiSchema,
+  QuadrantSchema, GanttSchema, XyChartSchema, PieSettingsSchema, ScatterSchema, RadarSchema, KpiSchema,
 } from "./schema-charts";
 
 export const DiagramSpecSchema = z.object({
@@ -191,6 +187,8 @@ export const DiagramSpecSchema = z.object({
   quadrant: QuadrantSchema.optional(),
   gantt: GanttSchema.optional(),
   xychart: XyChartSchema.optional(),
+  pie: PieSettingsSchema.optional(),
+  scatter: ScatterSchema.optional(),
   radar: RadarSchema.optional(),
   kpi: KpiSchema.optional(),
   layout: LayoutConfigSchema.default({ node_width: 2.0, node_height: 0.7, h_gap: 0.5, v_gap: 0.8 }),

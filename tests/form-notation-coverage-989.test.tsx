@@ -48,6 +48,7 @@ const SAMPLES: Record<NotationId, { md: string; at?: string }> = {
   diagram: { md: `# T\n\n${DIAGRAM}` },
   mermaid: { md: `# T\n\n${MERMAID}` },
   table: { md: `# T\n\n${TABLE}`, at: "| 項目 | 値 |" },
+  highlight: { md: `# T\n\n${TABLE}\n<!-- highlight: col=2 accent2 -->`, at: "<!-- highlight: col=2 accent2 -->" },
   code: { md: "# T\n\n```python\nprint(1)\n```", at: "print(1)" },
   layoutBlock: { md: `# T\n\n${LAYOUT}`, at: "<div style=" },
   image: { md: `# T\n\n![画面](${PNG})` },

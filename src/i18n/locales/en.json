@@ -824,7 +824,7 @@
     "table": {
       "size": "header + {{rows}} rows × {{cols}} columns",
       "cell": "Row {{row}}, column {{col}}",
-      "hint": "Select a cell to add rows or columns, or to mark it in red. Shift-click another cell to select a range.",
+      "hint": "Select a cell to add rows or columns, align, highlight, or mark it in red. Shift-click another cell to select a range.",
       "row": "Row",
       "column": "Column",
       "above": "+ Above",
@@ -837,6 +837,25 @@
         "dashes": "A row cannot be left with only “-” in every cell: it would look the same as the table's divider line.",
         "header": "The header row cannot be deleted.",
         "last": "A table needs at least one row under the header and one column."
+      },
+      "align": {
+        "label": "Align",
+        "auto": "Auto",
+        "autoHint": "Numbers right, the rest left",
+        "left": "Left",
+        "center": "Center",
+        "right": "Right"
+      },
+      "highlight": {
+        "label": "Highlight",
+        "column": "Column",
+        "row": "Row",
+        "cell": "Cells",
+        "list": "Highlighted",
+        "columnN": "Column {{n}}",
+        "rowN": "Row {{n}}",
+        "color": "Colour",
+        "delete": "Remove this highlight"
       }
     },
     "marks": {
@@ -1100,6 +1119,10 @@
     "exportPdfExt": ".pdf",
     "exportPng": "🖼 PNG (all slides)",
     "exportPngExt": ".zip",
+    "charts": "Charts",
+    "chartsGroup": "Chart form in the PPTX",
+    "chartsShapes": "Shapes",
+    "chartsNative": "Editable charts",
     "transition": "Transition",
     "transitionGroup": "HTML transition",
     "transitionSlide": "Slide",
