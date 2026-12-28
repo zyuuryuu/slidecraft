@@ -66,12 +66,11 @@ npm run build:mcp        # → dist/mcp/cli.js を生成（esbuild, Node ESM。n
 node dist/mcp/cli.js     # stdio で MCP サーバとして待機（通常はエージェントが起動する）
 ```
 
-::: warning 既定は --no-fs（base64）
-既定ではファイルシステムに触れません。`.scft` / `.pptx` のバイト列は
-**base64 で stdio 経由**にやり取りします（信頼境界は「起動した親エージェント」＝OS ユーザー）。
-`--root <dir>` を渡すと、`export_pptx` / `save_project` が代わりに `<dir>` 配下へファイルを書き
-パスを返す scoped fs 出力が有効になります（現時点は出力側のみ。詳細は
-[MCP サーバ仕様](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md)）。
+::: tip 書き出したファイルの場所
+AI が書き出した `.pptx`・PDF・PNG と、保存した `.scft` は、「書類」（ドキュメント）の `SlideCraft` フォルダに入ります。
+書き込むのはこのフォルダだけで、同じ名前のファイルがあれば上書きせずに番号を付けます。
+`--root <dir>` を付けると、読み書きする場所をそのフォルダに変えられます。`--no-fs` を付けると、ファイルを一切書きません
+（[MCP サーバ仕様](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md)）。
 :::
 
 ::: details ソースから動かす前提
@@ -274,7 +273,7 @@ MCP 接続で渡るのは**ツール**（エンジンの操作）です。加え
 |---|---|
 | `open_project(dataBase64)` | base64 の `.scft` を読み込む。`{slideCount, diagnostics, contract}` を返す |
 | `new_project(templateBase64, markdown?)` | base64 の `.pptx` テンプレ（＋任意の Markdown）から新規作成。GUI の原稿入力（📝 原稿入力）と同じ整形パスを通る |
-| `create_template(spec?)` | テンプレの bytes が無いとき、名前＋フォント＋9 色パレットから**テンプレ PPTX を生成**して返す。欠落は preset で補完 |
+| `create_template(spec?)` | テンプレの bytes が無いとき、名前＋フォント＋9 色パレットから**テンプレを生成**し、`use_template` に渡す `templateId` を返す。欠落は preset で補完 |
 
 ### 契約を読む（書き方を知る）
 
@@ -366,7 +365,7 @@ MCP プロンプトに対応した AI アプリでは、メニューやスラッ
 | ツール | 役割 |
 |---|---|
 | `validate_deck()` | deck 検証＋`exportReadiness`（変換不能な Mermaid をスキャン） |
-| `save_project()` | `.scft` を生成して `{dataBase64}` を返す |
+| `save_project()` | `.scft` を保存する。「書類」の SlideCraft フォルダに入れて `{path, file}` を返す（`includeBase64: true` ならファイルにせず中身 `{dataBase64}` を返す）。下の 3 つも同じ |
 | `export_pptx(onUnsupportedMermaid?, charts?)` | `.pptx` を native-vector で headless 生成して `{dataBase64, skipped}` を返す。`charts: "native"` で円・棒・折れ線・レーダーを PowerPoint のグラフ（データの編集ができる形式）にする |
 | `export_pdf(onUnsupportedMermaid?)` | デッキを PDF にして `{dataBase64, pages, skipped}` を返す（1 スライド 1 ページ・文字は選択可・ローカルの Chrome/Edge が必要） |
 | `export_png(onUnsupportedMermaid?)` | 全スライドを 1 枚ずつ PNG（1920×1080）にし、連番の ZIP 1 つにして `{dataBase64, slides, width, height, skipped}` を返す（ローカルの Chrome/Edge が必要。枚数が多いときは `--root` を付けてファイルに書き出す） |
@@ -385,7 +384,7 @@ MCP プロンプトに対応した AI アプリでは、メニューやスラッ
 エージェントが辿る流れは概ね次のとおりです。
 
 0. **テンプレを調達** — 既存 `.scft` を `open_project`、または `.pptx` を `new_project` に渡す。
-   bytes が無ければ `create_template(...)` で生成し、返った `templateBase64` を `new_project` へ。
+   bytes が無ければ `create_template(...)` で生成し、返った `templateId` を `use_template` の `id` に渡します。
 1. **契約を読む** — 開いた戻りの `contract` と `get_authoring_guide` で書式を把握。図を入れるなら
    `get_diagram_types` → `get_diagram_guide(type)` で構文を得る。
 2. **著作／編集** — `set_slide_markdown(i, md)` で 1 枚ずつ（budget 内に収める）。構造は
@@ -393,7 +392,7 @@ MCP プロンプトに対応した AI アプリでは、メニューやスラッ
 3. **次の一手に従う** — 編集の戻りに付く `hints`（決定論・同じ deck なら同じ hints）に従う。
    あふれ→`split_overflowing_slides`、key-value→`convert_bullets_to_table(i)`。
 4. **検証** — `validate_deck` で `exportReadiness` を確認。
-5. **出力** — `export_pptx` の `dataBase64` を自分で `.pptx` に書き出す（または `save_project` で `.scft` を保存）。
+5. **出力** — `export_pptx`（または `save_project`）でファイルにします。「書類」の SlideCraft フォルダに入ります。
 
 ::: details エラーの返り方（概略）
 拒否はすべて `{ ok: false }` の JSON で返り、想定外の例外だけが `isError: true` になります。

@@ -315,8 +315,8 @@ export function paintDiagram(
   });
   const labelled = routed.filter((r) => r.edge.label);
   const labels = new Map(placeEdgeLabelsLarge(
-    labelled.map((r) => ({ text: r.edge.label ?? "", points: r.points, fontSize: edgeFs })),
-    { nodes: boxPositions, lines: drawnLines, marks: [...laneMarks, ...groupNames, ...marks], frames: [...groupBboxes.values()].map(([x, y, x1, y1]) => ({ x, y, w: x1 - x, h: y1 - y })) },
+    labelled.map((r) => ({ text: r.edge.label ?? "", points: r.points, fontSize: edgeFs, ...(r.routeType === "back_edge" ? { back: true } : { from: r.edge.from }) })),
+    { nodes: boxPositions.map(({ nodeId, x, y, w, h }) => ({ x, y, w, h, diamond: nodeMap.get(nodeId)?.shape === "diamond" })), lines: drawnLines, marks: [...laneMarks, ...groupNames, ...marks], frames: [...groupBboxes.values()].map(([x, y, x1, y1]) => ({ x, y, w: x1 - x, h: y1 - y })) },
     options.plainText ? 1 : EDGE_TEXT_PT / (edgeFs * drawScale),
   ).map((l, i) => [labelled[i].edge, l]));
 

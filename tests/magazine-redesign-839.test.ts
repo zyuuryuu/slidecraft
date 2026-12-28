@@ -12,7 +12,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import JSZip from "jszip";
 import { MAGAZINE_PRESET } from "../src/engine/template-presets";
-import { createSession, newProject, getDeck, getCatalog, getDiagnostics } from "../src/mcp/session";
+import { createSession, newProject, getDeck, entriesAndBudget, getDiagnostics } from "../src/mcp/session";
 import { autoSelectLayout } from "../src/engine/template-loader";
 
 const ROOT = resolve(__dirname, "..");
@@ -81,7 +81,7 @@ describe("#836 (c) 画像 1 枚＋箇条書きは本文＋画像のレイアウ�
       const md = readFileSync(resolve(ROOT, "samples", file), "utf8");
       const s = await open(SHIPPED, md);
       const d = getDeck(s);
-      expect(autoSelectLayout(d.slides[index], index, d.slides.length, getCatalog(s).entries)).toBe("Media.1Body+1Image");
+      expect(autoSelectLayout(d.slides[index], index, d.slides.length, entriesAndBudget(s).entries)).toBe("Media.1Body+1Image");
       expect(getDiagnostics(s).issues.filter((i) => i.id === "body-box-overflow")).toEqual([]);
     });
   }
@@ -89,6 +89,6 @@ describe("#836 (c) 画像 1 枚＋箇条書きは本文＋画像のレイアウ�
     const md = readFileSync(resolve(ROOT, "samples/manuscript-07-campaign.md"), "utf8");
     const s = await open(LEGACY, md);
     const d = getDeck(s);
-    expect(autoSelectLayout(d.slides[4], 4, d.slides.length, getCatalog(s).entries)).toBe("13_本文（1カラム）");
+    expect(autoSelectLayout(d.slides[4], 4, d.slides.length, entriesAndBudget(s).entries)).toBe("13_本文（1カラム）");
   });
 });

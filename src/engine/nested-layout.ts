@@ -20,7 +20,7 @@ const MARGIN_X = 0.8;
 const MARGIN_BOTTOM = 0.3;
 const PAD = 0.22; // inside a frame
 /** The strip a frame's name stands in (inches, before scaling): it holds 12pt down to two thirds of the size. */
-export const NAME_H = 0.34;
+export const NAME_H = 0.36;
 const FRAME_NAME_PT = 11;
 const LABEL_PT = 13; // what is kept free for a line's label: 12pt on the slide, in a figure drawn a little smaller
 const LABEL_H = 0.22;

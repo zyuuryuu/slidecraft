@@ -12,7 +12,8 @@ export interface ToolResult {
   [k: string]: unknown; // match the SDK's CallToolResult (passthrough _meta etc.)
 }
 
-export const ok = (data: unknown): ToolResult => ({ content: [{ type: "text", text: JSON.stringify(data, null, 2) }] });
+// Compact JSON: indentation is 10-40% of a nested result's tokens and says nothing (ADR-0051).
+export const ok = (data: unknown): ToolResult => ({ content: [{ type: "text", text: JSON.stringify(data) }] });
 
 export const fail = (e: unknown): ToolResult =>
   e instanceof GuardError
@@ -38,7 +39,7 @@ export function withNote(r: ToolResult, note: string): ToolResult {
       if (v && typeof v === "object" && !Array.isArray(v)) {
         const prev = (v as { note?: unknown }).note;
         const merged = { ...(v as object), note: typeof prev === "string" && prev ? `${prev}\n${note}` : note };
-        return { ...r, content: [{ type: "text", text: JSON.stringify(merged, null, 2) }, ...r.content.slice(1)] };
+        return { ...r, content: [{ type: "text", text: JSON.stringify(merged) }, ...r.content.slice(1)] };
       }
     } catch {
       /* not JSON — fall through */
