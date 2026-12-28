@@ -13,8 +13,8 @@ import { pieLabelInk } from "./diagram-pie";
 import { dimColor } from "./series-colors";
 import { AXIS_PT, hex, type NativeChart, type NativeChartSeries, type SeriesFormat, type SeriesLabels } from "./pptx-native-chart-base";
 import { barSpans, edgeToEdge, hasExtras, isDim, isHorizontal, isRight, labelDecimals, labelFormat, rightRange, xychartRange } from "./xychart-data";
-import { TARGET_THICK, targetAlone } from "./xychart-marks";
-import { endColor } from "./xychart-marks-paint";
+import { TARGET_GAP, TARGET_THICK, targetAlone } from "./xychart-marks";
+import { endColor, pageColor } from "./xychart-marks-paint";
 
 interface Bar { kind: "bar"; color: string; data: NativeChartSeries; format: SeriesFormat; second?: boolean }
 type Label = (o: Partial<SeriesLabels>) => SeriesLabels;
@@ -39,7 +39,12 @@ export function targetMark(x: XyChart, si: number, lay: XychartLayout, theme: Th
   const down = values.every((v) => v < base);
   if (values.some((v) => Math.abs(v - base) < thick || (v < base) !== down)) return null;
   const ink = bareTextColor(theme);
-  const points = Object.fromEntries(values.map((v, ci) => [ci, { share: thick / Math.abs(v - base), color: hex(isDim(x, si, ci) ? dimColor(ink, theme) : ink) }]));
+  // the painter lists the marks series by series
+  const first = x.series.slice(0, si).filter((o) => o.kind === "target").reduce((n, o) => n + Math.min(o.values.length, x.categories.length), 0);
+  const points = Object.fromEntries(values.map((v, ci) => [ci, {
+    share: thick / Math.abs(v - base), color: hex(isDim(x, si, ci) ? dimColor(ink, theme) : ink),
+    ...(lay.marks?.targets[first + ci]?.gap ? { gap: { share: (thick * TARGET_GAP) / TARGET_THICK / Math.abs(v - base), color: hex(pageColor(theme)) } } : {}),
+  }]));
   return {
     kind: "bar", ...(targetAlone(x) ? {} : { second: true }), color: hex(ink),
     data: { name: s.name || `target ${si + 1}`, labels: x.categories, values },

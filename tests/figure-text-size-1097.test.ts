@@ -87,8 +87,6 @@ describe("#1097 charts and calendars on every bundled template", () => {
       expect(minPt(texts), at).toBeGreaterThanOrEqual(floor - 0.01);
       for (const b of [...shapes, ...texts.map((t) => t.ink)]) expect(inside(b, region), `${at} ${JSON.stringify(b)}`).toBe(true);
       for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) {
-        // the values of the bar and of the line above it may meet; the axis, names and legends may not
-        if (/^\d+$/.test(texts[i].text) && /^\d+$/.test(texts[j].text)) continue;
         expect(overlap(texts[i].ink, texts[j].ink), `${at} ${texts[i].text} × ${texts[j].text}`).toBe(false);
       }
     }

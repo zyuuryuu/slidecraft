@@ -12,18 +12,20 @@ import { GROWTH_PT, MARK_PT, type XyMarks } from "./xychart-marks";
 const run = (text: string, fontSize: number, color: string, fontFace: string, bold = false) => ({ text, fontSize, fontFace, color, bold });
 const TIGHT: TextOpts = { align: "left", valign: "middle", tight: true };
 
+export const pageColor = (theme: ThemeConfig) => theme.diagram_style.slide_bg ?? "#FFFFFF";
+
 /** A line's own colour for its name, where it can be read as text; the text colour otherwise. */
 export function endColor(color: string, dim: boolean | undefined, theme: ThemeConfig): string {
   const ink = bareTextColor(theme);
-  // A text colour can be read on the page, so its opposite in brightness stands for the page.
-  const page = theme.diagram_style.slide_bg ?? "#FFFFFF";
+  const page = pageColor(theme);
   return dim || contrastRatio(color, page) < 4.5 ? ink : color;
 }
 
 export function paintTargets(dt: DrawTarget, marks: XyMarks, theme: ThemeConfig): void {
   const ink = bareTextColor(theme);
-  for (const { dim, ...box } of marks.targets) {
+  for (const { dim, gap, ...box } of marks.targets) {
     const color = dim ? dimColor(ink, theme) : ink;
+    if (gap) dt.shape("rect", gap, { fill: pageColor(theme), line: { color: pageColor(theme), width: 0 } });
     dt.shape("rect", box, { fill: color, line: { color, width: 0 } });
   }
 }

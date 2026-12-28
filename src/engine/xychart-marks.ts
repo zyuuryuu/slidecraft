@@ -16,7 +16,8 @@ type Pt = { x: number; y: number };
 export interface MarkText extends Box { text: string }
 export interface XyMarks {
   lines: { from: Pt; to: Pt; label?: MarkText }[];
-  targets: (Box & { dim?: boolean })[];
+  /** `gap`: a mark inside a bar has a strip in the page's colour before it, so that it stands out from any bar. */
+  targets: (Box & { dim?: boolean; gap?: Box })[];
   growth?: { from: Pt; to: Pt; pill: MarkText };
   notes: { box: Box; lines: string[]; from: Pt; to: Pt }[];
   ends: (MarkText & { si: number; ci: number; color: string; dim?: boolean })[];
@@ -25,6 +26,7 @@ export interface XyMarks {
 export const MARK_PT = 9;
 export const GROWTH_PT = 10;
 export const TARGET_THICK = 0.05;
+export const TARGET_GAP = 0.025;
 /** One bar per category beside the targets: a mark is as wide as that bar; else it spans all bars of the category. */
 export const targetAlone = (x: XyChart) => barStyle(x) === "clustered" && x.series.filter((s) => s.kind === "bar").length <= 1;
 /** Part of a category's width a target's mark takes. */
@@ -156,7 +158,9 @@ export function placeMarks(x: XyChart, p: Plot): { marks: XyMarks; values: Place
     const [a, start] = [p.at(v), p.slotAt(ci) - size / 2];
     // The mark ends at the value.
     const box = p.sideways ? { x: v < 0 ? a : a - TARGET_THICK, y: start, w: TARGET_THICK, h: size } : { x: start, y: v < 0 ? a - TARGET_THICK : a, w: size, h: TARGET_THICK };
-    return { ...box, ...(isDim(x, si, ci) ? { dim: true } : {}) };
+    const gap = p.sideways ? { ...box, x: v < 0 ? box.x + TARGET_THICK : box.x - TARGET_GAP, w: TARGET_GAP } : { ...box, y: v < 0 ? box.y - TARGET_GAP : box.y + TARGET_THICK, h: TARGET_GAP };
+    const onBar = targetAlone(x) && p.bars.some((b) => cross(b, box, -0.01));
+    return { ...box, ...(isDim(x, si, ci) ? { dim: true } : {}), ...(onBar ? { gap } : {}) };
   })));
   const ends = endNames(x).map(({ si, ci, text }) => {
     const y = p.at(x.series[si].values[ci], si);

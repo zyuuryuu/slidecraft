@@ -97,8 +97,8 @@ export interface SeriesFormat {
   /** Fill of single points ("RRGGBB"). */
   pointColors?: Record<number, string>;
   /** #1126: bars of which only the last `share` of the length is filled, towards the angle `ang` (degrees, clockwise
-   *  from the right); the number in the sheet stays the bar's whole length. */
-  tips?: { ang: number; points: Record<number, { share: number; color: string }> };
+   *  from the right); the number in the sheet stays the bar's whole length. `gap` is a strip of another colour before it. */
+  tips?: { ang: number; points: Record<number, { share: number; color: string; gap?: { share: number; color: string } }> };
   labels?: SeriesLabels;
 }
 

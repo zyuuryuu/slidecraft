@@ -31,12 +31,14 @@ function labelsXml(l: SeriesLabels, pt: number): string {
   return `<c:dLbls>${points.join("")}${labelBody(l, pt, l.format, l.color, l.position, !l.pointTexts && !l.named?.only)}${l.shiftX || l.shiftY ? NO_LEADER_LINES : ""}</c:dLbls>`;
 }
 
-/** Fills only the end of a bar: a gradient without a fill up to there, and with a hard edge. */
-const tipsXml = (t: NonNullable<SeriesFormat["tips"]>) => Object.entries(t.points).map(([i, { share, color }]) => {
-  const stop = (pos: number, shown: boolean) => `<a:gs pos="${pos}"><a:srgbClr val="${color}">${shown ? "" : '<a:alpha val="0"/>'}</a:srgbClr></a:gs>`;
+/** Fills only the end of a bar: a gradient without a fill up to there, and with hard edges. */
+const tipsXml = (t: NonNullable<SeriesFormat["tips"]>) => Object.entries(t.points).map(([i, { share, color, gap }]) => {
+  const stop = (pos: number, rgb: string, shown = true) => `<a:gs pos="${pos}"><a:srgbClr val="${rgb}">${shown ? "" : '<a:alpha val="0"/>'}</a:srgbClr></a:gs>`;
   const edge = Math.round((1 - share) * 100000);
-  return `<c:dPt><c:idx val="${i}"/><c:invertIfNegative val="0"/><c:bubble3D val="0"/><c:spPr><a:gradFill rotWithShape="1"><a:gsLst>${stop(0, false)}${stop(edge, false)}${stop(edge, true)}${stop(100000, true)}</a:gsLst>`
-    + `<a:lin ang="${t.ang * 60000}" scaled="0"/></a:gradFill></c:spPr></c:dPt>`;
+  const start = gap ? Math.max(0, edge - Math.round(gap.share * 100000)) : edge;
+  const first = gap?.color ?? color;
+  return `<c:dPt><c:idx val="${i}"/><c:invertIfNegative val="0"/><c:bubble3D val="0"/><c:spPr><a:gradFill rotWithShape="1"><a:gsLst>${stop(0, first, false)}${stop(start, first, false)}`
+    + `${gap ? stop(start, first) + stop(edge, first) : ""}${stop(edge, color)}${stop(100000, color)}</a:gsLst><a:lin ang="${t.ang * 60000}" scaled="0"/></a:gradFill></c:spPr></c:dPt>`;
 }).join("");
 
 /** A scatter point's colour is its marker's; every other kind fills the point itself. */
