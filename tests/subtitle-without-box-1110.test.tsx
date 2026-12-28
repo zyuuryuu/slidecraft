@@ -69,7 +69,7 @@ describe.each([STANDARD, LEGACY])("#1110 本文ページの副題（%s）", (fil
       expect(u.style.y).toBeGreaterThanOrEqual(line.y + line.h);
       if (before) expect(u.style.y + u.style.h).toBeLessThanOrEqual(before.style.y + before.style.h + 0.01);
     }
-    for (const s of p.shapes.filter((x) => /受付|審査|承認|通知|計画を上回った/.test(x))) expect(boxOf(s).y).toBeGreaterThanOrEqual(line.y + line.h - 0.01);
+    for (const s of p.shapes.filter((x) => /<a:t>[^<]*(受付|審査|承認|通知|計画を上回った)/.test(x))) expect(boxOf(s).y).toBeGreaterThanOrEqual(line.y + line.h - 0.01);
     expect(p.html).toContain(LINE);
     expect(p.issues.filter((d) => d.id === "unbound-content")).toEqual([]);
     expect(p.issues.filter((d) => d.id === "field-row-rescued").map((d) => d.message)).toEqual([expect.stringMatching(/^副題: 専用枠が/)]);

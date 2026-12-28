@@ -16,6 +16,7 @@ import { headerLabelOf } from "./header-label";
 import { inferFunction, type ElementFunction } from "./master-scorer";
 import { preferFieldVariant } from "./field-variant";
 import { oneBodyForStack } from "./body-auto-stack";
+import { oneBodyForFigures } from "./body-figures";
 import { hasQuoteText, slideMarker, type SlideMarkerKind } from "./slide-markers";
 import { parseColorRef, resolveColor } from "./ooxml-resolve";
 import { nestedLevelFontSize } from "./nested-level-font";
@@ -34,7 +35,7 @@ import { themeShapeStyles, withThemeStyle, type ShapeStyles } from "./shape-styl
 import { layoutPinHonored } from "./layout-pin";
 import { readLayoutName } from "./layout-name";
 import { slideRoleRegions, CANONICAL_FALLBACK, pickRoleLayout, tableForPick, roleCountMismatch } from "./slide-role-regions";
-import { drawsGroups, slideArrange } from "./figure-placement";
+import { columnOrdinals, drawsGroups, slideArrange } from "./figure-placement";
 import { slideFigures } from "./slide-figures";
 import { pickOnHomeMaster } from "./master-consistency";
 import { listMasters, masterNoOf, masterPath, masterRelsPath, nameApart, type MasterPart } from "./slide-masters";
@@ -76,6 +77,7 @@ export interface PlaceholderInfo {
   // master (no dotted names, no typed sldNum/dt/ftr meta — e.g. CX Sample) sets it false so its
   // body-typed idx-10..16 placeholders read as REAL content, not meta. Undefined ⇒ true (canonical).
   metaIdxConvention?: boolean;
+  figureOf?: string; // #1140: the ordinal of the visual this box takes on THIS slide (column-figures; never on a loaded template)
   flush?: boolean; // lIns="0" on a template SlideCraft wrote: one whose columns body-figure-split may re-divide
   anchor?: TextAnchor; // #1014 / #1091: middle or bottom, stated here or on the master (the preview draws it); absent = top
   badge?: StepBadge; // #975: a step's numbered arrow, drawn as the box itself (templates SlideCraft wrote only)
@@ -204,6 +206,8 @@ export interface TemplateData extends MasterData {
   layouts: LayoutInfo[];
   zip: JSZip; // retained for PPTX assembly
   presentationXml: string;
+  /** The slide size in inches, only when it is not the canonical 13.333×7.5 (4:3, A4, …), so that preview, HTML, PDF and PNG take the PPTX's shape (#1087). */
+  slideSize?: { w: number; h: number };
   presentationRels: string;
   contentTypes: string;
   styleDensity?: StyleDensity; // #596: the preset's density/targets from docProps/custom.xml (style-meta.ts); absent = no targets
@@ -979,6 +983,7 @@ export async function loadTemplate(
     layouts, zip, presentationXml, presentationRels, contentTypes,
     ...primary.data,
     ...(styleDensity ? { styleDensity } : {}),
+    ...(nonCanonical ? { slideSize } : {}),
   };
 }
 
@@ -1044,7 +1049,7 @@ function selectByContent(slide: SlideIR, slideIndex: number, totalSlides: number
   // layout (degrades to columns-with-headings via the normal path below).
   if (slide.groupKind && !marker && catalog && catalog.length > 0) {
     const want = GROUP_MATCH[slide.groupKind as keyof typeof GROUP_MATCH];
-    const need = slide.placeholders.filter((p) => /^[1-9]$/.test(p.idx)).length;
+    const need = columnOrdinals(slide).length;
     const fitting = catalog.filter((e) => e.groupKind && want.includes(e.groupKind) && (e.groupCount ?? 0) >= need);
     // #1109: cards without a picture do not take a photo page (they would be captions under empty frames) while one body box can hold them.
     const oneBody = catalog.some((e) => e.role === "content" && e.bodyCount === 1);
@@ -1087,8 +1092,8 @@ function selectByContent(slide: SlideIR, slideIndex: number, totalSlides: number
       catalog[0];
     // #397/#398: a `Takeaway:`/`Source:` row prefers a variant with a slot for it (no row → `picked`).
     const chosen = preferFieldVariant(catalog, picked, slide, regions, hasImage);
-    // #1074: a figure that would be unreadable beside the text, on columns that cannot be merged → a 1-body layout.
-    if (chosen) return (oneBodyForStack(slide, chosen, catalog) ?? chosen).name;
+    // #1074: a figure that would be unreadable beside the text, on columns that cannot be merged → a 1-body layout. #1111: nor with a box too few.
+    if (chosen) return (oneBodyForStack(slide, chosen, catalog) ?? oneBodyForFigures(slide, chosen, catalog) ?? chosen).name;
   }
   return fallback;
 }

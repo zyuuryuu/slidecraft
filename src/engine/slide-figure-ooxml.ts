@@ -27,6 +27,7 @@ import type { ThemeConfig } from "./theme";
 import type { FigureBox } from "./draw-target";
 import { paintFigureTitle, type FigureTitle } from "./figure-title";
 import { applyDiagramFonts, withFontRefs, type DiagramFonts } from "./diagram-fonts";
+import { mermaidKind, mermaidPictureAlt, type FigureAlt } from "./figure-alt";
 
 type Box = { x: number; y: number; w: number; h: number };
 const EMU = (inches: number) => Math.round(inches * 914400);
@@ -41,14 +42,14 @@ export interface SlideMedia {
 
 /** A diagram to paint as shapes / a native chart: a ```diagram, or a ```mermaid whose type has a native
  *  DiagramSpec form (exported as editable shapes, matching the preview). `region` undefined = drawn at its full-slide
- *  coordinates (figureDrawRegion). `frame` = the placeholder it stands for (what lies behind it, #874), unless `backdrop` says that colour (#1069). */
-export interface DiagramDraw { yaml: string; region?: FigureBox; frame?: Box; backdrop?: string; title?: FigureTitle }
+ *  coordinates (figureDrawRegion). `frame` = the placeholder it stands for (what lies behind it, #874), unless `backdrop` says that colour (#1069). `kind` = what its Mermaid source calls it (#1120). */
+export interface DiagramDraw { yaml: string; region?: FigureBox; frame?: Box; backdrop?: string; kind?: string; title?: FigureTitle }
 
 export interface SlideFigurePlan {
   /** placeholder idx → the visual drawn there (the placeholder shape is skipped, or filled for code). */
   occupied: Map<string, FigureRegion>;
   behind?: { image: ImageBlock; box: ImageRect; rId: string };
-  mermaidPics: { box: Box; rId: string }[];
+  mermaidPics: { box: Box; rId: string; alt: FigureAlt }[];
   images: { image: ImageBlock; box: ImageRect; captionColor?: string; rId: string }[];
   diagrams: DiagramDraw[];
   tables: { table: TableBlock; box: PlaceholderInfo["style"] }[];
@@ -90,10 +91,10 @@ export function planSlideFigures(slide: SlideIR, layoutPhs: readonly Placeholder
     } else if (f.kind === "mermaid") {
       const native = mermaidToDiagramSpec(f.mermaid);
       if (native) {
-        if (drawn) plan.diagrams.push({ yaml: diagramSpecToYaml(native), region, frame: r.ph?.style, title: r.title });
+        if (drawn) plan.diagrams.push({ yaml: diagramSpecToYaml(native), region, frame: r.ph?.style, kind: mermaidKind(f.mermaid), title: r.title });
       } else if (f.svgCache && r.ph) {
         const k = plan.mermaidPics.length;
-        plan.mermaidPics.push({ box: r.ph.style, rId: mermaidRId(k) });
+        plan.mermaidPics.push({ box: r.ph.style, rId: mermaidRId(k), alt: mermaidPictureAlt(f.mermaid, f.svgCache) });
         plan.media.push({ rId: mermaidRId(k), suffix: suffix(k), source: { kind: "mermaid", svg: f.svgCache } });
       }
     } else if (f.kind === "table") {

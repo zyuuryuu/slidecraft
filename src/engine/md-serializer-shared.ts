@@ -15,7 +15,7 @@ import { orderedNumbers, listItemLine } from "./list-markers";
 import { FIELD_ROWS } from "./field-rows";
 import { beforeAfterRole } from "./md-separators";
 import { opensComment } from "./md-comments";
-import { slideMarker } from "./slide-markers";
+import { slideMarker, isGroupedSlide } from "./slide-markers";
 import { escapeNoteLines } from "./notes-escape";
 
 // ── Separator-layout detection (serializer-local; distinct from the title-namespace convention) ──
@@ -61,7 +61,9 @@ export function slideSeparatorType(
   if (slideArrange(slide)) return null;
   const known = slide.groupKind ?? getSeparatorType(layout);
   if (known) return known;
-  const figIdxs = slideFigures(slide).filter((f) => f.kind === "diagram" || f.kind === "mermaid").map((f) => f.placeholderIdx);
+  const figs = slideFigures(slide);
+  const inColumns = figs.length > 0 && writtenInColumns(slide, figs);
+  const figIdxs = figs.filter((f) => f.kind === "diagram" || f.kind === "mermaid" || (inColumns && f.kind === "image")).map((f) => f.placeholderIdx);
   const bodyIsh = (idx: string) => isBody(idx) || figIdxs.includes(idx);
   return hasTitle && bodyIsh("1") && bodyIsh("2") ? "col" : null;
 }
@@ -127,16 +129,28 @@ export function getPlaceholderText(slide: SlideIR, idx: string): string | undefi
 
 const isBodyIdx = (idx: string) => /^\d+$/.test(idx) && Number(idx) >= 1 && Number(idx) <= 10;
 
+/** Whether the slide was written in columns: its separator kind says so, or its content sits where a slide without
+ *  separators never has it — there the text is at 1, an image at 1 and any other visual at 2 beside text, else at 1. */
+function writtenInColumns(slide: SlideIR, figs: readonly FigureBlock[]): boolean {
+  if (isGroupedSlide(slide)) return true;
+  if (slide.placeholders.some((p) => p.idx === "0")) return false; // a title slide: idx 1 is its subtitle
+  const texts = slide.placeholders.filter((p) => isBodyIdx(p.idx)).map((p) => p.idx);
+  const plain = (f: FigureBlock) => parseInt(f.placeholderIdx) === (texts.includes("1") && f.kind !== "image" ? 2 : 1);
+  return texts.some((idx) => idx !== "1") || !figs.every(plain);
+}
+
 /** The figures a separator (column) readout writes into their own column: every diagram/mermaid, plus
  *  each table that is COLUMN-SCOPED — sitting in its own region distinct from some OTHER real body
- *  region on the slide (a text placeholder, or another column figure, at a DIFFERENT idx). A table that
+ *  region on the slide (a text placeholder, or another column figure, at a DIFFERENT idx) — and each image of a slide
+ *  written in columns (#1140). A table that
  *  is the slide's ONLY body content, merely (mis)pinned to a Column/KPI/Process layout NAME, is not:
  *  it must still serialize single-body (group-roundtrip.test.ts #4), else the parser would re-absorb it
  *  into a manufactured column on the next round-trip. Body-region idxs only (1-10, the range the column
  *  loops iterate) — the title/subtitle idxs ("15"/"16"/"0") never count as an "other region".
  *  Shared by both serializer readouts (R8: one calculation); the list itself comes from slideFigures. */
 export function columnFigures(slide: SlideIR, all: FigureBlock[] = slideFigures(slide)): FigureBlock[] {
-  const figs = all.filter((f) => f.kind === "diagram" || f.kind === "mermaid" || f.kind === "table");
+  const inColumns = writtenInColumns(slide, all);
+  const figs = all.filter((f) => f.kind !== "code" && (f.kind !== "image" || inColumns));
   return figs.filter((f) =>
     f.kind !== "table" ||
     slide.placeholders.some((p) => isBodyIdx(p.idx) && parseInt(p.idx) !== parseInt(f.placeholderIdx)) ||
@@ -144,17 +158,20 @@ export function columnFigures(slide: SlideIR, all: FigureBlock[] = slideFigures(
   );
 }
 
-/** Whether the slide must serialize as ONE body even on a separator layout: a code block or a body
- *  image (never column-scoped), a table that is not column-scoped, or two figures sharing one column
- *  (the parser reads one figure per column, #392). Shared by both readouts (R8). */
+/** Whether the slide must serialize as ONE body even on a separator layout: a code block (never column-scoped), an image or
+ *  a table that is not column-scoped, or figures sharing one region on a slide that was not written in columns (#392).
+ *  Shared by both readouts (R8). */
 export function singleBodyFigure(slide: SlideIR): boolean {
   const all = slideFigures(slide); // one list, so `cols.includes(f)` compares the same objects
   const cols = columnFigures(slide, all);
   const idxs = cols.map((f) => parseInt(f.placeholderIdx));
-  return (
-    all.some((f) => f.kind === "code" || f.kind === "image" || (f.kind === "table" && !cols.includes(f))) ||
-    new Set(idxs).size !== idxs.length
-  );
+  return all.some((f) => !cols.includes(f)) || (new Set(idxs).size !== idxs.length && !writtenInColumns(slide, all));
+}
+
+/** One column's Markdown: its text, then its figures (#1140: a column may hold both). */
+export function columnMd(col: number, figs: readonly FigureBlock[], text: PlaceholderContent | undefined): string[] {
+  const own = figs.filter((f) => parseInt(f.placeholderIdx) === col).map(figureMd);
+  return [...(text ? [serializeParagraphs(text.paragraphs)] : []), ...own].flatMap((part, i) => (i === 0 ? [part] : ["", part]));
 }
 
 // ── Body FIGURES (table / diagram / mermaid / code / image) → their Markdown blocks ──

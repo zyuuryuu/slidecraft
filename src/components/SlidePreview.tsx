@@ -15,17 +15,19 @@ import type { TemplateData, LayoutInfo, DecoRect, StaticText, ImageDeco, Placeho
 import { resolveFontToken } from "../engine/master-remake";
 import { autoSelectLayout } from "../engine/template-loader";
 import { buildCatalog, isSectionFooterTarget } from "../engine/template-catalog";
-import { bindContentByRole } from "../engine/placeholder-binding";
+import { bindContentByRole, isBlankParagraphs } from "../engine/placeholder-binding";
 import { planFieldRescue, applyFieldRescue } from "../engine/field-rescue";
 import { FieldNoteLayer } from "./FieldNoteLayer";
 import { insetPadding } from "./text-inset-css";
-import { SLIDE_H, SLIDE_W } from "./slide-size";
+import { SLIDE_H, SLIDE_W, slideSizeOf, type SlideSize } from "./slide-size";
+import SlideFrame from "./SlideFrame";
 import SlideTable from "./SlideTable";
 import { renderSegments } from "./inline-segments";
 import { figureDrawRegion } from "../engine/figure-draw-region";
 import { imagePlaceholder, imageRect, figureAt, figureRegions } from "../engine/visual-placement";
 import { isGroupedLayout, expandGroups, groupCellOverlay } from "../engine/group-binding";
 import { drawnSlide } from "../engine/group-draw";
+import { isSlideNumberBox, slideNumberContent, slideNumberFor } from "../engine/slide-number";
 import { isGroupedSlide } from "../engine/slide-markers";
 import { isEmptyOverlay, paintGroupOverlay } from "../engine/group-overlay";
 import { renderPaintToSvg } from "../engine/svg-writer";
@@ -143,7 +145,7 @@ function renderParagraph(paras: Paragraph[], idx: number, s: PlaceholderStyle, s
       ) : (
         para.bullet && s.bulletChar && <span style={marker}>{s.bulletChar}</span>
       )}
-      {renderSegments(para.segments)}
+      {isBlankParagraphs([para]) ? <br /> : renderSegments(para.segments)}{/* #1145: a blank line is one line tall, as in the PPTX */}
     </div>
   );
 }
@@ -178,6 +180,11 @@ interface SlideCardProps {
    *  で導出して渡す — PPTX export（placeholder-filler.buildSlideXml）と同じ導出関数（R8）。
    *  null＝章扉より前 or section 無しデッキ＝注入なし。 */
   sectionFooterText?: string | null;
+  /** The page number for the template's number box (slide-number.slideNumberFor, the export's judgment, #1088).
+   *  null / omitted = none (a cover). */
+  slideNumber?: number | null;
+  /** The template's slide size when it is not 16:9 (TemplateData.slideSize, #1087). Omitted = 13.33×7.5. */
+  slideSize?: SlideSize;
   /** The template's resolved scheme colors (TemplateData.themeColors) — the #402 Before/After overlay
    *  paints in accent1/lt1 like the export's schemeClr. Omitted → neutral fallbacks. */
   themeColors?: Record<string, string>;
@@ -313,7 +320,7 @@ function SlideCard(props: SlideCardProps) {
   return <SlideCardOnMaster {...props} {...masterOverrides(props.layout)} />;
 }
 
-function SlideCardOnMaster({ slide: stored, slideIndex, layout, masterBgColor, masterBackgroundImage, masterBackgroundGradient, masterDecorations, masterImages, masterStaticTexts, scale, isActive, selected, onClick, onDiagramChange, onImageRectChange, exportMode, sectionFooterText, themeColors, themeFonts }: SlideCardProps) {
+function SlideCardOnMaster({ slide: stored, slideIndex, layout, masterBgColor, masterBackgroundImage, masterBackgroundGradient, masterDecorations, masterImages, masterStaticTexts, scale, isActive, selected, onClick, onDiagramChange, onImageRectChange, exportMode, sectionFooterText, slideNumber, slideSize, themeColors, themeFonts }: SlideCardProps) {
   const slide = useMemo(() => drawnSlide(stored, layout), [stored, layout]); // #1109: the export's same slide
   // Bind content to the layout's placeholders BY ROLE via the SAME shared function the PPTX export
   // uses (placeholder-binding), so the preview matches the output even on an ALIEN master (whose
@@ -341,12 +348,11 @@ function SlideCardOnMaster({ slide: stored, slideIndex, layout, masterBgColor, m
     [slide, layout],
   );
   const soloDiagram = figureRegions(slide, layoutPhs).find((r) => r.figure.kind === "diagram" && r.solo && !r.ph);
-  const pxW = SLIDE_W * scale;
-  const pxH = SLIDE_H * scale;
+  const size = slideSizeOf({ slideSize });
 
   // Image box + drag/resize editing (案B) — one gesture path for a body figure AND a behind layer (#122).
   const { renderImageBox, renderImageChrome, renderImageCaption, renderStaticImage } = useSlideImageLayer({
-    slide, layoutPhs, scale, isActive, onImageRectChange, slideW: SLIDE_W, slideH: SLIDE_H,
+    slide, layoutPhs, scale, isActive, onImageRectChange, slideW: size.w, slideH: size.h,
   });
   const behindRect = slide.image?.behind ? imageRect(slide.image, imagePlaceholder(layoutPhs, slide.image.placeholderIdx)) : undefined;
 
@@ -365,8 +371,8 @@ function SlideCardOnMaster({ slide: stored, slideIndex, layout, masterBgColor, m
     <div
       onClick={exportMode ? undefined : onClick}
       style={{
-        width: pxW,
-        height: pxH,
+        width: size.w * scale,
+        height: size.h * scale,
         backgroundColor: bgColor,
         position: "relative",
         overflow: "hidden",
@@ -390,6 +396,7 @@ function SlideCardOnMaster({ slide: stored, slideIndex, layout, masterBgColor, m
       {!bgImage && bgGradient && (
         <div style={{ position: "absolute", inset: 0, backgroundImage: bgGradient, pointerEvents: "none" }} />
       )}
+      <SlideFrame size={slideSize}>
 
       {/* Decorative shapes: the MASTER's own shapes first (a base layer under every layout), then the
           layout's. Rect/round-rect/ellipse render as divs; preset polygons (arrows/triangles/…) and
@@ -570,6 +577,7 @@ function SlideCardOnMaster({ slide: stored, slideIndex, layout, masterBgColor, m
         if (!content && sectionFooterText != null && isSectionFooterTarget(ph, layout!.name)) {
           content = { idx: ph.idx, paragraphs: [{ segments: [{ text: sectionFooterText }] }] };
         }
+        if (!content && slideNumber != null && isSlideNumberBox(ph)) content = slideNumberContent(ph, slideNumber); // #1088
         if (!content) return null;
         const nums = orderedNumbers(content.paragraphs); // `1.` items (#394)
         const titlePt = titleFontPt(slide, content, s, ph.flush); // #437: the export's shrunk title size (R8)
@@ -623,21 +631,7 @@ function SlideCardOnMaster({ slide: stored, slideIndex, layout, masterBgColor, m
 
       {/* #122: a BEHIND image's editing chrome (outline + handles) — frontmost so it stays grabbable. */}
       {behindRect && renderImageChrome(behindRect)}
-
-      {/* Slide number — preview only; the standalone-HTML shell provides its own counter */}
-      {!exportMode && (
-        <div
-          style={{
-            position: "absolute",
-            right: 6,
-            bottom: 4,
-            fontSize: 9 * (scale / 72),
-            color: "#94A3B8",
-          }}
-        >
-          {slideIndex + 1}
-        </div>
-      )}
+      </SlideFrame>
     </div>
   );
 }
@@ -709,8 +703,8 @@ export default function SlidePreview({
   }, []);
 
   const PAD = 40; // p-4 padding + scrollbar/zoom-control headroom
-  const fitW = Math.max(1, box.w - PAD) / SLIDE_W;
-  const fitH = Math.max(1, box.h - PAD) / SLIDE_H;
+  const fitW = Math.max(1, box.w - PAD) / slideSizeOf(template).w;
+  const fitH = Math.max(1, box.h - PAD) / slideSizeOf(template).h;
   // single slide → fit BOTH dims (whole slide visible); multi → fit width (scroll vertically)
   const fitScale = singleSlide ? Math.min(fitW, fitH) : fitW;
   const base = scaleProp ?? (box.w > 0 ? fitScale : 72);
@@ -742,6 +736,8 @@ export default function SlidePreview({
         scale={scale}
         isActive={active}
         sectionFooterText={sectionFooterFor(deck!, i)}
+        slideNumber={slideNumberFor(template, catalog, layoutName, i)}
+        slideSize={template?.slideSize}
         onClick={singleSlide ? undefined : () => onSlideClick?.(i)}
         onDiagramChange={singleSlide ? onDiagramChange : undefined}
         onImageRectChange={singleSlide && active ? onImageRectChange : undefined}

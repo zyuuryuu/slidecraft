@@ -9595,7 +9595,7 @@ nodes:
       {
         "image": {
           "alt": "右の画像",
-          "placeholderIdx": "1",
+          "placeholderIdx": "2",
           "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
         },
         "layout": "auto",
@@ -12357,9 +12357,12 @@ nodes:
 
 # col 本文｜画像
 
+<!-- col -->
 - 画像の説明
 
+<!-- col -->
 ![右の画像](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==)
+
 
 ---
 

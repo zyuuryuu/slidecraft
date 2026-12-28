@@ -61,7 +61,7 @@ describe("#1107 a template with a 32pt body", () => {
     await S.newProject(session, bytes, MD);
     const { bytes: out } = await S.exportPptxBytes(session, "skip");
     const xml = await (await JSZip.loadAsync(out)).file("ppt/slides/slide2.xml")!.async("string");
-    const p = xml.split("<a:p>").find((x) => x.includes("クラウドが"))!;
+    const p = xml.split("<a:p>").find((x) => /<a:t>[^<]*クラウドが/.test(x))!; // drawn text, not a card's alt text (#1144)
     expect(p).toContain('sz="2000"');
     expect(html).toMatch(/font-size="26\.7px"[^>]*>クラウドが/); // 20pt at 96px per inch
     for (const [, y, h] of xml.matchAll(/<a:off x="\d+" y="(\d+)"\/><a:ext cx="\d+" cy="(\d+)"\/>/g)) expect(Number(y) + Number(h)).toBeLessThanOrEqual(6858000);

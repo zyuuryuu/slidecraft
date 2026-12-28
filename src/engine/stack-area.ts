@@ -22,6 +22,9 @@ type Obstacles = Partial<Pick<LayoutInfo, "decorations" | "images" | "staticText
 /** 列の見出しらしい文字が本文枠の上に離れて置かれる幅（インチ）。 */
 const HEADING_IN = 0.8;
 
+/** 枠線だけの囲み・薄い面も、列を分けて見せるものなので、塗った面と同じに測る（斜めの線は slantedDivider が見る）。 */
+const asFace = (d: DecoBox): DecoBox => (d.line ? d : { ...d, hollow: false, alpha: 1 });
+
 /** 飾りが枠の半分より広く掛かるか。回した飾りは実際に掛かる所を測り、線は面と数えない（deco-line）。 */
 const covers = (d: DecoBox, b: Box) => decoOverlap(d, b) > 0.5 * b.w * b.h;
 
@@ -45,7 +48,7 @@ export function stackArea(bodies: readonly PlaceholderInfo[], layout: Pick<Layou
   // 面の全体に敷かれた飾りはよい。片方の列だけ・列の間だけに掛かるものは、合わせた面を分けて見せる。
   const splits = (d: DecoBox) => slantedDivider(d, gap) || covers(d, a) !== covers(d, b) || (decoOverlap(d, gap) > 0 && !(covers(d, a) && covers(d, b)));
   const others = layout.placeholders.filter((p) => !bodies.includes(p)).map((p) => p.style);
-  if ([...(layout.decorations ?? []), ...(layout.images ?? []), ...others].some(splits)) return undefined;
+  if ([...(layout.decorations ?? []), ...(layout.images ?? []), ...others].map(asFace).some(splits)) return undefined;
   const headed = { ...box, y: y - HEADING_IN, h: box.h + HEADING_IN };
   if ((layout.staticTexts ?? []).some((s) => decoOverlap(s.style, headed) > 0)) return undefined;
   return { box, style: a };

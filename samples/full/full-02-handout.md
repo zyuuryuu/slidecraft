@@ -130,7 +130,7 @@ nodes: []
 xychart:
   xlabel: 地区
   ylabel: 人数（人）
-  categories: ["北部", "中部", "南部", "市外からの滞在者"]
+  categories: ["北部", "中部", "南部", "市外の滞在者"]
   series:
     - { kind: bar, name: 避難者（最大の想定）, values: [2900, 5200, 5400, 1100] }
     - { kind: bar, name: 定員（現行）, values: [2100, 4300, 3400, 0] }

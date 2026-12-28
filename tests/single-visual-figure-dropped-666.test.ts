@@ -1,6 +1,6 @@
 /**
  * single-visual-figure-dropped-666.test.ts — #666: ビジュアルが 1 つのスライドでも、置き場（本文の枠）が
- * レイアウトに無ければ `figure-dropped`（info）を出す（never-silent）。
+ * レイアウトに無ければ `figure-dropped`（#1111 から warn）を出す（never-silent）。
  *
  * #392 段 3 で figure-dropped は `unboundVisuals`（visual-placement.ts）を読むようになったが、
  * `regions.length >= 2` のときだけだった＝単一ビジュアルは描かれないのに診断ゼロ。
@@ -40,7 +40,7 @@ describe("#666 単一ビジュアルでも置き場が無ければ figure-droppe
     expect(bodyPlaceholders(findLayout(tpl, "05_比較表")!.placeholders)).toEqual([]);
   });
 
-  it("本文枠の無いレイアウトに固定した表 1 つ → figure-dropped（info）が 1 件（個数は unboundVisuals と同じ）", () => {
+  it("本文枠の無いレイアウトに固定した表 1 つ → figure-dropped（warn）が 1 件（個数は unboundVisuals と同じ）", () => {
     const md = `${PIN}# 表\n\n${TABLE}`;
     const deck = deckOf(md);
     const layout = findLayout(tpl, autoSelectLayout(deck.slides[1], 1, deck.slides.length, buildCatalog(tpl)))!;
@@ -49,7 +49,7 @@ describe("#666 単一ビジュアルでも置き場が無ければ figure-droppe
     const issues = dropped(md);
     expect(issues).toHaveLength(1);
     expect(issues[0].level).toBe(RULE_LEVEL["figure-dropped"]);
-    expect(issues[0].level).toBe("info");
+    expect(issues[0].level).toBe("warn");
     expect(issues[0].message).toContain("表（1個）");
   });
 

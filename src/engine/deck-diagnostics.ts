@@ -28,7 +28,7 @@ import { tableOverflow } from "./table-fit"; // #436/#444: the SAME judgment the
 import { highlightDroppedMessage, tableNotationIssues } from "./table-highlight";
 import { isBlankParagraphs, contentHead } from "./placeholder-binding";
 import { isFieldIdx, fieldRowName, type FieldKind } from "./field-rows";
-import { diagramNodeShrink, diagramNodeShrinkMessage, parseDiagramYaml, invalidDiagrams } from "./diagram-node-shrink";
+import { figureTooSmall, parseDiagramYaml, invalidDiagrams } from "./diagram-node-shrink";
 import { fitTitle, slideRoleContent } from "./title-fit";
 import { kpiValueOverflows } from "./kpi-overflow";
 import { bodyBoxOverflows } from "./body-box-fit";
@@ -146,8 +146,8 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
     const solo = placedFigures(slide).find((p) => p.solo && p.figure.kind === "diagram")?.figure;
     if (solo?.kind === "diagram") {
       const spec = parseDiagramYaml(solo.yaml);
-      const shrink = spec && diagramNodeShrink(spec);
-      if (shrink) add("diagram-node-shrink", diagramNodeShrinkMessage(shrink, "スライド"), ["split"]);
+      const small = spec && figureTooSmall(spec, undefined, "スライド");
+      if (small) add("diagram-node-shrink", small, ["split"]);
     }
 
     if (isVisual || !body) return;
@@ -266,12 +266,12 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
         const region = r.figure.kind === "diagram" ? figureDrawRegion(r) : undefined;
         if (r.figure.kind !== "diagram" || !region) continue;
         const spec = parseDiagramYaml(r.figure.yaml);
-        const shrink = spec && diagramNodeShrink(spec, region);
+        const small = spec && figureTooSmall(spec, region, "枠");
         // #917: a solo figure moved into its frame — this is the size drawn, so it replaces the full-slide reading.
         const full = r.solo ? issues.findIndex((x) => x.slideIndex === i && x.id === "diagram-node-shrink") : -1;
         if (full >= 0) issues.splice(full, 1);
-        if (shrink) {
-          issues.push({ slideIndex: i, title: slideTitle(slide), id: "diagram-node-shrink", level: RULE_LEVEL["diagram-node-shrink"], message: diagramNodeShrinkMessage(shrink, "枠"), levers: ["split"] });
+        if (small) {
+          issues.push({ slideIndex: i, title: slideTitle(slide), id: "diagram-node-shrink", level: RULE_LEVEL["diagram-node-shrink"], message: small, levers: ["split"] });
         }
       }
 
