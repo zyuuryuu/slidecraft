@@ -16,6 +16,7 @@ import { deckMarkdown, deckMarkdownForTemplate } from "./deck-markdown";
 import { openProject, projectTitleFromFileName, PROJECT_EXT } from "../engine/project-io";
 import { saveProjectFile } from "./save-document";
 import { readProjectFileBytes } from "../ipc/file-open";
+import { TEMPLATE_EXTS, isTemplateFile } from "../shared/template-file";
 import type { DeckIR } from "../engine/slide-schema";
 import { deckHasCharts, type ChartsMode } from "../engine/pptx-native-chart";
 import type { TemplateData } from "../engine/template-loader";
@@ -148,11 +149,11 @@ export function useDeckIO({ mdText, deck, templateData, catalog, parseMdText, se
     if (picked) await openProjectBytes(picked.bytes, picked.name);
   }, [openProjectBytes]);
 
-  // #980 (start screen): one picker for both kinds — a project opens as usual, a .pptx goes to the template import.
-  const handleOpenAny = useCallback(async (onPptx: (picked: PickedBytes) => Promise<void>) => {
-    const picked = await pickBinaryFile([PROJECT_EXT, "pptx"], "SlideCraft / PowerPoint");
+  // #980 (start screen): one picker for both kinds — a project opens as usual, a .pptx / .potx goes to the template import.
+  const handleOpenAny = useCallback(async (onTemplate: (picked: PickedBytes) => Promise<void>) => {
+    const picked = await pickBinaryFile([PROJECT_EXT, ...TEMPLATE_EXTS], "SlideCraft / PowerPoint");
     if (!picked) return;
-    if (/\.pptx$/i.test(picked.name)) await onPptx(picked);
+    if (isTemplateFile(picked.name)) await onTemplate(picked);
     else await openProjectBytes(picked.bytes, picked.name);
   }, [openProjectBytes]);
 
