@@ -187,6 +187,18 @@ describe("green and red beside the rest of the table", () => {
       for (const s of alone) for (const c of [CHANGE_UP, CHANGE_DOWN]) expect(colorDistance(s.color.hex, c), f).toBeGreaterThanOrEqual(35);
     }
   });
+  it("an emphasised row beside green and red values is tinted in neither; a named colour and a table without them stay", async () => {
+    for (const { f, colors } of await themes()) {
+      const row = (values: TableHighlight[], h: Partial<TableHighlight> = {}) => draw(src(MOVES, [...values, { row: 3, ...h }]), colors).styles[2][0];
+      const own = [CHANGE_UP, CHANGE_DOWN].some((c) => colorDistance(colors.accent1, c) < 35);
+      const beside = row([{ col: 2, style: "bar" }]);
+      for (const c of [CHANGE_UP, CHANGE_DOWN]) expect(colorDistance(beside.outline.t!.hex, c), f).toBeGreaterThanOrEqual(35);
+      expect(beside.fill.hex, f).not.toBe(colors.lt1);
+      if (own) expect(beside.fill.scheme?.val, f).not.toBe("accent1");
+      expect(row([{ col: 2, style: "bar" }], { color: "accent1" }).fill.scheme?.val, f).toBe("accent1");
+      expect(row([{ col: 3, style: "bar" }]).fill.scheme?.val, f).toBe("accent1");
+    }
+  });
   it("in a grid of changes a middling bad cell is further from the rows than the best good one; none is a hole", async () => {
     const GRID = [["k", "v"], ...["+5.3", "+0.4", "-0.6", "-3.2", "-6.2"].map((v) => ["a", v])];
     for (const { f, colors } of await themes()) {
