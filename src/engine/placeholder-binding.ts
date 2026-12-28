@@ -178,9 +178,13 @@ function joinQuoteAttribution(slide: SlideIR, bound: Map<string, PlaceholderCont
 function placeChapterSubtitle(slide: SlideIR, layoutPlaceholders: readonly PlaceholderInfo[], bound: Map<string, PlaceholderContent>): void {
   const subtitle = slide.placeholders.find((c) => c.idx === "16");
   if (!subtitle || [...bound.values()].includes(subtitle) || slideFigures(slide).length > 0) return;
-  const box = [...layoutPlaceholders].sort(sortByIdx).find((p) =>
-    placeholderRole(p) === "body" && !bound.has(p.idx) && !((p.metaIdxConvention ?? true) && /^1[0-2]$/.test(p.idx)) && p.inferredFunction !== "chrome" && !fieldSlotOf(p) && placeholderFitBox(p.style).charsPerLine >= SENTENCE_CHARS);
+  const box = freeSentenceBox(layoutPlaceholders, bound);
   if (box) bound.set(box.idx, subtitle);
+}
+/** The first empty body box a sentence fits in (#1089, #1110). */
+export function freeSentenceBox(layoutPlaceholders: readonly PlaceholderInfo[], bound: ReadonlyMap<string, unknown>): PlaceholderInfo | undefined {
+  return [...layoutPlaceholders].sort(sortByIdx).find((p) =>
+    placeholderRole(p) === "body" && !bound.has(p.idx) && !((p.metaIdxConvention ?? true) && /^1[0-2]$/.test(p.idx)) && p.inferredFunction !== "chrome" && !fieldSlotOf(p) && placeholderFitBox(p.style).charsPerLine >= SENTENCE_CHARS);
 }
 /** Full-width characters per line: number boxes of real templates hold 2, description boxes 22 or more. */
 const SENTENCE_CHARS = 8;

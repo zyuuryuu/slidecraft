@@ -13,12 +13,13 @@ import type { TemplateData, LayoutInfo } from "./template-loader";
 import { autoSelectLayout } from "./template-loader";
 import { buildCatalog, isSectionFooterTarget } from "./template-catalog";
 import { bindContentByRole } from "./placeholder-binding";
-import { planSlideFigures, dataUriToImage, imagePicXml, mermaidPicXml, imageWithCaptionXml, extractDiagramShapes, type SlideMedia } from "./slide-figure-ooxml";
+import { planSlideFigures, imagePicXml, mermaidPicXml, imageWithCaptionXml, extractDiagramShapes, type SlideMedia } from "./slide-figure-ooxml";
+import { writeSlideMedia, type ImageToPng } from "./slide-media";
 import { planFieldRescue, applyFieldRescue, fieldNoteShapeXml } from "./field-rescue";
 import { isGroupedLayout, expandGroups, groupCellOverlay } from "./group-binding";
 import { isGroupedSlide } from "./slide-markers";
 import { withBadgeFill } from "./step-badge";
-import { isEmptyOverlay, paintGroupOverlay, withLeftInset } from "./group-overlay";
+import { isEmptyOverlay, paintGroupOverlay, withLeftInset, withNoWrap } from "./group-overlay";
 import { beforeAfterOverlay, beforeAfterShapesXml } from "./before-after";
 import { paragraphsToOoxml, type LinkResolver } from "./md-to-ooxml";
 import { baseLineFactor, type LevelSpacing } from "./list-indent";
@@ -28,13 +29,15 @@ import { paintToShapeXml, renumberShapeIds } from "./pptx-writer";
 import type { ChartsMode } from "./pptx-native-chart";
 import { nativeChartPartsForYaml, writeNativeChart, maxChartNumber, XLSX_CT, CHART_REL_ID, type NativeChartParts } from "./pptx-native-chart-parts";
 import { tableGraphicFrameXml, tableHeaderColors, type TableHeaderColors } from "./table-ooxml";
-import { notesSlideXml, notesSlideRels, notesMasterXml, notesMasterRels, NOTES_SLIDE_CT, NOTES_MASTER_CT, NOTES_FIRST_LINK_RID } from "./notes-ooxml";
+import { notesSlideXml, notesSlideRels, notesMasterXml, slideAspect, notesMasterRels, NOTES_SLIDE_CT, NOTES_MASTER_CT, NOTES_FIRST_LINK_RID } from "./notes-ooxml";
 import { materializeDerivedSlides, sectionFooterFor } from "./deck-sections";
+import { masterFor } from "./slide-masters";
 import { figureBackdrop, figureTheme, type MasterPage } from "./figure-backdrop";
 import { diagramFontsFor, withLatinFonts, applyDiagramFonts, type DiagramFonts } from "./diagram-fonts";
 import { slideMarkLayers, paintMarks } from "./figure-marks-layout";
 import { isLayoutBlock, layoutBlockShapeXml, imageRidToken } from "./layout-block-ooxml";
 import { layoutBlockFigures } from "./layout-block-figures";
+import { layoutBlockBasePt } from "./layout-block-paint";
 import { captionScrims, captionScrimXml } from "./caption-scrim";
 
 /**
@@ -143,7 +146,7 @@ async function buildSlideXml(
     // A code/log block FILLS its body placeholder with monospace text (the placeholder's own
     // lstStyle supplies the monospace font / code-box styling — we only swap the text).
     if (occ?.kind === "code" && isLayoutBlock(occ)) { // #824 spike: a ```layout block → native shapes in this box
-      const lbOpts = { basePt: ph.style.fontSize, themeColors: page?.themeColors, pageBg: layout.background ?? page?.masterBgColor, fonts };
+      const lbOpts = { basePt: layoutBlockBasePt(ph), themeColors: page?.themeColors, pageBg: layout.background ?? page?.masterBgColor, fonts };
       const lb = await layoutBlockShapeXml(occ.content, ph.style, lbOpts, fonts);
       fig.diagrams.push(...layoutBlockFigures(occ.content, ph.style, lbOpts).figures.map((f) => ({ ...f, frame: f.region }))); // #1069: drawn below, with the others
       let lbXml = lb.xml;
@@ -176,6 +179,7 @@ async function buildSlideXml(
     let shapeXml = replaceTextInShape(ph.shapeXml, content, links.rIdFor, titleFontPt(slide, content, ph.style), ph.style.levelSpacing);
     const inset = overlay?.insets.get(ph.idx);
     if (inset !== undefined) shapeXml = withLeftInset(shapeXml, inset); // room for the #400 icon
+    if (overlay?.oneLine.has(ph.idx)) shapeXml = withNoWrap(shapeXml, ph.style.align);
     if (ph.badge) shapeXml = withBadgeFill(shapeXml); // #975: a step's numbered arrow
     // Update shape ID to be unique within the slide
     shapeXml = shapeXml.replace(/(<p:cNvPr[^>]*id=")\d+"/, `$1${id}"`);
@@ -192,7 +196,7 @@ async function buildSlideXml(
     shapes += r.xml;
     id = r.next;
   }
-  for (const n of [rescue.band, rescue.note]) if (n) { shapes += fieldNoteShapeXml(id, n); id++; }
+  for (const n of [rescue.subtitle, rescue.band, rescue.note]) if (n) { shapes += fieldNoteShapeXml(id, n); id++; }
 
   if (overlay && !isEmptyOverlay(overlay)) {
     const r = renumberShapeIds(await paintToShapeXml((t) => paintGroupOverlay(t, overlay)), id);
@@ -210,7 +214,7 @@ async function buildSlideXml(
   const figures: ("native" | "shapes")[] = [];
   for (const d of fig.diagrams) {
     const theme = figureTheme(d.backdrop ?? (page && figureBackdrop(page, layout, d.frame, fig.behind?.box)), page?.themeColors);
-    const chart = charts === "native" ? await nativeChartPartsForYaml(d.yaml, fonts ? withLatinFonts(theme, fonts) : theme, d.region) : null;
+    const chart = charts === "native" ? await nativeChartPartsForYaml(d.yaml, fonts ? withLatinFonts(theme, fonts) : theme, d.region, fonts) : null;
     const relId = chartParts.length === 0 ? CHART_REL_ID : `${CHART_REL_ID}${chartParts.length + 1}`;
     const diagramShapes = chart ? chart.frameXml.replace(`r:id="${CHART_REL_ID}"`, `r:id="${relId}"`) : await extractDiagramShapes(d.yaml, d.region, fonts, theme);
     if (chart) chartParts.push({ parts: chart, relId });
@@ -294,7 +298,7 @@ export async function generatePptx(
   rasterizeSvg?: SvgRasterizer,
   // #554: charts "native" exports pie/xychart/radar as native charts; onFigure reports each DiagramSpec figure's
   // outcome (never-silent). Omitted / "shapes" = the pre-#554 output byte for byte.
-  opts: { charts?: ChartsMode; onFigure?: (figure: "native" | "shapes") => void } = {},
+  opts: { charts?: ChartsMode; onFigure?: (figure: "native" | "shapes") => void; imageToPng?: ImageToPng; onSvgWithoutPng?: (slideIndex: number) => void } = {},
 ): Promise<Uint8Array> {
   // Catalog → layout selection adapts to THIS template (canonical = unchanged).
   const catalog = buildCatalog(template);
@@ -359,7 +363,7 @@ export async function generatePptx(
         themeTarget = `../theme/theme${newThemeNum}.xml`;
       }
       notesMasterNum = 1;
-      zip.file("ppt/notesMasters/notesMaster1.xml", notesMasterXml());
+      zip.file("ppt/notesMasters/notesMaster1.xml", notesMasterXml(slideAspect(template.presentationXml)));
       zip.file("ppt/notesMasters/_rels/notesMaster1.xml.rels", notesMasterRels(themeTarget));
       ctEntries.push(
         `<Override PartName="/ppt/notesMasters/notesMaster1.xml" ContentType="${NOTES_MASTER_CT}"/>`,
@@ -387,8 +391,8 @@ export async function generatePptx(
     }
 
     // Build slide XML
-    const built = await buildSlideXml(layout, slide, sectionFooterFor(deck, i), opts.charts, diagramFontsFor(template.themeFonts), template, tableHeaderColors(template.themeColors));
-    const slideXml = built.xml;
+    const page = masterFor(template, layout); // #99
+    const built = await buildSlideXml(layout, slide, sectionFooterFor(deck, i), opts.charts, diagramFontsFor(page.themeFonts), page, tableHeaderColors(page.themeColors));
     for (const f of built.figures) opts.onFigure?.(f);
     let linkRels = built.linkRels;
     for (const c of built.charts) {
@@ -398,22 +402,10 @@ export async function generatePptx(
       mediaDefaults.set("xlsx", XLSX_CT);
     }
 
-    // Embed each referenced image with its OWN rId (a behind backdrop can coexist with a mermaid PNG,
-    // so they no longer share one slot). Mermaid SVG→PNG is rasterized by the injected UI-layer canvas.
-    const imageRels: { rId: string; target: string }[] = [];
-    for (const m of built.media) {
-      if (m.source.kind === "mermaid") {
-        if (!rasterizeSvg) continue;
-        zip.file(`ppt/media/mermaid${slideNum}${m.suffix}.png`, await rasterizeSvg(m.source.svg));
-        mediaDefaults.set("png", "image/png");
-        imageRels.push({ rId: m.rId, target: `../media/mermaid${slideNum}${m.suffix}.png` });
-      } else {
-        const img = dataUriToImage(m.source.src)!; // planSlideFigures only plans decodable images
-        zip.file(`ppt/media/image${slideNum}${m.suffix}.${img.ext}`, img.bytes);
-        mediaDefaults.set(img.ext, img.mime);
-        imageRels.push({ rId: m.rId, target: `../media/image${slideNum}${m.suffix}.${img.ext}` });
-      }
-    }
+    // Each referenced image has its OWN rId (a behind backdrop can coexist with a mermaid PNG). SVG / WebP: slide-media.
+    const written = await writeSlideMedia(zip, slideNum, built.xml, built.media, rasterizeSvg, opts.imageToPng);
+    for (const [ext, mime] of written.types) mediaDefaults.set(ext, mime);
+    if (written.svgWithoutPng) opts.onSvgWithoutPng?.(i);
 
     // notes 付きスライドだけ notesSlide パートを生成（番号はスライド番号に一致させる）。
     const notesSlideNum = slide.notes?.length ? slideNum : undefined;
@@ -429,9 +421,9 @@ export async function generatePptx(
       );
     }
 
-    const slideRels = buildSlideRels(layout.index, imageRels, notesSlideNum, linkRels);
+    const slideRels = buildSlideRels(layout.index, written.rels, notesSlideNum, linkRels);
 
-    zip.file(`ppt/slides/slide${slideNum}.xml`, slideXml);
+    zip.file(`ppt/slides/slide${slideNum}.xml`, written.slideXml);
     zip.file(
       `ppt/slides/_rels/slide${slideNum}.xml.rels`,
       slideRels,
