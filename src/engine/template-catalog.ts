@@ -164,20 +164,20 @@ export function usesMetaIdxConvention(layouts: ReadonlyArray<{ name: string; pla
 /** Closing-slide vocabulary — the SINGLE source shared by the layout classifier (NAME_KEYWORDS below)
  *  AND the slide→role classifier (slideRoleRegions' isClosing), so both halves of the pipeline agree
  *  on what "closing" means. Word-anchored (\b) English + JA tokens. */
-export const CLOSING_RE = /\bclos|\bthank|\bwrap.?up\b|\bnext steps?\b|まとめ|結び|おわりに|謝辞|ご清聴|質疑|(?:次|今後)の\s*ステップ|お問い?合わ?せ|ご相談/i; // #593: JA CTA close
+export const CLOSING_RE = /\bclos|\bthank|\bwrap.?up\b|\bnext steps?\b|まとめ|結び|おわりに|謝辞|ご清聴|質疑|(?:次|今後)の\s*ステップ|お問い?合わ?せ|ご相談|末尾幻灯片/i; // #593: JA CTA close
 
 /** Layout-name keyword table (first match wins). Exported read-only so the structural-twin sanitizer
  *  (scripts/sanitize-master.ts) keeps exactly these words — one source, not a hand copy (#817, R8). */
 export const NAME_KEYWORDS: ReadonlyArray<readonly [RegExp, LayoutRole]> = [
   [/\b(?:two|three|four|2|3|4|multi)\b[\s\S]*\b(?:column|content|panel|box|option)\b|compar|versus|\bvs\b/i, "columns"],
   [/\bcolumn\b/i, "columns"],
-  [/\bsection\b|\bdivider\b|\bchapter\b|\bagenda\b|章扉|セクション|区切り|中扉/i, "section"],
+  [/\bsection\b|\bdivider\b|\bchapter\b|\bagenda\b|章扉|セクション|区切り|中扉|节标题/i, "section"],
   [/\bcode\b|\blog\b|\bsource\b|コード|ログ|ソース/i, "code"],
   [CLOSING_RE, "closing"],
   [/\bstatement\b|ステートメント/i, "statement"], // #589: before content — not a generic body
   [/\bquote\b|\btestimonial|引用|お客様の声/i, "quote"], // #593: same reason as statement
   [/\bcontent\b|\bbody\b|\bbullet|\btext\b/i, "content"],
-  [/\btitle\b|\bcover\b|\bopening\b|\bintro\b|\bheader\b|表紙|タイトル|扉絵/i, "title"],
+  [/\btitle\b|\bcover\b|\bopening\b|\bintro\b|\bheader\b|表紙|タイトル|扉絵|标题幻灯片/i, "title"],
 ];
 
 /** #1046: 「タイトルとコンテンツ」「タイトル付きの図」 (the names of PowerPoint's own Japanese layouts) say that the
@@ -185,7 +185,8 @@ export const NAME_KEYWORDS: ReadonlyArray<readonly [RegExp, LayoutRole]> = [
 export const TITLED_NAME_RE = /タイトル\s*(?:と|付き)/;
 
 export function nameKeywordRole(name: string): LayoutRole {
-  const words = name.replace(TITLED_NAME_RE, "");
+  // `_` joins words in real names (PowerPoint copies a layout as 「1_Title Slide」), and \b does not see it (#1194).
+  const words = name.replace(TITLED_NAME_RE, "").replace(/_/g, " ");
   for (const [re, role] of NAME_KEYWORDS) if (re.test(words)) return role;
   return "other";
 }
@@ -751,8 +752,9 @@ export function pickLayout(
   let candidates = catalog.filter((e) => e.role === role);
   if (candidates.length === 0) return undefined;
   // #1050: a cover / chapter slide is its title, so a layout with no title box (a background-only one named
-  // 「タイトル用」) is no candidate while another one has the box. None has it → as before.
-  if ((role === "title" || role === "section") && candidates.some((e) => e.hasTitle)) candidates = candidates.filter((e) => e.hasTitle);
+  // 「タイトル用」) is no candidate while another one has the box. None has it → as before. #1194: nor is one for a
+  // body page, whose title would vanish and whose only box is often the heading itself.
+  if ((role === "title" || role === "section" || role === "content" || role === "columns") && candidates.some((e) => e.hasTitle)) candidates = candidates.filter((e) => e.hasTitle);
   const usableBody = (e: CatalogEntry) =>
     e.placeholders.some((p) => p.role === "body" && p.charsPerLine > 0 && p.maxLines > 0);
   const hasPictureFrame = (e: CatalogEntry) => e.placeholders.some((p) => p.role === "picture");
