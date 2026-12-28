@@ -1,13 +1,14 @@
 /**
  * chart-axis-check.ts — #1057 never-silent: values of a bar / line chart outside its value axis. The painter and
  * the native chart both cut them at the plot's edge, so a reader sees a wrong amount. Same range as the drawing
- * (xychartRange, R8). #1062 adds the settings that cannot take effect. Pure logic (R2).
+ * (xychartRange, R8). #1062 adds the settings that cannot take effect, #1090 the data and setting names that were not read as written (chart-data-check). Pure logic (R2).
  */
 import type { SlideIR } from "./slide-schema";
 import type { DiagramSpec, Scatter } from "./schema";
 import { isDoughnut } from "./diagram-pie";
 import { scatterOutside, scatterProblems } from "./scatter-data";
-import { isRight, reachedValues, rightRange, settingProblems, xychartRange } from "./xychart-data";
+import { dataMismatch, unknownSettings } from "./chart-data-check";
+import { isRight, reachedValues, rightRange, settingProblems, withinCategories, xychartRange } from "./xychart-data";
 import { extraProblems } from "./xychart-extras";
 import { parseDiagramYaml } from "./diagram-node-shrink";
 import { placedFigures } from "./figure-placement";
@@ -15,7 +16,7 @@ import { slideBlockDiagrams } from "./slide-diagrams";
 
 const SHOWN = 3;
 
-export interface ChartIssue { id: "chart-value-outside-axis" | "chart-setting"; message: string }
+export interface ChartIssue { id: "chart-value-outside-axis" | "chart-setting" | "chart-data-mismatch"; message: string }
 
 const setting = (message: string): ChartIssue => ({ id: "chart-setting", message });
 const listed = (out: readonly string[]) => `${out.slice(0, SHOWN).join(" / ")}${out.length > SHOWN ? " ほか" : ""}`;
@@ -36,19 +37,28 @@ function scatterIssues(s: Scatter): ChartIssue[] {
   ];
 }
 
+/** #1090: what the source says and the chart does not show. */
+function sourceIssues(spec: DiagramSpec, yaml: string): ChartIssue[] {
+  const mismatch = dataMismatch(spec, yaml);
+  const unknown = unknownSettings(spec, yaml);
+  return [...(mismatch ? [{ id: "chart-data-mismatch" as const, message: mismatch }] : []), ...(unknown ? [setting(unknown)] : [])];
+}
+
 /** Per chart of the slide: the values outside its axis, and (#1062) each setting that does not take effect. */
 export function chartIssues(slide: SlideIR): ChartIssue[] {
   const yamls = [...placedFigures(slide).flatMap(({ figure }) => (figure.kind === "diagram" ? [figure.yaml] : [])), ...slideBlockDiagrams(slide)];
   return yamls.flatMap((yaml) => {
     const spec = parseDiagramYaml(yaml);
-    if (spec?.type === "pie") return pieIssues(spec);
-    if (spec?.type === "scatter" && spec.scatter) return scatterIssues(spec.scatter);
-    const x = spec?.type === "xychart" ? spec.xychart : undefined;
-    if (!x) return [];
+    if (!spec) return [];
+    const source = sourceIssues(spec, yaml);
+    if (spec.type === "pie") return [...source, ...pieIssues(spec)];
+    if (spec.type === "scatter" && spec.scatter) return [...source, ...scatterIssues(spec.scatter)];
+    if (spec.type !== "xychart" || !spec.xychart) return source;
+    const x = withinCategories(spec.xychart);
     const left = xychartRange(x);
     const right = rightRange(x);
     const { ymin, ymax } = left;
-    const settings = [...settingProblems(x), ...extraProblems(x)].map(setting);
+    const settings = [...source, ...[...settingProblems(x), ...extraProblems(x)].map(setting)];
     const out = reachedValues(x).flatMap(({ si, ci, at }) => {
       const axis = right && isRight(x, si) ? right : left;
       return at < axis.ymin || at > axis.ymax ? [`${x.series[si].name || `${x.series[si].kind} ${si + 1}`}・${x.categories[ci] ?? ci + 1} = ${at}`] : [];

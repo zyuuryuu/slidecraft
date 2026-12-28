@@ -224,6 +224,7 @@ Mixing `kind: bar` and `kind: line` in `series` lets you draw a combo chart (e.g
 
 - A negative bar hangs down from the 0 line, and the value axis is chosen to fit the values. To choose it yourself, write `ymin` / `ymax`; values outside that range are cut at the edge and reported as `chart-value-outside-axis`.
 - Numbers such as years work as category names without quotes: `categories: [2023, 2024]`.
+- Write numbers without commas (`1200`, not `1,200`), and put a category name that contains a comma in quotes, as in `"Under 1,000"`. When the number of `values` does not match the `categories`, the review reports `chart-data-mismatch`; values beyond the last category are not drawn.
 
 #### Stacked, sideways and waterfall charts
 
@@ -265,7 +266,36 @@ xychart:
     - { kind: bar, name: Profit, values: [50, 18, 9, -7, -5, 65] }
 ```
 
-Settings that have no effect and numbers that do not add up are reported as `chart-setting`: for example `horizontal` with a line series, a total that differs from the sum of the steps, or a `highlight` name that is not in the chart.
+#### Two axes, targets, growth and notes
+
+What a report usually adds to a chart. All fields are optional and can be combined.
+
+| Field | How to write it | Meaning |
+| --- | --- | --- |
+| `axis: right` (on a series) | `{ kind: line, axis: right, … }` with `ylabel2: Margin (%)` | A line in another unit, read on the right. Its range is automatic, or `ymin2` / `ymax2` |
+| `legend: end` | | Writes each line's name and last value at its right end instead of a legend |
+| `lines` | `[{ value: 120, label: Target }]` | A dashed line across the chart at a target or an average |
+| `kind: target` (a kind of series) | `{ kind: target, name: Target, values: [90, 85, 80] }` | A short mark on each bar for a target of its own |
+| `growth` | `{}` or `{ from: 2022, to: 2026, label: "+15% a year" }` | An arrow from the first to the last category with the change in %; `label` replaces the words |
+| `notes` | `[{ at: Apr, text: Price raised }]` | A short note pointing at the value of a category; `series` picks a series |
+| `style: range` | two bar series: low values, high values | Bars that do not start at 0, such as price ranges |
+
+```diagram
+type: xychart
+nodes: []
+xychart:
+  labels: true
+  ylabel: Sales
+  ylabel2: Margin (%)
+  categories: [2022, 2023, 2024, 2025, 2026]
+  series:
+    - { kind: bar, name: Sales, values: [82, 95, 110, 126, 144] }
+    - { kind: line, axis: right, name: Margin, values: [4.1, 4.8, 6.2, 7.5, 8.9] }
+```
+
+Numbers of bars and lines that would meet move inside the bar or below the line by themselves.
+
+Settings that have no effect and numbers that do not add up are reported as `chart-setting`, and so are setting names that do not exist (`stacked: true` should be `style: stacked`): for example `horizontal` with a line series, a total that differs from the sum of the steps, or a `highlight` name that is not in the chart.
 
 ### scatter — Scatter and bubble charts
 
@@ -313,6 +343,9 @@ HTML export and `get_slide_image` keep drawing them as shapes, so they are an **
 PowerPoint shows (PowerPoint draws native charts itself). All other diagrams are still exported as shapes,
 and so are a `waterfall` that goes below 0 and a `percent` chart with a line. The sums of a stacked chart and the values of
 a `waterfall` are the columns 「合計」 and 「値」 of the data sheet: update them too when you change the numbers.
+The sheet of a `style: range` chart has the low value and the width (high minus low). Lines at a value, the growth arrow and notes
+are shapes inside the chart: they move with it, but keep their place and words when a number changes. Click the chart, then the
+shape, to move or rewrite one.
 :::
 
 ### kpi — KPI cards

@@ -12,6 +12,8 @@
 import { loadDiagramYaml } from "./diagram-yaml";
 import { DiagramSpecSchema, type DiagramSpec } from "./schema";
 import type { SlideIR } from "./slide-schema";
+import { diagramIssueText, yamlErrorText } from "./diagram-issue-text";
+import { slideFigures } from "./slide-figures";
 import { computeLayout } from "./layout-engine";
 import { arrangedSpec, fitTransform, scaledFontSize, type FigureBox } from "./draw-target";
 import { resolveNodeStyle } from "./diagram-painter";
@@ -43,18 +45,18 @@ export interface DiagramNodeShrink {
 export type DiagramParseResult = { ok: true; spec: DiagramSpec } | { ok: false; error: string };
 
 /** #587: parse a slide's ```diagram YAML the way export does (loadDiagramYaml + DiagramSpecSchema), KEEPING the
- *  failure reason (zod `path: message` per issue, or the YAML load error) so a figure that would not
+ *  failure reason (`path: reason` per schema issue, or the YAML load error — diagram-issue-text) so a figure that would not
  *  render is reported, never silently skipped. The ONE parse path — parseDiagramYaml wraps it (R8). */
 export function parseDiagramYamlResult(yaml: string): DiagramParseResult {
   let raw: unknown;
   try {
     raw = loadDiagramYaml(yaml);
   } catch (e) {
-    return { ok: false, error: `YAML: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}` };
+    return { ok: false, error: yamlErrorText(e) };
   }
   const r = DiagramSpecSchema.safeParse(raw);
   if (r.success) return { ok: true, spec: r.data };
-  return { ok: false, error: r.error.issues.map((x) => `${x.path.join(".") || "(root)"}: ${x.message}`).join(" / ") };
+  return { ok: false, error: r.error.issues.map((x) => diagramIssueText(x, raw)).join(" / ") };
 }
 
 /** Parse a slide's ```diagram YAML; undefined when it would not render (reason: parseDiagramYamlResult). */
@@ -63,21 +65,21 @@ export function parseDiagramYaml(yaml: string): DiagramSpec | undefined {
   return r.ok ? r.spec : undefined;
 }
 
-/** #587: the never-silent message for a figure DiagramSpecSchema rejects, or undefined when it parses.
- *  Shared by get_deck_issues and validate_deck so the judgment and wording are defined once (R8). */
-export function diagramInvalidReason(yaml: string, where = "```diagram"): string | undefined {
-  const r = parseDiagramYamlResult(yaml);
-  return r.ok ? undefined : `図（${where}）が不正なため描画されません: ${r.error}（構文は get_diagram_guide）`;
-}
-
-/** #587: every slide whose ```diagram would not render, with the same message (validate_deck's gate;
- *  get_deck_issues reports the same per slide as diagram-invalid). slideIndex is 0-based like theirs. */
-export function invalidDiagrams(slides: readonly SlideIR[]): { slideIndex: number; message: string }[] {
-  return slides.flatMap((sl, i) => {
-    const found = [sl.diagram && diagramInvalidReason(sl.diagram.yaml), ...slideBlockDiagrams(sl).map((y) => diagramInvalidReason(y, "layout ブロックの <diagram>"))];
-    return found.flatMap((message) => (message ? [{ slideIndex: i, message }] : []));
+/** #1093: every figure of the deck that would not render — each ```diagram (a 2nd one of a slide stops the export just
+ *  the same) and each `<diagram>` of a layout block — with the bare reason. slideIndex is 0-based. */
+export function brokenFigures(slides: readonly SlideIR[]): { slideIndex: number; where: string; reason: string }[] {
+  return slides.flatMap((sl, slideIndex) => {
+    const own = slideFigures(sl).flatMap((f) => (f.kind === "diagram" ? [{ yaml: f.yaml, where: "```diagram" }] : []));
+    return [...own, ...slideBlockDiagrams(sl).map((yaml) => ({ yaml, where: "layout ブロックの <diagram>" }))].flatMap(({ yaml, where }) => {
+      const r = parseDiagramYamlResult(yaml);
+      return r.ok ? [] : [{ slideIndex, where, reason: r.error }];
+    });
   });
 }
+
+/** #587: the same figures as the never-silent message get_deck_issues (diagram-invalid) and validate_deck share (R8). */
+export const invalidDiagrams = (slides: readonly SlideIR[]): { slideIndex: number; message: string }[] =>
+  brokenFigures(slides).map(({ slideIndex, where, reason }) => ({ slideIndex, message: `図（${where}）が不正なため描画されません: ${reason}（構文は get_diagram_guide）` }));
 
 /**
  * The shrink export applies to `written`'s labeled nodes, or undefined when the smallest painted label

@@ -18,7 +18,7 @@ import { pieLabelInk } from "./diagram-pie";
 import { BUILTIN_STEPS, dimColor, type StepColors } from "./series-colors";
 import {
   areaBands, barSpans, barStyle, drawnSeries, edgeToEdge, hasExtras, isDim, isHorizontal, isRight, labelDecimals, labelText, niceCeil,
-  rightRange, stackTotals, xychartRange,
+  rightRange, stackTotals, withinCategories, xychartRange,
 } from "./xychart-data";
 import { legendSeries } from "./xychart-extras";
 import { TARGET_THICK, marksHeadroom, marksRight, placeMarks, type XyMarks } from "./xychart-marks";
@@ -132,10 +132,10 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
 /** @param fit the region the chart will be fitted into (inches). Given → laid out for that size, so the text is
  *    readable there (#918, figure-text). Omitted → the full-slide layout, unchanged. */
 export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?: { w: number; h: number }, colors: readonly string[] = SERIES_COLORS, steps: StepColors = BUILTIN_STEPS): XychartLayout {
-  const x = spec.xychart;
+  const x = spec.xychart && withinCategories(spec.xychart);
   const cats = x?.categories ?? [];
   const series = x ? drawnSeries(x) : [];
-  const n = Math.max(1, cats.length);
+  const n = Math.max(1, cats.length || Math.max(0, ...series.map((s) => s.values.length))); // #1090: unnamed items keep their place
   const sideways = !!x && isHorizontal(x);
   const style = x ? barStyle(x) : "clustered";
 

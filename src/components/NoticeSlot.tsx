@@ -18,6 +18,7 @@ import IntakeSummaryBar, { type IntakeBusy, type IntakeResult } from "./IntakeSu
 import TemplateAdjustPanel from "./TemplateAdjustPanel";
 import { noticeSlotPlan } from "./notice-slot-plan";
 import type { AdjustSession } from "./useTemplateAdjust";
+import type { AdjustInputs } from "./adjust-inputs";
 import type { TemplateAdjustRecipe } from "../engine/template-adjust";
 import type { TemplateData } from "../engine/template-loader";
 import type { DeckIssue } from "../engine/deck-diagnostics";
@@ -43,6 +44,8 @@ export interface NoticeSlotProps {
   /** The open template-adjust session — null when not adjusting. */
   adjust: {
     session: AdjustSession;
+    inputs: AdjustInputs;
+    onInputs: (inputs: AdjustInputs) => void;
     busy: boolean;
     onPreview: (recipe: TemplateAdjustRecipe) => void;
     onApply: (recipe: TemplateAdjustRecipe) => void;

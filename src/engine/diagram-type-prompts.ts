@@ -136,6 +136,7 @@ ${iconCatalogPromptList()}
 
 ## Rules
 - Short lowercase ids; labels may contain \\n. Keep the diagram focused (typically 4-12 items).
+- Write numbers plainly: 1200, never 1,200 (the comma would split it in two). Put a name that contains a comma in quotes. One value per category / axis.
 - Write all text in the SAME language as the user's request.
 - Return ONLY the JSON object, no explanation.`;
 }

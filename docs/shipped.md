@@ -4,10 +4,12 @@
 
 ## 基盤・アーキテクチャ
 
+- **報告書のグラフの書き込み（#1126・#1129・#1133）** — `xychart` に右の目盛り・線の端の名前・目標の線と印・範囲の棒・伸び率の矢印・注釈。位置は `xychart-marks.ts` の 1 か所で決め、ネイティブ chart は第 2 軸・データラベル・グラフの中の図形（`c:userShapes`）で同じ位置に出す。棒と線の数字の重なりは `xychart-labels.ts` がよける。（ADR-0049 D7・D8／2026-12-28）
 - **増減要因のグラフの増は緑、減は赤** — 判断は `series-colors.ts` の `stepColors` 1 つで、図形と編集できるグラフが同じ色を使う。合計はテンプレートの系列の色のうち、緑とも赤とも紛れない最初の色。（#1080／2026-12-28）
 - **グラフと Mermaid 図の文字の大きさ（#1097・#1094）** — 図を実際の枠の 3/4 の大きさで並べ、枠に合わせて 4/3 倍に描く（`src/engine/figure-text.ts`）。文字・行・余白が一緒に大きくなり、入らないときは拡大を先にあきらめる。ガント・年表・ジャーニー・4 象限も枠の大きさで並べ直す。流れ図は箱と線を動かさず、箱に入るだけ文字を大きくする（`diagram-node-text.ts`、`diagram-node-shrink` の警告も同じ計算を読む・目安 8pt）。まっすぐな線の `ext` は 0。編集できるグラフは図形版と同じ大きさ＋既定の `c:txPr`。実機の PowerPoint は未確認／PR #1101／2026-12-28
 - **狭い場所の流れ図の並べ直し（#1097・#1098）** — 書いたままでは 10pt を切る図を、箱の形・間隔・向きの候補ごとに同じ painter で描いて測り、最小の文字がいちばん大きい並びを選ぶ（`src/engine/figure-arrange.ts`）。選んだ並びは図の枠（`FigureBox.arranged`）と一緒に渡り、書き出し・プレビュー・赤い印・診断が同じ図を見る。`layout-engine.ts` は変えない。戻り線は図のすぐ外を通す（`diagram-detour.ts`）／PR #1101／2026-12-28
 - **内蔵テンプレートの体裁を PowerPoint が読む形に** — Office は `a:lstStyle` の `a:defPPr` を体裁に使わない（[MS-OI29500] 2.1.1383）ため、`lvl1pPr`〜`lvl5pPr` に書く。題名の枠（idx 15）は `type="title"`。0.6.0 までの SlideCraft 製テンプレートは `src/engine/lststyle-level1.ts` が開くときに直す。`tests/office-text-style.test.ts` が、Office の継承だけをたどる読み手とプレビューの読みを全レイアウトで照合する／2026-12-28
+- **AI 向けの、経営報告のページの型 12 種（#1082）** — `src/engine/slide-patterns.ts` が型（どんな問いに答えるか・使い方・1 枚分の Markdown）を持ち、MCP `get_slide_pattern` が一覧→1 枚の 2 段で渡す（一覧は `bootstrap` にも載る）。新しい記法は無く、既存の layout ブロック・グラフ・表の組み合わせだけ。`tests/slide-patterns.test.ts` が内蔵 6 テンプレートで指摘 0 件・見本 `samples/deck-06-report-patterns.md` との一致を固定
 - **上部バーの 🎨 テンプレートを 📁 ファイルに統合（7 → 6 ボタン）** — 操作は `TemplateDialog`（中身は原稿入力の 🎨 と同じ `MasterMenu`。`bar-menu-host.ts` がメニューとダイアログの描き分けを受け持つ）。今の名前はプレビューの見出し（`TemplateName`）に出し、押すと同じダイアログが開くので、テンプレートを変える予測時間（KLM 5.3 秒）は変わらない。（#843／2026-12-28）
 - **グラフの数字をフォームのマス目で直す（#1068・#991 の残り）** — `src/engine/chart-table-edit.ts` が図の原文から名前と数字の表を読み、変えたマスの文字だけを原文に書き戻す（読み直して意図どおりになる置換だけを採る）。行・系列の足し引きと、`highlight`／`totals` の名前の追従も同じ場所。画面は表と同じ `TableGrid` を使う `ChartTables.tsx`（2026-12-28）。
 - **表・赤丸と赤枠・コードをフォームで直す（#989 方針 2・#991 段 2）** — 行・列の足し引きで結合セルと印を同じセルに保つ計算は `src/engine/table-edit.ts`／`table-marks.ts`（印がどのセルを指すかは描画と共有）、セルの書き込みは AI と同じ `setCell`。画面は `slide-form/` の TableSection・TableGrid・MarkList・MarksSection・ImageMarkPad・CodeSection。`<!-- col -->` の列の中の図・表に付いた `mark` も読み取れるようにした（書き出した Markdown を読み戻すと落ちていた）。

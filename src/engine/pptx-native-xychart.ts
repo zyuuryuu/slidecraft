@@ -17,13 +17,12 @@ import type { Box } from "./draw-target";
 import { SERIES_COLORS as XY_COLORS, computeXychartLayout } from "./diagram-xychart";
 import { BUILTIN_STEPS, dimColor } from "./series-colors";
 import { AXIS_PT, baseOptions, hex, type NativeChart, type NativeChartPart, type NativeChartSeries, type SeriesFormat, type SeriesLabels } from "./pptx-native-chart-base";
-import { barSpans, barStyle, hasExtras, isDim, isHorizontal, isRight, labelDecimals, labelFormat, rightRange, stackTotals, xychartRange, type WaterfallRole } from "./xychart-data";
+import { barSpans, barStyle, hasExtras, isDim, isHorizontal, isRight, labelDecimals, labelFormat, rightRange, stackTotals, withinCategories, xychartRange, type WaterfallRole } from "./xychart-data";
 import { marksOf, partFormat, placedLabels, rangeBars, targetMark } from "./pptx-native-xychart-marks";
 import { targetAlone } from "./xychart-marks";
 
 /** 軸を持つ種（bar / line）の軸書式: 値軸の範囲・軸タイトル・目盛文字・破線グリッド（painter と同色）。 */
-function axisOptions(spec: DiagramSpec, theme: ThemeConfig): PptxGenJS.IChartOpts {
-  const x = spec.xychart!;
+function axisOptions(x: XyChart, theme: ThemeConfig): PptxGenJS.IChartOpts {
   const range = xychartRange(x); // #1057: the painter's range; when it reached below 0, its top and step too
   const unit = barStyle(x) === "percent" ? 100 : 1; // PowerPoint's 100 % axis runs from 0 to 1
   const ink = hex(bareTextColor(theme));
@@ -106,7 +105,7 @@ const byPoint = <T>(entries: [number, T][]): Record<number, T> | undefined => (e
 /** Steps from total to total: a base without a fill, one series per kind of step (so each keeps its colour when the
  *  data is edited), and the values above. Below 0 a stacked base cannot hold them — null, drawn as shapes. */
 function waterfall(x: XyChart, theme: ThemeConfig, label: (o: Partial<SeriesLabels>) => SeriesLabels): Drawn[] | null {
-  const spans = barSpans(x).slice(0, x.categories.length);
+  const spans = barSpans(x);
   if (spans.some((b) => b.from < 0 || b.to < 0)) return null;
   const labels = x.categories;
   const decimals = labelDecimals(x);
@@ -128,7 +127,7 @@ function waterfall(x: XyChart, theme: ThemeConfig, label: (o: Partial<SeriesLabe
 
 /** @param region the box the figure is fitted into, as for the painter: a chart with marks takes its places from there. */
 export function xyChart(spec: DiagramSpec, theme: ThemeConfig, contentTop = 0.8, region?: Box): NativeChart | null {
-  const x = spec.xychart;
+  const x = spec.xychart && withinCategories(spec.xychart);
   if (!x || x.series.length === 0 || x.categories.length === 0) return null;
   const labels = x.categories;
   const palette = theme.figure?.series ?? XY_COLORS;
@@ -155,7 +154,7 @@ export function xyChart(spec: DiagramSpec, theme: ThemeConfig, contentTop = 0.8,
   const area: PptxGenJS.IChartOpts = { ...AREA_OPTS, ...(stacked ? { barGrouping: "stacked" } : {}) };
   const options = (legend: boolean): PptxGenJS.IChartOpts => ({
     ...baseOptions(theme, spec.title, legend ? "b" : null),
-    ...axisOptions(spec, theme),
+    ...axisOptions(x, theme),
   });
 
   /** The chart of these series, with its plot area and marks at the painter's places when it has any. */

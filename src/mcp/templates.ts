@@ -16,6 +16,7 @@ import { buildCatalog, assessTemplateHealth } from "../engine/template-catalog";
 import { writePresetTemplate, PITCH_PRESET, EXECUTIVE_PRESET, CAMPAIGN_PRESET, type StylePreset } from "../engine/template-presets";
 import { listScopedTemplates, readScopedTemplate, SCOPED_TEMPLATES_SUBDIR } from "./fs-scope";
 import { GuardError } from "./guard-errors";
+import { stripTemplateExt } from "../shared/template-file";
 import type { TemplateStore, TemplateInfo } from "./host-core";
 
 /** Build a template-only PPTX from an AI-authored TemplateSpec JSON (name + fonts + 9-colour palette;
@@ -103,8 +104,6 @@ export interface ScopedTemplateInfo {
   builtin: false;
   path: string;
 }
-
-const stripTemplateExt = (filename: string): string => filename.replace(/\.(pptx|potx)$/i, "");
 
 /** Map bare filenames discovered under `<root>/templates/` to list_templates rows. Pure shaping — the
  *  fs readdir lives in fs-scope.listScopedTemplates. */
