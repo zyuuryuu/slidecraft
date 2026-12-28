@@ -5,6 +5,8 @@
 ## 基盤・アーキテクチャ
 
 - **内蔵テンプレートの体裁を PowerPoint が読む形に** — Office は `a:lstStyle` の `a:defPPr` を体裁に使わない（[MS-OI29500] 2.1.1383）ため、`lvl1pPr`〜`lvl5pPr` に書く。題名の枠（idx 15）は `type="title"`。0.6.0 までの SlideCraft 製テンプレートは `src/engine/lststyle-level1.ts` が開くときに直す。`tests/office-text-style.test.ts` が、Office の継承だけをたどる読み手とプレビューの読みを全レイアウトで照合する／2026-12-28
+- **増減要因のグラフの増は緑、減は赤** — 判断は `series-colors.ts` の `stepColors` 1 つで、図形と編集できるグラフが同じ色を使う。合計はテンプレートの系列の色のうち、緑とも赤とも紛れない最初の色。（#1080／2026-12-28）
+- **AI 向けの、経営報告のページの型 12 種（#1082）** — `src/engine/slide-patterns.ts` が型（どんな問いに答えるか・使い方・1 枚分の Markdown）を持ち、MCP `get_slide_pattern` が一覧→1 枚の 2 段で渡す（一覧は `bootstrap` にも載る）。新しい記法は無く、既存の layout ブロック・グラフ・表の組み合わせだけ。`tests/slide-patterns.test.ts` が内蔵 6 テンプレートで指摘 0 件・見本 `samples/deck-06-report-patterns.md` との一致を固定
 - **上部バーの 🎨 テンプレートを 📁 ファイルに統合（7 → 6 ボタン）** — 操作は `TemplateDialog`（中身は原稿入力の 🎨 と同じ `MasterMenu`。`bar-menu-host.ts` がメニューとダイアログの描き分けを受け持つ）。今の名前はプレビューの見出し（`TemplateName`）に出し、押すと同じダイアログが開くので、テンプレートを変える予測時間（KLM 5.3 秒）は変わらない。（#843／2026-12-28）
 - **グラフの数字をフォームのマス目で直す（#1068・#991 の残り）** — `src/engine/chart-table-edit.ts` が図の原文から名前と数字の表を読み、変えたマスの文字だけを原文に書き戻す（読み直して意図どおりになる置換だけを採る）。行・系列の足し引きと、`highlight`／`totals` の名前の追従も同じ場所。画面は表と同じ `TableGrid` を使う `ChartTables.tsx`（2026-12-28）。
 - **表・赤丸と赤枠・コードをフォームで直す（#989 方針 2・#991 段 2）** — 行・列の足し引きで結合セルと印を同じセルに保つ計算は `src/engine/table-edit.ts`／`table-marks.ts`（印がどのセルを指すかは描画と共有）、セルの書き込みは AI と同じ `setCell`。画面は `slide-form/` の TableSection・TableGrid・MarkList・MarksSection・ImageMarkPad・CodeSection。`<!-- col -->` の列の中の図・表に付いた `mark` も読み取れるようにした（書き出した Markdown を読み戻すと落ちていた）。

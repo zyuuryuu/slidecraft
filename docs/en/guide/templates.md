@@ -20,7 +20,7 @@ Template operations live in one window (the template window). Open it with **�
 | Section | Items |
 |---------|-------|
 | **Select** | the registered templates (✓ marks the current one; 🗑 deletes imported ones only) |
-| **Import** | 📥 Import template (.pptx) / 🔁 Keep the design (Re-make) |
+| **Import** | 📥 Import template (.pptx / .potx) / 🔁 Keep the design (Re-make) |
 | **Modify** | 🔤 Adjust template (fonts / sizes / colors)… / 🧩 Augment template… / ⓘ Show the latest intake result |
 | **New** | ＋ Create template… |
 
@@ -66,14 +66,14 @@ When your Markdown is parsed, the engine automatically selects the best layout f
 
 ---
 
-## 1. Importing an existing template (.pptx)
+## 1. Importing an existing template (.pptx / .potx)
 
 When you load a `.pptx` you have on hand (such as a company-standard empty template), its **colors, fonts, and decoration** are applied to your slides.
 
 ### Steps
 
-1. In the template window's Import section, choose **Import template (.pptx)**.
-2. Select the `.pptx` file.
+1. In the template window's Import section, choose **Import template (.pptx / .potx)**.
+2. Select the `.pptx` or `.potx` file.
 3. A health check runs, and if there are no problems it is registered and applied as-is.
 
 The imported template is reflected in the main preview immediately (WYSIWYG). From then on, this template's colors, fonts, and layouts are used in every conversion.
@@ -94,7 +94,7 @@ Images placed on a layout or master (such as a company logo) are rendered as-is 
 
 ## 1-b. Importing the theme only (Re-make)
 
-Next to "Import template (.pptx)" there is one more intake point: **"🔁 Import the theme only (Re-make)."** This one **extracts only the fonts, colors, background, and logo** from a company template, transplants them onto SlideCraft's own polished layouts, and creates a new template.
+Next to "Import template (.pptx / .potx)" there is one more intake point: **"🔁 Import the theme only (Re-make)."** This one **extracts only the fonts, colors, background, and logo** from a company template, transplants them onto SlideCraft's own polished layouts, and creates a new template.
 
 ### Which should you choose?
 
