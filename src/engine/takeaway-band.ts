@@ -16,7 +16,8 @@ import { fieldSlotOf } from "./field-rows";
 import { placeholderRole } from "./template-catalog";
 import { figureRegions } from "./visual-placement";
 import { measureLines } from "./title-fit";
-import { contrastRatio } from "./layout-block-paint";
+import { contrastRatio, layoutBlockBox } from "./layout-block-paint";
+import { isLayoutBlock } from "./layout-block-parse";
 import { withShapeXfrm } from "./ooxml-geom";
 import { CAPTION_COLOR } from "./image-caption";
 
@@ -73,9 +74,11 @@ export function withTakeawayBand<L extends Pick<LayoutInfo, "placeholders" | "ta
   const regions = figureRegions(slide, phs).filter((r) => r.ph);
   if (regions.length === 0) return layout;
   const boxes = regions.map((r) => r.ph!.style);
-  const x = Math.min(...boxes.map((b) => b.x));
+  // #1224: over cards, the line starts where the cards do; a figure or table fills its box.
+  const drawn = regions.map((r) => (r.figure.kind === "code" && isLayoutBlock(r.figure) ? layoutBlockBox(r.ph!) : r.ph!.style));
+  const x = Math.min(...drawn.map((b) => b.x));
   const y = Math.min(...boxes.map((b) => b.y));
-  const w = Math.max(...boxes.map((b) => b.x + b.w)) - x;
+  const w = Math.max(...drawn.map((b) => b.x + b.w)) - x;
   const fontPt = Math.min(MAX_PT, Math.max(MIN_PT, boxes[0].fontSize || DEFAULT_PT));
   const h = measureLines(row.paragraphs, { w, h: 0 }, fontPt).lines * (fontPt / 72) * LINE_HEIGHT;
   const rect = { x, y, w, h };
