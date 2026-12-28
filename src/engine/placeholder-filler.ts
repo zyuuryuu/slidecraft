@@ -36,7 +36,7 @@ import { slideMarkLayers, paintMarks } from "./figure-marks-layout";
 import { isLayoutBlock, layoutBlockShapeXml, imageRidToken } from "./layout-block-ooxml";
 import { layoutBlockFigures } from "./layout-block-figures";
 import { captionScrims, captionScrimXml } from "./caption-scrim";
-import { diagramAlt, figureNamer, tableAlt } from "./figure-alt";
+import { cardAlt, diagramAlt, figureNamer, ICON_ALT, markAlt, nameGroups, tableAlt } from "./figure-alt";
 import { parseDiagramYaml } from "./diagram-node-shrink";
 
 /**
@@ -156,7 +156,7 @@ async function buildSlideXml(
         lbXml = lbXml.replace(imageRidToken(k), rId);
         fig.media.push({ rId, suffix: `_lb${fig.media.length + 1}`, source: { kind: "image", src } });
       });
-      const r = renumberShapeIds(lbXml, id);
+      const r = renumberShapeIds(nameGroups(lbXml, named, cardAlt), id);
       shapes += r.xml;
       id = r.next;
       continue;
@@ -199,7 +199,7 @@ async function buildSlideXml(
   for (const n of [rescue.band, rescue.note]) if (n) { shapes += fieldNoteShapeXml(id, n); id++; }
 
   if (overlay && !isEmptyOverlay(overlay)) {
-    const r = renumberShapeIds(await paintToShapeXml((t) => paintGroupOverlay(t, overlay)), id);
+    const r = renumberShapeIds(nameGroups(await paintToShapeXml((t) => paintGroupOverlay(t, overlay)), named, () => ICON_ALT), id);
     shapes += r.xml;
     id = r.next;
   }
@@ -239,7 +239,7 @@ async function buildSlideXml(
   const markLayers = slideMarkLayers(slide, layout.placeholders);
   if (markLayers.length > 0) {
     const xml = await paintToShapeXml((t) => paintMarks(t, markLayers));
-    const r = renumberShapeIds(fonts ? applyDiagramFonts(xml, fonts) : xml, id);
+    const r = renumberShapeIds(nameGroups(fonts ? applyDiagramFonts(xml, fonts) : xml, named, markAlt), id);
     shapes += r.xml;
     id = r.next;
   }

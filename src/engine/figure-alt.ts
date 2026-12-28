@@ -15,6 +15,8 @@ import { barStyle, drawnSeries, isHorizontal } from "./xychart-data";
 /** Longest alternative text (characters): a listener has to sit through all of it. */
 export const ALT_MAX = 250;
 const ITEM_MAX = 40;
+/** A card has whole sentences, not names. */
+const CARD_ITEM_MAX = 120;
 /** Room for "、ほか 99 件" at the end of a cut list. */
 const REST = 9;
 
@@ -37,11 +39,11 @@ const MERMAID_KIND: [RegExp, string][] = [
 ];
 
 const clean = (s: string) => s.replace(/<br\s*\/?>/gi, " ").replace(/\s+/g, " ").trim();
-const clip = (s: string) => ([...s].length > ITEM_MAX ? `${[...s].slice(0, ITEM_MAX - 1).join("")}…` : s);
+const clip = (s: string, max = ITEM_MAX) => ([...s].length > max ? `${[...s].slice(0, max - 1).join("")}…` : s);
 
 /** The sentences after the kind, each given its share of what is left, so a long first one does not silence the others. */
-function compose(kind: string, parts: Part[]): FigureAlt {
-  const said = parts.map((p) => ({ head: p.head, items: p.items.map((i) => clip(clean(i))).filter(Boolean) })).filter((p) => p.items.length > 0);
+function compose(kind: string, parts: Part[], itemMax = ITEM_MAX): FigureAlt {
+  const said = parts.map((p) => ({ head: p.head, items: p.items.map((i) => clip(clean(i), itemMax)).filter(Boolean) })).filter((p) => p.items.length > 0);
   let descr = kind;
   said.forEach(({ head, items }, k) => {
     const room = Math.floor((ALT_MAX - descr.length) / (said.length - k));
@@ -148,13 +150,65 @@ export function tableAlt(rows: readonly string[][], header: boolean): FigureAlt 
   ]);
 }
 
-/** Names the figures of one slide, "表 1", "表 2" …, and writes name and `descr` on a figure's outermost shape. */
-export function figureNamer(): (xml: string, alt: FigureAlt) => string {
+/** A shape that says nothing by itself: PowerPoint's own mark for it, so that neither a screen reader nor the
+ *  accessibility checker stops there. */
+const DECORATIVE = `<a:extLst><a:ext uri="{C183D7F6-B498-43B3-948B-1728B52AA6E4}"><adec:decorative xmlns:adec="http://schemas.microsoft.com/office/drawing/2017/decorative" val="1"/></a:ext></a:extLst>`;
+
+/** Rewrite the first `<p:cNvPr>` of `xml` (its outermost shape). */
+function describe(xml: string, name: string, descr: string | undefined): string {
+  return xml.replace(/<p:cNvPr\b[^>]*?\bid="(\d+)"[^>]*?(\/>|>)/, (_m, id: string, end: string) => {
+    const open = `<p:cNvPr id="${id}" name="${escXml(name)}"`;
+    if (descr !== undefined) return `${open} descr="${escXml(descr)}"${end}`;
+    return end === "/>" ? `${open}>${DECORATIVE}</p:cNvPr>` : `${open}>${DECORATIVE}`;
+  });
+}
+
+export type FigureNamer = (xml: string, alt: FigureAlt) => string;
+
+/** Names the figures of one slide, "表 1", "表 2" …, and writes name and `descr` on a figure's outermost shape. A
+ *  FigureAlt with an empty `descr` marks a decoration. */
+export function figureNamer(): FigureNamer {
   const count = new Map<string, number>();
   return (xml, { kind, descr }) => {
     if (!/^\s*<p:(?:grpSp|graphicFrame|pic)>/.test(xml)) return xml; // loose shapes have no outermost one
     const n = (count.get(kind) ?? 0) + 1;
     count.set(kind, n);
-    return xml.replace(/<p:cNvPr\b[^>]*?\bid="(\d+)"[^>]*?(\/?)>/, (_m, id: string, end: string) => `<p:cNvPr id="${id}" name="${escXml(`${kind} ${n}`)}" descr="${escXml(descr)}"${end}>`);
+    return describe(xml, `${kind} ${n}`, descr || undefined);
   };
 }
+
+/** #1144: name every outermost group of `xml`; the shapes between them, and those inside, stay as they are. */
+export function nameGroups(xml: string, named: FigureNamer, about: (group: string) => FigureAlt): string {
+  let out = "", depth = 0, from = 0;
+  for (const m of xml.matchAll(/<(\/?)p:grpSp>/g)) {
+    if (!m[1]) {
+      if (depth++ === 0) { out += xml.slice(from, m.index); from = m.index; }
+    } else if (--depth === 0) {
+      const end = m.index + m[0].length;
+      const group = xml.slice(from, end);
+      out += named(group, about(group));
+      from = end;
+    }
+  }
+  return out + xml.slice(from);
+}
+
+/** What a group shows, in order: its paragraphs, and the descriptions of its pictures. */
+function shownIn(group: string): string[] {
+  return [...group.matchAll(/<a:p>[\s\S]*?<\/a:p>|<p:pic>[\s\S]*?<\/p:pic>/g)].map(([part]) =>
+    clean(unescape(part.startsWith("<a:p>") ? [...part.matchAll(/<a:t>([\s\S]*?)<\/a:t>/g)].map((t) => t[1]).join("") : part.match(/\bdescr="([^"]*)"/)?.[1] ?? "")));
+}
+
+/** A card of a ```layout block says its own texts; a drawing without a text only that it is there. */
+export function cardAlt(group: string): FigureAlt {
+  const items = shownIn(group).filter(Boolean);
+  return items.length > 0 ? compose("カード", [{ items }], CARD_ITEM_MAX) : { kind: "図形", descr: "図形" };
+}
+
+/** A red circle or box over a figure, with what its label says. */
+export function markAlt(group: string): FigureAlt {
+  return compose(/<a:prstGeom prst="ellipse"/.test(group) ? "赤丸" : "赤枠", [{ items: shownIn(group) }]);
+}
+
+/** The icon beside a heading repeats what the heading says. */
+export const ICON_ALT: FigureAlt = { kind: "アイコン", descr: "" };

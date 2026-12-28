@@ -21,6 +21,7 @@ import { chartSpecToNativeChart, nativeChartRect, type NativeChart } from "./ppt
 import { AXIS_PT, VALUE_PT } from "./pptx-native-chart-base";
 import { formatSeries, firstCategoryOnTop } from "./pptx-native-series";
 import { markJapaneseRuns } from "./text-lang";
+import { MIN_TEXT_PT } from "./pptx-writer";
 
 /** slide rels 上の chart の関係 ID（画像 rId2/3・notes rId4・リンク rId5〜 と衝突しない名前）。1 枚目の chart は
  *  これ、#392 段 2 で同じスライドに 2 つ目以降があれば rIdChart2, rIdChart3 …（placeholder-filler が付け替える）。 */
@@ -88,7 +89,7 @@ async function dropBlankCells(book: Uint8Array): Promise<Uint8Array> {
 }
 
 /** A size (pt) as it is drawn: half points, as PowerPoint's own size box offers. */
-const drawnPt = (pt: number, scale: number) => Math.round(pt * scale * 2) / 2;
+const drawnPt = (pt: number, scale: number) => Math.max(MIN_TEXT_PT, Math.round(pt * scale * 2) / 2);
 
 /** Every text size of a chart × the scale its frame was fitted by, as the painter's text (#1097). A size left out
  *  would come from the application instead: 18pt in PowerPoint, 10pt in LibreOffice. */
