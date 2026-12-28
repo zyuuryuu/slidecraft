@@ -45,6 +45,7 @@ import { layoutBlockBasePt } from "./layout-block-paint";
 import { captionScrims, captionScrimXml } from "./caption-scrim";
 import { cardAlt, diagramAlt, figureNamer, ICON_ALT, markAlt, nameGroups, tableAlt } from "./figure-alt";
 import { parseDiagramYaml } from "./diagram-node-shrink";
+import { ooxmlBytes } from "./ooxml-zip";
 
 /**
  * Rasterizes an SVG string to PNG bytes. Injected by the caller (the UI layer)
@@ -342,7 +343,7 @@ export async function generatePptx(
   // 派生スライド（<!-- toc -->）の内容を消費点で導出（#151）。宣言なしデッキは同一参照が返る。
   deck = materializeDerivedSlides(deck, catalog); // catalog: 章扉の章一覧はこのテンプレが受けられる時だけ（#637）
   // Clone by re-serializing + re-loading (JSZip has no clone method)
-  const tplBuf = await template.zip.generateAsync({ type: "uint8array" });
+  const tplBuf = await ooxmlBytes(template.zip, "STORE");
   const zip = await JSZip.loadAsync(tplBuf);
 
   // PURGE any slides baked into the template. A picked master may be a FULL deck (e.g. an
@@ -557,9 +558,6 @@ export async function generatePptx(
   ct = ct.replace("presentationml.template.main+xml", "presentationml.presentation.main+xml");
   zip.file("[Content_Types].xml", ct);
 
-  const buf = await zip.generateAsync({
-    type: "uint8array",
-    compression: "DEFLATE",
-  });
+  const buf = await ooxmlBytes(zip);
   return buf;
 }

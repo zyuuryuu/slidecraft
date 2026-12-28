@@ -79,7 +79,7 @@ describe("#822: every bundled template has a two-column body layout", () => {
       it("(a) the catalog has a columns layout with two body regions", async () => {
         const s = S.createSession();
         await S.newProject(s, new Uint8Array(readFileSync(resolve(TPL_DIR, t))), MD);
-        const cols2 = S.getCatalog(s).entries.filter((e) => e.role === "columns" && e.bodyCount === 2 && !e.groupKind);
+        const cols2 = S.entriesAndBudget(s).entries.filter((e) => e.role === "columns" && e.bodyCount === 2 && !e.groupKind);
         expect(cols2.map((e) => e.name)).not.toEqual([]);
       });
 
@@ -87,7 +87,7 @@ describe("#822: every bundled template has a two-column body layout", () => {
         const s = S.createSession();
         await S.newProject(s, new Uint8Array(readFileSync(resolve(TPL_DIR, t))), MD);
         const deck = S.getDeck(s);
-        const catalog = S.getCatalog(s).entries;
+        const catalog = S.entriesAndBudget(s).entries;
         for (const i of [1, 2]) {
           const name = autoSelectLayout(deck.slides[i], i, deck.slides.length, catalog);
           const entry = catalog.find((e) => e.name === name);

@@ -23,9 +23,9 @@ import {
 } from "./xychart-data";
 import { legendSeries } from "./xychart-extras";
 import { TARGET_THICK, marksHeadroom, marksRight, placeMarks, type XyMarks } from "./xychart-marks";
-import { beside, clearValues, type PlacedValue } from "./xychart-labels";
+import { LINE_EDGE_PT, LINE_PT, beside, clearValues, overBars, plateOf, type PlacedValue } from "./xychart-labels";
 import { paintAxes } from "./xychart-axes-paint";
-import { paintEnds, paintOverlay, paintTargets } from "./xychart-marks-paint";
+import { endColor, pageColor, paintEnds, paintOverlay, paintTargets } from "./xychart-marks-paint";
 
 export { xychartRange } from "./xychart-data";
 
@@ -54,9 +54,12 @@ export interface XychartLayout {
   /** #1062: sideways bars — the ticks then run along x, the category names down the left, and the 0 line is at xBase. */
   horizontal?: { xBase: number; labelW: number };
   yticks: { y: number; x?: number; label: string }[];
+  /** Written values say what gridlines help to read, and would lie on them. */
+  grid: boolean;
   bars: ({ x: number; y: number; w: number; h: number } & Paint)[];
   areas: ({ upper: Pt[]; lower: Pt[] } & Paint)[];
-  polylines: ({ si: number; pts: Pt[] } & Paint)[];
+  /** `over`: it runs over bars, so it gets an edge in the page's colour. */
+  polylines: ({ si: number; pts: Pt[]; over?: boolean } & Paint)[];
   /** Category names: `x` = the slot's centre, or for sideways bars `y` = its centre. */
   xlabels: { x: number; y?: number; label: string; /** in a chart with names of two lines (#1097) */ lines?: string[] }[];
   /** #1062: the written values; `on` = the fill the text lies on (absent: the page). */
@@ -228,9 +231,10 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
       const from = style === "clustered" ? yBase : yToPix(clamp(b.from));
       const to = yToPix(clamp(b.to));
       const down = to > from;
-      rect = { x: start, y: down ? from : to, w, h: Math.max(0.02, down ? to - from : from - to) };
+      const h = Math.max(0.02, Math.abs(to - from)); // a small value still shows, on its own side of the 0 line
+      rect = { x: start, y: down ? from : from - h, w, h };
     }
-    bars.push({ ...rect, ...paint });
+    if (b.from !== b.to) bars.push({ ...rect, ...paint });
     if (!x?.labels) continue;
     if (style === "clustered" || style === "waterfall") {
       const below = Math.max(b.from, b.to) <= 0 && Math.min(b.from, b.to) < 0;
@@ -276,9 +280,9 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
       const pts = o.s.values.map((val, i) => ({ x: slotAt(i), y: yToPix(val, o.gi) }));
       if (x?.labels) pts.forEach((p, i) => {
         centred(p.x, p.y - VALUE_H - 0.06, other && isRight(x, o.gi) ? labelText(o.s.values[i], decimals2) : write(o.s.values[i]));
-        Object.assign(values[values.length - 1], { of: { si: o.gi, ci: i }, alts: beside(p) });
+        Object.assign(values[values.length - 1], { of: { si: o.gi, ci: i }, alts: beside(p), ...(bars.length ? { says: { color: colors[o.gi % colors.length], ...dimSeries(o.gi) } } : {}) });
       });
-      return { si: o.gi, color: colors[o.gi % colors.length], ...dimSeries(o.gi), pts };
+      return { si: o.gi, color: colors[o.gi % colors.length], ...dimSeries(o.gi), pts, ...(overBars(pts, bars) ? { over: true } : {}) };
     });
 
   const legendY = yBot + 0.32 + nameBelow + nameDrop;
@@ -292,14 +296,14 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
     const at = (v: number, si?: number) => (sideways ? xToPix(clamp(v)) : yToPix(v, si));
     ({ marks, values } = placeMarks(x, { x0, x1, yTop, yBot, sideways, slotAt, slotW, at, ceiling: yTop - headroom(x) - over + 0.02, colors, bars, polylines, values }));
   } else if (x?.labels && polylines.length) {
-    values = clearValues(values, { blocks: [], bars, points: polylines.flatMap((l) => l.pts) });
+    values = clearValues(values, { blocks: [], bars, lines: polylines });
   }
   const right: XychartLayout["right"] = other && { name: x.ylabel2 ?? "", ticks: [], apart: range.shownTo !== undefined };
   for (let v = other?.shownFrom ?? other?.ymin ?? 0; other && v <= other.ymax + 1e-9; v += other.step) right?.ticks.push({ y: yBot - ((v - other.ymin) / (other.ymax - other.ymin)) * (yBot - yTop), label: tickText(v) });
 
   return {
     ...(right ? { right } : {}), ...(marks ? { marks } : {}), headY: yTop - over - (right && frame ? headroom(x) : 0),
-    x0, x1, yTop, yBot, yBase, nameDrop, yticks, bars, areas, polylines, xlabels, values, legend, title: spec.title, titleY: frame?.titleY ?? yTop - headroom(x) - over - 0.42, ylabel: x?.ylabel ?? "", xlabel: x?.xlabel ?? "",
+    x0, x1, yTop, yBot, yBase, nameDrop, yticks, grid: !x?.labels && !right?.apart, bars, areas, polylines, xlabels, values, legend, title: spec.title, titleY: frame?.titleY ?? yTop - headroom(x) - over - 0.42, ylabel: x?.ylabel ?? "", xlabel: x?.xlabel ?? "",
     ...(sideways ? { horizontal: { xBase: xToPix(Math.max(ymin, base)), labelW: nameWidth(cats) } } : {}),
     bbox: frame?.bbox ?? { minX: 0.1, minY: top - 0.05, maxX: SLIDE_W - 0.2, maxY: (legend.length ? legendY + 0.3 : yBot + 0.35 + nameBelow) },
   };
@@ -327,8 +331,9 @@ export function paintXychart(dt: DrawTarget, lay: XychartLayout, theme: ThemeCon
   // line series: segments + dots
   for (const pl of lay.polylines) {
     dt.beginGroup();
+    if (pl.over) for (let i = 1; i < pl.pts.length; i++) dt.line(pl.pts[i - 1], pl.pts[i], { color: pageColor(theme), width: LINE_PT + 2 * LINE_EDGE_PT, arrow: false });
     for (let i = 1; i < pl.pts.length; i++) {
-      dt.line(pl.pts[i - 1], pl.pts[i], { color: paint(pl), width: 2, arrow: false });
+      dt.line(pl.pts[i - 1], pl.pts[i], { color: paint(pl), width: LINE_PT, arrow: false });
     }
     for (const p of pl.pts) {
       dt.shape("circle", { x: p.x - 0.05, y: p.y - 0.05, w: 0.1, h: 0.1 }, { fill: paint(pl), line: { color: "#FFFFFF", width: 1 } });
@@ -337,7 +342,8 @@ export function paintXychart(dt: DrawTarget, lay: XychartLayout, theme: ThemeCon
   }
   if (lay.marks) paintTargets(dt, lay.marks, theme);
   for (const v of lay.values) {
-    dt.text([{ text: v.text, fontSize: v.pt, fontFace: fonts.body, color: v.on ? pieLabelInk(paint(v.on), theme) : ink, bold: v.bold ?? false }],
+    if (v.plate) dt.shape("rect", plateOf(v), { fill: pageColor(theme), line: { color: pageColor(theme), width: 0 } });
+    dt.text([{ text: v.text, fontSize: v.pt, fontFace: fonts.body, color: v.says ? endColor(v.says.color, v.says.dim, theme) : v.on ? pieLabelInk(paint(v.on), theme) : ink, bold: v.bold ?? false }],
       { x: v.x, y: v.y, w: v.w, h: v.h }, { align: v.align, valign: "middle", tight: true });
   }
 

@@ -43,7 +43,7 @@ const LAYOUT = '```layout\n<div style="display:flex; gap:12px"><div><h3>速い</
 const SAMPLES: Record<NotationId, { md: string; at?: string }> = {
   layoutPin: { md: "<!-- slide: Content.1Body.Single -->\n# T\n\n- 本文" },
   text: { md: "# T\n\n- 本文" },
-  fieldRow: { md: "# T\n\n- 本文\n\nTakeaway: 結論\nSource: 出典元\nKicker: 小見出し\nSticker: 試案\nTracker: on", at: "Kicker: 小見出し" },
+  fieldRow: { md: "# T\n\n- 本文\n\nTakeaway: 結論\nSource: 出典元\nKicker: 小見出し\nSticker: 試案\nTracker: on", at: "Tracker: on" },
   group: { md: "# T\n\n<!-- kpi -->\n### 売上\n120\n\n<!-- kpi -->\n### 利益\n40" },
   diagram: { md: `# T\n\n${DIAGRAM}` },
   mermaid: { md: `# T\n\n${MERMAID}` },

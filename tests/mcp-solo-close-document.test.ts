@@ -60,7 +60,7 @@ describe("solo close_document (ADR-0040 D2)", () => {
   it("a saved deck closes without force", async () => {
     const { host, call } = await solo();
     const { docId } = (await call("new_project", { templateBase64: templateB64, markdown: "# A" })) as { docId: string };
-    await call("save_project");
+    await call("save_project", { includeBase64: true });
     expect(await call("close_document", { docId })).toEqual({ ok: true, closed: true });
     expect(openDeckDocId(host.registry)).toBeNull();
   });

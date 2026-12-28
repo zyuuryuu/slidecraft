@@ -35,10 +35,10 @@ export const GOOD_NAME_PT = 14;
 const MIN_GAP_IN = 0.18;
 
 /** The distance (inches) a line with a label on it needs between its boxes, so that the label is clear of both. */
-const LABEL_ROOM_IN = 0.45;
+const LABEL_ROOM_IN = 0.32;
 /** What no room at all for that label costs a readable arrangement (pt of text), and half the room half of it; an unreadable
  *  arrangement needs its size more. */
-const TIGHT_LABEL_PT = 2;
+const TIGHT_LABEL_PT = 10;
 /** A readable arrangement comes before every other one. */
 const READABLE_FIRST = 100;
 

@@ -95,7 +95,7 @@ describe("(b) R8 一致テスト: 単独モードの書き出しが GUI 経路�
         expect(used.docId).toBeTruthy();
         const info = (await call(client, "get_project_info")) as { templateName: string };
         expect(info.templateName).toBe(gui.name); // タブ名も GUI と同じ
-        const out = (await call(client, "export_pptx")) as { dataBase64: string; skipped: number[] };
+        const out = (await call(client, "export_pptx", { includeBase64: true })) as { dataBase64: string; skipped: number[] };
         expect(out.skipped).toEqual([]);
         return withFixedDates(new Uint8Array(Buffer.from(out.dataBase64, "base64")), FIXED_DATE);
       };

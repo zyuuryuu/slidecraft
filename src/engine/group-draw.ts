@@ -26,7 +26,7 @@ import type { LayoutInfo } from "./template-loader";
 import { bodyPlaceholders } from "./visual-placement";
 
 type Kind = "card" | "step" | "kpi" | "compare" | "beforeAfter";
-type Step = "small" | "medium" | "large" | "x-large" | "xx-large";
+type Step = "small" | "medium" | "large" | "x-large" | "xx-large" | "xxx-large";
 interface Item { icon?: string; heading: InlineSegment[]; number?: string; value?: InlineSegment[]; body: Paragraph[]; current: boolean }
 /** One way to draw the items: how many stand in a row (0 = one per line, heading left and text right) and the sizes. */
 interface Look { cols: number; head: Step; text: Step; value: Step; pad: number }
@@ -131,8 +131,8 @@ function blockHtml(kind: Kind, items: readonly Item[], look: Look, size: string)
   return div(`${size}${column(16)}`, ...rows);
 }
 
-/** The looks to try, roomiest first. */
-function looks(n: number): Look[] {
+/** The looks to try, roomiest first. A KPI row starts with its numbers three times the text: they are the page. */
+function looks(kind: Kind, n: number): Look[] {
   const wide = n <= 5 ? [n] : [];
   const grid = n >= 7 ? [4, 3] : n >= 5 ? [3] : n === 4 ? [2] : [];
   const lines = n <= 6 ? [0] : [];
@@ -141,7 +141,8 @@ function looks(n: number): Look[] {
     { head: "medium", text: "small", value: "x-large", pad: 16 },
   ];
   const tight: Omit<Look, "cols"> = { head: "medium", text: "small", value: "large", pad: 8 };
-  return [...sizes.flatMap((s) => [...wide, ...grid, ...lines].map((cols) => ({ ...s, cols }))), ...[...wide, ...grid, ...lines].map((cols) => ({ ...tight, cols }))];
+  const hero: Look[] = kind === "kpi" && n <= 4 ? [{ cols: n, head: "large", text: "medium", value: "xxx-large", pad: 24 }] : [];
+  return [...hero, ...sizes.flatMap((s) => [...wide, ...grid, ...lines].map((cols) => ({ ...s, cols }))), ...[...wide, ...grid, ...lines].map((cols) => ({ ...tight, cols }))];
 }
 
 const PX_PER_IN = 96;
@@ -169,12 +170,12 @@ export function drawnSlide(stored: SlideIR, layout: LayoutInfo | undefined): Sli
   const opts = { basePt: layoutBlockBasePt(bodies[0]), checkContrast: false };
   const box = bodies[0].style;
   const fullSize = (p: LayoutBlockPlan) => p.basePt >= opts.basePt; // an arrangement that needs no smaller text comes first
-  const tried = looks(items.length).map((look) => ({ look, plan: planLayoutBlock(blockHtml(kind, items, look, ""), box, opts) }));
+  const tried = looks(kind, items.length).map((look) => ({ look, plan: planLayoutBlock(blockHtml(kind, items, look, ""), box, opts) }));
   const { look, plan } = tried.find((t) => fits(t.plan, box.h) && fullSize(t.plan) && readsWell(t.plan.laid)) ?? tried.find((t) => fits(t.plan, box.h) && fullSize(t.plan)) ??
     tried.find((t) => fits(t.plan, box.h)) ?? tried[tried.length - 1]; // none fits: the review says so (layout-block-fit)
   const rows = look.cols === 0 ? items.length : Math.ceil(items.length / look.cols);
   // Cards a little taller than their text; not stretched over the whole box, which leaves a few words in a tall empty card.
-  const height = Math.min(box.h, Math.max(heightOf(plan) * ROOM, box.h * (rows === 1 ? 0.55 : 0.8)));
+  const height = Math.min(box.h, Math.max(heightOf(plan) * ROOM, box.h * (rows === 1 ? 0.62 : 0.8)));
   const content = blockHtml(kind, items, look, `height:${Math.floor(height * PX_PER_IN)}px; `);
   const drawn: SlideIR = { ...slide, placeholders: slide.placeholders.filter((p) => !isItem(p.idx)), code: { lang: LAYOUT_LANG, content, placeholderIdx: "1" } };
   delete drawn.groupKind;

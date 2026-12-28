@@ -61,13 +61,14 @@ describe("bootstrap (ADR-0037 D2: cold tools consolidated into one call)", () =>
     const client = await connect();
     const b = (await call(client, "bootstrap")).data as Record<string, unknown>;
     expect(b.diagramTypes).toEqual((await call(client, "get_diagram_types")).data);
-    expect(b.templateSpecGuide).toEqual((await call(client, "get_template_spec_guide")).data);
+    expect((b.templateSpecGuide as { note: string }).note).toContain("get_template_spec_guide"); // ADR-0051: a pointer
     expect(b.templates).toEqual((await call(client, "list_templates")).data);
     // Doc-scoped sections: no project open → the legacy tools return { ok:false, code } (modeled,
     // never-silent). bootstrap embeds the IDENTICAL envelope instead of crashing the whole call.
     expect(b.authoringGuide).toEqual((await call(client, "get_authoring_guide")).data);
     expect(b.templateCapabilities).toEqual((await call(client, "get_template_capabilities")).data);
     expect((b.authoringGuide as { ok: boolean; code?: string }).code).toBe("project-not-opened");
+    expect(b.next).toContain("get_authoring_guide"); // the one read that is left once a document is open
   });
 
   it("after open_project: every section deep-equals its legacy tool (R8 agreement — one generation path)", async () => {
@@ -77,8 +78,8 @@ describe("bootstrap (ADR-0037 D2: cold tools consolidated into one call)", () =>
     expect(b.authoringGuide).toEqual((await call(client, "get_authoring_guide")).data);
     expect(b.templateCapabilities).toEqual((await call(client, "get_template_capabilities")).data);
     expect(b.diagramTypes).toEqual((await call(client, "get_diagram_types")).data);
-    expect(b.templateSpecGuide).toEqual((await call(client, "get_template_spec_guide")).data);
-    expect(b.templates).toEqual((await call(client, "list_templates")).data);
+    expect((b.templateSpecGuide as { note: string }).note).toContain("get_template_spec_guide"); // ADR-0051: a pointer
+    expect((b.templates as { note: string }).note).toContain("list_templates"); // ADR-0051: an open document has its template
     // Sanity: the doc-scoped sections are the REAL guides now, not envelopes.
     expect((b.authoringGuide as { format?: string }).format).toBeTruthy();
   });

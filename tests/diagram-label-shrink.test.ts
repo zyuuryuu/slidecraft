@@ -27,10 +27,11 @@ const SPEC: DiagramSpec = {
   layout: { node_width: 2.5, node_height: 0.7, h_gap: 0.5, v_gap: 0.8 },
 } as unknown as DiagramSpec;
 
-/** The `sz` (pt×100) of the run whose <a:t> is exactly `text`, from slide1.xml. */
+/** The `sz` (pt×100) of the run whose <a:t> is `text` or its first line, from slide1.xml. */
 function runSize(slideXml: string, text: string): number | undefined {
   for (const m of slideXml.matchAll(/<a:r>([\s\S]*?)<\/a:r>/g)) {
-    if (m[1].includes(`<a:t>${text}</a:t>`)) {
+    const run = m[1].match(/<a:t>([^<]+)<\/a:t>/)?.[1];
+    if (run && text.startsWith(run)) {
       const sz = m[1].match(/\bsz="(\d+)"/);
       if (sz) return parseInt(sz[1]);
     }
