@@ -5,6 +5,7 @@
 ## 基盤・アーキテクチャ
 
 - **画面の読みやすさと押しやすさ（#649 の凍結リストを空に）** — 3 つの配色の文字色を、使う地すべてで 4.5:1 以上に（`src/index.css`・`tests/theme-contrast.test.ts`）、ボタンを 24×24 px 以上に。原稿の編集欄は配色に従う（`editor-theme.ts`）。内蔵レイアウトは普段の言葉の名前で見せる（`layout-label.ts`。原稿に書く名前は変わらない）。／2026-12-28
+- **内蔵テンプレートの体裁を PowerPoint が読む形に** — Office は `a:lstStyle` の `a:defPPr` を体裁に使わない（[MS-OI29500] 2.1.1383）ため、`lvl1pPr`〜`lvl5pPr` に書く。題名の枠（idx 15）は `type="title"`。0.6.0 までの SlideCraft 製テンプレートは `src/engine/lststyle-level1.ts` が開くときに直す。`tests/office-text-style.test.ts` が、Office の継承だけをたどる読み手とプレビューの読みを全レイアウトで照合する／2026-12-28
 - **上部バーの 🎨 テンプレートを 📁 ファイルに統合（7 → 6 ボタン）** — 操作は `TemplateDialog`（中身は原稿入力の 🎨 と同じ `MasterMenu`。`bar-menu-host.ts` がメニューとダイアログの描き分けを受け持つ）。今の名前はプレビューの見出し（`TemplateName`）に出し、押すと同じダイアログが開くので、テンプレートを変える予測時間（KLM 5.3 秒）は変わらない。（#843／2026-12-28）
 - **グラフの数字をフォームのマス目で直す（#1068・#991 の残り）** — `src/engine/chart-table-edit.ts` が図の原文から名前と数字の表を読み、変えたマスの文字だけを原文に書き戻す（読み直して意図どおりになる置換だけを採る）。行・系列の足し引きと、`highlight`／`totals` の名前の追従も同じ場所。画面は表と同じ `TableGrid` を使う `ChartTables.tsx`（2026-12-28）。
 - **表・赤丸と赤枠・コードをフォームで直す（#989 方針 2・#991 段 2）** — 行・列の足し引きで結合セルと印を同じセルに保つ計算は `src/engine/table-edit.ts`／`table-marks.ts`（印がどのセルを指すかは描画と共有）、セルの書き込みは AI と同じ `setCell`。画面は `slide-form/` の TableSection・TableGrid・MarkList・MarksSection・ImageMarkPad・CodeSection。`<!-- col -->` の列の中の図・表に付いた `mark` も読み取れるようにした（書き出した Markdown を読み戻すと落ちていた）。

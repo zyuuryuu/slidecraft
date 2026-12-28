@@ -153,10 +153,11 @@ describe("(b) レイアウト別背景色 bg", () => {
 // （＝KPI.4Value.Grid）の 1 part だけで、その rels を含む他の 81 part は main 6441efb と byte-identical（PR 本文に表）。
 // #975 で手順を番号つき矢印の列にしたので再固定。midnight の差分は slideLayout25 / 26.xml（Process.4Step / 3Step）の 2 part だけ。
 // #1028 で再記録: アジェンダ（Summary.1Agenda.Single）のカードに角の半径 0.08in を書くようにした差だけ。
+// さらに再記録: 枠の体裁を defPPr（PowerPoint は読まない）から lvl1pPr〜lvl5pPr へ、題名の枠を title 型へ変えた。
 const LEGACY_DIGEST = {
-  midnight: "eeec0b138d1f28a0c7bfcec423dd1738f23ee89a23eccfe5eed34939e052e6c8",
-  flat: "24c23105fe53012cdb9fff392a04b5355b977237669e5c2251ff004402156f2e",
-  remake: "752ecb80d9527e66305daf383e1bb29b6f345cfc1366c3dc7d41854e7ff03d09",
+  midnight: "6a3f145264e8907c1397f6250a6d5f7feb4693e64bf42ce52cb7b5bec83fd9bd",
+  flat: "a08ebf8a4766d235ae9435de1448fe98a9213e114f037bb2f45cc56c21f99aa3",
+  remake: "3f96c57b9de52efbc861b3d577f8741549d71798f31fca8906ee2b50e0a193f6",
 };
 
 describe("(c) 既存出力の不変とプリセット表", () => {
