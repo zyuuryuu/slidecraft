@@ -8,6 +8,44 @@ and versioning follows [Semantic Versioning](https://semver.org/) (**the 0.x lin
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-28
+
+A minor release centered on **working with several AI sessions at once, form fields that follow how you wrote the body, editing cards in the form, and changing a template's colors**.
+
+> **If you use an AI app with SlideCraft:** open documents are no longer visible to the AI automatically. Hand them over one by one from ✨ AI (see the [MCP guide](guide/mcp.md)). After updating, quit and reopen your AI app as well.
+>
+> Title positions in four built-in templates and chart series colors have changed. The `.scft` format is the same as in v0.6.0.
+
+### Added
+
+- **Several AI sessions at once** — separate conversations can build separate documents side by side. When two conversations edit the same document, neither overwrites the other's changes unknowingly, and the list of AI changes shows which AI made each one.
+- **Stop sharing one document** — take a single document back while the others stay shared.
+- **Form fields that follow the body** — lines such as "Tanaka: schedule draft", dates with events, and numbered steps are split into a field per item. You can switch back to a single field.
+- **Edit cards in the form** — choose each card's icon, color and background; add, delete and reorder cards; and set how many sit in a row.
+- **Change a template's colors** — "Adjust template" can now replace accent and background colors, with a warning when text becomes hard to read.
+- **Ask before closing** — closing a window or tab with unsaved changes asks whether to save, discard or cancel (not on macOS Dock "Quit" or logout).
+- **A quote layout in "Executive".**
+
+### Changed
+
+- **The AI sees only the documents you hand over.** Each permission can be revoked separately and expires 24 hours after its last use.
+- **MCP calls must pass `docId`** (compatibility note) — while connected to the SlideCraft window, calls without it are refused. Use `request_document` to ask for a document.
+- **Connecting an AI app** is shown as three steps: register, talk to the AI app, allow.
+- **Chart series colors** now come from the template's theme.
+- **Smaller images for AI visual checks**, which use fewer image tokens.
+
+### Fixed
+
+- On Windows, the `.exe` installer now completes while an AI app is open, and it carries the SlideCraft icon.
+- Claude Code is now found on PCs that only have the one inside the desktop app.
+- Opening the same AI app twice no longer drops the first connection, and an AI app that quits before you press Allow is no longer refused forever.
+- Two-line titles no longer overflow, `Kicker:` lines no longer touch the edge of the color band, and rounded corners match between the preview and PowerPoint.
+- Text boxes in the preview now have the same inner margins as PowerPoint.
+- Charts draw negative values correctly, unquoted years no longer stop the export, and pie charts in low frames keep readable text.
+- Typing `---` or an unclosed ` ``` ` in the body no longer breaks the slides after it.
+- With the standard Japanese PowerPoint template, bullets no longer land in the left half. Cover titles no longer disappear with some company templates.
+- The review now reports text that overflows KPI, step and card frames, and numbers broken across lines.
+
 ## [0.6.0] — 2026-12-26
 
 A minor release centered on **multiple visuals per slide, PDF and PNG export, six built-in templates (three new, three redesigned), cards and callouts inside the body, a form that edits almost everything, and working with your own AI app**.

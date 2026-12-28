@@ -73,7 +73,7 @@ export class CollabClient {
       fetch: opts.fetch,
     });
     if (this.gui) {
-      this.client = new Client({ name: "slidecraft-gui", version: "0.6.0" }, { versionNegotiation: { mode: { pin: "2026-07-28" } } });
+      this.client = new Client({ name: "slidecraft-gui", version: "0.7.0" }, { versionNegotiation: { mode: { pin: "2026-07-28" } } });
       this.client.setNotificationHandler("notifications/resources/updated", (n) => {
         const u = readGuiUpdate(n.params);
         if (u) this.dispatch(u.event, u.payload);
