@@ -36,6 +36,8 @@ import { slideMarkLayers, paintMarks } from "./figure-marks-layout";
 import { isLayoutBlock, layoutBlockShapeXml, imageRidToken } from "./layout-block-ooxml";
 import { layoutBlockFigures } from "./layout-block-figures";
 import { captionScrims, captionScrimXml } from "./caption-scrim";
+import { diagramAlt, figureNamer, tableAlt } from "./figure-alt";
+import { parseDiagramYaml } from "./diagram-node-shrink";
 
 /**
  * Rasterizes an SVG string to PNG bytes. Injected by the caller (the UI layer)
@@ -130,6 +132,8 @@ async function buildSlideXml(
   // Hyperlinks (#393) in body text / table cells → External rels after the fixed ones (see buildSlideRels).
   const links = createLinkRegistry(FIRST_LINK_RID);
 
+  const named = figureNamer(); // #1120: each figure's name and alternative text
+
   let shapes = "";
   let id = 2;
   // Backmost: the behind backdrop paints FIRST — before the placeholder shapes — never as <p:bg>.
@@ -186,7 +190,7 @@ async function buildSlideXml(
   // Mermaid SVG → PNG <p:pic> in its body region (a front figure; the bytes are written to the ZIP in
   // the export loop), then each NON-behind image LAST (in front) in its picture/body frame with its alt
   // as a caption line directly under it (#399 — same geometry as the preview).
-  for (const m of fig.mermaidPics) { shapes += mermaidPicXml(id, m.box, m.rId); id++; }
+  for (const m of fig.mermaidPics) { shapes += named(mermaidPicXml(id, m.box, m.rId), m.alt); id++; }
   for (const img of fig.images) {
     const r = imageWithCaptionXml(id, img);
     shapes += r.xml;
@@ -217,14 +221,15 @@ async function buildSlideXml(
     figures.push(chart ? "native" : "shapes");
     // Re-number shape IDs (incl. nestShapeXml's <p:grpSp> 7000-range ids) in ONE document-order pass.
     // The old per-id global replace re-rewrote ids whose NEW value collided with a later oldId (#441).
-    const r = renumberShapeIds(diagramShapes, id);
+    const spec = parseDiagramYaml(d.yaml);
+    const r = renumberShapeIds(spec ? named(diagramShapes, diagramAlt(spec, d.kind)) : diagramShapes, id);
     shapes += r.xml;
     id = r.next;
   }
 
   // Native tables (each fills its body region; editable in PowerPoint).
   for (const t of fig.tables) {
-    shapes += tableGraphicFrameXml(t.table.rows, t.table.header, t.box, id, links.rIdFor, tableHead, { align: t.table.align, highlights: t.table.highlights, theme: page?.themeColors });
+    shapes += named(tableGraphicFrameXml(t.table.rows, t.table.header, t.box, id, links.rIdFor, tableHead, { align: t.table.align, highlights: t.table.highlights, theme: page?.themeColors }), tableAlt(t.table.rows, t.table.header));
     id++;
   }
 

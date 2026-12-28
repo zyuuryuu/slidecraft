@@ -20,6 +20,7 @@ import { parseDiagramYaml } from "./diagram-node-shrink";
 import { chartSpecToNativeChart, nativeChartRect, type NativeChart } from "./pptx-native-chart";
 import { AXIS_PT, VALUE_PT } from "./pptx-native-chart-base";
 import { formatSeries, firstCategoryOnTop } from "./pptx-native-series";
+import { markJapaneseRuns } from "./text-lang";
 
 /** slide rels 上の chart の関係 ID（画像 rId2/3・notes rId4・リンク rId5〜 と衝突しない名前）。1 枚目の chart は
  *  これ、#392 段 2 で同じスライドに 2 つ目以降があれば rIdChart2, rIdChart3 …（placeholder-filler が付け替える）。 */
@@ -153,7 +154,7 @@ export async function buildNativeChartParts(nc: NativeChart, rect: Box, scale = 
   const chartXml = defaultText(nc.firstOnTop ? firstCategoryOnTop(formatted) : formatted, drawnPt(AXIS_PT, scale), font && color ? { font, color } : undefined);
   const book = await read(`ppt/embeddings/${wb}`).async("uint8array");
   return {
-    frameXml: frame.replace(`r:id="${rid}"`, `r:id="${CHART_REL_ID}"`) + overlay,
+    frameXml: frame.replace(`r:id="${rid}"`, `r:id="${CHART_REL_ID}"`) + markJapaneseRuns(overlay),
     chartXml: pieDefaultLabel(nc.pointLabelColors ? paintPointLabels(chartXml, nc.pointLabelColors) : chartXml),
     chartRelsXml: rels.replace(`../embeddings/${wb}`, `../embeddings/${WORKBOOK_TOKEN}`),
     workbook: nc.data.some((d) => d.values.includes(null)) ? await dropBlankCells(book) : book,
