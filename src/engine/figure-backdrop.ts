@@ -7,6 +7,7 @@
  *
  * Pure (R2).
  */
+import { decoHolds, decoOverlap, type DecoBox } from "./deco-line";
 import type { DecoRect, LayoutInfo } from "./template-loader";
 import type { Box } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
@@ -32,12 +33,8 @@ function fillColor(solid: string, gradient: string | undefined): string {
 }
 
 /** A filled panel that lies under the figure: it holds the box's centre and at least half of the box. */
-function covers(d: Box, box: Box): boolean {
-  const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
-  if (cx < d.x || cx > d.x + d.w || cy < d.y || cy > d.y + d.h) return false;
-  const w = Math.min(d.x + d.w, box.x + box.w) - Math.max(d.x, box.x);
-  const h = Math.min(d.y + d.h, box.y + box.h) - Math.max(d.y, box.y);
-  return w * h >= (box.w * box.h) / 2;
+function covers(d: DecoBox, box: Box): boolean {
+  return decoHolds(d, box.x + box.w / 2, box.y + box.h / 2) && decoOverlap(d, box) >= (box.w * box.h) / 2;
 }
 
 /**

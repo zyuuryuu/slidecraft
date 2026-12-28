@@ -6,6 +6,7 @@
  * 探すことの両方に使える。作り直したテンプレから読んだ組と一致することはテストで固定する（R8）。
  * 基準は WCAG: 24pt 以上（太字は 18.66pt 以上）は 3:1、それ未満は 4.5:1。
  */
+import { unturn } from "./deco-line";
 import type { DecoRect, LayoutInfo, PlaceholderInfo, TemplateData } from "./template-loader";
 import { contrastRatio } from "./layout-block-paint";
 import { hexToOklch, hueGap, oklchToHex } from "./color-oklch";
@@ -29,9 +30,10 @@ export interface ContrastIssue {
 
 const stops = (css: string) => [...css.matchAll(/#([0-9A-Fa-f]{6})/g)].map((m) => m[1].toUpperCase());
 
-function hit(d: DecoRect, x: number, y: number): boolean {
-  if (d.path || !d.color) return false; // 自由な形は、文字の下に来るかを枠だけでは決められない
+function hit(d: DecoRect, atX: number, atY: number): boolean {
+  if (d.path || d.line || !d.color) return false; // 自由な形は、文字の下に来るかを枠だけでは決められない
   const [rx, ry] = [d.w / 2, d.h / 2];
+  const { x, y } = unturn(d, atX, atY);
   if (d.prst === "ellipse") return ((x - d.x - rx) / rx) ** 2 + ((y - d.y - ry) / ry) ** 2 <= 1;
   return (!d.prst || /rect/i.test(d.prst)) && x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.h;
 }
@@ -117,7 +119,7 @@ function fillAreas(tpl: TemplateData): Map<string, number> {
   for (const l of tpl.layouts) {
     if (l.backgroundGradient) add(stops(l.backgroundGradient), PAGE);
     else if (l.background && !l.backgroundImage) add([l.background], PAGE);
-    for (const d of l.decorations) if (d.color) add(d.gradient ? stops(d.gradient) : [d.color], d.w * d.h);
+    for (const d of l.decorations) if (d.color && !d.line) add(d.gradient ? stops(d.gradient) : [d.color], d.w * d.h);
   }
   return out;
 }

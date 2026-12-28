@@ -208,6 +208,10 @@ function decoPolygon(d: DecoRect): string | undefined {
   return `0,0 ${100 - tip},0 100,50 ${100 - tip},100 0,100${d.prst === "chevron" ? ` ${tip},50` : ""}`;
 }
 
+/** The CSS for how a template's shape or picture is turned in its box. */
+const spinTransform = (d: { rot?: number; flipH?: boolean; flipV?: boolean }): string | undefined =>
+  [d.rot && `rotate(${d.rot}deg)`, d.flipH && "scaleX(-1)", d.flipV && "scaleY(-1)"].filter(Boolean).join(" ") || undefined;
+
 /** Render one decorative shape. custGeom → SVG path; preset polygon → SVG polygon; ellipse → a true
  *  ellipse (border-radius 50%); rect/round-rect (and unknown presets) → a div. Shared by preview +
  *  HTML export (SlideCard is SSR'd), so the two never diverge. */
@@ -228,7 +232,17 @@ function renderDeco(d: DecoRect, key: string, scale: number): React.ReactNode {
   // scaleX/Y(-1) is a no-op on symmetric ones, so it's safe to apply unconditionally. `pos` is
   // absolutely positioned with an explicit width/height, so the default center transform-origin
   // mirrors the shape in place rather than shifting it off its (already-correct) rect.
-  const flipTransform = [d.flipH && "scaleX(-1)", d.flipV && "scaleY(-1)"].filter(Boolean).join(" ") || undefined;
+  // #1119: OOXML mirrors first and rotates after, both about the centre — the order CSS applies right to left.
+  const flipTransform = spinTransform(d);
+  if (d.line) {
+    const { x1, y1, x2, y2, dash, cap } = d.line;
+    return (
+      <svg key={key} data-deco-line="" style={{ ...pos, overflow: "visible" }} viewBox={`0 0 ${d.w} ${d.h}`} preserveAspectRatio="none">
+        <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={fill} strokeWidth={d.line.width} strokeDasharray={dash?.join(" ")} strokeLinecap={cap} />
+        {d.line.heads?.map((h, i) => <path key={i} d={h.path} fill={h.open ? "none" : fill} stroke={h.open ? fill : "none"} strokeWidth={h.open ? d.line!.width : 0} />)}
+      </svg>
+    );
+  }
   if (d.path && d.pathViewBox) {
     return (
       <svg key={key} style={{ ...pos, transform: flipTransform }} viewBox={d.pathViewBox} preserveAspectRatio="none">
@@ -258,6 +272,7 @@ function renderDeco(d: DecoRect, key: string, scale: number): React.ReactNode {
         // A gradient panel/bar paints its CSS gradient; a plain shape its solid fill (A3).
         ...(d.gradient ? { backgroundImage: d.gradient } : { backgroundColor: fill }),
         ...(borderRadius ? { borderRadius } : {}),
+        ...(d.rot || (d.gradient && flipTransform) ? { transform: flipTransform } : {}), // a flat box looks the same mirrored
         ...(d.border ? { border: `${strokeWidth}px solid #${d.border}` } : {}),
       }}
     />
@@ -362,6 +377,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
             height: `${(im.h / SLIDE_H) * 100}%`,
             objectFit: "contain",
             pointerEvents: "none",
+            ...(spinTransform(im) ? { transform: spinTransform(im) } : {}),
           }}
         />
       ))}
@@ -388,6 +404,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
               // one line. Flex, because an overflowing line ignores text-align: a right-aligned one must spill left.
               overflow: st.flow?.clip ? "hidden" : "visible",
               lineHeight: 1.2,
+              ...(st.rot ? { transform: `rotate(${st.rot}deg)` } : {}), // #1119
               ...insetPadding(s.insets, scale), // #966
               ...(st.flow?.oneLine
                 ? { whiteSpace: "pre" as const, display: "flex", justifyContent: s.align === "ctr" ? "center" : s.align === "r" ? "flex-end" : "flex-start" }

@@ -16,14 +16,15 @@ import { hasQuoteText, slideMarker, type SlideMarkerKind } from "./slide-markers
 import { parseColorRef, resolveColor } from "./ooxml-resolve";
 import { nestedLevelFontSize } from "./nested-level-font";
 import { textInsets, type TextInsets } from "./text-insets";
-import { staticTextFlow, type StaticTextFlow } from "./static-text";
+import { staticTextFlow, textAngle, type StaticTextFlow } from "./static-text";
 import { roundRectRadius } from "./ooxml-round-rect";
 import { repairOwnLayout } from "./lststyle-level1";
 import { stepBadgeOf, type StepBadge } from "./step-badge";
 import { withoutLineSpacing, parseLevelSpacing, type LevelSpacing } from "./list-indent";
 import { buildRelMap, resolveBlipFillSrc, gradFillCss, backgroundImageSrc, backgroundGradientCss } from "./ooxml-fill";
 import { readStyleDensity, type StyleDensity } from "./style-meta";
-import { type Xf, IDENTITY_XF, parseGroupXf, composeXf, transformRect, topLevelBlocks, groupChildren, arcToSvg, propBlock } from "./ooxml-geom";
+import { type Xf, IDENTITY_XF, parseGroupXf, composeXf, transformRect, topLevelBlocks, groupChildren, arcToSvg, propBlock, parseSpin, placeShape, type Spin } from "./ooxml-geom";
+import { lineBounds, lineWidth, slantedLine, type DecoLine } from "./deco-line";
 import { layoutPinHonored } from "./layout-pin";
 import { readLayoutName } from "./layout-name";
 import { slideRoleRegions, CANONICAL_FALLBACK, pickRoleLayout, tableForPick, roleCountMismatch } from "./slide-role-regions";
@@ -105,8 +106,11 @@ export interface DecoRect {
   // drawing mirrored, or it renders right-side-up in a mirrored box. Derived straight from the
   // composed Xf's sign (xf.sx/sy < 0), not tracked as a separate flag, so it can't drift out of sync
   // with the position (R8).
+  // #1119: the shape's own flipH/flipV counts too.
   flipH?: boolean;
   flipV?: boolean;
+  rot?: number; // #1119: degrees clockwise about the centre of x/y/w/h (the box before turning). Absent = upright
+  line?: DecoLine; // #1119: a slanted line; x/y/w/h = the box around it, `color` = its colour
 }
 
 /** Static (non-placeholder) text on a layout/master — design labels like a cover's "日付 / 部署 /
@@ -116,6 +120,7 @@ export interface StaticText {
   text: string;
   style: PlaceholderStyle;
   flow?: StaticTextFlow; // #987: its own typefaces, and whether it is one line / cut at its box
+  rot?: number; // #1119: degrees clockwise about the box's centre
 }
 
 /** A picture (logo/graphic) placed on a layout/master, as a data-URI + rect (inches) so the preview
@@ -126,6 +131,9 @@ export interface ImageDeco {
   w: number;
   h: number;
   src: string; // data:<mime>;base64,… (self-contained; no external fetch)
+  rot?: number; // #1119: as in DecoRect
+  flipH?: boolean;
+  flipV?: boolean;
 }
 
 export interface LayoutInfo {
@@ -540,12 +548,17 @@ function spToDeco(sp: string, theme: Record<string, string>, xf: Xf): DecoRect |
 
   const fill = shapeFillColor(spPr, theme);
   const border = shapeLineColor(spPr, theme);
+  const own = parseSpin(spPr);
+  if (border && /<a:prstGeom prst="(?:line|straightConnector1)"/.test(spPr)) {
+    const slanted = slantedLine(spPr, placeShape(xf, +offMatch[1], +offMatch[2], +extMatch[1], +extMatch[2], own), border);
+    if (slanted) return slanted;
+  }
   // A gradient-filled panel/bar has no solidFill → scope to the fill region (before <a:ln>) so a
   // gradient LINE isn't mistaken for the fill, and keep the shape instead of dropping it (A3).
   const grad = fill ? undefined : gradFillCss(spPr.split(/<a:ln\b/)[0], theme);
   if (!fill && !border && !grad) return undefined; // a noFill text box with no outline is not decoration
 
-  const r = transformRect(xf, +offMatch[1], +offMatch[2], +extMatch[1], +extMatch[2]);
+  const r = placeShape(xf, +offMatch[1], +offMatch[2], +extMatch[1], +extMatch[2], own);
   const prst = spPr.match(/<a:prstGeom prst="(\w+)"/)?.[1];
   const cust = !prst || prst === "custGeom" ? parseCustGeom(spPr) : undefined;
   return {
@@ -556,22 +569,27 @@ function spToDeco(sp: string, theme: Record<string, string>, xf: Xf): DecoRect |
     ...(prst && prst !== "rect" && prst !== "roundRect" ? { prst } : {}),
     ...(cust ? { path: cust.path, pathViewBox: cust.viewBox } : {}),
     ...(grad ? { gradient: grad.css } : {}),
-    ...(xf.sx < 0 ? { flipH: true } : {}),
-    ...(xf.sy < 0 ? { flipV: true } : {}),
+    ...spinFields(r),
   };
 }
 
+/** Only what is set, so an upright shape carries no extra field. */
+const spinFields = (s: Spin) => ({ ...(s.flipH ? { flipH: true } : {}), ...(s.flipV ? { flipV: true } : {}), ...(s.rot ? { rot: s.rot } : {}) });
+
 /** One connector line (<p:cxnSp>) → a DecoRect, mapped through `xf`. A horizontal line has cy=0, so
- *  give it a visible thickness from <a:ln w>. Colored by the LINE fill, not a shape fill. */
+ *  give it a visible thickness from <a:ln w>. Colored by the LINE fill, not a shape fill. #1119: a slanted one is
+ *  drawn from end to end (deco-line.ts); an elbow or curved connector as the straight line between its ends. */
 function cxnToDeco(cx: string, theme: Record<string, string>, xf: Xf): DecoRect | undefined {
   const spPr = propBlock(cx, "p:spPr") ?? cx;
   const offMatch = spPr.match(/<a:off x="(-?\d+)" y="(-?\d+)"/);
   const extMatch = spPr.match(/<a:ext cx="(\d+)" cy="(\d+)"/);
   const color = shapeLineColor(spPr, theme);
   if (!offMatch || !extMatch || !color) return undefined;
-  const lnW = spPr.match(/<a:ln\b[^>]*\bw="(\d+)"/)?.[1];
-  const thick = lnW ? emuToInch(lnW) : 0.02; // EMU→in (fallback ≈ 1.5px at preview scale)
-  const r = transformRect(xf, +offMatch[1], +offMatch[2], +extMatch[1], +extMatch[2]);
+  const placed = placeShape(xf, +offMatch[1], +offMatch[2], +extMatch[1], +extMatch[2], parseSpin(spPr));
+  const slanted = slantedLine(spPr, placed, color);
+  if (slanted) return slanted;
+  const thick = lineWidth(spPr);
+  const r = lineBounds(placed); // a horizontal line turned 90° is a vertical one
   return { x: r.x, y: r.y, w: Math.max(r.w, thick), h: Math.max(r.h, thick), color };
 }
 
@@ -609,15 +627,31 @@ function extractDecorations(layoutXml: string, theme: Record<string, string>): D
 async function extractImages(xml: string, relsXml: string, relDir: string, zip: JSZip): Promise<ImageDeco[]> {
   const relMap = buildRelMap(relsXml);
   const out: ImageDeco[] = [];
-  for (const pic of normalizeNs(xml).match(/<p:pic>[\s\S]*?<\/p:pic>/g) || []) {
+  for (const { pic, xf } of picsWithXf(normalizeNs(xml), IDENTITY_XF)) {
     const off = pic.match(/<a:off x="(-?\d+)" y="(-?\d+)"/);
     const ext = pic.match(/<a:ext cx="(\d+)" cy="(\d+)"/);
     if (!off || !ext) continue;
     const src = await resolveBlipFillSrc(pic, relMap, relDir, zip);
     if (!src) continue;
-    out.push({ x: emuToInch(off[1]), y: emuToInch(off[2]), w: emuToInch(ext[1]), h: emuToInch(ext[2]), src });
+    const { x, y, w, h, ...spin } = placeShape(xf, +off[1], +off[2], +ext[1], +ext[2], parseSpin(propBlock(pic, "p:spPr") ?? ""));
+    out.push({ x, y, w, h, src, ...spinFields(spin) });
   }
   return out;
+}
+
+/** Every `<p:pic>` in document order (= stacking order) with the child→slide transform of the groups around it. */
+function picsWithXf(xml: string, xf: Xf): { pic: string; xf: Xf }[] {
+  const flat = (s: string) => (s.match(/<p:pic>[\s\S]*?<\/p:pic>/g) || []).map((pic) => ({ pic, xf }));
+  const out: { pic: string; xf: Xf }[] = [];
+  let at = 0;
+  for (const grp of topLevelBlocks(xml, "p:grpSp")) {
+    const start = xml.indexOf(grp, at);
+    const grpSpPr = propBlock(grp, "p:grpSpPr") ?? "";
+    const gx = parseGroupXf(grpSpPr);
+    out.push(...flat(xml.slice(at, start)), ...picsWithXf(groupChildren(grp, grpSpPr), gx ? composeXf(xf, gx) : xf));
+    at = start + grp.length;
+  }
+  return [...out, ...flat(xml.slice(at))];
 }
 
 /** Walk shapes at one nesting level collecting static (non-placeholder) TEXT shapes, recursing into
@@ -648,7 +682,11 @@ function walkStaticTexts(
     const text = (sp.match(/<a:t>([^<]*)<\/a:t>/g) || []).map((m) => m.replace(/<\/?a:t>/g, "")).join("");
     if (!text.trim()) continue; // a pure fill shape (no text) is a decoration, not static text
     const style = extractStyle(sp, masterTitle, masterBody, theme, masterGeom, xf);
-    out.push({ text, style, flow: staticTextFlow(sp, text, style) });
+    const off = sp.match(/<a:off x="(-?\d+)" y="(-?\d+)"/), ext = sp.match(/<a:ext cx="(\d+)" cy="(\d+)"/);
+    const placed = off && ext ? placeShape(xf, +off[1], +off[2], +ext[1], +ext[2], parseSpin(sp)) : undefined;
+    const box = placed && { x: placed.x, y: placed.y, w: placed.w, h: placed.h }; // #1119: a turned group moves it
+    const rot = placed ? textAngle(sp, placed) : 0;
+    out.push({ text, style: { ...style, ...box }, flow: staticTextFlow(sp, text, { ...style, ...box }), ...(rot ? { rot } : {}) });
   }
 }
 
