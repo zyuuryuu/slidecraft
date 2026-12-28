@@ -11,10 +11,13 @@ export type NamedColor = { name: string; color: string };
 /** The template's accents by name ("accent1" …), each different from the ones before it (series-colors.namedAccents). */
 export type Accents = Readonly<Record<string, string>>;
 
-/** The colour written, as "#RRGGBB"; undefined when it is none. `var(--accent2)`, as in a layout block, is accent2. */
+/** "accent1" … "accent6" when the colour written is one of them; `var(--accent2)`, as in a layout block, is accent2. */
+export const accentOf = (written: string): string | undefined => /^(?:var\(\s*--)?(accent[1-6])\s*\)?$/i.exec(written.trim())?.[1].toLowerCase();
+
+/** The colour written, as "#RRGGBB"; undefined when it is none. */
 export function readColor(written: string, accents?: Accents): string | undefined {
-  const accent = /^(?:var\(\s*--)?(accent([1-6]))\s*\)?$/i.exec(written.trim());
-  if (accent) return accents?.[accent[1].toLowerCase()] ?? BUILTIN_SERIES[Number(accent[2]) - 1];
+  const accent = accentOf(written);
+  if (accent) return accents?.[accent] ?? BUILTIN_SERIES[Number(accent.slice(-1)) - 1];
   const hex = /^#?([0-9a-f]{6})$/i.exec(written.trim());
   return hex ? `#${hex[1].toUpperCase()}` : undefined;
 }

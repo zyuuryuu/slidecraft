@@ -11,7 +11,7 @@
  * Pure (R2).
  */
 import { mix, tableHeaderColors } from "./table-ooxml";
-import { contrastRatio } from "./layout-block-paint";
+import { contrastRatio } from "./contrast";
 import { namedAccents, seriesColors, stepColors } from "./series-colors";
 import type { FigureColors, ThemeConfig } from "./theme";
 
