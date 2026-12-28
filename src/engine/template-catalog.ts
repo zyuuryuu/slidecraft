@@ -12,6 +12,7 @@
  */
 
 import type { FitStyle } from "./text-fit";
+import { stackArea, type StackArea } from "./stack-area";
 import type { LayoutInfo, PlaceholderInfo, TemplateData } from "./template-loader";
 import { detectGroups } from "./group-layout";
 import { isChromeBand } from "./master-scorer";
@@ -96,6 +97,7 @@ export interface CatalogEntry {
   // Lets the auto pick see whether a table fits (#444, pickLayout's table term) and whether the 2nd box
   // reads after the 1st (#947, bodiesReadInOrder).
   bodyBoxes: Box[];
+  stack?: StackArea; // #1074: where a text may be stacked over a figure (stack-area) — not sent to MCP clients
   master?: number; // #99: 2, 3 … for a layout of another slide master than the template's primary one
 }
 
@@ -615,6 +617,7 @@ function catalogEntry(layout: LayoutInfo): CatalogEntry {
     const ord = bodyByIdx.indexOf(ph) + 1;
     return kind ? [{ kind, ...(ord > 0 ? { bodyOrdinal: ord } : {}) }] : [];
   });
+  const stack = stackArea(bodyByIdx, layout);
   return {
     name: layout.name,
     role: classifyLayout(layout.name, { hasTitle, hasSubtitle, bodyCount, bodyBoxes }),
@@ -626,6 +629,7 @@ function catalogEntry(layout: LayoutInfo): CatalogEntry {
     ...(shape ? { groupKind: shape.kind, groupCount: shape.groups.length } : {}),
     ...(fieldSlots.length > 0 ? { fieldSlots } : {}),
     bodyBoxes: bodyByIdx.map((ph) => ({ x: ph.style.x, y: ph.style.y, w: ph.style.w, h: ph.style.h })),
+    ...(stack ? { stack } : {}),
   };
 }
 
