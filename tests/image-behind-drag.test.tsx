@@ -7,7 +7,8 @@
  *   - 編集 chrome（枠線＋角ハンドル）だけを最前面の overlay（`data-image-chrome`）として描く
  *   - ドラッグは前面画像と**同じ経路**（image-gesture → dragImageRect → onImageRectChange → rect）を通る
  *     ＝第 2 の座標計算を作らない（R8）。フォームとプレビューは同じ imageEditGeometry を使う（一致テスト）
- *   - 前面画像の編集 markup は変更前（main）の出力と byte-identical（fixtures/preview/*.html）
+ *   - 前面画像の編集 markup は変更前（main）の出力と byte-identical（fixtures/preview/*.html）。後から変えたのは、
+ *     画像とキャプションのすき間（image-caption.ts の CAPTION_TOP_IN）だけ
  */
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync } from "fs";

@@ -16,6 +16,7 @@ import { fieldSlotOf } from "./field-rows";
 import { placeholderRole } from "./template-catalog";
 import { figureRegions } from "./visual-placement";
 import { measureLines } from "./title-fit";
+import { contrastRatio } from "./layout-block-paint";
 import { withShapeXfrm } from "./ooxml-geom";
 import { CAPTION_COLOR } from "./image-caption";
 
@@ -52,6 +53,13 @@ function underTitle<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">>
   return { ...layout, takeawayBand: { rect: { x, y, w, h: need }, fontPt, color: sub.style.fontColor || CAPTION_COLOR } };
 }
 
+/** The conclusion takes the title's colour, as the page's second headline. `body` is the colour that reads on the content
+ *  area: a title far from it (white, on a band of its own) would not, so the line then keeps the body's. */
+function titleInk(phs: LayoutInfo["placeholders"], body: string): string {
+  const title = phs.find((p) => placeholderRole(p) === "title")?.style.fontColor;
+  return title && contrastRatio(title, body) < 4 ? title : body;
+}
+
 /** `layout` with room for the slide's slot-less Takeaway above its visuals, or the same object. */
 export function withTakeawayBand<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">>(slide: SlideIR, layout: L): L {
   const row = slide.placeholders.find((c) => c.idx === "callout" && textOf(c));
@@ -85,5 +93,5 @@ export function withTakeawayBand<L extends Pick<LayoutInfo, "placeholders" | "ta
     const emu = (inches: number) => Math.round(inches * EMU_PER_IN);
     return { ...p, style: { ...p.style, ...box }, shapeXml: withShapeXfrm(p.shapeXml, { x: emu(box.x), y: emu(box.y), cx: emu(box.w), cy: emu(box.h) }) };
   });
-  return { ...layout, placeholders, takeawayBand: { rect, fontPt, color: boxes[0].fontColor || CAPTION_COLOR } };
+  return { ...layout, placeholders, takeawayBand: { rect, fontPt, color: titleInk(phs, boxes[0].fontColor || CAPTION_COLOR) } };
 }

@@ -181,7 +181,7 @@ function paintLaid(dt: DrawTarget, l: Laid, colors: Record<string, string>, refs
     }));
     const spare = l.spare ?? 0;
     const shift = l.textAlign === "center" ? spare / 2 : l.textAlign === "right" ? spare : 0;
-    dt.text(runs, { x: l.x + shift, y: l.y, w: l.w - spare, h: l.h }, { align: l.textAlign ?? "left", valign: "top", lineHeight: LAYOUT_LH, joins: l.joins, ...(l.oneLine ? { wrap: false } : {}) });
+    dt.text(runs, { x: l.x + shift, y: l.y, w: l.w - spare, h: l.h }, { align: l.textAlign ?? "left", valign: "top", lineHeight: LAYOUT_LH, joins: l.joins, ...(l.forced ? { forced: true } : {}), ...(l.bullet ? { bullet: l.bullet } : {}), ...(l.oneLine ? { wrap: false } : {}) });
     return;
   }
   if (n.t === "img") { // #856: the Markdown image's crop/letterbox rule (fitImageInBox, R8)

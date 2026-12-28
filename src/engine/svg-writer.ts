@@ -12,6 +12,7 @@
 import type { DiagramSpec, ShapeType } from "./schema";
 import { SLIDE_W, SLIDE_H, type ConnectionPoint } from "./layout-engine";
 import { cjkFontFamily } from "./font-stack";
+import { boldFace } from "./real-bold";
 import { resolveDiagramFace, withFontRefs, type DiagramFonts } from "./diagram-fonts";
 import { DEFAULT_THEME } from "./theme";
 import {
@@ -228,6 +229,11 @@ class SvgDrawTarget implements DrawTarget {
    */
   text(lines: TextRun[], box: Box, opts: TextOpts): void {
     if (lines.length === 0) return;
+    const { bullet, ...rest } = opts;
+    if (bullet) { // a list line: its mark at the left edge, its text standing in
+      this.text([{ ...lines[0], text: bullet.mark, parts: undefined }], { ...box, w: bullet.indent }, rest);
+      box = { ...box, x: box.x + bullet.indent, w: box.w - bullet.indent };
+    }
     const x = px(box.x);
     const y = px(box.y);
     const w = px(box.w);
@@ -250,7 +256,7 @@ class SvgDrawTarget implements DrawTarget {
       const weight = r.bold ? "700" : "400";
       const fill = col(r.color);
       const { latin, ea } = resolveDiagramFace(r.fontFace, this.fonts);
-      const face = esc(cjkFontFamily(latin, ea));
+      const face = esc(r.bold ? cjkFontFamily(boldFace(latin), ea && boldFace(ea)) : cjkFontFamily(latin, ea));
       const pieces = opts.wrap ? wrapToWidth(r.text, maxW, fs) : [r.text];
       for (const p of pieces) if (p !== "") vlines.push({ text: p, fs, weight, fill, face, ...(r.parts && pieces.length === 1 ? { parts: r.parts } : {}), ...(r.before && p === pieces[0] ? { before: r.before * PT } : {}) });
     }

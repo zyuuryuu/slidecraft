@@ -15,6 +15,8 @@
  */
 import { estTextWidth, isCjkCode, wrapToWidth } from "./draw-target";
 import { faceAdvance } from "./text-measure";
+import { splitListMark, type ListMark } from "./layout-block-list";
+import { breaksBadly, phraseLines, phrases } from "./phrase-break";
 import type { DiagramFonts } from "./diagram-fonts";
 import type { SvgDrawing } from "./layout-block-svg";
 import type { LNode, LStyle, LIssue, FontStep, ColorRef, TextPart } from "./layout-block-parse";
@@ -42,11 +44,15 @@ export interface Laid {
   parts?: TextPart[][];
   /** #881: the source text between consecutive lines (lineJoins). */
   joins?: string[];
+  /** The lines end between words, where neither PowerPoint nor the wrapper would: written as line breaks. */
+  forced?: boolean;
   pt?: number;
   /** #1117: a hero number on one line — the app that opens the PPTX must not wrap it (a wider substitute font). */
   oneLine?: boolean;
   /** The box is narrower than `w` by this much, so that the last line is not one character. */
   spare?: number;
+  /** A list line (`・` / `1.`): its mark, and how far (inches) every line of its text stands in. `lines` are without it. */
+  bullet?: ListMark;
   bold?: boolean;
   color?: ColorRef;
   textAlign?: LStyle["textAlign"];
@@ -164,10 +170,28 @@ function fitHero(basePt: number, scale: number, oneLine: (pt: number) => boolean
   return Math.max(pt, floor);
 }
 
+const MAX_FORCED_LINES = 3; // a longer text is left to reflow when it is edited
+const JAPANESE = /[ぁ-ヺ一-鿿々]/;
+/** The last line is one whole word of two characters or more. */
+const endsWithWord = (text: string, lines: readonly string[]) => {
+  const last = lines[lines.length - 1].trim();
+  return [...last].length > 1 && phrases(text).pop()?.trim() === last;
+};
+/** A short Japanese text whose lines would cut a word (「手配す／る」) or leave one or two characters alone: as many lines,
+ *  ended between words (phrase-break). undefined = the wrapped lines read well, or no such lines fit. */
+function wholeWords(text: string, wrapped: readonly string[], maxPt: number, pt: number): string[] | undefined {
+  if (wrapped.length < 2 || wrapped.length > MAX_FORCED_LINES || !JAPANESE.test(text) || !breaksBadly(text, wrapped)) return undefined;
+  // A last line of one whole word (「先行拠点から／応援」) is fine in a card: a shorter first line would look worse.
+  if (endsWithWord(text, wrapped) && !breaksBadly(text.slice(0, text.lastIndexOf(wrapped[wrapped.length - 1].trim())), wrapped.slice(0, -1))) return undefined;
+  const lines = phraseLines(text, maxPt, pt, wrapped.length, false)?.map((l) => l.trim());
+  return lines && lines.length > 1 && lines.every(Boolean) ? lines : undefined;
+}
+
 const LAST_LINE_MIN = 3; // characters
 const LAST_LINE_GIVE = 0.15; // the most a line gives up for that
 
-/** How much narrower (pt) the lines are to break so that the last one is not left with one or two characters. */
+/** For a text `wholeWords` leaves alone: how much narrower (pt) the lines are to break so that the last one is not left
+ *  with one or two characters. PowerPoint still wraps it, so an edited text reflows. */
 function spareForLastLine(lines: readonly string[], maxPt: number, pt: number, wrap: (narrower: number) => string[]): number {
   const short = (l: readonly string[]) => [...l[l.length - 1]].length < LAST_LINE_MIN;
   if (lines.length < 2 || !short(lines) || !isCjkCode(lines[lines.length - 1].charCodeAt(0))) return 0;
@@ -179,26 +203,30 @@ function spareForLastLine(lines: readonly string[], maxPt: number, pt: number, w
   return 0;
 }
 
-function layText(node: LNode & { t: "text" }, availW: number, ctx: LayoutCtx, inh: Inh): Laid {
-  const w = node.style.width ?? availW; // the box the text is drawn (and PowerPoint wraps) in
-  const maxPt = Math.max(w * 72, 1); // wrap width in pt (estTextWidth is unit-agnostic)
+function layText(written: LNode & { t: "text" }, availW: number, ctx: LayoutCtx, inh: Inh): Laid {
+  const w = written.style.width ?? availW; // the box the text is drawn (and PowerPoint wraps) in
+  const textAlign = written.style.textAlign ?? inh.textAlign;
+  const { node, mark, em: markEm } = splitListMark(written, textAlign);
+  const indent = (markEm * ctx.basePt * STEP_SCALE[written.style.size ?? TAG_STEP[written.tag]]) / 72;
+  const maxPt = Math.max((w - indent) * 72, 1); // wrap width in pt (estTextWidth is unit-agnostic)
   const bold = node.style.bold ?? node.tag !== "p";
   const em = nodeEm(node, bold, ctx.fonts);
   const wrap = (size: number, less = 0) => wrapToWidth(node.text, maxPt - less, size, { em });
   const pt = fitHero(ctx.basePt, STEP_SCALE[node.style.size ?? TAG_STEP[node.tag]], (size) => wrap(size).length <= 1);
-  const full = node.text ? wrap(pt) : [];
-  const spare = spareForLastLine(full, maxPt, pt, (less) => wrap(pt, less));
-  const lines = spare ? wrap(pt, spare) : full;
+  const wrapped = node.text ? wrap(pt) : [];
+  const whole = wholeWords(node.text, wrapped, maxPt, pt);
+  const spare = whole || !wrapped.length || endsWithWord(node.text, wrapped) ? 0 : spareForLastLine(wrapped, maxPt, pt, (less) => wrap(pt, less));
+  const lines = whole ?? (spare ? wrap(pt, spare) : wrapped);
   const starts = em ? lineStarts(node.text, lines) : [];
   // The box a non-stretched parent gives the text: never narrower than the shared estimate, nor than the real text.
   const lineW = (l: string, i: number) => Math.max(estTextWidth(l, pt), em ? HUG_SLACK * pt * [...l].reduce((a, c, k) => a + em(c, starts[i] + k), 0) : 0);
-  const natW = spare ? w : Math.min(w, Math.max(0, ...lines.map(lineW)) / 72); // a hugging parent would lay it out again
+  const natW = spare ? w : Math.min(w, indent + Math.max(0, ...lines.map(lineW)) / 72);
   const h = node.style.height ?? (lines.length * pt * LAYOUT_LH) / 72;
   if (pt < LAYOUT_MIN_PT) ctx.issues.push({ code: "min-font", message: `文字が小さすぎます（${pt.toFixed(1)}pt < ${LAYOUT_MIN_PT}pt）: ${node.text.slice(0, 20)}` });
   return {
-    node, x: 0, y: 0, w, h, natW: node.style.width ?? natW, kids: [], lines, pt, joins: lineJoins(node.text, lines), ...(node.runs ? { parts: splitParts(node.text, lines, node.runs) } : {}),
-    bold, ...(spare ? { spare: spare / 72 } : {}), ...(pt > ctx.basePt * STEP_SCALE["xx-large"] && lines.length === 1 ? { oneLine: true } : {}),
-    color: node.style.color ?? inh.color, textAlign: node.style.textAlign ?? inh.textAlign,
+    node: written, x: 0, y: 0, w, h, natW: node.style.width ?? natW, kids: [], ...(mark ? { bullet: { mark, indent } } : {}), lines, pt, joins: lineJoins(node.text, lines), ...(whole ? { forced: true } : {}), ...(spare ? { spare: spare / 72 } : {}), ...(node.runs ? { parts: splitParts(node.text, lines, node.runs) } : {}),
+    bold, ...(pt > ctx.basePt * STEP_SCALE["xx-large"] && lines.length === 1 ? { oneLine: true } : {}),
+    color: node.style.color ?? inh.color, textAlign,
   };
 }
 

@@ -231,6 +231,7 @@ title: ""
 nodes: []
 gantt:
   startDate: "2027-04-01"
+  style: roadmap
   tasks:
     - {name: 現行の棚卸し, section: 準備, start: 0, end: 21, status: done}
     - {name: 方式の決定, section: 準備, start: 21, end: 40, status: active}

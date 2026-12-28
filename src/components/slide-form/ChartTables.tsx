@@ -6,12 +6,12 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  deleteChartRow, deleteChartSeries, insertChartRow, insertChartSeries, readChartTables, setChartCell,
+  deleteChartRow, deleteChartSeries, insertChartRow, insertChartSeries, readChartTables, readPlanLook, setChartCell, setPlanLook,
   type ChartCell, type ChartEdit, type ChartTable, type ChartTables as Tables,
 } from "../../engine/chart-table-edit";
 import type { CellRange } from "../../engine/table-marks";
 import { INPUT } from "./FieldTextarea";
-import { FORM_LABEL } from "./form-styles";
+import { FORM_INPUT, FORM_LABEL } from "./form-styles";
 import GroupButton from "./GroupButton";
 import TableGrid from "./TableGrid";
 
@@ -82,6 +82,29 @@ function Grid({ source, table, index, onSource }: { source: string; table: Chart
   );
 }
 
+/** #1215: a gantt chart's look: the names inside the bars, and then the month its years start with. */
+function PlanLookFields({ source, onSource }: { source: string; onSource: (source: string) => void }) {
+  const { t } = useTranslation();
+  const look = readPlanLook(source);
+  if (!look) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-muted">
+      <label className="flex items-center gap-1.5">
+        <input type="checkbox" checked={look.roadmap} onChange={(e) => onSource(setPlanLook(source, { ...look, roadmap: e.target.checked }))} />
+        {t("slideForm.chart.namesInBars")}
+      </label>
+      {look.roadmap && (
+        <label className="flex items-center gap-1.5">
+          {t("slideForm.chart.yearStart")}
+          <select value={look.yearStart} onChange={(e) => onSource(setPlanLook(source, { ...look, yearStart: Number(e.target.value) }))} className={FORM_INPUT}>
+            {Array.from({ length: 12 }, (_, i) => <option key={i} value={i + 1}>{t("slideForm.chart.month", { month: i + 1 })}</option>)}
+          </select>
+        </label>
+      )}
+    </div>
+  );
+}
+
 export default function ChartTables({ source, chart, onSource }: { source: string; chart: Tables; onSource: (source: string) => void }) {
   const { t } = useTranslation();
   // A field emptied while typing stays on screen: it is only offered when written, and would vanish under the caret.
@@ -105,6 +128,7 @@ export default function ChartTables({ source, chart, onSource }: { source: strin
           />
         </label>
       ))}
+      <PlanLookFields source={source} onSource={onSource} />
       {chart.tables.map((table, i) => <Grid key={i} source={source} table={table} index={i} onSource={onSource} />)}
     </div>
   );
