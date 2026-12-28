@@ -1,24 +1,26 @@
-# TRIAL ONLY - lives on claude/desktop-trial-*; never merged. Builds the real Windows installers and drives the app.
-name: Desktop trial (Windows)
+# TRIAL ONLY - lives on claude/desktop-trial-*; never merged. Builds the real installers and drives the app.
+name: Desktop trial
 on:
   push:
     branches: ["claude/desktop-trial-*"]
 permissions:
-  contents: write # results go to a -shots branch
+  contents: write # results go to -shots branches
+#env:
+#
 jobs:
-  win:
+  win-build:
     runs-on: windows-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
       - id: inst
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: installers
           key: win-inst-${{ hashFiles('src/**', 'src-tauri/**/*.rs', 'src-tauri/*.json', 'src-tauri/windows/**', 'public/**', 'package-lock.json') }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.inst.outputs.cache-hit != 'true'
+        with: { node-version: 22, cache: npm }
       - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
         if: steps.inst.outputs.cache-hit != 'true'
       - if: steps.inst.outputs.cache-hit != 'true'
@@ -27,19 +29,71 @@ jobs:
       - if: steps.inst.outputs.cache-hit != 'true'
         shell: bash
         run: |
+          npm ci
           npm run build:desktop
           mkdir -p installers
           cp src-tauri/target/release/bundle/nsis/*.exe src-tauri/target/release/bundle/msi/*.msi installers/
+  win:
+    needs: win-build
+    strategy:
+      fail-fast: false
+      matrix:
+        only: ["upgrade start", "saveAndOpen", "saveFails", "exports ime", "keys", "mcp crash", "long", "uninstall"]
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: installers
+          fail-on-cache-miss: true
+          key: win-inst-${{ hashFiles('src/**', 'src-tauri/**/*.rs', 'src-tauri/*.json', 'src-tauri/windows/**', 'public/**', 'package-lock.json') }}
       - shell: bash
         env: { GH_TOKEN: "${{ github.token }}" }
         run: gh release download v0.6.0 -p '*x64-setup.exe' -D installers060
       - continue-on-error: true
         shell: pwsh
+        env: { ONLY: "${{ matrix.only }}" }
         run: node trial/win.mjs 2>&1 | Tee-Object -FilePath trial-out.txt
       - if: always()
         shell: bash
+        env: { ONLY: "${{ matrix.only }}" }
         run: |
           mkdir -p trial-shots && cp trial-out.txt trial-shots/ || true
           git config user.name trial && git config user.email trial@example.invalid
           git checkout -q --orphan shots && git rm -rqf --cached . && git add -f trial-shots && git commit -qm "trial results"
-          git push --no-verify -qf origin "shots:claude/desktop-shots-win-${{ github.run_number }}"
+          git push --no-verify -qf origin "shots:claude/desktop-shots-${{ github.run_number }}-win-${ONLY// /-}"
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - id: app
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: macdmg
+          key: mac-dmg-${{ hashFiles('src/**', 'src-tauri/**/*.rs', 'src-tauri/*.json', 'public/**', 'package-lock.json', 'trial/mac.patch.mjs') }}
+      - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
+        if: steps.app.outputs.cache-hit != 'true'
+      - if: steps.app.outputs.cache-hit != 'true'
+        run: |
+          npm ci
+          node trial/mac.patch.mjs
+          npm run build:desktop -- --bundles app,dmg
+          mkdir -p macdmg && cp src-tauri/target/release/bundle/dmg/*.dmg macdmg/
+      - run: |
+          hdiutil attach macdmg/*.dmg -mountpoint /tmp/dmg -nobrowse
+          ls -la /tmp/dmg && cp -R /tmp/dmg/SlideCraft.app /Applications/
+      - continue-on-error: true
+        run: sw_vers && node trial/mac.mjs 2>&1 | tee trial-out.txt
+      - if: always()
+        run: |
+          mkdir -p trial-shots && cp trial-out.txt trial-shots/ || true
+          git config user.name trial && git config user.email trial@example.invalid
+          git checkout -q --orphan shots && git rm -rqf --cached . && git add -f trial-shots && git commit -qm "trial results"
+          git push --no-verify -qf origin "shots:claude/desktop-shots-${{ github.run_number }}-mac"

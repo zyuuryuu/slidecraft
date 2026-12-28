@@ -135,7 +135,7 @@ const scen = {
   },
 };
 async function fileDialogDone() { for (let i = 0; i < 4 && dialogs(); i++) { win(`foreach($h in [W]::Top('#32770')){ [void][W]::PostMessage($h,0x10,[IntPtr]::Zero,[IntPtr]::Zero) }`); await sleep(700); } }
-const only = (fs.existsSync("trial/ONLY") ? fs.readFileSync("trial/ONLY", "utf8") : "").split(/\s+/).filter(Boolean);
+const only = (process.env.ONLY ?? "").split(/\s+/).filter(Boolean);
 if (only.length && !only.includes("upgrade")) { console.log(install(NSIS)); setExe(); }
 for (const [n, f] of Object.entries(scen)) { if (only.length && !only.includes(n)) continue; console.log(`\n== ${n}`); const t = Date.now(); try { await f(); } catch (e) { check(n + " threw", false, e.stack); screen("err-" + n); await fileDialogDone(); errs(n); try { await kill(); } catch { /* */ } } console.log(`   (${Math.round((Date.now() - t) / 1000)} s)`); }
 console.log(`${results.filter(Boolean).length}/${results.length} passed; ${SHOTS}`); void attach; process.exit(0);
