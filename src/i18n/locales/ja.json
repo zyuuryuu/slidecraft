@@ -385,6 +385,7 @@
     "pptxFailed": "PPTX を書き出せません: {{error}}",
     "figureStopsExport": "スライド {{slides}} の図が正しくないため、{{format}} を書き出せません。図を直してから、もう一度書き出してください。\n{{reason}}",
     "figureLeftOut": "{{format}} を書き出しましたが、スライド {{slides}} の図は正しくないため入っていません。\n{{reason}}",
+    "textCutOff": "スライド {{slides}} は文字が下にはみ出していて、書き出した {{format}} では途中で切れています。短くするか、スライドを分けてから、もう一度書き出してください。",
     "pdfNoBrowser": "PDF の書き出しには Google Chrome か Microsoft Edge が必要です。どちらかを入れてから、もう一度書き出してください。すぐに必要なときは「🌐 HTML」で書き出し、ブラウザの印刷で PDF に保存できます。",
     "pdfFailed": "PDF を書き出せません: {{error}}",
     "pngNoBrowser": "PNG の書き出しには Google Chrome か Microsoft Edge が必要です。どちらかを入れてから、もう一度書き出してください。",

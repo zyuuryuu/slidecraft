@@ -274,8 +274,8 @@ describe("(f) golden: a deck exported with an adjusted template", () => {
   const GOLDEN: Record<string, string> = {
     "ppt/theme/theme1.xml": "702e27fcd49cadb32d67b995ba9ef11c15a6d849b9001012bd073d6d1b28ff87",
     "ppt/slideMasters/slideMaster1.xml": "4dd5bb10e4451c3af370bba8e81779beba716ab5349e712a7a7e565509e2820b",
-    "ppt/slides/slide1.xml": "54d186c3500ab00e9fab457929a1778fac8d0386b2e87838bf54d8782d00e044",
-    "ppt/slides/slide2.xml": "81f818458aaa6d16085b5150ec93c33a27a2e60e7a2cdaf57473c09329af82c8", // 社外のテンプレートでも項目の間を広げるため再記録（足した spcBef を除くと前の値と一致）
+    "ppt/slides/slide1.xml": "fc96c67107b0afc64307cabef94f3f2dfacc13c0d36820b12382056c4898b8d2",
+    "ppt/slides/slide2.xml": "3078aa49f929963e3c30e6d1d5150d9a56da83c410cee8e8e7a9c61db5c3eed2", // 社外のテンプレートでも項目の間を広げるため再記録（足した spcBef を除くと前の値と一致）
   };
   it("midnight: theme / master / slide XML == golden", async () => {
     const tpl = await loadTemplate(await adjustTemplate(fx(FIXTURES.midnight), RECIPE));

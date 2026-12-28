@@ -28,7 +28,7 @@ import { bakedTextSizes } from "./pptx-text-size";
 import type { PathSeg } from "./svg-path-geom";
 import type { PathOpts } from "./path-line";
 import { pathShapeProps } from "./pptx-path";
-import { markJapaneseRuns } from "./text-lang";
+import { withLanguages } from "./text-lang";
 
 // ── Constants ──
 
@@ -331,7 +331,7 @@ const singleParagraphProps = (xml: string): string =>
 export async function paintToShapeXmlWithImages(paint: (target: DrawTarget) => void): Promise<{ xml: string; images: PptxDrawTarget["images"] }> {
   const { buffer, groups, images } = await paintToBufferWithGroups(paint);
   const slideXml = await (await JSZip.loadAsync(buffer)).file("ppt/slides/slide1.xml")?.async("string");
-  return { xml: slideXml ? markJapaneseRuns(nestShapeXml(singleParagraphProps(withoutCharset(slideXml)), groups)) : "", images };
+  return { xml: slideXml ? withLanguages(nestShapeXml(singleParagraphProps(withoutCharset(slideXml)), groups)) : "", images };
 }
 
 /** Give every <p:cNvPr> in `xml` a fresh id from `start` up, in document order — one pass, so an id

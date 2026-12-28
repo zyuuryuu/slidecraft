@@ -34,6 +34,8 @@ interface InitializeModalProps {
   onMdChange: (value: string) => void;
   onOpenFile: () => void;
   onStructure: () => void;
+  /** The whole manuscript is on one slide and its headings can divide it: 「原稿を整形」 is offered beside the warning too. */
+  canTidy?: boolean;
   onGenerateAI: () => void;
   masters: MasterEntry[];
   activeMasterId: string;
@@ -61,7 +63,7 @@ interface InitializeModalProps {
 const action = "px-2.5 py-1 rounded bg-surface text-accent-soft hover:bg-edge border border-accent/40";
 
 export default function InitializeModal({
-  isOpen, onCancel, onConfirm, mdText, onMdChange, onOpenFile, onStructure, onGenerateAI,
+  isOpen, onCancel, onConfirm, mdText, onMdChange, onOpenFile, onStructure, canTidy, onGenerateAI,
   masters, activeMasterId, templateName, onSelectMaster, onImportMaster, onRemakeMaster, onRemoveMaster,
   intakeBusy, intakeResult, onIntakeDismiss,
   deck, templateData, parseError, activeSlide, onSlideClick, warnIssues, tipIssues,
@@ -104,6 +106,7 @@ export default function InitializeModal({
           tipIssues={tipIssues}
           onJump={onSlideClick}
           onFixDeterministic={onFixDeterministic}
+          onTidy={canTidy ? onStructure : undefined}
         />
 
         {/* Markdown source ⇄ live slide-split preview (flex-1 child → fills the middle) */}

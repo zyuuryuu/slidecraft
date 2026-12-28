@@ -104,6 +104,11 @@ export function arrangedLayout<L extends Arrangeable>(slide: SlideIR, layout: L)
 export function arrangedLayout<L extends Arrangeable>(slide: SlideIR, layout: L | undefined): L | undefined;
 export function arrangedLayout<L extends Arrangeable>(slide: SlideIR, raw: L | undefined): L | undefined {
   if (!raw) return raw;
+  const placed = placedFor(slide, raw);
+  return placed === raw ? raw : { ...placed, arranged: true };
+}
+
+function placedFor<L extends Arrangeable>(slide: SlideIR, raw: L): L {
   const layout = snugSubtitle(slide, soloImageLayout(slide, withSubtitleBand(slide, withSourceRoom(slide, raw)))); // #1110: first, so everything below lays out in the room that is left
   const sections = sectionsLayout(slide, layout); // more texts than boxes: the body area is divided for them
   if (sections !== layout) return sections;

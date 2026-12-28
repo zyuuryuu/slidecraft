@@ -5,7 +5,7 @@
 ## 基盤・アーキテクチャ
 
 - **日本語の書き方の指摘を外す** — `touten-used`・`kuten-used`・`long-bullet` の 3 規則と、修正手段 `polish` を削除。文章を直すのは AI の役目で、固定の規則は正しい文にも出るため（オーナー決定）。残る規則は出力の見え方だけを見る。前からの AI が `set_review_rules` で 3 規則を切ろうとしても無視する（`src/mcp/review-rules.ts` の `REMOVED_RULES`） （2026-12-28）
-- **スライドを自動では分けない（ADR-0053）** — 原稿の読み込み・テンプレートの変更・「原稿を整形」・MCP `new_project` から `distillDeck` を外した。分割は `split_overflowing_slides` を呼んだときだけ。編集画面の課題の一覧に、あふれの警告も出す（`useDeckRevise.issuesByPhase`）。守る試験は `tests/no-auto-split.test.ts`（2026-12-28）
+- **スライドを自動では分けない（ADR-0053）** — 原稿の読み込み・テンプレートの変更・「原稿を整形」・MCP `new_project` から `distillDeck` を外した。分割は `split_overflowing_slides` を呼んだときだけ。編集画面の課題の一覧に、あふれの警告も出す（`useDeckRevise.issuesByPhase`）。ページの下端で切れる文字は、書き出したときに 1 回知らせる（`cut-text.ts`）。守る試験は `tests/no-auto-split.test.ts`・`tests/cut-text.test.tsx`（2026-12-28）
 - **要素の多い 1 枚の置き方（#1217）** — `body-place.ts` が面の分け方の候補（横・下・積む・格子）を作り、`placement-quality.ts` の 1 つの尺度（文が入るか、グラフの大きさ、表の文字と折れ、図の最小の文字）で比べる。今の置き方が読めるなら触らない。`body-sections.ts` は小見出しごとの列か行、`dense-text.ts` はテンプレートの次の段の大きさ、`foot-notes.ts` は ※ の行を出典へ、`table-columns.ts` は表がいちばん低くなる列幅、`top-strip.ts` は `Sticker:` と `Tracker:`、`frame-row-hint.ts` は `source-missing`。layout ブロックは `layoutBlock` が文字と余白を同じ割合で詰める （2026-12-28）
 - **題名の枠が無いレイアウトを本文ページに選ばない（#1194）** — `pickLayout` の「題名の枠があるものを優先」（#1050）を content と columns にも広げた。1 つも無いテンプレートでは今までどおり（2026-12-28）
 - **PPTX／XLSX の ZIP の出口を 1 つに（#1199）** — `src/engine/ooxml-zip.ts` の `ooxmlBytes` が、JSZip の作る空のフォルダの項目を書く直前に除く。別の出口が増えると `tests/office-zip-1199.test.ts` が止める （2026-12-28）
@@ -189,6 +189,7 @@
 - **箇条書きの段（lvl1〜4）をテンプレートどおりに** — プレビュー・PDF・PNG・HTML が、段ごとの記号（Wingdings などは同じ形の Unicode に読み替え）・記号の色と大きさ・番号の形・文字の色と太さを、マスターの bodyStyle → マスターの枠 → レイアウトの枠の順に読む（`list-marker-style.ts`）。原稿の段は「上の項目より 2 文字以上深ければ 1 段下」（`paragraph-nesting.listLevels`）で、空白 4 つでも段が飛ばない。内蔵テンプレートの出力は不変（2026-12-28）
 - **行頭記号の大きさと番号の位置（PR #1229 の続き・2026-12-28）** — 記号用の書体の ■●◆ などは、全角の字に置き換えると大きくなるので 0.7 倍で描く（`markSize`・`list-marker-style.ts`）。記号なしの段の番号は、1 つ下の段の文字より右に出さない（`paragraphIndent`・`list-indent.ts`）。どちらも実物の PowerPoint 2021 で確かめた。
 - **枠の余白と行の高さを PowerPoint の実測に合わせる（2026-12-28）** — 本文が枠に入るかの見積もりは、枠の余白をどれも `insetHeightIn`（`text-insets.ts`・テンプレートの値、無ければ上下 0.05in）で読む。行の高さは `LINE_HEIGHT`（1.2em・PowerPoint 2021 で 22 通りの書体と文字を測った値）1 つで、プレビューも同じ。題名の自動縮小（`title-fit.ts`）は、上下 0.1in の余裕を残している。
+- **書き出すすべての文字に言語を付ける（2026-12-28）** — `ja-JP` の無い日本語は、PowerPoint 2021 では行頭の禁則が効かない（`eaLnBrk`・`p:kinsoku` を足しても変わらない）。`text-lang.ts` の `withLanguages` が、スライド・ノート・グラフのパートを書く直前に、文字を見て `ja-JP`（`altLang` 付き）か、テンプレートの言語（無ければ `en-US`）を付ける。数字だけの文字は段落に合わせる。
 - **テンプレの飾りの重なり順・画像の塗り・自由な形・影（#1163）** — 図形・画像・文字を 1 回の走査（`src/engine/shape-walk.ts`）で読み、書かれた順（`z`）に `src/components/TemplateLayer.tsx` が描く。形は `shape-path.ts`＋`ooxml-guides.ts`（式で書いた点）、影は `ooxml-shadow.ts`。PPTX は不変／2026-12-28
 - **レイアウトごとの配色の入れ替え（#1188）** — `<a:overrideClrMapping>` がマスターと違うレイアウトは、その配色で読み直したマスターの値を `LayoutInfo.recolored` に持ち、`masterOverrides` を通して使う。書き出すスライドの配色の指定は不変／2026-12-28
 - **テンプレの見えないはずの飾り（#1135）** — `showMasterSp="0"` のレイアウトではマスターの飾り・画像・固定文字を描かず、隠した図形（`hidden="1"`）を読まない。三角形の頂点は調整値の位置に描く。描画と背景色の判定は `masterOverrides` を共に通る（2026-12-28）

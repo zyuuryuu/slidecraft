@@ -72,3 +72,19 @@ describe("画面の警告", () => {
     for (const list of [phases.init, phases.edit]) expect(list.some((d) => d.id === "body-overflow" && d.slideIndex === 1)).toBe(true);
   });
 });
+
+describe("書き出しは、1 つの項目も落とさない", () => {
+  // 2 列に分けると入るかどうかを、文字を小さくした後の枠でもう一度決めると、答えが変わって後半の列が消えた。
+  it("エグゼクティブ: 分け方の境目になる分量でも、PPTX に全項目が入る", async () => {
+    const template = readFileSync(resolve(__dirname, "../public/templates/slide/エグゼクティブ_Executive_TemplateOnly.pptx"));
+    const counts = Array.from({ length: 16 }, (_, i) => i + 14);
+    const list = (n: number) => Array.from({ length: n }, (_, i) => `- 項目${i + 1}番の短い説明`).join("\n");
+    for (const tail of ["", "\n\nSource: 出典の説明"]) {
+      const s = S.createSession(null);
+      await S.newProject(s, new Uint8Array(template), counts.map((n) => `# 本文${n}\n\n${list(n)}${tail}`).join("\n\n---\n\n"));
+      const zip = await JSZip.loadAsync(await generatePptx(s.deck!, s.template!));
+      const drawn = await Promise.all(counts.map(async (_, i) => ((await zip.file(`ppt/slides/slide${i + 1}.xml`)!.async("string")).match(/項目\d+番/g) ?? []).length));
+      expect(drawn).toEqual(counts);
+    }
+  });
+});
