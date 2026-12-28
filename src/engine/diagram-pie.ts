@@ -10,7 +10,7 @@
 import type { DiagramSpec } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { chartLayoutSize, estTextWidth, FIT_PAD, fitTransform, type DrawTarget } from "./draw-target";
-import { colorsByName, type Accents } from "./chart-own-colors";
+import { partColors, type Accents } from "./chart-own-colors";
 import { BUILTIN_SERIES, dimSet } from "./series-colors";
 import type { PathSeg } from "./svg-path-geom";
 import { contrastRatio } from "./contrast";
@@ -143,7 +143,7 @@ export function pieCircle(spec: DiagramSpec, contentTop: number, region: { x: nu
 
 /** The colours of the slices: the given ones, then the palette's (chart-own-colors). */
 export const sliceColors = (spec: DiagramSpec, labels: readonly string[], palette: readonly string[], accents?: Accents): readonly string[] =>
-  colorsByName(palette, labels, labels.map((l) => !isSliceDim(spec, l)), spec.pie?.colors, accents);
+  partColors(palette, labels, labels.map((l) => !isSliceDim(spec, l)), spec.pie?.colors, accents);
 
 /** @param region the region the pie will be fitted into (inches). The pie gets its own arrangement there (#957,
  *    #964); without a region, and in a wide one that holds it as well, the full-slide layout.

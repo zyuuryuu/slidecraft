@@ -5,11 +5,21 @@
  * The other series take what is left of the palette, without a colour that could be mistaken for a given one. The shapes
  * and the native charts read these functions (R8). Pure (R2).
  */
+import { opinionColors } from "./opinion-colors";
 import { BUILTIN_SERIES, highlightFirst, tellApart } from "./series-colors";
+import type { ThemeConfig } from "./theme";
 
 export type NamedColor = { name: string; color: string };
-/** The template's accents by name ("accent1" …), each different from the ones before it (series-colors.namedAccents). */
+/** The template's accents by name ("accent1" …), each different from the ones before it (series-colors.namedAccents), and
+ *  `page`, what the chart lies on. */
 export type Accents = Readonly<Record<string, string>>;
+
+export const accentsOn = (theme: ThemeConfig): Accents => ({ ...theme.figure?.accents, page: theme.diagram_style.slide_bg ?? "#FFFFFF" });
+
+/** The colours of the parts of a whole: where no colour is given at all and the names say an opinion (満足 / どちらでもない / 不満),
+ *  the good side green and the bad side red, as split bars in tables (opinion-colors); else colorsByName. */
+export const partColors = (...[palette, names, highlighted, colors, accents]: Parameters<typeof colorsByName>): readonly string[] =>
+  (!colors?.length && accents?.page && opinionColors(names, accents.page.replace("#", ""))?.map((c) => `#${c}`)) || colorsByName(palette, names, highlighted, colors, accents);
 
 /** "accent1" … "accent6" when the colour written is one of them; `var(--accent2)`, as in a layout block, is accent2. */
 export const accentOf = (written: string): string | undefined => /^(?:var\(\s*--)?(accent[1-6])\s*\)?$/i.exec(written.trim())?.[1].toLowerCase();

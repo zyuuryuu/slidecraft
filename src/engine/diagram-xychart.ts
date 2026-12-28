@@ -24,7 +24,7 @@ import { legendSeries } from "./xychart-extras";
 import { stackedValues, type StackPiece, type Unwritten } from "./stacked-values";
 import { LEGEND_ROW, VALUE_H, VALUE_MIN_PT, VALUE_PT, axisNameRows, headroom, leftOf, legendItems, legendName, nameWidth, largestFrame, rightOf, ticksBelow } from "./xychart-frame";
 import { underHeight } from "./xychart-table";
-import { colorsByName, ownColor, type Accents } from "./chart-own-colors";
+import { colorsByName, ownColor, partColors, type Accents } from "./chart-own-colors";
 import { BAR_FILL, TARGET_THICK, barsShare, marksHeadroom, placeMarks, type XyMarks } from "./xychart-marks";
 import { LINE_EDGE_PT, LINE_PT, beside, clearValues, overBars, plateOf, type PlacedValue } from "./xychart-labels";
 import { paintAxes } from "./xychart-axes-paint";
@@ -81,7 +81,7 @@ export interface XychartLayout {
 
 /** The colours of the series: the given ones, then the palette's (chart-own-colors). */
 export const xySeriesColors = (x: XyChart, palette: readonly string[], accents?: Accents): readonly string[] =>
-  colorsByName(palette, x.series.map((s) => s.name), x.series.map((_, si) => !isDim(x, si)), x.colors, accents);
+  (["stacked", "percent"].includes(barStyle(x)) && x.series.every((s) => s.kind === "bar") ? partColors : colorsByName)(palette, x.series.map((s) => s.name), x.series.map((_, si) => !isDim(x, si)), x.colors, accents);
 /** The colour given to a category, where its bar is the only one or one step of a run. */
 export const ownBarColor = (x: XyChart, ci: number, accents?: Accents): string | undefined => (oneBarEach(x) ? ownColor(x.colors, x.categories[ci], accents) : undefined);
 

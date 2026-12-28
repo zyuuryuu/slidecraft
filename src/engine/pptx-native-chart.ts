@@ -28,6 +28,7 @@ import { xyChart } from "./pptx-native-xychart";
 import { scatterChart } from "./pptx-native-scatter";
 import { computeScatterLayout } from "./diagram-scatter";
 import { dimSet } from "./series-colors";
+import { accentsOn } from "./chart-own-colors";
 
 export type { NativeChart } from "./pptx-native-chart-base";
 
@@ -43,7 +44,7 @@ function pieChart(spec: DiagramSpec, theme: ThemeConfig, region?: Box): NativeCh
   // painter と同じ規則（value > 0 のみ）で slice を取る — 同じ配色を index で巡回
   const slices = spec.nodes.filter((n) => (n.value ?? 0) > 0);
   if (slices.length === 0) return null;
-  const palette = sliceColors(spec, slices.map((n) => n.label), theme.figure?.series ?? PIE_COLORS, theme.figure?.accents);
+  const palette = sliceColors(spec, slices.map((n) => n.label), theme.figure?.series ?? PIE_COLORS, accentsOn(theme));
   const plain = slices.map((_, i) => palette[i % palette.length]);
   const fade = dimSet(plain.filter((_, i) => isSliceDim(spec, slices[i].label)), theme);
   const colors = slices.map((n, i) => (isSliceDim(spec, n.label) ? fade(plain[i]) : plain[i]));
