@@ -35,6 +35,8 @@ export interface LabelRequest {
 export interface PlacedLabel {
   box: Box;
   lines: string[];
+  /** What it still covers, in COST units (0 = nothing). */
+  covers: number;
 }
 
 const LINE_PITCH = 1.2;
@@ -152,9 +154,26 @@ export function placeEdgeLabels(requests: readonly LabelRequest[], around: Label
       }
     }
     const placed: PlacedLabel = best
-      ? { box: best.box, lines: best.lines }
-      : { box: { x: points[0]?.x ?? 0, y: points[0]?.y ?? 0, w: shapes[0].w, h: shapes[0].h }, lines: shapes[0].lines };
+      ? { box: best.box, lines: best.lines, covers: costOf(best.box) }
+      : { box: { x: points[0]?.x ?? 0, y: points[0]?.y ?? 0, w: shapes[0].w, h: shapes[0].h }, lines: shapes[0].lines, covers: 0 };
     taken.push(placed.box);
     return placed;
   });
+}
+
+/** The labels as large as `scale` times their size where that covers nothing more than at their own size does; a figure
+ *  has one size for all of them. */
+export function placeEdgeLabelsLarge(requests: readonly LabelRequest[], around: LabelObstacles, scale: number): (PlacedLabel & { fontSize: number })[] {
+  const at = (k: number) => {
+    const sized = requests.map((r) => ({ ...r, fontSize: r.fontSize * k }));
+    return placeEdgeLabels(sized, around).map((l, i) => ({ ...l, fontSize: sized[i].fontSize }));
+  };
+  const covers = (ls: readonly PlacedLabel[]) => ls.reduce((sum, l) => sum + l.covers, 0);
+  const own = at(1);
+  if (requests.length === 0) return own;
+  for (let k = scale; k > 1.03; k /= 1.08) {
+    const larger = at(k);
+    if (covers(larger) <= covers(own) + 0.01) return larger;
+  }
+  return own;
 }
