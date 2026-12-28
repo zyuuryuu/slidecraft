@@ -32,7 +32,8 @@ import { slidePanelXml } from "./panel-fit";
 import { paintToShapeXml, renumberShapeIds } from "./pptx-writer";
 import type { ChartsMode } from "./pptx-native-chart";
 import { nativeChartPartsForYaml, writeNativeChart, maxChartNumber, XLSX_CT, CHART_REL_ID, type NativeChartParts } from "./pptx-native-chart-parts";
-import { tableGraphicFrameXml, tableHeaderColors, type TableHeaderColors } from "./table-ooxml";
+import { drawnTableXml } from "./table-visuals-ooxml";
+import { tableHeaderColors, type TableHeaderColors } from "./table-colors";
 import { notesSlideXml, notesSlideRels, notesMasterXml, slideAspect, notesMasterRels, NOTES_SLIDE_CT, NOTES_MASTER_CT, NOTES_FIRST_LINK_RID } from "./notes-ooxml";
 import { materializeDerivedSlides, sectionFooterFor } from "./deck-sections";
 import { isSlideNumberBox, slideNumberFor, slideNumberShapeXml } from "./slide-number";
@@ -44,7 +45,7 @@ import { isLayoutBlock, layoutBlockShapeXml, imageRidToken } from "./layout-bloc
 import { layoutBlockFigures } from "./layout-block-figures";
 import { layoutBlockBasePt } from "./layout-block-paint";
 import { captionScrims, captionScrimXml } from "./caption-scrim";
-import { cardAlt, diagramAlt, figureNamer, ICON_ALT, markAlt, nameGroups, tableAlt } from "./figure-alt";
+import { cardAlt, diagramAlt, figureNamer, ICON_ALT, markAlt, nameGroups } from "./figure-alt";
 import { parseDiagramYaml } from "./diagram-node-shrink";
 import { ooxmlBytes } from "./ooxml-zip";
 
@@ -250,8 +251,9 @@ async function buildSlideXml(
 
   // Native tables (each fills its body region; editable in PowerPoint).
   for (const t of fig.tables) {
-    shapes += named(tableGraphicFrameXml(t.table.rows, t.table.header, t.box, id, links.rIdFor, tableHead, { align: t.table.align, highlights: t.table.highlights, theme: page?.themeColors }), tableAlt(t.table.rows, t.table.header));
-    id++;
+    const r = drawnTableXml(t.table, t.box, id, links.rIdFor, tableHead, page?.themeColors, named);
+    shapes += r.xml;
+    id = r.next;
   }
 
   // #402: a Before/After pair's direction arrow + role labels, frontmost — the SAME geometry the preview

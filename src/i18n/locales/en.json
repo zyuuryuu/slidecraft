@@ -916,6 +916,18 @@
         "rowN": "Row {{n}}",
         "color": "Colour",
         "delete": "Remove this highlight"
+      },
+      "values": {
+        "label": "Show values",
+        "scale": "Shade",
+        "bar": "Bars",
+        "scaleHint": "The higher the value, the stronger the color (words such as low / medium / high work too). With one cell selected, the whole column is used",
+        "barHint": "Draws a bar beside each number, as long as its value. With one cell selected, the whole column is used",
+        "named": "{{place}}: {{style}}"
+      },
+      "rating": {
+        "label": "Rating",
+        "filled": "Circle {{percent}}% filled"
       }
     },
     "marks": {
