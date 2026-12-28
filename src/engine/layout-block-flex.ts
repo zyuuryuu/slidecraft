@@ -14,7 +14,6 @@
  * Units: inches; font sizes in pt. Pure logic (R2).
  */
 import { estTextWidth, isCjkCode, wrapToWidth } from "./draw-target";
-import { breaksBadly } from "./phrase-break";
 import { faceAdvance } from "./text-measure";
 import type { DiagramFonts } from "./diagram-fonts";
 import type { SvgDrawing } from "./layout-block-svg";
@@ -168,23 +167,10 @@ function fitHero(basePt: number, scale: number, oneLine: (pt: number) => boolean
 const LAST_LINE_MIN = 3; // characters
 const LAST_LINE_GIVE = 0.15; // the most a line gives up for that
 
-const PHRASE_GIVE = 0.25;
-const FONT_SLACK = 0.04;
-const PHRASED_LINES = 3; // a longer text is read as a paragraph, where a break inside a word is usual
-
-/** How much narrower (pt) the lines are to break so that the last one is not left with one or two characters and, in a
- *  text of a few lines, no line ends inside a word. No line is added for it. */
-function spareForLastLine(text: string, lines: readonly string[], maxPt: number, pt: number, wrap: (narrower: number) => string[]): number {
+/** How much narrower (pt) the lines are to break so that the last one is not left with one or two characters. */
+function spareForLastLine(lines: readonly string[], maxPt: number, pt: number, wrap: (narrower: number) => string[]): number {
   const short = (l: readonly string[]) => [...l[l.length - 1]].length < LAST_LINE_MIN;
-  if (lines.length < 2 || !isCjkCode(lines[lines.length - 1].charCodeAt(0))) return 0;
-  if (lines.length <= PHRASED_LINES) {
-    const breaksWell = (less: number) => { const l = wrap(less); return l.length === lines.length && !breaksBadly(text, l); };
-    // The reader's font may be a little wider, so a break that also holds in a slightly narrower box comes first.
-    for (const slack of [maxPt * FONT_SLACK, 0]) {
-      for (let less = 0; less <= maxPt * PHRASE_GIVE; less += pt / 4) if (breaksWell(less) && breaksWell(less + slack)) return less;
-    }
-  }
-  if (!short(lines)) return 0;
+  if (lines.length < 2 || !short(lines) || !isCjkCode(lines[lines.length - 1].charCodeAt(0))) return 0;
   for (let less = pt / 2; less <= maxPt * LAST_LINE_GIVE; less += pt / 2) {
     const next = wrap(less);
     if (next.length > lines.length) return 0;
@@ -201,7 +187,7 @@ function layText(node: LNode & { t: "text" }, availW: number, ctx: LayoutCtx, in
   const wrap = (size: number, less = 0) => wrapToWidth(node.text, maxPt - less, size, { em });
   const pt = fitHero(ctx.basePt, STEP_SCALE[node.style.size ?? TAG_STEP[node.tag]], (size) => wrap(size).length <= 1);
   const full = node.text ? wrap(pt) : [];
-  const spare = spareForLastLine(node.text, full, maxPt, pt, (less) => wrap(pt, less));
+  const spare = spareForLastLine(full, maxPt, pt, (less) => wrap(pt, less));
   const lines = spare ? wrap(pt, spare) : full;
   const starts = em ? lineStarts(node.text, lines) : [];
   // The box a non-stretched parent gives the text: never narrower than the shared estimate, nor than the real text.
