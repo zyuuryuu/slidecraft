@@ -100,7 +100,7 @@ describe("#1097 the labels of box-and-line figures fill their boxes", () => {
       const { spec, region } = placed(tpl, "", mermaid(FLOW4));
       const labels = draw(spec, region).texts.filter((t) => t.text.startsWith("工程"));
       expect(labels, name).toHaveLength(4); // none broke into lines
-      expect(minPt(labels), name).toBeGreaterThanOrEqual(14);
+      expect(minPt(labels), name).toBeGreaterThanOrEqual(14 - 1e-9); // inch と pt の往復で出る丸めだけを許す
       const plain: Box[] = [];
       paintDiagram({ background() {}, beginGroup() {}, endGroup() {}, wedge() {}, line() {}, text() {}, shape: (_k, b) => { plain.push(b); } }, spec, { omitTitle: true, region, plainText: true });
       expect(draw(spec, region).shapes).toEqual(plain);
