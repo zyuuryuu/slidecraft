@@ -8,13 +8,15 @@
  *  1. refineGeometry（型を掛ける前）: 本文域を 1 つの幅（左右 0.8in）にそろえ、列は等幅・等間隔に割り直す。数値・結論・
  *     引用・目次は大きくし、題名と副題、数値とラベルのように組で読む枠は隣り合わせる。
  *  2. withPanels（型を掛けた後）: 比較・カード・結論を、枠の外接矩形に合わせた淡い面に載せ、文字を面の内側へ寄せる。
- *     列には細い縦線、数値には上の線を引く。位置は枠から求めるので、余白や型が変わっても線がずれない。
+ *     数値には上の線を引く。列の間に縦線は引かない（図を文の下へ置き直すスライドで、線が図を横切る）。位置は枠から求めるので、余白や型が変わっても線がずれない。
  *  3. flushText（最後）: 左右の内側の余白（PowerPoint の既定 0.1in）を 0 にして、題名・線・本文・表・図の左端を 1 本に
  *     そろえる。
  *
  * 枠の名前・idx・type・役割は変えない（束縛と catalog はそのまま）。
  */
-import type { BodySpacing, LayoutDecoDef, LayoutDef, LayoutPhDef } from "./template-layout-library";
+import type { BodySpacing, LayoutDecoDef, LayoutDef, LayoutPhDef, PaletteKey } from "./template-layout-library";
+import { mix } from "./table-colors";
+import { contrastRatio } from "./layout-block-paint";
 
 const LEFT = 0.8;
 const CONTENT_W = 11.733; // スライド幅 13.333 − 左右 0.8
@@ -45,6 +47,7 @@ const HALF = columns([1, 1], 0.7);
 const THIRD = columns([1, 1, 1], 0.6);
 const FIGURES = columns([1, 1, 1], 0.4); // 数値 3 つ: 「1,860件」が幅の広い見出し書体でも 1 行に入る
 const MAIN_SUB = columns([2, 1], 0.7);
+const TEXT_IMAGE = columns([2, 3], 0.6);
 const VERSUS = columns([1, 1], 1.1); // 導入前→導入後の矢印が入る幅
 const CARDS = columns([1, 1, 1], 0.35);
 
@@ -139,7 +142,7 @@ const GEOMETRY: Readonly<Record<string, Patches>> = {
     "Quote.Center": { x: 1.25, y: 1.6, w: 11.0, h: 3.2, fontSize: 30, anchor: "b" },
     "Attribution.Bottom": { x: 1.25, y: 5.0, w: 11.0, h: 0.6, align: "l" },
   },
-  "Media.1Body+1Image": { "Image.Right": { ...HALF[1], y: TOP, h: BOTTOM - TOP - 0.25 } },
+  "Media.1Body+1Image": { "Body.Left": { ...TEXT_IMAGE[0], ...BODY }, "Image.Right": { ...TEXT_IMAGE[1], y: TOP, h: 4.3 } }, // 横長の写真が大きく入り、上端が文とそろう
 };
 
 /** 名前で引いた座標・大きさに置き換える。表に無いレイアウトはそのまま。未知の枠名は throw（書き間違いを通さない）。 */
@@ -164,7 +167,7 @@ export function panelBounds(ps: readonly LayoutPhDef[]): Box {
 }
 
 export const PANEL_PAD_X = 0.25;
-export const PANEL_PAD_Y = 0.2;
+export const PANEL_PAD_Y = 0.16;
 
 /** 面に載る枠を、面の内側へ寄せる。上下に並ぶ枠は並びのまま下げ、面の下端に届く枠だけ縮める。特大の数字（40pt 超）は、
  *  狭くなった分だけ縮めて 1 行に保つ（下限 40pt は template-chrome の mapContent と同じ）。 */
@@ -183,16 +186,12 @@ const PANELS: Readonly<Record<string, ReadonlyArray<{ names: readonly string[]; 
   "Summary.3Block.Equal": [1, 2, 3].map((i) => ({ names: [`CardHeading${i}`, `CardBody${i}`], color: "accent" as const, edge: "top" as const })),
   "Content.1Body.Single+1Callout": [{ names: ["Callout.Top"], color: "accent", edge: "left" }],
 };
-const PANEL_TINT = 0.07;
+const PANEL_TINT = 0.06;
+const TEXT_CONTRAST = 4.5; // 面の上の見出しの下限（WCAG AA）。届かない配色では本文の色で書き、色は面の辺に残す
 const EDGE = 0.06;
 
-/** 列の間に細い縦線を引くレイアウト。 */
-const RULED = /^(Column\.|Summary\.2Block|Content\.1Body\.Single\+1Notes|Chart\.1Chart\.Single\+1Analysis|Chart\.2Chart|Table\.1Table\.Single\+1Notes)/;
-const RULE_TINT = 0.3;
-const HAIR = 0.012;
-
-/** 面・縦線・数値の上の線を足す（デザインの型 card は本文をカードに載せるので対象外）。 */
-export function withPanels(def: LayoutDef): LayoutDef {
+/** 面と、数値の上の線を足す（デザインの型 card は本文をカードに載せるので対象外）。 */
+export function withPanels(def: LayoutDef, palette: Readonly<Record<PaletteKey, string>>): LayoutDef {
   if (def.family !== "light") return def;
   const byName = new Map(def.placeholders.map((p) => [p.name, p] as const));
   const decos: LayoutDecoDef[] = [];
@@ -203,14 +202,8 @@ export function withPanels(def: LayoutDef): LayoutDef {
     decos.push({ ...b, color, tint: PANEL_TINT });
     if (edge === "top") decos.push({ ...b, h: EDGE, color });
     if (edge === "left") decos.push({ ...b, w: EDGE, color });
-    for (const p of phs) moved.set(p.name, insetInto(b, p));
-  }
-  if (RULED.test(def.name)) {
-    const cols = def.placeholders.filter((p) => p.idx >= 1 && p.idx <= 9).sort((a, b) => a.x - b.x);
-    for (let i = 1; i < cols.length; i++) {
-      const x = (cols[i - 1].x + cols[i - 1].w + cols[i].x) / 2;
-      decos.push({ x: x - HAIR / 2, y: cols[i].y, w: HAIR, h: cols[i].h, color: "muted", tint: RULE_TINT });
-    }
+    const fill = mix(palette.canvas, palette[color], PANEL_TINT);
+    for (const p of phs) moved.set(p.name, { ...insetInto(b, p), ...(contrastRatio(palette[p.color], fill) < TEXT_CONTRAST ? { color: "bodyText" as const } : {}) });
   }
   if (/^KPI\.[234]/.test(def.name)) {
     for (const p of def.placeholders) if (/^Value\d/.test(p.name)) decos.push({ x: p.x, y: p.y - 0.12, w: p.w, h: 0.03, color: "accent" });

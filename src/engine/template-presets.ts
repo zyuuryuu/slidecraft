@@ -118,7 +118,7 @@ export function presetToSpec(preset: StylePreset, library: readonly LayoutDef[] 
     const chrome = preset.chrome ?? "band";
     const refined = chrome === "band" ? def : refineGeometry(def);
     const placed = applyChrome(withHorizontalMargin(preset.roomyBody ? withRoomyBody(refined) : refined, preset.density.marginIn), chrome);
-    const finished = chrome === "band" ? placed : flushText(chrome === "card" ? snugValues(placed) : withPanels(snugValues(placed)));
+    const finished = chrome === "band" ? placed : flushText(chrome === "card" ? snugValues(placed) : withPanels(snugValues(placed), preset.palette));
     const shaped = withOverride(finished, preset.overrides?.[name]);
     const extra = preset.decos?.[name];
     return applySurfaces(extra?.length ? { ...shaped, decos: [...(shaped.decos ?? []), ...extra] } : shaped, preset.surfaces);

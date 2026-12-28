@@ -46,6 +46,7 @@ export const HANDOUT_PRESET: StylePreset = Object.freeze({
     "Title.1Title.Single", // 00_表紙
     "Section.1Title.ColorField", // 01_章扉（深緑の地）
     "Column.3Body.Equal", // 02_本文（３ブロック）
+    "Column.2Body.Equal", // 2 列の本文は等幅が先（主従の幅の差は、読み手に意味があるように見える）
     "Column.2Body.MainSub", // 03_サマリと詳細
     "Media.1Body+1Image", // 04_図＋説明
     "Table.1Table.Single+1Source", // 05_比較表
@@ -59,7 +60,6 @@ export const HANDOUT_PRESET: StylePreset = Object.freeze({
     // `<!-- section -->` の章扉（章一覧つき）。無いと本文レイアウトに落ちる
     "SectionNav.1TitleList.Single",
     // ── 追加 ──（等幅の 2 列は #842 の要件）
-    "Column.2Body.Equal",
     "Title.1Title.Single+1Meta",
     "Statement.1Message.Single",
     "Content.1Body.Single+1Notes",

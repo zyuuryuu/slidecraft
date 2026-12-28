@@ -36,6 +36,8 @@ const EMU_PER_IN = 914400;
 const textOf = (c: SlideIR["placeholders"][number]) => c.paragraphs.map((p) => p.segments.map((s) => s.text).join("")).join("").trim();
 const overlaps = (a: ImageRect, b: ImageRect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
+const UNDER_TITLE_PT = 16; // the conclusion of the slide: never as small as a subtitle
+
 /** Several text columns: merged into the first one, the row would read as that column's own content. It goes where the
  *  slide's unused subtitle would be, across the columns, when it fits there. */
 function underTitle<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">>(slide: SlideIR, layout: L, row: SlideIR["placeholders"][number]): L {
@@ -44,7 +46,7 @@ function underTitle<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">>
   const sub = phs.find((p) => placeholderRole(p) === "subtitle");
   if (!sub || slide.placeholders.some((c) => c.idx === "16" && textOf(c))) return layout;
   const { x, y, w, h } = sub.style;
-  const fontPt = Math.max(MIN_PT, sub.style.fontSize);
+  const fontPt = Math.max(UNDER_TITLE_PT, sub.style.fontSize);
   const need = measureLines(row.paragraphs, { w, h: 0 }, fontPt).lines * (fontPt / 72) * LINE_HEIGHT;
   if (need > h + 0.05) return layout;
   return { ...layout, takeawayBand: { rect: { x, y, w, h: need }, fontPt, color: sub.style.fontColor || CAPTION_COLOR } };

@@ -85,7 +85,7 @@ const CHARTS: ReadonlySet<string> = new Set(["pie", "xychart", "scatter", "radar
 export const isChartSpec = (spec: DiagramSpec): boolean => CHARTS.has(spec.type);
 /** The types that arrange themselves in the box they get (bars, rows and columns follow its size, #1097). A solo one is
  *  laid out in the body frame itself; only sequence and box-and-line figures have a size of their own to keep. */
-const SELF_ARRANGING: ReadonlySet<string> = new Set([...CHARTS, "gantt", "journey", "timeline", "quadrant"]);
+export const SELF_ARRANGING: ReadonlySet<string> = new Set([...CHARTS, "gantt", "journey", "timeline", "quadrant"]);
 const MIN_ENLARGE = 1.05; // less than this is not visible
 
 /** The region that draws a box-and-line diagram as large as `frame` allows, centred, with its largest text at most

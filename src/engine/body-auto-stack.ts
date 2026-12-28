@@ -6,8 +6,8 @@
  *
  *  - レイアウトの選択は変えない。選ばれた 2 列レイアウトの 2 つの枠の位置だけを、このスライドで置き直す。
  *    束縛・Markdown・「固定」の扱いは 2 列のまま（1 枚だけ読み出して書き戻しても見た目が変わらない）。
- *  - 対象: 行間を広げた同梱テンプレ（body-balance と同じ印）で、列に専用の面（カード）が敷かれていないレイアウト。
- *    社外テンプレ・配布資料・Executive は変わらない。
+ *  - 対象: 行間を広げた、または左右の余白を 0 にした同梱テンプレで、列に専用の面（カード）が敷かれていないレイアウト。
+ *    社外テンプレと Executive は変わらない。
  *  - 条件: 横に置くと図の文字が SMALL_PT より小さく、下に置くと GAIN 倍以上になる。どちらかを欠けば横のまま。
  *  - `<!-- arrange -->` を書いたスライドは、その指定（body-arrange-layout）に従う。
  *
@@ -17,13 +17,15 @@ import type { SlideIR } from "./slide-schema";
 import type { DecoRect, LayoutInfo, PlaceholderInfo } from "./template-loader";
 import { placedFigures } from "./figure-placement";
 import { bodyPlaceholders } from "./visual-placement";
-import { cappedDiagramRegion, diagramExtent, isChartSpec, nativeDiagramSpec } from "./figure-draw-region";
+import { SELF_ARRANGING, cappedDiagramRegion, diagramExtent, isChartSpec, nativeDiagramSpec } from "./figure-draw-region";
 import { paintedExtent } from "./figure-painted-extent";
+import { SECOND_ENGINE_TYPES } from "./diagram-painter";
 import { fitTransform, type Box } from "./draw-target";
 import { isGroupedSlide, slideMarker } from "./slide-markers";
 import { baseLineFactor } from "./list-indent";
 import { bodyTextHeightPt } from "./text-fit";
 import { withShapeXfrm } from "./ooxml-geom";
+import { hasColumnPanels, isFlush } from "./body-figure-split";
 
 const SMALL_PT = 9;
 const GAIN = 1.3;
@@ -35,11 +37,6 @@ const MAX_GAP_IN = 0.9;
 const TOP_SHARE = 0.4;
 const EMU_PER_IN = 914400;
 
-const covers = (d: DecoRect, b: Box) => {
-  const w = Math.min(d.x + d.w, b.x + b.w) - Math.max(d.x, b.x), h = Math.min(d.y + d.h, b.y + b.h) - Math.max(d.y, b.y);
-  return w > 0 && h > 0 && w * h > 0.5 * b.w * b.h;
-};
-
 /** 置き直した 2 つの枠。置き直さないときは undefined。 */
 function plan(slide: SlideIR, layout: Pick<LayoutInfo, "placeholders" | "decorations">): { text: PlaceholderInfo; figure: PlaceholderInfo; textBox: Box; figureBox: Box } | undefined {
   if (slide.arrange || isGroupedSlide(slide) || slideMarker(slide)) return undefined;
@@ -47,10 +44,10 @@ function plan(slide: SlideIR, layout: Pick<LayoutInfo, "placeholders" | "decorat
   const placed = placedFigures(slide);
   if (body.length !== 1 || body[0].idx !== "1" || placed.length !== 1 || placed[0].ordinal !== "2") return undefined;
   const phs = bodyPlaceholders(layout.placeholders);
-  if (phs.length !== 2 || phs.some((p) => !(baseLineFactor(p.style.levelSpacing) > 1))) return undefined;
+  if (phs.length !== 2 || phs.some((p) => !(baseLineFactor(p.style.levelSpacing) > 1 || isFlush(p)))) return undefined;
   const [l, r] = phs.map((p) => p.style);
   if (l.x + l.w > r.x + 0.01 || r.y >= l.y + l.h || l.y >= r.y + r.h) return undefined; // 左右に並ぶ 2 枠だけ
-  if ((layout.decorations ?? []).some((d) => covers(d, l) !== covers(d, r))) return undefined; // 列ごとの面
+  if (hasColumnPanels(layout.decorations ?? [], l, r)) return undefined; // 列ごとの面
   const spec = nativeDiagramSpec(placed[0].figure);
   const extent = spec && !isChartSpec(spec) ? diagramExtent(spec) : undefined;
   const maxFontPt = extent && paintedExtent(spec!)?.maxFontPt;
@@ -61,9 +58,14 @@ function plan(slide: SlideIR, layout: Pick<LayoutInfo, "placeholders" | "decorat
   const textH = bodyTextHeightPt(body[0].paragraphs, { ...l, w: box.w }) / 72 + 2 * INSET_IN;
   const room = box.h - textH - MIN_GAP_IN;
   if (room <= 0) return undefined;
-  const below = cappedDiagramRegion(spec, { ...box, y: box.y + textH + MIN_GAP_IN, h: room }, l.fontSize);
-  const beside = fitTransform(extent, r).scale;
-  if (!below || beside * maxFontPt >= SMALL_PT || below.scale < beside * GAIN) return undefined;
+  const under = { ...box, y: box.y + textH + MIN_GAP_IN, h: room };
+  // 枠の大きさに合わせて組み直す図（日程表・年表など）は、縮小率では文字の大きさが分からないので、描いて比べる。
+  const own = SELF_ARRANGING.has(spec.type) || SECOND_ENGINE_TYPES.has(spec.type);
+  const below = SELF_ARRANGING.has(spec.type) ? { region: under, scale: 1, paintedH: room } : cappedDiagramRegion(spec, under, l.fontSize);
+  if (!below) return undefined;
+  const sizeIn = (b: Box) => paintedExtent(spec, b)?.minFontPt ?? 0;
+  const [besidePt, belowPt] = own ? [sizeIn(r), sizeIn(below.region)] : [fitTransform(extent, r).scale * maxFontPt, below.scale * maxFontPt];
+  if (besidePt >= SMALL_PT || belowPt < besidePt * GAIN) return undefined;
 
   const free = room - below.paintedH;
   const gap = Math.min(MAX_GAP_IN, free * GAP_SHARE);

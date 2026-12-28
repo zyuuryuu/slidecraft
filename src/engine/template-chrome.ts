@@ -100,7 +100,7 @@ function sidebar(def: LayoutDef): LayoutDef {
     if (p.name === "SlideTitle.Header") return { ...p, x: 0.45, y: 1.25, w: PANEL_W - 0.8, h: 2.4, fontSize: Math.min(p.fontSize, 24), color: "titleText" };
     if (p.name === "SlideSubtitle.Header") return { ...p, x: 0.45, y: 3.75, w: PANEL_W - 0.8, h: 1.2, color: "subtle" };
     // #1027: 見出しの上の枠（キッカー）も帯の中へ。線のすぐ上に下寄せで置く（2 行まで。帯が狭いので一回り小さく）
-    if (isAboveTitle(p)) return { ...p, x: 0.45, y: 0.3, w: PANEL_W - 0.8, h: 0.6, fontSize: Math.min(p.fontSize, 11), color: "subtle", anchor: "b" };
+    if (isAboveTitle(p)) return { ...p, x: 0.45, y: 0.34, w: PANEL_W - 0.8, h: 0.6, fontSize: Math.min(p.fontSize, 11), color: "subtle", anchor: "b" };
     return isContent(p) ? mapContent(p, l, 1.0, 6.95, PANEL_W + 0.5, SLIDE_W - 0.5) : p;
   });
   const decos: LayoutDecoDef[] = [
@@ -128,7 +128,7 @@ export function contentColumns(phs: readonly LayoutPhDef[]): Array<{ x: number; 
 function card(def: LayoutDef): LayoutDef {
   const l = marginOf(def);
   const { place: head } = headerPlaced(def, 0.92, 0.2, () => ({}));
-  const placeholders = def.placeholders.map((p): LayoutPhDef => head(p) ?? (isContent(p) ? mapContent(p, l, 1.72 + titleOffset(def), 6.85, l, SLIDE_W - l) : p));
+  const placeholders = def.placeholders.map((p): LayoutPhDef => head(p) ?? (isContent(p) ? mapContent(p, l, 1.6 + titleOffset(def), 7.0, l, SLIDE_W - l) : p));
   // 本文域の幅の 6 割を超える枠（結論帯・出典・全幅の本文）は列をまたぐので、列のまとまりとは別の 1 枚にする。
   // 結論帯（Callout.*）は本文と同じ幅でも 1 枚に分ける（いちばん伝えたい 1 文を、本文に埋もれさせない）。
   const content = placeholders.filter(isContent);

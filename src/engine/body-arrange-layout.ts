@@ -28,6 +28,7 @@ import { parseDiagramYaml } from "./diagram-node-shrink";
 import { computeLayout } from "./layout-engine";
 import { balancedLayout } from "./body-balance";
 import { autoStackedLayout } from "./body-auto-stack";
+import { figureSplitLayout } from "./body-figure-split";
 import { withShapeXfrm } from "./ooxml-geom";
 import { withTakeawayBand } from "./takeaway-band";
 
@@ -145,8 +146,9 @@ export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "take
   if (!layout) return layout;
   // #973: a visual-only slide's Takeaway / #977: 文字だけのスライドの本文を中央寄りに（図の有無で分かれ、両方は掛からない）
   if (!a) {
-    const stacked = autoStackedLayout(slide, layout); // #1074: a wide figure that is unreadable beside the text goes below it
-    return stacked !== layout ? stacked : balancedLayout(slide, withTakeawayBand(slide, layout));
+    const split = figureSplitLayout(slide, layout, figureAspect); // short text beside a figure: the figure's column is the wider one
+    const stacked = autoStackedLayout(slide, split); // #1074: a wide figure that is unreadable beside the text goes below it
+    return stacked !== split ? stacked : balancedLayout(slide, withTakeawayBand(slide, split));
   }
   const text: PlaceholderInfo = { ...a.body, style: { ...a.body.style, ...a.text }, shapeXml: withShapeXfrm(a.body.shapeXml, emu(a.text)) };
   // A longer idx sorts after the body (sortByIdx: length first), so the visual's ordinal 2 lands here.
