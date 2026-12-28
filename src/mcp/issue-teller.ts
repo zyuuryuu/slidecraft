@@ -1,5 +1,5 @@
 /**
- * issue-teller.ts — ADR-0053: which review issues an AI connection is told, when, and how often. Every sentence a tool
+ * issue-teller.ts — ADR-0054: which review issues an AI connection is told, when, and how often. Every sentence a tool
  * returns stays in the conversation and is paid for again on each later turn, so a sentence is sent ONCE:
  *
  *  - an edit answers with the "must fix" issues (level warn) it brought anywhere, and those of the slides it touched that

@@ -216,7 +216,7 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
       for (const o of textBoxOverflows(slide, layout, plan, occupied)) {
         const where = `${o.what}がこのレイアウト（${layout.name}）の枠（${o.placeholder.name}）`;
         const size = `（推定 ${o.lines} 行 > 枠 ${o.maxLines} 行）`;
-        if (o.slight) add("text-tight", `${where}から 1 行以内だけはみ出します${size}。下が空いていれば、このままで読めます`, ["condense"]);
+        if (o.slight) add("text-tight", `${where}から少しはみ出すことがあります。ほかの文字に掛かって見えるときは短くしてください`, ["condense"]);
         else if (o.main) add("body-overflow", `${where}に収まりません${size}。短くする・スライドを分ける・枠の大きいレイアウトにする`, ["split", "condense", "visualize"]);
         else add("body-box-overflow", `${where}に収まりません${size}。短くするか、枠の大きいレイアウトを指定してください`, ["condense"]);
       }
@@ -324,7 +324,9 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
 
       // #643 never-silent: a KPI value that wraps in its value box (same box / plan / width estimate, R8).
       for (const o of kpiValueOverflows(slide, layout, plan, layout.master?.themeFonts ?? themeFonts)) {
-        issues.push({ slideIndex: i, title: slideTitle(slide), id: "kpi-value-overflow", level: RULE_LEVEL["kpi-value-overflow"], message: `KPI の値「${o.text}」がこのレイアウト（${layout.name}）の値の枠（${o.placeholder.name}）に 1 行で収まりません（${o.fontPt}pt。1 行に入るのは約 ${Math.floor(o.fitPt)}pt まで）。値を短くしてください（単位や補足は次の行へ）`, levers: ["condense"] });
+        const where = `KPI の値「${o.text}」がこのレイアウト（${layout.name}）の値の枠（${o.placeholder.name}）`;
+        if (o.tight) add("text-tight", `${where}の幅いっぱいです（${o.fontPt}pt）。開くアプリによっては 2 行に折れます`, ["condense"]);
+        else add("kpi-value-overflow", `${where}に 1 行で収まりません（${o.fontPt}pt。1 行に入るのは約 ${Math.floor(o.fitPt)}pt まで）。値を短くしてください（単位や補足は次の行へ）`, ["condense"]);
       }
     });
   }

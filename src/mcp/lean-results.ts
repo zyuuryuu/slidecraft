@@ -4,7 +4,7 @@
  *
  *  - not the Markdown before the edit (it has read it — slide-views.ts refuses an edit of an unread slide on the host);
  *  - the Markdown after it only when it differs from what the AI sent (a kept figure, a normalised line);
- *  - each issue's sentence once (issue-teller.ts, ADR-0053), the rest as a COUNT (`otherIssues`, never silent);
+ *  - each issue's sentence once (issue-teller.ts, ADR-0054), the rest as a COUNT (`otherIssues`, never silent);
  *  - each next step once, without repeating the issue's sentence, and only a tool that does the work itself.
  *
  * The GUI's connections are programs, not models: they keep the full envelope (server.ts asks `isLean`).

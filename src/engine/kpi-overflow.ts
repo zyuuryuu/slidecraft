@@ -30,7 +30,12 @@ export interface KpiValueOverflow {
   /** The box's font size (pt), and the size at which the widest line would fit. */
   fontPt: number;
   fitPt: number;
+  /** It fits, with almost no width to spare. */
+  tight: boolean;
 }
+
+/** An app may set the text a little wider: "4.2 億円" fits by 2% and LibreOffice wraps it. Within this much it is only a hint. */
+const SPARE = 1.03;
 
 /** Width (em) of the widest line of `c` in the box's typeface. */
 function widestEm(c: PlaceholderContent, ph: PlaceholderInfo, themeFonts?: ThemeFonts): number {
@@ -55,7 +60,7 @@ export function kpiValueOverflows(slide: SlideIR, layout: LayoutInfo, plan: Bind
     if (!ph || !content || ph.style.fontSize <= 0 || !textOf(content).trim()) continue;
     const { l, r } = ph.style.insets ?? DEFAULT_INSETS;
     const fitPt = ((ph.style.w - l - r) * 72) / widestEm(content, ph, themeFonts);
-    if (fitPt < ph.style.fontSize) out.push({ placeholder: ph, text: textOf(content), fontPt: ph.style.fontSize, fitPt });
+    if (fitPt < ph.style.fontSize * SPARE) out.push({ placeholder: ph, text: textOf(content), fontPt: ph.style.fontSize, fitPt, tight: fitPt >= ph.style.fontSize });
   }
   return out;
 }

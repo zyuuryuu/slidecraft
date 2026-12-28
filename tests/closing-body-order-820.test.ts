@@ -40,7 +40,7 @@ const REPRO = "# 次のステップ\n\n- 試用版をインストール\n- お�
 
 const load = async (file: string) => loadTemplate(readFileSync(resolve(SHIPPED_DIR, file)));
 const boxOverflows = (md: string, tpl: TemplateData) =>
-  diagnoseDeck(parseMd(md), buildCatalog(tpl), tpl.layouts).filter((i) => i.id === "body-box-overflow");
+  diagnoseDeck(parseMd(md), buildCatalog(tpl), tpl.layouts).filter((i) => i.id === "body-box-overflow" || i.id === "body-overflow"); // the page's one running text / one of several
 
 /** 修正前（UAT 時点）の 06_まとめ を再現する: 出荷テンプレに付け替えの逆をかける。 */
 async function preFix(file: string): Promise<TemplateData> {
@@ -81,12 +81,16 @@ describe("#820 never-silent: 本文が実際に入る枠に収まらなければ
   });
 
   for (const file of AFFECTED) {
-    it(`修正前の 06_まとめ（${basename(file)}）では UAT の原稿で warn が出る（1 行の見出し枠に 2 行）`, async () => {
-      const found = await boxOverflows(REPRO, await preFix(file));
+    it(`修正前の 06_まとめ（${basename(file)}）では、1 行の見出し枠に 4 項目入る原稿で warn が出る`, async () => {
+      const before = await preFix(file);
+      // UAT の 2 項目は枠の上下に半行ずつ出るだけで、ほかの文字に掛からない（配布資料は枠の余白の内側に入る）。
+      const slight = diagnoseDeck(parseMd(REPRO), buildCatalog(before), before.layouts).filter((i) => /^body|^text/.test(i.id ?? ""));
+      expect(slight.every((i) => i.id === "text-tight" && i.level === "info")).toBe(true);
+      const found = await boxOverflows(`${REPRO}\n- 社内の説明会を開く\n- 次回の日程を決める`, before);
       expect(found.map((i) => [i.slideIndex, i.level])).toEqual([[0, "warn"]]);
       expect(found[0].message).toContain(LAYOUT_NAME);
       expect(found[0].message).toContain("Text Placeholder 2");
-      expect(found[0].message).toMatch(/推定 3 行 > 枠 [12] 行/) /* 2 行＋段落の間隔（#954） */;
+      expect(found[0].message).toMatch(/推定 [56] 行 > 枠 [12] 行/) /* 4 行＋段落の間隔（#954） */;
       expect(found[0].levers).toEqual(["condense"]);
     });
   }

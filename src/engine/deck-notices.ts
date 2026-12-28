@@ -16,6 +16,7 @@ const FACT: Partial<Record<ReviewRuleId, (i: DeckIssue) => string>> = {
   "field-row-rescued": (i) => i.message.split(":")[0], // the row's name; where it goes differs by layout
   "section-footer-injected": () => "",
   "missing-column-layout": (i) => i.message,
+  "source-missing": () => "",
   "marker-layout-missing": (i) => i.message,
   "unknown-layout-pin": (i) => i.message.split("」")[0],
 };

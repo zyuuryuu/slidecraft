@@ -58,7 +58,7 @@ describe("#870 副題つきの章扉", () => {
   it("診断の文に出るレイアウト名は、書き出したレイアウト名と同じ（章が多くて章一覧があふれるとき）", async () => {
     const chapters = Array.from({ length: 24 }, (_, k) => `<!-- section -->\n# 第 ${k + 1} の章\n\n---\n\n# 中身 ${k + 1}\n\n- 要点`);
     const s = await open(PITCH, `# 表紙\n\n---\n\n${chapters.join("\n\n---\n\n")}`);
-    const first = issuesOf(s, "body-box-overflow").find((i) => i.slideIndex === 1)!;
+    const first = issuesOf(s, "body-overflow").find((i) => i.slideIndex === 1)!; // the page's one running text
     const layout = (await exported(s))[1].layout;
     expect(layout).toBe("SectionNav.1TitleList.Single");
     expect(first.message).toContain(`レイアウト（${layout}）`);
@@ -94,7 +94,7 @@ describe("#985 組の枠からのはみ出し", () => {
     }
 
     it(`${file}: 折り返して枠を超える手順名は「見出し」として 1 件`, async () => {
-      const over = issuesOf(await open(file, deck("step", 1, "一行には収まらないとても長い手順の名前を付けた場合の見出し", "- 短い説明")), "body-box-overflow");
+      const over = issuesOf(await open(file, deck("step", 1, "二行にも収まらないとても長い手順の名前を付けた場合の見出しで、さらに言葉を足して、どのテンプレートの枠でも確かに超える長さにしたもの", "- 短い説明")), "body-box-overflow");
       expect(over.map((i) => i.slideIndex)).toEqual([1]);
       expect(over[0].message).toMatch(/^見出しが/);
     });

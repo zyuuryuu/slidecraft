@@ -71,7 +71,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   const host: HostContext = opts.host ?? createSoloHostContext(session);
   const lean = isLean(host); // a model reads the results → only what it does not know yet (lean-results.ts)
   const hintsOf = hinter(lean);
-  const teller = issueTeller((s) => S.getDiagnostics(s).issues); // which issues this AI has read (ADR-0053)
+  const teller = issueTeller((s) => S.getDiagnostics(s).issues); // which issues this AI has read (ADR-0054)
   // ADR-0037 D2 (#465): どのプロファイルに見せるかは tool-profiles.ts の表 1 箇所が決める（R8）— 以下の全登録はこのゲートを通る。
   // #512: 計測 ON のときだけ同じゲートで全 handler を包む（差し込み点はここ 1 箇所）。
   const rec = opts.metrics;
