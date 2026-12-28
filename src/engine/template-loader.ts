@@ -9,6 +9,7 @@ import JSZip from "jszip";
 import { loadZipSafe, readCappedString, readEntryString, ZIP_LIMITS } from "./zip-safe";
 import type { SlideIR } from "./slide-schema";
 import type { TakeawayBand } from "./takeaway-band";
+import type { SubtitleBand } from "./subtitle-band";
 import { pickLayout, bestBodyBearing, bodiesReadInOrder, quoteTextHasBox, usesMetaIdxConvention, recoverLayoutTitle, recoverLayoutSubtitle, placeholderRole, BUILTIN_ROLE_DESCR_PREFIX, type LayoutCatalog, type PlaceholderRole } from "./template-catalog";
 import { inferFunction, type ElementFunction } from "./master-scorer";
 import { preferFieldVariant } from "./field-variant";
@@ -139,6 +140,7 @@ export interface LayoutInfo {
   backgroundImage?: string; // layout <p:bg> PICTURE fill as a data: URI (full-bleed brand background)
   backgroundGradient?: string; // layout <p:bg> GRADIENT fill as a CSS linear-gradient
   takeawayBand?: TakeawayBand; // set per slide by takeaway-band.ts (#973), never by the loader
+  subtitleBand?: SubtitleBand; // set per slide by subtitle-band.ts (#1110), never by the loader
 }
 
 export interface MasterStyle {
