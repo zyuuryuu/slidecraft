@@ -68,7 +68,8 @@ Example: {"type":"timeline","nodes":[{"id":"p1","label":"2023 企画","attribute
   quadrant: {
     label: "四象限マトリクス",
     hint: "2×2 positioning — e.g. impact vs effort, priority matrix",
-    shape: `Set "nodes":[] and a "quadrant" object: axis ends xLow/xHigh/yLow/yHigh, quadrant labels q1(top-right)/q2(top-left)/q3(bottom-left)/q4(bottom-right), and "points":[{"label":"...","x":0..1,"y":0..1}].
+    shape: `Set "nodes":[] and a "quadrant" object: axis ends xLow/xHigh/yLow/yHigh, quadrant labels q1(top-right)/q2(top-left)/q3(bottom-left)/q4(bottom-right), and "points":[{"label":"...","x":0..1,"y":0..1,"size":<optional: circle area, e.g. cost>}].
+Optional in "quadrant": "sizeLabel":"<what size means>", "highlight":["<quadrant or point name>"] (fills the quadrant, fades other points), "colors":[{"name":"<quadrant or point>","color":"accent2"}]. With sizes use short numbers as labels and list the names beside the figure.
 Example: {"type":"quadrant","nodes":[],"quadrant":{"xLow":"低コスト","xHigh":"高コスト","yLow":"低効果","yHigh":"高効果","q1":"最優先","q2":"要検討","q3":"見送り","q4":"次点","points":[{"label":"施策A","x":0.2,"y":0.8}]}}`,
   },
   pie: {
@@ -82,7 +83,7 @@ Example: {"type":"pie","nodes":[{"id":"a","label":"国内","value":60},{"id":"b"
     label: "ガントチャート",
     hint: "schedule / project plan with tasks over time",
     shape: `Set "nodes":[] and a "gantt" object: "startDate" and "tasks":[{"name":"...","section":"...","start":<dayOffset>,"end":<dayOffset>,"status":"done|active|crit|milestone"}] (start/end are day offsets from startDate).
-Optional in "gantt": "style":"roadmap" (a plan over months or years for a report: names inside the bars, tasks that do not overlap on one row, sections as row heads, years as the heading, a line at each milestone), "yearStart":4 (with roadmap: fiscal years from April).
+Optional in "gantt": "style":"roadmap" (a plan over months or years for a report: names inside the bars, tasks that do not overlap on one row, sections as row heads, years as the heading, a line at each milestone), "yearStart":4 (with roadmap: fiscal years from April), "phases":[{"name":"...","note":"...","start":<dayOffset>,"end":<dayOffset>}] (with roadmap: a band under the years), "colors":[{"name":"<task, section or phase>","color":"accent2"}] (with roadmap).
 Example: {"type":"gantt","nodes":[],"gantt":{"startDate":"2025-01-01","tasks":[{"name":"要件定義","section":"設計","start":0,"end":10,"status":"done"},{"name":"実装","section":"開発","start":10,"end":30,"status":"active"}]}}`,
   },
   journey: {

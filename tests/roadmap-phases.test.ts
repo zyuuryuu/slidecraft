@@ -117,6 +117,7 @@ describe("書いたものが失われない", () => {
   it("設定を書かない計画は、位置も色も今のまま", () => {
     const { phases, ...rest } = lay();
     expect(phases).toEqual([]);
-    expect(rest).toEqual((({ phases: _p, ...r }) => r)(computeRoadmapLayout(spec(), 1, BUILTIN_GANTT)));
+    const plain = computeRoadmapLayout(spec(), 1, BUILTIN_GANTT);
+    expect({ ...rest, phases }).toEqual(plain);
   });
 });

@@ -10,7 +10,7 @@ import { estTextWidth, wrapToWidth, type Box } from "./draw-target";
 import { breakLabel } from "./figure-label-break";
 import { TEXT_LINE_EM } from "./figure-text";
 import type { Gantt } from "./schema-charts";
-import { BUILTIN_SERIES, carryText, tellApart, type GanttColors } from "./series-colors";
+import { BUILTIN_SERIES, carryText, colorDistance, type GanttColors } from "./series-colors";
 import { mix } from "./table-colors";
 
 export type Phase = NonNullable<Gantt["phases"]>[number];
@@ -18,6 +18,7 @@ export type Phase = NonNullable<Gantt["phases"]>[number];
 const SPARE = 1.12; // typefaces set a text wider than estimated
 const PAD = 0.07;
 const GAP = 0.05; // under the band, and between two rows of it
+const DISTINCT = 20; // two bar colours closer than this look like one (colorDistance)
 const FIRST = 0.18; // how much of the colour the first phase takes
 
 const widthOf = (t: string, pt: number) => (estTextWidth(t, pt) / 72) * SPARE;
@@ -65,7 +66,8 @@ export const taskColor = (g: Gantt, task: Gantt["tasks"][number], accents?: Acce
 /** The colours by status next to the written ones: a planned bar must not look like a bar with a written colour. */
 export function barColors(g: Gantt, colors: GanttColors, accents?: Accents): GanttColors {
   const own = g.tasks.flatMap((t) => taskColor(g, t, accents) ?? []);
-  const free = [colors.planned, ...Object.values(accents ?? {}), ...BUILTIN_SERIES].find((c) => [...own, ...(c === colors.planned ? [] : [colors.crit])].every((o) => tellApart(o, c)));
+  const crit = g.tasks.some((t) => t.status.includes("crit")) ? [colors.crit] : [];
+  const free = [colors.planned, ...Object.values(accents ?? {}), ...BUILTIN_SERIES].find((c) => [...own, ...(c === colors.planned ? [] : crit)].every((o) => colorDistance(o, c) >= DISTINCT));
   return free && free !== colors.planned ? { ...colors, planned: free } : colors;
 }
 
