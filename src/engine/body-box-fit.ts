@@ -13,7 +13,7 @@ import type { Paragraph, SlideIR } from "./slide-schema";
 import type { LayoutInfo, PlaceholderInfo } from "./template-loader";
 import type { BindingPlan } from "./placeholder-binding";
 import { isBlankParagraphs } from "./placeholder-binding";
-import { bodyTextFit } from "./text-fit";
+import { bodyTextFit, paragraphSizePt, paragraphWidthIn, type FitStyle } from "./text-fit";
 import { isFieldIdx } from "./field-rows";
 import { isGroupedSlide } from "./slide-markers";
 import { detectGroups, kpiValueSlot } from "./group-layout";
@@ -41,11 +41,11 @@ const TOLERANCE = 0.35;
 const SLIGHT = 1;
 
 /** Lines the breaks of drawn-text add to the estimate: it may break a line earlier than the box's width would. */
-function brokenLines(paragraphs: readonly Paragraph[], style: PlaceholderInfo["style"]): number {
+function brokenLines(paragraphs: readonly Paragraph[], style: FitStyle): number {
   return paragraphs.reduce((n, p) => {
     const text = p.segments.map((s) => s.text).join("");
     if (!text.includes("\n")) return n;
-    const whole = measureLines([{ ...p, segments: [{ text: text.replace(/\n/g, "") }] }], style, style.fontSize).lines;
+    const whole = measureLines([{ ...p, segments: [{ text: text.replace(/\n/g, "") }] }], { w: paragraphWidthIn(p, style), h: 0 }, paragraphSizePt(p, style)).lines;
     return n + Math.max(0, text.split("\n").length - whole);
   }, 0);
 }
