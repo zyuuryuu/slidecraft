@@ -563,8 +563,8 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
               overflow: "visible",
               lineHeight: PREVIEW_LINE_HEIGHT,
               ...(ph.badge ? { display: "flex", flexDirection: "column" as const, justifyContent: "center" } : {}), // #975: anchor="ctr"
-              // #1014: anchor="b". The bottom margin comes from insetPadding, so the text sits where PowerPoint puts it.
-              ...(ph.anchorBottom ? { display: "flex", flexDirection: "column" as const, justifyContent: "flex-end" } : {}),
+              // #1014 / #1091: anchor="b" / "ctr". The margins come from insetPadding, so the text sits where PowerPoint puts it.
+              ...(ph.anchor ? { display: "flex", flexDirection: "column" as const, justifyContent: ph.anchor === "b" ? "flex-end" : "center" } : {}),
             }}
           >
             {content.paragraphs.map((_, i) => renderParagraph(content.paragraphs, i, s, scale, nums[i]))}
