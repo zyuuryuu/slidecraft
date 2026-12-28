@@ -17,8 +17,8 @@ export interface NextStepHint {
 }
 
 /** Pure diagnostics → hints. Precedence per issue: overflow (split lever) → get_slide_fix_request(index), once per slide
- *  (whether to shorten, rearrange or split is the AI's choice, so no hint names split_overflowing_slides); content that a synthesized layout would hold (augment) → augment_template (once); key-value (visualize lever, no split) → convert_bullets_to_table(index);
- *  text too long for its box / missing-title (condense / title) → get_slide_fix_request(index). */
+ *  (whether to shorten, rearrange or split is the AI's choice, so no hint names split_overflowing_slides); content that a synthesized layout would hold (augment) → augment_template (once); key-value (visualize lever, no split) → convert_bullets_to_table(index); text too long for
+ *  its box / missing-title (condense / title) → get_slide_fix_request(index). */
 export function nextStepHints(issues: DeckIssue[], scaleRecipe?: string): NextStepHint[] {
   const hints: NextStepHint[] = [];
   const fixRequest = (iss: DeckIssue) => {

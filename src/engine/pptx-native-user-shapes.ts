@@ -10,7 +10,7 @@ import type { Box, DrawTarget, TextOpts, TextRun } from "./draw-target";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 const EMU = 12700; // per point
 
-interface Shape { box: Box; geom: string; fill: string | null; line: string; name: string; text?: { runs: TextRun[]; align: TextOpts["align"] } }
+interface Shape { box: Box; geom: string; fill: string | null; opacity?: number; line: string; name: string; text?: { runs: TextRun[]; align: TextOpts["align"] } }
 
 export class UserShapesTarget implements DrawTarget {
   private readonly items: (Shape | string)[] = [];
@@ -51,7 +51,7 @@ export class UserShapesTarget implements DrawTarget {
   shape(kind: Parameters<DrawTarget["shape"]>[0], box: Box, opts: Parameters<DrawTarget["shape"]>[2]): void {
     const round = kind === "rounded_rect" ? Math.round((Math.min(0.5, (opts.rectRadius ?? 0) / Math.min(box.w, box.h))) * 100000) : 0;
     const geom = round ? `<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ${round}"/></a:avLst></a:prstGeom>` : '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>';
-    this.items.push({ box, geom, fill: opts.fill, line: this.outline(opts.line?.color, opts.line?.width ?? 0), name: this.names.shape });
+    this.items.push({ box, geom, fill: opts.fill, opacity: opts.opacity, line: this.outline(opts.line?.color, opts.line?.width ?? 0), name: this.names.shape });
   }
 
   line(from: { x: number; y: number }, to: { x: number; y: number }, opts: Parameters<DrawTarget["line"]>[2]): void {
@@ -73,12 +73,12 @@ export class UserShapesTarget implements DrawTarget {
   private id = () => ++this.count + 1;
 
   private shapeXml(s: Shape): string {
-    const paint = (c: string) => `<a:solidFill><a:srgbClr val="${c.replace("#", "")}"/></a:solidFill>`;
+    const paint = (c: string, opacity = 1) => `<a:solidFill><a:srgbClr val="${c.replace("#", "")}"${opacity < 1 ? `><a:alpha val="${Math.round(opacity * 100000)}"/></a:srgbClr>` : "/>"}</a:solidFill>`;
     const algn = { left: "l", center: "ctr", right: "r" };
     const paras = s.text?.runs.map((r) => `<a:p><a:pPr algn="${algn[s.text!.align]}"/><a:r><a:rPr lang="ja-JP" sz="${Math.round(r.fontSize * this.scale * 2) * 50}" b="${r.bold ? 1 : 0}">${paint(r.color)}`
       + `<a:latin typeface="${esc(r.fontFace)}"/><a:ea typeface="${esc(r.fontFace)}"/></a:rPr><a:t>${esc(r.text)}</a:t></a:r></a:p>`).join("");
     return this.anchor(s.box, `<cdr:sp macro="" textlink=""><cdr:nvSpPr><cdr:cNvPr id="${this.id()}" name="${esc(s.name)}"/><cdr:cNvSpPr${s.fill === null ? ' txBox="1"' : ""}/></cdr:nvSpPr>`
-      + `<cdr:spPr>${this.xfrm(s.box)}${s.geom}${s.fill === null ? "<a:noFill/>" : paint(s.fill)}${s.line}</cdr:spPr>`
+      + `<cdr:spPr>${this.xfrm(s.box)}${s.geom}${s.fill === null ? "<a:noFill/>" : paint(s.fill, s.opacity)}${s.line}</cdr:spPr>`
       + (paras ? `<cdr:txBody><a:bodyPr wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr"/><a:lstStyle/>${paras}</cdr:txBody>` : "") + "</cdr:sp>");
   }
 

@@ -10,6 +10,7 @@
 import type { DiagramSpec } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { chartLayoutSize, estTextWidth, FIT_PAD, fitTransform, type DrawTarget } from "./draw-target";
+import { colorsByName, type Accents } from "./chart-own-colors";
 import { BUILTIN_SERIES, dimColor } from "./series-colors";
 import type { PathSeg } from "./svg-path-geom";
 import { contrastRatio } from "./layout-block-paint";
@@ -59,6 +60,8 @@ export interface PieLayout {
   legendX: number;
   legendY: number;
   legendStep: number;
+  /** Size of the numbers on the slices. */
+  valuePt: number;
   /** One legend row's box per slice (swatch + text), in slice order. */
   legend: { x: number; y: number; w: number }[];
   /** #957: the legend sits under the pie (a narrow region), not to its right. */
@@ -120,11 +123,16 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
   };
 }
 
+/** The colours of the slices: the given ones, then the palette's (chart-own-colors). */
+export const sliceColors = (spec: DiagramSpec, labels: readonly string[], palette: readonly string[], accents?: Accents): readonly string[] =>
+  colorsByName(palette, labels, labels.map((l) => !isSliceDim(spec, l)), spec.pie?.colors, accents);
+
 /** @param region the region the pie will be fitted into (inches). The pie gets its own arrangement there (#957,
  *    #964); without a region, and in a wide one that holds it as well, the full-slide layout.
  *  @param colors slice colours, cycled (the template's, #960). */
-export function computePieLayout(spec: DiagramSpec, contentTop: number, region?: { w: number; h: number }, colors: readonly string[] = PIE_COLORS): PieLayout {
+export function computePieLayout(spec: DiagramSpec, contentTop: number, region?: { w: number; h: number }, colors: readonly string[] = PIE_COLORS, accents?: Accents): PieLayout {
   const raw = spec.nodes.filter((n) => (n.value ?? 0) > 0).map((n) => ({ label: n.label, value: n.value! }));
+  const palette = sliceColors(spec, raw.map((s) => s.label), colors, accents);
   const total = raw.reduce((s, x) => s + x.value, 0) || 1;
   const availH = SLIDE_H - contentTop - 0.4;
   const r = Math.max(1.2, Math.min(availH / 2 - 0.1, 2.4));
@@ -140,7 +148,7 @@ export function computePieLayout(spec: DiagramSpec, contentTop: number, region?:
     acc += frac;
     return {
       startDeg: a0, endDeg: a1, midDeg: (a0 + a1) / 2,
-      color: colors[i % colors.length],
+      color: palette[i % palette.length],
       ...(isSliceDim(spec, s.label) ? { dim: true } : {}),
       label: s.label, value: s.value, pct: frac * 100,
     };
@@ -157,7 +165,7 @@ export function computePieLayout(spec: DiagramSpec, contentTop: number, region?:
       const frame = regionFrame(spec, contentTop, textRoom(region, scale), texts, wide);
       if (!best || drawnAt(frame) > drawnAt(best) * 1.01) best = frame;
     }
-    if (best && !(wide && drawnAt({ bbox }) >= drawnAt(best))) return { slices, ...best, ...holeOf(spec, best.r) };
+    if (best && !(wide && drawnAt({ bbox }) >= drawnAt(best))) return { slices, ...best, valuePt: valuePt(drawnAt(best)), ...holeOf(spec, best.r) };
   }
 
   const legendStep = Math.min(0.42, Math.max(0.3, (2 * r) / Math.max(slices.length, 1)));
@@ -167,9 +175,14 @@ export function computePieLayout(spec: DiagramSpec, contentTop: number, region?:
     cx, cy, r, slices, legendX, legendY, legendStep, legendBelow: false,
     legend: slices.map((_, i) => ({ x: legendX, y: legendY + i * legendStep, w: SWATCH_W + SLIDE_W - legendX - 0.5 })),
     bbox,
+    valuePt: region ? valuePt(fitTransform(bbox, { x: 0, y: 0, ...region }).scale) : TEXT_PT,
     ...holeOf(spec, r),
   };
 }
+
+/** A slice's number is bold on a colour: drawn at 11pt at least, also in a pie whose other text ends at 10pt. */
+const VALUE_MIN_PT = 11;
+const valuePt = (scale: number) => Math.max(TEXT_PT, VALUE_MIN_PT / scale);
 
 const holeOf = (spec: DiagramSpec, r: number) => (isDoughnut(spec) ? { hole: { r: r * holeShare(spec, r), lines: centerText(spec, r) } } : {});
 
@@ -210,7 +223,7 @@ export function paintPie(dt: DrawTarget, lay: PieLayout, theme: ThemeConfig): vo
       const lx = cx + labelR * Math.cos(rad);
       const ly = cy + labelR * Math.sin(rad);
       dt.text(
-        [{ text: `${Math.round(s.pct)}%`, fontSize: TEXT_PT, fontFace: fonts.body, color: pieLabelInk(paint(s), theme), bold: true }],
+        [{ text: `${Math.round(s.pct)}%`, fontSize: lay.valuePt, fontFace: fonts.body, color: pieLabelInk(paint(s), theme), bold: true }],
         { x: lx - 0.4, y: ly - 0.14, w: 0.8, h: 0.28 },
         { align: "center", valign: "middle", shrink: true },
       );

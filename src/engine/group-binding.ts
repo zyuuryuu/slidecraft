@@ -10,6 +10,7 @@
  */
 import type { LayoutInfo, PlaceholderInfo } from "./template-loader";
 import type { SlideIR, PlaceholderContent, Paragraph } from "./slide-schema";
+import { takesMark } from "./md-separators";
 import { isGroupedSlide } from "./slide-markers";
 import { bindContentByRole, resolveBinding, isBlankParagraphs, type BindingPlan, type ContentRef, type PlaceholderRef } from "./placeholder-binding";
 import { slideIdxRole, placeholderRole } from "./template-catalog";
@@ -18,7 +19,7 @@ import { planFieldRescue } from "./field-rescue";
 import { columnOrdinals } from "./figure-placement";
 import { isTightLine } from "./title-fit";
 import { kpiValueIndex } from "./kpi-value-line";
-import { splitHeadingIcon, headingIconGeometry, frameAround, unionBox, emptyOverlay, type GroupOverlay } from "./group-overlay";
+import { splitHeadingIcon, headingIconGeometry, frameAround, panelFrame, unionBox, emptyOverlay, type GroupOverlay } from "./group-overlay";
 
 export { detectGroups, isGroupedLayout } from "./group-layout";
 export type { GroupSlot, GroupSlotRole, GroupLayoutShape } from "./group-layout";
@@ -54,9 +55,19 @@ export function expandGroups(slide: SlideIR, layout: LayoutInfo): Map<string, Pl
  * The decorations drawn beside the grouped cells (#400 heading icons / #401 current-step frame) — from
  * the SAME single pass as expandGroups (planGroupCells), so an icon is placed exactly where its token
  * was stripped. Empty for a slide with neither (→ those decks take no new path, byte-identical).
+ * On a layout of plain columns (Column.3Body) a marked item gets the frame too, along the panel of its column
+ * or around the column.
  */
 export function groupCellOverlay(slide: SlideIR, layout: LayoutInfo): GroupOverlay {
-  return planGroupCells(slide, layout).overlay;
+  if (detectGroups(layout)) return planGroupCells(slide, layout).overlay;
+  const marked = takesMark(slide.groupKind) ? slide.currentSteps ?? [] : [];
+  const items = new Set(slide.placeholders.filter((c) => marked.includes(Number(c.idx))));
+  const overlay = emptyOverlay();
+  if (items.size) for (const [phIdx, content] of bindContentByRole(slide, layout.placeholders)) {
+    const ph = layout.placeholders.find((p) => p.idx === phIdx);
+    if (ph && items.has(content)) overlay.frames.push(panelFrame(layout.decorations, ph.style, [ph.style.fontColor]) ?? frameAround([ph.style], 0, ph.style.fontColor));
+  }
+  return overlay;
 }
 
 /** The paragraphs from the first one with text on (#1179). */
@@ -104,7 +115,7 @@ function planGroupCells(slide: SlideIR, layout: LayoutInfo): { content: Map<stri
     const c = contentGroups[i];
     // #401: c.idx is the step's ordinal in the markdown (its separator's position), which is what
     // currentSteps records — the column it lands in can differ when an earlier step is empty.
-    const isCurrent = slide.groupKind === "step" && !!slide.currentSteps?.includes(parseInt(c.idx));
+    const isCurrent = takesMark(slide.groupKind) && !!slide.currentSteps?.includes(parseInt(c.idx));
     let icon: string | undefined;
     const headParas = c.paragraphs.filter((p) => p.heading).map((p, k) => {
       const split = k === 0 ? splitHeadingIcon(p) : null; // #400: the cell's first heading may lead with :icon:
@@ -147,8 +158,9 @@ function planGroupCells(slide: SlideIR, layout: LayoutInfo): { content: Map<stri
       overlay.insets.set(headPh.idx, g.lIns);
     }
     if (isCurrent) {
-      const colorPh = headPh ?? phByIdx.get(col.find((sl) => sl.role !== "picture")?.phIdx ?? "");
-      if (colorPh) overlay.frames.push(frameAround(unions, i, colorPh.style.fontColor));
+      const inks = [headPh, ...bodySlots.map((s) => phByIdx.get(s.phIdx)), phByIdx.get(col.find((sl) => sl.role !== "picture")?.phIdx ?? "")].flatMap((p) => (p ? [p.style.fontColor] : []));
+      const onPanel = slide.groupKind === "step" ? undefined : panelFrame(layout.decorations, unions[i], inks);
+      if (onPanel ?? inks.length) overlay.frames.push(onPanel ?? frameAround(unions, i, inks[0]));
     }
 
     if (bodySlots.length === 1) {

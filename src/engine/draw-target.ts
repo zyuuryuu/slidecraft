@@ -90,7 +90,8 @@ export interface DrawTarget {
   shape(
     kind: ShapeType,
     box: Box,
-    opts: { fill: string | null; line?: LineSpec; rectRadius?: number },
+    /** `opacity` of the fill, 0 to 1. */
+    opts: { fill: string | null; line?: LineSpec; rectRadius?: number; opacity?: number },
   ): void;
   line(from: ConnectionPoint, to: ConnectionPoint, opts: EdgeLineOpts): void;
   /** Each TextRun is one stacked line/paragraph inside the box. */
@@ -207,9 +208,10 @@ export class TransformedTarget implements DrawTarget {
   background(color: string): void {
     this.t.background(color);
   }
-  shape(kind: ShapeType, box: Box, opts: { fill: string | null; line?: LineSpec; rectRadius?: number }): void {
+  shape(kind: ShapeType, box: Box, opts: { fill: string | null; line?: LineSpec; rectRadius?: number; opacity?: number }): void {
     this.t.shape(kind, this.box(box), {
       fill: opts.fill,
+      ...(opts.opacity === undefined ? {} : { opacity: opts.opacity }),
       line: opts.line ? { ...opts.line, width: opts.line.width * this.s } : undefined,
       rectRadius: opts.rectRadius !== undefined ? opts.rectRadius * this.s : undefined,
     });

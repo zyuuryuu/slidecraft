@@ -12,6 +12,7 @@
 import type { Paragraph, PlaceholderContent, SlideIR } from "./slide-schema";
 import { paragraphsToText, textToParagraphs } from "./field-text";
 import { indentForLevel, listLevels } from "./paragraph-nesting";
+import { takesMark } from "./md-separators";
 import { matchListItem } from "./list-markers";
 import { parseInline, serializeInline } from "./md-inline";
 import { isBlankParagraphs } from "./placeholder-binding";
@@ -138,7 +139,7 @@ export function groupItemCount(slide: SlideIR): number {
   const ns = [
     ...slide.placeholders.filter((p) => isItemIdx(p.idx)).map((p) => Number(p.idx)),
     ...slideFigures(slide).filter((f) => isItemIdx(f.placeholderIdx)).map((f) => Number(f.placeholderIdx)),
-    ...(slide.groupKind === "step" ? slide.currentSteps ?? [] : []),
+    ...(takesMark(slide.groupKind) ? slide.currentSteps ?? [] : []),
   ];
   return Math.min(MAX_GROUP_ITEMS, Math.max(0, ...ns));
 }
@@ -204,7 +205,7 @@ function withCurrentSteps(slide: SlideIR, steps: readonly number[]): SlideIR {
   return next;
 }
 
-/** `<!-- step * -->` on / off for step `n`. */
+/** The `*` of `<!-- step * -->` / `card *` / `compare *` on / off for item `n`. */
 export function setCurrentStep(slide: SlideIR, n: number, on: boolean): SlideIR {
   return withCurrentSteps(slide, [...(slide.currentSteps ?? []).filter((k) => k !== n), ...(on ? [n] : [])]);
 }

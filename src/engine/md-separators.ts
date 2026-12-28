@@ -43,19 +43,23 @@ export function keepTypedLines(piece: string): string {
 
 export type SeparatorType = "col" | "kpi" | "step" | "card" | "compare" | "beforeAfter";
 
+/** The kinds whose separator may carry the `*` that sets one item off. The ONE list (R8): reader, writer, form, drawing. */
+const MARKABLE: readonly string[] = ["step", "card", "compare"];
+export const takesMark = (kind: string | undefined): boolean => kind !== undefined && MARKABLE.includes(kind);
+
 /** The role of region `ordinal` (1-based) in a before/after group — region 1 is Before, every later one
  *  After. The ONE definition of that mapping (R8): marker write-back and role labels both read it. */
 export function beforeAfterRole(ordinal: number): "before" | "after" {
   return ordinal === 1 ? "before" : "after";
 }
 
-/** A separator line: `<!-- col|kpi|step|card|compare|before|after -->`, or `<!-- step * -->` — a step
- *  marked as the CURRENT step (#401). Only `step` takes the `*`; `<!-- card * -->` etc. stay
- *  non-separators (the pre-#401 behaviour). `before`/`after` are ONE family (beforeAfter, #402):
+/** A separator line: `<!-- col|kpi|step|card|compare|before|after -->`, or one with a `*` — the
+ *  CURRENT step (#401), the recommended option, the card to look at. Only MARKABLE kinds take it; `<!-- kpi * -->`
+ *  etc. stay non-separators. `before`/`after` are ONE family (beforeAfter, #402):
  *  either word opens a region, meaning is POSITIONAL (beforeAfterRole). */
 export function matchSeparator(line: string): { type: SeparatorType; current: boolean } | null {
   const m = line.trim().match(/^<!--\s*(col|kpi|step|card|compare|before|after)\s*(\*)?\s*-->$/);
-  if (!m || (m[2] && m[1] !== "step")) return null;
+  if (!m || (m[2] && !takesMark(m[1]))) return null;
   const type = m[1] === "before" || m[1] === "after" ? "beforeAfter" : (m[1] as SeparatorType);
   return { type, current: !!m[2] };
 }
