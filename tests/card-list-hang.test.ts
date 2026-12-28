@@ -68,6 +68,28 @@ describe("a list line in a ```layout block", () => {
   });
 });
 
+describe("a short Japanese text in a narrow card", () => {
+  const src = "<p>・端末を手配する</p>";
+  const box = { ...BOX, w: 2 }; // six characters beside the mark
+
+  it("ends its lines between words, in as many lines, and the preview and the PPTX agree", async () => {
+    const l = planLayoutBlock(src, box, opts).laid.kids[0];
+    expect(l.lines).toEqual(["端末を", "手配する"]);
+    const { xml } = await layoutBlockShapeXml(src, box, opts);
+    expect(xml.match(/<a:p>/g)).toHaveLength(1);
+    expect(xml.match(/<a:br\/>/g)).toHaveLength(1);
+    expect(xml.match(/<a:pPr/g)).toHaveLength(1);
+    const svg = renderPaintToSvg((dt) => { paintLayoutBlock(dt, src, box, opts); });
+    expect([...svg.matchAll(/<tspan[^>]*>([^<]*)/g)].map((m) => m[1])).toEqual(["•", "端末を", "手配する"]);
+  });
+
+  it("a text that already breaks well, and a long one, are left to PowerPoint", async () => {
+    for (const s of ["<p>棚の配置を少し見直す</p>", `<p>${"手順書を一つにまとめる。".repeat(5)}</p>`]) {
+      expect((await layoutBlockShapeXml(s, box, opts)).xml).not.toContain("<a:br/>");
+    }
+  });
+});
+
 describe("numbers and conclusion in the template's colours", () => {
   const kpi = (extra = "") => parseMd(`# 表紙\n\n---\n\n# 結論\n\n<!-- kpi -->\n### 作業時間\n- **6.2分**\n\n<!-- kpi -->\n### 誤出荷率\n- **0.03%**\n\n${extra}`).slides[1];
 
