@@ -66,6 +66,9 @@ export interface XychartLayout {
 
 /** Bounds around the plot (inches): tick labels on the left, a margin on the right. */
 const LEFT = 0.85;
+/** The same in a narrow region, where the plot needs the width more than the tick labels do. */
+const NARROW_LEFT = 0.6;
+const NARROW_W = 3.2;
 const RIGHT = 0.25;
 const LEGEND_PITCH = 1.7;
 const LEGEND_ROW = 0.3;
@@ -96,7 +99,7 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
   const cats = x?.categories ?? [];
   const sideways = !!x && isHorizontal(x);
   const items = legendItems(x);
-  const left = sideways ? nameWidth(cats) : LEFT;
+  const left = sideways ? nameWidth(cats) : fit.w < NARROW_W ? NARROW_LEFT : LEFT;
   const right = sideways ? RIGHT + 0.15 : RIGHT;
   const nameH = x?.ylabel ? AXIS_NAME_H : 0;
   const perRow = (w: number) => Math.max(1, Math.floor((w - left - right) / LEGEND_PITCH));
@@ -255,10 +258,11 @@ function paintAxes(dt: DrawTarget, lay: XychartLayout, theme: ThemeConfig): void
   const ink = bareTextColor(theme);
   const run = (text: string, fontSize: number) => [{ text, fontSize, fontFace: theme.fonts.body, color: ink, bold: false }];
   const side = lay.horizontal;
+  const labelW = Math.min(0.78, lay.x0 - lay.bbox.minX - 0.07);
   for (const tk of lay.yticks) {
     const [from, to] = tk.x === undefined ? [{ x: lay.x0, y: tk.y }, { x: lay.x1, y: tk.y }] : [{ x: tk.x, y: lay.yTop }, { x: tk.x, y: lay.yBot }];
     dt.line(from, to, { color: grid, width: 0.5, dash: true, arrow: false });
-    if (tk.x === undefined) dt.text(run(tk.label, 9), { x: lay.x0 - 0.85, y: tk.y - 0.12, w: 0.78, h: 0.24 }, { align: "right", valign: "middle", shrink: true });
+    if (tk.x === undefined) dt.text(run(tk.label, 9), { x: lay.x0 - labelW - 0.07, y: tk.y - 0.12, w: labelW, h: 0.24 }, { align: "right", valign: "middle", shrink: true });
     else dt.text(run(tk.label, 9), { x: tk.x - 0.4, y: lay.yBot + 0.04, w: 0.8, h: 0.24 }, { align: "center", valign: "middle", shrink: true });
   }
   if (side) {

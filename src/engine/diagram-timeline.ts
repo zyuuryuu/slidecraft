@@ -28,7 +28,7 @@ export interface TimelineLayout {
 const EVENT_PT = 10;
 const CARD_PAD = 0.08; // each side of a card's text
 /** Narrowest column of a period in a region (inches). */
-const MIN_COL_W = 1.0;
+const MIN_COL_W = 0.8;
 
 /** @param region the region the timeline will be fitted into (inches): laid out for that size, with as many lines per
  *    card as its text needs there (figure-text). Omitted → the full-slide layout. */
@@ -39,10 +39,12 @@ export function computeTimelineLayout(spec: DiagramSpec, contentTop: number, reg
 
   const hasSections = periods.some((p) => p.group);
   const sectionBandH = hasSections ? 0.42 : 0;
-  const labelH = 0.36;
-  const headH = sectionBandH + 0.45 + 0.14 + labelH + 0.12; // band + axis gap + period-label band
+  // a region is often low: no more air around the axis than its dots need
+  const { axisGap, labelH, labelGap, cardGap } = region
+    ? { axisGap: hasSections ? 0.2 : 0.1, labelH: 0.28, labelGap: 0.05, cardGap: 0.07 }
+    : { axisGap: 0.45, labelH: 0.36, labelGap: 0.12, cardGap: 0.1 };
+  const headH = sectionBandH + axisGap + 0.14 + labelH + labelGap; // band + axis gap + period-label band
   const maxEvents = Math.max(1, ...periods.map((p) => p.attributes?.length ?? 0));
-  const cardGap = 0.1;
   const cardWOf = (col: number) => Math.min(col * (region ? 0.92 : 0.86), 2.4);
   const linesH = (col: number) => {
     const lines = Math.max(1, ...periods.flatMap((p) => p.attributes ?? []).map((t) => wrapToWidth(t, (cardWOf(col) - 2 * CARD_PAD) * 72 - 2, EVENT_PT).length));
@@ -62,9 +64,9 @@ export function computeTimelineLayout(spec: DiagramSpec, contentTop: number, reg
   const naturalH = blockH(cardH);
   const avail = SLIDE_H - contentTop - 0.4;
   const top = naturalH < avail ? contentTop + (avail - naturalH) / 2 : contentTop;
-  const axisY = top + sectionBandH + 0.45;
+  const axisY = top + sectionBandH + axisGap;
   const labelY = axisY + 0.14;
-  const eventsTop = labelY + labelH + 0.12;
+  const eventsTop = labelY + labelH + labelGap;
 
   const periodsL = periods.map((p, i) => {
     const c = cx(i);

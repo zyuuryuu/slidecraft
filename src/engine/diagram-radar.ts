@@ -11,7 +11,7 @@
 
 import type { DiagramSpec } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
-import { chartLayoutSize, type DrawTarget } from "./draw-target";
+import { chartLayoutSize, estTextWidth, type DrawTarget } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 import { textRoom } from "./figure-text";
 
@@ -42,17 +42,19 @@ const MIN_R = 0.8;
 /** #918: the frame of a radar laid out in a region of size `fit`. The legend goes below the rings, or to their right
  *  when that leaves the rings larger (a wide, short region). */
 function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h: number }) {
+  const names = (spec.radar?.axes ?? []).map((a) => estTextWidth(a, 9) / 72);
+  const labelW = Math.min(LABEL_W, 0.33 + Math.max(0.3, ...names) / 2); // a name is centred 0.28 outside the rings
   const items = (spec.radar?.series.length ?? 0) > 1 ? spec.radar!.series.length : 0;
   const head = 0.05 + (spec.title ? 0.4 : 0);
   const perRow = (w: number) => Math.min(Math.max(1, items), Math.max(1, Math.floor(w / LEGEND_PITCH)));
   // what each legend position takes from the width / height
   const below = (w: number) => ({ w: 0, h: items ? 0.05 + Math.ceil(items / perRow(w)) * LEGEND_ROW : 0 });
   const right = { w: LEGEND_PITCH + 0.1, h: 0 };
-  const need = (l: { w: number; h: number }) => ({ w: 2 * (MIN_R + LABEL_W) + l.w, h: head + 2 * (MIN_R + LABEL_H) + l.h });
+  const need = (l: { w: number; h: number }) => ({ w: 2 * (MIN_R + labelW) + l.w, h: head + 2 * (MIN_R + LABEL_H) + l.h });
   const full = computeRadarLayout(spec, contentTop).bbox;
   const sizes = [below(fit.w), ...(items ? [right] : [])].map((l) => chartLayoutSize(fit, need(l), full));
   const { w, h } = sizes.reduce((a, b) => (b.w < a.w ? b : a));
-  const radius = (l: { w: number; h: number }) => Math.min((w - l.w) / 2 - LABEL_W, (h - head - l.h) / 2 - LABEL_H, 2.5);
+  const radius = (l: { w: number; h: number }) => Math.min((w - l.w) / 2 - labelW, (h - head - l.h) / 2 - LABEL_H, 2.5);
   const beside = items > 0 && radius(right) > radius(below(w));
   const R = Math.max(0.3, radius(beside ? right : below(w)));
   const minY = contentTop - 0.05;
@@ -62,7 +64,7 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
   const rows = Math.ceil(items / cols);
   return {
     R, cx, cy, cols,
-    legendX: beside ? cx + R + LABEL_W + 0.1 : cx - (cols * LEGEND_PITCH) / 2,
+    legendX: beside ? cx + R + labelW + 0.1 : cx - (cols * LEGEND_PITCH) / 2,
     legendY: beside ? cy - (rows * LEGEND_ROW) / 2 : cy + R + LABEL_H + 0.05,
     bbox: { minX: SLIDE_W / 2 - w / 2, minY, maxX: SLIDE_W / 2 + w / 2, maxY: cy + R + LABEL_H + (beside ? 0 : below(w).h) },
   };

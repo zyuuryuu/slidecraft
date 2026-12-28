@@ -47,8 +47,8 @@ export function nodeLabelBox(node: Node, pos: Box): { box: Box; icon?: { name: s
   const name = normalizeIconName(node.icon);
   if (!name) return { box: { x: pos.x, y: pos.y, w: pos.w, h: pos.h } };
   const size = Math.min(pos.h - 0.16, 0.55, pos.w * ICON_SHARE);
-  const x = pos.x + 0.1;
-  return { box: { x: x + size + 0.08, y: pos.y, w: Math.max(0.3, pos.w - (size + 0.26)), h: pos.h }, icon: { name, x, size } };
+  const x = pos.x + 0.08;
+  return { box: { x: x + size + 0.06, y: pos.y, w: Math.max(0.3, pos.w - (size + 0.2)), h: pos.h }, icon: { name, x, size } };
 }
 
 /** Height of the name compartment of a class / entity box. */
@@ -150,18 +150,21 @@ export function nodeTextScale(
   const best = (wrap: boolean): number => {
     // one label that is too long already must not hold back the others: nodeTextFit gives it a size of its own
     const held = items.filter((i) => fits(i.node, i.pos, i.fonts, 1, wrap));
+    if (held.length === 0) return 1;
     for (let k = most; k > 1; k /= STEP) if (held.every((i) => fits(i.node, i.pos, i.fonts, k, wrap))) return k;
     return 1;
   };
   const single = best(false);
   if (single * largest * drawScale >= Math.min(ONE_LINE_PT, maxPt) - 0.01) return single;
   const wrapped = best(true);
-  return wrapped >= single * WRAP_GAIN ? wrapped : single;
+  const breaksAnyway = items.some((i) => !fits(i.node, i.pos, i.fonts, 1, false) && fits(i.node, i.pos, i.fonts, 1, true));
+  return wrapped >= single * (breaksAnyway ? 1 : WRAP_GAIN) ? wrapped : single;
 }
 
-/** The label of a plain node at `pt`: on one line, or in the lines it breaks into, in a box of its own; a label too long
+/** The label of a plain node at `size`: on one line, or in the lines it breaks into, in a box of its own; a label too long
  *  for either gets the size at which it fits broken, when that is larger than one line shrunk to the box. */
-export function nodeTextFit(node: Node, box: Box, pt: number): { pt: number; box: Box; lines: string[]; wrap: boolean } {
+export function nodeTextFit(node: Node, box: Box, size: number): { pt: number; box: Box; lines: string[]; wrap: boolean } {
+  const pt = Math.min(size, (innerHeight(node, box) * 72) / 1.2); // never taller than the box, whatever the others reach
   const asOne = { pt, box, lines: [node.label], wrap: false };
   if (widthOf(node.label, pt) <= innerWidth(node, box, node.shape === "diamond" ? lineH(pt) * 0.6 : 0)) return asOne;
   const shrunk = Math.min(pt, (pt * box.w) / widthOf(node.label, pt));
