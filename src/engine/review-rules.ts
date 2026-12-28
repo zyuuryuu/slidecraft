@@ -27,6 +27,7 @@ export type ReviewRuleId =
   | "visual-collision"
   | "table-overflow"
   | "table-merge-invalid"
+  | "table-highlight-invalid"
   | "diagram-node-shrink"
   | "diagram-invalid"
   | "chart-value-outside-axis"
@@ -74,6 +75,7 @@ export const REVIEW_RULES: readonly ReviewRule[] = [
   { id: "visual-collision", level: "warn" },
   { id: "table-overflow", level: "warn" },
   { id: "table-merge-invalid", level: "warn" }, // ADR-0046: `<<` / `^^` が結合できず文字のまま描かれる
+  { id: "table-highlight-invalid", level: "warn" }, // ADR-0050: `<!-- highlight -->` の書式違い・表の外・無いセルで、色が付かない
   { id: "diagram-node-shrink", level: "warn" },
   { id: "diagram-invalid", level: "warn" },
   { id: "chart-value-outside-axis", level: "warn" }, // #1057: 棒・折れ線の値が縦軸の範囲（ymin / ymax）の外で、端で切れて描かれる

@@ -224,7 +224,7 @@ async function buildSlideXml(
 
   // Native tables (each fills its body region; editable in PowerPoint).
   for (const t of fig.tables) {
-    shapes += tableGraphicFrameXml(t.table.rows, t.table.header, t.box, id, links.rIdFor, tableHead);
+    shapes += tableGraphicFrameXml(t.table.rows, t.table.header, t.box, id, links.rIdFor, tableHead, { align: t.table.align, highlights: t.table.highlights, theme: page?.themeColors });
     id++;
   }
 

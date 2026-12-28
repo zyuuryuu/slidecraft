@@ -1,6 +1,6 @@
 /**
  * TableSection.tsx — the slide form's tables (#989): each one as a grid (TableGrid) with a bar for the selected cells
- * (add / delete rows and columns, unmerge, red circle / box) and the list of its marks. The edits are
+ * (add / delete rows and columns, unmerge, red circle / box, alignment, highlight) and the lists of its marks and highlights. The edits are
  * engine/table-edit's, which keep merged cells and marks on their cells.
  */
 import { useRef, useState } from "react";
@@ -15,18 +15,14 @@ import {
 import { markCellRange, pointAt, rangesMeet, sameRange, wholeCells, type CellRange } from "../../engine/table-marks";
 import { tableGrid } from "../../engine/table-merge";
 import { figureSummary, figuresOf } from "./figure-summary";
-import { FORM_BTN, FORM_LABEL } from "./form-styles";
+import { FORM_LABEL } from "./form-styles";
+import GroupButton from "./GroupButton";
 import MarkList, { AddMarkButtons } from "./MarkList";
 import type { SectionProps } from "./section";
 import TableGrid from "./TableGrid";
+import { HighlightList, TableLookButtons } from "./TableLooks";
 
-/** `group` = the word written before a run of buttons ("Row"), so each one has a full name of its own. */
-function Btn({ group, label, disabled, onClick }: { group?: string; label: string; disabled?: boolean; onClick: () => void }) {
-  const name = group && `${group}: ${label}`;
-  return <button type="button" disabled={disabled} title={name} aria-label={name} onClick={onClick} className={FORM_BTN}>{label}</button>;
-}
-
-function TableField({ slide, figure, table, onChange }: { slide: SlideIR; figure: number; table: TableBlock & { kind: "table" }; onChange: SectionProps["onChange"] }) {
+function TableField({ slide, figure, table, themeColors, onChange }: { slide: SlideIR; figure: number; table: TableBlock & { kind: "table" }; themeColors?: Record<string, string>; onChange: SectionProps["onChange"] }) {
   const { t } = useTranslation();
   const root = useRef<HTMLDivElement>(null);
   const [picked, setPicked] = useState<CellRange | null>(null);
@@ -91,23 +87,25 @@ function TableField({ slide, figure, table, onChange }: { slide: SlideIR; figure
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-faint">
         <span className="flex items-center gap-1">
           {rowWord}
-          <Btn group={rowWord} label={t("slideForm.table.above")} disabled={!sel || sel.r1 === 0} onClick={() => sel && reshape(insertTableRow(table, sel.r1), sel.r1, sel.c1)} />
-          <Btn group={rowWord} label={t("slideForm.table.below")} disabled={!sel} onClick={() => sel && reshape(insertTableRow(table, sel.r2 + 1), sel.r2 + 1, sel.c1)} />
-          <Btn group={rowWord} label={t("slideForm.table.delete")} disabled={!sel || sel.r1 === 0} onClick={() => sel && reshape(deleteTableRows(table, sel.r1, sel.r2), sel.r1, sel.c1)} />
+          <GroupButton group={rowWord} label={t("slideForm.table.above")} disabled={!sel || sel.r1 === 0} onClick={() => sel && reshape(insertTableRow(table, sel.r1), sel.r1, sel.c1)} />
+          <GroupButton group={rowWord} label={t("slideForm.table.below")} disabled={!sel} onClick={() => sel && reshape(insertTableRow(table, sel.r2 + 1), sel.r2 + 1, sel.c1)} />
+          <GroupButton group={rowWord} label={t("slideForm.table.delete")} disabled={!sel || sel.r1 === 0} onClick={() => sel && reshape(deleteTableRows(table, sel.r1, sel.r2), sel.r1, sel.c1)} />
         </span>
         <span className="flex items-center gap-1">
           {colWord}
-          <Btn group={colWord} label={t("slideForm.table.left")} disabled={!sel} onClick={() => sel && reshape(insertTableColumn(table, sel.c1), sel.r1, sel.c1)} />
-          <Btn group={colWord} label={t("slideForm.table.right")} disabled={!sel} onClick={() => sel && reshape(insertTableColumn(table, sel.c2 + 1), sel.r1, sel.c2 + 1)} />
-          <Btn group={colWord} label={t("slideForm.table.delete")} disabled={!sel} onClick={() => sel && reshape(deleteTableColumns(table, sel.c1, sel.c2), sel.r1, sel.c1)} />
+          <GroupButton group={colWord} label={t("slideForm.table.left")} disabled={!sel} onClick={() => sel && reshape(insertTableColumn(table, sel.c1), sel.r1, sel.c1)} />
+          <GroupButton group={colWord} label={t("slideForm.table.right")} disabled={!sel} onClick={() => sel && reshape(insertTableColumn(table, sel.c2 + 1), sel.r1, sel.c2 + 1)} />
+          <GroupButton group={colWord} label={t("slideForm.table.delete")} disabled={!sel} onClick={() => sel && reshape(deleteTableColumns(table, sel.c1, sel.c2), sel.r1, sel.c1)} />
         </span>
-        {merged && <Btn label={t("slideForm.table.split")} onClick={() => reshape(splitTableCell(table, merged.r, merged.c), merged.r, merged.c)} />}
+        {merged && <GroupButton label={t("slideForm.table.split")} onClick={() => reshape(splitTableCell(table, merged.r, merged.c), merged.r, merged.c)} />}
         <span className="flex items-center gap-1">
           <AddMarkButtons disabled={!sel} onAdd={addMark} />
-          {marks.length > 0 && <Btn label={t("slideForm.marks.clear")} disabled={!marks.some(hits)} onClick={() => setMarks(marks.filter((m) => !hits(m)))} />}
+          {marks.length > 0 && <GroupButton label={t("slideForm.marks.clear")} disabled={!marks.some(hits)} onClick={() => setMarks(marks.filter((m) => !hits(m)))} />}
         </span>
+        <TableLookButtons table={table} selected={sel} onTable={write} />
       </div>
       {!sel && <div className="text-[11px] text-faint">{t("slideForm.table.hint")}</div>}
+      <HighlightList figure={figure} table={table} themeColors={themeColors} onTable={write} onSelect={setPicked} describe={describe} />
       <MarkList
         figure={figure}
         marks={marks}
@@ -121,7 +119,7 @@ function TableField({ slide, figure, table, onChange }: { slide: SlideIR; figure
                 : mark.x !== undefined
                   ? <span className="text-faint">{`${mark.x}% ${mark.y}% ${mark.w}% ${mark.h}%`}</span>
                   : <span className="text-danger-soft">{t("slideForm.marks.missing")}</span>}
-              {sel && !(r && sameRange(wholeCells(table, r), sel)) && <Btn label={t("slideForm.marks.moveHere")} onClick={() => set(pointAt(mark, sel))} />}
+              {sel && !(r && sameRange(wholeCells(table, r), sel)) && <GroupButton label={t("slideForm.marks.moveHere")} onClick={() => set(pointAt(mark, sel))} />}
             </>
           );
         }}
@@ -130,11 +128,11 @@ function TableField({ slide, figure, table, onChange }: { slide: SlideIR; figure
   );
 }
 
-export default function TableSection({ slide, onChange }: SectionProps) {
+export default function TableSection({ slide, context, onChange }: SectionProps) {
   return (
     <>
       {figuresOf(slide, "table").map(({ figure, block }) =>
-        block.kind === "table" && <TableField key={figure} slide={slide} figure={figure} table={block} onChange={onChange} />)}
+        block.kind === "table" && <TableField key={figure} slide={slide} figure={figure} table={block} themeColors={context?.themeColors} onChange={onChange} />)}
     </>
   );
 }

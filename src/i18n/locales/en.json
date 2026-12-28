@@ -809,6 +809,32 @@
         "heading": "Heading"
       }
     },
+    "chart": {
+      "label": "Chart numbers",
+      "item": "Item",
+      "axis": "Axis",
+      "value": "Value",
+      "point": "Point",
+      "x": "Across (X)",
+      "y": "Up (Y)",
+      "size": "Size",
+      "delta": "Change",
+      "task": "Task",
+      "start": "Start (days)",
+      "end": "End (days)",
+      "title": "Chart title",
+      "xlabel": "X axis name",
+      "ylabel": "Y axis name",
+      "sizeLabel": "What size means",
+      "center": "Text in the hole",
+      "row": "Item",
+      "series": "Series",
+      "seriesName": "Series name",
+      "refused": {
+        "number": "Enter a number (for example 1250 or -3.5). The current value is kept.",
+        "last": "The last one can't be deleted."
+      }
+    },
     "diagram": {
       "boxes": "Boxes ({{n}})",
       "name": "Name",
@@ -824,7 +850,7 @@
     "table": {
       "size": "header + {{rows}} rows × {{cols}} columns",
       "cell": "Row {{row}}, column {{col}}",
-      "hint": "Select a cell to add rows or columns, or to mark it in red. Shift-click another cell to select a range.",
+      "hint": "Select a cell to add rows or columns, align, highlight, or mark it in red. Shift-click another cell to select a range.",
       "row": "Row",
       "column": "Column",
       "above": "+ Above",
@@ -837,6 +863,25 @@
         "dashes": "A row cannot be left with only “-” in every cell: it would look the same as the table's divider line.",
         "header": "The header row cannot be deleted.",
         "last": "A table needs at least one row under the header and one column."
+      },
+      "align": {
+        "label": "Align",
+        "auto": "Auto",
+        "autoHint": "Numbers right, the rest left",
+        "left": "Left",
+        "center": "Center",
+        "right": "Right"
+      },
+      "highlight": {
+        "label": "Highlight",
+        "column": "Column",
+        "row": "Row",
+        "cell": "Cells",
+        "list": "Highlighted",
+        "columnN": "Column {{n}}",
+        "rowN": "Row {{n}}",
+        "color": "Colour",
+        "delete": "Remove this highlight"
       }
     },
     "marks": {

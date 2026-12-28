@@ -4,6 +4,7 @@
 
 ## 基盤・アーキテクチャ
 
+- **グラフの数字をフォームのマス目で直す（#1068・#991 の残り）** — `src/engine/chart-table-edit.ts` が図の原文から名前と数字の表を読み、変えたマスの文字だけを原文に書き戻す（読み直して意図どおりになる置換だけを採る）。行・系列の足し引きと、`highlight`／`totals` の名前の追従も同じ場所。画面は表と同じ `TableGrid` を使う `ChartTables.tsx`（2026-12-28）。
 - **表・赤丸と赤枠・コードをフォームで直す（#989 方針 2・#991 段 2）** — 行・列の足し引きで結合セルと印を同じセルに保つ計算は `src/engine/table-edit.ts`／`table-marks.ts`（印がどのセルを指すかは描画と共有）、セルの書き込みは AI と同じ `setCell`。画面は `slide-form/` の TableSection・TableGrid・MarkList・MarksSection・ImageMarkPad・CodeSection。`<!-- col -->` の列の中の図・表に付いた `mark` も読み取れるようにした（書き出した Markdown を読み戻すと落ちていた）。
 - **フォームに出ていない記法を案内で見せる＋記法とフォームの対応表（#989 方針 1・#991 段 1）** — `src/engine/slide-notations.ts` が SlideIR・図表ブロック・groupKind・指示コメントのすべてを記法に対応づけ（型で網羅）、`tests/form-notation-coverage-989.test.tsx` が全記法でフォームに編集欄か案内が出ることを確かめる。`SlideEditor` は並べるだけにし、種類ごとの部品を `src/components/slide-form/` に分けた。
 - **本文の書き方に合わせて分かれるフォームの欄** — 印の無い本文から、名前と内容・数字・予定・手順・見出しの繰り返しなどを見分けて項目ごとの欄にする（`src/engine/body-form.ts`・`item-rows.ts`・`line-parts.ts`）。1 項目の読み書きは #990 と同じ `group-form.ts`。設計は [design/body-form.md](design/body-form.md)（2026-12-26）。
@@ -107,6 +108,8 @@
 
 ## テンプレ・マスター
 
+- **公開テンプレートで見つかった 4 件** — 日本語の標準テンプレの箇条書きが 2 段組みに入る・レイアウト名の `&#xA;`・題名の枠が無い表紙・KPI の枠の取り違え。公開テンプレの台帳は `scripts/wild-corpus.json` （#143・#1046・#1047・#1050・#1051・2026-12-27）
+- **はみ出しの指摘を実際に書き出すスライドで行う** — 章扉の誤った警告をなくし、KPI・手順・比較・カードの枠ごとの見落としと、数字の途中の改行を指摘する （#870・#985・#1059・2026-12-28）
 - **テンプレ調整で配色を替える（GUI・MCP `adjust_template` の `colors`）** — 元の色→新しい色を theme の配色表と master／レイアウトの直書きに掛け、近い濃淡（グラデーション）も OKLCH で動かす（`template-colors.ts`）。文字と背景の比の警告・候補・自動の直しは、読み込んだテンプレの「文字色と下の塗り」の組に写像を掛けて判定（`template-color-check.ts`。作り直したテンプレとの一致テストあり） （#860・2026-12-26）
 - **Pitch・マガジンの Kicker を色帯の中へ・角丸の半径を書き出しとプレビューで一致** — `sidebar` の型でキッカーを見出しの線の上に置く。角丸は半径から `adj` を書き、読み戻しも `adj`（無ければ既定 16.667%）から求める（`ooxml-round-rect.ts`） （#1027・#1028・2026-12-26）
 - **内蔵テンプレの見出しの枠を 2 行ぶんに・Executive に引用レイアウト** — 見出しを縮める下限の大きさで 2 行入る高さ（`title-fit.titleBoxHeight`）に広げ、下寄せにして副題との間隔を保つ（`template-chrome.ts`・`LayoutPhDef.anchor`）。本文倍率を掛けた枠は、大きさからの推測でなく `docProps/custom.xml` の `SlideCraft.BodyFrames` に記録し、`adjustTemplate` が読む。記録の無い旧テンプレは従来の判定 （#1014・#872・2026-12-26）
@@ -166,6 +169,8 @@
 
 ## HTML・描画
 
+- **グラフの負の値・引用符なしの年・系列の色** — 縦軸の範囲は `diagram-xychart.xychartRange` の 1 か所で決め、図の原文は `diagram-yaml.ts` だけで読む。系列の色はテーマの色から取り、低い枠の円グラフは文字を 9pt 以上に保つ （#1057・#1058・#960・#964・2026-12-28）
+- **プレビューの文字の枠に PowerPoint と同じ内側の余白** — 折り返しの位置が PowerPoint に近づく （#966・PR #1031・2026-12-26）
 - **図だけのスライドの図を本文枠の中に収める** — 図だけのスライドは図をスライド全体の座標で描いていたため、題名が左の帯に入るテンプレート（Pitch・マガジン）で図が帯や題名に重なっていた。図の外形が本文枠からはみ出すときだけ枠の中へ移し、必要なら縮める（拡大はしない）。判定は `src/engine/figure-draw-region.ts` の 1 か所で、書き出し・プレビュー・赤丸の位置・縮小の診断が共有する（#917／2026-12-22）
 - **円グラフの割合の文字を扇の色に合わせる・コントラスト検査がグラデーションを読む** — 扇の上の文字は白固定で、明るい扇では 2.15〜2.80:1 だった。`diagram-pie.pieLabelInk` が扇ごとに白／`dark_text` の読みやすい方を選び（全 10 色で 3.89:1 以上）、図形・プレビュー・ネイティブ chart が同じ関数を使う（chart は PptxGenJS が 1 色しか受けないので、扇ごとの `<c:dLbl>` の色を書き換える）。開発用の `scripts/visual-check` の LOW_CONTRAST は、グラデーションの地とパネルを最も読みにくい色で判定する （#923・#924／2026-12-22）
 - **暗い地で図の文字を読めるようにする** — 図の文字色は地の色で濃い色／白を選ぶ作りだったが、書き出しもプレビューも常に明るい地のテーマを渡していた。図の後ろの面（パネル）か背景の色を `src/engine/figure-backdrop.ts` の 1 か所で求め、書き出し・ネイティブ chart・プレビューが同じ色で描く。後ろが画像のときは色が分からないので従来どおり（#874／2026-12-22）
@@ -207,9 +212,13 @@
 
 ## スライド編集・画像
 
+- **カードのアイコン・色・並びをフォームで直す** — layout ブロックの原文のうち、変えた所だけを書き換える（`src/engine/layout-block-look.ts`・`layout-block-cards.ts`） （#1002・PR #1043 #1044・2026-12-27）
+- **保存していない資料があるとき、閉じる前に確認する** — ウィンドウとタブの両方（`useCloseGuard.ts`）。macOS の Dock の「終了」とログアウトは対象外 （#1033・PR #1035・2026-12-26）
+- **本文に打った `---` と閉じていない ` ``` ` で後ろのスライドを崩さない** — 書き出しで `>` を付け、読み直しで戻す。章扉の書き戻しで副題と章の一覧が消えるのも直した （#998・#1017・#1020・2026-12-26）
 - **色を指定していない図をテンプレのテーマ色で描く** — 箱と文字は表の見出しと同じ取り方（`table-ooxml.tableHeaderColors`）、線は地と文字の中間色、KPI カードと四象限は淡い地。判断は `figure-colors.ts` の 1 か所で、書き出しとプレビューが `figureTheme` 経由で共有する。`schema.ts` は変えず、schema が埋める既定色を「指定なし」とみなす。テーマ色が読めないときは従来の紺 （#945・2026-12-25）
 - **文字が枠に収まる表を、枠の中に描く** — 行の下限を「枠 ÷ 行数」に固定していたため、折り返す行がその上に伸び、短い行が広がったぶんだけ下の出典に重なっていた。折り返す行に必要な高さを先に取り、残りを短い行に配る（`table-layout.tableFit`）。これで `table-overflow` の判定と描画が一致する （#956・2026-12-25）
 - **枠に余裕のある表の文字を本文サイズまで大きくする** — 1 行だったセルが折り返さず、見積もりが枠に収まる範囲で大きくし、行の高さに上限を付けて枠の上に寄せる。`table-layout.tableFit` の 1 か所を書き出し・プレビュー・印の位置が読む。枠が埋まっている表は byte-identical （#949・2026-12-25）
+- **表の列の揃え（`:-:`）と強調（`<!-- highlight: col=3 -->`）** — `TableBlock` に省略できる `align`／`highlights` を足し、セルの塗り・文字色・外枠は `src/engine/table-highlight.ts` の `tableCellStyles` の 1 か所で決めて PPTX とプレビューが描く。色はテーマ色の参照＋明るさ。行・列の足し引きに追従し、効かない指定は `table-highlight-invalid` で知らせる（ADR-0050／2026-12-28）。
 - **表のセル結合（`<<`＝左・`^^`＝上）** — 記号はセルの文字のまま持ち（スキーマ変更なし）、解釈は `table-merge.tableGrid` の 1 か所。PPTX は `gridSpan`／`rowSpan`／`hMerge`／`vMerge` のネイティブ結合、プレビューは `colspan`／`rowspan`。列幅・行高の見積もり・`<!-- mark: cell= -->`・2 段見出しの色も同じ格子から決める。結合できない記号は `table-merge-invalid`（#940・ADR-0046／2026-12-23）
 - **画像・表・図の一部を赤丸・赤枠で示す `<!-- mark -->`** — 表は `cell=行,列`／範囲／`cell="文字"`、図は `node=id` の対象指定（位置は `table-layout.tableCellRects`・`diagram-painter.diagramNodeBoxes` から＝描画と同じ計算）、画像は描かれた範囲に対する %。ラベルは他のセル文字・ノード・印を避けて置く。PowerPoint では動かせる楕円・角丸枠・矢印・ラベル。共有 painter `figure-marks-layout.ts`、診断 `mark-target-missing`／`mark-dropped`／`mark-outside-figure`／`mark-label-outside`（ADR-0044 D3／PR #864／2026-12-19）
 - **layout ブロック（` ```layout `）＝本文枠の中に HTML/CSS の安全な部分集合でカード・アイコンの並びを組む** — `div`/`h1-3`/`p`/`icon` と flex・grid などの CSS の部分集合を、自前の小さな solver で決定論的に配置し、共有 painter でプレビュー（SVG）と PPTX（角丸矩形・テキスト・lucide アイコンの custGeom）に同じ箱から描く。色はテーマの値だけ・書体はテーマの見出し/本文。部分集合の外・はみ出し・小さい文字・低コントラストは `get_deck_issues` の `layout-block-unsupported`／`layout-block-fit` で返す。既存フェンス（コード図の `lang`）に相乗りし SlideIR 不変・新しい依存なし。画像（`<img>`＝Markdown 画像と同じ data URI の関門・`fitImageInBox` の切り抜き・円形/角丸、PPTX は slide の media に埋め込み）と簡単な `<svg>`（図形ごとに custGeom）も同じ painter で描く。見出し・段落の中の `<strong>`/`<em>`/`<span style="color…">` は 1 段落内の書式違いの run になる。色はテーマ色の参照（`schemeClr`＋`lumMod`/`lumOff`）で出し、プレビューは PowerPoint の明るさ計算で再現する。段落は PowerPoint の 1 段落（折り返しは PowerPoint、プレビューは見積もりの行） （ADR-0044・#854・#856・#857・#880・#881・2026-12-19）
@@ -229,6 +238,8 @@
 
 ## 協働・MCP
 
+- **複数の AI の同時作業と、資料ごとの許可（ADR-0047）** — 同じアプリの接続を並べて持ち、AI に見えるのは渡した資料と自分で作った資料だけにする。`docId` を毎回必須にし、`request_document` と共有コードで渡す（`src/mcp/doc-access.ts`・`doc-requests.ts`）。読んでいない変更への上書きを断り、変えた AI の名前を出す（`src/mcp/slide-views.ts`） （#1006〜#1012・#1019・#1034・PR #1037 #1040 #1042・2026-12-27）
+- **つなぐ画面の 3 つの手順と、デスクトップアプリ内の Claude Code の検出** — 「登録する → 話しかける → 許可する」と今の位置を出す。`claude` コマンドの無い PC でもアプリに入っている Claude Code を探して登録する （#988・#1005・2026-12-26）
 - **協働の接続を「接続先を選んで主ボタン 1 つ」に（部品 ConnectTargetPicker）** — Claude（Code／Desktop を claude の有無と OS で出し分け）・GitHub Copilot（`copilot mcp add`）・VS Code + Copilot（共通の `~/.copilot/mcp-config.json`・Local ハーネスの `servers` 形式は使わない）・Cursor（Grok Build の install link・opener の許可リストに追加）。登録内容はどれも `serverArgv` の同じ起動を指す（R8）。手で貼る文字列・HTTP 直結・許可の一覧は「詳細」へ。ADR-0042 の未接続の顔でも同じ部品を使う （#823・PR #879・2026-12-19）
 - **MCP／GUI の AI 編集で、op の系統を混ぜた JSON 配列を拒否する（本文の全文差し替えにしない）** — `set_slide_markdown` と GUI の AI 編集に、op の系統を 2 つ以上混ぜた配列（例: setField と図 ops）を渡すと、`route:"fallback"` で配列の文字列がそのままスライド本文に入っていた。`src/engine/slide-edit-route.ts` の `mixedOpsNotice` 1 か所で判定し、`outcome:"reject"`・`code:"invalid-argument"` で本文を変えずに理由を返す（MCP と GUI の一致テスト）。1 系統の中で形式が不正な配列は従来どおり全文フォールバック（拒否へ広げるかは #776）。ADR-0019 に Addendum （#764・PR #771・2026-11-25）
 - **協働パネルを「状態＋停止」と「接続の設定（初回だけ）」の 2 層に・協働中に止まっているものを通知枠に 1 行** — 上の層は状態 1 行（協働中／AI 待ち・許可したクライアント・承認待ち N 件）と停止だけ。登録の手順・`.mcpb`・接続テスト・HTTP 直結・許可の一覧は shadcn/ui の Collapsible に畳み、一度もつないでいなければ開く（記憶は `ai-settings-fold` と同じ規則）。協働中は NoticeSlot に「止まっているもの・理由・停止まで解けない」の 1 行と［停止］（承認待ちの帯とは同じ枠で切り替え）。ロックの範囲は不変。UX 予算の i18n 凍結 CollabPanel 2 → 1。ロックの範囲の見直しは #774 （#689・PR #773・2026-12-15）
@@ -293,6 +304,7 @@
 
 ## リリース・配布
 
+- **Windows の `.exe` で、AI アプリが `node.exe` を使用中でも上書きできる** — NSIS のフックで使用中の `node.exe` を別名に退避してから入れる。あわせてインストーラーとアンインストーラーに SlideCraft のアイコンを付けた （#1038・PR #1041 #1060・2026-12-28）
 - **Homebrew cask を publish 後に tap へ自動ミラー** — release.yml の後続ジョブが `verify-cask` を前置して tap リポジトリへ PR を出す（secret 名を明記） （#288・PR #602・2026-11-08）
 - **release.yml が draft を 1 つだけ作る** — 3-OS matrix の各 leg が `tauri-action` の find-or-create で draft を競合作成していた（v0.5.0 で 2 draft）。先行ジョブ `create-release` が CHANGELOG 抽出と空ボディ検査を 1 回だけ行い draft を作成（再実行は再利用・複数 draft や公開済みタグは明示エラー）、matrix は `releaseId` で upload のみ。workflow の pin テスト 6 件 （#501・PR #560・2026-11-07）
 - **lockfile 更新用の npm を 11.21.2 に固定（`npm run npm:pinned`）** — npm 10.8.x〜11.0.0 が `edgesOut` クラッシュで `audit fix` / `install --package-lock-only` を実行できない。実測で 11.21.2 以降は正常、`npm@latest`（12 系）は node 20 非対応のため採らず。CI の `npm ci`（npm 10.8.2）が受理する lockfileVersion 3 を維持 （#495・PR #565・2026-11-07）

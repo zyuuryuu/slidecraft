@@ -48,25 +48,25 @@ Click "More info" → "Run anyway" to launch it.
 
 There are three distribution formats. Choose the one that matches your distribution.
 
-In the commands below, replace `0.6.0` with the version you downloaded.
+In the commands below, replace `0.7.0` with the version you downloaded.
 
 **AppImage (works on any distribution; recommended)**
 
 ```bash
-chmod +x SlideCraft_0.6.0_amd64.AppImage
-./SlideCraft_0.6.0_amd64.AppImage
+chmod +x SlideCraft_0.7.0_amd64.AppImage
+./SlideCraft_0.7.0_amd64.AppImage
 ```
 
 **Debian / Ubuntu family (.deb)**
 
 ```bash
-sudo apt install ./SlideCraft_0.6.0_amd64.deb
+sudo apt install ./SlideCraft_0.7.0_amd64.deb
 ```
 
 **Fedora / RHEL family (.rpm)**
 
 ```bash
-sudo dnf install ./SlideCraft-0.6.0-1.x86_64.rpm
+sudo dnf install ./SlideCraft-0.7.0-1.x86_64.rpm
 ```
 
 ::: details If the AppImage does not launch
@@ -74,7 +74,7 @@ Older distributions require FUSE. Install `libfuse2`, or run it extracted with `
 
 ```bash
 sudo apt install libfuse2          # Debian/Ubuntu
-./SlideCraft_0.6.0_amd64.AppImage --appimage-extract-and-run
+./SlideCraft_0.7.0_amd64.AppImage --appimage-extract-and-run
 ```
 :::
 

@@ -210,6 +210,19 @@ Merged cells: \`<<\` joins a cell to the one on its left, \`^^\` to the one abov
 | 東日本 | 120 | 135 |
 \`\`\`
 
+Column alignment: write \`:-:\` (center), \`:--\` (left) or \`--:\` (right) in the separator row; \`---\` right-aligns a column of numbers and left-aligns the rest.
+In a comparison of options, center the option columns and highlight the recommended one with a line right below the table:
+
+\`\`\`
+| 観点 | A 案 | B 案（推奨） |
+| --- | :-: | :-: |
+| 初期費用 | △ 1.2 億 | ◎ 0.6 億 |
+<!-- highlight: col=3 -->
+\`\`\`
+
+\`col=n\` / \`row=n\` tint and outline a whole column / row, \`cell=row,col\` (header = row 1), \`cell=2,1:2,3\` or \`cell="text"\` only tint cells.
+An optional theme colour follows (\`accent1\` to \`accent6\`, default accent1). Highlight one thing per table, two at most.
+
 ${layoutBlockPrompt()}
 
 ## Code / Logs

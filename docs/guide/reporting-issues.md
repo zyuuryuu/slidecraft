@@ -63,7 +63,7 @@ SlideCraft のセキュリティ設計（ローカル実行・画像はデータ
 
 - **OS と版** — 例：Windows 11 23H2 / macOS 14.5（Apple Silicon）/ Ubuntu 24.04
 - **SlideCraft のバージョン** — [Releases](https://github.com/zyuuryuu/slidecraft/releases) のどのビルドか
-  （例：`v0.6.0`、または `.msi` / `.dmg` / `.AppImage` / `.deb` のどれで入れたか）
+  （例：`v0.7.0`、または `.msi` / `.dmg` / `.AppImage` / `.deb` のどれで入れたか）
 - **入手方法** — インストーラ直接 / Homebrew cask / ソースからビルド（`npm run tauri dev`）
 - **AI 関連なら** — 内蔵オフライン AI か、外部プロバイダ（BYOK）か。ティア（Small / Balanced）も。
   → [AI設定](/guide/ai-setup)
