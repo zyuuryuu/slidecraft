@@ -61,3 +61,17 @@ test("画像の印をドラッグで動かし、角で大きさを変える", as
   const values = await page.locator('[data-mark="0"] input[type="number"]').evaluateAll((els) => els.map((e) => Number((e as HTMLInputElement).value)));
   [50, 40, 40, 50].forEach((v, i) => expect(Math.abs(values[i] - v)).toBeLessThan(1.5));
 });
+
+test("列の揃えと強調をフォームで付けると、プレビューの表に出る（ADR-0050）", async ({ page }) => {
+  await page.goto("/");
+  await seedDeck(page, DECK);
+  await select(page, "書き出しの形式");
+  await cell(page, 1, 1).click();
+  await page.getByRole("group", { name: "揃え" }).getByRole("button", { name: "中央" }).click();
+  await page.getByRole("group", { name: "色で強調" }).getByRole("button", { name: "列" }).click();
+  await expect(page.locator("[data-highlight]")).toHaveText(/2 列目/);
+  const shown = page.locator("td", { hasText: /^メールで送る・印刷する$/ }).last();
+  await expect(shown).toHaveCSS("text-align", "center");
+  await expect(shown).toHaveCSS("border-left-width", "2px");
+  expect(await markdown(page)).toContain("| --- | :-: | --- |");
+});
