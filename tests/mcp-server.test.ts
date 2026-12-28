@@ -94,7 +94,7 @@ describe("mcp server (in-memory client↔server pair)", () => {
   it("export_pptx returns base64 PK-zip bytes (headless native export)", async () => {
     const client = await connect();
     await call(client, "open_project", { dataBase64: bundleB64 });
-    const exp = (await call(client, "export_pptx")).data as { dataBase64: string };
+    const exp = (await call(client, "export_pptx", { includeBase64: true })).data as { dataBase64: string };
     const bytes = Buffer.from(exp.dataBase64, "base64");
     expect(bytes.length).toBeGreaterThan(1000);
     expect(bytes[0]).toBe(0x50); // 'P'
@@ -171,7 +171,7 @@ describe("mcp server (in-memory client↔server pair)", () => {
 
     const v = (await call(client, "validate_deck")).data as { ok: boolean };
     expect(v.ok).toBe(true);
-    const exp = (await call(client, "export_pptx")).data as { dataBase64: string };
+    const exp = (await call(client, "export_pptx", { includeBase64: true })).data as { dataBase64: string };
     expect(Buffer.from(exp.dataBase64, "base64").length).toBeGreaterThan(1000);
 
     // server-side undo/redo work on solo stdio too — no second control plane needed for them.

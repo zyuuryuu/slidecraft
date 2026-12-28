@@ -67,12 +67,11 @@ npm run build:mcp        # → generates dist/mcp/cli.js (esbuild, Node ESM; nod
 node dist/mcp/cli.js     # waits as an MCP server over stdio (normally the agent launches it)
 ```
 
-::: warning Default is --no-fs (base64)
-By default the server never touches the filesystem. The bytes of `.scft` / `.pptx`
-are exchanged **as base64 over stdio** (the trust boundary is "the parent agent that launched it" = the OS user).
-Passing `--root <dir>` enables scoped fs output: `export_pptx` / `save_project` write under `<dir>`
-instead and return a path (output side only for now — see the
-[MCP server spec](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md)).
+::: tip Where exported files go
+The `.pptx`, PDF and PNG files the AI exports, and the `.scft` files it saves, go to the `SlideCraft` folder in your Documents.
+Nothing is written anywhere else, and an existing file is never overwritten: the new one gets a number.
+`--root <dir>` changes the folder it reads and writes. `--no-fs` writes no file at all
+(see the [MCP server spec](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md)).
 :::
 
 ::: details Prerequisites for running from source
@@ -370,7 +369,7 @@ AI apps that support MCP prompts offer these in a menu or as slash commands.
 | Tool | Role |
 |---|---|
 | `validate_deck()` | Deck validation plus `exportReadiness` (scans for un-convertible Mermaid) |
-| `save_project()` | Generates a `.scft` and returns `{dataBase64}` |
+| `save_project()` | Saves a `.scft`. It goes to the SlideCraft folder in Documents and `{path, file}` is returned (`includeBase64: true` returns the contents as `{dataBase64}` instead of a file). The three below work the same way |
 | `export_pptx(onUnsupportedMermaid?, charts?)` | Generates a `.pptx` headlessly as native vectors and returns `{dataBase64, skipped}`. `charts: "native"` turns pie, bar, line and radar charts into PowerPoint charts whose data can be edited |
 | `export_pdf(onUnsupportedMermaid?)` | Prints the deck to PDF and returns `{dataBase64, pages, skipped}` (one slide per page, selectable text; needs a local Chrome/Edge) |
 | `export_png(onUnsupportedMermaid?)` | Turns every slide into a PNG (1920×1080) in one ZIP, numbered in order, and returns `{dataBase64, slides, width, height, skipped}` (needs a local Chrome/Edge; for a long deck, start with `--root` to write a file instead) |
@@ -397,7 +396,7 @@ The flow an agent follows is roughly as follows.
 3. **Follow the next move** — Follow the `hints` attached to each edit's return (deterministic — the same deck yields the same hints).
    Overflow → `split_overflowing_slides`; key-value → `convert_bullets_to_table(i)`.
 4. **Validate** — Check `exportReadiness` with `validate_deck`.
-5. **Output** — Write out the `dataBase64` from `export_pptx` to a `.pptx` yourself (or save a `.scft` with `save_project`).
+5. **Output** — `export_pptx` (or `save_project`) makes the file, in the SlideCraft folder in Documents.
 
 ::: details How errors are returned (overview)
 Every rejection returns as JSON with `{ ok: false }`, and only unexpected exceptions become `isError: true`.

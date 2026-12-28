@@ -66,12 +66,11 @@ npm run build:mcp        # → dist/mcp/cli.js を生成（esbuild, Node ESM。n
 node dist/mcp/cli.js     # stdio で MCP サーバとして待機（通常はエージェントが起動する）
 ```
 
-::: warning 既定は --no-fs（base64）
-既定ではファイルシステムに触れません。`.scft` / `.pptx` のバイト列は
-**base64 で stdio 経由**にやり取りします（信頼境界は「起動した親エージェント」＝OS ユーザー）。
-`--root <dir>` を渡すと、`export_pptx` / `save_project` が代わりに `<dir>` 配下へファイルを書き
-パスを返す scoped fs 出力が有効になります（現時点は出力側のみ。詳細は
-[MCP サーバ仕様](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md)）。
+::: tip 書き出したファイルの場所
+AI が書き出した `.pptx`・PDF・PNG と、保存した `.scft` は、「書類」（ドキュメント）の `SlideCraft` フォルダに入ります。
+書き込むのはこのフォルダだけで、同じ名前のファイルがあれば上書きせずに番号を付けます。
+`--root <dir>` を付けると、読み書きする場所をそのフォルダに変えられます。`--no-fs` を付けると、ファイルを一切書きません
+（[MCP サーバ仕様](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md)）。
 :::
 
 ::: details ソースから動かす前提
@@ -366,7 +365,7 @@ MCP プロンプトに対応した AI アプリでは、メニューやスラッ
 | ツール | 役割 |
 |---|---|
 | `validate_deck()` | deck 検証＋`exportReadiness`（変換不能な Mermaid をスキャン） |
-| `save_project()` | `.scft` を生成して `{dataBase64}` を返す |
+| `save_project()` | `.scft` を保存する。「書類」の SlideCraft フォルダに入れて `{path, file}` を返す（`includeBase64: true` ならファイルにせず中身 `{dataBase64}` を返す）。下の 3 つも同じ |
 | `export_pptx(onUnsupportedMermaid?, charts?)` | `.pptx` を native-vector で headless 生成して `{dataBase64, skipped}` を返す。`charts: "native"` で円・棒・折れ線・レーダーを PowerPoint のグラフ（データの編集ができる形式）にする |
 | `export_pdf(onUnsupportedMermaid?)` | デッキを PDF にして `{dataBase64, pages, skipped}` を返す（1 スライド 1 ページ・文字は選択可・ローカルの Chrome/Edge が必要） |
 | `export_png(onUnsupportedMermaid?)` | 全スライドを 1 枚ずつ PNG（1920×1080）にし、連番の ZIP 1 つにして `{dataBase64, slides, width, height, skipped}` を返す（ローカルの Chrome/Edge が必要。枚数が多いときは `--root` を付けてファイルに書き出す） |
@@ -393,7 +392,7 @@ MCP プロンプトに対応した AI アプリでは、メニューやスラッ
 3. **次の一手に従う** — 編集の戻りに付く `hints`（決定論・同じ deck なら同じ hints）に従う。
    あふれ→`split_overflowing_slides`、key-value→`convert_bullets_to_table(i)`。
 4. **検証** — `validate_deck` で `exportReadiness` を確認。
-5. **出力** — `export_pptx` の `dataBase64` を自分で `.pptx` に書き出す（または `save_project` で `.scft` を保存）。
+5. **出力** — `export_pptx`（または `save_project`）でファイルにします。「書類」の SlideCraft フォルダに入ります。
 
 ::: details エラーの返り方（概略）
 拒否はすべて `{ ok: false }` の JSON で返り、想定外の例外だけが `isError: true` になります。

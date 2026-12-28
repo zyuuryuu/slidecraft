@@ -27,7 +27,7 @@ The server speaks the full contract itself (tool descriptions + `bootstrap`); th
    (overflow, collisions, unbound content and unknown layout pins all surface): do NOT screenshot each round.
 6. **Look once**: when `get_deck_issues` is clean, do ONE visual pass — `get_deck_image()` (whole deck, one labeled sheet;
    `get_deck_html()` without a browser), `get_slide_image(index)` only to zoom in; after a fix, `get_deck_image({onlyChanged:true})` (changed slides only). Then stop.
-7. **Ship**: `validate_deck` (export gate) → `export_pptx`. Both return `{path}` under `--root`, else `{dataBase64}`.
+7. **Ship**: `validate_deck` (export gate) → `export_pptx`. It writes a file (Documents/SlideCraft, or `--root`): tell the user the `file` path.
 
 **Success / failure**: a call succeeded iff its result has neither `ok:false` nor `isError`.
 `{ok:false, error, code}` is a modelled refusal (a normal result): read `error`, fix, retry.

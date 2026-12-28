@@ -6,11 +6,12 @@
 
 - **エージェント＝LLM**：サーバ自身は LLM を呼ばない。公開するのは決定論的な engine 操作だけ。
 - **headless**：webview もブラウザも不要（Node プロセス）。WSL2 の GUI 問題とは無関係。
-- **--no-fs（既定）**：`.scft` / `.pptx` のバイト列は **base64 で stdio をやり取り**する。
-  サーバはファイルシステムに一切触れない（信頼境界は「起動した親エージェント」＝OSユーザ）。
+- **既定**：資料のファイルは読まない。書くのは、AI が書き出し・保存をしたときの**新しいファイルだけ**で、場所は「書類」の `SlideCraft` フォルダ 1 か所
+  （下記「ファイルの受け取り方」・ADR-0051）。信頼境界は「起動した親エージェント」＝OSユーザ。
+- **`--no-fs`**：資料のファイルを一切読み書きしない。中身は頼まれたときだけ base64 で返す。
 - **`--root <dir>`（opt-in・ADR-0035）**：指定すると `export_pptx`/`save_project`（出力）と
   `open_project`/`new_project`（入力）は base64 の代わりに **`<dir>` 配下のファイルで受け渡し**できる
-  （大きいデッキで base64 の +33% と AI コンテキスト圧迫を避ける）。既定（`--no-fs`）は非破壊で温存。
+  （大きいデッキで base64 の +33% と AI コンテキスト圧迫を避ける）。
   詳細は下記「scoped fs 入出力」。
 
 ---
@@ -66,7 +67,7 @@ Windows の注意点：
 - ユーザ PATH が極端に長い（約 1,000 文字超）場合、NSIS インストーラは **PATH を壊さないために編集を見送り**、追加すべきフォルダをダイアログで案内します。その場合は手で追加してください。
 - ランチャを使わず直接登録するなら `command` = `<インストール先>\node.exe`、`args` = `["<インストール先>\cli.cjs"]`（両方とも同じフォルダ）。
 
-**Claude Desktop（`.mcpb`・#517）** — リリースの Assets に Claude Desktop 用バンドル `slidecraft-darwin-arm64.mcpb`（macOS Apple Silicon）/ `slidecraft-win32-x64.mcpb`（Windows x64）が付きます（このファイルが載ったリリース以降）。ダウンロードして Claude Desktop の「設定 → 拡張機能」から入れる（設定画面へのドラッグでも可）と導入され、JSON の手編集は要りません。GUI のテンプレを使うには GUI を起動します。起動の順番は問いません（協働のホストは GUI と一緒に自動で起動・ADR-0040 D1。サーバはツール呼び出しのたびに GUI を探し直す・ADR-0040 D2・#728。Claude Desktop の再起動は要らない）。初めてつなぐときだけ GUI のダイアログで［許可］します（既定は拒否・ADR-0040 D3。許可は資格情報ファイルに覚えるので、起動し直しても再び聞かれない）。許可前の呼び出しは `authorization-pending`、拒否は `authorization-denied`、取り消し後は `authorization-revoked`、GUI の deck をホストへ載せている途中は `host-not-ready` が返ります（どれも `{ok:false, code}`）。中身は MCPB 形式（manifest ＋ `cli.cjs` ＋ **同梱 Node**）で、アプリ本体のインストールとは独立に動きます（Claude Desktop 内蔵の Node には依存しない・ADR-0022）。既定は `--no-fs`（base64）のままです。Linux には Claude Desktop が無いため `.mcpb` はありません。GUI の 協働 パネルにも、この OS 用の `.mcpb` のダウンロードボタンが出ます（最新リリースに無ければその旨を表示）。
+**Claude Desktop（`.mcpb`・#517）** — リリースの Assets に Claude Desktop 用バンドル `slidecraft-darwin-arm64.mcpb`（macOS Apple Silicon）/ `slidecraft-win32-x64.mcpb`（Windows x64）が付きます（このファイルが載ったリリース以降）。ダウンロードして Claude Desktop の「設定 → 拡張機能」から入れる（設定画面へのドラッグでも可）と導入され、JSON の手編集は要りません。GUI のテンプレを使うには GUI を起動します。起動の順番は問いません（協働のホストは GUI と一緒に自動で起動・ADR-0040 D1。サーバはツール呼び出しのたびに GUI を探し直す・ADR-0040 D2・#728。Claude Desktop の再起動は要らない）。初めてつなぐときだけ GUI のダイアログで［許可］します（既定は拒否・ADR-0040 D3。許可は資格情報ファイルに覚えるので、起動し直しても再び聞かれない）。許可前の呼び出しは `authorization-pending`、拒否は `authorization-denied`、取り消し後は `authorization-revoked`、GUI の deck をホストへ載せている途中は `host-not-ready` が返ります（どれも `{ok:false, code}`）。中身は MCPB 形式（manifest ＋ `cli.cjs` ＋ **同梱 Node**）で、アプリ本体のインストールとは独立に動きます（Claude Desktop 内蔵の Node には依存しない・ADR-0022）。書き出しは「書類」の SlideCraft フォルダに保存されます。Linux には Claude Desktop が無いため `.mcpb` はありません。GUI の 協働 パネルにも、この OS 用の `.mcpb` のダウンロードボタンが出ます（最新リリースに無ければその旨を表示）。
 
 **接続診断（`--doctor`・#517）** — 登録したのにツールが見えないときは、登録したコマンドに `--doctor` を付けて実行します：
 
@@ -92,7 +93,7 @@ node dist/mcp/cli.js      # stdio で MCP サーバとして待機（通常は�
 
 > **`build:mcp`（B）** は node_modules を外部化した開発用（リポジトリ内でのみ動く）。**アプリ同梱（A）** は `build:mcp:bundled` で全依存を内包した `cli.cjs`。用途が違うので混同しないこと。
 
-既定は `--no-fs`（base64）。`--root <dir>` を渡すと scoped fs 入出力（下記）が有効になる。登録後、エージェントから下記ツールが見える。
+書き出しの既定の保存先は「書類」の `SlideCraft` フォルダ。`--root <dir>` を渡すと scoped fs 入出力（下記）が有効になる。登録後、エージェントから下記ツールが見える。
 
 ---
 
@@ -164,9 +165,9 @@ client ID と、許可後のクライアント別の秘密を持つ。秘密は�
 | 読む | `get_project_info` | テンプレ名・スライド数・dirty 等 |
 | 読む | `get_slide_fix_request(index)` | 修正リクエスト packet（**エージェントが LLM として埋める**） |
 | 視覚 | `get_slide_image(index)` | 1スライドの**現在の描画を PNG**（image content）で返す＝AI の視覚デザインチェック用。共有 HTML 描画（フォント埋め込み済・preview/HTML 書き出しと同一の painter）をローカルの Chrome/Edge で撮る。960×540px（700 トークン。16:9 でないテンプレートは同じ画素数で、その縦横比）で、折り返しは 1280×720 の描画と同じ（#850）。ブラウザ調達・閉じ込めは下記「スクショの前提」参照。tool-only（`deck://` ミラー無し・ADR-0008） |
-| 視覚 | `get_slide_html(index)` | 1スライドの**現在の描画を自己完結 HTML 文字列**で返す＝`get_slide_image` と同一の共有 HTML（script ゼロ・CSP・フォント埋め込み済＝ページが描く文字だけに絞った可変フォント・日本語 1 枚で 110〜170KB 程度、#833）。ローカル Chrome/Edge が無い環境向け＝呼び出し側の任意の手段でラスタ化できる。`slide://{index}/html` リソースにも同じ内容がある |
+| 視覚 | `get_slide_html(index, full?)` | **AI の接続では、書体と大きな画像を省いて返す**（省いたことはページの先頭に書く・`full:true` で全部入り・ADR-0051）。1スライドの**現在の描画を自己完結 HTML 文字列**で返す＝`get_slide_image` と同一の共有 HTML（script ゼロ・CSP・フォント埋め込み済＝ページが描く文字だけに絞った可変フォント・日本語 1 枚で 110〜170KB 程度、#833）。ローカル Chrome/Edge が無い環境向け＝呼び出し側の任意の手段でラスタ化できる。`slide://{index}/html` リソースにも同じ内容がある |
 | 視覚 | `get_deck_image(start?, columns?, maxSlides?, onlyChanged?)` | deck **全枚（または `start` からの範囲）のサムネイルを 1 枚の PNG**（image content＋`{from,count,total,columns,width,height,truncated,nextStart?}` の text 1 行）で返す＝**仕上がり確認は最後にこれを 1 回**（#522・1 枚ずつ `get_slide_image` を呼ぶ 29 往復を 1 往復に）。各セルは `get_slide_image` と**同一の共有描画**を CSS で縮小したもの（第 2 の描画経路なし・R8）で、左上に 0-based index を描く。既定 5 列・最大 30 枚。画像はどのモデルでも縮小されずに読める大きさ（長辺 1,568px・1,568 トークン以内）に収め、セルは 30 枚で幅 236px、20 枚までで約 300px。セルが 200px を下回る指定（少ない列数で多くの枚数など）では、縮めずに載せる枚数を減らす（#851）。載らなかった分は `truncated:true`＋`nextStart` で続きを取る。ブラウザ要件・未検出時の案内は `get_slide_image` と同じ。細部を読むなら `get_slide_image(index)`。**直した後の再確認は `onlyChanged:true`**：この接続でまだ画像として返していない描画のスライドだけを、全枚シートと同じセル寸法で返す（`{onlyChanged, total, changed:[index…], unchanged, remaining, …}`）。描画は決定論なので「変わった」は描画マークアップのハッシュで厳密に判定する（並べ替えだけのスライドは再送しない・目次など他の編集で描画が変わったスライドは再送する・ノートだけの変更は再送しない）。変化が無ければ画像なし・ブラウザ起動なし。`get_slide_image` と通常の `get_deck_image` で返した描画も「見せた」に数える。`start` とは併用不可 |
-| 視覚 | `get_deck_html(start?, columns?, maxSlides?)` | `get_deck_image` と同一のコンタクトシートを**自己完結 HTML 文字列**で返す（`{html, from, count, total, columns, width, height, truncated, nextStart?}`・script ゼロ・CSP・フォント埋め込み済）。ブラウザ無し環境向け |
+| 視覚 | `get_deck_html(start?, columns?, maxSlides?, full?)` | **AI の接続では `get_slide_html` と同じく軽い版**で、約 45,000 字に収まる枚数だけ載せる（続きは `nextStart`・枚数を指定したときはそのまま）。 `get_deck_image` と同一のコンタクトシートを**自己完結 HTML 文字列**で返す（`{html, from, count, total, columns, width, height, truncated, nextStart?}`・script ゼロ・CSP・フォント埋め込み済）。ブラウザ無し環境向け |
 | 視覚 | `get_image_grid(index, image?)` | スライドの画像（描かれている範囲・`cover` なら見えている切り抜き）に **10% 刻みの目盛り**を重ねた PNG（#858）。スクショの中の部品を赤丸・赤枠で示すとき、だいたいの点（x%, y%）をここで読み取って `snap_mark` に渡す。`image` はスライド内の何枚目の画像か（1 から・既定 1）。ブラウザ要件は `get_slide_image` と同じ |
 | 視覚 | `snap_mark(index, x, y, image?, shape?, label?, prefer?)` | だいたいの点（描かれた画像の x%, y%）→ その下の **UI 部品の外形にぴったりの `<!-- mark: … -->` 行**（`{line, box, snappedTo, next}`・#858）。画素から決める: 部品の塗り（ボタン・入力欄・行・カード。枠線も含む）／ボタンの文字を指したらボタン／ページ上のリンク・ラベル・アイコンはその文字・アイコンの範囲。`prefer:"text"` で部品の中の文字だけ、`"part"` で部品全体。返った `line` を画像の行の直後に足して `set_slide_markdown`。PNG はブラウザ不要、他の形式は `get_slide_image` と同じブラウザで一度描いて読む。部品も文字も無い所は `mark-snap-failed`、画像が無い／枚数外は `mark-no-image` |
 | 編集(内容) | `set_slide_markdown(index, markdown)` | 1スライドを差し替え（図/mermaid 自動保持・zod 検証・不正は never-silent 拒否）。`markdown` が ops の JSON 配列（`setField`／`setCell`／図の `nodeUpdate` 等）なら GUI と同じ `routeSlideEdit` で差分適用し、応答に `route`・`skipped`・`notices` を足す（op の系統を混ぜた配列は `{ok:false, code:"invalid-argument"}` で拒否しスライドは変えない・error に混在した系統名・#764。1 系統の中で形式が不正な配列〔キーの欠け・値の範囲外・不明な op〕も同じく拒否し、error に何番目の op の何が不正か・#776）。配列全体を ` ```json ` 等のフェンス 1 つで囲んでも ops として受ける。`skipped` は効かなかった op の**数**（number。`apply_design_intent` の `skipped` は理由つきの配列で、同名だが型が違う）。op の語彙は `bootstrap` の `toolNotes.slideEdit`（#714） |
@@ -180,10 +181,10 @@ client ID と、許可後のクライアント別の秘密を持つ。秘密は�
 | 構造 | `move_slide(fromIndex, toIndex)` | 純並べ替え（図/レイアウト保持・from===to は no-op） |
 | 構造 | `duplicate_slide(index, position?)` | 複製（structuredClone で図/表/コードを byte-identical に） |
 | 検証 | `validate_deck` | deck 検証＋`exportReadiness`（変換不能 mermaid スキャン） |
-| 保存 | `save_project(filename?)` | `.scft` を生成。既定 `{dataBase64}`。`--root` scope 起動時は scope 配下へ書き出し `{path}`（下記「scoped fs 出力」） |
-| 出力 | `export_pptx(onUnsupportedMermaid?, charts?, filename?)` | `.pptx` を **native-vector で headless 生成**。既定 `{dataBase64, skipped}`。`--root` scope 起動時は `{path, skipped}`。SVG 画像のあるスライドは `svgOnly: {slides, note}`（0 始まり）で知らせる（SVG を読めないアプリでは空白になる）。`charts: "native"` で pie/xychart/scatter/radar をネイティブ chart にし `charts: {native, shapes}` を足す（下記） |
-| 出力 | `export_pdf(onUnsupportedMermaid?, filename?)` | deck を **PDF** に書き出す（1 スライド 1 ページ・13.33×7.5in・文字は選択／検索可・ノートは入らない）。既定 `{dataBase64, pages, skipped}`。`--root` scope 起動時は `{path, pages, skipped}`。描くのは `get_slide_image` と同じ共有描画で、ローカルの Chrome/Edge が要る（下記「スクショの前提」。未検出は `browser-not-found`） |
-| 出力 | `export_png(onUnsupportedMermaid?, filename?)` | 全スライドを 1 枚ずつ **PNG**（16:9 は 1920×1080。4:3 などのテンプレートは同じ倍率で、その縦横比）にし、`slide-01.png` からの連番で **ZIP 1 つ**に書き出す（人に渡す画像。AI の見た目確認は `get_deck_image`／`get_slide_image`）。既定 `{dataBase64, slides, width, height, skipped}`。`--root` scope 起動時は `dataBase64` の代わりに `path`（拡張子は `.zip`）。`--root` 無しで base64 が 9.5MB を超えるときは、接続が切れる前に `scope-not-configured` で断って代わりの方法を案内する。ブラウザの前提は `export_pdf` と同じ |
+| 保存 | `save_project(filename?, includeBase64?)` | `.scft` を生成。`--root` scope 起動時は scope 配下へ書き出し `{path}`（下記「scoped fs 出力」）。既定の保存先は下記「ファイルの受け取り方」 |
+| 出力 | `export_pptx(onUnsupportedMermaid?, charts?, filename?, includeBase64?)` | `.pptx` を **native-vector で headless 生成**。`includeBase64:true` なら `{dataBase64, skipped}`。`--root` scope 起動時は `{path, skipped}`。SVG 画像のあるスライドは `svgOnly: {slides, note}`（0 始まり）で知らせる（SVG を読めないアプリでは空白になる）。`charts: "native"` で pie/xychart/scatter/radar をネイティブ chart にし `charts: {native, shapes}` を足す（下記） |
+| 出力 | `export_pdf(onUnsupportedMermaid?, filename?, includeBase64?)` | deck を **PDF** に書き出す（1 スライド 1 ページ・13.33×7.5in・文字は選択／検索可・ノートは入らない）。`includeBase64:true` なら `{dataBase64, pages, skipped}`。`--root` scope 起動時は `{path, pages, skipped}`。描くのは `get_slide_image` と同じ共有描画で、ローカルの Chrome/Edge が要る（下記「スクショの前提」。未検出は `browser-not-found`） |
+| 出力 | `export_png(onUnsupportedMermaid?, filename?, includeBase64?)` | 全スライドを 1 枚ずつ **PNG**（16:9 は 1920×1080。4:3 などのテンプレートは同じ倍率で、その縦横比）にし、`slide-01.png` からの連番で **ZIP 1 つ**に書き出す（人に渡す画像。AI の見た目確認は `get_deck_image`／`get_slide_image`）。既定 `{dataBase64, slides, width, height, skipped}`。`--root` scope 起動時は `dataBase64` の代わりに `path`（拡張子は `.zip`）。`--root` 無しで base64 が 9.5MB を超えるときは、接続が切れる前に `scope-not-configured` で断って代わりの方法を案内する。ブラウザの前提は `export_pdf` と同じ |
 | lifecycle | `list_documents(docId?)` / `request_document(shareCode?, reason?, requestId?)` / `close_document(docId)` / `undo` / `redo` | 複数ドキュメント lifecycle＋サーバ側 undo/redo。各ドキュメント行/戻りに `contract` 同梱。**資料の 3 本は collab 専用**（solo は常に 1 doc。solo にあるのは `close_document` だけ・ADR-0037 D2／#465）。AI の `list_documents` は渡した `docId` の資料だけを返し、省くと空の一覧と `hint` を返す。`request_document` と AI の `close_document` は下記「資料ごとの許可」。資料を切り替える `select_document` は AI には出ない（GUI の 2025 版の口だけ）。**`undo`/`redo` は solo でも登録され本当に効く**（ADR-0033 D1） |
 | 選択の共有 | `get_user_focus(docId)` | 協働のみ：渡した `docId` の資料を利用者が GUI で見ているとき、その題名と選んでいるスライド（0-based `indices`・フォーカス中の `primaryIndex`）。「このスライド」と言われたらまずこれを読む。GUI の報告が無い・利用者が別の資料を見ているときは `focus:null` と `reason`・`hint`（許可の無い資料の題名や番号は返さない）。GUI 側は選択が落ち着いたら（約 300 ms）`report_focus`（GUI 専用）で報告する（[#847](https://github.com/zyuuryuu/slidecraft/issues/847)・[ADR-0042](adr/0042-ai-app-first-collaboration.md) D3） |
 | 依頼メモ | `list_request_memos(docId, includeResolved?)` / `resolve_request_memo(memoId, resolution?)` | 協働のみ：利用者がスライドに付けた AI 宛ての依頼メモ（例「ここを図にしたい」）を一覧で読み（既定は open だけ・`slideIndex`・`slideTitle`・`text`・`docTitle`）、片付けたら完了にする（`resolution` に何をしたかを一言・本文は変えられない）。メモは挿入・移動・削除・複製・undo の後も同じスライドを指す。そのスライドが消えた・丸ごと置き換えで決められないときは `slideIndex:null`（`slideTitle` は元のタイトル）。共有していない文書のメモは見えない。付ける・消すのは GUI 専用の `add_request_memo` / `remove_request_memo`。ホストの起動中だけ持つ（PPTX・`.scft` には出さない）（[#862](https://github.com/zyuuryuu/slidecraft/issues/862)・[ADR-0042](adr/0042-ai-app-first-collaboration.md) D3） |
@@ -215,6 +216,19 @@ insert / delete / move / duplicate）は**1つの兄弟 envelope**を返す：
 **hints**（決定論・同じ deck→同じ hints）：`{ slideIndex, tool, reason, args? }`。overflow→`split_overflowing_slides`、
 key-value→`convert_bullets_to_table(index)`、長い箇条書き/タイトル無し→`get_slide_fix_request(index)`、枠が足りずに消える内容（`unbound-content`）が
 テンプレの強化で入るとき→`augment_template`（1 回）。
+
+### ファイルの受け取り方（ADR-0051 段 3）
+
+`export_pptx`・`export_pdf`・`export_png`・`save_project` は、AI の接続ではファイルに保存して場所を返す。
+
+| 起動のしかた | 保存先 | 返るもの |
+| --- | --- | --- |
+| 既定（単独起動・協働とも） | 利用者の「書類」（ドキュメント）の `SlideCraft` フォルダ。最初の書き出しで作る。**同じ名前があれば上書きせず**「名前 (2).pptx」にする | `{path, file}`（`file` は利用者に伝える普通のパス） |
+| `--root <dir>` | `<dir>`（下記「scoped fs 入出力」。同じ名前は上書き） | `{path}` |
+| `--no-fs` | 書かない | `{ok:false, code:"no-output-folder"}`（受け取る手段を知らせる） |
+
+`includeBase64:true` なら、どれでもなく中身（`dataBase64`・数万トークン）を返す（`--root` のときは無視）。GUI の接続はこれまでどおり `dataBase64` を受け取る。
+「書類」の場所は OS に聞く（Windows の OneDrive への移動や、Linux の「ドキュメント」という名前に合わせる）。ファイルを渡せなかった `save_project` は「保存済み」にしない。
 
 ### 資料ごとの許可（協働のみ・ADR-0047 D2/D3）
 
@@ -314,7 +328,7 @@ AI アプリで選べる定型の依頼を MCP の `prompts` として出す（�
 3. mutation の戻りの `hints`（次の一手）に従う：溢れ→`split_overflowing_slides`、key-value→`convert_bullets_to_table(i)`、
    文章の手直し→`get_slide_fix_request(i)` で packet を取得しエージェントが Markdown を書いて再適用。
 4. `validate_deck` で `exportReadiness` を確認。
-5. `export_pptx` の `dataBase64` を**自分で `.pptx` に書き出す**（または `save_project` で `.scft` を保存）。
+5. `export_pptx`（または `save_project`）でファイルにする。保存先は「ファイルの受け取り方」。返った `file` を利用者に伝える。
    サーバが `--root <dir>` scope で起動していれば、代わりに `{path}` が返る（下記「scoped fs 入出力」）。
 
 > エンジンが「正しいレイアウト・フォント維持・テンプレ準拠」を保証するので、エージェントは
@@ -349,8 +363,8 @@ AI アプリで選べる定型の依頼を MCP の `prompts` として出す（�
 - **入力**（段階3）：`open_project` / `new_project` は `<dir>` 配下のファイルを直接読み込める
   （`open_project` の `path`／`new_project` の `templatePath`）。
 
-- **opt-in・非破壊**：`--root` を渡さない既定は従来どおり base64（`{dataBase64}`/`{templateBase64}`、
-  byte-identical）。
+- **opt-in・非破壊**：`--root` を渡さないときの入力は従来どおり base64。出力は上の「ファイルの受け取り方」
+  （AI の接続では `includeBase64:true` のときだけ `{dataBase64}`・ADR-0051）。
 - **スコープは 1 ディレクトリに封じる**：`--root` に渡したディレクトリの**実体パス**（symlink 解決済み）だけが
   読み書き対象。`../` traversal・絶対パス・サブディレクトリ・symlink 越えは**すべて拒否**（`{ok:false,
   code:"scope-violation"}`・never-silent）。ファイル名は拡張子（`.pptx` / `.scft`）込みのベア名のみ許可。
@@ -361,8 +375,8 @@ AI アプリで選べる定型の依頼を MCP の `prompts` として出す（�
   `file:///<filename>` のような bare 形式は RFC 8089／`new URL()` 解釈では「絶対パス `/<filename>`」になり
   fs ルート直下を誤って指すため使わない。標準パーサ（`new URL(path).pathname` / Node の
   `fileURLToPath(path)`）でそのまま実ファイルに解決できる。`root` は呼び出し側が自分で渡した `--root` の
-  値なので、絶対パスの echo はリークにならない。`path` フィールドは scope 起動時のみ現れ、未指定時は代わり
-  に `dataBase64` が現れる（両方が同時に返ることはない）。
+  値なので、絶対パスの echo はリークにならない。`includeBase64:true` では
+  代わりに `dataBase64` が現れる（両方が同時に返ることはない）。
 - **入力の `path`／`templatePath` はベア名**（出力の `filename` と同じ形式）：scope 直下のファイル名を渡す
   （`save_project` が返す絶対 `path` をそのまま渡すのではなく、書いた時の `filename` を渡す — write→read の
   往復例は下記）。

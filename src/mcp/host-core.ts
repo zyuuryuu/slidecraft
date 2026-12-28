@@ -55,6 +55,8 @@ export interface HostContext {
   /** An AI connection of the collab host. Its `registry` is a PermittedRegistry (ADR-0047 D2): documents are named by the
    *  handles it was given, and a call that names none is refused. The GUI sees all. */
   sharedOnly: boolean;
+  /** ADR-0051: the folder an AI's exports go to without --root (output-folder.ts). Set by the entry points only. */
+  outputDir?: () => string;
   /** #633: this connection is the collab GUI (it presented the GUI-only token, #730). Its save_project is a READ (template
    *  pull / opening an AI doc as a tab — the human saves locally), so it never marks the host doc saved. */
   guiClient?: boolean;

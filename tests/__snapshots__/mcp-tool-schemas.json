@@ -296,6 +296,9 @@
       "filename": {
         "type": "string"
       },
+      "includeBase64": {
+        "type": "boolean"
+      },
       "docId": {
         "type": "string"
       }
@@ -314,6 +317,9 @@
       },
       "filename": {
         "type": "string"
+      },
+      "includeBase64": {
+        "type": "boolean"
       },
       "docId": {
         "type": "string"
@@ -340,6 +346,9 @@
       },
       "filename": {
         "type": "string"
+      },
+      "includeBase64": {
+        "type": "boolean"
       },
       "docId": {
         "type": "string"
@@ -397,6 +406,9 @@
       },
       "docId": {
         "type": "string"
+      },
+      "full": {
+        "type": "boolean"
       }
     },
     "$schema": "https://json-schema.org/draft/2020-12/schema"
@@ -532,6 +544,9 @@
         "type": "integer",
         "minimum": -9007199254740991,
         "maximum": 9007199254740991
+      },
+      "full": {
+        "type": "boolean"
       },
       "docId": {
         "type": "string"
@@ -946,6 +961,9 @@
     "properties": {
       "filename": {
         "type": "string"
+      },
+      "includeBase64": {
+        "type": "boolean"
       },
       "docId": {
         "type": "string"
