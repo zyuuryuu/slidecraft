@@ -40,8 +40,8 @@ const PAIR_SHARES = [0.5, 0.4, 0.6];
 /** 積んだ表に渡す高さ（文字が要る高さに対する割合）。行の間に少し余裕を持たせる。 */
 const TABLE_ROOM = 1.12;
 const SPARE_LINES = 0.4;
-/** 見積もりの余白は実際の枠より広いので、これだけの超過では文字の大きさを変えない（行）。 */
-const OVER_LINES = 0.6;
+/** 見積もりの余白は、ふつうの枠の余白より 7.2pt 広い。その分だけの超過では文字の大きさを変えない（行）。 */
+const OVER_LINES = 0.3;
 
 type Obstacles = Partial<Pick<LayoutInfo, "decorations" | "images" | "staticTexts">>;
 type Placeable = Pick<LayoutInfo, "placeholders">;
