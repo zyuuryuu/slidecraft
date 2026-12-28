@@ -230,6 +230,10 @@ describe("text size", () => {
     expect(tableFit(RISKS, { w: 12.1, h: 4.6, fontSize: 12, bars: [4] }).fontPt).toBe(14);
     expect(tableFit(RISKS.map((r) => r.slice(0, 3)), { w: 7.6, h: 4.6, fontSize: 12 }).fontPt).toBe(12);
   });
+  it("a circle or a triangle in the text counts as a full-width sign, so that a header with one is not cut into one more line", () => {
+    const rows = (mark: string) => [["項目", `評価<br>${mark}＝良い`], ["品質", "◕"]];
+    expect(computeColumnWidthsEmu(rows("●"), 5)).toEqual(computeColumnWidthsEmu(rows("丸"), 5));
+  });
   it("the columns still add up to the box", () => {
     expect(computeColumnWidthsEmu(RISKS, 9, [4]).reduce((a, b) => a + b, 0)).toBe(9 * 914400);
   });

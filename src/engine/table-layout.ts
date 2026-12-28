@@ -17,6 +17,11 @@ const EMU_PER_INCH = 914400;
 // display columns; everything else counts as 1. Good enough for column-weight purposes.
 const WIDE_RANGES: Array<[number, number]> = [
   [0x1100, 0x115f],
+  // Signs a Japanese font draws as wide as a kanji: ※, arrows, ○●△▼ …, ★☆.
+  [0x203b, 0x203b],
+  [0x2190, 0x2193],
+  [0x25a0, 0x25ff],
+  [0x2605, 0x2606],
   [0x2e80, 0xa4cf],
   [0xac00, 0xd7a3],
   [0xf900, 0xfaff],
