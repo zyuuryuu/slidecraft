@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- **図・グラフ・表に代替テキスト** — 書き出した PPTX の図・グラフ・表に、読み上げソフトが読む説明が入ります（例:「円グラフ。国内 60、海外 40」）。原稿から自動で作るので、書き足すものはありません。PowerPoint の「選択ウィンドウ」での名前も「流れ図 1」「表 1」のように読めるものになります（[#1120](https://github.com/zyuuryuu/slidecraft/issues/1120)）。
+
 ### Changed
 
 - **グラフと Mermaid 図の文字を大きく** — グラフの目盛り・凡例・項目名は 8〜10pt から 12pt 以上に、流れ図の箱の文字は箱に入る範囲で本文に近い大きさ（14〜18pt まで）になります。ガントチャート・年表・ジャーニー・4 象限は、本文の横や枠の中でも縮めずに並べ直すので、2〜7pt まで小さくなることがなくなりました。箱が多くて文字が 8pt より小さくなる図は、レビューで知らせます（これまでは 7pt）。編集できるグラフも同じ大きさで書き出します。すでにある資料も、開き直すと図の見た目が変わります（[#1097](https://github.com/zyuuryuu/slidecraft/issues/1097)・[#1094](https://github.com/zyuuryuu/slidecraft/issues/1094)）。
@@ -17,6 +21,7 @@
 
 ### Fixed
 
+- 図と表の中の日本語が、書き出した PPTX で英語として記録されていたのを直しました（[#1120](https://github.com/zyuuryuu/slidecraft/issues/1120)）。
 - 流れ図などの水平・垂直な矢印が、PowerPoint でわずかに傾いて見えることがあったのを直しました（[#1097](https://github.com/zyuuryuu/slidecraft/issues/1097)）。
 - 流れ図の「前の工程へ戻る」線がスライドの下や右へはみ出すことがあったのを直しました。線は図のすぐ外を通ります（[#1098](https://github.com/zyuuryuu/slidecraft/issues/1098)）。
 

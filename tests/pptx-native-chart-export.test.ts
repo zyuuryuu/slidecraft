@@ -42,16 +42,17 @@ const text = (zip: JSZip, f: string) => zip.file(f)!.async("string");
 // and the pie's % labels take the ink that reads on them; with srgbClr values masked, nothing else moved.
 // #1097 re-pinned slide1-4.xml: the charts' texts are a third larger (9 → 12pt) and their plots leave room for it; the
 // flowchart's labels rise from 11pt to the size their boxes hold, and its straight lines have a side of exactly 0 EMU.
+// #1120 re-pinned slide1-4: name / descr of the figures and lang / altLang of Japanese runs; nothing else moved.
 const DEFAULT_GOLDEN: Record<string, string> = {
   "[Content_Types].xml": "dfacf6b5137abeab2d9fbb6a8de0f0a1f41f175e38850fa368c76c28d6af571a",
   "ppt/slides/_rels/slide1.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide2.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide3.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide4.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
-  "ppt/slides/slide1.xml": "5b937178b281ab5b96feb772cae2ba20d354aa920846cfd4afe7bd544fe4de0b",
-  "ppt/slides/slide2.xml": "0006fdaab356d22c55782979e662b4e6f1a31ae8fb6737b368b4232d64aa98b3",
-  "ppt/slides/slide3.xml": "6745c64e25f7b880ab37500ba28c816d7fa1a38db1a882d9c16aba76fac10de7",
-  "ppt/slides/slide4.xml": "b1f31b3157aa85e43d2a77b12b7265cc745cc319416a6088d4e3fe42bcdf996d",
+  "ppt/slides/slide1.xml": "80397e16bf4024e6d8be118f3e492b400aadc865e84e1bada6628b8b87ad5430",
+  "ppt/slides/slide2.xml": "ffe105a0238559423d356429bfd102829375bc2a998387df0700c0827eed1d46",
+  "ppt/slides/slide3.xml": "b8f432048046ad47442034ca504cfc8cf4f1f00ef1a7673a5a7bd7b608f2a2dd",
+  "ppt/slides/slide4.xml": "ababd5bde63adefa80fed5615bb2158e0b3382a35d5a1b06a66a5c990b71f6c4",
 };
 
 // native chart XML golden (pie / combo bar+line / radar) — pinned after a by-hand read of the XML and a

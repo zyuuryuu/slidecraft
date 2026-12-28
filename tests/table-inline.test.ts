@@ -39,11 +39,11 @@ describe("tableGraphicFrameXml — セル内インライン書式 (#395)", () =>
     const xml = tableGraphicFrameXml([["項目", "区分"], ["**重要**", "通常"]], true, BOX, 10);
     expect(xml).not.toContain("**");
     expect(xml).toContain(
-      `<a:r><a:rPr lang="en-US" sz="1100" b="1"><a:solidFill><a:srgbClr val="1E293B"/></a:solidFill></a:rPr><a:t>重要</a:t></a:r>`,
+      `<a:r><a:rPr lang="ja-JP" altLang="en-US" sz="1100" b="1"><a:solidFill><a:srgbClr val="1E293B"/></a:solidFill></a:rPr><a:t>重要</a:t></a:r>`,
     );
     // 「通常」セルは太字にならない
     expect(xml).toContain(
-      `<a:r><a:rPr lang="en-US" sz="1100"><a:solidFill><a:srgbClr val="1E293B"/></a:solidFill></a:rPr><a:t>通常</a:t></a:r>`,
+      `<a:r><a:rPr lang="ja-JP" altLang="en-US" sz="1100"><a:solidFill><a:srgbClr val="1E293B"/></a:solidFill></a:rPr><a:t>通常</a:t></a:r>`,
     );
   });
 
@@ -57,7 +57,8 @@ describe("tableGraphicFrameXml — セル内インライン書式 (#395)", () =>
   it("ヘッダ行は従来どおり全 run が太字（セル内記法があっても b=\"1\" は重複しない）", () => {
     const xml = tableGraphicFrameXml([["**見出し**", "*注*"], ["x", "y"]], true, BOX, 10);
     expect(xml).not.toMatch(/b="1"[^>]*b="1"/);
-    const headerRuns = [...xml.matchAll(/<a:rPr lang="en-US" sz="1100"([^>]*)>/g)].slice(0, 2).map((m) => m[1]);
+    const headerRuns = [...xml.matchAll(/<a:rPr lang="ja-JP" altLang="en-US" sz="1100"([^>]*)>/g)].slice(0, 2).map((m) => m[1]);
+    expect(headerRuns).toHaveLength(2);
     for (const attrs of headerRuns) expect(attrs).toContain(`b="1"`);
   });
 
@@ -69,7 +70,7 @@ describe("tableGraphicFrameXml — セル内インライン書式 (#395)", () =>
   it("セル内リンクはリゾルバの rId で hlinkClick を持つ（solidFill の後ろ＝スキーマ順）", () => {
     const xml = tableGraphicFrameXml([["A"], ["[仕様](https://e.x)"]], true, BOX, 10, () => "rId5");
     expect(xml).toContain(
-      `<a:rPr lang="en-US" sz="1100"><a:solidFill><a:srgbClr val="1E293B"/></a:solidFill><a:hlinkClick r:id="rId5"/></a:rPr><a:t>仕様</a:t>`,
+      `<a:rPr lang="ja-JP" altLang="en-US" sz="1100"><a:solidFill><a:srgbClr val="1E293B"/></a:solidFill><a:hlinkClick r:id="rId5"/></a:rPr><a:t>仕様</a:t>`,
     );
   });
 

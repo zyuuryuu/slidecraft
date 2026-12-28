@@ -3,6 +3,6 @@
 exports[`wired as a \`\`\`layout fence (no SlideIR change) > exports native shapes (roundRect / custGeom / text) and the preview draws the same texts; golden 1`] = `
 {
   "previewSvg": "f7af024021d2d53ba532921343255537e1986aa2971957f255882518b9f4b8df",
-  "slideXml": "09e562f73fbf014c03f726ef993a2f8be4b96539c23c0ff5fd08478b43aba9eb",
+  "slideXml": "5cd1c6e8ea34cd9190cb06ccbb1ec24d6eb2ca5958d1917c623c84febe33d0b2",
 }
 `;
