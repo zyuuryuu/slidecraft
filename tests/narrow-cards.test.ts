@@ -23,7 +23,7 @@ describe("cards on a company template", () => {
     const lines = (t: string) => {
       const code = drawnSlide(steps(t), l).code!.content;
       const body = l.placeholders[1];
-      return { pad: Number(/padding:(\d+)px/.exec(code)![1]), lines: texts(planLayoutBlock(code, layoutBlockBox(body), { basePt: layoutBlockBasePt(body) }).laid) };
+      return { pad: Number(/padding:(?:\d+px )?(\d+)px/.exec(code)![1]), lines: texts(planLayoutBlock(code, layoutBlockBox(body), { basePt: layoutBlockBasePt(body) }).laid) };
     };
     const cut = lines("第2・第3倉庫で開始し、第4・第5倉庫で端末を配る");
     expect(cut.lines.filter((x) => readsBadly(x.join(""), x))).toEqual([]);

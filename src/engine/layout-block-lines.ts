@@ -21,6 +21,17 @@ export function readsBadly(text: string, lines: readonly string[]): boolean {
   if (lines.length < 2 || !JAPANESE.test(text) || !breaksBadly(text, lines)) return false;
   return !endsWithWord(text, lines) || breaksBadly(text.slice(0, text.lastIndexOf(lines[lines.length - 1].trim())), lines.slice(0, -1));
 }
+const KANJI_PAIR = /[一-鿿々][一-鿿々]/;
+/** A line ends inside a compound (「先行／拠点から」). */
+const splitsCompound = (lines: readonly string[]) => lines.slice(1).some((l, i) => KANJI_PAIR.test([...lines[i]].pop()! + l[0]));
+/** The lines with the last word on its own (「先行拠点から／応援」), when no compound is split then. */
+function lastWordAlone(text: string, maxPt: number, pt: number, count: number): string[] | undefined {
+  const last = phrases(text).pop()!.trim();
+  const rest = text.trimEnd().slice(0, -last.length);
+  if ([...last].length < 2 || !rest.trim()) return undefined;
+  const lines = [...(phraseLines(rest, maxPt, pt, count - 1, false) ?? [])].map((l) => l.trim());
+  return lines.length && !splitsCompound([...lines, last]) ? [...lines, last] : undefined;
+}
 /** A short Japanese text whose lines would cut a word (「手配す／る」) or leave one or two characters alone: as many lines
  *  (one more in a narrow column), ended between words (phrase-break). undefined = the wrapped lines read well, or no such lines fit. */
 export function wholeWords(text: string, wrapped: readonly string[], maxPt: number, pt: number): string[] | undefined {
@@ -29,7 +40,8 @@ export function wholeWords(text: string, wrapped: readonly string[], maxPt: numb
   const whole = (count: number) => phraseLines(text, maxPt, pt, count, false)?.map((l) => l.trim());
   const more = narrow && wrapped.length < MAX_NARROW_LINES ? wrapped.length + 1 : wrapped.length;
   const longer = () => { const l = whole(more); return l?.every((o) => [...o].length > 1) ? l : undefined; };
-  const lines = whole(wrapped.length) ?? longer();
+  const found = whole(wrapped.length);
+  const lines = found && splitsCompound(found) ? lastWordAlone(text, maxPt, pt, wrapped.length) ?? found : found ?? longer();
   return lines && lines.length > 1 && lines.every(Boolean) ? lines : undefined;
 }
 

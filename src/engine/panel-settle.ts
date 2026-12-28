@@ -27,7 +27,7 @@ const ENLARGED = /^(Compare|KPI|Process)\./;
 /** これより余りが少なければ、配り直さない。大きくした後にも、これだけは残す。 */
 const MIN_FREE = 0.4;
 /** 大きくした見出しは、ページの題名のこの割合まで。本文は、見出しとの差が分かるように見出しのこの割合まで。 */
-const HEAD_TO_TITLE = 0.95;
+export const HEAD_TO_TITLE = 0.95;
 const BODY_TO_HEAD = 0.87;
 /** 見出しの文字の下端から、本文の枠の文字の上端まで（inch）。比較でも手順でもカードでも同じ。 */
 const HEAD_GAP = 0.36;

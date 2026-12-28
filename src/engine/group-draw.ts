@@ -16,6 +16,10 @@ import { withFootNotes } from "./foot-notes";
 import { itemBody, readGroupItem } from "./group-form";
 import { splitHeadingIcon } from "./group-overlay";
 import { isGroupedLayout } from "./group-layout";
+import { FILL } from "./body-balance";
+import { HEAD_TO_TITLE } from "./panel-settle";
+import { titlePtOf } from "./panel-heads";
+import { STEP_SCALE } from "./layout-block-flex";
 import { readsBadly } from "./layout-block-lines";
 import { kpiValueIndex } from "./kpi-value-line";
 import { beforeAfterRole, takesMark } from "./md-separators";
@@ -28,10 +32,10 @@ import type { LayoutInfo } from "./template-loader";
 import { bodyPlaceholders } from "./visual-placement";
 
 type Kind = "card" | "step" | "kpi" | "compare" | "beforeAfter";
-type Step = "small" | "medium" | "large" | "x-large" | "xx-large" | "xxx-large";
+type Step = "small" | "medium" | "large" | "1.5em" | "x-large" | "xx-large" | "xxx-large";
 interface Item { icon?: string; heading: InlineSegment[]; number?: string; value?: InlineSegment[]; body: Paragraph[]; current: boolean }
 /** One way to draw the items: how many stand in a row (0 = one per line, heading left and text right) and the sizes. */
-interface Look { cols: number; head: Step; text: Step; value: Step; pad: number; /** the numbers' colour, as CSS */ ink?: string }
+interface Look { cols: number; head: Step; text: Step; value: Step; pad: number; /** more room above, below and between the texts */ airy?: boolean; /** the numbers' colour, as CSS */ ink?: string }
 
 const isItem = (idx: string) => /^[1-9]$/.test(idx);
 const itemsOf = (slide: SlideIR) => slide.placeholders.filter((p) => isItem(p.idx)).sort((a, b) => Number(a.idx) - Number(b.idx));
@@ -91,13 +95,17 @@ const headingHtml = (it: Item, look: Look, style = "") => (it.heading.length ? `
 const iconHtml = (it: Item) => (it.icon ? `<icon name="${it.icon}" style="color:var(--accent1); width:40px"/>` : "");
 const badge = (n: string) => div("background:var(--accent1); border-radius:22px; width:44px; height:44px; display:flex; flex-direction:column; justify-content:center", `<h3 style="font-size:medium; text-align:center">${n}</h3>`);
 
+/** A page with little text: the room goes between the texts of the cards, not under them. */
+const AIRY = { pad: 32, gap: 22, room: 1.05 };
+const padding = (look: Look) => `padding:${look.airy ? `${AIRY.pad}px ${look.pad}px` : `${look.pad}px`}`;
+
 /** One item as a card. */
 function cardHtml(kind: Kind, it: Item, i: number, look: Look, marked: boolean): string {
   const card = `flex:1; background:${tint(CARD_TINT)}; border-radius:10px${it.current ? "; border:3px solid var(--accent1)" : ""}`;
-  const pad = `padding:${look.pad}px`;
+  const pad = padding(look), gap = (px: number) => column(look.airy ? AIRY.gap : px);
   if (kind === "kpi") {
     const center = "; text-align:center";
-    return div(`${card}; ${pad}; ${column(8)}; justify-content:center`,
+    return div(`${card}; ${pad}; ${gap(8)}; justify-content:center`,
       it.icon ? div("display:flex; justify-content:center", iconHtml(it)) : "",
       it.heading.length ? `<p style="font-size:${look.head}${center}">${inline(it.heading)}</p>` : "",
       it.value ? `<h2 style="font-size:${look.value}${center}${look.ink ?? ""}">${inline(it.value)}</h2>` : "", bodyHtml(it.body, look.text, center));
@@ -108,17 +116,17 @@ function cardHtml(kind: Kind, it: Item, i: number, look: Look, marked: boolean):
     const name = it.heading.length ? headingHtml(it, look, "; text-align:center") : kind === "beforeAfter" ? `<h3 style="font-size:${look.head}; text-align:center">${beforeAfterRole(i + 1) === "before" ? "Before" : "After"}</h3>` : "";
     return div(`${card}; ${column(0)}`,
       name && div(`background:${pale ? tint(35) : "var(--accent1)"}; border-radius:10px; padding:10px 16px`, name),
-      div(`${pad}; ${column(10)}`, iconHtml(it), bodyHtml(it.body, look.text)));
+      div(`${pad}; ${gap(10)}`, iconHtml(it), bodyHtml(it.body, look.text)));
   }
   const top = kind === "step" ? div("display:flex; gap:12px; align-items:center", badge(it.number ?? String(i + 1)), iconHtml(it), div("flex:1", headingHtml(it, look))) : iconHtml(it) + headingHtml(it, look);
-  return div(`${card}; ${pad}; ${column(12)}`, top, bodyHtml(it.body, look.text));
+  return div(`${card}; ${pad}; ${gap(12)}`, top, bodyHtml(it.body, look.text));
 }
 
 /** One item as a full-width line: its heading (and KPI value) on the left, its text on the right. */
 function lineHtml(kind: Kind, it: Item, i: number, look: Look): string {
   const lead = kind === "step" ? badge(it.number ?? String(i + 1)) : iconHtml(it);
   const value = it.value ? `<h2 style="font-size:${look.head}${look.ink ?? ""}">${inline(it.value)}</h2>` : "";
-  return div(`flex:1; background:${tint(CARD_TINT)}; border-radius:10px; padding:${look.pad}px; display:flex; gap:20px; align-items:center${it.current ? "; border:3px solid var(--accent1)" : ""}`,
+  return div(`flex:1; background:${tint(CARD_TINT)}; border-radius:10px; ${padding(look)}; display:flex; gap:20px; align-items:center${it.current ? "; border:3px solid var(--accent1)" : ""}`,
     lead, div("flex:2", headingHtml(it, look)), value && div("flex:1", value), div(`flex:5; ${column(4)}`, bodyHtml(it.body, look.text)));
 }
 
@@ -158,8 +166,7 @@ function numberInk(themeColors: Record<string, string> | undefined): string {
 }
 
 const PX_PER_IN = 96;
-const CARD_SHARE = 0.8; // of the body's height
-const ROOM = 1.15;
+const ROOM = 1.15; // the height of the cards, in heights of their text
 const heightOf = (plan: LayoutBlockPlan) => plan.laid.kids[0]?.h ?? 0;
 const fits = (plan: LayoutBlockPlan, h: number) => heightOf(plan) <= h && !plan.issues.some((i) => issueRule(i) !== "layout-block-unsupported");
 /** Big numbers stay on one line, with room to spare (a machine without the template's typeface draws them wider), and so
@@ -174,6 +181,13 @@ function readsWell(l: Laid): boolean {
 /** How badly the texts of the cards break: 2 for a cut word, 1 for a line more than plain wrapping needs. */
 const badBreaks = (l: Laid): number => (l.node.t === "text" ? (readsBadly((l.lines ?? []).join(""), l.lines ?? []) ? 2 : Number(!!l.longer)) : l.kids.reduce((n, k) => n + badBreaks(k), 0));
 const NARROW_PAD = 0.7; // of the look's own padding
+
+/** Cards of a comparison, KPIs and steps whose text leaves the body emptier than FILL are read with text 1.25 times as
+ *  large, as on the bundled templates (panel-settle, MAX_ENLARGE); the numbers of a KPI are large already. Plain cards are not. */
+const ENLARGED: Partial<Record<Step, Step>> = { medium: "large", large: "1.5em" };
+const enlarged = (kind: Kind, look: Look): Look | undefined =>
+  kind !== "card" && ENLARGED[look.head] && look.text === "medium" ? { ...look, head: ENLARGED[look.head]!, text: "large" } : undefined;
+const lineCounts = (l: Laid): number[] => (l.node.t === "text" ? [l.lines?.length ?? 0] : l.kids.flatMap(lineCounts));
 
 /** The slide as it is DRAWN on `layout`: its items as one ```layout block in the only body box, or the slide itself.
  *  `themeColors` only colours it: a caller that reads places alone may leave it out. */
@@ -198,10 +212,20 @@ export function drawnSlide(stored: SlideIR, layout: LayoutInfo | undefined, them
   };
   const chosen = tried.find((t) => fits(t.plan, box.h) && fullSize(t.plan) && readsWell(t.plan.laid)) ?? tried.find((t) => fits(t.plan, box.h) && fullSize(t.plan)) ??
     tried.find((t) => fits(t.plan, box.h)) ?? tried[tried.length - 1]; // none fits: the review says so (layout-block-fit)
-  const { look, plan } = badBreaks(chosen.plan.laid) > 0 ? narrower(chosen) : chosen;
-  // As on the bundled templates' own cards (template-finish, PANEL_H): from the top of the body, at every page the same,
-  // down over about 80% of it. Lower cards leave the page looking unfinished below.
-  const height = Math.min(box.h, Math.max(heightOf(plan) * ROOM, box.h * CARD_SHARE));
+  const larger = (t: { look: Look; plan: LayoutBlockPlan }) => {
+    const look = enlarged(kind, t.look);
+    if (!look || heightOf(t.plan) > box.h * FILL || items.some((it) => it.body.some((p) => p.bullet && p.level))) return t;
+    if (STEP_SCALE[look.head] * opts.basePt > titlePtOf(slide, layout) * HEAD_TO_TITLE) return t;
+    const before = lineCounts(t.plan.laid), big = plannedAs(look);
+    const same = lineCounts(big.plan.laid).every((n, i) => n <= before[i]);
+    return same && fits(big.plan, box.h) && big.plan.basePt >= t.plan.basePt && readsWell(big.plan.laid) ? big : t;
+  };
+  const best = larger(chosen);
+  const settled = badBreaks(best.plan.laid) > 0 ? narrower(best) : best;
+  const airy = heightOf(settled.plan) <= box.h * FILL ? plannedAs({ ...settled.look, airy: true }) : settled;
+  const { look, plan } = heightOf(airy.plan) <= box.h * FILL ? airy : settled;
+  // From the top of the body, as tall as the text and a little room: taller cards stand empty below their text.
+  const height = Math.min(box.h, heightOf(plan) * (look.airy ? AIRY.room : ROOM));
   const px = Math.floor(height * PX_PER_IN);
   const content = blockHtml(kind, items, look, `height:${px}px; `);
   const drawn: SlideIR = { ...slide, placeholders: slide.placeholders.filter((p) => !isItem(p.idx)), code: { lang: LAYOUT_LANG, content, placeholderIdx: "1" } };
