@@ -13,6 +13,7 @@ import { mermaidSources, withMermaidSvg } from "../engine/slide-figures";
 import type { ChartsMode } from "../engine/pptx-native-chart";
 import type { TemplateData } from "../engine/template-loader";
 import { MERMAID_CONFIG, rasterizeSvgToPng } from "./mermaid";
+import { imageToPng } from "./image-to-png";
 
 /** @param charts "native" = charts as PowerPoint's own, with their data (#554); any other figure stays shapes. */
 export async function renderDeckToPptxBytes(deck: DeckIR, templateData: TemplateData, charts: ChartsMode = "shapes"): Promise<Uint8Array> {
@@ -36,6 +37,6 @@ export async function renderDeckToPptxBytes(deck: DeckIR, templateData: Template
       return svgs.size ? withMermaidSvg(slide, (m) => svgs.get(m)) : slide;
     })),
   };
-  const buffer = await generatePptx(deckWithSvg, templateData, rasterizeSvgToPng, { charts });
+  const buffer = await generatePptx(deckWithSvg, templateData, rasterizeSvgToPng, { charts, imageToPng });
   return buffer as unknown as Uint8Array;
 }

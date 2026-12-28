@@ -152,9 +152,9 @@ describe("#645 裁定 A: ラベル枠へ流れる kpi の説明行も buNone", (
  */
 const NON_KPI_DIGEST: Record<string, string> = {
   // writer と REPORT_PRESET は slide XML が同じ（配色・フォントは theme/master 側）なので digest も同じ。
-  writerDefault: "66509a3976ff25ea2daf531d0360d864b194d3ffd0f121bae52023a205aac59f", // 本文の小見出し（###）をプレビューと同じ太字で書き出すため再記録（太字を外すと前の値に戻ることを確認）。その前は枠の体裁を lvl1pPr へ、題名の枠を title 型へ変えたため再記録（その前は #975 の番号つき矢印）
-  reportPreset: "66509a3976ff25ea2daf531d0360d864b194d3ffd0f121bae52023a205aac59f", // 本文の小見出し（###）をプレビューと同じ太字で書き出すため再記録（太字を外すと前の値に戻ることを確認）。その前は枠の体裁を lvl1pPr へ、題名の枠を title 型へ変えたため再記録（その前は #975 の番号つき矢印）
-  report: "5c82cda1b43f4dad57612ba82e91a042434864e3f8fa19137ee78c93f74f7f1d", // 同じく ### の太字
+  writerDefault: "66509a3976ff25ea2daf531d0360d864b194d3ffd0f121bae52023a205aac59f", // 本文枠の ### 見出しを太字で書くため再記録（#1091。その b="1" を除くと前の値と一致）
+  reportPreset: "66509a3976ff25ea2daf531d0360d864b194d3ffd0f121bae52023a205aac59f", // 本文枠の ### 見出しを太字で書くため再記録（#1091。その b="1" を除くと前の値と一致）
+  report: "5c82cda1b43f4dad57612ba82e91a042434864e3f8fa19137ee78c93f74f7f1d", // 同上
 };
 
 describe("#645 kpi 以外のスライドの slide XML は byte-identical", () => {
