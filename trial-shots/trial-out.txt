@@ -1,0 +1,19 @@
+exit 0, 9134 ms
+
+== saveAndOpen
+first save dialog: Save As :: 移行計画レビュー
+PASS  project file written  297030
+after save: 類 | ＋ 日付 | ＋ フッター | スライドの設定 | 並べ方・見せ方・章・ノート | ▸ | プレビュー — スライド 1 | 🎨 | 技術報告 スタンダード水色 | 移行計画レビュー | 第2四半期 | 1 | − | 100% | ＋ | C:\Users\runneradmin\Documents\資料 (案)＆提案\提案 第1版.scft | 保存しました: 提案 第1版.scft
+PASS  Ctrl+S writes back without a dialog   | ＋ 日付 | ＋ フッター | スライドの設定 | 並べ方・見せ方・章・ノート | ▸ | プレビュー — スライド 1 | 🎨 | 技術報告 スタンダード水色 | 移行計画レビュー改 | 第2四半期 | 1 | − | 100% | ＋ | C:\Users\runneradmin\Documents\資料 (案)＆提案\提案 第1版.scft | 保存しました: 提案 第1版.scft
+PASS  save as suggests the file  Save As :: 提案 第1版
+md dialog: Save As :: 別の版
+PASS  md  
+PASS  double click while running opens a tab  397 ms, processes 1 -> 1
+PASS  an opened file is saved in place  
+html dialog: Save As :: 受け取った版
+html <title>: <title>受け取った版
+same file twice: SlideCraft | ↶ | ↷ | 📁 ファイル | ▾ | 📝 原稿入力 | ✨ AI | ⚙ | 別の版 | × | 受け取った版 | × | 提案 第1版 | × | スライド | 📑 | ＋ | 移行計画レビュー改 | 第2四半期 | 1 | ⧉ | 🗑 | 1 | 現状分析 | •月間アクティブ率は73パーセント | •平均レスポンスは3.2秒 | 2 | ⧉ | 🗑 | 2 | 売上の推移 | 0 | 50 | 100 | 150 | 200 | 4月 | 5月 | 6月 | 3 | ⧉
+PASS  double click, cold start  961 ms
+PASS  still shown after 2.5 s  
+   (48 s)
+8/8 passed; trial-shots
