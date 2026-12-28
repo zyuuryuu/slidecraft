@@ -130,6 +130,8 @@ describe("グラフの XML", () => {
 
   it("円の値は、1,000 以上があれば 3 桁で区切る。固定の文字でも同じ", () => {
     expect(new Set(officeChartXml(pie([5600, 600])).match(/formatCode="[^"]*"/g))).toEqual(new Set(['formatCode="[&lt;1]0%;#,##0"']));
+    // LibreOffice writes the value in the format of the data
+    expect(officeChartXml(pie([5600, 600]).replace("<c:val>", "<c:val><c:numCache>"))).toContain("<c:val><c:numCache><c:formatCode>#,##0</c:formatCode>");
     expect(officeChartXml(pie([1234.5, 600]))).toContain('formatCode="[&lt;1]0%;#,##0.0"');
     expect([...officeChartXml(pie([5600])).matchAll(/<a:t>([^<]*)/g)].map((m) => m[1])).toEqual(["5,600", "100%"]);
   });

@@ -46,11 +46,14 @@ function pieLabels(group: string): string {
     const points = pointValues(ser);
     const total = points.reduce((sum, p) => sum + p.value, 0);
     const linked = points.length > 1 && points.every((p) => p.value >= 1);
-    return ser.replace(/<c:dLbls>[\s\S]*?<\/c:dLbls>/, (labels) => {
+    const format = sliceFormat(points.map((p) => p.value));
+    // LibreOffice は値のほうをデータの書式で書く
+    const data = format === "General" ? ser : ser.replace(/(<c:val>[\s\S]*?<c:numCache>)(?:\s*<c:formatCode>[^<]*<\/c:formatCode>)?/, `$1<c:formatCode>${format}</c:formatCode>`);
+    return data.replace(/<c:dLbls>[\s\S]*?<\/c:dLbls>/, (labels) => {
       const shown = labels
         .replace(/<c:showVal val="\d"\/>/g, '<c:showVal val="1"/>').replace(/<c:showCatName val="\d"\/>/g, '<c:showCatName val="0"/>')
         .replace(/(<c:showBubbleSize val="\d"\/>)(?!\s*<c:separator>)/g, `$1${SEPARATOR}`);
-      if (linked) return shown.replace(/<c:numFmt formatCode="[^"]*"/g, `<c:numFmt formatCode="${`[<1]0%;${sliceFormat(points.map((p) => p.value))}`.replace(/</g, "&lt;")}"`);
+      if (linked) return shown.replace(/<c:numFmt formatCode="[^"]*"/g, `<c:numFmt formatCode="${`[<1]0%;${format}`.replace(/</g, "&lt;")}"`);
       return shown.replace(/<c:dLbl>[\s\S]*?<\/c:dLbl>/g, (label) => {
         const p = points.find((q) => q.idx === label.match(/<c:idx val="(\d+)"/)?.[1]);
         const style = label.match(/<a:defRPr\b([^>]*)>([\s\S]*?)<\/a:defRPr>/);

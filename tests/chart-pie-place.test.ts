@@ -77,12 +77,25 @@ describe("the place of the circle and of the numbers in the native chart", () =>
 
   it("moves only the 6% to the rim, along its own slice", () => {
     const lay = computePieLayout(SPEC, 0.8, region);
-    expect(lay.slices.map((s) => nearRim(lay, s.pct))).toEqual([false, false, false, true]);
+    expect(lay.slices.map((s) => nearRim(lay, s) !== undefined)).toEqual([false, false, false, true]);
+    const out = nearRim(lay, lay.slices[3])! - 0.5;
+    expect(out).toBeGreaterThan(0.2);
     const moves = nc.pointLabelMoves!;
     expect(moves.slice(0, 3)).toEqual([undefined, undefined, undefined]);
     const a = (lay.slices[3].midDeg * Math.PI) / 180;
-    expect(moves[3]!.x * frame.w).toBeCloseTo(0.3 * circle.r * Math.cos(a), 3);
-    expect(moves[3]!.y * frame.h).toBeCloseTo(0.3 * circle.r * Math.sin(a), 3);
+    expect(moves[3]!.x * frame.w).toBeCloseTo(out * circle.r * Math.cos(a), 3);
+    expect(moves[3]!.y * frame.h).toBeCloseTo(out * circle.r * Math.sin(a), 3);
+  });
+
+  it("moves a slice further out when its amount stands over the share", () => {
+    const lay = { r: 1.1, valuePt: 11 };
+    const at = (pct: number, amount?: string) => nearRim(lay, { pct, midDeg: 213 }, amount);
+    expect([at(18), at(56, "5,600")]).toEqual([undefined, undefined]);
+    const out = at(18, "1,800")!;
+    expect(out).toBeGreaterThan(0.5);
+    // the far corner of the text stays inside the circle
+    const [a, w, h] = [(213 * Math.PI) / 180, (estTextWidth("1,800", 11) / 72), (2.2 * 11) / 72];
+    expect(Math.hypot(out * lay.r * Math.abs(Math.cos(a)) + w / 2, out * lay.r * Math.abs(Math.sin(a)) + h / 2)).toBeLessThan(lay.r);
   });
 
   it("writes the move into that slice's label", async () => {

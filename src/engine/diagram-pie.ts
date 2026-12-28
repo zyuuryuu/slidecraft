@@ -127,15 +127,22 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
   };
 }
 
-/** Where a number stands, as a share of the radius: PowerPoint's own middle of a slice, and near the rim. */
+/** Where PowerPoint's own middle of a slice is, and the furthest a number goes, as shares of the radius. */
 export const AT_MIDDLE = 0.5;
-export const AT_RIM = 0.8;
-/** Whether a slice's number stands near the rim: in the middle of the slice it would reach both of its edges. */
-export function nearRim(lay: Pick<PieLayout, "r" | "valuePt" | "hole">, pct: number): boolean {
-  if (lay.hole || pct >= 25) return false;
-  const inner = lay.r * AT_MIDDLE - lay.valuePt / 144; // the lower edge of the text, where the slice is narrower
-  const text = ((`${Math.round(pct)}`.length * 0.6 + 1) * lay.valuePt) / 72; // a bold % is about 1em wide
-  return 2 * inner * Math.tan((pct * Math.PI) / 100) < text * 1.3;
+const AT_RIM = 0.8;
+/** How far out a slice's number (and its `amount`, written over it) stands when it would reach both edges of the slice in
+ *  the middle: as near the rim as it stays inside the circle. Undefined = it stays in the middle. */
+export function nearRim(lay: Pick<PieLayout, "r" | "valuePt" | "hole">, s: { pct: number; midDeg: number }, amount = ""): number | undefined {
+  if (lay.hole || s.pct >= 25) return undefined;
+  const h = (lay.valuePt * (amount ? 2.2 : 1)) / 72;
+  const w = (Math.max(`${Math.round(s.pct)}`.length * 0.6 + 1, amount.length * 0.55) * lay.valuePt) / 72; // a bold % is about 1em wide
+  const inner = lay.r * AT_MIDDLE - h / 2; // the lower edge of the text, where the slice is narrower
+  if (2 * inner * Math.tan((s.pct * Math.PI) / 100) >= w * 1.3) return undefined;
+  const [dx, dy] = [Math.abs(Math.cos((s.midDeg * Math.PI) / 180)), Math.abs(Math.sin((s.midDeg * Math.PI) / 180))];
+  const inside = (at: number) => Math.hypot(at * lay.r * dx + w / 2, at * lay.r * dy + h / 2) <= lay.r * 0.97;
+  let at = AT_RIM;
+  while (at > AT_MIDDLE && !inside(at)) at -= 0.02;
+  return at;
 }
 
 /** The circle of a pie fitted into `region`, on the slide (inches). */
@@ -243,7 +250,7 @@ export function paintPie(dt: DrawTarget, lay: PieLayout, theme: ThemeConfig): vo
     } else dt.wedge(cx, cy, r, s.startDeg, s.endDeg, { fill: paint(s), line: { color: sep, width: 1.25 } });
     if (s.pct >= minPct) {
       const rad = (s.midDeg * Math.PI) / 180;
-      const at = nearRim(lay, s.pct) ? r * AT_RIM : labelR;
+      const at = r * (nearRim(lay, s) ?? labelR / r);
       const lx = cx + at * Math.cos(rad);
       const ly = cy + at * Math.sin(rad);
       dt.text(
