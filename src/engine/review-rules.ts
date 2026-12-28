@@ -29,6 +29,7 @@ export type ReviewRuleId =
   | "table-merge-invalid"
   | "diagram-node-shrink"
   | "diagram-invalid"
+  | "chart-value-outside-axis"
   | "table-dropped"
   | "image-dropped"
   | "meta-key-dropped"
@@ -74,6 +75,7 @@ export const REVIEW_RULES: readonly ReviewRule[] = [
   { id: "table-merge-invalid", level: "warn" }, // ADR-0046: `<<` / `^^` が結合できず文字のまま描かれる
   { id: "diagram-node-shrink", level: "warn" },
   { id: "diagram-invalid", level: "warn" },
+  { id: "chart-value-outside-axis", level: "warn" }, // #1057: 棒・折れ線の値が縦軸の範囲（ymin / ymax）の外で、端で切れて描かれる
   { id: "table-dropped", level: "info" },
   { id: "image-dropped", level: "info" },
   { id: "meta-key-dropped", level: "warn" },
@@ -87,7 +89,7 @@ export const REVIEW_RULES: readonly ReviewRule[] = [
   { id: "density-target", level: "info" }, // #596: テンプレの密度目標（StylePreset.density）超え。get_deck_issues が density-hint.ts で足す
   { id: "kpi-value-overflow", level: "warn" }, // #643: KPI の値が値の枠に 1 行で収まらない（kpi-overflow.ts）
   { id: "body-box-overflow", level: "warn" }, // #820: 本文が実際に入る枠（レイアウトの本文枠）に収まらない（body-box-fit.ts）
-  { id: "layout-block-fit", level: "warn" }, // #854: ```layout ブロックのはみ出し・小さすぎる文字・低コントラスト
+  { id: "layout-block-fit", level: "warn" }, // #854: ```layout ブロックのはみ出し・小さすぎる文字・低コントラスト・数字や単語の途中の改行（#1059）
   { id: "layout-block-unsupported", level: "warn" }, // #854: ```layout ブロックの部分集合の外（無視したタグ・CSS・色・アイコン）
   { id: "mark-dropped", level: "warn" }, // #858: `<!-- mark -->` が書式違反か直前に画像が無く、描かれない（parse notice）
   { id: "mark-target-missing", level: "warn" }, // #858: 指したセル・文字が無く、描かれない

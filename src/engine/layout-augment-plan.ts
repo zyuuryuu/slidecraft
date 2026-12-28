@@ -16,7 +16,7 @@ import type { SlideIR } from "./slide-schema";
 import { slideMarker } from "./slide-markers";
 import { isContentBody, placeholderRole, layoutRole, type LayoutCatalog } from "./template-catalog";
 import { columnFontSize, DEFAULT_SHRINK_RULE, type ColumnCount, type ShrinkRule } from "./column-font-shrink";
-import { AUGMENT_GROUP_SUFFIX } from "./group-layout";
+import { AUGMENT_GROUP_SUFFIX, VALUE_FONT_RATIO } from "./group-layout";
 import {
   ALL_AUGMENT_STRUCTURES, DEFAULT_AUGMENT_STRUCTURES, GROUP_STRUCTURES, STRUCTURE_LABEL, columnsOf, isGroupStructure, layoutDefGutterRatio, structureGeometry,
   type AugmentStructure,
@@ -195,7 +195,9 @@ export function planAugmentation(tpl: Pick<TemplateData, "layouts">, catalog: La
     const geo = structureGeometry(structure);
     const colW = (base.box.w - base.box.w * geo.gutterRatio * (n - 1)) / n;
     const headSize = Math.max(levelSizes[0], floorHalf(Math.min(levelSizes[0] * geo.headScale, geo.headPtPerInch * colW)));
-    return { structure, columns: n, name, idxs: columnIdxs(layout, body.idx, n * 2), levelSizes, group: { kind, headSize } };
+    // #1051: KPI の項目名は、数字がはっきり大きく見える大きさまでに抑える（値枠の判定と同じ比・R8）。
+    const sizes = kind === "kpi" ? levelSizes.map((pt) => Math.min(pt, floorHalf(headSize / VALUE_FONT_RATIO))) : levelSizes;
+    return { structure, columns: n, name, idxs: columnIdxs(layout, body.idx, n * 2), levelSizes: sizes, group: { kind, headSize } };
   });
   return { rule, base, add, skipped };
 }

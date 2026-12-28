@@ -10,6 +10,7 @@
  * passes in/out ([[primary-surface-deck]], ROADMAP "次の2課題").
  */
 
+import { readLayoutName } from "./layout-name";
 import JSZip from "jszip";
 import { z } from "zod";
 import { DeckIRSchema, type DeckIR } from "./slide-schema";
@@ -126,6 +127,11 @@ function stripSvgCache(deck: DeckIR): DeckIR {
   };
 }
 
+/** #1047: a pin saved by an older version spells the layout name as the XML does (`&#xA;`, `&amp;`). */
+function readPins(deck: DeckIR): DeckIR {
+  return { ...deck, slides: deck.slides.map((s) => ({ ...s, layout: readLayoutName(s.layout) })) };
+}
+
 /** Bundle the deck + its template into a `.scft` zip (Uint8Array). */
 export async function bundleProject(
   deck: DeckIR,
@@ -164,7 +170,7 @@ export async function openProject(bytes: ArrayBuffer | Uint8Array): Promise<{ de
   const rawDeck = JSON.parse(await readCappedString(deckFile, ZIP_LIMITS.deckJson));
   const parsed = DeckIRSchema.parse(migrateProjectDeck(rawDeck, fileVersion));
   assertDeckBounds(parsed);
-  const deck = stripSvgCache(parsed); // untrusted svgCache is an XSS carrier — force fresh re-render (ADR-0016 F2)
+  const deck = readPins(stripSvgCache(parsed)); // untrusted svgCache is an XSS carrier — force fresh re-render (ADR-0016 F2)
   const template = await loadTemplate(await readCappedBytes(tplFile, ZIP_LIMITS.templatePptx));
   return { deck, template, meta };
 }

@@ -4,6 +4,7 @@
  * inline runs (md-inline), and embedded diagram/mermaid figures. Split out
  * of md-parser.ts (R1); md-parser owns front-matter + block-splitting orchestration.
  */
+import { readLayoutName } from "./layout-name";
 import type { SlideIR, DiagramBlock, MermaidBlock, ImageBlock, PlaceholderContent, Paragraph, FigureBlock, FigureMark } from "./slide-schema";
 import { isSafeImageSrc } from "./slide-schema";
 import { mermaidToDiagramSpec, diagramSpecToYaml } from "./mermaid-to-diagram";
@@ -273,7 +274,7 @@ export function parseSlideBlock(
   // Check for layout directive (on the first non-blank line)
   const layoutMatch = lines[cursor]?.match(/^<!--\s*slide:\s*(.+?)\s*-->$/);
   if (layoutMatch) {
-    layout = layoutMatch[1];
+    layout = readLayoutName(layoutMatch[1]); // #1047: a pin written by an older version has `&#xA;` / `&amp;`
     cursor++;
   }
 
