@@ -19,7 +19,7 @@ import { applyLum, toScheme, type SchemeRefs } from "./layout-block-color";
 import { brokenWord, layoutBlock, LAYOUT_LH, type Laid } from "./layout-block-flex";
 import { LUCIDE_ICONS } from "./lucide-icons";
 import { scaleSegs, svgNodeToSegs } from "./svg-path-geom";
-import { fitImageInBox } from "./visual-placement";
+import { fitImageInBox } from "./image-fit";
 
 type Box = { x: number; y: number; w: number; h: number };
 

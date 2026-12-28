@@ -13,7 +13,7 @@ import type { TemplateData, LayoutInfo } from "./template-loader";
 import { autoSelectLayout } from "./template-loader";
 import { buildCatalog, isSectionFooterTarget } from "./template-catalog";
 import { bindContentByRole } from "./placeholder-binding";
-import { planSlideFigures, dataUriToImage, imagePicXml, mermaidPicXml, imageWithCaptionXml, extractDiagramShapes, type SlideMedia } from "./slide-figure-ooxml";
+import { planSlideFigures, dataUriToImage, imagePicXml, mermaidPicXml, imageWithCaptionXml, extractDiagramShapes, figureTitleShapes, type SlideMedia } from "./slide-figure-ooxml";
 import { planFieldRescue, applyFieldRescue, fieldNoteShapeXml } from "./field-rescue";
 import { isGroupedLayout, expandGroups, groupCellOverlay } from "./group-binding";
 import { isGroupedSlide } from "./slide-markers";
@@ -217,7 +217,7 @@ async function buildSlideXml(
     figures.push(chart ? "native" : "shapes");
     // Re-number shape IDs (incl. nestShapeXml's <p:grpSp> 7000-range ids) in ONE document-order pass.
     // The old per-id global replace re-rewrote ids whose NEW value collided with a later oldId (#441).
-    const r = renumberShapeIds(diagramShapes, id);
+    const r = renumberShapeIds((d.title ? await figureTitleShapes(d.title, fonts, theme) : "") + diagramShapes, id);
     shapes += r.xml;
     id = r.next;
   }

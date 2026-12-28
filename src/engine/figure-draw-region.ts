@@ -14,7 +14,7 @@
  */
 import type { DiagramSpec } from "./schema";
 import type { FigureBlock } from "./slide-schema";
-import { FIT_PAD, type Box } from "./draw-target";
+import { FIT_PAD, type Box, type FigureBox } from "./draw-target";
 import type { FigureRegion } from "./visual-placement";
 import { nodeEdgeLayout } from "./diagram-painter";
 import { parseDiagramYaml } from "./diagram-node-shrink";
@@ -117,11 +117,11 @@ export function nativeDiagramSpec(f: FigureBlock): DiagramSpec | undefined {
 }
 
 /** Where a placed ```diagram / native ```mermaid is drawn (see the module doc). */
-export function figureDrawRegion(r: FigureRegion): Box | undefined {
+export function figureDrawRegion(r: FigureRegion): FigureBox | undefined {
   if (!r.ph) return undefined;
   const { x, y, w, h } = r.ph.style;
   const frame = { x, y, w, h };
-  if (!r.solo) return frame;
+  if (!r.solo) return r.title ? { ...frame, headed: true } : frame;
   const spec = nativeDiagramSpec(r.figure);
   if (!spec) return undefined;
   const roomy = baseLineFactor(r.ph.style.levelSpacing) > 1; // the same mark body-balance reads (#977)

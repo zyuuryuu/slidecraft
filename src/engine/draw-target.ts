@@ -116,6 +116,12 @@ export interface ImageOpts {
   alt?: string;
 }
 
+/** The box a figure is drawn in, and what the slide around it settles. */
+export interface FigureBox extends Box {
+  /** #1118: the slide writes the figure's title over this box (figure-title), so no type draws its own. */
+  headed?: boolean;
+}
+
 export interface PaintOptions {
   theme?: ThemeConfig;
   useHeaderBar?: boolean;
@@ -130,7 +136,7 @@ export interface PaintOptions {
    * this slide region (inches). Lets a diagram sit beside body text instead of
    * taking the full slide. Omit for the full-slide default.
    */
-  region?: Box;
+  region?: FigureBox;
   /**
    * Explicit scale+offset, used instead of fitting to `region`. The preview
    * passes a FIXED transform while dragging a node in a region diagram, so the

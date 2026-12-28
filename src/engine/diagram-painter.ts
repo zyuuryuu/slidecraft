@@ -154,9 +154,10 @@ const NODE_EDGE_TYPES = { has: (t: string) => !SECOND_ENGINE_TYPES.has(t) };
 
 export function paintDiagram(
   t: DrawTarget,
-  spec: DiagramSpec,
+  written: DiagramSpec,
   options: PaintOptions = {},
 ): void {
+  const spec = options.region?.headed ? { ...written, title: undefined } : written; // #1118
   const theme = options.theme ?? DEFAULT_THEME;
   const useHeaderBar = options.useHeaderBar ?? true;
   const ds = theme.diagram_style;

@@ -21,6 +21,8 @@ import { sortByIdx } from "./placeholder-binding";
 import { intrinsicImageSize } from "./image-intrinsic";
 import { bodyOrdinalIndex } from "./body-ordinal";
 import { placedFigures, type PlacedFigure } from "./figure-placement";
+import { fitImageInBox } from "./image-fit";
+import { withTitleRoom, type FigureTitle } from "./figure-title";
 
 /**
  * The layout's BODY placeholders in stable order — a figure/table rides the Nth of these.
@@ -150,36 +152,7 @@ export function slideImageEditGeometry(slide: SlideIR, layoutPlaceholders: reado
   return slide.image ? editGeometry(slide.image, slideImagePlaceholder(slide, layoutPlaceholders)) : undefined;
 }
 
-/** The PPTX picture geometry for an image dropped in `box` (inches): the actual <p:pic> rect plus an
- *  optional crop (srcRect, fractions in 1/1000 %). PowerPoint's blipFill STRETCHES to the pic rect, so
- *  we do the aspect math here — matching the browser's object-fit so preview == export (WYSIWYG):
- *   • aspect unknown or already == box → fill the box (no distortion, no crop);
- *   • cover → fill the box, crop the overflow via srcRect;
- *   • contain → shrink the pic to fit inside the box, centered (letterbox), no crop. Pure. */
-export function fitImageInBox(
-  box: ImageRect,
-  fit: "contain" | "cover" | undefined,
-  aspect: number | undefined,
-): { rect: ImageRect; srcRect?: { l: number; t: number; r: number; b: number } } {
-  if (!aspect || aspect <= 0 || box.w <= 0 || box.h <= 0) return { rect: box };
-  const boxAr = box.w / box.h;
-  if (Math.abs(boxAr - aspect) < 1e-4) return { rect: box }; // aspect-locked: box already matches
-  if (fit === "cover") {
-    if (aspect > boxAr) {
-      const c = Math.round(((1 - boxAr / aspect) / 2) * 100000); // wider → crop left+right
-      return { rect: box, srcRect: { l: c, t: 0, r: c, b: 0 } };
-    }
-    const c = Math.round(((1 - aspect / boxAr) / 2) * 100000); // taller → crop top+bottom
-    return { rect: box, srcRect: { l: 0, t: c, r: 0, b: c } };
-  }
-  // contain (default): letterbox inside the box.
-  if (aspect > boxAr) {
-    const h = box.w / aspect; // width-bound
-    return { rect: { x: box.x, y: box.y + (box.h - h) / 2, w: box.w, h } };
-  }
-  const w = box.h * aspect; // height-bound
-  return { rect: { x: box.x + (box.w - w) / 2, y: box.y, w, h: box.h } };
-}
+export { fitImageInBox };
 
 /** New image rect for a preview drag gesture (案B): "move" translates the box (clamped onto the slide);
  *  a corner handle resizes from the OPPOSITE (fixed) corner, width-driven with the height following the
@@ -228,6 +201,8 @@ export interface UnboundVisual {
  *  rides the Nth body (nthBody). */
 export interface FigureRegion extends PlacedFigure {
   ph: PlaceholderInfo | undefined;
+  /** #1118: the figure's own title, drawn above `ph` (whose box already leaves the room). */
+  title?: FigureTitle;
 }
 
 /** #392 段 2: every body visual of the slide, in source order, with its resolved region — the ONE
@@ -239,7 +214,7 @@ export function figureRegions(slide: SlideIR, layoutPlaceholders: readonly Place
     ...p,
     ph: p.figure.kind === "image" ? imagePlaceholder(layoutPlaceholders, p.ordinal) : nthBody(bodyPhs, p.ordinal),
   }));
-  return regions.length > 1 ? regions.map((r) => withCaptionRoom(r, regions)) : regions;
+  return regions.length > 1 ? withTitleRoom(slide, regions.map((r) => withCaptionRoom(r, regions))) : regions;
 }
 
 /** Caption box height (inches) — one line at image-caption's CAPTION_FONT_PT with room for descenders. */

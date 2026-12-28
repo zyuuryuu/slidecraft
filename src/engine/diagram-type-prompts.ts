@@ -70,7 +70,7 @@ Example: {"type":"quadrant","nodes":[],"quadrant":{"xLow":"低コスト","xHigh"
     hint: "proportions / share of a whole",
     shape: `"nodes" = slices, each with a positive numeric "value": {"id":"...","label":"...","value":<number>}. No edges.
 Optional: "pie":{"style":"doughnut","center":"<text in the hole, e.g. the total>","highlight":["<slice label>"]} (highlight keeps those in colour, fades the rest).
-Example: {"type":"pie","title":"構成比","nodes":[{"id":"a","label":"国内","value":60},{"id":"b","label":"海外","value":40}]}`,
+Example: {"type":"pie","nodes":[{"id":"a","label":"国内","value":60},{"id":"b","label":"海外","value":40}]}`,
   },
   gantt: {
     label: "ガントチャート",
@@ -120,7 +120,7 @@ function baseDiagramPrompt(): string {
 ## Output
 Return a SINGLE JSON object — no prose, no code fence. Common fields:
 - "type": the diagram type (fixed below — do NOT change it)
-- "title": a short title (optional)
+- "title": a heading over this figure (optional). Set it when the slide holds two or more figures, to tell them apart; a lone figure's title is not drawn (except xychart / scatter / radar), so put it in the slide title instead
 - "direction": "TB" | "LR" | "BT" | "RL" (node-based diagrams; default "TB")
 - "nodes": REQUIRED array — use [] for pure chart types (gantt / xychart / radar / kpi / quadrant)
 - plus the type-specific field(s) shown for your type below.

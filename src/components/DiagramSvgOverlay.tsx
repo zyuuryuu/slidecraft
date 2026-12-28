@@ -11,6 +11,7 @@ import { loadDiagramYaml } from "../engine/diagram-yaml";
 import { dumpDiagramLikeSource } from "../engine/mermaid-to-diagram";
 import { renderDiagramToSvg } from "../engine/svg-writer";
 import type { DiagramFonts } from "../engine/diagram-fonts";
+import type { FigureBox } from "../engine/draw-target";
 import { DiagramSpecSchema, EdgeStyleSchema } from "../engine/schema";
 import { computeLayout, detectCp, cpCoords, SLIDE_W as DIAGRAM_W, SLIDE_H as DIAGRAM_H, type NodePosition } from "../engine/layout-engine";
 import { overlayBaseTransform, overlaySvgOptions } from "./diagram-overlay-transform";
@@ -20,7 +21,7 @@ type OverlayProps = {
   diagramYaml: string;
   editable?: boolean;
   onChange?: (yaml: string) => void;
-  region?: { x: number; y: number; w: number; h: number };
+  region?: FigureBox;
   /** #605: the template's diagram typefaces (diagramFontsFor) — the same rule as the PPTX export. */
   fonts?: DiagramFonts;
   /** #874: the colour behind the figure (figureBackdrop) — the same rule as the PPTX export. */

@@ -216,7 +216,6 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
           "placeholderIdx": "2",
           "yaml": "type: flowchart
 direction: LR
-title: Mirai Flow 処理フロー
 nodes:
   - id: input
     label: 現場データ取込
@@ -284,7 +283,7 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 65,
+        "sourceLineEnd": 64,
         "sourceLineStart": 28,
       },
       {
@@ -449,14 +448,13 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 89,
-        "sourceLineStart": 67,
+        "sourceLineEnd": 88,
+        "sourceLineStart": 66,
       },
       {
         "diagram": {
           "placeholderIdx": "2",
           "yaml": "type: kpi
-title: 市場規模と価格
 kpi:
   cards:
     - value: "8,400億"
@@ -514,8 +512,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 117,
-        "sourceLineStart": 91,
+        "sourceLineEnd": 115,
+        "sourceLineStart": 90,
       },
       {
         "diagram": undefined,
@@ -547,8 +545,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 128,
-        "sourceLineStart": 119,
+        "sourceLineEnd": 126,
+        "sourceLineStart": 117,
         "table": {
           "header": true,
           "placeholderIdx": "1",
@@ -624,8 +622,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 148,
-        "sourceLineStart": 130,
+        "sourceLineEnd": 146,
+        "sourceLineStart": 128,
       },
       {
         "diagram": undefined,
@@ -734,8 +732,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 161,
-        "sourceLineStart": 150,
+        "sourceLineEnd": 159,
+        "sourceLineStart": 148,
       },
       {
         "diagram": undefined,
@@ -803,8 +801,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 171,
-        "sourceLineStart": 163,
+        "sourceLineEnd": 169,
+        "sourceLineStart": 161,
       },
     ],
     "template": undefined,
@@ -891,7 +889,6 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
           "placeholderIdx": "1",
           "yaml": "type: flowchart
 direction: TB
-title: Web三層構成
 nodes:
   - id: client
     label: ブラウザ
@@ -945,7 +942,7 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 43,
+        "sourceLineEnd": 42,
         "sourceLineStart": 10,
       },
       {
@@ -953,7 +950,6 @@ edges:
           "placeholderIdx": "1",
           "yaml": "type: flowchart
 direction: LR
-title: ETL パイプライン
 nodes:
   - id: src
     label: ソース
@@ -1006,8 +1002,8 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 77,
-        "sourceLineStart": 45,
+        "sourceLineEnd": 75,
+        "sourceLineStart": 44,
       },
       {
         "diagram": {
@@ -1071,15 +1067,14 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 115,
-        "sourceLineStart": 79,
+        "sourceLineEnd": 113,
+        "sourceLineStart": 77,
       },
       {
         "diagram": {
           "placeholderIdx": "1",
           "yaml": "type: sequence
 direction: TB
-title: 決済リクエスト
 nodes:
   - id: user
     label: ユーザー
@@ -1138,15 +1133,14 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 155,
-        "sourceLineStart": 117,
+        "sourceLineEnd": 152,
+        "sourceLineStart": 115,
       },
       {
         "diagram": {
           "placeholderIdx": "1",
           "yaml": "type: flowchart
 direction: TB
-title: サービス境界
 nodes:
   - id: gw
     label: API Gateway
@@ -1217,8 +1211,8 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 207,
-        "sourceLineStart": 157,
+        "sourceLineEnd": 203,
+        "sourceLineStart": 154,
       },
       {
         "diagram": undefined,
@@ -1250,8 +1244,8 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 213,
-        "sourceLineStart": 209,
+        "sourceLineEnd": 209,
+        "sourceLineStart": 205,
       },
     ],
     "template": undefined,
@@ -1337,7 +1331,6 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
         "diagram": {
           "placeholderIdx": "1",
           "yaml": "type: kpi
-title: 2026年度 Q2 業績
 kpi:
   cards:
     - value: "14.8億"
@@ -1387,7 +1380,7 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 38,
+        "sourceLineEnd": 37,
         "sourceLineStart": 10,
       },
       {
@@ -1444,8 +1437,8 @@ xychart:
             ],
           },
         ],
-        "sourceLineEnd": 52,
-        "sourceLineStart": 40,
+        "sourceLineEnd": 51,
+        "sourceLineStart": 39,
       },
       {
         "diagram": {
@@ -1491,8 +1484,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 72,
-        "sourceLineStart": 54,
+        "sourceLineEnd": 71,
+        "sourceLineStart": 53,
       },
       {
         "diagram": undefined,
@@ -1524,8 +1517,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 84,
-        "sourceLineStart": 74,
+        "sourceLineEnd": 83,
+        "sourceLineStart": 73,
         "table": {
           "header": true,
           "placeholderIdx": "1",
@@ -1695,8 +1688,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 106,
-        "sourceLineStart": 86,
+        "sourceLineEnd": 105,
+        "sourceLineStart": 85,
       },
       {
         "diagram": undefined,
@@ -1752,8 +1745,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 115,
-        "sourceLineStart": 108,
+        "sourceLineEnd": 114,
+        "sourceLineStart": 107,
       },
     ],
     "template": undefined,
@@ -6967,7 +6960,6 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
           "placeholderIdx": "1",
           "yaml": "type: flowchart
 direction: TB
-title: CRM システム構成
 
 nodes:
   - id: client
@@ -7026,7 +7018,7 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 89,
+        "sourceLineEnd": 88,
         "sourceLineStart": 51,
       },
       {
@@ -7060,15 +7052,14 @@ edges:
           },
         ],
         "sectionBreak": true,
-        "sourceLineEnd": 95,
-        "sourceLineStart": 91,
+        "sourceLineEnd": 94,
+        "sourceLineStart": 90,
       },
       {
         "diagram": {
           "placeholderIdx": "2",
           "yaml": "type: flowchart
 direction: TB
-title: 提案構成
 nodes:
   - id: ui
     label: SPA
@@ -7148,8 +7139,8 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 131,
-        "sourceLineStart": 97,
+        "sourceLineEnd": 129,
+        "sourceLineStart": 96,
       },
       {
         "diagram": {
@@ -7223,8 +7214,8 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 179,
-        "sourceLineStart": 133,
+        "sourceLineEnd": 177,
+        "sourceLineStart": 131,
       },
       {
         "diagram": {
@@ -7300,8 +7291,8 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 229,
-        "sourceLineStart": 181,
+        "sourceLineEnd": 227,
+        "sourceLineStart": 179,
       },
       {
         "diagram": {
@@ -7372,8 +7363,8 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 274,
-        "sourceLineStart": 231,
+        "sourceLineEnd": 272,
+        "sourceLineStart": 229,
       },
       {
         "diagram": {
@@ -7440,8 +7431,8 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 288,
-        "sourceLineStart": 276,
+        "sourceLineEnd": 286,
+        "sourceLineStart": 274,
       },
       {
         "diagram": {
@@ -7518,8 +7509,8 @@ fragments:
             ],
           },
         ],
-        "sourceLineEnd": 308,
-        "sourceLineStart": 290,
+        "sourceLineEnd": 306,
+        "sourceLineStart": 288,
       },
       {
         "diagram": {
@@ -7593,8 +7584,8 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 327,
-        "sourceLineStart": 310,
+        "sourceLineEnd": 325,
+        "sourceLineStart": 308,
       },
       {
         "diagram": {
@@ -7668,8 +7659,8 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 347,
-        "sourceLineStart": 329,
+        "sourceLineEnd": 345,
+        "sourceLineStart": 327,
       },
       {
         "diagram": {
@@ -7740,15 +7731,14 @@ edges: []
             ],
           },
         ],
-        "sourceLineEnd": 363,
-        "sourceLineStart": 349,
+        "sourceLineEnd": 361,
+        "sourceLineStart": 347,
       },
       {
         "diagram": {
           "placeholderIdx": "1",
           "yaml": "type: quadrant
 direction: TB
-title: 施策ポートフォリオ
 
 nodes: []
 
@@ -7806,8 +7796,8 @@ quadrant:
             ],
           },
         ],
-        "sourceLineEnd": 383,
-        "sourceLineStart": 365,
+        "sourceLineEnd": 380,
+        "sourceLineStart": 363,
       },
       {
         "diagram": {
@@ -7861,15 +7851,14 @@ edges: []
             ],
           },
         ],
-        "sourceLineEnd": 396,
-        "sourceLineStart": 385,
+        "sourceLineEnd": 393,
+        "sourceLineStart": 382,
       },
       {
         "diagram": {
           "placeholderIdx": "1",
           "yaml": "type: gantt
 direction: TB
-title: 開発計画
 
 nodes: []
 
@@ -7928,8 +7917,8 @@ gantt:
             ],
           },
         ],
-        "sourceLineEnd": 413,
-        "sourceLineStart": 398,
+        "sourceLineEnd": 409,
+        "sourceLineStart": 395,
       },
       {
         "diagram": {
@@ -8010,8 +7999,8 @@ edges: []
             ],
           },
         ],
-        "sourceLineEnd": 431,
-        "sourceLineStart": 415,
+        "sourceLineEnd": 427,
+        "sourceLineStart": 411,
       },
       {
         "diagram": {
@@ -8095,8 +8084,8 @@ edges:
             ],
           },
         ],
-        "sourceLineEnd": 449,
-        "sourceLineStart": 433,
+        "sourceLineEnd": 445,
+        "sourceLineStart": 429,
       },
       {
         "diagram": {
@@ -8152,8 +8141,8 @@ xychart:
             ],
           },
         ],
-        "sourceLineEnd": 463,
-        "sourceLineStart": 451,
+        "sourceLineEnd": 459,
+        "sourceLineStart": 447,
       },
       {
         "diagram": {
@@ -8199,14 +8188,13 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 483,
-        "sourceLineStart": 465,
+        "sourceLineEnd": 479,
+        "sourceLineStart": 461,
       },
       {
         "diagram": {
           "placeholderIdx": "1",
           "yaml": "type: kpi
-title: 2026年度 業績
 kpi:
   cards:
     - value: "12.4億"
@@ -8256,8 +8244,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 513,
-        "sourceLineStart": 485,
+        "sourceLineEnd": 508,
+        "sourceLineStart": 481,
       },
       {
         "layout": "Column.2Body.Equal",
@@ -8399,8 +8387,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 536,
-        "sourceLineStart": 515,
+        "sourceLineEnd": 531,
+        "sourceLineStart": 510,
       },
       {
         "groupKind": "card",
@@ -8491,8 +8479,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 553,
-        "sourceLineStart": 538,
+        "sourceLineEnd": 548,
+        "sourceLineStart": 533,
       },
       {
         "diagram": undefined,
@@ -8591,8 +8579,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 565,
-        "sourceLineStart": 555,
+        "sourceLineEnd": 560,
+        "sourceLineStart": 550,
       },
       {
         "layout": "Column.2Body.Equal",
@@ -8742,8 +8730,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 589,
-        "sourceLineStart": 567,
+        "sourceLineEnd": 584,
+        "sourceLineStart": 562,
       },
       {
         "diagram": undefined,
@@ -8775,8 +8763,8 @@ edges: []",
             ],
           },
         ],
-        "sourceLineEnd": 601,
-        "sourceLineStart": 591,
+        "sourceLineEnd": 596,
+        "sourceLineStart": 586,
         "table": {
           "header": true,
           "placeholderIdx": "1",
@@ -8855,8 +8843,8 @@ level: high",
             ],
           },
         ],
-        "sourceLineEnd": 616,
-        "sourceLineStart": 603,
+        "sourceLineEnd": 611,
+        "sourceLineStart": 598,
       },
       {
         "diagram": undefined,
@@ -8955,8 +8943,8 @@ level: high",
             ],
           },
         ],
-        "sourceLineEnd": 628,
-        "sourceLineStart": 618,
+        "sourceLineEnd": 623,
+        "sourceLineStart": 613,
       },
       {
         "diagram": undefined,
@@ -9012,8 +9000,8 @@ level: high",
             ],
           },
         ],
-        "sourceLineEnd": 637,
-        "sourceLineStart": 630,
+        "sourceLineEnd": 632,
+        "sourceLineStart": 625,
       },
     ],
     "template": undefined,
@@ -9759,7 +9747,6 @@ Footer: Confidential — 投資家向け資料
 \`\`\`diagram
 type: flowchart
 direction: LR
-title: Mirai Flow 処理フロー
 nodes:
   - id: input
     label: 現場データ取込
@@ -9825,7 +9812,6 @@ edges:
 <!-- col -->
 \`\`\`diagram
 type: kpi
-title: 市場規模と価格
 kpi:
   cards:
     - value: "8,400億"
@@ -9918,7 +9904,6 @@ Footer: YAML / JSON / Mermaid 切替の動作確認用
 \`\`\`diagram
 type: flowchart
 direction: TB
-title: Web三層構成
 nodes:
   - id: client
     label: ブラウザ
@@ -9953,7 +9938,6 @@ edges:
 \`\`\`diagram
 type: flowchart
 direction: LR
-title: ETL パイプライン
 nodes:
   - id: src
     label: ソース
@@ -10025,7 +10009,6 @@ edges:
 \`\`\`diagram
 type: sequence
 direction: TB
-title: 決済リクエスト
 nodes:
   - id: user
     label: ユーザー
@@ -10065,7 +10048,6 @@ edges:
 \`\`\`diagram
 type: flowchart
 direction: TB
-title: サービス境界
 nodes:
   - id: gw
     label: API Gateway
@@ -10133,7 +10115,6 @@ Footer: Confidential — Internal Use Only
 
 \`\`\`diagram
 type: kpi
-title: 2026年度 Q2 業績
 kpi:
   cards:
     - value: "14.8億"
@@ -11327,7 +11308,6 @@ PPTX ではノートペイン、HTML では \`n\` キーのパネルに入りま
 \`\`\`diagram
 type: flowchart
 direction: TB
-title: CRM システム構成
 
 nodes:
   - id: client
@@ -11380,7 +11360,6 @@ edges:
 \`\`\`diagram
 type: flowchart
 direction: TB
-title: 提案構成
 nodes:
   - id: ui
     label: SPA
@@ -11789,7 +11768,6 @@ edges: []
 \`\`\`diagram
 type: quadrant
 direction: TB
-title: 施策ポートフォリオ
 
 nodes: []
 
@@ -11856,7 +11834,6 @@ edges: []
 \`\`\`diagram
 type: gantt
 direction: TB
-title: 開発計画
 
 nodes: []
 
@@ -12058,7 +12035,6 @@ edges: []
 
 \`\`\`diagram
 type: kpi
-title: 2026年度 業績
 kpi:
   cards:
     - value: "12.4億"
