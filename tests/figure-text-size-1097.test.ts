@@ -18,8 +18,8 @@ import { computeLayout } from "../src/engine/layout-engine";
 import { mermaidToDiagramSpec } from "../src/engine/mermaid-to-diagram";
 import { generatePptx } from "../src/engine/placeholder-filler";
 import { planSlideFigures } from "../src/engine/slide-figure-ooxml";
-import { findSlideLayout } from "../src/engine/body-arrange-layout";
 import { autoSelectLayout, loadTemplate, type TemplateData } from "../src/engine/template-loader";
+import { findSlideLayout } from "../src/engine/body-arrange-layout";
 import { buildCatalog } from "../src/engine/template-catalog";
 
 const mermaid = (s: string) => "```mermaid\n" + s + "\n```";

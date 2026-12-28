@@ -36,6 +36,13 @@ const TABLE = "| 項目 | 額 |\n|---|---|\n| 利用料 | 1,200,000 円 |\n| 研
 const slideOf = (body: string) => parseMd(`# 表紙\n\n---\n\n# 要点\n\n${body}\n\n---\n\n# 次\n\n- 終わり`).slides[1];
 
 describe.each(PRESETS.map((p) => [p.name, p] as const))("%s", (_name, preset) => {
+  it("締めの文の上下の短い線は、文字の左端にそろう", () => {
+    for (const d of presetToSpec(preset).layouts!.filter((x) => x.name.startsWith("Closing."))) {
+      const left = Math.min(...d.placeholders.map((p) => p.x));
+      for (const r of (d.decos ?? []).filter((x) => x.h < 0.12 && x.w < 3)) expect(r.x, d.name).toBeCloseTo(left, 2);
+    }
+  });
+
   const defs = light(preset);
 
   it("左端がそろう: 題名の左端と、本文域のいちばん左の枠（面に載る枠は面の左端）が同じ", () => {

@@ -12,6 +12,7 @@ import type { TakeawayBand } from "./takeaway-band";
 import { pickLayout, bestBodyBearing, bodiesReadInOrder, quoteTextHasBox, usesMetaIdxConvention, recoverLayoutTitle, recoverLayoutSubtitle, placeholderRole, BUILTIN_ROLE_DESCR_PREFIX, type LayoutCatalog, type PlaceholderRole } from "./template-catalog";
 import { inferFunction, type ElementFunction } from "./master-scorer";
 import { preferFieldVariant } from "./field-variant";
+import { oneBodyForStack } from "./body-auto-stack";
 import { hasQuoteText, slideMarker, type SlideMarkerKind } from "./slide-markers";
 import { parseColorRef, resolveColor } from "./ooxml-resolve";
 import { nestedLevelFontSize } from "./nested-level-font";
@@ -964,7 +965,8 @@ export function autoSelectLayout(
       catalog[0];
     // #397/#398: a `Takeaway:`/`Source:` row prefers a variant with a slot for it (no row → `picked`).
     const chosen = preferFieldVariant(catalog, picked, slide, regions, hasImage);
-    if (chosen) return chosen.name;
+    // #1074: a figure that would be unreadable beside the text, on columns that cannot be merged → a 1-body layout.
+    if (chosen) return (oneBodyForStack(slide, chosen, catalog) ?? chosen).name;
   }
   return fallback;
 }

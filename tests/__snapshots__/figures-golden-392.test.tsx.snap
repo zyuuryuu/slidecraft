@@ -28,10 +28,10 @@ s3 layout="Column.2Body.Equal"
   (+3 untexted group parts)
 s4 layout="Column.2Body.Equal"
   shape #2[title#15] "SlideTitle.Header" @0.45,1.25 2.7x2.4 "col 本文｜図"
-  shape #3[body#1] "Body1.Left" @3.8,3.1 2.87x3.44 "左カラムの本文⏎二行目"
-  figure #4 "g7003" @7.39,3.46 5.33x0.78
-  shape #7 "Text 1" @7.39,3.46 2.22x0.78 16.64pt "右カラムの図"
-  shape #10 "Text 3" @10.49,3.46 2.22x0.78 16.64pt "右カラムの図の次"
+  shape #3[body#1] "Body1.Left" @3.8,1.9 9.03x1.59 "左カラムの本文⏎二行目"
+  figure #4 "g7003" @4.39,4.16 7.85x1.15
+  shape #7 "Text 1" @4.39,4.16 3.27x1.15 18pt "右カラムの図"
+  shape #10 "Text 3" @8.97,4.16 3.27x1.15 18pt "右カラムの図の次"
   (+3 untexted group parts)"
 `;
 
@@ -41,7 +41,7 @@ exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnl
   "slide2.xml.rels 図が 2 つ": "7ef7c81eae30f98ff1b957a25ef96582c15738236b768397c3aa0cb0d1fb3d54",
   "slide3.xml 表と図": "fe78552553919e7852347142f57dfd686c16e5f3d93db556b30bd7396c739bb3",
   "slide3.xml.rels 表と図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide4.xml col 本文｜図": "700afdf947823b210028718509e2e1f440e0be78a71da575a64679e07d639c22",
+  "slide4.xml col 本文｜図": "a810f110916aade2fbddae931e159c1459f335248a57bb995f9ca8ffc2f2a339",
   "slide4.xml.rels col 本文｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
 }
 `;
