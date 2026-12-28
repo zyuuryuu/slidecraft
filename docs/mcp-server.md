@@ -425,6 +425,9 @@ use_template({id:"file:tech-report.potx"})    → {slideCount, diagnostics, cont
 - **閉じ込め**：使い捨てプロファイル・拡張/sync オフ・**ネット遮断**（外部リクエストが飛ばないことをテストで担保）。
   サンドボックス既定 ON（root コンテナ向けに `SLIDECRAFT_BROWSER_NO_SANDBOX=1` の明示 opt-out）。ページ側 CSP で
   JS ゼロ（`script-src 'none'`）。
+- **確認用の画像では、ブラウザを少しの間だけ使い回す**（#852・`src/mcp/shot-browser.ts`）：起動と終了が 1 枚の時間の大半だったため、
+  最後の画像から 2 分は同じブラウザを使う。画像ごとに新しい閉じた領域（Cookie・キャッシュなどを共有しない）を作って 1 回で捨てる。
+  使わなければ 2 分で、サーバーが終われば同時に終了し、使い捨てプロファイルも消す（強制終了で残った分は次の起動時に消す）。
 - **PDF（`export_pdf`・GUI の「📕 PDF」）と PNG の ZIP（`export_png`・GUI の「🖼 PNG（全スライド）」）も同じブラウザ・同じ閉じ込めで作る**（`src/mcp/pdf-print.ts`）。開く HTML は
   `about:blank` に流し込むので `file://` の権限を持たず、手元のファイルを取り込めない。ページのスクリプトも動かさない。
   GUI は「🌐 HTML」と同じ HTML を同梱の `cli.cjs --print-pdf`／`--print-png` に渡す（ブラウザを動かす実装は 1 つ）。
