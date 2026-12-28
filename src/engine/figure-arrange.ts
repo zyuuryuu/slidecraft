@@ -20,6 +20,7 @@ import { LayoutConfigSchema, type DiagramSpec } from "./schema";
 import { arrangedSpec, type Arrangement, type Box, type FigureBox } from "./draw-target";
 import { diagramNodeBoxes, SECOND_ENGINE_TYPES } from "./diagram-painter";
 import { paintedExtent } from "./figure-painted-extent";
+import { PACKED_GAP } from "./lane-pack";
 import { SLIDE_H, SLIDE_W } from "./layout-engine";
 
 /** A figure whose smallest text is at least this large (pt) stays as written. */
@@ -37,7 +38,7 @@ const MIN_GAP_IN = 0.18;
 const LABEL_ROOM_IN = 0.45;
 /** What no room at all for that label costs a readable arrangement (pt of text), and half the room half of it; an unreadable
  *  arrangement needs its size more. */
-const TIGHT_LABEL_PT = 4;
+const TIGHT_LABEL_PT = 2;
 /** A readable arrangement comes before every other one. */
 const READABLE_FIRST = 100;
 
@@ -58,19 +59,19 @@ const MANY_NODES = 16;
 const FEW_LAYOUTS = LAYOUTS.filter((l) => l.node_width < 4 && (l.node_height === 0.7 || l.node_height === 1) && (l.v_gap === 0.55 || l.v_gap === 1.2));
 
 /** Did the author leave the arrangement to the app? */
-function isFree(spec: DiagramSpec): boolean {
+export function isFree(spec: DiagramSpec): boolean {
   const auto = LayoutConfigSchema.parse({});
   return (Object.keys(auto) as (keyof typeof auto)[]).every((k) => spec.layout[k] === auto[k])
     && !spec.nodes.some((n) => n.override)
     && !spec.edges.some((e) => e.style?.srcPort || e.style?.tgtPort);
 }
 
-/** The smallest text counts most, then the size of the names. */
-const scoreOf = (d: { min: number; max: number }): number => d.min + d.max / 2;
+/** The smallest text counts most, then the smallest name. */
+const scoreOf = (d: { min: number; name: number }): number => d.min + d.name / 2;
 
-interface Drawn { min: number; max: number; inside: boolean; gap: number; labelRoom: number }
+interface Drawn { min: number; name: number; inside: boolean; gap: number; labelRoom: number }
 
-/** What `spec` looks like in `region`: its smallest and largest text (pt), whether everything stays on the slide, and the
+/** What `spec` looks like in `region`: its smallest text and smallest name of a box (pt), whether everything stays on the slide, and the
  *  distance (inches) between the two boxes that are closest, and between the closest two that a labelled line joins. */
 function drawn(spec: DiagramSpec, region: FigureBox | undefined): Drawn {
   const options = { omitTitle: true, useHeaderBar: false, region };
@@ -78,13 +79,14 @@ function drawn(spec: DiagramSpec, region: FigureBox | undefined): Drawn {
   const byId = diagramNodeBoxes(spec, options);
   const boxes = [...(byId?.values() ?? [])];
   const between = (a: Box, b: Box) => Math.max(a.x - b.x - b.w, b.x - a.x - a.w, a.y - b.y - b.h, b.y - a.y - a.h);
-  const gaps = boxes.flatMap((a, i) => boxes.slice(i + 1).map((b) => between(a, b)));
+  const holds = (a: Box, b: Box) => a.x <= b.x && a.y <= b.y && a.x + a.w >= b.x + b.w && a.y + a.h >= b.y + b.h; // a group and what is in it
+  const gaps = boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => !holds(a, b) && !holds(b, a)).map((b) => between(a, b)));
   const labelled = spec.edges.filter((l) => l.label && l.from !== l.to).flatMap((l) => {
     const [a, b] = [byId?.get(l.from), byId?.get(l.to)];
     return a && b ? [between(a, b)] : [];
   });
   return {
-    min: e?.minFontPt ?? 0, max: e?.maxFontPt ?? 0, gap: Math.min(...gaps), labelRoom: Math.min(...labelled),
+    min: e?.minFontPt ?? 0, name: e?.minNamePt ?? 0, gap: Math.min(...gaps), labelRoom: Math.min(...labelled),
     inside: !!e && e.minX >= 0 && e.minY >= 0 && e.maxX <= SLIDE_W && e.maxY <= SLIDE_H,
   };
 }
@@ -112,22 +114,24 @@ const KEPT = 200;
 
 function search(spec: DiagramSpec, written: FigureBox | undefined, place: (spec: DiagramSpec) => FigureBox | undefined): Arrangement | undefined {
   const now = drawn(spec, written);
-  const readable = now.min >= READABLE_PT && now.inside;
-  if (readable && (now.max >= GOOD_NAME_PT || !runsDown(spec))) return undefined;
+  const readable = now.min >= READABLE_PT && now.inside; // then the author's direction stays
+  // Lanes as written share out a whole slide: in a smaller place, closing them up pays off sooner (lane-pack).
+  const lanes = spec.lanes.length > 0;
+  if (readable && (lanes ? !written || now.min >= GOOD_NAME_PT : now.name >= GOOD_NAME_PT || !runsDown(spec))) return undefined;
   const room = Math.min(MIN_GAP_IN, now.gap * 0.9); // boxes in groups stand closer than that as written
-  const best = (direction: DiagramSpec["direction"]) => (spec.nodes.length > MANY_NODES ? FEW_LAYOUTS : LAYOUTS).reduce<{ at?: Arrangement; min: number; max: number; score: number }>((top, layout) => {
-    const at = { direction, layout };
+  const best = (direction: DiagramSpec["direction"]) => (spec.nodes.length > MANY_NODES ? FEW_LAYOUTS : LAYOUTS).reduce<{ at?: Arrangement; min: number; name: number; score: number }>((top, layout) => {
+    const at = { direction, layout: spec.lanes.length ? { ...layout, h_gap: PACKED_GAP } : layout };
     const s = arrangedSpec(spec, { arranged: at });
     const region = place(s);
     if (!region) return top;
-    const { min, max, inside, gap, labelRoom: free } = drawn(s, region);
-    const score = scoreOf({ min, max }) + (min < READABLE_PT ? 0 : READABLE_FIRST - TIGHT_LABEL_PT * (1 - Math.min(1, Math.max(0, free) / LABEL_ROOM_IN)));
-    return inside && gap >= room && score > top.score + 0.01 ? { at, min, max, score } : top;
-  }, { min: 0, max: 0, score: 0 });
+    const { min, name, inside, gap, labelRoom: free } = drawn(s, region);
+    const score = scoreOf({ min, name }) + (min < READABLE_PT ? 0 : READABLE_FIRST - TIGHT_LABEL_PT * (1 - Math.min(1, Math.max(0, free) / LABEL_ROOM_IN)));
+    return inside && gap >= room && score > top.score + 0.01 ? { at, min, name, score } : top;
+  }, { min: 0, name: 0, score: 0 });
   const same = best(spec.direction);
-  const other = readable || (same.min >= READABLE_PT && same.max >= GOOD_NAME_PT) ? same : best(FLIPPED[spec.direction]);
+  const other = readable || (same.min >= READABLE_PT && same.name >= GOOD_NAME_PT) ? same : best(FLIPPED[spec.direction]);
   const chosen = other.score > same.score ? other : same;
-  const larger = readable ? chosen.max >= now.max * MIN_GAIN : scoreOf(chosen) >= scoreOf(now) * MIN_GAIN; // readable: the names are what is small
+  const larger = readable && !lanes ? chosen.name >= now.name * MIN_GAIN : scoreOf(chosen) >= scoreOf(now) * MIN_GAIN; // readable: the names are what is small
   const enough = now.inside ? larger && chosen.min >= now.min * 0.95 : chosen.min >= Math.min(now.min, READABLE_PT);
   return enough ? chosen.at : undefined;
 }

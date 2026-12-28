@@ -17,6 +17,7 @@ import { MAJOR_FONT_REF, MINOR_FONT_REF, type DiagramFonts } from "./diagram-fon
 import { parseLayoutBlock, type ColorRef, type LIssue } from "./layout-block-parse";
 import { applyLum, toScheme, type SchemeRefs } from "./layout-block-color";
 import { brokenWord, layoutBlock, LAYOUT_LH, type Laid } from "./layout-block-flex";
+import { checkDrawing, layoutSvg, paintDrawing } from "./layout-block-svg";
 import { LUCIDE_ICONS } from "./lucide-icons";
 import { scaleSegs, svgNodeToSegs } from "./svg-path-geom";
 import { fitImageInBox, SLIDE_IN } from "./visual-placement";
@@ -72,13 +73,13 @@ function resolveColor(c: ColorRef | undefined, colors: Record<string, string>, i
   const ref = c ?? fallback;
   if (ref.token === "white") return "FFFFFF";
   if (ref.token === "black") return "000000";
-  const spec = toScheme(ref)!;
+  const spec = toScheme(ref, colors)!;
   const v = colors[spec.val];
   if (!v) {
     issues.push({ code: "color", message: `テーマに無い色です: --${ref.token}（accent1〜6・tx1/tx2・bg1/bg2 が使えます）` });
     return resolveColor(fallback, colors, issues, fallback === TX1 ? WHITE : TX1);
   }
-  return applyLum(hex(v), spec.lumMod, spec.lumOff);
+  return applyLum(hex(v), spec.lumMod, spec.lumOff, spec.satMod);
 }
 
 /** The hex a colour reference is drawn in (the slide form's swatches, #1002). */
@@ -93,7 +94,7 @@ export const contentFillOf = (l: Laid, colors: Record<string, string>): string |
 function paintColor(c: ColorRef | undefined, colors: Record<string, string>, fallback: ColorRef, refs?: SchemeRefs): string {
   const ref = c ?? fallback;
   if (!refs || ref.token === "white" || ref.token === "black") return resolveColor(ref, colors, [], fallback);
-  const spec = toScheme(ref)!;
+  const spec = toScheme(ref, colors)!;
   return colors[spec.val] ? refs.token(spec) : paintColor(fallback, colors, fallback === TX1 ? WHITE : TX1, refs);
 }
 
@@ -113,7 +114,7 @@ export function contrastRatio(a: string, b: string): number {
 /** Which review rule an issue belongs to: the block does not fit / read well, or it used something
  *  outside the subset (ignored). */
 export const issueRule = (i: LIssue): "layout-block-fit" | "layout-block-unsupported" =>
-  i.code === "overflow" || i.code === "min-font" || i.code === "contrast" || i.code === "word-break" ? "layout-block-fit" : "layout-block-unsupported";
+  i.code === "overflow" || i.code === "min-font" || i.code === "contrast" || i.code === "word-break" || i.code === "overlap" ? "layout-block-fit" : "layout-block-unsupported";
 
 /** Parse + lay out + check. What both the painter and the diagnostics read. */
 export function planLayoutBlock(src: string, box: Box, opts: LayoutBlockOpts): LayoutBlockPlan {
@@ -140,6 +141,10 @@ export function planLayoutBlock(src: string, box: Box, opts: LayoutBlockOpts): L
       const fgs = [fg, ...(l.parts ?? []).flat().filter((p) => p.color).map((p) => resolveColor(p.color, colors, issues, l.color ?? TX1))]; // #857: coloured stretches too
       const worst = Math.min(...fgs.map((c) => contrastRatio(c, own)));
       if (worst < min) issues.push({ code: "contrast", message: `文字と背景のコントラストが低すぎます（${worst.toFixed(1)}:1）: ${l.lines[0].slice(0, 20)}` });
+    }
+    if (l.node.t === "svg") {
+      l.drawing = layoutSvg(l.node, l, opts.basePt, opts.fonts);
+      issues.push(...checkDrawing(l.drawing, l, { hexOf: (c, fallback) => resolveColor(c, colors, issues, fallback), contrast: contrastRatio, bg: own, checkContrast: opts.checkContrast !== false }));
     }
     if (l.node.t === "icon" && !LUCIDE_ICONS[l.node.name]) issues.push({ code: "icon", message: `使えないアイコン名です: ${l.node.name}` });
     for (const k of l.kids) walk(k, own, filled || !!fill);
@@ -183,20 +188,7 @@ function paintLaid(dt: DrawTarget, l: Laid, colors: Record<string, string>, refs
     dt.image?.(n.src, fitted.rect, { srcRect: fitted.srcRect, geom, radius: n.style.radius, alt: n.alt });
     return;
   }
-  if (n.t === "svg") { // #856: viewBox fitted into the box (meet, centred); one outline per shape
-    const [vx, vy, vw, vh] = n.vb;
-    const s = Math.min(l.w / vw, l.h / vh);
-    const ox = l.x + (l.w - vw * s) / 2 - vx * s, oy = l.y + (l.h - vh * s) / 2 - vy * s;
-    if (!dt.path) return;
-    if (n.shapes.length > 1) dt.beginGroup();
-    for (const sh of n.shapes) {
-      const fill = sh.fill ? pc(sh.fill, ACCENT1) : null;
-      const line = sh.stroke ? { color: pc(sh.stroke, TX1), width: sh.sw * s * 72 } : undefined;
-      dt.path(scaleSegs(svgNodeToSegs(sh.node), s, ox, oy), { fill, line });
-    }
-    if (n.shapes.length > 1) dt.endGroup();
-    return;
-  }
+  if (n.t === "svg") { if (l.drawing) paintDrawing(dt, l.drawing, pc); return; } // #856
   if (n.t === "diagram") return; // #1069: drawn by the figure path (layout-block-figures)
   const icon = LUCIDE_ICONS[n.name];
   if (!icon || !dt.path) return;

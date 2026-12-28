@@ -206,7 +206,7 @@ describe.each(FILES.filter((f) => !f.includes("Executive")))("%s: 文の横の�
     const layout = findSlideLayout(t, slide, autoSelectLayout(slide, 1, 3, buildCatalog(t)))!;
     const [r] = figureRegions(slide, layout.placeholders);
     const region = figureDrawRegion(r)!;
-    expect(paintedExtent(nativeDiagramSpec(r.figure)!, { omitTitle: true, useHeaderBar: false, region })!.maxFontPt).toBeGreaterThanOrEqual(14 - 1e-6);
+    expect(paintedExtent(nativeDiagramSpec(r.figure)!, { omitTitle: true, useHeaderBar: false, region })!.minNamePt).toBeGreaterThanOrEqual(14 - 1e-6);
     expect(region.arranged?.direction ?? "TB").toBe("TB");
   });
 });

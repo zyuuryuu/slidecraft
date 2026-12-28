@@ -58,7 +58,7 @@ function isSmallIn(f: FigureBlock, box: Box & { fontSize: number }): boolean {
   const spec = nativeDiagramSpec(f);
   if (!spec || !runsDown(spec)) return false;
   const region = { x: box.x, y: box.y, w: box.w, h: box.h, textPt: nodeTextPt(box.fontSize) };
-  return (paintedExtent(spec, { omitTitle: true, useHeaderBar: false, region })?.maxFontPt ?? Infinity) < GOOD_NAME_PT;
+  return (paintedExtent(spec, { omitTitle: true, useHeaderBar: false, region })?.minNamePt ?? Infinity) < GOOD_NAME_PT;
 }
 
 interface Split { idx: Map<string, { x: number; w: number }> }

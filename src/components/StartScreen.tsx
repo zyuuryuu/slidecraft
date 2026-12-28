@@ -4,7 +4,9 @@
  */
 import { useTranslation } from "react-i18next";
 
-export default function StartScreen({ onWithAi, onPaste, onOpenFile, onSample, onDocs }: {
+export default function StartScreen({ notice, onWithAi, onPaste, onOpenFile, onSample, onDocs }: {
+  /** Why the file just opened did not open: there is no preview here to say it. */
+  notice?: string | null;
   onWithAi: () => void;
   onPaste: () => void;
   onOpenFile: () => void;
@@ -20,6 +22,7 @@ export default function StartScreen({ onWithAi, onPaste, onOpenFile, onSample, o
   return (
     <div data-testid="start-screen" className="flex-1 min-h-0 overflow-auto bg-canvas flex">
       <div className="m-auto w-full max-w-[420px] px-6 py-8">
+        {notice && <p role="alert" className="mb-4 px-3 py-2 rounded-lg border border-edge bg-surface text-sm text-fg whitespace-pre-wrap">{notice}</p>}
         <h2 className="text-lg font-semibold text-fg">{t("startScreen.title")}</h2>
         <div className="mt-4 flex flex-col gap-2">
           {ways.map((w) => (

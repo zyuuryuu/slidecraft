@@ -109,12 +109,12 @@ export function HighlightList({ figure, table, themeColors, onTable, onSelect, d
                   >
                     {themeColors?.[a]
                       ? <span className="inline-block size-3.5 rounded-full border border-edge" style={{ background: `#${themeColors[a]}` }} />
-                      : <span className="text-[10px]">{a.slice(-1)}</span>}
+                      : <span className="text-[11px]">{a.slice(-1)}</span>}
                   </button>
                 );
               })}
             </span>
-            <button type="button" title={t("slideForm.table.highlight.delete")} aria-label={t("slideForm.table.highlight.delete")} onClick={() => onTable(withHighlights(table, highlights.filter((_, k) => k !== i)))} className={`${FORM_BTN} hover:bg-danger hover:text-on-accent`}>🗑</button>
+            <button type="button" title={t("slideForm.table.highlight.delete")} aria-label={t("slideForm.table.highlight.delete")} onClick={() => onTable(withHighlights(table, highlights.filter((_, k) => k !== i)))} className={`${FORM_BTN} hover:bg-danger hover:text-on-fill`}>🗑</button>
           </li>
         );
       })}

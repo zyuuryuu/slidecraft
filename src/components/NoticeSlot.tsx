@@ -105,7 +105,7 @@ export default function NoticeSlot({ approval, collabLock, update, intake, adjus
             data-testid="notice-slot-hidden"
             title={hiddenTitle}
             aria-label={hiddenTitle}
-            className="px-1.5 py-0.5 rounded-full bg-edge text-[10px] text-fg2 tabular-nums"
+            className="px-1.5 py-0.5 rounded-full bg-edge text-[11px] text-fg2 tabular-nums"
           >+{plan.hidden.length}</span>
         </div>
       )}

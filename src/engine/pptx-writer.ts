@@ -24,7 +24,9 @@ import {
   type PaintOptions,
 } from "./diagram-painter";
 import { PX_PER_PT, shrinkScale, wrapToWidth, type ImageOpts } from "./draw-target";
-import { segsBounds, type PathSeg } from "./svg-path-geom";
+import type { PathSeg } from "./svg-path-geom";
+import type { PathOpts } from "./path-line";
+import { pathShapeProps } from "./pptx-path";
 
 // ── Constants ──
 
@@ -162,23 +164,12 @@ class PptxDrawTarget implements DrawTarget {
     this.slide.addShape("pie" as keyof typeof PptxGenJS.ShapeType, shapeOpts as PptxGenJS.ShapeProps);
   }
 
-  /** #854: one `<a:custGeom>` per path; points are relative to the shape's frame (inches). PptxGenJS cannot
-   *  write round caps (`opts.round`) — the caller post-processes (layout-block-ooxml.roundCustGeomLines). */
-  path(segs: PathSeg[], opts: { fill: string | null; line?: LineSpec; round?: boolean }): void {
+  /** #854: one outline (pptx-path); round caps and a drawing's preset shapes are written by the caller
+   *  (layout-block-ooxml), PptxGenJS cannot. */
+  path(segs: PathSeg[], opts: PathOpts): void {
     if (segs.length === 0) return;
     this.addLeaf();
-    const b = segsBounds(segs);
-    const x = b.minX, y = b.minY;
-    const points = segs.map((g) =>
-      g.op === "Z" ? { close: true as const }
-        : g.op === "C" ? { x: g.x - x, y: g.y - y, curve: { type: "cubic" as const, x1: g.x1 - x, y1: g.y1 - y, x2: g.x2 - x, y2: g.y2 - y } }
-          : { x: g.x - x, y: g.y - y, ...(g.op === "M" ? { moveTo: true } : {}) });
-    const props: Record<string, unknown> = {
-      x, y, w: Math.max(b.maxX - x, 0.001), h: Math.max(b.maxY - y, 0.001), points,
-      fill: opts.fill === null ? { type: "none" } : { color: hexToRgb(opts.fill) },
-    };
-    if (opts.line) props.line = { width: opts.line.width, ...(opts.line.color !== undefined ? { color: hexToRgb(opts.line.color) } : {}) };
-    this.slide.addShape("custGeom" as keyof typeof PptxGenJS.ShapeType, props as PptxGenJS.ShapeProps);
+    this.slide.addShape("custGeom" as keyof typeof PptxGenJS.ShapeType, pathShapeProps(segs, opts));
   }
 
   /** #856: a placeholder rect named SlideCraftImage-N (keeps the group tree's leaf order); the caller swaps it
@@ -228,7 +219,7 @@ class PptxDrawTarget implements DrawTarget {
         options: {
           fontSize: r.fontSize, fontFace: r.fontFace, color: hexToRgb(p.color ?? r.color), bold: p.bold ?? r.bold, ...(p.italic ? { italic: true } : {}),
           lineSpacing: Math.round(r.fontSize * opts.lineHeight! * 100) / 100, align: opts.align,
-          ...(!j0 && i < lines.length - 1 && j === ps.length - 1 ? { breakLine: true } : {}),
+          ...(!j0 && i < lines.length - 1 && j === ps.length - 1 ? { breakLine: true } : {}), ...(r.before ? { paraSpaceBefore: r.before } : {}),
         },
       })));
       this.slide.addText(runs, container);

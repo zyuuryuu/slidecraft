@@ -136,7 +136,7 @@ function radarChart(spec: DiagramSpec, theme: ThemeConfig): NativeChart | null {
 /** 段 1 の対象（pie / xychart / radar）なら addChart の入力（region ＝図形版と同じ枠。円の凡例の位置が決まる）、対象外・データ無しは null（＝図形描画へフォールバック）。 */
 export function chartSpecToNativeChart(spec: DiagramSpec, theme: ThemeConfig, region?: Box): NativeChart | null {
   if (spec.type === "pie") return pieChart(spec, theme, region);
-  if (spec.type === "xychart") return xyChart(spec, theme);
+  if (spec.type === "xychart") return xyChart(spec, theme, EMBED_TOP, region);
   if (spec.type === "scatter") return scatterChart(spec, theme, region);
   if (spec.type === "radar") return radarChart(spec, theme);
   return null;

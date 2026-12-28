@@ -2764,9 +2764,9 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
       {
         "code": {
           "content": "<div style="flex:1; display:flex; flex-direction:column; gap:14px">
-<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">+20%</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>売上は 144 億円に伸びた</h3><p>クラウドが 52 億円から 80 億円に増えた</p></div></div>
-<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">65 億円</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>営業利益は計画を 5% 上回った</h3><p>価格改定の効果が原価の上昇を上回った</p></div></div>
-<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">1.2%</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>解約率は 0.7 ポイント下がった</h3><p>導入支援を契約後 90 日まで延ばした</p></div></div>
+<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">+20%</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>売上は 144 億円に伸びた</h3><p>クラウドが 52 億円から 80 億円に増えた</p></div></div>
+<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">65 億円</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>営業利益は計画を 5% 上回った</h3><p>価格改定の効果が原価の上昇を上回った</p></div></div>
+<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">1.2%</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>解約率は 0.7 ポイント下がった</h3><p>導入支援を契約後 90 日まで延ばした</p></div></div>
 </div>",
           "lang": "layout",
           "placeholderIdx": "1",
@@ -2807,9 +2807,9 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
         "code": {
           "content": "<div style="flex:1; display:flex; flex-direction:column; gap:16px">
 <div style="display:flex; gap:16px">
-<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 20px"><p>売上</p><h2>144 億円</h2><p>計画比 +8%</p></div>
-<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 20px"><p>営業利益</p><h2>65 億円</h2><p>計画比 +5%</p></div>
-<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 20px"><p>解約率</p><h2>1.2%</h2><p>前期 1.9%</p></div>
+<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 20px"><p>売上</p><h2>144 億円</h2><p>計画比 +8%</p></div>
+<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 20px"><p>営業利益</p><h2>65 億円</h2><p>計画比 +5%</p></div>
+<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 20px"><p>解約率</p><h2>1.2%</h2><p>前期 1.9%</p></div>
 </div>
 <div style="flex:1; display:flex; gap:16px">
 <div style="flex:3; display:flex; flex-direction:column; gap:4px">
@@ -2892,7 +2892,7 @@ xychart:
     - {kind: bar, name: 保守, values: [30, 31, 31, 32]}
     - {kind: bar, name: 機器, values: [40, 38, 37, 32]}
 </diagram>
-<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
+<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
 <div><h3>クラウドは 4 倍</h3><p>20 億円から 80 億円</p></div>
 <div><h3>保守は横ばい</h3><p>30 億円前後を維持</p></div>
 <div><h3>機器は縮小</h3><p>計画どおり 8 億円減</p></div>
@@ -3094,7 +3094,7 @@ xychart:
   series:
     - {kind: bar, name: 社数, values: [48, 26, 20, 16, 10]}
 </diagram>
-<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
+<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
 <div><h3>上位 2 つで 6 割</h3><p>120 社のうち 74 社</p></div>
 <div><h3>価格は 4 番目</h3><p>値下げの効果は小さい</p></div>
 <div><h3>対策は導入支援</h3><p>契約後 90 日まで伴走</p></div>
@@ -3239,7 +3239,7 @@ scatter:
         - {label: 保守, x: 3, y: 62, size: 32}
         - {label: 機器, x: -14, y: 21, size: 32}
 </diagram>
-<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
+<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
 <div><h3>クラウドに集中</h3><p>伸びと利益が両方高い</p></div>
 <div><h3>保守は維持</h3><p>利益率 62% を守る</p></div>
 <div><h3>機器は縮小</h3><p>更新需要だけに絞る</p></div>
@@ -3303,7 +3303,7 @@ quadrant:
     - {label: 資料の統一, x: 0.12, y: 0.22}
     - {label: 独自端末, x: 0.65, y: 0.2}
 </diagram>
-<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
+<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
 <div><h3>すぐ着手</h3><p>導入支援と料金表</p></div>
 <div><h3>計画して実施</h3><p>基盤移行</p></div>
 <div><h3>見送り</h3><p>独自端末</p></div>
@@ -3482,9 +3482,9 @@ gantt:
           "content": "<div style="flex:1; display:flex; flex-direction:column; gap:16px">
 <div style="background:var(--accent1); border-radius:10px; padding:16px 28px"><p style="color:var(--bg1)">ご承認いただきたいこと</p><h2 style="color:var(--bg1)">B 案での移行開始と予算 0.6 億円</h2></div>
 <div style="flex:1; display:flex; gap:16px">
-<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:8px"><p style="text-align:center">投資額</p><h2 style="text-align:center">0.6 億円</h2><p style="text-align:center">初期費用のみ</p></div>
-<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:8px"><p style="text-align:center">効果</p><h2 style="text-align:center">年 0.4 億円</h2><p style="text-align:center">1.5 年で回収</p></div>
-<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:8px"><p style="text-align:center">決定の期限</p><h2 style="text-align:center">4 月 20 日</h2><p style="text-align:center">8 月の切り替えに必要</p></div>
+<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:8px"><p style="text-align:center">投資額</p><h2 style="text-align:center">0.6 億円</h2><p style="text-align:center">初期費用のみ</p></div>
+<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:8px"><p style="text-align:center">効果</p><h2 style="text-align:center">年 0.4 億円</h2><p style="text-align:center">1.5 年で回収</p></div>
+<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:8px"><p style="text-align:center">決定の期限</p><h2 style="text-align:center">4 月 20 日</h2><p style="text-align:center">8 月の切り替えに必要</p></div>
 </div>
 <div style="border:2px solid var(--accent1); border-radius:10px; padding:12px 24px"><p><strong>決まらない場合：</strong>旧契約の延長に月 500 万円かかる</p></div>
 </div>",
@@ -10448,9 +10448,9 @@ exports[`#392 段 0: md round-trip is a fixed point over the whole corpus > samp
 
 \`\`\`layout
 <div style="flex:1; display:flex; flex-direction:column; gap:14px">
-<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">+20%</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>売上は 144 億円に伸びた</h3><p>クラウドが 52 億円から 80 億円に増えた</p></div></div>
-<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">65 億円</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>営業利益は計画を 5% 上回った</h3><p>価格改定の効果が原価の上昇を上回った</p></div></div>
-<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">1.2%</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>解約率は 0.7 ポイント下がった</h3><p>導入支援を契約後 90 日まで延ばした</p></div></div>
+<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">+20%</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>売上は 144 億円に伸びた</h3><p>クラウドが 52 億円から 80 億円に増えた</p></div></div>
+<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">65 億円</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>営業利益は計画を 5% 上回った</h3><p>価格改定の効果が原価の上昇を上回った</p></div></div>
+<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">1.2%</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>解約率は 0.7 ポイント下がった</h3><p>導入支援を契約後 90 日まで延ばした</p></div></div>
 </div>
 \`\`\`
 
@@ -10462,9 +10462,9 @@ exports[`#392 段 0: md round-trip is a fixed point over the whole corpus > samp
 \`\`\`layout
 <div style="flex:1; display:flex; flex-direction:column; gap:16px">
 <div style="display:flex; gap:16px">
-<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 20px"><p>売上</p><h2>144 億円</h2><p>計画比 +8%</p></div>
-<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 20px"><p>営業利益</p><h2>65 億円</h2><p>計画比 +5%</p></div>
-<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:12px 20px"><p>解約率</p><h2>1.2%</h2><p>前期 1.9%</p></div>
+<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 20px"><p>売上</p><h2>144 億円</h2><p>計画比 +8%</p></div>
+<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 20px"><p>営業利益</p><h2>65 億円</h2><p>計画比 +5%</p></div>
+<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 20px"><p>解約率</p><h2>1.2%</h2><p>前期 1.9%</p></div>
 </div>
 <div style="flex:1; display:flex; gap:16px">
 <div style="flex:3; display:flex; flex-direction:column; gap:4px">
@@ -10518,7 +10518,7 @@ xychart:
     - {kind: bar, name: 保守, values: [30, 31, 31, 32]}
     - {kind: bar, name: 機器, values: [40, 38, 37, 32]}
 </diagram>
-<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
+<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
 <div><h3>クラウドは 4 倍</h3><p>20 億円から 80 億円</p></div>
 <div><h3>保守は横ばい</h3><p>30 億円前後を維持</p></div>
 <div><h3>機器は縮小</h3><p>計画どおり 8 億円減</p></div>
@@ -10578,7 +10578,7 @@ xychart:
   series:
     - {kind: bar, name: 社数, values: [48, 26, 20, 16, 10]}
 </diagram>
-<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
+<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
 <div><h3>上位 2 つで 6 割</h3><p>120 社のうち 74 社</p></div>
 <div><h3>価格は 4 番目</h3><p>値下げの効果は小さい</p></div>
 <div><h3>対策は導入支援</h3><p>契約後 90 日まで伴走</p></div>
@@ -10622,7 +10622,7 @@ scatter:
         - {label: 保守, x: 3, y: 62, size: 32}
         - {label: 機器, x: -14, y: 21, size: 32}
 </diagram>
-<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
+<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
 <div><h3>クラウドに集中</h3><p>伸びと利益が両方高い</p></div>
 <div><h3>保守は維持</h3><p>利益率 62% を守る</p></div>
 <div><h3>機器は縮小</h3><p>更新需要だけに絞る</p></div>
@@ -10657,7 +10657,7 @@ quadrant:
     - {label: 資料の統一, x: 0.12, y: 0.22}
     - {label: 独自端末, x: 0.65, y: 0.2}
 </diagram>
-<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
+<div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
 <div><h3>すぐ着手</h3><p>導入支援と料金表</p></div>
 <div><h3>計画して実施</h3><p>基盤移行</p></div>
 <div><h3>見送り</h3><p>独自端末</p></div>
@@ -10707,9 +10707,9 @@ gantt:
 <div style="flex:1; display:flex; flex-direction:column; gap:16px">
 <div style="background:var(--accent1); border-radius:10px; padding:16px 28px"><p style="color:var(--bg1)">ご承認いただきたいこと</p><h2 style="color:var(--bg1)">B 案での移行開始と予算 0.6 億円</h2></div>
 <div style="flex:1; display:flex; gap:16px">
-<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:8px"><p style="text-align:center">投資額</p><h2 style="text-align:center">0.6 億円</h2><p style="text-align:center">初期費用のみ</p></div>
-<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:8px"><p style="text-align:center">効果</p><h2 style="text-align:center">年 0.4 億円</h2><p style="text-align:center">1.5 年で回収</p></div>
-<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, white); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:8px"><p style="text-align:center">決定の期限</p><h2 style="text-align:center">4 月 20 日</h2><p style="text-align:center">8 月の切り替えに必要</p></div>
+<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:8px"><p style="text-align:center">投資額</p><h2 style="text-align:center">0.6 億円</h2><p style="text-align:center">初期費用のみ</p></div>
+<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:8px"><p style="text-align:center">効果</p><h2 style="text-align:center">年 0.4 億円</h2><p style="text-align:center">1.5 年で回収</p></div>
+<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px; display:flex; flex-direction:column; justify-content:center; gap:8px"><p style="text-align:center">決定の期限</p><h2 style="text-align:center">4 月 20 日</h2><p style="text-align:center">8 月の切り替えに必要</p></div>
 </div>
 <div style="border:2px solid var(--accent1); border-radius:10px; padding:12px 24px"><p><strong>決まらない場合：</strong>旧契約の延長に月 500 万円かかる</p></div>
 </div>

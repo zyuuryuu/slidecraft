@@ -138,18 +138,18 @@ export default function DiagramEditor({
     [mode, onUpdateMermaid, onUpdateDiagramYaml],
   );
 
-  const colorClass = mode === "mermaid" ? "text-cyan-300" : mode === "json" ? "text-amber-300" : "text-green-300";
+  const colorClass = mode === "mermaid" ? "text-cyan" : mode === "json" ? "text-warn" : "text-ok";
   const label = mode === "mermaid"
-    ? "Mermaid (→ SVG image in PPTX)"
+    ? t("diagramEditor.sourceMermaid")
     : mode === "json"
-      ? "JSON (→ PptxGenJS shapes)"
-      : "YAML (→ PptxGenJS shapes)";
+      ? t("diagramEditor.sourceJson")
+      : t("diagramEditor.sourceYaml");
   const validationError = validateDiagramSource(textValue, mode);
 
   return (
     <div>
       <div className="flex items-center justify-between mb-1">
-        <label className="text-[10px] text-faint uppercase tracking-wider">
+        <label className="text-[11px] text-faint">
           {label}
         </label>
         {/* Editing-format selector: a dropdown shows only the current choice (less
@@ -178,11 +178,11 @@ export default function DiagramEditor({
         placeholder={mode === "mermaid" ? "graph TD\n  A[Start] --> B[End]" : "type: flowchart\nnodes:\n  - id: a\n    label: A"}
       />
       {validationError ? (
-        <div className="mt-1 text-[10px] text-danger-soft font-mono break-words">
+        <div className="mt-1 text-[11px] text-danger-soft font-mono break-words">
           {validationError}
         </div>
       ) : textValue.trim() && mode !== "mermaid" ? (
-        <div className="mt-1 text-[10px] text-cyan">{t("diagramEditor.valid")}</div>
+        <div className="mt-1 text-[11px] text-ok">{t("diagramEditor.valid")}</div>
       ) : null}
     </div>
   );

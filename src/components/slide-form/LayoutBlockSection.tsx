@@ -1,6 +1,6 @@
 /**
  * LayoutBlockSection.tsx — the slide form's ```layout blocks (cards etc.): the text of each card (#993)
- * its icons and colours, the cards themselves (#1002), and the numbers / box names of its `<diagram>`s (#1068). A block the parser cannot fully read stays a line that leads to its Markdown.
+ * its icons and colours, the cards themselves (#1002), and the numbers / box names of its `<diagram>`s (#1068). A block with a tag the parser cannot read stays a line that leads to its Markdown.
  */
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,6 +12,7 @@ import { layoutBlockDiagrams, setLayoutBlockDiagram } from "../../engine/layout-
 import { readChartTables } from "../../engine/chart-table-edit";
 import { readDiagramTexts } from "../../engine/diagram-text-edit";
 import { validateDiagramSource } from "../../engine/mermaid-to-diagram";
+import { svgParts } from "../../engine/layout-block-svg-edit";
 import { layoutLooks, type LayoutLook } from "../../engine/layout-block-look";
 import { isImeKey } from "../ime";
 import ChartTables from "./ChartTables";
@@ -22,6 +23,7 @@ import { ADD_BTN, ItemButtons } from "./ItemList";
 import { FORM_INPUT } from "./form-styles";
 import LayoutLooks from "./LayoutLooks";
 import type { SectionProps } from "./section";
+import SvgParts from "./SvgParts";
 
 type CodeBlock = Extract<FigureBlock, { kind: "code" }>;
 type Props = Pick<SectionProps, "slide" | "context" | "onChange" | "onEditMarkdown">;
@@ -74,7 +76,8 @@ function LayoutCards({ slide, context, figure, block, onChange, onEditMarkdown }
   const fields = typed.src === block.content ? typed.fields : layoutTextFields(block.content);
   const looks = layoutLooks(block.content) ?? [];
   const diagrams = layoutBlockDiagrams(block.content);
-  if (!fields || fields.length + looks.length + diagrams.length === 0) return <FigureGuides figures={[{ figure, block }]} onEditMarkdown={onEditMarkdown} />;
+  const drawn = svgParts(block.content);
+  if (!fields || fields.length + looks.length + diagrams.length + drawn.length === 0) return <FigureGuides figures={[{ figure, block }]} onEditMarkdown={onEditMarkdown} />;
 
   const setSource = (content: string | null) => { if (content !== null && content !== block.content) onChange(updateFigure(slide, figure, { ...block, content })); };
   const { count = 0, deletable = [], columns } = layoutCards(block.content) ?? {};
@@ -87,11 +90,12 @@ function LayoutCards({ slide, context, figure, block, onChange, onEditMarkdown }
     setSource(next.src);
   };
   const texts = (group: LayoutTextField[]) => runsBy(group, (f) => f.element).map((parts) => {
-    const heading = parts[0].tag !== "p";
-    const name = t(heading ? "slideForm.layoutBlock.heading" : "slideForm.layoutBlock.body");
+    const drawing = parts[0].tag === "text";
+    const heading = parts[0].tag !== "p" && !drawing;
+    const name = t(drawing ? "slideForm.svgParts.text" : heading ? "slideForm.layoutBlock.heading" : "slideForm.layoutBlock.body");
     return (
       <div key={parts[0].element}>
-        <div className="text-[11px] text-muted">{name}{parts.length > 1 && ` ${t("slideForm.layoutBlock.parts")}`}</div>
+        <div className="text-[11px] text-muted">{name}{parts.length > 1 && !drawing && ` ${t("slideForm.layoutBlock.parts")}`}</div>
         {parts.map((f, k) => (
           <textarea
             key={k}
@@ -99,7 +103,7 @@ function LayoutCards({ slide, context, figure, block, onChange, onEditMarkdown }
             value={f.text}
             onChange={(e) => write(f, e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !isImeKey(e.nativeEvent)) e.preventDefault(); }}
-            rows={heading || parts.length > 1 ? 1 : 2}
+            rows={heading || drawing || parts.length > 1 ? 1 : 2}
             className={`block w-full mt-0.5 px-2 py-1.5 bg-field border border-edge rounded text-sm text-fg resize-y ${f.bold ? "font-bold" : ""} ${f.italic ? "italic" : ""}`}
           />
         ))}
@@ -147,6 +151,7 @@ function LayoutCards({ slide, context, figure, block, onChange, onEditMarkdown }
           );
       })}
       {diagrams.map((yaml, i) => <BlockDiagram key={`d${i}`} yaml={yaml} onYaml={(next) => setSource(setLayoutBlockDiagram(block.content, i, next))} />)}
+      {drawn.length > 0 && <SvgParts src={block.content} parts={drawn} themeColors={context?.themeColors} onSource={setSource} />}
       {count > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg2">
           <button type="button" className={ADD_BTN} onClick={() => setSource(addLayoutCard(block.content, { heading: t("slideForm.layoutBlock.heading"), body: t("slideForm.layoutBlock.body") }))}>

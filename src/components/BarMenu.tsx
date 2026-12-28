@@ -39,7 +39,7 @@ export function BarMenuSection({ label, first, heading, headingClassName, headin
   children: ReactNode;
 }) {
   const inDialog = useContext(BarMenuHost) !== null;
-  const headingClass = cn("px-2.5 pt-1 pb-0.5 text-[10px] font-normal text-faint", headingClassName);
+  const headingClass = cn("px-2.5 pt-1 pb-0.5 text-[11px] font-normal text-faint", headingClassName);
   if (inDialog) {
     return (
       <div role="group" aria-label={label} className={first ? undefined : "mt-1 border-t border-edge pt-1"}>

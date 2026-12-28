@@ -66,6 +66,21 @@ edges:
   - { from: b, to: c, label: OK }
 ```
 
+箱には `sublabel` で短い補足を足せます（「−12%」のような数字は名前より大きく描きます）。担当ごとの帯に分けるには `lanes` を、いくつかの箱を枠で囲むには `groups` を使います。`groups` に `parent` を書くと、枠の中に枠を置けます。
+
+```diagram
+type: flowchart
+direction: LR
+lanes:
+  - { id: sales, label: 営業 }
+  - { id: acc, label: 経理 }
+nodes:
+  - { id: r, label: 請求書を受け取る, lane: sales }
+  - { id: c, label: 照合する, sublabel: 2営業日, lane: acc }
+edges:
+  - { from: r, to: c }
+```
+
 ### network — ネットワーク図
 
 `flowchart` と同じ構造ですが、各ノードに `icon` を付けます。`server` / `database` / `cloud` など多数の組み込みアイコンが使え、PPTX でもネイティブなグリフとして描かれます。
@@ -123,12 +138,12 @@ fragments:
 
 ### timeline — タイムライン
 
-`nodes` を時系列順に並べます。連続する期を `group:` でまとめるとフェーズ帯になります。エッジは不要です。
+`nodes` を時系列順に並べます。期の下のカードには、出来事を `attributes`（1 件につき 1 枚）で、説明を 1 つだけ書くなら `sublabel` で書きます。連続する期を `group:` でまとめるとフェーズ帯になります。エッジは不要です。
 
 ```diagram
 type: timeline
 nodes:
-  - { id: p1, label: 2023 企画, group: Phase 1 }
+  - { id: p1, label: 2023 企画, attributes: [市場調査, 予算の承認], group: Phase 1 }
   - { id: p2, label: 2024 開発, group: Phase 1 }
   - { id: p3, label: 2025 公開, group: Phase 2 }
 ```
@@ -266,6 +281,48 @@ xychart:
     - { kind: bar, name: 営業利益, values: [50, 18, 9, -7, -5, 65] }
 ```
 
+#### 2 つの目盛り・目標・伸び率・注釈
+
+報告書のグラフでよく使う書き込みは、次の項目で足します。どれも省略でき、組み合わせて使えます。
+
+| 項目 | 書き方 | 意味 |
+| --- | --- | --- |
+| `axis: right`（系列に書く） | `{ kind: line, axis: right, … }` と `ylabel2: 利益率（%）` | 単位の違う折れ線を、右の目盛りで読む。範囲は自動で決まり、`ymin2`・`ymax2` でも書ける |
+| `legend: end` | | 折れ線の名前と最後の値を、凡例ではなく線の右端に書く |
+| `lines` | `[{ value: 120, label: 目標 }]` | 目標や平均の高さに、横の点線を引く |
+| `kind: target`（系列の種類） | `{ kind: target, name: 目標, values: [90, 85, 80] }` | 項目ごとの目標を、棒の上に短い印で示す |
+| `growth` | `{}` か `{ from: 2022, to: 2026, label: 年平均 +15% }` | 最初の項目から最後の項目へ矢印を引き、伸び率を書く。言葉は `label` で変えられる |
+| `notes` | `[{ at: 4月, text: 4月に値上げ }]` | 項目の値を指す短い注釈。`series` で系列も選べる |
+| `style: range` | 棒の系列を 2 つ（低い値・高い値） | 価格帯や期間のように、0 から始まらない範囲の棒を描く |
+
+```diagram
+type: xychart
+nodes: []
+xychart:
+  labels: true
+  ylabel: 売上（億円）
+  ylabel2: 利益率（%）
+  categories: [2022, 2023, 2024, 2025, 2026]
+  series:
+    - { kind: bar, name: 売上, values: [82, 95, 110, 126, 144] }
+    - { kind: line, axis: right, name: 利益率, values: [4.1, 4.8, 6.2, 7.5, 8.9] }
+```
+
+```diagram
+type: xychart
+nodes: []
+xychart:
+  labels: true
+  highlight: [2026]
+  growth: { label: 年平均 +15% }
+  lines: [{ value: 120, label: 目標 }]
+  categories: [2022, 2023, 2024, 2025, 2026]
+  series:
+    - { kind: bar, name: 売上, values: [82, 95, 110, 126, 144] }
+```
+
+棒と折れ線の数字がぶつかるときは、棒の中や線の下へ自動でよけます。
+
 効かない指定や合わない数字は、レビューの `chart-setting` で知らせます。無い設定名（`stacked: true` など。正しくは `style: stacked`）も同じです。たとえば、折れ線があるのに `horizontal` を書いたとき、合計の棒が増減の和と違うとき、`highlight` の名前が見つからないときです。
 
 ### scatter — 散布図・バブルチャート
@@ -313,6 +370,8 @@ PowerPoint 上で「データの編集」から数値や色を直せます。た
 図形描画のままなので、PowerPoint 上の見た目とは**近似**です（ネイティブグラフは PowerPoint が描きます）。
 それ以外の図は従来どおり図形で出ます。0 を下回る `waterfall` と、折れ線を混ぜた `percent` も図形で出ます。
 積み上げの合計と `waterfall` の値は、データの表の「合計」「値」の列に入っています。元の数値を直したら、この列も直してください。
+`style: range` の表は「低い値」と「幅」（高い値との差）の 2 列です。目標の点線・伸び率の矢印・注釈は、グラフの中の図形として入ります。グラフと一緒に
+動きますが、数字を直しても位置と言葉は変わりません。グラフをクリックしてから図形を選ぶと、動かしたり書き直したりできます。
 :::
 
 ### kpi — KPI カード
@@ -364,6 +423,19 @@ stateDiagram-v2
   [*] --> Idle
   Idle --> Running: start
   Running --> [*]: stop
+```
+
+`state 名前 { … }` と書くと、中の状態を枠で囲みます。枠は何段でも重ねられ、枠そのものへの矢印も引けます。`direction LR` を先頭の近くに書くと、左から右へ並びます。
+
+```mermaid
+stateDiagram-v2
+  [*] --> Active
+  state Active {
+    [*] --> Idle
+    Idle --> Running: start
+    Running --> Idle: stop
+  }
+  Active --> [*]
 ```
 
 ### ER — ER 図
