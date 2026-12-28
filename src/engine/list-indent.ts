@@ -26,6 +26,7 @@ export interface LevelSpacing {
   before?: { pt: number } | { lines: number };
   after?: { pt: number } | { lines: number };
   line?: number; // 行間の倍率（`<a:lnSpc>` の spcPct。1 ＝ 100%）。SlideCraft が作ったテンプレだけで読む（#977）
+  spread?: number; // 項目の少ないスライドで、段落の前のあきに掛ける倍率（body-balance がスライドごとに決める・先頭の要素だけが持つ）
 }
 
 /** 描画に使う、1 段落ぶんの確定値（pt）。 */
@@ -103,8 +104,29 @@ export function indentAttrs(p: Paragraph, levels: readonly LevelSpacing[] | unde
 
 const gapPt = (g: LevelSpacing["before"], fontPt: number) => (!g ? 0 : "pt" in g ? g.pt : g.lines * fontPt * LINE_EM);
 
+/** 小見出しのすぐ下は、広げる分をこの割合に抑える（見出しが、その中身より上の項目に属して見えないように）。 */
+const AFTER_HEADING = 1 / 3;
+
+const isBlank = (p: Paragraph) => p.segments.every((s) => !s.text.trim());
+
+/** 段落 `i` の前のあきに掛ける倍率。空行の前後は、空行そのものが間になっているので広げない。 */
+const spreadAt = (paragraphs: readonly Paragraph[], i: number, levels: readonly LevelSpacing[] | undefined): number => {
+  const k = i === 0 || isBlank(paragraphs[i]) || isBlank(paragraphs[i - 1]) ? 1 : levels?.[0]?.spread ?? 1;
+  return i > 0 && paragraphs[i - 1].heading ? 1 + (k - 1) * AFTER_HEADING : k;
+};
+
 /** 段落 `i` の上のあき（pt）＝前の段落の spcAft ＋ この段落の spcBef。枠の先頭の段落は 0（PowerPoint と同じ）。 */
 export function gapAbovePt(paragraphs: readonly Paragraph[], i: number, levels: readonly LevelSpacing[] | undefined, fontPt: number): number {
   if (i === 0) return 0;
-  return gapPt(levels?.[levelOf(paragraphs[i - 1])]?.after, fontPt) + gapPt(levels?.[levelOf(paragraphs[i])]?.before, fontPt);
+  return gapPt(levels?.[levelOf(paragraphs[i - 1])]?.after, fontPt) + gapPt(levels?.[levelOf(paragraphs[i])]?.before, fontPt) * spreadAt(paragraphs, i, levels);
+}
+
+/** 広げたあきを段落に書く `<a:spcBef>`（gapAbovePt と同じ値）。広げない段落は空（レイアウトから受け継ぐ）。割合で書くので、
+ *  後から文字の大きさを変えても比が保たれる。 */
+export function spreadXml(paragraphs: readonly Paragraph[], i: number, levels: readonly LevelSpacing[] | undefined): string {
+  const k = spreadAt(paragraphs, i, levels);
+  const before = levels?.[levelOf(paragraphs[i])]?.before;
+  if (k === 1 || !before) return "";
+  const val = "pt" in before ? `<a:spcPts val="${Math.round(before.pt * k * 100)}"/>` : `<a:spcPct val="${Math.round(before.lines * k * 100000)}"/>`;
+  return `<a:spcBef>${val}</a:spcBef>`;
 }

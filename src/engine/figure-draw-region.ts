@@ -6,11 +6,14 @@
  * content) is laid out in full-slide coordinates, which assume a title across the top and nothing else; on a
  * template whose title sits in a left band that layout runs into the band. So a solo diagram keeps its
  * full-slide layout only while that layout stays inside the body frame; otherwise it is moved into the frame,
- * shrunk if needed and never enlarged. No body frame on the layout → full slide, as before (never dropped).
+ * shrunk if needed and never enlarged. On a template that sets its body text roomy (the bundled ones except the
+ * dense handout) a small one is enlarged to use the frame, until its largest text reaches the body text's size
+ * or it fills the frame — company templates keep the size they always had. No body frame on the layout → full slide, as before (never dropped).
  *
  * Pure (R2).
  */
 import type { DiagramSpec } from "./schema";
+import type { FigureBlock } from "./slide-schema";
 import { FIT_PAD, type Box } from "./draw-target";
 import type { FigureRegion } from "./visual-placement";
 import { nodeEdgeLayout } from "./diagram-painter";
@@ -27,6 +30,8 @@ import { computeScatterLayout } from "./diagram-scatter";
 import { computeRadarLayout } from "./diagram-radar";
 import { computeKpiLayout } from "./diagram-kpi";
 import { DEFAULT_THEME } from "./theme";
+import { baseLineFactor } from "./list-indent";
+import { paintedExtent } from "./figure-painted-extent";
 
 type Bounds = { minX: number; minY: number; maxX: number; maxY: number };
 
@@ -74,13 +79,43 @@ export function soloDiagramRegion(spec: DiagramSpec, frame: Box): Box | undefine
   return { x: frame.x + (frame.w - w) / 2, y: frame.y + (frame.h - h) / 2, w, h };
 }
 
+/** The types whose size is their own choice of plot area, not a row of boxes: enlarging them only thickens bars. */
+const CHARTS: ReadonlySet<string> = new Set(["pie", "xychart", "scatter", "radar", "kpi"]);
+export const isChartSpec = (spec: DiagramSpec): boolean => CHARTS.has(spec.type);
+const MIN_ENLARGE = 1.05; // less than this is not visible
+
+/** The region that enlarges a small solo diagram in `frame` until its largest text is `maxPt`, or undefined when there
+ *  is nothing to gain (a chart, a figure that already fills the frame, text already that large). Everything painted
+ *  (group zones, edge labels, detours), not only the node boxes, stays in the frame. */
+export function enlargedDiagramRegion(spec: DiagramSpec, frame: Box, maxPt: number): Box | undefined {
+  const b = isChartSpec(spec) ? undefined : diagramExtent(spec);
+  const p = b && paintedExtent(spec);
+  if (!b || !p || !(p.maxFontPt > 0)) return undefined;
+  const pw = p.maxX - p.minX, ph = p.maxY - p.minY;
+  const k = Math.min((frame.w - 2 * FIT_PAD) / pw, (frame.h - 2 * FIT_PAD) / ph, maxPt / p.maxFontPt);
+  if (k < MIN_ENLARGE) return undefined;
+  // fitTransform puts the node bounds `b` FIT_PAD inside the region; place it so that the painted bounds are centred.
+  return {
+    x: frame.x + (frame.w - pw * k) / 2 + (b.minX - p.minX) * k - FIT_PAD,
+    y: frame.y + (frame.h - ph * k) / 2 + (b.minY - p.minY) * k - FIT_PAD,
+    w: (b.maxX - b.minX) * k + 2 * FIT_PAD,
+    h: (b.maxY - b.minY) * k + 2 * FIT_PAD,
+  };
+}
+
+/** The spec of a figure drawn as native shapes; undefined for any other figure. */
+export function nativeDiagramSpec(f: FigureBlock): DiagramSpec | undefined {
+  return f.kind === "diagram" ? parseDiagramYaml(f.yaml) : f.kind === "mermaid" ? mermaidToDiagramSpec(f.mermaid) ?? undefined : undefined;
+}
+
 /** Where a placed ```diagram / native ```mermaid is drawn (see the module doc). */
 export function figureDrawRegion(r: FigureRegion): Box | undefined {
   if (!r.ph) return undefined;
   const { x, y, w, h } = r.ph.style;
   const frame = { x, y, w, h };
   if (!r.solo) return frame;
-  const f = r.figure;
-  const spec = f.kind === "diagram" ? parseDiagramYaml(f.yaml) : f.kind === "mermaid" ? mermaidToDiagramSpec(f.mermaid) : undefined;
-  return spec ? soloDiagramRegion(spec, frame) : undefined;
+  const spec = nativeDiagramSpec(r.figure);
+  if (!spec) return undefined;
+  const roomy = baseLineFactor(r.ph.style.levelSpacing) > 1; // the same mark body-balance reads (#977)
+  return (roomy ? enlargedDiagramRegion(spec, frame, r.ph.style.fontSize) : undefined) ?? soloDiagramRegion(spec, frame);
 }
