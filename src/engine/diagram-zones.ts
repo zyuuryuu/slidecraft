@@ -15,6 +15,7 @@ import {
   type LaneInfo,
 } from "./layout-engine";
 import { estTextWidth, scaledFontSize, type Box, type DrawTarget } from "./draw-target";
+import { TEXT_LINE_EM } from "./figure-text";
 import type { Segment } from "./edge-label-place";
 import { chosenColor, labelInk } from "./diagram-label-ink";
 
@@ -24,12 +25,14 @@ export function paintGroupZones(
   posMap: Map<string, NodePosition>,
   theme: ThemeConfig,
   layoutScale: number,
+  textScale = 1,
+  tallNames = false,
 ): { boxes: Map<string, [number, number, number, number]>; names: Box[] } {
   const ds = theme.diagram_style;
   const fonts = theme.fonts;
 
   const BASE_DEPTH_PAD: Record<number, number> = { 0: 0.25, 1: 0.18, 2: 0.12 };
-  const BASE_LABEL_H = 0.25;
+  const BASE_LABEL_H = tallNames ? 0.4 : 0.25; // a figure arranged for a small box keeps room for readable group names
   const padScale = Math.max(layoutScale, 0.4);
   const DEPTH_PAD: Record<number, number> = {};
   for (const [k, v] of Object.entries(BASE_DEPTH_PAD)) {
@@ -126,12 +129,11 @@ export function paintGroupZones(
       },
     );
 
-    const labelFs = scaledFontSize(
-      Math.max(ds.group_label_font_size - depth, 7),
-      layoutScale,
-      5.0,
-    );
     const labelW = Math.min(maxX - minX - 0.1, 3.0);
+    const baseFs = scaledFontSize(Math.max(ds.group_label_font_size - depth, 7), layoutScale, 5.0);
+    // enlarged with the nodes' text, as far as the strip above them holds it (figure-text)
+    const roomFs = Math.min((LABEL_HEIGHT * 72) / TEXT_LINE_EM, (baseFs * labelW * 72) / Math.max(1, estTextWidth(grp.label, baseFs)));
+    const labelFs = Math.max(baseFs, Math.min(baseFs * textScale, roomFs));
 
     const labelBox = { x: minX + 0.08, y: minY + 0.04, w: Math.max(labelW, 0.3), h: LABEL_HEIGHT };
     const labelColor = labelInk(gs.border, { x: labelBox.x + labelBox.w / 2, y: labelBox.y + labelBox.h / 2 }, { spec, groups: groupBboxes }, theme);

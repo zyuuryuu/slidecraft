@@ -10,21 +10,35 @@
 
 import type { DiagramSpec } from "./schema";
 import { type ThemeConfig, bareTextColor, figureColorsOf } from "./theme";
-import type { DrawTarget } from "./draw-target";
+import { chartLayoutSize, estTextWidth, type DrawTarget } from "./draw-target";
+import { textRoom } from "./figure-text";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 
 export interface QuadrantLayout {
   x0: number;
   y0: number;
   size: number;
-  points: { px: number; py: number; label: string }[];
+  /** Width of the column with the y-axis' names, left of the square. */
+  yNameW: number;
+  /** `left`: the name is written left of the dot, because it would run out of the figure on the right. */
+  points: { px: number; py: number; label: string; left?: boolean }[];
   bbox: { minX: number; minY: number; maxX: number; maxY: number };
 }
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
-export function computeQuadrantLayout(spec: DiagramSpec, contentTop: number): QuadrantLayout {
-  const size = Math.max(2, Math.min(SLIDE_H - contentTop - 1.0, 4.8));
+const MIN_SIZE = 2; // the smallest square (inches)
+const POINT_PT = 9;
+
+/** @param region the region the chart will be fitted into (inches): laid out for that size, so its text is readable
+ *    there (figure-text). Omitted → the full-slide layout. */
+export function computeQuadrantLayout(spec: DiagramSpec, contentTop: number, region?: { w: number; h: number }): QuadrantLayout {
+  const fullSize = Math.max(MIN_SIZE, Math.min(SLIDE_H - contentTop - 1.0, 4.8));
+  const q = spec.quadrant;
+  const yNameW = region ? Math.min(1.5, Math.max(0.3, ...[q?.yLow, q?.yHigh].map((t) => (t ? estTextWidth(t, 10) / 72 + 0.05 : 0)))) : 0.68;
+  const [extraW, extraH] = [yNameW + 0.2, 0.65]; // what the bounds below add to the square
+  const box = region && chartLayoutSize(textRoom(region), { w: MIN_SIZE + extraW, h: MIN_SIZE + extraH }, { minX: 0, minY: 0, maxX: fullSize + 0.88, maxY: fullSize + extraH });
+  const size = box ? Math.min(fullSize, box.w - extraW, box.h - extraH) : fullSize;
   const totalH = size + 0.45; // chart + x-axis label band
   const avail = SLIDE_H - contentTop - 0.3;
   const y0 = contentTop + Math.max(0, (avail - totalH) / 2);
@@ -34,11 +48,11 @@ export function computeQuadrantLayout(spec: DiagramSpec, contentTop: number): Qu
     px: x0 + clamp01(p.x) * size,
     py: y0 + (1 - clamp01(p.y)) * size, // y inverted: 1 = top
     label: p.label,
-  }));
+  })).map((p) => (region && p.px + 0.1 + estTextWidth(p.label, POINT_PT) / 72 > x0 + size ? { ...p, left: true } : p));
 
   return {
-    x0, y0, size, points,
-    bbox: { minX: x0 - 0.78, minY: y0 - 0.1, maxX: x0 + size + 0.1, maxY: y0 + totalH + 0.1 },
+    x0, y0, size, yNameW, points,
+    bbox: { minX: x0 - yNameW - 0.1, minY: y0 - 0.1, maxX: x0 + size + 0.1, maxY: y0 + totalH + 0.1 },
   };
 }
 
@@ -78,8 +92,8 @@ export function paintQuadrant(dt: DrawTarget, lay: QuadrantLayout, theme: ThemeC
     dt.text([{ text, fontSize: 10, fontFace: fonts.body, color: ink, bold: false }], box, { align, valign: "middle", shrink: true });
   if (q?.xLow) axisT(q.xLow, { x: x0, y: y0 + size + 0.06, w: half, h: 0.34 }, "left");
   if (q?.xHigh) axisT(q.xHigh, { x: x0 + half, y: y0 + size + 0.06, w: half, h: 0.34 }, "right");
-  if (q?.yHigh) axisT(q.yHigh, { x: x0 - 0.74, y: y0 + 0.04, w: 0.68, h: 0.34 }, "right");
-  if (q?.yLow) axisT(q.yLow, { x: x0 - 0.74, y: y0 + size - 0.38, w: 0.68, h: 0.34 }, "right");
+  if (q?.yHigh) axisT(q.yHigh, { x: x0 - lay.yNameW - 0.06, y: y0 + 0.04, w: lay.yNameW, h: 0.34 }, "right");
+  if (q?.yLow) axisT(q.yLow, { x: x0 - lay.yNameW - 0.06, y: y0 + size - 0.38, w: lay.yNameW, h: 0.34 }, "right");
 
   // plotted points: a dot + its label (each its own sub-group)
   for (const p of lay.points) {
@@ -87,9 +101,9 @@ export function paintQuadrant(dt: DrawTarget, lay: QuadrantLayout, theme: ThemeC
     const r = 0.07;
     dt.shape("circle", { x: p.px - r, y: p.py - r, w: 2 * r, h: 2 * r }, { fill: accent, line: { color: accent, width: 0 } });
     dt.text(
-      [{ text: p.label, fontSize: 9, fontFace: fonts.body, color: textColor, bold: false }],
-      { x: p.px + 0.1, y: p.py - 0.12, w: 1.7, h: 0.24 },
-      { align: "left", valign: "middle", shrink: true },
+      [{ text: p.label, fontSize: POINT_PT, fontFace: fonts.body, color: textColor, bold: false }],
+      { x: p.left ? p.px - 1.8 : p.px + 0.1, y: p.py - 0.12, w: 1.7, h: 0.24 },
+      { align: p.left ? "right" : "left", valign: "middle", shrink: true },
     );
     dt.endGroup();
   }

@@ -4,6 +4,8 @@
 
 ## 基盤・アーキテクチャ
 
+- **グラフと Mermaid 図の文字の大きさ（#1097・#1094）** — 図を実際の枠の 3/4 の大きさで並べ、枠に合わせて 4/3 倍に描く（`src/engine/figure-text.ts`）。文字・行・余白が一緒に大きくなり、入らないときは拡大を先にあきらめる。ガント・年表・ジャーニー・4 象限も枠の大きさで並べ直す。流れ図は箱と線を動かさず、箱に入るだけ文字を大きくする（`diagram-node-text.ts`、`diagram-node-shrink` の警告も同じ計算を読む・目安 8pt）。まっすぐな線の `ext` は 0。編集できるグラフは図形版と同じ大きさ＋既定の `c:txPr`。実機の PowerPoint は未確認／PR #1101／2026-12-28
+- **狭い場所の流れ図の並べ直し（#1097・#1098）** — 書いたままでは 10pt を切る図を、箱の形・間隔・向きの候補ごとに同じ painter で描いて測り、最小の文字がいちばん大きい並びを選ぶ（`src/engine/figure-arrange.ts`）。選んだ並びは図の枠（`FigureBox.arranged`）と一緒に渡り、書き出し・プレビュー・赤い印・診断が同じ図を見る。`layout-engine.ts` は変えない。戻り線は図のすぐ外を通す（`diagram-detour.ts`）／PR #1101／2026-12-28
 - **内蔵テンプレートの体裁を PowerPoint が読む形に** — Office は `a:lstStyle` の `a:defPPr` を体裁に使わない（[MS-OI29500] 2.1.1383）ため、`lvl1pPr`〜`lvl5pPr` に書く。題名の枠（idx 15）は `type="title"`。0.6.0 までの SlideCraft 製テンプレートは `src/engine/lststyle-level1.ts` が開くときに直す。`tests/office-text-style.test.ts` が、Office の継承だけをたどる読み手とプレビューの読みを全レイアウトで照合する／2026-12-28
 - **増減要因のグラフの増は緑、減は赤** — 判断は `series-colors.ts` の `stepColors` 1 つで、図形と編集できるグラフが同じ色を使う。合計はテンプレートの系列の色のうち、緑とも赤とも紛れない最初の色。（#1080／2026-12-28）
 - **AI 向けの、経営報告のページの型 12 種（#1082）** — `src/engine/slide-patterns.ts` が型（どんな問いに答えるか・使い方・1 枚分の Markdown）を持ち、MCP `get_slide_pattern` が一覧→1 枚の 2 段で渡す（一覧は `bootstrap` にも載る）。新しい記法は無く、既存の layout ブロック・グラフ・表の組み合わせだけ。`tests/slide-patterns.test.ts` が内蔵 6 テンプレートで指摘 0 件・見本 `samples/deck-06-report-patterns.md` との一致を固定
