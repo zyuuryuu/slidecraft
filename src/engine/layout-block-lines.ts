@@ -7,7 +7,7 @@ import { breaksBadly, phraseLines, phrases } from "./phrase-break";
 
 const MAX_FORCED_LINES = 3; // a longer text is left to reflow when it is edited
 /** In a column this narrow (characters per line) nearly every wrapped line cuts a word, so the text may take one line more. */
-const NARROW_CHARS = 8;
+const NARROW_CHARS = 10;
 const MAX_NARROW_LINES = 5;
 const JAPANESE = /[ぁ-ヺ一-鿿々]/;
 /** The last line is one whole word of two characters or more. */
@@ -15,15 +15,33 @@ export const endsWithWord = (text: string, lines: readonly string[]) => {
   const last = lines[lines.length - 1].trim();
   return [...last].length > 1 && phrases(text).pop()?.trim() === last;
 };
-/** The lines cut a word (「第3倉／庫」) or leave one or two characters alone. A last line of one whole word
+const NUMBER_LABEL = /^\s*[+＋−–±△▲-]?\d[\d.,]*\s?[^\d\s]{0,3}\s*$/;
+
+/** A number with its sign and unit (「+31%」「7.5億円」): it is one word, and an app that opens the PPTX must not wrap it. */
+export const isNumberLabel = (text: string): boolean => NUMBER_LABEL.test(text);
+/** The last line is a number cut off from the word it belongs to (「写し間違いは月／12件」「数量は／2%減」). */
+const strandsNumber = (lines: readonly string[]) =>
+  lines.length > 1 && isNumberLabel(lines[lines.length - 1].replace(/[。、]$/, "")) && /[ぁ-ヺー一-鿿々]$/.test(lines[lines.length - 2].trim());
+/** The lines cut a word (「第3倉／庫」), leave a number or one or two characters alone. A last line of one whole word
  *  (「先行拠点から／応援」) is fine in a card: a shorter first line would look worse. */
 export function readsBadly(text: string, lines: readonly string[]): boolean {
-  if (lines.length < 2 || !JAPANESE.test(text) || !breaksBadly(text, lines)) return false;
+  if (lines.length < 2 || !JAPANESE.test(text)) return false;
+  if (strandsNumber(lines)) return true;
+  if (!breaksBadly(text, lines)) return false;
   return !endsWithWord(text, lines) || breaksBadly(text.slice(0, text.lastIndexOf(lines[lines.length - 1].trim())), lines.slice(0, -1));
 }
 const KANJI_PAIR = /[一-鿿々][一-鿿々]/;
 /** A line ends inside a compound (「先行／拠点から」). */
 const splitsCompound = (lines: readonly string[]) => lines.slice(1).some((l, i) => KANJI_PAIR.test([...lines[i]].pop()! + l[0]));
+/** The lines with the last number and the word before it together (「写し間違いは／月12件」). */
+function numberWithWord(text: string, maxPt: number, pt: number, count: number): string[] | undefined {
+  const units = phrases(text);
+  if (units.length < 3) return undefined;
+  const tail = units.slice(-2).join("").trim();
+  const rest = units.slice(0, -2).join("");
+  const lines = [...(phraseLines(rest, maxPt, pt, count - 1, false) ?? []), ...(phraseLines(tail, maxPt, pt, 1, false) ?? [])];
+  return lines[lines.length - 1]?.trim() === tail && lines.length > 1 ? lines.map((l) => l.trim()) : undefined;
+}
 /** The lines with the last word on its own (「先行拠点から／応援」), when no compound is split then. */
 function lastWordAlone(text: string, maxPt: number, pt: number, count: number): string[] | undefined {
   const last = phrases(text).pop()!.trim();
@@ -37,7 +55,10 @@ function lastWordAlone(text: string, maxPt: number, pt: number, count: number): 
 export function wholeWords(text: string, wrapped: readonly string[], maxPt: number, pt: number): string[] | undefined {
   const narrow = maxPt < NARROW_CHARS * pt;
   if (wrapped.length > (narrow ? MAX_NARROW_LINES : MAX_FORCED_LINES) || !readsBadly(text, wrapped)) return undefined;
-  const whole = (count: number) => phraseLines(text, maxPt, pt, count, false)?.map((l) => l.trim());
+  const whole = (count: number) => {
+    const l = phraseLines(text, maxPt, pt, count, false)?.map((x) => x.trim());
+    return l && strandsNumber(l) ? numberWithWord(text, maxPt, pt, count) ?? l : l;
+  };
   const more = narrow && wrapped.length < MAX_NARROW_LINES ? wrapped.length + 1 : wrapped.length;
   const longer = () => { const l = whole(more); return l?.every((o) => [...o].length > 1) ? l : undefined; };
   const found = whole(wrapped.length);
@@ -60,8 +81,3 @@ export function spareForLastLine(lines: readonly string[], maxPt: number, pt: nu
   }
   return 0;
 }
-
-const NUMBER_LABEL = /^\s*[+＋−–±△▲-]?\d[\d.,]*\s?[^\d\s]{0,3}\s*$/;
-
-/** A number with its sign and unit (「+31%」「7.5億円」): it is one word, and an app that opens the PPTX must not wrap it. */
-export const isNumberLabel = (text: string): boolean => NUMBER_LABEL.test(text);
