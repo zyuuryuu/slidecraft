@@ -1,0 +1,32 @@
+
+== upgrade
+Microsoft Windows Server 2025 Datacenter
+en-US
+1252
+0.6.0: exit 0, 10495 ms
+files: cli.cjs, diagram-pipeline-desktop.exe, fonts, host.cjs, llamafile.exe, node.exe, slidecraft-mcp.cmd, uninstall.exe exe: C:\Users\runneradmin\AppData\Local\SlideCraft\diagram-pipeline-desktop.exe
+FAIL  attach to the app  3476 39MB C:\Users\runneradmin\AppData\Local\SlideCraft\diagram-pipeline-desktop.exe
+launch 0.6.0: null ms
+node while running: 1256 82MB "C:\hostedtoolcache\windows\node\22.24.0\x64\node.exe" trial/win.mjs
+9356 121MB "C:\Users\runneradmin\AppData\Local\SlideCraft\node.exe" \\?\C:\Users\runneradmin\AppData\Local\SlideCraft\host.cjs
+node after 0.6.0 killed: 1256 82MB "C:\hostedtoolcache\windows\node\22.24.0\x64\node.exe" trial/win.mjs
+0.7.0 over it: exit 0, 9389 ms
+files: cli.cjs, diagram-pipeline-desktop.exe, fonts, host.cjs, llamafile.exe, node.exe, slidecraft-mcp.cmd, uninstall.exe
+PASS  version after upgrade  DisplayName DisplayVersion Publisher ----------- -------------- --------- SlideCraft 0.7.0 The SlideCraft Authors
+PASS  .scft is ours  SlideCraft Project
+shortcuts: C:\Users\runneradmin\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\SlideCraft.lnk
+C:\Users\runneradmin\Desktop\SlideCraft.lnk
+file info: FileDescription ProductName FileVersion CompanyName           
+--------------- ----------- ----------- -----------           
+SlideCraft      SlideCraft  0.7.0       The SlideCraft Authors
+   (89 s)
+
+== start
+FAIL  attach to the app  6984 38MB C:\Users\runneradmin\AppData\Local\SlideCraft\diagram-pipeline-desktop.exe
+FAIL  first start  null ms
+title: SlideCraft
+FAIL  attach to the app  5552 39MB C:\Users\runneradmin\AppData\Local\SlideCraft\diagram-pipeline-desktop.exe
+FAIL  second start  null ms
+title: SlideCraft
+   (131 s)
+2/7 passed; trial-shots
