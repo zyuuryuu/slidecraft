@@ -111,8 +111,9 @@ describe("(a) PITCH_PRESET — プリセット表", () => {
   });
 
   it("書体: 見出しも本文も同じゴシック系・密度: 本文 18pt・左右 0.8in", () => {
-    expect(PITCH_PRESET.fonts.major).toBe(PITCH_PRESET.fonts.minor);
-    expect(PITCH_PRESET.fonts.major).toMatch(/Gothic|ゴシック/);
+    // 本文は一段太い Medium（標準の太さは PowerPoint で細く見えた）。見出しは本物の太字がある Yu Gothic のまま。
+    expect(PITCH_PRESET.fonts.major).toBe("Yu Gothic");
+    expect(PITCH_PRESET.fonts.minor).toBe("Yu Gothic Medium");
     expect(PITCH_PRESET.density).toEqual({ ...BASE_DENSITY, bodyPt: 18 });
     expect(tpl.masterBodyStyle.fontSize).toBe(18);
   });

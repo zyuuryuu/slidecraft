@@ -10,7 +10,8 @@
 
 import type { DiagramSpec } from "./schema";
 import { type ThemeConfig, bareTextColor, figureColorsOf } from "./theme";
-import type { DrawTarget } from "./draw-target";
+import { chartLayoutSize, wrapToWidth, type DrawTarget } from "./draw-target";
+import { TEXT_LINE_EM, textRoom } from "./figure-text";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -24,30 +25,48 @@ export interface TimelineLayout {
   bbox: { minX: number; minY: number; maxX: number; maxY: number };
 }
 
-export function computeTimelineLayout(spec: DiagramSpec, contentTop: number): TimelineLayout {
+const EVENT_PT = 10;
+const CARD_PAD = 0.08; // each side of a card's text
+/** Narrowest column of a period in a region (inches). */
+const MIN_COL_W = 0.8;
+
+/** @param region the region the timeline will be fitted into (inches): laid out for that size, with as many lines per
+ *    card as its text needs there (figure-text). Omitted → the full-slide layout. */
+export function computeTimelineLayout(spec: DiagramSpec, contentTop: number, region?: { w: number; h: number }): TimelineLayout {
   const periods = spec.nodes;
   const n = Math.max(periods.length, 1);
-  const margin = 0.7;
-  const colW = (SLIDE_W - 2 * margin) / n;
-  const cx = (i: number) => margin + colW * i + colW / 2;
+  const margin = region ? 0.1 : 0.7;
 
   const hasSections = periods.some((p) => p.group);
   const sectionBandH = hasSections ? 0.42 : 0;
-  const labelH = 0.36;
-  const headH = sectionBandH + 0.45 + 0.14 + labelH + 0.12; // band + axis gap + period-label band
+  // a region is often low: no more air around the axis than its dots need
+  const { axisGap, labelH, labelGap, cardGap } = region
+    ? { axisGap: hasSections ? 0.2 : 0.1, labelH: 0.28, labelGap: 0.05, cardGap: 0.07 }
+    : { axisGap: 0.45, labelH: 0.36, labelGap: 0.12, cardGap: 0.1 };
+  const headH = sectionBandH + axisGap + 0.14 + labelH + labelGap; // band + axis gap + period-label band
   const maxEvents = Math.max(1, ...periods.map((p) => p.attributes?.length ?? 0));
-  const cardGap = 0.1;
-  const cardH = Math.max(0.3, Math.min(0.6, (SLIDE_H - contentTop - headH - 0.4 - (maxEvents - 1) * cardGap) / maxEvents));
-  const cardW = Math.min(colW * 0.86, 2.4);
+  const cardWOf = (col: number) => Math.min(col * (region ? 0.92 : 0.86), 2.4);
+  const linesH = (col: number) => {
+    const lines = Math.max(1, ...periods.flatMap((p) => p.attributes ?? []).map((t) => wrapToWidth(t, (cardWOf(col) - 2 * CARD_PAD) * 72 - 2, EVENT_PT).length));
+    return Math.max(0.3, (lines * EVENT_PT * TEXT_LINE_EM) / 72 + 0.06);
+  };
+  const blockH = (card: number) => headH + maxEvents * (card + cardGap);
+  const colsW = (w: number) => (w - 0.2) / n; // the bounds below reach 0.1 past the columns on each side
+  const room = region && textRoom(region);
+  const size = room && chartLayoutSize(room, { w: MIN_COL_W * n + 0.2, h: blockH(linesH(Math.max(MIN_COL_W, colsW(room.w)))) + 0.2 }, computeTimelineLayout(spec, contentTop).bbox);
+  const colW = size ? colsW(size.w) : (SLIDE_W - 2 * margin) / n;
+  const cx = (i: number) => margin + colW * i + colW / 2;
+  const cardH = size ? linesH(colW) : Math.max(0.3, Math.min(0.6, (SLIDE_H - contentTop - headH - 0.4 - (maxEvents - 1) * cardGap) / maxEvents));
+  const cardW = cardWOf(colW);
 
   // Centre the whole block vertically in the available space so it clears the
   // slide's title/subtitle (top-aligning at contentTop overlapped them).
-  const naturalH = headH + maxEvents * (cardH + cardGap);
+  const naturalH = blockH(cardH);
   const avail = SLIDE_H - contentTop - 0.4;
   const top = naturalH < avail ? contentTop + (avail - naturalH) / 2 : contentTop;
-  const axisY = top + sectionBandH + 0.45;
+  const axisY = top + sectionBandH + axisGap;
   const labelY = axisY + 0.14;
-  const eventsTop = labelY + labelH + 0.12;
+  const eventsTop = labelY + labelH + labelGap;
 
   const periodsL = periods.map((p, i) => {
     const c = cx(i);
@@ -87,7 +106,7 @@ export function computeTimelineLayout(spec: DiagramSpec, contentTop: number): Ti
     axisX2: cx(n - 1),
     periods: periodsL,
     sections,
-    bbox: { minX: margin - 0.1, minY: top - 0.1, maxX: SLIDE_W - margin + 0.1, maxY: lastY + 0.1 },
+    bbox: { minX: margin - 0.1, minY: top - 0.1, maxX: margin + colW * n + 0.1, maxY: lastY + 0.1 },
   };
 }
 
@@ -126,8 +145,8 @@ export function paintTimeline(dt: DrawTarget, lay: TimelineLayout, theme: ThemeC
     for (const e of p.events) {
       dt.shape("rounded_rect", e.box, { fill: navy, line: { color: accent, width: 1 } });
       dt.text(
-        [{ text: e.text, fontSize: 10, fontFace: fonts.body, color: box.ink, bold: false }],
-        { x: e.box.x + 0.08, y: e.box.y, w: e.box.w - 0.16, h: e.box.h },
+        [{ text: e.text, fontSize: EVENT_PT, fontFace: fonts.body, color: box.ink, bold: false }],
+        { x: e.box.x + CARD_PAD, y: e.box.y, w: e.box.w - 2 * CARD_PAD, h: e.box.h },
         { align: "center", valign: "middle", shrink: true, wrap: true },
       );
     }

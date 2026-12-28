@@ -18,7 +18,7 @@ import { planFieldRescue, applyFieldRescue, fieldNoteShapeXml } from "./field-re
 import { isGroupedLayout, expandGroups, groupCellOverlay } from "./group-binding";
 import { isGroupedSlide } from "./slide-markers";
 import { withBadgeFill } from "./step-badge";
-import { isEmptyOverlay, paintGroupOverlay, withLeftInset } from "./group-overlay";
+import { isEmptyOverlay, paintGroupOverlay, withLeftInset, withNoWrap } from "./group-overlay";
 import { beforeAfterOverlay, beforeAfterShapesXml } from "./before-after";
 import { paragraphsToOoxml, type LinkResolver } from "./md-to-ooxml";
 import { baseLineFactor, type LevelSpacing } from "./list-indent";
@@ -36,6 +36,7 @@ import { diagramFontsFor, withLatinFonts, applyDiagramFonts, type DiagramFonts }
 import { slideMarkLayers, paintMarks } from "./figure-marks-layout";
 import { isLayoutBlock, layoutBlockShapeXml, imageRidToken } from "./layout-block-ooxml";
 import { layoutBlockFigures } from "./layout-block-figures";
+import { layoutBlockBasePt } from "./layout-block-paint";
 import { captionScrims, captionScrimXml } from "./caption-scrim";
 
 /**
@@ -145,7 +146,7 @@ async function buildSlideXml(
     // A code/log block FILLS its body placeholder with monospace text (the placeholder's own
     // lstStyle supplies the monospace font / code-box styling — we only swap the text).
     if (occ?.kind === "code" && isLayoutBlock(occ)) { // #824 spike: a ```layout block → native shapes in this box
-      const lbOpts = { basePt: ph.style.fontSize, themeColors: page?.themeColors, pageBg: layout.background ?? page?.masterBgColor, fonts };
+      const lbOpts = { basePt: layoutBlockBasePt(ph), themeColors: page?.themeColors, pageBg: layout.background ?? page?.masterBgColor, fonts };
       const lb = await layoutBlockShapeXml(occ.content, ph.style, lbOpts, fonts);
       fig.diagrams.push(...layoutBlockFigures(occ.content, ph.style, lbOpts).figures.map((f) => ({ ...f, frame: f.region }))); // #1069: drawn below, with the others
       let lbXml = lb.xml;
@@ -183,6 +184,7 @@ async function buildSlideXml(
     let shapeXml = replaceTextInShape(ph.shapeXml, content, links.rIdFor, titleFontPt(slide, content, ph.style), ph.style.levelSpacing);
     const inset = overlay?.insets.get(ph.idx);
     if (inset !== undefined) shapeXml = withLeftInset(shapeXml, inset); // room for the #400 icon
+    if (overlay?.oneLine.has(ph.idx)) shapeXml = withNoWrap(shapeXml, ph.style.align);
     if (ph.badge) shapeXml = withBadgeFill(shapeXml); // #975: a step's numbered arrow
     // Update shape ID to be unique within the slide
     shapeXml = shapeXml.replace(/(<p:cNvPr[^>]*id=")\d+"/, `$1${id}"`);
