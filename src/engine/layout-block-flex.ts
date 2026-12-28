@@ -16,7 +16,7 @@
 import { estTextWidth, isCjkCode, wrapToWidth } from "./draw-target";
 import { faceAdvance } from "./text-measure";
 import { splitListMark, type ListMark } from "./layout-block-list";
-import { breaksBadly, phraseLines } from "./phrase-break";
+import { breaksBadly, phraseLines, phrases } from "./phrase-break";
 import type { DiagramFonts } from "./diagram-fonts";
 import type { SvgDrawing } from "./layout-block-svg";
 import type { LNode, LStyle, LIssue, FontStep, ColorRef, TextPart } from "./layout-block-parse";
@@ -174,6 +174,9 @@ const JAPANESE = /[ぁ-ヺ一-鿿々]/;
  *  ended between words (phrase-break). undefined = the wrapped lines read well, or no such lines fit. */
 function wholeWords(text: string, wrapped: readonly string[], maxPt: number, pt: number): string[] | undefined {
   if (wrapped.length < 2 || wrapped.length > MAX_FORCED_LINES || !JAPANESE.test(text) || !breaksBadly(text, wrapped)) return undefined;
+  // A last line of one whole word (「先行拠点から／応援」) is fine in a card: a shorter first line would look worse.
+  const last = wrapped[wrapped.length - 1].trim();
+  if ([...last].length > 1 && phrases(text).pop()?.trim() === last && !breaksBadly(text.slice(0, text.lastIndexOf(last)), wrapped.slice(0, -1))) return undefined;
   const lines = phraseLines(text, maxPt, pt, wrapped.length, false)?.map((l) => l.trim());
   return lines && lines.length > 1 && lines.every(Boolean) ? lines : undefined;
 }

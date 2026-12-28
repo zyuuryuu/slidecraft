@@ -84,7 +84,7 @@ describe("a short Japanese text in a narrow card", () => {
   });
 
   it("a text that already breaks well, and a long one, are left to PowerPoint", async () => {
-    for (const s of ["<p>棚の配置を少し見直す</p>", `<p>${"手順書を一つにまとめる。".repeat(5)}</p>`]) {
+    for (const s of ["<p>棚の配置を少し見直す</p>", "<p>先行拠点の人が応援</p>", `<p>${"手順書を一つにまとめる。".repeat(5)}</p>`]) {
       expect((await layoutBlockShapeXml(s, box, opts)).xml).not.toContain("<a:br/>");
     }
   });
