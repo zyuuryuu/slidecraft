@@ -17,13 +17,13 @@ import { parseColorRef, resolveColor } from "./ooxml-resolve";
 import { nestedLevelFontSize } from "./nested-level-font";
 import { textInsets, type TextInsets } from "./text-insets";
 import { staticTextFlow, textAngle, type StaticTextFlow } from "./static-text";
-import { roundRectRadius } from "./ooxml-round-rect";
+import { presetAdj, roundRectRadius } from "./ooxml-round-rect";
 import { repairOwnLayout } from "./lststyle-level1";
 import { stepBadgeOf, type StepBadge } from "./step-badge";
 import { withoutLineSpacing, parseLevelSpacing, type LevelSpacing } from "./list-indent";
 import { buildRelMap, resolveBlipFillSrc, gradFillCss, backgroundImageSrc, backgroundGradientCss } from "./ooxml-fill";
 import { readStyleDensity, type StyleDensity } from "./style-meta";
-import { type Xf, IDENTITY_XF, parseGroupXf, composeXf, transformRect, topLevelBlocks, groupChildren, arcToSvg, propBlock, parseSpin, placeShape, type Spin } from "./ooxml-geom";
+import { type Xf, IDENTITY_XF, parseGroupXf, composeXf, transformRect, topLevelBlocks, groupChildren, arcToSvg, propBlock, withoutHidden, parseSpin, placeShape, type Spin } from "./ooxml-geom";
 import { lineBounds, lineWidth, slantedLine, type DecoLine } from "./deco-line";
 import { layoutPinHonored } from "./layout-pin";
 import { readLayoutName } from "./layout-name";
@@ -113,6 +113,7 @@ export interface DecoRect {
   flipH?: boolean;
   flipV?: boolean;
   rot?: number; // #1119: degrees clockwise about the centre of x/y/w/h (the box before turning). Absent = upright
+  apex?: number; // #1135: a triangle's top corner, 0 (left) – 1 (right). Absent = the middle
   line?: DecoLine; // #1119: a slanted line; x/y/w/h = the box around it, `color` = its colour
 }
 
@@ -150,6 +151,7 @@ export interface LayoutInfo {
   backgroundImage?: string; // layout <p:bg> PICTURE fill as a data: URI (full-bleed brand background)
   backgroundGradient?: string; // layout <p:bg> GRADIENT fill as a CSS linear-gradient
   takeawayBand?: TakeawayBand; // set per slide by takeaway-band.ts (#973), never by the loader
+  hidesMasterShapes?: boolean; // #1135: showMasterSp="0" — the master's shapes, pictures and texts are not drawn here
   master?: MasterData; // #99: this layout's own master, when that is NOT the template's primary one (slide-masters.ts)
 }
 
@@ -569,6 +571,7 @@ function spToDeco(sp: string, theme: Record<string, string>, xf: Xf): DecoRect |
 
   const r = placeShape(xf, +offMatch[1], +offMatch[2], +extMatch[1], +extMatch[2], own);
   const prst = spPr.match(/<a:prstGeom prst="(\w+)"/)?.[1];
+  const adj = presetAdj(spPr);
   const cust = !prst || prst === "custGeom" ? parseCustGeom(spPr) : undefined;
   return {
     x: r.x, y: r.y, w: r.w, h: r.h,
@@ -576,6 +579,7 @@ function spToDeco(sp: string, theme: Record<string, string>, xf: Xf): DecoRect |
     radius: cornerRadius(spPr, r.w, r.h),
     border,
     ...(prst && prst !== "rect" && prst !== "roundRect" ? { prst } : {}),
+    ...(prst === "triangle" && adj !== undefined && adj !== 50000 ? { apex: Math.max(0, Math.min(1, adj / 100000)) } : {}),
     ...(cust ? { path: cust.path, pathViewBox: cust.viewBox } : {}),
     ...(grad ? { gradient: grad.css } : {}),
     ...spinFields(r),
@@ -621,7 +625,7 @@ function walkShapes(xml: string, theme: Record<string, string>, xf: Xf, out: Dec
 
 function extractDecorations(layoutXml: string, theme: Record<string, string>): DecoRect[] {
   const decos: DecoRect[] = [];
-  walkShapes(normalizeNs(layoutXml), theme, IDENTITY_XF, decos);
+  walkShapes(withoutHidden(normalizeNs(layoutXml)), theme, IDENTITY_XF, decos);
 
   return decos;
 }
@@ -636,7 +640,7 @@ function extractDecorations(layoutXml: string, theme: Record<string, string>): D
 async function extractImages(xml: string, relsXml: string, relDir: string, zip: JSZip): Promise<ImageDeco[]> {
   const relMap = buildRelMap(relsXml);
   const out: ImageDeco[] = [];
-  for (const { pic, xf } of picsWithXf(normalizeNs(xml), IDENTITY_XF)) {
+  for (const { pic, xf } of picsWithXf(withoutHidden(normalizeNs(xml)), IDENTITY_XF)) {
     const off = pic.match(/<a:off x="(-?\d+)" y="(-?\d+)"/);
     const ext = pic.match(/<a:ext cx="(\d+)" cy="(\d+)"/);
     if (!off || !ext) continue;
@@ -710,7 +714,7 @@ function extractStaticTexts(
   masterGeom: Record<string, Geom>,
 ): StaticText[] {
   const out: StaticText[] = [];
-  walkStaticTexts(normalizeNs(layoutXml), masterTitle, masterBody, theme, masterGeom, IDENTITY_XF, out);
+  walkStaticTexts(withoutHidden(normalizeNs(layoutXml)), masterTitle, masterBody, theme, masterGeom, IDENTITY_XF, out);
   return out;
 }
 
@@ -884,6 +888,7 @@ export async function loadTemplate(
     const backgroundGradient = backgroundImage ? undefined : backgroundGradientCss(xml, themeColors);
 
     layouts.push({ index: i, name, placeholders, decorations, images, staticTexts, background, backgroundImage, backgroundGradient,
+      ...(/<p:sldLayout\b[^>]*\bshowMasterSp="(?:0|false)"/.test(xml) ? { hidesMasterShapes: true } : {}),
       ...(master !== primary ? { master: master.data } : {}) });
   }
   nameApart(layouts); // #99: before anything reads a name

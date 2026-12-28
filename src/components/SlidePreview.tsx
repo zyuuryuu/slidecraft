@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import mermaid from "mermaid";
 import type { DeckIR, SlideIR, Paragraph, ImageRect } from "../engine/slide-schema";
+import { masterOverrides } from "../engine/slide-masters";
 import type { TemplateData, LayoutInfo, DecoRect, StaticText, ImageDeco, PlaceholderStyle, ThemeFonts } from "../engine/template-loader";
 import { resolveFontToken } from "../engine/master-remake";
 import { autoSelectLayout } from "../engine/template-loader";
@@ -203,6 +204,7 @@ const DECO_POLYGONS: Record<string, string> = {
  *  (adj 50%), not a share of the width, so a wide one keeps a short tip (#975). */
 function decoPolygon(d: DecoRect): string | undefined {
   if (!d.prst) return undefined;
+  if (d.prst === "triangle" && d.apex !== undefined) return `${d.apex * 100},0 100,100 0,100`; // #1135
   if (d.prst !== "homePlate" && d.prst !== "chevron") return DECO_POLYGONS[d.prst];
   const tip = d.w > 0 ? (Math.min(d.w, d.h) * 50) / d.w : 0;
   return `0,0 ${100 - tip},0 100,50 ${100 - tip},100 0,100${d.prst === "chevron" ? ` ${tip},50` : ""}`;
@@ -280,9 +282,9 @@ function renderDeco(d: DecoRect, key: string, scale: number): React.ReactNode {
 }
 
 /** One slide. The master props are the template's primary master; a layout of another slide master brings that one's
- *  background, logos, colours and fonts instead (#99). */
+ *  background, logos, colours and fonts instead (#99), and one that hides the master's shapes drops them (#1135). */
 function SlideCard(props: SlideCardProps) {
-  return <SlideCardOnMaster {...props} {...props.layout?.master} />;
+  return <SlideCardOnMaster {...props} {...masterOverrides(props.layout)} />;
 }
 
 function SlideCardOnMaster({ slide, slideIndex, layout, masterBgColor, masterBackgroundImage, masterBackgroundGradient, masterDecorations, masterImages, masterStaticTexts, scale, isActive, selected, onClick, onDiagramChange, onImageRectChange, exportMode, sectionFooterText, themeColors, themeFonts }: SlideCardProps) {

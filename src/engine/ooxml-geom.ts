@@ -150,6 +150,22 @@ export function topLevelBlocks(xml: string, tag: string): string[] {
   return blocks;
 }
 
+/** `xml` without the shapes, pictures and groups the author hid in PowerPoint's selection pane (#1135). */
+export function withoutHidden(xml: string): string {
+  const HIDDEN = /^<p:cNvPr\b[^>]*\bhidden="(?:1|true)"/;
+  if (!/<p:cNvPr\b[^>]*\bhidden="/.test(xml)) return xml;
+  const isHidden = (block: string) => HIDDEN.test(block.slice(block.indexOf("<p:cNvPr"))); // a group's own name comes first
+  let out = "", at = 0;
+  const flat = (s: string) => s.replace(/<p:(sp|pic|cxnSp)>[\s\S]*?<\/p:\1>/g, (b) => (isHidden(b) ? "" : b));
+  for (const grp of topLevelBlocks(xml, "p:grpSp")) {
+    const start = xml.indexOf(grp, at);
+    const inner = grp.indexOf(">") + 1, end = grp.lastIndexOf("</p:grpSp>");
+    out += flat(xml.slice(at, start)) + (isHidden(grp) ? "" : grp.slice(0, inner) + withoutHidden(grp.slice(inner, end)) + grp.slice(end));
+    at = start + grp.length;
+  }
+  return out + flat(xml.slice(at));
+}
+
 /** custGeom `<a:arcTo wR hR stAng swAng>` → an SVG "A …" segment + the new current point. OOXML: the
  *  pen sits on an ellipse (radii wR,hR) at angle stAng, and the arc sweeps by swAng (both 60000ths of
  *  a degree). Center = cur − (wR·cosθ, hR·sinθ); end = center + (wR·cos(θ+Δ), hR·sin(θ+Δ)). */
