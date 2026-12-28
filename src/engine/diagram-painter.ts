@@ -43,6 +43,7 @@ import { computeQuadrantLayout, paintQuadrant } from "./diagram-quadrant";
 import { computePieLayout, paintPie } from "./diagram-pie";
 import { ganttColors } from "./series-colors";
 import { computeGanttLayout, paintGantt } from "./diagram-gantt";
+import { computeRoadmapLayout, paintRoadmap } from "./diagram-roadmap";
 import { computeJourneyLayout, paintJourney } from "./diagram-journey";
 import { computeXychartLayout, paintXychart } from "./diagram-xychart";
 import { computeScatterLayout, paintScatter } from "./diagram-scatter";
@@ -184,6 +185,11 @@ export function paintDiagram(
     return;
   }
   if (spec.type === "gantt") {
+    if (spec.gantt?.style === "roadmap") {
+      const rl = computeRoadmapLayout(spec, contentTop, ganttColors(theme.figure?.series), fit);
+      paintFitted(t, options, rl.bbox, (dt) => paintRoadmap(dt, rl, theme));
+      return;
+    }
     const gl = computeGanttLayout(spec, contentTop, ganttColors(theme.figure?.series), fit);
     paintFitted(t, options, gl.bbox, (dt) => paintGantt(dt, gl, theme));
     return;
