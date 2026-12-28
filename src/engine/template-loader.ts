@@ -34,7 +34,7 @@ import { themeShapeStyles, withThemeStyle, type ShapeStyles } from "./shape-styl
 import { layoutPinHonored } from "./layout-pin";
 import { readLayoutName } from "./layout-name";
 import { slideRoleRegions, CANONICAL_FALLBACK, pickRoleLayout, tableForPick, roleCountMismatch } from "./slide-role-regions";
-import { drawsGroups, slideArrange } from "./figure-placement";
+import { columnOrdinals, drawsGroups, slideArrange } from "./figure-placement";
 import { slideFigures } from "./slide-figures";
 import { pickOnHomeMaster } from "./master-consistency";
 import { listMasters, masterNoOf, masterPath, masterRelsPath, nameApart, type MasterPart } from "./slide-masters";
@@ -76,6 +76,7 @@ export interface PlaceholderInfo {
   // master (no dotted names, no typed sldNum/dt/ftr meta — e.g. CX Sample) sets it false so its
   // body-typed idx-10..16 placeholders read as REAL content, not meta. Undefined ⇒ true (canonical).
   metaIdxConvention?: boolean;
+  figureOf?: string; // #1140: the ordinal of the visual this box takes on THIS slide (column-figures; never on a loaded template)
   flush?: boolean; // lIns="0" on a template SlideCraft wrote: one whose columns body-figure-split may re-divide
   anchor?: TextAnchor; // #1014 / #1091: middle or bottom, stated here or on the master (the preview draws it); absent = top
   badge?: StepBadge; // #975: a step's numbered arrow, drawn as the box itself (templates SlideCraft wrote only)
@@ -1047,7 +1048,7 @@ function selectByContent(slide: SlideIR, slideIndex: number, totalSlides: number
   // layout (degrades to columns-with-headings via the normal path below).
   if (slide.groupKind && !marker && catalog && catalog.length > 0) {
     const want = GROUP_MATCH[slide.groupKind as keyof typeof GROUP_MATCH];
-    const need = slide.placeholders.filter((p) => /^[1-9]$/.test(p.idx)).length;
+    const need = columnOrdinals(slide).length;
     const fitting = catalog.filter((e) => e.groupKind && want.includes(e.groupKind) && (e.groupCount ?? 0) >= need);
     // #1109: cards without a picture do not take a photo page (they would be captions under empty frames) while one body box can hold them.
     const oneBody = catalog.some((e) => e.role === "content" && e.bodyCount === 1);

@@ -19,10 +19,14 @@ export interface RolePick { role: LayoutRole; regions: number | undefined; fallb
  *  and the old pick otherwise — templates without Image.* / Gallery.* layouts choose byte-identically.
  *   - gallery: a title, no body text, 2+ body visuals that are all images (a grid / diptych / logo wall).
  *   - image: a title, no body text, no body visual, and a behind image (`{behind=1}` = the full-bleed backdrop).
+ *   - media: text in one column and one image in the next (`<!-- col -->`, #1140) = the canonical Media.* layout, whose
+ *     picture frame is on the right; a template without one keeps its two equal columns.
  *  One image with no text stays content (Media.* — Pitch's logo slide); a behind image under text is a backdrop. */
-export interface VisualRole { role: "image" | "gallery"; count: number; }
+export interface VisualRole { role: "image" | "gallery" | "media"; count: number; }
 
 function visualRole(slide: SlideIR, placed: readonly PlacedFigure[], hasTitle: boolean, textBody: boolean): VisualRole | undefined {
+  const texts = slide.placeholders.filter((p) => /^[1-9]$/.test(p.idx)).map((p) => p.idx).join();
+  if (hasTitle && !slide.groupKind && !slideArrange(slide) && texts === "1" && placed.length === 1 && placed[0].figure.kind === "image" && placed[0].ordinal === "2") return { role: "media", count: 1 };
   if (!hasTitle || textBody) return undefined;
   if (placed.length === 0) return slide.image?.behind ? { role: "image", count: 1 } : undefined;
   const images = placed.length >= 2 && !slide.image?.behind && placed.every((p) => p.figure.kind === "image");
@@ -135,7 +139,7 @@ function classifySlide(slide: SlideIR, slideIndex: number, totalSlides: number):
  *  layout pickRoleLayout takes), undefined = another role or too few frames (an image would be dropped). The ONE
  *  frame test pickRoleLayout and suggestLayouts' ranking both read (R8). */
 export function visualFrameSlack(e: CatalogEntry, visual: VisualRole): number | undefined {
-  if (e.role !== visual.role) return undefined;
+  if (visual.role === "media" ? !e.name.startsWith("Media.") : e.role !== visual.role) return undefined;
   const slack = e.placeholders.filter((p) => p.role === "picture").length - visual.count;
   return slack >= 0 ? slack : undefined;
 }
@@ -162,7 +166,7 @@ export function pickRoleLayout(
 ): CatalogEntry | undefined {
   if (visual) {
     // #598: the image-structure layout whose picture frames match the image count; none → the old pick below.
-    const hit = pickLayout(catalog.filter((e) => visualFrameSlack(e, visual) === 0), visual.role, undefined, true);
+    const hit = pickLayout(catalog.filter((e) => visualFrameSlack(e, visual) === 0), visual.role === "media" ? "content" : visual.role, undefined, true);
     if (hit) return hit;
   }
   if (role !== "chart") return pickLayout(catalog, role, regions, hasImage, table);

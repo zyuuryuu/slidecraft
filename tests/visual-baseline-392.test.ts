@@ -131,18 +131,17 @@ describe("#392 段 0: PPTX golden — slide XML / rels sha256 per shipped templa
       expect(out).toMatchSnapshot();
     });
   }
-  // 現状の挙動（#392 の範囲外・PR で統括に報告）: 本文＋画像のスライドは画像が ordinal 1 のまま本文の
-  // placeholder を占有するので、本文テキストは PPTX に描かれない（deck-diagnostics の visual-shadowed-content が報告）。
-  // 表／図／コードは本文の隣で ordinal 2 に移る（#390）ので本文は残る。この差も固定しておく。
-  it("body text beside an image is NOT drawn; beside a table/diagram/code it is (current behavior)", async () => {
+  // #1140 で変わった（旧: 画像の枠が無いテンプレでは、画像が本文の枠を占有して本文が PPTX から消えていた）。
+  // 今は本文の枠を文と画像で分ける。表／図／コードは本文の隣で ordinal 2 に移る（#390）。
+  it("[#1140 で変更] body text beside an image is drawn, as beside a table/diagram/code", async () => {
     // 画像の枠を持たない手作りテンプレでの挙動。#841 で同梱の技術報告は生成テンプレ（Media.1Body+1Image あり）に
     // 作り直したので、手作り版の fixture で固定し続ける（同梱版で本文が残ることは下の it で固定）。
     const legacy = await loadTemplate(readFileSync(resolve(__dirname, "fixtures/templates/技術報告_スタンダード水色_旧手作り_TemplateOnly.pptx")));
     const zip = await JSZip.loadAsync(await generatePptx(deck, legacy));
     const xmlOf = async (title: string) =>
       zip.file(`ppt/slides/slide${deck.slides.findIndex((s) => titleOf(s) === title) + 1}.xml`)!.async("string");
-    expect(await xmlOf("画像の属性つき")).not.toContain("本文の箇条");
-    expect(await xmlOf("col 本文｜画像")).not.toContain("画像の説明");
+    expect(await xmlOf("画像の属性つき")).toContain("本文の箇条");
+    expect(await xmlOf("col 本文｜画像")).toContain("画像の説明");
     expect(await xmlOf("背面画像")).toContain("前面の本文"); // a behind image claims no placeholder
     expect(await xmlOf("本文と図")).toContain("左の説明");
     expect(await xmlOf("本文と表")).toContain("表の説明");

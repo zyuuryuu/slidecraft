@@ -13,6 +13,7 @@ import { drawsGroups } from "./figure-placement";
 import { itemBody, readGroupItem } from "./group-form";
 import { splitHeadingIcon } from "./group-overlay";
 import { isGroupedLayout } from "./group-layout";
+import { kpiValueIndex } from "./kpi-value-line";
 import { beforeAfterRole } from "./md-separators";
 import { planLayoutBlock, issueRule, layoutBlockBasePt, type LayoutBlockPlan } from "./layout-block-paint";
 import type { Laid } from "./layout-block-flex";
@@ -49,7 +50,8 @@ function readItem(kind: Kind, idx: string, paragraphs: Paragraph[], currentSteps
   let heading = (split ? split.paragraph : first)?.segments ?? [];
   const numbered = kind === "step" ? NUMBERED.exec(heading[0]?.text ?? "") : null;
   if (numbered) heading = [{ ...heading[0], text: heading[0].text.slice(numbered[0].length) }, ...heading.slice(1)];
-  const value = kind === "kpi" ? paragraphs[first ? 1 : 0] : undefined;
+  const under = first ? paragraphs.slice(1) : paragraphs;
+  const value = kind === "kpi" ? under[kpiValueIndex(under)] : undefined;
   return {
     ...(split ? { icon: LUCIDE_ICONS[split.icon] ? split.icon : ICONS[split.icon] ?? "info" } : {}),
     ...(numbered ? { number: numbered[1] } : {}),
