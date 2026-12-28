@@ -23,6 +23,11 @@ describe("phrases", () => {
   });
 });
 
+it("短い「〜の」と 1 文字の漢字を離さない", () => {
+  expect(phrases("前の年より高い")[0]).toBe("前の年より");
+  expect(phrases("申請の時に")[0]).toBe("申請の");
+});
+
 describe("phraseLines", () => {
   it("文節の切れ目だけで、枠の幅に収まる行に分ける", () => {
     expect(phraseLines("画面と会計システムのやり取り", 200, 22, 3, true)).toEqual(["画面と", "会計システムの", "やり取り"]);
