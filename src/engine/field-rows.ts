@@ -15,6 +15,9 @@
  * idx 10), so today the row degrades never-silently (unbound-content) until a template offers the slot.
  * It is NOT a meta field: it never moves the slide into the title namespace the way `Category:` does.
  *
+ * `Sticker:` (a small tag at the top right, "試案") and `Tracker: on` (the list of chapters there) need no slot: they are
+ * drawn above the title by top-strip.ts.
+ *
  * Content side — the idx is NON-NUMERIC on purpose. An OOXML placeholder idx is always an unsigned
  * int, so "callout"/"source" can never collide with a template's own box (a numeric pick could: many
  * report masters carry a custom 注記 box at idx 13, 官公庁 uses 13/14 for 資料番号/メタ情報 — Pass-1
@@ -31,7 +34,7 @@
 import type { SlideIR } from "./slide-schema";
 import type { PlaceholderInfo } from "./template-loader";
 
-export type FieldKind = "callout" | "source" | "kicker";
+export type FieldKind = "callout" | "source" | "kicker" | "sticker" | "tracker";
 
 interface FieldRow {
   /** The Markdown key (case-insensitive on parse; emitted in this spelling). */
@@ -46,6 +49,8 @@ export const FIELD_ROWS: readonly FieldRow[] = [
   { name: "Takeaway", kind: "callout", slotName: /^(?:callout|takeaway)\b/i },
   { name: "Source", kind: "source", slotName: /^(?:source\b|出典)/i },
   { name: "Kicker", kind: "kicker", slotName: /^(?:kicker|eyebrow)/i },
+  { name: "Sticker", kind: "sticker", slotName: /^sticker\b/i },
+  { name: "Tracker", kind: "tracker", slotName: /^tracker\b/i },
 ];
 
 const ROW_RE = new RegExp(`^(${FIELD_ROWS.map((r) => r.name).join("|")}):\\s*(.+)$`, "i");

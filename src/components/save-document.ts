@@ -4,6 +4,7 @@
  */
 import { bundleProject, PROJECT_EXT } from "../engine/project-io";
 import { overwriteFile, runningInTauri, saveBinaryFile, saveTextFile } from "../ipc/commands";
+import { safeName } from "../shared/file-name";
 import { tabTitle } from "./tab-title";
 import type { DocState } from "./useDocumentStore";
 import type { DeckIR } from "../engine/slide-schema";
@@ -19,9 +20,6 @@ export const stripExt = (path: string): string => path.replace(/\.[^./\\]+$/, ""
 export function projectFileOf(filePath: string | null): string | null {
   return runningInTauri() && filePath && /[\\/]/.test(filePath) && filePath.toLowerCase().endsWith(`.${PROJECT_EXT}`) ? filePath : null;
 }
-
-/** Characters Windows does not take in a file name. */
-export const safeName = (s: string): string => s.replace(/[\\/:*?"<>|\s]+/g, " ").trim().slice(0, 60);
 
 export interface ProjectSource { deck: DeckIR; templateData: TemplateData; templateName: string; filePath: string | null; title: string }
 

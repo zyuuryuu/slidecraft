@@ -34,10 +34,10 @@ const MIN_W_SHARE = 0.18;
 const MIN_H_SHARE = 0.25;
 const MAX_FIGURES = 4;
 
-interface Page { text?: Paragraph[]; figures: FigureBlock[] }
+export interface Page { text?: Paragraph[]; figures: FigureBlock[] }
 
 /** 本文（あれば 1 つ）と図のページ。図は書いた順。項目ごとの組・印・コードのあるページは対象外。 */
-function textAndFigures(slide: SlideIR): Page | undefined {
+export function textAndFigures(slide: SlideIR): Page | undefined {
   if (isGroupedSlide(slide) || slideMarker(slide)) return undefined;
   const body = slide.placeholders.filter((p) => /^[1-9]$/.test(p.idx));
   if (body.length > 1 || (body.length === 1 && body[0].idx !== "1")) return undefined;
@@ -51,7 +51,7 @@ function textAndFigures(slide: SlideIR): Page | undefined {
 const regionsOf = (page: Page) => page.figures.length + (page.text ? 1 : 0);
 
 /** `box` を同じ大きさのマスに分ける（左上から右へ）。 */
-function cells(box: Box, count: number, cols: number): Box[] {
+export function cells(box: Box, count: number, cols: number): Box[] {
   const rows = Math.ceil(count / cols);
   const w = (box.w - GAP_IN * (cols - 1)) / cols, h = (box.h - GAP_IN * (rows - 1)) / rows;
   return Array.from({ length: count }, (_, i) => ({ x: box.x + (i % cols) * (w + GAP_IN), y: box.y + Math.floor(i / cols) * (h + GAP_IN), w, h }));
@@ -88,6 +88,11 @@ export function figuresLayout<L extends Pick<LayoutInfo, "placeholders">>(slide:
   const area = stackArea(bodies, layout);
   const boxes = area && divide(page, area);
   if (!boxes) return layout;
+  return withBoxes(layout, bodies, boxes);
+}
+
+/** 本文の枠を `boxes`（番号順）に置き直した layout。足りない枠は足す。 */
+export function withBoxes<L extends Pick<LayoutInfo, "placeholders">>(layout: L, bodies: readonly PlaceholderInfo[], boxes: readonly Box[]): L {
   const last = bodies[bodies.length - 1];
   const taken = new Set(layout.placeholders.map((p) => p.idx));
   let next = Number(`${last.idx}855`); // 本文より長い番号は、本文の後に並ぶ（sortByIdx: 桁数が先）

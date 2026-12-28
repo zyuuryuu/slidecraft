@@ -51,7 +51,7 @@ export function bodyBoxOverflows(
     if (isBlankParagraphs(paragraphs)) continue;
     const box = entry.placeholders.find((p) => p.idx === a.placeholder.idx);
     const ph = layout.placeholders.find((p) => p.idx === a.placeholder.idx);
-    if (!box || !ph || box.charsPerLine <= 0 || box.maxLines < 1) continue;
+    if (!ph || !(box ? box.charsPerLine > 0 && box.maxLines >= 1 : ph.ownStyle)) continue; // ownStyle: a box made for this slide
     const fit = bodyTextFit(paragraphs, ph.style);
     if (fit.lines > fit.maxLines) out.push({ placeholder: ph, lines: Math.ceil(fit.lines), maxLines: Math.floor(fit.maxLines), what: "本文" });
   }

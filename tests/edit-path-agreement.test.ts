@@ -352,7 +352,7 @@ describe("#220 agreement: apply_slide_markdown (MCP) ≡ reconcileSlideEdit (GUI
 
 describe("#220 agreement: distill (MCP) ≡ distillDeck (engine)", () => {
   it("session.distill produces exactly distillDeck's deck", async () => {
-    const many = Array.from({ length: 30 }, (_, k) => `- 項目${k} の説明文をそれなりの長さで書く`).join("\n");
+    const many = Array.from({ length: 60 }, (_, k) => `- 項目${k} の説明文をそれなりの長さで書く`).join("\n");
     const s = S.createSession(null);
     await S.newProject(s, templateBytes, "# 表紙");
     s.deck = parseMd("# 表紙\n\n---\n\n# 長い\n\n" + many, s.catalog);

@@ -159,6 +159,7 @@ For details, see the [Installation Guide](/en/guide/installation).
 
 ::: tip Body text is never shrunk
 SlideCraft does not "shrink the body font to force everything in."
+Only a page that does not fit uses the size of the template's nested bullets (12pt or larger).
 It does not cut text or add slides on its own either: it warns you that the text does not fit.
 Titles are the exception: a title that does not fit is shrunk by up to 30%, and you get a warning if it still overflows. For details, see the
 [Markdown Authoring Guide](/en/guide/markdown-authoring).
