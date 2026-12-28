@@ -17,6 +17,7 @@ import { bodyTextFit, paragraphSizePt, paragraphWidthIn, type FitStyle } from ".
 import { baseLineFactor } from "./list-indent";
 import { isFieldIdx } from "./field-rows";
 import { isGroupedSlide } from "./slide-markers";
+import { headFits } from "./panel-heads";
 import { detectGroups, kpiValueSlot } from "./group-layout";
 import { planFieldRescue, applyFieldRescue } from "./field-rescue";
 import { placeholderRole } from "./template-catalog";
@@ -112,6 +113,7 @@ export function textBoxOverflows(slide: SlideIR, layout: LayoutInfo, plan: Bindi
     const content = drawn.get(ph.idx);
     if (!content || content === title || occupied.has(ph.idx) || isBlankParagraphs(content.paragraphs) || ph.style.fontSize <= 0) continue;
     if (slots.has(ph.idx) && !slots.get(ph.idx)) continue;
+    if (slots.get(ph.idx) === "見出し" && headFits(ph, content.paragraphs)) continue; // drawn broken at phrases, in a box fitted to it
     const { lines, maxLines, textTop, textBottom } = measure(ph, content);
     const over = lines - maxLines;
     const sure = measure(ph, content, WIDTH_ERROR).lines - maxLines;
