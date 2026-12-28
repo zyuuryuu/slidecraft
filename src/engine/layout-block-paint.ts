@@ -179,7 +179,9 @@ function paintLaid(dt: DrawTarget, l: Laid, colors: Record<string, string>, refs
       text, fontSize: l.pt!, fontFace: face, color, bold: !!l.bold,
       ...(l.parts ? { parts: l.parts[i].map((p) => ({ text: p.text, bold: p.bold, italic: p.italic, color: p.color ? pc(p.color, l.color ?? TX1) : undefined })) } : {}),
     }));
-    dt.text(runs, { x: l.x, y: l.y, w: l.w, h: l.h }, { align: l.textAlign ?? "left", valign: "top", lineHeight: LAYOUT_LH, joins: l.joins, ...(l.oneLine ? { wrap: false } : {}) });
+    const spare = l.spare ?? 0;
+    const shift = l.textAlign === "center" ? spare / 2 : l.textAlign === "right" ? spare : 0;
+    dt.text(runs, { x: l.x + shift, y: l.y, w: l.w - spare, h: l.h }, { align: l.textAlign ?? "left", valign: "top", lineHeight: LAYOUT_LH, joins: l.joins, ...(l.oneLine ? { wrap: false } : {}) });
     return;
   }
   if (n.t === "img") { // #856: the Markdown image's crop/letterbox rule (fitImageInBox, R8)

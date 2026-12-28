@@ -45,6 +45,8 @@ export interface Laid {
   pt?: number;
   /** #1117: a hero number on one line — the app that opens the PPTX must not wrap it (a wider substitute font). */
   oneLine?: boolean;
+  /** The box is narrower than `w` by this much, so that the last line is not one character. */
+  spare?: number;
   bold?: boolean;
   color?: ColorRef;
   textAlign?: LStyle["textAlign"];
@@ -162,23 +164,40 @@ function fitHero(basePt: number, scale: number, oneLine: (pt: number) => boolean
   return Math.max(pt, floor);
 }
 
+const LAST_LINE_MIN = 3; // characters
+const LAST_LINE_GIVE = 0.15; // the most a line gives up for that
+
+/** How much narrower (pt) the lines are to break so that the last one is not left with one or two characters. */
+function spareForLastLine(lines: readonly string[], maxPt: number, pt: number, wrap: (narrower: number) => string[]): number {
+  const short = (l: readonly string[]) => [...l[l.length - 1]].length < LAST_LINE_MIN;
+  if (lines.length < 2 || !short(lines) || !isCjkCode(lines[lines.length - 1].charCodeAt(0))) return 0;
+  for (let less = pt / 2; less <= maxPt * LAST_LINE_GIVE; less += pt / 2) {
+    const next = wrap(less);
+    if (next.length > lines.length) return 0;
+    if (!short(next)) return less;
+  }
+  return 0;
+}
+
 function layText(node: LNode & { t: "text" }, availW: number, ctx: LayoutCtx, inh: Inh): Laid {
   const w = node.style.width ?? availW; // the box the text is drawn (and PowerPoint wraps) in
   const maxPt = Math.max(w * 72, 1); // wrap width in pt (estTextWidth is unit-agnostic)
   const bold = node.style.bold ?? node.tag !== "p";
   const em = nodeEm(node, bold, ctx.fonts);
-  const wrap = (size: number) => wrapToWidth(node.text, maxPt, size, { em });
+  const wrap = (size: number, less = 0) => wrapToWidth(node.text, maxPt - less, size, { em });
   const pt = fitHero(ctx.basePt, STEP_SCALE[node.style.size ?? TAG_STEP[node.tag]], (size) => wrap(size).length <= 1);
-  const lines = node.text ? wrap(pt) : [];
+  const full = node.text ? wrap(pt) : [];
+  const spare = spareForLastLine(full, maxPt, pt, (less) => wrap(pt, less));
+  const lines = spare ? wrap(pt, spare) : full;
   const starts = em ? lineStarts(node.text, lines) : [];
   // The box a non-stretched parent gives the text: never narrower than the shared estimate, nor than the real text.
   const lineW = (l: string, i: number) => Math.max(estTextWidth(l, pt), em ? HUG_SLACK * pt * [...l].reduce((a, c, k) => a + em(c, starts[i] + k), 0) : 0);
-  const natW = Math.min(w, Math.max(0, ...lines.map(lineW)) / 72);
+  const natW = spare ? w : Math.min(w, Math.max(0, ...lines.map(lineW)) / 72); // a hugging parent would lay it out again
   const h = node.style.height ?? (lines.length * pt * LAYOUT_LH) / 72;
   if (pt < LAYOUT_MIN_PT) ctx.issues.push({ code: "min-font", message: `文字が小さすぎます（${pt.toFixed(1)}pt < ${LAYOUT_MIN_PT}pt）: ${node.text.slice(0, 20)}` });
   return {
     node, x: 0, y: 0, w, h, natW: node.style.width ?? natW, kids: [], lines, pt, joins: lineJoins(node.text, lines), ...(node.runs ? { parts: splitParts(node.text, lines, node.runs) } : {}),
-    bold, ...(pt > ctx.basePt * STEP_SCALE["xx-large"] && lines.length === 1 ? { oneLine: true } : {}),
+    bold, ...(spare ? { spare: spare / 72 } : {}), ...(pt > ctx.basePt * STEP_SCALE["xx-large"] && lines.length === 1 ? { oneLine: true } : {}),
     color: node.style.color ?? inh.color, textAlign: node.style.textAlign ?? inh.textAlign,
   };
 }

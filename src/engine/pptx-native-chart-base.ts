@@ -83,6 +83,8 @@ export interface SeriesLabels {
   pointPositions?: Record<number, LabelPosition>;
   /** Fixed texts (a point's name). Given → only these points have a label. */
   pointTexts?: Record<number, string>;
+  /** Only these points have a label. */
+  only?: number[];
   color: string;
   pointColors?: Record<number, string>;
   /** Points whose label moves sideways, as a share of the chart's width. */
@@ -101,7 +103,7 @@ export interface SeriesFormat {
   /** Fill of single points ("RRGGBB"). */
   pointColors?: Record<number, string>;
   /** #1126: bars without a fill of which only the end shows, as a mark `size` thick (on the value axis), `back` towards
-   *  smaller values, and `widthPt` long across it; the number in the sheet stays the bar's whole length. */
+   *  smaller values, and `widthPt` long across it, whatever size the reader gives the chart. */
   mark?: { size: number; back: boolean; widthPt: number };
   labels?: SeriesLabels;
   /** A line that runs over bars: an edge in this colour (the page's). */
