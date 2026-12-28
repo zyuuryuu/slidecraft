@@ -68,7 +68,9 @@ describe("#875 edge labels are readable", () => {
         const labels = texts.filter(isEdgeLabel);
         expect(labels.map((l) => l.runs.map((r) => r.text).join("")).sort().map((x) => x.replace(/\s/g, "")))
           .toEqual(s.edges.flatMap((e) => (e.label ? [e.label.replace(/\s/g, "")] : [])).sort());
-        const nodes = [...(diagramNodeBoxes(s, { omitTitle: true, region }) ?? new Map<string, Box>()).values()];
+        // A group's box holds its nodes, so a label inside a group is in the right place; only nodes must stay clear.
+        const boxes = diagramNodeBoxes(s, { omitTitle: true, region }) ?? new Map<string, Box>();
+        const nodes = [...boxes].filter(([id]) => s.nodes.some((n) => n.id === id)).map(([, b]) => b);
         for (const [i, l] of labels.entries()) {
           for (const r of l.runs) expect(estTextWidth(r.text, r.fontSize) / 72).toBeLessThanOrEqual(l.box.w);
           expect((l.runs.length * l.runs[0].fontSize * 1.2) / 72).toBeLessThanOrEqual(l.box.h + 1e-9);

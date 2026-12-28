@@ -8,7 +8,7 @@
  * Pure logic (R2): no DOM / Tauri.
  */
 
-import type { DiagramSpec } from "./schema";
+import type { DiagramSpec, Node } from "./schema";
 import { type ThemeConfig, bareTextColor, figureColorsOf } from "./theme";
 import { chartLayoutSize, wrapToWidth, type DrawTarget } from "./draw-target";
 import { TEXT_LINE_EM, textRoom } from "./figure-text";
@@ -24,6 +24,9 @@ export interface TimelineLayout {
   sections: { x: number; w: number; y: number; h: number; label: string }[];
   bbox: { minX: number; minY: number; maxX: number; maxY: number };
 }
+
+/** The cards under a period, top to bottom: its `sublabel` (a one-line description, #1114), then its events. */
+export const periodCards = (p: Pick<Node, "sublabel" | "attributes">): string[] => [...(p.sublabel?.trim() ? [p.sublabel] : []), ...(p.attributes ?? [])];
 
 const EVENT_PT = 10;
 const CARD_PAD = 0.08; // each side of a card's text
@@ -44,10 +47,10 @@ export function computeTimelineLayout(spec: DiagramSpec, contentTop: number, reg
     ? { axisGap: hasSections ? 0.2 : 0.1, labelH: 0.28, labelGap: 0.05, cardGap: 0.07 }
     : { axisGap: 0.45, labelH: 0.36, labelGap: 0.12, cardGap: 0.1 };
   const headH = sectionBandH + axisGap + 0.14 + labelH + labelGap; // band + axis gap + period-label band
-  const maxEvents = Math.max(1, ...periods.map((p) => p.attributes?.length ?? 0));
+  const maxEvents = Math.max(1, ...periods.map((p) => periodCards(p).length));
   const cardWOf = (col: number) => Math.min(col * (region ? 0.92 : 0.86), 2.4);
   const linesH = (col: number) => {
-    const lines = Math.max(1, ...periods.flatMap((p) => p.attributes ?? []).map((t) => wrapToWidth(t, (cardWOf(col) - 2 * CARD_PAD) * 72 - 2, EVENT_PT).length));
+    const lines = Math.max(1, ...periods.flatMap(periodCards).map((t) => wrapToWidth(t, (cardWOf(col) - 2 * CARD_PAD) * 72 - 2, EVENT_PT).length));
     return Math.max(0.3, (lines * EVENT_PT * TEXT_LINE_EM) / 72 + 0.06);
   };
   const blockH = (card: number) => headH + maxEvents * (card + cardGap);
@@ -70,7 +73,7 @@ export function computeTimelineLayout(spec: DiagramSpec, contentTop: number, reg
 
   const periodsL = periods.map((p, i) => {
     const c = cx(i);
-    const events = (p.attributes ?? []).map((text, k) => ({
+    const events = periodCards(p).map((text, k) => ({
       box: { x: c - cardW / 2, y: eventsTop + k * (cardH + cardGap), w: cardW, h: cardH },
       text,
     }));
@@ -83,6 +86,7 @@ export function computeTimelineLayout(spec: DiagramSpec, contentTop: number, reg
   });
 
   // sections = consecutive runs of periods sharing the same group
+  const nameOf = new Map(spec.groups.map((g) => [g.id, g.label])); // `group` may also be the name itself
   const sections: TimelineLayout["sections"] = [];
   if (hasSections) {
     let i = 0;
@@ -93,7 +97,7 @@ export function computeTimelineLayout(spec: DiagramSpec, contentTop: number, reg
       if (g) {
         const x1 = cx(i) - colW / 2 + 0.05;
         const x2 = cx(j - 1) + colW / 2 - 0.05;
-        sections.push({ x: x1, w: x2 - x1, y: top, h: sectionBandH - 0.08, label: g });
+        sections.push({ x: x1, w: x2 - x1, y: top, h: sectionBandH - 0.08, label: nameOf.get(g) || g });
       }
       i = j;
     }

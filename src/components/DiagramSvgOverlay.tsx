@@ -13,6 +13,7 @@ import { renderDiagramToSvg } from "../engine/svg-writer";
 import type { DiagramFonts } from "../engine/diagram-fonts";
 import { DiagramSpecSchema, EdgeStyleSchema } from "../engine/schema";
 import { computeLayout, detectCp, cpCoords, SLIDE_W as DIAGRAM_W, SLIDE_H as DIAGRAM_H, type NodePosition } from "../engine/layout-engine";
+import { boxNodesOf, isNested } from "../engine/nested-layout";
 import { overlayBaseTransform, overlaySvgOptions } from "./diagram-overlay-transform";
 import { arrangedSpec, type FigureBox } from "../engine/draw-target";
 import SequenceDragOverlay from "./SequenceDragOverlay";
@@ -118,7 +119,7 @@ function FlowDiagramOverlay({ diagramYaml, editable = false, onChange, region, f
   // A drag handle at the START of each edge leaving the selected node. Dragging it
   // along the node's edge sets that edge's srcPort (move where the arrow attaches).
   const edgeHandles = useMemo(() => {
-    if (!spec || !selected) return [];
+    if (!spec || !selected || isNested(spec)) return []; // a nested diagram chooses the sides itself (#268)
     const selNode = spec.nodes.find((n) => n.id === selected);
     if (!selNode || selNode.shape === "diamond") return []; // diamonds ignore the port offset
     const posMap = new Map(positions.map((p) => [p.nodeId, p]));
@@ -208,7 +209,8 @@ function FlowDiagramOverlay({ diagramYaml, editable = false, onChange, region, f
   function onPointerDown(e: React.PointerEvent) {
     if (!spec) return;
     const c = toInches(e);
-    const hit = [...computeLayout(spec)]
+    const boxes = new Set(boxNodesOf(spec).map((n) => n.id)); // a frame follows what it holds, it is not dragged itself
+    const hit = computeLayout(spec).filter((p) => boxes.has(p.nodeId))
       .reverse()
       .find((p) => c.x >= p.x && c.x <= p.x + p.w && c.y >= p.y && c.y <= p.y + p.h);
     if (!hit) {

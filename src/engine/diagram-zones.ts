@@ -14,7 +14,8 @@ import {
   type NodePosition,
   type LaneInfo,
 } from "./layout-engine";
-import { estTextWidth, scaledFontSize, type Box, type DrawTarget } from "./draw-target";
+import { isNested, NAME_H } from "./nested-layout";
+import { estTextWidth, scaledFontSize, wrapToWidth, type Box, type DrawTarget } from "./draw-target";
 import { TEXT_LINE_EM } from "./figure-text";
 import type { Segment } from "./edge-label-place";
 import { chosenColor, labelInk } from "./diagram-label-ink";
@@ -32,7 +33,8 @@ export function paintGroupZones(
   const fonts = theme.fonts;
 
   const BASE_DEPTH_PAD: Record<number, number> = { 0: 0.25, 1: 0.18, 2: 0.12 };
-  const BASE_LABEL_H = tallNames ? 0.4 : 0.25; // a figure arranged for a small box keeps room for readable group names
+  const placed = isNested(spec); // the layout has placed the frames themselves
+  const BASE_LABEL_H = placed ? NAME_H : tallNames ? 0.4 : 0.25; // a figure arranged for a small box keeps room for readable group names
   const padScale = Math.max(layoutScale, 0.4);
   const DEPTH_PAD: Record<number, number> = {};
   for (const [k, v] of Object.entries(BASE_DEPTH_PAD)) {
@@ -65,6 +67,11 @@ export function paintGroupZones(
   for (const grp of sortedGroups) {
     const depth = getGroupDepth(grp.id);
     const pad = DEPTH_PAD[depth] ?? 0.1;
+    if (placed) {
+      const p = posMap.get(grp.id);
+      if (p) groupBboxes.set(grp.id, [p.x, p.y, p.x + p.w, p.y + p.h]);
+      continue;
+    }
 
     const ptsX: number[] = [];
     const ptsY: number[] = [];
@@ -149,6 +156,8 @@ export function paintGroupZones(
   return { boxes: groupBboxes, names };
 }
 
+/** The size of a lane's name before it is enlarged. */
+export const LANE_NAME_PT = 11;
 const LANE_DEFAULTS = LaneStyleSchema.parse({});
 
 /** A lane's style, with the template's colours where it still has the schema's (= not chosen, #945). */
@@ -169,12 +178,22 @@ export function paintSwimlanes(
   direction: string,
   contentTop: number,
   theme: ThemeConfig,
+  textScale = 1,
 ): Box[] {
   const marks: Box[] = [];
   const isHorizontal = direction === "LR" || direction === "RL";
   const fonts = theme.fonts;
   const laneHeaderSize = 0.6;
   const { lane } = figureColorsOf(theme);
+  // one size for all lanes: as large as asked, while every name fits its header
+  const bands = laneInfos.filter((l) => l.laneId !== "__default__");
+  const fits = (pt: number) => bands.every((l) => {
+    const [w, h] = isHorizontal ? [laneHeaderSize - 0.1, l.crossSize] : [l.crossSize, laneHeaderSize - 0.1];
+    const lines = isHorizontal ? wrapToWidth(l.label, w * 72, pt) : [l.label];
+    return lines.every((s) => estTextWidth(s, pt) <= w * 72) && (lines.length * pt * TEXT_LINE_EM) / 72 <= h;
+  });
+  let nameFs = LANE_NAME_PT * Math.max(1, textScale);
+  while (nameFs > LANE_NAME_PT && !fits(nameFs)) nameFs = Math.max(LANE_NAME_PT, nameFs / 1.04);
 
   for (let i = 0; i < laneInfos.length; i++) {
     const li = laneInfos[i];
@@ -182,37 +201,38 @@ export function paintSwimlanes(
 
     const ls = laneColors(li.style, theme);
     const bandFill = ls.band_fill ?? lane.bands[i % 2];
+    const mainEnd = li.mainEnd ?? (isHorizontal ? SLIDE_W : SLIDE_H);
     const end = li.crossOrigin + li.crossSize;
     const gap = i < laneInfos.length - 1 ? laneInfos[i + 1].crossOrigin - end : 0;
     marks.push(...(isHorizontal
-      ? [{ x: 0, y: li.crossOrigin, w: laneHeaderSize, h: li.crossSize }, { x: 0, y: end, w: SLIDE_W, h: gap }]
-      : [{ x: li.crossOrigin, y: contentTop, w: li.crossSize, h: laneHeaderSize }, { x: end, y: contentTop, w: gap, h: SLIDE_H - contentTop }]));
+      ? [{ x: 0, y: li.crossOrigin, w: laneHeaderSize, h: li.crossSize }, { x: 0, y: end, w: mainEnd, h: gap }]
+      : [{ x: li.crossOrigin, y: contentTop, w: li.crossSize, h: laneHeaderSize }, { x: end, y: contentTop, w: gap, h: mainEnd - contentTop }]));
 
     if (isHorizontal) {
-      t.shape("rect", { x: 0, y: li.crossOrigin, w: SLIDE_W, h: li.crossSize }, { fill: bandFill, line: { width: 0 } });
-      t.shape("rect", { x: 0, y: li.crossOrigin, w: laneHeaderSize, h: li.crossSize }, { fill: ls.header_fill, line: { width: 0 } });
+      t.shape("rect", { x: 0, y: li.crossOrigin, w: mainEnd, h: li.crossSize }, { fill: bandFill });
+      t.shape("rect", { x: 0, y: li.crossOrigin, w: laneHeaderSize, h: li.crossSize }, { fill: ls.header_fill });
       t.text(
-        [{ text: li.label, fontSize: 11, fontFace: fonts.heading, color: ls.header_font_color, bold: true }],
+        [{ text: li.label, fontSize: nameFs, fontFace: fonts.heading, color: ls.header_font_color, bold: true }],
         { x: 0.05, y: li.crossOrigin, w: laneHeaderSize - 0.1, h: li.crossSize },
         { align: "center", valign: "middle", wrap: true },
       );
       if (i < laneInfos.length - 1) {
         const sepY = li.crossOrigin + li.crossSize;
-        t.line({ x: 0, y: sepY }, { x: SLIDE_W, y: sepY }, { color: ls.border, width: ls.border_width });
+        t.line({ x: 0, y: sepY }, { x: mainEnd, y: sepY }, { color: ls.border, width: ls.border_width });
       }
     } else {
       const bandTop = contentTop;
-      const bandHeight = SLIDE_H - bandTop;
-      t.shape("rect", { x: li.crossOrigin, y: bandTop, w: li.crossSize, h: bandHeight }, { fill: bandFill, line: { width: 0 } });
-      t.shape("rect", { x: li.crossOrigin, y: contentTop, w: li.crossSize, h: laneHeaderSize }, { fill: ls.header_fill, line: { width: 0 } });
+      const bandHeight = mainEnd - bandTop;
+      t.shape("rect", { x: li.crossOrigin, y: bandTop, w: li.crossSize, h: bandHeight }, { fill: bandFill });
+      t.shape("rect", { x: li.crossOrigin, y: contentTop, w: li.crossSize, h: laneHeaderSize }, { fill: ls.header_fill });
       t.text(
-        [{ text: li.label, fontSize: 11, fontFace: fonts.heading, color: ls.header_font_color, bold: true }],
-        { x: li.crossOrigin, y: contentTop + 0.1, w: li.crossSize, h: laneHeaderSize - 0.2 },
+        [{ text: li.label, fontSize: nameFs, fontFace: fonts.heading, color: ls.header_font_color, bold: true }],
+        { x: li.crossOrigin, y: contentTop + 0.05, w: li.crossSize, h: laneHeaderSize - 0.1 },
         { align: "center" },
       );
       if (i < laneInfos.length - 1) {
         const sepX = li.crossOrigin + li.crossSize;
-        t.line({ x: sepX, y: bandTop }, { x: sepX, y: SLIDE_H }, { color: ls.border, width: ls.border_width });
+        t.line({ x: sepX, y: bandTop }, { x: sepX, y: mainEnd }, { color: ls.border, width: ls.border_width });
       }
     }
   }

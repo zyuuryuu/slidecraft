@@ -16,6 +16,8 @@ import { ganttSpecToMermaid } from "./diagram-gantt";
 import { journeySpecToMermaid } from "./diagram-journey";
 import { isPlainXychart, xychartSpecToMermaid } from "./xychart-mermaid";
 import { sequenceSpecToMermaid } from "./diagram-sequence";
+import { boxNodesOf } from "./nested-layout";
+import { canWriteState, stateSpecToMermaid } from "./mermaid-state";
 
 // ── DiagramSpec → Mermaid (reverse) ──
 
@@ -37,16 +39,16 @@ export function canSerializeToMermaid(spec: DiagramSpec): boolean {
   // Mermaid has no node-icon concept — a round-trip would silently strip every icon.
   if (spec.nodes.some((n) => n.icon)) return false;
   if (spec.type === "sequence") return true;
-  if (spec.type === "timeline") return true; // periods/events/sections/title all round-trip
+  if (spec.type === "timeline") return !spec.nodes.some((n) => n.sublabel); // periods/events/sections/title round-trip; a description has no Mermaid form
   if (spec.type === "quadrant") return true; // axis/quadrant labels + points all round-trip
   if (spec.type === "pie") return !spec.pie; // slices (label + value) + title round-trip; a doughnut has no Mermaid form
   if (spec.type === "gantt") return true; // tasks (offsets) round-trip via explicit dates
   if (spec.type === "journey") return true; // steps (name/score/actors/section) round-trip
   if (spec.type === "xychart") return !spec.xychart || isPlainXychart(spec.xychart); // categories + series (bar/line) round-trip
   // state diagram (has start/end pseudo-states) — faithful (custom labels via
-  // `state "x" as id`); only block when node styles/groups/lanes would be lost.
+  // `state "x" as id`); only block when node styles / lanes / plain groups would be lost.
   if (spec.nodes.some((n) => n.shape === "start" || n.shape === "end")) {
-    return spec.groups.length === 0 && spec.lanes.length === 0 && spec.nodes.every((n) => !n.style);
+    return canWriteState(spec);
   }
   // ER diagram (entity boxes / crow's-foot cardinality) — faithful.
   if (spec.nodes.some((n) => n.shape === "entity") || spec.edges.some((e) => e.srcCard || e.tgtCard)) {
@@ -120,25 +122,6 @@ function classSpecToMermaid(spec: DiagramSpec): string {
   return s;
 }
 
-// ── State → Mermaid (stateDiagram-v2) ──
-
-function stateSpecToMermaid(spec: DiagramSpec): string {
-  let s = "stateDiagram-v2\n";
-  // a custom label (≠ id) needs an explicit `state "Label" as id` declaration
-  for (const n of spec.nodes) {
-    if (n.shape === "start" || n.shape === "end") continue; // pseudo-states are implicit ([*])
-    if (n.label && n.label !== n.id) s += `  state "${n.label}" as ${n.id}\n`;
-  }
-  const ref = (id: string): string => {
-    const n = spec.nodes.find((x) => x.id === id);
-    return n && (n.shape === "start" || n.shape === "end") ? "[*]" : id;
-  };
-  for (const e of spec.edges) {
-    s += `  ${ref(e.from)} --> ${ref(e.to)}${e.label ? ` : ${e.label}` : ""}\n`;
-  }
-  return s;
-}
-
 // ── ER → Mermaid (erDiagram) ──
 
 // Cardinality → crow's-foot symbol (left token mirrored, right token normal).
@@ -168,11 +151,12 @@ function erSpecToMermaid(spec: DiagramSpec): string {
 function timelineSpecToMermaid(spec: DiagramSpec): string {
   let s = "timeline\n";
   if (spec.title) s += `  title ${spec.title}\n`;
+  const nameOf = new Map(spec.groups.map((g) => [g.id, g.label]));
   let section: string | undefined;
   for (const n of spec.nodes) {
     if (n.group !== section) {
       section = n.group;
-      if (section) s += `  section ${section}\n`;
+      if (section) s += `  section ${nameOf.get(section) || section}\n`;
     }
     s += `  ${n.label} : ${(n.attributes ?? []).join(" : ")}\n`;
   }
@@ -230,28 +214,19 @@ export function diagramSpecToMermaid(source: DiagramSpec): string {
   const dir = spec.direction === "LR" || spec.direction === "RL" ? "LR" : "TD";
   let mmd = `graph ${dir}\n`;
 
-  // Build group membership map
-  const nodeGroupMap = new Map<string, string>();
-  for (const node of spec.nodes) {
-    if (node.group) nodeGroupMap.set(node.id, node.group);
-  }
-
-  // Nodes not in any group
-  const ungroupedNodes = spec.nodes.filter(n => !n.group);
-  for (const node of ungroupedNodes) {
-    mmd += `  ${nodeToMermaid(node.id, node.label, node.shape)}\n`;
-  }
-
-  // Subgraphs
-  for (const group of spec.groups) {
-    const groupNodes = spec.nodes.filter(n => n.group === group.id);
-    if (groupNodes.length === 0) continue;
-    mmd += `  subgraph ${group.id}["${group.label}"]\n`;
-    for (const node of groupNodes) {
-      mmd += `    ${nodeToMermaid(node.id, node.label, node.shape)}\n`;
+  const boxes = boxNodesOf(spec); // a frame is written as its subgraph alone
+  const holds = (id: string): boolean => boxes.some((n) => n.group === id) || spec.groups.some((g) => g.parent === id && holds(g.id));
+  const known = new Set(spec.groups.map((g) => g.id));
+  const write = (group: string | undefined, pad: string): void => {
+    for (const node of boxes) if (node.group === group) mmd += `${pad}${nodeToMermaid(node.id, node.label, node.shape)}\n`;
+    for (const g of spec.groups) {
+      if ((known.has(g.parent ?? "") ? g.parent : undefined) !== group || !holds(g.id)) continue;
+      mmd += `${pad}subgraph ${g.id}["${g.label}"]\n`;
+      write(g.id, `${pad}  `);
+      mmd += `${pad}end\n`;
     }
-    mmd += `  end\n`;
-  }
+  };
+  write(undefined, "  ");
 
   // Edges
   for (const edge of spec.edges) {
@@ -305,7 +280,11 @@ export function diagramSpecToYaml(spec: DiagramSpec): string {
   if (spec.groups?.length) {
     // declared so node.group references resolve (timeline sections / subgraphs)
     yaml += `\ngroups:\n`;
-    for (const g of spec.groups) yaml += `  - id: ${q(g.id)}\n    label: ${q(g.label)}\n`;
+    for (const g of spec.groups) {
+      yaml += `  - id: ${q(g.id)}\n    label: ${q(g.label)}\n`;
+      if (g.parent !== undefined) yaml += `    parent: ${q(g.parent)}\n`;
+      if (g.style) yaml += `    style: ${JSON.stringify(g.style)}\n`;
+    }
   }
   yaml += spec.edges?.length ? `\nedges:\n` : `\nedges: []\n`; // empty block would parse as YAML null
   for (const edge of spec.edges ?? []) {

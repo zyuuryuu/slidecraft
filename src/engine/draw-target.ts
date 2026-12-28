@@ -10,7 +10,7 @@
 import { joinUnbreakable } from "./line-break-rules";
 import type { DiagramSpec, ShapeType } from "./schema";
 import type { ThemeConfig } from "./theme";
-import type { ConnectionPoint } from "./layout-engine";
+import type { ConnectionPoint } from "./layout-graph";
 import { scaleSegs, type PathSeg } from "./svg-path-geom";
 
 export interface Box {

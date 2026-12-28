@@ -66,6 +66,21 @@ edges:
   - { from: b, to: c, label: OK }
 ```
 
+箱には `sublabel` で短い補足を足せます（「−12%」のような数字は名前より大きく描きます）。担当ごとの帯に分けるには `lanes` を、いくつかの箱を枠で囲むには `groups` を使います。`groups` に `parent` を書くと、枠の中に枠を置けます。
+
+```diagram
+type: flowchart
+direction: LR
+lanes:
+  - { id: sales, label: 営業 }
+  - { id: acc, label: 経理 }
+nodes:
+  - { id: r, label: 請求書を受け取る, lane: sales }
+  - { id: c, label: 照合する, sublabel: 2営業日, lane: acc }
+edges:
+  - { from: r, to: c }
+```
+
 ### network — ネットワーク図
 
 `flowchart` と同じ構造ですが、各ノードに `icon` を付けます。`server` / `database` / `cloud` など多数の組み込みアイコンが使え、PPTX でもネイティブなグリフとして描かれます。
@@ -123,12 +138,12 @@ fragments:
 
 ### timeline — タイムライン
 
-`nodes` を時系列順に並べます。連続する期を `group:` でまとめるとフェーズ帯になります。エッジは不要です。
+`nodes` を時系列順に並べます。期の下のカードには、出来事を `attributes`（1 件につき 1 枚）で、説明を 1 つだけ書くなら `sublabel` で書きます。連続する期を `group:` でまとめるとフェーズ帯になります。エッジは不要です。
 
 ```diagram
 type: timeline
 nodes:
-  - { id: p1, label: 2023 企画, group: Phase 1 }
+  - { id: p1, label: 2023 企画, attributes: [市場調査, 予算の承認], group: Phase 1 }
   - { id: p2, label: 2024 開発, group: Phase 1 }
   - { id: p3, label: 2025 公開, group: Phase 2 }
 ```
@@ -364,6 +379,19 @@ stateDiagram-v2
   [*] --> Idle
   Idle --> Running: start
   Running --> [*]: stop
+```
+
+`state 名前 { … }` と書くと、中の状態を枠で囲みます。枠は何段でも重ねられ、枠そのものへの矢印も引けます。`direction LR` を先頭の近くに書くと、左から右へ並びます。
+
+```mermaid
+stateDiagram-v2
+  [*] --> Active
+  state Active {
+    [*] --> Idle
+    Idle --> Running: start
+    Running --> Idle: stop
+  }
+  Active --> [*]
 ```
 
 ### ER — ER 図
