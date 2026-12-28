@@ -1,0 +1,17 @@
+exit 0, 10053 ms
+
+== keys
+F5: deck GONE: SlideCraft | ↶ | ↷ | 📁 ファイル | ▾ | 📝 原稿入力 | ✨ AI | ⚙ | 資料を作り始める | AI と作る | ふだんの AI アプリに頼んで作ります | 原稿を貼る | Markdown の原稿をスライドにします | ファイルを開く | PowerPoint（テンプレートとして使う）か SlideCraft のプロジェクト | サンプルを見る | ドキュメ; dialogs: [System Properties]
+Control+r: deck GONE: SlideCraft | ↶ | ↷ | 📁 ファイル | ▾ | 📝 原稿入力 | ✨ AI | ⚙ | 資料を作り始める | AI と作る | ふだんの AI アプリに頼んで作ります | 原稿を貼る | Markdown の原稿をスライドにします | ファイルを開く | PowerPoint（テンプレートとして使う）か SlideCraft のプロジェクト | サンプルを見る | ドキュメ; dialogs: [System Properties]
+Control+p: deck GONE: SlideCraft | ↶ | ↷ | 📁 ファイル | ▾ | 📝 原稿入力 | ✨ AI | ⚙ | 資料を作り始める | AI と作る | ふだんの AI アプリに頼んで作ります | 原稿を貼る | Markdown の原稿をスライドにします | ファイルを開く | PowerPoint（テンプレートとして使う）か SlideCraft のプロジェクト | サンプルを見る | ドキュメ; dialogs: [System Properties]
+Control+s: deck GONE: SlideCraft | ↶ | ↷ | 📁 ファイル | ▾ | 📝 原稿入力 | ✨ AI | ⚙ | 資料を作り始める | AI と作る | ふだんの AI アプリに頼んで作ります | 原稿を貼る | Markdown の原稿をスライドにします | ファイルを開く | PowerPoint（テンプレートとして使う）か SlideCraft のプロジェクト | サンプルを見る | ドキュメ; dialogs: [System Properties]
+Control+f: deck GONE: SlideCraft | ↶ | ↷ | 📁 ファイル | ▾ | 📝 原稿入力 | ✨ AI | ⚙ | 資料を作り始める | AI と作る | ふだんの AI アプリに頼んで作ります | 原稿を貼る | Markdown の原稿をスライドにします | ファイルを開く | PowerPoint（テンプレートとして使う）か SlideCraft のプロジェクト | サンプルを見る | ドキュメ; dialogs: [System Properties]
+Control+o: deck GONE: SlideCraft | ↶ | ↷ | 📁 ファイル | ▾ | 📝 原稿入力 | ✨ AI | ⚙ | 資料を作り始める | AI と作る | ふだんの AI アプリに頼んで作ります | 原稿を貼る | Markdown の原稿をスライドにします | ファイルを開く | PowerPoint（テンプレートとして使う）か SlideCraft のプロジェクト | サンプルを見る | ドキュメ; dialogs: [Open] 
+[System Properties]
+F12: deck GONE: SlideCraft | ↶ | ↷ | 📁 ファイル | ▾ | 📝 原稿入力 | ✨ AI | ⚙ | 資料を作り始める | AI と作る | ふだんの AI アプリに頼んで作ります | 原稿を貼る | Markdown の原稿をスライドにします | ファイルを開く | PowerPoint（テンプレートとして使う）か SlideCraft のプロジェクト | サンプルを見る | ドキュメ; dialogs: [System Properties]
+Control+Shift+i: deck GONE: SlideCraft | ↶ | ↷ | 📁 ファイル | ▾ | 📝 原稿入力 | ✨ AI | ⚙ | 資料を作り始める | AI と作る | ふだんの AI アプリに頼んで作ります | 原稿を貼る | Markdown の原稿をスライドにします | ファイルを開く | PowerPoint（テンプレートとして使う）か SlideCraft のプロジェクト | サンプルを見る | ドキュメ; dialogs: [System Properties]
+Alt+ArrowLeft: deck GONE: SlideCraft | ↶ | ↷ | 📁 ファイル | ▾ | 📝 原稿入力 | ✨ AI | ⚙ | 資料を作り始める | AI と作る | ふだんの AI アプリに頼んで作ります | 原稿を貼る | Markdown の原稿をスライドにします | ファイルを開く | PowerPoint（テンプレートとして使う）か SlideCraft のプロジェクト | サンプルを見る | ドキュメ; dialogs: [System Properties]
+F7: deck GONE: SlideCraft | ↶ | ↷ | 📁 ファイル | ▾ | 📝 原稿入力 | ✨ AI | ⚙ | 資料を作り始める | AI と作る | ふだんの AI アプリに頼んで作ります | 原稿を貼る | Markdown の原稿をスライドにします | ファイルを開く | PowerPoint（テンプレートとして使う）か SlideCraft のプロジェクト | サンプルを見る | ドキュメ; dialogs: [System Properties]
+Control+Equal: deck GONE: SlideCraft | ↶ | ↷ | 📁 ファイル | ▾ | 📝 原稿入力 | ✨ AI | ⚙ | 資料を作り始める | AI と作る | ふだんの AI アプリに頼んで作ります | 原稿を貼る | Markdown の原稿をスライドにします | ファイルを開く | PowerPoint（テンプレートとして使う）か SlideCraft のプロジェクト | サンプルを見る | ドキュメ; dialogs: [System Properties]
+   (66 s)
+0/0 passed; trial-shots
