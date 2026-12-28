@@ -18,6 +18,8 @@ const READABLE = 4.5;
 const GRAY_APART = 2; // contrast between the good and the bad colour: they differ in a black and white print too
 const PALEST = 0.12; // how much of the colour the lowest value keeps
 
+const ABOVE_ROWS = 1.12;
+
 const round = (v: number) => Math.round(v * 1000) / 1000;
 const grayish = (hex: string) => {
   const rgb = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -78,6 +80,21 @@ export function judgedOn(color: CellColor, base: string): CellColor {
   return { hex: steps.find((c) => contrast(c, base) >= VISIBLE) ?? steps[steps.length - 1] };
 }
 
+// Contrast with the rows, from the smallest change to the largest. The strongest good one stays paler than a middling bad
+// one, so that a black and white print shows where the bad ones are.
+const GOOD_CHANGE = [1.12, 1.8];
+const BAD_CHANGE = [1.25, 6.5];
+
+/** The shade of a cell that says a change; `t` as in shadeColor, `base` = the rows. */
+export function changeShade(t: number, bad: boolean, base: string): CellColor {
+  const [from, to] = bad ? BAD_CHANGE : GOOD_CHANGE;
+  const hue = bad ? CHANGE_DOWN : CHANGE_UP;
+  const far = onDark(base) ? "FFFFFF" : "000000";
+  const steps = Array.from({ length: 101 }, (_, i) => mix(base, hue, i / 100)).concat(Array.from({ length: 60 }, (_, i) => mix(hue, far, (i + 1) / 100)));
+  const wanted = from * (to / from) ** t;
+  return { hex: steps.find((c) => contrast(c, base) >= wanted) ?? steps[steps.length - 1] };
+}
+
 /** The first of `accents` that nobody takes for the green or the red beside it, else a gray: amounts in a table that judges. */
 export const amountColor = (accents: readonly CellColor[], paper: string): CellColor => {
   const { good, bad } = judgedColors(paper);
@@ -100,8 +117,11 @@ export function directionColors(accent: CellColor, named: boolean, good: GoodEnd
 /** The shade for `t` (0 = lowest, 1 = highest): from near the rows' own brightness to strongColor. */
 export function shadeColor(color: CellColor, t: number, base: string): CellColor {
   const [m, o] = strongStep(color, base);
-  const p = PALEST + (1 - PALEST) * t;
-  return onDark(base) ? lum(color, m * p, o * p) : lum(color, m * p, o * p + 1 - p);
+  const at = (p: number) => (onDark(base) ? lum(color, m * p, o * p) : lum(color, m * p, o * p + 1 - p));
+  // On a dark table the lowest shade starts above the rows' own brightness: a darker cell reads as a hole.
+  const starts = Array.from({ length: 9 }, (_, i) => PALEST + i * 0.05);
+  const palest = onDark(base) ? starts.find((p) => contrast(at(p).hex, "000000") >= ABOVE_ROWS * contrast(base, "000000")) ?? starts[starts.length - 1] : PALEST;
+  return at(palest + (1 - palest) * t);
 }
 
 const QUIET = 0.35; // how much of its strength a bar beside a highlighted row keeps, where that is enough to be seen

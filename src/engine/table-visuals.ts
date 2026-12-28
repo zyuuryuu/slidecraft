@@ -8,10 +8,11 @@ import { estTextWidth, type Box } from "./draw-target";
 import type { ColumnAlign } from "./md-table";
 import type { TableBlock } from "./slide-schema";
 import { cellAlign, computeNumericColumns, numberZoneIn, tableCellRects, tableFit, TABLE_CELL_IN, type CellAlign, type TableBox } from "./table-layout";
+import { opinionColors } from "./opinion-colors";
 import { RATED_CIRCLE_EM, RATED_GAP_EM } from "./table-measure";
 import { isAnchor, tableGrid } from "./table-merge";
 import { phrasedCell } from "./table-phrases";
-import { accentOf, tableBorder, tableCellStyles, valueCells, valueColor, type CellStyle } from "./table-highlight";
+import { accentOf, tableBorder, amountAccent, tableCellStyles, valueCells, valueColor, type CellStyle } from "./table-highlight";
 import { directionColors, judgedOn, quietColor, shadeColor, strongColor, textOn, type CellColor } from "./table-scale";
 import { cellNumber, cellRating, cellShares, hasRatings, saysNothing, shareNames } from "./table-values";
 import { BODY_TEXT, tableHeaderColors, type TableHeaderColors } from "./table-colors";
@@ -113,8 +114,11 @@ export function tableVisuals(
     if (own.length === 0) return;
     const n = Math.max(...own.map((v) => v.parts.length));
     const unit = Math.min(...own.map((v) => rects[v.r][v.c].w - 2 * pad)) / Math.max(...own.map((v) => v.value));
-    const accent = valueColor(table, theme, h.color, head);
-    const colors = Array.from({ length: n }, (_, i) => shadeColor(accent, 1 - (i / (n - 1)) * (1 - PALEST_SHARE), paper.hex));
+    const accent = valueColor(table, theme, h, head);
+    const named = shareNames(grid.at[grid.headerRows - 1]?.[own[0].c].text ?? "");
+    // A colour the line names is the author's choice for all the parts: no green or red beside it.
+    const opinions = h.color || named.length !== n ? undefined : opinionColors(named, paper.hex);
+    const colors: CellColor[] = opinions?.map((hex) => ({ hex })) ?? Array.from({ length: n }, (_, i) => shadeColor(accent, 1 - (i / (n - 1)) * (1 - PALEST_SHARE), paper.hex));
     const label = (text: string, color: CellColor, w: number, bold: boolean): { label: ShapeLabel } | undefined => {
       const pt = Math.min(em * 72, (w * 72) / estTextWidth(text, 1.05));
       return pt >= SMALLEST_LABEL ? { label: { text, pt: Math.floor(pt * 2) / 2, color: textOn(color.hex, ink, paper), bold } } : undefined;
@@ -166,7 +170,7 @@ export function tableVisuals(
     const others = inFocus ? values.filter((v) => !focus.has(v.r)) : [];
     // Green and red are chosen for the plain rows: a highlighted row's fill would push them towards white.
     const plain = (others.length > 0 ? others : values).map((v) => styles[v.r][v.c].fill.hex);
-    const { above, below, fixed } = directionColors(valueColor(table, theme, h.color, head), h.color !== undefined, h.good, values, plain);
+    const { above, below, fixed } = directionColors(valueColor(table, theme, h, head), h.color !== undefined, h.good, values, plain);
     const [color, negative] = [above, below].map((c) => (fixed ? c : colorOn(c, values)));
     // A highlighted row stands out in its bars too: they take its colour (green and red stay), and the other rows' bars step back.
     const barColor = (r: number, c: number, minus: boolean): CellColor => {
@@ -194,7 +198,7 @@ export function tableVisuals(
     const rating = r >= grid.headerRows && isAnchor(cell, r, c) ? cellRating(cell.text) : undefined;
     return rating ? [{ r, c, rating }] : [];
   })) : [];
-  const color = colorOn(valueColor(table, theme, undefined, head), ratings);
+  const color = colorOn(amountAccent(theme, undefined, head), ratings);
   for (const { r, c, rating } of ratings) {
     const { x, y, w, h } = rects[r][c];
     const d = Math.min((rating.rest ? RATED_CIRCLE_EM : CIRCLE_EM) * em, h - 2 * CIRCLE_EDGE, w - 2 * CIRCLE_EDGE);
