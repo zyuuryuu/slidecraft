@@ -11,6 +11,7 @@ import { dimColor } from "./series-colors";
 import { AXIS_PT, baseOptions, hex, type LabelPosition, type NativeChart, type SeriesFormat } from "./pptx-native-chart-base";
 import { axisFormat } from "./xychart-data";
 import { allPoints, asValueRange, isBubble, scatterRanges, xAxisName, type AxisRange } from "./scatter-data";
+import { accentsOn } from "./chart-own-colors";
 
 const EMBED_TOP = 0.8; // paintDiagram's start line for an embedded figure (omitTitle)
 const MARKER_PT = 9; // the painter's dot
@@ -43,7 +44,7 @@ export function scatterChart(spec: DiagramSpec, theme: ThemeConfig, region?: Box
   const points = s ? allPoints(s) : [];
   if (!s || points.length === 0) return null;
   const ranges = scatterRanges(s);
-  const { marks } = computeScatterLayout(spec, EMBED_TOP, region, theme.figure?.series, theme.figure?.accents);
+  const { marks } = computeScatterLayout(spec, EMBED_TOP, region, theme.figure?.series, accentsOn(theme));
   const bubble = isBubble(s);
   const drawn = s.series.map((r, si) => ({ r, si })).filter(({ r }) => r.points.length > 0);
   // one row per point: the x column is shared, a series is blank in the rows of the others

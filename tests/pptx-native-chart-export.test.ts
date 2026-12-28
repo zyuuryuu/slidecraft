@@ -49,13 +49,14 @@ const text = (zip: JSZip, f: string) => zip.file(f)!.async("string");
 // #1120 re-pinned slide1-4: name / descr of the figures and lang / altLang of Japanese runs; nothing else moved.
 // Re-pinned slide2 (review in PowerPoint 2021): a wider line in the page's colour under the line that runs over bars; nothing else moved.
 // Re-pinned slide1: a lone pie's title (「市場シェア」) is written over it, and the pie is that much smaller; same shapes, texts and sizes otherwise.
+// Re-pinned slide1: that title stands over the circle and right above it (its box only); nothing else moved.
 const DEFAULT_GOLDEN: Record<string, string> = {
   "[Content_Types].xml": "dfacf6b5137abeab2d9fbb6a8de0f0a1f41f175e38850fa368c76c28d6af571a",
   "ppt/slides/_rels/slide1.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide2.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide3.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide4.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
-  "ppt/slides/slide1.xml": "381a1ed841b7f1c2f09c08d1539ef5a73ae019d716cd839b8df76b289541e890",
+  "ppt/slides/slide1.xml": "58314a65b79e7c0caa9662d0d098ef5b54b4f614cb2172e1b13e43004d66352a",
   "ppt/slides/slide2.xml": "60dcfa50c32536685553bfdbfb2020f5b8e8be0658de4b5f216394f89695d21a",
   "ppt/slides/slide3.xml": "ac7b1ea01a0c104d3b9483c8268f7fdb9995c3350c44265c046393fefb362ecc",
   "ppt/slides/slide4.xml": "1a0ba84ededd0fbae9c9f2cbfa098a97c6d1f2237a6bd72d74b0390e86e5e453",
@@ -76,8 +77,9 @@ const DEFAULT_GOLDEN: Record<string, string> = {
 // Latin ones, no rounded frame, the group's dLbls reduced to its show flags, and the pie labels' number format / separator.
 // Re-pinned chart1 and chart2 (review in PowerPoint 2021): the pie's values add up to 100, so only the % is written; the line
 // over bars has a glow and marker edges in the page's colour, and lost PptxGenJS's unused black Arial label settings.
+// Re-pinned chart1: the circle has the place it has in the shapes (<c:layout/> → a manual one); nothing else moved.
 const NATIVE_CHART_GOLDEN: Record<string, string> = {
-  "ppt/charts/chart1.xml": "228932904f0b7aa1bee4d5816a7779dd031fdcfaa65810c93d8198ede186d0d2",
+  "ppt/charts/chart1.xml": "3709cfaf5c90e4fb7679a6fe7c06b5346ac39f0e221e08b24fea81a99e28e393",
   "ppt/charts/chart2.xml": "fe990f3810b49069a85834cc219ad27c458d6a62bb250409273531e87af59a71",
   "ppt/charts/chart3.xml": "13719163247db4ead2f994084c08a6f8e6dd3fbf769323ac4342eb23fbab49c9",
 };

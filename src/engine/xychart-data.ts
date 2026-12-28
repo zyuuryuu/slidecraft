@@ -191,13 +191,15 @@ export function tableOf(x: XyChart | undefined): { name: string; values: string[
 /** With the values written at the bars and more figures in line with them, the axis' numbers say nothing new. */
 export const hidesAxis = (x: XyChart | undefined): boolean => !!x?.labels && tableOf(x).length > 0 && !x.series.some((_, i) => isRight(x, i));
 
-/** Share of the axis that the number under a bar takes. */
+/** Share of the axis that the number under a bar or a point takes. */
 const UNDER_BAR = 0.09;
 
 /** #1057: the value-axis range. `ymin: 0` is also what an omitted ymin parses to, so 0 with negative data means
  *  "not chosen": the axis then reaches below the lowest value, on a step that puts a tick on 0 (`step` is set only
  *  then, and for the #1062 charts). The painter, the native chart and the diagnostics all read this one function (R8). */
-export function xychartRange(x: XyChart | undefined): ValueRange {
+export const xychartRange = (x: XyChart | undefined): ValueRange => (x && sharedZero(x)?.left) ?? leftRange(x);
+
+function leftRange(x: XyChart | undefined): ValueRange {
   const vals = x ? [...reachedValues(x).filter((r) => !isRight(x, r.si)).map((r) => r.at), ...(x.lines ?? []).map((l) => l.value)] : [];
   if (x && barStyle(x) === "range" && !x.ymin && x.ymax === undefined && Math.min(...vals) > 0) {
     const [lo, hi] = [Math.min(...vals), Math.max(...vals)];
@@ -242,12 +244,37 @@ export function rangeOnPlot(x: XyChart | undefined, plotH: number): ValueRange {
   return { ymin: low(), ymax: top(), step };
 }
 
+/** Two axes with values below 0 on either: 0 stands at one height, or a value above 0 of the one would lie under the
+ *  0 line of the other and read as below it. Both get the same number of steps below 0 and above it. Undefined where no
+ *  value is below 0, or the author gave an end of an axis. */
+function sharedZero(x: XyChart): { left: ValueRange & { step: number }; right: ValueRange & { step: number } } | undefined {
+  const vals = x.series.flatMap((s, i) => (isRight(x, i) ? s.values : []));
+  if (!vals.length || x.ymin || [x.ymax, x.ymin2, x.ymax2].some((v) => v !== undefined)) return undefined;
+  const own = leftRange(x);
+  const [low, hi] = [Math.min(0, ...vals), Math.max(0, ...vals)];
+  if (!own.step || (own.ymin >= 0 && low >= 0)) return undefined;
+  const lo = x.labels && low < 0 ? low - UNDER_BAR * (hi - low) : low; // the number of the lowest point stands under it
+  const least = Math.round(-own.ymin / own.step), above = Math.max(1, Math.round(own.ymax / own.step));
+  // more steps below 0 make the bars lower and the line's steps finer: the best is where both use most of the height
+  const tries = Array.from({ length: above + 1 }, (_, k) => {
+    const below = least + k;
+    let step = niceCeil((hi - lo || 1) / (above + below));
+    while (step * below < -lo - 1e-9 * step || step * above < hi - 1e-9 * step) step = niceCeil(step * 1.01);
+    return { below, step, used: ((least + above) / (below + above)) * ((hi - lo) / (step * (below + above))) };
+  }).filter((t) => t.below > 0);
+  const best = tries.reduce((a, b) => (b.used > a.used + 1e-9 ? b : a));
+  const axis = (step: number) => ({ ymin: clean(-best.below * step), ymax: clean(above * step), step });
+  return { left: axis(own.step), right: axis(best.step) };
+}
+
 /** #1126: the right axis; undefined when no series is read on it. Over bars its lines keep to the top of the plot, so
  *  neither they nor their values run into the bars; its ticks then start at the lines. */
 export function rightRange(x: XyChart): (ValueRange & { step: number }) | undefined {
   const vals = x.series.flatMap((s, i) => (isRight(x, i) ? s.values : []));
   if (!vals.length) return undefined;
-  const left = xychartRange(x);
+  const shared = sharedZero(x);
+  if (shared) return shared.right;
+  const left = leftRange(x);
   const [lo, hi] = [Math.min(...vals), Math.max(...vals)];
   if (left.shownTo !== undefined) {
     // PowerPoint writes the sign of a number below 0 even where its format is empty, unless the format has a part of
@@ -262,12 +289,7 @@ export function rightRange(x: XyChart): (ValueRange & { step: number }) | undefi
   }
   const ymin = x.ymin2 ?? Math.min(0, lo);
   const ticks = left.step ? Math.max(1, Math.round((left.ymax - left.ymin) / left.step)) : 5; // the gridlines serve both axes
-  let step = niceCeil(((x.ymax2 ?? Math.max(hi, ymin)) - ymin || 1) / ticks);
-  if (lo < 0 && x.ymin2 === undefined && x.ymax2 === undefined) {
-    const from = () => clean(Math.floor(lo / step + 1e-9) * step); // whole steps, so that one of the ticks is 0
-    while (from() + step * ticks < hi - 1e-9 * step) step = niceCeil(step * 1.01);
-    return { ymin: from(), ymax: clean(from() + step * ticks), step };
-  }
+  const step = niceCeil(((x.ymax2 ?? Math.max(hi, ymin)) - ymin || 1) / ticks);
   return { ymin, ymax: x.ymax2 ?? clean(ymin + step * ticks), step };
 }
 
@@ -287,6 +309,11 @@ export function labelText(v: number, decimals: number, signed = false): string {
   const digits = int.replace(/\B(?=(\d{3})+$)/g, ",") + (frac ? `.${frac}` : "");
   return (v < 0 ? "-" : signed ? "+" : "") + digits;
 }
+
+/** The amounts of a pie's slices: in groups of three digits (and all with the same decimals) where one reaches 1,000. */
+const slicesGrouped = (values: readonly number[]) => values.some((v) => v >= 1000);
+export const sliceTexts = (values: readonly number[]): string[] => values.map((v) => (slicesGrouped(values) ? labelText(v, Math.max(...values.map(decimalsOf))) : `${v}`));
+export const sliceFormat = (values: readonly number[]): string => (slicesGrouped(values) ? labelFormat(Math.max(...values.map(decimalsOf))) : "General");
 
 /** The same text as a PowerPoint number format. `sign` is written whatever the stored number's own sign is. */
 export function labelFormat(decimals: number, sign?: "+" | "-"): string {

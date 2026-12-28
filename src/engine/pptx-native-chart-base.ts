@@ -43,6 +43,8 @@ export interface NativeChart {
   /** pie: data-label colour per slice ("RRGGBB"). PptxGenJS takes one colour for all labels, so
    *  buildNativeChartParts writes these into the chart XML (#923). */
   pointLabelColors?: string[];
+  /** pie: how far a slice's number is moved from the middle of the slice, by index, in shares of the chart's frame. */
+  pointLabelMoves?: ({ x: number; y: number } | undefined)[];
   /** #1062: what PptxGenJS cannot say about one series, by its order in the chart (pptx-native-series writes it). */
   series?: Record<number, SeriesFormat>;
   /** Sideways bars: the first category on top, the value axis still at the bottom. */

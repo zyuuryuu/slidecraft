@@ -1,11 +1,13 @@
 /** GroupItems.tsx — #990: the items of a KPI / step / card / comparison slide: one card each, add / delete / reorder. */
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { SlideIR } from "../../engine/slide-schema";
 import {
   MAX_GROUP_ITEMS, addGroupItem, deleteGroupItem, groupItemCount, groupItemHasFigure, itemBody, moveGroupItem, readGroupItem, setCurrentStep, setGroupItem,
   type BodyMode,
 } from "../../engine/group-form";
+import { paragraphsToText } from "../../engine/field-text";
+import { hasNumberHeading, headingToNumber, numberHeadings, numberToHeading } from "../../engine/number-heading";
+import type { Paragraph, SlideIR } from "../../engine/slide-schema";
 import { takesMark } from "../../engine/md-separators";
 import { commonRows, rowsFit } from "../../engine/item-rows";
 import GroupField from "./GroupField";
@@ -26,7 +28,19 @@ export default function GroupItems({ slide, onChange, notDrawn, plainColumns }: 
   const { t } = useTranslation();
   const kind = slide.groupKind as ItemKind; // TextFields renders this for isGroupedSlide only
   const count = groupItemCount(slide);
-  const paragraphs = (n: number) => slide.placeholders.find((p) => p.idx === String(n))?.paragraphs ?? [];
+  const written = (n: number) => slide.placeholders.find((p) => p.idx === String(n))?.paragraphs ?? [];
+  // #1276: a KPI written number first ("### 384 時間") shows its number in the number's input, as it is drawn. Which way
+  // an item is written is settled when it is opened: typing "3 年の…" as a name must not move the text to another input.
+  const numberFirst = numberHeadings(slide);
+  const [edited, setEdited] = useState<{ n: number; text: string; numberFirst: boolean }>();
+  const isNumberFirst = (n: number) => (edited?.n === n && edited.text === paragraphsToText(written(n)) ? edited.numberFirst : numberFirst.has(String(n)));
+  const paragraphs = (n: number) => (isNumberFirst(n) && hasNumberHeading(written(n), n) ? headingToNumber(written(n)) : written(n));
+  const edit = (n: number, p: Paragraph[]) => {
+    const keep = isNumberFirst(n) && !p[0]?.heading; // a name typed above the number: the usual order from here on
+    const next = keep ? numberToHeading(p, n) : p;
+    setEdited({ n, text: paragraphsToText(next), numberFirst: keep });
+    onChange(setGroupItem(slide, n, next));
+  };
   const numbers = Array.from({ length: count }, (_, i) => i + 1);
   const modes = numbers.map((n) => readGroupItem(kind, paragraphs(n))?.mode).filter((m): m is BodyMode => m === "bullets" || m === "plain");
   const emptyMode = modes[0] ?? (kind === "kpi" ? "plain" : "bullets");
@@ -60,7 +74,7 @@ export default function GroupItems({ slide, onChange, notDrawn, plainColumns }: 
             kind={kind}
             name={name}
             paragraphs={paragraphs(n)}
-            onParagraphs={(p) => onChange(setGroupItem(slide, n, p))}
+            onParagraphs={(p) => edit(n, p)}
             slot={{ n, notDrawn: notDrawn.has(String(n)), hasFigure: groupItemHasFigure(slide, n) }}
             {...(rows && asRows ? { rows } : {})}
             emptyMode={emptyMode}

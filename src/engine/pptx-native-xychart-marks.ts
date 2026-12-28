@@ -17,6 +17,7 @@ import { axisFormat, barSpans, edgeToEdge, hasExtras, isDim, isHorizontal, isRig
 import { inked } from "./xychart-labels";
 import { TARGET_THICK, targetAlone } from "./xychart-marks";
 import { endColor, pageColor } from "./xychart-marks-paint";
+import { accentsOn } from "./chart-own-colors";
 
 interface Bar { kind: "bar"; color: string; data: NativeChartSeries; format: SeriesFormat; second?: boolean }
 type Label = (o: Partial<SeriesLabels>) => SeriesLabels;
@@ -60,7 +61,7 @@ export function rangeBars(x: XyChart, lay: XychartLayout, color: string, theme: 
   const inside = lay.values.some((v) => v.on);
   const texts = Object.fromEntries(spans.map((b, i) => [b.ci, lay.values[i]?.text ?? ""]));
   const dims = spans.flatMap((b) => {
-    const own = ownBarColor(x, b.ci, theme.figure?.accents);
+    const own = ownBarColor(x, b.ci, accentsOn(theme));
     return b.dim || own ? [[b.ci, b.dim ? fadesOf(lay, theme)(own ?? color) : own ?? color] as const] : [];
   });
   const bar = (name: string, values: number[], c: string, format: SeriesFormat): Bar => ({ kind: "bar", color: hex(c), data: { name, labels: x.categories, values }, format });
