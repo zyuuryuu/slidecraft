@@ -16,6 +16,8 @@ import { nestedLevelIndentPt } from "./nested-level-font";
 const EMU_PER_PT = 12700;
 /** 省略時の吊り下げ幅（27pt = 342900 EMU）。Office の旧来の既定・OOXML 仕様の既定値と同じ幅。 */
 export const DEFAULT_MARL_PT = 27;
+/** 番号（`1.`）と文字の間に最低限要る幅。 */
+const NUMBER_MIN_PT = 18;
 /** `<a:spcPct>` の基準にする 1 行の高さ（em）。template-catalog.placeholderFitBox と同じ。 */
 const LINE_EM = 1.2;
 
@@ -93,7 +95,12 @@ export function paragraphIndent(p: Paragraph, levels: readonly LevelSpacing[] | 
   const base = levels?.[0]?.marL ?? DEFAULT_MARL_PT;
   // 吊り下げが本文の左端を超えると記号が枠の外へ出るので、marL までに抑える。
   const marL = own?.marL ?? base + nestedLevelIndentPt(level);
-  if (needsRoomForNumber(p, own)) return { marL: marL + DEFAULT_MARL_PT, indent: -DEFAULT_MARL_PT };
+  if (needsRoomForNumber(p, own)) {
+    // 1 つ下の段の文字より右に出ると、段が逆に見える。番号が入る幅があれば、その段の文字の左端にそろえる。
+    const below = (levels?.[level + 1]?.marL ?? Infinity) - marL;
+    const room = below >= NUMBER_MIN_PT ? Math.min(below, DEFAULT_MARL_PT) : DEFAULT_MARL_PT;
+    return { marL: marL + room, indent: -room };
+  }
   return { marL, indent: own?.indent ?? -Math.min(marL, DEFAULT_MARL_PT) };
 }
 

@@ -4,6 +4,7 @@ import type { PlaceholderStyle } from "../engine/template-loader";
 import { isBlankParagraphs } from "../engine/placeholder-binding";
 import { gapAbovePt, lineFactor, paragraphIndent } from "../engine/list-indent";
 import type { runFonts } from "../engine/cjk-class";
+import { markSize } from "../engine/list-marker-style";
 import { renderSegments } from "./inline-segments";
 
 /** Line height (em) of placeholder text at 100% line spacing. */
@@ -31,7 +32,7 @@ export function renderParagraph(paras: Paragraph[], idx: number, s: PlaceholderS
   const box = indent < 0
     ? { display: "inline-block", minWidth: px(-indent), textIndent: 0, textAlign: "left" as const }
     : { marginRight: "0.4em" };
-  const size = look?.size;
+  const size = para.ordered ? look?.size : markSize(look);
   // The size goes on an inner span: on the box it would change the line's height.
   const inner = size ? { fontSize: "em" in size ? `${size.em}em` : px(size.pt), lineHeight: 0 } : undefined;
   return (
