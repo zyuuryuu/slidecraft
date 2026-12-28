@@ -199,7 +199,7 @@ describe("MCP CLI bundling — the bundled server actually runs standalone", () 
       expect(readdirSync(home).filter((n) => n === "Documents")).toEqual([]);
       if (process.platform === "win32") return; // Windows' own documents folder is not under HOME
       const { file } = await run([]);
-      expect(String(file)).toMatch(/Documents[\\/]SlideCraft[\\/]Quarterly-review\.pptx$/);
+      expect(String(file)).toMatch(/Documents[\\/]SlideCraft[\\/]Quarterly review\.pptx$/);
       expect(readFileSync(String(file)).subarray(0, 2).toString()).toBe("PK");
     } finally {
       rmSync(home, { recursive: true, force: true });
