@@ -58,10 +58,10 @@ describe.each(FILES)("%s", (file) => {
     // 枠がほぼ埋まる行数＝テンプレの間隔そのまま（項目の少ないスライドで広げる間隔は sparse-slides-977）。
     const slide = slideOf(Array.from({ length: maxBullets({ ...placeholderFitBox(style), style }) }, (_, i) => (i === 1 ? "- 二つ目" : "- 項目")).join("\n"));
     const html = renderToStaticMarkup(<SlideCard slide={slide} slideIndex={0} totalSlides={1} layout={findSlideLayout(t, slide, "Content.1Body.Single")} scale={72} exportMode />);
-    const gap = Number(html.match(/line-height:1\.49\d*;margin-top:([\d.]+)px[^>]*>(?:(?!<\/div>).)*二つ目/)?.[1]);
+    const gap = Number(html.match(/line-height:1\.3[78]\d*;margin-top:([\d.]+)px[^>]*>(?:(?!<\/div>).)*二つ目/)?.[1]);
     expect(gap).toBeCloseTo(0.5 * pt * 1.2, 5);
     const lines = placeholderFitBox({ w, h, fontSize: pt, levelSpacing }).maxLines;
-    expect(lines).toBe(Math.floor(((h - 0.2) * 72) / (pt * 1.2 * 1.15)));
+    expect(lines).toBe(Math.floor(((h - 0.1) * 72) / (pt * 1.2 * 1.15)));
     expect(lines).toBe(Math.floor(bodyTextFit(slide.placeholders.find((p) => p.idx === "1")!.paragraphs, { w, h, fontSize: pt, levelSpacing }).maxLines));
   });
 

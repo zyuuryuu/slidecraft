@@ -4,6 +4,7 @@
  * column that holds both (column-figures, #1140), so the two never size the same content differently (R8). Text height
  * uses title-fit's measureLines (the one wrap estimate); the split itself is body-arrange.arrangeBody. Pure (R2).
  */
+import { insetHeightIn } from "./text-insets";
 import type { FigureBlock, Paragraph } from "./slide-schema";
 import type { PlaceholderInfo } from "./template-loader";
 import type { ArrangeMarker } from "./figure-placement";
@@ -15,7 +16,6 @@ import { estimateTableRowHeightsIn } from "./table-layout";
 import { parseDiagramYaml } from "./diagram-node-shrink";
 import { computeLayout } from "./layout-engine";
 
-const INSET_IN = 0.1; // measureLines' box inset (top + bottom)
 const LINE_HEIGHT = 1.2; // measureLines' line height
 const DEFAULT_PT = 18;
 const BULLET_INDENT_IN = DEFAULT_MARL_PT / 72; // the hanging indent of a template that states none (#954)
@@ -51,7 +51,7 @@ export function fitTextAndFigure(body: PlaceholderInfo, paragraphs: Paragraph[],
   const lineEm = LINE_HEIGHT * baseLineFactor(st.levelSpacing);
   const ownGap = Math.max(0, ...paragraphs.map((_, i) => gapAbovePt(paragraphs, i, st.levelSpacing, pt)));
   const paraGap = (paragraphs.length * Math.max(6, pt * 0.2, ownGap)) / 72;
-  const textHeight = (w: number) => measureLines(paragraphs, { w: w - indent, h: 0 }, pt).lines * (pt / 72) * lineEm + paraGap + 2 * INSET_IN;
+  const textHeight = (w: number) => measureLines(paragraphs, { w: w - indent, h: 0 }, pt).lines * (pt / 72) * lineEm + paraGap + insetHeightIn(st);
   const box = { x: st.x, y: st.y, w: st.w, h: st.h };
   // A table takes its estimated rows' height (table-layout, the estimate table-overflow reads) plus one cell
   // border per row line (the preview draws 1px borders that the row estimate leaves out, so a box cut to

@@ -11,6 +11,7 @@
  * Read-only: no schema change, no mutation of the template.
  */
 
+import { extraInsetWidthIn, insetHeightIn, type TextInsets } from "./text-insets";
 import type { FitStyle } from "./text-fit";
 import { stackArea, type StackArea } from "./stack-area";
 import type { LayoutInfo, PlaceholderInfo, TemplateData } from "./template-loader";
@@ -533,15 +534,14 @@ export function recoverLayoutSubtitle(placeholders: PlaceholderInfo[]): void {
  * NOT for shrinking. Half-width (latin) text fits more, so this errs toward early
  * splitting rather than overflow.
  */
-export function placeholderFitBox(style: { w: number; h: number; fontSize: number; levelSpacing?: readonly LevelSpacing[] }): {
+export function placeholderFitBox(style: { w: number; h: number; fontSize: number; levelSpacing?: readonly LevelSpacing[]; insets?: Readonly<TextInsets> }): {
   charsPerLine: number;
   maxLines: number;
 } {
   const fontIn = style.fontSize / 72;
   if (fontIn <= 0) return { charsPerLine: 0, maxLines: 0 };
-  const pad = 0.1;
-  const charsPerLine = Math.floor(Math.max(style.w - 2 * pad, 0) / fontIn);
-  const maxLines = Math.floor(Math.max(style.h - 2 * pad, 0) / (fontIn * 1.2 * baseLineFactor(style.levelSpacing)));
+  const charsPerLine = Math.floor(Math.max(style.w - 0.2 - extraInsetWidthIn(style), 0) / fontIn);
+  const maxLines = Math.floor(Math.max(style.h - insetHeightIn(style), 0) / (fontIn * 1.2 * baseLineFactor(style.levelSpacing)));
   return { charsPerLine, maxLines };
 }
 

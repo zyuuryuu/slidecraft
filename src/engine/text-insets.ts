@@ -25,3 +25,12 @@ function statedInsets(shapeXml: string): Partial<TextInsets> {
 export function textInsets(shapeXml: string, inherited: Readonly<TextInsets> = DEFAULT_INSETS): TextInsets {
   return { ...inherited, ...statedInsets(shapeXml) };
 }
+
+/** The height (inch) a box keeps free above and below its text: the template's own insets, else the defaults. The one
+ *  value every "does the text fit" estimate takes off a body box (R8). */
+export const insetHeightIn = ({ insets = DEFAULT_INSETS }: { insets?: Readonly<TextInsets> }): number => insets.t + insets.b;
+
+/** The width (inch) the insets take beyond the 0.1in a side that measureLines already allows. A box with smaller insets
+ *  keeps that allowance as a margin for fonts wider than the estimate. */
+export const extraInsetWidthIn = ({ insets = DEFAULT_INSETS }: { insets?: Readonly<TextInsets> }): number =>
+  Math.max(0, insets.l + insets.r - DEFAULT_INSETS.l - DEFAULT_INSETS.r);

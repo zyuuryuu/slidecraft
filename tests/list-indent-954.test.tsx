@@ -76,7 +76,7 @@ describe.each(TEMPLATES)("%s", (file) => {
     const tpl = await load(file);
     const pt = tpl.layouts.find((l) => l.name === "Content.1Body.Single")!.placeholders.find((p) => p.name === "Body.Center")!.style.fontSize;
     const out = html(tpl, "# 見出し\n\n- 一つ目\n- 二つ目");
-    const line = `line-height:${1.3 * 1.15}`;
+    const line = `line-height:${1.2 * 1.15}`;
     const gap = 0.5 * pt * 1.2;
     const style = (...parts: string[]) => `<div style="${parts.filter(Boolean).join(";")}">`;
     const indent = "padding-left:27px;text-indent:-27px";

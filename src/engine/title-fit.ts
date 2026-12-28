@@ -29,7 +29,9 @@ import { wrapToWidth } from "./draw-target";
 export const TITLE_MIN_SCALE = 0.7;
 
 export const INSET_IN = 0.1; // placeholderFitBox's pad (template-catalog)
-export const LINE_HEIGHT = 1.2; // placeholderFitBox's line height (template-catalog)
+/** Line height (em) at 100% spacing. PowerPoint 2021 draws every font at 1.2em (measured on Japanese and Latin fonts);
+ *  the fit estimates, placeholderFitBox (template-catalog) and the preview all use it. */
+export const LINE_HEIGHT = 1.2;
 const STEP_PT = 1;
 
 export interface TitleFit {
