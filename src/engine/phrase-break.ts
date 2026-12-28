@@ -42,6 +42,10 @@ const SHORT_NO = /^[^\s]の$/;
 /** 動詞に付く「方」（数え方・使い方・進め方）の前の部分。区切る辞書に無い語は「数え／方」と分かれて届く。 */
 const VERB_STEM = /[一-鿿々ぁ-ゖ][いえきぎけげしじせちてでねびべみめりれ]$/;
 
+/** 漢字とかなにまたがる 2 つの動詞をつないだ語（立ち上げる）。辞書に無いと「立ち／上げる」と分かれて届く。形容詞（新しい）は除く。 */
+const FIRST_VERB = /^[一-鿿々]+[ぁ-ゖ]?[えきぎけげしじせちてでねびべみめりれ]$/;
+const SECOND_VERB = /^[上込直合付替換出始終続入切取抜越分継戻下掛回返外離当止過][ぁ-ゖ]/;
+
 /** 途中で折らないひとまとまり。つなぐと元の文字列に戻る。空白は前のまとまりの末尾に付く。 */
 export function phrases(text: string): string[] {
   const out: string[] = [];
@@ -63,7 +67,8 @@ export function phrases(text: string): string[] {
       else if (/[ァ-ヺー]$/.test(prev) && /^[ァ-ヺー]/.test(w)) join = true; // スマートフォン
       else if (KANJI_1.test(w)) { // 1 文字の漢字: 前が漢字・カタカナなら接尾（属人化・効率化）、でなければ次の語の頭
         join = KANJI_END.test(prev) && !HIRAGANA.test([...prev].pop()!) || /[0-9０-９] ?[かヶカケ]$/.test(prev) || SHORT_NO.test(prev) || (w === "方" && VERB_STEM.test(prev)); // 5か所・前の年・数え方
-      } else if (KANJI_1.test(prev) && KANJI_START.test(w)) join = true; // 1 文字の接頭（新制度）
+      } else if (FIRST_VERB.test(lastWord) && SECOND_VERB.test(w)) join = true;
+      else if (KANJI_1.test(prev) && KANJI_START.test(w)) join = true; // 1 文字の接頭（新制度）
       else join = !JAPANESE.test(w) && !/^[0-9０-９A-Za-z]/.test(w) && !/^[（「『【〔［(]/.test(w);
     }
     hiraganaRun = HIRAGANA.test(w) ? (join ? hiraganaRun : "") + w : "";
@@ -79,6 +84,10 @@ export function phrases(text: string): string[] {
 export const SLACK = 0.96;
 const SLACK_FULL_WIDTH = 0.985;
 const HAS_HALF_WIDTH = /[ -~]/;
+/** 日本語と英数字の境目にすき間（全角の 1/4）を足して描くソフトがある（LibreOffice で確認）。数字の多い題名は、余裕の分では
+ *  足りずに「見込／む」と最後の 1 文字が落ちるので、題名はすき間を足しても入る幅で折る。 */
+const SCRIPT_BORDER = /(?<=[ぁ-ヺー一-鿿々])(?=[0-9A-Za-z])|(?<=[0-9A-Za-z%])(?=[ぁ-ヺー一-鿿々])/g;
+const spacedWidth = (line: string, pt: number) => estTextWidth(line, pt) + (line.match(SCRIPT_BORDER)?.length ?? 0) * 0.25 * pt;
 
 /** 熟語の間（「会計／システム」）で折る損。助詞の後で折れるなら、そちらを選ぶ。 */
 const COMPOUND_COST = 0.15;
@@ -111,7 +120,7 @@ export function phraseLines(text: string, maxW: number, pt: number, lines: numbe
     for (let to = from + 1; to <= n; to++) {
       const line = joined(from, to).trimEnd();
       const w = estTextWidth(line, pt);
-      if (w > maxW * (HAS_HALF_WIDTH.test(line) ? SLACK : SLACK_FULL_WIDTH)) break;
+      if (w > maxW * (HAS_HALF_WIDTH.test(line) ? SLACK : SLACK_FULL_WIDTH) || (even && spacedWidth(line, pt) > maxW * SLACK_FULL_WIDTH)) break;
       const rest = best(to, left - 1);
       if (!rest) continue;
       const slack = to === n && !even ? 0 : (1 - w / maxW) ** 2;
