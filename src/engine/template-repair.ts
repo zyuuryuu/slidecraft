@@ -11,6 +11,7 @@ import { loadZipSafe, readCappedString, ZIP_LIMITS } from "./zip-safe";
 import { loadTemplate, type TemplateData, type LayoutInfo, type PlaceholderInfo } from "./template-loader";
 import { buildCatalog, assessTemplateHealth, placeholderRole, type TemplateHealth } from "./template-catalog";
 import { isChromeBand } from "./master-scorer";
+import { ooxmlBytes } from "./ooxml-zip";
 
 // ── Types ──
 
@@ -199,7 +200,7 @@ export async function applyRepairs(
     zip.file(path, out);
   }
 
-  return zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+  return ooxmlBytes(zip);
 }
 
 // ── 一括便宜 API（診断→パッチ→再評価）──

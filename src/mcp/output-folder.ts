@@ -39,18 +39,21 @@ export function documentsDir(platform: NodeJS.Platform = process.platform, home 
   return join(home, "Documents");
 }
 
-/** The folder, made on first use and remembered. A folder that cannot be made (macOS asks the user first) is a modelled
- *  refusal, tried again on the next call. */
+/** The folder cannot be made or written (macOS asks the user first, Windows can protect it, a disk can be full): a
+ *  modelled refusal that says what the user can do. */
+export const folderRefused = (dir: string, e: unknown): GuardError =>
+  new GuardError(`保存先のフォルダに書き込めません: ${dir}（${e instanceof Error ? e.message : String(e)}）。利用者に、このフォルダへの書き込みの許可とディスクの空きを確かめてもらうか、--root で別のフォルダを指定してもらってください。`, "no-output-folder");
+
+/** The folder, made when missing on every call (the user may delete it meanwhile); only where it is gets remembered. */
 export function outputFolder(documents: () => string = documentsDir): () => string {
-  let dir: string | undefined;
+  let wanted: string | undefined;
   return () => {
-    if (dir) return dir;
-    const wanted = join(documents(), OUTPUT_FOLDER);
+    wanted ??= join(documents(), OUTPUT_FOLDER);
     try {
       mkdirSync(wanted, { recursive: true });
-      return (dir = resolveScopeRoot(wanted));
+      return resolveScopeRoot(wanted);
     } catch (e) {
-      throw new GuardError(`保存先のフォルダを使えません: ${wanted}（${e instanceof Error ? e.message : String(e)}）。利用者に、このフォルダへの書き込みを許可してもらうか、--root で別のフォルダを指定してもらってください。`, "no-output-folder");
+      throw folderRefused(wanted, e);
     }
   };
 }

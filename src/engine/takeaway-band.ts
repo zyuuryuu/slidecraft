@@ -29,7 +29,7 @@ const MIN_PT = 14;
 const MAX_PT = 24;
 const DEFAULT_PT = 18;
 const LINE_HEIGHT = 1.2;
-const GAP_IN = 0.12; // band ↔ visual
+const GAP_IN = 0.2; // band ↔ visual
 const MAX_SHARE = 0.4; // of the shortest visual box it is cut from; beyond that the row stays reported as lost
 const EMU_PER_IN = 914400;
 

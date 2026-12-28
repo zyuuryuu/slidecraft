@@ -11,6 +11,7 @@
  */
 import JSZip from "jszip";
 import { readEntryString } from "./zip-safe";
+import { ooxmlBytes } from "./ooxml-zip";
 
 export interface StyleDensity {
   bodyPt: number; // 本文の基準サイズ（pt）。MASTER_BODY_PT との比で本文の帯（21pt 以下）の枠に掛かる
@@ -91,7 +92,7 @@ export async function withStyleDensityMeta(bytes: Uint8Array, density: StyleDens
     rels = rels.replace("</Relationships>", `<Relationship Id="${id}" Type="${CUSTOM_REL}" Target="${CUSTOM_PART}"/></Relationships>`);
     zip.file("_rels/.rels", rels, { date: relsFile.date, createFolders: false });
   }
-  return zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+  return ooxmlBytes(zip);
 }
 
 const isPos = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v > 0;

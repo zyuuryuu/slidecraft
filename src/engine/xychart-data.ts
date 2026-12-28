@@ -169,7 +169,8 @@ export const edgeToEdge = (x: XyChart): boolean => !x.labels && x.legend === "en
 const BARS_TO = 0.58;
 const LINES_FROM = 0.7;
 const twoBands = (x: XyChart, vals: readonly number[]) =>
-  x.series.some((_, i) => isRight(x, i)) && x.series.some((s) => s.kind === "bar") && !x.ymin && [x.ymax, x.ymin2, x.ymax2].every((v) => v === undefined) && vals.every((v) => v >= 0);
+  x.series.some((_, i) => isRight(x, i)) && x.series.some((s) => s.kind === "bar") && !x.ymin && [x.ymax, x.ymin2, x.ymax2].every((v) => v === undefined)
+  && vals.every((v) => v >= 0) && x.series.every((s, i) => !isRight(x, i) || s.values.every((v) => v >= 0));
 
 /** An axis range; ticks are written only up to `shownTo` / from `shownFrom`. */
 export interface ValueRange { ymin: number; ymax: number; step?: number; shownTo?: number; shownFrom?: number }
@@ -210,11 +211,15 @@ export function rightRange(x: XyChart): (ValueRange & { step: number }) | undefi
   const left = xychartRange(x);
   const [lo, hi] = [Math.min(...vals), Math.max(...vals)];
   if (left.shownTo !== undefined) {
-    const step = niceCeil((hi - lo || Math.abs(hi) || 1) / 3);
-    const [from, top] = [Math.floor(lo / step + 1e-9) * step, Math.ceil(hi / step - 1e-9) * step];
-    const span = (Math.max(top, from + step) - from) / (1 - LINES_FROM);
-    const ymax = clean(Math.max(top, from + step));
-    return { ymin: clean(Math.floor((ymax - span) / step + 1e-9) * step), ymax, step, shownFrom: clean(from) };
+    // PowerPoint writes the sign of a number below 0 even where its format is empty, unless the format has a part of
+    // its own for such numbers, and then no condition can hide the ones above 0. So the ticks to hide are never both:
+    // all above 0, or none but 0 above it (a wider step gets there).
+    for (let step = niceCeil((hi - lo || Math.abs(hi) || 1) / 3); ; step = niceCeil(step * 1.01)) {
+      const from = Math.floor(lo / step + 1e-9) * step;
+      const ymax = clean(Math.max(Math.ceil(hi / step - 1e-9) * step, from + step));
+      const ymin = clean(Math.floor((ymax - (ymax - from) / (1 - LINES_FROM)) / step + 1e-9) * step);
+      if (ymin >= 0 || from <= step * 1.001) return { ymin, ymax, step, shownFrom: clean(from) };
+    }
   }
   const ymin = x.ymin2 ?? Math.min(0, lo);
   const ticks = left.step ? Math.max(1, Math.round((left.ymax - left.ymin) / left.step)) : 5; // the gridlines serve both axes
