@@ -12,7 +12,7 @@ import { RATED_CIRCLE_EM, RATED_GAP_EM } from "./table-measure";
 import { isAnchor, tableGrid } from "./table-merge";
 import { phrasedCell } from "./table-phrases";
 import { accentOf, tableBorder, tableCellStyles, valueCells, valueColor, type CellStyle } from "./table-highlight";
-import { directionColors, shadeColor, strongColor, textOn, type CellColor } from "./table-scale";
+import { directionColors, judgedOn, quietColor, shadeColor, strongColor, textOn, type CellColor } from "./table-scale";
 import { cellNumber, cellRating, cellShares, hasRatings, saysNothing, shareNames } from "./table-values";
 import { BODY_TEXT, tableHeaderColors, type TableHeaderColors } from "./table-colors";
 
@@ -26,7 +26,6 @@ const SHARE_ROW = 0.7;
 const KEY_GAP = 0.05; // between the names of the shares (in)
 const KEY_EDGE = 0.035; // the plate around them, above and below (in)
 const SMALLEST_LABEL = 7; // pt
-const DIMMED = 0.35; // how strong the bars beside a highlighted row stay (0..1 of the colour scale)
 const AXIS_IN = 1 / 72;
 const CIRCLE_EM = 1.75;
 const CIRCLE_EDGE = 0.04; // least distance (in) between a circle and its cell's edge
@@ -163,14 +162,18 @@ export function tableVisuals(
     const start = (v: { r: number; c: number }) => rects[v.r][v.c].x + pad + zone.get(v.c)! + BAR_GAP_EM * em;
     const room = Math.max(0, Math.min(...values.map((v) => rects[v.r][v.c].x + rects[v.r][v.c].w - pad - start(v))));
     const unit = hi > lo ? room / (hi - lo) : 0; // one length per unit over all the cells of the line
-    const { above, below, fixed } = directionColors(valueColor(table, theme, h.color, head), h.color !== undefined, h.good, values, values.map((v) => styles[v.r][v.c].fill.hex));
-    const [color, negative] = [above, below].map((c) => colorOn(c, values));
-    // A highlighted row stands out in its bars too: they take its colour (green and red stay), and the other rows' bars step back.
     const inFocus = values.some((v) => v.value !== 0 && focus.has(v.r));
-    const barColor = (r: number, minus: boolean): CellColor => {
+    const others = inFocus ? values.filter((v) => !focus.has(v.r)) : [];
+    // Green and red are chosen for the plain rows: a highlighted row's fill would push them towards white.
+    const plain = (others.length > 0 ? others : values).map((v) => styles[v.r][v.c].fill.hex);
+    const { above, below, fixed } = directionColors(valueColor(table, theme, h.color, head), h.color !== undefined, h.good, values, plain);
+    const [color, negative] = [above, below].map((c) => (fixed ? c : colorOn(c, values)));
+    // A highlighted row stands out in its bars too: they take its colour (green and red stay), and the other rows' bars step back.
+    const barColor = (r: number, c: number, minus: boolean): CellColor => {
       const own = focus.get(r);
-      if (own) return minus ? negative : own.color && !fixed ? colorOn(accentOf(theme, own.color, head), values) : color;
-      return inFocus ? shadeColor(minus ? below : above, DIMMED, paper.hex) : minus ? negative : color;
+      if (own && fixed) return judgedOn(minus ? below : above, styles[r][c].fill.hex);
+      if (own) return minus ? negative : own.color ? colorOn(accentOf(theme, own.color, head), values) : color;
+      return inFocus ? quietColor(minus ? below : above, fixed, ...plain) : minus ? negative : color;
     };
     // With values on both sides of zero, a thin line down each column says where zero is.
     if (lo < 0 && hi > 0 && unit > 0) for (const c of new Set(values.map((v) => v.c))) {
@@ -183,7 +186,7 @@ export function tableVisuals(
       const { y, h: rowH } = rects[r][c];
       const height = Math.min(BAR_EM * em, BAR_ROW * rowH);
       const x = start({ r, c }) + (Math.min(0, value) - lo) * unit;
-      shapes.push({ kind: "bar", r, c, box: { x, y: y + (rowH - height) / 2, w: Math.abs(value) * unit, h: height }, color: barColor(r, value < 0) });
+      shapes.push({ kind: "bar", r, c, box: { x, y: y + (rowH - height) / 2, w: Math.abs(value) * unit, h: height }, color: barColor(r, c, value < 0) });
     }
   }
 

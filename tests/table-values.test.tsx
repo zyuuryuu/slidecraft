@@ -306,6 +306,26 @@ describe("placement", () => {
     expect(bars([{ row: 4 }])).toEqual([plain, plain]); // 0 and "-": that row has a value, but no bar
     expect(bars([{ col: 1 }])).toEqual([plain, plain]);
   });
+  it("on every bundled template the bars beside a highlighted row are still seen, and good and bad stay apart in gray", async () => {
+    const PLAN = [["項目", "実績", "利益への影響"], ["売上", "144", "+11"], ["原価", "43", "−3"], ["粗利", "101", "+8"], ["販管費", "36", "−5"], ["営業利益", "65", "+3"]];
+    const themes: [string, Record<string, string>][] = [["light", LIGHT], ["dark", DARK]];
+    for (const f of readdirSync(dir).filter((n) => n.endsWith(".pptx"))) themes.push([f, (await loadTemplate(readFileSync(join(dir, f)))).theme as unknown as Record<string, string>]);
+    expect(themes.length).toBe(8);
+    for (const [name, theme] of themes) for (const h of [{}, { good: "low" }, { color: "accent1" }] as Partial<TableHighlight>[]) {
+      const t = src(PLAN, [{ col: 2, style: "bar" }, { col: 3, style: "bar", ...h }, { row: 6 }]);
+      const { shapes, styles } = draw(t, theme);
+      const quiet = shapes.filter((s) => s.r < 5 && s.box.w > 0.02);
+      for (const s of quiet) expect(contrast(s.color.hex, styles[s.r][s.c].fill.hex), `${name} ${JSON.stringify(h)} ${s.r},${s.c}`).toBeGreaterThanOrEqual(3);
+      if (h.color) continue;
+      const [up, down] = [1, 2].map((r) => quiet.find((s) => s.r === r && s.c === 2)!.color.hex);
+      expect(contrast(up, down), name).toBeGreaterThanOrEqual(1.95);
+      expect(colorDistance(up, down), name).toBeGreaterThan(20);
+      expect(contrast(down, "FFFFFF"), name).toBeGreaterThan(1.5); // still a colour, not white
+      const strong = shapes.find((s) => s.r === 5 && s.c === 2)!.color.hex;
+      expect(contrast(strong, styles[5][2].fill.hex), name).toBeGreaterThanOrEqual(3);
+      expect(strong, name).not.toBe(h.good ? down : up); // the highlighted row's own bar is the vivid one
+    }
+  });
   it("a rating takes the glyph's place; words after it stay beside the circle", () => {
     const { shapes, cells } = draw(src(RATES));
     expect(shapes.map((s) => s.kind === "circle" && s.quarters)).toEqual([1, 4, 0, 3]);

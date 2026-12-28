@@ -71,6 +71,13 @@ export function judgedColors(...bases: string[]): { good: string; bad: string } 
   return { good, bad: reds.find((c) => least(c) >= VISIBLE && contrast(c, good) >= GRAY_APART && least(c) > least(good)) ?? reds[reds.length - 1] };
 }
 
+/** A green or a red where it lies on another fill (a highlighted row): itself where it is seen, else brighter / deeper. */
+export function judgedOn(color: CellColor, base: string): CellColor {
+  const far = onDark(base) ? "FFFFFF" : "000000";
+  const steps = Array.from({ length: 19 }, (_, i) => mix(color.hex, far, i * 0.05));
+  return { hex: steps.find((c) => contrast(c, base) >= VISIBLE) ?? steps[steps.length - 1] };
+}
+
 /** The first of `accents` that nobody takes for the green or the red beside it, else a gray: amounts in a table that judges. */
 export const amountColor = (accents: readonly CellColor[], paper: string): CellColor => {
   const { good, bad } = judgedColors(paper);
@@ -95,6 +102,26 @@ export function shadeColor(color: CellColor, t: number, base: string): CellColor
   const [m, o] = strongStep(color, base);
   const p = PALEST + (1 - PALEST) * t;
   return onDark(base) ? lum(color, m * p, o * p) : lum(color, m * p, o * p + 1 - p);
+}
+
+const QUIET = 0.35; // how much of its strength a bar beside a highlighted row keeps, where that is enough to be seen
+const QUIET_GRAY = 0.45; // how much gray goes into a green or a red there
+
+/** A bar that steps back beside a highlighted row but is still seen on every one of the `bases`: a paler (on a dark table:
+ *  darker) shade of the colour. A `judged` one, green or red, is grayed at its own brightness instead: it keeps its
+ *  contrast with the rows, and the distance between good and bad. */
+export function quietColor(color: CellColor, judged: boolean, ...bases: string[]): CellColor {
+  const dark = onDark(bases[0]);
+  if (judged) {
+    const own = contrast(color.hex, "000000");
+    const grays = Array.from({ length: 256 }, (_, i) => mix(color.hex, i.toString(16).padStart(2, "0").repeat(3), QUIET_GRAY));
+    const hex = dark ? grays.find((g) => contrast(g, "000000") >= own) : grays.reverse().find((g) => contrast(g, "000000") <= own);
+    return { hex: hex ?? color.hex };
+  }
+  const [m, o] = strongStep(color, ...bases);
+  const at = (p: number) => (dark ? lum(color, m * p, o * p) : lum(color, m * p, o * p + 1 - p));
+  const shades = Array.from({ length: 14 }, (_, i) => at(Math.min(1, QUIET + i * 0.05)));
+  return shades.find((c) => bases.every((b) => contrast(c.hex, b) >= VISIBLE)) ?? shades[shades.length - 1];
 }
 
 /** The text on a shade: the rows' text colour or its opposite where readable, else plain white or black. */
