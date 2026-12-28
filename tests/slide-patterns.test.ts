@@ -47,7 +47,7 @@ describe("page patterns", () => {
     for (const [i, slide] of S.getDeck(s).slides.entries()) {
       expect([SLIDE_PATTERNS[i].id, slideFigures(slide).length]).toEqual([SLIDE_PATTERNS[i].id, 1]);
     }
-  });
+  }, 30_000); // 16 pages drawn and exported: close to the default 5 s on a busy machine
 });
 
 describe("get_slide_pattern", () => {
