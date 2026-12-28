@@ -47,8 +47,8 @@ export function nodeLabelBox(node: Node, pos: Box): { box: Box; icon?: { name: s
   const name = normalizeIconName(node.icon);
   if (!name) return { box: { x: pos.x, y: pos.y, w: pos.w, h: pos.h } };
   const size = Math.min(pos.h - 0.16, 0.55, pos.w * ICON_SHARE);
-  const x = pos.x + 0.1;
-  return { box: { x: x + size + 0.08, y: pos.y, w: Math.max(0.3, pos.w - (size + 0.26)), h: pos.h }, icon: { name, x, size } };
+  const x = pos.x + 0.08;
+  return { box: { x: x + size + 0.06, y: pos.y, w: Math.max(0.3, pos.w - (size + 0.2)), h: pos.h }, icon: { name, x, size } };
 }
 
 /** Height of the name compartment of a class / entity box. */
@@ -157,7 +157,8 @@ export function nodeTextScale(
   const single = best(false);
   if (single * largest * drawScale >= Math.min(ONE_LINE_PT, maxPt) - 0.01) return single;
   const wrapped = best(true);
-  return wrapped >= single * WRAP_GAIN ? wrapped : single;
+  const breaksAnyway = items.some((i) => !fits(i.node, i.pos, i.fonts, 1, false) && fits(i.node, i.pos, i.fonts, 1, true));
+  return wrapped >= single * (breaksAnyway ? 1 : WRAP_GAIN) ? wrapped : single;
 }
 
 /** The label of a plain node at `size`: on one line, or in the lines it breaks into, in a box of its own; a label too long
