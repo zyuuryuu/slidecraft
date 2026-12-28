@@ -42,6 +42,7 @@ export function getBootstrap(resolveSession: () => Session, templates: TemplateS
     authoringGuide: section(() => G.getAuthoringGuide(resolveSession())),
     diagramTypes: G.getDiagramTypes(),
     diagramGuides: { note: "各図タイプの構文＋JSON例は get_diagram_guide(type) で個別取得（type は diagramTypes 節から選ぶ）。全12種の同梱は実測約22,400字のため見送り（#464）" },
+    slidePatterns: G.getSlidePattern(), // the menu only; one page's Markdown is get_slide_pattern(id)
     templateSpecGuide: T.getTemplateSpecGuide(),
     templateCapabilities: section(() => S.getCatalog(resolveSession())),
     templates: section(() => T.listTemplates(templates, solo, scopeRoot)),

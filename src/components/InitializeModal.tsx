@@ -37,6 +37,7 @@ interface InitializeModalProps {
   onGenerateAI: () => void;
   masters: MasterEntry[];
   activeMasterId: string;
+  templateName: string;
   onSelectMaster: (id: string) => void;
   onImportMaster: () => void;
   onRemakeMaster: () => void;
@@ -61,7 +62,7 @@ const action = "px-2.5 py-1 rounded bg-surface text-accent-soft hover:bg-edge bo
 
 export default function InitializeModal({
   isOpen, onCancel, onConfirm, mdText, onMdChange, onOpenFile, onStructure, onGenerateAI,
-  masters, activeMasterId, onSelectMaster, onImportMaster, onRemakeMaster, onRemoveMaster,
+  masters, activeMasterId, templateName, onSelectMaster, onImportMaster, onRemakeMaster, onRemoveMaster,
   intakeBusy, intakeResult, onIntakeDismiss,
   deck, templateData, parseError, activeSlide, onSlideClick, warnIssues, tipIssues,
   onFixDeterministic, onCursorLine, gotoLine, children,
@@ -82,7 +83,7 @@ export default function InitializeModal({
             adjust / augment / create show their panel, banner or dialog in the main view, behind this modal. */}
         <div className="flex items-center gap-2 px-4 py-2 border-b border-edge text-xs shrink-0">
           <span className="text-sm text-accent-soft font-medium mr-1">{t("toolbar.draft")}</span>
-          <MasterPicker masters={masters} activeId={activeMasterId} onSelect={onSelectMaster} onImport={onImportMaster} onRemake={onRemakeMaster} onRemove={onRemoveMaster} />
+          <MasterPicker masters={masters} activeId={activeMasterId} name={templateName} onSelect={onSelectMaster} onImport={onImportMaster} onRemake={onRemakeMaster} onRemove={onRemoveMaster} />
           <span className="w-px h-4 bg-edge mx-1" />
           <button onClick={onOpenFile} className={action} title={t("initModal.importMarkdownTitle")}>{t("initModal.importMarkdown")}</button>
           <button onClick={onGenerateAI} className={action} title={t("initModal.generateAiTitle")}>{t("initModal.generateAi")}</button>
