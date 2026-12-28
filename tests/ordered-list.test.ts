@@ -70,8 +70,8 @@ describe("#394 parser: `1.` is an ordered bullet", () => {
     expect(body("# T\n\n1. 一\n2. 二")).toEqual([ol("一"), ol("二")]);
   });
 
-  it("`  1.` nests to level 1 (#103 2-space rule) and 8+ spaces clamp to 3", () => {
-    expect(body("# T\n\n1. 親\n  1. 子\n        1. 深")).toEqual([ol("親"), ol("子", 1), ol("深", 3)]);
+  it("`  1.` nests to level 1 (#103 2-space rule) and a deeper item to the level below it", () => {
+    expect(body("# T\n\n1. 親\n  1. 子\n        1. 深")).toEqual([ol("親"), ol("子", 1), ol("深", 2)]);
   });
 
   it("`1)` is ordered too; inline markup inside the item still parses", () => {

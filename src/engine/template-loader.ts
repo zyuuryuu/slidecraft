@@ -27,6 +27,7 @@ import { presetAdj, roundRectRadius } from "./ooxml-round-rect";
 import { repairOwnLayout } from "./lststyle-level1";
 import { stepBadgeOf, type StepBadge } from "./step-badge";
 import { withoutLineSpacing, parseLevelSpacing, type LevelSpacing } from "./list-indent";
+import { level1TextColor, markGlyph, parseLevelMarks, withoutMarkColor, type LevelMark } from "./list-marker-style";
 import { buildRelMap, resolveBlipFillSrc, gradFillCss, fillAlpha, pictureCrop, pictureTile, backgroundImageSrc, backgroundGradientCss } from "./ooxml-fill";
 import { readStyleDensity, type StyleDensity } from "./style-meta";
 import { type Xf, IDENTITY_XF, transformRect, propBlock, withoutHidden, parseSpin, placeShape, type Spin } from "./ooxml-geom";
@@ -62,6 +63,7 @@ export interface PlaceholderStyle {
   // step-down fallback — "master の lvl2-4 スタイル継承に任せ、無ければ段階縮小").
   levelFontSizes?: (number | undefined)[];
   levelSpacing?: LevelSpacing[]; // #954: lvl1-4 の字下げと段落間隔（list-indent.ts）
+  levelMarks?: LevelMark[]; // lvl1-4 の行頭記号と文字の色・太さ（list-marker-style.ts・プレビュー専用）
   insets?: TextInsets; // #966: 枠の縁と文字の間（text-insets.ts）。無ければ OOXML の既定値
 }
 
@@ -198,6 +200,7 @@ export interface MasterStyle {
   // same as lvl1/master-font-inherit). undefined entry ⇒ the master doesn't style that level.
   levelFontSizes?: (number | undefined)[];
   levelSpacing?: LevelSpacing[]; // #954
+  levelMarks?: LevelMark[];
 }
 
 /** What a slide master and its theme give the pages on it. */
@@ -345,7 +348,7 @@ function extractTextColor(sp: string, theme: Record<string, string>): string | u
   const spPrBlk = propBlock(sp, "p:spPr"); // attribute-tolerant (#225)
   // Nor <p:style>, whose colours are the shape's own but for <a:fontRef>, the colour of a text that states none (#1153).
   const style = sp.match(/<p:style>[\s\S]*?<\/p:style>/)?.[0] ?? "";
-  const txScope = (spPrBlk ? sp.replace(spPrBlk, "") : sp).replace(style, "");
+  const txScope = withoutMarkColor((spPrBlk ? sp.replace(spPrBlk, "") : sp).replace(style, ""));
   const srgb = txScope.match(/srgbClr val="([A-Fa-f0-9]{6})"/)?.[1];
   if (srgb) return srgb;
   return resolveColor(parseColorRef(txScope), { theme }) ?? resolveColor(parseColorRef(style.match(/<a:fontRef\b[\s\S]*?<\/a:fontRef>/)?.[0] ?? ""), { theme });
@@ -389,14 +392,14 @@ function parseLevelFontSizes(xml: string): (number | undefined)[] {
 function parseMasterStyle(xml: string | undefined, fallback: MasterStyle, theme: Record<string, string>): MasterStyle {
   if (!xml) return fallback;
   const szMatch = xml.match(/defRPr[^>]*sz="(\d+)"/);
-  const srgb = xml.match(/srgbClr val="([A-Fa-f0-9]{6})"/)?.[1];
-  const fontColor = srgb ?? resolveColor(parseColorRef(xml), { theme }) ?? fallback.fontColor;
+  const text = withoutMarkColor(xml);
+  const srgb = text.match(/srgbClr val="([A-Fa-f0-9]{6})"/)?.[1];
+  const fontColor = level1TextColor(xml, theme) ?? srgb ?? resolveColor(parseColorRef(text), { theme }) ?? fallback.fontColor;
   const fontMatch = xml.match(/<a:latin typeface="([^"]+)"/);
   const eaFontName = resolvedEaTypeface(xml.match(/<a:ea typeface="([^"]+)"/));
   const alignMatch = xml.match(/algn="(\w+)"/);
-  // Bullet glyph from the level-1 paragraph style (buChar), or "" when buNone.
   const lvl1 = xml.match(/<a:lvl1pPr\b[\s\S]*?<\/a:lvl1pPr>/)?.[0] ?? xml;
-  const buChar = lvl1.match(/<a:buChar[^>]*char="([^"]+)"/)?.[1];
+  const levelMarks = parseLevelMarks(xml, theme);
   return {
     fontSize: szMatch ? parseInt(szMatch[1]) / 100 : fallback.fontSize,
     fontColor,
@@ -404,15 +407,34 @@ function parseMasterStyle(xml: string | undefined, fallback: MasterStyle, theme:
     eaFontName: eaFontName ?? fallback.eaFontName,
     bold: /<a:defRPr\b[^>]*\bb="1"/.test(lvl1), // #1091: no b = regular weight, never the fallback
     align: alignMatch ? alignMatch[1] : fallback.align,
-    bulletChar: buChar ?? (/<a:buNone\/>/.test(lvl1) ? "" : fallback.bulletChar),
+    bulletChar: markGlyph(levelMarks[0]),
     levelFontSizes: parseLevelFontSizes(xml),
     levelSpacing: parseLevelSpacing(xml),
+    levelMarks,
+  };
+}
+
+/** The master's body style as a placeholder gets it: the list style of the master placeholder it inherits from sits
+ *  between the master's bodyStyle and the layout's own. Many templates state their levels only there. */
+function throughMasterBox(master: MasterStyle, lstStyle: string | undefined, theme: Record<string, string>): MasterStyle {
+  if (!lstStyle) return master;
+  const { lvl1DefRPr } = level1TextSources(lstStyle);
+  const sizes = parseLevelFontSizes(lstStyle);
+  const sz = lvl1DefRPr.match(/\bsz="(\d+)"/)?.[1];
+  return {
+    ...master,
+    fontSize: sz ? parseInt(sz) / 100 : master.fontSize,
+    fontName: lvl1DefRPr.match(/<a:latin typeface="([^"]+)"/)?.[1] ?? master.fontName,
+    eaFontName: resolvedEaTypeface(lvl1DefRPr.match(/<a:ea typeface="([^"]+)"/)) ?? master.eaFontName,
+    levelFontSizes: sizes.map((s, i) => s ?? master.levelFontSizes?.[i]),
+    levelSpacing: parseLevelSpacing(lstStyle, master.levelSpacing),
+    levelMarks: parseLevelMarks(lstStyle, theme, master.levelMarks),
   };
 }
 
 // ── Master placeholder style (for inheritance) ──
 
-interface Geom { x: number; y: number; w: number; h: number; fontSize?: number; fontColor?: string; insets?: TextInsets; text: StatedText }
+interface Geom { x: number; y: number; w: number; h: number; fontSize?: number; fontColor?: string; insets?: TextInsets; text: StatedText; lstStyle?: string }
 
 /** The master's geometry + font per placeholder TYPE. A layout placeholder that omits its own xfrm
  *  inherits position/size (and, when it also omits its own font, the size/color) from the master
@@ -435,6 +457,7 @@ function extractMasterPlaceholderGeometry(masterXml: string, theme: Record<strin
       fontColor: extractTextColor(sp, theme),
       insets: textInsets(sp),
       text: statedText(sp),
+      lstStyle: sp.match(/<a:lstStyle>[\s\S]*?<\/a:lstStyle>/)?.[0],
     };
   }
   return out;
@@ -451,7 +474,9 @@ function extractStyle(sp: string, masterTitle: MasterStyle, masterBody: MasterSt
   // Determine if this is a title-type placeholder
   const phType = sp.match(/<p:ph[^>]*type="(\w+)"/)?.[1] || "body";
   const isTitle = phType === "ctrTitle" || phType === "title";
-  const master = isTitle ? masterTitle : masterBody;
+  const isPh = sp.includes("<p:ph");
+  const parent = isPh ? masterParent(phType, masterGeom) : undefined;
+  const master = throughMasterBox(isTitle ? masterTitle : masterBody, parent?.lstStyle, theme);
 
   // Position and size from xfrm; when absent, INHERIT the master placeholder's box (by type).
   const offMatch = sp.match(/<a:off x="(-?\d+)" y="(-?\d+)"/);
@@ -462,12 +487,10 @@ function extractStyle(sp: string, masterTitle: MasterStyle, masterBody: MasterSt
   // default authored BEFORE lvl1 can't be grabbed; then fall back to the shape's first defRPr/rPr
   // (catches a size held outside a lvl1 block), then the master. The scoped-first order is the fix;
   // the broad fallback preserves values the old code found.
-  const { run, lvl1DefRPr, lvl1 } = level1TextSources(sp);
+  const { run, lvl1DefRPr } = level1TextSources(sp);
   const szMatch = run.match(/\bsz="(\d+)"/) || lvl1DefRPr.match(/\bsz="(\d+)"/) || sp.match(/<a:defRPr[^>]*\bsz="(\d+)"/) || sp.match(/<a:rPr[^>]*\bsz="(\d+)"/);
   // #1091: a placeholder's bold / alignment = its own list style (b="0" beats a bold master),
   // else its master placeholder's, else the master style.
-  const isPh = sp.includes("<p:ph");
-  const parent = isPh ? masterParent(phType, masterGeom) : undefined;
   const own = statedText(sp);
   const runBold = !isPh && (/\bb="1"/.test(run) || /<a:rPr[^>]*\bb="1"/.test(sp));
   const textColor = extractTextColor(sp, theme);
@@ -480,11 +503,10 @@ function extractStyle(sp: string, masterTitle: MasterStyle, masterBody: MasterSt
   // lvl2-9 — templates may author them BEFORE lvl1, so a naive "first pPr-like" match grabbed a lvl2 center align.
   const align = sp.match(/<a:pPr\b[^>]*algn="(\w+)"/)?.[1] ?? own.align ?? parent?.text.align ?? master.align;
 
-  // Bullet: the level-1 buChar/buNone wins, else inherit the master's body bullet (title placeholders
-  // never bullet). "" = no bullet. Scoped to lvl1 (fall back to the whole shape when there's no lstStyle).
-  const buScope = lvl1 || sp;
-  const shapeBuChar = buScope.match(/<a:buChar[^>]*char="([^"]+)"/)?.[1];
-  const bulletChar = shapeBuChar ?? (/<a:buNone\s*\/>/.test(buScope) ? "" : isTitle ? "" : master.bulletChar);
+  // Bullets: each level's own, through master and layout (title placeholders never bullet). The sample text's own <a:pPr>
+  // is not read: it stays on the layout, and a slide's text never gets it.
+  const levelMarks = isTitle ? undefined : parseLevelMarks(sp, theme, master.levelMarks);
+  const bulletChar = markGlyph(levelMarks?.[0]);
 
   // Own xfrm → composed through `xf` (identity for a top-level shape; a group's composed child→slide
   // transform when this shape sits inside a `<p:grpSp>` — see shape-walk.ts). Inherited master
@@ -516,6 +538,7 @@ function extractStyle(sp: string, masterTitle: MasterStyle, masterBody: MasterSt
     bulletChar,
     levelFontSizes,
     levelSpacing: parseLevelSpacing(sp, master.levelSpacing),
+    levelMarks,
     insets: textInsets(sp, parent?.insets),
   };
 }
