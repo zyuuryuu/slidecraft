@@ -17,6 +17,8 @@ import { chartIssues } from "../src/engine/chart-axis-check";
 import { parseMd } from "../src/engine/md-parser";
 import { chartSpecToNativeChart, nativeChartRect } from "../src/engine/pptx-native-chart";
 import { buildNativeChartParts } from "../src/engine/pptx-native-chart-parts";
+import { officeChartParts } from "../src/engine/pptx-native-office";
+import { chartViolations } from "./helpers/office-rules";
 import { deleteChartRow, insertChartRow, readChartTables, setChartCell } from "../src/engine/chart-table-edit";
 
 const theme = midnightExecutive();
@@ -255,6 +257,19 @@ describe("#1126 notes", () => {
     expect(Math.hypot(n.to.x - p.x, n.to.y - p.y)).toBeLessThan(0.1);
     for (const v of l.values) expect(over(n.box, inked(v))).toBe(false);
     for (const q of l.polylines[0].pts) expect(over(n.box, { x: q.x, y: q.y, w: 0, h: 0 }, -0.001)).toBe(false);
+  });
+});
+
+describe("#1126 as Office reads it", () => {
+  const fonts = { heading: "Georgia", body: "Calibri", headingEa: "見出し書体", bodyEa: "本文書体" };
+  it("gives the texts inside a chart the Japanese typeface of the template", async () => {
+    const { drawingXml } = officeChartParts((await native(NOTES)).parts, fonts);
+    const faces = [...drawingXml!.matchAll(/<a:ea typeface="([^"]*)"/g)].map((m) => m[1]);
+    expect(faces.length).toBeGreaterThan(0);
+    expect(new Set(faces)).toEqual(new Set(["本文書体"]));
+  });
+  it.each(Object.entries(ALL))("%s breaks none of its rules", async (_name, body) => {
+    expect(chartViolations(officeChartParts((await native(body)).parts, fonts).chartXml)).toEqual([]);
   });
 });
 
