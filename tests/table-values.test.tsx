@@ -22,10 +22,12 @@ import { generatePptx } from "../src/engine/placeholder-filler";
 import { deleteTableRows, insertTableColumn, rateCells } from "../src/engine/table-edit";
 import { cellNumber, cellRating, cellShares, cellValues, hasRatings } from "../src/engine/table-values";
 import { scaleSteps, shadeColor, strongColor } from "../src/engine/table-scale";
-import { BUILTIN_STEPS } from "../src/engine/series-colors";
+import { BUILTIN_STEPS, colorDistance } from "../src/engine/series-colors";
 import { CHANGE_DOWN, CHANGE_UP, contrast, tableHeaderColors } from "../src/engine/table-colors";
 import { highlightLine, highlightProblem, parseHighlightLine, tableCellStyles, tableNotationIssues, type TableHighlight } from "../src/engine/table-highlight";
 import { tableCellRects, computeColumnWidthsEmu, estimateTableRowHeightsIn, tableFit } from "../src/engine/table-layout";
+import { cellPlainLines } from "../src/engine/md-inline";
+import { phrasedCell } from "../src/engine/table-phrases";
 import { tableGrid } from "../src/engine/table-merge";
 import { barColumns, shareIssues, tableAligns, tableVisuals, type TableSource } from "../src/engine/table-visuals";
 import { textViolations } from "./helpers/office-rules";
@@ -157,6 +159,34 @@ describe("changes", () => {
   });
 });
 
+describe("green and red beside the rest of the table", () => {
+  const themes = async () => Promise.all(readdirSync(dir).filter((f) => f.endsWith(".pptx")).map(async (f) => ({ f, colors: (await loadTemplate(readFileSync(join(dir, f)))).themeColors as Record<string, string> })));
+  const MOVES = [["k", "v", "w", "x"], ["a", "+12%", "128", "◔"], ["b", "△8%", "61", "●"]];
+  it("differ in a black and white print on all 6 templates: the bad one is further from the rows", async () => {
+    for (const { f, colors } of await themes()) for (const good of [undefined, "low"] as const) {
+      const flag = good ? { good } : {};
+      const bars = draw(src(MOVES, [{ col: 2, style: "bar", ...flag }]), colors).shapes.filter((s) => s.c === 1 && s.box.w > 0.02).map((s) => s.color.hex);
+      const { styles } = draw(src([["k", "v"], ["a", "5"], ["b", "-5"]], [{ col: 2, style: "scale", ...flag }]), colors);
+      for (const pair of [bars, [styles[1][1].fill.hex, styles[2][1].fill.hex]]) {
+        const [fine, bad] = good ? [pair[1], pair[0]] : pair;
+        expect(contrast(fine, bad), f).toBeGreaterThanOrEqual(1.95);
+        expect(contrast(bad, colors.lt1), f).toBeGreaterThan(contrast(fine, colors.lt1));
+        expect(contrast(fine, colors.lt1), f).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+  it("plain bars and circles there take neither colour; a named colour and a table without judgement stay as they are", async () => {
+    for (const { f, colors } of await themes()) {
+      const { shapes } = draw(src(MOVES, [{ col: 2, style: "bar" }, { col: 3, style: "bar" }]), colors);
+      const judged = shapes.filter((s) => s.c === 1 && s.box.w > 0.02).map((s) => s.color.hex);
+      for (const s of shapes.filter((x) => x.c > 1)) for (const j of judged) expect(colorDistance(s.color.hex, j), f).toBeGreaterThanOrEqual(25);
+      const named = draw(src(MOVES, [{ col: 2, style: "bar" }, { col: 3, style: "bar", color: "accent1" }]), colors).shapes.find((s) => s.c === 2)!;
+      const alone = draw(src(MOVES, [{ col: 3, style: "bar" }]), colors).shapes;
+      for (const s of [named, ...alone]) expect(s.color.scheme?.val, f).toBe("accent1");
+    }
+  });
+});
+
 describe("good and bad (good=)", () => {
   const RISK = [["k", "v"], ["a", "低"], ["b", "中"], ["c", "高"]];
   const fills = (good: "high" | "low", theme: Record<string, string>, rows = RISK) => draw(src(rows, [{ col: 2, style: "scale", good }]), theme).styles.slice(1).map((r) => r[1]);
@@ -202,6 +232,44 @@ describe("text size", () => {
     expect(tableFit(RISKS, { w: 12.1, h: 4.6, fontSize: 12, bars: [4] }).fontPt).toBe(14);
     expect(tableFit(RISKS.map((r) => r.slice(0, 3)), { w: 7.6, h: 4.6, fontSize: 12 }).fontPt).toBe(12);
   });
+  it("bars, circles and a written line break are no sentences: such a table grows to the body's size", () => {
+    const fit = (rows: string[][], bars?: number[]) => tableFit(rows, { w: 11.7, h: 4.6, fontSize: 18, ...(bars ? { bars } : {}) }).fontPt;
+    expect(fit([["項目", "点数"], ["品質", "4.1"]], [1])).toBe(18);
+    expect(fit([["観点", "A 案"], ["費用", "◔"]])).toBe(18);
+    expect(fit([["観点<br>（多いほど良い）", "A 案"], ["費用", "高い"]])).toBe(18);
+  });
+  it("does not grow until a percentage breaks before its sign", () => {
+    const rows = [["分野", "2026年度の売上（億円）", "伸び", "粗利率", "シェア", "読み取り"], ["冷凍", "62", "+31%", "38%", "24%", "まとめ買いが増えた"], ["常温", "23", "+1%", "26%", "9%", "値下げしても動かない"]];
+    const box = { w: 10.9, h: 4.6, fontSize: 20, bars: [1] };
+    const { fontPt } = tableFit(rows, box);
+    const room = (computeColumnWidthsEmu(rows, box.w, box.bars, fontPt)[2] / 914400 - 0.2) * 72;
+    expect(room).toBeGreaterThan((0.6 + 0.56 * 2 + 0.9) * fontPt); // "+31%" in a sans-serif font
+  });
+  const CHOICES = [["観点", "案A　全部を一度に", "案B　段階的に（推奨）", "案C　いまのまま直す"], ["**費用**<br>5年の合計", "◔ **8.2億円**<br>1度に発注して値引き", "● **6.4億円**<br>支払いを分ける", "● **4.9億円**<br>保守の費用が毎年増える"], ["**早さ**<br>全拠点で使えるまで", "◕ **4か月**<br>人手が集中", "◑ **9か月**<br>最初の拠点は3か月", "● **3か月**<br>番号の統一は残る"]];
+  it("counts the indent beside a circle on every line, so that no row grows past what its circle was placed for", () => {
+    for (const w of [9, 7.5, 6, 5]) {
+      const box = { ...BOX, w };
+      const { fontPt } = tableFit(CHOICES, box);
+      const rects = tableCellRects(CHOICES, box);
+      const { cells } = tableVisuals(src(CHOICES), box, draw(src(CHOICES)).styles, tableHeaderColors(LIGHT), LIGHT);
+      cells.forEach((row, r) => row.forEach((c, i) => {
+        const inner = (rects[r][i].w - c.padL - c.padR) * 72;
+        const full = (t: string) => [...t].reduce((n, ch) => n + (/[ -~]/.test(ch) ? 0.5 : 1), 0) * fontPt;
+        const lines = cellPlainLines(c.text).reduce((n, l) => n + Math.max(1, Math.ceil(full(l) / inner)), 0);
+        expect((lines * fontPt * 1.2) / 72 + 0.1, `${w} in, ${r},${i} ${c.text}`).toBeLessThanOrEqual(rects[r][i].h + 1e-6);
+      }));
+    }
+  });
+  it("a wrapped cell breaks between phrases, not inside a word; the marks for bold stay", () => {
+    expect(phrasedCell("1度に発注して値引き", 104, 14, 2, true)).toBe("1度に発注して<br>値引き");
+    expect(phrasedCell("**番号の統一は残る**<br>毎朝", 104, 14, 3, false)).toBe("**番号の**<br>**統一は残る**<br>毎朝");
+    for (const same of ["短い", "`ログの監査を強化する途中`", "Audit logs are being reviewed", "[在庫の数え方](https://a.b)が違うところ"]) expect(phrasedCell(same, 104, 14, 3, true)).toBe(same);
+    expect(phrasedCell("1度に発注して値引き", 400, 14, 2, true)).toBe("1度に発注して値引き");
+  });
+  it("a circle or a triangle in the text counts as a full-width sign, so that a header with one is not cut into one more line", () => {
+    const rows = (mark: string) => [["項目", `評価<br>${mark}＝良い`], ["品質", "◕"]];
+    expect(computeColumnWidthsEmu(rows("●"), 5)).toEqual(computeColumnWidthsEmu(rows("丸"), 5));
+  });
   it("the columns still add up to the box", () => {
     expect(computeColumnWidthsEmu(RISKS, 9, [4]).reduce((a, b) => a + b, 0)).toBe(9 * 914400);
   });
@@ -237,6 +305,26 @@ describe("placement", () => {
     expect(bars([{ row: 2, color: "accent2" }])[0]).toBe(LIGHT.accent2);
     expect(bars([{ row: 4 }])).toEqual([plain, plain]); // 0 and "-": that row has a value, but no bar
     expect(bars([{ col: 1 }])).toEqual([plain, plain]);
+  });
+  it("on every bundled template the bars beside a highlighted row are still seen, and good and bad stay apart in gray", async () => {
+    const PLAN = [["項目", "実績", "利益への影響"], ["売上", "144", "+11"], ["原価", "43", "−3"], ["粗利", "101", "+8"], ["販管費", "36", "−5"], ["営業利益", "65", "+3"]];
+    const themes: [string, Record<string, string>][] = [["light", LIGHT], ["dark", DARK]];
+    for (const f of readdirSync(dir).filter((n) => n.endsWith(".pptx"))) themes.push([f, (await loadTemplate(readFileSync(join(dir, f)))).theme as unknown as Record<string, string>]);
+    expect(themes.length).toBe(8);
+    for (const [name, theme] of themes) for (const h of [{}, { good: "low" }, { color: "accent1" }] as Partial<TableHighlight>[]) {
+      const t = src(PLAN, [{ col: 2, style: "bar" }, { col: 3, style: "bar", ...h }, { row: 6 }]);
+      const { shapes, styles } = draw(t, theme);
+      const quiet = shapes.filter((s) => s.r < 5 && s.box.w > 0.02);
+      for (const s of quiet) expect(contrast(s.color.hex, styles[s.r][s.c].fill.hex), `${name} ${JSON.stringify(h)} ${s.r},${s.c}`).toBeGreaterThanOrEqual(3);
+      if (h.color) continue;
+      const [up, down] = [1, 2].map((r) => quiet.find((s) => s.r === r && s.c === 2)!.color.hex);
+      expect(contrast(up, down), name).toBeGreaterThanOrEqual(1.95);
+      expect(colorDistance(up, down), name).toBeGreaterThan(20);
+      expect(contrast(down, "FFFFFF"), name).toBeGreaterThan(1.5); // still a colour, not white
+      const strong = shapes.find((s) => s.r === 5 && s.c === 2)!.color.hex;
+      expect(contrast(strong, styles[5][2].fill.hex), name).toBeGreaterThanOrEqual(3);
+      expect(strong, name).not.toBe(h.good ? down : up); // the highlighted row's own bar is the vivid one
+    }
   });
   it("a rating takes the glyph's place; words after it stay beside the circle", () => {
     const { shapes, cells } = draw(src(RATES));
