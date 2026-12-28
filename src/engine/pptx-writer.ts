@@ -193,7 +193,7 @@ class PptxDrawTarget implements DrawTarget {
     container.align = opts.align;
     if (opts.valign !== undefined) container.valign = opts.valign;
     if (opts.shrink) container.fit = "shrink";
-    if (opts.wrap) container.wrap = true;
+    if (opts.wrap !== undefined) container.wrap = opts.wrap;
     if (opts.tight) Object.assign(container, { margin: 0, wrap: false });
     // #938: the shared shrink / wrap rule measures against the whole box, as the preview does. PowerPoint's default
     // 0.1in side insets would re-wrap a line that fits the box but not "box − 0.2in", so such texts carry none.
