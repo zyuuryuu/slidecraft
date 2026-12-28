@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { DiagramSpecSchema, type DiagramSpec } from "../src/engine/schema";
-import { legendPlaces, legendRows, nameSlot, twoLines } from "../src/engine/chart-names";
+import { legendColumns, nameSlot, twoLines } from "../src/engine/chart-names";
 import { computeXychartLayout } from "../src/engine/diagram-xychart";
 import { paintDiagram } from "../src/engine/diagram-painter";
 import { buildNativeChartParts } from "../src/engine/pptx-native-chart-parts";
@@ -45,18 +45,11 @@ describe("a name in two lines", () => {
 
 describe("the legend in a narrow place", () => {
   it("moves its entries together before it takes another row, and never closer than their names", () => {
-    expect(legendPlaces(["実績", "計画"], 4).map((p) => [p.x, p.row])).toEqual([[0, 0], [1.7, 0]]); // as before where that is enough
-    expect(legendRows(legendPlaces(["実績", "計画", "前年"], 3))).toBe(1);
+    expect(legendColumns(["実績", "計画"], 4)).toEqual({ pitch: 1.7, perRow: 2 }); // as before where that is enough
+    expect(legendColumns(["実績", "計画", "前年"], 3).perRow).toBeGreaterThanOrEqual(3);
     const long = ["避難者（最大の想定）", "定員（現行）", "定員（見直し後）"];
-    const [a, b] = legendPlaces(long, 5);
-    expect(b.row).toBe(0);
-    expect(b.x - a.x).toBeGreaterThan(0.28 + Math.max(...long.map((n) => estTextWidth(n, 9))) / 72);
-  });
-  it("puts short names beside a long one, as PowerPoint's own legend, where columns would take a row each", () => {
-    const places = legendPlaces(["満足", "どちらでもない", "不満"], 2.2);
-    expect(places.map((p) => p.row)).toEqual([0, 0, 1]);
-    expect(places[1].x).toBeGreaterThan(0.28 + estTextWidth("満足", 9) / 72);
-    expect(places[1].x + 0.28 + places[1].w).toBeLessThanOrEqual(2.2);
+    const { pitch } = legendColumns(long, 5);
+    expect(pitch).toBeGreaterThan(0.28 + Math.max(...long.map((n) => estTextWidth(n, 9))) / 72);
   });
 });
 

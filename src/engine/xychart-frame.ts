@@ -5,7 +5,7 @@
 import type { DiagramSpec, XyChart } from "./schema";
 import { FIT_PAD, chartLayoutSize, estTextWidth } from "./draw-target";
 import { chartTextScale, textRoom } from "./figure-text";
-import { LEGEND_PITCH, NAME_LINE_H, legendPlaces, legendRows, nameSlot } from "./chart-names";
+import { LEGEND_PITCH, NAME_LINE_H, legendColumns, nameSlot } from "./chart-names";
 import { axisText, barStyle, hasExtras, hidesAxis, isHorizontal, isRight, xychartRange } from "./xychart-data";
 import { legendSeries } from "./xychart-extras";
 import { groupsLeft } from "./xychart-groups";
@@ -83,9 +83,9 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
   const left = leftOf(x, pinnedTicks !== undefined ? pinnedTicks + PINNED_TICKS : Math.max(fit.w < NARROW_W ? NARROW_LEFT : LEFT, ticksWidth(x) + 0.12));
   const right = rightOf(x, fit.w, sideways ? RIGHT + 0.15 : pinnedTicks !== undefined ? PINNED_RIGHT : RIGHT);
   const names = axisNameRows(x);
-  const legend = (w: number) => legendPlaces(entries, w - left - right);
+  const columns = (w: number) => legendColumns(entries, w - left - right);
   const under = (w: number) => underHeight(x, (w - left - right) / Math.max(1, cats.length));
-  const bottom = (w: number, rows: 1 | 2) => under(w) + (entries.length ? ticksBelow(x) + legendRows(legend(w)) * LEGEND_ROW : ticksBelow(x) + 0.03) + names.below + (rows - 1) * NAME_LINE_H;
+  const bottom = (w: number, rows: 1 | 2) => under(w) + (entries.length ? ticksBelow(x) + Math.ceil(entries.length / columns(w).perRow) * LEGEND_ROW : ticksBelow(x) + 0.03) + names.below + (rows - 1) * NAME_LINE_H;
   // the axis name stands beside the topmost value, over the axis; two axes have their numbers there
   const above = x?.series.some((_, i) => isRight(x, i)) ? names.above + headroom(x) : Math.max(names.above, headroom(x));
   const titleH = (spec.title ? 0.4 : 0.08) + above + marksHeadroom(x, sideways, fit.w);
@@ -100,7 +100,7 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
   const minX = 0.1;
   return {
     x0: minX + left, x1: minX + w - right, yTop: contentTop + titleH, yBot: contentTop - 0.05 + h - bottom(w, rows),
-    titleY: contentTop - 0.02, legend: legend(w), rows,
+    titleY: contentTop - 0.02, legend: columns(w), rows,
     bbox: { minX, minY: contentTop - 0.05, maxX: minX + w, maxY: contentTop - 0.05 + h },
   };
 }
