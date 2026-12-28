@@ -7,10 +7,10 @@
  *
  *  - rows: 見出しを左、文を右に置いて罫線で区切る（文が長いとき）。 columns: まとまりを横に並べる（項目が短いとき）。
  *  - flow: 小見出しの無い長い箇条書きが 1 枠に入らないとき、項目の切れ目で 2 列に分ける。左右の高さが最もそろう所で切る。
- *  - どれでも入らないときは組まない（ページ分割に任せる）。
+ *  - どれでも入らないときは組まない（ページは勝手に割らず、診断 body-overflow が知らせる）。
  *
- * 描くときだけの扱い（group-draw.drawnSlide が呼ぶ）。原稿・フォームは 1 つの本文のまま。ページ分割（distill）と診断も
- * fitsInSections を読むので、組めば入るページは割れず、警告も出ない（R8）。
+ * 描くときだけの扱い（group-draw.drawnSlide が呼ぶ）。原稿・フォームは 1 つの本文のまま。診断と、AI が自分で頼む分割（distill）も
+ * onePage を読むので、組めば入るページには警告が出ない（R8）。
  */
 import type { Paragraph, PlaceholderContent, SlideIR } from "./slide-schema";
 import type { LayoutInfo, PlaceholderInfo, PlaceholderStyle } from "./template-loader";
@@ -38,9 +38,6 @@ const MAX_ROW_GAP_IN = 0.56;
 const LABEL_SHARE = 0.24;
 const LABEL_MIN_IN = 1.2;
 const MAX_SECTIONS = 4;
-/** 小見出しの無い箇条書きを 1 枚に詰めるのは、いちばん上の段がこの数まで。これより多い並びは、小さくしても構造が見えない
- *  文字の壁になるので、これまでどおりページを分ける。 */
-const MAX_ITEMS = 8;
 /** 入りきるページを組み替えるのは、行がこれ以上あるときだけ。 */
 const MANY_LINES = 8;
 /** 列に入れて平均でこの行数までに収まる短い項目なら、横に並べる。 */
@@ -137,6 +134,7 @@ function ledColumns(texts: readonly (readonly Paragraph[])[], style: Style, area
 function balancedHalves(paragraphs: readonly Paragraph[], style: Style): Paragraph[][] | undefined {
   const units = items(paragraphs);
   const w = (style.w - COL_GAP_IN) / 2;
+  if (heightIn(paragraphs, style, w) > 2 * style.h + 2 * lineIn(style)) return undefined; // どう切っても入らない量は、切り所を探さない
   let best: { parts: Paragraph[][]; h: number } | undefined;
   for (let k = 1; k < units.length; k++) {
     if (units[k - 1].some((p) => p.heading)) continue; // 見出しだけを列の終わりに残さない
@@ -167,16 +165,15 @@ export function bodySections(paragraphs: readonly Paragraph[], style: Style, lea
     const fits = (s: Sections) => (s.look === "rows" ? !!rowBoxes(withLead(lead, s.parts), style, area) : lead.length === 0 && !!columnBoxes(s.parts, style, area));
     return (short ? [columns, rows] : [rows, columns]).find(fits);
   }
-  const halves = over && items(paragraphs).length <= MAX_ITEMS && lead.length === 0 ? balancedHalves(paragraphs, style) : undefined;
+  const halves = over && lead.length === 0 ? balancedHalves(paragraphs, style) : undefined;
   return halves && { look: "flow", parts: halves };
 }
 const withLead = (lead: readonly Paragraph[], parts: readonly (readonly Paragraph[])[]) => (lead.length ? [lead, ...parts] : parts);
 
 /** 本文を 1 枚に入れる体裁と組み方。もとの大きさで入る・組めば入るときはそれを、入らないときは 1 段ずつ下げた大きさ
- *  （dense-text）で試す。どれでも入らないときは undefined（ページを割る）。 */
+ *  （dense-text）で試す。どれでも入らないときは undefined（診断 body-overflow が知らせる。ページは勝手に割らない）。 */
 export function onePage<S extends Style>(paragraphs: readonly Paragraph[], style: S, lead: readonly Paragraph[] = []): { style: S; sections?: Sections } | undefined {
-  const listed = !headed(paragraphs) && items(paragraphs).length > MAX_ITEMS;
-  for (const s of [style, ...(listed ? [] : denseStyles(style))]) {
+  for (const s of [style, ...denseStyles(style)]) {
     const sections = bodySections(paragraphs, s, lead);
     if (sections) return { style: s, sections };
     const { lines, maxLines } = bodyTextFit([...lead, ...paragraphs], s);

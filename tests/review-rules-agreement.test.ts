@@ -69,7 +69,7 @@ describe("REVIEW_RULES agreement — every real DeckIssue.id/level is IN the reg
   it("diagnoseDeck's template-scoped issues (body-overflow, unbound-content)", async () => {
     const tpl = await loadTemplate(templateBytes);
     const catalog = buildCatalog(tpl);
-    const bullets = Array.from({ length: 30 }, (_, i) => `- 項目${i} の説明テキストをそれなりの長さで書く`).join("\n");
+    const bullets = Array.from({ length: 60 }, (_, i) => `- 項目${i} の説明テキストをそれなりの長さで書く`).join("\n");
     const issues = diagnoseDeck(parseMd(`# 詰め込み\n\n${bullets}`), catalog, tpl.layouts);
     expect(issues.length).toBeGreaterThan(0);
     for (const iss of issues) {

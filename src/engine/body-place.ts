@@ -135,7 +135,8 @@ export function placedLayout<L extends Placeable>(slide: SlideIR, layout: L & Ob
   return denseColumns(slide, base);
 }
 
-/** 文の枠のどれかに入りきらないページを、全部の文の枠を同じだけ下の段の大きさにして入れる。入らないなら変えない。 */
+/** 文の枠のどれかに入りきらないページを、全部の文の枠を同じだけ下の段の大きさにして入れる。どの段でも入らないときは、いちばん下の段で描き、
+ *  残りのはみ出しは診断が知らせる（原稿の 1 枚は 1 枚のまま。ページは割らない）。 */
 export function denseColumns<L extends Placeable>(slide: SlideIR, layout: L): L {
   if (isGroupedSlide(slide) || slideMarker(slide) || slide.placeholders.some((p) => p.idx === "0")) return layout;
   const bodies = bodyPlaceholders(layout.placeholders);
@@ -148,7 +149,8 @@ export function denseColumns<L extends Placeable>(slide: SlideIR, layout: L): L 
     return lines > maxLines + (sizes ? 0 : OVER_LINES);
   });
   if (texts.length === 0 || texts.some(({ ph }) => ph.style.fontSize !== texts[0].ph.style.fontSize) || !over()) return layout;
-  const sizes = denseStyles(texts[0].ph.style).find((s) => !over(s));
+  const steps = denseStyles(texts[0].ph.style);
+  const sizes = steps.find((s) => !over(s)) ?? steps[steps.length - 1];
   return sizes ? { ...layout, placeholders: denseBodies(layout.placeholders, sizes, texts.map((t) => t.ph.idx)) } : layout;
 }
 

@@ -831,7 +831,7 @@ When the body does not fit its box, SlideCraft first looks for **a readable arra
 2. On a page with figures or tables, the ways to divide the area (side by side, below, stacked) are compared, and the one where the charts, tables, figure text and body read best is used. A page with 5 to 8 elements (conclusion, figure, table, numbers, reading, note, source) stays on one slide.
 3. Only if it still does not fit, the body text takes **the template's own next size** (the size of its nested bullets; at least 12pt and two thirds of the original). Pages that fit as they are keep their text size.
 
-If even that is not enough, the content is split across slides. A plain list of nine items or more is split, not squeezed.
+If even that is not enough, the page keeps that smallest size and the review reports that the body overflows (an AI app gets the same warning). **SlideCraft never splits one page of your Markdown into several slides on its own.**
 
 The fit estimate follows PowerPoint's indents and paragraph spacing. Long bullet lists can be made more readable by summarizing the content or organizing it into a GFM table. The built-in AI can help with summarizing, too ([AI Setup](/en/guide/ai-setup)).
 

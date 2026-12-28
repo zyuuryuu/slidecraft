@@ -17,7 +17,7 @@ import type { LayoutInfo, ThemeFonts } from "./template-loader";
 import { autoSelectLayout, suggestLayouts } from "./template-loader";
 import { slideBindingPlan } from "./group-binding";
 import { drawnSlide } from "./group-draw";
-import { boxFit, contentBodyBox, packParagraphs, fitsOnePage } from "./distill";
+import { boxFit, contentBodyBox, packParagraphs, fitsOnePage, mostLines } from "./distill";
 import { IMAGE_MARKDOWN_RE, unrecognizedMetaKey, type SlideParseNotice } from "./parse-notice";
 import { materializeDerivedSlides, sectionFooterFor } from "./deck-sections";
 import { arrangedLayout, arrangeIssues } from "./body-arrange-layout";
@@ -160,7 +160,7 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
       const chunks = packParagraphs(body.paragraphs, box);
       const only = boxFit(chunks[0], box);
       if (chunks.length > 1 || only.lines > only.maxLines) {
-        add("body-overflow", `本文がテンプレート容量を超過（最大${box.maxLines}行）`, ["split", "condense", "visualize"]);
+        add("body-overflow", `本文がテンプレート容量を超過（文字を下限まで小さくしても最大${mostLines(box)}行）`, ["split", "condense", "visualize"]);
       }
     }
 

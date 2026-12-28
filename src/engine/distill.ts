@@ -13,6 +13,7 @@
 import type { DeckIR, SlideIR, Paragraph } from "./slide-schema";
 import type { CatalogPlaceholder, LayoutCatalog } from "./template-catalog";
 import { onePage } from "./body-sections";
+import { denseStyles } from "./dense-text";
 import { splitFootNotes } from "./foot-notes";
 import { bodyTextFit, type FitStyle } from "./text-fit";
 import { pickLayout, slideIdxRole } from "./template-catalog";
@@ -30,6 +31,12 @@ export interface FitBox {
 export function boxFit(paragraphs: readonly Paragraph[], box: FitBox): { lines: number; maxLines: number } {
   if (box.style) return bodyTextFit(paragraphs, box.style);
   return { lines: paragraphs.reduce((n, p) => n + paragraphLines(p, box.charsPerLine), 0), maxLines: box.maxLines };
+}
+
+/** Lines the box holds at the smallest size the text may take there (dense-text) — what a page can carry without being split. */
+export function mostLines(box: FitBox): number {
+  const smallest = box.style && denseStyles(box.style).at(-1);
+  return smallest ? Math.floor(bodyTextFit([], smallest).maxLines) : box.maxLines;
 }
 
 /** One-line bullets the box holds, paragraph gaps included — the item budget handed to the AI. */
