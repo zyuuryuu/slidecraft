@@ -179,6 +179,7 @@
 - **template-writer に画像枠（pic）・レイアウト別背景色・スタイルプリセット表** — 生成テンプレの LayoutDef が `pic` placeholder と `background` を持てるようになり、`StylePreset`（配色・書体・密度・レイアウト集合）から `writePresetTemplate` で決定論に書き出す。既存 TemplateSpec 経路の出力は `LEGACY_DIGEST` で byte-identical を固定 （#594・PR #609・2026-11-08）
 - **テンプレの飾りの塗り・枠線・切り抜き（#1153）** — `<p:style>` の `fillRef`／`lnRef` をテーマの塗り・線として図形に書き出してから読む（`src/engine/shape-style.ts`）。枠線だけの図形は透かし、枠線の太さ・塗りと画像の透明度・画像の切り抜き（`srcRect`）を反映。面かどうかの判定は `deco-line.ts` の `isSurface` 1 つ（2026-12-28）
 - **箇条書きの段（lvl1〜4）をテンプレートどおりに** — プレビュー・PDF・PNG・HTML が、段ごとの記号（Wingdings などは同じ形の Unicode に読み替え）・記号の色と大きさ・番号の形・文字の色と太さを、マスターの bodyStyle → マスターの枠 → レイアウトの枠の順に読む（`list-marker-style.ts`）。原稿の段は「上の項目より 2 文字以上深ければ 1 段下」（`paragraph-nesting.listLevels`）で、空白 4 つでも段が飛ばない。内蔵テンプレートの出力は不変（2026-12-28）
+- **行頭記号の大きさと番号の位置（PR #1229 の続き・2026-12-28）** — 記号用の書体の ■●◆ などは、全角の字に置き換えると大きくなるので 0.7 倍で描く（`markSize`・`list-marker-style.ts`）。記号なしの段の番号は、1 つ下の段の文字より右に出さない（`paragraphIndent`・`list-indent.ts`）。どちらも実物の PowerPoint 2021 で確かめた。
 - **テンプレの飾りの重なり順・画像の塗り・自由な形・影（#1163）** — 図形・画像・文字を 1 回の走査（`src/engine/shape-walk.ts`）で読み、書かれた順（`z`）に `src/components/TemplateLayer.tsx` が描く。形は `shape-path.ts`＋`ooxml-guides.ts`（式で書いた点）、影は `ooxml-shadow.ts`。PPTX は不変／2026-12-28
 - **レイアウトごとの配色の入れ替え（#1188）** — `<a:overrideClrMapping>` がマスターと違うレイアウトは、その配色で読み直したマスターの値を `LayoutInfo.recolored` に持ち、`masterOverrides` を通して使う。書き出すスライドの配色の指定は不変／2026-12-28
 - **テンプレの見えないはずの飾り（#1135）** — `showMasterSp="0"` のレイアウトではマスターの飾り・画像・固定文字を描かず、隠した図形（`hidden="1"`）を読まない。三角形の頂点は調整値の位置に描く。描画と背景色の判定は `masterOverrides` を共に通る（2026-12-28）
