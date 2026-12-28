@@ -22,10 +22,9 @@ function axes(spec: DiagramSpec, theme: ThemeConfig): PptxGenJS.IChartOpts {
   const font = theme.fonts.body;
   const grid = { color: hex(theme.diagram_style.edge_color), style: "dash" as const, size: 0.5 };
   const xName = xAxisName(s);
-  const low = (r: AxisRange) => (r.min < 0 ? { pos: "low" as const } : { pos: "nextTo" as const });
   return {
-    catAxisMinVal: x.min, catAxisMaxVal: x.max, catAxisMajorUnit: x.step, catAxisLabelPos: low(y).pos,
-    valAxisMinVal: y.min, valAxisMaxVal: y.max, valAxisMajorUnit: y.step, valAxisLabelPos: low(x).pos,
+    catAxisMinVal: x.min, catAxisMaxVal: x.max, catAxisMajorUnit: x.step,
+    valAxisMinVal: y.min, valAxisMaxVal: y.max, valAxisMajorUnit: y.step,
     catAxisLabelColor: ink, catAxisLabelFontFace: font, catAxisLabelFontSize: AXIS_PT,
     valAxisLabelColor: ink, valAxisLabelFontFace: font, valAxisLabelFontSize: AXIS_PT,
     showCatAxisTitle: !!xName,
@@ -36,8 +35,8 @@ function axes(spec: DiagramSpec, theme: ThemeConfig): PptxGenJS.IChartOpts {
   };
 }
 
-/** PptxGenJS has one number format for both axes. */
-const formatOf = (r: AxisRange) => axisFormat(asValueRange(r));
+/** `r` and the axis it crosses: where that one goes below 0, the 0 line runs through the plot. */
+const lookOf = (r: AxisRange, crossed: AxisRange) => ({ format: axisFormat(asValueRange(r)), low: crossed.min < 0 });
 
 export function scatterChart(spec: DiagramSpec, theme: ThemeConfig, region?: Box): NativeChart | null {
   const s = spec.scatter;
@@ -80,6 +79,6 @@ export function scatterChart(spec: DiagramSpec, theme: ThemeConfig, region?: Box
       ...(bubble ? {} : { lineSize: 0, lineDataSymbol: "circle" as const, lineDataSymbolSize: MARKER_PT }),
     },
     ...(Object.keys(series).length ? { series } : {}),
-    axisFormats: [formatOf(ranges.x), formatOf(ranges.y)],
+    axisLooks: [lookOf(ranges.x, ranges.y), lookOf(ranges.y, ranges.x)],
   };
 }

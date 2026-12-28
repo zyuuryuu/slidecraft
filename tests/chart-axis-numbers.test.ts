@@ -61,6 +61,9 @@ describe("the numbers of the value axis", () => {
     expect(lay.xticks.map((t) => t.label)).toContain("20,000");
     expect(lay.yticks[0].label).toMatch(/^-0\.\d+$/);
     expect(await formats(s)).toEqual(['#,##0', 'General']);
+    // y goes below 0, so the numbers of x stand under the plot, like the painter's, and not on the 0 line in it
+    const { chartXml } = await buildNativeChartParts(chartSpecToNativeChart(s, theme)!, nativeChartRect(s)!);
+    expect([...chartXml.matchAll(/<c:tickLblPos val="(\w+)"/g)].map((m) => m[1])).toEqual(["low", "nextTo"]);
   });
 });
 
