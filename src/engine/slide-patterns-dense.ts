@@ -88,15 +88,15 @@ Source: 導入の記録（2026 年度の 86 件の中央値）`,
     when: "全体のどこが大きく、その中のどこに手を打つか",
     tips: "左の円で目立たせる 1 つを、右の棒で分ける。右の合計は左のその値に一致すること。table は打ち手（6 字まで）と見込みの 2 列まで",
     markdown: `# 費用の半分は人件費で先に減らすのは保守
-> 2026 年度の費用（億円）
+> 2026 年度の費用と打ち手
 
 ${page(`<div style="flex:1; display:flex; gap:12px">
 <div style="flex:3; display:flex; flex-direction:column; gap:4px">
-<p><strong>費用の全体</strong></p>
+<p><strong>費用の割合（%）</strong></p>
 <diagram>
 type: pie
 title: ""
-pie: {style: doughnut, center: "79", highlight: [人件費]}
+pie: {style: doughnut, center: "79\\n億円", highlight: [人件費]}
 nodes:
   - {id: a, label: 人件費, value: 40}
   - {id: b, label: 仕入れ, value: 15}
@@ -105,7 +105,7 @@ nodes:
 </div>
 <div style="width:24px; display:flex; align-items:center"><svg viewBox="0 0 28 80"><polygon points="0,0 28,40 0,80" fill="var(--accent1)"/></svg></div>
 <div style="flex:5; display:flex; flex-direction:column; gap:4px">
-<p><strong>人件費 40 の内訳</strong></p>
+<p><strong>人件費 40 億円の内訳</strong></p>
 <diagram>
 type: xychart
 title: ""
@@ -122,7 +122,7 @@ xychart:
     - {name: 見込み, values: ["−0.8", "−1.5", "−0.3", "−0.4", "−0.1"]}
 </diagram>
 </div>
-</div>`, "保守と開発の 2 つで見込む 3.1 億円のうち 2.3 億円に届く")}
+</div>`, "見込む 3.1 億円のうち 2.3 億円は保守と開発で減らす")}
 
 Source: 管理会計（2026 年度）`,
   },

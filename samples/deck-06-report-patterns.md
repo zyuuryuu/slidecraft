@@ -4,14 +4,14 @@
 ```layout
 <div style="flex:1; display:flex; flex-direction:column; gap:14px">
 <div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">+20%</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>売上は 144 億円に伸びた</h3><p>クラウドが 52 億円から 80 億円に増えた</p></div></div>
-<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">65 億円</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>営業利益は計画を 5% 上回った</h3><p>価格改定の効果が原価の上昇を上回った</p></div></div>
-<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">1.2%</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>解約率は 0.7 ポイント下がった</h3><p>導入支援を契約後 90 日まで延ばした</p></div></div>
+<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">65 億円</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>営業利益は計画を 5% 上回った</h3><p>売上の伸びが費用の増加を上回った</p></div></div>
+<div style="flex:1; display:flex; gap:12px"><div style="width:210px; background:var(--accent1); border-radius:10px; padding:12px; display:flex; flex-direction:column; justify-content:center"><h2 style="text-align:center; color:var(--bg1)">1.2%</h2></div><div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 24px; display:flex; flex-direction:column; justify-content:center; gap:6px"><h3>解約率は 0.7 ポイント下がった</h3><p>問い合わせに当日中に答えるようにした</p></div></div>
 </div>
 ```
 
 ---
 
-# 主要 3 指標はすべて計画を上回った
+# 主要 3 指標はすべて計画より良かった
 > 2026 年度の経営指標
 
 ```layout
@@ -19,7 +19,7 @@
 <div style="display:flex; gap:16px">
 <div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 20px"><p>売上</p><h2>144 億円</h2><p>計画比 +8%</p></div>
 <div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 20px"><p>営業利益</p><h2>65 億円</h2><p>計画比 +5%</p></div>
-<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 20px"><p>解約率</p><h2>1.2%</h2><p>前期 1.9%</p></div>
+<div style="flex:1; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:12px 20px"><p>解約率</p><h2>1.2%</h2><p>計画 1.5%</p></div>
 </div>
 <div style="flex:1; display:flex; gap:16px">
 <div style="flex:3; display:flex; flex-direction:column; gap:4px">
@@ -36,11 +36,11 @@ xychart:
 </diagram>
 </div>
 <div style="flex:2; display:flex; flex-direction:column; gap:4px">
-<p><strong>売上の内訳（億円）</strong></p>
+<p><strong>売上の内訳（%）</strong></p>
 <diagram>
 type: pie
 title: ""
-pie: {style: doughnut, center: "144"}
+pie: {style: doughnut, center: "144\n億円"}
 nodes:
   - {id: a, label: クラウド, value: 80}
   - {id: b, label: 保守, value: 32}
@@ -83,7 +83,7 @@ xychart:
 
 ---
 
-# 増益の主因は価格改定で為替が一部を打ち消した
+# 増益の主因は新規の契約で費用の増加を補った
 > 営業利益の増減要因（億円）
 
 ```diagram
@@ -95,14 +95,14 @@ xychart:
   style: waterfall
   labels: true
   totals: [前期, 今期]
-  categories: [前期, 価格改定, 数量, 原価, 為替, 今期]
+  categories: [前期, 数量, 価格改定, 原価, 為替, 今期]
   series:
-    - {kind: bar, name: 営業利益, values: [50, 18, 9, -7, -5, 65]}
+    - {kind: bar, name: 営業利益, values: [50, 19, 5, -6, -3, 65]}
   table:
-    - {name: 理由, values: ["", 平均 4% 値上げ, 新規の契約, 部材の値上がり, 円安, ""]}
+    - {name: 理由, values: ["", 新規の契約, 平均 4% 値上げ, 部材の値上がり, 円安, ""]}
   groups:
-    - {from: 価格改定, to: 数量, label: 売上で +27}
-    - {from: 原価, to: 為替, label: 費用で −12}
+    - {from: 数量, to: 価格改定, label: 売上で +24}
+    - {from: 原価, to: 為替, label: 費用で -9}
 ```
 
 ---
@@ -134,7 +134,7 @@ xychart:
 > 2026 年度の計画と実績（億円）
 
 | 項目 | 計画 | 実績 | 計画比 | 利益への影響 | 主な理由 |
-| :-- | --: | --: | --: | --: | :-- |
+| :-- | --: | --: | --: | :-: | :-- |
 | 売上 | 133 | 144 | 108% | +11 | クラウドの新規契約 |
 | 売上原価 | 40 | 43 | 108% | −3 | 売上に連動 |
 | 粗利 | 93 | 101 | 109% | +8 | 価格改定 |
@@ -219,7 +219,7 @@ scatter:
 
 ---
 
-# 導入支援と料金表の見直しから着手する
+# 導入支援と研修動画から着手する
 > 施策の効果と手間
 
 ```layout
@@ -239,13 +239,13 @@ quadrant:
   q4: 見送り
   points:
     - {label: 導入支援, x: 0.15, y: 0.77}
-    - {label: 料金表, x: 0.25, y: 0.6}
+    - {label: 研修動画, x: 0.25, y: 0.6}
     - {label: 基盤移行, x: 0.65, y: 0.74}
     - {label: 資料の統一, x: 0.12, y: 0.22}
     - {label: 独自端末, x: 0.65, y: 0.2}
 </diagram>
 <div style="width:320px; background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:16px 20px; display:flex; flex-direction:column; justify-content:center; gap:18px">
-<div><h3>すぐ着手</h3><p>導入支援と料金表</p></div>
+<div><h3>すぐ着手</h3><p>導入支援と研修動画</p></div>
 <div><h3>計画して実施</h3><p>基盤移行</p></div>
 <div><h3>見送り</h3><p>独自端末</p></div>
 </div>
@@ -265,8 +265,8 @@ gantt:
   startDate: "2027-04-01"
   style: roadmap
   tasks:
-    - {name: 現行の棚卸し, section: 準備, start: 0, end: 21, status: done}
-    - {name: 方式の決定, section: 準備, start: 21, end: 40, status: active}
+    - {name: 現行の棚卸し, section: 準備, start: 0, end: 14, status: done}
+    - {name: 方式の決定, section: 準備, start: 14, end: 40, status: active}
     - {name: 環境の構築, section: 移行, start: 40, end: 75}
     - {name: データの移送, section: 移行, start: 65, end: 105}
     - {name: 利用者の教育, section: 定着, start: 80, end: 122}
@@ -275,13 +275,13 @@ gantt:
 
 ---
 
-# 最優先の課題は人員の不足で 7 月までに補う
+# 最優先の課題は人員の不足で 5 月中に補う
 > 基盤移行の課題と対策
 
 | 課題 | 影響 | 対策 | 担当 | 期限 |
 | :-- | :-: | :-- | :-: | :-: |
-| 移行の人員が 2 人足りない | 大 | 外部の技術者を契約する | 人事部 | 7/15 |
-| 旧データの形式が不統一 | 中 | 変換の手順を先に試す | 情報部 | 6/30 |
+| 移行の人員が 2 人足りない | 大 | 外部の技術者を契約する | 人事部 | 5/31 |
+| 旧データの形式が不統一 | 中 | 変換の手順を先に試す | 情報部 | 5/28 |
 | 利用者の習熟に時間がかかる | 中 | 部門ごとに研修を開く | 営業部 | 7/31 |
 | 旧契約の終了日が近い | 小 | 1 か月の延長を交渉する | 購買部 | 6/15 |
 <!-- highlight: col=2 scale good=low -->
@@ -376,17 +376,17 @@ Source: 導入の記録（2026 年度の 86 件の中央値）
 ---
 
 # 費用の半分は人件費で先に減らすのは保守
-> 2026 年度の費用（億円）
+> 2026 年度の費用と打ち手
 
 ```layout
 <div style="flex:1; display:flex; flex-direction:column; gap:12px">
 <div style="flex:1; display:flex; gap:12px">
 <div style="flex:3; display:flex; flex-direction:column; gap:4px">
-<p><strong>費用の全体</strong></p>
+<p><strong>費用の割合（%）</strong></p>
 <diagram>
 type: pie
 title: ""
-pie: {style: doughnut, center: "79", highlight: [人件費]}
+pie: {style: doughnut, center: "79\n億円", highlight: [人件費]}
 nodes:
   - {id: a, label: 人件費, value: 40}
   - {id: b, label: 仕入れ, value: 15}
@@ -395,7 +395,7 @@ nodes:
 </div>
 <div style="width:24px; display:flex; align-items:center"><svg viewBox="0 0 28 80"><polygon points="0,0 28,40 0,80" fill="var(--accent1)"/></svg></div>
 <div style="flex:5; display:flex; flex-direction:column; gap:4px">
-<p><strong>人件費 40 の内訳</strong></p>
+<p><strong>人件費 40 億円の内訳</strong></p>
 <diagram>
 type: xychart
 title: ""
@@ -413,7 +413,7 @@ xychart:
 </diagram>
 </div>
 </div>
-<div style="background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:8px 20px"><p><strong>保守と開発の 2 つで見込む 3.1 億円のうち 2.3 億円に届く</strong></p></div>
+<div style="background:color-mix(in srgb, var(--accent1) 12%, var(--bg1)); border-radius:10px; padding:8px 20px"><p><strong>見込む 3.1 億円のうち 2.3 億円は保守と開発で減らす</strong></p></div>
 </div>
 ```
 

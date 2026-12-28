@@ -26,23 +26,23 @@ export const SLIDE_PATTERNS: readonly SlidePattern[] = [
 
 ${fence("layout", `<div style="flex:1; display:flex; flex-direction:column; gap:14px">
 ${reason("+20%", "売上は 144 億円に伸びた", "クラウドが 52 億円から 80 億円に増えた")}
-${reason("65 億円", "営業利益は計画を 5% 上回った", "価格改定の効果が原価の上昇を上回った")}
-${reason("1.2%", "解約率は 0.7 ポイント下がった", "導入支援を契約後 90 日まで延ばした")}
+${reason("65 億円", "営業利益は計画を 5% 上回った", "売上の伸びが費用の増加を上回った")}
+${reason("1.2%", "解約率は 0.7 ポイント下がった", "問い合わせに当日中に答えるようにした")}
 </div>`)}`,
   },
   {
     id: "kpi-dashboard",
     label: "KPI ダッシュボード",
     when: "いまの状態はどうか。主要な数字 3〜4 個と推移・内訳",
-    tips: "カードは 3〜4 枚で、必ず比較（計画比・前期）を添える。グラフは 2 つまで。layout ブロックの外に図を足さない",
-    markdown: `# 主要 3 指標はすべて計画を上回った
+    tips: "カードは 3〜4 枚で、題名と同じ相手との比較（計画比・前期差）を必ず添える。グラフは 2 つまで。layout ブロックの外に図を足さない",
+    markdown: `# 主要 3 指標はすべて計画より良かった
 > 2026 年度の経営指標
 
 ${fence("layout", `<div style="flex:1; display:flex; flex-direction:column; gap:16px">
 <div style="display:flex; gap:16px">
 ${card("売上", "144 億円", "計画比 +8%")}
 ${card("営業利益", "65 億円", "計画比 +5%")}
-${card("解約率", "1.2%", "前期 1.9%")}
+${card("解約率", "1.2%", "計画 1.5%")}
 </div>
 <div style="flex:1; display:flex; gap:16px">
 ${titledChart(3, "四半期の売上（億円）", `type: xychart
@@ -53,9 +53,9 @@ xychart:
   categories: [Q1, Q2, Q3, Q4]
   series:
     - {kind: bar, name: 売上, values: [31, 34, 37, 42]}`)}
-${titledChart(2, "売上の内訳（億円）", `type: pie
+${titledChart(2, "売上の内訳（%）", `type: pie
 title: ""
-pie: {style: doughnut, center: "144"}
+pie: {style: doughnut, center: "144\\n億円"}
 nodes:
   - {id: a, label: クラウド, value: 80}
   - {id: b, label: 保守, value: 32}
@@ -89,8 +89,8 @@ xychart:
     id: "variance-bridge",
     label: "増減要因（ウォーターフォール）",
     when: "前回と今回の差は何で生まれたか",
-    tips: "始点＋増減の合計が終点と一致すること。要因は 3〜6 個、大きい順に増加、続けて減少。totals に始点と終点の名前を書く。理由は table に棒 1 本につき 8 字まで（始点と終点は空）。groups の数字は、くくった棒の合計にする",
-    markdown: `# 増益の主因は価格改定で為替が一部を打ち消した
+    tips: "始点＋増減の合計が終点と一致すること。要因は 3〜6 個、大きい順に増加、続けて減少。totals に始点と終点の名前を書く。理由は table に棒 1 本につき 8 字まで（始点と終点は空）。groups の数字は、くくった棒の合計にし、マイナスは棒の数字と同じ半角の - で書く",
+    markdown: `# 増益の主因は新規の契約で費用の増加を補った
 > 営業利益の増減要因（億円）
 
 ${fence("diagram", `type: xychart
@@ -101,14 +101,14 @@ xychart:
   style: waterfall
   labels: true
   totals: [前期, 今期]
-  categories: [前期, 価格改定, 数量, 原価, 為替, 今期]
+  categories: [前期, 数量, 価格改定, 原価, 為替, 今期]
   series:
-    - {kind: bar, name: 営業利益, values: [50, 18, 9, -7, -5, 65]}
+    - {kind: bar, name: 営業利益, values: [50, 19, 5, -6, -3, 65]}
   table:
-    - {name: 理由, values: ["", 平均 4% 値上げ, 新規の契約, 部材の値上がり, 円安, ""]}
+    - {name: 理由, values: ["", 新規の契約, 平均 4% 値上げ, 部材の値上がり, 円安, ""]}
   groups:
-    - {from: 価格改定, to: 数量, label: 売上で +27}
-    - {from: 原価, to: 為替, label: 費用で −12}`)}`,
+    - {from: 数量, to: 価格改定, label: 売上で +24}
+    - {from: 原価, to: 為替, label: 費用で -9}`)}`,
   },
   {
     id: "driver-tree",
@@ -140,7 +140,7 @@ ${fence("layout", driverTree({
 > 2026 年度の計画と実績（億円）
 
 | 項目 | 計画 | 実績 | 計画比 | 利益への影響 | 主な理由 |
-| :-- | --: | --: | --: | --: | :-- |
+| :-- | --: | --: | --: | :-: | :-- |
 | 売上 | 133 | 144 | 108% | +11 | クラウドの新規契約 |
 | 売上原価 | 40 | 43 | 108% | −3 | 売上に連動 |
 | 粗利 | 93 | 101 | 109% | +8 | 価格改定 |
@@ -215,7 +215,7 @@ scatter:
     label: "優先順位（2×2）",
     when: "何から手を付けるか。効果と手間の 2 軸で分ける",
     tips: "x・y は 0〜1（上端は象限名が入るので y は 0.8 まで）。施策は 4〜8 個で、名前は 8 字まで。右の要点は象限名とそろえる",
-    markdown: `# 導入支援と料金表の見直しから着手する
+    markdown: `# 導入支援と研修動画から着手する
 > 施策の効果と手間
 
 ${chartWithFindings(`type: quadrant
@@ -232,10 +232,10 @@ quadrant:
   q4: 見送り
   points:
     - {label: 導入支援, x: 0.15, y: 0.77}
-    - {label: 料金表, x: 0.25, y: 0.6}
+    - {label: 研修動画, x: 0.25, y: 0.6}
     - {label: 基盤移行, x: 0.65, y: 0.74}
     - {label: 資料の統一, x: 0.12, y: 0.22}
-    - {label: 独自端末, x: 0.65, y: 0.2}`, [["すぐ着手", "導入支援と料金表"], ["計画して実施", "基盤移行"], ["見送り", "独自端末"]])}`,
+    - {label: 独自端末, x: 0.65, y: 0.2}`, [["すぐ着手", "導入支援と研修動画"], ["計画して実施", "基盤移行"], ["見送り", "独自端末"]])}`,
   },
   {
     id: "roadmap",
@@ -252,8 +252,8 @@ gantt:
   startDate: "2027-04-01"
   style: roadmap
   tasks:
-    - {name: 現行の棚卸し, section: 準備, start: 0, end: 21, status: done}
-    - {name: 方式の決定, section: 準備, start: 21, end: 40, status: active}
+    - {name: 現行の棚卸し, section: 準備, start: 0, end: 14, status: done}
+    - {name: 方式の決定, section: 準備, start: 14, end: 40, status: active}
     - {name: 環境の構築, section: 移行, start: 40, end: 75}
     - {name: データの移送, section: 移行, start: 65, end: 105}
     - {name: 利用者の教育, section: 定着, start: 80, end: 122}
@@ -264,13 +264,13 @@ gantt:
     label: "課題と対策",
     when: "何が問題で、誰がいつまでに何をするか",
     tips: "影響の大きい順に 3〜6 行。担当と期限を空けない。影響は大・中・小で書き、scale good=low が大きいほど濃い色にする。row の highlight は判断や支援が要る 1 行だけに付ける",
-    markdown: `# 最優先の課題は人員の不足で 7 月までに補う
+    markdown: `# 最優先の課題は人員の不足で 5 月中に補う
 > 基盤移行の課題と対策
 
 | 課題 | 影響 | 対策 | 担当 | 期限 |
 | :-- | :-: | :-- | :-: | :-: |
-| 移行の人員が 2 人足りない | 大 | 外部の技術者を契約する | 人事部 | 7/15 |
-| 旧データの形式が不統一 | 中 | 変換の手順を先に試す | 情報部 | 6/30 |
+| 移行の人員が 2 人足りない | 大 | 外部の技術者を契約する | 人事部 | 5/31 |
+| 旧データの形式が不統一 | 中 | 変換の手順を先に試す | 情報部 | 5/28 |
 | 利用者の習熟に時間がかかる | 中 | 部門ごとに研修を開く | 営業部 | 7/31 |
 | 旧契約の終了日が近い | 小 | 1 か月の延長を交渉する | 購買部 | 6/15 |
 <!-- highlight: col=2 scale good=low -->
