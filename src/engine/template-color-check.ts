@@ -89,27 +89,27 @@ const HUES = [250, 200, 155, 300, 25, 55];
 const L_STEP = 0.02;
 
 /** `to` に近い順に明るさを変え、`from` をその色にしても全部の文字が読める色を返す。無ければ undefined。
- *  `others` は同時に掛ける他の色の置換。 */
-export function readableColor(to: string, from: string, pairs: readonly ColorPair[], colors: TemplateColors, others: readonly ColorMapEntry[] = []): string | undefined {
+ *  `from` が複数なら全部を同じ色にする（#1198）。`others` は同時に掛ける他の色の置換。 */
+export function readableColor(to: string, from: string | readonly string[], pairs: readonly ColorPair[], colors: TemplateColors, others: readonly ColorMapEntry[] = []): string | undefined {
   const o = hexToOklch(to);
   for (let i = 0; i * L_STEP <= 0.6; i++) {
     for (const sign of i ? [-1, 1] : [1]) {
       const l = o.l + sign * i * L_STEP;
       if (l < 0.15 || l > 0.95) continue;
       const hex = i ? oklchToHex({ ...o, l }) : to;
-      if (contrastIssues(pairs, expandColorMap([...others, { from, to: hex }], colors)).length === 0) return hex;
+      if (contrastIssues(pairs, expandColorMap([...others, ...[from].flat().map((f) => ({ from: f, to: hex }))], colors)).length === 0) return hex;
     }
   }
   return undefined;
 }
 
 /** `from` の代わりに選べる候補（最大 5 色）。元と近い明るさ・鮮やかさで色相だけ替え、読める色に寄せる。 */
-export function colorCandidates(from: string, pairs: readonly ColorPair[], colors: TemplateColors): string[] {
+export function colorCandidates(from: string, pairs: readonly ColorPair[], colors: TemplateColors, also: readonly string[] = []): string[] {
   const o = hexToOklch(from);
   const chromatic = o.c >= MIN_CHROMA;
   const c = Math.min(0.16, Math.max(0.09, o.c));
   return HUES.filter((h) => !chromatic || hueGap(h, o.h) > 20)
-    .map((h) => readableColor(oklchToHex({ l: o.l, c, h }), from, pairs, colors))
+    .map((h) => readableColor(oklchToHex({ l: o.l, c, h }), [from, ...also], pairs, colors))
     .filter((x): x is string => !!x)
     .slice(0, 5);
 }
@@ -128,6 +128,15 @@ function fillAreas(tpl: TemplateData): Map<string, number> {
 const PAGE = 13.333 * 7.5;
 
 /**
+ * 2 つ目以降のマスターのアクセント色のうち、1 つ目と違うもの（#1198。画面のアクセントの欄が一緒に替える）。
+ * どこかの配色表で別の役（文字・背景・ほかのアクセント）も持つ色は、替えるとその役の色まで変わるので含めない。
+ */
+function otherAccents({ slots, others = [] }: TemplateColors): string[] {
+  const elsewhere = new Set([slots, ...others].flatMap((s) => Object.keys(s).filter((k) => k !== "accent1").map((k) => s[k])));
+  return [...new Set(others.map((s) => s.accent1))].filter((c) => c && c !== slots.accent1 && !elsewhere.has(c));
+}
+
+/**
  * 画面で替えられる色。アクセントは配色表の accent1。帯・背景は、レイアウト 1 枚分以上の面を塗っている鮮やかな色
  * （配色表の dk2 を優先し、無ければ直書きの色で面積が最大のもの）。白・黒・灰の背景は替える対象にしない。
  */
@@ -135,7 +144,7 @@ export function editableColors(tpl: TemplateData, colors: TemplateColors): { acc
   const { accent1: accent, dk2 } = colors.slots;
   const areas = fillAreas(tpl);
   const areaOf = (hex: string) => [hex, ...shadesOf(hex, colors)].reduce((sum, c) => sum + (areas.get(c) ?? 0), 0);
-  const taken = new Set([...Object.values(colors.slots), ...(accent ? shadesOf(accent, colors) : [])]);
+  const taken = new Set([...Object.values(colors.slots), ...[...(accent ? [accent] : []), ...otherAccents(colors)].flatMap((c) => [c, ...shadesOf(c, colors)])]);
   const panel = [...(dk2 && dk2 !== accent && areas.has(dk2) ? [dk2] : []), ...[...areas.keys()].filter((c) => !taken.has(c)).sort((a, b) => (areas.get(b) ?? 0) - (areas.get(a) ?? 0) || (a < b ? -1 : 1))]
     .find((c) => hexToOklch(c).c >= MIN_CHROMA && areaOf(c) >= PAGE);
   return { ...(accent ? { accent } : {}), ...(panel ? { panel } : {}) };
@@ -145,7 +154,7 @@ export function editableColors(tpl: TemplateData, colors: TemplateColors): { acc
 export interface ColorChoices {
   colors: TemplateColors;
   pairs: ColorPair[];
-  fields: { key: "accent" | "panel"; from: string; candidates: string[] }[];
+  fields: { key: "accent" | "panel"; from: string; also?: string[]; candidates: string[] }[]; // also: `from` と一緒に替える色（ほかのマスターのアクセント）
 }
 
 export function colorChoices(tpl: TemplateData, colors: TemplateColors): ColorChoices {
@@ -153,7 +162,8 @@ export function colorChoices(tpl: TemplateData, colors: TemplateColors): ColorCh
   const editable = editableColors(tpl, colors);
   const fields = (["accent", "panel"] as const).flatMap((key) => {
     const from = editable[key];
-    return from ? [{ key, from, candidates: colorCandidates(from, pairs, colors) }] : [];
+    const also = key === "accent" ? otherAccents(colors) : [];
+    return from ? [{ key, from, ...(also.length ? { also } : {}), candidates: colorCandidates(from, pairs, colors, also) }] : [];
   });
   return { colors, pairs, fields };
 }
@@ -162,9 +172,9 @@ export type ColorInputs = Partial<Record<"accent" | "panel", string>>; // 画面
 
 /** 画面の入力 → レシピの組。読めない途中の入力と、元と同じ色は含めない。 */
 export function chosenColors(c: ColorChoices | undefined, inputs: ColorInputs): ColorMapEntry[] {
-  return (c?.fields ?? []).flatMap(({ key, from }) => {
+  return (c?.fields ?? []).flatMap(({ key, from, also = [] }) => {
     const to = normalizeHex(inputs[key] ?? "");
-    return to && to !== from ? [{ from, to }] : [];
+    return to && to !== from ? [from, ...also].filter((f) => f !== to).map((f) => ({ from: f, to })) : [];
   });
 }
 
@@ -173,10 +183,13 @@ export const choiceIssues = (c: ColorChoices, chosen: readonly ColorMapEntry[]) 
 
 /** 選んだ色を、文字が読める明るさに寄せる（色相は変えない）。1 色ずつ順に試し、だめなら undefined。 */
 export function makeReadable(c: ColorChoices, chosen: readonly ColorMapEntry[]): ColorMapEntry[] | undefined {
-  for (let i = chosen.length - 1; i >= 0; i--) {
-    const others = chosen.filter((_, j) => j !== i);
-    const to = readableColor(chosen[i].to, chosen[i].from, c.pairs, c.colors, others);
-    if (to) return chosen.map((e, j) => (j === i ? { from: e.from, to } : e));
+  for (const { from, also = [] } of [...c.fields].reverse()) {
+    const now = chosen.find((e) => e.from === from);
+    if (!now) continue;
+    const all = [from, ...also];
+    const others = chosen.filter((e) => !all.includes(e.from));
+    const to = readableColor(now.to, all, c.pairs, c.colors, others);
+    if (to) return chosen.map((e) => (all.includes(e.from) ? { from: e.from, to } : e));
   }
   return undefined;
 }
