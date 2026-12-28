@@ -5,7 +5,10 @@
  * The painter, the native chart and the diagnostics read these functions (R8). Pure logic (R2).
  */
 import type { XyChart } from "./schema-charts";
-import { barSpans, barStyle, isHorizontal, isRight, labelDecimals, labelText, reachedValues } from "./xychart-data";
+import { colorProblems } from "./chart-own-colors";
+import { groupProblems } from "./xychart-groups";
+import { tableProblems } from "./xychart-table";
+import { barSpans, barStyle, isHorizontal, isRight, labelDecimals, labelText, oneBarEach, reachedValues } from "./xychart-data";
 
 export interface Growth { from: number; to: number; label: string }
 
@@ -93,5 +96,6 @@ export function extraProblems(x: XyChart): string[] {
     const lost = x.notes!.filter((n) => notePoints({ ...x, notes: [n] }).length === 0).map((n) => [n.series, n.at].filter(Boolean).join("・"));
     out.push(`notes（注釈）の指す点がグラフにないため、描かない注釈があります: ${lost.join(" / ")}`);
   }
+  out.push(...tableProblems(x), ...groupProblems(x), ...colorProblems(x.colors, [...x.series.map((s) => s.name).filter(Boolean), ...(oneBarEach(x) ? x.categories : [])]));
   return out;
 }

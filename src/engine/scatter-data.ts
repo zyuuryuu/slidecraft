@@ -3,6 +3,7 @@
  * names, which points fade, and the settings that cannot take effect. The painter (diagram-scatter), the native
  * chart (pptx-native-scatter) and the diagnostics read these functions (R8). Pure logic (R2).
  */
+import { colorProblems } from "./chart-own-colors";
 import type { Scatter } from "./schema-charts";
 import { niceCeil } from "./xychart-data";
 
@@ -62,6 +63,7 @@ export function scatterProblems(s: Scatter): string[] {
   const known = [...pts.map((p) => p.label), ...s.series.map((r) => r.name)].filter(Boolean);
   const lost = (s.highlight ?? []).filter((n) => !known.includes(n));
   if (lost.length) out.push(`highlight の名前が点にも系列名にもありません: ${lost.join(" / ")}`);
+  out.push(...colorProblems(s.colors, s.series.map((r) => r.name).filter(Boolean)));
   const noSize = isBubble(s) ? pts.flatMap((p, i) => (p.size === undefined || p.size <= 0 ? [p.label || `${i + 1} 番目の点`] : [])) : [];
   if (noSize.length) out.push(`円の大きさ（size）が無いか 0 以下の点があり、大きさを比べられません: ${noSize.join(" / ")}`);
   if (s.sizeLabel && !isBubble(s)) out.push("sizeLabel（円の大きさの意味）は、点に size があるときだけ表示します");

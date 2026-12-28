@@ -41,7 +41,7 @@ function writtenTexts(spec: DiagramSpec): Written[] {
   const { quadrant: q, gantt, xychart: x, scatter: s, radar, kpi } = spec;
   if (q) add("quadrant の文字", q.xLow, q.xHigh, q.yLow, q.yHigh, q.q1, q.q2, q.q3, q.q4, ...q.points.map((p) => p.label));
   if (gantt) add("gantt の文字", ...gantt.tasks.flatMap((t) => [t.name, t.section]));
-  if (x) add("xychart の文字", x.xlabel, x.ylabel, ...x.categories, ...seriesNames(barStyle(x) === "range" ? x.series.filter((o) => o.kind !== "bar") : x.series)); // a range has no legend: its bars say both values
+  if (x) add("xychart の文字", x.xlabel, x.ylabel, ...x.categories, ...(x.table ?? []).flatMap((t) => [t.name, ...t.values]), ...(x.groups ?? []).map((g) => g.label), ...seriesNames(barStyle(x) === "range" ? x.series.filter((o) => o.kind !== "bar") : x.series)); // a range has no legend: its bars say both values
   if (s) add("scatter の文字", s.xlabel, s.ylabel, s.sizeLabel, ...seriesNames(s.series), ...s.series.flatMap((r) => r.points.map((p) => p.label)));
   if (radar) add("radar の文字", ...radar.axes, ...seriesNames(radar.series));
   if (kpi) add("kpi の文字", ...kpi.cards.flatMap((c) => [c.value, c.label, c.delta]));

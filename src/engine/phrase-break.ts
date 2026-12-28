@@ -36,6 +36,9 @@ function words(text: string): string[] {
   return text.match(/[ァ-ヺー]+|[一-鿿々]+|[ぁ-ゖ]+|[A-Za-z0-9.,%-]+|\s+|[\s\S]/g) ?? [];
 }
 
+/** 「前の」「その」のような短い修飾。後ろの 1 文字の漢字（年・日・人）と離すと、「年より」だけが次の行に残る。 */
+const SHORT_NO = /^[^\s]の$/;
+
 /** 途中で折らないひとまとまり。つなぐと元の文字列に戻る。空白は前のまとまりの末尾に付く。 */
 export function phrases(text: string): string[] {
   const out: string[] = [];
@@ -56,7 +59,7 @@ export function phrases(text: string): string[] {
       } else if (NUMBER_END.test(prev) || (NUMBER_PREFIX.test(prev) && /^[0-9０-９]/.test(w))) join = true; // 数と単位・第3
       else if (/[ァ-ヺー]$/.test(prev) && /^[ァ-ヺー]/.test(w)) join = true; // スマートフォン
       else if (KANJI_1.test(w)) { // 1 文字の漢字: 前が漢字・カタカナなら接尾（属人化・効率化）、でなければ次の語の頭
-        join = KANJI_END.test(prev) && !HIRAGANA.test([...prev].pop()!) || /[0-9０-９] ?[かヶカケ]$/.test(prev); // 5か所
+        join = KANJI_END.test(prev) && !HIRAGANA.test([...prev].pop()!) || /[0-9０-９] ?[かヶカケ]$/.test(prev) || SHORT_NO.test(prev); // 5か所・前の年
       } else if (KANJI_1.test(prev) && KANJI_START.test(w)) join = true; // 1 文字の接頭（新制度）
       else join = !JAPANESE.test(w) && !/^[0-9０-９A-Za-z]/.test(w) && !/^[（「『【〔［(]/.test(w);
     }
