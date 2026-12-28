@@ -22,6 +22,7 @@ import type { Arranged } from "./body-arrange";
 import { figureAspect, fitTextAndFigure } from "./body-figure-fit";
 import { bodyPlaceholders } from "./visual-placement";
 import { placeholderRole } from "./template-catalog";
+import { withCallout } from "./field-rows";
 import { balancedLayout } from "./body-balance";
 import { autoStackedLayout } from "./body-auto-stack";
 import { figureSplitLayout } from "./body-figure-split";
@@ -91,7 +92,7 @@ export function slideArrangement(slide: SlideIR, layout: Pick<LayoutInfo, "place
   const body = bodyPlaceholders(layout.placeholders)[0];
   const st = body.style;
   if (!(st.w > 0 && st.h > 0)) return undefined;
-  const text = slide.placeholders.find((p) => p.idx === "1")!.paragraphs;
+  const text = withCallout(slide, layout, slide.placeholders.find((p) => p.idx === "1")!.paragraphs); // #1282
   return { ...fitTextAndFigure(body, text, slideFigures(slide)[0], mode), body };
 }
 
