@@ -34,7 +34,7 @@ SlideCraft の図は、**PPTX 上でも編集可能なネイティブ図形**と
 | `pie` | 円グラフ（構成比） |
 | `gantt` | ガントチャート（スケジュール） |
 | `journey` | カスタマージャーニー（満足度つき） |
-| `xychart` | 棒／折れ線グラフ |
+| `xychart` | 棒・折れ線・面グラフ、増減の内訳（ウォーターフォール） |
 | `radar` | レーダーチャート（多軸比較） |
 | `kpi` | KPI カード（大きな数字タイル） |
 
@@ -189,9 +189,9 @@ nodes:
   - { id: s2, label: 購入, value: 5, group: 転換, attributes: [ユーザー] }
 ```
 
-### xychart — 棒／折れ線グラフ
+### xychart — 棒・折れ線・面グラフ
 
-`nodes: []` とし、`xychart` オブジェクトに軸ラベル・`categories`・`series` を書きます。各シリーズは `kind: bar` または `kind: line`。`values` は `categories` と同じ個数を並べます。
+`nodes: []` とし、`xychart` オブジェクトに軸ラベル・`categories`・`series` を書きます。各シリーズは `kind: bar`（棒）・`line`（折れ線）・`area`（面）。`values` は `categories` と同じ個数を並べます。
 
 ```diagram
 type: xychart
@@ -210,6 +210,48 @@ xychart:
 
 - 負の値の棒は、0 の線から下へ描きます。縦軸の範囲は値に合わせて自動で決まります。自分で決めるときは `ymin`／`ymax` を書きます。書いた範囲の外の値は端で切れて描かれ、レビューの `chart-value-outside-axis` で知らせます。
 - 年などの数字は、引用符なしの `categories: [2023, 2024]` でも項目名になります。
+
+#### 積み上げ・横棒・増減の内訳
+
+グラフの形と見せ方は、`xychart` に次の項目を足して変えます。どれも省略できます。
+
+| 項目 | 値 | 意味 |
+| --- | --- | --- |
+| `style` | `clustered`（既定）・`stacked`・`percent`・`waterfall` | 横に並べる・積み上げる・100% の内訳にする・増減の内訳（ウォーターフォール）にする |
+| `horizontal` | `true` | 横棒にする。最初の項目が一番上に来る（棒だけのグラフ） |
+| `labels` | `true` | 値を書く。`stacked` では棒ごとの合計も書く |
+| `totals` | 項目名の並び | `waterfall` で、0 から立てる合計の棒 |
+| `highlight` | 項目名か系列名の並び | 指定したものだけ色を残し、ほかを薄くする |
+
+```diagram
+type: xychart
+nodes: []
+xychart:
+  ylabel: 億円
+  style: stacked
+  labels: true
+  categories: [2023, 2024, 2025]
+  series:
+    - { kind: bar, name: 国内, values: [68, 70, 72] }
+    - { kind: bar, name: 海外, values: [31, 42, 56] }
+```
+
+増減の内訳は、棒の系列を 1 つだけ書きます。合計の棒は `totals` に名前を挙げ、間の棒は増えた分を正、減った分を負の数で書きます。
+
+```diagram
+type: xychart
+nodes: []
+xychart:
+  ylabel: 億円
+  style: waterfall
+  labels: true
+  totals: [2024年度, 2025年度]
+  categories: [2024年度, 増収, 原価改善, 人件費, 広告費, 2025年度]
+  series:
+    - { kind: bar, name: 営業利益, values: [50, 18, 9, -7, -5, 65] }
+```
+
+効かない指定や合わない数字は、レビューの `chart-setting` で知らせます。たとえば、折れ線があるのに `horizontal` を書いたとき、合計の棒が増減の和と違うとき、`highlight` の名前が見つからないときです。
 
 ### radar — レーダーチャート
 
@@ -231,7 +273,9 @@ radar:
 `charts: "native"` を渡すと、この 3 種は PowerPoint のネイティブグラフ（データ埋め込み）になり、受け手が
 PowerPoint 上で「データの編集」から数値や色を直せます。ただしプレビュー・HTML 書き出し・`get_slide_image` は
 図形描画のままなので、PowerPoint 上の見た目とは**近似**です（ネイティブグラフは PowerPoint が描きます）。
-それ以外の図は従来どおり図形で出ます。現在は MCP からのみ指定できます。
+それ以外の図は従来どおり図形で出ます。0 を下回る `waterfall` と、折れ線を混ぜた `percent` も図形で出ます。
+積み上げの合計と `waterfall` の値は、データの表の「合計」「値」の列に入っています。元の数値を直したら、この列も直してください。
+現在は MCP からのみ指定できます。
 :::
 
 ### kpi — KPI カード

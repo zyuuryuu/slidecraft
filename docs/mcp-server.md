@@ -324,7 +324,7 @@ AI アプリで選べる定型の依頼を MCP の `prompts` として出す（�
   `export_pptx` は既定で **reject**（無言消失させない）。`onUnsupportedMermaid: "skip"` を
   渡すと当該スライドを省略し `skipped` で報告する。`validate_deck` の `exportReadiness` で事前に分かる。
 - **グラフのネイティブ出力（`charts: "native"`・#554）**：既定 `"shapes"` はグラフも図形で出す（従来と
-  byte-identical）。`"native"` を渡すと `pie` / `xychart`（棒・折れ線・混在）/ `radar` を PowerPoint の
+  byte-identical）。`"native"` を渡すと `pie` / `xychart`（棒・折れ線・面・混在・積み上げ・横棒・増減の内訳）/ `radar` を PowerPoint の
   ネイティブ chart（埋め込みワークブック付き＝受け手が「データの編集」で数値や色を直せる）として出し、位置と
   大きさは図形版と同じ矩形を使う。対象外の図（flowchart 等）とデータの無いグラフは図形のまま出て、結果の
   `charts: {native, shapes}` に件数が載る（黙って変わらない）。**プレビュー・HTML・`get_slide_image` は図形描画の

@@ -39,15 +39,27 @@ export const GanttSchema = z.object({
 export type Gantt = z.infer<typeof GanttSchema>;
 
 // XY chart (Mermaid xychart-beta): categorical x-axis + one or more numeric
-// series, each drawn as bars or a line. ymax auto-computed when omitted.
+// series, each drawn as bars, a line or an area. ymax auto-computed when omitted.
+// #1062: the optional settings are left undefined when not written, so an older chart parses and prints as it did.
 export const XyChartSchema = z.object({
   xlabel: z.string().default(""),
   ylabel: z.string().default(""),
   ymin: z.number().default(0),
   ymax: z.number().optional(),
+  /** How several series share a category: side by side (default), piled up, as shares of 100 %, or — one series — as
+   *  steps from one total to the next. */
+  style: z.enum(["clustered", "stacked", "percent", "waterfall"]).optional(),
+  /** Bars run sideways, the first category on top. */
+  horizontal: z.boolean().optional(),
+  /** Write each value at its bar / point, and the sum on each stacked bar. */
+  labels: z.boolean().optional(),
+  /** Waterfall: the categories whose bar is a total standing on 0. */
+  totals: z.array(z.string()).optional(),
+  /** Category or series names kept in colour; the rest fades. */
+  highlight: z.array(z.string()).optional(),
   categories: z.array(z.string()).default([]),
   series: z.array(z.object({
-    kind: z.enum(["bar", "line"]),
+    kind: z.enum(["bar", "line", "area"]),
     name: z.string().default(""),
     values: z.array(z.number()).default([]),
   })).default([]),
