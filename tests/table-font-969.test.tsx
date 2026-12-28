@@ -29,7 +29,8 @@ describe("#969 表の書体", () => {
       expect(table).toBe(body);
     }
   });
-  it("PPTX の表は書体を直に書かず、テーマに従う（プレビューが合わせる相手）", () => {
-    expect(tableGraphicFrameXml([["部門"], ["営業"]], true, { x: 1, y: 1, w: 5, h: 2 }, 5)).not.toMatch(/<a:(latin|ea) /);
+  it("PPTX の表は書体の名前を直に書かず、テーマの本文書体を参照する（プレビューが合わせる相手）", () => {
+    const xml = tableGraphicFrameXml([["部門"], ["営業"]], true, { x: 1, y: 1, w: 5, h: 2 }, 5);
+    expect(new Set([...xml.matchAll(/<a:(?:latin|ea|cs) typeface="([^"]*)"/g)].map((m) => m[1]))).toEqual(new Set(["+mn-lt", "+mn-ea"]));
   });
 });
