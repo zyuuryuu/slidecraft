@@ -78,7 +78,7 @@ export const PRESET_LAYOUTS: LayoutDef[] = [
   // 本文倍率（density.bodyPt ÷ 14）は 21pt 以下の枠だけに掛かる（PR #635 裁定 B）。Ask は表示用サイズ（倍率の
   // 対象外）なので最終サイズ 37pt を直接書く（裁定前の 26pt × 20/14 と同じ描画）。Decision 13pt は倍率が掛かる。
   // 見出しは依頼のラベルとして accent の小さめの太字（タイトル系統は倍率の対象外）。
-  { name: "Closing.1Ask+1Decision", family: "dark", decos: [{ x: 1.2, y: 4.55, w: 1.2, h: 0.06, color: "accent" }], placeholders: [
+  { name: "Closing.1Ask+1Decision", family: "dark", decos: [{ x: 0.8, y: 4.55, w: 1.2, h: 0.06, color: "accent" }], placeholders: [
     { name: "SlideTitle.Header", type: "title", idx: 15, x: 1.2, y: 1.0, w: 10.9, h: 0.7, fontSize: 24, font: "major", color: "accent", bold: true, align: "l" },
     { name: "Ask.Center", type: "body", idx: 1, x: 1.2, y: 1.9, w: 10.9, h: 2.4, fontSize: 37, font: "major", color: "titleText", bold: true, align: "l" },
     { name: "Decision.Bottom", type: "body", idx: 2, x: 1.2, y: 4.8, w: 10.9, h: 1.6, fontSize: 13, font: "minor", color: "subtle", bold: false, align: "l" },

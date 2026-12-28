@@ -563,7 +563,7 @@ function SlideCard({ slide, slideIndex, layout, masterBgColor, masterBackgroundI
               overflow: "visible",
               ...(overlay?.oneLine.has(ph.idx) ? { whiteSpace: "nowrap" as const } : {}), // the export's wrap="none"
               lineHeight: PREVIEW_LINE_HEIGHT,
-              ...(ph.badge ? { display: "flex", flexDirection: "column" as const, justifyContent: "center" } : {}), // #975: anchor="ctr"
+              ...(ph.badge || ph.anchorMiddle ? { display: "flex", flexDirection: "column" as const, justifyContent: "center" } : {}), // #975: anchor="ctr"
               // #1014: anchor="b". The bottom margin comes from insetPadding, so the text sits where PowerPoint puts it.
               ...(ph.anchorBottom ? { display: "flex", flexDirection: "column" as const, justifyContent: "flex-end" } : {}),
             }}

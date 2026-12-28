@@ -86,7 +86,8 @@ export default function SlideTable({ table: t, box: s, scale, themeColors, theme
                   colSpan={cell.colSpan > 1 ? cell.colSpan : undefined}
                   rowSpan={cell.rowSpan > 1 ? cell.rowSpan : undefined}
                   style={{
-                    border: `1px solid #${tableBorder(head)}`,
+                    borderTop: `1px solid #${tableBorder(head)}`, // rules between rows only, as in the export
+                    borderBottom: `1px solid #${tableBorder(head)}`,
                     ...outlineCss(styles, cell, scale),
                     padding: `${TABLE_CELL_IN.padTB * scale}px ${TABLE_CELL_IN.padLR * scale}px`,
                     background: `#${styles[ri][ci].fill.hex}`,

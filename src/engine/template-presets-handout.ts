@@ -13,6 +13,8 @@
 import type { StylePreset } from "./template-presets";
 import type { LayoutDecoDef } from "./template-layout-library";
 
+const IN_FRAME = 1.0;
+
 /** 二重罫の枠（外 0.3in・内 0.42in の内側に、太さ 0.035in / 0.012in の線を 4 辺ずつ）。 */
 function frame(inset: number, t: number): LayoutDecoDef[] {
   const W = 13.333, H = 7.5;
@@ -87,7 +89,12 @@ export const HANDOUT_PRESET: StylePreset = Object.freeze({
   decos: Object.freeze({
     "Title.1Title.Single": DOUBLE_FRAME,
     "Title.1Title.Single+1Meta": DOUBLE_FRAME,
-    "Statement.1Message.Single": [{ x: 0.6, y: 1.2, w: 0.7, h: 0.06, color: "accent" }],
-    "Quote.1Message.Single+1Attribution": [{ x: 0.6, y: 1.75, w: 0.06, h: 2.6, color: "accent" }],
+    "Statement.1Message.Single": [{ x: 0.6, y: 4.5, w: 0.7, h: 0.06, color: "accent" }],
+    "Quote.1Message.Single+1Attribution": [{ x: 0.6, y: 2.0, w: 0.06, h: 3.6, color: "accent" }],
+  }),
+  // 表紙の文字は、二重の枠の内側に余白を取って置く
+  overrides: Object.freeze({
+    "Title.1Title.Single": { placeholders: { "CategoryLabel.Top": { x: IN_FRAME }, "Title.Center": { x: IN_FRAME, w: 11.3 }, "Subtitle.Center": { x: IN_FRAME, w: 11.3 }, "Date.Bottom": { x: IN_FRAME }, "Footer.Bottom": { x: IN_FRAME } } },
+    "Title.1Title.Single+1Meta": { placeholders: { "CategoryLabel.Top": { x: IN_FRAME }, "Title.Left": { x: IN_FRAME }, "Subtitle.Left": { x: IN_FRAME }, "Footer.Bottom": { x: IN_FRAME } } },
   }),
 }) as StylePreset;

@@ -50,7 +50,7 @@ export function segmentToRun(seg: InlineSegment, style: RunStyle = {}): string {
  *  `spcBef`: the wider gap above this paragraph on a sparse slide (spreadXml), else "" = inherited. */
 export function paragraphToOoxml(para: Paragraph, link?: LinkResolver, szPt?: number, levels?: readonly LevelSpacing[], spcBef = ""): string {
   const baseAttrs = szPt !== undefined ? [`sz="${Math.round(szPt * 100)}"`] : undefined;
-  const runs = para.segments.map((seg) => segmentToRun(seg, { link, baseAttrs })).join("");
+  const runs = para.segments.map((seg) => segmentToRun(seg, { link, baseAttrs, bold: para.heading })).join("");
   // Follow the slide master's bullet style — never force a glyph. Bullet lines
   // inherit the placeholder/master list style; non-bullet lines suppress it.
   // Nesting (#103): lvl="1..3" selects the master's lvl2pPr..lvl4pPr list style — PowerPoint

@@ -19,6 +19,7 @@ import { writeTemplate, MIDNIGHT_PALETTE, MASTER_BODY_PT, SLIDE_W, type Template
 import { adjustTemplate, bodyFramesWithin, PRESET_BODY_MAX_PT, type TemplateAdjustRecipe } from "./template-adjust";
 import { withStyleDensityMeta, hasDensityTargets, type StyleDensity } from "./style-meta";
 import { applyChrome, type Chrome } from "./template-chrome";
+import { flushText, refineGeometry, snugValues, withPanels } from "./template-finish";
 import { applySurfaces, type PresetSurfaces } from "./template-surfaces";
 import type { LayoutDecoDef, LayoutPhDef } from "./template-layout-library";
 
@@ -114,7 +115,11 @@ export function presetToSpec(preset: StylePreset, library: readonly LayoutDef[] 
   const layouts = preset.layouts.map((name) => {
     const def = byName.get(name);
     if (!def) throw new Error(`StylePreset "${preset.name}": unknown layout "${name}"`);
-    const shaped = withOverride(applyChrome(withHorizontalMargin(preset.roomyBody ? withRoomyBody(def) : def, preset.density.marginIn), preset.chrome ?? "band"), preset.overrides?.[name]);
+    const chrome = preset.chrome ?? "band";
+    const refined = chrome === "band" ? def : refineGeometry(def);
+    const placed = applyChrome(withHorizontalMargin(preset.roomyBody ? withRoomyBody(refined) : refined, preset.density.marginIn), chrome);
+    const finished = chrome === "band" ? placed : flushText(chrome === "card" ? snugValues(placed) : withPanels(snugValues(placed)));
+    const shaped = withOverride(finished, preset.overrides?.[name]);
     const extra = preset.decos?.[name];
     return applySurfaces(extra?.length ? { ...shaped, decos: [...(shaped.decos ?? []), ...extra] } : shaped, preset.surfaces);
   });

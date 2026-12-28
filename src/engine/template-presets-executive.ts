@@ -11,6 +11,9 @@
  */
 import type { StylePreset } from "./template-presets";
 
+
+/** 表紙の文字の左端: 金の縦線（x=1.0〜1.08）の右。 */
+const BESIDE_BAR = 1.4;
 export const EXECUTIVE_PRESET: StylePreset = Object.freeze({
   name: "Executive",
   palette: Object.freeze({
@@ -21,7 +24,7 @@ export const EXECUTIVE_PRESET: StylePreset = Object.freeze({
     subtle: "B9B5AC",
     muted: "A39E95", // カードの明るい側（2F2F36）でも 4.5:1 以上
     accent: "E3A63A", // 金（高彩度の 1 色）
-    accent2: "9C978C", // 比較の 2 つ目（彩度を落とし、accent を 1 色に保つ）
+    accent2: "CFC9BC", // 比較の 2 つ目（彩度を落とし、accent を 1 色に保つ）
     emphasis: "E3A63A", // 大数字・Takeaway は accent と同じ色
   }),
   fonts: Object.freeze({ major: "Arial Black", minor: "Arial", majorEa: "Yu Gothic", minorEa: "Yu Gothic" }),
@@ -85,7 +88,7 @@ export const EXECUTIVE_PRESET: StylePreset = Object.freeze({
     "Title.1Title.Single+1Summary": [{ x: 1.0, y: 1.15, w: 0.08, h: 4.4, color: "accent" }],
     // 引用: カードの中、引用文の左に金の縦線
     "Quote.1Message.Single+1Attribution": [{ x: 1.75, y: 2.3, w: 0.08, h: 2.6, color: "accent", gradient: { angle: 90, stops: [{ pos: 0, color: "F4C770" }, { pos: 100, color: "C98A26" }] } }],
-    "Statement.1Message.Single": [{ x: 1.0, y: 1.2, w: 1.0, h: 0.08, color: "accent" }],
+    "Statement.1Message.Single": [{ x: 1.0, y: 4.5, w: 1.0, h: 0.08, color: "accent" }],
     // 章扉: 右に大きなカード色の円＋金の円
     "Section.1Title.Single": [
       { x: 8.9, y: -1.4, w: 6.2, h: 6.2, color: "canvas", shape: "ellipse", gradient: { radial: { cx: 0.35, cy: 0.7 }, stops: [{ pos: 0, color: "3A3A42" }, { pos: 100, color: "1E1E23" }] } },
@@ -97,11 +100,13 @@ export const EXECUTIVE_PRESET: StylePreset = Object.freeze({
   }),
   overrides: Object.freeze({
     "Title.1Title.Single": {
-      placeholders: { "Title.Center": { w: 8.4 }, "Subtitle.Center": { w: 8.0 } }, // 右下の円と重ならない幅
+      placeholders: { "CategoryLabel.Top": { x: BESIDE_BAR }, "Title.Center": { x: BESIDE_BAR, w: 8.1 }, "Subtitle.Center": { x: BESIDE_BAR, w: 7.7 }, "Date.Bottom": { x: BESIDE_BAR }, "Footer.Bottom": { x: BESIDE_BAR } }, // 右下の円と重ならない幅
     },
+    "Title.1Title.Single+1Meta": { placeholders: { "CategoryLabel.Top": { x: BESIDE_BAR }, "Title.Left": { x: BESIDE_BAR }, "Subtitle.Left": { x: BESIDE_BAR }, "Footer.Bottom": { x: BESIDE_BAR } } },
+    "Title.1Title.Single+1Summary": { placeholders: { "CategoryLabel.Left": { x: BESIDE_BAR }, "Title.Left": { x: BESIDE_BAR }, "Subtitle.Left": { x: BESIDE_BAR }, "Date.Bottom": { x: BESIDE_BAR } } },
     // 引用: 縦線の右に引用文（表示用の大きさ＝本文倍率の対象外）。発言者は本文と同じ 20pt（14pt に倍率が掛かる）
     "Quote.1Message.Single+1Attribution": {
-      placeholders: { "Quote.Center": { x: 2.1, y: 2.25, w: 9.5, h: 2.75, fontSize: 30 }, "Attribution.Bottom": { fontSize: 14, color: "subtle" } },
+      placeholders: { "Quote.Center": { x: 2.1, y: 2.25, w: 9.5, h: 2.2, fontSize: 30 }, "Attribution.Bottom": { x: 2.1, y: 4.65, w: 9.5, h: 0.7, fontSize: 14, color: "subtle" } },
     },
     "Section.1Title.Single": { placeholders: { "Title.Center": { w: 7.6 }, "Description.Bottom": { w: 7.6 } } },
   }),

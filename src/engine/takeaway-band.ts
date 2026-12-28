@@ -13,6 +13,7 @@
 import type { ImageRect, SlideIR } from "./slide-schema";
 import type { LayoutInfo } from "./template-loader";
 import { fieldSlotOf } from "./field-rows";
+import { placeholderRole } from "./template-catalog";
 import { figureRegions } from "./visual-placement";
 import { measureLines } from "./title-fit";
 import { withShapeXfrm } from "./ooxml-geom";
@@ -35,11 +36,28 @@ const EMU_PER_IN = 914400;
 const textOf = (c: SlideIR["placeholders"][number]) => c.paragraphs.map((p) => p.segments.map((s) => s.text).join("")).join("").trim();
 const overlaps = (a: ImageRect, b: ImageRect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
+/** Several text columns: merged into the first one, the row would read as that column's own content. It goes where the
+ *  slide's unused subtitle would be, across the columns, when it fits there. */
+function underTitle<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">>(slide: SlideIR, layout: L, row: SlideIR["placeholders"][number]): L {
+  const phs = layout.placeholders;
+  if (phs.some((p) => fieldSlotOf(p) === "callout" || p.type.toLowerCase().includes("ctrtitle"))) return layout;
+  const sub = phs.find((p) => placeholderRole(p) === "subtitle");
+  if (!sub || slide.placeholders.some((c) => c.idx === "16" && textOf(c))) return layout;
+  const { x, y, w, h } = sub.style;
+  const fontPt = Math.max(MIN_PT, sub.style.fontSize);
+  const need = measureLines(row.paragraphs, { w, h: 0 }, fontPt).lines * (fontPt / 72) * LINE_HEIGHT;
+  if (need > h + 0.05) return layout;
+  return { ...layout, takeawayBand: { rect: { x, y, w, h: need }, fontPt, color: sub.style.fontColor || CAPTION_COLOR } };
+}
+
 /** `layout` with room for the slide's slot-less Takeaway above its visuals, or the same object. */
 export function withTakeawayBand<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">>(slide: SlideIR, layout: L): L {
   const row = slide.placeholders.find((c) => c.idx === "callout" && textOf(c));
-  if (!row || slide.placeholders.some((c) => /^[1-9]$/.test(c.idx) && textOf(c))) return layout;
+  if (!row) return layout;
   const phs = layout.placeholders;
+  const texts = slide.placeholders.filter((c) => /^[1-9]$/.test(c.idx) && textOf(c)).length;
+  if (texts > 1) return underTitle(slide, layout, row);
+  if (texts === 1) return layout;
   if (phs.some((p) => fieldSlotOf(p) === "callout" || p.type.toLowerCase().includes("ctrtitle"))) return layout;
 
   const regions = figureRegions(slide, phs).filter((r) => r.ph);
