@@ -79,6 +79,6 @@ test.describe("HTML export: real print output", () => {
     const item = page.getByRole("menuitem", { name: /📕 PDF/ });
     await expect(item).toBeEnabled({ timeout: 10000 });
     await item.click();
-    await expect(page.locator("body")).toHaveAttribute("data-printed", /^slides\|([3-9]|\d{2,})$/, { timeout: 25000 });
+    await expect(page.locator("body")).toHaveAttribute("data-printed", /^移行計画レビュー\|([3-9]|\d{2,})$/, { timeout: 25000 });
   });
 });

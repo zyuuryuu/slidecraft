@@ -74,7 +74,7 @@ describe("#973 図表だけのスライドの Takeaway", () => {
     const sps = xml.split(/(?=<p:(?:sp|pic|graphicFrame|cxnSp)>)/).slice(1);
     const line = boxOf(sps.find((s) => s.includes(LINE))!);
     for (const r of figureRegions(deck.slides[1], layout.placeholders)) if (r.ph) expect(r.ph.style.y).toBeGreaterThanOrEqual(line.y + line.h);
-    if (md === FLOW) for (const s of sps.filter((s) => /受付|審査|承認|通知/.test(s))) expect(boxOf(s).y).toBeGreaterThanOrEqual(line.y + line.h - 0.01);
+    if (md === FLOW) for (const s of sps.filter((s) => /<a:t>(?:受付|審査|承認|通知)/.test(s))) expect(boxOf(s).y).toBeGreaterThanOrEqual(line.y + line.h - 0.01);
     expect(html(tpl, md)).toContain(LINE);
   });
 

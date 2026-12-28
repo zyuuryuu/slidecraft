@@ -76,23 +76,3 @@ export function createLineAttacher(to: LineReport) {
     },
   };
 }
-
-/**
- * One column's lines (`<!-- col -->` / card / … slides) without its mark / highlight lines, plus what the ones
- * right under the column's figure say; the figure's last line is `end` (-1 = the column has none), `table` = it is a table. One
- * anywhere else in the column is reported. Fenced content is left alone.
- */
-export function takeColumnLines(lines: readonly string[], end: number, table: boolean, to: LineReport): { lines: string[]; own: FigureLines } {
-  const holder: FigureLines = {};
-  const attacher = createLineAttacher(to);
-  let inFence = false;
-  const rest = lines.filter((line, i) => {
-    const t = line.trim();
-    if (!inFence && attacher.take(t)) return false;
-    if (t.startsWith("```")) inFence = !inFence;
-    if (i === end) (table ? attacher.tableTarget : attacher.target)(holder);
-    else if (t) attacher.other();
-    return true;
-  });
-  return { lines: rest, own: linesOf([holder]) };
-}

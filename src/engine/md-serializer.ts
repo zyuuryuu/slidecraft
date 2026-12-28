@@ -18,7 +18,7 @@
 import type { DeckIR, SlideIR } from "./slide-schema";
 import { autoSelectLayout } from "./template-loader";
 import { META_FIELDS, META_IDXS, TITLE_NS, CONTENT_NS } from "./slide-roles";
-import { serializeParagraphs, getPlaceholderText, figureBlock, figureMd, imageLine, notesLines, fieldRowLines, slideSeparatorType, columnFigures, singleBodyFigure, separatorLine, maxCurrentStepCol } from "./md-serializer-shared";
+import { getPlaceholderText, figureBlock, columnMd, imageLine, notesLines, fieldRowLines, slideSeparatorType, columnFigures, singleBodyFigure, separatorLine, maxCurrentStepCol } from "./md-serializer-shared";
 import { serializeByPlan, type SerializeTemplate } from "./md-serializer-plan";
 import { keepTypedLines } from "./md-separators";
 import { slideMarker, markerLine, arrangeLine, isGroupedSlide } from "./slide-markers";
@@ -197,11 +197,11 @@ function serializeLegacy(slide: SlideIR, layout: string, lines: string[]): void 
 
     if (sepType && !singleBodyFigure(slide)) {
       // Multi-section: each numbered region (column) becomes a section. A region may
-      // hold TEXT or a FIGURE (diagram/mermaid/table) — emit the figure's fenced block in
+      // hold TEXT, FIGURES (diagram/mermaid/table/image) or both (columnMd) — emit the figure's block in
       // its own column so text+figure COEXISTENCE round-trips (the figure sits beside
       // the bullets instead of replacing them). Iterate 1..max so column positions
       // (hence the figure's placeholderIdx) survive even with gaps/empties.
-      const colFigs = columnFigures(slide); // at most one per column (else singleBodyFigure)
+      const colFigs = columnFigures(slide);
       let maxCol = 0;
       for (const p of slide.placeholders) {
         const n = parseInt(p.idx);
@@ -212,13 +212,7 @@ function serializeLegacy(slide: SlideIR, layout: string, lines: string[]): void 
 
       for (let col = 1; col <= maxCol; col++) {
         lines.push(separatorLine(sepType, slide, col));
-        const fig = colFigs.find((f) => parseInt(f.placeholderIdx) === col);
-        if (fig) {
-          lines.push(figureMd(fig));
-        } else {
-          const ph = slide.placeholders.find((p) => p.idx === String(col));
-          if (ph) lines.push(serializeParagraphs(ph.paragraphs));
-        }
+        lines.push(...columnMd(col, colFigs, slide.placeholders.find((p) => p.idx === String(col))));
         lines.push("");
       }
     } else {

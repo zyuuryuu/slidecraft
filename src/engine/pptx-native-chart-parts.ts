@@ -14,7 +14,7 @@
 import PptxGenJS from "pptxgenjs";
 import JSZip from "jszip";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
-import type { Box, FigureBox } from "./draw-target";
+import { MIN_TEXT_PT, type Box, type FigureBox } from "./draw-target";
 import type { ThemeConfig } from "./theme";
 import { parseDiagramYaml } from "./diagram-node-shrink";
 import { chartSpecToNativeChart, nativeChartRect, type NativeChart } from "./pptx-native-chart";
@@ -25,6 +25,7 @@ import { UserShapesTarget } from "./pptx-native-user-shapes";
 import { paintOverlay } from "./xychart-marks-paint";
 import { officeChartParts } from "./pptx-native-office";
 import type { DiagramFonts } from "./diagram-fonts";
+import { markJapaneseRuns } from "./text-lang";
 
 /** slide rels 上の chart の関係 ID（画像 rId2/3・notes rId4・リンク rId5〜 と衝突しない名前）。1 枚目の chart は
  *  これ、#392 段 2 で同じスライドに 2 つ目以降があれば rIdChart2, rIdChart3 …（placeholder-filler が付け替える）。 */
@@ -113,7 +114,7 @@ async function dropBlankCells(book: Uint8Array): Promise<Uint8Array> {
 }
 
 /** A size (pt) as it is drawn: half points, as PowerPoint's own size box offers. */
-const drawnPt = (pt: number, scale: number) => Math.round(pt * scale * 2) / 2;
+const drawnPt = (pt: number, scale: number) => Math.max(MIN_TEXT_PT, Math.round(pt * scale * 2) / 2);
 
 /** Every text size of a chart × the scale its frame was fitted by, as the painter's text (#1097). A size left out
  *  would come from the application instead: 18pt in PowerPoint, 10pt in LibreOffice. */
@@ -181,7 +182,7 @@ export async function buildNativeChartParts(nc: NativeChart, rect: Box, scale = 
   const { chartXml, drawingXml } = withMarks(plain, nc, scale, { font: font ?? "", color: color ?? "000000" });
   const book = await read(`ppt/embeddings/${wb}`).async("uint8array");
   return {
-    frameXml: frame.replace(`r:id="${rid}"`, `r:id="${CHART_REL_ID}"`) + overlay,
+    frameXml: frame.replace(`r:id="${rid}"`, `r:id="${CHART_REL_ID}"`) + markJapaneseRuns(overlay),
     chartXml: pieDefaultLabel(nc.pointLabelColors ? paintPointLabels(chartXml, nc.pointLabelColors) : chartXml),
     chartRelsXml: rels.replace(`../embeddings/${wb}`, `../embeddings/${WORKBOOK_TOKEN}`)
       .replace("</Relationships>", drawingXml ? `<Relationship Id="${DRAWING_REL_ID}" Type="${DRAWING_REL_TYPE}" Target="../drawings/${DRAWING_TOKEN}"/>$&` : "$&"),

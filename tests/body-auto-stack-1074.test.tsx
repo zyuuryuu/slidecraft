@@ -170,6 +170,13 @@ describe("合わせてよい面（stackArea）", () => {
     expect(area({ staticTexts: [{ text: "現状", style: style(1, 1.5, 3, 0.4) } as StaticText] })).toBeUndefined();
     expect(area({ placeholders: [...two, { ...ph("9", 6.2), type: "pic", style: style(6.2, 3, 0.6, 0.6) }] })).toBeUndefined();
   });
+  it("枠線だけの囲み・薄い面が列ごとにあるレイアウトも、合わせない", () => {
+    const frame = (look: object, ...xs: number[]) => xs.map((x) => ({ x, y: 1.9, w: 5.2, h: 4.2, color: "#808080", ...look }));
+    for (const look of [{ hollow: true }, { alpha: 0.2 }]) {
+      expect(area({ decorations: frame(look, 0.9, 6.9) }), JSON.stringify(look)).toBeUndefined();
+      expect(area({ decorations: [{ x: 0, y: 0, w: 13.33, h: 7.5, color: "#808080", ...look }] }), JSON.stringify(look)).toBeDefined(); // 面全体の囲み
+    }
+  });
   it("斜めの線と回した飾りは、囲む箱ではなく実際に掛かる所で見る（#1119）", () => {
     const slanted = (x: number, y: number, w: number, h: number) => ({ ...deco(x, y, w, h), line: { x1: 0, y1: h, x2: w, y2: 0, width: 0.02 } }) as DecoRect;
     expect(area({ decorations: [slanted(1, 1, 5.2, 6)] })).toBeDefined(); // 背景の斜めの線。箱は 1 列目を覆うが、面ではない

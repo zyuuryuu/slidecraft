@@ -5,6 +5,7 @@
  * 前提で、合成レイアウトの lstStyle も「全 defRPr@sz」に含まれるので、同じ変換が自然に効く。
  *
  * (1) 書体置換 — 旧名 → 新名の写像（名前で引く。theme と違う名前＝Consolas のコード枠などは写像に無いので不変）:
+ *   対象の theme は、スライドマスターが使うもの全部（#1131。ノート用などの theme は触らない）。
  *   - scope "theme": theme fontScheme の major/minor の `<a:latin>`（latin 写像）・`<a:ea>` と
  *     `<a:font script="Jpan">`（ea 写像）。latin/ea は faithful Re-make の rewriteThemeFonts を流用する。
  *   - scope "theme+inline"（既定）: 上に加えて、master／レイアウト XML に直書きされた `<a:latin>` /
@@ -38,6 +39,7 @@ import { readBodyFrames, type BodyFrames, type StyleDensity } from "./style-meta
 import { placeholderRole } from "./template-catalog";
 import { rewriteThemeFonts } from "./faithful-remake";
 import { colorEntries, expandColorMap, rewriteColors, templateColorsOf, type ColorMapEntry } from "./template-colors";
+import { listMasters } from "./slide-masters";
 import { loadZipSafe, readEntryString, ZIP_LIMITS } from "./zip-safe";
 
 export interface FontMapEntry {
@@ -65,7 +67,6 @@ export interface SizeStep {
   bodyMaxSz?: number;
 }
 
-const THEME_PART = "ppt/theme/theme1.xml";
 const THEME_RE = /^ppt\/theme\/theme\d+\.xml$/;
 const MASTER_RE = /^ppt\/slideMasters\/slideMaster\d+\.xml$/;
 const LAYOUT_RE = /^ppt\/slideLayouts\/slideLayout(\d+)\.xml$/;
@@ -250,6 +251,13 @@ export interface ThemeFontSlot {
 export interface ThemeFontSlots {
   major: ThemeFontSlot;
   minor: ThemeFontSlot;
+  /** #1131: the slots of the second and later slide masters' themes. Absent for a template with one master. */
+  others?: Pick<ThemeFontSlots, "major" | "minor">[];
+}
+
+/** The themes the slide masters use, the primary master's first (a theme only the notes use is not listed). */
+async function masterThemes(zip: JSZip): Promise<string[]> {
+  return [...new Set((await listMasters(zip)).map((m) => m.themePath))].filter((p) => zip.file(p));
 }
 
 export function themeFontSlots(themeXml: string): ThemeFontSlots {
@@ -265,18 +273,22 @@ export function themeFontSlots(themeXml: string): ThemeFontSlots {
   return { major: slot("majorFont"), minor: slot("minorFont") };
 }
 
-/** themeFontSlots of a template's bytes (empty slots when the part is missing). */
+/** themeFontSlots of a template's bytes, every slide master's (empty slots when the part is missing). */
 export async function readThemeFontSlots(bytes: ArrayBuffer | Uint8Array): Promise<ThemeFontSlots> {
   const zip = await loadZipSafe(bytes, { maxInputBytes: ZIP_LIMITS.templatePptx });
-  return themeFontSlots(zip.file(THEME_PART) ? await readEntryString(zip, THEME_PART, ZIP_LIMITS.xmlEntry) : "");
+  const [first, ...others] = await Promise.all(
+    (await masterThemes(zip)).map(async (p) => themeFontSlots(await readEntryString(zip, p, ZIP_LIMITS.xmlEntry))));
+  return { ...(first ?? themeFontSlots("")), ...(others.length ? { others } : {}) };
 }
 
-const slotNames = (s: ThemeFontSlot) => [...new Set([s.latin, s.ea, s.jpan].filter((n) => n && !n.startsWith("+")))];
+/** Every name of the heading (major) or body (minor) slot, over all slide masters. */
+const slotNames = (slots: ThemeFontSlots, k: "major" | "minor") =>
+  [...new Set([slots, ...(slots.others ?? [])].flatMap(({ [k]: s }) => [s.latin, s.ea, s.jpan]).filter((n) => n && !n.startsWith("+")))];
 
-/** Heading and body share a name → a name→name map cannot tell them apart; the GUI offers ONE choice. */
+/** Heading and body share a name (in one master or across two) → a name→name map cannot tell them apart; the GUI offers ONE choice. */
 export function fontsLinked(slots: ThemeFontSlots): boolean {
-  const major = new Set(slotNames(slots.major));
-  return slotNames(slots.minor).some((n) => major.has(n));
+  const major = new Set(slotNames(slots, "major"));
+  return slotNames(slots, "minor").some((n) => major.has(n));
 }
 
 export interface AdjustChoice {
@@ -294,10 +306,10 @@ export function recipeFor(slots: ThemeFontSlots, c: AdjustChoice): TemplateAdjus
   const add = (names: string[], to: string) => {
     if (to) for (const from of names) if (from !== to) entries.push({ from, to });
   };
-  if (fontsLinked(slots)) add([...new Set([...slotNames(slots.major), ...slotNames(slots.minor)])], c.heading || c.body);
+  if (fontsLinked(slots)) add([...new Set([...slotNames(slots, "major"), ...slotNames(slots, "minor")])], c.heading || c.body);
   else {
-    add(slotNames(slots.major), c.heading);
-    add(slotNames(slots.minor), c.body);
+    add(slotNames(slots, "major"), c.heading);
+    add(slotNames(slots, "minor"), c.body);
   }
   return {
     ...(entries.length ? { fonts: { latin: entries, ea: entries.map((e) => ({ ...e })), scope: c.scope } } : {}),
@@ -333,9 +345,9 @@ export async function adjustTemplate(bytes: ArrayBuffer | Uint8Array, recipe: Te
 
   const zip = await loadZipSafe(bytes, { maxInputBytes: ZIP_LIMITS.templatePptx });
   let changed = false;
-  if (zip.file(THEME_PART)) {
-    const theme = await readEntryString(zip, THEME_PART, ZIP_LIMITS.xmlEntry);
-    changed = put(zip, THEME_PART, theme, rewriteThemeFontMap(theme, latin, ea)) || changed;
+  for (const path of await masterThemes(zip)) {
+    const theme = await readEntryString(zip, path, ZIP_LIMITS.xmlEntry);
+    changed = put(zip, path, theme, rewriteThemeFontMap(theme, latin, ea)) || changed;
   }
   let classes: Map<number, Map<string, SizeClass>> | undefined;
   let layoutName: Map<number, string> | undefined;
