@@ -1,0 +1,59 @@
+
+== start
+  open: ok
+PASS  first start  4939 ms
+  open: ok
+PASS  second start  3270 ms
+Executable=/Applications/SlideCraft.app/Contents/MacOS/diagram-pipeline-desktop
+Identifier=com.slidecraft.desktop
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20400 size=75759 flags=0x2(adhoc) hashes=2361+3 location=embedded
+Signature=adhoc
+kMDItemContentType     = ""
+kMDItemContentTypeTree = (null)
+/Applications/SlideCraft.app: rejected
+
+== files
+  open: ok
+suggested: 116:121: execution error: System Events got an error: Can’t get window 1 of process 1 whose bundle identifier = "com.slidecraft.desktop" whose value of attribute "AXSubrole" ≠ "AXStandardWindow". Invalid index. (-1719)
+PASS  project saved  311048 /Users/runner/Documents: total 0 drwxr-xr-x 3 runner staff 96 Dec 28 11:05 資料 (案)&提案 drwx------+ 4 runner staff 128 Dec 28 11:04 . drwxr-x---+ 40 runner staff 1280 Dec 28 10:57 .. -rw-r--r-- 1 runner staff 0 Dec 14 04:03 .localized /Users/runner/Documents/資料 (案)&提案: total 608 -rw-r--r-- 1 runner staff 311048 Dec 28 11:05 提案 第1版.scft drwxr-xr-x 3 runner staff 96 Dec 28 11:05 . drwx------+ 4 runner staff 128 Dec 28 11:04 ..
+PASS  Cmd+S writes back without a panel  | 足せる欄 | ＋ 副題 | ＋ 分類 | ＋ 日付 | ＋ フッター | スライドの設定 | 並べ方・見せ方・章・ノート | ▸ | プレビュー — スライド 1 | 🎨 | 技術報告 スタンダード水色 | 移行計画レビュー | − | 100% | ＋ | /Users/runner/Documents/資料 (案)&提案/提案 第1版.scft | 保存しました: 提案 第1版.scft
+save as: 116:121: execution error: System Events got an error: Can’t get window 1 of process 1 whose bundle identifier = "com.slidecraft.desktop" whose value of attribute "AXSubrole" ≠ "AXStandardWindow". Invalid index. (-1719)
+出力.pptx 116:121: execution error: System Events got an error: Can’t get window 1 of process 1 whose bundle identifier = "com.slidecraft.desktop" whose value of attribute "AXSubrole" ≠ "AXStandardWindow". Invalid index. (-1719)
+PASS  出力.pptx  65742
+出力.pdf 116:121: execution error: System Events got an error: Can’t get window 1 of process 1 whose bundle identifier = "com.slidecraft.desktop" whose value of attribute "AXSubrole" ≠ "AXStandardWindow". Invalid index. (-1719)
+PASS  出力.pdf  76129
+出力.zip 116:121: execution error: System Events got an error: Can’t get window 1 of process 1 whose bundle identifier = "com.slidecraft.desktop" whose value of attribute "AXSubrole" ≠ "AXStandardWindow". Invalid index. (-1719)
+PASS  出力.zip  172132
+原稿.md 116:121: execution error: System Events got an error: Can’t get window 1 of process 1 whose bundle identifier = "com.slidecraft.desktop" whose value of attribute "AXSubrole" ≠ "AXStandardWindow". Invalid index. (-1719)
+PASS  原稿.md  309
+mdls: kMDItemContentType = (null)
+PASS  double click while running  SlideCraft | ↶ | ↷ | 📁 ファイル | ▾ | 📝 原稿入力 | ✨ AI | ⚙ | 受け取った版 | × | 届いた版 | × | スライド | 📑 | ＋ | 移行計画レビュー | ⧉ | 🗑 | 1 | 現状分析 | •月間は73パーセント | •応答は3.2秒 | 2 | ⧉ | 🗑 | 2 | 流れ | 申込 | 審査 | 契約 | 3 | ⧉ | 🗑 
+  open: ok
+PASS  double click, cold start  1533 ms SlideCraft | ↶ | ↷ | 📁 ファイル | ▾ | 📝 原稿入力 | ✨ AI | ⚙ | 提案 第1版 | × | スライド | 📑 | ＋ | 移行計画レビュー | ⧉ | 🗑 | 1 | 現状分析 | •月間は73パーセント | •応答は3.2秒 | 2 | ⧉ | 🗑 | 2 | 流れ | 申込 | 審査 | 契約 | 3 | ⧉ | 🗑 | 3 | スライドエ
+PASS  still shown after 2.5 s  
+
+== readonly
+  open: ok
+116:121: execution error: System Events got an error: Can’t get window 1 of process 1 whose bundle identifier = "com.slidecraft.desktop" whose value of attribute "AXSubrole" ≠ "AXStandardWindow". Invalid index. (-1719)
+ •応答は3.2秒 | 2 | ⧉ | 🗑 | 2 | 流れ | 申込 | 審査 | 契約 | 3 | ⧉ | 🗑 | 3 | スライドエディタ | フォーム | Markdown | レイアウト | 自動 → 表紙 | ▸ | 題名 | 足せる欄 | ＋ 副題 | ＋ 分類 | ＋ 日付 | ＋ フッター | スライドの設定 | 並べ方・見せ方・章・ノート | ▸ | プレビュー — スライド 1 | 🎨 | 技術報告 スタンダード水色 | 移行計画レビュー | − | 100% | ＋ missing value, missing value
+
+== mcp
+  open: ok
+   err slidecraft mcp: ready (solo stdio, --no-fs / base64)
+
+PASS  MCP server  
+   err slidecraft mcp: forwarding to live host at http://127.0.0.1:49462/mcp
+
+PASS  the app asks  
+破棄する,資料を戻す
+FAIL  works after approval  {"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"{\n \"ok\": false,\n \"error\": \"templateBase64 または templatePath のいずれかが必要です。\",\n \"code\": \"missing-input\"\n}"}]}}
+
+== crash
+  open: ok
+PASS  no helper left after a crash  
+  open: ok
+PASS  starts again  3427
+PASS  asks  のプロジェクト | サンプルを見る | ドキュメントを見る | 保存していなかった資料が残っています | 前回、SlideCraft が途中で終わりました。最後に控えた時点の内容に戻せます。 | 移行計画レビュー | 2026/12/28 11:06 | 移行計画レビュー | 2026/12/28 11:07 | 移行計画レビュー | 2026/12/28 11:08 | 破棄する | 資料を戻す
+PASS  unsaved deck offered again  
+17/18 passed
