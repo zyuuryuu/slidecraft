@@ -1,0 +1,18 @@
+exit 0, 9405 ms
+
+== saveFails
+   dialog left: [System Properties]
+   then: [System Properties]
+dialogs: [System Properties]
+screen says: ype: bar | categories: [4月, 5月, 6月] | series: | - name: 売上 | values: [120, 150, 180] | 3 | ⧉ | 🗑 | 3 | まとめ | •次のステップを合意する | 4 | ⧉ | 🗑 | 4 | スライドエディタ | フォーム | Markdown | レイアウト | 自動 → Title.1Title.Single | ▸ | 題名 | 副題 | 足せる欄 | ＋ 分類 | ＋ 日付 | ＋ フッター | スライドの設定 | 並べ方・見せ方・章・ノート | ▸ | プレビュー — スライド 1 | 🎨 | 技術報告 スタンダード水色 | 移行計画レビュー | 第2四半期 | 1 | − | 100% | ＋ | C:\Users\runneradmin\Documents\移行計画レビュー.scft
+scft NO DIALOG 
+FAIL  locked .scft: the app says so  3 | まとめ | •次のステップを合意する | 4 | ⧉ | 🗑 | 4 | スライドエディタ | フォーム | Markdown | レイアウト | 自動 → Title.1Title.Single | ▸ | 題名 | 副題 | 足せる欄 | ＋ 分類 | ＋ 日付 | ＋ フッター | スライドの設定 | 並べ方・見せ方・章・ノート | ▸ | プレビュー — スライド 1 | 🎨 | 技術報告 スタンダード水色 | 移行計画レビュー | 第2四半期 | 1 | − | 100% | ＋ | C:\Users\runneradmin\Documents\移行計画レビュー.scft
+   dialogs: 
+md Save As :: 移行計画レビュー
+FAIL  locked .md: the app says so  3 | まとめ | •次のステップを合意する | 4 | ⧉ | 🗑 | 4 | スライドエディタ | フォーム | Markdown | レイアウト | 自動 → Title.1Title.Single | ▸ | 題名 | 副題 | 足せる欄 | ＋ 分類 | ＋ 日付 | ＋ フッター | スライドの設定 | 並べ方・見せ方・章・ノート | ▸ | プレビュー — スライド 1 | 🎨 | 技術報告 スタンダード水色 | 移行計画レビュー | 第2四半期 | 1 | − | 100% | ＋ | C:\Users\runneradmin\Documents\移行計画レビュー.scft
+   dialogs: 
+pptx Save As :: 移行計画レビュー
+FAIL  locked .pptx: the app says so  3 | まとめ | •次のステップを合意する | 4 | ⧉ | 🗑 | 4 | スライドエディタ | フォーム | Markdown | レイアウト | 自動 → Title.1Title.Single | ▸ | 題名 | 副題 | 足せる欄 | ＋ 分類 | ＋ 日付 | ＋ フッター | スライドの設定 | 並べ方・見せ方・章・ノート | ▸ | プレビュー — スライド 1 | 🎨 | 技術報告 スタンダード水色 | 移行計画レビュー | 第2四半期 | 1 | − | 100% | ＋ | C:\Users\runneradmin\Documents\移行計画レビュー.scft
+   dialogs: 
+   (95 s)
+0/3 passed; trial-shots
