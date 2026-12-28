@@ -158,7 +158,7 @@ export default function SlideList({
 
         const memo = memos?.get(i);
         const showOps = !disabled && (onDuplicate || onDelete);
-        const hoverButton = "w-5 h-5 flex items-center justify-center rounded bg-surface/90 border border-edge text-fg2 hover:text-on-accent text-[11px] leading-none";
+        const hoverButton = "w-6 h-6 flex items-center justify-center rounded bg-surface/90 border border-edge text-fg2 text-[11px] leading-none";
         return [
           <Fragment key={i}>
             {showBar(i) && insertionBar}
@@ -169,7 +169,7 @@ export default function SlideList({
               onPointerDown={canDrag ? (e) => startDrag(e, i) : undefined}
               onClickCapture={(e) => { if (justDragged.current) { justDragged.current = false; e.stopPropagation(); } }} // swallow the post-drag click
             >
-              <div className={`relative group rounded transition-shadow duration-300 ${flash?.has(i) ? "ring-2 ring-amber-400 ring-offset-2 ring-offset-void" : ""}`}>
+              <div className={`relative group rounded transition-shadow duration-300 ${flash?.has(i) ? "ring-2 ring-warn ring-offset-2 ring-offset-void" : ""}`}>
                 <SlideCard
                 slide={slide}
                 slideIndex={i}
@@ -197,7 +197,7 @@ export default function SlideList({
                       onClick={(e) => { e.stopPropagation(); memoDraft.open(i); }}
                       title={t("slideList.memoWrite")}
                       aria-label={t("slideList.memoWrite")}
-                      className={`${hoverButton} hover:bg-accent`}
+                      className={`${hoverButton} hover:bg-accent hover:text-on-accent`}
                     >
                       💬
                     </button>
@@ -207,7 +207,7 @@ export default function SlideList({
                       type="button"
                       onClick={(e) => { e.stopPropagation(); onDuplicate(i); }}
                       title={t("slideList.duplicateSlide")}
-                      className={`${hoverButton} hover:bg-accent`}
+                      className={`${hoverButton} hover:bg-accent hover:text-on-accent`}
                     >
                       ⧉
                     </button>
@@ -217,7 +217,7 @@ export default function SlideList({
                       type="button"
                       onClick={(e) => { e.stopPropagation(); onDelete(i); }}
                       title={t("slideList.deleteSlide")}
-                      className={`${hoverButton} hover:bg-danger`}
+                      className={`${hoverButton} hover:bg-danger hover:text-on-fill`}
                     >
                       🗑
                     </button>
@@ -226,7 +226,7 @@ export default function SlideList({
               )}
               </div>
               <div className="relative mt-0.5 flex">
-                <span className="text-[10px] text-faint">{i + 1}</span>
+                <span className="text-[11px] text-faint">{i + 1}</span>
                 {memo && (
                   // Beside the number, not on the thumbnail: a corner badge hides the start of the title.
                   <button
@@ -235,7 +235,7 @@ export default function SlideList({
                     onClick={(e) => { e.stopPropagation(); onOpenMemo?.(i); }}
                     title={memo.map((m) => `・${m}`).join("\n")}
                     aria-label={t("slideList.memoBadge", { count: memo.length })}
-                    className="absolute left-full top-1/2 -translate-y-1/2 ml-1.5 h-4 px-1 flex items-center gap-0.5 rounded bg-surface border border-accent text-fg2 hover:bg-accent hover:text-on-accent text-[10px] leading-none"
+                    className="absolute left-full top-1/2 -translate-y-1/2 ml-1.5 h-6 px-1 flex items-center gap-0.5 rounded bg-surface border border-accent text-fg2 hover:bg-accent hover:text-on-accent text-[11px] leading-none"
                   >
                     💬{memo.length > 1 && <span className="tabular-nums">{memo.length}</span>}
                   </button>

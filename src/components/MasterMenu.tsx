@@ -85,7 +85,7 @@ export function MasterMenu({ masters, activeId, onSelect, onImport, onRemake, on
                     closeOnClick={false}
                     onClick={() => onRemove(m.id)}
                     title={t("masterPicker.removeTitle")}
-                    className="shrink-0 w-7 h-7 mr-1 p-0 justify-center text-xs text-muted hover:text-red-400 focus:text-red-400 focus:bg-void opacity-0 group-hover:opacity-100 focus:opacity-100"
+                    className="shrink-0 w-7 h-7 mr-1 p-0 justify-center text-xs text-muted hover:text-danger-soft focus:text-danger-soft focus:bg-void opacity-0 group-hover:opacity-100 focus:opacity-100"
                   >
                     🗑
                   </BarMenuItem>

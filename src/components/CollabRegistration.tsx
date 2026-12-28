@@ -35,7 +35,7 @@ export function CopyButton({ value }: { value: string }) {
 export function Field({ label, value, mono = true }: { label: string; value: string; mono?: boolean }) {
   return (
     <div>
-      <div className="text-[10px] text-faint mb-0.5">{label}</div>
+      <div className="text-[11px] text-faint mb-0.5">{label}</div>
       <div className="flex items-center gap-1.5">
         <input
           readOnly
@@ -52,7 +52,7 @@ export function Field({ label, value, mono = true }: { label: string; value: str
 function JsonField({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <div className="text-[10px] text-faint mb-0.5">{label}</div>
+      <div className="text-[11px] text-faint mb-0.5">{label}</div>
       <div className="flex items-start gap-1.5">
         <textarea
           readOnly
@@ -86,8 +86,8 @@ export default function CollabRegistration() {
       <Field label={t("collabPanel.desktopClientsLabel")} value={snippets.desktopJson} />
       <JsonField label={t("connectTargets.copilotJsonLabel")} value={copilotConfigJson(info)} />
       <JsonField label={t("collabPanel.mcpJsonLabel")} value={snippets.mcpJson} />
-      {sourceHint && <p className="text-[10px] text-dim leading-relaxed break-words">{sourceHint}</p>}
-      <p className="text-[10px] text-faint leading-relaxed">{t("collabPanel.otherClientsHint")}</p>
+      {sourceHint && <p className="text-[11px] text-dim leading-relaxed break-words">{sourceHint}</p>}
+      <p className="text-[11px] text-faint leading-relaxed">{t("collabPanel.otherClientsHint")}</p>
     </div>
   );
 }

@@ -73,11 +73,11 @@ describe("#690-1 スライド未選択: 入力欄の代わりに 1 行の案内"
     expect(html).not.toContain(`>${ja.aiPanel.generate}</button>`);
   });
 
-  it("「スライドを選ぶと…／デッキを丸ごと作るときは［📝 原稿入力 → ✨ AIで生成］」を出す", () => {
+  it("「スライドを選ぶと…／資料を丸ごと作るときは［📝 原稿入力 → ✨ AIで生成］」を出す", () => {
     const g = guidance(panel({ currentSlideMd: undefined }));
     expect(g).not.toBeNull();
     const text = g![1].replace(/<[^>]+>/g, "");
-    expect(text).toContain("スライドを選ぶと、そのスライドを AI で直せます。デッキを丸ごと作るときは");
+    expect(text).toContain("スライドを選ぶと、そのスライドを AI で直せます。資料を丸ごと作るときは");
     expect(text).toContain("［📝 原稿入力 → ✨ AIで生成］");
   });
 

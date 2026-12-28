@@ -717,17 +717,17 @@ export default function SlidePreview({
       {/* Non-blocking advisory (AI edit changed numbers / restored structure) — the slide below
           still renders; this is a dismissable banner, NOT the fatal error state. */}
       {notice && !error && (
-        <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20 flex items-start gap-2 max-w-[92%] rounded-md border border-amber-500/50 bg-amber-950/80 px-3 py-1.5 text-[11px] text-amber-200 shadow-lg shadow-black/40">
+        <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20 flex items-start gap-2 max-w-[92%] rounded-md border border-warn bg-panel px-3 py-1.5 text-[11px] text-fg2 shadow-lg shadow-black/40">
           <span className="whitespace-pre-wrap">{notice}</span>
           {onNoticeDismiss && (
-            <button onClick={onNoticeDismiss} className="shrink-0 text-amber-400 hover:text-amber-200 leading-none" title={t("slidePreview.dismiss")}>×</button>
+            <button onClick={onNoticeDismiss} className="shrink-0 px-1 text-muted hover:text-fg leading-none" title={t("slidePreview.dismiss")}>×</button>
           )}
         </div>
       )}
       {error ? (
         <div className="h-full flex items-center justify-center p-4">
-          <div className="bg-red-900/30 border border-red-500/50 rounded-lg p-4 max-w-md">
-            <p className="text-red-400 text-sm font-mono whitespace-pre-wrap">{error}</p>
+          <div className="bg-danger/10 border border-danger/40 rounded-lg p-4 max-w-md">
+            <p className="text-danger-soft text-sm font-mono whitespace-pre-wrap">{error}</p>
           </div>
         </div>
       ) : !hasSlides ? (

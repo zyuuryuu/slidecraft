@@ -77,13 +77,13 @@ describe("#97 取り込み結果バー: 未束縛を強警告で出す", () => {
 
   it("未束縛がある → 要約行に強警告（件数＝該当スライド数）が出る", () => {
     const html = renderToStaticMarkup(<IntakeSummaryBar busy={null} result={result} onDismiss={() => {}} unbound={[issue]} />);
-    expect(html).toContain("未束縛の内容があるスライド 1 枚");
+    expect(html).toContain("置き場のない内容があるスライド 1 枚");
     expect(html).toContain('data-testid="intake-unbound"');
   });
 
   it("同じスライドに 2 件（フィールド行＋本文）→ スライド数は 1 枚と数える", () => {
     const html = renderToStaticMarkup(<IntakeSummaryBar busy={null} result={result} onDismiss={() => {}} unbound={[issue, { ...issue, message: "Takeaway: 行の置き場…" }]} />);
-    expect(html).toContain("未束縛の内容があるスライド 1 枚");
+    expect(html).toContain("置き場のない内容があるスライド 1 枚");
   });
 
   it("詳細に各スライドの番号（1 始まり）と診断メッセージを列挙する", () => {

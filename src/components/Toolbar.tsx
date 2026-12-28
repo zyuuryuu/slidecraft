@@ -123,7 +123,7 @@ export default function Toolbar({
           aria-expanded={exportOpen}
         >
           {generating ? t("toolbar.exporting") : t("toolbar.file")}
-          <span className="text-[10px] opacity-80">▾</span>
+          <span className="text-[11px] opacity-80">▾</span>
         </DropdownMenuTrigger>
         </BarTip>
         <BarMenuContent className="w-80">
@@ -160,8 +160,8 @@ export default function Toolbar({
           aria-label={aiCollabActive ? t("toolbar.aiCollabLabel") : undefined}
           className={`px-3 font-normal ${
             aiCollabActive
-              ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/25"
-              : "bg-brand hover:bg-brand text-on-accent"
+              ? "bg-ok/10 text-ok border border-ok/40 hover:bg-ok/20"
+              : "bg-brand hover:bg-brand text-on-fill"
           }`}
         >
           {aiCollabActive ? (
@@ -170,9 +170,9 @@ export default function Toolbar({
               <span className="hidden max-[760px]:inline" aria-hidden>{t("toolbar.aiLabel")}</span>
             </>
           ) : t("toolbar.aiLabel")}
-          {aiCollabActive && <span className="text-emerald-400 leading-none animate-pulse">●</span>}
+          {aiCollabActive && <span className="text-ok leading-none animate-pulse">●</span>}
           {aiRunning > 0 && (
-            <span className="inline-flex items-center justify-center min-w-[1rem] h-4 px-1 rounded-full bg-fg/25 text-[10px] leading-none animate-pulse">
+            <span className="inline-flex items-center justify-center min-w-[1rem] h-4 px-1 rounded-full bg-fg/25 text-[11px] leading-none animate-pulse">
               {aiRunning}
             </span>
           )}

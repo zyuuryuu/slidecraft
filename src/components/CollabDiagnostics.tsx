@@ -46,7 +46,7 @@ export function McpbDownload({ os }: { os: InstallOs | null }) {
       <p className="text-[11px] text-muted leading-relaxed break-words">{text}</p>
       {view.url && <p className="text-[11px] text-muted leading-relaxed">{t("connectTargets.claudeDesktopHint")}</p>}
       {openFailed && view.url && (
-        <p role="alert" className="text-[10px] text-amber-300/80 leading-relaxed break-all">{t("collabPanel.mcpbOpenFailed", { url: view.url })}</p>
+        <p role="alert" className="text-[11px] text-warn leading-relaxed break-all">{t("collabPanel.mcpbOpenFailed", { url: view.url })}</p>
       )}
     </div>
   );
@@ -71,11 +71,11 @@ export function McpDoctor() {
       </button>
       {view && (
         <>
-          <p role={ok ? "status" : "alert"} className={`text-[10px] leading-relaxed break-words ${ok ? "text-emerald-300/80" : "text-amber-300/80"}`}>
+          <p role={ok ? "status" : "alert"} className={`text-[11px] leading-relaxed break-words ${ok ? "text-ok" : "text-warn"}`}>
             {t(`collabPanel.${view.message.key}` as const, view.message.params)}
           </p>
           {(view.report || view.stderr) && (
-            <pre className="px-2 py-1 rounded bg-void border border-edge text-fg2 text-[10px] font-mono whitespace-pre-wrap break-all max-h-60 overflow-auto">
+            <pre className="px-2 py-1 rounded bg-void border border-edge text-fg2 text-[11px] font-mono whitespace-pre-wrap break-all max-h-60 overflow-auto">
               {view.report ?? ""}
               {view.stderr && `${view.report ? "\n" : ""}--- stderr ---\n${view.stderr}`}
             </pre>
