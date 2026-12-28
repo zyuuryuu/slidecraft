@@ -428,11 +428,14 @@ export async function exportPptxBytes(
   s: Session,
   onUnsupportedMermaid: "reject" | "skip" = "reject",
   charts: ChartsMode = "shapes",
-): Promise<{ bytes: Uint8Array; skipped: number[]; charts?: { native: number; shapes: number } }> {
+): Promise<{ bytes: Uint8Array; skipped: number[]; charts?: { native: number; shapes: number }; svgOnly?: number[] }> {
   const { deck, template } = requireLoaded(s);
   const { deck: exportDeck, skipped: blocked } = withoutUnconvertibleMermaid(deck, onUnsupportedMermaid);
-  if (charts === "shapes") return { bytes: await generatePptx(exportDeck, template), skipped: blocked }; // native-vector only
+  const svgOnly: number[] = []; // slides whose SVG picture has no PNG beside it (no renderer here): blank in apps that can't read SVG
+  const onSvgWithoutPng = (i: number) => svgOnly.push(i);
+  const done = (bytes: Uint8Array) => ({ bytes, skipped: blocked, ...(svgOnly.length ? { svgOnly } : {}) });
+  if (charts === "shapes") return done(await generatePptx(exportDeck, template, undefined, { onSvgWithoutPng })); // native-vector only
   const counts = { native: 0, shapes: 0 };
-  const bytes = await generatePptx(exportDeck, template, undefined, { charts, onFigure: (f) => counts[f]++ });
-  return { bytes, skipped: blocked, charts: counts };
+  const bytes = await generatePptx(exportDeck, template, undefined, { charts, onFigure: (f) => counts[f]++, onSvgWithoutPng });
+  return { ...done(bytes), charts: counts };
 }

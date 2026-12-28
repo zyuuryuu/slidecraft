@@ -37,11 +37,11 @@ s4 layout="Column.2Body.Equal"
 
 exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnly.pptx > PPTX: slide XML / rels sha256, and every visual is drawn 1`] = `
 {
-  "slide2.xml 図が 2 つ": "0836ba9517986e1422fd1ddea5c8277e136a887424ec861f7a367a077785ea65",
+  "slide2.xml 図が 2 つ": "e73b4701cd48e81428c42b6fd3609dea54d8a1aa3875a662137ad9676ba2f647",
   "slide2.xml.rels 図が 2 つ": "7ef7c81eae30f98ff1b957a25ef96582c15738236b768397c3aa0cb0d1fb3d54",
-  "slide3.xml 表と図": "a81cfc7a560c9c7c31fbbb07eb39a57fc6767f79711151f539f2d1776704d2b2",
+  "slide3.xml 表と図": "2e4b8c84323233863af4078089040e0f492fca957ad59a59d4e49317166bd984",
   "slide3.xml.rels 表と図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide4.xml col 本文｜図": "e3d2ec5d5c504752e79a9de2cd9f9112aa8fb811a79c010425f977a7255b0af6",
+  "slide4.xml col 本文｜図": "30429ca0615bb960c56ffbe5a266fac06037d6740551a71a03ba34e5ada3c58d",
   "slide4.xml.rels col 本文｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
 }
 `;
@@ -92,11 +92,11 @@ s4 layout="Column.2Body.Equal"
 
 exports[`#392 段 2 golden — 技術報告_スタンダード水色_TemplateOnly.pptx > PPTX: slide XML / rels sha256, and every visual is drawn 1`] = `
 {
-  "slide2.xml 図が 2 つ": "9f4abe89b29cb28d1eb6017571c015d5baba37ac88f86ebd5727386431d62fb6",
+  "slide2.xml 図が 2 つ": "158861e8e4de61e31d661b0fec6ca90cc2c6a34a04cdf24a241cd4453f469872",
   "slide2.xml.rels 図が 2 つ": "699d45d3e7b2c5669604aa925e68e6fcb822c313861200edf95ea43de3780052",
-  "slide3.xml 表と図": "5657c235dcaa1f9fd5919e46e2fbfcc9061a5e29e8d14b4ecc69d658fa55f94e",
+  "slide3.xml 表と図": "13dabfcda2a2ed49f66f6de8941c7447ea284b2e038af7e55876c942db65600e",
   "slide3.xml.rels 表と図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide4.xml col 本文｜図": "5397c84b0e17249a3367f3de40b5eb955182902d79a02e0497e51a81e1824347",
+  "slide4.xml col 本文｜図": "a53e0d6408489c9765cfbb4944363deca09f7e72eaee31e737d13ad87391d170",
   "slide4.xml.rels col 本文｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
 }
 `;
@@ -147,11 +147,11 @@ s4 layout="Column.2Body.MainSub"
 
 exports[`#392 段 2 golden — 配布資料_公文書高密度_TemplateOnly.pptx > PPTX: slide XML / rels sha256, and every visual is drawn 1`] = `
 {
-  "slide2.xml 図が 2 つ": "e6246cefee0cec0e7bbf4f5a9e7bbc4b95c6bc2f9b1f58b9685d159fb2cedace",
+  "slide2.xml 図が 2 つ": "2d254ec738d2d0c2b385534a5f36af4ae2440687ea66d1f64940122e8bfce6f1",
   "slide2.xml.rels 図が 2 つ": "e7760e018f752f7c557328ce2191332e7edcfd60bccad66a8d7f00f97641a250",
-  "slide3.xml 表と図": "8f8f0c0b9b4dd1e8d807f925ee2eea294946426bba5f558743fe27eb82609090",
+  "slide3.xml 表と図": "0ffb50747c4e483b8f859d05789919e263621bd0a2a423eac627f318ea03ed23",
   "slide3.xml.rels 表と図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
-  "slide4.xml col 本文｜図": "677e53e3117609354ffb2def17cae8d18cf47188814dc660d224e4776fc6360c",
+  "slide4.xml col 本文｜図": "0d447253811dd04d0679313feb2b343ad6195bc0999b1d45695bd1598f466a3b",
   "slide4.xml.rels col 本文｜図": "c5309a50b72c085135f453616dfd3b0926663b8b947ce407f799b2e53e05426b",
 }
 `;

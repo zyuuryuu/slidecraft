@@ -40,16 +40,17 @@ const text = (zip: JSZip, f: string) => zip.file(f)!.async("string");
 // 94A3B8 → 808080. slide4 (flowchart): those lines, the boxes 1E2761 → 4F81BD (accent1) and their text FFFFFF → 000000.
 // #960 re-pinned slide1-3.xml (charts): the series colours come from the template (accent1.. = 4F81BD, C0504D, 9BBB59)
 // and the pie's % labels take the ink that reads on them; with srgbClr values masked, nothing else moved.
+// slide1-4.xml re-pinned: PptxGenJS's charset / pitchFamily on the typefaces are gone (withoutCharset); nothing else moved.
 const DEFAULT_GOLDEN: Record<string, string> = {
   "[Content_Types].xml": "dfacf6b5137abeab2d9fbb6a8de0f0a1f41f175e38850fa368c76c28d6af571a",
   "ppt/slides/_rels/slide1.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide2.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide3.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
   "ppt/slides/_rels/slide4.xml.rels": "1ed261ceb1ed216d53f68afef2500f7fab7a1fee7038a260a567c2330ae926bb",
-  "ppt/slides/slide1.xml": "ac6403e5858fe38062a589f040d4343565e24e7acdd0b2d201635c5b5a396863",
-  "ppt/slides/slide2.xml": "3ba0e7e2454d025c3cb0bca999de65416ffe81c81bfb50d2cde48f0de8470eb1",
-  "ppt/slides/slide3.xml": "37cedf5e0dfbec2ea20cd3aa4cc55908ea0e5ade770bb758e176bafd58670001",
-  "ppt/slides/slide4.xml": "ff34994ed78efcff0f945122d05b2629816c13afa933591bd78380c1c90729bd",
+  "ppt/slides/slide1.xml": "568003531524420abe44a68979a97974ad5a8d06fc154dbc44c8e8472b5cf7cc",
+  "ppt/slides/slide2.xml": "6fea4a5682e596a035ed93e707cbfea203e04b8174d9bc1c0329acdbd1cdb379",
+  "ppt/slides/slide3.xml": "889e402f15f78e5c652130e0852f6305532d50147fdd3b3ab7bb97afb13a4759",
+  "ppt/slides/slide4.xml": "98c944ac4a9cbfbd3c1560862310ec8afa5ab1099f20698d3880e07de265d052",
 };
 
 // native chart XML golden (pie / combo bar+line / radar) — pinned after a by-hand read of the XML and a
@@ -61,10 +62,12 @@ const DEFAULT_GOLDEN: Record<string, string> = {
 // <c:invertIfNegative> gone from line / radar series, <c:marker> moved before <c:dLbls>. chart1 (pie) did not move.
 // #945 re-pinned chart2 and chart3: the grid lines' colour, 94A3B8 → 808080; nothing else moved.
 // #960 re-pinned chart1-3: the same series colours and pie label ink as the shapes; nothing else moved.
+// Re-pinned chart1-3 with pptx-native-office.ts (what Office ignores, office-rules.test.ts): Japanese typefaces beside the
+// Latin ones, no rounded frame, the group's dLbls reduced to its show flags, and the pie labels' number format / separator.
 const NATIVE_CHART_GOLDEN: Record<string, string> = {
-  "ppt/charts/chart1.xml": "1e0bed7b7e469151cd0f387be0966a336f4102b89864e210e59715de5321ffcf",
-  "ppt/charts/chart2.xml": "41bcb406b79f5d9f8a359058ffe20bc511d2f0b65606f2ae8912f9fedf5f8c73",
-  "ppt/charts/chart3.xml": "dc7d030760fe9281d4677d3491cc3eb4ceb6550752aae6dabc386015635672cf",
+  "ppt/charts/chart1.xml": "5848f7d9da9e3fc2f8554de36cfbd3dac634873d4953f32c09d709842ce7b10a",
+  "ppt/charts/chart2.xml": "6984ded0f570884d0f9ef4b2e2b91eb1506fb30ae68d82e5abc24d2c299d1303",
+  "ppt/charts/chart3.xml": "e5aeae33bac12b95bb844d39e8b58ab9f8810481d9d6e19eb93ca670083c77b5",
 };
 
 let tpl: TemplateData;
