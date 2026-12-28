@@ -42,7 +42,7 @@ body box and exported as native, editable PowerPoint shapes (rounded rectangles,
   Text with no \`color\` is the template's text colour, or \`var(--bg1)\` on a fill where that would be unreadable —
   so leave \`color\` out unless you need an accent; it then reads on light and dark templates alike.
 - Anything else is ignored and reported by get_deck_issues (layout-block-unsupported); overflow, text under
-  10pt, low contrast and a number or word cut across lines are reported as layout-block-fit — fix the block when you see them (layout-block-tight = readable, only a hint).
+  10pt, low contrast and a number or word cut across lines are reported as layout-block-fit — fix the block (layout-block-tight = readable, only a hint).
 
 \`\`\`\`
 \`\`\`layout
