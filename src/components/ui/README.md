@@ -6,9 +6,9 @@ shadcn CLI の既定 preset `base-nova`）。設定は リポジトリ直下の 
 
 | 部品 | ファイル | 使う場所 |
 | --- | --- | --- |
-| Button | `button.tsx` | 上部バーの 7 ボタン（`Toolbar.tsx`・`SettingsMenu.tsx`・`MasterPicker.tsx`） |
+| Button | `button.tsx` | 上部バーの 6 ボタンと原稿入力の 🎨（`Toolbar.tsx`・`SettingsMenu.tsx`・`MasterPicker.tsx`） |
 | Tooltip | `tooltip.tsx` | 上部バーのボタンの説明（以前の `title=`）。`../BarTip.tsx` 経由（説明は `aria-describedby` でも渡す）。`TooltipProvider`（delay 400ms＝`BAR_TOOLTIP_DELAY`）は `src/main.tsx` でアプリ全体に 1 つ |
-| DropdownMenu | `dropdown-menu.tsx` | 上部バーのメニュー 3 つ（📁 ファイル／🎨 テンプレート／⚙）。`../BarMenu.tsx`（区画・項目・箱）経由。項目は `nativeButton` で `<button role="menuitem">` |
+| DropdownMenu | `dropdown-menu.tsx` | 上部バーのメニュー 2 つ（📁 ファイル／⚙）と原稿入力の 🎨 テンプレート。`../BarMenu.tsx`（区画・項目・箱）経由。項目は `nativeButton` で `<button role="menuitem">` |
 | Popover | `popover.tsx` | AI 接続設定（AI ドックの状態ピル → `AiSettingsPopover`）。`AiPanel.tsx` |
 | Dialog | `dialog.tsx` | 原稿入力（`InitializeModal.tsx`）・テンプレートを作成（`TemplateCreator.tsx`）。どちらも `showCloseButton={false}`（自前の × を `DialogClose` で置く）・`disablePointerDismissal`（背景クリックで閉じない） |
 | Sheet | `sheet.tsx` | AI アプリとつなぐ窓（`../ConnectDrawer.tsx`・#978）。shadcn の Sheet のうち右から出る形だけを、`dialog.tsx` と同じ Base UI の Dialog で書いた。背景の色とぼかしは使う側が `overlayClassName` で渡す |

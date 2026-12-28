@@ -22,7 +22,8 @@ import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useDeckController } from "./components/useDeckController";
 import { useMasterRegistry, BUILTIN_MASTER } from "./components/useMasterRegistry";
 import { loadDefaultMaster } from "./components/default-master";
-import MasterPicker from "./components/MasterPicker";
+import TemplateDialog from "./components/TemplateDialog";
+import TemplateName from "./components/TemplateName";
 import { useTranslation } from "react-i18next";
 import { useCollabDocs } from "./components/useCollabDocs";
 import { useFollowAi } from "./components/useFollowAi";
@@ -85,7 +86,7 @@ export default function App() {
   const [masterId, setMasterId] = useState(BUILTIN_MASTER.id);
   // Intake transparency: `busy` drives the live progress bar during an import/remake; `result` is the
   // last completed intake. The summary bar is dismissable (`dismissed`) yet the result persists so the
-  // MasterPicker ⓘ can re-show it. A new intake un-dismisses.
+  // template dialog's ⓘ can re-show it. A new intake un-dismisses.
   const [intakeBusy, setIntakeBusy] = useState<IntakeBusy | null>(null);
   const [intakeResult, setIntakeResult] = useState<IntakeResult | null>(null);
   const [intakeDismissed, setIntakeDismissed] = useState(false);
@@ -161,6 +162,9 @@ export default function App() {
   });
   // 新規テンプレ作成（テーマ2 S4）: スペック → template-writer で生成 → 通常のゲート経由で適用＋登録。
   const [showTemplateCreator, setShowTemplateCreator] = useState(false);
+  const [showTemplates, setShowTemplates] = useState(false);
+  const openTemplates = useCallback(() => setShowTemplates(true), []);
+  const closeTemplates = useCallback(() => setShowTemplates(false), []);
   const handleCreateTemplate = useCallback(async (spec: TemplateSpec) => {
     const bytes = await writeTemplate(spec);
     const r = await applyMasterBytes(bytes, spec.name);
@@ -383,6 +387,10 @@ export default function App() {
   const warn = (list: typeof diagnostics) => list.filter((d) => d.level === "warn");
   const tip = (list: typeof diagnostics) => list.filter((d) => d.level === "info");
 
+  // #843: the template dialog (📁 File → 🎨, or the name above the preview); gated as the 🎨 button was.
+  const templateGate = editLocked ? "shared" : adjust.session ? "busy" : undefined;
+  const masterName = masters.find((m) => m.id === masterId)?.name ?? t("masterPicker.selectMaster");
+
   // While the Initialize modal is open, make the background non-interactive so Tab /
   // clicks can't reach the (visually obscured) Edit surface behind the dimmer.
   const bgInert = subMode === "import" ? true : undefined;
@@ -408,21 +416,7 @@ export default function App() {
           onHelp={handleHelp}
           onDraft={handleEnterImport}
           draftGate={draftGate}
-          master={
-            // #612: every template operation lives in this master menu (the Draft modal shows a reduced one).
-            <MasterPicker
-              masters={masters}
-              activeId={masterId}
-              onSelect={handleSelectMaster}
-              onImport={handleImportMaster}
-              onRemake={handleRemakeMaster}
-              onAdjust={() => void adjust.start()} onAugment={editLocked || adjust.session ? undefined : handleAugmentMaster} template={templateData}
-              onCreate={() => setShowTemplateCreator(true)}
-              onShowInfo={intakeResult ? () => setIntakeDismissed(false) : undefined}
-              onRemove={handleRemoveMaster}
-              disabled={editLocked || !!adjust.session}
-            />
-          }
+          template={{ name: masterName, onOpen: openTemplates, gate: templateGate }}
         />
       </div>
 
@@ -526,8 +520,9 @@ export default function App() {
             }
             right={
               <>
-                <div className="px-3 py-1 bg-panel text-xs text-muted border-b border-edge">
-                  {t("panel.previewSlide", { n: activeSlide + 1 })}
+                <div className="@container/preview px-3 py-1 bg-panel text-xs text-muted border-b border-edge flex items-center justify-between gap-2">
+                  <span className="truncate">{t("panel.previewSlide", { n: activeSlide + 1 })}</span>
+                  <TemplateName name={masterName} gate={templateGate} onOpen={openTemplates} />
                 </div>
                 <div className="flex-1 min-h-0 bg-canvas">
                   <SlidePreview deck={displayDeck} preMaterialized template={templateData} error={parseError} notice={editNotice} onNoticeDismiss={() => setEditNotice(null)} activeSlide={activeSlide} singleSlide onDiagramChange={handleDiagramChange} onImageRectChange={handleImageRectChange} />
@@ -583,6 +578,23 @@ export default function App() {
           ai={ai}
         />
       </InitializeModal>
+
+      {/* #612/#843: every template operation lives in this dialog (the Draft modal's 🎨 shows a reduced list). */}
+      <TemplateDialog
+        open={showTemplates && !templateGate}
+        onClose={closeTemplates}
+        masters={masters}
+        activeId={masterId}
+        onSelect={handleSelectMaster}
+        onImport={handleImportMaster}
+        onRemake={handleRemakeMaster}
+        onAdjust={() => void adjust.start()}
+        onAugment={handleAugmentMaster}
+        template={templateData}
+        onCreate={() => setShowTemplateCreator(true)}
+        onShowInfo={intakeResult ? () => setIntakeDismissed(false) : undefined}
+        onRemove={handleRemoveMaster}
+      />
 
       <TemplateCreator
         isOpen={showTemplateCreator}

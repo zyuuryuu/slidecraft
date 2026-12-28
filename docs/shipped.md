@@ -4,6 +4,7 @@
 
 ## 基盤・アーキテクチャ
 
+- **上部バーの 🎨 テンプレートを 📁 ファイルに統合（7 → 6 ボタン）** — 操作は `TemplateDialog`（中身は原稿入力の 🎨 と同じ `MasterMenu`。`bar-menu-host.ts` がメニューとダイアログの描き分けを受け持つ）。今の名前はプレビューの見出し（`TemplateName`）に出し、押すと同じダイアログが開くので、テンプレートを変える予測時間（KLM 5.3 秒）は変わらない。（#843／2026-12-28）
 - **表・赤丸と赤枠・コードをフォームで直す（#989 方針 2・#991 段 2）** — 行・列の足し引きで結合セルと印を同じセルに保つ計算は `src/engine/table-edit.ts`／`table-marks.ts`（印がどのセルを指すかは描画と共有）、セルの書き込みは AI と同じ `setCell`。画面は `slide-form/` の TableSection・TableGrid・MarkList・MarksSection・ImageMarkPad・CodeSection。`<!-- col -->` の列の中の図・表に付いた `mark` も読み取れるようにした（書き出した Markdown を読み戻すと落ちていた）。
 - **フォームに出ていない記法を案内で見せる＋記法とフォームの対応表（#989 方針 1・#991 段 1）** — `src/engine/slide-notations.ts` が SlideIR・図表ブロック・groupKind・指示コメントのすべてを記法に対応づけ（型で網羅）、`tests/form-notation-coverage-989.test.tsx` が全記法でフォームに編集欄か案内が出ることを確かめる。`SlideEditor` は並べるだけにし、種類ごとの部品を `src/components/slide-form/` に分けた。
 - **本文の書き方に合わせて分かれるフォームの欄** — 印の無い本文から、名前と内容・数字・予定・手順・見出しの繰り返しなどを見分けて項目ごとの欄にする（`src/engine/body-form.ts`・`item-rows.ts`・`line-parts.ts`）。1 項目の読み書きは #990 と同じ `group-form.ts`。設計は [design/body-form.md](design/body-form.md)（2026-12-26）。

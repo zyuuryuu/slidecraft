@@ -9,8 +9,9 @@ import { test, expect } from "@playwright/test";
 test.describe("Template creator (作成後続UI)", () => {
   test("live preview + layout subset + custom layout showcase", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: /^テンプレート：/ }).click(); // master picker
-    await page.getByRole("menuitem", { name: /テンプレートを作成/ }).click();
+    await page.getByRole("button", { name: /^📁 ファイル/ }).click(); // no slides yet: the way in is 📁 File (#843)
+    await page.getByRole("menuitem", { name: /🎨 テンプレート…/ }).click();
+    await page.getByRole("dialog", { name: "テンプレート" }).getByRole("button", { name: /テンプレートを作成/ }).click();
     const dialog = page.getByRole("dialog", { name: "テンプレートを作成" });
     await expect(dialog).toBeVisible();
 
