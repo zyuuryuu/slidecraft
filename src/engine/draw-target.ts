@@ -8,7 +8,7 @@
  */
 
 import { joinUnbreakable } from "./line-break-rules";
-import type { ShapeType } from "./schema";
+import type { DiagramSpec, ShapeType } from "./schema";
 import type { ThemeConfig } from "./theme";
 import type { ConnectionPoint } from "./layout-engine";
 import { scaleSegs, type PathSeg } from "./svg-path-geom";
@@ -116,6 +116,20 @@ export interface ImageOpts {
   alt?: string;
 }
 
+/** The box a figure is drawn in, and what the slide's body text says about the size of its text. */
+export interface FigureBox extends Box {
+  textPt?: number;
+  /** Set when the figure is not drawn as written but in a more readable arrangement (figure-arrange). */
+  arranged?: Arrangement;
+}
+
+/** How a box-and-line figure flows, and the sizes of its boxes and gaps. */
+export type Arrangement = Pick<DiagramSpec, "direction" | "layout">;
+
+/** The figure that is drawn in `region`. */
+export const arrangedSpec = (spec: DiagramSpec, region: Pick<FigureBox, "arranged"> | undefined): DiagramSpec =>
+  (region?.arranged ? { ...spec, ...region.arranged } : spec);
+
 export interface PaintOptions {
   theme?: ThemeConfig;
   useHeaderBar?: boolean;
@@ -128,9 +142,12 @@ export interface PaintOptions {
   /**
    * Confine the whole diagram (shapes, edges, text, all uniformly scaled) into
    * this slide region (inches). Lets a diagram sit beside body text instead of
-   * taking the full slide. Omit for the full-slide default.
+   * taking the full slide. Omit for the full-slide default. `textPt`: the size its node labels are raised to where
+   * their boxes allow it (figure-text).
    */
-  region?: Box;
+  region?: FigureBox;
+  /** Draw the node, line and group texts at the size they were laid out with (measuring only, figure-painted-extent). */
+  plainText?: boolean;
   /**
    * Explicit scale+offset, used instead of fitting to `region`. The preview
    * passes a FIXED transform while dragging a node in a region diagram, so the
