@@ -181,8 +181,12 @@ export function useDeckController() {
 
   // File & PPTX I/O (open / save / generate / project) — split out to keep this ≤400 (R1).
   const onSaved = useCallback(() => markSaved(activeId, { deck, templateData }), [markSaved, activeId, deck, templateData]);
+  const notify = useCallback((message: string, slideIndex?: number) => {
+    if (slideIndex !== undefined) { setActiveSlide(slideIndex); setSelected(new Set([slideIndex])); }
+    setEditNotice(message);
+  }, [setActiveSlide, setSelected]);
   const { generating, handleOpen, handleSave, handleGenerate, hasCharts, handleExportHtml, handleExportPdf, handleExportPng, handleSaveProject, handleOpenProject, handleOpenAny, handleOpenProjectFile } = useDeckIO({
-    mdText, deck, templateData, catalog, parseMdText, setMdText, setParseError,
+    mdText, deck, templateData, catalog, parseMdText, setMdText, setParseError, notify,
     templateName, filePath, setFilePath, onSaved, openDoc,
   });
 
