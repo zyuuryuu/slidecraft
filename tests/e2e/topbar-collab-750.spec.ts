@@ -1,5 +1,5 @@
 /**
- * #750（A 案・ユーザ裁定）: AI 協働中（collab-lock の collabEditLocked が真）でも、狭い窓で上部バーの 7 ボタンが重ならない。
+ * #750（A 案・ユーザ裁定）: AI 協働中（collab-lock の collabEditLocked が真）でも、狭い窓で上部バーの 6 ボタンが重ならない。
  *  - 協働中の ✨ は広い窓では「✨ AI・協働編集中 ●」。狭い窓では「✨ AI ●」に縮め、「協働編集中」は説明（BarTip）と
  *    aria-label に残す（読み上げの名前は窓の幅で変わらない）。
  * ブラウザ版では協働ホストを起動できない（collab-panel-689.spec.ts と同じ事情）ので、協働中の判定を 1 か所で返す
@@ -33,7 +33,7 @@ const LABEL = {
 
 for (const width of [640, 700, 740, 761, 861, 1280]) {
   for (const lang of ["ja", "en"] as const) {
-    test(`top bar while co-editing at ${width}px (${lang}): 7 buttons, no overlap, ✨ label fits`, async ({ page }) => {
+    test(`top bar while co-editing at ${width}px (${lang}): 6 buttons, no overlap, ✨ label fits`, async ({ page }) => {
       await forceCollab(page);
       await page.setViewportSize({ width, height: 720 });
       await page.goto("/");
@@ -50,22 +50,21 @@ for (const width of [640, 700, 740, 761, 861, 1280]) {
       await expect(ai).toHaveCount(1);
 
       const boxes = (await barBoxes(page)).sort((a, b) => a.left - b.left);
-      expect(boxes).toHaveLength(7);
+      expect(boxes).toHaveLength(6);
       for (let i = 1; i < boxes.length; i++) {
         expect(boxes[i].left, `${boxes[i - 1].text} | ${boxes[i].text}`).toBeGreaterThanOrEqual(boxes[i - 1].right - 0.5);
       }
       expect(boxes[0].left).toBeGreaterThanOrEqual(0);
       expect(boxes[boxes.length - 1].right).toBeLessThanOrEqual(width);
 
-      // 見えている文字: 760px 以下（ロゴの文字が隠れる幅）は「✨ AI ●」、広い窓（1280px）は「✨ AI・協働編集中 ●」。間の幅は
-      // どちらでもよい（切り替わりは窓でなく 🎨＋✨ の空き幅で決まる）が、どちらかであること。● はどちらでも出る。
+      // 見えている文字: 760px 以下（ロゴの文字が隠れる幅）は「✨ AI ●」、広い窓（761px 以上）は「✨ AI・協働編集中 ●」。
+      // #843 で 🎨 が 📁 ファイルに入り、間の幅でも長い文字が入る。● はどちらでも出る。
       // 760px 以下で長い文字に戻さないのは、狭めると文字が落ちるだけで戻らない（#741 のテンプレート名と同じ）ため。
       const visible = (await ai.evaluate((b) => (b as HTMLElement).innerText)).replace(/\s/g, "");
       const short = `${LABEL[lang].short}●`.replace(/\s/g, "");
       const full = `${LABEL[lang].full}●`.replace(/\s/g, "");
       if (width <= 760) expect(visible).toBe(short);
-      else if (width >= 1280) expect(visible).toBe(full);
-      else expect([short, full]).toContain(visible);
+      else expect(visible).toBe(full);
     });
   }
 }

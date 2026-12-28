@@ -4,6 +4,7 @@
 
 ## 基盤・アーキテクチャ
 
+- **上部バーの 🎨 テンプレートを 📁 ファイルに統合（7 → 6 ボタン）** — 操作は `TemplateDialog`（中身は原稿入力の 🎨 と同じ `MasterMenu`。`bar-menu-host.ts` がメニューとダイアログの描き分けを受け持つ）。今の名前はプレビューの見出し（`TemplateName`）に出し、押すと同じダイアログが開くので、テンプレートを変える予測時間（KLM 5.3 秒）は変わらない。（#843／2026-12-28）
 - **グラフの数字をフォームのマス目で直す（#1068・#991 の残り）** — `src/engine/chart-table-edit.ts` が図の原文から名前と数字の表を読み、変えたマスの文字だけを原文に書き戻す（読み直して意図どおりになる置換だけを採る）。行・系列の足し引きと、`highlight`／`totals` の名前の追従も同じ場所。画面は表と同じ `TableGrid` を使う `ChartTables.tsx`（2026-12-28）。
 - **表・赤丸と赤枠・コードをフォームで直す（#989 方針 2・#991 段 2）** — 行・列の足し引きで結合セルと印を同じセルに保つ計算は `src/engine/table-edit.ts`／`table-marks.ts`（印がどのセルを指すかは描画と共有）、セルの書き込みは AI と同じ `setCell`。画面は `slide-form/` の TableSection・TableGrid・MarkList・MarksSection・ImageMarkPad・CodeSection。`<!-- col -->` の列の中の図・表に付いた `mark` も読み取れるようにした（書き出した Markdown を読み戻すと落ちていた）。
 - **フォームに出ていない記法を案内で見せる＋記法とフォームの対応表（#989 方針 1・#991 段 1）** — `src/engine/slide-notations.ts` が SlideIR・図表ブロック・groupKind・指示コメントのすべてを記法に対応づけ（型で網羅）、`tests/form-notation-coverage-989.test.tsx` が全記法でフォームに編集欄か案内が出ることを確かめる。`SlideEditor` は並べるだけにし、種類ごとの部品を `src/components/slide-form/` に分けた。

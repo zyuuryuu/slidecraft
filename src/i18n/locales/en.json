@@ -485,7 +485,7 @@
     "unboundItem": "Slide {{slide}}: {{message}}",
     "augmentUnavailable": "This template can't be augmented: {{reason}}",
     "augmented": "Added layouts",
-    "augmentHint": "🎨 Use \"Augment template\" in the template menu to add {{what}}"
+    "augmentHint": "🎨 Use \"Augment template\" in the template window to add {{what}}"
   },
   "lang": {
     "name": "English",
@@ -548,6 +548,9 @@
     "localModelOnly": "Local Models Only"
   },
   "masterPicker": {
+    "dialogTitle": "Template",
+    "gateShared": "Can't be changed while shared with an AI (end sharing this deck first)",
+    "gateBusy": "Can't be changed while adjusting a template (apply or cancel it first)",
     "buttonTitle": "Template used for this deck (select, import, adjust, create)",
     "buttonPrefix": "Template:",
     "buttonLabel": "Template: {{name}}",
@@ -1140,6 +1143,7 @@
     "draft": "📝 Write draft",
     "openProject": "Open Project",
     "saveProject": "Save Project",
+    "template": "🎨 Template",
     "projectSection": "Open / Save",
     "exportSection": "Export",
     "exportPdf": "📕 PDF",

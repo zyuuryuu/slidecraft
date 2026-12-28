@@ -3,13 +3,13 @@
  * toolbar-bartip-724.test.tsx — #724 PR-A 統括レビュー 要修正 2・3・4・5・6: 上部バーの説明（BarTip＝shadcn の Tooltip）。
  *
  *  2. Base UI の Tooltip は role="tooltip" も aria-describedby も付けない。以前の `title=` が支援技術に渡していた説明
- *     （📝 の用途・ロック中の理由・🎨・✨ AI・⚙・↶ ↷）を、BarTip が常に描く説明要素＋aria-describedby で渡す。
+ *     （📝 の用途・ロック中の理由・✨ AI・⚙・↶ ↷）を、BarTip が常に描く説明要素＋aria-describedby で渡す。
  *     文言は 1 つの label を Tooltip と説明要素の両方に使う（R8）→ 開いた Tooltip の文字と一致すること。
  *  3. メニューを開いている入口（aria-expanded="true"）では Tooltip を開かない（メニュー先頭行に重ならない）。
  *  4. フォーカスリングは --ring（＝--fg）の不透明な色。主ボタン（bg-primary＝--accent）の上でも地と分かれる。
  *  5. disabled の切替で Button が作り直されない（要素構造が同じ＝フォーカスや参照が保たれる）。
  *  6. TooltipProvider はアプリ全体に 1 つ（main.tsx）＝原稿入力ダイアログの 🎨 も同じ遅延。
- * 「📁 ファイル」ボタンも #821 で説明（メニューの中身）を持つので、7 ボタンすべてが説明を持つ。
+ * 「📁 ファイル」ボタンも #821 で説明（メニューの中身）を持つので、6 ボタンすべてが説明を持つ。
  */
 import { describe, it, expect, beforeAll, afterEach } from "vitest";
 import { act, type ReactElement } from "react";
@@ -18,15 +18,12 @@ import { readFileSync, readdirSync, statSync } from "fs";
 import { join, resolve } from "path";
 import i18n from "../src/i18n";
 import Toolbar from "../src/components/Toolbar";
-import MasterPicker from "../src/components/MasterPicker";
-import type { MasterEntry } from "../src/components/useMasterRegistry";
 import { BAR_TOOLTIP_DELAY } from "../src/components/bar-button";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const noop = () => {};
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, o) as string;
-const masters: MasterEntry[] = [{ id: "builtin-gijutsu", name: "技術報告 スタンダード水色", builtin: true }];
 
 beforeAll(async () => {
   document.documentElement.setAttribute("data-theme", "dark");
@@ -40,12 +37,12 @@ afterEach(async () => {
   document.body.innerHTML = "";
 });
 
-type BarProps = Partial<Parameters<typeof Toolbar>[0]> & { masterDisabled?: boolean };
-const bar = ({ masterDisabled, ...p }: BarProps = {}): ReactElement => (
+type BarProps = Partial<Parameters<typeof Toolbar>[0]>;
+const bar = (p: BarProps = {}): ReactElement => (
   <Toolbar
     onSave={noop} onGenerate={noop} onExportHtml={noop} onSaveProject={noop} onOpenProject={noop} onAiAssist={noop}
     generating={false} hasSpec onUndo={noop} onRedo={noop} canUndo canRedo onHelp={noop} onDraft={noop}
-    master={<MasterPicker masters={masters} activeId="builtin-gijutsu" disabled={masterDisabled} onSelect={noop} onImport={noop} onRemake={noop} onCreate={noop} />}
+    template={{ name: "技術報告 スタンダード水色", onOpen: noop }}
     {...p}
   />
 );
@@ -73,12 +70,11 @@ const tooltipText = () => document.querySelector("[data-slot=tooltip-content]")?
 const openTip = (b: HTMLElement) => act(async () => { b.focus(); b.dispatchEvent(new FocusEvent("focusin", { bubbles: true })); });
 
 describe("#724 要修正 2: 説明（以前の title=）が aria-describedby で支援技術に届く", () => {
-  it("7 ボタンの説明が辞書の文言と一致する（📁 ファイルは中身の説明・#821）", async () => {
+  it("6 ボタンの説明が辞書の文言と一致する（📁 ファイルは中身の説明・#821）", async () => {
     await mount(bar());
     expect(described(btn("↶"))).toBe(t("toolbar.undo"));
     expect(described(btn("↷"))).toBe(t("toolbar.redo"));
     expect(described(btn(t("toolbar.draft")))).toBe(t("app.draftButtonTitle"));
-    expect(described(btn("🎨"))).toBe(t("masterPicker.buttonTitle"));
     expect(described(btn(t("toolbar.aiLabel")))).toBe(t("toolbar.aiTitle"));
     expect(described(btn("⚙"))).toBe(t("settings.buttonTitle"));
     expect(described(btn(t("toolbar.file")))).toBe(t("toolbar.fileTitle"));
@@ -95,7 +91,7 @@ describe("#724 要修正 2: 説明（以前の title=）が aria-describedby で
 
   it("説明要素は名前に混ざらない（ボタンの外・画面には出ない）", async () => {
     await mount(bar());
-    for (const s of ["↶", "⚙", "🎨"]) {
+    for (const s of ["↶", "⚙"]) {
       const b = btn(s);
       const el = document.getElementById(b.getAttribute("aria-describedby")!)!;
       expect(b.contains(el)).toBe(false);
@@ -149,14 +145,14 @@ async function hover(el: HTMLElement) {
 }
 
 describe("#724 要修正 5: disabled の切替で Button を作り直さない", () => {
-  it("↶・📝・🎨 は disabled ⇄ 有効で同じ DOM 要素のまま", async () => {
+  it("↶・📝 は disabled ⇄ 有効で同じ DOM 要素のまま", async () => {
     await mount(bar());
-    const before = [btn("↶"), btn(t("toolbar.draft")), btn("🎨")];
-    await rerender(bar({ canUndo: false, draftGate: "busy", masterDisabled: true }));
-    const mid = [btn("↶"), btn(t("toolbar.draft")), btn("🎨")];
-    expect(mid.map((b) => b.disabled)).toEqual([true, true, true]);
+    const before = [btn("↶"), btn(t("toolbar.draft"))];
+    await rerender(bar({ canUndo: false, draftGate: "busy" }));
+    const mid = [btn("↶"), btn(t("toolbar.draft"))];
+    expect(mid.map((b) => b.disabled)).toEqual([true, true]);
     await rerender(bar());
-    const after = [btn("↶"), btn(t("toolbar.draft")), btn("🎨")];
+    const after = [btn("↶"), btn(t("toolbar.draft"))];
     mid.forEach((b, i) => expect(b).toBe(before[i]));
     after.forEach((b, i) => expect(b).toBe(before[i]));
   });

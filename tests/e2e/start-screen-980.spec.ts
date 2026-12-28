@@ -49,7 +49,10 @@ test("ファイルを開く takes a PowerPoint file (→ the template) or a proj
   };
   const template = resolve("tests/fixtures/templates/技術報告_スタンダード水色_全レイアウト見本.pptx");
   await pick("わが社の型.pptx", readFileSync(template));
-  await expect(page.getByRole("button", { name: /^テンプレート：.*わが社の型/ })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("notice-slot").getByText("取り込み結果")).toBeVisible({ timeout: 15000 });
+  await page.getByRole("button", { name: /📁 ファイル/ }).click();
+  await expect(page.getByRole("menuitem", { name: /🎨 テンプレート….*わが社の型/ })).toBeVisible(); // #843
+  await page.keyboard.press("Escape");
   await expect(page.getByTestId("start-screen")).toBeVisible(); // a template alone has no slides yet
 
   await pick("deck.scft", readFileSync(project));

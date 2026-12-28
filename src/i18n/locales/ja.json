@@ -485,7 +485,7 @@
     "unboundItem": "スライド {{slide}}: {{message}}",
     "augmentUnavailable": "テンプレートの強化はできません: {{reason}}",
     "augmented": "追加したレイアウト",
-    "augmentHint": "🎨 テンプレートのメニューの「テンプレートを強化」で {{what}} を追加できます"
+    "augmentHint": "🎨 テンプレートの画面の「テンプレートを強化」で {{what}} を追加できます"
   },
   "lang": {
     "name": "日本語",
@@ -548,6 +548,9 @@
     "localModelOnly": "ローカルモデル限定"
   },
   "masterPicker": {
+    "dialogTitle": "テンプレート",
+    "gateShared": "AI と共有中は変えられません（この資料の共有を終えると使えます）",
+    "gateBusy": "テンプレート調整中は変えられません（調整を適用するか取り消すと使えます）",
     "buttonTitle": "このデッキで使うテンプレート（選ぶ・取り込む・調整する・作る）",
     "buttonPrefix": "テンプレート：",
     "buttonLabel": "テンプレート：{{name}}",
@@ -1140,6 +1143,7 @@
     "draft": "📝 原稿入力",
     "openProject": "プロジェクトを開く",
     "saveProject": "プロジェクトを保存",
+    "template": "🎨 テンプレート",
     "projectSection": "開く・保存",
     "exportSection": "書き出す",
     "exportPdf": "📕 PDF",

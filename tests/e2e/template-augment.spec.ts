@@ -1,6 +1,6 @@
 /**
  * template-augment.spec.ts — #568 段 2/3「テンプレを強化」の GUI 経路（#612 で入口をマスターのメニューへ移した）。
- * 🎨 メニュー「加工する」の「テンプレを強化（3 列・KPI 4 個を追加）…」→ 確認 → 強化済みテンプレが「（強化）」の
+ * 🎨 テンプレートのダイアログ（#843）「加工する」の「テンプレを強化（3 列・KPI 4 個を追加）…」→ 確認 → 強化済みテンプレが「（強化）」の
  * マスターとして登録・選択され、結果バーが「強化」・レイアウト数 +2・追加レイアウト名を示す。段 3 からは無い構造
  * （N 列・比較・カード 3・KPI 3/4）を全部足すので、2/3 列・比較・KPI を持つ Midnight にはカード 3 枚だけが提案される。
  * #612: 取り込みをしていない内蔵マスターでもメニューから強化できる。元にするレイアウトが無いテンプレでは
@@ -21,12 +21,12 @@ const masterButton = (page: Page) => page.getByRole("button", { name: /^テン�
 async function importMaster(page: Page, file: string, asName: string) {
   await masterButton(page).click();
   const chooser = page.waitForEvent("filechooser");
-  await page.getByRole("menuitem", { name: /テンプレートを取り込む/ }).click();
+  await page.getByRole("dialog", { name: "テンプレート" }).getByRole("button", { name: /テンプレートを取り込む/ }).click();
   await (await chooser).setFiles({ name: asName, mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation", buffer: readFileSync(resolve(FIX, file)) });
   await expect(page.getByTestId("notice-slot").getByText("取り込み結果")).toBeVisible({ timeout: 15000 });
 }
 
-/** Open the master menu and return its 「テンプレを強化」 item. */
+/** Open the template dialog and return its 「テンプレを強化」 item. */
 async function augmentItem(page: Page) {
   await masterButton(page).click();
   return page.getByTestId("master-augment");
@@ -43,7 +43,7 @@ test.describe("テンプレを強化 (#568 / #612 menu entry)", () => {
     await expect(page.getByText("13 レイアウト")).toBeVisible();
     // the intake bar only points at the menu (no button there any more)
     await expect(page.getByTestId("intake-augment")).toHaveCount(0);
-    await expect(page.getByTestId("intake-augment-hint")).toHaveText("🎨 テンプレートのメニューの「テンプレートを強化」で 3 列・KPI 4 個 を追加できます");
+    await expect(page.getByTestId("intake-augment-hint")).toHaveText("🎨 テンプレートの画面の「テンプレートを強化」で 3 列・KPI 4 個 を追加できます");
 
     const item = await augmentItem(page);
     await expect(item).toHaveText("🧩テンプレートを強化（3 列・KPI 4 個を追加）…");
@@ -89,7 +89,7 @@ test.describe("テンプレを強化 (#568 / #612 menu entry)", () => {
     // #841 で既定の技術報告は生成テンプレ（3 列・KPI 4 個あり）になり、足すものが無い。カード 3 枚を持たない
     // 内蔵の Executive（引用を足した 32 レイアウト・#872）を選んで、取り込み無しの内蔵マスターが強化できることを確かめる。
     await masterButton(page).click();
-    await page.getByRole("menuitem", { name: /エグゼクティブ Executive/ }).click();
+    await page.getByRole("dialog", { name: "テンプレート" }).getByRole("button", { name: /エグゼクティブ Executive/ }).click();
     await expect(masterButton(page)).toContainText("エグゼクティブ Executive");
     const item = await augmentItem(page);
     await expect(item).toHaveText("🧩テンプレートを強化（カード 3 枚を追加）…");
@@ -100,7 +100,7 @@ test.describe("テンプレを強化 (#568 / #612 menu entry)", () => {
     await expect(masterButton(page)).toContainText("エグゼクティブ Executive（強化）");
     // registered: it is in the list and selected (✓)
     await masterButton(page).click();
-    await expect(page.getByRole("menuitem", { name: /✓.*（強化）/ })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "テンプレート" }).getByRole("button", { name: /✓.*（強化）/ })).toBeVisible();
   });
 
   test("#612: a template with no usable title + one-body layout disables the item with the reason", async ({ page }) => {

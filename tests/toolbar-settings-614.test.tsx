@@ -1,13 +1,13 @@
 /**
  * toolbar-settings-614.test.tsx — #614: 上部バーを文書の操作だけにする＋アイコンの役割を決める。
  *
- *  1. 上部バーのボタンは ↶ ↷ ｜ ファイル 📝原稿 🎨マスター ｜ ✨AI ⚙ の順。
+ *  1. 上部バーのボタンは ↶ ↷ ｜ ファイル 📝原稿 ｜ ✨AI ⚙ の順。
  *     言語（JA/EN）・テーマ（🌙☀◐）・ヘルプ（?）はバーに直接並べず、⚙ のメニューに入れる。
  *  2. ⚙ のメニューから、言語・テーマ・ヘルプに届く。AI 接続設定は ✨ AI パネルにだけ置く（#950）。
  *  3. ✨ は AI の機能だけに使う（目次の生成・更新通知には使わない）。
  *  4. ＋ は「追加」だけ：マスターの取り込みは 📥、Re-make は 🔁（取り込み結果の帯と同じアイコン）。
  *     📝 は原稿だけ：ファイル → Markdown の書き出しは 📄。
- * 数の上限（ボタン ≤ 7）と記号の許可リスト（✨・＋）は tests/ux-budget.test.tsx に集約（#648・R8）。
+ * 数の上限（ボタン ≤ 6）と記号の許可リスト（✨・＋）は tests/ux-budget.test.tsx に集約（#648・R8）。
  * DOM 環境は無いので、react-dom/server で描画して確かめる（先例 tests/master-menu.test.tsx）。#724: メニューの中身
  * （SettingsPanel・MasterMenu）は shadcn の DropdownMenu の中身なので、単体で描くときは DropdownMenu（Root）で包む。
  */
@@ -17,7 +17,6 @@ import { resolve } from "path";
 import { renderToStaticMarkup } from "react-dom/server";
 import i18n from "../src/i18n"; // init side-effect → useTranslation interpolates (ja default)
 import Toolbar from "../src/components/Toolbar";
-import MasterPicker from "../src/components/MasterPicker";
 import { SettingsPanel } from "../src/components/SettingsMenu";
 import GenerateSlideMenu from "../src/components/GenerateSlideMenu";
 import UpdateBanner from "../src/components/UpdateBanner";
@@ -55,15 +54,15 @@ const topBar = () =>
       canRedo
       onHelp={noop}
       onDraft={noop}
-      master={<MasterPicker masters={masters} activeId="builtin-gijutsu" onSelect={noop} onImport={noop} onRemake={noop} onCreate={noop} />}
+      template={{ name: "技術報告 スタンダード水色", onOpen: noop }}
     />,
   );
 const buttons = (html: string) => [...html.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1].replace(/<[^>]+>/g, "").trim());
 
 describe("#614 上部バー: 文書の操作だけ", () => {
-  it("ボタンは ↶ ↷ ファイル 📝原稿 🎨マスター ✨AI ⚙ の順（数の上限は ux-budget）", () => {
+  it("ボタンは ↶ ↷ ファイル 📝原稿 ✨AI ⚙ の順（数の上限は ux-budget）", () => {
     const b = buttons(topBar());
-    expect(b).toEqual(["↶", "↷", "📁 ファイル▾", "📝 原稿入力", "🎨テンプレート：技術報告 スタンダード水色▾", "✨ AI", "⚙"]);
+    expect(b).toEqual(["↶", "↷", "📁 ファイル▾", "📝 原稿入力", "✨ AI", "⚙"]);
   });
 
   it("言語・テーマ・ヘルプはバーに直接並べない（⚙ のメニューへ）", () => {
