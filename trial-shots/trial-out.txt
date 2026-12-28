@@ -1,0 +1,68 @@
+
+== start
+  open: ok
+PASS  first start  4511 ms
+  open: ok
+PASS  second start  844 ms
+Executable=/Applications/SlideCraft.app/Contents/MacOS/diagram-pipeline-desktop
+Identifier=com.slidecraft.desktop
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20400 size=75791 flags=0x2(adhoc) hashes=2362+3 location=embedded
+Signature=adhoc
+kMDItemContentType     = ""
+kMDItemContentTypeTree = (null)
+/Applications/SlideCraft.app: rejected
+
+== files
+  open: ok
+suggested: 116:121: execution error: System Events got an error: Can’t get window 1 of process 1 whose bundle identifier = "com.slidecraft.desktop" whose value of attribute "AXSubrole" ≠ "AXStandardWindow". Invalid index. (-1719)
+PASS  project saved  311048 /Users/runner/Documents: total 0 drwxr-xr-x 3 runner staff 96 Dec 28 11:25 資料 (案)&提案 drwx------+ 4 runner staff 128 Dec 28 11:25 . drwxr-x---+ 40 runner staff 1280 Dec 28 11:22 .. -rw-r--r-- 1 runner staff 0 Dec 14 04:03 .localized /Users/runner/Documents/資料 (案)&提案: total 608 -rw-r--r-- 1 runner staff 311048 Dec 28 11:25 提案 第1版.scft drwxr-xr-x 3 runner staff 96 Dec 28 11:25 . drwx------+ 4 runner staff 128 Dec 28 11:25 ..
+PASS  Cmd+S writes back without a panel  | 足せる欄 | ＋ 副題 | ＋ 分類 | ＋ 日付 | ＋ フッター | スライドの設定 | 並べ方・見せ方・章・ノート | ▸ | プレビュー — スライド 1 | 🎨 | 技術報告 スタンダード水色 | 移行計画レビュー | − | 100% | ＋ | /Users/runner/Documents/資料 (案)&提案/提案 第1版.scft | 保存しました: 提案 第1版.scft
+save as: 116:121: execution error: System Events got an error: Can’t get window 1 of process 1 whose bundle identifier = "com.slidecraft.desktop" whose value of attribute "AXSubrole" ≠ "AXStandardWindow". Invalid index. (-1719)
+出力.pptx 116:121: execution error: System Events got an error: Can’t get window 1 of process 1 whose bundle identifier = "com.slidecraft.desktop" whose value of attribute "AXSubrole" ≠ "AXStandardWindow". Invalid index. (-1719)
+PASS  出力.pptx  65742
+出力.pdf 116:121: execution error: System Events got an error: Can’t get window 1 of process 1 whose bundle identifier = "com.slidecraft.desktop" whose value of attribute "AXSubrole" ≠ "AXStandardWindow". Invalid index. (-1719)
+PASS  出力.pdf  76129
+出力.zip 116:121: execution error: System Events got an error: Can’t get window 1 of process 1 whose bundle identifier = "com.slidecraft.desktop" whose value of attribute "AXSubrole" ≠ "AXStandardWindow". Invalid index. (-1719)
+PASS  出力.zip  172132
+原稿.md 116:121: execution error: System Events got an error: Can’t get window 1 of process 1 whose bundle identifier = "com.slidecraft.desktop" whose value of attribute "AXSubrole" ≠ "AXStandardWindow". Invalid index. (-1719)
+PASS  原稿.md  309
+mdls: kMDItemContentType = (null)
+PASS  double click while running  SlideCraft | ↶ | ↷ | 📁 ファイル | ▾ | 📝 原稿入力 | ✨ AI | ⚙ | 受け取った版 | × | 届いた版 | × | スライド | 📑 | ＋ | 移行計画レビュー | ⧉ | 🗑 | 1 | 現状分析 | •月間は73パーセント | •応答は3.2秒 | 2 | ⧉ | 🗑 | 2 | 流れ | 申込 | 審査 | 契約 | 3 | ⧉ | 🗑 
+  open: ok
+PASS  double click, cold start  1488 ms SlideCraft | ↶ | ↷ | 📁 ファイル | ▾ | 📝 原稿入力 | ✨ AI | ⚙ | 提案 第1版 | × | スライド | 📑 | ＋ | 移行計画レビュー | ⧉ | 🗑 | 1 | 現状分析 | •月間は73パーセント | •応答は3.2秒 | 2 | ⧉ | 🗑 | 2 | 流れ | 申込 | 審査 | 契約 | 3 | ⧉ | 🗑 | 3 | スライドエ
+PASS  still shown after 2.5 s  
+
+== readonly
+  open: ok
+116:121: execution error: System Events got an error: Can’t get window 1 of process 1 whose bundle identifier = "com.slidecraft.desktop" whose value of attribute "AXSubrole" ≠ "AXStandardWindow". Invalid index. (-1719)
+PASS  a locked file shows the reason  フッター | スライドの設定 | 並べ方・見せ方・章・ノート | ▸ | プレビュー — スライド 1 | 🎨 | 技術報告 スタンダード水色 | 保存できませんでした。ファイルがほかのアプリで開かれていないか、書き込める場所かを確かめるか、「名前を付けて保存」で別の場所に保存してください。 | failed to open file at path: /Users/runner/Documents/資料 (案)&提案/x/a.scft with error: Operation not permitted (os error 1) | × | 移行計画レビュー | − | 100% | ＋
+PASS  the locked file is untouched  
+
+== mcp
+  open: ok
+   err slidecraft mcp: ready (solo stdio, saves to Documents/SlideCraft)
+
+PASS  MCP server  
+   err slidecraft mcp: forwarding to live host at http://127.0.0.1:49466/mcp
+
+PASS  the app asks  
+破棄する,資料を戻す
+PASS  works after approval  {"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"{\"slideCount\":3,\"diagnostics\":[],\"contract\":{\"layouts\":[\"Title.1Title.Single\",\"Statement.1Message.Single\",\"Content.1Body.Single\",\"Content.1Body.Single+1Callout\",\"KPI.1Value.Single\",\"KPI.3Value.Equal\",\"Compare.2O
+PASS  export_pptx {}  202 ms {"path":"file:///Users/runner/Documents/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC.pptx","file":"/Users/runner/Documents/SlideCraft/移行計画レビュー.pptx","skipped":[]}
+PASS  export_pptx {}  202 ms {"path":"file:///Users/runner/Documents/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC%20(2).pptx","file":"/Users/runner/Documents/SlideCraft/移行計画レビュー (2).pptx","skipped":[]}
+PASS  export_pptx {"filename":"提案 第1版.pptx"}  203 ms {"path":"file:///Users/runner/Documents/SlideCraft/%E6%8F%90%E6%A1%88%20%E7%AC%AC1%E7%89%88.pptx","file":"/Users/runner/Documents/SlideCraft/提案 第1版.pptx","skipped":[]}
+PASS  save_project {}  201 ms {"path":"file:///Users/runner/Documents/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC.scft","file":"/Users/runner/Documents/SlideCraft/移行計画レビュー.scft"}
+PASS  export_pdf {}  3579 ms {"path":"file:///Users/runner/Documents/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC.pdf","file":"/Users/runner/Documents/SlideCraft/移行計画レビュー.pdf","pages":3,"skipped":[]}
+PASS  export_png {}  1768 ms {"path":"file:///Users/runner/Documents/SlideCraft/%E7%A7%BB%E8%A1%8C%E8%A8%88%E7%94%BB%E3%83%AC%E3%83%93%E3%83%A5%E3%83%BC.zip","file":"/Users/runner/Documents/SlideCraft/移行計画レビュー.zip","slides":3,"width":1920,"height":1080,"skipped":[]}
+PASS  the first file is unchanged  
+PASS  a number is added  移行計画レビュー.pptx | 移行計画レビュー (2).pptx | 提案 第1版.pptx | 移行計画レビュー.scft | 移行計画レビュー.pdf | 移行計画レビュー.zip
+
+== crash
+  open: ok
+PASS  no helper left after a crash  
+  open: ok
+PASS  starts again  1426
+PASS  asks  | 保存していなかった資料が残っています | 前回、SlideCraft が途中で終わりました。最後に控えた時点の内容に戻せます。 | 移行計画レビュー | 2026/12/28 11:26 | 移行計画レビュー | 2026/12/28 11:27 | 移行計画レビュー | 2026/12/28 11:28 | 移行計画レビュー | 2026/12/28 11:28 | 破棄する | 資料を戻す
+PASS  unsaved deck offered again  
+28/28 passed
