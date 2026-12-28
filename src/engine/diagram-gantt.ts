@@ -12,7 +12,8 @@
 import { BUILTIN_GANTT, type GanttColors } from "./series-colors";
 import { DiagramSpecSchema, type DiagramSpec } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
-import type { DrawTarget } from "./draw-target";
+import { chartLayoutSize, estTextWidth, type DrawTarget } from "./draw-target";
+import { textRoom } from "./figure-text";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 
 // ── date helpers (deterministic, timezone-independent) ──
@@ -121,14 +122,19 @@ export interface GanttLayout {
   legend: { color: string; label: string }[];
   legendY: number;
   labelColW: number;
+  legendPitch: number;
   bbox: { minX: number; minY: number; maxX: number; maxY: number };
 }
 
-// Pick a "nice" tick interval (days) giving ≤8 ticks across the span.
-function niceInterval(maxDay: number): number {
-  for (const c of [1, 2, 3, 7, 14, 30, 60, 90, 180]) if (maxDay / c <= 8) return c;
+// Pick a "nice" tick interval (days) giving at most `most` ticks across the span.
+function niceInterval(maxDay: number, most: number): number {
+  for (const c of [1, 2, 3, 7, 14, 30, 60, 90, 180]) if (maxDay / c <= most) return c;
   return 365;
 }
+
+/** In a region: the narrowest bar area, and the lowest row (inches). */
+const MIN_CHART_W = 2.2;
+const MIN_ROW_H = 0.26;
 
 const STATUS_LEGEND: { key: keyof GanttColors; label: string }[] = [
   { key: "planned", label: "予定" },
@@ -137,23 +143,15 @@ const STATUS_LEGEND: { key: keyof GanttColors; label: string }[] = [
   { key: "crit", label: "重要" },
 ];
 
-export function computeGanttLayout(spec: DiagramSpec, contentTop: number, colors: GanttColors = BUILTIN_GANTT): GanttLayout {
+/** @param region the region the chart will be fitted into (inches): laid out for that size, so its text is readable
+ *    there (figure-text). Omitted → the full-slide layout. */
+export function computeGanttLayout(spec: DiagramSpec, contentTop: number, colors: GanttColors = BUILTIN_GANTT, region?: { w: number; h: number }): GanttLayout {
   const g = spec.gantt;
   const tasks = g?.tasks ?? [];
-  const labelColW = 2.0;
-  const chartX0 = labelColW + 0.4;
-  const chartX1 = SLIDE_W - 0.4;
-  const chartW = chartX1 - chartX0;
-  const maxDay = Math.max(1, ...tasks.map((t) => t.end));
-  const interval = niceInterval(maxDay);
-  const chartMaxDay = Math.ceil(maxDay / interval) * interval; // round up so the last tick aligns with the edge
-  const dayToX = (d: number) => chartX0 + (d / chartMaxDay) * chartW;
-
   // count rows (a section header row precedes each section's tasks) + row height
   let nRows = 0;
   let lastSec: string | null = null;
   for (const t of tasks) { if (t.section !== lastSec) { nRows++; lastSec = t.section; } nRows++; }
-  const rowH = Math.max(0.26, Math.min(0.42, (SLIDE_H - contentTop - 1.2) / Math.max(nRows, 1)));
 
   // status legend — only the statuses actually used (computed early for block height)
   const used = new Set<keyof GanttColors>();
@@ -162,6 +160,25 @@ export function computeGanttLayout(spec: DiagramSpec, contentTop: number, colors
     used.add(statusKey(t.status));
   }
   const legend = STATUS_LEGEND.filter((l) => used.has(l.key)).map(({ key, label }) => ({ label, color: colors[key] }));
+
+  // the width, and the row height: a region gives both (the names' column only as wide as its names)
+  const labelColW = region ? Math.min(2.0, Math.max(0.6, ...tasks.map((t) => estTextWidth(t.name, 9) / 72 + 0.1))) : 2.0;
+  const legendPitch = region ? 0.85 : 1.5;
+  const chrome = legend.length ? 1.19 : 0.89; // the bounds' height without the rows
+  const size = region && chartLayoutSize(
+    textRoom(region),
+    { w: Math.max(labelColW + 0.9 + MIN_CHART_W, 0.4 + legend.length * legendPitch), h: chrome + nRows * MIN_ROW_H },
+    computeGanttLayout(spec, contentTop, colors).bbox,
+  );
+  const right = size ? 0.1 + size.w : SLIDE_W - 0.2;
+  const rowH = Math.max(MIN_ROW_H, Math.min(0.42, (size ? size.h - chrome : SLIDE_H - contentTop - 1.2) / Math.max(nRows, 1)));
+  const chartX0 = labelColW + 0.4;
+  const chartX1 = right - (size ? 0.4 : 0.2); // in a region, room for the "30日" after the last bar
+  const chartW = chartX1 - chartX0;
+  const maxDay = Math.max(1, ...tasks.map((t) => t.end));
+  const interval = niceInterval(maxDay, size ? Math.max(2, Math.min(8, Math.floor(chartW / 0.5))) : 8);
+  const chartMaxDay = Math.ceil(maxDay / interval) * interval; // round up so the last tick aligns with the edge
+  const dayToX = (d: number) => chartX0 + (d / chartMaxDay) * chartW;
 
   // Centre the whole block vertically so the date axis at the TOP clears the
   // slide's title/subtitle (top-aligning put the date labels over the header).
@@ -197,8 +214,8 @@ export function computeGanttLayout(spec: DiagramSpec, contentTop: number, colors
   const legendY = rowsTop + nRows * rowH + 0.14;
 
   return {
-    axisY, axisX0: chartX0, axisX1: chartX1, ticks, sections, bars, legend, legendY, labelColW,
-    bbox: { minX: 0.1, minY: top - 0.05, maxX: SLIDE_W - 0.2, maxY: legendY + (legend.length ? 0.4 : 0.1) },
+    axisY, axisX0: chartX0, axisX1: chartX1, ticks, sections, bars, legend, legendY, labelColW, legendPitch,
+    bbox: { minX: 0.1, minY: top - 0.05, maxX: right, maxY: legendY + (legend.length ? 0.4 : 0.1) },
   };
 }
 
@@ -222,8 +239,8 @@ export function paintGantt(dt: DrawTarget, lay: GanttLayout, theme: ThemeConfig)
   for (const s of lay.sections) {
     dt.beginGroup();
     dt.text([{ text: s.label, fontSize: 11, fontFace: fonts.heading, color: ink, bold: true }],
-      { x: 0.3, y: s.y, w: 4, h: s.h }, { align: "left", valign: "middle", shrink: true });
-    dt.line({ x: 0.3, y: s.y + s.h - 0.05 }, { x: SLIDE_W - 0.4, y: s.y + s.h - 0.05 }, { color: accent, width: 1.25, arrow: false });
+      { x: 0.3, y: s.y, w: Math.min(4, lay.axisX1 - 0.3), h: s.h }, { align: "left", valign: "middle", shrink: true });
+    dt.line({ x: 0.3, y: s.y + s.h - 0.05 }, { x: lay.axisX1, y: s.y + s.h - 0.05 }, { color: accent, width: 1.25, arrow: false });
     dt.endGroup();
   }
 
@@ -238,7 +255,7 @@ export function paintGantt(dt: DrawTarget, lay: GanttLayout, theme: ThemeConfig)
     } else {
       dt.shape("rounded_rect", { x: b.x, y: b.y, w: b.w, h: b.h }, { fill: b.color, line: { color: b.color, width: 0 }, rectRadius: Math.min(b.h / 2, 0.08) });
       // duration label just to the right of the bar
-      dt.text([{ text: `${b.days}d`, fontSize: 8, fontFace: fonts.body, color: ink, bold: false }],
+      dt.text([{ text: `${b.days}日`, fontSize: 9, fontFace: fonts.body, color: ink, bold: false }],
         { x: b.x + b.w + 0.06, y: b.rowY, w: 0.7, h: b.rowH }, { align: "left", valign: "middle", shrink: true });
     }
     dt.endGroup();
@@ -246,11 +263,11 @@ export function paintGantt(dt: DrawTarget, lay: GanttLayout, theme: ThemeConfig)
 
   // status legend (only the statuses used)
   lay.legend.forEach((lg, i) => {
-    const lx = 0.3 + i * 1.5;
+    const lx = 0.3 + i * lay.legendPitch;
     dt.beginGroup();
     dt.shape("rect", { x: lx, y: lay.legendY + 0.05, w: 0.18, h: 0.18 }, { fill: lg.color, line: { color: lg.color, width: 0 } });
     dt.text([{ text: lg.label, fontSize: 9, fontFace: fonts.body, color: ink, bold: false }],
-      { x: lx + 0.26, y: lay.legendY, w: 1.2, h: 0.28 }, { align: "left", valign: "middle", shrink: true });
+      { x: lx + 0.26, y: lay.legendY, w: lay.legendPitch - 0.3, h: 0.28 }, { align: "left", valign: "middle", shrink: true });
     dt.endGroup();
   });
 }

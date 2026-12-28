@@ -13,6 +13,7 @@ import type { DiagramSpec } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { chartLayoutSize, type DrawTarget } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
+import { textRoom } from "./figure-text";
 
 export const SERIES_COLORS = ["#3B82F6", "#F59E0B", "#10B981", "#EF4444", "#8B5CF6", "#06B6D4"];
 /** Concentric grid rings (the native chart's major unit is axis top / RINGS — pptx-native-chart, #566). */
@@ -79,7 +80,7 @@ export function computeRadarLayout(spec: DiagramSpec, contentTop: number, fit?: 
   const titleH = spec.title ? 0.4 : 0.1;
   const legendH = series.length > 1 ? 0.45 : 0;
   const avail = SLIDE_H - contentTop - 0.3;
-  const frame = fit && regionFrame(spec, contentTop, fit);
+  const frame = fit && regionFrame(spec, contentTop, textRoom(fit));
   const R = frame?.R ?? Math.max(1.2, Math.min((SLIDE_W - 3.6) / 2, (avail - titleH - legendH - 1.0) / 2, 2.5));
   const blockH = titleH + 2 * R + 0.9 + legendH;
   const top = contentTop + Math.max(0, (avail - blockH) / 2);

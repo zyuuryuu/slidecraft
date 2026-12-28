@@ -13,10 +13,10 @@
  * diagram-zones.ts (groups/lanes/buses). Coordinates are inches.
  */
 
-import { NodeStyleSchema, type DiagramSpec, type EdgeStyle, type Node } from "./schema";
-import { DEFAULT_THEME, figureColorsOf, type ThemeConfig } from "./theme";
+import { type DiagramSpec, type EdgeStyle } from "./schema";
+import { DEFAULT_THEME } from "./theme";
 import { chosenColor, labelInk } from "./diagram-label-ink";
-import { placeEdgeLabels, type Segment } from "./edge-label-place";
+import { placeEdgeLabelsLarge, type Segment } from "./edge-label-place";
 import {
   computeLayout,
   computeLayoutWithLanes,
@@ -36,7 +36,6 @@ import {
   fitTransform,
   type DrawTarget,
   type PaintOptions,
-  type ResolvedStyle,
 } from "./draw-target";
 import { paintShape, paintPath, paintHeaderBar, umlEdgeStyle, paintUmlMarker, paintCrowFoot, endMarkBox, CROW_FOOT_REACH, UML_MARKER_REACH } from "./diagram-draw";
 import { computeSequenceLayout, paintSequence } from "./diagram-sequence";
@@ -50,8 +49,12 @@ import { computeXychartLayout, paintXychart } from "./diagram-xychart";
 import { computeScatterLayout, paintScatter } from "./diagram-scatter";
 import { computeRadarLayout, paintRadar } from "./diagram-radar";
 import { computeKpiLayout, paintKpi } from "./diagram-kpi";
+import { nodeTextScale } from "./diagram-node-text";
+import { resolveNodeStyle } from "./diagram-node-style";
+import { EDGE_TEXT_PT } from "./figure-text";
 import { paintGroupZones, paintSwimlanes, paintFanInBus, paintFanOutBus } from "./diagram-zones";
 
+export { resolveNodeStyle };
 // Re-export the draw abstraction so backends import everything from one place.
 export type {
   DrawTarget,
@@ -82,32 +85,6 @@ function paintFitted(
   dt.beginGroup();
   paint(dt);
   dt.endGroup();
-}
-
-const UNCHOSEN_INK = NodeStyleSchema.parse({}).font_color.toUpperCase();
-
-/** The style a node is painted with: defaults ← its classDef ← its inline `style`. ONE resolution
- *  shared by the painter and by the shrink diagnostic (#473) that reads the painted label font (R8). A node with no
- *  fill of its own takes `theme`'s box colour, with that box's ink unless its text has a colour too (#945; the schema
- *  fills white in, so white there means "not chosen"). */
-export function resolveNodeStyle(spec: DiagramSpec, node: Node, theme: ThemeConfig = DEFAULT_THEME): ResolvedStyle {
-  const style: ResolvedStyle = {
-    fill: undefined,
-    border: undefined,
-    border_width: 1.5,
-    border_dash: false,
-    font_color: "#FFFFFF",
-    font_size: 11,
-    font_bold: true,
-  };
-  if (node.class && spec.classDefs[node.class]) Object.assign(style, spec.classDefs[node.class]);
-  if (node.style) Object.assign(style, node.style);
-  if (!style.fill) {
-    const { box } = figureColorsOf(theme);
-    style.fill = box.fill;
-    if (style.font_color.toUpperCase() === UNCHOSEN_INK) style.font_color = box.ink;
-  }
-  return style;
 }
 
 /** A node-edge diagram's node positions (full-slide inches) and the transform that confines it to a region
@@ -191,12 +168,12 @@ export function paintDiagram(
     return;
   }
   if (spec.type === "timeline") {
-    const tl = computeTimelineLayout(spec, contentTop);
+    const tl = computeTimelineLayout(spec, contentTop, fit);
     paintFitted(t, options, tl.bbox, (dt) => paintTimeline(dt, tl, theme));
     return;
   }
   if (spec.type === "quadrant") {
-    const ql = computeQuadrantLayout(spec, contentTop);
+    const ql = computeQuadrantLayout(spec, contentTop, fit);
     paintFitted(t, options, ql.bbox, (dt) => paintQuadrant(dt, ql, theme, spec.quadrant));
     return;
   }
@@ -206,12 +183,12 @@ export function paintDiagram(
     return;
   }
   if (spec.type === "gantt") {
-    const gl = computeGanttLayout(spec, contentTop, ganttColors(theme.figure?.series));
+    const gl = computeGanttLayout(spec, contentTop, ganttColors(theme.figure?.series), fit);
     paintFitted(t, options, gl.bbox, (dt) => paintGantt(dt, gl, theme));
     return;
   }
   if (spec.type === "journey") {
-    const jl = computeJourneyLayout(spec, contentTop);
+    const jl = computeJourneyLayout(spec, contentTop, fit);
     paintFitted(t, options, jl.bbox, (dt) => paintJourney(dt, jl, theme));
     return;
   }
@@ -239,6 +216,8 @@ export function paintDiagram(
   const { positions, laneInfos, transform } = nodeEdgeLayout(spec, contentTop, options);
   const posMap = new Map(positions.map((p) => [p.nodeId, p]));
   const layoutScale = positions.length > 0 ? positions[0].scale : 1.0;
+  const drawScale = transform?.scale ?? 1;
+  const textScale = options.plainText ? 1 : nodeTextScale(spec.nodes, positions, (n) => resolveNodeStyle(spec, n, theme), drawScale, options.region?.textPt);
 
   // Confine to a region (diagram-beside-text): scale+translate every draw call.
   // Title/background were already drawn (or omitted) on the untransformed target.
@@ -253,7 +232,7 @@ export function paintDiagram(
 
   const laneMarks = paintSwimlanes(dt, laneInfos, spec.direction, contentTop, theme);
 
-  const { boxes: groupBboxes, names: groupNames } = paintGroupZones(dt, spec, posMap, theme, layoutScale);
+  const { boxes: groupBboxes, names: groupNames } = paintGroupZones(dt, spec, posMap, theme, layoutScale, Math.max(1, Math.min(textScale, EDGE_TEXT_PT / (ds.group_label_font_size * layoutScale * drawScale))));
 
   const nodeMap = new Map(spec.nodes.map((n) => [n.id, n]));
 
@@ -263,7 +242,7 @@ export function paintDiagram(
 
     // A node = its box + label (+ class compartments) as one sub-group.
     dt.beginGroup();
-    paintShape(dt, node, pos, resolveNodeStyle(spec, node, theme), theme, layoutScale);
+    paintShape(dt, node, pos, resolveNodeStyle(spec, node, theme), theme, layoutScale, textScale);
     dt.endGroup();
   }
 
@@ -349,9 +328,10 @@ export function paintDiagram(
     ];
   });
   const labelled = routed.filter((r) => r.edge.label);
-  const labels = new Map(placeEdgeLabels(
+  const labels = new Map(placeEdgeLabelsLarge(
     labelled.map((r) => ({ text: r.edge.label ?? "", points: r.points, fontSize: edgeFs })),
     { nodes: positions, lines: drawnLines, marks: [...laneMarks, ...groupNames, ...marks], frames: [...groupBboxes.values()].map(([x, y, x1, y1]) => ({ x, y, w: x1 - x, h: y1 - y })) },
+    options.plainText ? 1 : EDGE_TEXT_PT / (edgeFs * drawScale),
   ).map((l, i) => [labelled[i].edge, l]));
 
   for (const { edge, routeType, points } of routed) {
@@ -387,7 +367,7 @@ export function paintDiagram(
     if (label) {
       const { box } = label;
       const ink = labelInk(es.color, { x: box.x + box.w / 2, y: box.y + box.h / 2 }, drawn, theme);
-      dt.text(label.lines.map((text) => ({ text, fontSize: edgeFs, fontFace: fonts.body, color: ink, bold: true })), box, { align: "center", tight: true });
+      dt.text(label.lines.map((text) => ({ text, fontSize: label.fontSize, fontFace: fonts.body, color: ink, bold: true })), box, { align: "center", tight: true });
     }
     dt.endGroup();
   }
