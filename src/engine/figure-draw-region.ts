@@ -80,7 +80,7 @@ export function soloDiagramRegion(spec: DiagramSpec, frame: Box): Box | undefine
 }
 
 /** The types whose size is their own choice of plot area, not a row of boxes: enlarging them only thickens bars. */
-const CHARTS: ReadonlySet<string> = new Set(["pie", "xychart", "radar", "kpi"]);
+const CHARTS: ReadonlySet<string> = new Set(["pie", "xychart", "scatter", "radar", "kpi"]);
 export const isChartSpec = (spec: DiagramSpec): boolean => CHARTS.has(spec.type);
 const MIN_ENLARGE = 1.05; // less than this is not visible
 
