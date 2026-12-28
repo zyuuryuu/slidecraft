@@ -13,6 +13,8 @@ import JSZip from "jszip";
 import { renderToStaticMarkup } from "react-dom/server";
 import { loadTemplate, type PlaceholderInfo } from "../src/engine/template-loader";
 import { findSlideLayout } from "../src/engine/body-arrange-layout";
+import { paragraphWidthIn } from "../src/engine/text-fit";
+import type { Paragraph } from "../src/engine/slide-schema";
 import { boldFace, withRealBold } from "../src/engine/real-bold";
 import { SlideCard } from "../src/components/SlidePreview";
 import * as S from "../src/mcp/session";
@@ -113,11 +115,21 @@ describe.each(FILES)("%s", (file) => {
   });
 });
 
-it("社外のテンプレートには改行を入れない", async () => {
+it("社外のテンプレートでは、題名に改行を入れず、本文は語の途中か 1〜2 文字で折れるときだけ文節で折る", async () => {
   const zip = await JSZip.loadAsync(readFileSync(resolve(DIR, FILES.find((f) => f.includes("Pitch"))!)));
   zip.file("docProps/core.xml", (await zip.file("docProps/core.xml")!.async("string")).replace("SlideCraft</dc:creator>", "ACME</dc:creator>"));
-  const { xml } = await exported(await zip.generateAsync({ type: "uint8array" }), `<!-- slide: Content.1Body.Single -->\n# ${TITLE}\n\n- 本文`);
+  const acme = await zip.generateAsync({ type: "uint8array" });
+  const body = async (text: string) => textIn((await exported(acme, `<!-- slide: Column.3Body.Equal -->\n# ${TITLE}\n\n<!-- col -->\n- ${text}\n\n<!-- col -->\n- 短い\n\n<!-- col -->\n- 短い`)).xml, "Body1.Left");
+  const { xml } = await exported(acme, `<!-- slide: Content.1Body.Single -->\n# ${TITLE}\n\n- 本文`);
   expect(textIn(xml, "SlideTitle.Header")).toBe(TITLE);
+  const t = await loadTemplate(acme);
+  const { style } = t.layouts.find((l) => l.name === "Column.3Body.Equal")!.placeholders.find((p) => p.name === "Body1.Left")!;
+  const chars = Math.floor((paragraphWidthIn({ segments: [], bullet: true } as unknown as Paragraph, style) * 72) / style.fontSize);
+  const filler = "確認と承認と転記と点検と集計と".slice(0, chars - 1); // 「問い合わせ」の途中で折れる長さ
+  const broken = await body(`${filler}問い合わせも少なくなる`);
+  expect(broken).toContain("\n");
+  for (const line of broken.split("\n").slice(1)) expect(line).not.toMatch(/^(い合わせ|合わせ|わせ|せ|る|くなる|なる)/);
+  expect(await body("短い文")).toBe("短い文");
 });
 
 describe("real-bold", () => {
