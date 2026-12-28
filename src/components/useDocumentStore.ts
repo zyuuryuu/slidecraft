@@ -269,7 +269,7 @@ export function useDocumentStore(initialDoc: Partial<DocState> = {}) {
   const fillTemplate = useCallback((id: string, patch: Partial<DocState>) => dispatch({ type: "fillTemplate", id, patch }), []);
   const restoreTemplate = useCallback((id: string, to: TemplateState & { deck: DeckIR | null }) => dispatch({ type: "restoreTemplate", id, to }), []);
   /** By id, not "active": a save is async, and closing asks about background tabs too (#1033). */
-  const markSaved = useCallback((id: string, saved: SavedMark) => dispatch({ type: "patchDoc", id, patch: { saved } }), []);
+  const markSaved = useCallback((id: string, saved: SavedMark, file?: Pick<DocState, "filePath" | "title">) => dispatch({ type: "patchDoc", id, patch: { saved, ...file } }), []);
   /** #616 collab: the host replaced a doc's template (AI augment/adjust_template) → set it on the tab mirroring
    *  that host doc (by hostDocId, not "active" — the user may have switched tabs meanwhile). Not an undo step. */
   const setHostDocTemplate = useCallback(

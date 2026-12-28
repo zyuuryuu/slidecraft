@@ -368,6 +368,10 @@
     "cannotDeleteLastSlide": "最後の1枚は削除できません（スライドは最低1枚必要です）。"
   },
   "deckIo": {
+    "openFailed": "ファイルを読み込めません: {{error}}",
+    "saveFailed": "保存できませんでした。ファイルがほかのアプリで開かれていないか、書き込める場所かを確かめるか、「名前を付けて保存」で別の場所に保存してください。\n{{error}}",
+    "saved": "保存しました: {{name}}",
+    "htmlFailed": "HTML を書き出せません: {{error}}",
     "projectOpenFailed": "プロジェクトを開けません: {{error}}",
     "pptxFailed": "PPTX を書き出せません: {{error}}",
     "figureStopsExport": "スライド {{slides}} の図が正しくないため、{{format}} を書き出せません。図を直してから、もう一度書き出してください。\n{{reason}}",
@@ -1147,6 +1151,7 @@
     "draft": "📝 原稿入力",
     "openProject": "プロジェクトを開く",
     "saveProject": "プロジェクトを保存",
+    "saveProjectAs": "名前を付けて保存",
     "template": "🎨 テンプレート",
     "projectSection": "開く・保存",
     "exportSection": "書き出す",

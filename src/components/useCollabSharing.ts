@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import i18n from "../i18n";
-import { deckTitle } from "../engine/md-serializer";
+import { tabTitle } from "./tab-title";
 import type { Decision } from "../mcp/host-approval";
 import type { useCollab } from "./useCollab";
 import type { DocState } from "./useDocumentStore";
@@ -45,11 +45,6 @@ export interface CollabSharing {
 /** How often to start over when the document keeps changing while it goes up. */
 const SHARE_TRIES = 5;
 const reasonOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
-
-/** What the human knows a tab by: its name, or the first slide's title while it has none. */
-export function tabTitle(d: Pick<DocState, "title" | "history">): string {
-  return d.title && d.title !== i18n.t("controller.untitledDoc") ? d.title : (deckTitle(d.history.present) ?? d.title);
-}
 
 export function useCollabSharing({ collab, docs, activeId, linkHostDoc, notify }: CollabSharingArgs): CollabSharing {
   const { openOnHost, isOnHost, endSharingDoc, callHost, decide, decideDocument } = collab;
