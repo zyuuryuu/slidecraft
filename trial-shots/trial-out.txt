@@ -1,0 +1,26 @@
+== usual
+== moved to OneDrive
+== moved, and the folder is gone
+== not allowed to write
+== Japanese user name
+profile: C:\Users\runneradmin
+  err slidecraft mcp: ready (solo stdio, saves to Documents/SlideCraft)
+  new: {"slideCount":2,"diagnostics":[],"contract":{"layouts":["Title.1Title.Single","Statement.1Message.Single","Content.1Body.Single","Content.1Body.Single
+node.exe : node:path:528
+At C:\trial\user.ps1:3 char:1
++ & C:\trial\node.exe C:\trial\docs.mjs C:\trial\dist\cli.cjs C:\trial\ ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (node:path:528:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+      validateString(arg, 'path');
+      ^
+
+TypeError [ERR_INVALID_ARG_TYPE]: The "path" argument must be of type string. Received undefined
+    at Object.join (node:path:528:7)
+    at exportsLandIn (file:///C:/trial/docs.mjs:7:20)
+    at file:///C:/trial/docs.mjs:23:14 {
+  code: 'ERR_INVALID_ARG_TYPE'
+}
+
+Node.js v22.24.0
