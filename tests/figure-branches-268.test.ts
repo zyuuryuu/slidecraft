@@ -115,7 +115,7 @@ describe("the labels of branches", () => {
 
 describe("room for the labels beside text", () => {
   const FLOW = "flowchart TD\nA[申請] --> B{金額は10万円以上か}\nB -->|はい| C[部長の承認]\nB -->|いいえ| D[課長の承認]\nC --> E[経理]\nD --> E";
-  for (const column of [HALF, { x: 7.6, y: 1.25, w: 5.1, h: 5.1 }]) {
+  for (const column of [HALF, { x: 7.6, y: 1.25, w: 5.1, h: 5.1 }, { x: 6.9, y: 1.8, w: 5.3, h: 4.7 }]) {
     it(`each stands below the branching line, right beside its arrow (${column.w}in wide)`, () => {
       const s = mermaid(FLOW);
       const region = arrangedIn(s, column);
@@ -181,5 +181,17 @@ describe("the name of a line back, and where names break", () => {
     const paragraph = [...xml.matchAll(/<a:p>.*?<\/a:p>/g)].map((m) => m[0]).find((p) => p.includes("請求書を"))!;
     expect([...paragraph.matchAll(/<a:t>([^<]*)/g)].map((m) => m[1]).join("")).toBe("請求書を受け取って内容を照合する");
     expect(paragraph).toContain("<a:br");
+  });
+});
+
+describe("a decision in a column beside text", () => {
+  const spec = mermaid("flowchart TD\nS[申請] --> A{金額は10万円以上か}\nA -->|はい| C[部長の承認]\nA -->|いいえ| D[課長の承認]\nC --> E[経理]\nD --> E");
+  it.each([{ x: 6.9, y: 1.8, w: 5.3, h: 4.7 }, { x: 7.6, y: 1.2, w: 5.2, h: 5.4 }])("breaks the question into two lines and keeps arrows that are seen as such (%o)", (column) => {
+    const { texts, boxes } = draw(spec, arrangedIn(spec, { ...column, textPt: 18 }));
+    const question = said(texts, "金額は10万円以上か")[0];
+    expect(question.runs.map((r) => r.text)).toEqual(["金額は", "10万円以上か"]);
+    expect(question.runs[0].fontSize).toBeGreaterThanOrEqual(14);
+    const below = (a: string, b: string) => boxes.get(b)!.y - boxes.get(a)!.y - boxes.get(a)!.h;
+    for (const [a, b] of [["S", "A"], ["A", "C"], ["C", "E"]]) expect(below(a, b)).toBeGreaterThanOrEqual(0.36);
   });
 });

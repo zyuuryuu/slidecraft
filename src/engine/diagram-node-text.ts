@@ -61,6 +61,9 @@ export function nodeLabelBox(node: Node, pos: Box): { box: Box; icon?: { name: s
 export const classNameH = (node: Node, h: number): number =>
   ((node.attributes?.length ?? 0) + (node.methods?.length ?? 0) > 0 ? Math.min(0.4, h * 0.4) : h);
 
+/** The share of a diamond's height three lines may take: more looks crammed, above and below. */
+const THREE_IN_DIAMOND = 0.68;
+
 /** The width (inches) a text block of height `h` may have inside the shape. */
 function innerWidth(node: Node, box: Box, h: number): number {
   const free = Math.max(0, 1 - h / box.h);
@@ -72,7 +75,8 @@ function innerWidth(node: Node, box: Box, h: number): number {
     default: return normalizeIconName(node.icon) ? box.w : box.w * (1 - 2 * SIDE_PAD); // beside an icon the box has its margins
   }
 }
-const innerHeight = (node: Node, box: Box): number => box.h * (node.shape === "cylinder" ? 0.6 : 0.92);
+const innerHeight = (node: Node, box: Box, lines = 1): number =>
+  box.h * (node.shape === "cylinder" ? 0.6 : node.shape === "diamond" && lines > 2 ? THREE_IN_DIAMOND : 0.92);
 
 const lineH = (pt: number): number => (pt * TEXT_LINE_EM) / 72;
 const widthOf = (text: string, pt: number): number => estTextWidth(text, pt) / 72;
@@ -99,9 +103,9 @@ function broken(node: Node, box: Box, pt: number): string[] | undefined {
   const parts = partsOf(node.label);
   const spaced = parts.length > 1 && parts.every((s) => s.length <= WORD || /^[\x21-\x7e]+$/.test(s));
   for (let n = 2; n <= MAX_LINES; n++) {
-    const h = n * lineH(pt);
-    if (h > innerHeight(node, box)) return undefined;
-    const w = innerWidth(node, box, h);
+    if (n * lineH(pt) > innerHeight(node, box, n)) return undefined;
+    // The corners of the letters must stay inside a diamond, not those of their line spacing.
+    const w = innerWidth(node, box, n * lineH(pt) - (node.shape === "diamond" ? lineH(pt) - pt / 72 : 0));
     if (w * 72 < 2 * pt) continue;
     const lines = spaced ? atSpaces(parts, w, pt) : breakLabel(node.label, n, (line) => widthOf(line, pt) <= w);
     if (lines && lines.length <= n) return lines;

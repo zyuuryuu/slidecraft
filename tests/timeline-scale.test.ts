@@ -89,3 +89,21 @@ it("a short text on a card breaks where a reader pauses, at 12pt or more on the 
     expect(11 * scale).toBeGreaterThanOrEqual(12);
   }
 });
+
+describe("a timeline with a slide of its own fills it", () => {
+  const region = { w: 11.7, h: 4.8 };
+  const at = (s: DiagramSpec, r = region) => {
+    const lay = computeTimelineLayout(s, 0.8, r);
+    const scale = Math.min((r.w - 0.24) / (lay.bbox.maxX - lay.bbox.minX), (r.h - 0.24) / (lay.bbox.maxY - lay.bbox.minY));
+    return { namePt: 12 * scale, height: (lay.bbox.maxY - lay.bbox.minY) * scale };
+  };
+  it("with names at 18pt, and cards and distances that use the height", () => {
+    const { namePt, height } = at(timeline(COMPANY));
+    expect(namePt).toBeCloseTo(18, 1);
+    expect(height).toBeGreaterThan(region.h * 0.45);
+  });
+  it("and keeps 16pt where the larger text would need more lines", () => {
+    const { namePt } = at(timeline(COMPANY, () => ({ attributes: ["商店街の1店から始めて宅配も受け付けた"] })));
+    expect(namePt).toBeLessThan(16.1);
+  });
+});
