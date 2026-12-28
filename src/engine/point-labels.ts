@@ -26,7 +26,8 @@ export const overlapArea = (a: Box, b: Box): number =>
  * @param frame a name stays inside it when it can.
  * @param corners also try beside the dot and higher or lower (the chart PowerPoint draws itself knows only four sides);
  *    "around": anywhere around the dot, and names already written move once more when that frees one. With `corners`,
- *    points that have a `home` are placed that way too as soon as one of the eight places does not suffice.
+ *    points that have a `home` are placed that way too as soon as one of the eight places covers something or
+ *    leaves open which dot is meant.
  */
 export function placePointLabels(points: readonly LabelledPoint[], taken: readonly Box[], frame: Box, corners: boolean | "around" = false): (PointLabel | undefined)[] {
   if (corners === "around") return placeAround(points, taken, frame);
@@ -42,7 +43,7 @@ export function placePointLabels(points: readonly LabelledPoint[], taken: readon
       ...(corners ? [box("r", right - p.r, below), box("r", right - p.r, above), box("l", left + p.r, below), box("l", left + p.r, above)] : [])];
     const cost = (b: Box) => hit.reduce((sum, o) => sum + overlapArea(b, o), 0) + 4 * (b.w * b.h - overlapArea(b, (corners && p.home) || frame));
     const best = all.reduce((top, c) => (cost(c.box) < cost(top.box) - 1e-6 ? c : top));
-    if (p.home && cost(best.box) > 1e-6) crowded = true;
+    if (p.home && (cost(best.box) > 1e-6 || unclear(best.box, p, points.filter((o) => o !== p)) > 0)) crowded = true;
     hit.push(best.box);
     return best;
   });
@@ -84,7 +85,8 @@ function placeAround(points: readonly LabelledPoint[], taken: readonly Box[], fr
         .map(([side, x, y, rank]) => ({ side, box: { x: within(x, w, home.x, home.w), y: within(y, h, home.y, home.h), w, h }, off: off + rank }));
     })).map((c) => {
       const hit = fixed.reduce((sum, o) => sum + covered(c.box, o), 0) + 4 * (w * h - overlapArea(c.box, p.home ?? frame));
-      return { ...c, cost: hit + c.off * 1e-4 + (hit < HIT ? UNCLEAR * unclear(c.box, p, others) : UNCLEAR) };
+      const tight = 0.5 * Math.max(0, 1 - dotDistance(c.box, p) / DOT_GAP); // pushed against its own dot by the edge of its home
+      return { ...c, cost: hit + (c.off + tight) * 1e-4 + (hit < HIT ? UNCLEAR * unclear(c.box, p, others) : UNCLEAR) };
     }).sort((a, b) => a.cost - b.cost);
   });
   const at = choices.map((c): (typeof c)[number] | undefined => c[0]);
