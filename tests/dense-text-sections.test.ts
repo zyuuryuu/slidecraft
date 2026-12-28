@@ -82,3 +82,16 @@ describe("表の列幅", () => {
     expect(linesIn(4, w[0] - 1)).toBe(1);
   });
 });
+
+describe("列幅の配り方（table-columns）", () => {
+  it("折らない語ばかりで幅がぎりぎりでも、どの列も最小幅より狭くならない", () => {
+    const cell = (col: number, em: number, word: number) => ({ row: 0, col, colSpan: 1, rowSpan: 1, em, word });
+    const words = [7, 5, 2, 11.75];
+    const cells = [...words.map((w, i) => cell(i, w, w)), cell(4, 10, 2)];
+    const min = words.reduce((n, w) => n + w * 1.06 + 0.4, 0) + 2.52;
+    const widths = lowestColumns(cells, 5, min + 0.05, 1)!;
+    words.forEach((w, i) => expect(widths[i]).toBeGreaterThanOrEqual(w));
+    expect(widths[4]).toBeGreaterThan(2);
+    expect(widths.reduce((a, b) => a + b, 0)).toBeCloseTo(min + 0.05, 5);
+  });
+});

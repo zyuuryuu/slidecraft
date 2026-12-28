@@ -184,15 +184,17 @@ export function tableFit(rows: string[][], box: TableBox): TableFit {
   const oneLiners = tableGrid(rows, false).at.flat().flatMap((cell) => {
     const em = width(cell) / 2;
     const innerPt = cellInnerIn(widths, cell) * PT_PER_INCH;
-    return em * base.fontPt <= innerPt ? [{ em, innerPt }] : [];
+    return em * base.fontPt <= innerPt ? [{ em, cell }] : [];
   });
+  // The columns are measured at the size asked about: the table is drawn with those (SlideTable, table-ooxml).
+  const staysWhole = (pt: number) => { const at = computeColumnWidthsEmu(rows, box.w, box.bars, pt); return oneLiners.every((c) => c.em * pt * WRAP_MARGIN <= cellInnerIn(at, c.cell) * PT_PER_INCH); };
   const maxLines = (pt: number) => {
     const inner = innerEm(computeColumnWidthsEmu(rows, box.w, box.bars, pt), pt);
     return Math.max(...sentences.map((c) => cellLines(c, sum(inner.slice(c.col, c.col + c.colSpan)))));
   };
   const keepsLines = (pt: number) => (prose && lowestAt(rows, box, pt)
     ? pt <= PROSE_MAX_PT && sum(estimateTableRowHeightsIn(rows, box.w, 0, pt, box.bars)) <= box.h * PROSE_FILL && maxLines(pt) <= Math.max(PROSE_LINES, maxLines(base.fontPt)) && !tableBreaksLabels(rows, box, pt)
-    : oneLiners.every((c) => c.em * pt * WRAP_MARGIN <= c.innerPt));
+    : staysWhole(pt));
   const largest = box.w >= PAGE_WIDE ? Math.max(box.fontSize, Math.min(SMALL_BODY.upTo, box.fontSize * SMALL_BODY.grow)) : box.fontSize;
   let fontPt: number = base.fontPt;
   while (fontPt + 1 <= largest && fits(fontPt + 1) && keepsLines(fontPt + 1)) fontPt++;

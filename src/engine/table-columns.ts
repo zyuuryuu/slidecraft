@@ -50,6 +50,7 @@ export function lowestColumns(cells: readonly MeasuredCell[], ncol: number, tota
     min[c.col] = Math.max(min[c.col], c.word * SLACK + 0.4);
     max[c.col] = Math.max(max[c.col], c.em * SLACK);
   }
+  for (let i = 0; i < ncol; i++) max[i] = Math.max(max[i], min[i]); // 折らない列は最小幅のほうが広い。逆転したまま配ると幅が負になる
   const room = total - sum(min);
   if (room < 0) return undefined;
   const stretch = sum(max) - sum(min);
