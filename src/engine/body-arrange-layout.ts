@@ -30,6 +30,7 @@ import { balancedLayout } from "./body-balance";
 import { autoStackedLayout } from "./body-auto-stack";
 import { withShapeXfrm } from "./ooxml-geom";
 import { withTakeawayBand } from "./takeaway-band";
+import { withSubtitleBand } from "./subtitle-band";
 
 const EMU_PER_IN = 914400;
 const INSET_IN = 0.1; // measureLines' box inset (top + bottom)
@@ -137,12 +138,13 @@ const emu = (b: { x: number; y: number; w: number; h: number }) => ({
 
 /** The layout as this slide draws it: for an arranged slide, its body narrowed to the text box plus a
  *  figure-only body region for the visual; a visual-only slide whose Takeaway has no slot makes room for it
- *  (takeaway-band); otherwise the SAME object (byte-identical). */
-export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">>(slide: SlideIR, layout: L): L;
-export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">>(slide: SlideIR, layout: L | undefined): L | undefined;
-export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand">>(slide: SlideIR, layout: L | undefined): L | undefined {
-  const a = layout && slideArrangement(slide, layout);
-  if (!layout) return layout;
+ *  (takeaway-band); a subtitle without a box gets its place (subtitle-band); otherwise the SAME object (byte-identical). */
+export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand" | "subtitleBand">>(slide: SlideIR, layout: L): L;
+export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand" | "subtitleBand">>(slide: SlideIR, layout: L | undefined): L | undefined;
+export function arrangedLayout<L extends Pick<LayoutInfo, "placeholders" | "takeawayBand" | "subtitleBand">>(slide: SlideIR, raw: L | undefined): L | undefined {
+  if (!raw) return raw;
+  const layout = withSubtitleBand(slide, raw); // #1110: first, so everything below lays out in the room that is left
+  const a = slideArrangement(slide, layout);
   // #973: a visual-only slide's Takeaway / #977: 文字だけのスライドの本文を中央寄りに（図の有無で分かれ、両方は掛からない）
   if (!a) {
     const stacked = autoStackedLayout(slide, layout); // #1074: a wide figure that is unreadable beside the text goes below it
@@ -177,5 +179,5 @@ export function arrangeIssues(slide: SlideIR, layout: Pick<LayoutInfo, "placehol
   if (!slide.arrange) return [];
   const skip = arrangeSkipReason(slide, layout);
   if (skip) return [{ kind: "not-applied", message: skip }];
-  return (slideArrangement(slide, layout)?.issues ?? []).map((message) => ({ kind: "cramped" as const, message }));
+  return (slideArrangement(slide, withSubtitleBand(slide, layout))?.issues ?? []).map((message) => ({ kind: "cramped" as const, message }));
 }

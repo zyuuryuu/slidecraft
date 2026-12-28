@@ -40,8 +40,9 @@
   capacity 判定を既に殺している。layout→master→既定値の完全解決が必要。
 - **sldSz 相対化**: `geometryRole` の閾値が 13.333×7.5 ハードコード（`template-catalog.ts`）。
   `presentationXml` は保持済みなので実 `sldSz` に対する相対値へ（4:3／A4 系で全判定がズレる）。
-- **複数 master / theme 対応**: 現状 `slideMaster1.xml`／`theme1.xml` 固定。会社テンプレは
-  表紙用と本文用で master が分かれることが珍しくない。
+- **複数 master / theme 対応（実装済み・#99）**: レイアウトの .rels が指すマスターとテーマを読む
+  （`slide-masters.ts`）。会社テンプレは表紙用と本文用で master が分かれることが珍しくない。検査は
+  `tests/multi-master-99.test.tsx`。
 - **idx-META 規約の per-layout gate**: ADR-0023 既知エッジ（型付き META を持ちつつ本文が
   idx 10/15/16）。レイアウトが型付き title を持つ場合は 15/16 規約を無効化。
   ※素朴な typed-title ゲートは同梱テンプレを退行させる（ROADMAP 注記）ことが実証済み。

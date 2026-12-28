@@ -72,7 +72,7 @@ describe.each(TEMPLATES)("#1014 %s", (file) => {
     const sp = xml.match(/<p:sp>(?:(?!<\/p:sp>).)*?idx="15"[\s\S]*?<\/p:sp>/)![0];
     const bottom = /<a:bodyPr[^>]*\banchor="b"/.test(sp);
     const layout = template.layouts.find((l) => l.name === "Content.1Body.Single")!;
-    expect(layout.placeholders.find((p) => p.idx === "15")!.anchorBottom ?? false).toBe(bottom);
+    expect(layout.placeholders.find((p) => p.idx === "15")!.anchor === "b").toBe(bottom);
     const html = renderSlideBody(preparedDeck(s), 1);
     expect(/justify-content:flex-end/.test(html)).toBe(bottom);
     // 帯の中に見出しを置く型（Pitch・マガジン）は従来どおり上寄せ

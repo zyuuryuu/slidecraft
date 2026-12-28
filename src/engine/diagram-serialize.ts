@@ -10,6 +10,8 @@
 
 import * as yaml from "js-yaml";
 import type { DiagramSpec } from "./schema";
+import { mapStrings } from "./map-strings";
+import { plainOrQuoted, quoted } from "./yaml-scalar";
 import { ganttSpecToMermaid } from "./diagram-gantt";
 import { journeySpecToMermaid } from "./diagram-journey";
 import { isPlainXychart, xychartSpecToMermaid } from "./xychart-mermaid";
@@ -204,7 +206,8 @@ function pieSpecToMermaid(spec: DiagramSpec): string {
   return s;
 }
 
-export function diagramSpecToMermaid(spec: DiagramSpec): string {
+export function diagramSpecToMermaid(source: DiagramSpec): string {
+  const spec = mapStrings(source, (t) => t.replace(/\n/g, "<br>")); // a line break in a text would end the statement
   // Dispatch by diagram kind so sequence/timeline/quadrant/pie/gantt/state/ER/
   // class round-trip faithfully (the parser already reads each dialect back).
   if (spec.type === "gantt") return ganttSpecToMermaid(spec);
@@ -282,14 +285,13 @@ export function dumpDiagramLikeSource(obj: unknown, source: string): string {
 }
 
 export function diagramSpecToYaml(spec: DiagramSpec): string {
-  // Coerce: a non-schema-parsed (partial) spec may have undefined label/value fields.
-  const q = (s: string | undefined | null) => `"${String(s ?? "").replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+  const q = quoted;
   let yaml = `type: ${spec.type}\n`;
   yaml += `direction: ${spec.direction}\n`;
-  if (spec.title) yaml += `title: ${spec.title}\n`;
+  if (spec.title) yaml += `title: ${plainOrQuoted(spec.title)}\n`;
   yaml += spec.nodes?.length ? `\nnodes:\n` : `\nnodes: []\n`; // empty block would parse as YAML null
   for (const node of spec.nodes ?? []) {
-    yaml += `  - id: ${node.id}\n`;
+    yaml += `  - id: ${plainOrQuoted(node.id)}\n`;
     yaml += `    label: ${q(node.label)}\n`; // quote: an empty label (start/end dots) would otherwise be YAML null
     if (node.shape && node.shape !== "rect") yaml += `    shape: ${node.shape}\n`;
     if (node.group) yaml += `    group: ${q(node.group)}\n`; // timeline sections (+ flowchart subgraph membership)
@@ -308,8 +310,8 @@ export function diagramSpecToYaml(spec: DiagramSpec): string {
   }
   yaml += spec.edges?.length ? `\nedges:\n` : `\nedges: []\n`; // empty block would parse as YAML null
   for (const edge of spec.edges ?? []) {
-    yaml += `  - from: ${edge.from}\n`;
-    yaml += `    to: ${edge.to}\n`;
+    yaml += `  - from: ${plainOrQuoted(edge.from)}\n`;
+    yaml += `    to: ${plainOrQuoted(edge.to)}\n`;
     if (edge.label) yaml += `    label: ${q(edge.label)}\n`;
     if (edge.relation) yaml += `    relation: ${edge.relation}\n`;
     if (edge.srcCard) yaml += `    srcCard: ${edge.srcCard}\n`;
@@ -333,7 +335,7 @@ export function diagramSpecToYaml(spec: DiagramSpec): string {
   if (spec.activations?.length) {
     yaml += `\nactivations:\n`;
     for (const a of spec.activations) {
-      yaml += `  - participant: ${a.participant}\n    from: ${a.from}\n    to: ${a.to}\n`;
+      yaml += `  - participant: ${plainOrQuoted(a.participant)}\n    from: ${a.from}\n    to: ${a.to}\n`;
     }
   }
   if (spec.notes?.length) {

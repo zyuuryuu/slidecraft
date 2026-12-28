@@ -87,7 +87,7 @@ describe("#665: a text-only edit keeps the slide's image on both doors", () => {
 describe("#665 / R8: the carried kinds are decided in ONE place (CARRIED_KINDS) and both carry paths follow it", () => {
   const BLOCK: Record<FigureKind, string> = {
     diagram: DIAG("a"),
-    mermaid: "```mermaid\nflowchart TD\n  A-->B\n```",
+    mermaid: "```mermaid\nflowchart TD\n  A-->B\n  B ~~~ C\n```",
     table: "| a | b |\n|---|---|\n| 1 | 2 |",
     code: "```ts\nconst a = 1;\n```",
     image: `![写真](${PNG})`,

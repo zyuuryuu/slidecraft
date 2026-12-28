@@ -14,6 +14,7 @@
  * arrangedLayout から呼ばれ、プレビュー・書き出し・診断が同じ layout を読む（R8）。純粋（R2）。
  */
 import type { SlideIR } from "./slide-schema";
+import { decoOverlap } from "./deco-line";
 import type { DecoRect, LayoutInfo, PlaceholderInfo } from "./template-loader";
 import { placedFigures } from "./figure-placement";
 import { bodyPlaceholders } from "./visual-placement";
@@ -35,10 +36,7 @@ const MAX_GAP_IN = 0.9;
 const TOP_SHARE = 0.4;
 const EMU_PER_IN = 914400;
 
-const covers = (d: DecoRect, b: Box) => {
-  const w = Math.min(d.x + d.w, b.x + b.w) - Math.max(d.x, b.x), h = Math.min(d.y + d.h, b.y + b.h) - Math.max(d.y, b.y);
-  return w > 0 && h > 0 && w * h > 0.5 * b.w * b.h;
-};
+const covers = (d: DecoRect, b: Box) => decoOverlap(d, b) > 0.5 * b.w * b.h;
 
 /** 置き直した 2 つの枠。置き直さないときは undefined。 */
 function plan(slide: SlideIR, layout: Pick<LayoutInfo, "placeholders" | "decorations">): { text: PlaceholderInfo; figure: PlaceholderInfo; textBox: Box; figureBox: Box } | undefined {

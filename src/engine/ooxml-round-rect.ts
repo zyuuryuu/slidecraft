@@ -13,10 +13,15 @@ export function roundRectAdjXml(radius: number, w: number, h: number): string {
   return `<a:avLst><a:gd name="adj" fmla="val ${adj}"/></a:avLst>`;
 }
 
-/** roundRect の spPr から半径（inch）を読む。 */
-export function roundRectRadius(spPr: string, w: number, h: number): number {
+/** 図形の調整値 adj（10 万分率）。書かれていなければ undefined。 */
+export function presetAdj(spPr: string): number | undefined {
   const geom = spPr.match(/<a:prstGeom\b[\s\S]*?<\/a:prstGeom>/)?.[0] ?? "";
   const val = geom.match(/<a:gd\b(?=[^>]*\bname="adj")[^>]*\bfmla="val (-?\d+)"/)?.[1];
-  const adj = Math.max(0, Math.min(MAX_ADJ, val === undefined ? DEFAULT_ADJ : Number(val)));
+  return val === undefined ? undefined : Number(val);
+}
+
+/** roundRect の spPr から半径（inch）を読む。 */
+export function roundRectRadius(spPr: string, w: number, h: number): number {
+  const adj = Math.max(0, Math.min(MAX_ADJ, presetAdj(spPr) ?? DEFAULT_ADJ));
   return (Math.min(w, h) * adj) / 100000;
 }

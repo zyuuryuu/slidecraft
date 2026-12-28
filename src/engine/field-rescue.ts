@@ -5,6 +5,7 @@
  *
  *   - `Category:` on a cover (ctrTitle layout) → one extra line at the END of the subtitle box
  *     (the subtitle box gets the category alone when the slide has no subtitle);
+ *   - a subtitle → a line above the content, or the free body box (decided by subtitle-band.ts, #1110);
  *   - `Source:`  → a small one-line note ("出典：…", NOTE_FONT_PT) right UNDER the slide's content
  *     area — the same band a template's own 出典 slot occupies (公文書高密度: 8.5pt just below the
  *     body). A drawn text box, so it also works when a table/figure replaces the only body box;
@@ -28,7 +29,7 @@ import { fieldSlotOf } from "./field-rows";
 import { visualOccupancy, SLIDE_IN } from "./visual-placement";
 import { CAPTION_H, CAPTION_COLOR } from "./image-caption";
 import { slideFigures } from "./slide-figures";
-import { escXml } from "./md-to-ooxml";
+import { BODY_FONT_XML, escXml } from "./md-to-ooxml";
 
 /** Note box height (inches) — one line; fits the 0.25in gap between a report body and its footer band. */
 export const NOTE_H = 0.25;
@@ -37,8 +38,8 @@ export const NOTE_FONT_PT = 9;
 /** The label the source note starts with (skipped when the value already says it). */
 export const SOURCE_LABEL = "出典：";
 
-export type RescueKind = "category" | "callout" | "source";
-export type RescueVia = "subtitle-tail" | "body-head" | "band" | "note";
+export type RescueKind = "subtitle" | "category" | "callout" | "source";
+export type RescueVia = "free-box" | "title-below" | "subtitle-tail" | "body-head" | "band" | "note";
 
 export interface FieldRescue {
   kind: RescueKind;
@@ -55,6 +56,8 @@ export interface FieldNote {
   fontPt: number;
   color: string;
   bold?: boolean;
+  /** A line above the content: it may take several lines. The source note stays on one. */
+  wrap?: boolean;
 }
 
 export interface RescuePlan {
@@ -62,6 +65,8 @@ export interface RescuePlan {
   note?: FieldNote;
   /** #973: the Takeaway line above the visuals. */
   band?: FieldNote;
+  /** #1110: the subtitle line above the content (below the title, above `band`). */
+  subtitle?: FieldNote;
 }
 
 const textOf = (p: Paragraph) => p.segments.map((s) => s.text).join("").trim();
@@ -87,10 +92,16 @@ export function planFieldRescue(
   const occupied = visualOccupancy(slide, phs);
   const rescues: FieldRescue[] = [];
 
+  // Subtitle → the place subtitle-band gave it on this slide's layout (#1110, #128).
+  const sub = layout.subtitleBand;
+  if (sub) rescues.push("phIdx" in sub ? { kind: "subtitle", via: "free-box", content: sub.content, phIdx: sub.phIdx } : { kind: "subtitle", via: "title-below", content: sub.content });
+  const subtitle = sub && "rect" in sub ? { text: valueOf(sub.content), rect: sub.rect, fontPt: sub.fontPt, color: sub.color, wrap: true } : undefined;
+
   // Category → the cover's subtitle box (the only cover-wide text line below the title).
   const category = hasCtrTitle ? unplaced("10") : undefined;
   const subtitlePh = phs.find((p) => placeholderRole(p) === "subtitle" && !isChrome(p));
-  if (category && subtitlePh) rescues.push({ kind: "category", via: "subtitle-tail", content: category, phIdx: subtitlePh.idx });
+  const subtitleBox = subtitlePh?.idx ?? (sub && "phIdx" in sub ? sub.phIdx : undefined); // #128: or the box that took the subtitle
+  if (category && subtitleBox) rescues.push({ kind: "category", via: "subtitle-tail", content: category, phIdx: subtitleBox });
 
   // Takeaway → the first TEXT body the slide's own body content landed in (not under a visual).
   const callout = unplaced("callout");
@@ -100,7 +111,7 @@ export function planFieldRescue(
     .sort((a, b) => a.length - b.length || a.localeCompare(b))[0];
   if (callout && bodyPh) rescues.push({ kind: "callout", via: "body-head", content: callout, phIdx: bodyPh });
   const at = callout && !bodyPh ? layout.takeawayBand : undefined;
-  const band = callout && at ? { text: valueOf(callout), rect: at.rect, fontPt: at.fontPt, color: at.color, bold: true } : undefined;
+  const band = callout && at ? { text: valueOf(callout), rect: at.rect, fontPt: at.fontPt, color: at.color, bold: true, wrap: true } : undefined;
   if (callout && band) rescues.push({ kind: "callout", via: "band", content: callout });
 
   // Source → a note under the content area (the boxes that draw body text, group cells or a visual).
@@ -108,7 +119,7 @@ export function planFieldRescue(
   const note = source ? sourceNote(slide, phs, bound, originals, occupied, source) : undefined;
   if (source && note) rescues.push({ kind: "source", via: "note", content: source });
 
-  return { rescues, ...(note ? { note } : {}), ...(band ? { band } : {}) };
+  return { rescues, ...(note ? { note } : {}), ...(band ? { band } : {}), ...(subtitle ? { subtitle } : {}) };
 }
 
 function sourceNote(
@@ -174,13 +185,15 @@ export function fieldNoteShapeXml(shapeId: number, note: FieldNote): string {
     + `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>`
     + `<p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr"><a:noAutofit/></a:bodyPr><a:lstStyle/>`
     + `<a:p><a:pPr algn="l"/><a:r><a:rPr lang="ja-JP" sz="${Math.round(note.fontPt * 100)}"${note.bold ? ` b="1"` : ""} dirty="0">`
-    + `<a:solidFill><a:srgbClr val="${note.color}"/></a:solidFill></a:rPr><a:t>${escXml(note.text)}</a:t></a:r></a:p>`
+    + `<a:solidFill><a:srgbClr val="${note.color}"/></a:solidFill>${BODY_FONT_XML}</a:rPr><a:t>${escXml(note.text)}</a:t></a:r></a:p>`
     + `</p:txBody></p:sp>`;
 }
 
 
-const ROW_NAME: Record<RescueKind, string> = { category: "Category", callout: "Takeaway", source: "Source" };
+const ROW_NAME: Record<RescueKind, string> = { subtitle: "副題", category: "Category", callout: "Takeaway", source: "Source" };
 const WHERE: Record<RescueVia, string> = {
+  "free-box": "空いている本文の枠に入れて",
+  "title-below": "題名の下、内容の上に 1 行として",
   "subtitle-tail": "副題の末尾に 1 行足して",
   "body-head": "本文の先頭に太字の 1 行として",
   band: "図・表の上に太字の 1 行として",
@@ -189,5 +202,5 @@ const WHERE: Record<RescueVia, string> = {
 
 /** The `field-row-rescued` (info) message for one rescue — names the row and where it was drawn. */
 export function rescueMessage(r: FieldRescue, layoutName: string): string {
-  return `${ROW_NAME[r.kind]}: 行の専用枠がこのレイアウト（${layoutName}）に無いため、${WHERE[r.via]}出力します（専用枠のあるテンプレートではその枠に入ります）`;
+  return `${ROW_NAME[r.kind]}: ${r.kind === "subtitle" ? "" : "行の"}専用枠がこのレイアウト（${layoutName}）に無いため、${WHERE[r.via]}出力します（専用枠のあるテンプレートではその枠に入ります）`;
 }

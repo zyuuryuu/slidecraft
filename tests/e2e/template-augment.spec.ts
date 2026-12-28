@@ -126,8 +126,9 @@ test.describe("テンプレを強化 (#568 / #612 menu entry)", () => {
     await expect(masterButton(page)).toContainText("（強化）", { timeout: 15000 });
     expect(asked).toContain("3 列");
     await summary.click();
-    // What is left is this old template's cover (no box for its subtitle) — no layout 強化 adds would hold it, so no such hint.
-    await expect(page.getByText(/「第2四半期」.*出力時に消えます）$/)).toBeVisible();
+    // This old template's cover has no box typed as a subtitle: the subtitle goes into its free box and the list says so (#128).
+    await expect(page.getByText(/^副題: .*空いている本文の枠に入れて出力します/)).toBeVisible();
+    await expect(page.getByText(/出力時に消えます/)).toHaveCount(0);
     await expect(page.getByText(/手順.*出力時に消えます/)).toHaveCount(0);
     await expect(page.getByText(/を追加すると入ります/)).toHaveCount(0);
   });

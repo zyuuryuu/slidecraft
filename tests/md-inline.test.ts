@@ -20,6 +20,7 @@ import { paragraphsToOoxml } from "../src/engine/md-to-ooxml";
 import { generatePptx } from "../src/engine/placeholder-filler";
 import { loadTemplate, type TemplateData } from "../src/engine/template-loader";
 import type { InlineSegment, SlideIR } from "../src/engine/slide-schema";
+import { LINK_IN_TEXT_COLOR } from "./helpers/link-xml";
 
 const TEMPLATE_PATH = resolve(__dirname, "fixtures/templates/Midnight_Executive_30_TemplateOnly.pptx");
 
@@ -197,7 +198,7 @@ describe("OOXML runs — #393", () => {
 
   it("リンクはリゾルバの rId で <a:hlinkClick> を持つ", () => {
     const xml = paragraphsToOoxml([{ segments: [{ text: "t", href: "https://e.x", bold: true }] }], () => "rId7");
-    expect(xml).toContain(`<a:r><a:rPr b="1"><a:hlinkClick r:id="rId7"/></a:rPr><a:t>t</a:t></a:r>`);
+    expect(xml).toContain(`<a:r><a:rPr b="1"><a:hlinkClick r:id="rId7">${LINK_IN_TEXT_COLOR}</a:rPr><a:t>t</a:t></a:r>`);
   });
 
   it("IR に直接入った危険な href（JSON/MCP 経由）は hlinkClick にしない", () => {
@@ -239,7 +240,7 @@ describe("PPTX — hlinkClick の rels 配線 (#393)", () => {
     const texts = [...slide.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((m) => m[1]).join("");
     expect(texts).not.toMatch(/[`~]|\[|\]\(/);
 
-    const rids = [...slide.matchAll(/<a:hlinkClick r:id="(rId\d+)"\/>/g)].map((m) => m[1]);
+    const rids = [...slide.matchAll(/<a:hlinkClick r:id="(rId\d+)">/g)].map((m) => m[1]);
     expect(rids.length).toBe(3);
     expect(new Set(rids).size).toBe(2);
     const relOf = (rid: string) =>
@@ -257,7 +258,7 @@ describe("PPTX — hlinkClick の rels 配線 (#393)", () => {
     const zip = await JSZip.loadAsync(await generatePptx(parseMd(MD), tpl));
     const notes = await zip.file("ppt/notesSlides/notesSlide1.xml")!.async("string");
     const nrels = await zip.file("ppt/notesSlides/_rels/notesSlide1.xml.rels")!.async("string");
-    const rid = notes.match(/<a:hlinkClick r:id="(rId\d+)"\/>/)?.[1];
+    const rid = notes.match(/<a:hlinkClick r:id="(rId\d+)">/)?.[1];
     expect(rid).toBeDefined();
     expect(nrels).toMatch(new RegExp(`<Relationship Id="${rid}"[^>]*Target="https://notes\\.example\\.com"[^>]*TargetMode="External"/>`));
     expect(nrels).toContain(`Id="rId1"`); // notesMaster
