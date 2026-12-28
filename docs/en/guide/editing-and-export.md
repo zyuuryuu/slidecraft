@@ -67,7 +67,7 @@ Reordering is just a matter of grabbing a thumbnail and moving it up or down. Wh
 On the desktop Webview (WebKitGTK / WKWebView), the browser's standard HTML5 drag-and-drop is unreliable, so SlideCraft implements reordering with pointer events. The experience is unchanged, but this design choice is why dragging follows your cursor smoothly.
 :::
 
-Your working state can be saved as a `.scft` project file (the deck and its template in one file) and resumed later. If you close the window or a tab with unsaved changes, SlideCraft asks whether to save them (except when you quit from the macOS Dock or log out).
+Your working state can be saved as a `.scft` project file (the deck and its template in one file) and resumed later. If you close the window or a tab with unsaved changes, SlideCraft asks whether to save them (also when you quit from the macOS Dock or log out).
 
 ::: warning `.scft` files with two or more visuals on a slide
 If a `.scft` saved with v0.6.0 or later has a slide with two or more diagrams, tables, code blocks or images, do not open it with v0.5.0 or earlier. Everything after the first visual may be lost.
