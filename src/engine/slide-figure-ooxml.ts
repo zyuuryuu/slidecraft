@@ -24,6 +24,7 @@ import { paintToShapeXml } from "./pptx-writer";
 import { paintDiagram } from "./diagram-painter";
 import { mermaidToDiagramSpec, diagramSpecToYaml } from "./mermaid-to-diagram";
 import type { ThemeConfig } from "./theme";
+import type { FigureBox } from "./draw-target";
 import { applyDiagramFonts, withFontRefs, type DiagramFonts } from "./diagram-fonts";
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -40,7 +41,7 @@ export interface SlideMedia {
 /** A diagram to paint as shapes / a native chart: a ```diagram, or a ```mermaid whose type has a native
  *  DiagramSpec form (exported as editable shapes, matching the preview). `region` undefined = drawn at its full-slide
  *  coordinates (figureDrawRegion). `frame` = the placeholder it stands for (what lies behind it, #874), unless `backdrop` says that colour (#1069). */
-export interface DiagramDraw { yaml: string; region?: Box; frame?: Box; backdrop?: string }
+export interface DiagramDraw { yaml: string; region?: FigureBox; frame?: Box; backdrop?: string }
 
 export interface SlideFigurePlan {
   /** placeholder idx → the visual drawn there (the placeholder shape is skipped, or filled for code). */
@@ -157,7 +158,7 @@ export function imageWithCaptionXml(shapeId: number, img: SlideFigurePlan["image
  *  nested into PowerPoint sub-groups (figure = one object; node/edge = grabbable parts). `fonts` (#605): the
  *  template's typefaces — painted as theme references, then written as latin / ea names (diagram-fonts.ts).
  *  `base`: the theme for the colour behind the figure (figureTheme, #874). */
-export async function extractDiagramShapes(diagramYaml: string, region: Box | undefined, fonts: DiagramFonts | undefined, base: ThemeConfig): Promise<string> {
+export async function extractDiagramShapes(diagramYaml: string, region: FigureBox | undefined, fonts: DiagramFonts | undefined, base: ThemeConfig): Promise<string> {
   const data = loadDiagramYaml(diagramYaml);
   const result = DiagramSpecSchema.safeParse(data);
   if (!result.success) {
