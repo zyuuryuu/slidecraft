@@ -1,0 +1,8 @@
+exit 0, 12390 ms
+
+== exports
+PASS  出力.pptx  Save As :: 移行計画レビュー 65986 bytes 5325 ms
+PASS  出力.pdf  Save As :: 移行計画レビュー 88611 bytes 12221 ms
+PASS  出力.zip  Save As :: 移行計画レビュー 243265 bytes 6657 ms
+   (37 s)
+3/3 passed; trial-shots
