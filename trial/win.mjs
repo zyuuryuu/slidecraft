@@ -5,7 +5,7 @@ import { app, attach, btn, check, dialogs, errs, exeName, fileDialog, kill, laun
 const D = path.join(os.homedir(), "Documents", "資料 (案)＆提案"); fs.mkdirSync(D, { recursive: true });
 const NSIS = path.resolve("installers", fs.readdirSync("installers").find((f) => f.endsWith("setup.exe")));
 const OLD = path.resolve("installers060", fs.readdirSync("installers060")[0]);
-const MD = `# 移行計画レビュー\n> 第2四半期\n\n---\n\n# 現状分析\n\n- 月間アクティブ率は73パーセント\n- 平均レスポンスは3.2秒\n\n---\n\n# 売上の推移\n\n\`\`\`diagram\ntype: bar\ncategories: [4月, 5月, 6月]\nseries:\n  - name: 売上\n    values: [120, 150, 180]\n\`\`\`\n\n---\n\n# まとめ\n\n- 次のステップを合意する\n`;
+const MD = `# 移行計画レビュー\n> 第2四半期\n\n---\n\n# 現状分析\n\n- 月間アクティブ率は73パーセント\n- 平均レスポンスは3.2秒\n\n---\n\n# 売上の推移\n\n\`\`\`diagram\ntype: xychart\nnodes: []\nxychart:\n  categories: [4月, 5月, 6月]\n  series:\n    - kind: bar\n      name: 売上\n      values: [120, 150, 180]\n\`\`\`\n\n---\n\n# まとめ\n\n- 次のステップを合意する\n`;
 const uninstKey = `HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\SlideCraft`;
 const where = () => ps(`(Get-ItemProperty '${uninstKey}').InstallLocation`).replace(/"/g, "");
 const install = (exe, args = "/S") => { const t = Date.now(); const r = ps(`$p=Start-Process -FilePath '${exe}' -ArgumentList '${args}' -PassThru -Wait; $p.ExitCode`, 300000); return `exit ${r}, ${Date.now() - t} ms`; };
@@ -116,7 +116,7 @@ const scen = {
     await seed(MD).catch(() => {}); const wv = ps(`Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | ?{$_.CommandLine -match 'type=renderer'} | %{ Stop-Process -Id $_.ProcessId -Force; $_.ProcessId }`); await sleep(4000); screen("renderer-died"); console.log("renderer killed:", wv.replace(/\s+/g, " "), "app:", procs(exeName()) ? "running" : "gone"); await kill();
   },
   async long() {
-    const one = (i) => [`# 第${i}章 事業の現状\n\n- 売上は前年より${i}パーセント増えた\n- 新しい顧客が増えている\n- 解約は減っている`, `# 数字 ${i}\n\n| 項目 | 今年 | 前年 |\n|---|---|---|\n| 売上 | ${i * 10} | ${i * 9} |\n| 費用 | ${i * 5} | ${i * 4} |`, `# グラフ ${i}\n\n\`\`\`diagram\ntype: bar\ncategories: [4月, 5月, 6月]\nseries:\n  - name: 売上\n    values: [${i}, ${i + 5}, ${i + 9}]\n\`\`\``, `# 流れ ${i}\n\n\`\`\`mermaid\nflowchart LR\n  A[申込] --> B[審査] --> C[契約]\n\`\`\``][i % 4];
+    const one = (i) => [`# 第${i}章 事業の現状\n\n- 売上は前年より${i}パーセント増えた\n- 新しい顧客が増えている\n- 解約は減っている`, `# 数字 ${i}\n\n| 項目 | 今年 | 前年 |\n|---|---|---|\n| 売上 | ${i * 10} | ${i * 9} |\n| 費用 | ${i * 5} | ${i * 4} |`, `# グラフ ${i}\n\n\`\`\`diagram\ntype: xychart\nnodes: []\nxychart:\n  categories: [4月, 5月, 6月]\n  series:\n    - kind: bar\n      name: 売上\n      values: [${i}, ${i + 5}, ${i + 9}]\n\`\`\``, `# 流れ ${i}\n\n\`\`\`mermaid\nflowchart LR\n  A[申込] --> B[審査] --> C[契約]\n\`\`\``][i % 4];
     for (const N of [50, 200]) {
       await launch(); await sleep(1500); const md = Array.from({ length: N }, (_, i) => one(i)).join("\n\n---\n\n"); let t = Date.now(); await seed(md); await until(() => app.page.locator("text=第0章").count(), 60000); console.log(`${N} slides: draft -> slides ${Date.now() - t} ms`);
       const p = app.page; const lag = async (label, f) => { const s = Date.now(); await f(); await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); console.log(`   ${label}: ${Date.now() - s} ms`); };

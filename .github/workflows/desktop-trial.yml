@@ -41,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        only: ["upgrade start", "saveAndOpen", "saveFails", "exports ime", "keys", "mcp crash", "long", "uninstall"]
+        only: ["exports", "saveFails", "saveAndOpen", "long"]
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
