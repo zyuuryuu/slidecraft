@@ -15,6 +15,7 @@
  */
 import { estTextWidth, isCjkCode, wrapToWidth } from "./draw-target";
 import { faceAdvance } from "./text-measure";
+import { splitListMark, type ListMark } from "./layout-block-list";
 import type { DiagramFonts } from "./diagram-fonts";
 import type { SvgDrawing } from "./layout-block-svg";
 import type { LNode, LStyle, LIssue, FontStep, ColorRef, TextPart } from "./layout-block-parse";
@@ -45,6 +46,8 @@ export interface Laid {
   pt?: number;
   /** #1117: a hero number on one line — the app that opens the PPTX must not wrap it (a wider substitute font). */
   oneLine?: boolean;
+  /** A list line (`・` / `1.`): its mark, and how far (inches) every line of its text stands in. `lines` are without it. */
+  bullet?: ListMark;
   bold?: boolean;
   color?: ColorRef;
   textAlign?: LStyle["textAlign"];
@@ -182,9 +185,12 @@ function fitHero(basePt: number, scale: number, oneLine: (pt: number) => boolean
   return Math.max(pt, floor);
 }
 
-function layText(node: LNode & { t: "text" }, availW: number, ctx: LayoutCtx, inh: Inh): Laid {
-  const w = node.style.width ?? availW; // the box the text is drawn (and PowerPoint wraps) in
-  const maxPt = Math.max(w * 72, 1); // wrap width in pt (estTextWidth is unit-agnostic)
+function layText(written: LNode & { t: "text" }, availW: number, ctx: LayoutCtx, inh: Inh): Laid {
+  const w = written.style.width ?? availW; // the box the text is drawn (and PowerPoint wraps) in
+  const textAlign = written.style.textAlign ?? inh.textAlign;
+  const { node, mark, em: markEm } = splitListMark(written, textAlign);
+  const indent = (markEm * ctx.basePt * STEP_SCALE[written.style.size ?? TAG_STEP[written.tag]]) / 72;
+  const maxPt = Math.max((w - indent) * 72, 1); // wrap width in pt (estTextWidth is unit-agnostic)
   const bold = node.style.bold ?? node.tag !== "p";
   const em = nodeEm(node, bold, ctx.fonts);
   const wrap = (size: number) => wrapToWidth(node.text, maxPt, size, { em });
@@ -193,13 +199,13 @@ function layText(node: LNode & { t: "text" }, availW: number, ctx: LayoutCtx, in
   const starts = em ? lineStarts(node.text, lines) : [];
   // The box a non-stretched parent gives the text: never narrower than the shared estimate, nor than the real text.
   const lineW = (l: string, i: number) => Math.max(estTextWidth(l, pt), em ? HUG_SLACK * pt * [...l].reduce((a, c, k) => a + em(c, starts[i] + k), 0) : 0);
-  const natW = Math.min(w, Math.max(0, ...lines.map(lineW)) / 72);
+  const natW = Math.min(w, indent + Math.max(0, ...lines.map(lineW)) / 72);
   const h = node.style.height ?? (lines.length * pt * LAYOUT_LH) / 72;
   if (pt < LAYOUT_MIN_PT) ctx.issues.push({ code: "min-font", message: `文字が小さすぎます（${pt.toFixed(1)}pt < ${LAYOUT_MIN_PT}pt）: ${node.text.slice(0, 20)}` });
   return {
-    node, x: 0, y: 0, w, h, natW: node.style.width ?? natW, kids: [], lines, pt, joins: lineJoins(node.text, lines), ...(node.runs ? { parts: splitParts(node.text, lines, node.runs) } : {}),
+    node: written, x: 0, y: 0, w, h, natW: node.style.width ?? natW, kids: [], ...(mark ? { bullet: { mark, indent } } : {}), lines, pt, joins: lineJoins(node.text, lines), ...(node.runs ? { parts: splitParts(node.text, lines, node.runs) } : {}),
     bold, ...(pt > ctx.basePt * STEP_SCALE["xx-large"] && lines.length === 1 ? { oneLine: true } : {}),
-    color: node.style.color ?? inh.color, textAlign: node.style.textAlign ?? inh.textAlign,
+    color: node.style.color ?? inh.color, textAlign,
   };
 }
 
