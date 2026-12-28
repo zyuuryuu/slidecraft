@@ -15,7 +15,7 @@ import { issuesByPhase, reviseDiagnostics, tidyManuscript } from "../src/compone
 import type { DeckIR } from "../src/engine/slide-schema";
 
 const TEMPLATE = resolve(__dirname, "../public/templates/slide/技術報告_スタンダード水色_TemplateOnly.pptx");
-const ITEMS = Array.from({ length: 30 }, (_, i) => `項目${i + 1}番の説明文をそれなりの長さで書いて枠からあふれさせる`);
+const ITEMS = Array.from({ length: 60 }, (_, i) => `項目${i + 1}番の説明文をそれなりの長さで書いて枠からあふれさせる`);
 const MD = `# 表紙\n\n---\n\n# 詰め込み\n\n${ITEMS.map((t) => `- ${t}`).join("\n")}\n\n---\n\n# 次のページ\n\n- 短い`;
 const text = (deck: DeckIR, i: number) => deck.slides[i].placeholders.flatMap((p) => p.paragraphs).map((p) => p.segments.map((s) => s.text).join(""));
 
