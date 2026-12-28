@@ -6,9 +6,12 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  deleteChartRow, deleteChartSeries, insertChartRow, insertChartSeries, readChartTables, readPlanLook, setChartCell, setPlanLook,
+  deleteChartRow, deleteChartSeries, insertChartRow, insertChartSeries, readChartTables, setChartCell,
   type ChartCell, type ChartEdit, type ChartTable, type ChartTables as Tables,
 } from "../../engine/chart-table-edit";
+import {
+  addLookList, readPlanLook, readQuadrantLook, setPlanLook, setQuadrantLit, setQuadrantSizes, type LookList,
+} from "../../engine/chart-look-edit";
 import type { CellRange } from "../../engine/table-marks";
 import { INPUT } from "./FieldTextarea";
 import { FORM_INPUT, FORM_LABEL } from "./form-styles";
@@ -101,6 +104,41 @@ function PlanLookFields({ source, onSource }: { source: string; onSource: (sourc
           </select>
         </label>
       )}
+      <AddLists source={source} lists={look.canAdd} onSource={onSource} />
+    </div>
+  );
+}
+
+/** Buttons for the lists that are not written yet; once there, each is a table below. */
+function AddLists({ source, lists, onSource }: { source: string; lists: LookList[]; onSource: (source: string) => void }) {
+  const { t } = useTranslation();
+  const group = t("slideForm.chart.label");
+  return lists.map((k) => <GroupButton key={k} group={group} label={t(`slideForm.chart.add.${k}`)} disabled={false} onClick={() => onSource(addLookList(source, k))} />);
+}
+
+/** A 2x2 figure's look: circles of a size, and the quadrants that are filled. */
+function QuadrantLookFields({ source, onSource }: { source: string; onSource: (source: string) => void }) {
+  const { t } = useTranslation();
+  const look = readQuadrantLook(source);
+  if (!look) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-muted">
+      <label className="flex items-center gap-1.5">
+        <input type="checkbox" checked={look.sizes} onChange={(e) => onSource(setQuadrantSizes(source, e.target.checked))} />
+        {t("slideForm.chart.useSizes")}
+      </label>
+      {look.areas.length > 0 && (
+        <span role="group" aria-label={t("slideForm.chart.fillArea")} className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          {t("slideForm.chart.fillArea")}
+          {look.areas.map((a) => (
+            <label key={a.name} className="flex items-center gap-1.5">
+              <input type="checkbox" checked={a.lit} onChange={(e) => onSource(setQuadrantLit(source, a.name, e.target.checked))} />
+              {a.name}
+            </label>
+          ))}
+        </span>
+      )}
+      <AddLists source={source} lists={look.canAdd} onSource={onSource} />
     </div>
   );
 }
@@ -129,6 +167,7 @@ export default function ChartTables({ source, chart, onSource }: { source: strin
         </label>
       ))}
       <PlanLookFields source={source} onSource={onSource} />
+      <QuadrantLookFields source={source} onSource={onSource} />
       {chart.tables.map((table, i) => <Grid key={i} source={source} table={table} index={i} onSource={onSource} />)}
     </div>
   );

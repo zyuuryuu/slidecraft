@@ -16,7 +16,8 @@ type Path = (string | number)[];
 /** Column / field words the form translates (`slideForm.chart.<key>`). */
 export type ChartWord = "item" | "axis" | "value" | "point" | "x" | "y" | "size" | "label" | "delta" | "task" | "start" | "end"
   | "title" | "xlabel" | "ylabel" | "ylabel2" | "sizeLabel" | "center" | "growth" | "lines" | "line" | "notes" | "at" | "note"
-  | "table" | "groups" | "from" | "to" | "group" | "colors" | "name" | "color";
+  | "table" | "groups" | "from" | "to" | "group" | "colors" | "name" | "color" | "phases" | "phase"
+  | "xLow" | "xHigh" | "yLow" | "yHigh" | "q1" | "q2" | "q3" | "q4";
 
 /** A cell: a fixed heading (`word`), or a value of the source at `path`. */
 export interface ChartCell { text: string; word?: ChartWord; path?: Path; number?: boolean; optional?: boolean }
@@ -51,7 +52,7 @@ const MATRIX: Record<string, { names: string; word: ChartWord }> = {
 const POINTS: Column[] = [{ key: "label", word: "point" }, num("x", "x"), num("y", "y"), num("size", "size", true)];
 const ITEMS: Record<string, { list: Path; columns: Column[]; blank: Obj }> = {
   pie: { list: ["nodes"], columns: [{ key: "label", word: "item" }, num("value", "value")], blank: { label: "", value: 0 } },
-  quadrant: { list: ["quadrant", "points"], columns: POINTS.slice(0, 3), blank: { label: "", x: 0.5, y: 0.5 } },
+  quadrant: { list: ["quadrant", "points"], columns: POINTS, blank: { label: "", x: 0.5, y: 0.5 } },
   kpi: { list: ["kpi", "cards"], columns: [{ key: "label", word: "item" }, { key: "value", word: "value" }, { key: "delta", word: "delta" }], blank: { value: "", label: "" } },
   gantt: { list: ["gantt", "tasks"], columns: [{ key: "name", word: "task" }, num("start", "start"), num("end", "end")], blank: { name: "", start: 0, end: 1 } },
 };
@@ -67,6 +68,11 @@ const BESIDE: Record<string, Beside[]> = {
   ],
   pie: [COLORS("pie")],
   scatter: [COLORS("scatter")],
+  quadrant: [COLORS("quadrant")],
+  gantt: [
+    { list: ["gantt", "phases"], heading: "phases", columns: [{ key: "name", word: "phase" }, { key: "note", word: "note" }, num("start", "start"), num("end", "end")], blank: { name: "", start: 0, end: 1 } },
+    COLORS("gantt"),
+  ],
 };
 const besideOf = (raw: Obj) => (Object.hasOwn(BESIDE, str(raw.type)) ? BESIDE[str(raw.type)].filter((b) => list(at(raw, b.list)).length > 0) : []);
 
@@ -78,9 +84,10 @@ const FIELDS: { path: (type: string) => Path; word: ChartWord }[] = [
   { path: (t) => [t, "growth", "label"], word: "growth" },
   { path: (t) => [t, "sizeLabel"], word: "sizeLabel" },
   { path: (t) => [t, "center"], word: "center" },
+  ...(["q1", "q2", "q3", "q4", "xLow", "xHigh", "yLow", "yHigh"] as const).map((word) => ({ path: (t: string) => [t, word], word })),
 ];
 
-function read(source: string): Obj | null {
+export function readSource(source: string): Obj | null {
   try {
     const raw = loadDiagramYaml(source);
     return isObj(raw) ? raw : null;
@@ -89,9 +96,12 @@ function read(source: string): Obj | null {
   }
 }
 
+const hasSize = (items: unknown[]): boolean => items.some((i) => isObj(i) && i.size !== undefined);
+const sized = (raw: Obj): boolean => hasSize(list(at(raw, ["quadrant", "points"])));
+
 function itemRows(raw: Obj, base: Path, columns: Column[]): ChartCell[][] {
   const items = list(at(raw, base));
-  const shown = columns.filter((c) => c.key !== "size" || items.some((i) => isObj(i) && i.size !== undefined));
+  const shown = columns.filter((c) => c.key !== "size" || hasSize(items));
   return [
     shown.map((c) => ({ text: "", word: c.word })),
     ...items.map((item, i) => shown.map((c) => ({ text: str(isObj(item) ? item[c.key] : undefined), path: [...base, i, c.key], number: c.number, optional: c.optional }))),
@@ -143,7 +153,7 @@ function tableInLine(raw: Obj): ChartTable[] {
 
 /** The tables of a chart; null for a figure that is not a chart (or cannot be read). */
 export function readChartTables(source: string): ChartTables | null {
-  const raw = read(source);
+  const raw = readSource(source);
   const own = raw ? tablesOf(raw) : [];
   if (!raw || own.length === 0) return null;
   const tables = [...own, ...tableInLine(raw), ...besideOf(raw).map((b): ChartTable => ({ series: false, heading: b.heading, rows: itemRows(raw, b.list, b.columns) }))];
@@ -151,7 +161,7 @@ export function readChartTables(source: string): ChartTables | null {
     const p = path(str(raw.type));
     const text = str(at(raw, p));
     // An arrow without words says the change in %; the words can be written here.
-    const offered = text !== "" || (word === "growth" && isObj(at(raw, p.slice(0, -1))));
+    const offered = text !== "" || (word === "growth" && isObj(at(raw, p.slice(0, -1)))) || (word === "sizeLabel" && raw.type === "quadrant" && sized(raw));
     return !offered ? [] : [{ text, word, path: p }];
   });
   return { fields, tables };
@@ -184,8 +194,8 @@ function* spelled(source: string, value: unknown): Generator<[number, number, bo
 }
 
 /** `source` with the value at `path` replaced (undefined = taken away). */
-function setAt(source: string, path: Path, value: string | number | undefined): string {
-  const raw = read(source);
+export function setAt(source: string, path: Path, value: unknown): string {
+  const raw = readSource(source);
   if (!raw) return source;
   const old = at(raw, path);
   if (old === value) return source;
@@ -200,9 +210,9 @@ function setAt(source: string, path: Path, value: string | number | undefined): 
   if (value !== undefined && (typeof old === "string" || typeof old === "number")) {
     const want = canon(raw);
     for (const [from, to, quoted] of spelled(source, old)) {
-      for (const s of typeof value === "number" ? [String(value)] : quoted ? [JSON.stringify(value)] : [value, JSON.stringify(value)]) {
+      for (const s of typeof value === "number" ? [String(value)] : quoted ? [JSON.stringify(value)] : [str(value), JSON.stringify(value)]) {
         const next = source.slice(0, from) + s + source.slice(to);
-        const got = read(next);
+        const got = readSource(next);
         if (got && canon(got) === want) return next;
       }
     }
@@ -210,7 +220,12 @@ function setAt(source: string, path: Path, value: string | number | undefined): 
   return dumpDiagramLikeSource(raw, source);
 }
 
-const namesIn = (raw: Obj): string[] => tablesOf(raw).flatMap((t) => [t.name, ...t.rows.map((r) => r[0]), ...(t.series ? t.rows[0] : [])].flatMap((c) => (c?.path ? [c.text] : [])));
+/** Names that are not in the first column of a table: a quadrant's, and a plan's sections and phases. */
+const otherNames = (raw: Obj): string[] => [
+  ...(raw.type === "quadrant" ? ["q1", "q2", "q3", "q4"].map((k) => str(at(raw, ["quadrant", k]))) : []),
+  ...(raw.type === "gantt" ? [...list(at(raw, ["gantt", "tasks"])).map((t) => str(at(t, ["section"]))), ...list(at(raw, ["gantt", "phases"])).map((f) => str(at(f, ["name"])))] : []),
+].filter(Boolean);
+const namesIn = (raw: Obj): string[] => [...otherNames(raw), ...tablesOf(raw).flatMap((t) => [t.name, ...t.rows.map((r) => r[0]), ...(t.series ? t.rows[0] : [])].flatMap((c) => (c?.path ? [c.text] : [])))];
 
 /** Paths that point at `name`: in `highlight` / `totals`, `growth`, `notes`, `groups` and `colors`. */
 function references(raw: Obj, name: string): Path[] {
@@ -234,30 +249,15 @@ export function setChartCell(source: string, cell: ChartCell, text: string): Cha
     return value === null ? { refused: "number" } : { source: setAt(source, cell.path, value) };
   }
   let next = setAt(source, cell.path, text);
-  const raw = read(next);
+  const raw = readSource(next);
   // Nothing has the old name any more: what pointed at it now points at the new one.
   if (raw && cell.text !== "" && !namesIn(raw).includes(cell.text)) for (const p of references(raw, cell.text)) next = setAt(next, p, text);
   return { source: next };
 }
 
-/** How a gantt chart is drawn (#1215): names inside the bars, and the month its years start with. Null = no gantt chart. */
-export interface PlanLook { roadmap: boolean; yearStart: number }
-
-export function readPlanLook(source: string): PlanLook | null {
-  const raw = read(source);
-  if (raw?.type !== "gantt" || !isObj(raw.gantt)) return null;
-  return { roadmap: raw.gantt.style === "roadmap", yearStart: Number(raw.gantt.yearStart ?? 1) };
-}
-
-/** `source` with that look; what is the default is not written. */
-export function setPlanLook(source: string, look: PlanLook): string {
-  const styled = setAt(source, ["gantt", "style"], look.roadmap ? "roadmap" : undefined);
-  return setAt(styled, ["gantt", "yearStart"], look.roadmap && look.yearStart !== 1 ? look.yearStart : undefined);
-}
-
 /** Re-dump after `change`, dropping references to names that are gone. */
 function reshape(source: string, change: (raw: Obj) => void): string {
-  const raw = read(source);
+  const raw = readSource(source);
   if (!raw) return source;
   const before = namesIn(raw);
   change(raw);
@@ -320,15 +320,15 @@ export function insertChartRow(source: string, table: number, row: number): Char
     }
     const type = str(raw.type);
     const items = list(at(raw, type === "scatter" ? ["scatter", "series", table, "points"] : ITEMS[type].list));
-    const bubbles = items.some((i) => isObj(i) && i.size !== undefined);
-    const blank = type === "scatter" ? { label: "", x: 0, y: 0, ...(bubbles && { size: 1 }) } : type === "pie" ? { id: freeId(items), ...ITEMS.pie.blank } : { ...ITEMS[type].blank };
+    const bubbles = hasSize(items);
+    const blank = type === "scatter" ? { label: "", x: 0, y: 0, ...(bubbles && { size: 1 }) } : type === "pie" ? { id: freeId(items), ...ITEMS.pie.blank } : { ...ITEMS[type].blank, ...(type === "quadrant" && bubbles && { size: 1 }) };
     items.splice(row - 1, 0, blank);
   }) };
 }
 
 export function deleteChartRow(source: string, table: number, row: number): ChartEdit {
   const rows = readChartTables(source)?.tables[table]?.rows.length ?? 0;
-  const now = read(source);
+  const now = readSource(source);
   const beside = now && besideAt(now, table);
   if (rows <= 2 && !beside) return { refused: "last" };
   return { source: reshape(source, (raw) => {
@@ -367,7 +367,7 @@ export function insertChartSeries(source: string, col: number, table = 0): Chart
 }
 
 export function deleteChartSeries(source: string, col: number, table = 0): ChartEdit {
-  const now = read(source);
+  const now = readSource(source);
   const inLineTable = !!now && isInLine(now, table);
   if (!inLineTable && (readChartTables(source)?.tables[0]?.rows[0].length ?? 0) <= 2) return { refused: "last" };
   return { source: reshape(source, (raw) => {
