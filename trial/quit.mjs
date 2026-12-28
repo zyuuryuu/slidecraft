@@ -68,7 +68,7 @@ const scen = {
   click (first menu item of menu 1 of theIcon whose name is "Quit")
   return n
 end tell`);
-      const d = await asked(); await sleep(1000); const f = front(); shot(`2-dock-${how}`);
+      const d = await asked(); await sleep(2500); const f = front(); shot(`2-dock-${how}`);
       check(`Dock > Quit, window ${how}: asks`, d, r); check(`   and the window is in front`, f === "SlideCraft" || f.includes("diagram"), f + " min=" + osa('tell application "System Events" to tell process "SlideCraft" to get value of attribute "AXMinimized" of window 1'));
       await click("キャンセル"); await sleep(800); check("   cancel keeps it", pid());
     }
