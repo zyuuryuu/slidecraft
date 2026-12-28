@@ -20,6 +20,7 @@ import { LayoutConfigSchema, type DiagramSpec } from "./schema";
 import { arrangedSpec, type Arrangement, type Box, type FigureBox } from "./draw-target";
 import { diagramNodeBoxes, SECOND_ENGINE_TYPES } from "./diagram-painter";
 import { paintedExtent } from "./figure-painted-extent";
+import { PACKED_GAP } from "./lane-pack";
 import { SLIDE_H, SLIDE_W } from "./layout-engine";
 
 /** A figure whose smallest text is at least this large (pt) stays as written. */
@@ -96,10 +97,12 @@ const KEPT = 200;
 
 function search(spec: DiagramSpec, written: FigureBox | undefined, place: (spec: DiagramSpec) => FigureBox | undefined): Arrangement | undefined {
   const now = drawn(spec, written);
-  if (now.min >= READABLE_PT && now.inside) return undefined;
+  // Lanes as written share out a whole slide: in a smaller place, closing them up pays off sooner (lane-pack).
+  const enoughPt = spec.lanes.length && written ? GOOD_NAME_PT : READABLE_PT;
+  if (now.min >= enoughPt && now.inside) return undefined;
   const room = Math.min(MIN_GAP_IN, now.gap * 0.9); // boxes in groups stand closer than that as written
   const best = (direction: DiagramSpec["direction"]) => (spec.nodes.length > MANY_NODES ? FEW_LAYOUTS : LAYOUTS).reduce<{ at?: Arrangement; min: number; max: number; score: number }>((top, layout) => {
-    const at = { direction, layout };
+    const at = { direction, layout: spec.lanes.length ? { ...layout, h_gap: PACKED_GAP } : layout };
     const s = arrangedSpec(spec, { arranged: at });
     const region = place(s);
     if (!region) return top;

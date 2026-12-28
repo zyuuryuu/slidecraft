@@ -30,6 +30,7 @@ export interface LaneInfo {
   label: string;
   crossOrigin: number;  // start position on cross-axis (inches)
   crossSize: number;    // size on cross-axis (inches)
+  mainEnd?: number;     // where the band ends along the flow (inches); undefined = at the edge of the slide
   style: LaneStyle;
 }
 

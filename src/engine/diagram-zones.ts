@@ -188,7 +188,7 @@ export function paintSwimlanes(
   // one size for all lanes: as large as asked, while every name fits its header
   const bands = laneInfos.filter((l) => l.laneId !== "__default__");
   const fits = (pt: number) => bands.every((l) => {
-    const [w, h] = isHorizontal ? [laneHeaderSize - 0.1, l.crossSize] : [l.crossSize, laneHeaderSize - 0.2];
+    const [w, h] = isHorizontal ? [laneHeaderSize - 0.1, l.crossSize] : [l.crossSize, laneHeaderSize - 0.1];
     const lines = isHorizontal ? wrapToWidth(l.label, w * 72, pt) : [l.label];
     return lines.every((s) => estTextWidth(s, pt) <= w * 72) && (lines.length * pt * TEXT_LINE_EM) / 72 <= h;
   });
@@ -201,14 +201,15 @@ export function paintSwimlanes(
 
     const ls = laneColors(li.style, theme);
     const bandFill = ls.band_fill ?? lane.bands[i % 2];
+    const mainEnd = li.mainEnd ?? (isHorizontal ? SLIDE_W : SLIDE_H);
     const end = li.crossOrigin + li.crossSize;
     const gap = i < laneInfos.length - 1 ? laneInfos[i + 1].crossOrigin - end : 0;
     marks.push(...(isHorizontal
-      ? [{ x: 0, y: li.crossOrigin, w: laneHeaderSize, h: li.crossSize }, { x: 0, y: end, w: SLIDE_W, h: gap }]
-      : [{ x: li.crossOrigin, y: contentTop, w: li.crossSize, h: laneHeaderSize }, { x: end, y: contentTop, w: gap, h: SLIDE_H - contentTop }]));
+      ? [{ x: 0, y: li.crossOrigin, w: laneHeaderSize, h: li.crossSize }, { x: 0, y: end, w: mainEnd, h: gap }]
+      : [{ x: li.crossOrigin, y: contentTop, w: li.crossSize, h: laneHeaderSize }, { x: end, y: contentTop, w: gap, h: mainEnd - contentTop }]));
 
     if (isHorizontal) {
-      t.shape("rect", { x: 0, y: li.crossOrigin, w: SLIDE_W, h: li.crossSize }, { fill: bandFill });
+      t.shape("rect", { x: 0, y: li.crossOrigin, w: mainEnd, h: li.crossSize }, { fill: bandFill });
       t.shape("rect", { x: 0, y: li.crossOrigin, w: laneHeaderSize, h: li.crossSize }, { fill: ls.header_fill });
       t.text(
         [{ text: li.label, fontSize: nameFs, fontFace: fonts.heading, color: ls.header_font_color, bold: true }],
@@ -217,21 +218,21 @@ export function paintSwimlanes(
       );
       if (i < laneInfos.length - 1) {
         const sepY = li.crossOrigin + li.crossSize;
-        t.line({ x: 0, y: sepY }, { x: SLIDE_W, y: sepY }, { color: ls.border, width: ls.border_width });
+        t.line({ x: 0, y: sepY }, { x: mainEnd, y: sepY }, { color: ls.border, width: ls.border_width });
       }
     } else {
       const bandTop = contentTop;
-      const bandHeight = SLIDE_H - bandTop;
+      const bandHeight = mainEnd - bandTop;
       t.shape("rect", { x: li.crossOrigin, y: bandTop, w: li.crossSize, h: bandHeight }, { fill: bandFill });
       t.shape("rect", { x: li.crossOrigin, y: contentTop, w: li.crossSize, h: laneHeaderSize }, { fill: ls.header_fill });
       t.text(
         [{ text: li.label, fontSize: nameFs, fontFace: fonts.heading, color: ls.header_font_color, bold: true }],
-        { x: li.crossOrigin, y: contentTop + 0.1, w: li.crossSize, h: laneHeaderSize - 0.2 },
+        { x: li.crossOrigin, y: contentTop + 0.05, w: li.crossSize, h: laneHeaderSize - 0.1 },
         { align: "center" },
       );
       if (i < laneInfos.length - 1) {
         const sepX = li.crossOrigin + li.crossSize;
-        t.line({ x: sepX, y: bandTop }, { x: sepX, y: SLIDE_H }, { color: ls.border, width: ls.border_width });
+        t.line({ x: sepX, y: bandTop }, { x: sepX, y: mainEnd }, { color: ls.border, width: ls.border_width });
       }
     }
   }

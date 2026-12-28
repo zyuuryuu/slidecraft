@@ -15,6 +15,7 @@ import {
   SLIDE_W, SLIDE_H, MARKER_SIZE, assignLayers, isBackEdge, isMarker, nodeHeights, orderWithinLayers,
   type ConnectionPoint, type CpIndex, type LaneInfo, type NodePosition,
 } from "./layout-graph";
+import { packLanes } from "./lane-pack";
 import { isNested, nestedLayout } from "./nested-layout";
 
 // The graph half (constants, types, layers, order) lives in layout-graph; everything keeps importing it from here.
@@ -874,7 +875,7 @@ function computeLayoutSwimlane(
     }
   }
 
-  return { positions, laneInfos };
+  return packLanes(spec, { positions, laneInfos }, mainStart);
 }
 
 // ── Connection Point Calculation ──

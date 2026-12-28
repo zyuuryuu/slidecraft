@@ -23,6 +23,8 @@
 
 - 入れ子のグループ（`parent` のあるグループや `subgraph` の中の `subgraph`）を、枠の中に枠が並ぶ形で描くようにしました。これまでは内側の枠が離れて置かれ、外側の枠が題名に重なることがありました。`subgraph` へ引いた矢印も、別の箱を作らず枠につながります（[#268](https://github.com/zyuuryuu/slidecraft/issues/268)・[#1113](https://github.com/zyuuryuu/slidecraft/issues/1113)）。
 
+- 流れ図で、工程を飛び越す線が途中の箱を横切ったり、短い線が斜めになったりしていたのを直しました。線は直角に曲がり、関係のない箱を避けて通ります。2 つの箱を行き来する線は、間に平行に 2 本引きます。すでにある資料でも、こうした線のある図は線や箱の位置が変わります（[#1115](https://github.com/zyuuryuu/slidecraft/issues/1115)）。
+- 担当の帯（`lanes`）・グループの枠・戻り線が、本文の枠からはみ出して題名や副題に重なることがあったのを直しました。帯とグループの名前も大きくし、本文の横に置いた帯は箱に合わせて詰めるので、文字が読める大きさになります（[#1113](https://github.com/zyuuryuu/slidecraft/issues/1113)）。
 - 流れ図などの水平・垂直な矢印が、PowerPoint でわずかに傾いて見えることがあったのを直しました（[#1097](https://github.com/zyuuryuu/slidecraft/issues/1097)）。
 - 流れ図の「前の工程へ戻る」線がスライドの下や右へはみ出すことがあったのを直しました。線は図のすぐ外を通ります（[#1098](https://github.com/zyuuryuu/slidecraft/issues/1098)）。
 
