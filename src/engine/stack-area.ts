@@ -7,8 +7,8 @@
  *
  * カタログ（レイアウトを選ぶとき）と body-auto-stack（置くとき）が同じ答えを読む（R8）。
  */
-import type { DecoRect, LayoutInfo, PlaceholderInfo, PlaceholderStyle } from "./template-loader";
-import { decoOverlap } from "./deco-line";
+import { decoOverlap, type DecoBox } from "./deco-line";
+import type { LayoutInfo, PlaceholderInfo, PlaceholderStyle } from "./template-loader";
 import type { Box } from "./draw-target";
 
 export interface StackArea {
@@ -22,10 +22,11 @@ type Obstacles = Partial<Pick<LayoutInfo, "decorations" | "images" | "staticText
 /** 列の見出しらしい文字が本文枠の上に離れて置かれる幅（インチ）。 */
 const HEADING_IN = 0.8;
 
-const overlap = (a: Box, b: Box) => {
-  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
-  return w > 0 && h > 0 ? w * h : 0;
-};
+/** 飾りが枠の半分より広く掛かるか。回した飾りは実際に掛かる所を測り、線は面と数えない（deco-line）。 */
+const covers = (d: DecoBox, b: Box) => decoOverlap(d, b) > 0.5 * b.w * b.h;
+
+/** 列の間を区切る斜めの線か（立っていて、中央が列の間にある）。水平・垂直の線は細い箱なので、箱として見る。 */
+const slantedDivider = (d: DecoBox, gap: Box) => !!d.line && d.h > d.w && d.x + d.w / 2 >= gap.x && d.x + d.w / 2 <= gap.x + gap.w && d.y < gap.y + gap.h && d.y + d.h > gap.y;
 
 /** 左右に並ぶ 2 枠か（上下に並ぶ枠・重なる枠は対象外）。 */
 export function sideBySide(l: Box, r: Box): boolean {
@@ -42,16 +43,10 @@ export function stackArea(bodies: readonly PlaceholderInfo[], layout: Pick<Layou
   const box = { x: a.x, y, w: b.x + b.w - a.x, h: Math.max(a.y + a.h, b.y + b.h) - y };
   const gap = { x: a.x + a.w, y, w: Math.max(0.02, b.x - a.x - a.w), h: box.h };
   // 面の全体に敷かれた飾りはよい。片方の列だけ・列の間だけに掛かるものは、合わせた面を分けて見せる。
-  const splits = (over: (b: Box) => number) => {
-    const [onA, onB] = [a, b].map((col) => over(col) > 0.5 * col.w * col.h);
-    return onA !== onB || (over(gap) > 0 && !(onA && onB));
-  };
+  const splits = (d: DecoBox) => slantedDivider(d, gap) || covers(d, a) !== covers(d, b) || (decoOverlap(d, gap) > 0 && !(covers(d, a) && covers(d, b)));
   const others = layout.placeholders.filter((p) => !bodies.includes(p)).map((p) => p.style);
-  // 傾いた飾りは見える所で測る。枠線だけの囲みや線も、列を分けて見せるので塗りと同じに数える。
-  const shape = ({ x, y, w, h, rot }: DecoRect) => ({ x, y, w, h, rot });
-  if ((layout.decorations ?? []).some((d) => splits((area) => decoOverlap(shape(d), area)))) return undefined;
-  if ([...(layout.images ?? []), ...others].some((d: Box) => splits((area) => overlap(d, area)))) return undefined;
+  if ([...(layout.decorations ?? []), ...(layout.images ?? []), ...others].some(splits)) return undefined;
   const headed = { ...box, y: y - HEADING_IN, h: box.h + HEADING_IN };
-  if ((layout.staticTexts ?? []).some((s) => overlap(s.style, headed) > 0)) return undefined;
+  if ((layout.staticTexts ?? []).some((s) => decoOverlap(s.style, headed) > 0)) return undefined;
   return { box, style: a };
 }

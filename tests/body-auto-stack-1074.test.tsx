@@ -8,7 +8,7 @@ import { resolve } from "path";
 import JSZip from "jszip";
 import { renderToStaticMarkup } from "react-dom/server";
 import { loadTemplate, autoSelectLayout, type DecoRect, type LayoutInfo, type PlaceholderInfo, type StaticText, type TemplateData } from "../src/engine/template-loader";
-import { buildCatalog } from "../src/engine/template-catalog";
+import { buildCatalog, type CatalogEntry } from "../src/engine/template-catalog";
 import { findSlideLayout } from "../src/engine/body-arrange-layout";
 import { stackArea } from "../src/engine/stack-area";
 import { figureDrawRegion, nativeDiagramSpec } from "../src/engine/figure-draw-region";
@@ -128,6 +128,17 @@ describe("列ごとにカードがあるレイアウト（Executive）", () => {
     expect(findSlideLayout(t, pinned, d.raw.name)!.placeholders.map((p) => p.style)).toEqual(d.layout.placeholders.map((p) => p.style));
   });
 
+  it("替える先は同じマスターの中から選び、出典の行が入る枠を失うなら替えない", async () => {
+    const catalog = buildCatalog(await loadTemplate(bytesOf(CARDS)));
+    const pick = (body: string, change: (e: CatalogEntry) => Partial<CatalogEntry>) => autoSelectLayout(deckOf(body).slides[1], 1, 3, catalog.map((e) => ({ ...e, ...change(e) })));
+    const two = (e: CatalogEntry) => e.name === "Column.2Body.Equal";
+    const body = `${TEXT}\n\n${flow(3)}`;
+    expect(pick(body, () => ({}))).toBe("Content.1Body.Single");
+    expect(pick(body, (e) => (two(e) ? {} : { master: 2 }))).toBe("Column.2Body.Equal");
+    const slots = (e: CatalogEntry) => ({ fieldSlots: two(e) ? [{ kind: "source" as const, idx: "30" }] : [] }) as Partial<CatalogEntry>;
+    expect(pick(`${body}\n\nSource: 社内調べ`, slots)).toBe("Column.2Body.Equal");
+    expect(pick(body, slots)).toBe("Content.1Body.Single");
+  });
   it("縦の図は、これまでどおり 2 枚のカードに分ける", async () => {
     const d = drawn(await loadTemplate(bytesOf(CARDS)), deckOf(`${TEXT}\n\n${flow(3, "TB")}`));
     expect(d.raw.name).toBe("Column.2Body.Equal");
@@ -151,6 +162,12 @@ describe("合わせてよい面（stackArea）", () => {
     expect(area({ decorations: [deco(6.45, 2, 0.02, 4)] })).toBeUndefined();
     expect(area({ staticTexts: [{ text: "現状", style: style(1, 1.5, 3, 0.4) } as StaticText] })).toBeUndefined();
     expect(area({ placeholders: [...two, { ...ph("9", 6.2), type: "pic", style: style(6.2, 3, 0.6, 0.6) }] })).toBeUndefined();
+  });
+  it("斜めの線と回した飾りは、囲む箱ではなく実際に掛かる所で見る（#1119）", () => {
+    const slanted = (x: number, y: number, w: number, h: number) => ({ ...deco(x, y, w, h), line: { x1: 0, y1: h, x2: w, y2: 0, width: 0.02 } }) as DecoRect;
+    expect(area({ decorations: [slanted(1, 1, 5.2, 6)] })).toBeDefined(); // 背景の斜めの線。箱は 1 列目を覆うが、面ではない
+    expect(area({ decorations: [slanted(6.2, 2, 0.6, 4)] })).toBeUndefined(); // 列の間を区切る斜めの線
+    expect(area({ decorations: [{ ...deco(3.4, 1.4, 0.2, 5), rot: 90 } as DecoRect] })).toBeDefined(); // 1 列目の中で横になる細い帯
   });
   it("上下に並ぶ枠と、3 つ以上の枠は対象外", () => {
     const below = [ph("1", 1, 1), ph("2", 1, 5.2)];
