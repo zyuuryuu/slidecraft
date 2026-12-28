@@ -60,8 +60,9 @@ export function layoutBlockBasePt(ph: { style: { fontSize: number }; slideSize?:
   return Math.min(ph.style.fontSize, (MAX_BASE_PT * (ph.slideSize?.h ?? SLIDE_IN.h)) / SLIDE_IN.h);
 }
 
+/** `basePt` = the body text it was laid out with: smaller than asked when the block was tightened to fit. */
 /** `charted`: the accents drawn in another colour than the theme's, that of the block's charts (chartAccents). */
-export interface LayoutBlockPlan { laid: Laid; issues: LIssue[]; colors: Record<string, string>; charted: Record<string, string> }
+export interface LayoutBlockPlan { laid: Laid; basePt: number; issues: LIssue[]; colors: Record<string, string>; charted: Record<string, string> }
 
 const hex = (h: string) => h.replace(/^#/, "").toUpperCase();
 
@@ -140,7 +141,7 @@ export function planLayoutBlock(src: string, box: Box, opts: LayoutBlockOpts): L
       if (worst < min) issues.push({ code: "contrast", message: `文字と背景のコントラストが低すぎます（${worst.toFixed(1)}:1）: ${l.lines[0].slice(0, 20)}` });
     }
     if (l.node.t === "svg") {
-      l.drawing = layoutSvg(l.node, l, opts.basePt, opts.fonts);
+      l.drawing = layoutSvg(l.node, l, laid.basePt, opts.fonts);
       issues.push(...checkDrawing(l.drawing, l, { hexOf: (c, fallback) => resolveColor(c, colors, issues, fallback), contrast: contrastRatio, bg: own, checkContrast: opts.checkContrast !== false }));
     }
     if (l.node.t === "icon" && !LUCIDE_ICONS[l.node.name]) issues.push({ code: "icon", message: `使えないアイコン名です: ${l.node.name}` });
@@ -148,7 +149,7 @@ export function planLayoutBlock(src: string, box: Box, opts: LayoutBlockOpts): L
   };
   walk(laid, hex(opts.pageBg ?? colors.bg1), false);
   const seen = new Set<string>();
-  return { laid, colors, charted, issues: issues.filter((i) => (seen.has(i.message) ? false : (seen.add(i.message), true))) };
+  return { laid, basePt: laid.basePt, colors, charted, issues: issues.filter((i) => (seen.has(i.message) ? false : (seen.add(i.message), true))) };
 }
 
 function paintLaid(dt: DrawTarget, l: Laid, colors: Record<string, string>, refs?: Pick<SchemeRefs, "token">): void {

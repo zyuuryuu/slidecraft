@@ -19,7 +19,6 @@ import {
 } from "../src/engine/template-writer";
 import { BUILTIN_LAYOUTS } from "../src/engine/template-layout-library";
 import { parseMd } from "../src/engine/md-parser";
-import { distillDeck } from "../src/engine/distill";
 import { generatePptx } from "../src/engine/placeholder-filler";
 
 const midnightSpec = (): TemplateSpec => ({
@@ -92,7 +91,7 @@ describe("W3 実戦 — 生成テンプレでコンテンツ入り PPTX が組�
   it("distill→generatePptx が生存し、全テキストがスライド XML に現れる", async () => {
     const tpl = await loadTemplate(await writeTemplate(midnightSpec()));
     const catalog = buildCatalog(tpl);
-    const out = await generatePptx(distillDeck(parseMd(SAMPLE), catalog), tpl);
+    const out = await generatePptx(parseMd(SAMPLE, catalog), tpl);
     expect(out.length).toBeGreaterThan(1000);
     expect(out[0]).toBe(0x50); // PK
     const z = await JSZip.loadAsync(out);

@@ -14,7 +14,6 @@ import JSZip from "jszip";
 import { loadTemplate, type TemplateData } from "../src/engine/template-loader";
 import { buildCatalog, placeholderRole, assessTemplateHealth, classifyLayout } from "../src/engine/template-catalog";
 import { parseMd } from "../src/engine/md-parser";
-import { distillDeck } from "../src/engine/distill";
 import { generatePptx } from "../src/engine/placeholder-filler";
 
 const dir = "fixtures/templates/";
@@ -48,7 +47,7 @@ function rolesOf(tpl: TemplateData): Set<string> {
 }
 async function contentSurvives(tpl: TemplateData): Promise<boolean> {
   const catalog = buildCatalog(tpl);
-  const bytes = await generatePptx(distillDeck(parseMd(SAMPLE), catalog), tpl);
+  const bytes = await generatePptx(parseMd(SAMPLE, catalog), tpl);
   if (!isPptx(bytes)) return false;
   const z = await JSZip.loadAsync(bytes);
   const names = Object.keys(z.files).filter((n) => /ppt\/slides\/slide\d+\.xml$/.test(n));

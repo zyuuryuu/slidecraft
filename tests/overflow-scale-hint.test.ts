@@ -20,7 +20,7 @@ import { parseMd } from "../src/engine/md-parser";
 import type { DeckIR } from "../src/engine/slide-schema";
 import { OVERFLOW_SCALE_CANDIDATES, countOverflows, suggestBodyScale, overflowScaleIssue } from "../src/engine/overflow-scale-hint";
 
-const SRC = new Uint8Array(readFileSync(resolve(__dirname, "fixtures/templates/技術報告_スタンダード水色_全レイアウト見本.pptx")));
+const SRC = new Uint8Array(readFileSync(resolve(__dirname, "fixtures/templates/ビジュアルデッキ_マガジン_全レイアウト見本.pptx")));
 let tpl: TemplateData;
 let cat: LayoutCatalog;
 

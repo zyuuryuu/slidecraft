@@ -14,6 +14,7 @@
  *
  * arrangedLayout から呼ばれ、プレビュー・書き出し・診断が同じ layout を読む（R8）。純粋（R2）。
  */
+import { insetHeightIn } from "./text-insets";
 import type { SlideIR } from "./slide-schema";
 import type { LayoutInfo, PlaceholderInfo } from "./template-loader";
 import { pickLayout, type CatalogEntry, type LayoutCatalog } from "./template-catalog";
@@ -35,7 +36,6 @@ const GAIN = 1.3;
 /** この大きさがあれば、横に置いたときより文字が少し小さくても、図が大きく見えるほうを選ぶ。 */
 const EASY_PT = 14;
 const EPS = 1e-6;
-const INSET_IN = 0.1; // text-fit の枠の内側の余白
 const MIN_GAP_IN = 0.2;
 /** 余った高さの分け方: 本文と図の間（上限つき。離れすぎると別の話に見える）。本文はほかのページと同じ高さから始め、残りは図の下に置く。 */
 const GAP_SHARE = 0.35;
@@ -73,7 +73,7 @@ function planAt(slide: SlideIR, area: StackArea, beside: Box | undefined, spread
   const s = textAndFigure(slide);
   if (!s) return undefined;
   const { box, style } = area;
-  const textH = bodyTextHeightPt(s.paragraphs, { ...spreadStyle(style, spread), w: box.w }) / 72 + 2 * INSET_IN;
+  const textH = bodyTextHeightPt(s.paragraphs, { ...spreadStyle(style, spread), w: box.w }) / 72 + insetHeightIn(style);
   const room = { ...box, y: box.y + textH + MIN_GAP_IN, h: box.h - textH - MIN_GAP_IN };
   if (room.h <= 0) return undefined;
   const below = FILLS_BOX.has(s.spec.type) ? { region: { ...room, textPt: nodeTextPt(style.fontSize) } as FigureBox, paintedH: room.h } : cappedDiagramRegion(s.spec, room, style.fontSize);

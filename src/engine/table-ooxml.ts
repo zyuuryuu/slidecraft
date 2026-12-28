@@ -11,7 +11,7 @@ import { inlineLines } from "./md-inline";
 import { BODY_FONT_XML, segmentToRun, type LinkResolver } from "./md-to-ooxml";
 import type { ColumnAlign } from "./md-table";
 import type { SchemeSpec } from "./layout-block-color";
-import { langAttr } from "./text-lang";
+import { withLanguages } from "./text-lang";
 import { tableHeaderColors, type TableHeaderColors } from "./table-colors";
 import { OUTLINE_PT, tableBorder, tableCellStyles, type CellColor, type CellStyle, type TableHighlight } from "./table-highlight";
 import { barColumns, tableVisuals, type CellText, type TableShape, type TableSource } from "./table-visuals";
@@ -54,17 +54,17 @@ function mergeAttrs(cell: TableCell, r: number, c: number): string {
 function cellXml({ text, align, padL, padR }: CellText, isHeader: boolean, look: CellStyle, thin: string, sz: number, link?: LinkResolver, merge = ""): string {
   const pPr = ALIGN_PPR[align];
   const style = {
-    baseAttrs: [langAttr(text), `sz="${sz}"`],
+    baseAttrs: [`sz="${sz}"`],
     bold: isHeader,
     fillXml: solidFillXml(look.text),
     fontXml: BODY_FONT_XML,
     link,
   };
   const run = text
-    ? inlineLines(text).map((line) => line.map((seg) => segmentToRun(seg, style)).join("")).join(`<a:br><a:rPr ${langAttr(text)} sz="${sz}"/></a:br>`)
+    ? inlineLines(text).map((line) => line.map((seg) => segmentToRun(seg, style)).join("")).join(`<a:br><a:rPr sz="${sz}"/></a:br>`)
     : `<a:endParaRPr lang="en-US" sz="${sz}"/>`;
   return (
-    `<a:tc${merge}><a:txBody><a:bodyPr/><a:lstStyle/><a:p>${pPr}${run}</a:p></a:txBody>` +
+    `<a:tc${merge}><a:txBody><a:bodyPr/><a:lstStyle/>${withLanguages(`<a:p>${pPr}${run}</a:p>`)}</a:txBody>` +
     `<a:tcPr marL="${EMU(padL)}" marR="${EMU(padR)}" marT="${TABLE_CELL.marTBEmu}" marB="${TABLE_CELL.marTBEmu}" anchor="ctr">` +
     sideBorder("lnL", look.outline.l) + sideBorder("lnR", look.outline.r) + border("lnT", thin, look.outline.t) + border("lnB", thin, look.outline.b) +
     `${solidFillXml(look.fill)}</a:tcPr></a:tc>`
@@ -96,8 +96,8 @@ export function tableXml(
 ): { xml: string; shapes: TableShape[] } {
   const { rows, header } = table;
   const box = { ...at, bars: barColumns(table) };
-  const colWidths = computeColumnWidthsEmu(rows, box.w, box.bars);
   const fit = tableFit(rows, box);
+  const colWidths = computeColumnWidthsEmu(rows, box.w, box.bars, fit.fontPt);
   const rowH = tableRowHeightsEmu(rows, box, fit);
   const height = fit.roomy ? rowH.reduce((a, b) => a + b, 0) : EMU(box.h);
   const cellGrid = tableGrid(rows, header);

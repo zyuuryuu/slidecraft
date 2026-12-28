@@ -5,6 +5,7 @@
  *
  * 不変条件: 収まるタイトルは何も変わらない（sz を焼かない・プレビューのフォントも元のまま）。
  */
+import { withoutLang } from "./helpers/without-lang";
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync } from "fs";
 import { resolve } from "path";
@@ -88,7 +89,7 @@ describe("3 経路が fitTitle を同じ値で読む（R8）— Midnight", () =>
   async function slide2Xml(title: string): Promise<string> {
     const buf = await generatePptx(parseMd(deckMd(title)), tpl);
     const zip = await JSZip.loadAsync(buf);
-    return zip.file("ppt/slides/slide2.xml")!.async("string");
+    return withoutLang(await zip.file("ppt/slides/slide2.xml")!.async("string"));
   }
 
   function previewHtml(title: string): string {

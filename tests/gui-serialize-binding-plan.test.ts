@@ -19,7 +19,6 @@ import { loadTemplate, type TemplateData } from "../src/engine/template-loader";
 import { buildCatalog } from "../src/engine/template-catalog";
 import { parseMd } from "../src/engine/md-parser";
 import { serializeMd } from "../src/engine/md-serializer";
-import { distillDeck } from "../src/engine/distill";
 import { refineDeck, batchEditDeck, type AiFixOutcome } from "../src/engine/refine";
 import { reconcileSlideEdit } from "../src/engine/ai-apply";
 import { deckMarkdown, deckMarkdownForTemplate, serializeTpl } from "../src/components/deck-markdown";
@@ -31,11 +30,11 @@ const REPRO_MD = "# 表紙\n\nCategory: X\n\n---\n\n# まとめ\n\n- 論点A\n- 
 const HEALTHY_MD =
   "# 表紙\n\n## サブ\n\nCategory: 部門\n\n---\n\n# 本文\n\n- a\n- b\n\n---\n\n# 比較\n\n<!-- col -->\n- 左\n\n<!-- col -->\n- 右\n";
 
-/** GUI の Draft 経路そのもの（useDeckController.commitParse と同じ）: parseMd → distillDeck。 */
+/** GUI の Draft 経路そのもの（useDeckController.commitParse と同じ）: parseMd。 */
 async function guiDeck(file: string, md: string) {
   const template: TemplateData = await loadTemplate(fx(file));
   const catalog = buildCatalog(template);
-  const deck = distillDeck(parseMd(md), catalog);
+  const deck = parseMd(md, catalog);
   return { template, catalog, deck };
 }
 
@@ -64,7 +63,7 @@ describe("issue #155 — GUI deck-level serialize（Markdown ビュー / 保存�
 describe("issue #155 — .scft オープン経路（開いたプロジェクト自身の template で束縛）", () => {
   it("Dirty_Legacy43: openProjectBytes 相当の readout でタイトルが残る", async () => {
     const { template, catalog } = await guiDeck("Dirty_Legacy43_TemplateOnly.pptx", REPRO_MD);
-    const deck = distillDeck(parseMd(REPRO_MD), catalog);
+    const deck = parseMd(REPRO_MD, catalog);
     expect(deckMarkdownForTemplate(deck, template)).toBe(REPRO_MD);
   });
 

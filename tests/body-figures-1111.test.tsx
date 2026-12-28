@@ -93,7 +93,13 @@ describe("#1111 枠より多い図", () => {
 describe("#1111 枠の足りるテンプレートは変わらない", () => {
   it.each(FILES)("%s", async (f) => {
     const t = await load(f);
-    for (const d of [deck(TEXT, BAR, PIE), deck(TEXT, BAR), deck(BAR, PIE), deck(TEXT)]) {
+    // 題名が左の帯にあるテンプレートでは、3 列に分けるとグラフが縦長の細い枠になる。文を上、グラフを下に並べ直す（body-place）。
+    const sideBand = /Pitch|マガジン/.test(f);
+    if (sideBand) {
+      const charts = figureRegions(deck(TEXT, BAR, PIE).slides[1], layoutOf(t, deck(TEXT, BAR, PIE)).placeholders).map((r) => r.ph!.style);
+      for (const c of charts) expect(c.w / c.h).toBeGreaterThan(0.9);
+    }
+    for (const d of [...(sideBand ? [] : [deck(TEXT, BAR, PIE)]), deck(TEXT, BAR), deck(BAR, PIE), deck(TEXT)]) {
       const layout = t.layouts.find((l) => l.name === autoSelectLayout(d.slides[1], 1, 3, buildCatalog(t)))!;
       expect(figuresLayout(d.slides[1], layout)).toBe(layout);
     }
