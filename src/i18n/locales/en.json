@@ -960,7 +960,7 @@
       "summary": "Arrangement, style, chapter, notes",
       "arrange": "Text and visual",
       "arrangeValue": {
-        "side": "Side by side",
+        "side": "Automatic (usually side by side)",
         "stack": "Visual below the text",
         "fill": "Visual in the free space"
       },
