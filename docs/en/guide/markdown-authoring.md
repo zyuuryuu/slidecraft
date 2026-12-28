@@ -152,6 +152,30 @@ Things to know:
 - **The category line of a title slide is still `Category:`.** Writing `Kicker:` does not turn a slide into a title slide, and `Category:` keeps its meaning.
 - **To show which chapter a slide belongs to, use a chapter cover's `<!-- section -->` (below)**: on templates with a footer box, each slide from a chapter cover onward gets its chapter's name in the footer automatically. Use `Kicker:` for a label other than the chapter name.
 
+## Tag `Sticker:` / chapter list `Tracker:` at the top right
+
+Both add a small line at the top right of a page. They need no box of their own, so they work on every template.
+
+```markdown
+<!-- section -->
+# 現状
+
+Tracker: on
+
+---
+
+# 売上の伸びは冷凍に集中している
+
+- 冷凍だけが 2 桁で伸びる
+
+Sticker: 試案
+```
+
+- `Sticker:` is a **short tag** for the state of that page ("Draft", "Preliminary"). It appears only on the page you write it on.
+- `Tracker: on` shows the **list of chapters** at the top right, with the current one coloured. Write it once: every content page from there on has it, until a page that says `Tracker: off`. The chapters come from the `<!-- section -->` covers each time, so adding or renaming a chapter needs no other change. Covers, chapter covers and the table of contents never show it.
+- Where a two-line title leaves little room, the list becomes short ("2/5 Issues").
+- In PowerPoint they are ordinary shapes you can move and edit.
+
 ---
 
 ## Official documents and reports (numbered headings, notes, sources)
@@ -164,7 +188,7 @@ These forms, common in official documents and reports, render as intended (measu
 | Numbered sub-heading inside a slide | `### 1.2 目的` | A sub-heading line |
 | "1.1 …" in the body | `1.1 背景` or `- 1.1 背景` | Shown literally (not auto-numbered) |
 | Auto-numbered list | `1. item` / indented `1. sub-item` | A PowerPoint auto-numbered list |
-| Notes | `※ 数値は 10 月時点` / `※1 …` / `注）…` | Ordinary paragraphs |
+| Notes | `※ 数値は 10 月時点` / `※1 …` / `注）…` | At the end of the body: small, in the place of the source, above it. In the middle of the body: an ordinary paragraph |
 | Source | `Source: 総務省 2025` | Goes into the source box; on a template without one, a small "出典：" line under the content (table above) |
 
 Watch out for:
@@ -233,7 +257,7 @@ Add `scale` or `bar` after the place in a highlight line and the table shows how
 | Staff shortage    | High   | ◔ Plan in progress | 320           |
 | Data leak         | Medium | ◑ Monitoring added | 240           |
 | Equipment failure | Low    | ● Checked          | 35            |
-<!-- highlight: col=2 scale accent2 -->
+<!-- highlight: col=2 scale good=low -->
 <!-- highlight: col=4 bar -->
 ```
 
@@ -241,13 +265,16 @@ Add `scale` or `bar` after the place in a highlight line and the table shows how
 |---|---|
 | `cell=2,2:6,7 scale` | Shades the range: the higher the value, the stronger the color (`col=3 scale` and `row=2 scale` work too) |
 | `col=3 bar` | Draws a bar beside each number, as long as its value |
+| `col=2 scale good=low` | Shades values where low is good: the worse, the deeper the red; the good end is pale green. Use `good=high` where high is good |
 | `61 / 27 / 12` (a cell in a `bar` column) | Splits one bar into shares with the numbers inside. Write the header the same way (`Yes / Neutral / No`) and it becomes the color key |
 | `○` `◔` `◑` `◕` `●` (cell text) | Draws a circle filled to 0, 25, 50, 75 or 100%. Words may follow after a space, as in `◕ Proven` |
 
 - Numbers may carry a unit or a sign, such as `+12%` or `$1,200`. `△` and `▲` mean minus. Empty cells and `-` are skipped.
+- Without `good=`, a `scale` shows amounts only. Add `good=low` to values that can be bad, such as risk. `good=` and a color cannot be combined.
 - `scale` also reads words: Low / Medium / High, 低 / 中 / 高 and similar.
-- Negative values are red (gray when the theme color is red itself), and their bars run left from the zero line. When a `scale` has negatives, cells get stronger the further they are from zero.
+- A negative value or a `+` sign makes the values changes: increases are green, decreases red. Bars of negative values run left from the zero line. Where a decrease is the good news, as with costs, name a color (`col=3 bar accent1`): increases take that color and decreases turn gray. With `col=3 bar good=low`, increases are red and decreases green. When a `scale` has negatives, cells get stronger the further they are from zero.
 - When a row is highlighted as well (`row=2`), its bars stay strong and the other bars turn pale. With `row=2 accent2` its bars take that color.
+- Say in the header or nearby what a full circle means, such as "fuller = better" in the top left cell.
 - Circles are drawn only when the table has a `◔`, `◑` or `◕` somewhere. A table with only `○` and `●` keeps them as text.
 - In PowerPoint, shades are ordinary cell fills; bars and circles are ordinary shapes on top of the table. Drag a circle's yellow handle to change how much is filled. When you move the table, select the group of shapes with it.
 - Cells that cannot be read as a number are reported by the review as `table-highlight-invalid`.
@@ -628,7 +655,7 @@ Things to remember:
 - Only the marker is invisible; the note body is ordinary Markdown paragraphs, so the source stays naturally readable on GitHub and other Markdown viewers.
 - PPTX export produces PowerPoint's **native speaker notes** (the notes pane).
 - In HTML export the notes are hidden by default; press **`n`** to toggle the notes panel ([Editing & Export](/en/guide/editing-and-export)).
-- When automatic overflow splitting occurs, the notes stay on the **first slide only** (they are not duplicated).
+- When an AI divides an overflowing slide with `split_overflowing_slides`, the notes stay on the **first slide only** (they are not duplicated).
 - A payload form like `<!-- note: memo -->` does **not** become notes (it stays a discarded comment, as before). Write the note body on the lines after the marker.
 
 This suits the briefing style of "sparse slides, rich notes": move narration that would overflow the body budget into the notes instead.
@@ -728,6 +755,10 @@ This notation suits asking an AI app ("make these three points into cards with i
 | Shapes | `<svg>` with rectangles, circles, lines, polygons, paths and `<text>`; see-through fills, dashed lines and arrows too (see "Draw your own figure" below) |
 | Diagrams and charts | The same YAML as ` ```diagram `, between `<diagram>` and `</diagram>` |
 
+Column widths may be `repeat(3, 1fr)`, `1fr 2fr`, or px mixed with fr (`170px 1fr 1fr 90px`). A box with a `height` (a number circle, say) is not stretched in a row.
+
+When the content does not fit, text and gaps get smaller together (text down to 11pt), and a chart keeps its height first. If it still does not fit, the review says so.
+
 ### Draw your own figure
 
 Figures that ` ```diagram ` does not have, such as a cycle, a hub with spokes, a funnel, overlapping circles or callouts, can be drawn with standard SVG inside a layout block. In PowerPoint, every shape and every text stays editable.
@@ -797,7 +828,15 @@ Two ` ```diagram ` fences beside a block of cards each take a column of their ow
 
 ## When the body overflows
 
-When the body doesn't fit on a slide, the engine splits the content across multiple slides. It will not shrink the body font to cram everything onto one slide. The fit estimate follows PowerPoint's indents and paragraph spacing. Long bullet lists can be made more readable by summarizing the content or organizing it into a GFM table. The built-in AI can help with summarizing, too ([AI Setup](/en/guide/ai-setup)).
+When the body does not fit its box, SlideCraft first looks for **a readable arrangement on one page**.
+
+1. Text with sub-headings (`###`) is set in columns, one per heading (or in rows where the page is narrow). Lines stay within about 40 full-width characters, so they are easier to read.
+2. On a page with figures or tables, the ways to divide the area (side by side, below, stacked) are compared, and the one where the charts, tables, figure text and body read best is used. A page with 5 to 8 elements (conclusion, figure, table, numbers, reading, note, source) stays on one slide.
+3. Only if it still does not fit, the body text takes **the template's own next size** (the size of its nested bullets; at least 12pt and two thirds of the original). Pages that fit as they are keep their text size.
+
+If even that is not enough, the page keeps that smallest size and the review reports that the body overflows (an AI app gets the same warning). **SlideCraft never splits one page of your Markdown into several slides on its own.**
+
+The fit estimate follows PowerPoint's indents and paragraph spacing. Long bullet lists can be made more readable by summarizing the content or organizing it into a GFM table. The built-in AI can help with summarizing, too ([AI Setup](/en/guide/ai-setup)).
 
 Titles work differently: a title that does not fit is shrunk by up to 30%, and if it still overflows you get a `title-overflow` warning.
 

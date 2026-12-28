@@ -20,6 +20,8 @@ export interface LStyle {
   dir?: "row" | "column";
   /** grid-template-columns as fr weights (`repeat(3, 1fr)` → [1,1,1]). */
   cols?: number[];
+  /** The widths (inches) of the columns written in px (`170px 1fr` → [1.77, undefined]). */
+  colIn?: Array<number | undefined>;
   gap?: number; // inches
   pad?: [number, number, number, number]; // inches, t r b l
   align?: Align;
@@ -94,11 +96,14 @@ function parseBox4(v: string): [number, number, number, number] | undefined {
   return [a, b, c, d];
 }
 
-function parseCols(v: string): number[] | undefined {
+/** `repeat(3, 1fr)`, or a list of fr and px widths. */
+function parseCols(v: string): Pick<LStyle, "cols" | "colIn"> | undefined {
   const rep = v.trim().match(/^repeat\(\s*(\d+)\s*,\s*(\d+(?:\.\d+)?)fr\s*\)$/);
-  if (rep) return Array.from({ length: Math.min(12, Number(rep[1])) }, () => Number(rep[2]));
-  const list = v.trim().split(/\s+/).map((p) => p.match(/^(\d+(?:\.\d+)?)fr$/)?.[1]);
-  return list.every(Boolean) ? list.map(Number) : undefined;
+  if (rep) return { cols: Array.from({ length: Math.min(12, Number(rep[1])) }, () => Number(rep[2])) };
+  const list = v.trim().split(/\s+/).map((p) => p.match(/^(\d+(?:\.\d+)?)(fr|px)$/));
+  if (!list.every((m) => m && Number(m[1]) > 0)) return undefined;
+  const px = list.map((m) => (m![2] === "px" ? Number(m![1]) * PX : undefined));
+  return { cols: list.map((m) => (m![2] === "fr" ? Number(m![1]) : 0)), ...(px.some((w) => w !== undefined) ? { colIn: px } : {}) };
 }
 
 const ALIGN: Record<string, Align> = { start: "start", "flex-start": "start", center: "center", end: "end", "flex-end": "end", stretch: "stretch" };
@@ -117,7 +122,7 @@ export function parseStyle(src: string, issues: LIssue[]): LStyle {
     switch (prop) {
       case "display": ok = lower === "flex" || lower === "grid" || lower === "block"; if (ok) s.display = lower as LStyle["display"]; break;
       case "flex-direction": ok = lower === "row" || lower === "column"; if (ok) s.dir = lower as LStyle["dir"]; break;
-      case "grid-template-columns": { const c = parseCols(lower); ok = !!c; if (c) s.cols = c; break; }
+      case "grid-template-columns": { const c = parseCols(lower); ok = !!c; if (c) { s.cols = c.cols; s.colIn = c.colIn; } break; }
       case "gap": { const g = parseLength(lower); ok = g !== undefined; if (ok) s.gap = g; break; }
       case "padding": { const p = parseBox4(lower); ok = !!p; if (p) s.pad = p; break; }
       case "align-items": ok = lower in ALIGN; if (ok) s.align = ALIGN[lower]; break;

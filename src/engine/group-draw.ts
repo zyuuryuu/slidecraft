@@ -10,6 +10,8 @@
  * apply to comes back as the same object, so a template that has the layout is untouched. Pure (R2).
  */
 import { drawsGroups } from "./figure-placement";
+import { sectionedSlide } from "./body-sections";
+import { withFootNotes } from "./foot-notes";
 import { itemBody, readGroupItem } from "./group-form";
 import { splitHeadingIcon } from "./group-overlay";
 import { isGroupedLayout } from "./group-layout";
@@ -167,17 +169,21 @@ function readsWell(l: Laid): boolean {
 
 /** The slide as it is DRAWN on `layout`: its items as one ```layout block in the only body box, or the slide itself.
  *  `themeColors` only colours it: a caller that reads places alone may leave it out. */
-export function drawnSlide(slide: SlideIR, layout: LayoutInfo | undefined, themeColors?: Record<string, string>): SlideIR {
-  if (!layout || !drawsGroups(slide, []) || isGroupedLayout(layout)) return slide;
+export function drawnSlide(stored: SlideIR, layout: LayoutInfo | undefined, themeColors?: Record<string, string>): SlideIR {
+  if (!layout) return stored;
+  const slide = sectionedSlide(withFootNotes(stored), layout); // notes under the body, and long text in sections
+  if (!drawsGroups(slide, []) || isGroupedLayout(layout)) return slide;
   const bodies = bodyPlaceholders(layout.placeholders);
   if (bodies.length !== 1 || !(bodies[0].style.w > 0 && bodies[0].style.h > 0)) return slide;
   const kind = slide.groupKind as Kind; // drawsGroups: a repeated group
   const items = itemsOf(slide).map((p) => readItem(kind, p.idx, p.paragraphs, slide.currentSteps ?? []));
   const opts = { basePt: layoutBlockBasePt(bodies[0]), checkContrast: false };
   const box = bodies[0].style;
+  const fullSize = (p: LayoutBlockPlan) => p.basePt >= opts.basePt; // an arrangement that needs no smaller text comes first
   const ink = kind === "kpi" ? numberInk(themeColors) : "";
   const tried = looks(kind, items.length).map((l) => ({ ...l, ink })).map((look) => ({ look, plan: planLayoutBlock(blockHtml(kind, items, look, ""), box, opts) }));
-  const { look, plan } = tried.find((t) => fits(t.plan, box.h) && readsWell(t.plan.laid)) ?? tried.find((t) => fits(t.plan, box.h)) ?? tried[tried.length - 1]; // none fits: the review says so (layout-block-fit)
+  const { look, plan } = tried.find((t) => fits(t.plan, box.h) && fullSize(t.plan) && readsWell(t.plan.laid)) ?? tried.find((t) => fits(t.plan, box.h) && fullSize(t.plan)) ??
+    tried.find((t) => fits(t.plan, box.h)) ?? tried[tried.length - 1]; // none fits: the review says so (layout-block-fit)
   const rows = look.cols === 0 ? items.length : Math.ceil(items.length / look.cols);
   // Cards a little taller than their text; not stretched over the whole box, which leaves a few words in a tall empty card.
   const height = Math.min(box.h, Math.max(heightOf(plan) * ROOM, box.h * (rows === 1 ? 0.62 : 0.8)));

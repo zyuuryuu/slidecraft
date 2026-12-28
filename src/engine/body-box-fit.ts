@@ -9,7 +9,7 @@
  *
  * Pure logic (R2).
  */
-import type { Paragraph, SlideIR } from "./slide-schema";
+import type { Paragraph, PlaceholderContent, SlideIR } from "./slide-schema";
 import type { LayoutInfo, PlaceholderInfo } from "./template-loader";
 import type { BindingPlan } from "./placeholder-binding";
 import { isBlankParagraphs } from "./placeholder-binding";
@@ -23,6 +23,7 @@ import { placeholderRole } from "./template-catalog";
 import { LINE_HEIGHT, measureLines, slideRoleContent } from "./title-fit";
 import { drawnText } from "./drawn-text";
 import { DEFAULT_INSETS } from "./text-insets";
+import { SLIDE_IN } from "./visual-placement";
 
 export interface TextBoxOverflow {
   placeholder: PlaceholderInfo; // the layout box the text is drawn in
@@ -31,7 +32,7 @@ export interface TextBoxOverflow {
   what: "本文" | "見出し" | "副題" | "文字"; // what the box shows ("見出し" = a group's heading: step name, KPI label)
   /** The slide's one running text: it can be split over slides, or made a table. */
   main: boolean;
-  /** Under one line over: it hangs a little below its box, and on most templates nothing is there. */
+  /** Up to one line over, and clear of every other text and figure: it hangs a little below its box. */
   slight: boolean;
   /** Where the estimated text ends (inches from the slide's top): past 0 or the slide's height it is cut off in a PDF or a picture. */
   textTop: number;
@@ -41,8 +42,11 @@ export interface TextBoxOverflow {
 /** Less than this over (in lines) is inside the estimate's own error: 92 boxes drawn that way, 7 showed it, none touched
  *  anything (2026-12-28, 26,000 boxes drawn by Chrome at PowerPoint's line height). */
 const TOLERANCE = 0.35;
-/** Up to one line over, 9 of 105 boxes ran into something; from two lines on, 258 of 272 did. */
+/** From two lines on, 258 of 272 boxes ran into something; up to one line over, 9 of 105 did, and those are told apart
+ *  by where the text ends. */
 const SLIGHT = 1;
+/** Line boxes this close (in) still show clear glyphs: a line is 1.2em tall, its letters about 1em. */
+const TOUCH_IN = 0.05;
 
 /** Lines the breaks of drawn-text add to the estimate: it may break a line earlier than the box's width would. */
 function brokenLines(written: readonly Paragraph[], drawn: readonly Paragraph[], style: FitStyle): number {
@@ -84,15 +88,27 @@ export function textBoxOverflows(slide: SlideIR, layout: LayoutInfo, plan: Bindi
   const bound = new Map(plan.assignments.map((a) => [a.placeholder.idx, a.content.content] as const));
   const drawn = applyFieldRescue(bound, planFieldRescue(slide, layout, bound));
   const bodies = layout.placeholders.filter((p) => drawn.has(p.idx) && !slots.has(p.idx) && placeholderRole(p) === "body" && !isFieldIdx(drawn.get(p.idx)!.idx));
+  const measure = (ph: PlaceholderInfo, content: PlaceholderContent) => {
+    const style = atFullWidth(ph.style);
+    const fit = bodyTextFit(content.paragraphs, style);
+    const lines = fit.lines + brokenLines(content.paragraphs, drawnText(slide, content, ph).paragraphs, style);
+    return { lines, maxLines: Math.max(fit.maxLines, 1), ...textSpan(ph, (ph.style.fontSize * LINE_HEIGHT * baseLineFactor(ph.style.levelSpacing) * lines) / 72) };
+  };
+  /** Does text that ends outside `ph` run into something drawn there, or off the slide? */
+  const collides = (ph: PlaceholderInfo, { textTop, textBottom }: { textTop: number; textBottom: number }): boolean =>
+    textTop < 0 || textBottom > SLIDE_IN.h || layout.placeholders.some((o) => {
+      const content = drawn.get(o.idx);
+      if (o === ph || (!occupied.has(o.idx) && (!content || isBlankParagraphs(content.paragraphs)))) return false;
+      if (o.style.x >= ph.style.x + ph.style.w || ph.style.x >= o.style.x + o.style.w) return false;
+      const there = !occupied.has(o.idx) && content && content !== title ? measure(o, content) : { textTop: o.style.y, textBottom: o.style.y + o.style.h };
+      return Math.min(textBottom, there.textBottom) - Math.max(textTop, there.textTop) > TOUCH_IN;
+    });
   const out: TextBoxOverflow[] = [];
   for (const ph of layout.placeholders) {
     const content = drawn.get(ph.idx);
     if (!content || content === title || occupied.has(ph.idx) || isBlankParagraphs(content.paragraphs) || ph.style.fontSize <= 0) continue;
     if (slots.has(ph.idx) && !slots.get(ph.idx)) continue;
-    const style = atFullWidth(ph.style);
-    const fit = bodyTextFit(content.paragraphs, style);
-    const lines = fit.lines + brokenLines(content.paragraphs, drawnText(slide, content, ph).paragraphs, style);
-    const maxLines = Math.max(fit.maxLines, 1);
+    const { lines, maxLines, textTop, textBottom } = measure(ph, content);
     const over = lines - maxLines;
     if (!(over > TOLERANCE)) continue;
     const role = placeholderRole(ph);
@@ -100,8 +116,8 @@ export function textBoxOverflows(slide: SlideIR, layout: LayoutInfo, plan: Bindi
     out.push({
       placeholder: ph, lines: Math.ceil(lines - 1e-6), maxLines: Math.floor(maxLines + 1e-6),
       what: slots.get(ph.idx) ?? (isBody ? "本文" : role === "subtitle" ? "副題" : "文字"),
-      main: isBody && bodies.length === 1, slight: over <= SLIGHT,
-      ...textSpan(ph, (ph.style.fontSize * LINE_HEIGHT * baseLineFactor(ph.style.levelSpacing) * lines) / 72),
+      main: isBody && bodies.length === 1, slight: over <= SLIGHT && !collides(ph, { textTop, textBottom }),
+      textTop, textBottom,
     });
   }
   return out;

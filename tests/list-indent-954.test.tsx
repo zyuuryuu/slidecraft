@@ -1,7 +1,7 @@
 /**
  * list-indent-954.test.tsx — #954: 箇条書きがプレビューでは収まるのに PPTX ではみ出す。
  *
- * 字下げ（marL / indent）と段落の間隔（spcBef / spcAft）を、プレビュー・書き出し・溢れの見積もり・自動分割が
+ * 字下げ（marL / indent）と段落の間隔（spcBef / spcAft）を、プレビュー・書き出し・溢れの見積もり・分割が
  * 同じ値（list-indent.ts）で扱うことを固定する。
  */
 import { describe, it, expect } from "vitest";
@@ -84,16 +84,19 @@ describe.each(TEMPLATES)("%s", (file) => {
     expect(out.split("二つ目")[0]).toContain(`${style(line, `margin-top:${gap}px`, indent)}<span`);
   });
 
-  it("1 行の箇条書きを maxBullets 個入れても警告は出ず、1 つ増やすと body-overflow が出て、自動分割で消える", async () => {
+  it("1 行の箇条書きを maxBullets 個入れても警告は出ず、段組にしても下限の大きさにしても入らない数で body-overflow が出て、分割を頼むと消える", async () => {
     const tpl = await load(file);
     const catalog = buildCatalog(tpl);
     const n = maxBullets(contentBodyBox(catalog)!);
     const deck = (count: number) => parseMd(`# 表紙\n\n---\n\n# 要点\n\n${Array.from({ length: count }, (_, i) => `- 項目${i + 1}`).join("\n")}\n\n---\n\n# 次\n\n- 終わり`);
     const ids = (d: ReturnType<typeof deck>) => diagnoseDeck(d, catalog, tpl.layouts).filter((i) => /^body.*-overflow$/.test(i.id ?? "")).map((i) => i.id);
     expect(ids(deck(n))).toEqual([]);
-    expect(ids(deck(n + 1))).toEqual(["body-overflow"]);
-    const split = distillDeck(deck(n + 1), catalog);
-    expect(split.slides).toHaveLength(4);
+    // 1 枠に入る数を超えても、2 列に組む・テンプレートの次の段の大きさにすると入る間は、警告しない（body-sections）。
+    let over = n + 1;
+    while (over < 80 && ids(deck(over)).length === 0) over++;
+    expect(ids(deck(over))).toEqual(["body-overflow"]);
+    const split = distillDeck(deck(over), catalog);
+    expect(split.slides.length).toBeGreaterThanOrEqual(4);
     expect(ids(split)).toEqual([]);
   });
 

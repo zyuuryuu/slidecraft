@@ -1,17 +1,19 @@
 /**
- * distill.ts — Fit content to the template WITHOUT shrinking its fonts.
+ * distill.ts — Does the text fit the template, and the split that is made ON REQUEST when it does not.
  *
- * The core "last-mile" value: when a slide's body holds more than the template's
- * placeholder can show, we DISTILL it to fit the design. The first, deterministic
- * lever is SPLIT — repack the bullets across as many slides as needed (the design
- * is respected; the deck just gets longer). Rewording/visualizing are later,
- * AI-assisted levers; this module never touches font size.
+ * boxFit / contentBodyBox are the fit judgment the diagnostics read. Splitting repacks the bullets across as many
+ * slides as needed without touching font size. It runs only when the AI asks for it (MCP split_overflowing_slides):
+ * reading a manuscript, changing the template and tidying a draft never add slides — text that does not fit is
+ * reported instead.
  *
  * Pure logic (R2): no DOM / Tauri / PptxGenJS. Operates on SlideIR only.
  */
 
 import type { DeckIR, SlideIR, Paragraph } from "./slide-schema";
 import type { CatalogPlaceholder, LayoutCatalog } from "./template-catalog";
+import { onePage } from "./body-sections";
+import { denseStyles } from "./dense-text";
+import { splitFootNotes } from "./foot-notes";
 import { bodyTextFit, type FitStyle } from "./text-fit";
 import { pickLayout, slideIdxRole } from "./template-catalog";
 
@@ -30,6 +32,12 @@ export function boxFit(paragraphs: readonly Paragraph[], box: FitBox): { lines: 
   return { lines: paragraphs.reduce((n, p) => n + paragraphLines(p, box.charsPerLine), 0), maxLines: box.maxLines };
 }
 
+/** Lines the box holds at the smallest size the text may take there (dense-text) — what a page can carry without being split. */
+export function mostLines(box: FitBox): number {
+  const smallest = box.style && denseStyles(box.style).at(-1);
+  return smallest ? Math.floor(bodyTextFit([], smallest).maxLines) : box.maxLines;
+}
+
 /** One-line bullets the box holds, paragraph gaps included — the item budget handed to the AI. */
 export function maxBullets(box: FitBox): number {
   let n = 1;
@@ -40,6 +48,14 @@ export function maxBullets(box: FitBox): number {
     n++;
   }
   return n;
+}
+
+/** Does the text fit one page as it is drawn there: in the box, set in columns or rows, or one step smaller (body-sections)?
+ *  The notes under it go to the source line (foot-notes). */
+export function fitsOnePage(paragraphs: readonly Paragraph[], box: FitBox): boolean {
+  if (box.style) return !!onePage(splitFootNotes(paragraphs).body, box.style);
+  const { lines, maxLines } = boxFit(paragraphs, box);
+  return lines <= maxLines;
 }
 
 /** Lines a paragraph occupies in a box `charsPerLine` wide (≥1). */
@@ -82,6 +98,7 @@ function sectionToCarry(cur: Paragraph[], rest: readonly Paragraph[], box: FitBo
  */
 export function packParagraphs(paragraphs: Paragraph[], box: FitBox): Paragraph[][] {
   if (box.maxLines <= 0 || box.charsPerLine <= 0) return [paragraphs];
+  if (fitsOnePage(paragraphs, box)) return [paragraphs];
   const chunks: Paragraph[][] = [];
   let cur: Paragraph[] = [];
   for (const [i, p] of paragraphs.entries()) {
@@ -183,8 +200,7 @@ export function contentBodyBox(catalog: LayoutCatalog): FitBox | undefined {
 
 /**
  * Distill a whole deck to fit the template: split overflowing content slides.
- * No-op when the template exposes no usable content body. Preview and export both
- * consume the distilled deck, so what you see is what's exported (WYSIWYG).
+ * No-op when the template exposes no usable content body. Only for an explicit request (see the module header).
  */
 export function distillDeck(deck: DeckIR, catalog: LayoutCatalog): DeckIR {
   return distillDeckReport(deck, catalog).deck;

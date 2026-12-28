@@ -2,7 +2,7 @@
 
 上流の AI エージェント（Claude Desktop / Claude Code など）から SlideCraft を駆動するための
 **headless な stdio MCP サーバ**。エージェントがスライドの「中身」を考え、SlideCraft の
-**決定論エンジン**がレイアウト・分割・検証・PPTX 生成を担う（harness-over-model）。
+**決定論エンジン**がレイアウト・収まりの判定・検証・PPTX 生成を担う（harness-over-model）。
 
 - **エージェント＝LLM**：サーバ自身は LLM を呼ばない。公開するのは決定論的な engine 操作だけ。
 - **headless**：webview もブラウザも不要（Node プロセス）。WSL2 の GUI 問題とは無関係。
@@ -172,7 +172,7 @@ client ID と、許可後のクライアント別の秘密を持つ。秘密は�
 | 視覚 | `snap_mark(index, x, y, image?, shape?, label?, prefer?)` | だいたいの点（描かれた画像の x%, y%）→ その下の **UI 部品の外形にぴったりの `<!-- mark: … -->` 行**（`{line, box, snappedTo, next}`・#858）。画素から決める: 部品の塗り（ボタン・入力欄・行・カード。枠線も含む）／ボタンの文字を指したらボタン／ページ上のリンク・ラベル・アイコンはその文字・アイコンの範囲。`prefer:"text"` で部品の中の文字だけ、`"part"` で部品全体。返った `line` を画像の行の直後に足して `set_slide_markdown`。PNG はブラウザ不要、他の形式は `get_slide_image` と同じブラウザで一度描いて読む。部品も文字も無い所は `mark-snap-failed`、画像が無い／枚数外は `mark-no-image` |
 | 編集(内容) | `set_slide_markdown(index, markdown)` | 1スライドを差し替え（図/mermaid 自動保持・zod 検証・不正は never-silent 拒否）。`markdown` が ops の JSON 配列（`setField`／`setCell`／図の `nodeUpdate` 等）なら GUI と同じ `routeSlideEdit` で差分適用し、応答に `route`・`skipped`・`notices` を足す（op の系統を混ぜた配列は `{ok:false, code:"invalid-argument"}` で拒否しスライドは変えない・error に混在した系統名・#764。1 系統の中で形式が不正な配列〔キーの欠け・値の範囲外・不明な op〕も同じく拒否し、error に何番目の op の何が不正か・#776）。配列全体を ` ```json ` 等のフェンス 1 つで囲んでも ops として受ける。`skipped` は効かなかった op の**数**（number。`apply_design_intent` の `skipped` は理由つきの配列で、同名だが型が違う）。op の語彙は `bootstrap` の `toolNotes.slideEdit`（#714） |
 | 編集(内容) | `set_deck_markdown(markdown)` | ⚠ deck 全体を置換（図は保持されない・1枚だけなら set_slide_markdown / insert_slide） |
-| 編集(内容) | `split_overflowing_slides()` | 決定論レバー：溢れた本文をフォント縮小なしで分割。`changedSlides`（新 index）を返す |
+| 編集(内容) | `split_overflowing_slides()` | 決定論レバー：溢れた本文スライドを全部、フォント縮小なしで分割（自動では実行されない・ADR-0053）。`changedSlides`（新 index）を返す |
 | 編集(内容) | `convert_bullets_to_table(index)` | 決定論レバー：key-value 箇条書き → GFM 表。対象なしは `{ok:true, changed:false, status:"not-applicable"}` |
 | 編集(内容) | `set_slide_diagram(index, source, format, placeholderIdx?, figure?)` | `source` は DiagramSpec(yaml/json)/Mermaid の **JSON/YAML/Mermaid 文字列**（オブジェクト不可・例 `source: '{"type":"flowchart","nodes":[...],"edges":[...]}'`）。図ありは置換、**text スライドは body 領域へ追加**（`created` で判別）。図が 2 つ以上のスライドは `figure`（図・Mermaid を出現順に 1 始まり）で何番目を置換するか指定（範囲外は拒否・追加は `set_slide_markdown`）。**`figure` 省略時は最初の図（diagram）、無ければ最初の Mermaid**＝番号 1 とは限らない（`[Mermaid, 図]` のスライドで省略すると 2 番目の図が置換される。Mermaid を替えるなら `figure: 1`）。Mermaid はブラケット `A[label]` が必要 |
 | 編集(内容) | `apply_design_intent(index, intent)` | `intent` は ops 配列の **JSON 文字列**（オブジェクト不可・例 `intent: '[{"op":"relayout","direction":"LR"}]'`）で**空間意図**：`regionSplit`(text-left/right/diagram-only)/`emphasize`(nodeId)/`relayout`(TB/LR/RL/BT)。図を持つスライドのみ・`changed`/`skipped` で結果が分かる |
@@ -213,8 +213,8 @@ insert / delete / move / duplicate）は**1つの兄弟 envelope**を返す：
 増えた課題だけで、残りは `otherIssues` の件数（中身は `get_deck_issues`）。`beforeMd` は付かない。`afterMd`／`insertedMd` は渡した Markdown と違う形で入ったときだけ付き、
 同じなら選ばれた `layout` を返す。`hints` は同じ手を 1 度だけ、理由の文なしで載せる。GUI の接続は上の形のまま。
 
-**hints**（決定論・同じ deck→同じ hints）：`{ slideIndex, tool, reason, args? }`。overflow→`split_overflowing_slides`、
-key-value→`convert_bullets_to_table(index)`、枠に収まらない文字/タイトル無し→`get_slide_fix_request(index)`、枠が足りずに消える内容（`unbound-content`）が
+**hints**（決定論・同じ deck→同じ hints）：`{ slideIndex, tool, reason, args? }`。overflow→`get_slide_fix_request(index)`（1 枚につき 1 回）、
+key-value→`convert_bullets_to_table(index)`、長い箇条書き/タイトル無し→`get_slide_fix_request(index)`、枠が足りずに消える内容（`unbound-content`）が
 テンプレの強化で入るとき→`augment_template`（1 回）。
 
 ### ファイルの受け取り方（ADR-0051 段 3）
@@ -325,8 +325,8 @@ AI アプリで選べる定型の依頼を MCP の `prompts` として出す（�
    まとめて受け取れる（ADR-0037 D2・ADR-0051）。
 2. 著作/編集：`set_slide_markdown(i, md)` で1枚ずつ（budget 内に収める）、構造は `insert_/delete_/move_/duplicate_slide`、
    図は `set_slide_diagram`（text スライドにも追加可）。1枚の状態は `get_slide(i)` で構造化して把握。
-3. mutation の戻りの `hints`（次の一手）に従う：溢れ→`split_overflowing_slides`、key-value→`convert_bullets_to_table(i)`、
-   文章の手直し→`get_slide_fix_request(i)` で packet を取得しエージェントが Markdown を書いて再適用。
+3. mutation の戻りの `hints`（次の一手）に従う：key-value→`convert_bullets_to_table(i)`、
+   溢れ・文章の手直し→`get_slide_fix_request(i)` で packet を取得しエージェントが Markdown を書いて再適用。
 4. `validate_deck` で `exportReadiness` を確認。
 5. `export_pptx`（または `save_project`）でファイルにする。保存先は「ファイルの受け取り方」。返った `file` を利用者に伝える。
    サーバが `--root <dir>` scope で起動していれば、代わりに `{path}` が返る（下記「scoped fs 入出力」）。

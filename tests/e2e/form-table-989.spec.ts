@@ -85,9 +85,13 @@ test("数字を見せるボタンと円の評価を押すと、プレビュー�
   await cell(page, 1, 2).click();
   await page.getByRole("button", { name: "75% 塗った円" }).click();
   await expect(cell(page, 1, 2)).toHaveValue("◕");
+  await cell(page, 1, 1).click();
+  await page.getByRole("group", { name: "数字を見せる" }).getByRole("button", { name: "濃淡" }).click();
+  await page.getByLabel("良し悪し").selectOption("low");
+  await expect(page.getByLabel("良し悪し")).toHaveValue("low");
   const shapes = page.locator("[data-table-shapes]").last();
   await expect(shapes.locator("rect")).toHaveCount(2);
   await expect(shapes.locator("[data-rating='3']")).toHaveCount(1);
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
-  expect(await markdown(page)).toContain("| 法人 | 128 | ◕ |\n| 個人 | 64 | 済 |\n<!-- highlight: col=2 bar -->");
+  expect(await markdown(page)).toContain("| 法人 | 128 | ◕ |\n| 個人 | 64 | 済 |\n<!-- highlight: col=2 bar -->\n<!-- highlight: col=2 scale good=low -->");
 });

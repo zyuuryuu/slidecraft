@@ -48,6 +48,7 @@ import { ONBOARDING_SAMPLE_MD } from "./components/onboarding-sample";
 import TemplateCreator from "./components/TemplateCreator";
 import { useTemplateAdjust } from "./components/useTemplateAdjust";
 import { writeTemplate, type TemplateSpec } from "./engine/template-writer";
+import { issuesByPhase } from "./components/useDeckRevise";
 import { materializeDerivedSlides } from "./engine/deck-sections";
 import { masterOverrides } from "./engine/slide-masters";
 import { ooxmlBytes } from "./engine/ooxml-zip";
@@ -355,11 +356,7 @@ export default function App() {
   }, [setShowAiPanel, t]);
   const openAiApp = () => { setShowAiPanel(true); setAiRequest(collab.available ? { section: "aiApp", ts: Date.now() } : undefined); };
 
-  // Phase-split the diagnostics: Initialize = STRUCTURE (overflow/split + key-value, which
-  // "自動で整える" handles), Edit = POLISH (the fine details — condense/title — plus →表).
-  // Overflow (split) is Initialize's concern; it's not nagged about in Edit.
-  const editIssues = diagnostics;
-  const initIssues = diagnostics.filter((d) => d.levers.includes("split") || d.levers.includes("visualize"));
+  const { edit: editIssues, init: initIssues } = issuesByPhase(diagnostics);
   const warn = (list: typeof diagnostics) => list.filter((d) => d.level === "warn");
   const tip = (list: typeof diagnostics) => list.filter((d) => d.level === "info");
 

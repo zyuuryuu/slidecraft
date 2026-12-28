@@ -443,7 +443,7 @@
     "generateAi": "✨ Generate with AI",
     "generateAiTitle": "Generate a deck with AI",
     "tidyDraft": "🧹 Tidy draft",
-    "tidyDraftTitle": "Split the raw draft into slides by heading, break up overpacked slides, and turn key-value pairs into tables (no AI, undoable)",
+    "tidyDraftTitle": "Split the raw draft into slides by heading and turn key-value pairs into tables (no AI, undoable)",
     "editorHint": "• You can paste or type directly here",
     "previewHeader": "Preview (how it splits into slides)",
     "parseError": "Couldn't parse Markdown: {{parseError}}",
@@ -724,6 +724,8 @@
       "callout": "Takeaway",
       "source": "Source",
       "kicker": "Line above the title",
+      "sticker": "Tag at the top right (e.g. Draft)",
+      "tracker": "Chapter list at the top right (on starts it, off stops it)",
       "category": "Category",
       "date": "Date",
       "footer": "Footer",
@@ -921,6 +923,13 @@
         "bar": "Bars",
         "scaleHint": "The higher the value, the stronger the color (words such as low / medium / high work too). With one cell selected, the whole column is used",
         "barHint": "Draws a bar beside each number, as long as its value. With one cell selected, the whole column is used",
+        "byChange": "Colors of change (up green, down red)",
+        "good": {
+          "label": "Good or bad",
+          "none": "Neither good nor bad",
+          "high": "High is good (low is red)",
+          "low": "Low is good (high is red)"
+        },
         "named": "{{place}}: {{style}}"
       },
       "rating": {

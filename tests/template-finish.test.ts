@@ -170,11 +170,11 @@ describe("文と図・表を並べたスライド", () => {
     expect(layout.name).toBe(raw.name);
   });
 
-  it("文が長いときと、列にカードがあるテンプレートでは等幅のまま", async () => {
+  it("文が長いときは文の列を狭めず、列にカードがあるテンプレートでは等幅のまま", async () => {
     const tech = await loadTemplate(bytesOf(FILES.find((f) => f.includes("技術報告"))!));
     const long = Array.from({ length: 9 }, (_, i) => `- 項目${i + 1}の説明は、この幅では 2 行になる長さの文章です`).join("\n");
     const l = pair(tech, `${long}\n\n${TABLE}`);
-    if (l.boxes.every(Boolean)) expect(l.boxes[0].style.w).toBeCloseTo(l.boxes[1].style.w, 6);
+    expect(l.boxes[0].style.w).toBeGreaterThanOrEqual(l.boxes[1].style.w - 1e-6); // 等幅でも入らない量なら、文の列が広がる（body-place）
     const exec = pair(await loadTemplate(bytesOf(FILES.find((f) => f.includes("Executive"))!)), `- 初年度は高い\n\n${TABLE}`);
     expect(exec.layout.placeholders.map((p) => [p.style.x, p.style.w])).toEqual(exec.raw.placeholders.map((p) => [p.style.x, p.style.w]));
   });

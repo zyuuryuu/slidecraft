@@ -1,7 +1,7 @@
 /**
  * text-fit.ts — 本文が枠に収まるかの、ただ 1 つの見積もり（#954）。
  *
- * 溢れの診断（body-overflow / body-box-overflow）・自動分割（distill）・AI へ渡す容量が同じ関数を読む。
+ * 溢れの診断（body-overflow / body-box-overflow）・頼まれたときの分割（distill）・AI へ渡す容量が同じ関数を読む。
  * 別々に数えると「分割しても消えない警告」や「警告の出ないはみ出し」になる（R8）。
  *
  * 折り返しは title-fit.measureLines（全角 1em・半角 約 0.55em）、字下げと段落の間隔は list-indent
