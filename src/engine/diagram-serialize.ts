@@ -14,6 +14,7 @@ import { ganttSpecToMermaid } from "./diagram-gantt";
 import { journeySpecToMermaid } from "./diagram-journey";
 import { isPlainXychart, xychartSpecToMermaid } from "./xychart-mermaid";
 import { sequenceSpecToMermaid } from "./diagram-sequence";
+import { canWriteState, stateSpecToMermaid } from "./mermaid-state";
 
 // ── DiagramSpec → Mermaid (reverse) ──
 
@@ -42,9 +43,9 @@ export function canSerializeToMermaid(spec: DiagramSpec): boolean {
   if (spec.type === "journey") return true; // steps (name/score/actors/section) round-trip
   if (spec.type === "xychart") return !spec.xychart || isPlainXychart(spec.xychart); // categories + series (bar/line) round-trip
   // state diagram (has start/end pseudo-states) — faithful (custom labels via
-  // `state "x" as id`); only block when node styles/groups/lanes would be lost.
+  // `state "x" as id`); only block when node styles / lanes / plain groups would be lost.
   if (spec.nodes.some((n) => n.shape === "start" || n.shape === "end")) {
-    return spec.groups.length === 0 && spec.lanes.length === 0 && spec.nodes.every((n) => !n.style);
+    return canWriteState(spec);
   }
   // ER diagram (entity boxes / crow's-foot cardinality) — faithful.
   if (spec.nodes.some((n) => n.shape === "entity") || spec.edges.some((e) => e.srcCard || e.tgtCard)) {
@@ -114,25 +115,6 @@ function classSpecToMermaid(spec: DiagramSpec): string {
   }
   for (const e of spec.edges) {
     s += `  ${e.from} ${relationToClassOp(e.relation)} ${e.to}${e.label ? ` : ${e.label}` : ""}\n`;
-  }
-  return s;
-}
-
-// ── State → Mermaid (stateDiagram-v2) ──
-
-function stateSpecToMermaid(spec: DiagramSpec): string {
-  let s = "stateDiagram-v2\n";
-  // a custom label (≠ id) needs an explicit `state "Label" as id` declaration
-  for (const n of spec.nodes) {
-    if (n.shape === "start" || n.shape === "end") continue; // pseudo-states are implicit ([*])
-    if (n.label && n.label !== n.id) s += `  state "${n.label}" as ${n.id}\n`;
-  }
-  const ref = (id: string): string => {
-    const n = spec.nodes.find((x) => x.id === id);
-    return n && (n.shape === "start" || n.shape === "end") ? "[*]" : id;
-  };
-  for (const e of spec.edges) {
-    s += `  ${ref(e.from)} --> ${ref(e.to)}${e.label ? ` : ${e.label}` : ""}\n`;
   }
   return s;
 }
@@ -303,7 +285,11 @@ export function diagramSpecToYaml(spec: DiagramSpec): string {
   if (spec.groups?.length) {
     // declared so node.group references resolve (timeline sections / subgraphs)
     yaml += `\ngroups:\n`;
-    for (const g of spec.groups) yaml += `  - id: ${q(g.id)}\n    label: ${q(g.label)}\n`;
+    for (const g of spec.groups) {
+      yaml += `  - id: ${q(g.id)}\n    label: ${q(g.label)}\n`;
+      if (g.parent !== undefined) yaml += `    parent: ${q(g.parent)}\n`;
+      if (g.style) yaml += `    style: ${JSON.stringify(g.style)}\n`;
+    }
   }
   yaml += spec.edges?.length ? `\nedges:\n` : `\nedges: []\n`; // empty block would parse as YAML null
   for (const edge of spec.edges ?? []) {

@@ -14,6 +14,7 @@ import {
   type NodePosition,
   type LaneInfo,
 } from "./layout-engine";
+import { isNested } from "./nested-layout";
 import { estTextWidth, scaledFontSize, type Box, type DrawTarget } from "./draw-target";
 import { TEXT_LINE_EM } from "./figure-text";
 import type { Segment } from "./edge-label-place";
@@ -60,10 +61,16 @@ export function paintGroupZones(
   );
 
   const groupBboxes = new Map<string, [number, number, number, number]>();
+  const placed = isNested(spec); // the layout has placed the frames themselves
 
   for (const grp of sortedGroups) {
     const depth = getGroupDepth(grp.id);
     const pad = DEPTH_PAD[depth] ?? 0.1;
+    if (placed) {
+      const p = posMap.get(grp.id);
+      if (p) groupBboxes.set(grp.id, [p.x, p.y, p.x + p.w, p.y + p.h]);
+      continue;
+    }
 
     const ptsX: number[] = [];
     const ptsY: number[] = [];

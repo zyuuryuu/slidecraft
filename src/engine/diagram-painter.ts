@@ -30,6 +30,7 @@ import {
   type NodePosition,
   type LaneInfo,
 } from "./layout-engine";
+import { isFrameNode, isNested, nestedRoutes } from "./nested-layout";
 import {
   scaledFontSize,
   TransformedTarget,
@@ -214,10 +215,15 @@ export function paintDiagram(
   }
 
   const { positions, laneInfos, transform } = nodeEdgeLayout(spec, contentTop, options);
+  // A nested diagram (#268) brings its frames with the boxes, and its own lines.
+  const nested = isNested(spec);
+  const boxNodes = nested ? spec.nodes.filter((n) => !isFrameNode(spec, n)) : spec.nodes;
+  const nodeMap = new Map(boxNodes.map((n) => [n.id, n]));
+  const boxPositions = positions.filter((p) => nodeMap.has(p.nodeId));
   const posMap = new Map(positions.map((p) => [p.nodeId, p]));
   const layoutScale = positions.length > 0 ? positions[0].scale : 1.0;
   const drawScale = transform?.scale ?? 1;
-  const textScale = options.plainText ? 1 : nodeTextScale(spec.nodes, positions, (n) => resolveNodeStyle(spec, n, theme), drawScale, options.region?.textPt);
+  const textScale = options.plainText ? 1 : nodeTextScale(boxNodes, positions, (n) => resolveNodeStyle(spec, n, theme), drawScale, options.region?.textPt);
 
   // Confine to a region (diagram-beside-text): scale+translate every draw call.
   // Title/background were already drawn (or omitted) on the untransformed target.
@@ -234,7 +240,6 @@ export function paintDiagram(
 
   const { boxes: groupBboxes, names: groupNames } = paintGroupZones(dt, spec, posMap, theme, layoutScale, Math.max(1, Math.min(textScale, EDGE_TEXT_PT / (ds.group_label_font_size * layoutScale * drawScale))));
 
-  const nodeMap = new Map(spec.nodes.map((n) => [n.id, n]));
 
   for (const pos of positions) {
     const node = nodeMap.get(pos.nodeId);
@@ -270,7 +275,7 @@ export function paintDiagram(
   }
 
   function isAutoMergeable(edges: typeof spec.edges): boolean {
-    if (edges.length < 3) return false;
+    if (nested || edges.length < 3) return false;
     if (edges.some((e) => e.label)) return false;
     return true;
   }
@@ -293,8 +298,9 @@ export function paintDiagram(
     for (const k of h) busHandled.add(k);
   }
 
+  const nestedLines = nested ? nestedRoutes(spec, positions) : undefined;
   const portOffsets = computePortOffsets(spec, posMap, layers, backEdges);
-  const drawn = { spec, groups: groupBboxes, nodes: positions.flatMap((p) => {
+  const drawn = { spec, groups: groupBboxes, nodes: boxPositions.flatMap((p) => {
     const n = nodeMap.get(p.nodeId);
     return n && (n.shape === "rect" || n.shape === "rounded_rect") ? [{ x: p.x, y: p.y, w: p.w, h: p.h, fill: resolveNodeStyle(spec, n, theme).fill ?? theme.palette.navy }] : [];
   }) };
@@ -305,6 +311,11 @@ export function paintDiagram(
     const fromPos = posMap.get(edge.from);
     const toPos = posMap.get(edge.to);
     if (busHandled.has(edgeKey) || !fromPos || !toPos) return [];
+    if (nestedLines) {
+      const points = nestedLines.get(edge) ?? [];
+      drawnLines.push(...points.slice(1).map((p, i): Segment => [points[i], p]));
+      return points.length > 1 ? [{ edge, routeType: "direct", points }] : [];
+    }
     const routeType = classifyEdgeRoute(edge.from, edge.to, posMap, layers, nodeToGroup, groupBboxes, direction, backEdges);
     const [autoSrc, autoTgt] = portOffsets.get(edgeKey) ?? [0, 0];
     // A manual srcPort/tgtPort overrides the auto port spread (move the start/end).
@@ -330,7 +341,7 @@ export function paintDiagram(
   const labelled = routed.filter((r) => r.edge.label);
   const labels = new Map(placeEdgeLabelsLarge(
     labelled.map((r) => ({ text: r.edge.label ?? "", points: r.points, fontSize: edgeFs })),
-    { nodes: positions, lines: drawnLines, marks: [...laneMarks, ...groupNames, ...marks], frames: [...groupBboxes.values()].map(([x, y, x1, y1]) => ({ x, y, w: x1 - x, h: y1 - y })) },
+    { nodes: boxPositions, lines: drawnLines, marks: [...laneMarks, ...groupNames, ...marks], frames: [...groupBboxes.values()].map(([x, y, x1, y1]) => ({ x, y, w: x1 - x, h: y1 - y })) },
     options.plainText ? 1 : EDGE_TEXT_PT / (edgeFs * drawScale),
   ).map((l, i) => [labelled[i].edge, l]));
 
