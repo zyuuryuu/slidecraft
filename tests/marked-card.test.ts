@@ -6,7 +6,6 @@ import { parseMd } from "../src/engine/md-parser";
 import { serializeMd } from "../src/engine/md-serializer";
 import { takesMark, matchSeparator } from "../src/engine/md-separators";
 import { groupItemCount, moveGroupItem, setCurrentStep } from "../src/engine/group-form";
-import { STEP_TOP_SHARE } from "../src/engine/body-balance";
 import { drawnSlide } from "../src/engine/group-draw";
 import { groupCellOverlay } from "../src/engine/group-binding";
 import { loadTemplate, type LayoutInfo } from "../src/engine/template-loader";
@@ -44,12 +43,12 @@ describe("`*` on a comparison or a card", () => {
     expect(code(deck("card")).match(/border:3px solid var\(--accent1\)/g)).toHaveLength(1);
   });
 
-  it("the room left under the cards is shared above and below, but not under a conclusion line", () => {
-    const code = (md: string) => drawnSlide(slideOf(md), oneBody).code!.content;
-    const drop = Number(/^<div style="padding:(\d+)px 0 0 0">/.exec(code(deck("card")))![1]);
-    const height = Number(/height:(\d+)px/.exec(code(deck("card")))![1]);
-    expect(drop / (4.95 * 96 - height)).toBeCloseTo(STEP_TOP_SHARE, 1);
-    expect(code(`${deck("card")}\nTakeaway: 推す`)).not.toMatch(/^<div style="padding/);
+  it("drawn cards start at the top of the body and reach down over 80% of it, whatever they hold", () => {
+    for (const kind of ["card", "compare"]) {
+      const code = drawnSlide(slideOf(deck(kind)), oneBody).code!.content;
+      expect(code).not.toMatch(/^<div style="padding/);
+      expect(Number(/height:(\d+)px/.exec(code)![1]) / (4.95 * 96)).toBeCloseTo(0.8, 1);
+    }
   });
 
   const DIR = resolve(__dirname, "../public/templates/slide");

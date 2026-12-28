@@ -154,6 +154,7 @@ function numberInk(themeColors: Record<string, string> | undefined): string {
 }
 
 const PX_PER_IN = 96;
+const CARD_SHARE = 0.8; // of the body's height
 const ROOM = 1.15;
 const heightOf = (plan: LayoutBlockPlan) => plan.laid.kids[0]?.h ?? 0;
 const fits = (plan: LayoutBlockPlan, h: number) => heightOf(plan) <= h && !plan.issues.some((i) => issueRule(i) === "layout-block-fit");
@@ -179,9 +180,9 @@ export function drawnSlide(slide: SlideIR, layout: LayoutInfo | undefined, theme
   const ink = kind === "kpi" ? numberInk(themeColors) : "";
   const tried = looks(kind, items.length).map((l) => ({ ...l, ink })).map((look) => ({ look, plan: planLayoutBlock(blockHtml(kind, items, look, ""), box, opts) }));
   const { look, plan } = tried.find((t) => fits(t.plan, box.h) && readsWell(t.plan.laid)) ?? tried.find((t) => fits(t.plan, box.h)) ?? tried[tried.length - 1]; // none fits: the review says so (layout-block-fit)
-  const rows = look.cols === 0 ? items.length : Math.ceil(items.length / look.cols);
-  // Cards a little taller than their text; not stretched over the whole box, which leaves a few words in a tall empty card.
-  const height = Math.min(box.h, Math.max(heightOf(plan) * ROOM, box.h * (rows === 1 ? 0.62 : 0.8)));
+  // As on the bundled templates' own cards (template-finish, PANEL_H): from the top of the body, at every page the same,
+  // down over about 80% of it. Lower cards leave the page looking unfinished below.
+  const height = Math.min(box.h, Math.max(heightOf(plan) * ROOM, box.h * CARD_SHARE));
   const px = Math.floor(height * PX_PER_IN);
   const content = blockHtml(kind, items, look, `height:${px}px; `);
   const drawn: SlideIR = { ...slide, placeholders: slide.placeholders.filter((p) => !isItem(p.idx)), code: { lang: LAYOUT_LANG, content, placeholderIdx: "1" } };
