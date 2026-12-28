@@ -78,7 +78,7 @@ export const TOOL_NOTES = {
   index: "index / fromIndex / toIndex は 0-based",
   validation: "内容 mutation の入力は zod 検証され、不正は {ok:false} で never-silent に拒否される",
   resources:
-    "read 系の一部は MCP resource のミラー：get_deck=deck://current・get_deck_markdown=deck://markdown・get_slide_markdown=slide://{index}/markdown（ツール版が確実）・get_deck_issues=deck://issues・get_template_capabilities=deck://capabilities・get_project_info=deck://info",
+    "read 系の一部は MCP resource でも読める（deck://current・deck://issues・slide://{index}/markdown など。一覧は resources/list）。ツール版が確実",
   getSlide:
     "get_slide(i) は 1 回で編集計画に足る：resolvedLayout・hasFigure/figureKind・bulletCount・budget・overBudget・capacity（本文容量の実測 usedLines/maxLines）・predictedSplit（split_overflowing_slides の dry-run）・当該スライドの issues・markdown。素の Markdown だけなら get_slide_markdown（auto レイアウト解決済み）",
   slideEdit:
@@ -110,7 +110,7 @@ export function contractDigest(s: Session) {
     separators:
       "多領域レイアウト（columns/kpi/process）は各リージョンの前に `<!-- col -->` / `<!-- kpi -->` / `<!-- step -->` を1つずつ置く（先頭より前の内容は無視される）。2 案の対比は `<!-- compare -->` を 2 つ、変化の前後（As-is→To-be）は `<!-- before -->` → `<!-- after -->` の順に 1 つずつ（比較レイアウト＋矢印＋Before/After ラベル）。スライド全体の形は `<!-- statement -->`（大きな 1 文＝`# 見出し`・本文は補足行）／`<!-- quote -->`（引用文＝本文・`—` で始まる最終行が帰属）を単独行で（statement／quote と章扉の `<!-- section -->` は、該当レイアウトが無いテンプレでは本文レイアウトに退化し marker-layout-missing）。本文＋図・表 1 つは既定で 2 列に横並び。`<!-- arrange: stack -->` で本文の下に、`<!-- arrange: fill -->` で本文を主にして空いた場所（下か横）に置く（1 枠の本文レイアウトの中で分ける。窮屈なら arrange-cramped、効かないときは理由つきで arrange-not-applied）",
     notes:
-      "スピーカーノートは `<!-- note -->` を単独行で置き、以降スライド末尾（次の `---`）までが素の Markdown のノート本文（#150）。スライドは疎に・詳細はノートへ",
+      "スピーカーノートは `<!-- note -->` を単独行で置き、以降スライド末尾（次の `---`）までが素の Markdown のノート本文（#150）。1 枚で 1 つの主張を根拠と一緒に言い切り、話す言葉をノートに書く",
     sections:
       "章は著者が書く章扉スライドに `<!-- section -->` タグ（章名は `#` 見出しのまま）。`<!-- toc -->` のみのブロックは目次の派生スライドで、内容は常に章一覧から自動導出（手書き不可・#151）",
     seeAlso: { format: "get_authoring_guide", figures: "get_diagram_types", patterns: "get_slide_pattern" },
@@ -138,7 +138,7 @@ export function getDiagramGuide(typeRaw: string) {
  *  an id → that page's finished Markdown to fill in. An unknown id is refused with the ids that exist. */
 export function getSlidePattern(id?: string) {
   if (!id?.trim()) {
-    return { patterns: slidePatternMenu(), next: "ページごとに答える問いを決め、when の合う型の id で get_slide_pattern(id) を呼ぶ。合う型が無ければ authoringGuide の書式で書く" };
+    return { patterns: slidePatternMenu(), next: "ページの問いに when が合う型を get_slide_pattern(id) で取る。無ければ authoringGuide の書式で書く" };
   }
   const p = slidePatternById(id);
   if (!p) {

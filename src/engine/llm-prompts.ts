@@ -275,8 +275,8 @@ Full explanation the presenter reads aloud.
 - supporting detail
 \`\`\`
 
-Prefer SPARSE slides + RICH notes (briefing style): keep the slide to the takeaway, move the
-narration into the notes.
+One claim per slide, with all it needs to stand on its own: the chart or table, the reason, the so-what, the
+source. Show how they relate by position, grouping and emphasis, not by more words. The notes hold what is said aloud.
 
 ## Sections & Table of Contents
 
