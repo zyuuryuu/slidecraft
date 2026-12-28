@@ -155,7 +155,7 @@ client ID と、許可後のクライアント別の秘密を持つ。秘密は�
 | 契約 | `set_review_rules(rules)` | レビュー規則の on/off（lint トグル・#247）。`rules` は `{規則id: "on"|"off"}`（例 `{"touten-used":"off","kuten-used":"off"}`・書かない id は現状維持）。下記「レビュー規則の on/off」 |
 | 契約 | `get_diagram_types()` | 図の種類メニュー（authorable な13種＝type/label/hint） |
 | 契約 | `get_diagram_guide(type)` | 選んだ図タイプの構文＋JSON例（`` ```diagram `` に書く DiagramSpec。他は `` ```mermaid `` で） |
-| 契約 | `get_slide_pattern(id?)` | 経営報告でよく使うページの型 12 種（結論と根拠・KPI ダッシュボード・推移と構成・増減要因・予実対比・順位・案の比較・事業ポートフォリオ・優先順位・ロードマップ・課題と対策・承認の依頼）。`id` 省略で一覧（どんな問いに答えるページか）、指定でそのまま使える 1 枚分の Markdown と使い方。見本＝`samples/deck-06-report-patterns.md` |
+| 契約 | `get_slide_pattern(id?)` | 経営報告でよく使うページの型 13 種（結論と根拠・KPI ダッシュボード・推移と構成・増減要因・要因の分解・予実対比・順位・案の比較・事業ポートフォリオ・優先順位・ロードマップ・課題と対策・承認の依頼）。`id` 省略で一覧（どんな問いに答えるページか）、指定でそのまま使える 1 枚分の Markdown と使い方。見本＝`samples/deck-06-report-patterns.md` |
 | 読む | `get_deck` / `get_deck_markdown` | deck（DeckIR JSON）/ deck 全体の round-trip Markdown |
 | 読む | `get_slide_markdown(index)` | 1スライドの素の Markdown（auto レイアウト解決済み） |
 | 読む | `get_slide(index)` | 1スライドの**構造化 read**：resolvedLayout・hasFigure/figureKind・bulletCount・budget・overBudget・**capacity**（`{usedLines, maxLines}`＝本文容量の実測、残容量% = usedLines/maxLines。図/複数本文スライドは null）・**predictedSplit**（`{chunks, boundaries}`＝`split_overflowing_slides` を実行せず何枚に割れるかの dry-run。溢れなければ undefined。予測は distill.ts の実装関数そのものを呼ぶので実行結果と必ず一致・#149）・当該 issues・notes（`<!-- note -->` スピーカーノート本文、無ければ null）・sectionBreak（章扉宣言）・derived（`"toc"`=導出専用の目次スライド、markdown はマーカー 1 行）・markdown（1呼び出しで編集計画） |
