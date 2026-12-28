@@ -13,6 +13,7 @@ import type { DiagramSpec, XyChart } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { chartLayoutSize, estTextWidth, type DrawTarget } from "./draw-target";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
+import { textRoom } from "./figure-text";
 import { pieLabelInk } from "./diagram-pie";
 import { BUILTIN_STEPS, dimColor, type StepColors } from "./series-colors";
 import {
@@ -61,6 +62,9 @@ export interface XychartLayout {
 
 /** Bounds around the plot (inches): tick labels on the left, a margin on the right. */
 const LEFT = 0.85;
+/** The same in a narrow region, where the plot needs the width more than the tick labels do. */
+const NARROW_LEFT = 0.6;
+const NARROW_W = 3.2;
 const RIGHT = 0.25;
 const LEGEND_PITCH = 1.7;
 const LEGEND_ROW = 0.3;
@@ -91,7 +95,7 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
   const cats = x?.categories ?? [];
   const sideways = !!x && isHorizontal(x);
   const items = legendItems(x);
-  const left = sideways ? nameWidth(cats) : LEFT;
+  const left = sideways ? nameWidth(cats) : fit.w < NARROW_W ? NARROW_LEFT : LEFT;
   const right = sideways ? RIGHT + 0.15 : RIGHT;
   const nameH = x?.ylabel ? AXIS_NAME_H : 0;
   const perRow = (w: number) => Math.max(1, Math.floor((w - left - right) / LEGEND_PITCH));
@@ -110,8 +114,8 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
   };
 }
 
-/** @param fit the region the chart will be fitted into (inches). Given → laid out in that size, so the text stays
- *    near full size (#918). Omitted → the full-slide layout, unchanged. */
+/** @param fit the region the chart will be fitted into (inches). Given → laid out for that size, so the text is
+ *    readable there (#918, figure-text). Omitted → the full-slide layout, unchanged. */
 export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?: { w: number; h: number }, colors: readonly string[] = SERIES_COLORS, steps: StepColors = BUILTIN_STEPS): XychartLayout {
   const x = spec.xychart && withinCategories(spec.xychart);
   const cats = x?.categories ?? [];
@@ -131,7 +135,7 @@ export function computeXychartLayout(spec: DiagramSpec, contentTop: number, fit?
   const top = contentTop + Math.max(0, (avail - blockH) / 2);
   const nameBelow = sideways && x.ylabel ? AXIS_NAME_H : 0;
 
-  const frame = fit && regionFrame(spec, contentTop, fit);
+  const frame = fit && regionFrame(spec, contentTop, textRoom(fit));
   const x0 = frame?.x0 ?? (sideways ? 0.1 + nameWidth(cats) : 0.95);
   const x1 = frame?.x1 ?? SLIDE_W - 0.45;
   const yTop = frame?.yTop ?? top + titleH;
@@ -250,20 +254,21 @@ function paintAxes(dt: DrawTarget, lay: XychartLayout, theme: ThemeConfig): void
   const ink = bareTextColor(theme);
   const run = (text: string, fontSize: number) => [{ text, fontSize, fontFace: theme.fonts.body, color: ink, bold: false }];
   const side = lay.horizontal;
+  const labelW = Math.min(0.78, lay.x0 - lay.bbox.minX - 0.07);
   for (const tk of lay.yticks) {
     const [from, to] = tk.x === undefined ? [{ x: lay.x0, y: tk.y }, { x: lay.x1, y: tk.y }] : [{ x: tk.x, y: lay.yTop }, { x: tk.x, y: lay.yBot }];
     dt.line(from, to, { color: grid, width: 0.5, dash: true, arrow: false });
-    if (tk.x === undefined) dt.text(run(tk.label, 8), { x: lay.x0 - 0.85, y: tk.y - 0.12, w: 0.78, h: 0.24 }, { align: "right", valign: "middle", shrink: true });
-    else dt.text(run(tk.label, 8), { x: tk.x - 0.4, y: lay.yBot + 0.04, w: 0.8, h: 0.24 }, { align: "center", valign: "middle", shrink: true });
+    if (tk.x === undefined) dt.text(run(tk.label, 9), { x: lay.x0 - labelW - 0.07, y: tk.y - 0.12, w: labelW, h: 0.24 }, { align: "right", valign: "middle", shrink: true });
+    else dt.text(run(tk.label, 9), { x: tk.x - 0.4, y: lay.yBot + 0.04, w: 0.8, h: 0.24 }, { align: "center", valign: "middle", shrink: true });
   }
   if (side) {
     dt.line({ x: side.xBase, y: lay.yTop }, { x: side.xBase, y: lay.yBot }, { color: ink, width: 1, arrow: false });
-    if (lay.ylabel) dt.text(run(lay.ylabel, 8), { x: lay.x1 - 1.6, y: lay.yBot + 0.28, w: 1.6, h: 0.22 }, { align: "right", valign: "middle", shrink: true });
+    if (lay.ylabel) dt.text(run(lay.ylabel, 9), { x: lay.x1 - 1.6, y: lay.yBot + 0.28, w: 1.6, h: 0.22 }, { align: "right", valign: "middle", shrink: true });
     return;
   }
   dt.line({ x: lay.x0, y: lay.yTop }, { x: lay.x0, y: lay.yBot }, { color: ink, width: 1, arrow: false });
   dt.line({ x: lay.x0, y: lay.yBase }, { x: lay.x1, y: lay.yBase }, { color: ink, width: 1, arrow: false });
-  if (lay.ylabel) dt.text(run(lay.ylabel, 8), { x: lay.x0 - 0.4, y: lay.yTop - 0.26, w: 1.6, h: 0.22 }, { align: "left", valign: "middle", shrink: true });
+  if (lay.ylabel) dt.text(run(lay.ylabel, 9), { x: lay.x0 - 0.4, y: lay.yTop - 0.26, w: 1.6, h: 0.22 }, { align: "left", valign: "middle", shrink: true });
 }
 
 export function paintXychart(dt: DrawTarget, lay: XychartLayout, theme: ThemeConfig): void {
