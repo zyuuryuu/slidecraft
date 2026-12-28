@@ -23,7 +23,11 @@
       "appimage": { "files": { "/usr/bin/slidecraft-mcp": "../scripts/slidecraft-mcp" } }
     },
     "windows": {
-      "nsis": { "installerHooks": "./windows/slidecraft-mcp-path.nsh" },
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "installerHooks": "./windows/slidecraft-mcp-path.nsh"
+      },
       "wix": {
         "fragmentPaths": ["./windows/slidecraft-mcp-path.wxs"],
         "componentRefs": ["SlidecraftMcpUserPath"]
