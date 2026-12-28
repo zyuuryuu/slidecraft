@@ -8,7 +8,7 @@ import type { FigureRegion } from "./visual-placement";
 import { diagramFontsFor } from "./diagram-fonts";
 import { isLayoutBlock } from "./layout-block-parse";
 import { layoutBlockFigures } from "./layout-block-figures";
-import { issueRule, planLayoutBlock } from "./layout-block-paint";
+import { issueRule, layoutBlockBasePt, planLayoutBlock } from "./layout-block-paint";
 
 export interface LayoutBlockIssue { id: ReturnType<typeof issueRule>; message: string }
 
@@ -18,7 +18,7 @@ export function layoutBlockIssues(regions: readonly FigureRegion[], layout: Layo
   const besideFigure = regions.some((r) => r.figure.kind === "diagram" || r.figure.kind === "mermaid");
   return regions.flatMap((r) => {
     if (r.figure.kind !== "code" || !isLayoutBlock(r.figure) || !r.ph) return [];
-    const opts = { basePt: r.ph.style.fontSize, themeColors, pageBg: layout.background ?? themeColors?.bg1, checkContrast: !!themeColors, fonts: themeFonts && diagramFontsFor(themeFonts) };
+    const opts = { basePt: layoutBlockBasePt(r.ph), themeColors, pageBg: layout.background ?? themeColors?.bg1, checkContrast: !!themeColors, fonts: themeFonts && diagramFontsFor(themeFonts) };
     const own = planLayoutBlock(r.figure.content, r.ph.style, opts).issues.map((it) => ({
       id: issueRule(it), message: `layout ブロック: ${it.message}${besideFigure && it.code === "word-break" ? `。${BESIDE}` : ""}`,
     }));

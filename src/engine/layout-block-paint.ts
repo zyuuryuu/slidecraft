@@ -19,7 +19,7 @@ import { applyLum, toScheme, type SchemeRefs } from "./layout-block-color";
 import { brokenWord, layoutBlock, LAYOUT_LH, type Laid } from "./layout-block-flex";
 import { LUCIDE_ICONS } from "./lucide-icons";
 import { scaleSegs, svgNodeToSegs } from "./svg-path-geom";
-import { fitImageInBox } from "./visual-placement";
+import { fitImageInBox, SLIDE_IN } from "./visual-placement";
 
 type Box = { x: number; y: number; w: number; h: number };
 
@@ -30,7 +30,7 @@ const FALLBACK_THEME: Record<string, string> = {
 };
 
 export interface LayoutBlockOpts {
-  /** The bound placeholder's body size (pt) — `medium`; the steps scale from it, so sizes follow the template. */
+  /** The block's `medium` size (pt), from layoutBlockBasePt; the steps scale from it, so sizes follow the template. */
   basePt: number;
   /** TemplateData.themeColors (clrMap-resolved scheme slot → hex). Absent → FALLBACK_THEME. */
   themeColors?: Record<string, string>;
@@ -44,6 +44,16 @@ export interface LayoutBlockOpts {
   fonts?: DiagramFonts;
   /** PPTX export only (layout-block-ooxml): colours are emitted as theme references through this. */
   schemeRefs?: SchemeRefs;
+}
+
+/** #1107: the largest `medium` of a block on a 7.5in-high slide — the largest body size of the bundled templates. */
+const MAX_BASE_PT = 20;
+
+/** The `medium` size (pt) of a ```layout block in this placeholder: its body size, capped in proportion to the slide
+ *  height. A template written for a few large bullets (28–32pt, the Office default) would push cards and figures out of
+ *  the box. One value per box, never per content. Preview, export and diagnostics all read it (R8). */
+export function layoutBlockBasePt(ph: { style: { fontSize: number }; slideSize?: { h: number } }): number {
+  return Math.min(ph.style.fontSize, (MAX_BASE_PT * (ph.slideSize?.h ?? SLIDE_IN.h)) / SLIDE_IN.h);
 }
 
 export interface LayoutBlockPlan { laid: Laid; issues: LIssue[]; colors: Record<string, string> }
