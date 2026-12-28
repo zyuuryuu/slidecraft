@@ -12,6 +12,7 @@ import { drawnText } from "../src/engine/drawn-text";
 import { boundParagraphs } from "../src/engine/panel-fit";
 import { insetHeightIn } from "../src/engine/text-insets";
 import { LINE_HEIGHT, slideRoleContent } from "../src/engine/title-fit";
+import { estTextWidth } from "../src/engine/draw-target";
 import { parseMd } from "../src/engine/md-parser";
 import { generatePptx } from "../src/engine/placeholder-filler";
 
@@ -105,13 +106,21 @@ describe.each(FILES)("%s", (file) => {
   it.each([
     "作業が遅れる原因は、集品の歩行・入荷の集中・指示の紙運用の 3 つに分かれる",
     "3 つの案は費用・効果・期間で一長一短があり、段階導入が条件をもっとも満たす",
+    "売上で7億円、費用で5億円、計12億円の改善を見込む",
+    "売上は12%増え、費用は8%減り、利益は3億円から5億円へ伸びて、来年度は6億円を見込む",
   ])("題名「%s」の最後の行は 1〜2 文字だけにならない", async (title) => {
     const t = await loadTemplate(bytes);
     const slide = page("Content.1Body.Single", "- 本文", title);
     const ph = findSlideLayout(t, slide, "Content.1Body.Single")!.placeholders.find((p) => p.name === "SlideTitle.Header")!;
     const lines = drawnText(slide, slideRoleContent(slide, "title")!, ph).paragraphs[0].segments.map((s) => s.text).join("").split("\n");
-    expect(lines.length).toBeGreaterThan(1);
-    for (const l of lines) expect([...l].length).toBeGreaterThan(4);
+    for (const l of lines) expect([...l].length).toBeGreaterThan(2);
+    expect(lines.at(-1)).toMatch(/(分かれる|満たす|見込む)$/);
+    // 1 行のままの題名も、日本語と英数字の間にすき間（全角の 1/4）を足すソフトで入る
+    const pt = drawnText(slide, slideRoleContent(slide, "title")!, ph).titlePt ?? ph.style.fontSize;
+    for (const l of lines) {
+      const borders = l.match(/(?<=[ぁ-ヺー一-鿿])(?=[0-9])|(?<=[0-9%])(?=[ぁ-ヺー一-鿿])/g)?.length ?? 0;
+      expect(estTextWidth(l, pt) + borders * 0.25 * pt, l).toBeLessThanOrEqual(ph.style.w * 72);
+    }
     expect(lines.join("\n")).not.toContain("入荷の\n集中");
   });
 });
