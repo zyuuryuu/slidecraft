@@ -4,7 +4,7 @@
  * 生成テンプレ（template-writer の master bodyStyle marL）の両方がそれを使う。
  * writer 側の一致は template-writer-body-indent.test.ts が見る。ここはプレビュー側:
  *  (a) 描画された段落の左端が、段ごとに master の marL × scale/72 px と一致する（#954 で master の値を読むようにした）。
- *  (b) SlidePreview が字下げ幅を直書きせず、engine の規則を import している（2 経路化の再発防止）。
+ *  (b) プレビューの段落（slide-paragraph）が字下げ幅を直書きせず、engine の規則を import している（2 経路化の再発防止）。
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";
@@ -56,8 +56,8 @@ describe("#577 R8: プレビューの入れ子字下げ == engine の規則", ()
     });
   });
 
-  it("SlidePreview は字下げ幅を直書きせず engine の規則（list-indent）から import する", () => {
-    const src = readFileSync(resolve(__dirname, "../src/components/SlidePreview.tsx"), "utf8");
+  it("プレビューの段落は字下げ幅を直書きせず engine の規則（list-indent）から import する", () => {
+    const src = readFileSync(resolve(__dirname, "../src/components/slide-paragraph.tsx"), "utf8");
     expect(src).toMatch(/import \{[^}]*\bparagraphIndent\b[^}]*\} from "\.\.\/engine\/list-indent"/);
     expect(src).not.toMatch(/\bNEST_INDENT_PT\s*=/);
   });

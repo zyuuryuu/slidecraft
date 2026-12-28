@@ -12,7 +12,6 @@
 import { drawsGroups } from "./figure-placement";
 import { itemBody, readGroupItem } from "./group-form";
 import { splitHeadingIcon } from "./group-overlay";
-import { STEP_TOP_SHARE } from "./body-balance";
 import { isGroupedLayout } from "./group-layout";
 import { kpiValueIndex } from "./kpi-value-line";
 import { beforeAfterRole, takesMark } from "./md-separators";
@@ -184,10 +183,7 @@ export function drawnSlide(slide: SlideIR, layout: LayoutInfo | undefined, theme
   // Cards a little taller than their text; not stretched over the whole box, which leaves a few words in a tall empty card.
   const height = Math.min(box.h, Math.max(heightOf(plan) * ROOM, box.h * (rows === 1 ? 0.62 : 0.8)));
   const px = Math.floor(height * PX_PER_IN);
-  // A part of the room left goes above, as on the bundled step pages (body-balance); under a conclusion line the cards stay close to it.
-  const drop = slide.placeholders.some((p) => p.idx === "callout") ? 0 : Math.floor((box.h - height) * STEP_TOP_SHARE * PX_PER_IN);
-  const block = blockHtml(kind, items, look, `height:${px}px; `);
-  const content = drop > 0 ? div(`padding:${drop}px 0 0 0`, block) : block;
+  const content = blockHtml(kind, items, look, `height:${px}px; `);
   const drawn: SlideIR = { ...slide, placeholders: slide.placeholders.filter((p) => !isItem(p.idx)), code: { lang: LAYOUT_LANG, content, placeholderIdx: "1" } };
   delete drawn.groupKind;
   delete drawn.currentSteps;

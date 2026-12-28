@@ -11,7 +11,8 @@ import { arrangeBody, type Arranged } from "./body-arrange";
 import { resolvedImageAspect } from "./visual-placement";
 import { measureLines } from "./title-fit";
 import { baseLineFactor, DEFAULT_MARL_PT, gapAbovePt } from "./list-indent";
-import { estimateTableRowHeightsIn } from "./table-layout";
+import { estimateTableRowHeightsIn, TABLE_CELL } from "./table-layout";
+import { barColumns } from "./table-visuals";
 import { parseDiagramYaml } from "./diagram-node-shrink";
 import { computeLayout } from "./layout-engine";
 
@@ -57,7 +58,7 @@ export function fitTextAndFigure(body: PlaceholderInfo, paragraphs: Paragraph[],
   // border per row line (the preview draws 1px borders that the row estimate leaves out, so a box cut to
   // the bare estimate clips the last row's bottom edge).
   const naturalHeight = fig.kind === "table"
-    ? (w: number) => estimateTableRowHeightsIn(fig.rows, w).reduce((a, b) => a + b, 0) + (fig.rows.length + 1) * BORDER_IN
+    ? (w: number) => estimateTableRowHeightsIn(fig.rows, w, 0, TABLE_CELL.fontPt, barColumns(fig)).reduce((a, b) => a + b, 0) + (fig.rows.length + 1) * BORDER_IN
     : undefined;
   return arrangeBody({ box, textHeight, aspect: figureAspect(fig), naturalHeight }, mode);
 }

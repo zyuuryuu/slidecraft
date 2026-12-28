@@ -63,6 +63,7 @@ const SETTINGS: Record<string, { shape: Obj }> = {
 const STYLES: Record<string, readonly string[]> = {
   xychart: XyChartSchema.shape.style.unwrap().options,
   pie: PieSettingsSchema.shape.style.unwrap().options,
+  gantt: GanttSchema.shape.style.unwrap().options,
 };
 
 interface Unknown { where: string; key: string }

@@ -64,6 +64,24 @@ describe("#201 shiftBulletIndent: only the cursor's own line is touched", () => 
   });
 });
 
+describe("shiftBulletIndent: text indented by 4 columns", () => {
+  const text = "- a\n    - b\n        - c\n- d";
+  const shift = (word: string, outdent: boolean) => {
+    const at = text.indexOf(`- ${word}`) + 2;
+    return shiftBulletIndent(text, at, at, outdent)?.text;
+  };
+  it("Shift-Tab goes up one level at the first press", () => {
+    expect(shift("b", true)).toBe("- a\n- b\n        - c\n- d");
+    expect(shift("c", true)).toBe("- a\n    - b\n  - c\n- d"); // read as b's sibling
+  });
+  it("Tab makes the item a child, wide enough to be read as one", () => {
+    expect(shift("d", false)).toBe("- a\n    - b\n        - c\n  - d");
+    const twice = "- a\n    - b\n    - d";
+    const at = twice.length;
+    expect(shiftBulletIndent(twice, at, at, false)?.text).toBe("- a\n    - b\n      - d");
+  });
+});
+
 describe("#201 shiftBulletIndent: */- markers are preserved", () => {
   it("keeps a * marker on indent", () => {
     const r = shiftBulletIndent("* foo", 2, 2, false);

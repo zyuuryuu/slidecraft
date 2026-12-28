@@ -11,7 +11,7 @@
  */
 import type { Paragraph, PlaceholderContent, SlideIR } from "./slide-schema";
 import { paragraphsToText, textToParagraphs } from "./field-text";
-import { indentForLevel, levelFromIndent, measureIndent } from "./paragraph-nesting";
+import { indentForLevel, listLevels } from "./paragraph-nesting";
 import { takesMark } from "./md-separators";
 import { matchListItem } from "./list-markers";
 import { parseInline, serializeInline } from "./md-inline";
@@ -84,8 +84,9 @@ export function readGroupItem(kind: SlideIR["groupKind"], paragraphs: readonly P
 function bodyParagraphs(text: string, mode: BodyMode): Paragraph[] {
   if (text.trim() === "") return [];
   if (mode !== "bullets") return textToParagraphs(text).map((p) => (p.heading ? { segments: p.segments } : p));
+  const levels = listLevels();
   return text.split("\n").filter((l) => l.trim() !== "").map((line) => {
-    const level = levelFromIndent(measureIndent(line));
+    const level = levels.item(line);
     const bare = line.trimStart();
     const pasted = matchListItem(bare); // a pasted "- 項目" is an item, not an item that starts with "-"
     return { segments: parseInline(pasted && !pasted.ordered ? pasted.content : bare), bullet: true, ...(level > 0 ? { level } : {}) };

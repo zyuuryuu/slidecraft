@@ -5,7 +5,7 @@
 // node_modules), (2) it shipped as a bundle resource, (3) wired into beforeBuildCommand, and (4) a
 // PATH launcher that finds the bundled node + cli.cjs through Homebrew's symlink.
 import { describe, it, expect, beforeAll } from "vitest";
-import { readFileSync, existsSync, statSync, mkdtempSync, copyFileSync, rmSync } from "node:fs";
+import { readFileSync, existsSync, statSync, mkdtempSync, copyFileSync, rmSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { execFileSync, spawn } from "node:child_process";
 import { join, dirname } from "node:path";
@@ -181,6 +181,31 @@ describe("MCP CLI bundling — the bundled server actually runs standalone", () 
     }
   }, 60_000);
 
+  it("ADR-0051: an export without --root lands in the user's documents folder, and --no-fs writes nothing", async () => {
+    const home = mkdtempSync(join(tmpdir(), "slidecraft-home-"));
+    const run = async (args: string[]): Promise<Record<string, unknown>> => {
+      const client = new Client({ name: "vitest-0051", version: "0" });
+      const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, ".config") } as Record<string, string>;
+      await client.connect(new StdioClientTransport({ command: process.execPath, args: [out, ...args], env, stderr: "pipe" }));
+      try {
+        await client.callTool({ name: "use_template", arguments: { id: "midnight", markdown: "# Quarterly review" } });
+        return JSON.parse(((await client.callTool({ name: "export_pptx", arguments: {} })) as ToolReply).content[0]!.text!) as Record<string, unknown>;
+      } finally {
+        await client.close();
+      }
+    };
+    try {
+      expect(await run(["--no-fs"])).toMatchObject({ ok: false, code: "no-output-folder" });
+      expect(readdirSync(home).filter((n) => n === "Documents")).toEqual([]);
+      if (process.platform === "win32") return; // Windows' own documents folder is not under HOME
+      const { file } = await run([]);
+      expect(String(file)).toMatch(/Documents[\\/]SlideCraft[\\/]Quarterly review\.pptx$/);
+      expect(readFileSync(String(file)).subarray(0, 2).toString()).toBe("PK");
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  }, 60_000);
+
   it("#833: a Japanese slide's get_slide_html stays far under the MCP SDK client's 10MB stdio buffer, fonts still embedded", async () => {
     // Before #833 the page embedded the WHOLE Noto Sans JP variable font (~9.6MB → ~12.8MB of base64 on
     // one JSON-RPC line) and the SDK client closed the connection (`ReadBuffer exceeded maximum size`).
@@ -196,7 +221,7 @@ describe("MCP CLI bundling — the bundled server actually runs standalone", () 
         arguments: { templateBase64: template.toString("base64"), markdown },
       })) as ToolReply;
       expect(created.isError, created.content[0]?.text).toBeFalsy();
-      const res = (await client.callTool({ name: "get_slide_html", arguments: { index: 1 } })) as ToolReply;
+      const res = (await client.callTool({ name: "get_slide_html", arguments: { index: 1, full: true } })) as ToolReply;
       expect(res.isError, res.content[0]?.text).toBeFalsy();
       const text = res.content[0]!.text!;
       expect(text.length).toBeLessThan(MAX_CJK_SLIDE_HTML_CHARS);

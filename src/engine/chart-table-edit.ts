@@ -213,6 +213,21 @@ export function setChartCell(source: string, cell: ChartCell, text: string): Cha
   return { source: next };
 }
 
+/** How a gantt chart is drawn (#1215): names inside the bars, and the month its years start with. Null = no gantt chart. */
+export interface PlanLook { roadmap: boolean; yearStart: number }
+
+export function readPlanLook(source: string): PlanLook | null {
+  const raw = read(source);
+  if (raw?.type !== "gantt" || !isObj(raw.gantt)) return null;
+  return { roadmap: raw.gantt.style === "roadmap", yearStart: Number(raw.gantt.yearStart ?? 1) };
+}
+
+/** `source` with that look; what is the default is not written. */
+export function setPlanLook(source: string, look: PlanLook): string {
+  const styled = setAt(source, ["gantt", "style"], look.roadmap ? "roadmap" : undefined);
+  return setAt(styled, ["gantt", "yearStart"], look.roadmap && look.yearStart !== 1 ? look.yearStart : undefined);
+}
+
 /** Re-dump after `change`, dropping references to names that are gone. */
 function reshape(source: string, change: (raw: Obj) => void): string {
   const raw = read(source);

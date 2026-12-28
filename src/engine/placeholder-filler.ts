@@ -32,7 +32,8 @@ import { slidePanelXml } from "./panel-fit";
 import { paintToShapeXml, renumberShapeIds } from "./pptx-writer";
 import type { ChartsMode } from "./pptx-native-chart";
 import { nativeChartPartsForYaml, writeNativeChart, maxChartNumber, XLSX_CT, CHART_REL_ID, type NativeChartParts } from "./pptx-native-chart-parts";
-import { tableGraphicFrameXml, tableHeaderColors, type TableHeaderColors } from "./table-ooxml";
+import { drawnTableXml } from "./table-visuals-ooxml";
+import { tableHeaderColors, type TableHeaderColors } from "./table-colors";
 import { notesSlideXml, notesSlideRels, notesMasterXml, slideAspect, notesMasterRels, NOTES_SLIDE_CT, NOTES_MASTER_CT, NOTES_FIRST_LINK_RID } from "./notes-ooxml";
 import { materializeDerivedSlides, sectionFooterFor } from "./deck-sections";
 import { isSlideNumberBox, slideNumberFor, slideNumberShapeXml } from "./slide-number";
@@ -44,8 +45,9 @@ import { isLayoutBlock, layoutBlockShapeXml, imageRidToken } from "./layout-bloc
 import { layoutBlockFigures } from "./layout-block-figures";
 import { layoutBlockBasePt } from "./layout-block-paint";
 import { captionScrims, captionScrimXml } from "./caption-scrim";
-import { cardAlt, diagramAlt, figureNamer, ICON_ALT, markAlt, nameGroups, tableAlt } from "./figure-alt";
+import { cardAlt, diagramAlt, figureNamer, ICON_ALT, markAlt, nameGroups } from "./figure-alt";
 import { parseDiagramYaml } from "./diagram-node-shrink";
+import { ooxmlBytes } from "./ooxml-zip";
 
 /**
  * Rasterizes an SVG string to PNG bytes. Injected by the caller (the UI layer)
@@ -249,8 +251,9 @@ async function buildSlideXml(
 
   // Native tables (each fills its body region; editable in PowerPoint).
   for (const t of fig.tables) {
-    shapes += named(tableGraphicFrameXml(t.table.rows, t.table.header, t.box, id, links.rIdFor, tableHead, { align: t.table.align, highlights: t.table.highlights, theme: page?.themeColors }), tableAlt(t.table.rows, t.table.header));
-    id++;
+    const r = drawnTableXml(t.table, t.box, id, links.rIdFor, tableHead, page?.themeColors, named);
+    shapes += r.xml;
+    id = r.next;
   }
 
   // #402: a Before/After pair's direction arrow + role labels, frontmost — the SAME geometry the preview
@@ -326,7 +329,7 @@ export async function generatePptx(
   // 派生スライド（<!-- toc -->）の内容を消費点で導出（#151）。宣言なしデッキは同一参照が返る。
   deck = materializeDerivedSlides(deck, catalog); // catalog: 章扉の章一覧はこのテンプレが受けられる時だけ（#637）
   // Clone by re-serializing + re-loading (JSZip has no clone method)
-  const tplBuf = await template.zip.generateAsync({ type: "uint8array" });
+  const tplBuf = await ooxmlBytes(template.zip, "STORE");
   const zip = await JSZip.loadAsync(tplBuf);
 
   // PURGE any slides baked into the template. A picked master may be a FULL deck (e.g. an
@@ -543,9 +546,6 @@ export async function generatePptx(
   ct = ct.replace("presentationml.template.main+xml", "presentationml.presentation.main+xml");
   zip.file("[Content_Types].xml", ct);
 
-  const buf = await zip.generateAsync({
-    type: "uint8array",
-    compression: "DEFLATE",
-  });
+  const buf = await ooxmlBytes(zip);
   return buf;
 }

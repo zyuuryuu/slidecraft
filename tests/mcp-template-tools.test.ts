@@ -182,7 +182,7 @@ describe("adjust_template", () => {
     const { client } = await connect();
     await call(client, "new_project", { templateBase64: TECH.toString("base64") });
     await call(client, "augment_template", { structures: ["kpi-4"] });
-    const saved = await call(client, "save_project");
+    const saved = await call(client, "save_project", { includeBase64: true });
     const z = await JSZip.loadAsync(Buffer.from(String(saved.dataBase64), "base64"));
     const inner = await z.file("template.pptx")!.async("uint8array");
     expect((await loadTemplate(inner)).layouts.some((l) => l.name.endsWith("+4KPI"))).toBe(true);

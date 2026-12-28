@@ -91,3 +91,22 @@ export function serializeInline(segments: InlineSegment[]): string {
 export function inlinePlainText(text: string): string {
   return parseInline(text).map((s) => s.text).join("");
 }
+
+const BREAK_RE = /<br\s*\/?>/i;
+
+/** A table cell's text as the lines its `<br>`s make (#1216), each with its formatting; one line without any. A `<br>` in a
+ *  code span is text. The source keeps the `<br>`, so the Markdown round-trip is unchanged. */
+export function inlineLines(text: string): InlineSegment[][] {
+  const lines: InlineSegment[][] = [[]];
+  for (const seg of parseInline(text)) {
+    (seg.code ? [seg.text] : seg.text.split(BREAK_RE)).forEach((part, i, all) => {
+      if (i > 0) lines.push([]);
+      const shown = seg.code ? part : i > 0 && i < all.length - 1 ? part.trim() : i > 0 ? part.trimStart() : all.length > 1 ? part.trimEnd() : part;
+      if (shown || all.length === 1) lines[lines.length - 1].push({ ...seg, text: shown });
+    });
+  }
+  return lines;
+}
+
+/** The visible text of each line of a table cell. */
+export const cellPlainLines = (text: string): string[] => inlineLines(text).map((l) => l.map((s) => s.text).join(""));

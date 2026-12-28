@@ -284,7 +284,7 @@ describe("#1033 × 共有: 閉じる前の確認は、ホストにある最新�
     await fill("# 報告");
     const docId = await shareFront();
     await call("set_slide_markdown", { docId, index: 0, markdown: "# AI が直した" });
-    await call("save_project", { docId });
+    await call("save_project", { docId, includeBase64: true });
     closeWindow();
     await until("closed", () => win.destroyed === 1);
     expect(win.files).toEqual([]);
@@ -304,7 +304,7 @@ describe("#1033 × 共有: 閉じる前の確認は、ホストにある最新�
 
     const again = await shareFront();
     await call("set_slide_markdown", { docId: again, index: 0, markdown: "# もう一度" });
-    await call("save_project", { docId: again });
+    await call("save_project", { docId: again, includeBase64: true });
     await act(async () => w.sharing.end!());
     expect(isUnsaved(front())).toBe(false);
   });

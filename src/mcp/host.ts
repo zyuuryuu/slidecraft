@@ -63,6 +63,8 @@ export interface CollabHostOptions {
   hostJsonPath?: string | null;
   /** #512: local JSONL call log for every connection (collab-gui and collab-ai); null/absent = OFF. */
   metricsPath?: string | null;
+  /** ADR-0051: where an AI's exports are written (host-main.ts passes the user's SlideCraft folder). */
+  outputDir?: () => string;
 }
 
 export interface CollabHost {
@@ -165,6 +167,7 @@ export async function createCollabHost(opts: CollabHostOptions = {}): Promise<Co
     active: aiClient ? () => undefined : (extra) => { const s = modern ? undefined : sidOf(extra); return (s ? activeByConn.get(s) : undefined) ?? frontDoc(); },
     setActive: aiClient || modern ? () => {} : (extra, docId) => { const s = sidOf(extra); if (s) activeByConn.set(s, docId); },
     sharedOnly: aiClient,
+    outputDir: opts.outputDir,
     stateless: modern ? true : undefined,
     guiClient: !aiClient,
     admitCall: aiClient ? (modern ? admitCallBy(() => modern.attachId, true) : admitCall) : undefined,

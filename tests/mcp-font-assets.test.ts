@@ -74,7 +74,7 @@ describe("the built cli.cjs, laid out as shipped and run outside the repo", () =
         arguments: { templateBase64: template.toString("base64"), markdown: "# 現状\n\n- 売上は前年比 120% に成長した" },
       })) as ToolReply;
       expect(created.isError, created.content[0]?.text).toBeFalsy();
-      const res = (await client.callTool({ name: "get_slide_html", arguments: { index: 0 } })) as ToolReply;
+      const res = (await client.callTool({ name: "get_slide_html", arguments: { index: 0, full: true } })) as ToolReply;
       expect(res.isError, res.content[0]?.text).toBeFalsy();
       return JSON.parse(res.content[0]!.text!) as string;
     } finally {

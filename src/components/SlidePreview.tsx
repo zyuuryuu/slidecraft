@@ -9,13 +9,13 @@ import { findSlideLayout } from "../engine/body-arrange-layout";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import mermaid from "mermaid";
-import type { DeckIR, SlideIR, Paragraph, ImageRect } from "../engine/slide-schema";
+import type { DeckIR, SlideIR, ImageRect } from "../engine/slide-schema";
 import { masterOverrides } from "../engine/slide-masters";
-import type { TemplateData, LayoutInfo, DecoRect, StaticText, ImageDeco, PlaceholderStyle, ThemeFonts } from "../engine/template-loader";
+import type { TemplateData, LayoutInfo, DecoRect, StaticText, ImageDeco, ThemeFonts } from "../engine/template-loader";
 import { resolveFontToken } from "../engine/master-remake";
 import { autoSelectLayout } from "../engine/template-loader";
 import { buildCatalog, isSectionFooterTarget } from "../engine/template-catalog";
-import { bindContentByRole, isBlankParagraphs } from "../engine/placeholder-binding";
+import { bindContentByRole } from "../engine/placeholder-binding";
 import { planFieldRescue, applyFieldRescue } from "../engine/field-rescue";
 import { FieldNoteLayer } from "./FieldNoteLayer";
 import { insetPadding } from "./text-inset-css";
@@ -24,7 +24,7 @@ import SlideFrame from "./SlideFrame";
 import { renderDeco } from "./template-decos";
 import TemplateLayer from "./TemplateLayer";
 import SlideTable from "./SlideTable";
-import { renderSegments } from "./inline-segments";
+import { PREVIEW_LINE_HEIGHT, renderParagraph } from "./slide-paragraph";
 import { figureDrawRegion } from "../engine/figure-draw-region";
 import { imagePlaceholder, imageRect, figureAt, figureRegions } from "../engine/visual-placement";
 import { isGroupedLayout, expandGroups, groupCellOverlay } from "../engine/group-binding";
@@ -48,9 +48,8 @@ import BeforeAfterOverlay from "./BeforeAfterOverlay";
 import FigureMarksLayer from "./FigureMarksLayer";
 import FigureTitleLayer from "./FigureTitleLayer";
 import { useSlideImageLayer } from "./SlideImageLayer";
-import { orderedNumbers } from "../engine/list-markers";
+import { markerTexts } from "../engine/list-marker-style";
 import { drawnText } from "../engine/drawn-text";
-import { gapAbovePt, lineFactor, paragraphIndent } from "../engine/list-indent";
 import { captionScrims } from "../engine/caption-scrim";
 
 export { SLIDE_H, SLIDE_W };
@@ -105,51 +104,6 @@ function MermaidDirect({ mermaidSyntax, width, height, instanceId, svgCache }: {
       style={{ width, height, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}
       dangerouslySetInnerHTML={{ __html: fittedSvg }}
     />
-  );
-}
-
-/** Line height (em) of placeholder text at 100% line spacing. */
-const PREVIEW_LINE_HEIGHT = 1.3;
-
-/** `num` — the item's number when it is an ordered (#394) bullet (list-markers.orderedNumbers, the same
- *  count the serializer writes), else 0. A numbered item shows `N.` even when the master has no glyph,
- *  matching the export's buAutoNum, which overrides the master's bullet (or its absence). */
-function renderParagraph(paras: Paragraph[], idx: number, s: PlaceholderStyle, scale: number, num = 0, boldFamily?: string) {
-  const para = paras[idx];
-  const level = para.bullet ? (para.level ?? 0) : 0;
-  // Font size for a nested level: the layout/master's own lvl2-4 style when extractStyle found one,
-  // else its computed step-down fallback (nested-level-font.nestedLevelFontSize) — level 0 is
-  // untouched (no override), keeping a flat deck's preview byte-identical to before #103.
-  const nestedSize = level > 0 ? s.levelFontSizes?.[level - 1] : undefined;
-  // #954: the template's own indent and paragraph gap (list-indent — the values the PPTX has).
-  const { marL, indent } = paragraphIndent(para, s.levelSpacing);
-  const gap = gapAbovePt(paras, idx, s.levelSpacing, s.fontSize);
-  const line = lineFactor(para, s.levelSpacing); // #977: the template's own line spacing
-  const px = (pt: number) => `${pt * (scale / 72)}px`;
-  // The marker fills the hanging indent; a wider one ("10.") pushes the text right, as PowerPoint does.
-  const marker = indent < 0
-    ? { display: "inline-block", minWidth: px(-indent), textIndent: 0, textAlign: "left" as const }
-    : { marginRight: "0.4em" };
-  return (
-    <div
-      key={idx}
-      style={{
-        ...(line !== 1 ? { lineHeight: PREVIEW_LINE_HEIGHT * line } : {}),
-        ...(gap > 0 ? { marginTop: px(gap) } : {}),
-        ...(marL ? { paddingLeft: px(marL) } : {}),
-        ...(indent ? { textIndent: px(indent) } : {}),
-        ...(nestedSize ? { fontSize: nestedSize * (scale / 72) } : {}),
-        ...(para.heading ? { fontWeight: "bold" } : {}),
-        ...(para.segments.some((g) => g.text.includes("\n")) ? { whiteSpace: "pre-line" } : {}), // a break drawn-text put in
-      }}
-    >
-      {num > 0 ? (
-        <span style={marker}>{num}.</span>
-      ) : (
-        para.bullet && s.bulletChar && <span style={marker}>{s.bulletChar}</span>
-      )}
-      {isBlankParagraphs([para]) ? <br /> : renderSegments(para.segments, boldFamily)}{/* #1145: a blank line is one line tall, as in the PPTX */}
-    </div>
   );
 }
 
@@ -425,7 +379,7 @@ function SlideCardOnMaster({ slide: stored, slideIndex, layout, masterBgColor, m
         if (!content && slideNumber != null && isSlideNumberBox(ph)) content = slideNumberContent(ph, slideNumber); // #1088
         if (!content) return null;
         const { paragraphs, titlePt } = drawnText(slide, content, ph); // the export's title size and line breaks (R8)
-        const nums = orderedNumbers(paragraphs); // `1.` items (#394)
+        const markers = markerTexts(paragraphs, s.levelMarks, s.bulletChar); // `1.` items (#394), each level's own bullet
 
         const box = (
           <div
@@ -456,7 +410,7 @@ function SlideCardOnMaster({ slide: stored, slideIndex, layout, masterBgColor, m
               ...(ph.anchor ? { display: "flex", flexDirection: "column" as const, justifyContent: ph.anchor === "b" ? "flex-end" : "center" } : {}),
             }}
           >
-            {paragraphs.map((_, i) => renderParagraph(paragraphs, i, s, scale, nums[i], boldRunFonts(s, themeFonts)?.css))}
+            {paragraphs.map((_, i) => renderParagraph(paragraphs, i, s, scale, markers[i], boldRunFonts(s, themeFonts)?.css))}
           </div>
         );
         return ph.badge ? [renderDeco({ x: s.x, y: s.y, w: s.w, h: s.h, prst: ph.badge.prst, color: ph.badge.fill }, `badge-${ph.idx}`, scale), box] : box;

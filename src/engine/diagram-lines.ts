@@ -48,18 +48,28 @@ function eachByItself(spec: DiagramSpec, positions: readonly NodePosition[], gro
   const layers = assignLayers(spec);
   const back = findBackEdges(buildAdjacency(spec).fwd, spec.nodes.map((n) => n.id));
   const ports = computePortOffsets(spec, at, layers, back);
+  const [leaveTogether, arriveTogether] = [trunks(spec, "from"), trunks(spec, "to")];
   const bounds = [...positions.map((p) => [p.x, p.y, p.x + p.w, p.y + p.h] as const), ...groups.values()];
   return spec.edges.flatMap((edge) => {
     const from = at.get(edge.from);
     const to = at.get(edge.to);
     if (!from || !to) return [];
     const routeType = classifyEdgeRoute(edge.from, edge.to, at, layers, groupOf, new Map(groups), spec.direction, back);
-    const [autoSrc, autoTgt] = ports.get(`${edge.from}->${edge.to}`) ?? [0, 0];
+    const [ownSrc, ownTgt] = ports.get(`${edge.from}->${edge.to}`) ?? [0, 0];
+    const [autoSrc, autoTgt] = [leaveTogether.has(edge.from) ? 0 : ownSrc, arriveTogether.has(edge.to) ? 0 : ownTgt];
     // A manual srcPort/tgtPort overrides the auto port spread (move the start/end).
     const points = planEdgeRoute(from, to, shape.get(edge.from) ?? "rect", shape.get(edge.to) ?? "rect", spec.direction, routeType,
       edge.style?.srcPort ?? autoSrc, edge.style?.tgtPort ?? autoTgt);
     return [{ edge, routeType, points: isBackEdge(back, edge.from, edge.to) ? nearDetour(points, bounds, spec.direction) : points }];
   });
+}
+
+/** The boxes whose lines out (or in) are all plain: they share one place on the side and part in the gap, like a tree's. A
+ *  label, a decoration at the end or a place chosen by hand needs a place of its own. */
+function trunks(spec: DiagramSpec, end: "from" | "to"): Set<string> {
+  const plain = (e: Edge): boolean => !e.label && !e.relation && !e.srcCard && !e.tgtCard && !e.style?.srcPort && !e.style?.tgtPort;
+  const mixed = new Set(spec.edges.filter((e) => !plain(e)).map((e) => e[end]));
+  return new Set(spec.edges.map((e) => e[end]).filter((id) => !mixed.has(id)));
 }
 
 const SLANT = 0.02; // inches: less is not seen

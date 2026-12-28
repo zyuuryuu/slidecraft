@@ -22,6 +22,7 @@ import { BUILTIN_ROLE_DESCR_PREFIX } from "./template-catalog";
 import { nestedLevelFontSize, nestedLevelIndentPt } from "./nested-level-font";
 import { DEFAULT_EA_FONT } from "./font-stack";
 import { mix } from "./table-colors";
+import { ooxmlBytes } from "./ooxml-zip";
 import { PANEL_NAME } from "./template-panels";
 
 /** A logo image lifted from a source master (Re-make). Injected onto the dark-family layouts
@@ -394,5 +395,5 @@ export async function writeTemplate(spec: TemplateSpec): Promise<Uint8Array> {
     zip.file(`ppt/slideLayouts/_rels/slideLayout${i + 1}.xml.rels`, relationships(rels));
   });
 
-  return zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+  return ooxmlBytes(zip);
 }

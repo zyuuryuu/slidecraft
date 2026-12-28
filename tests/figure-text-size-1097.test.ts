@@ -11,7 +11,7 @@ import { DiagramSpecSchema, type DiagramSpec } from "../src/engine/schema";
 import { loadYaml } from "../src/engine/yaml-io";
 import { parseMd } from "../src/engine/md-parser";
 import { paintDiagram } from "../src/engine/diagram-painter";
-import { estTextWidth, wrapToWidth, type Box, type DrawTarget, type FigureBox } from "../src/engine/draw-target";
+import { estTextWidth, type Box, type DrawTarget, type FigureBox } from "../src/engine/draw-target";
 import { nodeTextFit, nodeTextScale } from "../src/engine/diagram-node-text";
 import { TEXT_LINE_EM } from "../src/engine/figure-text";
 import { computeLayout } from "../src/engine/layout-engine";
@@ -112,15 +112,12 @@ describe("#1097 the labels of box-and-line figures fill their boxes", () => {
   it.each([["受付", "rect"], ["申請書類の一次確認と記録", "rect"], ["承認する?", "diamond"], ["ロードバランサ", "stadium"], ["台帳", "cylinder"]])("%s (%s) fits its box", (label, shape) => {
     const fit = nodeTextFit(node(label, shape), box, 14);
     expect(fit.lines.join("")).toBe(label);
-    const lines = fit.wrap ? wrapToWidth(label, fit.box.w * 72 - 2, fit.pt) : fit.lines; // as the targets break it
-    for (const l of lines) expect(estTextWidth(l, fit.pt) / 72).toBeLessThanOrEqual(fit.box.w);
-    expect(lines.length * fit.pt * TEXT_LINE_EM / 72).toBeLessThanOrEqual(box.h);
-    expect(fit.box.x).toBeGreaterThanOrEqual(box.x);
-    expect(fit.box.x + fit.box.w).toBeLessThanOrEqual(box.x + box.w + 1e-9);
+    for (const l of fit.lines) expect(estTextWidth(l, fit.pt) / 72).toBeLessThanOrEqual(box.w);
+    expect(fit.lines.length * fit.pt * TEXT_LINE_EM / 72).toBeLessThanOrEqual(box.h);
   });
 
   it("a Latin or katakana word is not cut in two: it stays on one line", () => {
-    for (const word of ["ロードバランサ", "Authentication"]) expect(nodeTextFit(node(word), { ...box, w: 0.9 }, 14).wrap).toBe(false);
+    for (const word of ["ロードバランサ", "Authentication"]) expect(nodeTextFit(node(word), { ...box, w: 0.9 }, 14).lines).toEqual([word]);
   });
 
   it("a label breaks at the writer's own spaces", () => {

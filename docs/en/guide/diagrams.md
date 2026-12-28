@@ -144,7 +144,7 @@ fragments:
 
 ### timeline — Timeline
 
-Arrange `nodes` in chronological order. The cards below a period hold its events (`attributes`, one card each) or a single description (`sublabel`). Grouping consecutive periods with `group:` creates phase bands. No edges are needed.
+Arrange `nodes` in chronological order. The cards below a period hold its events (`attributes`, one card each) or a single description (`sublabel`). Grouping consecutive periods with `group:` creates phase bands. No edges are needed. When every name begins with a date ("2012 Founded", "2020/04 Start"), the distances follow the dates; they stay equal when a name has no date or when two dates are too close together for their texts.
 
 ```diagram
 type: timeline
@@ -211,6 +211,26 @@ gantt:
     - { name: Requirements, section: Design, start: 0,  end: 10, status: done }
     - { name: Implementation,     section: Development, start: 10, end: 30, status: active }
 ```
+
+**A plan for a report (`style: roadmap`)** — task names go inside the bars, each `section` heads its rows on the left, and years with their halves, quarters or months head the time axis. Tasks of one `section` that do not overlap share a row, so the text stays large even in a plan of several years. A dashed line rises from each `milestone`.
+
+```diagram
+type: gantt
+nodes: []
+gantt:
+  startDate: "2027-04-01"
+  style: roadmap
+  yearStart: 4
+  tasks:
+    - { name: One web order form, section: Orders, start: 0, end: 255 }
+    - { name: Shared item codes, section: Orders, start: 273, end: 547 }
+    - { name: Two inspection lines, section: Plant, start: 182, end: 547 }
+    - { name: Investment decision, section: Gates, start: 365, end: 365, status: milestone }
+```
+
+- `yearStart` is the month a year starts with: `4` gives Japanese fiscal years (2027年度); without it, calendar years from January (2027年). The heading is written in Japanese.
+- A name that does not fit in its bar goes on two lines, or else beside the bar. The colour legend appears only when there are two or more statuses.
+- The slide form has the same switch: "Write task names inside the bars".
 
 ### journey — Customer journey
 

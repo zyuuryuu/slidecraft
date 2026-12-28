@@ -144,7 +144,7 @@ fragments:
 
 ### timeline — タイムライン
 
-`nodes` を時系列順に並べます。期の下のカードには、出来事を `attributes`（1 件につき 1 枚）で、説明を 1 つだけ書くなら `sublabel` で書きます。連続する期を `group:` でまとめるとフェーズ帯になります。エッジは不要です。
+`nodes` を時系列順に並べます。期の下のカードには、出来事を `attributes`（1 件につき 1 枚）で、説明を 1 つだけ書くなら `sublabel` で書きます。連続する期を `group:` でまとめるとフェーズ帯になります。エッジは不要です。名前がどれも日付（「2012年 創業」「2020年4月 開始」など）で始まるときは、間隔が年月の差に合います。等間隔になるのは、日付のない名前があるときと、近い年どうしの文字が入らないときです。
 
 ```diagram
 type: timeline
@@ -211,6 +211,26 @@ gantt:
     - { name: 要件定義, section: 設計, start: 0,  end: 10, status: done }
     - { name: 実装,     section: 開発, start: 10, end: 30, status: active }
 ```
+
+**報告書の計画の図（`style: roadmap`）** — 作業名を棒の中に書き、`section` を左の見出しに、年と半期・四半期・月を上の見出しにします。同じ `section` の重ならない作業は 1 行にまとまるので、何年もの計画でも文字が大きく出ます。節目（`milestone`）からは縦の点線が上へ伸びます。
+
+```diagram
+type: gantt
+nodes: []
+gantt:
+  startDate: "2027-04-01"
+  style: roadmap
+  yearStart: 4
+  tasks:
+    - { name: Webに一本化, section: 受注, start: 0, end: 255 }
+    - { name: 番号を統一, section: 受注, start: 273, end: 547 }
+    - { name: 検品を2か所に, section: 工場, start: 182, end: 547 }
+    - { name: 投資の判断, section: 節目, start: 365, end: 365, status: milestone }
+```
+
+- `yearStart` は年の始まりの月です。`4` なら「2027年度」、書かなければ 1 月始まりの「2027年」になります。
+- 棒に入らない名前は 2 行にし、それでも入らなければ棒の横に出します。色の凡例は、状態が 2 種類以上あるときだけ出ます。
+- スライドのフォームでも、「作業名を棒の中に書く」で切り替えられます。
 
 ### journey — カスタマージャーニー
 

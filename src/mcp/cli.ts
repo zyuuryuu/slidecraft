@@ -13,8 +13,9 @@
  *  - forwarding and the host stops answering → re-read host.json: a new host → reconnect; none → solo, `note`.
  * The state machine is adaptive-front.ts (pure decisions: front-decide.ts).
  *
- * The default mode is --no-fs: the .scft / .pptx bytes flow as base64 over stdio, so the server
- * reads/writes NO deck files — the trust boundary is just the agent that spawned it (OS-user / inherited
+ * By default the server reads no deck file, and writes one only when the AI exports or saves: a new file in the user's
+ * documents, folder "SlideCraft", never over an existing one (output-folder.ts, ADR-0051). `--no-fs` turns that off: then the
+ * .scft / .pptx bytes flow as base64 on request and the server touches NO deck files — the trust boundary is just the agent that spawned it (OS-user / inherited
  * stdio; solo carries no token — that's HTTP-only, host-security.ts). Two DELIBERATE, narrow exceptions
  * to --no-fs's "no filesystem" posture, neither touching deck content (ADR-0007/ADR-0033/ADR-0040):
  * reading the fixed, 0600 host.json to find a host, and reading/writing this AI app's own 0600 credential
@@ -22,7 +23,7 @@
  *
  * ADR-0035 stage 1 (output side, #299): `--root <dir>` opts into a SCOPED fs mode — export_pptx /
  * save_project then write under that one directory and return a path instead of base64
- * (fs-scope.ts). --no-fs (base64) stays the byte-identical default when --root is absent. Input-side
+ * (fs-scope.ts). Input-side
  * fs (open_project/new_project) and the loopback-binary data plane remain follow-up work.
  */
 import { resolve as resolvePath } from "path";
@@ -30,7 +31,8 @@ import { createSession } from "./session";
 import { buildServer } from "./server";
 import { InMemoryTransport, type McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
-import { createSoloHostContext, openDeckDocId } from "./host-core";
+import { createSoloHostContext, openDeckDocId, type HostContext } from "./host-core";
+import { outputFolder } from "./output-folder";
 import { resolveHostJsonPath, pingAlive } from "./host-discovery";
 import { readHostJson } from "./host-json";
 import { resolveScopeRoot } from "./fs-scope";
@@ -50,9 +52,9 @@ function legacyOnly(): boolean {
   return process.env.SLIDECRAFT_MCP_PROTOCOL === "legacy";
 }
 
-async function runAdaptive(root: string | null, metricsPath: string | undefined): Promise<void> {
-  const session = createSession(root); // root===null: --no-fs, bytes flow as base64; else scoped fs (ADR-0035)
-  const host = createSoloHostContext(session); // solo control plane: one doc, sole-doc resolution, no token
+async function runAdaptive(root: string | null, metricsPath: string | undefined, noFs: boolean): Promise<void> {
+  const session = createSession(root); // root: scoped fs (ADR-0035)
+  const host: HostContext = { ...createSoloHostContext(session), outputDir: noFs ? undefined : outputFolder() }; // solo control plane: one doc, sole-doc resolution, no token
   // #512: --metrics <path> opts into a LOCAL JSONL call log (no egress — ADR-0016). Absent = OFF:
   // no recorder, handlers unwrapped, nothing written anywhere.
   const metrics = metricsPath ? createFileMetricsRecorder(resolvePath(metricsPath)) : undefined;
@@ -93,7 +95,7 @@ async function runAdaptive(root: string | null, metricsPath: string | undefined)
   // The client stops a stdio server by closing stdin; the SDK's stdio transport does not report that, so the
   // front is closed here (it ends the host connection, letting the process exit while forwarding too).
   process.stdin.on("end", () => void front.close());
-  process.stderr.write(soloReadyBanner(root, metricsPath ? resolvePath(metricsPath) : undefined));
+  process.stderr.write(soloReadyBanner(root, metricsPath ? resolvePath(metricsPath) : undefined, noFs));
 }
 
 /** `--<flag> <value>` — the flag's argument, or undefined if the flag wasn't passed. A present-but-empty
@@ -138,7 +140,7 @@ async function main(): Promise<void> {
     }
   }
 
-  await runAdaptive(root, metricsPath);
+  await runAdaptive(root, metricsPath, argv.includes("--no-fs"));
 }
 
 main().catch((e: unknown) => {

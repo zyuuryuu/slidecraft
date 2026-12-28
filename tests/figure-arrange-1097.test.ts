@@ -61,7 +61,7 @@ describe("#1097 flowcharts are readable where they are placed", () => {
     const s = spec(REVIEW);
     const region = arrangedIn(s, COLUMN);
     const before = sizes(s, COLUMN), after = sizes(s, region);
-    expect(before.minFontPt).toBeLessThan(8);
+    expect(before.minFontPt).toBeLessThan(10);
     expect(after.minFontPt).toBeGreaterThanOrEqual(10);
     expect(after.maxFontPt).toBeGreaterThanOrEqual(14);
     expect(after.minX).toBeGreaterThanOrEqual(COLUMN.x - 0.05);

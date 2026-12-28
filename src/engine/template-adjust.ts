@@ -41,6 +41,7 @@ import { rewriteThemeFonts } from "./faithful-remake";
 import { colorEntries, expandColorMap, rewriteColors, templateColorsOf, type ColorMapEntry } from "./template-colors";
 import { masterThemes } from "./slide-masters";
 import { loadZipSafe, readEntryString, ZIP_LIMITS } from "./zip-safe";
+import { ooxmlBytes } from "./ooxml-zip";
 
 export interface FontMapEntry {
   from: string;
@@ -379,5 +380,5 @@ export async function adjustTemplate(bytes: ArrayBuffer | Uint8Array, recipe: Te
     changed = put(zip, path, theme, rewriteColors(theme, colors)) || changed;
   }
   if (!changed) return copy();
-  return zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+  return ooxmlBytes(zip);
 }

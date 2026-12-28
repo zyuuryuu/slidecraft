@@ -26,6 +26,8 @@ import { computeTimelineLayout } from "./diagram-timeline";
 import { computeQuadrantLayout } from "./diagram-quadrant";
 import { computePieLayout } from "./diagram-pie";
 import { computeGanttLayout } from "./diagram-gantt";
+import { computeRoadmapLayout } from "./diagram-roadmap";
+import { BUILTIN_GANTT } from "./series-colors";
 import { computeJourneyLayout } from "./diagram-journey";
 import { computeXychartLayout } from "./diagram-xychart";
 import { computeScatterLayout } from "./diagram-scatter";
@@ -46,7 +48,7 @@ const ENGINE_LAYOUTS: Record<string, (spec: DiagramSpec) => { bbox: Bounds }> = 
   timeline: (s) => computeTimelineLayout(s, CONTENT_TOP),
   quadrant: (s) => computeQuadrantLayout(s, CONTENT_TOP),
   pie: (s) => computePieLayout(s, CONTENT_TOP),
-  gantt: (s) => computeGanttLayout(s, CONTENT_TOP),
+  gantt: (s) => (s.gantt?.style === "roadmap" ? computeRoadmapLayout(s, CONTENT_TOP, BUILTIN_GANTT) : computeGanttLayout(s, CONTENT_TOP)),
   journey: (s) => computeJourneyLayout(s, CONTENT_TOP),
   xychart: (s) => computeXychartLayout(s, CONTENT_TOP),
   scatter: (s) => computeScatterLayout(s, CONTENT_TOP),
@@ -116,12 +118,28 @@ function capped(spec: DiagramSpec, frame: Box, maxPt: number): Capped | undefine
   return written && (arrangedInFrame(spec, written.region, frame, { textPt: nodeTextPt(maxPt), maxPt }) ?? written);
 }
 
+/** How far (inches) a figure reaches out of `frame` at most. */
+const beyond = (e: Bounds | undefined, frame: Box): number =>
+  (e ? Math.max(0, frame.x - e.minX, frame.y - e.minY, e.maxX - frame.x - frame.w, e.maxY - frame.y - frame.h) : 0);
+
+/** cappedAsLaidOut, and once more a little smaller when the figure as drawn there reaches out of the frame: labels keep
+ *  their size in a smaller figure, so the ones beside it reach further than laid out. */
+function cappedAsDrawn(spec: DiagramSpec, frame: Box, textPt: number | undefined, maxPt: number, maxScale?: number): Capped | undefined {
+  const c = cappedAsLaidOut(spec, frame, maxPt, maxScale);
+  if (!c) return undefined;
+  const over = beyond(paintedExtent(spec, { omitTitle: true, useHeaderBar: false, region: { ...c.region, textPt } }), frame);
+  if (over <= FIT_PAD / 2) return c;
+  const inner = { x: frame.x + over, y: frame.y + over, w: frame.w - 2 * over, h: frame.h - 2 * over };
+  return cappedAsLaidOut(spec, inner, maxPt, maxScale) ?? c;
+}
+
 /** `spec` in a more readable arrangement in `frame`, when it would be too small as `written` (where it is drawn now). */
 function arrangedInFrame(spec: DiagramSpec, written: FigureBox | undefined, frame: Box, limit: { textPt?: number; maxPt: number; maxScale?: number }): Capped | undefined {
   const at = (s: DiagramSpec) => cappedAsLaidOut(s, frame, limit.maxPt, limit.maxScale);
   const sized = (region: Box | undefined) => region && { ...region, textPt: limit.textPt };
   const arranged = readableArrangement(spec, sized(written), (s) => sized(at(s)?.region), [frame, limit]);
-  const c = arranged && at(arrangedSpec(spec, { arranged }));
+  if (!arranged) return undefined;
+  const c = cappedAsDrawn(arrangedSpec(spec, { arranged }), frame, limit.textPt, limit.maxPt, limit.maxScale);
   return c && { ...c, region: { ...c.region, arranged } };
 }
 
@@ -138,8 +156,7 @@ export function arrangedIn(spec: DiagramSpec, box: FigureBox): FigureBox {
 function keptInside(spec: DiagramSpec, region: Box | undefined, frame: Box, maxScale: number, textPt?: number): FigureBox | undefined {
   if (SECOND_ENGINE_TYPES.has(spec.type)) return region;
   const e = paintedExtent(spec, { omitTitle: true, useHeaderBar: false, region: region && { ...region, textPt } });
-  const inside = !e || (e.minX >= frame.x - REACH && e.minY >= frame.y - REACH && e.maxX <= frame.x + frame.w + REACH && e.maxY <= frame.y + frame.h + REACH);
-  const c = inside ? undefined : cappedAsLaidOut(spec, frame, Infinity, maxScale);
+  const c = beyond(e, frame) <= REACH ? undefined : cappedAsDrawn(spec, frame, textPt, Infinity, maxScale);
   return c ? { ...c.region, textPt } : region;
 }
 
