@@ -5,6 +5,7 @@
  */
 import type { DrawTarget, TextOpts } from "./draw-target";
 import { contrastRatio } from "./layout-block-paint";
+import { mix } from "./table-ooxml";
 import { dimColor } from "./series-colors";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { GROWTH_PT, MARK_PT, type XyMarks } from "./xychart-marks";
@@ -14,11 +15,20 @@ const TIGHT: TextOpts = { align: "left", valign: "middle", tight: true };
 
 export const pageColor = (theme: ThemeConfig) => theme.diagram_style.slide_bg ?? "#FFFFFF";
 
-/** A line's own colour for its name, where it can be read as text; the text colour otherwise. */
+/** Contrast of small text in a line's colour. The same number reads weaker on a dark page. */
+const readable = (page: string) => (contrastRatio("#FFFFFF", page) > contrastRatio("#000000", page) ? 10 : 7);
+
+/** The colour of a line's name and numbers: its own, moved toward the text colour as far as small text needs. Out of
+ *  the highlight: the text colour, subdued, so that the highlighted line stays the strongest. */
 export function endColor(color: string, dim: boolean | undefined, theme: ThemeConfig): string {
   const ink = bareTextColor(theme);
   const page = pageColor(theme);
-  return dim || contrastRatio(color, page) < 4.5 ? ink : color;
+  const [from, to, enough] = dim ? [mix(ink.replace(/^#/, ""), page.replace(/^#/, ""), 0.35), ink, 4.5] : [color.replace(/^#/, ""), ink, readable(page)];
+  for (let t = 0; t < 1; t += 0.1) {
+    const c = `#${mix(from, to.replace(/^#/, ""), t)}`;
+    if (contrastRatio(c, page) >= enough) return c;
+  }
+  return ink;
 }
 
 export function paintTargets(dt: DrawTarget, marks: XyMarks, theme: ThemeConfig): void {

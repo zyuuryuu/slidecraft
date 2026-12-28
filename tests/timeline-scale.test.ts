@@ -30,7 +30,7 @@ describe("distances follow the dates in the names", () => {
     expect(timeScale(["2020/04", "2020-10", "2022.4 展開"])?.at).toEqual([0, 0.25, 1]);
   });
 
-  it("texts stay beside each other, and the bands of the sections meet between two periods", () => {
+  it("texts stay beside each other, and the band of a section starts at its first period", () => {
     const s = timeline(COMPANY, (i) => ({ group: i < 2 ? "前期" : "後期" }));
     for (const region of [undefined, { w: 11, h: 4 }, { w: 8.5, h: 4 }]) {
       const lay = computeTimelineLayout(s, 0.8, region);
@@ -42,10 +42,30 @@ describe("distances follow the dates in the names", () => {
       const [a, b] = lay.sections;
       expect(b.x).toBeGreaterThan(a.x + a.w);
       expect(a.x + a.w).toBeGreaterThan(lay.periods[1].cx);
-      expect(b.x).toBeLessThan(lay.periods[2].cx);
+      // not earlier: the band stands over the same scale as the dots
+      expect(a.x).toBeCloseTo(lay.periods[0].cx - 0.1, 6);
+      expect(b.x).toBeCloseTo(lay.periods[2].cx - 0.1, 6);
       expect(b.x + b.w).toBeLessThanOrEqual(lay.bbox.maxX);
     }
   });
+});
+
+it("a section that is only the last period has room for its name", () => {
+  for (const region of [undefined, { w: 11, h: 4 }]) {
+    const last = "全社へ展開";
+    const s = timeline(COMPANY, (i) => ({ group: i < 3 ? "前期" : last }));
+    const lay = computeTimelineLayout(s, 0.8, region);
+    expect(estTextWidth(last, 11) / 72).toBeLessThanOrEqual(lay.sections[1].w - 0.2 + 1e-9);
+    expect(lay.sections[1].x).toBeCloseTo(lay.periods[3].cx - 0.1, 6);
+    expect(lay.sections[1].x + lay.sections[1].w).toBeLessThanOrEqual(lay.bbox.maxX);
+  }
+});
+
+it("without a scale the bands still meet between two periods", () => {
+  const lay = computeTimelineLayout(timeline(["企画", "開発", "公開", "運用"], (i) => ({ group: i < 2 ? "前半" : "後半" })), 0.8, { w: 11, h: 4 });
+  const middle = (lay.periods[1].cx + lay.periods[2].cx) / 2;
+  expect(lay.sections[0].x + lay.sections[0].w).toBeLessThan(middle);
+  expect(lay.sections[1].x).toBeCloseTo(middle + 0.05, 6);
 });
 
 describe("equal distances stay", () => {
@@ -88,4 +108,22 @@ it("a short text on a card breaks where a reader pauses, at 12pt or more on the 
     const scale = Math.min((w - 0.24) / (lay.bbox.maxX - lay.bbox.minX), (4 - 0.24) / (lay.bbox.maxY - lay.bbox.minY));
     expect(11 * scale).toBeGreaterThanOrEqual(12);
   }
+});
+
+describe("a timeline with a slide of its own fills it", () => {
+  const region = { w: 11.7, h: 4.8 };
+  const at = (s: DiagramSpec, r = region) => {
+    const lay = computeTimelineLayout(s, 0.8, r);
+    const scale = Math.min((r.w - 0.24) / (lay.bbox.maxX - lay.bbox.minX), (r.h - 0.24) / (lay.bbox.maxY - lay.bbox.minY));
+    return { namePt: 12 * scale, height: (lay.bbox.maxY - lay.bbox.minY) * scale };
+  };
+  it("with names at 18pt, and cards and distances that use the height", () => {
+    const { namePt, height } = at(timeline(COMPANY));
+    expect(namePt).toBeCloseTo(18, 1);
+    expect(height).toBeGreaterThan(region.h * 0.45);
+  });
+  it("and keeps 16pt where the larger text would need more lines", () => {
+    const { namePt } = at(timeline(COMPANY, () => ({ attributes: ["商店街の1店から始めて宅配も受け付けた"] })));
+    expect(namePt).toBeLessThan(16.1);
+  });
 });

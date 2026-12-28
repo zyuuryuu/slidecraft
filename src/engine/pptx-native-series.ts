@@ -27,20 +27,22 @@ function labelsXml(l: SeriesLabels, pt: number): string {
   const text = (i: number) => (l.pointTexts?.[i]
     ? `<c:tx><c:rich><a:bodyPr wrap="none"/><a:lstStyle/><a:p><a:r><a:rPr lang="ja-JP" sz="${Math.round(pt * 100)}" b="${l.bold ? 1 : 0}">${solid(l.pointColors?.[i] ?? l.color)}<a:latin typeface="${attr(l.font)}"/><a:ea typeface="${attr(l.font)}"/></a:rPr><a:t>${attr(l.pointTexts[i])}</a:t></a:r></a:p></c:rich></c:tx>`
     : "");
-  const own = [...new Set([l.pointFormats, l.pointColors, l.pointPositions, l.shiftX, l.shiftY, l.pointTexts, l.named && { [l.named.point]: 1 }, l.plates && Object.fromEntries(l.plates.points.map((i) => [i, 1]))].flatMap((m) => Object.keys(m ?? {})).map(Number))].sort((a, b) => a - b);
+  const own = [...new Set([l.pointFormats, l.pointColors, l.pointPositions, l.shiftX, l.shiftY, l.pointTexts, l.named && { [l.named.point]: 1 }, ...[l.plates?.points, l.only].map((p) => p && Object.fromEntries(p.map((i) => [i, 1])))].flatMap((m) => Object.keys(m ?? {})).map(Number))].sort((a, b) => a - b);
   const points = own.map((i) => `<c:dLbl><c:idx val="${i}"/>${shift(i)}${text(i)}${labelBody(l, l.named?.point === i ? (pt * AXIS_PT) / VALUE_PT : pt, l.pointFormats?.[i] ?? l.format, l.pointColors?.[i] ?? l.color, l.pointPositions?.[i] ?? l.position, true, l.named?.point === i ? l.named : undefined, l.plates?.points.includes(i) ? l.plates.color : undefined)}</c:dLbl>`);
-  return `<c:dLbls>${points.join("")}${labelBody(l, pt, l.format, l.color, l.position, !l.pointTexts && !l.named?.only)}${l.shiftX || l.shiftY ? NO_LEADER_LINES : ""}</c:dLbls>`;
+  return `<c:dLbls>${points.join("")}${labelBody(l, pt, l.format, l.color, l.position, !l.pointTexts && !l.only && !l.named?.only)}${l.shiftX || l.shiftY ? NO_LEADER_LINES : ""}</c:dLbls>`;
 }
 
 const NO_FILL = "<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>";
 
 /** A bar without a fill whose end is a mark: PowerPoint's error bar, a line as long as the mark is thick and as wide as
  *  the mark is long. (A gradient that fills only the end of the bar comes out blurred.) The legend keeps the series' fill. */
-const markXml = (m: NonNullable<SeriesFormat["mark"]>, color: string, points: number, scale: number) =>
-  Array.from({ length: points }, (_, i) => `<c:dPt><c:idx val="${i}"/><c:invertIfNegative val="0"/><c:bubble3D val="0"/>${NO_FILL}</c:dPt>`).join("")
-  + "\0" // the labels go between
-  + `<c:errBars><c:errBarType val="${m.back ? "minus" : "plus"}"/><c:errValType val="fixedVal"/><c:noEndCap val="1"/><c:val val="${m.size}"/>`
+const markXml = (m: NonNullable<SeriesFormat["mark"]>, color: string, scale: number) =>
+  `<c:errBars><c:errBarType val="${m.back ? "minus" : "plus"}"/><c:errValType val="fixedVal"/><c:noEndCap val="1"/><c:val val="${m.size}"/>`
   + `<c:spPr><a:ln w="${Math.round(m.widthPt * scale * 12700)}" cap="flat">${solid(color)}<a:round/></a:ln></c:spPr></c:errBars>`;
+
+/** Points without a fill; the series keeps its own, and with it the key in the legend. */
+const bodiless = (ser: string) => Array.from({ length: Number(ser.match(/<c:val>[\s\S]*?<c:ptCount val="(\d+)"/)?.[1] ?? 0) }, (_, i) =>
+  `<c:dPt><c:idx val="${i}"/><c:invertIfNegative val="0"/><c:bubble3D val="0"/>${NO_FILL}</c:dPt>`).join("");
 
 /** A scatter point's colour is its marker's; every other kind fills the point itself. */
 const pointsXml = (colors: Record<number, string>, marker: string | undefined) =>
@@ -70,9 +72,8 @@ export function formatSeries(chartXml: string, formats: Readonly<Record<number, 
     const filled = f.hidden ? bare.replace(/<c:spPr>[\s\S]*?<\/c:spPr>/, NO_FILL) : f.edge ? edged(bare, f.edge) : bare;
     const marker = data === "<c:xVal>" ? filled.match(/<c:marker>[\s\S]*?<\/c:marker>/)?.[0] : undefined;
     const labels = f.labels ? labelsXml(f.labels, labelPt) : "";
-    const own = f.mark
-      ? markXml(f.mark, ser.match(/<a:srgbClr val="(\w+)"/)?.[1] ?? "000000", Number(ser.match(/<c:val>[\s\S]*?<c:ptCount val="(\d+)"/)?.[1] ?? 0), scale).replace("\0", () => labels)
-      : `${f.pointColors ? pointsXml(f.pointColors, marker) : ""}${labels}`;
+    const points = f.mark ? bodiless(ser) : f.pointColors ? pointsXml(f.pointColors, marker) : "";
+    const own = `${points}${labels}${f.mark ? markXml(f.mark, ser.match(/<a:srgbClr val="(\w+)"/)?.[1] ?? "000000", scale) : ""}`;
     return filled.replace(data, () => `${own}${data}`);
   });
   const missing = Object.keys(formats).filter((i) => !done.has(Number(i)));

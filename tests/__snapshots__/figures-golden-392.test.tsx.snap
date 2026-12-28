@@ -4,7 +4,7 @@ exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnl
 {
   "1 図が 2 つ": "6ae50656e1b272f5ef4503549b92a56508738a7e09046353ea0d6f8818b79038",
   "2 表と図": "8e32841fb74d2889bd91c2ba942373a96f86c95a3613d5a6add4810752801859",
-  "3 col 本文｜図": "f5f14e921c5aae0f5a1e6cd20147117d14e323226a5edf930e326cdf433e555e",
+  "3 col 本文｜図": "e0426dd418bd0c8cba6e024fb1820a1e0766bdad79cd396c3f08cd97cb4ef914",
 }
 `;
 
@@ -54,7 +54,7 @@ exports[`#392 段 2 golden — ビジュアルデッキ_マガジン_TemplateOnl
   "1 図が 2 つ #1": "baeeefb12f7f0e9f6024db305aa6bf997e107cb6c9407d6a5330fd2fd9e3be75",
   "1 図が 2 つ #2": "fccf7ec76592495aaf7ec2c8bf37fb16632c7b692c7e1022a1b7388eb59745c2",
   "2 表と図 #2": "6998b53d1b1e0f4d35494e5783e6417a2b5993303f36b34013f5c4b66151497c",
-  "3 col 本文｜図 #1": "a896af16a6d4f52515b3f1db1958c0ceb6bdeabd60556d11960a698dd5eb2bb3",
+  "3 col 本文｜図 #1": "d86751e5b56e413fbd53057423cfa2f58e238f4fd7c8c0a5ed053f45243b10f0",
 }
 `;
 

@@ -81,6 +81,10 @@ export function parseLevelSpacing(xml: string, base?: readonly LevelSpacing[]): 
 
 const levelOf = (p: Paragraph) => (p.bullet ? (p.level ?? 0) : 0);
 
+/** 記号なしの段（吊り下げが無い）に置いた番号。そのままでは番号と文字がくっつき、2 行目が番号の下へ戻るので、PowerPoint の
+ *  「段落番号」ボタンと同じく、番号の分だけ文字を右へ寄せる。 */
+const needsRoomForNumber = (p: Paragraph, own: LevelSpacing | undefined): boolean => !!p.ordered && own?.indent !== undefined && own.indent >= 0;
+
 /** 段落の左端と 1 行目のずれ（pt）。記号の無い段落は常に 0（書き出しも 0 を明示する）。 */
 export function paragraphIndent(p: Paragraph, levels: readonly LevelSpacing[] | undefined): ParagraphIndent {
   if (!p.bullet) return { marL: 0, indent: 0 };
@@ -89,6 +93,7 @@ export function paragraphIndent(p: Paragraph, levels: readonly LevelSpacing[] | 
   const base = levels?.[0]?.marL ?? DEFAULT_MARL_PT;
   // 吊り下げが本文の左端を超えると記号が枠の外へ出るので、marL までに抑える。
   const marL = own?.marL ?? base + nestedLevelIndentPt(level);
+  if (needsRoomForNumber(p, own)) return { marL: marL + DEFAULT_MARL_PT, indent: -DEFAULT_MARL_PT };
   return { marL, indent: own?.indent ?? -Math.min(marL, DEFAULT_MARL_PT) };
 }
 
@@ -97,7 +102,7 @@ export function indentAttrs(p: Paragraph, levels: readonly LevelSpacing[] | unde
   if (!levels) return "";
   const own = levels[levelOf(p)];
   if (!p.bullet) return own?.marL || own?.indent ? ` marL="0" indent="0"` : "";
-  if (own?.marL !== undefined && own.indent !== undefined) return "";
+  if (own?.marL !== undefined && own.indent !== undefined && !needsRoomForNumber(p, own)) return "";
   const { marL, indent } = paragraphIndent(p, levels);
   return ` marL="${Math.round(marL * EMU_PER_PT)}" indent="${Math.round(indent * EMU_PER_PT)}"`;
 }

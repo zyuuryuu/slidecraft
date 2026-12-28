@@ -1,7 +1,8 @@
 /**
  * figure-title.ts — #1118: a figure's own `title` as a small heading above it, when the slide holds two or more visuals
  * (two pies 「2024年度」「2025年度」 cannot be told apart without it). A lone figure has the slide's title over it, so
- * its own is not drawn; figure-lost-text reports it when the slide does not say it.
+ * its own is not drawn; figure-lost-text reports it when the slide does not say it. A lone pie is the exception: the
+ * other charts write what they count themselves (「削減額の内訳（%）」), a pie cannot, and its numbers have no axis to say it.
  *
  * The heading takes its height from the top of the figure's box. figureRegions applies that once, so the export, the
  * preview, the marks and the checks all read the same smaller box, and the heading is a layer of its own that works the
@@ -21,6 +22,8 @@ import { mermaidToDiagramSpec } from "./mermaid-to-diagram";
 import { slideFigures } from "./slide-figures";
 import { slideRoleContent } from "./title-fit";
 
+const squeeze = (s: string) => s.replace(/\s+/g, "");
+
 export interface FigureTitle { lines: string[]; pt: number; box: Box }
 
 const TITLE_PT = 14;
@@ -39,14 +42,14 @@ export const figureSpec = (f: FigureBlock): DiagramSpec | undefined =>
 /** The heading each visual of the slide gets, in slideFigures order; undefined = none. */
 export function figureHeadings(slide: SlideIR): (string | undefined)[] {
   const figures = slideFigures(slide);
-  if (figures.length < 2) return figures.map(() => undefined);
   const slideTitle = (slideRoleContent(slide, "title")?.paragraphs ?? []).map((p) => p.segments.map((s) => s.text).join("")).join("").trim();
   return figures.map((f) => {
     const source = f.kind === "diagram" ? f.yaml : f.kind === "mermaid" ? f.mermaid : "";
     if (!source.includes("title")) return undefined; // most figures: nothing to parse
     const spec = figureSpec(f);
     const title = spec?.title?.trim();
-    return spec && title && title !== slideTitle ? title : undefined;
+    if (!spec || !title || title === slideTitle) return undefined;
+    return figures.length > 1 || (spec.type === "pie" && !squeeze(slideTitle).includes(squeeze(title))) ? title : undefined;
   });
 }
 

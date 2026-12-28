@@ -116,6 +116,9 @@ export function contrastRatio(a: string, b: string): number {
 export const issueRule = (i: LIssue): "layout-block-fit" | "layout-block-unsupported" =>
   i.code === "overflow" || i.code === "min-font" || i.code === "contrast" || i.code === "word-break" || i.code === "overlap" ? "layout-block-fit" : "layout-block-unsupported";
 
+/** The contrast text of any size can be read at. */
+const READABLE = 4.5;
+
 /** Parse + lay out + check. What both the painter and the diagnostics read. */
 export function planLayoutBlock(src: string, box: Box, opts: LayoutBlockOpts): LayoutBlockPlan {
   const { root, issues } = parseLayoutBlock(src);
@@ -129,12 +132,13 @@ export function planLayoutBlock(src: string, box: Box, opts: LayoutBlockOpts): L
       const cut = brokenWord(l);
       if (cut) issues.push({ code: "word-break", message: `枠の幅が足りず、数字や単語の途中で改行されます: ${cut}。文字を小さくするか、枠を広げてください` });
       const large = (l.pt ?? 0) >= 18 || ((l.pt ?? 0) >= 14 && l.bold);
-      const min = large ? 3 : 4.5;
+      const min = large ? 3 : READABLE;
       // #948: text with no colour of its own, on a filled box where the default tx1 is unreadable (a pale card
       // on a dark template), takes bg1 when that reads better. Set on the plan, so preview and PPTX agree.
+      // The same limit for every size: a heading and the line under it must not get two colours in one box.
       if (!l.color && filled) {
         const [tx, bg1] = [TX1, BG1].map((c) => contrastRatio(resolveColor(c, colors, [], TX1), own));
-        if (tx < min && bg1 > tx) l.color = BG1;
+        if (tx < READABLE && bg1 > tx) l.color = BG1;
       }
       if (opts.checkContrast === false) return;
       const fg = resolveColor(l.color, colors, issues, TX1);
@@ -179,7 +183,9 @@ function paintLaid(dt: DrawTarget, l: Laid, colors: Record<string, string>, refs
       text, fontSize: l.pt!, fontFace: face, color, bold: !!l.bold,
       ...(l.parts ? { parts: l.parts[i].map((p) => ({ text: p.text, bold: p.bold, italic: p.italic, color: p.color ? pc(p.color, l.color ?? TX1) : undefined })) } : {}),
     }));
-    dt.text(runs, { x: l.x, y: l.y, w: l.w, h: l.h }, { align: l.textAlign ?? "left", valign: "top", lineHeight: LAYOUT_LH, joins: l.joins, ...(l.forced ? { forced: true } : {}), ...(l.bullet ? { bullet: l.bullet } : {}), ...(l.oneLine ? { wrap: false } : {}) });
+    const spare = l.spare ?? 0;
+    const shift = l.textAlign === "center" ? spare / 2 : l.textAlign === "right" ? spare : 0;
+    dt.text(runs, { x: l.x + shift, y: l.y, w: l.w - spare, h: l.h }, { align: l.textAlign ?? "left", valign: "top", lineHeight: LAYOUT_LH, joins: l.joins, ...(l.forced ? { forced: true } : {}), ...(l.bullet ? { bullet: l.bullet } : {}), ...(l.oneLine ? { wrap: false } : {}) });
     return;
   }
   if (n.t === "img") { // #856: the Markdown image's crop/letterbox rule (fitImageInBox, R8)

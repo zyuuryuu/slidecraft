@@ -11,7 +11,7 @@
 import type { DiagramSpec, Node } from "./schema";
 import { type ThemeConfig, bareTextColor, figureColorsOf } from "./theme";
 import { chartLayoutSize, estTextWidth, FIT_PAD, wrapToWidth, type DrawTarget } from "./draw-target";
-import { TEXT_LINE_EM, textRoom } from "./figure-text";
+import { TEXT_LINE_EM, TEXT_SCALE, textRoom } from "./figure-text";
 import { readableLines } from "./figure-label-break";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
 import { datedNames, timeScale } from "./timeline-dates";
@@ -39,20 +39,40 @@ const MIN_COL_W = 0.8;
 /** On a time scale the card of the closest two periods has at most this many lines; more → equal distances. */
 const MAX_CARD_LINES = 3;
 
+/** A timeline with room to spare is drawn with its period names at 18pt, the largest text of a figure (figure-text). */
+const LARGE = 18 / LABEL_PT;
+const LARGE_LINES = 2;
+/** On a time scale a section starts this far before the middle of its first period's dot, and ends this far before the
+ *  next one (inches): a band that starts earlier would say an earlier date. */
+const SECTION_LEAD = 0.1;
+const SECTION_GAP = 0.06;
+const SECTION_PT = 11;
+const SECTION_PAD = 0.1; // each side of a section's name
+/** How much of the height left over goes to the axis, the names and each card, and at most how much of their own size. */
+const SPREAD = { axis: 0.15, name: 0.1, cards: 0.45, maxAxis: 0.3, maxName: 0.12, maxCard: 0.8 };
+
 /** @param region the region the timeline will be fitted into (inches): laid out for that size, with as many lines per
  *    card as its text needs there (figure-text). Omitted → the full-slide layout. */
 export function computeTimelineLayout(spec: DiagramSpec, contentTop: number, region?: { w: number; h: number }): TimelineLayout {
+  const larger = region && layoutAt(spec, contentTop, region, LARGE);
+  return (larger?.fits ? larger : layoutAt(spec, contentTop, region, TEXT_SCALE)).layout;
+}
+
+/** `fits`: at this text scale nothing had to give way: the full width, no card of more than LARGE_LINES lines. */
+function layoutAt(spec: DiagramSpec, contentTop: number, region: { w: number; h: number } | undefined, textScale: number): { layout: TimelineLayout; fits: boolean } {
   const periods = spec.nodes;
   const equal = 1 / Math.max(periods.length, 1); // one period's share of the width
   const margin = region ? 0.1 : 0.7;
+  const nameOf = new Map(spec.groups.map((g) => [g.id, g.label])); // `group` may also be the name itself
+  const sectionName = (group: string) => nameOf.get(group) || group;
 
   const hasSections = periods.some((p) => p.group);
   const sectionBandH = hasSections ? 0.42 : 0;
   // a region is often low: no more air around the axis than its dots need
-  const { axisGap, lineH, labelGap, cardGap } = region
+  const { axisGap: axisGap0, lineH, labelGap: labelGap0, cardGap } = region
     ? { axisGap: hasSections ? 0.2 : 0.1, lineH: 0.28, labelGap: 0.05, cardGap: 0.07 }
     : { axisGap: 0.45, lineH: 0.36, labelGap: 0.12, cardGap: 0.1 };
-  const room = region && textRoom(region);
+  const room = region && textRoom(region, textScale);
   const cardWOf = (col: number) => Math.min(col * (region ? 0.92 : 0.86), 2.4);
   const cardLines = (text: string, col: number): { lines: string[]; decided: boolean } => {
     const w = (cardWOf(col) - 2 * CARD_PAD) * 72 - 2;
@@ -69,14 +89,17 @@ export function computeTimelineLayout(spec: DiagramSpec, contentTop: number, reg
   const roomW = room ? room.w - 0.2 : fullW;
   const scale = timeScale(labels);
   const timedShare = scale ? scale.step / (1 + scale.step) : 0; // the first and the last period need half a column outside
-  const nameW = Math.max(MIN_COL_W, widthIn(names?.flat() ?? []));
+  // On a time scale a section runs from its first period to the next section's: one that is the last period needs its name there.
+  const n = periods.length;
+  const lastAlone = n > 0 && !!periods[n - 1].group && periods[n - 1].group !== periods[n - 2]?.group ? estTextWidth(sectionName(periods[n - 1].group!), SECTION_PT) / 72 + 2 * SECTION_PAD : 0;
+  const nameW = Math.max(MIN_COL_W, widthIn(names?.flat() ?? []), 2 * (lastAlone - SECTION_LEAD + 0.05));
   const timed = scale && nameW <= fullW * timedShare
     && periods.flatMap(periodCards).every((t) => linesIn(t, Math.max(nameW, roomW * timedShare)) <= MAX_CARD_LINES) ? scale : undefined;
   const share = timed ? timedShare : equal;
   const minCol = timed ? nameW : MIN_COL_W;
   const inTwo = names && widthIn(labels) > Math.max(minCol, roomW * share); // the date above what happened then
   const labelH = inTwo ? lineH * 1.6 : lineH;
-  const headH = sectionBandH + axisGap + 0.14 + labelH + labelGap; // band + axis gap + period-label band
+  const headH = sectionBandH + axisGap0 + 0.14 + labelH + labelGap0; // band + axis gap + period-label band
   const maxEvents = Math.max(1, ...periods.map((p) => periodCards(p).length));
   const linesH = (col: number) => {
     const lines = Math.max(1, ...periods.flatMap(periodCards).map((t) => linesIn(t, col)));
@@ -84,16 +107,19 @@ export function computeTimelineLayout(spec: DiagramSpec, contentTop: number, reg
   };
   const blockH = (card: number) => headH + maxEvents * (card + cardGap);
   const colsW = (w: number) => (w - 0.2) * share; // the bounds below reach 0.1 past the columns on each side
-  const size = room && chartLayoutSize(room, { w: minCol / share + 0.2, h: blockH(linesH(Math.max(minCol, colsW(room.w)))) + 0.2 }, computeTimelineLayout(spec, contentTop).bbox);
+  const size = room && chartLayoutSize(room, { w: minCol / share + 0.2, h: blockH(linesH(Math.max(minCol, colsW(room.w)))) + 0.2 }, layoutAt(spec, contentTop, undefined, textScale).layout.bbox);
   const colW = size ? colsW(size.w) : (SLIDE_W - 2 * margin) * share;
   const width = colW / share;
   const cx = (i: number) => margin + colW / 2 + (timed ? timed.at[i] * (width - colW) : colW * i);
-  const cardH = size ? linesH(colW) : Math.max(0.3, Math.min(0.6, (SLIDE_H - contentTop - headH - 0.4 - (maxEvents - 1) * cardGap) / maxEvents));
+  const slack = size ? Math.max(0, size.h - 0.2 - blockH(linesH(colW))) : 0;
+  const axisGap = axisGap0 + Math.min(slack * SPREAD.axis, SPREAD.maxAxis);
+  const labelGap = labelGap0 + Math.min(slack * SPREAD.name, SPREAD.maxName);
+  const cardH = size ? linesH(colW) + Math.min((slack * SPREAD.cards) / maxEvents, linesH(colW) * SPREAD.maxCard) : Math.max(0.3, Math.min(0.6, (SLIDE_H - contentTop - headH - 0.4 - (maxEvents - 1) * cardGap) / maxEvents));
   const cardW = cardWOf(colW);
 
   // Centre the whole block vertically in the available space so it clears the
   // slide's title/subtitle (top-aligning at contentTop overlapped them).
-  const naturalH = blockH(cardH);
+  const naturalH = blockH(cardH) + axisGap - axisGap0 + labelGap - labelGap0;
   const avail = SLIDE_H - contentTop - 0.4;
   const top = naturalH < avail ? contentTop + (avail - naturalH) / 2 : contentTop;
   const axisY = top + sectionBandH + axisGap;
@@ -121,7 +147,6 @@ export function computeTimelineLayout(spec: DiagramSpec, contentTop: number, reg
   });
 
   // sections = consecutive runs of periods sharing the same group
-  const nameOf = new Map(spec.groups.map((g) => [g.id, g.label])); // `group` may also be the name itself
   const sections: TimelineLayout["sections"] = [];
   if (hasSections) {
     let i = 0;
@@ -130,16 +155,16 @@ export function computeTimelineLayout(spec: DiagramSpec, contentTop: number, reg
       let j = i;
       while (j < periods.length && periods[j].group === g) j++;
       if (g) {
-        const x1 = (i > 0 ? (cx(i - 1) + cx(i)) / 2 : cx(i) - colW / 2) + 0.05;
-        const x2 = (j < periods.length ? (cx(j - 1) + cx(j)) / 2 : cx(j - 1) + colW / 2) - 0.05;
-        sections.push({ x: x1, w: x2 - x1, y: top, h: sectionBandH - 0.08, label: nameOf.get(g) || g });
+        const x1 = timed ? cx(i) - SECTION_LEAD : (i > 0 ? (cx(i - 1) + cx(i)) / 2 : cx(i) - colW / 2) + 0.05;
+        const x2 = timed && j < periods.length ? cx(j) - SECTION_LEAD - SECTION_GAP : (j < periods.length ? (cx(j - 1) + cx(j)) / 2 : cx(j - 1) + colW / 2) - 0.05;
+        sections.push({ x: x1, w: x2 - x1, y: top, h: sectionBandH - 0.08, label: sectionName(g) });
       }
       i = j;
     }
   }
 
   const lastY = eventsTop + maxEvents * (cardH + cardGap);
-  return {
+  const layout = {
     axisY,
     axisX1: cx(0),
     axisX2: cx(Math.max(periods.length, 1) - 1),
@@ -147,6 +172,8 @@ export function computeTimelineLayout(spec: DiagramSpec, contentTop: number, reg
     sections,
     bbox: { minX: margin - 0.1, minY: top - 0.1, maxX: margin + width + 0.1, maxY: lastY + 0.1 },
   };
+  const texts = periods.flatMap(periodCards).map((t) => cardLines(t, colW));
+  return { layout, fits: !!size && !!room && size.w <= room.w + 1e-6 && size.h <= room.h + 1e-6 && texts.every((t) => t.decided && t.lines.length <= LARGE_LINES) };
 }
 
 export function paintTimeline(dt: DrawTarget, lay: TimelineLayout, theme: ThemeConfig): void {
@@ -161,8 +188,8 @@ export function paintTimeline(dt: DrawTarget, lay: TimelineLayout, theme: ThemeC
     dt.beginGroup();
     dt.shape("rounded_rect", { x: s.x, y: s.y, w: s.w, h: s.h }, { fill: navy, line: { color: accent, width: 1 } });
     dt.text(
-      [{ text: s.label, fontSize: 11, fontFace: fonts.heading, color: box.accent, bold: true }],
-      { x: s.x + 0.1, y: s.y, w: s.w - 0.2, h: s.h },
+      [{ text: s.label, fontSize: SECTION_PT, fontFace: fonts.heading, color: box.accent, bold: true }],
+      { x: s.x + SECTION_PAD, y: s.y, w: s.w - 2 * SECTION_PAD, h: s.h },
       { align: "center", valign: "middle", shrink: true },
     );
     dt.endGroup();

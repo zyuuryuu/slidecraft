@@ -282,7 +282,7 @@ MCP 接続で渡るのは**ツール**（エンジンの操作）です。加え
 | `get_authoring_guide()` | **著作の入口**。このテンプレのレイアウト名に解決した Markdown 書式、区切りコメント（`<!-- col/kpi/step -->`）、表/コード、本文 budget、図ガイドへのポインタ |
 | `get_diagram_types()` | 図の種類メニュー（authorable な **13 種**） |
 | `get_diagram_guide(type)` | 選んだ図タイプの構文＋JSON 例 |
-| `get_slide_pattern(id?)` | 経営報告でよく使うページの型（KPI・増減要因・予実・案の比較・ロードマップ・承認の依頼など 12 種）。省略で一覧、`id` を渡すと中身を入れ替えて使う 1 枚分の Markdown |
+| `get_slide_pattern(id?)` | 経営報告でよく使うページの型（KPI・増減要因・要因の分解・予実・案の比較・ロードマップ・承認の依頼など 13 種）。省略で一覧、`id` を渡すと中身を入れ替えて使う 1 枚分の Markdown |
 
 図の書き分けは視覚エディタと同じです。ネイティブ **13 種**は ` ```diagram `（DiagramSpec）に、
 `class` / `state` / `ER` / `mindmap` は ` ```mermaid ` に書きます。詳しくは [図](/guide/diagrams) を参照してください。
@@ -337,7 +337,7 @@ MCP 接続で渡るのは**ツール**（エンジンの操作）です。加え
 |---|---|
 | `augment_template(structures?)` | テンプレに無いレイアウト（2 列・3 列・比較・カード・KPI）を足した派生テンプレに差し替える（元のテンプレは変わらない） |
 | `adjust_template(recipe)` | 書体・文字サイズ・色を変えた派生テンプレに差し替える |
-| `set_review_rules(rules)` | 句読点などのレビュー規則を、規則ごとに on/off する（そのセッションの間だけ） |
+| `set_review_rules(rules)` | 「表にできます」「タイトルが無い」などのレビュー規則を、規則ごとに on/off する（そのセッションの間だけ） |
 
 ### 人との協働（GUI につながっているときだけ）
 

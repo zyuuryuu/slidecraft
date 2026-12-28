@@ -10,7 +10,7 @@
 import type { DiagramSpec } from "./schema";
 import { type ThemeConfig, bareTextColor } from "./theme";
 import { chartLayoutSize, estTextWidth, FIT_PAD, fitTransform, type DrawTarget } from "./draw-target";
-import { BUILTIN_SERIES, dimColor } from "./series-colors";
+import { BUILTIN_SERIES, dimColor, highlightFirst } from "./series-colors";
 import type { PathSeg } from "./svg-path-geom";
 import { contrastRatio } from "./layout-block-paint";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
@@ -125,6 +125,7 @@ function regionFrame(spec: DiagramSpec, contentTop: number, fit: { w: number; h:
  *  @param colors slice colours, cycled (the template's, #960). */
 export function computePieLayout(spec: DiagramSpec, contentTop: number, region?: { w: number; h: number }, colors: readonly string[] = PIE_COLORS): PieLayout {
   const raw = spec.nodes.filter((n) => (n.value ?? 0) > 0).map((n) => ({ label: n.label, value: n.value! }));
+  const palette = highlightFirst(colors, raw.map((s) => !isSliceDim(spec, s.label)));
   const total = raw.reduce((s, x) => s + x.value, 0) || 1;
   const availH = SLIDE_H - contentTop - 0.4;
   const r = Math.max(1.2, Math.min(availH / 2 - 0.1, 2.4));
@@ -140,7 +141,7 @@ export function computePieLayout(spec: DiagramSpec, contentTop: number, region?:
     acc += frac;
     return {
       startDeg: a0, endDeg: a1, midDeg: (a0 + a1) / 2,
-      color: colors[i % colors.length],
+      color: palette[i % palette.length],
       ...(isSliceDim(spec, s.label) ? { dim: true } : {}),
       label: s.label, value: s.value, pct: frac * 100,
     };

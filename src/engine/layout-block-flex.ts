@@ -49,6 +49,8 @@ export interface Laid {
   pt?: number;
   /** #1117: a hero number on one line — the app that opens the PPTX must not wrap it (a wider substitute font). */
   oneLine?: boolean;
+  /** The box is narrower than `w` by this much, so that the last line is not one character. */
+  spare?: number;
   /** A list line (`・` / `1.`): its mark, and how far (inches) every line of its text stands in. `lines` are without it. */
   bullet?: ListMark;
   bold?: boolean;
@@ -170,15 +172,35 @@ function fitHero(basePt: number, scale: number, oneLine: (pt: number) => boolean
 
 const MAX_FORCED_LINES = 3; // a longer text is left to reflow when it is edited
 const JAPANESE = /[ぁ-ヺ一-鿿々]/;
+/** The last line is one whole word of two characters or more. */
+const endsWithWord = (text: string, lines: readonly string[]) => {
+  const last = lines[lines.length - 1].trim();
+  return [...last].length > 1 && phrases(text).pop()?.trim() === last;
+};
 /** A short Japanese text whose lines would cut a word (「手配す／る」) or leave one or two characters alone: as many lines,
  *  ended between words (phrase-break). undefined = the wrapped lines read well, or no such lines fit. */
 function wholeWords(text: string, wrapped: readonly string[], maxPt: number, pt: number): string[] | undefined {
   if (wrapped.length < 2 || wrapped.length > MAX_FORCED_LINES || !JAPANESE.test(text) || !breaksBadly(text, wrapped)) return undefined;
   // A last line of one whole word (「先行拠点から／応援」) is fine in a card: a shorter first line would look worse.
-  const last = wrapped[wrapped.length - 1].trim();
-  if ([...last].length > 1 && phrases(text).pop()?.trim() === last && !breaksBadly(text.slice(0, text.lastIndexOf(last)), wrapped.slice(0, -1))) return undefined;
+  if (endsWithWord(text, wrapped) && !breaksBadly(text.slice(0, text.lastIndexOf(wrapped[wrapped.length - 1].trim())), wrapped.slice(0, -1))) return undefined;
   const lines = phraseLines(text, maxPt, pt, wrapped.length, false)?.map((l) => l.trim());
   return lines && lines.length > 1 && lines.every(Boolean) ? lines : undefined;
+}
+
+const LAST_LINE_MIN = 3; // characters
+const LAST_LINE_GIVE = 0.15; // the most a line gives up for that
+
+/** For a text `wholeWords` leaves alone: how much narrower (pt) the lines are to break so that the last one is not left
+ *  with one or two characters. PowerPoint still wraps it, so an edited text reflows. */
+function spareForLastLine(lines: readonly string[], maxPt: number, pt: number, wrap: (narrower: number) => string[]): number {
+  const short = (l: readonly string[]) => [...l[l.length - 1]].length < LAST_LINE_MIN;
+  if (lines.length < 2 || !short(lines) || !isCjkCode(lines[lines.length - 1].charCodeAt(0))) return 0;
+  for (let less = pt / 2; less <= maxPt * LAST_LINE_GIVE; less += pt / 2) {
+    const next = wrap(less);
+    if (next.length > lines.length) return 0;
+    if (!short(next)) return less;
+  }
+  return 0;
 }
 
 function layText(written: LNode & { t: "text" }, availW: number, ctx: LayoutCtx, inh: Inh): Laid {
@@ -189,19 +211,20 @@ function layText(written: LNode & { t: "text" }, availW: number, ctx: LayoutCtx,
   const maxPt = Math.max((w - indent) * 72, 1); // wrap width in pt (estTextWidth is unit-agnostic)
   const bold = node.style.bold ?? node.tag !== "p";
   const em = nodeEm(node, bold, ctx.fonts);
-  const wrap = (size: number) => wrapToWidth(node.text, maxPt, size, { em });
+  const wrap = (size: number, less = 0) => wrapToWidth(node.text, maxPt - less, size, { em });
   const pt = fitHero(ctx.basePt, STEP_SCALE[node.style.size ?? TAG_STEP[node.tag]], (size) => wrap(size).length <= 1);
   const wrapped = node.text ? wrap(pt) : [];
   const whole = wholeWords(node.text, wrapped, maxPt, pt);
-  const lines = whole ?? wrapped;
+  const spare = whole || !wrapped.length || endsWithWord(node.text, wrapped) ? 0 : spareForLastLine(wrapped, maxPt, pt, (less) => wrap(pt, less));
+  const lines = whole ?? (spare ? wrap(pt, spare) : wrapped);
   const starts = em ? lineStarts(node.text, lines) : [];
   // The box a non-stretched parent gives the text: never narrower than the shared estimate, nor than the real text.
   const lineW = (l: string, i: number) => Math.max(estTextWidth(l, pt), em ? HUG_SLACK * pt * [...l].reduce((a, c, k) => a + em(c, starts[i] + k), 0) : 0);
-  const natW = Math.min(w, indent + Math.max(0, ...lines.map(lineW)) / 72);
+  const natW = spare ? w : Math.min(w, indent + Math.max(0, ...lines.map(lineW)) / 72);
   const h = node.style.height ?? (lines.length * pt * LAYOUT_LH) / 72;
   if (pt < LAYOUT_MIN_PT) ctx.issues.push({ code: "min-font", message: `文字が小さすぎます（${pt.toFixed(1)}pt < ${LAYOUT_MIN_PT}pt）: ${node.text.slice(0, 20)}` });
   return {
-    node: written, x: 0, y: 0, w, h, natW: node.style.width ?? natW, kids: [], ...(mark ? { bullet: { mark, indent } } : {}), lines, pt, joins: lineJoins(node.text, lines), ...(whole ? { forced: true } : {}), ...(node.runs ? { parts: splitParts(node.text, lines, node.runs) } : {}),
+    node: written, x: 0, y: 0, w, h, natW: node.style.width ?? natW, kids: [], ...(mark ? { bullet: { mark, indent } } : {}), lines, pt, joins: lineJoins(node.text, lines), ...(whole ? { forced: true } : {}), ...(spare ? { spare: spare / 72 } : {}), ...(node.runs ? { parts: splitParts(node.text, lines, node.runs) } : {}),
     bold, ...(pt > ctx.basePt * STEP_SCALE["xx-large"] && lines.length === 1 ? { oneLine: true } : {}),
     color: node.style.color ?? inh.color, textAlign,
   };
