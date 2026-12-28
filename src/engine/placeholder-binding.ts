@@ -16,7 +16,8 @@
  */
 import type { SlideIR, PlaceholderContent, Paragraph } from "./slide-schema";
 import type { PlaceholderInfo } from "./template-loader";
-import { slideIdxRole, placeholderRole, type PlaceholderRole } from "./template-catalog";
+import { slideIdxRole, placeholderFitBox, placeholderRole, type PlaceholderRole } from "./template-catalog";
+import { slideFigures } from "./slide-figures";
 import { fieldSlotOf, isFieldIdx } from "./field-rows";
 import type { FieldRescue } from "./field-rescue";
 
@@ -156,6 +157,7 @@ export function bindContentByRole(
     if (content) out.set(lph.idx, content);
   }
   if (slide.groupKind === "quote") joinQuoteAttribution(slide, out);
+  if (slide.sectionBreak) placeChapterSubtitle(slide, layoutPlaceholders, out);
   return out;
 }
 
@@ -168,6 +170,20 @@ function joinQuoteAttribution(slide: SlideIR, bound: Map<string, PlaceholderCont
     if (c.idx === "1") bound.set(phIdx, { ...c, paragraphs: [...c.paragraphs, ...attribution.paragraphs] });
   }
 }
+
+/** #1089: PowerPoint's standard section layout has a title and a body-typed text box, no subtitle. A chapter page's
+ *  subtitle (idx 16) with no box of its own goes there while nothing else uses it (body text is bound by now; a
+ *  figure takes a body box too). A box only a chapter number fits in ("01" in huge type) is not one for a sentence.
+ *  SlideCraft's own templates keep 10-12 for Category / Date / Footer and a description that is not filled today: reported, as before. */
+function placeChapterSubtitle(slide: SlideIR, layoutPlaceholders: readonly PlaceholderInfo[], bound: Map<string, PlaceholderContent>): void {
+  const subtitle = slide.placeholders.find((c) => c.idx === "16");
+  if (!subtitle || [...bound.values()].includes(subtitle) || slideFigures(slide).length > 0) return;
+  const box = [...layoutPlaceholders].sort(sortByIdx).find((p) =>
+    placeholderRole(p) === "body" && !bound.has(p.idx) && !((p.metaIdxConvention ?? true) && /^1[0-2]$/.test(p.idx)) && p.inferredFunction !== "chrome" && !fieldSlotOf(p) && placeholderFitBox(p.style).charsPerLine >= SENTENCE_CHARS);
+  if (box) bound.set(box.idx, subtitle);
+}
+/** Full-width characters per line: number boxes of real templates hold 2, description boxes 22 or more. */
+const SENTENCE_CHARS = 8;
 
 /** One piece of slide content that binding could not place, tagged with the ROLE it wanted. */
 export interface UnboundContent {
@@ -347,6 +363,7 @@ export function buildFieldMap(
     const entries = [...chosen.entries()];
     const probe: SlideIR = {
       layout: slide.layout,
+      sectionBreak: slide.sectionBreak, // #1089 decides where a subtitle goes
       placeholders: entries.map(([, cIdx], i) => ({ idx: cIdx, paragraphs: [{ segments: [{ text: FIELD_MARK(i) }] }] })),
     };
     const b = bindContentByRole(probe, layoutPlaceholders);
