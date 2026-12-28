@@ -95,10 +95,14 @@ end tell`);
     await launch(true); osa('tell application "Finder" to activate');
     osaBg('tell application "loginwindow" to «event aevtrlgo»'); const d = await asked(); await sleep(1000); shot("4-logout-asks");
     check("log out: asks", d, fs.readFileSync(`${T}/osa.txt`, "utf8")); await click("キャンセル"); await sleep(4000); shot("5-logout-cancelled");
-    check("   cancel: app and session stay", pid() && spawnSync("pgrep", ["-x", "Dock"]).status === 0);
+    const alive = () => pid() && spawnSync("pgrep", ["-x", "Dock"]).status === 0 && spawnSync("pgrep", ["-x", "Finder"]).status === 0;
+    for (let i = 1; i <= 6; i++) { await sleep(15000); console.log(`   ${i * 15}s app=${pid()} dock+finder=${!!alive()} osa=${fs.readFileSync(`${T}/osa.txt`, "utf8").trim()}`); }
+    shot("6-logout-90s"); check("   cancel: app and session stay for 90 s", alive());
+    console.log(spawnSync("bash", ["-c", "log show --last 3m --style compact --predicate 'process == \"loginwindow\"' 2>/dev/null | grep -iE 'logout|quit|cancel|terminat|abort' | tail -40 | cut -c1-260"], { encoding: "utf8", timeout: 60000 }).stdout);
   },
 };
-for (const [n, f] of Object.entries(scen)) { console.log("== " + n); try { await f(); } catch (e) { check(n + " threw", false, e.stack); shot("err-" + n); } }
+const only = process.argv.slice(3);
+for (const [n, f] of Object.entries(scen)) { if (only.length ? !only.includes(n) : n === 'logout') continue; console.log("== " + n); try { await f(); } catch (e) { check(n + " threw", false, e.stack); shot("err-" + n); } }
 spawnSync("pkill", ["-9", "-f", `${APP}/Contents/MacOS/`]);
 console.log(`${results.filter(Boolean).length}/${results.length} passed`);
 process.exit(results.every(Boolean) ? 0 : 1);

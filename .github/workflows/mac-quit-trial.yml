@@ -27,9 +27,12 @@ jobs:
         env: { CARGO_PROFILE_DEV_DEBUG: "0" }
       - continue-on-error: true
         run: sw_vers && node trial/quit.mjs "$PWD/src-tauri/target/debug/bundle/macos/SlideCraft.app"
-      - if: always()
-        env: { GH_TOKEN: "${{ github.token }}" }
+      - env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           git config user.name trial && git config user.email trial@example.invalid
-          git checkout --orphan shots && git rm -rqf --cached . && git add -f trial-shots && git commit -qm "trial screenshots"
-          git push -f origin shots:claude/mac-quit-shots-${{ github.run_id }}-${{ matrix.os }}
+          cp trial/quit.mjs /tmp/quit.mjs
+          git checkout -q --orphan shots && git rm -rqf --cached . && git add -f trial-shots && git commit -qm "trial screenshots"
+          git push -qf origin shots:claude/mac-quit-shots-${{ github.run_id }}-${{ matrix.os }}
+      - continue-on-error: true
+        run: node /tmp/quit.mjs "$PWD/src-tauri/target/debug/bundle/macos/SlideCraft.app" logout
+      - run: git add -f trial-shots && git commit -qm "logout" && git push -qf origin shots:claude/mac-quit-shots-${{ github.run_id }}-${{ matrix.os }}
