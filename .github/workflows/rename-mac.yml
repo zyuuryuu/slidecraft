@@ -44,11 +44,13 @@ jobs:
           (cd /tmp/w && git add -A && git -c user.name=t -c user.email=t@example.com commit -qm t && git push -q origin HEAD)
           brew update
           brew list --cask
-          brew upgrade --cask || true
+          echo "--- upgrade alone"; brew upgrade --cask zyuuryuu/slidecraft/slidecraft || true; brew upgrade --cask slidecraft || true; ls -d /Applications/SlideCraft.app /Applications/Alledito.app || true; brew trust --help | head -20 || true
+          echo "--- the documented command"; brew install --cask zyuuryuu/slidecraft/alledito
           brew list --cask
           ls -d /Applications/*lide* /Applications/Alledito.app || true
           ls -l "$(brew --prefix)/bin/" | grep -- -mcp
-          brew list --cask | grep -x alledito
+          brew list --cask | grep -x alledito; ! brew list --cask | grep -x slidecraft
+          brew doctor 2>&1 | grep -i 'slidecraft\|alledito' || true; ls -la "$(brew --prefix)/Caskroom" | grep -i 'slidecraft\|alledito'
           [ -d /Applications/Alledito.app ] && [ ! -d /Applications/SlideCraft.app ]
           for c in slidecraft-mcp alledito-mcp; do
             (echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"0"}}}'; sleep 5) | "$c" 2>/dev/null | head -1 | grep -o '"serverInfo":{[^}]*}'
@@ -56,3 +58,4 @@ jobs:
           (open /Applications/Alledito.app &) ; sleep 20; pgrep -fl Alledito.app/Contents/MacOS/diagram
           grep kept "$data/kept.txt"
           for k in CFBundleName CFBundleDisplayName CFBundleIdentifier CFBundleShortVersionString; do echo "$k $(plutil -extract $k raw /Applications/Alledito.app/Contents/Info.plist || true)"; done
+          brew uninstall --cask alledito; ls /Applications | grep -i 'alledito\|slidecraft' || echo none; ls "$(brew --prefix)/bin" | grep -- -mcp || echo none
