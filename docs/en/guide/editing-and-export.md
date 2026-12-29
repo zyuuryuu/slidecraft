@@ -67,6 +67,19 @@ Reordering is just a matter of grabbing a thumbnail and moving it up or down. Wh
 On the desktop Webview (WebKitGTK / WKWebView), the browser's standard HTML5 drag-and-drop is unreliable, so SlideCraft implements reordering with pointer events. The experience is unchanged, but this design choice is why dragging follows your cursor smoothly.
 :::
 
+## Deck Tabs
+
+The open decks are shown as tabs just below the top bar.
+
+- **New deck** — press **＋** at the right end to open an empty deck in a new tab. It uses the template you were using at that moment.
+- **Switch** — press a tab. Each deck has its own undo history and template.
+- **Close** — press **×** on the tab. Closing the last one leaves an empty deck.
+- **Decks shared with an AI** — the tab says **Shared**. It cannot be closed until you stop sharing. A green dot marks a tab an AI changed while you were not looking at it.
+
+A `.scft` you open and a deck an AI makes also appear as tabs. If you are looking at an empty deck, they open in that tab.
+
+---
+
 Your working state can be saved as a `.scft` project file (the deck and its template in one file) and resumed later. If you close the window or a tab with unsaved changes, SlideCraft asks whether to save them (except when you quit from the macOS Dock or log out).
 
 Once a deck has been saved, or was opened from a `.scft`, saving writes back to the same file without asking. To use another file, choose **📁 File → Save As…**.

@@ -195,7 +195,7 @@ describe("4b. どの AI か（#1011・ADR-0047 D9）", () => {
   it("裏のタブには、AI が変えた印が出る。前のタブには出ない", async () => {
     const doc = (d: string) => ({ id: d, title: d, hostDocId: `h-${d}`, history: { past: [], present: null, future: [], lastTs: 0 } }) as unknown as DocState;
     const marks = new Map(["a", "b"].map((d) => [`h-${d}`, { users: ["claude-code"], unseen: true }]));
-    await show(<DocTabs docs={[doc("a"), doc("b")]} activeId="a" onSwitch={noop} onClose={noop} marks={marks} />);
+    await show(<DocTabs docs={[doc("a"), doc("b")]} activeId="a" onSwitch={noop} onClose={noop} onNew={noop} marks={marks} />);
     expect(el.querySelectorAll('[role="img"]')).toHaveLength(1);
     expect(el.querySelector('[title^="b"]')!.getAttribute("title")).toBe(`b\n使える AI: claude-code\n${ja.docTabs.unseen}`);
   });

@@ -168,7 +168,7 @@ describe("#1033 2. ウィンドウを閉じる", () => {
     expect(dialog()!.textContent).toContain("B");
     await press(L.cancel);
     expect(destroy).not.toHaveBeenCalled();
-    expect(store.docs.map(isUnsaved)).toEqual([false, false, true]); // 空の最初のタブ・A・B
+    expect(store.docs.map(isUnsaved)).toEqual([false, true]); // A・B（空の最初のタブは A が使う）
   });
   it("聞いている間にもう一度閉じても、窓は 1 つのまま", async () => {
     await mount();
@@ -246,7 +246,7 @@ describe("#1033 2b. タブを閉じる", () => {
     await mount();
     await openUnsaved("A");
     await openUnsaved("B", { filePath: "b.scft" });
-    const [, a, b] = store.docs;
+    const [a, b] = store.docs;
     await act(async () => guard.requestCloseDoc(b.id));
     expect(store.docs.map((d) => d.title)).not.toContain("B");
     await act(async () => guard.requestCloseDoc(a.id));

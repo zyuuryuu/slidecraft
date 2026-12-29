@@ -149,17 +149,30 @@ describe("documentReducer — document collection + ISOLATION", () => {
     expect(byId(s, "a").initSnapshot).toEqual(deck(1)); // NOT deck(2)
   });
 
-  it("switchDoc changes the active doc; closeDoc removes it and reactivates a neighbor; the last doc is never closed", () => {
-    let s: Store = { docs: [makeDoc({ id: "a" }), makeDoc({ id: "b" }), makeDoc({ id: "c" })], activeId: "c" };
+  it("switchDoc changes the active doc; closeDoc removes it and reactivates a neighbor; closing the last one leaves an empty one", () => {
+    const blank = makeDoc({ id: "new", title: "無題" });
+    let s: Store = { docs: [makeDoc({ id: "a" }), makeDoc({ id: "b" }), makeDoc({ id: "c", templateName: "わが社の型", masterId: "m1", mdText: "C", filePath: "c.scft" })], activeId: "c" };
     s = documentReducer(s, { type: "switchDoc", id: "a" });
     expect(s.activeId).toBe("a");
-    s = documentReducer(s, { type: "closeDoc", id: "a" });
+    s = documentReducer(s, { type: "closeDoc", id: "a", blank });
     expect(s.docs.map((d) => d.id)).toEqual(["b", "c"]);
     expect(s.activeId).toBe("b");
-    s = documentReducer(s, { type: "closeDoc", id: "b" });
+    s = documentReducer(s, { type: "closeDoc", id: "b", blank });
     expect(s.docs.map((d) => d.id)).toEqual(["c"]);
-    s = documentReducer(s, { type: "closeDoc", id: "c" }); // last → no-op
-    expect(s.docs.map((d) => d.id)).toEqual(["c"]);
+    s = documentReducer(s, { type: "closeDoc", id: "c", blank }); // last → a new empty document, with the template in use
+    expect(s).toEqual({ docs: [{ ...blank, templateName: "わが社の型", masterId: "m1" }], activeId: "new" });
+  });
+
+  it("an opened document takes the empty tab in front; ＋ adds a tab, and an empty tab in the background stays", () => {
+    const opened = (id: string) => makeDoc({ id, history: { past: [], present: deck(1), future: [], lastTs: 0 } });
+    let s: Store = { docs: [makeDoc({ id: "a" })], activeId: "a" };
+    s = documentReducer(s, { type: "newDoc", doc: opened("f"), activate: true });
+    expect([s.docs.map((d) => d.id), s.activeId]).toEqual([["f"], "f"]);
+    s = documentReducer(s, { type: "newDoc", doc: makeDoc({ id: "n" }), activate: true });
+    s = documentReducer(s, { type: "newDoc", doc: makeDoc({ id: "n2" }), activate: true });
+    expect([s.docs.map((d) => d.id), s.activeId]).toEqual([["f", "n", "n2"], "n2"]);
+    s = documentReducer({ ...s, activeId: "f" }, { type: "newDoc", doc: opened("g"), activate: true });
+    expect(s.docs.map((d) => d.id)).toEqual(["f", "n", "n2", "g"]);
   });
 });
 
