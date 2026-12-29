@@ -19,7 +19,7 @@ import ChartTables from "./ChartTables";
 import DiagramTexts from "./DiagramTexts";
 import FigureGuides from "./FigureGuides";
 import { figuresOf, figureSummary } from "./figure-summary";
-import { ADD_BTN, ItemButtons } from "./ItemList";
+import { ADD_BTN, ITEM, ItemButtons } from "./ItemList";
 import { FORM_INPUT } from "./form-styles";
 import LayoutLooks from "./LayoutLooks";
 import type { SectionProps } from "./section";
@@ -134,7 +134,7 @@ function LayoutCards({ slide, context, figure, block, onChange, onEditMarkdown }
         return group[0].card === undefined
           ? <div key={`e${group[0].start}`} className="flex flex-col gap-1.5">{parts}</div>
           : (
-            <div key={`c${group[0].card}`} className="p-2.5 rounded-lg border border-edge bg-panel flex flex-col gap-1.5">
+            <div key={`c${group[0].card}`} data-form-item="" className={`${ITEM} p-2.5 rounded-lg border border-edge bg-panel flex flex-col gap-1.5`}>
               <div className="flex items-center gap-1 text-xs font-semibold text-fg">
                 <span className="flex-1">{t("slideForm.layoutBlock.card", { n: group[0].card })}</span>
                 <ItemButtons

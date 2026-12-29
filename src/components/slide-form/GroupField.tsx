@@ -11,6 +11,7 @@ import { paragraphsToText, textToParagraphs } from "../../engine/field-text";
 import type { Paragraph, SlideIR } from "../../engine/slide-schema";
 import FieldTextarea, { INPUT } from "./FieldTextarea";
 import ItemBody from "./ItemBody";
+import { ITEM } from "./ItemList";
 
 interface Props {
   kind: SlideIR["groupKind"];
@@ -44,7 +45,7 @@ export default function GroupField({ kind, paragraphs, onParagraphs, name, mark,
   const bodyLabel = isKpi ? t("slideForm.group.note") : t("slideForm.group.body");
   const headingLabel = isKpi ? t("slideForm.group.name") : t("slideForm.group.heading");
   return (
-    <div {...(slot ? { "data-notation": "group", "data-idx": slot.n, "data-form": "edit" } : {})} className="min-w-0 bg-panel border border-edge rounded-lg px-2.5 pt-2 pb-2.5 flex flex-col gap-2">
+    <div {...(slot ? { "data-notation": "group", "data-idx": slot.n, "data-form": "edit" } : {})} data-form-item="" className={`${ITEM} min-w-0 bg-panel border border-edge rounded-lg px-2.5 pt-2 pb-2.5 flex flex-col gap-2`}>
       <div className="flex items-center gap-2 text-xs">
         <span className="font-semibold text-fg shrink-0">{name}</span>
         {mark}
