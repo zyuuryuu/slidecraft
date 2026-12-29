@@ -4,6 +4,7 @@
  * AI apply, undo/redo). Extracted from App.tsx so that file stays a thin view
  * within the 400-line rule (R1). App.tsx renders; this hook owns the behaviour.
  */
+import type { InsertedImage } from "./useInsertImage";
 import { useHostSend } from "./useHostSend";
 import { findSlideLayout } from "../engine/body-arrange-layout";
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
@@ -366,10 +367,10 @@ export function useDeckController() {
 
   // Insert a pasted/dropped image onto the CURRENT slide as its body figure (region 1). Replaces any
   // existing single-body figure there (only one fits) — undoable ("commit"). Disabled while collab observe-only.
-  const handleInsertImage = useCallback((src: string, alt = "", aspect?: number) => {
-    if (editLockedRef.current || !deck) return;
-    const slide = deck.slides[activeSlide];
-    if (!slide) return;
+  const handleInsertImage = useCallback((src: string, alt = "", aspect?: number): InsertedImage => {
+    if (editLockedRef.current) return "shared";
+    const slide = deck?.slides[activeSlide];
+    if (!slide) return "no-slide";
     // aspect (intrinsic w/h, measured at insert) enables aspect-lock resize + correct cover crop (案B).
     const aspectPart = aspect && aspect > 0 ? { aspect } : {};
     // If the slide ALREADY has content (text or a figure), don't destroy it: drop the image as a
@@ -377,11 +378,12 @@ export function useDeckController() {
     // full-bleed, not the slide background). An empty slide gets the image as its body figure instead.
     if (slideHasContent(slide)) {
       handleSlideUpdate(activeSlide, { ...slide, image: { src, alt, placeholderIdx: "1", behind: true, ...aspectPart } }, "commit");
-      return;
+      return "inserted";
     }
     const next: SlideIR = { ...slide, layout: "auto", image: { src, alt, placeholderIdx: "1", ...aspectPart } };
     delete next.diagram; delete next.mermaidBlock; delete next.table; delete next.code;
     handleSlideUpdate(activeSlide, next, "commit");
+    return "inserted";
   }, [deck, activeSlide, handleSlideUpdate]);
 
   // Fine-tune the current image's geometry (案B, drag/resize on the preview or the numeric form). One

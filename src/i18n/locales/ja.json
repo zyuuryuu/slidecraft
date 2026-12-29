@@ -127,6 +127,8 @@
     "result": "結果"
   },
   "app": {
+    "imageWhileShared": "この資料は AI と共有中のため、画像を追加できません。先に共有を終了してください",
+    "imageNoSlide": "スライドがないため、画像を追加できません。先にスライドを追加してください",
     "repairTemplateTitle": "テンプレートの自動修復",
     "remakeSuffix": "（Re-make）",
     "taskTemplateProposal": "テンプレート提案",

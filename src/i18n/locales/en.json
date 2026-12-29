@@ -127,6 +127,8 @@
     "result": "Result"
   },
   "app": {
+    "imageWhileShared": "This document is shared with an AI, so no image can be added. Stop sharing first",
+    "imageNoSlide": "There is no slide to add the image to. Add a slide first",
     "repairTemplateTitle": "Auto-repair template",
     "remakeSuffix": " (Re-make)",
     "taskTemplateProposal": "Template proposal",

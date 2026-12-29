@@ -21,6 +21,7 @@ import { loadTemplate, type TemplateData } from "../src/engine/template-loader";
 import { useDeckController } from "../src/components/useDeckController";
 import { useCollabDocs } from "../src/components/useCollabDocs";
 import { tabTitle } from "../src/components/tab-title";
+import { useInsertImage } from "../src/components/useInsertImage";
 import { isUnsaved } from "../src/components/unsaved";
 import { openProject } from "../src/engine/project-io";
 import { createCollabHost, type CollabHost } from "../src/mcp/host";
@@ -35,7 +36,7 @@ vi.mock("@tauri-apps/plugin-http", () => ({ fetch: (...a: Parameters<typeof fetc
 vi.mock("../src/ipc/client-grants-store", async (orig) => ({ ...(await orig<object>()), loadClientGrants: async () => [], addClientGrant: async () => {}, removeClientGrant: async () => {} }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-type Wired = { c: ReturnType<typeof useDeckController> } & ReturnType<typeof useCollabDocs>;
+type Wired = { dropImage: (url: string) => Promise<void> } & { c: ReturnType<typeof useDeckController> } & ReturnType<typeof useCollabDocs>;
 const notes: string[] = [];
 const notify = (m: string) => void notes.push(m);
 const noBytes = async () => new Uint8Array();
@@ -51,7 +52,8 @@ function Wiring() {
     editLockedRef.current = tabs.locked;
     collabRef.current = bridge;
   }, [tabs.locked, bridge, editLockedRef, collabRef]);
-  useEffect(() => { w = { c, ...docs }; });
+  const dropImage = useInsertImage(c.handleInsertImage, notify);
+  useEffect(() => { w = { c, dropImage, ...docs }; });
   return null;
 }
 
@@ -262,6 +264,33 @@ describe("ADR-0047 段階 2: 画面の側", () => {
     await act(async () => new Promise((r) => setTimeout(r, 1500))); // 次の読み直しの後も
     expect(titles(id)).toEqual(["人が打った", "二"]);
     expect(notes).toEqual([]);
+  });
+
+  it("共有中に画像を貼り付けると、貼り付けたとは言わず、追加できない理由を知らせる（#1307）", async () => {
+    vi.stubGlobal("Image", class { naturalWidth = 4; naturalHeight = 3; onload?: () => void; set src(_: string) { queueMicrotask(() => this.onload?.()); } });
+    const paste = async () => {
+      const e = Object.assign(new Event("paste", { cancelable: true }), { clipboardData: { items: [{ type: "image/png", getAsFile: () => new Blob(["x"], { type: "image/png" }) }] } });
+      const before = notes.length;
+      await act(async () => void window.dispatchEvent(e));
+      await until("told", () => notes.length > before);
+      return notes.at(-1);
+    };
+    try {
+      expect(await paste()).toBe(ja.app.imageNoSlide);
+      await fill("# 題");
+      await shareFront();
+      expect(await paste()).toBe(ja.app.imageWhileShared);
+      await act(async () => w.dropImage("data:image/png;base64,eA=="));
+      expect(notes.at(-1)).toBe(ja.app.imageWhileShared);
+      expect(front().history.present!.slides[0].image).toBeUndefined();
+      await act(async () => w.sharing.end!());
+      expect(await paste()).toBe(ja.app.imagePasted);
+      expect(front().history.present!.slides[0].image?.src).toMatch(/^data:image\/png/);
+      await act(async () => w.dropImage("data:image/png;base64,eA=="));
+      expect(notes.at(-1)).toBe(ja.app.imageInserted);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("テンプレートから AI が作った資料は、中身が書かれると、どのタブでも 1 枚目の題名になる（#1303）", async () => {
