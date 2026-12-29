@@ -1,5 +1,5 @@
 # Installs over the versions people have, on a clean Windows runner. $args[0] = a scenario name.
-param([string]$Scenario, [string]$Old, [string]$New, [string]$NewArgs = '/S')
+param([string]$Scenario, [string]$Old, [string]$New, [string]$NewArgs = '/S', [string]$Server = 'yes')
 $ErrorActionPreference = 'Stop'
 $script:bad = 0
 function Check($what, $ok) { if ($ok) { "ok    $what" } else { "FAIL  $what"; $script:bad++ } }
@@ -37,6 +37,7 @@ if ($Old) {
   # What Claude Desktop holds: absolute paths into the folder. It keeps the server running during the install.
   $running = Ask "$dir\node.exe" "`"$dir\cli.cjs`""
   Check "the old server runs: $($running.info.name) $($running.info.version)" ($running.info -and -not $running.p.HasExited)
+  if ($Server -eq 'no') { Kill-Tree $running.p; Start-Sleep 3; "(the AI app was closed before the install)" }
   "links before: $((Links).FullName -join ' | ')"
 }
 Run-Setup (Resolve-Path $New).Path $NewArgs
@@ -51,7 +52,7 @@ $open = @($l | Where-Object Name -eq 'Alledito.lnk'); Check 'a start menu shortc
 if ($e[0].UninstallString -notmatch 'msiexec') { foreach ($x in $open) { Check "opens the app: $($x.FullName)" ($sh.CreateShortcut($x.FullName).TargetPath -eq "$dir\diagram-pipeline-desktop.exe") } }
 if ($running) {
   foreach ($m in $dataBefore) { Check "settings kept: $m" ((Get-Content "$m\kept.txt") -eq 'kept') }
-  Check 'the server that was running is still running' (-not $running.p.HasExited)
+  if ($Server -ne 'no') { Check 'the server that was running is still running' (-not $running.p.HasExited) }
   $r = Ask "$dir\node.exe" "`"$dir\cli.cjs`""; Check "the registered absolute paths start the new server: $($r.info.name)" ($r.info.name -eq 'alledito'); Kill-Tree $r.p
 }
 foreach ($c in 'slidecraft-mcp', 'alledito-mcp') { $r = Ask 'cmd.exe' "/c $c"; Check "$c answers: $($r.info.name) $($r.info.version)" ($r.info.name -eq 'alledito'); Kill-Tree $r.p }
