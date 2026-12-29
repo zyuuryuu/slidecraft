@@ -128,7 +128,7 @@ describe("欄の名前と並び", () => {
     expect(labels()).toEqual(["題名", "本文", "右上のラベル", "右上の章一覧"]);
     expect(input("右上のラベル").placeholder).toBe("例: 試案");
     expect(input("右上の章一覧").placeholder).toBe("on で開始、off で終了");
-    expect(input("本文").placeholder).toBe("");
+    expect(input("本文").placeholder).toBe("行頭の「・」や「1.」は箇条書きになります。");
   });
   it("置き場に入らない長い結論は、直せて、スライドに出ないことが分かる", async () => {
     await open(`${KPI.replace(/^(# .*)$/m, "$1\n> 副題")}\nTakeaway: 好調`); // 副題が無ければ、結論は題名の下に出る。短ければ数値の外に出る（#1266）
