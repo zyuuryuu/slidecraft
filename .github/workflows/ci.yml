@@ -196,7 +196,7 @@ jobs:
       - name: Stage llamafile sidecar (externalBin)
         run: node scripts/stage-llamafile.mjs x86_64-unknown-linux-gnu --cache-dir="$HOME/.cache/slidecraft-llamafile"
       - name: Build Tauri app (Linux smoke — installers are release.yml)
-        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
+        uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
