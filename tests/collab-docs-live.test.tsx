@@ -20,6 +20,7 @@ import { deckTitle } from "../src/engine/md-serializer";
 import { loadTemplate, type TemplateData } from "../src/engine/template-loader";
 import { useDeckController } from "../src/components/useDeckController";
 import { useCollabDocs } from "../src/components/useCollabDocs";
+import { tabTitle } from "../src/components/tab-title";
 import { isUnsaved } from "../src/components/unsaved";
 import { openProject } from "../src/engine/project-io";
 import { createCollabHost, type CollabHost } from "../src/mcp/host";
@@ -244,6 +245,40 @@ describe("ADR-0047 段階 2: 画面の側", () => {
     await until("sent", () => onHostTitles(0)[0] === "二を打っている");
     expect(onHostTitles(0)).toEqual(["二を打っている", "三"]);
     expect(notes).toEqual([]);
+  });
+
+  it("打った文字を送る瞬間に AI が同じスライドを書いても、打った文字が残り、ホストに届く（#1304）", async () => {
+    await fill("# 一\n\n---\n\n# 二");
+    const id = w.c.activeId;
+    await shareFront();
+    // AI の書き込みがホストで確定し、画面がそれを知る前に、入力の送信が始まる。
+    const entry = host.registry.get(host.registry.list()[0].docId);
+    entry.session.deck = parseMd("# AI の版\n\n---\n\n# 二");
+    entry.history = { ...entry.history, present: entry.session.deck };
+    entry.rev += 1;
+    await act(async () => w.c.handleSlideUpdate(0, parseMd("# 人が打った").slides[0], "commit"));
+    await until("sent", () => onHostTitles(0)[0] === "人が打った");
+    expect(titles(id)).toEqual(["人が打った", "二"]);
+    await act(async () => new Promise((r) => setTimeout(r, 1500))); // 次の読み直しの後も
+    expect(titles(id)).toEqual(["人が打った", "二"]);
+    expect(notes).toEqual([]);
+  });
+
+  it("テンプレートから AI が作った資料は、中身が書かれると、どのタブでも 1 枚目の題名になる（#1303）", async () => {
+    await fill("# 手元の資料");
+    const { templateId } = await call<{ templateId: string }>("create_template", {});
+    const { docId } = await call<{ docId: string }>("use_template", { id: templateId });
+    await until("its tab", () => w.c.docs.length === 2);
+    const back = () => w.c.docs[1];
+    const made = tabTitle(back());
+    expect(made).not.toBe("Untitled");
+    await call("set_deck_markdown", { docId, markdown: "# 四半期レビュー" });
+    await until("named", () => tabTitle(back()) === "四半期レビュー"); // 裏のタブのまま
+    expect(await call("list_documents", { docId })).toMatchObject({ documents: [{ title: "四半期レビュー" }] });
+    await act(async () => w.c.markSaved(back().id, { deck: null, templateData: null }, { filePath: "/x/人の名前.scft", title: "人の名前.scft" }));
+    await call("set_deck_markdown", { docId, markdown: "# 別の題名" });
+    await act(async () => new Promise((r) => setTimeout(r, 1500)));
+    expect(tabTitle(back())).toBe("人の名前.scft");
   });
 
   it("裏のタブの資料を AI が変えると、そのタブに印と名前が付き、前に出すと消える（#1011）", async () => {

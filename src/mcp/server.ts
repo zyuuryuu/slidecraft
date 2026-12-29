@@ -26,7 +26,7 @@ import * as R from "./reads";
 import * as TT from "./template-tools";
 import { setReviewRules } from "./review-rules";
 import type { DeckIssue } from "../engine/deck-diagnostics";
-import { deckTitle } from "../engine/md-serializer";
+import { nameNew } from "./doc-naming";
 import { defaultDocId, type HostContext, type DocEntry, type TemplateStore, commitMutation, commitTemplateChange, changedIndicesOf, undoDoc, redoDoc, createSoloHostContext } from "./host-core";
 import { getBootstrap } from "./bootstrap";
 import { gatedToolRegistrar } from "./tool-profiles";
@@ -169,14 +169,12 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   // to open a tab. In SOLO mode (`host.solo`), any other doc is swept out right after so the
   // registry keeps exactly one doc (soleDocId() keeps resolving; undo/redo/resources stay pinned to
   // it) — additive undo/redo for stdio without a second control plane.
-  const openInHost = (tool: string, load: (s: Session) => Promise<unknown>, extra: unknown): Promise<ToolResult> =>
+  const openInHost = (tool: string, load: (s: Session) => Promise<unknown>, extra: unknown, markdown?: string): Promise<ToolResult> =>
     run(async () => {
       const s = S.createSession(scopeRoot);
       const res = await load(s);
-      // Title: the deck's first-slide heading — what both the human and the AI recognise it by (ADR-0047 D9). A deck just
-      // made from a template (use_template) holds only sample text → the template's name.
-      const names = [deckTitle(s.deck), s.meta.templateName];
-      const entry = host.registry.create(s, (tool === "use_template" ? names.reverse() : names).find(Boolean) || "Untitled", true); // AI-created = shared
+      const [title, naming] = nameNew(tool, s, markdown);
+      const entry = host.registry.create(s, title, true, naming); // AI-created = shared
       if (host.solo) {
         for (const d of host.registry.list()) if (d.docId !== entry.docId) host.registry.remove(d.docId);
       }
@@ -211,7 +209,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   tool(
     "new_project",
     { description: ".pptx テンプレートと（任意の）Markdown から新規作成（新ドキュメントを mint）。GUI の Draft と同じ整形。書式は get_authoring_guide・図は get_diagram_types。既定は base64（templateBase64）。--root（scope）起動時は代わりに templatePath（scope 配下のファイル名）で渡せる（両方指定はエラー）。bytes が無ければ create_template", inputSchema: { templateBase64: z.string().optional(), templatePath: z.string().optional().describe("scope 配下のテンプレ名（.pptx/.potx・scope 起動時のみ・templateBase64 と排他）"), markdown: z.string().optional() } },
-    (a, extra) => openInHost("new_project", withContract((s) => S.newProject(s, acquireScopedOrBase64(scopeRoot, a.templateBase64, a.templatePath, "pptx", { data: "templateBase64", path: "templatePath" }), a.markdown)), extra),
+    (a, extra) => openInHost("new_project", withContract((s) => S.newProject(s, acquireScopedOrBase64(scopeRoot, a.templateBase64, a.templatePath, "pptx", { data: "templateBase64", path: "templatePath" }), a.markdown)), extra, a.markdown),
   );
 
   // ── reads ──
@@ -365,6 +363,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
           return res;
         }),
         extra,
+        a.markdown,
       ),
   );
   // collab-gui ONLY (the profile table): the human's webview uploads its registry so the AI can

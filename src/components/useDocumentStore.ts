@@ -40,6 +40,7 @@ export interface SavedMark {
 export interface DocState {
   id: string;
   title: string;
+  hostTitle?: string; // collab: the name the host gives a deck the AI made, while it is there and the human gave none (#1303)
   history: HState<DeckIR | null>;
   mdText: string;
   templateData: TemplateData | null;
@@ -79,13 +80,13 @@ export const isBlank = (d: DocState): boolean =>
 
 /** The tab goes on as a local document. An AI change it had not shown yet becomes one undo step. */
 export function released(d: DocState, c: SharedContent | undefined): DocState {
-  if (!c) return { ...d, hostDocId: undefined }; // the host is gone → it keeps what it shows
+  if (!c) return { ...d, hostDocId: undefined, hostTitle: undefined }; // the host is gone → it keeps what it shows
   const same = JSON.stringify(c.deck) === JSON.stringify(d.history.present);
   const history = same ? d.history : historyReducer(d.history, { type: "set", next: c.deck, mode: "commit", ts: 0, coalesceMs: 0 });
   const templateData = c.sameTemplate && d.templateData ? d.templateData : c.template;
   const masterId = templateData === d.templateData ? d.masterId : undefined;
   const saved = c.savedDeck ? { deck: c.savedDeck, templateData } : d.saved;
-  return { ...d, history, templateData, templateName: c.templateName || d.templateName, masterId, hostDocId: undefined, saved };
+  return { ...d, history, templateData, templateName: c.templateName || d.templateName, masterId, hostDocId: undefined, hostTitle: undefined, saved };
 }
 
 export interface Store {
@@ -101,6 +102,7 @@ type Action =
   | { type: "restoreTemplate"; id: string; to: TemplateState & { deck: DeckIR | null } } // back to a snapshot, same objects
   | { type: "patchHostDoc"; hostDocId: string; patch: Partial<DocState> } // #616: the tab(s) mirroring a host doc
   | { type: "hostDeck"; hostDocId: string; deck: DeckIR | null; mode: HistoryMode; ts: number } // collab: the host's truth → its tab
+  | { type: "hostTitles"; titles: ReadonlyMap<string, string> } // collab: the names on the host, by its docId
   | { type: "hostDoc"; doc: DocState } // collab: a deck the AI made
   | { type: "releaseHostDoc"; hostDocId?: string; content?: SharedContent } // #1012: no longer shared (no id = every doc: the host is gone)
   | { type: "newDoc"; doc: DocState; activate: boolean }
@@ -117,6 +119,7 @@ export function makeDoc(init: Partial<DocState> = {}): DocState {
   return {
     id: init.id ?? newId(),
     title: init.title ?? "Untitled",
+    hostTitle: init.hostTitle,
     history: init.history ?? { past: [], present: null, future: [], lastTs: 0 },
     mdText: init.mdText ?? "",
     templateData: init.templateData ?? null,
@@ -160,6 +163,10 @@ export function documentReducer(s: Store, a: Action): Store {
         ...s,
         docs: s.docs.map((d) => (d.hostDocId === a.hostDocId ? { ...d, history: historyReducer(d.history, { type: "set", next: a.deck, mode: a.mode, ts: a.ts, coalesceMs: COALESCE_MS }) } : d)),
       };
+    case "hostTitles": {
+      const now = (d: DocState) => (d.hostTitle !== undefined && d.hostDocId ? a.titles.get(d.hostDocId) : undefined) ?? d.hostTitle;
+      return s.docs.some((d) => now(d) !== d.hostTitle) ? { ...s, docs: s.docs.map((d) => ({ ...d, hostTitle: now(d) })) } : s;
+    }
     case "hostDoc": {
       const front = s.docs.find((d) => d.id === s.activeId);
       if (!front || !isBlank(front)) return { ...s, docs: [...s.docs, a.doc] }; // in the background: the view does not switch
@@ -286,9 +293,11 @@ export function useDocumentStore(initialDoc: Partial<DocState> = {}) {
   /** Collab: a deck the AI made → a background tab, or the tab in front when that one is still empty. */
   const openHostDoc = useCallback(
     (hostDocId: string, title: string, c: SharedContent) =>
-      dispatch({ type: "hostDoc", doc: makeDoc({ history: { past: [], present: c.deck, future: [], lastTs: 0 }, templateData: c.template, templateName: c.templateName, title, hostDocId }) }),
+      dispatch({ type: "hostDoc", doc: makeDoc({ history: { past: [], present: c.deck, future: [], lastTs: 0 }, templateData: c.template, templateName: c.templateName, title: "", hostTitle: title, hostDocId }) }),
     [],
   );
+  /** Collab: what the host calls its decks now. Only a tab that a deck of the AI opened goes by it (#1303). */
+  const nameHostDocs = useCallback((docs: readonly { docId: string; title: string }[]) => dispatch({ type: "hostTitles", titles: new Map(docs.map((d) => [d.docId, d.title])) }), []);
   /** Collab (#1012): a doc is no longer shared → its tab becomes a local document. No id = all of them (the host is gone). */
   const releaseHostDoc = useCallback((hostDocId?: string, content?: SharedContent) => dispatch({ type: "releaseHostDoc", hostDocId, content }), []);
 
@@ -328,6 +337,7 @@ export function useDocumentStore(initialDoc: Partial<DocState> = {}) {
     setHostDocTemplate,
     setHostDeck,
     openHostDoc,
+    nameHostDocs,
     releaseHostDoc,
   };
 }

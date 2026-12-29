@@ -12,6 +12,7 @@
  */
 import { randomUUID } from "crypto";
 import type { Session } from "./session";
+import { titleNow, type DocNaming } from "./doc-naming";
 import type { DeckIR } from "../engine/slide-schema";
 import { historyReducer, type HState } from "../shared/history-core";
 import type { ApprovalPort } from "./host-approval";
@@ -35,10 +36,13 @@ export interface DocEntry {
   /** Undo history; INVARIANT: history.present === session.deck after every host op. */
   history: HState<DeckIR | null>;
   title: string;
+  /** #1303: `title` follows the first slide (doc-naming.ts). Absent = fixed. */
+  naming?: DocNaming;
   /** On the host = shared with an AI (what each AI may touch is ADR-0047 D2's permission, not this flag). */
   shared: boolean;
 }
 
+const retitle = (e: DocEntry): void => void (e.naming && (e.title = titleNow(e.session, e.naming)));
 function seedHistory(deck: DeckIR | null): HState<DeckIR | null> {
   return { past: [], present: deck, future: [], lastTs: 0 };
 }
@@ -209,8 +213,8 @@ export class DocRegistry {
   private docs = new Map<string, DocEntry>();
 
   /** Mint a new entry around an already-loaded Session (its deck seeds the history). */
-  create(session: Session, title: string, shared: boolean): DocEntry {
-    const entry: DocEntry = { docId: randomUUID(), session, rev: 0, templateRev: 0, history: seedHistory(session.deck), title, shared };
+  create(session: Session, title: string, shared: boolean, naming?: DocNaming): DocEntry {
+    const entry: DocEntry = { docId: randomUUID(), session, rev: 0, templateRev: 0, history: seedHistory(session.deck), title, shared, naming };
     this.docs.set(entry.docId, entry);
     return entry;
   }
@@ -344,6 +348,7 @@ export async function commitMutation(entry: DocEntry, mutate: (s: Session) => un
   // the NEW deck → push OLD onto past, present := NEW. Keeps history.present === session.deck.
   entry.history = historyReducer(entry.history, { type: "set", next: entry.session.deck, mode: "commit", ts: 0, coalesceMs: 0 });
   entry.rev += 1;
+  retitle(entry);
   return { result, changed: true, rev: entry.rev };
 }
 
@@ -375,6 +380,7 @@ export function undoDoc(entry: DocEntry): UndoResult {
   entry.session.deck = entry.history.present;
   entry.session.dirty = true;
   entry.rev += 1;
+  retitle(entry);
   return { ok: true, rev: entry.rev, canUndo: entry.history.past.length > 0, canRedo: entry.history.future.length > 0 };
 }
 
@@ -387,5 +393,6 @@ export function redoDoc(entry: DocEntry): UndoResult {
   entry.session.deck = entry.history.present;
   entry.session.dirty = true;
   entry.rev += 1;
+  retitle(entry);
   return { ok: true, rev: entry.rev, canUndo: entry.history.past.length > 0, canRedo: entry.history.future.length > 0 };
 }

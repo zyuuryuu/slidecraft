@@ -53,6 +53,8 @@ export interface UseCollabArgs {
   getMasterBytes: (id: string) => Promise<Uint8Array>;
   /** The AI made a doc (new_project) → a BACKGROUND tab, or the tab in front when that one is empty (#1034). */
   onNewHostDoc?: (docId: string, title: string, content: SharedContent) => void;
+  /** The host's documents and what they are called now (#1303). */
+  onHostTitles?: (docs: readonly DocSummary[]) => void;
   /** #1012: a doc is no longer shared → its tab becomes a local document. `content` = the final content (absent: the host is
    *  gone, the tab keeps what it shows). No docId = every doc. `unused` = it ended by itself. */
   onHostDocEnded?: (docId?: string, content?: SharedContent, unused?: boolean) => void;
@@ -151,6 +153,7 @@ export function useCollab(args: UseCollabArgs) {
         },
         onDocs: (docs: DocSummary[]) => {
           const moved = docs.filter((d) => d.unseen).map((d) => d.docId);
+          argsRef.current.onHostTitles?.(docs);
           setUnseen((was) => (was.join() === moved.join() ? was : moved));
           // Surface AI-created docs as tabs. While the GUI itself is putting one up, a new doc may be that one → the next
           // list (poll) picks the rest up. Registered BEFORE the async read, so a burst of lists opens one tab.

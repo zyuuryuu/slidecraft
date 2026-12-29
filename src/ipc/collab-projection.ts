@@ -65,7 +65,7 @@ export class CollabProjection {
   private mirrorPaused = false;
   private pinned = false; // setTargetDoc named a doc: if it goes away, never fall back to ANOTHER one (its deck would land in this tab)
   private poll: ReturnType<typeof setInterval> | null = null;
-  private running = false;
+  private running: Promise<void> | null = null; // the pull going on, with the ones it still owes
   private pending = false;
   private closed = false;
   // P2.5 round-trip: while an edit is being sent, pause pulls (don't re-clobber the optimistic local
@@ -145,6 +145,11 @@ export class CollabProjection {
    *  edited first) is rejected never-silently → we re-pull and report `stale`. The echo of our own
    *  `opId` is suppressed (onRemoteDeckChanged) so we never re-apply our own edit on top of itself. */
   async sendSlideMarkdown(index: number, markdown: string, forDoc?: string): Promise<SendResult> {
+    const r = await this.sendOnce(index, markdown, forDoc);
+    if (r.stale) await this.pump(); // #1304: the newer deck is applied before the caller sends the edit again
+    return r;
+  }
+  private async sendOnce(index: number, markdown: string, forDoc?: string): Promise<SendResult> {
     const docId = forDoc ?? this.targetDocId; // forDoc: the doc the edit was made in — the tab in front may have changed since
     if (!docId) return { ok: false, message: "ドキュメントが選択されていません" };
     const opId = this.mintOpId();
@@ -285,19 +290,18 @@ export class CollabProjection {
   }
 
   /** Serialize ticks; coalesce a burst of signals into a single trailing run (no overlap, no drop). */
-  private async pump(): Promise<void> {
-    if (this.running) {
-      this.pending = true;
-      return;
-    }
-    this.running = true;
+  private pump(): Promise<void> {
+    this.pending = true;
+    return (this.running ??= this.pullAll());
+  }
+  private async pullAll(): Promise<void> {
     try {
-      do {
+      while (this.pending && !this.closed) {
         this.pending = false;
         await this.tick();
-      } while (this.pending && !this.closed);
+      }
     } finally {
-      this.running = false;
+      this.running = null; // in the same step as the last look at `pending`: a signal after it starts a new pull
     }
   }
 
