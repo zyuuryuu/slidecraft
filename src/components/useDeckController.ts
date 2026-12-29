@@ -71,13 +71,28 @@ export function useDeckController() {
     parseError, setParseError, activeSlide, setActiveSlide, selected, setSelected,
     gotoLine, setGotoLine, subMode, setSubMode, filePath, setFilePath,
     initSnapshot, setInitSnapshot,
-    docs, activeId, createDoc, openDoc, switchDoc, closeDoc, linkHostDoc, patchDoc, fillTemplate, restoreTemplate, markSaved, setHostDocTemplate, setHostDeck, openHostDoc, nameHostDocs, releaseHostDoc,
+    docs, activeId, createDoc, openDoc, switchDoc: showDoc, closeDoc: removeDoc, linkHostDoc, patchDoc, fillTemplate, restoreTemplate, markSaved, setHostDocTemplate, setHostDeck, openHostDoc, nameHostDocs, releaseHostDoc,
   } = useDocumentStore({ mdText: "", templateName: BUILTIN_MASTER.name, subMode: "edit", selected: new Set([0]), title: i18n.t("controller.untitledDoc") });
 
   // A NON-blocking advisory about the last applied AI edit (structure restored / numbers changed /
   // a broken figure kept as-is). Kept SEPARATE from parseError: the slide is valid and MUST still
   // render — this shows as a banner over the preview, not an error that blanks it.
   const [editNotice, setEditNotice] = useState<string | null>(null);
+
+  // The tabs. The notice is about the document in front → it goes when another one comes to the front.
+  const switchDoc = useCallback((id: string) => {
+    if (id !== activeId) setEditNotice(null);
+    showDoc(id);
+  }, [activeId, showDoc]);
+  const closeDoc = useCallback((id: string) => {
+    if (id === activeId) setEditNotice(null);
+    removeDoc(id, i18n.t("controller.untitledDoc"));
+  }, [activeId, removeDoc]);
+  /** ＋: an empty document with the template in use → the start screen. */
+  const handleNewDoc = useCallback(() => {
+    setEditNotice(null);
+    createDoc({ templateData, templateName, masterId, title: i18n.t("controller.untitledDoc") });
+  }, [createDoc, templateData, templateName, masterId]);
 
   // Catalog → layout selection + capacity adapt to the loaded template (canonical = unchanged).
   const catalog = useMemo(() => (templateData ? buildCatalog(templateData) : undefined), [templateData]);
@@ -557,7 +572,7 @@ export function useDeckController() {
     handleGenerateToc, handleRegenerateStaticToc,
     currentSlide, currentLayoutName, currentLayout, layoutSuggestions, handleCursorLine, handleSlideClick,
     catalog, setDeck, // exposed for the App-level refine loop (useDeckRefine)
-    docs, activeId, createDoc, openDoc, switchDoc, closeDoc, linkHostDoc, markSaved, setHostDocTemplate, setHostDeck, openHostDoc, nameHostDocs, releaseHostDoc, flushHostEdits, mergeUnsentEdits, // multi-document collection (tabs, P0.2)
+    docs, activeId, createDoc, openDoc, switchDoc, closeDoc, handleNewDoc, linkHostDoc, markSaved, setHostDocTemplate, setHostDeck, openHostDoc, nameHostDocs, releaseHostDoc, flushHostEdits, mergeUnsentEdits, // multi-document collection (tabs, P0.2)
     editLockedRef, // App syncs this from collab.status to drive observe-only locking
     collabRef, // App injects the P2.5 collaboration bridge here when connected
   };

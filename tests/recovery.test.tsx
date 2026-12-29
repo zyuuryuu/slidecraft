@@ -143,7 +143,7 @@ describe("3. 次の起動", () => {
     await leave();
     expect(box.querySelector("[role=dialog]")?.textContent).toContain("提案");
     await act(async () => button(ja.recovery.restore).click());
-    await settle(() => s.docs.length === 2);
+    await settle(() => s.docs[0].title === "提案"); // the empty tab in front becomes it
     const d = s.docs.find((x) => x.id === s.activeId)!;
     expect([d.title, d.filePath, isUnsaved(d)]).toEqual(["提案", FILE, true]);
     expect(JSON.stringify(d.history.present)).toContain("消えたら困る");

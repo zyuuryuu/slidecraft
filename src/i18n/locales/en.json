@@ -416,7 +416,12 @@
     "noChanges": "(no changes)"
   },
   "docTabs": {
+    "label": "Open decks",
+    "new": "New deck",
     "close": "Close",
+    "closeNamed": "Close “{{name}}”",
+    "closeShared": "A deck shared with an AI cannot be closed",
+    "shared": "Shared",
     "unseen": "Changed by an AI since you last looked"
   },
   "edgeStyle": {

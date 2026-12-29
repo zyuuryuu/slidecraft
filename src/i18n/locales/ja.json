@@ -416,8 +416,13 @@
     "noChanges": "（変更なし）"
   },
   "docTabs": {
+    "label": "開いている資料",
+    "new": "新しい資料",
     "close": "閉じる",
-    "unseen": "AI が変えました（まだ見ていません）"
+    "closeNamed": "「{{name}}」を閉じる",
+    "closeShared": "AI と共有中のため閉じられません",
+    "shared": "共有中",
+    "unseen": "AI による未確認の変更があります"
   },
   "edgeStyle": {
     "arrowStyle": "矢印スタイル",

@@ -43,13 +43,13 @@ async function companyProject(page: Page): Promise<Buffer> {
 test("#1084: adjusting a reopened deck starts from its own template, and cancel gives it back", async ({ page }) => {
   const scft = await companyProject(page);
   await page.waitForTimeout(1000); // the default template is in
-  await openFromStart(page, "other.scft", scft); // a second document: the empty tab from the start is not shown beside a file
+  await openFromStart(page, "other.scft", scft); // takes the empty tab the app starts with
   await expect(templateName(page)).toHaveText(/わが社の型/);
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: /📁 ファイル/ }).click();
   await page.getByRole("menuitem", { name: /プロジェクトを開く/ }).click();
   await (await chooser).setFiles({ name: "deck.scft", mimeType: "application/octet-stream", buffer: scft });
-  const tabs = page.locator("div.cursor-pointer[title]");
+  const tabs = page.locator("[data-doc-tab] > button:first-child");
   await expect(tabs).toHaveCount(2);
 
   await templateName(page).click();

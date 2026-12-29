@@ -68,7 +68,7 @@ export default function App() {
     handleGenerateToc, handleRegenerateStaticToc,
     diagnostics, handleFixIssue, handleVisualizeSlide, currentSlideMd, currentSlideFields, currentSlideData,
     handleSlideMdChange, currentSlide, currentLayoutName, currentLayout, layoutSuggestions, handleCursorLine, handleSlideClick,
-    catalog, setDeck, docs, activeId, switchDoc, openDoc, editLockedRef, collabRef,
+    catalog, setDeck, docs, activeId, switchDoc, openDoc, handleNewDoc, editLockedRef, collabRef,
   } = controller;
   const { t } = useTranslation();
   // 表示用の materialize 済み deck（#275）: 左サムネイル一覧（SlideList）と右プレビュー（SlidePreview）
@@ -364,7 +364,13 @@ export default function App() {
         />
       </div>
 
-      {/* #613: ONE notice strip under the toolbar (flow, not overlay) — approval > collab lock (#689) > template adjust >
+      {/* The open documents, above the notice strip: that one is about the document in front, and the tabs must not move when it changes.
+          #774: switching re-points the projection (useCollabTabs); closing a host-doc tab while collaborating says why. */}
+      <div inert={bgInert}>
+        <DocTabs marks={marks} docs={docs} activeId={activeId} onSwitch={switchDoc} onClose={collabTabs.handleCloseDoc} onNew={handleNewDoc} />
+      </div>
+
+      {/* #613: ONE notice strip under the tabs (flow, not overlay) — approval > collab lock (#689) > template adjust >
           intake (progress/result) > update notice (ADR-0021); the others wait behind a "+N" badge. */}
       <NoticeSlot
         approval={{ count: pendingApprovals, unsaved: collab.grantsUnsaved, onDismissUnsaved: collab.dismissGrantsUnsaved }} collabLock={editLocked ? { onEnd: sharing.end } : null}
@@ -395,9 +401,6 @@ export default function App() {
             ai={ai}
             onOpenDraft={handleEnterImport} draftGate={draftGate}
           />}>
-        {/* Multi-document tabs — only rendered when >1 project is open */}
-        {/* #774: switching re-points the projection (useCollabTabs); closing a host-doc tab while collaborating says why. */}
-        <DocTabs marks={marks} docs={docs} activeId={activeId} onSwitch={switchDoc} onClose={collabTabs.handleCloseDoc} />
         {/* Non-destructive review, where you work — fix in deck (undoable) */}
         <ReviewBar
           warnIssues={warn(editIssues)}

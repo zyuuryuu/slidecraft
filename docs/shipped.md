@@ -4,6 +4,7 @@
 
 ## 基盤・アーキテクチャ
 
+- **資料のタブを常に表示** — `DocTabs.tsx` は 1 つでも出し、通知の帯の上に置く（帯は前の資料のことなので、切り替えてもタブが動かない）。「＋」は `useDeckController.handleNewDoc`。開いた資料は前にある空のタブを使い、最後の 1 つを閉じると空の資料になる（`useDocumentStore.ts` の `newDoc`・`closeDoc`）。隠れたタブは無くなった （2026-12-29）
 - **見逃していた 3 つの崩れ（ADR-0054 の続き）** — 印のラベルは隣の文字を隠さない側へ置き、空きが無ければ `mark-label-covers`（`src/engine/figure-marks-layout.ts`）。layout ブロックの値は、幅ぎりぎりなら折り返さない行として書き、単位と分かれたら知らせる（`src/engine/layout-block-value.ts`）。ブロックの中の図の文字が 10pt を切ると `layout-block-tight`（2026-12-28）
 - **課題は見える害があるものだけを警告にし、AI には 1 度だけ伝える（ADR-0054）** — あふれの判定は `src/engine/body-box-fit.ts`（文字の終わりの位置と、ほかの文字・図・ページの端との重なり）。`src/engine/kpi-overflow.ts` は実際の書体の幅で測る。資料全体で 1 つの事実は `src/engine/deck-notices.ts` が 1 件にする。AI の接続へは `src/mcp/issue-teller.ts` が接続ごとに読んだ文を覚え、増えた課題と読んでいない課題だけを返す。守る試験は `tests/warning-precision.test.ts` と `tests/issue-teller.test.ts`（2026-12-28）
 - **日本語の書き方の指摘を外す** — `touten-used`・`kuten-used`・`long-bullet` の 3 規則と、修正手段 `polish` を削除。文章を直すのは AI の役目で、固定の規則は正しい文にも出るため（オーナー決定）。残る規則は出力の見え方だけを見る。前からの AI が `set_review_rules` で 3 規則を切ろうとしても無視する（`src/mcp/review-rules.ts` の `REMOVED_RULES`） （2026-12-28）
