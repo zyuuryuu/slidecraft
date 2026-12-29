@@ -1,0 +1,45 @@
+name: Rename trial
+
+# Proves that Alledito installs over SlideCraft (ADR-0055). Never merge this branch.
+on:
+  push:
+    branches: ["claude/rename-only-*"]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  upgrade-windows:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "exe over 0.6.0, silent", old: "old/*-setup.exe", new: "new/nsis/*-setup.exe", args: "/S" }
+          - { name: "exe over 0.6.0, passive (with a window)", old: "old/*-setup.exe", new: "new/nsis/*-setup.exe", args: "/P" }
+          - { name: "exe over the 0.7.0 test build, passive", old: "uat/*installer/*-setup-uat2.exe", new: "new/nsis/*-setup.exe", args: "/P" }
+          - { name: "exe over the 0.7.0 test build, silent", old: "uat/*installer/*-setup-uat2.exe", new: "new/nsis/*-setup.exe", args: "/S" }
+          - { name: "exe, first install", old: "", new: "new/nsis/*-setup.exe", args: "/P" }
+          - { name: "msi over 0.6.0", old: "old/*.msi", new: "new/msi/*.msi", args: "" }
+          - { name: "msi, first install", old: "", new: "new/msi/*.msi", args: "" }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Fetch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 52483445274 --name new-windows --dir new
+          gh release download v0.6.0 --pattern '*.msi' --pattern '*-setup.exe' --dir old
+          gh run download 52469626474 --pattern '*windows-installer' --dir uat
+          find new old uat -type f
+      - name: Upgrade
+        shell: pwsh
+        run: ./trial/upgrade.ps1 -Scenario "${{ matrix.name }}" -Old "${{ matrix.old }}" -New "${{ matrix.new }}" -NewArgs "${{ matrix.args }}"
+
