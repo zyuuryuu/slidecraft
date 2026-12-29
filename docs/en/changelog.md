@@ -33,7 +33,9 @@ A minor release with major gains in **the range of charts and diagrams, pages th
 - **Stickers and a chapter tracker** in the top right corner. One option or card in a set can also be made to stand out.
 - **Several AI sessions at once** — each conversation can build its own document. None overwrites another's changes unknowingly, and you can see which AI made each change.
 - **16 page patterns for management reports** that AI apps pick by the question a page answers.
-- **Form** — edit chart numbers in a grid. Body text is split into fields that follow how it is written, and you can change the icons, colors and order of cards.
+- **Form** — edit chart numbers in a grid. You can also change the icons, colors and order of cards.
+- **Write the body freely in one field** — lines starting with "・", "1." or "①", and indents made with full-width spaces or tabs, become bullets, numbers and levels. Bullets pasted from Word are read the same way, and cells pasted from Excel become a table.
+- **Document tabs** — open documents are listed below the top bar, and **＋** starts a new one (see [Deck Tabs](guide/editing-and-export.md#deck-tabs)).
 - **Your work is kept safe** — closing with unsaved changes asks first, and after a crash the next start offers your documents back. Ctrl+S (⌘S on a Mac) saves over the same file.
 - **Drop files on the window** to open them (desktop app).
 - **Change a template's colors** in "Adjust template".
@@ -47,7 +49,7 @@ A minor release with major gains in **the range of charts and diagrams, pages th
 - **Chart colors** come from the template's theme. Increases are green and decreases red.
 - **Better line breaks** — Japanese titles, body text, tables and cards no longer break in the middle of a word.
 - **The review warns only about visible problems**, so false overflow warnings are now rare.
-- **🎨 Template moved from the top bar into 📁 File.** Text in the app is darker, buttons are larger, and the wording is plainer.
+- **🎨 Template moved from the top bar into 📁 File.** Text in the app is darker, buttons are larger, and the wording is short and factual. Connecting an AI app now says "Add to settings" instead of "Register".
 - **The AI uses fewer tokens**, its visual checks are faster, and the same warning is not sent twice.
 
 ### Fixed
@@ -60,6 +62,8 @@ A minor release with major gains in **the range of charts and diagrams, pages th
 - Boxes and lines of Mermaid flowcharts, titles and notes of figures, and the first card of a set no longer vanish without a word.
 - Flowchart lines no longer cross boxes, their labels sit next to their own line, and chart numbers no longer overlap.
 - F5 and Ctrl+R no longer wipe open documents, and a failed save is reported.
+- While a document is shared, text you typed is kept even if the AI changes the document at the moment of sending.
+- Editing a title such as "2. Issues" in the form no longer changes its number, and line breaks in the center of a doughnut chart are kept.
 - On Windows, the `.exe` installer completes while an AI app is open, and it carries the SlideCraft icon.
 - Opening the same AI app twice no longer drops the first connection, and the Claude Code inside the desktop app is found.
 

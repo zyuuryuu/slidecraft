@@ -87,17 +87,17 @@ describe("KPI・手順・比較の欄", () => {
     await type("手順 1 内容", "• 内蔵\n• 会社\n• 自作");
     expect(md()).toBe(STEP.replace("- 会社", "- 会社\n- 自作"));
   });
-  it("足す・並べ替え・消す・今ここ", async () => {
+  it("足す・並べ替え・消す・現在地", async () => {
     await open(STEP);
-    await click("手順 2を前へ");
+    await click("手順 2を前へ移動");
     expect(input("手順 1 見出し").value).toBe("頼む");
     expect(input("手順 1 内容").value).toBe("• 原稿");
-    await click("＋ 手順を足す");
+    await click("＋ 手順を追加");
     await type("手順 4 見出し", "見直す");
     await type("手順 4 内容", "読む");
     expect(md()).toContain("<!-- step -->\n### 見直す\n- 読む");
     await click("手順 4を削除");
-    await click("手順 1を後ろへ");
+    await click("手順 1を後ろへ移動");
     expect(md()).toBe(STEP);
     await act(async () => document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[1].click());
     expect(md()).toBe(STEP.replace("step *", "step"));
@@ -106,7 +106,7 @@ describe("KPI・手順・比較の欄", () => {
     const C = "# 比較\n\n<!-- compare -->\n### 内製\n- 安い\n\n<!-- compare -->\n### 外注\n- 早い\n";
     await open(C);
     expect(labels()).toEqual(["題名", "左 見出し", "左 内容", "右 見出し", "右 内容"]);
-    await click("⇄ 左右を入れ替える");
+    await click("⇄ 左右を入れ替え");
     expect(md()).toBe("# 比較\n\n<!-- compare -->\n### 外注\n- 早い\n\n<!-- compare -->\n### 内製\n- 安い\n");
   });
   it("項目の形に合わないものは、原文の 1 つの欄で出る", async () => {
@@ -123,14 +123,21 @@ describe("欄の名前と並び", () => {
     expect(document.body.textContent).not.toMatch(/idx|\w+\.\w+/);
     expect(document.querySelector('[data-idx="15"] [title]')!.getAttribute("title")).toMatch(/\(idx \d+\)/);
   });
+  it("右上のラベルと章一覧は、書き方を欄の中の薄い字で示す", async () => {
+    await open("# T\n\n- 本文\n\nSticker: 試案\nTracker: on");
+    expect(labels()).toEqual(["題名", "本文", "右上のラベル", "右上の章一覧"]);
+    expect(input("右上のラベル").placeholder).toBe("例: 試案");
+    expect(input("右上の章一覧").placeholder).toBe("on で開始、off で終了");
+    expect(input("本文").placeholder).toBe("行頭の「・」や「1.」は箇条書きになります。");
+  });
   it("置き場に入らない長い結論は、直せて、スライドに出ないことが分かる", async () => {
     await open(`${KPI.replace(/^(# .*)$/m, "$1\n> 副題")}\nTakeaway: 好調`); // 副題が無ければ、結論は題名の下に出る。短ければ数値の外に出る（#1266）
-    expect(document.querySelector('[data-idx="callout"]')!.textContent).not.toContain("スライドに出ません");
+    expect(document.querySelector('[data-idx="callout"]')!.textContent).not.toContain("スライドに表示されません");
     const long = "とても長い結論".repeat(60);
     await type("結論", long);
     expect(md()).toContain(`Takeaway: ${long}`);
-    expect(document.querySelector('[data-idx="callout"]')!.textContent).toContain("スライドに出ません");
-    expect(document.querySelector('[data-idx="1"]')!.textContent).not.toContain("スライドに出ません");
+    expect(document.querySelector('[data-idx="callout"]')!.textContent).toContain("スライドに表示されません");
+    expect(document.querySelector('[data-idx="1"]')!.textContent).not.toContain("スライドに表示されません");
   });
   it("空の欄は畳まれ、押すと開き、消しても閉じない", async () => {
     await open("# T\n\n- 本文");
@@ -153,7 +160,7 @@ describe("空の本文の枠", () => {
   });
   afterAll(() => { tpl = midnight; });
   const bodies = () => labels().filter((l) => l?.startsWith("本文"));
-  it("中身のある本文だけを出し、空の枠は「足せる欄」に畳む", async () => {
+  it("中身のある本文だけを出し、空の枠は「追加できる項目」に畳む", async () => {
     await open("# 次のステップ\n\n- 申し込む\n- 試す", CLOSING);
     expect(bodies()).toEqual(["本文 1"]);
     expect(input("本文 1").value).toContain("申し込む");
@@ -183,7 +190,7 @@ describe("図の欄", () => {
     await click("＋ 結論");
     await type("結論", "窓口は 1 つ");
     expect(md()).toContain("Takeaway: 窓口は 1 つ");
-    expect(document.querySelector('[data-idx="callout"]')!.textContent).not.toContain("スライドに出ません");
+    expect(document.querySelector('[data-idx="callout"]')!.textContent).not.toContain("スライドに表示されません");
   });
   it("箱も数字の欄も無い図は、元の記述を開いて出す", async () => { // グラフと数字カードは #1068 で升目の欄になった
     await open("# T\n\n```diagram\ntype: timeline\nnodes: []\ntimeline:\n  sections:\n    - {name: 4月, items: [開始]}\n```\n");

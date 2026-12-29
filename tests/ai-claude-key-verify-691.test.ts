@@ -86,9 +86,9 @@ describe("computeConnection — Claude は検証結果でだけ緑になる（#6
     const c = computeConnection(claude({ modelsError: "HTTP 401", models: [] }));
     expect(c).toMatchObject({ ok: false, needsUserAction: true, tone: "err", label: "API キーが無効です" });
   });
-  it("403 → err・「このキーではモデルを使えません」", () => {
+  it("403 → err・「このキーではモデルを使用できません」", () => {
     const c = computeConnection(claude({ modelsError: "HTTP 403", models: [] }));
-    expect(c).toMatchObject({ ok: false, needsUserAction: true, tone: "err", label: "このキーではモデルを使えません" });
+    expect(c).toMatchObject({ ok: false, needsUserAction: true, tone: "err", label: "このキーではモデルを使用できません" });
   });
   it("通信できない → err・「接続できません」", () => {
     const c = computeConnection(claude({ modelsError: "Could not reach the Claude API", models: [] }));

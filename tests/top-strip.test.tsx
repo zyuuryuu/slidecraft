@@ -82,6 +82,43 @@ describe("右上の札（Sticker）と置き場所", () => {
     const at = topStrip(d.slides[2], { ...l, images: [logo] as never }, bindContentByRole(d.slides[2], l.placeholders), t)!;
     expect(at.box.x + at.box.w).toBeLessThanOrEqual(11.2);
   });
+  // #1301: 題名の枠が上端・横いっぱいのテンプレート。
+  const wide = async (h: number, bodyY?: number) => {
+    const t = await load(FILES.find((f) => f.includes("技術報告"))!);
+    const place = <P extends { type: string; inferredFunction?: string; style: { y: number; h: number } }>(p: P): P =>
+      p.type === "title" ? { ...p, style: { ...p.style, x: 0.5, y: 0.1, w: 12.33, h } }
+        : bodyY !== undefined && p.inferredFunction !== "chrome" ? { ...p, style: { ...p.style, y: bodyY, h: 7 - bodyY } } : p;
+    return { ...t, layouts: t.layouts.map((l) => ({ ...l, placeholders: l.placeholders.map(place) })) };
+  };
+  const titled = (n: number) => MD.replace("# 本文のページ", `# ${"題名の文字を並べて長くする".repeat(5).slice(0, n)}`);
+  const warned = (t: TemplateData, md: string) => diagnoseDeck(parseMd(md), buildCatalog(t), t.layouts, t.themeColors, t.themeFonts, t).filter((x) => /Sticker|Tracker/.test(x.message));
+
+  it.each([20, 36, 44, 52, 60])("題名が上端の幅いっぱいでも、%d 字の題名で札と章の一覧が出る（#1301）", async (n) => {
+    const t = await wide(0.55), d = deckAt(t, titled(n)), strip = stripAt(t, d, 2)!;
+    expect(strip.source).toContain("試案");
+    expect(strip.source).toContain("現状");
+    const layout = layoutAt(t, d, 2);
+    const hits = layout.placeholders.filter((p) => p.type !== "title" && p.style.w > 0 && p.style.y < strip.box.y + strip.box.h && p.style.y + p.style.h > strip.box.y);
+    expect(hits.map((p) => p.name)).toEqual([]);
+    if (n >= 36) expect(strip.box.y).toBeGreaterThanOrEqual(0.65); // 題名の下
+    expect(warned(t, titled(n))).toEqual([]);
+  });
+  it("題名の横に札だけが入る長さでは、札は今までの所のまま、出ない章の一覧を知らせる（#1301）", async () => {
+    const t = await wide(0.55), strip = stripAt(t, deckAt(t, titled(28)), 2)!;
+    expect(strip.box.y).toBeLessThan(0.2);
+    expect(strip.source).toContain("試案");
+    const [issue, ...rest] = warned(t, titled(28));
+    expect(issue.message).toContain("章一覧（Tracker）を表示できません");
+    expect(issue.message).not.toContain("Sticker");
+    expect(rest).toEqual([]);
+  });
+  it("題名の下にも空きが無ければ、描かずに、どのページの何が出ないかを知らせる（#1301）", async () => {
+    const t = await wide(0.55, 0.7), d = deckAt(t, titled(44));
+    expect(stripAt(t, d, 2)).toBeUndefined();
+    const issues = warned(t, titled(44));
+    expect(issues.map((i) => [i.slideIndex, i.id])).toEqual([[2, "unbound-content"]]);
+    expect(issues[0].message).toContain("右上のラベル（Sticker）と章一覧（Tracker）を表示できません");
+  });
   it("書いていないページには何も足さない", async () => {
     const t = await load(FILES[0]);
     expect(stripAt(t, deckAt(t, "# 表紙\n\n---\n\n# 本文\n\n- a\n\n---\n\n# 次"), 1)).toBeUndefined();

@@ -1,5 +1,5 @@
 /**
- * CollabSetup (つながらないとき in the connect drawer) — stdio-first registration (#297). Locks:
+ * CollabSetup (接続できない場合 in the connect drawer) — stdio-first registration (#297). Locks:
  *  1. it shows 接続を確認 and 詳細 (the stdio snippet is under 詳細), unconditionally — no url/token required.
  *  2. url / token / the `--transport http` snippet render ONLY inside the collapsed "advanced" block,
  *     and are ABSENT from the default (closed) render — not just visually hidden.
@@ -48,7 +48,7 @@ describe("httpSnippet / maskToken (pure helpers)", () => {
   });
 });
 
-describe("CollabSetup (つながらないとき): default render", () => {
+describe("CollabSetup (接続できない場合): default render", () => {
   const html = renderToStaticMarkup(<CollabSetup {...setupProps} />);
 
   it("#823: the raw stdio/JSON strings are folded under 詳細", () => {

@@ -40,7 +40,7 @@ const MD = `# 手順
 
 async function openDeck(page: Page) {
   await page.goto("/");
-  await page.getByRole("button", { name: "原稿を貼る" }).click();
+  await page.getByRole("button", { name: "原稿を貼り付け" }).click();
   const editor = page.locator("[role=dialog] .cm-content");
   await editor.click();
   await page.keyboard.press("ControlOrMeta+A");
@@ -49,7 +49,7 @@ async function openDeck(page: Page) {
     data.setData("text/plain", text);
     el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
   }, MD);
-  await page.getByRole("button", { name: /スライドにする/ }).click();
+  await page.getByRole("button", { name: /スライドを作成/ }).click();
   await expect(page.locator("[data-slide-idx]")).toHaveCount(2);
 }
 
@@ -99,7 +99,7 @@ test("KPI の値を打ち直すと、プレビューの数字が変わる", asyn
 test("空の内容に日本語入力で打っても、変換が途切れない", async ({ page }) => {
   await openDeck(page);
   await page.locator('[data-slide-idx="0"]').click();
-  await page.getByRole("button", { name: "＋ 手順を足す" }).click();
+  await page.getByRole("button", { name: "＋ 手順を追加" }).click();
   const body = page.getByRole("textbox", { name: "手順 4 内容" });
   await body.click();
   const cdp = await page.context().newCDPSession(page);
@@ -111,4 +111,31 @@ test("空の内容に日本語入力で打っても、変換が途切れない",
   await expect(body).toHaveValue("• 見直す");
   await page.keyboard.type("ね");
   await expect(body).toHaveValue("• 見直すね");
+});
+
+test("移動と削除のボタンは編集中の項目だけに出て、キーボードだけで使える", async ({ page }) => {
+  await openDeck(page);
+  const heading = (n: number) => page.getByRole("textbox", { name: `手順 ${n} 見出し`, exact: true });
+  const shown = (title: string) => page.getByTitle(title).evaluate((el) => getComputedStyle(el.parentElement!).opacity);
+  await page.locator("[data-slide-idx]").first().hover();
+  await heading(2).focus();
+  expect(await shown("手順 2を前へ")).toBe("1");
+  expect(await shown("手順 1を後ろへ")).toBe("0");
+  expect(await shown("手順 3を前へ")).toBe("0");
+  const [a, b, c] = [await heading(1).inputValue(), await heading(2).inputValue(), await heading(3).inputValue()];
+  await page.keyboard.press("Shift+Tab"); // 削除
+  await page.keyboard.press("Shift+Tab"); // 後ろへ
+  await expect(page.getByTitle("手順 2を後ろへ")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTitle("手順 3を前へ")).toBeFocused(); // 端では「後ろへ」が使えないので「前へ」
+  expect([await heading(1).inputValue(), await heading(2).inputValue(), await heading(3).inputValue()]).toEqual([a, c, b]);
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTitle("手順 1を後ろへ")).toBeFocused();
+  expect([await heading(1).inputValue(), await heading(2).inputValue(), await heading(3).inputValue()]).toEqual([b, a, c]);
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter"); // 手順 1 を削除
+  await expect(heading(1)).toBeFocused();
+  await expect(heading(1)).toHaveValue(a);
+  await expect(heading(3)).toHaveCount(0);
 });

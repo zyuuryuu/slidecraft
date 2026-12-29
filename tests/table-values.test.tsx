@@ -511,18 +511,18 @@ describe("the slide form", () => {
     const pick = (r: number, c: number) => act(async () => document.querySelector<HTMLElement>(`[data-cell="${r},${c}"]`)!.focus());
     const md = () => serializeMd({ slides: [now] });
     await pick(1, 2);
-    expect(button("数字を見せる", "棒").disabled).toBe(true); // no numbers there
+    expect(button("数字の表示", "棒").disabled).toBe(true); // no numbers there
     await click(button("円の評価", "75% 塗った円"));
     expect(md()).toContain("| x | 3 | ◕ |");
     await pick(1, 1);
-    await click(button("数字を見せる", "棒"));
-    await click(button("数字を見せる", "棒")); // not twice
-    await click(button("数字を見せる", "濃淡"));
+    await click(button("数字の表示", "棒"));
+    await click(button("数字の表示", "棒")); // not twice
+    await click(button("数字の表示", "濃淡"));
     expect(md()).toContain("<!-- highlight: col=2 bar -->\n<!-- highlight: col=2 scale -->");
     expect(md().match(/highlight/g)).toHaveLength(2);
     expect(document.body.textContent).toContain("2 列目：棒");
     // good or bad: offered for the shades, not for bars of plain amounts; it takes the place of a colour
-    const choices = [...document.querySelectorAll<HTMLSelectElement>('select[aria-label="良し悪し"]')];
+    const choices = [...document.querySelectorAll<HTMLSelectElement>('select[aria-label="良否"]')];
     expect(choices).toHaveLength(1);
     await act(async () => { choices[0].value = "low"; choices[0].dispatchEvent(new Event("change", { bubbles: true })); });
     expect(md()).toContain("<!-- highlight: col=2 scale good=low -->");

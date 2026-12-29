@@ -3,8 +3,9 @@
  * `bullets`: the text is a list's bare lines, shown with a "• " mark that is added and removed for the user
  * (bullet-display), so no Markdown sign has to be typed.
  */
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type ClipboardEvent } from "react";
 import { shiftBulletIndent } from "../../engine/bullet-indent-shift";
+import { shiftTypedIndent } from "../../engine/typed-lines";
 import type { NotationId } from "../../engine/slide-notations";
 import { readBullets, showBullets } from "../bullet-display";
 
@@ -21,6 +22,9 @@ interface Props extends Pick<TextFieldProps, "text" | "onText"> {
   label: string;
   placeholder?: string;
   bullets?: boolean;
+  /** Written freely (typed-lines): Tab also indents the bullet lines that do not start with `-`. */
+  freeForm?: boolean;
+  onPaste?: (e: ClipboardEvent<HTMLTextAreaElement>) => void;
   autoFocus?: boolean;
   className?: string;
 }
@@ -30,7 +34,7 @@ export const INPUT = "block w-full px-2 py-1.5 bg-field border border-edge round
 /** Lines with nothing on them are not items: they live only here, while the user is typing. */
 const items = (text: string) => text.split("\n").filter((l) => l.trim() !== "").join("\n");
 
-export default function FieldTextarea({ text, onText, rows = 1, label, placeholder, bullets = false, autoFocus, className = "" }: Props) {
+export default function FieldTextarea({ text, onText, rows = 1, label, placeholder, bullets = false, freeForm, onPaste, autoFocus, className = "" }: Props) {
   const [draft, setDraft] = useState(text);
   const [, setRewrites] = useState(0);
   // The draft counts only while it still says what the slide says (undo, AI edits, a reorder replace it).
@@ -63,6 +67,7 @@ export default function FieldTextarea({ text, onText, rows = 1, label, placehold
       placeholder={placeholder}
       value={composing ?? shown}
       autoFocus={autoFocus}
+      onPaste={onPaste}
       onCompositionEnd={(e) => {
         if (composing === undefined) return;
         const el = e.currentTarget;
@@ -76,7 +81,8 @@ export default function FieldTextarea({ text, onText, rows = 1, label, placehold
         if (e.key !== "Tab" || e.nativeEvent.isComposing) return;
         const el = e.currentTarget;
         const src = bullets ? shown.replace(/^(\s*)• /gm, "$1- ") : shown;
-        const result = shiftBulletIndent(src, el.selectionStart, el.selectionEnd, e.shiftKey);
+        const result = shiftBulletIndent(src, el.selectionStart, el.selectionEnd, e.shiftKey)
+          ?? (freeForm ? shiftTypedIndent(src, el.selectionStart, el.selectionEnd, e.shiftKey) : null);
         if (!result) return;
         e.preventDefault();
         const { selectionStart, selectionEnd } = result;

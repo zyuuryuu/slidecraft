@@ -124,7 +124,8 @@ export function planFieldRescue(
   const note = source ? sourceNote(slide, phs, bound, originals, occupied, source, layout) : undefined;
   if (source && note) rescues.push({ kind: "source", via: "note", content: source });
 
-  // Sticker / Tracker → the line at the top right (top-strip.ts): their own place on every template.
+  // Sticker / Tracker → the line at the top right (top-strip.ts): their own place on every template. Whether it
+  // has room on this page is planTopStrip's to say, and the diagnostics report what has none (#1301).
   for (const kind of ["sticker", "tracker"] as const) {
     const row = unplaced(kind);
     if (row) rescues.push({ kind, via: "strip", content: row });

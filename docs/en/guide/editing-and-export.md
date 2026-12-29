@@ -17,7 +17,7 @@ Editing in SlideCraft is split into two independent layers. This division of lab
 
 ### Content = Markdown
 
-Content is edited as Markdown at the granularity of "this whole slide." Both text and diagrams (`diagram` / `mermaid` fences) live in the same Markdown. Select a slide in the visual editor and you can edit that single slide's Markdown directly. In the Form view you can change, without writing Markdown: the title, body and takeaway; each item of a KPI / step / card / comparison slide; the box names and arrow text of a diagram; the names and numbers of a chart, KPI cards or a Gantt chart, as a grid where you can also add and delete items and series; tables, as a grid (select a cell to add or delete rows and columns or to put a red circle or box on it; Shift-click selects a range); code; red marks on diagrams and images; and slide settings such as the arrangement and speaker notes. The body splits into fields that match how it is written: lines such as "Tanaka: draft the schedule" become Name and Text, and a numbered list becomes one card per step ("Edit as one field" switches back). Anything without an input is listed there as one line; "Edit in Markdown" opens the matching line.
+Content is edited as Markdown at the granularity of "this whole slide." Both text and diagrams (`diagram` / `mermaid` fences) live in the same Markdown. Select a slide in the visual editor and you can edit that single slide's Markdown directly. In the Form view you can change, without writing Markdown: the title, body and takeaway; each item of a KPI / step / card / comparison slide; the box names and arrow text of a diagram; the names and numbers of a chart, KPI cards or a Gantt chart, as a grid where you can also add and delete items and series; tables, as a grid (select a cell to add or delete rows and columns or to put a red circle or box on it; Shift-click selects a range); code; red marks on diagrams and images; and slide settings such as the arrangement and speaker notes. The body is one field you write in freely: lines starting with "・", "-", "1." or "①" become bullets and numbers, and an indent (spaces, full-width spaces or the Tab key) becomes a level. Bullets paste in from Word as they are, and cells pasted from Excel become a table. Anything without an input is listed there as one line; "Edit in Markdown" opens the matching line.
 
 ```markdown
 # Quarterly Summary
@@ -66,6 +66,19 @@ Reordering is just a matter of grabbing a thumbnail and moving it up or down. Wh
 ::: details Pointer-based, not native HTML5 drag
 On the desktop Webview (WebKitGTK / WKWebView), the browser's standard HTML5 drag-and-drop is unreliable, so SlideCraft implements reordering with pointer events. The experience is unchanged, but this design choice is why dragging follows your cursor smoothly.
 :::
+
+## Deck Tabs
+
+The open decks are shown as tabs just below the top bar.
+
+- **New deck** — press **＋** at the right end to open an empty deck in a new tab. It uses the template you were using at that moment.
+- **Switch** — press a tab. Each deck has its own undo history and template.
+- **Close** — press **×** on the tab. Closing the last one leaves an empty deck.
+- **Decks shared with an AI** — the tab says **Shared**. It cannot be closed until you stop sharing. A green dot marks a tab an AI changed while you were not looking at it.
+
+A `.scft` you open and a deck an AI makes also appear as tabs. If you are looking at an empty deck, they open in that tab.
+
+---
 
 Your working state can be saved as a `.scft` project file (the deck and its template in one file) and resumed later. If you close the window or a tab with unsaved changes, SlideCraft asks whether to save them (also when you quit from the macOS Dock or log out).
 

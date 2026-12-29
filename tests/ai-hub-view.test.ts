@@ -57,7 +57,7 @@ describe("changeSummaryKey（1 行の要約の文言キー）", () => {
   });
 });
 
-describe("cannedAsks（AI アプリでの頼み方）", () => {
+describe("cannedAsks（AI アプリへの依頼の例）", () => {
   it("MCP プロンプトと同じ 3 つ（名前が prompts.ts と一致）で、文言キーを持つ", () => {
     expect(cannedAsks().map((a) => a.prompt)).toEqual(["make_deck", "fix_selected_slides", "review_deck"]);
     for (const a of cannedAsks()) expect(a.key).toMatch(/^aiHub\.ask\./);

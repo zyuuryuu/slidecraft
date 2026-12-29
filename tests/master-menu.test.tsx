@@ -50,16 +50,16 @@ beforeAll(async () => {
 });
 
 describe("#612 MasterMenu: 4 つの区画", () => {
-  it("top bar: 選ぶ → 取り込む → 加工する → 新規 の順に区画を出す", () => {
+  it("top bar: 選択 → 取り込み → 加工 → 新規 の順に区画を出す", () => {
     const html = menu({
       onImport: noop, onRemake: noop, onAdjust: noop, onCreate: noop, onShowInfo: noop, onRemove: noop,
       augment: { plan: planTemplateAugmentation(gijutsu), onAugment: noop },
     });
     expect(sections(html)).toEqual(["select", "intake", "modify", "create"]);
-    expect(html).toContain("選ぶ");
-    expect(html).toContain("取り込む");
-    expect(html).toContain("加工する");
-    expect(html).toContain("新規");
+    expect(html).toContain(">選択<");
+    expect(html).toContain(">取り込み<");
+    expect(html).toContain(">加工<");
+    expect(html).toContain(">新規<");
     // 加工する = 調整・強化・取り込み結果（ⓘ は横のボタンでなくこの区画の項目）
     expect(html).toContain("テンプレート調整（書体・サイズ・色）…");
     expect(html).toContain('data-testid="master-augment"');
@@ -110,7 +110,7 @@ describe("#612 MasterMenu: テンプレを強化（取り込み結果が無く�
     };
     const html = menu({ augment: { plan: full, onAugment: noop } });
     expect(isDisabled(buttonTag(html, "master-augment"))).toBe(true);
-    expect(html).toContain("足りないレイアウトはありません");
+    expect(html).toContain("不足しているレイアウトはありません");
   });
 
   it("テンプレ未読込（plan なし）: 無効", () => {

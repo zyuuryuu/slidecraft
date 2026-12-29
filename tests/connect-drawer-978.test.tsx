@@ -6,7 +6,7 @@
  *  3. 失敗したら窓は開いたまま、理由と、コピーした登録内容の貼り先を出す。
  *  4. 読めない設定ファイル・見つからないアプリには書かず、手で貼る内容をコピーする。
  *  5. Esc で閉じる。承認ダイアログが出ている間は Esc で閉じない（手前のダイアログの操作を奪わない）。
- *  6. 「AI アプリなしで使う」は下のパネル。ブラウザ版でも、ホストが止まっていても、つなぐ窓は使える。
+ *  6. 「AI アプリなしで使用」は下のパネル。ブラウザ版でも、ホストが止まっていても、つなぐ窓は使える。
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { act } from "react";
@@ -90,7 +90,7 @@ describe("つなぐ前", () => {
     expect([...drawer()!.querySelectorAll("[data-testid=connect-targets] [aria-pressed]")].map((b) => b.getAttribute("aria-pressed"))).toEqual(["true", "false", "false", "false"]);
     expect(text()).toContain("/bin/claude mcp add slidecraft -- slidecraft-mcp");
     expect(text()).toContain("~/.claude.json");
-    expect(main().textContent).toBe("Claude Code に登録する");
+    expect(main().textContent).toBe("Claude Code の設定に追加");
     await press(button("VS Code + Copilot"));
     expect(text()).toContain("~/vscode.json");
     expect(text()).toContain(ja.connectTargets.whereFile);
@@ -121,11 +121,11 @@ describe("Claude Code と Claude Desktop の違い（#1005）", () => {
   it("デスクトップアプリだけの PC: Desktop を選んで出し、どちらがどこで使えるかを並べて見せ、切り替えられる", async () => {
     h.lookup = resolve({ ...claude, bundled: true }, plan("claudeDesktop", { restart: true }));
     await show();
-    expect(main().textContent).toBe("Claude Desktop に登録する");
+    expect(main().textContent).toBe("Claude Desktop の設定に追加");
     expect(text()).toContain(ja.connectTargets.usable.claudeDesktop);
     expect(text()).toContain(ja.connectTargets.usable.claudeCode);
     await press(button(fill(ja.connectTargets.switchClaude, { app: "Claude Code" })));
-    expect(main().textContent).toBe("Claude Code に登録する");
+    expect(main().textContent).toBe("Claude Code の設定に追加");
     h.register.mockResolvedValueOnce({ kind: "ran", program: "/bin/claude", args: [], exitCode: 1, stdout: "", stderr: "no", timedOut: false } satisfies RegisterResult);
     await press(main());
     expect(writeText).toHaveBeenCalledWith("/bin/claude mcp add slidecraft -- slidecraft-mcp");
@@ -293,7 +293,7 @@ describe("閉じ方と、ほかの入口", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("選んだ接続先を覚え、つなぐを押した後は「つながらないとき」が出る（起動し直しても）", async () => {
+  it("選んだ接続先を覚え、つなぐを押した後は「接続できない場合」が出る（起動し直しても）", async () => {
     await show();
     expect(document.querySelector("[data-testid=connect-help]")).toBeNull();
     await press(button("Cursor（Grok Build）"));
@@ -301,11 +301,11 @@ describe("閉じ方と、ほかの入口", () => {
     await act(async () => root!.unmount());
     root = null;
     await show();
-    expect(main().textContent).toBe("Cursor（Grok Build） に登録する");
+    expect(main().textContent).toBe("Cursor（Grok Build） の設定に追加");
     expect(document.querySelector("[data-testid=connect-help]")).not.toBeNull();
   });
 
-  it("「AI アプリなしで使う」は下のパネルで開き、戻ると窓に戻る", async () => {
+  it("「AI アプリなしで使用」は下のパネルで開き、戻ると窓に戻る", async () => {
     await show();
     await press(button(ja.aiHub.noAppTitle));
     expect(drawer()).toBeNull();
@@ -328,6 +328,6 @@ describe("閉じ方と、ほかの入口", () => {
     expect(text()).toContain("port in use");
     await press(button(ja.collabPanel.startButton));
     expect(start).toHaveBeenCalled();
-    expect(main().textContent).toBe("Claude Code に登録する");
+    expect(main().textContent).toBe("Claude Code の設定に追加");
   });
 });

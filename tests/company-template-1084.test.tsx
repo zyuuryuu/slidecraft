@@ -47,6 +47,8 @@ const openCompanyDeck = async () => {
   await act(async () => { id = w.c.openDoc({ deck: parseMd("# 四半期報告"), templateData: company, templateName: "わが社の型", filePath: "a.scft" }); });
   return id;
 };
+/** Something in the tab the app starts with: an opened document takes only an empty one. */
+const writeInFront = () => act(async () => w.c.setDeck(parseMd("# 書きかけ")));
 const applyDefault = (c = w.c, bytes: Promise<Uint8Array> = Promise.resolve(DEFAULT), notify: (m: string) => void = () => {}) =>
   loadDefaultMaster({ getBytes: () => bytes, apply: (b) => c.applyDefaultMaster(b, BUILTIN_MASTER), notify });
 
@@ -80,6 +82,7 @@ describe("#1084 テンプレート調整の元は、開いている資料のテ�
   it("適用すると一覧に登録され、その資料にだけ ✓ が付く。タブを替えると名前と ✓ も替わる", async () => {
     await act(async () => void (await applyDefault()));
     const first = w.c.activeId;
+    await writeInFront();
     const id = await openCompanyDeck();
     await act(() => w.adjust.start());
     await act(async () => w.c.switchDoc(first)); // 調整中に別の資料へ
@@ -111,10 +114,14 @@ describe("#1085 あとから読み終わったテンプレートが、ほかの�
     return notes;
   };
 
-  it("その間に .scft を開いても、開いた資料は自分のテンプレートのまま。既定は起動時の空の資料に入る", async () => {
+  it("その間に .scft を開いても、開いた資料は自分のテンプレートのまま。既定は、まだテンプレートの無い空の資料に入る", async () => {
     const blank = w.c.activeId;
     let id = "";
-    await startup(async () => { id = await openCompanyDeck(); });
+    await startup(async () => {
+      await act(async () => w.c.handleNewDoc()); // ＋ before the default is ready; the .scft takes that tab
+      id = await openCompanyDeck();
+    });
+    expect(w.c.docs.map((d) => d.id)).toEqual([blank, id]);
     expect(doc(id).templateData).toBe(company);
     expect(doc(id).templateName).toBe("わが社の型");
     expect(doc(blank)).toMatchObject({ templateName: BUILTIN_MASTER.name, masterId: BUILTIN_MASTER.id });
@@ -137,6 +144,7 @@ describe("#1085 あとから読み終わったテンプレートが、ほかの�
 
   it("取り込みの途中で別の資料に替えても、始めた資料に入る", async () => {
     const id = w.c.activeId;
+    await writeInFront();
     const importing = w.c.applyMasterBytes(DEFAULT, "技術報告.pptx");
     const other = await openCompanyDeck();
     await act(async () => void (await importing));

@@ -6,8 +6,9 @@
 import type { DeckIR, SlideIR } from "../engine/slide-schema";
 import { sameSlide } from "../engine/slide-sharing";
 
-/** One slide's unsent edit: the slide as typed, and as the host had it when the typing began. */
-export interface UnsentEdit { slide: SlideIR; from: SlideIR | undefined }
+/** One slide's unsent edit: the slide as typed, and as the host had it when the typing began. `id` stays the same object while
+ *  the slide moves and the typing goes on (#1304). */
+export interface UnsentEdit { slide: SlideIR; from: SlideIR | undefined; id: object }
 export type UnsentEdits = Map<number, UnsentEdit>;
 
 /** The host's deck with the unsent edits on top, the edits at their new places, and how many had no slide left. An edit
@@ -17,7 +18,7 @@ export function rebaseUnsent(next: DeckIR, unsent: UnsentEdits, sameLength: bool
   const slides = [...next.slides];
   const moved: UnsentEdits = new Map();
   let lost = 0;
-  for (const [index, { slide, from }] of unsent) {
+  for (const [index, { slide, from, id }] of unsent) {
     const same = (s: SlideIR | undefined): boolean => !!from && !!s && sameSlide(from, s);
     const hits = same(next.slides[index]) ? [index] : next.slides.flatMap((s, i) => (same(s) ? [i] : []));
     const at = hits.length === 1 ? hits[0] : sameLength && index < next.slides.length ? index : -1;
@@ -26,7 +27,7 @@ export function rebaseUnsent(next: DeckIR, unsent: UnsentEdits, sameLength: bool
       continue;
     }
     slides[at] = slide;
-    moved.set(at, { slide, from: next.slides[at] });
+    moved.set(at, { slide, from: next.slides[at], id });
   }
   return { deck: { ...next, slides }, unsent: moved, lost };
 }

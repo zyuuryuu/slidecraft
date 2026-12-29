@@ -15,6 +15,7 @@ import { isSectionFooterTarget } from "./template-catalog";
 import type { LayoutInfo, ThemeFonts } from "./template-loader";
 import { autoSelectLayout, suggestLayouts } from "./template-loader";
 import { slideBindingPlan } from "./group-binding";
+import { lostStripMessage, planTopStrip, type StripPage } from "./top-strip";
 import { drawnSlide } from "./group-draw";
 import { contentBodyBox, fitsOnePage, mostLines } from "./distill";
 import { IMAGE_MARKDOWN_RE, unrecognizedMetaKey, type SlideParseNotice } from "./parse-notice";
@@ -84,7 +85,7 @@ function isCleanKeyValue(text: string): boolean {
   return !/[（(]/.test(value) && [...value].length <= 16;
 }
 
-export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: readonly LayoutInfo[], themeColors?: Record<string, string>, themeFonts?: ThemeFonts): DeckIssue[] {
+export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: readonly LayoutInfo[], themeColors?: Record<string, string>, themeFonts?: ThemeFonts, page: StripPage = { masterBgColor: "FFFFFF" }): DeckIssue[] {
   const measured = !!(layouts && layouts.length > 0 && catalog && catalog.length > 0); // every text is measured in its own box below
   const box = catalog && !measured ? contentBodyBox(catalog) : undefined;
   const issues: DeckIssue[] = [];
@@ -204,6 +205,10 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
       if (others.length > 0) add("unbound-content", `内容 ${others.length} 件（先頭「${contentHead(others[0].content)}」）がこのレイアウト（${layout.name}）に入りません（出力時に消えます）${fix ? `。「テンプレートを強化」で ${fix}のレイアウトを追加すると入ります` : ""}`, fix ? ["augment"] : []);
       if (rows.length > 0) add("unbound-content", `${rows.map((u) => `${fieldRowName(u.idx as FieldKind)}:`).join(" / ")} 行の置き場（専用枠）がこのレイアウト（${layout.name}）にありません（出力時に消えます）。本文に書くか、枠のあるテンプレートを使ってください`);
       for (const r of plan.rescued ?? []) if (r.via !== "strip") add("field-row-rescued", rescueMessage(r, layout.name));
+
+      const strip = planTopStrip(slide, layout, new Map(plan.assignments.map((a) => [a.placeholder.idx, a.content.content])), { ...page, themeColors });
+      const noStrip = lostStripMessage(strip.lost, layout.name);
+      if (noStrip) add("unbound-content", noStrip);
 
       // #390 never-silent: body text that DID bind, but to a placeholder a visual replaces (table /
       // figure / image) or overwrites (code) — export never draws it. Reads the SAME occupancy map the

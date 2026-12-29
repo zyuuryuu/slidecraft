@@ -50,7 +50,7 @@ export function hubFace(s: { available: boolean; aiConnected: boolean; everAllow
  * ✨ AI を開いたとき、どの形で出すか（#978）:
  *  - drawer: つなぐ窓（右から・全高・背景をぼかす）。まだつないでいないとき、または「…」→ 接続の設定。
  *  - column: 右の細い列（ぼかさない）。つないだ後の、頼み方・変更の一覧・依頼メモ。
- *  - inApp: 下のパネル。「AI アプリなしで使う」。
+ *  - inApp: 下のパネル。「AI アプリなしで使用」。
  * 許可したクライアントを読み終えるまで（decided=false）はつなぐ窓を出さず、列に状態だけを出す（起動直後のちらつき防止・#689）。
  */
 export type HubShape = "closed" | "drawer" | "column" | "inApp";

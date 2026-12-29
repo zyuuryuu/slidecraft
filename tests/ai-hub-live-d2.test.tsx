@@ -2,7 +2,7 @@
 /**
  * ai-hub-live-d2.test.tsx — ADR-0042 D2-D4 を、本物の協働ホストにつないだ ✨ AI パネル（AiHub）の操作で確かめる。
  * GUI 用の接続（guiToken）を AiHub の callHost にし、AI 用の接続で AI アプリの代わりに編集する。
- *  - AI がまだ何も変えていない → 「頼み方」の顔。依頼メモを付けると AI の一覧に出る。
+ *  - AI がまだ何も変えていない → 「頼み方」の顔。依頼メモを追加と AI の一覧に出る。
  *  - AI が変えた → 「変更の一覧」の顔。「戻す」でホストの deck のそのスライドだけが戻る。
  */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
@@ -100,17 +100,17 @@ describe("ADR-0042 D2: 本物の協働ホストにつないだ ✨ AI パネル"
     await settle();
     expect(byTestId("ai-hub")?.getAttribute("data-face")).toBe("ready");
     expect(byTestId("ai-focus-line")?.textContent).toContain("3 枚目");
-    expect(byTestId("in-app-ai")).toBeNull(); // 「AI アプリなしで使う」は畳まれている
+    expect(byTestId("in-app-ai")).toBeNull(); // 「AI アプリなしで使用」は畳まれている
     if (process.env.AIHUB_DUMP) (await import("fs")).writeFileSync(`${process.env.AIHUB_DUMP}.ready.html`, el.innerHTML);
 
-    // 依頼メモを付ける → AI の一覧に出る
+    // 依頼メモを追加 → AI の一覧に出る
     const input = document.querySelector<HTMLInputElement>('input[placeholder*="3 枚目"]') as HTMLInputElement;
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
       setter?.call(input, "ここを図にしたい");
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    await act(async () => buttons("メモを付ける")[0].click());
+    await act(async () => buttons("メモを追加")[0].click());
     await settle();
     expect(byTestId("ai-memo-list")?.textContent).toContain("ここを図にしたい");
     const memos = await ai.callTool<{ memos: Array<{ text: string; slideIndex: number }> }>("list_request_memos", { docId });
@@ -187,7 +187,7 @@ describe("ADR-0042 D2: 本物の協働ホストにつないだ ✨ AI パネル"
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(area, "出典を足して");
       area.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    await act(async () => buttons("メモを付ける")[0].click());
+    await act(async () => buttons("メモを追加")[0].click());
     await settle();
     expect(byTestId("slide-memo-composer")).toBeNull();
     expect(badges()).toEqual([[2, "AI への依頼メモ 1 件"]]);

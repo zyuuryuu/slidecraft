@@ -83,9 +83,9 @@ Building from source requires Node.js 20+ (see "Running from source" in [Install
 
 ## Connecting from an Agent
 
-**The easiest way is to register from the GUI.** Open ✨ AI: it finds the AI apps on this PC (Claude Code / Claude Desktop / GitHub Copilot / VS Code + Copilot / Cursor (Grok Build)) and preselects one. Check what will be written and where, press **Register with …**, and the registration is done.
+**The easiest way is to set it up from the GUI.** Open ✨ AI: it finds the AI apps on this PC (Claude Code / Claude Desktop / GitHub Copilot / VS Code + Copilot / Cursor (Grok Build)) and preselects one. Check what will be written and where, press **Add to … settings**, and SlideCraft is added to that app's settings.
 
-| App | What Register does | Where it is written |
+| App | What **Add to … settings** does | Where it is written |
 | --- | --- | --- |
 | Claude Code | Runs `claude mcp add --scope user …` | `~/.claude.json` |
 | Claude Desktop | Writes one `slidecraft` item to its config file (restart Claude Desktop afterwards) | `claude_desktop_config.json` |
@@ -106,13 +106,13 @@ The [Claude Code documentation](https://code.claude.com/docs/en/desktop#mcp-serv
 
 When it writes a config file, your other settings stay as they are, and a copy of the original (`<file name>.slidecraft-backup-<time>`) is kept in the same folder. If the app is not found or its config file cannot be read, nothing is written: the panel says why and copies what to paste by hand (for Cursor it opens the install link).
 
-Registering alone does not connect the app. There are three steps, and the panel shows where you are.
+Adding it to the settings alone does not connect the app. There are three steps, and the panel shows where you are.
 
-1. **Register** — press **Register with …** in SlideCraft.
+1. **Add to settings** — press **Add to … settings** in SlideCraft.
 2. **Ask in the AI app** — quit Claude Desktop and open it again first (closing the window does not quit it). In Claude Code, ask in a new session. For Claude, a button opens the app with the request typed in; you send it yourself. For Claude Code in a terminal, that button works once you have used Claude Code on the PC before.
 3. **Allow** — SlideCraft asks for your permission once. Press **Allow**. If the AI has stopped answering, go back to the AI app and ask the same thing again.
 
-When the app connects, the panel closes by itself. If it does not connect, **Not connecting?** (shown after you press Register) offers **Check connection**; the raw strings for manual setup (commands, JSON), direct HTTP, and the list of allowed clients are under **Details** there. Once connected, ✨ AI is a column on the right, with **Allowed apps** (where you can revoke them), **Connection setup** and **Stop** in the "…" menu next to the connection status.
+When the app connects, the panel closes by itself. If it does not connect, **Not connecting?** (shown after you add it to the settings) offers **Check connection**; the raw strings for manual setup (commands, JSON), direct HTTP, and the list of allowed clients are under **Details** there. Once connected, ✨ AI is a column on the right, with **Allowed apps** (where you can revoke them), **Connection setup** and **Stop** in the "…" menu next to the connection status.
 
 Below are examples for registering by hand (**packaged version (A, recommended)**). On macOS with brew installed, `slidecraft-mcp` works as-is.
 
@@ -176,7 +176,7 @@ Allowing an app to connect does not show it your open decks. You give decks one 
 - **When the AI asks** — if an AI wants to use a deck, SlideCraft asks you. Choose the deck and press **Allow**. Closing the dialog gives nothing.
 - **When you first connect** — tick "Also let it use the open deck" in the connection dialog to do both at once.
 
-While a deck is shared you can keep editing it, but you cannot close its tab or accept suggestions in bulk. To stop, do one of these.
+While a deck is shared you cannot add, duplicate, delete or reorder its slides, paste or move images, change its template, bulk-edit it with AI, accept suggestions in bulk, or close it. You can still edit text, tables and figures, and undo or redo. To stop sharing, do one of these.
 
 - **Stop sharing this deck** in the bar above the deck: no AI can use this deck any more. What the AI changed stays in the deck, and your other decks stay shared. The notes on this deck and its "AI changes" list are cleared.
 - **…** → **Allowed apps** in ✨ AI: revoke a whole app, or one deck.

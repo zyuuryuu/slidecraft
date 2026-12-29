@@ -14,7 +14,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/client";
 import { createSession } from "../src/mcp/session";
 import { buildServer } from "../src/mcp/server";
 import { aiSide } from "./helpers/shared-docs";
-import { DocRegistry, MemTemplateStore, type HostContext, type DocEntry, type TemplateStore } from "../src/mcp/host-core";
+import { DocRegistry, MemTemplateStore, undoDoc, type HostContext, type DocEntry, type TemplateStore } from "../src/mcp/host-core";
 
 let templateB64: string;
 beforeAll(() => {
@@ -152,7 +152,7 @@ describe("buildServer host mode — multi-doc lifecycle", () => {
 });
 
 describe("buildServer host mode — template selection (S2 増分2)", () => {
-  it("register_templates (GUI) → list_templates → use_template MINTS a doc titled after the template", async () => {
+  it("register_templates (GUI) → list_templates → use_template MINTS a doc titled after its manuscript", async () => {
     const store = new MemTemplateStore();
     const h = makeHost(false, store); // gui role
     const client = await connect(h.host);
@@ -165,7 +165,7 @@ describe("buildServer host mode — template selection (S2 増分2)", () => {
     expect(used.docId).toBeTruthy();
     expect(used.slideCount).toBeGreaterThan(1);
     expect(h.getActive()).toBe(used.docId); // use_template selects the minted doc
-    expect(h.opened.map((e) => e.title)).toEqual(["社内テンプレ"]); // tab named after the template
+    expect(h.opened.map((e) => e.title)).toEqual(["表紙"]); // #1303: its own title, not the template's
   });
 
   it("use_template with an unknown id is never-silent (ok:false, unknown-template) and mints nothing", async () => {
@@ -178,6 +178,38 @@ describe("buildServer host mode — template selection (S2 増分2)", () => {
     expect(r.code).toBe("unknown-template");
     expect(h.opened).toEqual([]); // no doc minted
     expect(h.registry.size).toBe(0);
+  });
+
+  it("a doc made from a template is called by its first slide's title as soon as somebody writes one (#1303)", async () => {
+    const h = makeHost(true, undefined, new DocRegistry());
+    h.host.registry = aiSide(h.registry).registry;
+    const store = new MemTemplateStore();
+    store.register([{ id: "m1", name: "社内テンプレ", builtin: false, bytes: new Uint8Array(Buffer.from(templateB64, "base64")) }]);
+    h.host.templates = store;
+    const client = await connect(h.host);
+    const titleOf = async (docId: string) => ((await call(client, "list_documents", { docId })).data as { documents: { title: string }[] }).documents[0].title;
+    const make = async (tool: string, args: object) => ((await call(client, tool, { ...args })).data as { docId: string }).docId;
+
+    expect(await titleOf(await make("use_template", { id: "m1", markdown: "# 店舗アプリ 半期ふり返り" }))).toBe("店舗アプリ 半期ふり返り");
+
+    const later = await make("use_template", { id: "m1" });
+    expect(await titleOf(later)).toBe("社内テンプレ");
+    await call(client, "insert_slide", { docId: later, index: 0, markdown: "# 二枚目", position: "after" });
+    expect(await titleOf(later)).toBe("社内テンプレ"); // the first slide still holds the sample
+    await call(client, "get_deck_markdown", { docId: later });
+    await call(client, "set_deck_markdown", { docId: later, markdown: "# 四半期レビュー" });
+    expect(await titleOf(later)).toBe("四半期レビュー");
+    expect(undoDoc(h.registry.get(h.registry.list()[1].docId)).ok).toBe(true); // the human takes it back
+    expect(await titleOf(later)).toBe("社内テンプレ");
+
+    const own = await make("new_project", { templateBase64: templateB64, markdown: "# 旧" });
+    await call(client, "set_slide_markdown", { docId: own, index: 0, markdown: "# 新" });
+    expect(await titleOf(own)).toBe("新");
+
+    const scft = ((await call(client, "save_project", { docId: own, includeBase64: true })).data as { dataBase64: string }).dataBase64;
+    const opened = await make("open_project", { dataBase64: scft });
+    await call(client, "set_slide_markdown", { docId: opened, index: 0, markdown: "# 開いた後の題名" });
+    expect(await titleOf(opened)).toBe("新"); // an opened project keeps its name
   });
 
   it("list_templates without a registry accessor guides to create_template (ok:false, template-registry-unavailable)", async () => {
@@ -230,7 +262,7 @@ describe("buildServer host mode — template selection (S2 増分2)", () => {
     const used = (await call(client, "use_template", { id: "midnight", markdown: NEW_MD })).data as { docId: string; slideCount: number };
     expect(used.docId).toBeTruthy();
     expect(used.slideCount).toBeGreaterThan(1);
-    expect(h.opened.map((e) => e.title)).toEqual(["Midnight"]); // tab named after the built-in preset
+    expect(h.opened.map((e) => e.title)).toEqual(["表紙"]); // #1303: a manuscript came with it → its first slide's title
   });
 
   it("a registered GUI store still wins over the built-in fallback even when host.solo is (incorrectly) set — collab truth is never shadowed", async () => {

@@ -16,7 +16,7 @@ import type { useDeckController } from "./useDeckController";
 
 type Controller = Pick<
   ReturnType<typeof useDeckController>,
-  | "docs" | "activeId" | "activeSlide" | "selected" | "closeDoc" | "linkHostDoc" | "markSaved" | "setHostDocTemplate" | "setHostDeck" | "openHostDoc" | "releaseHostDoc"
+  | "docs" | "activeId" | "activeSlide" | "selected" | "closeDoc" | "linkHostDoc" | "markSaved" | "setHostDocTemplate" | "setHostDeck" | "openHostDoc" | "nameHostDocs" | "releaseHostDoc"
   | "flushHostEdits" | "mergeUnsentEdits"
 >;
 
@@ -24,12 +24,13 @@ export function useCollabDocs({ controller: c, notify, ...rest }: Pick<UseCollab
   const front = c.docs.find((d) => d.id === c.activeId)?.hostDocId;
   const collab = useCollab({
     ...rest,
-    applyDeck: (d, isInitial, docId) => c.setHostDeck(docId, d && docId === front ? c.mergeUnsentEdits(d) : d, isInitial ? "silent" : "commit"),
+    applyDeck: (d, isInitial, docId) => c.setHostDeck(docId, d && c.mergeUnsentEdits(docId, d), isInitial ? "silent" : "commit"),
     applyHostTemplate: c.setHostDocTemplate, // #616: an AI template swap reaches the tab showing that doc
-    onNewHostDoc: (docId, title, content) => c.openHostDoc(docId, title || i18n.t("controller.untitledDoc"), content),
+    onNewHostDoc: (docId, title, content) => c.openHostDoc(docId, title, content),
+    onHostTitles: c.nameHostDocs,
     flushEdits: c.flushHostEdits,
     onHostDocEnded: (docId, content, unused) => {
-      c.releaseHostDoc(docId, content && docId === front ? { ...content, deck: c.mergeUnsentEdits(content.deck, true) } : content);
+      c.releaseHostDoc(docId, content && { ...content, deck: c.mergeUnsentEdits(docId!, content.deck, true) });
       if (unused && docId === front) notify(i18n.t("collab.sharingEndedUnused"));
     },
   });
@@ -47,7 +48,7 @@ export function useCollabDocs({ controller: c, notify, ...rest }: Pick<UseCollab
   // made in; stale/empty results surface a never-silent toast.
   const { sendSlideMarkdown, serverUndo, serverRedo } = collab;
   const bridge = useMemo(
-    () => (front ? { sendSlideMarkdown: (index: number, md: string) => sendSlideMarkdown(index, md, front), serverUndo, serverRedo, notify } : null),
+    () => (front ? { docId: front, sendSlideMarkdown: (index: number, md: string) => sendSlideMarkdown(index, md, front), serverUndo, serverRedo, notify } : null),
     [front, sendSlideMarkdown, serverUndo, serverRedo, notify],
   );
   // #1011: which AI may use the document of a tab, and whether it changed since the tab was last in front.

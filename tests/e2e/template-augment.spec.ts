@@ -67,7 +67,7 @@ test.describe("テンプレを強化 (#568 / #612 menu entry)", () => {
     // …and the menu item is disabled, saying so
     const after = await augmentItem(page);
     await expect(after).toBeDisabled();
-    await expect(after).toContainText("足りないレイアウトはありません");
+    await expect(after).toContainText("不足しているレイアウトはありません");
   });
 
   test("cancelling the confirmation changes nothing", async ({ page }) => {
@@ -118,7 +118,7 @@ test.describe("テンプレを強化 (#568 / #612 menu entry)", () => {
     const step = (n: number) => `<!-- col -->\n### 手順${n}\n- 内容${n}\n${long}`;
     await seedDeck(page, `${SEED_MD}\n\n---\n\n# 進め方\n\n${[1, 2, 3].map(step).join("\n\n")}\n\n---\n\n# 最後に\n\n- 以上`);
     await importMaster(page, "Dirty_Legacy43_TemplateOnly.pptx", "legacy.pptx");
-    const summary = page.getByRole("button", { name: /詳細を見る|課題/ }).first();
+    const summary = page.getByRole("button", { name: /詳細を表示|課題/ }).first();
     await summary.click();
     const vanish = page.getByText(/出力時に消えます.*「テンプレートを強化」で 3 列のレイアウトを追加すると入ります/);
     await expect(vanish).toBeVisible();

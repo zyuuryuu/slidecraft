@@ -31,7 +31,7 @@ test("表のマスを直し、範囲を選んで赤枠を付け、行を足し�
   await expect(page.locator("td[data-selected]")).toHaveCount(2);
   await page.getByRole("button", { name: "赤丸" }).click();
   await cell(page, 0, 0).click();
-  await page.getByRole("button", { name: "行: ＋下に" }).click();
+  await page.getByRole("button", { name: "行: ＋下" }).click();
   await expect(cell(page, 1, 0)).toBeFocused();
   await page.keyboard.type("HTML");
   const md = await markdown(page);
@@ -76,19 +76,19 @@ test("列の揃えと強調をフォームで付けると、プレビューの�
   expect(await markdown(page)).toContain("| --- | :-: | --- |");
 });
 
-test("数字を見せるボタンと円の評価を押すと、プレビューの表に棒と円が出る（ADR-0052）", async ({ page }) => {
+test("数字の表示ボタンと円の評価を押すと、プレビューの表に棒と円が出る（ADR-0052）", async ({ page }) => {
   await page.goto("/");
   await seedDeck(page, "# 表紙\n\n---\n\n# 事業\n\n| 事業 | 売上 | 評価 |\n|---|---|---|\n| 法人 | 128 | 済 |\n| 個人 | 64 | 済 |\n\n---\n\n# まとめ\n\n- 終わり");
   await select(page, "事業");
   await cell(page, 1, 1).click();
-  await page.getByRole("group", { name: "数字を見せる" }).getByRole("button", { name: "棒" }).click();
+  await page.getByRole("group", { name: "数字の表示" }).getByRole("button", { name: "棒" }).click();
   await cell(page, 1, 2).click();
   await page.getByRole("button", { name: "75% 塗った円" }).click();
   await expect(cell(page, 1, 2)).toHaveValue("◕");
   await cell(page, 1, 1).click();
-  await page.getByRole("group", { name: "数字を見せる" }).getByRole("button", { name: "濃淡" }).click();
-  await page.getByLabel("良し悪し").selectOption("low");
-  await expect(page.getByLabel("良し悪し")).toHaveValue("low");
+  await page.getByRole("group", { name: "数字の表示" }).getByRole("button", { name: "濃淡" }).click();
+  await page.getByLabel("良否").selectOption("low");
+  await expect(page.getByLabel("良否")).toHaveValue("low");
   const shapes = page.locator("[data-table-shapes]").last();
   await expect(shapes.locator("rect")).toHaveCount(2);
   await expect(shapes.locator("[data-rating='3']")).toHaveCount(1);

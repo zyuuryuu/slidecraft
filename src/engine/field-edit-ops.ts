@@ -2,7 +2,7 @@
  * field-edit-ops.ts — #106 P2 / ADR-0019: placeholder TEXT ops. The model rewrites only the field(s)
  * it changes — `[{ "op": "setField", "idx": "<idx>", "text": "<the field's new text>" }]` — and the
  * engine merges them through the SAME primitive the GUI field editor uses (slide-form/TextFields.updatePlaceholder:
- * applyFieldEdit + textToParagraphs, R8). Every other placeholder, the figure, the table, the layout pin
+ * applyFieldEdit + readFieldText, R8). Every other placeholder, the figure, the table, the layout pin
  * stay verbatim (the whole-slide Markdown round-trip the full-text path takes is where drift came from).
  *
  * Scope: setField rewrites a placeholder the slide ALREADY carries (blank text clears it, as in the
@@ -15,7 +15,8 @@
 import { z } from "zod";
 import type { SlideIR } from "./slide-schema";
 import { applyFieldEdit } from "./placeholder-binding";
-import { paragraphsToText, textToParagraphs } from "./field-text";
+import { paragraphsToText } from "./field-text";
+import { readFieldText } from "./field-read";
 import { parseJsonLoose } from "./json-salvage";
 
 const SetFieldOp = z.object({
@@ -71,7 +72,7 @@ export function malformedFieldOpsNotice(raw: string): string | null {
 const idxList = (slide: SlideIR): string => slide.placeholders.map((p) => p.idx).join(", ") || "なし";
 
 /**
- * Merge setField ops in order, each through applyFieldEdit(textToParagraphs(text)) — exactly the field
+ * Merge setField ops in order, each through applyFieldEdit(readFieldText(text)) — exactly the field
  * editor's write. Untouched placeholders are the same objects (byte-identical). An idx the slide does
  * not carry (at that point in the batch) is skipped and reported; the batch never aborts. When nothing
  * applied, the ORIGINAL slide object is returned so there is no spurious diff.
@@ -88,7 +89,7 @@ export function applyFieldEditOps(slide: SlideIR, ops: FieldEditOps): { slide: S
       });
       continue;
     }
-    placeholders = applyFieldEdit(placeholders, o.idx, textToParagraphs(o.text));
+    placeholders = applyFieldEdit(placeholders, o.idx, readFieldText(o.idx, o.text));
     dirty = true;
   }
   return { slide: dirty ? { ...slide, placeholders } : slide, skipped };

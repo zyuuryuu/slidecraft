@@ -35,6 +35,7 @@ import { takePendingOpenPaths, onOpenFileRequested } from "./ipc/file-open";
 import { openDocs } from "./ipc/docs";
 import { useRecovery } from "./components/useRecovery";
 import RecoveryDialog from "./components/RecoveryDialog";
+import { useInsertImage } from "./components/useInsertImage";
 import { useFileDrop } from "./components/useFileDrop";
 import { useFileKeys } from "./components/useFileKeys";
 import { describeRepairPlan, describeAugmentPlan } from "./components/apply-template";
@@ -53,17 +54,6 @@ import { materializeDerivedSlides } from "./engine/deck-sections";
 import { masterOverrides } from "./engine/slide-masters";
 import { ooxmlBytes } from "./engine/ooxml-zip";
 
-/** Measure an image's intrinsic aspect (w/h) from a data URL, for aspect-lock + cover cropping (案B).
- *  Resolves undefined if it can't decode (e.g. SVG without intrinsic size) — the image still inserts. */
-function measureImageAspect(dataUrl: string): Promise<number | undefined> {
-  return new Promise((res) => {
-    const im = new Image();
-    im.onload = () => res(im.naturalWidth && im.naturalHeight ? im.naturalWidth / im.naturalHeight : undefined);
-    im.onerror = () => res(undefined);
-    im.src = dataUrl;
-  });
-}
-
 export default function App() {
   const controller = useDeckController();
   const {
@@ -78,7 +68,7 @@ export default function App() {
     handleGenerateToc, handleRegenerateStaticToc,
     diagnostics, handleFixIssue, handleVisualizeSlide, currentSlideMd, currentSlideFields, currentSlideData,
     handleSlideMdChange, currentSlide, currentLayoutName, currentLayout, layoutSuggestions, handleCursorLine, handleSlideClick,
-    catalog, setDeck, docs, activeId, switchDoc, openDoc, editLockedRef, collabRef,
+    catalog, setDeck, docs, activeId, switchDoc, openDoc, handleNewDoc, editLockedRef, collabRef,
   } = controller;
   const { t } = useTranslation();
   // 表示用の materialize 済み deck（#275）: 左サムネイル一覧（SlideList）と右プレビュー（SlidePreview）
@@ -288,26 +278,7 @@ export default function App() {
     save: () => void saveAndSay(handleSaveProject), saveAs: () => void saveAndSay(handleSaveProjectAs ?? handleSaveProject), open: () => void handleOpenProject(),
   });
 
-  // Paste an image (⌘/Ctrl+V) → insert onto the current slide as a data URI. Only intercepts an IMAGE
-  // clipboard item; text paste (into the editor / fields) falls through untouched. Robust across webviews.
-  useEffect(() => {
-    const onPaste = (e: ClipboardEvent) => {
-      const items = e.clipboardData?.items;
-      if (!items) return;
-      for (const item of items) {
-        if (!item.type.startsWith("image/")) continue;
-        const blob = item.getAsFile();
-        if (!blob) continue;
-        e.preventDefault();
-        const reader = new FileReader();
-        reader.onload = async () => { if (typeof reader.result === "string") { handleInsertImage(reader.result, "", await measureImageAspect(reader.result)); notify(t("app.imagePasted")); } };
-        reader.readAsDataURL(blob);
-        return;
-      }
-    };
-    window.addEventListener("paste", onPaste);
-    return () => window.removeEventListener("paste", onPaste);
-  }, [handleInsertImage, notify, t]);
+  const insertDroppedImage = useInsertImage(handleInsertImage, notify);
 
   // OS file association (ADR-0024): a .scft opened via double-click / "open with" is handed to us by
   // the Rust side (argv on Win/Linux, the Apple open event on macOS) and queued. Drain it on mount
@@ -333,14 +304,14 @@ export default function App() {
   // Files dropped on the window. In the draft dialog a drop changes nothing behind it.
   useFileDrop({
     openProject: handleOpenProjectFile, importTemplate: importPicked, blocked: subMode === "import", notify,
-    insertImage: async (url) => { handleInsertImage(url, "", await measureImageAspect(url)); notify(t("app.imageInserted")); },
+    insertImage: insertDroppedImage,
   });
 
-  // AI-fix handoff (ReviewBar "✨直す"): select the slide + open AI Assist with a fix
+  // AI-fix handoff (ReviewBar "✨修正"): select the slide + open AI Assist with a fix
   // prompt pre-filled, so the human sees/edits the instruction before generating. `ts`
   // re-seeds even when the same issue is clicked twice.
   const [aiSeed, setAiSeed] = useState<{ prompt: string; ts: number } | undefined>(undefined);
-  // Which half of the ✨ panel to show (✨直す → in-app AI, a memo badge → the AI-app section); gone once the panel closes.
+  // Which half of the ✨ panel to show (✨修正 → in-app AI, a memo badge → the AI-app section); gone once the panel closes.
   const [aiRequest, setAiRequest] = useState<AiHubRequest | undefined>(undefined);
   const handleAiFix = (slideIndex: number, prompt: string) => {
     selectSlide(slideIndex);
@@ -393,7 +364,13 @@ export default function App() {
         />
       </div>
 
-      {/* #613: ONE notice strip under the toolbar (flow, not overlay) — approval > collab lock (#689) > template adjust >
+      {/* The open documents, above the notice strip: that one is about the document in front, and the tabs must not move when it changes.
+          #774: switching re-points the projection (useCollabTabs); closing a host-doc tab while collaborating says why. */}
+      <div inert={bgInert}>
+        <DocTabs marks={marks} docs={docs} activeId={activeId} onSwitch={switchDoc} onClose={collabTabs.handleCloseDoc} onNew={handleNewDoc} />
+      </div>
+
+      {/* #613: ONE notice strip under the tabs (flow, not overlay) — approval > collab lock (#689) > template adjust >
           intake (progress/result) > update notice (ADR-0021); the others wait behind a "+N" badge. */}
       <NoticeSlot
         approval={{ count: pendingApprovals, unsaved: collab.grantsUnsaved, onDismissUnsaved: collab.dismissGrantsUnsaved }} collabLock={editLocked ? { onEnd: sharing.end } : null}
@@ -424,9 +401,6 @@ export default function App() {
             ai={ai}
             onOpenDraft={handleEnterImport} draftGate={draftGate}
           />}>
-        {/* Multi-document tabs — only rendered when >1 project is open */}
-        {/* #774: switching re-points the projection (useCollabTabs); closing a host-doc tab while collaborating says why. */}
-        <DocTabs marks={marks} docs={docs} activeId={activeId} onSwitch={switchDoc} onClose={collabTabs.handleCloseDoc} />
         {/* Non-destructive review, where you work — fix in deck (undoable) */}
         <ReviewBar
           warnIssues={warn(editIssues)}

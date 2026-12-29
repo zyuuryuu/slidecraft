@@ -115,7 +115,7 @@ impl Env {
         Ok(Env {
             windows,
             macos: cfg!(target_os = "macos"),
-            home: var(if windows { "USERPROFILE" } else { "HOME" }).ok_or("ホームフォルダが分かりません")?,
+            home: var(if windows { "USERPROFILE" } else { "HOME" }).ok_or("ホームフォルダを特定できません")?,
             appdata: var("APPDATA"),
             localappdata: var("LOCALAPPDATA"),
             copilot_home: var("COPILOT_HOME"),
@@ -275,7 +275,7 @@ fn plan(app: AiApp, env: &Env, server: &[String]) -> AppPlan {
 fn write_config(path: &Path, text: &str) -> Result<Option<PathBuf>, String> {
     let err = |e: std::io::Error| e.to_string();
     let real = if path.exists() { fs::canonicalize(path).map_err(err)? } else { path.to_path_buf() };
-    let dir = real.parent().ok_or("フォルダが分かりません")?;
+    let dir = real.parent().ok_or("設定ファイルのフォルダを特定できません")?;
     fs::create_dir_all(dir).map_err(err)?;
     let stamp = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or_default();
     let beside = |suffix: String| {
@@ -310,7 +310,7 @@ fn apply(app: AiApp, env: &Env, server: &[String]) -> Outcome {
         Action::Manual { reason, path, detail } => Outcome::Manual { reason, path, detail },
         Action::File { path: shown, entry } => {
             let run = || {
-                let path = env.config(app).ok_or("設定ファイルの場所が分かりません")?;
+                let path = env.config(app).ok_or("設定ファイルの場所を特定できません")?;
                 let text = read_config(&path)?;
                 write_config(&path, &set_entry(&text, SERVER_NAME, &entry)?)
             };
