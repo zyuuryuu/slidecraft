@@ -1,0 +1,101 @@
+name: UAT build
+
+# Test installers for the owner's own check BEFORE the v0.7.0 tag. Never merge this branch.
+# Same build steps as release.yml, but no tag, no GitHub Release, no attestation: the files are
+# workflow artifacts that expire. The app source is identical to PR #1079 (only this file is added).
+on:
+  push:
+    branches: ["claude/uat-build-*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            args: "--target aarch64-apple-darwin"
+            triple: aarch64-apple-darwin
+            mcpb: darwin-arm64
+          - platform: windows-latest
+            args: ""
+            triple: x86_64-pc-windows-msvc
+            mcpb: win32-x64
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
+        with:
+          targets: ${{ startsWith(matrix.platform, 'macos') && 'aarch64-apple-darwin' || '' }}
+
+      - run: npm ci
+
+      # Stage the Node runtime as the externalBin sidecar for THIS matrix target. Must precede
+      # tauri-action: Tauri validates externalBin existence at build time. (Bundles the collab host.)
+      - name: Stage Node sidecar (externalBin)
+        run: node scripts/stage-node.mjs ${{ matrix.triple }}
+
+      # Stage the llamafile runtime (in-app offline AI). Assimilates the APE to the runner's native
+      # format on its own OS (matrix runner OS == triple OS), so it's runnable + codesignable.
+      - name: Stage llamafile sidecar (externalBin)
+        run: node scripts/stage-llamafile.mjs ${{ matrix.triple }}
+
+      # Ad-hoc sign the bundled child binaries BEFORE Tauri packages them (inside-out signing order).
+      # The app SPAWNS node + llamafile as separate processes; on Apple Silicon the kernel refuses to
+      # exec an UNSIGNED binary ("killed: 9"), so each sidecar needs its own signature — the outer
+      # app's signature does not cover child processes. `-s -` is ad-hoc (FREE, no Apple account); we
+      # deliberately DO NOT pass `--options runtime` (hardened runtime) because llamafile JITs its
+      # GGML kernels and hardened runtime would block executable memory. Distribution is via a
+      # Homebrew cask, which strips com.apple.quarantine on install, so notarization is not required.
+      - name: Ad-hoc sign bundled sidecars (macOS)
+        if: startsWith(matrix.platform, 'macos')
+        run: |
+          codesign --force --sign - "src-tauri/binaries/node-${{ matrix.triple }}"
+          codesign --force --sign - "src-tauri/binaries/llamafile-${{ matrix.triple }}"
+          codesign --verify --verbose "src-tauri/binaries/node-${{ matrix.triple }}"
+          codesign --verify --verbose "src-tauri/binaries/llamafile-${{ matrix.triple }}"
+
+      - name: Build the installers (no release upload)
+        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
+        with:
+          args: ${{ matrix.args }} --config src-tauri/tauri.bundle.conf.json
+
+      - name: Build the Claude Desktop bundle (.mcpb)
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/build-mcpb.mjs ${{ matrix.mcpb }}
+          npx --no-install mcpb pack "dist/mcpb/${{ matrix.mcpb }}" "dist/mcpb/slidecraft-${{ matrix.mcpb }}.mcpb"
+
+      - name: Collect
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p uat/installer uat/mcpb
+          find src-tauri/target -path '*/release/bundle/*' \( -name '*.dmg' -o -name '*-setup.exe' \) -exec cp {} uat/installer/ \;
+          cp dist/mcpb/*.mcpb uat/mcpb/
+          [ "$(ls uat/installer | wc -l)" -eq 1 ]
+          (cd uat && find installer mcpb -type f -exec shasum -a 256 {} +)
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: SlideCraft-0.7.0-uat-${{ matrix.mcpb }}-installer
+          path: uat/installer/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: SlideCraft-0.7.0-uat-${{ matrix.mcpb }}-mcpb
+          path: uat/mcpb/*
+          if-no-files-found: error
+          retention-days: 30
