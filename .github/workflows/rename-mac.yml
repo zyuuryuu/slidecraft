@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   upgrade-mac:
-    timeout-minutes: 12
+    timeout-minutes: 20
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -37,8 +37,12 @@ jobs:
           cask=packaging/homebrew/Casks/alledito.rb
           sed -i '' -e "s|^  url .*|  url \"file://$dmg\"|" -e "s|^  sha256 .*|  sha256 \"$sha\"|" -e '/livecheck do/,/^  end/d' "$cask"
           tap="$(brew --repository)/Library/Taps/zyuuryuu/homebrew-slidecraft"
-          node scripts/mirror-cask.mjs "$tap"
-          (cd "$tap" && git add -A && git -c user.name=t -c user.email=t@example.com commit -qm t && ls -R . && cat cask_renames.json)
+          # The tap's remote is a local copy, so `brew update` sees the rename arrive like it will from GitHub.
+          git clone -q --bare "$tap" /tmp/tap.git; git -C "$tap" remote set-url origin /tmp/tap.git
+          git clone -q /tmp/tap.git /tmp/w
+          node scripts/mirror-cask.mjs /tmp/w
+          (cd /tmp/w && git add -A && git -c user.name=t -c user.email=t@example.com commit -qm t && git push -q origin HEAD)
+          brew update
           brew list --cask
           brew upgrade --cask || true
           brew list --cask
