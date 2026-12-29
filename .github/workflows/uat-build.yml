@@ -16,10 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: macos-latest
-            args: "--target aarch64-apple-darwin"
-            triple: aarch64-apple-darwin
-            mcpb: darwin-arm64
+          # macOS (darwin-arm64) was built from the same source by run 52419696337.
           - platform: windows-latest
             args: ""
             triple: x86_64-pc-windows-msvc
@@ -84,7 +81,7 @@ jobs:
           find src-tauri/target -path '*/release/bundle/*' \( -name '*.dmg' -o -name '*-setup.exe' \) -exec cp {} uat/installer/ \;
           cp dist/mcpb/*.mcpb uat/mcpb/
           [ "$(ls uat/installer | wc -l)" -eq 1 ]
-          (cd uat && find installer mcpb -type f -exec shasum -a 256 {} +)
+          (cd uat && find installer mcpb -type f -exec openssl dgst -sha256 {} +)
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
