@@ -14,6 +14,8 @@
   （大きいデッキで base64 の +33% と AI コンテキスト圧迫を避ける）。
   詳細は下記「scoped fs 入出力」。
 
+- **以前の名前**：v0.6.0 までは SlideCraft（コマンドは `slidecraft-mcp`）。その名前の登録も動く（[ADR-0055](adr/0055-rename-to-alledito.md)）。
+
 ---
 
 ## 使い方は 2 通り

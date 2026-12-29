@@ -17,7 +17,7 @@ Alledito inherits the design from your company's slide master, keeps you in the 
 > [MCP](https://zyuuryuu.github.io/slidecraft/en/guide/mcp.html) ·
 > [FAQ](https://zyuuryuu.github.io/slidecraft/en/guide/faq.html)
 
-Built with Tauri v2 + React + TypeScript. **Apache-2.0**.
+Built with Tauri v2 + React + TypeScript. **Apache-2.0**. Called SlideCraft up to v0.6.0 ([how to upgrade](https://zyuuryuu.github.io/slidecraft/en/guide/installation.html#from-slidecraft)).
 
 ## Why Alledito
 

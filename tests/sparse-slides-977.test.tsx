@@ -143,7 +143,7 @@ it("グループの枠やラベルも枠の中に収まる。グラフは対象�
 describe("対象外は変わらない", () => {
   it("社外のテンプレートは、項目の間を 1 行と 1/4 まで広げ、枠・文字の大きさ・図の置き方は変えない", async () => {
     const zip = await JSZip.loadAsync(bytesOf(FILES.find((f) => f.includes("技術報告"))!));
-    zip.file("docProps/core.xml", (await zip.file("docProps/core.xml")!.async("string")).replace("Alledito</dc:creator>", "ACME</dc:creator>"));
+    zip.file("docProps/core.xml", (await zip.file("docProps/core.xml")!.async("string")).replace("SlideCraft</dc:creator>", "ACME</dc:creator>"));
     const t = await loadTemplate(await zip.generateAsync({ type: "uint8array" }));
     const layout = t.layouts.find((l) => l.name === ONE)!;
     const before = layout.placeholders.find((p) => p.name === "Body.Center")!;

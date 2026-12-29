@@ -120,7 +120,7 @@ describe.each(FILES)("%s", (file) => {
 
 it("社外のテンプレートでは、題名も本文も、語の途中か 1〜2 文字で折れるときだけ文節で折る", async () => {
   const zip = await JSZip.loadAsync(readFileSync(resolve(DIR, FILES.find((f) => f.includes("Pitch"))!)));
-  zip.file("docProps/core.xml", (await zip.file("docProps/core.xml")!.async("string")).replace("Alledito</dc:creator>", "ACME</dc:creator>"));
+  zip.file("docProps/core.xml", (await zip.file("docProps/core.xml")!.async("string")).replace("SlideCraft</dc:creator>", "ACME</dc:creator>"));
   const acme = await zip.generateAsync({ type: "uint8array" });
   const body = async (text: string) => textIn((await exported(acme, `<!-- slide: Column.3Body.Equal -->\n# ${TITLE}\n\n<!-- col -->\n- ${text}\n\n<!-- col -->\n- 短い\n\n<!-- col -->\n- 短い`)).xml, "Body1.Left");
   const { xml } = await exported(acme, `<!-- slide: Content.1Body.Single -->\n# ${TITLE}\n\n- 本文`);

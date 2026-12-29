@@ -55,6 +55,10 @@ claude mcp add alledito -- alledito-mcp           # for Claude Code
 
 **Windows (`.exe` / `.msi`) and Linux (`.deb` / `.rpm`)** — installers from **v0.6.0 on** also put `alledito-mcp` on your PATH (per user; removed on uninstall), so the same one-line command works. On Windows it takes effect in terminals opened **after** the install. For an AppImage, extract it with `--appimage-extract` and register the absolute path of `squashfs-root/usr/bin/alledito-mcp`.
 
+::: info The former name (slidecraft-mcp)
+Up to v0.6.0 the app was called SlideCraft and this command was `slidecraft-mcp`. Entries with that name keep working. The ✨ AI connection screen can also replace them with the Alledito item.
+:::
+
 When registering via mcp.json in Claude Desktop / Cursor, write `{"command": "alledito-mcp"}`. To point directly at the bundled node plus cli.cjs without using the launcher, and for per-OS details, see "Two ways to use it" in the [MCP server specification](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md).
 
 ### B. Launch from source (development version)

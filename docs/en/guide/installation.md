@@ -34,6 +34,25 @@ On macOS that means Safari 17.4 or later (macOS 14.4+, or macOS 12.7 / 13.6 with
 on Windows, WebView2 (auto-updated, so normally already met); on Linux, webkit2gtk 2.44 or later.
 :::
 
+### Installing over SlideCraft {#from-slidecraft}
+
+Alledito was called **SlideCraft** up to v0.6.0. On a computer that has SlideCraft, running the same kind of installer
+replaces it with Alledito. Settings, imported templates and saved `.scft` files stay as they are.
+AI apps registered with the command name `slidecraft-mcp` keep working.
+
+| What you used | Steps |
+|---|---|
+| Windows `.exe` | Run the Alledito `.exe`. The app stays in the existing `SlideCraft` folder |
+| Windows `.msi` | Run the Alledito `.msi` |
+| Homebrew | Run `brew update`, then `brew upgrade` |
+| macOS `.dmg` | Put Alledito into Applications, then delete `SlideCraft.app` |
+| Linux `.deb` / `.rpm` | Install the Alledito package. The SlideCraft package is removed automatically |
+| Linux `.AppImage` | Replace the file with the new one |
+
+- **To switch between `.exe` and `.msi` on Windows**, uninstall SlideCraft first. Otherwise both stay in the app list.
+- **On macOS** the app moves from `SlideCraft.app` to `Alledito.app`. If an AI app such as Claude Desktop was registered with the
+  app's location, add Alledito to its settings again in the ✨ AI connection screen.
+
 ### Windows
 
 The simplest path is to download and run the `.msi`. The same release may also include a `.exe` (NSIS) installer.

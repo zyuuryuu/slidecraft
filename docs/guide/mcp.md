@@ -54,6 +54,10 @@ claude mcp add alledito -- alledito-mcp           # Claude Code の場合
 
 **Windows（`.exe` / `.msi`）・Linux（`.deb` / `.rpm`）** — **v0.6.0 以降**のインストーラも `alledito-mcp` を PATH に置くので（ユーザ単位・アンインストールで除去）、同じ 1 行で登録できます。Windows はインストール後に**新しく開いた**ターミナルから有効です。AppImage は `--appimage-extract` で展開した `squashfs-root/usr/bin/alledito-mcp` の絶対パスを登録します。
 
+::: info 以前の名前（slidecraft-mcp）
+アプリの名前が SlideCraft だった v0.6.0 まで、このコマンドは `slidecraft-mcp` でした。その名前の登録も動きます。✨ AI の接続画面から、Alledito の項目に置き換えることもできます。
+:::
+
 Claude Desktop / Cursor など mcp.json で登録する場合は `{"command": "alledito-mcp"}` を書きます。ランチャを使わず、同梱 node ＋ cli.cjs を直接指す方法や OS 別の詳細は [MCP サーバ仕様](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md) の「使い方は 2 通り」を参照してください。
 
 ### B. ソースから起動（開発版）

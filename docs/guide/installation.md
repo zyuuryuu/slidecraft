@@ -7,6 +7,7 @@ Alledito は Windows / macOS / Linux 向けのデスクトップアプリです�
 このページでは次を扱います。
 
 - [配布インストーラの入手（OS 別）](#配布インストーラの入手-os-別)
+- [SlideCraft から上書きする](#from-slidecraft)
 - [macOS の初回起動（ad-hoc 署名の注意）](#macos)
 - [ソースからの開発起動](#ソースからの開発起動)
 
@@ -33,6 +34,25 @@ Mermaid の図を描くには、OS の WebView が WebKit 17.4 相当以上で�
 macOS は Safari 17.4 以上（macOS 14.4 以降、または Safari を更新した macOS 12.7／13.6）、
 Windows は WebView2（自動更新されるので通常は対応済み）、Linux は webkit2gtk 2.44 以上です。
 :::
+
+### SlideCraft から上書きする {#from-slidecraft}
+
+Alledito は、v0.6.0 まで **SlideCraft** という名前でした。SlideCraft が入っている PC では、同じ種類のインストーラを
+実行すると SlideCraft が Alledito に置き換わります。設定・取り込んだテンプレート・保存した `.scft` は、そのまま使えます。
+AI アプリの登録は、`slidecraft-mcp` というコマンド名のままでも動きます。
+
+| 使っていた形式 | 手順 |
+|---|---|
+| Windows `.exe` | Alledito の `.exe` を実行します。インストール先は、元の `SlideCraft` フォルダのままです |
+| Windows `.msi` | Alledito の `.msi` を実行します |
+| Homebrew | `brew update` の後に `brew upgrade` を実行します |
+| macOS `.dmg` | Alledito を「アプリケーション」に入れた後、`SlideCraft.app` を削除します |
+| Linux `.deb` / `.rpm` | Alledito のパッケージを導入します。SlideCraft のパッケージは自動で外れます |
+| Linux `.AppImage` | 新しいファイルに置き換えます |
+
+- **Windows で `.exe` と `.msi` を替えるとき**は、先に SlideCraft をアンインストールします。替えないと、両方がアプリの一覧に残ります。
+- **macOS** では、アプリの場所が `SlideCraft.app` から `Alledito.app` に変わります。Claude Desktop などにアプリの場所を登録していた場合は、
+  ✨ AI の接続画面で、その AI アプリの設定にもう一度追加します。
 
 ### Windows
 
