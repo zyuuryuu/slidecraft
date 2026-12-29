@@ -1,0 +1,54 @@
+name: Rename trial
+
+# Proves that Alledito installs over SlideCraft (ADR-0055). Never merge this branch.
+on:
+  push:
+    branches: ["claude/rename-mac-*"]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  upgrade-mac:
+    timeout-minutes: 12
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: brew upgrade from the cask people have (slidecraft 0.6.0)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_ENV_HINTS: 1
+        run: |
+          set -euxo pipefail
+          gh run download 52483445274 --name new-mac --dir new
+          dmg="$PWD/$(ls new/*.dmg)"; sha="$(shasum -a 256 "$dmg" | cut -d' ' -f1)"
+          brew tap zyuuryuu/slidecraft
+          brew install --cask zyuuryuu/slidecraft/slidecraft
+          ls -d /Applications/*lide* ; ls -l "$(brew --prefix)/bin/slidecraft-mcp"
+          (open /Applications/SlideCraft.app &) ; sleep 20; pkill -f SlideCraft.app/Contents/MacOS/diagram || true
+          data="$HOME/Library/Application Support/com.slidecraft.desktop"; mkdir -p "$data"; echo kept > "$data/kept.txt"
+          # What cask-mirror.yml does to the tap after the release, with this build's .dmg.
+          cask=packaging/homebrew/Casks/alledito.rb
+          sed -i '' -e "s|^  url .*|  url \"file://$dmg\"|" -e "s|^  sha256 .*|  sha256 \"$sha\"|" -e '/livecheck do/,/^  end/d' "$cask"
+          tap="$(brew --repository)/Library/Taps/zyuuryuu/homebrew-slidecraft"
+          node scripts/mirror-cask.mjs "$tap"
+          (cd "$tap" && git add -A && git -c user.name=t -c user.email=t@example.com commit -qm t && ls -R . && cat cask_renames.json)
+          brew list --cask
+          brew upgrade --cask || true
+          brew list --cask
+          ls -d /Applications/*lide* /Applications/Alledito.app || true
+          ls -l "$(brew --prefix)/bin/" | grep -- -mcp
+          brew list --cask | grep -x alledito
+          [ -d /Applications/Alledito.app ] && [ ! -d /Applications/SlideCraft.app ]
+          for c in slidecraft-mcp alledito-mcp; do
+            (echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"0"}}}'; sleep 5) | "$c" 2>/dev/null | head -1 | grep -o '"serverInfo":{[^}]*}'
+          done
+          (open /Applications/Alledito.app &) ; sleep 20; pgrep -fl Alledito.app/Contents/MacOS/diagram
+          grep kept "$data/kept.txt"
+          for k in CFBundleName CFBundleDisplayName CFBundleIdentifier CFBundleShortVersionString; do echo "$k $(plutil -extract $k raw /Applications/Alledito.app/Contents/Info.plist || true)"; done
