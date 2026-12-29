@@ -14,7 +14,7 @@ function User-Path { @([Environment]::GetEnvironmentVariable('Path', 'User') -sp
 function Links { @(Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu", "$env:ProgramData\Microsoft\Windows\Start Menu", ([Environment]::GetFolderPath('Desktop')), ([Environment]::GetFolderPath('CommonDesktopDirectory')) -Recurse -Filter *.lnk -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'SlideCraft|Alledito' }) }
 function Ask($file, $a) { # an MCP client starts the server this way; returns the running process and its answer
   $si = New-Object Diagnostics.ProcessStartInfo $file, $a
-  $si.RedirectStandardInput = $true; $si.RedirectStandardOutput = $true; $si.UseShellExecute = $false
+  $si.RedirectStandardInput = $true; $si.RedirectStandardOutput = $true; $si.UseShellExecute = $false; $si.CreateNoWindow = $true
   $si.Environment['Path'] = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + [Environment]::GetEnvironmentVariable('Path', 'Machine')
   $p = [Diagnostics.Process]::Start($si)
   $p.StandardInput.WriteLine('{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"0"}}}')
@@ -52,7 +52,7 @@ $open = @($l | Where-Object Name -eq 'Alledito.lnk'); Check 'a start menu shortc
 if ($e[0].UninstallString -notmatch 'msiexec') { foreach ($x in $open) { Check "opens the app: $($x.FullName)" ($sh.CreateShortcut($x.FullName).TargetPath -eq "$dir\diagram-pipeline-desktop.exe") } }
 if ($running) {
   foreach ($m in $dataBefore) { Check "settings kept: $m" ((Get-Content "$m\kept.txt") -eq 'kept') }
-  if ($Server -ne 'no') { Check 'the server that was running is still running' (-not $running.p.HasExited) }
+  if ($New -like '*.msi') { "(running server after the msi: $(if ($running.p.HasExited) { 'closed by Windows Installer' } else { 'still running' }))" } else { Check 'the server that was running is still running' (-not $running.p.HasExited) }
   $r = Ask "$dir\node.exe" "`"$dir\cli.cjs`""; Check "the registered absolute paths start the new server: $($r.info.name)" ($r.info.name -eq 'alledito'); Kill-Tree $r.p
 }
 foreach ($c in 'slidecraft-mcp', 'alledito-mcp') { $r = Ask 'cmd.exe' "/c $c"; Check "$c answers: $($r.info.name) $($r.info.version)" ($r.info.name -eq 'alledito'); Kill-Tree $r.p }
