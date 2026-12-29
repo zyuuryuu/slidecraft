@@ -2,7 +2,7 @@
  * mcp-metrics-report.ts — #512: MCP 呼出ログ（JSONL）→ ツール別呼出率・時間窓ごとの往復数と
  * time-to-first-visual・丸ごと再生成比率・design/mcp-value-realign.md §7.4 の証拠比率（Markdown）。
  *
- * ログの取り方: `slidecraft serve --metrics <path>`（solo）／ `SLIDECRAFT_MCP_METRICS=<path>`（collab host）。
+ * ログの取り方: `alledito serve --metrics <path>`（solo）／ `SLIDECRAFT_MCP_METRICS=<path>`（collab host）。
  * 集計は src/mcp/metrics-report.ts の純関数。ツール名の一覧は TOOL_PROFILES の表から取る（R8）。
  *
  * Usage:

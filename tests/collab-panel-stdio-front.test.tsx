@@ -23,7 +23,7 @@ const setupProps = {
   showMcpb: false,
   url: URL,
   token: TOKEN,
-  hostJsonPath: "/Users/x/.slidecraft/host.json",
+  hostJsonPath: "/Users/x/.alledito/host.json",
   onStop: () => {},
 };
 
@@ -36,7 +36,7 @@ describe("collabPanel.* i18n key parity", () => {
 describe("httpSnippet / maskToken (pure helpers)", () => {
   it("builds the --transport http claude mcp add command from url + token", () => {
     expect(httpSnippet(URL, TOKEN)).toBe(
-      `claude mcp add --transport http slidecraft ${URL} --header "Authorization: Bearer ${TOKEN}"`,
+      `claude mcp add --transport http alledito ${URL} --header "Authorization: Bearer ${TOKEN}"`,
     );
   });
 

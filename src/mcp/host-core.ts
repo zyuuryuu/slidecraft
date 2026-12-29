@@ -178,7 +178,7 @@ export function closeDocument(host: HostContext, docId: string, force: boolean |
   const e = host.registry.get(docId);
   if (host.sharedOnly) {
     host.registry.remove(docId); // PermittedRegistry: the permission only
-    return { ok: true as const, closed: false as const, released: true as const, note: "この資料を使う許可を返しました。資料は利用者の SlideCraft に残っています。" };
+    return { ok: true as const, closed: false as const, released: true as const, note: "この資料を使う許可を返しました。資料は利用者の Alledito に残っています。" };
   }
   if (e.session.dirty && !force) return { ok: false as const, closed: false as const, dirty: true as const };
   host.registry.remove(docId);

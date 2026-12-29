@@ -124,7 +124,7 @@ describe("the attach handle (ADR-0045 D1)", () => {
     const ai = callOf(await modern());
     const res = await ai("list_documents");
     expect(res).toMatchObject({ ok: false, code: "authorization-denied" });
-    expect(String(res.message ?? res.error ?? JSON.stringify(res))).toContain("slidecraft-mcp");
+    expect(String(res.message ?? res.error ?? JSON.stringify(res))).toContain("alledito-mcp");
   });
 
   it("an unknown attach handle is refused as expired — the adapter applies again (#1008)", async () => {

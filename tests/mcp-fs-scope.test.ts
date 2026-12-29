@@ -13,7 +13,7 @@ import { GuardError } from "../src/mcp/guard-errors";
 
 let dir: string;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "slidecraft-fs-scope-"));
+  dir = mkdtempSync(join(tmpdir(), "alledito-fs-scope-"));
 });
 afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
@@ -93,7 +93,7 @@ describe("writeScopedFile — never-silent rejections (ADR-0035 invariants)", ()
   });
 
   it("rejects writing through a pre-existing symlink that escapes the scope", () => {
-    const outside = mkdtempSync(join(tmpdir(), "slidecraft-fs-scope-outside-"));
+    const outside = mkdtempSync(join(tmpdir(), "alledito-fs-scope-outside-"));
     try {
       const linkPath = join(dir, "evil.pptx");
       symlinkSync(join(outside, "target.pptx"), linkPath);
@@ -105,7 +105,7 @@ describe("writeScopedFile — never-silent rejections (ADR-0035 invariants)", ()
   });
 
   it("rejects a symlinked directory used as a traversal vector even without '..' in the name", () => {
-    const outside = mkdtempSync(join(tmpdir(), "slidecraft-fs-scope-outside-"));
+    const outside = mkdtempSync(join(tmpdir(), "alledito-fs-scope-outside-"));
     try {
       mkdirSync(join(dir, "link-dir"));
       rmSync(join(dir, "link-dir"), { recursive: true });
@@ -154,7 +154,7 @@ describe("readScopedFile — never-silent rejections (ADR-0035 invariants)", () 
   });
 
   it("rejects reading THROUGH a symlink that points outside the scope — no information leak", () => {
-    const outside = mkdtempSync(join(tmpdir(), "slidecraft-fs-scope-outside-"));
+    const outside = mkdtempSync(join(tmpdir(), "alledito-fs-scope-outside-"));
     try {
       const secretPath = join(outside, "secret.pptx");
       writeFileSync(secretPath, "top-secret-bytes-outside-scope");
@@ -210,7 +210,7 @@ describe("listScopedTemplates — <root>/templates/ discovery", () => {
 
   it("never lists a symlink (even one pointing at a real template)", () => {
     const t = templatesDir();
-    const outside = mkdtempSync(join(tmpdir(), "slidecraft-fs-scope-outside-"));
+    const outside = mkdtempSync(join(tmpdir(), "alledito-fs-scope-outside-"));
     try {
       writeFileSync(join(outside, "secret.pptx"), "x");
       symlinkSync(join(outside, "secret.pptx"), join(t, "linked.pptx"));
@@ -263,7 +263,7 @@ describe("readScopedTemplate — reads under templates/ with the same hardening 
 
   it("never reads THROUGH a symlink under templates/ — no information leak (scope-violation)", () => {
     const t = templatesDir();
-    const outside = mkdtempSync(join(tmpdir(), "slidecraft-fs-scope-outside-"));
+    const outside = mkdtempSync(join(tmpdir(), "alledito-fs-scope-outside-"));
     try {
       writeFileSync(join(outside, "secret.pptx"), "top-secret-outside-scope");
       symlinkSync(join(outside, "secret.pptx"), join(t, "innocuous.pptx"));

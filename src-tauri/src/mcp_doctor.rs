@@ -3,7 +3,7 @@
 //! (R8); this command just starts it and hands back what it printed.
 //!
 //! The program is the bundled node + cli.cjs from the same install facts as the registration
-//! (`collab::install_info`), not the `slidecraft-mcp` launcher: a Finder/Explorer-launched GUI often lacks the
+//! (`collab::install_info`), not the `alledito-mcp` launcher: a Finder/Explorer-launched GUI often lacks the
 //! user's PATH (the #519 gap), and the doctor then spawns that same node + cli.cjs as the server under test.
 //! The webview sends no strings (no arbitrary-exec port). If the GUI's collab host is running, the spawned
 //! server discovers it and the report says "forward" — which is exactly what a client would get right now.
@@ -80,8 +80,8 @@ mod tests {
     #[test]
     fn doctor_command_is_node_cli_and_the_flag() {
         assert_eq!(
-            doctor_command("C:\\SlideCraft\\node.exe", "C:\\SlideCraft\\cli.cjs"),
-            ("C:\\SlideCraft\\node.exe".to_string(), vec!["C:\\SlideCraft\\cli.cjs".to_string(), "--doctor".to_string()])
+            doctor_command("C:\\Alledito\\node.exe", "C:\\Alledito\\cli.cjs"),
+            ("C:\\Alledito\\node.exe".to_string(), vec!["C:\\Alledito\\cli.cjs".to_string(), "--doctor".to_string()])
         );
     }
 

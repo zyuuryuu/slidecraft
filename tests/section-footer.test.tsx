@@ -142,7 +142,7 @@ describe("sectionFooterFor — 純関数（deck-sections, #168）", () => {
 
 // ── isSectionFooterTarget — 純関数（template-catalog, #292） ──
 //
-// #292: idx-12 body（SlideCraft の idx-meta 規約で "footer" と解決される枠）は、Footer 以外の
+// #292: idx-12 body（Alledito の idx-meta 規約で "footer" と解決される枠）は、Footer 以外の
 // 様々な意味（Date/Description/Contact 等）でも使われる（層3=#293 の根本）。章名フッタの自動注入は
 // isTitleLayout に加え、本物の footer 枠（明示 type="ftr" か枠名が Footer 系）だけに絞る。
 
@@ -252,7 +252,7 @@ describe("generatePptx — ftr 枠への章名フッタ注入 (#168)", () => {
     expect(s2).not.toContain("現状分析");
   });
 
-  // #292: idx-12 body（SlideCraft の idx-meta 規約で "footer" と解決される）だが実際には
+  // #292: idx-12 body（Alledito の idx-meta 規約で "footer" と解決される）だが実際には
   // Footer ではない枠（Contact.Bottom / Description.Right）に章名が誤注入される silent な内容破損。
   // get_deck_issues / get_slide.markdown には出ず OOXML を直接見ないと気づけない（repro #292）。
 

@@ -203,7 +203,7 @@ jobs:
           # The Linux overlay renames the Node sidecar to slidecraft-node so the .deb never ships
           # /usr/bin/node (owned by the distro nodejs package, #527) — same args as release.yml's Linux leg.
           args: --config src-tauri/tauri.bundle.conf.json --config src-tauri/tauri.bundle.linux.conf.json
-      # #519 acceptance: the built .deb (and AppImage) must contain /usr/bin/slidecraft-mcp, and that
+      # #519 acceptance: the built .deb (and AppImage) must contain /usr/bin/alledito-mcp, and that
       # launcher must start the bundled MCP server with the bundled node (no system Node on PATH).
       # #527: the packages must also NOT contain usr/bin/node (file conflict with the nodejs package).
       - name: Verify the bundled MCP launcher in the Linux packages (#519, #527)

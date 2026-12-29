@@ -129,7 +129,7 @@ describe("AI に見えるのは、許可した資料だけ", () => {
   });
 
   it("計測の記録にも、ハンドルと共有コードは出ない", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "slidecraft-perm-"));
+    const dir = mkdtempSync(join(tmpdir(), "alledito-perm-"));
     closers.push(async () => rmSync(dir, { recursive: true, force: true }));
     const metricsPath = join(dir, "m.jsonl");
     const gui = await start({ metricsPath });

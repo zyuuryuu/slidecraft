@@ -2,7 +2,7 @@
 
 # Third-Party Notices
 
-SlideCraft (Apache-2.0) uses and bundles the following third-party components, and at runtime
+Alledito (Apache-2.0) uses and bundles the following third-party components, and at runtime
 downloads AI model weights. Each component is under its respective license, and their copyright
 notices and permission notices are reproduced here (including the attribution requirement of
 Apache-2.0 §4(d)). This NOTICE is for informational purposes and does not modify the main

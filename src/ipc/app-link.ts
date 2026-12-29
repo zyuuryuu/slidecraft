@@ -1,6 +1,6 @@
 /**
  * app-link.ts — #823: open an AI app's own MCP install link (Cursor / Grok Build), so the AI app asks the user and
- * registers SlideCraft itself; #988: open Claude with a request already typed in (the user sends it). Only links under the prefixes below open (the desktop opener allowlist in
+ * registers Alledito itself; #988: open Claude with a request already typed in (the user sends it). Only links under the prefixes below open (the desktop opener allowlist in
  * src-tauri/capabilities/default.json lists the same ones). Resolves false — never throws — when it could not open,
  * so the panel can offer the copy path instead.
  */

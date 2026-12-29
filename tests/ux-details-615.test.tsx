@@ -123,7 +123,7 @@ describe("#615-2 英語のままのラベルを辞書へ（日本語表示）", 
     const html = dialog();
     for (const s of [
       "What do you want to create", "Slide Deck", ">Diagram<", "AI provider", ">Generate<", "Cancel",
-      "Or copy the prompt", "Result", "Import to SlideCraft", "Generated Markdown",
+      "Or copy the prompt", "Result", "Import to Alledito", "Generated Markdown",
     ]) expect(html).not.toContain(s);
     expect(html).toContain(ja.llmAssist.importToSlideCraft);
     expect(html).toContain(ja.llmAssist.modeSlides);
@@ -133,7 +133,7 @@ describe("#615-2 英語のままのラベルを辞書へ（日本語表示）", 
     await i18n.changeLanguage("en");
     try {
       const html = dialog();
-      expect(html).toContain("Import to SlideCraft");
+      expect(html).toContain("Import to Alledito");
       expect(html).toContain("Slide Deck");
       expect(html).toContain("AI connection settings"); // #653: aiSettings.title に統一
     } finally {

@@ -217,7 +217,7 @@ function sanitizeStem(input: string): string {
     .normalize("NFKC")
     .replace(/[^\p{L}\p{N}_-]+/gu, "-")
     .replace(/^-+|-+$/g, "");
-  return cleaned.slice(0, 60) || "slidecraft";
+  return cleaned.slice(0, 60) || "alledito";
 }
 
 /** ISO timestamp with filesystem-safe separators (no ":" — invalid on Windows). */
@@ -227,7 +227,7 @@ function timestampStem(): string {
 
 /** Auto-generate a scoped filename when the caller doesn't supply one: `<title-slug>-<timestamp>.<ext>`. */
 export function defaultScopedFilename(title: string | undefined, ext: string): string {
-  return `${sanitizeStem(title ?? "slidecraft")}-${timestampStem()}.${ext}`;
+  return `${sanitizeStem(title ?? "alledito")}-${timestampStem()}.${ext}`;
 }
 
 /** export_pptx / export_pdf / export_png / save_project's persist step (ADR-0035 stage 1, #299). No scope (`s.root` null, the

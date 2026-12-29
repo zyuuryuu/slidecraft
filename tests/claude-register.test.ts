@@ -1,5 +1,5 @@
 /**
- * #530 — 登録する起動（`slidecraft-mcp` か、同梱の node ＋ cli.cjs）を TS と Rust で一致させる（R8）。
+ * #530 — 登録する起動（`alledito-mcp` か、同梱の node ＋ cli.cjs）を TS と Rust で一致させる（R8）。
  *  1. TS `serverArgv`（手で貼る文字列）== Rust `server_argv`（つなぐで登録するもの）。共有の fixture
  *     tests/fixtures/mcp-server-argv.json を両側が読む。
  *  2. 手で貼るコマンドは `serverArgv` ＋ `formatArgv` から作る。
@@ -29,14 +29,14 @@ describe("serverArgv — agreement with Rust server_argv via the shared fixture 
   });
 
   it("no install facts (browser / IPC failure) → the launcher word", () => {
-    expect(serverArgv(null)).toEqual(["slidecraft-mcp"]);
+    expect(serverArgv(null)).toEqual(["alledito-mcp"]);
   });
 
-  it("the copy snippet is `claude mcp add slidecraft -- ` + formatArgv(serverArgv) on every case/OS", () => {
+  it("the copy snippet is `claude mcp add alledito -- ` + formatArgv(serverArgv) on every case/OS", () => {
     for (const c of fixture.cases) {
       for (const os of ["windows", "macos", "linux"] as const) {
         const i = info(c, os);
-        expect(buildRegistrationSnippets(i).claudeCode).toBe(`claude mcp add slidecraft -- ${formatArgv(os, serverArgv(i))}`);
+        expect(buildRegistrationSnippets(i).claudeCode).toBe(`claude mcp add alledito -- ${formatArgv(os, serverArgv(i))}`);
       }
     }
   });

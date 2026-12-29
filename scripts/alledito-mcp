@@ -1,24 +1,24 @@
 #!/bin/sh
-# slidecraft-mcp — launch the bundled SlideCraft MCP server with the bundled Node runtime.
+# alledito-mcp — launch the bundled Alledito MCP server with the bundled Node runtime.
 #
-# macOS: ships INSIDE SlideCraft.app (Contents/Resources/slidecraft-mcp) and is placed on PATH by the
+# macOS: ships INSIDE Alledito.app (Contents/Resources/alledito-mcp) and is placed on PATH by the
 # Homebrew cask's `binary` stanza. Linux: the .deb/.rpm/AppImage ALSO install this very file as
-# /usr/bin/slidecraft-mcp (bundle.linux.*.files) — on PATH by construction. Either way it needs NO
+# /usr/bin/alledito-mcp (bundle.linux.*.files) — on PATH by construction. Either way it needs NO
 # system Node: it execs the Node runtime and the self-contained MCP server (cli.cjs) that ship with
 # the app (ADR-0022). Register it in an upstream agent:
 #
-#   claude mcp add slidecraft -- slidecraft-mcp
-#   # or, in a mcp.json:  {"command": "slidecraft-mcp"}
+#   claude mcp add alledito -- alledito-mcp
+#   # or, in a mcp.json:  {"command": "alledito-mcp"}
 #
 # The MCP server talks stdio JSON-RPC, so the
-# trust boundary is just the agent that spawned it — no network. The one place it writes is the folder of exported files (Documents/SlideCraft).
+# trust boundary is just the agent that spawned it — no network. The one place it writes is the folder of exported files (Documents/Alledito).
 #
 # Shipped layouts this script must resolve (Tauri v2 bundler, layout verified against the v0.5.0 .deb):
-#   macOS .app     Contents/Resources/slidecraft-mcp  node=../MacOS/node                cli=./cli.cjs
-#   Linux /usr/bin /usr/bin/slidecraft-mcp            node=./slidecraft-node (sidecar)  cli=../lib/SlideCraft/cli.cjs
-#   Linux resource /usr/lib/SlideCraft/slidecraft-mcp node=../../bin/slidecraft-node    cli=./cli.cjs
+#   macOS .app     Contents/Resources/alledito-mcp  node=../MacOS/node                cli=./cli.cjs
+#   Linux /usr/bin /usr/bin/alledito-mcp            node=./slidecraft-node (sidecar)  cli=../lib/Alledito/cli.cjs
+#   Linux resource /usr/lib/Alledito/alledito-mcp node=../../bin/slidecraft-node    cli=./cli.cjs
 #   AppImage       same as Linux, under the --appimage-extract'ed squashfs-root/
-# (/usr/lib/SlideCraft = Tauri's resource dir, /usr/lib/<productName>; tests pin the agreement.)
+# (/usr/lib/Alledito = Tauri's resource dir, /usr/lib/<productName>; tests pin the agreement.)
 # Linux names the sidecar `slidecraft-node`, NOT `node` (#527): /usr/bin/node belongs to the distro
 # `nodejs` package, so this script must never pick ./node there — it may be the SYSTEM Node.
 
@@ -34,19 +34,19 @@ while [ -h "$target" ]; do
     *) target="$dir/$link" ;;
   esac
 done
-here="$(cd "$(dirname "$target")" && pwd)" # .../SlideCraft.app/Contents/Resources, /usr/bin or /usr/lib/SlideCraft
+here="$(cd "$(dirname "$target")" && pwd)" # .../Alledito.app/Contents/Resources, /usr/bin or /usr/lib/Alledito
 
 node="$here/../MacOS/node" # macOS: the bundled Node externalBin sits in Contents/MacOS (sibling of Resources)
 cli="$here/cli.cjs"        # the self-contained MCP server bundled next to this script (macOS, Linux resource dir)
 
 if [ ! -x "$node" ]; then
   # Linux (.deb/.rpm/AppImage): the node sidecar is installed as /usr/bin/slidecraft-node (next to this
-  # launcher when it runs as /usr/bin/slidecraft-mcp) and cli.cjs to Tauri's resource dir /usr/lib/<productName>/.
-  [ -f "$cli" ] || cli="$here/../lib/SlideCraft/cli.cjs"
+  # launcher when it runs as /usr/bin/alledito-mcp) and cli.cjs to Tauri's resource dir /usr/lib/<productName>/.
+  [ -f "$cli" ] || cli="$here/../lib/Alledito/cli.cjs"
   if [ -x "$here/slidecraft-node" ]; then
     node="$here/slidecraft-node"
   elif [ -x "$here/../../bin/slidecraft-node" ]; then
-    node="$here/../../bin/slidecraft-node" # launched from the resource-dir copy (/usr/lib/SlideCraft/slidecraft-mcp)
+    node="$here/../../bin/slidecraft-node" # launched from the resource-dir copy (/usr/lib/Alledito/alledito-mcp)
   else
     node="node" # fall back to a PATH node if the bundle layout ever differs
   fi

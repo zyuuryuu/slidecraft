@@ -1,5 +1,5 @@
 /**
- * CollabApprovalDialog — #727 (ADR-0040 D3-2): "〈name〉 wants to connect to SlideCraft [許可] [拒否]". Shown while
+ * CollabApprovalDialog — #727 (ADR-0040 D3-2): "〈name〉 wants to connect to Alledito [許可] [拒否]". Shown while
  * an AI client waits for the human; one dialog per request (the host already merges simultaneous applications by
  * the same pair). The client ID fingerprint (first 8 chars) tells look-alike names apart. DEFAULT DENY: 拒否 is
  * the focused answer, and closing (✕ / Esc) is a denial. ［この起動中はすべて拒否］ stops a burst of requests.

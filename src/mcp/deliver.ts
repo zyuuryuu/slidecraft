@@ -4,7 +4,7 @@
  *
  *  - `--root` (ADR-0035): written there, the answer is `{path}`;
  *  - `includeBase64:true`, and the GUI's connection: `{dataBase64}`, as before;
- *  - any other AI's call: written into the user's SlideCraft folder (output-folder.ts), never over an existing file, and the
+ *  - any other AI's call: written into the user's Alledito folder (output-folder.ts), never over an existing file, and the
  *    answer is `{path, file}` — `file` is the plain path to tell the user;
  *  - no such folder (`--no-fs`): refused before anything is generated, with the ways that do give the user a file.
  */
@@ -34,7 +34,7 @@ export const outletOf = (host: { solo?: boolean; sharedOnly: boolean; outputDir?
   if (s.root || asked.includeBase64 || !isLean(host)) return { inline: !s.root, put: (bytes) => persistScopedOrBase64(s, bytes, ext, asked.filename) };
   if (!host.outputDir) {
     throw new GuardError(
-      "ファイルはまだ作っていません（保存先のフォルダが無いため）。利用者に --root <フォルダ> を付けて SlideCraft の MCP を起動し直してもらうか、自分でファイルに書けるなら includeBase64:true で中身を受け取ってください（数万トークン）。",
+      "ファイルはまだ作っていません（保存先のフォルダが無いため）。利用者に --root <フォルダ> を付けて Alledito の MCP を起動し直してもらうか、自分でファイルに書けるなら includeBase64:true で中身を受け取ってください（数万トークン）。",
       asked.filename !== undefined ? "scope-not-configured" : "no-output-folder",
     );
   }
@@ -42,7 +42,7 @@ export const outletOf = (host: { solo?: boolean; sharedOnly: boolean; outputDir?
   return {
     inline: false,
     put: (bytes) => {
-      const name = asked.filename ?? `${safeName(deckTitle(s.deck) ?? s.meta.templateName) || "slidecraft"}.${ext}`;
+      const name = asked.filename ?? `${safeName(deckTitle(s.deck) ?? s.meta.templateName) || "alledito"}.${ext}`;
       try {
         const file = writeNewScopedFile(dir, name, ext, bytes);
         return { path: pathToFileURL(file).href, file };

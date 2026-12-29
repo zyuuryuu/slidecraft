@@ -4,7 +4,7 @@
  * `<a:lstStyle>` の `<a:defPPr>` は、Office が段落の体裁に使わない（[MS-OI29500] 2.1.1383「Office ignores this
  * element」）。LibreOffice とこのアプリのプレビューは読むので、違いに気づけない。0.6.0 までの内蔵テンプレートは枠の
  * 大きさ・色・太字・揃えを defPPr だけに書いていた。書く側（template-writer）は直したが、.scft や手元に保存した
- * テンプレートには残っているので、SlideCraft が作ったテンプレートは開くときに同じ形へ直す（loader）。社外のテンプレートは、
+ * テンプレートには残っているので、Alledito が作ったテンプレートは開くときに同じ形へ直す（loader）。社外のテンプレートは、
  * PowerPoint での見た目を変えないために触らない。
  *
  * 題名の枠も同じ扱い: 0.6.0 までは `type="body"` で、PowerPoint には「タイトルなし」と見えた（アウトライン・読み上げ・
@@ -61,7 +61,7 @@ function repairTitleType(xml: string, bodyStyle: string): string {
   });
 }
 
-/** SlideCraft が作ったレイアウト 1 つを、PowerPoint が読む形に直す。今の形なら同じ文字列。 */
+/** Alledito が作ったレイアウト 1 つを、PowerPoint が読む形に直す。今の形なら同じ文字列。 */
 export function repairOwnLayout(xml: string, bodyStyle: string): string {
   return repairTitleType(repairDefPPr(xml), bodyStyle);
 }

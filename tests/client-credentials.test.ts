@@ -13,7 +13,7 @@ import { CredentialFile, credentialPath } from "../src/mcp/client-credentials";
 
 let dir: string;
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), "slidecraft-cred-"));
+  dir = mkdtempSync(join(tmpdir(), "alledito-cred-"));
 });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 

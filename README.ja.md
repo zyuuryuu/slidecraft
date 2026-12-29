@@ -3,7 +3,7 @@
   <a href="README.md"><kbd>English</kbd></a>
 </p>
 
-# SlideCraft
+# Alledito
 
 **テンプレートは変えない。編集は変わらない。仕上がりだけ、人が作ったように。**
 あなたの会社のスライドマスターからデザインを受け継ぎ、いつものデッキ編集のまま、図も表も
@@ -18,11 +18,11 @@
 > [MCP](https://zyuuryuu.github.io/slidecraft/guide/mcp.html)・
 > [FAQ](https://zyuuryuu.github.io/slidecraft/guide/faq.html)
 
-Tauri v2 + React + TypeScript で構築。**Apache-2.0**。
+Tauri v2 + React + TypeScript で構築。**Apache-2.0**。v0.6.0 までの名前は SlideCraft です（[上書きの手順](https://zyuuryuu.github.io/slidecraft/guide/installation.html#from-slidecraft)）。
 
-## なぜ SlideCraft か
+## なぜ Alledito か
 
-「Markdown でスライドを書く」ツールは他にもあります。SlideCraft が違うのは、**あなたの会社のスライドマスターをそのまま受け継ぎ、人が作ったと見分けのつかない仕上がりで、編集可能な本物の PowerPoint を、最小の計算量で作る**ところです。
+「Markdown でスライドを書く」ツールは他にもあります。Alledito が違うのは、**あなたの会社のスライドマスターをそのまま受け継ぎ、人が作ったと見分けのつかない仕上がりで、編集可能な本物の PowerPoint を、最小の計算量で作る**ところです。
 
 - 🎯 **テンプレに流し込む、崩さない** — 既存 `.pptx` テンプレのプレースホルダに Markdown を流し込む。フォント・配色・レイアウト・マスター装飾はそのまま。
 - ✏️ **画像じゃない、編集できる図形** — 図・表・ダイアグラムは**ネイティブな PPTX シェイプ**として出力。受け取った人が PowerPoint でそのまま手直しできます。
@@ -43,10 +43,10 @@ Tauri v2 + React + TypeScript で構築。**Apache-2.0**。
 - **macOS（Apple Silicon）** — Homebrew tap 経由が最もクリーンです（`brew` が quarantine を剥がすので、ad-hoc 署名でも初回警告なしで開けます）:
 
   ```bash
-  brew install --cask zyuuryuu/slidecraft/slidecraft
+  brew install --cask zyuuryuu/slidecraft/alledito
   ```
 
-  直接 `.dmg` を落とした場合は初回のみ Finder で右クリック →「開く」、または `xattr -dr com.apple.quarantine /Applications/SlideCraft.app`。公式ビルドは **Apple Silicon（arm64）のみ**・**macOS 12（Monterey）以降**が対象です（Mermaid の図は Safari 17.4 以上が必要）。Intel Mac は下記「開発（ソースから）」の手順でソースからビルドしてください。
+  直接 `.dmg` を落とした場合は初回のみ Finder で右クリック →「開く」、または `xattr -dr com.apple.quarantine /Applications/Alledito.app`。公式ビルドは **Apple Silicon（arm64）のみ**・**macOS 12（Monterey）以降**が対象です（Mermaid の図は Safari 17.4 以上が必要）。Intel Mac は下記「開発（ソースから）」の手順でソースからビルドしてください。
 - **Windows / Linux** — [Releases](https://github.com/zyuuryuu/slidecraft/releases) から `.msi` / `.exe`（Windows）・`.AppImage` / `.deb` / `.rpm`（Linux）を取得。
 
 詳しくは [インストールガイド](https://zyuuryuu.github.io/slidecraft/guide/installation.html)。

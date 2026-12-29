@@ -100,6 +100,6 @@ export function frontNoteText(note: FrontNote, ctx: { docId?: string; reason?: s
     case "attach-failed":
       return `GUI の協働ホストは見つかりましたが、接続できませんでした（理由: ${ctx.reason ?? "不明"}）。この呼び出しは、この AI アプリの中の単独モードで答えています。GUI を起動し直すと、次の呼び出しでもう一度つなぎます。`;
     case "reapplied":
-      return "接続の許可を申し込み直しました。SlideCraft の GUI で許可してから、呼び出しをやり直してください。";
+      return "接続の許可を申し込み直しました。Alledito の GUI で許可してから、呼び出しをやり直してください。";
   }
 }

@@ -62,7 +62,7 @@ const isWin = m.dist.startsWith("win");
 const archiveExt = isWin ? "zip" : "tar.gz";
 const stem = `node-${NODE_VERSION}-${m.dist}`;
 const url = `https://nodejs.org/dist/${NODE_VERSION}/${stem}.${archiveExt}`;
-const tmp = join(tmpdir(), `slidecraft-node-${triple}`);
+const tmp = join(tmpdir(), `alledito-node-${triple}`);
 rmSync(tmp, { recursive: true, force: true });
 mkdirSync(tmp, { recursive: true });
 const archive = join(tmp, `node.${archiveExt}`);

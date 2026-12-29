@@ -1,4 +1,4 @@
-# windows-setup.ps1 — set up a Windows machine to build/run the SlideCraft Tauri DESKTOP app.
+# windows-setup.ps1 — set up a Windows machine to build/run the Alledito Tauri DESKTOP app.
 #
 # WHY native Windows (not WSL): WebView2 (= Chromium) renders the app correctly, unlike WSLg's
 # webkit2gtk (blank window). Build the Rust/Tauri side on the NATIVE Windows filesystem (C:\…),

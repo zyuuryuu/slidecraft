@@ -48,7 +48,7 @@ export const SHARE_CODE_TTL_MS = 10 * 60_000;
 
 /** One answer for every reason (never issued, another app's, expired, taken back): do not let an AI probe what exists. */
 export const notShared = (): GuardError =>
-  new GuardError("この docId では資料に触れません（許可が無い・期限が切れた・利用者が共有を終えた・SlideCraft が起動し直した、のどれか）。続けるには、利用者に SlideCraft の「AI に共有」で共有してもらうか、request_document で頼んでください。それまでの変更は利用者の手元に残っています。", "document-not-shared");
+  new GuardError("この docId では資料に触れません（許可が無い・期限が切れた・利用者が共有を終えた・Alledito が起動し直した、のどれか）。続けるには、利用者に Alledito の「AI に共有」で共有してもらうか、request_document で頼んでください。それまでの変更は利用者の手元に残っています。", "document-not-shared");
 const badCode = (): GuardError =>
   new GuardError("この共有コードは使えません（期限は 10 分・1 回限り）。利用者にもう一度「AI に共有」を押してもらうか、共有コードなしの request_document で頼んでください。", "share-code-invalid");
 

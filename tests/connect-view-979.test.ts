@@ -60,22 +60,22 @@ describe("つなぐ 3 つの手順（#988）", () => {
 });
 
 describe("確認に出す内容", () => {
-  const step = ["mcp", "add", "--scope", "user", "slidecraft", "--", "C:\\Program Files\\SlideCraft\\node.exe", "C:\\x\\cli.cjs"];
+  const step = ["mcp", "add", "--scope", "user", "alledito", "--", "C:\\Program Files\\Alledito\\node.exe", "C:\\x\\cli.cjs"];
 
   it("コマンドは実際の場所と引数の全文。引用は要るものだけ", () => {
     expect(commandLines("windows", { kind: "command", program: "C:\\Users\\a b\\npm\\claude.cmd", steps: [step], writes: "" })).toEqual([
-      '"C:\\Users\\a b\\npm\\claude.cmd" mcp add --scope user slidecraft -- "C:\\Program Files\\SlideCraft\\node.exe" C:\\x\\cli.cjs',
+      '"C:\\Users\\a b\\npm\\claude.cmd" mcp add --scope user alledito -- "C:\\Program Files\\Alledito\\node.exe" C:\\x\\cli.cjs',
     ]);
   });
 
   it("前の登録を消してから足すときは 2 行とも出す", () => {
-    expect(commandLines("macos", { kind: "command", program: "/opt/homebrew/bin/claude", steps: [["mcp", "remove", "slidecraft"], ["mcp", "add", "slidecraft"]], writes: "" }))
-      .toEqual(["/opt/homebrew/bin/claude mcp remove slidecraft", "/opt/homebrew/bin/claude mcp add slidecraft"]);
+    expect(commandLines("macos", { kind: "command", program: "/opt/homebrew/bin/claude", steps: [["mcp", "remove", "alledito"], ["mcp", "add", "alledito"]], writes: "" }))
+      .toEqual(["/opt/homebrew/bin/claude mcp remove alledito", "/opt/homebrew/bin/claude mcp add alledito"]);
   });
 
   it("手で貼るコマンドは、claude コマンドの無い PC だけ実際の場所つき（#1005）", () => {
-    const action = { kind: "command" as const, program: "C:\\c\\2.1.74\\claude.exe", steps: [["mcp", "add", "slidecraft"]], writes: "" };
-    expect(bundledCommand("windows", { ...plan("claudeCode"), action, bundled: true })).toBe("C:\\c\\2.1.74\\claude.exe mcp add slidecraft");
+    const action = { kind: "command" as const, program: "C:\\c\\2.1.74\\claude.exe", steps: [["mcp", "add", "alledito"]], writes: "" };
+    expect(bundledCommand("windows", { ...plan("claudeCode"), action, bundled: true })).toBe("C:\\c\\2.1.74\\claude.exe mcp add alledito");
     expect(bundledCommand("windows", { ...plan("claudeCode"), action })).toBeNull();
     expect(bundledCommand("windows", null)).toBeNull();
   });

@@ -1,12 +1,12 @@
 # Starter Guide
 
-Write Markdown, pour it into your company template (the PowerPoint look and feel), and produce a polished `.pptx` — this guide walks you through the full SlideCraft flow as the fastest path to a first success. Let's start by taking a single slide all the way to `.pptx`.
+Write Markdown, pour it into your company template (the PowerPoint look and feel), and produce a polished `.pptx` — this guide walks you through the full Alledito flow as the fastest path to a first success. Let's start by taking a single slide all the way to `.pptx`.
 
-The core idea of SlideCraft is a division of labor: you write the text in Markdown and leave placement and styling to the template and the engine. You get to focus purely on content, without breaking fonts or layouts.
+The core idea of Alledito is a division of labor: you write the text in Markdown and leave placement and styling to the template and the engine. You get to focus purely on content, without breaking fonts or layouts.
 
-## Why SlideCraft
+## Why Alledito
 
-Plenty of tools let you "write slides in Markdown." What makes SlideCraft different is that **it inherits your company's slide master as-is and produces real, editable PowerPoint — indistinguishable from something a human made — with the least possible computation.**
+Plenty of tools let you "write slides in Markdown." What makes Alledito different is that **it inherits your company's slide master as-is and produces real, editable PowerPoint — indistinguishable from something a human made — with the least possible computation.**
 
 - **🎯 Pour into the template, don't break it** — Markdown flows into the placeholders of your existing `.pptx` template. Fonts, colors, layouts, and master decorations stay intact. No wrestling with PowerPoint.
 - **✏️ Not images — editable shapes** — Figures, tables, and diagrams are output as **native PPTX shapes**. Whoever receives the file can tweak them directly in PowerPoint (these are not pasted screenshots).
@@ -22,7 +22,7 @@ Complete the [Installation Guide](/en/guide/installation) first (Windows `.msi` 
 
 ## The Big Picture — a 4-step flow
 
-SlideCraft's basic cycle has four steps.
+Alledito's basic cycle has four steps.
 
 1. **Write draft** — Write, import or AI-generate your Markdown (the **📝 Write draft** button on the top bar).
 2. **Turn it into slides** — Pick a template, parse the Markdown, and convert it into a deck (a set of slides).
@@ -43,11 +43,11 @@ The top bar holds only the document's operations: **↶ ↷** (undo / redo) | **
 
 ## ① Write draft — Write Markdown
 
-When you launch SlideCraft, it offers three ways to start.
+When you launch Alledito, it offers three ways to start.
 
 - **Create with AI** — ask the AI app you already use. If it isn't connected yet, the connection panel opens ([AI setup](/en/guide/ai-setup)).
 - **Paste a manuscript** — turn a Markdown manuscript into slides.
-- **Open a file** — a PowerPoint file (used as a template) or a SlideCraft project (`.scft`).
+- **Open a file** — a PowerPoint file (used as a template) or an Alledito project (`.scft`).
 
 This page continues with "Paste a manuscript". It opens the same screen as the **📝 Write draft** button on the top bar, where you can also load an existing `.md` file.
 
@@ -97,7 +97,7 @@ On the title slide, lines like `Category:` / `Date:` / `Footer:` are treated as 
 The full picture of the syntax (tables, images, multi-column, KPIs, code fences) is collected in the [Markdown Authoring Guide](/en/guide/markdown-authoring). For the 13 diagram types and the 4 available via `mermaid`, see [Diagrams](/en/guide/diagrams).
 
 ::: tip Try the full showcase deck
-For a richer example, there's a **full showcase deck** (~30 slides covering native diagrams, `mermaid`, tables, multi-column, and every layout). Paste [**`samples/sample-deck.md`**](https://github.com/zyuuryuu/slidecraft/blob/main/samples/sample-deck.md) into the Write draft screen and hit "Turn it into slides" to see SlideCraft's full range at once. (This is the sample that used to load on startup through v0.2.0. Its content is in Japanese — feel free to replace the text.)
+For a richer example, there's a **full showcase deck** (~30 slides covering native diagrams, `mermaid`, tables, multi-column, and every layout). Paste [**`samples/sample-deck.md`**](https://github.com/zyuuryuu/slidecraft/blob/main/samples/sample-deck.md) into the Write draft screen and hit "Turn it into slides" to see Alledito's full range at once. (This is the sample that used to load on startup through v0.2.0. Its content is in Japanese — feel free to replace the text.)
 :::
 
 ## ② Turn it into slides — Pick a template and convert
@@ -120,7 +120,7 @@ If you want to use a specific layout rather than leave it to auto-selection, wri
 
 ## ③ Review and adjust in the visual editor
 
-Converting takes you into the visual editor. This is SlideCraft's main surface.
+Converting takes you into the visual editor. This is Alledito's main surface.
 
 - **Thumbnail list** — Select each slide from the list on the left and review it as-is in the preview on the right
 - **Deck operations** — Add, duplicate, and delete slides, and reorder them by dragging
@@ -143,7 +143,7 @@ When you're satisfied, export. There are four output formats.
 - **PNG** — Every slide as an image, in one ZIP (desktop app only; needs Google Chrome or Microsoft Edge).
 - **Standalone HTML** — A single file with no external dependencies. It supports rich slide transitions and an overview grid, and printing produces one page per slide.
 
-You can save and resume your working state as a `.scft` project file (the deck plus the template bundled into one file). In the installed version, this extension is associated with the app, so **double-clicking** a `.scft` opens it directly in SlideCraft (or as a new tab if the app is already running).
+You can save and resume your working state as a `.scft` project file (the deck plus the template bundled into one file). In the installed version, this extension is associated with the app, so **double-clicking** a `.scft` opens it directly in Alledito (or as a new tab if the app is already running).
 
 ::: warning Some Mermaid diagrams can't be turned into PPTX
 Mermaid types that can't be converted, such as `gitGraph` / `sankey` / `C4`, can't be drawn in PPTX and are **rejected** on export (they never disappear silently). Replace them with a supported diagram — [one of the 12 `diagram` types](/en/guide/diagrams), or a convertible Mermaid type (`class` / `state` / `ER` / `mindmap`).
@@ -153,7 +153,7 @@ Mermaid types that can't be converted, such as `gitGraph` / `sankey` / `C4`, can
 
 - **An image shows up as body text** — Only `data:image/...;base64,...` data URIs are rendered as images. Remote URLs and local paths are not, for safety.
 - **A diagram doesn't render** — If the YAML/JSON in a `diagram` fence has a syntax error, it won't render. The editor shows the reason, so check `type:` and the required fields.
-- **The body overflows** — No slide is added automatically. The review list reports it: divide the slide with `---`, summarize, or convert to a table. If the whole draft landed on one slide, press **🧹 Tidy draft** on that line to divide it by heading. Text that runs off the bottom of the page is cut off in PDF, PNG and HTML, so SlideCraft names those slides when you export.
+- **The body overflows** — No slide is added automatically. The review list reports it: divide the slide with `---`, summarize, or convert to a table. If the whole draft landed on one slide, press **🧹 Tidy draft** on that line to divide it by heading. Text that runs off the bottom of the page is cut off in PDF, PNG and HTML, so Alledito names those slides when you export.
 
 Other questions are collected in the [FAQ](/en/guide/faq).
 

@@ -3,7 +3,7 @@
 ## flowchart / sequence をネイティブ編集
 
 Category: DIAGRAM TEST
-Date: 2026-06-24 | SlideCraft
+Date: 2026-06-24 | Alledito
 Footer: YAML / JSON / Mermaid 切替の動作確認用
 
 ---

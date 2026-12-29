@@ -5,7 +5,7 @@
  * compare/2 (2x2 grid read as 2 columns of 2), so `<!-- step -->` / a 4-value KPI grid never landed on
  * their intended layout via autoSelectLayout (GROUP_MATCH requires groupKind+groupCount on the catalog
  * entry). Fix: group-layout.ts trusts a canonical dotted name (Family.NDetail.*) as a group-shape hint,
- * ONLY for SlideCraft's own family/count naming convention — never touches third-party masters (those
+ * ONLY for Alledito's own family/count naming convention — never touches third-party masters (those
  * have no such name, so the hint never matches; see group-detect.test.ts for the untouched corpus).
  */
 import { describe, it, expect, beforeAll } from "vitest";

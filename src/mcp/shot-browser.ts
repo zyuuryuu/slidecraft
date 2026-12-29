@@ -17,7 +17,7 @@ import { attachPage, startPipedBrowser, type BlankPage, type Output, type PipedB
 
 /** Long enough for the AI to edit and look again, short enough not to hold the memory of a forgotten browser. */
 const IDLE_MS = 120_000;
-const PROFILE_PREFIX = "slidecraft-shot-";
+const PROFILE_PREFIX = "alledito-shot-";
 /** A picture is taken at the next frame; without the 60-per-second limit that is right away (≈ 40 ms of each picture). */
 const NO_FRAME_WAIT = "--disable-frame-rate-limit";
 const SHOT: Output = { what: "スクリーンショット", failed: "raster-failed" };

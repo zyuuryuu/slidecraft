@@ -1,6 +1,6 @@
 # Templates
 
-Templates are the source of a slide's appearance — its **colors, fonts, and layouts**. SlideCraft assembles a `.pptx` by pouring the [Markdown](/en/guide/markdown-authoring) you wrote into the template you selected. By separating text content from design, you can produce polished slides without breaking your fonts or layouts.
+Templates are the source of a slide's appearance — its **colors, fonts, and layouts**. Alledito assembles a `.pptx` by pouring the [Markdown](/en/guide/markdown-authoring) you wrote into the template you selected. By separating text content from design, you can produce polished slides without breaking your fonts or layouts.
 
 Six [built-in templates](#built-in-templates) are ready to use. To use your company's template or make your own, there are four ways in. There are two intake modes: **faithful import** and **theme-only Re-make**.
 
@@ -79,12 +79,12 @@ When you load a `.pptx` you have on hand (such as a company-standard empty templ
 The imported template is reflected in the main preview immediately (WYSIWYG). From then on, this template's colors, fonts, and layouts are used in every conversion.
 
 ::: tip What kind of .pptx should I prepare?
-The slides inside can be empty. What SlideCraft reads is the **slide master / layouts / theme** (the definition of the appearance). Just hand over a company-distributed "template .pptx" or `.potx` as-is, and that appearance becomes available.
+The slides inside can be empty. What Alledito reads is the **slide master / layouts / theme** (the definition of the appearance). Just hand over a company-distributed "template .pptx" or `.potx` as-is, and that appearance becomes available.
 :::
 
 ### It works even with templates that are not your company standard
 
-SlideCraft's automatic layout selection and content pouring adapt **to the placeholder structure of the master you supply**. Even with templates that name things unusually, or "unfamiliar" templates with unexpected placeholder structures, it infers each placeholder's role (title placeholder, body placeholder, etc.) from its type and accepts it. Because it binds by **placeholder type and index** rather than by name, the design is robust against naming inconsistency.
+Alledito's automatic layout selection and content pouring adapt **to the placeholder structure of the master you supply**. Even with templates that name things unusually, or "unfamiliar" templates with unexpected placeholder structures, it infers each placeholder's role (title placeholder, body placeholder, etc.) from its type and accepts it. Because it binds by **placeholder type and index** rather than by name, the design is robust against naming inconsistency.
 
 ::: tip Logos from the imported template appear in the preview too
 Images placed on a layout or master (such as a company logo) are rendered as-is in the preview and in HTML output.
@@ -110,7 +110,7 @@ You can change the **accent color** (heading rules, figures, table header rows a
 
 ## 2. Repair-importing a broken template
 
-A `.pptx` whose title or body placeholders have **lost their role (type)** cannot be poured into correctly as-is (because it can't tell which is the title and which is the body). SlideCraft diagnoses this at import time and rescues it via **"clean up and import."**
+A `.pptx` whose title or body placeholders have **lost their role (type)** cannot be poured into correctly as-is (because it can't tell which is the title and which is the body). Alledito diagnoses this at import time and rescues it via **"clean up and import."**
 
 ### How it is rescued
 
@@ -138,7 +138,7 @@ Each placeholder in a PPTX carries a role, such as `<p:ph type="title">`. When t
 
 If an imported template has **no 3-column (or 2-column) body layout**, a 3-column slide is placed on the closest 2-box layout and some content may not fit. **"🧩 Augment template (add 3-column)…"** in the template window's Modify section copies the current template's basic title-plus-one-body layout, splits the body into equal-width columns and **adds only that new layout** (named `<original layout name> +3Body`). Fonts, colors, decorations and the footer are inherited from the master; the body text size steps down the PowerPoint size list by one step for 2 columns and two steps for 3 columns (e.g. 16pt → 12pt in 3 columns). Existing layouts are left untouched; before applying, the result is reloaded and checked that the existing layouts read the same, the new layout reads as N columns, and the editor fields map 1:1 to its boxes. The original `.pptx` is not rewritten — the augmented template is registered as a separate template marked "(augmented)". It works for any template — not only right after an import, but also for the built-in templates and any template re-selected from the list (when there is something to add, the intake bar only shows a hint pointing to the menu item). When the template has no basic layout to build from, or nothing is missing, the menu item is disabled and shows the reason. The review panel's "this template has no 3-column layout" hint (rule `missing-column-layout`) points to the same feature.
 
-**Comparison, card and KPI layouts too.** It adds **every** structure the template lacks: besides 2 and 3 columns, a comparison (2 options, heading + body), 3 cards (heading + body) and a KPI row (value + label ×3 / ×4). They are named `<original layout name> +2Compare` / `+3Card` / `+3KPI` / `+4KPI`, and `<!-- compare -->` / `<!-- card -->` / `<!-- kpi -->` slides are routed to them. The heading/value height, column gap and heading-to-body text ratio come from SlideCraft's built-in layouts, and body text steps down by the same rule as columns (4 KPIs are treated like 3 columns); KPI values are capped to fit the column width. The confirmation lists what will be added (with its sizes) and what is not added because the template already has it.
+**Comparison, card and KPI layouts too.** It adds **every** structure the template lacks: besides 2 and 3 columns, a comparison (2 options, heading + body), 3 cards (heading + body) and a KPI row (value + label ×3 / ×4). They are named `<original layout name> +2Compare` / `+3Card` / `+3KPI` / `+4KPI`, and `<!-- compare -->` / `<!-- card -->` / `<!-- kpi -->` slides are routed to them. The heading/value height, column gap and heading-to-body text ratio come from Alledito's built-in layouts, and body text steps down by the same rule as columns (4 KPIs are treated like 3 columns); KPI values are capped to fit the column width. The confirmation lists what will be added (with its sizes) and what is not added because the template already has it.
 
 ---
 
@@ -170,7 +170,7 @@ Colors consist of **nine slots, each with a meaning**. Instead of abstract names
 | `emphasis` | Emphasis text such as large numbers (on the canvas) |
 
 ::: tip Contrast is corrected automatically
-So that text doesn't get buried in the background, SlideCraft automatically checks the important color pairs. Specifically, it computes the contrast ratio of **titleText vs. background** and **bodyText vs. canvas**, and if it falls below the WCAG standard (ratio under 3), it automatically nudges the text color toward white or a dark tone to guarantee legibility (it announces when it has made a correction). Even if you fail at picking colors, the text will never become unreadable.
+So that text doesn't get buried in the background, Alledito automatically checks the important color pairs. Specifically, it computes the contrast ratio of **titleText vs. background** and **bodyText vs. canvas**, and if it falls below the WCAG standard (ratio under 3), it automatically nudges the text color toward white or a dark tone to guarantee legibility (it announces when it has made a correction). Even if you fail at picking colors, the text will never become unreadable.
 :::
 
 ### 3-2. Fonts
@@ -222,7 +222,7 @@ Once you've finished creating it, generate → register → apply reflects that 
 ## About verifying in real PowerPoint
 
 ::: warning
-Generated and repaired templates pass a round-trip verification through SlideCraft's own loading logic (read back, health OK, coordinate error within ±1%, content survives). Structural validation via python-pptx and the like is also a permanent gate. However, **verifying the file opens in real PowerPoint remains partly a manual item** due to constraints of the development environment. For a template intended for company distribution, we recommend opening it once in actual PowerPoint to check, just in case.
+Generated and repaired templates pass a round-trip verification through Alledito's own loading logic (read back, health OK, coordinate error within ±1%, content survives). Structural validation via python-pptx and the like is also a permanent gate. However, **verifying the file opens in real PowerPoint remains partly a manual item** due to constraints of the development environment. For a template intended for company distribution, we recommend opening it once in actual PowerPoint to check, just in case.
 :::
 
 ---
@@ -230,7 +230,7 @@ Generated and repaired templates pass a round-trip verification through SlideCra
 ## Frequently asked questions
 
 **Q. The colors and fonts of the imported .pptx aren't applied.**
-A. SlideCraft reads the **master / layouts / theme**, not the slide body. Check that the template's appearance is defined in the theme. If the template has broken roles, you can rescue it with the "repair import" above.
+A. Alledito reads the **master / layouts / theme**, not the slide body. Check that the template's appearance is defined in the theme. If the template has broken roles, you can rescue it with the "repair import" above.
 
 **Q. The template I created is gone at the next launch.**
 A. Persistence is a feature of the desktop version. The browser version (for demos) keeps things only within the session. Please use the desktop version.

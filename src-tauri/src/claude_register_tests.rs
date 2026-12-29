@@ -33,12 +33,12 @@ fn server_argv_matches_the_shared_fixture() {
 #[test]
 fn register_args_fix_the_user_scope_and_append_the_server_after_the_separator() {
     let launcher = register_args(&server_argv(true, "n", "c"));
-    assert_eq!(launcher, ["mcp", "add", "--scope", "user", "slidecraft", "--", "slidecraft-mcp"]);
+    assert_eq!(launcher, ["mcp", "add", "--scope", "user", "alledito", "--", "alledito-mcp"]);
 
-    let real = register_args(&server_argv(false, r"C:\Program Files\SlideCraft\node.exe", r"C:\Program Files\SlideCraft\cli.cjs"));
+    let real = register_args(&server_argv(false, r"C:\Program Files\Alledito\node.exe", r"C:\Program Files\Alledito\cli.cjs"));
     assert_eq!(
         real,
-        ["mcp", "add", "--scope", "user", "slidecraft", "--", r"C:\Program Files\SlideCraft\node.exe", r"C:\Program Files\SlideCraft\cli.cjs"]
+        ["mcp", "add", "--scope", "user", "alledito", "--", r"C:\Program Files\Alledito\node.exe", r"C:\Program Files\Alledito\cli.cjs"]
     );
     // A path with spaces stays ONE argv element — no shell is involved, so no quoting is added.
     assert!(real.iter().all(|a| !a.starts_with('"') && !a.starts_with('\'')));

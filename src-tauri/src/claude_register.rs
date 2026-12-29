@@ -23,9 +23,12 @@ use std::os::windows::process::CommandExt;
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// The MCP server name the registration writes (same as the copy snippet).
-pub(crate) const SERVER_NAME: &str = "slidecraft";
+pub(crate) const SERVER_NAME: &str = "alledito";
 /// The launcher the installers put on PATH (ADR-0038 D5 / #519).
-const LAUNCHER: &str = "slidecraft-mcp";
+const LAUNCHER: &str = "alledito-mcp";
+/// What 0.6.0 and earlier wrote, when the app was called SlideCraft (ADR-0055). The installers still ship that launcher.
+pub(crate) const OLD_SERVER_NAME: &str = "slidecraft";
+pub(crate) const OLD_LAUNCHER: &str = "slidecraft-mcp";
 /// `claude mcp add` returns in ~1s; a hang (e.g. an unexpected prompt) must not leave the UI spinning.
 pub(crate) const RUN_TIMEOUT: Duration = Duration::from_secs(60);
 /// Cap on each of stdout/stderr shown in the panel (the tail is replaced by a marker, never silently cut).

@@ -2,8 +2,8 @@
 
 ## バージョニング方針（Semantic Versioning）
 
-- `MAJOR.MINOR.PATCH`。**0.x 系は「早期版」** — MINOR でも破壊的変更（API・`.slidecraft` ファイル形式・テンプレ契約）があり得る。安定を約束する段階で `1.0.0` に上げる。
-- **版数の単一ソースは [`src-tauri/tauri.conf.json`](src-tauri/tauri.conf.json)**（インストーラ metadata を駆動する de-facto canonical）。他の6箇所 — `package.json`・`src-tauri/Cargo.toml`・`src/mcp/server.ts`・`src/ipc/collab-client.ts`・`src/ipc/app-version.ts`・`packaging/homebrew/Casks/slidecraft.rb` — は [`scripts/bump-version.mjs`](scripts/bump-version.mjs) で自動同期し、`npm test`（[`tests/version-sync.test.ts`](tests/version-sync.test.ts)）が drift を検出する。
+- `MAJOR.MINOR.PATCH`。**0.x 系は「早期版」** — MINOR でも破壊的変更（API・`.scft` ファイル形式・テンプレ契約）があり得る。安定を約束する段階で `1.0.0` に上げる。
+- **版数の単一ソースは [`src-tauri/tauri.conf.json`](src-tauri/tauri.conf.json)**（インストーラ metadata を駆動する de-facto canonical）。他の6箇所 — `package.json`・`src-tauri/Cargo.toml`・`src/mcp/server.ts`・`src/ipc/collab-client.ts`・`src/ipc/app-version.ts`・`packaging/homebrew/Casks/alledito.rb` — は [`scripts/bump-version.mjs`](scripts/bump-version.mjs) で自動同期し、`npm test`（[`tests/version-sync.test.ts`](tests/version-sync.test.ts)）が drift を検出する。
 - 手で個別のファイルを書き換えない。必ず bump スクリプト経由にする。
 
 ## 手順
@@ -17,7 +17,7 @@
 
    > **タグ push は push 権のある環境（メンテナの手元）で行う。** リリースの起点は `v*` タグ push（`release.yml` の `on: push: tags`）。Claude Code の管制セッション（GitHub App 連携）は **`refs/tags/*` の push も `workflow_dispatch` の起動も 403**（App に該当 write 権が無い）なので、**タグ push は人間が実行**する。将来 workflow_dispatch を実リリース経路に昇格する案（#290 (b)）は、セッションから叩けない以上メリットが薄く見送り。App に `actions: write` を付与できるようになったら再検討。
 5. **成果物レビュー（実機）**: draft の installer を Windows / macOS 実機で起動確認（M9）。macOS は ad-hoc 署名 `.dmg` が `killed:9` せず開くこと・keychain 往復・モデル自動DL を確認。
-6. **Homebrew cask 更新**: cask（[`packaging/homebrew/Casks/slidecraft.rb`](packaging/homebrew/Casks/slidecraft.rb)）の `sha256` を新しい arm64 `.dmg` の値へ更新する。sha256 の取得は3通り:
+6. **Homebrew cask 更新**: cask（[`packaging/homebrew/Casks/alledito.rb`](packaging/homebrew/Casks/alledito.rb)）の `sha256` を新しい arm64 `.dmg` の値へ更新する。sha256 の取得は3通り:
    - **`SHA256SUMS` アセットの `…_aarch64.dmg` 行の値をそのまま使う**（最も簡単・`checksums` ジョブが生成した正典。GitHub の Assets 一覧に出る各資産の `sha256:` も同値）。手で `sha256 "…"` を差し替えるだけ。
    - `node scripts/update-cask.mjs <version> <path-to-aarch64.dmg>` に **draft から落とした .dmg のローカルパス**を渡す（**publish 前でも**計算できる）。
    - `node scripts/update-cask.mjs <version>`（引数無し）は**公開 URL から自動 DL**するので **publish 後**のみ有効（draft のうちは 404）。

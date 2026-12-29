@@ -2,7 +2,7 @@
  * solo-image.ts — 文の無い画像 1 枚のスライドで、画像の枠を本文の枠まで広げる（純粋ロジック R2）。
  *
  * 画像だけのスライドは「左に文・右に画像」のレイアウト（Media.1Body+1Image）に入る。文が無いと左半分が空き、画像が
- * 右へ寄って見える。SlideCraft のテンプレート（flush の枠）だけが対象で、置き場所を指定した画像（rect）と背景の画像は
+ * 右へ寄って見える。Alledito のテンプレート（flush の枠）だけが対象で、置き場所を指定した画像（rect）と背景の画像は
  * 動かさない。arrangedLayout から呼ばれ、プレビュー・書き出し・診断が同じ layout を読む（R8）。
  */
 import type { SlideIR } from "./slide-schema";

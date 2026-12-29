@@ -22,7 +22,7 @@ const REAL_BROWSER = !!BROWSER && (!IS_CI || process.env.SLIDECRAFT_E2E_BROWSER 
 const env = { ...process.env, ...(process.getuid?.() === 0 ? { SLIDECRAFT_BROWSER_NO_SANDBOX: "1" } : {}) };
 const SIZE = { width: 80, height: 40, timeoutMs: 30_000, env };
 
-const profiles = (pid = process.pid) => readdirSync(tmpdir()).filter((n) => n.startsWith(`slidecraft-shot-${pid}-`));
+const profiles = (pid = process.pid) => readdirSync(tmpdir()).filter((n) => n.startsWith(`alledito-shot-${pid}-`));
 const flat = (color: string) => `<style>*{margin:0}</style><div style="width:100vw;height:100vh;background:${color}"></div>`;
 function pixel(png: Buffer, x = 5, y = 5): number[] {
   const { w, data } = decodePng(png)!;
@@ -84,8 +84,8 @@ exec sleep 60
 
   it("a profile left by a process that no longer exists is removed at the next start; a live one's is kept", async () => {
     const dead = spawnSync(process.execPath, ["-e", ""]).pid;
-    const orphan = join(tmpdir(), `slidecraft-shot-${dead}-test`);
-    const live = join(tmpdir(), `slidecraft-shot-${process.ppid}-test`);
+    const orphan = join(tmpdir(), `alledito-shot-${dead}-test`);
+    const live = join(tmpdir(), `alledito-shot-${process.ppid}-test`);
     mkdirSync(orphan);
     mkdirSync(live);
     temps.push(orphan, live);

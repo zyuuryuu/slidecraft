@@ -1,18 +1,20 @@
-# SlideCraft MCP サーバ（`slidecraft serve`）
+# Alledito MCP サーバ（`alledito serve`）
 
-上流の AI エージェント（Claude Desktop / Claude Code など）から SlideCraft を駆動するための
-**headless な stdio MCP サーバ**。エージェントがスライドの「中身」を考え、SlideCraft の
+上流の AI エージェント（Claude Desktop / Claude Code など）から Alledito を駆動するための
+**headless な stdio MCP サーバ**。エージェントがスライドの「中身」を考え、Alledito の
 **決定論エンジン**がレイアウト・収まりの判定・検証・PPTX 生成を担う（harness-over-model）。
 
 - **エージェント＝LLM**：サーバ自身は LLM を呼ばない。公開するのは決定論的な engine 操作だけ。
 - **headless**：webview もブラウザも不要（Node プロセス）。WSL2 の GUI 問題とは無関係。
-- **既定**：資料のファイルは読まない。書くのは、AI が書き出し・保存をしたときの**新しいファイルだけ**で、場所は「書類」の `SlideCraft` フォルダ 1 か所
+- **既定**：資料のファイルは読まない。書くのは、AI が書き出し・保存をしたときの**新しいファイルだけ**で、場所は「書類」の `Alledito` フォルダ 1 か所
   （下記「ファイルの受け取り方」・ADR-0051）。信頼境界は「起動した親エージェント」＝OSユーザ。
 - **`--no-fs`**：資料のファイルを一切読み書きしない。中身は頼まれたときだけ base64 で返す。
 - **`--root <dir>`（opt-in・ADR-0035）**：指定すると `export_pptx`/`save_project`（出力）と
   `open_project`/`new_project`（入力）は base64 の代わりに **`<dir>` 配下のファイルで受け渡し**できる
   （大きいデッキで base64 の +33% と AI コンテキスト圧迫を避ける）。
   詳細は下記「scoped fs 入出力」。
+
+- **以前の名前**：v0.6.0 までは SlideCraft（コマンドは `slidecraft-mcp`）。その名前の登録も動く（[ADR-0055](adr/0055-rename-to-alledito.md)）。
 
 ---
 
@@ -24,11 +26,11 @@ MCP サーバはアプリに**同梱**されているので、通常はビルド
 
 配布インストーラ（brew / .msi / .AppImage）には、**自己完結した MCP サーバ（`cli.cjs`）と Node ランタイムが同梱**されています。システムに Node が無くても、ソースを clone しなくても動きます（v0.1.1 以降）。
 
-**macOS（Homebrew）** — cask が `slidecraft-mcp` を PATH に置くので、そのまま登録できます：
+**macOS（Homebrew）** — cask が `alledito-mcp` を PATH に置くので、そのまま登録できます：
 
 ```bash
-brew install --cask zyuuryuu/slidecraft/slidecraft   # 済みなら不要
-claude mcp add slidecraft -- slidecraft-mcp
+brew install --cask zyuuryuu/slidecraft/alledito   # 済みなら不要
+claude mcp add alledito -- alledito-mcp
 ```
 
 **macOS** はランチャを使わず**直接**登録することもできます（同梱 node ＋ 同梱 cli.cjs を指す。パスは検証済み）：
@@ -36,50 +38,50 @@ claude mcp add slidecraft -- slidecraft-mcp
 ```json
 {
   "mcpServers": {
-    "slidecraft": {
-      "command": "/Applications/SlideCraft.app/Contents/MacOS/node",
-      "args": ["/Applications/SlideCraft.app/Contents/Resources/cli.cjs"]
+    "alledito": {
+      "command": "/Applications/Alledito.app/Contents/MacOS/node",
+      "args": ["/Applications/Alledito.app/Contents/Resources/cli.cjs"]
     }
   }
 }
 ```
 
-**Windows（`.exe` / `.msi`）・Linux（`.deb` / `.rpm`）** — **v0.6.0 以降**のインストーラは macOS と同じく **`slidecraft-mcp` を PATH に置きます**（ユーザ単位・アンインストールで除去・インストーラのログに表示）。登録は同じ 1 行です（#519）：
+**Windows（`.exe` / `.msi`）・Linux（`.deb` / `.rpm`）** — **v0.6.0 以降**のインストーラは macOS と同じく **`alledito-mcp` を PATH に置きます**（ユーザ単位・アンインストールで除去・インストーラのログに表示）。登録は同じ 1 行です（#519）：
 
 ```bash
-claude mcp add slidecraft -- slidecraft-mcp
+claude mcp add alledito -- alledito-mcp
 ```
 
 インストール先を調べる必要はありません。仕組みは次のとおり（ランチャは同梱 Node で同梱 `cli.cjs` を起動するだけ。system Node 不要）：
 
 | 形式 | PATH に載るもの | ランチャの実体 |
 |---|---|---|
-| Windows NSIS（`*_x64-setup.exe`） | インストール先フォルダ（既定 `%LOCALAPPDATA%\SlideCraft`）を**ユーザ PATH**（`HKCU\Environment\Path`）に追加。インストーラの「詳細」に表示され、アンインストールで除去 | `slidecraft-mcp.cmd` — 同じフォルダの `node.exe` で `cli.cjs` を実行（Tauri は resources と sidecar をインストール先に**平置き**する） |
-| Windows MSI（`*_x64_en-US.msi`） | インストール先（既定 `C:\Program Files\SlideCraft\`）をユーザ PATH に追加（Windows Installer の Environment テーブル＝アンインストール/失敗時ロールバックで除去） | 同上 |
-| Linux `.deb` / `.rpm` | `/usr/bin/slidecraft-mcp`（sh） | `/usr/bin/slidecraft-node`（同梱 sidecar）で `/usr/lib/SlideCraft/cli.cjs` を実行。同梱 Node は `node` ではなく `slidecraft-node` という名前で入る — `/usr/bin/node` は distro の `nodejs` パッケージの持ち物で、同名だと system Node のあるマシンで dpkg/rpm がインストールを拒否するため（#527） |
-| Linux AppImage | 自動では載らない（マウント先が起動ごとに変わる）。`./SlideCraft_<ver>_amd64.AppImage --appimage-extract` で展開し、`squashfs-root/usr/bin/slidecraft-mcp` の**絶対パス**を `command` に登録する | 同上（展開先相対で解決） |
+| Windows NSIS（`*_x64-setup.exe`） | インストール先フォルダ（既定 `%LOCALAPPDATA%\Alledito`）を**ユーザ PATH**（`HKCU\Environment\Path`）に追加。インストーラの「詳細」に表示され、アンインストールで除去 | `alledito-mcp.cmd` — 同じフォルダの `node.exe` で `cli.cjs` を実行（Tauri は resources と sidecar をインストール先に**平置き**する） |
+| Windows MSI（`*_x64_en-US.msi`） | インストール先（既定 `C:\Program Files\Alledito\`）をユーザ PATH に追加（Windows Installer の Environment テーブル＝アンインストール/失敗時ロールバックで除去） | 同上 |
+| Linux `.deb` / `.rpm` | `/usr/bin/alledito-mcp`（sh） | `/usr/bin/slidecraft-node`（同梱 sidecar）で `/usr/lib/Alledito/cli.cjs` を実行。同梱 Node は `node` ではなく `slidecraft-node` という名前で入る — `/usr/bin/node` は distro の `nodejs` パッケージの持ち物で、同名だと system Node のあるマシンで dpkg/rpm がインストールを拒否するため（#527） |
+| Linux AppImage | 自動では載らない（マウント先が起動ごとに変わる）。`./Alledito_<ver>_amd64.AppImage --appimage-extract` で展開し、`squashfs-root/usr/bin/alledito-mcp` の**絶対パス**を `command` に登録する | 同上（展開先相対で解決） |
 
 Windows の注意点：
 
 - PATH の反映は**インストール後に新しく開いたターミナル**から（開いたままのターミナルには反映されない）。
-- インストール先にあるランチャは `slidecraft-mcp.cmd` の 1 つだけです（`where slidecraft-mcp` は 1 件を返します）。macOS 用の sh 版 `slidecraft-mcp` は Windows には入りません（#537）。
-- `slidecraft-mcp` は `.cmd` ファイルです。クライアントが `.cmd` を直接 spawn できない場合（Claude Code の Windows ネイティブ版で `npx` に `cmd /c` が要るのと同じ事情）は `claude mcp add slidecraft -- cmd /c slidecraft-mcp`、mcp.json なら `{"command": "cmd", "args": ["/c", "slidecraft-mcp"]}` を使ってください。1 行登録で接続に失敗する場合はこの形を試し、結果を Issue で知らせてもらえると助かります。
+- インストール先にあるランチャは `alledito-mcp.cmd` の 1 つだけです（`where alledito-mcp` は 1 件を返します）。macOS 用の sh 版 `alledito-mcp` は Windows には入りません（#537）。
+- `alledito-mcp` は `.cmd` ファイルです。クライアントが `.cmd` を直接 spawn できない場合（Claude Code の Windows ネイティブ版で `npx` に `cmd /c` が要るのと同じ事情）は `claude mcp add alledito -- cmd /c alledito-mcp`、mcp.json なら `{"command": "cmd", "args": ["/c", "alledito-mcp"]}` を使ってください。1 行登録で接続に失敗する場合はこの形を試し、結果を Issue で知らせてもらえると助かります。
 - ユーザ PATH が極端に長い（約 1,000 文字超）場合、NSIS インストーラは **PATH を壊さないために編集を見送り**、追加すべきフォルダをダイアログで案内します。その場合は手で追加してください。
 - ランチャを使わず直接登録するなら `command` = `<インストール先>\node.exe`、`args` = `["<インストール先>\cli.cjs"]`（両方とも同じフォルダ）。
 
-**Claude Desktop（`.mcpb`・#517）** — リリースの Assets に Claude Desktop 用バンドル `slidecraft-darwin-arm64.mcpb`（macOS Apple Silicon）/ `slidecraft-win32-x64.mcpb`（Windows x64）が付きます（このファイルが載ったリリース以降）。ダウンロードして Claude Desktop の「設定 → 拡張機能」から入れる（設定画面へのドラッグでも可）と導入され、JSON の手編集は要りません。GUI のテンプレを使うには GUI を起動します。起動の順番は問いません（協働のホストは GUI と一緒に自動で起動・ADR-0040 D1。サーバはツール呼び出しのたびに GUI を探し直す・ADR-0040 D2・#728。Claude Desktop の再起動は要らない）。初めてつなぐときだけ GUI のダイアログで［許可］します（既定は拒否・ADR-0040 D3。許可は資格情報ファイルに覚えるので、起動し直しても再び聞かれない）。許可前の呼び出しは `authorization-pending`、拒否は `authorization-denied`、取り消し後は `authorization-revoked`、GUI の deck をホストへ載せている途中は `host-not-ready` が返ります（どれも `{ok:false, code}`）。中身は MCPB 形式（manifest ＋ `cli.cjs` ＋ **同梱 Node**）で、アプリ本体のインストールとは独立に動きます（Claude Desktop 内蔵の Node には依存しない・ADR-0022）。書き出しは「書類」の SlideCraft フォルダに保存されます。Linux には Claude Desktop が無いため `.mcpb` はありません。GUI の 協働 パネルにも、この OS 用の `.mcpb` のダウンロードボタンが出ます（最新リリースに無ければその旨を表示）。
+**Claude Desktop（`.mcpb`・#517）** — リリースの Assets に Claude Desktop 用バンドル `alledito-darwin-arm64.mcpb`（macOS Apple Silicon）/ `alledito-win32-x64.mcpb`（Windows x64）が付きます（このファイルが載ったリリース以降）。ダウンロードして Claude Desktop の「設定 → 拡張機能」から入れる（設定画面へのドラッグでも可）と導入され、JSON の手編集は要りません。GUI のテンプレを使うには GUI を起動します。起動の順番は問いません（協働のホストは GUI と一緒に自動で起動・ADR-0040 D1。サーバはツール呼び出しのたびに GUI を探し直す・ADR-0040 D2・#728。Claude Desktop の再起動は要らない）。初めてつなぐときだけ GUI のダイアログで［許可］します（既定は拒否・ADR-0040 D3。許可は資格情報ファイルに覚えるので、起動し直しても再び聞かれない）。許可前の呼び出しは `authorization-pending`、拒否は `authorization-denied`、取り消し後は `authorization-revoked`、GUI の deck をホストへ載せている途中は `host-not-ready` が返ります（どれも `{ok:false, code}`）。中身は MCPB 形式（manifest ＋ `cli.cjs` ＋ **同梱 Node**）で、アプリ本体のインストールとは独立に動きます（Claude Desktop 内蔵の Node には依存しない・ADR-0022）。書き出しは「書類」の Alledito フォルダに保存されます。Linux には Claude Desktop が無いため `.mcpb` はありません。GUI の 協働 パネルにも、この OS 用の `.mcpb` のダウンロードボタンが出ます（最新リリースに無ければその旨を表示）。
 
 **接続診断（`--doctor`・#517）** — 登録したのにツールが見えないときは、登録したコマンドに `--doctor` を付けて実行します：
 
 ```bash
-slidecraft-mcp --doctor              # --root <dir> を付ければその scope で起動して確認
+alledito-mcp --doctor              # --root <dir> を付ければその scope で起動して確認
 ```
 
 サーバが**自分自身を stdio で起動**し、クライアントと同じ手順（`server/discover`〔2026-07-28 版の対応を確認〕→ `initialize` → `tools/list`）で話しかけて、応答・版・tools の本数・モード（solo / 起動中の GUI への forward）・`--root` の設定・協働ホスト（GUI の `host.json` の有無と ping 応答・URL・startedAt。ping だけなので GUI に承認ダイアログは出ません。#736）を 1 画面に出します。GUI が起動中でもモードは solo と出ます（GUI へは最初のツール呼び出しで乗り換えるため・#728）。最終行が `結果: OK` なら終了コード 0、どこかで失敗すれば理由（子プロセスの stderr を含む）を出して終了コード 1 です。`--metrics` は診断では無効化されます（診断の呼び出しを記録しないため）。GUI の「接続を確認」ボタン（✨ AI のつなぐ画面 →「接続できない場合」）は、同梱 node ＋ `cli.cjs` でこの `--doctor` を実行して結果をそのまま表示します。
 
-> **v0.5.0 以前**のインストーラにはランチャが入っていません（`.deb` に `/usr/bin/slidecraft-mcp` は無い）。その場合は上の直接パス指定（Linux: `/usr/bin/node` ＋ `/usr/lib/SlideCraft/cli.cjs`）か、**ソースからの起動（B）**を使ってください。
+> **v0.5.0 以前**のインストーラにはランチャが入っていません（`.deb` に `/usr/bin/alledito-mcp` は無い）。その場合は上の直接パス指定（Linux: `/usr/bin/node` ＋ `/usr/lib/Alledito/cli.cjs`）か、**ソースからの起動（B）**を使ってください。
 >
-> Linux で v0.5.0 の `/usr/bin/node` を**直接**登録していた場合、v0.6.0 以降へ更新すると `/usr/bin/node` は同梱されなくなります（#527）。登録を `slidecraft-mcp` の 1 行に切り替えてください（直接指定するなら `command` = `/usr/bin/slidecraft-node`）。macOS（`Contents/MacOS/node`）と Windows（`node.exe`）の同梱 Node の名前は変わりません。
+> Linux で v0.5.0 の `/usr/bin/node` を**直接**登録していた場合、v0.6.0 以降へ更新すると `/usr/bin/node` は同梱されなくなります（#527）。登録を `alledito-mcp` の 1 行に切り替えてください（直接指定するなら `command` = `/usr/bin/slidecraft-node`）。macOS（`Contents/MacOS/node`）と Windows（`node.exe`）の同梱 Node の名前は変わりません。
 
 ### B. ソースから起動（開発版）
 
@@ -89,17 +91,17 @@ npm run build:mcp        # → dist/mcp/cli.js を生成（esbuild, Node ESM。n
 node dist/mcp/cli.js      # stdio で MCP サーバとして待機（通常はエージェントが spawn する）
 ```
 
-登録は `claude mcp add slidecraft -- node /absolute/path/to/slidecraft/dist/mcp/cli.js` 相当。
+登録は `claude mcp add alledito -- node /absolute/path/to/slidecraft/dist/mcp/cli.js` 相当。
 
 > **`build:mcp`（B）** は node_modules を外部化した開発用（リポジトリ内でのみ動く）。**アプリ同梱（A）** は `build:mcp:bundled` で全依存を内包した `cli.cjs`。用途が違うので混同しないこと。
 
-書き出しの既定の保存先は「書類」の `SlideCraft` フォルダ。`--root <dir>` を渡すと scoped fs 入出力（下記）が有効になる。登録後、エージェントから下記ツールが見える。
+書き出しの既定の保存先は「書類」の `Alledito` フォルダ。`--root <dir>` を渡すと scoped fs 入出力（下記）が有効になる。登録後、エージェントから下記ツールが見える。
 
 ---
 
 ## 接続モデル — 口は1つ・管制も1つ（アダプティブ・フロント）
 
-エージェント側に登録するコマンドは **`slidecraft serve`（別名 `slidecraft mcp`）の1つだけ**。「1アプリに
+エージェント側に登録するコマンドは **`alledito serve`（別名 `alledito mcp`）の1つだけ**。「1アプリに
 MCP 設定を複数」書く必要はない（ADR-0033 D2）。このコマンドは常に solo で起動し、**ツール呼び出しのたびに**、
 デスクトップ GUI が協働ホストを稼働中か discover（`host.json` を読む。ping は中身が変わったときだけ）し、
 状況で振る舞いを変える（ADR-0040 D2・#728。状態遷移は `src/mcp/front-decide.ts`）：
@@ -146,7 +148,7 @@ client ID と、許可後のクライアント別の秘密を持つ。秘密は�
 | 入口 | `open_project(dataBase64?, path?)` | `.scft` を読み込み。既定は base64。`--root` scope 起動時は `path`（scope 配下のファイル名）でも渡せる（両方指定はエラー・下記「scoped fs 入出力」）。`{slideCount, diagnostics, contract}` |
 | 入口 | `new_project(templateBase64?, templatePath?, markdown?)` | `.pptx` テンプレ＋（任意）Markdown から新規（GUI の Draft と同じ parseMd→distill）。既定は base64。`--root` scope 起動時は `templatePath` でも渡せる（両方指定はエラー）。`{slideCount, diagnostics, contract}` |
 | コールド一括 | `bootstrap(docId?)` | **セッション開始時に1回（資料を開く前が最も軽い）**：コールド系（調達・契約）を1レスポンスで返す＝`authoringGuide`・`diagramTypes`・`slidePatterns`・`templateSpecGuide`・`templateCapabilities`・`templates` の各節（内容は同名の旧 `get_*`/`list_*` ツールと deep-equal 同一・R8。ただし `templateSpecGuide` と、資料を開いた後の `templates` は、取りに行くツールの名前だけ・ADR-0051）＋ `next`（次に呼ぶもの）＋ `toolNotes`（ツール説明文から移したツール共通の約束＝docId 解決・opId/expectedRev・0-based・get_slide の返却項目・図/配置の op 文法・構造操作の保持規則。doc 未オープンでも返る・#513）。図タイプ別構文のみ `get_diagram_guide(type)` で個別取得（12種同梱は実測約22,400字のため見送り・#464）。doc 未オープン時は doc 依存節（`authoringGuide`/`templateCapabilities`）が `{ok:false, code}` で埋まり他節は返る。旧6ツールは alias として存続（ADR-0037 D2/D4・ADR-0008 フロア） |
-| 調達 | `create_template(spec?, includeBase64?)` | `spec` は `TemplateSpec` の **JSON 文字列**（オブジェクト不可・例 `spec: '{}'`。name＋fonts＋9色 palette・layouts 既定30）からテンプレを生成し `{templateId, name, health, notices}`。欠落は MIDNIGHT preset 補完＋コントラスト自動修正。`templateId` を `use_template` の `id` に渡す。中身（約 5 万トークンの `templateBase64`）は `includeBase64:true` のときだけ付く。`templateId` は SlideCraft のプロセスが動いている間だけ有効で、新しい順に 100 件まで（ADR-0051 段 2） |
+| 調達 | `create_template(spec?, includeBase64?)` | `spec` は `TemplateSpec` の **JSON 文字列**（オブジェクト不可・例 `spec: '{}'`。name＋fonts＋9色 palette・layouts 既定30）からテンプレを生成し `{templateId, name, health, notices}`。欠落は MIDNIGHT preset 補完＋コントラスト自動修正。`templateId` を `use_template` の `id` に渡す。中身（約 5 万トークンの `templateBase64`）は `includeBase64:true` のときだけ付く。`templateId` は Alledito のプロセスが動いている間だけ有効で、新しい順に 100 件まで（ADR-0051 段 2） |
 | 調達 | `get_template_spec_guide()` | `create_template` 用 spec の書式ガイド＋MIDNIGHT preset 値 |
 | テンプレ派生 | `augment_template(structures?, rule?)` | 開いている doc のテンプレに**無い構造**（`columns-2/3`・`compare-2`・`card-3`・`kpi-3/4`。省略で全部）を、その体裁のまま合成した派生テンプレに差し替える（#568 段 3）。`{changed, added:[{structure,name}], skipped:[{structure,reason}], templateName, overflow:{before,after}}`。元にできない・ゲート不合格は適用せず理由（never-silent）。元テンプレ不変・deck は変えない（undo の外）。**両ツールとも単独・協働の両方で使える**（協働では差し替えたテンプレが GUI にも反映される・#616） |
 | テンプレ派生 | `adjust_template(recipe)` | `recipe`（JSON 文字列 `{fonts?,scale?,colors?}`・書式は `bootstrap.toolNotes.templateDerive`）で書体置換・文字サイズ倍率・配色置換（#860。読みにくくなる枠は `colorWarnings`）を掛けた派生テンプレに差し替える（#570 段 3）。毎回「元テンプレ＋レシピ」から 書体置換→倍率→合成 の固定順で作り直すので倍率は重ならない。不正は `{ok:false, code:"invalid-argument"}`。`get_deck_issues` の `overflow-scale-hint` は渡すべき recipe を hints に載せる。実効レシピが今と同じ（`{}` 等）なら `changed:false`＋reason |
@@ -229,7 +231,7 @@ key-value→`convert_bullets_to_table(index)`、枠に収まらない文字/タ�
 
 | 起動のしかた | 保存先 | 返るもの |
 | --- | --- | --- |
-| 既定（単独起動・協働とも） | 利用者の「書類」（ドキュメント）の `SlideCraft` フォルダ。最初の書き出しで作る。**同じ名前があれば上書きせず**「名前 (2).pptx」にする | `{path, file}`（`file` は利用者に伝える普通のパス） |
+| 既定（単独起動・協働とも） | 利用者の「書類」（ドキュメント）の `Alledito` フォルダ。最初の書き出しで作る。**同じ名前があれば上書きせず**「名前 (2).pptx」にする | `{path, file}`（`file` は利用者に伝える普通のパス） |
 | `--root <dir>` | `<dir>`（下記「scoped fs 入出力」。同じ名前は上書き） | `{path}` |
 | `--no-fs` | 書かない | `{ok:false, code:"no-output-folder"}`（受け取る手段を知らせる） |
 
@@ -362,7 +364,7 @@ AI アプリで選べる定型の依頼を MCP の `prompts` として出す（�
 ## scoped fs 入出力（`--root`・ADR-0035）
 
 大きい `.pptx`/`.scft`（テンプレ／画像入りデッキ）を base64 で往復すると **+33%** の肥大化が MCP チャネルと
-上流 AI のコンテキストを圧迫する（#299 実機フィードバック）。`slidecraft serve --root <dir>` で起動すると、
+上流 AI のコンテキストを圧迫する（#299 実機フィードバック）。`alledito serve --root <dir>` で起動すると、
 入出力とも base64 の代わりに **`<dir>` 配下のファイルで受け渡し**できる：
 
 - **出力**（段階1・PR #304/#305）：`export_pptx` / `save_project` は `<dir>` 配下へファイルを書き、参照
@@ -394,7 +396,7 @@ AI アプリで選べる定型の依頼を MCP の `prompts` として出す（�
   **不採用**（forward 経由の AI は token を持てず届かず、他は fs で足りる＝ADR-0035 addendum）。
 
 ```bash
-slidecraft serve --root /path/to/scope   # scoped fs 入出力を有効化
+alledito serve --root /path/to/scope   # scoped fs 入出力を有効化
 ```
 
 write→read の往復例（同じ `--root` で動くエージェント/セッション間で完結）：
@@ -425,7 +427,7 @@ solo 時のみ有効＝live host へ forward 中は無効なので両者は共�
   と回避策を添える。
 
 ```bash
-slidecraft serve --root /path/to/scope        # <scope>/templates/*.{pptx,potx} が list_templates に出る
+alledito serve --root /path/to/scope        # <scope>/templates/*.{pptx,potx} が list_templates に出る
 ```
 
 ```
@@ -467,7 +469,7 @@ use_template({id:"file:tech-report.potx"})    → {slideCount, diagnostics, cont
 
 ## データの送信（egress）について
 
-- `slidecraft serve` 自身はクラウドにも LLM にも送信しない。
+- `alledito serve` 自身はクラウドにも LLM にも送信しない。
 - ただし**エージェントに接続した時点で、deck の内容はそのエージェントのモデルに渡る**。
   これは「接続する」という選択そのものが opt-in の egress。機密スライドを扱う場合は、
   どのエージェント（ローカル/クラウド）に繋ぐかで判断する。
@@ -482,7 +484,7 @@ use_template({id:"file:tech-report.potx"})    → {slideCount, diagnostics, cont
 ADR-0037 の指標（time-to-first-visual・往復数・増分性）と、ツール削除の証拠（呼出率）を集めるために使う。
 有効にしない限りファイルは作られず、ツールの応答も変わらない。
 
-- 有効化: solo は `slidecraft serve --metrics ./mcp-calls.jsonl`。協働ホスト（GUI の sidecar）は環境変数
+- 有効化: solo は `alledito serve --metrics ./mcp-calls.jsonl`。協働ホスト（GUI の sidecar）は環境変数
   `SLIDECRAFT_MCP_METRICS=<path>` を設定して起動する。forward モード（GUI 稼働中の stdio）では `--metrics` は
   無視され、ホスト側のログに残る。
 - 1 行の中身: `ts`・`tool`・`profile`・`doc`（docId）・`ms`・`outcome`（ok / reject / error）・reject の `code`・

@@ -6,7 +6,7 @@ only the glyphs a given deck actually uses (and pins the variable `wght` axis to
 weight) and embeds the resulting few-KB WOFF2 in the exported `.html`. They stand in for whatever
 gothic/mincho-classified CJK font a template names in `<a:ea>` (font-stack.ts / #192) — the actual
 named font itself is never reproduced (its own EULA may forbid that); these are the substitute
-SlideCraft has redistribution rights to.
+Alledito has redistribution rights to.
 
 The app installers and the `.mcpb` also carry these files, with the license texts, in `fonts/` beside the
 bundled MCP server, which subsets them the same way for the slide pages it returns (#904,

@@ -120,7 +120,7 @@ export default function App() {
     }
   }, [intakeBusy, registerMaster, applyMasterBytesWithRepair, linkMaster, activeId, showIntake, t]);
   const handleImportMaster = useCallback(async () => { if (!intakeBusy) await importPicked(await pickBinaryFile([...TEMPLATE_EXTS], "PowerPoint")); }, [intakeBusy, importPicked]);
-  // Re-make（第2の口）: .pptx を取り込むが、フォント・配色・背景だけ受け継いで SlideCraft 自前の
+  // Re-make（第2の口）: .pptx を取り込むが、フォント・配色・背景だけ受け継いで Alledito 自前の
   // レイアウトで作り直す。生成された canonical テンプレの bytes をレジストリに登録する。
   const handleRemakeMaster = useCallback(async () => {
     if (intakeBusy) return;

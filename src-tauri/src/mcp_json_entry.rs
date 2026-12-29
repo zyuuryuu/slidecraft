@@ -40,6 +40,25 @@ pub fn set_entry(text: &str, name: &str, entry: &Value) -> Result<String, String
     Ok(out)
 }
 
+/// `text` with the entry `old` replaced, in its place, by `name`: `entry` (the app was renamed). `old` must be there and
+/// `name` must not.
+pub fn rename_entry(text: &str, old: &str, name: &str, entry: &Value) -> Result<String, String> {
+    let before = parse_root(text)?;
+    if servers_of(&before)?.is_some_and(|s| s.contains_key(name)) {
+        return Err(format!("{name} の項目がすでにあります"));
+    }
+    let missing = || format!("{old} の項目がありません");
+    let (servers, _) = find_member(text, skip_ws(text, 0), SERVERS)?.ok_or_else(missing)?;
+    let (from, to) = find_member(text, servers, old)?.ok_or_else(missing)?;
+    let key = member_key(text, servers, from)?;
+    let out = format!("{}{}{}", &text[..key], member(name, entry, 4), &text[to..]);
+    let after = parse_root(&out)?;
+    if servers_of(&after)?.and_then(|s| s.get(name)) != Some(entry) || without(&before, old) != without(&after, name) {
+        return Err("編集後の内容が元の設定と一致しません".into());
+    }
+    Ok(out)
+}
+
 fn parse_root(text: &str) -> Result<Map<String, Value>, String> {
     match serde_json::from_str::<Value>(text) {
         Ok(Value::Object(m)) => Ok(m),
@@ -160,6 +179,23 @@ fn find_member(t: &str, obj: usize, key: &str) -> Result<Option<(usize, usize)>,
         }
     }
     Ok(found)
+}
+
+/// Where the key of the member whose value starts at `value` begins, in the object that opens at `obj`.
+fn member_key(t: &str, obj: usize, value: usize) -> Result<usize, String> {
+    let b = t.as_bytes();
+    let mut i = skip_ws(t, obj + 1);
+    while i < b.len() && b[i] == b'"' {
+        let from = skip_ws(t, skip_ws(t, skip_string(t, i)) + 1); // past ':'
+        if from == value {
+            return Ok(i);
+        }
+        i = skip_ws(t, skip_value(t, from));
+        if b.get(i) == Some(&b',') {
+            i = skip_ws(t, i + 1);
+        }
+    }
+    Err("設定の項目の位置を特定できません".into())
 }
 
 #[cfg(test)]

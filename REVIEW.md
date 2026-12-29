@@ -1,4 +1,4 @@
-# SlideCraft Code Review Guidelines
+# Alledito Code Review Guidelines
 
 ## Always check
 

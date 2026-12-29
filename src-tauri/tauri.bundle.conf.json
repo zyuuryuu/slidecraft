@@ -5,6 +5,7 @@
     "resources": {
       "../dist/mcp/host.cjs": "host.cjs",
       "../dist/mcp/cli.cjs": "cli.cjs",
+      "../scripts/alledito-mcp.cmd": "alledito-mcp.cmd",
       "../scripts/slidecraft-mcp.cmd": "slidecraft-mcp.cmd",
       "../public/fonts/NotoSansJP-Variable.ttf": "fonts/NotoSansJP-Variable.ttf",
       "../public/fonts/NotoSerifJP-Variable.ttf": "fonts/NotoSerifJP-Variable.ttf",
@@ -18,9 +19,30 @@
       "hardenedRuntime": false
     },
     "linux": {
-      "deb": { "files": { "/usr/bin/slidecraft-mcp": "../scripts/slidecraft-mcp" } },
-      "rpm": { "files": { "/usr/bin/slidecraft-mcp": "../scripts/slidecraft-mcp" } },
-      "appimage": { "files": { "/usr/bin/slidecraft-mcp": "../scripts/slidecraft-mcp" } }
+      "deb": {
+        "provides": ["slide-craft"],
+        "conflicts": ["slide-craft"],
+        "replaces": ["slide-craft"],
+        "files": {
+          "/usr/bin/alledito-mcp": "../scripts/alledito-mcp",
+          "/usr/bin/slidecraft-mcp": "../scripts/alledito-mcp"
+        }
+      },
+      "rpm": {
+        "provides": ["slide-craft"],
+        "conflicts": ["slide-craft"],
+        "obsoletes": ["slide-craft"],
+        "files": {
+          "/usr/bin/alledito-mcp": "../scripts/alledito-mcp",
+          "/usr/bin/slidecraft-mcp": "../scripts/alledito-mcp"
+        }
+      },
+      "appimage": {
+        "files": {
+          "/usr/bin/alledito-mcp": "../scripts/alledito-mcp",
+          "/usr/bin/slidecraft-mcp": "../scripts/alledito-mcp"
+        }
+      }
     },
     "windows": {
       "nsis": {
@@ -30,7 +52,8 @@
       },
       "wix": {
         "fragmentPaths": ["./windows/slidecraft-mcp-path.wxs"],
-        "componentRefs": ["SlidecraftMcpUserPath"]
+        "componentRefs": ["SlidecraftMcpUserPath", "SlidecraftFormerShortcuts"],
+        "upgradeCode": "a2f8312a-7b76-5978-9a81-1569213814a5"
       }
     }
   }

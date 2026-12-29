@@ -51,7 +51,7 @@ describe("MCP font assets — every distribution ships the same list (R8)", () =
 describe("the built cli.cjs, laid out as shipped and run outside the repo", () => {
   let dir = "";
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "slidecraft-fonts-"));
+    dir = mkdtempSync(join(tmpdir(), "alledito-fonts-"));
     // Own outfile: other test files rebuild dist/mcp/cli.cjs in parallel.
     execFileSync("npm", ["run", "build:mcp:bundled", "--", `--outfile=${join(dir, "app", "cli.cjs")}`], { cwd: root, stdio: "pipe" });
     copyFileSync(join(dir, "app", "cli.cjs"), join(dir, "bare.cjs"));

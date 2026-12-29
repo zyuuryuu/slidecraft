@@ -1,19 +1,19 @@
 /**
- * E2E tests for SlideCraft. The visual Edit surface is the HOME (deck = source of
+ * E2E tests for Alledito. The visual Edit surface is the HOME (deck = source of
  * truth); "Draft" opens the one-time modal (Markdown in → スライドを作成 → Edit).
  * Runs against the Vite dev server (playwright.config webServer).
  */
 import { test, expect } from "@playwright/test";
 import { seedDeck } from "./_seed";
 
-test.describe("SlideCraft", () => {
+test.describe("Alledito", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
     await seedDeck(page);
   });
 
   test("shell: title + core toolbar buttons", async ({ page }) => {
-    await expect(page.getByText("SlideCraft").first()).toBeVisible();
+    await expect(page.getByText("Alledito").first()).toBeVisible();
     await expect(page.getByRole("button", { name: /📁 ファイル/ })).toBeVisible();
     // The template name above the preview (#843); its accessible name is 「テンプレート：<name>」 (aria-label, #741).
     await expect(page.getByRole("button", { name: /^テンプレート：/ })).toBeVisible();
@@ -75,7 +75,7 @@ test.describe("SlideCraft", () => {
     await page.getByRole("button", { name: /✨ AI/ }).click(); // browser build: opens on the in-app AI…
     await page.getByTestId("ai-noapp-toggle").click(); // …「AI アプリを使用」 opens the connect drawer
     const drawer = page.getByRole("dialog", { name: "AI アプリと接続" });
-    const cmd = "claude mcp add slidecraft -- slidecraft-mcp";
+    const cmd = "claude mcp add alledito -- alledito-mcp";
     await drawer.getByRole("button", { name: "設定内容をコピー" }).click();
     await expect(drawer.getByRole("status")).toContainText("コピーしました");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(cmd);
@@ -89,7 +89,7 @@ test.describe("SlideCraft", () => {
     await drawer.getByRole("button", { name: "GitHub Copilot", exact: true }).click();
     await drawer.getByRole("button", { name: "設定内容をコピー" }).click();
     await expect(drawer.getByRole("status")).toContainText("コピーしました");
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("copilot mcp add slidecraft -- slidecraft-mcp");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("copilot mcp add alledito -- alledito-mcp");
   });
 
   test("AI Assist hosts the task list (タスク tab)", async ({ page }) => {

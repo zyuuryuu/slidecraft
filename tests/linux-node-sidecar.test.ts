@@ -130,7 +130,7 @@ describe("#527 — the Linux Node sidecar is `slidecraft-node`, never `node`", (
 // ─────────────────────────────────────────────────────────────────────────────
 // POSIX launcher on the new Linux layout — real execution
 // ─────────────────────────────────────────────────────────────────────────────
-const sh = join(root, "scripts/slidecraft-mcp");
+const sh = join(root, "scripts/alledito-mcp");
 const skipPosix = process.platform === "win32";
 
 function writeFakeNode(path: string, tag = ""): void {
@@ -158,40 +158,40 @@ function run(launcher: string, args: string[]): { status: number | null; node: s
   return { status: r.status, node, stderr: r.stderr };
 }
 
-describe.skipIf(skipPosix)("slidecraft-mcp (sh) — Linux resolves /usr/bin/slidecraft-node, never a system /usr/bin/node", () => {
+describe.skipIf(skipPosix)("alledito-mcp (sh) — Linux resolves /usr/bin/slidecraft-node, never a system /usr/bin/node", () => {
   let tmp: string;
   beforeAll(() => {
-    tmp = mkdtempSync(join(tmpdir(), "slidecraft 527 "));
+    tmp = mkdtempSync(join(tmpdir(), "alledito 527 "));
   });
   afterAll(() => {
     rmSync(tmp, { recursive: true, force: true });
   });
 
-  it("/usr/bin/slidecraft-mcp picks the sibling slidecraft-node even when a system /usr/bin/node exists", () => {
+  it("/usr/bin/alledito-mcp picks the sibling slidecraft-node even when a system /usr/bin/node exists", () => {
     const r = join(tmp, "deb");
-    installLauncher(join(r, "usr/bin/slidecraft-mcp"));
+    installLauncher(join(r, "usr/bin/alledito-mcp"));
     writeFakeNode(join(r, "usr/bin/slidecraft-node"));
     writeFakeNode(join(r, "usr/bin/node"), " (SYSTEM nodejs package)"); // a decoy the launcher must ignore
     writeFakeCli(join(r, `usr/lib/${productName}/cli.cjs`));
-    const res = run(join(r, "usr/bin/slidecraft-mcp"), ["--flag"]);
+    const res = run(join(r, "usr/bin/alledito-mcp"), ["--flag"]);
     expect(res.stderr).toBe("");
     expect(res.status).toBe(0);
     expect(res.node).toBe(join(r, "usr/bin/slidecraft-node"));
   });
 
-  it("the resource-dir copy (/usr/lib/<productName>/slidecraft-mcp) reaches ../../bin/slidecraft-node", () => {
+  it("the resource-dir copy (/usr/lib/<productName>/alledito-mcp) reaches ../../bin/slidecraft-node", () => {
     const r = join(tmp, "res");
-    installLauncher(join(r, `usr/lib/${productName}/slidecraft-mcp`));
+    installLauncher(join(r, `usr/lib/${productName}/alledito-mcp`));
     writeFakeNode(join(r, "usr/bin/slidecraft-node"));
     writeFakeNode(join(r, "usr/bin/node"), " (SYSTEM nodejs package)");
     writeFakeCli(join(r, `usr/lib/${productName}/cli.cjs`));
-    const res = run(join(r, `usr/lib/${productName}/slidecraft-mcp`), []);
+    const res = run(join(r, `usr/lib/${productName}/alledito-mcp`), []);
     expect(res.status).toBe(0);
     expect(realpathSync(res.node!)).toBe(realpathSync(join(r, "usr/bin/slidecraft-node")));
   });
 
   it("agreement (R8): the launcher's Linux candidate is the Linux sidecar name; macOS still uses MacOS/node", () => {
-    const text = lf(read("scripts/slidecraft-mcp"));
+    const text = lf(read("scripts/alledito-mcp"));
     expect(text).toContain(`"$here/${nodeSidecarName(TRIPLE.linux)}"`);
     expect(text).toContain(`"$here/../../bin/${nodeSidecarName(TRIPLE.linux)}"`);
     expect(text).not.toMatch(/"\$here\/node"/); // the old candidate would now hit the SYSTEM node
@@ -209,7 +209,7 @@ describe.skipIf(skipPosix || !hasDpkg)("verify-deb-launcher.mjs — rejects /usr
   let tmp: string;
   const cliCjs = join(root, "dist/mcp/cli.cjs");
   beforeAll(() => {
-    tmp = mkdtempSync(join(tmpdir(), "slidecraft-527-deb-"));
+    tmp = mkdtempSync(join(tmpdir(), "alledito-527-deb-"));
     if (!existsSync(cliCjs)) execFileSync("npm", ["run", "build:mcp:bundled"], { cwd: root, stdio: "pipe" });
   });
   afterAll(() => {
@@ -225,7 +225,7 @@ describe.skipIf(skipPosix || !hasDpkg)("verify-deb-launcher.mjs — rejects /usr
     mkdirSync(join(pkg, `usr/lib/${productName}/fonts`));
     for (const a of MCP_FONT_ASSETS) writeFileSync(join(pkg, `usr/lib/${productName}`, a.to), "font"); // #904
     for (const s of sidecars) writeFakeNode(join(pkg, "usr/bin", s));
-    installLauncher(join(pkg, "usr/bin/slidecraft-mcp"));
+    for (const name of ["alledito-mcp", "slidecraft-mcp"]) installLauncher(join(pkg, "usr/bin", name)); // both names (ADR-0055)
     const deb = join(tmp, `${name}.deb`);
     execFileSync("dpkg-deb", ["-Znone", "-b", pkg, deb], { stdio: "pipe" });
     return deb;
@@ -236,7 +236,7 @@ describe.skipIf(skipPosix || !hasDpkg)("verify-deb-launcher.mjs — rejects /usr
     expect(r.stderr).toBe("");
     expect(r.status).toBe(0);
     expect(r.stdout).toMatch(/usr\/bin\/slidecraft-node/);
-    expect(r.stdout).toMatch(/serverInfo.*slidecraft/);
+    expect(r.stdout).toMatch(/serverInfo.*alledito/);
   });
 
   it("fails loudly when the package ships usr/bin/node (conflicts with the system `nodejs` package)", () => {

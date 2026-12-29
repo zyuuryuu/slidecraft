@@ -87,7 +87,7 @@ export function fitPanels<L extends Layout>(slide: SlideIR, layout: L): L {
   return { ...layout, placeholders: layout.placeholders.map((p) => moved.get(p.idx) ?? p), ...(slidePanels.length ? { slidePanels } : {}) };
 }
 
-/** 面の無い手順の本文の枠を、いちばん長い中身の高さに縮めた layout（SlideCraft のテンプレートだけ）。 */
+/** 面の無い手順の本文の枠を、いちばん長い中身の高さに縮めた layout（Alledito のテンプレートだけ）。 */
 export function snugSteps<L extends Layout>(slide: SlideIR, layout: L): L {
   if (slide.groupKind !== "step" || (layout.decorations ?? []).some((d) => d.panelXml) || placedFigures(slide).length > 0) return layout;
   const bound = boundParagraphs(slide, layout);

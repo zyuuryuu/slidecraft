@@ -4,33 +4,33 @@
     {
       "name": "launcher on PATH → the one-word launcher (paths ignored)",
       "launcherOnPath": true,
-      "nodePath": "C:\\Users\\A B\\AppData\\Local\\SlideCraft\\node.exe",
-      "cliPath": "C:\\Users\\A B\\AppData\\Local\\SlideCraft\\cli.cjs",
-      "expected": ["slidecraft-mcp"]
+      "nodePath": "C:\\Users\\A B\\AppData\\Local\\Alledito\\node.exe",
+      "cliPath": "C:\\Users\\A B\\AppData\\Local\\Alledito\\cli.cjs",
+      "expected": ["alledito-mcp"]
     },
     {
       "name": "Windows, no launcher, spaces → bundled node.exe + cli.cjs, unquoted argv elements",
       "launcherOnPath": false,
-      "nodePath": "C:\\Program Files\\SlideCraft\\node.exe",
-      "cliPath": "C:\\Program Files\\SlideCraft\\cli.cjs",
-      "expected": ["C:\\Program Files\\SlideCraft\\node.exe", "C:\\Program Files\\SlideCraft\\cli.cjs"]
+      "nodePath": "C:\\Program Files\\Alledito\\node.exe",
+      "cliPath": "C:\\Program Files\\Alledito\\cli.cjs",
+      "expected": ["C:\\Program Files\\Alledito\\node.exe", "C:\\Program Files\\Alledito\\cli.cjs"]
     },
     {
       "name": "macOS, no launcher, spaces and a quote",
       "launcherOnPath": false,
-      "nodePath": "/Users/o'neil b/Applications/SlideCraft.app/Contents/MacOS/node",
-      "cliPath": "/Users/o'neil b/Applications/SlideCraft.app/Contents/Resources/cli.cjs",
+      "nodePath": "/Users/o'neil b/Applications/Alledito.app/Contents/MacOS/node",
+      "cliPath": "/Users/o'neil b/Applications/Alledito.app/Contents/Resources/cli.cjs",
       "expected": [
-        "/Users/o'neil b/Applications/SlideCraft.app/Contents/MacOS/node",
-        "/Users/o'neil b/Applications/SlideCraft.app/Contents/Resources/cli.cjs"
+        "/Users/o'neil b/Applications/Alledito.app/Contents/MacOS/node",
+        "/Users/o'neil b/Applications/Alledito.app/Contents/Resources/cli.cjs"
       ]
     },
     {
       "name": "Linux, no launcher, plain",
       "launcherOnPath": false,
       "nodePath": "/usr/bin/node",
-      "cliPath": "/usr/lib/slidecraft/cli.cjs",
-      "expected": ["/usr/bin/node", "/usr/lib/slidecraft/cli.cjs"]
+      "cliPath": "/usr/lib/alledito/cli.cjs",
+      "expected": ["/usr/bin/node", "/usr/lib/alledito/cli.cjs"]
     }
   ]
 }

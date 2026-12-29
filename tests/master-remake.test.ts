@@ -1,6 +1,6 @@
 /**
  * master-remake.test.ts — the "Re-make" intake mode: extract a company master's theme (fonts + colors)
- * and re-emit SlideCraft's canonical layouts wearing it. Coexists with faithful Import. Proves the
+ * and re-emit Alledito's canonical layouts wearing it. Coexists with faithful Import. Proves the
  * round-trip (extract → writeTemplate → loadTemplate) yields a HEALTHY, contrast-safe template that
  * fills content — dissolving the third-party idx/contrast quirks from ADR-0023 by construction.
  */
@@ -183,7 +183,7 @@ describe.skipIf(!HAS_CX)("Re-make round-trip — the minted template is healthy 
     expect(health.status).not.toBe("rejected");
   });
 
-  it("uses SlideCraft's canonical convention (dotted names) — no idx ambiguity", () => {
+  it("uses Alledito's canonical convention (dotted names) — no idx ambiguity", () => {
     // The re-made template IS canonical, so its content body sits at idx 1 (well-controlled).
     expect(remade.layouts.some((l) => /\.\d/.test(l.name))).toBe(true);
   });

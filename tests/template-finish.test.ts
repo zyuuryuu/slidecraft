@@ -179,7 +179,7 @@ describe("文と図・表を並べたスライド", () => {
     expect(exec.layout.placeholders.map((p) => [p.style.x, p.style.w])).toEqual(exec.raw.placeholders.map((p) => [p.style.x, p.style.w]));
   });
 
-  it("SlideCraft 以外が作ったテンプレートは、余白が 0 でも変えない", async () => {
+  it("Alledito 以外が作ったテンプレートは、余白が 0 でも変えない", async () => {
     const zip = await JSZip.loadAsync(bytesOf(FILES.find((f) => f.includes("技術報告"))!));
     zip.file("docProps/core.xml", (await zip.file("docProps/core.xml")!.async("string")).replace("SlideCraft</dc:creator>", "ACME</dc:creator>"));
     const t = await loadTemplate(await zip.generateAsync({ type: "uint8array" }));

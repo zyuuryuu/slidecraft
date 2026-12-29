@@ -1,5 +1,5 @@
 /**
- * cli.ts — `slidecraft serve` / `slidecraft mcp`: the single client-facing stdio entry an upstream
+ * cli.ts — `alledito serve` / `alledito mcp`: the single client-facing stdio entry an upstream
  * agent spawns (ADR-0033 D2: an "adaptive front"). It always starts SOLO — a `createSoloHostContext`
  * control plane wraps a fresh Session, with commitMutation/undo pinned to that one doc — and, in front of
  * every tool call, RE-DISCOVERS a GUI-hosted collab listener through the `host.json` the Tauri supervisor
@@ -14,7 +14,7 @@
  * The state machine is adaptive-front.ts (pure decisions: front-decide.ts).
  *
  * By default the server reads no deck file, and writes one only when the AI exports or saves: a new file in the user's
- * documents, folder "SlideCraft", never over an existing one (output-folder.ts, ADR-0051). `--no-fs` turns that off: then the
+ * documents, folder "Alledito", never over an existing one (output-folder.ts, ADR-0051). `--no-fs` turns that off: then the
  * .scft / .pptx bytes flow as base64 on request and the server touches NO deck files — the trust boundary is just the agent that spawned it (OS-user / inherited
  * stdio; solo carries no token — that's HTTP-only, host-security.ts). Two DELIBERATE, narrow exceptions
  * to --no-fs's "no filesystem" posture, neither touching deck content (ADR-0007/ADR-0033/ADR-0040):
@@ -67,7 +67,7 @@ async function runAdaptive(root: string | null, metricsPath: string | undefined,
   let pinned: McpServer | undefined;
   serveStdio(() => (pinned = buildServer(session, { host, registerResources: true, metrics })), {
     transport: soloServerEnd,
-    onerror: (e) => process.stderr.write(`slidecraft mcp: solo error — ${e.message}\n`),
+    onerror: (e) => process.stderr.write(`alledito mcp: solo error — ${e.message}\n`),
   });
   const hostJsonPath = resolveHostJsonPath();
   let told = false;
@@ -83,8 +83,8 @@ async function runAdaptive(root: string | null, metricsPath: string | undefined,
       // --root scope / --metrics log has no effect there (never-silently dropped: told once, not hidden).
       if (!told) {
         told = true;
-        if (root) process.stderr.write("slidecraft mcp: note — --root is ignored while forwarding to a live GUI host (deck state lives in the host process).\n");
-        if (metricsPath) process.stderr.write("slidecraft mcp: note — --metrics is ignored while forwarding (calls are logged by the host when it was started with SLIDECRAFT_MCP_METRICS).\n");
+        if (root) process.stderr.write("alledito mcp: note — --root is ignored while forwarding to a live GUI host (deck state lives in the host process).\n");
+        if (metricsPath) process.stderr.write("alledito mcp: note — --metrics is ignored while forwarding (calls are logged by the host when it was started with SLIDECRAFT_MCP_METRICS).\n");
       }
       return attachHost(h, init, new CredentialFile(credentialPath(hostJsonPath, init.clientInfo.name)));
     },
@@ -105,7 +105,7 @@ function parseValueFlag(argv: string[], flag: string, usage: string): string | u
   if (idx === -1) return undefined;
   const v = argv[idx + 1];
   if (!v || v.startsWith("--")) {
-    process.stderr.write(`slidecraft serve: ${usage}\n`);
+    process.stderr.write(`alledito serve: ${usage}\n`);
     process.exit(2);
   }
   return v;
@@ -135,7 +135,7 @@ async function main(): Promise<void> {
     try {
       root = resolveScopeRoot(rootArg);
     } catch (e) {
-      process.stderr.write(`slidecraft serve: ${e instanceof Error ? e.message : String(e)}\n`);
+      process.stderr.write(`alledito serve: ${e instanceof Error ? e.message : String(e)}\n`);
       process.exit(2);
     }
   }
@@ -144,6 +144,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((e: unknown) => {
-  process.stderr.write(`slidecraft mcp: fatal — ${e instanceof Error ? e.message : String(e)}\n`);
+  process.stderr.write(`alledito mcp: fatal — ${e instanceof Error ? e.message : String(e)}\n`);
   process.exit(1);
 });

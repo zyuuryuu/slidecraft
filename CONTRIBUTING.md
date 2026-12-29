@@ -1,6 +1,6 @@
-# Contributing to SlideCraft
+# Contributing to Alledito
 
-Thanks for your interest in SlideCraft! Contributions — bug reports, fixes, features, docs — are
+Thanks for your interest in Alledito! Contributions — bug reports, fixes, features, docs — are
 welcome.
 
 ## Quick start

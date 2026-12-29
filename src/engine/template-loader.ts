@@ -80,17 +80,17 @@ export interface PlaceholderInfo {
   // placeholderRole returns it verbatim — so a body-typed/mis-authored "Title" placeholder binds the
   // deck title. Only ever set to "title", and only when the layout had no title role (gate).
   resolvedRole?: PlaceholderRole;
-  // Whether THIS template uses SlideCraft's idx-meta convention (idx 10/11/12→category/date/footer,
+  // Whether THIS template uses Alledito's idx-meta convention (idx 10/11/12→category/date/footer,
   // 15/16→title/subtitle). Stamped per-template at load (usesMetaIdxConvention). A bare third-party
   // master (no dotted names, no typed sldNum/dt/ftr meta — e.g. CX Sample) sets it false so its
   // body-typed idx-10..16 placeholders read as REAL content, not meta. Undefined ⇒ true (canonical).
   metaIdxConvention?: boolean;
   ownStyle?: boolean; // set per slide (body-split.extraBody): a box the layout does not have, so it carries its text style itself
   figureOf?: string; // #1140: the ordinal of the visual this box takes on THIS slide (column-figures; never on a loaded template)
-  flush?: boolean; // lIns="0" on a template SlideCraft wrote: one whose columns body-figure-split may re-divide
+  flush?: boolean; // lIns="0" on a template Alledito wrote: one whose columns body-figure-split may re-divide
   slideSized?: true; // style.fontSize was chosen for this slide (panel-settle, panel-heads): the export writes the size on the runs
   anchor?: TextAnchor; // #1014 / #1091: middle or bottom, stated here or on the master (the preview draws it); absent = top
-  badge?: StepBadge; // #975: a step's numbered arrow, drawn as the box itself (templates SlideCraft wrote only)
+  badge?: StepBadge; // #975: a step's numbered arrow, drawn as the box itself (templates Alledito wrote only)
   // F0b (master-intake.md §2 部品0): the ACTUAL slide size (inches), stamped ONLY when the template is
   // NOT canonical 16:9 13.333×7.5. geometryRole's role thresholds are ratios of the slide dims, so an
   // A4/4:3/smaller-16:9 master needs the real size to classify geometry correctly. Undefined ⇒ canonical
@@ -133,7 +133,7 @@ export interface DecoRect extends DecoShape {
   flipV?: boolean;
   rot?: number; // #1119: degrees clockwise about the centre of x/y/w/h (the box before turning). Absent = upright
   apex?: number; // #1135: a triangle's top corner, 0 (left) – 1 (right). Absent = the middle
-  panelXml?: string; // a panel panel-fit may lengthen on a slide (templates SlideCraft wrote): its shape, to be copied
+  panelXml?: string; // a panel panel-fit may lengthen on a slide (templates Alledito wrote): its shape, to be copied
   line?: DecoLine; // #1119: a slanted line; x/y/w/h = the box around it, `color` = its colour
 }
 
@@ -849,7 +849,7 @@ export async function loadTemplate(
   // Template" or the nested template.pptx in a .scft). See [[zip-safe]].
   const zip = await loadZipSafe(pptxBuffer, { maxInputBytes: ZIP_LIMITS.templatePptx });
 
-  // #977: <a:lnSpc> is honoured only on a template SlideCraft wrote (dc:creator, which PowerPoint keeps on save).
+  // #977: <a:lnSpc> is honoured only on a template Alledito wrote (dc:creator, which PowerPoint keeps on save).
   const coreXml = zip.file("docProps/core.xml") ? await readEntryString(zip, "docProps/core.xml", ZIP_LIMITS.xmlEntry) : "";
   const ownTemplate = /<dc:creator>SlideCraft<\/dc:creator>/.test(coreXml);
 
@@ -940,7 +940,7 @@ export async function loadTemplate(
   const slideSize = sldSz ? { w: +sldSz[1] / 914400, h: +sldSz[2] / 914400 } : undefined;
   const nonCanonical = !!slideSize && (Math.abs(slideSize.w - 13.333) > 0.05 || Math.abs(slideSize.h - 7.5) > 0.05);
 
-  // Decide ONCE whether this master follows SlideCraft's idx-meta convention, and stamp every
+  // Decide ONCE whether this master follows Alledito's idx-meta convention, and stamp every
   // placeholder so the (template-context-free) placeholderRole can honor it. A bare third-party
   // master opts out → its body-typed idx-10..16 placeholders bind as real content (CX Sample fix).
   const metaIdxConvention = usesMetaIdxConvention(layouts);

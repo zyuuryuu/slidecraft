@@ -5,13 +5,13 @@
  * pinned in tests/mcp-doctor.test.ts).
  */
 
-const SOLO_PREFIX = "slidecraft mcp: ready (solo stdio, ";
-const FORWARD_PREFIX = "slidecraft mcp: forwarding to live host at ";
+const SOLO_PREFIX = "alledito mcp: ready (solo stdio, ";
+const FORWARD_PREFIX = "alledito mcp: forwarding to live host at ";
 const ROOT_MARK = "scoped fs — root=";
 const METRICS_MARK = ", metrics → ";
 
 export function soloReadyBanner(root: string | null, metricsPath: string | undefined, noFs = false): string {
-  return `${SOLO_PREFIX}${root ? `${ROOT_MARK}${root}` : noFs ? "--no-fs / base64" : "saves to Documents/SlideCraft"}${metricsPath ? `${METRICS_MARK}${metricsPath}` : ""})\n`;
+  return `${SOLO_PREFIX}${root ? `${ROOT_MARK}${root}` : noFs ? "--no-fs / base64" : "saves to Documents/Alledito"}${metricsPath ? `${METRICS_MARK}${metricsPath}` : ""})\n`;
 }
 
 export function forwardBanner(url: string): string {

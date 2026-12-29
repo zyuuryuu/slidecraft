@@ -270,7 +270,7 @@ function fontFaceCss(fonts: EmbeddedFontFace[]): string {
  *  `shownW` shrinks the finished drawing to that width with a CSS transform (#850). Not a device scale factor:
  *  that re-rounds borders and widths before layout and moved a table cell's line break. */
 export function assembleSlidePage(slideHtml: string, opts: { stageW: number; stageH: number; shownW?: number; embeddedFonts?: EmbeddedFontFace[]; title?: string }): string {
-  const title = esc(opts.title?.trim() || "SlideCraft");
+  const title = esc(opts.title?.trim() || "Alledito");
   const scale = (opts.shownW ?? opts.stageW) / opts.stageW;
   const body =
     scale === 1 ? slideHtml : `<div style="width:${opts.stageW}px;height:${opts.stageH}px;transform:scale(${scale});transform-origin:0 0">${slideHtml}</div>`;
@@ -317,7 +317,7 @@ export interface ContactSheetOptions {
  *  slide's 0-based index above it. Same CSP as assembleSlidePage (no script, no network); fonts are
  *  embedded ONCE for the whole sheet. */
 export function assembleContactSheetPage(cells: ContactSheetCell[], o: ContactSheetOptions): string {
-  const title = esc(o.title?.trim() || "SlideCraft");
+  const title = esc(o.title?.trim() || "Alledito");
   const scale = (o.cellW / o.stageW).toFixed(6);
   const body = cells
     .map(
@@ -346,7 +346,7 @@ ${fontFaceCss(o.embeddedFonts ?? [])}</style>
 /** Assemble N pre-rendered slide HTML strings into one self-contained .html document. */
 export function assembleHtmlDeck(slideHtmls: string[], opts: HtmlShellOptions): string {
   const { stageW, stageH } = opts;
-  const title = esc(opts.title?.trim() || "SlideCraft");
+  const title = esc(opts.title?.trim() || "Alledito");
   // Whitelist the transition token (it lands in an attribute; never trust the input value).
   const transition: Transition = TRANSITIONS.indexOf(opts.transition as Transition) >= 0 ? opts.transition! : "slide";
   const n = slideHtmls.length;

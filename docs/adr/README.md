@@ -1,6 +1,6 @@
 # Architecture Decision Records (ADR)
 
-SlideCraft の **決定済み＆実装済み**アーキテクチャ決定の記録。各 ADR は `Context / Decision / Consequences / References`。
+Alledito（v0.6.0 までの名前は SlideCraft）の **決定済み＆実装済み**アーキテクチャ決定の記録。各 ADR は `Context / Decision / Consequences / References`。
 
 - 新しい決定は番号を増やして追加する。ADR は原則 **immutable**（覆す場合は新 ADR で supersede し、古い方の Status を `Superseded` にする）。
 - 前方向きの計画は [../ROADMAP.md](../ROADMAP.md)、詳細設計は [../design/](../design/)、MCP の使い方は [../mcp-server.md](../mcp-server.md)。
@@ -61,3 +61,4 @@ SlideCraft の **決定済み＆実装済み**アーキテクチャ決定の記�
 | [0052](0052-table-values.md) | 数字が見える表（強調の行に `scale`〔濃淡〕／`bar`〔行の中の棒〕を足す・`◔◑◕` を含む表の円の文字を図形で描く・塗りはセルの書式、棒と円は表の上の図形・`TableHighlight` に省略できる `style` を足す） | Accepted（2026-12-28・型の変更はオーナー承認） |
 | [0053](0053-no-automatic-slide-split.md) | スライドを自動では分けない（原稿の 1 枚は資料の 1 枚・収まらない本文は警告・分割は AI が `split_overflowing_slides` を呼んだときだけ） | Accepted |
 | [0054](0054-issues-told-once.md) | 課題は、見える害があるものだけを警告にし、AI には 1 度だけ伝える（あふれは描いた位置で測る・編集の返事は増えた課題と読んでいない課題だけ・残っているものは `still` に番号・全部は `get_deck_issues`） | Accepted（2026-12-28） |
+| [0055](0055-rename-to-alledito.md) | 製品名を SlideCraft から Alledito に変える（見える名前だけを変え、保存先・設定・ファイル形式・通信の識別子は変えない・0.6.0 への上書きで置き換わる・`slidecraft-mcp` も動く・リポジトリ名はそのまま） | Accepted（2026-12-29・オーナー承認） |

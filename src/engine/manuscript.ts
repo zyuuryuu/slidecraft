@@ -1,6 +1,6 @@
 /**
  * manuscript.ts — Turn a RAW manuscript (prose Markdown with #/## headings and no
- * slide structure) into slide-structured SlideCraft Markdown, DETERMINISTICALLY:
+ * slide structure) into slide-structured Alledito Markdown, DETERMINISTICALLY:
  * each heading section becomes a slide (heading → title, prose → bullets, lists/
  * tables/code preserved). The normal parse + distill pipeline then fits it to the
  * template. This is the "split a script into slides" half of the last-mile harness

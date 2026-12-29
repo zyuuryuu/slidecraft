@@ -1,6 +1,6 @@
 /**
  * mcp-install.ts — the facts the 協働 panel needs to write an MCP registration that runs on THIS
- * install (#520): OS, whether the `slidecraft-mcp` launcher is on PATH, and the real paths of the
+ * install (#520): OS, whether the `alledito-mcp` launcher is on PATH, and the real paths of the
  * bundled node + cli.cjs. Dual-mode like app-fetch.ts: desktop asks Rust (`mcp_install_info`, read-only —
  * it executes and writes nothing); a plain browser has no install, so the caller falls back to the
  * static launcher-form text. Never-silent: an IPC failure is RETURNED (reason), not swallowed, so the
@@ -13,7 +13,7 @@ export type InstallOs = "windows" | "macos" | "linux";
 /** What the panel needs to know about THIS install to write a registration that actually runs. */
 export interface McpInstallInfo {
   os: InstallOs;
-  /** `slidecraft-mcp` resolvable from the user's shell → one-word form; else the real paths below. */
+  /** `alledito-mcp` resolvable from the user's shell → one-word form; else the real paths below. */
   launcherOnPath: boolean;
   /** Bundled Node runtime (next to the app executable; `node.exe` on Windows). */
   nodePath: string;

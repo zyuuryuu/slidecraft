@@ -2,7 +2,7 @@
 layout: home
 
 hero:
-  name: SlideCraft
+  name: Alledito
   text: Markdown → PowerPoint
   tagline: テンプレートは変えない。編集は変わらない。仕上がりだけ、人が作ったように。
   actions:
@@ -37,9 +37,9 @@ features:
     details: AI なしでも、書く・直す・書き出すまですべて動きます。クラウドに送りたくない資料には、手元だけで動く内蔵 AI（llamafile）を使えます。
 ---
 
-## SlideCraft とは
+## Alledito とは
 
-**SlideCraft** は、Markdown/YAML で書いたスライドを **会社テンプレートの PowerPoint** に流し込んで
+**Alledito** は、Markdown/YAML で書いたスライドを **会社テンプレートの PowerPoint** に流し込んで
 `.pptx` を作るデスクトップアプリ（Tauri v2 + React + TypeScript）です。テキストは Markdown で書き、
 配置・装飾はテンプレートとエンジンにまかせる分業で、**フォントやレイアウトを崩さずに**整ったスライドを作れます。
 

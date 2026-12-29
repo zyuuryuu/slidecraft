@@ -4,7 +4,7 @@
  * It is sent to every session, so tests/mcp-context-budget.test.ts holds it under 2KB. Every tool named must exist.
  */
 export const SERVER_INSTRUCTIONS = [
-  "SlideCraft: PowerPoint (.pptx) スライドを、会社や内蔵のテンプレートの書体・配色・レイアウトのまま Markdown から作り、直す。",
+  "Alledito: PowerPoint (.pptx) スライドを、会社や内蔵のテンプレートの書体・配色・レイアウトのまま Markdown から作り、直す。",
   "手順（読み物は会話に残るので、同じものを読み直さない）：",
   "1. bootstrap を 1 回（資料を開く前）。利用者が開いている資料を直すなら request_document（使えるときだけ）。",
   "2. use_template(id) で始め、返った docId を以後のすべてに渡す。get_authoring_guide を 1 回読む（bootstrap は呼び直さない）。",

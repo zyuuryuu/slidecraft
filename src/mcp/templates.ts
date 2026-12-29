@@ -63,7 +63,7 @@ export async function provideTemplate(specJson?: string, includeBase64 = false) 
 async function resolveMadeTemplate(id: string): Promise<{ bytes: Uint8Array; name: string }> {
   const kept = madeSpecs.get(id);
   const made = kept && (await createTemplate(kept.spec));
-  if (!made?.ok) throw new GuardError(`この templateId はもう使えません: ${id}（SlideCraft の再起動などで消えます。create_template をもう一度呼んでください）`, "unknown-template");
+  if (!made?.ok) throw new GuardError(`この templateId はもう使えません: ${id}（Alledito の再起動などで消えます。create_template をもう一度呼んでください）`, "unknown-template");
   return { bytes: new Uint8Array(Buffer.from(made.templateBase64, "base64")), name: made.name };
 }
 
@@ -192,7 +192,7 @@ export function listTemplates(registry: TemplateStore | undefined, solo: boolean
 function soloTemplateNote(scopeRoot: string | null): string {
   return scopeRoot
     ? `カスタムテンプレートは --root 配下の \`${SCOPED_TEMPLATES_SUBDIR}/\` に .pptx/.potx を置くと list_templates に現れます。`
-    : "SlideCraft の GUI を起動し（協働のホストは GUI と一緒に自動で起動します）、MCP クライアントを起動し直す（Claude Desktop は完全に終了して起動し直す）と、GUI に出る接続の確認で［許可］した後、GUI のテンプレ（取り込んだものも）が一覧に出ます。" +
+    : "Alledito の GUI を起動し（協働のホストは GUI と一緒に自動で起動します）、MCP クライアントを起動し直す（Claude Desktop は完全に終了して起動し直す）と、GUI に出る接続の確認で［許可］した後、GUI のテンプレ（取り込んだものも）が一覧に出ます。" +
       "GUI 未接続のため今は builtin（Midnight と、GUI の内蔵テンプレ）のみです。" +
       `--root を付けて起動できるクライアント（Claude Code・Cursor など）では、--root <dir> 起動＋その配下の \`${SCOPED_TEMPLATES_SUBDIR}/\` に .pptx/.potx を置くと一覧に現れます（または new_project(templatePath) で直接指定）。`;
 }

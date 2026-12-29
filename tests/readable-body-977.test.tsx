@@ -115,7 +115,7 @@ const withoutSpread = (l: TemplateData["layouts"][number]) => ({
 });
 
 describe("対象外は変わらない", () => {
-  it("SlideCraft 以外が作ったテンプレの行間は読まない（枚数も見た目も従来どおり）", async () => {
+  it("Alledito 以外が作ったテンプレの行間は読まない（枚数も見た目も従来どおり）", async () => {
     const zip = await JSZip.loadAsync(bytesOf(FILES[0]));
     const core = await zip.file("docProps/core.xml")!.async("string");
     zip.file("docProps/core.xml", core.replace("SlideCraft</dc:creator>", "ACME</dc:creator>"));

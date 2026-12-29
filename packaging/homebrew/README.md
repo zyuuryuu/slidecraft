@@ -1,6 +1,6 @@
 # macOS 配布 — Homebrew tap（ad-hoc 署名 + cask）
 
-SlideCraft の macOS ビルドは **ad-hoc 署名（`codesign -s -`）**され、**ノータライズはしない**方針です
+Alledito の macOS ビルドは **ad-hoc 署名（`codesign -s -`）**され、**ノータライズはしない**方針です
 （Apple Developer $99/年 を要しない）。配布は独自の Homebrew tap 経由の cask で行います。
 
 ## なぜ cask か
@@ -12,7 +12,7 @@ SlideCraft の macOS ビルドは **ad-hoc 署名（`codesign -s -`）**され�
   `node` / `llamafile` は別プロセスとして spawn されるので、release.yml でそれぞれ個別に ad-hoc 署名しています。
 
 > 直接 .dmg をダウンロードした場合は quarantine が残るため、初回のみ右クリック →「開く」、または
-> `xattr -dr com.apple.quarantine /Applications/SlideCraft.app` が必要です。brew 経由なら不要。
+> `xattr -dr com.apple.quarantine /Applications/Alledito.app` が必要です。brew 経由なら不要。
 
 ## tap リポジトリの初期セットアップ（1 回だけ）
 
@@ -20,20 +20,20 @@ Homebrew の tap はリポジトリ名が `homebrew-<name>` である必要が�
 
 ```bash
 gh repo create zyuuryuu/homebrew-slidecraft --public \
-  --description "Homebrew tap for SlideCraft"
+  --description "Homebrew tap for Alledito"
 git clone https://github.com/zyuuryuu/homebrew-slidecraft
 mkdir -p homebrew-slidecraft/Casks
-cp packaging/homebrew/Casks/slidecraft.rb homebrew-slidecraft/Casks/
-(cd homebrew-slidecraft && git add Casks/slidecraft.rb && git commit -m "Add slidecraft cask" && git push)
+cp packaging/homebrew/Casks/alledito.rb homebrew-slidecraft/Casks/
+(cd homebrew-slidecraft && git add Casks/alledito.rb && git commit -m "Add alledito cask" && git push)
 ```
 
 利用者側:
 
 ```bash
 brew tap zyuuryuu/slidecraft
-brew install --cask slidecraft
+brew install --cask alledito
 # もしくは一発で
-brew install --cask zyuuryuu/slidecraft/slidecraft
+brew install --cask zyuuryuu/slidecraft/alledito
 ```
 
 ## リリースごとの更新（自動・Issue #288）
@@ -43,12 +43,13 @@ brew install --cask zyuuryuu/slidecraft/slidecraft
 2. draft を人が publish する。
 3. publish をきっかけに `.github/workflows/cask-mirror.yml`（Cask Mirror）が走り、次を順に行う:
    1. `scripts/update-cask.mjs <version>` — 公開済み dmg を落として正典 cask
-      （このディレクトリの `Casks/slidecraft.rb`）の `version` と `sha256` を書き換える。
+      （このディレクトリの `Casks/alledito.rb`）の `version` と `sha256` を書き換える。
    2. `scripts/verify-cask.mjs` — 書き換えた cask を公開済み `SHA256SUMS` と照合する。**不一致なら
       ジョブを失敗させ、どこにも push しない**（壊れた cask はミラーしない）。
    3. `scripts/mirror-cask.mjs` — tap リポ `zyuuryuu/homebrew-slidecraft` を clone し、
-      `Casks/slidecraft.rb` を正典と同じ内容に書いて commit・push する。tap 側より古い版への
-      ダウングレードは拒否する。**secret `HOMEBREW_TAP_TOKEN` が無いときはこの手順だけ警告付きで
+      `Casks/alledito.rb` を正典と同じ内容に書いて commit・push する。tap 側より古い版への
+      ダウングレードは拒否する。改名（[ADR-0055](../../docs/adr/0055-rename-to-alledito.md)）の後の
+      初回は、古い `Casks/slidecraft.rb` を消し、`cask_renames.json` を書く。**secret `HOMEBREW_TAP_TOKEN` が無いときはこの手順だけ警告付きで
       skip し、ジョブは緑のまま**（Summary と警告に理由が出る）。
    4. 正典 cask の変更を `cask/v<version>` ブランチに push し、main 宛ての PR を開く
       （main は保護されているので直接 push はしない）。変更が無ければ PR は作らない。
@@ -88,7 +89,7 @@ node scripts/mirror-cask.mjs path/to/homebrew-slidecraft --dry-run
 ```bash
 node scripts/update-cask.mjs <version>
 # ローカルの .dmg を使う場合（publish 前の draft から落とした dmg など）:
-# node scripts/update-cask.mjs 0.2.0 path/to/SlideCraft_0.2.0_aarch64.dmg
+# node scripts/update-cask.mjs 0.7.0 path/to/Alledito_0.7.0_aarch64.dmg
 node scripts/verify-cask.mjs               # 公開後のみ有効
 node scripts/mirror-cask.mjs path/to/homebrew-slidecraft   # tap の clone に書き込む → commit / push
 ```

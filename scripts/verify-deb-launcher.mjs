@@ -1,19 +1,19 @@
-// verify-deb-launcher.mjs — prove a built Linux package REALLY ships a working `slidecraft-mcp` (#519).
+// verify-deb-launcher.mjs — prove a built Linux package REALLY ships a working `alledito-mcp` (#519).
 //
-//   node scripts/verify-deb-launcher.mjs <path/to/SlideCraft_*.deb> [<path/to/*.AppImage>]
+//   node scripts/verify-deb-launcher.mjs <path/to/Alledito_*.deb> [<path/to/*.AppImage>]
 //
 // Why a script instead of trusting the config: `bundle.linux.deb.files` is declarative, and a typo there
 // (or a Tauri layout change — see the v0.5.0 .deb that had NO /usr/bin launcher) would only surface
 // when a user runs `claude mcp add`. So CI's Linux smoke extracts the artifact and checks, for each
 // package handed to it:
-//   1. usr/bin/slidecraft-mcp exists and is executable (the PATH launcher),
+//   1. usr/bin/alledito-mcp exists and is executable (the PATH launcher),
 //   2. usr/bin/slidecraft-node (bundled Node sidecar) and usr/lib/<productName>/cli.cjs (bundled MCP
 //      server) exist, and usr/bin/node does NOT (#527: that path belongs to the distro `nodejs` package —
 //      shipping it makes dpkg/rpm refuse the install next to a system Node), and the fonts + wasm the
 //      server embeds in slide pages sit in fonts/ beside cli.cjs (#904),
 //   3. the launcher, run from the extracted tree with NO system Node, answers an MCP `initialize`
-//      request over stdio with serverInfo.name === "slidecraft" — i.e. the relative path resolution in
-//      scripts/slidecraft-mcp holds for the layout Tauri actually produced.
+//      request over stdio with serverInfo.name === "alledito" — i.e. the relative path resolution in
+//      scripts/alledito-mcp holds for the layout Tauri actually produced.
 // Exit code 0 = all packages OK; 1 = a check failed (printed on stderr, never silent).
 // No npm deps: runs on a bare CI runner / dev box with dpkg-deb (and an AppImage's own --appimage-extract).
 import { existsSync, mkdtempSync, mkdirSync, rmSync, statSync, readFileSync, readdirSync, writeFileSync, chmodSync } from "node:fs";
@@ -115,10 +115,11 @@ for (const arg of args) {
     fail(`package not found: ${pkg}`);
     continue;
   }
-  const scratch = mkdtempSync(join(tmpdir(), "slidecraft-verify-"));
+  const scratch = mkdtempSync(join(tmpdir(), "alledito-verify-"));
   try {
     const root = extract(pkg, scratch);
-    const launcher = join(root, "usr/bin/slidecraft-mcp");
+    const launcher = join(root, "usr/bin/alledito-mcp");
+    const formerLauncher = join(root, "usr/bin/slidecraft-mcp"); // the command's name before the rename (ADR-0055)
     const node = join(root, `usr/bin/${linuxNode}`);
     // Ask the directory listing, not existsSync: existsSync follows symlinks, and even a dangling
     // usr/bin/node link is a file conflict for dpkg.
@@ -131,6 +132,7 @@ for (const arg of args) {
     const cli = join(root, `usr/lib/${productName}/cli.cjs`);
     for (const [label, p, exec] of [
       ["PATH launcher", launcher, true],
+      ["PATH launcher, former name", formerLauncher, true],
       ["bundled node sidecar", node, true],
       ["bundled MCP server", cli, false],
       // #904: the fonts + wasm the server embeds in slide pages, beside cli.cjs.
@@ -144,13 +146,15 @@ for (const arg of args) {
       if (exec && mode === 0) fail(`${label} is not executable: ${p.replace(root, "")}`);
       console.log(`ok  ${label}: ${p.replace(root, "")}${exec ? ` (mode ${(statSync(p).mode & 0o777).toString(8)})` : ""}`);
     }
-    if (existsSync(launcher) && existsSync(node) && existsSync(cli)) {
-      const { reply, stderr } = await initialize(launcher, scratch);
+    for (const start of [launcher, formerLauncher]) {
+      if (!existsSync(start) || !existsSync(node) || !existsSync(cli)) continue;
+      const cmd = start.slice(root.length + 1);
+      const { reply, stderr } = await initialize(start, scratch);
       const name = reply?.result?.serverInfo?.name;
-      if (name === "slidecraft") {
-        console.log(`ok  usr/bin/slidecraft-mcp answered initialize: serverInfo.name=${name} (stderr: ${stderr.trim().split("\n")[0] || "-"})`);
+      if (name === "alledito") {
+        console.log(`ok  ${cmd} answered initialize: serverInfo.name=${name} (stderr: ${stderr.trim().split("\n")[0] || "-"})`);
       } else {
-        fail(`usr/bin/slidecraft-mcp did not answer MCP initialize with serverInfo.name=slidecraft\n  reply: ${JSON.stringify(reply)?.slice(0, 300)}\n  stderr: ${stderr.trim()}`);
+        fail(`${cmd} did not answer MCP initialize with serverInfo.name=alledito\n  reply: ${JSON.stringify(reply)?.slice(0, 300)}\n  stderr: ${stderr.trim()}`);
       }
     }
   } catch (e) {
@@ -161,7 +165,7 @@ for (const arg of args) {
 }
 
 if (failed) {
-  console.error("\nverify-deb-launcher: FAILED — the Linux package does not ship a working slidecraft-mcp (#519).");
+  console.error("\nverify-deb-launcher: FAILED — the Linux package does not ship a working alledito-mcp (#519).");
   process.exit(1);
 }
 console.log("\nverify-deb-launcher: OK");

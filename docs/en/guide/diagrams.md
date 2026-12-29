@@ -1,6 +1,6 @@
 # Diagrams
 
-SlideCraft diagrams are exported as **native shapes that remain editable in PPTX**. They are not pasted in as images, so when you open the exported `.pptx` in PowerPoint, you can tweak the boxes, arrows, and text directly. Because the preview (SVG) and the PPTX are generated from the same rendering logic, what you see is what you get.
+Alledito diagrams are exported as **native shapes that remain editable in PPTX**. They are not pasted in as images, so when you open the exported `.pptx` in PowerPoint, you can tweak the boxes, arrows, and text directly. Because the preview (SVG) and the PPTX are generated from the same rendering logic, what you see is what you get.
 
 There are two ways to author a diagram.
 
@@ -12,7 +12,7 @@ There are two ways to author a diagram.
 A diagram can take the place of body text on a single slide, and can also be placed inside [column dividers](/en/guide/markdown-authoring) such as `<!-- col -->`.
 
 ::: tip Which one should I use?
-When in doubt, use ` ```diagram `. It is the canonical format SlideCraft was designed to render natively, and every field described below applies directly. Use the `mermaid` fence when you want to reuse existing Mermaid assets, or when you want to draw `class` / `state` / `ER` / `mindmap`.
+When in doubt, use ` ```diagram `. It is the canonical format Alledito was designed to render natively, and every field described below applies directly. Use the `mermaid` fence when you want to reuse existing Mermaid assets, or when you want to draw `class` / `state` / `ER` / `mindmap`.
 :::
 
 ---
@@ -445,7 +445,7 @@ kpi:
 
 ## The `mermaid` fence — 4 more types
 
-When you write Mermaid notation in a ` ```mermaid ` fence, SlideCraft converts it to a native diagram as far as it can. In addition to the 13 types above, the following 4 types are available **only via `mermaid`**:
+When you write Mermaid notation in a ` ```mermaid ` fence, Alledito converts it to a native diagram as far as it can. In addition to the 13 types above, the following 4 types are available **only via `mermaid`**:
 
 | Type | Mermaid notation |
 |---|---|
@@ -517,7 +517,7 @@ mindmap
 ```
 
 ::: warning Mermaid that cannot be converted to PPTX
-Mermaid diagrams such as `gitGraph` / `sankey` / `C4` (`C4Context` and the like) cannot be mapped to SlideCraft's native shapes, so **they cannot be drawn in PPTX**.
+Mermaid diagrams such as `gitGraph` / `sankey` / `C4` (`C4Context` and the like) cannot be mapped to Alledito's native shapes, so **they cannot be drawn in PPTX**.
 
 By default, slides containing these are **rejected on PPTX export** (they never disappear silently). Replace them with one of the following:
 

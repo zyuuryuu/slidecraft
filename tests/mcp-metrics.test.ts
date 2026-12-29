@@ -225,7 +225,7 @@ describe("collab host: metricsPath で全接続が 1 ファイルに profile 付
   it("GUI ロールと AI ロールの呼出がそれぞれ collab-gui / collab-ai で残る", async () => {
     const { createCollabHost } = await import("../src/mcp/host");
     const { StreamableHTTPClientTransport } = await import("@modelcontextprotocol/client");
-    const dir = mkdtempSync(join(tmpdir(), "slidecraft-metrics-host-"));
+    const dir = mkdtempSync(join(tmpdir(), "alledito-metrics-host-"));
     const path = join(dir, "host.jsonl");
     const host = await createCollabHost({ port: 0, hostJsonPath: null, metricsPath: path, requireClientApproval: false });
     try {
@@ -288,7 +288,7 @@ describe("計測オフ＝不変・ファイル I/O は 1 箇所", () => {
   });
 
   it("file recorder: 最初の記録までファイルを作らず、記録は JSONL 追記（親ディレクトリは作らない）", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "slidecraft-metrics-"));
+    const dir = mkdtempSync(join(tmpdir(), "alledito-metrics-"));
     try {
       const path = join(dir, "calls.jsonl");
       const rec = createFileMetricsRecorder(path);
@@ -312,7 +312,7 @@ describe("計測オフ＝不変・ファイル I/O は 1 箇所", () => {
   });
 
   it("計測オフの実サーバはどこにもファイルを作らない（cwd に何も増えない）", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "slidecraft-metrics-off-"));
+    const dir = mkdtempSync(join(tmpdir(), "alledito-metrics-off-"));
     const prev = process.cwd();
     try {
       process.chdir(dir);
@@ -327,7 +327,7 @@ describe("計測オフ＝不変・ファイル I/O は 1 箇所", () => {
   });
 
   it("書き込み失敗はツール呼出を壊さない（stderr に 1 度だけ告げて以後は記録しない）", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "slidecraft-metrics-bad-"));
+    const dir = mkdtempSync(join(tmpdir(), "alledito-metrics-bad-"));
     const writes: string[] = [];
     const orig = process.stderr.write.bind(process.stderr);
     (process.stderr as { write: unknown }).write = (s: string) => (writes.push(String(s)), true);

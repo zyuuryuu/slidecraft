@@ -92,7 +92,7 @@ export default function Toolbar({
         {/* #741: below 760px the wordmark makes way (still the page's heading for screen readers): it is not an operation.
             #750: at the same width the AI button's co-editing words shorten to toolbar.aiLabel + ●; the full words stay in its
             name (aria-label) and its description (BarTip). */}
-        <h1 className="text-fg font-semibold text-lg tracking-tight max-[760px]:sr-only">SlideCraft</h1>
+        <h1 className="text-fg font-semibold text-lg tracking-tight max-[760px]:sr-only">Alledito</h1>
       </div>
 
       {onUndo && (
