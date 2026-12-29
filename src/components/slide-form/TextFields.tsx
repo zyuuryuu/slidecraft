@@ -14,7 +14,8 @@ import { groupEditorPlan, slideBindingPlan } from "../../engine/group-binding";
 import { columnsAsGroups } from "../../engine/col-groups";
 import { drawnSlide } from "../../engine/group-draw";
 import { writtenLayout } from "../../engine/body-sections";
-import { paragraphsToText, textToParagraphs } from "../../engine/field-text";
+import { paragraphsToText } from "../../engine/field-text";
+import { readFieldText } from "../../engine/field-read";
 import { slideNotations, textNotation } from "../../engine/slide-notations";
 import { FIELD_ROWS, fieldRowName, fieldSlotOf, isFieldIdx } from "../../engine/field-rows";
 import { isGroupedSlide } from "../../engine/slide-markers";
@@ -150,7 +151,7 @@ export default function TextFields({ slide: stored, layout, onChange: onStored, 
     };
     return f.name.role === "body"
       ? <BodyField key={f.contentIdx} {...field} paragraphs={paragraphs} onParagraphs={(p) => { setWriting((w) => (w.has(f.contentIdx) ? w : new Set([...w, f.contentIdx]))); update(f.contentIdx, p); }} onTable={(rows) => addTable(f.contentIdx, rows)} />
-      : <PlaceholderField key={f.contentIdx} {...field} text={paragraphsToText(paragraphs)} onText={(text) => update(f.contentIdx, textToParagraphs(text))} />;
+      : <PlaceholderField key={f.contentIdx} {...field} text={paragraphsToText(paragraphs)} onText={(text) => update(f.contentIdx, readFieldText(f.contentIdx, text))} />;
   };
   const coveredText = (idx: string) => {
     const line = paragraphsToText(content(idx)?.paragraphs ?? []).split("\n").find((l) => l.trim()) ?? "";
