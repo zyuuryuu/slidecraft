@@ -2,7 +2,7 @@ name: UAT build 3
 
 # Third test installers for the owner's own check BEFORE the v0.7.0 tag. Never merge this branch.
 # Same build steps as release.yml, but no tag, no GitHub Release, no attestation: the files are
-# workflow artifacts that expire. The app source is identical to PR #1079 at b32ddc1f (only this file is added).
+# workflow artifacts that expire. The app source is identical to PR #1079 at f165073b (only this file is added).
 on:
   push:
     branches: ["claude/uat-build-*"]
@@ -68,14 +68,14 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Alledito-0.7.0-uat3-b32ddc1f-windows-installer
+          name: Alledito-0.7.0-uat3-f165073b-windows-installer
           path: uat/installer/*
           if-no-files-found: error
           retention-days: 30
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Alledito-0.7.0-uat3-b32ddc1f-windows-mcpb
+          name: Alledito-0.7.0-uat3-f165073b-windows-mcpb
           path: uat/mcpb/*
           if-no-files-found: error
           retention-days: 30
@@ -146,14 +146,14 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Alledito-0.7.0-uat3-b32ddc1f-mac-installer
+          name: Alledito-0.7.0-uat3-f165073b-mac-installer
           path: uat/installer/*
           if-no-files-found: error
           retention-days: 30
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Alledito-0.7.0-uat3-b32ddc1f-mac-mcpb
+          name: Alledito-0.7.0-uat3-f165073b-mac-mcpb
           path: uat/mcpb/*
           if-no-files-found: error
           retention-days: 30
