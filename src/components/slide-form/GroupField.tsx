@@ -1,6 +1,6 @@
 /**
  * GroupField.tsx — #990: one item (KPI / step / card / side of a comparison) as a card of plain inputs. Which text
- * is which is group-form's, for the items of a `<!-- kpi -->` … slide and for those found in a plain body alike.
+ * is which is group-form's.
  * With `rows` the body is one input per named line. An item of another shape keeps one input with its Markdown.
  */
 import type { ReactNode } from "react";

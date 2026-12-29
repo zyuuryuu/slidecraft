@@ -23,7 +23,7 @@ import { distillDeck } from "../src/engine/distill";
 import { parseMd } from "../src/engine/md-parser";
 import type { SlideIR } from "../src/engine/slide-schema";
 import { applyFieldEdit } from "../src/engine/placeholder-binding";
-import { textToParagraphs } from "../src/engine/field-text";
+import { readFieldText } from "../src/engine/field-read";
 import { routeFieldEdit } from "../src/engine/field-edit-ops";
 import { slideFigures } from "../src/engine/slide-figures";
 import { routeDataEdit } from "../src/engine/chart-edit-ops";
@@ -418,20 +418,21 @@ describe("#220 B3 through the MCP envelope (set_slide_markdown)", () => {
 });
 
 // ── #106 P2: placeholder TEXT edits — the AI setField ops door ≡ the GUI field-editor door ──
-// Both write one placeholder's text through applyFieldEdit(textToParagraphs(text)): the field editor
+// Both write one placeholder's text through applyFieldEdit(readFieldText(idx, text)): the field editor
 // (slide-form/TextFields.updatePlaceholder) by hand, the AI panel (useDeckController handleApplySlide /
 // previewSlideEdit → routeSlideEdit → routeFieldEdit, #629) from a setField ops array. No MCP door here (統括裁定 2026-11-07:
 // no placeholder-level MCP tool — set_slide_markdown covers it).
 describe("#106 P2 delegation: the setField door goes through the field editor's primitive", () => {
   const src = (p: string) => readFileSync(resolve(__dirname, "../src", p), "utf8");
-  it("field-edit-ops.ts applies via applyFieldEdit + textToParagraphs (no own merge)", () => {
+  it("field-edit-ops.ts applies via applyFieldEdit + readFieldText (no own merge)", () => {
     expect(src("engine/field-edit-ops.ts")).toMatch(/import \{[^}]*\bapplyFieldEdit\b[^}]*\} from "\.\/placeholder-binding"/);
-    expect(src("engine/field-edit-ops.ts")).toMatch(/import \{[^}]*\btextToParagraphs\b[^}]*\} from "\.\/field-text"/);
-    // The form's one write: every field's text goes textToParagraphs → update() → applyFieldEdit. A body does so in
-    // BodyField (its split inputs hand over paragraphs, from body-form).
+    expect(src("engine/field-edit-ops.ts")).toMatch(/import \{[^}]*\breadFieldText\b[^}]*\} from "\.\/field-read"/);
+    // The form's one write: every field's text goes readFieldText → update() → applyFieldEdit. A body does so in
+    // BodyField, after typed-lines has put what was typed into the notation.
     expect(src("components/slide-form/TextFields.tsx")).toMatch(/applyFieldEdit\(slide\.placeholders, idx, paragraphs\)/);
-    expect(src("components/slide-form/TextFields.tsx")).toMatch(/onText=\{\(text\) => update\(f\.contentIdx, textToParagraphs\(text\)\)\}/);
-    expect(src("components/slide-form/BodyField.tsx")).toMatch(/onText=\{\(text\) => onParagraphs\(textToParagraphs\(text\)\)\}/);
+    expect(src("components/slide-form/TextFields.tsx")).toMatch(/onText=\{\(text\) => update\(f\.contentIdx, readFieldText\(f\.contentIdx, text\)\)\}/);
+    expect(src("components/slide-form/BodyField.tsx")).toMatch(/const readTyped = \(typed: string\) => textToParagraphs\(readTypedLines\(typed\)\);/);
+    expect(src("components/slide-form/BodyField.tsx")).toMatch(/onParagraphs\(readTyped\(text\)\)/);
   });
   it("the GUI controller routes AI output through routeFieldEdit in BOTH apply and preview", () => {
     // #629: the branch moved to slide-edit-route.ts; the GUI reaches it via routeSlideEdit in both doors.
@@ -443,12 +444,13 @@ describe("#106 P2 delegation: the setField door goes through the field editor's 
 describe("#106 P2 agreement: setField ops (AI door) ≡ field editor (GUI door) on a real parsed slide", () => {
   const slide = parseMd(MD).slides[1]; // content slide: title + 3 bullets
   const fieldEditor = (sl: SlideIR, idx: string, text: string): SlideIR => ({
-    ...sl, placeholders: applyFieldEdit(sl.placeholders, idx, textToParagraphs(text)),
+    ...sl, placeholders: applyFieldEdit(sl.placeholders, idx, readFieldText(idx, text)),
   });
   const bodyIdx = slide.placeholders.find((p) => p.idx !== "0" && p.idx !== "15")!.idx;
   const titleIdx = slide.placeholders.find((p) => p.idx === "0" || p.idx === "15")!.idx;
   const cases: Array<[string, string, string]> = [
     ["retitle", titleIdx, "中身（改訂）"],
+    ["retitle with a number", titleIdx, "2. 中身"],
     ["rewrite the bullets", bodyIdx, "- 一\n- 二改\n  - 補足"],
     ["clear the body", bodyIdx, ""],
   ];

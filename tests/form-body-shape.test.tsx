@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** form-body-shape.test.tsx — 印の無い本文が、フォームで形に合う欄に分かれて出る（body-form を画面から）。 */
+/** form-body-shape.test.tsx — 本文は 1 つの欄。手で書いた文字を読み取り（typed-lines）、打った文字は書き換えない。 */
 import { describe, it, expect, beforeAll, afterEach } from "vitest";
 import { readFileSync } from "fs";
 import { resolve } from "path";
@@ -59,86 +59,75 @@ async function type(label: string, value: string) {
 const click = (text: string) => act(async () => [...document.querySelectorAll("button")].find((b) => b.textContent === text || b.title === text)!.click());
 
 const PAIRS = "# 宿題\n\n- 田中：日程案\n- 佐藤：一覧\n";
+const paste = (label: string, text: string) => act(async () => {
+  const e = new Event("paste", { bubbles: true, cancelable: true });
+  Object.assign(e, { clipboardData: { getData: () => text } });
+  input(label).dispatchEvent(e);
+});
 
-describe("印の無い本文", () => {
-  it("「名前：内容」の行は、名前と内容の欄。直した 1 行だけが変わる", async () => {
-    await open(PAIRS);
-    expect(labels()).toEqual(["題名", "項目 1 名前", "項目 1 内容", "項目 2 名前", "項目 2 内容"]);
+describe("本文は 1 つの欄", () => {
+  it.each([
+    ["箇条書き", "# T\n\n- 甲\n- 乙\n"], ["名前：内容", PAIRS], ["番号", "# T\n\n1. 集める\n  - 名簿\n2. 選ぶ\n"],
+    ["見出し", "# T\n\n### 決定\n- 水曜\n\n### 宿題\n- 田中：日程案\n- 佐藤：一覧\n"], ["チェック", "# T\n\n- [x] 会場\n- [ ] 資料\n"],
+  ])("%s: 欄に分かれず、開いただけでは原稿は変わらない", async (_, src) => {
+    await open(src);
+    expect(labels()).toEqual(["題名", "本文"]);
+    expect(input("本文").value).toBe(src.slice(src.indexOf("\n\n") + 2, -1));
     expect(changes).toBe(0);
-    await type("項目 2 内容", "確認する一覧");
-    expect(md()).toBe(PAIRS.replace("一覧", "確認する一覧"));
+    expect(md()).toBe(src);
   });
-  it("消して打ち直す・「：」を打つ間も、欄は入れ替わらない", async () => {
+  it("打った文字はそのまま残り、原稿には決まった書き方で入る", async () => {
     await open(PAIRS);
-    for (const v of ["", "田", "田中：代理"]) {
-      await type("項目 1 名前", v);
-      expect(input("項目 1 名前").value).toBe(v);
-      expect(labels()).toHaveLength(5);
+    for (const [typed, stored] of [
+      ["・", "・"], ["・売上", "- 売上"], ["・売上\n", "- 売上"], ["・売上\n　・国内", "- 売上\n  - 国内"], ["①集める\n②選ぶ", "1. 集める\n2. 選ぶ"],
+      ["3. 三番目から", "1. 三番目から"], ["", ""], ["\n", ""], ["1）集める", "1. 集める"],
+    ]) {
+      await type("本文", typed);
+      expect(input("本文").value).toBe(typed);
+      expect(md().trimEnd()).toBe(`# 宿題${stored && `\n\n${stored}`}`);
     }
-    await type("項目 1 名前", "田中");
-    expect(md()).toBe(PAIRS);
   });
-  it("足す・並べ替え・消す。書きかけの空の項目は原稿に入らない", async () => {
+  it("全部消しても本文の欄は残り、続けて打てる（本文の無いレイアウトに変わっても）", async () => {
     await open(PAIRS);
-    await click("＋ 項目を足す");
-    expect(md()).toBe(PAIRS);
-    await type("項目 3 名前", "鈴木");
-    await type("項目 3 内容", "集計");
-    expect(md()).toBe(`${PAIRS}- 鈴木：集計\n`);
-    await click("項目 3を前へ");
-    await click("項目 1を削除");
-    expect(md()).toBe("# 宿題\n\n- 鈴木：集計\n- 佐藤：一覧\n");
+    const box = input("本文");
+    await type("本文", "");
+    expect(input("本文")).toBe(box);
+    await type("本文", "・新しく");
+    expect(input("本文")).toBe(box);
+    expect(md()).toBe("# 宿題\n\n- 新しく\n");
   });
-  it("「1 つの欄で直す」で元の欄に戻り、もう一度分けられる", async () => {
+  it("ほかで直されたら（取り消し・AI）、その中身で出し直す", async () => {
     await open(PAIRS);
-    await click("1 つの欄で直す");
-    expect(input("本文").value).toBe("- 田中：日程案\n- 佐藤：一覧");
-    await type("本文", "- 田中：日程案\n- 佐藤：一覧\n- 鈴木：集計");
-    expect(labels()).toEqual(["題名", "本文"]);
-    await click("欄に分けて直す");
-    expect(input("項目 3 名前").value).toBe("鈴木");
+    await type("本文", "・売上");
+    await act(async () => replace(parseMd("# 宿題\n\n- 利益\n").slides[0]));
+    expect(input("本文").value).toBe("- 利益");
   });
-  it("空のスライドに打っている間は 1 つの欄のまま", async () => {
-    await open("# T\n\n- 本文\n");
-    await type("本文", "- 田中：日程案\n- 佐藤：一覧");
-    expect(labels()).toEqual(["題名", "本文"]);
-    expect(document.body.textContent).toContain("欄に分けて直す");
+  it("Excel のマスを貼ると、本文はそのままで表が入る", async () => {
+    await open(PAIRS);
+    await paste("本文", "月\t売上\r\n4月\t120\r\n");
+    // 本文の下に表を書いた原稿を読んだときと同じスライドになる
+    expect(md()).toBe(serializeMd(parseMd(`${PAIRS}\n| 月 | 売上 |\n| --- | --- |\n| 4月 | 120 |\n`)));
+    expect(parseMd(md()).slides[0].table).toEqual(current.table);
+    expect(labels()).toContain("本文");
+    const before = changes;
+    await paste("本文", "売上\n利益");
+    expect(changes).toBe(before); // ふつうの文字はブラウザの貼り付けに任せる
   });
-  it("見出しの繰り返しは項目、共通の行名は欄の名前になる。区切りのあるカードでも同じ", async () => {
-    const items = ["### 要件\n- 担当：田中\n- 期限：7月", "### 設計\n- 担当：佐藤\n- 期限：8月"];
-    const free = `# 計画\n\n${items.join("\n\n")}\n`;
-    await open(free);
-    expect(labels()).toEqual(["題名", ...["項目 1", "項目 2"].flatMap((n) => [`${n} 見出し`, `${n} 担当`, `${n} 期限`])]);
-    await type("項目 2 期限", "9月");
-    expect(md()).toBe(free.replace("8月", "9月"));
-    await act(async () => root!.unmount());
-    document.body.innerHTML = "";
-    const declared = `# 計画\n\n${items.map((i) => `<!-- card -->\n${i}`).join("\n\n")}\n`;
+  it("2 列のページの右の本文に貼った表は、読み直しても右の列にある", async () => {
+    await open("# T\n\n<!-- col -->\n- 左\n\n<!-- col -->\n- 右\n");
+    await paste("本文 2", "月\t売上\n4月\t120");
+    expect(parseMd(md()).slides[0].table).toEqual(current.table);
+  });
+});
+
+describe("カードの担当・期限の欄（変更なし）", () => {
+  it("共通の行名は欄の名前になり、1 つの欄にもできる", async () => {
+    const declared = "# 計画\n\n<!-- card -->\n### 要件\n- 担当：田中\n- 期限：7月\n\n<!-- card -->\n### 設計\n- 担当：佐藤\n- 期限：8月\n";
     await open(declared);
     await type("カード 1 担当", "");
     await type("カード 1 担当", "山本");
     expect(md()).toBe(declared.replace("田中", "山本"));
-    await click("1 つの欄で直す");
+    await click("1 つの欄で編集");
     expect(input("カード 1 内容").value).toBe("• 担当：山本\n• 期限：7月");
-  });
-  it("種類の違う節は、見出しと中身の欄が順に並ぶ", async () => {
-    const src = "# 議事録\n\n### 決定\n- 定例は水曜\n\n### 宿題\n- 田中：日程案\n- 佐藤：一覧\n";
-    await open(src);
-    expect(labels()).toEqual(["題名", "本文 見出し 1", "本文 文章", "本文 見出し 2", "項目 1 名前", "項目 1 内容", "項目 2 名前", "項目 2 内容"]);
-    await type("本文 見出し 1", "決まったこと");
-    await type("本文 文章", "• 定例は木曜");
-    expect(md()).toBe(src.replace("決定", "決まったこと").replace("水曜", "木曜"));
-  });
-  it("チェックの切り替え", async () => {
-    await open("# 準備\n\n- [x] 会場\n- [ ] 資料\n");
-    await act(async () => (input("やること 2 済み") as HTMLInputElement).click());
-    expect(md()).toBe("# 準備\n\n- [x] 会場\n- [x] 資料\n");
-  });
-  it("ほかで直されたら（取り消し・AI）、その中身で出し直す", async () => {
-    await open(PAIRS);
-    await act(async () => replace(parseMd("# 宿題\n\n1. 集める\n2. 選ぶ\n").slides[0]));
-    expect(labels()).toEqual(["題名", "手順 1", "手順 2"]);
-    await act(async () => replace(parseMd("# 宿題\n\n文だけ\n").slides[0]));
-    expect(input("本文").value).toBe("文だけ");
   });
 });
