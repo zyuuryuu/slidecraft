@@ -28,8 +28,8 @@ $marks = "$env:APPDATA\com.slidecraft.desktop", "$env:LOCALAPPDATA\com.slidecraf
 $dir = $null; $running = $null
 if ($Old) {
   Run-Setup (Resolve-Path $Old).Path '/S'
-  $e = Entries; "before: $($e.DisplayName) $($e.DisplayVersion) at $($e.InstallLocation)"
-  $dir = (User-Path)[0].TrimEnd('\')
+  $e = @(Entries); "before: $($e.DisplayName) $($e.DisplayVersion) at $($e.InstallLocation)"
+  $dir = @(User-Path)[0].TrimEnd('\')
   # The app has been used: started once, so its settings folders exist.
   $a = Start-Process "$dir\diagram-pipeline-desktop.exe" -PassThru; Start-Sleep 12; Kill-Tree $a; Start-Sleep 3
   $dataBefore = @($marks | Where-Object { Test-Path $_ }); "settings folders: $($dataBefore -join ', ')"
@@ -40,11 +40,11 @@ if ($Old) {
   "links before: $((Links).FullName -join ' | ')"
 }
 Run-Setup (Resolve-Path $New).Path $NewArgs
-$e = Entries; "after: $($e.DisplayName -join ' + ') $($e.DisplayVersion) at $($e.InstallLocation) by $($e.Publisher)"
+$e = @(Entries); "after: $($e.DisplayName -join ' + ') $($e.DisplayVersion) at $($e.InstallLocation) by $($e.Publisher)"
 Check 'one app in the list, called Alledito' ($e.Count -eq 1 -and $e[0].DisplayName -eq 'Alledito')
-$path = User-Path; Check "one PATH entry: $($path -join ' | ')" ($path.Count -eq 1)
+$path = @(User-Path); Check "one PATH entry: $($path -join ' | ')" ($path.Count -eq 1)
 if ($dir) { Check "same folder: $dir" ($path[0].TrimEnd('\') -eq $dir) } else { $dir = $path[0].TrimEnd('\'); Check "new folder is called Alledito: $dir" ($dir -like '*\Alledito') }
-$l = Links; "links after: $($l.FullName -join ' | ')"
+$l = @(Links); "links after: $($l.FullName -join ' | ')"
 Check 'no shortcut with the former name' (-not ($l | Where-Object Name -match 'SlideCraft'))
 $sh = New-Object -ComObject WScript.Shell
 $open = @($l | Where-Object Name -eq 'Alledito.lnk'); Check 'a start menu shortcut' (@($open | Where-Object FullName -match 'Start Menu').Count -eq 1)
@@ -65,12 +65,12 @@ Check 'no registry left from the former name' (-not (Test-Path 'HKCU:\Software\T
 if ($running) { Kill-Tree $running.p }; Start-Sleep 3
 
 "--- uninstall"
-$u = (Entries)[0]
+$u = @(Entries)[0]
 if ($u.UninstallString -match 'msiexec') { Start-Process msiexec -ArgumentList "/x $($u.PSChildName) /qn" -Wait }
 else { Start-Process "$dir\uninstall.exe" -ArgumentList '/S' -Wait; Start-Sleep 15 }
-Check 'no entry left' ((Entries).Count -eq 0)
-Check 'no PATH entry left' ((User-Path).Count -eq 0)
-$l = Links; Check "no shortcut left $($l.FullName -join ' | ')" ($l.Count -eq 0)
+Check 'no entry left' (@(Entries).Count -eq 0)
+Check 'no PATH entry left' (@(User-Path).Count -eq 0)
+$l = @(Links); Check "no shortcut left $($l.FullName -join ' | ')" ($l.Count -eq 0)
 Check "folder gone: $(Get-ChildItem $dir -ErrorAction SilentlyContinue)" (-not (Test-Path $dir))
 if ($Old) { foreach ($m in $dataBefore) { Check "settings still there: $m" (Test-Path "$m\kept.txt") } }
 foreach ($k in 'HKCU:\Software\Classes\SlideCraft Project', 'HKCU:\Software\Classes\Alledito Project') { Check "gone: $k" (-not (Test-Path $k)) }
