@@ -104,7 +104,7 @@ export async function openProjectBytes(s: Session, bytes: Uint8Array) {
   s.meta = { templateName: meta.templateName, savedAt: meta.savedAt };
   s.dirty = false;
   s.parseNotices = []; // an opened .pptx isn't Markdown-parsed — no parse-time notices apply
-  return { slideCount: deck.slides.length, diagnostics: rulesOn(diagnoseDeck(deck, s.catalog, template.layouts, template.themeColors, template.themeFonts), s.disabledReviewRules) };
+  return { slideCount: deck.slides.length, diagnostics: rulesOn(diagnoseDeck(deck, s.catalog, template.layouts, template.themeColors, template.themeFonts, template), s.disabledReviewRules) };
 }
 
 /** Start a FRESH project from the agent's own .pptx template + optional Markdown. Reuses the exact
@@ -124,7 +124,7 @@ export async function newProject(s: Session, templateBytes: Uint8Array, markdown
   s.meta = { templateName: "", savedAt: undefined };
   s.dirty = true; // a fresh, unsaved project
   s.parseNotices = notices;
-  const diagnostics = rulesOn([...diagnoseDeck(deck, catalog, template.layouts, template.themeColors, template.themeFonts), ...parseNoticesToIssues(deck, s.parseNotices)], s.disabledReviewRules);
+  const diagnostics = rulesOn([...diagnoseDeck(deck, catalog, template.layouts, template.themeColors, template.themeFonts, template), ...parseNoticesToIssues(deck, s.parseNotices)], s.disabledReviewRules);
   return { slideCount: deck.slides.length, diagnostics };
 }
 
@@ -157,7 +157,7 @@ export function getDiagnostics(s: Session): { budget: { maxBullets: number; char
   // #148: parseNotices (e.g. a dropped 2nd table) live on the session — deck-diagnostics can't
   // reconstruct them from `deck` alone, so every read merges the persisted notices back in.
   // #247: off の規則は落とし、何が off かを添える（未指定＝空なら key ごと無し → payload は従来と byte-identical）。
-  const issues = rulesOn([...diagnoseDeck(deck, catalog, template.layouts, template.themeColors, template.themeFonts), ...parseNoticesToIssues(deck, s.parseNotices), ...densityIssues(deck, template.styleDensity)], s.disabledReviewRules);
+  const issues = rulesOn([...diagnoseDeck(deck, catalog, template.layouts, template.themeColors, template.themeFonts, template), ...parseNoticesToIssues(deck, s.parseNotices), ...densityIssues(deck, template.styleDensity)], s.disabledReviewRules);
   return s.disabledReviewRules.size ? { budget: budgetOf(catalog), issues, disabledReviewRules: disabledRuleIds(s.disabledReviewRules) } : { budget: budgetOf(catalog), issues };
 }
 export function getCatalog(s: Session) {
@@ -214,7 +214,7 @@ export function fitTail(s: Session, deck: DeckIR, catalog: LayoutCatalog, layout
   // ADR-0030 stage A: pass the raw layouts so every mutation's tail surfaces unbound content too — the
   // new_project → edit → get_deck_issues loop must not have a blind spot vs get_deck_issues (#97 ②a / #135).
   // #148: same for the session's persisted parse notices (a dropped 2nd table etc.).
-  const diagnostics = rulesOn([...diagnoseDeck(deck, catalog, layouts, s.template?.themeColors, s.template?.themeFonts), ...parseNoticesToIssues(deck, s.parseNotices)], s.disabledReviewRules);
+  const diagnostics = rulesOn([...diagnoseDeck(deck, catalog, layouts, s.template?.themeColors, s.template?.themeFonts, s.template ?? undefined), ...parseNoticesToIssues(deck, s.parseNotices)], s.disabledReviewRules);
   return { diagnostics, budget: budgetOf(catalog) };
 }
 
@@ -376,7 +376,7 @@ export function applyDesignIntent(s: Session, i: number, intentRaw: string) {
 export function getSlideFix(s: Session, i: number) {
   const { deck, catalog, template } = requireLoaded(s);
   assertIndex(deck, i);
-  const issues = rulesOn(diagnoseDeck(deck, catalog, template.layouts, template.themeColors, template.themeFonts), s.disabledReviewRules).filter((d) => d.slideIndex === i);
+  const issues = rulesOn(diagnoseDeck(deck, catalog, template.layouts, template.themeColors, template.themeFonts, template), s.disabledReviewRules).filter((d) => d.slideIndex === i);
   const fix = buildSlideFix(slideToMarkdown(deck, i, catalog, template.layouts), issues, contentBodyBox(catalog));
   return { requestText: slideFixRequest(fix), currentMarkdown: fix.currentMarkdown, issues, budget: fix.budget };
 }

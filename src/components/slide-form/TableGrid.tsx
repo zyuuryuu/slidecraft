@@ -53,7 +53,7 @@ function CellInput({ cell, header, fixed, onText, onFocus, onShift }: { cell: Ta
         rows={1}
         readOnly={fixed}
         value={draft.text}
-        onChange={(e) => draft.onText(e.target.value.replace(/[\r\n]+/g, " "))}
+        onChange={(e) => draft.onText(cell.text.includes("\n") ? e.target.value : e.target.value.replace(/[\r\n]+/g, " "))}
         onFocus={onFocus}
         onBlur={draft.reset}
         onPointerDown={(e) => {

@@ -127,6 +127,8 @@
     "result": "結果"
   },
   "app": {
+    "imageWhileShared": "この資料は AI と共有中のため、画像を追加できません。先に共有を終了してください",
+    "imageNoSlide": "スライドがないため、画像を追加できません。先にスライドを追加してください",
     "repairTemplateTitle": "テンプレートの自動修復",
     "remakeSuffix": "（Re-make）",
     "taskTemplateProposal": "テンプレート提案",
@@ -192,6 +194,7 @@
     "stillEditing": "編集が続いているため、もう一度押してください",
     "requestGone": "AI の依頼は時間切れになっていました。もう一度 AI に頼むか、「AI に共有」を使ってください",
     "shareText": "SlideCraft の資料『{{title}}』を使ってください。共有コード: {{code}}",
+    "editWaiting": "AI の変更が続いているため、入力内容を共有中の資料にまだ反映できません。資料が次に更新されたときに、もう一度反映します",
     "editLost": "入力中だったスライドを AI が消したため、その入力は残せませんでした"
   },
   "connectTargets": {

@@ -35,6 +35,7 @@ import { takePendingOpenPaths, onOpenFileRequested } from "./ipc/file-open";
 import { openDocs } from "./ipc/docs";
 import { useRecovery } from "./components/useRecovery";
 import RecoveryDialog from "./components/RecoveryDialog";
+import { useInsertImage } from "./components/useInsertImage";
 import { useFileDrop } from "./components/useFileDrop";
 import { useFileKeys } from "./components/useFileKeys";
 import { describeRepairPlan, describeAugmentPlan } from "./components/apply-template";
@@ -52,17 +53,6 @@ import { issuesByPhase } from "./components/useDeckRevise";
 import { materializeDerivedSlides } from "./engine/deck-sections";
 import { masterOverrides } from "./engine/slide-masters";
 import { ooxmlBytes } from "./engine/ooxml-zip";
-
-/** Measure an image's intrinsic aspect (w/h) from a data URL, for aspect-lock + cover cropping (案B).
- *  Resolves undefined if it can't decode (e.g. SVG without intrinsic size) — the image still inserts. */
-function measureImageAspect(dataUrl: string): Promise<number | undefined> {
-  return new Promise((res) => {
-    const im = new Image();
-    im.onload = () => res(im.naturalWidth && im.naturalHeight ? im.naturalWidth / im.naturalHeight : undefined);
-    im.onerror = () => res(undefined);
-    im.src = dataUrl;
-  });
-}
 
 export default function App() {
   const controller = useDeckController();
@@ -288,26 +278,7 @@ export default function App() {
     save: () => void saveAndSay(handleSaveProject), saveAs: () => void saveAndSay(handleSaveProjectAs ?? handleSaveProject), open: () => void handleOpenProject(),
   });
 
-  // Paste an image (⌘/Ctrl+V) → insert onto the current slide as a data URI. Only intercepts an IMAGE
-  // clipboard item; text paste (into the editor / fields) falls through untouched. Robust across webviews.
-  useEffect(() => {
-    const onPaste = (e: ClipboardEvent) => {
-      const items = e.clipboardData?.items;
-      if (!items) return;
-      for (const item of items) {
-        if (!item.type.startsWith("image/")) continue;
-        const blob = item.getAsFile();
-        if (!blob) continue;
-        e.preventDefault();
-        const reader = new FileReader();
-        reader.onload = async () => { if (typeof reader.result === "string") { handleInsertImage(reader.result, "", await measureImageAspect(reader.result)); notify(t("app.imagePasted")); } };
-        reader.readAsDataURL(blob);
-        return;
-      }
-    };
-    window.addEventListener("paste", onPaste);
-    return () => window.removeEventListener("paste", onPaste);
-  }, [handleInsertImage, notify, t]);
+  const insertDroppedImage = useInsertImage(handleInsertImage, notify);
 
   // OS file association (ADR-0024): a .scft opened via double-click / "open with" is handed to us by
   // the Rust side (argv on Win/Linux, the Apple open event on macOS) and queued. Drain it on mount
@@ -333,7 +304,7 @@ export default function App() {
   // Files dropped on the window. In the draft dialog a drop changes nothing behind it.
   useFileDrop({
     openProject: handleOpenProjectFile, importTemplate: importPicked, blocked: subMode === "import", notify,
-    insertImage: async (url) => { handleInsertImage(url, "", await measureImageAspect(url)); notify(t("app.imageInserted")); },
+    insertImage: insertDroppedImage,
   });
 
   // AI-fix handoff (ReviewBar "✨直す"): select the slide + open AI Assist with a fix

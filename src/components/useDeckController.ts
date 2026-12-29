@@ -4,7 +4,8 @@
  * AI apply, undo/redo). Extracted from App.tsx so that file stays a thin view
  * within the 400-line rule (R1). App.tsx renders; this hook owns the behaviour.
  */
-import { rebaseUnsent, type UnsentEdits } from "./unsent-edits";
+import type { InsertedImage } from "./useInsertImage";
+import { useHostSend } from "./useHostSend";
 import { findSlideLayout } from "../engine/body-arrange-layout";
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import i18n from "../i18n";
@@ -20,7 +21,7 @@ import { deckMarkdown, slideMarkdown, serializeTpl } from "./deck-markdown";
 import { autoSelectLayout, suggestLayouts } from "../engine/template-loader";
 import { readoutLayout } from "../engine/readout-layout";
 import { useTemplateApply } from "./useTemplateApply";
-import type { DeckIR, SlideIR, ImageRect } from "../engine/slide-schema";
+import type { SlideIR, ImageRect } from "../engine/slide-schema";
 import { BUILTIN_MASTER } from "./useMasterRegistry";
 import { useDeckRevise } from "./useDeckRevise";
 import { useDeckIO } from "./useDeckIO";
@@ -32,6 +33,8 @@ export type { MarkdownSubMode } from "./useDocumentStore";
 /** P2.5 collaboration bridge App injects when connected — per-slide edits + Undo/Redo are routed to
  *  the host (the single truth) instead of mutating local state. Null when not collaborating. */
 export interface CollabBridge {
+  /** The host's id of the document in front. */
+  docId: string;
   sendSlideMarkdown(index: number, markdown: string): Promise<{ ok: boolean; stale?: boolean; message?: string }>;
   serverUndo(): Promise<{ ok: boolean; reason?: string }>;
   serverRedo(): Promise<{ ok: boolean; reason?: string }>;
@@ -68,7 +71,7 @@ export function useDeckController() {
     parseError, setParseError, activeSlide, setActiveSlide, selected, setSelected,
     gotoLine, setGotoLine, subMode, setSubMode, filePath, setFilePath,
     initSnapshot, setInitSnapshot,
-    docs, activeId, createDoc, openDoc, switchDoc, closeDoc, linkHostDoc, patchDoc, fillTemplate, restoreTemplate, markSaved, setHostDocTemplate, setHostDeck, openHostDoc, releaseHostDoc,
+    docs, activeId, createDoc, openDoc, switchDoc, closeDoc, linkHostDoc, patchDoc, fillTemplate, restoreTemplate, markSaved, setHostDocTemplate, setHostDeck, openHostDoc, nameHostDocs, releaseHostDoc,
   } = useDocumentStore({ mdText: "", templateName: BUILTIN_MASTER.name, subMode: "edit", selected: new Set([0]), title: i18n.t("controller.untitledDoc") });
 
   // A NON-blocking advisory about the last applied AI edit (structure restored / numbers changed /
@@ -263,60 +266,7 @@ export function useDeckController() {
   }, [clearParse, catalog, templateData, initSnapshot, setDeck, setMdText, setParseError, setSubMode]);
 
   // ── Slide editing: update a single slide in the deck ──
-  // P2.5 round-trip: while collaborating, the edit is applied locally (optimistic) AND pushed to the
-  // host. Typing ('coalesce') debounces into one send; a discrete 'commit' edit flushes immediately.
-  const hostSendTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // PER-INDEX buffer (NOT a single slot): editing slide A then slide B within the debounce window
-  // must send BOTH — a single slot would drop A, silently diverging the host from the local deck.
-  const pendingSend = useRef<UnsentEdits>(new Map());
-  const inFlightSend = useRef<Promise<unknown>>(Promise.resolve());
-  const sendPending = useCallback(async () => {
-    if (hostSendTimer.current) {
-      clearTimeout(hostSendTimer.current);
-      hostSendTimer.current = null;
-    }
-    const bridge = collabRef.current;
-    const pending = pendingSend.current;
-    pendingSend.current = new Map();
-    if (!bridge || pending.size === 0) return;
-    const count = deckRef.current?.slides.length ?? 1;
-    // Sequentially (not concurrently): each send advances the doc's rev, so concurrent sends would
-    // make the second stale. Awaiting keeps every buffered slide's edit landing in order.
-    for (const [index, { slide }] of pending) {
-      const resolved = readoutLayout(slide, index, count, catalog); // = export's layout, unknown pins included (#435)
-      // Per-slide readout through the binding authority (ADR-0030 stage B, #159) — the catalog-free
-      // serialize dropped a closing-vocabulary slide's title, so the host would parse a title-less md.
-      const md = slideMarkdown({ ...slide, layout: resolved }, catalog, templateData);
-      const r = await bridge.sendSlideMarkdown(index, md);
-      if (!r.ok) bridge.notify(r.message ?? i18n.t("controller.slideEditSendFailed"));
-    }
-  }, [catalog, templateData]);
-  const flushHostSend = useCallback(() => (inFlightSend.current = Promise.all([inFlightSend.current, sendPending()])), [sendPending]);
-  /** #1012: every edit typed so far has reached the host (before the document is taken back from it). */
-  const flushHostEdits = useCallback(async () => void (await flushHostSend()), [flushHostSend]);
-  /** A deck came from the host while edits are unsent: keep them, each on its own slide (#1019). `last` = the document comes
-   *  back for good (#1012): they stay on the deck and nothing is sent any more. */
-  const mergeUnsentEdits = useCallback((d: DeckIR, last = false): DeckIR => {
-    const r = rebaseUnsent(d, pendingSend.current, d.slides.length === deckRef.current?.slides.length);
-    pendingSend.current = last ? new Map() : r.unsent;
-    if (r.lost) collabRef.current?.notify(i18n.t("collab.editLost"));
-    return r.deck;
-  }, []);
-  // Leaving a tab sends its buffered edits first, with that tab's own bridge and template (cleanups run before the effects
-  // that point the refs at the new tab) — or they would land in whichever document is in front when the timer fires.
-  const flushRef = useRef(flushHostEdits);
-  useEffect(() => () => void flushRef.current(), [activeId]);
-  useEffect(() => { flushRef.current = flushHostEdits; }, [flushHostEdits]);
-  const scheduleHostSend = useCallback(
-    (index: number, slide: SlideIR, immediate: boolean) => {
-      const from = pendingSend.current.get(index)?.from ?? deckRef.current?.slides[index];
-      pendingSend.current.set(index, { slide, from }); // accumulate per index — no cross-slide edit is dropped
-      if (hostSendTimer.current) clearTimeout(hostSendTimer.current);
-      if (immediate) void flushHostSend();
-      else hostSendTimer.current = setTimeout(() => void flushHostSend(), 600);
-    },
-    [flushHostSend],
-  );
+  const { scheduleHostSend, flushHostEdits, mergeUnsentEdits } = useHostSend({ activeId, deckRef, collabRef, catalog, templateData });
   const handleSlideUpdate = useCallback(
     (index: number, updated: SlideIR, mode: HistoryMode = "coalesce") => {
       if (!deck) return;
@@ -417,10 +367,10 @@ export function useDeckController() {
 
   // Insert a pasted/dropped image onto the CURRENT slide as its body figure (region 1). Replaces any
   // existing single-body figure there (only one fits) — undoable ("commit"). Disabled while collab observe-only.
-  const handleInsertImage = useCallback((src: string, alt = "", aspect?: number) => {
-    if (editLockedRef.current || !deck) return;
-    const slide = deck.slides[activeSlide];
-    if (!slide) return;
+  const handleInsertImage = useCallback((src: string, alt = "", aspect?: number): InsertedImage => {
+    if (editLockedRef.current) return "shared";
+    const slide = deck?.slides[activeSlide];
+    if (!slide) return "no-slide";
     // aspect (intrinsic w/h, measured at insert) enables aspect-lock resize + correct cover crop (案B).
     const aspectPart = aspect && aspect > 0 ? { aspect } : {};
     // If the slide ALREADY has content (text or a figure), don't destroy it: drop the image as a
@@ -428,11 +378,12 @@ export function useDeckController() {
     // full-bleed, not the slide background). An empty slide gets the image as its body figure instead.
     if (slideHasContent(slide)) {
       handleSlideUpdate(activeSlide, { ...slide, image: { src, alt, placeholderIdx: "1", behind: true, ...aspectPart } }, "commit");
-      return;
+      return "inserted";
     }
     const next: SlideIR = { ...slide, layout: "auto", image: { src, alt, placeholderIdx: "1", ...aspectPart } };
     delete next.diagram; delete next.mermaidBlock; delete next.table; delete next.code;
     handleSlideUpdate(activeSlide, next, "commit");
+    return "inserted";
   }, [deck, activeSlide, handleSlideUpdate]);
 
   // Fine-tune the current image's geometry (案B, drag/resize on the preview or the numeric form). One
@@ -606,7 +557,7 @@ export function useDeckController() {
     handleGenerateToc, handleRegenerateStaticToc,
     currentSlide, currentLayoutName, currentLayout, layoutSuggestions, handleCursorLine, handleSlideClick,
     catalog, setDeck, // exposed for the App-level refine loop (useDeckRefine)
-    docs, activeId, createDoc, openDoc, switchDoc, closeDoc, linkHostDoc, markSaved, setHostDocTemplate, setHostDeck, openHostDoc, releaseHostDoc, flushHostEdits, mergeUnsentEdits, // multi-document collection (tabs, P0.2)
+    docs, activeId, createDoc, openDoc, switchDoc, closeDoc, linkHostDoc, markSaved, setHostDocTemplate, setHostDeck, openHostDoc, nameHostDocs, releaseHostDoc, flushHostEdits, mergeUnsentEdits, // multi-document collection (tabs, P0.2)
     editLockedRef, // App syncs this from collab.status to drive observe-only locking
     collabRef, // App injects the P2.5 collaboration bridge here when connected
   };

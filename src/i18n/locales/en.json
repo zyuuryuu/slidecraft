@@ -127,6 +127,8 @@
     "result": "Result"
   },
   "app": {
+    "imageWhileShared": "This document is shared with an AI, so no image can be added. Stop sharing first",
+    "imageNoSlide": "There is no slide to add the image to. Add a slide first",
     "repairTemplateTitle": "Auto-repair template",
     "remakeSuffix": " (Re-make)",
     "taskTemplateProposal": "Template proposal",
@@ -192,6 +194,7 @@
     "stillEditing": "it is still being edited, so press the button again",
     "requestGone": "The AI's request had already timed out. Ask the AI again, or use “Share with AI”",
     "shareText": "Use the SlideCraft deck “{{title}}”. Share code: {{code}}",
+    "editWaiting": "An AI keeps changing this document, so your text has not reached the shared copy yet. It will be sent again at the next change",
     "editLost": "An AI deleted the slide you were typing in, so that text could not be kept"
   },
   "connectTargets": {
