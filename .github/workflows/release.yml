@@ -187,7 +187,7 @@ jobs:
       # releaseId set, tauri-action skips its find-or-create-by-tag entirely (src/index.ts at the
       # pinned commit: `if (tagName && !releaseId) getOrCreateRelease(...)`), which is the #501 race.
       - name: Build + upload to the draft release
-        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
+        uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
