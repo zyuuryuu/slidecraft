@@ -9,6 +9,11 @@ on:
 
 permissions:
   contents: read
+  actions: read
+
+concurrency:
+  group: uat-build
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -96,3 +101,50 @@ jobs:
           path: uat/mcpb/*
           if-no-files-found: error
           retention-days: 30
+
+      # Checked after the upload, on a throwaway runner: version, icon, silent install, start.
+      - name: Inspect the Windows installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.Drawing
+          function Show-Icon($path, $label) {
+            $ms = New-Object IO.MemoryStream
+            [Drawing.Icon]::ExtractAssociatedIcon($path).ToBitmap().Save($ms, [Drawing.Imaging.ImageFormat]::Png)
+            "ICON $label " + [Convert]::ToBase64String($ms.ToArray())
+          }
+          $setup = (Get-ChildItem uat/installer/*-setup.exe).FullName
+          "SETUP $(Split-Path $setup -Leaf) version=$((Get-Item $setup).VersionInfo.ProductVersion)"
+          Show-Icon $setup setup
+          $p = Start-Process $setup -ArgumentList '/S' -Wait -PassThru
+          "INSTALL exit=$($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { exit 1 }
+          $key = Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*, HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* -ErrorAction SilentlyContinue | Where-Object DisplayName -like 'SlideCraft*'
+          $dir = $key.InstallLocation.Trim('"')
+          "INSTALLED $($key.DisplayName) $($key.DisplayVersion)"
+          Get-ChildItem $dir -Recurse -File | ForEach-Object { "FILE $($_.FullName.Substring($dir.Length)) $($_.Length)" }
+          $exe = Get-ChildItem $dir -Filter slidecraft.exe | Select-Object -First 1
+          Show-Icon $exe.FullName app
+          $a = Start-Process $exe.FullName -PassThru
+          Start-Sleep 15
+          $a.Refresh()
+          "RUNNING exited=$($a.HasExited) title=$($a.MainWindowTitle)"
+          if ($a.HasExited) { exit 1 }
+          Stop-Process -Id $a.Id
+
+  inspect-mac:
+    runs-on: macos-latest
+    steps:
+      - name: Inspect the Mac files built by run 52419696337
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 52419696337 --repo "$GITHUB_REPOSITORY" --dir f
+          find f -type f -exec shasum -a 256 {} +
+          yes | PAGER=cat hdiutil attach f/*installer/*.dmg -nobrowse -mountpoint /tmp/sc > /dev/null
+          app=$(ls -d /tmp/sc/*.app)
+          for k in CFBundleShortVersionString LSMinimumSystemVersion; do echo "$k $(plutil -extract $k raw "$app/Contents/Info.plist")"; done
+          codesign --verify --deep --verbose=2 "$app"
+          find "$app" -type f -path '*MacOS*' -exec file {} +
+          unzip -p f/*mcpb/*.mcpb manifest.json | head -8
