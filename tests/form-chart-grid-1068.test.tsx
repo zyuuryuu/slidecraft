@@ -118,4 +118,19 @@ describe("#1068 フォームのグラフ", () => {
     const spec = (text: string) => parseDiagramYaml(parseMd(text).slides[0].diagram!.yaml);
     expect(spec(md())).toEqual(spec(before));
   });
+  it("ドーナツの中央の 2 行の文字を直しても、改行が残る（#1302）", async () => {
+    const f = await open('# 利用\n\n```diagram\ntype: pie\npie: {style: doughnut, center: "8.4\\n万人"}  # 覚え書き\nnodes:\n  - {id: a, label: 月2回以上, value: 41}\n  - {id: b, label: 月1回, value: 59}\n```');
+    const field = () => document.querySelector<HTMLTextAreaElement>('textarea[aria-label="' + i18n.t("slideForm.chart.center") + '"]')!;
+    expect(field().value).toBe("8.4\n万人");
+    await type(field(), "8.4\n万人x");
+    expect(f.md()).toContain('center: "8.4\\n万人x"}  # 覚え書き');
+    await type(field(), "8.4\n万人");
+    expect(f.md()).toBe(f.before);
+  });
+  it("項目の名前にある改行も、マス目で直して残る（#1302）", async () => {
+    const f = await open('# 売上\n\n```diagram\ntype: xychart\nnodes: []\nxychart:\n  categories: ["第1\\n四半期", Q2]\n  series:\n    - {kind: bar, name: 国内, values: [1, 2]}\n```');
+    await type(cellAt(1, 0), "第1\n四半期x");
+    await type(cellAt(1, 0), "第1\n四半期");
+    expect(f.md()).toBe(f.before);
+  });
 });
