@@ -1,4 +1,4 @@
-/** SplitToggle.tsx — "1 つの欄で直す" / "欄に分ける": the way out when the inputs the form chose do not suit. */
+/** SplitToggle.tsx — "1 つの欄で編集" / "項目ごとに編集": the way out when the inputs that 担当・期限 lines get do not suit. */
 import { useTranslation } from "react-i18next";
 
 export default function SplitToggle({ split, onSplit }: { split: boolean; onSplit: (split: boolean) => void }) {

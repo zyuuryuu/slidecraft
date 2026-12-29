@@ -428,10 +428,11 @@ describe("#106 P2 delegation: the setField door goes through the field editor's 
     expect(src("engine/field-edit-ops.ts")).toMatch(/import \{[^}]*\bapplyFieldEdit\b[^}]*\} from "\.\/placeholder-binding"/);
     expect(src("engine/field-edit-ops.ts")).toMatch(/import \{[^}]*\btextToParagraphs\b[^}]*\} from "\.\/field-text"/);
     // The form's one write: every field's text goes textToParagraphs → update() → applyFieldEdit. A body does so in
-    // BodyField (its split inputs hand over paragraphs, from body-form).
+    // BodyField, after typed-lines has put what was typed into the notation.
     expect(src("components/slide-form/TextFields.tsx")).toMatch(/applyFieldEdit\(slide\.placeholders, idx, paragraphs\)/);
     expect(src("components/slide-form/TextFields.tsx")).toMatch(/onText=\{\(text\) => update\(f\.contentIdx, textToParagraphs\(text\)\)\}/);
-    expect(src("components/slide-form/BodyField.tsx")).toMatch(/onText=\{\(text\) => onParagraphs\(textToParagraphs\(text\)\)\}/);
+    expect(src("components/slide-form/BodyField.tsx")).toMatch(/const readTyped = \(typed: string\) => textToParagraphs\(readTypedLines\(typed\)\);/);
+    expect(src("components/slide-form/BodyField.tsx")).toMatch(/onParagraphs\(readTyped\(text\)\)/);
   });
   it("the GUI controller routes AI output through routeFieldEdit in BOTH apply and preview", () => {
     // #629: the branch moved to slide-edit-route.ts; the GUI reaches it via routeSlideEdit in both doors.

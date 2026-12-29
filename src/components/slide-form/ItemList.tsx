@@ -54,12 +54,10 @@ interface Props {
   blocked?: (n: number) => string | undefined;
   /** At the right of the title. */
   aside?: ReactNode;
-  /** One line per item, in one panel. */
-  dense?: boolean;
   children: (n: number, name: string, buttons: ReactNode) => ReactNode;
 }
 
-export default function ItemList({ title, count, name, swap, add, onAdd, onMove, onDelete, blocked, aside, dense, children }: Props) {
+export default function ItemList({ title, count, name, swap, add, onAdd, onMove, onDelete, blocked, aside, children }: Props) {
   const items = Array.from({ length: count }, (_, i) => i + 1).map((n) => {
     const label = name(n);
     return children(n, label, !swap && <ItemButtons n={n} count={count} label={label} blocked={blocked?.(n)} onMove={onMove} onDelete={onDelete} />);
@@ -73,8 +71,7 @@ export default function ItemList({ title, count, name, swap, add, onAdd, onMove,
           {aside}
         </span>
       </div>
-      {swap ? <div className="grid grid-cols-2 gap-2">{items}</div>
-        : dense ? <div className="flex flex-col gap-1.5 p-2.5 rounded-lg border border-edge bg-panel">{items}</div> : items}
+      {swap ? <div className="grid grid-cols-2 gap-2">{items}</div> : items}
       {add && <button type="button" className={ADD_BTN} onClick={onAdd}>{add}</button>}
     </>
   );

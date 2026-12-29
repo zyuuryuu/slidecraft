@@ -1,7 +1,7 @@
 /**
  * TextFields.tsx — the slide form's text inputs. This file decides WHICH fields there are and their order (#990):
  * title and subtitle first, then the items of a KPI / step / card / comparison slide (GroupItems) or the body
- * boxes (BodyField: a body whose lines repeat a shape opens as separate inputs), then takeaway, source, category, date … Optional fields nobody filled are offered as "＋ 副題" instead
+ * boxes (BodyField: one field each, written freely), then takeaway, source, category, date … Optional fields nobody filled are offered as "＋ 副題" instead
  * of an empty box. Text the slide carries is never left out (#989): with no box in the layout it still gets its
  * field and a line saying it is not drawn; under a visual it is listed as a GuideRow.
  */
@@ -19,6 +19,8 @@ import { slideNotations, textNotation } from "../../engine/slide-notations";
 import { FIELD_ROWS, fieldRowName, fieldSlotOf, isFieldIdx } from "../../engine/field-rows";
 import { isGroupedSlide } from "../../engine/slide-markers";
 import { hasText } from "../../engine/slide-roles";
+import { slideFigures } from "../../engine/slide-figures";
+import { withFigures } from "../../engine/slide-figure-edit";
 import type { Paragraph, SlideIR } from "../../engine/slide-schema";
 import type { LayoutInfo } from "../../engine/template-loader";
 import BodyField from "./BodyField";
@@ -62,12 +64,22 @@ export default function TextFields({ slide: stored, layout, onChange: onStored, 
   // A slide opened with body text shows the boxes that hold it; its empty body boxes are offered below, so that an
   // empty "本文 1" never stands before the text. A slide opened blank shows every box, and keeps them while typing.
   const [hadBody] = useState(() => slide.placeholders.some((p) => isItemIdx(p.idx) && hasText(p)));
+  // A body the user is writing stays that same field. Emptied, or with its first letters, the slide can get a layout where
+  // the text is a subtitle or has no box at all; another input there would take the caret away.
+  const [writing, setWriting] = useState<ReadonlySet<string>>(new Set());
   const open = (idx: string) => setOpened((o) => (o.has(idx) ? o : new Set([...o, idx])));
   const content = (idx: string) => slide.placeholders.find((p) => p.idx === idx);
   const update = (idx: string, paragraphs: Paragraph[]) => {
     open(idx);
     // Clearing a field DROPS its placeholder (applyFieldEdit) instead of leaving an empty paragraph.
     onChange({ ...slide, placeholders: applyFieldEdit(slide.placeholders, idx, paragraphs) });
+  };
+
+  // Beside the columns' text a table stays in its column; on a page of one body it follows the text, as read from Markdown.
+  const addTable = (idx: string, rows: string[][]) => {
+    const columns = slide.placeholders.some((p) => /^[2-9]$/.test(p.idx) && hasText(p));
+    const placeholderIdx = columns ? idx : hasText(content("1")) ? "2" : "1";
+    onChange(withFigures(slide, [...slideFigures(slide), { kind: "table", rows, header: true, placeholderIdx }]));
   };
 
   // The field map: a VERIFIED 1:1 between the layout's editable placeholders and the content idxs this editor
@@ -93,13 +105,15 @@ export default function TextFields({ slide: stored, layout, onChange: onStored, 
 
   const field = (contentIdx: string, phIdx?: string): TextField => ({
     contentIdx, ...(phIdx !== undefined ? { phIdx } : {}),
-    name: fieldName(phIdx, contentIdx, layout), filled: hasText(content(contentIdx)),
+    name: writing.has(contentIdx) ? { ...fieldName(phIdx, contentIdx, layout), role: "body", label: t("slideForm.role.body") } : fieldName(phIdx, contentIdx, layout), filled: hasText(content(contentIdx)),
   });
   const boxOf = (idx: string) => layout?.placeholders.find((p) => p.idx === idx);
   const all: TextField[] = [
     ...map.filter((f) => !visualIdx.has(f.phIdx)).map((f) => field(f.contentIdx, layout ? f.phIdx : undefined))
       // An empty takeaway / source box is offered as its own row below, never as a stray body text.
       .filter((f) => f.filled || isFieldIdx(f.contentIdx) || !f.phIdx || !fieldSlotOf(boxOf(f.phIdx)!)),
+    // The body being written, while the layout has no box for it.
+    ...[...writing].filter((idx) => !grouped && !mapped.has(idx) && !hasText(content(idx))).map((idx) => field(idx)),
     // Text with no box in this layout, and rows that were opened here.
     ...uses.filter((u) => !mapped.has(u.idx)).map((u) => field(u.idx)),
     ...FIELD_ROWS.map((r) => r.kind).filter((k) => !mapped.has(k) && !hasText(content(k)) && (opened.has(k) || rowIsDrawn(slide, layout, k))).map((k) => field(k)),
@@ -135,7 +149,7 @@ export default function TextFields({ slide: stored, layout, onChange: onStored, 
       autoFocus: focus === f.contentIdx,
     };
     return f.name.role === "body"
-      ? <BodyField key={f.contentIdx} {...field} paragraphs={paragraphs} onParagraphs={(p) => update(f.contentIdx, p)} />
+      ? <BodyField key={f.contentIdx} {...field} paragraphs={paragraphs} onParagraphs={(p) => { setWriting((w) => (w.has(f.contentIdx) ? w : new Set([...w, f.contentIdx]))); update(f.contentIdx, p); }} onTable={(rows) => addTable(f.contentIdx, rows)} />
       : <PlaceholderField key={f.contentIdx} {...field} text={paragraphsToText(paragraphs)} onText={(text) => update(f.contentIdx, textToParagraphs(text))} />;
   };
   const coveredText = (idx: string) => {
