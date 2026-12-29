@@ -49,7 +49,7 @@ jobs:
           brew list --cask
           ls -d /Applications/*lide* /Applications/Alledito.app || true
           ls -l "$(brew --prefix)/bin/" | grep -- -mcp
-          brew list --cask | grep -x alledito; if brew list --cask | grep -x slidecraft; then exit 1; fi
+          brew list --cask | grep -x alledito; [ -L "$(brew --prefix)/Caskroom/slidecraft" ] # a link to alledito: Homebrew's mark for "migrated"
           brew doctor 2>&1 | grep -i 'slidecraft\|alledito' || true; ls -la "$(brew --prefix)/Caskroom" | grep -i 'slidecraft\|alledito'
           [ -d /Applications/Alledito.app ] && [ ! -d /Applications/SlideCraft.app ]
           for c in slidecraft-mcp alledito-mcp; do
