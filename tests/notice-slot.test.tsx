@@ -105,7 +105,7 @@ describe("#613 NoticeSlot: 上に出る帯は 1 本だけ", () => {
 
   it("バッジは隠れている帯の名前を優先順で示す", () => {
     const html = render({ adjusting: true, intake: true, update: true });
-    expect(html).toContain('title="ほかに 2 件の通知があります（取り込み・更新のお知らせ）。いま出ている帯が終わると表示されます。"');
+    expect(html).toContain('title="ほかに 2 件の通知があります（取り込み・更新の通知）。表示中の通知が終わると表示します。"');
   });
 
   it("一致テスト（R8）: 8 通りすべてで、描いた帯・data-notice・バッジ数が noticeSlotPlan と一致する", () => {

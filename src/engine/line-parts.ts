@@ -1,15 +1,13 @@
 /**
- * line-parts.ts — one line of body text as the few inputs it is really made of: "売上：4.2億円（前年比 +12%）" →
- * name / value / note, "9/15：中間レビュー" → day / plan, "紙で回覧 → 画面で承認" → before / after, "[ ] 資料" → task.
+ * line-parts.ts — a "名前：内容" line as its two inputs (item-rows: 担当・期限 of a card), and what counts as a short number.
  *
- * A line becomes PARTS: literal, field, literal, field, …, literal. Joining them gives the line back letter for
+ * A line becomes PARTS: literal, field, literal, field, literal. Joining them gives the line back letter for
  * letter, and an edit replaces one field only, so the writer's own signs (`：` or `: `, `**`) stay. Conservative on
  * purpose: a line that is only a sentence is no pair. Pure logic (R2).
  */
 
 /** Odd positions are the fields. */
 export type LineParts = readonly string[];
-export type LineShape = "pairs" | "values" | "schedule" | "change" | "checks" | "step";
 
 const BOLD_KEY = /^(\*\*)([^*]+?)(\s*[:：]\s*\*\*\s*|\*\*\s*[:：]\s*)(.*)$/;
 const DELIMITED = [
@@ -46,21 +44,6 @@ export const isNumberish = (s: string): boolean => {
   return NUMBER.test(bare) && !isDateish(bare);
 };
 
-/** "売上：4.2億円（前年比 +12%）" → name / value / note. A line without a note offers one in full-width brackets. */
-function valueParts(pair: LineParts): LineParts | null {
-  const [lead, key, mid, value, close] = pair;
-  const noted = close === "" ? value.match(/^(.+?)(\s*[（(])([^（()）]+)([)）])$/) : null;
-  const [open, bare, shut] = noted ? unbold(noted[1]) : ["", value, close];
-  if (bare !== "" && !isNumberish(bare)) return null;
-  return [lead, key, mid + open, bare, shut + (noted ? noted[2] : "（"), noted ? noted[3] : "", noted ? noted[4] : "）"];
-}
-
-const CHECK = /^(\[)([ xX])(\]\s*)(.*)$/;
-const checkParts = (text: string): LineParts | null => {
-  const m = text.match(CHECK);
-  return m && (m[4] === "" || /\s$/.test(m[3])) ? [m[1], m[2], m[3], m[4], ""] : null;
-};
-
 /** The line back. An empty field also drops the marks that only wrapped it (`****`, `（）`). */
 export function joinParts(parts: LineParts): string {
   const out = [...parts];
@@ -72,34 +55,4 @@ export function joinParts(parts: LineParts): string {
   return out.join("");
 }
 
-/** Nothing written in any input (a check mark alone is nothing). */
-export const isEmptyParts = (parts: LineParts): boolean => parts.every((p, i) => i % 2 === 0 || p.trim() === "" || (i === 1 && parts[0] === "["));
-
 export const setPart = (parts: LineParts, field: number, text: string): LineParts => parts.map((p, i) => (i === field * 2 + 1 ? text : p));
-
-/** The parts of a new line written like this one. */
-export const emptyParts = (parts: LineParts): LineParts => parts.map((p, i) => (i % 2 === 0 ? p : parts[0] === "[" && i === 1 ? " " : ""));
-
-export interface LinesRead { shape: LineShape; parts: LineParts[] }
-
-/** What these lines are together, or null when they are only lines. EVERY line has to fit; a line whose content was
- *  emptied ("売上：") still does while most are complete. */
-export function readLineShape(texts: readonly string[], ordered: boolean): LinesRead | null {
-  const all = (read: (t: string) => LineParts | null): LineParts[] | null => {
-    const parts = texts.map(read);
-    const full = parts.filter((p) => p !== null && p[3].trim() !== "").length;
-    return parts.every((p) => p !== null) && full * 2 > texts.length ? parts : null;
-  };
-  const checks = all(checkParts);
-  if (checks) return { shape: "checks", parts: checks };
-  if (texts.length < 2) return null;
-  const pairs = all(pairParts);
-  if (pairs && pairs.every(isArrow)) return { shape: "change", parts: pairs };
-  if (pairs && !pairs.some(isArrow)) {
-    if (ordered) return { shape: "step", parts: pairs };
-    if (pairs.every((p) => isDateish(p[1]))) return { shape: "schedule", parts: pairs };
-    const values = pairs.map(valueParts);
-    return values.every((v) => v !== null) ? { shape: "values", parts: values } : { shape: "pairs", parts: pairs };
-  }
-  return ordered ? { shape: "step", parts: texts.map(unbold) } : null;
-}

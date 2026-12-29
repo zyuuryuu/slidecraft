@@ -172,6 +172,7 @@ Sticker: 試案
 ```
 
 - `Sticker:` is a **short tag** for the state of that page ("Draft", "Preliminary"). It appears only on the page you write it on.
+- On a template whose title fills the top of the page, both go right below the title. If there is no room there either, the issue list says so.
 - `Tracker: on` shows the **list of chapters** at the top right, with the current one coloured. Write it once: every content page from there on has it, until a page that says `Tracker: off`. The chapters come from the `<!-- section -->` covers each time, so adding or renaming a chapter needs no other change. Covers, chapter covers and the table of contents never show it.
 - Where a two-line title leaves little room, the list becomes short ("2/5 Issues").
 - In PowerPoint they are ordinary shapes you can move and edit.

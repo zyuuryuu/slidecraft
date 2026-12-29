@@ -80,7 +80,7 @@ test.describe("Template adjust (#570)", () => {
     const field = accent.getByRole("textbox", { name: "16 進" });
     await field.fill("#FFE000");
     await expect(panel.getByRole("alert")).toContainText("読みにくくなる枠");
-    await panel.getByRole("button", { name: "読める明るさにする" }).click();
+    await panel.getByRole("button", { name: "読みやすい明るさに調整" }).click();
     await expect(panel.getByRole("alert")).toBeHidden();
     await expect(field).not.toHaveValue("#FFE000");
 

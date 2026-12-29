@@ -102,7 +102,7 @@ describe("#1093 the app", () => {
     const { notify, setParseError, call } = await io(deckMd(BAD));
     await call((a) => a.handleGenerate());
     expect(saved.names).toEqual([]);
-    expect(notify).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/スライド 3 の図が正しくないため、PPTX を書き出せません[^]*1200 と書きます/), 2);
+    expect(notify).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/スライド 3 の図に誤りがあるため、PPTX を書き出せません[^]*1200 と書きます/), 2);
     expect(setParseError).not.toHaveBeenCalled();
   });
 
@@ -110,7 +110,7 @@ describe("#1093 the app", () => {
     const { notify, call } = await io(deckMd(BAD));
     await call((a) => a.handleExportPdf());
     expect(saved.names).toEqual(["売上報告.pdf"]);
-    expect(notify).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("スライド 3 の図は正しくないため入っていません"), 2);
+    expect(notify).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("スライド 3 の図は、誤りがあるため含まれていません"), 2);
   });
 
   it("a deck without a broken figure is saved under its own name, without a word", async () => {

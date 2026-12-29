@@ -1,7 +1,6 @@
 /**
  * item-rows.ts — items that all carry the same named lines ("担当：田中" / "期限：7月末" in every one): the names
- * become the names of the inputs. Works on an item's BODY paragraphs, whatever made it an item — a `<!-- card -->`
- * or a repeated heading (group-form, body-form). Pure logic (R2).
+ * become the names of the inputs. Works on an item's BODY paragraphs, which group-form reads. Pure logic (R2).
  */
 import type { Paragraph } from "./slide-schema";
 import { parseInline, serializeInline } from "./md-inline";

@@ -6,7 +6,6 @@
  * the serializer writes every other line as before. Which paragraph is the KPI value follows what is drawn
  * (kpi-value-line, which group-binding reads too). An item that does not have this shape (two
  * headings, a heading below text) reads as null and keeps its single Markdown input — never reshaped.
- * body-form uses the same functions for items nobody declared (a repeated heading, a numbered list with sub-items).
  * Also the item list itself: add / delete / reorder, carrying figures and `step *` along. Pure (R2).
  */
 import type { Paragraph, PlaceholderContent, SlideIR } from "./slide-schema";

@@ -13,10 +13,13 @@ import {
   addLookList, readPlanLook, readQuadrantLook, setPlanLook, setQuadrantLit, setQuadrantSizes, type LookList,
 } from "../../engine/chart-look-edit";
 import type { CellRange } from "../../engine/table-marks";
-import { INPUT } from "./FieldTextarea";
+import FieldTextarea, { INPUT } from "./FieldTextarea";
 import { FORM_INPUT, FORM_LABEL } from "./form-styles";
 import GroupButton from "./GroupButton";
 import TableGrid from "./TableGrid";
+
+/** Drawn as the lines that are written: these fields take a line break (#1302). */
+const LINES = new Set(["title", "center"]);
 
 type Refusal = Extract<ChartEdit, { refused: string }>["refused"];
 
@@ -148,22 +151,23 @@ export default function ChartTables({ source, chart, onSource }: { source: strin
   // A field emptied while typing stays on screen: it is only offered when written, and would vanish under the caret.
   const [kept, setKept] = useState<Tables["fields"]>([]);
   const fields = [...chart.fields, ...kept.filter((k) => !chart.fields.some((f) => f.word === k.word)).map((k) => ({ ...k, text: "" }))];
+  // A one-line box drops the line breaks of what it holds, so a text that has one is never shown in it (#1302). Kept while
+  // the form is open: the box must not be replaced under the caret when the break is deleted.
+  const [broken] = useState(() => new Set(chart.fields.filter((f) => f.text.includes("\n")).map((f) => f.word)));
+  const edit = (f: Tables["fields"][number], text: string) => {
+    setKept(fields);
+    const done = setChartCell(source, f, text);
+    if ("source" in done) onSource(done.source);
+  };
   return (
     <div className="border border-edge rounded p-2 flex flex-col gap-2">
       <span className={FORM_LABEL}>{t("slideForm.chart.label")}</span>
       {fields.map((f) => (
         <label key={f.word} className="flex items-center gap-2 text-[11px] text-muted">
           <span className="shrink-0 w-20">{t(`slideForm.chart.${f.word}`)}</span>
-          <input
-            type="text"
-            value={f.text}
-            onChange={(e) => {
-              setKept(fields);
-              const edit = setChartCell(source, f, e.target.value);
-              if ("source" in edit) onSource(edit.source);
-            }}
-            className={INPUT}
-          />
+          {LINES.has(f.word) || broken.has(f.word) || f.text.includes("\n")
+            ? <FieldTextarea label={t(`slideForm.chart.${f.word}`)} text={f.text} onText={(text) => edit(f, text)} />
+            : <input type="text" value={f.text} onChange={(e) => edit(f, e.target.value)} className={INPUT} />}
         </label>
       ))}
       <PlanLookFields source={source} onSource={onSource} />

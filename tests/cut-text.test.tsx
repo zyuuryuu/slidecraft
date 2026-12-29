@@ -92,14 +92,14 @@ describe("アプリの書き出し", () => {
     for (const [format, go] of [["PDF", (a) => a.handleExportPdf()], ["HTML", (a) => a.handleExportHtml()]] as [string, (a: ReturnType<typeof useDeckIO>) => unknown][]) {
       const { notify, call } = await io(deckOf(items(80)));
       await call(go);
-      expect(notify).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(`スライド 2 は文字が下にはみ出していて、書き出した ${format} では途中で切れています`), 1);
+      expect(notify).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(`スライド 2 の文字が下にはみ出し、書き出した ${format} では途中で切れています`), 1);
     }
   });
 
   it("正しくない図もあるときは、1 つの知らせにまとめる", async () => {
     const { notify, call } = await io(`${deckOf(items(80))}\n\n---\n\n# 売上\n\n${BAD}`);
     await call((a) => a.handleExportPdf());
-    expect(notify).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/スライド 4 の図は正しくない[^]*スライド 2 は文字が/), 1);
+    expect(notify).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/スライド 4 の図は、誤りがあるため[^]*スライド 2 の文字が/), 1);
   });
 
   it("切れないときは、何も言わない", async () => {

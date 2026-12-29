@@ -267,7 +267,7 @@ gantt:
 - `phases` adds a band of phases right under the years. `start` and `end` are days, as for tasks, so the band lines up with the year columns. Example: `phases: [{ name: Foundations, note: One order screen, start: 0, end: 366 }]`
 - `colors` sets the bar colour per task or `section` name; phase names work too. Example: `colors: [{ name: Plant, color: accent2 }]`. There is no legend for them: when the row heads do not explain a colour, say what it means next to the figure
 - A name that does not fit in its bar goes on two lines, or else beside the bar. The colour legend appears only when there are two or more statuses.
-- The slide form has the same switch: "Write task names inside the bars".
+- The slide form has the same switch: "Show task names inside the bars".
 
 ### journey — Customer journey
 

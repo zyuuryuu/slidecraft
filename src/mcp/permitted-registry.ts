@@ -5,6 +5,7 @@
  * the documents it was given, never the others (not their titles, not how many there are).
  */
 import { DocRegistry, type DocEntry, type DocListing } from "./host-core";
+import type { DocNaming } from "./doc-naming";
 import type { Session } from "./session";
 import { notShared, type Action, type Caller, type DocAccess } from "./doc-access";
 import { mask, realEntryOf } from "./entry-mask";
@@ -23,8 +24,8 @@ export class PermittedRegistry extends DocRegistry {
   }
 
   /** What an AI makes is its own: the permission comes with it, no dialog. */
-  override create(session: Session, title: string, shared: boolean): DocEntry {
-    return this.given(this.real.create(session, title, shared).docId);
+  override create(session: Session, title: string, shared: boolean, naming?: DocNaming): DocEntry {
+    return this.given(this.real.create(session, title, shared, naming).docId);
   }
   /** The entry of a document the human just handed over (share code / [許可]), under a fresh handle. */
   given(docId: string): DocEntry {

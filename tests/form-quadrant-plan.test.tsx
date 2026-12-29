@@ -53,7 +53,7 @@ describe("2×2 の図", () => {
     const more = insertChartRow(on, 0, 3) as { source: string };
     expect(quad(more.source).points[2].size).toBe(1);
   });
-  it("塗る領域を選べ、領域の名前を変えると塗りと色も付いていく", () => {
+  it("塗りつぶす領域を選べ、領域の名前を変えると塗りと色も付いていく", () => {
     let s = addLookList(setQuadrantLit(QUAD, "すぐに始める", true), "colors");
     expect(quad(s)).toMatchObject({ highlight: ["すぐに始める"], colors: [{ name: "すぐに始める", color: "accent2" }] });
     s = (setChartCell(s, readChartTables(s)!.fields.find((f) => f.word === "q1")!, "最優先") as { source: string }).source;
@@ -102,9 +102,9 @@ const check = (label: string) => act(async () => { [...document.querySelectorAll
 const press = (text: string) => act(async () => { [...document.querySelectorAll("button")].find((b) => b.textContent === text)!.click(); });
 
 describe("フォームの画面", () => {
-  it("2×2 の図: 円・塗る領域・色を画面から付けられる", async () => {
+  it("2×2 の図: 円・塗りつぶす領域・色を画面から付けられる", async () => {
     const now = await open(QUAD);
-    await check("点を大きさのある円にする");
+    await check("点を大きさのある円で表示");
     await check("すぐに始める");
     await press("＋ 名前ごとの色");
     expect(readQuadrantLook(now())).toMatchObject({ sizes: true, canAdd: [] });

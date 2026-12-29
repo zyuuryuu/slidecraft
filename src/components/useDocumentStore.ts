@@ -40,6 +40,7 @@ export interface SavedMark {
 export interface DocState {
   id: string;
   title: string;
+  hostTitle?: string; // collab: the name the host gives a deck the AI made, while it is there and the human gave none (#1303)
   history: HState<DeckIR | null>;
   mdText: string;
   templateData: TemplateData | null;
@@ -73,19 +74,19 @@ export interface SharedContent {
   savedDeck?: DeckIR;
 }
 
-/** Nothing in it yet and nothing being typed → a deck the AI made may use this tab (#1034). */
+/** Nothing in it yet and nothing being typed → a document that is opened, or that the AI made (#1034), takes this tab. */
 export const isBlank = (d: DocState): boolean =>
   d.hostDocId === undefined && !d.history.present && !d.history.past.length && !d.mdText.trim() && d.subMode === "edit";
 
 /** The tab goes on as a local document. An AI change it had not shown yet becomes one undo step. */
 export function released(d: DocState, c: SharedContent | undefined): DocState {
-  if (!c) return { ...d, hostDocId: undefined }; // the host is gone → it keeps what it shows
+  if (!c) return { ...d, hostDocId: undefined, hostTitle: undefined }; // the host is gone → it keeps what it shows
   const same = JSON.stringify(c.deck) === JSON.stringify(d.history.present);
   const history = same ? d.history : historyReducer(d.history, { type: "set", next: c.deck, mode: "commit", ts: 0, coalesceMs: 0 });
   const templateData = c.sameTemplate && d.templateData ? d.templateData : c.template;
   const masterId = templateData === d.templateData ? d.masterId : undefined;
   const saved = c.savedDeck ? { deck: c.savedDeck, templateData } : d.saved;
-  return { ...d, history, templateData, templateName: c.templateName || d.templateName, masterId, hostDocId: undefined, saved };
+  return { ...d, history, templateData, templateName: c.templateName || d.templateName, masterId, hostDocId: undefined, hostTitle: undefined, saved };
 }
 
 export interface Store {
@@ -97,15 +98,16 @@ type Action =
   | { type: "history"; action: HAction<DeckIR | null> }
   | { type: "patchActiveFn"; fn: (d: DocState) => Partial<DocState> }
   | { type: "patchDoc"; id: string; patch: Partial<DocState> } // patch a SPECIFIC doc (race-free, e.g. link hostDocId)
-  | { type: "fillTemplate"; id: string; patch: Partial<DocState> } // #1085: only while that doc has no template yet
+  | { type: "fillTemplate"; patch: Partial<DocState> } // #1085: every doc that has no template yet
   | { type: "restoreTemplate"; id: string; to: TemplateState & { deck: DeckIR | null } } // back to a snapshot, same objects
   | { type: "patchHostDoc"; hostDocId: string; patch: Partial<DocState> } // #616: the tab(s) mirroring a host doc
   | { type: "hostDeck"; hostDocId: string; deck: DeckIR | null; mode: HistoryMode; ts: number } // collab: the host's truth → its tab
+  | { type: "hostTitles"; titles: ReadonlyMap<string, string> } // collab: the names on the host, by its docId
   | { type: "hostDoc"; doc: DocState } // collab: a deck the AI made
   | { type: "releaseHostDoc"; hostDocId?: string; content?: SharedContent } // #1012: no longer shared (no id = every doc: the host is gone)
   | { type: "newDoc"; doc: DocState; activate: boolean }
   | { type: "switchDoc"; id: string }
-  | { type: "closeDoc"; id: string };
+  | { type: "closeDoc"; id: string; blank: DocState }; // blank = what is there once the last document is closed
 
 let seq = 0;
 function newId(): string {
@@ -117,6 +119,7 @@ export function makeDoc(init: Partial<DocState> = {}): DocState {
   return {
     id: init.id ?? newId(),
     title: init.title ?? "Untitled",
+    hostTitle: init.hostTitle,
     history: init.history ?? { past: [], present: null, future: [], lastTs: 0 },
     mdText: init.mdText ?? "",
     templateData: init.templateData ?? null,
@@ -147,7 +150,7 @@ export function documentReducer(s: Store, a: Action): Store {
     case "patchDoc":
       return { ...s, docs: s.docs.map((d) => (d.id === a.id ? { ...d, ...a.patch } : d)) };
     case "fillTemplate":
-      return { ...s, docs: s.docs.map((d) => (d.id === a.id && !d.templateData ? { ...d, ...a.patch } : d)) };
+      return { ...s, docs: s.docs.map((d) => (!d.templateData ? { ...d, ...a.patch } : d)) };
     case "restoreTemplate": {
       const { deck, ...template } = a.to;
       const back = (d: DocState): DocState => ({ ...d, ...template, history: d.history.present === deck ? d.history : historyReducer(d.history, { type: "set", next: deck, mode: "silent", ts: 0, coalesceMs: 0 }) });
@@ -160,6 +163,10 @@ export function documentReducer(s: Store, a: Action): Store {
         ...s,
         docs: s.docs.map((d) => (d.hostDocId === a.hostDocId ? { ...d, history: historyReducer(d.history, { type: "set", next: a.deck, mode: a.mode, ts: a.ts, coalesceMs: COALESCE_MS }) } : d)),
       };
+    case "hostTitles": {
+      const now = (d: DocState) => (d.hostTitle !== undefined && d.hostDocId ? a.titles.get(d.hostDocId) : undefined) ?? d.hostTitle;
+      return s.docs.some((d) => now(d) !== d.hostTitle) ? { ...s, docs: s.docs.map((d) => ({ ...d, hostTitle: now(d) })) } : s;
+    }
     case "hostDoc": {
       const front = s.docs.find((d) => d.id === s.activeId);
       if (!front || !isBlank(front)) return { ...s, docs: [...s.docs, a.doc] }; // in the background: the view does not switch
@@ -168,15 +175,20 @@ export function documentReducer(s: Store, a: Action): Store {
     case "releaseHostDoc":
       return { ...s, docs: s.docs.map((d) => (d.hostDocId !== undefined && (a.hostDocId ?? d.hostDocId) === d.hostDocId ? released(d, a.content) : d)) };
     case "newDoc": {
-      const docs = [...s.docs, a.doc];
+      const front = s.docs.find((d) => d.id === s.activeId);
+      const takesFront = a.activate && !!front && isBlank(front) && !isBlank(a.doc);
+      const docs = takesFront ? s.docs.map((d) => (d === front ? a.doc : d)) : [...s.docs, a.doc];
       return { docs, activeId: a.activate ? a.doc.id : s.activeId };
     }
     case "switchDoc":
       return s.docs.some((d) => d.id === a.id) ? { ...s, activeId: a.id } : s;
     case "closeDoc": {
-      if (s.docs.length <= 1) return s; // never close the last document
       const idx = s.docs.findIndex((d) => d.id === a.id);
       if (idx < 0) return s;
+      if (s.docs.length === 1) { // there is always a document: a new empty one, with the template of the one closed
+        const { templateData, templateName, masterId } = s.docs[0];
+        return { docs: [{ ...a.blank, templateData, templateName, masterId }], activeId: a.blank.id };
+      }
       const docs = s.docs.filter((d) => d.id !== a.id);
       const activeId = s.activeId === a.id ? docs[Math.max(0, idx - 1)].id : s.activeId;
       return { docs, activeId };
@@ -262,13 +274,14 @@ export function useDocumentStore(initialDoc: Partial<DocState> = {}) {
     [],
   );
   const switchDoc = useCallback((id: string) => dispatch({ type: "switchDoc", id }), []);
-  const closeDoc = useCallback((id: string) => dispatch({ type: "closeDoc", id }), []);
+  const closeDoc = useCallback((id: string, blankTitle?: string) => dispatch({ type: "closeDoc", id, blank: makeDoc({ title: blankTitle }) }), []);
   /** Link a specific tab to a host doc (collab): race-free (targets by id, not "active"). */
   const linkHostDoc = useCallback((id: string, hostDocId: string) => dispatch({ type: "patchDoc", id, patch: { hostDocId } }), []);
   /** By id: whatever is async belongs to the document it was started for, not to the one in front when it ends. */
   const patchDoc = useCallback((id: string, patch: Partial<DocState>) => dispatch({ type: "patchDoc", id, patch }), []);
-  /** The startup template, unless the document got another one meanwhile (#1085). */
-  const fillTemplate = useCallback((id: string, patch: Partial<DocState>) => dispatch({ type: "fillTemplate", id, patch }), []);
+  /** The startup template, for every document that has none yet: not one that got another meanwhile (#1085), but also a tab
+   *  made with ＋ before it was ready. */
+  const fillTemplate = useCallback((patch: Partial<DocState>) => dispatch({ type: "fillTemplate", patch }), []);
   const restoreTemplate = useCallback((id: string, to: TemplateState & { deck: DeckIR | null }) => dispatch({ type: "restoreTemplate", id, to }), []);
   /** By id, not "active": a save is async, and closing asks about background tabs too (#1033). */
   const markSaved = useCallback((id: string, saved: SavedMark, file?: Pick<DocState, "filePath" | "title">) => dispatch({ type: "patchDoc", id, patch: { saved, ...file } }), []);
@@ -286,9 +299,11 @@ export function useDocumentStore(initialDoc: Partial<DocState> = {}) {
   /** Collab: a deck the AI made → a background tab, or the tab in front when that one is still empty. */
   const openHostDoc = useCallback(
     (hostDocId: string, title: string, c: SharedContent) =>
-      dispatch({ type: "hostDoc", doc: makeDoc({ history: { past: [], present: c.deck, future: [], lastTs: 0 }, templateData: c.template, templateName: c.templateName, title, hostDocId }) }),
+      dispatch({ type: "hostDoc", doc: makeDoc({ history: { past: [], present: c.deck, future: [], lastTs: 0 }, templateData: c.template, templateName: c.templateName, title: "", hostTitle: title, hostDocId }) }),
     [],
   );
+  /** Collab: what the host calls its decks now. Only a tab that a deck of the AI opened goes by it (#1303). */
+  const nameHostDocs = useCallback((docs: readonly { docId: string; title: string }[]) => dispatch({ type: "hostTitles", titles: new Map(docs.map((d) => [d.docId, d.title])) }), []);
   /** Collab (#1012): a doc is no longer shared → its tab becomes a local document. No id = all of them (the host is gone). */
   const releaseHostDoc = useCallback((hostDocId?: string, content?: SharedContent) => dispatch({ type: "releaseHostDoc", hostDocId, content }), []);
 
@@ -328,6 +343,7 @@ export function useDocumentStore(initialDoc: Partial<DocState> = {}) {
     setHostDocTemplate,
     setHostDeck,
     openHostDoc,
+    nameHostDocs,
     releaseHostDoc,
   };
 }

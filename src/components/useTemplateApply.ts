@@ -22,7 +22,7 @@ type Bytes = ArrayBuffer | Uint8Array;
 interface Deps {
   activeId: string;
   patchDoc: (id: string, patch: Partial<DocState>) => void;
-  fillTemplate: (id: string, patch: Partial<TemplateState> & { parseError?: string | null }) => void;
+  fillTemplate: (patch: Partial<TemplateState> & { parseError?: string | null }) => void;
 }
 
 export function useTemplateApply({ activeId, patchDoc, fillTemplate }: Deps) {
@@ -60,15 +60,15 @@ export function useTemplateApply({ activeId, patchDoc, fillTemplate }: Deps) {
   );
   /** Startup (#117): only for a document that still has no template when the default one is ready (#1085). */
   const applyDefaultMaster = useCallback(async (buf: Bytes, master: MasterEntry) => {
-    const got: Parameters<typeof fillTemplate>[1] = {};
+    const got: Parameters<typeof fillTemplate>[0] = {};
     const r = await applyTemplateBytes(buf, master.name, {
       setTemplateData: (t) => { got.templateData = t; got.masterId = master.id; },
       setTemplateName: (n) => { got.templateName = n; },
       setParseError: (e) => { got.parseError = e; },
     });
-    fillTemplate(activeId, got);
+    fillTemplate(got);
     return r;
-  }, [activeId, fillTemplate]);
+  }, [fillTemplate]);
 
   return { applyMasterBytes, applyMasterBytesWithRepair, applyMasterBytesAsRemake, applyMasterBytesAsAugmented, applyMasterBytesAsAdjusted, applyDefaultMaster, linkMaster };
 }

@@ -46,7 +46,7 @@ features:
 - **書く** — Markdown（[執筆ガイド](/guide/markdown-authoring)・[図](/guide/diagrams)）
 - **見る／直す** — テンプレートの色・フォントを反映したプレビューで、内容とデザインを分けて手直し（[二段階編集](/guide/editing-and-export)）
 - **出す** — 編集可能な図形で構成された `.pptx`、PDF、PNG 画像、または遷移つきスタンダロン HTML
-- **AI と作る** — ふだんの AI アプリとつないで、下書きも手直しも頼めます（[支援 AI の設定](/guide/ai-setup)・[MCP ガイド](/guide/mcp)）
+- **AI で作成** — ふだんの AI アプリとつないで、下書きも手直しも頼めます（[支援 AI の設定](/guide/ai-setup)・[MCP ガイド](/guide/mcp)）
 
 まずは [インストール](/guide/installation) → [スターターガイド](/guide/getting-started) へ。
 

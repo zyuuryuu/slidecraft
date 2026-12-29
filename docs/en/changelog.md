@@ -10,7 +10,7 @@ and versioning follows [Semantic Versioning](https://semver.org/) (**the 0.x lin
 
 ## [0.7.0] — 2026-12-28
 
-A minor release centered on **working with several AI sessions at once, form fields that follow how you wrote the body, editing cards in the form, and changing a template's colors**.
+A minor release centered on **working with several AI sessions at once, a body field you write in freely, editing cards in the form, and changing a template's colors**.
 
 > **If you use an AI app with SlideCraft:** open documents are no longer visible to the AI automatically. Hand them over one by one from ✨ AI (see the [MCP guide](guide/mcp.md)). After updating, quit and reopen your AI app as well.
 >
@@ -20,7 +20,7 @@ A minor release centered on **working with several AI sessions at once, form fie
 
 - **Several AI sessions at once** — separate conversations can build separate documents side by side. When two conversations edit the same document, neither overwrites the other's changes unknowingly, and the list of AI changes shows which AI made each one.
 - **Stop sharing one document** — take a single document back while the others stay shared.
-- **Form fields that follow the body** — lines such as "Tanaka: schedule draft", dates with events, and numbered steps are split into a field per item. You can switch back to a single field.
+- **Write the body freely in one field** — lines starting with "・", "●", "1.", "(1)" or "①", and indents made with full-width spaces or tabs, become bullets, numbers and levels. Bullets pasted from Word are read the same way, and cells pasted from Excel become a table.
 - **Edit cards in the form** — choose each card's icon, color and background; add, delete and reorder cards; and set how many sit in a row.
 - **Change a template's colors** — "Adjust template" can now replace accent and background colors, with a warning when text becomes hard to read.
 - **Ask before closing** — closing a window or tab with unsaved changes asks whether to save, discard or cancel (not on macOS Dock "Quit" or logout).

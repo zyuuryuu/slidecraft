@@ -3,7 +3,7 @@
  * 用途が分かる名前にし、テンプレートの呼び名を「テンプレート」1 つに揃える（UX 原則 4「語は利用者の語で」）。
  *
  *  1. 上部バーのボタン名は辞書の新しい値：「📁 ファイル ▾」（#713 で「開く・保存・書き出し」にしたのを #821 で戻した・ユーザ決定）「📝 原稿入力」。「🎨 テンプレート」は #843 で 📁 ファイルのメニューに入った。
- *  2. 保存・書き出しのメニューは、区画ごとに見える見出し（開く・保存／書き出す）を持ち、見出しは区画の名前と同じ。
+ *  2. 保存・書き出しのメニューは、区画ごとに見える見出し（開く・保存／書き出し）を持ち、見出しは区画の名前と同じ。
  *  3. 辞書（ja）の値に「マスター」「スライドマスター」「テンプレ（テンプレートでない略称）」「Draft」が残っていない。
  *     辞書（en）の値に「master」が残っていない。
  * ボタンの数（≤ 7）・区画の数は tests/ux-budget.test.tsx が持つ（R8）。ここは語だけを見る。
@@ -93,9 +93,9 @@ describe("#692 上部バーのボタン名", () => {
 });
 
 describe("#692 📁 ファイルのメニューの見出し", () => {
-  it("区画ごとに見える見出し（開く・保存／書き出す）があり、区画の名前（aria-label）と同じ", () => {
+  it("区画ごとに見える見出し（開く・保存／書き出し）があり、区画の名前（aria-label）と同じ", () => {
     const html = fileMenu();
-    for (const [label, text] of [["toolbar.projectSection", "開く・保存"], ["toolbar.exportSection", "書き出す"]] as const) {
+    for (const [label, text] of [["toolbar.projectSection", "開く・保存"], ["toolbar.exportSection", "書き出し"]] as const) {
       expect(i18n.t(label)).toBe(text);
       const group = html.match(new RegExp(`<div role="group"[^>]*aria-label="${text}"[^>]*>([\\s\\S]*?)<button`))?.[1] ?? "";
       expect(group, label).toMatch(new RegExp(`>${text}</div>`));

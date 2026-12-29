@@ -3,6 +3,8 @@
  *
  *  - どちらもテンプレートの枠を要らない。題名より上の空いた帯に、```layout ブロックと同じ部品で描く（書き出しは動かせる図形）。
  *  - 題名が 2 行で帯まで届く、右上にロゴがある、といったページでは、残った幅に置く。章の一覧が入らなければ「2/5 章の名前」に縮める。
+ *  - 題名が上端の幅いっぱいにあって横に空きが無ければ、題名の下の空きに置く。どこにも置けない行は planTopStrip の lost に
+ *    入り、診断が知らせる（#1301）。
  *  - 章の一覧の中身は deck-sections が描く直前に入れる（原稿には `Tracker: on` の 1 行しか残らない）。
  *  - プレビューと書き出しが同じ結果を読む（R8）。
  */
@@ -16,6 +18,7 @@ import { figureBackdrop, type MasterPage } from "./figure-backdrop";
 import { estTextWidth } from "./draw-target";
 import { fitTitle } from "./title-fit";
 import { SLIDE_W } from "./layout-engine";
+import { placedFigures } from "./figure-placement";
 
 const TOP = 0.12;
 /** 表紙は縁の飾りが多いので、少し内側に置く。 */
@@ -27,6 +30,10 @@ const GAP = 0.1;
 const PANEL_W = 6;
 /** これより狭いと札も入らない。 */
 const MIN_W = 0.6;
+/** 題名の下に置くときの、上下の間。 */
+const GAP_BELOW = 0.05;
+/** これより下は内容の場所。「右上」とは言えない。 */
+const LOWEST = 2;
 
 export interface TopStrip { source: string; box: Box; opts: LayoutBlockOpts }
 export type StripPage = MasterPage & { themeColors?: Record<string, string>; masterImages?: readonly Box[]; masterStaticTexts?: readonly { style: Box }[] };
@@ -55,36 +62,87 @@ function textSpan(layout: LayoutInfo, at: number, bound: ReadonlyMap<string, Pla
   });
 }
 
-/** このスライドの右上の行。書いていなければ undefined。`bound` は描く内容の割り当て（planFieldRescue と同じもの）。 */
-export function topStrip(slide: SlideIR, layout: LayoutInfo, bound: ReadonlyMap<string, PlaceholderContent>, page: StripPage, fonts?: DiagramFonts): TopStrip | undefined {
+type Rect = Pick<Box, "x" | "y" | "w" | "h">;
+const meets = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const holds = (a: Rect, b: Rect) => a.x <= b.x && a.y <= b.y && a.x + a.w >= b.x + b.w && a.y + a.h >= b.y + b.h;
+
+/**
+ * #1301: 題名が上端の幅いっぱいにあって横に空きが無いときの置き場 = 題名の下、次の内容までの空き。右端は上の帯と同じ。
+ * テンプレートの枠（使っていないものも）・飾り・ロゴ・このスライドで足した行のどれにも掛からない所だけを返す。
+ */
+function belowTitle(slide: SlideIR, layout: LayoutInfo, bound: ReadonlyMap<string, PlaceholderContent>, page: StripPage, at: number, right: number): Box | undefined {
+  const inWay = layout.placeholders.filter((p) => bound.has(p.idx) && p.style.w > 0 && p.style.y < at + HEIGHT).map((p) => p.style);
+  if (inWay.length === 0) return undefined;
+  const box = { x: right - SLIDE_W / 2, y: Math.max(...inWay.map((s) => s.y + s.h)) + GAP_BELOW, w: SLIDE_W / 2, h: HEIGHT };
+  const { subtitleBand: sub, takeawayBand: takeaway } = layout;
+  const shapes: readonly Rect[] = [...layout.decorations, ...(layout.slidePanels ?? []), ...(layout.hidesMasterShapes ? [] : (page.masterDecorations ?? []))];
+  const taken: readonly Rect[] = [
+    ...layout.placeholders.filter((p) => p.style.w > 0).map((p) => p.style),
+    ...placedFigures(slide).flatMap((f) => (f.figure.kind === "image" && f.figure.rect ? [f.figure.rect] : [])),
+    ...layout.images, ...layout.staticTexts.map((s) => s.style), ...(layout.rules ?? []),
+    ...(layout.hidesMasterShapes ? [] : [...(page.masterImages ?? []), ...(page.masterStaticTexts ?? []).map((s) => s.style)]),
+    ...(sub && "rect" in sub ? [sub.rect] : []), ...(takeaway ? [takeaway.rect] : []),
+  ];
+  const content = Math.min(...layout.placeholders.map((p) => p.style.y).filter((y) => y > box.y - GAP_BELOW), LOWEST);
+  // A line of the template under the title: go past it. What lies behind the whole strip (a band, a card) is no obstacle.
+  const hit = () => [...taken, ...shapes.filter((d) => !holds(d, box))].find((b) => meets(b, box));
+  for (let b = hit(); b && box.y + HEIGHT <= content; b = hit()) box.y = b.y + b.h + GAP_BELOW;
+  return box.y + HEIGHT <= content ? box : undefined;
+}
+
+export interface TopStripPlan {
+  strip?: TopStrip;
+  /** 書いてあるのに、このページには置く所が無くて描かれない行。診断が知らせる（#1301）。 */
+  lost: ("sticker" | "tracker")[];
+}
+
+/** このスライドの右上の行と、描けなかった行。`bound` は描く内容の割り当て（planFieldRescue と同じもの）。 */
+export function planTopStrip(slide: SlideIR, layout: LayoutInfo, bound: ReadonlyMap<string, PlaceholderContent>, page: StripPage, fonts?: DiagramFonts): TopStripPlan {
   const placed = new Set(bound.values());
   const row = (idx: string) => slide.placeholders.find((c) => c.idx === idx && !placed.has(c));
   const tag = lineOf(row("sticker")).join(" ");
   const chapters = row("tracker")?.paragraphs ?? [];
-  if (!tag && chapters.length < 2) return undefined;
+  if (!tag && chapters.length < 2) return { lost: [] };
 
   const at = slide.placeholders.some((p) => p.idx === "0") ? COVER_TOP : TOP;
   const boxes = layout.placeholders.filter((p) => p.style.w > 0 && p.inferredFunction !== "chrome").map((p) => p.style);
   let right = Math.min(SLIDE_W - 0.3, Math.max(SLIDE_W / 2, ...boxes.map((b) => b.x + b.w)));
+  const edge = right;
   const marks: readonly Box[] = [
     ...layout.images, ...layout.decorations, ...layout.staticTexts.map((s) => s.style),
     ...(layout.hidesMasterShapes ? [] : [...(page.masterImages ?? []), ...(page.masterDecorations ?? []), ...(page.masterStaticTexts ?? []).map((s) => s.style)]),
   ].filter((d) => d.w < PANEL_W && d.x > SLIDE_W / 2 && d.y < at + HEIGHT && d.y + d.h > at);
   for (const d of [...marks].sort((a, b) => b.x - a.x)) if (d.x + d.w > right - 3) right = Math.min(right, d.x - GAP);
   const left = Math.max(right - SLIDE_W / 2, ...textSpan(layout, at, bound).map((t) => t.right + GAP));
-  if (right - left < MIN_W) return undefined;
-  const box = { x: left, y: at, w: right - left, h: HEIGHT };
 
-  const backdrop = figureBackdrop(page, layout, { ...box, x: right - Math.min(1, box.w), w: Math.min(1, box.w) });
-  const { tx1 = "000000", bg1 = "FFFFFF" } = page.themeColors ?? {};
-  const ink = backdrop && contrastRatio(bg1, backdrop) > contrastRatio(tx1, backdrop) ? "bg1" : "tx1";
-  const opts: LayoutBlockOpts = { basePt: TEXT_PT, themeColors: page.themeColors, pageBg: backdrop?.replace("#", ""), checkContrast: false, fonts };
   const names = chapters.map((p) => p.segments.map((s) => s.text).join(""));
   const now = chapters.findIndex((p) => p.segments.some((s) => s.bold));
-  const full = names.map((n, i) => (i === now ? here(n) : chip(esc(n), `color:var(--${ink})`))).join("");
-  const short = now < 0 ? "" : here(`${now + 1}/${names.length} ${names[now]}`);
-  const of = (tracker: string) => `<div style="display:flex; justify-content:flex-end; align-items:center; gap:4px">${tracker}${tag ? sticker(tag) : ""}</div>`;
-  const tries = [...(names.length > 1 ? [full, short, now < 0 ? "" : here(`${now + 1}/${names.length}`)] : []), ""].map(of);
-  const source = tries.find((s) => !planLayoutBlock(s, box, opts).issues.some((i) => i.code === "overflow")) ?? tries[tries.length - 1];
-  return { source, box, opts };
+  const drawnIn = (box: Box): TopStripPlan => {
+    const end = box.x + box.w;
+    const backdrop = figureBackdrop(page, layout, { ...box, x: end - Math.min(1, box.w), w: Math.min(1, box.w) });
+    const { tx1 = "000000", bg1 = "FFFFFF" } = page.themeColors ?? {};
+    const ink = backdrop && contrastRatio(bg1, backdrop) > contrastRatio(tx1, backdrop) ? "bg1" : "tx1";
+    const opts: LayoutBlockOpts = { basePt: TEXT_PT, themeColors: page.themeColors, pageBg: backdrop?.replace("#", ""), checkContrast: false, fonts };
+    const full = names.map((n, i) => (i === now ? here(n) : chip(esc(n), `color:var(--${ink})`))).join("");
+    const short = now < 0 ? "" : here(`${now + 1}/${names.length} ${names[now]}`);
+    const of = (tracker: string) => `<div style="display:flex; justify-content:flex-end; align-items:center; gap:4px">${tracker}${tag ? sticker(tag) : ""}</div>`;
+    const tries = [...(names.length > 1 ? [full, short, now < 0 ? "" : here(`${now + 1}/${names.length}`)] : []), ""];
+    const tracker = tries.find((s) => !planLayoutBlock(of(s), box, opts).issues.some((i) => i.code === "overflow")) ?? "";
+    const strip = tag || tracker ? { source: of(tracker), box, opts } : undefined;
+    return { strip, lost: names.length > 1 && !tracker ? ["tracker"] : [] };
+  };
+  const beside = right - left < MIN_W ? undefined : drawnIn({ x: left, y: at, w: right - left, h: HEIGHT });
+  if (beside?.strip) return beside;
+  const below = belowTitle(slide, layout, bound, page, at, edge);
+  return below ? drawnIn(below) : { lost: [...(tag ? ["sticker" as const] : []), ...(names.length > 1 ? ["tracker" as const] : [])] };
+}
+
+/** 描くものだけ（プレビューと書き出し）。 */
+export const topStrip = (...args: Parameters<typeof planTopStrip>): TopStrip | undefined => planTopStrip(...args).strip;
+
+const LABEL = { sticker: "右上のラベル（Sticker）", tracker: "章一覧（Tracker）" };
+/** 描けなかった行の知らせ。描けていれば undefined。 */
+export function lostStripMessage(lost: TopStripPlan["lost"], layoutName: string): string | undefined {
+  if (lost.length === 0) return undefined;
+  return `このレイアウト（${layoutName}）では題名の周りの空きが足りないため、${lost.map((k) => LABEL[k]).join("と")}を表示できません。題名を短くするか、別のレイアウトを選択してください`;
 }

@@ -1,5 +1,5 @@
 /**
- * CollabRegistration (#520): the strings to paste by hand, under つながらないとき → 詳細. Locks:
+ * CollabRegistration (#520): the strings to paste by hand, under 接続できない場合 → 詳細. Locks:
  *  1. before the install lookup resolves (SSR / first paint) the launcher form is shown — never a half path.
  *  2. the browser-mode lookup reports `browser` (no fake paths), so the panel can say why it is generic.
  *  3. ja/en both carry the collabPanel keys (parity is locked in collab-panel-stdio-front.test.tsx).

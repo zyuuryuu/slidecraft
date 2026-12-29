@@ -72,7 +72,7 @@ test("#613: three simultaneous notices → one band, the body drops by one band,
   await expect(page.getByTestId("notice-slot").getByText("取り込み結果")).toHaveCount(0);
   await expect(page.getByText(UPDATE_TEXT)).toHaveCount(0);
   await expect(badge).toHaveText("+2");
-  await expect(badge).toHaveAttribute("title", "ほかに 2 件の通知があります（取り込み・更新のお知らせ）。いま出ている帯が終わると表示されます。");
+  await expect(badge).toHaveAttribute("title", "ほかに 2 件の通知があります（取り込み・更新の通知）。表示中の通知が終わると表示します。");
   await expectOneBandDrop(page);
 
   // 4. the hidden ones come back in order as each ends

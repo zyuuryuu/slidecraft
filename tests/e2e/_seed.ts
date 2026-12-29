@@ -3,7 +3,7 @@
  * tests that exercise a populated deck seed one through the real Draft flow. The seed is crafted to
  * satisfy the content assertions: ≥3 slides, slide 2 = agenda (body has 概要/アジェンダ/システム), a cover
  * with content (so a dropped image goes BEHIND), and a slide without a title
- * (so the review offers an ✨直す AI fix). UI default language is Japanese (i18n).
+ * (so the review offers an ✨修正 AI fix). UI default language is Japanese (i18n).
  */
 import { expect, type Page } from "@playwright/test";
 
@@ -41,14 +41,14 @@ Date: 2026-07-08
 
 - 次のステップを合意する`;
 
-/** Seed a deck via the real Draft flow (Markdown in → スライドにする → Edit). */
+/** Seed a deck via the real Draft flow (Markdown in → スライドを作成 → Edit). */
 export async function seedDeck(page: Page, md: string = SEED_MD): Promise<void> {
   await page.getByRole("button", { name: "📝 原稿入力", exact: true }).click();
   const editor = page.locator(".cm-editor .cm-content");
   await editor.click();
   await page.keyboard.press("Control+a");
   await page.keyboard.insertText(md);
-  await page.getByRole("button", { name: /スライドにする/ }).click();
+  await page.getByRole("button", { name: /スライドを作成/ }).click();
   await expect(page.getByText("スライド", { exact: true })).toBeVisible({ timeout: 8000 }); // back in Edit
   // #724: the Draft dialog (Base UI) fades out (~100 ms) before it leaves the DOM; until then its own 🎨 / ✨ buttons
   // are still in the accessibility tree and a later `getByRole("button", { name: /^テンプレート：/ })` would match twice.

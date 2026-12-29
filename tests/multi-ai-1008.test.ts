@@ -123,7 +123,7 @@ describe.each(["2025", "2026-07-28"] as const)("two sessions of one AI app (AI o
       expect(await a.call("set_slide_markdown", { index: 0, markdown: `# A ${n}`, docId: docA })).toMatchObject({ docId: docA, rev: n });
       expect(await b.call("set_slide_markdown", { index: 0, markdown: `# B ${n}`, docId: docB })).toMatchObject({ docId: docB, rev: n });
     }
-    expect(host!.registry.list().map((d) => d.title)).toEqual(["案件 A", "案件 B"]); // both on the GUI's host, none left in a solo adapter
+    expect(host!.registry.list().map((d) => d.title)).toEqual(["A 2", "B 2"]); // #1303: by the title of now; both on the GUI's host, none left in a solo adapter
   });
 
   it("one exiting gives its handle back and leaves the other connected (#1008)", async () => {

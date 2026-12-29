@@ -1,11 +1,11 @@
-/** #1068 — グラフの数字をフォームの升目で直すと、プレビューのグラフと Markdown に出る（実際のブラウザ）。 */
+/** #1068 — グラフのデータをフォームの升目で直すと、プレビューのグラフと Markdown に出る（実際のブラウザ）。 */
 import { test, expect, type Page } from "@playwright/test";
 import { seedDeck } from "./_seed";
 
 const DECK = "# 表紙\n\n---\n\n# 売上の推移\n\n```diagram\ntype: xychart\ntitle: 売上の推移（億円）\nnodes: []\nxychart:\n  labels: true\n  highlight: [2024]\n  categories: [2022, 2023, 2024]\n  series:\n    - { kind: bar, name: 国内, values: [120, 135, 150] }\n    - { kind: bar, name: 海外, values: [40, 62, 88] }\n```\n\n---\n\n# 位置づけ\n\n```diagram\ntype: scatter\nnodes: []\nscatter:\n  xlabel: 価格\n  ylabel: 満足度\n  series:\n    - name: 当社\n      points:\n        - { label: 標準, x: 10, y: 70, size: 30 }\n        - { label: 上位, x: 25, y: 85, size: 12 }\n```\n\n---\n\n# まとめ\n\n- 終わり";
 const cell = (page: Page, r: number, c: number) => page.locator(`[data-cell="${r},${c}"]`);
 
-test("棒グラフの数字と項目名を升目で直す", async ({ page }) => {
+test("棒グラフのデータと項目名を升目で直す", async ({ page }) => {
   await page.goto("/");
   await seedDeck(page, DECK);
   await page.getByText("売上の推移", { exact: true }).first().click();
@@ -14,10 +14,10 @@ test("棒グラフの数字と項目名を升目で直す", async ({ page }) => 
   await expect(page.locator("svg text", { hasText: /^165$/ }).first()).toBeVisible();
   await cell(page, 3, 0).fill("2024 見込");
   await cell(page, 1, 2).fill("四十");
-  await expect(page.getByRole("alert")).toContainText("数字を入れてください");
+  await expect(page.getByRole("alert")).toContainText("数値を入力してください");
   await expect(cell(page, 1, 2)).toHaveValue("四十");
   await cell(page, 1, 2).fill("４１");
-  await page.getByRole("button", { name: "項目: ＋下に" }).click();
+  await page.getByRole("button", { name: "項目: ＋下" }).click();
   await expect(cell(page, 2, 0)).toBeFocused();
   await page.keyboard.type("2022 下期");
   if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-bar.png` });

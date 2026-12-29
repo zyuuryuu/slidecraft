@@ -13,14 +13,14 @@ const button = (page: Page, name: RegExp | string) => page.getByRole("button", {
 /** The places measured. Those with `leave` are part of the page (no dialog or menu that Esc closes). */
 const PLACES: { name: string; root: string; open: (page: Page) => Promise<void>; leave?: (page: Page) => Promise<void> }[] = [
   { name: "編集画面", root: "body", open: async () => {}, leave: async () => {} },
-  { name: "課題の一覧", root: "body", open: (page) => button(page, /詳細を見る/).click(), leave: (page) => page.mouse.click(640, 700) },
+  { name: "課題の一覧", root: "body", open: (page) => button(page, /詳細を表示/).click(), leave: (page) => page.mouse.click(640, 700) },
   { name: "フォームの折りたたみ", root: "body", open: async (page) => { await button(page, /^レイアウト/).click(); await button(page, /^スライドの設定/).click(); }, leave: async (page) => { await button(page, /^レイアウト/).click(); await button(page, /^スライドの設定/).click(); } },
-  { name: "目次", root: "[role=menu]", open: (page) => page.locator("button[title=目次のスライドを作る]").click() },
+  { name: "目次", root: "[role=menu]", open: (page) => page.locator("button[title=目次スライドを作成]").click() },
   { name: "ファイル", root: "[role=menu]", open: (page) => button(page, /^📁 ファイル/).click() },
   { name: "テンプレート", root: "[role=dialog]", open: (page) => button(page, /^テンプレート：/).click() },
   { name: "設定", root: "[role=menu]", open: (page) => button(page, "設定").click() },
   { name: "原稿入力", root: "[role=dialog]", open: (page) => button(page, "📝 原稿入力").click() },
-  { name: "AI アプリなしで使う", root: "[data-testid=ai-hub]", open: (page) => button(page, /✨ AI/).click(), leave: (page) => button(page, /✨ AI/).click() },
+  { name: "AI アプリなしで使用", root: "[data-testid=ai-hub]", open: (page) => button(page, /✨ AI/).click(), leave: (page) => button(page, /✨ AI/).click() },
 ];
 
 /** Predicted seconds of the three tasks, measured on 2026-12-26. A shorter one: lower the number. */
@@ -116,7 +116,7 @@ test.describe("KLM: 代表タスク 3 本の予測時間が固定値を超えな
     await klm.press(page.getByRole("button", { name: "📝 原稿入力", exact: true }));
     await klm.press(page.locator(".cm-editor .cm-content"));
     await klm.keys("Control+v");
-    await klm.press(page.getByRole("button", { name: /スライドにする/ }));
+    await klm.press(page.getByRole("button", { name: /スライドを作成/ }));
     await expect(page.locator("[data-slide-idx]")).toHaveCount(2);
     const download = page.waitForEvent("download");
     await klm.press(page.getByRole("button", { name: /^📁 ファイル/ }));
@@ -140,8 +140,8 @@ test.describe("KLM: 代表タスク 3 本の予測時間が固定値を超えな
     await page.goto("/");
     await seedDeck(page);
     const klm = new Klm(page);
-    await klm.press(page.getByRole("button", { name: /詳細を見る/ }));
-    await klm.press(page.getByRole("button", { name: "✨直す" }).first());
+    await klm.press(page.getByRole("button", { name: /詳細を表示/ }));
+    await klm.press(page.getByRole("button", { name: "✨修正" }).first());
     await klm.press(page.getByRole("button", { name: "生成", exact: true }));
     await klm.press(page.getByRole("button", { name: /^採用/ }));
     await expect(page.getByRole("textbox", { name: "本文", exact: true })).toHaveValue(/利用率が目標未達/);
