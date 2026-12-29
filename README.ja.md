@@ -18,7 +18,7 @@
 > [MCP](https://zyuuryuu.github.io/slidecraft/guide/mcp.html)・
 > [FAQ](https://zyuuryuu.github.io/slidecraft/guide/faq.html)
 
-Tauri v2 + React + TypeScript で構築。**Apache-2.0**。v0.6.0 までの名前は SlideCraft です（[上書きの手順](https://zyuuryuu.github.io/slidecraft/guide/installation.html#from-slidecraft)）。
+Tauri v2 + React + TypeScript で構築。**Apache-2.0**。v0.6.0 までの名前は SlideCraft です（[上書きの手順](https://zyuuryuu.github.io/slidecraft/guide/installation.html#from-slidecraft)）。SlideCraft は開発コードネームとして、リポジトリと内部の名前に残しています。
 
 ## なぜ Alledito か
 
