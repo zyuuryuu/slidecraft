@@ -27,7 +27,7 @@ describe("TemplateColorFields", () => {
     const h = await html({ accent: "#FFE000", panel: "#12" });
     expect(h).toContain('role="alert"');
     expect(h).toMatch(/読みにくくなる枠が \d+ か所/);
-    expect(h).toContain("読める明るさにする");
+    expect(h).toContain("読みやすい明るさに調整");
     expect(h).toContain('aria-invalid="true"');
   });
 });

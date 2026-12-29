@@ -153,7 +153,7 @@ describe("the slide form", () => {
     expect(f.button("揃え", "中央").getAttribute("aria-pressed")).toBe("true");
     await f.click(f.button("色", "アクセント 2"));
     expect(f.md()).toContain("<!-- highlight: col=2 accent2 -->");
-    await f.click(document.querySelector<HTMLElement>('[aria-label="この色を消す"]')!);
+    await f.click(document.querySelector<HTMLElement>('[aria-label="この色を削除"]')!);
     await f.click(f.button("揃え", "自動"));
     expect(f.md()).toContain("| --- | --- |");
     expect(f.md()).not.toContain("highlight");

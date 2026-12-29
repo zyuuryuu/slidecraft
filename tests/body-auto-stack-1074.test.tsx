@@ -1,5 +1,5 @@
 /**
- * body-auto-stack-1074.test.tsx — #1074: 短い本文の横で文字が読めないほど小さくなる横長の図は、本文の下に置く。
+ * body-auto-stack-1074.test.tsx — #1074: 短い本文の横で文字が読めないほど小さくなる横長の図は、本文の下に配置。
  */
 import React from "react";
 import { describe, it, expect } from "vitest";

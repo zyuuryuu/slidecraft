@@ -159,19 +159,30 @@ describe("#774 2. 協働中の 📝 原稿入力は新しいタブで", () => {
   });
 });
 
-describe("#774 文言: 帯は「このデッキで止まっているもの」と「新しいタブで使えるもの」を言う", () => {
+// 帯は、共有中に画面から消える・黙って効かない操作を並べる。押したときに理由が出るもの（閉じる・提案をまとめて採用・
+// 原稿入力）は、その場の文が言う。タブの並びは資料が 1 つのとき出ないので、文言では「タブ」と言わない（0.7.0 の UAT）。
+describe("#774 文言: 帯は「この資料で止まっているもの」、押したときの文は「なぜ止まるか・どうすればよいか」を言う", () => {
   it("ja / en", () => {
-    for (const w of ["追加", "削除", "複製", "並べ替え", "テンプレート", "一括", "提案", "閉じる", "共有を終えるまで", "原稿", "開く", "新しいタブ"]) {
+    for (const w of ["追加", "削除", "複製", "並べ替え", "画像の貼り付け・移動", "テンプレート", "一括", "共有を終了するまで"]) {
       expect(ja.collabPanel.lockedNotice, w).toContain(w);
     }
-    for (const w of ["adding", "deleting", "duplicating", "reordering", "templates", "bulk", "suggestions", "closing", "until you stop sharing", "draft", "Open", "new tab"]) {
+    for (const w of ["add", "delete", "duplicate", "reorder", "paste or move images", "template", "bulk", "Until you stop sharing"]) {
       expect(en.collabPanel.lockedNotice, w).toContain(w);
     }
     for (const k of ["hostTabCloseBlocked", "acceptBlocked"] as const) {
-      expect(ja.collab[k]).toBeTruthy();
-      expect(en.collab[k]).toBeTruthy();
+      expect(ja.collab[k]).toMatch(/AI と共有中のため.*先に共有を終了してください/);
+      expect(en.collab[k]).toMatch(/shared with an AI.*Stop sharing it first/);
     }
-    expect(ja.app.draftGateNewTab).toContain("新しいタブ");
-    expect(en.app.draftGateNewTab).toContain("new tab");
+    expect(ja.collab.hostTabCloseBlocked).toContain("閉じられません");
+    expect(en.collab.hostTabCloseBlocked).toContain("closed");
+    expect(ja.collab.acceptBlocked).toContain("提案をまとめて採用");
+    expect(en.collab.acceptBlocked).toContain("suggestions");
+    expect(ja.app.draftGateNewTab).toMatch(/AI と共有中.*別の資料/);
+    expect(en.app.draftGateNewTab).toMatch(/shared with an AI.*separate deck/);
+    for (const d of [ja, en]) {
+      for (const text of [d.collabPanel.lockedNotice, d.collab.hostTabCloseBlocked, d.collab.acceptBlocked, d.app.draftGateNewTab]) {
+        expect(text).not.toMatch(/タブ|\btabs?\b/i);
+      }
+    }
   });
 });

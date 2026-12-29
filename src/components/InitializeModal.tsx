@@ -4,7 +4,7 @@
  *
  * The product's single content entry point: bring Markdown in (paste / open file / AI /
  * 原稿を整形), see how it splits into slides (live preview + structure review), then
- * "スライドにする" to commit the deck and return to the visual Edit home. Markdown lives
+ * "スライドを作成" to commit the deck and return to the visual Edit home. Markdown lives
  * ONLY here — after commit the deck is the source of truth ([[primary-surface-deck]]).
  *
  * #724: the shadcn Dialog (Base UI) — focus trap, Esc (= cancel) and the Portal are the component's. A click on the

@@ -2,7 +2,7 @@
  * AiPanel.tsx — the in-app AI (アプリ内 AI): instruct the selected slide(s) → generate (streamed) → review → adopt.
  *
  * ADR-0042 D1/D2: this is no longer the dock itself — the ✨ AI dock is AiHub.tsx (one sheet, the user's AI app
- * first), and this body sits in its fold 「AI アプリなしで使う」. No selection → a hint to 📝 原稿 (#690). Shares all
+ * first), and this body sits in its fold 「AI アプリなしで使用」. No selection → a hint to 📝 原稿 (#690). Shares all
  * generation logic with the AI dialog via useAiGeneration (no divergence). No new features here (ADR-0042 D1).
  */
 
@@ -38,7 +38,7 @@ interface AiPanelProps {
   /** Apply ONE instruction to all selected slides (multi-select batch) → review proposal. */
   onBatchEdit?: (instruction: string) => void;
   batchRunning?: boolean;
-  /** Pre-fill the instruction box (ReviewBar "✨直す" handoff). `ts` re-seeds on repeat. */
+  /** Pre-fill the instruction box (ReviewBar "✨修正" handoff). `ts` re-seeds on repeat. */
   seed?: { prompt: string; ts: number };
   /** Shared AI instance (lifted to App) so config never diverges across surfaces. */
   ai: AiGeneration;
@@ -69,7 +69,7 @@ export default function AiPanel({
   const [tab, setTab] = useState<"gen" | "tasks">("gen");
   const runningCount = ai.tasks.filter((t) => t.status === "running").length;
 
-  // Pre-fill the instruction when handed off from the ReviewBar ("✨直す"). Keyed on
+  // Pre-fill the instruction when handed off from the ReviewBar ("✨修正"). Keyed on
   // seed.ts so re-clicking the same issue re-seeds; switches to the gen tab.
   /* eslint-disable react-hooks/set-state-in-effect -- intentional: sync the ReviewBar handoff (seed) into the instruction + tab */
   useEffect(() => {

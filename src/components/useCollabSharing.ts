@@ -1,6 +1,6 @@
 /**
  * useCollabSharing.ts — ADR-0047 D2/D5 for the tabs: 「AI に共有」, answering an AI that asks for a document, and
- * 「この資料の共有を終える」. Giving a document to an AI always puts it on the host first (ensureShared). Only that document is
+ * 「この資料の共有を終了」. Giving a document to an AI always puts it on the host first (ensureShared). Only that document is
  * affected; the other tabs and the other AIs go on. Every failure is told (never silent).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -127,7 +127,7 @@ export function useCollabSharing({ collab, docs, activeId, linkHostDoc, notify }
   }, [decide, ensureShared, notify]);
 
   const tabs = useMemo(() => {
-    // Not while its manuscript is being typed: that deck is still a draft of what 「スライドにする」 will make.
+    // Not while its manuscript is being typed: that deck is still a draft of what 「スライドを作成」 will make.
     const own = docs.filter((d) => d.history.present?.slides.length && d.templateData && d.subMode === "edit");
     return [...own.filter((d) => d.id === activeId), ...own.filter((d) => d.id !== activeId)].map((d) => ({ id: d.id, title: tabTitle(d) }));
   }, [docs, activeId]);

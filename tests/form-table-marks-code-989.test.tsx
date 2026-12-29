@@ -85,12 +85,12 @@ describe("表の升目", () => {
   it("行・列を足すと空のマスに移り、赤枠は同じマスを指したまま", async () => {
     await open(TABLE);
     await focus(cell(1, 0));
-    await click(button("行: ＋下に"));
+    await click(button("行: ＋下"));
     expect(slide.table!.rows[2]).toEqual(["", "", ""]);
     await act(async () => { await new Promise((r) => requestAnimationFrame(r)); });
     expect(document.activeElement).toBe(cell(2, 0));
     expect(md()).toContain("<!-- mark: rect cell=4,1:5,3 -->");
-    await click(button("列: ＋左に"));
+    await click(button("列: ＋左"));
     expect(slide.table!.rows[0]).toEqual(["", "形式", "場面", "受け手"]);
     expect(md()).toContain("<!-- mark: rect cell=4,2:5,4 -->");
     await click(button("列: 削除"));

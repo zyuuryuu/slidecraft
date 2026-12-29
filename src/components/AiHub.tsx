@@ -2,7 +2,7 @@
  * AiHub.tsx — ✨ AI の入れ物（ADR-0042 D2・#978）。編集画面（content）を包み、接続の状態で出し方を変える（hubShape）:
  *  1. つなぐ前 → つなぐ窓（ConnectDrawer・右から全高・背景をぼかす）。つながったら自動で閉じ、一言知らせる。
  *  2. つないだ後 → 右の細い列（ぼかさない）。頼み方・伝わっている選択・依頼メモ（AiAppAsks）／AI の変更の一覧（AiChangeList）。
- *  3. 「AI アプリなしで使う」→ 下のパネルにアプリ内 AI（AiPanel・inApp）。新しい機能はアプリ内 AI に足さない（D1）。
+ *  3. 「AI アプリなしで使用」→ 下のパネルにアプリ内 AI（AiPanel・inApp）。新しい機能はアプリ内 AI に足さない（D1）。
  * content は出し方が変わっても作り直さない（編集中の入力を失わないため、DOM の位置を固定する）。
  * 上部バーのボタン数は変えない（ADR-0039 の UX 予算）。
  */
@@ -50,7 +50,7 @@ export interface AiHubProps {
   /** The host lists (App reads them once — the thumbnail list shares the memos). */
   lists: AiHostLists;
   onJump: (index: number) => void;
-  /** Something asked for one of the two sections (ReviewBar「✨直す」→ in-app AI, a memo badge → AI app). */
+  /** Something asked for one of the two sections (ReviewBar「✨修正」→ in-app AI, a memo badge → AI app). */
   request?: AiHubRequest;
   /** The in-app AI (AiPanel). */
   inApp: ReactNode;
@@ -159,7 +159,7 @@ export default function AiHub(props: AiHubProps) {
   );
 }
 
-/** 「AI アプリなしで使う」の下のパネル。高さはドラッグで変えられる（以前のドックと同じ記憶キー）。 */
+/** 「AI アプリなしで使用」の下のパネル。高さはドラッグで変えられる（以前のドックと同じ記憶キー）。 */
 function InAppDock({ onClose, onBack, children }: { onClose: () => void; onBack: () => void; children: ReactNode }) {
   const { t } = useTranslation();
   const [panelH, setPanelH] = useState(() => {

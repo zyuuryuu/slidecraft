@@ -5,7 +5,7 @@
  * to drop down the full list (so a big issue count never grows the strip or needs a
  * horizontal scrollbar). Each row jumps to its slide and offers the RIGHT per-slide fix:
  *  - a pure key-value list → "→表" (deterministic, instant, undoable),
- *  - an AI-needing issue (condense / title) → "✨直す", which hands off to the AI dock:
+ *  - an AI-needing issue (condense / title) → "✨修正", which hands off to the AI dock:
  *    selects the slide + opens AI Assist with a fix prompt pre-filled (human edits, then
  *    generates — never a silent auto-AI).
  * 「原稿を整形」 is also here while the whole manuscript sits on one slide (`onTidy`); otherwise only in the Draft modal.

@@ -1,6 +1,6 @@
 /**
  * E2E tests for SlideCraft. The visual Edit surface is the HOME (deck = source of
- * truth); "Draft" opens the one-time modal (Markdown in → スライドにする → Edit).
+ * truth); "Draft" opens the one-time modal (Markdown in → スライドを作成 → Edit).
  * Runs against the Vite dev server (playwright.config webServer).
  */
 import { test, expect } from "@playwright/test";
@@ -28,14 +28,14 @@ test.describe("SlideCraft", () => {
   test("Draft opens the modal (Markdown editor + split preview)", async ({ page }) => {
     await page.getByRole("button", { name: "📝 原稿入力", exact: true }).click();
     await expect(page.getByText("原稿（Markdown）")).toBeVisible();
-    await expect(page.getByText(/プレビュー（スライドへの分かれ方）/)).toBeVisible();
-    await expect(page.getByRole("button", { name: /スライドにする/ })).toBeVisible();
+    await expect(page.getByText(/プレビュー（スライドの分割結果）/)).toBeVisible();
+    await expect(page.getByRole("button", { name: /スライドを作成/ })).toBeVisible();
   });
 
-  test("Draft: スライドにする commits and returns to Edit", async ({ page }) => {
+  test("Draft: スライドを作成 commits and returns to Edit", async ({ page }) => {
     await page.getByRole("button", { name: "📝 原稿入力", exact: true }).click();
     await expect(page.getByText("原稿（Markdown）")).toBeVisible();
-    await page.getByRole("button", { name: /スライドにする/ }).click();
+    await page.getByRole("button", { name: /スライドを作成/ }).click();
     await expect(page.getByText("原稿（Markdown）")).toHaveCount(0);
     await expect(page.getByText("スライド", { exact: true })).toBeVisible();
   });
@@ -59,35 +59,35 @@ test.describe("SlideCraft", () => {
     expect((await download).suggestedFilename()).toMatch(/\.pptx$/);
   });
 
-  test("✨直す: hands an AI issue off to AI Assist with a pre-filled prompt", async ({ page }) => {
-    // The review summary expands to the list; an AI-needing issue offers ✨直す → opens
+  test("✨修正: hands an AI issue off to AI Assist with a pre-filled prompt", async ({ page }) => {
+    // The review summary expands to the list; an AI-needing issue offers ✨修正 → opens
     // AI Assist pre-filled (select slide + prompt), never a silent auto-AI.
-    await page.getByRole("button", { name: /詳細を見る/ }).click(); // expand the review list
-    await page.getByRole("button", { name: "✨直す" }).first().click();
+    await page.getByRole("button", { name: /詳細を表示/ }).click(); // expand the review list
+    await page.getByRole("button", { name: "✨修正" }).first().click();
     await expect(page.getByText(/編集対象:/)).toBeVisible({ timeout: 8000 });
     await expect(page.getByPlaceholder(/このスライドへの指示/)).toHaveValue(/要約|キーフレーズ|タイトル|簡潔/);
   });
 
   test("✨ AI: 登録できない環境では、手で貼る内容をコピーして貼り先を示す（#823・#979）。詳細には同じコマンドがある（#520）", async ({ page, context }) => {
     // Browser build → nothing can be registered from here, and no bundled install, so the generic launcher form is used
-    // (desktop registers by itself). The button copies EXACTLY the command shown under つながらないとき → 詳細.
+    // (desktop registers by itself). The button copies EXACTLY the command shown under 接続できない場合 → 詳細.
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.getByRole("button", { name: /✨ AI/ }).click(); // browser build: opens on the in-app AI…
-    await page.getByTestId("ai-noapp-toggle").click(); // …「AI アプリを使う」 opens the connect drawer
-    const drawer = page.getByRole("dialog", { name: "AI アプリとつなぐ" });
+    await page.getByTestId("ai-noapp-toggle").click(); // …「AI アプリを使用」 opens the connect drawer
+    const drawer = page.getByRole("dialog", { name: "AI アプリと接続" });
     const cmd = "claude mcp add slidecraft -- slidecraft-mcp";
-    await drawer.getByRole("button", { name: "登録内容をコピー" }).click();
+    await drawer.getByRole("button", { name: "設定内容をコピー" }).click();
     await expect(drawer.getByRole("status")).toContainText("コピーしました");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(cmd);
-    await drawer.getByRole("button", { name: "つながらないとき" }).click();
+    await drawer.getByRole("button", { name: "接続できない場合" }).click();
     await expect(page.locator(`input[value="${cmd}"]`)).toHaveCount(0); // folded under 詳細
     await page.getByTestId("collab-details-toggle").click();
     await expect(page.locator(`input[value="${cmd}"]`)).toBeVisible();
     await expect(page.getByText(/ブラウザ版のため既定のコマンド名/)).toBeVisible();
     // GitHub Copilot: the main button copies `copilot mcp add …`.
-    await drawer.getByRole("button", { name: "ほかのアプリを選ぶ" }).click();
+    await drawer.getByRole("button", { name: "ほかのアプリを選択" }).click();
     await drawer.getByRole("button", { name: "GitHub Copilot", exact: true }).click();
-    await drawer.getByRole("button", { name: "登録内容をコピー" }).click();
+    await drawer.getByRole("button", { name: "設定内容をコピー" }).click();
     await expect(drawer.getByRole("status")).toContainText("コピーしました");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("copilot mcp add slidecraft -- slidecraft-mcp");
   });
@@ -96,7 +96,7 @@ test.describe("SlideCraft", () => {
     await page.getByRole("button", { name: /✨ AI/ }).click();
     // The panel opens with the generate/edit + タスク tabs; the task tab shows the list.
     await page.getByRole("button", { name: /^タスク/ }).click();
-    await expect(page.getByText("まだ AI タスクはありません")).toBeVisible();
+    await expect(page.getByText("AI タスクはありません")).toBeVisible();
   });
 
   test("AI Assist scope = the slide-list selection (no 対象 toggle)", async ({ page }) => {
@@ -110,9 +110,9 @@ test.describe("SlideCraft", () => {
     await page.getByRole("button", { name: /✨ AI/ }).click();
     const box = page.getByPlaceholder(/このスライドへの指示/);
     await expect(box).toBeVisible(); // expanded by default
-    await page.getByTitle(/指示欄をたたむ/).click(); // chevron ▾ → fold
+    await page.getByTitle(/指示欄を折りたたむ/).click(); // chevron ▾ → fold
     await expect(box).toHaveCount(0); // textarea removed → room goes to the preview
-    await page.getByTitle("指示欄を開く").click(); // chevron ▸ → unfold
+    await page.getByTitle("指示欄を展開").click(); // chevron ▸ → unfold
     await expect(box).toBeVisible();
   });
 
@@ -287,12 +287,12 @@ test.describe("SlideCraft", () => {
     const html = page.locator("html");
     await expect(html).toHaveAttribute("data-theme", "dark"); // default
     await settings.click();
-    await page.getByTitle("明るい").click();
+    await page.getByTitle("ライト").click();
     await expect(html).toHaveAttribute("data-theme", "light");
     await page.reload(); // persisted (applied before first paint → no flash)
     await expect(html).toHaveAttribute("data-theme", "light");
     await settings.click();
-    await page.getByTitle("青").click();
+    await page.getByTitle("ブルー").click();
     await expect(html).toHaveAttribute("data-theme", "modern");
   });
 
@@ -309,7 +309,7 @@ test.describe("SlideCraft", () => {
     await bar.getByRole("button", { name: "設定", exact: true }).click();
     await expect(page.getByRole("menuitem", { name: /ヘルプ（ドキュメント）/ })).toBeVisible();
     await expect(page.getByRole("menuitem", { name: /AI/ })).toHaveCount(0); // #950: AI settings live in the ✨ AI panel only
-    await expect(page.getByTitle("明るい")).toBeVisible();
+    await expect(page.getByTitle("ライト")).toBeVisible();
   });
 
   test("⚙ → language switches the UI to English and back (#614)", async ({ page }) => {

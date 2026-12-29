@@ -10,7 +10,7 @@ test("図の文字・色・矢印・大きさを直す", async ({ page }) => {
   await page.getByText("中心と周り", { exact: true }).first().click();
   await page.getByLabel("図の文字").first().fill("アプリ");
   await expect(page.locator("svg text", { hasText: "アプリ" }).first()).toBeVisible();
-  await page.getByText("図の部品（6 個）").click();
+  await page.getByText("図の部品（6）").click();
   await page.getByText("線 1", { exact: true }).click();
   await page.getByLabel("終わり").selectOption({ label: "矢印" });
   await expect(page.locator("svg polygon").first()).toBeAttached();

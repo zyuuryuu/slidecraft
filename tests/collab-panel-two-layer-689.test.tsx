@@ -149,7 +149,7 @@ describe("#689 → #952 一度もつないでいないか", () => {
 describe("#689 通知枠: 協働中は止まっているものと理由を 1 行で", () => {
   const empty = { update: null, intake: { busy: null, result: null, onDismiss: noop }, adjust: null };
 
-  it("共有中: 止まっているもの・理由・共有を終えるまで続くことを 1 本の帯に、［この資料の共有を終える］付きで（#1012）", () => {
+  it("共有中: 止まっているもの・理由・共有を終了するまで続くことを 1 本の帯に、［この資料の共有を終了］付きで（#1012）", () => {
     const html = renderToStaticMarkup(<NoticeSlot {...empty} collabLock={{ onEnd: noop }} />);
     expect(html).toContain('data-notice="collab"');
     expect(html).toContain(ja.collabPanel.lockedNotice);
@@ -178,21 +178,21 @@ describe("#689 通知枠: 協働中は止まっているものと理由を 1 行
     expect(ja.noticeSlot.kind).toHaveProperty("collab");
   });
 
-  // 統括レビュー 要修正 c: 帯は「1 か所で告げる」役なので、editLocked が止めるものをすべて言う。#774（裁定 A）で
-  // 止めるのはホストの doc（AI と共有中のデッキ）だけになった: テンプレート〔マスターのメニュー〕・このタブを閉じる・
-  // スライドの追加〔便利スライドの生成〕・削除／複製／並べ替え・複数スライドの一括 AI 編集・AI の提案の採用。
-  // 開く・原稿入力は新しいタブで使える（その旨も帯で言う。詳細は tests/collab-other-decks-774.test.tsx）。
+  // 統括レビュー 要修正 c: 帯は「1 か所で告げる」役なので、editLocked が止めて、画面から消える・黙って効かない操作をすべて言う。#774（裁定 A）で
+  // 止めるのはホストの doc（AI と共有中のデッキ）だけになった: テンプレート〔マスターのメニュー〕・
+  // スライドの追加〔便利スライドの生成〕・削除／複製／並べ替え・画像の貼り付け・移動・複数スライドの一括 AI 編集。
+  // 閉じる・提案をまとめて採用・原稿入力は、押したときに理由が出る（文言は tests/collab-other-decks-774.test.tsx）。
   it("帯の文言は止まっているものをすべて言う（ja・en）", () => {
-    for (const w of ["追加", "削除", "複製", "並べ替え", "タブ", "テンプレート", "一括", "提案", "共有を終えるまで"]) {
+    for (const w of ["追加", "削除", "複製", "並べ替え", "画像の貼り付け・移動", "テンプレート", "一括", "共有を終了するまで"]) {
       expect(ja.collabPanel.lockedNotice, w).toContain(w);
     }
-    for (const w of ["adding", "deleting", "duplicating", "reordering", "tab", "templates", "bulk", "suggestions", "until you stop sharing"]) {
+    for (const w of ["add", "delete", "duplicate", "reorder", "paste or move images", "template", "bulk", "Until you stop sharing"]) {
       expect(en.collabPanel.lockedNotice, w).toContain(w);
     }
   });
 });
 
-describe("#689 裁定 → #823: 呼び名は「接続の設定」、「つながらないとき」の中身は 接続を確認 → 詳細 → 停止 の順", () => {
+describe("#689 裁定 → #823: 呼び名は「接続の設定」、「接続できない場合」の中身は 接続を確認 → 詳細 → 停止 の順", () => {
   it("見出しに「初回だけ」を付けない（中に日々の設定も入っているため）", () => {
     expect(ja.collabPanel.setupSummary).toBe("接続の設定");
     expect(en.collabPanel.setupSummary).toBe("Connection setup");

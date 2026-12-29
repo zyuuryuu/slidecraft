@@ -30,11 +30,11 @@ const linkBtn = "text-xs text-accent-soft hover:text-fg text-left";
 export interface ConnectDrawerProps {
   open: boolean;
   onClose: () => void;
-  /** 「AI アプリなしで使う」 */
+  /** 「AI アプリなしで使用」 */
   onNoApp: () => void;
   collab: ReturnType<typeof useCollab>;
   pendingApprovals: number;
-  /** つないだ後に「…」→ 接続の設定 から開いた: 接続先を選ぶ画面から始め、「つながらないとき」も出す。 */
+  /** つないだ後に「…」→ 接続の設定 から開いた: 接続先を選ぶ画面から始め、「接続できない場合」も出す。 */
   setup: boolean;
   /** 資料がある → 見直しの頼み方、無い → 作る頼み方を例に出す。 */
   hasDeck: boolean;
