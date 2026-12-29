@@ -45,10 +45,19 @@ AI アプリの登録は、`slidecraft-mcp` というコマンド名のままで
 |---|---|
 | Windows `.exe` | Alledito の `.exe` を実行します。インストール先は、元の `SlideCraft` フォルダのままです |
 | Windows `.msi` | Alledito の `.msi` を実行します |
-| Homebrew | `brew update` の後に `brew upgrade` を実行します |
+| Homebrew | 下のコマンドを 1 回実行します。`brew upgrade` だけでは入れ替わりません |
 | macOS `.dmg` | Alledito を「アプリケーション」に入れた後、`SlideCraft.app` を削除します |
 | Linux `.deb` / `.rpm` | Alledito のパッケージを導入します。SlideCraft のパッケージは自動で外れます |
 | Linux `.AppImage` | 新しいファイルに置き換えます |
+
+**Homebrew の場合**
+
+```bash
+brew update
+brew trust --cask zyuuryuu/slidecraft/alledito
+brew migrate --cask slidecraft
+brew upgrade --cask alledito
+```
 
 - **Windows で `.exe` と `.msi` を替えるとき**は、先に SlideCraft をアンインストールします。替えないと、両方がアプリの一覧に残ります。
 - **macOS** では、アプリの場所が `SlideCraft.app` から `Alledito.app` に変わります。Claude Desktop などにアプリの場所を登録していた場合は、

@@ -44,10 +44,19 @@ AI apps registered with the command name `slidecraft-mcp` keep working.
 |---|---|
 | Windows `.exe` | Run the Alledito `.exe`. The app stays in the existing `SlideCraft` folder |
 | Windows `.msi` | Run the Alledito `.msi` |
-| Homebrew | Run `brew update`, then `brew upgrade` |
+| Homebrew | Run the commands below once. `brew upgrade` alone does not switch to Alledito |
 | macOS `.dmg` | Put Alledito into Applications, then delete `SlideCraft.app` |
 | Linux `.deb` / `.rpm` | Install the Alledito package. The SlideCraft package is removed automatically |
 | Linux `.AppImage` | Replace the file with the new one |
+
+**With Homebrew**
+
+```bash
+brew update
+brew trust --cask zyuuryuu/slidecraft/alledito
+brew migrate --cask slidecraft
+brew upgrade --cask alledito
+```
 
 - **To switch between `.exe` and `.msi` on Windows**, uninstall SlideCraft first. Otherwise both stay in the app list.
 - **On macOS** the app moves from `SlideCraft.app` to `Alledito.app`. If an AI app such as Claude Desktop was registered with the

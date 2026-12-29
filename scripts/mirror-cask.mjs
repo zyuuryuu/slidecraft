@@ -8,8 +8,9 @@
 // git is the workflow's job.
 //
 // The app was called SlideCraft up to 0.6.0 (ADR-0055), and the tap served Casks/slidecraft.rb. The first mirror
-// of the new cask removes that file and lists the rename in cask_renames.json, Homebrew's own mechanism: people
-// who installed `slidecraft` get `alledito` on `brew upgrade`.
+// of the new cask removes that file and lists the rename in cask_renames.json, Homebrew's own mechanism. It does
+// not switch people over by itself: Homebrew trusts a tap's casks by name, so whoever installed `slidecraft` has
+// to trust `alledito` once and migrate (`brew trust`, `brew migrate`; the guide has the commands).
 //
 //   node scripts/mirror-cask.mjs <tap-dir>             # write <tap-dir>/Casks/alledito.rb
 //   node scripts/mirror-cask.mjs <tap-dir> --dry-run   # print the planned change, write nothing

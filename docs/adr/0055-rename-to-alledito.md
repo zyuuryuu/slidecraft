@@ -26,7 +26,7 @@ SlideCraft という名前の製品がほかに多く、区別がつかない。
 - **Windows `.exe`**：SlideCraft の登録があれば、そのフォルダにインストールし、終わったら古い登録とショートカットを消す（`src-tauri/windows/slidecraft-mcp-path.nsh`）。利用者が別のフォルダを選んだときは、SlideCraft に触らない。`.scft` の関連付けの内部名は変えない（`tauri.windows.conf.json`）。
 - **Windows `.msi`**：`upgradeCode` を SlideCraft の値に固定する。フォルダを引き継ぎ、古いショートカットを消す。
 - **deb / rpm**：`slide-craft` を置き換えるパッケージとして宣言する。
-- **Homebrew**：tap の `cask_renames.json` に載せ、`brew upgrade` で移す（`scripts/mirror-cask.mjs`）。
+- **Homebrew**：tap の `cask_renames.json` に載せる（`scripts/mirror-cask.mjs`）。Homebrew は tap の cask を名前ごとに信頼するので、`slidecraft` を入れた人の `brew upgrade` は新しい名前を読まず、自動では移らない。新しい名前を信頼して移すコマンド（`brew trust` と `brew migrate`）をガイドに書く。
 
 **D3. `slidecraft-mcp` も配る。** すべての OS で `alledito-mcp` と同じものが動く。やめる予定は決めない。
 

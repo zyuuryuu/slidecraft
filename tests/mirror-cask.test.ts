@@ -125,7 +125,7 @@ describe("mirror-cask CLI (dry-run vs write)", () => {
     expect(readFileSync(join(dir, "Casks", "alledito.rb"), "utf8")).toBe(canonical);
   });
 
-  // ADR-0055: SlideCraft became Alledito. Homebrew moves installed casks over by cask_renames.json at the tap root.
+  // ADR-0055: SlideCraft became Alledito. cask_renames.json at the tap root is where Homebrew looks the new name up.
   it("the first mirror after the rename replaces Casks/slidecraft.rb and records the rename", () => {
     const dir = freshTap(null);
     mkdirSync(join(dir, "Casks"));

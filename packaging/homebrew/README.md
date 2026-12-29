@@ -48,7 +48,8 @@ brew install --cask zyuuryuu/slidecraft/alledito
       ジョブを失敗させ、どこにも push しない**（壊れた cask はミラーしない）。
    3. `scripts/mirror-cask.mjs` — tap リポ `zyuuryuu/homebrew-slidecraft` を clone し、
       `Casks/alledito.rb` を正典と同じ内容に書いて commit・push する。tap 側より古い版への
-      ダウングレードは拒否する。**secret `HOMEBREW_TAP_TOKEN` が無いときはこの手順だけ警告付きで
+      ダウングレードは拒否する。改名（[ADR-0055](../../docs/adr/0055-rename-to-alledito.md)）の後の
+      初回は、古い `Casks/slidecraft.rb` を消し、`cask_renames.json` を書く。**secret `HOMEBREW_TAP_TOKEN` が無いときはこの手順だけ警告付きで
       skip し、ジョブは緑のまま**（Summary と警告に理由が出る）。
    4. 正典 cask の変更を `cask/v<version>` ブランチに push し、main 宛ての PR を開く
       （main は保護されているので直接 push はしない）。変更が無ければ PR は作らない。
