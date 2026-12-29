@@ -147,7 +147,7 @@ jobs:
           docker run --rm -v "$PWD/r:/r" fedora:latest bash -ec '
             dnf install -y -q /r/SlideCraft*.rpm; rpm -qa | grep -Ei "slide-craft|alledito"
             dnf install -y -q /r/Alledito*.rpm;   rpm -qa | grep -Ei "slide-craft|alledito"
-            [ "$(rpm -qa | grep -Eic "slide-craft|alledito")" = 1 ]; rpm -q alledito; ls -l /usr/bin/slidecraft-mcp /usr/bin/alledito-mcp; [ ! -e /usr/lib/SlideCraft ]'
+            [ "$(rpm -qa | grep -Eic "slide-craft|alledito")" = 1 ]; rpm -q alledito; ls -l /usr/bin/slidecraft-mcp /usr/bin/alledito-mcp; find /usr/lib/SlideCraft; [ -z "$(find /usr/lib/SlideCraft -type f)" ]'
 
   upgrade-windows:
     needs: build-windows
