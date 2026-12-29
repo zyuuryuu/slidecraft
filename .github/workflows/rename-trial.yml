@@ -1,0 +1,219 @@
+name: Rename trial
+
+# Proves that Alledito installs over SlideCraft (ADR-0055). Never merge this branch.
+on:
+  push:
+    branches: ["claude/rename-trial-*"]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
+        with:
+          targets: ''
+
+      - run: npm ci
+
+      # Stage the Node runtime as the externalBin sidecar for THIS matrix target. Must precede
+      # tauri-action: Tauri validates externalBin existence at build time. (Bundles the collab host.)
+      - name: Stage Node sidecar (externalBin)
+        run: node scripts/stage-node.mjs x86_64-pc-windows-msvc
+
+      # Stage the llamafile runtime (in-app offline AI). Assimilates the APE to the runner's native
+      # format on its own OS (matrix runner OS == triple OS), so it's runnable + codesignable.
+      - name: Stage llamafile sidecar (externalBin)
+        run: node scripts/stage-llamafile.mjs x86_64-pc-windows-msvc
+
+      - name: Build the installers (no release upload)
+        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
+        with:
+          args:  --config src-tauri/tauri.bundle.conf.json
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: new-windows
+          path: |
+            src-tauri/target/release/bundle/nsis/*-setup.exe
+            src-tauri/target/release/bundle/msi/*.msi
+          if-no-files-found: error
+          retention-days: 7
+
+  build-mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - run: npm ci
+
+      # Stage the Node runtime as the externalBin sidecar for THIS matrix target. Must precede
+      # tauri-action: Tauri validates externalBin existence at build time. (Bundles the collab host.)
+      - name: Stage Node sidecar (externalBin)
+        run: node scripts/stage-node.mjs aarch64-apple-darwin
+
+      # Stage the llamafile runtime (in-app offline AI). Assimilates the APE to the runner's native
+      # format on its own OS (matrix runner OS == triple OS), so it's runnable + codesignable.
+      - name: Stage llamafile sidecar (externalBin)
+        run: node scripts/stage-llamafile.mjs aarch64-apple-darwin
+
+      # Ad-hoc sign the bundled child binaries BEFORE Tauri packages them (inside-out signing order).
+      # The app SPAWNS node + llamafile as separate processes; on Apple Silicon the kernel refuses to
+      # exec an UNSIGNED binary ("killed: 9"), so each sidecar needs its own signature — the outer
+      # app's signature does not cover child processes. `-s -` is ad-hoc (FREE, no Apple account); we
+      # deliberately DO NOT pass `--options runtime` (hardened runtime) because llamafile JITs its
+      # GGML kernels and hardened runtime would block executable memory. Distribution is via a
+      # Homebrew cask, which strips com.apple.quarantine on install, so notarization is not required.
+      - name: Ad-hoc sign bundled sidecars (macOS)
+        run: |
+          codesign --force --sign - "src-tauri/binaries/node-aarch64-apple-darwin"
+          codesign --force --sign - "src-tauri/binaries/llamafile-aarch64-apple-darwin"
+          codesign --verify --verbose "src-tauri/binaries/node-aarch64-apple-darwin"
+          codesign --verify --verbose "src-tauri/binaries/llamafile-aarch64-apple-darwin"
+
+      - name: Build the installers (no release upload)
+        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
+        with:
+          args: --target aarch64-apple-darwin --config src-tauri/tauri.bundle.conf.json
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: new-mac
+          path: |
+            src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+          retention-days: 7
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+          cache: npm
+      - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libssl-dev patchelf
+      - run: npm ci
+      - run: node scripts/stage-node.mjs x86_64-unknown-linux-gnu
+      - run: node scripts/stage-llamafile.mjs x86_64-unknown-linux-gnu
+      - run: npx tauri build --bundles deb,rpm --config src-tauri/tauri.bundle.conf.json --config src-tauri/tauri.bundle.linux.conf.json
+      - run: node scripts/verify-deb-launcher.mjs src-tauri/target/release/bundle/deb/*.deb
+      - name: Install over 0.6.0 (.deb, on this Ubuntu)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download v0.6.0 --repo zyuuryuu/slidecraft --pattern '*.deb' --pattern '*.rpm' --dir old
+          ask() { (printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"0"}}}'; sleep 5) | "$1" 2>/dev/null | head -1 | jq -c .result.serverInfo; }
+          sudo apt-get install -y ./old/*.deb
+          dpkg -l | grep -Ei 'slide-craft|alledito'; ask slidecraft-mcp
+          sudo apt-get install -y ./src-tauri/target/release/bundle/deb/*.deb
+          dpkg -l | grep -Ei 'slide-craft|alledito' || true
+          [ "$(dpkg-query -W -f '${db:Status-Status}' alledito)" = installed ]
+          ! dpkg-query -W -f '${db:Status-Status}\n' slide-craft 2>/dev/null | grep -qx installed
+          ask slidecraft-mcp | tee /dev/stderr | grep -q '"alledito"'
+          ask alledito-mcp | tee /dev/stderr | grep -q '"alledito"'
+          ls /usr/share/applications | grep -Ei 'slidecraft|alledito'
+          [ ! -e /usr/lib/SlideCraft ] && [ ! -e /usr/share/applications/SlideCraft.desktop ]
+      - name: Install over 0.6.0 (.rpm, in Fedora)
+        run: |
+          mkdir r && cp old/*.rpm r/ && cp src-tauri/target/release/bundle/rpm/*.rpm r/
+          docker run --rm -v "$PWD/r:/r" fedora:latest bash -ec '
+            dnf install -y -q /r/SlideCraft*.rpm; rpm -qa | grep -Ei "slide-craft|alledito"
+            dnf install -y -q /r/Alledito*.rpm;   rpm -qa | grep -Ei "slide-craft|alledito"
+            [ "$(rpm -qa | grep -Eic "slide-craft|alledito")" = 1 ]; rpm -q alledito; ls -l /usr/bin/slidecraft-mcp /usr/bin/alledito-mcp; [ ! -e /usr/lib/SlideCraft ]'
+
+  upgrade-windows:
+    needs: build-windows
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "exe over 0.6.0, silent", old: "old/*-setup.exe", new: "new/nsis/*-setup.exe", args: "/S" }
+          - { name: "exe over 0.6.0, passive (with a window)", old: "old/*-setup.exe", new: "new/nsis/*-setup.exe", args: "/P" }
+          - { name: "exe over the 0.7.0 test build, passive", old: "uat/*installer/*-setup-uat2.exe", new: "new/nsis/*-setup.exe", args: "/P" }
+          - { name: "exe over the 0.7.0 test build, silent", old: "uat/*installer/*-setup-uat2.exe", new: "new/nsis/*-setup.exe", args: "/S" }
+          - { name: "exe, first install", old: "", new: "new/nsis/*-setup.exe", args: "/P" }
+          - { name: "msi over 0.6.0", old: "old/*.msi", new: "new/msi/*.msi", args: "" }
+          - { name: "msi, first install", old: "", new: "new/msi/*.msi", args: "" }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Fetch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --name new-windows --dir new
+          gh release download v0.6.0 --pattern '*.msi' --pattern '*-setup.exe' --dir old
+          gh run download 52469626474 --pattern '*windows-installer' --dir uat
+          find new old uat -type f
+      - name: Upgrade
+        shell: pwsh
+        run: ./trial/upgrade.ps1 -Scenario "${{ matrix.name }}" -Old "${{ matrix.old }}" -New "${{ matrix.new }}" -NewArgs "${{ matrix.args }}"
+
+  upgrade-mac:
+    needs: build-mac
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: brew upgrade from the cask people have (slidecraft 0.6.0)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_ENV_HINTS: 1
+        run: |
+          set -euxo pipefail
+          gh run download "$GITHUB_RUN_ID" --name new-mac --dir new
+          dmg="$PWD/$(ls new/*.dmg)"; sha="$(shasum -a 256 "$dmg" | cut -d' ' -f1)"
+          brew tap zyuuryuu/slidecraft
+          brew install --cask zyuuryuu/slidecraft/slidecraft
+          ls -d /Applications/*lide* ; ls -l "$(brew --prefix)/bin/slidecraft-mcp"
+          open /Applications/SlideCraft.app; sleep 15; pkill -f SlideCraft.app/Contents/MacOS/diagram || true
+          data="$HOME/Library/Application Support/com.slidecraft.desktop"; mkdir -p "$data"; echo kept > "$data/kept.txt"
+          # What cask-mirror.yml does to the tap after the release, with this build's .dmg.
+          cask=packaging/homebrew/Casks/alledito.rb
+          sed -i '' -e "s|^  url .*|  url \"file://$dmg\"|" -e "s|^  sha256 .*|  sha256 \"$sha\"|" -e '/livecheck do/,/^  end/d' "$cask"
+          tap="$(brew --repository)/Library/Taps/zyuuryuu/homebrew-slidecraft"
+          node scripts/mirror-cask.mjs "$tap"
+          (cd "$tap" && git add -A && git -c user.name=t -c user.email=t@example.com commit -qm t && ls -R . && cat cask_renames.json)
+          brew list --cask
+          brew upgrade --cask || true
+          brew list --cask
+          ls -d /Applications/*lide* /Applications/Alledito.app || true
+          ls -l "$(brew --prefix)/bin/" | grep -- -mcp
+          brew list --cask | grep -x alledito
+          [ -d /Applications/Alledito.app ] && [ ! -d /Applications/SlideCraft.app ]
+          for c in slidecraft-mcp alledito-mcp; do
+            (echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"0"}}}'; sleep 5) | "$c" 2>/dev/null | head -1 | grep -o '"serverInfo":{[^}]*}'
+          done
+          open /Applications/Alledito.app; sleep 15; pgrep -fl Alledito.app/Contents/MacOS/diagram
+          grep kept "$data/kept.txt"
+          for k in CFBundleName CFBundleDisplayName CFBundleIdentifier CFBundleShortVersionString; do echo "$k $(plutil -extract $k raw /Applications/Alledito.app/Contents/Info.plist || true)"; done
