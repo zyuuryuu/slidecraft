@@ -1,9 +1,9 @@
 # Development & Contribution Guide
 
-Thank you for taking part in SlideCraft's development. This page walks through the whole flow: running
-SlideCraft from source, making changes, testing, and sending a Pull Request.
+Thank you for taking part in Alledito's development. This page walks through the whole flow: running
+Alledito from source, making changes, testing, and sending a Pull Request.
 
-If you only want to *use* SlideCraft, you don't need the source (see [Installation](/en/guide/installation)
+If you only want to *use* Alledito, you don't need the source (see [Installation](/en/guide/installation)
 to get a prebuilt installer). Everything from here on is **for developers**.
 
 ::: tip Assumptions on this page
@@ -65,7 +65,7 @@ for upstream agent integration, see [MCP](/en/guide/mcp).
 
 ## 2. Testing
 
-SlideCraft follows a **test-first implementation** policy (rule R3, below). Write the test first, confirm it
+Alledito follows a **test-first implementation** policy (rule R3, below). Write the test first, confirm it
 fails, and only then implement.
 
 ### Unit tests (Vitest)

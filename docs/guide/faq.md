@@ -1,6 +1,6 @@
 # FAQ / トラブルシューティング
 
-SlideCraft を使っていてつまずきやすいポイントと、その対処をまとめました。
+Alledito を使っていてつまずきやすいポイントと、その対処をまとめました。
 「症状 → 原因 → 直し方」の順で読めるように並べています。関連する詳しい説明には
 各項目からリンクを張ってあります。
 
@@ -15,7 +15,7 @@ SlideCraft を使っていてつまずきやすいポイントと、その対処
 
 ### 画像が本文テキストとして表示され、画像にならない
 
-**原因**：SlideCraft が画像として埋め込むのは、**データ URI（`data:image/...;base64,...`）だけ**です。
+**原因**：Alledito が画像として埋め込むのは、**データ URI（`data:image/...;base64,...`）だけ**です。
 リモート URL（`https://…`）・ローカルパス（`./logo.png` や `C:\...`）・`javascript:` などは、
 安全のため画像化されず、そのまま**本文テキスト**として扱われます。
 
@@ -116,14 +116,14 @@ stateDiagram-v2
 **直し方**：もっともクリーンなのは Homebrew cask 経由です。
 
 ```bash
-brew install --cask zyuuryuu/slidecraft/slidecraft
+brew install --cask zyuuryuu/slidecraft/alledito
 ```
 
 `brew` はインストール時に quarantine 属性を剥がすので、初回起動の警告なしで開けます。
 `.dmg` を直接ダウンロードした場合は、初回のみ **右クリック →「開く」**、または次を実行します。
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/SlideCraft.app
+xattr -dr com.apple.quarantine /Applications/Alledito.app
 ```
 
 OS 別の入手方法は[インストールガイド](/guide/installation)にまとまっています。
@@ -157,7 +157,7 @@ Windows は `.msi`、Linux は `.AppImage`（実行権限を付けて起動）�
 ```
 
 ::: tip 本文のフォントは縮めない
-SlideCraft は「本文のフォントを小さくして無理に収める」ことはしません。
+Alledito は「本文のフォントを小さくして無理に収める」ことはしません。
 枠に入りきらないページだけ、テンプレートの入れ子の箇条書きの大きさ（12pt 以上）を使います。
 文字を切ったり、スライドを勝手に増やしたりもせず、収まらないことを警告で知らせます。
 例外はタイトルで、枠に収まらないときは最大 30% まで縮め、それでも溢れるときは警告を出します。詳しくは
@@ -186,7 +186,7 @@ SlideCraft は「本文のフォントを小さくして無理に収める」こ
 
 ### AI エージェント（Claude Desktop / Claude Code など）から使いたい
 
-**直し方**：上部の **✨ AI** を開くと、この PC に入っている AI アプリが出ます。「〜の設定に追加」を押し、その AI アプリで依頼して、SlideCraft で［許可］を押します。
+**直し方**：上部の **✨ AI** を開くと、この PC に入っている AI アプリが出ます。「〜の設定に追加」を押し、その AI アプリで依頼して、Alledito で［許可］を押します。
 頼み方や変更の戻し方は[支援 AI の設定](/guide/ai-setup#ai-アプリと一緒に作る)、手で登録する方法とツール一覧は
 [MCP ガイド](/guide/mcp)を参照してください。MCP サーバ自身はクラウドにも LLM にも送信しません。
 
@@ -203,7 +203,7 @@ SlideCraft は「本文のフォントを小さくして無理に収める」こ
 
 ### PPTX の図や表が画像として貼られている気がする
 
-そうではありません。SlideCraft の PPTX 出力では、図・表は**編集可能なネイティブ図形**として
+そうではありません。Alledito の PPTX 出力では、図・表は**編集可能なネイティブ図形**として
 書き出されるため、PowerPoint 側でそのまま手直しできます（ラスタライズされた画像ではありません）。
 唯一、データ URI で埋め込んだ**画像**だけがメディアとして貼り込まれます。
 出力の詳細は[二段階編集と出力](/guide/editing-and-export)を参照してください。
@@ -224,7 +224,7 @@ PDF と PNG は、パソコンに入っている **Google Chrome か Microsoft E
 
 ## ライセンス
 
-SlideCraft は **Apache License 2.0** で提供されます。第三者コンポーネント・同梱バイナリ・
+Alledito は **Apache License 2.0** で提供されます。第三者コンポーネント・同梱バイナリ・
 実行時にダウンロードする AI モデル重みの帰属表示は、リポジトリの `NOTICE` /
 `THIRD-PARTY-NOTICES.md` を参照してください。
 

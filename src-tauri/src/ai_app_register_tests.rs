@@ -8,7 +8,7 @@ static N: AtomicU32 = AtomicU32::new(0);
 struct Home(PathBuf);
 impl Home {
     fn new() -> Self {
-        let d = std::env::temp_dir().join(format!("slidecraft-979-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+        let d = std::env::temp_dir().join(format!("alledito-979-{}-{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
         fs::create_dir_all(&d).unwrap();
         Home(fs::canonicalize(d).unwrap())
     }
@@ -29,7 +29,7 @@ impl Drop for Home {
 }
 
 fn argv() -> Vec<String> {
-    vec!["slidecraft-mcp".into()]
+    vec!["alledito-mcp".into()]
 }
 
 #[derive(Deserialize)]
@@ -71,7 +71,7 @@ fn existing_items_survive_and_a_backup_is_kept() {
     let Outcome::Written { backup: Some(backup), .. } = apply(AiApp::Cursor, &h.env(), &argv()) else { panic!() };
     assert_eq!(fs::read_to_string(backup).unwrap(), src);
     let mut after: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
-    assert_eq!(after["mcpServers"].as_object_mut().unwrap().remove("slidecraft"), Some(entry_for(AiApp::Cursor, &argv())));
+    assert_eq!(after["mcpServers"].as_object_mut().unwrap().remove("alledito"), Some(entry_for(AiApp::Cursor, &argv())));
     assert_eq!(after, serde_json::from_str::<Value>(src).unwrap());
     assert_eq!(plan(AiApp::Cursor, &h.env(), &argv()).registered, Registered::Same);
     assert_eq!(fs::read_dir(h.0.join(".cursor")).unwrap().count(), 2); // the config and its backup, no temp file
@@ -94,7 +94,7 @@ fn vscode_writes_the_copilot_file_new_when_missing() {
     fs::create_dir_all(h.0.join(".vscode")).unwrap();
     let Outcome::Written { path, backup: None } = apply(AiApp::Vscode, &h.env(), &argv()) else { panic!() };
     assert_eq!(PathBuf::from(&path), h.0.join(".copilot").join("mcp-config.json"));
-    assert_eq!(find_entry(&fs::read_to_string(path).unwrap(), "slidecraft").unwrap(), Some(entry_for(AiApp::Vscode, &argv())));
+    assert_eq!(find_entry(&fs::read_to_string(path).unwrap(), "alledito").unwrap(), Some(entry_for(AiApp::Vscode, &argv())));
     // $COPILOT_HOME replaces ~/.copilot.
     let env = Env { copilot_home: Some(h.0.join("ch")), ..h.env() };
     assert_eq!(env.config(AiApp::Vscode), Some(h.0.join("ch").join("mcp-config.json")));
@@ -109,18 +109,18 @@ fn the_clis_own_their_registration() {
         Action::Command { steps, .. } => steps.iter().map(|s| s.join(" ")).collect::<Vec<_>>(),
         a => panic!("{a:?}"),
     };
-    assert_eq!(steps(AiApp::ClaudeCode), ["mcp add --scope user slidecraft -- slidecraft-mcp"]);
-    assert_eq!(steps(AiApp::Copilot), ["mcp add slidecraft -- slidecraft-mcp"]);
+    assert_eq!(steps(AiApp::ClaudeCode), ["mcp add --scope user alledito -- alledito-mcp"]);
+    assert_eq!(steps(AiApp::Copilot), ["mcp add alledito -- alledito-mcp"]);
 
-    let stale = r#"{"mcpServers":{"slidecraft":{"command":"/old/node","args":["/old/cli.cjs"]}}}"#;
+    let stale = r#"{"mcpServers":{"alledito":{"command":"/old/node","args":["/old/cli.cjs"]}}}"#;
     h.put(".claude.json", stale);
     h.put(".copilot/mcp-config.json", stale);
     assert_eq!(plan(AiApp::ClaudeCode, &h.env(), &argv()).registered, Registered::Different);
-    assert_eq!(steps(AiApp::ClaudeCode), ["mcp remove --scope user slidecraft", "mcp add --scope user slidecraft -- slidecraft-mcp"]);
+    assert_eq!(steps(AiApp::ClaudeCode), ["mcp remove --scope user alledito", "mcp add --scope user alledito -- alledito-mcp"]);
     assert!(matches!(plan(AiApp::Copilot, &h.env(), &argv()).action, Action::File { .. }));
 
     // What Claude Code itself writes counts as registered.
-    h.put(".claude.json", r#"{"mcpServers":{"slidecraft":{"type":"stdio","command":"slidecraft-mcp","args":[],"env":{}}}}"#);
+    h.put(".claude.json", r#"{"mcpServers":{"alledito":{"type":"stdio","command":"alledito-mcp","args":[],"env":{}}}}"#);
     assert_eq!(plan(AiApp::ClaudeCode, &h.env(), &argv()).registered, Registered::Same);
 }
 
@@ -158,7 +158,7 @@ fn claude_code_inside_claude_desktop_is_found_and_used() {
     assert!(p.found && p.bundled && !p.restart);
     let Action::Command { program, steps, writes } = p.action else { panic!() };
     assert_eq!(PathBuf::from(program), newest);
-    assert_eq!(steps, [["mcp", "add", "--scope", "user", "slidecraft", "--", "slidecraft-mcp"]]);
+    assert_eq!(steps, [["mcp", "add", "--scope", "user", "alledito", "--", "alledito-mcp"]]);
     assert_eq!(PathBuf::from(writes), h.0.join(".claude.json"));
 
     // The Store alias of Claude Desktop is not the CLI; a real `claude` command wins over the copy inside the app.
@@ -195,7 +195,7 @@ fn permissions_and_symlinks_are_kept() {
     assert!(matches!(apply(AiApp::Cursor, &h.env(), &argv()), Outcome::Written { .. }));
     assert!(fs::symlink_metadata(h.0.join(".cursor/mcp.json")).unwrap().is_symlink());
     assert_eq!(fs::metadata(&real).unwrap().permissions().mode() & 0o777, 0o600);
-    assert!(fs::read_to_string(&real).unwrap().contains("slidecraft-mcp"));
+    assert!(fs::read_to_string(&real).unwrap().contains("alledito-mcp"));
 }
 
 #[cfg(unix)]
@@ -215,8 +215,8 @@ fn plan_and_outcome_have_the_shape_the_webview_reads() {
     let v = serde_json::to_value(plan(AiApp::Cursor, &h.env(), &argv())).unwrap();
     assert_eq!(
         v,
-        json!({"app": "cursor", "found": true, "registered": "no", "restart": false, "bundled": false,
-               "action": {"kind": "file", "path": display_path(&h.0.join(".cursor").join("mcp.json")), "entry": {"command": "slidecraft-mcp", "type": "stdio"}}})
+        json!({"app": "cursor", "found": true, "registered": "no", "restart": false, "bundled": false, "legacy": false,
+               "action": {"kind": "file", "path": display_path(&h.0.join(".cursor").join("mcp.json")), "entry": {"command": "alledito-mcp", "type": "stdio"}}})
     );
     let ran = Outcome::Ran { program: "p".into(), args: vec![], exit_code: Some(1), stdout: "o".into(), stderr: "e".into(), timed_out: false };
     assert_eq!(serde_json::to_value(ran).unwrap(), json!({"kind": "ran", "program": "p", "args": [], "exitCode": 1, "stdout": "o", "stderr": "e", "timedOut": false}));
@@ -229,5 +229,65 @@ fn plan_and_outcome_have_the_shape_the_webview_reads() {
 fn claude_desktop_gets_real_paths_even_with_the_launcher() {
     let info = McpInstallInfo { os: "macos", launcher_on_path: true, node_path: "/n".into(), cli_path: "/c".into() };
     assert_eq!(server_for(AiApp::ClaudeDesktop, &info), ["/n", "/c"]);
-    assert_eq!(server_for(AiApp::Cursor, &info), ["slidecraft-mcp"]);
+    assert_eq!(server_for(AiApp::Cursor, &info), ["alledito-mcp"]);
+}
+
+// ── The rename from SlideCraft (ADR-0055): what 0.6.0 wrote keeps working, and a click moves it to the new name. ──
+
+fn paths(dir: &str) -> Vec<String> {
+    vec![format!("{dir}/node"), format!("{dir}/cli.cjs")]
+}
+
+#[test]
+fn an_entry_written_as_slidecraft_counts_while_it_starts_this_install() {
+    let h = Home::new();
+    h.put("bin/claude", "");
+    for entry in [r#"{"type":"stdio","command":"slidecraft-mcp","args":[],"env":{}}"#, r#"{"command":"slidecraft-mcp"}"#] {
+        h.put(".claude.json", &format!(r#"{{"mcpServers":{{"slidecraft":{entry}}}}}"#));
+        let p = plan(AiApp::ClaudeCode, &h.env(), &argv());
+        assert!(p.registered == Registered::Same && p.legacy, "{p:?}");
+    }
+    // Real paths: the Windows installers keep the folder, so the paths stay the same.
+    h.put(".cursor/mcp.json", r#"{"mcpServers":{"slidecraft":{"command":"/L/SlideCraft/node","args":["/L/SlideCraft/cli.cjs"]}}}"#);
+    assert_eq!(plan(AiApp::Cursor, &h.env(), &paths("/L/SlideCraft")).registered, Registered::Same);
+    // macOS: the .app has a new name, so the old paths start nothing.
+    assert_eq!(plan(AiApp::Cursor, &h.env(), &paths("/A/Alledito.app")).registered, Registered::Different);
+}
+
+#[test]
+fn a_dead_slidecraft_entry_is_replaced_in_place() {
+    let h = Home::new();
+    let src = r#"{"mcpServers":{"a":{"command":"a"},"slidecraft":{"command":"/old/node","args":["/old/cli.cjs"],"type":"stdio"},"b":{"command":"b"}},"x":[1,2]}"#;
+    let path = h.put(".cursor/mcp.json", src);
+    let p = plan(AiApp::Cursor, &h.env(), &argv());
+    assert!(p.registered == Registered::Different && p.legacy && matches!(p.action, Action::File { .. }), "{p:?}");
+    let Outcome::Written { backup: Some(backup), .. } = apply(AiApp::Cursor, &h.env(), &argv()) else { panic!() };
+    assert_eq!(fs::read_to_string(backup).unwrap(), src);
+    let out = fs::read_to_string(path).unwrap();
+    assert!(out.starts_with(r#"{"mcpServers":{"a":{"command":"a"},"alledito": {"#) && out.ends_with(r#","b":{"command":"b"}},"x":[1,2]}"#), "{out}");
+    let p = plan(AiApp::Cursor, &h.env(), &argv());
+    assert!(p.registered == Registered::Same && !p.legacy);
+
+    // Claude Code: the new entry first, so a failure keeps the old one. Copilot: in the file, like any stale entry.
+    h.put("bin/claude", "");
+    h.put("bin/copilot", "");
+    h.put(".claude.json", src);
+    h.put(".copilot/mcp-config.json", src);
+    let Action::Command { steps, .. } = plan(AiApp::ClaudeCode, &h.env(), &argv()).action else { panic!() };
+    assert_eq!(steps.iter().map(|s| s.join(" ")).collect::<Vec<_>>(), ["mcp add --scope user alledito -- alledito-mcp", "mcp remove --scope user slidecraft"]);
+    assert!(matches!(plan(AiApp::Copilot, &h.env(), &argv()).action, Action::File { .. }));
+}
+
+#[test]
+fn another_products_slidecraft_entry_is_left_alone() {
+    let h = Home::new();
+    for other in [r#"{"url":"https://example.com/mcp"}"#, r#"{"command":"npx","args":["-y","slidecraft"]}"#, r#"{"command":"node","args":["server.js"]}"#] {
+        let path = h.put(".cursor/mcp.json", &format!(r#"{{"mcpServers":{{"slidecraft":{other}}}}}"#));
+        let p = plan(AiApp::Cursor, &h.env(), &argv());
+        assert!(p.registered == Registered::No && !p.legacy, "{p:?}");
+        assert!(matches!(apply(AiApp::Cursor, &h.env(), &argv()), Outcome::Written { .. }));
+        let after = fs::read_to_string(path).unwrap();
+        assert_eq!(find_entry(&after, "slidecraft").unwrap(), Some(serde_json::from_str(other).unwrap()));
+        assert_eq!(find_entry(&after, "alledito").unwrap(), Some(entry_for(AiApp::Cursor, &argv())));
+    }
 }

@@ -1,6 +1,6 @@
 /**
  * faithful-remake.ts — Re-make v2 (ADR-0027). Unlike the canonical Re-make (masterToTemplateSpec →
- * writeTemplate, which rebuilds on SlideCraft's own layouts and DISCARDS the source's decorations /
+ * writeTemplate, which rebuilds on Alledito's own layouts and DISCARDS the source's decorations /
  * geometry / backgrounds), the faithful Re-make PRESERVES the source's visual layer byte-for-byte —
  * it keeps the source master/layouts/media XML exactly (so the 85 brand decorations of e.g. 公文書
  * survive) and only NORMALISES typography: the theme fontScheme is rewritten with resolved real font

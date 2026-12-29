@@ -4,7 +4,7 @@
  * the Claude Desktop server entry, and a generic mcp.json fragment (Cursor etc.).
  *
  * Locks:
- *  1. launcher on PATH → one word (`slidecraft-mcp`), identical on every OS (ADR-0038 D5 / #519 invariant).
+ *  1. launcher on PATH → one word (`alledito-mcp`), identical on every OS (ADR-0038 D5 / #519 invariant).
  *  2. no launcher → the bundled node + cli.cjs REAL paths, quoted per OS when they contain whitespace
  *     (Windows: "…"; POSIX: '…'), and unquoted when they don't.
  *  3. JSON forms carry the paths as proper JSON strings (backslashes escaped, no shell quoting).
@@ -23,61 +23,61 @@ import {
 const WIN_SPACES: McpInstallInfo = {
   os: "windows",
   launcherOnPath: false,
-  nodePath: "C:\\Users\\A B\\AppData\\Local\\SlideCraft\\node.exe",
-  cliPath: "C:\\Users\\A B\\AppData\\Local\\SlideCraft\\cli.cjs",
+  nodePath: "C:\\Users\\A B\\AppData\\Local\\Alledito\\node.exe",
+  cliPath: "C:\\Users\\A B\\AppData\\Local\\Alledito\\cli.cjs",
 };
 
 const WIN_PLAIN: McpInstallInfo = {
   os: "windows",
   launcherOnPath: false,
-  nodePath: "C:\\Program\\SlideCraft\\node.exe",
-  cliPath: "C:\\Program\\SlideCraft\\cli.cjs",
+  nodePath: "C:\\Program\\Alledito\\node.exe",
+  cliPath: "C:\\Program\\Alledito\\cli.cjs",
 };
 
 const MAC_LAUNCHER: McpInstallInfo = {
   os: "macos",
   launcherOnPath: true,
-  nodePath: "/Applications/SlideCraft.app/Contents/MacOS/node",
-  cliPath: "/Applications/SlideCraft.app/Contents/Resources/cli.cjs",
+  nodePath: "/Applications/Alledito.app/Contents/MacOS/node",
+  cliPath: "/Applications/Alledito.app/Contents/Resources/cli.cjs",
 };
 
 const MAC_SPACES: McpInstallInfo = {
   os: "macos",
   launcherOnPath: false,
-  nodePath: "/Users/a b/Applications/SlideCraft.app/Contents/MacOS/node",
-  cliPath: "/Users/a b/Applications/SlideCraft.app/Contents/Resources/cli.cjs",
+  nodePath: "/Users/a b/Applications/Alledito.app/Contents/MacOS/node",
+  cliPath: "/Users/a b/Applications/Alledito.app/Contents/Resources/cli.cjs",
 };
 
 const LINUX_PLAIN: McpInstallInfo = {
   os: "linux",
   launcherOnPath: false,
   nodePath: "/usr/bin/node",
-  cliPath: "/usr/lib/slidecraft/cli.cjs",
+  cliPath: "/usr/lib/alledito/cli.cjs",
 };
 
 describe("buildRegistrationSnippets — acceptance examples (#520)", () => {
   it("Windows + no launcher + path with spaces → quoted node.exe and cli.cjs after `--`", () => {
     const s = buildRegistrationSnippets(WIN_SPACES);
     expect(s.claudeCode).toBe(
-      'claude mcp add slidecraft -- "C:\\Users\\A B\\AppData\\Local\\SlideCraft\\node.exe" "C:\\Users\\A B\\AppData\\Local\\SlideCraft\\cli.cjs"',
+      'claude mcp add alledito -- "C:\\Users\\A B\\AppData\\Local\\Alledito\\node.exe" "C:\\Users\\A B\\AppData\\Local\\Alledito\\cli.cjs"',
     );
   });
 
   it("macOS + launcher on PATH → the one-word launcher line", () => {
-    expect(buildRegistrationSnippets(MAC_LAUNCHER).claudeCode).toBe("claude mcp add slidecraft -- slidecraft-mcp");
+    expect(buildRegistrationSnippets(MAC_LAUNCHER).claudeCode).toBe("claude mcp add alledito -- alledito-mcp");
   });
 });
 
 describe("buildRegistrationSnippets — Claude Code one-liner quoting", () => {
   it("Windows without whitespace stays unquoted", () => {
     expect(buildRegistrationSnippets(WIN_PLAIN).claudeCode).toBe(
-      "claude mcp add slidecraft -- C:\\Program\\SlideCraft\\node.exe C:\\Program\\SlideCraft\\cli.cjs",
+      "claude mcp add alledito -- C:\\Program\\Alledito\\node.exe C:\\Program\\Alledito\\cli.cjs",
     );
   });
 
   it("POSIX with whitespace uses single quotes", () => {
     expect(buildRegistrationSnippets(MAC_SPACES).claudeCode).toBe(
-      "claude mcp add slidecraft -- '/Users/a b/Applications/SlideCraft.app/Contents/MacOS/node' '/Users/a b/Applications/SlideCraft.app/Contents/Resources/cli.cjs'",
+      "claude mcp add alledito -- '/Users/a b/Applications/Alledito.app/Contents/MacOS/node' '/Users/a b/Applications/Alledito.app/Contents/Resources/cli.cjs'",
     );
   });
 
@@ -88,15 +88,15 @@ describe("buildRegistrationSnippets — Claude Code one-liner quoting", () => {
 
   it("Linux without whitespace stays unquoted", () => {
     expect(buildRegistrationSnippets(LINUX_PLAIN).claudeCode).toBe(
-      "claude mcp add slidecraft -- /usr/bin/node /usr/lib/slidecraft/cli.cjs",
+      "claude mcp add alledito -- /usr/bin/node /usr/lib/alledito/cli.cjs",
     );
   });
 
   it("launcher on PATH wins on every OS — paths are ignored", () => {
     for (const os of ["windows", "macos", "linux"] as const) {
       const s = buildRegistrationSnippets({ ...WIN_SPACES, os, launcherOnPath: true });
-      expect(s.claudeCode).toBe("claude mcp add slidecraft -- slidecraft-mcp");
-      expect(s.desktopJson).toBe('{"command": "slidecraft-mcp"}');
+      expect(s.claudeCode).toBe("claude mcp add alledito -- alledito-mcp");
+      expect(s.desktopJson).toBe('{"command": "alledito-mcp"}');
     }
   });
 });
@@ -109,16 +109,16 @@ describe("buildRegistrationSnippets — JSON forms", () => {
     expect(s.desktopJson).not.toContain("'");
   });
 
-  it("generic mcp.json fragment nests the same entry under mcpServers.slidecraft", () => {
+  it("generic mcp.json fragment nests the same entry under mcpServers.alledito", () => {
     const s = buildRegistrationSnippets(MAC_SPACES);
-    const parsed = JSON.parse(s.mcpJson) as { mcpServers: { slidecraft: { command: string; args: string[] } } };
-    expect(parsed.mcpServers.slidecraft).toEqual(JSON.parse(s.desktopJson));
-    expect(parsed.mcpServers.slidecraft.command).toBe(MAC_SPACES.nodePath);
+    const parsed = JSON.parse(s.mcpJson) as { mcpServers: { alledito: { command: string; args: string[] } } };
+    expect(parsed.mcpServers.alledito).toEqual(JSON.parse(s.desktopJson));
+    expect(parsed.mcpServers.alledito.command).toBe(MAC_SPACES.nodePath);
   });
 
   it("launcher form of mcp.json has no args key", () => {
-    const parsed = JSON.parse(buildRegistrationSnippets(MAC_LAUNCHER).mcpJson) as { mcpServers: { slidecraft: Record<string, unknown> } };
-    expect(parsed.mcpServers.slidecraft).toEqual({ command: "slidecraft-mcp" });
+    const parsed = JSON.parse(buildRegistrationSnippets(MAC_LAUNCHER).mcpJson) as { mcpServers: { alledito: Record<string, unknown> } };
+    expect(parsed.mcpServers.alledito).toEqual({ command: "alledito-mcp" });
   });
 });
 

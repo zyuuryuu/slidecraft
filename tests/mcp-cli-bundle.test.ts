@@ -1,5 +1,5 @@
 // Guards the "bundle the MCP CLI into the app" contract (ADR-0022): an upstream agent must be able to
-// drive a PACKAGED SlideCraft install with no source build and no system Node. That requires (1) a
+// drive a PACKAGED Alledito install with no source build and no system Node. That requires (1) a
 // SELF-CONTAINED cli.cjs (all deps inlined except mermaid's lazily reached layouts — elkjs and the 12.4
 // grid/layered chunks, see the #642 ratchet below — unlike the dev `build:mcp` which externalizes
 // node_modules), (2) it shipped as a bundle resource, (3) wired into beforeBuildCommand, and (4) a
@@ -55,11 +55,11 @@ describe("MCP CLI bundling — config consistency", () => {
     const mac = JSON.parse(read("src-tauri/tauri.macos.conf.json")) as {
       bundle: { resources: Record<string, string> };
     };
-    expect(mac.bundle.resources["../scripts/slidecraft-mcp"]).toBe("slidecraft-mcp");
+    expect(mac.bundle.resources["../scripts/alledito-mcp"]).toBe("alledito-mcp");
   });
 
   it("the launcher execs the bundled node + cli.cjs and survives the Homebrew symlink", () => {
-    const wrapper = read("scripts/slidecraft-mcp");
+    const wrapper = read("scripts/alledito-mcp");
     expect(wrapper).toContain("cli.cjs");
     expect(wrapper).toContain("MacOS/node"); // bundled node, sibling of Resources
     expect(wrapper).toContain('while [ -h "$target" ]'); // follows the brew bin symlink to the real app
@@ -68,10 +68,16 @@ describe("MCP CLI bundling — config consistency", () => {
 });
 
 describe("MCP CLI bundling — Homebrew cask + release safety (adversarial-review regressions)", () => {
-  const cask = read("packaging/homebrew/Casks/slidecraft.rb");
+  const cask = read("packaging/homebrew/Casks/alledito.rb");
 
   it("puts the launcher on PATH via a binary stanza", () => {
-    expect(cask).toMatch(/binary\s+["'][^"']*slidecraft-mcp["']/);
+    expect(cask).toMatch(/binary\s+["'][^"']*alledito-mcp["']/);
+  });
+
+  it("also links the command's former name, slidecraft-mcp, and clears both links before an upgrade (ADR-0055)", () => {
+    expect(cask).toMatch(/binary\s+"[^"]*\/alledito-mcp", target: "slidecraft-mcp"/);
+    for (const name of ["alledito-mcp", "slidecraft-mcp"])
+      expect(cask).toContain(`FileUtils.rm_f "#{HOMEBREW_PREFIX}/bin/${name}"`);
   });
 
   it("does NOT use set_permissions (not a valid postflight method) — uses system_command chmod", () => {
@@ -83,7 +89,7 @@ describe("MCP CLI bundling — Homebrew cask + release safety (adversarial-revie
     const upd = read("scripts/update-cask.mjs");
     // The fail-closed guard must exist so a v0.1.0 .dmg (no wrapper) can never get the binary stanza.
     expect(upd).toContain("MIN_LAUNCHER_VERSION");
-    expect(upd).toMatch(/slidecraft-mcp/); // detects the stanza it is guarding against
+    expect(upd).toMatch(/alledito-mcp/); // detects the stanza it is guarding against
   });
 });
 
@@ -100,7 +106,7 @@ describe("MCP CLI bundling — the bundled server actually runs standalone", () 
     const { stderr, response } = await runInitialize(out);
     // The failure mode we're guarding: an externalized dep would crash the process before any reply.
     expect(stderr).not.toMatch(/Cannot find module|MODULE_NOT_FOUND/);
-    expect(response?.result?.serverInfo?.name).toBe("slidecraft");
+    expect(response?.result?.serverInfo?.name).toBe("alledito");
     expect(Object.keys(response?.result?.capabilities ?? {})).toEqual(
       expect.arrayContaining(["tools", "resources"]),
     );
@@ -111,14 +117,14 @@ describe("MCP CLI bundling — the bundled server actually runs standalone", () 
     // can still reach the repo's node_modules. Copy it under the OS temp dir (outside the repo) so a
     // top-level require of an --external dep (elkjs) would crash here. elkjs is only reached through
     // mermaid's lazy ELK-layout import, which the MCP server never runs.
-    const dir = mkdtempSync(join(tmpdir(), "slidecraft-cli-isolated-"));
+    const dir = mkdtempSync(join(tmpdir(), "alledito-cli-isolated-"));
     try {
       expect(existsSync(join(dir, "node_modules"))).toBe(false);
       const copy = join(dir, "cli.cjs");
       copyFileSync(out, copy);
       const { stderr, response } = await runInitialize(copy);
       expect(stderr).not.toMatch(/Cannot find module|MODULE_NOT_FOUND/);
-      expect(response?.result?.serverInfo?.name).toBe("slidecraft");
+      expect(response?.result?.serverInfo?.name).toBe("alledito");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -182,7 +188,7 @@ describe("MCP CLI bundling — the bundled server actually runs standalone", () 
   }, 60_000);
 
   it("ADR-0051: an export without --root lands in the user's documents folder, and --no-fs writes nothing", async () => {
-    const home = mkdtempSync(join(tmpdir(), "slidecraft-home-"));
+    const home = mkdtempSync(join(tmpdir(), "alledito-home-"));
     const run = async (args: string[]): Promise<Record<string, unknown>> => {
       const client = new Client({ name: "vitest-0051", version: "0" });
       const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, ".config") } as Record<string, string>;
@@ -199,7 +205,7 @@ describe("MCP CLI bundling — the bundled server actually runs standalone", () 
       expect(readdirSync(home).filter((n) => n === "Documents")).toEqual([]);
       if (process.platform === "win32") return; // Windows' own documents folder is not under HOME
       const { file } = await run([]);
-      expect(String(file)).toMatch(/Documents[\\/]SlideCraft[\\/]Quarterly review\.pptx$/);
+      expect(String(file)).toMatch(/Documents[\\/]Alledito[\\/]Quarterly review\.pptx$/);
       expect(readFileSync(String(file)).subarray(0, 2).toString()).toBe("PK");
     } finally {
       rmSync(home, { recursive: true, force: true });

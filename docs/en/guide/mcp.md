@@ -1,16 +1,16 @@
 # MCP Integration (Drive It from an AI Agent)
 
-SlideCraft ships a **headless stdio MCP server** (`slidecraft serve`) that lets
+Alledito ships a **headless stdio MCP server** (`alledito serve`) that lets
 **upstream AI agents** such as Claude Desktop or Claude Code assemble slides.
 
-The agent (the LLM) decides what goes into the slides, while SlideCraft's
+The agent (the LLM) decides what goes into the slides, while Alledito's
 **deterministic engine** handles layout selection, the fit check, validation,
 and PPTX generation. Separating these roles lets you hand slide creation to an AI
 that produces polished decks without breaking your template's fonts or color scheme.
 
 - **The agent is the LLM**: The server never calls an LLM itself. It exposes only deterministic engine operations.
 - **Headless**: It is a Node process that needs no webview and no browser (it runs independently of the GUI version).
-- **No cloud transmission**: `slidecraft serve` itself sends nothing externally (see the egress section below).
+- **No cloud transmission**: `alledito serve` itself sends nothing externally (see the egress section below).
 
 ::: tip What this page is
 This is a **user-oriented overview** to help you grasp the "why and how" of connecting.
@@ -27,7 +27,7 @@ Separate from the visual editor (writing in [Markdown notation](/en/guide/markdo
 and the [built-in offline AI](/en/guide/ai-setup), MCP adds value in situations like these.
 
 - **You want to hand slide creation to your own agent** — Ask "turn this into slides" in the flow of a conversation,
-  and the agent calls SlideCraft's tools to assemble them and write out a `.pptx`.
+  and the agent calls Alledito's tools to assemble them and write out a `.pptx`.
 - **You want to run batches without launching the GUI** — Because it is headless, you can generate
   deterministically from a script or agent without starting a webview.
 - **You want the engine's guarantees as-is** — The engine guarantees automatic layout selection, a warning when body text overflows,
@@ -46,16 +46,16 @@ The MCP server communicates over stdio (standard input/output), and the agent no
 
 The distribution installers (brew / .msi / .AppImage) **bundle a self-contained MCP server (`cli.cjs`) together with a Node runtime** (**bundled since v0.2.0**). It works even if Node is not installed on the system and without cloning the source.
 
-**macOS (Homebrew)** — the cask places `slidecraft-mcp` on your PATH, so you can register it as-is:
+**macOS (Homebrew)** — the cask places `alledito-mcp` on your PATH, so you can register it as-is:
 
 ```bash
-brew install --cask zyuuryuu/slidecraft/slidecraft   # skip if already installed
-claude mcp add slidecraft -- slidecraft-mcp           # for Claude Code
+brew install --cask zyuuryuu/slidecraft/alledito   # skip if already installed
+claude mcp add alledito -- alledito-mcp           # for Claude Code
 ```
 
-**Windows (`.exe` / `.msi`) and Linux (`.deb` / `.rpm`)** — installers from **v0.6.0 on** also put `slidecraft-mcp` on your PATH (per user; removed on uninstall), so the same one-line command works. On Windows it takes effect in terminals opened **after** the install. For an AppImage, extract it with `--appimage-extract` and register the absolute path of `squashfs-root/usr/bin/slidecraft-mcp`.
+**Windows (`.exe` / `.msi`) and Linux (`.deb` / `.rpm`)** — installers from **v0.6.0 on** also put `alledito-mcp` on your PATH (per user; removed on uninstall), so the same one-line command works. On Windows it takes effect in terminals opened **after** the install. For an AppImage, extract it with `--appimage-extract` and register the absolute path of `squashfs-root/usr/bin/alledito-mcp`.
 
-When registering via mcp.json in Claude Desktop / Cursor, write `{"command": "slidecraft-mcp"}`. To point directly at the bundled node plus cli.cjs without using the launcher, and for per-OS details, see "Two ways to use it" in the [MCP server specification](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md).
+When registering via mcp.json in Claude Desktop / Cursor, write `{"command": "alledito-mcp"}`. To point directly at the bundled node plus cli.cjs without using the launcher, and for per-OS details, see "Two ways to use it" in the [MCP server specification](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md).
 
 ### B. Launch from source (development version)
 
@@ -68,14 +68,14 @@ node dist/mcp/cli.js     # waits as an MCP server over stdio (normally the agent
 ```
 
 ::: tip Where exported files go
-The `.pptx`, PDF and PNG files the AI exports, and the `.scft` files it saves, go to the `SlideCraft` folder in your Documents.
+The `.pptx`, PDF and PNG files the AI exports, and the `.scft` files it saves, go to the `Alledito` folder in your Documents.
 Nothing is written anywhere else, and an existing file is never overwritten: the new one gets a number.
 `--root <dir>` changes the folder it reads and writes. `--no-fs` writes no file at all
 (see the [MCP server spec](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md)).
 :::
 
 ::: details Prerequisites for running from source
-`slidecraft serve` imports only the pure TS engine (`src/engine/*`) and does not depend on DOM/Tauri.
+`alledito serve` imports only the pure TS engine (`src/engine/*`) and does not depend on DOM/Tauri.
 Building from source requires Node.js 20+ (see "Running from source" in [Installation](/en/guide/installation)).
 :::
 
@@ -83,56 +83,56 @@ Building from source requires Node.js 20+ (see "Running from source" in [Install
 
 ## Connecting from an Agent
 
-**The easiest way is to set it up from the GUI.** Open ✨ AI: it finds the AI apps on this PC (Claude Code / Claude Desktop / GitHub Copilot / VS Code + Copilot / Cursor (Grok Build)) and preselects one. Check what will be written and where, press **Add to … settings**, and SlideCraft is added to that app's settings.
+**The easiest way is to set it up from the GUI.** Open ✨ AI: it finds the AI apps on this PC (Claude Code / Claude Desktop / GitHub Copilot / VS Code + Copilot / Cursor (Grok Build)) and preselects one. Check what will be written and where, press **Add to … settings**, and Alledito is added to that app's settings.
 
 | App | What **Add to … settings** does | Where it is written |
 | --- | --- | --- |
 | Claude Code | Runs `claude mcp add --scope user …` | `~/.claude.json` |
-| Claude Desktop | Writes one `slidecraft` item to its config file (restart Claude Desktop afterwards) | `claude_desktop_config.json` |
+| Claude Desktop | Writes one `alledito` item to its config file (restart Claude Desktop afterwards) | `claude_desktop_config.json` |
 | GitHub Copilot | Runs `copilot mcp add …` | `~/.copilot/mcp-config.json` |
-| VS Code + Copilot | Writes one `slidecraft` item to the config file | `~/.copilot/mcp-config.json` (Copilot in VS Code and Copilot CLI read the same file) |
-| Cursor (Grok Build) | Writes one `slidecraft` item to the config file | `~/.cursor/mcp.json` |
+| VS Code + Copilot | Writes one `alledito` item to the config file | `~/.copilot/mcp-config.json` (Copilot in VS Code and Copilot CLI read the same file) |
+| Cursor (Grok Build) | Writes one `alledito` item to the config file | `~/.cursor/mcp.json` |
 
 ::: tip Claude Desktop or Claude Code?
-If you use the Claude desktop app, choose **Claude Desktop**: SlideCraft then works in both the app's chats and its Code tab. To use it from `claude` in a terminal, choose **Claude Code**.
+If you use the Claude desktop app, choose **Claude Desktop**: Alledito then works in both the app's chats and its Code tab. To use it from `claude` in a terminal, choose **Claude Code**.
 
 | Registered with | Chats in the app | Code in the app (running on this PC) | Claude Code in a terminal |
 | --- | --- | --- | --- |
 | Claude Desktop | Yes | Yes | No |
 | Claude Code | No | Yes | Yes |
 
-The [Claude Code documentation](https://code.claude.com/docs/en/desktop#mcp-servers-from-the-claude-desktop-chat-app) says that Code in the app reads both settings. On a PC that has only the Claude Code inside the desktop app and no `claude` command, Claude Desktop is preselected. If you switch to Claude Code, SlideCraft registers through the copy inside the app (v0.6.0 does not list Claude Code there).
+The [Claude Code documentation](https://code.claude.com/docs/en/desktop#mcp-servers-from-the-claude-desktop-chat-app) says that Code in the app reads both settings. On a PC that has only the Claude Code inside the desktop app and no `claude` command, Claude Desktop is preselected. If you switch to Claude Code, Alledito registers through the copy inside the app (v0.6.0 does not list Claude Code there).
 :::
 
-When it writes a config file, your other settings stay as they are, and a copy of the original (`<file name>.slidecraft-backup-<time>`) is kept in the same folder. If the app is not found or its config file cannot be read, nothing is written: the panel says why and copies what to paste by hand (for Cursor it opens the install link).
+When it writes a config file, your other settings stay as they are, and a copy of the original (`<file name>.alledito-backup-<time>`) is kept in the same folder. If the app is not found or its config file cannot be read, nothing is written: the panel says why and copies what to paste by hand (for Cursor it opens the install link).
 
 Adding it to the settings alone does not connect the app. There are three steps, and the panel shows where you are.
 
-1. **Add to settings** — press **Add to … settings** in SlideCraft.
+1. **Add to settings** — press **Add to … settings** in Alledito.
 2. **Ask in the AI app** — quit Claude Desktop and open it again first (closing the window does not quit it). In Claude Code, ask in a new session. For Claude, a button opens the app with the request typed in; you send it yourself. For Claude Code in a terminal, that button works once you have used Claude Code on the PC before.
-3. **Allow** — SlideCraft asks for your permission once. Press **Allow**. If the AI has stopped answering, go back to the AI app and ask the same thing again.
+3. **Allow** — Alledito asks for your permission once. Press **Allow**. If the AI has stopped answering, go back to the AI app and ask the same thing again.
 
 When the app connects, the panel closes by itself. If it does not connect, **Not connecting?** (shown after you add it to the settings) offers **Check connection**; the raw strings for manual setup (commands, JSON), direct HTTP, and the list of allowed clients are under **Details** there. Once connected, ✨ AI is a column on the right, with **Allowed apps** (where you can revoke them), **Connection setup** and **Stop** in the "…" menu next to the connection status.
 
-Below are examples for registering by hand (**packaged version (A, recommended)**). On macOS with brew installed, `slidecraft-mcp` works as-is.
+Below are examples for registering by hand (**packaged version (A, recommended)**). On macOS with brew installed, `alledito-mcp` works as-is.
 
 ### Claude Code
 
 ```bash
-claude mcp add slidecraft -- slidecraft-mcp
+claude mcp add alledito -- alledito-mcp
 ```
 
 ::: details If the `claude` command is not found (you use only the Claude Code in the desktop app)
 On a PC that has only the Claude Code included in the Claude desktop app, `claude` may not work in a terminal. If you only use the app, register with **Claude Desktop** from ✨ AI: it works in both chats and Code. To register with Claude Code by hand, use one of these ways.
 
-- **Edit the config file** — quit Claude, make a copy of `.claude.json` in your user folder (Windows: `%USERPROFILE%\.claude.json`; macOS and Linux: `~/.claude.json`), and add `slidecraft` to the outermost `mcpServers`. The file holds other settings too, so keep them and add only this one item. If there is no `mcpServers`, create it at the outermost level like this.
+- **Edit the config file** — quit Claude, make a copy of `.claude.json` in your user folder (Windows: `%USERPROFILE%\.claude.json`; macOS and Linux: `~/.claude.json`), and add `alledito` to the outermost `mcpServers`. The file holds other settings too, so keep them and add only this one item. If there is no `mcpServers`, create it at the outermost level like this.
 
 ```json
 {
   "mcpServers": {
-    "slidecraft": {
+    "alledito": {
       "type": "stdio",
-      "command": "slidecraft-mcp"
+      "command": "alledito-mcp"
     }
   }
 }
@@ -140,17 +140,17 @@ On a PC that has only the Claude Code included in the Claude desktop app, `claud
 
 - **Install the `claude` command** — follow the [official Claude Code steps](https://code.claude.com/docs/en/quickstart) to install the CLI, then run the line above in a newly opened terminal.
 
-To make the registration apply in every folder, as the config file does, use `claude mcp add --scope user slidecraft -- slidecraft-mcp`. It takes effect in new sessions.
+To make the registration apply in every folder, as the config file does, use `claude mcp add --scope user alledito -- alledito-mcp`. It takes effect in new sessions.
 :::
 
 ### Claude Desktop / Cursor (Grok Build)
 
-**Claude Desktop** can also be set up with the `.mcpb` file in the release Assets (macOS: `slidecraft-darwin-arm64.mcpb`, Windows: `slidecraft-win32-x64.mcpb`). Add it under **Settings → Extensions** in Claude Desktop, or drag it onto the settings screen. No JSON editing is needed, and Node is included. **Not connecting?** in the GUI also offers the download. For Cursor, or a release without the `.mcpb`, register the JSON below.
+**Claude Desktop** can also be set up with the `.mcpb` file in the release Assets (macOS: `alledito-darwin-arm64.mcpb`, Windows: `alledito-win32-x64.mcpb`). Add it under **Settings → Extensions** in Claude Desktop, or drag it onto the settings screen. No JSON editing is needed, and Node is included. **Not connecting?** in the GUI also offers the download. For Cursor, or a release without the `.mcpb`, register the JSON below.
 
-The six built-in templates are available even without the GUI (`list_templates` → `use_template`). To use templates you imported in the GUI, start the SlideCraft GUI. **The order does not matter**: if you start the GUI after the AI app, the next tool call connects to it, with no restart. The collaboration host starts with the GUI, so there is no button to press.
+The six built-in templates are available even without the GUI (`list_templates` → `use_template`). To use templates you imported in the GUI, start the Alledito GUI. **The order does not matter**: if you start the GUI after the AI app, the next tool call connects to it, with no restart. The collaboration host starts with the GUI, so there is no button to press.
 
 - **You approve each AI app once, in the GUI.** A dialog says that the app is asking to connect; press **Allow** if you recognize it. Closing the dialog or pressing **Deny** refuses it. While it waits, the AI gets `authorization-pending`. The permission is remembered across restarts. Allowed apps are listed under **…** → **Allowed apps** in ✨ AI, where you can revoke them. An app you denied keeps working on its own until you restart the GUI. If the app quit before you pressed **Allow**, the dialog appears once more the next time it connects.
-- **You can work on different decks at the same time.** Open two or more sessions of the same AI app and let each make its own deck: they stay connected side by side, with no extra dialog. Each deck an AI makes opens in its own tab. If the AI does not say which deck it means, SlideCraft refuses, so the deck you are looking at is never changed by mistake. An AI sees only the decks it made and the decks you gave it ([Give an open deck to an AI](#give-an-open-deck-to-an-ai)).
+- **You can work on different decks at the same time.** Open two or more sessions of the same AI app and let each make its own deck: they stay connected side by side, with no extra dialog. Each deck an AI makes opens in its own tab. If the AI does not say which deck it means, Alledito refuses, so the deck you are looking at is never changed by mistake. An AI sees only the decks it made and the decks you gave it ([Give an open deck to an AI](#give-an-open-deck-to-an-ai)).
 - **An app with a deck open on its own does not switch over by itself.** When the GUI is found, the result's `note` asks to save the deck and close it with `close_document`; the calls after that go to the GUI. When you quit the GUI, the next call goes back to working alone (with no deck) and the `note` says so.
 - **If an allowed app is suddenly refused (`authorization-denied`, reason `proof-failed`)**, it has lost the secret that proves its permission, or another program used the same name. If you recognize the app, revoke it in the list above, then restart the AI app (or the GUI) and allow it again.
 
@@ -159,21 +159,21 @@ To register by hand, add it under `mcpServers` in `claude_desktop_config.json` (
 ```json
 {
   "mcpServers": {
-    "slidecraft": {
-      "command": "slidecraft-mcp"
+    "alledito": {
+      "command": "alledito-mcp"
     }
   }
 }
 ```
 
-> **If it does not connect**: run `slidecraft-mcp --doctor`. It starts the server and shows its response, version, number of tools and `--root` on one screen (the same check as **Check connection** in the GUI).
+> **If it does not connect**: run `alledito-mcp --doctor`. It starts the server and shows its response, version, number of tools and `--root` on one screen (the same check as **Check connection** in the GUI).
 
 ### Give an open deck to an AI
 
 Allowing an app to connect does not show it your open decks. You give decks one at a time.
 
 - **Give it yourself** — in ✨ AI, press **Share with AI** under "This deck and AI". You get a text with a share code (a throwaway string that hands over this deck once). Send it in the chat that should use the deck. It works once, within 10 minutes. For another chat, make a new text with **Share with another chat**.
-- **When the AI asks** — if an AI wants to use a deck, SlideCraft asks you. Choose the deck and press **Allow**. Closing the dialog gives nothing.
+- **When the AI asks** — if an AI wants to use a deck, Alledito asks you. Choose the deck and press **Allow**. Closing the dialog gives nothing.
 - **When you first connect** — tick "Also let it use the open deck" in the connection dialog to do both at once.
 
 While a deck is shared you cannot add, duplicate, delete or reorder its slides, paste or move images, change its template, bulk-edit it with AI, accept suggestions in bulk, or close it. You can still edit text, tables and figures, and undo or redo. To stop sharing, do one of these.
@@ -183,10 +183,10 @@ While a deck is shared you cannot add, duplicate, delete or reorder its slides, 
 
 You can give one deck to two chats. An AI does not overwrite a slide that you or another chat changed without its knowing. "AI changes" shows which AI made each change; chats of the same app are told apart by `#1` and `#2`.
 
-A permission ends 24 hours after its last use, or when you quit SlideCraft. Share the deck again to continue.
+A permission ends 24 hours after its last use, or when you quit Alledito. Share the deck again to continue.
 
 ::: warning In a chat you give confidential decks to, turn off web access and similar tools
-An AI app can send the contents of a deck elsewhere with its other tools, such as web search. SlideCraft cannot stop that, so turn those tools off in the AI app. Also, a permission belongs to the app: if you paste the share text or the deck's `docId` into another chat of the same app, that chat may be able to use the deck too.
+An AI app can send the contents of a deck elsewhere with its other tools, such as web search. Alledito cannot stop that, so turn those tools off in the AI app. Also, a permission belongs to the app: if you paste the share text or the deck's `docId` into another chat of the same app, that chat may be able to use the deck too.
 :::
 
 ### GitHub Copilot (VS Code, CLI)
@@ -194,7 +194,7 @@ An AI app can send the contents of a deck elsewhere with its other tools, such a
 Copilot in VS Code and GitHub Copilot CLI read the same user file, `~/.copilot/mcp-config.json` (under `COPILOT_HOME` if set). With Copilot CLI, one line registers it:
 
 ```bash
-copilot mcp add slidecraft -- slidecraft-mcp
+copilot mcp add alledito -- alledito-mcp
 ```
 
 To write the file yourself, add it under `mcpServers` (each server with `"type": "stdio"`):
@@ -202,9 +202,9 @@ To write the file yourself, add it under `mcpServers` (each server with `"type":
 ```json
 {
   "mcpServers": {
-    "slidecraft": {
+    "alledito": {
       "type": "stdio",
-      "command": "slidecraft-mcp",
+      "command": "alledito-mcp",
       "tools": ["*"]
     }
   }
@@ -214,29 +214,29 @@ To write the file yourself, add it under `mcpServers` (each server with `"type":
 VS Code's `.vscode/mcp.json` and profile `mcp.json` (the `servers` format) belong to the Local harness, which VS Code plans to remove in 2027-02. For new setups use `~/.copilot/mcp-config.json` above ([VS Code MCP configuration](https://code.visualstudio.com/docs/agents/reference/mcp-configuration), [Copilot CLI MCP](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers)).
 
 ::: details Registering when a Windows client cannot spawn a `.cmd`, on v0.5.0 or older, with an AppImage, or with the source version (B)
-- **Windows**: from v0.6.0 on, `slidecraft-mcp` (really `slidecraft-mcp.cmd`) is on PATH. If your client cannot spawn a `.cmd` directly, set `command` to `cmd` and `args` to `["/c", "slidecraft-mcp"]` (Claude Code: `claude mcp add slidecraft -- cmd /c slidecraft-mcp`).
-- **Installers v0.5.0 or older** (no launcher): register the **absolute path to the bundled node plus `cli.cjs`**. Windows: `command` = `<install dir>\node.exe`, `args` = `["<install dir>\cli.cjs"]` (same folder). Linux: `command` = `/usr/bin/node`, `args` = `["/usr/lib/SlideCraft/cli.cjs"]`.
-- **AppImage**: run `./SlideCraft_<ver>_amd64.AppImage --appimage-extract` and set `command` to the absolute path of `squashfs-root/usr/bin/slidecraft-mcp`.
-- **Source version (B)**: set `command` to `node` and `args` to `["/absolute/path/to/slidecraft/dist/mcp/cli.js"]` (an absolute path). In Claude Code: `claude mcp add slidecraft -- node /absolute/path/to/slidecraft/dist/mcp/cli.js`.
+- **Windows**: from v0.6.0 on, `alledito-mcp` (really `alledito-mcp.cmd`) is on PATH. If your client cannot spawn a `.cmd` directly, set `command` to `cmd` and `args` to `["/c", "alledito-mcp"]` (Claude Code: `claude mcp add alledito -- cmd /c alledito-mcp`).
+- **Installers v0.5.0 or older** (no launcher): register the **absolute path to the bundled node plus `cli.cjs`**. Windows: `command` = `<install dir>\node.exe`, `args` = `["<install dir>\cli.cjs"]` (same folder). Linux: `command` = `/usr/bin/node`, `args` = `["/usr/lib/Alledito/cli.cjs"]`.
+- **AppImage**: run `./Alledito_<ver>_amd64.AppImage --appimage-extract` and set `command` to the absolute path of `squashfs-root/usr/bin/alledito-mcp`.
+- **Source version (B)**: set `command` to `node` and `args` to `["/absolute/path/to/slidecraft/dist/mcp/cli.js"]` (an absolute path). In Claude Code: `claude mcp add alledito -- node /absolute/path/to/slidecraft/dist/mcp/cli.js`.
 
-In all of these cases Copilot also needs `"type": "stdio"` (Copilot CLI: `copilot mcp add slidecraft -- <command> <args>`). For the per-OS mechanics and caveats, see the [MCP server specification](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md).
+In all of these cases Copilot also needs `"type": "stdio"` (Copilot CLI: `copilot mcp add alledito -- <command> <args>`). For the per-OS mechanics and caveats, see the [MCP server specification](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md).
 :::
 
-After registration, SlideCraft's tools (described below) become visible to the agent.
+After registration, Alledito's tools (described below) become visible to the agent.
 
 ::: warning Don't register the HTTP endpoint directly (anti-pattern)
-For every client, register the **stdio command (`slidecraft-mcp`) only** — the single entry shown above. Do **not**
+For every client, register the **stdio command (`alledito-mcp`) only** — the single entry shown above. Do **not**
 register the collab host's **HTTP endpoint (`http://127.0.0.1:PORT/mcp` + bearer token)** with your agent directly.
 The collab host's **port is ephemeral and its token rotates on every launch** by design (deliberately not pinned, for
 security), so a direct registration forces you to **rewrite the config every time you restart the GUI**.
 
-If you register `slidecraft-mcp` instead, the CLI looks for the host on every tool call and **forwards** to its HTTP endpoint
+If you register `alledito-mcp` instead, the CLI looks for the host on every tool call and **forwards** to its HTTP endpoint
 while the GUI is running (the CLI fetches the port/token internally — **you never touch them**); with no GUI it runs solo.
 So **one static config auto-switches between collab and solo, and the port/token chase disappears** (the adaptive front,
 ADR-0033).
 
 If you're already registering the HTTP endpoint directly, remove it and switch to the stdio command
-(Claude Code: `claude mcp remove slidecraft` → `claude mcp add slidecraft -- slidecraft-mcp`).
+(Claude Code: `claude mcp remove alledito` → `claude mcp add alledito -- alledito-mcp`).
 :::
 
 ---
@@ -369,7 +369,7 @@ AI apps that support MCP prompts offer these in a menu or as slash commands.
 | Tool | Role |
 |---|---|
 | `validate_deck()` | Deck validation plus `exportReadiness` (scans for un-convertible Mermaid) |
-| `save_project()` | Saves a `.scft`. It goes to the SlideCraft folder in Documents and `{path, file}` is returned (`includeBase64: true` returns the contents as `{dataBase64}` instead of a file). The three below work the same way |
+| `save_project()` | Saves a `.scft`. It goes to the Alledito folder in Documents and `{path, file}` is returned (`includeBase64: true` returns the contents as `{dataBase64}` instead of a file). The three below work the same way |
 | `export_pptx(onUnsupportedMermaid?, charts?)` | Generates a `.pptx` headlessly as native vectors and returns `{dataBase64, skipped}`. `charts: "native"` turns pie, bar, line and radar charts into PowerPoint charts whose data can be edited |
 | `export_pdf(onUnsupportedMermaid?)` | Prints the deck to PDF and returns `{dataBase64, pages, skipped}` (one slide per page, selectable text; needs a local Chrome/Edge) |
 | `export_png(onUnsupportedMermaid?)` | Turns every slide into a PNG (1920×1080) in one ZIP, numbered in order, and returns `{dataBase64, slides, width, height, skipped}` (needs a local Chrome/Edge; for a long deck, start with `--root` to write a file instead) |
@@ -398,7 +398,7 @@ The flow an agent follows is roughly as follows.
    For overflow, shorten, rearrange or divide, whichever suits the content (no slide is split automatically). The same issue is never sent twice, so leaving one on purpose is fine.
    When done, call `get_deck_issues` once to check the whole deck.
 4. **Validate** — Check `exportReadiness` with `validate_deck`.
-5. **Output** — `export_pptx` (or `save_project`) makes the file, in the SlideCraft folder in Documents.
+5. **Output** — `export_pptx` (or `save_project`) makes the file, in the Alledito folder in Documents.
 
 ::: details How errors are returned (overview)
 Every rejection returns as JSON with `{ ok: false }`, and only unexpected exceptions become `isError: true`.
@@ -411,7 +411,7 @@ carry a machine-readable `code`. For the full contract, see
 
 ## Collaborative Host Mode (GUI Launches → AI Rides Along on the Same Deck)
 
-You register **one command** (`slidecraft serve` / `slidecraft mcp`), and it **checks on every tool call whether the GUI
+You register **one command** (`alledito serve` / `alledito mcp`), and it **checks on every tool call whether the GUI
 is running** (an adaptive front — ADR-0033). If the GUI is hosting a collab session, the AI **rides along**
 on it and edits the decks the human gave it (otherwise it runs solo). **You never write two MCP configs.**
 
@@ -431,7 +431,7 @@ When the GUI and AI edits conflict, it is detected via optimistic locking and th
 
 ## About Data Transmission (Egress)
 
-- `slidecraft serve` itself sends nothing to the cloud or to an LLM.
+- `alledito serve` itself sends nothing to the cloud or to an LLM.
 - However, **the moment you connect to an agent, the deck's contents are passed to that agent's model**.
   The very choice to "connect" is opt-in egress. When handling confidential slides,
   make the call based on whether you are connecting to a local or cloud agent.

@@ -21,10 +21,10 @@ afterEach(() => mockedFetch.mockReset());
 
 describe("fetchLatestRelease — one request, tag + assets", () => {
   it("returns the tag and each asset's name + download URL; the tag-only helper is the same request", async () => {
-    mockedFetch.mockResolvedValue(jsonResponse({ tag_name: "v0.6.0", assets: [dl("slidecraft-win32-x64.mcpb"), { name: 3 }] }));
+    mockedFetch.mockResolvedValue(jsonResponse({ tag_name: "v0.6.0", assets: [dl("alledito-win32-x64.mcpb"), { name: 3 }] }));
     await expect(fetchLatestRelease()).resolves.toEqual({
       tag: "v0.6.0",
-      assets: [{ name: "slidecraft-win32-x64.mcpb", url: `${MCPB_DOWNLOAD_PREFIX}v0.6.0/slidecraft-win32-x64.mcpb` }],
+      assets: [{ name: "alledito-win32-x64.mcpb", url: `${MCPB_DOWNLOAD_PREFIX}v0.6.0/alledito-win32-x64.mcpb` }],
     });
     mockedFetch.mockResolvedValue(jsonResponse({ tag_name: "v0.6.0" }));
     await expect(fetchLatestReleaseTag()).resolves.toBe("v0.6.0");
@@ -33,24 +33,24 @@ describe("fetchLatestRelease — one request, tag + assets", () => {
 });
 
 describe("pickMcpbDownload — this OS's bundle from the latest release", () => {
-  const release = { tag: "v0.6.0", assets: [dl("slidecraft-darwin-arm64.mcpb"), dl("slidecraft-win32-x64.mcpb"), dl("SlideCraft_0.6.0_x64-setup.exe")].map((a) => ({ name: a.name, url: a.browser_download_url })) };
+  const release = { tag: "v0.6.0", assets: [dl("alledito-darwin-arm64.mcpb"), dl("alledito-win32-x64.mcpb"), dl("Alledito_0.6.0_x64-setup.exe")].map((a) => ({ name: a.name, url: a.browser_download_url })) };
 
   it("Windows → the win32-x64 bundle", () => {
     expect(pickMcpbDownload(release, "windows")).toEqual({
-      kind: "available", tag: "v0.6.0", name: "slidecraft-win32-x64.mcpb", url: `${MCPB_DOWNLOAD_PREFIX}v0.6.0/slidecraft-win32-x64.mcpb`,
+      kind: "available", tag: "v0.6.0", name: "alledito-win32-x64.mcpb", url: `${MCPB_DOWNLOAD_PREFIX}v0.6.0/alledito-win32-x64.mcpb`,
     });
   });
   it("macOS → the darwin-arm64 bundle", () => {
-    expect(pickMcpbDownload(release, "macos")).toMatchObject({ kind: "available", name: "slidecraft-darwin-arm64.mcpb" });
+    expect(pickMcpbDownload(release, "macos")).toMatchObject({ kind: "available", name: "alledito-darwin-arm64.mcpb" });
   });
   it("Linux has no Claude Desktop → unsupported (not a broken link)", () => {
     expect(pickMcpbDownload(release, "linux")).toEqual({ kind: "unsupported" });
   });
   it("a release from before .mcpb existed → missing, naming the tag and the expected file", () => {
-    expect(pickMcpbDownload({ tag: "v0.5.1", assets: [] }, "windows")).toEqual({ kind: "missing", tag: "v0.5.1", name: "slidecraft-win32-x64.mcpb" });
+    expect(pickMcpbDownload({ tag: "v0.5.1", assets: [] }, "windows")).toEqual({ kind: "missing", tag: "v0.5.1", name: "alledito-win32-x64.mcpb" });
   });
   it("refuses a download URL outside this repository's release downloads (the opener allowlist)", () => {
-    const bad = { tag: "v0.6.0", assets: [{ name: "slidecraft-win32-x64.mcpb", url: "https://evil.example/slidecraft-win32-x64.mcpb" }] };
+    const bad = { tag: "v0.6.0", assets: [{ name: "alledito-win32-x64.mcpb", url: "https://evil.example/alledito-win32-x64.mcpb" }] };
     expect(pickMcpbDownload(bad, "windows")).toEqual({ kind: "error", error: expect.stringContaining("https://evil.example/") });
   });
 });

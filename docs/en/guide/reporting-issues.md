@@ -1,6 +1,6 @@
 # Reporting Issues
 
-If something isn't working while you use SlideCraft, the result isn't what you expected, or you'd like a feature added—
+If something isn't working while you use Alledito, the result isn't what you expected, or you'd like a feature added—
 let us know by opening a GitHub Issue. The more reproducible information you provide, the faster we can fix it.
 This page explains how to write a good report and how to gather the information that helps us most.
 
@@ -49,7 +49,7 @@ Instead, report them through GitHub's **Security Advisory (private)**:
 Through this channel, your report is kept private until a fix is ready.
 :::
 
-The background of SlideCraft's security design (local execution, images only as data URIs, BYOK keys stored in the OS keychain, and so on)
+The background of Alledito's security design (local execution, images only as data URIs, BYOK keys stored in the OS keychain, and so on)
 is documented in the repository's ADRs (`docs/adr/0010-security-model.md` and others).
 
 ---
@@ -61,7 +61,7 @@ If we can reproduce it, we can usually fix it. Please gather the following.
 ### 1. Environment (OS and version)
 
 - **OS and version** — e.g., Windows 11 23H2 / macOS 14.5 (Apple Silicon) / Ubuntu 24.04
-- **SlideCraft version** — which build from [Releases](https://github.com/zyuuryuu/slidecraft/releases)
+- **Alledito version** — which build from [Releases](https://github.com/zyuuryuu/slidecraft/releases)
   (e.g., `v0.7.0`, or which of `.msi` / `.dmg` / `.AppImage` / `.deb` you installed)
 - **How you obtained it** — installer directly / Homebrew cask / built from source (`npm run tauri dev`)
 - **If AI-related** — the built-in offline AI or an external provider (BYOK). Also the tier (Small / Balanced).
@@ -131,7 +131,7 @@ Paste the following into the body of a new Issue and fill it in.
 
 ## 環境
 - OS:
-- SlideCraft バージョン:
+- Alledito バージョン:
 - 入手方法（インストーラ / Homebrew / ソース）:
 - AI（内蔵 / BYOK / 未使用）:
 
@@ -156,7 +156,7 @@ Paste the following into the body of a new Issue and fill it in.
 
 ## Where to find logs and diagnostics
 
-SlideCraft writes diagnostic messages to **standard error (stderr)** at key points during startup and generation.
+Alledito writes diagnostic messages to **standard error (stderr)** at key points during startup and generation.
 For issues where the app freezes on launch or crashes immediately, this output is a valuable clue.
 
 ### Launch from a terminal to see the output
@@ -168,30 +168,30 @@ to that terminal. The advantage is that you can capture messages right up to the
 
 ```bash [Linux]
 # AppImage をそのまま端末から実行（インストール済みなら実体パスを指定）
-./SlideCraft*.AppImage
+./Alledito*.AppImage
 # 出力ごとファイルに残す
-./SlideCraft*.AppImage 2>&1 | tee slidecraft.log
+./Alledito*.AppImage 2>&1 | tee alledito.log
 ```
 
 ```bash [macOS]
 # .app の実体を直接起動すると stderr がこの端末に出る
-/Applications/SlideCraft.app/Contents/MacOS/SlideCraft
+/Applications/Alledito.app/Contents/MacOS/diagram-pipeline-desktop
 ```
 
 ```powershell [Windows]
 # インストール先の実行ファイルを PowerShell から起動
-& "$env:LOCALAPPDATA\SlideCraft\SlideCraft.exe"
+& "$env:LOCALAPPDATA\Alledito\diagram-pipeline-desktop.exe"
 ```
 
 :::
 
-Lines like `[slidecraft] …` / `[local_ai] …` that appear are the diagnostic messages.
+Lines like `[alledito] …` / `[local_ai] …` that appear are the diagnostic messages.
 They help isolate launch failures and AI sidecar problems, so please paste the **full text** into your Issue
 (you may redact parts you'd rather not share, such as paths or machine names).
 
 ### Where the app stores its data
 
-SlideCraft's persistent data—such as the built-in AI's model weights and integration runtimes—lives in the OS's standard
+Alledito's persistent data—such as the built-in AI's model weights and integration runtimes—lives in the OS's standard
 **application data area** (identifier `com.slidecraft.desktop`).
 You may want to know this location for troubleshooting or for re-downloading a model.
 

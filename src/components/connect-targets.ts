@@ -23,7 +23,7 @@ export const CONNECT_TARGETS: readonly ConnectTarget[] = ["claude", "copilot", "
 /** Claude の中の出し分け: Claude Code（`claude mcp add`）か Claude Desktop（設定ファイル。`.mcpb` でも入れられる）。 */
 export type ClaudeApp = "code" | "desktop";
 
-const NAME = "slidecraft";
+const NAME = "alledito";
 
 function entry(info: McpInstallInfo | null): { command: string; args?: string[] } {
   const [command, ...args] = serverArgv(info);

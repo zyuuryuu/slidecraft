@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-SlideCraft is an early (0.x) release with no LTS. Security fixes are made against the latest release
+Alledito is an early (0.x) release with no LTS. Security fixes are made against the latest release
 and `main`; older 0.x versions are not separately patched. Please use the most recent release.
 
 | Version | Supported |
@@ -26,7 +26,7 @@ fix before any public disclosure.
 
 ## Scope and threat model
 
-SlideCraft is a **local-first desktop app**. Its security posture is documented in
+Alledito is a **local-first desktop app**. Its security posture is documented in
 [ADR-0010 (security model)](docs/adr/0010-security-model.md) and
 [ADR-0016 (security review)](docs/adr/0016-security-review-theme4.md). In brief:
 

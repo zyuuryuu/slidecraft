@@ -63,7 +63,7 @@ export interface CollabHostOptions {
   hostJsonPath?: string | null;
   /** #512: local JSONL call log for every connection (collab-gui and collab-ai); null/absent = OFF. */
   metricsPath?: string | null;
-  /** ADR-0051: where an AI's exports are written (host-main.ts passes the user's SlideCraft folder). */
+  /** ADR-0051: where an AI's exports are written (host-main.ts passes the user's Alledito folder). */
   outputDir?: () => string;
 }
 
@@ -343,7 +343,7 @@ function applicationOf(clientInfo: unknown, req: IncomingMessage): { info: Clien
 }
 
 /** #907: a modern AI request without a live attach handle — it did not apply through the adapter. */
-const NO_ATTACH = new GuardError("この接続は MCP 2026-07-28 で、SlideCraft への申し込みがありません。AI アプリには `slidecraft-mcp`（stdio）を登録してください。協働ホストへ HTTP で直接つなぐ場合は 2025 系の版でつないでください。", "authorization-denied");
+const NO_ATTACH = new GuardError("この接続は MCP 2026-07-28 で、Alledito への申し込みがありません。AI アプリには `alledito-mcp`（stdio）を登録してください。協働ホストへ HTTP で直接つなぐ場合は 2025 系の版でつないでください。", "authorization-denied");
 
 /** #1008: a handle this host does not know (given back, or dropped as the least recently used). Not the human's refusal —
  *  the adapter applies again with its kept secret and repeats the call (adaptive-front.ts). */
@@ -352,8 +352,8 @@ const EXPIRED = new GuardError("この接続の申し込みは期限切れです
 /** The never-silent refusal for an AI call that is not (or no longer) allowed. */
 function refusal(st: ConnStatus | undefined, reason?: DenyReason): GuardError {
   if (st === "denied" && reason === "proof-failed")
-    return new GuardError("この AI クライアントは許可済みの組（名前・版・client ID）を名乗りましたが、その許可の証明に失敗したため拒否しました（理由: proof-failed）。正規のクライアントが証明を失った場合は、SlideCraft の上部バーの「AI」→「…」→「接続の設定」→「つながらないとき」→「詳細」の「接続を許可したクライアント」で許可を取り消してから、つなぎ直してください。", "authorization-denied");
-  if (st === "denied") return new GuardError("SlideCraft の GUI でこの接続は拒否されました。GUI の deck には触れられません。", "authorization-denied");
-  if (st === "revoked") return new GuardError("SlideCraft の GUI でこの接続の許可が取り消されました。つなぎ直すと、もう一度許可を求めます。", "authorization-revoked");
-  return new GuardError("SlideCraft の画面に「接続を求めています」というダイアログが出ています。利用者に［許可］を押してもらってください。許可した後に同じ呼び出しをやり直してください。", "authorization-pending");
+    return new GuardError("この AI クライアントは許可済みの組（名前・版・client ID）を名乗りましたが、その許可の証明に失敗したため拒否しました（理由: proof-failed）。正規のクライアントが証明を失った場合は、Alledito の上部バーの「AI」→「…」→「接続の設定」→「つながらないとき」→「詳細」の「接続を許可したクライアント」で許可を取り消してから、つなぎ直してください。", "authorization-denied");
+  if (st === "denied") return new GuardError("Alledito の GUI でこの接続は拒否されました。GUI の deck には触れられません。", "authorization-denied");
+  if (st === "revoked") return new GuardError("Alledito の GUI でこの接続の許可が取り消されました。つなぎ直すと、もう一度許可を求めます。", "authorization-revoked");
+  return new GuardError("Alledito の画面に「接続を求めています」というダイアログが出ています。利用者に［許可］を押してもらってください。許可した後に同じ呼び出しをやり直してください。", "authorization-pending");
 }

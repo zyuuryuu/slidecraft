@@ -111,7 +111,7 @@ describe("solo stdio front — server/discover as the very first message (#518)"
     // The legacy handshake still works afterwards.
     io.stdin.write(line(INITIALIZE));
     const init = (await io.waitFor(10, 2000)) as { result: { protocolVersion: string; serverInfo: { name: string } } };
-    expect(init.result.serverInfo.name).toBe("slidecraft");
+    expect(init.result.serverInfo.name).toBe("alledito");
     io.stdin.write(line(INITIALIZED));
     io.stdin.write(line(TOOLS_LIST));
     const tools = (await io.waitFor(11, 2000)) as { result: { tools: unknown[] } };
@@ -211,7 +211,7 @@ describe("forward front — the probe is answered locally and never reaches the 
 
     io.stdin.write(line(INITIALIZE));
     const init = (await io.waitFor(10, 2000)) as { result: { serverInfo: { name: string } } };
-    expect(init.result.serverInfo.name).toBe("slidecraft");
+    expect(init.result.serverInfo.name).toBe("alledito");
     io.stdin.write(line(INITIALIZED));
 
     io.stdin.write(line({ jsonrpc: "2.0", id: 12, method: "tools/call", params: { name: "get_project_info", arguments: {} } }));
@@ -250,7 +250,7 @@ describe("forward front — the probe is answered locally and never reaches the 
     io.stdin.write(line(probe));
     const r = (await io.waitFor("discover-1", 1000)) as { result?: { supportedVersions?: string[]; _meta?: Record<string, { name?: string }> } };
     expect(r.result?.supportedVersions).toEqual(["2026-07-28"]);
-    expect(r.result?._meta?.["io.modelcontextprotocol/serverInfo"]?.name).toBe("slidecraft");
+    expect(r.result?._meta?.["io.modelcontextprotocol/serverInfo"]?.name).toBe("alledito");
     await front.close();
     await solo.close();
   });

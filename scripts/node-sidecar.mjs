@@ -10,7 +10,7 @@
 //
 // Consumers (pinned against each other by tests/linux-node-sidecar.test.ts, R8): stage-node.mjs (staged
 // file name), build-desktop.mjs (overlay args), ci.yml / release.yml (the same args spelled out),
-// src-tauri/src/collab.rs (runtime resolution) and scripts/slidecraft-mcp (PATH launcher).
+// src-tauri/src/collab.rs (runtime resolution) and scripts/alledito-mcp (PATH launcher).
 
 export const BUNDLE_OVERLAY = "src-tauri/tauri.bundle.conf.json";
 export const LINUX_BUNDLE_OVERLAY = "src-tauri/tauri.bundle.linux.conf.json";

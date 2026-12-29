@@ -38,7 +38,7 @@ export type GuardCode =
   | "ambiguous-input" // both dataBase64/templateBase64 AND path/templatePath were supplied
   | "missing-input" // neither dataBase64/templateBase64 NOR path/templatePath was supplied
   // ADR-0040 (#727) — the always-on collab host: client approval + the GUI deck's seed wait:
-  | "authorization-pending" // this AI client is waiting for [許可] in the SlideCraft GUI (retry after allowing)
+  | "authorization-pending" // this AI client is waiting for [許可] in the Alledito GUI (retry after allowing)
   | "authorization-denied" // the human denied it (or deny-all / too many waiting) — keep working solo
   | "authorization-expired" // ADR-0047 D1: the host no longer knows this attach handle — the adapter re-applies by itself
   | "authorization-revoked" // the human revoked it in the 協働 panel — apply again

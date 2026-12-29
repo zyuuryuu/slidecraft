@@ -61,7 +61,7 @@ describe("SKILL.md — size ratchet (#521: ≤ 40 lines, ≤ 4k chars)", () => {
     expect(SKILL.length).toBeLessThanOrEqual(4000);
   });
   it("keeps the Agent-Skills frontmatter (name + description)", () => {
-    expect(SKILL.startsWith("---\nname: slidecraft\n")).toBe(true);
+    expect(SKILL.startsWith("---\nname: alledito\n")).toBe(true);
     expect(SKILL).toMatch(/^description: >-/m);
   });
 });

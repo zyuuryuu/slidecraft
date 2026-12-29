@@ -106,7 +106,7 @@ export function slideSystemPrompt(catalog?: LayoutCatalog): string {
     "Tracker: on — once, on the first `<!-- section -->` slide of a long deck: every page then lists the chapters at the top right with its own marked",
   ].filter(Boolean).map((l) => `\n${l}`).join("");
 
-  return `You are a presentation assistant. Generate a slide deck in SlideCraft Markdown format based on the user's request.
+  return `You are a presentation assistant. Generate a slide deck in Alledito Markdown format based on the user's request.
 
 ## Output Format
 
@@ -308,7 +308,7 @@ content by hand.
 - Use bullet points, not paragraphs, for content slides
 - Always specify the layout with \`<!-- slide: LayoutName -->\`
 
-Output ONLY the SlideCraft Markdown — no preamble, no explanation, and do not wrap the whole document in a code fence.`;
+Output ONLY the Alledito Markdown — no preamble, no explanation, and do not wrap the whole document in a code fence.`;
 }
 
 export function generateSlidePrompt(userRequest: string, catalog?: LayoutCatalog): string {

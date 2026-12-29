@@ -1,6 +1,6 @@
 # 問題の報告
 
-SlideCraft を使っていて、うまく動かない・期待どおりの結果にならない・こういう機能がほしい——
+Alledito を使っていて、うまく動かない・期待どおりの結果にならない・こういう機能がほしい——
 そんなときは GitHub の Issue でお知らせください。再現できる情報がそろっているほど早く直せます。
 このページでは、良い報告の書き方と、報告に添えると役立つ情報のまとめ方を案内します。
 
@@ -50,7 +50,7 @@ Issue を立てる前に、どちらの種類かを見分けておくと、テ�
 このチャネルでは、報告内容は修正が用意できるまで非公開に保たれます。
 :::
 
-SlideCraft のセキュリティ設計（ローカル実行・画像はデータ URI のみ・BYOK キーの OS キーチェーン保管など）
+Alledito のセキュリティ設計（ローカル実行・画像はデータ URI のみ・BYOK キーの OS キーチェーン保管など）
 の背景は、リポジトリの ADR（`docs/adr/0010-security-model.md` ほか）にまとまっています。
 
 ---
@@ -62,7 +62,7 @@ SlideCraft のセキュリティ設計（ローカル実行・画像はデータ
 ### 1. 環境（OS とバージョン）
 
 - **OS と版** — 例：Windows 11 23H2 / macOS 14.5（Apple Silicon）/ Ubuntu 24.04
-- **SlideCraft のバージョン** — [Releases](https://github.com/zyuuryuu/slidecraft/releases) のどのビルドか
+- **Alledito のバージョン** — [Releases](https://github.com/zyuuryuu/slidecraft/releases) のどのビルドか
   （例：`v0.7.0`、または `.msi` / `.dmg` / `.AppImage` / `.deb` のどれで入れたか）
 - **入手方法** — インストーラ直接 / Homebrew cask / ソースからビルド（`npm run tauri dev`）
 - **AI 関連なら** — 内蔵オフライン AI か、外部プロバイダ（BYOK）か。ティア（Small / Balanced）も。
@@ -132,7 +132,7 @@ gantt:
 
 ## 環境
 - OS:
-- SlideCraft バージョン:
+- Alledito バージョン:
 - 入手方法（インストーラ / Homebrew / ソース）:
 - AI（内蔵 / BYOK / 未使用）:
 
@@ -157,7 +157,7 @@ gantt:
 
 ## ログ・診断情報の場所
 
-SlideCraft は起動・生成の要所で診断メッセージを**標準エラー出力（stderr）**に書き出します。
+Alledito は起動・生成の要所で診断メッセージを**標準エラー出力（stderr）**に書き出します。
 アプリが起動時に固まる・すぐ落ちるといった不具合では、この出力が手がかりになります。
 
 ### 端末（ターミナル）から起動して出力を見る
@@ -169,30 +169,30 @@ SlideCraft は起動・生成の要所で診断メッセージを**標準エラ�
 
 ```bash [Linux]
 # AppImage をそのまま端末から実行（インストール済みなら実体パスを指定）
-./SlideCraft*.AppImage
+./Alledito*.AppImage
 # 出力ごとファイルに残す
-./SlideCraft*.AppImage 2>&1 | tee slidecraft.log
+./Alledito*.AppImage 2>&1 | tee alledito.log
 ```
 
 ```bash [macOS]
 # .app の実体を直接起動すると stderr がこの端末に出る
-/Applications/SlideCraft.app/Contents/MacOS/SlideCraft
+/Applications/Alledito.app/Contents/MacOS/diagram-pipeline-desktop
 ```
 
 ```powershell [Windows]
 # インストール先の実行ファイルを PowerShell から起動
-& "$env:LOCALAPPDATA\SlideCraft\SlideCraft.exe"
+& "$env:LOCALAPPDATA\Alledito\diagram-pipeline-desktop.exe"
 ```
 
 :::
 
-出てくる `[slidecraft] …` / `[local_ai] …` といった行が診断メッセージです。
+出てくる `[alledito] …` / `[local_ai] …` といった行が診断メッセージです。
 起動失敗・AI サイドカーの不調を切り分けるのに役立つので、Issue に**全文**を貼ってください
 （パスやマシン名など、共有したくない部分は伏せて構いません）。
 
 ### アプリのデータ保存場所
 
-内蔵 AI のモデル重みや連携ランタイムなど、SlideCraft の永続データは OS 標準の
+内蔵 AI のモデル重みや連携ランタイムなど、Alledito の永続データは OS 標準の
 **アプリケーションデータ領域**（識別子 `com.slidecraft.desktop`）に置かれます。
 不具合の切り分けや、モデル再ダウンロードのために場所を知りたいことがあります。
 

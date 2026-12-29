@@ -27,7 +27,7 @@ export interface LevelSpacing {
   indent?: number; // pt（負＝吊り下げ）
   before?: { pt: number } | { lines: number };
   after?: { pt: number } | { lines: number };
-  line?: number; // 行間の倍率（`<a:lnSpc>` の spcPct。1 ＝ 100%）。SlideCraft が作ったテンプレだけで読む（#977）
+  line?: number; // 行間の倍率（`<a:lnSpc>` の spcPct。1 ＝ 100%）。Alledito が作ったテンプレだけで読む（#977）
   spread?: number; // 項目の少ないスライドで、段落の前のあきに掛ける倍率（body-balance がスライドごとに決める・先頭の要素だけが持つ）
 }
 
@@ -52,7 +52,7 @@ function lineSpacing(block: string): number | undefined {
 
 /**
  * 行間の倍率を外した写し（#977）。社外のテンプレは、行間を読むと溢れの見積もりが変わる（会社の資料の警告が
- * 変わる）ので、SlideCraft が作ったテンプレ以外ではこれまでどおり 100% とみなす。
+ * 変わる）ので、Alledito が作ったテンプレ以外ではこれまでどおり 100% とみなす。
  */
 export const withoutLineSpacing = (levels: readonly LevelSpacing[]): LevelSpacing[] => levels.map((l) => ({ ...l, line: undefined }));
 

@@ -5,7 +5,7 @@
  * The point (project-wide priority): keep the model's job tiny. It produces a
  * DeckPlan — slide "kind" + plain title/bullets — and the ENGINE owns every
  * structural decision (which layout, which placeholder idx, bold headings,
- * column splitting). A model never has to know the SlideCraft Markdown DSL or
+ * column splitting). A model never has to know the Alledito Markdown DSL or
  * the 30 layout names, so even a small/local model can stay on-format.
  */
 

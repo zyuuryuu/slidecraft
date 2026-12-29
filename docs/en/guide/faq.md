@@ -1,6 +1,6 @@
 # FAQ / Troubleshooting
 
-Here's a roundup of the common pitfalls you might hit while using SlideCraft, along with how to fix them.
+Here's a roundup of the common pitfalls you might hit while using Alledito, along with how to fix them.
 Each entry is organized as "symptom → cause → fix." Where a fuller explanation exists, each entry
 links out to it.
 
@@ -15,7 +15,7 @@ Use your browser's in-page search (Ctrl/Cmd + F) and type a keyword from your sy
 
 ### An image shows up as body text instead of becoming an image
 
-**Cause**: SlideCraft only embeds an image when it's a **data URI (`data:image/...;base64,...`)**.
+**Cause**: Alledito only embeds an image when it's a **data URI (`data:image/...;base64,...`)**.
 Remote URLs (`https://…`), local paths (`./logo.png` or `C:\...`), `javascript:`, and the like are,
 for safety, not turned into images and are treated as plain **body text** instead.
 
@@ -117,14 +117,14 @@ switch to one of the supported types above.
 **Fix**: The cleanest route is via the Homebrew cask.
 
 ```bash
-brew install --cask zyuuryuu/slidecraft/slidecraft
+brew install --cask zyuuryuu/slidecraft/alledito
 ```
 
 `brew` strips the quarantine attribute on install, so it opens without a first-launch warning.
 If you downloaded the `.dmg` directly, either **right-click → "Open"** the first time only, or run:
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/SlideCraft.app
+xattr -dr com.apple.quarantine /Applications/Alledito.app
 ```
 
 Installation methods by OS are collected in the [Installation Guide](/en/guide/installation).
@@ -158,7 +158,7 @@ For details, see the [Installation Guide](/en/guide/installation).
 ```
 
 ::: tip Body text is never shrunk
-SlideCraft does not "shrink the body font to force everything in."
+Alledito does not "shrink the body font to force everything in."
 Only a page that does not fit uses the size of the template's nested bullets (12pt or larger).
 It does not cut text or add slides on its own either: it warns you that the text does not fit.
 Titles are the exception: a title that does not fit is shrunk by up to 30%, and you get a warning if it still overflows. For details, see the
@@ -187,7 +187,7 @@ creating templates are covered in [Templates](/en/guide/templates).
 
 ### I want to use it from an AI agent (Claude Desktop / Claude Code, etc.)
 
-**Fix**: Open **✨ AI** on the top bar. It lists the AI apps on this PC; press **Add to … settings**, ask that app something, and press **Allow** in SlideCraft.
+**Fix**: Open **✨ AI** on the top bar. It lists the AI apps on this PC; press **Add to … settings**, ask that app something, and press **Allow** in Alledito.
 For what to ask and how to undo changes, see [AI Setup](/en/guide/ai-setup#working-with-your-ai-app). For manual registration and the list of tools, see the
 [MCP Guide](/en/guide/mcp). The MCP server itself sends nothing to the cloud or to any LLM.
 
@@ -204,7 +204,7 @@ when you're done you can free the memory with "Stop."
 
 ### I get the feeling the diagrams and tables in the PPTX are pasted as images
 
-They aren't. In SlideCraft's PPTX output, diagrams and tables are written out as **editable native shapes**,
+They aren't. In Alledito's PPTX output, diagrams and tables are written out as **editable native shapes**,
 so you can tweak them directly in PowerPoint (they're not rasterized images).
 The only thing embedded as media is an **image** you inlined as a data URI.
 For the details of output, see [Two-Stage Editing and Export](/en/guide/editing-and-export).
@@ -212,7 +212,7 @@ For the details of output, see [Two-Stage Editing and Export](/en/guide/editing-
 ### I can't export a PDF or PNG
 
 PDF and PNG are made with the **Google Chrome or Microsoft Edge** installed on your computer.
-If you have neither, SlideCraft tells you so; install one and export again. For a PDF only, you can also export the HTML
+If you have neither, Alledito tells you so; install one and export again. For a PDF only, you can also export the HTML
 and save it from your browser's print dialog.
 
 ### Printing the standalone HTML breaks the layout
@@ -225,7 +225,7 @@ scale to 100% ("fit to page" off).
 
 ## License
 
-SlideCraft is provided under the **Apache License 2.0**. For attribution of third-party components, bundled binaries,
+Alledito is provided under the **Apache License 2.0**. For attribution of third-party components, bundled binaries,
 and AI model weights downloaded at runtime, see the repository's `NOTICE` and
 `THIRD-PARTY-NOTICES.md`.
 

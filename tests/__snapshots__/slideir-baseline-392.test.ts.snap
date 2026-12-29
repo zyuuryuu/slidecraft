@@ -862,7 +862,7 @@ exports[`#392 段 0: SlideIR snapshot (parseMdReport — deck + parse notices) >
               {
                 "segments": [
                   {
-                    "text": "2026-06-24 | SlideCraft",
+                    "text": "2026-06-24 | Alledito",
                   },
                 ],
               },
@@ -10286,7 +10286,7 @@ exports[`#392 段 0: md round-trip is a fixed point over the whole corpus > samp
 ## flowchart / sequence をネイティブ編集
 
 Category: DIAGRAM TEST
-Date: 2026-06-24 | SlideCraft
+Date: 2026-06-24 | Alledito
 Footer: YAML / JSON / Mermaid 切替の動作確認用
 
 ---

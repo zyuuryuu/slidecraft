@@ -1,6 +1,6 @@
 # Installation
 
-SlideCraft is a desktop app for Windows / macOS / Linux. Normally, you obtain the distribution installer for your OS
+Alledito is a desktop app for Windows / macOS / Linux. Normally, you obtain the distribution installer for your OS
 from [Releases](https://github.com/zyuuryuu/slidecraft/releases). You can also run it from source for development, but
 this is not needed for general use.
 
@@ -53,20 +53,20 @@ In the commands below, replace `0.7.0` with the version you downloaded.
 **AppImage (works on any distribution; recommended)**
 
 ```bash
-chmod +x SlideCraft_0.7.0_amd64.AppImage
-./SlideCraft_0.7.0_amd64.AppImage
+chmod +x Alledito_0.7.0_amd64.AppImage
+./Alledito_0.7.0_amd64.AppImage
 ```
 
 **Debian / Ubuntu family (.deb)**
 
 ```bash
-sudo apt install ./SlideCraft_0.7.0_amd64.deb
+sudo apt install ./Alledito_0.7.0_amd64.deb
 ```
 
 **Fedora / RHEL family (.rpm)**
 
 ```bash
-sudo dnf install ./SlideCraft-0.7.0-1.x86_64.rpm
+sudo dnf install ./Alledito-0.7.0-1.x86_64.rpm
 ```
 
 ::: details If the AppImage does not launch
@@ -74,7 +74,7 @@ Older distributions require FUSE. Install `libfuse2`, or run it extracted with `
 
 ```bash
 sudo apt install libfuse2          # Debian/Ubuntu
-./SlideCraft_0.7.0_amd64.AppImage --appimage-extract-and-run
+./Alledito_0.7.0_amd64.AppImage --appimage-extract-and-run
 ```
 :::
 
@@ -90,38 +90,38 @@ On an Intel Mac, build from source instead — see [Running from source for deve
 
 ```bash
 # Via tap (one shot)
-brew install --cask zyuuryuu/slidecraft/slidecraft
+brew install --cask zyuuryuu/slidecraft/alledito
 
 # Or add the tap first
 brew tap zyuuryuu/slidecraft
-brew install --cask slidecraft
+brew install --cask alledito
 ```
 
-`brew install --cask` strips the `com.apple.quarantine` attribute during installation. In most environments this lets you open the app without a first-launch warning, but **on newer macOS (Sequoia 15 and later), because the app is not notarized, you may see a warning like "'SlideCraft' may damage your Mac…" on first launch** (this does not mean the app is broken). In that case, you can open it as follows:
+`brew install --cask` strips the `com.apple.quarantine` attribute during installation. In most environments this lets you open the app without a first-launch warning, but **on newer macOS (Sequoia 15 and later), because the app is not notarized, you may see a warning like "'Alledito' may damage your Mac…" on first launch** (this does not mean the app is broken). In that case, you can open it as follows:
 
-**System Settings → Privacy & Security → (toward the bottom) "'SlideCraft' was blocked…" → "Open Anyway"** → then "Open" in the confirmation dialog. Once you allow it, it will launch normally from then on.
+**System Settings → Privacy & Security → (toward the bottom) "'Alledito' was blocked…" → "Open Anyway"** → then "Open" in the confirmation dialog. Once you allow it, it will launch normally from then on.
 
 ::: tip Tip for macOS 15 and later
 On macOS 15 (Sequoia) and later, the old "right-click → 'Open'" alone no longer works, so the **System Settings → "Open Anyway"** path above is the reliable method. This is the general behavior for non-notarized apps; the root-cause fix is Developer-ID signing + notarization ($99; see "Future" below).
 :::
 
 ::: tip Using it from an AI agent (no build required)
-The installers also **bundle and put on PATH** the MCP server that lets upstream AI (Claude Code / Cursor / Claude Desktop) drive SlideCraft (macOS/Homebrew since v0.2.0; Windows `.exe`/`.msi` and Linux `.deb`/`.rpm` since v0.6.0 — the PATH entry is per user and removed on uninstall). No source clone or system Node is needed; register it with `claude mcp add slidecraft -- slidecraft-mcp`. See the [MCP guide](/en/guide/mcp) for details.
+The installers also **bundle and put on PATH** the MCP server that lets upstream AI (Claude Code / Cursor / Claude Desktop) drive Alledito (macOS/Homebrew since v0.2.0; Windows `.exe`/`.msi` and Linux `.deb`/`.rpm` since v0.6.0 — the PATH entry is per user and removed on uninstall). No source clone or system Node is needed; register it with `claude mcp add alledito -- alledito-mcp`. See the [MCP guide](/en/guide/mcp) for details.
 :::
 
 ::: warning First-launch note when opening the .dmg directly on macOS
 If you download the `.dmg` directly instead of using Homebrew, the quarantine attribute remains, so Gatekeeper shows
-"'SlideCraft' is damaged and can't be opened" or "cannot verify the developer" and **blocks it as-is**.
+"'Alledito' is damaged and can't be opened" or "cannot verify the developer" and **blocks it as-is**.
 This stems from ad-hoc signing (not notarized) and does not mean the app is broken. Resolve it with either of the following.
 
 **Method A — Open via right-click (GUI)**
-Control-click (or right-click) SlideCraft.app in `/Applications` → **"Open"** →
+Control-click (or right-click) Alledito.app in `/Applications` → **"Open"** →
 click **"Open"** again in the dialog. Once you allow it, it will launch normally from then on.
 
 **Method B — Strip the quarantine attribute (Terminal)**
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/SlideCraft.app
+xattr -dr com.apple.quarantine /Applications/Alledito.app
 ```
 
 Because Apple Silicon (M series) cannot run any unsigned binary, ad-hoc signing is mandatory; the bundled
@@ -184,7 +184,7 @@ npm run tauri build  # Generate an installer for the running OS
 ```
 
 ::: tip Verifying it works
-If you want to use AI features after launching, see [AI setup](/en/guide/ai-setup); if you want to drive SlideCraft from an AI agent (Claude Desktop / Claude Code, etc.),
+If you want to use AI features after launching, see [AI setup](/en/guide/ai-setup); if you want to drive Alledito from an AI agent (Claude Desktop / Claude Code, etc.),
 see [MCP](/en/guide/mcp).
 :::
 

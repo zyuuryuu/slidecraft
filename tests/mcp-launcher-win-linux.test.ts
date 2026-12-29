@@ -1,12 +1,12 @@
 // Guards the Windows / Linux half of "one word registers the bundled MCP server" (#519, ADR-0022,
-// ADR-0038 D5). macOS gets `slidecraft-mcp` on PATH from the Homebrew cask; this file pins down the
+// ADR-0038 D5). macOS gets `alledito-mcp` on PATH from the Homebrew cask; this file pins down the
 // other two OSes: (1) a Windows `.cmd` launcher that resolves the bundled node.exe + cli.cjs relative
 // to itself (Tauri's NSIS/WiX put `resources` and `externalBin` sidecars FLAT in the install dir),
-// (2) the POSIX launcher ALSO working from the Linux .deb/.rpm/AppImage layout (/usr/bin/slidecraft-mcp
+// (2) the POSIX launcher ALSO working from the Linux .deb/.rpm/AppImage layout (/usr/bin/alledito-mcp
 // next to the /usr/bin/slidecraft-node sidecar — never /usr/bin/node, #527 / tests/linux-node-sidecar.test.ts —
 // cli.cjs under /usr/lib/<productName>/), (3) the installer-side PATH wiring
 // (NSIS hooks + WiX fragment: USER scope, removed on uninstall, visible in the installer UI), and (4) the
-// CI artifact check that proves the built .deb really contains a working /usr/bin/slidecraft-mcp.
+// CI artifact check that proves the built .deb really contains a working /usr/bin/alledito-mcp.
 //
 // The POSIX launcher is exercised for REAL against fake install trees (paths with spaces, Homebrew
 // symlink, argument pass-through, exit code). The .cmd / .nsh / .wxs cannot run on Linux, so they are
@@ -81,8 +81,8 @@ function effectiveBundle(platform: Platform): Overlay["bundle"] {
 // ─────────────────────────────────────────────────────────────────────────────
 // Windows launcher (.cmd) — content (cannot execute on Linux)
 // ─────────────────────────────────────────────────────────────────────────────
-describe("slidecraft-mcp.cmd — Windows launcher content", () => {
-  const cmd = lf(read("scripts/slidecraft-mcp.cmd"));
+describe("alledito-mcp.cmd — Windows launcher content", () => {
+  const cmd = lf(read("scripts/alledito-mcp.cmd"));
 
   it("is a quiet batch file that execs the SIBLING node.exe with the SIBLING cli.cjs and passes all args", () => {
     expect(cmd.trimStart().startsWith("@echo off")).toBe(true);
@@ -111,7 +111,7 @@ describe("slidecraft-mcp.cmd — Windows launcher content", () => {
 // ─────────────────────────────────────────────────────────────────────────────
 // POSIX launcher — real execution against fake install trees
 // ─────────────────────────────────────────────────────────────────────────────
-const sh = join(root, "scripts/slidecraft-mcp");
+const sh = join(root, "scripts/alledito-mcp");
 const skipPosix = process.platform === "win32";
 
 /** A fake `node` sidecar: records which node ran via an env marker, then execs the real Node so the
@@ -151,34 +151,34 @@ function run(launcher: string, args: string[], env: Record<string, string> = {})
   return { status: r.status, out, stderr: r.stderr };
 }
 
-describe.skipIf(skipPosix)("slidecraft-mcp (sh) — resolves the bundled node + cli.cjs from every shipped layout", () => {
+describe.skipIf(skipPosix)("alledito-mcp (sh) — resolves the bundled node + cli.cjs from every shipped layout", () => {
   let tmp: string;
   beforeAll(() => {
     // A space in the root dir exercises every unquoted-path bug at once.
-    tmp = mkdtempSync(join(tmpdir(), "slidecraft launcher "));
+    tmp = mkdtempSync(join(tmpdir(), "alledito launcher "));
   });
   afterAll(() => {
     rmSync(tmp, { recursive: true, force: true });
   });
 
-  it("Linux .deb/.rpm layout: /usr/bin/slidecraft-mcp → sibling /usr/bin/slidecraft-node + /usr/lib/<productName>/cli.cjs", () => {
+  it("Linux .deb/.rpm layout: /usr/bin/alledito-mcp → sibling /usr/bin/slidecraft-node + /usr/lib/<productName>/cli.cjs", () => {
     const r = join(tmp, "deb root");
-    installLauncher(join(r, "usr/bin/slidecraft-mcp"));
+    installLauncher(join(r, "usr/bin/alledito-mcp"));
     writeFakeNode(join(r, "usr/bin/slidecraft-node"));
     writeFakeCli(join(r, `usr/lib/${productName}/cli.cjs`));
-    const res = run(join(r, "usr/bin/slidecraft-mcp"), ["--root", "/tmp/with space", "a b", "--flag"]);
+    const res = run(join(r, "usr/bin/alledito-mcp"), ["--root", "/tmp/with space", "a b", "--flag"]);
     expect(res.stderr).toBe("");
     expect(res.status).toBe(0);
     expect(res.out?.argv).toEqual(["--root", "/tmp/with space", "a b", "--flag"]);
     expect(res.out?.node).toBe(join(r, "usr/bin/slidecraft-node")); // the SIDECAR, not a PATH node
   });
 
-  it("Linux resource copy: /usr/lib/<productName>/slidecraft-mcp also works (node via ../../bin/slidecraft-node)", () => {
+  it("Linux resource copy: /usr/lib/<productName>/alledito-mcp also works (node via ../../bin/slidecraft-node)", () => {
     const r = join(tmp, "deb root 2");
-    installLauncher(join(r, `usr/lib/${productName}/slidecraft-mcp`));
+    installLauncher(join(r, `usr/lib/${productName}/alledito-mcp`));
     writeFakeNode(join(r, "usr/bin/slidecraft-node"));
     writeFakeCli(join(r, `usr/lib/${productName}/cli.cjs`));
-    const res = run(join(r, `usr/lib/${productName}/slidecraft-mcp`), ["x"]);
+    const res = run(join(r, `usr/lib/${productName}/alledito-mcp`), ["x"]);
     expect(res.status).toBe(0);
     expect(res.out?.argv).toEqual(["x"]);
     expect(realpathSync(res.out!.node)).toBe(realpathSync(join(r, "usr/bin/slidecraft-node"))); // reached via ../../bin/slidecraft-node
@@ -186,14 +186,14 @@ describe.skipIf(skipPosix)("slidecraft-mcp (sh) — resolves the bundled node + 
 
   it("macOS layout through the Homebrew bin symlink: Contents/MacOS/node + Contents/Resources/cli.cjs (unchanged)", () => {
     const r = join(tmp, "mac root");
-    const app = join(r, "Applications/SlideCraft.app/Contents");
-    installLauncher(join(app, "Resources/slidecraft-mcp"));
+    const app = join(r, "Applications/Alledito.app/Contents");
+    installLauncher(join(app, "Resources/alledito-mcp"));
     writeFakeNode(join(app, "MacOS/node"));
     writeFakeCli(join(app, "Resources/cli.cjs"));
     mkdirSync(join(r, "homebrew/bin"), { recursive: true });
     // Homebrew's `binary` stanza installs a RELATIVE symlink; the launcher must follow it to the .app.
-    symlinkSync("../../Applications/SlideCraft.app/Contents/Resources/slidecraft-mcp", join(r, "homebrew/bin/slidecraft-mcp"));
-    const res = run(join(r, "homebrew/bin/slidecraft-mcp"), ["--root", "/x y"]);
+    symlinkSync("../../Applications/Alledito.app/Contents/Resources/alledito-mcp", join(r, "homebrew/bin/alledito-mcp"));
+    const res = run(join(r, "homebrew/bin/alledito-mcp"), ["--root", "/x y"]);
     expect(res.status).toBe(0);
     expect(res.out?.argv).toEqual(["--root", "/x y"]);
     expect(realpathSync(res.out!.node)).toBe(realpathSync(join(app, "MacOS/node")));
@@ -201,29 +201,29 @@ describe.skipIf(skipPosix)("slidecraft-mcp (sh) — resolves the bundled node + 
 
   it("falls back to a PATH node only when no sidecar exists next to the layout", () => {
     const r = join(tmp, "no sidecar");
-    installLauncher(join(r, "usr/bin/slidecraft-mcp"));
+    installLauncher(join(r, "usr/bin/alledito-mcp"));
     writeFakeCli(join(r, `usr/lib/${productName}/cli.cjs`));
     const pathDir = join(tmp, "path node");
     writeFakeNode(join(pathDir, "node"));
-    const res = run(join(r, "usr/bin/slidecraft-mcp"), [], { PATH: `${pathDir}:${process.env.PATH ?? ""}` });
+    const res = run(join(r, "usr/bin/alledito-mcp"), [], { PATH: `${pathDir}:${process.env.PATH ?? ""}` });
     expect(res.status).toBe(0);
     expect(res.out?.node).toBe(join(pathDir, "node"));
   });
 
   it("propagates the server's exit code (exec, no wrapper shell left behind)", () => {
     const r = join(tmp, "exit code");
-    installLauncher(join(r, "usr/bin/slidecraft-mcp"));
+    installLauncher(join(r, "usr/bin/alledito-mcp"));
     writeFakeNode(join(r, "usr/bin/slidecraft-node"));
     writeFakeCli(join(r, `usr/lib/${productName}/cli.cjs`));
-    const res = run(join(r, "usr/bin/slidecraft-mcp"), [], { SLIDECRAFT_TEST_EXIT: "7" });
+    const res = run(join(r, "usr/bin/alledito-mcp"), [], { SLIDECRAFT_TEST_EXIT: "7" });
     expect(res.status).toBe(7);
   });
 
   it("agreement: the Linux resource dir the launcher assumes is Tauri's /usr/lib/<productName>", () => {
     // Tauri bundler (debian.rs / rpm.rs): resources → /usr/lib/<product_name>/; the v0.5.0 .deb has
-    // usr/lib/SlideCraft/cli.cjs. If productName ever changes, this must change with it.
-    expect(lf(read("scripts/slidecraft-mcp"))).toContain(`lib/${productName}/cli.cjs`);
-    expect(lf(read("scripts/slidecraft-mcp"))).toContain("MacOS/node"); // macOS path is untouched
+    // usr/lib/Alledito/cli.cjs. If productName ever changes, this must change with it.
+    expect(lf(read("scripts/alledito-mcp"))).toContain(`lib/${productName}/cli.cjs`);
+    expect(lf(read("scripts/alledito-mcp"))).toContain("MacOS/node"); // macOS path is untouched
   });
 });
 
@@ -232,57 +232,57 @@ describe.skipIf(skipPosix)("slidecraft-mcp (sh) — resolves the bundled node + 
 // ─────────────────────────────────────────────────────────────────────────────
 describe("tauri.bundle.conf.json — ships the launchers and the installer PATH wiring", () => {
   it("the common overlay carries the .cmd launcher next to cli.cjs, and NOT the POSIX sh launcher (#537)", () => {
-    // The sh launcher used to sit here too, so Windows installs got an extension-less `slidecraft-mcp`
-    // FIRST on PATH (`where slidecraft-mcp` → sh file, then .cmd). It now lives in the macOS platform file.
-    expect(overlay.bundle.resources["../scripts/slidecraft-mcp.cmd"]).toBe("slidecraft-mcp.cmd");
+    // The sh launcher used to sit here too, so Windows installs got an extension-less `alledito-mcp`
+    // FIRST on PATH (`where alledito-mcp` → sh file, then .cmd). It now lives in the macOS platform file.
+    expect(overlay.bundle.resources["../scripts/alledito-mcp.cmd"]).toBe("alledito-mcp.cmd");
     expect(overlay.bundle.resources["../dist/mcp/cli.cjs"]).toBe("cli.cjs");
-    expect(overlay.bundle.resources["../scripts/slidecraft-mcp"]).toBeUndefined();
-    expect(Object.values(overlay.bundle.resources)).not.toContain("slidecraft-mcp");
+    expect(overlay.bundle.resources["../scripts/alledito-mcp"]).toBeUndefined();
+    expect(Object.values(overlay.bundle.resources)).not.toContain("alledito-mcp");
   });
 
   it("tauri.macos.conf.json (auto-merged platform config) is where the sh launcher ships for the cask", () => {
     const mac = JSON.parse(read("src-tauri/tauri.macos.conf.json")) as Overlay;
-    expect(mac.bundle.resources["../scripts/slidecraft-mcp"]).toBe("slidecraft-mcp");
+    expect(mac.bundle.resources["../scripts/alledito-mcp"]).toBe("alledito-mcp");
     // Only the launcher — everything else stays in the common overlay so the two never disagree.
-    expect(Object.keys(mac.bundle.resources)).toEqual(["../scripts/slidecraft-mcp"]);
+    expect(Object.keys(mac.bundle.resources)).toEqual(["../scripts/alledito-mcp"]);
   });
 
   it("effective Windows resources: cli.cjs, host.cjs and the .cmd — no extension-less sh file on PATH", () => {
     const res = effectiveBundle("windows").resources;
-    expect(Object.values(res)).toContain("slidecraft-mcp.cmd");
+    expect(Object.values(res)).toContain("alledito-mcp.cmd");
     expect(Object.values(res)).toContain("cli.cjs");
     expect(Object.values(res)).toContain("host.cjs");
-    expect(Object.values(res)).not.toContain("slidecraft-mcp");
-    expect(res["../scripts/slidecraft-mcp"]).toBeUndefined();
+    expect(Object.values(res)).not.toContain("alledito-mcp");
+    expect(res["../scripts/alledito-mcp"]).toBeUndefined();
   });
 
-  it("effective macOS resources still include Contents/Resources/slidecraft-mcp (cask `binary` stanza, ADR-0022)", () => {
+  it("effective macOS resources still include Contents/Resources/alledito-mcp (cask `binary` stanza, ADR-0022)", () => {
     const res = effectiveBundle("macos").resources;
-    expect(res["../scripts/slidecraft-mcp"]).toBe("slidecraft-mcp");
+    expect(res["../scripts/alledito-mcp"]).toBe("alledito-mcp");
     expect(res["../dist/mcp/cli.cjs"]).toBe("cli.cjs"); // the platform file ADDS to, never replaces, the overlay
-    expect(res["../scripts/slidecraft-mcp.cmd"]).toBe("slidecraft-mcp.cmd");
+    expect(res["../scripts/alledito-mcp.cmd"]).toBe("alledito-mcp.cmd");
   });
 
-  it("effective Linux resources drop the sh copy; /usr/bin/slidecraft-mcp comes from bundle.linux.*.files instead", () => {
+  it("effective Linux resources drop the sh copy; /usr/bin/alledito-mcp comes from bundle.linux.*.files instead", () => {
     const b = effectiveBundle("linux");
-    expect(Object.values(b.resources)).not.toContain("slidecraft-mcp");
-    expect(b.linux?.deb?.files?.["/usr/bin/slidecraft-mcp"]).toBe("../scripts/slidecraft-mcp");
+    expect(Object.values(b.resources)).not.toContain("alledito-mcp");
+    expect(b.linux?.deb?.files?.["/usr/bin/alledito-mcp"]).toBe("../scripts/alledito-mcp");
   });
 
   it("agreement (R8): the macOS platform file points at the SAME script the cask + Linux packages ship", () => {
     const mac = JSON.parse(read("src-tauri/tauri.macos.conf.json")) as Overlay;
     const [src, dst] = Object.entries(mac.bundle.resources)[0];
     expect(existsSync(join(root, "src-tauri", src))).toBe(true);
-    expect(dst).toBe("slidecraft-mcp");
-    expect(read("packaging/homebrew/Casks/slidecraft.rb")).toContain(`Contents/Resources/${dst}`);
-    expect(overlay.bundle.linux?.deb?.files?.["/usr/bin/slidecraft-mcp"]).toBe(src);
+    expect(dst).toBe("alledito-mcp");
+    expect(read("packaging/homebrew/Casks/alledito.rb")).toContain(`Contents/Resources/${dst}`);
+    expect(overlay.bundle.linux?.deb?.files?.["/usr/bin/alledito-mcp"]).toBe(src);
   });
 
-  it("deb / rpm / AppImage install the POSIX launcher as /usr/bin/slidecraft-mcp (on PATH by construction)", () => {
+  it("deb / rpm / AppImage install the POSIX launcher as /usr/bin/alledito-mcp (on PATH by construction)", () => {
     for (const kind of ["deb", "rpm", "appimage"] as const) {
       const files = overlay.bundle.linux?.[kind]?.files;
       expect(files, `bundle.linux.${kind}.files`).toBeDefined();
-      expect(files?.["/usr/bin/slidecraft-mcp"]).toBe("../scripts/slidecraft-mcp");
+      expect(files?.["/usr/bin/alledito-mcp"]).toBe("../scripts/alledito-mcp");
     }
   });
 
@@ -355,7 +355,7 @@ describe("slidecraft-mcp-path.nsh — NSIS hooks", () => {
   });
 
   it("#539: appends without a separator when the existing user PATH already ends with ';' (no empty ';;' entry)", () => {
-    // Seen on a real Windows 11: PATH `…copilot-shim;` became `…copilot-shim;;C:\…\SlideCraft`. The append
+    // Seen on a real Windows 11: PATH `…copilot-shim;` became `…copilot-shim;;C:\…\Alledito`. The append
     // branch must look at the last char of $R0 and add ";" only when it is not already there.
     const post = macro("NSIS_HOOK_POSTINSTALL");
     expect(post).toMatch(
@@ -365,7 +365,7 @@ describe("slidecraft-mcp-path.nsh — NSIS hooks", () => {
 
   it("#539: prints the registration command on a DetailPrint line of its own (the details pane truncates long lines)", () => {
     const post = macro("NSIS_HOOK_POSTINSTALL");
-    expect(post).toMatch(/^\s*DetailPrint\s+"\s*claude mcp add slidecraft -- slidecraft-mcp\s*"\s*$/m);
+    expect(post).toMatch(/^\s*DetailPrint\s+"\s*claude mcp add alledito -- alledito-mcp\s*"\s*$/m);
   });
 
   // #1038: an AI app keeps node.exe running, and Windows refuses to overwrite a running .exe.
@@ -442,7 +442,7 @@ describe("slidecraft-mcp-path.wxs — WiX fragment", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CI artifact check — the built .deb really contains a WORKING /usr/bin/slidecraft-mcp
+// CI artifact check — the built .deb really contains a WORKING /usr/bin/alledito-mcp
 // ─────────────────────────────────────────────────────────────────────────────
 const hasDpkg = spawnSync("dpkg-deb", ["--version"]).status === 0;
 const verifier = join(root, "scripts/verify-deb-launcher.mjs");
@@ -452,7 +452,7 @@ describe.skipIf(skipPosix || !hasDpkg)("verify-deb-launcher.mjs — inspects a .
   const cliCjs = join(root, "dist/mcp/cli.cjs");
 
   beforeAll(() => {
-    tmp = mkdtempSync(join(tmpdir(), "slidecraft-deb-"));
+    tmp = mkdtempSync(join(tmpdir(), "alledito-deb-"));
     if (!existsSync(cliCjs)) execFileSync("npm", ["run", "build:mcp:bundled"], { cwd: root, stdio: "pipe" });
   });
   afterAll(() => {
@@ -470,26 +470,26 @@ describe.skipIf(skipPosix || !hasDpkg)("verify-deb-launcher.mjs — inspects a .
     mkdirSync(join(pkg, `usr/lib/${productName}/fonts`));
     for (const a of MCP_FONT_ASSETS.filter((f) => f.to !== opts.dropFont)) writeFileSync(join(pkg, `usr/lib/${productName}`, a.to), "font"); // #904
     writeFakeNode(join(pkg, "usr/bin/slidecraft-node")); // #527: never usr/bin/node
-    if (opts.launcher) installLauncher(join(pkg, "usr/bin/slidecraft-mcp"));
+    if (opts.launcher) for (const name of ["alledito-mcp", "slidecraft-mcp"]) installLauncher(join(pkg, "usr/bin", name)); // both names (ADR-0055)
     const deb = join(tmp, `${name}.deb`);
     execFileSync("dpkg-deb", ["-Znone", "-b", pkg, deb], { stdio: "pipe" });
     return deb;
   }
 
-  it("passes on a .deb whose /usr/bin/slidecraft-mcp answers MCP initialize via the bundled node", () => {
+  it("passes on a .deb whose /usr/bin/alledito-mcp answers MCP initialize via the bundled node", () => {
     const deb = buildDeb("good", { launcher: true });
     const r = spawnSync(process.execPath, [verifier, deb], { encoding: "utf8" });
     expect(r.stderr).toBe("");
     expect(r.status).toBe(0);
-    expect(r.stdout).toMatch(/usr\/bin\/slidecraft-mcp/);
-    expect(r.stdout).toMatch(/serverInfo.*slidecraft/);
+    expect(r.stdout).toMatch(/usr\/bin\/alledito-mcp/);
+    expect(r.stdout).toMatch(/serverInfo.*alledito/);
   });
 
-  it("fails loudly on a .deb that lacks /usr/bin/slidecraft-mcp (the pre-#519 layout)", () => {
+  it("fails loudly on a .deb that lacks /usr/bin/alledito-mcp (the pre-#519 layout)", () => {
     const deb = buildDeb("bad", { launcher: false });
     const r = spawnSync(process.execPath, [verifier, deb], { encoding: "utf8" });
     expect(r.status).not.toBe(0);
-    expect(r.stderr).toMatch(/usr\/bin\/slidecraft-mcp/);
+    expect(r.stderr).toMatch(/usr\/bin\/alledito-mcp/);
   });
 
   it("#904: fails loudly on a .deb that lacks a font asset beside cli.cjs", () => {
@@ -519,7 +519,7 @@ describe("docs — Windows/Linux registration is documented as the one-word laun
   it("docs/mcp-server.md no longer defers the Windows/Linux launcher to a follow-up", () => {
     const md = read("docs/mcp-server.md");
     expect(md).not.toMatch(/PATH ランチャ.*follow-up/);
-    expect(md).toMatch(/slidecraft-mcp\.cmd/);
-    expect(md).toMatch(/\/usr\/bin\/slidecraft-mcp/);
+    expect(md).toMatch(/alledito-mcp\.cmd/);
+    expect(md).toMatch(/\/usr\/bin\/alledito-mcp/);
   });
 });

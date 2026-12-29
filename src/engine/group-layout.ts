@@ -40,7 +40,7 @@ const CHROME_TOP_BAND = 0.3;
 /** Tag one group's cells (chrome/heading/body), top→bottom. Shared by the x-clustered column path AND
  *  the canonical-name-hinted path (#136) so both produce identically-shaped GroupSlot[].
  *  `nameChrome`: whether a NAME match (CHROME_NAME) alone can mark a slot as chrome. Disabled for the
- *  name-hinted path — SlideCraft's own content placeholders are descriptively named ("Step1.Top",
+ *  name-hinted path — Alledito's own content placeholders are descriptively named ("Step1.Top",
  *  "SectionNumber.Left") and would otherwise false-positive on the "step"/"番号" substrings in their OWN
  *  name; only an actually-BAKED number/STEP badge (CHROME_BAKED) counts as chrome there. */
 function tagGroupSlots(cells: PlaceholderInfo[], nameChrome = true): { slots: GroupSlot[]; chromeBaked: string } {
@@ -69,7 +69,7 @@ function tagGroupSlots(cells: PlaceholderInfo[], nameChrome = true): { slots: Gr
 // 4 slots, not 4 value+label groups; a single-placeholder-per-step layout has no [heading,body] pair to
 // column-cluster on). Trust the name ONLY for this exact family+count+noun pattern — no third-party
 // master is named like this (see group-detect.test.ts's untouched corpus), so this never fires outside
-// SlideCraft's own generated templates. Overrides the geometric kind/grouping entirely when it matches
+// Alledito's own generated templates. Overrides the geometric kind/grouping entirely when it matches
 // (rather than patching individual mis-detections) so our own canonical set stays self-consistent.
 /** #568 段 3: the name suffix layout augmentation gives a synthesized group layout — `<base> +3Card`. */
 export const AUGMENT_GROUP_SUFFIX: Readonly<Record<"card" | "kpi" | "compare", string>> = { card: "Card", kpi: "KPI", compare: "Compare" };
@@ -86,7 +86,7 @@ const CANONICAL_NAME_HINTS: Array<{ re: RegExp; kind: GroupLayoutShape["kind"] }
   ...(Object.entries(AUGMENT_GROUP_SUFFIX) as Array<[GroupLayoutShape["kind"], string]>).map(([kind, word]) => ({ re: new RegExp(` \\+(\\d+)${word}$`), kind })),
 ];
 
-/** SlideCraft's own layout names. For these the NAME decides group-ness: a non-group family (Section /
+/** Alledito's own layout names. For these the NAME decides group-ness: a non-group family (Section /
  *  SectionNav / Content / Column / …) is never a group layout, whatever its geometry. #396: the
  *  generated SectionNav.1Title.Single (big section number + title, two [heading, body]-shaped columns)
  *  read as a 2-group compare layout and sat before Compare.2Option.Versus in the catalog, so
@@ -138,13 +138,13 @@ export function detectGroups(layout: LayoutInfo): GroupLayoutShape | null {
     if (s.y < TITLE_BAND || s.y > FOOTER_BAND) return false; // 資料名(top) / 出典(bottom)
     if (s.w > 0.8 * SLIDE_W) return false; // full-width bar (出典)
     if (/出典|資料名|注記|source|footer/i.test(p.name)) return false;
-    // #835: SlideCraft の生成テンプレの見出し枠と結論帯（名前で確定）。帯の型では上の title band／全幅の
+    // #835: Alledito の生成テンプレの見出し枠と結論帯（名前で確定）。帯の型では上の title band／全幅の
     // 判定で落ちるが、デザインの型 sidebar では見出しが本文域の高さに、結論帯が全幅未満になるため名前でも除く。
     if (HEADER_NAMES.has(p.name) || p.name.startsWith("Callout.")) return false;
     return true;
   });
 
-  // #136: trust SlideCraft's OWN canonical dotted name (Family.NDetail.*) before falling back to pure
+  // #136: trust Alledito's OWN canonical dotted name (Family.NDetail.*) before falling back to pure
   // geometry — see nameHintedGroups' docstring for why (2x2 grids / single-slot-per-group layouts the
   // geometric clustering below can't shape correctly). No-op (returns null) for any non-canonical name.
   const hinted = nameHintedGroups(layout.name, cands);
@@ -212,7 +212,7 @@ export function detectGroups(layout: LayoutInfo): GroupLayoutShape | null {
  *  05_ビッグナンバー 150 vs 15/14, KPI.4Value.Grid 40 vs 13 (#695) — all ≥ 3×; an equal-font group is 1×. */
 export const VALUE_FONT_RATIO = 1.5;
 
-/** #1051: KPI layouts whose NAME says that the number sits on top — SlideCraft writes both kinds that way. */
+/** #1051: KPI layouts whose NAME says that the number sits on top — Alledito writes both kinds that way. */
 const VALUE_ON_TOP_NAME = new RegExp(`^KPI\\.\\d+Value\\.| \\+\\d+${AUGMENT_GROUP_SUFFIX.kpi}$`);
 
 /** The group's VALUE box: the text slot whose font dominates every other text slot. None dominates → the top one on

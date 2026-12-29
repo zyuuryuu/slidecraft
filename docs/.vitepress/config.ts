@@ -1,6 +1,6 @@
 import { defineConfig } from "vitepress";
 
-// SlideCraft documentation site (VitePress → GitHub Pages). The dev/internal docs (ADRs, design
+// Alledito documentation site (VitePress → GitHub Pages). The dev/internal docs (ADRs, design
 // notes, ROADMAP, shipped log, RELEASING, the raw user-guide/mcp-server sources) stay in the repo
 // for contributors but are excluded from the public site — the site is the curated end-user guide.
 //
@@ -21,7 +21,7 @@ const jaThemeConfig = {
       {
         text: "はじめる",
         items: [
-          { text: "SlideCraft とは", link: "/" },
+          { text: "Alledito とは", link: "/" },
           { text: "インストールガイド", link: "/guide/installation" },
           { text: "スターターガイド", link: "/guide/getting-started" },
         ],
@@ -76,7 +76,7 @@ const enThemeConfig = {
       {
         text: "Getting started",
         items: [
-          { text: "What is SlideCraft", link: "/en/" },
+          { text: "What is Alledito", link: "/en/" },
           { text: "Installation guide", link: "/en/guide/installation" },
           { text: "Starter guide", link: "/en/guide/getting-started" },
         ],
@@ -120,7 +120,7 @@ const enThemeConfig = {
 };
 
 export default defineConfig({
-  title: "SlideCraft",
+  title: "Alledito",
   base: "/slidecraft/",
   lastUpdated: true,
   cleanUrls: true,
@@ -156,7 +156,7 @@ export default defineConfig({
     search: { provider: "local" },
     footer: {
       message: "Apache-2.0 License",
-      copyright: "© 2026 The SlideCraft Authors",
+      copyright: "© 2026 The Alledito Authors",
     },
   },
 });

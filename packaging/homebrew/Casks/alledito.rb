@@ -1,4 +1,4 @@
-# SlideCraft — Homebrew Cask (source of truth; mirror to the `zyuuryuu/homebrew-slidecraft` tap).
+# Alledito — Homebrew Cask (source of truth; mirror to the `zyuuryuu/homebrew-slidecraft` tap).
 #
 # Why a cask instead of a direct .dmg download:
 #   The macOS build is AD-HOC signed but NOT notarized (no $99 Apple Developer account). `brew
@@ -10,14 +10,14 @@
 # scarcity). When an x64 .dmg is published, restore the on_arm/on_intel split and drop `depends_on arch`.
 #
 # Per release, update `version` + `sha256`. Compute it from the published .dmg:
-#   shasum -a 256 SlideCraft_<version>_aarch64.dmg
+#   shasum -a 256 Alledito_<version>_aarch64.dmg
 # (`scripts/update-cask.mjs` automates this against a GitHub release — see packaging/homebrew/README.md.)
-cask "slidecraft" do
+cask "alledito" do
   version "0.7.0"
   sha256 "aaf503d9f43b3589ed3e9372fbeb0f10d4911407ed35a2d85684104524164565"
 
-  url "https://github.com/zyuuryuu/slidecraft/releases/download/v#{version}/SlideCraft_#{version}_aarch64.dmg"
-  name "SlideCraft"
+  url "https://github.com/zyuuryuu/slidecraft/releases/download/v#{version}/Alledito_#{version}_aarch64.dmg"
+  name "Alledito"
   desc "Markdown/YAML to PPTX slide generator (Tauri desktop app)"
   homepage "https://github.com/zyuuryuu/slidecraft"
 
@@ -33,31 +33,34 @@ cask "slidecraft" do
     strategy :github_latest
   end
 
-  app "SlideCraft.app"
+  app "Alledito.app"
 
   # Put the bundled MCP server launcher on PATH so an upstream agent (Claude Code / Cursor / Claude
-  # Desktop) can drive SlideCraft with NO source build and NO system Node — `slidecraft-mcp` execs the
+  # Desktop) can drive Alledito with NO source build and NO system Node — `alledito-mcp` execs the
   # Node runtime + the self-contained MCP server (cli.cjs) that ship inside the .app. Register with:
-  #   claude mcp add slidecraft -- slidecraft-mcp
+  #   claude mcp add alledito -- alledito-mcp
   # NOTE: the wrapper exists only in v0.2.0+ .dmgs. Do NOT ship this stanza in a cask that still points
   # at the v0.1.0 .dmg (which lacks it) — `brew install` fails on the missing binary target.
   #
   # `brew upgrade` order removes the old .app (leaving this symlink pointing at the replaced bundle)
   # and then tries to relink — Homebrew refuses with "already a Binary at …" and reverts the whole
-  # upgrade. Clear any prior slidecraft-mcp symlink in preflight so the relink always succeeds.
+  # upgrade. Clear any prior alledito-mcp symlink in preflight so the relink always succeeds.
   # (rm_f is a no-op when it's absent, e.g. a first install.)
   preflight do
+    FileUtils.rm_f "#{HOMEBREW_PREFIX}/bin/alledito-mcp"
     FileUtils.rm_f "#{HOMEBREW_PREFIX}/bin/slidecraft-mcp"
   end
 
-  binary "#{appdir}/SlideCraft.app/Contents/Resources/slidecraft-mcp"
+  binary "#{appdir}/Alledito.app/Contents/Resources/alledito-mcp"
+  # The command's name before the app was renamed (ADR-0055): AI apps that registered it keep working.
+  binary "#{appdir}/Alledito.app/Contents/Resources/alledito-mcp", target: "slidecraft-mcp"
 
   # Belt-and-suspenders: guarantee the launcher is executable regardless of how resources were packed.
   # `system_command` is the supported cask-DSL way to run a helper from a postflight block; `chmod +x`
   # is idempotent and harmless if the executable bit is already set.
   postflight do
     system_command "/bin/chmod",
-                   args: ["+x", "#{appdir}/SlideCraft.app/Contents/Resources/slidecraft-mcp"]
+                   args: ["+x", "#{appdir}/Alledito.app/Contents/Resources/alledito-mcp"]
   end
 
   # Remove user data + the auto-downloaded offline-AI model (~2.4 GB) on `brew uninstall --zap`.

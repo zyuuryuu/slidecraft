@@ -125,7 +125,7 @@ const num = (x: number | null, d = 1): string => (x === null ? "—" : x.toFixed
 /** 人が読む Markdown（呼出率表・窓表・単位表・3 指標・§7.4 証拠）。 */
 export function renderMetricsReport(rep: MetricsReport): string {
   const L: string[] = [];
-  L.push("# SlideCraft MCP 呼出ログ集計", "", `総呼出 ${rep.totalCalls}・窓 ${rep.windows.length}・単位（doc × 窓）${rep.units.length}`, "");
+  L.push("# Alledito MCP 呼出ログ集計", "", `総呼出 ${rep.totalCalls}・窓 ${rep.windows.length}・単位（doc × 窓）${rep.units.length}`, "");
   L.push("## ツール別呼出率", "", "| ツール | 呼出 | 率 | ok | reject | error | 平均 ms | 出力文字 |", "| --- | --- | --- | --- | --- | --- | --- | --- |");
   for (const t of rep.tools) L.push(`| ${t.tool} | ${t.calls} | ${pct(t.rate)} | ${t.ok} | ${t.reject} | ${t.error} | ${num(t.meanMs)} | ${t.outChars} |`);
   if (rep.unknownTools.length) L.push("", `表（TOOL_PROFILES）に無いツール名: ${rep.unknownTools.map((u) => `${u.tool}（${u.calls}）`).join("・")}`);

@@ -1,17 +1,17 @@
 ---
-name: slidecraft
+name: alledito
 description: >-
-  Author polished PowerPoint (.pptx) decks from Markdown via SlideCraft's MCP server. Use when the
+  Author polished PowerPoint (.pptx) decks from Markdown via Alledito's MCP server. Use when the
   user wants slides built or edited from text with a template's fonts, colours and layouts preserved.
   You write Markdown and pick diagram types; the deterministic engine fills the template, keeps every
   slide on-budget and exports native (editable) PPTX shapes.
 ---
 
-# SlideCraft — authoring skill (bootstrap-first)
+# Alledito — authoring skill (bootstrap-first)
 
 The server speaks the full contract itself (tool descriptions + `bootstrap`); this file is only the order of operations.
 
-1. **Connect**: register `slidecraft serve` (stdio) once; prefer `--root <dir>` so files stay on the user's machine.
+1. **Connect**: register `alledito serve` (stdio) once; prefer `--root <dir>` so files stay on the user's machine.
 2. **Bootstrap**: call `bootstrap` once, before a deck is open: template list, diagram type menu, page patterns, shared notes.
    Once a deck is open, call `get_authoring_guide` once (this template's layouts, Markdown rules, budget, review rules, result
    contract) and never `bootstrap` again. Pull one type's syntax with `get_diagram_guide(type)` only when you place it.
@@ -27,7 +27,7 @@ The server speaks the full contract itself (tool descriptions + `bootstrap`); th
    (overflow, collisions, unbound content and unknown layout pins all surface): do NOT screenshot each round.
 6. **Look once**: when no `warn` you mean to fix is left, do ONE visual pass — `get_deck_image()` (whole deck, one labeled sheet;
    `get_deck_html()` without a browser), `get_slide_image(index)` only to zoom in; after a fix, `get_deck_image({onlyChanged:true})` (changed slides only). Then stop.
-7. **Ship**: `validate_deck` (export gate) → `export_pptx`. It writes a file (Documents/SlideCraft, or `--root`): tell the user the `file` path.
+7. **Ship**: `validate_deck` (export gate) → `export_pptx`. It writes a file (Documents/Alledito, or `--root`): tell the user the `file` path.
 
 **Success / failure**: a call succeeded iff its result has neither `ok:false` nor `isError`.
 `{ok:false, error, code}` is a modelled refusal (a normal result): read `error`, fix, retry.

@@ -1,6 +1,6 @@
 /**
  * master-remake.ts — extract a company slide master's THEME (fonts + colors) into a TemplateSpec, so
- * writeTemplate() re-emits SlideCraft's OWN canonical layouts wearing that theme.
+ * writeTemplate() re-emits Alledito's OWN canonical layouts wearing that theme.
  *
  * This is the "Re-make" intake mode, which COEXISTS with faithful Import: instead of adapting the
  * harness to a third-party master's placeholder structure (arbitrary idx numbering, inverted themes —
@@ -98,7 +98,7 @@ function brandDark(tpl: TemplateData): string {
 
 /**
  * Extract fonts + a contrast-safe 9-color palette from a loaded master. Feed the result to
- * writeTemplate() to mint a template-only .pptx with SlideCraft's canonical layouts in the company's
+ * writeTemplate() to mint a template-only .pptx with Alledito's canonical layouts in the company's
  * look. `opts.name` names the minted template.
  */
 export function masterToTemplateSpec(tpl: TemplateData, opts: { name?: string } = {}): TemplateSpec {

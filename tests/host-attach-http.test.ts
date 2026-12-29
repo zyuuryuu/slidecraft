@@ -18,7 +18,7 @@ import { attachHost, initParamsOf, withModernClaim, type Attachment } from "../s
 import { CredentialFile } from "../src/mcp/client-credentials";
 
 let dir: string;
-beforeAll(() => void (dir = mkdtempSync(join(tmpdir(), "slidecraft-attach-"))));
+beforeAll(() => void (dir = mkdtempSync(join(tmpdir(), "alledito-attach-"))));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 let host: CollabHost | undefined;

@@ -56,7 +56,7 @@ mod tests {
     #[cfg(unix)]
     fn script(name: &str, body: &str) -> String {
         let p = std::env::temp_dir().join(format!(
-            "slidecraft-print-pdf-{}-{name}.sh",
+            "alledito-print-pdf-{}-{name}.sh",
             std::process::id()
         ));
         std::fs::write(&p, body).unwrap();

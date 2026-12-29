@@ -1,5 +1,5 @@
 /**
- * adaptive-front.ts — #728 (ADR-0040 D2): the stdio adapter (`slidecraft mcp`) as a small state machine that
+ * adaptive-front.ts — #728 (ADR-0040 D2): the stdio adapter (`alledito mcp`) as a small state machine that
  * RE-DISCOVERS the GUI's collab host in front of each tool call, instead of once at startup (ADR-0033 D2, now
  * partly superseded). It routes raw JSON-RPC between three wires:
  *  - local: the AI (stdio, behind the #518 discover-probe filter);
@@ -107,15 +107,15 @@ export class AdaptiveFront {
     local.onmessage = (m) => this.serial(() => this.fromLocal(m));
     solo.onmessage = (m) => void this.fromSolo(m);
     local.onclose = () => void this.close();
-    local.onerror = (e) => this.d.log(`slidecraft mcp: local error — ${e.message}\n`);
-    solo.onerror = (e) => this.d.log(`slidecraft mcp: solo error — ${e.message}\n`);
+    local.onerror = (e) => this.d.log(`alledito mcp: local error — ${e.message}\n`);
+    solo.onerror = (e) => this.d.log(`alledito mcp: solo error — ${e.message}\n`);
     await solo.start();
     await local.start();
   }
 
   /** Local messages are handled one at a time, in order (a decision may read host.json, ping and attach). */
   private serial(fn: () => Promise<void>): void {
-    this.queue = this.queue.then(fn).catch((e: unknown) => this.d.log(`slidecraft mcp: ${e instanceof Error ? e.message : String(e)}\n`));
+    this.queue = this.queue.then(fn).catch((e: unknown) => this.d.log(`alledito mcp: ${e instanceof Error ? e.message : String(e)}\n`));
   }
 
   private async fromLocal(m: JSONRPCMessage): Promise<void> {
@@ -185,7 +185,7 @@ export class AdaptiveFront {
 
   private async send(m: JSONRPCMessage): Promise<void> {
     if (this.closed) return;
-    await this.d.local.send(m).catch((e: unknown) => this.d.log(`slidecraft mcp: local send failed — ${e instanceof Error ? e.message : String(e)}\n`));
+    await this.d.local.send(m).catch((e: unknown) => this.d.log(`alledito mcp: local send failed — ${e instanceof Error ? e.message : String(e)}\n`));
   }
 
   /** Attach to `host`; undefined on success, else why not (the router answers solo and says so). */
@@ -196,11 +196,11 @@ export class AdaptiveFront {
     } catch (e) {
       const why = e instanceof Error ? e.message : String(e);
       this.d.watch.markDead(host); // not retried until host.json changes (no timeout on every call)
-      this.d.log(`slidecraft mcp: could not connect to the GUI host at ${host.url} — staying solo (${why})\n`);
+      this.d.log(`alledito mcp: could not connect to the GUI host at ${host.url} — staying solo (${why})\n`);
       return why;
     }
     att.wire.onmessage = (msg) => void this.fromHost(att, msg);
-    att.wire.onerror = (e) => this.d.log(`slidecraft mcp (forward): host error — ${e.message}\n`);
+    att.wire.onerror = (e) => this.d.log(`alledito mcp (forward): host error — ${e.message}\n`);
     this.att = att;
     this.pendingNote = undefined;
     this.d.log(forwardBanner(host.url)); // the same line --doctor parses (cli-banner.ts, R8)
@@ -216,7 +216,7 @@ export class AdaptiveFront {
 
   private async notifyListChanged(): Promise<void> {
     if (this.closed) return;
-    await Promise.resolve(this.d.listChanged()).catch((e: unknown) => this.d.log(`slidecraft mcp: list_changed failed — ${e instanceof Error ? e.message : String(e)}\n`));
+    await Promise.resolve(this.d.listChanged()).catch((e: unknown) => this.d.log(`alledito mcp: list_changed failed — ${e instanceof Error ? e.message : String(e)}\n`));
   }
 
   private async forward(m: JSONRPCMessage): Promise<void> {
@@ -232,13 +232,13 @@ export class AdaptiveFront {
   private async hostLost(att: Attachment, m: JSONRPCMessage, e: unknown): Promise<void> {
     if (isJSONRPCRequest(m)) this.forwarded.delete(m.id);
     if (this.att === att) {
-      this.d.log(`slidecraft mcp: the GUI host at ${att.host.url} stopped answering (${e instanceof Error ? e.message : String(e)})\n`);
+      this.d.log(`alledito mcp: the GUI host at ${att.host.url} stopped answering (${e instanceof Error ? e.message : String(e)})\n`);
       await this.detach(att);
       this.d.watch.markDead(att.host);
       const step = decideHostLost(await this.d.watch.live(), att.host);
       if (!(step.kind === "attach" && (await this.tryAttach(step.host)) === undefined)) {
         this.pendingNote = "host-lost";
-        this.d.log("slidecraft mcp: back to solo (no deck)\n");
+        this.d.log("alledito mcp: back to solo (no deck)\n");
         await this.notifyListChanged();
       }
     }
@@ -297,7 +297,7 @@ export class AdaptiveFront {
       this.deniedKey = hostKey(att.host);
       if (this.att === att) {
         await this.detach(att);
-        this.d.log("slidecraft mcp: the GUI denied this client — staying solo\n");
+        this.d.log("alledito mcp: the GUI denied this client — staying solo\n");
         await this.notifyListChanged();
       }
       return "denied-stay-solo";

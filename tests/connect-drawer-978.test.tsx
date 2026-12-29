@@ -29,7 +29,7 @@ vi.mock("../src/ipc/ai-apps", async (orig) => ({ ...(await orig<object>()), look
 
 const file = (path: string): AiAppPlan["action"] => ({ kind: "file", path, entry: {} });
 const plan = (app: AiApp, over: Partial<AiAppPlan> = {}): AiAppPlan => ({ app, found: true, registered: "no", restart: false, bundled: false, action: file(`/Users/a/${app}.json`), ...over });
-const claude = plan("claudeCode", { action: { kind: "command", program: "/bin/claude", steps: [["mcp", "add", "slidecraft", "--", "slidecraft-mcp"]], writes: "/Users/a/.claude.json" } });
+const claude = plan("claudeCode", { action: { kind: "command", program: "/bin/claude", steps: [["mcp", "add", "alledito", "--", "alledito-mcp"]], writes: "/Users/a/.claude.json" } });
 const missing = (app: AiApp) => plan(app, { found: false, action: { kind: "manual", reason: "notFound", path: `/Users/a/${app}.json`, detail: "" } });
 const resolve = (...plans: AiAppPlan[]): AiAppsLookup => ({ kind: "resolved", plans });
 
@@ -88,7 +88,7 @@ describe("つなぐ前", () => {
   it("接続先 4 つと、何をどこに書くかを見せる。つなぐを押すまで登録しない", async () => {
     await show();
     expect([...drawer()!.querySelectorAll("[data-testid=connect-targets] [aria-pressed]")].map((b) => b.getAttribute("aria-pressed"))).toEqual(["true", "false", "false", "false"]);
-    expect(text()).toContain("/bin/claude mcp add slidecraft -- slidecraft-mcp");
+    expect(text()).toContain("/bin/claude mcp add alledito -- alledito-mcp");
     expect(text()).toContain("~/.claude.json");
     expect(main().textContent).toBe("Claude Code の設定に追加");
     await press(button("VS Code + Copilot"));
@@ -128,7 +128,7 @@ describe("Claude Code と Claude Desktop の違い（#1005）", () => {
     expect(main().textContent).toBe("Claude Code の設定に追加");
     h.register.mockResolvedValueOnce({ kind: "ran", program: "/bin/claude", args: [], exitCode: 1, stdout: "", stderr: "no", timedOut: false } satisfies RegisterResult);
     await press(main());
-    expect(writeText).toHaveBeenCalledWith("/bin/claude mcp add slidecraft -- slidecraft-mcp");
+    expect(writeText).toHaveBeenCalledWith("/bin/claude mcp add alledito -- alledito-mcp");
     expect(text()).toContain(ja.connectTargets.manual.claudeCodeBundled);
   });
 
@@ -240,7 +240,7 @@ describe("登録できないとき", () => {
     expect(text()).toContain("permission denied");
     expect(text()).toContain(ja.connectTargets.copiedNotice);
     expect(text()).toContain(ja.connectTargets.manual.claudeCode);
-    expect(writeText).toHaveBeenCalledWith("claude mcp add slidecraft -- slidecraft-mcp");
+    expect(writeText).toHaveBeenCalledWith("claude mcp add alledito -- alledito-mcp");
     expect(main()).not.toBeNull(); // もう一度押せる
     expect(document.querySelector("[data-testid=connect-help]")).not.toBeNull();
     expect(onClose).not.toHaveBeenCalled();

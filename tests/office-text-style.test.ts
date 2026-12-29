@@ -105,7 +105,7 @@ describe("0.6.0 までに作ったテンプレート", () => {
   /** 作成者を変えると、開くときの修復が掛からない＝アプリがこれまで見せていた体裁が読める。 */
   async function unrepaired(old: Uint8Array) {
     const { zip, text } = await partsOf(old);
-    zip.file("docProps/core.xml", (await text("docProps/core.xml")).replace("SlideCraft</dc:creator>", "ACME</dc:creator>"));
+    zip.file("docProps/core.xml", (await text("docProps/core.xml")).replace("Alledito</dc:creator>", "ACME</dc:creator>"));
     return loadTemplate(await zip.generateAsync({ type: "uint8array" }));
   }
 

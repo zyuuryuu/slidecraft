@@ -1,9 +1,9 @@
-# SlideCraft ユーザーガイド
+# Alledito ユーザーガイド
 
 > **最新の使い方は[ドキュメントサイト](https://zyuuryuu.github.io/slidecraft/)を見てください。** このファイルは初期の版のまとめで、v0.6.0 で加わった機能（フォーム編集・PDF と PNG の書き出し・内蔵テンプレート 6 種・AI アプリとの連携など）は載っていません。
 
 **スライドマスターからデザインを受け継ぎ、これまでと変わらない編集のしやすさで、
-人が作ったと見分けのつかないスライドを。** それが SlideCraft です。
+人が作ったと見分けのつかないスライドを。** それが Alledito です。
 
 Markdown で書いたスライドを、会社のテンプレート（PowerPoint の見た目）に流し込んで
 `.pptx` を作るデスクトップアプリです。テキストは Markdown で書き、配置や装飾はテンプレートと
@@ -32,12 +32,12 @@ Markdown で書いたスライドを、会社のテンプレート（PowerPoint 
 macOS は ad-hoc 署名（ノータライズなし）のため、**Homebrew tap 経由が最もクリーン**です：
 
 ```bash
-brew install --cask zyuuryuu/slidecraft/slidecraft
+brew install --cask zyuuryuu/slidecraft/alledito
 ```
 
 `brew` はインストール時に quarantine 属性を剥がすので、初回起動の警告なしで開けます。
 `.dmg` を直接ダウンロードした場合は、初回のみ右クリック →「開く」、または
-`xattr -dr com.apple.quarantine /Applications/SlideCraft.app` を実行してください。
+`xattr -dr com.apple.quarantine /Applications/Alledito.app` を実行してください。
 
 > ソースから動かす場合は Node.js 20+ と Rust 1.70+ が必要です（`npm install` → `npm run tauri dev`）。
 > 通常のご利用では不要です。
@@ -61,7 +61,7 @@ Markdown はいつでも入力・書き出しに使えます。
 
 ## 3. Markdown 記法
 
-SlideCraft は Markdown を「1 スライド分ずつ」のブロックに区切って解釈します。
+Alledito は Markdown を「1 スライド分ずつ」のブロックに区切って解釈します。
 
 ### スライド区切り `---`
 
@@ -409,7 +409,7 @@ kpi:
 
 ### 4-2. `mermaid` フェンス — さらに 4 種
 
-` ```mermaid ` に Mermaid 記法を書くと、SlideCraft が可能な範囲でネイティブ図に変換します。
+` ```mermaid ` に Mermaid 記法を書くと、Alledito が可能な範囲でネイティブ図に変換します。
 上の 13 種に加えて、**`mermaid` 経由でのみ**次の 4 種が使えます：
 
 **class**（クラス図）・**state**（状態遷移図）・**ER**（ER 図）・**mindmap**（マインドマップ）。
@@ -438,7 +438,7 @@ stateDiagram-v2
 
 ## 5. 二段階編集（内容とデザイン）
 
-SlideCraft の編集は 2 つの層に分かれています。
+Alledito の編集は 2 つの層に分かれています。
 
 - **内容（コンテンツ）＝ Markdown** — スライドの中身（見出し・箇条書き・表・図）を Markdown で編集します。
   「このスライドを丸ごと」の単位で、テキストも図も同じ Markdown で扱います。
@@ -463,7 +463,7 @@ SlideCraft の編集は 2 つの層に分かれています。
 ### 壊れたテンプレートの修復取り込み
 
 タイトル枠や本文枠の役割が壊れている `.pptx` は、そのままでは正しく流し込めません。
-SlideCraft は取り込み時に診断し、「整形して取り込む」（最小限の修復オファー）で救済します。
+Alledito は取り込み時に診断し、「整形して取り込む」（最小限の修復オファー）で救済します。
 枠の役割を補って受け入れられる形に直してから登録します。
 
 ### テンプレートの新規作成
@@ -480,7 +480,7 @@ SlideCraft は取り込み時に診断し、「整形して取り込む」（最
 
 ## 7. 内蔵オフライン AI
 
-SlideCraft はデスクトップ版に**オフラインで動く AI**（llamafile サイドカー）を内蔵しています。
+Alledito はデスクトップ版に**オフラインで動く AI**（llamafile サイドカー）を内蔵しています。
 クラウドに送信せず、手元のマシンだけで生成・編集の補助が受けられます。
 
 ### 有効化と初回モデル自動ダウンロード
@@ -548,11 +548,11 @@ A. スライドは自動では増えず、課題の一覧で「収まらない�
 AI/手動で内容を要約する、表に変換するなどで直します。
 
 **Q. AI エージェント（Claude Desktop / Claude Code など）から使いたい。**
-A. `slidecraft serve`（stdio MCP サーバ）で連携できます。接続方法とツール一覧は
+A. `alledito serve`（stdio MCP サーバ）で連携できます。接続方法とツール一覧は
 [docs/mcp-server.md](mcp-server.md) を参照してください。
 
 ### ライセンス
 
-SlideCraft は **Apache License 2.0** で提供されます。第三者コンポーネント・同梱バイナリ・
+Alledito は **Apache License 2.0** で提供されます。第三者コンポーネント・同梱バイナリ・
 実行時にダウンロードする AI モデル重みの帰属表示は、リポジトリの `NOTICE` /
 `THIRD-PARTY-NOTICES.md` を参照してください。

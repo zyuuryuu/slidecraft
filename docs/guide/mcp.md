@@ -1,15 +1,15 @@
 # MCP 連携（AI エージェントから駆動する）
 
-SlideCraft は、Claude Desktop や Claude Code などの **上流 AI エージェント**から
-スライドを組み立てられる **headless な stdio MCP サーバ**（`slidecraft serve`）を備えています。
+Alledito は、Claude Desktop や Claude Code などの **上流 AI エージェント**から
+スライドを組み立てられる **headless な stdio MCP サーバ**（`alledito serve`）を備えています。
 
-エージェント（LLM）がスライドの「中身」を考え、SlideCraft の**決定論エンジン**が
+エージェント（LLM）がスライドの「中身」を考え、Alledito の**決定論エンジン**が
 レイアウト選択・収まりの判定・検証・PPTX 生成を担当します。役割を分けることで、
 テンプレートのフォントや配色を崩さずに、整ったスライドを AI に任せて作れます。
 
 - **エージェント＝LLM**：サーバ自身は LLM を呼びません。公開するのは決定論的な engine 操作だけです。
 - **headless**：webview もブラウザも不要な Node プロセスです（GUI 版とは独立して動きます）。
-- **クラウド送信なし**：`slidecraft serve` 自身は外部に送信しません（後述の egress の節を参照）。
+- **クラウド送信なし**：`alledito serve` 自身は外部に送信しません（後述の egress の節を参照）。
 
 ::: tip このページの位置づけ
 ここは「なぜ／どう繋ぐか」を掴むための**ユーザー向けの概観**です。
@@ -26,7 +26,7 @@ SlideCraft は、Claude Desktop や Claude Code などの **上流 AI エージ�
 [内蔵オフライン AI](/guide/ai-setup) とは別に、MCP には次のような場面で価値があります。
 
 - **手元のエージェントにスライド作成を任せたい** — 会話の流れで「この内容をスライドにして」と頼み、
-  エージェントが SlideCraft のツールを呼んで組み立て、`.pptx` を書き出せます。
+  エージェントが Alledito のツールを呼んで組み立て、`.pptx` を書き出せます。
 - **GUI を立ち上げずにバッチで回したい** — headless なので、webview を起動せずに
   スクリプト／エージェントから決定論的に生成できます。
 - **エンジンの保証をそのまま使いたい** — レイアウトの自動選択・本文があふれたときの警告・テンプレ準拠を
@@ -45,16 +45,16 @@ MCP サーバは stdio（標準入出力）で通信し、通常はエージェ�
 
 配布インストーラ（brew / .msi / .AppImage）には、**自己完結した MCP サーバ（`cli.cjs`）と Node ランタイムが同梱**されています（**v0.2.0 で同梱**）。システムに Node が無くても、ソースを clone しなくても動きます。
 
-**macOS（Homebrew）** — cask が `slidecraft-mcp` を PATH に置くので、そのまま登録できます：
+**macOS（Homebrew）** — cask が `alledito-mcp` を PATH に置くので、そのまま登録できます：
 
 ```bash
-brew install --cask zyuuryuu/slidecraft/slidecraft   # 済みなら不要
-claude mcp add slidecraft -- slidecraft-mcp           # Claude Code の場合
+brew install --cask zyuuryuu/slidecraft/alledito   # 済みなら不要
+claude mcp add alledito -- alledito-mcp           # Claude Code の場合
 ```
 
-**Windows（`.exe` / `.msi`）・Linux（`.deb` / `.rpm`）** — **v0.6.0 以降**のインストーラも `slidecraft-mcp` を PATH に置くので（ユーザ単位・アンインストールで除去）、同じ 1 行で登録できます。Windows はインストール後に**新しく開いた**ターミナルから有効です。AppImage は `--appimage-extract` で展開した `squashfs-root/usr/bin/slidecraft-mcp` の絶対パスを登録します。
+**Windows（`.exe` / `.msi`）・Linux（`.deb` / `.rpm`）** — **v0.6.0 以降**のインストーラも `alledito-mcp` を PATH に置くので（ユーザ単位・アンインストールで除去）、同じ 1 行で登録できます。Windows はインストール後に**新しく開いた**ターミナルから有効です。AppImage は `--appimage-extract` で展開した `squashfs-root/usr/bin/alledito-mcp` の絶対パスを登録します。
 
-Claude Desktop / Cursor など mcp.json で登録する場合は `{"command": "slidecraft-mcp"}` を書きます。ランチャを使わず、同梱 node ＋ cli.cjs を直接指す方法や OS 別の詳細は [MCP サーバ仕様](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md) の「使い方は 2 通り」を参照してください。
+Claude Desktop / Cursor など mcp.json で登録する場合は `{"command": "alledito-mcp"}` を書きます。ランチャを使わず、同梱 node ＋ cli.cjs を直接指す方法や OS 別の詳細は [MCP サーバ仕様](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md) の「使い方は 2 通り」を参照してください。
 
 ### B. ソースから起動（開発版）
 
@@ -67,14 +67,14 @@ node dist/mcp/cli.js     # stdio で MCP サーバとして待機（通常はエ
 ```
 
 ::: tip 書き出したファイルの場所
-AI が書き出した `.pptx`・PDF・PNG と、保存した `.scft` は、「書類」（ドキュメント）の `SlideCraft` フォルダに入ります。
+AI が書き出した `.pptx`・PDF・PNG と、保存した `.scft` は、「書類」（ドキュメント）の `Alledito` フォルダに入ります。
 書き込むのはこのフォルダだけで、同じ名前のファイルがあれば上書きせずに番号を付けます。
 `--root <dir>` を付けると、読み書きする場所をそのフォルダに変えられます。`--no-fs` を付けると、ファイルを一切書きません
 （[MCP サーバ仕様](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md)）。
 :::
 
 ::: details ソースから動かす前提
-`slidecraft serve` は純粋 TS エンジン（`src/engine/*`）だけを import し、DOM/Tauri に依存しません。
+`alledito serve` は純粋 TS エンジン（`src/engine/*`）だけを import し、DOM/Tauri に依存しません。
 ソースからのビルドには Node.js 20+ が必要です（[インストール](/guide/installation) の「ソースから動かす」を参照）。
 :::
 
@@ -82,15 +82,15 @@ AI が書き出した `.pptx`・PDF・PNG と、保存した `.scft` は、「�
 
 ## エージェントからの接続
 
-**いちばん簡単なのは GUI から設定する方法です。** ✨ AI を開くと、この PC に入っている AI アプリ（Claude Code／Claude Desktop／GitHub Copilot／VS Code + Copilot／Cursor〔Grok Build〕）を見つけて選んだ状態で出ます。「実行内容」と「書き込み先」を確認して「〜の設定に追加」を押すと、その AI アプリの設定に SlideCraft が追加されます。
+**いちばん簡単なのは GUI から設定する方法です。** ✨ AI を開くと、この PC に入っている AI アプリ（Claude Code／Claude Desktop／GitHub Copilot／VS Code + Copilot／Cursor〔Grok Build〕）を見つけて選んだ状態で出ます。「実行内容」と「書き込み先」を確認して「〜の設定に追加」を押すと、その AI アプリの設定に Alledito が追加されます。
 
 | 接続先 | 「設定に追加」の実行内容 | 書き込み先 |
 | --- | --- | --- |
 | Claude Code | `claude mcp add --scope user …` を実行 | `~/.claude.json` |
-| Claude Desktop | 設定ファイルに `slidecraft` の 1 項目を書く（書いた後、Claude Desktop を起動し直します） | `claude_desktop_config.json` |
+| Claude Desktop | 設定ファイルに `alledito` の 1 項目を書く（書いた後、Claude Desktop を起動し直します） | `claude_desktop_config.json` |
 | GitHub Copilot | `copilot mcp add …` を実行 | `~/.copilot/mcp-config.json` |
-| VS Code + Copilot | 設定ファイルに `slidecraft` の 1 項目を書く | `~/.copilot/mcp-config.json`（VS Code の Copilot と Copilot CLI が同じファイルを読みます） |
-| Cursor（Grok Build） | 設定ファイルに `slidecraft` の 1 項目を書く | `~/.cursor/mcp.json` |
+| VS Code + Copilot | 設定ファイルに `alledito` の 1 項目を書く | `~/.copilot/mcp-config.json`（VS Code の Copilot と Copilot CLI が同じファイルを読みます） |
+| Cursor（Grok Build） | 設定ファイルに `alledito` の 1 項目を書く | `~/.cursor/mcp.json` |
 
 ::: tip Claude Desktop と Claude Code のどちらを選ぶか
 Claude のデスクトップアプリを使っているなら、**Claude Desktop** を選びます。アプリのチャットでも Code でも使えるようになります。ターミナルの `claude` で使うときは **Claude Code** を選びます。
@@ -103,35 +103,35 @@ Claude のデスクトップアプリを使っているなら、**Claude Desktop
 アプリの Code が両方の設定を読むことは、[Claude Code の公式文書](https://code.claude.com/docs/en/desktop#mcp-servers-from-the-claude-desktop-chat-app)にあります。デスクトップアプリの Claude Code だけが入っていて `claude` コマンドが無い PC では、Claude Desktop を選んだ状態で出ます。Claude Code に切り替えたときは、アプリに入っている Claude Code を使って登録します（v0.6.0 では Claude Code が出ません）。
 :::
 
-設定ファイルを書くときは、ほかの設定を変えず、元のファイルの控え（`<ファイル名>.slidecraft-backup-<時刻>`）を同じフォルダに残します。アプリが見つからないときや設定ファイルを読めないときは、書き込まずに理由を出し、手で貼る内容をコピーします（Cursor は追加リンクを開きます）。
+設定ファイルを書くときは、ほかの設定を変えず、元のファイルの控え（`<ファイル名>.alledito-backup-<時刻>`）を同じフォルダに残します。アプリが見つからないときや設定ファイルを読めないときは、書き込まずに理由を出し、手で貼る内容をコピーします（Cursor は追加リンクを開きます）。
 
 設定に追加しただけでは、まだつながりません。手順は 3 つで、接続の画面の上に現在の手順が表示されます。
 
-1. **設定に追加** — SlideCraft で「〜の設定に追加」を押します。
+1. **設定に追加** — Alledito で「〜の設定に追加」を押します。
 2. **AI アプリで依頼** — Claude Desktop はいったん終了して開き直します（ウィンドウを閉じるだけでは終了しません）。Claude Code は新しいセッションで話しかけます。Claude には、依頼文を入力した状態で開くボタンもあります（送信はご自身で行います）。ターミナルの Claude Code をこのボタンで開けるのは、前に一度使ったことがある PC です。
-3. **許可** — 初めの 1 回だけ、SlideCraft に確認が出るので［許可］を押します。AI の返事が止まっていたら、AI アプリに戻って、もう一度同じことを頼みます。
+3. **許可** — 初めの 1 回だけ、Alledito に確認が出るので［許可］を押します。AI の返事が止まっていたら、AI アプリに戻って、もう一度同じことを頼みます。
 
 つながると、接続の画面は自動で閉じます。つながらないときは、設定に追加した後に表示される「接続できない場合」から「接続を確認」を使えます。手で貼る文字列（コマンド・JSON）、HTTP 直結、接続を許可したクライアントの一覧は、その中の「詳細」にあります。つないだ後の ✨ AI は画面の右の列で、接続の状態の右の「…」から「許可したアプリ」（取り消しもここ）・「接続の設定」・「停止」を選べます。
 
-以下は手で登録するときの例です（**パッケージ版（A・推奨）**）。macOS で brew 導入済みなら `slidecraft-mcp` がそのまま使えます。
+以下は手で登録するときの例です（**パッケージ版（A・推奨）**）。macOS で brew 導入済みなら `alledito-mcp` がそのまま使えます。
 
 ### Claude Code
 
 ```bash
-claude mcp add slidecraft -- slidecraft-mcp
+claude mcp add alledito -- alledito-mcp
 ```
 
 ::: details `claude` コマンドが見つからないとき（デスクトップアプリの Claude Code だけを使っている場合）
 Claude のデスクトップアプリに入っている Claude Code だけを使っている PC では、ターミナルで `claude` が使えないことがあります。アプリで使うだけなら、✨ AI の画面から **Claude Desktop** に登録すれば、チャットでも Code でも使えます。Claude Code に手で登録するときは、次のどちらかにします。
 
-- **設定ファイルに書く** — Claude を終了し、ユーザーフォルダの `.claude.json`（Windows は `%USERPROFILE%\.claude.json`、macOS と Linux は `~/.claude.json`）の控えを取ってから、一番外側の `mcpServers` に `slidecraft` を足します。ファイルにはほかの設定も入っているので、消さずに 1 項目だけ足してください。`mcpServers` が無ければ、次の形で一番外側に作ります。
+- **設定ファイルに書く** — Claude を終了し、ユーザーフォルダの `.claude.json`（Windows は `%USERPROFILE%\.claude.json`、macOS と Linux は `~/.claude.json`）の控えを取ってから、一番外側の `mcpServers` に `alledito` を足します。ファイルにはほかの設定も入っているので、消さずに 1 項目だけ足してください。`mcpServers` が無ければ、次の形で一番外側に作ります。
 
 ```json
 {
   "mcpServers": {
-    "slidecraft": {
+    "alledito": {
       "type": "stdio",
-      "command": "slidecraft-mcp"
+      "command": "alledito-mcp"
     }
   }
 }
@@ -139,17 +139,17 @@ Claude のデスクトップアプリに入っている Claude Code だけを使
 
 - **`claude` コマンドを入れる** — [Claude Code の公式の手順](https://code.claude.com/docs/en/quickstart)で CLI を入れ、新しく開いたターミナルで上の 1 行を実行します。
 
-コマンドで登録するとき、設定ファイルと同じくすべてのフォルダで使えるようにするには `claude mcp add --scope user slidecraft -- slidecraft-mcp` とします。登録した後は、新しいセッションから使えます。
+コマンドで登録するとき、設定ファイルと同じくすべてのフォルダで使えるようにするには `claude mcp add --scope user alledito -- alledito-mcp` とします。登録した後は、新しいセッションから使えます。
 :::
 
 ### Claude Desktop / Cursor（Grok Build）
 
-**Claude Desktop** は、リリースの Assets にある `.mcpb`（macOS: `slidecraft-darwin-arm64.mcpb`、Windows: `slidecraft-win32-x64.mcpb`）を、Claude Desktop の **設定 → 拡張機能** から入れると導入できます（設定画面へのドラッグでも可・JSON 編集不要・Node 同梱）。GUI の「接続できない場合」からもダウンロードできます。`.mcpb` が無い版や Cursor では、次の JSON を登録します。
+**Claude Desktop** は、リリースの Assets にある `.mcpb`（macOS: `alledito-darwin-arm64.mcpb`、Windows: `alledito-win32-x64.mcpb`）を、Claude Desktop の **設定 → 拡張機能** から入れると導入できます（設定画面へのドラッグでも可・JSON 編集不要・Node 同梱）。GUI の「接続できない場合」からもダウンロードできます。`.mcpb` が無い版や Cursor では、次の JSON を登録します。
 
-[内蔵テンプレート 6 種](/guide/templates#内蔵テンプレート)は GUI につながなくても使えます（`list_templates` → `use_template`）。GUI に取り込んだテンプレを Claude Desktop から使うには、SlideCraft の GUI を起動します。**起動の順番は問いません。** Claude Desktop を先に起動していても、GUI を後から起動すれば、次のツール呼び出しで自動的につながります（Claude Desktop の再起動は要りません）。協働のホストは GUI と一緒に自動で起動するので、押すボタンはありません（止めたいときは ✨ AI の「…」の「停止」、戻すときは「再開」）。AI がデッキを操作している間は、ツールバーの下の帯に協働の帯が出ます。帯は 1 本だけなので、新しいバージョンのお知らせなど他の帯はその間は隠れ、協働が終わると表示されます。
+[内蔵テンプレート 6 種](/guide/templates#内蔵テンプレート)は GUI につながなくても使えます（`list_templates` → `use_template`）。GUI に取り込んだテンプレを Claude Desktop から使うには、Alledito の GUI を起動します。**起動の順番は問いません。** Claude Desktop を先に起動していても、GUI を後から起動すれば、次のツール呼び出しで自動的につながります（Claude Desktop の再起動は要りません）。協働のホストは GUI と一緒に自動で起動するので、押すボタンはありません（止めたいときは ✨ AI の「…」の「停止」、戻すときは「再開」）。AI がデッキを操作している間は、ツールバーの下の帯に協働の帯が出ます。帯は 1 本だけなので、新しいバージョンのお知らせなど他の帯はその間は隠れ、協働が終わると表示されます。
 
-- **初めてつなぐときだけ、GUI で許可します。** GUI に「〈Claude Desktop〉が SlideCraft への接続を求めています」というダイアログが出るので、心当たりがあれば［許可］を押します。閉じたり［拒否］を押したりすると拒否になります（既定は拒否）。許可を待つあいだ、AI には `authorization-pending`（GUI で許可してから呼び直す）が返ります。許可は覚えておくので、Claude Desktop や GUI を起動し直してもダイアログは出ません（Claude Desktop がサーバを 2 本起動しても、ダイアログは 1 回です）。許可したアプリは ✨ AI の「…」→「許可したアプリ」に並び、［取り消し］で取り消せます。取り消した後の呼び出しには `authorization-revoked` が返り、サーバが自動で申し込み直すので、もう一度ダイアログが出ます。［拒否］した場合、その AI アプリは GUI を起動し直すまで単独のまま動きます。［許可］を押す前に AI アプリが終了していたときは、次につないだときにもう一度ダイアログが出ます。
-- **別々の資料を同時に進められます。** 同じ AI アプリを 2 つ以上開いて、それぞれ別の資料を作らせても、互いに切れません（ダイアログは増えません）。AI が作った資料は、それぞれ別のタブに出ます。AI がどの資料かを言わずに直そうとすると SlideCraft は断るので、見ている資料が勝手に書き換わることはありません。AI に見えるのは、その AI が作った資料と、あなたが渡した資料だけです（[開いている資料を AI に渡す](#開いている資料を-ai-に渡す)）。
+- **初めてつなぐときだけ、GUI で許可します。** GUI に「〈Claude Desktop〉が Alledito への接続を求めています」というダイアログが出るので、心当たりがあれば［許可］を押します。閉じたり［拒否］を押したりすると拒否になります（既定は拒否）。許可を待つあいだ、AI には `authorization-pending`（GUI で許可してから呼び直す）が返ります。許可は覚えておくので、Claude Desktop や GUI を起動し直してもダイアログは出ません（Claude Desktop がサーバを 2 本起動しても、ダイアログは 1 回です）。許可したアプリは ✨ AI の「…」→「許可したアプリ」に並び、［取り消し］で取り消せます。取り消した後の呼び出しには `authorization-revoked` が返り、サーバが自動で申し込み直すので、もう一度ダイアログが出ます。［拒否］した場合、その AI アプリは GUI を起動し直すまで単独のまま動きます。［許可］を押す前に AI アプリが終了していたときは、次につないだときにもう一度ダイアログが出ます。
+- **別々の資料を同時に進められます。** 同じ AI アプリを 2 つ以上開いて、それぞれ別の資料を作らせても、互いに切れません（ダイアログは増えません）。AI が作った資料は、それぞれ別のタブに出ます。AI がどの資料かを言わずに直そうとすると Alledito は断るので、見ている資料が勝手に書き換わることはありません。AI に見えるのは、その AI が作った資料と、あなたが渡した資料だけです（[開いている資料を AI に渡す](#開いている資料を-ai-に渡す)）。
 - **単独で deck を開いているときは、自動では乗り換えません。** GUI が見つかると、結果の `note` に「今の deck を保存してから `close_document` で閉じてください」と出ます（単独の deck を黙って捨てないため）。閉じた後の呼び出しから GUI につながります。GUI を終了すると、次の呼び出しで単独（deck なし）に戻り、`note` で知らせます。
 - **許可済みのクライアントが急に拒否される（`authorization-denied`・理由 `proof-failed`）とき**: そのクライアントが許可の証明に使う秘密を失った（または、別のプログラムが同じ名前を名乗った）ときに起きます。心当たりのある正規のクライアントなら、「接続の設定」→「接続できない場合」→「詳細」の「接続を許可したクライアント」で該当するクライアントを［取り消し］てから、AI アプリ（または GUI）を起動し直してつなぎ直してください。もう一度ダイアログが出て、［許可］すると新しい秘密が保存されます（AI アプリ側の資格情報ファイルを手で消す必要はありません。拒否された後のアダプタは、その GUI の起動中は申し込み直さないため、起動し直しが要ります）。
 
@@ -158,21 +158,21 @@ Claude のデスクトップアプリに入っている Claude Code だけを使
 ```json
 {
   "mcpServers": {
-    "slidecraft": {
-      "command": "slidecraft-mcp"
+    "alledito": {
+      "command": "alledito-mcp"
     }
   }
 }
 ```
 
-> **接続できない場合**：`slidecraft-mcp --doctor` を実行すると、サーバを実際に起動して応答・版・tools の本数・`--root` を 1 画面で確認できます（GUI の「接続できない場合」の「接続を確認」も同じ診断です）。詳細は [MCP サーバ仕様](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md) を参照。
+> **接続できない場合**：`alledito-mcp --doctor` を実行すると、サーバを実際に起動して応答・版・tools の本数・`--root` を 1 画面で確認できます（GUI の「接続できない場合」の「接続を確認」も同じ診断です）。詳細は [MCP サーバ仕様](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md) を参照。
 
 ### 開いている資料を AI に渡す
 
 アプリの接続を許可しても、開いている資料は AI に見えません。資料は 1 つずつ渡します。
 
 - **自分から渡す** — ✨ AI の「この資料と AI」で「AI に共有」を押すと、共有コード（その資料を 1 回だけ渡せる使い捨ての文字列）の入った文ができます。それを使わせたい会話に送ります。使えるのは 10 分以内に 1 回です。もう 1 つの会話にも渡すときは「別の会話にも共有」で新しい文を作ります。
-- **AI から頼まれて渡す** — AI が資料を使いたいと言うと、SlideCraft に確認が出ます。渡す資料を選んで［許可］を押します。閉じたときは渡しません。
+- **AI から頼まれて渡す** — AI が資料を使いたいと言うと、Alledito に確認が出ます。渡す資料を選んで［許可］を押します。閉じたときは渡しません。
 - **初めてつなぐときに渡す** — 接続を許可するダイアログの「開いている『…』の使用も許可する」に印を付けると、接続と同時に渡せます。
 
 共有している間、その資料では次の操作ができません：スライドの追加・複製・削除・並べ替え、画像の貼り付け・移動、テンプレートの変更、AI の一括編集、提案をまとめて採用する操作、資料を閉じる操作。文字・表・図の編集と、元に戻す操作はできます。やめるときは次のどちらかです。
@@ -182,10 +182,10 @@ Claude のデスクトップアプリに入っている Claude Code だけを使
 
 同じ資料を 2 つの会話に渡すこともできます。ほかの会話やあなたが変えたスライドを、AI が知らないまま上書きすることはありません。「AI の変更」には、どの AI が変えたかが出ます。同じアプリの会話は `#1`、`#2` の番号で見分けます。
 
-許可は、最後に使ってから 24 時間たつか、SlideCraft を終了すると切れます。続けるときは、もう一度共有してください。
+許可は、最後に使ってから 24 時間たつか、Alledito を終了すると切れます。続けるときは、もう一度共有してください。
 
 ::: warning 機密の資料を渡す会話では、Web などの道具を切ってください
-AI アプリは、渡した資料の中身を Web 検索などの別の道具で外へ送れます。SlideCraft からは止められないので、AI アプリの側で切ります。また、資料の許可はアプリに対して出ます。同じアプリの別の会話に共有コードの文や資料の番号（`docId`）を貼ると、その会話からも資料を使えることがあります。
+AI アプリは、渡した資料の中身を Web 検索などの別の道具で外へ送れます。Alledito からは止められないので、AI アプリの側で切ります。また、資料の許可はアプリに対して出ます。同じアプリの別の会話に共有コードの文や資料の番号（`docId`）を貼ると、その会話からも資料を使えることがあります。
 :::
 
 ### GitHub Copilot（VS Code・CLI）
@@ -193,7 +193,7 @@ AI アプリは、渡した資料の中身を Web 検索などの別の道具で
 VS Code の Copilot と GitHub Copilot CLI は、同じユーザ設定 `~/.copilot/mcp-config.json`（`COPILOT_HOME` を設定していればその下）を読みます。Copilot CLI があれば、次の 1 行で登録できます。
 
 ```bash
-copilot mcp add slidecraft -- slidecraft-mcp
+copilot mcp add alledito -- alledito-mcp
 ```
 
 ファイルに直接書く場合は `mcpServers` の下に足します（各サーバに `"type": "stdio"`）:
@@ -201,9 +201,9 @@ copilot mcp add slidecraft -- slidecraft-mcp
 ```json
 {
   "mcpServers": {
-    "slidecraft": {
+    "alledito": {
       "type": "stdio",
-      "command": "slidecraft-mcp",
+      "command": "alledito-mcp",
       "tools": ["*"]
     }
   }
@@ -213,28 +213,28 @@ copilot mcp add slidecraft -- slidecraft-mcp
 VS Code の `.vscode/mcp.json` やプロファイルの `mcp.json`（キーが `servers` の形式）は、VS Code が 2027-02 に廃止予定とする Local ハーネス用です。新しく登録するときは上の `~/.copilot/mcp-config.json` を使います（[VS Code の MCP 設定](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)・[Copilot CLI の MCP](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers)）。
 
 ::: details Windows で `.cmd` を直接起動できないクライアント、v0.5.0 以前、AppImage、ソース版（B）で登録する
-- **Windows**: v0.6.0 以降は `slidecraft-mcp`（実体は `slidecraft-mcp.cmd`）が PATH にあります。クライアントが `.cmd` を直接 spawn できない場合は `command` を `cmd`、`args` を `["/c", "slidecraft-mcp"]` に（Claude Code: `claude mcp add slidecraft -- cmd /c slidecraft-mcp`）。
-- **v0.5.0 以前のインストーラ**（ランチャ無し）: **同梱 node ＋ `cli.cjs` の絶対パス**で登録します。Windows は `command` = `<インストール先>\node.exe`、`args` = `["<インストール先>\cli.cjs"]`（同じフォルダ）、Linux は `command` = `/usr/bin/node`、`args` = `["/usr/lib/SlideCraft/cli.cjs"]`。
-- **AppImage**: `./SlideCraft_<ver>_amd64.AppImage --appimage-extract` で展開し、`squashfs-root/usr/bin/slidecraft-mcp` の絶対パスを `command` に。
-- **ソース版（B）**: `command` を `node`、`args` を `["/absolute/path/to/slidecraft/dist/mcp/cli.js"]`（絶対パス）に。Claude Code では `claude mcp add slidecraft -- node /absolute/path/to/slidecraft/dist/mcp/cli.js`。
+- **Windows**: v0.6.0 以降は `alledito-mcp`（実体は `alledito-mcp.cmd`）が PATH にあります。クライアントが `.cmd` を直接 spawn できない場合は `command` を `cmd`、`args` を `["/c", "alledito-mcp"]` に（Claude Code: `claude mcp add alledito -- cmd /c alledito-mcp`）。
+- **v0.5.0 以前のインストーラ**（ランチャ無し）: **同梱 node ＋ `cli.cjs` の絶対パス**で登録します。Windows は `command` = `<インストール先>\node.exe`、`args` = `["<インストール先>\cli.cjs"]`（同じフォルダ）、Linux は `command` = `/usr/bin/node`、`args` = `["/usr/lib/Alledito/cli.cjs"]`。
+- **AppImage**: `./Alledito_<ver>_amd64.AppImage --appimage-extract` で展開し、`squashfs-root/usr/bin/alledito-mcp` の絶対パスを `command` に。
+- **ソース版（B）**: `command` を `node`、`args` を `["/absolute/path/to/slidecraft/dist/mcp/cli.js"]`（絶対パス）に。Claude Code では `claude mcp add alledito -- node /absolute/path/to/slidecraft/dist/mcp/cli.js`。
 
-Copilot は上記いずれの場合も `"type": "stdio"` を併記します（Copilot CLI では `copilot mcp add slidecraft -- <command> <args>`）。OS 別の仕組みと注意点は [MCP サーバ仕様](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md) を参照してください。
+Copilot は上記いずれの場合も `"type": "stdio"` を併記します（Copilot CLI では `copilot mcp add alledito -- <command> <args>`）。OS 別の仕組みと注意点は [MCP サーバ仕様](https://github.com/zyuuryuu/slidecraft/blob/main/docs/mcp-server.md) を参照してください。
 :::
 
-登録後、エージェントから SlideCraft のツール群（後述）が見えるようになります。
+登録後、エージェントから Alledito のツール群（後述）が見えるようになります。
 
 ::: warning HTTP エンドポイントを直接登録しないでください（アンチパターン）
-どのクライアントでも、登録するのは上記の **stdio コマンド（`slidecraft-mcp`）1本**です。GUI 協働ホストの
+どのクライアントでも、登録するのは上記の **stdio コマンド（`alledito-mcp`）1本**です。GUI 協働ホストの
 **HTTP エンドポイント（`http://127.0.0.1:ポート/mcp`＋Bearer トークン）を直接**エージェントに登録しないでください。
 協働ホストの**ポートはエフェメラル・トークンは起動ごとにローテーション**する設計（セキュリティ上わざと固定しません）なので、
 直接登録すると **GUI を再起動するたびに設定を書き換える**羽目になります。
 
-`slidecraft-mcp` を登録しておけば、CLI がツール呼び出しのたびにホストを discover し、GUI 稼働中はその HTTP ホストへ
+`alledito-mcp` を登録しておけば、CLI がツール呼び出しのたびにホストを discover し、GUI 稼働中はその HTTP ホストへ
 **中継（forward）**します（ポート/トークンは CLI が内部で取得＝**あなたは触りません**）。GUI が無ければ solo で動きます。
 ＝**1つの静的設定のまま、協働も単独も自動で切り替わり、port/token を追いかける作業が消えます**（アダプティブ・フロント・ADR-0033）。
 
 もし既に HTTP 直登録している場合は、その登録を削除して stdio コマンドに置き換えてください
-（Claude Code: `claude mcp remove slidecraft` → `claude mcp add slidecraft -- slidecraft-mcp`）。
+（Claude Code: `claude mcp remove alledito` → `claude mcp add alledito -- alledito-mcp`）。
 :::
 
 ---
@@ -365,7 +365,7 @@ MCP プロンプトに対応した AI アプリでは、メニューやスラッ
 | ツール | 役割 |
 |---|---|
 | `validate_deck()` | deck 検証＋`exportReadiness`（変換不能な Mermaid をスキャン） |
-| `save_project()` | `.scft` を保存する。「書類」の SlideCraft フォルダに入れて `{path, file}` を返す（`includeBase64: true` ならファイルにせず中身 `{dataBase64}` を返す）。下の 3 つも同じ |
+| `save_project()` | `.scft` を保存する。「書類」の Alledito フォルダに入れて `{path, file}` を返す（`includeBase64: true` ならファイルにせず中身 `{dataBase64}` を返す）。下の 3 つも同じ |
 | `export_pptx(onUnsupportedMermaid?, charts?)` | `.pptx` を native-vector で headless 生成して `{dataBase64, skipped}` を返す。`charts: "native"` で円・棒・折れ線・レーダーを PowerPoint のグラフ（データの編集ができる形式）にする |
 | `export_pdf(onUnsupportedMermaid?)` | デッキを PDF にして `{dataBase64, pages, skipped}` を返す（1 スライド 1 ページ・文字は選択可・ローカルの Chrome/Edge が必要） |
 | `export_png(onUnsupportedMermaid?)` | 全スライドを 1 枚ずつ PNG（1920×1080）にし、連番の ZIP 1 つにして `{dataBase64, slides, width, height, skipped}` を返す（ローカルの Chrome/Edge が必要。枚数が多いときは `--root` を付けてファイルに書き出す） |
@@ -394,7 +394,7 @@ MCP プロンプトに対応した AI アプリでは、メニューやスラッ
    あふれは、短くする・配置を変える・分ける、から内容で選ぶ（スライドは自動では分かれない）。同じ課題は 2 度届かないので、わざと残してもよい。
    直し終えたら `get_deck_issues` を 1 回呼び、全体を確かめる。
 4. **検証** — `validate_deck` で `exportReadiness` を確認。
-5. **出力** — `export_pptx`（または `save_project`）でファイルにします。「書類」の SlideCraft フォルダに入ります。
+5. **出力** — `export_pptx`（または `save_project`）でファイルにします。「書類」の Alledito フォルダに入ります。
 
 ::: details エラーの返り方（概略）
 拒否はすべて `{ ok: false }` の JSON で返り、想定外の例外だけが `isError: true` になります。
@@ -407,7 +407,7 @@ MCP プロンプトに対応した AI アプリでは、メニューやスラッ
 
 ## 協働ホストモード（GUI 起動 → AI が同じ deck へ相乗り）
 
-登録するコマンドは1つ（`slidecraft serve` / `slidecraft mcp`）で、**GUI が起動中かどうかをツール呼び出しのたびに自動判定**します
+登録するコマンドは1つ（`alledito serve` / `alledito mcp`）で、**GUI が起動中かどうかをツール呼び出しのたびに自動判定**します
 （アダプティブ・フロント・ADR-0033）。GUI が協働ホストを稼働していれば AI はそこへ**相乗り**し、人が渡した deck を
 一緒に編集できます（居なければ単独で動く）。**MCP 設定を2つ書き分ける必要はありません**。
 
@@ -426,7 +426,7 @@ MCP プロンプトに対応した AI アプリでは、メニューやスラッ
 
 ## データの送信（egress）について
 
-- `slidecraft serve` 自身はクラウドにも LLM にも送信しません。
+- `alledito serve` 自身はクラウドにも LLM にも送信しません。
 - ただし**エージェントに接続した時点で、deck の内容はそのエージェントのモデルに渡ります**。
   「接続する」という選択そのものが opt-in の egress です。機密スライドを扱う場合は、
   ローカル/クラウドのどちらのエージェントに繋ぐかで判断してください。

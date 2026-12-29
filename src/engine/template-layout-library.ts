@@ -36,7 +36,7 @@ export interface LayoutPhDef {
   color: PaletteKey;
   bold: boolean;
   align: string; // "l" | "ctr" | "r"
-  // #293: this slot's REAL semantic meaning, independent of idx. SlideCraft's idx-META convention
+  // #293: this slot's REAL semantic meaning, independent of idx. Alledito's idx-META convention
   // (idx 10/11/12→category/date/footer) was designed for THIRD-PARTY masters (ADR-0023) — but idx
   // 10/11/12 are also reused across OUR OWN built-in layouts for different real content (e.g.
   // Contact.Bottom/Summary.Right/Meta.Right/Description.*/PresenterName.Bottom hold real body text,

@@ -1,4 +1,4 @@
-# gitleaks configuration — secret scanning for the SlideCraft repo.
+# gitleaks configuration — secret scanning for the Alledito repo.
 #
 # Uses gitleaks' default rule set (which matches real credential FORMATS: PEM private-key headers,
 # cloud keys, ghp_/github tokens, etc.) and allowlists a small number of obviously-fake TEST FIXTURES

@@ -2,7 +2,7 @@
  * drawn-text.ts — 枠に描く文字（段落と、題名の大きさ）を決める、ただ 1 つの場所（純粋ロジック R2）。
  *
  * 書き出し（placeholder-filler）とプレビュー（SlidePreview）が同じ結果を描く（R8）。社外のテンプレートでは、
- * 題名も本文も、今の折り方が悪い（語の途中か 1〜2 文字で終わる）ときだけ改行を入れる。SlideCraft のテンプレート
+ * 題名も本文も、今の折り方が悪い（語の途中か 1〜2 文字で終わる）ときだけ改行を入れる。Alledito のテンプレート
  * （左右の内側の余白が 0 の枠 = flush）では、題名と、折れる本文に改行を入れる（phrase-break）。本文の行の数は、枠に
  * 余りがあるときに、段落ごとに 1 行だけ増やしてよい。題名は、枠に入る行数まで使う。
  */
@@ -47,7 +47,7 @@ function brokenTitle(p: Paragraph, style: PlaceholderInfo["style"], fitPt: numbe
 }
 
 /** 本文の 1 段落に入れる改行。行の幅は開くソフトで違い、見積もりできれいに折れても「6／割」と切れることがあるので、
- *  SlideCraft のテンプレートでは折れる段落にいつも入れる。`spare`: 語の途中や「止まって／いる」で折らないために 1 行増やしてよいか。 */
+ *  Alledito のテンプレートでは折れる段落にいつも入れる。`spare`: 語の途中や「止まって／いる」で折らないために 1 行増やしてよいか。 */
 function brokenBody(p: Paragraph, { style, flush }: Drawn, spare: boolean): { paragraph: Paragraph; extra: number } {
   const text = textOf(p);
   const same = { paragraph: p, extra: 0 };

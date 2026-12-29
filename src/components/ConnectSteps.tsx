@@ -101,7 +101,7 @@ export function ConnectChoose({ listRef, lookup, plan, app, target, claudeApp, o
       {action && plan.registered !== "same" && action.kind !== "manual" && (
         <>
           <Row label={t("connectTargets.row.do")}>
-            {t(plan.registered === "different" ? "connectTargets.doReplace" : "connectTargets.doRegister", { app: name })}
+            {t(plan.legacy ? "connectTargets.doRename" : plan.registered === "different" ? "connectTargets.doReplace" : "connectTargets.doRegister", { app: name })}
             {action.kind === "command"
               ? commandLines(os, action).map((c) => <code key={c} className="mt-1 block text-xs text-fg2 wrap-anywhere">{c}</code>)
               : null}
@@ -109,7 +109,7 @@ export function ConnectChoose({ listRef, lookup, plan, app, target, claudeApp, o
           </Row>
           <Row label={t("connectTargets.row.where")}>
             <code className="text-xs wrap-anywhere" title={action.kind === "file" ? action.path : action.writes}>{shortPath(action.kind === "file" ? action.path : action.writes)}</code>
-            <Note>{t(action.kind === "file" ? "connectTargets.whereFile" : "connectTargets.whereCommand")}</Note>
+            <Note>{t(action.kind === "command" ? "connectTargets.whereCommand" : plan.legacy ? "connectTargets.whereFileRename" : "connectTargets.whereFile")}</Note>
           </Row>
         </>
       )}

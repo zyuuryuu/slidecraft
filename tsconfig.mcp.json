@@ -1,5 +1,5 @@
 {
-  "//": "Headless MCP server (slidecraft serve) — Node target, kept OUT of tsconfig.app so",
+  "//": "Headless MCP server (alledito serve) — Node target, kept OUT of tsconfig.app so",
   "//2": "the frontend/R5-golden surface is untouched and src/mcp can use Node APIs.",
   "extends": "./tsconfig.app.json",
   "compilerOptions": {

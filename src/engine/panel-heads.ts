@@ -7,7 +7,7 @@
  *     2 行、3 行に入る大きさを同じように探す。
  *  3. 折れるときは、枠を行の数だけ高くして、下の枠をどの箱でも同じだけ下げる。
  *
- * SlideCraft のテンプレート（左右の内側の余白が 0 の枠 = flush）だけ。書き出し・プレビュー・診断が同じ layout を読む（R8）。
+ * Alledito のテンプレート（左右の内側の余白が 0 の枠 = flush）だけ。書き出し・プレビュー・診断が同じ layout を読む（R8）。
  */
 import type { Paragraph, SlideIR } from "./slide-schema";
 import type { LayoutInfo, PlaceholderInfo } from "./template-loader";

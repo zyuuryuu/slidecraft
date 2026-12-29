@@ -1,6 +1,6 @@
 /**
  * file-open.ts — the desktop glue for the `.scft` OS file-association (double-click a
- * project file → it opens in SlideCraft). Tauri-only; every export no-ops in a plain
+ * project file → it opens in Alledito). Tauri-only; every export no-ops in a plain
  * browser (which has no launch args / native events), so callers never branch on platform.
  *
  * The Rust side (src-tauri/src/file_open.rs) owns the trust boundary: it captures the

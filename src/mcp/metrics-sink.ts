@@ -26,7 +26,7 @@ export function createFileMetricsRecorder(path: string): MetricsRecorder {
         appendFileSync(path, line + "\n", { encoding: "utf8", mode: 0o600 });
       } catch (e) {
         broken = true;
-        process.stderr.write(`slidecraft mcp: metrics log disabled — cannot append to ${path} (${e instanceof Error ? e.message : String(e)})\n`);
+        process.stderr.write(`alledito mcp: metrics log disabled — cannot append to ${path} (${e instanceof Error ? e.message : String(e)})\n`);
       }
     },
   };

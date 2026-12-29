@@ -28,7 +28,7 @@ export function registerSharingTools(tool: McpServer["registerTool"], host: Shar
   tool(
     "request_document",
     {
-      description: "利用者が SlideCraft で開いている資料を使う許可をもらい、docId を得る。利用者の文に共有コードがあれば shareCode に渡す（すぐ使える）。無ければ画面で利用者が資料を選ぶ。自分で作った資料には要らない",
+      description: "利用者が Alledito で開いている資料を使う許可をもらい、docId を得る。利用者の文に共有コードがあれば shareCode に渡す（すぐ使える）。無ければ画面で利用者が資料を選ぶ。自分で作った資料には要らない",
       inputSchema: { shareCode: z.string().optional(), reason: z.string().optional().describe("何をするか一言（画面に出る）"), requestId: z.string().optional().describe("document-request-pending の続き") },
     },
     (a) =>

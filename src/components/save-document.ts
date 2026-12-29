@@ -34,7 +34,7 @@ export async function saveProjectFile(p: ProjectSource, askWhere = false): Promi
     return { path: known, savedAt };
   }
   const base = p.filePath ? stripExt(p.filePath) : safeName(p.title) || "project";
-  const path = await saveBinaryFile(bytes, `${base}.${PROJECT_EXT}`, [PROJECT_EXT], "SlideCraft Project");
+  const path = await saveBinaryFile(bytes, `${base}.${PROJECT_EXT}`, [PROJECT_EXT], "Alledito Project");
   return path ? { path, savedAt } : null;
 }
 
@@ -43,5 +43,5 @@ export async function saveProjectFile(p: ProjectSource, askWhere = false): Promi
 export async function saveDocument(doc: DocState): Promise<boolean> {
   const deck = doc.history.present;
   if (deck && doc.templateData) return !!(await saveProjectFile({ ...doc, deck, templateData: doc.templateData, title: tabTitle(doc) }));
-  return !!(await saveTextFile(doc.mdText, doc.filePath ?? "slidecraft.md"));
+  return !!(await saveTextFile(doc.mdText, doc.filePath ?? "alledito.md"));
 }

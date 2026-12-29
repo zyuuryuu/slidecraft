@@ -6,9 +6,9 @@
  *  2. 手で貼る内容（manualText）は、つなぐが書く内容（Rust ai_app_register.rs）と同じ（共有の fixture
  *     tests/fixtures/mcp-app-entries.json・R8）。Claude の既定の出し分けは connect-view-979.test.ts。
  *  3. 登録内容はどれも同じ起動の argv（serverArgv＝claude_register.rs と一致テスト済み）を指す（R8）。
- *     - Copilot CLI: `copilot mcp add slidecraft -- <argv>`（OS ごとの引用）
+ *     - Copilot CLI: `copilot mcp add alledito -- <argv>`（OS ごとの引用）
  *     - VS Code + Copilot / Copilot CLI 共通の ~/.copilot/mcp-config.json: mcpServers・type "stdio"・tools ["*"]
- *     - Cursor: cursor://anysphere.cursor-deeplink/mcp/install?name=slidecraft&config=<base64(JSON)>（URL エンコード）
+ *     - Cursor: cursor://anysphere.cursor-deeplink/mcp/install?name=alledito&config=<base64(JSON)>（URL エンコード）
  *  4. HTTP 直結は既定にしない（どの登録内容も URL やトークンを含まない）。
  *  5. 選んだ接続先は記憶し、壊れた値は既定（claude）に戻す。
  */
@@ -23,7 +23,7 @@ import entries from "./fixtures/mcp-app-entries.json";
 
 const launcher: McpInstallInfo = { os: "macos", launcherOnPath: true, nodePath: "/x/node", cliPath: "/x/cli.cjs" } as McpInstallInfo;
 const winReal: McpInstallInfo = {
-  os: "windows", launcherOnPath: false, nodePath: "C:\\Program Files\\SlideCraft\\node.exe", cliPath: "C:\\Users\\山田\\cli.cjs",
+  os: "windows", launcherOnPath: false, nodePath: "C:\\Program Files\\Alledito\\node.exe", cliPath: "C:\\Users\\山田\\cli.cjs",
 } as McpInstallInfo;
 
 describe("#823 接続先", () => {
@@ -34,28 +34,28 @@ describe("#823 接続先", () => {
 
 describe("#823 登録内容（どれも同じ起動の argv を指す）", () => {
   it("Copilot CLI のコマンド: 起動語のとき 1 語、実パスは OS ごとに引用", () => {
-    expect(copilotCliCommand(null)).toBe("copilot mcp add slidecraft -- slidecraft-mcp");
-    expect(copilotCliCommand(launcher)).toBe("copilot mcp add slidecraft -- slidecraft-mcp");
-    expect(copilotCliCommand(winReal)).toBe('copilot mcp add slidecraft -- "C:\\Program Files\\SlideCraft\\node.exe" C:\\Users\\山田\\cli.cjs');
+    expect(copilotCliCommand(null)).toBe("copilot mcp add alledito -- alledito-mcp");
+    expect(copilotCliCommand(launcher)).toBe("copilot mcp add alledito -- alledito-mcp");
+    expect(copilotCliCommand(winReal)).toBe('copilot mcp add alledito -- "C:\\Program Files\\Alledito\\node.exe" C:\\Users\\山田\\cli.cjs');
   });
 
   it("~/.copilot/mcp-config.json の断片: mcpServers・type stdio・tools [*]", () => {
     expect(JSON.parse(copilotConfigJson(null))).toEqual({
-      mcpServers: { slidecraft: { type: "stdio", command: "slidecraft-mcp", tools: ["*"] } },
+      mcpServers: { alledito: { type: "stdio", command: "alledito-mcp", tools: ["*"] } },
     });
     expect(JSON.parse(copilotConfigJson(winReal))).toEqual({
-      mcpServers: { slidecraft: { type: "stdio", command: winReal.nodePath, args: [winReal.cliPath], tools: ["*"] } },
+      mcpServers: { alledito: { type: "stdio", command: winReal.nodePath, args: [winReal.cliPath], tools: ["*"] } },
     });
   });
 
-  it("Cursor の install link: name=slidecraft と base64(JSON) の config（非 ASCII のパスも壊れない）", () => {
+  it("Cursor の install link: name=alledito と base64(JSON) の config（非 ASCII のパスも壊れない）", () => {
     for (const info of [null, winReal]) {
       const link = cursorInstallLink(info);
       expect(link.startsWith(CURSOR_INSTALL_PREFIX)).toBe(true);
       const q = new URLSearchParams(link.slice(CURSOR_INSTALL_PREFIX.length));
-      expect(q.get("name")).toBe("slidecraft");
+      expect(q.get("name")).toBe("alledito");
       const json = new TextDecoder().decode(Uint8Array.from(atob(q.get("config")!), (c) => c.charCodeAt(0)));
-      const want = info ? { type: "stdio", command: info.nodePath, args: [info.cliPath] } : { type: "stdio", command: "slidecraft-mcp" };
+      const want = info ? { type: "stdio", command: info.nodePath, args: [info.cliPath] } : { type: "stdio", command: "alledito-mcp" };
       expect(JSON.parse(json)).toEqual(want);
     }
   });
@@ -77,14 +77,14 @@ describe("#979 手で貼る内容（つなぐで登録できないとき）", ()
     for (const c of entries as Array<{ app: AiApp; server: string[]; entry: object }>) {
       if (c.app === "copilot") continue; // copies the command, not JSON (below)
       const info = (c.server.length === 1 ? launcher : { os: "macos", launcherOnPath: false, nodePath: c.server[0], cliPath: c.server[1] }) as McpInstallInfo;
-      expect(JSON.parse(manualText(c.app, info)).mcpServers.slidecraft, JSON.stringify(c)).toEqual(c.entry);
+      expect(JSON.parse(manualText(c.app, info)).mcpServers.alledito, JSON.stringify(c)).toEqual(c.entry);
       checked++;
     }
     expect(checked).toBe(6);
   });
 
   it("コマンドで登録するアプリは、そのコマンド", () => {
-    expect(manualText("claudeCode", launcher)).toBe("claude mcp add slidecraft -- slidecraft-mcp");
+    expect(manualText("claudeCode", launcher)).toBe("claude mcp add alledito -- alledito-mcp");
     expect(manualText("copilot", launcher)).toBe(copilotCliCommand(launcher));
   });
 });

@@ -1,6 +1,6 @@
 # インストール
 
-SlideCraft は Windows / macOS / Linux 向けのデスクトップアプリです。通常は各 OS 用の配布インストーラを
+Alledito は Windows / macOS / Linux 向けのデスクトップアプリです。通常は各 OS 用の配布インストーラを
 [Releases](https://github.com/zyuuryuu/slidecraft/releases) から入手します。ソースからの開発起動も可能ですが、
 一般利用では不要です。
 
@@ -51,20 +51,20 @@ Windows は WebView2（自動更新されるので通常は対応済み）、Lin
 **AppImage（どのディストリでも動く。推奨）**
 
 ```bash
-chmod +x SlideCraft_0.7.0_amd64.AppImage
-./SlideCraft_0.7.0_amd64.AppImage
+chmod +x Alledito_0.7.0_amd64.AppImage
+./Alledito_0.7.0_amd64.AppImage
 ```
 
 **Debian / Ubuntu 系（.deb）**
 
 ```bash
-sudo apt install ./SlideCraft_0.7.0_amd64.deb
+sudo apt install ./Alledito_0.7.0_amd64.deb
 ```
 
 **Fedora / RHEL 系（.rpm）**
 
 ```bash
-sudo dnf install ./SlideCraft-0.7.0-1.x86_64.rpm
+sudo dnf install ./Alledito-0.7.0-1.x86_64.rpm
 ```
 
 ::: details AppImage が起動しない場合
@@ -73,7 +73,7 @@ sudo dnf install ./SlideCraft-0.7.0-1.x86_64.rpm
 
 ```bash
 sudo apt install libfuse2          # Debian/Ubuntu
-./SlideCraft_0.7.0_amd64.AppImage --appimage-extract-and-run
+./Alledito_0.7.0_amd64.AppImage --appimage-extract-and-run
 ```
 :::
 
@@ -89,38 +89,38 @@ Intel Mac では[ソースからの開発起動](#ソースからの開発起動
 
 ```bash
 # tap 経由（一発）
-brew install --cask zyuuryuu/slidecraft/slidecraft
+brew install --cask zyuuryuu/slidecraft/alledito
 
 # もしくは tap を追加してから
 brew tap zyuuryuu/slidecraft
-brew install --cask slidecraft
+brew install --cask alledito
 ```
 
-`brew install --cask` はインストール時に `com.apple.quarantine` 属性を剥がします。多くの環境ではこれで初回警告なしに開けますが、**新しめの macOS（Sequoia 15 以降）では未ノータライズのため、初回に「"SlideCraft" は Mac に問題を起こす可能性がある…」という警告が出ることがあります**（破損ではありません）。その場合は次で開けます:
+`brew install --cask` はインストール時に `com.apple.quarantine` 属性を剥がします。多くの環境ではこれで初回警告なしに開けますが、**新しめの macOS（Sequoia 15 以降）では未ノータライズのため、初回に「"Alledito" は Mac に問題を起こす可能性がある…」という警告が出ることがあります**（破損ではありません）。その場合は次で開けます:
 
-**システム設定 → プライバシーとセキュリティ →（下の方の）「"SlideCraft" は…ブロックされました」→「このまま開く」** → 再確認ダイアログで「開く」。一度許可すれば次回以降は通常起動できます。
+**システム設定 → プライバシーとセキュリティ →（下の方の）「"Alledito" は…ブロックされました」→「このまま開く」** → 再確認ダイアログで「開く」。一度許可すれば次回以降は通常起動できます。
 
 ::: tip macOS 15 以降のヒント
 macOS 15（Sequoia）以降では、従来の「右クリック →『開く』」だけでは通らなくなっており、上記の **システム設定 →「このまま開く」** が確実な方法です。これは未ノータライズアプリ全般の挙動で、根本解決は Developer-ID 署名＋ノータライズ（$99・下記「将来」）です。
 :::
 
 ::: tip AI エージェントから使う（ビルド不要）
-インストーラは、上流 AI（Claude Code / Cursor / Claude Desktop）から SlideCraft を駆動する MCP サーバも**同梱・PATH 登録**します（macOS/Homebrew は v0.2.0 以降、Windows の `.exe`/`.msi` と Linux の `.deb`/`.rpm` は v0.6.0 以降。PATH 登録はユーザ単位でアンインストール時に除去）。ソースの clone もシステム Node も不要で、`claude mcp add slidecraft -- slidecraft-mcp` で登録できます。詳細は [MCP ガイド](/guide/mcp) を参照してください。
+インストーラは、上流 AI（Claude Code / Cursor / Claude Desktop）から Alledito を駆動する MCP サーバも**同梱・PATH 登録**します（macOS/Homebrew は v0.2.0 以降、Windows の `.exe`/`.msi` と Linux の `.deb`/`.rpm` は v0.6.0 以降。PATH 登録はユーザ単位でアンインストール時に除去）。ソースの clone もシステム Node も不要で、`claude mcp add alledito -- alledito-mcp` で登録できます。詳細は [MCP ガイド](/guide/mcp) を参照してください。
 :::
 
 ::: warning macOS で直接 .dmg を開く場合の初回注意
 Homebrew を使わず `.dmg` を直接ダウンロードすると quarantine 属性が残るため、Gatekeeper が
-「"SlideCraft" は壊れているため開けません」または「開発元を確認できません」と表示して**そのままではブロック**します。
+「"Alledito" は壊れているため開けません」または「開発元を確認できません」と表示して**そのままではブロック**します。
 これは ad-hoc 署名（未ノータライズ）由来で、破損ではありません。次のどちらかで解決します。
 
 **方法 A — 右クリックで開く（GUI）**
-`/Applications` の SlideCraft.app を Control キーを押しながらクリック（または右クリック）→ **「開く」** →
+`/Applications` の Alledito.app を Control キーを押しながらクリック（または右クリック）→ **「開く」** →
 ダイアログで再度 **「開く」**。一度許可すれば次回以降は通常起動できます。
 
 **方法 B — quarantine 属性を剥がす（ターミナル）**
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/SlideCraft.app
+xattr -dr com.apple.quarantine /Applications/Alledito.app
 ```
 
 Apple Silicon（M シリーズ）は未署名バイナリを一切実行できないため ad-hoc 署名は必須ですが、
@@ -184,7 +184,7 @@ npm run tauri build  # 実行中の OS 向けインストーラを生成
 
 ::: tip 動作確認
 起動後に AI 機能を使う場合は [AI設定](/guide/ai-setup) を、AI エージェント（Claude Desktop / Claude Code 等）
-から SlideCraft を駆動する場合は [MCP](/guide/mcp) を参照してください。
+から Alledito を駆動する場合は [MCP](/guide/mcp) を参照してください。
 :::
 
 ---

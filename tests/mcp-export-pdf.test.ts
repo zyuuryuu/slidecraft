@@ -40,7 +40,7 @@ beforeAll(() => {
 const temps: string[] = [];
 afterEach(() => temps.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
 function tempDir(): string {
-  const d = mkdtempSync(join(tmpdir(), "slidecraft-pdf-test-"));
+  const d = mkdtempSync(join(tmpdir(), "alledito-pdf-test-"));
   temps.push(d);
   return d;
 }

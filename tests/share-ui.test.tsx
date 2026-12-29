@@ -55,7 +55,7 @@ const permission: PermissionView = { id: "p1", app: "k1", name: "claude-code", v
 
 describe("1. 「AI に共有」", () => {
   const lists = { changes: [], memos: [], error: null } as unknown as AiHostLists;
-  const text = "SlideCraft の資料『報告』を使ってください。共有コード: share_x";
+  const text = "Alledito の資料『報告』を使ってください。共有コード: share_x";
   const share = vi.fn(async () => ({ tabId: "t", text, expiresAt: Date.now() + 600_000 }));
   const column = (doc?: SharingView["documents"][number], activeId = "t", canShare = true) => (
     <AiAppAsks lists={lists} hostDocId={doc?.docId} compact={!!doc} activeSlide={0} selected={new Set([0])}

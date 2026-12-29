@@ -4,7 +4,7 @@
  * only, no transport) so every state transition is unit-testable (tests/host-approval.test.ts).
  *
  * Key = the pair (clientInfo name+version, client id):
- *  - "adapter" (stdio `slidecraft mcp`, #728): the adapter's own persistent client id. After [許可] the host
+ *  - "adapter" (stdio `alledito mcp`, #728): the adapter's own persistent client id. After [許可] the host
  *    mints a per-pair secret; only the applicant can fetch it, by redeeming the one-time `claim` it sent with
  *    its application. Later launches PROVE the secret with an HMAC over a host-issued, single-use nonce —
  *    the secret itself never travels again. The GUI persists grants in the keychain (ADR-0016 F3) and hands

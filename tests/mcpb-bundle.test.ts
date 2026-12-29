@@ -34,7 +34,8 @@ describe("buildMcpbManifest — a valid MCPB manifest per target", () => {
   it("runs the BUNDLED node on the bundled cli.cjs (binary type — not Claude Desktop's own Node)", () => {
     const m = buildMcpbManifest("win32-x64", appVersion);
     expect(m.manifest_version).toBe("0.3");
-    expect(m.name).toBe("slidecraft"); // the same one-word server name as `claude mcp add slidecraft` (ADR-0038 D5)
+    expect(m.name).toBe("slidecraft"); // the extension's id: unchanged by the rename, so an update replaces it (ADR-0055)
+    expect(m.display_name).toBe("Alledito");
     expect(m.version).toBe(appVersion);
     expect(m.server).toEqual({
       type: "binary",
@@ -108,8 +109,8 @@ describe("targets and asset names", () => {
     expect(mcpbTargetForTriple("x86_64-unknown-linux-gnu")).toBeNull();
   });
   it("asset names carry no version, so the GUI can name the file without knowing the release", () => {
-    expect(mcpbAssetName("darwin-arm64")).toBe("slidecraft-darwin-arm64.mcpb");
-    expect(mcpbAssetName("win32-x64")).toBe("slidecraft-win32-x64.mcpb");
+    expect(mcpbAssetName("darwin-arm64")).toBe("alledito-darwin-arm64.mcpb");
+    expect(mcpbAssetName("win32-x64")).toBe("alledito-win32-x64.mcpb");
   });
   it("R8: the GUI looks for exactly the asset the release uploads", () => {
     expect(mcpbAssetNameFor("macos")).toBe(mcpbAssetName("darwin-arm64"));

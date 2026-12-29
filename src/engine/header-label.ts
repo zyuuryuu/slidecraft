@@ -21,7 +21,7 @@ const MUCH_LARGER = 4;
 export function headerLabelOf(bodies: readonly PlaceholderInfo[]): PlaceholderInfo | undefined {
   const thin = bodies.filter(oneLine);
   if (thin.length !== 1 || bodies.length < 2) return undefined;
-  if (/^[A-Za-z0-9]+\.[A-Za-z0-9]+$/.test(thin[0].name)) return undefined; // SlideCraft's own naming says what each box is
+  if (/^[A-Za-z0-9]+\.[A-Za-z0-9]+$/.test(thin[0].name)) return undefined; // Alledito's own naming says what each box is
   const label = thin[0];
   if (fieldSlotOf(label)) return undefined; // a Kicker / Takeaway / Source box already has its own rule
   const rest = bodies.filter((p) => p !== label);

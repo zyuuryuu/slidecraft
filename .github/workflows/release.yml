@@ -58,14 +58,14 @@ jobs:
             body="$(node scripts/extract-changelog-section.mjs "$TAG" --allow-missing)"
           fi
           # shellcheck disable=SC2016 # the backticks are literal Markdown code in the notes
-          footer='Download the installer for your OS below. macOS is ad-hoc signed (not notarized) — install via `brew install --cask zyuuryuu/slidecraft/slidecraft` for a clean first run, or right-click → Open on a direct .dmg download (Apple Silicon only; Intel Macs build from source). SHA256SUMS, SBOM, and build provenance attestations are attached below. See README for details.'
+          footer='Download the installer for your OS below. macOS is ad-hoc signed (not notarized) — install via `brew install --cask zyuuryuu/slidecraft/alledito` for a clean first run, or right-click → Open on a direct .dmg download (Apple Silicon only; Intel Macs build from source). SHA256SUMS, SBOM, and build provenance attestations are attached below. See README for details.'
           printf '%s\n\n---\n\n%s\n' "$body" "$footer" > "$RUNNER_TEMP/release-notes.md"
 
       # Find-or-create the single draft for this tag. A re-run of the whole workflow reuses the
       # existing draft (as tauri-action did) instead of adding a second one. Ambiguous states fail
       # loudly rather than picking one: more than one draft for the tag (e.g. leftovers of the
       # #501 race — delete the extras first) or a release for the tag that is already published.
-      # Title = "SlideCraft v<version from tauri.conf.json>" (tauri-action's former __VERSION__);
+      # Title = "Alledito v<version from tauri.conf.json>" (tauri-action's former __VERSION__);
       # target = this run's commit (tauri-action's former releaseCommitish default).
       - name: Create (or reuse) the draft release
         id: draft
@@ -92,7 +92,7 @@ jobs:
             echo "Reusing existing draft release $id for $TAG."
           else
             id="$(gh api -X POST "repos/$REPO/releases" \
-              -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" -f name="SlideCraft v${version}" \
+              -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" -f name="Alledito v${version}" \
               -F body=@"$RUNNER_TEMP/release-notes.md" -F draft=true -F prerelease=false --jq '.id')"
             echo "Created draft release $id for $TAG."
           fi
@@ -209,8 +209,8 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/build-mcpb.mjs ${{ matrix.mcpb }}
-          npx --no-install mcpb pack "dist/mcpb/${{ matrix.mcpb }}" "dist/mcpb/slidecraft-${{ matrix.mcpb }}.mcpb"
-          gh release upload "${{ github.ref_name }}" "dist/mcpb/slidecraft-${{ matrix.mcpb }}.mcpb" \
+          npx --no-install mcpb pack "dist/mcpb/${{ matrix.mcpb }}" "dist/mcpb/alledito-${{ matrix.mcpb }}.mcpb"
+          gh release upload "${{ github.ref_name }}" "dist/mcpb/alledito-${{ matrix.mcpb }}.mcpb" \
             --repo "${{ github.repository }}" --clobber
 
       # Provenance attestation for the installers this job just built (#257) — ties each artifact

@@ -56,7 +56,7 @@ function styleFontFamily(style: { fontName: string; eaFontName?: string }, theme
 }
 
 /** The typefaces of a box's runs that its own typeface does not do (real-bold): bold runs, and the minus sign of a number
- *  (only in boxes SlideCraft wrote). XML for the PPTX, CSS for the preview; a missing one = the box's own, inherited. */
+ *  (only in boxes Alledito wrote). XML for the PPTX, CSS for the preview; a missing one = the box's own, inherited. */
 export function runFonts(ph: { style: { fontName: string; eaFontName?: string }; flush?: boolean }, themeFonts: ThemeFonts | undefined): { bold?: RunFace; sign?: RunFace } {
   const sign = ph.flush ? signFace(resolveFontToken(ph.style.fontName, themeFonts)) : undefined;
   return { bold: boldRunFonts(ph.style, themeFonts), ...(sign ? { sign: { xml: `<a:latin typeface="${sign}"/><a:ea typeface="${sign}"/>`, css: sign } } : {}) };

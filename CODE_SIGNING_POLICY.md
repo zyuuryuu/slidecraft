@@ -1,18 +1,18 @@
 # Code Signing Policy
 
-This document is SlideCraft's code-signing policy for the
+This document is Alledito's code-signing policy for the
 [SignPath Foundation](https://signpath.org/) free code-signing program for open-source software. It
 describes how release binaries are built and distributed, and how Windows installers **will be**
 Authenticode-signed once the project is approved for the program.
 
-> **Status:** SlideCraft has **applied** to the SignPath Foundation program for a Windows
+> **Status:** Alledito has **applied** to the SignPath Foundation program for a Windows
 > Authenticode certificate. Windows installers are **currently unsigned** — that is precisely why we
 > are applying. The signing step described below is added to the release workflow **after** approval;
 > the private key is issued to and held by SignPath and never by this project.
 
 ## Project
 
-- **Product:** SlideCraft — a desktop application (Tauri v2 + React + TypeScript) that turns
+- **Product:** Alledito — a desktop application (Tauri v2 + React + TypeScript) that turns
   Markdown/YAML into editable PowerPoint (`.pptx`) decks by filling a template's placeholders.
   Installers ship for Windows, macOS, and Linux.
 - **Repository (single source of truth):** <https://github.com/zyuuryuu/slidecraft>
@@ -30,9 +30,9 @@ with the **SignPath Foundation** certificate (the verified publisher shown to us
 
 | Platform | Release artifact (v0.2.1) | Signing |
 | --- | --- | --- |
-| Windows x64 | `SlideCraft_<version>_x64_en-US.msi` | **Authenticode via SignPath** (this policy) |
-| Windows x64 | `SlideCraft_<version>_x64-setup.exe` (NSIS) | **Authenticode via SignPath** (this policy) |
-| macOS arm64 | `SlideCraft_<version>_aarch64.dmg` (and `SlideCraft_aarch64.app.tar.gz`) | Ad-hoc signed (`codesign -s -`), **not** notarized; distributed via a [Homebrew cask](packaging/homebrew/). Apple Silicon only — no Intel build in recent releases. |
+| Windows x64 | `Alledito_<version>_x64_en-US.msi` | **Authenticode via SignPath** (this policy) |
+| Windows x64 | `Alledito_<version>_x64-setup.exe` (NSIS) | **Authenticode via SignPath** (this policy) |
+| macOS arm64 | `Alledito_<version>_aarch64.dmg` (and `Alledito_aarch64.app.tar.gz`) | Ad-hoc signed (`codesign -s -`), **not** notarized; distributed via a [Homebrew cask](packaging/homebrew/). Apple Silicon only — no Intel build in recent releases. |
 | Linux x64 | `.AppImage` / `.deb` / `.rpm` | Not signed |
 
 Only official release artifacts produced by the CI workflow below are eligible for signing.
@@ -72,7 +72,7 @@ Development builds, forks, and locally built binaries are never signed with the 
 
 ## Authorization and roles
 
-SlideCraft is currently maintained by a single person (zyuuryuu), who is the only party able to commit
+Alledito is currently maintained by a single person (zyuuryuu), who is the only party able to commit
 code, merge changes, cut releases, and approve signing requests. Should additional maintainers join,
 this policy will be updated to name the individuals authorized to approve signing.
 
@@ -81,7 +81,7 @@ this policy will be updated to name the individuals authorized to approve signin
 - Every artifact is built by the public CI workflow from tagged, public source — the chain
   commit → tag → CI build → release is auditable by anyone, and the signed binary is the exact CI
   output.
-- **The app is benign.** SlideCraft is a document-generation tool. It optionally bundles:
+- **The app is benign.** Alledito is a document-generation tool. It optionally bundles:
   - an **offline AI runtime** — [llamafile](https://github.com/Mozilla-Ocho/llamafile) (Mozilla Ocho / Justine Tunney), an Actually-Portable-Executable that runs a language model locally. Model weights are downloaded from **pinned URLs verified by SHA-256** (see [SECURITY.md](SECURITY.md)). The runtime is **inert until the user explicitly enables offline AI**.
   - an **MCP server + collaboration host** that bind to **loopback only**, gated by a **per-launch bearer token**, so an upstream AI (e.g. Claude) can assist authoring on the user's own machine.
   - Neither component makes outbound network connections unless the user configures an external AI provider; the renderer runs under a strict CSP (`default-src 'self'`). See the [security model](docs/adr/0010-security-model.md) and [security review](docs/adr/0016-security-review-theme4.md). The Windows signing target is the Tauri app installer; the bundled runtime ships inert inside it.
@@ -89,7 +89,7 @@ this policy will be updated to name the individuals authorized to approve signin
 ## Distribution
 
 - **GitHub Releases:** <https://github.com/zyuuryuu/slidecraft/releases>
-- **macOS (Homebrew tap):** `brew install --cask zyuuryuu/slidecraft/slidecraft`
+- **macOS (Homebrew tap):** `brew install --cask zyuuryuu/slidecraft/alledito`
 
 ## Contact
 

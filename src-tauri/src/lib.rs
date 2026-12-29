@@ -3,7 +3,7 @@
 // paths to the fs scope at runtime), instead of the old hand-rolled read_file/
 // read_file_bytes/write_file commands that took an arbitrary absolute path — which
 // let a compromised webview read/write anywhere. That arbitrary-fs hole is now closed.
-mod ai_app_register; // #979: find the AI apps, register SlideCraft with the confirmed one (no copy and paste)
+mod ai_app_register; // #979: find the AI apps, register Alledito with the confirmed one (no copy and paste)
 mod claude_register; // #530: shared pieces — server argv, command search, captured child run
 mod mcp_json_entry; // #979: add one entry to an AI app's JSON config, every other byte kept
 mod mcp_doctor; // #517: 接続テスト — runs the bundled server's own `--doctor`
@@ -20,7 +20,7 @@ pub fn run() {
     // Boot trace (temporary) — pinpoints how far startup gets when the window won't show:
     //  - only "run() entered"          → dies building the app / creating the webview (env/webkit)
     //  - "setup() reached" too         → window WAS created; problem is rendering/blank (display/CSP)
-    eprintln!("[slidecraft] run() entered — building app");
+    eprintln!("[alledito] run() entered — building app");
     let mut builder = tauri::Builder::default();
     // single-instance must be registered FIRST: it intercepts a SECOND launch (a warm
     // double-click of a .scft) before other plugins init and routes that file's argv into
@@ -65,7 +65,7 @@ pub fn run() {
             file_open::take_pending_opens
         ])
         .setup(|app| {
-            eprintln!("[slidecraft] setup() reached — main window created, entering event loop");
+            eprintln!("[alledito] setup() reached — main window created, entering event loop");
             #[cfg(target_os = "macos")]
             app_quit::macos::install(app.handle());
             // Cold launch on Windows/Linux: a .scft path (if the app was opened WITH a file)
@@ -104,5 +104,5 @@ pub fn run() {
         }
         _ => {}
     });
-    eprintln!("[slidecraft] run() returned — app exited cleanly");
+    eprintln!("[alledito] run() returned — app exited cleanly");
 }

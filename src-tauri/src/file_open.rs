@@ -1,5 +1,5 @@
 // File-open on launch — the `.scft` OS file association (double-click a project → it
-// opens in SlideCraft). The OS hands us the path: Windows/Linux via the process argv,
+// opens in Alledito). The OS hands us the path: Windows/Linux via the process argv,
 // macOS via the Apple "open documents" event (RunEvent::Opened). That's a user gesture we
 // trust, so we grant THAT one path to the fs scope and queue it. The webview only DRAINS
 // the queue (take_pending_opens) and reads the granted path through the same scoped

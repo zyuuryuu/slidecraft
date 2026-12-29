@@ -1,7 +1,7 @@
 # Bundled templates — credits
 
 The app ships these **built-in** templates (content-free "TemplateOnly" masters), selectable from
-the master picker. All are original SlideCraft designs.
+the master picker. All are original Alledito designs.
 
 - **技術報告_スタンダード水色_TemplateOnly.pptx** — a clean technical-report style (standard light-blue) (default).
 - **配布資料_公文書高密度_TemplateOnly.pptx** — a dense, official-document (公文書) handout style.
@@ -15,7 +15,7 @@ the master picker. All are original SlideCraft designs.
   Generated from the `CAMPAIGN_PRESET` writer preset by `scripts/gen-preset-templates.ts` (#598).
 
 (The former default, `Midnight_Executive_30_TemplateOnly.pptx` — the canonical 30-layout development
-template, also an original SlideCraft design — is no longer bundled; it is an input sample under
+template, also an original Alledito design — is no longer bundled; it is an input sample under
 `samples/templates/` since #117.)
 
 (Test fixtures — velis (CC0), the report/handout *全レイアウト見本* sample decks — live under
