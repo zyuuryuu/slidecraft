@@ -22,13 +22,13 @@ test("並べ方を選ぶと Markdown とレイアウトが変わり、戻すと�
   const before = await md.inputValue();
   await view("フォーム");
   await openSettings(page);
-  await settings(page).getByRole("button", { name: "本文の下に置く" }).click();
+  await settings(page).getByRole("button", { name: "本文の下に配置" }).click();
   await view("Markdown");
   await expect(md).toHaveValue(/<!-- arrange: stack -->/);
   await view("フォーム");
   // 使っているので、開き直しても開いている
-  await expect(settings(page).getByRole("button", { name: "本文の下に置く" })).toHaveAttribute("aria-pressed", "true");
-  await settings(page).getByRole("button", { name: "自動（ふつうは横に並べる）" }).click();
+  await expect(settings(page).getByRole("button", { name: "本文の下に配置" })).toHaveAttribute("aria-pressed", "true");
+  await settings(page).getByRole("button", { name: "自動（通常は横に並べる）" }).click();
   await view("Markdown");
   await expect(md).toHaveValue(before);
 });

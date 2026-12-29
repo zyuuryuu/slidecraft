@@ -40,7 +40,7 @@ const MD = `# 手順
 
 async function openDeck(page: Page) {
   await page.goto("/");
-  await page.getByRole("button", { name: "原稿を貼る" }).click();
+  await page.getByRole("button", { name: "原稿を貼り付け" }).click();
   const editor = page.locator("[role=dialog] .cm-content");
   await editor.click();
   await page.keyboard.press("ControlOrMeta+A");
@@ -49,7 +49,7 @@ async function openDeck(page: Page) {
     data.setData("text/plain", text);
     el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
   }, MD);
-  await page.getByRole("button", { name: /スライドにする/ }).click();
+  await page.getByRole("button", { name: /スライドを作成/ }).click();
   await expect(page.locator("[data-slide-idx]")).toHaveCount(2);
 }
 
@@ -99,7 +99,7 @@ test("KPI の値を打ち直すと、プレビューの数字が変わる", asyn
 test("空の内容に日本語入力で打っても、変換が途切れない", async ({ page }) => {
   await openDeck(page);
   await page.locator('[data-slide-idx="0"]').click();
-  await page.getByRole("button", { name: "＋ 手順を足す" }).click();
+  await page.getByRole("button", { name: "＋ 手順を追加" }).click();
   const body = page.getByRole("textbox", { name: "手順 4 内容" });
   await body.click();
   const cdp = await page.context().newCDPSession(page);

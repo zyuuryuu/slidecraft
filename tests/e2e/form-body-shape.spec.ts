@@ -32,7 +32,7 @@ const MD = `# 宿題
 
 async function openDeck(page: Page) {
   await page.goto("/");
-  await page.getByRole("button", { name: "原稿を貼る" }).click();
+  await page.getByRole("button", { name: "原稿を貼り付け" }).click();
   const editor = page.locator("[role=dialog] .cm-content");
   await editor.click();
   await page.keyboard.press("ControlOrMeta+A");
@@ -41,7 +41,7 @@ async function openDeck(page: Page) {
     data.setData("text/plain", text);
     el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
   }, MD);
-  await page.getByRole("button", { name: /スライドにする/ }).click();
+  await page.getByRole("button", { name: /スライドを作成/ }).click();
   await expect(page.locator("[data-slide-idx]")).toHaveCount(3);
 }
 const field = (page: Page, name: string) => page.getByRole("textbox", { name, exact: true });

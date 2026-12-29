@@ -1,7 +1,7 @@
 /**
  * TemplateColorFields.tsx — 「テンプレート調整」の配色の欄（#860）。テンプレの色ごとに、元の色・候補・自由入力
  * （色の選択と 16 進）を 1 列に並べる。文字が読みにくくなる色を選んだときは、その場で件数と一番低い比を示し、
- * 「読める明るさにする」で色相を保ったまま直せる。警告だけで、適用は止めない。
+ * 「読みやすい明るさに調整」で色相を保ったまま直せる。警告だけで、適用は止めない。
  */
 import { useTranslation } from "react-i18next";
 import { normalizeHex } from "../engine/template-colors";

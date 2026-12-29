@@ -1,4 +1,4 @@
-/** #826: 「サンプルを見る」の原稿は 2 枚のスライドになり、見出し記号が本文に残らない。ボタン名は画面の表記と一致する。 */
+/** #826: 「サンプルを表示」の原稿は 2 枚のスライドになり、見出し記号が本文に残らない。ボタン名は画面の表記と一致する。 */
 import { describe, it, expect } from "vitest";
 import { ONBOARDING_SAMPLE_MD } from "../src/components/onboarding-sample";
 import { parseMd } from "../src/engine/md-parser";

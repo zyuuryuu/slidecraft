@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** #862: スライド一覧のサムネイルから AI への依頼メモを付ける操作（SlideList）。ホストとの往復は ai-hub-live-d2.test.tsx。 */
+/** #862: スライド一覧のサムネイルから AI への依頼メモを追加操作（SlideList）。ホストとの往復は ai-hub-live-d2.test.tsx。 */
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -44,7 +44,7 @@ const type = (text: string) =>
   });
 const key = (init: KeyboardEventInit) => act(async () => void area().dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init })));
 
-describe("#862 サムネイルから依頼メモを付ける", () => {
+describe("#862 サムネイルから依頼メモを追加", () => {
   it("AI に見えていない資料では 💬 を出さない", async () => {
     await act(async () => root.render(<SlideList deck={base} template={null} activeIndex={0} onSelect={onSelect} onAddMemo={onAddMemo} />));
     expect(writeButtons()).toHaveLength(0);
@@ -57,7 +57,7 @@ describe("#862 サムネイルから依頼メモを付ける", () => {
     await click(writeButtons()[1]);
     expect(under()).toBe("1");
     expect(document.activeElement).toBe(area());
-    expect(button("メモを付ける").disabled).toBe(true);
+    expect(button("メモを追加").disabled).toBe(true);
     await type("ここを図にしたい");
     await key({ key: "Enter", shiftKey: true });
     await key({ key: "Enter", isComposing: true });
@@ -84,9 +84,9 @@ describe("#862 サムネイルから依頼メモを付ける", () => {
     await render();
     await click(writeButtons()[2]);
     await type("数字を大きく");
-    await click(button("メモを付ける"));
+    await click(button("メモを追加"));
     expect(area().value).toBe("数字を大きく");
-    expect(composer()!.querySelector('[role="alert"]')?.textContent).toContain("付けられませんでした");
+    expect(composer()!.querySelector('[role="alert"]')?.textContent).toContain("追加できませんでした");
   });
 
   it("書いている間に AI が前へ挿入しても、書き始めたスライドに付く", async () => {

@@ -58,7 +58,7 @@ const BUDGET = {
   menuDepth: 2,
   /** Hick: セグメント行 1 行の選択肢（#716。現在値＝HTML の遷移 4・配色 3・言語 2 の最大）。 */
   segmentOptions: 4,
-  /** Hick: ✨ AI の顔ごとに押せるもの（#952。閉じる ×・「AI アプリなしで使う」を含む。入力欄・チェックも数える）。
+  /** Hick: ✨ AI の顔ごとに押せるもの（#952。閉じる ×・「AI アプリなしで使用」を含む。入力欄・チェックも数える）。
    *  未接続＝つなぐ窓（#978）: 接続先 4・Claude のもう一方のアプリ（両方あるときだけ）・つなぐ・戻る・×・AI アプリなし。
    *  待機・作業後＝右の列: 依頼メモ 0 件・AI の変更 1 件のとき。connect は #978 で 7 → 9（承認済みの画面案の「戻る」と、
    *  以前はつなぐを押した後にだけ出していた Claude の切り替え。PC に入っているアプリが分かるようになったため）。 */
@@ -355,14 +355,14 @@ describe("UX 予算（ADR-0039）", () => {
     it("未接続: 塗りのボタンは主ボタン 1 つだけ", async () => {
       const filled = (await hub(false, false)).pressable.filter((x) => /(^| )bg-accent( |$)/.test(x.className));
       expect(filled.length).toBeLessThanOrEqual(BUDGET.aiPanelFilled);
-      expect(filled.map((x) => x.label)).toEqual(["Claude Code に登録する"]);
+      expect(filled.map((x) => x.label)).toEqual(["Claude Code の設定に追加"]);
     });
   });
 
   describe("シグニファイア: 記号 → 意味の 1 対 1（#614）", () => {
-    // ✨ の使用箇所の許可リスト。AI の機能（AI ドック・✨直す・AI で生成・テンプレ作成の AI 欄）だけ。
+    // ✨ の使用箇所の許可リスト。AI の機能（AI ドック・✨修正・AI で生成・テンプレ作成の AI 欄）だけ。
     // ここに足す変更は「その機能は AI か」をレビューで問う（AI でない機能に ✨ を戻さない）。
-    // ADR-0042 D2: AI ドックの見出しの ✨ は AiPanel.tsx から AiHub.tsx（1 枚の ✨ AI パネル）へ移った（AiPanel はその中の「AI アプリなしで使う」）。
+    // ADR-0042 D2: AI ドックの見出しの ✨ は AiPanel.tsx から AiHub.tsx（1 枚の ✨ AI パネル）へ移った（AiPanel はその中の「AI アプリなしで使用」）。
     const ALLOWED_SRC = new Set(["components/AiHub.tsx"]);
     const ALLOWED_KEYS = new Set([
       "initModal.generateAi",

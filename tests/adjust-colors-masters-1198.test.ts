@@ -54,7 +54,7 @@ describe("#1198 アクセント色は全部のマスターに効く", () => {
     expect(chosenColors(await choicesOf(src), { accent: NEW })).toEqual([{ from: FIRST, to: NEW }]);
   });
 
-  it("「読める明るさにする」は、全部のマスターのアクセントを同じ色にする", async () => {
+  it("「読みやすい明るさに調整」は、全部のマスターのアクセントを同じ色にする", async () => {
     const c = await choicesOf(await secondTheme({ accent1: "C00000" }));
     const pairs = [{ layout: "L", frame: "F", text: "FFFFFF", under: ["C00000"], min: 4.5 }];
     const fixed = makeReadable({ ...c, pairs }, chosenColors(c, { accent: "FFE0B2" }))!;

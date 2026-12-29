@@ -1,5 +1,5 @@
 /**
- * body-form.test.ts — 印（<!-- kpi --> など）の無い本文を、形に合う欄に分けて直す。
+ * body-form.test.ts — 印（<!-- kpi --> など）の無い本文を、形に合う項目ごとに編集。
  *  1. 見分け方 2. 直した所だけが変わる 3. samples/ の全スライドで、開くだけ・同じ値の書き戻しでは 1 文字も変わらない
  */
 import { describe, it, expect } from "vitest";

@@ -1,6 +1,6 @@
 /**
- * connect-drawer-978.spec.ts — #978（#689・#952 の後継）: AI アプリとつなぐ窓を実ブラウザで。
- * ブラウザ版は協働が使えないので、アプリ内 AI を開いた状態で始まる。「AI アプリを使う」でつなぐ窓に入れ替わる（2 つを同時に
+ * connect-drawer-978.spec.ts — #978（#689・#952 の後継）: AI アプリと接続窓を実ブラウザで。
+ * ブラウザ版は協働が使えないので、アプリ内 AI を開いた状態で始まる。「AI アプリを使用」でつなぐ窓に入れ替わる（2 つを同時に
  * 出さない）。ここで固定するのは、寸法（スクロールなし・幅・全高）、ぼかしとその外し方、Esc・背景クリック・フォーカス、
  * キーボードだけの操作。つながった後（自動で閉じる・右の列）は単体テスト（tests/connect-drawer-978.test.tsx・
  * tests/ai-hub-live-d2.test.tsx）で固定している（ブラウザ版では協働ホストを起動できない）。
@@ -16,7 +16,7 @@ const settled = (page: Page) => expect.poll(async () => { const b = (await drawe
 async function openDrawer(page: Page) {
   await page.goto("/");
   await seedDeck(page);
-  await page.evaluate(() => localStorage.setItem("slidecraft_ai_noapp_open", "0")); // 「AI アプリを使う」を選んだことがある
+  await page.evaluate(() => localStorage.setItem("slidecraft_ai_noapp_open", "0")); // 「AI アプリを使用」を選んだことがある
   await aiButton(page).click();
   await expect(drawer(page)).toBeVisible();
   await settled(page);

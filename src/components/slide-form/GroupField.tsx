@@ -17,7 +17,7 @@ interface Props {
   paragraphs: Paragraph[];
   onParagraphs: (paragraphs: Paragraph[]) => void;
   name: string;
-  /** Beside the name: the step's "今ここ" switch / the move and delete buttons. */
+  /** Beside the name: the step's "現在地" switch / the move and delete buttons. */
   mark?: ReactNode;
   buttons?: ReactNode;
   /** The names all the items' lines share (担当・期限 …). */

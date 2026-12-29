@@ -1,12 +1,12 @@
 /**
  * Recipe for `vcheck ui --setup`: open SlideCraft's bundled sample deck so the slide list, editor and
- * preview all have content (via 「サンプルを見る」 on the start screen, #980).
+ * preview all have content (via 「サンプルを表示」 on the start screen, #980).
  */
 export default async function (page) {
-  await page.getByRole("button", { name: "サンプルを見る" }).click();
+  await page.getByRole("button", { name: "サンプルを表示" }).click();
   // the preview renders asynchronously (fonts, figures); wait until a slide is listed and painted
   // the sample opens in the manuscript dialog; confirm it to land on the main editor
-  const confirm = page.getByRole("button", { name: /スライドにする/ });
+  const confirm = page.getByRole("button", { name: /スライドを作成/ });
   if (await confirm.isVisible().catch(() => false)) await confirm.click();
   await page.getByTestId("start-screen").waitFor({ state: "detached", timeout: 15_000 });
   await page.waitForLoadState("networkidle");

@@ -6,7 +6,7 @@ SlideCraft's AI is a "tool to help you write and edit" — it will never decide 
 - **External providers (BYOK)** — connect to Anthropic / OpenAI / OpenRouter / Ollama and others with your own API key.
 
 ::: tip Recommended: use the AI app you already have
-If you have an AI app such as Claude, GitHub Copilot or Cursor, open **✨ AI** on the top bar and press **Register with …**, then ask that app. You can then use SlideCraft from that app, with no API key and no model download. See [Working with your AI app](#working-with-your-ai-app) below. The built-in AI and API keys described on this page are under "Use without an AI app" at the bottom of ✨ AI.
+If you have an AI app such as Claude, GitHub Copilot or Cursor, open **✨ AI** on the top bar and press **Add to … settings**, then ask that app. You can then use SlideCraft from that app, with no API key and no model download. See [Working with your AI app](#working-with-your-ai-app) below. The built-in AI and API keys described on this page are under "Use without an AI app" at the bottom of ✨ AI.
 :::
 
 This page explains how to set up both, and how the [privacy](#privacy) side works. For what the AI can help with (the overall picture of generation and editing), see [Markdown Authoring](/en/guide/markdown-authoring) and [Diagrams](/en/guide/diagrams) as well.
@@ -25,8 +25,8 @@ How to connect, and what to do when it does not connect, is in the [MCP guide](/
 
 **Ask** — use plain words in your AI app's conversation.
 
-- "In SlideCraft, make a ~10-slide progress report on the CRM migration. Show me the outline first"
-- "In SlideCraft, make the slides I've selected shorter" (the app knows which slides you have selected)
+- "In SlideCraft, create a progress report of about 10 slides on the CRM migration. Show me the outline first"
+- "In SlideCraft, make the selected slides shorter" (the app knows which slides you have selected)
 - "In SlideCraft, review the whole deck and fix what you can"
 
 **Leave notes for the AI** — when you notice something while reviewing, attach a note to the slide. Press 💬 on its thumbnail and write, for example, "turn this into a diagram". The AI app reads the note, makes the change and marks the note done. Slides with open notes show 💬 next to their number. Notes work only on a deck shared with the AI app (give it with **Share with AI** in ✨ AI).

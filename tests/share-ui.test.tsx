@@ -76,7 +76,7 @@ describe("1. 「AI に共有」", () => {
     expect(id("share-ticket")).not.toBeNull();
     await show(column(used));
     expect(id("share-ticket")).toBeNull();
-    expect(id("share-state")!.textContent).toBe("使える AI: claude-code");
+    expect(id("share-state")!.textContent).toBe("使用できる AI: claude-code");
   });
 
   it("もう使える AI がいるときの「別の会話にも共有」は、頼み方と一緒に畳んである", async () => {
@@ -106,7 +106,7 @@ describe("1. 「AI に共有」", () => {
 describe("2. AI からの依頼", () => {
   const request = { requestId: "r1", app: "k1", name: "claude-code", version: "2.1", reason: "表紙を直す" };
   const tabs = [{ id: "a", title: "前の資料" }, { id: "b", title: "裏の資料" }];
-  it("理由は「AI が書いた理由」として出す。初期の選択は「渡さない」。前の資料が選ばれていて、別のタブも選べる", async () => {
+  it("理由は「AI が記載した理由」として出す。初期の選択は「渡さない」。前の資料が選ばれていて、別のタブも選べる", async () => {
     const onAnswer = vi.fn();
     await show(<DocumentRequestDialog request={request} tabs={tabs} onAnswer={onAnswer} />);
     expect(el.textContent).toContain(ja.docRequest.reasonLabel);
@@ -197,7 +197,7 @@ describe("4b. どの AI か（#1011・ADR-0047 D9）", () => {
     const marks = new Map(["a", "b"].map((d) => [`h-${d}`, { users: ["claude-code"], unseen: true }]));
     await show(<DocTabs docs={[doc("a"), doc("b")]} activeId="a" onSwitch={noop} onClose={noop} marks={marks} />);
     expect(el.querySelectorAll('[role="img"]')).toHaveLength(1);
-    expect(el.querySelector('[title^="b"]')!.getAttribute("title")).toBe(`b\n使える AI: claude-code\n${ja.docTabs.unseen}`);
+    expect(el.querySelector('[title^="b"]')!.getAttribute("title")).toBe(`b\n使用できる AI: claude-code\n${ja.docTabs.unseen}`);
   });
 });
 

@@ -105,7 +105,7 @@ it("#1002 アイコンだけのブロックは、アイコンと色の欄が出�
   await act(async () => button("アイコン：重なり").click());
   await act(async () => button("稲妻").click());
   expect(md()).toBe(before.replace("layers", "zap"));
-  await act(async () => button("アイコンの色：テンプレートのまま").click());
+  await act(async () => button("アイコンの色：テンプレートの設定").click());
   await act(async () => button("アクセント 2").click());
   expect(md()).toBe(before.replace('name="layers"', 'name="zap" style="color:var(--accent2)"'));
   expect(changes).toBe(2);
@@ -116,11 +116,11 @@ it("#1002 カードを足す・動かす・消す・1 行の数を変える。�
   const heads = () => [...document.querySelectorAll<HTMLTextAreaElement>(`[data-notation="layoutBlock"] textarea[aria-label="${ja.slideForm.layoutBlock.heading}"]`)].map((a) => a.value);
   const button = (name: string) => [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.title === name || b.textContent === name)!;
   const press = (name: string) => act(async () => button(name).click());
-  expect(document.querySelector<HTMLButtonElement>('[data-notation="layoutBlock"] button[title^="2 枚より"]')!.disabled).toBe(true);
-  await press("＋ カードを足す");
+  expect(document.querySelector<HTMLButtonElement>('[data-notation="layoutBlock"] button[title^="2 枚未満"]')!.disabled).toBe(true);
+  await press("＋ カードを追加");
   expect(heads()).toEqual(["速い", "安い", "見出し"]);
   await type(areas(0)[5], "新しい");
-  await press("カード 3を前へ");
+  await press("カード 3を前へ移動");
   expect(heads()).toEqual(["速い", "新しい", "安い"]);
   const select = [...document.querySelectorAll<HTMLSelectElement>('[data-notation="layoutBlock"] select')].pop()!;
   expect(select.value).toBe("3");

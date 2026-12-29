@@ -85,24 +85,24 @@ describe("印の無い本文", () => {
     await type("項目 3 名前", "鈴木");
     await type("項目 3 内容", "集計");
     expect(md()).toBe(`${PAIRS}- 鈴木：集計\n`);
-    await click("項目 3を前へ");
+    await click("項目 3を前へ移動");
     await click("項目 1を削除");
     expect(md()).toBe("# 宿題\n\n- 鈴木：集計\n- 佐藤：一覧\n");
   });
-  it("「1 つの欄で直す」で元の欄に戻り、もう一度分けられる", async () => {
+  it("「1 つの欄で編集」で元の欄に戻り、もう一度分けられる", async () => {
     await open(PAIRS);
-    await click("1 つの欄で直す");
+    await click("1 つの欄で編集");
     expect(input("本文").value).toBe("- 田中：日程案\n- 佐藤：一覧");
     await type("本文", "- 田中：日程案\n- 佐藤：一覧\n- 鈴木：集計");
     expect(labels()).toEqual(["題名", "本文"]);
-    await click("欄に分けて直す");
+    await click("項目ごとに編集");
     expect(input("項目 3 名前").value).toBe("鈴木");
   });
   it("空のスライドに打っている間は 1 つの欄のまま", async () => {
     await open("# T\n\n- 本文\n");
     await type("本文", "- 田中：日程案\n- 佐藤：一覧");
     expect(labels()).toEqual(["題名", "本文"]);
-    expect(document.body.textContent).toContain("欄に分けて直す");
+    expect(document.body.textContent).toContain("項目ごとに編集");
   });
   it("見出しの繰り返しは項目、共通の行名は欄の名前になる。区切りのあるカードでも同じ", async () => {
     const items = ["### 要件\n- 担当：田中\n- 期限：7月", "### 設計\n- 担当：佐藤\n- 期限：8月"];
@@ -118,7 +118,7 @@ describe("印の無い本文", () => {
     await type("カード 1 担当", "");
     await type("カード 1 担当", "山本");
     expect(md()).toBe(declared.replace("田中", "山本"));
-    await click("1 つの欄で直す");
+    await click("1 つの欄で編集");
     expect(input("カード 1 内容").value).toBe("• 担当：山本\n• 期限：7月");
   });
   it("種類の違う節は、見出しと中身の欄が順に並ぶ", async () => {

@@ -27,6 +27,7 @@ export default function PlaceholderField({ notation, contentIdx, text, onText, n
         onText={onText}
         rows={name.role === "body" ? 3 : 1}
         label={name.label}
+        placeholder={name.role === "sticker" || name.role === "tracker" ? t(`slideForm.roleHint.${name.role}`) : undefined}
         autoFocus={autoFocus}
         className={name.role === "title" ? "font-semibold" : ""}
       />

@@ -1,5 +1,5 @@
 /**
- * CollabSetup.tsx — つなぐ窓（ConnectDrawer）の「つながらないとき」: 接続を確認・停止と再開・「詳細」（手で貼る文字列・
+ * CollabSetup.tsx — つなぐ窓（ConnectDrawer）の「接続できない場合」: 接続を確認・停止と再開・「詳細」（手で貼る文字列・
  * HTTP 直結・許可したクライアントの一覧）。つなぐを押した後か、つないだ後に「…」→ 接続の設定 から開いたときに出せる。
  */
 import { useState } from "react";

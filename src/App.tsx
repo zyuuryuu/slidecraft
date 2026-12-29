@@ -336,11 +336,11 @@ export default function App() {
     insertImage: async (url) => { handleInsertImage(url, "", await measureImageAspect(url)); notify(t("app.imageInserted")); },
   });
 
-  // AI-fix handoff (ReviewBar "✨直す"): select the slide + open AI Assist with a fix
+  // AI-fix handoff (ReviewBar "✨修正"): select the slide + open AI Assist with a fix
   // prompt pre-filled, so the human sees/edits the instruction before generating. `ts`
   // re-seeds even when the same issue is clicked twice.
   const [aiSeed, setAiSeed] = useState<{ prompt: string; ts: number } | undefined>(undefined);
-  // Which half of the ✨ panel to show (✨直す → in-app AI, a memo badge → the AI-app section); gone once the panel closes.
+  // Which half of the ✨ panel to show (✨修正 → in-app AI, a memo badge → the AI-app section); gone once the panel closes.
   const [aiRequest, setAiRequest] = useState<AiHubRequest | undefined>(undefined);
   const handleAiFix = (slideIndex: number, prompt: string) => {
     selectSlide(slideIndex);

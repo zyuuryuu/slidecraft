@@ -1,5 +1,5 @@
 /**
- * layout-block-cards-1002.test.ts — #1002 の 3: ```layout ブロックのカードを足す・消す・並べ替える、1 行に並べる数を変える。
+ * layout-block-cards-1002.test.ts — #1002 の 3: ```layout ブロックのカードを足す・消す・並べ替える、1 行の枚数を変える。
  * カード 1 枚ぶんの原文をそのまま動かすので、カードの中とほかの部分は 1 文字も変わらない。
  */
 import { describe, it, expect } from "vitest";
@@ -102,7 +102,7 @@ describe("#1002 手順の番号", () => {
   });
 });
 
-describe("#1002 1 行に並べる数", () => {
+describe("#1002 1 行の枚数", () => {
   const colsOf = (src: string) => { const n = parseLayoutBlock(src).root.children[0] as LNode & { t: "box" }; return n.style.cols; };
   it("読み書き。変わるのはその値だけで、戻すと原文と一致する", () => {
     expect(layoutCards(G3)).toMatchObject({ count: 3, columns: 3 });
