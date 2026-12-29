@@ -41,8 +41,8 @@ describe("画面の文言", () => {
   });
 
   it("AI アプリの設定への追加は、書いた事実を言う（ja / en）", () => {
-    expect(ja.connectTargets.how.registered).toBe("{{app}} の設定に SlideCraft を追加しました");
-    expect(en.connectTargets.how.registered).toMatch(/^Added SlideCraft to .*settings$/);
+    expect(ja.connectTargets.how.registered).toBe("{{app}} の設定に Alledito を追加しました");
+    expect(en.connectTargets.how.registered).toMatch(/^Added Alledito to .*settings$/);
     for (const d of [ja, en]) expect([...texts(d.connectTargets)].map(([, text]) => text).join("\n")).not.toMatch(/登録|\bregister/i);
   });
 });

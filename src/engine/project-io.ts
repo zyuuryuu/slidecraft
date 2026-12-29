@@ -1,5 +1,5 @@
 /**
- * project-io.ts — save / open a SlideCraft PROJECT (the editable source of truth).
+ * project-io.ts — save / open an Alledito PROJECT (the editable source of truth).
  *
  * A `.scft` file is a self-contained zip:
  *   deck.json      — the DeckIR (lossless; the canonical serialization, NOT Markdown)
@@ -42,8 +42,8 @@ export class ProjectVersionError extends Error {
   constructor(code: ProjectVersionErrorCode, fileVersion: number, supportedVersion: number) {
     super(
       code === "PROJECT_VERSION_TOO_NEW"
-        ? `このファイルは新しいバージョンの SlideCraft で作成されています（ファイル形式 v${fileVersion} ＞ 対応 v${supportedVersion}）。アプリを更新してから開いてください`
-        : `このファイルの形式（v${fileVersion}）はこのバージョンの SlideCraft では開けません（対応 v${supportedVersion}・移行手段がありません）`,
+        ? `このファイルは新しいバージョンの Alledito で作成されています（ファイル形式 v${fileVersion} ＞ 対応 v${supportedVersion}）。アプリを更新してから開いてください`
+        : `このファイルの形式（v${fileVersion}）はこのバージョンの Alledito では開けません（対応 v${supportedVersion}・移行手段がありません）`,
     );
     this.name = "ProjectVersionError";
     this.code = code;

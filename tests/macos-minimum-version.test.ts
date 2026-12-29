@@ -25,7 +25,7 @@ describe("macOS minimum system version (#800 B5)", () => {
   });
 
   it("the Homebrew cask refuses macOS older than Monterey", () => {
-    expect(read("packaging/homebrew/Casks/slidecraft.rb")).toMatch(
+    expect(read("packaging/homebrew/Casks/alledito.rb")).toMatch(
       /^\s*depends_on macos: ">= :monterey"$/m,
     );
   });

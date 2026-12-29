@@ -1,5 +1,5 @@
 /**
- * SlideMarkdownEditor.tsx — Edit one slide as raw SlideCraft Markdown.
+ * SlideMarkdownEditor.tsx — Edit one slide as raw Alledito Markdown.
  *
  * The Edit-mode alternative to the structured form: shows just THIS slide's
  * Markdown (heading, subtitle, bullets, and any ```diagram block) and parses it

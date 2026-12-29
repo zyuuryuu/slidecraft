@@ -1,11 +1,11 @@
 # Markdown Authoring Guide
 
-SlideCraft splits the Markdown you provide into "one-slide-at-a-time" blocks, interprets each block as a structure of title, body, figures, and so on, and then flows it into your template's colors, fonts, and layouts. This page gives a comprehensive overview of the Markdown notation for building slides.
+Alledito splits the Markdown you provide into "one-slide-at-a-time" blocks, interprets each block as a structure of title, body, figures, and so on, and then flows it into your template's colors, fonts, and layouts. This page gives a comprehensive overview of the Markdown notation for building slides.
 
 Placement and styling are delegated to the template and the engine, so you can produce polished slides without shrinking font sizes by hand or micro-specifying coordinates. Only the notation for figures (diagrams) is extensive, so it lives in its own page: [Diagrams](/en/guide/diagrams).
 
 ::: tip Prerequisite
-If you haven't installed the app yet, start with [Installation](/en/guide/installation). SlideCraft's philosophy (write → see → export) is also touched on at the top of each page.
+If you haven't installed the app yet, start with [Installation](/en/guide/installation). Alledito's philosophy (write → see → export) is also touched on at the top of each page.
 :::
 
 ---
@@ -64,7 +64,7 @@ A few behaviors are worth keeping in mind.
 - A comment-only line (`<!-- memo -->`) does not appear in the output, and **neither does a multi-line comment** whose `<!--` and `-->` are on different lines. A line with body text after `-->` (or before `<!--`), or a comment never closed with `-->`, is not removed and shows as body text (directive comments such as separators are not affected).
 
 ::: warning A common mix-up
-If you put a `>` line in the middle of the body, it is displayed as "body with the `>` stripped," not as a blockquote. Note that SlideCraft's Markdown is not a general-purpose Markdown viewer but a converter into slide structure.
+If you put a `>` line in the middle of the body, it is displayed as "body with the `>` stripped," not as a blockquote. Note that Alledito's Markdown is not a general-purpose Markdown viewer but a converter into slide structure.
 :::
 
 ---
@@ -833,13 +833,13 @@ Two ` ```diagram ` fences beside a block of cards each take a column of their ow
 
 ## When the body overflows
 
-When the body does not fit its box, SlideCraft first looks for **a readable arrangement on one page**.
+When the body does not fit its box, Alledito first looks for **a readable arrangement on one page**.
 
 1. Text with sub-headings (`###`) is set in columns, one per heading (or in rows where the page is narrow). Lines stay within about 40 full-width characters, so they are easier to read.
 2. On a page with figures or tables, the ways to divide the area (side by side, below, stacked) are compared, and the one where the charts, tables, figure text and body read best is used. A page with 5 to 8 elements (conclusion, figure, table, numbers, reading, note, source) stays on one slide.
 3. Only if it still does not fit, the body text takes **the template's own next size** (the size of its nested bullets; at least 12pt and two thirds of the original). Pages that fit as they are keep their text size.
 
-If even that is not enough, the page keeps that smallest size and the review reports that the body overflows (an AI app gets the same warning). **SlideCraft never splits one page of your Markdown into several slides on its own.**
+If even that is not enough, the page keeps that smallest size and the review reports that the body overflows (an AI app gets the same warning). **Alledito never splits one page of your Markdown into several slides on its own.**
 
 The fit estimate follows PowerPoint's indents and paragraph spacing. Long bullet lists can be made more readable by summarizing the content or organizing it into a GFM table. The built-in AI can help with summarizing, too ([AI Setup](/en/guide/ai-setup)).
 

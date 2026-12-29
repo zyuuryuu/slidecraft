@@ -5,7 +5,7 @@
 //
 // Writes dist/mcpb/<target>/{manifest.json, icon.png, server/cli.cjs, server/fonts/*, server/node[.exe]} from the pure
 // definitions in mcpb-manifest.mjs and prints that directory. Packing (zip + schema validation) is the
-// official packer's job: `npx --no-install mcpb pack dist/mcpb/<target> dist/mcpb/slidecraft-<target>.mcpb`
+// official packer's job: `npx --no-install mcpb pack dist/mcpb/<target> dist/mcpb/alledito-<target>.mcpb`
 // (release.yml). Inputs must already exist — `npm ci` (the wasm in server/fonts), `npm run build:mcp:bundled` (cli.cjs) and
 // `node scripts/stage-node.mjs <triple>` (node). A missing input fails with its path; nothing is half-staged.
 

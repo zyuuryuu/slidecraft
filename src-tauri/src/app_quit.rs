@@ -87,7 +87,7 @@ pub mod macos {
                 )
         };
         if !added {
-            eprintln!("[slidecraft] could not hook applicationShouldTerminate: quitting will not ask about unsaved work");
+            eprintln!("[alledito] could not hook applicationShouldTerminate: quitting will not ask about unsaved work");
         }
     }
 

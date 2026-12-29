@@ -193,7 +193,7 @@
     "nothingToShare": "スライドがありません",
     "stillEditing": "編集中のため、もう一度押してください",
     "requestGone": "AI の依頼は時間切れです。AI にもう一度依頼するか、「AI に共有」を使用してください",
-    "shareText": "SlideCraft の資料『{{title}}』を使ってください。共有コード: {{code}}",
+    "shareText": "Alledito の資料『{{title}}』を使ってください。共有コード: {{code}}",
     "editWaiting": "AI の変更が続いているため、入力内容を共有中の資料にまだ反映できません。資料が次に更新されたときに、もう一度反映します",
     "editLost": "入力中のスライドが AI に削除されたため、入力内容を残せませんでした"
   },
@@ -236,11 +236,13 @@
       "approve": "許可",
       "done": "（済み）"
     },
-    "doRegister": "{{app}} の設定に SlideCraft を追加します",
-    "doReplace": "{{app}} の設定にある SlideCraft の項目を、現在の SlideCraft の内容に更新します",
+    "doRegister": "{{app}} の設定に Alledito を追加します",
+    "doReplace": "{{app}} の設定にある Alledito の項目を、現在の Alledito の内容に更新します",
+    "doRename": "{{app}} の設定にある以前の名前（slidecraft）の項目を、Alledito の項目に置き換えます",
     "doNote": "資料の内容は送信しません。",
-    "whereFile": "slidecraft の 1 項目だけを書き込みます。ほかの設定は変更しません。元のファイルの控えを同じフォルダに残します。",
-    "whereCommand": "上のコマンドが slidecraft の 1 項目を書き込みます。",
+    "whereFile": "alledito の 1 項目だけを書き込みます。ほかの設定は変更しません。元のファイルの控えを同じフォルダに残します。",
+    "whereFileRename": "slidecraft の項目を alledito の項目に置き換えます。ほかの設定は変更しません。元のファイルの控えを同じフォルダに残します。",
+    "whereCommand": "上のコマンドが alledito の 1 項目を書き込みます。",
     "after": "{{app}} で依頼し、この画面で許可すると接続が完了します。許可は初回だけです。",
     "afterRestart": "{{app}} を再起動して依頼し、この画面で許可すると接続が完了します。許可は初回だけです。",
     "back": "戻る",
@@ -250,15 +252,15 @@
     "copyManual": "設定内容をコピー",
     "openCursor": "Cursor の追加画面を開く",
     "how": {
-      "registered": "{{app}} の設定に SlideCraft を追加しました",
-      "already": "{{app}} の設定に SlideCraft が追加されています",
+      "registered": "{{app}} の設定に Alledito を追加しました",
+      "already": "{{app}} の設定に Alledito が追加されています",
       "copied": "設定内容をコピーしました",
-      "opened": "{{app}} の追加画面を開きました。その画面で SlideCraft を追加してください"
+      "opened": "{{app}} の追加画面を開きました。その画面で Alledito を追加してください"
     },
     "next": "{{app}} を開き、次のように依頼してください",
     "nextRestart": "{{app}} を終了して開き直し、次のように依頼してください",
     "restartNote": "ウィンドウを閉じるだけでは終了しません。Windows は画面右下の通知領域のアイコンから、Mac は ⌘Q で終了します。",
-    "restartIfMissing": "SlideCraft を使用できないと回答された場合は、{{app}} を終了して開き直してください。",
+    "restartIfMissing": "Alledito を使用できないと回答された場合は、{{app}} を終了して開き直してください。",
     "newSessionNote": "追加前に開いたセッションでは使用できません。新しいセッションで依頼してください。",
     "openWithAsk": "依頼文を入力した状態で {{app}} を開く",
     "openNote": "依頼文は自動では送信されません。",
@@ -278,10 +280,10 @@
     "manual": {
       "claudeCode": "コマンドをターミナルに貼り付けて実行してください。",
       "claudeCodeBundled": "コマンドをターミナル（Windows ではコマンド プロンプト）に貼り付けて実行してください。",
-      "claudeDesktop": "Claude Desktop の「設定 → 開発者 → 構成を編集」で開くファイルに貼り付けてください。mcpServers がある場合は、その中に slidecraft の項目だけを追加します。",
+      "claudeDesktop": "Claude Desktop の「設定 → 開発者 → 構成を編集」で開くファイルに貼り付けてください。mcpServers がある場合は、その中に alledito の項目だけを追加します。",
       "copilot": "コマンドをターミナルに貼り付けて実行してください。",
-      "vscode": "~/.copilot/mcp-config.json に貼り付けてください。mcpServers がある場合は、その中に slidecraft の項目だけを追加します。",
-      "cursor": "Cursor の追加画面が開かない場合は、~/.cursor/mcp.json に貼り付けてください。mcpServers がある場合は、その中に slidecraft の項目だけを追加します。"
+      "vscode": "~/.copilot/mcp-config.json に貼り付けてください。mcpServers がある場合は、その中に alledito の項目だけを追加します。",
+      "cursor": "Cursor の追加画面が開かない場合は、~/.cursor/mcp.json に貼り付けてください。mcpServers がある場合は、その中に alledito の項目だけを追加します。"
     },
     "failure": {
       "notFound": "この PC でこのアプリを検出できません。インストール済みの場合は、手動で追加できます。",
@@ -314,12 +316,12 @@
     "otherClientsHint": "Windows／Linux のパスと、ほかの AI アプリの設定は、セットアップガイド（/guide/mcp）を参照してください。",
     "copyFailedNotice": "クリップボードに書き込めませんでした。「接続できない場合」→「詳細」を開き、欄をクリックして選択し、手動でコピーしてください。",
     "mcpJsonLabel": "Cursor など（mcp.json 全体）",
-    "pathsLauncherHint": "slidecraft-mcp が PATH にあるため、コマンド名だけで追加します（{{os}}）。",
-    "pathsRealHint": "slidecraft-mcp が PATH に見つからないため、同梱の node と cli.cjs の実パスで生成しました（{{os}}）。",
+    "pathsLauncherHint": "alledito-mcp が PATH にあるため、コマンド名だけで追加します（{{os}}）。",
+    "pathsRealHint": "alledito-mcp が PATH に見つからないため、同梱の node と cli.cjs の実パスで生成しました（{{os}}）。",
     "pathsBrowserHint": "ブラウザ版のため既定のコマンド名で表示しています。デスクトップ版ではインストール先の実パスで生成されます。",
     "pathsErrorHint": "インストール先の実パスを取得できませんでした（{{error}}）。既定のコマンド名で表示しています。",
     "advancedHttpSummary": "上級：stdio を spawn できないクライアント向け（HTTP 直結）",
-    "httpAntipatternNotice": "通常は不要です。HTTP のポートとトークンは起動のたびに変わるため、直接追加すると、SlideCraft を再起動するたびに設定の書き換えが必要です。上の stdio コマンドを追加すると、SlideCraft の起動中はこの HTTP ホストへ自動で中継します。",
+    "httpAntipatternNotice": "通常は不要です。HTTP のポートとトークンは起動のたびに変わるため、直接追加すると、Alledito を再起動するたびに設定の書き換えが必要です。上の stdio コマンドを追加すると、Alledito の起動中はこの HTTP ホストへ自動で中継します。",
     "httpSnippetLabel": "HTTP 直結コマンド",
     "revealToken": "表示",
     "hideToken": "隠す",
@@ -373,7 +375,7 @@
   },
   "recovery": {
     "title": "保存されていない資料があります",
-    "body": "前回、SlideCraft が予期せず終了しました。最後に控えた時点の内容を復元できます。",
+    "body": "前回、Alledito が予期せず終了しました。最後に控えた時点の内容を復元できます。",
     "restore": "復元",
     "discard": "破棄",
     "keepFailed": "未保存の資料の控えを作成できません。手動で保存してください: {{error}}",
@@ -567,7 +569,7 @@
     "stepResult": "3. 結果",
     "stepResultPaste": "（AI の回答の貼り付けもできます）",
     "resultPlaceholder": "AI が生成した Markdown / JSON を順次表示します…",
-    "importToSlideCraft": "SlideCraft に取り込む"
+    "importToSlideCraft": "Alledito に取り込む"
   },
   "localOnly": {
     "advancedSettings": "詳細",
@@ -1310,7 +1312,7 @@
   },
   "collabApproval": {
     "title": "AI クライアントの接続",
-    "body": "〈{{name}}〉（{{version}}）が SlideCraft への接続を求めています。許可すると、この AI は新しい資料を作成できます。開いている資料は、共有するまでこの AI からは見えません。",
+    "body": "〈{{name}}〉（{{version}}）が Alledito への接続を求めています。許可すると、この AI は新しい資料を作成できます。開いている資料は、共有するまでこの AI からは見えません。",
     "fingerprintAdapter": "クライアント ID の指紋: {{fp}}",
     "fingerprintSession": "セッション ID の指紋: {{fp}}（HTTP 直結・再接続のたびに確認します）",
     "hint": "心当たりがない場合は拒否してください。閉じた場合も拒否になります。",
@@ -1357,9 +1359,9 @@
     "asksAndShareTitle": "依頼の例と、ほかの会話への共有",
     "asksTitle": "AI アプリへの依頼の例",
     "ask": {
-      "makeDeck": "SlideCraft で、CRM 移行の進捗報告を 10 枚程度で作成してください。先に章立てを提示してください",
-      "fixSelected": "SlideCraft で選択中のスライドを、より短くしてください",
-      "reviewDeck": "SlideCraft の資料全体を見直し、修正できる箇所を修正してください"
+      "makeDeck": "Alledito で、CRM 移行の進捗報告を 10 枚程度で作成してください。先に章立てを提示してください",
+      "fixSelected": "Alledito で選択中のスライドを、より短くしてください",
+      "reviewDeck": "Alledito の資料全体を見直し、修正できる箇所を修正してください"
     },
     "asksHint": "AI アプリによっては、同じ依頼をメニューやスラッシュコマンド（make_deck・fix_selected_slides・review_deck）から選択できます。",
     "copy": "コピー",
@@ -1377,7 +1379,7 @@
     "memoRemove": "メモを削除",
     "listError": "AI の変更と依頼メモを読み込めませんでした（{{reason}}）",
     "noAppTitle": "AI アプリなしで使用",
-    "noAppHint": "API キーまたは内蔵のオフライン AI を使用し、SlideCraft の中で編集します",
+    "noAppHint": "API キーまたは内蔵のオフライン AI を使用し、Alledito の中で編集します",
     "noAppBack": "AI アプリを使用"
   },
   "startScreen": {
@@ -1387,13 +1389,13 @@
     "paste": "原稿を貼り付け",
     "pasteHint": "Markdown の原稿をスライドに変換します",
     "open": "ファイルを開く",
-    "openHint": "PowerPoint（テンプレートとして使用）または SlideCraft のプロジェクト",
+    "openHint": "PowerPoint（テンプレートとして使用）または Alledito のプロジェクト",
     "sample": "サンプルを表示",
     "docs": "ドキュメントを表示"
   },
   "docRequest": {
     "title": "AI が資料の使用を求めています",
-    "body": "〈{{name}}〉（{{version}}）が、SlideCraft で開いている資料の使用を求めています。",
+    "body": "〈{{name}}〉（{{version}}）が、Alledito で開いている資料の使用を求めています。",
     "reasonLabel": "AI が記載した理由",
     "pick": "共有する資料",
     "theDoc": "共有する資料: 『{{title}}』",

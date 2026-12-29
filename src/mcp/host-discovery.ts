@@ -1,5 +1,5 @@
 /**
- * host-discovery.ts — ADR-0033 D2: lets a bare `slidecraft mcp`/`slidecraft serve` invocation
+ * host-discovery.ts — ADR-0033 D2: lets a bare `alledito mcp`/`alledito serve` invocation
  * (spawned by an external upstream AI, e.g. `claude mcp add`, with no Tauri process around it) find
  * a GUI-hosted collab listener that is ALREADY running, so the client only ever configures ONE MCP
  * entry — it discovers whether to forward or run solo, rather than the human choosing.

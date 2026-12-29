@@ -31,7 +31,7 @@ type DrawOptions = { timeoutMs?: number; env?: NodeJS.ProcessEnv };
 /** Run the user's browser once over `html`, laid out for print media. Any failure is a modeled GuardError (never an
  *  empty result). */
 async function drawInBrowser<T>(browserPath: string, html: string, output: Output, opts: DrawOptions, draw: (page: Page) => Promise<T>): Promise<T> {
-  const browser = startPipedBrowser(browserPath, opts.env ?? process.env, "slidecraft-pdf-");
+  const browser = startPipedBrowser(browserPath, opts.env ?? process.env, "alledito-pdf-");
   const work = async () => {
     const { targetId } = (await browser.send("Target.createTarget", { url: "about:blank" })) as { targetId: string };
     const { page, setHtml } = await attachPage(browser.send, targetId);

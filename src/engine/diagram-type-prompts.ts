@@ -125,7 +125,7 @@ Example: {"type":"kpi","nodes":[],"kpi":{"cards":[{"value":"¥1.2M","label":"月
 // ── Base prompt (shared by every type) ──
 
 function baseDiagramPrompt(): string {
-  return `You are a technical diagram assistant. Generate a DiagramSpec JSON for SlideCraft.
+  return `You are a technical diagram assistant. Generate a DiagramSpec JSON for Alledito.
 
 ## Output
 Return a SINGLE JSON object — no prose, no code fence. Common fields:

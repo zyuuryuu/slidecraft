@@ -16,8 +16,8 @@ export const MCPB_DOWNLOAD_PREFIX = "https://github.com/zyuuryuu/slidecraft/rele
 
 /** The release asset for this OS, or null where Claude Desktop does not exist (Linux). */
 export function mcpbAssetNameFor(os: InstallOs): string | null {
-  if (os === "macos") return "slidecraft-darwin-arm64.mcpb";
-  if (os === "windows") return "slidecraft-win32-x64.mcpb";
+  if (os === "macos") return "alledito-darwin-arm64.mcpb";
+  if (os === "windows") return "alledito-win32-x64.mcpb";
   return null;
 }
 

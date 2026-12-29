@@ -3,7 +3,7 @@
  * Plain data only, no engine involvement: App feeds it through the exact same handleEditorChange
  * pipeline normal typing uses, so it's just an ordinary Draft that the user can tweak or discard.
  */
-export const ONBOARDING_SAMPLE_MD = `# SlideCraft へようこそ
+export const ONBOARDING_SAMPLE_MD = `# Alledito へようこそ
 
 - Markdown を書く → テンプレートを選ぶ → .pptx を書き出す
 - このスライドはサンプルです。自由に編集して試せます

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "fileAssociations": [
+      {
+        "ext": ["scft"],
+        "name": "SlideCraft Project",
+        "description": "Alledito project (deck + template)",
+        "role": "Editor",
+        "mimeType": "application/x-slidecraft"
+      }
+    ]
+  }
+}

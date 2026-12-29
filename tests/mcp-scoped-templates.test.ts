@@ -36,7 +36,7 @@ async function connect(root: string | null): Promise<Client> {
 
 const tmpDirs: string[] = [];
 function scratchDir(): string {
-  const d = mkdtempSync(join(tmpdir(), "slidecraft-mcp-tpl-"));
+  const d = mkdtempSync(join(tmpdir(), "alledito-mcp-tpl-"));
   tmpDirs.push(d);
   return d;
 }
@@ -84,13 +84,13 @@ describe("list_templates discovery (#332)", () => {
     const client = await connect(null);
     const note = ((await call(client, "list_templates")).data as ListResult).note ?? "";
     // #727 (ADR-0040 D1/D3): the host starts with the GUI (no 協働を開始 button) and the first connection is allowed in a GUI dialog
-    expect(note.startsWith("SlideCraft の GUI を起動し")).toBe(true);
+    expect(note.startsWith("Alledito の GUI を起動し")).toBe(true);
     expect(note).toContain("［許可］");
     expect(note).toContain("起動し直す");
     expect(note).toContain("Claude Desktop は完全に終了して起動し直す");
     // the --root / templatePath route stays, but only for clients that can pass --root
     expect(note).toContain("--root を付けて起動できるクライアント（Claude Code・Cursor など）");
-    expect(note.indexOf("SlideCraft の GUI を起動し")).toBeLessThan(note.indexOf("--root"));
+    expect(note.indexOf("Alledito の GUI を起動し")).toBeLessThan(note.indexOf("--root"));
   });
 
   it("never lists a symlink placed in templates/ (no traversal vector)", async () => {

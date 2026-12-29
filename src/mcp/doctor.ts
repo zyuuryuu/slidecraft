@@ -1,5 +1,5 @@
 /**
- * doctor.ts — `slidecraft-mcp --doctor` (#517 子 4): spawn THIS server over stdio, exactly as an MCP client
+ * doctor.ts — `alledito-mcp --doctor` (#517 子 4): spawn THIS server over stdio, exactly as an MCP client
  * would, and report on one screen what that client sees:
  *  - `server/discover` (the 2026-07-28 version probe a dual-era client sends first): since #908 the front serves
  *    2026-07-28, so a well-formed probe gets a DiscoverResult listing the supported versions; -32601 means the
@@ -134,7 +134,7 @@ export async function probeServer(ch: LineChannel, opts: { timeoutMs: number }):
     // A well-formed 2026-07-28 probe (claim in params._meta). The #518 top-level-_meta shape is answered -32601 by
     // the probe filter and pinned by tests/mcp-cli-bundle.test.ts; a discover does not pin the front's era, so the
     // legacy initialize below still works.
-    const claim = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": { name: "slidecraft-doctor", version: "1" }, "io.modelcontextprotocol/clientCapabilities": {} };
+    const claim = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": { name: "alledito-doctor", version: "1" }, "io.modelcontextprotocol/clientCapabilities": {} };
     ch.send({ id: "doctor-discover", method: DISCOVER_METHOD, params: { _meta: claim } });
     const r = await ch.reply("doctor-discover", timeoutMs);
     if (r.error?.code === -32601) return { kind: "legacy-only" };
@@ -144,7 +144,7 @@ export async function probeServer(ch: LineChannel, opts: { timeoutMs: number }):
   });
 
   const initialize = await timed(async () => {
-    ch.send({ id: 1, method: "initialize", params: { protocolVersion: LATEST_PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: "slidecraft-doctor", version: "1" } } });
+    ch.send({ id: 1, method: "initialize", params: { protocolVersion: LATEST_PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: "alledito-doctor", version: "1" } } });
     const r = await ch.reply(1, timeoutMs);
     if (r.error) throw new Error(rpcError(r));
     const res = r.result as { protocolVersion?: unknown; serverInfo?: { name?: unknown; version?: unknown } } | undefined;
@@ -211,7 +211,7 @@ function modeLine(m: ModeBanner): string {
 function rootLine(r: DoctorReport): string {
   const i = r.launch.args.indexOf("--root");
   const asked = i === -1 ? undefined : r.launch.args[i + 1];
-  if (r.mode.kind === "solo") return r.mode.root ?? (r.launch.args.includes("--no-fs") ? "なし（--no-fs: ファイルは作らない）" : "未指定（書き出しは「書類」の SlideCraft フォルダへ）");
+  if (r.mode.kind === "solo") return r.mode.root ?? (r.launch.args.includes("--no-fs") ? "なし（--no-fs: ファイルは作らない）" : "未指定（書き出しは「書類」の Alledito フォルダへ）");
   if (r.mode.kind === "forward") return asked ? `${asked}（forward 中は無視 — デッキは GUI ホスト側）` : "未指定";
   return asked ? `${asked}（指定あり・起動を確認できず）` : "未指定";
 }
@@ -231,7 +231,7 @@ const stepLine = <T>(label: string, s: Step<T>, describe: (v: T) => string, msNo
 export function formatDoctorReport(r: DoctorReport): string {
   const l = r.launch;
   const lines = [
-    "SlideCraft MCP 接続診断（--doctor）",
+    "Alledito MCP 接続診断（--doctor）",
     `  起動            : ${l.node}（${l.nodeVersion}） ${l.script}${l.args.length ? ` ${l.args.join(" ")}` : ""}`,
     `  モード          : ${modeLine(r.mode)}`,
     `  --root          : ${rootLine(r)}`,

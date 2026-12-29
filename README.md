@@ -3,10 +3,10 @@
   <kbd><b>English</b></kbd>
 </p>
 
-# SlideCraft
+# Alledito
 
 **Your template stays yours. Your workflow stays yours. Only the finished slides look hand-crafted.**
-SlideCraft inherits the design from your company's slide master, keeps you in the deck-editing flow you already know, and turns diagrams and tables alike into **editable PPTX** — slides indistinguishable from ones a person built one at a time.
+Alledito inherits the design from your company's slide master, keeps you in the deck-editing flow you already know, and turns diagrams and tables alike into **editable PPTX** — slides indistinguishable from ones a person built one at a time.
 
 > 📖 Learn how to use it at the **[documentation site](https://zyuuryuu.github.io/slidecraft/en/)** —
 > [Installation](https://zyuuryuu.github.io/slidecraft/en/guide/installation.html) ·
@@ -17,11 +17,11 @@ SlideCraft inherits the design from your company's slide master, keeps you in th
 > [MCP](https://zyuuryuu.github.io/slidecraft/en/guide/mcp.html) ·
 > [FAQ](https://zyuuryuu.github.io/slidecraft/en/guide/faq.html)
 
-Built with Tauri v2 + React + TypeScript. **Apache-2.0**.
+Built with Tauri v2 + React + TypeScript. **Apache-2.0**. Called SlideCraft up to v0.6.0 ([how to upgrade](https://zyuuryuu.github.io/slidecraft/en/guide/installation.html#from-slidecraft)).
 
-## Why SlideCraft
+## Why Alledito
 
-Plenty of tools let you "write slides in Markdown." What makes SlideCraft different: **it inherits your company's slide master as-is, produces real, editable PowerPoint that's indistinguishable from hand-built decks, and does it with the least computation possible.**
+Plenty of tools let you "write slides in Markdown." What makes Alledito different: **it inherits your company's slide master as-is, produces real, editable PowerPoint that's indistinguishable from hand-built decks, and does it with the least computation possible.**
 
 - 🎯 **Fill the template, never break it** — Pour Markdown into the placeholders of your existing `.pptx` template. Fonts, colors, layouts, and master styling stay exactly as they were.
 - ✏️ **Not images — editable shapes** — Diagrams, tables, and charts are emitted as **native PPTX shapes**. Whoever receives the deck can tweak them right inside PowerPoint.
@@ -42,10 +42,10 @@ Plenty of tools let you "write slides in Markdown." What makes SlideCraft differ
 - **macOS (Apple Silicon)** — The Homebrew tap is the cleanest route (`brew` strips the quarantine attribute, so even an ad-hoc-signed build opens without a first-run warning):
 
   ```bash
-  brew install --cask zyuuryuu/slidecraft/slidecraft
+  brew install --cask zyuuryuu/slidecraft/alledito
   ```
 
-  If you downloaded the `.dmg` directly, on first launch right-click in Finder → "Open", or run `xattr -dr com.apple.quarantine /Applications/SlideCraft.app`. Official builds target **Apple Silicon (arm64) only** and need **macOS 12 (Monterey) or later** (Safari 17.4+ for Mermaid diagrams); on an Intel Mac, build from source instead (see [Development](#development-from-source) below).
+  If you downloaded the `.dmg` directly, on first launch right-click in Finder → "Open", or run `xattr -dr com.apple.quarantine /Applications/Alledito.app`. Official builds target **Apple Silicon (arm64) only** and need **macOS 12 (Monterey) or later** (Safari 17.4+ for Mermaid diagrams); on an Intel Mac, build from source instead (see [Development](#development-from-source) below).
 - **Windows / Linux** — Grab `.msi` / `.exe` (Windows) or `.AppImage` / `.deb` / `.rpm` (Linux) from [Releases](https://github.com/zyuuryuu/slidecraft/releases).
 
 See the [installation guide](https://zyuuryuu.github.io/slidecraft/en/guide/installation.html) for details.

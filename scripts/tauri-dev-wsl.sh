@@ -12,7 +12,7 @@
 set -u
 cd "$(dirname "$0")/.." || exit 1
 
-LOG="${SLIDECRAFT_LOG:-/tmp/slidecraft-tauri-dev.log}"
+LOG="${SLIDECRAFT_LOG:-/tmp/alledito-tauri-dev.log}"
 
 # Free a stale dev server / app left by a previous crashed run (your own processes).
 fuser -k 5173/tcp 2>/dev/null || true
@@ -20,7 +20,7 @@ pkill -f 'diagram-pipeline-desktop' 2>/dev/null || true
 sleep 1
 
 {
-  echo "=== slidecraft tauri:wsl ==="
+  echo "=== alledito tauri:wsl ==="
   echo "webkit2gtk : $(pkg-config --modversion webkit2gtk-4.1 2>/dev/null || echo '?')"
   echo "DISPLAY=$DISPLAY  WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-}"
   echo "renderer   : forcing software GL (llvmpipe) to dodge the WSLg ZINK/dri2 crash"

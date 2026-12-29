@@ -1,5 +1,5 @@
 /**
- * Recipe for `vcheck ui --setup`: open SlideCraft's bundled sample deck so the slide list, editor and
+ * Recipe for `vcheck ui --setup`: open Alledito's bundled sample deck so the slide list, editor and
  * preview all have content (via 「サンプルを表示」 on the start screen, #980).
  */
 export default async function (page) {

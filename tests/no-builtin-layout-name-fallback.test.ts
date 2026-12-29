@@ -2,7 +2,7 @@
  * no-builtin-layout-name-fallback.test.ts — #117（統括裁定 B）: テンプレが無いときの fallback が、
  * Midnight の 30 レイアウトのファイル順（LAYOUT_NAMES の index）に依存していないことを検査する。
  *
- * LAYOUT_NAMES / BUILTIN_LAYOUTS は SlideCraft の canonical なレイアウト語彙として残す（テンプレ作成・
+ * LAYOUT_NAMES / BUILTIN_LAYOUTS は Alledito の canonical なレイアウト語彙として残す（テンプレ作成・
  * llm-prompts が使う）。除去するのは「テンプレ無し時に 30 種の名前一覧を固定で引く」経路だけ：
  * - template-loader の slideRoleRegions: `LAYOUT_NAMES[n]` の index 引き → role で引く表に置換
  * - SlideEditor のレイアウト選択: テンプレが無ければ `auto` だけ（30 種名を並べない）

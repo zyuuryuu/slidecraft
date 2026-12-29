@@ -1,4 +1,4 @@
-// update-cask.mjs — refresh packaging/homebrew/Casks/slidecraft.rb for a published release.
+// update-cask.mjs — refresh packaging/homebrew/Casks/alledito.rb for a published release.
 //
 // The macOS .dmg assets are ad-hoc signed (not notarized) and distributed through a Homebrew cask,
 // which needs the exact SHA256 of each arch's .dmg. This computes them and rewrites the cask's
@@ -28,7 +28,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const caskPath = join(here, "..", "packaging", "homebrew", "Casks", "slidecraft.rb");
+const caskPath = join(here, "..", "packaging", "homebrew", "Casks", "alledito.rb");
 export const REPO = "zyuuryuu/slidecraft";
 
 // File order in the cask is arm64 first, intel second (if present) — the on_arm/on_intel convention
@@ -67,7 +67,7 @@ export function parseCaskShas(caskText) {
 
 /** The release asset filename SHA256SUMS uses for a given version + arch (same shape as the dmg URL below). */
 function dmgName(version, arch) {
-  return `SlideCraft_${version}_${arch}.dmg`;
+  return `Alledito_${version}_${arch}.dmg`;
 }
 
 /** Parse `sha256sum`-style output ("<hex>  <filename>" per line, "*" binary marker optional). */
@@ -82,7 +82,7 @@ function parseSums(sumsText) {
 
 /**
  * True iff every sha256 the cask currently carries for `version` matches the corresponding
- * SlideCraft dmg entry in `sumsText` (a SHA256SUMS file's contents). Pure — no I/O — so
+ * Alledito dmg entry in `sumsText` (a SHA256SUMS file's contents). Pure — no I/O — so
  * verify-cask.mjs and the unit tests share one "does the cask match?" implementation.
  */
 export function caskMatchesSums(caskText, sumsText, version) {
@@ -104,7 +104,7 @@ async function sha256(version, arch, localPath) {
     }
     buf = readFileSync(localPath);
   } else {
-    const url = `https://github.com/${REPO}/releases/download/v${version}/SlideCraft_${version}_${arch}.dmg`;
+    const url = `https://github.com/${REPO}/releases/download/v${version}/Alledito_${version}_${arch}.dmg`;
     console.log(`Downloading ${url} ...`);
     const res = await fetch(url);
     if (!res.ok) {
@@ -126,16 +126,16 @@ async function main() {
 
   let cask = readFileSync(caskPath, "utf8");
 
-  // Fail-closed guard: the `slidecraft-mcp` binary stanza only works on .dmgs that BUNDLE the wrapper,
+  // Fail-closed guard: the `alledito-mcp` binary stanza only works on .dmgs that BUNDLE the wrapper,
   // which first ships in v0.2.0 (ADR-0022). Refuse to emit a cask that pairs that stanza with an older
   // version — otherwise `brew install` would fail on the missing binary target. Blocks the footgun of
   // re-cutting the cask for v0.1.0 while the source template already carries the stanza.
   const MIN_LAUNCHER_VERSION = "0.2.0";
-  const hasLauncherStanza = /binary\s+["'][^"']*slidecraft-mcp["']/.test(cask);
+  const hasLauncherStanza = /binary\s+["'][^"']*alledito-mcp["']/.test(cask);
   const cmp = compareVersions(version, MIN_LAUNCHER_VERSION);
   if (hasLauncherStanza && (Number.isNaN(cmp) || cmp < 0)) {
     console.error(
-      `update-cask: refusing to emit a cask with the slidecraft-mcp launcher for version "${version}". ` +
+      `update-cask: refusing to emit a cask with the alledito-mcp launcher for version "${version}". ` +
         `That launcher first ships in v${MIN_LAUNCHER_VERSION} (ADR-0022); an older .dmg lacks it and brew install would fail.`,
     );
     process.exitCode = 1;

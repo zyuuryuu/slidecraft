@@ -1,9 +1,10 @@
-# SlideCraft 実装済みログ（Shipped）
+# Alledito 実装済みログ（Shipped）
 
 これまでに完成・出荷した作業のログです。**前方向きの計画は [ROADMAP.md](ROADMAP.md)**、決定の詳細な根拠は [docs/adr/](adr/) と git（PR）履歴を参照してください。機能/フェーズ完了時にここへ1行追記します（[.claude/rules/roadmap-conventions.md](../.claude/rules/roadmap-conventions.md)）。テーマ別・各グループ内はおおむね新しい順。
 
 ## 基盤・アーキテクチャ
 
+- **製品名を SlideCraft から Alledito に（ADR-0055）** — 見える名前だけを変え、保存と通信の識別子（`com.slidecraft.desktop`・`.scft`・`SLIDECRAFT_*`）は変えない。Windows の `.exe` は元のフォルダに入れて古い登録を消し（`src-tauri/windows/slidecraft-mcp-path.nsh`）、`.msi` は同じ `upgradeCode`、deb / rpm は置き換えの宣言、Homebrew は `cask_renames.json`（`scripts/mirror-cask.mjs`）。`slidecraft-mcp` も配る。守る試験は `tests/rename-upgrade.test.ts` （PR #1313・2026-12-29）
 - **資料のタブを常に表示** — `DocTabs.tsx` は 1 つでも出し、通知の帯の上に置く（帯は前の資料のことなので、切り替えてもタブが動かない）。「＋」は `useDeckController.handleNewDoc`。開いた資料は前にある空のタブを使い、最後の 1 つを閉じると空の資料になる（`useDocumentStore.ts` の `newDoc`・`closeDoc`）。隠れたタブは無くなった （2026-12-29）
 - **見逃していた 3 つの崩れ（ADR-0054 の続き）** — 印のラベルは隣の文字を隠さない側へ置き、空きが無ければ `mark-label-covers`（`src/engine/figure-marks-layout.ts`）。layout ブロックの値は、幅ぎりぎりなら折り返さない行として書き、単位と分かれたら知らせる（`src/engine/layout-block-value.ts`）。ブロックの中の図の文字が 10pt を切ると `layout-block-tight`（2026-12-28）
 - **課題は見える害があるものだけを警告にし、AI には 1 度だけ伝える（ADR-0054）** — あふれの判定は `src/engine/body-box-fit.ts`（文字の終わりの位置と、ほかの文字・図・ページの端との重なり）。`src/engine/kpi-overflow.ts` は実際の書体の幅で測る。資料全体で 1 つの事実は `src/engine/deck-notices.ts` が 1 件にする。AI の接続へは `src/mcp/issue-teller.ts` が接続ごとに読んだ文を覚え、増えた課題と読んでいない課題だけを返す。守る試験は `tests/warning-precision.test.ts` と `tests/issue-teller.test.ts`（2026-12-28）

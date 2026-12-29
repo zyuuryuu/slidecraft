@@ -1,4 +1,4 @@
-// mcpb-manifest.mjs — the ONE place that decides what SlideCraft's Claude Desktop bundle (`.mcpb`, #517 子 3)
+// mcpb-manifest.mjs — the ONE place that decides what Alledito's Claude Desktop bundle (`.mcpb`, #517 子 3)
 // contains: the manifest (pure — built from target + version) and the file list. scripts/build-mcpb.mjs stages
 // a directory from these; release.yml packs it with the official `mcpb pack` (@anthropic-ai/mcpb, pinned in
 // package-lock) and attaches it to the draft release. Pinned by tests/mcpb-bundle.test.ts.
@@ -7,7 +7,7 @@
 // version: 0.3"). A `.mcpb` is a zip with manifest.json at its root.
 //
 // Why `server.type: "binary"` with OUR node, one bundle per OS: the spec's `node` type runs on the Node that
-// ships inside Claude Desktop (macOS/Windows only; its version is not specified). ADR-0022 ships SlideCraft's
+// ships inside Claude Desktop (macOS/Windows only; its version is not specified). ADR-0022 ships Alledito's
 // own Node so the server never depends on a runtime we do not control, and cli.cjs targets node20. So each
 // bundle carries the same Node runtime the installers ship (staged by stage-node.mjs) — ~40 MB compressed per
 // bundle. Linux has no Claude Desktop → no bundle.
@@ -44,7 +44,7 @@ export function mcpbTargetForTriple(triple) {
 /** Release asset file name. Version-free, so the GUI can find it in any release (src/ipc/mcpb-asset.ts, R8). */
 export function mcpbAssetName(target) {
   targetOf(target);
-  return `slidecraft-${target}.mcpb`;
+  return `alledito-${target}.mcpb`;
 }
 
 /** Where stage-node.mjs leaves the Node runtime for this target (src-tauri/binaries/<name>-<triple>[.exe]). */
@@ -71,10 +71,10 @@ export function buildMcpbManifest(target, version) {
   if (typeof version !== "string" || !version) throw new Error(`.mcpb manifest needs the app version (got ${JSON.stringify(version)})`);
   return {
     manifest_version: MCPB_MANIFEST_VERSION,
-    name: "slidecraft",
-    display_name: "SlideCraft",
+    name: "slidecraft", // the extension's id: kept from before the rename so an update replaces the installed one (ADR-0055)
+    display_name: "Alledito",
     version,
-    description: "Markdown / YAML から PowerPoint（.pptx）を作る SlideCraft の MCP サーバ。AI がデッキの作成・編集・検査・書き出しを行えます。",
+    description: "Markdown / YAML から PowerPoint（.pptx）を作る Alledito の MCP サーバ。AI がデッキの作成・編集・検査・書き出しを行えます。",
     author: { name: "zyuuryuu", url: "https://github.com/zyuuryuu" },
     repository: { type: "git", url: "https://github.com/zyuuryuu/slidecraft" },
     homepage: "https://github.com/zyuuryuu/slidecraft",

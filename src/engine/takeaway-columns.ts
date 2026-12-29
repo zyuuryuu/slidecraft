@@ -64,7 +64,7 @@ export function lineOverColumns(slide: SlideIR, layout: Layout, paragraphs: read
   const fixed = regions.flatMap((r) => (r.figure.kind === "image" && r.figure.rect ? [r.figure.rect] : []));
 
   const lowest = boxes.filter((b) => !boxes.some((o) => o !== b && sameColumn(o.style, b.style) && o.style.y > b.style.y));
-  // 面の外の地で読める色: 伸びる面は地に近い色なので（SlideCraft のテンプレート）、その上の文字の色。ほかは、図形の上に無い題名か副題の色。
+  // 面の外の地で読める色: 伸びる面は地に近い色なので（Alledito のテンプレート）、その上の文字の色。ほかは、図形の上に無い題名か副題の色。
   const onShape = (p: PlaceholderInfo) => (layout.decorations ?? []).some((d) => !d.hollow && !isBackdrop(d) && d.h > MARGIN_IN && overlaps(d, p.style));
   const pageInk = growing ? lowest[0].style.fontColor : phs.find((p) => ["title", "subtitle"].includes(placeholderRole(p)) && !onShape(p))?.style.fontColor;
   const left = Math.min(x, ...behind.map((d) => d.x + inset));

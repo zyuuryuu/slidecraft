@@ -17,7 +17,7 @@ import type { DeckIssue, Lever } from "./deck-diagnostics";
 import { maxBullets, type FitBox } from "./distill";
 
 export interface SlideFix {
-  /** The slide's current SlideCraft Markdown (text + any figure block). */
+  /** The slide's current Alledito Markdown (text + any figure block). */
   currentMarkdown: string;
   /** Why it needs fixing — straight from diagnoseDeck. */
   issues: Array<{ message: string; levers: Lever[] }>;

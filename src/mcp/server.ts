@@ -65,7 +65,7 @@ export interface BuildServerOptions {
 }
 
 export function buildServer(session: Session, opts: BuildServerOptions = {}): McpServer {
-  const server = new McpServer({ name: "slidecraft", version: "0.7.0" }, { instructions: SERVER_INSTRUCTIONS });
+  const server = new McpServer({ name: "alledito", version: "0.7.0" }, { instructions: SERVER_INSTRUCTIONS });
   // ONE control plane always: an explicit host (collab) or a solo one minted around `session`
   // (stdio and any caller that doesn't bring its own multi-doc registry).
   const host: HostContext = opts.host ?? createSoloHostContext(session);
@@ -289,7 +289,7 @@ export function buildServer(session: Session, opts: BuildServerOptions = {}): Mc
   tool(
     "export_pptx",
     {
-      description: ".pptx を native-vector で headless 生成（変換不能 mermaid は default reject / skip）。ファイルに保存し {path, file, skipped} を返す（既定は利用者の「書類」の SlideCraft フォルダ・--root 起動時はその配下）。file を利用者に伝える",
+      description: ".pptx を native-vector で headless 生成（変換不能 mermaid は default reject / skip）。ファイルに保存し {path, file, skipped} を返す（既定は利用者の「書類」の Alledito フォルダ・--root 起動時はその配下）。file を利用者に伝える",
       inputSchema: { onUnsupportedMermaid: z.enum(["reject", "skip"]).optional(), charts: z.enum(["shapes", "native"]).optional().describe("native＝pie/xychart/scatter/radar を PowerPoint ネイティブ chart で出す（編集可・プレビューは近似）。結果に charts:{native,shapes}。既定 shapes"), filename: z.string().optional().describe("ファイル名だけ（拡張子 .pptx 必須・省略で自動）"), ...inlineExplained, ...doc },
     },
     (a, extra) =>

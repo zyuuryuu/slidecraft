@@ -80,8 +80,8 @@ describe("release.yml — single draft per run (Issue #501)", () => {
     expect(text).toContain("node scripts/extract-changelog-section.mjs");
     expect(text).toMatch(/if \[ -z "\$body" \]; then[\s\S]*?exit 1/);
     expect(text).toContain("SHA256SUMS, SBOM, and build provenance attestations are attached below.");
-    // Title keeps tauri-action's former "SlideCraft v__VERSION__" (version from tauri.conf.json).
-    expect(text).toContain("SlideCraft v${version}");
+    // Title keeps tauri-action's former "Alledito v__VERSION__" (version from tauri.conf.json).
+    expect(text).toContain("Alledito v${version}");
     expect(text).toContain("src-tauri/tauri.conf.json");
   });
 

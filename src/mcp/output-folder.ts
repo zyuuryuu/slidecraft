@@ -1,5 +1,5 @@
 /**
- * output-folder.ts — ADR-0051 stage 3: the one folder an AI's exports go to when no `--root` was given: "SlideCraft" in the
+ * output-folder.ts — ADR-0051 stage 3: the one folder an AI's exports go to when no `--root` was given: "Alledito" in the
  * user's documents folder (owner's decision, 2026-12-28). Only the entry points (cli.ts, host-main.ts) hand this to a
  * server, so nothing else, a test included, can write there. `--no-fs` turns it off.
  *
@@ -12,7 +12,7 @@ import { isAbsolute, join } from "node:path";
 import { GuardError } from "./guard-errors";
 import { resolveScopeRoot } from "./fs-scope";
 
-export const OUTPUT_FOLDER = "SlideCraft";
+export const OUTPUT_FOLDER = "Alledito";
 
 /** XDG_DOCUMENTS_DIR of ~/.config/user-dirs.dirs ("$HOME/ドキュメント" or an absolute path), or undefined. */
 export function xdgDocuments(userDirs: string, home: string): string | undefined {

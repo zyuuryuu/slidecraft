@@ -11,10 +11,27 @@
 
 早期版（0.x）のマイナー版。**描ける図とグラフの種類**（積み上げ・増減の内訳・散布図・計画の図・2×2 の図・数字が見える表など）、**要素の多い 1 枚の置き方**、**内蔵テンプレート 6 種の仕上げ**、**会社のテンプレートの読み取り**、**PowerPoint で開いたときの見え方**、**複数の AI との同時作業**を大きく強めました。見本のスライドは、実物の PowerPoint 2021 で開いて見直しました。
 
+> **名前が Alledito（アレディート）に変わりました（旧 SlideCraft）**
+>
+> - 似た名前の製品が多いため、アプリの名前を変えました。設定・テンプレート・AI アプリの設定は引き継ぎ、`.scft` もそのまま開けます（[ADR-0055](docs/adr/0055-rename-to-alledito.md)）。
+> - **Windows・Linux** — 前の版と同じ種類のインストーラーを実行すると、SlideCraft と置き換わります。Windows で `.exe` と `.msi` を替えるときは、先に SlideCraft をアンインストールしてください。
+> - **Mac（Homebrew）** — `brew upgrade` だけでは入れ替わりません。次の 4 行を 1 回実行してください。
+>
+>   ```bash
+>   brew update
+>   brew trust --cask zyuuryuu/slidecraft/alledito
+>   brew migrate --cask slidecraft
+>   brew upgrade --cask alledito
+>   ```
+>
+> - **Mac（`.dmg`）** — 古い `SlideCraft.app` は、自分で削除してください。
+> - **Mac の Claude Desktop** — アプリの場所が変わるので、接続の画面でもう一度追加してください。
+> - AI アプリ用のコマンドは `alledito-mcp` になりました。`slidecraft-mcp` も動きます。詳しくは[ガイドの「SlideCraft から上書きする」](https://zyuuryuu.github.io/slidecraft/guide/installation.html#from-slidecraft)にあります。
+>
 > **前の版から変わること（AI アプリとつないでいる方）**
 >
 > - 開いている資料は、自動では AI に見えなくなりました。✨ AI の「AI に共有」で資料ごとに渡します（[ADR-0047](docs/adr/0047-multiple-ai-sessions.md)）。
-> - AI に「書き出して」と頼むと、ファイルが「書類」の `SlideCraft` フォルダにできます。同じ名前のファイルは上書きしません。
+> - AI に「書き出して」と頼むと、ファイルが「書類」の `Alledito` フォルダにできます。同じ名前のファイルは上書きしません。
 > - 入れ替えた後は、AI アプリも一度終了して開き直してください。新しい版の道具と案内は、開き直してから使われます。
 >
 > **前の版から変わること（全員）**
@@ -26,7 +43,7 @@
 >
 > **前の版から変わること（MCP を自分のプログラムから使っている方・互換性）**
 >
-> - SlideCraft の画面とつないでいるときは、`docId` の無い呼び出しを `document-not-selected` で断ります。資料をもらうには `request_document` を使います（[ADR-0047](docs/adr/0047-multiple-ai-sessions.md)）。
+> - Alledito の画面とつないでいるときは、`docId` の無い呼び出しを `document-not-selected` で断ります。資料をもらうには `request_document` を使います（[ADR-0047](docs/adr/0047-multiple-ai-sessions.md)）。
 > - 返事の形が変わりました。編集の返事は、増えた課題だけを載せ、残りは件数（`otherIssues`）になります。`beforeMd` は返しません。`get_template_capabilities` のレイアウトは 1 件 1 行の要約です。`create_template` は中身の代わりに番号（`templateId`）を返し、`use_template` で受け取ります（[ADR-0051](docs/adr/0051-ai-context-budget.md)・[ADR-0054](docs/adr/0054-issues-told-once.md)）。
 > - `export_pptx`・`export_pdf`・`export_png`・`save_project` は、`dataBase64` の代わりに保存した場所（`path`・`file`）を返します。中身が要るときは `includeBase64: true`、ファイルを書かせたくないときは起動の引数に `--no-fs` を付けます。
 
@@ -113,9 +130,9 @@
 #### AI アプリ・MCP
 
 - **AI に見えるのは、渡した資料だけ** — 「AI に共有」でできた文（1 回限り・10 分の共有コード入り）を会話に送るか、AI からの依頼に画面で［許可］します。AI が作った資料は、その AI がそのまま使えます。許可は 1 件ずつ取り消せ、最後に使ってから 24 時間で切れます（#1008・[ADR-0047](docs/adr/0047-multiple-ai-sessions.md)）。
-- **AI は `docId` を毎回渡す** — 利用者が見ている資料を、AI が取り違えて書き換えることがなくなります。`select_document` は AI の接続から外し、AI の `close_document` は使う許可を返すだけになりました。SlideCraft を AI アプリだけで使うときの動きは変わりません（#1009）。
+- **AI は `docId` を毎回渡す** — 利用者が見ている資料を、AI が取り違えて書き換えることがなくなります。`select_document` は AI の接続から外し、AI の `close_document` は使う許可を返すだけになりました。Alledito を AI アプリだけで使うときの動きは変わりません（#1009）。
 - **AI が使うトークンを減らす** — AI がまだ知らないことだけを返します。32 枚の資料を 10 か所直す作業で、道具の応答は 63,553 から 19,308 トークンに減りました（推定）。同じ警告は繰り返し送りません（[ADR-0051](docs/adr/0051-ai-context-budget.md)・[ADR-0054](docs/adr/0054-issues-told-once.md)）。
-- **AI の書き出しは「書類」の `SlideCraft` フォルダへ** — PPTX・PDF・PNG と `.scft` が、そのままファイルになります。これまでは、起動の設定が無いとファイルの中身を文字のまま AI に渡していました。
+- **AI の書き出しは「書類」の `Alledito` フォルダへ** — PPTX・PDF・PNG と `.scft` が、そのままファイルになります。これまでは、起動の設定が無いとファイルの中身を文字のまま AI に渡していました。
 - **AI の見た目の確認を軽く、速く** — 1 枚の画像を 960×540 にし、画像トークンを 1,196 から 700 に減らしました。2 枚目からの待ち時間は約 0.4 秒から約 0.07 秒になりました（開発用の Linux で計測。[#850](https://github.com/zyuuryuu/slidecraft/issues/850)・[#852](https://github.com/zyuuryuu/slidecraft/issues/852)）。
 
 ### Removed
@@ -173,7 +190,7 @@
 - **F5 や Ctrl+R で、開いている資料が消えていた** — 読み直しを止めました。右クリックの「更新」も同じです。
 - **保存や書き出しの失敗を知らせる** — 書き込めない場所を選ぶと、何も出ないまま保存されていませんでした。
 - 直前の操作と文字の入力を、別々に「元に戻す」ようにしました。
-- **Windows** — AI アプリを開いたままでも `.exe` で新しい版を入れられます。インストーラーのアイコンも SlideCraft のものになりました（[#1038](https://github.com/zyuuryuu/slidecraft/issues/1038)）。
+- **Windows** — AI アプリを開いたままでも `.exe` で新しい版を入れられます。インストーラーのアイコンも Alledito のものになりました（[#1038](https://github.com/zyuuryuu/slidecraft/issues/1038)）。
 - **AI とのつながり** — 同じ AI アプリを 2 つ以上開くと先の接続が切れる問題、［許可］の前に AI アプリが終了すると拒否され続ける問題、AI が作った資料が 2 つのタブに出る問題を直しました（#1007・#1008・#1010・#1034）。
 - **AI と共有中の編集** — 送信の瞬間に AI が同じ資料を変えても、入力した文字が残ります。画像を貼り付けたときは、追加できない理由を知らせます（[#1304](https://github.com/zyuuryuu/slidecraft/issues/1304)・[#1307](https://github.com/zyuuryuu/slidecraft/issues/1307)）。
 - AI が作った資料の名前が、テンプレート名ではなく 1 枚目の題名になります（[#1303](https://github.com/zyuuryuu/slidecraft/issues/1303)）。
@@ -183,6 +200,7 @@
 ### 分かっている制限
 
 - 内蔵テンプレート「Executive」の円グラフでは、項目が 5 つ以上あると、5 つ目からの紫と桃色がテンプレートの色から浮きます。`colors` で項目の色を決めると避けられます（[#1278](https://github.com/zyuuryuu/slidecraft/issues/1278)）。
+- SlideCraft から上書きした Windows では、インストール先のフォルダの名前が `SlideCraft` のまま残ります。動きには影響しません。
 
 1 件ずつの詳しい記録は [docs/shipped.md](docs/shipped.md) にあります。
 

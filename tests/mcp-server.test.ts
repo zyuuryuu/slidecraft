@@ -199,7 +199,7 @@ describe("mcp server (in-memory client↔server pair)", () => {
   });
 });
 
-// #298: solo stdio (no GUI ⇒ no register_templates) is the ONLY control plane for a bare `slidecraft
+// #298: solo stdio (no GUI ⇒ no register_templates) is the ONLY control plane for a bare `alledito
 // serve` registration (e.g. Cursor). Its natural first move is "list → pick → start" — this used to
 // dead-end on `template-registry-unavailable` because `host.templates` is never wired outside collab.
 describe("solo template discovery (#298)", () => {

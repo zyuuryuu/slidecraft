@@ -215,7 +215,7 @@ export function useDeckIO({ mdText, deck, templateData, catalog, parseMdText, se
   // Open a .scft as a NEW document (a tab) via the file picker.
   const handleOpenProject = useCallback(async () => {
     try {
-      const picked = await pickBinaryFile([PROJECT_EXT], "SlideCraft Project");
+      const picked = await pickBinaryFile([PROJECT_EXT], "Alledito Project");
       if (picked) await openProjectBytes(picked.bytes, picked.path ?? picked.name);
     } catch (e) {
       notify(i18n.t("deckIo.projectOpenFailed", { error: reasonOf(e) }));
@@ -224,7 +224,7 @@ export function useDeckIO({ mdText, deck, templateData, catalog, parseMdText, se
 
   // #980 (start screen): one picker for both kinds — a project opens as usual, a .pptx / .potx goes to the template import.
   const handleOpenAny = useCallback(async (onTemplate: (picked: PickedBytes) => Promise<void>) => {
-    const picked = await pickBinaryFile([PROJECT_EXT, ...TEMPLATE_EXTS], "SlideCraft / PowerPoint");
+    const picked = await pickBinaryFile([PROJECT_EXT, ...TEMPLATE_EXTS], "Alledito / PowerPoint");
     if (!picked) return;
     if (isTemplateFile(picked.name)) await onTemplate(picked);
     else await openProjectBytes(picked.bytes, picked.path ?? picked.name);

@@ -1,7 +1,7 @@
 /**
  * collab-reconnect-729.test.ts — #729 (ADR-0040 D1–D3, #688 の受け入れ基準): 起動の順序を入れ替えても、AI アプリ
  * （ここでは stdio のクライアント）を起動し直さずに GUI の協働ホストへつながることを、本物の部品だけで固定する。
- *  - アダプタ: ビルドした `dist/mcp/cli.js`（`slidecraft mcp`）を子プロセスとして起動し、SDK の stdio クライアントで駆動。
+ *  - アダプタ: ビルドした `dist/mcp/cli.js`（`alledito mcp`）を子プロセスとして起動し、SDK の stdio クライアントで駆動。
  *  - ホスト: `createCollabHost`（GUI のサイドカーと同じ Node 実装）をテストの中で起動・停止する。`host.json` と
  *    資格情報ファイルは一時ディレクトリに置き、`SLIDECRAFT_HOST_JSON` で差し替える（本物の利用者の物に触れない）。
  *  - GUI: 本物は起動しない。GUI 専用トークンでホストにつなぎ、承認ツール（#727）で［許可］／［拒否］／［取り消し］を
@@ -46,7 +46,7 @@ afterEach(async () => {
   if (dir) rmSync(dir, { recursive: true, force: true });
   dir = "";
 });
-const freshDir = (): string => (dir = mkdtempSync(join(tmpdir(), "slidecraft-729-")));
+const freshDir = (): string => (dir = mkdtempSync(join(tmpdir(), "alledito-729-")));
 const hostJsonOf = (d: string): string => join(d, "host.json");
 
 type Result = Record<string, unknown> & { note?: string; code?: string };

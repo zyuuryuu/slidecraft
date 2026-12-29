@@ -1,6 +1,6 @@
 # Changelog
 
-Notable changes to SlideCraft. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+Notable changes to Alledito (formerly SlideCraft). The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versioning follows [Semantic Versioning](https://semver.org/) (**the 0.x line is an early release — breaking changes are possible even in MINOR versions**).
 
 - Full change history: [CHANGELOG.md](https://github.com/zyuuryuu/slidecraft/blob/main/CHANGELOG.md)
@@ -14,9 +14,10 @@ A minor release with major gains in **the range of charts and diagrams, pages th
 
 > **What changes from the previous version**
 >
+> - **The app is now called Alledito (formerly SlideCraft).** Your settings, templates and AI app entries carry over. On Windows and Linux, run the same kind of installer to replace SlideCraft; with Homebrew, run the migration commands once (see [Upgrading from SlideCraft](guide/installation.md#from-slidecraft)).
 > - **Slides are no longer split automatically.** When the body does not fit, the review tells you (see [When the body overflows](guide/markdown-authoring.md#when-the-body-overflows)).
 > - **The AI sees only the documents you hand over**, one by one, from ✨ AI (see the [MCP guide](guide/mcp.md)).
-> - **Files the AI exports go to the `SlideCraft` folder in your Documents.**
+> - **Files the AI exports go to the `Alledito` folder in your Documents.**
 > - **Hints about Japanese wording (commas, full stops, long bullets) are gone.**
 > - **The same manuscript can look different.** Margins and fonts of the built-in templates, chart colors and text sizes, the arrangement of flowcharts, the placement of text and figures, table alignment (`:-:` and `--:` now take effect) and page numbers have changed. The `.scft` format is the same as in v0.6.0.
 > - **Export again any PPTX made with a built-in template in an earlier version.** PowerPoint ignored the title colors and text sizes in those files.
@@ -64,7 +65,7 @@ A minor release with major gains in **the range of charts and diagrams, pages th
 - F5 and Ctrl+R no longer wipe open documents, and a failed save is reported.
 - While a document is shared, text you typed is kept even if the AI changes the document at the moment of sending.
 - Editing a title such as "2. Issues" in the form no longer changes its number, and line breaks in the center of a doughnut chart are kept.
-- On Windows, the `.exe` installer completes while an AI app is open, and it carries the SlideCraft icon.
+- On Windows, the `.exe` installer completes while an AI app is open, and it carries the Alledito icon.
 - Opening the same AI app twice no longer drops the first connection, and the Claude Code inside the desktop app is found.
 
 ## [0.6.0] — 2026-12-26

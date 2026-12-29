@@ -6,7 +6,7 @@
  * proved these are the residual failure modes. This deterministic validator catches
  * them so [[refine]] can REJECT + retry a bad candidate instead of applying it blind —
  * the load-bearing piece that makes the in-app model trustworthy (NOT constrained
- * decoding, which can't express SlideCraft's dual-mode Markdown). See [[inapp_ai_design]].
+ * decoding, which can't express Alledito's dual-mode Markdown). See [[inapp_ai_design]].
  *
  * HARD violations (parse / fact / language) → never apply, retry, keep original on
  * exhaustion. SOFT violations (budget) → still an improvement, accept best-effort.

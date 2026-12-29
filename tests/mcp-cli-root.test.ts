@@ -1,4 +1,4 @@
-// mcp-cli-root.test.ts — ADR-0035 stage 1 (#299): `slidecraft serve --root <dir>` at the actual
+// mcp-cli-root.test.ts — ADR-0035 stage 1 (#299): `alledito serve --root <dir>` at the actual
 // CLI entry (cli.ts → dist/mcp/cli.js), not just the in-process buildServer wiring covered by
 // mcp-scoped-output.test.ts. Spawns the real built CLI over stdio, same harness style as
 // mcp-cli-bundle.test.ts's runInitialize.
@@ -63,16 +63,16 @@ function spawnCliUntilStderr(args: string[], ready: RegExp): Promise<{ stderr: s
   });
 }
 
-describe("slidecraft serve --root <dir>", () => {
+describe("alledito serve --root <dir>", () => {
   it("rejects a missing directory with a non-zero exit and a never-silent stderr message", IT_OPTS, async () => {
-    const { code, stderr } = await spawnCliUntilExit(["--root", join(tmpdir(), "slidecraft-cli-root-does-not-exist")]);
+    const { code, stderr } = await spawnCliUntilExit(["--root", join(tmpdir(), "alledito-cli-root-does-not-exist")]);
     expect(code).not.toBe(0);
     expect(code).not.toBeNull();
     expect(stderr).toMatch(/見つかりません/);
   });
 
   it("rejects --root given a plain file instead of a directory", IT_OPTS, async () => {
-    const dir = mkdtempSync(join(tmpdir(), "slidecraft-cli-root-"));
+    const dir = mkdtempSync(join(tmpdir(), "alledito-cli-root-"));
     const filePath = join(dir, "not-a-dir.txt");
     writeFileSync(filePath, "x");
     try {
@@ -91,7 +91,7 @@ describe("slidecraft serve --root <dir>", () => {
   });
 
   it("starts in scoped-fs mode for a valid directory (reports it on stderr, no crash)", IT_OPTS, async () => {
-    const dir = mkdtempSync(join(tmpdir(), "slidecraft-cli-root-"));
+    const dir = mkdtempSync(join(tmpdir(), "alledito-cli-root-"));
     try {
       const { stderr } = await spawnCliUntilStderr(["--root", dir], /scoped fs/);
       expect(stderr).toMatch(/scoped fs/);
@@ -101,8 +101,8 @@ describe("slidecraft serve --root <dir>", () => {
     }
   });
 
-  it("no --root: says that exports go to the SlideCraft folder (ADR-0051); --no-fs: that it writes no file", IT_OPTS, async () => {
-    expect((await spawnCliUntilStderr([], /saves to/)).stderr).toMatch(/saves to Documents\/SlideCraft/);
+  it("no --root: says that exports go to the Alledito folder (ADR-0051); --no-fs: that it writes no file", IT_OPTS, async () => {
+    expect((await spawnCliUntilStderr([], /saves to/)).stderr).toMatch(/saves to Documents\/Alledito/);
     expect((await spawnCliUntilStderr(["--no-fs"], /--no-fs \/ base64/)).stderr).toMatch(/--no-fs \/ base64/);
   });
 });

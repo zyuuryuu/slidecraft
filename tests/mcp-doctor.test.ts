@@ -1,5 +1,5 @@
 /**
- * mcp-doctor.test.ts — `slidecraft-mcp --doctor` (#517 子 4): the server spawns ITSELF over stdio and
+ * mcp-doctor.test.ts — `alledito-mcp --doctor` (#517 子 4): the server spawns ITSELF over stdio and
  * reports, on one screen, how a client sees it — the `server/discover` probe (#518 / PR #525), the legacy
  * `initialize` (name + version), the tools/list count, and the mode/`--root` the child actually started in.
  * The GUI's 接続テスト button runs the same `--doctor` (R8: the diagnosis lives only in src/mcp/doctor.ts).
@@ -50,7 +50,7 @@ describe("probeServer — discover, initialize, tools/list over one stdio channe
     await served.close();
 
     expect(r.discover).toMatchObject({ ok: true, value: { kind: "modern", versions: expect.arrayContaining(["2026-07-28"]) } });
-    expect(r.initialize).toMatchObject({ ok: true, value: { name: "slidecraft" } });
+    expect(r.initialize).toMatchObject({ ok: true, value: { name: "alledito" } });
     expect(r.tools).toEqual({ ok: true, ms: expect.any(Number), value: { count: await independentToolCount() } });
   });
 
@@ -62,7 +62,7 @@ describe("probeServer — discover, initialize, tools/list over one stdio channe
     await server.close();
 
     expect(r.discover).toMatchObject({ ok: true, value: { kind: "legacy-only" } });
-    expect(r.initialize).toMatchObject({ ok: true, value: { name: "slidecraft" } });
+    expect(r.initialize).toMatchObject({ ok: true, value: { name: "alledito" } });
     expect(r.initialize.ok && r.initialize.value.version).toMatch(/^\d+\.\d+\.\d+/);
     expect(r.initialize.ok && r.initialize.value.protocolVersion).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(r.tools).toEqual({ ok: true, ms: expect.any(Number), value: { count: await independentToolCount() } });
@@ -110,10 +110,10 @@ describe("mode banner — the line cli.ts prints is the line doctor reads (R8)",
     expect(parseModeBanner("")).toEqual({ kind: "unknown" });
   });
   it("the solo banner text is unchanged (byte-identical to the pre-#517 cli.ts line)", () => {
-    expect(soloReadyBanner(null, undefined, true)).toBe("slidecraft mcp: ready (solo stdio, --no-fs / base64)\n");
+    expect(soloReadyBanner(null, undefined, true)).toBe("alledito mcp: ready (solo stdio, --no-fs / base64)\n");
     expect(parseModeBanner(soloReadyBanner(null, "/m.jsonl"))).toEqual({ kind: "solo", root: null });
-    expect(soloReadyBanner("/r", "/m")).toBe("slidecraft mcp: ready (solo stdio, scoped fs — root=/r, metrics → /m)\n");
-    expect(forwardBanner("http://h")).toBe("slidecraft mcp: forwarding to live host at http://h\n");
+    expect(soloReadyBanner("/r", "/m")).toBe("alledito mcp: ready (solo stdio, scoped fs — root=/r, metrics → /m)\n");
+    expect(forwardBanner("http://h")).toBe("alledito mcp: forwarding to live host at http://h\n");
   });
 });
 
@@ -129,7 +129,7 @@ describe("formatDoctorReport — one screen, verdict last", () => {
     launch: { node: "/n/node", nodeVersion: "v20.0.0", script: "/c/cli.cjs", args: [], dropped: [] },
     mode: { kind: "solo", root: null },
     discover: { ok: true, ms: 3, value: { kind: "modern", versions: ["2026-07-28"] } },
-    initialize: { ok: true, ms: 40, value: { name: "slidecraft", version: "0.5.0", protocolVersion: "2025-06-18" } },
+    initialize: { ok: true, ms: 40, value: { name: "alledito", version: "0.5.0", protocolVersion: "2025-06-18" } },
     tools: { ok: true, ms: 5, value: { count: 35 } },
     host: { path: "/d/host.json", file: "none" },
     exit: null,
@@ -140,7 +140,7 @@ describe("formatDoctorReport — one screen, verdict last", () => {
     const t = formatDoctorReport(base);
     expect(t).toMatch(/server\/discover.*DiscoverResult.*2026-07-28/);
     expect(formatDoctorReport({ ...base, discover: { ok: true, ms: 3, value: { kind: "legacy-only" } } })).toMatch(/server\/discover.*-32601.*SLIDECRAFT_MCP_PROTOCOL=legacy/);
-    expect(t).toMatch(/initialize.*slidecraft 0\.5\.0.*2025-06-18/);
+    expect(t).toMatch(/initialize.*alledito 0\.5\.0.*2025-06-18/);
     expect(t).toMatch(/tools\/list.*35/);
     expect(t).toMatch(/--root.*未指定/);
     expect(t).toMatch(/\/c\/cli\.cjs/);
@@ -153,7 +153,7 @@ describe("formatDoctorReport — one screen, verdict last", () => {
       initialize: { ok: false, ms: 0, error: "サーバが終了しました（exit 2）" },
       tools: { ok: false, ms: 0, error: "initialize が失敗したため未実行" },
       exit: { code: 2, signal: null },
-      stderr: "slidecraft serve: --root のディレクトリが存在しません\n",
+      stderr: "alledito serve: --root のディレクトリが存在しません\n",
     });
     expect(t).toMatch(/initialize.*exit 2/);
     expect(t).toMatch(/--root のディレクトリが存在しません/);
@@ -177,7 +177,7 @@ describe("formatDoctorReport — one screen, verdict last", () => {
 });
 
 // ── the collab host check (#736): HostWatch once, never an approval application ────────────────────────
-const hostJsonDir = mkdtempSync(join(tmpdir(), "slidecraft-doctor-host-"));
+const hostJsonDir = mkdtempSync(join(tmpdir(), "alledito-doctor-host-"));
 let collab: CollabHost | undefined;
 afterEach(async () => {
   await collab?.close();
@@ -254,7 +254,7 @@ beforeAll(() => {
   expect(existsSync(cliJs)).toBe(true);
 }, 60_000);
 
-function runDoctorCli(args: string[], hostJson = join(tmpdir(), `slidecraft-doctor-none-${process.pid}.json`), extraEnv: Record<string, string> = {}): Promise<{ code: number | null; stdout: string; stderr: string }> {
+function runDoctorCli(args: string[], hostJson = join(tmpdir(), `alledito-doctor-none-${process.pid}.json`), extraEnv: Record<string, string> = {}): Promise<{ code: number | null; stdout: string; stderr: string }> {
   // By default a fresh host.json location: no live GUI host can be discovered, so the child runs solo.
   const env = { ...process.env, SLIDECRAFT_HOST_JSON: hostJson, ...extraEnv };
   return new Promise((resolve) => {
@@ -271,13 +271,13 @@ function runDoctorCli(args: string[], hostJson = join(tmpdir(), `slidecraft-doct
   });
 }
 
-describe("slidecraft-mcp --doctor (real CLI)", () => {
+describe("alledito-mcp --doctor (real CLI)", () => {
   const IT = { timeout: 30_000, retry: 1 } as const;
 
   it("healthy solo server: exit 0, one screen with discover / initialize / tools and the --no-fs mode", IT, async () => {
     const { code, stdout } = await runDoctorCli([]);
     expect(stdout).toMatch(/server\/discover.*DiscoverResult.*2026-07-28/);
-    expect(stdout).toMatch(/initialize.*slidecraft \d+\.\d+\.\d+/);
+    expect(stdout).toMatch(/initialize.*alledito \d+\.\d+\.\d+/);
     expect(stdout).toMatch(new RegExp(`tools/list.*${await independentToolCount()} 本`));
     expect(stdout).toMatch(/モード.*solo/);
     expect(stdout).toMatch(/--root.*未指定/);
@@ -293,7 +293,7 @@ describe("slidecraft-mcp --doctor (real CLI)", () => {
   });
 
   it("--root is passed to the child and the scope it started with is shown", IT, async () => {
-    const dir = mkdtempSync(join(tmpdir(), "slidecraft-doctor-root-"));
+    const dir = mkdtempSync(join(tmpdir(), "alledito-doctor-root-"));
     try {
       const { code, stdout } = await runDoctorCli(["--root", dir]);
       expect(stdout).toContain(dir);
@@ -305,13 +305,13 @@ describe("slidecraft-mcp --doctor (real CLI)", () => {
   });
 
   it("a bad --root: exit 1, the child's own error is on the report", IT, async () => {
-    const dir = mkdtempSync(join(tmpdir(), "slidecraft-doctor-file-"));
+    const dir = mkdtempSync(join(tmpdir(), "alledito-doctor-file-"));
     const file = join(dir, "not-a-dir.txt");
     writeFileSync(file, "x");
     try {
       const { code, stdout } = await runDoctorCli(["--root", file]);
       expect(stdout).toMatch(/exit 2/);
-      expect(stdout).toMatch(/slidecraft serve:/);
+      expect(stdout).toMatch(/alledito serve:/);
       expect(stdout.trimEnd().split("\n").at(-1)).toMatch(/^結果: NG/);
       expect(code).toBe(1);
     } finally {
@@ -320,7 +320,7 @@ describe("slidecraft-mcp --doctor (real CLI)", () => {
   });
 });
 
-describe("slidecraft-mcp --doctor (real CLI) — the collab host line (#736)", () => {
+describe("alledito-mcp --doctor (real CLI) — the collab host line (#736)", () => {
   const IT = { timeout: 30_000, retry: 1 } as const;
 
   it("no GUI host: the line says none, the verdict is still OK", IT, async () => {

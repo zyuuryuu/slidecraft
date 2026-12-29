@@ -172,7 +172,7 @@ function joinQuoteAttribution(slide: SlideIR, bound: Map<string, PlaceholderCont
 /** #1089: PowerPoint's standard section layout has a title and a body-typed text box, no subtitle. A chapter page's
  *  subtitle (idx 16) with no box of its own goes there while nothing else uses it (body text is bound by now; a
  *  figure takes a body box too). A box only a chapter number fits in ("01" in huge type) is not one for a sentence.
- *  SlideCraft's own templates keep 10-12 for Category / Date / Footer and a description that is not filled today: reported, as before. */
+ *  Alledito's own templates keep 10-12 for Category / Date / Footer and a description that is not filled today: reported, as before. */
 function placeChapterSubtitle(slide: SlideIR, layoutPlaceholders: readonly PlaceholderInfo[], bound: Map<string, PlaceholderContent>): void {
   const subtitle = slide.placeholders.find((c) => c.idx === "16");
   if (!subtitle || [...bound.values()].includes(subtitle) || slideFigures(slide).length > 0) return;

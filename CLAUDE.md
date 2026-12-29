@@ -1,4 +1,4 @@
-# SlideCraft — Claude Code ガイド
+# Alledito — Claude Code ガイド
 
 > Tauri v2 + TypeScript + React + PptxGenJS
 > YAML/JSON → PPTX 変換デスクトップアプリ

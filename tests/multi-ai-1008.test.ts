@@ -27,7 +27,7 @@ type Call = (name: string, args?: Json) => Promise<Json>;
 let dir: string;
 let host: CollabHost | undefined;
 const closers: Array<() => Promise<unknown>> = [];
-beforeEach(() => void (dir = mkdtempSync(join(tmpdir(), "slidecraft-multi-"))));
+beforeEach(() => void (dir = mkdtempSync(join(tmpdir(), "alledito-multi-"))));
 afterEach(async () => {
   for (const c of closers.splice(0).reverse()) await c().catch(() => {});
   await host?.close();

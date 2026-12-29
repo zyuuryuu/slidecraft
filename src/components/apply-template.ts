@@ -156,7 +156,7 @@ export interface RemakeResult extends ApplyTemplateResult {
 /**
  * Re-make intake (the SECOND import path, coexisting with faithful applyTemplateBytes): instead of
  * adopting the source master's own placeholder structure, extract its THEME (fonts + colors) and
- * re-emit SlideCraft's canonical layouts wearing it (master-remake → writeTemplate). Sidesteps the
+ * re-emit Alledito's canonical layouts wearing it (master-remake → writeTemplate). Sidesteps the
  * third-party idx/theme quirks (ADR-0023) entirely. The minted template is canonical-healthy, so
  * there's no repair branch. Returns remadeBytes for the caller to register in the master registry.
  */

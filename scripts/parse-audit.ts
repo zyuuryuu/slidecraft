@@ -1,5 +1,5 @@
 /**
- * parse-audit.ts — audit how ACCURATELY SlideCraft comprehends a slide master's geometry: for each
+ * parse-audit.ts — audit how ACCURATELY Alledito comprehends a slide master's geometry: for each
  * layout it prints the inferred placeholder ROLES, the layout classification (role + bodyCount), and
  * heuristic RED FLAGS where the identification is likely wrong. This is the measurement loop behind
  * AI-Import (docs/design/ai-import.md §5): run it on YOUR real templates to see where comprehension

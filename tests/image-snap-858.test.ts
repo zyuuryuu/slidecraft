@@ -100,7 +100,7 @@ describe("snapAt — the UI part under a rough point", () => {
   });
 });
 
-describe("snapAt — cases found on real screenshots (SlideCraft's own UI, 1× and 2×)", () => {
+describe("snapAt — cases found on real screenshots (Alledito's own UI, 1× and 2×)", () => {
   it("a stroked icon ON a button (a gear) = the button, even pointing at the icon's hollow middle", () => {
     const p = canvas(300, 120, [38, 44, 55]);
     const btn = { x: 100, y: 20, w: 60, h: 60 };

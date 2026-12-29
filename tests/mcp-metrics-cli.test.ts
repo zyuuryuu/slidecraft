@@ -1,4 +1,4 @@
-// mcp-metrics-cli.test.ts — #512: `slidecraft serve --metrics <path>` at the real CLI entry
+// mcp-metrics-cli.test.ts — #512: `alledito serve --metrics <path>` at the real CLI entry
 // (cli.ts → dist/mcp/cli.js). With the flag, a tools/call over stdio appends one JSONL line; without
 // it, nothing is written anywhere (the scratch cwd stays empty). Same spawn style as mcp-cli-root.
 import { describe, it, expect, beforeAll } from "vitest";
@@ -59,9 +59,9 @@ function spawnUntilExit(args: string[]): Promise<{ code: number | null; stderr: 
   });
 }
 
-describe("slidecraft serve --metrics <path>", () => {
+describe("alledito serve --metrics <path>", () => {
   it("with --metrics: one tools/call → one JSONL line (tool / solo / ok), told on stderr", IT_OPTS, async () => {
-    const dir = mkdtempSync(join(tmpdir(), "slidecraft-cli-metrics-"));
+    const dir = mkdtempSync(join(tmpdir(), "alledito-cli-metrics-"));
     try {
       const path = join(dir, "calls.jsonl");
       const { stderr, replied } = await callOverStdio(["--metrics", path], dir);
@@ -76,7 +76,7 @@ describe("slidecraft serve --metrics <path>", () => {
   });
 
   it("without --metrics: the same call writes no file anywhere in the cwd", IT_OPTS, async () => {
-    const dir = mkdtempSync(join(tmpdir(), "slidecraft-cli-nometrics-"));
+    const dir = mkdtempSync(join(tmpdir(), "alledito-cli-nometrics-"));
     try {
       const { stderr, replied } = await callOverStdio([], dir);
       expect(replied).toBe(true);

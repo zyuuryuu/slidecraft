@@ -61,7 +61,7 @@ describe("bump-version.mjs on a fixture tree (Issue #476)", () => {
   });
 
   function makeFixture(): string {
-    tmp = mkdtempSync(join(tmpdir(), "slidecraft-bump-"));
+    tmp = mkdtempSync(join(tmpdir(), "alledito-bump-"));
     const files = ["scripts/bump-version.mjs", ...TARGETS.map((t: { path: string }) => t.path)];
     for (const rel of files) {
       mkdirSync(dirname(join(tmp, rel)), { recursive: true });

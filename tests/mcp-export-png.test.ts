@@ -129,7 +129,7 @@ describe.skipIf(!REAL_BROWSER)("real browser", () => {
   }, 60_000);
 
   it("the MCP tool writes the ZIP under --root and returns the path", async () => {
-    const root = mkdtempSync(join(tmpdir(), "slidecraft-png-test-"));
+    const root = mkdtempSync(join(tmpdir(), "alledito-png-test-"));
     temps.push(root);
     const [a, b] = InMemoryTransport.createLinkedPair();
     const client = new Client({ name: "t", version: "0" });

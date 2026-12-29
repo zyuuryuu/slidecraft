@@ -88,7 +88,7 @@ export function placedFigures(slide: SlideIR): PlacedFigure[] {
   });
 }
 
-/** #1109: whether the slide's items can be drawn as shapes. `columns` = the body counts of the template's SlideCraft column
+/** #1109: whether the slide's items can be drawn as shapes. `columns` = the body counts of the template's Alledito column
  *  layouts (Column.3Body.Equal …): three or more cards / options keep one made for that many. Another template's columns are
  *  no such promise (three boxes are often the captions under three photos). An item that holds a figure needs a box of its own. */
 export function drawsGroups(slide: SlideIR, columns: readonly number[]): boolean {

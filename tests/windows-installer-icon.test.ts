@@ -1,5 +1,5 @@
 // The Windows setup.exe and uninstall.exe carry the app icon. Without `installerIcon` Tauri leaves NSIS's own
-// generic disc icon on them (v0.6.0 shipped that way), so the download did not look like SlideCraft.
+// generic disc icon on them (v0.6.0 shipped that way), so the download did not look like Alledito.
 // Also pins the shell notification: Tauri's template registers `.scft` and replaces the .exe without telling
 // Explorer, which can then keep showing the icon of the previous version.
 import { describe, it, expect } from "vitest";

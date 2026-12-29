@@ -1,5 +1,5 @@
 /**
- * mcp-session.test.ts — the headless engine session behind `slidecraft serve`.
+ * mcp-session.test.ts — the headless engine session behind `alledito serve`.
  * Drives the deterministic handlers directly (no MCP transport): open → read →
  * apply → distill → visualize → validate → save round-trip → native export, plus the
  * unconvertible-Mermaid export guard (never-silent).

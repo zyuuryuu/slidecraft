@@ -16,7 +16,7 @@ export interface StepBadge {
   text: string; // hex
 }
 
-/** 手順の番号の枠なら矢印の見た目を返す（SlideCraft 製テンプレの枠にだけ使う。呼び出しは loader）。 */
+/** 手順の番号の枠なら矢印の見た目を返す（Alledito 製テンプレの枠にだけ使う。呼び出しは loader）。 */
 export function stepBadgeOf(name: string, theme: Record<string, string>): StepBadge | undefined {
   return /^StepNumber\d+$/.test(name) && theme[FILL] && theme[TEXT] ? { prst: PRST, fill: theme[FILL], text: theme[TEXT] } : undefined;
 }

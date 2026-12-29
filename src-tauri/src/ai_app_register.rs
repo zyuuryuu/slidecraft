@@ -1,4 +1,4 @@
-//! ai_app_register.rs — #979: find the AI apps on this PC, and register SlideCraft with the one the user confirmed —
+//! ai_app_register.rs — #979: find the AI apps on this PC, and register Alledito with the one the user confirmed —
 //! no copy and paste. `ai_app_plans` is read-only (what is installed, already registered, and exactly what a click
 //! would run or write); `register_ai_app` re-plans and does it. The webview passes only WHICH app (an enum): the
 //! commands, paths and entries are built here from the same install facts as the copy text (R8).
@@ -26,10 +26,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::claude_register::{
-    bundled_claude, child_path, claude_candidates, cli_extra_dirs, find_in_dirs, is_app_alias_dir, register_args, run_captured, server_argv, RUN_TIMEOUT, SERVER_NAME,
+    bundled_claude, child_path, claude_candidates, cli_extra_dirs, find_in_dirs, is_app_alias_dir, register_args, run_captured, server_argv, OLD_LAUNCHER, OLD_SERVER_NAME,
+    RUN_TIMEOUT, SERVER_NAME,
 };
 use crate::collab::{display_path, install_info, McpInstallInfo};
-use crate::mcp_json_entry::{find_entry, set_entry};
+use crate::mcp_json_entry::{find_entry, rename_entry, set_entry};
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -49,7 +50,7 @@ pub enum Registered {
     No,
     /// Our entry points at this install.
     Same,
-    /// There is a `slidecraft` entry, but it starts something else (e.g. an older install).
+    /// There is an `alledito` entry, but it starts something else (e.g. an older install).
     Different,
 }
 
@@ -59,7 +60,7 @@ pub enum Registered {
 pub enum Action {
     /// Run `program` once per step (a stale entry is removed first).
     Command { program: String, steps: Vec<Vec<String>>, writes: String },
-    /// Set `mcpServers.slidecraft` in `path`.
+    /// Set `mcpServers.alledito` in `path`.
     File { path: String, entry: Value },
     /// Nothing we may do: the app is not here, or its config cannot be read → the copy way.
     Manual { reason: ManualReason, path: String, detail: String },
@@ -82,6 +83,9 @@ pub struct AppPlan {
     pub restart: bool,
     /// Claude Code only: there is no `claude` command, just the one inside Claude Desktop.
     pub bundled: bool,
+    /// The entry found is the `slidecraft` one an earlier version wrote. It counts as registered while it still starts this
+    /// install; otherwise a click replaces it.
+    pub legacy: bool,
 }
 
 /// The result — never silent.
@@ -194,7 +198,7 @@ fn copilot_candidates(windows: bool) -> &'static [&'static str] {
     }
 }
 
-/// The `mcpServers.slidecraft` entry per app. Same content as the copy text (connect-targets.ts) — locked by
+/// The `mcpServers.alledito` entry per app. Same content as the copy text (connect-targets.ts) — locked by
 /// tests/fixtures/mcp-app-entries.json.
 fn entry_for(app: AiApp, server: &[String]) -> Value {
     let (command, args) = server.split_first().map(|(c, a)| (c.clone(), a.to_vec())).unwrap_or_default();
@@ -218,6 +222,29 @@ fn starts(entry: &Value, server: &[String]) -> bool {
     argv == server.iter().map(|s| json!(s)).collect::<Vec<_>>()
 }
 
+/// Did an earlier version of this app write this `slidecraft` entry? Another product may use the same name (the reason
+/// for the new one), so only our launcher or our cli.cjs run by a node counts; any other entry is left alone.
+fn is_ours(entry: &Value) -> bool {
+    let name = |v: &Value| v.as_str().map(|s| s.rsplit(['/', '\\']).next().unwrap_or_default().to_lowercase()).unwrap_or_default();
+    let command = entry.get("command").map(name).unwrap_or_default();
+    let first = entry.get("args").and_then(|a| a.get(0)).map(name).unwrap_or_default();
+    let command = command.trim_end_matches(".cmd").trim_end_matches(".exe");
+    command == OLD_LAUNCHER || (matches!(command, "node" | "slidecraft-node") && first == "cli.cjs")
+}
+
+/// Does the entry an earlier version wrote still start this install? The old launcher ships next to the new one.
+fn old_starts(entry: &Value, server: &[String]) -> bool {
+    starts(entry, server) || (server.len() == 1 && starts(entry, &[OLD_LAUNCHER.to_string()]))
+}
+
+/// The entry of ours in `text`: ours by name, or else the one an earlier version wrote (`true`).
+fn our_entry(text: &str) -> Result<Option<(Value, bool)>, String> {
+    if let Some(e) = find_entry(text, SERVER_NAME)? {
+        return Ok(Some((e, false)));
+    }
+    Ok(find_entry(text, OLD_SERVER_NAME)?.filter(is_ours).map(|e| (e, true)))
+}
+
 /// A missing file reads as empty; anything else unreadable (permissions, not UTF-8) is an error.
 fn read_config(path: &Path) -> Result<String, String> {
     match fs::read_to_string(path) {
@@ -230,12 +257,13 @@ fn read_config(path: &Path) -> Result<String, String> {
 fn plan(app: AiApp, env: &Env, server: &[String]) -> AppPlan {
     let config = env.config(app);
     let shown = config.as_deref().map(display_path).unwrap_or_default();
-    let current = config.as_deref().map_or(Ok(None), |p| read_config(p).and_then(|t| find_entry(&t, SERVER_NAME)));
+    let current = config.as_deref().map_or(Ok(None), |p| read_config(p).and_then(|t| our_entry(&t)));
     let registered = match &current {
-        Ok(Some(e)) if starts(e, server) => Registered::Same,
+        Ok(Some((e, old))) if if *old { old_starts(e, server) } else { starts(e, server) } => Registered::Same,
         Ok(Some(_)) => Registered::Different,
         _ => Registered::No,
     };
+    let legacy = matches!(&current, Ok(Some((_, true))));
     let found = env.found(app);
     let file = || Action::File { path: shown.clone(), entry: entry_for(app, server) };
     let action = if !found || config.is_none() {
@@ -247,15 +275,18 @@ fn plan(app: AiApp, env: &Env, server: &[String]) -> AppPlan {
             AiApp::ClaudeCode => match env.claude_code() {
                 Some((p, _)) => {
                     let mut steps = vec![register_args(server)];
-                    if registered == Registered::Different {
-                        steps.insert(0, ["mcp", "remove", "--scope", "user", SERVER_NAME].map(String::from).to_vec());
+                    let remove = |name: &str| ["mcp", "remove", "--scope", "user", name].map(String::from).to_vec();
+                    if legacy {
+                        steps.push(remove(OLD_SERVER_NAME)); // after the add: a failed add leaves the old entry
+                    } else if registered == Registered::Different {
+                        steps.insert(0, remove(SERVER_NAME));
                     }
                     Action::Command { program: display_path(&p), steps, writes: shown.clone() }
                 }
                 None => file(), // unreachable: found == the command exists
             },
             // A stale entry is replaced in the file (the CLI's behaviour for an existing name is undocumented).
-            AiApp::Copilot if registered == Registered::No => match env.cli(copilot_candidates(env.windows)) {
+            AiApp::Copilot if registered == Registered::No && !legacy => match env.cli(copilot_candidates(env.windows)) {
                 Some(p) => {
                     let mut args: Vec<String> = ["mcp", "add", SERVER_NAME, "--"].map(String::from).to_vec();
                     args.extend(server.iter().cloned());
@@ -267,7 +298,7 @@ fn plan(app: AiApp, env: &Env, server: &[String]) -> AppPlan {
         }
     };
     let bundled = app == AiApp::ClaudeCode && env.claude_code().is_some_and(|(_, b)| b);
-    AppPlan { app, found, registered, action, restart: app == AiApp::ClaudeDesktop, bundled }
+    AppPlan { app, found, registered, action, restart: app == AiApp::ClaudeDesktop, bundled, legacy }
 }
 
 /// Write `text` over `path` through a temp file in the same folder. An existing file is copied aside first and keeps
@@ -284,13 +315,13 @@ fn write_config(path: &Path, text: &str) -> Result<Option<PathBuf>, String> {
         dir.join(n)
     };
     let backup = if real.exists() {
-        let b = beside(format!(".slidecraft-backup-{stamp}"));
+        let b = beside(format!(".alledito-backup-{stamp}"));
         fs::copy(&real, &b).map_err(err)?;
         Some(b)
     } else {
         None
     };
-    let tmp = beside(format!(".slidecraft-tmp-{stamp}"));
+    let tmp = beside(format!(".alledito-tmp-{stamp}"));
     let write = || -> std::io::Result<()> {
         if let Some(b) = &backup {
             fs::copy(b, &tmp)?; // carries the permissions over before any new content is written
@@ -312,7 +343,11 @@ fn apply(app: AiApp, env: &Env, server: &[String]) -> Outcome {
             let run = || {
                 let path = env.config(app).ok_or("設定ファイルの場所を特定できません")?;
                 let text = read_config(&path)?;
-                write_config(&path, &set_entry(&text, SERVER_NAME, &entry)?)
+                let next = match our_entry(&text)? {
+                    Some((_, true)) => rename_entry(&text, OLD_SERVER_NAME, SERVER_NAME, &entry)?,
+                    _ => set_entry(&text, SERVER_NAME, &entry)?,
+                };
+                write_config(&path, &next)
             };
             match run() {
                 Ok(backup) => Outcome::Written { path: shown, backup: backup.map(|b| display_path(&b)) },

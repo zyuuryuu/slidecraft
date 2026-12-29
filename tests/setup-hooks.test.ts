@@ -45,7 +45,7 @@ describe("setup-hooks (cross-platform prepare — #272)", () => {
   });
 
   it("is non-fatal when git config fails (non-git dir): never throws, CLI exits 0", () => {
-    const dir = mkdtempSync(join(tmpdir(), "slidecraft-hooks-"));
+    const dir = mkdtempSync(join(tmpdir(), "alledito-hooks-"));
     try {
       // `node scripts/setup-hooks.mjs` in a directory with no git repo above it: `git config
       // core.hooksPath` fails, but the script must swallow it and exit 0. execFileSync throws if the

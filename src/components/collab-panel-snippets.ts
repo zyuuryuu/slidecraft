@@ -5,10 +5,10 @@
  */
 
 /** The one-word launcher the installers put on PATH (macOS cask today; Windows/Linux via #519). */
-export const LAUNCHER = "slidecraft-mcp";
+export const LAUNCHER = "alledito-mcp";
 
 /** Primary registration line — launcher form. Register once; never changes across GUI restarts. */
-export const STDIO_SNIPPET = `claude mcp add slidecraft -- ${LAUNCHER}`;
+export const STDIO_SNIPPET = `claude mcp add alledito -- ${LAUNCHER}`;
 
 /** Claude Desktop / Cursor register this via mcp.json's "command" field (launcher form). */
 export const DESKTOP_JSON_SNIPPET = `{"command": "${LAUNCHER}"}`;
@@ -19,11 +19,11 @@ export type { InstallOs, McpInstallInfo } from "../ipc/mcp-install";
 import type { InstallOs as Os, McpInstallInfo as Info } from "../ipc/mcp-install";
 
 export interface RegistrationSnippets {
-  /** Claude Code: `claude mcp add slidecraft -- <command> [args]`, shell-quoted per OS. */
+  /** Claude Code: `claude mcp add alledito -- <command> [args]`, shell-quoted per OS. */
   claudeCode: string;
   /** Claude Desktop: the server entry (`{"command": …, "args": […]}`) to paste under `mcpServers`. */
   desktopJson: string;
-  /** Cursor & co.: a complete `{"mcpServers": {"slidecraft": …}}` fragment, pretty-printed. */
+  /** Cursor & co.: a complete `{"mcpServers": {"alledito": …}}` fragment, pretty-printed. */
   mcpJson: string;
 }
 
@@ -67,10 +67,10 @@ export function buildRegistrationSnippets(info: Info | null): RegistrationSnippe
   const entry: { command: string; args?: string[] } = args.length ? { command, args } : { command };
   const os: Os = info?.os ?? "linux";
   return {
-    claudeCode: `claude mcp add slidecraft -- ${formatArgv(os, argv)}`,
+    claudeCode: `claude mcp add alledito -- ${formatArgv(os, argv)}`,
     // Compact single-line form (matches DESKTOP_JSON_SNIPPET byte-for-byte in the launcher case).
     desktopJson: `{${Object.entries(entry).map(([k, v]) => `"${k}": ${JSON.stringify(v)}`).join(", ")}}`,
-    mcpJson: JSON.stringify({ mcpServers: { slidecraft: entry } }, null, 2),
+    mcpJson: JSON.stringify({ mcpServers: { alledito: entry } }, null, 2),
   };
 }
 
@@ -83,5 +83,5 @@ export function maskToken(token: string): string {
 
 /** The advanced/anti-pattern direct-HTTP registration command (ADR-0033, docs/guide/mcp.md). */
 export function httpSnippet(url: string, token: string): string {
-  return `claude mcp add --transport http slidecraft ${url} --header "Authorization: Bearer ${token}"`;
+  return `claude mcp add --transport http alledito ${url} --header "Authorization: Bearer ${token}"`;
 }

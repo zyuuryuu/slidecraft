@@ -1,7 +1,7 @@
 /**
  * cx-sample-template.test.ts — REGRESSION: a bare third-party PowerPoint master (CX Sample, all IP
  * stripped) must bind content + follow in preview/export. CX's real content bodies live at idx
- * 10/11/12/13/16 (PowerPoint numbers body placeholders 10+), which collided with SlideCraft's own
+ * 10/11/12/13/16 (PowerPoint numbers body placeholders 10+), which collided with Alledito's own
  * idx-META convention (idx 10→category, 11→date, 12→footer, 15→title, 16→subtitle) — so every content
  * body was mis-read as meta, content layouts had bodyCount 0, and nothing filled.
  *

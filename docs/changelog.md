@@ -1,6 +1,6 @@
 # 変更履歴
 
-SlideCraft の主要な変更点です。形式は [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/)、
+Alledito（旧 SlideCraft）の主要な変更点です。形式は [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/)、
 バージョニングは [Semantic Versioning](https://semver.org/lang/ja/) に従います（**0.x 系は早期版＝MINOR でも破壊的変更があり得ます**）。
 
 - 完全な変更履歴：[CHANGELOG.md](https://github.com/zyuuryuu/slidecraft/blob/main/CHANGELOG.md)
@@ -14,9 +14,10 @@ SlideCraft の主要な変更点です。形式は [Keep a Changelog](https://ke
 
 > **前の版から変わること**
 >
+> - **名前が Alledito（アレディート）に変わりました（旧 SlideCraft）。** 設定・テンプレート・AI アプリの設定は引き継ぎます。Windows と Linux は同じ種類のインストーラーを実行すると置き換わり、Homebrew では移行のコマンドを 1 回実行します（[SlideCraft から上書きする](guide/installation.md#from-slidecraft)）。
 > - **スライドを自動では分けなくなりました。** 収まらないときは課題の一覧で知らせます（[本文があふれるとき](guide/markdown-authoring.md#本文があふれるとき)）。
 > - **AI に見えるのは、渡した資料だけになりました。** ✨ AI の「AI に共有」で資料ごとに渡します（[渡し方](guide/mcp.md#開いている資料を-ai-に渡す)）。
-> - **AI に書き出しを頼むと、「書類」の `SlideCraft` フォルダにファイルができます。**
+> - **AI に書き出しを頼むと、「書類」の `Alledito` フォルダにファイルができます。**
 > - **日本語の書き方の指摘（読点・句点・長い箇条書き）をなくしました。**
 > - **同じ原稿でも見た目が変わります。** 内蔵テンプレートの余白と書体、グラフの色と文字の大きさ、流れ図の並び、文と図の置き場所、表の揃え（`:-:` と `--:` が効きます）、ページ番号が変わります。`.scft` の形式は v0.6.0 と同じです。
 > - **前の版の内蔵テンプレートで書き出した PPTX は、書き出し直してください。** PowerPoint で開くと、題名の色や文字の大きさが効いていませんでした。
@@ -64,7 +65,7 @@ SlideCraft の主要な変更点です。形式は [Keep a Changelog](https://ke
 - F5 や Ctrl+R で開いている資料が消える問題を修正しました。保存できなかったときは、そう知らせます。
 - AI と共有中、送信の瞬間に AI が同じ資料を変えると、入力した文字が消える問題を修正しました。
 - フォームで「2. 課題」のような題名を編集すると番号が変わる問題と、ドーナツの中央の改行が消える問題を修正しました。
-- Windows で、AI アプリを開いたままでも `.exe` で新しい版を入れられます。インストーラーのアイコンも SlideCraft のものになりました。
+- Windows で、AI アプリを開いたままでも `.exe` で新しい版を入れられます。インストーラーのアイコンも Alledito のものになりました。
 - 同じ AI アプリを 2 つ以上開くと先の接続が切れる問題と、デスクトップアプリの Claude Code が見つからない問題を修正しました。
 
 ## [0.6.0] — 2026-12-26

@@ -33,9 +33,9 @@ interface Request extends DocRequestView {
 const denied = (): GuardError =>
   new GuardError("利用者は、この依頼に資料を渡しませんでした。利用者から頼まれない限り、もう一度求めないでください。新しい資料は new_project か use_template で作れます。", "document-access-denied");
 const busy = (): GuardError =>
-  new GuardError("前の依頼が、まだ SlideCraft の画面で利用者の返事を待っています。返事の後にやり直してください（自分の依頼なら requestId を付けて呼ぶ）。", "document-request-pending");
+  new GuardError("前の依頼が、まだ Alledito の画面で利用者の返事を待っています。返事の後にやり直してください（自分の依頼なら requestId を付けて呼ぶ）。", "document-request-pending");
 const pending = (requestId: string): GuardError =>
-  new GuardError(`SlideCraft の画面で、利用者が渡す資料を選ぶのを待っています。利用者にそう伝え、返事があったら request_document を requestId:"${requestId}" で呼んでください。`, "document-request-pending");
+  new GuardError(`Alledito の画面で、利用者が渡す資料を選ぶのを待っています。利用者にそう伝え、返事があったら request_document を requestId:"${requestId}" で呼んでください。`, "document-request-pending");
 
 /** The AI's words as one short line of plain text (no control or direction characters that could dress up the dialog). */
 const plain = (s: string | undefined): string | undefined => s?.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, REASON_MAX) || undefined;

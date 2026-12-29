@@ -1,6 +1,6 @@
 # 入力サンプル集（手動テスト用）
 
-SlideCraft をさまざまな入力で触って検証するためのサンプル。全ファイルは `parseMd` /
+Alledito をさまざまな入力で触って検証するためのサンプル。全ファイルは `parseMd` /
 `structureManuscript` / `diagnoseDeck` で検証済み（`samples valid`）。
 
 > **全機能デモ → [`sample-deck.md`](sample-deck.md)**（約30枚・全図表タイプ網羅／v0.2.0 まで
@@ -39,7 +39,7 @@ SlideCraft をさまざまな入力で触って検証するためのサンプル
 
 → 01〜04 は、整形すると各 6〜7 枚になります。
 
-### 構造化Markdown（SlideCraft 形式・直接インポート）
+### 構造化Markdown（Alledito 形式・直接インポート）
 
 | ファイル | 想定 | 狙う機能 |
 |---|---|---|

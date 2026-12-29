@@ -1,5 +1,5 @@
 /**
- * session.ts — the headless SlideCraft engine session that `slidecraft serve` (the stdio
+ * session.ts — the headless Alledito engine session that `alledito serve` (the stdio
  * MCP server) drives. ONE active project per session; pure engine in / out — NO LLM, NO
  * DOM, NO Tauri. The upstream agent IS the model, so these handlers are the DETERMINISTIC
  * halves (open / diagnose / apply / distill / visualize / validate / save / export). The

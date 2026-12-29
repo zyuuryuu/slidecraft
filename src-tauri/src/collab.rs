@@ -100,7 +100,7 @@ fn resolve_host_cjs(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String
 }
 
 /// What the 協働 panel needs to write a registration that actually runs on THIS install (#520):
-/// the OS (quoting rules), whether the `slidecraft-mcp` launcher is reachable from a shell, and the
+/// the OS (quoting rules), whether the `alledito-mcp` launcher is reachable from a shell, and the
 /// real paths of the bundled node + cli.cjs as the fallback. Read-only — nothing is executed or written.
 #[derive(Clone, Serialize)]
 pub struct McpInstallInfo {
@@ -114,7 +114,7 @@ pub struct McpInstallInfo {
     pub cli_path: String,
 }
 
-/// Is `slidecraft-mcp` resolvable from the user's shell? Checked against this process's PATH plus the
+/// Is `alledito-mcp` resolvable from the user's shell? Checked against this process's PATH plus the
 /// well-known bin dirs the installers write to (Homebrew's prefix on macOS — a Finder-launched GUI
 /// inherits a minimal PATH that lacks it — and /usr/bin for deb/rpm, #519). A heuristic by design:
 /// the GUI cannot observe the user's interactive shell, so a miss only means "show the real paths",
@@ -132,14 +132,14 @@ fn launcher_on_path() -> bool {
     dirs.iter().any(|d| names.iter().any(|n| d.join(n).is_file()))
 }
 
-/// File names that count as "the launcher" when probing PATH dirs. Windows: ONLY `slidecraft-mcp.cmd` —
+/// File names that count as "the launcher" when probing PATH dirs. Windows: ONLY `alledito-mcp.cmd` —
 /// the extension-less POSIX sh file is no longer bundled there (#537), and an extension-less match would
 /// be a file Windows cannot execute anyway. Pure so both branches are unit-testable on any host.
 fn launcher_candidates(windows: bool) -> &'static [&'static str] {
     if windows {
-        &["slidecraft-mcp.cmd"]
+        &["alledito-mcp.cmd"]
     } else {
-        &["slidecraft-mcp"]
+        &["alledito-mcp"]
     }
 }
 
@@ -375,31 +375,31 @@ mod tests {
         assert!(!e.contains("secret-shared"), "the error must not echo a token: {e}");
     }
 
-    // #537 — the Windows probe must accept ONLY the .cmd: an extension-less `slidecraft-mcp` on a Windows
+    // #537 — the Windows probe must accept ONLY the .cmd: an extension-less `alledito-mcp` on a Windows
     // PATH dir is the (no longer bundled) sh file, which Windows cannot run.
     #[test]
     fn windows_launcher_candidates_is_only_the_cmd() {
-        assert_eq!(launcher_candidates(true), ["slidecraft-mcp.cmd"]);
+        assert_eq!(launcher_candidates(true), ["alledito-mcp.cmd"]);
     }
 
     #[test]
     fn posix_launcher_candidates_is_the_plain_name() {
-        assert_eq!(launcher_candidates(false), ["slidecraft-mcp"]);
+        assert_eq!(launcher_candidates(false), ["alledito-mcp"]);
     }
 
     #[test]
     fn launcher_on_path_uses_the_candidates_for_this_host() {
         // Agreement (R8): the wiring passes cfg!(windows); a Windows build must never see the sh name.
         let names = launcher_candidates(cfg!(windows));
-        assert_eq!(names.contains(&"slidecraft-mcp"), !cfg!(windows));
-        assert_eq!(names.contains(&"slidecraft-mcp.cmd"), cfg!(windows));
+        assert_eq!(names.contains(&"alledito-mcp"), !cfg!(windows));
+        assert_eq!(names.contains(&"alledito-mcp.cmd"), cfg!(windows));
     }
 
     // #538 — display_path strips the `\\?\` extended-length prefix on Windows and is a pass-through
     // everywhere else (the input is reproduced byte for byte).
     #[test]
     fn display_path_keeps_a_plain_path_unchanged() {
-        for p in ["C:\\Program Files\\SlideCraft\\node.exe", "/Applications/SlideCraft.app/Contents/Resources/cli.cjs", "relative/cli.cjs"] {
+        for p in ["C:\\Program Files\\Alledito\\node.exe", "/Applications/Alledito.app/Contents/Resources/cli.cjs", "relative/cli.cjs"] {
             assert_eq!(display_path(Path::new(p)), p);
         }
     }
@@ -408,7 +408,7 @@ mod tests {
     #[test]
     fn display_path_strips_the_extended_length_prefix_on_windows() {
         assert_eq!(display_path(Path::new(r"\\?\C:\x\cli.cjs")), r"C:\x\cli.cjs");
-        assert_eq!(display_path(Path::new(r"\\?\C:\Program Files\SlideCraft\cli.cjs")), r"C:\Program Files\SlideCraft\cli.cjs");
+        assert_eq!(display_path(Path::new(r"\\?\C:\Program Files\Alledito\cli.cjs")), r"C:\Program Files\Alledito\cli.cjs");
         // A verbatim UNC share is NOT a drive path — dunce (is_safe_to_strip_unc: VerbatimDisk only) leaves
         // it untouched rather than guessing; node accepts the verbatim form, so this stays correct, just long.
         assert_eq!(display_path(Path::new(r"\\?\UNC\srv\share\cli.cjs")), r"\\?\UNC\srv\share\cli.cjs");

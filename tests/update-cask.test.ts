@@ -12,7 +12,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const SCRIPT = fileURLToPath(new URL("../scripts/update-cask.mjs", import.meta.url));
-const CASK = fileURLToPath(new URL("../packaging/homebrew/Casks/slidecraft.rb", import.meta.url));
+const CASK = fileURLToPath(new URL("../packaging/homebrew/Casks/alledito.rb", import.meta.url));
 
 describe("update-cask CLI error paths (#316-class: exit cleanly, never abort)", () => {
   it("no version arg → usage on stderr, exit 1", () => {
@@ -23,7 +23,7 @@ describe("update-cask CLI error paths (#316-class: exit cleanly, never abort)", 
 
   it("missing local .dmg path → clean exit 1, no libuv abort, cask untouched", () => {
     const before = readFileSync(CASK, "utf8");
-    const r = spawnSync("node", [SCRIPT, "9.9.9", "/nonexistent/SlideCraft_9.9.9_aarch64.dmg"], { encoding: "utf8" });
+    const r = spawnSync("node", [SCRIPT, "9.9.9", "/nonexistent/Alledito_9.9.9_aarch64.dmg"], { encoding: "utf8" });
     expect(r.status).toBe(1); // a libuv abort would surface as a non-1 code (e.g. 134/3221226505)
     expect(r.stderr).toContain("local file not found");
     expect(r.stderr).not.toContain("Assertion failed"); // the Windows crash signature must be gone

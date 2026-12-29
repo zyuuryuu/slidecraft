@@ -134,7 +134,7 @@ export function layoutRole(name: string): LayoutRole {
 }
 
 /**
- * Does this master follow SlideCraft's idx-META convention (idx 10/11/12→category/date/footer,
+ * Does this master follow Alledito's idx-META convention (idx 10/11/12→category/date/footer,
  * 15/16→title/subtitle for body-typed placeholders)? True for our OWN masters:
  *  (a) canonical dotted "Family.Detail" names, OR
  *  (b) template-writer output — it always emits explicit sldNum/dt/ftr meta placeholders.
@@ -345,7 +345,7 @@ export function typeIdxRole(ph: PlaceholderInfo): PlaceholderRole | null {
   if (t === "chart") return "chart";
   if (t === "tbl") return "table";
   if (idx === "50") return "slideNumber"; // universal slide-number convention (never a content body)
-  // idx-META CONVENTION — SlideCraft's OWN encoding (canonical: category/date/footer/title/subtitle
+  // idx-META CONVENTION — Alledito's OWN encoding (canonical: category/date/footer/title/subtitle
   // meta are body-typed at these idxs; template-writer output matches). ONLY applied when the loaded
   // master opts in (usesMetaIdxConvention → stamped on each ph). A bare third-party master (CX Sample:
   // no dotted names, no typed sldNum/dt/ftr) opts OUT, so its body#10/11/12/13/16 read as REAL content

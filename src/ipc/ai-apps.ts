@@ -23,6 +23,8 @@ export interface AiAppPlan {
   restart: boolean;
   /** Claude Code only: no `claude` command on this PC, just the one inside Claude Desktop (#1005). */
   bundled: boolean;
+  /** The entry found is the `slidecraft` one a version before the rename wrote (ADR-0055). */
+  legacy?: boolean;
 }
 
 /** Mirrors Rust `Outcome` (serde tag `kind`). */

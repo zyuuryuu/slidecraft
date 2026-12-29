@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "SlideCraft",
+  "productName": "Alledito",
   "version": "0.7.0",
   "identifier": "com.slidecraft.desktop",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "SlideCraft",
+        "title": "Alledito",
         "width": 1280,
         "height": 800,
         "resizable": true,
@@ -43,16 +43,16 @@
     "targets": "all",
     "license": "Apache-2.0",
     "licenseFile": "../LICENSE",
-    "copyright": "Copyright © 2026 The SlideCraft Authors — Apache-2.0",
-    "publisher": "The SlideCraft Authors",
+    "copyright": "Copyright © 2026 The Alledito Authors — Apache-2.0",
+    "publisher": "The Alledito Authors",
     "macOS": {
       "minimumSystemVersion": "12.0"
     },
     "fileAssociations": [
       {
         "ext": ["scft"],
-        "name": "SlideCraft Project",
-        "description": "SlideCraft project (deck + template)",
+        "name": "Alledito Project",
+        "description": "Alledito project (deck + template)",
         "role": "Editor",
         "mimeType": "application/x-slidecraft"
       }

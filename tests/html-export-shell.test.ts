@@ -22,7 +22,7 @@ describe("HTML export S3: shell assembler", () => {
   });
 
   it("defaults the title when none given", () => {
-    expect(assembleHtmlDeck(["<div/>"], STAGE)).toContain("<title>SlideCraft</title>");
+    expect(assembleHtmlDeck(["<div/>"], STAGE)).toContain("<title>Alledito</title>");
   });
 
   it("includes inline nav (keyboard/click/hash/fullscreen) + print CSS, no external refs", () => {

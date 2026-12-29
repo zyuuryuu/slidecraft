@@ -46,7 +46,7 @@ async function connect(root: string | null): Promise<Client> {
 
 const tmpDirs: string[] = [];
 function scratchDir(): string {
-  const d = mkdtempSync(join(tmpdir(), "slidecraft-mcp-scope-in-"));
+  const d = mkdtempSync(join(tmpdir(), "alledito-mcp-scope-in-"));
   tmpDirs.push(d);
   return d;
 }

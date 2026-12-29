@@ -67,7 +67,7 @@ function sanitizeXml(xml: string): string {
   return xml
     // 本文テキスト（最大の機密）
     .replace(/<a:t>[^<]*<\/a:t>/g, "<a:t>字</a:t>")
-    // 図の代替テキスト（社名やロゴの説明が入る）。SlideCraft が書いたロールの目印だけは分類の信号なので残す
+    // 図の代替テキスト（社名やロゴの説明が入る）。Alledito が書いたロールの目印だけは分類の信号なので残す
     .replace(/ (descr|title)="([^"]*)"/g, (m, k: string, v: string) => (v.startsWith(BUILTIN_ROLE_DESCR_PREFIX) ? m : ` ${k}=""`))
     // 骨格でない部品への参照（部品ごと落とす）
     .replace(/<p:custDataLst>[\s\S]*?<\/p:custDataLst>/g, "")

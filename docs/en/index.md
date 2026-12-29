@@ -2,7 +2,7 @@
 layout: home
 
 hero:
-  name: SlideCraft
+  name: Alledito
   text: Markdown → PowerPoint
   tagline: Your template stays untouched. Your editing stays the same. Only the finish looks handcrafted.
   actions:
@@ -28,7 +28,7 @@ features:
     details: Import your company's .pptx and its colors, fonts, and layouts are applied as-is. No template at hand? Pick one of six made for reports, handouts, pitches, executive briefings, marketing and more.
   - icon: 🤖
     title: Work with the AI app you already use
-    details: SlideCraft finds Claude, GitHub Copilot, Cursor and others and connects with one confirmation. Attach requests to slides, then check what the AI changed and undo it one change at a time.
+    details: Alledito finds Claude, GitHub Copilot, Cursor and others and connects with one confirmation. Attach requests to slides, then check what the AI changed and undo it one change at a time.
   - icon: 🖥
     title: Refine it in a form
     details: Edit tables as a grid, and KPIs, steps, cards and comparisons item by item. Put the final touches in yourself, without writing Markdown, while the styling stays intact.
@@ -37,9 +37,9 @@ features:
     details: Writing, editing and exporting all work without AI. For material that must not go to the cloud, use the built-in AI (llamafile), which runs entirely on your machine.
 ---
 
-## What is SlideCraft
+## What is Alledito
 
-**SlideCraft** is a desktop app (Tauri v2 + React + TypeScript) that fills slides written in Markdown/YAML into a **company PowerPoint template** to produce a
+**Alledito** is a desktop app (Tauri v2 + React + TypeScript) that fills slides written in Markdown/YAML into a **company PowerPoint template** to produce a
 `.pptx`. You write the text in Markdown while the template and the engine handle placement and styling — a division of labor that lets you build polished slides **without breaking fonts or layouts**.
 
 - **Write** — Markdown ([Authoring Guide](/en/guide/markdown-authoring) · [Diagrams](/en/guide/diagrams))

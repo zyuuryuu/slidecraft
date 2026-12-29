@@ -8,7 +8,7 @@ For authoring itself, it helps to first get comfortable with [Markdown](/en/guid
 
 ## Two-Stage Editing — Separating Content from Design
 
-Editing in SlideCraft is split into two independent layers. This division of labor is the core of how SlideCraft "produces polished slides without breaking your fonts or layout."
+Editing in Alledito is split into two independent layers. This division of labor is the core of how Alledito "produces polished slides without breaking your fonts or layout."
 
 | Layer | What you specify | Who makes it concrete |
 |---|---|---|
@@ -64,7 +64,7 @@ The thumbnail list (slide list) on the left side of the visual editor lets you e
 Reordering is just a matter of grabbing a thumbnail and moving it up or down. While dragging, an indicator shows the insertion point, and the slide moves to wherever you release it. Clicks and drags are distinguished by a threshold (a movement of a few pixels), so a light click keeps your selection, and only a deliberate move triggers a reorder.
 
 ::: details Pointer-based, not native HTML5 drag
-On the desktop Webview (WebKitGTK / WKWebView), the browser's standard HTML5 drag-and-drop is unreliable, so SlideCraft implements reordering with pointer events. The experience is unchanged, but this design choice is why dragging follows your cursor smoothly.
+On the desktop Webview (WebKitGTK / WKWebView), the browser's standard HTML5 drag-and-drop is unreliable, so Alledito implements reordering with pointer events. The experience is unchanged, but this design choice is why dragging follows your cursor smoothly.
 :::
 
 ## Deck Tabs
@@ -80,7 +80,7 @@ A `.scft` you open and a deck an AI makes also appear as tabs. If you are lookin
 
 ---
 
-Your working state can be saved as a `.scft` project file (the deck and its template in one file) and resumed later. If you close the window or a tab with unsaved changes, SlideCraft asks whether to save them (also when you quit from the macOS Dock or log out).
+Your working state can be saved as a `.scft` project file (the deck and its template in one file) and resumed later. If you close the window or a tab with unsaved changes, Alledito asks whether to save them (also when you quit from the macOS Dock or log out).
 
 Once a deck has been saved, or was opened from a `.scft`, saving writes back to the same file without asking. To use another file, choose **📁 File → Save As…**.
 
@@ -137,7 +137,7 @@ What cannot become a PowerPoint chart is listed on the [Diagrams](/en/guide/diag
 
 **📁 File → 📕 PDF** saves a `.pdf`. **One slide is one page**, and it looks the same as the preview. The text is not an image, so it can be selected, searched and copied. [Speaker notes](/en/guide/markdown-authoring#speaker-notes-note) are not included.
 
-The PDF is made in the background by the **Google Chrome or Microsoft Edge** already on your computer (SlideCraft neither bundles nor downloads a browser, and nothing goes out to the network). Windows comes with Edge. If a Mac has neither, SlideCraft tells you so; in that case export the HTML and save it as a PDF from your browser's print dialog.
+The PDF is made in the background by the **Google Chrome or Microsoft Edge** already on your computer (Alledito neither bundles nor downloads a browser, and nothing goes out to the network). Windows comes with Edge. If a Mac has neither, Alledito tells you so; in that case export the HTML and save it as a PDF from your browser's print dialog.
 
 ### PNG (all slides)
 
