@@ -155,6 +155,7 @@
     "viewMarkdown": "Markdown"
   },
   "applyTemplate": {
+    "damaged": "The template file is damaged or is not a PowerPoint file. Get the original file again and import it again.",
     "templateUnusable": "This template can't be used: {{reason}}",
     "remakeFailedValidation": "Re-make failed (the generated template did not pass validation).",
     "remakeFailed": "Re-make failed: {{error}}",

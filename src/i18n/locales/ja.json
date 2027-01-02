@@ -155,6 +155,7 @@
     "viewMarkdown": "Markdown"
   },
   "applyTemplate": {
+    "damaged": "テンプレートのファイルが壊れているか、PowerPoint の形式ではありません。元のファイルを入手し直して、もう一度取り込んでください。",
     "templateUnusable": "このテンプレートは使用できません: {{reason}}",
     "remakeFailedValidation": "Re-make に失敗しました（生成テンプレートが検証を通りませんでした）。",
     "remakeFailed": "Re-make に失敗しました: {{error}}",
