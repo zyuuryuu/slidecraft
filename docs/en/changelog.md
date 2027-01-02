@@ -8,7 +8,7 @@ and versioning follows [Semantic Versioning](https://semver.org/) (**the 0.x lin
 
 ## [Unreleased]
 
-## [0.7.0] — 2027-01-02
+## [0.7.0] — 2027-01-03
 
 A minor release with major gains in **the range of charts and diagrams, pages that hold many elements, the look of the built-in templates, support for company templates, and working with several AI sessions at once**. The sample slides were reviewed in the real PowerPoint 2021.
 
