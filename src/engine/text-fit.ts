@@ -11,7 +11,7 @@
 import type { Paragraph } from "./slide-schema";
 import type { PlaceholderStyle } from "./template-loader";
 import { extraInsetWidthIn, insetHeightIn } from "./text-insets";
-import { baseLineFactor, gapAbovePt, lineFactor, paragraphIndent } from "./list-indent";
+import { baseLineFactor, gapAbovePt, lineFactor, paragraphIndent, withNumberRoom } from "./list-indent";
 import { endsInWidow, LINE_HEIGHT, measureLines } from "./title-fit";
 
 /** 見積もりに要る枠の情報。 */
@@ -31,11 +31,11 @@ export const paragraphSizePt = (p: Paragraph, style: FitStyle) => (p.bullet && p
 
 /** 最後の行に 1〜2 文字だけ残る段落があるか。 */
 export const hasWidow = (paragraphs: readonly Paragraph[], style: FitStyle): boolean =>
-  paragraphs.some((p) => endsInWidow(p, { w: paragraphWidthIn(p, style) }, paragraphSizePt(p, style)));
+  withNumberRoom(paragraphs, style).some((p) => endsInWidow(p, { w: paragraphWidthIn(p, style) }, paragraphSizePt(p, style)));
 
 /** 本文の高さの見積もり（pt・段落の間隔込み、枠の内側の余白は含まない）。 */
 export function bodyTextHeightPt(paragraphs: readonly Paragraph[], style: FitStyle): number {
-  return paragraphs.reduce((sum, p, i) => {
+  return withNumberRoom(paragraphs, style).reduce((sum, p, i) => {
     const pt = paragraphSizePt(p, style);
     return sum + measureLines([p], { w: paragraphWidthIn(p, style), h: 0 }, pt).lines * pt * LINE_HEIGHT * lineFactor(p, style.levelSpacing) + gapAbovePt(paragraphs, i, style.levelSpacing, style.fontSize);
   }, 0);

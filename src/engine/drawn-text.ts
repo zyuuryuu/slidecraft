@@ -11,7 +11,7 @@ import type { Paragraph, PlaceholderContent, SlideIR } from "./slide-schema";
 import type { PlaceholderInfo } from "./template-loader";
 import { fitTitle, INSET_IN, LINE_HEIGHT, measureLines, slideRoleContent, titleFontPt } from "./title-fit";
 import { bodyTextHeightPt, paragraphWidthIn, paragraphSizePt } from "./text-fit";
-import { baseLineFactor } from "./list-indent";
+import { baseLineFactor, withNumberRoom } from "./list-indent";
 import { breaksBadly, phraseLines, splitsAuxiliary, withLineBreaks } from "./phrase-break";
 import { wrapToWidth } from "./draw-target";
 import { DEFAULT_INSETS } from "./text-insets";
@@ -80,7 +80,7 @@ function brokenBodies(paragraphs: readonly Paragraph[], ph: Drawn): Paragraph[] 
 }
 
 export function drawnText(slide: SlideIR, content: PlaceholderContent, ph: Drawn): DrawnText {
-  const { paragraphs } = content;
+  const paragraphs = withNumberRoom(content.paragraphs, ph.style); // #1350
   const titlePt = ph.slideSized ? ph.style.fontSize : titleFontPt(slide, content, ph.style);
   if (paragraphs.some((p) => textOf(p).includes("\n"))) return { paragraphs, titlePt };
   if (content !== slideRoleContent(slide, "title")) return { paragraphs: brokenBodies(paragraphs, ph), titlePt };
