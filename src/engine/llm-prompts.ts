@@ -86,7 +86,7 @@ export function slideSystemPrompt(catalog?: LayoutCatalog): string {
     rule("title", "Title.1Title.Single", "First slide (opening)"),
     rule("section", "Section.1Title.Single", "Section dividers"),
     rule("content", "Content.1Body.Single", "Content with bullet points"),
-    rule("columns", "Column.2Body.Equal", "Two/three-column comparison", "<!-- col -->"),
+    rule("columns", "Column.2Body.Equal", "Two/three-column comparison (widths are automatic; `<!-- col width=40% -->` sets one)", "<!-- col -->"),
     rule("kpi", "KPI.*", "KPI / metrics", "<!-- kpi -->"),
     rule("process", "Process.*", "Process steps", "<!-- step -->"),
     ...compareRules(catalog),
@@ -232,12 +232,11 @@ ${layoutBlockPrompt()}
 
 ## Code / Logs
 
-For code or log output, use a fenced code block with a language (rendered monospace):
+Use a fenced code block with a language:
 
 \`\`\`\`
 \`\`\`python
-def greet(name):
-    return f"Hello, {name}"
+print("Hello")
 \`\`\`
 \`\`\`\`
 
@@ -265,7 +264,7 @@ the point (pointing at a button's text means the button; \`prefer: "text"\` boxe
 ## Speaker Notes
 
 Put \`<!-- note -->\` on its own line; everything AFTER it (until the next \`---\`) is the slide's
-speaker notes — plain Markdown (multiple lines, bullets, **bold** allowed), invisible on the slide:
+speaker notes — plain Markdown, invisible on the slide:
 
 \`\`\`
 # Slide Title
