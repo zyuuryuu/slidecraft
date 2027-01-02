@@ -18,8 +18,14 @@ export const BASE_PT = 9;
 export const NAME_MORE = 2;
 const SIZES = [9.5, 10, 10.5, 11, 11.5, 12, 12.5, 13]; // the rows hold no more
 
-/** One line of a self-message's label. */
-export const SELF_LABEL_W = 1.8;
+/** What a self-message's label may take (inches, for text at BASE_PT) where the figure ends sooner. */
+const SELF_LABEL_W = 1.8;
+/** Its box is this much wider than the text is estimated: with other fonts the last letter would fall into the next line (#1359). */
+const SELF_LABEL_SLACK = 1.08;
+
+/** The width of a self-message's label box, which starts `room` inches before the figure's right edge. */
+export const selfLabelW = (label: string, pt: number, room: number): number =>
+  Math.min(Math.max(room, (SELF_LABEL_W * pt) / BASE_PT), (estTextWidth(label, pt) / 72) * SELF_LABEL_SLACK);
 const NOTE_PAD = 0.16;
 
 /** A note's box (inches) and lines: `least` wide, wider up to `most` while the text needs it, then in up to 3 lines. */
@@ -35,7 +41,7 @@ export function noteBox(text: string, pt: number, least: number, most: number, m
 function smallest(lay: SeqLayout): number {
   const shrunk = (text: string, w: number) => lay.pt * shrinkScale([{ text, fs: lay.pt }], w * 72);
   return Math.min(lay.pt,
-    ...lay.msgs.map((m) => shrunk(m.label ?? "", m.self ? SELF_LABEL_W : Math.abs(m.toX - m.fromX))),
+    ...lay.msgs.map((m) => shrunk(m.label ?? "", m.self ? m.labelW : Math.abs(m.toX - m.fromX))),
     ...lay.notes.flatMap((n) => n.lines.map((l) => shrunk(l, n.w - NOTE_PAD))));
 }
 
