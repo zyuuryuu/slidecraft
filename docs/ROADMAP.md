@@ -5,7 +5,7 @@
 CLAUDE.md「課題・記録の置き場」参照）。実装済みの履歴は [shipped.md](shipped.md)、決定は
 [docs/adr/](adr/)、設計仕様は [docs/design/](design/)。
 
-**現在地（2026-12-29）**：**v0.7.0 タグ直前**（タグ push と publish は RELEASING 手順 4 以降＝手動）。直近の公開版は v0.6.0（2026-12-26）。
+**現在地（2027-01-02）**：**v0.7.0 タグ直前**（タグ push と publish は RELEASING 手順 4 以降＝手動）。直近の公開版は v0.6.0（2026-12-26）。
 目玉＝製品名を Alledito に（ADR-0055）・描ける図とグラフの種類（ADR-0049・ADR-0050・ADR-0052）・要素の多い 1 枚の置き方・内蔵テンプレートの仕上げと会社のテンプレートの読み取り・スライドを自動で分けない（ADR-0053）・複数の AI の同時作業と資料ごとの許可（ADR-0047）・AI に渡す量の削減（ADR-0051・ADR-0054）。詳細は
 [shipped.md](shipped.md) / [CHANGELOG](../CHANGELOG.md)。
 
