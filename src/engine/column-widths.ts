@@ -9,6 +9,7 @@
  *  - 等幅が基本（幅の差は、読み手には意味があるように見える）。入らない部品が入る・読みにくい部品が読めるようになる・いちばん
  *    長い列が 2 行以上短くなる、のどれかのときだけ動かす。その代わりにほかの列が読みにくくなる幅は選ばない。
  *  - 列ごとにカードや罫線が敷いてあるレイアウト（動かすと外れる）と、もともと幅の違う列は、そのまま。
+ *  - 原稿に `<!-- col width=40% -->` と書いた幅は、格子や下限に合わせず、そのまま使う（ADR-0056）。
  *  - 「文 1 つと図 1 つ」は対象外。body-figure-split と body-auto-stack・body-place が、上下に置く案も含めて決める。
  *
  * arrangedLayout から呼ばれ、プレビュー・書き出し・診断が同じ layout を読む（R8）。
@@ -22,7 +23,7 @@ import { bodyPlaceholders, figureRegions, nthBody } from "./visual-placement";
 import { slideBindingPlan } from "./group-binding";
 import { isBlankParagraphs } from "./placeholder-binding";
 import { withColumnFigures } from "./column-figures";
-import { stackArea } from "./stack-area";
+import { sideBySide, stackArea } from "./stack-area";
 import { placementQuality, textQuality } from "./placement-quality";
 import { bodyTextHeightPt } from "./text-fit";
 import { estimateTableRowHeightsIn } from "./table-layout";
@@ -107,9 +108,56 @@ function clearlyBetter(a: Measure, b: Measure, line: number): boolean {
   return a.quality >= b.quality - EPS && a.tall <= b.tall - GAIN_LINES * line;
 }
 
+/** 原稿の `<!-- col width=40% -->` から、列ごとの割合（合計 1）。書いていない列は残りを等しく分ける。合計が 100% で
+ *  ないとき（書いた分だけで 100% 以上のときも）は、比として扱う。 */
+export function writtenShares(widths: readonly (number | null)[]): number[] {
+  const given = widths.reduce<number>((a, w) => a + (w ?? 0), 0);
+  const open = widths.filter((w) => w === null).length;
+  const rest = open > 0 && given < 100 ? (100 - given) / open : 100 / widths.length;
+  const all = widths.map((w) => w ?? rest);
+  const sum = all.reduce((a, b) => a + b, 0);
+  return all.map((w) => w / sum);
+}
+
+/** 原稿の幅が効かない理由。 */
+export type WidthSkip = "group" | "oneColumn" | "boxes" | "decorated";
+
+/** 原稿に書いた幅の列（左から順）か、効かない理由。幅を書いていなければ undefined。 */
+function writtenColumns(slide: SlideIR, layout: Columned & Obstacles): { columns: PlaceholderInfo[]; shares: number[] } | WidthSkip | undefined {
+  if (!slide.columnWidths) return undefined;
+  if (isGroupedSlide(slide)) return "group";
+  const ordinals = columnOrdinals(slide);
+  const bodies = bodyPlaceholders(layout.placeholders);
+  // 列の上に全幅で置いた結論の行（body-sections）は、列ではない。
+  const last = bodies[bodies.length - 1];
+  const columns = bodies.filter((b) => Math.abs(b.style.y - last.style.y) < EPS);
+  const lead = ordinals.length - columns.length;
+  const written = ordinals.length - (lead === 1 && bodies.length === ordinals.length ? 1 : 0);
+  if (written < 2) return "oneColumn";
+  if (columns.length !== written || !columns.every((c, i) => c.style.w > 0 && (i === 0 || sideBySide(columns[i - 1].style, c.style)))) return "boxes";
+  if (!columns.slice(1).every((c, i) => stackArea([columns[i], c], layout))) return "decorated";
+  const own = ordinals.slice(ordinals.length - written).map((o) => slide.columnWidths![o - 1 - (ordinals.length - written)] ?? null);
+  return { columns, shares: writtenShares(own) };
+}
+
+/** 原稿に書いた幅で列を置いた layout。幅が書いていない・効かないときは undefined。 */
+export function writtenWidths<L extends Columned>(slide: SlideIR, layout: L & Obstacles): L | undefined {
+  const w = writtenColumns(slide, layout);
+  return w && typeof w !== "string" ? withShares(layout as L, w.columns, w.shares) : undefined;
+}
+
+/** 原稿に書いた幅が `layout` で効かない理由（効く・書いていないときは undefined）。 */
+export function widthSkip(slide: SlideIR, layout: Columned & Obstacles): WidthSkip | undefined {
+  const w = writtenColumns(slide, layout);
+  return typeof w === "string" ? w : undefined;
+}
+
+/** 列の幅を決めた layout: 原稿に書いてあればその幅、無ければ中身に合わせる。 */
+export const columnWidths = <L extends Columned>(slide: SlideIR, layout: L & Obstacles): L => writtenWidths(slide, layout) ?? contentWidths(slide, layout);
+
 /** 列の幅を中身に合わせた layout。対象外・等幅でよいときは同じ object（byte-identical）。 */
 export function contentWidths<L extends Columned>(slide: SlideIR, layout: L & Obstacles): L {
-  if (slide.arrange || slide.sectionBreak || isGroupedSlide(slide) || slideMarker(slide)) return layout;
+  if (slide.columnWidths || slide.arrange || slide.sectionBreak || isGroupedSlide(slide) || slideMarker(slide)) return layout;
   const figures = slideFigures(slide);
   if (figures.some((f) => f.kind === "code" || (f.kind === "image" && f.rect))) return layout;
   const columns = movableColumns(layout);

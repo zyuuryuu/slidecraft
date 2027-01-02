@@ -1101,6 +1101,7 @@ function selectByContent(slide: SlideIR, slideIndex: number, totalSlides: number
     // #397/#398: a `Takeaway:`/`Source:` row prefers a variant with a slot for it (no row → `picked`).
     const chosen = preferFieldVariant(catalog, picked, slide, regions, hasImage);
     // #1074: a figure that would be unreadable beside the text, on columns that cannot be merged → a 1-body layout. #1111: nor with a box too few.
+    if (chosen && slide.columnWidths) return chosen.name; // the author set the columns' widths: they stay columns
     if (chosen) return (oneBodyForStack(slide, chosen, catalog) ?? oneBodyForFigures(slide, chosen, catalog) ?? oneBodyForPlacement(slide, chosen, catalog) ?? chosen).name;
   }
   return fallback;

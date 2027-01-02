@@ -48,7 +48,8 @@ export type ParseNoticeKind =
   | "meta-key-dropped"
   | "pre-separator-dropped"
   | "mark-dropped"
-  | "highlight-dropped";
+  | "highlight-dropped"
+  | "column-width-invalid"; // `<!-- col width=… -->` whose width is not 10%–90% (the column itself is kept)
 
 export interface ParseNotice {
   kind: ParseNoticeKind;

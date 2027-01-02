@@ -18,7 +18,7 @@
 import type { DeckIR, SlideIR } from "./slide-schema";
 import { autoSelectLayout } from "./template-loader";
 import { META_FIELDS, META_IDXS, TITLE_NS, CONTENT_NS } from "./slide-roles";
-import { getPlaceholderText, figureBlock, columnMd, imageLine, notesLines, fieldRowLines, slideSeparatorType, columnFigures, singleBodyFigure, separatorLine, maxCurrentStepCol } from "./md-serializer-shared";
+import { getPlaceholderText, figureBlock, columnMd, imageLine, notesLines, fieldRowLines, slideSeparatorType, columnFigures, singleBodyFigure, separatorLine, lastMarkedCol } from "./md-serializer-shared";
 import { serializeByPlan, type SerializeTemplate } from "./md-serializer-plan";
 import { keepTypedLines } from "./md-separators";
 import { slideMarker, markerLine, arrangeLine, isGroupedSlide } from "./slide-markers";
@@ -208,7 +208,7 @@ function serializeLegacy(slide: SlideIR, layout: string, lines: string[]): void 
         if (/^\d+$/.test(p.idx) && n >= 1 && n <= 10) maxCol = Math.max(maxCol, n);
       }
       for (const f of colFigs) maxCol = Math.max(maxCol, parseInt(f.placeholderIdx));
-      maxCol = Math.max(maxCol, maxCurrentStepCol(sepType, slide));
+      maxCol = Math.max(maxCol, lastMarkedCol(sepType, slide));
 
       for (let col = 1; col <= maxCol; col++) {
         lines.push(separatorLine(sepType, slide, col));

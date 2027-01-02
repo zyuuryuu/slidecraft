@@ -9,7 +9,7 @@ import { readLayoutName } from "./layout-name";
 import type { SlideIR, DiagramBlock, ImageBlock, PlaceholderContent, FigureBlock } from "./slide-schema";
 import { linesToParagraphs, matchImageLine, mermaidToFigure } from "./md-slide-lines";
 import { parseColumn } from "./md-column";
-import { detectSeparator, splitBySeparator, trimBodyLines, matchSeparator } from "./md-separators";
+import { columnWidthsField, detectSeparator, splitBySeparator, trimBodyLines, matchSeparator } from "./md-separators";
 import { extractBodyTables } from "./md-body-table";
 import { figureFields } from "./slide-figures";
 import { createLineAttacher, isFigureLine, linesOf, reportOrphans, type FigureLines } from "./figure-line-attach";
@@ -198,7 +198,8 @@ export function parseSlideBlock(
     // Split remaining content by separator
     const first = groupContent.find((l) => l.trim() !== "");
     if (early && first && !matchSeparator(first)) groupContent.unshift(early); // it opens the first cell, which has no marker of its own
-    const { sections, currentSections, leading } = splitBySeparator(groupContent, separatorType);
+    const { sections, currentSections, leading, widths } = splitBySeparator(groupContent, separatorType);
+    if (widths.includes("invalid")) notices?.push({ kind: "column-width-invalid" });
     // #451: body before the FIRST separator is dropped (each section starts at its marker) — title/
     // subtitle/field rows/backdrop are already consumed above, so any non-blank line left here is
     // author text that silently vanishes. Only the parser sees these raw lines, hence a notice.
@@ -248,6 +249,7 @@ export function parseSlideBlock(
       // A statement/quote marker on a grouped slide is superseded by the separator kind (contradictory input).
       ...(separatorType !== "col" ? { groupKind: separatorType } : {}),
       ...(currentSections.length ? { currentSteps: currentSections } : {}), // `<!-- step * -->` (#401)
+      ...columnWidthsField(widths), // `<!-- col width=40% -->` (ADR-0056)
       sourceLineStart: startLine,
       sourceLineEnd: startLine + sourceLen - 1,
     };

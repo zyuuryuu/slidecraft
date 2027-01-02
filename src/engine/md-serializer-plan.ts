@@ -17,7 +17,7 @@ import type { LayoutCatalog, PlaceholderRole } from "./template-catalog";
 import { slideBindingPlan } from "./group-binding";
 import { sortByIdx } from "./placeholder-binding";
 import { TITLE_NS, META_FIELDS } from "./slide-roles";
-import { serializeParagraphs, getPlaceholderText, figureBlock, columnMd, slideSeparatorType, columnFigures, singleBodyFigure, separatorLine, maxCurrentStepCol } from "./md-serializer-shared";
+import { serializeParagraphs, getPlaceholderText, figureBlock, columnMd, slideSeparatorType, columnFigures, singleBodyFigure, separatorLine, lastMarkedCol } from "./md-serializer-shared";
 
 /**
  * The template context that lets the serializer read a slide back out through the SAME binding
@@ -78,7 +78,7 @@ export function serializeByPlan(slide: SlideIR, layout: string, layoutInfo: Layo
       if (/^\d+$/.test(p.idx) && n >= 1 && n <= 10 && roleOf.get(p.idx) === "body") maxCol = Math.max(maxCol, n);
     }
     for (const f of colFigs) maxCol = Math.max(maxCol, parseInt(f.placeholderIdx));
-    maxCol = Math.max(maxCol, maxCurrentStepCol(sepType, slide));
+    maxCol = Math.max(maxCol, lastMarkedCol(sepType, slide));
 
     for (let col = 1; col <= maxCol; col++) {
       lines.push(separatorLine(sepType, slide, col));
