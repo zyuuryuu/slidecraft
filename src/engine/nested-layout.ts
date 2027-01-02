@@ -54,7 +54,20 @@ function needsRoom(spec: DiagramSpec): boolean {
   if (edges.some((e) => pairs.has(`${e.to}->${e.from}`))) return true;
   const layer = assignLayers(spec);
   const steps = edges.map((e) => (layer.get(e.to) ?? 0) - (layer.get(e.from) ?? 0));
-  return steps.some((s) => s > 1 || (s < 0 && spec.groups.length > 0));
+  return steps.some((s) => s > 1 || (s < 0 && spec.groups.length > 0)) || (spec.groups.length > 0 && entersGroup(spec));
+}
+
+/** Does a line lead from a box outside all groups into a group, or out of one? The layout engine puts such boxes in a
+ *  band of their own beside the groups; here they stand in line with what they are joined to (#1328). */
+function entersGroup(spec: DiagramSpec): boolean {
+  const grouped = new Map(spec.nodes.map((n) => [n.id, n.group !== undefined]));
+  return spec.edges.some((e) => grouped.has(e.from) && grouped.has(e.to) && grouped.get(e.from) !== grouped.get(e.to));
+}
+
+/** The dashed lines between two boxes that both follow from the same one: what is beside each other, not a step. */
+function sideLinks(edges: readonly Edge[]): Set<Edge> {
+  const before = (id: string) => new Set(edges.filter((e) => e.to === id && !e.style?.dash && e.from !== id).map((e) => e.from));
+  return new Set(edges.filter((e) => e.style?.dash && e.from !== e.to && [...before(e.from)].some((id) => before(e.to).has(id))));
 }
 
 /** The nodes that are drawn as boxes: all but the frames. */
@@ -119,6 +132,7 @@ function treeOf(spec: DiagramSpec): Tree {
     edgesOf.get(level)!.push(e);
   }
 
+  const beside = sideLinks(spec.edges);
   const levels = new Map<string, Level>();
   for (const [level, own] of edgesOf) {
     const items = itemsOf(level);
@@ -127,15 +141,23 @@ function treeOf(spec: DiagramSpec): Tree {
       labelRoom: labelRoomOf(spec, e),
       srcPort: e.style?.srcPort, tgtPort: e.style?.tgtPort,
     }));
-    const graph: DiagramSpec = {
-      ...spec, groups: [],
-      nodes: items.map((id): Node => ({ id, label: "", shape: "rect" })),
-      edges: edges.filter((e) => e.fromItem !== e.toItem).map((e) => ({ from: e.fromItem, to: e.toItem })),
+    const rowsBy = (steps: readonly LevelEdge[]): string[][] => {
+      const graph: DiagramSpec = {
+        ...spec, groups: [],
+        nodes: items.map((id): Node => ({ id, label: "", shape: "rect" })),
+        edges: steps.filter((e) => e.fromItem !== e.toItem).map((e) => ({ from: e.fromItem, to: e.toItem })),
+      };
+      const layer = assignLayers(graph);
+      const order = orderWithinLayers(graph, layer);
+      return [...new Set(layer.values())].sort((a, b) => a - b)
+        .map((l) => items.filter((id) => layer.get(id) === l).sort((a, b) => order.get(a)! - order.get(b)!));
     };
-    const layer = assignLayers(graph);
-    const order = orderWithinLayers(graph, layer);
-    const rows = [...new Set(layer.values())].sort((a, b) => a - b)
-      .map((l) => items.filter((id) => layer.get(id) === l).sort((a, b) => order.get(a)! - order.get(b)!));
+    // A branch keeps its boxes in one row when a dashed line between them is all that would part them; when the two do
+    // not end up next to each other, the line is a step like any other.
+    const links = edges.filter((e, i) => beside.has(own[i]) && e.from === e.fromItem && e.to === e.toItem);
+    const apart = rowsBy(edges.filter((e) => !links.includes(e)));
+    const neighbours = links.every((e) => apart.every((ids) => !ids.includes(e.from) || !ids.includes(e.to) || Math.abs(ids.indexOf(e.from) - ids.indexOf(e.to)) === 1));
+    const rows = links.length > 0 && neighbours ? apart : rowsBy(edges);
     levels.set(level, { rows, edges });
   }
   const pointed = (id: string): boolean => !groups.has(id) && isPointed(nodes.get(id));
@@ -180,6 +202,14 @@ export function nestedLayout(spec: DiagramSpec, contentTop: number): NodePositio
     return Math.max(v_gap * (dots ? 0.5 : 0.65), room);
   };
 
+  /** The gap after the k-th box of a row: a line between the two needs room for itself and its label. */
+  const gapBeside = ({ edges }: Level, ids: readonly string[], k: number): number => {
+    const own = edges.filter((e) => (e.from === ids[k] && e.to === ids[k + 1]) || (e.to === ids[k] && e.from === ids[k + 1]));
+    if (own.length === 0) return itemGap;
+    const labels = spec.edges.filter((e) => e.label && own.some((o) => o.from === e.from && o.to === e.to));
+    return Math.max(itemGap, across ? 0.5 : 0.45, ...(across ? [] : labels.map((e) => labelWidth(e.label!) + 0.3)));
+  };
+
   /** A dot beside other boxes keeps a box's width, so that it stands in line with what follows it. */
   const inCell = (p: Placed, alone: boolean): Placed => {
     const cell = across ? spec.layout.node_height : nw;
@@ -201,14 +231,15 @@ export function nestedLayout(spec: DiagramSpec, contentTop: number): NodePositio
       const alone = ids.length === 1;
       const items = ids.map((item) => ({ ...inCell(place(item), alone), loop: Math.max(0, ...level.edges.filter((e) => e.from === item && e.to === item).map(loopRoom)) }));
       const depth = Math.max(...items.map((i) => i.ml));
-      const width = items.reduce((sum, i) => sum + i.cl + i.loop, 0) - items[items.length - 1].loop + itemGap * (items.length - 1);
+      const gaps = ids.map((_, k) => (k < ids.length - 1 ? gapBeside(level, ids, k) : 0));
+      const width = items.reduce((sum, i, k) => sum + i.cl + i.loop + gaps[k], 0) - items[items.length - 1].loop;
       const main = ids.findIndex((item) => spine.has(item));
-      const before = items.slice(0, Math.max(0, main)).reduce((sum, i) => sum + i.cl + i.loop + itemGap, 0);
+      const before = items.slice(0, Math.max(0, main)).reduce((sum, i, k) => sum + i.cl + i.loop + gaps[k], 0);
       let c = items.length === 1 ? -items[0].axis : main >= 0 ? -before - items[main].axis : -width / 2;
-      for (const item of items) {
+      items.forEach((item, k) => {
         for (const [key, b] of item.boxes) boxes.set(key, { ...b, m: b.m + m + (depth - item.ml) / 2, c: b.c + c });
-        c += item.cl + item.loop + itemGap;
-      }
+        c += item.cl + item.loop + gaps[k];
+      });
       m += depth + (r < level.rows.length - 1 ? gapAfter(level, r) : 0);
     });
     const reach = routeLevel(level, { ...tree.around, boxes, unit: 1 });
