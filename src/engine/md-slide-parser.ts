@@ -11,6 +11,7 @@ import { linesToParagraphs, matchImageLine, mermaidToFigure } from "./md-slide-l
 import { parseColumn } from "./md-column";
 import { detectSeparator, splitBySeparator, titleOfColumns, trimBodyLines, matchSeparator } from "./md-separators";
 import { extractBodyTables } from "./md-body-table";
+import { cutLines } from "./text-above";
 import { figureFields } from "./slide-figures";
 import { createLineAttacher, isFigureLine, linesOf, reportOrphans, type FigureLines } from "./figure-line-attach";
 import { isTableRow } from "./md-table";
@@ -396,7 +397,7 @@ export function parseSlideBlock(
   // is merged into idx "1" the same way plain body text is, appending to an EXISTING idx "1" (a
   // title layout's subtitle) rather than creating a duplicate the serializer would silently drop.
   const trimmedBody = trimBodyLines(bodyLines);
-  const { tables, leftover } = extractBodyTables(trimmedBody);
+  const { tables, leftover: rest, leftoverAt } = extractBodyTables(trimmedBody);
   const lead = bodyLines.findIndex((l) => l.trim() !== ""); // trimBodyLines' offset into bodyLines
   const under = (h: TableLineHolder, t: { start: number; end: number }) => h.at >= lead + t.start && h.at < lead + t.end;
   for (const t of tables) {
@@ -404,6 +405,9 @@ export function parseSlideBlock(
   }
   // A `|…|` line that was not a table after all: its lines have nothing to sit on (never silent).
   reportOrphans(tableLines.filter((h) => !tables.some((t) => under(h, t))), lineDropped);
+  // #1325: where each figure stands in the text that is left (`pos` counts bodyLines, -0.5 = between two of them).
+  const { lines: leftover, above } = cutLines(rest, isTitle ? [] : visuals.map(({ pos }) => leftoverAt.filter((i) => lead + i < pos).length));
+  visuals.forEach((v, i) => { if (above[i] !== undefined) v.f = { ...v.f, textAbove: linesToParagraphs(leftover.slice(0, above[i])).length }; });
   if (leftover.length > 0) {
     const bodyParas = linesToParagraphs(leftover);
     const existing = placeholders.find((p) => p.idx === "1");

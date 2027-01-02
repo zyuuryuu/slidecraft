@@ -39,6 +39,10 @@ import { drawnSlide } from "./group-draw";
 import { withTakeawayBand } from "./takeaway-band";
 import { withSubtitleBand } from "./subtitle-band";
 import { withSourceRoom } from "./source-room";
+import { withTextBelow } from "./text-below";
+
+/** What a text below the table takes besides its own height: its gap and its margins. */
+const ROOM_BELOW_IN = 0.25;
 
 export interface SlideArrangement extends Arranged {
   /** The layout's body placeholder that was split. */
@@ -89,11 +93,15 @@ export function arrangeSkipReason(slide: SlideIR, layout: Pick<LayoutInfo, "plac
 export function slideArrangement(slide: SlideIR, layout: Pick<LayoutInfo, "placeholders"> | undefined): SlideArrangement | undefined {
   const mode: ArrangeMarker | undefined = slideArrange(slide);
   if (!mode || !layout || arrangeSkip(slide, layout)) return undefined;
-  const body = bodyPlaceholders(layout.placeholders)[0];
+  const [body, second] = bodyPlaceholders(layout.placeholders);
+  if (!body || second) return undefined; // a table in the text (#1325) on a pinned layout of two boxes: side by side
   const st = body.style;
   if (!(st.w > 0 && st.h > 0)) return undefined;
   const text = withCallout(slide, layout, slide.placeholders.find((p) => p.idx === "1")!.paragraphs); // #1282
-  return { ...fitTextAndFigure(body, text, slideFigures(slide)[0], mode), body };
+  const figure = slideFigures(slide)[0];
+  const arranged = fitTextAndFigure(body, text, figure, mode);
+  const tight = arranged.issues.length > 0 || arranged.drawn.h + ROOM_BELOW_IN > arranged.figure.h;
+  return { ...(!slide.arrange && tight ? fitTextAndFigure(body, text, figure, "side") : arranged), body };
 }
 
 type Arrangeable = Pick<LayoutInfo, "placeholders" | "takeawayBand" | "subtitleBand"> & Partial<Pick<LayoutInfo, "decorations">>;
@@ -105,7 +113,7 @@ export function arrangedLayout<L extends Arrangeable>(slide: SlideIR, layout: L)
 export function arrangedLayout<L extends Arrangeable>(slide: SlideIR, layout: L | undefined): L | undefined;
 export function arrangedLayout<L extends Arrangeable>(slide: SlideIR, raw: L | undefined): L | undefined {
   if (!raw) return raw;
-  const placed = placedFor(slide, raw);
+  const placed = withTextBelow(slide, placedFor(slide, raw)); // #1325: last, so it reads the boxes as they are drawn
   return placed === raw ? raw : { ...placed, arranged: true };
 }
 
@@ -124,7 +132,8 @@ function placedFor<L extends Arrangeable>(slide: SlideIR, raw: L): L {
     const base = stacked !== split ? stacked : snugSteps(slide, settlePanels(slide, balancedLayout(slide, enlargePanelText(slide, fitPanels(slide, fitHeads(slide, withTakeawayBand(slide, figuresLayout(slide, split))))))));
     return placedLayout(slide, layout, base); // text and figures that do not read well there are placed anew (body-place)
   }
-  return splitBody(layout, a.body, a.text, a.figure);
+  const split = splitBody(layout, a.body, a.text, a.figure);
+  return slide.arrange || a.mode !== "side" ? split : placedLayout(slide, layout, split); // #1325: no room to stack them
 }
 
 /** findLayout for one slide: the named layout of the template, arranged for the slide (#855). The ONE

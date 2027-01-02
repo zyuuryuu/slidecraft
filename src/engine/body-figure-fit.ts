@@ -41,7 +41,11 @@ export function figureAspect(f: FigureBlock): number | undefined {
   return undefined;
 }
 
-export function fitTextAndFigure(body: PlaceholderInfo, paragraphs: readonly Paragraph[], fig: FigureBlock, mode: ArrangeMarker): Arranged {
+/** The space between a text and the figure under it: right under a heading, the figure starts where a text would, so
+ *  that a table and the bullets of the next column start at one height. */
+export const gapUnder = (paragraphs: readonly Paragraph[], usual: number): number => (paragraphs[paragraphs.length - 1]?.heading ? 0.05 : usual);
+
+export function fitTextAndFigure(body: PlaceholderInfo, paragraphs: readonly Paragraph[], fig: FigureBlock, mode: ArrangeMarker | "side"): Arranged {
   const st = body.style;
   const pt = st.fontSize > 0 ? st.fontSize : DEFAULT_PT;
   // measureLines' wrap estimate (R8) + what PowerPoint adds around it: the bullet's hanging indent narrows
@@ -60,5 +64,5 @@ export function fitTextAndFigure(body: PlaceholderInfo, paragraphs: readonly Par
   const naturalHeight = fig.kind === "table"
     ? (w: number) => estimateTableRowHeightsIn(fig.rows, w, 0, TABLE_CELL.fontPt, barColumns(fig)).reduce((a, b) => a + b, 0) + (fig.rows.length + 1) * BORDER_IN
     : undefined;
-  return arrangeBody({ box, textHeight, aspect: figureAspect(fig), naturalHeight }, mode);
+  return arrangeBody({ box, gap: gapUnder(paragraphs, 0.2), textHeight, aspect: figureAspect(fig), naturalHeight }, mode);
 }

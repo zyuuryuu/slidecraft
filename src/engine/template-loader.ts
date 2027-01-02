@@ -22,6 +22,7 @@ import { parseColorRef, resolveColor } from "./ooxml-resolve";
 import { nestedLevelFontSize } from "./nested-level-font";
 import { textInsets, type TextInsets } from "./text-insets";
 import { stampKickerPlaces, type KickerPlace } from "./kicker-place";
+import type { TableFit } from "./table-layout";
 import { masterParentType, statedText, type StatedText, type TextAnchor } from "./placeholder-inherit";
 import { staticTextFlow, textAngle, type StaticTextFlow } from "./static-text";
 import { presetAdj, roundRectRadius } from "./ooxml-round-rect";
@@ -68,6 +69,7 @@ export interface PlaceholderStyle {
   levelFontSizes?: (number | undefined)[];
   levelSpacing?: LevelSpacing[]; // #954: lvl1-4 の字下げと段落間隔（list-indent.ts）
   levelMarks?: LevelMark[]; // lvl1-4 の行頭記号と文字の色・太さ（list-marker-style.ts・プレビュー専用）
+  tableFit?: TableFit; // #1325: the table in this box keeps this size, chosen while the box was taller (text-below)
   insets?: TextInsets; // #966: 枠の縁と文字の間（text-insets.ts）。無ければ OOXML の既定値
 }
 
@@ -88,6 +90,7 @@ export interface PlaceholderInfo {
   metaIdxConvention?: boolean;
   ownStyle?: boolean; // set per slide (body-split.extraBody): a box the layout does not have, so it carries its text style itself
   figureOf?: string; // #1140: the ordinal of the visual this box takes on THIS slide (column-figures; never on a loaded template)
+  belowOf?: { idx: string; tail: number }; // #1325: this box draws the last `tail` paragraphs of box `idx`, written below a figure (text-below)
   flush?: boolean; // lIns="0" on a template Alledito wrote: one whose columns body-figure-split may re-divide
   slideSized?: true; // style.fontSize was chosen for this slide (panel-settle, panel-heads): the export writes the size on the runs
   anchor?: TextAnchor; // #1014 / #1091: middle or bottom, stated here or on the master (the preview draws it); absent = top

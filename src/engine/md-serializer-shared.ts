@@ -14,6 +14,7 @@ import { tableToMarkdown } from "./md-table";
 import { highlightLine } from "./table-highlight";
 import { orderedNumbers, listItemLine } from "./list-markers";
 import { FIELD_ROWS } from "./field-rows";
+import { inWrittenOrder } from "./text-above";
 import { beforeAfterRole, takesMark } from "./md-separators";
 import { opensComment } from "./md-comments";
 import { slideMarker, isGroupedSlide } from "./slide-markers";
@@ -169,10 +170,17 @@ export function singleBodyFigure(slide: SlideIR): boolean {
   return all.some((f) => !cols.includes(f)) || (new Set(idxs).size !== idxs.length && !writtenInColumns(slide, all));
 }
 
-/** One column's Markdown: its text, then its figures (#1140: a column may hold both). */
+/** A text and its figures in the order they were written (#1325), blank-line separated, as lines. */
+function textAndFigures(paragraphs: Paragraph[] | undefined, figs: readonly FigureBlock[]): string[] {
+  const parts = paragraphs && figs.some((f) => f.textAbove !== undefined)
+    ? inWrittenOrder(paragraphs, figs, serializeParagraphs, figureMd)
+    : [...(paragraphs ? [serializeParagraphs(paragraphs)] : []), ...figs.map(figureMd)];
+  return parts.flatMap((part, i) => (i === 0 ? [part] : ["", part]));
+}
+
+/** One column's Markdown: its text and its figures (#1140: a column may hold both). */
 export function columnMd(col: number, figs: readonly FigureBlock[], text: PlaceholderContent | undefined): string[] {
-  const own = figs.filter((f) => parseInt(f.placeholderIdx) === col).map(figureMd);
-  return [...(text ? [serializeParagraphs(text.paragraphs)] : []), ...own].flatMap((part, i) => (i === 0 ? [part] : ["", part]));
+  return textAndFigures(text?.paragraphs, figs.filter((f) => parseInt(f.placeholderIdx) === col));
 }
 
 // ── Body FIGURES (table / diagram / mermaid / code / image) → their Markdown blocks ──
@@ -199,6 +207,12 @@ function figureBody(f: FigureBlock): string {
 /** The single-body form: every body figure in slideFigures order (#392: source order), blank-line
  *  separated, or null. A BEHIND image is a backmost layer, not a body figure — it is emitted SEPARATELY
  *  (md-serializer) alongside the text/figures, never replacing them. */
+export function bodyWithFigures(slide: SlideIR, body: boolean): string[] {
+  const text = body ? getPlaceholder(slide, "1")?.paragraphs : undefined;
+  return textAndFigures(text && serializeParagraphs(text) ? text : undefined, slideFigures(slide));
+}
+
+/** The figures alone (source order), or null. */
 export function figureBlock(slide: SlideIR): string | null {
   const blocks = slideFigures(slide).map(figureMd);
   return blocks.length > 0 ? blocks.join("\n\n") : null;

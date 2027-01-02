@@ -119,7 +119,7 @@ export function textBoxOverflows(slide: SlideIR, layout: LayoutInfo, plan: Bindi
     const sure = measure(ph, content, WIDTH_ERROR).lines - maxLines;
     if (!(over > TOLERANCE)) continue;
     const role = placeholderRole(ph);
-    const isBody = bodies.includes(ph);
+    const isBody = bodies.includes(ph) || !!ph.belowOf;
     const caption = !isBody && !slots.has(ph.idx); // a source, date or subtitle line: its box is one line tall by design, notes run on below it
     out.push({
       placeholder: ph, lines: Math.ceil(lines - 1e-6), maxLines: Math.floor(maxLines + 1e-6),
