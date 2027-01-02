@@ -124,7 +124,7 @@ Points to remember:
 
   | Row | Where it goes when there is no box |
   | --- | --- |
-  | `Source:` | A small (11pt) one-line note "出典：…" drawn right under the content (body, table, figure or cards). No second "出典：" is added when the value already names itself (出典, 資料, 注, Source, Note …), and a slide without Japanese text gets "Source: " instead |
+  | `Source:` | A small (11pt) note "出典：…" drawn right under the content (body, table, figure or cards). When it does not fit on one line it wraps, and the content area gets that much shorter. No second "出典：" is added when the value already names itself (出典, 資料, 注, Source, Note …), and a slide without Japanese text gets "Source: " instead |
   | `Takeaway:` | Added as a bold first line of the body. On a slide with only a table, figure or image, drawn as a bold line above it, and the visual's box gives up that height (#973) |
   | Subtitle (`>` or `##` under the title) | Drawn as a line above the body, table or figure, and the boxes below give up that height. With cards or steps it goes in the gap between the title and the cards. On a slide with only a title and a subtitle it goes into a free box, or below the title (#1110) |
   | `Category:` (cover) | Added as one more line at the end of the subtitle (in the subtitle's place when there is no subtitle) |
@@ -446,6 +446,7 @@ Usage notes:
 - A separator comment must be **on a line of its own** (do not write body before or after it, as in `<!-- col -->`).
 - Content written **before** the first separator comment does not go into any region, apart from the title/subtitle. The title (`#`) and subtitle (`>`) become the heading for the whole slide, and each region's content is written **between** the separators.
 - In each region, `### 小見出し` becomes the region's header, and bullets or paragraphs go beneath it.
+- A region can also hold a table, a figure or a ` ```layout ` block. It is drawn under the region's heading, as wide as the region.
 - Aside from `col` (a plain column), `kpi` / `step` / `card` / `compare` / `before`·`after` act as hints to choose the corresponding layout (KPI tiles, process, cards, comparison). `col` is a plain side-by-side layout with no hint.
 - In each `kpi` region the `### heading` is the **label**, the **first line under it is the value** (the big-number box), and the rest is the note. With one blank line under the heading, the next line is still the value if it is short and starts with a number, or is all bold. A slide with a single `<!-- kpi -->` picks a one-big-number layout (`KPI.1Value.Single`).
 - When the last slide's title is a closing word (e.g. "Summary", "Next steps", or Japanese 「次のステップ」「お問い合わせ」「ご相談」), a closing layout is picked.

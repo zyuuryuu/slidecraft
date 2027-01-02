@@ -10,6 +10,7 @@ import { createLineAttacher, linesOf, type FigureLines } from "./figure-line-att
 import { tableAt } from "./md-body-table";
 import { matchImageLine, mermaidToFigure } from "./md-slide-lines";
 import { isFenceLine, trimBodyLines } from "./md-separators";
+import { LAYOUT_LANG } from "./layout-block-parse";
 
 const FIGURE_LANGS: ReadonlySet<string> = new Set(["diagram", "mermaid-shapes", "mermaid"]);
 
@@ -19,9 +20,17 @@ export function parseColumn(lines: string[], idx: string, images: boolean, repor
   const found: { figure: FigureBlock; own: FigureLines }[] = [];
   const text: string[] = [];
   const attach = createLineAttacher(report); // the mark / highlight lines right under a visual are its own
+  // The blank lines around a visual set it apart in the source. It is drawn in a box of its own, so they go with it:
+  // left in the text they were an empty line that pushed the table down onto the source note.
+  let afterFigure = false;
+  const push = (figure: FigureBlock, own: FigureLines) => {
+    while (text.length > 0 && text[text.length - 1].trim() === "") text.pop();
+    found.push({ figure, own });
+    afterFigure = true;
+  };
   const add = (figure: FigureBlock) => {
     const own: FigureLines = {};
-    found.push({ figure, own });
+    push(figure, own);
     (figure.kind === "table" ? attach.tableTarget : attach.target)(own);
   };
   for (let i = 0; i < lines.length; i++) {
@@ -33,8 +42,12 @@ export function parseColumn(lines: string[], idx: string, images: boolean, repor
       if (close >= 0 && FIGURE_LANGS.has(lang)) {
         const source = lines.slice(i + 1, close).join("\n");
         add(lang === "mermaid" ? mermaidToFigure(source, idx) : { kind: "diagram", yaml: source, placeholderIdx: idx });
+      } else if (close >= 0 && lang === LAYOUT_LANG) { // #1327: drawn in the column; any other fence stays text
+        attach.other();
+        push({ kind: "code", content: lines.slice(i + 1, close).join("\n"), lang, placeholderIdx: idx }, {});
       } else {
         attach.other();
+        afterFigure = false;
         text.push(...lines.slice(i, end + 1));
       }
       i = end;
@@ -52,7 +65,8 @@ export function parseColumn(lines: string[], idx: string, images: boolean, repor
       add({ kind: "image", ...image, placeholderIdx: idx });
       continue;
     }
-    if (line) attach.other();
+    if (!line && afterFigure) continue;
+    if (line) { attach.other(); afterFigure = false; }
     text.push(lines[i]);
   }
   return { text: trimBodyLines(text), figures: found.map(({ figure, own }) => ({ ...figure, ...linesOf([own]) }) as FigureBlock) };

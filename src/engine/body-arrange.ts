@@ -9,8 +9,9 @@
  *            scored by the area of the figure as actually drawn (aspect-fitted), so a wide table goes
  *            below and a tall diagram goes beside.
  *
- * A figure with a natural HEIGHT (a table: its rows' estimated height at a given width) takes only the
- * height it needs, right under / beside the text, instead of being stretched over the whole remainder.
+ * A figure with a natural HEIGHT (a table: its rows' estimated height at a given width) gets the whole space too, and
+ * `drawn` is the height it needs there: the table itself decides how much of a roomy box it takes, with larger text
+ * (table-layout.tableFit), instead of being held at its smallest size (#1324).
  *
  * The planner is pure geometry; measuring is the caller's (body-arrange-layout: the same wrap estimate as
  * everywhere, R8). Pure logic (R2).
@@ -54,12 +55,11 @@ function fit(box: Box, aspect?: number): Box {
   return { x: box.x + (box.w - w) / 2, y: box.y + (box.h - h) / 2, w, h };
 }
 
-/** The figure's box and drawn box in the space left for it: a natural-height figure keeps its height
- *  (top-aligned, capped by the space); otherwise the whole space, drawn aspect-fitted. */
+/** The figure's box (the whole space left for it) and the box it is drawn in there: its natural height from the top
+ *  (capped by the space), or aspect-fitted. */
 function place(i: ArrangeInput, space: Box): { figure: Box; drawn: Box } {
   if (!i.naturalHeight) return { figure: space, drawn: fit(space, i.aspect) };
-  const figure = { ...space, h: Math.min(space.h, i.naturalHeight(space.w)) };
-  return { figure, drawn: figure };
+  return { figure: space, drawn: { ...space, h: Math.min(space.h, i.naturalHeight(space.w)) } };
 }
 
 interface Cand extends Arranged { textFits: boolean; figFits: boolean }

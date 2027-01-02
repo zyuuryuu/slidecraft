@@ -4,6 +4,7 @@
 
 ## 基盤・アーキテクチャ
 
+- **2 領域のページの表・出典・layout ブロック（#1323 #1324 #1326 #1327 #1331）** — 出典の枠があっても、領域の数より本文の枠が少ないレイアウトは選ばない（`field-variant.ts`）。小見出しの下の表は、領域の残りの高さを使って文字を大きくする（`body-arrange.ts`）。長い出典の行数は `source-note.ts` の 1 か所で数え、`source-room.ts` がそのぶん内容の枠を低くする。領域の中の ` ```layout ` は図として描く（`md-column.ts`・`column-figures.ts`）。題より前に書いた行も、後に書いたときと同じに読む（#1331、`md-separators.ts` の `titleOfColumns`）（2027-01-02）
 - **資料のタブを常に表示** — `DocTabs.tsx` は 1 つでも出し、通知の帯の上に置く（帯は前の資料のことなので、切り替えてもタブが動かない）。「＋」は `useDeckController.handleNewDoc`。開いた資料は前にある空のタブを使い、最後の 1 つを閉じると空の資料になる（`useDocumentStore.ts` の `newDoc`・`closeDoc`）。隠れたタブは無くなった （2026-12-29）
 - **見逃していた 3 つの崩れ（ADR-0054 の続き）** — 印のラベルは隣の文字を隠さない側へ置き、空きが無ければ `mark-label-covers`（`src/engine/figure-marks-layout.ts`）。layout ブロックの値は、幅ぎりぎりなら折り返さない行として書き、単位と分かれたら知らせる（`src/engine/layout-block-value.ts`）。ブロックの中の図の文字が 10pt を切ると `layout-block-tight`（2026-12-28）
 - **課題は見える害があるものだけを警告にし、AI には 1 度だけ伝える（ADR-0054）** — あふれの判定は `src/engine/body-box-fit.ts`（文字の終わりの位置と、ほかの文字・図・ページの端との重なり）。`src/engine/kpi-overflow.ts` は実際の書体の幅で測る。資料全体で 1 つの事実は `src/engine/deck-notices.ts` が 1 件にする。AI の接続へは `src/mcp/issue-teller.ts` が接続ごとに読んだ文を覚え、増えた課題と読んでいない課題だけを返す。守る試験は `tests/warning-precision.test.ts` と `tests/issue-teller.test.ts`（2026-12-28）
