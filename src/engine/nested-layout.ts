@@ -15,6 +15,7 @@ import {
 } from "./layout-graph";
 import { flowAxes, loopRoom, routeLevel, type FlowBox, type Level, type LevelEdge, type Surroundings } from "./level-routes";
 import { estTextWidth } from "./draw-target";
+import { linesOfMovedBoxes } from "./moved-lines";
 
 const MARGIN_X = 0.8;
 const MARGIN_BOTTOM = 0.3;
@@ -282,29 +283,44 @@ export function nestedLayout(spec: DiagramSpec, contentTop: number): NodePositio
       layer, order: rows[layer].indexOf(id), scale,
     };
   });
-  return spec.nodes.some((n) => n.override) ? holdingMembers(positions, tree, names) : positions;
+  return spec.nodes.some((n) => n.override) ? holdingMembers(spec, positions, tree) : positions;
 }
 
 function shifted(boxes: Map<string, FlowBox>, dm: number, dc: number, ml: number, cl: number, axis: number): Placed {
   return { boxes: new Map([...boxes].map(([id, b]) => [id, { ...b, m: b.m + dm, c: b.c + dc }])), ml, cl, axis };
 }
 
-/** A box moved by hand takes the frames around it along: they grow to hold it. */
-function holdingMembers(positions: NodePosition[], tree: Tree, frames: ReadonlyMap<string, string>): NodePosition[] {
+/** A box moved by hand takes the frames around it along: each is drawn anew around what it holds (#1332), its lines
+ *  beside the boxes and its name included. The other frames stay. */
+function holdingMembers(spec: DiagramSpec, positions: NodePosition[], tree: Tree): NodePosition[] {
   const out = new Map(positions.map((p) => [p.nodeId, { ...p }]));
-  for (const p of [...positions].reverse()) {
-    const inner = out.get(p.nodeId)!;
-    const frame = out.get(tree.parent(p.nodeId));
-    if (!frame || !frames.has(frame.nodeId)) continue;
-    const pad = PAD * p.scale;
-    const x = Math.min(frame.x, inner.x - pad);
-    const y = Math.min(frame.y, inner.y - pad - NAME_H * p.scale);
-    frame.w = Math.max(frame.x + frame.w, inner.x + inner.w + pad) - x;
-    frame.h = Math.max(frame.y + frame.h, inner.y + inner.h + pad) - y;
-    frame.x = x;
-    frame.y = y;
+  const names = new Map(spec.groups.map((g) => [g.id, g.label]));
+  const axes = flowAxes(spec.direction);
+  const moved = spec.nodes.filter((n) => n.override).map((n) => n.id);
+  for (const { nodeId } of [...positions].reverse()) { // inner frames first
+    if (!names.has(nodeId) || !moved.some((id) => id !== nodeId && tree.around.holds(nodeId, id))) continue;
+    const frame = out.get(nodeId)!;
+    const level = tree.levels.get(nodeId)!;
+    const inner = level.rows.flat().map((id) => out.get(id)!);
+    const [pad, unit] = [PAD * frame.scale, frame.scale];
+    let [x0, x1] = [Math.min(...inner.map((p) => p.x)), Math.max(...inner.map((p) => p.x + p.w))];
+    let [y0, y1] = [Math.min(...inner.map((p) => p.y)), Math.max(...inner.map((p) => p.y + p.h))];
+    const boxes = new Map([...out].map(([id, p]): [string, FlowBox] => [id, axes.box(p)]));
+    for (const p of planned(spec, [...out.values()], tree, nodeId, boxes, unit)) {
+      [x0, x1, y0, y1] = [Math.min(x0, p.x), Math.max(x1, p.x), Math.min(y0, p.y), Math.max(y1, p.y)];
+    }
+    const nameW = ((estTextWidth(names.get(nodeId)!, FRAME_NAME_PT) + 20) / 72) * unit;
+    Object.assign(frame, { x: x0 - pad, y: y0 - pad - NAME_H * unit, w: Math.max(nameW, x1 - x0 + 2 * pad), h: y1 - y0 + 2 * pad + NAME_H * unit });
   }
   return positions.map((p) => out.get(p.nodeId)!);
+}
+
+/** The points of the lines of one level, as they are drawn once boxes were moved. */
+function planned(spec: DiagramSpec, positions: NodePosition[], tree: Tree, id: string, boxes: ReadonlyMap<string, FlowBox>, unit: number): ConnectionPoint[] {
+  const own = tree.edgesOf.get(id)!;
+  const { points } = routeLevel(tree.levels.get(id)!, { ...tree.around, boxes, unit });
+  const lines = own.map((edge, i) => ({ edge, routeType: "direct", points: points[i].map(flowAxes(spec.direction).point) }));
+  return linesOfMovedBoxes(spec, positions, lines, true).flatMap((l) => l.points);
 }
 
 /** The line of every edge, for boxes where `nestedLayout` put them. */
