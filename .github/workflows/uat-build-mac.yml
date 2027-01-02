@@ -1,0 +1,116 @@
+name: UAT build 5 Mac
+
+# Fifth test installers for the owner's own check BEFORE the v0.7.0 tag. Never merge this branch.
+# Same build steps as release.yml, but no tag, no GitHub Release, no attestation: the files are
+# workflow artifacts that expire. The app source is identical to PR #1079 at faa0543b (only this file is added).
+on:
+  push:
+    branches: ["claude/uat-build-*"]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8 # stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - run: npm ci
+
+      # Stage the Node runtime as the externalBin sidecar for THIS matrix target. Must precede
+      # tauri-action: Tauri validates externalBin existence at build time. (Bundles the collab host.)
+      - name: Stage Node sidecar (externalBin)
+        run: node scripts/stage-node.mjs aarch64-apple-darwin
+
+      # Stage the llamafile runtime (in-app offline AI). Assimilates the APE to the runner's native
+      # format on its own OS (matrix runner OS == triple OS), so it's runnable + codesignable.
+      - name: Stage llamafile sidecar (externalBin)
+        run: node scripts/stage-llamafile.mjs aarch64-apple-darwin
+
+      # Ad-hoc sign the bundled child binaries BEFORE Tauri packages them (inside-out signing order).
+      # The app SPAWNS node + llamafile as separate processes; on Apple Silicon the kernel refuses to
+      # exec an UNSIGNED binary ("killed: 9"), so each sidecar needs its own signature — the outer
+      # app's signature does not cover child processes. `-s -` is ad-hoc (FREE, no Apple account); we
+      # deliberately DO NOT pass `--options runtime` (hardened runtime) because llamafile JITs its
+      # GGML kernels and hardened runtime would block executable memory. Distribution is via a
+      # Homebrew cask, which strips com.apple.quarantine on install, so notarization is not required.
+      - name: Ad-hoc sign bundled sidecars (macOS)
+        run: |
+          codesign --force --sign - "src-tauri/binaries/node-aarch64-apple-darwin"
+          codesign --force --sign - "src-tauri/binaries/llamafile-aarch64-apple-darwin"
+          codesign --verify --verbose "src-tauri/binaries/node-aarch64-apple-darwin"
+          codesign --verify --verbose "src-tauri/binaries/llamafile-aarch64-apple-darwin"
+
+      - name: Build the installers (no release upload)
+        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
+        with:
+          args: --target aarch64-apple-darwin --config src-tauri/tauri.bundle.conf.json
+
+      - name: Build the Claude Desktop bundle (.mcpb)
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/build-mcpb.mjs darwin-arm64
+          npx --no-install mcpb pack "dist/mcpb/darwin-arm64" "dist/mcpb/alledito-darwin-arm64.mcpb"
+
+      - name: Collect
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p uat/installer uat/mcpb
+          find src-tauri/target -path '*/release/bundle/*' \( -name '*.dmg' -o -name '*-setup.exe' \) -exec cp {} uat/installer/ \;
+          cp dist/mcpb/*.mcpb uat/mcpb/
+          [ "$(ls uat/installer | wc -l)" -eq 1 ]
+          # The version stays 0.7.0, so the file name tells the test builds apart.
+          for f in uat/installer/*; do mv "$f" "${f%.*}-uat5.${f##*.}"; done
+          (cd uat && find installer mcpb -type f -exec openssl dgst -sha256 {} +)
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Alledito-0.7.0-uat5-faa0543b-mac-installer
+          path: uat/installer/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Alledito-0.7.0-uat5-faa0543b-mac-mcpb
+          path: uat/mcpb/*
+          if-no-files-found: error
+          retention-days: 30
+
+  inspect-mac:
+    needs: build-mac
+    runs-on: macos-latest
+    steps:
+      - name: Version, signature and a start
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --dir f --pattern '*-mac-*'
+          find f -type f -exec shasum -a 256 {} +
+          set +o pipefail  # `yes` always ends by SIGPIPE
+          yes | PAGER=cat hdiutil attach f/*installer/*.dmg -nobrowse -mountpoint /tmp/sc > /dev/null
+          set -o pipefail
+          cp -R /tmp/sc/Alledito.app /Applications/
+          app=/Applications/Alledito.app
+          for k in CFBundleShortVersionString LSMinimumSystemVersion; do echo "$k $(plutil -extract $k raw "$app/Contents/Info.plist")"; done
+          codesign --verify --deep --verbose=2 "$app"
+          open "$app"; sleep 15
+          pgrep -fl diagram-pipeline-desktop | sed 's/^/RUNNING /'
