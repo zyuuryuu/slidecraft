@@ -106,6 +106,13 @@ describe.each(FILES)("#1335 %s", (file) => {
   });
 });
 
+describe("a column on a layout with a conclusion box and no conclusion", () => {
+  it("still goes into that box, as before", () => {
+    const { bound, layout } = draw(templates.get(FILES[0])!, deckOf("<!-- slide: Content.1Body.Single+1Callout -->\n# 二つの領域\n\n<!-- col -->\n- 朝が多い\n<!-- col -->\n- 昼が多い"));
+    expect([...bound].filter(([, c]) => /^[12]$/.test(c.idx)).map(([idx]) => layout.placeholders.find((p) => p.idx === idx)!.name).sort()).toEqual(["Body.Center", "Callout.Top"]);
+  });
+});
+
 describe("no room above the title", () => {
   it("the row stays reported as lost", () => {
     const tpl = templates.get(FILES[0])!;

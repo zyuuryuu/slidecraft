@@ -28,6 +28,8 @@ const DEFAULT_PT = 13;
 const MIN_PT = 11;
 const MAX_LINES = 2;
 const GAP_IN = 0.02;
+/** Above a line or logo of the template. */
+const CLEAR_IN = 0.1;
 /** The page's edge. */
 const TOP_IN = 0.06;
 /** Farther from the title than this, the line does not read as the title's. */
@@ -65,7 +67,7 @@ export function kickerLine(text: string, layout: LayoutInfo, bound: ReadonlyMap<
     const x = s.align === "ctr" ? edge.x + (edge.w - w) / 2 : s.align === "r" ? edge.x + edge.w - w : edge.x;
     const box = { x, y: top - GAP_IN - h, w, h };
     const hit = () => taken.find((d) => meets(d, box) && !(holds(d, box) && holds(d, firstLine)));
-    for (let d = hit(); d && box.y >= TOP_IN; d = hit()) box.y = d.y - GAP_IN - h;
+    for (let d = hit(); d && box.y >= TOP_IN; d = hit()) box.y = d.y - CLEAR_IN - h;
     return box.y >= TOP_IN && top - box.y - h <= FAR_IN ? box : undefined;
   };
   const base = Math.max(MIN_PT, look?.fontPt ?? Math.min(DEFAULT_PT, fit.fontPt));
