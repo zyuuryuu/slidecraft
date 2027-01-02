@@ -12,6 +12,7 @@
  */
 import type { Paragraph } from "./slide-schema";
 import { nestedLevelIndentPt } from "./nested-level-font";
+import { orderedNumbers, type DrawnParagraph } from "./list-markers";
 
 const EMU_PER_PT = 12700;
 /** 省略時の吊り下げ幅（27pt = 342900 EMU）。Office の旧来の既定・OOXML 仕様の既定値と同じ幅。 */
@@ -87,8 +88,37 @@ const levelOf = (p: Paragraph) => (p.bullet ? (p.level ?? 0) : 0);
  *  「段落番号」ボタンと同じく、番号の分だけ文字を右へ寄せる。 */
 const needsRoomForNumber = (p: Paragraph, own: LevelSpacing | undefined): boolean => !!p.ordered && own?.indent !== undefined && own.indent >= 0;
 
-/** 段落の左端と 1 行目のずれ（pt）。記号の無い段落は常に 0（書き出しも 0 を明示する）。 */
-export function paragraphIndent(p: Paragraph, levels: readonly LevelSpacing[] | undefined): ParagraphIndent {
+/** 番号の幅（em）: 数字 1 つ、終わりの点、文との間。 */
+const DIGIT_EM = 0.56, DOT_EM = 0.28, NUMBER_GAP_EM = 0.45;
+
+/**
+ * #1350: 番号に要る幅を段落に付けた写し。1 つの枠の同じ段の番号は、いちばん大きい番号の幅にそろえる（文の左端がそろう）。
+ * 番号が無いか、どの番号もテンプレートの字下げに入るときは、同じ配列を返す。
+ */
+export function withNumberRoom(paragraphs: readonly Paragraph[], style: { fontSize: number; levelFontSizes?: readonly (number | undefined)[]; levelSpacing?: readonly LevelSpacing[] }): Paragraph[] {
+  const list = paragraphs as Paragraph[];
+  if (!list.some((p) => p.ordered)) return list;
+  const rooms: number[] = [];
+  orderedNumbers(list).forEach((n, i) => {
+    if (!n) return;
+    const level = levelOf(list[i]);
+    const pt = (level ? style.levelFontSizes?.[level - 1] : undefined) ?? style.fontSize;
+    rooms[level] = Math.max(rooms[level] ?? 0, (String(n).length * DIGIT_EM + DOT_EM + NUMBER_GAP_EM) * pt);
+  });
+  const narrow = (p: Paragraph) => !!p.ordered && -ownIndent(p, style.levelSpacing).indent < rooms[levelOf(p)];
+  return list.some(narrow) ? list.map((p): DrawnParagraph => (narrow(p) ? { ...p, numberRoom: rooms[levelOf(p)] } : p)) : list;
+}
+
+/** 段落の左端と 1 行目のずれ（pt）。記号の無い段落は常に 0（書き出しも 0 を明示する）。番号に要る幅（withNumberRoom）に
+ *  足りない字下げは、番号の左端を動かさずに、文を右へ寄せて広げる。 */
+export function paragraphIndent(p: DrawnParagraph, levels: readonly LevelSpacing[] | undefined): ParagraphIndent {
+  const { marL, indent } = ownIndent(p, levels);
+  const more = (p.numberRoom ?? 0) + indent;
+  return p.numberRoom && more > 0 ? { marL: marL + more, indent: -p.numberRoom } : { marL, indent };
+}
+
+/** テンプレートの字下げのままの値。 */
+function ownIndent(p: Paragraph, levels: readonly LevelSpacing[] | undefined): ParagraphIndent {
   if (!p.bullet) return { marL: 0, indent: 0 };
   const level = levelOf(p);
   const own = levels?.[level];
@@ -105,11 +135,11 @@ export function paragraphIndent(p: Paragraph, levels: readonly LevelSpacing[] | 
 }
 
 /** 書き出す `<a:pPr>` の字下げ属性。テンプレから正しく受け継げるときは空（段落に固定しない・R7）。 */
-export function indentAttrs(p: Paragraph, levels: readonly LevelSpacing[] | undefined): string {
+export function indentAttrs(p: DrawnParagraph, levels: readonly LevelSpacing[] | undefined): string {
   if (!levels) return "";
   const own = levels[levelOf(p)];
   if (!p.bullet) return own?.marL || own?.indent ? ` marL="0" indent="0"` : "";
-  if (own?.marL !== undefined && own.indent !== undefined && !needsRoomForNumber(p, own)) return "";
+  if (own?.marL !== undefined && own.indent !== undefined && !p.numberRoom && !needsRoomForNumber(p, own)) return "";
   const { marL, indent } = paragraphIndent(p, levels);
   return ` marL="${Math.round(marL * EMU_PER_PT)}" indent="${Math.round(indent * EMU_PER_PT)}"`;
 }
