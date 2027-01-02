@@ -17,6 +17,7 @@ import type { SlideIR } from "./slide-schema";
 import { applyFieldEdit } from "./placeholder-binding";
 import { paragraphsToText } from "./field-text";
 import { readFieldText } from "./field-read";
+import { keepTextAbove } from "./text-above";
 import { parseJsonLoose } from "./json-salvage";
 
 const SetFieldOp = z.object({
@@ -92,7 +93,7 @@ export function applyFieldEditOps(slide: SlideIR, ops: FieldEditOps): { slide: S
     placeholders = applyFieldEdit(placeholders, o.idx, readFieldText(o.idx, o.text));
     dirty = true;
   }
-  return { slide: dirty ? { ...slide, placeholders } : slide, skipped };
+  return { slide: dirty ? keepTextAbove(slide, { ...slide, placeholders }) : slide, skipped };
 }
 
 /** The GUI's setField branch (handleApplySlide / previewSlideEdit): ops → merged slide + notices;

@@ -15,6 +15,7 @@ import {
 } from "./layout-graph";
 import { flowAxes, loopRoom, routeLevel, type FlowBox, type Level, type LevelEdge, type Surroundings } from "./level-routes";
 import { estTextWidth } from "./draw-target";
+import { linesOfMovedBoxes } from "./moved-lines";
 
 const MARGIN_X = 0.8;
 const MARGIN_BOTTOM = 0.3;
@@ -54,7 +55,20 @@ function needsRoom(spec: DiagramSpec): boolean {
   if (edges.some((e) => pairs.has(`${e.to}->${e.from}`))) return true;
   const layer = assignLayers(spec);
   const steps = edges.map((e) => (layer.get(e.to) ?? 0) - (layer.get(e.from) ?? 0));
-  return steps.some((s) => s > 1 || (s < 0 && spec.groups.length > 0));
+  return steps.some((s) => s > 1 || (s < 0 && spec.groups.length > 0)) || (spec.groups.length > 0 && entersGroup(spec));
+}
+
+/** Does a line lead from a box outside all groups into a group, or out of one? The layout engine puts such boxes in a
+ *  band of their own beside the groups; here they stand in line with what they are joined to (#1328). */
+function entersGroup(spec: DiagramSpec): boolean {
+  const grouped = new Map(spec.nodes.map((n) => [n.id, n.group !== undefined]));
+  return spec.edges.some((e) => grouped.has(e.from) && grouped.has(e.to) && grouped.get(e.from) !== grouped.get(e.to));
+}
+
+/** The dashed lines between two boxes that both follow from the same one: what is beside each other, not a step. */
+function sideLinks(edges: readonly Edge[]): Set<Edge> {
+  const before = (id: string) => new Set(edges.filter((e) => e.to === id && !e.style?.dash && e.from !== id).map((e) => e.from));
+  return new Set(edges.filter((e) => e.style?.dash && e.from !== e.to && [...before(e.from)].some((id) => before(e.to).has(id))));
 }
 
 /** The nodes that are drawn as boxes: all but the frames. */
@@ -119,6 +133,7 @@ function treeOf(spec: DiagramSpec): Tree {
     edgesOf.get(level)!.push(e);
   }
 
+  const beside = sideLinks(spec.edges);
   const levels = new Map<string, Level>();
   for (const [level, own] of edgesOf) {
     const items = itemsOf(level);
@@ -127,15 +142,23 @@ function treeOf(spec: DiagramSpec): Tree {
       labelRoom: labelRoomOf(spec, e),
       srcPort: e.style?.srcPort, tgtPort: e.style?.tgtPort,
     }));
-    const graph: DiagramSpec = {
-      ...spec, groups: [],
-      nodes: items.map((id): Node => ({ id, label: "", shape: "rect" })),
-      edges: edges.filter((e) => e.fromItem !== e.toItem).map((e) => ({ from: e.fromItem, to: e.toItem })),
+    const rowsBy = (steps: readonly LevelEdge[]): string[][] => {
+      const graph: DiagramSpec = {
+        ...spec, groups: [],
+        nodes: items.map((id): Node => ({ id, label: "", shape: "rect" })),
+        edges: steps.filter((e) => e.fromItem !== e.toItem).map((e) => ({ from: e.fromItem, to: e.toItem })),
+      };
+      const layer = assignLayers(graph);
+      const order = orderWithinLayers(graph, layer);
+      return [...new Set(layer.values())].sort((a, b) => a - b)
+        .map((l) => items.filter((id) => layer.get(id) === l).sort((a, b) => order.get(a)! - order.get(b)!));
     };
-    const layer = assignLayers(graph);
-    const order = orderWithinLayers(graph, layer);
-    const rows = [...new Set(layer.values())].sort((a, b) => a - b)
-      .map((l) => items.filter((id) => layer.get(id) === l).sort((a, b) => order.get(a)! - order.get(b)!));
+    // A branch keeps its boxes in one row when a dashed line between them is all that would part them; when the two do
+    // not end up next to each other, the line is a step like any other.
+    const links = edges.filter((e, i) => beside.has(own[i]) && e.from === e.fromItem && e.to === e.toItem);
+    const apart = rowsBy(edges.filter((e) => !links.includes(e)));
+    const neighbours = links.every((e) => apart.every((ids) => !ids.includes(e.from) || !ids.includes(e.to) || Math.abs(ids.indexOf(e.from) - ids.indexOf(e.to)) === 1));
+    const rows = links.length > 0 && neighbours ? apart : rowsBy(edges);
     levels.set(level, { rows, edges });
   }
   const pointed = (id: string): boolean => !groups.has(id) && isPointed(nodes.get(id));
@@ -180,6 +203,14 @@ export function nestedLayout(spec: DiagramSpec, contentTop: number): NodePositio
     return Math.max(v_gap * (dots ? 0.5 : 0.65), room);
   };
 
+  /** The gap after the k-th box of a row: a line between the two needs room for itself and its label. */
+  const gapBeside = ({ edges }: Level, ids: readonly string[], k: number): number => {
+    const own = edges.filter((e) => (e.from === ids[k] && e.to === ids[k + 1]) || (e.to === ids[k] && e.from === ids[k + 1]));
+    if (own.length === 0) return itemGap;
+    const labels = spec.edges.filter((e) => e.label && own.some((o) => o.from === e.from && o.to === e.to));
+    return Math.max(itemGap, across ? 0.5 : 0.45, ...(across ? [] : labels.map((e) => labelWidth(e.label!) + 0.3)));
+  };
+
   /** A dot beside other boxes keeps a box's width, so that it stands in line with what follows it. */
   const inCell = (p: Placed, alone: boolean): Placed => {
     const cell = across ? spec.layout.node_height : nw;
@@ -201,14 +232,15 @@ export function nestedLayout(spec: DiagramSpec, contentTop: number): NodePositio
       const alone = ids.length === 1;
       const items = ids.map((item) => ({ ...inCell(place(item), alone), loop: Math.max(0, ...level.edges.filter((e) => e.from === item && e.to === item).map(loopRoom)) }));
       const depth = Math.max(...items.map((i) => i.ml));
-      const width = items.reduce((sum, i) => sum + i.cl + i.loop, 0) - items[items.length - 1].loop + itemGap * (items.length - 1);
+      const gaps = ids.map((_, k) => (k < ids.length - 1 ? gapBeside(level, ids, k) : 0));
+      const width = items.reduce((sum, i, k) => sum + i.cl + i.loop + gaps[k], 0) - items[items.length - 1].loop;
       const main = ids.findIndex((item) => spine.has(item));
-      const before = items.slice(0, Math.max(0, main)).reduce((sum, i) => sum + i.cl + i.loop + itemGap, 0);
+      const before = items.slice(0, Math.max(0, main)).reduce((sum, i, k) => sum + i.cl + i.loop + gaps[k], 0);
       let c = items.length === 1 ? -items[0].axis : main >= 0 ? -before - items[main].axis : -width / 2;
-      for (const item of items) {
+      items.forEach((item, k) => {
         for (const [key, b] of item.boxes) boxes.set(key, { ...b, m: b.m + m + (depth - item.ml) / 2, c: b.c + c });
-        c += item.cl + item.loop + itemGap;
-      }
+        c += item.cl + item.loop + gaps[k];
+      });
       m += depth + (r < level.rows.length - 1 ? gapAfter(level, r) : 0);
     });
     const reach = routeLevel(level, { ...tree.around, boxes, unit: 1 });
@@ -251,29 +283,44 @@ export function nestedLayout(spec: DiagramSpec, contentTop: number): NodePositio
       layer, order: rows[layer].indexOf(id), scale,
     };
   });
-  return spec.nodes.some((n) => n.override) ? holdingMembers(positions, tree, names) : positions;
+  return spec.nodes.some((n) => n.override) ? holdingMembers(spec, positions, tree) : positions;
 }
 
 function shifted(boxes: Map<string, FlowBox>, dm: number, dc: number, ml: number, cl: number, axis: number): Placed {
   return { boxes: new Map([...boxes].map(([id, b]) => [id, { ...b, m: b.m + dm, c: b.c + dc }])), ml, cl, axis };
 }
 
-/** A box moved by hand takes the frames around it along: they grow to hold it. */
-function holdingMembers(positions: NodePosition[], tree: Tree, frames: ReadonlyMap<string, string>): NodePosition[] {
+/** A box moved by hand takes the frames around it along: each is drawn anew around what it holds (#1332), its lines
+ *  beside the boxes and its name included. The other frames stay. */
+function holdingMembers(spec: DiagramSpec, positions: NodePosition[], tree: Tree): NodePosition[] {
   const out = new Map(positions.map((p) => [p.nodeId, { ...p }]));
-  for (const p of [...positions].reverse()) {
-    const inner = out.get(p.nodeId)!;
-    const frame = out.get(tree.parent(p.nodeId));
-    if (!frame || !frames.has(frame.nodeId)) continue;
-    const pad = PAD * p.scale;
-    const x = Math.min(frame.x, inner.x - pad);
-    const y = Math.min(frame.y, inner.y - pad - NAME_H * p.scale);
-    frame.w = Math.max(frame.x + frame.w, inner.x + inner.w + pad) - x;
-    frame.h = Math.max(frame.y + frame.h, inner.y + inner.h + pad) - y;
-    frame.x = x;
-    frame.y = y;
+  const names = new Map(spec.groups.map((g) => [g.id, g.label]));
+  const axes = flowAxes(spec.direction);
+  const moved = spec.nodes.filter((n) => n.override).map((n) => n.id);
+  for (const { nodeId } of [...positions].reverse()) { // inner frames first
+    if (!names.has(nodeId) || !moved.some((id) => id !== nodeId && tree.around.holds(nodeId, id))) continue;
+    const frame = out.get(nodeId)!;
+    const level = tree.levels.get(nodeId)!;
+    const inner = level.rows.flat().map((id) => out.get(id)!);
+    const [pad, unit] = [PAD * frame.scale, frame.scale];
+    let [x0, x1] = [Math.min(...inner.map((p) => p.x)), Math.max(...inner.map((p) => p.x + p.w))];
+    let [y0, y1] = [Math.min(...inner.map((p) => p.y)), Math.max(...inner.map((p) => p.y + p.h))];
+    const boxes = new Map([...out].map(([id, p]): [string, FlowBox] => [id, axes.box(p)]));
+    for (const p of planned(spec, [...out.values()], tree, nodeId, boxes, unit)) {
+      [x0, x1, y0, y1] = [Math.min(x0, p.x), Math.max(x1, p.x), Math.min(y0, p.y), Math.max(y1, p.y)];
+    }
+    const nameW = ((estTextWidth(names.get(nodeId)!, FRAME_NAME_PT) + 20) / 72) * unit;
+    Object.assign(frame, { x: x0 - pad, y: y0 - pad - NAME_H * unit, w: Math.max(nameW, x1 - x0 + 2 * pad), h: y1 - y0 + 2 * pad + NAME_H * unit });
   }
   return positions.map((p) => out.get(p.nodeId)!);
+}
+
+/** The points of the lines of one level, as they are drawn once boxes were moved. */
+function planned(spec: DiagramSpec, positions: NodePosition[], tree: Tree, id: string, boxes: ReadonlyMap<string, FlowBox>, unit: number): ConnectionPoint[] {
+  const own = tree.edgesOf.get(id)!;
+  const { points } = routeLevel(tree.levels.get(id)!, { ...tree.around, boxes, unit });
+  const lines = own.map((edge, i) => ({ edge, routeType: "direct", points: points[i].map(flowAxes(spec.direction).point) }));
+  return linesOfMovedBoxes(spec, positions, lines, true).flatMap((l) => l.points);
 }
 
 /** The line of every edge, for boxes where `nestedLayout` put them. */

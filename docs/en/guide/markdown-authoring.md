@@ -124,7 +124,7 @@ Points to remember:
 
   | Row | Where it goes when there is no box |
   | --- | --- |
-  | `Source:` | A small (11pt) one-line note "出典：…" drawn right under the content (body, table, figure or cards). No second "出典：" is added when the value already names itself (出典, 資料, 注, Source, Note …), and a slide without Japanese text gets "Source: " instead |
+  | `Source:` | A small (11pt) note "出典：…" drawn right under the content (body, table, figure or cards). When it does not fit on one line it wraps, and the content area gets that much shorter. No second "出典：" is added when the value already names itself (出典, 資料, 注, Source, Note …), and a slide without Japanese text gets "Source: " instead |
   | `Takeaway:` | Added as a bold first line of the body. On a slide with only a table, figure or image, drawn as a bold line above it, and the visual's box gives up that height (#973) |
   | Subtitle (`>` or `##` under the title) | Drawn as a line above the body, table or figure, and the boxes below give up that height. With cards or steps it goes in the gap between the title and the cards. On a slide with only a title and a subtitle it goes into a free box, or below the title (#1110) |
   | `Category:` (cover) | Added as one more line at the end of the subtitle (in the subtitle's place when there is no subtitle) |
@@ -148,7 +148,7 @@ Kicker: SECTION 02 · コスト分析
 Things to know:
 
 - **All six built-in templates, and templates made with "Create template", have a layout with a Kicker box, `Content.1Body.Single+1Kicker`.** Writing a `Kicker:` row picks that layout automatically and draws the row above the title.
-- When an imported template has no such box, the row is not exported (`Kicker:` has no fallback place), and `get_deck_issues` warns that the layout has no box for the `Kicker:` row. The AI guide (`get_authoring_guide`) mentions `Kicker:` only for templates that have the box.
+- **When the chosen layout has no such box** (a page that also has a `Source:`, two columns or a table, or a template without the box), the row is drawn small in the space right above the title, and `get_deck_issues` lists it as information. If there is no space above the title, the row is not exported and a warning says so. The AI guide (`get_authoring_guide`) mentions `Kicker:` only for templates that have the box.
 - **The category line of a title slide is still `Category:`.** Writing `Kicker:` does not turn a slide into a title slide, and `Category:` keeps its meaning.
 - **To show which chapter a slide belongs to, use a chapter cover's `<!-- section -->` (below)**: on templates with a footer box, each slide from a chapter cover onward gets its chapter's name in the footer automatically. Use `Kicker:` for a label other than the chapter name.
 
@@ -446,9 +446,39 @@ Usage notes:
 - A separator comment must be **on a line of its own** (do not write body before or after it, as in `<!-- col -->`).
 - Content written **before** the first separator comment does not go into any region, apart from the title/subtitle. The title (`#`) and subtitle (`>`) become the heading for the whole slide, and each region's content is written **between** the separators.
 - In each region, `### 小見出し` becomes the region's header, and bullets or paragraphs go beneath it.
+- A region can also hold a table, a figure or a ` ```layout ` block. It is drawn under the region's heading, as wide as the region.
 - Aside from `col` (a plain column), `kpi` / `step` / `card` / `compare` / `before`·`after` act as hints to choose the corresponding layout (KPI tiles, process, cards, comparison). `col` is a plain side-by-side layout with no hint.
 - In each `kpi` region the `### heading` is the **label**, the **first line under it is the value** (the big-number box), and the rest is the note. With one blank line under the heading, the next line is still the value if it is short and starts with a number, or is all bold. A slide with a single `<!-- kpi -->` picks a one-big-number layout (`KPI.1Value.Single`).
 - When the last slide's title is a closing word (e.g. "Summary", "Next steps", or Japanese 「次のステップ」「お問い合わせ」「ご相談」), a closing layout is picked.
+
+### Column widths `<!-- col width=40% -->`
+
+The widths of `<!-- col -->` columns are set automatically, equal by default. When one column holds much more than the others and a different split makes the content fit or easier to read, that column becomes wider. To set the widths yourself, write one on the separator.
+
+```markdown
+# 新しい受付の流れ
+
+<!-- col width=35% -->
+### 変わること
+- 予約は画面から
+- 受付は 1 か所
+
+<!-- col -->
+### 受付の時間
+
+| 曜日 | 午前 | 午後 |
+|---|---|---|
+| 平日 | 9:00〜12:00 | 13:00〜17:00 |
+| 土曜 | 9:00〜12:00 | 休み |
+```
+
+- Write a width from 10% to 90%. Quotes are allowed, as in `width="35%"`.
+- Columns without a width share the rest equally. In the example, the right column gets 65%.
+- If every column has a width and they do not add up to 100%, they are read as a ratio (`30%` and `30%` give two halves).
+- The percentages apply to the width without the gaps between the columns.
+- Only `col` takes a width. Regions such as `card` and `compare` keep theirs.
+- On a layout with a card or a line behind each column, the columns stay equal. `get_deck_issues` then reports the warning `column-width-not-applied`, as it does for a width it cannot read.
+- In the slide form, the widths are under "Slide settings" > "Column widths".
 
 ### Comparing two options `<!-- compare -->`
 
@@ -532,7 +562,7 @@ To show "where we are" in a process band, write that step's separator as `<!-- s
 
 ### Placing a figure in a region
 
-A region can also hold a **figure, table or image**. Write a ` ```diagram ` or ` ```mermaid ` fence, a table or an image line inside the region, and it is placed there, side by side with the other regions. A heading and text can go with it: the text is placed above, the figure below. `<!-- before -->` / `<!-- after -->` and `<!-- card -->` work the same way. Keep to one figure or table per region.
+A region can also hold a **figure, table or image**. Write a ` ```diagram ` or ` ```mermaid ` fence, a table or an image line inside the region, and it is placed there, side by side with the other regions. A heading and text can go with it: they are placed from top to bottom in the order you write them, so text written after a table appears below it. `<!-- before -->` / `<!-- after -->` and `<!-- card -->` work the same way. Keep to one figure or table per region.
 
 ````markdown
 # 構成と指標
@@ -586,7 +616,7 @@ nodes:
 
 ## Arranging body text and a figure `<!-- arrange: stack -->` / `<!-- arrange: fill -->`
 
-A slide with body text and one figure (a table, diagram, Mermaid chart or image) is placed side by side on a 2-column layout by default. Put a marker on any line of the slide (outside a code fence) to arrange both inside the single body region of a 1-body layout instead.
+A slide with body text and one figure (a table, diagram, Mermaid chart or image) is placed side by side on a 2-column layout by default. When you write text **after** a table, the page reads from top to bottom in that order: text, table, text (side by side if they are too long for that). Put a marker on any line of the slide (outside a code fence) to arrange both inside the single body region of a 1-body layout instead.
 
 - `<!-- arrange: stack -->`: the text on top, at the height it needs, and the figure below it. A table takes only the height its rows need.
 - `<!-- arrange: fill -->`: the text is the main content and the figure goes where the most space is left: below short text, or beside a narrowed text column when the text is long (a wide table tends to go below, a tall diagram beside).
@@ -827,6 +857,7 @@ Two ` ```diagram ` fences beside a block of cards each take a column of their ow
 
 - **Only the template's theme colors work** (`var(--accent1)`–`var(--accent6)`, `var(--tx1)`, `var(--bg1)` and so on), so they follow a color change in PowerPoint. Colors such as `#ff0000` are not accepted.
 - `px` lengths are measured on a 1280×720 slide.
+- `color`, `text-align` and `font-size` on a `<div>` also apply to the text inside it. Headings (`<h1>` to `<h3>`) keep their own size, so set it on the heading itself.
 - Tags and styles outside the subset are ignored and reported as `layout-block-unsupported`. Overflow, text that is too small, hard-to-read colors, and a number or word broken across lines are reported as `layout-block-fit`. Text that reads but is rather small or pale is only a suggestion (`layout-block-tight`).
 
 ---

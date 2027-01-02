@@ -101,11 +101,28 @@ export function routeLevel(level: Level, { boxes, holds, pointed, unit, beside =
       && b.m < m1 && end(b).m > m0 && b.c < c1 && end(b).c > c0);
   };
 
+  /** Between two boxes side by side in one row (beside each other in every level `treeOf` builds): straight from side to
+   *  side, several lines spread; with a bend where a box was moved by hand. */
+  function sideways(i: number): FlowPoint[] {
+    const e = level.edges[i];
+    const same = level.edges.flatMap((o, k) => ((o.from === e.from && o.to === e.to) || (o.from === e.to && o.to === e.from) ? [k] : []));
+    const [a, b] = [box(e.from), box(e.to)];
+    const shift = pointed(e.from) || pointed(e.to) ? 0 : (same.indexOf(i) - (same.length - 1) / 2) * Math.min(0.4 * unit, (Math.min(a.ml, b.ml) * 0.6) / same.length);
+    const [ma, mb] = [mid(a).m + shift, mid(b).m + shift];
+    const [ca, cb] = a.c <= b.c ? [end(a).c, b.c] : [a.c, end(b).c];
+    const turn = (ca + cb) / 2;
+    return Math.abs(ma - mb) < EPS ? [{ m: ma, c: ca }, { m: mb, c: cb }] : [{ m: ma, c: ca }, { m: ma, c: turn }, { m: mb, c: turn }, { m: mb, c: cb }];
+  }
+
   const near: number[] = []; // edges in the gap between two rows, or straight past the rows in between
   const around: number[] = []; // edges that go around in a lane
   level.edges.forEach((e, i) => {
     if (e.fromItem === e.toItem) {
       points[i] = e.from === e.to ? loop(e) : inOut(e);
+      return;
+    }
+    if (row(e.fromItem) === row(e.toItem)) {
+      points[i] = sideways(i);
       return;
     }
     const [a, b] = [mid(box(e.from)), mid(box(e.to))];

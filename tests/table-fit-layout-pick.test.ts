@@ -23,6 +23,7 @@ import { buildCatalog, type LayoutCatalog } from "../src/engine/template-catalog
 import { parseMd } from "../src/engine/md-parser";
 import { diagnoseDeck } from "../src/engine/deck-diagnostics";
 import { bodyPlaceholders } from "../src/engine/visual-placement";
+import { fieldSlotOf } from "../src/engine/field-rows";
 
 const FIXTURES = resolve(__dirname, "fixtures/templates");
 const MAGAZINE = resolve(FIXTURES, "ビジュアルデッキ_マガジン_旧手作り_全レイアウト見本.pptx");
@@ -88,7 +89,11 @@ describe("#444 agreement — CatalogEntry.bodyBoxes == bodyPlaceholders(layout) 
       const t = await loadTemplate(readFileSync(resolve(FIXTURES, f)));
       const cat = buildCatalog(t);
       t.layouts.forEach((l, i) => {
-        expect(cat[i].bodyBoxes, l.name).toEqual(bodyPlaceholders(l.placeholders).map((p) => ({ x: p.style.x, y: p.style.y, w: p.style.w, h: p.style.h })));
+        const boxes = bodyPlaceholders(l.placeholders).map((p) => ({ x: p.style.x, y: p.style.y, w: p.style.w, h: p.style.h }));
+        expect(cat[i].bodyBoxes.slice(0, boxes.length), l.name).toEqual(boxes);
+        // #1333: what follows is only a line above the content (the chapter's name, the conclusion above the body).
+        const lines = l.placeholders.filter((p) => ["kicker", "callout"].includes(fieldSlotOf(p) ?? "")).map((p) => p.style.y);
+        for (const extra of cat[i].bodyBoxes.slice(boxes.length)) expect(lines, l.name).toContain(extra.y);
       });
     });
   }

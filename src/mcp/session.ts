@@ -14,6 +14,7 @@ import { type TemplateData, loadTemplate } from "../engine/template-loader";
 import { readoutLayout } from "../engine/readout-layout";
 import { augmentCapabilityNote } from "../engine/layout-augment-plan";
 import { buildCatalog, deckCapabilities, assessTemplateHealth, type LayoutCatalog } from "../engine/template-catalog";
+import { assertTemplateIntact } from "./templates-intake";
 import { openProject, bundleProject } from "../engine/project-io";
 import { parseMdReport } from "../engine/md-parser";
 import { serializeMd } from "../engine/md-serializer";
@@ -114,6 +115,7 @@ export async function openProjectBytes(s: Session, bytes: Uint8Array) {
  *  #148: parseMdReport (the report variant of the same parseMd) also surfaces parse-time fallbacks
  *  (dropped 2nd table) as diagnostics — the deck itself is byte-identical either way. */
 export async function newProject(s: Session, templateBytes: Uint8Array, markdown?: string) {
+  await assertTemplateIntact(templateBytes);
   const template = await loadTemplate(templateBytes);
   const catalog = buildCatalog(template);
   assertTemplateUsable(catalog); // reject a structurally-unusable master, never-silent

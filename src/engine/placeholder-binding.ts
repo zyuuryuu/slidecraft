@@ -116,6 +116,7 @@ export function bindContentByRole(
     const lph = phByIdx.get(c.idx);
     if (!lph || usedLayoutIdx.has(c.idx)) continue;
     const cRole = slideIdxRole(c.idx, hasCtrTitle);
+    if (cRole === "body" && fieldSlotOf(lph) === "kicker") continue; // #1333
     if (cRole === "other" || placeholderRole(lph) === cRole) {
       out.set(c.idx, c);
       usedLayoutIdx.add(c.idx);
@@ -148,8 +149,8 @@ export function bindContentByRole(
     // role-binds as "other" whenever Pass-1 idx-exact can't claim it (e.g. after a layout switch) and
     // would land IN the band. Byte-identical: no corpus placeholder is chrome ∧ role "other" today. The list must
     // stay ROLE-scoped — skipping every "chrome" would strip footer/date/slideNumber (341+320+282) of their meta content.
-    // A one-line label above the content (#1106) is likewise no body: a third column would run over the title.
-    if (lph.inferredFunction === "chrome" ? role === "title" || role === "body" || role === "other" : lph.headerLabel && role === "body") continue;
+    // A one-line label above the content (#1106) is likewise no body: a third column would run over the title; nor is the chapter name's box (#1333).
+    if (lph.inferredFunction === "chrome" ? role === "title" || role === "body" || role === "other" : role === "body" && (lph.headerLabel || fieldSlotOf(lph) === "kicker")) continue;
     roleSeen[role] = (roleSeen[role] ?? 0) + 1;
     const content = contentByRole.get(role)?.[roleSeen[role] - 1];
     if (content) out.set(lph.idx, content);
@@ -284,7 +285,6 @@ export function resolveBinding(
   const unfilled = layoutPlaceholders.filter((p) => !filled.has(p.idx) && placeholderRole(p) !== "slideNumber").map(phRef);
   return { assignments, unbound, unfilled };
 }
-
 
 /**
  * The canonical content idx that role-binds BACK to layout placeholder `ph` — the INVERSE of

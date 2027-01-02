@@ -54,6 +54,7 @@ const SAMPLES: Record<NotationId, { md: string; at?: string }> = {
   image: { md: `# T\n\n![画面](${PNG})` },
   marks: { md: `# T\n\n${TABLE}\n<!-- mark: circle cell=2,2 "未達" -->`, at: "<!-- mark: circle cell=2,2" },
   arrange: { md: `# T\n\n<!-- arrange: stack -->\n\n- 本文\n\n${TABLE}`, at: "<!-- arrange: stack -->" },
+  columnWidths: { md: "# T\n\n<!-- col width=60% -->\n- 左\n\n<!-- col -->\n- 右", at: "<!-- col width=60% -->" },
   section: { md: "<!-- section -->\n# 第 1 章", at: "<!-- section -->" },
   statement: { md: "<!-- statement -->\n# T\n\n大きな 1 文", at: "<!-- statement -->" },
   quote: { md: "<!-- quote -->\n# T\n\n引用文\n\n— 誰か", at: "<!-- quote -->" },

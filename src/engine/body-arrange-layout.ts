@@ -39,6 +39,11 @@ import { drawnSlide } from "./group-draw";
 import { withTakeawayBand } from "./takeaway-band";
 import { withSubtitleBand } from "./subtitle-band";
 import { withSourceRoom } from "./source-room";
+import { withTextBelow } from "./text-below";
+import { columnWidths, widthSkip, withWrittenBoxes, writtenWidths, type WidthSkip } from "./column-widths";
+
+/** What a text below the table takes besides its own height: its gap and its margins. */
+const ROOM_BELOW_IN = 0.25;
 
 export interface SlideArrangement extends Arranged {
   /** The layout's body placeholder that was split. */
@@ -89,11 +94,15 @@ export function arrangeSkipReason(slide: SlideIR, layout: Pick<LayoutInfo, "plac
 export function slideArrangement(slide: SlideIR, layout: Pick<LayoutInfo, "placeholders"> | undefined): SlideArrangement | undefined {
   const mode: ArrangeMarker | undefined = slideArrange(slide);
   if (!mode || !layout || arrangeSkip(slide, layout)) return undefined;
-  const body = bodyPlaceholders(layout.placeholders)[0];
+  const [body, second] = bodyPlaceholders(layout.placeholders);
+  if (!body || second) return undefined; // a table in the text (#1325) on a pinned layout of two boxes: side by side
   const st = body.style;
   if (!(st.w > 0 && st.h > 0)) return undefined;
   const text = withCallout(slide, layout, slide.placeholders.find((p) => p.idx === "1")!.paragraphs); // #1282
-  return { ...fitTextAndFigure(body, text, slideFigures(slide)[0], mode), body };
+  const figure = slideFigures(slide)[0];
+  const arranged = fitTextAndFigure(body, text, figure, mode);
+  const tight = arranged.issues.length > 0 || arranged.drawn.h + ROOM_BELOW_IN > arranged.figure.h;
+  return { ...(!slide.arrange && tight ? fitTextAndFigure(body, text, figure, "side") : arranged), body };
 }
 
 type Arrangeable = Pick<LayoutInfo, "placeholders" | "takeawayBand" | "subtitleBand"> & Partial<Pick<LayoutInfo, "decorations">>;
@@ -105,26 +114,29 @@ export function arrangedLayout<L extends Arrangeable>(slide: SlideIR, layout: L)
 export function arrangedLayout<L extends Arrangeable>(slide: SlideIR, layout: L | undefined): L | undefined;
 export function arrangedLayout<L extends Arrangeable>(slide: SlideIR, raw: L | undefined): L | undefined {
   if (!raw) return raw;
-  const placed = placedFor(slide, raw);
+  const placed = withTextBelow(slide, placedFor(slide, raw)); // #1325: last, so it reads the boxes as they are drawn
   return placed === raw ? raw : { ...placed, arranged: true };
 }
 
 function placedFor<L extends Arrangeable>(slide: SlideIR, raw: L): L {
-  const layout = snugSubtitle(slide, soloImageLayout(slide, withSubtitleBand(slide, withSourceRoom(slide, raw)))); // #1110: first, so everything below lays out in the room that is left
+  const layout = withWrittenBoxes(slide, snugSubtitle(slide, soloImageLayout(slide, withSubtitleBand(slide, withSourceRoom(slide, raw))))); // #1110: first, so everything below lays out in the room that is left
   const sections = sectionsLayout(slide, layout); // more texts than boxes: the body area is divided for them
-  if (sections !== layout) return sections;
+  if (sections !== layout) return columnWidths(slide, sections);
   const columns = withColumnFigures(slide, layout); // #1140: a figure written in a column goes to that column's box
-  if (columns !== layout) return denseColumns(slide, fitPanels(slide, withTakeawayBand(slide, columns)));
+  if (columns !== layout) return denseColumns(slide, fitPanels(slide, withTakeawayBand(slide, withColumnFigures(slide, columnWidths(slide, layout)))));
+  const own = writtenWidths(slide, layout); // the author set the columns' widths: nothing below may move them again
+  if (own) return denseColumns(slide, balancedLayout(slide, withTakeawayBand(slide, own)));
   const a = slideArrangement(slide, layout);
   // #973: a visual-only slide's Takeaway / #977: 文字だけのスライドの本文を中央寄りに（図の有無で分かれ、両方は掛からない）
   if (!a) {
     const split = figureSplitLayout(slide, layout, figureAspect); // short text beside a figure: the figure's column is the wider one
     const stacked = autoStackedLayout(slide, split); // #1074: a wide figure that is unreadable beside the text goes below it
     // #1111: more figures than boxes → the body area is divided for them (body-figures).
-    const base = stacked !== split ? stacked : snugSteps(slide, settlePanels(slide, balancedLayout(slide, enlargePanelText(slide, fitPanels(slide, fitHeads(slide, withTakeawayBand(slide, figuresLayout(slide, split))))))));
+    const base = stacked !== split ? stacked : snugSteps(slide, settlePanels(slide, balancedLayout(slide, enlargePanelText(slide, fitPanels(slide, fitHeads(slide, withTakeawayBand(slide, figuresLayout(slide, columnWidths(slide, split)))))))));
     return placedLayout(slide, layout, base); // text and figures that do not read well there are placed anew (body-place)
   }
-  return splitBody(layout, a.body, a.text, a.figure);
+  const split = splitBody(layout, a.body, a.text, a.figure);
+  return slide.arrange || a.mode !== "side" ? split : placedLayout(slide, layout, split); // #1325: no room to stack them
 }
 
 /** findLayout for one slide: the named layout of the template, arranged for the slide (#855). The ONE
@@ -147,4 +159,27 @@ export function arrangeIssues(slide: SlideIR, layout: Pick<LayoutInfo, "placehol
   const skip = arrangeSkipReason(slide, layout);
   if (skip) return [{ kind: "not-applied", message: skip }];
   return (slideArrangement(slide, withSubtitleBand(slide, layout))?.issues ?? []).map((message) => ({ kind: "cramped" as const, message }));
+}
+
+/** Why the widths written in `<!-- col width=40% -->` do nothing on `layout` (the resolved, un-arranged one). */
+export function columnWidthSkip(slide: SlideIR, layout: Pick<LayoutInfo, "placeholders">): WidthSkip | undefined {
+  return slide.columnWidths && widthSkip(slide, sectionsLayout(slide, withWrittenBoxes(slide, withSubtitleBand(slide, layout))));
+}
+
+const WIDTH_SKIP_TEXT: Record<WidthSkip, string> = {
+  group: "このレイアウトは見出しと本文の組で描くため、列の幅は変えられません",
+  oneColumn: "列が 2 つ以上ありません",
+  boxes: "このレイアウトには、列の数だけ横に並んだ本文の枠がありません",
+  decorated: "このレイアウトは列ごとにカードや線が敷いてあり、枠だけを動かすと外れます。別のレイアウトにするか、幅の指定を外してください",
+};
+/** What `arrange` and the written column widths could not do on `layout`, as deck-diagnostics reports it. */
+export function placementIssues(slide: SlideIR, layout: Pick<LayoutInfo, "placeholders">): { id: "arrange-cramped" | "arrange-not-applied" | "column-width-not-applied"; message: string }[] {
+  const skip = columnWidthSkip(slide, layout);
+  return [
+    ...arrangeIssues(slide, layout).map((a) => ({
+      id: a.kind === "cramped" ? "arrange-cramped" as const : "arrange-not-applied" as const,
+      message: `並べ方（arrange: ${slide.arrange}）: ${a.message}`,
+    })),
+    ...(skip ? [{ id: "column-width-not-applied" as const, message: `列の幅（<!-- col width=… -->）: ${WIDTH_SKIP_TEXT[skip]}` }] : []),
+  ];
 }

@@ -46,6 +46,15 @@ export interface SeqFit {
   pt?: number;
 }
 
+/** From a message's line to the middle of its label: below the line for a self-message, above it for any other. */
+const SELF_LABEL_MID = 0.15;
+const MSG_LABEL_MID = 0.155;
+/** How far a self-message reaches out of its lifeline, and where its label starts. */
+const SELF_LINE_W = 0.45;
+const SELF_LABEL_X = SELF_LINE_W + 0.08;
+/** The height of a line of label text, as a multiple of its size. */
+const LABEL_EM = 1.2;
+
 /** Columns never get narrower than their texts need, up to MAX (inches): a narrower column would push the message
  *  labels into the per-label shrink path (#228) and trade one tiny-font failure for another. For text at BASE_PT. */
 const MIN_COL_W = { min: 1.0, max: 1.8 };
@@ -76,6 +85,16 @@ function layoutAt(spec: DiagramSpec, contentTop: number, pt: number, fit?: SeqFi
   // note ending right where that message starts would collide with the label, so a
   // note→message transition needs extra headroom a note→note one doesn't.
   const noteToMsgClearance = 0.3;
+  // A self-message's label stands BELOW its line, the next one's label above its own: between the two lines there is
+  // room for both texts where the next message passes on that side (#1321). A full slide has it already.
+  const order = new Map(parts.map((p, i) => [p.id, i]));
+  const selfToMsg = SELF_LABEL_MID + MSG_LABEL_MID + (pt * LABEL_EM) / 72 + 0.03;
+  const rowAfter = spec.edges.map((e, k) => {
+    const next = spec.edges[k + 1];
+    const meets = next && e.from === e.to && e.label && next.label && next.from !== next.to
+      && Math.max(order.get(next.from) ?? 0, order.get(next.to) ?? 0) > (order.get(e.from) ?? 0);
+    return meets ? Math.max(gap, selfToMsg) : gap;
+  });
   const noteW = (1.8 * pt) / BASE_PT;
   const notePad = 0.15;
 
@@ -110,7 +129,7 @@ function layoutAt(spec: DiagramSpec, contentTop: number, pt: number, fit?: SeqFi
       if (k < spec.edges.length) {
         if (notesHere.length) cursorY += noteToMsgClearance;
         msgYs.push(cursorY);
-        cursorY += gap;
+        cursorY += rowAfter[k];
       }
     }
     return { noteYs, msgYs, lifelineBottom: cursorY + (fit ? 0.1 : 0.3) };
@@ -137,7 +156,7 @@ function layoutAt(spec: DiagramSpec, contentTop: number, pt: number, fit?: SeqFi
   // title/subtitle (top-aligning at contentTop overlapped them). Conservatively
   // assumes every note precedes a message (worst case) — at most under-centres.
   const naturalH =
-    boxH + headGap + spec.edges.length * gap + boxes.reduce((h, b) => h + b.h + noteStack + noteToMsgClearance, 0) + 0.3;
+    boxH + headGap + rowAfter.reduce((h, row) => h + row, 0) + boxes.reduce((h, b) => h + b.h + noteStack + noteToMsgClearance, 0) + 0.3;
   const avail = SLIDE_H - contentTop - 0.4;
   const boxY = naturalH < avail ? contentTop + (avail - naturalH) / 2 : contentTop;
   const cx = (i: number) => margin + colW * i + colW / 2;
@@ -207,6 +226,8 @@ function layoutAt(spec: DiagramSpec, contentTop: number, pt: number, fit?: SeqFi
   let maxX = fit ? margin + n * colW + 0.1 : SLIDE_W - margin + 0.1;
   for (const f of frags) { minX = Math.min(minX, f.x); maxX = Math.max(maxX, f.x + f.w); }
   for (const nt of notes) { minX = Math.min(minX, nt.x); maxX = Math.max(maxX, nt.x + nt.w); }
+  // The label beside the last participant's message to itself reaches past the last column (#1321).
+  if (fit) for (const m of msgs) if (m.self && m.label) maxX = Math.max(maxX, m.fromX + SELF_LABEL_X + Math.min(SELF_LABEL_W, estTextWidth(m.label, pt) / 72 + 0.05));
   return {
     pt,
     parts: partLayout,
@@ -291,14 +312,14 @@ export function paintSequence(dt: DrawTarget, lay: SeqLayout, theme: ThemeConfig
   for (const m of lay.msgs) {
     dt.beginGroup();
     if (m.self) {
-      const lw = 0.45;
+      const lw = SELF_LINE_W;
       const lh = 0.28;
       dt.line({ x: m.fromX, y: m.y }, { x: m.fromX + lw, y: m.y }, { color: lineColor, width: w, dash: m.dash, arrow: false });
       dt.line({ x: m.fromX + lw, y: m.y }, { x: m.fromX + lw, y: m.y + lh }, { color: lineColor, width: w, dash: m.dash, arrow: false });
       dt.line({ x: m.fromX + lw, y: m.y + lh }, { x: m.fromX, y: m.y + lh }, { color: lineColor, width: w, dash: m.dash, arrow: true, openArrow: m.async });
       if (m.label) {
         dt.text([{ text: m.label, fontSize: lay.pt, fontFace: fonts.body, color: labelColor, bold: false }],
-          { x: m.fromX + lw + 0.08, y: m.y, w: SELF_LABEL_W, h: 0.3 }, { align: "left", valign: "middle", shrink: true });
+          { x: m.fromX + SELF_LABEL_X, y: m.y, w: SELF_LABEL_W, h: 0.3 }, { align: "left", valign: "middle", shrink: true });
       }
     } else {
       dt.line({ x: m.fromX, y: m.y }, { x: m.toX, y: m.y }, { color: lineColor, width: w, dash: m.dash, arrow: true, openArrow: m.async });
