@@ -182,6 +182,7 @@
 
 - **流れ図** — 線が関係のない箱を横切らず、「はい」「いいえ」は自分の線のすぐ横に出ます。担当の帯・グループの枠・戻る線が、題名やスライドの外にはみ出しません（[#1098](https://github.com/zyuuryuu/slidecraft/issues/1098)・[#1113](https://github.com/zyuuryuu/slidecraft/issues/1113)・[#1115](https://github.com/zyuuryuu/slidecraft/issues/1115)）。
 - **グラフの数字** — 数字どうし、線、棒と重なりません。軸の数字は「50,000」の書き方にそろえ、左右の目盛りの 0 を同じ高さに置きます。円グラフの題名は円の真上に出て、6% ほどの狭い扇にも割合を書きます（[#1129](https://github.com/zyuuryuu/slidecraft/issues/1129)・[#1205](https://github.com/zyuuryuu/slidecraft/issues/1205)・[#1213](https://github.com/zyuuryuu/slidecraft/issues/1213)・[#1223](https://github.com/zyuuryuu/slidecraft/issues/1223)）。
+- **シーケンス図の文字** — 本文や表と並べたシーケンス図の文字を、置き場所に合わせた大きさにします。補足（`Note`）は、箱を文字に合わせて広げるか折り返すので、文字だけが小さくなることがなくなりました（[#1320](https://github.com/zyuuryuu/slidecraft/issues/1320)）。
 - **4 象限の図** — 点の名前が、中央の線や領域の名前に重なりません（[#1175](https://github.com/zyuuryuu/slidecraft/issues/1175)）。
 - **数字カード** — 「420時間」「123,456 億円」のような値が、途中で折れて下の行に重なる問題を直しました。
 
@@ -200,6 +201,7 @@
 ### 分かっている制限
 
 - 内蔵テンプレート「Executive」の円グラフでは、項目が 5 つ以上あると、5 つ目からの紫と桃色がテンプレートの色から浮きます。`colors` で項目の色を決めると避けられます（[#1278](https://github.com/zyuuryuu/slidecraft/issues/1278)）。
+- 登場人物が 4 人のシーケンス図を、10 行の本文や 6 行の表と並べると、テンプレートによっては文字が 8pt より小さくなります。そのページは課題の一覧で知らせます。図を別のスライドに分けると避けられます（[#1320](https://github.com/zyuuryuu/slidecraft/issues/1320)）。
 - SlideCraft から上書きした Windows では、インストール先のフォルダの名前が `SlideCraft` のまま残ります。動きには影響しません。
 
 1 件ずつの詳しい記録は [docs/shipped.md](docs/shipped.md) にあります。

@@ -46,7 +46,7 @@ A minor release with major gains in **the range of charts and diagrams, pages th
 
 - **All six built-in templates were refined** — one left edge, larger numbers, and soft panels behind comparisons and cards. Slides with little content get wider spacing and larger text inside their boxes.
 - **Text and figures** go side by side or one below the other, whichever reads better.
-- **Larger text in charts and diagrams.** Flowcharts that would be too small to read are rearranged.
+- **Larger text in charts and diagrams.** Flowcharts that would be too small to read are rearranged, and sequence diagrams pick a text size that suits the space they get.
 - **Chart colors** come from the template's theme. Increases are green and decreases red.
 - **Better line breaks** — Japanese titles, body text, tables and cards no longer break in the middle of a word.
 - **The review warns only about visible problems**, so false overflow warnings are now rare.
