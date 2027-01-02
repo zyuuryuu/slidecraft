@@ -42,12 +42,12 @@ export function getAuthoringGuide(s: Session) {
         "成否判定は 1 行：成功＝結果に {ok:false} も isError:true も無いこと。read 系と export_pptx は payload をそのまま返し ok キーを持たない（無い＝成功）。{ok:false, error, code} はモデル化済みの拒否（正常な戻り・クラッシュではない）— error を読んで直して再実行する。isError:true は未モデル化クラッシュ専用",
       mutationEnvelope:
         "編集は {ok, changed, diagnostics, still?, otherIssues?, hints, afterMd?} を返す。diagnostics は必ず直す課題（warn）のうち、この編集で増えたものと、触ったスライドのまだ伝えていないもの。同じ文は 2 度返さない：触ったスライドに残っている既読の課題は still に番号と id、ほかは otherIssues の件数。わざと残すならそのままでよい。全部（見ておくとよい info も）は get_deck_issues で、直し終えてから 1 回。afterMd は渡した Markdown と違う形で入ったときだけ（図の自動保持など。無ければ渡したとおり・layout が選ばれたレイアウト）。changed:false は本当の no-op（undo 対象なし）。hints は代わりに直してくれるツール（key-value→convert_bullets_to_table・枠が足りない→augment_template）。スライドは自動では分割されない：収まらない分は警告になるので、短くする・配置を変える・分ける（split_overflowing_slides は溢れた全スライドを機械的に分ける）から選ぶ",
-      editing: "1 枚直すなら set_slide_markdown（図/mermaid を自動保持）。set_deck_markdown は deck 全体の置換で図を保持しないので単スライド編集には使わない",
+      editing: "1 枚直すなら set_slide_markdown（図/mermaid を自動保持）。set_deck_markdown は deck 全体の置換で、図を保持しない",
       layouts:
         "レイアウト名は上の format の一覧（このテンプレに解決済み）から選ぶ。無指定は role ベースで自動解決（autoSelectLayout）。このテンプレに無い名前を pin しても自動解決に代替され、get_deck_issues が unknown-layout-pin で告知する（役割/レイアウト名は著者が増やせない）",
       images: "埋め込み画像は ![alt](data:image/…;base64,…) の data URI のみ（可搬・XSS 安全）。他のスキーム（http/相対パス）は画像にならずテキスト扱い",
       export:
-        "export_pptx は native-vector のみ。変換不能な Mermaid（gitGraph / sankey / C4 等）は onUnsupportedMermaid=reject（既定・正確なエラー）か skip（そのスライドを落として skipped で報告）— 黙って消えることはない。事前に validate_deck の exportReadiness で確認できる",
+        "export_pptx は native-vector のみ。変換不能な Mermaid（gitGraph・sankey・C4 等）は onUnsupportedMermaid=reject（既定・エラー）か skip（そのスライドを落として skipped で報告）— 黙って消えることはない。事前に validate_deck の exportReadiness で確認",
     },
     seeAlso: {
       patterns: "経営報告のページ（KPI・増減要因・予実・案の比較・ロードマップ・承認の依頼など）は、白紙から書く前に get_slide_pattern で型を選び、中身を入れ替える",

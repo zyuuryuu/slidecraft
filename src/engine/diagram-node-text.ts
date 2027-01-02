@@ -120,6 +120,16 @@ const lineWidth = (node: Node, box: Box, pt: number): number =>
 const oneLine = (node: Node, box: Box, pt: number): boolean =>
   lineH(pt) <= innerHeight(node, box) && widthOf(node.label, pt) <= lineWidth(node, box, pt);
 
+/** The least width (inches, 0.75 = a name of four full-width characters, up to `most`) at which the node's name fits a
+ *  box of height `h` at `pt`. */
+export function leastWidth(node: Node, h: number, pt: number, most: number): number {
+  for (let w = 0.75; w < most; w += 0.05) {
+    const { box } = nodeLabelBox(node, { x: 0, y: 0, w, h });
+    if (!isClassBox(node) && !node.sublabel && (oneLine(node, box, pt) || broken(node, box, pt))) return w;
+  }
+  return most;
+}
+
 /** Do the node's texts fit at `k` times their size? `wrap` = its label may break into lines. */
 function fits(node: Node, pos: Box, fonts: ReturnType<typeof nodeFonts>, k: number, wrap: boolean): boolean {
   if (isClassBox(node)) {

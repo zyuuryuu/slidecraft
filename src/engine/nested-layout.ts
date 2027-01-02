@@ -16,6 +16,7 @@ import {
 import { flowAxes, loopRoom, routeLevel, type FlowBox, type Level, type LevelEdge, type Surroundings } from "./level-routes";
 import { estTextWidth } from "./draw-target";
 import { linesOfMovedBoxes } from "./moved-lines";
+import { leastWidth } from "./diagram-node-text";
 
 const MARGIN_X = 0.8;
 const MARGIN_BOTTOM = 0.3;
@@ -23,6 +24,10 @@ const PAD = 0.22; // inside a frame
 /** The strip a frame's name stands in (inches, before scaling): it holds 12pt down to two thirds of the size. */
 export const NAME_H = 0.36;
 const FRAME_NAME_PT = 11;
+/** Where the flow runs across, `layout.node_width` below this makes each column only as wide as its longest name needs:
+ *  a figure in half a slide then keeps its direction and its branches (figure-arrange asks for it). */
+export const HUG_WIDTH = 1.5;
+const HUG_PT = 11; // the size the names then have at least, before scaling
 const LABEL_PT = 13; // what is kept free for a line's label: 12pt on the slide, in a figure drawn a little smaller
 const LABEL_H = 0.22;
 const MAX_LABEL = 1.8;
@@ -194,6 +199,15 @@ export function nestedLayout(spec: DiagramSpec, contentTop: number): NodePositio
   const byId = new Map(spec.nodes.map((n) => [n.id, n]));
   const names = new Map(spec.groups.map((g) => [g.id, g.label]));
 
+  const widths = new Map<string, number>();
+  if (across && nw < HUG_WIDTH) {
+    for (const { rows } of tree.levels.values()) for (const ids of rows) {
+      const own = ids.flatMap((id) => (names.has(id) || isMarker(byId.get(id)!) ? [] : [byId.get(id)!]));
+      const width = Math.max(0, ...own.map((n) => leastWidth(n, heights.get(n.id)!, HUG_PT, 2)));
+      for (const n of own) widths.set(n.id, width);
+    }
+  }
+
   /** The gap after a row: the labels that stand in it need their room along the flow, a dot needs less than a box. */
   const gapAfter = ({ rows, edges }: Level, r: number): number => {
     const dots = [rows[r], rows[r + 1]].some((ids) => ids.every((id) => byId.has(id) && !names.has(id) && isMarker(byId.get(id)!)));
@@ -220,7 +234,7 @@ export function nestedLayout(spec: DiagramSpec, contentTop: number): NodePositio
   const place = (id: string): Placed => {
     if (id !== "" && !names.has(id)) {
       const node = byId.get(id)!;
-      const [w, h] = isMarker(node) ? [MARKER_SIZE, MARKER_SIZE] : [nw, heights.get(id)!];
+      const [w, h] = isMarker(node) ? [MARKER_SIZE, MARKER_SIZE] : [widths.get(id) ?? nw, heights.get(id)!];
       const [ml, cl] = across ? [w, h] : [h, w];
       return { boxes: new Map([[id, { m: 0, c: 0, ml, cl }]]), ml, cl, axis: cl / 2 };
     }

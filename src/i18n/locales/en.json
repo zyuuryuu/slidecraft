@@ -433,7 +433,8 @@
     "dashed": "Dashed",
     "color": "Color",
     "startPosition": "Start Position",
-    "resetStartPosition": "Reset start position"
+    "resetStartPosition": "Reset start position",
+    "arrowHead": "Arrowhead"
   },
   "generateSlide": {
     "buttonTitle": "Add a table of contents",
@@ -856,7 +857,10 @@
       "yHigh": "Top end",
       "useSizes": "Show points as sized circles",
       "fillArea": "Filled areas",
-      "add": {"colors": "+ Colors by name", "phases": "+ Phases"},
+      "add": {
+        "colors": "+ Colors by name",
+        "phases": "+ Phases"
+      },
       "refused": {
         "number": "Enter a number (for example 1250 or -3.5). The current value is kept.",
         "last": "The last one can't be deleted."
@@ -870,9 +874,27 @@
       "sublabelOf": "Note of box {{n}}",
       "arrows": "Arrow labels ({{n}})",
       "lines": "Line style",
-      "linesHint": "width, dashes, color, start point",
+      "linesHint": "width, dashes, arrowhead, color, start point",
       "source": "Details",
-      "sourceHint": "Edit the figure's source"
+      "sourceHint": "Edit the figure's source",
+      "direction": "Direction",
+      "directions": {
+        "LR": "Left to right",
+        "TB": "Top to bottom",
+        "RL": "Right to left",
+        "BT": "Bottom to top"
+      },
+      "boxLooks": "Box style",
+      "boxLooksHint": "fill, border and text color",
+      "box": "Box to style",
+      "colors": {
+        "fill": "Fill",
+        "border": "Border",
+        "font_color": "Text"
+      },
+      "auto": "auto",
+      "borderDash": "Dashed border",
+      "toAuto": "Reset to auto"
     },
     "table": {
       "size": "header + {{rows}} rows × {{cols}} columns",

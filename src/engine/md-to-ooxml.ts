@@ -8,6 +8,7 @@ import type { Paragraph, InlineSegment } from "./slide-schema";
 import { isSafeHref } from "./md-inline";
 import { SIGN, signParts } from "./real-bold";
 import { indentAttrs, spreadXml, type LevelSpacing } from "./list-indent";
+import type { DrawnParagraph } from "./list-markers";
 
 /** XML text/attribute escape (& < > ") — shared by every OOXML writer that inlines user text. */
 export function escXml(s: string): string {
@@ -77,7 +78,7 @@ export function segmentToRun(seg: InlineSegment, style: RunStyle = {}): string {
  *  A `### heading` line is bold (#1091): inside a body box nothing else tells it from the text below it.
  *  `fonts`: the typefaces of bold runs and of a number's minus sign, when the box's own do not do (real-bold).
  *  `spcBef`: the wider gap above this paragraph on a sparse slide (spreadXml), else "" = inherited. */
-export function paragraphToOoxml(para: Paragraph, link?: LinkResolver, szPt?: number, levels?: readonly LevelSpacing[], spcBef = "", fonts?: RunFontXml): string {
+export function paragraphToOoxml(para: DrawnParagraph, link?: LinkResolver, szPt?: number, levels?: readonly LevelSpacing[], spcBef = "", fonts?: RunFontXml): string {
   const baseAttrs = szPt !== undefined ? [`sz="${Math.round(szPt * 100)}"`] : undefined;
   const runs = para.segments.map((seg) => segmentToRun(seg, { link, baseAttrs, signFontXml: fonts?.sign, bold: para.heading, ...(seg.bold || para.heading ? { fontXml: fonts?.bold } : {}) })).join("");
   // Follow the slide master's bullet style — never force a glyph. Bullet lines
@@ -94,7 +95,7 @@ export function paragraphToOoxml(para: Paragraph, link?: LinkResolver, szPt?: nu
   const pPr = !para.bullet
     ? `<a:pPr${ind}>${spcBef}<a:buNone/></a:pPr>`
     : para.ordered
-      ? `<a:pPr${ind}${lvl}>${spcBef}<a:buFontTx/><a:buAutoNum type="arabicPeriod"/></a:pPr>`
+      ? `<a:pPr${ind}${lvl}>${spcBef}<a:buFontTx/><a:buAutoNum type="arabicPeriod"${para.startAt ? ` startAt="${para.startAt}"` : ""}/></a:pPr>`
       : spcBef ? `<a:pPr${ind}${lvl}>${spcBef}</a:pPr>`
       : ind || lvl ? `<a:pPr${ind}${lvl}/>` : "";
   return `<a:p>${pPr}${runs}</a:p>`;

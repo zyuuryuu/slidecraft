@@ -20,6 +20,7 @@ import { orderedBodies } from "./template-catalog";
 import { slideFigures } from "./slide-figures";
 import { isGroupedSlide, slideMarker } from "./slide-markers";
 import { baseLineFactor } from "./list-indent";
+import { continuedNumbers } from "./list-markers";
 import { bodyTextFit, bodyTextHeightPt, type FitStyle } from "./text-fit";
 import { stackArea } from "./stack-area";
 import { bodyPlaceholders } from "./visual-placement";
@@ -139,7 +140,8 @@ function balancedHalves(paragraphs: readonly Paragraph[], style: Style): Paragra
   let best: { parts: Paragraph[][]; h: number } | undefined;
   for (let k = 1; k < units.length; k++) {
     if (units[k - 1].some((p) => p.heading)) continue; // 見出しだけを列の終わりに残さない
-    const parts = [units.slice(0, k).flat(), units.slice(k).flat()];
+    const first = units.slice(0, k).flat();
+    const parts = [first, continuedNumbers(first, units.slice(k).flat())]; // #1351: 右の列の番号は左の続き
     const h = Math.max(...parts.map((p) => heightIn(p, style, w)));
     if (!best || h < best.h) best = { parts, h };
   }

@@ -32,7 +32,7 @@ export const DIAGRAM_TYPES: Record<DiagramType, DiagramTypeInfo> = {
   flowchart: {
     label: "フローチャート",
     hint: "process / flow / decision logic — boxes & arrows",
-    shape: `Use "nodes" (id, label, shape ∈ rect|rounded_rect|diamond|circle|oval|hexagon|stadium|subroutine|parallelogram|cylinder, optional class/group) and "edges" (from, to, optional label, optional "style":{"dash":true}). "classDefs" + "groups" are optional.
+    shape: `Use "nodes" (id, label, shape ∈ rect|rounded_rect|diamond|circle|oval|hexagon|stadium|subroutine|parallelogram|cylinder, optional class/group) and "edges" (from, to, optional label, optional "style":{"dash":true,"width":3.5,"arrow":false}). "classDefs" + "groups" are optional.
 Optional on a node: "sublabel" = one short extra line in the box (a note, or a number such as "−12%", which is drawn large).
 Who does what (swimlanes): "lanes":[{"id":"...","label":"..."}] and "lane":"<lane id>" on EVERY node. Use lanes or groups, not both.
 Frames around boxes: "groups":[{"id":"...","label":"..."}] and "group":"<group id>" on the nodes; a frame inside a frame has "parent":"<outer group id>".
@@ -131,7 +131,7 @@ function baseDiagramPrompt(): string {
 Return a SINGLE JSON object — no prose, no code fence. Common fields:
 - "type": the diagram type (fixed below — do NOT change it)
 - "title": a heading over this figure (optional). Set it when the slide holds two or more figures, to tell them apart; a lone figure's title is not drawn (except xychart / scatter / radar), so put it in the slide title instead
-- "direction": "TB" | "LR" | "BT" | "RL" (node-based diagrams; default "TB")
+- "direction": "TB" | "LR" | "BT" | "RL" (node-based diagrams; default "TB"). It is kept wherever the text can be read; for a figure beside text, 5 or more steps with labels on the arrows need "TB"
 - "nodes": REQUIRED array — use [] for pure chart types (gantt / xychart / radar / kpi / quadrant)
 - plus the type-specific field(s) shown for your type below.
 
