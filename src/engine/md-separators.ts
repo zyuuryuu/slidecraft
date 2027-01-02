@@ -72,6 +72,26 @@ export function detectSeparator(lines: string[]): SeparatorType | null {
   return null;
 }
 
+/** The `#` title of a slide in columns, looked for from line `from`. What stands before it is returned in `before`, to be
+ *  read like the rest (#1331: it vanished); only a marker with nothing of its own goes to `early` (#1137), for the cell
+ *  that starts after the title. `next` = the line after the title. A `#` inside a ``` fence is not a title. */
+export function titleOfColumns(lines: string[], from: number, sepType: SeparatorType): { title?: string; before: string[]; early?: string; next: number } {
+  let fenced = false;
+  const at = lines.findIndex((l, i) => {
+    if (i < from) return false;
+    if (isFenceLine(l)) fenced = !fenced;
+    return !fenced && /^#\s+/.test(l.trim());
+  });
+  if (at < 0) return { before: [], next: from };
+  const before = lines.slice(from, at);
+  let early: string | undefined;
+  while (before.length > 0 && (before[before.length - 1].trim() === "" || matchSeparator(before[before.length - 1])?.type === sepType)) {
+    const line = before.pop()!;
+    if (line.trim()) early = line;
+  }
+  return { title: lines[at].trim().replace(/^#+\s+/, ""), before, early, next: at + 1 };
+}
+
 // ── Split lines by separator comment ──
 
 /** Sections between `sepType` separators, plus the 1-based ordinals of the sections whose separator

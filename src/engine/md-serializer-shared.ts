@@ -7,6 +7,7 @@
 import { markLine } from "./figure-marks";
 import type { SlideIR, PlaceholderContent, Paragraph, FigureBlock } from "./slide-schema";
 import { slideFigures } from "./slide-figures";
+import { isLayoutBlock } from "./layout-block-parse";
 import { slideArrange } from "./figure-placement";
 import { serializeInline } from "./md-inline";
 import { tableToMarkdown } from "./md-table";
@@ -150,7 +151,7 @@ function writtenInColumns(slide: SlideIR, figs: readonly FigureBlock[]): boolean
  *  Shared by both serializer readouts (R8: one calculation); the list itself comes from slideFigures. */
 export function columnFigures(slide: SlideIR, all: FigureBlock[] = slideFigures(slide)): FigureBlock[] {
   const inColumns = writtenInColumns(slide, all);
-  const figs = all.filter((f) => f.kind !== "code" && (f.kind !== "image" || inColumns));
+  const figs = all.filter((f) => (f.kind === "code" ? inColumns && isLayoutBlock(f) : f.kind !== "image" || inColumns));
   return figs.filter((f) =>
     f.kind !== "table" ||
     slide.placeholders.some((p) => isBodyIdx(p.idx) && parseInt(p.idx) !== parseInt(f.placeholderIdx)) ||

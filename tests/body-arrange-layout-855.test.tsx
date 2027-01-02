@@ -7,6 +7,7 @@
  * 不変条件: マーカーの無いスライドは byte-identical（arrangedLayout が同じオブジェクトを返す＋既存 golden 不変）、
  * テンプレにレイアウトを足さない。
  */
+import { tableFit, tableRowHeightsEmu, TABLE_CELL } from "../src/engine/table-layout";
 import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync, readdirSync } from "fs";
 import { resolve } from "path";
@@ -109,14 +110,15 @@ const disjoint = (a: { x: number; y: number; w: number; h: number }, b: typeof a
   a.x + a.w <= b.x + 1e-9 || b.x + b.w <= a.x + 1e-9 || a.y + a.h <= b.y + 1e-9 || b.y + b.h <= a.y + 1e-9;
 
 describe("分け方（stack・fill）", () => {
-  it("stack: 本文が上・表がすぐ下（表は要る高さだけ）、元の本文枠の中で重ならない", () => {
+  it("stack: 本文が上・表がすぐ下（枠は残り全部、#1324）、元の本文枠の中で重ならない", () => {
     const s = slideOf(`<!-- arrange: stack -->\n${SHORT}\n\n${TABLE}`);
     const lay = resolved(tech, s);
     const a = slideArrangement(s, lay)!;
     expect(a.mode).toBe("stack");
     expect(a.figure.y).toBeGreaterThan(a.text.y + a.text.h - 1e-9);
     expect(a.figure.w).toBeCloseTo(a.text.w, 9);
-    expect(a.figure.h).toBeLessThan(lay.placeholders.find((p) => p === a.body)!.style.h / 2);
+    expect(a.figure.y + a.figure.h).toBeCloseTo(a.body.style.y + a.body.style.h, 9);
+    expect(a.drawn.h).toBeLessThan(a.body.style.h / 2);
     for (const b of [a.text, a.figure]) expect(inside(b, a.body.style)).toBe(true);
     expect(disjoint(a.text, a.figure)).toBe(true);
     expect(a.issues).toEqual([]);
@@ -184,7 +186,13 @@ for (const [name, get] of [["技術報告", () => tech], ["Pitch", () => pitch]]
         const xml = await zip.file(`ppt/slides/slide${i + 1}.xml`)!.async("string");
         const bodyIdx = a.body.idx;
         close(xfrmAfter(xml, new RegExp(`<p:ph[^>]*idx="${bodyIdx}"`)), a.text);
-        close(xfrmAfter(xml, /<p:graphicFrame>/), a.figure);
+        // The table stands at the top of its box, as high as its rows (#1324: with larger text than the base size).
+        const box = { ...a.figure, fontSize: a.body.style.fontSize };
+        const rows = s.table!.rows;
+        expect(tableFit(rows, box).fontPt).toBeGreaterThan(TABLE_CELL.fontPt);
+        const h = tableRowHeightsEmu(rows, box).reduce((x, y) => x + y, 0) / EMU;
+        expect(h).toBeLessThanOrEqual(a.figure.h + 1e-6);
+        close(xfrmAfter(xml, /<p:graphicFrame>/), { ...a.figure, h });
         const html = card(tpl, i);
         close(previewBox(html, "売上は前年比"), a.text);
         close(previewBox(html, "<table"), a.figure);
