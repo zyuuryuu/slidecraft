@@ -39,6 +39,7 @@ import { drawnSlide } from "./group-draw";
 import { withTakeawayBand } from "./takeaway-band";
 import { withSubtitleBand } from "./subtitle-band";
 import { withSourceRoom } from "./source-room";
+import { contentWidths } from "./column-widths";
 
 export interface SlideArrangement extends Arranged {
   /** The layout's body placeholder that was split. */
@@ -112,16 +113,16 @@ export function arrangedLayout<L extends Arrangeable>(slide: SlideIR, raw: L | u
 function placedFor<L extends Arrangeable>(slide: SlideIR, raw: L): L {
   const layout = snugSubtitle(slide, soloImageLayout(slide, withSubtitleBand(slide, withSourceRoom(slide, raw)))); // #1110: first, so everything below lays out in the room that is left
   const sections = sectionsLayout(slide, layout); // more texts than boxes: the body area is divided for them
-  if (sections !== layout) return sections;
+  if (sections !== layout) return contentWidths(slide, sections);
   const columns = withColumnFigures(slide, layout); // #1140: a figure written in a column goes to that column's box
-  if (columns !== layout) return denseColumns(slide, fitPanels(slide, withTakeawayBand(slide, columns)));
+  if (columns !== layout) return denseColumns(slide, fitPanels(slide, withTakeawayBand(slide, withColumnFigures(slide, contentWidths(slide, layout)))));
   const a = slideArrangement(slide, layout);
   // #973: a visual-only slide's Takeaway / #977: 文字だけのスライドの本文を中央寄りに（図の有無で分かれ、両方は掛からない）
   if (!a) {
     const split = figureSplitLayout(slide, layout, figureAspect); // short text beside a figure: the figure's column is the wider one
     const stacked = autoStackedLayout(slide, split); // #1074: a wide figure that is unreadable beside the text goes below it
     // #1111: more figures than boxes → the body area is divided for them (body-figures).
-    const base = stacked !== split ? stacked : snugSteps(slide, settlePanels(slide, balancedLayout(slide, enlargePanelText(slide, fitPanels(slide, fitHeads(slide, withTakeawayBand(slide, figuresLayout(slide, split))))))));
+    const base = stacked !== split ? stacked : snugSteps(slide, settlePanels(slide, balancedLayout(slide, enlargePanelText(slide, fitPanels(slide, fitHeads(slide, withTakeawayBand(slide, figuresLayout(slide, contentWidths(slide, split)))))))));
     return placedLayout(slide, layout, base); // text and figures that do not read well there are placed anew (body-place)
   }
   return splitBody(layout, a.body, a.text, a.figure);
