@@ -10,7 +10,11 @@
 import type { Paragraph, SlideIR } from "./slide-schema";
 import type { LayoutCatalog } from "./template-catalog";
 import { autoSelectLayout, type LayoutInfo } from "./template-loader";
-import { arrangeSkip, type ArrangeSkip } from "./body-arrange-layout";
+import { arrangeSkip, columnWidthSkip, type ArrangeSkip } from "./body-arrange-layout";
+import { writtenShares, type WidthSkip } from "./column-widths";
+import { columnOrdinals } from "./figure-placement";
+import { drawnSlide } from "./group-draw";
+import { COL_WIDTH_MAX, COL_WIDTH_MIN, columnWidthsField } from "./md-separators";
 import { fieldRowLines, serializeParagraphs } from "./md-serializer-shared";
 import { slideFigures } from "./slide-figures";
 import { hasText } from "./slide-roles";
@@ -37,8 +41,45 @@ function without<K extends keyof SlideIR>(slide: SlideIR, key: K): SlideIR {
   return next;
 }
 
+/** An arranged slide is not written in columns, so it has no column widths either. */
 export function setArrange(slide: SlideIR, arrange: ArrangeKind | undefined): SlideIR {
-  return arrange ? { ...slide, arrange } : without(slide, "arrange");
+  return arrange ? { ...without(slide, "columnWidths"), arrange } : without(slide, "arrange");
+}
+
+/** How many columns can be given a width: 0 = the slide is not in columns, or its kind has widths of its own. */
+export function widthColumns(slide: SlideIR): number {
+  if (isGroupedSlide(slide) || slideMarker(slide)) return 0;
+  const count = Math.max(slide.columnWidths?.length ?? 0, ...columnOrdinals(slide));
+  return count > 1 || slide.columnWidths ? count : 0;
+}
+
+/** What a width field holds: undefined = not a width; null = left to the app. Full-width digits and a % are fine. */
+export function readColumnWidth(text: string): number | null | undefined {
+  const t = text.normalize("NFKC").trim().replace(/\s*%$/, "");
+  if (t === "") return null;
+  const n = /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
+  return n >= COL_WIDTH_MIN && n <= COL_WIDTH_MAX ? n : undefined;
+}
+
+/** Column `n`'s width (1-based), written on its `<!-- col width=40% -->`. */
+export function setColumnWidth(slide: SlideIR, n: number, width: number | null): SlideIR {
+  const widths = Array.from({ length: Math.max(n, slide.columnWidths?.length ?? 0) }, (_, i) => (i === n - 1 ? width : slide.columnWidths?.[i] ?? null));
+  return { ...without(without(slide, "columnWidths"), "arrange"), ...columnWidthsField(widths) };
+}
+
+/** The width (%) each column gets, as drawn. undefined = the app decides them. */
+export function columnPercents(slide: SlideIR): number[] | undefined {
+  const count = widthColumns(slide);
+  return slide.columnWidths && count > 0
+    ? writtenShares(Array.from({ length: count }, (_, i) => slide.columnWidths![i] ?? null)).map((s) => Math.round(s * 100))
+    : undefined;
+}
+
+/** Why a width would do nothing on this slide. */
+export function widthBlock(slide: SlideIR, ctx?: SlideContext): WidthSkip | undefined {
+  const tried = slide.columnWidths ? slide : setColumnWidth(slide, 1, 50);
+  const layout = layoutFor(tried, ctx);
+  return layout && columnWidthSkip(drawnSlide(tried, layout), layout);
 }
 
 export function setSectionBreak(slide: SlideIR, on: boolean): SlideIR {

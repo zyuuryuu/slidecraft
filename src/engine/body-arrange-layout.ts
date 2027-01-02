@@ -39,7 +39,7 @@ import { drawnSlide } from "./group-draw";
 import { withTakeawayBand } from "./takeaway-band";
 import { withSubtitleBand } from "./subtitle-band";
 import { withSourceRoom } from "./source-room";
-import { columnWidths, widthSkip, writtenWidths, type WidthSkip } from "./column-widths";
+import { columnWidths, widthSkip, withWrittenBoxes, writtenWidths, type WidthSkip } from "./column-widths";
 
 export interface SlideArrangement extends Arranged {
   /** The layout's body placeholder that was split. */
@@ -111,7 +111,7 @@ export function arrangedLayout<L extends Arrangeable>(slide: SlideIR, raw: L | u
 }
 
 function placedFor<L extends Arrangeable>(slide: SlideIR, raw: L): L {
-  const layout = snugSubtitle(slide, soloImageLayout(slide, withSubtitleBand(slide, withSourceRoom(slide, raw)))); // #1110: first, so everything below lays out in the room that is left
+  const layout = withWrittenBoxes(slide, snugSubtitle(slide, soloImageLayout(slide, withSubtitleBand(slide, withSourceRoom(slide, raw))))); // #1110: first, so everything below lays out in the room that is left
   const sections = sectionsLayout(slide, layout); // more texts than boxes: the body area is divided for them
   if (sections !== layout) return columnWidths(slide, sections);
   const columns = withColumnFigures(slide, layout); // #1140: a figure written in a column goes to that column's box
@@ -154,7 +154,7 @@ export function arrangeIssues(slide: SlideIR, layout: Pick<LayoutInfo, "placehol
 
 /** Why the widths written in `<!-- col width=40% -->` do nothing on `layout` (the resolved, un-arranged one). */
 export function columnWidthSkip(slide: SlideIR, layout: Pick<LayoutInfo, "placeholders">): WidthSkip | undefined {
-  return slide.columnWidths && widthSkip(slide, sectionsLayout(slide, withSubtitleBand(slide, layout)));
+  return slide.columnWidths && widthSkip(slide, sectionsLayout(slide, withWrittenBoxes(slide, withSubtitleBand(slide, layout))));
 }
 
 const WIDTH_SKIP_TEXT: Record<WidthSkip, string> = {

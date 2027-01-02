@@ -27,7 +27,8 @@ import { sideBySide, stackArea } from "./stack-area";
 import { placementQuality, textQuality } from "./placement-quality";
 import { bodyTextHeightPt } from "./text-fit";
 import { estimateTableRowHeightsIn } from "./table-layout";
-import { placeAt } from "./body-split";
+import { extraBody, placeAt } from "./body-split";
+import { placeholderRole } from "./template-catalog";
 
 const GRID = 12;
 /** 等幅のほかに試す分け方（格子の数）。 */
@@ -138,6 +139,33 @@ function writtenColumns(slide: SlideIR, layout: Columned & Obstacles): { columns
   if (!columns.slice(1).every((c, i) => stackArea([columns[i], c], layout))) return "decorated";
   const own = Array.from({ length: written }, (_, i) => slide.columnWidths![i] ?? null);
   return { columns, shares: writtenShares(own) };
+}
+
+/** 足りない枠を作るときの、列の数の上限と間隔（インチ）。 */
+const MAX_ADDED = 4, COLUMN_GAP_IN = 0.4;
+/** 幅を書いた列に図や表があり、本文の枠が列の数に足りないページに、列の数だけ等幅の枠を作った layout。文だけの列は
+ *  body-sections が作る。足りているとき・作れないときは同じ object。 */
+export function withWrittenBoxes<L extends Columned>(slide: SlideIR, layout: L & Obstacles): L {
+  const figures = slideFigures(slide);
+  if (!slide.columnWidths || isGroupedSlide(slide) || figures.length === 0) return layout;
+  const count = Math.max(slide.columnWidths.length, ...columnOrdinals(slide));
+  const bodies = bodyPlaceholders(layout.placeholders);
+  if (bodies.length === 0 || bodies.length >= count || count > MAX_ADDED) return layout;
+  // 画像の枠のあるレイアウトでは、画像はその枠に入る（visual-placement.imagePlaceholder）。
+  if (figures.some((f) => f.kind === "image") && layout.placeholders.some((p) => placeholderRole(p) === "picture")) return layout;
+  const box = stackArea(bodies, layout)?.box;
+  if (!box) return layout;
+  const w = (box.w - COLUMN_GAP_IN * (count - 1)) / count;
+  const boxes = Array.from({ length: count }, (_, i) => ({ x: box.x + i * (w + COLUMN_GAP_IN), y: box.y, w, h: box.h }));
+  const drawn = new Set(slide.placeholders.map((p) => p.idx));
+  const taken = new Set(layout.placeholders.map((p) => p.idx));
+  const last = bodies[bodies.length - 1];
+  const added = boxes.slice(bodies.length).map((b, i) => {
+    const body = extraBody(last, b, taken);
+    return drawn.has(String(bodies.length + i + 1)) ? body : { ...body, shapeXml: "" }; // 図だけの列の枠は、図に置き換わる
+  });
+  const placed = layout.placeholders.map((p) => { const i = bodies.indexOf(p); return i < 0 ? p : { ...placeAt(p, boxes[i]), resolvedRole: "body" as const }; });
+  return { ...layout, placeholders: [...placed, ...added] };
 }
 
 /** 原稿に書いた幅で列を置いた layout。幅が書いていない・効かないときは undefined。 */
