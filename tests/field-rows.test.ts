@@ -16,7 +16,7 @@ import { readFileSync } from "fs";
 import { resolve } from "path";
 import JSZip from "jszip";
 import { loadTemplate, autoSelectLayout, findLayout, type TemplateData } from "../src/engine/template-loader";
-import { buildCatalog, type LayoutCatalog } from "../src/engine/template-catalog";
+import { buildCatalog, orderedBodies, type LayoutCatalog } from "../src/engine/template-catalog";
 import { parseMd } from "../src/engine/md-parser";
 import { serializeMd } from "../src/engine/md-serializer";
 import { bindContentByRole, resolveBinding, buildFieldMap } from "../src/engine/placeholder-binding";
@@ -162,8 +162,11 @@ describe("Midnight — the variant with the slot is picked and the row binds int
         const s: SlideIR = { layout: entry.name, placeholders: [{ idx: fs.kind, paragraphs: [{ segments: [{ text: "X" }] }] }] };
         const [phIdx] = [...bindContentByRole(s, layout.placeholders).keys()];
         expect(fieldSlotOf(layout.placeholders.find((p) => p.idx === phIdx)!)).toBe(fs.kind);
-        // …and the catalog's body ordinal for the slot is the one the visual route uses.
-        const ord = bodyPlaceholders(layout.placeholders).findIndex((p) => p.idx === phIdx) + 1;
+        // …and the catalog's body ordinal for the slot is the one the visual route uses. A line above the content comes
+        // after every box a visual may take (#1333).
+        const { all, visual } = orderedBodies(layout.placeholders);
+        expect(all.slice(0, visual.length)).toEqual(bodyPlaceholders(layout.placeholders));
+        const ord = all.findIndex((p) => p.idx === phIdx) + 1;
         expect(fs.bodyOrdinal).toBe(ord > 0 ? ord : undefined);
       }
     }

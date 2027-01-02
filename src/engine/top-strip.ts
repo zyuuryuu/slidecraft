@@ -17,6 +17,7 @@ import { planLayoutBlock, type LayoutBlockOpts } from "./layout-block-paint";
 import { figureBackdrop, type MasterPage } from "./figure-backdrop";
 import { estTextWidth } from "./draw-target";
 import { fitTitle } from "./title-fit";
+import { kickerLine } from "./kicker-line";
 import { SLIDE_W } from "./layout-engine";
 import { placedFigures } from "./figure-placement";
 
@@ -113,7 +114,9 @@ export function planTopStrip(slide: SlideIR, layout: LayoutInfo, bound: Readonly
     ...(layout.hidesMasterShapes ? [] : [...(page.masterImages ?? []), ...(page.masterDecorations ?? []), ...(page.masterStaticTexts ?? []).map((s) => s.style)]),
   ].filter((d) => d.w < PANEL_W && d.x > SLIDE_W / 2 && d.y < at + HEIGHT && d.y + d.h > at);
   for (const d of [...marks].sort((a, b) => b.x - a.x)) if (d.x + d.w > right - 3) right = Math.min(right, d.x - GAP);
-  const left = Math.max(right - SLIDE_W / 2, ...textSpan(layout, at, bound).map((t) => t.right + GAP));
+  const kicker = lineOf(row("kicker")).join(" / "), line = kicker ? kickerLine(kicker, layout, bound) : undefined; // #1335
+  const kickerSpan = line && line.rect.y < at + HEIGHT ? [{ right: line.rect.x + line.rect.w }] : [];
+  const left = Math.max(right - SLIDE_W / 2, ...[...textSpan(layout, at, bound), ...kickerSpan].map((t) => t.right + GAP));
 
   const names = chapters.map((p) => p.segments.map((s) => s.text).join(""));
   const now = chapters.findIndex((p) => p.segments.some((s) => s.bold));
