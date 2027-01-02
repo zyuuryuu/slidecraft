@@ -32,6 +32,7 @@ interface ZipStream {
   on(event: "error", cb: (e: Error) => void): ZipStream;
   on(event: "end", cb: () => void): ZipStream;
   resume(): ZipStream;
+  pause(): ZipStream;
 }
 
 function concat(chunks: Uint8Array[], total: number): Uint8Array {
@@ -61,6 +62,37 @@ export function readCappedBytes(file: JSZip.JSZipObject, maxBytes: number): Prom
       })
       .on("error", (e: Error) => reject(e))
       .on("end", () => resolve(concat(chunks, total)))
+      .resume();
+  });
+}
+
+const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c;
+});
+
+/** Does one entry match the CRC-32 the ZIP keeps for it? JSZip does not ask by itself. Streamed, nothing is kept;
+ *  undefined = it unpacks to more than maxBytes, not checked. Rejects when the data cannot be unpacked at all. */
+export function entryCrc32(file: JSZip.JSZipObject, maxBytes: number): Promise<{ matches: boolean; size: number } | undefined> {
+  // JSZip keeps the checksum of a loaded entry here; missing from @types/jszip.
+  const expected = (file as unknown as { _data: { crc32: number } })._data.crc32;
+  return new Promise((resolve, reject) => {
+    let crc = -1;
+    let size = 0;
+    const stream = (file as unknown as { internalStream(type: "uint8array"): ZipStream }).internalStream("uint8array");
+    stream
+      .on("data", (chunk) => {
+        size += chunk.length;
+        if (size > maxBytes) {
+          stream.pause();
+          resolve(undefined);
+          return;
+        }
+        for (let i = 0; i < chunk.length; i++) crc = CRC_TABLE[(crc ^ chunk[i]) & 0xff] ^ (crc >>> 8);
+      })
+      .on("error", reject)
+      .on("end", () => resolve({ matches: ((crc ^ -1) >>> 0) === (expected >>> 0), size }))
       .resume();
   });
 }

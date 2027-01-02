@@ -16,6 +16,7 @@ import type { Paragraph, PlaceholderContent, SlideIR } from "./slide-schema";
 import type { LayoutInfo, PlaceholderInfo, PlaceholderStyle } from "./template-loader";
 import type { Box } from "./draw-target";
 import { fieldSlotOf } from "./field-rows";
+import { orderedBodies } from "./template-catalog";
 import { slideFigures } from "./slide-figures";
 import { isGroupedSlide, slideMarker } from "./slide-markers";
 import { baseLineFactor } from "./list-indent";
@@ -222,6 +223,13 @@ export function sectionedSlide(slide: SlideIR, layout: Pick<LayoutInfo, "placeho
   return { ...slide, placeholders: [...slide.placeholders.filter((p) => p !== text && (lead.length === 0 || p !== callout)), ...parts] };
 }
 
+/** 結論の行の枠のうち、その行が無いので列の文が入るもの（これまでどおりに入れる）。図と表は入れない（#1333）。 */
+function openLines(slide: SlideIR, layout: Pick<LayoutInfo, "placeholders">): number {
+  if (slide.placeholders.some((p) => p.idx === "callout")) return 0;
+  const { all, visual } = orderedBodies(layout.placeholders);
+  return all.filter((p) => !visual.includes(p) && fieldSlotOf(p) === "callout").length;
+}
+
 /**
  * 本文の枠が文の数より少ないページ（上で分けた本文と、列の足りないテンプレートの `<!-- col -->`）に、文の数だけ枠を作った
  * layout。足りているとき・入らないときは同じ object。
@@ -229,7 +237,7 @@ export function sectionedSlide(slide: SlideIR, layout: Pick<LayoutInfo, "placeho
 export function sectionsLayout<L extends Pick<LayoutInfo, "placeholders" | "sectionsOf" | "rules">>(slide: SlideIR, layout: L & Partial<Pick<LayoutInfo, "decorations" | "images" | "staticTexts">>): L {
   const texts = columnTexts(slide)?.map((p) => filled(p.paragraphs));
   const bodies = bodyPlaceholders(layout.placeholders);
-  if (!texts || bodies.length === 0 || bodies.length > 2 || texts.length <= bodies.length) return layout;
+  if (!texts || bodies.length === 0 || bodies.length > 2 || texts.length <= bodies.length + openLines(slide, layout)) return layout;
   const area = stackArea(bodies, layout);
   if (!area) return layout;
   const styles = [area.style, ...denseStyles(area.style)];

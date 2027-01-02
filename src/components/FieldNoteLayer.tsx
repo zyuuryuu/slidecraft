@@ -18,6 +18,7 @@ export function FieldNoteLayer({ note, scale, slideW, slideH }: { note: FieldNot
         height: `${(r.h / slideH) * 100}%`,
         display: "flex",
         alignItems: "center",
+        ...(note.align ? { justifyContent: note.align === "ctr" ? "center" : "flex-end", textAlign: note.align === "ctr" ? "center" as const : "right" as const } : {}),
         fontSize: note.fontPt * (scale / 72),
         color: `#${note.color}`,
         lineHeight: 1.2,

@@ -7,13 +7,15 @@
 import { markLine } from "./figure-marks";
 import type { SlideIR, PlaceholderContent, Paragraph, FigureBlock } from "./slide-schema";
 import { slideFigures } from "./slide-figures";
+import { isLayoutBlock } from "./layout-block-parse";
 import { slideArrange } from "./figure-placement";
 import { serializeInline } from "./md-inline";
 import { tableToMarkdown } from "./md-table";
 import { highlightLine } from "./table-highlight";
 import { orderedNumbers, listItemLine } from "./list-markers";
 import { FIELD_ROWS } from "./field-rows";
-import { beforeAfterRole, takesMark } from "./md-separators";
+import { inWrittenOrder } from "./text-above";
+import { beforeAfterRole, columnLine, takesMark } from "./md-separators";
 import { opensComment } from "./md-comments";
 import { slideMarker, isGroupedSlide } from "./slide-markers";
 import { escapeNoteLines } from "./notes-escape";
@@ -59,6 +61,7 @@ export function slideSeparatorType(
   // #992: text and its one visual sharing a body are not columns — the reader takes no arrange line from a
   // slide split by `<!-- col -->`, so writing the text + figure pair as columns would lose the setting.
   if (slideArrange(slide)) return null;
+  if (slide.columnWidths && !slide.groupKind) return "col"; // a width is written on its column
   const known = slide.groupKind ?? getSeparatorType(layout);
   if (known) return known;
   const figs = slideFigures(slide);
@@ -74,13 +77,15 @@ export function slideSeparatorType(
  *  repeats its own word. */
 export function separatorLine(sepType: string, slide: SlideIR, col: number): string {
   if (takesMark(sepType) && slide.currentSteps?.includes(col)) return `<!-- ${sepType} * -->`;
+  if (sepType === "col") return columnLine(slide.columnWidths?.[col - 1]);
   const word = sepType === "beforeAfter" ? beforeAfterRole(col) : sepType;
   return `<!-- ${word} -->`;
 }
 
-/** The highest current-step column to keep when emitting a step band — so a starred EMPTY trailing
- *  step still round-trips (#401). 0 when nothing applies; capped at the 1..10 body-region range. */
-export function maxCurrentStepCol(sepType: string, slide: SlideIR): number {
+/** The highest column to keep for what its separator says — so a starred EMPTY trailing step (#401), or an
+ *  empty last column with a width, still round-trips. 0 when nothing applies; capped at the 1..10 body-region range. */
+export function lastMarkedCol(sepType: string, slide: SlideIR): number {
+  if (sepType === "col") return Math.min(10, slide.columnWidths?.length ?? 0);
   if (!takesMark(sepType)) return 0;
   return Math.max(0, ...(slide.currentSteps ?? []).filter((n) => n <= 10));
 }
@@ -132,7 +137,7 @@ const isBodyIdx = (idx: string) => /^\d+$/.test(idx) && Number(idx) >= 1 && Numb
 /** Whether the slide was written in columns: its separator kind says so, or its content sits where a slide without
  *  separators never has it — there the text is at 1, an image at 1 and any other visual at 2 beside text, else at 1. */
 function writtenInColumns(slide: SlideIR, figs: readonly FigureBlock[]): boolean {
-  if (isGroupedSlide(slide)) return true;
+  if (isGroupedSlide(slide) || slide.columnWidths) return true;
   if (slide.placeholders.some((p) => p.idx === "0")) return false; // a title slide: idx 1 is its subtitle
   const texts = slide.placeholders.filter((p) => isBodyIdx(p.idx)).map((p) => p.idx);
   const plain = (f: FigureBlock) => parseInt(f.placeholderIdx) === (texts.includes("1") && f.kind !== "image" ? 2 : 1);
@@ -150,7 +155,7 @@ function writtenInColumns(slide: SlideIR, figs: readonly FigureBlock[]): boolean
  *  Shared by both serializer readouts (R8: one calculation); the list itself comes from slideFigures. */
 export function columnFigures(slide: SlideIR, all: FigureBlock[] = slideFigures(slide)): FigureBlock[] {
   const inColumns = writtenInColumns(slide, all);
-  const figs = all.filter((f) => f.kind !== "code" && (f.kind !== "image" || inColumns));
+  const figs = all.filter((f) => (f.kind === "code" ? inColumns && isLayoutBlock(f) : f.kind !== "image" || inColumns));
   return figs.filter((f) =>
     f.kind !== "table" ||
     slide.placeholders.some((p) => isBodyIdx(p.idx) && parseInt(p.idx) !== parseInt(f.placeholderIdx)) ||
@@ -168,10 +173,17 @@ export function singleBodyFigure(slide: SlideIR): boolean {
   return all.some((f) => !cols.includes(f)) || (new Set(idxs).size !== idxs.length && !writtenInColumns(slide, all));
 }
 
-/** One column's Markdown: its text, then its figures (#1140: a column may hold both). */
+/** A text and its figures in the order they were written (#1325), blank-line separated, as lines. */
+function textAndFigures(paragraphs: Paragraph[] | undefined, figs: readonly FigureBlock[]): string[] {
+  const parts = paragraphs && figs.some((f) => f.textAbove !== undefined)
+    ? inWrittenOrder(paragraphs, figs, serializeParagraphs, figureMd)
+    : [...(paragraphs ? [serializeParagraphs(paragraphs)] : []), ...figs.map(figureMd)];
+  return parts.flatMap((part, i) => (i === 0 ? [part] : ["", part]));
+}
+
+/** One column's Markdown: its text and its figures (#1140: a column may hold both). */
 export function columnMd(col: number, figs: readonly FigureBlock[], text: PlaceholderContent | undefined): string[] {
-  const own = figs.filter((f) => parseInt(f.placeholderIdx) === col).map(figureMd);
-  return [...(text ? [serializeParagraphs(text.paragraphs)] : []), ...own].flatMap((part, i) => (i === 0 ? [part] : ["", part]));
+  return textAndFigures(text?.paragraphs, figs.filter((f) => parseInt(f.placeholderIdx) === col));
 }
 
 // ── Body FIGURES (table / diagram / mermaid / code / image) → their Markdown blocks ──
@@ -198,6 +210,12 @@ function figureBody(f: FigureBlock): string {
 /** The single-body form: every body figure in slideFigures order (#392: source order), blank-line
  *  separated, or null. A BEHIND image is a backmost layer, not a body figure — it is emitted SEPARATELY
  *  (md-serializer) alongside the text/figures, never replacing them. */
+export function bodyWithFigures(slide: SlideIR, body: boolean): string[] {
+  const text = body ? getPlaceholder(slide, "1")?.paragraphs : undefined;
+  return textAndFigures(text && serializeParagraphs(text) ? text : undefined, slideFigures(slide));
+}
+
+/** The figures alone (source order), or null. */
 export function figureBlock(slide: SlideIR): string | null {
   const blocks = slideFigures(slide).map(figureMd);
   return blocks.length > 0 ? blocks.join("\n\n") : null;

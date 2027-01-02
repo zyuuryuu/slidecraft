@@ -8,8 +8,10 @@ import type { FigureBlock } from "./slide-schema";
 import type { ParseNotice } from "./parse-notice";
 import { createLineAttacher, linesOf, type FigureLines } from "./figure-line-attach";
 import { tableAt } from "./md-body-table";
-import { matchImageLine, mermaidToFigure } from "./md-slide-lines";
-import { isFenceLine, trimBodyLines } from "./md-separators";
+import { linesToParagraphs, matchImageLine, mermaidToFigure } from "./md-slide-lines";
+import { isFenceLine } from "./md-separators";
+import { cutLines } from "./text-above";
+import { LAYOUT_LANG } from "./layout-block-parse";
 
 const FIGURE_LANGS: ReadonlySet<string> = new Set(["diagram", "mermaid-shapes", "mermaid"]);
 
@@ -19,9 +21,14 @@ export function parseColumn(lines: string[], idx: string, images: boolean, repor
   const found: { figure: FigureBlock; own: FigureLines }[] = [];
   const text: string[] = [];
   const attach = createLineAttacher(report); // the mark / highlight lines right under a visual are its own
+  const cuts: number[] = []; // where each figure stands in `text`
+  const push = (figure: FigureBlock, own: FigureLines) => {
+    found.push({ figure, own });
+    cuts.push(text.length);
+  };
   const add = (figure: FigureBlock) => {
     const own: FigureLines = {};
-    found.push({ figure, own });
+    push(figure, own);
     (figure.kind === "table" ? attach.tableTarget : attach.target)(own);
   };
   for (let i = 0; i < lines.length; i++) {
@@ -33,6 +40,9 @@ export function parseColumn(lines: string[], idx: string, images: boolean, repor
       if (close >= 0 && FIGURE_LANGS.has(lang)) {
         const source = lines.slice(i + 1, close).join("\n");
         add(lang === "mermaid" ? mermaidToFigure(source, idx) : { kind: "diagram", yaml: source, placeholderIdx: idx });
+      } else if (close >= 0 && lang === LAYOUT_LANG) { // #1327: drawn in the column; any other fence stays text
+        attach.other();
+        push({ kind: "code", content: lines.slice(i + 1, close).join("\n"), lang, placeholderIdx: idx }, {});
       } else {
         attach.other();
         text.push(...lines.slice(i, end + 1));
@@ -55,5 +65,10 @@ export function parseColumn(lines: string[], idx: string, images: boolean, repor
     if (line) attach.other();
     text.push(lines[i]);
   }
-  return { text: trimBodyLines(text), figures: found.map(({ figure, own }) => ({ ...figure, ...linesOf([own]) }) as FigureBlock) };
+  // The blank lines around a figure go with it: left in the text they were an empty line that pushed it down the page.
+  const { lines: kept, above } = cutLines(text, cuts);
+  return { text: kept, figures: found.map(({ figure, own }, i) => ({ ...figure, ...linesOf([own]), ...aboveOf(kept, above[i]) }) as FigureBlock) };
 }
+
+/** `textAbove` of a figure with `lines` of its text above it, in paragraphs. */
+const aboveOf = (text: string[], lines: number | undefined) => (lines === undefined ? {} : { textAbove: linesToParagraphs(text.slice(0, lines), { cellHeading: true }).length });

@@ -18,6 +18,7 @@ export type GuardCode =
   | "share-code-invalid" // request_document: used, expired or unknown share code
   | "template-registry-unavailable" // list/use_template: no GUI registry injected (→ create_template)
   | "unknown-template" // use_template: the id isn't in the registry (→ list_templates)
+  | "template-damaged" // new_project / use_template: the .pptx does not match its own checksums (→ take it again from the original)
   // get_slide_image (#109) — screenshots are OPTIONAL; each failure guides instead of blanking:
   | "browser-not-found" // no system Chrome/Edge and no SLIDECRAFT_BROWSER (→ install / point env)
   | "browser-launch-failed" // the resolved browser binary would not start

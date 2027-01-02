@@ -17,7 +17,8 @@ import type { LayoutCatalog, PlaceholderRole } from "./template-catalog";
 import { slideBindingPlan } from "./group-binding";
 import { sortByIdx } from "./placeholder-binding";
 import { TITLE_NS, META_FIELDS } from "./slide-roles";
-import { serializeParagraphs, getPlaceholderText, figureBlock, columnMd, slideSeparatorType, columnFigures, singleBodyFigure, separatorLine, maxCurrentStepCol } from "./md-serializer-shared";
+import { slideFigures } from "./slide-figures";
+import { serializeParagraphs, getPlaceholderText, bodyWithFigures, columnMd, slideSeparatorType, columnFigures, singleBodyFigure, separatorLine, lastMarkedCol } from "./md-serializer-shared";
 
 /**
  * The template context that lets the serializer read a slide back out through the SAME binding
@@ -78,7 +79,7 @@ export function serializeByPlan(slide: SlideIR, layout: string, layoutInfo: Layo
       if (/^\d+$/.test(p.idx) && n >= 1 && n <= 10 && roleOf.get(p.idx) === "body") maxCol = Math.max(maxCol, n);
     }
     for (const f of colFigs) maxCol = Math.max(maxCol, parseInt(f.placeholderIdx));
-    maxCol = Math.max(maxCol, maxCurrentStepCol(sepType, slide));
+    maxCol = Math.max(maxCol, lastMarkedCol(sepType, slide));
 
     for (let col = 1; col <= maxCol; col++) {
       lines.push(separatorLine(sepType, slide, col));
@@ -90,15 +91,13 @@ export function serializeByPlan(slide: SlideIR, layout: string, layoutInfo: Layo
 
   // Single body: idx 1 (only when the binder reads it as BODY — on a ctrTitle layout idx 1 is the
   // subtitle, already emitted above). A lead paragraph can coexist BESIDE a single-body
-  // table/figure (#101) — both emit, body text first, then the figure block.
-  const body = roleOf.get("1") === "body" ? getPlaceholderText(slide, "1") : undefined;
-  if (body) lines.push(body);
-  const fig = figureBlock(slide);
-  if (fig) {
-    if (body || metaCount > 0) lines.push(""); // keep the body/meta block visually separate from the figure
-    lines.push(fig);
-    return;
-  }
+  // table/figure (#101) — both emit, in the order they were written (#1325).
+  const isBody = roleOf.get("1") === "body";
+  const hasText = isBody && !!getPlaceholderText(slide, "1");
+  const figures = slideFigures(slide).length > 0;
+  if (figures && !hasText && metaCount > 0) lines.push(""); // keep the meta block visually separate from the figure
+  lines.push(...bodyWithFigures(slide, isBody));
+  if (figures) return;
 
   for (let idx = 2; idx <= 6; idx++) {
     const text = getPlaceholderText(slide, String(idx));

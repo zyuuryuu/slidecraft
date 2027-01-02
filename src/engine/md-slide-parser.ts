@@ -9,8 +9,9 @@ import { readLayoutName } from "./layout-name";
 import type { SlideIR, DiagramBlock, ImageBlock, PlaceholderContent, FigureBlock } from "./slide-schema";
 import { linesToParagraphs, matchImageLine, mermaidToFigure } from "./md-slide-lines";
 import { parseColumn } from "./md-column";
-import { detectSeparator, splitBySeparator, trimBodyLines, matchSeparator } from "./md-separators";
+import { columnWidthsField, detectSeparator, splitBySeparator, titleOfColumns, trimBodyLines, matchSeparator } from "./md-separators";
 import { extractBodyTables } from "./md-body-table";
+import { cutLines } from "./text-above";
 import { figureFields } from "./slide-figures";
 import { createLineAttacher, isFigureLine, linesOf, reportOrphans, type FigureLines } from "./figure-line-attach";
 import { isTableRow } from "./md-table";
@@ -158,16 +159,9 @@ export function parseSlideBlock(
 
   if (separatorType) {
     // Parse heading first
-    let early: string | undefined; // #1137: a marker written before the title
-    for (let i = cursor; i < lines.length; i++) {
-      const line = lines[i].trim();
-      if (line.match(/^#\s+/)) {
-        title = line.replace(/^#+\s+/, "");
-        early = lines.slice(cursor, i).find((l) => matchSeparator(l)?.type === separatorType);
-        cursor = i + 1;
-        break;
-      }
-    }
+    const { title: heading, before, early, next } = titleOfColumns(lines, cursor, separatorType);
+    title = heading;
+    cursor = next;
 
     // Check for subtitle (blockquote after heading), skipping any blank lines.
     while (cursor < lines.length && lines[cursor].trim() === "") cursor++;
@@ -183,7 +177,9 @@ export function parseSlideBlock(
     const groupContent: string[] = [];
     let groupFence = false;
     let underImage = false; // the hoisted image is the line above: its marks are lifted with it; a column figure's stay in the column
-    for (const ln of lines.slice(cursor)) {
+    let head = 0; // where the lines after the title start in groupContent
+    for (const [n, ln] of [...before, ...lines.slice(cursor)].entries()) {
+      if (n === before.length) head = groupContent.length;
       if (ln.trim().startsWith("```")) groupFence = !groupFence;
       if (!groupFence && isFigureLine(ln.trim()) && (underImage || !groupContent.some((l) => matchSeparator(l)))) { marks.take(ln.trim()); continue; }
       if (ln.trim()) { marks.other(); underImage = false; }
@@ -196,9 +192,10 @@ export function parseSlideBlock(
     }
 
     // Split remaining content by separator
-    const first = groupContent.find((l) => l.trim() !== "");
-    if (early && first && !matchSeparator(first)) groupContent.unshift(early); // it opens the first cell, which has no marker of its own
-    const { sections, currentSections, leading } = splitBySeparator(groupContent, separatorType);
+    const first = groupContent.slice(head).find((l) => l.trim() !== "");
+    if (early && first && !matchSeparator(first)) groupContent.splice(head, 0, early); // it opens the first cell, which has no marker of its own
+    const { sections, currentSections, leading, widths } = splitBySeparator(groupContent, separatorType);
+    if (widths.includes("invalid")) notices?.push({ kind: "column-width-invalid" });
     // #451: body before the FIRST separator is dropped (each section starts at its marker) — title/
     // subtitle/field rows/backdrop are already consumed above, so any non-blank line left here is
     // author text that silently vanishes. Only the parser sees these raw lines, hence a notice.
@@ -230,7 +227,7 @@ export function parseSlideBlock(
     if (image && !image.behind) visuals.push({ f: { kind: "image", ...image }, pos: -1 });
 
     if (placeholders.length === 0 && visuals.length === 0 && !image && !notes?.length) return null;
-    const { diagram, mermaidBlock, table, figures, image: colImage } = figureFields(visuals.sort((a, b) => a.pos - b.pos).map((v) => v.f));
+    const { diagram, mermaidBlock, table, code, figures, image: colImage } = figureFields(visuals.sort((a, b) => a.pos - b.pos).map((v) => v.f));
     image ??= colImage;
 
     return {
@@ -239,6 +236,7 @@ export function parseSlideBlock(
       ...(diagram ? { diagram } : {}),
       ...(mermaidBlock ? { mermaidBlock } : {}),
       ...(table ? { table } : {}),
+      ...(code ? { code } : {}), // a ```layout block in a column
       ...(image ? { image } : {}), // a 最背面 backdrop can ride a grouped slide too
       ...(figures ? { figures } : {}),
       ...(notes?.length ? { notes } : {}),
@@ -248,6 +246,7 @@ export function parseSlideBlock(
       // A statement/quote marker on a grouped slide is superseded by the separator kind (contradictory input).
       ...(separatorType !== "col" ? { groupKind: separatorType } : {}),
       ...(currentSections.length ? { currentSteps: currentSections } : {}), // `<!-- step * -->` (#401)
+      ...columnWidthsField(widths), // `<!-- col width=40% -->` (ADR-0056)
       sourceLineStart: startLine,
       sourceLineEnd: startLine + sourceLen - 1,
     };
@@ -400,7 +399,7 @@ export function parseSlideBlock(
   // is merged into idx "1" the same way plain body text is, appending to an EXISTING idx "1" (a
   // title layout's subtitle) rather than creating a duplicate the serializer would silently drop.
   const trimmedBody = trimBodyLines(bodyLines);
-  const { tables, leftover } = extractBodyTables(trimmedBody);
+  const { tables, leftover: rest, leftoverAt } = extractBodyTables(trimmedBody);
   const lead = bodyLines.findIndex((l) => l.trim() !== ""); // trimBodyLines' offset into bodyLines
   const under = (h: TableLineHolder, t: { start: number; end: number }) => h.at >= lead + t.start && h.at < lead + t.end;
   for (const t of tables) {
@@ -408,6 +407,9 @@ export function parseSlideBlock(
   }
   // A `|…|` line that was not a table after all: its lines have nothing to sit on (never silent).
   reportOrphans(tableLines.filter((h) => !tables.some((t) => under(h, t))), lineDropped);
+  // #1325: where each figure stands in the text that is left (`pos` counts bodyLines, -0.5 = between two of them).
+  const { lines: leftover, above } = cutLines(rest, isTitle ? [] : visuals.map(({ pos }) => leftoverAt.filter((i) => lead + i < pos).length));
+  visuals.forEach((v, i) => { if (above[i] !== undefined) v.f = { ...v.f, textAbove: linesToParagraphs(leftover.slice(0, above[i])).length }; });
   if (leftover.length > 0) {
     const bodyParas = linesToParagraphs(leftover);
     const existing = placeholders.find((p) => p.idx === "1");

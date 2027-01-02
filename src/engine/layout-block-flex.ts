@@ -33,8 +33,8 @@ export const READABLE_PT = 7.95;
 export const STEP_SCALE: Record<FontStep, number> = { small: 0.8, medium: 1, large: 1.25, "1.5em": 1.5, "x-large": 1.6, "xx-large": 2, "xxx-large": 3, "4em": 4, "5em": 5, "6em": 6 };
 const TAG_STEP = { h1: "xx-large", h2: "x-large", h3: "large", p: "medium" } as const;
 
-/** Inherited text properties (CSS inherits color / text-align; size and weight come from the tag). */
-interface Inh { color?: ColorRef; textAlign?: LStyle["textAlign"] }
+/** Inherited text properties, as in CSS. A heading keeps the size of its tag (#1334); the weight always comes from the tag. */
+interface Inh { color?: ColorRef; textAlign?: LStyle["textAlign"]; size?: FontStep }
 
 export interface Laid {
   node: LNode;
@@ -200,12 +200,13 @@ function layText(written: LNode & { t: "text" }, availW: number, ctx: LayoutCtx,
   const w = written.style.width ?? availW; // the box the text is drawn (and PowerPoint wraps) in
   const textAlign = written.style.textAlign ?? inh.textAlign;
   const { node, mark, em: markEm } = splitListMark(written, textAlign);
-  const indent = (markEm * ctx.basePt * STEP_SCALE[written.style.size ?? TAG_STEP[written.tag]]) / 72;
+  const scale = STEP_SCALE[written.style.size ?? (written.tag === "p" ? inh.size : undefined) ?? TAG_STEP[written.tag]];
+  const indent = (markEm * ctx.basePt * scale) / 72;
   const maxPt = Math.max((w - indent) * 72, 1); // wrap width in pt (estTextWidth is unit-agnostic)
   const bold = node.style.bold ?? node.tag !== "p";
   const em = nodeEm(node, bold, ctx.fonts);
   const wrap = (size: number, less = 0) => wrapToWidth(node.text, maxPt - less, size, { em });
-  const pt = fitHero(ctx.basePt, STEP_SCALE[node.style.size ?? TAG_STEP[node.tag]], (size) => wrap(size).length <= 1);
+  const pt = fitHero(ctx.basePt, scale, (size) => wrap(size).length <= 1);
   const wrapped = node.text ? wrap(pt) : [];
   // Letters and digits come out a little wider or narrower by the app: a line that only just fits may lose its last word's end.
   const tight = wrapped.length > 1 && /[!-~]/.test(node.text) ? wrap(pt, maxPt * (1 - SLACK)) : wrapped;
@@ -249,7 +250,7 @@ export function lay(node: LNode, availW: number, ctx: LayoutCtx, inh: Inh = {}, 
   const w = st.width ?? availW;
   const cw = Math.max(w - pl - pr, 0);
   const gap = (st.gap ?? 0) * (ctx.tight ?? 1);
-  const childInh: Inh = { color: st.color ?? inh.color, textAlign: st.textAlign ?? inh.textAlign };
+  const childInh: Inh = { color: st.color ?? inh.color, textAlign: st.textAlign ?? inh.textAlign, size: st.size ?? inh.size };
   const outerH = forcedH ?? st.height;
   const innerH = outerH !== undefined ? Math.max(outerH - pt - pb, 0) : undefined;
   let kids: Laid[];

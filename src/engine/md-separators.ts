@@ -53,11 +53,26 @@ export function beforeAfterRole(ordinal: number): "before" | "after" {
   return ordinal === 1 ? "before" : "after";
 }
 
+/** `<!-- col width=40% -->` (ADR-0056): HTML's attribute form, as Pandoc and Quarto write a column's width. */
+const COL_WIDTH_RE = /^<!--\s*col\s+width\s*=\s*(.*?)\s*-->$/;
+/** The widths a column may be given (%). */
+export const COL_WIDTH_MIN = 10, COL_WIDTH_MAX = 90;
+/** `40%` / `"40%"` / `'40%'` → 40. Anything else, or a width out of range → undefined. */
+function columnWidthOf(value: string): number | undefined {
+  const m = value.match(/^(["']?)(\d+(?:\.\d+)?)%\1$/);
+  const n = m ? Number(m[2]) : NaN;
+  return n >= COL_WIDTH_MIN && n <= COL_WIDTH_MAX ? n : undefined;
+}
+/** The separator of a column with (or without) a width — the inverse of matchSeparator. */
+export const columnLine = (width: number | null | undefined): string => (width ? `<!-- col width=${width}% -->` : "<!-- col -->");
+
 /** A separator line: `<!-- col|kpi|step|card|compare|before|after -->`, or one with a `*` — the
  *  CURRENT step (#401), the recommended option, the card to look at. Only MARKABLE kinds take it; `<!-- kpi * -->`
  *  etc. stay non-separators. `before`/`after` are ONE family (beforeAfter, #402):
  *  either word opens a region, meaning is POSITIONAL (beforeAfterRole). */
-export function matchSeparator(line: string): { type: SeparatorType; current: boolean } | null {
+export function matchSeparator(line: string): { type: SeparatorType; current: boolean; width?: number | "invalid" } | null {
+  const col = line.trim().match(COL_WIDTH_RE);
+  if (col) return { type: "col", current: false, width: columnWidthOf(col[1]) ?? "invalid" };
   const m = line.trim().match(/^<!--\s*(col|kpi|step|card|compare|before|after)\s*(\*)?\s*-->$/);
   if (!m || (m[2] && !takesMark(m[1]))) return null;
   const type = m[1] === "before" || m[1] === "after" ? "beforeAfter" : (m[1] as SeparatorType);
@@ -72,6 +87,26 @@ export function detectSeparator(lines: string[]): SeparatorType | null {
   return null;
 }
 
+/** The `#` title of a slide in columns, looked for from line `from`. What stands before it is returned in `before`, to be
+ *  read like the rest (#1331: it vanished); only a marker with nothing of its own goes to `early` (#1137), for the cell
+ *  that starts after the title. `next` = the line after the title. A `#` inside a ``` fence is not a title. */
+export function titleOfColumns(lines: string[], from: number, sepType: SeparatorType): { title?: string; before: string[]; early?: string; next: number } {
+  let fenced = false;
+  const at = lines.findIndex((l, i) => {
+    if (i < from) return false;
+    if (isFenceLine(l)) fenced = !fenced;
+    return !fenced && /^#\s+/.test(l.trim());
+  });
+  if (at < 0) return { before: [], next: from };
+  const before = lines.slice(from, at);
+  let early: string | undefined;
+  while (before.length > 0 && (before[before.length - 1].trim() === "" || matchSeparator(before[before.length - 1])?.type === sepType)) {
+    const line = before.pop()!;
+    if (line.trim()) early = line;
+  }
+  return { title: lines[at].trim().replace(/^#+\s+/, ""), before, early, next: at + 1 };
+}
+
 // ── Split lines by separator comment ──
 
 /** Sections between `sepType` separators, plus the 1-based ordinals of the sections whose separator
@@ -82,7 +117,8 @@ export function detectSeparator(lines: string[]): SeparatorType | null {
 export function splitBySeparator(
   lines: string[],
   sepType: SeparatorType,
-): { sections: string[][]; currentSections: number[]; leading: string[] } {
+): { sections: string[][]; currentSections: number[]; leading: string[]; widths: (number | "invalid" | null)[] } {
+  const widths: (number | "invalid" | null)[] = [];
   const sections: string[][] = [];
   const currentSections: number[] = [];
   const leading: string[] = [];
@@ -98,6 +134,7 @@ export function splitBySeparator(
       current = [];
       inSection = true;
       if (sep.current) currentSections.push(sections.length + 1);
+      widths.push(sep.width ?? null);
     } else if (inSection) {
       current.push(line);
     } else {
@@ -109,7 +146,14 @@ export function splitBySeparator(
     sections.push(current);
   }
 
-  return { sections, currentSections, leading };
+  return { sections, currentSections, leading, widths };
+}
+
+/** `SlideIR.columnWidths` of the separators' widths: nothing when no column has one; no empty tail. */
+export function columnWidthsField(widths: readonly (number | "invalid" | null)[]): { columnWidths?: (number | null)[] } {
+  const list = widths.map((w) => (w === "invalid" ? null : w));
+  while (list.length > 0 && list[list.length - 1] === null) list.pop();
+  return list.length > 0 ? { columnWidths: list } : {};
 }
 
 // ── Trim leading/trailing empty lines from body ──

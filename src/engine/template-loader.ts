@@ -21,6 +21,8 @@ import { hasQuoteText, slideMarker, type SlideMarkerKind } from "./slide-markers
 import { parseColorRef, resolveColor } from "./ooxml-resolve";
 import { nestedLevelFontSize } from "./nested-level-font";
 import { textInsets, type TextInsets } from "./text-insets";
+import { stampKickerPlaces, type KickerPlace } from "./kicker-place";
+import type { TableFit } from "./table-layout";
 import { masterParentType, statedText, type StatedText, type TextAnchor } from "./placeholder-inherit";
 import { staticTextFlow, textAngle, type StaticTextFlow } from "./static-text";
 import { presetAdj, roundRectRadius } from "./ooxml-round-rect";
@@ -67,6 +69,7 @@ export interface PlaceholderStyle {
   levelFontSizes?: (number | undefined)[];
   levelSpacing?: LevelSpacing[]; // #954: lvl1-4 の字下げと段落間隔（list-indent.ts）
   levelMarks?: LevelMark[]; // lvl1-4 の行頭記号と文字の色・太さ（list-marker-style.ts・プレビュー専用）
+  tableFit?: TableFit; // #1325: the table in this box keeps this size, chosen while the box was taller (text-below)
   insets?: TextInsets; // #966: 枠の縁と文字の間（text-insets.ts）。無ければ OOXML の既定値
 }
 
@@ -87,6 +90,7 @@ export interface PlaceholderInfo {
   metaIdxConvention?: boolean;
   ownStyle?: boolean; // set per slide (body-split.extraBody): a box the layout does not have, so it carries its text style itself
   figureOf?: string; // #1140: the ordinal of the visual this box takes on THIS slide (column-figures; never on a loaded template)
+  belowOf?: { idx: string; tail: number }; // #1325: this box draws the last `tail` paragraphs of box `idx`, written below a figure (text-below)
   flush?: boolean; // lIns="0" on a template Alledito wrote: one whose columns body-figure-split may re-divide
   slideSized?: true; // style.fontSize was chosen for this slide (panel-settle, panel-heads): the export writes the size on the runs
   anchor?: TextAnchor; // #1014 / #1091: middle or bottom, stated here or on the master (the preview draws it); absent = top
@@ -190,8 +194,10 @@ export interface LayoutInfo {
   hidesMasterShapes?: boolean; // #1135: showMasterSp="0" — the master's shapes, pictures and texts are not drawn here
   recolored?: MasterData; // #1188: its master read with the colour mapping the layout states, when that is a different one
   master?: MasterData; // #99: this layout's own master, when that is NOT the template's primary one (slide-masters.ts)
+  kickerPlace?: KickerPlace; // #1335: on a layout without a Kicker box (kicker-place.ts)
   sourceGap?: number; // set per slide by source-room.ts: inches between the content area and the drawn source note
   sourceLeft?: number; // likewise: the left edge of that note under a card, when it is not the left edge of the text
+  sourceRight?: number; // likewise: where that note ends, when it stands beside the page number
   arranged?: true; // set per slide (body-arrange-layout): how the text is divided is settled; its changed boxes must not be asked again
   sectionsOf?: { style: PlaceholderStyle; bodies: number }; // set per slide by body-sections.ts: the body box(es) its text was divided from
   rules?: { x: number; y: number; w: number; h: number; color: string }[]; // set per slide: thin lines between the sections of the body
@@ -981,6 +987,7 @@ export async function loadTemplate(
     const label = headerLabelOf(l.placeholders.filter(isContentBody)); // the roles are final here
     if (label) label.headerLabel = true;
   }
+  stampKickerPlaces(layouts, primary.data);
   const presentationRels = await readEntryString(zip, "ppt/_rels/presentation.xml.rels", ZIP_LIMITS.xmlEntry);
   const contentTypes = await readEntryString(zip, "[Content_Types].xml", ZIP_LIMITS.xmlEntry);
 
@@ -1101,6 +1108,7 @@ function selectByContent(slide: SlideIR, slideIndex: number, totalSlides: number
     // #397/#398: a `Takeaway:`/`Source:` row prefers a variant with a slot for it (no row → `picked`).
     const chosen = preferFieldVariant(catalog, picked, slide, regions, hasImage);
     // #1074: a figure that would be unreadable beside the text, on columns that cannot be merged → a 1-body layout. #1111: nor with a box too few.
+    if (chosen && slide.columnWidths) return chosen.name; // the author set the columns' widths: they stay columns
     if (chosen) return (oneBodyForStack(slide, chosen, catalog) ?? oneBodyForFigures(slide, chosen, catalog) ?? oneBodyForPlacement(slide, chosen, catalog) ?? chosen).name;
   }
   return fallback;

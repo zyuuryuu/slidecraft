@@ -17,7 +17,7 @@ export const COMMENT_ONLY_RE = /^(?:(?:<!--(?:(?!-->).)*-->|<!--->|<!-->)\s*)+$/
  *  the `arrange: stack|fill` marker (#855), and the `highlight:` emphasis inside a table (ADR-0050).
  *  A payload form (`<!-- note: … -->` etc.) is NOT a directive and stays in the #147
  *  drop class — only the bare markers survive. */
-export const DIRECTIVE_COMMENT_RE = /^<!--\s*(?:slide:|mark:|highlight:|(?:col|kpi|step|card|compare|before|after|note|section|toc|statement|quote|(?:step|card|compare)\s*\*|arrange\s*:\s*(?:stack|fill))\s*-->$)/; // `step *` / `card *` / `compare *` = #401, `arrange: stack|fill` = #855
+export const DIRECTIVE_COMMENT_RE = /^<!--\s*(?:slide:|mark:|highlight:|(?:col|kpi|step|card|compare|before|after|note|section|toc|statement|quote|(?:step|card|compare)\s*\*|arrange\s*:\s*(?:stack|fill)|col\s+width\s*=[^>]*)\s*-->$)/; // `step *` / `card *` / `compare *` = #401, `arrange: stack|fill` = #855, `col width=40%` = ADR-0056
 
 /** #588: a line that is nothing but (optional complete comments, then) an UNCLOSED `<!--` — the
  *  first line of a multi-line comment. `<!-->` / `<!--->` are abrupt closes, not openers. */
