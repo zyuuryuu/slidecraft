@@ -202,6 +202,7 @@
 
 - 内蔵テンプレート「Executive」の円グラフでは、項目が 5 つ以上あると、5 つ目からの紫と桃色がテンプレートの色から浮きます。`colors` で項目の色を決めると避けられます（[#1278](https://github.com/zyuuryuu/slidecraft/issues/1278)）。
 - 登場人物が 4 人のシーケンス図を、10 行の本文や 6 行の表と並べると、テンプレートによっては文字が 8pt より小さくなります。そのページは課題の一覧で知らせます。図を別のスライドに分けると避けられます（[#1320](https://github.com/zyuuryuu/slidecraft/issues/1320)）。
+- 2 つの領域に分けたスライド（`<!-- col -->`）で、どちらかに表を置いて出典（`Source:`）も書くと、2 つ目の領域がプレビューと書き出しに出ません。課題の一覧で知らせます。そのスライドの 1 行目に `<!-- slide: Column.2Body.Equal -->` と書いてレイアウトを決めると避けられます（[#1323](https://github.com/zyuuryuu/slidecraft/issues/1323)）。
 - SlideCraft から上書きした Windows では、インストール先のフォルダの名前が `SlideCraft` のまま残ります。動きには影響しません。
 
 1 件ずつの詳しい記録は [docs/shipped.md](docs/shipped.md) にあります。
