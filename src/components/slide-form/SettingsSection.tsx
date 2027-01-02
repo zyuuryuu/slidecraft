@@ -1,5 +1,5 @@
 /**
- * SettingsSection.tsx — the slide form's slide-level settings (#992): arrange, chapter start, statement / quote
+ * SettingsSection.tsx — the slide form's slide-level settings (#992): arrange, column widths, chapter start, statement / quote
  * and speaker notes, folded under one heading that is open when the slide uses any of them. What a change does
  * to the slide, and when a choice has no effect, is engine/slide-settings. (`step *` is a switch in each step:
  * GroupItems, #990.)
@@ -10,12 +10,13 @@ import { slideNotations, type NotationId } from "../../engine/slide-notations";
 import { slideMarker } from "../../engine/slide-markers";
 import { paragraphsToText } from "../../engine/field-text";
 import { arrangeBlock, setArrange, setNotes, setSectionBreak, setSlideStyle, styleBlock } from "../../engine/slide-settings";
+import ColumnWidths from "./ColumnWidths";
 import FieldTextarea from "./FieldTextarea";
 import GuideRow from "./GuideRow";
 import SettingChoice from "./SettingChoice";
 import type { SectionProps } from "./section";
 
-const FOLDED: readonly NotationId[] = ["arrange", "section", "statement", "quote", "notes"];
+const FOLDED: readonly NotationId[] = ["arrange", "columnWidths", "section", "statement", "quote", "notes"];
 
 export default function SettingsSection({ slide, context, onChange, onEditMarkdown }: SectionProps) {
   const { t } = useTranslation();
@@ -65,6 +66,7 @@ export default function SettingsSection({ slide, context, onChange, onEditMarkdo
               ]}
               onPick={(v) => onChange(setArrange(slide, v === "side" ? undefined : v))}
             />
+            <ColumnWidths slide={slide} context={context} onChange={onChange} />
             <SettingChoice
               notation={marker ?? "statement"}
               label={t("slideForm.settings.style")}

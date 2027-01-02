@@ -41,6 +41,7 @@ const DIRECTIVES = [
   { label: "section", detail: "章扉の宣言（採番・目次の対象）" },
   { label: "toc", detail: "目次スライド（章一覧を自動導出）" },
   { label: "col", detail: "カラム区切り" },
+  { label: "col width=40%", detail: "幅を指定したカラム区切り" },
   { label: "kpi", detail: "KPI 区切り" },
   { label: "step", detail: "ステップ区切り" },
   { label: "card", detail: "カード区切り" },

@@ -12,7 +12,7 @@
  * 「同じ形のレイアウトが 2 つの異なる姿に見えている」を本修正で一致させる。
  *
  * 不変条件:
- *  - **全同梱テンプレの全レイアウトで catalog.bodyCount === bodyPlaceholders(l.placeholders).length**（核）。
+ *  - **全同梱テンプレの全レイアウトで catalog.bodyCount === orderedBodies(l.placeholders).all.length**（核）。
  *  - chrome ∧ role=body を持たない健全テンプレでは完全な no-op（body は 1 件も減らない＝byte-identical）。
  *  - chrome の判定は1本（bodyPlaceholders と同じ isContentBody を共有）——2 箇所に複製しない（#96 の教訓）。
  *  - blast radius: 05_比較表 が content→section に動くので、レイアウト割り当てが動くスライドを golden で明示。
@@ -21,8 +21,9 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import { loadTemplate, autoSelectLayout, type TemplateData } from "../src/engine/template-loader";
-import { buildCatalog, placeholderRole, type LayoutCatalog } from "../src/engine/template-catalog";
+import { buildCatalog, orderedBodies, placeholderRole, type LayoutCatalog } from "../src/engine/template-catalog";
 import { bodyPlaceholders } from "../src/engine/visual-placement";
+import { fieldSlotOf } from "../src/engine/field-rows";
 import type { SlideIR } from "../src/engine/slide-schema";
 
 // #117（統括裁定 C）: Midnight は出荷物でなく入力サンプル（samples/templates/）に移った — 走査対象は縮めずパスだけ追随。
@@ -47,7 +48,7 @@ const load = async (name: string): Promise<{ tpl: TemplateData; catalog: LayoutC
 };
 
 // ── 核: catalog の bodyCount と binding の body 序数が全レイアウトで一致する ──
-describe("#127 catalog.bodyCount === bodyPlaceholders().length（全同梱テンプレの全レイアウト）", () => {
+describe("#127 catalog.bodyCount === 本文の枠の数（全同梱テンプレの全レイアウト）", () => {
   for (const name of BUNDLED) {
     it(`${name}: 全レイアウトで一致`, async () => {
       const { tpl, catalog } = await load(name);
@@ -55,7 +56,10 @@ describe("#127 catalog.bodyCount === bodyPlaceholders().length（全同梱テン
         const e = catalog.find((c) => c.name === l.name)!;
         expect(e, `catalog に ${l.name} が必要`).toBeDefined();
         // catalog の「本文枠は N 個」と、実際に visual/text が入れる body 序数の個数が一致すること。
-        expect(e.bodyCount, `${name} / ${l.name}`).toBe(bodyPlaceholders(l.placeholders).length);
+        expect(e.bodyCount, `${name} / ${l.name}`).toBe(orderedBodies(l.placeholders).all.length);
+        // #1333: 図と表が入る枠は、そこから「内容の上の 1 行」の枠（章の名前・結論）だけを除いたもの。
+        const lines = l.placeholders.filter((p) => ["kicker", "callout"].includes(fieldSlotOf(p) ?? ""));
+        expect(orderedBodies(l.placeholders).all.filter((p) => !bodyPlaceholders(l.placeholders).includes(p) && !lines.includes(p)), `${name} / ${l.name}`).toEqual([]);
       }
     });
   }

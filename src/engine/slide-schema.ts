@@ -88,12 +88,17 @@ export const PlaceholderContentSchema = z.object({
 
 export type PlaceholderContent = z.infer<typeof PlaceholderContentSchema>;
 
+// #1325: how many paragraphs of the text it shares a column (or the body) with were written above a figure; the rest was
+// written below it and is drawn there. Absent = all of them (read it through text-above.ts).
+const TextAboveSchema = z.number().int().min(0).optional();
+
 // ── Diagram block (embedded in a slide) ──
 
 export const DiagramBlockSchema = z.object({
   yaml: z.string(), // raw YAML for DiagramSpec (type: "diagram")
   placeholderIdx: z.string(), // which placeholder to replace with diagram
   marks: z.array(z.lazy(() => FigureMarkSchema)).optional(), // #858: red circle / box over nodes; absent = none
+  textAbove: TextAboveSchema,
 });
 
 export type DiagramBlock = z.infer<typeof DiagramBlockSchema>;
@@ -103,6 +108,7 @@ export const MermaidBlockSchema = z.object({
   placeholderIdx: z.string(),
   svgCache: z.string().optional(), // pre-rendered SVG (set by UI before PPTX generation)
   marks: z.array(z.lazy(() => FigureMarkSchema)).optional(), // #858: over nodes of a native-convertible type
+  textAbove: TextAboveSchema,
 });
 
 export type MermaidBlock = z.infer<typeof MermaidBlockSchema>;
@@ -132,6 +138,7 @@ export const TableBlockSchema = z.object({
   highlights: z.array(TableHighlightSchema).optional(), // tinted columns / rows / cells (ADR-0050); absent = none
   placeholderIdx: z.string().default("1"), // which BODY region the table fills
   marks: z.array(z.lazy(() => FigureMarkSchema)).optional(), // #858: red circle / box over cells; absent = none
+  textAbove: TextAboveSchema,
 });
 
 export type TableBlock = z.infer<typeof TableBlockSchema>;
@@ -142,6 +149,7 @@ export const CodeBlockSchema = z.object({
   content: z.string(), // raw code/log text (newlines preserved), rendered monospace
   lang: z.string().optional(), // fence language hint (yaml/python/log/…), for future highlighting
   placeholderIdx: z.string().default("1"), // which BODY region the code fills
+  textAbove: TextAboveSchema,
 });
 
 export type CodeBlock = z.infer<typeof CodeBlockSchema>;
@@ -213,6 +221,7 @@ export const ImageBlockSchema = z.object({
   behind: z.boolean().optional(),
   // #858: emphasis marks over the (body) image. Absent = none, so existing decks stay byte-identical.
   marks: z.array(FigureMarkSchema).optional(),
+  textAbove: TextAboveSchema,
 });
 
 export type ImageBlock = z.infer<typeof ImageBlockSchema>;
@@ -257,6 +266,9 @@ export const SlideIRSchema = z.object({
   // `<!-- arrange: stack|fill -->`（#855・ADR-0044 D2）: 本文と図・表 1 つを 1 枠に上下（stack）／空いた場所（fill）で
   // 並べる。無印＝横並び（side）で欠落＝byte-identical。適用の判定は figure-placement.slideArrange（R8）
   arrange: z.enum(["stack", "fill"]).optional(),
+  // `<!-- col width=40% -->`: 列ごとの幅（%・左から順。null = 書いていない列）。1 つも書かなければ欠落＝byte-identical。
+  // 幅の割り当ては column-widths.ts（R8）
+  columnWidths: z.array(z.number().min(10).max(90).nullable()).optional(),
   derived: z.literal("toc").optional(), // `<!-- toc -->` 派生スライド。内容は常に再導出し md へはマーカー 1 行のみ書き戻す
   sourceLineStart: z.number().optional(), // for editor↔preview linking
   sourceLineEnd: z.number().optional(),

@@ -4,7 +4,8 @@
  * back for this launch. It connects a gui-role CollabProjection over the Tauri plugin-http fetch and mirrors the
  * host's truth into the active deck via setDeck(next,'commit') on every change, plus an approval channel
  * (collab-approvals.ts): waiting AI clients → the dialog; allowed pairs → the keychain (client-grants-store.ts).
- * The GUI's templates are loaded (collab-seed.ts) when an ALLOWED AI makes its first call (aiActive). A document
+ * The GUI's templates are loaded (collab-seed.ts) when an ALLOWED AI makes its first call (aiActive), and again when the
+ * list changes after that (#1318). A document
  * reaches the host only when the human shares it (openOnHost), and comes back when sharing ends (endSharingDoc) — by the
  * human, or by itself once nobody can use it any more (ADR-0047 D2/D5).
  *
@@ -17,7 +18,7 @@ import { CollabProjection, type CollabStatus, type DocSummary, type FollowTarget
 import { CollabApprovals, type ApprovalSnapshot } from "../ipc/collab-approvals";
 import { loadClientGrants, addClientGrant, markClientGrantsClaimed, removeClientGrant, UnclaimedPairs } from "../ipc/client-grants-store";
 import type { Decision, GrantView } from "../mcp/host-approval";
-import { seedTemplates } from "./collab-seed";
+import { createTemplateFeed } from "./collab-seed";
 import { putOnHost, readNow, readShared, takeBack, unusedDocs } from "./collab-sharing";
 import type { SharedContent } from "./useDocumentStore";
 import { releaseCollab } from "./collab-release";
@@ -47,7 +48,7 @@ export interface UseCollabArgs {
   /** The host's deck → the tab that shows this doc. `isInitial` = the first pull after switching to it (replace the view
    *  WITHOUT an undo step); subsequent AI edits are undoable. */
   applyDeck: (deck: DeckIR | null, isInitial: boolean, docId: string) => void;
-  /** The master registry (useMasterRegistry) — uploaded to the host on 開始 (register_templates) so a
+  /** The master registry (useMasterRegistry) — uploaded to the host (register_templates) so a
    *  connecting AI can list_templates / use_template. The bytes stay host-side; the AI selects by id. */
   masters: MasterEntry[];
   getMasterBytes: (id: string) => Promise<Uint8Array>;
@@ -81,6 +82,7 @@ export function useCollab(args: UseCollabArgs) {
   const [grants, setGrants] = useState<GrantView[] | undefined>(undefined);
   const grantsLoadedRef = useRef(false);
   const chanRef = useRef<CollabApprovals | null>(null);
+  const feedRef = useRef<ReturnType<typeof createTemplateFeed> | null>(null); // this host's template list
   const unclaimedRef = useRef(new UnclaimedPairs());
 
   const projRef = useRef<CollabProjection | null>(null);
@@ -94,6 +96,10 @@ export function useCollab(args: UseCollabArgs) {
   const lastFocusRef = useRef<{ docId: string | null; indices: number[] } | null>(null); // #847: re-sent once connected
   // Synced from an EFFECT (not during render → satisfies react-hooks/refs); start/onDeck all run after commit.
   useEffect(() => { argsRef.current = args; });
+
+  // #1318: templates imported / deleted while an AI is at work reach it too (the first list is sent by onAiActive).
+  const { masters } = args;
+  useEffect(() => { if (aiActive) void feedRef.current?.(masters); }, [aiActive, masters]);
 
   /** Nothing is on the host any more (it stopped or failed) → every shared tab goes on as a local document. */
   const [unseen, setUnseen] = useState<readonly string[]>([]); // #1011: shared docs changed since they were last in front
@@ -195,8 +201,9 @@ export function useCollab(args: UseCollabArgs) {
         },
         onAiActive: () => {
           setAiActive(true);
-          const { masters, getMasterBytes } = argsRef.current;
-          void seedTemplates({ callTool: (n, a) => proj.callTool(n, a), masters, getMasterBytes }).then(() => chan.reportSeed("done")).catch(() => {});
+          const feed = createTemplateFeed({ callTool: (n, a) => proj.callTool(n, a), getMasterBytes: (id) => argsRef.current.getMasterBytes(id) });
+          feedRef.current = feed;
+          void feed(argsRef.current.masters).then(() => chan.reportSeed("done")).catch(() => {});
         },
       });
       chanRef.current = chan;

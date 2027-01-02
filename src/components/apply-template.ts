@@ -10,6 +10,7 @@
  */
 import i18n from "../i18n";
 import { loadTemplate, type TemplateData } from "../engine/template-loader";
+import { assertIntactPptx, DamagedPptxError } from "../engine/pptx-intact";
 import { buildCatalog, assessTemplateHealth, type TemplateHealth } from "../engine/template-catalog";
 import { planRepairs, repairTemplate, type RepairPlan } from "../engine/template-repair";
 import { masterToTemplateSpec, extractLogo, logoForDarkLayouts } from "../engine/master-remake";
@@ -86,6 +87,9 @@ export interface ApplyTemplateResult {
   summary?: IntakeSummary; // "what happened" for the transparency bar (present when ok)
 }
 
+/** #1339: a file that is broken inside is refused in plain words; any other failure keeps its own text. */
+const damagedText = (err: unknown): string | undefined => (err instanceof DamagedPptxError ? i18n.t("applyTemplate.damaged") : undefined);
+
 /**
  * Load bytes → build catalog → assess health. REJECTED (no title/body role) surfaces a parse error
  * and is not applied; ok/degraded is set as the active template. Returns the health so the caller
@@ -111,6 +115,7 @@ export async function applyTemplateBytesWithRepair(
   confirmRepair: (plan: RepairPlan) => Promise<boolean>,
 ): Promise<ApplyTemplateResult> {
   try {
+    await assertIntactPptx(buf);
     const tpl = await loadTemplate(buf);
     const health = assessTemplateHealth(buildCatalog(tpl));
     if (health.status !== "rejected") {
@@ -144,7 +149,7 @@ export async function applyTemplateBytesWithRepair(
     setters.setParseError(i18n.t("applyTemplate.templateUnusable", { reason }));
     return { ok: false, health, repair: plan };
   } catch (err) {
-    setters.setParseError(`Template load failed: ${err instanceof Error ? err.message : String(err)}`);
+    setters.setParseError(damagedText(err) ?? `Template load failed: ${err instanceof Error ? err.message : String(err)}`);
     return { ok: false };
   }
 }
@@ -166,6 +171,7 @@ export async function applyTemplateBytesAsRemake(
   setters: TemplateSetters,
 ): Promise<RemakeResult> {
   try {
+    await assertIntactPptx(buf);
     const source = await loadTemplate(buf);
     const cleanName = stripTemplateExt(name);
     const spec = masterToTemplateSpec(source, {
@@ -191,7 +197,7 @@ export async function applyTemplateBytesAsRemake(
     };
   } catch (err) {
     setters.setParseError(
-      i18n.t("applyTemplate.remakeFailed", {
+      damagedText(err) ?? i18n.t("applyTemplate.remakeFailed", {
         error: err instanceof Error ? err.message : String(err),
       }),
     );
@@ -212,6 +218,7 @@ export async function applyTemplateBytesAsFaithfulRemake(
   setters: TemplateSetters,
 ): Promise<RemakeResult> {
   try {
+    await assertIntactPptx(buf);
     const { bytes, fonts } = await faithfulRemake(buf);
     const remade = await loadTemplate(bytes);
     const health = assessTemplateHealth(buildCatalog(remade));
@@ -240,7 +247,7 @@ export async function applyTemplateBytesAsFaithfulRemake(
       },
     };
   } catch (err) {
-    setters.setParseError(i18n.t("applyTemplate.remakeFailed", { error: err instanceof Error ? err.message : String(err) }));
+    setters.setParseError(damagedText(err) ?? i18n.t("applyTemplate.remakeFailed", { error: err instanceof Error ? err.message : String(err) }));
     return { ok: false };
   }
 }

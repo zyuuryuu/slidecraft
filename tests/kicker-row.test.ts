@@ -183,18 +183,21 @@ describe("variant preference — the auto pick moves to the variant that has the
 
 // #447: Midnight left this list — its +1Kicker variant means the row no longer degrades there
 // (covered by the #447 section). The report family remains slot-less, so the degrade path stays locked.
-describe("never-silent degrade — no kicker slot (committed templates without one)", () => {
+// #1335: where the title leaves room above it, the row is now drawn there and reported as an info (kicker-line-1335.test).
+describe("never-silent — no kicker slot (committed templates without one)", () => {
   for (const [label, file] of [["技術報告", GIJUTSU]] as const) {
-    it(`${label}: the pick is unchanged and the row is reported by name, not dropped silently`, async () => {
+    it(`${label}: the pick is unchanged and the row is drawn above the title and reported by name`, async () => {
       const tpl = await loadTemplate(readFileSync(file));
       const catalog = buildCatalog(tpl);
       const deck = asMiddle(parseMd(KICKER_MD).slides[0]);
       expect(pick(tpl, deck.slides[1])).toBe(pick(tpl, parseMd(ROWLESS_MD).slides[0]));
       const layout = findLayout(tpl, autoSelectLayout(deck.slides[1], 1, 3, catalog))!;
       expect(slideBindingPlan(deck.slides[1], layout).unbound.map((u) => u.idx)).toEqual(["kicker"]);
-      const issues = diagnoseDeck(deck, catalog, tpl.layouts).filter((i) => i.id === "unbound-content");
-      expect(issues).toHaveLength(1);
-      expect(issues[0].message).toContain("Kicker:");
+      const issues = diagnoseDeck(deck, catalog, tpl.layouts).filter((i) => i.slideIndex === 1);
+      expect(issues.filter((i) => i.id === "unbound-content")).toEqual([]);
+      const drawn = issues.filter((i) => i.id === "field-row-rescued");
+      expect(drawn).toHaveLength(1);
+      expect(drawn[0].message).toContain("Kicker:");
     });
   }
 

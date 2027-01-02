@@ -44,3 +44,26 @@ test("ノートに打った --- は、Markdown に切り替えて戻ってもノ
   await page.getByRole("button", { name: "フォーム", exact: true }).click();
   await expect(settings(page).locator("textarea")).toHaveValue("前半\n---\n後半");
 });
+
+test("列の幅を打つと原稿に幅が付き、消すと元どおりになる（ADR-0056）", async ({ page }) => {
+  await page.goto("/");
+  await seedDeck(page, "# 表紙\n\n---\n\n# 受付の時間\n\n<!-- col -->\n- 予約は画面から\n\n<!-- col -->\n" + TABLE + "\n\n---\n\n# まとめ\n\n- 終わり");
+  await select(page, "受付の時間");
+  const md = page.locator("textarea.resize-none");
+  const view = (name: string) => page.getByRole("button", { name, exact: true }).click();
+  await view("Markdown");
+  const before = await md.inputValue();
+  await view("フォーム");
+  await openSettings(page);
+  const width = (n: number) => settings(page).getByLabel(`列 ${n}`);
+  await width(1).click();
+  await page.keyboard.type("30");
+  await expect(width(1)).toBeFocused();
+  await expect(width(2)).toHaveAttribute("placeholder", "70");
+  await view("Markdown");
+  await expect(md).toHaveValue(/<!-- col width=30% -->/);
+  await view("フォーム");
+  await width(1).fill("");
+  await view("Markdown");
+  await expect(md).toHaveValue(before);
+});

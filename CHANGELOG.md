@@ -38,7 +38,7 @@
 >
 > - **スライドを自動では分けなくなりました。** 原稿の 1 枚は、いつも資料の 1 枚です。収まらないときは課題の一覧で知らせます。長い原稿を読み直すと、枚数が前より減ることがあります（[ADR-0053](docs/adr/0053-no-automatic-slide-split.md)）。
 > - **日本語の書き方の指摘（読点・句点・長い箇条書き）をなくしました。**
-> - **同じ原稿でも見た目が変わります。** 変わるのは、内蔵テンプレートの余白・書体・枠の位置、グラフの色と文字の大きさ、流れ図の線と箱の並び、文と図の置き場所、表の揃え（区切り行の `:-:` と `--:` が効くようになりました）、ページ番号（2 枚目から出ます）です。保存済みの `.scft` は中のテンプレートを使い続けますが、図・グラフ・表と、文と図の置き場所は新しい描き方になります。`.scft` の形式は v0.6.0 と同じです。
+> - **同じ原稿でも見た目が変わります。** 変わるのは、内蔵テンプレートの余白・書体・枠の位置、グラフの色と文字の大きさ、流れ図の線と箱の並び、文と図の置き場所、表の後に書いた文の位置（表の下に出ます）、中身の偏った 2〜3 列の幅、Mermaid に書いた色（効くようになりました）、表の揃え（区切り行の `:-:` と `--:` が効くようになりました）、ページ番号（2 枚目から出ます）です。保存済みの `.scft` は中のテンプレートを使い続けますが、図・グラフ・表と、文と図の置き場所は新しい描き方になります。`.scft` の形式は v0.6.0 と同じです。
 > - **前の版の内蔵テンプレートで書き出した PPTX は、書き出し直してください。** PowerPoint で開くと、題名の色や文字の大きさが効いていませんでした。`.scft` は、開くときに自動で直ります。
 >
 > **前の版から変わること（MCP を自分のプログラムから使っている方・互換性）**
@@ -63,6 +63,7 @@
 - **費用などを円の大きさで見せる 2×2 の図** — `quadrant` の点に `size` を書くと、面積が値に比例する円になります。領域の塗り（`highlight`）と点の色（`colors`）も決められます（[#1215](https://github.com/zyuuryuu/slidecraft/issues/1215)）。
 - **入れ子の状態図とグループ** — Mermaid の `state 名前 { … }` や `subgraph` の中の `subgraph` を、枠の中に枠が並ぶ形で描きます（[#268](https://github.com/zyuuryuu/slidecraft/issues/268)）。
 - **図形の中に文字を書ける** — layout ブロック（本文の中にカードや図形を組む書き方）の `<svg>` で、文字・透ける塗り・破線・矢印を使えます。循環、中心と周り、じょうご、重なる円などを、PowerPoint で編集できる図形として描けます。
+- **図の向き・色・矢じりの指定** — 流れ図の向きを、狭い枠でも書いたとおりに保ちます（文字が読めなくなるときだけ変え、課題の一覧で知らせます）。Mermaid の色（`classDef`・`style`・`linkStyle`）、太い線、矢じりの無い線も図に出ます。フォームでも、向き・箱の色・矢じりを選べます（[#1341](https://github.com/zyuuryuu/slidecraft/issues/1341)）。
 - **年表の間隔が、実際の年数に合う** — 期の名前がどれも日付で始まり、古い順に並んでいるときに、間隔を年月の差に合わせます。
 
 #### 表
@@ -76,6 +77,7 @@
 - **要素の多いページを、読みやすく置く** — 結論・図・表・数字・注記・出典など 5〜8 要素のページを 1 枚に収めます。横に並べる・下に置く・2 段に積むなどを比べて、いちばん読みやすい置き方を選びます。小見出しのある長い文は、見出しごとの列に分けます。
 - **数字カードとグラフを 1 枚に並べる** — layout ブロックの中に `<diagram>` で図やグラフを書けます（[#1069](https://github.com/zyuuryuu/slidecraft/issues/1069)）。
 - **主役になる大きな数字と、枠いっぱいに伸びるカード** — 本文の 3〜6 倍の文字（`xxx-large`・`4em` など）を足しました（[#1117](https://github.com/zyuuryuu/slidecraft/issues/1117)）。
+- **2〜3 列の幅を、不均等にできる** — `<!-- col -->` で分けた列の幅を、`<!-- col width=40% -->` やフォームの「列の幅」で決められます。書かないときも、中身が偏ったページでは読みやすい幅に変えます。列ごとにカードや線が付いたレイアウト（内蔵の「Executive」など）では等幅のまま表示し、課題の一覧で知らせます（[ADR-0056](docs/adr/0056-column-widths.md)）。
 - **比較の案とカードを、1 つだけ目立たせる** — 区切りを `<!-- compare * -->` か `<!-- card * -->` にします。フォームの「強調」でも切り替えられます。
 - **右上の札 `Sticker:` と、章の一覧 `Tracker: on`** — 「速報」のような札や、今いる章に色の付いた一覧を、ページの右上に出せます。
 
@@ -154,6 +156,9 @@
 - **図の題名や補足が、黙って消えていた** — 並べた円グラフの題名や、年表の補足が出ます。描けない文字は、課題の一覧で知らせます（[#1114](https://github.com/zyuuryuu/slidecraft/issues/1114)・[#1118](https://github.com/zyuuryuu/slidecraft/issues/1118)）。
 - **Mermaid の流れ図で、箱と線が消えていた** — 空白なしの矢印や `A & B --> C`、日本語の id、`;` の区切りを読みます。読めない書き方のある図は、Mermaid が描いた絵で出します（[#1136](https://github.com/zyuuryuu/slidecraft/issues/1136)）。
 - **カード・列・数字のページ** — 印を題名より前に書くと 1 つ目の項目が消える、左右に分けた図が同じ側に入る、数字が説明の枠に入る、`##` の記号がそのまま出る、という問題を直しました（[#1137](https://github.com/zyuuryuu/slidecraft/issues/1137)・[#1140](https://github.com/zyuuryuu/slidecraft/issues/1140)・[#1184](https://github.com/zyuuryuu/slidecraft/issues/1184)・[#1193](https://github.com/zyuuryuu/slidecraft/issues/1193)・[#1267](https://github.com/zyuuryuu/slidecraft/issues/1267)・[#1276](https://github.com/zyuuryuu/slidecraft/issues/1276)）。
+- **2 つの領域に分けたページ** — 表と出典を一緒に書くと 2 つ目の領域が消える、題より前に書いた出典などが消える、領域の中の layout ブロックが HTML のまま出る、という問題を直しました（[#1323](https://github.com/zyuuryuu/slidecraft/issues/1323)・[#1327](https://github.com/zyuuryuu/slidecraft/issues/1327)・[#1331](https://github.com/zyuuryuu/slidecraft/issues/1331)）。
+- **章の名前（`Kicker:`）** — 出典・2 つの領域・表と一緒に書くと消えることがありました。題の上に出ます（[#1335](https://github.com/zyuuryuu/slidecraft/issues/1335)）。
+- **表や図の後に書いた文が、その下に出る** — 表の上や左に出ていました（[#1325](https://github.com/zyuuryuu/slidecraft/issues/1325)）。
 - **章扉の副題** — AI やフォームで直すと消えることがある問題と、消えないのに警告が出る問題を直しました。会社のテンプレートの章扉でも出ます（[#870](https://github.com/zyuuryuu/slidecraft/issues/870)・[#1089](https://github.com/zyuuryuu/slidecraft/issues/1089)・[#1020](https://github.com/zyuuryuu/slidecraft/issues/1020)）。
 - 本文に打った `---` や閉じていない ` ``` ` で、後ろのスライドが崩れる問題を直しました（[#998](https://github.com/zyuuryuu/slidecraft/issues/998)・[#1017](https://github.com/zyuuryuu/slidecraft/issues/1017)）。
 - 図が 1 つ正しくないと書き出しが英語の 1 文だけで止まっていたのを、どのスライドかと直し方を日本語で出すようにしました（[#1093](https://github.com/zyuuryuu/slidecraft/issues/1093)）。
@@ -164,6 +169,7 @@
 #### 会社のテンプレート
 
 - **会社のデザインが、内蔵のものに置き換わることがあった** — 「テンプレート調整」のあとや、起動してすぐファイルを開いたときに起きていました（[#1084](https://github.com/zyuuryuu/slidecraft/issues/1084)・[#1085](https://github.com/zyuuryuu/slidecraft/issues/1085)）。
+- **壊れたテンプレートを受け取らない** — 中身が壊れた `.pptx` をテンプレートにすると、警告なしで資料ができ、書き出したファイルを PowerPoint で開けませんでした。受け取るときにエラーにして、理由を伝えます（[#1339](https://github.com/zyuuryuu/slidecraft/issues/1339)）。
 - **`.potx` を取り込めるように**しました（[#1092](https://github.com/zyuuryuu/slidecraft/issues/1092)）。
 - **専用のレイアウトが無くても、カード・手順・数字・比較を全部描く** — 3 つ目以降が消えていました。テンプレートの色と書体の、PowerPoint で直せる図形で並べます（[#1109](https://github.com/zyuuryuu/slidecraft/issues/1109)）。
 - **題名・副題・図・本文が消えたり、小さな枠に入ったりしていた** — 題名の枠が無いレイアウトや、本文の上の細い枠を避けて選びます。副題の枠が無いテンプレートでも副題を描き、本文と図が枠より多いページでは面を分けて並べます（[#1050](https://github.com/zyuuryuu/slidecraft/issues/1050)・[#1106](https://github.com/zyuuryuu/slidecraft/issues/1106)・[#1110](https://github.com/zyuuryuu/slidecraft/issues/1110)・[#1111](https://github.com/zyuuryuu/slidecraft/issues/1111)・[#1194](https://github.com/zyuuryuu/slidecraft/issues/1194)）。
@@ -182,7 +188,10 @@
 
 - **流れ図** — 線が関係のない箱を横切らず、「はい」「いいえ」は自分の線のすぐ横に出ます。担当の帯・グループの枠・戻る線が、題名やスライドの外にはみ出しません（[#1098](https://github.com/zyuuryuu/slidecraft/issues/1098)・[#1113](https://github.com/zyuuryuu/slidecraft/issues/1113)・[#1115](https://github.com/zyuuryuu/slidecraft/issues/1115)）。
 - **グラフの数字** — 数字どうし、線、棒と重なりません。軸の数字は「50,000」の書き方にそろえ、左右の目盛りの 0 を同じ高さに置きます。円グラフの題名は円の真上に出て、6% ほどの狭い扇にも割合を書きます（[#1129](https://github.com/zyuuryuu/slidecraft/issues/1129)・[#1205](https://github.com/zyuuryuu/slidecraft/issues/1205)・[#1213](https://github.com/zyuuryuu/slidecraft/issues/1213)・[#1223](https://github.com/zyuuryuu/slidecraft/issues/1223)）。
-- **シーケンス図の文字** — 本文や表と並べたシーケンス図の文字を、置き場所に合わせた大きさにします。補足（`Note`）は、箱を文字に合わせて広げるか折り返すので、文字だけが小さくなることがなくなりました（[#1320](https://github.com/zyuuryuu/slidecraft/issues/1320)）。
+- **シーケンス図の文字** — 本文や表と並べたシーケンス図の文字を、置き場所に合わせた大きさにします。補足（`Note`）は、箱を文字に合わせて広げるか折り返すので、文字だけが小さくなることがなくなりました。自分宛てのメッセージの文字が、次の文字と重なることもありません（[#1320](https://github.com/zyuuryuu/slidecraft/issues/1320)・[#1321](https://github.com/zyuuryuu/slidecraft/issues/1321)）。
+- **流れ図の箱の位置** — 枠の外の箱が、つながる相手とまっすぐ並びます。箱の位置を指定したときも、線が箱の名前に重ならず、囲みが中の箱に合います（[#1328](https://github.com/zyuuryuu/slidecraft/issues/1328)・[#1332](https://github.com/zyuuryuu/slidecraft/issues/1332)）。
+- **表・出典・番号** — 小見出しの下の表は、空きに合わせて文字を大きくします。長い出典は折り返します。章の名前や結論の枠があるレイアウトで、表が題に重なったり見えなくなったりしません。番号付きの箇条書きは、番号と文がくっつかず、2 列に組まれても番号が続きます（[#1324](https://github.com/zyuuryuu/slidecraft/issues/1324)・[#1326](https://github.com/zyuuryuu/slidecraft/issues/1326)・[#1333](https://github.com/zyuuryuu/slidecraft/issues/1333)・[#1350](https://github.com/zyuuryuu/slidecraft/issues/1350)・[#1351](https://github.com/zyuuryuu/slidecraft/issues/1351)）。
+- layout ブロックの外側の要素に書いた `font-size` が、中の文字にも効きます（[#1334](https://github.com/zyuuryuu/slidecraft/issues/1334)）。
 - **4 象限の図** — 点の名前が、中央の線や領域の名前に重なりません（[#1175](https://github.com/zyuuryuu/slidecraft/issues/1175)）。
 - **数字カード** — 「420時間」「123,456 億円」のような値が、途中で折れて下の行に重なる問題を直しました。
 
@@ -194,6 +203,7 @@
 - **Windows** — AI アプリを開いたままでも `.exe` で新しい版を入れられます。インストーラーのアイコンも Alledito のものになりました（[#1038](https://github.com/zyuuryuu/slidecraft/issues/1038)）。
 - **AI とのつながり** — 同じ AI アプリを 2 つ以上開くと先の接続が切れる問題、［許可］の前に AI アプリが終了すると拒否され続ける問題、AI が作った資料が 2 つのタブに出る問題を直しました（#1007・#1008・#1010・#1034）。
 - **AI と共有中の編集** — 送信の瞬間に AI が同じ資料を変えても、入力した文字が残ります。画像を貼り付けたときは、追加できない理由を知らせます（[#1304](https://github.com/zyuuryuu/slidecraft/issues/1304)・[#1307](https://github.com/zyuuryuu/slidecraft/issues/1307)）。
+- **後から取り込んだテンプレートも AI の一覧に出る** — AI が Alledito を使い始めた後に取り込んだテンプレートが出ず、削除したものは残っていました。どちらもすぐに反映します。Alledito を開いていないときの AI への案内からは、不要な AI アプリの再起動を外しました（[#1318](https://github.com/zyuuryuu/slidecraft/issues/1318)・[#1319](https://github.com/zyuuryuu/slidecraft/issues/1319)）。
 - AI が作った資料の名前が、テンプレート名ではなく 1 枚目の題名になります（[#1303](https://github.com/zyuuryuu/slidecraft/issues/1303)）。
 - デスクトップアプリの Claude Code だけが入っている PC でも、✨ AI に Claude Code が出ます（[#1005](https://github.com/zyuuryuu/slidecraft/issues/1005)）。
 - AI アプリだけで使うときも、画面と同じ内蔵テンプレート 6 種を選べます（[#1121](https://github.com/zyuuryuu/slidecraft/issues/1121)）。
@@ -202,7 +212,6 @@
 
 - 内蔵テンプレート「Executive」の円グラフでは、項目が 5 つ以上あると、5 つ目からの紫と桃色がテンプレートの色から浮きます。`colors` で項目の色を決めると避けられます（[#1278](https://github.com/zyuuryuu/slidecraft/issues/1278)）。
 - 登場人物が 4 人のシーケンス図を、10 行の本文や 6 行の表と並べると、テンプレートによっては文字が 8pt より小さくなります。そのページは課題の一覧で知らせます。図を別のスライドに分けると避けられます（[#1320](https://github.com/zyuuryuu/slidecraft/issues/1320)）。
-- 2 つの領域に分けたスライド（`<!-- col -->`）で、どちらかに表を置いて出典（`Source:`）も書くと、2 つ目の領域がプレビューと書き出しに出ません。課題の一覧で知らせます。そのスライドの 1 行目に `<!-- slide: Column.2Body.Equal -->` と書いてレイアウトを決めると避けられます（[#1323](https://github.com/zyuuryuu/slidecraft/issues/1323)）。
 - SlideCraft から上書きした Windows では、インストール先のフォルダの名前が `SlideCraft` のまま残ります。動きには影響しません。
 
 1 件ずつの詳しい記録は [docs/shipped.md](docs/shipped.md) にあります。

@@ -83,14 +83,16 @@ describe("list_templates discovery (#332)", () => {
   it("with no --root (solo), the note leads with the GUI route a fixed-args client (.mcpb) can use (#687)", async () => {
     const client = await connect(null);
     const note = ((await call(client, "list_templates")).data as ListResult).note ?? "";
-    // #727 (ADR-0040 D1/D3): the host starts with the GUI (no 協働を開始 button) and the first connection is allowed in a GUI dialog
-    expect(note.startsWith("Alledito の GUI を起動し")).toBe(true);
+    // #727 (ADR-0040 D1/D3): the host starts with the GUI and the first connection is allowed in a GUI dialog
+    expect(note.startsWith("Alledito を起動してから list_templates をもう一度呼ぶと")).toBe(true);
     expect(note).toContain("［許可］");
-    expect(note).toContain("起動し直す");
-    expect(note).toContain("Claude Desktop は完全に終了して起動し直す");
+    // #1319: every tool call looks for the GUI again (#728), so the AI app is never restarted
+    expect(note).not.toMatch(/起動し直|再起動|MCP クライアント/);
+    // an open solo deck keeps the server solo until it is closed (front-decide.ts host-found-deck-open)
+    expect(note).toMatch(/save_project.*close_document/);
     // the --root / templatePath route stays, but only for clients that can pass --root
     expect(note).toContain("--root を付けて起動できるクライアント（Claude Code・Cursor など）");
-    expect(note.indexOf("Alledito の GUI を起動し")).toBeLessThan(note.indexOf("--root"));
+    expect(note.indexOf("Alledito を起動し")).toBeLessThan(note.indexOf("--root"));
   });
 
   it("never lists a symlink placed in templates/ (no traversal vector)", async () => {

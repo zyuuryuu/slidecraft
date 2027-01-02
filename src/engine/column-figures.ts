@@ -20,7 +20,10 @@ import { bodyPlaceholders, imagePlaceholder, nthBody } from "./visual-placement"
 import { fitTextAndFigure } from "./body-figure-fit";
 import { splitBody } from "./body-split";
 import type { Box } from "./draw-target";
+import { isLayoutBlock } from "./layout-block-parse";
 
+/** Code text fills a text box as it is; every other visual, a ```layout block too (#1327), needs a box of its own. */
+const needsBox = ({ figure: f }: PlacedFigure) => f.kind !== "code" || isLayoutBlock(f);
 const boxOf = ({ x, y, w, h }: Box): Box => ({ x, y, w, h });
 const area = (p: PlaceholderInfo) => p.style.w * p.style.h;
 
@@ -34,7 +37,7 @@ function visualSlot(slots: readonly GroupSlot[], phs: readonly PlaceholderInfo[]
 
 /** `box` given to the visual `p`: split when the column's text is drawn there too, else taken whole. */
 function give<L extends Pick<LayoutInfo, "placeholders">>(layout: L, box: PlaceholderInfo, p: PlacedFigure, text: PlaceholderContent | undefined): L {
-  const shared = text && !isBlankParagraphs(text.paragraphs) && p.figure.kind !== "code" && box.style.w > 0 && box.style.h > 0;
+  const shared = text && !isBlankParagraphs(text.paragraphs) && needsBox(p) && box.style.w > 0 && box.style.h > 0;
   if (!shared) return { ...layout, placeholders: layout.placeholders.map((ph) => (ph === box ? { ...ph, figureOf: p.ordinal } : ph)) };
   // An image the author placed by hand (`rect`) does not follow its box, so the text keeps all of it.
   const byHand = p.figure.kind === "image" && p.figure.rect;
@@ -66,7 +69,7 @@ export function withColumnFigures<L extends Pick<LayoutInfo, "placeholders"> & P
   const bodies = bodyPlaceholders(layout.placeholders);
   const boxes = placed.map((p) => (p.figure.kind === "image" ? imagePlaceholder(layout.placeholders, p.ordinal) : nthBody(bodies, p.ordinal)));
   const holdsText = (box: PlaceholderInfo | undefined) => !!box && !isBlankParagraphs(texts.get(box.idx)?.paragraphs ?? []);
-  if (!placed.some((p, i) => p.figure.kind !== "code" && holdsText(boxes[i]))) return layout;
+  if (!placed.some((p, i) => needsBox(p) && holdsText(boxes[i]))) return layout;
   return placed.reduce((out, p, i) => {
     const box = boxes[i];
     return box && out.placeholders.includes(box) ? give(out, box, p, texts.get(box.idx)) : out;

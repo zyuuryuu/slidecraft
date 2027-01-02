@@ -452,6 +452,21 @@ export function isContentBody(ph: PlaceholderInfo): boolean {
   return placeholderRole(ph) === "body" && ph.inferredFunction !== "chrome" && !ph.headerLabel;
 }
 
+/** #1333: a box for one short line that stands above the content — the chapter's name, or the conclusion above the
+ *  body. No figure, table or second text goes there. */
+const isLineAbove = (ph: PlaceholderInfo, bodies: readonly PlaceholderInfo[]): boolean => {
+  const kind = fieldSlotOf(ph);
+  return kind === "kicker" || (kind === "callout" && bodies.some((b) => b !== ph && !fieldSlotOf(b) && ph.style.y + ph.style.h <= b.style.y));
+};
+
+/** The content bodies in the order visuals and texts take them (by idx), the lines above the content last. `visual` = the
+ *  ones a visual may take. The ONE order the catalog and visual-placement share (R8). */
+export function orderedBodies(placeholders: readonly PlaceholderInfo[]): { all: PlaceholderInfo[]; visual: PlaceholderInfo[] } {
+  const bodies = placeholders.filter(isContentBody).sort((a, b) => a.idx.length - b.idx.length || a.idx.localeCompare(b.idx));
+  const visual = bodies.filter((p) => !isLineAbove(p, bodies));
+  return { all: [...visual, ...bodies.filter((p) => !visual.includes(p))], visual };
+}
+
 /**
  * ADR-0025 — GATED title recovery over ONE layout's placeholders. `title` is a critical layout
  * attribute, so identify it by every means; but names are noise for binding, so promotion is gated:
@@ -620,7 +635,7 @@ function catalogEntry(layout: LayoutInfo): CatalogEntry {
   const shape = detectGroups(layout); // geometric group detection (on-demand; never mutates the above)
   // Ordinal in idx order — the SAME order visual-placement.bodyPlaceholders rides (sortByIdx), so this
   // agrees with where a figure at that ordinal would land (field-rows.test locks the agreement, R8).
-  const bodyByIdx = [...bodyPhs].sort((a, b) => a.idx.length - b.idx.length || a.idx.localeCompare(b.idx));
+  const bodyByIdx = orderedBodies(layout.placeholders).all;
   const fieldSlots = layout.placeholders.flatMap((ph) => {
     const kind = fieldSlotOf(ph);
     const ord = bodyByIdx.indexOf(ph) + 1;

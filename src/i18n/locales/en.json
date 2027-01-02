@@ -155,6 +155,7 @@
     "viewMarkdown": "Markdown"
   },
   "applyTemplate": {
+    "damaged": "The template file is damaged or is not a PowerPoint file. Get the original file again and import it again.",
     "templateUnusable": "This template can't be used: {{reason}}",
     "remakeFailedValidation": "Re-make failed (the generated template did not pass validation).",
     "remakeFailed": "Re-make failed: {{error}}",
@@ -1116,7 +1117,7 @@
     },
     "settings": {
       "title": "Slide settings",
-      "summary": "Arrangement, style, chapter, notes",
+      "summary": "Arrangement, column widths, style, chapter, notes",
       "arrange": "Text and visual",
       "arrangeValue": {
         "side": "Automatic (usually side by side)",
@@ -1132,6 +1133,17 @@
         "columns": "Not available when the text is split into columns",
         "layoutBodies": "The layout this slide would use has {{n}} text boxes (it must have exactly one)",
         "pictureFrame": "This layout has its own picture frame, so the image goes there"
+      },
+      "widths": "Column widths",
+      "widthColumn": "Column {{n}}",
+      "widthAuto": "Auto",
+      "widthHint": "Empty columns are set automatically. If only some have a width, the empty ones share the rest equally",
+      "widthRange": "Enter a number from {{min}} to {{max}}",
+      "widthBlocked": {
+        "group": "Not available: this layout pairs headings with body text",
+        "oneColumn": "The slide has one column, so the width has no effect",
+        "boxes": "Not available: the layout does not have one text box side by side for each column",
+        "decorated": "Not available: this layout has a card or a line behind each column"
       },
       "style": "Style",
       "styleValue": {

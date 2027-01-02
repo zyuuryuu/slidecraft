@@ -32,6 +32,7 @@ A minor release with major gains in **the range of charts and diagrams, pages th
 - **Text inside custom figures** — cycles, funnels, overlapping circles and more, as shapes you can edit in PowerPoint.
 - **Pages with many elements** — a page with 5 to 8 elements (conclusion, figure, table, numbers, source) is arranged on one slide in the way that reads best. Number cards and charts can share a slide.
 - **Stickers and a chapter tracker** in the top right corner. One option or card in a set can also be made to stand out.
+- **Column widths, and the direction and colors of flowcharts** — set the widths of 2 or 3 columns with `<!-- col width=40% -->` or in the form. Flowcharts keep the direction you wrote, and colors written in Mermaid appear in the figure.
 - **Several AI sessions at once** — each conversation can build its own document. None overwrites another's changes unknowingly, and you can see which AI made each change.
 - **16 page patterns for management reports** that AI apps pick by the question a page answers.
 - **Form** — edit chart numbers in a grid. You can also change the icons, colors and order of cards.
@@ -58,10 +59,13 @@ A minor release with major gains in **the range of charts and diagrams, pages th
 - Text sizes, colors and bold of the built-in templates now take effect in PowerPoint.
 - Page numbers now appear in every export.
 - Company templates: the design is no longer replaced by a built-in one; titles, subtitles, figures and cards no longer disappear; second slide masters are read; and `.potx` files can be imported.
+- A damaged template file is refused with a reason when you import it.
 - Slanted lines, shadows, pictures and bullet levels of a template look the same in the preview and PDF as in the PPTX, also in 4:3 and A4.
 - Charts draw negative values, numbers such as `1,200` and unquoted years correctly.
 - Boxes and lines of Mermaid flowcharts, titles and notes of figures, and the first card of a set no longer vanish without a word.
+- The second area of a divided page and the chapter name (`Kicker:`) no longer vanish, and text written after a table appears below it.
 - Flowchart lines no longer cross boxes, their labels sit next to their own line, and chart numbers no longer overlap.
+- Templates imported after the AI started are now listed for the AI.
 - F5 and Ctrl+R no longer wipe open documents, and a failed save is reported.
 - While a document is shared, text you typed is kept even if the AI changes the document at the moment of sending.
 - Editing a title such as "2. Issues" in the form no longer changes its number, and line breaks in the center of a doughnut chart are kept.

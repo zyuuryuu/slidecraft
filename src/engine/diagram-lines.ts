@@ -15,6 +15,7 @@ import {
 } from "./layout-engine";
 import { nearDetour } from "./diagram-detour";
 import { flowAxes, routeLevel, type LevelEdge } from "./level-routes";
+import { linesOfMovedBoxes } from "./moved-lines";
 import { isNested, isPointed, labelRoomOf, nestedRoutes } from "./nested-layout";
 
 export interface PlannedLine { edge: Edge; routeType: string; points: ConnectionPoint[] }
@@ -34,9 +35,9 @@ export function planLines(spec: DiagramSpec, positions: readonly NodePosition[],
       const points = routes.get(edge) ?? [];
       return points.length > 1 ? [{ edge, routeType: isLineBack(edge) ? "back_edge" : "direct", points }] : [];
     });
-    return { lines, routed: true };
+    return { lines: linesOfMovedBoxes(spec, positions, lines, true), routed: true };
   }
-  const own = eachByItself(spec, positions, groups);
+  const own = linesOfMovedBoxes(spec, positions, eachByItself(spec, positions, groups), false);
   if (!needsRouter(spec, own, positions)) return { lines: own, routed: false };
   return { lines: byRouter(spec, own, positions, groups).map((l) => ({ ...l, routeType: isLineBack(l.edge) ? "back_edge" : "direct" })), routed: true };
 }

@@ -144,7 +144,7 @@ export function tableRowFloorEmu(rows: readonly unknown[], boxHeightIn: number):
 
 /** A table's box (inches). `fontSize` = the placeholder's body size (pt), the largest a roomy table's text may get (but see SMALL_BODY);
  *  without it the table keeps the base size and fills its box. */
-export interface TableBox { w: number; h: number; fontSize?: number; /** The columns with in-row bars (table-visuals.barColumns). */ bars?: readonly number[] }
+export interface TableBox { w: number; h: number; fontSize?: number; /** The columns with in-row bars (table-visuals.barColumns). */ bars?: readonly number[]; /** The size is settled already (text-below). */ tableFit?: TableFit }
 
 /** The text size and row floor a table is drawn with. The export, the preview and the mark targets read this (R8). */
 export interface TableFit { fontPt: number; floorEmu: number; roomy: boolean }
@@ -168,6 +168,7 @@ export const WRAP_MARGIN = 1.1; // the width estimate may be this much short bef
  * text fits its box (tableOverflow, table-fit.ts) is drawn inside it.
  */
 export function tableFit(rows: string[][], box: TableBox): TableFit {
+  if (box.tableFit) return box.tableFit;
   const baseNeed = estimateTableRowHeightsIn(rows, box.w, 0, TABLE_CELL.fontPt, box.bars);
   const even = tableRowFloorEmu(rows, box.h);
   const floorEmu = Math.max(...baseNeed) * EMU_PER_INCH <= even ? even : Math.floor(evenFloor(baseNeed, box.h) * EMU_PER_INCH);
