@@ -451,6 +451,35 @@ Usage notes:
 - In each `kpi` region the `### heading` is the **label**, the **first line under it is the value** (the big-number box), and the rest is the note. With one blank line under the heading, the next line is still the value if it is short and starts with a number, or is all bold. A slide with a single `<!-- kpi -->` picks a one-big-number layout (`KPI.1Value.Single`).
 - When the last slide's title is a closing word (e.g. "Summary", "Next steps", or Japanese 「次のステップ」「お問い合わせ」「ご相談」), a closing layout is picked.
 
+### Column widths `<!-- col width=40% -->`
+
+The widths of `<!-- col -->` columns are set automatically, equal by default. When one column holds much more than the others and a different split makes the content fit or easier to read, that column becomes wider. To set the widths yourself, write one on the separator.
+
+```markdown
+# 新しい受付の流れ
+
+<!-- col width=35% -->
+### 変わること
+- 予約は画面から
+- 受付は 1 か所
+
+<!-- col -->
+### 受付の時間
+
+| 曜日 | 午前 | 午後 |
+|---|---|---|
+| 平日 | 9:00〜12:00 | 13:00〜17:00 |
+| 土曜 | 9:00〜12:00 | 休み |
+```
+
+- Write a width from 10% to 90%. Quotes are allowed, as in `width="35%"`.
+- Columns without a width share the rest equally. In the example, the right column gets 65%.
+- If every column has a width and they do not add up to 100%, they are read as a ratio (`30%` and `30%` give two halves).
+- The percentages apply to the width without the gaps between the columns.
+- Only `col` takes a width. Regions such as `card` and `compare` keep theirs.
+- On a layout with a card or a line behind each column, the columns stay equal. `get_deck_issues` then reports the warning `column-width-not-applied`, as it does for a width it cannot read.
+- In the slide form, the widths are under "Slide settings" > "Column widths".
+
 ### Comparing two options `<!-- compare -->`
 
 Use `<!-- compare -->` to put **two equal options side by side**, such as Option A and Option B. The template's comparison layout (e.g. `Compare.2Option.Versus`) is chosen automatically; each region's `### heading` names the option and the content goes below it.

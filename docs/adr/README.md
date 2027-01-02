@@ -62,3 +62,4 @@ Alledito（v0.6.0 までの名前は SlideCraft）の **決定済み＆実装済
 | [0053](0053-no-automatic-slide-split.md) | スライドを自動では分けない（原稿の 1 枚は資料の 1 枚・収まらない本文は警告・分割は AI が `split_overflowing_slides` を呼んだときだけ） | Accepted |
 | [0054](0054-issues-told-once.md) | 課題は、見える害があるものだけを警告にし、AI には 1 度だけ伝える（あふれは描いた位置で測る・編集の返事は増えた課題と読んでいない課題だけ・残っているものは `still` に番号・全部は `get_deck_issues`） | Accepted（2026-12-28） |
 | [0055](0055-rename-to-alledito.md) | 製品名を SlideCraft から Alledito に変える（見える名前だけを変え、保存先・設定・ファイル形式・通信の識別子は変えない・0.6.0 への上書きで置き換わる・`slidecraft-mcp` も動く・リポジトリ名はそのまま） | Accepted（2026-12-29・オーナー承認） |
+| [0056](0056-column-widths.md) | 列の幅（書いていなければ等幅を基本に中身に合わせて自動・`<!-- col width=40% -->` で指定・`SlideIR` に省略できる `columnWidths` を足す・動かせないレイアウトでは等幅のまま warn） | Accepted（2027-01-02・記法と型の変更はオーナー承認） |
