@@ -64,10 +64,10 @@ describe("computeSequenceLayout — with a fit target (#388)", () => {
     // horizontal compaction: total spread narrower than the full-slide spread
     const spread = (l: typeof solo) => l.parts[l.parts.length - 1].cx - l.parts[0].cx;
     expect(spread(fitted)).toBeLessThan(spread(solo));
-    // the compact bbox must beat the solo bbox on fit scale (that IS the font size)
-    const scale = (l: typeof solo) =>
-      Math.min(FIT.w / (l.bbox.maxX - l.bbox.minX), FIT.h / (l.bbox.maxY - l.bbox.minY));
-    expect(scale(fitted)).toBeGreaterThan(scale(solo) * 1.2);
+    // the compact layout must beat the solo one on the text size after the fit (#1320: the layout chooses its own pt)
+    const textPt = (l: typeof solo) =>
+      l.pt * Math.min(FIT.w / (l.bbox.maxX - l.bbox.minX), FIT.h / (l.bbox.maxY - l.bbox.minY));
+    expect(textPt(fitted)).toBeGreaterThan(textPt(solo) * 1.2);
   });
 
   it("never narrows columns below the legibility floor (long message labels keep room)", () => {
@@ -144,8 +144,8 @@ describe("PPTX export — sequence diagram beside body text stays legible (#388)
     const solo = await zip.file("ppt/slides/slide2.xml")!.async("string");
     const beside = await zip.file("ppt/slides/slide3.xml")!.async("string");
 
-    // solo: this figure is taller than the body frame, so #917 fits it into the frame; #1097: laid out for that frame
-    expect(runSizes(solo, "ログイン画面を開く")).toEqual([944]);
+    // solo: taller than the body frame, so #917 fits it into the frame; #1097: laid out for that frame; #1320: with larger text
+    expect(runSizes(solo, "ログイン画面を開く")).toEqual([1154]);
     expect(runSizes(solo, "ユーザー")).toContain(1154);
 
     // beside text (region-fitted): was 398 (#388) — must now clear a legibility floor

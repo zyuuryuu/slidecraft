@@ -18,7 +18,7 @@ import type { DiagramFonts } from "../engine/diagram-fonts";
 import { DiagramSpecSchema } from "../engine/schema";
 import { SLIDE_W as DIAGRAM_W, SLIDE_H as DIAGRAM_H } from "../engine/layout-engine";
 import { computeSequenceLayout } from "../engine/diagram-sequence";
-import { fitTransform } from "../engine/draw-target";
+import { fitTransform, type FigureBox } from "../engine/draw-target";
 import { figureTheme } from "../engine/figure-backdrop";
 import { seqDropIndex, seqReorder } from "./sequence-reorder";
 
@@ -29,7 +29,7 @@ type Props = {
   diagramYaml: string;
   editable?: boolean;
   onChange?: (yaml: string) => void;
-  region?: { x: number; y: number; w: number; h: number };
+  region?: FigureBox;
   /** #605: the template's diagram typefaces (diagramFontsFor) — the same rule as the PPTX export. */
   fonts?: DiagramFonts;
   /** #874: the colour behind the figure (figureBackdrop) — the same rule as the PPTX export. */
@@ -67,7 +67,12 @@ export default function SequenceDragOverlay({ diagramYaml, editable = false, onC
   // Region→pixels transform from the COMMITTED spec (stable during a drag). The layout gets the
   // region size so it compacts exactly like the exporter's region path (#388) — and the SVG below
   // receives the same `layoutFit`, since it renders via a fixed `transform`, not `region`.
-  const layoutFit = useMemo(() => (region ? { w: region.w, h: region.h } : undefined), [region]);
+  // #1320: the text size chosen for the committed spec stays during a drag.
+  const layoutFit = useMemo(() => {
+    if (!region) return undefined;
+    const fit = { w: region.w, h: region.h, textPt: region.textPt };
+    return spec ? { ...fit, pt: computeSequenceLayout(spec, CONTENT_TOP, fit).pt } : fit;
+  }, [region, spec]);
   const baseTf = useMemo(() => {
     if (!region || !spec) return { scale: 1, offsetX: 0, offsetY: 0 };
     return fitTransform(computeSequenceLayout(spec, CONTENT_TOP, layoutFit).bbox, region);

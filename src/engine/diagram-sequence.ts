@@ -19,8 +19,11 @@ import { figureColorsOf, type ThemeConfig } from "./theme";
 import { estTextWidth, type DrawTarget } from "./draw-target";
 import { pageLabelInk } from "./diagram-label-ink";
 import { SLIDE_W, SLIDE_H } from "./layout-engine";
+import { BASE_PT, bestTextSize, NAME_MORE, noteBox, SELF_LABEL_W } from "./sequence-text";
 
 export interface SeqLayout {
+  /** The size (pt) of messages and notes, before the fit (#1320). */
+  pt: number;
   parts: { id: string; label: string; cx: number; boxX: number; boxW: number }[];
   boxY: number;
   boxH: number;
@@ -28,7 +31,7 @@ export interface SeqLayout {
   msgs: { fromX: number; toX: number; y: number; label?: string; dash: boolean; self: boolean; async: boolean }[];
   frags: { x: number; y: number; w: number; h: number; kind: string; label: string; dividers: { y: number; label: string }[] }[];
   acts: { id: string; x: number; y: number; w: number; h: number }[];
-  notes: { x: number; y: number; w: number; h: number; text: string }[];
+  notes: { x: number; y: number; w: number; h: number; lines: string[] }[];
   bbox: { minX: number; minY: number; maxX: number; maxY: number };
 }
 
@@ -37,17 +40,26 @@ export interface SeqLayout {
 export interface SeqFit {
   w: number;
   h: number;
+  /** The size (pt) of the slide's own text around the figure: the names grow no larger (#1320). */
+  textPt?: number;
+  /** Text at this size instead of the best one: a figure keeps its size while it is dragged. */
+  pt?: number;
 }
 
 /** Columns never get narrower than their texts need, up to MAX (inches): a narrower column would push the message
- *  labels into the per-label shrink path (#228) and trade one tiny-font failure for another. */
+ *  labels into the per-label shrink path (#228) and trade one tiny-font failure for another. For text at BASE_PT. */
 const MIN_COL_W = { min: 1.0, max: 1.8 };
-const minColW = (spec: DiagramSpec): number => {
-  const need = [...spec.edges.map((e) => estTextWidth(e.label ?? "", 9) / 72 + 0.3), ...spec.nodes.map((n) => (estTextWidth(n.label, 11) / 72 + 0.1) / 0.78)];
-  return Math.min(MIN_COL_W.max, Math.max(MIN_COL_W.min, ...need));
+const minColW = (spec: DiagramSpec, pt: number): number => {
+  const need = [...spec.edges.map((e) => estTextWidth(e.label ?? "", pt) / 72 + 0.3), ...spec.nodes.map((n) => (estTextWidth(n.label, pt + NAME_MORE) / 72 + 0.1) / 0.78)];
+  return Math.min((MIN_COL_W.max * pt) / BASE_PT, Math.max(MIN_COL_W.min, ...need));
 };
 
 export function computeSequenceLayout(spec: DiagramSpec, contentTop: number, fit?: SeqFit): SeqLayout {
+  const at = (pt: number) => layoutAt(spec, contentTop, pt, fit);
+  return fit ? bestTextSize(spec, fit, at) : at(BASE_PT);
+}
+
+function layoutAt(spec: DiagramSpec, contentTop: number, pt: number, fit?: SeqFit): SeqLayout {
   const parts = spec.nodes;
   const n = Math.max(parts.length, 1);
   // #388: everything drawn here is later scaled UNIFORMLY into the region (fonts included, no
@@ -64,21 +76,36 @@ export function computeSequenceLayout(spec: DiagramSpec, contentTop: number, fit
   // note ending right where that message starts would collide with the label, so a
   // note→message transition needs extra headroom a note→note one doesn't.
   const noteToMsgClearance = 0.3;
-  const noteW = 1.8;
+  const noteW = (1.8 * pt) / BASE_PT;
   const notePad = 0.15;
+
+  // Notes in walk order (slot by slot), so that each pairs with its y from the walk, and their boxes in columns of
+  // width `col`. A note over participants may be as wide as the figure; one beside them goes on in more lines (#1320).
+  const notesInWalkOrder: DiagramSpec["notes"] = [];
+  for (let k = 0; k <= spec.edges.length; k++) notesInWalkOrder.push(...spec.notes.filter((x) => x.at === k));
+  const indexOf = new Map(parts.map((p, i) => [p.id, i]));
+  const spanOf = (nt: DiagramSpec["notes"][number]): [number, number] => {
+    const at = nt.participants.map((id) => indexOf.get(id)).filter((v): v is number => v !== undefined);
+    return at.length ? [Math.min(...at), Math.max(...at)] : [0, 0];
+  };
+  const noteBoxes = (col: number) => notesInWalkOrder.map((nt) => {
+    const [lo, hi] = spanOf(nt);
+    return nt.placement === "over"
+      ? noteBox(nt.text, pt, Math.max((hi - lo) * col + noteW * 0.6, noteW * 0.7), n * col, noteH)
+      : noteBox(nt.text, pt, noteW, noteW, noteH);
+  });
 
   // The slot walk (notes then message per slot) computed once as pure y-advances, so the fit
   // branch can measure the content height without duplicating the walk (R8). `start` is the y of
   // the first message row; the no-fit call sites see the exact historical arithmetic.
-  function walkYs(start: number): { noteYs: number[]; msgYs: number[]; lifelineBottom: number } {
+  function walkYs(start: number, heights: number[]): { noteYs: number[]; msgYs: number[]; lifelineBottom: number } {
     const noteYs: number[] = [];
     const msgYs: number[] = [];
     let cursorY = start;
     for (let k = 0; k <= spec.edges.length; k++) {
       const notesHere = spec.notes.filter((x) => x.at === k);
       for (let j = 0; j < notesHere.length; j++) {
-        noteYs.push(cursorY);
-        cursorY += noteH + noteStack;
+        cursorY += heights[noteYs.push(cursorY) - 1] + noteStack;
       }
       if (k < spec.edges.length) {
         if (notesHere.length) cursorY += noteToMsgClearance;
@@ -95,17 +122,22 @@ export function computeSequenceLayout(spec: DiagramSpec, contentTop: number, fit
     // aspect matches the region's. bh is fixed by the message/note count (probe walk below), so
     // pick the column width that brings bw down to bh × regionAspect — clamped to minColW so
     // long labels keep room, and never wider than the full-slide spread.
-    const probe = walkYs(0);
-    const bh = boxH + headGap + probe.lifelineBottom + 0.2; // + the ±0.1 bbox pads
-    const desiredW = bh * (fit.w / fit.h);
-    colW = Math.min(colW, Math.max((desiredW - 2 * margin) / n, minColW(spec)));
+    const full = colW;
+    const narrowed = (heights: number[]) => {
+      const bh = boxH + headGap + walkYs(0, heights).lifelineBottom + 0.2; // + the ±0.1 bbox pads
+      const desiredW = bh * (fit.w / fit.h);
+      return Math.min(full, Math.max((desiredW - 2 * margin) / n, minColW(spec, pt)));
+    };
+    colW = narrowed(notesInWalkOrder.map(() => noteH));
+    colW = narrowed(noteBoxes(colW).map((b) => b.h)); // notes of several lines make the figure taller
   }
+  const boxes = noteBoxes(colW);
   const boxW = Math.min(colW * 0.78, 2.2);
   // Centre the block vertically in the available space so it clears the slide's
   // title/subtitle (top-aligning at contentTop overlapped them). Conservatively
   // assumes every note precedes a message (worst case) — at most under-centres.
   const naturalH =
-    boxH + headGap + spec.edges.length * gap + spec.notes.length * (noteH + noteStack + noteToMsgClearance) + 0.3;
+    boxH + headGap + spec.edges.length * gap + boxes.reduce((h, b) => h + b.h + noteStack + noteToMsgClearance, 0) + 0.3;
   const avail = SLIDE_H - contentTop - 0.4;
   const boxY = naturalH < avail ? contentTop + (avail - naturalH) / 2 : contentTop;
   const cx = (i: number) => margin + colW * i + colW / 2;
@@ -113,13 +145,12 @@ export function computeSequenceLayout(spec: DiagramSpec, contentTop: number, fit
   const partLayout = parts.map((p, i) => ({ id: p.id, label: p.label, cx: cx(i), boxX: cx(i) - boxW / 2, boxW }));
   const idx = new Map(parts.map((p, i) => [p.id, i]));
   const cxById = new Map(partLayout.map((p) => [p.id, p.cx]));
-  const leftmostCx = partLayout.length ? partLayout[0].cx : margin;
 
   // Walk message slots 0..edges.length; any note pinned "at" a slot claims its own
   // row just before that slot's message (or, for `at === edges.length`, after the
   // last message), so notes never collide with message arrows/labels.
   const firstMsgY = boxY + boxH + headGap;
-  const walked = walkYs(firstMsgY);
+  const walked = walkYs(firstMsgY, boxes.map((b) => b.h));
   const msgs: SeqLayout["msgs"] = spec.edges.map((e, k) => {
     const fi = idx.get(e.from) ?? 0;
     const ti = idx.get(e.to) ?? 0;
@@ -133,22 +164,15 @@ export function computeSequenceLayout(spec: DiagramSpec, contentTop: number, fit
       async: e.style?.async ?? false,
     };
   });
-  // Notes in walk order (slot by slot) so each pairs with its y from the walk.
-  const notesInWalkOrder: DiagramSpec["notes"] = [];
-  for (let k = 0; k <= spec.edges.length; k++) notesInWalkOrder.push(...spec.notes.filter((x) => x.at === k));
   const notes: SeqLayout["notes"] = notesInWalkOrder.map((nt, j) => {
-    const cxs = nt.participants.map((pid) => cxById.get(pid)).filter((v): v is number => v !== undefined);
-    const spanLo = cxs.length ? Math.min(...cxs) : leftmostCx;
-    const spanHi = cxs.length ? Math.max(...cxs) : leftmostCx;
-    let x: number, w: number;
-    if (nt.placement === "over") {
-      w = Math.max(spanHi - spanLo + noteW * 0.6, noteW * 0.7);
-      x = (spanLo + spanHi) / 2 - w / 2;
-    } else {
-      w = noteW;
-      x = nt.placement === "left_of" ? spanLo - w - notePad : spanHi + notePad;
-    }
-    return { x, y: walked.noteYs[j], w, h: noteH, text: nt.text };
+    const [lo, hi] = spanOf(nt).map(cx);
+    const { w, h, lines } = boxes[j];
+    const left = margin, right = margin + n * colW;
+    const centred = (lo + hi) / 2 - w / 2;
+    const x = nt.placement === "left_of" ? lo - w - notePad
+      : nt.placement !== "over" ? hi + notePad
+      : w <= right - left ? Math.min(Math.max(centred, left), right - w) : centred;
+    return { x, y: walked.noteYs[j], w, h, lines };
   });
   const lifelineBottom = walked.lifelineBottom;
 
@@ -184,6 +208,7 @@ export function computeSequenceLayout(spec: DiagramSpec, contentTop: number, fit
   for (const f of frags) { minX = Math.min(minX, f.x); maxX = Math.max(maxX, f.x + f.w); }
   for (const nt of notes) { minX = Math.min(minX, nt.x); maxX = Math.max(maxX, nt.x + nt.w); }
   return {
+    pt,
     parts: partLayout,
     boxY,
     boxH,
@@ -214,7 +239,7 @@ export function paintSequence(dt: DrawTarget, lay: SeqLayout, theme: ThemeConfig
     dt.line({ x: p.cx, y: lay.boxY + lay.boxH }, { x: p.cx, y: lay.lifelineBottom }, { color: lineColor, width: 1, dash: true, arrow: false });
     dt.shape("rect", { x: p.boxX, y: lay.boxY, w: p.boxW, h: lay.boxH }, { fill, line: { color: border, width: 1.25 } });
     dt.text(
-      [{ text: p.label, fontSize: 11, fontFace: fonts.heading, color: textColor, bold: true }],
+      [{ text: p.label, fontSize: lay.pt + NAME_MORE, fontFace: fonts.heading, color: textColor, bold: true }],
       { x: p.boxX, y: lay.boxY, w: p.boxW, h: lay.boxH },
       { align: "center", valign: "middle", shrink: true },
     );
@@ -233,17 +258,17 @@ export function paintSequence(dt: DrawTarget, lay: SeqLayout, theme: ThemeConfig
     const tabW = 0.9;
     const tabH = 0.26;
     dt.shape("rect", { x: fr.x, y: fr.y, w: tabW, h: tabH }, { fill, line: { color: border, width: 1 } });
-    dt.text([{ text: fr.kind, fontSize: 9, fontFace: fonts.heading, color: textColor, bold: true }],
+    dt.text([{ text: fr.kind, fontSize: lay.pt, fontFace: fonts.heading, color: textColor, bold: true }],
       { x: fr.x + 0.05, y: fr.y, w: tabW - 0.1, h: tabH }, { align: "left", valign: "middle", shrink: true });
     if (fr.label) {
-      dt.text([{ text: fr.label, fontSize: 9, fontFace: fonts.body, color: labelColor, bold: false }],
+      dt.text([{ text: fr.label, fontSize: lay.pt, fontFace: fonts.body, color: labelColor, bold: false }],
         { x: fr.x + tabW + 0.1, y: fr.y, w: fr.w - tabW - 0.2, h: tabH }, { align: "left", valign: "middle", shrink: true });
     }
     // alt `else` / par `and` branch dividers: a dashed line across + branch label
     for (const d of fr.dividers) {
       dt.line({ x: fr.x, y: d.y }, { x: fr.x + fr.w, y: d.y }, { color: border, width: 0.75, dash: true, arrow: false });
       if (d.label) {
-        dt.text([{ text: d.label, fontSize: 9, fontFace: fonts.body, color: labelColor, bold: false }],
+        dt.text([{ text: d.label, fontSize: lay.pt, fontFace: fonts.body, color: labelColor, bold: false }],
           { x: fr.x + 0.12, y: d.y, w: fr.w - 0.24, h: 0.22 }, { align: "left", valign: "middle", shrink: true });
       }
     }
@@ -257,8 +282,8 @@ export function paintSequence(dt: DrawTarget, lay: SeqLayout, theme: ThemeConfig
   for (const nt of lay.notes) {
     dt.beginGroup();
     dt.shape("rect", { x: nt.x, y: nt.y, w: nt.w, h: nt.h }, { fill: noteFill, line: { color: noteBorder, width: 1 } });
-    dt.text([{ text: nt.text, fontSize: 9, fontFace: fonts.body, color: noteTextColor, bold: false }],
-      { x: nt.x + 0.08, y: nt.y, w: nt.w - 0.16, h: nt.h }, { align: "center", valign: "middle", shrink: true });
+    dt.text(nt.lines.map((text) => ({ text, fontSize: lay.pt, fontFace: fonts.body, color: noteTextColor, bold: false })),
+      { x: nt.x + 0.08, y: nt.y, w: nt.w - 0.16, h: nt.h }, { align: "center", valign: "middle", shrink: true, ...(nt.lines.length > 1 ? { softLines: true } : {}) });
     dt.endGroup();
   }
 
@@ -272,14 +297,14 @@ export function paintSequence(dt: DrawTarget, lay: SeqLayout, theme: ThemeConfig
       dt.line({ x: m.fromX + lw, y: m.y }, { x: m.fromX + lw, y: m.y + lh }, { color: lineColor, width: w, dash: m.dash, arrow: false });
       dt.line({ x: m.fromX + lw, y: m.y + lh }, { x: m.fromX, y: m.y + lh }, { color: lineColor, width: w, dash: m.dash, arrow: true, openArrow: m.async });
       if (m.label) {
-        dt.text([{ text: m.label, fontSize: ds.edge_label_font_size, fontFace: fonts.body, color: labelColor, bold: false }],
-          { x: m.fromX + lw + 0.08, y: m.y, w: 1.8, h: 0.3 }, { align: "left", valign: "middle", shrink: true });
+        dt.text([{ text: m.label, fontSize: lay.pt, fontFace: fonts.body, color: labelColor, bold: false }],
+          { x: m.fromX + lw + 0.08, y: m.y, w: SELF_LABEL_W, h: 0.3 }, { align: "left", valign: "middle", shrink: true });
       }
     } else {
       dt.line({ x: m.fromX, y: m.y }, { x: m.toX, y: m.y }, { color: lineColor, width: w, dash: m.dash, arrow: true, openArrow: m.async });
       if (m.label) {
         const x1 = Math.min(m.fromX, m.toX);
-        dt.text([{ text: m.label, fontSize: ds.edge_label_font_size, fontFace: fonts.body, color: labelColor, bold: false }],
+        dt.text([{ text: m.label, fontSize: lay.pt, fontFace: fonts.body, color: labelColor, bold: false }],
           { x: x1, y: m.y - 0.28, w: Math.abs(m.toX - m.fromX), h: 0.25 }, { align: "center", valign: "middle", shrink: true });
       }
     }

@@ -180,7 +180,7 @@ export interface PaintOptions {
    * `transform` for a region-fitted diagram (the drag overlays), or the painter
    * would lay out full-slide while the transform expects the compacted layout.
    */
-  layoutFit?: { w: number; h: number };
+  layoutFit?: { w: number; h: number; textPt?: number; pt?: number };
 }
 
 /**
