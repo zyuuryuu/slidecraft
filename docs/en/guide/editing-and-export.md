@@ -80,7 +80,7 @@ A `.scft` you open and a deck an AI makes also appear as tabs. If you are lookin
 
 ---
 
-Your working state can be saved as a `.scft` project file (the deck and its template in one file) and resumed later. If you close the window or a tab with unsaved changes, Alledito asks whether to save them (except when you quit from the macOS Dock or log out).
+Your working state can be saved as a `.scft` project file (the deck and its template in one file) and resumed later. If you close the window or a tab with unsaved changes, Alledito asks whether to save them (also when you quit from the macOS Dock or log out).
 
 Once a deck has been saved, or was opened from a `.scft`, saving writes back to the same file without asking. To use another file, choose **📁 File → Save As…**.
 

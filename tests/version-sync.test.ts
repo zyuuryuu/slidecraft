@@ -27,6 +27,11 @@ describe("version single-source (M0)", () => {
     expect(unique, `version DRIFT across files: ${JSON.stringify(versions, null, 2)}`).toHaveLength(1);
   });
 
+  it("collab-client.ts writes its version once (a second copy stayed at 0.6.0 unseen)", () => {
+    const src = readFileSync(join(REPO, "src/ipc/collab-client.ts"), "utf8");
+    expect(src.match(/version:\s*"\d+\.\d+\.\d+"/g)).toHaveLength(1);
+  });
+
   it("the version is semver-shaped", () => {
     expect(readAllVersions()[0].version).toMatch(/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/);
   });

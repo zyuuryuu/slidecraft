@@ -374,9 +374,9 @@ AI apps that support MCP prompts offer these in a menu or as slash commands.
 |---|---|
 | `validate_deck()` | Deck validation plus `exportReadiness` (scans for un-convertible Mermaid) |
 | `save_project()` | Saves a `.scft`. It goes to the Alledito folder in Documents and `{path, file}` is returned (`includeBase64: true` returns the contents as `{dataBase64}` instead of a file). The three below work the same way |
-| `export_pptx(onUnsupportedMermaid?, charts?)` | Generates a `.pptx` headlessly as native vectors and returns `{dataBase64, skipped}`. `charts: "native"` turns pie, bar, line and radar charts into PowerPoint charts whose data can be edited |
-| `export_pdf(onUnsupportedMermaid?)` | Prints the deck to PDF and returns `{dataBase64, pages, skipped}` (one slide per page, selectable text; needs a local Chrome/Edge) |
-| `export_png(onUnsupportedMermaid?)` | Turns every slide into a PNG (1920×1080) in one ZIP, numbered in order, and returns `{dataBase64, slides, width, height, skipped}` (needs a local Chrome/Edge; for a long deck, start with `--root` to write a file instead) |
+| `export_pptx(onUnsupportedMermaid?, charts?)` | Generates a `.pptx` headlessly as native vectors and returns `{path, file, skipped}`. `charts: "native"` turns pie, bar, line, scatter and radar charts into PowerPoint charts whose data can be edited |
+| `export_pdf(onUnsupportedMermaid?)` | Prints the deck to PDF and returns `{path, file, pages, skipped}` (one slide per page, selectable text; needs a local Chrome/Edge) |
+| `export_png(onUnsupportedMermaid?)` | Turns every slide into a PNG (1920×1080) in one ZIP, numbered in order, and returns `{path, file, slides, width, height, skipped}` (needs a local Chrome/Edge) |
 
 ::: tip Handling un-convertible Mermaid
 The 13 native diagram types and tables come out as editable PPTX shapes. Convertible Mermaid also becomes native diagrams automatically.

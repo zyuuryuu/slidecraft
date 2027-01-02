@@ -1,4 +1,4 @@
-# SlideCraft 実装済みログ（Shipped）
+# Alledito 実装済みログ（Shipped）
 
 これまでに完成・出荷した作業のログです。**前方向きの計画は [ROADMAP.md](ROADMAP.md)**、決定の詳細な根拠は [docs/adr/](adr/) と git（PR）履歴を参照してください。機能/フェーズ完了時にここへ1行追記します（[.claude/rules/roadmap-conventions.md](../.claude/rules/roadmap-conventions.md)）。テーマ別・各グループ内はおおむね新しい順。
 
@@ -7,6 +7,7 @@
 - **表や図の後に書いた文を、その下に描く（#1325）** — 図のブロックの `textAbove`（図より前にある段落の数、欠落＝全部）が書いた順を持つ。数える・書き戻す・編集で位置を保つのは `src/engine/text-above.ts`、描く枠を足すのは `text-below.ts`（レイアウトを決める最後の段）、段落の分け方は `field-rescue.ts`（オーナー承認 2027-01-02）
 - **2〜3 列の幅（ADR-0056）** — 中身の偏ったページだけ、幅を中身に合わせて変える。`<!-- col width=40% -->` とフォームの「列の幅」で指定もできる。幅を決めるのは `src/engine/column-widths.ts` だけで、`arrangedLayout` から呼ぶ。動かせないレイアウトでは `column-width-not-applied`（2027-01-02）
 - **2 領域のページの表・出典・layout ブロック（#1323 #1324 #1326 #1327 #1331）** — 出典の枠があっても、領域の数より本文の枠が少ないレイアウトは選ばない（`field-variant.ts`）。小見出しの下の表は、領域の残りの高さを使って文字を大きくする（`body-arrange.ts`）。長い出典の行数は `source-note.ts` の 1 か所で数え、`source-room.ts` がそのぶん内容の枠を低くする。領域の中の ` ```layout ` は図として描く（`md-column.ts`・`column-figures.ts`）。題より前に書いた行も、後に書いたときと同じに読む（#1331、`md-separators.ts` の `titleOfColumns`）（2027-01-02）
+- **製品名を SlideCraft から Alledito に（ADR-0055）** — 見える名前だけを変え、保存と通信の識別子（`com.slidecraft.desktop`・`.scft`・`SLIDECRAFT_*`）は変えない。Windows の `.exe` は元のフォルダに入れて古い登録を消し（`src-tauri/windows/slidecraft-mcp-path.nsh`）、`.msi` は同じ `upgradeCode`、deb / rpm は置き換えの宣言、Homebrew は `cask_renames.json`（`scripts/mirror-cask.mjs`）。`slidecraft-mcp` も配る。守る試験は `tests/rename-upgrade.test.ts` （PR #1313・2026-12-29）
 - **資料のタブを常に表示** — `DocTabs.tsx` は 1 つでも出し、通知の帯の上に置く（帯は前の資料のことなので、切り替えてもタブが動かない）。「＋」は `useDeckController.handleNewDoc`。開いた資料は前にある空のタブを使い、最後の 1 つを閉じると空の資料になる（`useDocumentStore.ts` の `newDoc`・`closeDoc`）。隠れたタブは無くなった （2026-12-29）
 - **見逃していた 3 つの崩れ（ADR-0054 の続き）** — 印のラベルは隣の文字を隠さない側へ置き、空きが無ければ `mark-label-covers`（`src/engine/figure-marks-layout.ts`）。layout ブロックの値は、幅ぎりぎりなら折り返さない行として書き、単位と分かれたら知らせる（`src/engine/layout-block-value.ts`）。ブロックの中の図の文字が 10pt を切ると `layout-block-tight`（2026-12-28）
 - **課題は見える害があるものだけを警告にし、AI には 1 度だけ伝える（ADR-0054）** — あふれの判定は `src/engine/body-box-fit.ts`（文字の終わりの位置と、ほかの文字・図・ページの端との重なり）。`src/engine/kpi-overflow.ts` は実際の書体の幅で測る。資料全体で 1 つの事実は `src/engine/deck-notices.ts` が 1 件にする。AI の接続へは `src/mcp/issue-teller.ts` が接続ごとに読んだ文を覚え、増えた課題と読んでいない課題だけを返す。守る試験は `tests/warning-precision.test.ts` と `tests/issue-teller.test.ts`（2026-12-28）
@@ -170,6 +171,9 @@
 
 ## テンプレ・マスター
 
+- **会社のテンプレートが内蔵のものに置き換わらない・`.potx` の取り込み（#1084・#1085・#1092）** — 「テンプレート調整」は開いている資料のテンプレートを元にし（`useTemplateAdjust.ts`）、起動時の既定のテンプレートは、まだテンプレートの無い資料にだけ入れる（`useDeckController.ts`）。`.potx` は `src/shared/template-file.ts` が画面と MCP の両方で受け取り、書き出しの形式を `.pptx` に直す（2026-12-28）
+- **会社のテンプレートで副題が消えない（#1089・#1110）** — 章扉は空いている説明文の枠に入れる（`placeholder-binding.ts`）。副題の枠が無いレイアウトでは、題名の下に 1 行分の場所を作って描く（`subtitle-band.ts`・`field-rescue.ts`）（2026-12-28）
+- **layout ブロックの基準の文字を 20pt までに（#1107）** — 本文が 28〜32pt のテンプレートで、カードがスライドの外へはみ出していた（`layout-block-paint.ts`）（2026-12-28）
 - **公開テンプレートで見つかった 4 件** — 日本語の標準テンプレの箇条書きが 2 段組みに入る・レイアウト名の `&#xA;`・題名の枠が無い表紙・KPI の枠の取り違え。公開テンプレの台帳は `scripts/wild-corpus.json` （#143・#1046・#1047・#1050・#1051・2026-12-27）
 - **はみ出しの指摘を実際に書き出すスライドで行う** — 章扉の誤った警告をなくし、KPI・手順・比較・カードの枠ごとの見落としと、数字の途中の改行を指摘する （#870・#985・#1059・2026-12-28）
 - **テンプレ調整で配色を替える（GUI・MCP `adjust_template` の `colors`）** — 元の色→新しい色を theme の配色表と master／レイアウトの直書きに掛け、近い濃淡（グラデーション）も OKLCH で動かす（`template-colors.ts`）。文字と背景の比の警告・候補・自動の直しは、読み込んだテンプレの「文字色と下の塗り」の組に写像を掛けて判定（`template-color-check.ts`。作り直したテンプレとの一致テストあり） （#860・2026-12-26）
@@ -244,6 +248,9 @@
 
 ## HTML・描画
 
+- **グラフと Mermaid の読み違いを知らせる（#1090・#1105・#1136）** — `1,200` が 2 つの値に分かれる・項目と値の数が合わない・無い設定名を `chart-data-check.ts` と `chart-axis-check.ts` が指摘する。Mermaid の流れ図の線は `mermaid-flow-line.ts` が読み、読めない書き方があれば図全体を絵で出す（2026-12-28）
+- **正しくない図のあるスライドと直し方を示し、課題を困る順に並べる（#1093・#1096）** — 文は `diagram-issue-text.ts`、順番は `review-rules.ts`。PDF・PNG・HTML で抜けた図も知らせる（2026-12-28）
+- **PDF の丸い飾りと、本文の空行（#1095・#1145）** — 紙の下にはみ出す円がつぶれず（`html-shell.ts`）、空行は PPTX と同じ 1 行分の高さになる（`SlidePreview.tsx`）（2026-12-28）
 - **グラフの負の値・引用符なしの年・系列の色** — 縦軸の範囲は `diagram-xychart.xychartRange` の 1 か所で決め、図の原文は `diagram-yaml.ts` だけで読む。系列の色はテーマの色から取り、低い枠の円グラフは文字を 9pt 以上に保つ （#1057・#1058・#960・#964・2026-12-28）
 - **プレビューの文字の枠に PowerPoint と同じ内側の余白** — 折り返しの位置が PowerPoint に近づく （#966・PR #1031・2026-12-26）
 - **図だけのスライドの図を本文枠の中に収める** — 図だけのスライドは図をスライド全体の座標で描いていたため、題名が左の帯に入るテンプレート（Pitch・マガジン）で図が帯や題名に重なっていた。図の外形が本文枠からはみ出すときだけ枠の中へ移し、必要なら縮める（拡大はしない）。判定は `src/engine/figure-draw-region.ts` の 1 か所で、書き出し・プレビュー・赤丸の位置・縮小の診断が共有する（#917／2026-12-22）
@@ -263,6 +270,7 @@
 - **本文と図・表の並べ方 `<!-- arrange: stack|fill -->`** — 本文＋図・表 1 つのスライドを、2 列のレイアウトで横に並べる代わりに、1 枠の本文レイアウトの中で上下（stack）か空いた場所（fill：本文の下か、狭めた本文列の横の広い方）に置く。解決済みのレイアウトをそのスライド用に書き換える（本文枠を本文の矩形に狭め `<a:xfrm>` も上書き、図だけの本文領域を足す）ので、束縛・`figureRegions`・PPTX・プレビュー・診断は既存の経路のまま同じ矩形を読む（`body-arrange-layout.ts`／分け方は `body-arrange.ts`）。表は行に要る高さだけを使う。診断 `arrange-cramped`（warn）・`arrange-not-applied`（info・理由つき）。マーカーの無いスライドは同じレイアウトのオブジェクトが返り byte-identical、既存 golden 不変。テンプレにレイアウトは足さない （ADR-0044 D2・#855・2026-12-19）
 - **書き出した図の書体をテンプレの theme から決め、`<a:ea>` に日本語の書体を書く** — 図（```diagram・図形版チャート）の文字がテンプレに関係なく Midnight の Georgia／Calibri で、`<a:ea>` にも Calibri（日本語の字形なし）が入っていた。規則は `src/engine/diagram-fonts.ts` の `diagramFontsFor`（見出し＝major・本文＝minor、ea は theme の ea → `script="Jpan"` → `DEFAULT_EA_FONT`＝Yu Gothic）1 か所で、書き出しとプレビュー・MCP 画像・HTML 書き出しが共有（R8・一致テストあり）。painter には theme 参照 `+mj-lt`／`+mn-lt` を渡し、取り出した図の XML の typeface 属性だけを実名に置換。配置・色・大きさは不変（1919 part の比較で typeface 以外の差分 0）。golden 49 値を再固定。「重なりが直った」の実機確認は次回 Windows（この環境は Calibri が無く before でも再現しない） （#605・PR #767・2026-11-24）
 - **painter の theme font token（`+mn-lt` / `+mj-lt`）を実名に解決** — テンプレ master の `<a:latin typeface="+mn-lt">` を `master-remake.resolveFontToken`（唯一の解決経路・R8）で theme の minorLatin / majorLatin に解決してから font-family を組む。PR #528 で引用符つきで有効化はされていたが実在しないフォント名だったため、Latin がテンプレの brand font に落ちていた。`template-loader` の「latin は生で保持」契約と PPTX 出力は不変 （#532・PR #546・2026-11-07）
+- **シーケンス図の文字を置き場所に合わせた大きさにする** — 枠の中に置くとき 9〜13pt の候補で並べ、仕上がりの最小の文字がいちばん大きくなるものを選ぶ。補足（`Note`）の箱は文字に合わせて広げるか 3 行まで折り返す。`alt`／`loop` などの枠がある図の文字の大きさは不変 （#1320・PR #1322・2027-01-02）
 - **本文併置 mermaid シーケンス図の文字極小化を修正（region fit のレイアウト圧縮）** — 本文（箇条書き）と同一スライドに置いた mermaid シーケンス図で全テキストが極小（実測 ~4pt・実機報告 1pt）になる問題を根治。root cause は region 埋め込みの `paintFitted`→`TransformedTarget` がフォント込みで一律スケール（下限なし）するところに、シーケンス図が常に全幅スプレッド＋メッセージ毎 0.5in 固定で自然サイズが region を大きく超え fit scale が極小化したこと。`computeSequenceLayout(spec, contentTop, fit?)` で fit 指定時のみ縦定数を圧縮（gap 0.5→0.34・boxH 0.5→0.42・margin 0.6→0.3）し、縦を先に確定して region 縦横比から列幅を導出（列幅下限 1.8in で長ラベルの per-label shrink 背反を回避）。スロット歩きは `walkYs` 閉包に一本化（fit 時の高さ計測と実配置で共有＝R8）、`PaintOptions.layoutFit` を追加して export/preview/overlay のレイアウト一致を維持。solo（region なし）は算術字面どおり温存で byte-identical。実測：メッセージラベル 3.98→6.64pt・参加者名 4.87→8.12pt・solo 不変（test-first `sequence-region-fit.test.ts`） （#388・PR #389・2026-09-28）
 - **Mermaid sequence の Note over/left of/right of を native 対応（v0.4.0 図強化C）** — Note が今まで黙って落ちていた（サイレントなデータロス）のを、`schema.ts` に `NoteSchema`（text/placement/participants/at）を新設して native 描画（amber 箱・over は参加者範囲/left_of/right_of は片側 lifeline 脇・メッセージと衝突しない clearance）。round-trip・edit-ops の `at` 再採番・未知 participant 参照の never-silent 検出まで配線。sequence golden 再較正（視覚 sign-off 済） （#270・PR #273・2026-07-20）
 - **Mermaid flowchart のノード形状追加（stadium/subroutine/parallelogram/cylinder＋`{{}}`→hexagon 修正・v0.4.0 図強化B）** — 4形状が rect に潰れていた/`{{}}` が diamond 誤マップだったのを、`VALID_SHAPES` に4形状追加＋`parseNodeDef`/`diagramSpecToMermaid`（R8 一本化）＋SVG/PPTX ネイティブ図形（`flowChartTerminator` 等・幾何完全一致で編集可能）に描き分け。shapes golden のみ再較正・他 spec は byte-identical（視覚 sign-off 済） （#269・PR #271・2026-07-20）
@@ -290,6 +298,7 @@
 
 ## スライド編集・画像
 
+- **カードなどの項目の始まりと、空行の扱い（#1137・#1179・#1184）** — 題名より前に書いた印を 1 つ目の項目の始まりとして読む（`md-slide-parser.ts`）。見出しの下の空行は、列の本文や KPI の数字に数えない（`group-binding.ts`・`kpi-value-line.ts`）。表のセルの `<br>` は改行にする（#1216）（2026-12-28）
 - **カードのアイコン・色・並びをフォームで直す** — layout ブロックの原文のうち、変えた所だけを書き換える（`src/engine/layout-block-look.ts`・`layout-block-cards.ts`） （#1002・PR #1043 #1044・2026-12-27）
 - **保存していない資料があるとき、閉じる前に確認する** — ウィンドウとタブの両方（`useCloseGuard.ts`）（#1033・PR #1035・2026-12-26）
 - **macOS の ⌘Q・Dock の「終了」・ログアウトでも、閉じる前に確認する** — AppKit の `applicationShouldTerminate:` を受けて、同じ確認の結果を OS に返す（`src-tauri/src/app_quit.rs`）。確認を出すときはウィンドウを前に出す（#1033・PR #1077・2026-12-28）
@@ -318,6 +327,7 @@
 
 ## 協働・MCP
 
+- **AI だけで使うときも、内蔵テンプレート 6 種を選べる（#1121）** — `list_templates` が画面と同じ一覧を返す（`src/mcp/templates.ts`）（2026-12-28）
 - **AI に渡す量の削減（段 1〜3）** — 編集の返事は `src/mcp/lean-results.ts`（触ったスライドの課題と増えた課題・残りは件数）、レイアウトの一覧は `layout-summary.ts`（1 件 1 行）、道具の入力の書式は `tool-schema.ts`、接続時の手順は `instructions.ts`。`create_template` は中身の代わりに `templateId` を返し、`templates.ts` の `resolveTemplate` が引く。書き出しは `deliver.ts`（`--root` が無ければ `output-folder.ts` の「書類」の SlideCraft フォルダへ・上書きしない）、HTML は `light-page.ts`（書体と大きな画像を省く）。上限は `tests/mcp-context-budget.test.ts`（ADR-0051／2026-12-28）。
 - **複数の AI の同時作業と、資料ごとの許可（ADR-0047）** — 同じアプリの接続を並べて持ち、AI に見えるのは渡した資料と自分で作った資料だけにする。`docId` を毎回必須にし、`request_document` と共有コードで渡す（`src/mcp/doc-access.ts`・`doc-requests.ts`）。読んでいない変更への上書きを断り、変えた AI の名前を出す（`src/mcp/slide-views.ts`） （#1006〜#1012・#1019・#1034・PR #1037 #1040 #1042・2026-12-27）
 - **つなぐ画面の 3 つの手順と、デスクトップアプリ内の Claude Code の検出** — 「登録する → 話しかける → 許可する」と今の位置を出す。`claude` コマンドの無い PC でもアプリに入っている Claude Code を探して登録する （#988・#1005・2026-12-26）
@@ -386,6 +396,7 @@
 
 ## リリース・配布
 
+- **v0.7.0 リリース** — 図・グラフ・表の種類（ADR-0049・0050・0052）・要素の多い 1 枚の置き方・内蔵テンプレートの仕上げ・会社のテンプレートの読み取り・自動分割の廃止（ADR-0053）・複数の AI の同時作業と資料ごとの許可（ADR-0047）・AI に渡す量の削減（ADR-0051・0054） （リリース PR #1065・仕上げ PR #1079・2027-01-03）
 - **Windows の `.exe` で、AI アプリが `node.exe` を使用中でも上書きできる** — NSIS のフックで使用中の `node.exe` を別名に退避してから入れる。あわせてインストーラーとアンインストーラーに SlideCraft のアイコンを付けた （#1038・PR #1041 #1060・2026-12-28）
 - **Homebrew cask を publish 後に tap へ自動ミラー** — release.yml の後続ジョブが `verify-cask` を前置して tap リポジトリへ PR を出す（secret 名を明記） （#288・PR #602・2026-11-08）
 - **release.yml が draft を 1 つだけ作る** — 3-OS matrix の各 leg が `tauri-action` の find-or-create で draft を競合作成していた（v0.5.0 で 2 draft）。先行ジョブ `create-release` が CHANGELOG 抽出と空ボディ検査を 1 回だけ行い draft を作成（再実行は再利用・複数 draft や公開済みタグは明示エラー）、matrix は `releaseId` で upload のみ。workflow の pin テスト 6 件 （#501・PR #560・2026-11-07）

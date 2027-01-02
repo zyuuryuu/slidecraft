@@ -608,7 +608,7 @@ nodes:
 
 - Two diagrams without body text use the template's **two-chart layout** (e.g. `Chart.2Chart.Equal`, which all six built-in templates have). Without one, they go into a 2-column layout.
 - Mixed kinds, such as a table and a diagram, and two tables also go into two columns. Body text takes the leftmost region and the visuals follow (text plus two diagrams makes three columns).
-- When the template has too few regions, the visuals that do not fit are not drawn (they stay in the Markdown), and `get_deck_issues` reports the info `figure-dropped`. Split the slide or choose a layout with more regions.
+- When the template has too few regions, the body area is divided to hold up to four visuals. Any that still do not fit are not drawn (they stay in the Markdown), and the review shows the warning `figure-dropped`. Split the slide or choose a layout with more regions.
 - To set the order yourself or alternate text and visuals, use `<!-- col -->` (see "Placing a figure in a region" above).
 - Reorder, delete, and edit the second and later diagrams under "Visuals (in order)" in the slide editor. Dragging in the preview (diagram nodes, image position) works only for the first of each kind for now.
 
@@ -616,7 +616,7 @@ nodes:
 
 ## Arranging body text and a figure `<!-- arrange: stack -->` / `<!-- arrange: fill -->`
 
-A slide with body text and one figure (a table, diagram, Mermaid chart or image) is placed side by side on a 2-column layout by default. When you write text **after** a table, the page reads from top to bottom in that order: text, table, text (side by side if they are too long for that). Put a marker on any line of the slide (outside a code fence) to arrange both inside the single body region of a 1-body layout instead.
+A slide with body text and one figure (a table, diagram, Mermaid chart or image) is placed side by side on a 2-column layout by default. A box-and-line diagram goes below the text on its own when that makes the diagram or its text at least 1.3 times larger, also with company templates. With a lot of text, the ways to divide the page are compared (see [When the body overflows](#when-the-body-overflows)). When you write text **after** a table, the page reads from top to bottom in that order: text, table, text (side by side if they are too long for that). Put a marker on any line of the slide (outside a code fence) to arrange both inside the single body region of a 1-body layout instead.
 
 - `<!-- arrange: stack -->`: the text on top, at the height it needs, and the figure below it. A table takes only the height its rows need.
 - `<!-- arrange: fill -->`: the text is the main content and the figure goes where the most space is left: below short text, or beside a narrowed text column when the text is long (a wide table tends to go below, a tall diagram beside).

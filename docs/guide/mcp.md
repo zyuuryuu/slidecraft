@@ -370,9 +370,9 @@ MCP プロンプトに対応した AI アプリでは、メニューやスラッ
 |---|---|
 | `validate_deck()` | deck 検証＋`exportReadiness`（変換不能な Mermaid をスキャン） |
 | `save_project()` | `.scft` を保存する。「書類」の Alledito フォルダに入れて `{path, file}` を返す（`includeBase64: true` ならファイルにせず中身 `{dataBase64}` を返す）。下の 3 つも同じ |
-| `export_pptx(onUnsupportedMermaid?, charts?)` | `.pptx` を native-vector で headless 生成して `{dataBase64, skipped}` を返す。`charts: "native"` で円・棒・折れ線・レーダーを PowerPoint のグラフ（データの編集ができる形式）にする |
-| `export_pdf(onUnsupportedMermaid?)` | デッキを PDF にして `{dataBase64, pages, skipped}` を返す（1 スライド 1 ページ・文字は選択可・ローカルの Chrome/Edge が必要） |
-| `export_png(onUnsupportedMermaid?)` | 全スライドを 1 枚ずつ PNG（1920×1080）にし、連番の ZIP 1 つにして `{dataBase64, slides, width, height, skipped}` を返す（ローカルの Chrome/Edge が必要。枚数が多いときは `--root` を付けてファイルに書き出す） |
+| `export_pptx(onUnsupportedMermaid?, charts?)` | `.pptx` を native-vector で headless 生成し、`{path, file, skipped}` を返す。`charts: "native"` で円・棒・折れ線・散布図・レーダーを PowerPoint のグラフ（データの編集ができる形式）にする |
+| `export_pdf(onUnsupportedMermaid?)` | デッキを PDF にして `{path, file, pages, skipped}` を返す（1 スライド 1 ページ・文字は選択可・ローカルの Chrome/Edge が必要） |
+| `export_png(onUnsupportedMermaid?)` | 全スライドを 1 枚ずつ PNG（1920×1080）にし、連番の ZIP 1 つにして `{path, file, slides, width, height, skipped}` を返す（ローカルの Chrome/Edge が必要） |
 
 ::: tip 変換不能な Mermaid の扱い
 13 種のネイティブ図と表は編集可能な PPTX シェイプとして出ます。変換可能な Mermaid も自動でネイティブ図になります。

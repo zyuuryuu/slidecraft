@@ -35,7 +35,7 @@ export const TARGETS = [
     re: /(\[\[package\]\]\nname = "diagram-pipeline-desktop"\nversion = ")([^"]*)(")/,
   },
   { label: "mcp/server.ts", path: "src/mcp/server.ts", re: /(new McpServer\(\{[^)]*?version:\s*")([^"]*)(")/ },
-  { label: "collab-client.ts", path: "src/ipc/collab-client.ts", re: /(new Client\(\{[^)]*?version:\s*")([^"]*)(")/ },
+  { label: "collab-client.ts", path: "src/ipc/collab-client.ts", re: /(const CLIENT_INFO = \{[^}]*?version:\s*")([^"]*)(")/ },
   { label: "app-version.ts", path: "src/ipc/app-version.ts", re: /(export const APP_VERSION = ")([^"]*)(")/ },
   { label: "homebrew cask", path: "packaging/homebrew/Casks/alledito.rb", re: /(\n\s*version ")([^"]*)(")/ },
 ];

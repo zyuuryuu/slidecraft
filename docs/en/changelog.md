@@ -1,6 +1,6 @@
 # Changelog
 
-Notable changes to SlideCraft. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+Notable changes to Alledito (formerly SlideCraft). The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versioning follows [Semantic Versioning](https://semver.org/) (**the 0.x line is an early release — breaking changes are possible even in MINOR versions**).
 
 - Full change history: [CHANGELOG.md](https://github.com/zyuuryuu/slidecraft/blob/main/CHANGELOG.md)
@@ -8,43 +8,69 @@ and versioning follows [Semantic Versioning](https://semver.org/) (**the 0.x lin
 
 ## [Unreleased]
 
-## [0.7.0] — 2026-12-28
+## [0.7.0] — 2027-01-03
 
-A minor release centered on **working with several AI sessions at once, a body field you write in freely, editing cards in the form, and changing a template's colors**.
+A minor release with major gains in **the range of charts and diagrams, pages that hold many elements, the look of the built-in templates, support for company templates, and working with several AI sessions at once**. The sample slides were reviewed in the real PowerPoint 2021.
 
-> **If you use an AI app with SlideCraft:** open documents are no longer visible to the AI automatically. Hand them over one by one from ✨ AI (see the [MCP guide](guide/mcp.md)). After updating, quit and reopen your AI app as well.
+> **What changes from the previous version**
 >
-> Title positions in four built-in templates and chart series colors have changed. The `.scft` format is the same as in v0.6.0.
+> - **The app is now called Alledito (formerly SlideCraft).** Your settings, templates and AI app entries carry over. On Windows and Linux, run the same kind of installer to replace SlideCraft; with Homebrew, run the migration commands once (see [Upgrading from SlideCraft](guide/installation.md#from-slidecraft)).
+> - **Slides are no longer split automatically.** When the body does not fit, the review tells you (see [When the body overflows](guide/markdown-authoring.md#when-the-body-overflows)).
+> - **The AI sees only the documents you hand over**, one by one, from ✨ AI (see the [MCP guide](guide/mcp.md)).
+> - **Files the AI exports go to the `Alledito` folder in your Documents.**
+> - **Hints about Japanese wording (commas, full stops, long bullets) are gone.**
+> - **The same manuscript can look different.** Margins and fonts of the built-in templates, chart colors and text sizes, the arrangement of flowcharts, the placement of text and figures, table alignment (`:-:` and `--:` now take effect) and page numbers have changed. The `.scft` format is the same as in v0.6.0.
+> - **Export again any PPTX made with a built-in template in an earlier version.** PowerPoint ignored the title colors and text sizes in those files.
+> - After updating, quit and reopen your AI app as well. If your own program uses the MCP server, the shape of its replies has changed too: see the compatibility notes in the [CHANGELOG](https://github.com/zyuuryuu/slidecraft/blob/main/CHANGELOG.md) (Japanese).
 
 ### Added
 
-- **Several AI sessions at once** — separate conversations can build separate documents side by side. When two conversations edit the same document, neither overwrites the other's changes unknowingly, and the list of AI changes shows which AI made each one.
-- **Stop sharing one document** — take a single document back while the others stay shared.
-- **Write the body freely in one field** — lines starting with "・", "●", "1.", "(1)" or "①", and indents made with full-width spaces or tabs, become bullets, numbers and levels. Bullets pasted from Word are read the same way, and cells pasted from Excel become a table.
-- **Edit cards in the form** — choose each card's icon, color and background; add, delete and reorder cards; and set how many sit in a row.
-- **Change a template's colors** — "Adjust template" can now replace accent and background colors, with a warning when text becomes hard to read.
-- **Ask before closing** — closing a window or tab with unsaved changes asks whether to save, discard or cancel (not on macOS Dock "Quit" or logout).
-- **A quote layout in "Executive".**
+- **More charts and chart annotations** — stacked, 100%, horizontal and waterfall bars, area, doughnut, scatter and bubble charts. Add a second axis, target lines, growth arrows, or a column of numbers in line with the bars (see [Diagrams](guide/diagrams.md)).
+- **Export charts as PowerPoint charts** — choose "Editable charts" in 📁 File, and the recipient can change the numbers in PowerPoint.
+- **Plan charts and 2×2 charts with sized circles** — roadmaps with task names inside the bars, and priority maps where the circle shows the cost.
+- **Tables that show their numbers** — shading, bars inside cells, share bars and ○◔◑◕● ratings. Align columns, and highlight a recommended column, row or cell.
+- **Text inside custom figures** — cycles, funnels, overlapping circles and more, as shapes you can edit in PowerPoint.
+- **Pages with many elements** — a page with 5 to 8 elements (conclusion, figure, table, numbers, source) is arranged on one slide in the way that reads best. Number cards and charts can share a slide.
+- **Stickers and a chapter tracker** in the top right corner. One option or card in a set can also be made to stand out.
+- **Column widths, and the direction and colors of flowcharts** — set the widths of 2 or 3 columns with `<!-- col width=40% -->` or in the form. Flowcharts keep the direction you wrote, and colors written in Mermaid appear in the figure.
+- **Several AI sessions at once** — each conversation can build its own document. None overwrites another's changes unknowingly, and you can see which AI made each change.
+- **16 page patterns for management reports** that AI apps pick by the question a page answers.
+- **Form** — edit chart numbers in a grid. You can also change the icons, colors and order of cards.
+- **Write the body freely in one field** — lines starting with "・", "1." or "①", and indents made with full-width spaces or tabs, become bullets, numbers and levels. Bullets pasted from Word are read the same way, and cells pasted from Excel become a table.
+- **Document tabs** — open documents are listed below the top bar, and **＋** starts a new one (see [Deck Tabs](guide/editing-and-export.md#deck-tabs)).
+- **Your work is kept safe** — closing with unsaved changes asks first, and after a crash the next start offers your documents back. Ctrl+S (⌘S on a Mac) saves over the same file.
+- **Drop files on the window** to open them (desktop app).
+- **Change a template's colors** in "Adjust template".
+- **Alternative text** for figures, charts and tables is written into the PPTX automatically.
 
 ### Changed
 
-- **The AI sees only the documents you hand over.** Each permission can be revoked separately and expires 24 hours after its last use.
-- **MCP calls must pass `docId`** (compatibility note) — while connected to the SlideCraft window, calls without it are refused. Use `request_document` to ask for a document.
-- **Connecting an AI app** is shown as three steps: register, talk to the AI app, allow.
-- **Chart series colors** now come from the template's theme.
-- **Smaller images for AI visual checks**, which use fewer image tokens.
+- **All six built-in templates were refined** — one left edge, larger numbers, and soft panels behind comparisons and cards. Slides with little content get wider spacing and larger text inside their boxes.
+- **Text and figures** go side by side or one below the other, whichever reads better.
+- **Larger text in charts and diagrams.** Flowcharts that would be too small to read are rearranged, and sequence diagrams pick a text size that suits the space they get.
+- **Chart colors** come from the template's theme. Increases are green and decreases red.
+- **Better line breaks** — Japanese titles, body text, tables and cards no longer break in the middle of a word.
+- **The review warns only about visible problems**, so false overflow warnings are now rare.
+- **🎨 Template moved from the top bar into 📁 File.** Text in the app is darker, buttons are larger, and the wording is short and factual. Connecting an AI app now says "Add to settings" instead of "Register".
+- **The AI uses fewer tokens**, its visual checks are faster, and the same warning is not sent twice.
 
 ### Fixed
 
-- On Windows, the `.exe` installer now completes while an AI app is open, and it carries the SlideCraft icon.
-- Claude Code is now found on PCs that only have the one inside the desktop app.
-- Opening the same AI app twice no longer drops the first connection, and an AI app that quits before you press Allow is no longer refused forever.
-- Two-line titles no longer overflow, `Kicker:` lines no longer touch the edge of the color band, and rounded corners match between the preview and PowerPoint.
-- Text boxes in the preview now have the same inner margins as PowerPoint.
-- Charts draw negative values correctly, unquoted years no longer stop the export, and pie charts in low frames keep readable text.
-- Typing `---` or an unclosed ` ``` ` in the body no longer breaks the slides after it.
-- With the standard Japanese PowerPoint template, bullets no longer land in the left half. Cover titles no longer disappear with some company templates.
-- The review now reports text that overflows KPI, step and card frames, and numbers broken across lines.
+- Text sizes, colors and bold of the built-in templates now take effect in PowerPoint.
+- Page numbers now appear in every export.
+- Company templates: the design is no longer replaced by a built-in one; titles, subtitles, figures and cards no longer disappear; second slide masters are read; and `.potx` files can be imported.
+- A damaged template file is refused with a reason when you import it.
+- Slanted lines, shadows, pictures and bullet levels of a template look the same in the preview and PDF as in the PPTX, also in 4:3 and A4.
+- Charts draw negative values, numbers such as `1,200` and unquoted years correctly.
+- Boxes and lines of Mermaid flowcharts, titles and notes of figures, and the first card of a set no longer vanish without a word.
+- The second area of a divided page and the chapter name (`Kicker:`) no longer vanish, and text written after a table appears below it.
+- Flowchart lines no longer cross boxes, their labels sit next to their own line, and chart numbers no longer overlap.
+- Templates imported after the AI started are now listed for the AI.
+- F5 and Ctrl+R no longer wipe open documents, and a failed save is reported.
+- While a document is shared, text you typed is kept even if the AI changes the document at the moment of sending.
+- Editing a title such as "2. Issues" in the form no longer changes its number, and line breaks in the center of a doughnut chart are kept.
+- On Windows, the `.exe` installer completes while an AI app is open, and it carries the Alledito icon.
+- Opening the same AI app twice no longer drops the first connection, and the Claude Code inside the desktop app is found.
 
 ## [0.6.0] — 2026-12-26
 
