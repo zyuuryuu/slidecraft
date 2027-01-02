@@ -5,6 +5,7 @@
  * of an empty box. Text the slide carries is never left out (#989): with no box in the layout it still gets its
  * field and a line saying it is not drawn; under a visual it is listed as a GuideRow.
  */
+import { keepTextAbove } from "../../engine/text-above";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { buildFieldMap, applyFieldEdit, type FieldSlot } from "../../engine/placeholder-binding";
@@ -73,7 +74,7 @@ export default function TextFields({ slide: stored, layout, onChange: onStored, 
   const update = (idx: string, paragraphs: Paragraph[]) => {
     open(idx);
     // Clearing a field DROPS its placeholder (applyFieldEdit) instead of leaving an empty paragraph.
-    onChange({ ...slide, placeholders: applyFieldEdit(slide.placeholders, idx, paragraphs) });
+    onChange(keepTextAbove(slide, { ...slide, placeholders: applyFieldEdit(slide.placeholders, idx, paragraphs) }));
   };
 
   // Beside the columns' text a table stays in its column; on a page of one body it follows the text, as read from Markdown.

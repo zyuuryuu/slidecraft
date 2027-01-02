@@ -533,7 +533,7 @@ To show "where we are" in a process band, write that step's separator as `<!-- s
 
 ### Placing a figure in a region
 
-A region can also hold a **figure, table or image**. Write a ` ```diagram ` or ` ```mermaid ` fence, a table or an image line inside the region, and it is placed there, side by side with the other regions. A heading and text can go with it: the text is placed above, the figure below. `<!-- before -->` / `<!-- after -->` and `<!-- card -->` work the same way. Keep to one figure or table per region.
+A region can also hold a **figure, table or image**. Write a ` ```diagram ` or ` ```mermaid ` fence, a table or an image line inside the region, and it is placed there, side by side with the other regions. A heading and text can go with it: they are placed from top to bottom in the order you write them, so text written after a table appears below it. `<!-- before -->` / `<!-- after -->` and `<!-- card -->` work the same way. Keep to one figure or table per region.
 
 ````markdown
 # 構成と指標
@@ -587,7 +587,7 @@ nodes:
 
 ## Arranging body text and a figure `<!-- arrange: stack -->` / `<!-- arrange: fill -->`
 
-A slide with body text and one figure (a table, diagram, Mermaid chart or image) is placed side by side on a 2-column layout by default. Put a marker on any line of the slide (outside a code fence) to arrange both inside the single body region of a 1-body layout instead.
+A slide with body text and one figure (a table, diagram, Mermaid chart or image) is placed side by side on a 2-column layout by default. When you write text **after** a table, the page reads from top to bottom in that order: text, table, text (side by side if they are too long for that). Put a marker on any line of the slide (outside a code fence) to arrange both inside the single body region of a 1-body layout instead.
 
 - `<!-- arrange: stack -->`: the text on top, at the height it needs, and the figure below it. A table takes only the height its rows need.
 - `<!-- arrange: fill -->`: the text is the main content and the figure goes where the most space is left: below short text, or beside a narrowed text column when the text is long (a wide table tends to go below, a tall diagram beside).

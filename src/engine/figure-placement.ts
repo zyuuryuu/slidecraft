@@ -24,6 +24,7 @@
 import type { SlideIR, FigureBlock } from "./slide-schema";
 import { slideFigures } from "./slide-figures";
 import { isGroupedSlide } from "./slide-markers";
+import { textBelow } from "./text-above";
 
 export interface PlacedFigure {
   figure: FigureBlock;
@@ -48,17 +49,23 @@ export function columnOrdinals(slide: SlideIR): number[] {
 
 export type ArrangeMarker = NonNullable<SlideIR["arrange"]>;
 
+/** #1325: a table in the one body with text written below it. It stands in the text, so it is drawn there as with
+ *  `arrange: stack`. */
+function tableInText(slide: SlideIR, f: FigureBlock): boolean {
+  return f.kind === "table" && !slide.groupKind && parseInt(f.placeholderIdx) === 2 && textBelow(slide, f) > 0;
+}
+
 /** #855: the slide's `<!-- arrange: … -->` mode when it APPLIES — body text only in the 1st body (idx "1")
  *  and exactly one body visual that is not code (a code block fills a text placeholder, it has no box of
  *  its own). Otherwise undefined: the slide is placed as without the marker (side by side), and
  *  deck-diagnostics says why. The ONE eligibility test placement, classification and the arranged layout
  *  read (R8). */
 export function slideArrange(slide: SlideIR): ArrangeMarker | undefined {
-  if (!slide.arrange) return undefined;
   const body = slide.placeholders.filter((p) => /^[1-9]$/.test(p.idx));
   if (body.length !== 1 || body[0].idx !== "1") return undefined;
   const figs = slideFigures(slide);
-  return figs.length === 1 && figs[0].kind !== "code" ? slide.arrange : undefined;
+  if (figs.length !== 1 || figs[0].kind === "code") return undefined;
+  return slide.arrange ?? (tableInText(slide, figs[0]) ? "stack" : undefined);
 }
 
 export function placedFigures(slide: SlideIR): PlacedFigure[] {

@@ -56,11 +56,11 @@ type BlockFields<K extends FigureKind> = Record<Exclude<keyof Extract<FigureBloc
 
 /** Every field of every figure block → the notation whose form shows it. */
 export const FIGURE_FIELD_NOTATION = {
-  diagram: { yaml: "diagram", placeholderIdx: null, marks: "marks" },
-  mermaid: { mermaid: "mermaid", placeholderIdx: null, svgCache: null, marks: "marks" },
-  table: { rows: "table", header: null, align: "table", highlights: "highlight", placeholderIdx: null, marks: "marks" },
-  code: { content: "code", lang: "code", placeholderIdx: null },
-  image: { src: "image", alt: "image", placeholderIdx: null, rect: "image", fit: "image", aspect: null, behind: "image", marks: "marks" },
+  diagram: { yaml: "diagram", placeholderIdx: null, marks: "marks", textAbove: null },
+  mermaid: { mermaid: "mermaid", placeholderIdx: null, svgCache: null, marks: "marks", textAbove: null },
+  table: { rows: "table", header: null, align: "table", highlights: "highlight", placeholderIdx: null, marks: "marks", textAbove: null },
+  code: { content: "code", lang: "code", placeholderIdx: null, textAbove: null },
+  image: { src: "image", alt: "image", placeholderIdx: null, rect: "image", fit: "image", aspect: null, behind: "image", marks: "marks", textAbove: null },
 } as const satisfies { [K in FigureKind]: BlockFields<K> };
 
 /** Every word of md-comments' DIRECTIVE_COMMENT_RE → its notation (null = plain columns: the split itself

@@ -65,6 +65,8 @@ export interface RescuePlan {
   note?: FieldNote;
   /** #973: the Takeaway line above the visuals. */
   band?: FieldNote;
+  /** #1325: boxes that draw the last `tail` paragraphs of box `from`, written below a figure (text-below). */
+  below?: { idx: string; from: string; tail: number }[];
   /** #1110: the subtitle line above the content (below the title, above `band`). */
   subtitle?: FieldNote;
 }
@@ -126,7 +128,8 @@ export function planFieldRescue(
     if (row) rescues.push({ kind, via: "strip", content: row });
   }
 
-  return { rescues, ...(note ? { note } : {}), ...(band ? { band } : {}), ...(subtitle ? { subtitle } : {}) };
+  const below = phs.flatMap((p) => (p.belowOf ? [{ idx: p.idx, from: p.belowOf.idx, tail: p.belowOf.tail }] : []));
+  return { rescues, ...(below.length ? { below } : {}), ...(note ? { note } : {}), ...(band ? { band } : {}), ...(subtitle ? { subtitle } : {}) };
 }
 
 function sourceNote(
@@ -141,7 +144,7 @@ function sourceNote(
   // A content box = one a visual occupies, or one that receives non-meta text (a body original, or a
   // group cell — group cells are copies, so they are never in `originals`). Title/subtitle/meta stay out.
   const isMetaOriginal = (c: PlaceholderContent) => originals.has(c) && slideIdxRole(c.idx, false) !== "body" && slideIdxRole(c.idx, false) !== "other";
-  const contentPhs = phs.filter((p) => !isChrome(p) && !fieldSlotOf(p) && (occupied.has(p.idx) || (bound.has(p.idx) && !isMetaOriginal(bound.get(p.idx)!))));
+  const contentPhs = phs.filter((p) => !isChrome(p) && !fieldSlotOf(p) && (occupied.has(p.idx) || p.belowOf || (bound.has(p.idx) && !isMetaOriginal(bound.get(p.idx)!))));
   if (contentPhs.length === 0) return undefined;
   const boxes = contentPhs.map((p) => p.style);
   // #1224: where the text of these boxes starts, under a figure or a table too: that is where the title's text stands.
@@ -171,7 +174,7 @@ export function applyFieldRescue(
   plan: RescuePlan,
 ): Map<string, PlaceholderContent> {
   const text = plan.rescues.filter((r) => r.phIdx !== undefined);
-  if (text.length === 0) return bound;
+  if (text.length === 0 && !plan.below) return bound;
   const out = new Map(bound);
   for (const r of text) {
     const idx = r.phIdx!;
@@ -181,6 +184,12 @@ export function applyFieldRescue(
       ? [...extra.map(boldPara), ...(cur?.paragraphs ?? [])]
       : [...(cur?.paragraphs ?? []), ...extra.map(plainPara)];
     out.set(idx, { idx: cur?.idx ?? idx, paragraphs });
+  }
+  for (const { idx, from, tail } of plan.below ?? []) {
+    const cur = out.get(from);
+    if (!cur) continue;
+    out.set(from, { ...cur, paragraphs: cur.paragraphs.slice(0, -tail) });
+    out.set(idx, { idx: cur.idx, paragraphs: cur.paragraphs.slice(-tail) });
   }
   return out;
 }

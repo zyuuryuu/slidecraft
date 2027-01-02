@@ -18,7 +18,7 @@
 import type { DeckIR, SlideIR } from "./slide-schema";
 import { autoSelectLayout } from "./template-loader";
 import { META_FIELDS, META_IDXS, TITLE_NS, CONTENT_NS } from "./slide-roles";
-import { getPlaceholderText, figureBlock, columnMd, imageLine, notesLines, fieldRowLines, slideSeparatorType, columnFigures, singleBodyFigure, separatorLine, maxCurrentStepCol } from "./md-serializer-shared";
+import { getPlaceholderText, bodyWithFigures, figureBlock, columnMd, imageLine, notesLines, fieldRowLines, slideSeparatorType, columnFigures, singleBodyFigure, separatorLine, maxCurrentStepCol } from "./md-serializer-shared";
 import { serializeByPlan, type SerializeTemplate } from "./md-serializer-plan";
 import { keepTypedLines } from "./md-separators";
 import { slideMarker, markerLine, arrangeLine, isGroupedSlide } from "./slide-markers";
@@ -218,14 +218,8 @@ function serializeLegacy(slide: SlideIR, layout: string, lines: string[]): void 
     } else {
       // Single body: idx 1 (table / code / diagram / mermaid all serialize here). A lead
       // paragraph (idx 1 TEXT) can coexist BESIDE a single-body table/figure (#101) — both
-      // emit, body text first, then the figure block.
-      const body = getPlaceholderText(slide, "1");
-      if (body) lines.push(body);
-      const fig = figureBlock(slide);
-      if (fig) {
-        if (body) lines.push("");
-        lines.push(fig);
-      }
+      // emit, in the order they were written (#1325).
+      lines.push(...bodyWithFigures(slide, true));
 
       // Secondary placeholders (2, 3, etc.) for non-column layouts
       for (let idx = 2; idx <= 6; idx++) {
