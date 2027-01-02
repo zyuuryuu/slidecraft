@@ -56,7 +56,8 @@ export type ReviewRuleId =
   | "mark-label-outside"
   | "mark-label-covers"
   | "arrange-not-applied"
-  | "arrange-cramped";
+  | "arrange-cramped"
+  | "column-width-not-applied";
 
 export interface ReviewRule {
   id: ReviewRuleId;
@@ -109,6 +110,7 @@ export const REVIEW_RULES: readonly ReviewRule[] = [
   { id: "mark-label-outside", level: "info" }, // #858: 印のラベルが画像の中に収まらない
   { id: "arrange-not-applied", level: "info" }, // #855: `<!-- arrange: … -->` が効かず横並びで描いた（理由つき）
   { id: "arrange-cramped", level: "warn" }, // #855: 並べた結果、図の余白が小さすぎる／本文が枠に収まらない
+  { id: "column-width-not-applied", level: "warn" }, // ADR-0056: `<!-- col width=… -->` が効かず、レイアウトの幅のまま描いた（理由つき）
 ];
 
 export const RULE_LEVEL: Record<ReviewRuleId, "warn" | "info"> = Object.fromEntries(

@@ -12,7 +12,7 @@ import type { Paragraph, PlaceholderContent, SlideIR } from "./slide-schema";
 import { paragraphsToText, textToParagraphs } from "./field-text";
 import { keepTextAbove } from "./text-above";
 import { indentForLevel, listLevels } from "./paragraph-nesting";
-import { takesMark } from "./md-separators";
+import { columnWidthsField, takesMark } from "./md-separators";
 import { matchListItem } from "./list-markers";
 import { parseInline, serializeInline } from "./md-inline";
 import { isBlankParagraphs } from "./placeholder-binding";
@@ -174,6 +174,10 @@ function reorder(slide: SlideIR, order: readonly number[]): SlideIR {
       const placeholderIdx = to(f.placeholderIdx);
       return placeholderIdx ? [{ ...f, placeholderIdx }] : [];
     }));
+  }
+  if (slide.columnWidths) {
+    delete next.columnWidths;
+    next = { ...next, ...columnWidthsField(order.map((n) => slide.columnWidths![n - 1] ?? null)) };
   }
   return slide.currentSteps ? withCurrentSteps(next, slide.currentSteps.flatMap((n) => to(String(n)) ?? []).map(Number)) : next;
 }

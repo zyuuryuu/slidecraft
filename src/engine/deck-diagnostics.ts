@@ -20,7 +20,7 @@ import { drawnSlide } from "./group-draw";
 import { contentBodyBox, fitsOnePage, mostLines } from "./distill";
 import { IMAGE_MARKDOWN_RE, unrecognizedMetaKey, type SlideParseNotice } from "./parse-notice";
 import { materializeDerivedSlides, sectionFooterFor } from "./deck-sections";
-import { arrangedLayout, arrangeIssues } from "./body-arrange-layout";
+import { arrangedLayout, placementIssues } from "./body-arrange-layout";
 import { visualOccupancy, visualCollisions, figureRegions, unboundVisuals, type VisualKind } from "./visual-placement";
 import { figureDrawRegion } from "./figure-draw-region";
 import { placedFigures } from "./figure-placement";
@@ -187,10 +187,7 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
       const slide = drawnSlide(stored, resolved); // #1109: items with no layout of their own are drawn as shapes
       // #855: the layout as the slide draws it (an arranged slide splits its body) — export / preview read the same.
       const layout = arrangedLayout(slide, resolved);
-      for (const a of arrangeIssues(slide, resolved)) {
-        const id = a.kind === "cramped" ? "arrange-cramped" : "arrange-not-applied";
-        issues.push({ slideIndex: i, title: slideTitle(slide), id, level: RULE_LEVEL[id], message: `並べ方（arrange: ${slide.arrange}）: ${a.message}（${layout.name}）`, levers: a.kind === "cramped" ? ["condense", "split"] : [] });
-      }
+      for (const a of placementIssues(slide, resolved)) issues.push({ slideIndex: i, title: slideTitle(slide), id: a.id, level: RULE_LEVEL[a.id], message: `${a.message}（${layout.name}）`, levers: a.id === "arrange-cramped" ? ["condense", "split"] : [] });
       const plan = slideBindingPlan(slide, layout);
       // #397/#398: a field row with no slot gets its own message naming the row. #597: a row drawn at its
       // fixed fallback (plan.rescued, the SAME plan export draws from) is an info instead of a warn.
@@ -359,6 +356,8 @@ export function parseNoticesToIssues(deck: DeckIR, notices: readonly SlideParseN
         return { ...base, id: "meta-key-dropped" as const, level: RULE_LEVEL["meta-key-dropped"], message: `「${n.detail ?? "?"}:」等の認識されないメタキーを含む内容が2つ目以降の表と衝突し変換時に失われました（Category/Date/Footer のみ対応）` };
       case "mark-dropped":
         return { ...base, id: "mark-dropped" as const, level: RULE_LEVEL["mark-dropped"], message: `赤丸・赤枠の指定（<!-- mark: … -->）を描けません: ${n.detail ?? "書式が違います"}。書式は <!-- mark: circle 62% 40% 14% 10% "ラベル" --> で、画像の行のすぐ下に置きます` };
+      case "column-width-invalid":
+        return { ...base, id: "column-width-not-applied" as const, level: RULE_LEVEL["column-width-not-applied"], message: "列の幅の指定を読めません。<!-- col width=40% --> のように、10%〜90% で書きます" };
       case "highlight-dropped":
         return { ...base, id: "table-highlight-invalid" as const, level: RULE_LEVEL["table-highlight-invalid"], message: highlightDroppedMessage(n.detail) };
       case "pre-separator-dropped": {

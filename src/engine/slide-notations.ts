@@ -18,13 +18,14 @@ import { isLayoutBlock } from "./layout-block-parse";
 import { slideFigures } from "./slide-figures";
 import { arrangeLine, isGroupedSlide, markerLine, slideMarker } from "./slide-markers";
 import { figureMd, getPlaceholderText, notesLines, fieldRowLines } from "./md-serializer-shared";
+import { columnLine } from "./md-separators";
 import { markLine } from "./figure-marks";
 import { highlightLine } from "./table-highlight";
 
 export type NotationId =
   | "layoutPin" | "text" | "fieldRow" | "group"
   | "diagram" | "mermaid" | "table" | "highlight" | "code" | "layoutBlock" | "image" | "marks"
-  | "arrange" | "section" | "statement" | "quote" | "currentSteps" | "notes" | "toc";
+  | "arrange" | "columnWidths" | "section" | "statement" | "quote" | "currentSteps" | "notes" | "toc";
 
 /** Every SlideIR field → the notations it stores. */
 export const SLIDE_FIELD_NOTATIONS = {
@@ -41,6 +42,7 @@ export const SLIDE_FIELD_NOTATIONS = {
   notes: ["notes"],
   sectionBreak: ["section"],
   arrange: ["arrange"],
+  columnWidths: ["columnWidths"],
   derived: ["toc"],
   sourceLineStart: null,
   sourceLineEnd: null,
@@ -69,7 +71,7 @@ export const DIRECTIVE_NOTATION: Readonly<Record<string, NotationId | null>> = {
   slide: "layoutPin", mark: "marks", highlight: "highlight",
   col: null, kpi: "group", step: "group", card: "group", compare: "group", before: "group", after: "group",
   note: "notes", section: "section", toc: "toc", statement: "statement", quote: "quote",
-  arrange: "arrange", stack: "arrange", fill: "arrange",
+  arrange: "arrange", stack: "arrange", fill: "arrange", width: "columnWidths",
 };
 
 /** One notation a slide uses. `figure` = its 0-based place in slideFigures (absent for a behind image and
@@ -107,6 +109,7 @@ export function slideNotations(slide: SlideIR): NotationUse[] {
     if (slide.image.marks?.length) out.push({ id: "marks" });
   }
   if (slide.arrange) out.push({ id: "arrange" });
+  if (slide.columnWidths && !isGroupedSlide(slide)) out.push({ id: "columnWidths" });
   if (slide.sectionBreak) out.push({ id: "section" });
   const marker = slideMarker(slide);
   if (marker) out.push({ id: marker });
@@ -142,6 +145,7 @@ export function notationOffset(slide: SlideIR, md: string, use: NotationUse): nu
   }
   switch (use.id) {
     case "arrange": return find(slide.arrange && arrangeLine(slide.arrange));
+    case "columnWidths": return find(columnLine(slide.columnWidths?.find((w) => w !== null)));
     case "section": return find("<!-- section -->");
     case "statement": case "quote": return find(markerLine(use.id));
     case "currentSteps": return find(`<!-- ${slide.groupKind ?? "step"} * -->`);

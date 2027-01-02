@@ -266,6 +266,9 @@ export const SlideIRSchema = z.object({
   // `<!-- arrange: stack|fill -->`（#855・ADR-0044 D2）: 本文と図・表 1 つを 1 枠に上下（stack）／空いた場所（fill）で
   // 並べる。無印＝横並び（side）で欠落＝byte-identical。適用の判定は figure-placement.slideArrange（R8）
   arrange: z.enum(["stack", "fill"]).optional(),
+  // `<!-- col width=40% -->`: 列ごとの幅（%・左から順。null = 書いていない列）。1 つも書かなければ欠落＝byte-identical。
+  // 幅の割り当ては column-widths.ts（R8）
+  columnWidths: z.array(z.number().min(10).max(90).nullable()).optional(),
   derived: z.literal("toc").optional(), // `<!-- toc -->` 派生スライド。内容は常に再導出し md へはマーカー 1 行のみ書き戻す
   sourceLineStart: z.number().optional(), // for editor↔preview linking
   sourceLineEnd: z.number().optional(),

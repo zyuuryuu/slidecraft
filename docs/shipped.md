@@ -5,6 +5,7 @@
 ## 基盤・アーキテクチャ
 
 - **表や図の後に書いた文を、その下に描く（#1325）** — 図のブロックの `textAbove`（図より前にある段落の数、欠落＝全部）が書いた順を持つ。数える・書き戻す・編集で位置を保つのは `src/engine/text-above.ts`、描く枠を足すのは `text-below.ts`（レイアウトを決める最後の段）、段落の分け方は `field-rescue.ts`（オーナー承認 2027-01-02）
+- **2〜3 列の幅（ADR-0056）** — 中身の偏ったページだけ、幅を中身に合わせて変える。`<!-- col width=40% -->` とフォームの「列の幅」で指定もできる。幅を決めるのは `src/engine/column-widths.ts` だけで、`arrangedLayout` から呼ぶ。動かせないレイアウトでは `column-width-not-applied`（2027-01-02）
 - **2 領域のページの表・出典・layout ブロック（#1323 #1324 #1326 #1327 #1331）** — 出典の枠があっても、領域の数より本文の枠が少ないレイアウトは選ばない（`field-variant.ts`）。小見出しの下の表は、領域の残りの高さを使って文字を大きくする（`body-arrange.ts`）。長い出典の行数は `source-note.ts` の 1 か所で数え、`source-room.ts` がそのぶん内容の枠を低くする。領域の中の ` ```layout ` は図として描く（`md-column.ts`・`column-figures.ts`）。題より前に書いた行も、後に書いたときと同じに読む（#1331、`md-separators.ts` の `titleOfColumns`）（2027-01-02）
 - **資料のタブを常に表示** — `DocTabs.tsx` は 1 つでも出し、通知の帯の上に置く（帯は前の資料のことなので、切り替えてもタブが動かない）。「＋」は `useDeckController.handleNewDoc`。開いた資料は前にある空のタブを使い、最後の 1 つを閉じると空の資料になる（`useDocumentStore.ts` の `newDoc`・`closeDoc`）。隠れたタブは無くなった （2026-12-29）
 - **見逃していた 3 つの崩れ（ADR-0054 の続き）** — 印のラベルは隣の文字を隠さない側へ置き、空きが無ければ `mark-label-covers`（`src/engine/figure-marks-layout.ts`）。layout ブロックの値は、幅ぎりぎりなら折り返さない行として書き、単位と分かれたら知らせる（`src/engine/layout-block-value.ts`）。ブロックの中の図の文字が 10pt を切ると `layout-block-tight`（2026-12-28）
