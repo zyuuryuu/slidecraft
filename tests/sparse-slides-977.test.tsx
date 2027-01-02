@@ -129,14 +129,17 @@ it("散布図もグラフとして扱い、横の本文を動かさない（#106
 
 it("グループの枠やラベルも枠の中に収まる。グラフは対象にしない", () => {
   const frame = { x: 0.5, y: 0.5, w: 12, h: 6.5 };
-  const body = flow(3, "LR", "groups:\n  - {id: g, label: 社内}\n").replace(/(id: n[01]), /g, "$1, group: g, ").replace(/```(diagram)?\n?/g, "");
-  const spec = parseDiagramYaml(body)!;
-  const region = enlargedDiagramRegion(spec, frame, 20)!;
-  const { scale, offsetX } = fitTransform(diagramExtent(spec)!, region);
-  const p = paintedExtent(spec)!;
-  expect(p.minX).toBeLessThan(diagramExtent(spec)!.minX); // 前提: 枠は箱より外に出る
-  expect(p.minX * scale + offsetX).toBeGreaterThanOrEqual(frame.x);
-  expect(p.maxX * scale + offsetX).toBeLessThanOrEqual(frame.x + frame.w);
+  // 全部の箱がグループに入る図と、外にも箱がある図（枠そのものが箱として置かれる・#1328）
+  for (const grouped of [/(id: n[012]), /g, /(id: n[01]), /g]) {
+    const body = flow(3, "LR", "groups:\n  - {id: g, label: 社内}\n").replace(grouped, "$1, group: g, ").replace(/```(diagram)?\n?/g, "");
+    const spec = parseDiagramYaml(body)!;
+    const region = enlargedDiagramRegion(spec, frame, 20)!;
+    const { scale, offsetX } = fitTransform(diagramExtent(spec)!, region);
+    const p = paintedExtent(spec)!;
+    if (spec.nodes.every((n) => n.group)) expect(p.minX).toBeLessThan(diagramExtent(spec)!.minX); // 前提: 枠は箱より外に出る
+    expect(p.minX * scale + offsetX).toBeGreaterThanOrEqual(frame.x);
+    expect(p.maxX * scale + offsetX).toBeLessThanOrEqual(frame.x + frame.w);
+  }
   expect(enlargedDiagramRegion(parseDiagramYaml("type: pie\nnodes:\n  - {id: a, label: a, value: 1}\n  - {id: b, label: b, value: 2}")!, frame, 20)).toBeUndefined();
 });
 
