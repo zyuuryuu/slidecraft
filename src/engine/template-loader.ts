@@ -21,6 +21,7 @@ import { hasQuoteText, slideMarker, type SlideMarkerKind } from "./slide-markers
 import { parseColorRef, resolveColor } from "./ooxml-resolve";
 import { nestedLevelFontSize } from "./nested-level-font";
 import { textInsets, type TextInsets } from "./text-insets";
+import { stampKickerPlaces, type KickerPlace } from "./kicker-place";
 import { masterParentType, statedText, type StatedText, type TextAnchor } from "./placeholder-inherit";
 import { staticTextFlow, textAngle, type StaticTextFlow } from "./static-text";
 import { presetAdj, roundRectRadius } from "./ooxml-round-rect";
@@ -190,6 +191,7 @@ export interface LayoutInfo {
   hidesMasterShapes?: boolean; // #1135: showMasterSp="0" — the master's shapes, pictures and texts are not drawn here
   recolored?: MasterData; // #1188: its master read with the colour mapping the layout states, when that is a different one
   master?: MasterData; // #99: this layout's own master, when that is NOT the template's primary one (slide-masters.ts)
+  kickerPlace?: KickerPlace; // #1335: on a layout without a Kicker box (kicker-place.ts)
   sourceGap?: number; // set per slide by source-room.ts: inches between the content area and the drawn source note
   sourceLeft?: number; // likewise: the left edge of that note under a card, when it is not the left edge of the text
   sourceRight?: number; // likewise: where that note ends, when it stands beside the page number
@@ -982,6 +984,7 @@ export async function loadTemplate(
     const label = headerLabelOf(l.placeholders.filter(isContentBody)); // the roles are final here
     if (label) label.headerLabel = true;
   }
+  stampKickerPlaces(layouts, primary.data);
   const presentationRels = await readEntryString(zip, "ppt/_rels/presentation.xml.rels", ZIP_LIMITS.xmlEntry);
   const contentTypes = await readEntryString(zip, "[Content_Types].xml", ZIP_LIMITS.xmlEntry);
 

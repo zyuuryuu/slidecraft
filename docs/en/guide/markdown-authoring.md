@@ -148,7 +148,7 @@ Kicker: SECTION 02 · コスト分析
 Things to know:
 
 - **All six built-in templates, and templates made with "Create template", have a layout with a Kicker box, `Content.1Body.Single+1Kicker`.** Writing a `Kicker:` row picks that layout automatically and draws the row above the title.
-- When an imported template has no such box, the row is not exported (`Kicker:` has no fallback place), and `get_deck_issues` warns that the layout has no box for the `Kicker:` row. The AI guide (`get_authoring_guide`) mentions `Kicker:` only for templates that have the box.
+- **When the chosen layout has no such box** (a page that also has a `Source:`, two columns or a table, or a template without the box), the row is drawn small in the space right above the title, and `get_deck_issues` lists it as information. If there is no space above the title, the row is not exported and a warning says so. The AI guide (`get_authoring_guide`) mentions `Kicker:` only for templates that have the box.
 - **The category line of a title slide is still `Category:`.** Writing `Kicker:` does not turn a slide into a title slide, and `Category:` keeps its meaning.
 - **To show which chapter a slide belongs to, use a chapter cover's `<!-- section -->` (below)**: on templates with a footer box, each slide from a chapter cover onward gets its chapter's name in the footer automatically. Use `Kicker:` for a label other than the chapter name.
 

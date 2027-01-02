@@ -172,7 +172,7 @@ function SlideCardOnMaster({ slide: stored, slideIndex, layout, masterBgColor, m
     ? expandGroups(slide, layout)
     : bindContentByRole(slide, layoutPhs);
   // #597: the export's same slot-less row fallback (field-rescue) — merged text + the source note.
-  const rescue = layout ? planFieldRescue(slide, layout, bound) : { rescues: [], note: undefined, band: undefined, subtitle: undefined };
+  const rescue = layout ? planFieldRescue(slide, layout, bound) : { rescues: [], kicker: undefined, note: undefined, band: undefined, subtitle: undefined };
   const contentFor = applyFieldRescue(bound, rescue);
   // Group-cell decorations (#400 icons / #401 current-step frame) — the export's same overlay + painter.
   const overlay = isGroupedSlide(slide) && layout ? groupCellOverlay(slide, layout) : undefined;
@@ -429,7 +429,7 @@ function SlideCardOnMaster({ slide: stored, slideIndex, layout, masterBgColor, m
       {layout?.rules?.map((r, i) => (
         <div key={`rule-${i}`} style={{ position: "absolute", left: `${(r.x / SLIDE_W) * 100}%`, top: `${(r.y / SLIDE_H) * 100}%`, width: `${(r.w / SLIDE_W) * 100}%`, borderTop: `${Math.max(1, scale / 96)}px solid #${r.color}`, opacity: RULE_ALPHA / 100, pointerEvents: "none" }} />
       ))}
-      {[rescue.subtitle, rescue.band, rescue.note].map((n, i) => n && <FieldNoteLayer key={`note-${i}`} note={n} scale={scale} slideW={SLIDE_W} slideH={SLIDE_H} />)}
+      {[rescue.kicker, rescue.subtitle, rescue.band, rescue.note].map((n, i) => n && <FieldNoteLayer key={`note-${i}`} note={n} scale={scale} slideW={SLIDE_W} slideH={SLIDE_H} />)}
       {strip && <LayoutBlockView source={strip.source} box={strip.box} opts={strip.opts} backdropOf={backdropOf} />}
       <FigureTitleLayer regions={figAt.values()} fonts={diagramFonts} themeColors={themeColors} backdropOf={backdropOf} />{/* #1118 a figure's own title */}
       <FigureMarksLayer slide={slide} layout={layout} fonts={diagramFonts} />{/* #858 red circle / box over a figure */}

@@ -16,7 +16,7 @@
  */
 import type { SlideIR, ImageBlock, ImageRect, FigureKind } from "./slide-schema";
 import type { PlaceholderInfo } from "./template-loader";
-import { placeholderRole, isContentBody } from "./template-catalog";
+import { placeholderRole, orderedBodies } from "./template-catalog";
 import { sortByIdx } from "./placeholder-binding";
 import { intrinsicImageSize } from "./image-intrinsic";
 import { bodyOrdinalIndex } from "./body-ordinal";
@@ -44,11 +44,14 @@ import { withTitleRoom, type FigureTitle } from "./figure-title";
  * The chrome gate is the SHARED isContentBody predicate (template-catalog), so this ordinal and the
  * catalog's bodyCount (#127) can never disagree about how many bodies a layout has — one definition.
  *
+ * #1333: nor is a box for one line above the content (the chapter's name, the conclusion above the body) — a table there
+ * stood on the title, or had no height. Decided in template-catalog.orderedBodies.
+ *
  * A layout whose bodies are ALL chrome yields [] → nthBody returns undefined → the visual has no home.
  * That is deliberate ("空欄OK・誤注入NG"): callers must report it (unboundVisuals), never re-home it.
  */
 export function bodyPlaceholders(layoutPlaceholders: readonly PlaceholderInfo[]): PlaceholderInfo[] {
-  return [...layoutPlaceholders].sort(sortByIdx).filter(isContentBody);
+  return orderedBodies(layoutPlaceholders).visual;
 }
 
 /** The BODY placeholder a visual targets: placeholderIdx "1"→1st body, "2"→2nd, … (1-based). */

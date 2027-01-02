@@ -9,6 +9,7 @@
  *   - `Source:`  → a small note ("出典：…", NOTE_FONT_PT; as many lines as it needs, source-note.ts) right UNDER the slide's content
  *     area — the same band a template's own 出典 slot occupies (公文書高密度: 8.5pt just below the
  *     body). A drawn text box, so it also works when a table/figure replaces the only body box;
+ *   - `Kicker:`  → a small line above the title (kicker-line.ts, #1335); no room there → the row stays unbound (warn);
  *   - `Takeaway:` → a bold line at the HEAD of the slide's first text body; on a visual-only slide a bold
  *     line above the visuals, which give up its height, and on a slide with several text columns a bold line under
  *     the title or across the columns (takeaway-band.ts #973, takeaway-columns.ts #1266). None possible (a grouped
@@ -32,12 +33,13 @@ import { CAPTION_H, CAPTION_COLOR } from "./image-caption";
 import { slideFigures } from "./slide-figures";
 import { NOTE_FONT_PT, noteSize, sourceNoteText } from "./source-note";
 import { layoutBlockBox } from "./layout-block-paint";
+import { kickerLine } from "./kicker-line";
 import { BODY_FONT_XML, escXml } from "./md-to-ooxml";
 
 export { NOTE_FONT_PT, NOTE_H } from "./source-note";
 
-export type RescueKind = "subtitle" | "category" | "callout" | "source" | "sticker" | "tracker";
-export type RescueVia = "free-box" | "title-below" | "subtitle-tail" | "body-head" | "band" | "note" | "strip";
+export type RescueKind = "subtitle" | "category" | "callout" | "source" | "kicker" | "sticker" | "tracker";
+export type RescueVia = "free-box" | "title-below" | "subtitle-tail" | "body-head" | "band" | "note" | "above-title" | "strip";
 
 export interface FieldRescue {
   kind: RescueKind;
@@ -58,10 +60,14 @@ export interface FieldNote {
   bold?: boolean;
   /** The text takes, or may take, several lines. */
   wrap?: boolean;
+  /** Absent = left. The kicker line follows the title. */
+  align?: "ctr" | "r";
 }
 
 export interface RescuePlan {
   rescues: FieldRescue[];
+  /** #1335: the Kicker line above the title. */
+  kicker?: FieldNote;
   note?: FieldNote;
   /** #973: the Takeaway line above the visuals. */
   band?: FieldNote;
@@ -119,6 +125,10 @@ export function planFieldRescue(
   const note = source ? sourceNote(slide, phs, bound, originals, occupied, source, layout) : undefined;
   if (source && note) rescues.push({ kind: "source", via: "note", content: source });
 
+  const kickerRow = unplaced("kicker");
+  const kicker = kickerRow && kickerLine(valueOf(kickerRow), layout, bound);
+  if (kickerRow && kicker) rescues.push({ kind: "kicker", via: "above-title", content: kickerRow });
+
   // Sticker / Tracker → the line at the top right (top-strip.ts): their own place on every template. Whether it
   // has room on this page is planTopStrip's to say, and the diagnostics report what has none (#1301).
   for (const kind of ["sticker", "tracker"] as const) {
@@ -126,7 +136,7 @@ export function planFieldRescue(
     if (row) rescues.push({ kind, via: "strip", content: row });
   }
 
-  return { rescues, ...(note ? { note } : {}), ...(band ? { band } : {}), ...(subtitle ? { subtitle } : {}) };
+  return { rescues, ...(kicker ? { kicker } : {}), ...(note ? { note } : {}), ...(band ? { band } : {}), ...(subtitle ? { subtitle } : {}) };
 }
 
 function sourceNote(
@@ -194,13 +204,13 @@ export function fieldNoteShapeXml(shapeId: number, note: FieldNote): string {
     + `<p:spPr><a:xfrm><a:off x="${EMU(r.x)}" y="${EMU(r.y)}"/><a:ext cx="${EMU(r.w)}" cy="${EMU(r.h)}"/></a:xfrm>`
     + `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>`
     + `<p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr"><a:noAutofit/></a:bodyPr><a:lstStyle/>`
-    + `<a:p><a:pPr algn="l"/><a:r><a:rPr lang="ja-JP" sz="${Math.round(note.fontPt * 100)}"${note.bold ? ` b="1"` : ""} dirty="0">`
+    + `<a:p><a:pPr algn="${note.align ?? "l"}"/><a:r><a:rPr lang="ja-JP" sz="${Math.round(note.fontPt * 100)}"${note.bold ? ` b="1"` : ""} dirty="0">`
     + `<a:solidFill><a:srgbClr val="${note.color}"/></a:solidFill>${BODY_FONT_XML}</a:rPr><a:t>${escXml(note.text)}</a:t></a:r></a:p>`
     + `</p:txBody></p:sp>`;
 }
 
 
-const ROW_NAME: Record<RescueKind, string> = { subtitle: "副題", category: "Category", callout: "Takeaway", source: "Source", sticker: "Sticker", tracker: "Tracker" };
+const ROW_NAME: Record<RescueKind, string> = { subtitle: "副題", category: "Category", callout: "Takeaway", source: "Source", kicker: "Kicker", sticker: "Sticker", tracker: "Tracker" };
 const WHERE: Record<RescueVia, string> = {
   "free-box": "空いている本文の枠に入れて",
   "title-below": "題名の下、内容の上に 1 行として",
@@ -208,6 +218,7 @@ const WHERE: Record<RescueVia, string> = {
   "body-head": "本文の先頭に太字の 1 行として",
   band: "図・表や列の外に太字の 1 行として",
   note: "内容の下に小さな出典行として",
+  "above-title": "題名の上に小さな行として",
   strip: "ページの右上に",
 };
 

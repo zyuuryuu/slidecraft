@@ -234,7 +234,7 @@ async function buildSlideXml(
     id = r.next;
   }
   for (const r of layout.rules ?? []) { shapes += ruleXml(id, r); id++; }
-  for (const n of [rescue.subtitle, rescue.band, rescue.note]) if (n) { shapes += fieldNoteShapeXml(id, n); id++; }
+  for (const n of [rescue.kicker, rescue.subtitle, rescue.band, rescue.note]) if (n) { shapes += fieldNoteShapeXml(id, n); id++; }
 
   const strip = page && topStrip(slide, layout, bound, page, fonts);
   if (strip) {
