@@ -192,6 +192,7 @@ export interface LayoutInfo {
   master?: MasterData; // #99: this layout's own master, when that is NOT the template's primary one (slide-masters.ts)
   sourceGap?: number; // set per slide by source-room.ts: inches between the content area and the drawn source note
   sourceLeft?: number; // likewise: the left edge of that note under a card, when it is not the left edge of the text
+  sourceRight?: number; // likewise: where that note ends, when it stands beside the page number
   arranged?: true; // set per slide (body-arrange-layout): how the text is divided is settled; its changed boxes must not be asked again
   sectionsOf?: { style: PlaceholderStyle; bodies: number }; // set per slide by body-sections.ts: the body box(es) its text was divided from
   rules?: { x: number; y: number; w: number; h: number; color: string }[]; // set per slide: thin lines between the sections of the body

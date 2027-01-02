@@ -128,15 +128,15 @@ function writtenColumns(slide: SlideIR, layout: Columned & Obstacles): { columns
   if (isGroupedSlide(slide)) return "group";
   const ordinals = columnOrdinals(slide);
   const bodies = bodyPlaceholders(layout.placeholders);
-  // 列の上に全幅で置いた結論の行（body-sections）は、列ではない。
+  // 列の上に全幅で置いた結論の行（body-sections）は、列ではない。中身の無い列も、書いてあれば 1 列に数える。
   const last = bodies[bodies.length - 1];
   const columns = bodies.filter((b) => Math.abs(b.style.y - last.style.y) < EPS);
-  const lead = ordinals.length - columns.length;
-  const written = ordinals.length - (lead === 1 && bodies.length === ordinals.length ? 1 : 0);
+  const lead = bodies.length === ordinals.length && columns.length === bodies.length - 1 ? 1 : 0;
+  const written = Math.max(slide.columnWidths.length, ...ordinals.map((o) => o - lead));
   if (written < 2) return "oneColumn";
   if (columns.length !== written || !columns.every((c, i) => c.style.w > 0 && (i === 0 || sideBySide(columns[i - 1].style, c.style)))) return "boxes";
   if (!columns.slice(1).every((c, i) => stackArea([columns[i], c], layout))) return "decorated";
-  const own = ordinals.slice(ordinals.length - written).map((o) => slide.columnWidths![o - 1 - (ordinals.length - written)] ?? null);
+  const own = Array.from({ length: written }, (_, i) => slide.columnWidths![i] ?? null);
   return { columns, shares: writtenShares(own) };
 }
 

@@ -6,7 +6,7 @@
  *   - `Category:` on a cover (ctrTitle layout) → one extra line at the END of the subtitle box
  *     (the subtitle box gets the category alone when the slide has no subtitle);
  *   - a subtitle → a line above the content, or the free body box (decided by subtitle-band.ts, #1110);
- *   - `Source:`  → a small one-line note ("出典：…", NOTE_FONT_PT) right UNDER the slide's content
+ *   - `Source:`  → a small note ("出典：…", NOTE_FONT_PT; as many lines as it needs, source-note.ts) right UNDER the slide's content
  *     area — the same band a template's own 出典 slot occupies (公文書高密度: 8.5pt just below the
  *     body). A drawn text box, so it also works when a table/figure replaces the only body box;
  *   - `Takeaway:` → a bold line at the HEAD of the slide's first text body; on a visual-only slide a bold
@@ -28,18 +28,13 @@ import type { LayoutInfo, PlaceholderInfo } from "./template-loader";
 import { placeholderRole, slideIdxRole } from "./template-catalog";
 import { fieldSlotOf } from "./field-rows";
 import { figureAt, SLIDE_IN } from "./visual-placement";
-import { CAPTION_H, CAPTION_COLOR, CAPTION_FONT_PT } from "./image-caption";
+import { CAPTION_H, CAPTION_COLOR } from "./image-caption";
 import { slideFigures } from "./slide-figures";
-import { isFootNote, sourceLabelFor } from "./foot-notes";
+import { NOTE_FONT_PT, noteSize, sourceNoteText } from "./source-note";
 import { layoutBlockBox } from "./layout-block-paint";
-import { wrapToWidth } from "./draw-target";
 import { BODY_FONT_XML, escXml } from "./md-to-ooxml";
 
-/** Note box height (inches) — one line; fits the 0.25in gap between a report body and its footer band. */
-export const NOTE_H = 0.25;
-/** Note font size (pt) — as an image's caption: 9pt could not be read on a screen. */
-export const NOTE_FONT_PT = CAPTION_FONT_PT;
-const NOTE_LINE_H = (NOTE_FONT_PT * 1.2) / 72;
+export { NOTE_FONT_PT, NOTE_H } from "./source-note";
 
 export type RescueKind = "subtitle" | "category" | "callout" | "source" | "sticker" | "tracker";
 export type RescueVia = "free-box" | "title-below" | "subtitle-tail" | "body-head" | "band" | "note" | "strip";
@@ -61,7 +56,7 @@ export interface FieldNote {
   fontPt: number;
   color: string;
   bold?: boolean;
-  /** A line above the content: it may take several lines. The source note stays on one. */
+  /** The text takes, or may take, several lines. */
   wrap?: boolean;
 }
 
@@ -141,7 +136,7 @@ function sourceNote(
   originals: ReadonlySet<PlaceholderContent>,
   occupied: ReturnType<typeof figureAt>,
   source: PlaceholderContent,
-  { sourceGap: gap = 0, sourceLeft }: Pick<LayoutInfo, "sourceGap" | "sourceLeft">,
+  { sourceGap: gap = 0, sourceLeft, sourceRight }: Pick<LayoutInfo, "sourceGap" | "sourceLeft" | "sourceRight">,
 ): FieldNote | undefined {
   // A content box = one a visual occupies, or one that receives non-meta text (a body original, or a
   // group cell — group cells are copies, so they are never in `originals`). Title/subtitle/meta stay out.
@@ -151,20 +146,17 @@ function sourceNote(
   const boxes = contentPhs.map((p) => p.style);
   // #1224: where the text of these boxes starts, under a figure or a table too: that is where the title's text stands.
   const x = sourceLeft ?? Math.min(...contentPhs.map((p) => layoutBlockBox(p).x));
-  const right = Math.max(...boxes.map((b) => b.x + b.w));
+  const right = sourceRight ?? Math.max(...boxes.map((b) => b.x + b.w));
   let bottom = Math.max(...boxes.map((b) => b.y + b.h));
   // #399 an image's alt caption already sits under a body-figure image — stack the note below it (any
   // body image, #392 段 3: a caption on the 2nd image only must not be overlapped either).
   if (slideFigures(slide).some((f) => f.kind === "image" && f.alt.trim())) bottom += CAPTION_H;
   const w = right - x;
-  const noted = source.paragraphs.some(isFootNote); // foot-notes: notes first, the source (already named) after them
-  const value = noted ? source.paragraphs.map(textOf).filter((t) => t !== "").join("　") : valueOf(source);
-  const text = (noted ? "" : sourceLabelFor(value, slide)) + value;
+  const text = sourceNoteText(slide, source);
   // Color: the template's text color for the content area (reads on a dark panel too), like #399's caption — of the box
   // the note sits under, not the first one: a Before/After heading is white text on its own band, invisible down here.
   const nearest = boxes.reduce((a, b) => (b.y + b.h > a.y + a.h ? b : a));
-  const lines = noted ? Math.max(1, wrapToWidth(text, w * 72, NOTE_FONT_PT).length) : 1;
-  const h = NOTE_H + (lines - 1) * NOTE_LINE_H;
+  const { lines, h } = noteSize(text, w);
   const y = Math.max(0, Math.min(bottom + gap, SLIDE_IN.h - h));
   return { text, rect: { x, y, w, h }, fontPt: NOTE_FONT_PT, color: nearest.fontColor || CAPTION_COLOR, ...(lines > 1 ? { wrap: true } : {}) };
 }

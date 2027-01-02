@@ -9,7 +9,7 @@ import { readLayoutName } from "./layout-name";
 import type { SlideIR, DiagramBlock, ImageBlock, PlaceholderContent, FigureBlock } from "./slide-schema";
 import { linesToParagraphs, matchImageLine, mermaidToFigure } from "./md-slide-lines";
 import { parseColumn } from "./md-column";
-import { columnWidthsField, detectSeparator, splitBySeparator, trimBodyLines, matchSeparator } from "./md-separators";
+import { columnWidthsField, detectSeparator, splitBySeparator, titleOfColumns, trimBodyLines, matchSeparator } from "./md-separators";
 import { extractBodyTables } from "./md-body-table";
 import { figureFields } from "./slide-figures";
 import { createLineAttacher, isFigureLine, linesOf, reportOrphans, type FigureLines } from "./figure-line-attach";
@@ -158,16 +158,9 @@ export function parseSlideBlock(
 
   if (separatorType) {
     // Parse heading first
-    let early: string | undefined; // #1137: a marker written before the title
-    for (let i = cursor; i < lines.length; i++) {
-      const line = lines[i].trim();
-      if (line.match(/^#\s+/)) {
-        title = line.replace(/^#+\s+/, "");
-        early = lines.slice(cursor, i).find((l) => matchSeparator(l)?.type === separatorType);
-        cursor = i + 1;
-        break;
-      }
-    }
+    const { title: heading, before, early, next } = titleOfColumns(lines, cursor, separatorType);
+    title = heading;
+    cursor = next;
 
     // Check for subtitle (blockquote after heading), skipping any blank lines.
     while (cursor < lines.length && lines[cursor].trim() === "") cursor++;
@@ -183,7 +176,9 @@ export function parseSlideBlock(
     const groupContent: string[] = [];
     let groupFence = false;
     let underImage = false; // the hoisted image is the line above: its marks are lifted with it; a column figure's stay in the column
-    for (const ln of lines.slice(cursor)) {
+    let head = 0; // where the lines after the title start in groupContent
+    for (const [n, ln] of [...before, ...lines.slice(cursor)].entries()) {
+      if (n === before.length) head = groupContent.length;
       if (ln.trim().startsWith("```")) groupFence = !groupFence;
       if (!groupFence && isFigureLine(ln.trim()) && (underImage || !groupContent.some((l) => matchSeparator(l)))) { marks.take(ln.trim()); continue; }
       if (ln.trim()) { marks.other(); underImage = false; }
@@ -196,8 +191,8 @@ export function parseSlideBlock(
     }
 
     // Split remaining content by separator
-    const first = groupContent.find((l) => l.trim() !== "");
-    if (early && first && !matchSeparator(first)) groupContent.unshift(early); // it opens the first cell, which has no marker of its own
+    const first = groupContent.slice(head).find((l) => l.trim() !== "");
+    if (early && first && !matchSeparator(first)) groupContent.splice(head, 0, early); // it opens the first cell, which has no marker of its own
     const { sections, currentSections, leading, widths } = splitBySeparator(groupContent, separatorType);
     if (widths.includes("invalid")) notices?.push({ kind: "column-width-invalid" });
     // #451: body before the FIRST separator is dropped (each section starts at its marker) — title/
@@ -231,7 +226,7 @@ export function parseSlideBlock(
     if (image && !image.behind) visuals.push({ f: { kind: "image", ...image }, pos: -1 });
 
     if (placeholders.length === 0 && visuals.length === 0 && !image && !notes?.length) return null;
-    const { diagram, mermaidBlock, table, figures, image: colImage } = figureFields(visuals.sort((a, b) => a.pos - b.pos).map((v) => v.f));
+    const { diagram, mermaidBlock, table, code, figures, image: colImage } = figureFields(visuals.sort((a, b) => a.pos - b.pos).map((v) => v.f));
     image ??= colImage;
 
     return {
@@ -240,6 +235,7 @@ export function parseSlideBlock(
       ...(diagram ? { diagram } : {}),
       ...(mermaidBlock ? { mermaidBlock } : {}),
       ...(table ? { table } : {}),
+      ...(code ? { code } : {}), // a ```layout block in a column
       ...(image ? { image } : {}), // a 最背面 backdrop can ride a grouped slide too
       ...(figures ? { figures } : {}),
       ...(notes?.length ? { notes } : {}),

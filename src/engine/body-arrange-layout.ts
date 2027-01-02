@@ -163,8 +163,14 @@ const WIDTH_SKIP_TEXT: Record<WidthSkip, string> = {
   boxes: "このレイアウトには、列の数だけ横に並んだ本文の枠がありません",
   decorated: "このレイアウトは列ごとにカードや線が敷いてあり、枠だけを動かすと外れます。別のレイアウトにするか、幅の指定を外してください",
 };
-/** columnWidthSkip in words, for deck-diagnostics. */
-export const columnWidthIssue = (slide: SlideIR, layout: Pick<LayoutInfo, "placeholders">): string | undefined => {
+/** What `arrange` and the written column widths could not do on `layout`, as deck-diagnostics reports it. */
+export function placementIssues(slide: SlideIR, layout: Pick<LayoutInfo, "placeholders">): { id: "arrange-cramped" | "arrange-not-applied" | "column-width-not-applied"; message: string }[] {
   const skip = columnWidthSkip(slide, layout);
-  return skip && WIDTH_SKIP_TEXT[skip];
-};
+  return [
+    ...arrangeIssues(slide, layout).map((a) => ({
+      id: a.kind === "cramped" ? "arrange-cramped" as const : "arrange-not-applied" as const,
+      message: `並べ方（arrange: ${slide.arrange}）: ${a.message}`,
+    })),
+    ...(skip ? [{ id: "column-width-not-applied" as const, message: `列の幅（<!-- col width=… -->）: ${WIDTH_SKIP_TEXT[skip]}` }] : []),
+  ];
+}
