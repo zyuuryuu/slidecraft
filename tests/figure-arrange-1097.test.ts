@@ -8,7 +8,7 @@ import { resolve } from "node:path";
 import { DiagramSpecSchema, type DiagramSpec } from "../src/engine/schema";
 import { loadYaml } from "../src/engine/yaml-io";
 import { parseMd } from "../src/engine/md-parser";
-import { arrangedSpec, type Box, type FigureBox } from "../src/engine/draw-target";
+import { arrangedSpec, FIT_PAD, type Box, type FigureBox } from "../src/engine/draw-target";
 import { diagramNodeBoxes } from "../src/engine/diagram-painter";
 import { paintedExtent } from "../src/engine/figure-painted-extent";
 import { arrangedIn, cappedDiagramRegion } from "../src/engine/figure-draw-region";
@@ -109,7 +109,7 @@ describe("#1097 every reader of a figure's box sees the same arrangement (R8)", 
     const c = cappedDiagramRegion(s, frame, 18)!;
     expect(c.region.h).toBeCloseTo(c.paintedH, 6);
     const e = sizes(s, arrangedIn(s, { x: c.region.x, y: c.region.y, w: c.region.w, h: c.region.h, textPt: 18 }));
-    expect(e.maxY - e.minY).toBeGreaterThan(c.region.h * 0.75);
+    expect(e.maxY - e.minY).toBeGreaterThan(c.region.h - 2 * FIT_PAD - 0.01);
     expect(e.minY).toBeGreaterThanOrEqual(c.region.y - 0.05);
     expect(e.maxY).toBeLessThanOrEqual(c.region.y + c.region.h + 0.05);
   });
