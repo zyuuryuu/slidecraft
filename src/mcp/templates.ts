@@ -186,14 +186,14 @@ export function listTemplates(registry: TemplateStore | undefined, solo: boolean
 
 /** Proposal #2: when a solo client would see only built-ins, tell it HOW to surface its own
  *  templates (the discovery is real but silent otherwise). Without --root, lead with the GUI route
- *  (#687): a fixed-args client such as the .mcpb cannot pass --root, and the GUI host is probed only
- *  once at startup (ADR-0033 D2), so the client must be restarted after the GUI is up. #727: the GUI host now starts
- *  with the GUI (no "協働を開始") and the first connection is allowed once in a GUI dialog (ADR-0040 D1/D3). */
+ *  (#687): a fixed-args client such as the .mcpb cannot pass --root. The GUI is looked for again on every tool call
+ *  (ADR-0040 D2, #728), so the AI app is NOT restarted (#1319); only a deck open in solo keeps the server solo until it is
+ *  closed (front-decide.ts). The first connection is allowed once in a GUI dialog (ADR-0040 D3). */
 function soloTemplateNote(scopeRoot: string | null): string {
   return scopeRoot
     ? `カスタムテンプレートは --root 配下の \`${SCOPED_TEMPLATES_SUBDIR}/\` に .pptx/.potx を置くと list_templates に現れます。`
-    : "Alledito の GUI を起動し（協働のホストは GUI と一緒に自動で起動します）、MCP クライアントを起動し直す（Claude Desktop は完全に終了して起動し直す）と、GUI に出る接続の確認で［許可］した後、GUI のテンプレ（取り込んだものも）が一覧に出ます。" +
-      "GUI 未接続のため今は builtin（Midnight と、GUI の内蔵テンプレ）のみです。" +
+    : "Alledito を起動してから list_templates をもう一度呼ぶと、利用者が取り込んだテンプレートも一覧に出ます。初めてつなぐときは、Alledito に出る確認で利用者に［許可］を押してもらってください。" +
+      "ここで資料を開いているときは、先に save_project で保存し、close_document で閉じてください。今の一覧は内蔵テンプレートだけです。" +
       `--root を付けて起動できるクライアント（Claude Code・Cursor など）では、--root <dir> 起動＋その配下の \`${SCOPED_TEMPLATES_SUBDIR}/\` に .pptx/.potx を置くと一覧に現れます（または new_project(templatePath) で直接指定）。`;
 }
 

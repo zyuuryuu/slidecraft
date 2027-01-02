@@ -47,7 +47,7 @@ vi.mock("@tauri-apps/api/core", () => ({
   invoke: async (cmd: string) => (cmd === "start_collab" ? { url: "http://127.0.0.1:1/mcp", token: "t", guiToken: "g" } : cmd === "ai_app_plans" ? [] : undefined),
 }));
 vi.mock("@tauri-apps/plugin-http", () => ({ fetch: async () => new Response() }));
-vi.mock("../src/components/collab-seed", () => ({ seedTemplates: async () => {} }));
+vi.mock("../src/components/collab-seed", () => ({ createTemplateFeed: () => async () => {} }));
 vi.mock("../src/ipc/client-grants-store", async (orig) => ({
   ...(await orig<object>()),
   loadClientGrants: () => h.keychain, addClientGrant: async () => {}, removeClientGrant: async () => {},
