@@ -2,20 +2,21 @@
  * mermaid-to-diagram.ts — Convert Mermaid graph syntax to DiagramSpec YAML.
  *
  * Supports: graph TD/LR/TB/BT with node definitions, edges and subgraphs (one statement: mermaid-flow-line).
- * Styling and click handlers are ignored. A flowchart with anything else in it returns null: the caller then has
+ * Colours, widths and dashes are read too (mermaid-flow-style); click handlers are ignored. A flowchart with anything else in it returns null: the caller then has
  * Mermaid draw it, so no box or line is lost (#1136).
  */
 
 import { diagramIssueText } from "./diagram-issue-text";
 import { loadDiagramYaml, parseDiagramJsonText } from "./diagram-yaml";
 import { mapStrings } from "./map-strings";
-import { DiagramSpecSchema, validateDiagramSpec, type DiagramSpec } from "./schema";
+import { DiagramSpecSchema, validateDiagramSpec, type DiagramSpec, type EdgeStyle } from "./schema";
 import { parseMermaidClassDiagram, parseMermaidSequence, parseMermaidER, parseMermaidTimeline, parseMermaidQuadrant, parseMermaidPie, parseMermaidMindmap } from "./mermaid-uml-parser";
 import { parseMermaidState } from "./mermaid-state";
 import { parseMermaidGantt } from "./diagram-gantt";
 import { parseMermaidJourney } from "./diagram-journey";
 import { parseMermaidXychart } from "./xychart-mermaid";
 import { flowStatements, isFlowStyling, parseFlowStatement, parseSubgraph, type ParsedEdge, type ParsedNode } from "./mermaid-flow-line";
+import { FlowStyles, THICK_LINE } from "./mermaid-flow-style";
 
 export type DiagramFormat = "yaml" | "json" | "mermaid";
 
@@ -84,6 +85,12 @@ export function mermaidToDiagramSpec(mermaidSyntax: string): DiagramSpec | null 
   return spec;
 }
 
+/** A line's own look (`-.->`, `==>`, `---`), then what linkStyle says of it. */
+function lineStyle(e: ParsedEdge, set: Partial<EdgeStyle> | undefined): { style?: Partial<EdgeStyle> } {
+  const style = { ...(e.dash ? { dash: true } : {}), ...(e.thick ? { width: THICK_LINE } : {}), ...(e.endMarker === "none" ? { arrow: false } : {}), ...set };
+  return Object.keys(style).length ? { style } : {};
+}
+
 function mermaidBodyToSpec(mermaidSyntax: string): DiagramSpec | null {
   const lines = mermaidSyntax.trim().split("\n").map(l => l.trim());
   if (lines.length === 0) return null;
@@ -115,8 +122,10 @@ function mermaidBodyToSpec(mermaidSyntax: string): DiagramSpec | null {
   const groupStack: ParsedGroup[] = [];
   // Track which group each node belongs to
   const nodeToGroup = new Map<string, string>();
+  const styles = new FlowStyles();
 
   function addNode(node: ParsedNode) {
+    if (node.className) styles.addClass(node.id, node.className);
     const known = allNodes.get(node.id);
     if (!known || (known.bare && !node.bare)) allNodes.set(node.id, node); // `A --> B`, then `B["名前"]` names it
     // Assign to current group if inside a subgraph
@@ -129,8 +138,11 @@ function mermaidBodyToSpec(mermaidSyntax: string): DiagramSpec | null {
 
   const [header, ...inline] = flowStatements(lines[0]);
   if (header !== headerMatch[0]) return null;
-  for (const statement of [...inline, ...lines.slice(1).flatMap((l) => (isFlowStyling(l) ? [] : flowStatements(l)))]) {
-    if (isFlowStyling(statement)) continue;
+  for (const statement of [...inline, ...lines.slice(1).flatMap((l) => (isFlowStyling(l) ? [l] : flowStatements(l)))]) {
+    if (isFlowStyling(statement)) {
+      styles.read(statement);
+      continue;
+    }
     const sub = parseSubgraph(statement);
     if (sub) {
       const group: ParsedGroup = { ...sub, ...(groupStack.length > 0 ? { parent: groupStack[groupStack.length - 1].id } : {}), nodeIds: [] };
@@ -165,17 +177,19 @@ function mermaidBodyToSpec(mermaidSyntax: string): DiagramSpec | null {
       label: n.label,
       shape: n.shape,
       ...(nodeToGroup.has(n.id) ? { group: nodeToGroup.get(n.id) } : {}),
+      ...(styles.node(n.id) ? { style: styles.node(n.id) } : {}),
     })),
-    edges: allEdges.map(e => ({
+    edges: allEdges.map((e, i) => ({
       from: e.from,
       to: e.to,
       ...(e.label ? { label: e.label } : {}),
-      ...(e.dash ? { style: { dash: true } } : {}),
+      ...lineStyle(e, styles.line(i)),
     })),
     groups: groups.map(g => ({
       id: g.id,
       label: g.label,
       ...(g.parent ? { parent: g.parent } : {}),
+      ...(styles.group(g.id) ? { style: styles.group(g.id) } : {}),
     })),
   };
 

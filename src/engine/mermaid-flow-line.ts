@@ -11,6 +11,8 @@ export interface ParsedNode {
   shape: string;
   /** Written without a shape (`A`): a later `A["…"]` names the box. */
   bare?: boolean;
+  /** `A:::hot` = the class it is drawn with (mermaid-flow-style). */
+  className?: string;
 }
 
 export interface ParsedEdge {
@@ -18,8 +20,10 @@ export interface ParsedEdge {
   to: string;
   label?: string;
   dash?: boolean;
-  // Endpoint marker at the `to` side: arrowhead / open circle / cross. `none` = open link (e.g. ---, ===).
-  // Not yet wired into rendering (drawing new endpoint markers is a follow-up) — captured for correctness only.
+  /** `==>` */
+  thick?: boolean;
+  // Endpoint marker at the `to` side: arrowhead / open circle / cross. `none` = open link (e.g. ---, ===), drawn
+  // without a head. Circle and cross are drawn as an arrowhead (new endpoint markers are a follow-up).
   endMarker?: "arrow" | "circle" | "cross" | "none";
   // <--> / <-.-> etc: arrowhead at both ends.
   bidirectional?: boolean;
@@ -71,8 +75,8 @@ export function parseFlowStatement(statement: string): { nodes: ParsedNode[]; ed
       const m = take(re);
       if (m) { found = { id, label: m[1], shape }; break; }
     }
-    take(/^:::[\w-]+/); // a class: colours only
-    return found;
+    const className = take(/^:::([\w-]+)/)?.[1];
+    return className ? { ...found, className } : found;
   };
   const group = (): ParsedNode[] | null => {
     const out: ParsedNode[] = [];
@@ -95,13 +99,14 @@ export function parseFlowStatement(statement: string): { nodes: ParsedNode[]; ed
     const head = (text ? text[5] : plain![3]) as keyof typeof MARKER | undefined;
     const label = unquote((text ? text[2] ?? text[3] ?? text[4] : take(PIPE_LABEL)?.[1]) ?? "") || undefined;
     const dash = text ? text[4] !== undefined : plain![2].includes(".");
+    const thick = text ? text[3] !== undefined : plain![2].startsWith("=");
     const endMarker = head ? MARKER[head] : "none";
     const bidirectional = (text ?? plain)![1] === "<" && endMarker === "arrow";
     take(/^\s+/);
     const to = group();
     if (!to) return null;
     nodes.push(...to);
-    for (const a of from) for (const b of to) edges.push({ from: a.id, to: b.id, label, dash, endMarker, bidirectional });
+    for (const a of from) for (const b of to) edges.push({ from: a.id, to: b.id, label, dash, thick, endMarker, bidirectional });
     from = to;
   }
   return { nodes, edges };

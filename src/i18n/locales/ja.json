@@ -432,7 +432,8 @@
     "dashed": "点線",
     "color": "色",
     "startPosition": "始点位置",
-    "resetStartPosition": "始点位置をリセット"
+    "resetStartPosition": "始点位置をリセット",
+    "arrowHead": "矢じり"
   },
   "generateSlide": {
     "buttonTitle": "目次スライドを作成",
@@ -855,7 +856,10 @@
       "yHigh": "縦軸の上端",
       "useSizes": "点を大きさのある円で表示",
       "fillArea": "塗りつぶす領域",
-      "add": {"colors": "＋ 名前ごとの色", "phases": "＋ 段階の帯"},
+      "add": {
+        "colors": "＋ 名前ごとの色",
+        "phases": "＋ 段階の帯"
+      },
       "refused": {
         "number": "数値を入力してください（例: 1250、-3.5）。現在の値は変更していません。",
         "last": "最後の 1 件は削除できません。"
@@ -869,9 +873,27 @@
       "sublabelOf": "箱 {{n}} の補足",
       "arrows": "矢印の文字（{{n}}）",
       "lines": "線の書式",
-      "linesHint": "太さ・破線・色・始点",
+      "linesHint": "太さ・破線・矢じり・色・始点",
       "source": "詳細",
-      "sourceHint": "図の元の記述を編集"
+      "sourceHint": "図の元の記述を編集",
+      "direction": "図の向き",
+      "directions": {
+        "LR": "左から右",
+        "TB": "上から下",
+        "RL": "右から左",
+        "BT": "下から上"
+      },
+      "boxLooks": "箱の書式",
+      "boxLooksHint": "塗り・枠・文字の色",
+      "box": "書式を変える箱",
+      "colors": {
+        "fill": "塗り",
+        "border": "枠",
+        "font_color": "文字"
+      },
+      "auto": "自動",
+      "borderDash": "枠を点線にする",
+      "toAuto": "自動に戻す"
     },
     "table": {
       "size": "見出し＋{{rows}} 行 × {{cols}} 列",

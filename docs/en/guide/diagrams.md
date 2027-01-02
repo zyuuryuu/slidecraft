@@ -454,6 +454,24 @@ When you write Mermaid notation in a ` ```mermaid ` fence, Alledito converts it 
 | **ER** (ER diagram) | `erDiagram` |
 | **mindmap** (mind map) | `mindmap` |
 
+### Colors and lines of a flowchart
+
+The colors and lines a `flowchart` asks for are drawn as well.
+
+```mermaid
+flowchart LR
+  A[Intake]:::hot ==> B[Review]
+  B -.-> C[On hold]
+  B --- D[Ledger]
+  classDef hot fill:#f96,stroke:#930
+  style D fill:#eef2ff,stroke:#36c,stroke-dasharray:5 5
+  linkStyle 1 stroke:#c00
+```
+
+- `classDef`, `class`, `:::`, `style` (also for the frame of a `subgraph`) and `linkStyle` are read, with `fill`, `stroke`, `stroke-width`, `stroke-dasharray`, `color` and `font-weight`.
+- `==>` is a thick line, and `---` is a line without an arrowhead.
+- The shape of lines (curved, right-angled) and `classDef` in figures other than `flowchart` are not applied.
+
 ### class — Class diagram
 
 Draws compartments of attributes and methods, along with UML relationships such as inheritance and composition.
@@ -533,7 +551,8 @@ See the [FAQ](/en/guide/faq) and [output constraints](/en/guide/faq) for details
 
 The **content** of a diagram (what to draw) is written in Markdown (the `diagram` / `mermaid` fence), and the **design** (placement, orientation, emphasis) is adjusted in the visual editor. These two layers are independent, so rewriting the content preserves your design intent.
 
-- **Orientation** — `direction: TB / LR / BT / RL` (node-based) changes the overall flow direction.
+- **Orientation** — `direction: TB / LR / BT / RL` (node-based) changes the overall flow direction. In Mermaid, write `flowchart LR`. In a narrow box, the boxes get narrower and the direction you wrote is kept. Only when the text would still be too small to read is the figure drawn in the other direction, and the issue list then shows `diagram-turned`. A figure with its own `layout:` is never turned.
+- **Colors and lines** — Use a node's `style:` (`fill`, `border`, `border_width`, `border_dash`, `font_color`, `font_bold`) and an arrow's `style:` (`color`, `width`, `dash`, `arrow`). `arrow: false` is a line without an arrowhead. Without them, the template's colors are used. "Box style" and "Line style" in the slide form change the same settings.
 - **Grouping** — Add `group:` to nodes and define frames in `groups:` to bundle them within a dotted frame (nesting is allowed up to 3 levels deep).
 - **Class styles** — Define named styles (fill, border, font) in `classDefs:` and reference them from a node's `class:` to specify the look of multiple nodes at once.
 - **Manual placement** — Dragging and resizing a node in the preview saves the result as that node's `override` (absolute coordinates).

@@ -465,6 +465,24 @@ kpi:
 | **ER**（ER 図） | `erDiagram` |
 | **mindmap**（マインドマップ） | `mindmap` |
 
+### flowchart の色と線
+
+`flowchart` の色と線の指定も、そのまま図に反映します。
+
+```mermaid
+flowchart LR
+  A[受付]:::hot ==> B[審査]
+  B -.-> C[保留]
+  B --- D[台帳]
+  classDef hot fill:#f96,stroke:#930
+  style D fill:#eef2ff,stroke:#36c,stroke-dasharray:5 5
+  linkStyle 1 stroke:#c00
+```
+
+- 読み取るのは `classDef`・`class`・`:::`・`style`（`subgraph` の枠にも使えます）・`linkStyle` の、`fill`・`stroke`・`stroke-width`・`stroke-dasharray`・`color`・`font-weight` です。
+- `==>` は太い線、`---` は矢じりの無い線になります。
+- 線の形（曲線・直角）の指定と、`flowchart` 以外の図の `classDef` は反映しません。
+
 ### class — クラス図
 
 属性・メソッドのコンパートメントと、継承・合成などの UML 関係を描きます。
@@ -544,7 +562,8 @@ mindmap
 
 図の**内容**（何を描くか）は Markdown（`diagram` / `mermaid` フェンス）で、**デザイン**（配置・向き・強調）は視覚エディタで調整します。この 2 層は独立しており、内容を書き換えてもデザインの意図は保たれます。
 
-- **向き** — `direction: TB / LR / BT / RL`（ノード系）で全体の流れる方向を変えられます。
+- **向き** — `direction: TB / LR / BT / RL`（ノード系）で全体の流れる方向を変えられます。Mermaid では `flowchart LR` のように書きます。狭い枠では、箱を細くして書いた向きを保ちます。それでも文字が読めない大きさになるときだけもう一方の向きで描き、課題の一覧に `diagram-turned` が出ます。`layout:` を書いた図は、向きを変えません。
+- **色と線** — ノードの `style:`（`fill`・`border`・`border_width`・`border_dash`・`font_color`・`font_bold`）と、矢印の `style:`（`color`・`width`・`dash`・`arrow`）で指定します。`arrow: false` は矢じりの無い線です。書かなければテンプレートの色になります。スライドの入力画面の「箱の書式」「線の書式」でも変えられます。
 - **グルーピング** — ノードに `group:` を付け、`groups:` に枠を定義すると、点線枠でまとめられます（最大 3 階層までネスト可）。
 - **クラススタイル** — `classDefs:` に名前付きスタイル（塗り・枠・フォント）を定義し、ノードの `class:` から参照すると、複数ノードの見た目をまとめて指定できます。
 - **手動配置** — プレビュー上でノードをドラッグ移動・リサイズすると、その結果が各ノードの `override`（絶対座標）として保存されます。

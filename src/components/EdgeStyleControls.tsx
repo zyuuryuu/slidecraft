@@ -1,12 +1,13 @@
 /**
  * EdgeStyleControls.tsx — A compact panel to tweak one diagram edge's style:
- * line width, solid/dashed, colour, and the start/end port (move where the arrow
+ * line width, solid/dashed, arrowhead, colour, and the start/end port (move where the arrow
  * attaches). Writes back into the diagram YAML/JSON (format-preserving), so it
  * shares the single source of truth with the text editor and the canvas.
  */
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { readDirection } from "../engine/diagram-look-edit";
 import { loadDiagramYaml } from "../engine/diagram-yaml";
 import { dumpDiagramLikeSource } from "../engine/mermaid-to-diagram";
 
@@ -47,9 +48,12 @@ export default function EdgeStyleControls({
   const style = (edges[idx].style ?? {}) as {
     width?: number;
     dash?: boolean;
+    arrow?: boolean;
     color?: string;
     srcPort?: number;
   };
+
+  const hasHeads = readDirection(diagramYaml, "diagram") !== null; // a sequence message always has one
 
   const patch = (p: Record<string, unknown>) => {
     try {
@@ -59,6 +63,7 @@ export default function EdgeStyleControls({
       const next: Record<string, unknown> = { ...(edge.style ?? {}), ...p };
       // drop keys set back to their default to keep the YAML tidy
       if (next.dash === false) delete next.dash;
+      if (next.arrow === true) delete next.arrow;
       if (next.srcPort === 0) delete next.srcPort;
       edge.style = next;
       onChange(dumpDiagramLikeSource(obj, diagramYaml));
@@ -107,6 +112,17 @@ export default function EdgeStyleControls({
           />
           <span>{t("edgeStyle.dashed")}</span>
         </label>
+
+        {hasHeads && (
+          <label className="flex items-center gap-1">
+            <input
+              type="checkbox"
+              checked={style.arrow !== false}
+              onChange={(e) => patch({ arrow: e.target.checked })}
+            />
+            <span>{t("edgeStyle.arrowHead")}</span>
+          </label>
+        )}
 
         <label className="flex items-center gap-1">
           <span className={lbl}>{t("edgeStyle.color")}</span>
