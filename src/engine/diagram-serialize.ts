@@ -20,6 +20,8 @@ import { boxNodesOf } from "./nested-layout";
 import { canWriteState, stateSpecToMermaid } from "./mermaid-state";
 import { xychartYaml } from "./xychart-yaml";
 import { isBubbleQuadrant } from "./quadrant-data";
+import { flowLink, flowStyleLines } from "./mermaid-flow-style";
+import { styleYaml } from "./diagram-style-yaml";
 
 /** Settings of a chart that are written, one line each. */
 const settingLines = (set: object): string =>
@@ -36,7 +38,7 @@ const settingLines = (set: object): string =>
  *   - class diagram (class shapes / UML relations): faithful only when nothing
  *     would be dropped — classDiagram uses the class name as id+label and carries
  *     no node styles/groups.
- *   - plain flowchart: allowed (lossy for styles/lanes, but never type-breaking).
+ *   - plain flowchart: allowed (lossy for lanes, but never type-breaking).
  */
 export function canSerializeToMermaid(spec: DiagramSpec): boolean {
   // kpi / radar / scatter have NO Mermaid form — diagramSpecToMermaid would emit an empty
@@ -217,7 +219,7 @@ export function diagramSpecToMermaid(source: DiagramSpec): string {
   if (spec.nodes.some((n) => n.shape === "class") || spec.edges.some((e) => !!e.relation)) {
     return fm(classSpecToMermaid(spec));
   }
-  const dir = spec.direction === "LR" || spec.direction === "RL" ? "LR" : "TD";
+  const dir = spec.direction === "TB" ? "TD" : spec.direction;
   let mmd = `graph ${dir}\n`;
 
   const boxes = boxNodesOf(spec); // a frame is written as its subgraph alone
@@ -237,9 +239,9 @@ export function diagramSpecToMermaid(source: DiagramSpec): string {
   // Edges
   for (const edge of spec.edges) {
     const label = edge.label ? `|${edge.label}|` : "";
-    const arrow = edge.style?.dash ? "-.->" : "-->";
-    mmd += `  ${edge.from} ${arrow}${label} ${edge.to}\n`;
+    mmd += `  ${edge.from} ${flowLink(edge.style)}${label} ${edge.to}\n`;
   }
+  for (const line of flowStyleLines(spec)) mmd += `  ${line}\n`;
 
   return fm(mmd);
 }
@@ -269,11 +271,14 @@ export function diagramSpecToYaml(spec: DiagramSpec): string {
   let yaml = `type: ${spec.type}\n`;
   yaml += `direction: ${spec.direction}\n`;
   if (spec.title) yaml += `title: ${plainOrQuoted(spec.title)}\n`;
+  for (const [i, [name, style]] of Object.entries(spec.classDefs ?? {}).entries()) yaml += `${i ? "" : "\nclassDefs:\n"}  ${plainOrQuoted(name)}: ${JSON.stringify(style)}\n`;
   yaml += spec.nodes?.length ? `\nnodes:\n` : `\nnodes: []\n`; // empty block would parse as YAML null
   for (const node of spec.nodes ?? []) {
     yaml += `  - id: ${plainOrQuoted(node.id)}\n`;
     yaml += `    label: ${q(node.label)}\n`; // quote: an empty label (start/end dots) would otherwise be YAML null
     if (node.shape && node.shape !== "rect") yaml += `    shape: ${node.shape}\n`;
+    if (node.class) yaml += `    class: ${plainOrQuoted(node.class)}\n`;
+    yaml += styleYaml("node", node.style, "    ");
     if (node.group) yaml += `    group: ${q(node.group)}\n`; // timeline sections (+ flowchart subgraph membership)
     if (node.value !== undefined) yaml += `    value: ${node.value}\n`; // pie slice / chart value
     if (node.attributes?.length) yaml += `    attributes:\n${node.attributes.map((a) => `      - ${q(a)}`).join("\n")}\n`;
@@ -300,11 +305,7 @@ export function diagramSpecToYaml(spec: DiagramSpec): string {
     if (edge.relation) yaml += `    relation: ${edge.relation}\n`;
     if (edge.srcCard) yaml += `    srcCard: ${edge.srcCard}\n`;
     if (edge.tgtCard) yaml += `    tgtCard: ${edge.tgtCard}\n`;
-    if (edge.style?.dash || edge.style?.async) {
-      yaml += `    style:\n`;
-      if (edge.style.dash) yaml += `      dash: true\n`;
-      if (edge.style.async) yaml += `      async: true\n`;
-    }
+    yaml += styleYaml("edge", edge.style, "    ");
   }
   if (spec.fragments?.length) {
     yaml += `\nfragments:\n`;

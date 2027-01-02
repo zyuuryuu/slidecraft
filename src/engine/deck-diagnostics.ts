@@ -29,6 +29,7 @@ import { tableOverflow } from "./table-fit"; // #436/#444: the SAME judgment the
 import { highlightDroppedMessage, tableNotationIssues } from "./table-highlight";
 import { isBlankParagraphs, contentHead } from "./placeholder-binding";
 import { isFieldIdx, fieldRowName, type FieldKind } from "./field-rows";
+import { turnedMessage } from "./figure-arrange";
 import { figureTooSmall, parseDiagramYaml, invalidDiagrams } from "./diagram-node-shrink";
 import { fitTitle, slideRoleContent, titleSpills } from "./title-fit";
 import { kpiValueOverflows } from "./kpi-overflow";
@@ -269,13 +270,12 @@ export function diagnoseDeck(deck: DeckIR, catalog?: LayoutCatalog, layouts?: re
         const region = r.figure.kind === "diagram" ? figureDrawRegion(r) : undefined;
         if (r.figure.kind !== "diagram" || !region) continue;
         const spec = parseDiagramYaml(r.figure.yaml);
-        const small = spec && figureTooSmall(spec, region, "枠");
+        const [small, turned] = spec ? [figureTooSmall(spec, region, "枠"), turnedMessage(spec, region)] : [];
+        if (turned) issues.push({ slideIndex: i, title: slideTitle(slide), id: "diagram-turned", level: RULE_LEVEL["diagram-turned"], message: turned, levers: ["split"] });
         // #917: a solo figure moved into its frame — this is the size drawn, so it replaces the full-slide reading.
         const full = r.solo ? issues.findIndex((x) => x.slideIndex === i && x.id === "diagram-node-shrink") : -1;
         if (full >= 0) issues.splice(full, 1);
-        if (small) {
-          issues.push({ slideIndex: i, title: slideTitle(slide), id: "diagram-node-shrink", level: RULE_LEVEL["diagram-node-shrink"], message: small, levers: ["split"] });
-        }
+        if (small) issues.push({ slideIndex: i, title: slideTitle(slide), id: "diagram-node-shrink", level: RULE_LEVEL["diagram-node-shrink"], message: small, levers: ["split"] });
       }
 
       for (const it of layoutBlockIssues(regions, layout, masterOverrides(layout)?.themeColors ?? themeColors, layout.master?.themeFonts ?? themeFonts, slide === stored ? undefined : "並べた項目")) { // #854: a ```layout block's own
