@@ -233,12 +233,19 @@ export function routeLevel(level: Level, { boxes, holds, pointed, unit, beside =
     const far = left.a && left.b && right.a && right.b ? nearer : !(left.a && left.b);
     return { i, e, far, free: far ? right : left };
   });
-  const used = new Map<string, number>(); // lines that already leave this side of this box
-  const total = new Map<string, number>();
+  // The lines that leave one side of one box, in the order of their places on it: the ones to earlier rows first, the
+  // inner lane outermost on both halves, so that none crosses another (#1360).
+  const leaving = new Map<string, { back: number[]; on: number[] }>();
   const sideKey = (id: string, far: boolean) => `${id} ${far}`;
-  for (const { e, far, free } of planned) {
-    if (free.a) total.set(sideKey(e.from, far), (total.get(sideKey(e.from, far)) ?? 0) + 1);
-    if (free.b) total.set(sideKey(e.to, far), (total.get(sideKey(e.to, far)) ?? 0) + 1);
+  for (const { i, e, far, free } of planned) {
+    const down = row(e.fromItem) < row(e.toItem);
+    for (const [id, isFree, towardsEnd] of [[e.from, free.a, down], [e.to, free.b, !down]] as const) {
+      if (!isFree) continue;
+      const ends = leaving.get(sideKey(id, far)) ?? { back: [], on: [] };
+      if (towardsEnd) ends.on.unshift(i);
+      else ends.back.push(i);
+      leaving.set(sideKey(id, far), ends);
+    }
   }
   const lane = { near: side.from, far: Math.max(side.to, reachTo) };
   for (const { i, e, far, free } of planned) {
@@ -251,10 +258,9 @@ export function routeLevel(level: Level, { boxes, holds, pointed, unit, beside =
     const leave = (id: string, item: string, isFree: boolean, towardsEnd: boolean): FlowPoint[] => {
       const b = box(id);
       if (isFree) {
-        const key = sideKey(id, far);
-        const n = total.get(key)!;
-        const k = used.get(key) ?? 0;
-        used.set(key, k + 1);
+        const { back, on } = leaving.get(sideKey(id, far))!;
+        const n = back.length + on.length;
+        const k = [...back, ...on].indexOf(i);
         const m = mid(b).m + (pointed(id) ? 0 : (k - (n - 1) / 2) * Math.min(0.4 * unit, (b.ml * 0.6) / n));
         return [{ m, c: far ? end(b).c : b.c }, { m, c }];
       }
